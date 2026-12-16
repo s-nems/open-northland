@@ -1,8 +1,8 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { buildGroundPatternIndex } from '@open-northland/content/map/terrain';
+import { loadMapSources } from '@open-northland/content/map-source/index';
 import { type PictureColour, pictureLegend } from '@open-northland/editor/terrain';
 import { bcp47Tag, compareLabels, currentLocale, mapTextLanguage } from '@open-northland/i18n';
-import type { ContentIr } from '../../content/ir/rows.js';
-import { buildGroundPatternIndex } from '../../content/map/terrain.js';
-import { loadMapSources } from '../../content/map-source/index.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { type GroundSwatch, loadGroundSwatches } from '../view/ground-swatches.js';
 import { groundRulesOf } from '../view/scene.js';

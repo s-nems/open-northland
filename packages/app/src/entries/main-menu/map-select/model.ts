@@ -1,7 +1,4 @@
-import { isMultiplayerMapType, MAP_TYPE } from '@open-northland/data';
-import { compareLabels } from '@open-northland/i18n';
-import { hasWords, searchWords } from '@open-northland/ui/parts/name-search';
-import { minimapUrl } from '../../../content/map-source/files.js';
+import { minimapUrl } from '@open-northland/content/map-source/files';
 import {
   hasMapType,
   isUntypedMap,
@@ -10,11 +7,14 @@ import {
   type MapListing,
   type MapSelectItem,
   mapCategory,
-} from '../../../content/map-source/listing.js';
+} from '@open-northland/content/map-source/listing';
+import { isMultiplayerMapType, MAP_TYPE } from '@open-northland/data';
+import { compareLabels } from '@open-northland/i18n';
+import { hasWords, searchWords } from '@open-northland/ui/parts/name-search';
 
 /**
- * Pure state for the map list over the rows `content/map-source/listing.ts` makes: the segmented
- * filter, the previews and the search predicate. DOM and fetches live in map-picker.ts.
+ * Pure state for the map list over the rows `map-source/listing.ts` of `@open-northland/content` makes:
+ * the segmented filter, the previews and the search predicate. DOM and fetches live in map-picker.ts.
  */
 
 export type MapFilter = 'all' | MapCategory;

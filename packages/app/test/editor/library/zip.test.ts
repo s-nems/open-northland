@@ -1,3 +1,7 @@
+import { prepareLocalImport } from '@open-northland/content/local-import/convert';
+import type { LocalMapInput } from '@open-northland/content/local-import/input';
+import { MapStorageFullError } from '@open-northland/content/map-source/installed';
+import { createInstalledMapStore } from '@open-northland/content/map-source/store';
 import type { AssetId } from '@open-northland/data';
 import { EDITOR_FORMAT, type MapModel } from '@open-northland/editor/model';
 import { encodePng } from '@open-northland/formats/png';
@@ -11,18 +15,14 @@ import {
 import { MAX_MAP_ZIP_BYTES, mapZip, readMapZip } from '@open-northland/map-import/map-zip';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { silentOggOpus } from '../../../../content/test/support/ogg-opus.js';
 import { SUB_MAP } from '../../../../editor/test/fixtures/map.js';
 import { CONVERSION_VIEW, plaintextMap } from '../../../../map-import/test/support/maps.js';
 import { testOpus } from '../../../../map-import/test/support/opus.js';
-import { prepareLocalImport } from '../../../src/content/local-import/convert.js';
-import type { LocalMapInput } from '../../../src/content/local-import/input.js';
-import { MapStorageFullError } from '../../../src/content/map-source/installed.js';
-import { createInstalledMapStore } from '../../../src/content/map-source/store.js';
 import { moveToBin } from '../../../src/editor/library/bin.js';
 import type { LibraryClient } from '../../../src/editor/library/client.js';
 import type { ConvertedFiles, HeldMap, ImportWay } from '../../../src/editor/library/protocol.js';
 import type { SaveStore } from '../../../src/editor/save/serve.js';
-import { silentOggOpus } from '../../support/ogg-opus.js';
 import {
   COPY_ID,
   copiedModel,

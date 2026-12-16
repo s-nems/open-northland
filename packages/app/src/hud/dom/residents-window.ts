@@ -1,4 +1,12 @@
 import type { UiCue } from '@open-northland/audio';
+import { JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
+import { pickerEntries } from '@open-northland/content/catalog/professions';
+import {
+  SOLDIER_ARMORS,
+  SOLDIER_FAMILIES,
+  type SoldierArmor,
+  type SoldierFamily,
+} from '@open-northland/content/catalog/soldier-classes';
 import { bcp47Tag, formatMessage, messages } from '@open-northland/i18n';
 import { GLYPH, RESIDENTS_TOKEN } from '@open-northland/ui/icons';
 import {
@@ -15,14 +23,6 @@ import { createFigureOverlay, type FigureHolder } from '@open-northland/ui/parts
 import { type GoodIconPainter, goodIconMarkup } from '@open-northland/ui/parts/good-slot';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { centralWindowPlacer, createHudWindow } from '@open-northland/ui/window';
-import { JOB_SOLDIER } from '../../catalog/jobs.js';
-import { pickerEntries } from '../../catalog/professions.js';
-import {
-  SOLDIER_ARMORS,
-  SOLDIER_FAMILIES,
-  type SoldierArmor,
-  type SoldierFamily,
-} from '../../catalog/soldier-classes.js';
 import { productSelectionLabel } from '../details-panel/model/settler-work.js';
 import { type FigureBox, type FigureSlot, NO_FIGURE_SLOTS } from '../figures/live-figures.js';
 import type { CanBecomeOption } from '../tool-panel/residents/can-become.js';

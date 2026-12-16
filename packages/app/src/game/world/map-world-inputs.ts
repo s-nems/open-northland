@@ -1,8 +1,8 @@
+import { buildingFootprints } from '@open-northland/content/ir/joins';
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import type { ContentSet, LoweredMapScript, TerrainEntities, TerrainMapFile } from '@open-northland/data';
 import { type GameSession, localPlayerOf } from '@open-northland/lockstep';
 import type { Entity, SaveGame } from '@open-northland/sim';
-import { buildingFootprints } from '../../content/ir/joins.js';
-import type { ContentIr } from '../../content/ir/rows.js';
 import { sessionMapScript } from '../match/seat-tribes.js';
 import { sessionWorldOptions } from '../match/session-world.js';
 import { buildMapWorld, type MapWorldOptions, restoreMapWorld, type WorldTerrain } from './map-world.js';

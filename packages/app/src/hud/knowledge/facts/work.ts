@@ -1,3 +1,20 @@
+import { VIKING } from '@open-northland/content/catalog/buildings';
+import {
+  FARM_FIELD_RADIUS,
+  FARM_MAX_FIELDS,
+  FIELD_GROWTH_STAGES,
+  WHEAT_WORK_REPEATS,
+} from '@open-northland/content/catalog/farming';
+import { WOOD_YIELD_PER_NODE } from '@open-northland/content/catalog/felling';
+import {
+  JOB_BUILDER,
+  JOB_CIVILIST,
+  JOB_COLLECTOR,
+  JOB_FARMER,
+  JOB_FISHER,
+  JOB_HERBALIST,
+  JOB_JOINER,
+} from '@open-northland/content/catalog/jobs';
 import { ROAD_RESISTANCE } from '@open-northland/data';
 import {
   CARRIER_WALK_RANGE_NODES,
@@ -9,23 +26,6 @@ import {
   TRADE_ROUTE_HOUSES,
   WALK_RANGE_NODES,
 } from '@open-northland/sim';
-import { VIKING } from '../../../catalog/buildings.js';
-import {
-  FARM_FIELD_RADIUS,
-  FARM_MAX_FIELDS,
-  FIELD_GROWTH_STAGES,
-  WHEAT_WORK_REPEATS,
-} from '../../../catalog/farming.js';
-import { WOOD_YIELD_PER_NODE } from '../../../catalog/felling.js';
-import {
-  JOB_BUILDER,
-  JOB_CIVILIST,
-  JOB_COLLECTOR,
-  JOB_FARMER,
-  JOB_FISHER,
-  JOB_HERBALIST,
-  JOB_JOINER,
-} from '../../../catalog/jobs.js';
 import { STAR_FULL, STAR_TIER_STEP } from '../../../view/projections/experience-stars.js';
 import type { KnowledgeBase } from '../model.js';
 import {

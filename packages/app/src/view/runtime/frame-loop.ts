@@ -1,4 +1,5 @@
 import type { MusicStanding } from '@open-northland/audio';
+import type { createSoundDriver } from '@open-northland/content/audio/sound-driver';
 import type { BuildingFootprint } from '@open-northland/data';
 import type { SessionDriver } from '@open-northland/lockstep';
 import {
@@ -12,7 +13,6 @@ import {
   type Viewport,
 } from '@open-northland/render';
 import { type FogView, type SimEvent, TICKS_PER_SECOND, type WorldSnapshot } from '@open-northland/sim';
-import type { createSoundDriver } from '../../content/audio/sound-driver.js';
 import {
   type FrameSample,
   type FrameStats,

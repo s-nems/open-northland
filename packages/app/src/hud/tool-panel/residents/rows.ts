@@ -1,12 +1,12 @@
-import { compareLabels } from '@open-northland/i18n';
-import { TICKS_PER_SECOND } from '@open-northland/sim';
-import { hasWords, searchWords } from '@open-northland/ui/parts/name-search';
 import {
   SOLDIER_ARMORS,
   SOLDIER_FAMILIES,
   type SoldierArmor,
   type SoldierFamily,
-} from '../../../catalog/soldier-classes.js';
+} from '@open-northland/content/catalog/soldier-classes';
+import { compareLabels } from '@open-northland/i18n';
+import { TICKS_PER_SECOND } from '@open-northland/sim';
+import { hasWords, searchWords } from '@open-northland/ui/parts/name-search';
 import type { ProductSelection } from '../../details-panel/model/settler-work.js';
 
 /** Who a resident is, as the original subjects window groups its people: one group each. */

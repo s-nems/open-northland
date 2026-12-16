@@ -1,13 +1,14 @@
-import type { MapsIndexPlayerSlot } from '@open-northland/data';
-import { MAP_TYPE } from '@open-northland/data';
-import { pluralForm } from '@open-northland/i18n';
-import { describe, expect, it } from 'vitest';
 import {
   foldMapModes,
   type MapSelectItem,
   mapItem,
   sceneItem,
-} from '../../../../src/content/map-source/listing.js';
+} from '@open-northland/content/map-source/listing';
+import type { MapsIndexPlayerSlot } from '@open-northland/data';
+import { MAP_TYPE } from '@open-northland/data';
+import { pluralForm } from '@open-northland/i18n';
+import { describe, expect, it } from 'vitest';
+import { MENU_PICTURE, TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
 import {
   defaultMapPreview,
   filterItems,
@@ -17,7 +18,6 @@ import {
   ROOM_TABS,
   singlePlayerTabs,
 } from '../../../../src/entries/main-menu/map-select/model.js';
-import { MENU_PICTURE, TINY_FINGERPRINT } from '../../../support/catalog-maps.js';
 
 function _slot(player: number, hidden = false): MapsIndexPlayerSlot {
   return {

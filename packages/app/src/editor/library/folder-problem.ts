@@ -1,5 +1,5 @@
+import type { MapsFolderProblem } from '@open-northland/content/map-source/maps-folder';
 import { formatMessage } from '@open-northland/i18n';
-import type { MapsFolderProblem } from '../../content/map-source/maps-folder.js';
 import { type EditorMessages, joinSentences } from '../../i18n/editor/index.js';
 
 /** Why the maps folder's entry is no map the game uses, in the player's words. */

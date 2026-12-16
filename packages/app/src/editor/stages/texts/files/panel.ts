@@ -1,3 +1,4 @@
+import { type EnvelopeWriter, MAX_MAP_TRANSFER_BYTES } from '@open-northland/content/transfer/index';
 import type { AssetId, Language, SubMapId } from '@open-northland/data';
 import {
   type AssetUse,
@@ -24,7 +25,6 @@ import {
   type RuleId,
   type ScriptDocument,
 } from '@open-northland/map-format';
-import { type EnvelopeWriter, MAX_MAP_TRANSFER_BYTES } from '../../../../content/transfer/index.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import type { EditorDialog } from '../../../controls/dialog.js';
 import type { UploadConverter } from '../../../uploads/convert.js';

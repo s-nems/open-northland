@@ -1,3 +1,5 @@
+import { localizedMapText } from '@open-northland/content/map/strings';
+import { workerEnvelopes } from '@open-northland/content/transfer/index';
 import type { SubMapId } from '@open-northland/data';
 import type { ProblemRow } from '@open-northland/editor/check';
 import type { History, StepInfo } from '@open-northland/editor/history';
@@ -25,8 +27,6 @@ import { displayViewOf, uiScaleFor } from '@open-northland/ui/layout/ui-scale';
 import { attachTipLayer } from '@open-northland/ui/parts/tip-layer';
 import { createTooltip } from '@open-northland/ui/parts/tooltip';
 import type { HudDomRoot } from '@open-northland/ui/root';
-import { localizedMapText } from '../../content/map/strings.js';
-import { workerEnvelopes } from '../../content/transfer/index.js';
 import { type EditorMessages, editorText } from '../../i18n/editor/index.js';
 import type { EditorReturn } from '../../view/address/editor-address.js';
 import type { CameraController } from '../../view/camera/index.js';

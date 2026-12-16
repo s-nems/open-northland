@@ -9,8 +9,8 @@ import {
   uiCueShot,
   WebAudioEngine,
 } from '@open-northland/audio';
-import { loadMusicManifest } from '../../content/audio/music.js';
-import { contentAudioOptions } from '../../content/audio/sound-driver.js';
+import { loadMusicManifest } from '@open-northland/content/audio/music';
+import { contentAudioOptions } from '@open-northland/content/audio/sound-driver';
 import { rotationOrder } from '../../view/boot/rotation.js';
 import { followPageFocus } from '../../view/sound-background.js';
 import { startSound } from '../../view/sound-start.js';

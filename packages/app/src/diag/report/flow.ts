@@ -2,15 +2,16 @@
  * The bug report flow: takes every `Problem`, sends its light report when the player allows it and
  * the session's limits do, keeps one dialog on screen, and retries what the outbox holds.
  */
-import type { ReportError } from '@open-northland/data';
-import { diag } from '@open-northland/platform/log';
+
 import {
   API_PARAM,
   apiBase,
   apiBaseUrl,
   automationWithoutServer,
   buildApiUrl,
-} from '../../content/map-source/api.js';
+} from '@open-northland/content/map-source/api';
+import type { ReportError } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import { reloadDocument } from '../../view/platform/navigation-guard.js';
 import { readStoredSettings } from '../../view/settings/store.js';
 import { serializeDiagnosticsBundle } from '../bundle.js';

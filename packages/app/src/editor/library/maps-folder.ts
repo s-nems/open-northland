@@ -1,5 +1,5 @@
+import { scannedMapsFolder } from '@open-northland/content/map-source/maps-folder';
 import { desktopMaps } from '@open-northland/platform/desktop-bridge';
-import { scannedMapsFolder } from '../../content/map-source/maps-folder.js';
 import type { LibraryDeps } from './view.js';
 
 /** The desktop's folder of the author's maps as the library reaches it; null in a browser. */

@@ -51,8 +51,8 @@ test('checks tracked ignored files and tolerates working-tree deletions', async 
 test('checks ticket references in source directories named content', async (t) => {
   const f = await fixture(t);
   const missing = ['docs', 'tickets', 'app', 'missing.md'].join('/');
-  await f.write('packages/app/src/content/join.ts', `// ${missing}\n`);
+  await f.write('packages/content/src/join.ts', `// ${missing}\n`);
   const result = f.run();
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /packages\/app\/src\/content\/join.ts: missing ticket/);
+  assert.match(result.stderr, /packages\/content\/src\/join.ts: missing ticket/);
 });

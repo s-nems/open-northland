@@ -1,3 +1,17 @@
+import { loadBerthPostArt } from '@open-northland/content/gui/berth-post-art';
+import { loadGuiStrings } from '@open-northland/content/gui/gfx';
+import { loadMapPingPinArt } from '@open-northland/content/gui/map-ping-pin-art';
+import { installOriginalNames } from '@open-northland/content/gui/original-names';
+import { installPersonalNames } from '@open-northland/content/gui/personal-names';
+import { loadPlanRoadArt } from '@open-northland/content/gui/plan-road-art';
+import { loadPlanStakeArt } from '@open-northland/content/gui/plan-stake-art';
+import { loadRallyBannerArt } from '@open-northland/content/gui/rally-banner-art';
+import { loadSiteEarthArt } from '@open-northland/content/gui/site-earth-art';
+import {
+  loadRuntimeRealContent,
+  logRealContentGaps,
+  type RealContentMerge,
+} from '@open-northland/content/real-content';
 import { StaleContentError } from '@open-northland/data';
 import { localeParam } from '@open-northland/i18n';
 import { isSoftwareRenderer } from '@open-northland/platform/hardware';
@@ -5,20 +19,6 @@ import { postFxParam } from '@open-northland/platform/url-params';
 import type { SpriteSheet, TerrainTextureSet } from '@open-northland/render';
 import { gpuAdapterName, WorldRenderer } from '@open-northland/render';
 import type { Application } from 'pixi.js';
-import { loadBerthPostArt } from '../../../content/gui/berth-post-art.js';
-import { loadGuiStrings } from '../../../content/gui/gfx.js';
-import { loadMapPingPinArt } from '../../../content/gui/map-ping-pin-art.js';
-import { installOriginalNames } from '../../../content/gui/original-names.js';
-import { installPersonalNames } from '../../../content/gui/personal-names.js';
-import { loadPlanRoadArt } from '../../../content/gui/plan-road-art.js';
-import { loadPlanStakeArt } from '../../../content/gui/plan-stake-art.js';
-import { loadRallyBannerArt } from '../../../content/gui/rally-banner-art.js';
-import { loadSiteEarthArt } from '../../../content/gui/site-earth-art.js';
-import {
-  loadRuntimeRealContent,
-  logRealContentGaps,
-  type RealContentMerge,
-} from '../../../content/real-content.js';
 import { enhancementsOf } from '../../graphics/enhancements.js';
 import { readStoredSettings } from '../../settings/store.js';
 import { haltOnMissingContent } from './halt.js';

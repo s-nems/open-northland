@@ -1,5 +1,5 @@
+import type { VerifiedMapDocuments } from '@open-northland/content/transfer/index';
 import type { InitialSaveIdentity } from '@open-northland/lockstep';
-import type { VerifiedMapDocuments } from '../content/transfer/index.js';
 import type { NetworkConnection } from './connection.js';
 
 export interface NetworkHandover {

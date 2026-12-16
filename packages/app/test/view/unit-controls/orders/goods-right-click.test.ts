@@ -1,6 +1,3 @@
-import type { Command, Entity, WorldSnapshot } from '@open-northland/sim';
-import { components, fx, ONE, Simulation, systems } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
 import {
   GOOD_BREAD,
   GOOD_FOOD_EXTRA,
@@ -9,8 +6,11 @@ import {
   GOOD_SHOES,
   GOOD_SWORD_SHORT,
   GOOD_WOOD,
-} from '../../../../src/catalog/ids/index.js';
-import { JOB_COLLECTOR, JOB_SOLDIER } from '../../../../src/catalog/jobs.js';
+} from '@open-northland/content/catalog/ids/index';
+import { JOB_COLLECTOR, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
+import type { Command, Entity, WorldSnapshot } from '@open-northland/sim';
+import { components, fx, ONE, Simulation, systems } from '@open-northland/sim';
+import { describe, expect, it } from 'vitest';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
 import { sandboxContent } from '../../../../src/game/sandbox/index.js';
 import type { Pickable } from '../../../../src/view/picking.js';

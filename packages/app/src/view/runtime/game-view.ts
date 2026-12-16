@@ -1,4 +1,17 @@
 import type { SceneryObject, SoundStatsView, UiCue, VoiceCall } from '@open-northland/audio';
+import { emblemBuildingType } from '@open-northland/content/building-gfx/emblems';
+import type { WorldTribes } from '@open-northland/content/catalog/civilizations';
+import { pickerEntries } from '@open-northland/content/catalog/professions';
+import { loadGuiArt } from '@open-northland/content/gui/art';
+import { loadPlayerPaletteLut } from '@open-northland/content/gui/player-palettes';
+import { buildingLabelsFromContent, goodLabelsFromContent } from '@open-northland/content/labels';
+import { closedChestGraphics } from '@open-northland/content/map/resources';
+import type { LocalizedMapString } from '@open-northland/content/map/strings';
+import {
+  type BriefingVoiceLoader,
+  briefingVoicePlayer,
+} from '@open-northland/content/map-source/briefing-voices';
+import type { FellingClips } from '@open-northland/content/object-gfx/felling-clips';
 import type { Campaign, MapText, ScriptMusic } from '@open-northland/data';
 import { BUILDING_KIND, FULL_DARKNESS_PCT, jobCanPray, type MapRelationFlag } from '@open-northland/data';
 import { currentLocale, formatMessage, mapTextLanguage, messages } from '@open-northland/i18n';
@@ -55,16 +68,6 @@ import { campaignLanguage } from '../../campaign/locale.js';
 import { playCampaignMovie } from '../../campaign/movie.js';
 import { createCampaignRuntime } from '../../campaign/runtime.js';
 import { movieSubtitles } from '../../campaign/subtitles.js';
-import type { WorldTribes } from '../../catalog/civilizations.js';
-import { pickerEntries } from '../../catalog/professions.js';
-import { emblemBuildingType } from '../../content/building-gfx/emblems.js';
-import { loadGuiArt } from '../../content/gui/art.js';
-import { loadPlayerPaletteLut } from '../../content/gui/player-palettes.js';
-import { buildingLabelsFromContent, goodLabelsFromContent } from '../../content/labels.js';
-import { closedChestGraphics } from '../../content/map/resources.js';
-import type { LocalizedMapString } from '../../content/map/strings.js';
-import { type BriefingVoiceLoader, briefingVoicePlayer } from '../../content/map-source/briefing-voices.js';
-import type { FellingClips } from '../../content/object-gfx/felling-clips.js';
 import { hasDebugFlag } from '../../diag/debug-flags.js';
 import {
   currentDiagGameSession,

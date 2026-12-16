@@ -1,3 +1,6 @@
+import { BUILDING_WAREHOUSE_00, VEHICLE_SHIP_SMALL } from '@open-northland/content/catalog/ids/index';
+import { JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
+import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
 import {
   type CellTerrainMap,
   components,
@@ -6,9 +9,6 @@ import {
   type Simulation,
   systems,
 } from '@open-northland/sim';
-import { BUILDING_WAREHOUSE_00, VEHICLE_SHIP_SMALL } from '../../catalog/ids/index.js';
-import { JOB_SOLDIER } from '../../catalog/jobs.js';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '../../catalog/terrain.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   placeBuiltSandboxBuilding,

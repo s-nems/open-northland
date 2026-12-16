@@ -1,3 +1,4 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import {
   halfCellMapFromCells,
   playerCommand,
@@ -6,7 +7,6 @@ import {
   type WorldSnapshot,
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { grassTerrain } from '../../../src/catalog/buildings.js';
 import { HUMAN_PLAYER } from '../../../src/game/rules.js';
 import { resolveWorldContent } from '../../../src/game/sandbox/index.js';
 import { roadBuiltAt } from '../../../src/view/runtime/road-nodes.js';

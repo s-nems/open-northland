@@ -1,8 +1,8 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { BUILDING_MILL, GATHERERS } from '@open-northland/content/catalog/ids/index';
+import { JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
 import type { Simulation } from '@open-northland/sim';
 import { cellAnchorNode, components, fx, ONE } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { BUILDING_MILL, GATHERERS } from '../../catalog/ids/index.js';
-import { JOB_COLLECTOR } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   placeBuiltSandboxBuilding,

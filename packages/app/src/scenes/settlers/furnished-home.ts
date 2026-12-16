@@ -1,8 +1,8 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { BUILDING_HOME_00 } from '@open-northland/content/catalog/ids/index';
 import type { HomeQualityUse } from '@open-northland/data';
 import type { Entity, Simulation } from '@open-northland/sim';
 import { components, fx } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { BUILDING_HOME_00 } from '../../catalog/ids/index.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import { CIVILIAN, placeBuiltSandboxBuilding, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';

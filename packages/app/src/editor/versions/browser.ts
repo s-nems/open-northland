@@ -1,4 +1,11 @@
 import {
+  inDb,
+  mapVersionRange,
+  quotaExceeded,
+  VERSION_FILES,
+  VERSIONS,
+} from '@open-northland/content/map-source/storage';
+import {
   AUTO_VERSION_REASONS,
   type AutoVersionReason,
   autoVersionName,
@@ -7,13 +14,6 @@ import {
   manualVersionName,
   mapZipVersion,
 } from '@open-northland/map-import/map-versions';
-import {
-  inDb,
-  mapVersionRange,
-  quotaExceeded,
-  VERSION_FILES,
-  VERSIONS,
-} from '../../content/map-source/storage.js';
 import { type MapVersionStore, newestFirst } from './store.js';
 
 /** The layout of a stored version's record. A reader lists this one and an older one lifted through

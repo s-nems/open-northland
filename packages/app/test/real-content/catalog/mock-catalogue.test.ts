@@ -1,9 +1,9 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { mapContentNamesOf } from '@open-northland/content/map/content-names';
+import { createInstalledMapStore, installCatalogEntry } from '@open-northland/content/map-source/index';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { describe, expect, it } from 'vitest';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
-import { createInstalledMapStore, installCatalogEntry } from '../../../src/content/map-source/index.js';
-import { memoryInstalledStorage } from '../../support/catalog-maps.js';
+import { memoryInstalledStorage } from '../../../../content/test/support/catalog-maps.js';
 import { mockAnswer, mockCatalogue } from '../../support/mock-catalogue-api.js';
 import { contentDir, hasRealIr, rawIrUnderTest } from '../helpers.js';
 

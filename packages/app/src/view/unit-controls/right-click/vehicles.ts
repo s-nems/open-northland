@@ -1,6 +1,6 @@
+import { contentLookups } from '@open-northland/content/lookups';
 import type { ContentSet } from '@open-northland/data';
 import { entityById, MAX_UNIT_ORDER_MEMBERS, systems } from '@open-northland/sim';
-import { contentLookups } from '../../../content/lookups.js';
 import {
   commandedVehicleOf,
   hasPosition,

@@ -1,5 +1,5 @@
+import type { WorldTribes } from '@open-northland/content/catalog/civilizations';
 import { contentJoins, type LoweredMapScript, type TerrainEntities } from '@open-northland/data';
-import type { WorldTribes } from '../catalog/civilizations.js';
 import type { FlowingThing } from './match/seat-flows.js';
 import { MAP_TRIBES, type SeatedPerson, type SeatTribeRemap, seatedPerson } from './match/seat-tribes.js';
 import { PRIMARY_TRIBE } from './rules.js';

@@ -1,13 +1,13 @@
-import { messages } from '@open-northland/i18n';
-import { Simulation } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
 import {
   JOB_CIVILIST,
   JOB_COLLECTOR,
   JOB_HERO,
   JOB_SCOUT,
   JOB_SOLDIER,
-} from '../../../../src/catalog/jobs.js';
+} from '@open-northland/content/catalog/jobs';
+import { messages } from '@open-northland/i18n';
+import { Simulation } from '@open-northland/sim';
+import { describe, expect, it } from 'vitest';
 import { sandboxContent } from '../../../../src/game/sandbox/index.js';
 import {
   buildUnitPanelModel,

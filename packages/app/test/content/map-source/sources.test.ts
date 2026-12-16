@@ -1,9 +1,5 @@
-import type { MapsIndexEntry } from '@open-northland/data';
-import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
-import { describe, expect, it } from 'vitest';
-import { vp8l, webpFile } from '../../../../map-format/test/support/webp.js';
-import { readMapFiles } from '../../../src/content/map/documents.js';
-import { loadTerrainMap } from '../../../src/content/map/loader.js';
+import { readMapFiles } from '@open-northland/content/map/documents';
+import { loadTerrainMap } from '@open-northland/content/map/loader';
 import {
   createInstalledMapStore,
   createMapSourceRegistry,
@@ -12,17 +8,21 @@ import {
   type InstalledMapStore,
   mergeMapSources,
   storedMapFetch,
-} from '../../../src/content/map-source/index.js';
-import { type CheckedStage, InstalledMapChangedError } from '../../../src/content/map-source/installed.js';
-import type { RunningContent } from '../../../src/content/map-source/sources.js';
-import { subMissionPool } from '../../../src/entries/map/sub-missions.js';
+} from '@open-northland/content/map-source/index';
+import { type CheckedStage, InstalledMapChangedError } from '@open-northland/content/map-source/installed';
+import type { RunningContent } from '@open-northland/content/map-source/sources';
+import type { MapsIndexEntry } from '@open-northland/data';
+import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
+import { describe, expect, it } from 'vitest';
 import {
   MENU_PICTURE,
   memoryInstalledStorage,
   TINY_FINGERPRINT,
   TINY_MAP,
-} from '../../support/catalog-maps.js';
-import { PNG } from '../../support/map-envelope.js';
+} from '../../../../content/test/support/catalog-maps.js';
+import { PNG } from '../../../../content/test/support/map-envelope.js';
+import { vp8l, webpFile } from '../../../../map-format/test/support/webp.js';
+import { subMissionPool } from '../../../src/entries/map/sub-missions.js';
 
 const IR = 9;
 const shipped: MapsIndexEntry[] = [

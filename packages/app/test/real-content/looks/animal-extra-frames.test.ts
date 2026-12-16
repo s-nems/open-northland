@@ -1,14 +1,14 @@
-import { resolveSettlerBobId } from '@open-northland/render';
-import { describe, expect, it } from 'vitest';
+import { animalBinding } from '@open-northland/content/animal-gfx/bindings';
+import { animalWalkVariants } from '@open-northland/content/animal-gfx/extras';
 import {
   ANIMAL_BODY_IMAGELIB,
   ANIMAL_PALETTE_BY_TRIBE,
   animalBodyStem,
-} from '../../../src/catalog/animal-roster.js';
-import { animalBinding } from '../../../src/content/animal-gfx/bindings.js';
-import { animalWalkVariants } from '../../../src/content/animal-gfx/extras.js';
-import { sequencesFor } from '../../../src/content/ir/joins.js';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
+} from '@open-northland/content/catalog/animal-roster';
+import { sequencesFor } from '@open-northland/content/ir/joins';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { resolveSettlerBobId } from '@open-northland/render';
+import { describe, expect, it } from 'vitest';
 import { hasRealIr, rawIrUnderTest, servedAtlasManifest } from '../helpers.js';
 
 describe.runIf(hasRealIr())('additional wildlife frames in generated content', () => {

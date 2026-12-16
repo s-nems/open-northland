@@ -1,4 +1,14 @@
 import {
+  VEHICLE_CART_NO_OX,
+  VEHICLE_CATAPULT,
+  VEHICLE_HANDCART,
+  VEHICLE_OXCART,
+  VEHICLE_SHIP_BIG,
+  VEHICLE_SHIP_SMALL,
+} from '@open-northland/content/catalog/ids/index';
+import { JOB_CARRIER, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
+import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
+import {
   adminCommand,
   type CellTerrainMap,
   cellAnchorNode,
@@ -8,16 +18,6 @@ import {
   type Simulation,
   systems,
 } from '@open-northland/sim';
-import {
-  VEHICLE_CART_NO_OX,
-  VEHICLE_CATAPULT,
-  VEHICLE_HANDCART,
-  VEHICLE_OXCART,
-  VEHICLE_SHIP_BIG,
-  VEHICLE_SHIP_SMALL,
-} from '../../catalog/ids/index.js';
-import { JOB_CARRIER, JOB_SOLDIER } from '../../catalog/jobs.js';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '../../catalog/terrain.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import {
   ARMED,

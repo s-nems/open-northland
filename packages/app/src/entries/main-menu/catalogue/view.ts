@@ -1,10 +1,6 @@
-import type { CatalogBrowseEntry } from '@open-northland/data';
-import { IR_VERSION } from '@open-northland/data/ir-version';
-import { bcp47Tag, compareLabels, formatMessage, messages, pluralForm } from '@open-northland/i18n';
-import { desktopMaps } from '@open-northland/platform/desktop-bridge';
-import { fullStoreText } from '../../../content/local-import/message.js';
-import type { LocalSourceRecord } from '../../../content/local-import/source.js';
-import { loadMapList } from '../../../content/map/maps-index.js';
+import { fullStoreText } from '@open-northland/content/local-import/message';
+import type { LocalSourceRecord } from '@open-northland/content/local-import/source';
+import { loadMapList } from '@open-northland/content/map/maps-index';
 import {
   apiBaseUrl,
   catalogFileUrl,
@@ -16,8 +12,12 @@ import {
   inBin,
   installCatalogEntry,
   installedMapStore,
-} from '../../../content/map-source/index.js';
-import { type MapSelectItem, mapSourceItem } from '../../../content/map-source/listing.js';
+} from '@open-northland/content/map-source/index';
+import { type MapSelectItem, mapSourceItem } from '@open-northland/content/map-source/listing';
+import type { CatalogBrowseEntry } from '@open-northland/data';
+import { IR_VERSION } from '@open-northland/data/ir-version';
+import { bcp47Tag, compareLabels, formatMessage, messages, pluralForm } from '@open-northland/i18n';
+import { desktopMaps } from '@open-northland/platform/desktop-bridge';
 import { errorText } from '../../../diag/error-text.js';
 import { runningGame, type VersionGap } from '../../../update/outdated.js';
 import { type MenuConfirmCopy, menuConfirm } from '../confirm.js';

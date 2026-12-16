@@ -1,7 +1,3 @@
-import type { ContentSet } from '@open-northland/data';
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
-import { components, fx, systems, type WorldSnapshot } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
 import {
   JOB_BUILDER,
   JOB_CARRIER,
@@ -12,7 +8,11 @@ import {
   JOB_HUNTER,
   JOB_SCOUT,
   JOB_SOLDIER,
-} from '../../../../src/catalog/jobs.js';
+} from '@open-northland/content/catalog/jobs';
+import type { ContentSet } from '@open-northland/data';
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import { components, fx, systems, type WorldSnapshot } from '@open-northland/sim';
+import { describe, expect, it } from 'vitest';
 import { sandboxContent } from '../../../../src/game/sandbox/index.js';
 import type { ActionCommandId } from '../../../../src/hud/action-ring/index.js';
 import {

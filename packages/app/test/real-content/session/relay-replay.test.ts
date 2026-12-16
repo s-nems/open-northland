@@ -1,4 +1,6 @@
 import { existsSync } from 'node:fs';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { contentLobbyFingerprint } from '@open-northland/content/lobby-identity';
 import { mapLobbySlots } from '@open-northland/data';
 import {
   applyInitialSaveSeats,
@@ -20,8 +22,6 @@ import {
   VirtualClock,
   VirtualNetwork,
 } from '../../../../net-server/test/support/virtual-network.js';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { contentLobbyFingerprint } from '../../../src/content/lobby-identity.js';
 import { authoredVacantMode, vacantOffers } from '../../../src/entries/main-menu/lobby/roster-state.js';
 import {
   buildMapWorkerWorld,

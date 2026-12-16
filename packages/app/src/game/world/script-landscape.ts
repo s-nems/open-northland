@@ -1,3 +1,24 @@
+import { GATHERERS } from '@open-northland/content/catalog/ids/index';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import {
+  buildCollisionTerrain,
+  listsBridge,
+  patchedCollisionTerrain,
+} from '@open-northland/content/map/collision';
+import {
+  gateCounterpartName,
+  OPEN_GATE_LOGIC_ID,
+  playerWallRows,
+  scaledWallRules,
+  wallStrengthScales,
+} from '@open-northland/content/map/palisade-rows';
+import { forEachPlacement } from '@open-northland/content/map/placements';
+import {
+  berryBushRecordByName,
+  chestKindByLogicType,
+  groundGoodByObjectName,
+  harvestGoodByObjectName,
+} from '@open-northland/content/map/resources';
 import {
   type FootprintCell,
   fullStateBlockAreaCells,
@@ -11,23 +32,6 @@ import {
   type ScriptLandscapeType,
   type TerrainMap,
 } from '@open-northland/sim';
-import { GATHERERS } from '../../catalog/ids/index.js';
-import type { ContentIr } from '../../content/ir/rows.js';
-import { buildCollisionTerrain, listsBridge, patchedCollisionTerrain } from '../../content/map/collision.js';
-import {
-  gateCounterpartName,
-  OPEN_GATE_LOGIC_ID,
-  playerWallRows,
-  scaledWallRules,
-  wallStrengthScales,
-} from '../../content/map/palisade-rows.js';
-import { forEachPlacement } from '../../content/map/placements.js';
-import {
-  berryBushRecordByName,
-  chestKindByLogicType,
-  groundGoodByObjectName,
-  harvestGoodByObjectName,
-} from '../../content/map/resources.js';
 import { withRecordDeposit } from '../sandbox/map-spawn.js';
 import { resourceSpecFor } from '../sandbox/place/index.js';
 

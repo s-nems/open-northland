@@ -1,3 +1,6 @@
+import { JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { lowerMapTerrain } from '@open-northland/content/map/ground';
 import { GfxPattern, mapLobbySlots, type TerrainMapFile, TrianglePatternType } from '@open-northland/data';
 import {
   type EditorTerrain,
@@ -16,9 +19,7 @@ import {
   TerrainGraph,
 } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
-import { JOB_SOLDIER } from '../../../../src/catalog/jobs.js';
-import type { ContentIr } from '../../../../src/content/ir/rows.js';
-import { lowerMapTerrain } from '../../../../src/content/map/ground.js';
+import { authoredMapFile, decodedTerrain } from '../../../../../content/test/support/world-maps.js';
 import { buildEditorWorld, type EditorWorld } from '../../../../src/editor/view/world/build.js';
 import { NO_ENTITY_VALUE } from '../../../../src/editor/view/world/entity-values.js';
 import { createEditorWorldBuilder } from '../../../../src/editor/view/world/rebuild.js';
@@ -27,9 +28,8 @@ import type { TerrainPost } from '../../../../src/editor/view/world/terrain-post
 import { mapSession } from '../../../../src/game/match/session-url.js';
 import { sandboxContent } from '../../../../src/game/sandbox/content/index.js';
 import { buildMapWorldFromInputs } from '../../../../src/game/world/map-world-inputs.js';
-import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../../support/authored-entities.js';
+import { AUTHORED_ENTITIES, AUTHORED_ROWS, scriptEntities } from '../../../support/authored-entities.js';
 import { loweredScript } from '../../../support/lowered-script.js';
-import { authoredMapFile, decodedTerrain, scriptEntities } from '../../../support/world-maps.js';
 
 const WALL_TYPE = 82;
 const WOOD = 5;

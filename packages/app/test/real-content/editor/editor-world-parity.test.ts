@@ -1,10 +1,10 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { mapContentNamesOf } from '@open-northland/content/map/content-names';
+import { lowerMapScript } from '@open-northland/content/map/loader';
 import { createHistory } from '@open-northland/editor/history';
 import { type MapModel, NO_OBJECT, openMapModel, type TerrainEdit } from '@open-northland/editor/model';
 import { drawnScript } from '@open-northland/editor/rules';
 import { describe, expect, it } from 'vitest';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
-import { lowerMapScript } from '../../../src/content/map/loader.js';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';
 import type { EditorWorld } from '../../../src/editor/view/world/build.js';
 import { createEditorWorldBuilder } from '../../../src/editor/view/world/rebuild.js';

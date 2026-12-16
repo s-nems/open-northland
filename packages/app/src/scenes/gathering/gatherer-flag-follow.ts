@@ -1,3 +1,5 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { BUILDING_HEADQUARTERS, GATHERERS, GOOD_WOOD } from '@open-northland/content/catalog/ids/index';
 import {
   cellAnchorNode,
   components,
@@ -6,8 +8,6 @@ import {
   type Simulation,
   systems,
 } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { BUILDING_HEADQUARTERS, GATHERERS, GOOD_WOOD } from '../../catalog/ids/index.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   placeBuiltSandboxBuilding,

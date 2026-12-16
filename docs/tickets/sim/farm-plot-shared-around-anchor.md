@@ -12,7 +12,7 @@ The original has no owner on a field. Original behavior, in the task the farmer 
 the herb guy share: a worker searches 10 map points out
 from its work centre for every point of its good's growing landscape, whoever sowed it, stops counting
 at 25, plants only while it counted fewer, else reaps a ripe one or waters the lowest. The cap
-(`FARM_MAX_FIELDS 25` in `packages/app/src/catalog/farming.ts`) matches; the radius
+(`FARM_MAX_FIELDS 25` in `packages/content/src/catalog/farming.ts`) matches; the radius
 (`FARM_FIELD_RADIUS 16` Manhattan nodes) approximates the 10-point hexagon; the ownership does not.
 
 ## Scope

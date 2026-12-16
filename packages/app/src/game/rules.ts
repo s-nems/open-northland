@@ -1,4 +1,4 @@
-import { VIKING } from '../catalog/buildings.js';
+import { VIKING } from '@open-northland/content/catalog/buildings';
 
 /** The local human player: blue team, selectable/orderable in every scene and map. */
 export const HUMAN_PLAYER = 0;

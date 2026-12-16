@@ -1,6 +1,6 @@
+import { listedIn, mapItem } from '@open-northland/content/map-source/listing';
 import type { CatalogBrowseEntry, MapTextLanguage } from '@open-northland/data';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '@open-northland/i18n';
-import { listedIn, mapItem } from '../../../content/map-source/listing.js';
 import { node } from '../dom.js';
 import { hasClaimableSeat } from '../lobby/roster-state.js';
 import type { CatalogueRow } from './model.js';

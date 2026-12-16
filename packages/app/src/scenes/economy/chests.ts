@@ -1,9 +1,9 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { BUILDING_WELL, GOOD_BOW_LONG } from '@open-northland/content/catalog/ids/index';
+import { JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
 import type { ChestKind } from '@open-northland/data';
 import type { Simulation } from '@open-northland/sim';
 import { cellAnchorNode, components, ONE, systems } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { BUILDING_WELL, GOOD_BOW_LONG } from '../../catalog/ids/index.js';
-import { JOB_COLLECTOR } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import { ARMED, isPlayedAs, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';

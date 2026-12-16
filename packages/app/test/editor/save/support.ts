@@ -1,3 +1,5 @@
+import { browserInstalledMapStorage } from '@open-northland/content/map-source/storage';
+import { createInstalledMapStore, type InstalledMapStorage } from '@open-northland/content/map-source/store';
 import type { History } from '@open-northland/editor/history';
 import { copyAsEditorMap } from '@open-northland/editor/io';
 import {
@@ -17,8 +19,6 @@ import {
 } from '@open-northland/map-format';
 import { CONTENT_NAMES, openedFixture } from '../../../../editor/test/fixtures/map.js';
 import { LOWERING } from '../../../../editor/test/io/support.js';
-import { browserInstalledMapStorage } from '../../../src/content/map-source/storage.js';
-import { createInstalledMapStore, type InstalledMapStorage } from '../../../src/content/map-source/store.js';
 import { documentsKey } from '../../../src/editor/save/documents-key.js';
 import type { SaveResponse } from '../../../src/editor/save/protocol.js';
 import {

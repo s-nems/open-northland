@@ -1,3 +1,4 @@
+import type { EnvelopeWriter } from '@open-northland/content/transfer/index';
 import type { AssetId, SubMapId } from '@open-northland/data';
 import { LANGUAGES, type Language } from '@open-northland/data';
 import type { AssetStep } from '@open-northland/editor/assets';
@@ -30,7 +31,6 @@ import {
   type TextId,
 } from '@open-northland/map-format';
 import { element, setHidden } from '@open-northland/ui/parts/dom';
-import type { EnvelopeWriter } from '../../../content/transfer/index.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import type { EditorDialog } from '../../controls/dialog.js';
 import { createTabRow } from '../../controls/tab-row.js';

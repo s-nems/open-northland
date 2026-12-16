@@ -1,7 +1,7 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { BYZANTINE } from '@open-northland/content/catalog/civilizations';
+import { MONSTER_TRIBE_DRAGON } from '@open-northland/content/catalog/creatures';
 import { cellAnchorNode, components, type Entity, type Simulation, systems } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { BYZANTINE } from '../../catalog/civilizations.js';
-import { MONSTER_TRIBE_DRAGON } from '../../catalog/creatures.js';
 import { ARMED, monsterFields, spawnFieldsOf } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 

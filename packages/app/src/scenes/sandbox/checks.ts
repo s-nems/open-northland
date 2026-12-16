@@ -1,7 +1,7 @@
+import { resolveVikingBuilding } from '@open-northland/content/catalog/buildings';
+import { WOOD_YIELD_PER_NODE } from '@open-northland/content/catalog/felling';
 import type { Entity, Simulation } from '@open-northland/sim';
 import { components, systems } from '@open-northland/sim';
-import { resolveVikingBuilding } from '../../catalog/buildings.js';
-import { WOOD_YIELD_PER_NODE } from '../../catalog/felling.js';
 import { staffableCrewFor } from '../../game/sandbox/index.js';
 import { GATHERER_BY_GOOD, type GatherCamp, MINE_DEPOSIT_SCALE, WAREHOUSE_IDS } from './placements.js';
 

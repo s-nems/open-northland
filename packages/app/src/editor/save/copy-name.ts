@@ -1,7 +1,7 @@
+import { inBin, installedMapStore, loadMapSources } from '@open-northland/content/map-source/index';
 import { LANGUAGES, type Language } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { clipText, MAX_TITLE_CHARS, type MetaDocument } from '@open-northland/map-format';
-import { inBin, installedMapStore, loadMapSources } from '../../content/map-source/index.js';
 import { copiedFrom } from '../../i18n/editor/index.js';
 
 type Title = MetaDocument['title'];

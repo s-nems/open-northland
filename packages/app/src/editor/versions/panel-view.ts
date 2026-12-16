@@ -1,3 +1,4 @@
+import { mapVersionText } from '@open-northland/content/map/version-text';
 import type { MapListedVersion } from '@open-northland/data';
 import { sameVersionLabel, type VersionName } from '@open-northland/editor/io';
 import { countText, formatMessage, formatNumber } from '@open-northland/i18n';
@@ -8,7 +9,6 @@ import {
 } from '@open-northland/map-format';
 import type { MapVersionEntry, VersionKind } from '@open-northland/map-import/map-versions';
 import { GAME_VERSION } from '@open-northland/platform/build-version';
-import { mapVersionText } from '../../content/map/version-text.js';
 import { type EditorMessages, joinSentences } from '../../i18n/editor/index.js';
 import { importFailureText } from '../map-file/refusal.js';
 import { saveCause } from '../shell/top/save-view.js';

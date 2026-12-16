@@ -1,7 +1,7 @@
+import { JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
 import { halfCellToScreen, type OrderMarkerKind } from '@open-northland/render';
 import { type Command, fx, nodeOfPosition, systems, type WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { JOB_COLLECTOR } from '../../../../src/catalog/jobs.js';
 import { sandboxContent } from '../../../../src/game/sandbox/index.js';
 import type { Tile } from '../../../../src/view/picking.js';
 import { createAnsweredOrders } from '../../../../src/view/unit-controls/orders/answered.js';

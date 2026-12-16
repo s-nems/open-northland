@@ -1,9 +1,9 @@
+import { refusalText, type SeatNaming } from '@open-northland/content/map/refusal-text';
+import { localizedMapText } from '@open-northland/content/map/strings';
 import type { MapTextLanguage } from '@open-northland/data';
 import { type ConversionChange, type ConversionLoss, conversionText } from '@open-northland/editor/check';
 import { formatMessage } from '@open-northland/i18n';
 import { button, element, write } from '@open-northland/ui/parts/dom';
-import { refusalText, type SeatNaming } from '../../content/map/refusal-text.js';
-import { localizedMapText } from '../../content/map/strings.js';
 import { type EditorMessages, editorText } from '../../i18n/editor/index.js';
 import { openEditorDialog } from '../controls/dialog.js';
 import { noteLine } from '../controls/note.js';

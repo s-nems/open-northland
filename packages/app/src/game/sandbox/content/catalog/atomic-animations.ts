@@ -1,19 +1,19 @@
-import type { AtomicEvent } from '@open-northland/data';
-import { systems } from '@open-northland/sim';
-import { CREATURE_ATTACKS } from '../../../../catalog/creatures.js';
+import { CREATURE_ATTACKS } from '@open-northland/content/catalog/creatures';
 import {
   HUNTER_BOW_DRAW_LENGTH,
   HUNTER_BOW_RELEASE_FRAME,
   HUNTER_HARVEST_CADAVER_LENGTH,
-} from '../../../../catalog/hunting.js';
+} from '@open-northland/content/catalog/hunting';
 import {
   GATHERERS,
   type GatherMode,
   GOOD_LEATHER,
   GOOD_MEAT,
   GOOD_WOOL,
-} from '../../../../catalog/ids/index.js';
-import { HARVEST_TICKS } from '../../../../content/settler-gfx/index.js';
+} from '@open-northland/content/catalog/ids/index';
+import { HARVEST_TICKS } from '@open-northland/content/settler-gfx/index';
+import type { AtomicEvent } from '@open-northland/data';
+import { systems } from '@open-northland/sim';
 import {
   ATTACK_EVENT_TYPE,
   BROADSWORD_HIT_FRAME,

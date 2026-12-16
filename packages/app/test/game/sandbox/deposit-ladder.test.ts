@@ -1,3 +1,5 @@
+import { MINE_LEVELS, STONE_DEPOSIT_UNITS } from '@open-northland/content/catalog/mining';
+import { stateIndexForLevel } from '@open-northland/content/object-gfx/objects';
 import {
   buildSpriteScene,
   type DrawItem,
@@ -6,8 +8,6 @@ import {
 } from '@open-northland/render';
 import { components, type Entity, Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { MINE_LEVELS, STONE_DEPOSIT_UNITS } from '../../../src/catalog/mining.js';
-import { stateIndexForLevel } from '../../../src/content/object-gfx/objects.js';
 import { sandboxContent } from '../../../src/game/sandbox/content/index.js';
 import { spawnMapResources } from '../../../src/game/sandbox/map-spawn.js';
 import { MINES, mineFixture, mineRecord } from '../../support/mine-deposit.js';

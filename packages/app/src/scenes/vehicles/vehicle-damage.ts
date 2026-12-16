@@ -1,6 +1,10 @@
+import {
+  VEHICLE_CATAPULT,
+  VEHICLE_SHIP_BIG,
+  VEHICLE_SHIP_SMALL,
+} from '@open-northland/content/catalog/ids/index';
+import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
 import { type CellTerrainMap, components, type Entity, type Simulation } from '@open-northland/sim';
-import { VEHICLE_CATAPULT, VEHICLE_SHIP_BIG, VEHICLE_SHIP_SMALL } from '../../catalog/ids/index.js';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '../../catalog/terrain.js';
 import { ENEMY_PLAYER } from '../../game/rules.js';
 import { ARMED, spawnSandboxSettler, spawnVehicleDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';

@@ -136,7 +136,7 @@ the same document is a deliberate unchecked cast that falls back per lane.
 There are three distinct layers:
 
 1. `content/` is generated output. Never edit it by hand or commit it.
-2. `packages/app/src/catalog/` contains committed fallback balance and bindings used without
+2. `packages/content/src/catalog/` contains committed fallback balance and bindings used without
    generated content.
 3. `packages/app/src/game/sandbox/` assembles fallback content for scenes and development play.
 

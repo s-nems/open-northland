@@ -1,9 +1,6 @@
-import type { ContentSet, TerrainObjects } from '@open-northland/data';
-import { diag } from '@open-northland/platform/log';
-import { type Entity, type ResourceNodeSpec, type Simulation, systems } from '@open-northland/sim';
-import { GATHERERS, type GathererSpec } from '../../catalog/ids/index.js';
-import type { ContentIr } from '../../content/ir/rows.js';
-import { mapPalisadeSpawns } from '../../content/map/palisades.js';
+import { GATHERERS, type GathererSpec } from '@open-northland/content/catalog/ids/index';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { mapPalisadeSpawns } from '@open-northland/content/map/palisades';
 import {
   type MapResourceSpawn,
   mapBerryBushSpawns,
@@ -11,7 +8,10 @@ import {
   mapFieldSpawns,
   mapGroundGoodsSpawns,
   mapResourceSpawns,
-} from '../../content/map/resources.js';
+} from '@open-northland/content/map/resources';
+import type { ContentSet, TerrainObjects } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
+import { type Entity, type ResourceNodeSpec, type Simulation, systems } from '@open-northland/sim';
 import { resourceSpecFor } from './place/index.js';
 
 /** A decoded-map object whose good sits outside this set stays render-only decor. */

@@ -1,13 +1,13 @@
+import type { LocalMapInput } from '@open-northland/content/local-import/input';
+import { pickedBytes } from '@open-northland/content/local-import/picked-bytes';
+import { refusalText } from '@open-northland/content/map/refusal-text';
+import { localizedMapText } from '@open-northland/content/map/strings';
 import type { MapTextLanguage } from '@open-northland/data';
 import type { CopyStamp } from '@open-northland/editor/io';
 import { formatMessage } from '@open-northland/i18n';
 import type { MetaDocument } from '@open-northland/map-format';
 import { mapFormatFileOf, mapsAmong } from '@open-northland/map-import/input';
 import { MAX_MAP_ZIP_BYTES, pickedFolderZip } from '@open-northland/map-import/map-zip';
-import type { LocalMapInput } from '../../content/local-import/input.js';
-import { pickedBytes } from '../../content/local-import/picked-bytes.js';
-import { refusalText } from '../../content/map/refusal-text.js';
-import { localizedMapText } from '../../content/map/strings.js';
 import { type EditorMessages, joinSentences } from '../../i18n/editor/index.js';
 import type { LibraryClient } from '../library/client.js';
 import type { HeldMap, ImportedMap, ImportWay } from '../library/protocol.js';

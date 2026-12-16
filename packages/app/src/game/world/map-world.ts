@@ -1,3 +1,5 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { spawnMapPalisades } from '@open-northland/content/map/palisades';
 import type {
   ContentSet,
   LoweredMapScript,
@@ -21,8 +23,6 @@ import {
   TICKS_PER_MINUTE,
   warmWorldIndexes,
 } from '@open-northland/sim';
-import type { ContentIr } from '../../content/ir/rows.js';
-import { spawnMapPalisades } from '../../content/map/palisades.js';
 import { playerTribe } from '../map/roster.js';
 import { grantStartingPapers } from '../map/starting-papers.js';
 import { resolveAiControlPolicy } from '../match/ai-control-policy.js';

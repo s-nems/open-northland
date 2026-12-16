@@ -1,3 +1,12 @@
+import { mapFilePath } from '@open-northland/content/map-source/files';
+import {
+  holdsEditorDocument,
+  type InstalledMapRecord,
+  inBin,
+  MapStorageFullError,
+} from '@open-northland/content/map-source/installed';
+import { shownMapPicture } from '@open-northland/content/map-source/picture';
+import type { ContentFetch } from '@open-northland/content/url';
 import { copyAsEditorMap, saveMap } from '@open-northland/editor/io';
 import { openMapModel } from '@open-northland/editor/model';
 import type {
@@ -7,15 +16,6 @@ import type {
   MapContentNames,
   MapFileSuffix,
 } from '@open-northland/map-format';
-import { mapFilePath } from '../../content/map-source/files.js';
-import {
-  holdsEditorDocument,
-  type InstalledMapRecord,
-  inBin,
-  MapStorageFullError,
-} from '../../content/map-source/installed.js';
-import { shownMapPicture } from '../../content/map-source/picture.js';
-import type { ContentFetch } from '../../content/url.js';
 import { loadMapDocuments, type MapLoad } from '../save/documents.js';
 import { storedPreview } from '../save/preview.js';
 import { editorRecord, savedFiles } from '../save/record.js';

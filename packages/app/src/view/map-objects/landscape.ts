@@ -1,10 +1,6 @@
-import type { TerrainEntities, TerrainMapFile } from '@open-northland/data';
-import { diag } from '@open-northland/platform/log';
-import type { ElevationField, GroundWave, MapObjectSprite, WorldRenderer } from '@open-northland/render';
-import type { Application } from 'pixi.js';
-import { loadAmbientCreatures } from '../../content/animal-gfx/index.js';
-import type { ContentIr } from '../../content/ir/rows.js';
-import { loadGroundWaves } from '../../content/map/ground-waves.js';
+import { loadAmbientCreatures } from '@open-northland/content/animal-gfx/index';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { loadGroundWaves } from '@open-northland/content/map/ground-waves';
 import {
   type LandscapeLoader,
   type LoadedMapObjects,
@@ -13,7 +9,11 @@ import {
   type MapObjectsData,
   mapObjectLoader,
   mapObjectLoaders,
-} from '../../content/object-gfx/objects.js';
+} from '@open-northland/content/object-gfx/objects';
+import type { TerrainEntities, TerrainMapFile } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
+import type { ElevationField, GroundWave, MapObjectSprite, WorldRenderer } from '@open-northland/render';
+import type { Application } from 'pixi.js';
 import type { PresentationPack } from '../../presentation/pack.js';
 
 /** The map's landscape as the renderer took it. */

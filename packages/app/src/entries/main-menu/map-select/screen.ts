@@ -1,6 +1,6 @@
+import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import { messages } from '@open-northland/i18n';
 import type { MusicSilencer } from '../../../campaign/movie.js';
-import type { MapSelectItem } from '../../../content/map-source/listing.js';
 import { mapOreYield } from '../../../game/match/session-rules.js';
 import { drawSessionSeed } from '../../../game/match/session-url.js';
 import type { LaunchEntry } from '../../../launch.js';

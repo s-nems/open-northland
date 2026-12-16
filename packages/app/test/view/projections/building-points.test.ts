@@ -1,6 +1,6 @@
+import { DEFAULT_WORKER_ICON_OFFSET } from '@open-northland/content/catalog/building-tweaks';
 import type { BuildingFootprint } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_WORKER_ICON_OFFSET } from '../../../src/catalog/building-tweaks.js';
 import { doorNode, workerIconNode } from '../../../src/view/projections/index.js';
 
 /** A minimal footprint carrying just a door (the only field these helpers read). */

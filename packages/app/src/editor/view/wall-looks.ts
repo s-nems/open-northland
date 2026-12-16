@@ -1,7 +1,11 @@
-import type { ContentIr } from '../../content/ir/rows.js';
-import { playerWallRows, wallLevelHitpoints, wallStrengthScales } from '../../content/map/palisade-rows.js';
-import { forEachPlacement } from '../../content/map/placements.js';
-import type { MapObjectsData } from '../../content/object-gfx/objects.js';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import {
+  playerWallRows,
+  wallLevelHitpoints,
+  wallStrengthScales,
+} from '@open-northland/content/map/palisade-rows';
+import { forEachPlacement } from '@open-northland/content/map/placements';
+import type { MapObjectsData } from '@open-northland/content/object-gfx/objects';
 
 const PERCENT = 100;
 

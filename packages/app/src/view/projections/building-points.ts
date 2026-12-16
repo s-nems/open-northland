@@ -1,6 +1,6 @@
+import { workerIconOffset } from '@open-northland/content/catalog/building-tweaks';
 import { type FootprintCell, footprintCellDx } from '@open-northland/data';
 import type { HalfCellNode } from '@open-northland/sim';
-import { workerIconOffset } from '../../catalog/building-tweaks.js';
 
 /**
  * Per-building UI anchor points in half-cell space. The door is the extracted `LogicDoorPoint`; the

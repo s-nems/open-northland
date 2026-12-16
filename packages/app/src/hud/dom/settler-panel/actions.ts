@@ -1,9 +1,9 @@
 import type { UiCue } from '@open-northland/audio';
+import type { UiString } from '@open-northland/content/gui/gfx';
 import type { NeedKind } from '@open-northland/sim';
 import type { KeybindingAction } from '@open-northland/ui/keybindings';
 import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
 import type { TipChip } from '@open-northland/ui/parts/tip-layer';
-import type { UiString } from '../../../content/gui/gfx.js';
 import type { EquipSlotRef } from '../../details-panel/model/index.js';
 import type { HudControls } from '../../highlights.js';
 import type { BuildingHoverModel } from '../../hover-card/model.js';

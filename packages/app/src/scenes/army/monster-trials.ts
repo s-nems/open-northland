@@ -1,10 +1,10 @@
-import { type Command, components, type Entity, type Simulation, systems } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import {
   MONSTER_TRIBE_DRAGON,
   MONSTER_TRIBE_WERESNAKE,
   MONSTER_TRIBE_WEREWOLF,
-} from '../../catalog/creatures.js';
+} from '@open-northland/content/catalog/creatures';
+import { type Command, components, type Entity, type Simulation, systems } from '@open-northland/sim';
 import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import { ARMED, monsterFields } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';

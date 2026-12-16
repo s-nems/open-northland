@@ -1,20 +1,20 @@
+import { prepareLocalImport } from '@open-northland/content/local-import/convert';
+import { checkedLocalInput, type LocalMapInput } from '@open-northland/content/local-import/input';
+import { installLocalMap, reconvertLocalMap } from '@open-northland/content/local-import/install';
+import { MapStorageFullError } from '@open-northland/content/map-source/installed';
+import { createMapSourceRegistry } from '@open-northland/content/map-source/sources';
+import { createInstalledMapStore } from '@open-northland/content/map-source/store';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { encodePcx } from '@open-northland/formats/pcx';
 import { DEFAULT_IMPORT_LIMITS } from '@open-northland/map-import';
 import { zipSync } from 'fflate';
 import { describe, expect, it, vi } from 'vitest';
+import { memoryInstalledStorage } from '../../../../content/test/support/catalog-maps.js';
 import { encodeC2m } from '../../../../formats/test/fixtures/c2m.js';
 import { rampPalette } from '../../../../formats/test/fixtures/palette.js';
 import { CONVERSION_VIEW, plaintextMap } from '../../../../map-import/test/support/maps.js';
 import { testOpus } from '../../../../map-import/test/support/opus.js';
-import { prepareLocalImport } from '../../../src/content/local-import/convert.js';
-import { checkedLocalInput, type LocalMapInput } from '../../../src/content/local-import/input.js';
-import { installLocalMap, reconvertLocalMap } from '../../../src/content/local-import/install.js';
-import { MapStorageFullError } from '../../../src/content/map-source/installed.js';
-import { createMapSourceRegistry } from '../../../src/content/map-source/sources.js';
-import { createInstalledMapStore } from '../../../src/content/map-source/store.js';
 import { subMissionPool } from '../../../src/entries/map/sub-missions.js';
-import { memoryInstalledStorage } from '../../support/catalog-maps.js';
 
 function deferred() {
   let resolve = () => {};
@@ -36,7 +36,7 @@ function input(name = 'Pierwsza'): LocalMapInput {
   return { kind: 'archive', name: 'map.zip', file: new Blob([new Uint8Array(zipSync(bytes(name)))]) };
 }
 const convert = (
-  request: Parameters<typeof import('../../../src/content/local-import/client.js').convertLocalMap>[0],
+  request: Parameters<typeof import('@open-northland/content/local-import/client').convertLocalMap>[0],
 ) => prepareLocalImport(request.input, { ...request, opus: testOpus });
 
 describe('local conversion and retained sources', () => {

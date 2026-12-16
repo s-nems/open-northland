@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
+import { mapItem } from '@open-northland/content/map-source/listing';
 import { messages } from '@open-northland/i18n';
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
-import { mapItem } from '../../../../src/content/map-source/listing.js';
+import { TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
 import { type CreateChoice, createRoomCard } from '../../../../src/entries/main-menu/network/create-card.js';
-import { TINY_FINGERPRINT } from '../../../support/catalog-maps.js';
 
 afterEach(() => {
   document.body.replaceChildren();

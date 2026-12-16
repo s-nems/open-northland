@@ -1,6 +1,11 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import {
+  GATHERERS,
+  type GathererSpec,
+  GOOD_MUSHROOM,
+  GOOD_WOOD,
+} from '@open-northland/content/catalog/ids/index';
 import { cellAnchorNode, components, nodeOfPosition, type Simulation, systems } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { GATHERERS, type GathererSpec, GOOD_MUSHROOM, GOOD_WOOD } from '../../catalog/ids/index.js';
 import {
   placeFlag,
   placeResourceNode,

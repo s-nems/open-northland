@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
 import {
   worldNameIndex,
   worldNamesOf,
   worldTokenOf,
 } from '../../../../src/view/runtime/save-load/world-names.js';
-import { TINY_FINGERPRINT } from '../../../support/catalog-maps.js';
 
 describe('worldNamesOf', () => {
   const worldName = worldNamesOf([

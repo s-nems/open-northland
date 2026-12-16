@@ -1,7 +1,11 @@
+import { ANIMAL_TRIBE_CATTLE } from '@open-northland/content/catalog/animal-tribes';
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import {
+  BUILDING_ANIMAL_FARM,
+  BUILDING_HEADQUARTERS,
+  BUILDING_HOME_01,
+} from '@open-northland/content/catalog/ids/index';
 import { components, type Entity, type Simulation } from '@open-northland/sim';
-import { ANIMAL_TRIBE_CATTLE } from '../../catalog/animal-tribes.js';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { BUILDING_ANIMAL_FARM, BUILDING_HEADQUARTERS, BUILDING_HOME_01 } from '../../catalog/ids/index.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   CIVILIAN,

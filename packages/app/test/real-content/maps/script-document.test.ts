@@ -1,5 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { mapContentNamesOf } from '@open-northland/content/map/content-names';
 import { type Figure, peopleIndex } from '@open-northland/data';
 import { defaultEditorDocument } from '@open-northland/editor/model';
 import {
@@ -40,8 +42,6 @@ import {
 } from '@open-northland/map-format';
 import type { ScriptLiftReport } from '@open-northland/map-import';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
 import { mapNames } from '../../../src/editor/reading/names.js';
 import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
 import { STORED_NAMES } from '../../editor/support/rules-stage.js';

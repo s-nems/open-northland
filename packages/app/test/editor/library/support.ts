@@ -4,13 +4,13 @@ import {
   type MapContentNames,
   type MapFileSuffix,
 } from '@open-northland/map-format';
+import { pngHeaded } from '../../../../content/test/support/png-head.js';
 import { CONTENT_NAMES } from '../../../../editor/test/fixtures/map.js';
 import { LOWERING } from '../../../../editor/test/io/support.js';
 import { createLibraryClient, type LibraryClient } from '../../../src/editor/library/client.js';
 import type { LibraryResponse } from '../../../src/editor/library/protocol.js';
 import { type LibraryPort, serveLibrary } from '../../../src/editor/library/serve.js';
 import type { SaveStore } from '../../../src/editor/save/serve.js';
-import { pngHeaded } from '../../support/png-head.js';
 import { copiedModel, directLink, SAVED, saverOf, storeRevision } from '../save/support.js';
 
 /** A picture's file of 1 x 1 px, as small as its header lets it be: the checks of a stored map read

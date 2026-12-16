@@ -106,7 +106,27 @@
       }
     },
     {
-      "includes": ["packages/app/src/catalog/**"],
+      "includes": ["packages/content/src/**", "!packages/content/src/catalog/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@open-northland/sim": {
+                    "importNames": ["Simulation"],
+                    "message": "The runtime reads the world through SessionHost (packages/app/src/session/); only hosts hold a Simulation."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/content/src/catalog/*.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -121,20 +141,8 @@
                 },
                 "patterns": [
                   {
-                    "group": ["**/editor/**", "!@open-northland/**"],
-                    "message": "Only entries/editor.ts and the menu's own-map import reach the map editor, lazily; other menu and match code builds its address through view/address/editor-address.ts."
-                  },
-                  {
-                    "group": [
-                      "**/content/**",
-                      "**/game/**",
-                      "**/session/**",
-                      "**/hud/**",
-                      "**/view/**",
-                      "**/entries/**",
-                      "!@open-northland/**"
-                    ],
-                    "message": "A lower layer does not import a higher one: catalog, content, game, session, hud, view, entries."
+                    "group": ["../**"],
+                    "message": "A lower layer does not import a higher one: catalog, then content."
                   }
                 ]
               }
@@ -144,7 +152,7 @@
       }
     },
     {
-      "includes": ["packages/app/src/content/**"],
+      "includes": ["packages/content/src/catalog/ids/*.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -159,19 +167,34 @@
                 },
                 "patterns": [
                   {
-                    "group": ["**/editor/**", "!@open-northland/**"],
-                    "message": "Only entries/editor.ts and the menu's own-map import reach the map editor, lazily; other menu and match code builds its address through view/address/editor-address.ts."
-                  },
+                    "group": ["../../**"],
+                    "message": "A lower layer does not import a higher one: catalog, then content."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/content/src/catalog/ids/*/*.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@open-northland/sim": {
+                    "importNames": ["Simulation"],
+                    "message": "The runtime reads the world through SessionHost (packages/app/src/session/); only hosts hold a Simulation."
+                  }
+                },
+                "patterns": [
                   {
-                    "group": [
-                      "**/game/**",
-                      "**/session/**",
-                      "**/hud/**",
-                      "**/view/**",
-                      "**/entries/**",
-                      "!@open-northland/**"
-                    ],
-                    "message": "A lower layer does not import a higher one: catalog, content, game, session, hud, view, entries."
+                    "group": ["../../../**"],
+                    "message": "A lower layer does not import a higher one: catalog, then content."
                   }
                 ]
               }
@@ -201,7 +224,7 @@
                       "**/entries/**",
                       "!@open-northland/**"
                     ],
-                    "message": "A lower layer does not import a higher one: catalog, content, game, session, hud, view, entries."
+                    "message": "A lower layer does not import a higher one: game, session, hud, view, entries."
                   }
                 ]
               }
@@ -241,7 +264,7 @@
                       "**/entries/**",
                       "!@open-northland/**"
                     ],
-                    "message": "A lower layer does not import a higher one: catalog, content, game, session, hud, view, entries."
+                    "message": "A lower layer does not import a higher one: game, session, hud, view, entries."
                   }
                 ]
               }
@@ -265,7 +288,7 @@
                   },
                   {
                     "group": ["**/hud/**", "**/view/**", "**/entries/**", "!@open-northland/**"],
-                    "message": "A lower layer does not import a higher one: catalog, content, game, session, hud, view, entries."
+                    "message": "A lower layer does not import a higher one: game, session, hud, view, entries."
                   }
                 ]
               }
@@ -301,7 +324,7 @@
                   },
                   {
                     "group": ["**/hud/**", "**/view/**", "**/entries/**", "!@open-northland/**"],
-                    "message": "A lower layer does not import a higher one: catalog, content, game, session, hud, view, entries."
+                    "message": "A lower layer does not import a higher one: game, session, hud, view, entries."
                   }
                 ]
               }

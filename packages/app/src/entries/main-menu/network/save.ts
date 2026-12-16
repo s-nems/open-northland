@@ -1,3 +1,13 @@
+import { buildingFootprints } from '@open-northland/content/ir/joins';
+import { loadIr } from '@open-northland/content/ir/load';
+import { lowerMapTerrain } from '@open-northland/content/map/ground';
+import { loadRuntimeRealContent } from '@open-northland/content/real-content';
+import {
+  isMapId,
+  lowerVerifiedMapScript,
+  readVerifiedMapDocuments,
+  type VerifiedMapDocuments,
+} from '@open-northland/content/transfer/index';
 import { mapLobbySlots } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
 import {
@@ -19,16 +29,6 @@ import {
   savedOnOtherMapRules,
   TICKS_PER_MINUTE,
 } from '@open-northland/sim';
-import { buildingFootprints } from '../../../content/ir/joins.js';
-import { loadIr } from '../../../content/ir/load.js';
-import { lowerMapTerrain } from '../../../content/map/ground.js';
-import { loadRuntimeRealContent } from '../../../content/real-content.js';
-import {
-  isMapId,
-  lowerVerifiedMapScript,
-  readVerifiedMapDocuments,
-  type VerifiedMapDocuments,
-} from '../../../content/transfer/index.js';
 import { assertMultiplayerMap } from '../../../game/map/multiplayer.js';
 import { sessionMapScript } from '../../../game/match/seat-tribes.js';
 import { restoreMapWorld } from '../../../game/world/map-world.js';

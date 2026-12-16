@@ -1,13 +1,13 @@
-import { IR_VERSION } from '@open-northland/data/ir-version';
-import { bcp47Tag, formatMessage, messages, pluralForm } from '@open-northland/i18n';
-import { desktopMaps } from '@open-northland/platform/desktop-bridge';
 import {
   convertedFor,
   type InstalledMapRecord,
   MAX_INSTALLED_MAP_BYTES,
-} from '../../../content/map-source/installed.js';
-import { listedIn, mapItem } from '../../../content/map-source/listing.js';
-import { listedRefusal, RUNNING_CONTENT } from '../../../content/map-source/sources.js';
+} from '@open-northland/content/map-source/installed';
+import { listedIn, mapItem } from '@open-northland/content/map-source/listing';
+import { listedRefusal, RUNNING_CONTENT } from '@open-northland/content/map-source/sources';
+import { IR_VERSION } from '@open-northland/data/ir-version';
+import { bcp47Tag, formatMessage, messages, pluralForm } from '@open-northland/i18n';
+import { desktopMaps } from '@open-northland/platform/desktop-bridge';
 import { draftEntry, editorEntry } from '../../../view/address/editor-address.js';
 import { node } from '../dom.js';
 import { hasClaimableSeat } from '../lobby/roster-state.js';

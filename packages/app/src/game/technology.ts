@@ -1,7 +1,7 @@
+import { professionDefForJob } from '@open-northland/content/catalog/professions';
 import type { ContentSet } from '@open-northland/data';
 import { formatMessage, messages, professionLabel } from '@open-northland/i18n';
 import { systems, type UnlockStatus, type WorldSnapshot } from '@open-northland/sim';
-import { professionDefForJob } from '../catalog/professions.js';
 import { customRulesIn, settlerExperienceOf, settlersOfTrade, settlerTribeOf } from './snapshot/index.js';
 
 /** How far the best-trained person of the discovering trades is toward a missing good's `needforgood`

@@ -1,3 +1,4 @@
+import { JOB_TRADER } from '@open-northland/content/catalog/jobs';
 import type { HomeQualityUse } from '@open-northland/data';
 import { messages, tribeName } from '@open-northland/i18n';
 import {
@@ -12,7 +13,6 @@ import {
   systems,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { JOB_TRADER } from '../../../catalog/jobs.js';
 import { workerRoleOf } from '../../../game/sandbox/index.js';
 import { entitiesUnder, idsGroupedBy } from '../../../game/snapshot/id-index.js';
 import {

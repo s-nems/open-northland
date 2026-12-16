@@ -8,7 +8,8 @@ ring (`log.ts`). The root [`AGENTS.md`](../../AGENTS.md) applies.
 ## Boundary
 
 - No interface text, DOM control, content or app import: `@open-northland/i18n`,
-  `@open-northland/ui` and `packages/app` build on this package, never the reverse.
+  `@open-northland/ui`, `@open-northland/content` and `packages/app` build on this package, never
+  the reverse.
 - `build-version.ts` reads the constants `packages/app/vite.config.ts` defines; tests and unbundled
   runs read the fallbacks it names.
 - `log.ts` stays DOM-free so headless tests and Node imports can log; browser-only facts for the

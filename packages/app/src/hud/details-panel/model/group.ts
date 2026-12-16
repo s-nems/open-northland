@@ -1,7 +1,10 @@
+import {
+  SOLDIER_CLASS_OF_JOB,
+  SOLDIER_FAMILY_OF_MAIN_TYPE,
+} from '@open-northland/content/catalog/soldier-classes';
 import type { VehicleType } from '@open-northland/data';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '@open-northland/i18n';
 import { components, systems, type WorldSnapshot } from '@open-northland/sim';
-import { SOLDIER_CLASS_OF_JOB, SOLDIER_FAMILY_OF_MAIN_TYPE } from '../../../catalog/soldier-classes.js';
 import { settlerName } from '../../../game/character-names/index.js';
 import {
   healthOf,

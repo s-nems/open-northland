@@ -1,5 +1,5 @@
+import { GATHERERS } from '@open-northland/content/catalog/ids/index';
 import { components, type Simulation, systems } from '@open-northland/sim';
-import { GATHERERS } from '../../../catalog/ids/index.js';
 import { PRIMARY_TRIBE } from '../../rules.js';
 
 /**

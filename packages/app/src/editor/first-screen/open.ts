@@ -1,9 +1,9 @@
+import { loadIr } from '@open-northland/content/ir/load';
+import { mapContentNamesOf } from '@open-northland/content/map/content-names';
+import { installedMapStore, loadMapSources } from '@open-northland/content/map-source/index';
 import { loweringRowsOf } from '@open-northland/map-format';
 import { desktopMapsPort } from '@open-northland/platform/desktop-bridge';
 import { carriedParams, menuSearch } from '@open-northland/platform/url-params';
-import { loadIr } from '../../content/ir/load.js';
-import { mapContentNamesOf } from '../../content/map/content-names.js';
-import { installedMapStore, loadMapSources } from '../../content/map-source/index.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { matchStartEntry } from '../../view/address/editor-address.js';
 import { createEntryExit, type SwapEntry } from '../../view/runtime/entry-exit.js';

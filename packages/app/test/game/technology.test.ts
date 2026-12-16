@@ -1,8 +1,8 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { GOOD_WHEAT } from '@open-northland/content/catalog/ids/index';
+import { JOB_COLLECTOR, JOB_FARMER, JOB_IDLE } from '@open-northland/content/catalog/jobs';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
-import { grassTerrain } from '../../src/catalog/buildings.js';
-import { GOOD_WHEAT } from '../../src/catalog/ids/index.js';
-import { JOB_COLLECTOR, JOB_FARMER, JOB_IDLE } from '../../src/catalog/jobs.js';
 import { sandboxContent } from '../../src/game/sandbox/index.js';
 import {
   discoveryProgressOf,

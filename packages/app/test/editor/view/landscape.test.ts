@@ -1,3 +1,4 @@
+import type { LoadedLandscape, MapObjectsData } from '@open-northland/content/object-gfx/objects';
 import { CHEST_TYPES, MIN_OBJECT_LEVEL, NEUTRAL_TINT } from '@open-northland/data';
 import { type EditorTerrain, type MapModel, NO_OBJECT } from '@open-northland/editor/model';
 import {
@@ -13,7 +14,6 @@ import {
 } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
 import { openGround, uniformGround } from '../../../../editor/test/support/ground.js';
-import type { LoadedLandscape, MapObjectsData } from '../../../src/content/object-gfx/objects.js';
 import {
   createDrawnLandscape,
   type DrawnLandscape,

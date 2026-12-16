@@ -1,7 +1,7 @@
+import { JOB_COLLECTOR, JOB_JOINER } from '@open-northland/content/catalog/jobs';
+import { professionGoods } from '@open-northland/content/catalog/professions';
 import { MAX_UNIT_ORDER_MEMBERS, type PlayerCommand } from '@open-northland/sim';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { JOB_COLLECTOR, JOB_JOINER } from '../../../../src/catalog/jobs.js';
-import { professionGoods } from '../../../../src/catalog/professions.js';
 import { sandboxContent } from '../../../../src/game/sandbox/index.js';
 import type { ChoiceGroup } from '../../../../src/hud/dom/choice-window.js';
 import { snapshotOf } from '../../../support/snapshot.js';

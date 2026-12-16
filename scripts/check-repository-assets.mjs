@@ -44,29 +44,29 @@ const reviewedBinaryAssets = new Set([
   // with the original's palisade stakes, stone goods and a game still as style references. Each blocked,
   // ring and claimed copy is an edit of its open image, registered to the same frame. All are reduced to
   // the game's own sprite scale and remapped to colours taken from the original's sprites.
-  'packages/app/src/assets/markers/plan-stake-blocked.png',
-  'packages/app/src/assets/markers/plan-stake-open.png',
-  'packages/app/src/assets/markers/plan-stake-ring.png',
-  'packages/app/src/assets/markers/plan-road-blocked.png',
-  'packages/app/src/assets/markers/plan-road-claimed.png',
-  'packages/app/src/assets/markers/plan-road-open.png',
+  'packages/content/src/assets/markers/plan-stake-blocked.png',
+  'packages/content/src/assets/markers/plan-stake-open.png',
+  'packages/content/src/assets/markers/plan-stake-ring.png',
+  'packages/content/src/assets/markers/plan-road-blocked.png',
+  'packages/content/src/assets/markers/plan-road-claimed.png',
+  'packages/content/src/assets/markers/plan-road-open.png',
   // The dock cursor's mooring post: generated for this project with gpt-image-1.5, with the project's own
   // plan stake as its style reference, reduced to the game's sprite scale and remapped to the colours of
   // the plan markers above.
-  'packages/app/src/assets/markers/berth-post.png',
+  'packages/content/src/assets/markers/berth-post.png',
   // The map ping's pin, with the shield's planks repeated in grey beside it for tinting, each in a
   // transparent gutter: generated for this project with gpt-image-1.5 from a text description alone,
   // reduced to the game's sprite scale.
-  'packages/app/src/assets/markers/map-ping-pin.png',
+  'packages/content/src/assets/markers/map-ping-pin.png',
   // A construction site's trampled earth: generated for this project with gpt-image-1.5 from a text
   // description alone, cross-blended with its half-shifted copy so it tiles, and reduced to the game's
   // sprite scale and 48 colours.
-  'packages/app/src/assets/markers/site-earth.png',
+  'packages/content/src/assets/markers/site-earth.png',
   // The barracks' rally banner in three cells, each in a transparent gutter: the pole and its arm, the
   // cloth's trim and emblem, and the cloth in grey for tinting. Generated for this project with
   // gpt-image-1.5 from a text description alone, split into the cells and reduced to the game's sprite
   // scale.
-  'packages/app/src/assets/markers/rally-banner.png',
+  'packages/content/src/assets/markers/rally-banner.png',
   // The app's typefaces: Cinzel, Alegreya Sans and Alegreya Sans SC, subset from Google Fonts
   // releases; SIL OFL texts sit beside them as LICENSE-*.txt.
   'packages/app/public/fonts/alegreyasans-cyrillic-400.woff2',

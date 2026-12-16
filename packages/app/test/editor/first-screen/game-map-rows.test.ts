@@ -1,6 +1,6 @@
+import type { MapSource } from '@open-northland/content/map-source/sources';
 import { compareLabels } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
-import type { MapSource } from '../../../src/content/map-source/sources.js';
 import { foundRows, gameMapRows } from '../../../src/editor/first-screen/game-map-rows.js';
 
 const FINGERPRINT = 'a'.repeat(64);

@@ -1,6 +1,6 @@
+import { POST_STRENGTH } from '@open-northland/content/map/palisade-rows';
+import type { MapObjectsData } from '@open-northland/content/object-gfx/objects';
 import { describe, expect, it } from 'vitest';
-import { POST_STRENGTH } from '../../../src/content/map/palisade-rows.js';
-import type { MapObjectsData } from '../../../src/content/object-gfx/objects.js';
 import { wallStateLevel, withWallLooks } from '../../../src/editor/view/wall-looks.js';
 
 /** A post of the content: five states, one and a half pools of a 100-point row. */

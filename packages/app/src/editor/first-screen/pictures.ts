@@ -1,8 +1,8 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { buildGroundPatternIndex } from '@open-northland/content/map/terrain';
+import { contentUrl } from '@open-northland/content/url';
 import { patternSrcRect } from '@open-northland/render';
 import { createStaticPictures } from '@open-northland/ui/static-picture';
-import type { ContentIr } from '../../content/ir/rows.js';
-import { buildGroundPatternIndex } from '../../content/map/terrain.js';
-import { contentUrl } from '../../content/url.js';
 import { groundRulesOf } from '../view/scene.js';
 import { DEFAULT_GROUND } from './request.js';
 

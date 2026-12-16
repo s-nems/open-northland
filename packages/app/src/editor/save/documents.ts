@@ -1,3 +1,7 @@
+import { readMapFiles } from '@open-northland/content/map/documents';
+import { assetFileSuffix, mapFilePath } from '@open-northland/content/map-source/files';
+import { readBodyCapped } from '@open-northland/content/net';
+import type { ContentFetch } from '@open-northland/content/url';
 import type { AssetId } from '@open-northland/data';
 import {
   type EditableMeta,
@@ -14,10 +18,6 @@ import {
   validateMap,
 } from '@open-northland/map-format';
 import { diag } from '@open-northland/platform/log';
-import { readMapFiles } from '../../content/map/documents.js';
-import { assetFileSuffix, mapFilePath } from '../../content/map-source/files.js';
-import { readBodyCapped } from '../../content/net.js';
-import type { ContentFetch } from '../../content/url.js';
 import { documentsKey } from './documents-key.js';
 
 /** A map's documents as its store serves them with the files of the assets it lists by id and the

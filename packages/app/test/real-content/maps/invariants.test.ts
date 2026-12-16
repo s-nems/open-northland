@@ -1,5 +1,13 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { TERRAIN_BLOCKED, TERRAIN_IMPASSABLE } from '@open-northland/content/catalog/terrain';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import {
+  bridgeDeckCells,
+  buildCollisionTerrain,
+  isBridgeRecord,
+} from '@open-northland/content/map/collision';
+import { mapChestSpawns } from '@open-northland/content/map/resources';
 import {
   footprintCellDx,
   fullStateBlockAreaCells,
@@ -11,14 +19,6 @@ import {
 import { MetaDocument } from '@open-northland/map-format';
 import { buildTerrainGraph, components, findPath, type NodeId, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { TERRAIN_BLOCKED, TERRAIN_IMPASSABLE } from '../../../src/catalog/terrain.js';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import {
-  bridgeDeckCells,
-  buildCollisionTerrain,
-  isBridgeRecord,
-} from '../../../src/content/map/collision.js';
-import { mapChestSpawns } from '../../../src/content/map/resources.js';
 import { newWorldSim } from '../../../src/game/world/build.js';
 import {
   hasRealIr,

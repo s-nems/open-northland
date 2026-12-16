@@ -1,6 +1,6 @@
+import { professionDefForJob } from '@open-northland/content/catalog/professions';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { systems } from '@open-northland/sim';
-import { professionDefForJob } from '../../../catalog/professions.js';
 import { isFighterTarget, unmetGoodRequirement } from '../../../game/profession-unlocks.js';
 import { num, settlerExperienceOf, settlerLearnedOf } from '../../../game/snapshot/index.js';
 import { type Comp, goodLabel, jobDisplayName, type UnitPanelModelContext } from './context.js';

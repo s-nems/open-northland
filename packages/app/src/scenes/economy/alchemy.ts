@@ -1,7 +1,7 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { BUILDING_DRUID_HUT, BUILDING_DRUID_HUT_01 } from '@open-northland/content/catalog/ids/index';
 import type { Entity, Simulation } from '@open-northland/sim';
 import { components } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { BUILDING_DRUID_HUT, BUILDING_DRUID_HUT_01 } from '../../catalog/ids/index.js';
 import { placeBuiltSandboxBuilding, spawnWorkersAtDoor } from '../../game/sandbox/index.js';
 import { buildingStock, goodBySlug } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';

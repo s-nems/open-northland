@@ -1,23 +1,23 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { HumanPalettes } from '@open-northland/data';
-import type { SettlerCharacter } from '@open-northland/render';
-import { describe, expect, it } from 'vitest';
-import { MONSTER_TRIBE_WERESNAKE, MONSTER_TRIBE_WEREWOLF } from '../../../src/catalog/creatures.js';
+import { MONSTER_TRIBE_WERESNAKE, MONSTER_TRIBE_WEREWOLF } from '@open-northland/content/catalog/creatures';
 import {
   JOB_ARCHER,
   JOB_ARCHER_LONG,
   JOB_SOLDIER_SPEAR,
   JOB_SOLDIER_SPEAR_WOODEN,
-} from '../../../src/catalog/jobs.js';
-import { INDEXED_CHARACTER_PALETTE } from '../../../src/catalog/roster.js';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { isAnimalBody } from '../../../src/content/settler-gfx/index.js';
+} from '@open-northland/content/catalog/jobs';
+import { INDEXED_CHARACTER_PALETTE } from '@open-northland/content/catalog/roster';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { isAnimalBody } from '@open-northland/content/settler-gfx/index';
 import {
   type ResolvedLook,
   resolveAnimalJobLooks,
   resolveLooks,
-} from '../../../src/content/sprite-sheet/character-looks.js';
+} from '@open-northland/content/sprite-sheet/character-looks';
+import { HumanPalettes } from '@open-northland/data';
+import type { SettlerCharacter } from '@open-northland/render';
+import { describe, expect, it } from 'vitest';
 import {
   characterTablesUnderTest,
   contentDir,

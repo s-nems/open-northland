@@ -1,6 +1,6 @@
+import { PLAYER_SWATCH_COLORS } from '@open-northland/content/catalog/roster';
 import type { OpenTribute, TradeOffer } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { PLAYER_SWATCH_COLORS } from '../../../src/catalog/roster.js';
 import {
   type DiplomacySimView,
   diplomacyMapNations,

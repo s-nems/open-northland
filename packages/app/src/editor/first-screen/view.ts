@@ -1,13 +1,13 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { minimapUrl } from '@open-northland/content/map-source/files';
+import { NO_MAPS_FOLDER } from '@open-northland/content/map-source/maps-folder';
+import { RUNNING_CONTENT } from '@open-northland/content/map-source/sources';
 import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage, messages } from '@open-northland/i18n';
 import { displayViewOf, uiScaleFor } from '@open-northland/ui/layout/ui-scale';
 import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { attachTipLayer } from '@open-northland/ui/parts/tip-layer';
 import { createTooltip } from '@open-northland/ui/parts/tooltip';
 import { mountHudDomRoot } from '@open-northland/ui/root';
-import type { ContentIr } from '../../content/ir/rows.js';
-import { minimapUrl } from '../../content/map-source/files.js';
-import { NO_MAPS_FOLDER } from '../../content/map-source/maps-folder.js';
-import { RUNNING_CONTENT } from '../../content/map-source/sources.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { mountMenuBackdrop } from '../../view/boot/menu-backdrop.js';
 import { readStoredSettings } from '../../view/settings/store.js';

@@ -1,3 +1,7 @@
+import { TERRAIN_MARGIN, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { buildCollisionTerrain } from '@open-northland/content/map/collision';
+import { lowerMapTerrain } from '@open-northland/content/map/ground';
 import {
   GfxPattern,
   GROUND_LAND,
@@ -8,16 +12,12 @@ import {
 } from '@open-northland/data';
 import { LandscapePlacements } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { TERRAIN_MARGIN, TERRAIN_OPEN } from '../../../src/catalog/terrain.js';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { buildCollisionTerrain } from '../../../src/content/map/collision.js';
-import { lowerMapTerrain } from '../../../src/content/map/ground.js';
+import { decodedTerrain, meadowMap } from '../../../../content/test/support/world-maps.js';
 import {
   buildScriptLandscapeTerrain,
   patchedScriptLandscapeTerrain,
   scriptLandscapeTypes,
 } from '../../../src/game/world/script-landscape.js';
-import { decodedTerrain, meadowMap } from '../../support/world-maps.js';
 
 const IR: ContentIr = {
   landscape: [

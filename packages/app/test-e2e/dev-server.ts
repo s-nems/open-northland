@@ -40,3 +40,9 @@ export async function startAppDevServer(): Promise<{
   }
   return { server, origin: `http://127.0.0.1:${address.port}` };
 }
+
+/** The URL the dev server serves a source file of another workspace package at, `path` relative to
+ *  `packages/`: files outside the app's root are served under `/@fs/`. */
+export function servedPackageFile(path: string): string {
+  return `/@fs/${resolve(APP_ROOT, '..', path).replaceAll('\\', '/').replace(/^\//, '')}`;
+}

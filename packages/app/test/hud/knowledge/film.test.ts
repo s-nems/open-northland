@@ -1,6 +1,6 @@
+import { ATTACK_ATOMIC, SLEEP_ATOMIC } from '@open-northland/content/catalog/atomics';
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import { describe, expect, it } from 'vitest';
-import { ATTACK_ATOMIC, SLEEP_ATOMIC } from '../../../src/catalog/atomics.js';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { filmBobs, filmStepMs, knowledgeFilm } from '../../../src/hud/knowledge/film.js';
 
 const TRIBE = 2;

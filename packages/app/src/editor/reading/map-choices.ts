@@ -1,6 +1,6 @@
+import { listedIn, mapCategory, mapItem } from '@open-northland/content/map-source/listing';
 import type { MapsIndexEntry, MapTextLanguage } from '@open-northland/data';
 import { compareLabels } from '@open-northland/i18n';
-import { listedIn, mapCategory, mapItem } from '../../content/map-source/listing.js';
 
 /** A map the game lists, as the mode form offers it: its id and its title in the shown language. */
 export interface MapChoice {

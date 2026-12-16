@@ -1,3 +1,10 @@
+import { MapScriptUnreadable } from '@open-northland/content/map/loader';
+import { MapRefusedError } from '@open-northland/content/map/refusal-text';
+import {
+  type RoomMapTransferOptions,
+  type VerifiedMapDocuments,
+  verifyMapDocuments,
+} from '@open-northland/content/transfer/index';
 import { setActiveLocale } from '@open-northland/i18n';
 import { createSavedSessionMetadata, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { encodeTerrain, type StageRefusals } from '@open-northland/map-format';
@@ -5,17 +12,10 @@ import { RelayClient } from '@open-northland/net-client';
 import { type LobbyCompatibility, PROTOCOL_VERSION, type RoomView } from '@open-northland/net-protocol';
 import { exportSaveGame, type SaveGame, Simulation } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
+import { scriptDocument } from '../../../../../content/test/support/catalog-maps.js';
+import { decodedTerrain } from '../../../../../content/test/support/world-maps.js';
 import { testContent } from '../../../../../sim/test/fixtures/content.js';
-import { MapScriptUnreadable } from '../../../../src/content/map/loader.js';
-import { MapRefusedError } from '../../../../src/content/map/refusal-text.js';
-import {
-  type RoomMapTransferOptions,
-  type VerifiedMapDocuments,
-  verifyMapDocuments,
-} from '../../../../src/content/transfer/index.js';
 import { roomAssets } from '../../../../src/entries/main-menu/network/assets.js';
-import { scriptDocument } from '../../../support/catalog-maps.js';
-import { decodedTerrain } from '../../../support/world-maps.js';
 
 const IDENTITY = { fingerprint: 'c'.repeat(64), tick: 0 };
 /** An 8 x 8 meadow map's terrain document, as served. */

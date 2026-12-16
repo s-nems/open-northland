@@ -1,3 +1,6 @@
+import { JOB_BABY_FEMALE, JOB_BABY_MALE, JOB_DRUID, JOB_FISHER } from '@open-northland/content/catalog/jobs';
+import { inHouseProgramLookup } from '@open-northland/content/ir/joins';
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import {
   buildSpriteScene,
   resolveSettlerBobId,
@@ -6,9 +9,6 @@ import {
 } from '@open-northland/render';
 import { components, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { JOB_BABY_FEMALE, JOB_BABY_MALE, JOB_DRUID, JOB_FISHER } from '../../../src/catalog/jobs.js';
-import { inHouseProgramLookup } from '../../../src/content/ir/joins.js';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { createSceneSim } from '../../../src/scenes/runtime.js';
 import { everydayGesturesScene } from '../../../src/scenes/settlers/everyday-gestures.js';
 import { characterTablesUnderTest, hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';

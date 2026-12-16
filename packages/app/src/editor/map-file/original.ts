@@ -1,9 +1,9 @@
+import type { LocalImportOptions } from '@open-northland/content/local-import/client';
+import type { PreparedLocalImport } from '@open-northland/content/local-import/convert';
+import type { LocalMapInput } from '@open-northland/content/local-import/input';
 import type { ConversionNotes } from '@open-northland/editor/check';
 import type { CopyStamp } from '@open-northland/editor/io';
 import type { MetaDocument } from '@open-northland/map-format';
-import type { LocalImportOptions } from '../../content/local-import/client.js';
-import type { PreparedLocalImport } from '../../content/local-import/convert.js';
-import type { LocalMapInput } from '../../content/local-import/input.js';
 import type { ConvertedOutcome } from '../library/client.js';
 import type { ConvertedFiles, ImportedMap, ImportFailure } from '../library/protocol.js';
 

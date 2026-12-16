@@ -1,5 +1,5 @@
+import { PLAYER_SWATCH_COLORS } from '@open-northland/content/catalog/roster';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PLAYER_SWATCH_COLORS } from '../../../../src/catalog/roster.js';
 import { noticeTint, recolourKey } from '../../../../src/hud/dom/notices/art.js';
 
 const TINT = 0x2060c0;

@@ -1,6 +1,6 @@
+import { JOB_CIVILIST, JOB_IDLE, JOB_SCOUT } from '@open-northland/content/catalog/jobs';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { entityById, systems, type WorldSnapshot } from '@open-northland/sim';
-import { JOB_CIVILIST, JOB_IDLE, JOB_SCOUT } from '../../../catalog/jobs.js';
 import { settlerName } from '../../../game/character-names/index.js';
 import {
   buildingTypeOf,

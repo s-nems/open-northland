@@ -1,6 +1,6 @@
+import { GOOD_GOLD, GOOD_IRON } from '@open-northland/content/catalog/ids/index';
 import { components } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { GOOD_GOLD, GOOD_IRON } from '../../../src/catalog/ids/index.js';
 import { createSceneSim } from '../../../src/scenes/runtime.js';
 import { sandboxScene } from '../../../src/scenes/sandbox/index.js';
 import { hasRealIr, loadContentUnderTest } from '../helpers.js';

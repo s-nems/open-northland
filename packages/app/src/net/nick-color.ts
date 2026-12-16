@@ -1,5 +1,5 @@
+import { playerSwatchHex } from '@open-northland/content/catalog/roster';
 import type { RoomView } from '@open-northland/net-protocol';
-import { playerSwatchHex } from '../catalog/roster.js';
 
 /** The ground a chat nick is drawn on: the log over the map and the lobby's card are dark, the
  *  network window's parchment light. */

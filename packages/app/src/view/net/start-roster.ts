@@ -1,3 +1,4 @@
+import { playerSwatchHex } from '@open-northland/content/catalog/roster';
 import { messages } from '@open-northland/i18n';
 import {
   MAX_LOADING_PROGRESS,
@@ -5,7 +6,6 @@ import {
   type RoomView,
   type WaitedMember,
 } from '@open-northland/net-protocol';
-import { playerSwatchHex } from '../../catalog/roster.js';
 
 /** `reconnecting` is this client's own row while its link to the relay is down. */
 export type StartRosterState = 'loading' | 'ready' | 'away' | 'reconnecting';

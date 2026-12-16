@@ -1,3 +1,4 @@
+import { playerSwatchHex } from '@open-northland/content/catalog/roster';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { LINK_QUIET_MS } from '@open-northland/net-client';
@@ -13,7 +14,6 @@ import {
 } from '@open-northland/net-protocol';
 import { KICK_COUNTDOWN_MS, LAG_BEHIND_MS, SILENT_AFTER_MS } from '@open-northland/net-server';
 import { describe, expect, it } from 'vitest';
-import { playerSwatchHex } from '../../../src/catalog/roster.js';
 import { mountNetHud } from '../../../src/entries/relay/net-hud.js';
 import {
   CATCHING_UP_BEHIND_MS,

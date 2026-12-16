@@ -1,3 +1,11 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import {
+  BUILDING_BARRACKS,
+  BUILDING_HEADQUARTERS,
+  BUILDING_WATCHTOWER,
+  VEHICLE_CATAPULT,
+} from '@open-northland/content/catalog/ids/index';
+import { JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import {
   cellAnchorNode,
   components,
@@ -6,14 +14,6 @@ import {
   type Simulation,
   SUCCESSFUL_IF,
 } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import {
-  BUILDING_BARRACKS,
-  BUILDING_HEADQUARTERS,
-  BUILDING_WATCHTOWER,
-  VEHICLE_CATAPULT,
-} from '../../catalog/ids/index.js';
-import { JOB_SOLDIER } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
   ARMED,

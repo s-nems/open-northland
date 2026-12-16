@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
+import { type MapSelectItem, mapItem } from '@open-northland/content/map-source/listing';
 import { messages } from '@open-northland/i18n';
 import { beforeEach, describe, expect, it, onTestFinished } from 'vitest';
-import { type MapSelectItem, mapItem } from '../../../../src/content/map-source/listing.js';
+import { TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
 import { mapModePanel } from '../../../../src/entries/main-menu/lobby-controls/mode.js';
-import { TINY_FINGERPRINT } from '../../../support/catalog-maps.js';
 
 function item(id: string, mode?: { name: string; detail: string; of?: string }): MapSelectItem {
   return mapItem(

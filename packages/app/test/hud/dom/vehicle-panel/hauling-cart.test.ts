@@ -1,7 +1,7 @@
+import { VEHICLE_HANDCART } from '@open-northland/content/catalog/ids/index';
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { Simulation, WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { VEHICLE_HANDCART } from '../../../../src/catalog/ids/index.js';
 import { settlerName } from '../../../../src/game/character-names/index.js';
 import { buildUnitPanelModel, type UnitPanelModelContext } from '../../../../src/hud/details-panel/index.js';
 import {

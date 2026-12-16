@@ -1,10 +1,14 @@
+import {
+  type LookSignAnchors,
+  lookSignAnchors,
+  lookSources,
+} from '@open-northland/content/building-gfx/index';
+import { loadIr } from '@open-northland/content/ir/load';
 import { type FootprintCell, lastByTypeId } from '@open-northland/data';
 import { goodName } from '@open-northland/i18n';
 import type { HouseBodyOf } from '@open-northland/render';
 import type { SignpostReachView } from '@open-northland/sim';
 import { systems } from '@open-northland/sim';
-import { type LookSignAnchors, lookSignAnchors, lookSources } from '../../content/building-gfx/index.js';
-import { loadIr } from '../../content/ir/load.js';
 import { workerRoleOf } from '../../game/sandbox/index.js';
 import {
   buildingTypeOf,

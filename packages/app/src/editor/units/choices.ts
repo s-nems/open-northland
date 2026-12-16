@@ -1,3 +1,5 @@
+import { PROFESSIONS } from '@open-northland/content/catalog/professions';
+import { heroFigures } from '@open-northland/content/settler-gfx/hero-figures';
 import {
   BUILDING_KIND,
   type BuildingLookEntry,
@@ -46,8 +48,6 @@ import {
 import type { SentenceNames } from '@open-northland/editor/rules';
 import { compareLabels, tribeName } from '@open-northland/i18n';
 import { stockSlotsForType, systems } from '@open-northland/sim';
-import { PROFESSIONS } from '../../catalog/professions.js';
-import { heroFigures } from '../../content/settler-gfx/hero-figures.js';
 
 /** A content name the editor offers: its slug and its name in the shown language, with the slug as a
  *  detail where another record of the list has the same name. */

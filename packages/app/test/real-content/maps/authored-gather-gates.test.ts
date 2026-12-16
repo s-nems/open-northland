@@ -1,6 +1,6 @@
+import { GATHERERS } from '@open-northland/content/catalog/ids/index';
 import { components, type Entity, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { GATHERERS } from '../../../src/catalog/ids/index.js';
 import { HUMAN_PLAYER } from '../../../src/game/rules.js';
 import { resourceSpecFor } from '../../../src/game/sandbox/index.js';
 import { runAuthoredMap } from '../../../src/game/world/index.js';

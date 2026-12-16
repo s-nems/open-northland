@@ -1,19 +1,19 @@
-import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
-import { decodeTerrain } from '@open-northland/map-format';
-import { expect, it } from 'vitest';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { lowerMapTerrain } from '../../../src/content/map/ground.js';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { lowerMapTerrain } from '@open-northland/content/map/ground';
 import {
   decodeMapTransfer,
   encodeMapTransfer,
   lowerVerifiedMapScript,
   readVerifiedMapDocuments,
   verifyMapDocuments,
-} from '../../../src/content/transfer/index.js';
+} from '@open-northland/content/transfer/index';
+import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
+import { decodeTerrain } from '@open-northland/map-format';
+import { expect, it } from 'vitest';
+import { scriptDocument } from '../../../../content/test/support/catalog-maps.js';
+import { authoredTerrainDocument } from '../../../../content/test/support/world-maps.js';
 import { buildMapWorld } from '../../../src/game/world/map-world.js';
 import { AUTHORED_ROWS } from '../../support/authored-entities.js';
-import { scriptDocument } from '../../support/catalog-maps.js';
-import { authoredTerrainDocument } from '../../support/world-maps.js';
 
 it('boots transferred authored map and roster with the same world hash', async () => {
   const script = scriptDocument('island', {

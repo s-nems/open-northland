@@ -1,4 +1,7 @@
 import { createHash } from 'node:crypto';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { lowerMapTerrain } from '@open-northland/content/map/ground';
+import { lowerMapScript } from '@open-northland/content/map/loader';
 import type { SubMapId } from '@open-northland/data';
 import { type ContentSet, HALF_CELLS_PER_CELL, mapLobbySlots } from '@open-northland/data';
 import { createHistory, type History } from '@open-northland/editor/history';
@@ -36,9 +39,6 @@ import {
 import { commitTextEdit, mapTexts, setText } from '@open-northland/editor/texts';
 import type { DecodedTerrain, LoweredScript, MapDocuments } from '@open-northland/map-format';
 import type { Simulation } from '@open-northland/sim';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { lowerMapTerrain } from '../../../src/content/map/ground.js';
-import { lowerMapScript } from '../../../src/content/map/loader.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
 import { buildMapWorldFromInputs } from '../../../src/game/world/map-world-inputs.js';
 

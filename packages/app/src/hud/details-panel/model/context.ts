@@ -1,3 +1,7 @@
+import { localizedBuildingName } from '@open-northland/content/catalog/building-i18n';
+import { vikingBuildingByTypeId } from '@open-northland/content/catalog/buildings';
+import { canonicalJobType } from '@open-northland/content/catalog/ids/index';
+import { professionDefForJob } from '@open-northland/content/catalog/professions';
 import type { ContentSet, PlayedJobRows } from '@open-northland/data';
 import {
   currentLocale,
@@ -18,10 +22,6 @@ import {
   type WorkStatus,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { localizedBuildingName } from '../../../catalog/building-i18n.js';
-import { vikingBuildingByTypeId } from '../../../catalog/buildings.js';
-import { canonicalJobType } from '../../../catalog/ids/index.js';
-import { professionDefForJob } from '../../../catalog/professions.js';
 import {
   num,
   type PostFlagTrade,

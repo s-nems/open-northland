@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
+
+import { playerSwatchHex } from '@open-northland/content/catalog/roster';
+import { type MapSelectItem, mapItem } from '@open-northland/content/map-source/listing';
 import { MAP_TYPE } from '@open-northland/data';
 import { formatClockTime, formatMessage, formatNumber, messages } from '@open-northland/i18n';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { PROTOCOL_VERSION, type RoomView } from '@open-northland/net-protocol';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import { playerSwatchHex } from '../../../../../src/catalog/roster.js';
-import { type MapSelectItem, mapItem } from '../../../../../src/content/map-source/listing.js';
+import { MENU_PICTURE, TINY_FINGERPRINT } from '../../../../../../content/test/support/catalog-maps.js';
 import { BAN_CONFIRM_MS } from '../../../../../src/entries/main-menu/network/room/ban-member.js';
 import {
   mountNetworkRoom,
@@ -14,7 +16,6 @@ import {
 import { nickColor } from '../../../../../src/net/nick-color.js';
 import { STANDARD_PRESET_RULES } from '../../../../../src/view/match-rules/presets.js';
 import { encodeSharedRules } from '../../../../../src/view/match-rules/share.js';
-import { MENU_PICTURE, TINY_FINGERPRINT } from '../../../../support/catalog-maps.js';
 
 const mounted: Array<ReturnType<typeof mountNetworkRoom>> = [];
 afterEach(() => {

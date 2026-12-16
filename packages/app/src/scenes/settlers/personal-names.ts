@@ -1,7 +1,7 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { MONSTER_TRIBE_WERESNAKE, MONSTER_TRIBE_WEREWOLF } from '@open-northland/content/catalog/creatures';
+import { JOB_CIVILIST } from '@open-northland/content/catalog/jobs';
 import { cellAnchorNode, components, type Simulation } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { MONSTER_TRIBE_WERESNAKE, MONSTER_TRIBE_WEREWOLF } from '../../catalog/creatures.js';
-import { JOB_CIVILIST } from '../../catalog/jobs.js';
 import { monsterFields } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 

@@ -1,6 +1,6 @@
+import { loadRoomMapDocuments } from '@open-northland/content/transfer/index';
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { ServerMessage } from '@open-northland/net-protocol';
-import { loadRoomMapDocuments } from '../content/transfer/index.js';
 import { errorText } from '../diag/error-text.js';
 import { NetworkConnection } from '../net/connection.js';
 import { takeNetworkHandover } from '../net/handover.js';

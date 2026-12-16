@@ -1,4 +1,5 @@
 import type { UiCue } from '@open-northland/audio';
+import { buildingLabel } from '@open-northland/content/labels';
 import type { ContentSet } from '@open-northland/data';
 import { bcp47Tag, compareLabels, currentLocale, type Locale } from '@open-northland/i18n';
 import type { SessionClock } from '@open-northland/lockstep';
@@ -13,7 +14,6 @@ import {
 } from '@open-northland/sim';
 import type { KeyBindings } from '@open-northland/ui/keybindings';
 import type { Application } from 'pixi.js';
-import { buildingLabel } from '../content/labels.js';
 import type { MissionBriefingAnswer, MissionReader } from '../game/map/mission-brief.js';
 import type { SnapshotEntity } from '../game/snapshot/index.js';
 import type { ViewerSeat } from '../game/viewer-seat.js';

@@ -1,6 +1,6 @@
+import { BUILDING_ANIMAL_FARM } from '@open-northland/content/catalog/ids/index';
 import { components } from '@open-northland/sim';
 import { expect, it } from 'vitest';
-import { BUILDING_ANIMAL_FARM } from '../../../src/catalog/ids/index.js';
 import { constructionScene } from '../../../src/scenes/construction/construction.js';
 import { createSceneSim } from '../../../src/scenes/runtime.js';
 import { sceneAcceptance } from '../scene-case.js';

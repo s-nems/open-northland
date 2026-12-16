@@ -1,3 +1,5 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { mapGroundTable } from '@open-northland/content/map/ground';
 import type {
   ContentSet,
   LoweredMapScript,
@@ -23,8 +25,6 @@ import {
   releaseStepCaches,
   type Simulation,
 } from '@open-northland/sim';
-import type { ContentIr } from '../../../content/ir/rows.js';
-import { mapGroundTable } from '../../../content/map/ground.js';
 import { patchedWorldTerrain, type WorldTerrain } from '../../../game/world/map-world.js';
 import { buildEditorWorld, type EditorWorld } from './build.js';
 import { createKeptWorlds, type WorldDocuments } from './kept-worlds.js';

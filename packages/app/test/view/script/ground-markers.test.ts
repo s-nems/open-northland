@@ -1,8 +1,8 @@
+import type { LoadedMapObjects, MapObjectsData } from '@open-northland/content/object-gfx/objects';
 import type { MapObjectSprite } from '@open-northland/render';
 import type { HalfCellNode } from '@open-northland/sim';
 import { Texture } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import type { LoadedMapObjects, MapObjectsData } from '../../../src/content/object-gfx/objects.js';
 import { createGroundMarkers } from '../../../src/view/script/ground-markers.js';
 
 const AREA_FLAG = 'player01 work extern 01';

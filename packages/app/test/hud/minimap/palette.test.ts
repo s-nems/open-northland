@@ -1,5 +1,5 @@
+import { PLAYER_SWATCH_COLORS } from '@open-northland/content/catalog/roster';
 import { describe, expect, it } from 'vitest';
-import { PLAYER_SWATCH_COLORS } from '../../../src/catalog/roster.js';
 import { ANIMAL_DOT_COLOUR, ROAD_SITE_DOT_COLOUR } from '../../../src/hud/minimap/dots.js';
 import {
   contrastRatio,

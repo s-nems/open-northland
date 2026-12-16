@@ -1,8 +1,8 @@
+import type { EnvelopeWriter } from '@open-northland/content/transfer/index';
 import type { AssetId } from '@open-northland/data';
 import { decodedTerrainOf, type MapModel } from '@open-northland/editor/model';
 import { encodeTerrain, type MapAssetFile } from '@open-northland/map-format';
 import { diag } from '@open-northland/platform/log';
-import type { EnvelopeWriter } from '../../../../content/transfer/index.js';
 
 /** How the measure of what a room sends stands: under way before the first one ends, failed before
  *  any ended, or the bytes of the last one. */

@@ -1,9 +1,9 @@
+import { localizedMapText } from '@open-northland/content/map/strings';
+import { mapVersionText } from '@open-northland/content/map/version-text';
 import type { MapTextLanguage } from '@open-northland/data';
 import { formatMessage } from '@open-northland/i18n';
 import type { MapCopyFacts } from '@open-northland/map-import/map-compare';
 import { element, write } from '@open-northland/ui/parts/dom';
-import { localizedMapText } from '../../content/map/strings.js';
-import { mapVersionText } from '../../content/map/version-text.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { type DialogAction, type DialogActions, openEditorDialog } from '../controls/dialog.js';
 import { noteLine } from '../controls/note.js';

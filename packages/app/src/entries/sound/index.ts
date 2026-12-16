@@ -1,13 +1,13 @@
 import { SoundDriver } from '@open-northland/audio';
-import { messages } from '@open-northland/i18n';
-import { loadMusicManifest } from '../../content/audio/music.js';
+import { loadMusicManifest } from '@open-northland/content/audio/music';
 import {
   contentAudioOptions,
   gameSoundBindings,
   hasSoundContent,
   soundIndexOf,
-} from '../../content/audio/sound-driver.js';
-import { loadIr } from '../../content/ir/load.js';
+} from '@open-northland/content/audio/sound-driver';
+import { loadIr } from '@open-northland/content/ir/load';
+import { messages } from '@open-northland/i18n';
 import { el, pageInnerStyle, pageRootStyle } from '../../view/overlay.js';
 import { readStoredSettings } from '../../view/settings/store.js';
 import { buildSoundGalleryModel } from './model.js';

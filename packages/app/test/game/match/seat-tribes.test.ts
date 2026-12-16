@@ -1,3 +1,4 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import { type GameSession, NO_RULE_OVERRIDES, type SessionSeat } from '@open-northland/lockstep';
 import {
   components,
@@ -7,8 +8,8 @@ import {
   type MissionScript,
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { authoredMapFile } from '../../../../content/test/support/world-maps.js';
 import { nationOf } from '../../../../sim/test/fixtures/buildings.js';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { seatFlows } from '../../../src/game/match/seat-flows.js';
 import {
   type SeatedPerson,
@@ -20,9 +21,8 @@ import {
 import type { AuthoredWorldRows } from '../../../src/game/world/authored-houses.js';
 import { buildMapWorldFromInputs } from '../../../src/game/world/map-world-inputs.js';
 import { worldTribes } from '../../../src/game/world-tribes.js';
-import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../support/authored-entities.js';
+import { AUTHORED_ENTITIES, AUTHORED_ROWS, scriptEntities } from '../../support/authored-entities.js';
 import { loweredScript } from '../../support/lowered-script.js';
-import { authoredMapFile, scriptEntities } from '../../support/world-maps.js';
 
 /** A seat the lobby moved to another civilization takes its settlers, houses, roster row and script
  *  lines of its authored people along, and so does what the script hands it; another people,

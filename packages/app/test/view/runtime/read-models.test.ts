@@ -1,6 +1,6 @@
+import type { LookSignAnchors } from '@open-northland/content/building-gfx/index';
 import type { Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import type { LookSignAnchors } from '../../../src/content/building-gfx/index.js';
 import type { HouseLooks } from '../../../src/game/snapshot/house.js';
 import { buildingModels } from '../../../src/view/runtime/read-models.js';
 

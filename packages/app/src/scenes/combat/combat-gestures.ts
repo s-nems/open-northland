@@ -1,8 +1,8 @@
+import { CHEER_ATOMIC } from '@open-northland/content/catalog/atomics';
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { JOB_BUILDER, JOB_CIVILIST, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { cellAnchorNode, components, type Entity, type Simulation, systems } from '@open-northland/sim';
-import { CHEER_ATOMIC } from '../../catalog/atomics.js';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_BUILDER, JOB_CIVILIST, JOB_SOLDIER } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
   ARMED,

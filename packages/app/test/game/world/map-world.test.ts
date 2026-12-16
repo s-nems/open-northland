@@ -1,17 +1,21 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { lowerMapTerrain } from '@open-northland/content/map/ground';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { type Command, components, FOG_MODE, FOG_STATE, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { lowerMapTerrain } from '../../../src/content/map/ground.js';
-import { buildMapWorld, startAssistantSwitches } from '../../../src/game/world/map-world.js';
-import { AUTHORED_ENTITIES, AUTHORED_ROWS, UNKNOWN_HOUSE } from '../../support/authored-entities.js';
 import {
   AUTHORED_MAP_SIDE,
   authoredMapFile,
   decodedTerrain,
   meadowMap,
+} from '../../../../content/test/support/world-maps.js';
+import { buildMapWorld, startAssistantSwitches } from '../../../src/game/world/map-world.js';
+import {
+  AUTHORED_ENTITIES,
+  AUTHORED_ROWS,
   scriptEntities,
-} from '../../support/world-maps.js';
+  UNKNOWN_HOUSE,
+} from '../../support/authored-entities.js';
 
 /**
  * Which world the `?map=` entry lands on for a given decode, and the session rules it carries in.

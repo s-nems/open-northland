@@ -1,7 +1,7 @@
 import { MAP_TYPE, type MapsIndexEntry } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
+import { TINY_FINGERPRINT } from '../../../../content/test/support/catalog-maps.js';
 import { mapChoices } from '../../../src/editor/reading/map-choices.js';
-import { TINY_FINGERPRINT } from '../../support/catalog-maps.js';
 
 describe('the maps a mode may be of', () => {
   const entry = (id: string, mapTypes: readonly number[], mode?: string): MapsIndexEntry => ({

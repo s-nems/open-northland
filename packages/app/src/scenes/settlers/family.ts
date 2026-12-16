@@ -1,7 +1,7 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { JOB_CIVILIST } from '@open-northland/content/catalog/jobs';
 import type { Entity, Simulation } from '@open-northland/sim';
 import { cellAnchorNode, components, systems } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_CIVILIST } from '../../catalog/jobs.js';
 import { CIVILIAN, placeSandboxBuilding, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 

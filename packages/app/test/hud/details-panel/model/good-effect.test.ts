@@ -1,12 +1,12 @@
-import { currentLocale, setActiveLocale } from '@open-northland/i18n';
-import { describe, expect, it } from 'vitest';
 import {
   GOOD_AMULET_CRITICAL_HIT,
   GOOD_AMULET_DEFENSE,
   GOOD_MEAD,
   GOOD_POTION_HEAL_SMALL,
   GOOD_SWORD_LONG,
-} from '../../../../src/catalog/ids/index.js';
+} from '@open-northland/content/catalog/ids/index';
+import { currentLocale, setActiveLocale } from '@open-northland/i18n';
+import { describe, expect, it } from 'vitest';
 import { goodDef } from '../../../../src/hud/details-panel/model/context.js';
 import { goodEffectText } from '../../../../src/hud/details-panel/model/good-effect.js';
 import { sandboxCtx } from '../../../support/sandbox.js';

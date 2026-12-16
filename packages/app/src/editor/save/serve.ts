@@ -1,3 +1,11 @@
+import {
+  InstalledMapChangedError,
+  type InstalledMapRecord,
+  inBin,
+  MapStorageFullError,
+  MigrationNotKeptError,
+} from '@open-northland/content/map-source/installed';
+import type { InstalledMapStore } from '@open-northland/content/map-source/store';
 import type { AssetId } from '@open-northland/data';
 import { assetUses } from '@open-northland/editor/assets';
 import {
@@ -35,14 +43,6 @@ import {
 import type { VersionKind } from '@open-northland/map-import/map-versions';
 import { mapZip } from '@open-northland/map-import/map-zip';
 import { diag } from '@open-northland/platform/log';
-import {
-  InstalledMapChangedError,
-  type InstalledMapRecord,
-  inBin,
-  MapStorageFullError,
-  MigrationNotKeptError,
-} from '../../content/map-source/installed.js';
-import type { InstalledMapStore } from '../../content/map-source/store.js';
 import type { MissingFile } from '../map-file/refusal.js';
 import { makeVersion } from '../versions/make.js';
 import type { MapVersionStore, VersionPut } from '../versions/store.js';

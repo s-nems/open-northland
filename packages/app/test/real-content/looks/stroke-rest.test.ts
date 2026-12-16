@@ -1,7 +1,7 @@
+import type { WorldTribes } from '@open-northland/content/catalog/civilizations';
+import { JOB_COLLECTOR, JOB_FARMER } from '@open-northland/content/catalog/jobs';
 import { systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import type { WorldTribes } from '../../../src/catalog/civilizations.js';
-import { JOB_COLLECTOR, JOB_FARMER } from '../../../src/catalog/jobs.js';
 import { characterTablesUnderTest, hasRealIr } from '../helpers.js';
 
 /**

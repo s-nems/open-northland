@@ -1,3 +1,4 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import {
   components,
   constructionBillForType,
@@ -6,7 +7,6 @@ import {
   type Simulation,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
 import { placeBuiltSandboxBuilding, placeSandboxSite } from '../../game/sandbox/index.js';
 import type { SceneDefinition, StageOrder } from '../types.js';
 

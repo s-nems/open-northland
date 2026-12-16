@@ -1,3 +1,4 @@
+import { localizedMapText } from '@open-northland/content/map/strings';
 import type { Language } from '@open-northland/data';
 import { peopleOnSeat } from '@open-northland/data';
 import type { DocumentSwap } from '@open-northland/editor/history';
@@ -30,7 +31,6 @@ import {
 import { button, element, setTip, write } from '@open-northland/ui/parts/dom';
 import { type DropdownEntry, dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
-import { localizedMapText } from '../../../../content/map/strings.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';

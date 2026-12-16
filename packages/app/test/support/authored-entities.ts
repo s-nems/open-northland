@@ -1,3 +1,4 @@
+import type { TerrainEntities } from '@open-northland/data';
 import type { AuthoredEntities, AuthoredWorldRows } from '../../src/game/world/index.js';
 
 /** `setanimal`'s wild owner: past the original's last player slot, so the herd belongs to nobody. */
@@ -70,3 +71,8 @@ export const AUTHORED_ENTITIES: AuthoredEntities = {
   // Unresolvable with these rows (no `animals` lane) → counted in `skippedAnimals`, never placed.
   animals: [{ species: 'deer', player: WILD_ANIMAL_PLAYER, hx: 1, hy: 1 }],
 };
+
+/** `entities` as a map's script carries them, the lanes a case does not author empty. */
+export function scriptEntities(entities: AuthoredEntities): TerrainEntities {
+  return { vehicles: [], guides: [], familyLinks: [], ...entities };
+}

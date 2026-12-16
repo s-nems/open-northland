@@ -1,4 +1,4 @@
-import { TERRAIN_IMPASSABLE } from '../../catalog/terrain.js';
+import { TERRAIN_IMPASSABLE } from '@open-northland/content/catalog/terrain';
 import type { SceneDefinition } from '../types.js';
 import { armyControlScene } from './army-control.js';
 

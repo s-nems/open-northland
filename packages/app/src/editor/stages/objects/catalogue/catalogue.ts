@@ -1,3 +1,18 @@
+import { ANIMAL_PALETTE_BY_TRIBE } from '@open-northland/content/catalog/animal-roster';
+import type { UiString } from '@open-northland/content/gui/gfx';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { chestName, creatureName, goodLabel, resourceName } from '@open-northland/content/labels';
+import {
+  CLOSED_GATE_LOGIC_ID,
+  OPEN_GATE_LOGIC_ID,
+  playerWallRows,
+  WALL_LOGIC_ID,
+} from '@open-northland/content/map/palisade-rows';
+import {
+  chestKindByLogicType,
+  groundGoodByObjectName,
+  harvestGoodByObjectName,
+} from '@open-northland/content/map/resources';
 import { type ContentSet, fullStateBlockAreaCells } from '@open-northland/data';
 import {
   type BuildingHouse,
@@ -12,21 +27,6 @@ import {
   unitSection,
 } from '@open-northland/editor/objects';
 import { compareLabels, formatMessage, messages } from '@open-northland/i18n';
-import { ANIMAL_PALETTE_BY_TRIBE } from '../../../../catalog/animal-roster.js';
-import type { UiString } from '../../../../content/gui/gfx.js';
-import type { ContentIr } from '../../../../content/ir/rows.js';
-import { chestName, creatureName, goodLabel, resourceName } from '../../../../content/labels.js';
-import {
-  CLOSED_GATE_LOGIC_ID,
-  OPEN_GATE_LOGIC_ID,
-  playerWallRows,
-  WALL_LOGIC_ID,
-} from '../../../../content/map/palisade-rows.js';
-import {
-  chestKindByLogicType,
-  groundGoodByObjectName,
-  harvestGoodByObjectName,
-} from '../../../../content/map/resources.js';
 import { textWords } from '../../../controls/search-words.js';
 import type {
   HerdEntry,

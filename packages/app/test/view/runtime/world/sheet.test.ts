@@ -1,8 +1,8 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import type { GrowingSpriteSheet } from '@open-northland/content/sprite-sheet/index';
 import type { FogGhost, PlayedJobOf, RememberedMarkers, SpriteSheet } from '@open-northland/render';
 import type { SimEvent } from '@open-northland/sim';
 import { expect, it } from 'vitest';
-import type { ContentIr } from '../../../../src/content/ir/rows.js';
-import type { GrowingSpriteSheet } from '../../../../src/content/sprite-sheet/index.js';
 import type { PresentationPack } from '../../../../src/presentation/pack.js';
 import {
   bindLookGrowth,

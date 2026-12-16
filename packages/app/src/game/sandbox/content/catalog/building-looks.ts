@@ -1,6 +1,6 @@
+import { SANDBOX_MONSTER_TRIBES } from '@open-northland/content/catalog/creatures';
+import { WONDERS } from '@open-northland/content/catalog/wonders';
 import { BUILDING_KIND, type BuildingFootprint } from '@open-northland/data';
-import { SANDBOX_MONSTER_TRIBES } from '../../../../catalog/creatures.js';
-import { WONDERS } from '../../../../catalog/wonders.js';
 import { SANDBOX_ANIMAL_TRIBES } from './animals.js';
 
 /** The bob fields of a sandbox house record: the sandbox ships no house art. */

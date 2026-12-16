@@ -1,6 +1,7 @@
 /** One upload to the report API and what its answer means for the game. */
+
+import { apiBaseUrl } from '@open-northland/content/map-source/api';
 import { REPORT_STATUS, REPORT_UPLOAD_LIMITS, type ReportPart } from '@open-northland/data';
-import { apiBaseUrl } from '../../content/map-source/api.js';
 
 const MS_PER_SECOND = 1000;
 /** A request's time for its round trips; a stuck link gives up after it. */

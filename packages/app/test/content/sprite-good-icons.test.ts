@@ -1,7 +1,7 @@
+import { ANIMAL_TRIBE_HARES } from '@open-northland/content/catalog/animal-tribes';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ANIMAL_TRIBE_HARES } from '../../src/catalog/animal-tribes.js';
+import { bobAtlasDocument } from '../../../content/test/support/bob-atlases.js';
 import { sandboxContent } from '../../src/game/sandbox/content/index.js';
-import { bobAtlasDocument } from '../support/bob-atlases.js';
 
 /**
  * A good with no `ls_goods` pile draws its own sprite in the DOM HUD: a vehicle good the vehicle
@@ -258,7 +258,7 @@ describe('vehiclePictureRows', () => {
   };
 
   it("puts the shown tribe's own row first, then the rest from the lowest tribe", async () => {
-    const { vehiclePictureRows } = await import('../../src/content/sprite-good-icons.js');
+    const { vehiclePictureRows } = await import('@open-northland/content/sprite-good-icons');
     const bodies = (tribe: number) => vehiclePictureRows(ships, [], SHIP, tribe).map((r) => r.body);
     expect(bodies(SECOND_TRIBE)).toEqual(['ls_vehicles.bmd', 've_test_ship.bmd']);
     expect(bodies(VIKING)).toEqual(['ve_test_ship.bmd', 'ls_vehicles.bmd']);

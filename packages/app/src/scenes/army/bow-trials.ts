@@ -1,6 +1,6 @@
+import { grassTerrain, resolveVikingBuilding } from '@open-northland/content/catalog/buildings';
+import { VEHICLE_CATAPULT } from '@open-northland/content/catalog/ids/index';
 import { type Command, components, type Entity, type Simulation, systems } from '@open-northland/sim';
-import { grassTerrain, resolveVikingBuilding } from '../../catalog/buildings.js';
-import { VEHICLE_CATAPULT } from '../../catalog/ids/index.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import { ARMED, armedSoldierFields, type SoldierSpawn } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';

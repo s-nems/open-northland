@@ -1,8 +1,8 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { humanPaletteBook } from '@open-northland/content/sprite-sheet/human-palettes';
 import { PLAYER_COLOR_NAMES } from '@open-northland/data';
 import { createHumanPaletteColours, GLOW_PALETTE_INDEX, liftDarkGlowColour } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { humanPaletteBook } from '../../../src/content/sprite-sheet/human-palettes.js';
 import { hasRealIr, rawIrUnderTest } from '../helpers.js';
 
 const RGB = 3;

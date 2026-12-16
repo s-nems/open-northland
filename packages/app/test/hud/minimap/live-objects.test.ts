@@ -1,3 +1,6 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { GOOD_IRON, GOOD_WHEAT, GOOD_WOOD } from '@open-northland/content/catalog/ids/index';
+import { JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
 import type { MinimapObjects } from '@open-northland/render';
 import {
   cellOfNode,
@@ -11,9 +14,6 @@ import {
   type WorldSnapshot,
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { grassTerrain } from '../../../src/catalog/buildings.js';
-import { GOOD_IRON, GOOD_WHEAT, GOOD_WOOD } from '../../../src/catalog/ids/index.js';
-import { JOB_COLLECTOR } from '../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../src/game/rules.js';
 import { sandboxContent } from '../../../src/game/sandbox/content/index.js';
 import { resourceCommand } from '../../../src/game/sandbox/place/index.js';

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
+import * as originalNames from '@open-northland/content/gui/original-names';
 import { diag } from '@open-northland/platform/log';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import * as originalNames from '../src/content/gui/original-names.js';
 import { runEntry } from '../src/launch.js';
 import * as routes from '../src/routes.js';
 import * as colorBlindFilter from '../src/view/accessibility/colorblind-filter.js';

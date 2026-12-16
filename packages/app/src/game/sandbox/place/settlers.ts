@@ -1,3 +1,5 @@
+import type { WeaponGoodLookup } from '@open-northland/content/catalog/ids/index';
+import { JOB_CIVILIST, JOB_IDLE, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import { type ContentSet, isFoldedJob, type PersonStage, playedJob } from '@open-northland/data';
 import {
   cellAnchorNode,
@@ -8,8 +10,6 @@ import {
   type Simulation,
   systems,
 } from '@open-northland/sim';
-import type { WeaponGoodLookup } from '../../../catalog/ids/index.js';
-import { JOB_CIVILIST, JOB_IDLE, JOB_SOLDIER } from '../../../catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../rules.js';
 
 interface SandboxSettlerOptions {

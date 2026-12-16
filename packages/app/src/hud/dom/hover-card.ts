@@ -1,9 +1,9 @@
+import type { UiString } from '@open-northland/content/gui/gfx';
 import { messages } from '@open-northland/i18n';
 import { stockAmount } from '@open-northland/ui/parts/amount';
 import { setClass, setHidden, setStyleVar, write } from '@open-northland/ui/parts/dom';
 import { type GoodIconPainter, goodIconMarkup } from '@open-northland/ui/parts/good-slot';
 import { createMeterRow } from '@open-northland/ui/parts/meter-row';
-import type { UiString } from '../../content/gui/gfx.js';
 import type {
   BuildingHoverState,
   HoverCardFact,

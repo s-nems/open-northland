@@ -1,16 +1,16 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { systems } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
-import { ATTACK_ATOMIC } from '../../../src/catalog/atomics.js';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
+import { ATTACK_ATOMIC } from '@open-northland/content/catalog/atomics';
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import {
   buildVehicleBinding,
   type DrawableFrames,
   vehicleAtlasStems,
   vehicleAttackClipTicks,
   vehicleGraphicsRows,
-} from '../../../src/content/vehicle-gfx/index.js';
+} from '@open-northland/content/vehicle-gfx/index';
+import { systems } from '@open-northland/sim';
+import { describe, expect, it } from 'vitest';
 import {
   contentDir,
   hasRealIr,

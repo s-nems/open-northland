@@ -1,12 +1,12 @@
+import {
+  INSTALLED_MAP_RECORD_VERSION,
+  type InstalledMapRecord,
+} from '@open-northland/content/map-source/installed';
 import { MAP_FORMAT_VERSION, type MapFileSuffix } from '@open-northland/map-format';
 import { type Browser, type BrowserContext, chromium } from 'playwright';
 import type { ViteDevServer } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import {
-  INSTALLED_MAP_RECORD_VERSION,
-  type InstalledMapRecord,
-} from '../src/content/map-source/installed.js';
-import { startAppDevServer } from './dev-server.js';
+import { servedPackageFile, startAppDevServer } from './dev-server.js';
 
 /** The web map store's writes against Chromium's own IndexedDB, over the app's dev server: what a fake
  *  IndexedDB cannot show, a real transaction's durability, its event order and a browser's quota. */
@@ -14,13 +14,13 @@ import { startAppDevServer } from './dev-server.js';
 /** The modules under test, as the page holds them. */
 interface CheckWindow {
   readonly storageCheck: {
-    readonly store: typeof import('../src/content/map-source/store.js');
+    readonly store: typeof import('@open-northland/content/map-source/store');
   };
 }
 
 /** A page of the dev server's origin that runs nothing of the app, so the test alone touches storage. */
 const BLANK_PAGE = '/installed-map-storage-check.html';
-const STORE_MODULE = '/src/content/map-source/store.ts';
+const STORE_MODULE = servedPackageFile('content/src/map-source/store.ts');
 const FINGERPRINT = 'a'.repeat(64);
 const PICTURE = '.asset-0123456789abcdef.png';
 const RECORDING = '.asset-fedcba9876543210.ogg';

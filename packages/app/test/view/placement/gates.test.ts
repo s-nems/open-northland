@@ -1,3 +1,10 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import {
+  BUILDING_HOME_00,
+  BUILDING_JOINERY_03,
+  BUILDING_WAREHOUSE_00,
+} from '@open-northland/content/catalog/ids/index';
+import { TERRAIN_IMPASSABLE } from '@open-northland/content/catalog/terrain';
 import {
   cellAnchorNode,
   components,
@@ -12,13 +19,6 @@ import {
 } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
 import { placing } from '../../../../sim/test/fixtures/buildings.js';
-import { grassTerrain } from '../../../src/catalog/buildings.js';
-import {
-  BUILDING_HOME_00,
-  BUILDING_JOINERY_03,
-  BUILDING_WAREHOUSE_00,
-} from '../../../src/catalog/ids/index.js';
-import { TERRAIN_IMPASSABLE } from '../../../src/catalog/terrain.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../../src/game/rules.js';
 import { ARMED, resolveWorldContent, spawnSandboxSettler } from '../../../src/game/sandbox/index.js';
 import { sandboxPalisadeTypes } from '../../../src/game/sandbox/palisades.js';

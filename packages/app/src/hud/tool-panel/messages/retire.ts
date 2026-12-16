@@ -1,6 +1,6 @@
+import { JOB_CIVILIST } from '@open-northland/content/catalog/jobs';
+import { isSoldierJob } from '@open-northland/content/catalog/professions';
 import { entityById, ONE, systems, TICKS_PER_SECOND, type WorldSnapshot } from '@open-northland/sim';
-import { JOB_CIVILIST } from '../../../catalog/jobs.js';
-import { isSoldierJob } from '../../../catalog/professions.js';
 import {
   assistantBarracksOf,
   heldWeaponGood,

@@ -1,7 +1,7 @@
+import type { LoadedMapObjects, MapObjectsData } from '@open-northland/content/object-gfx/objects';
 import { diag } from '@open-northland/platform/log';
 import type { MapObjectSprite } from '@open-northland/render';
 import type { HalfCellNode, MissionPresentationView, SimEvent } from '@open-northland/sim';
-import type { LoadedMapObjects, MapObjectsData } from '../../content/object-gfx/objects.js';
 
 /**
  * The markers a map script stands on the ground: the area rings, their magic variant and the import

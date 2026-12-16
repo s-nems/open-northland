@@ -1,10 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { type GuiStrings, uiStringLookup } from '@open-northland/content/gui/gfx';
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import { departmentOf, OWN_SOWINGS, ownAssortments, packAssortments } from '@open-northland/editor/objects';
 import { bcp47Tag, type Locale, setActiveLocale } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
-import { type GuiStrings, uiStringLookup } from '../../../src/content/gui/gfx.js';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { assortmentEntries } from '../../../src/editor/stages/objects/catalogue/assortments.js';
 import { objectCatalogue } from '../../../src/editor/stages/objects/catalogue/catalogue.js';
 import {

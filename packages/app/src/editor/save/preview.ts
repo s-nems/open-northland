@@ -1,3 +1,5 @@
+import type { InstalledMapRecord } from '@open-northland/content/map-source/installed';
+import { shownMapPicture } from '@open-northland/content/map-source/picture';
 import type { RgbaImage } from '@open-northland/formats/image';
 import {
   type Asset,
@@ -8,8 +10,6 @@ import {
   type MapFileSuffix,
   type PictureType,
 } from '@open-northland/map-format';
-import type { InstalledMapRecord } from '../../content/map-source/installed.js';
-import { shownMapPicture } from '../../content/map-source/picture.js';
 import { canvasFile } from '../uploads/picture.js';
 
 const WEBP = 'image/webp';

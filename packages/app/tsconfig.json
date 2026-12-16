@@ -22,6 +22,7 @@
     { "path": "../platform" },
     { "path": "../i18n" },
     { "path": "../ui" },
+    { "path": "../content" },
     { "path": "../map-import" },
     { "path": "../editor" },
     { "path": "../editor-agent" }

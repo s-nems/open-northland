@@ -1,7 +1,7 @@
+import { GOOD_MUSHROOM, GOOD_WOOD } from '@open-northland/content/catalog/ids/economy/goods';
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import type { LandscapeKind } from '@open-northland/editor/objects';
 import { describe, expect, it } from 'vitest';
-import { GOOD_MUSHROOM, GOOD_WOOD } from '../../../../src/catalog/ids/economy/goods.js';
-import type { ContentIr } from '../../../../src/content/ir/rows.js';
 import { depositUnits, objectMeasure, woodTrees } from '../../../../src/editor/stages/objects/amounts.js';
 import type { CatalogueEntry, LevelField } from '../../../../src/editor/stages/objects/catalogue/entries.js';
 

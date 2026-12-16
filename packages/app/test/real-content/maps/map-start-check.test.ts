@@ -1,12 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { mapContentNamesOf } from '@open-northland/content/map/content-names';
+import { readMapFiles } from '@open-northland/content/map/documents';
+import { parseMapsIndex } from '@open-northland/content/map/maps-index';
+import { MAPS_PATH } from '@open-northland/content/map-source/files';
 import { validateMap } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
-import { readMapFiles } from '../../../src/content/map/documents.js';
-import { parseMapsIndex } from '../../../src/content/map/maps-index.js';
-import { MAPS_PATH } from '../../../src/content/map-source/files.js';
 import { contentDir, hasRealIr, mapIds, mapsDir, rawIrUnderTest } from '../helpers.js';
 
 /** The page's `/maps/` paths served off the content under test; any other path is a 404. */

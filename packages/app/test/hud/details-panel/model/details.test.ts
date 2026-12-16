@@ -1,15 +1,4 @@
-import { currentLocale, installNameOverlay, messages } from '@open-northland/i18n';
-import {
-  components,
-  fx,
-  ONE,
-  PRODUCTION_UNLIMITED,
-  systems,
-  upgradeBillForType,
-  type WorldSnapshot,
-} from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
-import { shelterCapacityById } from '../../../../src/catalog/defence.js';
+import { shelterCapacityById } from '@open-northland/content/catalog/defence';
 import {
   BUILDING_ANIMAL_FARM,
   BUILDING_BARRACKS,
@@ -49,7 +38,7 @@ import {
   GOOD_WOOD,
   GOOD_WOOL,
   JOB_FARMER_SLOT,
-} from '../../../../src/catalog/ids/index.js';
+} from '@open-northland/content/catalog/ids/index';
 import {
   JOB_BUILDER,
   JOB_CIVILIST,
@@ -64,7 +53,18 @@ import {
   JOB_SOLDIER,
   JOB_TRADER,
   JOB_WOMAN,
-} from '../../../../src/catalog/jobs.js';
+} from '@open-northland/content/catalog/jobs';
+import { currentLocale, installNameOverlay, messages } from '@open-northland/i18n';
+import {
+  components,
+  fx,
+  ONE,
+  PRODUCTION_UNLIMITED,
+  systems,
+  upgradeBillForType,
+  type WorldSnapshot,
+} from '@open-northland/sim';
+import { describe, expect, it } from 'vitest';
 import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
 import { num } from '../../../../src/game/snapshot/index.js';
 import { fixedViewerSeat } from '../../../../src/game/viewer-seat.js';

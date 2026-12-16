@@ -1,12 +1,12 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { mapContentNamesOf } from '@open-northland/content/map/content-names';
+import { MAX_INSTALLED_MAP_BYTES } from '@open-northland/content/map-source/installed';
 import { copyAsEditorMap } from '@open-northland/editor/io';
 import { openMapModel } from '@open-northland/editor/model';
 import type { DecodedTerrain, MapDocuments } from '@open-northland/map-format';
 import { loweringRowsOf } from '@open-northland/map-format';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
-import { MAX_INSTALLED_MAP_BYTES } from '../../../src/content/map-source/installed.js';
 import { servedMap } from '../../../src/editor/save/open.js';
 import { createMapSaver } from '../../../src/editor/save/saver.js';
 import { contents, libraryClientOver } from '../../editor/library/support.js';
@@ -21,9 +21,9 @@ import { hasRealIr, rawIrUnderTest, servedContentFile } from '../helpers.js';
  * makes.
  */
 
-vi.mock('../../../src/content/map-source/index.js', async (original) => {
+vi.mock('@open-northland/content/map-source/index', async (original) => {
   return {
-    ...(await original<typeof import('../../../src/content/map-source/index.js')>()),
+    ...(await original<typeof import('@open-northland/content/map-source/index')>()),
     findMapSource: async () => null,
     mapFetch: async () => servedContentFile,
     // A shipped map's store holds no editor's document.

@@ -1,3 +1,14 @@
+import { ANIMAL_TRIBE_HARES } from '@open-northland/content/catalog/animal-tribes';
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import {
+  BUILDING_HEADQUARTERS,
+  GATHERERS,
+  GOOD_FOOD_SIMPLE,
+  GOOD_LEATHER,
+  GOOD_WOOD,
+} from '@open-northland/content/catalog/ids/index';
+import { JOB_COLLECTOR, JOB_FISHER, JOB_HUNTER } from '@open-northland/content/catalog/jobs';
+import { TERRAIN_IMPASSABLE } from '@open-northland/content/catalog/terrain';
 import {
   cellAnchorNode,
   components,
@@ -6,17 +17,6 @@ import {
   type Simulation,
   systems,
 } from '@open-northland/sim';
-import { ANIMAL_TRIBE_HARES } from '../../catalog/animal-tribes.js';
-import { grassTerrain } from '../../catalog/buildings.js';
-import {
-  BUILDING_HEADQUARTERS,
-  GATHERERS,
-  GOOD_FOOD_SIMPLE,
-  GOOD_LEATHER,
-  GOOD_WOOD,
-} from '../../catalog/ids/index.js';
-import { JOB_COLLECTOR, JOB_FISHER, JOB_HUNTER } from '../../catalog/jobs.js';
-import { TERRAIN_IMPASSABLE } from '../../catalog/terrain.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   placeBuiltSandboxBuilding,

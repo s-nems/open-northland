@@ -1,8 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { PROFESSIONS } from '@open-northland/content/catalog/professions';
+import { FISH_ATLAS } from '@open-northland/content/fish-gfx';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PROFESSIONS } from '../../../src/catalog/professions.js';
-import { FISH_ATLAS } from '../../../src/content/fish-gfx.js';
 import { contentDir, hasRealIr, loadContentUnderTest, servedAtlasManifest } from '../helpers.js';
 
 /** Serves the content under test off disk at the root-relative URLs the icon loaders fetch. */

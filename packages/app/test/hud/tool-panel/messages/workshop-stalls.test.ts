@@ -1,4 +1,11 @@
 import {
+  JOB_CARRIER,
+  JOB_COLLECTOR,
+  JOB_POTTER,
+  JOB_SOLDIER,
+  JOB_TRADER,
+} from '@open-northland/content/catalog/jobs';
+import {
   type GatheringTrade,
   type HerdWait,
   ONE,
@@ -6,13 +13,6 @@ import {
   type WorldSnapshot,
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import {
-  JOB_CARRIER,
-  JOB_COLLECTOR,
-  JOB_POTTER,
-  JOB_SOLDIER,
-  JOB_TRADER,
-} from '../../../../src/catalog/jobs.js';
 import { createMessageFeed, takeRaised } from '../../../../src/hud/tool-panel/messages/feed.js';
 import { FightAreas } from '../../../../src/hud/tool-panel/messages/fight-areas.js';
 import {

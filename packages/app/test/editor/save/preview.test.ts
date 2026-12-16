@@ -1,3 +1,4 @@
+import type { InstalledMapRecord } from '@open-northland/content/map-source/installed';
 import type { MapModel } from '@open-northland/editor/model';
 import { openMapModel } from '@open-northland/editor/model';
 import type { RgbaImage } from '@open-northland/formats/image';
@@ -7,7 +8,6 @@ import { readMapZip } from '@open-northland/map-import/map-zip';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT_NAMES } from '../../../../editor/test/fixtures/map.js';
-import type { InstalledMapRecord } from '../../../src/content/map-source/installed.js';
 import { storedMapZip } from '../../../src/editor/library/zip.js';
 import { storedPreview } from '../../../src/editor/save/preview.js';
 import { COPY_ID, copiedModel, directLink, saverOf, storedMap, watchedStorage } from './support.js';

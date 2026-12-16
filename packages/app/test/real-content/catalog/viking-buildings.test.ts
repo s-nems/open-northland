@@ -1,5 +1,5 @@
+import { VIKING, VIKING_BUILDINGS } from '@open-northland/content/catalog/buildings';
 import { describe, expect, it } from 'vitest';
-import { VIKING, VIKING_BUILDINGS } from '../../../src/catalog/buildings.js';
 import { hasRealIr, rawIrUnderTest } from '../helpers.js';
 
 /**

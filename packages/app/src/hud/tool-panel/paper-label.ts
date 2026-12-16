@@ -1,6 +1,6 @@
+import type { UiString } from '@open-northland/content/gui/gfx';
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { Paper, PaperKind } from '@open-northland/sim';
-import type { UiString } from '../../content/gui/gfx.js';
 
 /** The ingamegui table the paper names live in. */
 const PAPER_STRINGS_TABLE = 'misclogic';

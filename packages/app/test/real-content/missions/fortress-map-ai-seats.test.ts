@@ -1,3 +1,4 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import {
   hexDistanceBetween,
   type LoweredMapScript,
@@ -8,7 +9,6 @@ import { NO_RULE_OVERRIDES, type PeaceMinutes } from '@open-northland/lockstep';
 import type { LoweredScript } from '@open-northland/map-format';
 import { components, type Entity, nodeOfPosition, type Simulation, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
 import { sessionWorldOptions } from '../../../src/game/match/session-world.js';
 import { buildMapWorld, type MapWorldOptions } from '../../../src/game/world/map-world.js';

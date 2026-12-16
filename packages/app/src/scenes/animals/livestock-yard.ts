@@ -1,7 +1,7 @@
+import { ANIMAL_TRIBE_CATTLE, ANIMAL_TRIBE_SHEEP } from '@open-northland/content/catalog/animal-tribes';
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { BUILDING_HOME_00, BUILDING_WAREHOUSE_00 } from '@open-northland/content/catalog/ids/index';
 import { cellAnchorNode, components, nodeOfPosition, type Simulation, systems } from '@open-northland/sim';
-import { ANIMAL_TRIBE_CATTLE, ANIMAL_TRIBE_SHEEP } from '../../catalog/animal-tribes.js';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { BUILDING_HOME_00, BUILDING_WAREHOUSE_00 } from '../../catalog/ids/index.js';
 import { buildingDoorNode, placeBuiltSandboxBuilding } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 

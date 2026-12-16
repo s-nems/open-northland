@@ -11,6 +11,10 @@ import {
   parseUnitResponses,
   type UnitResponses,
 } from '@open-northland/audio';
+import {
+  TEAM_COLOR_STRENGTH_MAX,
+  TEAM_COLOR_STRENGTH_MIN,
+} from '@open-northland/content/catalog/player-color';
 import { SOUND_QUALITIES, type SoundQuality } from '@open-northland/data';
 import { defaultLocale, isLocale, type Locale } from '@open-northland/i18n';
 import {
@@ -32,7 +36,6 @@ import {
   parseKeyBindings,
 } from '@open-northland/ui/keybindings';
 import { clampUiScaleFactor, DEFAULT_UI_SCALE_FACTOR } from '@open-northland/ui/layout/ui-scale';
-import { TEAM_COLOR_STRENGTH_MAX, TEAM_COLOR_STRENGTH_MIN } from '../../catalog/player-color.js';
 import {
   DEFAULT_MINIMAP_FILTERS,
   EDITOR_MINIMAP_FILTERS,

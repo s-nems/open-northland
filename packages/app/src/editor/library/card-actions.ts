@@ -1,12 +1,12 @@
-import type { MapTextLanguage } from '@open-northland/data';
-import { countText, formatMessage, messages } from '@open-northland/i18n';
-import { localizedMapText } from '../../content/map/strings.js';
+import { localizedMapText } from '@open-northland/content/map/strings';
 import {
   InstalledMapChangedError,
   type InstalledMapRecord,
   MapNotTrashedError,
-} from '../../content/map-source/installed.js';
-import type { InstalledMapStore } from '../../content/map-source/store.js';
+} from '@open-northland/content/map-source/installed';
+import type { InstalledMapStore } from '@open-northland/content/map-source/store';
+import type { MapTextLanguage } from '@open-northland/data';
+import { countText, formatMessage, messages } from '@open-northland/i18n';
 import { joinSentences } from '../../i18n/editor/index.js';
 import { type DialogAction, openEditorDialog } from '../controls/dialog.js';
 import { noteLine } from '../controls/note.js';

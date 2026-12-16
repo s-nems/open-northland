@@ -1,9 +1,9 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { BUILDING_HOME_00 } from '@open-northland/content/catalog/ids/index';
+import { JOB_BUILDER, JOB_CIVILIST } from '@open-northland/content/catalog/jobs';
 import { NAMED_SEAT_PLAYER } from '@open-northland/data';
 import type { MissionDefinition, MissionResultOp, MissionScript, Simulation } from '@open-northland/sim';
 import { components, SUCCESSFUL_IF, systems } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { BUILDING_HOME_00 } from '../../catalog/ids/index.js';
-import { JOB_BUILDER, JOB_CIVILIST } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import { spawnSettlerDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';

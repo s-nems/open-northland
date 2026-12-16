@@ -1,5 +1,5 @@
+import type { PickerEntry } from '@open-northland/content/catalog/professions';
 import { beforeEach, expect, it, vi } from 'vitest';
-import type { PickerEntry } from '../../../../src/catalog/professions.js';
 import type { ChoiceGroup } from '../../../../src/hud/dom/choice-window.js';
 import { STILL_CAMERA } from '../../../support/still-camera.js';
 

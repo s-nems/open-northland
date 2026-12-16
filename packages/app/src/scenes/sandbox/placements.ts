@@ -1,4 +1,4 @@
-import { resolveVikingBuilding } from '../../catalog/buildings.js';
+import { resolveVikingBuilding } from '@open-northland/content/catalog/buildings';
 import {
   GATHERERS,
   type GathererSpec,
@@ -8,7 +8,7 @@ import {
   GOOD_MUSHROOM,
   GOOD_STONE,
   GOOD_WOOD,
-} from '../../catalog/ids/index.js';
+} from '@open-northland/content/catalog/ids/index';
 
 /** One slot per catalog building, in rows by trade. A built placement skips `canPlaceBuilding`, so a
  *  large building's reserved zone may reach into its neighbour's slot. */

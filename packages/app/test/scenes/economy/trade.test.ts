@@ -1,6 +1,4 @@
-import { components, type Entity, playerCommand } from '@open-northland/sim';
-import { expect, it } from 'vitest';
-import { grassTerrain } from '../../../src/catalog/buildings.js';
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import {
   BUILDING_BAKERY,
   BUILDING_WAREHOUSE_00,
@@ -8,8 +6,10 @@ import {
   GOOD_COIN,
   GOOD_FOOD_SIMPLE,
   GOOD_IRON,
-} from '../../../src/catalog/ids/index.js';
-import { JOB_TRADER } from '../../../src/catalog/jobs.js';
+} from '@open-northland/content/catalog/ids/index';
+import { JOB_TRADER } from '@open-northland/content/catalog/jobs';
+import { components, type Entity, playerCommand } from '@open-northland/sim';
+import { expect, it } from 'vitest';
 import { HUMAN_PLAYER } from '../../../src/game/rules.js';
 import { placeBuiltSandboxBuilding, spawnSettlerDirect } from '../../../src/game/sandbox/index.js';
 import { tradePanelModel } from '../../../src/hud/details-panel/model/trade.js';

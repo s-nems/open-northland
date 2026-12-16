@@ -1,8 +1,8 @@
+import { JOB_SCOUT, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import type { TargetFlashTone } from '@open-northland/render';
 import type { Command, Entity, WorldSnapshot } from '@open-northland/sim';
 import { components, fx, ONE, Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { JOB_SCOUT, JOB_SOLDIER } from '../../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
 import { sandboxContent } from '../../../../src/game/sandbox/index.js';
 import type { Pickable } from '../../../../src/view/picking.js';

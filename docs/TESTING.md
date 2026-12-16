@@ -230,7 +230,8 @@ round-trips a save (export, restore, hash and byte compare) at every checkpoint,
 state that misses a save section fails there in the commit that adds it. The sim hygiene test rejects
 browser and I/O imports, nondeterministic globals, and other boundary violations in
 `packages/sim/src`. `packages/app/test/world-setup-hygiene.test.ts` applies the same globals scan
-to the app's `scenes/`, `catalog/` and `game/`, which write state before tick zero.
+to the app's `scenes/` and `game/` and the content package's `catalog/`, which write state before
+tick zero.
 
 A golden is a tripwire, not a snapshot to refresh automatically. A golden change during a claimed
 refactor means the refactor changed behavior. When it changes:
@@ -690,8 +691,8 @@ area the fix touched.
 | Sort comparators, the local float allowance, or the state hash | standard gates plus `npm run test:engines` when local content and the Playwright browsers exist |
 | The original-game gate, the settings store or the entry redirect | `npm run test:gate` |
 | The editor (`packages/app/src/editor`) or the main menu (`packages/app/src/entries/main-menu`) | standard gates plus `npm run test:gate` ([browser gate](#browser-gate)), with local content for the editor journey and the map list |
-| The installed-map stores (`app/src/content/map-source/store.ts`, `storage.ts`, `desktop/src/maps`) | standard gates plus `npm run test:gate` and `npm run test:desktop` |
-| How the game lists, refuses or starts a map of the editor (`app/src/content/map-source/sources.ts`, `content/map/`, the map lists), with local content | standard gates plus `npm run test:content` and `npm run test:gate` |
+| The installed-map stores (`content/src/map-source/store.ts`, `storage.ts`, `desktop/src/maps`) | standard gates plus `npm run test:gate` and `npm run test:desktop` |
+| How the game lists, refuses or starts a map of the editor (`content/src/map-source/sources.ts`, `content/src/map/`, the map lists), with local content | standard gates plus `npm run test:content` and `npm run test:gate` |
 | Desktop boot or protocol, window mode, or save/load wiring | `npm run test:desktop` |
 | The web image (`deploy/web`) or the content URL layout | `npm run build`, `npm run web:image`, then `node deploy/web/smoke-image.mjs`: on a read-only root, the image serves the build's `/c/<content>/` tree immutable, redirects another hash to the bare path, and revalidates the bare paths ([web image](BUILDING.md#web-image)) |
 | Visual or audio work | matching automated checks plus a stated human review step |

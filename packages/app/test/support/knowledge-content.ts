@@ -1,6 +1,6 @@
+import { ATTACK_ATOMIC } from '@open-northland/content/catalog/atomics';
 import { ContentSet, IR_VERSION } from '@open-northland/data';
 import { systems } from '@open-northland/sim';
-import { ATTACK_ATOMIC } from '../../src/catalog/atomics.js';
 
 export const VIKING = 1;
 export const FRANK = 2;

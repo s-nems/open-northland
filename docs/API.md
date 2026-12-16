@@ -270,8 +270,8 @@ index from the directory names. The contact field is the only personal data, and
 | API `conversion/` | Download, retain and convert archives before players request them |
 | `packages/formats` | Decode file formats |
 | `packages/map-import` | Open archives, enforce limits and produce map documents; shared by API, pipeline and app |
-| App `content/local-import/` | Convert selected/dropped files in a Worker; retain the source for manual reloads; no upload |
-| App `content/map-source/` | Resolve shipped, catalogue and local maps through one loading interface |
+| Content `local-import/` | Convert selected/dropped files in a Worker; retain the source for manual reloads; no upload |
+| Content `map-source/` | Resolve shipped, catalogue and local maps through one loading interface |
 
 The catalogue filters and sorts the compact list locally; search includes both descriptions.
 Selecting an entry fetches its full details. Installation downloads and validates all its converted

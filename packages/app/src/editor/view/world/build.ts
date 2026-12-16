@@ -1,3 +1,4 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import {
   type ContentSet,
   HALF_CELLS_PER_CELL,
@@ -21,7 +22,6 @@ import {
   takeSnapshot,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import type { ContentIr } from '../../../content/ir/rows.js';
 import { mapSession } from '../../../game/match/session-url.js';
 import type { WorldTerrain } from '../../../game/world/map-world.js';
 import { buildMapWorldFromInputs } from '../../../game/world/map-world-inputs.js';

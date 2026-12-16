@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import { mapLobbySlots } from '@open-northland/data';
 import { type GameSession, humanSeatsOf, machineSeatsOf, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import type { RoomSeatSetup, RoomSettings } from '@open-northland/net-protocol';
@@ -13,7 +14,6 @@ import {
   VirtualClock,
   VirtualNetwork,
 } from '../../../../net-server/test/support/virtual-network.js';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { authoredVacantMode, vacantOffers } from '../../../src/entries/main-menu/lobby/roster-state.js';
 import { buildRelayedMapWorld, type MapWorkerBoot } from '../../../src/entries/map/world-inputs.js';
 import { assemblePacedRoom, PacedStage } from '../../support/net-worker/paced-stage.js';

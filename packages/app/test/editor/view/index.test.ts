@@ -1,15 +1,15 @@
+import { loadIr } from '@open-northland/content/ir/load';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loadIr } from '../../../src/content/ir/load.js';
 import { missingFilesText, openMapView } from '../../../src/editor/view/index.js';
 import { dropEditorWorldPrestart, prestartEditorWorld } from '../../../src/editor/view/world/index.js';
 import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
 
-vi.mock('../../../src/content/ir/load.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../../src/content/ir/load.js')>()),
+vi.mock('@open-northland/content/ir/load', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@open-northland/content/ir/load')>()),
   loadIr: vi.fn(),
 }));
-vi.mock('../../../src/content/map-source/index.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../../src/content/map-source/index.js')>()),
+vi.mock('@open-northland/content/map-source/index', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@open-northland/content/map-source/index')>()),
   loadMapSources: () => Promise.resolve([]),
 }));
 vi.mock('../../../src/editor/view/world/index.js', async (importOriginal) => ({

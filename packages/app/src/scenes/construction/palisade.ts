@@ -1,3 +1,7 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { BUILDING_WAREHOUSE_00, GOOD_WOOD } from '@open-northland/content/catalog/ids/index';
+import { JOB_BUILDER, JOB_CIVILIST } from '@open-northland/content/catalog/jobs';
+import { WALL_HITPOINTS_PER_VALENCY } from '@open-northland/content/map/palisade-rows';
 import {
   components,
   type Entity,
@@ -8,10 +12,6 @@ import {
   setupCommand,
   systems,
 } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { BUILDING_WAREHOUSE_00, GOOD_WOOD } from '../../catalog/ids/index.js';
-import { JOB_BUILDER, JOB_CIVILIST } from '../../catalog/jobs.js';
-import { WALL_HITPOINTS_PER_VALENCY } from '../../content/map/palisade-rows.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import {
   ARMED,

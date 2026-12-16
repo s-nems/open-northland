@@ -1,16 +1,16 @@
-import type { ContentSet } from '@open-northland/data';
-import { diag } from '@open-northland/platform/log';
-import { systems } from '@open-northland/sim';
-import { GOOD_ICON_BOX_PX, type GoodIconPainter } from '@open-northland/ui/parts/good-slot';
-import { createStaticPictures } from '@open-northland/ui/static-picture';
-import { pictureSheetUrl } from '../../content/atlas-sheet/index.js';
-import { loadGoodsManifest } from '../../content/goods-gfx.js';
+import { pictureSheetUrl } from '@open-northland/content/atlas-sheet/index';
+import { loadGoodsManifest } from '@open-northland/content/goods-gfx';
 import {
   type SpriteIconFrame,
   servedAtlas,
   spriteGoodIcon,
   swarmFishIcon,
-} from '../../content/sprite-good-icons.js';
+} from '@open-northland/content/sprite-good-icons';
+import type { ContentSet } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
+import { systems } from '@open-northland/sim';
+import { GOOD_ICON_BOX_PX, type GoodIconPainter } from '@open-northland/ui/parts/good-slot';
+import { createStaticPictures } from '@open-northland/ui/static-picture';
 import type { GoodIconSource, PresentationPack } from '../../presentation/pack.js';
 
 /**

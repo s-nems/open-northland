@@ -1,3 +1,11 @@
+import { lowerMapTerrain } from '@open-northland/content/map/ground';
+import { loadMapMeta, loadMapScript, loadTerrainMap } from '@open-northland/content/map/loader';
+import {
+  loadMapSources,
+  type MapSource,
+  mapFetch,
+  servedMap,
+} from '@open-northland/content/map-source/index';
 import { type LoweredMapScript, mapLobbySlots, SubMapId } from '@open-northland/data';
 import { localPlayerOf } from '@open-northland/lockstep';
 import { SUB_MAP_CAMPAIGN_ID } from '@open-northland/map-format';
@@ -8,9 +16,6 @@ import {
   type SubMissionTransition,
 } from '@open-northland/sim';
 import { campaignForMap, loadCampaigns } from '../../campaign/catalog.js';
-import { lowerMapTerrain } from '../../content/map/ground.js';
-import { loadMapMeta, loadMapScript, loadTerrainMap } from '../../content/map/loader.js';
-import { loadMapSources, type MapSource, mapFetch, servedMap } from '../../content/map-source/index.js';
 import { type SessionMapScript, sessionMapScript } from '../../game/match/seat-tribes.js';
 import { onOffParam } from '../../game/match/session-rules.js';
 import { mapSession, withSubMapParam } from '../../game/match/session-url.js';

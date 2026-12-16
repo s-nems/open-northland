@@ -1,3 +1,5 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { lowerMapScript, MapScriptUnreadable } from '@open-northland/content/map/loader';
 import type { ContentSet, SubMapId } from '@open-northland/data';
 import { type MapModel, type MapScopeModel, scopeOf } from '@open-northland/editor/model';
 import { drawnScript } from '@open-northland/editor/rules';
@@ -8,8 +10,6 @@ import {
   type ScriptLowerer,
 } from '@open-northland/map-format';
 import { diag } from '@open-northland/platform/log';
-import type { ContentIr } from '../../../content/ir/rows.js';
-import { lowerMapScript, MapScriptUnreadable } from '../../../content/map/loader.js';
 import { type StampedWorld, type WorldDocuments, worldDocumentsOf } from './documents.js';
 import {
   closeParkedWorker,

@@ -1,3 +1,4 @@
+import type { CheckedStage } from '@open-northland/content/map-source/installed';
 import type { MapsIndexPlayerSlot } from '@open-northland/data';
 import type { ConversionNotes } from '@open-northland/editor/check';
 import type { CopyStamp, SaveStamp } from '@open-northland/editor/io';
@@ -5,7 +6,6 @@ import type { LoweringRows, MapContentNames, MapFileSuffix, MetaDocument } from 
 import type { ScriptLiftReport } from '@open-northland/map-import';
 import type { MapCopyComparison } from '@open-northland/map-import/map-compare';
 import type { MapZipRefusal } from '@open-northland/map-import/map-zip';
-import type { CheckedStage } from '../../content/map-source/installed.js';
 import type { MissingFile } from '../map-file/refusal.js';
 import type { MapLoad } from '../save/documents.js';
 import type { SaveFailure } from '../save/protocol.js';

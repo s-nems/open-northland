@@ -2,10 +2,11 @@ import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 import { nondeterministicCalls } from '../../sim/test/fixtures/hygiene.js';
 
-// The app modules that write simulation state before tick zero: the scenes' `build(sim)`, the fallback
-// catalog and the world setup a playable entry runs. The rest of the app may read the clock and floats.
-const WORLD_SETUP_SRC = ['scenes', 'catalog', 'game'].map((folder) =>
-  fileURLToPath(new URL(`../src/${folder}`, import.meta.url)),
+// The modules that write simulation state before tick zero: the scenes' `build(sim)`, the content
+// package's fallback catalog and the world setup a playable entry runs. The rest of the app may read the
+// clock and floats.
+const WORLD_SETUP_SRC = ['../src/scenes', '../../content/src/catalog', '../src/game'].map((folder) =>
+  fileURLToPath(new URL(folder, import.meta.url)),
 );
 
 /** A new match's seed is drawn once outside the sim and carried in the session, so its world replays. */

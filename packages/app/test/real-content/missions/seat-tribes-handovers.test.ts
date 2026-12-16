@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import {
   isCivilizationTribe,
   type LoweredMapScript,
@@ -8,7 +9,6 @@ import {
 import type { LoweredScript } from '@open-northland/map-format';
 import { components, type Entity, type SimEvent, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
 import { buildMapWorldFromInputs } from '../../../src/game/world/map-world-inputs.js';
 import {

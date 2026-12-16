@@ -9,7 +9,7 @@ The species name is recoverable at extract time by joining
 `tribeType` onto the tribes table (every animal tribe 8..41 has a readable slug: `bears`,
 `stags`, ...), and the display name lives in `Data/text/eng/strings/gameobjects/tribes.ini`
 (`stringn <tribetype> "Bear"`). Consumers currently re-do the tribes join ad hoc (e.g. the
-unbound-species warning in `packages/app/src/content/animal-gfx/load.ts`).
+unbound-species warning in `packages/content/src/animal-gfx/load.ts`).
 
 ## Scope
 

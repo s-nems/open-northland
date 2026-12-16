@@ -1,8 +1,8 @@
+import { refusalNaming, refusalText, type SeatNaming } from '@open-northland/content/map/refusal-text';
 import { isLanguage, type MapsIndexPlayerSlot, type SubMapId } from '@open-northland/data';
 import { type ProblemRow, subjectKey } from '@open-northland/editor/check';
 import type { CatalogueText, MapModel } from '@open-northland/editor/model';
 import { isRefusalReason } from '@open-northland/map-format';
-import { refusalNaming, refusalText, type SeatNaming } from '../../content/map/refusal-text.js';
 import { type EditorMessages, editorText } from '../../i18n/editor/index.js';
 import { shownMapText } from '../shell/map-text.js';
 import { seatColourName } from '../shell/seat-ink.js';

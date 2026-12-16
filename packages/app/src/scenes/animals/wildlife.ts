@@ -1,3 +1,4 @@
+import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
 import {
   cellAnchorNode,
   components,
@@ -7,7 +8,6 @@ import {
   type Simulation,
   systems,
 } from '@open-northland/sim';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '../../catalog/terrain.js';
 import {
   ANIMAL_TRIBE_BEARS,
   ANIMAL_TRIBE_DUCKS,

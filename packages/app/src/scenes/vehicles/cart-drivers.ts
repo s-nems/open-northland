@@ -1,3 +1,11 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { CIVILIZATIONS } from '@open-northland/content/catalog/civilizations';
+import {
+  BUILDING_CATAPULT_YARD,
+  VEHICLE_HANDCART,
+  VEHICLE_OXCART,
+} from '@open-northland/content/catalog/ids/index';
+import { JOB_CARRIER, JOB_TRADER } from '@open-northland/content/catalog/jobs';
 import {
   cellAnchorNode,
   cellOfNode,
@@ -10,10 +18,6 @@ import {
   type Simulation,
   systems,
 } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { CIVILIZATIONS } from '../../catalog/civilizations.js';
-import { BUILDING_CATAPULT_YARD, VEHICLE_HANDCART, VEHICLE_OXCART } from '../../catalog/ids/index.js';
-import { JOB_CARRIER, JOB_TRADER } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import { placeSandboxSite, spawnVehicleDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';

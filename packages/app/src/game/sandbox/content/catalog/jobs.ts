@@ -1,5 +1,4 @@
-import type { JobPlays, PersonStage } from '@open-northland/data';
-import { messages, professionLabel } from '@open-northland/i18n';
+import { ADULT_ANIMAL_JOB } from '@open-northland/content/animal-gfx/bindings';
 import {
   ATTACK_ATOMIC,
   BUILD_GUIDE_ATOMIC,
@@ -14,8 +13,8 @@ import {
   PLANT_ATOMIC,
   SOLDIER_TRAIN_ATOMIC,
   WHEAT_HARVEST_ATOMIC,
-} from '../../../../catalog/atomics.js';
-import { PRODUCE_ATOMIC_BY_GOOD_ID, SLAY_ATOMIC_BY_GOOD_ID } from '../../../../catalog/goods.js';
+} from '@open-northland/content/catalog/atomics';
+import { PRODUCE_ATOMIC_BY_GOOD_ID, SLAY_ATOMIC_BY_GOOD_ID } from '@open-northland/content/catalog/goods';
 import {
   canonicalJobType,
   EXTRACTED_GATHERER_TRADES,
@@ -23,7 +22,7 @@ import {
   JOB_FARMER_SLOT,
   JOB_VEHICLE_CATAPULT,
   rebaseSlotJob,
-} from '../../../../catalog/ids/index.js';
+} from '@open-northland/content/catalog/ids/index';
 import {
   HOMELESS_JOBS,
   JOB_ARCHER,
@@ -50,9 +49,10 @@ import {
   JOB_SOLDIER_UNARMED,
   JOB_WOMAN,
   RELIGION_JOBS,
-} from '../../../../catalog/jobs.js';
-import { PROFESSIONS } from '../../../../catalog/professions.js';
-import { ADULT_ANIMAL_JOB } from '../../../../content/animal-gfx/bindings.js';
+} from '@open-northland/content/catalog/jobs';
+import { PROFESSIONS } from '@open-northland/content/catalog/professions';
+import type { JobPlays, PersonStage } from '@open-northland/data';
+import { messages, professionLabel } from '@open-northland/i18n';
 import { BUILDING_WORKER_SLOTS, workerSlotName } from '../../worker-slots.js';
 import type { SandboxContentExtras } from '../types.js';
 

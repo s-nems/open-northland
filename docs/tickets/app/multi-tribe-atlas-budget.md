@@ -49,7 +49,7 @@ full-colour sheets (827 MB as RGBA8), 91 `.indexed` character and vehicle sheets
 world batch reads through the palette LUT, and 125 grey+alpha index-coverage PNGs shared by 300
 recoloured stems. `loadAtlasSource` (`packages/render/src/gpu/pixi-app/pixi-app.ts`) loads the first two kinds
 through Pixi `Assets` into an RGBA8 `ImageSource`. A recolour is coloured in a worker
-(`packages/app/src/content/atlas-sheet/`) into its own RGBA8 `ImageBitmap`, so the shared sheet saves
+(`packages/content/src/atlas-sheet/`) into its own RGBA8 `ImageBitmap`, so the shared sheet saves
 download, not memory: all 300 recolours would take 2491 MB.
 
 - **Indexed pages carry little information.** Red holds the palette index, green the coverage (binary

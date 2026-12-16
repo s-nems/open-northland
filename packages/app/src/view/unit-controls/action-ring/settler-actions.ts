@@ -1,9 +1,9 @@
+import { loadGuiArt } from '@open-northland/content/gui/art';
 import { messages } from '@open-northland/i18n';
 import { type Camera, cameraScreenX, cameraScreenY } from '@open-northland/render';
 import type { WorldSnapshot } from '@open-northland/sim';
 import { setHidden } from '@open-northland/ui/parts/dom';
 import { HUD_DOM_Z } from '@open-northland/ui/root';
-import { loadGuiArt } from '../../../content/gui/art.js';
 import {
   ACTION_COMMANDS,
   type ActionCommandId,

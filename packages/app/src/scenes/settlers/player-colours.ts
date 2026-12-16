@@ -1,9 +1,9 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { BUILDING_BAKERY, BUILDING_HOME_02 } from '@open-northland/content/catalog/ids/index';
+import { JOB_CIVILIST } from '@open-northland/content/catalog/jobs';
+import { PLAYER_COLOR_COUNT } from '@open-northland/content/catalog/roster';
 import type { Entity, Simulation } from '@open-northland/sim';
 import { components, systems } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { BUILDING_BAKERY, BUILDING_HOME_02 } from '../../catalog/ids/index.js';
-import { JOB_CIVILIST } from '../../catalog/jobs.js';
-import { PLAYER_COLOR_COUNT } from '../../catalog/roster.js';
 import {
   CIVILIAN,
   placeBuiltSandboxBuilding,

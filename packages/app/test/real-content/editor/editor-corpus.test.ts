@@ -1,4 +1,10 @@
 import { existsSync } from 'node:fs';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { mapContentNamesOf } from '@open-northland/content/map/content-names';
+import { mapGroundTable } from '@open-northland/content/map/ground';
+import { loadMapScript, loadTerrainMap } from '@open-northland/content/map/loader';
+import { mapFilePath } from '@open-northland/content/map-source/files';
+import { savedCheck } from '@open-northland/content/map-source/installed';
 import {
   createProblemChecker,
   type Finding,
@@ -21,12 +27,6 @@ import {
   type MapContentNames,
 } from '@open-northland/map-format';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
-import { mapGroundTable } from '../../../src/content/map/ground.js';
-import { loadMapScript, loadTerrainMap } from '../../../src/content/map/loader.js';
-import { mapFilePath } from '../../../src/content/map-source/files.js';
-import { savedCheck } from '../../../src/content/map-source/installed.js';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';
 import { playerChoices } from '../../../src/editor/units/choices.js';
 import {

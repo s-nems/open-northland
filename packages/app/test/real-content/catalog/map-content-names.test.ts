@@ -1,13 +1,13 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { mapContentNamesOf } from '@open-northland/content/map/content-names';
 import type { ContentNameSpace, OriginalNameSpace } from '@open-northland/data';
 import { type AuthoredJoinRows, contentJoins, HumanPalettes, peopleIndex } from '@open-northland/data';
 import type { MapContentNames } from '@open-northland/map-format';
 import { LEGACY_SPELLINGS } from '@open-northland/map-import';
 import { describe, expect, it } from 'vitest';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
 import { hasRealIr, rawIrUnderTest } from '../helpers.js';
 
 /** The lists of the names view a map document names content by, each a public name space from release

@@ -1,5 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { mapContentNamesOf } from '@open-northland/content/map/content-names';
+import { lowerMapTerrain } from '@open-northland/content/map/ground';
+import {
+  loadMapMeta,
+  loadMapScript,
+  loadMapTexts,
+  loadTerrainMap,
+  lowerMapScript,
+} from '@open-northland/content/map/loader';
+import { mapFilePath } from '@open-northland/content/map-source/files';
+import { MAX_INSTALLED_MAP_BYTES } from '@open-northland/content/map-source/installed';
+import { createMapSourceRegistry } from '@open-northland/content/map-source/sources';
 import { MAP_TYPE, type MapsIndexEntry, mapLobbySlots, type SubMapId } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { decodedTerrainOf, type MapModel, scopeOf } from '@open-northland/editor/model';
@@ -14,19 +27,6 @@ import {
 } from '@open-northland/map-format';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
-import { lowerMapTerrain } from '../../../src/content/map/ground.js';
-import {
-  loadMapMeta,
-  loadMapScript,
-  loadMapTexts,
-  loadTerrainMap,
-  lowerMapScript,
-} from '../../../src/content/map/loader.js';
-import { mapFilePath } from '../../../src/content/map-source/files.js';
-import { MAX_INSTALLED_MAP_BYTES } from '../../../src/content/map-source/installed.js';
-import { createMapSourceRegistry } from '../../../src/content/map-source/sources.js';
 import { openMapForEditing } from '../../../src/editor/save/open.js';
 import { createMapSaver } from '../../../src/editor/save/saver.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
@@ -47,9 +47,9 @@ import {
  * the edited documents does.
  */
 
-vi.mock('../../../src/content/map-source/index.js', async (original) => {
+vi.mock('@open-northland/content/map-source/index', async (original) => {
   return {
-    ...(await original<typeof import('../../../src/content/map-source/index.js')>()),
+    ...(await original<typeof import('@open-northland/content/map-source/index')>()),
     // No served map is one the editor saved.
     findMapSource: async () => null,
     mapFetch: async () => servedContentFile,

@@ -1,5 +1,5 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { cellAnchorNode, components, type Simulation } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import { ARMED, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';

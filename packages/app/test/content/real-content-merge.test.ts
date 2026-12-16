@@ -1,12 +1,8 @@
-import { type ContentSet, parseContentSet, type WeaponType } from '@open-northland/data';
-import { flatTileColour } from '@open-northland/render';
-import { buildTerrainGraph, halfCellMapFromCells } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
-import { DEFAULT_SHELTER_CAPACITY, shelterCapacityById } from '../../src/catalog/defence.js';
-import { FARMING_BALANCE_BY_ID } from '../../src/catalog/farming.js';
-import { WOOD_YIELD_PER_NODE } from '../../src/catalog/felling.js';
-import { EQUIP_CLASS_BY_SLUG } from '../../src/catalog/ids/economy/goods.js';
-import { MINE_LEVELS, STONE_DEPOSIT_UNITS } from '../../src/catalog/mining.js';
+import { DEFAULT_SHELTER_CAPACITY, shelterCapacityById } from '@open-northland/content/catalog/defence';
+import { FARMING_BALANCE_BY_ID } from '@open-northland/content/catalog/farming';
+import { WOOD_YIELD_PER_NODE } from '@open-northland/content/catalog/felling';
+import { EQUIP_CLASS_BY_SLUG } from '@open-northland/content/catalog/ids/economy/goods';
+import { MINE_LEVELS, STONE_DEPOSIT_UNITS } from '@open-northland/content/catalog/mining';
 import {
   NAV_LANDSCAPE_TYPES,
   TERRAIN_BARREN,
@@ -14,8 +10,12 @@ import {
   TERRAIN_IMPASSABLE,
   TERRAIN_MARGIN,
   TERRAIN_OPEN,
-} from '../../src/catalog/terrain.js';
-import { loadRuntimeRealContent, mergeRealContent } from '../../src/content/real-content.js';
+} from '@open-northland/content/catalog/terrain';
+import { loadRuntimeRealContent, mergeRealContent } from '@open-northland/content/real-content';
+import { type ContentSet, parseContentSet, type WeaponType } from '@open-northland/data';
+import { flatTileColour } from '@open-northland/render';
+import { buildTerrainGraph, halfCellMapFromCells } from '@open-northland/sim';
+import { describe, expect, it } from 'vitest';
 import { sandboxContent } from '../../src/game/sandbox/index.js';
 
 /**
@@ -211,7 +211,7 @@ describe('mergeRealContent', () => {
       ...raw,
       landscape: raw.landscape.filter((t) => !navIds.has(t.typeId)),
     });
-    // A grid in the collision-class vocabulary (what `content/map/collision.ts` + scene grids emit).
+    // A grid in the collision-class vocabulary (what content's `map/collision.ts` + scene grids emit).
     const grid = halfCellMapFromCells({
       width: 5,
       height: 1,

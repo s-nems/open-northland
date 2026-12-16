@@ -1,20 +1,10 @@
-import { PLAYER_COLOR_NAMES } from '@open-northland/data';
-import {
-  createHumanPaletteIdentity,
-  DEFAULT_FACING,
-  type FrameListAnim,
-  frameOf,
-  type HumanPaletteBook,
-  type HumanPaletteIdentity,
-  type SpriteFrameRef,
-  UNARMORED_TIER,
-} from '@open-northland/render';
-import { MS_PER_TICK, systems } from '@open-northland/sim';
+import { animalBinding } from '@open-northland/content/animal-gfx/bindings';
+import { VIKING_TRIBE } from '@open-northland/content/building-gfx/index';
 import {
   ANIMAL_BODY_IMAGELIB,
   ANIMAL_PALETTE_BY_TRIBE,
   animalBodyStem,
-} from '../../catalog/animal-roster.js';
+} from '@open-northland/content/catalog/animal-roster';
 import {
   ATTACK_ATOMIC,
   CHEER_ATOMIC,
@@ -31,17 +21,25 @@ import {
   STORE_PICKUP_ATOMIC,
   STORE_PILEUP_ATOMIC,
   TALK_ATOMIC,
-} from '../../catalog/atomics.js';
-import { JOB_BABY_FEMALE, JOB_CHILD_FEMALE, JOB_HEROINE_BOW, JOB_WOMAN } from '../../catalog/jobs.js';
-import { animalBinding } from '../../content/animal-gfx/bindings.js';
-import { VIKING_TRIBE } from '../../content/building-gfx/index.js';
+} from '@open-northland/content/catalog/atomics';
+import {
+  JOB_BABY_FEMALE,
+  JOB_CHILD_FEMALE,
+  JOB_HEROINE_BOW,
+  JOB_WOMAN,
+} from '@open-northland/content/catalog/jobs';
 import {
   clipLookupChain,
   gfxAtomicProgramsByAction,
   humanSequences,
   sequencesFor,
-} from '../../content/ir/joins.js';
-import type { BobSeqRow, ContentIr, GfxAnimAtomicRow, GfxWalkAtomicRow } from '../../content/ir/rows.js';
+} from '@open-northland/content/ir/joins';
+import type {
+  BobSeqRow,
+  ContentIr,
+  GfxAnimAtomicRow,
+  GfxWalkAtomicRow,
+} from '@open-northland/content/ir/rows';
 import {
   DEFAULT_PALETTE,
   eightDirAnim,
@@ -54,7 +52,19 @@ import {
   lookStem,
   programFrameLists,
   type TribeLook,
-} from '../../content/settler-gfx/index.js';
+} from '@open-northland/content/settler-gfx/index';
+import { PLAYER_COLOR_NAMES } from '@open-northland/data';
+import {
+  createHumanPaletteIdentity,
+  DEFAULT_FACING,
+  type FrameListAnim,
+  frameOf,
+  type HumanPaletteBook,
+  type HumanPaletteIdentity,
+  type SpriteFrameRef,
+  UNARMORED_TIER,
+} from '@open-northland/render';
+import { MS_PER_TICK, systems } from '@open-northland/sim';
 import type { KnowledgeClip } from './model.js';
 
 /** One sheet's share of a film: the served stems that can draw it, best first, and its bob per step. */

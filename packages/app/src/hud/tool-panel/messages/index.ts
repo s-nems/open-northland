@@ -1,3 +1,4 @@
+import { professionDefForJob } from '@open-northland/content/catalog/professions';
 import { bcp47Tag, formatMessage, messages, professionLabel } from '@open-northland/i18n';
 import type { SpriteSheet } from '@open-northland/render';
 import {
@@ -10,7 +11,6 @@ import {
   TICKS_PER_SECOND,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { professionDefForJob } from '../../../catalog/professions.js';
 import {
   houseOf,
   isFemale,

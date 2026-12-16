@@ -2,8 +2,8 @@
 
 **Area:** app, render · **Priority:** P3
 
-`gfxWaitProgramsBySeq` (`packages/app/src/content/ir/joins.ts`) keeps one standing-wait program per
-bobseq, preferring `gfxanimmode 1`. The human binding (`content/settler-gfx/bindings-character.ts`)
+`gfxWaitProgramsBySeq` (`packages/content/src/ir/joins.ts`) keeps one standing-wait program per
+bobseq, preferring `gfxanimmode 1`. The human binding (`content/src/settler-gfx/bindings-character.ts`)
 therefore loses the other authored one-shot wait actions (2..7): a standing human cannot show those
 stretch, glance and scratch programs.
 

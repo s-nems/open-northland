@@ -9,6 +9,7 @@ const CLIENT_PACKAGES = [
   'platform',
   'i18n',
   'ui',
+  'content',
   'data',
   'map-format',
   'sim',

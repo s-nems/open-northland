@@ -1,8 +1,8 @@
 # Keep blank frames as pauses in looping map objects
 
-**Area:** app · **Focus:** content/object-gfx/objects · **Priority:** P3
+**Area:** app · **Focus:** content/src/object-gfx/objects · **Priority:** P3
 
-`pairedStateFrames` (`packages/app/src/content/object-gfx/objects.ts`) drops every 0×0 bob from a
+`pairedStateFrames` (`packages/content/src/object-gfx/objects.ts`) drops every 0×0 bob from a
 state's frame list. Some records use a blank bob as a pause. The swamp records (`swamp 01`, `swamp 02`,
 `ls_water.bmd`) pad with blank bobs 56 and 89. Their state 5 runs 56..89, and their quieter states
 are mostly bob 56. With the blanks dropped, every swamp bubbles nonstop and all states look alike.

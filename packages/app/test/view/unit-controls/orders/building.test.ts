@@ -1,10 +1,4 @@
-import { type ContentSet, lastByTypeId } from '@open-northland/data';
-import type { TargetFlashTone } from '@open-northland/render';
-import type { Command, Entity, Fixed, GroupWorker, PlayerCommand, WorldSnapshot } from '@open-northland/sim';
-import { components, fx, nodeOfPosition, ONE, playerCommand, Simulation, systems } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
-import { retribeHouse, standingHouse } from '../../../../../sim/test/fixtures/buildings.js';
-import { BUILD_HOUSE_ATOMIC } from '../../../../src/catalog/atomics.js';
+import { BUILD_HOUSE_ATOMIC } from '@open-northland/content/catalog/atomics';
 import {
   BUILDING_BARRACKS,
   BUILDING_HOME_00,
@@ -14,8 +8,14 @@ import {
   GOOD_WOOD,
   VEHICLE_HANDCART,
   VEHICLE_SHIP_SMALL,
-} from '../../../../src/catalog/ids/index.js';
-import { JOB_BUILDER, JOB_JOINER, JOB_SOLDIER, JOB_TRADER } from '../../../../src/catalog/jobs.js';
+} from '@open-northland/content/catalog/ids/index';
+import { JOB_BUILDER, JOB_JOINER, JOB_SOLDIER, JOB_TRADER } from '@open-northland/content/catalog/jobs';
+import { type ContentSet, lastByTypeId } from '@open-northland/data';
+import type { TargetFlashTone } from '@open-northland/render';
+import type { Command, Entity, Fixed, GroupWorker, PlayerCommand, WorldSnapshot } from '@open-northland/sim';
+import { components, fx, nodeOfPosition, ONE, playerCommand, Simulation, systems } from '@open-northland/sim';
+import { describe, expect, it } from 'vitest';
+import { retribeHouse, standingHouse } from '../../../../../sim/test/fixtures/buildings.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
 import { sandboxContent, spawnVehicleDirect } from '../../../../src/game/sandbox/index.js';
 import type { Pickable } from '../../../../src/view/picking.js';

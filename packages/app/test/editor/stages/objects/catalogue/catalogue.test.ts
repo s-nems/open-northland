@@ -1,11 +1,11 @@
+import type { UiString } from '@open-northland/content/gui/gfx';
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import { AnimalType, type ContentSet, TribeType } from '@open-northland/data';
 import { OBJECT_SECTIONS, OBJECT_TREE } from '@open-northland/editor/objects';
 import { goodName, messages } from '@open-northland/i18n';
 import { systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { testContent } from '../../../../../../sim/test/fixtures/content.js';
-import type { UiString } from '../../../../../src/content/gui/gfx.js';
-import type { ContentIr } from '../../../../../src/content/ir/rows.js';
 import {
   objectCatalogue,
   ownedEntries,

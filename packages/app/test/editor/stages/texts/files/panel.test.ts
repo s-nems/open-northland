@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 
+import { type EnvelopeWriter, IN_THREAD_ENVELOPES } from '@open-northland/content/transfer/index';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import type { Page, RecordingProfile } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { noise } from '../../../../../../content/test/support/noise.js';
 import { textsFixture } from '../../../../../../editor/test/fixtures/texts.js';
-import { type EnvelopeWriter, IN_THREAD_ENVELOPES } from '../../../../../src/content/transfer/index.js';
 import { createTextsStage, type TextsStage } from '../../../../../src/editor/stages/texts/stage.js';
 import type { UploadOutcome } from '../../../../../src/editor/uploads/convert.js';
 import { type EditorMessages, loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
-import { noise } from '../../../../support/noise.js';
 import { testSoundPlayer } from '../../../support/game-sounds.js';
 import { buttonNamed, click, stubRulesLayout } from '../../../support/rules-stage.js';
 import {

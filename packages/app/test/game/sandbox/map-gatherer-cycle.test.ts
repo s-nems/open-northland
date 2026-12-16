@@ -1,14 +1,14 @@
+import { WOOD_YIELD_PER_NODE } from '@open-northland/content/catalog/felling';
+import { GOOD_WOOD } from '@open-northland/content/catalog/ids/index';
+import { JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import type { TerrainMapFile } from '@open-northland/data';
 import { components, Simulation, systems, type TerrainMap } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { WOOD_YIELD_PER_NODE } from '../../../src/catalog/felling.js';
-import { GOOD_WOOD } from '../../../src/catalog/ids/index.js';
-import { JOB_COLLECTOR } from '../../../src/catalog/jobs.js';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
+import { meadowMap } from '../../../../content/test/support/world-maps.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../src/game/rules.js';
 import { sandboxContent } from '../../../src/game/sandbox/content/index.js';
 import { buildScriptLandscapeTerrain } from '../../../src/game/world/script-landscape.js';
-import { meadowMap } from '../../support/world-maps.js';
 
 /**
  * The map gathering cycle over the content `?map=` runs (`sandboxContent`, footprinted trees) and a

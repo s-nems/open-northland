@@ -1,6 +1,6 @@
+import type { UiString } from '@open-northland/content/gui/gfx';
 import { messages } from '@open-northland/i18n';
 import type { DiplomacyState } from '@open-northland/sim';
-import type { UiString } from '../../../content/gui/gfx.js';
 import { seatNumber } from '../../../game/match/seat-names.js';
 
 export interface DiplomacyGood {

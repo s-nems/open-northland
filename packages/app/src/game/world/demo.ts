@@ -1,3 +1,11 @@
+import { HARVEST_ATOMIC } from '@open-northland/content/catalog/atomics';
+import { GRASS } from '@open-northland/content/catalog/buildings';
+import {
+  BUILDING_HEADQUARTERS,
+  BUILDING_JOINERY,
+  GOOD_WOOD,
+} from '@open-northland/content/catalog/ids/index';
+import { JOB_CARRIER, JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
 import type { ContentSet, TerrainMapFile } from '@open-northland/data';
 import { type SceneTerrain, terrainMapToScene } from '@open-northland/render/data';
 import {
@@ -7,10 +15,6 @@ import {
   systems,
   type TerrainMap,
 } from '@open-northland/sim';
-import { HARVEST_ATOMIC } from '../../catalog/atomics.js';
-import { GRASS } from '../../catalog/buildings.js';
-import { BUILDING_HEADQUARTERS, BUILDING_JOINERY, GOOD_WOOD } from '../../catalog/ids/index.js';
-import { JOB_CARRIER, JOB_COLLECTOR } from '../../catalog/jobs.js';
 import { PRIMARY_TRIBE } from '../rules.js';
 import { resolveWorldContent, type WorldContentOptions } from '../sandbox/index.js';
 import { enqueuePlacements, type MapScriptWorld, newWorldSim } from './build.js';

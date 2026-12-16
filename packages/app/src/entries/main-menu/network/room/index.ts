@@ -15,7 +15,7 @@ import type { NetworkRoomDeps } from './types.js';
 
 export type { NetworkRoomCopy, NetworkRoomDeps } from './types.js';
 
-import type { MapSelectItem } from '../../../../content/map-source/listing.js';
+import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 
 /** Chat lines kept on screen; older ones scroll away for good. */
 const CHAT_LOG_LINES = 80;

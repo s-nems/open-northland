@@ -1,8 +1,8 @@
+import { fetchImageData } from '@open-northland/content/net';
 import type { GroundRules } from '@open-northland/editor/terrain';
 import { averagePatternColour, patternSrcRect, type TerrainTextureSet } from '@open-northland/render';
 import { setAttribute, setColourVar } from '@open-northland/ui/parts/dom';
 import { createStaticPictures } from '@open-northland/ui/static-picture';
-import { fetchImageData } from '../../content/net.js';
 
 /** How a ground shows in a palette: its own pattern, over its mean colour. */
 export interface GroundSwatch {

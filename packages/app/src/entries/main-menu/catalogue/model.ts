@@ -1,3 +1,5 @@
+import type { LocalSourceRecord } from '@open-northland/content/local-import/source';
+import { convertedFor, type InstalledMapRecord } from '@open-northland/content/map-source/index';
 import {
   type CatalogBrowseEntry,
   type CatalogBrowseMap,
@@ -7,8 +9,6 @@ import {
   type MapTextLanguage,
 } from '@open-northland/data';
 import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
-import type { LocalSourceRecord } from '../../../content/local-import/source.js';
-import { convertedFor, type InstalledMapRecord } from '../../../content/map-source/index.js';
 import { titleKey } from './fold.js';
 
 /**

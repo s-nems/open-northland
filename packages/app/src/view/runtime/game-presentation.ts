@@ -1,17 +1,17 @@
 import type { SoundDriver } from '@open-northland/audio';
-import type { JobType } from '@open-northland/data';
-import { diag } from '@open-northland/platform/log';
-import type { WorldRenderer } from '@open-northland/render';
-import { loadMusicManifest } from '../../content/audio/music.js';
-import { createSoundDriver } from '../../content/audio/sound-driver.js';
-import { loadBuildingSignGfx } from '../../content/building-gfx/signs.js';
+import { loadMusicManifest } from '@open-northland/content/audio/music';
+import { createSoundDriver } from '@open-northland/content/audio/sound-driver';
+import { loadBuildingSignGfx } from '@open-northland/content/building-gfx/signs';
 import {
   loadExperienceStarGfx,
   loadImportMarkerGfx,
   loadSettlerBubbleGfx,
-} from '../../content/gui/bubbles.js';
-import { loadIr } from '../../content/ir/load.js';
-import { loadCombatBones, loadWreckDebris } from '../../content/object-gfx/objects.js';
+} from '@open-northland/content/gui/bubbles';
+import { loadIr } from '@open-northland/content/ir/load';
+import { loadCombatBones, loadWreckDebris } from '@open-northland/content/object-gfx/objects';
+import type { JobType } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
+import type { WorldRenderer } from '@open-northland/render';
 import { presentationPack } from '../../presentation/pack.js';
 import type { MapSoundtrack } from '../script/music.js';
 import { readStoredSettings } from '../settings/store.js';

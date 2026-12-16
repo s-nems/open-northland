@@ -1,7 +1,7 @@
+import { JOB_CIVILIST, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import type { TargetMark } from '@open-northland/render';
 import { type Command, fx, ONE, systems } from '@open-northland/sim';
 import { expect, it } from 'vitest';
-import { JOB_CIVILIST, JOB_SOLDIER } from '../../../src/catalog/jobs.js';
 import { sandboxContent } from '../../../src/game/sandbox/index.js';
 import { pickHint } from '../../../src/view/unit-controls/action-hint/pick-hint.js';
 import type { PlanHint } from '../../../src/view/unit-controls/action-hint/plan-hint.js';

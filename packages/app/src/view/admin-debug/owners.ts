@@ -1,4 +1,4 @@
-import { playerSwatchHex } from '../../catalog/roster.js';
+import { playerSwatchHex } from '@open-northland/content/catalog/roster';
 import type { AdminOwner } from '../../hud/dom/admin-panel/model.js';
 
 /** The slots the picker lists when the session names no roster, as in a scene or the sandbox. */

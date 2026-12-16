@@ -1,3 +1,4 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import {
   exportSaveGame,
@@ -8,12 +9,11 @@ import {
   serializeSaveGame,
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
+import { authoredMapFile } from '../../../../content/test/support/world-maps.js';
 import { buildMapWorld, restoreMapWorld } from '../../../src/game/world/map-world.js';
 import { collisionScene } from '../../../src/scenes/army/collision.js';
 import { createSceneSim, restoreSceneSim } from '../../../src/scenes/index.js';
-import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../support/authored-entities.js';
-import { authoredMapFile, scriptEntities } from '../../support/world-maps.js';
+import { AUTHORED_ENTITIES, AUTHORED_ROWS, scriptEntities } from '../../support/authored-entities.js';
 
 /**
  * The app-layer restore paths must resolve the exact content and terrain their fresh builders do:

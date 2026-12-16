@@ -1,5 +1,5 @@
-import { GOOD_GOLD, GOOD_STONE } from '../../src/catalog/ids/index.js';
-import type { ContentIr } from '../../src/content/ir/rows.js';
+import { GOOD_GOLD, GOOD_STONE } from '@open-northland/content/catalog/ids/index';
+import type { ContentIr } from '@open-northland/content/ir/rows';
 
 /** Mined goods against the `LogicMaximumValency` and `[landscapetype]` their real `ls_ground` records
  *  author: stone's 4-unit rock, and gold's 5-unit mine, a ladder that disagreed while a deposit was

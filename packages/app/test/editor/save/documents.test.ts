@@ -9,9 +9,9 @@ import {
 } from '@open-northland/map-format';
 import { diag } from '@open-northland/platform/log';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { pngHeaded } from '../../../../content/test/support/png-head.js';
 import { CONTENT_NAMES, HEIGHT, MAP_ID, storedFiles, WIDTH } from '../../../../editor/test/fixtures/map.js';
 import { loadMapDocuments as loadServed } from '../../../src/editor/save/documents.js';
-import { pngHeaded } from '../../support/png-head.js';
 
 /** The text each document of the served map answers with, and the bytes of each served file after the
  *  map id; an absent one is a 404, and a `broken` one fails to read. */

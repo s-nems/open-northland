@@ -15,10 +15,10 @@ export interface StandaloneKnowledge {
  */
 export async function loadStandaloneKnowledge(wanted: () => boolean): Promise<StandaloneKnowledge | null> {
   const [{ loadRealContent }, { loadIr }, gui, names, base, view, art, icons] = await Promise.all([
-    import('../../../content/real-content.js'),
-    import('../../../content/ir/load.js'),
-    import('../../../content/gui/gfx.js'),
-    import('../../../content/gui/original-names.js'),
+    import('@open-northland/content/real-content'),
+    import('@open-northland/content/ir/load'),
+    import('@open-northland/content/gui/gfx'),
+    import('@open-northland/content/gui/original-names'),
     import('../../knowledge/base.js'),
     import('./view.js'),
     import('./art.js'),

@@ -1,3 +1,5 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { JOB_CIVILIST } from '@open-northland/content/catalog/jobs';
 import {
   CORE_INVARIANTS,
   checkInvariants,
@@ -9,8 +11,6 @@ import {
   systems,
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { grassTerrain } from '../../src/catalog/buildings.js';
-import { JOB_CIVILIST } from '../../src/catalog/jobs.js';
 import { ARMED, type SoldierSpawn, spawnSettlerDirect } from '../../src/game/sandbox/index.js';
 import { createSceneSim } from '../../src/scenes/runtime.js';
 import { goodBySlug } from '../../src/scenes/sandbox-queries.js';

@@ -1,3 +1,6 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { BUILDING_HEADQUARTERS, BUILDING_WATCHTOWER } from '@open-northland/content/catalog/ids/index';
+import { JOB_CARRIER, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import {
   cellAnchorNode,
   components,
@@ -6,9 +9,6 @@ import {
   type Simulation,
   systems,
 } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { BUILDING_HEADQUARTERS, BUILDING_WATCHTOWER } from '../../catalog/ids/index.js';
-import { JOB_CARRIER, JOB_SOLDIER } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import { ARMED, placeBuiltSandboxBuilding, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import { goodBySlug } from '../sandbox-queries.js';

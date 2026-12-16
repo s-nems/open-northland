@@ -1,6 +1,6 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { VEHICLE_CATAPULT } from '@open-northland/content/catalog/ids/index';
 import { components, playerCommand, type Simulation, SUCCESSFUL_IF } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { VEHICLE_CATAPULT } from '../../catalog/ids/index.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
   ARMED,

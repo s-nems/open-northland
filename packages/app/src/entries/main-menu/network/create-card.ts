@@ -1,7 +1,7 @@
+import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { MAX_ROOM_NAME_LENGTH, MAX_ROOM_PASSWORD_LENGTH } from '@open-northland/net-protocol';
 import { quietPasswordField, quietTextField } from '@open-northland/ui/parts/text-field';
-import type { MapSelectItem } from '../../../content/map-source/listing.js';
 import { errorText } from '../../../diag/error-text.js';
 import type { SaveBytes } from '../../../session/save-files/codec.js';
 import { displayNameOf, formatPlaytime } from '../../../view/runtime/save-load/list-model.js';

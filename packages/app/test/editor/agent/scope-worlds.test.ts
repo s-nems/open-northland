@@ -1,8 +1,8 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import type { SubMapId } from '@open-northland/data';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import { describe, expect, it } from 'vitest';
 import { openedFixture, SUB_MAP } from '../../../../editor/test/fixtures/map.js';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { workerScopeWorlds } from '../../../src/editor/agent/scope-worlds.js';
 import type { EditorWorld } from '../../../src/editor/view/world/build.js';
 import { worldDocumentsOf } from '../../../src/editor/view/world/documents.js';

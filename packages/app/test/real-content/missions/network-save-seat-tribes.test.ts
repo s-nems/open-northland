@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import * as irLoader from '@open-northland/content/ir/load';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import * as realContent from '@open-northland/content/real-content';
+import { verifyMapDocuments } from '@open-northland/content/transfer/documents';
 import { mapLobbySlots } from '@open-northland/data';
 import { exportSaveGame } from '@open-northland/sim';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import * as irLoader from '../../../src/content/ir/load.js';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import * as realContent from '../../../src/content/real-content.js';
-import { verifyMapDocuments } from '../../../src/content/transfer/documents.js';
 import { validateNetworkSave } from '../../../src/entries/main-menu/network/save.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
 import { buildMapWorldFromInputs } from '../../../src/game/world/map-world-inputs.js';

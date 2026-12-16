@@ -1,7 +1,7 @@
+import type { UiString } from '@open-northland/content/gui/gfx';
 import type { ContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { testContent } from '../../../../sim/test/fixtures/content.js';
-import type { UiString } from '../../../src/content/gui/gfx.js';
 import { contentNames } from '../../../src/editor/reading/content-names.js';
 
 const WOLVES = 9;

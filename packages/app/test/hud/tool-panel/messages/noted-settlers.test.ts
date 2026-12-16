@@ -1,7 +1,7 @@
+import { JOB_CARRIER, JOB_COLLECTOR, JOB_POTTER } from '@open-northland/content/catalog/jobs';
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import type { WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { JOB_CARRIER, JOB_COLLECTOR, JOB_POTTER } from '../../../../src/catalog/jobs.js';
 import { createMessageFeed, MESSAGE_LIFETIME_TICKS } from '../../../../src/hud/tool-panel/messages/feed.js';
 import { FightAreas } from '../../../../src/hud/tool-panel/messages/fight-areas.js';
 import { SNAPSHOT_SWEEP_INTERVAL_TICKS } from '../../../../src/hud/tool-panel/messages/from-snapshot.js';

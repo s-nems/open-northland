@@ -1,8 +1,8 @@
+import { contentLobbyFingerprint } from '@open-northland/content/lobby-identity';
 import type { MapText } from '@open-northland/data';
 import { CLIENT_BUILD, GAME_VERSION } from '@open-northland/platform/build-version';
 import { diag } from '@open-northland/platform/log';
 import type { ExportSaveOptions, SaveGame } from '@open-northland/sim';
-import { contentLobbyFingerprint } from '../../../content/lobby-identity.js';
 import type { SessionHost } from '../../../session/index.js';
 import { isGzipSave, type SaveBytes, type SaveFile, saveFileOf } from '../../../session/save-files/codec.js';
 import type { ReplayCaptureFile, ReplayCaptureOptions } from '../../../session/save-files/replay.js';

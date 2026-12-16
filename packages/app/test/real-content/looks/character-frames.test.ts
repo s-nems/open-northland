@@ -1,18 +1,10 @@
 import {
-  frameOf,
-  type SettlerCharacter,
-  type SettlerStateBinding,
-  type SpriteAtlas,
-  type SpriteFrameRef,
-} from '@open-northland/render';
-import { describe, expect, it } from 'vitest';
-import {
   ATTACK_ATOMIC,
   BUILD_HOUSE_ATOMIC,
   BUILD_ROAD_ATOMIC,
   BUILD_WALL_ATOMIC,
-} from '../../../src/catalog/atomics.js';
-import type { WorldTribes } from '../../../src/catalog/civilizations.js';
+} from '@open-northland/content/catalog/atomics';
+import type { WorldTribes } from '@open-northland/content/catalog/civilizations';
 import {
   JOB_ARCHER_LONG,
   JOB_BUILDER,
@@ -23,10 +15,18 @@ import {
   JOB_SOLDIER_UNARMED,
   JOB_TRADER,
   SOLDIER_JOB_MAX,
-} from '../../../src/catalog/jobs.js';
-import { humanSequences } from '../../../src/content/ir/joins.js';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { FACING } from '../../../src/content/settler-gfx/index.js';
+} from '@open-northland/content/catalog/jobs';
+import { humanSequences } from '@open-northland/content/ir/joins';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { FACING } from '@open-northland/content/settler-gfx/index';
+import {
+  frameOf,
+  type SettlerCharacter,
+  type SettlerStateBinding,
+  type SpriteAtlas,
+  type SpriteFrameRef,
+} from '@open-northland/render';
+import { describe, expect, it } from 'vitest';
 import { characterTablesUnderTest, hasRealIr, rawIrUnderTest } from '../helpers.js';
 
 /**

@@ -1,6 +1,6 @@
+import { contentUrl } from '@open-northland/content/url';
 import type { Campaign, CampaignRoute, MapTextLanguage } from '@open-northland/data';
 import { localizedText } from '../../../campaign/locale.js';
-import { contentUrl } from '../../../content/url.js';
 import { node } from '../dom.js';
 import type { UnlockedStage } from './model.js';
 import { NOT_ON_ROUTE, routeOrder } from './route-order.js';

@@ -1,3 +1,4 @@
+import { workerIconOffset } from '@open-northland/content/catalog/building-tweaks';
 import {
   GARRISON_MAST_FALLBACK_DX,
   hitsGarrisonFlag,
@@ -7,7 +8,6 @@ import {
 } from '@open-northland/render';
 import { fx, nodeOfPosition, positionOfNode } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { workerIconOffset } from '../../../src/catalog/building-tweaks.js';
 import { settlerJobType } from '../../../src/game/snapshot/index.js';
 import type { DoorBadgeCache, StaffRoleOf } from '../../../src/view/projections/door-badges.js';
 import { type BuildingDoorInfo, computeDoorBadges } from '../../../src/view/projections/index.js';

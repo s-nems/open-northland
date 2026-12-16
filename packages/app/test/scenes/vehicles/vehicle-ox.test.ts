@@ -1,7 +1,7 @@
+import { VEHICLE_OXCART } from '@open-northland/content/catalog/ids/index';
+import { JOB_TRADER } from '@open-northland/content/catalog/jobs';
 import { components, playerCommand } from '@open-northland/sim';
 import { expect, it } from 'vitest';
-import { VEHICLE_OXCART } from '../../../src/catalog/ids/index.js';
-import { JOB_TRADER } from '../../../src/catalog/jobs.js';
 import { spawnSettlerDirect } from '../../../src/game/sandbox/index.js';
 import { createSceneSim } from '../../../src/scenes/runtime.js';
 import { vehicleOxScene } from '../../../src/scenes/vehicles/vehicle-ox.js';

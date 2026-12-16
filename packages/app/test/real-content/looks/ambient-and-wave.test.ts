@@ -1,7 +1,7 @@
+import { ADULT_ANIMAL_JOB } from '@open-northland/content/animal-gfx/bindings';
+import { AMBIENT_LOOK_BY_TRIBE } from '@open-northland/content/catalog/animal-roster';
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import { describe, expect, it } from 'vitest';
-import { AMBIENT_LOOK_BY_TRIBE } from '../../../src/catalog/animal-roster.js';
-import { ADULT_ANIMAL_JOB } from '../../../src/content/animal-gfx/bindings.js';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { hasRealIr, rawIrUnderTest, servedAtlasManifest } from '../helpers.js';
 
 /** The drawable bob ids of a served atlas, or null when the atlas is not served. */

@@ -1,18 +1,16 @@
 // @vitest-environment jsdom
+
+import * as install from '@open-northland/content/local-import/install';
+import * as conversionView from '@open-northland/content/local-import/view';
+import * as mapList from '@open-northland/content/map/maps-index';
+import * as sources from '@open-northland/content/map-source/index';
+import type { CheckedStage } from '@open-northland/content/map-source/installed';
 import { CATALOG_GAME_VERSION_HEADER, catalogBrowseEntry } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { messages } from '@open-northland/i18n';
 import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
 import { CLIENT_BUILD } from '@open-northland/platform/build-version';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import * as install from '../../../../src/content/local-import/install.js';
-import * as conversionView from '../../../../src/content/local-import/view.js';
-import * as mapList from '../../../../src/content/map/maps-index.js';
-import * as sources from '../../../../src/content/map-source/index.js';
-import type { CheckedStage } from '../../../../src/content/map-source/installed.js';
-import { CARDS_PER_BATCH } from '../../../../src/entries/main-menu/catalogue/card-batches.js';
-import { catalogueView, initialCatalogueMemory } from '../../../../src/entries/main-menu/catalogue/view.js';
-import { draftEntry, editorEntry } from '../../../../src/view/address/editor-address.js';
 import {
   API,
   CATALOG_CONTENT_NAMES,
@@ -20,7 +18,10 @@ import {
   catalogServer,
   memoryInstalledStorage,
   TINY_FINGERPRINT,
-} from '../../../support/catalog-maps.js';
+} from '../../../../../content/test/support/catalog-maps.js';
+import { CARDS_PER_BATCH } from '../../../../src/entries/main-menu/catalogue/card-batches.js';
+import { catalogueView, initialCatalogueMemory } from '../../../../src/entries/main-menu/catalogue/view.js';
+import { draftEntry, editorEntry } from '../../../../src/view/address/editor-address.js';
 
 const entries = Array.from({ length: 40 }, (_, i) => catalogEntry(`cn-${String(i).padStart(2, '0')}`));
 const disposals: (() => void)[] = [];

@@ -1,3 +1,5 @@
+import { grassTerrain, VIKING } from '@open-northland/content/catalog/buildings';
+import { WONDERS } from '@open-northland/content/catalog/wonders';
 import {
   cellAnchorNode,
   components,
@@ -6,8 +8,6 @@ import {
   type Simulation,
   systems,
 } from '@open-northland/sim';
-import { grassTerrain, VIKING } from '../../catalog/buildings.js';
-import { WONDERS } from '../../catalog/wonders.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import type { SceneDefinition, SceneStage } from '../types.js';
 

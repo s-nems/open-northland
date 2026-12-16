@@ -1,3 +1,8 @@
+import { catalogFileUrl, catalogThumbnailUrl } from '@open-northland/content/map-source/index';
+import {
+  INSTALLED_MAP_RECORD_VERSION,
+  type InstalledMapRecord,
+} from '@open-northland/content/map-source/installed';
 import { catalogBrowseEntry, MAP_TYPE } from '@open-northland/data';
 // @vitest-environment jsdom
 import { IR_VERSION } from '@open-northland/data/ir-version';
@@ -5,11 +10,7 @@ import { currentLocale, formatMessage, messages, setActiveLocale } from '@open-n
 import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
 import { CLIENT_BUILD } from '@open-northland/platform/build-version';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { catalogFileUrl, catalogThumbnailUrl } from '../../../../src/content/map-source/index.js';
-import {
-  INSTALLED_MAP_RECORD_VERSION,
-  type InstalledMapRecord,
-} from '../../../../src/content/map-source/installed.js';
+import { TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
 import { type CatalogueContext, catalogueCard } from '../../../../src/entries/main-menu/catalogue/card.js';
 import { catalogueDetail } from '../../../../src/entries/main-menu/catalogue/detail.js';
 import { installedPane } from '../../../../src/entries/main-menu/catalogue/installed.js';
@@ -19,7 +20,6 @@ import {
   installedGroups,
   shippedMaps,
 } from '../../../../src/entries/main-menu/catalogue/model.js';
-import { TINY_FINGERPRINT } from '../../../support/catalog-maps.js';
 import { mockCatalogue } from '../../../support/mock-catalogue-api.js';
 
 const API = 'https://api.test';

@@ -1,7 +1,7 @@
+import { SLEEP_ATOMIC } from '@open-northland/content/catalog/atomics';
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { BUILDING_HEADQUARTERS } from '@open-northland/content/catalog/ids/index';
 import { cellAnchorNode, components, type Entity, fx, type Simulation, systems } from '@open-northland/sim';
-import { SLEEP_ATOMIC } from '../../catalog/atomics.js';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { BUILDING_HEADQUARTERS } from '../../catalog/ids/index.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import { ARMED, placeBuiltSandboxBuilding, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import { holdsSometimeDuring } from '../runtime.js';

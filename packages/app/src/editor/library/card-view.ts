@@ -1,7 +1,7 @@
+import { mapVersionText } from '@open-northland/content/map/version-text';
+import type { MapsFolderProblem } from '@open-northland/content/map-source/maps-folder';
 import { countText, formatMessage } from '@open-northland/i18n';
 import { button, element, isDisabled, setDisabled, setTip, write } from '@open-northland/ui/parts/dom';
-import { mapVersionText } from '../../content/map/version-text.js';
-import type { MapsFolderProblem } from '../../content/map-source/maps-folder.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { SHELL_GLYPH } from '../shell/glyphs.js';
 import { shownMapText } from '../shell/map-text.js';

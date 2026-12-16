@@ -1,8 +1,8 @@
+import { grassTerrain, VIKING } from '@open-northland/content/catalog/buildings';
+import { SARACEN } from '@open-northland/content/catalog/civilizations';
+import { BUILDING_POTTERY, GOOD_WOOD } from '@open-northland/content/catalog/ids/index';
+import { JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
 import { components, type Entity, type Simulation, systems } from '@open-northland/sim';
-import { grassTerrain, VIKING } from '../../catalog/buildings.js';
-import { SARACEN } from '../../catalog/civilizations.js';
-import { BUILDING_POTTERY, GOOD_WOOD } from '../../catalog/ids/index.js';
-import { JOB_COLLECTOR } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   assignmentPriority,

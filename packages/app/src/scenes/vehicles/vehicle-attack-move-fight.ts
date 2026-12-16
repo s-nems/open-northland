@@ -1,3 +1,5 @@
+import { grassTerrain, resolveVikingBuilding } from '@open-northland/content/catalog/buildings';
+import { VEHICLE_CATAPULT } from '@open-northland/content/catalog/ids/index';
 import {
   cellAnchorNode,
   components,
@@ -7,8 +9,6 @@ import {
   SUCCESSFUL_IF,
   systems,
 } from '@open-northland/sim';
-import { grassTerrain, resolveVikingBuilding } from '../../catalog/buildings.js';
-import { VEHICLE_CATAPULT } from '../../catalog/ids/index.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
   ARMED,

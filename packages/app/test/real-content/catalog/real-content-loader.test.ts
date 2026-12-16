@@ -5,7 +5,7 @@ import { hasRealIr, irPath } from '../helpers.js';
 /**
  * The memoization half of `loadRealContent`'s contract over the REAL ir.json. Every suite here parses
  * the full IR through `loadContentUnderTest`; the degrade and malformed paths run over synthetic
- * responses in `test/content/real-content.test.ts`.
+ * responses in `packages/content/test/real-content.test.ts`.
  */
 
 describe.runIf(hasRealIr())('loadRealContent over the real IR', () => {
@@ -17,7 +17,7 @@ describe.runIf(hasRealIr())('loadRealContent over the real IR', () => {
   // its own graph.
   it('memoizes the default-fetch path and retries after a failed load', async () => {
     vi.resetModules();
-    const { loadRealContent: load } = await import('../../../src/content/real-content.js');
+    const { loadRealContent: load } = await import('@open-northland/content/real-content');
     let fetches = 0;
     vi.stubGlobal('fetch', () => {
       fetches++;

@@ -1,3 +1,10 @@
+import {
+  VEHICLE_CATAPULT,
+  VEHICLE_HANDCART,
+  VEHICLE_OXCART,
+  VEHICLE_SHIP_SMALL,
+} from '@open-northland/content/catalog/ids/index';
+import { JOB_CARRIER, JOB_TRADER } from '@open-northland/content/catalog/jobs';
 import { formatMessage, messages } from '@open-northland/i18n';
 import {
   type Entity,
@@ -12,13 +19,6 @@ import {
   type WorldSnapshot,
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import {
-  VEHICLE_CATAPULT,
-  VEHICLE_HANDCART,
-  VEHICLE_OXCART,
-  VEHICLE_SHIP_SMALL,
-} from '../../../../src/catalog/ids/index.js';
-import { JOB_CARRIER, JOB_TRADER } from '../../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
 import { spawnSettlerDirect } from '../../../../src/game/sandbox/index.js';
 import { fixedViewerSeat } from '../../../../src/game/viewer-seat.js';

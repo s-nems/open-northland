@@ -5,7 +5,7 @@ import { type Browser, chromium, type Page } from 'playwright';
 import type { ViteDevServer } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { checkoutRoot } from '../test/support/checkout-root.js';
-import { startAppDevServer } from './dev-server.js';
+import { servedPackageFile, startAppDevServer } from './dev-server.js';
 import { PAST_THE_GATE, seedSettings } from './settings.js';
 
 /** How the game's New Game list shows, refuses and starts the author's maps of the editor, in Chromium
@@ -25,13 +25,13 @@ const NEWER_TITLE = 'Lista: z nowszej gry';
 const NEWER_RELEASE = '9.9.0';
 /** The tribe the draft's first player takes, which the game lacks. */
 const MISSING_TRIBE = 'troll';
-/** The app's modules the variants are stored through, as the dev server serves them to the page. */
+/** The content modules the variants are stored through, as the dev server serves them to the page. */
 const MODULES = `
-  import * as store from '/src/content/map-source/store.ts';
-  import * as installed from '/src/content/map-source/installed.ts';
-  import * as files from '/src/content/map-source/files.ts';
-  import * as loader from '/src/content/map/loader.ts';
-  import * as documents from '/src/content/map/documents.ts';
+  import * as store from '${servedPackageFile('content/src/map-source/store.ts')}';
+  import * as installed from '${servedPackageFile('content/src/map-source/installed.ts')}';
+  import * as files from '${servedPackageFile('content/src/map-source/files.ts')}';
+  import * as loader from '${servedPackageFile('content/src/map/loader.ts')}';
+  import * as documents from '${servedPackageFile('content/src/map/documents.ts')}';
   window.mapListCheck = { store, installed, files, loader, documents };
 `;
 /** The copy is of a map of the generated content, which a checkout without it lacks. */
@@ -44,11 +44,11 @@ const CONTENT_MAP = resolve(
 
 interface CheckWindow {
   readonly mapListCheck: {
-    readonly store: typeof import('../src/content/map-source/store.js');
-    readonly installed: typeof import('../src/content/map-source/installed.js');
-    readonly files: typeof import('../src/content/map-source/files.js');
-    readonly loader: typeof import('../src/content/map/loader.js');
-    readonly documents: typeof import('../src/content/map/documents.js');
+    readonly store: typeof import('@open-northland/content/map-source/store');
+    readonly installed: typeof import('@open-northland/content/map-source/installed');
+    readonly files: typeof import('@open-northland/content/map-source/files');
+    readonly loader: typeof import('@open-northland/content/map/loader');
+    readonly documents: typeof import('@open-northland/content/map/documents');
   };
 }
 

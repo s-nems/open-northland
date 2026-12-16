@@ -49,7 +49,7 @@ vi.mock('../../../src/net/connection.js', () => ({
     }
   },
 }));
-vi.mock('../../../src/content/transfer/index.js', () => ({
+vi.mock('@open-northland/content/transfer/index', () => ({
   loadRoomMapDocuments: async (_room: unknown, services: { delivered?: () => Promise<string> }) => {
     fake.textAtMapLoad = document.body.textContent;
     if (fake.mapGone) return null;
@@ -57,7 +57,7 @@ vi.mock('../../../src/content/transfer/index.js', () => ({
     return { mapId: 'forest' };
   },
 }));
-vi.mock('../../../src/content/lobby-identity.js', () => ({
+vi.mock('@open-northland/content/lobby-identity', () => ({
   loadLobbyCompatibility: async () => OWN_REPORT,
 }));
 vi.mock('../../../src/entries/relay/network-game.js', () => ({ renderNetworkGame: vi.fn() }));

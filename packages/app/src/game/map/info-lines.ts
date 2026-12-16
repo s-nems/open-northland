@@ -1,5 +1,5 @@
+import { COUNT_PLACEHOLDER, withFirstPlaceholder } from '@open-northland/content/map/strings';
 import type { InfoLineView, MatchGoalProgress } from '@open-northland/sim';
-import { COUNT_PLACEHOLDER, withFirstPlaceholder } from '../../content/map/strings.js';
 import { secondsLeft, withCountdown } from './countdown.js';
 
 /**

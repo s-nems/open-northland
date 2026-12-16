@@ -1,3 +1,8 @@
+import type { UiString } from '@open-northland/content/gui/gfx';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { buildingLabelsFromContent, creatureName } from '@open-northland/content/labels';
+import { mapGroundTable } from '@open-northland/content/map/ground';
+import { wallCoverNames, wallPostNames } from '@open-northland/content/map/palisade-rows';
 import {
   buildingLooks,
   type ContentSet,
@@ -17,11 +22,6 @@ import {
 } from '@open-northland/editor/objects';
 import { bcp47Tag, messages } from '@open-northland/i18n';
 import { systems } from '@open-northland/sim';
-import type { UiString } from '../../../content/gui/gfx.js';
-import type { ContentIr } from '../../../content/ir/rows.js';
-import { buildingLabelsFromContent, creatureName } from '../../../content/labels.js';
-import { mapGroundTable } from '../../../content/map/ground.js';
-import { wallCoverNames, wallPostNames } from '../../../content/map/palisade-rows.js';
 import { chestRewardLabel } from '../../../hud/chest-reward.js';
 import { vehicleTitle } from '../../../hud/details-panel/model/context.js';
 import { createGoodIconPainter } from '../../../hud/dom/good-art.js';

@@ -19,6 +19,7 @@
     { "path": "packages/platform" },
     { "path": "packages/i18n" },
     { "path": "packages/ui" },
+    { "path": "packages/content" },
     { "path": "packages/app" },
     { "path": "packages/app/tsconfig.bench.json" },
     { "path": "packages/ownership" },

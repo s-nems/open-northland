@@ -1,5 +1,5 @@
+import type { UiString } from '@open-northland/content/gui/gfx';
 import { currentLocale, type Locale, messages } from '@open-northland/i18n';
-import type { UiString } from '../../content/gui/gfx.js';
 import type { ActionCommandId } from './commands.js';
 
 /** String ids in the mod's `ingameguimisclogic` table; text stays in generated content. */

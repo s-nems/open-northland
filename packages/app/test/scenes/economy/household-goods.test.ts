@@ -1,7 +1,7 @@
+import { BUILDING_DRUID_HUT } from '@open-northland/content/catalog/ids/index';
 import { isIndoorSettler } from '@open-northland/render/data';
 import { components } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { BUILDING_DRUID_HUT } from '../../../src/catalog/ids/index.js';
 import { CIVILIAN, isPlayedAs } from '../../../src/game/sandbox/index.js';
 import { householdGoodsScene } from '../../../src/scenes/economy/household-goods.js';
 import { createSceneSim } from '../../../src/scenes/runtime.js';

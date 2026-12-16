@@ -1,13 +1,13 @@
-import { cellAnchorNode, components, type Entity, type Simulation, systems } from '@open-northland/sim';
-import { ANIMAL_TRIBE_CATTLE } from '../../catalog/animal-tribes.js';
-import { grassTerrain } from '../../catalog/buildings.js';
+import { ANIMAL_TRIBE_CATTLE } from '@open-northland/content/catalog/animal-tribes';
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import {
   BUILDING_ANIMAL_FARM,
   BUILDING_JOINERY_02,
   BUILDING_WAREHOUSE_00,
   VEHICLE_CART_NO_OX,
   VEHICLE_OXCART,
-} from '../../catalog/ids/index.js';
+} from '@open-northland/content/catalog/ids/index';
+import { cellAnchorNode, components, type Entity, type Simulation, systems } from '@open-northland/sim';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import {
   placeBuiltSandboxBuilding,

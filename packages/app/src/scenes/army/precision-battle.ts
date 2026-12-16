@@ -1,5 +1,5 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { components, type Entity, fx, type Simulation } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import { ARMED, type SoldierSpawn, spawnSettlerAtNode } from '../../game/sandbox/index.js';
 import { blueLivingSettlers, enemyLivingSettlers, goodBySlug } from '../sandbox-queries.js';

@@ -1,3 +1,10 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import {
+  BUILDING_HOME_00,
+  VEHICLE_CATAPULT,
+  VEHICLE_HANDCART,
+  VEHICLE_OXCART,
+} from '@open-northland/content/catalog/ids/index';
 import { footprintCellDx, hexDistanceBetween } from '@open-northland/data';
 import {
   adminCommand,
@@ -8,13 +15,6 @@ import {
   type Simulation,
   systems,
 } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import {
-  BUILDING_HOME_00,
-  VEHICLE_CATAPULT,
-  VEHICLE_HANDCART,
-  VEHICLE_OXCART,
-} from '../../catalog/ids/index.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import { spawnVehicleDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';

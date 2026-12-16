@@ -1,5 +1,5 @@
+import { contentLookups } from '@open-northland/content/lookups';
 import { entityById, MAX_UNIT_ORDER_MEMBERS, ONE, systems } from '@open-northland/sim';
-import { contentLookups } from '../../../content/lookups.js';
 import { buildingTypeOf, isSettler, isVehicle, num, ownerPlayerOf } from '../../../game/snapshot/index.js';
 import { ownedByAnotherSeat, pickableSeat } from '../../../game/viewer-seat.js';
 import type { Tile } from '../../picking.js';

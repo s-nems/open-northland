@@ -1,6 +1,5 @@
-import type { ArmorType } from '@open-northland/data';
-import { CIVILIZATIONS } from '../../catalog/civilizations.js';
-import { CREATURE_WEAPONS, NATURAL_WEAPON_TYPE } from '../../catalog/creatures.js';
+import { CIVILIZATIONS } from '@open-northland/content/catalog/civilizations';
+import { CREATURE_WEAPONS, NATURAL_WEAPON_TYPE } from '@open-northland/content/catalog/creatures';
 import {
   GOOD_ARMOR_CHAIN,
   GOOD_ARMOR_LEATHER,
@@ -23,7 +22,7 @@ import {
   WEAPON_SPEAR,
   WEAPON_SWORD,
   WEAPON_WOODEN_SPEAR,
-} from '../../catalog/ids/index.js';
+} from '@open-northland/content/catalog/ids/index';
 import {
   JOB_ARCHER,
   JOB_ARCHER_LONG,
@@ -33,7 +32,8 @@ import {
   JOB_SOLDIER_SPEAR_WOODEN,
   JOB_SOLDIER_SWORD,
   JOB_SOLDIER_UNARMED,
-} from '../../catalog/jobs.js';
+} from '@open-northland/content/catalog/jobs';
+import type { ArmorType } from '@open-northland/data';
 import { PRIMARY_TRIBE } from '../rules.js';
 
 const ARROW_MUNITION = 1;

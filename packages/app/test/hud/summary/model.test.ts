@@ -1,6 +1,3 @@
-import type { HudModel, JobCount, StockCount } from '@open-northland/render';
-import { IDLE_JOB, TICKS_PER_SECOND } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
 import {
   JOB_BABY_FEMALE,
   JOB_BABY_MALE,
@@ -13,7 +10,10 @@ import {
   JOB_IDLE,
   JOB_SOLDIER_SWORD,
   JOB_WOMAN,
-} from '../../../src/catalog/jobs.js';
+} from '@open-northland/content/catalog/jobs';
+import type { HudModel, JobCount, StockCount } from '@open-northland/render';
+import { IDLE_JOB, TICKS_PER_SECOND } from '@open-northland/sim';
+import { describe, expect, it } from 'vitest';
 import {
   formatPeaceLeft,
   formatSimClock,

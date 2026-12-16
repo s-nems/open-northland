@@ -1,3 +1,11 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import {
+  BUILDING_WAREHOUSE_00,
+  GOOD_COIN,
+  GOOD_IRON,
+  VEHICLE_HANDCART,
+} from '@open-northland/content/catalog/ids/index';
+import { JOB_TRADER } from '@open-northland/content/catalog/jobs';
 import {
   components,
   type Entity,
@@ -7,9 +15,6 @@ import {
   SUCCESSFUL_IF,
   systems,
 } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { BUILDING_WAREHOUSE_00, GOOD_COIN, GOOD_IRON, VEHICLE_HANDCART } from '../../catalog/ids/index.js';
-import { JOB_TRADER } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   placeBuiltSandboxBuilding,

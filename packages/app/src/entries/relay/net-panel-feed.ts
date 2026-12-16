@@ -1,3 +1,4 @@
+import { playerSwatchHex } from '@open-northland/content/catalog/roster';
 import { messages, tribeName } from '@open-northland/i18n';
 import type { ClockState, RelayClientView } from '@open-northland/net-client';
 import {
@@ -8,7 +9,6 @@ import {
   TICK_MS,
   type WaitedMember,
 } from '@open-northland/net-protocol';
-import { playerSwatchHex } from '../../catalog/roster.js';
 import type {
   NetChatLine,
   NetClockModel,

@@ -1,5 +1,5 @@
+import { localizedMapText } from '@open-northland/content/map/strings';
 import type { LoweredMapScript, MapPlayerSlot, MapTextLanguage } from '@open-northland/data';
-import { localizedMapText } from '../../content/map/strings.js';
 import { PRIMARY_TRIBE } from '../rules.js';
 
 /**

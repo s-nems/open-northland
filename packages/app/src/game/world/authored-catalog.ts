@@ -1,5 +1,5 @@
+import { JOB_IDLE } from '@open-northland/content/catalog/jobs';
 import type { AuthoredJoinRows } from '@open-northland/data';
-import { JOB_IDLE } from '../../catalog/jobs.js';
 import type { SandboxContentExtras } from '../sandbox/index.js';
 import type { AuthoredPlacement } from './authored-placements.js';
 

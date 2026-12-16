@@ -1,3 +1,12 @@
+import { convertLocalMap, type LocalImportOptions } from '@open-northland/content/local-import/client';
+import type { LocalImportProgress } from '@open-northland/content/local-import/convert';
+import { pickDesktopMap } from '@open-northland/content/local-import/desktop';
+import { watchFileDrops } from '@open-northland/content/local-import/drop';
+import type { LocalMapInput } from '@open-northland/content/local-import/input';
+import { importFailureOf, localImportMessage } from '@open-northland/content/local-import/message';
+import { type OriginalInput, originalInput } from '@open-northland/content/local-import/original-input';
+import { localFilePicker } from '@open-northland/content/local-import/picker';
+import { loadMapConversionView } from '@open-northland/content/local-import/view';
 import type { MapTextLanguage } from '@open-northland/data';
 import type { CopyStamp } from '@open-northland/editor/io';
 import { formatMessage, messages } from '@open-northland/i18n';
@@ -12,15 +21,6 @@ import {
   setTip,
   write,
 } from '@open-northland/ui/parts/dom';
-import { convertLocalMap, type LocalImportOptions } from '../../content/local-import/client.js';
-import type { LocalImportProgress } from '../../content/local-import/convert.js';
-import { pickDesktopMap } from '../../content/local-import/desktop.js';
-import { watchFileDrops } from '../../content/local-import/drop.js';
-import type { LocalMapInput } from '../../content/local-import/input.js';
-import { importFailureOf, localImportMessage } from '../../content/local-import/message.js';
-import { type OriginalInput, originalInput } from '../../content/local-import/original-input.js';
-import { localFilePicker } from '../../content/local-import/picker.js';
-import { loadMapConversionView } from '../../content/local-import/view.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import type { LibraryClient } from '../library/client.js';
 import type { ImportedMap } from '../library/protocol.js';

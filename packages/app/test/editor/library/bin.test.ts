@@ -1,7 +1,7 @@
+import type { InstalledMapRecord } from '@open-northland/content/map-source/installed';
+import { createInstalledMapStore, type InstalledMapStore } from '@open-northland/content/map-source/store';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { InstalledMapRecord } from '../../../src/content/map-source/installed.js';
-import { createInstalledMapStore, type InstalledMapStore } from '../../../src/content/map-source/store.js';
 import { moveToBin, removeForGood, restoreFromBin } from '../../../src/editor/library/bin.js';
 import { browserMapVersionStore } from '../../../src/editor/versions/browser.js';
 import { makeVersion } from '../../../src/editor/versions/make.js';

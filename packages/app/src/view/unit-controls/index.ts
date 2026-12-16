@@ -87,7 +87,7 @@ import { createWorkAreaOverlay } from './work-area.js';
 
 export type { UnitControls, UnitControlsOptions } from './types.js';
 
-import { buildingLabelsFromContent } from '../../content/labels.js';
+import { buildingLabelsFromContent } from '@open-northland/content/labels';
 
 /** The browser's click count (`MouseEvent.detail`) on the second press of a double-click. */
 const DOUBLE_CLICK = 2;

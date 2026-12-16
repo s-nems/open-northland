@@ -1,3 +1,16 @@
+import { loadIr } from '@open-northland/content/ir/load';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { mapContentNamesOf } from '@open-northland/content/map/content-names';
+import { type ReadMapFiles, readMapFiles } from '@open-northland/content/map/documents';
+import { lowerMapTerrain } from '@open-northland/content/map/ground';
+import { lowerMapScript, MapScriptUnreadable } from '@open-northland/content/map/loader';
+import { refusalDiagnosis } from '@open-northland/content/map/refusal-diagnosis';
+import { refusalNamingOf, refusalText } from '@open-northland/content/map/refusal-text';
+import { loadRealTerrain, MissingTerrainError } from '@open-northland/content/map/terrain';
+import { findMapSource, type ServedMap } from '@open-northland/content/map-source/index';
+import type { LoadedMapObjects } from '@open-northland/content/object-gfx/objects';
+import type { GrowingSpriteSheet } from '@open-northland/content/sprite-sheet/index';
+import { readVerifiedMapDocuments, type VerifiedMapDocuments } from '@open-northland/content/transfer/index';
 import {
   type LoweredMapScript,
   mapLobbySlots,
@@ -29,19 +42,6 @@ import {
 } from '@open-northland/render';
 import type { MatchRulesView, SaveGame, SaveGameHeader } from '@open-northland/sim';
 import type { Application } from 'pixi.js';
-import { loadIr } from '../../content/ir/load.js';
-import type { ContentIr } from '../../content/ir/rows.js';
-import { mapContentNamesOf } from '../../content/map/content-names.js';
-import { type ReadMapFiles, readMapFiles } from '../../content/map/documents.js';
-import { lowerMapTerrain } from '../../content/map/ground.js';
-import { lowerMapScript, MapScriptUnreadable } from '../../content/map/loader.js';
-import { refusalDiagnosis } from '../../content/map/refusal-diagnosis.js';
-import { refusalNamingOf, refusalText } from '../../content/map/refusal-text.js';
-import { loadRealTerrain, MissingTerrainError } from '../../content/map/terrain.js';
-import { findMapSource, type ServedMap } from '../../content/map-source/index.js';
-import type { LoadedMapObjects } from '../../content/object-gfx/objects.js';
-import type { GrowingSpriteSheet } from '../../content/sprite-sheet/index.js';
-import { readVerifiedMapDocuments, type VerifiedMapDocuments } from '../../content/transfer/index.js';
 import { hashTraceFor, setDiagGameSession } from '../../diag/index.js';
 import { assertMultiplayerMap } from '../../game/map/multiplayer.js';
 import { sessionSeating } from '../../game/match/seat-tribes.js';
@@ -79,7 +79,7 @@ import type { MapWorldDocuments } from './world-inputs.js';
 
 export { type MapRuntime, presentMapWorld } from './present.js';
 
-import type { WorldTribes } from '../../catalog/civilizations.js';
+import type { WorldTribes } from '@open-northland/content/catalog/civilizations';
 import type { MapWorldPlacements } from '../../game/world/map-world-inputs.js';
 
 export const MAP_BOOT_PHASES = [

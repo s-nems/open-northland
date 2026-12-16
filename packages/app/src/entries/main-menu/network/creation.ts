@@ -1,17 +1,17 @@
-import { mapLobbySlots } from '@open-northland/data';
-import type { ComputerDifficulty, SessionSeat } from '@open-northland/lockstep';
-import { prepareInitialSave } from '@open-northland/net-client';
-import type { RoomSeatSetup, RoomSettings } from '@open-northland/net-protocol';
-import { requireServedContent } from '../../../content/map/loader.js';
-import { MapRefusedError, refusalNamingOf } from '../../../content/map/refusal-text.js';
-import { findMapSource } from '../../../content/map-source/index.js';
+import { requireServedContent } from '@open-northland/content/map/loader';
+import { MapRefusedError, refusalNamingOf } from '@open-northland/content/map/refusal-text';
+import { findMapSource } from '@open-northland/content/map-source/index';
 import {
   loadPersistedMap,
   loadVerifiedMapDocuments,
   lowerVerifiedMapScript,
   readVerifiedMapDocuments,
   roomCopyRefusal,
-} from '../../../content/transfer/index.js';
+} from '@open-northland/content/transfer/index';
+import { mapLobbySlots } from '@open-northland/data';
+import type { ComputerDifficulty, SessionSeat } from '@open-northland/lockstep';
+import { prepareInitialSave } from '@open-northland/net-client';
+import type { RoomSeatSetup, RoomSettings } from '@open-northland/net-protocol';
 import { assertMultiplayerMap } from '../../../game/map/multiplayer.js';
 import { ROOM_ALLIED_VISION, withMapOreYield } from '../../../game/match/session-rules.js';
 import { DEFAULT_SESSION_SPEED, drawSessionSeed, mapSession } from '../../../game/match/session-url.js';

@@ -1,3 +1,4 @@
+import { findMapSource, servedMap as servedMapFiles } from '@open-northland/content/map-source/index';
 import type { Language } from '@open-northland/data';
 import { type CopyStamp, copyAsEditorMap, type SaveStamp } from '@open-northland/editor/io';
 import {
@@ -10,7 +11,6 @@ import type { MapKind } from '@open-northland/editor/players';
 import { blankMap, type GroundPlan, type GroundRules, pictureMap } from '@open-northland/editor/terrain';
 import type { MapContentNames, MetaDocument } from '@open-northland/map-format';
 import { DATA_PACK, GAME_VERSION } from '@open-northland/platform/build-version';
-import { findMapSource, servedMap as servedMapFiles } from '../../content/map-source/index.js';
 import { shownMapsFolder } from '../library/maps-folder.js';
 import type { LibraryDeps } from '../library/view.js';
 import { loadMapDocuments, type MapLoad } from './documents.js';

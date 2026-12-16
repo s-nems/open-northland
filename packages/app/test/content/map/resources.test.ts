@@ -1,17 +1,17 @@
-import { components, Simulation } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
 import {
   CLAY_DEPOSIT_UNITS,
   GOLD_DEPOSIT_UNITS,
   IRON_DEPOSIT_UNITS,
   STONE_DEPOSIT_UNITS,
-} from '../../../src/catalog/mining.js';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
+} from '@open-northland/content/catalog/mining';
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import {
   closedChestGraphics,
   harvestGoodByObjectName,
   mapResourceSpawns,
-} from '../../../src/content/map/resources.js';
+} from '@open-northland/content/map/resources';
+import { components, Simulation } from '@open-northland/sim';
+import { describe, expect, it } from 'vitest';
 import { sandboxContent } from '../../../src/game/sandbox/content/index.js';
 import {
   authoredDepositUnits,

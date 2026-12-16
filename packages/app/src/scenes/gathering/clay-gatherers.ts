@@ -1,6 +1,6 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { GATHERERS, GOOD_MUD } from '@open-northland/content/catalog/ids/index';
 import { cellAnchorNode, components, type Simulation, systems } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { GATHERERS, GOOD_MUD } from '../../catalog/ids/index.js';
 import { placeFlag, placeResourceNode } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 

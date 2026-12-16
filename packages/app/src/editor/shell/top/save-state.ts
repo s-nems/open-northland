@@ -1,8 +1,8 @@
+import { localizedMapText } from '@open-northland/content/map/strings';
 import type { CopyStamp } from '@open-northland/editor/io';
 import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
 import { button, element, setTip, write } from '@open-northland/ui/parts/dom';
-import { localizedMapText } from '../../../content/map/strings.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import {
   type AskingDialog,

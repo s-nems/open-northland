@@ -1,6 +1,11 @@
 import { mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { MapSource } from '@open-northland/content/map-source/index';
+import * as sources from '@open-northland/content/map-source/index';
+import { MapStorageFullError } from '@open-northland/content/map-source/installed';
+import { desktopInstalledMapStorage } from '@open-northland/content/map-source/storage';
+import { createInstalledMapStore, type InstalledMapStorage } from '@open-northland/content/map-source/store';
 import type { SubMapId } from '@open-northland/data';
 import { markKey } from '@open-northland/editor/check';
 import { commitDocumentEdit, createHistory } from '@open-northland/editor/history';
@@ -33,11 +38,6 @@ import { type MapDisk, nodeMapDisk } from '../../../../desktop/src/maps/disk.js'
 import { serveMapPort } from '../../../../desktop/src/maps/port.js';
 import { CONTENT_NAMES, SUB_MAP, subMapDocuments } from '../../../../editor/test/fixtures/map.js';
 import { PEOPLE_TABLE } from '../../../../editor/test/fixtures/people.js';
-import type { MapSource } from '../../../src/content/map-source/index.js';
-import * as sources from '../../../src/content/map-source/index.js';
-import { MapStorageFullError } from '../../../src/content/map-source/installed.js';
-import { desktopInstalledMapStorage } from '../../../src/content/map-source/storage.js';
-import { createInstalledMapStore, type InstalledMapStorage } from '../../../src/content/map-source/store.js';
 import type { ZipExport } from '../../../src/editor/map-file/refusal.js';
 import { copyTitle } from '../../../src/editor/save/copy-name.js';
 import { openMapForEditing } from '../../../src/editor/save/open.js';

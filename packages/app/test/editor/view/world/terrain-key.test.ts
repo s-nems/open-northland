@@ -7,8 +7,8 @@ import {
   writeLanePatch,
 } from '@open-northland/editor/model';
 import { expect, it } from 'vitest';
+import { decodedTerrain } from '../../../../../content/test/support/world-maps.js';
 import { createTerrainKey } from '../../../../src/editor/view/world/terrain-key.js';
-import { decodedTerrain } from '../../../support/world-maps.js';
 
 /** Wider than one tile and not a whole number of them, so boxes cross tiles and edges. */
 const WIDTH = 40;

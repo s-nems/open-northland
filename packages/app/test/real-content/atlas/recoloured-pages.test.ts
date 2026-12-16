@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { recolourRows } from '@open-northland/content/sprite-sheet/human-palettes';
 import { BOB_ATLASES_PATH, type BobAtlasSet } from '@open-northland/data';
 import {
   colourIndexedSheet,
@@ -10,7 +11,6 @@ import { sparseIndexedSheet } from '@open-northland/formats/atlas/sparse-sheet';
 import { decodeGreyAlphaPng } from '@open-northland/formats/png';
 import { colourRecolouredFrame, RecolouredPageSource } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
-import { recolourRows } from '../../../src/content/sprite-sheet/human-palettes.js';
 import { contentDir, hasRealIr } from '../helpers.js';
 
 const RGBA = 4;

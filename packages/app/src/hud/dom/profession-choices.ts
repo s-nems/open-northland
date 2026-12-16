@@ -1,5 +1,9 @@
+import {
+  LEADING_PROFESSION,
+  type PickerEntry,
+  professionGoods,
+} from '@open-northland/content/catalog/professions';
 import { compareLabels, messages } from '@open-northland/i18n';
-import { LEADING_PROFESSION, type PickerEntry, professionGoods } from '../../catalog/professions.js';
 import type { ChoiceGroup, ChoiceRow } from './choice-window.js';
 
 export function professionChoices(

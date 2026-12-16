@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+
+import { mapItem, sceneItem } from '@open-northland/content/map-source/listing';
 import {
   type Language,
   MAP_TEXT_LANGUAGES,
@@ -8,7 +10,7 @@ import {
 } from '@open-northland/data';
 import { LOCALE_CODES, messages, setActiveLocale } from '@open-northland/i18n';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { mapItem, sceneItem } from '../../../../src/content/map-source/listing.js';
+import { TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
 import {
   createMapDetailsCard,
   creditLabel,
@@ -18,7 +20,6 @@ import {
   narratorBadge,
   versionLabel,
 } from '../../../../src/entries/main-menu/map-select/card.js';
-import { TINY_FINGERPRINT } from '../../../support/catalog-maps.js';
 
 function entry(narration?: readonly Language[]): MapsIndexEntry {
   return {

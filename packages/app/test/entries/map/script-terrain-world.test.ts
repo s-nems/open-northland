@@ -1,10 +1,10 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import type { TerrainMapFile } from '@open-northland/data';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { exportSaveGame, type MissionScript, SUCCESSFUL_IF, systems } from '@open-northland/sim';
 import { expect, it } from 'vitest';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
+import { meadowMap } from '../../../../content/test/support/world-maps.js';
 import { buildMapWorld, restoreMapWorld } from '../../../src/game/world/map-world.js';
-import { meadowMap } from '../../support/world-maps.js';
 
 it('fresh and restored map worlds share editable landscape input and saved terrain changes', () => {
   const map: TerrainMapFile = {

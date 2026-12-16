@@ -1,14 +1,14 @@
-import type { MapText } from '@open-northland/data';
-import { formatMessage, messages } from '@open-northland/i18n';
-import { MAX_NICK_LENGTH, type RoomView } from '@open-northland/net-protocol';
-import { apiBaseUrl, loadMapSources } from '../../../content/map-source/index.js';
-import { type MapSelectItem, mapSourceItem } from '../../../content/map-source/listing.js';
+import { apiBaseUrl, loadMapSources } from '@open-northland/content/map-source/index';
+import { type MapSelectItem, mapSourceItem } from '@open-northland/content/map-source/listing';
 import {
   MAP_DELIVERY_PATIENCE_MINUTES,
   MapFilesDamagedError,
   MapNotDeliveredError,
   type MapVerifyNotice,
-} from '../../../content/transfer/index.js';
+} from '@open-northland/content/transfer/index';
+import type { MapText } from '@open-northland/data';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { MAX_NICK_LENGTH, type RoomView } from '@open-northland/net-protocol';
 import type { LaunchEntry } from '../../../launch.js';
 import { type ConnectionEvent, NetworkConnection } from '../../../net/connection.js';
 import { type RelayMapRequest, relayMapRequest } from '../../../net/map-request.js';

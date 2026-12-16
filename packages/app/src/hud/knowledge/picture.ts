@@ -1,7 +1,7 @@
+import { landscapeOverlayRefs } from '@open-northland/content/building-gfx/landscape-overlays';
+import { servedAtlasStem } from '@open-northland/content/ir/joins';
+import type { BuildingBobRow, ContentIr } from '@open-northland/content/ir/rows';
 import { defaultLook } from '@open-northland/data';
-import { landscapeOverlayRefs } from '../../content/building-gfx/landscape-overlays.js';
-import { servedAtlasStem } from '../../content/ir/joins.js';
-import type { BuildingBobRow, ContentIr } from '../../content/ir/rows.js';
 
 /** One bob of a composed still, at `(x, y)` from the picture's anchor. */
 export interface PictureLayer {

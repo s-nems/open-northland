@@ -1,8 +1,8 @@
+import { loadIr } from '@open-northland/content/ir/load';
+import { loadLobbyCompatibility } from '@open-northland/content/lobby-identity';
+import { loadRoomMapDocuments, lowerVerifiedMapScript } from '@open-northland/content/transfer/index';
 import { messages } from '@open-northland/i18n';
 import { compatibilityIssues } from '@open-northland/net-protocol';
-import { loadIr } from '../../../content/ir/load.js';
-import { loadLobbyCompatibility } from '../../../content/lobby-identity.js';
-import { loadRoomMapDocuments, lowerVerifiedMapScript } from '../../../content/transfer/index.js';
 import { assertMapRoomSeats } from '../../../game/match/session-roster.js';
 import type { LaunchEntry } from '../../../launch.js';
 import type { NetworkConnection } from '../../../net/connection.js';

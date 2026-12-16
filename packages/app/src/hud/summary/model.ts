@@ -1,5 +1,3 @@
-import type { HudModel, HudPeople } from '@open-northland/render';
-import { IDLE_JOB, systems, TICKS_PER_SECOND } from '@open-northland/sim';
 import {
   isCivilianJob,
   JOB_BABY_FEMALE,
@@ -11,7 +9,9 @@ import {
   JOB_HEROINE_BOW,
   SOLDIER_JOB_MAX,
   SOLDIER_JOB_MIN,
-} from '../../catalog/jobs.js';
+} from '@open-northland/content/catalog/jobs';
+import type { HudModel, HudPeople } from '@open-northland/render';
+import { IDLE_JOB, systems, TICKS_PER_SECOND } from '@open-northland/sim';
 
 /**
  * The top-right summary's figures, read off the per-tick {@link HudModel}: the seat's people split by

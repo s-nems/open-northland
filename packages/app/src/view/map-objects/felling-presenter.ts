@@ -1,3 +1,4 @@
+import type { FellingClips } from '@open-northland/content/object-gfx/felling-clips';
 import {
   type ElevationField,
   halfCellToScreen,
@@ -5,7 +6,6 @@ import {
   oneShotEndTick,
 } from '@open-northland/render';
 import type { SimEvent } from '@open-northland/sim';
-import type { FellingClips } from '../../content/object-gfx/felling-clips.js';
 
 /** The renderer seams a falling clip plays through. */
 export interface FellingSurface {

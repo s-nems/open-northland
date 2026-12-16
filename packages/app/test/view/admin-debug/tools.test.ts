@@ -1,7 +1,7 @@
+import { VEHICLE_HANDCART } from '@open-northland/content/catalog/ids/index';
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { Entity } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { VEHICLE_HANDCART } from '../../../src/catalog/ids/index.js';
 import { DEBUG_ACTIONS, type DebugAction } from '../../../src/view/admin-debug/actions-catalog.js';
 import { createAdminLabels } from '../../../src/view/admin-debug/labels.js';
 import {

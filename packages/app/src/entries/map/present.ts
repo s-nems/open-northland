@@ -1,3 +1,20 @@
+import { soundScenery } from '@open-northland/content/audio/scenery';
+import { groundMaterials } from '@open-northland/content/map/ground';
+import { loadMapGroundColours, NO_GROUND_COLOURS } from '@open-northland/content/map/minimap-ground';
+import { loadScriptLandscapeSprites } from '@open-northland/content/map/script-landscape-sprites';
+import {
+  localizedMapText,
+  mapStringLookup,
+  mapStringLookupWithLang,
+} from '@open-northland/content/map/strings';
+import { mapBriefingPictures } from '@open-northland/content/map-source/briefing-pictures';
+import { mapBriefingVoices } from '@open-northland/content/map-source/briefing-voices';
+import { mapRecordingLoader } from '@open-northland/content/map-source/recordings';
+import { findMapSource, mapFileSource } from '@open-northland/content/map-source/sources';
+import { loadFellingClips } from '@open-northland/content/object-gfx/felling-clips';
+import { mapFootfallGround } from '@open-northland/content/object-gfx/footfall';
+import { loadMapObjects, type MapObjectsData } from '@open-northland/content/object-gfx/objects';
+import { deliveredMapFiles } from '@open-northland/content/transfer/index';
 import { mapLobbySlots } from '@open-northland/data';
 import { currentLocale, messages } from '@open-northland/i18n';
 import {
@@ -20,19 +37,6 @@ import { terrainWorldBounds } from '@open-northland/render';
 import type { SaveGame } from '@open-northland/sim';
 import { displayViewOf, startWorldZoomFor } from '@open-northland/ui/layout/ui-scale';
 import { campaignForMap, loadCampaigns } from '../../campaign/catalog.js';
-import { soundScenery } from '../../content/audio/scenery.js';
-import { groundMaterials } from '../../content/map/ground.js';
-import { loadMapGroundColours, NO_GROUND_COLOURS } from '../../content/map/minimap-ground.js';
-import { loadScriptLandscapeSprites } from '../../content/map/script-landscape-sprites.js';
-import { localizedMapText, mapStringLookup, mapStringLookupWithLang } from '../../content/map/strings.js';
-import { mapBriefingPictures } from '../../content/map-source/briefing-pictures.js';
-import { mapBriefingVoices } from '../../content/map-source/briefing-voices.js';
-import { mapRecordingLoader } from '../../content/map-source/recordings.js';
-import { findMapSource, mapFileSource } from '../../content/map-source/sources.js';
-import { loadFellingClips } from '../../content/object-gfx/felling-clips.js';
-import { mapFootfallGround } from '../../content/object-gfx/footfall.js';
-import { loadMapObjects, type MapObjectsData } from '../../content/object-gfx/objects.js';
-import { deliveredMapFiles } from '../../content/transfer/index.js';
 import { petNamesOf } from '../../game/character-names/pet-names.js';
 import { briefingMatchObjectives, briefingPage, mapBriefFallback } from '../../game/map/mission-brief.js';
 import { playerTribe } from '../../game/map/roster.js';

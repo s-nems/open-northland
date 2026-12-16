@@ -1,8 +1,8 @@
+import { browserInstalledMapStorage, inDb, VERSIONS } from '@open-northland/content/map-source/storage';
 import type { MapFileSuffix } from '@open-northland/map-format';
 import { mapZip } from '@open-northland/map-import/map-zip';
 import { IDBFactory, IDBKeyRange, IDBObjectStore } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { browserInstalledMapStorage, inDb, VERSIONS } from '../../../src/content/map-source/storage.js';
 import { browserMapVersionStore } from '../../../src/editor/versions/browser.js';
 
 const LAKE = 'lake';

@@ -1,7 +1,7 @@
+import type { UiString } from '@open-northland/content/gui/gfx';
+import { countedLabel, creatureName, goodLabel } from '@open-northland/content/labels';
 import type { ChestKind, ContentSet } from '@open-northland/data';
 import { systems } from '@open-northland/sim';
-import type { UiString } from '../content/gui/gfx.js';
-import { countedLabel, creatureName, goodLabel } from '../content/labels.js';
 import { vehicleLabel } from '../game/technology.js';
 import { jobDisplayName } from './details-panel/model/context.js';
 import { paperLabel } from './tool-panel/paper-label.js';

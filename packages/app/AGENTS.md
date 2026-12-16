@@ -14,8 +14,9 @@ The root [`AGENTS.md`](../../AGENTS.md) applies. Map editor UI rules live in
 
 - Browser APIs, I/O, wall-clock time, and presentation floats belong here, not in `sim`.
 - Below the app sit `@open-northland/platform` (browser and shell facts, the log ring),
-  `@open-northland/i18n` (interface text) and `@open-northland/ui` (DOM controls, windows, the HUD
-  plane and `foundation.css`). `src/` layers above them, lowest first: `catalog`, `content`, `game`,
+  `@open-northland/i18n` (interface text), `@open-northland/ui` (DOM controls, windows, the HUD
+  plane and `foundation.css`) and `@open-northland/content` (loaders and joins of the generated
+  files, map sources, the fallback catalog). `src/` layers above them, lowest first: `game`,
   `session`, `hud`, `view`, `entries`. `biome.json` refuses an upward import out of the layers below `hud`, any import of `editor/`
   but those of `entries/editor.ts` and the lazy one of `entries/main-menu/catalogue/local-import.ts`, and an editor import of `entries/`, `scenes/` or the launcher.
 - The sim runs single-threaded and synchronous in its worker; the renderer stays on the main thread
@@ -35,7 +36,8 @@ The root [`AGENTS.md`](../../AGENTS.md) applies. Map editor UI rules live in
   Indexes read per frame register in `FRAME_INDEX_READERS` (`view/projections/frame-indexes.ts`) so
   the mirror probe measures their upkeep.
 - Read a building's house via `houseOf` (`game/snapshot/house.ts`). Placements carry a look, and
-  building art resolves by look, never by tribe (`content/building-gfx/look-art.ts`).
+  building art resolves by look, never by tribe (`building-gfx/look-art.ts` in
+  `@open-northland/content`).
 - `Simulation` is constructed and typed only by hosts listed in `biome.json` (entry world builders,
   scenes, `game/sandbox/`, `game/world/`, the inline host, and `session/worker/`). The inline host
   serves scenes and tests; `entries/shot.ts` and one-off sims (such as sub-mission restore checks)
@@ -48,11 +50,9 @@ The root [`AGENTS.md`](../../AGENTS.md) applies. Map editor UI rules live in
   until the tab returns so background timer throttling alone limits room pace.
 - No relayed `Simulation` exists on the main thread. The main thread reads relay state through
   `RelayClientMirror`, each adopted world through `WorkerSession`, and matches saves by `worldId`.
-- Load generated content (`/ir.json`, `/bobs/atlases.json`) through `src/content/net.ts` or
-  `contentFetch`, validated with `@open-northland/data` schemas. Browser URLs (`img.src`, textures,
-  audio) must wrap paths in `contentUrl(path)` (`src/content/url.ts`) so `/c/<hash>/` builds
-  resolve. Checkouts without `content/` must still boot via synthetic fallback content or a clear
-  unavailable state.
+- Load generated content and build its URLs as
+  [`packages/content/AGENTS.md`](../content/AGENTS.md) says. Checkouts without `content/` must
+  still boot via synthetic fallback content or a clear unavailable state.
 - Keep `main.ts` and `launch.ts` a thin URL dispatcher. Reach `entries/` only through dynamic thunks
   in `src/routes.ts`: any static `entries/` import pulls modes back into the initial bundle, and
   editor code/styles/catalogues in menu or match initial downloads fail
@@ -73,35 +73,17 @@ Development entries and `?debug=` flags are documented in
 [`docs/DEVELOPMENT.md`](../../docs/DEVELOPMENT.md). Add a new entry only for a distinct mode, never
 as a shortcut around normal UI.
 
-## Content, maps and scenes
+## Maps and scenes
 
-`src/content/` adapts decoded data to sim, render, and audio; keep network loading separate from
-pure joins so joins test headlessly.
+Maps resolve through `map-source/` in `@open-northland/content`; its contract holds the store's
+rules and the catalogue API's address (`test/support/mock-catalogue-api.ts` mocks it in browser
+tests). Translation models: `?translate-models=`, else `ON_TRANSLATE_MODEL_URL`, else
+`DEFAULT_TRANSLATE_MODEL_URL` (`<sha256>.gz` blobs; `npm run build:translation-models` stages
+`.cache/translate-models/pack`, and releases pin hashes append-only).
 
-Resolve maps through `src/content/map-source/`, joining `maps-index.json` with installed maps and
-providing each map's `fetch` (installed web maps live in IndexedDB, never at network `/maps/<id>`):
-
-- Editor records (`source: 'editor'`) store loose files without an archive, play in every build of
-  their format, and count against no web storage budget.
-- Only the store reads stored map files; older formats are served lifted (`served-files.ts`, covered
-  in `test/content/map-source/format-rehearsal.test.ts`). Stores preserve every file accepted by
-  `isMapFileSuffix` so newer-format maps stay whole.
-- Editor record fingerprints, rows, languages and `editor.check` are a rebuildable cache
-  (`relist.ts`); an unreadable row never hides the map.
-- Bumping `INSTALLED_MAP_RECORD_VERSION` adds a `RECORD_STEPS` step and unit test. Unreadable
-  records stay untouched with their files unless `reproducibleRecord` marks them rebuildable.
-
-API and model endpoints:
-
-- Catalogue API: `?api=`, else `ON_API_URL`, else `DEFAULT_API_URL` (override explicitly for local
-  `http://127.0.0.1:8790`; `test/support/mock-catalogue-api.ts` mocks it in browser tests).
-- Translation models: `?translate-models=`, else `ON_TRANSLATE_MODEL_URL`, else
-  `DEFAULT_TRANSLATE_MODEL_URL` (`<sha256>.gz` blobs; `npm run build:translation-models` stages
-  `.cache/translate-models/pack`, and releases pin hashes append-only).
-
-`src/catalog/` and `src/game/sandbox/` assemble the shared fallback `ContentSet`; scenes define
-setup only without duplicating catalog data. Add an acceptance scene when a player-visible mechanic
-benefits from it (headless check, localized menu text, browser pass — see
+The content package's `catalog/` and `src/game/sandbox/` assemble the shared fallback `ContentSet`;
+scenes define setup only without duplicating catalog data. Add an acceptance scene when a
+player-visible mechanic benefits from it (headless check, localized menu text, browser pass — see
 [`docs/SCENES.md`](../../docs/SCENES.md)).
 
 ## Presentation, HUD and graphics
@@ -143,10 +125,9 @@ baked into that world, and apply the command log up to the target tick.
   registration, free of `editor/` imports), `boot`, `settings`, `match-rules`, `graphics`,
   `accessibility`, `script`, `placement`, `map-objects`, `map-overlays`, `map-ping`, `net`,
   `unit-controls`, `admin-debug`, `assistant`, `camera`, `cursors`, `projections`.
-- `content/`: loaders and pure joins (`map-source/`, `object-gfx`, `gui`, `audio`, `*-gfx`).
-- `catalog/` (`ids/`) and `game/` (`sandbox/`, `snapshot/`, `map/`, `match/`, `world/`): fallback
-  catalog and its ids, snapshot readers, script facts, match/seat setup, and deterministic playable
-  world builders, the map world the editor previews included.
+- `game/` (`sandbox/`, `snapshot/`, `map/`, `match/`, `world/`): the sandbox's content set, snapshot
+  readers, script facts, match/seat setup, and deterministic playable world builders, the map world
+  the editor previews included.
 - `hud/` and `hud/dom/`: HUD models, controllers (`match-rules/`, `highlights.ts`), and DOM panels.
 - `campaign/`, `net/`, `update/`, `i18n/editor/`, `presentation/`, `assets/`: campaign progression,
   lobby networking helpers, update checks, the map editor's catalogues, art-pack seam, and owned UI
@@ -155,11 +136,13 @@ baked into that world, and apply the command log up to the target tick.
 - `scenes/<domain>/`: acceptance setups, registry and runtime.
 - `diag/`: problem/crash reports, the diagnostics bundle, replay diagnostics, and perf probes.
 
-Tests mirror `src/` under `test/`. `test/real-content/` is the opt-in `content` Vitest tier
+Tests mirror `src/` under `test/`, except `test/content/` and `test/catalog/`: tests of
+`@open-northland/content` modules that need the app's sandbox, scenes, editor or menu code, at the
+path of the module they cover. `test/real-content/` is the opt-in `content` Vitest tier
 (`npm run test:content`); shared helpers live in `test/support/`, `test/engines/`, and
-`test/editor/support/`. `test-e2e/` runs the browser gate (`npm run test:gate`), including
-`test-e2e/editor-journey/` shared with desktop tests. Keep this section a folder map, not a file
-inventory.
+`test/editor/support/`, the map and envelope fixtures in `packages/content/test/support/`.
+`test-e2e/` runs the browser gate (`npm run test:gate`), including `test-e2e/editor-journey/`
+shared with desktop tests. Keep this section a folder map, not a file inventory.
 
 ## Performance and verification
 

@@ -1,3 +1,4 @@
+import { canonicalJobType } from '@open-northland/content/catalog/ids/index';
 import type { PlayedJobRows } from '@open-northland/data';
 import type { TargetMark } from '@open-northland/render';
 import {
@@ -7,7 +8,6 @@ import {
   type GroupWorker,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { canonicalJobType } from '../../../catalog/ids/index.js';
 import {
   buildingTypeOf,
   isBuilding,

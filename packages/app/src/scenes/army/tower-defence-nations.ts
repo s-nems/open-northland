@@ -1,10 +1,16 @@
+import { grassTerrain, VIKING } from '@open-northland/content/catalog/buildings';
+import {
+  BYZANTINE,
+  CIVILIZATIONS,
+  EGYPTIAN,
+  FRANK,
+  SARACEN,
+} from '@open-northland/content/catalog/civilizations';
+import { shelterCapacityById } from '@open-northland/content/catalog/defence';
+import { BUILDING_WAREHOUSE_02 } from '@open-northland/content/catalog/ids/index';
+import { JOB_CIVILIST } from '@open-northland/content/catalog/jobs';
 import type { Entity, Simulation } from '@open-northland/sim';
 import { components } from '@open-northland/sim';
-import { grassTerrain, VIKING } from '../../catalog/buildings.js';
-import { BYZANTINE, CIVILIZATIONS, EGYPTIAN, FRANK, SARACEN } from '../../catalog/civilizations.js';
-import { shelterCapacityById } from '../../catalog/defence.js';
-import { BUILDING_WAREHOUSE_02 } from '../../catalog/ids/index.js';
-import { JOB_CIVILIST } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import { CIVILIAN, placeBuiltSandboxBuilding, spawnSandboxSettler } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';

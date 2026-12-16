@@ -1,6 +1,6 @@
+import { JOB_CIVILIST } from '@open-northland/content/catalog/jobs';
 import { cellAnchorNode, components, playerCommand, Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { JOB_CIVILIST } from '../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../../src/game/rules.js';
 import { houseLooksFromContent } from '../../../src/view/game-tool-panel.js';
 import { hasRealIr, loadContentUnderTest, uniformMap } from '../helpers.js';

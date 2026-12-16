@@ -3,11 +3,12 @@
  * documents each client builds its world from, shared by the relayed lab and the save builder so both
  * play the world the relayed entry builds.
  */
+
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import { mapLobbySlots } from '@open-northland/data';
 import { type GameSession, OBSERVER_SEAT, type SessionSeat } from '@open-northland/lockstep';
 import type { RoomSeatSetup, RoomSettings } from '@open-northland/net-protocol';
 import type { SaveGame } from '@open-northland/sim';
-import type { ContentIr } from '../../src/content/ir/rows.js';
 import { initialLobbyOptions, lobbyRules } from '../../src/entries/main-menu/lobby/model.js';
 import {
   authoredVacantMode,

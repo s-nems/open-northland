@@ -1,12 +1,12 @@
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
-import { cellAnchorNode, components, type Simulation, systems } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import {
   MONSTER_TRIBE_DRAGON,
   MONSTER_TRIBE_WERESNAKE,
   MONSTER_TRIBE_WEREWOLF,
-} from '../../catalog/creatures.js';
-import { JOB_SOLDIER } from '../../catalog/jobs.js';
+} from '@open-northland/content/catalog/creatures';
+import { JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import { cellAnchorNode, components, type Simulation, systems } from '@open-northland/sim';
 import { PRIMARY_TRIBE } from '../../game/rules.js';
 import { ARMED, monsterFields, spawnSettlerAtNode } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';

@@ -1,9 +1,9 @@
+import { VIKING } from '@open-northland/content/catalog/buildings';
+import { JOB_CIVILIST } from '@open-northland/content/catalog/jobs';
+import { TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
 import { components, halfCellMapFromCells, Simulation, systems } from '@open-northland/sim';
 import { expect, it } from 'vitest';
 import { placing } from '../../../../sim/test/fixtures/buildings.js';
-import { VIKING } from '../../../src/catalog/buildings.js';
-import { JOB_CIVILIST } from '../../../src/catalog/jobs.js';
-import { TERRAIN_OPEN } from '../../../src/catalog/terrain.js';
 import { HUMAN_PLAYER } from '../../../src/game/rules.js';
 import { schoolGroups } from '../../../src/view/unit-controls/panels/school-dialog.js';
 import { hasRealIr, loadContentUnderTest } from '../helpers.js';

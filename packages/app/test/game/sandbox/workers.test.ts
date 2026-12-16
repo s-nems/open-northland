@@ -1,18 +1,18 @@
-import { withPlayedPosts } from '@open-northland/data';
-import { professionLabel } from '@open-northland/i18n';
-import { describe, expect, it } from 'vitest';
 import {
   BUILDING_JOINERY,
   BUILDING_WATCHTOWER,
   WORKER_SLOT_JOB_BASE,
-} from '../../../src/catalog/ids/index.js';
+} from '@open-northland/content/catalog/ids/index';
 import {
   JOB_ARCHER,
   JOB_ARCHER_LONG,
   JOB_CARRIER,
   JOB_HUNTER,
   JOB_SOLDIER,
-} from '../../../src/catalog/jobs.js';
+} from '@open-northland/content/catalog/jobs';
+import { withPlayedPosts } from '@open-northland/data';
+import { professionLabel } from '@open-northland/i18n';
+import { describe, expect, it } from 'vitest';
 import {
   assignmentPriority,
   assignmentPriorityFor,

@@ -2,7 +2,7 @@
 
 **Area:** render, app · **Focus:** map-objects · **Priority:** P3
 
-`drawsAsFlatDecor` (`packages/app/src/content/ir/joins.ts`) files every landscape record without a
+`drawsAsFlatDecor` (`packages/content/src/ir/joins.ts`) files every landscape record without a
 `LogicWalkBlockArea` into the batched decor layer, which paints under every entity. The original draws
 those of them that are not `GfxStatic` in its row-sorted pass (see the draw passes in
 `packages/render/AGENTS.md`), so a settler standing behind one is covered up to the sprite's height.

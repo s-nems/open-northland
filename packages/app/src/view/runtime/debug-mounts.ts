@@ -1,3 +1,5 @@
+import { ANIMAL_PALETTE_BY_TRIBE } from '@open-northland/content/catalog/animal-roster';
+import { buildingLabelsFromContent } from '@open-northland/content/labels';
 import { BUILDING_KIND } from '@open-northland/data';
 import { bcp47Tag, compareLabels, currentLocale } from '@open-northland/i18n';
 import type { SessionClock } from '@open-northland/lockstep';
@@ -5,8 +7,6 @@ import type { ElevationField, EntityBounds, WorldRenderer } from '@open-northlan
 import type { Command, systems } from '@open-northland/sim';
 import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
 import type { Application } from 'pixi.js';
-import { ANIMAL_PALETTE_BY_TRIBE } from '../../catalog/animal-roster.js';
-import { buildingLabelsFromContent } from '../../content/labels.js';
 import { hasDebugFlag, setDebugFlag } from '../../diag/index.js';
 import { bioGroundRuleWaived, seatInvulnerable } from '../../game/snapshot/base.js';
 import { vehicleLabel } from '../../game/technology.js';

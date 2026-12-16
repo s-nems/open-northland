@@ -1,3 +1,4 @@
+import type { InstalledMapRecord } from '@open-northland/content/map-source/installed';
 import { EDITOR_FORMAT, type MapModel } from '@open-northland/editor/model';
 import {
   EDITOR_DOCUMENT_SUFFIX,
@@ -11,7 +12,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT_NAMES } from '../../../../editor/test/fixtures/map.js';
 import { LOWERING } from '../../../../editor/test/io/support.js';
 import { REHEARSAL_STEP, rehearsalTexts } from '../../../../map-format/test/support/rehearsal-format.js';
-import type { InstalledMapRecord } from '../../../src/content/map-source/installed.js';
 import type { SaveStore } from '../../../src/editor/save/serve.js';
 import { type RestoreOrder, RestoreRefused, restoreVersion } from '../../../src/editor/versions/restore.js';
 import {

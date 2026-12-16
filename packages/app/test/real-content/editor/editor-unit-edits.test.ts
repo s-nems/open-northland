@@ -1,11 +1,11 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { mapContentNamesOf } from '@open-northland/content/map/content-names';
+import { lowerMapScript } from '@open-northland/content/map/loader';
 import { openMapModel } from '@open-northland/editor/model';
 import { drawnScript } from '@open-northland/editor/rules';
 import type { ScriptDocument } from '@open-northland/map-format';
 import { nodeOfPosition, type WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
-import { lowerMapScript } from '../../../src/content/map/loader.js';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';
 import { createEditorWorldBuilder } from '../../../src/editor/view/world/rebuild.js';
 import { drawUnitEdits, joinUnits } from '../../../src/editor/view/world/unit-edits.js';

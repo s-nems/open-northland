@@ -1,5 +1,26 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
+import { ANIMAL_BODY_IMAGELIB } from '@open-northland/content/catalog/animal-roster';
+import type { WorldTribes } from '@open-northland/content/catalog/civilizations';
+import { INDEXED_CHARACTER_PALETTE } from '@open-northland/content/catalog/roster';
+import { TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
+import {
+  bodySequences,
+  gfxAtomicProgramsByAction,
+  humanSequences,
+  playableSequences,
+  sequencesFor,
+} from '@open-northland/content/ir/joins';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { decodeTerrainDocument, lowerMapTerrain } from '@open-northland/content/map/ground';
+import {
+  loadRealContent,
+  mergeRealContent,
+  type RealContentMerge,
+} from '@open-northland/content/real-content';
+import { isAnimalBody } from '@open-northland/content/settler-gfx/index';
+import { resolveAnimalJobLooks, resolveLooks } from '@open-northland/content/sprite-sheet/character-looks';
+import { tribeCharacters } from '@open-northland/content/sprite-sheet/tribe-characters';
 import {
   BOB_ATLASES_PATH,
   BobAtlasSet,
@@ -22,23 +43,6 @@ import {
   type TextureSource,
 } from '@open-northland/render';
 import { halfCellMapFromCells } from '@open-northland/sim';
-import { ANIMAL_BODY_IMAGELIB } from '../../src/catalog/animal-roster.js';
-import type { WorldTribes } from '../../src/catalog/civilizations.js';
-import { INDEXED_CHARACTER_PALETTE } from '../../src/catalog/roster.js';
-import { TERRAIN_OPEN } from '../../src/catalog/terrain.js';
-import {
-  bodySequences,
-  gfxAtomicProgramsByAction,
-  humanSequences,
-  playableSequences,
-  sequencesFor,
-} from '../../src/content/ir/joins.js';
-import type { ContentIr } from '../../src/content/ir/rows.js';
-import { decodeTerrainDocument, lowerMapTerrain } from '../../src/content/map/ground.js';
-import { loadRealContent, mergeRealContent, type RealContentMerge } from '../../src/content/real-content.js';
-import { isAnimalBody } from '../../src/content/settler-gfx/index.js';
-import { resolveAnimalJobLooks, resolveLooks } from '../../src/content/sprite-sheet/character-looks.js';
-import { tribeCharacters } from '../../src/content/sprite-sheet/tribe-characters.js';
 import { checkoutRoot } from '../support/checkout-root.js';
 
 /**

@@ -1,3 +1,6 @@
+import { ANIMAL_TRIBE_WOLVES } from '@open-northland/content/catalog/animal-tribes';
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { JOB_CIVILIST } from '@open-northland/content/catalog/jobs';
 import { hexDistanceBetween } from '@open-northland/data';
 import {
   cellAnchorNode,
@@ -7,9 +10,6 @@ import {
   type Simulation,
   systems,
 } from '@open-northland/sim';
-import { ANIMAL_TRIBE_WOLVES } from '../../catalog/animal-tribes.js';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_CIVILIST } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import { ARMED, isPlayedAs, type SandboxPerson, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import { holdsSometimeDuring } from '../runtime.js';

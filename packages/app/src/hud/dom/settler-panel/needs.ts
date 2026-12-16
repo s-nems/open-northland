@@ -1,9 +1,9 @@
+import type { UiString } from '@open-northland/content/gui/gfx';
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { NeedKind } from '@open-northland/sim';
 import { element } from '@open-northland/ui/parts/dom';
 import { createMeterRow, type MeterRow } from '@open-northland/ui/parts/meter-row';
 import { createSection } from '@open-northland/ui/parts/section';
-import type { UiString } from '../../../content/gui/gfx.js';
 import { actionLabel } from '../../action-ring/labels.js';
 import type { PanelBar, SettlerPanelModel } from '../../details-panel/model/index.js';
 import type { SettlerPanelDeps } from './actions.js';

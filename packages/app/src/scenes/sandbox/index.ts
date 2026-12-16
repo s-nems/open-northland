@@ -1,6 +1,6 @@
+import { grassTerrain, VIKING_BUILDINGS } from '@open-northland/content/catalog/buildings';
 import type { Simulation } from '@open-northland/sim';
 import { components } from '@open-northland/sim';
-import { grassTerrain, VIKING_BUILDINGS } from '../../catalog/buildings.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   placeBuiltSandboxBuilding,

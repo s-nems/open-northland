@@ -1,6 +1,6 @@
+import type { GuiStrings } from '@open-northland/content/gui/gfx';
 import type { ContentSet } from '@open-northland/data';
 import type { ContentPort, DisplayedContent } from '@open-northland/editor-agent/ports';
-import type { GuiStrings } from '../../content/gui/gfx.js';
 
 /** The game's string table each kind of content name is named in, by the row's type id. A vehicle is
  *  also a good of the same slug, which the goods table names. */

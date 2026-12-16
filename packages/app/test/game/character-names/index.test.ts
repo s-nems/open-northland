@@ -1,7 +1,7 @@
+import { installLocalizedNames } from '@open-northland/content/gui/localized-names';
 import { JobType, MISSION_BEHAVIOUR } from '@open-northland/data';
 import { currentLocale, LOCALE_CODES, setActiveLocale } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { installLocalizedNames } from '../../../src/content/gui/localized-names.js';
 import { isRenamable, settlerName } from '../../../src/game/character-names/index.js';
 import { installPetNames, petNames, petNamesOf } from '../../../src/game/character-names/pet-names.js';
 import type { SnapshotEntity } from '../../../src/game/snapshot/index.js';

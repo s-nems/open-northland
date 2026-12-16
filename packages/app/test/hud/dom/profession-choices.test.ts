@@ -1,6 +1,10 @@
+import { JOB_BUILDER, JOB_CARRIER, JOB_CIVILIST, JOB_POTTER } from '@open-northland/content/catalog/jobs';
+import {
+  LEADING_PROFESSION,
+  type PickerEntry,
+  pickerEntries,
+} from '@open-northland/content/catalog/professions';
 import { describe, expect, it } from 'vitest';
-import { JOB_BUILDER, JOB_CARRIER, JOB_CIVILIST, JOB_POTTER } from '../../../src/catalog/jobs.js';
-import { LEADING_PROFESSION, type PickerEntry, pickerEntries } from '../../../src/catalog/professions.js';
 import { professionChoices } from '../../../src/hud/dom/profession-choices.js';
 
 const ENTRIES: readonly PickerEntry[] = [

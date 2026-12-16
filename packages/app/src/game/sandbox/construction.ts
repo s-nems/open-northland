@@ -1,5 +1,4 @@
-import { BUILDING_KIND } from '@open-northland/data';
-import type { VikingBuilding } from '../../catalog/buildings.js';
+import type { VikingBuilding } from '@open-northland/content/catalog/buildings';
 import {
   BUILDING_ARMORY,
   BUILDING_BAKERY,
@@ -21,7 +20,8 @@ import {
   BUILDING_WATCHTOWER,
   GOOD_STONE,
   GOOD_WOOD,
-} from '../../catalog/ids/index.js';
+} from '@open-northland/content/catalog/ids/index';
+import { BUILDING_KIND } from '@open-northland/data';
 
 /**
  * A named approximation. The real bill (`[GfxHouse] LogicConstructionGoods`) and `logichitpoints` are

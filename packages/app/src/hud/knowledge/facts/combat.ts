@@ -1,14 +1,14 @@
-import { hexDistanceBetween } from '@open-northland/data';
-import { systems, TICKS_PER_SECOND } from '@open-northland/sim';
-import { VIKING } from '../../../catalog/buildings.js';
-import { FRANK, SARACEN } from '../../../catalog/civilizations.js';
+import { VIKING } from '@open-northland/content/catalog/buildings';
+import { FRANK, SARACEN } from '@open-northland/content/catalog/civilizations';
 import {
   CLOSED_GATE_LOGIC_ID,
   POST_STRENGTH,
   playerWallRow,
   scaledWallRules,
   WALL_LOGIC_ID,
-} from '../../../content/map/palisade-rows.js';
+} from '@open-northland/content/map/palisade-rows';
+import { hexDistanceBetween } from '@open-northland/data';
+import { systems, TICKS_PER_SECOND } from '@open-northland/sim';
 import { coinDrillCoinsOf, coinDrillPointsOf, coinDrillServedTicksOf } from '../../../game/coin-drill.js';
 import { buildingHitpoints } from '../base.js';
 import {

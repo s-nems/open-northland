@@ -1,5 +1,5 @@
+import type { BobSeqRow } from '@open-northland/content/ir/rows';
 import { describe, expect, it } from 'vitest';
-import type { BobSeqRow } from '../../../src/content/ir/rows.js';
 import {
   characterStem,
   DEFAULT_CHARACTER,

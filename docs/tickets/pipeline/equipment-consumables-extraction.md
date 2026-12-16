@@ -6,7 +6,7 @@ The sim's equipment component axis exists, but the extractor does not populate `
 (`packages/data/src/schema/economy/goods.ts`) on the real `ir.json`.
 
 Interim: the app overlays the clean-room classification by good slug at load
-(`withEquipClass` in `packages/app/src/content/real-content.ts`), so the equip window works on real
+(`withEquipClass` in `packages/content/src/real-content.ts`), so the equip window works on real
 content today. The overlay also carries every other `EquipClass` field (tool bonuses, `uses`,
 `restorePct`, the amulets' combat and walk effects) the sim's equipment effects run on - values no
 readable source carries (fixed in the original), so extraction can only ever supply `category`/`wears`. The

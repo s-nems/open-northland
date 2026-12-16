@@ -1,7 +1,7 @@
+import { VEHICLE_SHIP_SMALL } from '@open-northland/content/catalog/ids/index';
+import { JOB_CARRIER, JOB_SMITH, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
+import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
 import { type CellTerrainMap, components, playerCommand, type Simulation } from '@open-northland/sim';
-import { VEHICLE_SHIP_SMALL } from '../../catalog/ids/index.js';
-import { JOB_CARRIER, JOB_SMITH, JOB_SOLDIER } from '../../catalog/jobs.js';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '../../catalog/terrain.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import { dropSandboxGood, spawnSettlerDirect, spawnVehicleDirect } from '../../game/sandbox/index.js';
 import { goodBySlug } from '../sandbox-queries.js';

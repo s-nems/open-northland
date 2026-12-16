@@ -1,6 +1,6 @@
+import { JOB_CARRIER, JOB_CIVILIST } from '@open-northland/content/catalog/jobs';
 import { cellAnchorNode, type Entity, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { JOB_CARRIER, JOB_CIVILIST } from '../../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
 import { ARMED, isPlayedAs, sandboxContent } from '../../../../src/game/sandbox/index.js';
 import { isSettler, isVehicle, playedJobType } from '../../../../src/game/snapshot/index.js';

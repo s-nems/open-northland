@@ -1,4 +1,4 @@
-import { apiBase } from '../content/map-source/api.js';
+import { apiBase } from '@open-northland/content/map-source/api';
 
 declare const __TRANSLATE_MODEL_URL__: string | null;
 

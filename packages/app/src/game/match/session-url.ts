@@ -1,3 +1,4 @@
+import { PLAYER_COLOR_COUNT } from '@open-northland/content/catalog/roster';
 import { isCivilizationTribe, type MapsIndexPlayerSlot, SubMapId } from '@open-northland/data';
 import {
   type ComputerDifficulty,
@@ -20,7 +21,6 @@ import {
   seatListParam,
 } from '@open-northland/platform/url-params';
 import { components } from '@open-northland/sim';
-import { PLAYER_COLOR_COUNT } from '../../catalog/roster.js';
 import { fogModeName } from '../fog.js';
 import { playerColour } from '../map/roster.js';
 import { CUSTOM_RULE_PARAMS, RESOURCE_YIELD_PARAMS, sessionRuleOverrides } from './session-rules.js';

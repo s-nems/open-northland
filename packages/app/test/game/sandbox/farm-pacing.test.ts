@@ -1,9 +1,9 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { FARM_MAX_FIELDS } from '@open-northland/content/catalog/farming';
+import { BUILDING_FARM, BUILDING_WAREHOUSE_00, GOOD_WHEAT } from '@open-northland/content/catalog/ids/index';
+import { JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
 import { components, type Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { grassTerrain } from '../../../src/catalog/buildings.js';
-import { FARM_MAX_FIELDS } from '../../../src/catalog/farming.js';
-import { BUILDING_FARM, BUILDING_WAREHOUSE_00, GOOD_WHEAT } from '../../../src/catalog/ids/index.js';
-import { JOB_COLLECTOR } from '../../../src/catalog/jobs.js';
 import {
   placeBuiltSandboxBuilding,
   placeSandboxBuilding,
@@ -13,8 +13,8 @@ import {
 import { createSceneSim } from '../../../src/scenes/runtime.js';
 
 /**
- * Farm PACING over the shipped balance (`catalog/farming.ts`), against the shape measured in the running
- * original:
+ * Farm PACING over the shipped balance (`catalog/farming.ts` in `@open-northland/content`), against the
+ * shape measured in the running original:
  *
  *  - throughput follows the crew, because every growth stage costs a watering and every grain a sowing, a
  *    reaping and a carry, so a grain costs farmer labor rather than wall-clock time,

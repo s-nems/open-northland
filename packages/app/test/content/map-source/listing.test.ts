@@ -1,7 +1,4 @@
-import type { MapsIndexPlayerSlot } from '@open-northland/data';
-import { MAP_TYPE } from '@open-northland/data';
-import { describe, expect, it } from 'vitest';
-import type { MapSource } from '../../../src/content/map-source/index.js';
+import type { MapSource } from '@open-northland/content/map-source/index';
 import {
   listedIn,
   lobbyItemOf,
@@ -9,9 +6,12 @@ import {
   mapItem,
   mapSourceItem,
   sceneItem,
-} from '../../../src/content/map-source/listing.js';
+} from '@open-northland/content/map-source/listing';
+import type { MapsIndexPlayerSlot } from '@open-northland/data';
+import { MAP_TYPE } from '@open-northland/data';
+import { describe, expect, it } from 'vitest';
+import { MENU_PICTURE, TINY_FINGERPRINT } from '../../../../content/test/support/catalog-maps.js';
 import { mapPreviewUrl, mapPreviewViews } from '../../../src/entries/main-menu/map-select/model.js';
-import { MENU_PICTURE, TINY_FINGERPRINT } from '../../support/catalog-maps.js';
 
 function slot(player: number, hidden = false): MapsIndexPlayerSlot {
   return {

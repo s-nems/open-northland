@@ -1,8 +1,8 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { shelterCapacityById } from '@open-northland/content/catalog/defence';
+import { JOB_COLLECTOR, JOB_FARMER } from '@open-northland/content/catalog/jobs';
 import type { Entity, Simulation } from '@open-northland/sim';
 import { components } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { shelterCapacityById } from '../../catalog/defence.js';
-import { JOB_COLLECTOR, JOB_FARMER } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
   ARMED,

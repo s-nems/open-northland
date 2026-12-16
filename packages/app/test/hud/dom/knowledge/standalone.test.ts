@@ -8,13 +8,13 @@ vi.mock('@open-northland/i18n', async (actual) => ({
   ...(await actual<typeof import('@open-northland/i18n')>()),
   installNameOverlay,
 }));
-vi.mock('../../../../src/content/real-content.js', () => ({ loadRealContent: async () => ({}) }));
-vi.mock('../../../../src/content/ir/load.js', () => ({ loadIr: async () => null }));
-vi.mock('../../../../src/content/gui/gfx.js', () => ({
+vi.mock('@open-northland/content/real-content', () => ({ loadRealContent: async () => ({}) }));
+vi.mock('@open-northland/content/ir/load', () => ({ loadIr: async () => null }));
+vi.mock('@open-northland/content/gui/gfx', () => ({
   loadObjectHelp: async () => null,
   loadGuiStrings: async () => ({}),
 }));
-vi.mock('../../../../src/content/gui/original-names.js', () => ({
+vi.mock('@open-northland/content/gui/original-names', () => ({
   originalTribeNameOverlay: async () => PAGE_NAMES,
   originalNameOverlay: () => ({ goods: {} }),
 }));

@@ -1,3 +1,14 @@
+import { ANIMAL_PALETTE_BY_TRIBE } from '@open-northland/content/catalog/animal-roster';
+import { ATTACK_ATOMIC } from '@open-northland/content/catalog/atomics';
+import {
+  JOB_CIVILIST,
+  JOB_HEROINE_BOW,
+  JOB_SOLDIER_UNARMED,
+  JOB_WOMAN,
+} from '@open-northland/content/catalog/jobs';
+import { professionDefForJob } from '@open-northland/content/catalog/professions';
+import { WEAPON_XP_KEY_BY_TYPE } from '@open-northland/content/catalog/weapon-experience';
+import { withGoodOverlays, withShelterCapacity } from '@open-northland/content/real-content';
 import {
   type BuildingType,
   type ContentSet,
@@ -16,12 +27,6 @@ import {
   systems,
   TICKS_PER_SECOND,
 } from '@open-northland/sim';
-import { ANIMAL_PALETTE_BY_TRIBE } from '../../catalog/animal-roster.js';
-import { ATTACK_ATOMIC } from '../../catalog/atomics.js';
-import { JOB_CIVILIST, JOB_HEROINE_BOW, JOB_SOLDIER_UNARMED, JOB_WOMAN } from '../../catalog/jobs.js';
-import { professionDefForJob } from '../../catalog/professions.js';
-import { WEAPON_XP_KEY_BY_TYPE } from '../../catalog/weapon-experience.js';
-import { withGoodOverlays, withShelterCapacity } from '../../content/real-content.js';
 import { PRIMARY_TRIBE } from '../../game/rules.js';
 import type {
   EnabledKind,

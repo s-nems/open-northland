@@ -1,7 +1,7 @@
 import '@open-northland/ui/foundation.css';
 import './movie.css';
+import { contentFetch, contentUrl } from '@open-northland/content/url';
 import { type CampaignMovie, LANGUAGE_INFO, type MapTextLanguage } from '@open-northland/data';
-import { contentFetch, contentUrl } from '../content/url.js';
 import { syncMovieSound } from './movie-sync.js';
 import { activeCue, type MovieSubtitles, parseSrt, type SubtitleCue } from './subtitles.js';
 

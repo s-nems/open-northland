@@ -1,3 +1,6 @@
+import { VEHICLE_SHIP_SMALL } from '@open-northland/content/catalog/ids/index';
+import { JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
+import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
 import { hexDistanceBetween } from '@open-northland/data';
 import {
   type CellTerrainMap,
@@ -9,9 +12,6 @@ import {
   type Simulation,
   type VehicleView,
 } from '@open-northland/sim';
-import { VEHICLE_SHIP_SMALL } from '../../catalog/ids/index.js';
-import { JOB_SOLDIER } from '../../catalog/jobs.js';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '../../catalog/terrain.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   ARMED,

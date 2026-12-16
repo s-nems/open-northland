@@ -1,6 +1,4 @@
-import { components, type Entity, fx, type Simulation, systems } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
-import { grassTerrain } from '../../../../src/catalog/buildings.js';
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import {
   BUILDING_BAKERY,
   BUILDING_HEADQUARTERS,
@@ -10,8 +8,10 @@ import {
   GOOD_BREAD,
   GOOD_FLOUR,
   GOOD_WHEAT,
-} from '../../../../src/catalog/ids/index.js';
-import { JOB_COLLECTOR } from '../../../../src/catalog/jobs.js';
+} from '@open-northland/content/catalog/ids/index';
+import { JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
+import { components, type Entity, fx, type Simulation, systems } from '@open-northland/sim';
+import { describe, expect, it } from 'vitest';
 import {
   placeBuiltSandboxBuilding,
   spawnSandboxSettler,

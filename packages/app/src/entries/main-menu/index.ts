@@ -1,8 +1,8 @@
+import { apiBaseUrl, listedMapSources } from '@open-northland/content/map-source/index';
+import { lobbyItemOf, type MapSelectItem } from '@open-northland/content/map-source/listing';
 import { messages } from '@open-northland/i18n';
 import { servedByBrowser } from '@open-northland/platform/host';
 import { diag } from '@open-northland/platform/log';
-import { apiBaseUrl, listedMapSources } from '../../content/map-source/index.js';
-import { lobbyItemOf, type MapSelectItem } from '../../content/map-source/listing.js';
 import { type LaunchEntry, swapToEntry } from '../../launch.js';
 import { abandonNetworkHandover } from '../../net/handover.js';
 import { editorReturnOf } from '../../view/address/editor-address.js';

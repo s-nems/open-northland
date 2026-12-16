@@ -1,3 +1,5 @@
+import { WOOD_YIELD_PER_NODE } from '@open-northland/content/catalog/felling';
+import { GATHERERS, type GathererSpec } from '@open-northland/content/catalog/ids/index';
 import {
   type Command,
   cellAnchorNode,
@@ -8,8 +10,6 @@ import {
   type Simulation,
   systems,
 } from '@open-northland/sim';
-import { WOOD_YIELD_PER_NODE } from '../../../catalog/felling.js';
-import { GATHERERS, type GathererSpec } from '../../../catalog/ids/index.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../rules.js';
 import { gatherMasteryExperience } from './mastery.js';
 

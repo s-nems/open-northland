@@ -1,3 +1,5 @@
+import { VIKING } from '@open-northland/content/catalog/buildings';
+import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
 import {
   cellAnchorNode,
   components,
@@ -7,8 +9,6 @@ import {
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { placing } from '../../../../sim/test/fixtures/buildings.js';
-import { VIKING } from '../../../src/catalog/buildings.js';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '../../../src/catalog/terrain.js';
 import { HUMAN_PLAYER } from '../../../src/game/rules.js';
 import { hasRealIr, loadContentUnderTest } from '../helpers.js';
 

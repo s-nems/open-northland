@@ -16,4 +16,4 @@ that no skipped or stray frame appears when each cycle loops. A chicken form has
 `?scene=creature-forms`; the real-map bull and all-direction cycle check remain.
 
 Delete this ticket after that visual check passes. Relevant binding:
-`packages/app/src/content/animal-gfx/bindings.ts`.
+`packages/content/src/animal-gfx/bindings.ts`.

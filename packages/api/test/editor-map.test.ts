@@ -1,12 +1,12 @@
 import { rm } from 'node:fs/promises';
+import { installCatalogEntry } from '@open-northland/content/map-source/install';
+import { createInstalledMapStore } from '@open-northland/content/map-source/store';
 import { CatalogEntry } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { EDITOR_DOCUMENT_SUFFIX } from '@open-northland/map-format';
 import { mapZip } from '@open-northland/map-import/map-zip';
 import { expect, it } from 'vitest';
-import { installCatalogEntry } from '../../app/src/content/map-source/install.js';
-import { createInstalledMapStore } from '../../app/src/content/map-source/store.js';
-import { memoryInstalledStorage } from '../../app/test/support/catalog-maps.js';
+import { memoryInstalledStorage } from '../../content/test/support/catalog-maps.js';
 import { COMMITTED_MAP_NAMES, committedMap } from '../../map-format/test/support/committed-map.js';
 import { startApiServer } from '../src/server.js';
 import { DataStore } from '../src/store.js';

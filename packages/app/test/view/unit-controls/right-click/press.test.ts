@@ -1,12 +1,12 @@
-import { MAX_UNIT_ORDER_MEMBERS, ONE } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
 import {
   BUILDING_BARRACKS,
   VEHICLE_CATAPULT,
   VEHICLE_HANDCART,
   VEHICLE_SHIP_SMALL,
-} from '../../../../src/catalog/ids/index.js';
-import { JOB_CARRIER, JOB_COLLECTOR, JOB_TRADER } from '../../../../src/catalog/jobs.js';
+} from '@open-northland/content/catalog/ids/index';
+import { JOB_CARRIER, JOB_COLLECTOR, JOB_TRADER } from '@open-northland/content/catalog/jobs';
+import { MAX_UNIT_ORDER_MEMBERS, ONE } from '@open-northland/sim';
+import { describe, expect, it } from 'vitest';
 import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
 import { sandboxContent } from '../../../../src/game/sandbox/index.js';
 import { fixedViewerSeat } from '../../../../src/game/viewer-seat.js';

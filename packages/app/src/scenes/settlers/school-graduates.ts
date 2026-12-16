@@ -1,6 +1,12 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import {
+  JOB_BAKER,
+  JOB_COLLECTOR,
+  JOB_JOINER,
+  JOB_SMITH,
+  JOB_TAILOR,
+} from '@open-northland/content/catalog/jobs';
 import { components, type Entity, fx, type Simulation, systems } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_BAKER, JOB_COLLECTOR, JOB_JOINER, JOB_SMITH, JOB_TAILOR } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import { placeBuiltSandboxBuilding, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';

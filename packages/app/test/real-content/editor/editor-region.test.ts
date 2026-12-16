@@ -1,3 +1,8 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { mapContentNamesOf } from '@open-northland/content/map/content-names';
+import { decodeTerrainDocument, lowerMapTerrain } from '@open-northland/content/map/ground';
+import { lowerMapScript } from '@open-northland/content/map/loader';
+import { mapFetch } from '@open-northland/content/map-source/index';
 import { mapLobbySlots } from '@open-northland/data';
 import { createHistory } from '@open-northland/editor/history';
 import {
@@ -43,11 +48,6 @@ import {
 import type { CellBox } from '@open-northland/render/data';
 import { nodeOfPosition } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
-import { decodeTerrainDocument, lowerMapTerrain } from '../../../src/content/map/ground.js';
-import { lowerMapScript } from '../../../src/content/map/loader.js';
-import { mapFetch } from '../../../src/content/map-source/index.js';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';
 import { playerChoices } from '../../../src/editor/units/choices.js';
 import { groundRulesOf } from '../../../src/editor/view/scene.js';
@@ -72,8 +72,8 @@ import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedContentFile } fr
  * reads as before and the game still stands every unit it stood.
  */
 
-vi.mock('../../../src/content/map-source/index.js', async (original) => ({
-  ...(await original<typeof import('../../../src/content/map-source/index.js')>()),
+vi.mock('@open-northland/content/map-source/index', async (original) => ({
+  ...(await original<typeof import('@open-northland/content/map-source/index')>()),
   mapFetch: async () => servedContentFile,
 }));
 

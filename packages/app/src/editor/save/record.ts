@@ -1,3 +1,8 @@
+import {
+  INSTALLED_MAP_RECORD_VERSION,
+  type InstalledMapRecord,
+  savedCheck,
+} from '@open-northland/content/map-source/installed';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import type { MapSave } from '@open-northland/editor/io';
 import type { MapContent } from '@open-northland/editor/model';
@@ -9,11 +14,6 @@ import {
   type ShapeCache,
 } from '@open-northland/map-format';
 import { CLIENT_BUILD, DATA_PACK } from '@open-northland/platform/build-version';
-import {
-  INSTALLED_MAP_RECORD_VERSION,
-  type InstalledMapRecord,
-  savedCheck,
-} from '../../content/map-source/installed.js';
 
 /** What a save checks the map's stored documents with: the content's names and the release saving. */
 export interface SaveCheckInputs {

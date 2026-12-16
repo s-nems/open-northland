@@ -1,6 +1,6 @@
+import { JOB_BAKER, JOB_SMITH, JOB_TAILOR } from '@open-northland/content/catalog/jobs';
 import { components, type Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { JOB_BAKER, JOB_SMITH, JOB_TAILOR } from '../../../src/catalog/jobs.js';
 import { createSceneSim } from '../../../src/scenes/index.js';
 import {
   CAKE_GOOD,

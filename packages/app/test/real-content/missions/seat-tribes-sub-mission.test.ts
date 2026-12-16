@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { decodeTerrainDocument } from '@open-northland/content/map/ground';
+import * as mapLoader from '@open-northland/content/map/loader';
 import { mapLobbySlots, type SubMapId } from '@open-northland/data';
 import { type LoweredScript, SUB_MAP_CAMPAIGN_ID } from '@open-northland/map-format';
 import { components, exportSaveGame, type SaveGame, type Simulation } from '@open-northland/sim';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { decodeTerrainDocument } from '../../../src/content/map/ground.js';
-import * as mapLoader from '../../../src/content/map/loader.js';
 import { mapSubMissionLoader, validateSavedMap } from '../../../src/entries/map/sub-missions.js';
 import { sessionSeating } from '../../../src/game/match/seat-tribes.js';
 import { mapSession } from '../../../src/game/match/session-url.js';

@@ -1,3 +1,12 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import {
+  BUILDING_HEADQUARTERS,
+  BUILDING_MILL,
+  GATHERERS,
+  GOOD_FLOUR,
+  GOOD_STONE,
+} from '@open-northland/content/catalog/ids/index';
+import { JOB_CARRIER } from '@open-northland/content/catalog/jobs';
 import {
   cellAnchorNode,
   components,
@@ -5,15 +14,6 @@ import {
   nodeOfPosition,
   type Simulation,
 } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import {
-  BUILDING_HEADQUARTERS,
-  BUILDING_MILL,
-  GATHERERS,
-  GOOD_FLOUR,
-  GOOD_STONE,
-} from '../../catalog/ids/index.js';
-import { JOB_CARRIER } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   dropSandboxGood,

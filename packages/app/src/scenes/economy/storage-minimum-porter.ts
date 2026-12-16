@@ -1,7 +1,7 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { BUILDING_HEADQUARTERS, BUILDING_WELL } from '@open-northland/content/catalog/ids/index';
+import { JOB_CARRIER } from '@open-northland/content/catalog/jobs';
 import { components, type Simulation } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { BUILDING_HEADQUARTERS, BUILDING_WELL } from '../../catalog/ids/index.js';
-import { JOB_CARRIER } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import { dropSandboxGood, placeBuiltSandboxBuilding, spawnWorkersAtDoor } from '../../game/sandbox/index.js';
 import { buildingOfType, goodBySlug } from '../sandbox-queries.js';

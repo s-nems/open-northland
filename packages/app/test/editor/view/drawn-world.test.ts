@@ -1,14 +1,14 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { lowerMapTerrain } from '@open-northland/content/map/ground';
 import { editorTerrainOf } from '@open-northland/editor/model';
 import type { ElevationField, WorldRenderer } from '@open-northland/render';
 import { expect, it } from 'vitest';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { lowerMapTerrain } from '../../../src/content/map/ground.js';
+import { decodedTerrain } from '../../../../content/test/support/world-maps.js';
 import { createDrawnWorld } from '../../../src/editor/view/drawn-world.js';
 import type { DrawnLandscape } from '../../../src/editor/view/landscape.js';
 import { buildEditorWorld } from '../../../src/editor/view/world/build.js';
-import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../support/authored-entities.js';
+import { AUTHORED_ENTITIES, AUTHORED_ROWS, scriptEntities } from '../../support/authored-entities.js';
 import { loweredScript } from '../../support/lowered-script.js';
-import { decodedTerrain, scriptEntities } from '../../support/world-maps.js';
 
 const SIDE = 6;
 const IR = AUTHORED_ROWS as ContentIr;

@@ -1,0 +1,37 @@
+{
+  "name": "@open-northland/content",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": {
+      "source": "./src/*.ts",
+      "node": "./dist/*.js",
+      "default": "./src/*.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc --build"
+  },
+  "dependencies": {
+    "@evan/opus": "1.0.3",
+    "@open-northland/audio": "*",
+    "@open-northland/data": "*",
+    "@open-northland/formats": "*",
+    "@open-northland/i18n": "*",
+    "@open-northland/map-format": "*",
+    "@open-northland/map-import": "*",
+    "@open-northland/net-client": "*",
+    "@open-northland/net-protocol": "*",
+    "@open-northland/platform": "*",
+    "@open-northland/render": "*",
+    "@open-northland/sim": "*",
+    "node-unrar-js": "2.0.2"
+  },
+  "devDependencies": {
+    "@open-northland/lockstep": "*",
+    "@open-northland/net-server": "*",
+    "esbuild": "^0.28.2",
+    "vite": "^8.4.2"
+  }
+}

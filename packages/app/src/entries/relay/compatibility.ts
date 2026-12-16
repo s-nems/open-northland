@@ -1,3 +1,4 @@
+import { loadLobbyCompatibility } from '@open-northland/content/lobby-identity';
 import type { RelayClientView } from '@open-northland/net-client';
 import {
   type CompatibilityIssue,
@@ -5,7 +6,6 @@ import {
   type RoomView,
   sameCompatibility,
 } from '@open-northland/net-protocol';
-import { loadLobbyCompatibility } from '../../content/lobby-identity.js';
 import { compatibilityIssueText } from '../../net/relay-reason.js';
 
 /** Each member and file that differs, in the player's language: another release reads as its

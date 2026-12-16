@@ -1,10 +1,10 @@
+import { contentLobbyFingerprint } from '@open-northland/content/lobby-identity';
 import { mapLobbySlots } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { parseSavedSessionMetadata } from '@open-northland/lockstep';
 import { DESCRIPTOR_WORLD } from '@open-northland/net-protocol';
 import { CLIENT_BUILD, GAME_VERSION } from '@open-northland/platform/build-version';
 import { parseSaveGame, type SaveGame } from '@open-northland/sim';
-import { contentLobbyFingerprint } from '../../content/lobby-identity.js';
 import { resolveAiControlPolicy } from '../../game/match/ai-control-policy.js';
 import { sessionMapScript } from '../../game/match/seat-tribes.js';
 import { assertMapSessionSeats } from '../../game/match/session-roster.js';

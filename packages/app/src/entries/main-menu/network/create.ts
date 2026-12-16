@@ -1,4 +1,4 @@
-import type { MapSelectItem } from '../../../content/map-source/listing.js';
+import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import { initialMapSelectMemory } from '../map-select/model.js';
 import { type CreateChoice, createRoomCard } from './create-card.js';
 import { cardMapOf, roomMapPick } from './map-pick.js';

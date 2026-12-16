@@ -1,5 +1,5 @@
+import type { LocalizedMapString } from '@open-northland/content/map/strings';
 import { type Locale, messages } from '@open-northland/i18n';
-import type { LocalizedMapString } from '../../content/map/strings.js';
 import {
   type MissionBriefSource,
   type MissionBriefWorld,

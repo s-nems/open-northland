@@ -1,6 +1,6 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import type { Entity, Fixed, Simulation } from '@open-northland/sim';
 import { components, fx, systems } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
 import {
   CIVILIAN,
   type CivilianSpawn,

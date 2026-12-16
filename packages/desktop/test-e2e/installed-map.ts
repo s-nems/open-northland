@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { DOCUMENT_SUFFIXES } from '../../app/src/content/map-source/files.js';
-import { INSTALLED_MAP_RECORD_VERSION } from '../../app/src/content/map-source/installed.js';
+import { DOCUMENT_SUFFIXES } from '../../content/src/map-source/files.js';
+import { INSTALLED_MAP_RECORD_VERSION } from '../../content/src/map-source/installed.js';
 import { IR_VERSION } from '../../data/src/schema/content/ir-version.js';
 import { MapsIndexEntry } from '../../data/src/schema/maps/listing.js';
 import { TextsDocument, textLanguages } from '../../map-format/src/texts/document.js';

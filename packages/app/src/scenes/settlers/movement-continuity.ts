@@ -1,3 +1,5 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { TERRAIN_BARREN } from '@open-northland/content/catalog/terrain';
 import {
   cellAnchorNode,
   components,
@@ -6,8 +8,6 @@ import {
   nodeOfPosition,
   type Simulation,
 } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { TERRAIN_BARREN } from '../../catalog/terrain.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import { ANIMAL_TRIBE_STAGS } from '../../game/sandbox/content/catalog/animals.js';
 import { ARMED, keptWeapon, spawnSettlerDirect } from '../../game/sandbox/index.js';

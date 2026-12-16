@@ -1,10 +1,10 @@
 import { existsSync } from 'node:fs';
+import { ATTACK_ATOMIC } from '@open-northland/content/catalog/atomics';
+import { MONSTER_TRIBE_DRAGON, NATURAL_WEAPON_TYPE } from '@open-northland/content/catalog/creatures';
+import { JOB_HERO_SWORD, JOB_SOLDIER, JOB_SOLDIER_UNARMED } from '@open-northland/content/catalog/jobs';
 import type { AuthoredJoinRows } from '@open-northland/data';
 import { components, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { ATTACK_ATOMIC } from '../../../src/catalog/atomics.js';
-import { MONSTER_TRIBE_DRAGON, NATURAL_WEAPON_TYPE } from '../../../src/catalog/creatures.js';
-import { JOB_HERO_SWORD, JOB_SOLDIER, JOB_SOLDIER_UNARMED } from '../../../src/catalog/jobs.js';
 import { resolveMissionScript } from '../../../src/game/world/index.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
 import { realLoweredScript, realMapPath, realMapScript, realMapWorld } from '../real-map-world.js';

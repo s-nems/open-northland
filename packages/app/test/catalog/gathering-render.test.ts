@@ -1,8 +1,5 @@
-import { buildSpriteScene } from '@open-northland/render';
-import { systems } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
-import { grassTerrain } from '../../src/catalog/buildings.js';
-import { WOOD_YIELD_PER_NODE } from '../../src/catalog/felling.js';
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { WOOD_YIELD_PER_NODE } from '@open-northland/content/catalog/felling';
 import {
   GATHERERS,
   GOOD_GOLD,
@@ -11,13 +8,16 @@ import {
   GOOD_MUSHROOM,
   GOOD_STONE,
   GOOD_WOOD,
-} from '../../src/catalog/ids/index.js';
+} from '@open-northland/content/catalog/ids/index';
 import {
   CLAY_DEPOSIT_UNITS,
   GOLD_DEPOSIT_UNITS,
   IRON_DEPOSIT_UNITS,
   STONE_DEPOSIT_UNITS,
-} from '../../src/catalog/mining.js';
+} from '@open-northland/content/catalog/mining';
+import { buildSpriteScene } from '@open-northland/render';
+import { systems } from '@open-northland/sim';
+import { describe, expect, it } from 'vitest';
 import { placeFlag, placeResourceNode, spawnBoundGatherer } from '../../src/game/sandbox/index.js';
 import { createSceneSim } from '../../src/scenes/index.js';
 import type { SceneDefinition } from '../../src/scenes/types.js';

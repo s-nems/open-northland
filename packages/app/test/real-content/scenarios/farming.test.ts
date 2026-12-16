@@ -1,3 +1,5 @@
+import { TERRAIN_BARREN, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import {
   type BuildingType,
   type ContentSet,
@@ -19,8 +21,6 @@ import {
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { standingHouse } from '../../../../sim/test/fixtures/buildings.js';
-import { TERRAIN_BARREN, TERRAIN_OPEN } from '../../../src/catalog/terrain.js';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { doorNode } from '../../../src/view/projections/building-points.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest, uniformMap } from '../helpers.js';
 import { realMapWorld } from '../real-map-world.js';
@@ -43,8 +43,9 @@ const MAP_CELLS = 10;
 /** Workplace anchor in CELL coords (the fixture e2e's centre-of-map placement). */
 const FARM_AT = { x: 5, y: 5 } as const;
 /** A lone worker ploughs the whole 25-field plot and levels it with the can before anything ripens, so
- *  the first pile lands near tick 2300 on the shipped balance (`catalog/farming.ts`); the sown node set
- *  moves with the seeded draw, so this budget leaves room for that swing. */
+ *  the first pile lands near tick 2300 on the shipped balance (`catalog/farming.ts` in
+ *  `@open-northland/content`); the sown node set moves with the seeded draw, so this budget leaves room
+ *  for that swing. */
 const FARM_TICKS = 6_000;
 /** Long past the first sow on grass (a few hundred ticks), so a barren run that sows nothing has waited
  *  for every rung the worker could take. */

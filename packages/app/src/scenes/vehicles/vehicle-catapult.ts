@@ -1,3 +1,5 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { GATHERERS, VEHICLE_CATAPULT } from '@open-northland/content/catalog/ids/index';
 import {
   components,
   type Entity,
@@ -6,8 +8,6 @@ import {
   SUCCESSFUL_IF,
   systems,
 } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { GATHERERS, VEHICLE_CATAPULT } from '../../catalog/ids/index.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
   ARMED,

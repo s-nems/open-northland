@@ -1,6 +1,6 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { CIVILIZATIONS } from '@open-northland/content/catalog/civilizations';
 import { cellAnchorNode, components, nodeOfPosition, type Simulation } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { CIVILIZATIONS } from '../../catalog/civilizations.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import { ARMED, spawnFieldsOf } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';

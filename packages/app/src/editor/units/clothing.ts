@@ -1,9 +1,9 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import { type ContentSet, PLAYER_COLOR_NAMES } from '@open-northland/data';
 import { isFigure } from '@open-northland/editor/objects';
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { ScriptDocument, Unit } from '@open-northland/map-format';
 import { button, element, setChildren, setTip, write } from '@open-northland/ui/parts/dom';
-import type { ContentIr } from '../../content/ir/rows.js';
 import { createUnitPictures, type UnitPictures } from '../../hud/dom/knowledge/art.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { KEY_ATTRIBUTE } from '../controls/control-key.js';

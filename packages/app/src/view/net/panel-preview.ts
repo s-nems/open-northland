@@ -1,8 +1,8 @@
+import { VIKING } from '@open-northland/content/catalog/buildings';
+import { playerSwatchHex } from '@open-northland/content/catalog/roster';
 import { tribeName } from '@open-northland/i18n';
 import type { SessionDriver } from '@open-northland/lockstep';
 import { type ResponsivenessState, TICKS_PER_SECOND } from '@open-northland/net-protocol';
-import { VIKING } from '../../catalog/buildings.js';
-import { playerSwatchHex } from '../../catalog/roster.js';
 import {
   isHeldStatus,
   type NetChatLine,

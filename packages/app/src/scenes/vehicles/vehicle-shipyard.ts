@@ -1,12 +1,12 @@
-import type { Simulation } from '@open-northland/sim';
-import { type CellTerrainMap, cellAnchorNode, components, systems } from '@open-northland/sim';
 import {
   BUILDING_JOINERY_03,
   BUILDING_WAREHOUSE_00,
   VEHICLE_CATAPULT,
   VEHICLE_SHIP_SMALL,
-} from '../../catalog/ids/index.js';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '../../catalog/terrain.js';
+} from '@open-northland/content/catalog/ids/index';
+import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
+import type { Simulation } from '@open-northland/sim';
+import { type CellTerrainMap, cellAnchorNode, components, systems } from '@open-northland/sim';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import { placeBuiltSandboxBuilding, spawnWorkersAtDoor } from '../../game/sandbox/index.js';
 import { goodBySlug } from '../sandbox-queries.js';

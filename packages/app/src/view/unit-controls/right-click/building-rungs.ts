@@ -1,7 +1,7 @@
+import { canonicalJobType } from '@open-northland/content/catalog/ids/index';
+import { contentLookups } from '@open-northland/content/lookups';
 import { withPlayedPosts } from '@open-northland/data';
 import { entityById, systems } from '@open-northland/sim';
-import { canonicalJobType } from '../../../catalog/ids/index.js';
-import { contentLookups } from '../../../content/lookups.js';
 import { assignmentPriorityFor, trainsRatherThanEmploys } from '../../../game/sandbox/index.js';
 import {
   builderCrewSize,

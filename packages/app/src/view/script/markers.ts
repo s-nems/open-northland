@@ -1,3 +1,4 @@
+import type { GuiArt } from '@open-northland/content/gui/art';
 import {
   type Camera,
   type ElevationField,
@@ -7,7 +8,6 @@ import {
 } from '@open-northland/render';
 import type { HalfCellNode, SimEvent } from '@open-northland/sim';
 import { Container, Graphics } from 'pixi.js';
-import type { GuiArt } from '../../content/gui/art.js';
 
 /**
  * The map script's ten GUI marker slots, drawn as a screen overlay over the world at each point's

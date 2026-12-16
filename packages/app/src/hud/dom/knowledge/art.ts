@@ -1,17 +1,17 @@
-import type { VehicleGraphics } from '@open-northland/data';
-import { diag } from '@open-northland/platform/log';
-import type { AtlasManifest } from '@open-northland/render';
-import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
-import { createStaticPictures, type StaticPicture, showPicture } from '@open-northland/ui/static-picture';
-import { GUIDEPOST_ATLAS_BAKED, GUIDEPOST_POST_BOB } from '../../../content/guidepost-gfx.js';
-import type { ContentIr } from '../../../content/ir/rows.js';
+import { GUIDEPOST_ATLAS_BAKED, GUIDEPOST_POST_BOB } from '@open-northland/content/guidepost-gfx';
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import {
   animalPictureBob,
   servedAtlas,
   standingVehicleFrame,
   vehiclePictureRows,
-} from '../../../content/sprite-good-icons.js';
-import { humanPaletteBook } from '../../../content/sprite-sheet/human-palettes.js';
+} from '@open-northland/content/sprite-good-icons';
+import { humanPaletteBook } from '@open-northland/content/sprite-sheet/human-palettes';
+import type { VehicleGraphics } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
+import type { AtlasManifest } from '@open-northland/render';
+import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
+import { createStaticPictures, type StaticPicture, showPicture } from '@open-northland/ui/static-picture';
 import { knowledgeFilm } from '../../knowledge/film.js';
 import {
   buildingPicture,

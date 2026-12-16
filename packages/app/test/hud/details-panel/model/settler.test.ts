@@ -1,6 +1,3 @@
-import { formatMessage, goodName, messages } from '@open-northland/i18n';
-import { type EntitySnapshot, systems, TRADE_LIMIT_NONE, type TraderView } from '@open-northland/sim';
-import { afterEach, describe, expect, it } from 'vitest';
 import {
   BUILDING_FARM,
   BUILDING_HOME_00,
@@ -10,7 +7,7 @@ import {
   GOOD_WOOD,
   JOB_FARMER_SLOT,
   VEHICLE_HANDCART,
-} from '../../../../src/catalog/ids/index.js';
+} from '@open-northland/content/catalog/ids/index';
 import {
   JOB_BUILDER,
   JOB_CARRIER,
@@ -23,7 +20,10 @@ import {
   JOB_SCOUT,
   JOB_SOLDIER,
   JOB_TRADER,
-} from '../../../../src/catalog/jobs.js';
+} from '@open-northland/content/catalog/jobs';
+import { formatMessage, goodName, messages } from '@open-northland/i18n';
+import { type EntitySnapshot, systems, TRADE_LIMIT_NONE, type TraderView } from '@open-northland/sim';
+import { afterEach, describe, expect, it } from 'vitest';
 import { installPetNames, petNamesOf } from '../../../../src/game/character-names/pet-names.js';
 import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
 import { sandboxContent } from '../../../../src/game/sandbox/index.js';

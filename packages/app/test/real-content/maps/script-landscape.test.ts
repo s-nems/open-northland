@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import { NEUTRAL_TINT, VERTEX_PALETTE_ENTRIES } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { resolveMissionScript } from '../../../src/game/world/mission-script.js';
 import { scriptLandscapeTypes } from '../../../src/game/world/script-landscape.js';
 import { hasRealIr, rawIrUnderTest } from '../helpers.js';

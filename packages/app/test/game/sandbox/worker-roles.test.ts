@@ -1,6 +1,4 @@
-import { BUILDING_KIND } from '@open-northland/data';
-import { describe, expect, it } from 'vitest';
-import { rebaseSlotJob } from '../../../src/catalog/ids/index.js';
+import { rebaseSlotJob } from '@open-northland/content/catalog/ids/index';
 import {
   JOB_ARCHER,
   JOB_ARCHER_LONG,
@@ -8,7 +6,9 @@ import {
   JOB_COLLECTOR,
   JOB_SOLDIER_BROADSWORD,
   JOB_SOLDIER_UNARMED,
-} from '../../../src/catalog/jobs.js';
+} from '@open-northland/content/catalog/jobs';
+import { BUILDING_KIND } from '@open-northland/data';
+import { describe, expect, it } from 'vitest';
 import {
   assignmentPriority,
   assignmentPriorityFor,

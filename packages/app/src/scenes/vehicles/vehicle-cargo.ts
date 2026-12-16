@@ -1,7 +1,11 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import {
+  BUILDING_WAREHOUSE_00,
+  VEHICLE_HANDCART,
+  VEHICLE_OXCART,
+} from '@open-northland/content/catalog/ids/index';
+import { JOB_CARRIER } from '@open-northland/content/catalog/jobs';
 import { cellAnchorNode, type Entity, playerCommand, type Simulation, systems } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { BUILDING_WAREHOUSE_00, VEHICLE_HANDCART, VEHICLE_OXCART } from '../../catalog/ids/index.js';
-import { JOB_CARRIER } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import { dropSandboxGood, spawnSettlerDirect, spawnVehicleDirect } from '../../game/sandbox/index.js';
 import { goodBySlug, storedInBuildings } from '../sandbox-queries.js';

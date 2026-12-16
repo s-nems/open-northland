@@ -1,7 +1,7 @@
+import { ATTACK_ATOMIC, WHEAT_HARVEST_ATOMIC } from '@open-northland/content/catalog/atomics';
 import { resolveJobAtomics } from '@open-northland/data';
 import { harvestJobsOf, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { ATTACK_ATOMIC, WHEAT_HARVEST_ATOMIC } from '../../../src/catalog/atomics.js';
 import { hasRealIr, loadContentUnderTest } from '../helpers.js';
 
 /**

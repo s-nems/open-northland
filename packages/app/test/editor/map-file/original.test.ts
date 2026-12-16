@@ -1,3 +1,7 @@
+import { LocalImportError } from '@open-northland/content/local-import/client';
+import { prepareLocalImport } from '@open-northland/content/local-import/convert';
+import type { LocalMapInput } from '@open-northland/content/local-import/input';
+import { originalInput } from '@open-northland/content/local-import/original-input';
 import { encodeMapDat, encodeMapSize } from '@open-northland/formats/mapdat/index';
 import { MAP_DOCUMENT_SUFFIXES, type MapFileSuffix } from '@open-northland/map-format';
 import { DEFAULT_IMPORT_LIMITS, MapImportError, type MapImportFailure } from '@open-northland/map-import';
@@ -6,10 +10,6 @@ import { zipSync } from 'fflate';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONVERSION_VIEW, mapDat, plaintextMap, under } from '../../../../map-import/test/support/maps.js';
 import { testOpus } from '../../../../map-import/test/support/opus.js';
-import { LocalImportError } from '../../../src/content/local-import/client.js';
-import { prepareLocalImport } from '../../../src/content/local-import/convert.js';
-import type { LocalMapInput } from '../../../src/content/local-import/input.js';
-import { originalInput } from '../../../src/content/local-import/original-input.js';
 import {
   loadOriginal,
   type OriginalLoad,

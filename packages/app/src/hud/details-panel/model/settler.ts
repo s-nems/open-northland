@@ -1,3 +1,4 @@
+import { WEAPON_XP_KEY_BY_TYPE } from '@open-northland/content/catalog/weapon-experience';
 import { formatMessage, messages } from '@open-northland/i18n';
 import {
   type AtomicEffect,
@@ -8,7 +9,6 @@ import {
   systems,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { WEAPON_XP_KEY_BY_TYPE } from '../../../catalog/weapon-experience.js';
 import {
   heldWeaponGood,
   num,

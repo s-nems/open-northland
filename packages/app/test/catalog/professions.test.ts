@@ -1,12 +1,12 @@
-import { professionLabel } from '@open-northland/i18n';
-import { describe, expect, it } from 'vitest';
-import { JOB_CIVILIST, JOB_SOLDIER, JOB_SOLDIER_SWORD } from '../../src/catalog/jobs.js';
+import { JOB_CIVILIST, JOB_SOLDIER, JOB_SOLDIER_SWORD } from '@open-northland/content/catalog/jobs';
 import {
   isSoldierJob,
   PROFESSIONS,
   pickerEntries,
   professionDefForJob,
-} from '../../src/catalog/professions.js';
+} from '@open-northland/content/catalog/professions';
+import { professionLabel } from '@open-northland/i18n';
+import { describe, expect, it } from 'vitest';
 import { sandboxContent } from '../../src/game/sandbox/index.js';
 
 describe('profession catalog + i18n', () => {

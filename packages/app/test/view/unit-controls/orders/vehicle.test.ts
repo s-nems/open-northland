@@ -1,3 +1,8 @@
+import {
+  VEHICLE_CATAPULT,
+  VEHICLE_HANDCART,
+  VEHICLE_SHIP_SMALL,
+} from '@open-northland/content/catalog/ids/index';
 import { hexDistanceBetween } from '@open-northland/data';
 import type { OrderMarkerKind, TargetFlashTone } from '@open-northland/render';
 import {
@@ -9,7 +14,6 @@ import {
   type WorldSnapshot,
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { VEHICLE_CATAPULT, VEHICLE_HANDCART, VEHICLE_SHIP_SMALL } from '../../../../src/catalog/ids/index.js';
 import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
 import { sandboxContent } from '../../../../src/game/sandbox/index.js';
 import { fixedViewerSeat } from '../../../../src/game/viewer-seat.js';

@@ -42,7 +42,7 @@ import {
 } from './model.js';
 import { readCampaignRules, rememberCampaignRules } from './rules.js';
 import './screen.css';
-import { contentUrl } from '../../../content/url.js';
+import { contentUrl } from '@open-northland/content/url';
 import { campaignTribeChoice } from './tribe-choice.js';
 
 /** Window storage, or none where reading the accessor itself throws. */

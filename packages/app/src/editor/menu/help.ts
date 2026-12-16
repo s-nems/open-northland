@@ -1,8 +1,8 @@
+import { lobbySeatNumber } from '@open-northland/content/map/refusal-text';
 import { STAGES, type StageId } from '@open-northland/editor/model';
 import { formatMessage } from '@open-northland/i18n';
 import { element, setHidden, write } from '@open-northland/ui/parts/dom';
 import { searchWords } from '@open-northland/ui/parts/name-search';
-import { lobbySeatNumber } from '../../content/map/refusal-text.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { createSearchField } from '../controls/search-field.js';
 import { findsWords } from '../controls/search-words.js';

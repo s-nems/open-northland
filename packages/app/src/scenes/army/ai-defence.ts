@@ -1,7 +1,7 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { BUILDING_HEADQUARTERS, BUILDING_WATCHTOWER } from '@open-northland/content/catalog/ids/index';
+import { JOB_COLLECTOR, JOB_FARMER } from '@open-northland/content/catalog/jobs';
 import { components, type Entity, type Simulation, systems } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { BUILDING_HEADQUARTERS, BUILDING_WATCHTOWER } from '../../catalog/ids/index.js';
-import { JOB_COLLECTOR, JOB_FARMER } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
   ARMED,

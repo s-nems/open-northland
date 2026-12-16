@@ -1,3 +1,4 @@
+import { localizedMapText } from '@open-northland/content/map/strings';
 import { INT32_MAX, type Language } from '@open-northland/data';
 import {
   computerUsers,
@@ -28,7 +29,6 @@ import {
 } from '@open-northland/map-format';
 import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { createSwitch } from '@open-northland/ui/parts/switch';
-import { localizedMapText } from '../../../../content/map/strings.js';
 import { formatCountdown } from '../../../../game/map/countdown.js';
 import { GOAL_EMPHASIS_MARK } from '../../../../game/map/mission-brief.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';

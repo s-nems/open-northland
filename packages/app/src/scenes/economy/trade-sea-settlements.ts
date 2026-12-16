@@ -1,3 +1,4 @@
+import { BUILDING_WAREHOUSE_00, VEHICLE_SHIP_SMALL } from '@open-northland/content/catalog/ids/index';
 import {
   components,
   type Entity,
@@ -5,7 +6,6 @@ import {
   type Simulation,
   TICKS_PER_SECOND,
 } from '@open-northland/sim';
-import { BUILDING_WAREHOUSE_00, VEHICLE_SHIP_SMALL } from '../../catalog/ids/index.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import { placeBuiltSandboxBuilding } from '../../game/sandbox/index.js';
 import { goodBySlug } from '../sandbox-queries.js';

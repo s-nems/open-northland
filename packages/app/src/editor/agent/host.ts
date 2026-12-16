@@ -1,3 +1,4 @@
+import { type GuiStrings, loadGuiStrings } from '@open-northland/content/gui/gfx';
 import { type ContentSet, LANGUAGES, type Language } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
@@ -7,7 +8,6 @@ import { AGENT_TOOLS, callTool } from '@open-northland/editor-agent/tools';
 import { groundTable, type MapContentNames } from '@open-northland/map-format';
 import type { EditorAgentReply } from '@open-northland/platform/desktop-bridge';
 import { systems } from '@open-northland/sim';
-import { type GuiStrings, loadGuiStrings } from '../../content/gui/gfx.js';
 import { type EditorMessages, loadEditorMessages } from '../../i18n/editor/index.js';
 import {
   type EditorAgentCallLog,

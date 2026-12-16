@@ -14,9 +14,10 @@ import {
   ANIMAL_TRIBE_SHEEP,
   ANIMAL_TRIBE_STAGS,
   ANIMAL_TRIBE_WOLVES,
-} from '../../../../catalog/animal-tribes.js';
+} from '@open-northland/content/catalog/animal-tribes';
 
-// Re-exported for convenience; the ids' single owner is `catalog/animal-tribes.ts`.
+// Re-exported for convenience; the ids' single owner is `catalog/animal-tribes.ts` in
+// `@open-northland/content`.
 export {
   ANIMAL_TRIBE_BEARS,
   ANIMAL_TRIBE_CATTLE,

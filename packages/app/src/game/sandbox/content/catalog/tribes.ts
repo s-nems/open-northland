@@ -1,5 +1,3 @@
-import type { JobEnables, JobRequirement, TribeKind, TribeRecord } from '@open-northland/data';
-import { systems } from '@open-northland/sim';
 import {
   ATTACK_ATOMIC,
   BUILD_GUIDE_ATOMIC,
@@ -24,15 +22,15 @@ import {
   TALK_ATOMIC,
   WELL_DRAW_ATOMIC,
   WHEAT_HARVEST_ATOMIC,
-} from '../../../../catalog/atomics.js';
-import { CREATURE_ATTACKS, SANDBOX_MONSTER_TRIBES } from '../../../../catalog/creatures.js';
-import { PRODUCE_ATOMIC_BY_GOOD_ID, SLAY_ATOMIC_BY_GOOD_ID } from '../../../../catalog/goods.js';
+} from '@open-northland/content/catalog/atomics';
+import { CREATURE_ATTACKS, SANDBOX_MONSTER_TRIBES } from '@open-northland/content/catalog/creatures';
+import { PRODUCE_ATOMIC_BY_GOOD_ID, SLAY_ATOMIC_BY_GOOD_ID } from '@open-northland/content/catalog/goods';
 import {
   GATHERERS,
   JOB_FARMER_SLOT,
   JOB_VEHICLE_CATAPULT,
   rebaseSlotJob,
-} from '../../../../catalog/ids/index.js';
+} from '@open-northland/content/catalog/ids/index';
 import {
   JOB_ARCHER,
   JOB_ARCHER_LONG,
@@ -51,7 +49,9 @@ import {
   JOB_SOLDIER_SWORD,
   JOB_SOLDIER_UNARMED,
   JOB_WOMAN,
-} from '../../../../catalog/jobs.js';
+} from '@open-northland/content/catalog/jobs';
+import type { JobEnables, JobRequirement, TribeKind, TribeRecord } from '@open-northland/data';
+import { systems } from '@open-northland/sim';
 import { PRIMARY_TRIBE } from '../../../rules.js';
 import { NATION_SOLDIER_SWINGS, SWING_CLASSES, type SwingClass, soldierSwingClip } from '../../combat.js';
 import {

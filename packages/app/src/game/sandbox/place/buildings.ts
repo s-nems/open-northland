@@ -1,3 +1,5 @@
+import { resolveVikingBuilding } from '@open-northland/content/catalog/buildings';
+import { JOB_CARRIER, JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
 import { footprintCellDx, withPlayedPosts } from '@open-northland/data';
 import {
   buildingLevelForType,
@@ -12,8 +14,6 @@ import {
   type Simulation,
   systems,
 } from '@open-northland/sim';
-import { resolveVikingBuilding } from '../../../catalog/buildings.js';
-import { JOB_CARRIER, JOB_COLLECTOR } from '../../../catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../rules.js';
 import { workerRoleOf } from '../worker-roles.js';
 import { gatherMasteryExperience } from './mastery.js';

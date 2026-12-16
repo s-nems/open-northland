@@ -1,3 +1,8 @@
+import type {
+  LandscapeLoader,
+  LoadedLandscape,
+  MapObjectsData,
+} from '@open-northland/content/object-gfx/objects';
 import { HALF_CELLS_PER_CELL, NEUTRAL_TINT, type NodeBox } from '@open-northland/data';
 import { type EditorTerrain, NO_CHEST, NO_OBJECT } from '@open-northland/editor/model';
 import { diag } from '@open-northland/platform/log';
@@ -16,7 +21,6 @@ import {
   TILE_HALF_H,
   TILE_HALF_W,
 } from '@open-northland/render';
-import type { LandscapeLoader, LoadedLandscape, MapObjectsData } from '../../content/object-gfx/objects.js';
 import { type MovedCells, takeMovedCells } from './moved-cells.js';
 
 /** The renderer's layer of landscape objects, as the editor writes it: each change takes out

@@ -1,6 +1,31 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { SHOWN_REFUSALS } from '@open-northland/content/map/refusal-text';
+import {
+  createInstalledMapStore,
+  createMapSourceRegistry,
+  INSTALLED_MAP_RECORD_VERSION,
+  type InstallableMap,
+  type InstalledMapRecord,
+  type InstalledMapStorage,
+  installedRecord,
+  MapStorageFullError,
+  RUNNING_CONTENT,
+  retainedEntries,
+} from '@open-northland/content/map-source/index';
+import {
+  holdsEditorDocument,
+  InstalledMapChangedError,
+  type RecordStep,
+  type SavedCheck,
+  savedCheck,
+} from '@open-northland/content/map-source/installed';
+import {
+  browserInstalledMapStorage,
+  desktopInstalledMapStorage,
+} from '@open-northland/content/map-source/storage';
+import type { InstalledMapStore } from '@open-northland/content/map-source/store';
 import { SubMapId } from '@open-northland/data';
 import {
   MAP_DOCUMENT_SUFFIXES,
@@ -13,36 +38,11 @@ import {
 import type { DesktopMaps } from '@open-northland/platform/desktop-bridge';
 import { IDBFactory, IDBKeyRange, IDBObjectStore } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { memoryInstalledStorage, TINY_FINGERPRINT } from '../../../../content/test/support/catalog-maps.js';
 import { createShellMapStores } from '../../../../desktop/src/maps/combined.js';
 import { type MapDisk, nodeMapDisk } from '../../../../desktop/src/maps/disk.js';
 import { CONTENT_NAMES, MAP_ID, storedFiles } from '../../../../editor/test/fixtures/map.js';
-import { SHOWN_REFUSALS } from '../../../src/content/map/refusal-text.js';
-import {
-  createInstalledMapStore,
-  createMapSourceRegistry,
-  INSTALLED_MAP_RECORD_VERSION,
-  type InstallableMap,
-  type InstalledMapRecord,
-  type InstalledMapStorage,
-  installedRecord,
-  MapStorageFullError,
-  RUNNING_CONTENT,
-  retainedEntries,
-} from '../../../src/content/map-source/index.js';
-import {
-  holdsEditorDocument,
-  InstalledMapChangedError,
-  type RecordStep,
-  type SavedCheck,
-  savedCheck,
-} from '../../../src/content/map-source/installed.js';
-import {
-  browserInstalledMapStorage,
-  desktopInstalledMapStorage,
-} from '../../../src/content/map-source/storage.js';
-import type { InstalledMapStore } from '../../../src/content/map-source/store.js';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';
-import { memoryInstalledStorage, TINY_FINGERPRINT } from '../../support/catalog-maps.js';
 
 const BUDGET = 100;
 /** The pack the fixture's documents say their names were checked against, which a save stamps too. */

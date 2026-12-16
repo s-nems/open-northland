@@ -1,13 +1,13 @@
-import type { ContentSet } from '@open-northland/data';
-import { messages } from '@open-northland/i18n';
-import { entityById, systems, type WorldSnapshot } from '@open-northland/sim';
-import { isCivilianJob } from '../../../catalog/jobs.js';
+import { isCivilianJob } from '@open-northland/content/catalog/jobs';
 import {
   SOLDIER_ARMOR_OF_MAIN_TYPE,
   SOLDIER_CLASS_OF_JOB,
   type SoldierArmor,
   type SoldierFamily,
-} from '../../../catalog/soldier-classes.js';
+} from '@open-northland/content/catalog/soldier-classes';
+import type { ContentSet } from '@open-northland/data';
+import { messages } from '@open-northland/i18n';
+import { entityById, systems, type WorldSnapshot } from '@open-northland/sim';
 import { settlerName } from '../../../game/character-names/index.js';
 import {
   buildingTypeOf,

@@ -1,9 +1,9 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
 import type { Simulation } from '@open-northland/sim';
 import { cellAnchorNode, components, positionOfNode } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { retribeHouse } from '../../../../sim/test/fixtures/buildings.js';
-import { grassTerrain } from '../../../src/catalog/buildings.js';
-import { JOB_COLLECTOR } from '../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../../src/game/rules.js';
 import { placeBuiltSandboxBuilding, spawnSandboxSettler } from '../../../src/game/sandbox/index.js';
 import { createSceneSim } from '../../../src/scenes/index.js';

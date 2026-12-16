@@ -1,7 +1,7 @@
+import { GOOD_SWORD_SHORT } from '@open-northland/content/catalog/ids/index';
+import { JOB_CARRIER, JOB_CIVILIST, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import { ONE, systems, type WorkStatus, type WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { GOOD_SWORD_SHORT } from '../../../../src/catalog/ids/index.js';
-import { JOB_CARRIER, JOB_CIVILIST, JOB_SOLDIER } from '../../../../src/catalog/jobs.js';
 import {
   createMessageFeed,
   type MessageFeed,

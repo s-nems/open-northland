@@ -1,6 +1,6 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import type { LoweredMapScript } from '@open-northland/data';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ContentIr } from '../../../../src/content/ir/rows.js';
 import type { EditorWorld } from '../../../../src/editor/view/world/build.js';
 import {
   createEditorWorldHost,

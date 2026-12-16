@@ -1,5 +1,5 @@
+import * as atlasSheet from '@open-northland/content/atlas-sheet/index';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
-import * as atlasSheet from '../../../../src/content/atlas-sheet/index.js';
 import { ColouredPages, filmStep, layoutFilm } from '../../../../src/hud/dom/knowledge/motion.js';
 
 const STEP_MS = 100;

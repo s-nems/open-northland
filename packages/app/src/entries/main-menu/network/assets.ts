@@ -1,3 +1,15 @@
+import { loadIr } from '@open-northland/content/ir/load';
+import { loadLobbyCompatibility } from '@open-northland/content/lobby-identity';
+import { mapContentNamesOf } from '@open-northland/content/map/content-names';
+import { MapRefusedError } from '@open-northland/content/map/refusal-text';
+import {
+  createRoomMapTransfer,
+  lowerVerifiedMapScript,
+  type MapVerifyNotice,
+  roomCopyRefusal,
+  type VerifiedMapDocuments,
+  workerEnvelopes,
+} from '@open-northland/content/transfer/index';
 import {
   type LoweredMapScript,
   type MapSeatRelation,
@@ -14,18 +26,6 @@ import {
   type ServerMessage,
   sameCompatibility,
 } from '@open-northland/net-protocol';
-import { loadIr } from '../../../content/ir/load.js';
-import { loadLobbyCompatibility } from '../../../content/lobby-identity.js';
-import { mapContentNamesOf } from '../../../content/map/content-names.js';
-import { MapRefusedError } from '../../../content/map/refusal-text.js';
-import {
-  createRoomMapTransfer,
-  lowerVerifiedMapScript,
-  type MapVerifyNotice,
-  roomCopyRefusal,
-  type VerifiedMapDocuments,
-  workerEnvelopes,
-} from '../../../content/transfer/index.js';
 import { type PreparedNetworkSave, validateNetworkSave } from './save.js';
 
 interface AssetServices {

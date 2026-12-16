@@ -1,8 +1,8 @@
+import { GOOD_SHOES, GOOD_SWORD_SHORT } from '@open-northland/content/catalog/ids/index';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { groundGoodByObjectName, mapGroundGoodsSpawns } from '@open-northland/content/map/resources';
 import { components, Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { GOOD_SHOES, GOOD_SWORD_SHORT } from '../../../src/catalog/ids/index.js';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { groundGoodByObjectName, mapGroundGoodsSpawns } from '../../../src/content/map/resources.js';
 import { sandboxContent } from '../../../src/game/sandbox/index.js';
 import { harvestablePlacementOrdinals, spawnMapGroundGoods } from '../../../src/game/sandbox/map-spawn.js';
 import { scriptLandscapeTypes } from '../../../src/game/world/script-landscape.js';

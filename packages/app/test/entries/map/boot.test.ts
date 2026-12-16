@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
+
+import type { ServedMap } from '@open-northland/content/map-source/index';
 import { type GameSession, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ServedMap } from '../../../src/content/map-source/index.js';
 import type { HostedMapWorld, MapBootPlan } from '../../../src/entries/map/boot.js';
 
 const mocks = vi.hoisted(() => ({
@@ -38,12 +39,12 @@ vi.mock('../../../src/view/settings/store.js', async (original) => {
     readStoredSettings: () => ({ ...store.defaultSettings(), renderScale: 1, debugToolsEnabled: false }),
   };
 });
-vi.mock('../../../src/content/ir/load.js', () => ({ loadIr: mocks.ir }));
+vi.mock('@open-northland/content/ir/load', () => ({ loadIr: mocks.ir }));
 /** A world sheet that grows no art. */
 const GROWING = { sheet: {}, grow: async () => {}, growLooks: async () => false };
-vi.mock('../../../src/content/sprite-sheet/index.js', () => ({ resolveGrowingSpriteSheet: mocks.sprites }));
-vi.mock('../../../src/content/map/terrain.js', async (original) => ({
-  ...(await original<typeof import('../../../src/content/map/terrain.js')>()),
+vi.mock('@open-northland/content/sprite-sheet/index', () => ({ resolveGrowingSpriteSheet: mocks.sprites }));
+vi.mock('@open-northland/content/map/terrain', async (original) => ({
+  ...(await original<typeof import('@open-northland/content/map/terrain')>()),
   loadRealTerrain: mocks.terrain,
 }));
 vi.mock('../../../src/view/runtime/world/bootstrap.js', () => ({
@@ -61,10 +62,11 @@ vi.mock('../../../src/view/runtime/world/halt.js', async (original) => ({
   haltOnFailedRestore: mocks.haltOnFailedRestore,
 }));
 vi.mock('../../../src/entries/map/refused.js', () => ({ haltOnRefusedMap: mocks.haltOnRefusedMap }));
-vi.mock('../../../src/content/map-source/index.js', () => ({ findMapSource: async () => mocks.source() }));
-vi.mock('../../../src/content/map/content-names.js', () => ({ mapContentNamesOf: () => CONTENT_NAMES }));
+vi.mock('@open-northland/content/map-source/index', () => ({ findMapSource: async () => mocks.source() }));
+vi.mock('@open-northland/content/map/content-names', () => ({ mapContentNamesOf: () => CONTENT_NAMES }));
 vi.mock('@open-northland/platform/browser-support', () => ({ webglAvailable: mocks.webgl }));
 
+import { MissingTerrainError } from '@open-northland/content/map/terrain';
 import { setActiveLocale } from '@open-northland/i18n';
 import {
   MAP_DOCUMENT_SUFFIXES,
@@ -74,7 +76,6 @@ import {
   subMapDocumentSuffix,
 } from '@open-northland/map-format';
 import { CONTENT_NAMES, MAP_ID, SUB_MAP, storedFiles } from '../../../../editor/test/fixtures/map.js';
-import { MissingTerrainError } from '../../../src/content/map/terrain.js';
 import { assembleMapWorld } from '../../../src/entries/map/boot.js';
 
 /** Serves the editor fixture's map, its documents changed by `edit`. */

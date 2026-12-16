@@ -1,3 +1,4 @@
+import { forEachPlacement } from '@open-northland/content/map/placements';
 import { type FootprintCell, footprintCellDx } from '@open-northland/data';
 import { roadShardOf } from '@open-northland/render/data';
 import {
@@ -7,7 +8,6 @@ import {
   type SimEvent,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { forEachPlacement } from '../../content/map/placements.js';
 import {
   type HouseLooks,
   houseFootprintIn,

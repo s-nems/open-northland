@@ -1,13 +1,13 @@
-import { messages } from '@open-northland/i18n';
-import { systems } from '@open-northland/sim';
-import { VIKING } from '../../catalog/buildings.js';
+import { VIKING } from '@open-northland/content/catalog/buildings';
 import {
   JOB_HERO_UNARMED,
   JOB_HEROINE_BOW,
   JOB_HUNTER,
   JOB_SOLDIER_UNARMED,
   JOB_WOMAN,
-} from '../../catalog/jobs.js';
+} from '@open-northland/content/catalog/jobs';
+import { messages } from '@open-northland/i18n';
+import { systems } from '@open-northland/sim';
 import { buildingHitpoints } from './base.js';
 import { rawCost, recipesOf } from './chains.js';
 import { combatTargets, isCatapult, isNamedHeroWeapon, landed, shownWeapons, weaponsOf } from './combat.js';

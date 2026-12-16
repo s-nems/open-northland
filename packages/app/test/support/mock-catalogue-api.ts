@@ -29,7 +29,7 @@ import {
 } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { isMapFileSuffix, MAP_DOCUMENT_SUFFIXES, MAP_FORMAT_VERSION } from '@open-northland/map-format';
-import { servedFingerprint, tinyTerrainDocument } from './world-maps.js';
+import { servedFingerprint, tinyTerrainDocument } from '../../../content/test/support/world-maps.js';
 
 const DEFAULT_PORT = 8797;
 /** The picture the pipeline draws of a shipped map, which stands in for an entry's thumbnail. */

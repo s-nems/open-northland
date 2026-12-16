@@ -1,5 +1,5 @@
+import { TEAM_COLOR_STRENGTH_MAX } from '@open-northland/content/catalog/player-color';
 import { describe, expect, it } from 'vitest';
-import { TEAM_COLOR_STRENGTH_MAX } from '../../../src/catalog/player-color.js';
 import { teamColour } from '../../../src/view/accessibility/team-colour.js';
 import { defaultSettings, persistSettings } from '../../../src/view/settings/store.js';
 

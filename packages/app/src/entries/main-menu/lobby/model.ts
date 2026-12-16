@@ -1,3 +1,4 @@
+import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import { isMultiplayerMapType } from '@open-northland/data';
 import {
   type ComputerDifficulty,
@@ -16,7 +17,6 @@ import {
   type WeatherMode,
 } from '@open-northland/lockstep';
 import { choiceParam, formatSearch } from '@open-northland/platform/url-params';
-import type { MapSelectItem } from '../../../content/map-source/listing.js';
 import {
   DEFAULT_FOG_MODE,
   FOG_MODE_BY_NAME,

@@ -1,3 +1,15 @@
+import { readMapFiles } from '@open-northland/content/map/documents';
+import { mapAssetsProblem } from '@open-northland/content/map-source/asset-check';
+import { assetFileSuffix } from '@open-northland/content/map-source/files';
+import {
+  checkedStage,
+  holdsEditorDocument,
+  InstalledMapChangedError,
+  type InstalledMapRecord,
+  inBin,
+  MapStorageFullError,
+} from '@open-northland/content/map-source/installed';
+import type { InstalledMapStore } from '@open-northland/content/map-source/store';
 import type { AssetId } from '@open-northland/data';
 import { assetUses } from '@open-northland/editor/assets';
 import { type ConversionNotes, conversionNotes } from '@open-northland/editor/check';
@@ -28,18 +40,6 @@ import {
 import { compareMapCopies } from '@open-northland/map-import/map-compare';
 import type { VersionKind } from '@open-northland/map-import/map-versions';
 import { MAX_MAP_ZIP_BYTES, mapZip, readMapZip } from '@open-northland/map-import/map-zip';
-import { readMapFiles } from '../../content/map/documents.js';
-import { mapAssetsProblem } from '../../content/map-source/asset-check.js';
-import { assetFileSuffix } from '../../content/map-source/files.js';
-import {
-  checkedStage,
-  holdsEditorDocument,
-  InstalledMapChangedError,
-  type InstalledMapRecord,
-  inBin,
-  MapStorageFullError,
-} from '../../content/map-source/installed.js';
-import type { InstalledMapStore } from '../../content/map-source/store.js';
 import type { MissingFile } from '../map-file/refusal.js';
 import { copyTitle } from '../save/copy-name.js';
 import { loadMapDocuments } from '../save/documents.js';

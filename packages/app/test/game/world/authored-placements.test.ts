@@ -1,5 +1,6 @@
 import { NO_PEOPLE_NAME } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
+import { authoredMap } from '../../../../content/test/support/world-maps.js';
 import { type AuthoredWorldRows, resolveAuthoredPlacements } from '../../../src/game/world/index.js';
 import {
   AUTHORED_ENTITIES,
@@ -8,7 +9,6 @@ import {
   UNKNOWN_HOUSE,
   WILD_ANIMAL_PLAYER,
 } from '../../support/authored-entities.js';
-import { authoredMap } from '../../support/world-maps.js';
 
 /** The pure authored-entity join: a decoded map's `map.cif` StaticObjects → sim placements. */
 

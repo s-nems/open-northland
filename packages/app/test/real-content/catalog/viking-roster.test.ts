@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import type { BobSeqRow } from '@open-northland/content/ir/rows';
 import { clipDirs, GALLERY_DIRS } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
-import type { BobSeqRow } from '../../../src/content/ir/rows.js';
 import {
   characterStem,
   characterStems,

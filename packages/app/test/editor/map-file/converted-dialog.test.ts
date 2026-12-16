@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+
+import { refusalNaming } from '@open-northland/content/map/refusal-text';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { refusalNaming } from '../../../src/content/map/refusal-text.js';
 import type { ImportedMap } from '../../../src/editor/library/protocol.js';
 import {
   type ConvertedDialogDeps,

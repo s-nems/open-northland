@@ -1,13 +1,13 @@
-import { diag } from '@open-northland/platform/log';
-import { createHumanPaletteColours, type HumanPaletteBook } from '@open-northland/render';
 import {
   type AtlasSheetRef,
   palettedSheetBitmap,
   pictureSheetUrl,
-} from '../../../content/atlas-sheet/index.js';
-import type { ContentIr } from '../../../content/ir/rows.js';
-import { servedAtlas } from '../../../content/sprite-good-icons.js';
-import { humanPaletteBook } from '../../../content/sprite-sheet/human-palettes.js';
+} from '@open-northland/content/atlas-sheet/index';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { servedAtlas } from '@open-northland/content/sprite-good-icons';
+import { humanPaletteBook } from '@open-northland/content/sprite-sheet/human-palettes';
+import { diag } from '@open-northland/platform/log';
+import { createHumanPaletteColours, type HumanPaletteBook } from '@open-northland/render';
 import { type FilmLayer, type KnowledgeFilm, knowledgeFilm } from '../../knowledge/film.js';
 import type { KnowledgeClip } from '../../knowledge/model.js';
 import type { KnowledgeMotion } from './context.js';

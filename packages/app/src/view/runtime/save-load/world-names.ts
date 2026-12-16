@@ -1,9 +1,9 @@
+import { localizedMapText } from '@open-northland/content/map/strings';
+import { loadMapSources } from '@open-northland/content/map-source/index';
 import type { MapsIndexEntry, MapText, MapTextLanguage } from '@open-northland/data';
 import { currentLocale, sceneCopy } from '@open-northland/i18n';
 import { mapIdOfStem, subMapStem } from '@open-northland/map-format';
 import type { SaveGameHeader } from '@open-northland/sim';
-import { localizedMapText } from '../../../content/map/strings.js';
-import { loadMapSources } from '../../../content/map-source/index.js';
 
 /** World tokens of scene entries; everything else is a decoded map id or a sub-map of one
  *  (`entries/scene/index.ts`). */

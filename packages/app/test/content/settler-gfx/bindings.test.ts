@@ -1,6 +1,3 @@
-import { armedClassOf } from '@open-northland/data';
-import { indexAtlasFrames, type SpriteAtlas } from '@open-northland/render';
-import { describe, expect, it } from 'vitest';
 import {
   ATTACK_ATOMIC,
   EAT_ATOMIC,
@@ -11,9 +8,9 @@ import {
   STORE_PILEUP_ATOMIC,
   WELL_DRAW_ATOMIC,
   WHEAT_HARVEST_ATOMIC,
-} from '../../../src/catalog/atomics.js';
-import { JOB_SOLDIER_UNARMED } from '../../../src/catalog/jobs.js';
-import { SOLDIER_CLASS_OF_JOB } from '../../../src/catalog/soldier-classes.js';
+} from '@open-northland/content/catalog/atomics';
+import { JOB_SOLDIER_UNARMED } from '@open-northland/content/catalog/jobs';
+import { SOLDIER_CLASS_OF_JOB } from '@open-northland/content/catalog/soldier-classes';
 import {
   ADULT_CHARACTER_BY_JOB,
   buildHumanBindings,
@@ -24,7 +21,10 @@ import {
   frameListsByFacing,
   WARRIOR_SPEC_BY_WEAPON_GOOD_SLUG,
   YOUNG_CHARACTER_BY_JOB,
-} from '../../../src/content/settler-gfx/index.js';
+} from '@open-northland/content/settler-gfx/index';
+import { armedClassOf } from '@open-northland/data';
+import { indexAtlasFrames, type SpriteAtlas } from '@open-northland/render';
+import { describe, expect, it } from 'vitest';
 import { sandboxContent } from '../../../src/game/sandbox/index.js';
 
 /**

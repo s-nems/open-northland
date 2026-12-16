@@ -1,17 +1,17 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { defaultLook } from '@open-northland/data';
-import { describe, expect, it } from 'vitest';
-import type { WorldTribes } from '../../../src/catalog/civilizations.js';
-import { bindLookArt, lookPages, lookRows, lookSources } from '../../../src/content/building-gfx/index.js';
-import { humanSequences, playableSequences, servedShadowStem } from '../../../src/content/ir/joins.js';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
+import { bindLookArt, lookPages, lookRows, lookSources } from '@open-northland/content/building-gfx/index';
+import type { WorldTribes } from '@open-northland/content/catalog/civilizations';
+import { humanSequences, playableSequences, servedShadowStem } from '@open-northland/content/ir/joins';
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import {
   ADULT_CHARACTER_BY_JOB,
   CHARACTER_SPEC_ENTRIES,
   HERO_LOOK_JOBS,
   tribeLooks,
-} from '../../../src/content/settler-gfx/index.js';
+} from '@open-northland/content/settler-gfx/index';
+import { defaultLook } from '@open-northland/data';
+import { describe, expect, it } from 'vitest';
 import {
   contentDir,
   hasRealIr,

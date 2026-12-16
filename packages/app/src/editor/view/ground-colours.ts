@@ -1,3 +1,4 @@
+import { loadPatternColours } from '@open-northland/content/map/minimap-ground';
 import {
   type CellBox,
   cellColoursFromGround,
@@ -5,7 +6,6 @@ import {
   type TerrainTextureSet,
   writeCellColoursInBox,
 } from '@open-northland/render';
-import { loadPatternColours } from '../../content/map/minimap-ground.js';
 
 /**
  * The colours the ground's pages give the map: one per pattern of the scene's dictionary, and one per

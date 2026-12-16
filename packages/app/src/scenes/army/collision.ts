@@ -1,7 +1,7 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { JOB_CARRIER } from '@open-northland/content/catalog/jobs';
 import type { Entity, Simulation } from '@open-northland/sim';
 import { components, fx, nodeOfPosition, positionOfNode } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_CARRIER } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import { ARMED, isPlayedAs, type SandboxPerson, spawnFieldsOf } from '../../game/sandbox/index.js';
 import { holdsSometimeDuring } from '../runtime.js';

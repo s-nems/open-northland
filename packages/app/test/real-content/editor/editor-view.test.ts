@@ -1,3 +1,13 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { mapContentNamesOf } from '@open-northland/content/map/content-names';
+import { decodeTerrainDocument, lowerMapTerrain, mapGroundTable } from '@open-northland/content/map/ground';
+import { lowerMapScript } from '@open-northland/content/map/loader';
+import { mapFetch } from '@open-northland/content/map-source/index';
+import {
+  type MapObjectsData,
+  mapObjectLoaders,
+  walkFootprintReach,
+} from '@open-northland/content/object-gfx/objects';
 import {
   type ContentSet,
   HALF_CELLS_PER_CELL,
@@ -80,16 +90,6 @@ import {
 } from '@open-northland/render';
 import { nodeOfPosition } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
-import { decodeTerrainDocument, lowerMapTerrain, mapGroundTable } from '../../../src/content/map/ground.js';
-import { lowerMapScript } from '../../../src/content/map/loader.js';
-import { mapFetch } from '../../../src/content/map-source/index.js';
-import {
-  type MapObjectsData,
-  mapObjectLoaders,
-  walkFootprintReach,
-} from '../../../src/content/object-gfx/objects.js';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';
 import { playerChoices } from '../../../src/editor/units/choices.js';
 import { startGround, startRefusal } from '../../../src/editor/units/start-ground.js';
@@ -130,17 +130,17 @@ import { realLoweredScript } from '../real-map-world.js';
  */
 
 /** Every atlas loads as one that holds a frame of each bob, so the objects are placed without art. */
-vi.mock('../../../src/content/ir/load.js', async (original) => {
+vi.mock('@open-northland/content/ir/load', async (original) => {
   const frame = { x: 0, y: 0, width: 4, height: 4, offsetX: 0, offsetY: 0 };
   const atlas = { width: 4, height: 4, frames: { get: () => frame } };
   return {
-    ...(await original<typeof import('../../../src/content/ir/load.js')>()),
+    ...(await original<typeof import('@open-northland/content/ir/load')>()),
     loadLayer: async () => ({ source: {}, atlas }),
   };
 });
 
-vi.mock('../../../src/content/map-source/index.js', async (original) => ({
-  ...(await original<typeof import('../../../src/content/map-source/index.js')>()),
+vi.mock('@open-northland/content/map-source/index', async (original) => ({
+  ...(await original<typeof import('@open-northland/content/map-source/index')>()),
   mapFetch: async () => servedContentFile,
 }));
 

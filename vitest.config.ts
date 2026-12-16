@@ -23,7 +23,7 @@ const APP_SETUP_FILES = [
 
 const APP_TESTS = 'packages/app/test/**/*.test.ts';
 /** The browser packages below the app, whose tests take the app's setup files. */
-const UI_PACKAGE_TESTS = 'packages/{platform,i18n,ui}/test/**/*.test.ts';
+const BROWSER_PACKAGE_TESTS = 'packages/{platform,i18n,ui,content}/test/**/*.test.ts';
 
 /** Real-content tests: `npm run test:content` selects them, `npm test` filters the project out. */
 const CONTENT_TESTS = 'packages/app/test/real-content/**/*.test.ts';
@@ -41,8 +41,8 @@ const SLOW_APP_TESTS = [
   'packages/app/test/session/worker/mirror-truth.test.ts',
   'packages/app/test/session/lockstep-parity.test.ts',
   'packages/app/test/net/relay-slow-display.test.ts',
-  'packages/app/test/content/transfer/transfer-caps.test.ts',
-  'packages/app/test/content/transfer/relay-delivery.test.ts',
+  'packages/content/test/transfer/transfer-caps.test.ts',
+  'packages/content/test/transfer/relay-delivery.test.ts',
 ];
 const SLOW_CORE_TESTS = [
   'packages/sim/test/systems/movement/army-geometry.test.ts',
@@ -77,7 +77,7 @@ export default defineConfig({
         test: {
           name: 'app',
           ...SHARED,
-          include: [APP_TESTS, UI_PACKAGE_TESTS],
+          include: [APP_TESTS, BROWSER_PACKAGE_TESTS],
           // Spread the defaults: an explicit `exclude` REPLACES them, which would drop `**/dist/**`.
           exclude: [...configDefaults.exclude, CONTENT_TESTS, ...SLOW_APP_TESTS],
           setupFiles: APP_SETUP_FILES,
@@ -93,7 +93,7 @@ export default defineConfig({
           name: 'core',
           ...SHARED,
           include: ['{packages,tools}/*/test/**/*.test.ts'],
-          exclude: [...configDefaults.exclude, 'packages/app/**', UI_PACKAGE_TESTS, ...SLOW_CORE_TESTS],
+          exclude: [...configDefaults.exclude, 'packages/app/**', BROWSER_PACKAGE_TESTS, ...SLOW_CORE_TESTS],
         },
       },
       {

@@ -1,3 +1,5 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { wallLevelHitpoints, wallStrengthScales } from '@open-northland/content/map/palisade-rows';
 import {
   type ContentSet,
   HALF_CELLS_PER_CELL,
@@ -12,8 +14,6 @@ import { diag } from '@open-northland/platform/log';
 import { tintParam, weatherParam } from '@open-northland/platform/url-params';
 import type { CellBox, ElevationField, MapObjectSprite, WorldRenderer } from '@open-northland/render';
 import type { WorldSnapshot } from '@open-northland/sim';
-import type { ContentIr } from '../../content/ir/rows.js';
-import { wallLevelHitpoints, wallStrengthScales } from '../../content/map/palisade-rows.js';
 import type { PresentationPack } from '../../presentation/pack.js';
 import type { SessionHost } from '../../session/index.js';
 import { forEachBareNode } from '../../view/map-objects/footprint-clearing.js';

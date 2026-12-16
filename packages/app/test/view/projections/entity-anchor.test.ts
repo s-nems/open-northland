@@ -1,7 +1,7 @@
+import { JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
 import { makeElevationField, tileToScreen } from '@open-northland/render';
 import { fx, components as simComponents } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { JOB_COLLECTOR } from '../../../src/catalog/jobs.js';
 import { entityAnchor } from '../../../src/view/projections/entity-anchor.js';
 import { type Ent, snapshotOf, visitCountingSnapshot } from '../../support/snapshot.js';
 

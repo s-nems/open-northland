@@ -1,13 +1,13 @@
-import { type DrawItem, resolveSettlerBobId } from '@open-northland/render';
-import { describe, expect, it } from 'vitest';
-import { OPEN_CHEST_ATOMIC } from '../../../src/catalog/atomics.js';
-import { carryWalkSeqs, gfxAtomicProgramsByAction, sequencesFor } from '../../../src/content/ir/joins.js';
-import { BODY_IMAGELIB, type ContentIr } from '../../../src/content/ir/rows.js';
+import { OPEN_CHEST_ATOMIC } from '@open-northland/content/catalog/atomics';
+import { carryWalkSeqs, gfxAtomicProgramsByAction, sequencesFor } from '@open-northland/content/ir/joins';
+import { BODY_IMAGELIB, type ContentIr } from '@open-northland/content/ir/rows';
 import {
   CHARACTER_SPECS,
   carryAnimsByGood,
   characterBinding,
-} from '../../../src/content/settler-gfx/index.js';
+} from '@open-northland/content/settler-gfx/index';
+import { type DrawItem, resolveSettlerBobId } from '@open-northland/render';
+import { describe, expect, it } from 'vitest';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
 
 /**

@@ -1,12 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { tribeEmblemRows } from '@open-northland/content/building-gfx/emblems';
+import type { GoodsManifest } from '@open-northland/content/goods-gfx';
+import { servedAtlasStem } from '@open-northland/content/ir/joins';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { spriteGoodIcon, swarmFishIcon } from '@open-northland/content/sprite-good-icons';
 import { CIVILIZATION_TRIBES } from '@open-northland/data';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { tribeEmblemRows } from '../../../src/content/building-gfx/emblems.js';
-import type { GoodsManifest } from '../../../src/content/goods-gfx.js';
-import { servedAtlasStem } from '../../../src/content/ir/joins.js';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { spriteGoodIcon, swarmFishIcon } from '../../../src/content/sprite-good-icons.js';
 import {
   contentDir,
   hasRealIr,

@@ -1,5 +1,3 @@
-import type { EntitySnapshot } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
 import {
   GOOD_AMULET_STRENGTH,
   GOOD_MEAD,
@@ -7,8 +5,16 @@ import {
   GOOD_POTION_HEAL_SMALL,
   GOOD_SHOES,
   GOOD_TOOL_IRON,
-} from '../../src/catalog/ids/economy/goods.js';
-import { JOB_CIVILIST, JOB_COLLECTOR, JOB_HERO, JOB_SCOUT, JOB_SOLDIER } from '../../src/catalog/jobs.js';
+} from '@open-northland/content/catalog/ids/economy/goods';
+import {
+  JOB_CIVILIST,
+  JOB_COLLECTOR,
+  JOB_HERO,
+  JOB_SCOUT,
+  JOB_SOLDIER,
+} from '@open-northland/content/catalog/jobs';
+import type { EntitySnapshot } from '@open-northland/sim';
+import { describe, expect, it } from 'vitest';
 import { assistantShortagesOf, NO_SHORTAGES } from '../../src/game/assistant-shortages.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../src/game/rules.js';
 import { createSceneSim } from '../../src/scenes/index.js';

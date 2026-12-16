@@ -1,4 +1,8 @@
 import { staticGroupsByLogicSoundType } from '@open-northland/audio';
+import { localizedBuildingName } from '@open-northland/content/catalog/building-i18n';
+import type { UiString } from '@open-northland/content/gui/gfx';
+import { buildingLabelsFromContent } from '@open-northland/content/labels';
+import { chestKindByLogicType } from '@open-northland/content/map/resources';
 import {
   CHEST_TYPES,
   type ChestKind,
@@ -9,10 +13,6 @@ import {
 } from '@open-northland/data';
 import type { SentenceNames } from '@open-northland/editor/rules';
 import { goodName, messages } from '@open-northland/i18n';
-import { localizedBuildingName } from '../../catalog/building-i18n.js';
-import type { UiString } from '../../content/gui/gfx.js';
-import { buildingLabelsFromContent } from '../../content/labels.js';
-import { chestKindByLogicType } from '../../content/map/resources.js';
 import { technologyName } from '../../game/technology.js';
 import { chestRewardLabel } from '../../hud/chest-reward.js';
 import { diplomacyStanceText } from '../../hud/dom/diplomacy-window/model.js';

@@ -1,7 +1,7 @@
+import { VEHICLE_SHIP_SMALL } from '@open-northland/content/catalog/ids/index';
 import { messages } from '@open-northland/i18n';
 import { type Entity, TRADE_LIMIT_NONE, type TraderShipState, type TraderView } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { VEHICLE_SHIP_SMALL } from '../../../../src/catalog/ids/index.js';
 import { tradePanelModel } from '../../../../src/hud/details-panel/model/trade.js';
 import { sandboxCtx, snapshotOf } from '../../../support/sandbox.js';
 

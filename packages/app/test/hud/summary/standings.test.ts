@@ -1,5 +1,3 @@
-import { fx, type MatchOutcome } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
 import {
   GOOD_AMULET_STRENGTH,
   GOOD_ARMOR_CHAIN,
@@ -9,9 +7,11 @@ import {
   GOOD_SWORD_LONG,
   GOOD_SWORD_SHORT,
   GOOD_TOOL_IRON,
-} from '../../../src/catalog/ids/economy/goods.js';
-import { VEHICLE_CATAPULT, VEHICLE_HANDCART } from '../../../src/catalog/ids/vehicles.js';
-import { JOB_BUILDER, JOB_CIVILIST, JOB_HERO, JOB_SOLDIER } from '../../../src/catalog/jobs.js';
+} from '@open-northland/content/catalog/ids/economy/goods';
+import { VEHICLE_CATAPULT, VEHICLE_HANDCART } from '@open-northland/content/catalog/ids/vehicles';
+import { JOB_BUILDER, JOB_CIVILIST, JOB_HERO, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
+import { fx, type MatchOutcome } from '@open-northland/sim';
+import { describe, expect, it } from 'vitest';
 import { PRIMARY_TRIBE } from '../../../src/game/rules.js';
 import { sandboxContent } from '../../../src/game/sandbox/content/index.js';
 import { personJobResolver } from '../../../src/game/snapshot/base.js';

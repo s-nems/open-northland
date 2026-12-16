@@ -1,5 +1,5 @@
+import { playerSwatchHex } from '@open-northland/content/catalog/roster';
 import { describe, expect, it } from 'vitest';
-import { playerSwatchHex } from '../../../src/catalog/roster.js';
 import { adminOwners, UNROSTERED_SEAT_COUNT } from '../../../src/view/admin-debug/owners.js';
 
 const RED = 1;

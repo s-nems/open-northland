@@ -412,7 +412,7 @@ shove happens on entering a node only and sends a settler outside the discs of t
 route. Open Northland shoves only owned settlers standing still (the planner's kept occupancy): one
 already walking passes on, and an unowned animal's next wander leg steps it off the disc
 (approximation). A real map's water is the nodes every ground triangle touching which is an
-`isWater` pattern type, the original's per-node rule (`MAPDAT.md`, "How `content/map/collision.ts`
+`isWater` pattern type, the original's per-node rule (`MAPDAT.md`, "How `content/src/map/collision.ts`
 uses it"); a border or void pattern is never water and an unknown one counts as land, so a ship never
 sails onto the map edge.
 
@@ -753,7 +753,7 @@ in `caves`, the Frank record written twice) and the big yard, the Viking record 
 copied to the other four by the data pack (owner's choice).
 
 Open Northland draws a vehicle as one `vehicle` draw item bound per `(tribe, vehicleType)` from the
-lane (`packages/app/src/content/vehicle-gfx`, `packages/render/src/data/sprites/vehicle.ts`), with
+lane (`packages/content/src/vehicle-gfx`, `packages/render/src/data/sprites/vehicle.ts`), with
 these choices for the holes:
 
 - A tribe with no rows (Egypt) draws the world's base tribe's looks (`fallbackTribe`, the viking),

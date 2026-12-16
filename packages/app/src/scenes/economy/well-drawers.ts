@@ -1,6 +1,6 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { BUILDING_WAREHOUSE_00, BUILDING_WELL } from '@open-northland/content/catalog/ids/index';
 import { components, type Simulation, systems } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { BUILDING_WAREHOUSE_00, BUILDING_WELL } from '../../catalog/ids/index.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import { placeBuiltSandboxBuilding, spawnWorkersAtDoor } from '../../game/sandbox/index.js';
 import { goodBySlug } from '../sandbox-queries.js';

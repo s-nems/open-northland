@@ -1,5 +1,5 @@
+import { contentUrl } from '@open-northland/content/url';
 import type { TerrainTextureSet } from '@open-northland/render';
-import { contentUrl } from '../../content/url.js';
 
 /** Where a picture of the ground draws a triangle from: a texture page and the triangle's three corners
  *  on it in page px, in the order of the triangle's corners on the map. */

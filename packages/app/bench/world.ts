@@ -1,8 +1,8 @@
+import { ANIMAL_TRIBE_HARES, ANIMAL_TRIBE_SHEEP } from '@open-northland/content/catalog/animal-tribes';
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { GATHERERS, GOOD_WOOD } from '@open-northland/content/catalog/ids/index';
+import { JOB_HUNTER } from '@open-northland/content/catalog/jobs';
 import { type CellTerrainMap, cellAnchorNode, components, type Simulation } from '@open-northland/sim';
-import { ANIMAL_TRIBE_HARES, ANIMAL_TRIBE_SHEEP } from '../src/catalog/animal-tribes.js';
-import { grassTerrain } from '../src/catalog/buildings.js';
-import { GATHERERS, GOOD_WOOD } from '../src/catalog/ids/index.js';
-import { JOB_HUNTER } from '../src/catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../src/game/rules.js';
 import {
   ARMED,

@@ -1,22 +1,22 @@
-import { postPlayedJob } from '@open-northland/data';
-import { currentLocale, goodName, installNameOverlay, messages, tribeName } from '@open-northland/i18n';
-import { systems } from '@open-northland/sim';
-import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   JOB_BABY_FEMALE,
   JOB_CIVILIST,
   JOB_COLLECTOR,
   JOB_MASON,
   JOB_WOMAN,
-} from '../../../src/catalog/jobs.js';
-import type { GuiStrings } from '../../../src/content/gui/gfx.js';
+} from '@open-northland/content/catalog/jobs';
+import type { GuiStrings } from '@open-northland/content/gui/gfx';
 import {
   installOriginalNames,
   installOriginalTribeNames,
   type NameContent,
   originalNameOverlay,
   originalTribeNameOverlay,
-} from '../../../src/content/gui/original-names.js';
+} from '@open-northland/content/gui/original-names';
+import { postPlayedJob } from '@open-northland/data';
+import { currentLocale, goodName, installNameOverlay, messages, tribeName } from '@open-northland/i18n';
+import { systems } from '@open-northland/sim';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sandboxContent } from '../../../src/game/sandbox/index.js';
 import { settlerIdentityOf } from '../../../src/game/snapshot/index.js';
 import { technologyName } from '../../../src/game/technology.js';

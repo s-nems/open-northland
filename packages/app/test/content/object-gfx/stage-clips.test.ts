@@ -1,7 +1,7 @@
+import type { ContentIr, LandscapeGfxRow } from '@open-northland/content/ir/rows';
 import type { AtlasFrame, MapObjectSprite, SpriteLayer, TextureSource } from '@open-northland/render';
 import type { Entity, SimEvent } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
-import type { ContentIr, LandscapeGfxRow } from '../../../src/content/ir/rows.js';
 
 /**
  * The authored one-shot landscape stages over stub atlases: the falling clip a felled tree plays from its
@@ -40,7 +40,7 @@ const FRAMES = new Map<number, AtlasFrame>(
   [1, 2, 3, 4, 5, 6, 7, 8, 9, ...TRUNK_BOBS].map((bob) => [bob, frameAt(bob)]),
 );
 
-vi.mock('../../../src/content/ir/load.js', async () => {
+vi.mock('@open-northland/content/ir/load', async () => {
   class MissingAtlasError extends Error {}
   return {
     MissingAtlasError,
@@ -52,9 +52,9 @@ vi.mock('../../../src/content/ir/load.js', async () => {
 });
 
 vi.resetModules();
-const { loadFellingClips } = await import('../../../src/content/object-gfx/felling-clips.js');
-const { loadMapObjects } = await import('../../../src/content/object-gfx/objects.js');
-const { playsOnceThenRests } = await import('../../../src/content/ir/joins.js');
+const { loadFellingClips } = await import('@open-northland/content/object-gfx/felling-clips');
+const { loadMapObjects } = await import('@open-northland/content/object-gfx/objects');
+const { playsOnceThenRests } = await import('@open-northland/content/ir/joins');
 const { createFellingPresenter } = await import('../../../src/view/map-objects/felling-presenter.js');
 
 function record(

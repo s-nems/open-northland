@@ -1,10 +1,16 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import * as mapLoader from '@open-northland/content/map/loader';
+import * as mapsIndex from '@open-northland/content/map/maps-index';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { SUB_MAP_CAMPAIGN_ID } from '@open-northland/map-format';
 import { exportSaveGame, parseSaveGame, serializeSaveGame } from '@open-northland/sim';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import * as mapLoader from '../../../src/content/map/loader.js';
-import * as mapsIndex from '../../../src/content/map/maps-index.js';
+import { metaDocument, TINY_FINGERPRINT } from '../../../../content/test/support/catalog-maps.js';
+import {
+  AUTHORED_MAP_SIDE,
+  authoredMapFile,
+  decodedTerrain,
+} from '../../../../content/test/support/world-maps.js';
 import {
   freshSubMission,
   mapSubMissionLoader,
@@ -13,15 +19,8 @@ import {
 } from '../../../src/entries/map/sub-missions.js';
 import { buildMapWorld } from '../../../src/game/world/map-world.js';
 import { MapChangedSinceSave } from '../../../src/view/runtime/save-load/map-rules.js';
-import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../support/authored-entities.js';
-import { metaDocument, TINY_FINGERPRINT } from '../../support/catalog-maps.js';
+import { AUTHORED_ENTITIES, AUTHORED_ROWS, scriptEntities } from '../../support/authored-entities.js';
 import { loweredScript } from '../../support/lowered-script.js';
-import {
-  AUTHORED_MAP_SIDE,
-  authoredMapFile,
-  decodedTerrain,
-  scriptEntities,
-} from '../../support/world-maps.js';
 
 const inputs = {
   ir: AUTHORED_ROWS as ContentIr,

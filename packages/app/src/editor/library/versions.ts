@@ -1,4 +1,4 @@
-import type { InstalledMapStore } from '../../content/map-source/store.js';
+import type { InstalledMapStore } from '@open-northland/content/map-source/store';
 import { deliverMapFile } from '../map-file/deliver.js';
 import { saveStamp } from '../save/open.js';
 import { shownMapText } from '../shell/map-text.js';

@@ -1,10 +1,10 @@
+import { SANDBOX_SPECIES } from '@open-northland/content/catalog/creatures';
+import { WHEAT_WORK_REPEATS } from '@open-northland/content/catalog/farming';
+import { HUNTER_GENERAL_XP_TRACK } from '@open-northland/content/catalog/hunting';
+import { GOOD_WHEAT, JOB_FARMER_SLOT } from '@open-northland/content/catalog/ids/index';
+import { JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
+import type { GoodRef } from '@open-northland/content/settler-gfx/index';
 import { type ContentSet, IR_VERSION, PERSONAL_NAMES, parseContentSet } from '@open-northland/data';
-import { SANDBOX_SPECIES } from '../../../catalog/creatures.js';
-import { WHEAT_WORK_REPEATS } from '../../../catalog/farming.js';
-import { HUNTER_GENERAL_XP_TRACK } from '../../../catalog/hunting.js';
-import { GOOD_WHEAT, JOB_FARMER_SLOT } from '../../../catalog/ids/index.js';
-import { JOB_COLLECTOR } from '../../../catalog/jobs.js';
-import type { GoodRef } from '../../../content/settler-gfx/index.js';
 import { buildSandboxBuildings } from '../building-set.js';
 import { sandboxArmor, sandboxWeapons } from '../combat.js';
 import {

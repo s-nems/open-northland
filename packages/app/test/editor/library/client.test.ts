@@ -1,8 +1,8 @@
+import { holdsEditorDocument } from '@open-northland/content/map-source/installed';
+import { createInstalledMapStore } from '@open-northland/content/map-source/store';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT_NAMES, SUB_MAP } from '../../../../editor/test/fixtures/map.js';
-import { holdsEditorDocument } from '../../../src/content/map-source/installed.js';
-import { createInstalledMapStore } from '../../../src/content/map-source/store.js';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';
 import type { SaveStore } from '../../../src/editor/save/serve.js';
 import {

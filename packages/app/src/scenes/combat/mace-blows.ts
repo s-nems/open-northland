@@ -1,8 +1,8 @@
+import { ATTACK_ATOMIC } from '@open-northland/content/catalog/atomics';
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { BYZANTINE } from '@open-northland/content/catalog/civilizations';
 import type { HalfCellNode, Simulation } from '@open-northland/sim';
 import { cellAnchorNode, components, systems } from '@open-northland/sim';
-import { ATTACK_ATOMIC } from '../../catalog/atomics.js';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { BYZANTINE } from '../../catalog/civilizations.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import { ARMED, type SoldierSpawn, spawnSettlerAtNode } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';

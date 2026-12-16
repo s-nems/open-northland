@@ -1,6 +1,5 @@
-import type { Simulation } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { STORABLE_EXTENDED_GOODS } from '../../catalog/goods.js';
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { STORABLE_EXTENDED_GOODS } from '@open-northland/content/catalog/goods';
 import {
   BUILDING_WAREHOUSE_02,
   GOOD_COIN,
@@ -11,7 +10,8 @@ import {
   GOOD_PLANK,
   GOOD_STONE,
   GOOD_WOOD,
-} from '../../catalog/ids/index.js';
+} from '@open-northland/content/catalog/ids/index';
+import type { Simulation } from '@open-northland/sim';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   buildingDef,

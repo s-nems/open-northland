@@ -1,7 +1,7 @@
+import { localizedMapText } from '@open-northland/content/map/strings';
 import { currentLocale, formatMessage, messages, tribeName } from '@open-northland/i18n';
 import type { PlayerFlag, RoomSeatView, RoomView, VacantSeatMode } from '@open-northland/net-protocol';
 import { components } from '@open-northland/sim';
-import { localizedMapText } from '../../../../content/map/strings.js';
 import { memberLoadText } from '../../../../view/net/member-load.js';
 import { node } from '../../dom.js';
 import { mapLineup, seatStanceReader } from '../../lineup/model.js';

@@ -1,14 +1,4 @@
-import { currentLocale, formatMessage, installNameOverlay, messages } from '@open-northland/i18n';
-import {
-  type Entity,
-  ONE,
-  type PlayerCommand,
-  positionOfNode,
-  type SignpostReachView,
-  type WorkStatus,
-} from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
-import { FRANK } from '../../../../src/catalog/civilizations.js';
+import { FRANK } from '@open-northland/content/catalog/civilizations';
 import {
   BUILDING_BARRACKS,
   BUILDING_DRUID_HUT_01,
@@ -36,7 +26,7 @@ import {
   GOOD_WHEAT,
   GOOD_WOOD,
   rebaseSlotJob,
-} from '../../../../src/catalog/ids/index.js';
+} from '@open-northland/content/catalog/ids/index';
 import {
   JOB_ARCHER,
   JOB_CARRIER,
@@ -45,7 +35,17 @@ import {
   JOB_MILLER,
   JOB_SOLDIER,
   JOB_TRADER,
-} from '../../../../src/catalog/jobs.js';
+} from '@open-northland/content/catalog/jobs';
+import { currentLocale, formatMessage, installNameOverlay, messages } from '@open-northland/i18n';
+import {
+  type Entity,
+  ONE,
+  type PlayerCommand,
+  positionOfNode,
+  type SignpostReachView,
+  type WorkStatus,
+} from '@open-northland/sim';
+import { describe, expect, it } from 'vitest';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
 import { workerRoleOf } from '../../../../src/game/sandbox/index.js';
 import { fixedViewerSeat } from '../../../../src/game/viewer-seat.js';

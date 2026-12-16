@@ -1,5 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { mapContentNamesOf } from '@open-northland/content/map/content-names';
+import { decodeTerrainDocument } from '@open-northland/content/map/ground';
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { saveDocuments } from '@open-northland/editor/io';
@@ -28,9 +31,6 @@ import {
 } from '@open-northland/map-format';
 import { PAIR_BY_CORNERS } from '@open-northland/render/data';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
-import { decodeTerrainDocument } from '../../../src/content/map/ground.js';
 import {
   contentDir,
   conversionViewUnderTest,

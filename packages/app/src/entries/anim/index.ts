@@ -1,3 +1,7 @@
+import { VIKING_TRIBE } from '@open-northland/content/building-gfx/index';
+import { INDEXED_CHARACTER_PALETTE, PLAYER_COLOR_COUNT } from '@open-northland/content/catalog/roster';
+import { loadBodyClips, loadGalleryLayers, loadIr, MissingAtlasError } from '@open-northland/content/ir/load';
+import { bodyCharacterPalette, humanPaletteBook } from '@open-northland/content/sprite-sheet/human-palettes';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { floatParam, intParam } from '@open-northland/platform/url-params';
 import {
@@ -9,10 +13,6 @@ import {
   HumanPaletteLut,
   type SpriteLayer,
 } from '@open-northland/render';
-import { INDEXED_CHARACTER_PALETTE, PLAYER_COLOR_COUNT } from '../../catalog/roster.js';
-import { VIKING_TRIBE } from '../../content/building-gfx/index.js';
-import { loadBodyClips, loadGalleryLayers, loadIr, MissingAtlasError } from '../../content/ir/load.js';
-import { bodyCharacterPalette, humanPaletteBook } from '../../content/sprite-sheet/human-palettes.js';
 import { createCameraController, MIN_ZOOM } from '../../view/camera/index.js';
 import { mountMessage } from '../../view/overlay.js';
 import { readStoredSettings } from '../../view/settings/store.js';

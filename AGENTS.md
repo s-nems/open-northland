@@ -107,7 +107,7 @@ player's own maps:
   documents adds one migration step ([Changing the format](docs/formats/MAP-FORMAT.md#changing-the-format)).
   Converted original maps are converted again.
 - A player's own files are never deleted or dropped silently. A store record of an author's map is
-  lifted one step per record version (`packages/app/AGENTS.md`); one a build cannot read stays
+  lifted one step per record version (`packages/content/AGENTS.md`); one a build cannot read stays
   stored, counted and exportable. Only a download or a conversion whose original is kept is dropped
   and rebuilt.
 - A player's named rule presets are read rule by rule: a rule or value a build does not offer plays
@@ -218,6 +218,7 @@ Load the relevant file when working in that area:
 - `packages/platform/AGENTS.md`
 - `packages/i18n/AGENTS.md`
 - `packages/ui/AGENTS.md`
+- `packages/content/AGENTS.md`
 - `packages/app/AGENTS.md` (and `packages/app/src/editor/AGENTS.md`)
 - `packages/data/AGENTS.md`
 - `packages/map-format/AGENTS.md`

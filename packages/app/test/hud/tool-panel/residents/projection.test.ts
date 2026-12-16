@@ -1,6 +1,3 @@
-import { messages } from '@open-northland/i18n';
-import type { EntitySnapshot } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
 import {
   BUILDING_JOINERY,
   BUILDING_WATCHTOWER,
@@ -19,7 +16,7 @@ import {
   GOOD_TOOL_WOODEN,
   GOOD_WOOD,
   VEHICLE_CATAPULT,
-} from '../../../../src/catalog/ids/index.js';
+} from '@open-northland/content/catalog/ids/index';
 import {
   JOB_BUILDER,
   JOB_CIVILIST,
@@ -27,7 +24,10 @@ import {
   JOB_HERO,
   JOB_SCOUT,
   JOB_SOLDIER,
-} from '../../../../src/catalog/jobs.js';
+} from '@open-northland/content/catalog/jobs';
+import { messages } from '@open-northland/i18n';
+import type { EntitySnapshot } from '@open-northland/sim';
+import { describe, expect, it } from 'vitest';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
 import { vehicleLabel } from '../../../../src/game/technology.js';
 import { createProductSelectionCache } from '../../../../src/hud/details-panel/model/settler-work.js';

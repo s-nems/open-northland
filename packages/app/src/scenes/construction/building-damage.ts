@@ -1,5 +1,5 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { components, type Simulation } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
 import { placeBuiltSandboxBuilding } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';
 

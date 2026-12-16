@@ -1,8 +1,8 @@
+import { installOriginalTribeNames } from '@open-northland/content/gui/original-names';
+import { installPersonalNames } from '@open-northland/content/gui/personal-names';
 import { currentLocale, defaultLocale, type Locale, setActiveLocale } from '@open-northland/i18n';
 import type { WorldEnhancements } from '@open-northland/render';
 import { displayViewOf, uiScaleFor } from '@open-northland/ui/layout/ui-scale';
-import { installOriginalTribeNames } from '../../content/gui/original-names.js';
-import { installPersonalNames } from '../../content/gui/personal-names.js';
 import { loadEditorMessages } from '../../i18n/editor/index.js';
 import type { CameraInputSettings } from '../../view/camera/index.js';
 import { ENHANCEMENT_KEYS, enhancementsOf } from '../../view/graphics/enhancements.js';

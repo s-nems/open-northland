@@ -1,5 +1,5 @@
+import { PLAYER_SWATCH_COLORS } from '@open-northland/content/catalog/roster';
 import type { DiplomacyState } from '@open-northland/sim';
-import { PLAYER_SWATCH_COLORS } from '../../catalog/roster.js';
 
 /** The rim every owned marker wears; the marker fills below are chosen to stand out against it. */
 export const MARKER_RIM_COLOUR = 0x1a120a;

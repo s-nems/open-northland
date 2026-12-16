@@ -1,3 +1,5 @@
+import { loadRealTerrain } from '@open-northland/content/map/terrain';
+import { loadHumanSpriteSheet, syntheticSpriteSheet } from '@open-northland/content/sprite-sheet/index';
 import { floatParam, intParam } from '@open-northland/platform/url-params';
 import {
   buildHud,
@@ -7,8 +9,6 @@ import {
   placeHud,
   WorldRenderer,
 } from '@open-northland/render';
-import { loadRealTerrain } from '../content/map/terrain.js';
-import { loadHumanSpriteSheet, syntheticSpriteSheet } from '../content/sprite-sheet/index.js';
 import { HUMAN_PLAYER } from '../game/rules.js';
 import { personJobResolver } from '../game/snapshot/index.js';
 import { runDemoWorld, terrainSceneFor } from '../game/world/index.js';

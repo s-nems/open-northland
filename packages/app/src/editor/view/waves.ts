@@ -1,3 +1,4 @@
+import type { MapObjectsData } from '@open-northland/content/object-gfx/objects';
 import { HALF_CELLS_PER_CELL, type NodeBox, PLACEMENT_STRIDE } from '@open-northland/data';
 import { diag } from '@open-northland/platform/log';
 import {
@@ -9,7 +10,6 @@ import {
   screenToHalfCell,
   type Viewport,
 } from '@open-northland/render';
-import type { MapObjectsData } from '../../content/object-gfx/objects.js';
 
 /** The renderer's shore waves, as the editor writes them. */
 export interface WaveSurface {

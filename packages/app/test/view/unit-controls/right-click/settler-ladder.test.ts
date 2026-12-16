@@ -1,6 +1,6 @@
+import { JOB_COLLECTOR, JOB_SCOUT, JOB_SOLDIER, JOB_TRADER } from '@open-northland/content/catalog/jobs';
 import { MAX_UNIT_ORDER_MEMBERS, ONE, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { JOB_COLLECTOR, JOB_SCOUT, JOB_SOLDIER, JOB_TRADER } from '../../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../../../src/game/rules.js';
 import { sandboxContent } from '../../../../src/game/sandbox/index.js';
 import type { RightClickHit } from '../../../../src/view/unit-controls/right-click/context.js';

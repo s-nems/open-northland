@@ -1,5 +1,8 @@
-import { InstalledMapChangedError, type InstalledMapRecord } from '../../content/map-source/installed.js';
-import type { InstalledMapStore } from '../../content/map-source/store.js';
+import {
+  InstalledMapChangedError,
+  type InstalledMapRecord,
+} from '@open-northland/content/map-source/installed';
+import type { InstalledMapStore } from '@open-northland/content/map-source/store';
 
 /** How a write of the library ended: done, refused because another window changed the map since the
  *  list showed it, or failed otherwise. Either refusal leaves the library as it was. */

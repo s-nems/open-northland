@@ -1,3 +1,6 @@
+import { BUILDING_HOME_00, GOOD_WOOD } from '@open-northland/content/catalog/ids/index';
+import { JOB_COLLECTOR, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
+import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
 import {
   type CellTerrainMap,
   components,
@@ -7,9 +10,6 @@ import {
   systems,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { BUILDING_HOME_00, GOOD_WOOD } from '../../catalog/ids/index.js';
-import { JOB_COLLECTOR, JOB_SOLDIER } from '../../catalog/jobs.js';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '../../catalog/terrain.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
   ARMED,

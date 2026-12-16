@@ -1,7 +1,13 @@
+import type { UiString } from '@open-northland/content/gui/gfx';
+import {
+  chestName,
+  countedLabel,
+  creatureName,
+  goodLabel,
+  resourceName,
+} from '@open-northland/content/labels';
 import type { ContentSet } from '@open-northland/data';
 import { entityById, type WorldSnapshot } from '@open-northland/sim';
-import type { UiString } from '../../../content/gui/gfx.js';
-import { chestName, countedLabel, creatureName, goodLabel, resourceName } from '../../../content/labels.js';
 import { chestKindOf, type SnapshotEntity, settlerTribeOf } from '../../../game/snapshot/index.js';
 import type { PointHits } from '../unit-targets.js';
 import type { HintTarget, PlanHint } from './plan-hint.js';

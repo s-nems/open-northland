@@ -1,11 +1,11 @@
+import { readMapFiles } from '@open-northland/content/map/documents';
+import { lowerMapScript, requireServedContent } from '@open-northland/content/map/loader';
+import { MapRefusedError, refusalNamingOf } from '@open-northland/content/map/refusal-text';
+import { findMapSource, servedMap } from '@open-northland/content/map-source/index';
 import { mapLobbySlots } from '@open-northland/data';
 import { validateMap } from '@open-northland/map-format';
 import { MAX_ROOM_NAME_LENGTH, type RoomSeatSetup, type RoomSettings } from '@open-northland/net-protocol';
 import { floatParam } from '@open-northland/platform/url-params';
-import { readMapFiles } from '../../content/map/documents.js';
-import { lowerMapScript, requireServedContent } from '../../content/map/loader.js';
-import { MapRefusedError, refusalNamingOf } from '../../content/map/refusal-text.js';
-import { findMapSource, servedMap } from '../../content/map-source/index.js';
 import { assertMultiplayerMap } from '../../game/map/multiplayer.js';
 import { sessionRuleOverrides, withMapOreYield } from '../../game/match/session-rules.js';
 import { DEFAULT_SESSION_SPEED, drawSessionSeed, seedParam } from '../../game/match/session-url.js';

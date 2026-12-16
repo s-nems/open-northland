@@ -19,6 +19,7 @@
     { "path": "../platform" },
     { "path": "../i18n" },
     { "path": "../ui" },
+    { "path": "../content" },
     { "path": "../data" },
     { "path": "../sim" },
     { "path": "../lockstep" }

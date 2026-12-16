@@ -1,9 +1,9 @@
+import { refusalText } from '@open-northland/content/map/refusal-text';
 import type { Language } from '@open-northland/data';
 import type { AssetUse } from '@open-northland/editor/assets';
 import { formatMessage } from '@open-northland/i18n';
 import { type Asset, isPictureType } from '@open-northland/map-format';
 import { MAX_MAP_ZIP_BYTES } from '@open-northland/map-import/map-zip';
-import { refusalText } from '../../content/map/refusal-text.js';
 import { type EditorMessages, joinSentences } from '../../i18n/editor/index.js';
 import type { ImportFailure } from '../library/protocol.js';
 import { mibText } from '../shell/top/save-view.js';

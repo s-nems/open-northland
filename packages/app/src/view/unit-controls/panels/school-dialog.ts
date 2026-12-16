@@ -1,4 +1,5 @@
 import type { UiCue } from '@open-northland/audio';
+import { professionDefForJob, professionGoods } from '@open-northland/content/catalog/professions';
 import type { ContentSet } from '@open-northland/data';
 import { compareLabels, formatMessage, messages } from '@open-northland/i18n';
 import {
@@ -11,7 +12,6 @@ import {
   type WorldSnapshot,
 } from '@open-northland/sim';
 import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
-import { professionDefForJob, professionGoods } from '../../../catalog/professions.js';
 import {
   buildingTypeOf,
   ownerPlayerOf,

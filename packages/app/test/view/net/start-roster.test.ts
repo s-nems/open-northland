@@ -1,6 +1,6 @@
+import { playerSwatchHex } from '@open-northland/content/catalog/roster';
 import type { RoomView, WaitedMember } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
-import { playerSwatchHex } from '../../../src/catalog/roster.js';
 import { type StartRosterInputs, startRosterRows } from '../../../src/view/net/start-roster.js';
 
 const ROOM = {

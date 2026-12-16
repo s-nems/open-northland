@@ -1,7 +1,13 @@
+import { MAX_INSTALLED_MAP_BYTES } from '@open-northland/content/map-source/installed';
+import {
+  browserInstalledMapStorage,
+  desktopInstalledMapStorage,
+} from '@open-northland/content/map-source/storage';
+import {
+  createInstalledMapStore,
+  type InstalledMapStoreOptions,
+} from '@open-northland/content/map-source/store';
 import { desktopMapStoreOver } from '@open-northland/platform/desktop-bridge';
-import { MAX_INSTALLED_MAP_BYTES } from '../../content/map-source/installed.js';
-import { browserInstalledMapStorage, desktopInstalledMapStorage } from '../../content/map-source/storage.js';
-import { createInstalledMapStore, type InstalledMapStoreOptions } from '../../content/map-source/store.js';
 import { browserMapVersionStore } from '../versions/browser.js';
 import { desktopMapVersionStore } from '../versions/desktop.js';
 import { makeVersion } from '../versions/make.js';

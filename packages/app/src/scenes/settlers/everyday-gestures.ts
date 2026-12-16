@@ -1,6 +1,6 @@
+import { JOB_FISHER } from '@open-northland/content/catalog/jobs';
+import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
 import { cellAnchorNode, components, type Simulation, systems } from '@open-northland/sim';
-import { JOB_FISHER } from '../../catalog/jobs.js';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '../../catalog/terrain.js';
 import { CIVILIAN, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import { alchemyScene } from '../economy/alchemy.js';
 import type { SceneDefinition } from '../types.js';

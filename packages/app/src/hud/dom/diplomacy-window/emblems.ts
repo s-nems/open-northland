@@ -1,7 +1,7 @@
+import { JOB_SOLDIER_UNARMED } from '@open-northland/content/catalog/jobs';
 import { isCivilizationTribe } from '@open-northland/data';
 import { type DrawItem, resolveLayers, type SpriteSheet } from '@open-northland/render';
 import { createStaticPictures, showPicture } from '@open-northland/ui/static-picture';
-import { JOB_SOLDIER_UNARMED } from '../../../catalog/jobs.js';
 import type { FigureFrames } from '../../figures/figure-frames.js';
 import { growFigureBounds } from '../../figures/vehicle-fit.js';
 import type { BuildingThumbs } from '../building-thumb.js';

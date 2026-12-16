@@ -1,3 +1,4 @@
+import { TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
 import type { BuildingType, ContentSet, GoodType, JobType, TribeType } from '@open-northland/data';
 import {
   cellAnchorNode,
@@ -15,7 +16,6 @@ import {
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { standingHouse } from '../../../../sim/test/fixtures/buildings.js';
-import { TERRAIN_OPEN } from '../../../src/catalog/terrain.js';
 import { doorNode } from '../../../src/view/projections/building-points.js';
 import { hasRealIr, loadContentUnderTest, uniformMap } from '../helpers.js';
 

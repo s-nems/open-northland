@@ -1,8 +1,8 @@
+import { JOB_SOLDIER_SWORD } from '@open-northland/content/catalog/jobs';
+import { WONDERS } from '@open-northland/content/catalog/wonders';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { humanPaletteBook } from '@open-northland/content/sprite-sheet/human-palettes';
 import { describe, expect, it } from 'vitest';
-import { JOB_SOLDIER_SWORD } from '../../../src/catalog/jobs.js';
-import { WONDERS } from '../../../src/catalog/wonders.js';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { humanPaletteBook } from '../../../src/content/sprite-sheet/human-palettes.js';
 import { knowledgeFilm } from '../../../src/hud/knowledge/film.js';
 import { buildingPicture } from '../../../src/hud/knowledge/picture.js';
 import { hasRealIr, rawIrUnderTest, servedAtlasManifest } from '../helpers.js';

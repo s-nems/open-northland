@@ -1,6 +1,6 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { BUILDING_BARRACKS, BUILDING_HEADQUARTERS } from '@open-northland/content/catalog/ids/index';
 import { components, type Entity, fx, type Simulation, systems } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { BUILDING_BARRACKS, BUILDING_HEADQUARTERS } from '../../catalog/ids/index.js';
 import {
   ARMED,
   placeBuiltSandboxBuilding,

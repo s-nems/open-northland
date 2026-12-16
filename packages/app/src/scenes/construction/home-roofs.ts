@@ -1,12 +1,12 @@
-import { components, type Simulation } from '@open-northland/sim';
-import { grassTerrain, VIKING } from '../../catalog/buildings.js';
+import { grassTerrain, VIKING } from '@open-northland/content/catalog/buildings';
 import {
   BUILDING_HOME_00,
   BUILDING_HOME_01,
   BUILDING_HOME_02,
   BUILDING_HOME_03,
   BUILDING_HOME_04,
-} from '../../catalog/ids/index.js';
+} from '@open-northland/content/catalog/ids/index';
+import { components, type Simulation } from '@open-northland/sim';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import { placeBuiltSandboxBuilding } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';

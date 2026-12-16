@@ -1,3 +1,4 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { hexDistanceBetween } from '@open-northland/data';
 import {
   cellAnchorNode,
@@ -6,7 +7,6 @@ import {
   nodeOfPosition,
   type Simulation,
 } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import { ARMED, type SoldierSpawn, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import { createSceneSim } from '../runtime.js';

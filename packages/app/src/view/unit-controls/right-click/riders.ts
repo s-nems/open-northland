@@ -1,5 +1,5 @@
+import { contentLookups } from '@open-northland/content/lookups';
 import { entityById, MAX_UNIT_ORDER_MEMBERS, systems } from '@open-northland/sim';
-import { contentLookups } from '../../../content/lookups.js';
 import { hasPosition, isVehicle, num, vehicleSeatsOf } from '../../../game/snapshot/index.js';
 import type { PendingAnswer, RightClickHit } from './context.js';
 import { type LadderContext, tradeHouseSplit } from './settler-ladder.js';

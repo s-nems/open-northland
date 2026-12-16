@@ -1,14 +1,14 @@
-import type { Simulation } from '@open-northland/sim';
-import { components, ONE, upgradeBillForType } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import {
   BUILDING_HEADQUARTERS,
   BUILDING_HOME_00,
   BUILDING_HOME_04,
   BUILDING_JOINERY,
   BUILDING_WAREHOUSE_00,
-} from '../../catalog/ids/index.js';
-import { JOB_BUILDER } from '../../catalog/jobs.js';
+} from '@open-northland/content/catalog/ids/index';
+import { JOB_BUILDER } from '@open-northland/content/catalog/jobs';
+import type { Simulation } from '@open-northland/sim';
+import { components, ONE, upgradeBillForType } from '@open-northland/sim';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   buildingDef,

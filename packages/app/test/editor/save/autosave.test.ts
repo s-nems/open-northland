@@ -1,8 +1,8 @@
+import { MapStorageFullError } from '@open-northland/content/map-source/installed';
 import { createHistory } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MapStorageFullError } from '../../../src/content/map-source/installed.js';
 import {
   AUTOSAVE_LONGEST_MS,
   AUTOSAVE_QUIET_MS,

@@ -1,6 +1,6 @@
+import { JOB_IDLE } from '@open-northland/content/catalog/jobs';
 import type { ContentSet } from '@open-northland/data';
 import { components, entityById, jobAllowsAtomic, systems, type WorldSnapshot } from '@open-northland/sim';
-import { JOB_IDLE } from '../../../catalog/jobs.js';
 import {
   childOrderOf,
   holdsHaulFlagPost,

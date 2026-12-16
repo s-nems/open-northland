@@ -1,5 +1,4 @@
-import { type Messages, professionLabel } from '@open-northland/i18n';
-import { GOOD_BOW_LONG, GOOD_BOW_SHORT, rebaseSlotJob } from '../../catalog/ids/index.js';
+import { GOOD_BOW_LONG, GOOD_BOW_SHORT, rebaseSlotJob } from '@open-northland/content/catalog/ids/index';
 import {
   JOB_ARMORER,
   JOB_BAKER,
@@ -20,7 +19,8 @@ import {
   JOB_SMITH,
   JOB_SOLDIER,
   JOB_TAILOR,
-} from '../../catalog/jobs.js';
+} from '@open-northland/content/catalog/jobs';
+import { type Messages, professionLabel } from '@open-northland/i18n';
 
 /** A worker post: a trade and its head count, a soldier's post with the weapon good its holder wields. */
 interface WorkerSlot {

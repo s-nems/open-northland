@@ -1,5 +1,5 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { components, type MissionScript, type Simulation, SUCCESSFUL_IF, systems } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import { armedSoldierFields } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';

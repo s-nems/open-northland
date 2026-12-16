@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
+
+import * as mapsIndex from '@open-northland/content/map/maps-index';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { messages } from '@open-northland/i18n';
 import { CLIENT_BUILD, GAME_VERSION } from '@open-northland/platform/build-version';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import * as mapsIndex from '../../../../src/content/map/maps-index.js';
 import { replaysScreen } from '../../../../src/entries/main-menu/saves/replays-screen.js';
 import { mapSession } from '../../../../src/game/match/session-url.js';
 import { replayDocumentTextOf } from '../../../../src/session/save-files/replay.js';

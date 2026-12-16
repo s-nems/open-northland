@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 
+import { LocalImportError } from '@open-northland/content/local-import/client';
+import type { LocalMapInput } from '@open-northland/content/local-import/input';
+import * as install from '@open-northland/content/local-import/install';
+import * as conversionView from '@open-northland/content/local-import/view';
+import type { InstalledMapStore } from '@open-northland/content/map-source/store';
 import { messages } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mapDat } from '../../../../../map-import/test/support/maps.js';
-import { LocalImportError } from '../../../../src/content/local-import/client.js';
-import type { LocalMapInput } from '../../../../src/content/local-import/input.js';
-import * as install from '../../../../src/content/local-import/install.js';
-import * as conversionView from '../../../../src/content/local-import/view.js';
-import type { InstalledMapStore } from '../../../../src/content/map-source/store.js';
 import * as menuImport from '../../../../src/editor/map-file/menu-import.js';
 import { localImportControls } from '../../../../src/entries/main-menu/catalogue/local-import.js';
 

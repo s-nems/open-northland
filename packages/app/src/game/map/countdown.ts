@@ -1,5 +1,5 @@
+import { withFirstPlaceholder } from '@open-northland/content/map/strings';
 import { TICKS_PER_SECOND } from '@open-northland/sim';
-import { withFirstPlaceholder } from '../../content/map/strings.js';
 
 const SECONDS_PER_MINUTE = 60;
 const MINUTES_PER_HOUR = 60;

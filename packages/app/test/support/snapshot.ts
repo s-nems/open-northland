@@ -1,5 +1,5 @@
+import { JOB_HERO, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import { fx, type WorldSnapshot } from '@open-northland/sim';
-import { JOB_HERO, JOB_SOLDIER } from '../../src/catalog/jobs.js';
 import type { BuildingDoorInfo, BuildingDoorInfoOf } from '../../src/view/projections/index.js';
 
 /**

@@ -1,4 +1,12 @@
 import {
+  BUILDING_WAREHOUSE_00,
+  GOOD_COIN,
+  GOOD_IRON,
+  GOOD_WOOD,
+  VEHICLE_HANDCART,
+  VEHICLE_SHIP_BIG,
+} from '@open-northland/content/catalog/ids/index';
+import {
   components,
   type MissionScript,
   playerCommand,
@@ -6,14 +14,6 @@ import {
   SUCCESSFUL_IF,
   TICKS_PER_SECOND,
 } from '@open-northland/sim';
-import {
-  BUILDING_WAREHOUSE_00,
-  GOOD_COIN,
-  GOOD_IRON,
-  GOOD_WOOD,
-  VEHICLE_HANDCART,
-  VEHICLE_SHIP_BIG,
-} from '../../catalog/ids/index.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import { placeBuiltSandboxBuilding } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';

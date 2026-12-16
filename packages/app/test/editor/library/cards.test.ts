@@ -1,12 +1,12 @@
-import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
-import { describe, expect, it } from 'vitest';
 import {
   INSTALLED_MAP_RECORD_VERSION,
   type InstalledMapRecord,
-} from '../../../src/content/map-source/installed.js';
-import { createInstalledMapStore, type StoredInventory } from '../../../src/content/map-source/store.js';
+} from '@open-northland/content/map-source/installed';
+import { createInstalledMapStore, type StoredInventory } from '@open-northland/content/map-source/store';
+import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
+import { describe, expect, it } from 'vitest';
+import { memoryInstalledStorage } from '../../../../content/test/support/catalog-maps.js';
 import { BIN_KEEPS_DAYS, libraryShelf, shownCards } from '../../../src/editor/library/cards.js';
-import { memoryInstalledStorage } from '../../support/catalog-maps.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.parse('2026-11-27T10:00:00Z');

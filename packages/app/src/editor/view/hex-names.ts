@@ -1,16 +1,16 @@
-import type { ChestKind, ContentSet, LoweredMapScript } from '@open-northland/data';
-import { bcp47Tag, formatMessage, messages } from '@open-northland/i18n';
-import { type GroundPatterns, type MaterialTable, nodeMaterial } from '@open-northland/map-format';
-import { entityById, type WorldSnapshot } from '@open-northland/sim';
-import type { UiString } from '../../content/gui/gfx.js';
+import type { UiString } from '@open-northland/content/gui/gfx';
 import {
   buildingLabelsFromContent,
   chestName,
   creatureName,
   goodLabel,
   resourceName,
-} from '../../content/labels.js';
-import { contentLookups } from '../../content/lookups.js';
+} from '@open-northland/content/labels';
+import { contentLookups } from '@open-northland/content/lookups';
+import type { ChestKind, ContentSet, LoweredMapScript } from '@open-northland/data';
+import { bcp47Tag, formatMessage, messages } from '@open-northland/i18n';
+import { type GroundPatterns, type MaterialTable, nodeMaterial } from '@open-northland/map-format';
+import { entityById, type WorldSnapshot } from '@open-northland/sim';
 import { playerColour } from '../../game/map/roster.js';
 import {
   chestContentsOf,

@@ -1,6 +1,6 @@
+import { PLAYER_SWATCH_COLORS } from '@open-northland/content/catalog/roster';
 import { createStaticPictures, showPicture } from '@open-northland/ui/static-picture';
 import { uiFoundationArt } from '@open-northland/ui/ui-foundation';
-import { PLAYER_SWATCH_COLORS } from '../../../catalog/roster.js';
 import { teamColour } from '../../../view/accessibility/team-colour.js';
 import type { NoticeGlyph } from '../../tool-panel/messages/cards.js';
 

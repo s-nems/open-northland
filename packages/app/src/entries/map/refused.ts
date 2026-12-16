@@ -1,7 +1,7 @@
+import type { RefusalDiagnosis } from '@open-northland/content/map/refusal-diagnosis';
 import { messages } from '@open-northland/i18n';
 import { diag } from '@open-northland/platform/log';
 import { menuSearch } from '@open-northland/platform/url-params';
-import type { RefusalDiagnosis } from '../../content/map/refusal-diagnosis.js';
 import { swapToEntry } from '../../launch.js';
 import { type BootNoticeAction, dismissBootProgress, mountBootNotice } from '../../view/boot/progress.js';
 import { releaseDocument } from '../../view/platform/navigation-guard.js';

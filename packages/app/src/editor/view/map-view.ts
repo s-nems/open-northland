@@ -1,3 +1,5 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { installedMapStore } from '@open-northland/content/map-source/index';
 import type { MapText, NodeBox, SubMapId } from '@open-northland/data';
 import { type MapModel, scopeOf } from '@open-northland/editor/model';
 import { bcp47Tag, currentLocale, mapTextLanguage } from '@open-northland/i18n';
@@ -7,8 +9,6 @@ import { createWindowPixiApp } from '@open-northland/render';
 import { displayViewOf, uiScaleFor } from '@open-northland/ui/layout/ui-scale';
 import { mountHudDomRoot } from '@open-northland/ui/root';
 import { type Application, TexturePool } from 'pixi.js';
-import type { ContentIr } from '../../content/ir/rows.js';
-import { installedMapStore } from '../../content/map-source/index.js';
 import { createGoodIconPainter } from '../../hud/dom/good-art.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { presentationPack } from '../../presentation/pack.js';

@@ -1,8 +1,8 @@
 import { components, exportSaveGame, restoreSimulation, SUCCESSFUL_IF, systems } from '@open-northland/sim';
 import { expect, it } from 'vitest';
+import { authoredMap } from '../../../../content/test/support/world-maps.js';
 import { resolveAuthoredPlacements, runAuthoredMap } from '../../../src/game/world/index.js';
 import { AUTHORED_ROWS } from '../../support/authored-entities.js';
-import { authoredMap } from '../../support/world-maps.js';
 
 const PLAYER = 0;
 const POINT = { hx: 3, hy: 5 };

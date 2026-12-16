@@ -1,3 +1,4 @@
+import type { BobSeqRow } from '@open-northland/content/ir/rows';
 import {
   clipDirs,
   GALLERY_DIRS,
@@ -7,7 +8,6 @@ import {
   type SpriteAtlas,
   type SpriteLayer,
 } from '@open-northland/render';
-import type { BobSeqRow } from '../../content/ir/rows.js';
 import { characterLabel, headLabel, pickWalkRow, type VikingCharacter } from './characters.js';
 
 /**

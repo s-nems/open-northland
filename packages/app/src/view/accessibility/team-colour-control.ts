@@ -2,8 +2,8 @@ import {
   enhancePlayerColor,
   TEAM_COLOR_STRENGTH_MAX,
   TEAM_COLOR_STRENGTH_MIN,
-} from '../../catalog/player-color.js';
-import { PLAYER_SWATCH_COLORS } from '../../catalog/roster.js';
+} from '@open-northland/content/catalog/player-color';
+import { PLAYER_SWATCH_COLORS } from '@open-northland/content/catalog/roster';
 import { sliderControl } from '../settings/controls.js';
 
 /** The preview shows the original's ten player colours; the later slots are this project's additions. */

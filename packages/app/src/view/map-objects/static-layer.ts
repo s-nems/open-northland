@@ -1,6 +1,6 @@
+import { forEachPlacement } from '@open-northland/content/map/placements';
 import type { Sight } from '@open-northland/render';
 import { type Entity, entityById, type SimEvent, type WorldSnapshot } from '@open-northland/sim';
-import { forEachPlacement } from '../../content/map/placements.js';
 import type { HouseLooks } from '../../game/snapshot/index.js';
 import { bindFootprintClearing } from './footprint-clearing.js';
 import {

@@ -1,6 +1,6 @@
+import { WONDERS } from '@open-northland/content/catalog/wonders';
 import { defaultLook } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { WONDERS } from '../../../src/catalog/wonders.js';
 import { hasRealIr, rawIrUnderTest } from '../helpers.js';
 
 interface WonderIr {

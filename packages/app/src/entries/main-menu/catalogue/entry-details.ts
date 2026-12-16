@@ -1,5 +1,5 @@
+import { fetchCatalogEntry } from '@open-northland/content/map-source/index';
 import type { CatalogEntry } from '@open-northland/data';
-import { fetchCatalogEntry } from '../../../content/map-source/index.js';
 import { errorText } from '../../../diag/error-text.js';
 
 /** Selection requests are cancellable; only completed detail entries are cached for this view. */

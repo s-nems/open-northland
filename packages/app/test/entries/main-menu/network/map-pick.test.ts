@@ -1,7 +1,7 @@
+import { mapItem } from '@open-northland/content/map-source/listing';
 import { describe, expect, it } from 'vitest';
-import { mapItem } from '../../../../src/content/map-source/listing.js';
+import { TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
 import { cardMapOf } from '../../../../src/entries/main-menu/network/map-pick.js';
-import { TINY_FINGERPRINT } from '../../../support/catalog-maps.js';
 
 const map = (id: string) => mapItem({ id, name: { pol: id }, fingerprint: TINY_FINGERPRINT, minimap: false });
 const draft = (id: string) => ({ ...map(id), refused: { kind: 'newer', release: '0.9.0' } as const });

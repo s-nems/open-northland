@@ -1,8 +1,7 @@
-import { type BuildingFootprint, DEFAULT_RECIPE_TICKS, type PrayerSite } from '@open-northland/data';
-import { VIKING_BUILDINGS, type VikingBuilding } from '../../catalog/buildings.js';
-import { shelterCapacityFor } from '../../catalog/defence.js';
-import { approximateFootprint } from '../../catalog/footprints.js';
-import { STORABLE_EXTENDED_GOODS } from '../../catalog/goods.js';
+import { VIKING_BUILDINGS, type VikingBuilding } from '@open-northland/content/catalog/buildings';
+import { shelterCapacityFor } from '@open-northland/content/catalog/defence';
+import { approximateFootprint } from '@open-northland/content/catalog/footprints';
+import { STORABLE_EXTENDED_GOODS } from '@open-northland/content/catalog/goods';
 import {
   BUILDING_ANIMAL_FARM,
   BUILDING_BAKERY,
@@ -73,8 +72,9 @@ import {
   VEHICLE_HANDCART,
   VEHICLE_SHIP_BIG,
   VEHICLE_SHIP_SMALL,
-} from '../../catalog/ids/index.js';
-import { JOB_COLLECTOR } from '../../catalog/jobs.js';
+} from '@open-northland/content/catalog/ids/index';
+import { JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
+import { type BuildingFootprint, DEFAULT_RECIPE_TICKS, type PrayerSite } from '@open-northland/data';
 import { buildingConstructionCost, buildingHitpoints, buildingUpgradeTarget } from './construction.js';
 import type { SandboxContentExtras } from './content/types.js';
 import { workerSlotsFor } from './worker-slots.js';

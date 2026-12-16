@@ -1,5 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import type { GuiStrings } from '@open-northland/content/gui/gfx';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { mapContentNamesOf } from '@open-northland/content/map/content-names';
+import { mapGroundRows } from '@open-northland/content/map/ground';
 import { type ContentSet, LANGUAGES, type Language, type SubMapId } from '@open-northland/data';
 import { type CheckContent, headquartersKeys, housesInWater, mapChecks } from '@open-northland/editor/check';
 import { createHistory, type History } from '@open-northland/editor/history';
@@ -10,10 +14,6 @@ import type { ToolReply } from '@open-northland/editor-agent/tools';
 import { callTool } from '@open-northland/editor-agent/tools';
 import { groundTable, type MapContentNames } from '@open-northland/map-format';
 import { systems } from '@open-northland/sim';
-import type { GuiStrings } from '../../../src/content/gui/gfx.js';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
-import { mapGroundRows } from '../../../src/content/map/ground.js';
 import { englishNames, otherNames } from '../../../src/editor/agent/english-names.js';
 import { objectKinds } from '../../../src/editor/agent/object-kinds.js';
 import {

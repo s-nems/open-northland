@@ -1,6 +1,6 @@
+import { VEHICLE_CART_NO_OX, VEHICLE_OXCART } from '@open-northland/content/catalog/ids/index';
 import { components } from '@open-northland/sim';
 import { expect, it } from 'vitest';
-import { VEHICLE_CART_NO_OX, VEHICLE_OXCART } from '../../../src/catalog/ids/index.js';
 import { createSceneSim } from '../../../src/scenes/runtime.js';
 import { vehicleOxYardScene } from '../../../src/scenes/vehicles/vehicle-ox-yard.js';
 import { sceneAcceptance } from '../scene-case.js';

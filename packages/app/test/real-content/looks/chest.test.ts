@@ -1,12 +1,12 @@
-import { describe, expect, it } from 'vitest';
-import { OPEN_CHEST_ATOMIC } from '../../../src/catalog/atomics.js';
-import type { WorldTribes } from '../../../src/catalog/civilizations.js';
-import { JOB_DRUID } from '../../../src/catalog/jobs.js';
+import { OPEN_CHEST_ATOMIC } from '@open-northland/content/catalog/atomics';
+import type { WorldTribes } from '@open-northland/content/catalog/civilizations';
+import { JOB_DRUID } from '@open-northland/content/catalog/jobs';
 import {
   ADULT_CHARACTER_BY_JOB,
   CHARACTER_SPEC_ENTRIES,
   type CharacterSpecId,
-} from '../../../src/content/settler-gfx/index.js';
+} from '@open-northland/content/settler-gfx/index';
+import { describe, expect, it } from 'vitest';
 import { characterTablesUnderTest, hasRealIr } from '../helpers.js';
 
 /**

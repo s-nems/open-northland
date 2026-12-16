@@ -1,5 +1,4 @@
-import type { VehicleType } from '@open-northland/data';
-import { ANIMAL_TRIBE_CATTLE } from '../../../../catalog/animal-tribes.js';
+import { ANIMAL_TRIBE_CATTLE } from '@open-northland/content/catalog/animal-tribes';
 import {
   GOOD_NONE,
   VEHICLE_CART_NO_OX,
@@ -9,14 +8,15 @@ import {
   VEHICLE_OXCART,
   VEHICLE_SHIP_BIG,
   VEHICLE_SHIP_SMALL,
-} from '../../../../catalog/ids/index.js';
+} from '@open-northland/content/catalog/ids/index';
 import {
   JOB_CARRIER,
   JOB_HEROINE_BOW,
   JOB_SOLDIER_UNARMED,
   JOB_TRADER,
   JOB_WOMAN,
-} from '../../../../catalog/jobs.js';
+} from '@open-northland/content/catalog/jobs';
+import type { VehicleType } from '@open-northland/data';
 
 /**
  * The six `vehicletypes.ini` records with their extracted slot, size, door and pool values

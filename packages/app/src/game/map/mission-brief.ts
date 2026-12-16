@@ -1,3 +1,8 @@
+import {
+  COUNT_PLACEHOLDER,
+  localizedMapTextWithLang,
+  withFirstPlaceholder,
+} from '@open-northland/content/map/strings';
 import type { MapTextLanguage } from '@open-northland/data';
 import {
   type BookBlock,
@@ -13,11 +18,6 @@ import {
   type MissionStatus,
   SUCCESSFUL_IF,
 } from '@open-northland/sim';
-import {
-  COUNT_PLACEHOLDER,
-  localizedMapTextWithLang,
-  withFirstPlaceholder,
-} from '../../content/map/strings.js';
 import { secondsLeft, withCountdown } from './countdown.js';
 
 /**

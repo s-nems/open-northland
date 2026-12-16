@@ -1,4 +1,14 @@
 import type { UiCue } from '@open-northland/audio';
+import { canonicalJobType } from '@open-northland/content/catalog/ids/index';
+import { professionDefForJob } from '@open-northland/content/catalog/professions';
+import {
+  type GuiStrings,
+  hypertextPictureUrl,
+  loadGuiHistory,
+  loadGuiStrings,
+  type UiString,
+  uiStringLookup,
+} from '@open-northland/content/gui/gfx';
 import type { HypertextBook } from '@open-northland/data';
 import { messages, professionLabel } from '@open-northland/i18n';
 import type { HudModel, MapViewFrame, MapViewTarget, SpriteSheet, TargetMark } from '@open-northland/render';
@@ -17,16 +27,6 @@ import { ACTION_ART_PX, paintedIcon, RESIDENTS_TOKEN } from '@open-northland/ui/
 import { type KeyBindings, keyDisplayLabel } from '@open-northland/ui/keybindings';
 import { minimapReserve } from '@open-northland/ui/layout/minimap-reserve';
 import { planeSize } from '@open-northland/ui/layout/plane-size';
-import { canonicalJobType } from '../../catalog/ids/index.js';
-import { professionDefForJob } from '../../catalog/professions.js';
-import {
-  type GuiStrings,
-  hypertextPictureUrl,
-  loadGuiHistory,
-  loadGuiStrings,
-  type UiString,
-  uiStringLookup,
-} from '../../content/gui/gfx.js';
 import type { MissionInfoRow } from '../../game/map/info-lines.js';
 import type { MissionBriefingAnswer, MissionReader } from '../../game/map/mission-brief.js';
 import type { ObserverSeatEntry } from '../../game/match/observer-seats.js';

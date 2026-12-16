@@ -1,7 +1,7 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { BUILDING_HOME_00 } from '@open-northland/content/catalog/ids/index';
+import { JOB_BUILDER } from '@open-northland/content/catalog/jobs';
 import { cellAnchorNode, components, type Entity, type Simulation, setupCommand } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { BUILDING_HOME_00 } from '../../catalog/ids/index.js';
-import { JOB_BUILDER } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
   ARMED,

@@ -4,6 +4,8 @@ import {
   MUSIC_VARIANTS,
   type MusicManifest,
 } from '@open-northland/audio';
+import { loadMusicManifest } from '@open-northland/content/audio/music';
+import { contentUrl } from '@open-northland/content/url';
 import {
   type AssetId,
   type LogicSound,
@@ -23,8 +25,6 @@ import {
   setTip,
   write,
 } from '@open-northland/ui/parts/dom';
-import { loadMusicManifest } from '../../content/audio/music.js';
-import { contentUrl } from '../../content/url.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { SHELL_GLYPH } from './glyphs.js';
 

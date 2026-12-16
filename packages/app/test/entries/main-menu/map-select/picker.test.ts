@@ -1,15 +1,16 @@
 // @vitest-environment jsdom
+
+import type { MapSource } from '@open-northland/content/map-source/index';
+import * as sources from '@open-northland/content/map-source/index';
+import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import type { MapsIndexEntry } from '@open-northland/data';
 import { setActiveLocale } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MapSource } from '../../../../src/content/map-source/index.js';
-import * as sources from '../../../../src/content/map-source/index.js';
-import type { MapSelectItem } from '../../../../src/content/map-source/listing.js';
+import { TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
 import { initialMapSelectMemory } from '../../../../src/entries/main-menu/map-select/model.js';
 import { mapPicker } from '../../../../src/entries/main-menu/map-select/picker.js';
 import { updateSettings } from '../../../../src/entries/main-menu/settings/state.js';
 import { mapTextTranslator } from '../../../../src/map-translation/engine.js';
-import { TINY_FINGERPRINT } from '../../../support/catalog-maps.js';
 
 /** The sources the picker lists. A spy, not `vi.mock`: another file may have loaded the module first. */
 const listed = { sources: [] as MapSource[] };

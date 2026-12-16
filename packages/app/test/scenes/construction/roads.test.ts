@@ -1,6 +1,6 @@
+import { JOB_CARRIER } from '@open-northland/content/catalog/jobs';
 import { components, systems } from '@open-northland/sim';
 import { expect, it } from 'vitest';
-import { JOB_CARRIER } from '../../../src/catalog/jobs.js';
 import { ROADS_RUN_TICKS, roadsScene } from '../../../src/scenes/construction/roads.js';
 import { createSceneSim } from '../../../src/scenes/runtime.js';
 import { sceneAcceptance } from '../scene-case.js';

@@ -1,5 +1,5 @@
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import { describe, expect, it } from 'vitest';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { buildingPicture } from '../../../src/hud/knowledge/picture.js';
 
 const VIKING = 1;

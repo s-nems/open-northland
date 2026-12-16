@@ -3,12 +3,12 @@ import { StaleContentError } from '@open-northland/data';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ realContent: vi.fn() }));
-vi.mock('../../../../src/content/real-content.js', () => ({
+vi.mock('@open-northland/content/real-content', () => ({
   loadRuntimeRealContent: mocks.realContent,
   logRealContentGaps: () => undefined,
 }));
-vi.mock('../../../../src/content/gui/gfx.js', () => ({ loadGuiStrings: async () => null }));
-vi.mock('../../../../src/content/gui/personal-names.js', () => ({
+vi.mock('@open-northland/content/gui/gfx', () => ({ loadGuiStrings: async () => null }));
+vi.mock('@open-northland/content/gui/personal-names', () => ({
   installPersonalNames: async () => undefined,
 }));
 

@@ -1,5 +1,5 @@
+import { isSoldierJob, professionDefForJob } from '@open-northland/content/catalog/professions';
 import { entityById, type HalfCellNode, type SimEvent, type WorldSnapshot } from '@open-northland/sim';
-import { isSoldierJob, professionDefForJob } from '../../../catalog/professions.js';
 import {
   isBuilding,
   isFemale,

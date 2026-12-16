@@ -1,7 +1,7 @@
+import { grassTerrain, VIKING } from '@open-northland/content/catalog/buildings';
+import { JOB_BUILDER } from '@open-northland/content/catalog/jobs';
 import { cellAnchorNode, components, type Simulation, systems } from '@open-northland/sim';
 import { expect, it } from 'vitest';
-import { grassTerrain, VIKING } from '../../../src/catalog/buildings.js';
-import { JOB_BUILDER } from '../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../../src/game/rules.js';
 import { enqueuePlacements } from '../../../src/game/world/build.js';
 import { createSceneWorld } from '../../../src/scenes/runtime.js';

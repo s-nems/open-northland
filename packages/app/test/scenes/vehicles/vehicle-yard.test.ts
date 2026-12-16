@@ -1,6 +1,6 @@
+import { BUILDING_HANDCART_YARD, VEHICLE_HANDCART } from '@open-northland/content/catalog/ids/index';
 import { components } from '@open-northland/sim';
 import { expect, it } from 'vitest';
-import { BUILDING_HANDCART_YARD, VEHICLE_HANDCART } from '../../../src/catalog/ids/index.js';
 import { createSceneSim } from '../../../src/scenes/runtime.js';
 import { vehicleYardScene } from '../../../src/scenes/vehicles/vehicle-yard.js';
 import { sceneAcceptance } from '../scene-case.js';

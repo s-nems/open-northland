@@ -1,3 +1,6 @@
+import { GRASS } from '@open-northland/content/catalog/buildings';
+import { JOB_SCOUT } from '@open-northland/content/catalog/jobs';
+import { TERRAIN_IMPASSABLE } from '@open-northland/content/catalog/terrain';
 import {
   type CellTerrainMap,
   components,
@@ -7,9 +10,6 @@ import {
   type Simulation,
   systems,
 } from '@open-northland/sim';
-import { GRASS } from '../../catalog/buildings.js';
-import { JOB_SCOUT } from '../../catalog/jobs.js';
-import { TERRAIN_IMPASSABLE } from '../../catalog/terrain.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import { spawnSettlerDirect } from '../../game/sandbox/index.js';
 import { createSceneSim } from '../runtime.js';

@@ -1,3 +1,4 @@
+import { JOB_IDLE } from '@open-northland/content/catalog/jobs';
 import {
   ATTACH_ROLE,
   contentJoins,
@@ -9,7 +10,6 @@ import {
 } from '@open-northland/data';
 import { ofNoPeople } from '@open-northland/map-format';
 import { components, type SettlerEquipment, type TerrainMap } from '@open-northland/sim';
-import { JOB_IDLE } from '../../catalog/jobs.js';
 import { type AuthoredWorldRows, authoredHouses } from './authored-houses.js';
 
 function anchorKey(hx: number, hy: number): string {

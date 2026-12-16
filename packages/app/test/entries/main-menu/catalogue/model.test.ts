@@ -1,11 +1,16 @@
+import {
+  INSTALLED_MAP_RECORD_VERSION,
+  type InstalledMapRecord,
+} from '@open-northland/content/map-source/index';
 import type { CatalogConvertedMap, CatalogEntry, MapTextLanguage } from '@open-northland/data';
 import { catalogBrowseEntry } from '@open-northland/data';
 import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import {
-  INSTALLED_MAP_RECORD_VERSION,
-  type InstalledMapRecord,
-} from '../../../../src/content/map-source/index.js';
+  catalogEntry,
+  MENU_PICTURE,
+  TINY_CATALOG_FINGERPRINT,
+} from '../../../../../content/test/support/catalog-maps.js';
 import { languageCodes } from '../../../../src/entries/main-menu/catalogue/card.js';
 import { titleKey } from '../../../../src/entries/main-menu/catalogue/fold.js';
 import {
@@ -32,7 +37,6 @@ import {
   PROLIFIC_AUTHOR_MIN_MAPS,
   queryRows,
 } from '../../../../src/entries/main-menu/catalogue/query.js';
-import { catalogEntry, MENU_PICTURE, TINY_CATALOG_FINGERPRINT } from '../../../support/catalog-maps.js';
 import { seats } from '../../../support/mock-catalogue-api.js';
 
 const catalogueRow = (

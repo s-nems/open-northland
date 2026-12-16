@@ -1,4 +1,6 @@
 import type { UiCue, VoiceCall } from '@open-northland/audio';
+import type { PickerEntry } from '@open-northland/content/catalog/professions';
+import type { UiString } from '@open-northland/content/gui/gfx';
 import type { ContentSet, EquipCategory } from '@open-northland/data';
 import type {
   Camera,
@@ -31,8 +33,6 @@ import type {
 } from '@open-northland/sim';
 import type { KeyBindings } from '@open-northland/ui/keybindings';
 import type { Application } from 'pixi.js';
-import type { PickerEntry } from '../../catalog/professions.js';
-import type { UiString } from '../../content/gui/gfx.js';
 import type { ViewerSeat } from '../../game/viewer-seat.js';
 import type { CameraGestures } from '../../hud/camera-gestures.js';
 import type { PortraitBox, UnitPanelModelContext } from '../../hud/details-panel/index.js';

@@ -1,3 +1,29 @@
+import { readMapFiles } from '@open-northland/content/map/documents';
+import {
+  loadMapMeta,
+  loadMapTexts,
+  loadScriptDocument,
+  loadTerrainMap,
+} from '@open-northland/content/map/loader';
+import {
+  holdsEditorDocument,
+  INSTALLED_MAP_RECORD_VERSION,
+  type InstalledMapRecord,
+} from '@open-northland/content/map-source/installed';
+import { rebuiltListing } from '@open-northland/content/map-source/relist';
+import { createMapSourceRegistry } from '@open-northland/content/map-source/sources';
+import { browserInstalledMapStorage } from '@open-northland/content/map-source/storage';
+import {
+  createInstalledMapStore,
+  type InstalledMapStore,
+  type InstalledMapStoreOptions,
+} from '@open-northland/content/map-source/store';
+import {
+  loadVerifiedMapDocuments,
+  rawVerifiedMapDocuments,
+  roomCopyRefusal,
+  verifyMapDocuments,
+} from '@open-northland/content/transfer/documents';
 import { openMapModel } from '@open-northland/editor/model';
 import {
   documentOfSuffix,
@@ -21,32 +47,6 @@ import {
   REHEARSAL_STEP,
   rehearsalTexts,
 } from '../../../../map-format/test/support/rehearsal-format.js';
-import { readMapFiles } from '../../../src/content/map/documents.js';
-import {
-  loadMapMeta,
-  loadMapTexts,
-  loadScriptDocument,
-  loadTerrainMap,
-} from '../../../src/content/map/loader.js';
-import {
-  holdsEditorDocument,
-  INSTALLED_MAP_RECORD_VERSION,
-  type InstalledMapRecord,
-} from '../../../src/content/map-source/installed.js';
-import { rebuiltListing } from '../../../src/content/map-source/relist.js';
-import { createMapSourceRegistry } from '../../../src/content/map-source/sources.js';
-import { browserInstalledMapStorage } from '../../../src/content/map-source/storage.js';
-import {
-  createInstalledMapStore,
-  type InstalledMapStore,
-  type InstalledMapStoreOptions,
-} from '../../../src/content/map-source/store.js';
-import {
-  loadVerifiedMapDocuments,
-  rawVerifiedMapDocuments,
-  roomCopyRefusal,
-  verifyMapDocuments,
-} from '../../../src/content/transfer/documents.js';
 import { storedMapZip } from '../../../src/editor/library/zip.js';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';
 import { createMapSaver } from '../../../src/editor/save/saver.js';

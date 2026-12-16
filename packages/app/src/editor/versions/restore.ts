@@ -1,3 +1,11 @@
+import { mapAssetsProblem } from '@open-northland/content/map-source/asset-check';
+import {
+  type CheckedStage,
+  checkedStage,
+  InstalledMapChangedError,
+  inBin,
+  MapStorageFullError,
+} from '@open-northland/content/map-source/installed';
 import type { AssetId } from '@open-northland/data';
 import { restoredIdentity, type SaveStamp, saveMap } from '@open-northland/editor/io';
 import { editableMeta, openMapModel, readEditorDocument } from '@open-northland/editor/model';
@@ -16,14 +24,6 @@ import {
 } from '@open-northland/map-format';
 import type { VersionKind } from '@open-northland/map-import/map-versions';
 import { type MapZipRefusal, readMapZip } from '@open-northland/map-import/map-zip';
-import { mapAssetsProblem } from '../../content/map-source/asset-check.js';
-import {
-  type CheckedStage,
-  checkedStage,
-  InstalledMapChangedError,
-  inBin,
-  MapStorageFullError,
-} from '../../content/map-source/installed.js';
 import type { ImportInto } from '../library/zip.js';
 import { editorRecord, savedFiles } from '../save/record.js';
 import { makeVersion } from './make.js';

@@ -1,9 +1,9 @@
+import { rebaseSlotJob } from '@open-northland/content/catalog/ids/index';
+import { inHouseProgramLookup, sequencesFor } from '@open-northland/content/ir/joins';
+import { BODY_IMAGELIB, type ContentIr } from '@open-northland/content/ir/rows';
+import { CHARACTER_SPECS, characterBinding } from '@open-northland/content/settler-gfx/index';
 import { subClipKey } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
-import { rebaseSlotJob } from '../../../src/catalog/ids/index.js';
-import { inHouseProgramLookup, sequencesFor } from '../../../src/content/ir/joins.js';
-import { BODY_IMAGELIB, type ContentIr } from '../../../src/content/ir/rows.js';
-import { CHARACTER_SPECS, characterBinding } from '../../../src/content/settler-gfx/index.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
 
 /**

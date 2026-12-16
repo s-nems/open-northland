@@ -1,9 +1,9 @@
+import { GRASS } from '@open-northland/content/catalog/buildings';
 import { components } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { GRASS } from '../../../src/catalog/buildings.js';
+import { authoredMap, meadowMap, mixedGrid } from '../../../../content/test/support/world-maps.js';
 import { runAuthoredMap, runBareMap, terrainSceneFor } from '../../../src/game/world/index.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS, UNKNOWN_HOUSE } from '../../support/authored-entities.js';
-import { authoredMap, meadowMap, mixedGrid } from '../../support/world-maps.js';
 
 /**
  * The three worlds a playable entry can land on - the demo strip, a bare imported map, and a map's

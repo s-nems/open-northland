@@ -24,6 +24,7 @@
     "node-unrar-js": "2.0.2"
   },
   "devDependencies": {
+    "@open-northland/content": "*",
     "@types/node": "^26.6.11"
   }
 }

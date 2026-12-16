@@ -1,5 +1,5 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { describe, expect, it } from 'vitest';
-import { grassTerrain } from '../../../src/catalog/buildings.js';
 import { sandboxContent } from '../../../src/game/sandbox/index.js';
 
 /**

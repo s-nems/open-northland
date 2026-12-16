@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
+import * as irLoad from '@open-northland/content/ir/load';
+import type { LocalMapInput } from '@open-northland/content/local-import/input';
+import * as names from '@open-northland/content/map/content-names';
 import { currentLocale } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import * as irLoad from '../../../src/content/ir/load.js';
-import type { LocalMapInput } from '../../../src/content/local-import/input.js';
-import * as names from '../../../src/content/map/content-names.js';
 import * as library from '../../../src/editor/library/client.js';
 import type { HeldMap } from '../../../src/editor/library/protocol.js';
 import { loadOwnMapFromMenu } from '../../../src/editor/map-file/menu-import.js';

@@ -31,8 +31,11 @@ const RELAY_ENTRY = 'src/entries/relay.ts';
 /** The entries whose first download this test bounds. */
 const FIRST_DOWNLOAD_ENTRIES = [MENU_ENTRY, MAP_ENTRY, RELAY_ENTRY];
 /** The JavaScript Ogg Opus decoder, a chunk of its own fetched only where a browser decodes no Ogg Opus. */
-const OPUS_DECODER_ENTRY = 'src/content/audio/opus-decoder.ts';
-const OPUS_DECODER_SOURCES = [`${APP}${OPUS_DECODER_ENTRY}`, 'packages/formats/src/audio/opus.ts'];
+const OPUS_DECODER_ENTRY = '../content/src/audio/opus-decoder.ts';
+const OPUS_DECODER_SOURCES = [
+  'packages/content/src/audio/opus-decoder.ts',
+  'packages/formats/src/audio/opus.ts',
+];
 const EDITOR_ENTRY = 'src/entries/editor.ts';
 const EDITOR_DIR = 'src/editor/';
 /** The editor entry, its catalogue and the editor package, which the app bundles into the editor's own

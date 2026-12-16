@@ -1,7 +1,7 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { BUILDING_BARRACKS } from '@open-northland/content/catalog/ids/index';
+import { JOB_CIVILIST, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import { components, type Simulation, systems, TICKS_PER_SECOND } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { BUILDING_BARRACKS } from '../../catalog/ids/index.js';
-import { JOB_CIVILIST, JOB_SOLDIER } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import {
   CIVILIAN,

@@ -1,7 +1,7 @@
+import { type GuiArt, makeGuiSprite } from '@open-northland/content/gui/art';
+import { type GuiFrameName, guiFrameIndex } from '@open-northland/content/gui/atlas-map';
 import { bakeToSprite, oversampleFor } from '@open-northland/render';
 import { type Application, Container } from 'pixi.js';
-import { type GuiArt, makeGuiSprite } from '../../../content/gui/art.js';
-import { type GuiFrameName, guiFrameIndex } from '../../../content/gui/atlas-map.js';
 
 /** Oversample bounds for the order discs: the floor keeps the rim smooth at small scales, the cap
  *  bounds the page. */

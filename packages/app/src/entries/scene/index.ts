@@ -1,3 +1,10 @@
+import { buildingFootprints } from '@open-northland/content/ir/joins';
+import { loadIr } from '@open-northland/content/ir/load';
+import { groundMaterials } from '@open-northland/content/map/ground';
+import { loadMapGroundColours, NO_GROUND_COLOURS } from '@open-northland/content/map/minimap-ground';
+import { loadRealTerrain, MissingTerrainError } from '@open-northland/content/map/terrain';
+import { loadFellingClips } from '@open-northland/content/object-gfx/felling-clips';
+import { loadMapObjects, type MapObjectsData } from '@open-northland/content/object-gfx/objects';
 import { messages, sceneCopy, scenePages, sceneStrings } from '@open-northland/i18n';
 import { LockstepDriver, LoopbackTransport } from '@open-northland/lockstep';
 import { diag } from '@open-northland/platform/log';
@@ -9,13 +16,6 @@ import {
   terrainWorldBounds,
 } from '@open-northland/render';
 import { adminCommand, components, type Simulation } from '@open-northland/sim';
-import { buildingFootprints } from '../../content/ir/joins.js';
-import { loadIr } from '../../content/ir/load.js';
-import { groundMaterials } from '../../content/map/ground.js';
-import { loadMapGroundColours, NO_GROUND_COLOURS } from '../../content/map/minimap-ground.js';
-import { loadRealTerrain, MissingTerrainError } from '../../content/map/terrain.js';
-import { loadFellingClips } from '../../content/object-gfx/felling-clips.js';
-import { loadMapObjects, type MapObjectsData } from '../../content/object-gfx/objects.js';
 import { hashTraceFor, setDiagGameSession } from '../../diag/index.js';
 import type { MissionBriefSource } from '../../game/map/mission-brief.js';
 import { matchIsContested } from '../../game/match/participants.js';

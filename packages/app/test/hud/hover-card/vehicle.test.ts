@@ -1,8 +1,12 @@
+import {
+  VEHICLE_HANDCART,
+  VEHICLE_OXCART,
+  VEHICLE_SHIP_SMALL,
+} from '@open-northland/content/catalog/ids/index';
+import { playerSwatchHex } from '@open-northland/content/catalog/roster';
 import { messages } from '@open-northland/i18n';
 import type { Entity, Simulation, VehicleView } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { VEHICLE_HANDCART, VEHICLE_OXCART, VEHICLE_SHIP_SMALL } from '../../../src/catalog/ids/index.js';
-import { playerSwatchHex } from '../../../src/catalog/roster.js';
 import { HUMAN_PLAYER } from '../../../src/game/rules.js';
 import { fixedViewerSeat } from '../../../src/game/viewer-seat.js';
 import { type VehicleHoverContext, vehicleHoverModel } from '../../../src/hud/hover-card/vehicle.js';

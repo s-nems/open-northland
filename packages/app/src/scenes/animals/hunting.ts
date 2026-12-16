@@ -1,8 +1,8 @@
+import { ANIMAL_TRIBE_HARES, ANIMAL_TRIBE_SHEEP } from '@open-northland/content/catalog/animal-tribes';
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { HUNTER_GENERAL_XP_TRACK } from '@open-northland/content/catalog/hunting';
+import { JOB_HUNTER } from '@open-northland/content/catalog/jobs';
 import { cellAnchorNode, components, type Entity, type Simulation, systems } from '@open-northland/sim';
-import { ANIMAL_TRIBE_HARES, ANIMAL_TRIBE_SHEEP } from '../../catalog/animal-tribes.js';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { HUNTER_GENERAL_XP_TRACK } from '../../catalog/hunting.js';
-import { JOB_HUNTER } from '../../catalog/jobs.js';
 import { buildSandboxAnimals } from '../../game/sandbox/content/catalog/animals.js';
 import { spawnSandboxSettler } from '../../game/sandbox/index.js';
 import { createSceneSim } from '../runtime.js';

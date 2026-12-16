@@ -15,7 +15,7 @@ packages/desktop/dist-native/
 # Generated intermediate content - DERIVED FROM COPYRIGHTED GAME DATA.
 # Never commit.
 # Anchored to the repo root (leading slash) so it ONLY ignores the top-level game-asset output,
-# NOT source directories that happen to be named `content` (e.g. packages/app/src/content/).
+# NOT source directories that happen to be named `content` (e.g. packages/content/).
 /content/
 !/content/.gitkeep
 

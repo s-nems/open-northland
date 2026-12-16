@@ -1,6 +1,6 @@
+import type { BuildingBobRow, ContentIr } from '@open-northland/content/ir/rows';
 import type { SpriteLayer, TextureSource } from '@open-northland/render';
 import { describe, expect, it, vi } from 'vitest';
-import type { BuildingBobRow, ContentIr } from '../../../src/content/ir/rows.js';
 
 /**
  * The building sheet loads the pages of the looks a world draws, binds each look over the pages that
@@ -17,7 +17,7 @@ const HOME_01 = 3;
 /** Which layers the stub serves; anything else 404s the way an undecoded page does. */
 const served = vi.hoisted(() => ({ layers: new Set<string>() }));
 
-vi.mock('../../../src/content/ir/load.js', async () => {
+vi.mock('@open-northland/content/ir/load', async () => {
   class MissingAtlasError extends Error {}
   return {
     MissingAtlasError,
@@ -34,7 +34,7 @@ vi.mock('../../../src/content/ir/load.js', async () => {
 // Test files share one module registry, so the fake above only reaches the sheet loader when that
 // module is imported into a registry cleared of the real IR loader.
 vi.resetModules();
-const { loadBuildingSheet } = await import('../../../src/content/sprite-sheet/buildings.js');
+const { loadBuildingSheet } = await import('@open-northland/content/sprite-sheet/buildings');
 const { sandboxContent } = await import('../../../src/game/sandbox/index.js');
 
 const content = sandboxContent();

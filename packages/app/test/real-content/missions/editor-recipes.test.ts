@@ -1,5 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { mapContentNamesOf } from '@open-northland/content/map/content-names';
+import { lowerMapTerrain } from '@open-northland/content/map/ground';
+import { loadMapScript, loadTerrainMap } from '@open-northland/content/map/loader';
+import { MAX_INSTALLED_MAP_BYTES } from '@open-northland/content/map-source/installed';
+import { createMapSourceRegistry } from '@open-northland/content/map-source/sources';
 import {
   HALF_CELLS_PER_CELL,
   hexDistanceBetween,
@@ -35,12 +41,6 @@ import { idNumber, loweringRowsOf, seatTribes } from '@open-northland/map-format
 import { components, FOG_STATE, type Simulation, systems } from '@open-northland/sim';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
-import { lowerMapTerrain } from '../../../src/content/map/ground.js';
-import { loadMapScript, loadTerrainMap } from '../../../src/content/map/loader.js';
-import { MAX_INSTALLED_MAP_BYTES } from '../../../src/content/map-source/installed.js';
-import { createMapSourceRegistry } from '../../../src/content/map-source/sources.js';
 import { openMapForEditing } from '../../../src/editor/save/open.js';
 import { createMapSaver } from '../../../src/editor/save/saver.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
@@ -79,9 +79,9 @@ import {
  * recipe promised.
  */
 
-vi.mock('../../../src/content/map-source/index.js', async (original) => {
+vi.mock('@open-northland/content/map-source/index', async (original) => {
   return {
-    ...(await original<typeof import('../../../src/content/map-source/index.js')>()),
+    ...(await original<typeof import('@open-northland/content/map-source/index')>()),
     findMapSource: async () => null,
     mapFetch: async () => servedContentFile,
     // A shipped map's store holds no editor's document.

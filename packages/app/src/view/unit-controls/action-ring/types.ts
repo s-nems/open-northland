@@ -1,11 +1,11 @@
 import type { UiCue } from '@open-northland/audio';
+import type { PickerEntry } from '@open-northland/content/catalog/professions';
+import type { UiString } from '@open-northland/content/gui/gfx';
 import type { ContentSet } from '@open-northland/data';
 import type { Camera } from '@open-northland/render';
 import type { WorldSnapshot } from '@open-northland/sim';
 import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
 import type { Application } from 'pixi.js';
-import type { PickerEntry } from '../../../catalog/professions.js';
-import type { UiString } from '../../../content/gui/gfx.js';
 import type { ActionOrderId } from '../../../hud/action-ring/index.js';
 import type { CameraGestures } from '../../../hud/camera-gestures.js';
 import type { HudControls } from '../../../hud/highlights.js';

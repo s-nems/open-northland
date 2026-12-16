@@ -1,4 +1,5 @@
 import type { UiCue } from '@open-northland/audio';
+import type { UiString } from '@open-northland/content/gui/gfx';
 import type { ContentSet, EquipCategory } from '@open-northland/data';
 import { compareLabels, formatMessage, goodName, messages } from '@open-northland/i18n';
 import {
@@ -13,7 +14,6 @@ import {
   type WorldSnapshot,
 } from '@open-northland/sim';
 import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
-import type { UiString } from '../../../content/gui/gfx.js';
 import { actionLabel } from '../../../hud/action-ring/labels.js';
 import type { CameraGestures } from '../../../hud/camera-gestures.js';
 import type { EquipSlotRef } from '../../../hud/details-panel/index.js';

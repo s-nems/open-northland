@@ -43,7 +43,7 @@ function loadOptional<T>(what: string, load: () => Promise<T>): Promise<T | null
 /** `locale`'s original tribe names; the authored ones stay when they fail to load. */
 async function loadTribeNames(locale: Locale): Promise<NameOverlay> {
   const names = await loadOptional('the original tribe names', async () =>
-    (await import('./content/gui/original-names.js')).originalTribeNameOverlay(locale),
+    (await import('@open-northland/content/gui/original-names')).originalTribeNameOverlay(locale),
   );
   return names ?? {};
 }

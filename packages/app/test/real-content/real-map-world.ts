@@ -1,5 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { lowerMapScript } from '@open-northland/content/map/loader';
 import {
   type AuthoredJoinRows,
   type ContentSet,
@@ -16,8 +18,6 @@ import {
   TextsDocument,
 } from '@open-northland/map-format';
 import type { SaveGame, Simulation } from '@open-northland/sim';
-import type { ContentIr } from '../../src/content/ir/rows.js';
-import { lowerMapScript } from '../../src/content/map/loader.js';
 import { matchParticipants, neverDiesSeats } from '../../src/game/match/participants.js';
 import { onOffParam } from '../../src/game/match/session-rules.js';
 import { mapIdParam, mapSession } from '../../src/game/match/session-url.js';

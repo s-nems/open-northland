@@ -1,3 +1,4 @@
+import { PLAYER_SWATCH_COLORS } from '@open-northland/content/catalog/roster';
 import type { LifeHeart } from '@open-northland/render';
 // The Pixi-free entry: the root barrel would drag Pixi into headless callers.
 import { isIndoorSettler, ONE } from '@open-northland/render/data';
@@ -12,7 +13,6 @@ import {
   type WorldSnapshot,
   walkLegReach,
 } from '@open-northland/sim';
-import { PLAYER_SWATCH_COLORS } from '../../catalog/roster.js';
 import {
   healthOf,
   isSettler,

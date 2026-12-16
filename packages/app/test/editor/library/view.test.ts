@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { File as NodeFile } from 'node:buffer';
+import type { LocalImportOptions } from '@open-northland/content/local-import/client';
+import type { LocalImportRequest } from '@open-northland/content/local-import/protocol';
+import { type MapsFolderListing, NO_MAPS_FOLDER } from '@open-northland/content/map-source/maps-folder';
+import { createInstalledMapStore, type InstalledMapStore } from '@open-northland/content/map-source/store';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT_NAMES } from '../../../../editor/test/fixtures/map.js';
 import { LOWERING } from '../../../../editor/test/io/support.js';
-import type { LocalImportOptions } from '../../../src/content/local-import/client.js';
-import type { LocalImportRequest } from '../../../src/content/local-import/protocol.js';
-import { type MapsFolderListing, NO_MAPS_FOLDER } from '../../../src/content/map-source/maps-folder.js';
-import { createInstalledMapStore, type InstalledMapStore } from '../../../src/content/map-source/store.js';
 import { BIN_KEEPS_DAYS } from '../../../src/editor/library/cards.js';
 import { createLibraryClient } from '../../../src/editor/library/client.js';
 import { createLibrary, type Library, type LibraryDeps } from '../../../src/editor/library/view.js';
@@ -26,13 +26,13 @@ import {
 import { libraryClientOver } from './support.js';
 
 // The game's local import, in this thread over the conversion rows of the tests, as no worker runs here.
-vi.mock('../../../src/content/local-import/view.js', async () => ({
+vi.mock('@open-northland/content/local-import/view', async () => ({
   loadMapConversionView: async () =>
     (await import('../../../../map-import/test/support/maps.js')).CONVERSION_VIEW,
 }));
-vi.mock('../../../src/content/local-import/client.js', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../../src/content/local-import/client.js')>();
-  const { prepareLocalImport } = await import('../../../src/content/local-import/convert.js');
+vi.mock('@open-northland/content/local-import/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@open-northland/content/local-import/client')>();
+  const { prepareLocalImport } = await import('@open-northland/content/local-import/convert');
   const { testOpus } = await import('../../../../map-import/test/support/opus.js');
   return {
     ...actual,

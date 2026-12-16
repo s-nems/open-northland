@@ -1,4 +1,4 @@
-import { PLAYER_COLOR_COUNT, playerSwatchHex } from '../../../catalog/roster.js';
+import { PLAYER_COLOR_COUNT, playerSwatchHex } from '@open-northland/content/catalog/roster';
 
 interface ColorState {
   readonly value: number;

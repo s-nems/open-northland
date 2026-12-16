@@ -16,6 +16,7 @@
     "@evan/opus": "1.0.3",
     "@open-northland/art-contracts": "*",
     "@open-northland/audio": "*",
+    "@open-northland/content": "*",
     "@open-northland/data": "*",
     "@open-northland/editor": "*",
     "@open-northland/editor-agent": "*",
@@ -32,8 +33,7 @@
     "@open-northland/sim": "*",
     "@open-northland/ui": "*",
     "@pmndrs/detect-gpu": "6.0.34",
-    "flag-icons": "7.7.0",
-    "node-unrar-js": "2.0.2"
+    "flag-icons": "7.7.0"
   },
   "devDependencies": {
     "@open-northland/net-server": "*",

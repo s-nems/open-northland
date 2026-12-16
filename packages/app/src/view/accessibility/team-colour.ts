@@ -1,5 +1,5 @@
-import { enhancePlayerColor } from '../../catalog/player-color.js';
-import { PLAYER_SWATCH_COLORS } from '../../catalog/roster.js';
+import { enhancePlayerColor } from '@open-northland/content/catalog/player-color';
+import { PLAYER_SWATCH_COLORS } from '@open-northland/content/catalog/roster';
 import { onStoredSettingsChange, readStoredSettings } from '../settings/store.js';
 
 /** The live team-colour strength, read from storage once and then kept by the change listener, so a

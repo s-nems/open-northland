@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
+
+import type { MapSource } from '@open-northland/content/map-source/index';
+import * as mapSources from '@open-northland/content/map-source/index';
 import { MAP_TYPE, type MapsIndexEntry } from '@open-northland/data';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { MapSource } from '../../../../src/content/map-source/index.js';
-import * as mapSources from '../../../../src/content/map-source/index.js';
+import { TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
 import { keptRoomSave, roomSavePick } from '../../../../src/entries/main-menu/network/save-pick.js';
 import type { SaveSlotInfo } from '../../../../src/view/runtime/save-load/store.js';
 import * as storeBrowser from '../../../../src/view/runtime/save-load/store-browser.js';
 import * as worldNames from '../../../../src/view/runtime/save-load/world-names.js';
-import { TINY_FINGERPRINT } from '../../../support/catalog-maps.js';
 
 function source(id: string, mapType: number): MapSource {
   const entry: MapsIndexEntry = {

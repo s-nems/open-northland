@@ -1,13 +1,13 @@
-import { cellAnchorNode, components, type Simulation } from '@open-northland/sim';
 import {
   ANIMAL_TRIBE_BEARS,
   ANIMAL_TRIBE_LIONESSES,
   ANIMAL_TRIBE_LIONS,
   ANIMAL_TRIBE_POLAR_BEARS,
   ANIMAL_TRIBE_WOLVES,
-} from '../../catalog/animal-tribes.js';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { MONSTER_TRIBE_WERESNAKE, MONSTER_TRIBE_WEREWOLF } from '../../catalog/creatures.js';
+} from '@open-northland/content/catalog/animal-tribes';
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { MONSTER_TRIBE_WERESNAKE, MONSTER_TRIBE_WEREWOLF } from '@open-northland/content/catalog/creatures';
+import { cellAnchorNode, components, type Simulation } from '@open-northland/sim';
 import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import { ARMED, monsterFields, spawnSandboxSettler } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';

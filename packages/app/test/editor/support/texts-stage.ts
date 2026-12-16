@@ -1,9 +1,9 @@
+import { IN_THREAD_ENVELOPES } from '@open-northland/content/transfer/index';
 import { createHistory, type History, type StepInfo } from '@open-northland/editor/history';
 import { type EditorDocument, type MapModel, openMapModel } from '@open-northland/editor/model';
 import type { MapDocuments, PictureType, RecordingProfile } from '@open-northland/map-format';
 import { vi } from 'vitest';
 import { textsFixture } from '../../../../editor/test/fixtures/texts.js';
-import { IN_THREAD_ENVELOPES } from '../../../src/content/transfer/index.js';
 import type { MapChoice } from '../../../src/editor/reading/map-choices.js';
 import type { GameSoundPlayer } from '../../../src/editor/shell/game-sound.js';
 import type { MapPick } from '../../../src/editor/shell/map/armed.js';

@@ -1,10 +1,10 @@
+import { GOOD_WOOD } from '@open-northland/content/catalog/ids/economy/goods';
+import type { ContentIr } from '@open-northland/content/ir/rows';
+import { harvestGoodByObjectName } from '@open-northland/content/map/resources';
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { type EditorTerrain, IN_SET, NO_OBJECT } from '@open-northland/editor/model';
 import type { LandscapeKind } from '@open-northland/editor/objects';
 import type { MeasuredObject, ObjectMeasure } from '@open-northland/editor/players';
-import { GOOD_WOOD } from '../../../catalog/ids/economy/goods.js';
-import type { ContentIr } from '../../../content/ir/rows.js';
-import { harvestGoodByObjectName } from '../../../content/map/resources.js';
 import { authoredDepositUnits } from '../../../game/sandbox/map-spawn.js';
 import type { AmountSource } from '../../layers/amounts.js';
 import type { CatalogueEntry } from './catalogue/entries.js';

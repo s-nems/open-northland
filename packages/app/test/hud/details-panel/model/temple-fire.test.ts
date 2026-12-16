@@ -1,6 +1,6 @@
+import { BUILDING_TEMPLE } from '@open-northland/content/catalog/ids/index';
 import { systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { BUILDING_TEMPLE } from '../../../../src/catalog/ids/index.js';
 import { buildingDef } from '../../../../src/hud/details-panel/model/context.js';
 import { templeBlessing, templeFireModel } from '../../../../src/hud/details-panel/model/temple-fire.js';
 import { buildingEntity, sandboxCtx } from '../../../support/sandbox.js';

@@ -1,3 +1,5 @@
+import type { UiString } from '@open-northland/content/gui/gfx';
+import { countedLabel, goodLabel } from '@open-northland/content/labels';
 import { type ContentSet, hexDistanceBetween, MISSION_BEHAVIOUR, speciesJob } from '@open-northland/data';
 import { type Messages, messages } from '@open-northland/i18n';
 import {
@@ -6,8 +8,6 @@ import {
   type MissionScript,
   SUCCESSFUL_IF,
 } from '@open-northland/sim';
-import type { UiString } from '../../../content/gui/gfx.js';
-import { countedLabel, goodLabel } from '../../../content/labels.js';
 import { vehicleLabel } from '../../../game/technology.js';
 import { jobDisplayName } from '../../../hud/details-panel/model/context.js';
 import { playerLabel } from '../../../hud/dom/diplomacy-window/model.js';

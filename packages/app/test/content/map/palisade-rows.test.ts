@@ -1,14 +1,14 @@
-import { components, type Entity, type Simulation, systems } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
-import { grassTerrain } from '../../../src/catalog/buildings.js';
-import { GOOD_WOOD } from '../../../src/catalog/ids/index.js';
-import { JOB_BUILDER } from '../../../src/catalog/jobs.js';
-import type { ContentIr } from '../../../src/content/ir/rows.js';
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { GOOD_WOOD } from '@open-northland/content/catalog/ids/index';
+import { JOB_BUILDER } from '@open-northland/content/catalog/jobs';
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import {
   WALL_HITPOINTS_PER_VALENCY,
   wallCoverNames,
   wallPostNames,
-} from '../../../src/content/map/palisade-rows.js';
+} from '@open-northland/content/map/palisade-rows';
+import { components, type Entity, type Simulation, systems } from '@open-northland/sim';
+import { describe, expect, it } from 'vitest';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../src/game/rules.js';
 import {
   PALISADE_HORIZONTAL_GATE_CLOSED_GFX_INDEX,

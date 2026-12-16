@@ -1,8 +1,5 @@
-import { footprintCellDx } from '@open-northland/data';
-import type { Simulation } from '@open-northland/sim';
-import { buildingWalkBodyOf, components, nodeOfPosition, systems } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { CIVILIZATIONS } from '../../catalog/civilizations.js';
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { CIVILIZATIONS } from '@open-northland/content/catalog/civilizations';
 import {
   BUILDING_BAKERY,
   BUILDING_BARRACKS,
@@ -20,8 +17,11 @@ import {
   BUILDING_WAREHOUSE_02,
   BUILDING_WATCHTOWER,
   BUILDING_WELL,
-} from '../../catalog/ids/index.js';
-import { JOB_CIVILIST } from '../../catalog/jobs.js';
+} from '@open-northland/content/catalog/ids/index';
+import { JOB_CIVILIST } from '@open-northland/content/catalog/jobs';
+import { footprintCellDx } from '@open-northland/data';
+import type { Simulation } from '@open-northland/sim';
+import { buildingWalkBodyOf, components, nodeOfPosition, systems } from '@open-northland/sim';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import { CIVILIAN, placeBuiltSandboxBuilding, spawnSettlerDirect } from '../../game/sandbox/index.js';
 import type { SceneDefinition } from '../types.js';

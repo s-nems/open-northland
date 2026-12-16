@@ -1,12 +1,12 @@
+import { pictureSheetUrl } from '@open-northland/content/atlas-sheet/index';
+import { loadAtlasManifest } from '@open-northland/content/bob-atlases';
+import { tribeEmblemRows } from '@open-northland/content/building-gfx/emblems';
+import { servedAtlasStem } from '@open-northland/content/ir/joins';
+import { loadIr } from '@open-northland/content/ir/load';
+import type { BuildingBobRow } from '@open-northland/content/ir/rows';
 import { CIVILIZATION_TRIBES } from '@open-northland/data';
 import { tribeName } from '@open-northland/i18n';
 import { element } from '@open-northland/ui/parts/dom';
-import { pictureSheetUrl } from '../../content/atlas-sheet/index.js';
-import { loadAtlasManifest } from '../../content/bob-atlases.js';
-import { tribeEmblemRows } from '../../content/building-gfx/emblems.js';
-import { servedAtlasStem } from '../../content/ir/joins.js';
-import { loadIr } from '../../content/ir/load.js';
-import type { BuildingBobRow } from '../../content/ir/rows.js';
 
 /** Square edge in device pixels the thumbnail is painted at; the CSS box scales it down. */
 const EMBLEM_PX = 128;

@@ -1,9 +1,9 @@
+import { loadMapSources } from '@open-northland/content/map-source/index';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { CLIENT_BUILD, GAME_VERSION } from '@open-northland/platform/build-version';
 import { GLYPH } from '@open-northland/ui/icons';
 import { button } from '@open-northland/ui/parts/dom';
-import { loadMapSources } from '../../../content/map-source/index.js';
 import type { LaunchEntry } from '../../../launch.js';
 import { decodeSaveText, type SaveBytes } from '../../../session/save-files/codec.js';
 import {

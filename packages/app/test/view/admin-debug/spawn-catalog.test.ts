@@ -1,8 +1,5 @@
-import { type JobRequirement, PLACED_HITPOINTS_MAX } from '@open-northland/data';
-import { parseCommandEnvelope, systems } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
-import { grassTerrain } from '../../../src/catalog/buildings.js';
-import { WOOD_YIELD_PER_NODE } from '../../../src/catalog/felling.js';
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { WOOD_YIELD_PER_NODE } from '@open-northland/content/catalog/felling';
 import {
   GOOD_BOW_LONG,
   GOOD_BOW_SHORT,
@@ -12,9 +9,12 @@ import {
   GOOD_SWORD_LONG,
   GOOD_SWORD_SHORT,
   GOOD_WOOD,
-} from '../../../src/catalog/ids/index.js';
-import { JOB_CIVILIST, JOB_COLLECTOR, JOB_HERO, JOB_SOLDIER } from '../../../src/catalog/jobs.js';
-import { MINE_LEVELS, STONE_DEPOSIT_UNITS } from '../../../src/catalog/mining.js';
+} from '@open-northland/content/catalog/ids/index';
+import { JOB_CIVILIST, JOB_COLLECTOR, JOB_HERO, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
+import { MINE_LEVELS, STONE_DEPOSIT_UNITS } from '@open-northland/content/catalog/mining';
+import { type JobRequirement, PLACED_HITPOINTS_MAX } from '@open-northland/data';
+import { parseCommandEnvelope, systems } from '@open-northland/sim';
+import { describe, expect, it } from 'vitest';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../src/game/rules.js';
 import { ARMED, heldWeapon, sandboxContent, spawnFieldsOf } from '../../../src/game/sandbox/index.js';
 import { resourceCommand } from '../../../src/game/sandbox/place/index.js';

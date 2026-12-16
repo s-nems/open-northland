@@ -1,6 +1,4 @@
-import { cellAnchorNode, components } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
-import { grassTerrain } from '../../../src/catalog/buildings.js';
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import {
   BUILDING_ANIMAL_FARM,
   BUILDING_FARM,
@@ -8,8 +6,10 @@ import {
   BUILDING_MILL,
   BUILDING_WAREHOUSE_00,
   GATHERERS,
-} from '../../../src/catalog/ids/index.js';
-import { JOB_CARRIER, JOB_COLLECTOR } from '../../../src/catalog/jobs.js';
+} from '@open-northland/content/catalog/ids/index';
+import { JOB_CARRIER, JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
+import { cellAnchorNode, components } from '@open-northland/sim';
+import { describe, expect, it } from 'vitest';
 import { HUMAN_PLAYER } from '../../../src/game/rules.js';
 import { ANIMAL_TRIBE_SHEEP } from '../../../src/game/sandbox/content/catalog/animals.js';
 import {

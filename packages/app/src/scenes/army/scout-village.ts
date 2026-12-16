@@ -1,3 +1,11 @@
+import { ANIMAL_TRIBE_CATTLE } from '@open-northland/content/catalog/animal-tribes';
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import {
+  BUILDING_FARM,
+  BUILDING_HEADQUARTERS,
+  BUILDING_WAREHOUSE_00,
+} from '@open-northland/content/catalog/ids/index';
+import { JOB_BUILDER, JOB_COLLECTOR, JOB_SCOUT } from '@open-northland/content/catalog/jobs';
 import {
   cellAnchorNode,
   components,
@@ -6,10 +14,6 @@ import {
   setupCommand,
   systems,
 } from '@open-northland/sim';
-import { ANIMAL_TRIBE_CATTLE } from '../../catalog/animal-tribes.js';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { BUILDING_FARM, BUILDING_HEADQUARTERS, BUILDING_WAREHOUSE_00 } from '../../catalog/ids/index.js';
-import { JOB_BUILDER, JOB_COLLECTOR, JOB_SCOUT } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
 import {
   buildingDef,

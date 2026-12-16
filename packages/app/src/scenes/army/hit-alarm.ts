@@ -1,3 +1,5 @@
+import { grassTerrain } from '@open-northland/content/catalog/buildings';
+import { JOB_CIVILIST, JOB_HUNTER } from '@open-northland/content/catalog/jobs';
 import { hexDistanceBetween } from '@open-northland/data';
 import {
   cellAnchorNode,
@@ -8,8 +10,6 @@ import {
   type Simulation,
   systems,
 } from '@open-northland/sim';
-import { grassTerrain } from '../../catalog/buildings.js';
-import { JOB_CIVILIST, JOB_HUNTER } from '../../catalog/jobs.js';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
 import {
   ARMED,
