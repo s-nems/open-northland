@@ -69,7 +69,7 @@ export function ignoredWindowError(event: WindowErrorFacts, pageOrigin: string):
 export const SCRIPT_LOAD_FAILURE = 'LoadError';
 
 export const DEV_SERVER_FAULT_NOTE = 'ignored a module the dev server did not serve whole';
-export const DOWNLOAD_FAULT_NOTE = 'a file of the game did not download; the update check offers a reload';
+export const DOWNLOAD_FAULT_NOTE = 'a file of the game did not download';
 
 /** How Chromium, Firefox and Safari word an import its module does not export. */
 const MISSING_EXPORT: readonly RegExp[] = [

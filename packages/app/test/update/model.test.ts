@@ -31,7 +31,7 @@ describe('updateOffer', () => {
   });
 
   it('offers a reload after a module of the served build failed to download, but not over an unsaved map', () => {
-    const failed = { runningBuild: NEW_BUILD, cause: 'staleCode' } as const;
+    const failed = { runningBuild: NEW_BUILD, cause: 'lostModule' } as const;
     expect(updateOffer(situation({ ...failed, place: 'localGame' }))).toEqual({
       kind: 'downloadFailed',
       reload: true,
@@ -50,7 +50,7 @@ describe('updateOffer', () => {
 
   it('reloads nothing over an unsaved map of the editor, whatever asked for the reload', () => {
     const unsaved = { place: 'editor' } as const;
-    for (const cause of ['routine', 'staleCode', 'relayRestart'] as const)
+    for (const cause of ['routine', 'staleCode', 'lostModule', 'relayRestart'] as const)
       expect(updateOffer(situation({ ...unsaved, cause }))).toEqual({ kind: 'saveThenReload' });
     expect(updateOffer(situation({ ...unsaved, reloadedFor: NEW_BUILD }))).toEqual({
       kind: 'saveThenReload',

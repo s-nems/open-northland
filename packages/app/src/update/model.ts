@@ -9,8 +9,9 @@ export interface ServedBuild {
 }
 
 /** Why a check ran: on a timer or a returning tab, after this page failed to load one of its own
- *  modules (the host dropped the build it came from), or after the relay closed for a restart. */
-export type CheckCause = 'routine' | 'staleCode' | 'relayRestart';
+ *  modules (the host may have dropped the build it came from), after such a failure nothing recovered
+ *  from, or after the relay closed for a restart. */
+export type CheckCause = 'routine' | 'staleCode' | 'lostModule' | 'relayRestart';
 
 /** How Chromium, Firefox and Safari word a module the page asked for and could not load, and how
  *  Vite's preload words a module's stylesheet that did not load. */
@@ -92,14 +93,14 @@ export function downloadFailedOffer(place: UpdatePlace): DownloadFailedOffer {
 export function updateOffer(situation: UpdateSituation): UpdateOffer {
   const { served, cause, place } = situation;
   if (served.build === situation.runningBuild)
-    return cause === 'staleCode' ? downloadFailedOffer(place) : { kind: 'none' };
+    return cause === 'lostModule' ? downloadFailedOffer(place) : { kind: 'none' };
   // No reload may take an unsaved map with it, whatever asked for one.
   if (place === 'editor') return { kind: 'saveThenReload' };
   // A second automatic reload would only loop over whatever keeps serving this tab the old build.
   if (situation.reloadedFor === served.build) return { kind: 'manual' };
   const carries = served.restore !== null && served.restore === situation.carriedRestore;
   if (cause === 'relayRestart') return { kind: 'reloadNow', toMenu: true, carry: false };
-  if (cause === 'staleCode')
+  if (cause === 'staleCode' || cause === 'lostModule')
     return { kind: 'reloadNow', toMenu: place === 'relayGame', carry: place === 'localGame' && carries };
   switch (place) {
     case 'menu':

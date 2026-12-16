@@ -52,7 +52,7 @@ let runningBuild: string | null = null;
 let checking = false;
 /** A relay restart or a failed module load that arrived during another check; it runs once that one ends. */
 let pendingRelayRestart = false;
-let pendingStaleCode = false;
+let pendingLoad: 'staleCode' | 'lostModule' | null = null;
 let lastRoutineAt = Number.NEGATIVE_INFINITY;
 /** Offers the player closed stay closed until the next routine check. */
 let quietUntil = Number.NEGATIVE_INFINITY;
@@ -100,6 +100,8 @@ export function installUpdateWatcher(): void {
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) requestUpdateCheck('routine');
   });
+  // Fires for every failed load, also one its caller retries or does without, so only a new build
+  // answers it. One nothing recovered from reaches the two listeners below.
   window.addEventListener('vite:preloadError', () => requestUpdateCheck('staleCode'));
   // Mixed content only degrades sounds and sprites, so it offers the reload a routine check would.
   onContentMovedOn(() => requestUpdateCheck('routine'));
@@ -107,11 +109,11 @@ export function installUpdateWatcher(): void {
   const loadFailed = (error: unknown, message: string): boolean =>
     moduleLoadFailure(error instanceof Error ? error : { name: 'Error', message });
   window.addEventListener('error', (event) => {
-    if (loadFailed(event.error, event.message)) requestUpdateCheck('staleCode');
+    if (loadFailed(event.error, event.message)) requestUpdateCheck('lostModule');
   });
   window.addEventListener('unhandledrejection', (event) => {
     const reason: unknown = event.reason;
-    if (loadFailed(reason, String(reason))) requestUpdateCheck('staleCode');
+    if (loadFailed(reason, String(reason))) requestUpdateCheck('lostModule');
   });
 }
 
@@ -126,7 +128,7 @@ export function requestUpdateCheck(cause: CheckCause, retry = 0): void {
   if (runningBuild === null || leaving) return;
   if (checking) {
     if (cause === 'relayRestart') pendingRelayRestart = true;
-    if (cause === 'staleCode') pendingStaleCode = true;
+    if (cause === 'lostModule' || (cause === 'staleCode' && pendingLoad === null)) pendingLoad = cause;
     return;
   }
   if (cause === 'routine') {
@@ -142,7 +144,7 @@ export function requestUpdateCheck(cause: CheckCause, retry = 0): void {
       const offered =
         served !== null
           ? offer(served, cause)
-          : cause === 'staleCode' &&
+          : cause === 'lostModule' &&
             (shown === 'downloadFailed' || showDownloadFailed(downloadFailedOffer(currentPlace())));
       const wait = RELAY_RESTART_RETRY_MS[retry];
       if (cause === 'relayRestart' && !offered && wait !== undefined)
@@ -153,9 +155,10 @@ export function requestUpdateCheck(cause: CheckCause, retry = 0): void {
       if (pendingRelayRestart) {
         pendingRelayRestart = false;
         requestUpdateCheck('relayRestart');
-      } else if (pendingStaleCode) {
-        pendingStaleCode = false;
-        requestUpdateCheck('staleCode');
+      } else if (pendingLoad !== null) {
+        const load = pendingLoad;
+        pendingLoad = null;
+        requestUpdateCheck(load);
       }
     });
 }
