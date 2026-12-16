@@ -58,7 +58,7 @@ export async function loadMapDocuments(
   const read = validateMap(files, content);
   if (read.map === null) {
     // Without its meta document the map is not there; its other files are not worth naming then.
-    const missing = files.documents.meta === undefined ? [] : absent;
+    const missing = files.documents.meta === undefined ? [] : absent.map(({ file }) => file);
     diag.warn('content', `map ${mapId} does not open`, { stage: read.ok ? null : read.stage, missing });
     const over = read.ok ? undefined : read.refusals.find((each) => each.reason === 'size.documentsTooLarge');
     const tooLarge = over?.reason === 'size.documentsTooLarge' ? { tooLarge: over.params.bytes } : {};

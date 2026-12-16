@@ -244,11 +244,52 @@ describe('assembleMapWorld with the world hosted during the art load', () => {
     // Documents that read, of a tribe the content lacks.
     serveFixture((kind, text) => (kind === 'script' ? text.replaceAll('"viking"', '"troll"') : text));
     expect(await assemble(map)).toBeNull();
+    // The log keeps what the sentence folds together: the reason, its document and what the store lacked.
+    const missing = (...kinds: MapDocumentKind[]) =>
+      kinds
+        .map((kind) => ({ file: `${MAP_ID}${MAP_DOCUMENT_SUFFIXES[kind]}`, status: 404 }))
+        .sort((a, b) => (a.file < b.file ? -1 : 1));
+    const unlisted = { source: 'unlisted', stale: false };
     expect(mocks.haltOnRefusedMap.mock.calls).toEqual([
-      [MAP_ID, 'Pliki mapy są uszkodzone.', null],
-      [MAP_ID, 'Brakuje części plików mapy.', null],
-      [MAP_ID, 'Brakuje części plików mapy.', null],
-      [MAP_ID, 'Mapa używa plemienia, którego nie ma w tej wersji gry: „troll”.', null],
+      [
+        MAP_ID,
+        'Pliki mapy są uszkodzone.',
+        null,
+        expect.objectContaining({
+          stage: 'parse',
+          reason: 'parse.invalidJson',
+          document: 'terrain',
+          params: { detail: expect.any(String) },
+          absent: [],
+          ...unlisted,
+        }),
+      ],
+      [
+        MAP_ID,
+        'Brakuje części plików mapy.',
+        null,
+        expect.objectContaining({
+          reason: 'parse.missingDocument',
+          absent: missing('briefing'),
+          ...unlisted,
+        }),
+      ],
+      [
+        MAP_ID,
+        'Brakuje części plików mapy.',
+        null,
+        expect.objectContaining({
+          reason: 'parse.missingDocument',
+          absent: missing(...(Object.keys(MAP_DOCUMENT_SUFFIXES) as MapDocumentKind[])),
+          ...unlisted,
+        }),
+      ],
+      [
+        MAP_ID,
+        'Mapa używa plemienia, którego nie ma w tej wersji gry: „troll”.',
+        null,
+        expect.objectContaining({ stage: 'contentNames', reason: 'contentNames.missing', ...unlisted }),
+      ],
     ]);
     expect(hostWorld).not.toHaveBeenCalled();
     expect(mocks.appDestroy).toHaveBeenCalledTimes(4);

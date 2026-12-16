@@ -13,13 +13,19 @@ import { mapFilePath } from '../map-source/files.js';
 import { isMapId } from '../transfer/documents.js';
 import type { ContentFetch } from '../url.js';
 
+/** A document the store did not serve: its file name and the HTTP status the store answered with. */
+export interface AbsentMapFile {
+  readonly file: string;
+  readonly status: number;
+}
+
 /** A map's files as its store serves them, before any of them is trusted. */
 export interface ReadMapFiles {
   /** The documents of the map and of every sub-map its meta document lists, and the editor's
    *  document where the store holds one; the asset files are left out, as a load checks none. */
   readonly files: Extract<MapFiles, { readonly copy: 'whole' }>;
   /** The files of those documents the store lacks, by name. */
-  readonly absent: readonly string[];
+  readonly absent: readonly AbsentMapFile[];
 }
 
 /**
@@ -33,12 +39,12 @@ export async function readMapFiles(
   fetchFile: ContentFetch,
   editorDocument: boolean,
 ): Promise<ReadMapFiles> {
-  const absent: string[] = [];
+  const absent: AbsentMapFile[] = [];
   const text = async (suffix: MapFileSuffix, required = true): Promise<string | undefined> => {
     if (!isMapId(mapId)) return undefined;
     const response = await fetchFile(mapFilePath(mapId, suffix));
     if (response.ok) return response.text();
-    if (required) absent.push(`${mapId}${suffix}`);
+    if (required) absent.push({ file: `${mapId}${suffix}`, status: response.status });
     return undefined;
   };
   const documents = Object.fromEntries(
@@ -68,7 +74,7 @@ export async function readMapFiles(
   const editor = editorDocument ? await text(editorDocumentSuffix(null), false) : undefined;
   return {
     files: { copy: 'whole', documents, subMaps, assets: null, ...(editor === undefined ? {} : { editor }) },
-    absent: absent.sort(),
+    absent: absent.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0)),
   };
 }
 

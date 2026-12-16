@@ -26,6 +26,9 @@ describe("reading a map's files", () => {
       [],
     ]);
     const held = await readMapFiles('mapa', fetchFile, true);
-    expect([held.files.editor, held.absent.includes('mapa.editor.json')]).toEqual([EDITOR_TEXT, false]);
+    expect([held.files.editor, held.absent.some(({ file }) => file === 'mapa.editor.json')]).toEqual([
+      EDITOR_TEXT,
+      false,
+    ]);
   });
 });

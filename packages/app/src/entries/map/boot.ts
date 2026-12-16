@@ -33,6 +33,7 @@ import { mapContentNamesOf } from '../../content/map/content-names.js';
 import { type ReadMapFiles, readMapFiles } from '../../content/map/documents.js';
 import { lowerMapTerrain } from '../../content/map/ground.js';
 import { lowerMapScript, MapScriptUnreadable } from '../../content/map/loader.js';
+import { refusalDiagnosis } from '../../content/map/refusal-diagnosis.js';
 import { refusalNamingOf, refusalText } from '../../content/map/refusal-text.js';
 import { loadRealTerrain, MissingTerrainError } from '../../content/map/terrain.js';
 import { findMapSource, type ServedMap } from '../../content/map-source/index.js';
@@ -274,7 +275,12 @@ async function openedMap(
   const source = await findMapSource(mapId).catch(() => null);
   // The author fixes a map of the editor there; a newer one this build cannot edit either.
   const editable = source?.editor === true && checked.stage !== 'version';
-  haltOnRefusedMap(mapId, refusalText(checked, refusalNamingOf(source)), editable ? draftEntry(mapId) : null);
+  haltOnRefusedMap(
+    mapId,
+    refusalText(checked, refusalNamingOf(source)),
+    editable ? draftEntry(mapId) : null,
+    refusalDiagnosis(checked, stored.absent, source),
+  );
   return REFUSED;
 }
 
