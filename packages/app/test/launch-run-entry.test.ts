@@ -25,7 +25,11 @@ beforeEach(() => {
 });
 
 function stubRoute(run: routes.EntryRunner): void {
-  vi.spyOn(routes, 'routeFor').mockReturnValue({ id: 'sounds', matches: () => true, load: async () => run });
+  stubRouteLoad(async () => run);
+}
+
+function stubRouteLoad(load: () => Promise<routes.EntryRunner>): void {
+  vi.spyOn(routes, 'routeFor').mockReturnValue({ id: 'sounds', matches: () => true, load });
 }
 
 describe('runEntry', () => {
@@ -52,5 +56,59 @@ describe('runEntry', () => {
     expect(new Set(given).size).toBe(2);
     expect(document.getElementById('game')).toBe(given[1]);
     expect(document.querySelectorAll('canvas')).toHaveLength(1);
+  });
+
+  it('boots the entry without the colour-blind filter when its file fails to download', async () => {
+    // A fresh registry: the filter may be loaded and installed already in the shared one.
+    vi.resetModules();
+    vi.doMock('../src/view/accessibility/colorblind-filter.js', () => {
+      throw new TypeError('Failed to fetch dynamically imported module: https://x/assets/filter-A.js');
+    });
+    try {
+      const ran = vi.fn();
+      const load = async (): Promise<routes.EntryRunner> => ran;
+      const freshRoutes = await import('../src/routes.js');
+      vi.spyOn(freshRoutes, 'routeFor').mockReturnValue({ id: 'sounds', matches: () => true, load });
+      const freshDiag = await import('../src/diag/index.js');
+      const warn = vi.spyOn(freshDiag.diag, 'warn').mockImplementation(() => undefined);
+      const launch = await import('../src/launch.js');
+
+      await launch.runEntry(new URLSearchParams('?sounds'));
+
+      expect(ran).toHaveBeenCalledOnce();
+      expect(warn).toHaveBeenCalledWith(
+        'content',
+        expect.stringContaining('colour-blind'),
+        expect.anything(),
+      );
+    } finally {
+      vi.doUnmock('../src/view/accessibility/colorblind-filter.js');
+      vi.resetModules();
+    }
+  });
+
+  it('asks once more for an entry module whose download failed', async () => {
+    vi.spyOn(diag, 'warn').mockImplementation(() => undefined);
+    const ran = vi.fn();
+    const load = vi
+      .fn<() => Promise<routes.EntryRunner>>()
+      .mockRejectedValueOnce(new Error('Unable to preload CSS for https://x/assets/editor-address-A.css'))
+      .mockResolvedValue(ran);
+    stubRouteLoad(load);
+
+    await runEntry(new URLSearchParams('?sounds'));
+
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(ran).toHaveBeenCalledOnce();
+  });
+
+  it('does not retry an entry module that loaded and threw', async () => {
+    const load = vi
+      .fn<() => Promise<routes.EntryRunner>>()
+      .mockRejectedValue(new TypeError('x is not a function'));
+    stubRouteLoad(load);
+
+    await expect(runEntry(new URLSearchParams('?sounds'))).rejects.toThrow('x is not a function');
+    expect(load).toHaveBeenCalledOnce();
   });
 });
