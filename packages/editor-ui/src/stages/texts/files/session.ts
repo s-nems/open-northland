@@ -23,7 +23,7 @@ import {
 } from '@open-northland/map-format';
 import { type EditorMessages, joinSentences } from '../../../i18n/index.js';
 import type { UploadConverter, UploadOutcome } from '../../../uploads/convert.js';
-import type { FilmJobs } from '../../../uploads/film/jobs.js';
+import type { FilmJobs, PageAim } from '../../../uploads/film/jobs.js';
 import type { ConvertedUpload } from '../../../uploads/protocol.js';
 import { createFilmUploads, type FilmUploads, isFilmFile, isSubtitlesFile } from './film-uploads.js';
 import { convertedText, type FileWordsContext, refusalText } from './words.js';
@@ -208,6 +208,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
     refused: deps.refused,
     landed: deps.landed,
     asRecording: (file, place) => startUploads([file], place),
+    aimedPlace: (place, aim) => aimedPlace(place, aim),
   });
 
   /** Puts a converted file in the map through `enter`, which makes the edit from the entry; its bytes
@@ -253,10 +254,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
     scopeOf(model, place.subMap).briefing.pages.find((each) => each.id === place.page);
   /** `place` where the block it aimed at stands now: itself while the page's blocks stayed, the one
    *  block that still holds the file it held, or null for a new block's place or a block that went. */
-  const reaimed = (
-    place: PageSlotPlace,
-    aim: { readonly page: ReturnType<typeof pageOf>; readonly held: AssetId | null },
-  ): PageSlotPlace | null => {
+  const reaimed = (place: PageSlotPlace, aim: PageAim): PageSlotPlace | null => {
     const page = pageOf(place);
     // A page that went answers for itself where the file enters.
     if (page === aim.page || page === undefined) return place;
@@ -269,6 +267,13 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
     return only === undefined || others.length > 0 ? null : { ...place, at: only };
   };
 
+  /** The block an upload into `place` aims at, for a page's place. */
+  const aimOf = (place: AssetPlace): PageAim | null =>
+    place.kind === 'page' ? { page: pageOf(place), held: assetAt(model, place) } : null;
+  /** Where an upload into `place` that aimed at `aim` enters now, or null when its block went. */
+  const aimedPlace = (place: AssetPlace, aim: PageAim | null): AssetPlace | null =>
+    place.kind === 'page' && aim !== null ? reaimed(place, aim) : place;
+
   /** Converts `files` and enters them into `place`. */
   function startUploads(files: readonly File[], place: AssetPlace): void {
     forget(place.kind === 'list' ? null : place);
@@ -279,7 +284,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
     }));
     // A page's slot is the block that held this file's place when the upload began, wherever the
     // page's other blocks move it meanwhile.
-    const aim = place.kind === 'page' ? { page: pageOf(place), held: assetAt(model, place) } : null;
+    const aim = aimOf(place);
     deps.changed();
     void (async () => {
       const anchor: RefusalAnchor = place.kind === 'list' ? { kind: 'list' } : { kind: 'slot', place };
@@ -290,7 +295,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
         // Each file enters in the order it was picked, whichever converted first.
         for (const { file, entry, outcome } of jobs) {
           const converted = await outcome;
-          const aimed = place.kind === 'page' && aim !== null ? reaimed(place, aim) : place;
+          const aimed = aimedPlace(place, aim);
           // The block went while the file converted: the file waits among the map's files.
           const target: AssetPlace = aimed ?? { kind: 'list' };
           const before = assetAt(model, target);
@@ -394,7 +399,8 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
       // A batch's uploads forget the refusals before them, so subtitles refused here come after.
       if (others.length > 0) startUploads(others, place);
       else if (subtitles.length > 0) forget(null);
-      for (const file of files) if (asFilm(file)) films.start(file, { kind: 'add', place });
+      for (const file of files)
+        if (asFilm(file)) films.start(file, { kind: 'add', place, aim: aimOf(place) });
       if (subtitles.length === 0) return;
       const { refusals } = deps.words().words.films;
       for (const file of subtitles) refuse(formatMessage(refusals.subtitlesHere, { name: file.name }), LIST);

@@ -116,6 +116,23 @@ describe('the map problems', () => {
     problems.dispose();
   });
 
+  it('keeps the marks of a check that cannot tell yet, as one before its measure ended', async () => {
+    const model = openMapModel(openedFixture().map);
+    let known = false;
+    const problems = createMapProblems({
+      model,
+      history: createHistory(),
+      checks: [{ ...titled('Stara'), known: () => known }],
+      game: gameOf(model),
+    });
+    await problems.settled();
+    const mark = { check: 'rules.endingFolderGone', target: { kind: 'map' } } as const;
+    expect(problems.keptMarks([mark])).toEqual([mark]);
+    known = true;
+    expect(problems.keptMarks([mark])).toEqual([]);
+    problems.dispose();
+  });
+
   it("keeps a mark of the game's stages until their answer reads the map as it stands", async () => {
     const model = openMapModel(openedFixture().map);
     const misread = { check: 'rules.repeatWithoutPause', target: { kind: 'id', id: 'r5' } } as const;

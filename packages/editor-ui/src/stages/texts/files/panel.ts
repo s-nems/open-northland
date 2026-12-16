@@ -379,6 +379,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
           language,
           name: names[language],
           file: held === undefined ? null : (held.label ?? session.source(held.id)?.name ?? names[language]),
+          held: held !== undefined && model.assetFiles.get(held.id) !== undefined,
         };
       }),
     };
@@ -413,7 +414,10 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
             uploaded: uploadedBeside(asset),
             source: sourceText(session.source(asset.id), asset, context()),
             uses: used,
-            held: model.assetFiles.get(asset.id) !== undefined,
+            // A film's row stands for its poster too, which replacing the film makes again.
+            held:
+              model.assetFiles.get(asset.id) !== undefined &&
+              (asset.type !== 'video/webm' || model.assetFiles.get(asset.poster) !== undefined),
             replacing: replacing.has(asset.id),
             progress: progressOf(asset.id),
             film: filmParts(asset),

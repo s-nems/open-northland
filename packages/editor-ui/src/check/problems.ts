@@ -120,7 +120,13 @@ export function createMapProblems(deps: MapProblemsDeps): MapProblems {
     keptMarks: (intended) =>
       keptIntendedMarks(
         intended,
-        { ids: pageIds, findings: checker.refresh(model) },
+        {
+          ids: pageIds,
+          findings: checker.refresh(model),
+          unknown: new Set(
+            deps.checks.filter((check) => check.known?.(model) === false).flatMap((check) => check.ids),
+          ),
+        },
         {
           findings: game.findings,
           current: game.checkedAt === model.generation && !game.failed && game.omitted === 0,

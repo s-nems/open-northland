@@ -18,7 +18,7 @@ import {
 } from '../../src/stages/texts/stage.js';
 import type { UploadConverter, UploadOutcome } from '../../src/uploads/convert.js';
 import type { FilmConversion, FilmConverter } from '../../src/uploads/film/converter.js';
-import { createFilmJobs } from '../../src/uploads/film/jobs.js';
+import { createFilmJobs, type FilmJobs } from '../../src/uploads/film/jobs.js';
 import type { FilmOutcome, FilmStep } from '../../src/uploads/film/protocol.js';
 import { testSoundPlayer } from './game-sounds.js';
 
@@ -190,18 +190,20 @@ export function choose(input: HTMLInputElement | null, file: File): void {
 }
 
 /** The Texts stage in Polish over `documents`, by default the texts fixture, appended to the page,
- *  converting uploads with `uploads`, playing the game's sounds through `sounds` and offering `maps` to
- *  be a mode of. */
+ *  converting uploads with `uploads` and films with `films`, playing the game's sounds through `sounds`
+ *  and offering `maps` to be a mode of. With `kept` it shows the model and history of a stage before,
+ *  as a view the session builds again does. */
 export async function openTextsStage(
   documents: MapDocuments & { readonly editor?: EditorDocument } = textsFixture().map,
   uploads: UploadConverter = NO_UPLOADS,
   sounds: GameSoundPlayer = testSoundPlayer(),
   maps: readonly MapChoice[] = [],
-  films: FilmConverter = NO_FILMS,
+  films: FilmConverter | FilmJobs = NO_FILMS,
+  kept?: { readonly model: MapModel; readonly history: History },
 ): Promise<OpenedTexts> {
   const words = await loadEditorMessages('pol');
-  const model = openMapModel(documents);
-  const history = createHistory();
+  const model = kept?.model ?? openMapModel(documents);
+  const history = kept?.history ?? createHistory();
   const opened: { rule: string; from: RuleOpening }[] = [];
   const openedThings: RulesThing[] = [];
   const openedElsewhere: { subMap: string | null; rule: string }[] = [];
@@ -262,7 +264,7 @@ export async function openTextsStage(
     openPlayer: (seat) => openedPlayers.push(seat),
     toast: (text) => toasts.push(text),
     uploads,
-    films: createFilmJobs(films),
+    films: 'follow' in films ? films : createFilmJobs(films),
     filmPreview,
     room: createRoomSize(model, IN_THREAD_ENVELOPES),
     sounds,

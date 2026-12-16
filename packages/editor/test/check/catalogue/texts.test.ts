@@ -75,9 +75,13 @@ describe('the text checks', () => {
     model.setMeta({ ...model.meta, listing: { ...model.meta.listing, types: ['userMultiplayer'] } }, [
       'texts',
     ]);
+    // Unmeasured, the check cannot tell, so a save keeps its marks.
     behind = null;
     expect(found()).toEqual([]);
-    behind = [films[1] as AssetId];
+    expect(filmsInRoom(() => behind).known?.(model)).toBe(false);
+    behind = [films[1] as AssetId, '4444444444444444' as AssetId];
+    // A film gone from the map since the measure is not named.
     expect(found()).toEqual([{ subject: `/${films[1]}`, params: { count: 1 } }]);
+    expect(filmsInRoom(() => behind).known?.(model)).toBe(true);
   });
 });

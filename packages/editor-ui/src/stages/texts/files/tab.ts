@@ -19,6 +19,7 @@ import { createFlash } from '../../../controls/flash.js';
 import { noteLine } from '../../../controls/note.js';
 import { showStored, writeStored } from '../../../controls/stored-text.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
+import type { PosterWait } from '../../../uploads/film/jobs.js';
 import {
   cancelButton,
   createFilmJobRow,
@@ -31,7 +32,6 @@ import {
   type SubtitlesLine,
   subtitlesRow,
 } from './film-rows.js';
-import type { PosterWait } from './film-uploads.js';
 import { lengthText } from './film-words.js';
 import type { RoomSizeState } from './room-size.js';
 import type { PendingUpload } from './session.js';

@@ -52,12 +52,16 @@ export function missingTranslations(model: MapModel): Check<MapModel> {
  * null while it does not know yet; the app measures what a room sends.
  */
 export function filmsInRoom(leftBehind: (model: MapModel) => readonly AssetId[] | null): Check<MapModel> {
+  const applies = (model: MapModel) =>
+    listedForMultiplayer(model.meta.listing.types) &&
+    model.meta.assets.some((asset) => assetKindOf(asset.type) === 'film');
   return {
     ids: ['texts.filmsStayBehind'],
     run(model) {
-      if (!listedForMultiplayer(model.meta.listing.types)) return [];
-      if (!model.meta.assets.some((asset) => assetKindOf(asset.type) === 'film')) return [];
-      const films = leftBehind(model) ?? [];
+      if (!applies(model)) return [];
+      // A film the map no longer lists may still stand in a measure taken before.
+      const listed = new Set(model.meta.assets.map((asset) => asset.id));
+      const films = (leftBehind(model) ?? []).filter((id) => listed.has(id));
       // One message for all, so they fold into one row that counts them.
       const message = { key: 'texts.filmsStayBehind', params: { count: films.length } };
       return films.map((asset) =>
@@ -67,5 +71,6 @@ export function filmsInRoom(leftBehind: (model: MapModel) => readonly AssetId[] 
         }),
       );
     },
+    known: (model) => !applies(model) || leftBehind(model) !== null,
   };
 }

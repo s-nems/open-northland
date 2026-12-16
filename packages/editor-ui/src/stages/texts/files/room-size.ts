@@ -19,7 +19,9 @@ export interface RoomSize {
    *  sends the documents alone, and that is what is measured. */
   missing(): AssetId | null;
   /** The films the room leaves behind for want of room as the last measure found them, in the order
-   *  the map lists them; null until a measure ended. A film the editor lacks is a missing file. */
+   *  the map lists them; null until a measure ended. A film the editor lacks is a missing file. The
+   *  films' check asks after every edit, so this measures again only once the map's files changed: an
+   *  edit to the documents alone keeps the last measure until „Pliki” asks for the current one. */
   leftBehind(): readonly AssetId[] | null;
   /** `measured` hears each new measure, until the returned call. */
   listen(measured: () => void): () => void;
@@ -35,8 +37,9 @@ export interface RoomSize {
 export function createRoomSize(model: MapModel, room: Pick<EnvelopeWriter, 'measure' | 'dispose'>): RoomSize {
   let state: RoomSizeState = { kind: 'measuring' };
   let behind: readonly AssetId[] | null = null;
-  /** The generation of the map the last measure took. */
+  /** The generation of the map the last measure took, and its files. */
   let measuredAt: number | null = null;
+  let measuredAssets: MapModel['meta']['assets'] | null = null;
   let measuring = false;
   let disposed = false;
   const listeners = new Set<() => void>();
@@ -48,6 +51,7 @@ export function createRoomSize(model: MapModel, room: Pick<EnvelopeWriter, 'meas
   async function measure(generation: number): Promise<void> {
     measuring = true;
     const { main, meta } = model;
+    measuredAssets = meta.assets;
     // The measure leaves out what a room would: every file for a missing one, a missing film alone.
     const files = new Map<string, MapAssetFile>();
     for (const asset of meta.assets) {
@@ -86,7 +90,7 @@ export function createRoomSize(model: MapModel, room: Pick<EnvelopeWriter, 'meas
     current,
     missing,
     leftBehind() {
-      current();
+      if (model.meta.assets !== measuredAssets) current();
       return behind;
     },
     listen(measured) {

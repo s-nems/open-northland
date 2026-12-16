@@ -11,22 +11,19 @@ import type { MapModel } from '@open-northland/editor/model';
 import { countText, formatMessage } from '@open-northland/i18n';
 import { type Asset, assetIdOf } from '@open-northland/map-format';
 import type { UploadConverter } from '../../../uploads/convert.js';
-import type { FilmJob, FilmJobs, FilmPurpose, FinishedFilm } from '../../../uploads/film/jobs.js';
+import type {
+  FilmJob,
+  FilmJobs,
+  FilmPurpose,
+  FinishedFilm,
+  PageAim,
+  PosterWait,
+} from '../../../uploads/film/jobs.js';
 import type { ConvertedFilm, FilmPoster } from '../../../uploads/film/protocol.js';
 import { convertSubtitles } from '../../../uploads/subtitles.js';
 import { filmRefusalText, filmText, subtitlesRefusalText } from './film-words.js';
 import type { FileSource, RefusalAnchor } from './session.js';
 import { type FileWordsContext, refusalText } from './words.js';
-
-/** A converted film that waits for the author to pick the picture it shows before it plays: this
- *  machine drew no still of it. */
-export interface PosterWait {
-  readonly key: number;
-  readonly name: string;
-  readonly purpose: FilmPurpose;
-  /** Its picture converts. */
-  readonly converting: boolean;
-}
 
 /** The extensions of the films an upload takes beside any `video/` type. */
 const FILM_EXTENSIONS: ReadonlySet<string> = new Set(['mp4', 'm4v', 'mov', 'mkv', 'webm']);
@@ -65,6 +62,8 @@ export interface FilmUploadsDeps {
   readonly landed: (id: AssetId, how: 'added' | 'replaced') => void;
   /** Enters `file` as a recording into `place`: it held sound and no picture. */
   readonly asRecording: (file: File, place: AssetPlace) => void;
+  /** Where a film bound for `place`, aimed at `aim`, enters now; null when its block went. */
+  readonly aimedPlace: (place: AssetPlace, aim: PageAim | null) => AssetPlace | null;
 }
 
 /** The films of „Pliki” and of a page's film block: their conversions, the poster a film waits for,
@@ -83,16 +82,16 @@ export interface FilmUploads {
   dispose(): void;
 }
 
-/** Where a refusal about a film of `purpose` shows. */
-function anchorOf(purpose: FilmPurpose): RefusalAnchor {
-  if (purpose.kind === 'replace') return { kind: 'row', asset: purpose.film };
-  return purpose.place.kind === 'list' ? { kind: 'list' } : { kind: 'slot', place: purpose.place };
+const LIST: AssetPlace = { kind: 'list' };
+
+/** Where a refusal about a film bound for `place`, or replacing film `replaced`, shows. */
+function anchorAt(place: AssetPlace, replaced: AssetId | null): RefusalAnchor {
+  if (replaced !== null) return { kind: 'row', asset: replaced };
+  return place.kind === 'list' ? { kind: 'list' } : { kind: 'slot', place };
 }
 
 export function createFilmUploads(deps: FilmUploadsDeps): FilmUploads {
   const { model, nameOf } = deps;
-  let waiting: (PosterWait & { readonly file: File; readonly film: ConvertedFilm })[] = [];
-  let nextWait = 0;
 
   const refuse = (text: string, anchor: RefusalAnchor, toast: string): void => {
     deps.refuse(text, anchor);
@@ -122,14 +121,16 @@ export function createFilmUploads(deps: FilmUploadsDeps): FilmUploads {
     };
     const replaced =
       purpose.kind === 'replace' ? model.meta.assets.find((asset) => asset.id === purpose.film) : undefined;
-    // A film whose place went meanwhile enters as a film of its own.
-    const place: AssetPlace = purpose.kind === 'add' ? purpose.place : { kind: 'list' };
+    // A page's block that moved while the film converted takes it where it stands now; a block or a
+    // film to replace that went leaves the film among the map's files.
+    const aimed = purpose.kind === 'add' ? deps.aimedPlace(purpose.place, purpose.aim) : null;
+    const place = aimed ?? LIST;
     const known = model.meta.assets.find((asset) => asset.id === filmAsset.id);
     const result =
       replaced === undefined
         ? addAsset(model, filmAsset, place, file.name, [posterAsset])
         : replaceAsset(model, replaced.id, filmAsset, nameOf(replaced), [posterAsset]);
-    const anchor = anchorOf(purpose);
+    const anchor = anchorAt(place, replaced?.id ?? null);
     if ('refused' in result) {
       refuse(refusalText(file.name, result.refused, context, 'film'), anchor, notAdded(file.name));
       return;
@@ -140,10 +141,13 @@ export function createFilmUploads(deps: FilmUploadsDeps): FilmUploads {
     if (!deps.sources.has(filmAsset.id))
       deps.sources.set(filmAsset.id, { name: file.name, bytes: file.size, scaledFrom: null });
     commitDocumentEdit(model, deps.history, result.edit);
+    const blockGone = purpose.kind === 'add' && aimed === null;
     deps.toast(
-      known === undefined
-        ? filmText(file.name, film, context)
-        : formatMessage(context.words.toasts.known, { name: nameOf(known) }),
+      blockGone
+        ? formatMessage(context.words.toasts.blockGone, { name: file.name })
+        : known === undefined
+          ? filmText(file.name, film, context)
+          : formatMessage(context.words.toasts.known, { name: nameOf(known) }),
     );
     deps.changed();
     if (replaced !== undefined) deps.landed(filmAsset.id, 'replaced');
@@ -156,14 +160,6 @@ export function createFilmUploads(deps: FilmUploadsDeps): FilmUploads {
       enter(file, purpose, outcome.film, outcome.poster);
       return;
     }
-    if (outcome.kind === 'noPoster') {
-      waiting = [
-        ...waiting,
-        { key: nextWait++, name: file.name, purpose, converting: false, file, film: outcome.film },
-      ];
-      deps.changed();
-      return;
-    }
     const { refusal } = outcome;
     // Sound without a picture dropped on „Pliki” is a recording.
     if (refusal.kind === 'noPicture' && purpose.kind === 'add' && purpose.place.kind === 'list') {
@@ -171,7 +167,15 @@ export function createFilmUploads(deps: FilmUploadsDeps): FilmUploads {
       return;
     }
     const text = filmRefusalText(file.name, refusal, deps.words());
-    if (text !== null) refuse(text, anchorOf(purpose), notAdded(file.name));
+    if (text !== null) refuse(text, refusalAnchor(purpose), notAdded(file.name));
+  }
+
+  /** Where a refusal about a film of `purpose` shows now. */
+  function refusalAnchor(purpose: FilmPurpose): RefusalAnchor {
+    if (purpose.kind === 'add') return anchorAt(deps.aimedPlace(purpose.place, purpose.aim) ?? LIST, null);
+    // A refusal for a film to replace that went meanwhile shows on „Pliki”.
+    const held = model.meta.assets.some((asset) => asset.id === purpose.film);
+    return anchorAt(LIST, held ? purpose.film : null);
   }
 
   const stopFollowing = deps.jobs.follow({
@@ -190,7 +194,7 @@ export function createFilmUploads(deps: FilmUploadsDeps): FilmUploads {
       return deps.jobs.converting;
     },
     get waiting() {
-      return waiting;
+      return deps.jobs.waiting;
     },
     start(file, purpose) {
       deps.jobs.start(file, purpose);
@@ -199,30 +203,26 @@ export function createFilmUploads(deps: FilmUploadsDeps): FilmUploads {
       deps.jobs.cancel(key);
     },
     poster(key, picture) {
-      const wait = waiting.find((each) => each.key === key);
-      if (wait === undefined || wait.converting) return;
-      waiting = waiting.map((each) => (each === wait ? { ...each, converting: true } : each));
-      deps.changed();
+      if (!deps.jobs.posterConverting(key)) return;
+      // The film enters through the jobs, so the view open when the picture converts enters it.
       void deps.pictures.convert(picture).then((outcome) => {
-        const still = waiting.find((each) => each.key === key);
-        if (still === undefined) return;
         if (outcome.kind === 'converted' && outcome.upload.kind === 'picture') {
-          waiting = waiting.filter((each) => each.key !== key);
-          enter(still.file, still.purpose, still.film, outcome.upload);
+          deps.jobs.posterDone(key, outcome.upload);
           return;
         }
-        waiting = waiting.map((each) => (each.key === key ? { ...each, converting: false } : each));
+        const still = deps.jobs.waiting.find((each) => each.key === key);
+        deps.jobs.posterDone(key, null);
+        if (still === undefined) return;
         const context = deps.words();
         const text =
           outcome.kind === 'refused'
             ? refusalText(picture.name, outcome.refusal, context, 'picture')
             : formatMessage(context.words.refusals.notPicture, { name: picture.name });
-        refuse(text, anchorOf(still.purpose), notAdded(picture.name));
+        refuse(text, refusalAnchor(still.purpose), notAdded(picture.name));
       });
     },
     drop(key) {
-      waiting = waiting.filter((each) => each.key !== key);
-      deps.changed();
+      deps.jobs.release(key);
     },
     subtitles(id, language, file) {
       const film = model.meta.assets.find((asset) => asset.id === id);
@@ -238,6 +238,12 @@ export function createFilmUploads(deps: FilmUploadsDeps): FilmUploads {
         deps.changed();
         return;
       }
+      const unread = () =>
+        refuse(
+          formatMessage(deps.words().words.refusals.failed, { name: file.name }),
+          anchor,
+          notAdded(file.name),
+        );
       void file.arrayBuffer().then((buffer) => {
         const now = deps.words();
         const outcome = convertSubtitles(new Uint8Array(buffer), language);
@@ -270,7 +276,7 @@ export function createFilmUploads(deps: FilmUploadsDeps): FilmUploads {
           }),
         );
         deps.changed();
-      });
+      }, unread);
     },
     dispose() {
       stopFollowing();

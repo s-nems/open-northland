@@ -507,6 +507,22 @@ describe('a film’s files', () => {
     expect(filmLine(model)).toMatchObject({ film: next.id });
   });
 
+  it('replaces a film on a map at the file cap, since the old poster leaves with it', () => {
+    const { model } = opened();
+    withFilm(model);
+    const fill = Array.from({ length: MAX_MAP_ASSETS - model.meta.assets.length }, (_, at) => ({
+      id: `e${at.toString(16).padStart(15, '0')}`,
+      type: 'audio/ogg' as const,
+      bytes: 1,
+    }));
+    model.setMeta({ ...model.meta, assets: [...model.meta.assets, ...fill] }, []);
+    const { film: next, poster } = uploaded(model, [8]);
+    expect('edit' in replaceAsset(model, FILM, next, 'film', [poster])).toBe(true);
+    expect(addAsset(model, next, LIST, 'film', [poster])).toEqual({
+      refused: { kind: 'full', max: MAX_MAP_ASSETS },
+    });
+  });
+
   it('gives a film subtitles in a language, replaces and removes them, dropping the ones it gave up', () => {
     const { model, history } = opened();
     withFilm(model);

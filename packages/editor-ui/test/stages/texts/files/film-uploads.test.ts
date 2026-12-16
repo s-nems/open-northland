@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createFilmJobs } from '../../../../src/uploads/film/jobs.js';
 import type { FilmOutcome } from '../../../../src/uploads/film/protocol.js';
 import { stubRulesLayout } from '../../../support/rules-stage.js';
 import {
@@ -90,6 +91,30 @@ describe('a film in „Pliki”', () => {
     expect(toasts.at(-1)).toContain('Film „intro.mp4” zapisano jako WebM: 854 × 480 px');
     history.undo();
     expect(model.meta.assets).toHaveLength(before);
+  });
+
+  it('enters a film that finished between two views once the next is built, and keeps one that waits for its poster', async () => {
+    const films = fakeFilms();
+    const slow = later();
+    films.answers.set('intro.mp4', slow.answer);
+    films.answers.set('bez-kadru.mp4', Promise.resolve(film(3000, 'noPoster')));
+    const jobs = createFilmJobs(films.converter);
+    const first = await openTextsStage(undefined, fakeUploads().converter, undefined, undefined, jobs);
+    click(tabNamed('Pliki'));
+    const before = first.model.meta.assets.length;
+    drop(mp4('intro.mp4'), mp4('bez-kadru.mp4'));
+    await settled();
+    // The view goes, as opening a sub-map takes it, and the film finishes before the next one shows.
+    first.stage.dispose();
+    document.body.replaceChildren();
+    slow.settle(film(5000));
+    await settled();
+    await openTextsStage(undefined, fakeUploads().converter, undefined, undefined, jobs, first);
+    click(tabNamed('Pliki'));
+    await settled();
+    expect(first.model.meta.assets).toHaveLength(before + 2);
+    expect(rowOf('intro')).toBeDefined();
+    expect(document.querySelector('[data-poster]')?.textContent).toContain('bez-kadru.mp4');
   });
 
   it('stops at „Anuluj”: the conversion hears it and nothing enters', async () => {

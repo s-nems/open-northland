@@ -2,7 +2,7 @@ import type { Language } from '@open-northland/data';
 import { formatMessage } from '@open-northland/i18n';
 import { button, element, setAttribute, setTip, write } from '@open-northland/ui/parts/dom';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
-import type { PosterWait } from './film-uploads.js';
+import type { PosterWait } from '../../../uploads/film/jobs.js';
 import type { FileWordsContext } from './words.js';
 
 const PERCENT = 100;
@@ -27,6 +27,8 @@ export interface SubtitlesLine {
   readonly language: Language;
   readonly name: string;
   readonly file: string | null;
+  /** The editor holds the subtitles' bytes. */
+  readonly held: boolean;
 }
 
 export interface FilmRowEvents {
@@ -151,7 +153,13 @@ export function subtitlesRow(
     write(add, line.file === null ? films.subtitlesAdd : films.subtitlesReplace);
     setTip(add, formatMessage(films.subtitlesAddTip, { language: line.name }));
     add.addEventListener('click', () => events.pickSubtitles(line.language));
-    item.append(tag, file, add);
+    item.append(tag, file);
+    if (line.file !== null && !line.held) {
+      const missing = element('small', 'editor-files__missing');
+      write(missing, context.words.missing);
+      item.append(missing);
+    }
+    item.append(add);
     if (line.file !== null) {
       const remove = button('on-button editor-files__remove');
       write(remove, films.subtitlesRemove);

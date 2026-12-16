@@ -29,6 +29,9 @@ export interface Finding {
 export interface Check<Model> {
   readonly ids: readonly EditorCheckId[];
   run(model: Model): readonly Finding[];
+  /** False while the check cannot tell, as before a measure it reads ended: a save then keeps the
+   *  marks of its ids. */
+  known?(model: Model): boolean;
 }
 
 interface ProblemChecker<Model> {

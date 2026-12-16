@@ -33,6 +33,8 @@ export function setIntendedMarks(
 export interface PageFindings {
   readonly ids: ReadonlySet<string>;
   readonly findings: readonly Finding[];
+  /** The ids of the checks that cannot tell yet. */
+  readonly unknown: ReadonlySet<string>;
 }
 
 /** The game's stages' last findings, and whether they read the map as it stands, ran and listed all. */
@@ -41,15 +43,19 @@ export interface GameFindings {
   readonly current: boolean;
 }
 
-/** The marks of `intended` a save keeps: those whose warning still fires, each once. While the game's
- *  findings are not current, a mark of a check the page does not run stays. */
+/** The marks of `intended` a save keeps: those whose warning still fires, each once. A mark of a check
+ *  that cannot tell yet stays, and while the game's findings are not current, so does a mark of a
+ *  check the page does not run. */
 export function keptIntendedMarks(
   intended: readonly IntendedMark[],
   page: PageFindings,
   game: GameFindings,
 ): readonly IntendedMark[] {
-  if (game.current) return intendedMarksToSave([...game.findings, ...page.findings], intended);
-  const kept = new Set(intendedMarksToSave(page.findings, intended).map(markKey));
+  const firing = game.current ? [...game.findings, ...page.findings] : page.findings;
+  const kept = new Set(intendedMarksToSave(firing, intended).map(markKey));
   const unique = new Map(intended.map((mark) => [markKey(mark), mark]));
-  return [...unique.values()].filter((mark) => !page.ids.has(mark.check) || kept.has(markKey(mark)));
+  return [...unique.values()].filter(
+    (mark) =>
+      kept.has(markKey(mark)) || page.unknown.has(mark.check) || (!game.current && !page.ids.has(mark.check)),
+  );
 }

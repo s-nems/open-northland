@@ -408,14 +408,20 @@ export function replaceAsset(
     const refused = fileCapRefusal(each);
     if (refused !== null) return { refused };
   }
-  const without = { ...base, assets: base.assets.filter((each) => each.id !== old) };
-  const refused = capRefusal(without, entering);
-  if (refused !== null) return { refused };
   const kept = carried(replaced, asset);
   const meta = metaWith(base, old, listed ? null : kept, asset.id);
   const renamed = base.picture === old ? { ...meta, picture: asset.id } : meta;
   const extra = entering.slice(1).filter((each, at) => !listedIn(renamed, each, entering.slice(1), at));
   const next = withoutUnused(map, { ...renamed, assets: [...renamed.assets, ...extra] }, filmParts(replaced));
+  // The caps count the map as it will stand, without the old file and the old film's poster.
+  const fresh = new Set(
+    entering.filter((each) => !base.assets.some((held) => held.id === each.id)).map((each) => each.id),
+  );
+  const refused = capRefusal(
+    { ...next, assets: next.assets.filter((each) => !fresh.has(each.id)) },
+    entering,
+  );
+  if (refused !== null) return { refused };
   const swaps = [metaSwap(base, next), ...briefingSwaps(map, old, asset), ...scriptSwaps(map, old, asset.id)];
   return { edit: assetEdit(step, swaps) };
 }
