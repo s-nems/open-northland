@@ -14,6 +14,14 @@ const MAP_SUFFIX = '.map';
 const BUILD_OUTPUT_DIR = 'packages/app/dist';
 const SHOWN_HASH_CHARS = 12;
 /**
+ * How far past the last mapped token of its line a frame may sit and still be in it. A frame's
+ * position is its call's or throw's, which has a mapping of its own; one further on lies past the end
+ * of that line in this build, so the client ran a different or modified file.
+ */
+const LINE_TAIL_CHARS = 64;
+/** What {@link originalPosition} answers for such a frame. */
+export const OUTSIDE_BUILD = 'outside-build';
+/**
  * A frame's location as V8 and Firefox print it: an optional URL or path, the chunk's file name, then
  * the 1-based line and column (`at f (https://host/assets/a-x1.js:1:52)`, `f@app://game/assets/a-x1.js:1:52`).
  */
@@ -35,14 +43,26 @@ export function loadMaps(dir) {
   return { files, build: existsSync(buildFile) ? JSON.parse(readFileSync(buildFile, 'utf8')) : null };
 }
 
-/** The source position of a generated one, as a repository path, or null when no map covers it. */
+/**
+ * The source position of a generated one, as a repository path; null when no map covers it, and
+ * {@link OUTSIDE_BUILD} when it lies past the mapped end of its line.
+ */
 export function originalPosition(maps, file, line, column) {
   const entry = maps.files.get(file);
   if (entry === undefined) return null;
+  const map = parsedMap(entry);
   // The segment the location falls in, on its own line; `findOrigin` would add the offset into the
   // segment, which in minified code points past the token.
-  const segment = parsedMap(entry).findEntry(line - 1, column - 1);
-  if (segment.originalSource === undefined || segment.generatedLine !== line - 1) return null;
+  const segment = map.findEntry(line - 1, column - 1);
+  if (segment.generatedLine !== line - 1) return null;
+  const lastOnLine = map.findEntry(line - 1, Number.MAX_SAFE_INTEGER);
+  if (
+    lastOnLine.generatedColumn === segment.generatedColumn &&
+    column - 1 - segment.generatedColumn > LINE_TAIL_CHARS
+  ) {
+    return OUTSIDE_BUILD;
+  }
+  if (segment.originalSource === undefined) return null;
   const source = repositoryPath(entry, segment.originalSource);
   return { source, line: segment.originalLine + 1, column: segment.originalColumn + 1 };
 }
@@ -64,18 +84,24 @@ function repositoryPath(entry, source) {
 }
 
 /** `text` with each frame location a map covers replaced by its source position. */
-export function symbolicateText(text, maps, counts = { frames: 0, mapped: 0 }) {
+export function symbolicateText(text, maps, counts = newCounts()) {
   return text.replace(FRAME_LOCATION, (location, file, line, column) => {
     counts.frames += 1;
     const origin = originalPosition(maps, file, Number(line), Number(column));
-    if (origin === null) return location;
+    if (origin === OUTSIDE_BUILD) counts.outside += 1;
+    if (origin === null || origin === OUTSIDE_BUILD) return location;
     counts.mapped += 1;
     return `${origin.source}:${origin.line}:${origin.column}`;
   });
 }
 
+/** Frame locations seen, mapped, and left as sent because they lie past the build's code. */
+export function newCounts() {
+  return { frames: 0, mapped: 0, outside: 0 };
+}
+
 /** A copy of `value` with every string symbolicated: the error's stack and source, and log data. */
-export function symbolicateValue(value, maps, counts = { frames: 0, mapped: 0 }) {
+export function symbolicateValue(value, maps, counts = newCounts()) {
   if (typeof value === 'string') return symbolicateText(value, maps, counts);
   if (Array.isArray(value)) return value.map((item) => symbolicateValue(item, maps, counts));
   if (value === null || typeof value !== 'object') return value;
@@ -130,10 +156,15 @@ function main(args) {
   const maps = loadMaps(mapsDir);
   const mismatch = buildMismatch(report, maps);
   if (mismatch !== null) console.warn(`warning: ${mismatch}; only chunks both builds share will map`);
-  const counts = { frames: 0, mapped: 0 };
+  const counts = newCounts();
   const mapped = symbolicateValue(report, maps, counts);
   console.log(json ? JSON.stringify(mapped, null, 2) : describe(report, mapped));
   console.warn(`${counts.mapped} of ${counts.frames} frame locations mapped`);
+  if (counts.outside > 0) {
+    console.warn(
+      `warning: ${counts.outside} frame locations lie past the end of their line in this build: the client ran a different or modified file`,
+    );
+  }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

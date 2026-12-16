@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { bundledSources, loadMaps, symbolicateValue } from '../../report/symbolicate.mjs';
+import { bundledSources, loadMaps, newCounts, symbolicateValue } from '../../report/symbolicate.mjs';
 
 const SCRIPT = fileURLToPath(new URL('../../report/symbolicate.mjs', import.meta.url));
 const CLIENT = 'a'.repeat(64);
@@ -55,7 +55,7 @@ function report(stack) {
 test('frames a map covers become repository positions and the rest stay as sent', async (t) => {
   const dir = await mapsDir();
   t.after(() => rm(dir, { recursive: true, force: true }));
-  const counts = { frames: 0, mapped: 0 };
+  const counts = newCounts();
   const stack = [
     'Error: boom',
     '    at Ue (https://game.opennorthland.org/assets/index-abc.js:1:12)',
@@ -76,7 +76,30 @@ test('frames a map covers become repository positions and the rest stay as sent'
     ].join('\n'),
   );
   assert.equal(mapped.log.entries[0].data.stack, 'f@packages/app/src/boom.ts:1:1');
-  assert.deepEqual(counts, { frames: 4, mapped: 2 });
+  assert.deepEqual(counts, { frames: 4, mapped: 2, outside: 0 });
+});
+
+test('a frame far past the last mapped token of its line stays as sent and is counted', async (t) => {
+  const dir = await mapsDir();
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const counts = newCounts();
+  // The map's line 1 ends with the token at column 9: a frame there maps, one 500 columns on is code
+  // this build does not have.
+  const stack = [
+    'Error: boom',
+    '    at f (app://game/assets/index-abc.js:1:12)',
+    '    at g (app://game/assets/index-abc.js:1:510)',
+  ].join('\n');
+  const mapped = symbolicateValue(report(stack), loadMaps(dir), counts);
+  assert.equal(
+    mapped.error.stack,
+    [
+      'Error: boom',
+      '    at f (packages/app/src/boom.ts:3:5)',
+      '    at g (app://game/assets/index-abc.js:1:510)',
+    ].join('\n'),
+  );
+  assert.deepEqual(counts, { frames: 3, mapped: 2, outside: 1 });
 });
 
 test('the command warns when the maps are of another build', async (t) => {
