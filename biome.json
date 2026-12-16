@@ -41,6 +41,34 @@
     {
       "includes": [
         "packages/app/src/**",
+        "!packages/app/src/editor/**",
+        "!packages/app/src/i18n/editor/**",
+        "!packages/app/src/entries/editor.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/editor/**", "!@open-northland/**"],
+                    "message": "Only entries/editor.ts reaches the map editor; menu and match code builds its address through view/address/editor-address.ts."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "packages/app/src/**",
+        "!packages/app/src/editor/**",
+        "!packages/app/src/i18n/editor/**",
+        "!packages/app/src/entries/editor.ts",
         "!packages/app/src/entries/**",
         "!packages/app/src/scenes/**",
         "!packages/app/src/game/sandbox/**",
@@ -62,7 +90,343 @@
                     "importNames": ["Simulation"],
                     "message": "The runtime reads the world through SessionHost (packages/app/src/session/); only hosts hold a Simulation."
                   }
-                }
+                },
+                "patterns": [
+                  {
+                    "group": ["**/editor/**", "!@open-northland/**"],
+                    "message": "Only entries/editor.ts reaches the map editor; menu and match code builds its address through view/address/editor-address.ts."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/app/src/platform/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@open-northland/sim": {
+                    "importNames": ["Simulation"],
+                    "message": "The runtime reads the world through SessionHost (packages/app/src/session/); only hosts hold a Simulation."
+                  }
+                },
+                "patterns": [
+                  {
+                    "group": ["**/editor/**", "!@open-northland/**"],
+                    "message": "Only entries/editor.ts reaches the map editor; menu and match code builds its address through view/address/editor-address.ts."
+                  },
+                  {
+                    "group": [
+                      "**/i18n/**",
+                      "**/catalog/**",
+                      "**/content/**",
+                      "**/game/**",
+                      "**/session/**",
+                      "**/hud/**",
+                      "**/view/**",
+                      "**/entries/**",
+                      "!@open-northland/**"
+                    ],
+                    "message": "A lower layer does not import a higher one: platform, i18n, catalog, content, game, session, hud, view, entries."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/app/src/i18n/**", "!packages/app/src/i18n/editor/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@open-northland/sim": {
+                    "importNames": ["Simulation"],
+                    "message": "The runtime reads the world through SessionHost (packages/app/src/session/); only hosts hold a Simulation."
+                  }
+                },
+                "patterns": [
+                  {
+                    "group": ["**/editor/**", "!@open-northland/**"],
+                    "message": "Only entries/editor.ts reaches the map editor; menu and match code builds its address through view/address/editor-address.ts."
+                  },
+                  {
+                    "group": [
+                      "**/catalog/**",
+                      "**/content/**",
+                      "**/game/**",
+                      "**/session/**",
+                      "**/hud/**",
+                      "**/view/**",
+                      "**/entries/**",
+                      "!@open-northland/**"
+                    ],
+                    "message": "A lower layer does not import a higher one: platform, i18n, catalog, content, game, session, hud, view, entries."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/app/src/catalog/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@open-northland/sim": {
+                    "importNames": ["Simulation"],
+                    "message": "The runtime reads the world through SessionHost (packages/app/src/session/); only hosts hold a Simulation."
+                  }
+                },
+                "patterns": [
+                  {
+                    "group": ["**/editor/**", "!@open-northland/**"],
+                    "message": "Only entries/editor.ts reaches the map editor; menu and match code builds its address through view/address/editor-address.ts."
+                  },
+                  {
+                    "group": [
+                      "**/content/**",
+                      "**/game/**",
+                      "**/session/**",
+                      "**/hud/**",
+                      "**/view/**",
+                      "**/entries/**",
+                      "!@open-northland/**"
+                    ],
+                    "message": "A lower layer does not import a higher one: platform, i18n, catalog, content, game, session, hud, view, entries."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/app/src/content/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@open-northland/sim": {
+                    "importNames": ["Simulation"],
+                    "message": "The runtime reads the world through SessionHost (packages/app/src/session/); only hosts hold a Simulation."
+                  }
+                },
+                "patterns": [
+                  {
+                    "group": ["**/editor/**", "!@open-northland/**"],
+                    "message": "Only entries/editor.ts reaches the map editor; menu and match code builds its address through view/address/editor-address.ts."
+                  },
+                  {
+                    "group": [
+                      "**/game/**",
+                      "**/session/**",
+                      "**/hud/**",
+                      "**/view/**",
+                      "**/entries/**",
+                      "!@open-northland/**"
+                    ],
+                    "message": "A lower layer does not import a higher one: platform, i18n, catalog, content, game, session, hud, view, entries."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/app/src/game/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/editor/**", "!@open-northland/**"],
+                    "message": "Only entries/editor.ts reaches the map editor; menu and match code builds its address through view/address/editor-address.ts."
+                  },
+                  {
+                    "group": [
+                      "**/session/**",
+                      "**/hud/**",
+                      "**/view/**",
+                      "**/entries/**",
+                      "!@open-northland/**"
+                    ],
+                    "message": "A lower layer does not import a higher one: platform, i18n, catalog, content, game, session, hud, view, entries."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "packages/app/src/game/**",
+        "!packages/app/src/game/sandbox/**",
+        "!packages/app/src/game/world/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@open-northland/sim": {
+                    "importNames": ["Simulation"],
+                    "message": "The runtime reads the world through SessionHost (packages/app/src/session/); only hosts hold a Simulation."
+                  }
+                },
+                "patterns": [
+                  {
+                    "group": ["**/editor/**", "!@open-northland/**"],
+                    "message": "Only entries/editor.ts reaches the map editor; menu and match code builds its address through view/address/editor-address.ts."
+                  },
+                  {
+                    "group": [
+                      "**/session/**",
+                      "**/hud/**",
+                      "**/view/**",
+                      "**/entries/**",
+                      "!@open-northland/**"
+                    ],
+                    "message": "A lower layer does not import a higher one: platform, i18n, catalog, content, game, session, hud, view, entries."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/app/src/session/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/editor/**", "!@open-northland/**"],
+                    "message": "Only entries/editor.ts reaches the map editor; menu and match code builds its address through view/address/editor-address.ts."
+                  },
+                  {
+                    "group": ["**/hud/**", "**/view/**", "**/entries/**", "!@open-northland/**"],
+                    "message": "A lower layer does not import a higher one: platform, i18n, catalog, content, game, session, hud, view, entries."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "packages/app/src/session/**",
+        "!packages/app/src/session/inline-host.ts",
+        "!packages/app/src/session/worker/serve.ts",
+        "!packages/app/src/session/worker/net-world-port.ts",
+        "!packages/app/src/session/worker/facts.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@open-northland/sim": {
+                    "importNames": ["Simulation"],
+                    "message": "The runtime reads the world through SessionHost (packages/app/src/session/); only hosts hold a Simulation."
+                  }
+                },
+                "patterns": [
+                  {
+                    "group": ["**/editor/**", "!@open-northland/**"],
+                    "message": "Only entries/editor.ts reaches the map editor; menu and match code builds its address through view/address/editor-address.ts."
+                  },
+                  {
+                    "group": ["**/hud/**", "**/view/**", "**/entries/**", "!@open-northland/**"],
+                    "message": "A lower layer does not import a higher one: platform, i18n, catalog, content, game, session, hud, view, entries."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/app/src/editor/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/entries/**", "**/scenes/**", "**/launch.js", "**/routes.js"],
+                    "message": "The map editor does not reach an entry, a scene or the launcher: shared code lives below them."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/app/src/editor/**", "!packages/app/src/editor/view/world/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@open-northland/sim": {
+                    "importNames": ["Simulation"],
+                    "message": "The runtime reads the world through SessionHost (packages/app/src/session/); only hosts hold a Simulation."
+                  }
+                },
+                "patterns": [
+                  {
+                    "group": ["**/entries/**", "**/scenes/**", "**/launch.js", "**/routes.js"],
+                    "message": "The map editor does not reach an entry, a scene or the launcher: shared code lives below them."
+                  }
+                ]
               }
             }
           }

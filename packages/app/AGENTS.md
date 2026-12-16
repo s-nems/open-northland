@@ -13,6 +13,9 @@ The root [`AGENTS.md`](../../AGENTS.md) applies. Map editor UI rules live in
 ## Boundaries
 
 - Browser APIs, I/O, wall-clock time, and presentation floats belong here, not in `sim`.
+- `src/` layers, lowest first: `platform`, `i18n`, `catalog`, `content`, `game`, `session`, `hud`, `view`,
+  `entries`. `biome.json` refuses an upward import out of the layers below `hud`, any import of `editor/`
+  but the one in `entries/editor.ts`, and an editor import of `entries/`, `scenes/` or the launcher.
 - The sim runs single-threaded and synchronous in its worker; the renderer stays on the main thread
   and interpolates the mirror. Worlds cross `postMessage` as per-tick deltas of written components
   after an initial (or touched-log-overflow) full rebuild; `SharedArrayBuffer` is not used.
