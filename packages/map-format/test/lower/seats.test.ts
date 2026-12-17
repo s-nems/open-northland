@@ -2,7 +2,7 @@ import { MISSION_TRIBUTE_SLOTS } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import type { LoweringRows } from '../../src/lower/names.js';
 import { ScriptNotLowered } from '../../src/lower/refusal.js';
-import { createScriptLowerer, lowerScript } from '../../src/lower/script.js';
+import { createScriptLowerer, lowerScript, tradeAgreementCount } from '../../src/lower/script.js';
 import { ScriptDocument } from '../../src/script/document.js';
 import { rule, SEAT, scriptWithRules } from '../validate/fixture.js';
 
@@ -227,6 +227,16 @@ describe('lowerScript, a rule for each seat', () => {
   });
 });
 
+describe('tradeAgreementCount', () => {
+  it('counts a trade of a group each seat has one of once for each seat that has one', () => {
+    const trade = { give: { good: 'gold', amount: 2 }, take: { good: 'gold', amount: 1 } };
+    const groups = [{ id: 'gb4', kind: 'buildings', perSeat: true, trades: [trade] }];
+    const document = ScriptDocument.parse(scriptWithRules([], { ...STORES, groups }));
+    expect(tradeAgreementCount(document)).toBe(SEATS.length);
+    expect(lowerScript(document, ROWS).script.tradeAgreements).toHaveLength(SEATS.length);
+  });
+});
+
 describe('createScriptLowerer, a rule for each seat', () => {
   it('lowers a change of the seats a rule runs for as a whole lowering does', () => {
     const base = ScriptDocument.parse(
@@ -240,5 +250,27 @@ describe('createScriptLowerer, a rule for each seat', () => {
     expect(lower(base, ROWS)).toEqual(lowerScript(base, ROWS));
     expect(lower(fewer, ROWS)).toEqual(lowerScript(fewer, ROWS));
     expect(lower(base, ROWS)).toEqual(lowerScript(base, ROWS));
+  });
+
+  it('lowers again the rules a unit moved by giving one more seat a counter of its own', () => {
+    const reads = (id: string, counter: string, fields: Fields = {}) =>
+      rule(id, [{ kind: 'counterIs', counter, comparison: 'atLeast', value: 1 }], [], fields);
+    const fields = {
+      ...STORES,
+      seats: [...SEATS, { ...SEAT, seat: 3, color: 'yellow' }],
+      counters: [
+        { id: 'ct1', start: 0, perSeat: true },
+        { id: 'ct2', start: 0 },
+      ],
+    };
+    const rules = [reads('r1', 'ct1', { seats: [0, 1] }), reads('r2', 'ct2')];
+    const base = ScriptDocument.parse(scriptWithRules(rules, fields));
+    const more = ScriptDocument.parse(
+      scriptWithRules(rules, { ...fields, units: [...STORES.units, store('u4', 3, 'gb4')] }),
+    );
+    const moved = { ...base, units: more.units };
+    const lower = createScriptLowerer();
+    lower(base, ROWS);
+    expect(lower(moved, ROWS)).toEqual(lowerScript(moved, ROWS));
   });
 });

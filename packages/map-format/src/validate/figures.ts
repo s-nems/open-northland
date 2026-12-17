@@ -21,6 +21,9 @@ export interface ScriptFigure {
   readonly ofAnyPeople: boolean;
   /** Whether a hero here names his people though it is his seat's. */
   readonly heroNamesPeople: boolean;
+  /** Whether the seat is one of those the rule runs for, where a people named is one seat's own and
+   *  another's foreign, so it may stand. */
+  readonly ofRuleSeat?: true;
 }
 
 /** The seat an identity is of: none. */
@@ -65,6 +68,12 @@ export function lineSeats(
   return [typeof seat === 'number' || typeof seat === 'string' ? seat : undefined];
 }
 
+/** Whether a line of `fields` is of the seat its rule runs for. */
+export function ofRuleSeat(line: FieldHolder, fields: readonly LineField[]): boolean {
+  const seatField = fields.find((field) => SEAT_VALUES.has(field.value));
+  return seatField !== undefined && storedIn(line, seatField) === THIS_SEAT;
+}
+
 /** The figures and identities a line of `fields` holds, a figure of the seat its rule runs for once
  *  for each of `players`; an unfilled field holds none. */
 export function lineFigures(
@@ -74,6 +83,7 @@ export function lineFigures(
   players: readonly number[] | undefined,
 ): ScriptFigure[] {
   const seats = lineSeats(line, fields, players);
+  const each = ofRuleSeat(line, fields);
   return fields.flatMap((field) => {
     if (field.value !== 'figure' && field.value !== 'identity') return [];
     const stored = storedIn(line, field);
@@ -81,7 +91,11 @@ export function lineFigures(
     // The line's schema gives a field of either value a figure's shape.
     const figure = stored as Figure;
     if (field.value === 'identity') return [figureAt(figure, [...path, field.name], ANY_PEOPLE, true)];
-    return seats.map((seat) => figureAt(figure, [...path, field.name], seat, true));
+    const at = [...path, field.name];
+    return seats.map((seat) => ({
+      ...figureAt(figure, at, seat, true),
+      ...(each ? { ofRuleSeat: true } : {}),
+    }));
   });
 }
 

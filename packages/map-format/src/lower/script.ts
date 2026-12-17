@@ -28,7 +28,7 @@ import {
   VICTORY_ROW_KINDS,
 } from '../script/document.js';
 import { movedPlaces } from '../script/places.js';
-import { THIS_SEAT } from '../script/seats.js';
+import { ownerSeats, THIS_SEAT } from '../script/seats.js';
 import type { TextsDocument } from '../texts/document.js';
 import { lowerComputerSeat } from './computer.js';
 import { type LineScope, lowerGoal, lowerResults } from './lines.js';
@@ -202,12 +202,14 @@ function lowerGroupRows(groups: SeatScopes['groups'], names: LoweringNames, rows
   }
 }
 
-/** How many trade agreements the map hands the game: every trade of its groups of buildings. */
+/** How many trade agreements the map hands the game: every trade of its groups of buildings, once for
+ *  each seat that has one of a group each seat has one of. */
 export function tradeAgreementCount(document: ScriptDocument): number {
-  return document.groups.reduce(
-    (sum, group) => sum + (group.kind === 'buildings' ? (group.trades?.length ?? 0) : 0),
-    0,
-  );
+  const owners = Math.max(1, ownerSeats(document).length);
+  return document.groups.reduce((sum, group) => {
+    if (group.kind !== 'buildings') return sum;
+    return sum + (group.trades?.length ?? 0) * (group.perSeat === true ? owners : 1);
+  }, 0);
 }
 
 /** A skipped rule: one that does nothing, so every other rule keeps its index. It asks for any of no
@@ -276,6 +278,8 @@ function lowerRules(
       recordings,
       films,
       players.run.map(({ rule, seat }) => `${rule.id} ${seat}`),
+      // The seats that have one of a thing each seat has one of, which the units placed decide too.
+      ownerSeats(document).map(String),
       [...movedPlaces(document)],
     ],
   };

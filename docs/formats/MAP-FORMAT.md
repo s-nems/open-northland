@@ -702,7 +702,7 @@ that follows it, and by a computer plan, which names its own seat's. Elsewhere i
 
 A line that names a rule for each seat means the run of its own seat, where the rule runs for that
 seat: so does a computer plan's `switchOnRule`. Where it does not, or in a rule that runs once,
-`switchOnRule`, `switchOffRule` and a list of rules mean every seat's run, while a condition
+an action that names a rule (`switchOnRule`, `switchOffRule`, `setRuleVisible`) and a list of rules mean every seat's run, while a condition
 (`ruleActive`, `ruleHolds`, `ruleLastHeld`) and a plan's `switchOnRule` are refused
 (`references.seatRuleAmbiguous`).
 

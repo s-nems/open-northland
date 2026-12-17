@@ -14,7 +14,14 @@ import {
 import { followingPlaces, movedPlaces } from '../script/places.js';
 import { ownerSeats, THIS_SEAT } from '../script/seats.js';
 import { blockTexts, type ConvertedBlock, type PageView } from '../texts/briefing.js';
-import { computerFigures, lineFigures, lineSeats, type ScriptFigure, unitFigure } from './figures.js';
+import {
+  computerFigures,
+  lineFigures,
+  lineSeats,
+  ofRuleSeat,
+  type ScriptFigure,
+  unitFigure,
+} from './figures.js';
 import { type FindingDocument, type FindingPath, Findings, type MapRefusal, refusal } from './findings.js';
 import { forEachRuleLine } from './lines.js';
 import type { ValidatedScope } from './scope.js';
@@ -129,19 +136,21 @@ export function referenceRefusals(
       seat: number | string | undefined,
       tribe: string | undefined,
       namesOwn = false,
+      forEachSeat = false,
     ) => {
       // An unfilled seat is refused as an empty field.
       if (seat === undefined) return;
       const own = typeof seat === 'number' ? ownTribe(seat) : undefined;
       if (tribe === undefined) {
         if (own === undefined) refusals.push(refusal('references.noSeatTribe', at, path, { seat }));
-      } else if (typeof seat === 'number' && namesOwnPeople(tribe, own, namesOwn))
+      } else if (!forEachSeat && typeof seat === 'number' && namesOwnPeople(tribe, own, namesOwn))
         refusals.push(refusal('references.ownTribeNamed', at, tribePath, { seat, tribe }));
     };
-    const person = ({ figure, path, tribePath, seat, ofAnyPeople, heroNamesPeople }: ScriptFigure) => {
+    const person = (found: ScriptFigure) => {
+      const { figure, path, tribePath, seat, ofAnyPeople, heroNamesPeople } = found;
       if ('species' in figure || ofAnyPeople) return;
       const hero = heroNamesPeople && namesOwnAsHero(figure.profession);
-      ofPeople(path, tribePath, seat, figure.tribe, hero);
+      ofPeople(path, tribePath, seat, figure.tribe, hero, found.ofRuleSeat === true);
     };
     for (const [index, placed] of script.units.entries()) {
       const path = ['units', index];
@@ -159,8 +168,9 @@ export function referenceRefusals(
         // The one tribe a line may leave out is that of the vehicle it makes.
         if (field.value !== 'tribe' || field.optional !== true) continue;
         const tribe = storedIn(line, field);
+        const named = typeof tribe === 'string' ? tribe : undefined;
         for (const seat of lineSeats(line, fields, players))
-          ofPeople(path, [...path, field.name], seat, typeof tribe === 'string' ? tribe : undefined);
+          ofPeople(path, [...path, field.name], seat, named, false, ofRuleSeat(line, fields));
       }
     });
     for (const [index, computer] of script.computer.entries())

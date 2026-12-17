@@ -86,7 +86,8 @@ export function duplicateRules(
     const copy = copies[at];
     return copy === undefined ? [] : [{ source: rule.id, copy }];
   });
-  if (!roomForRules(script, pairs.length))
+  const runs = sources.reduce((sum, rule) => sum + (rule.seats?.length ?? 1), 0);
+  if (!roomForRules(script, runs))
     return { ...ruleEdit(script, script, step), copies: [], refused: 'listFull' };
   const copyOf = new Map(pairs.map(({ source, copy }) => [source, copy]));
   const folders = script.folders.map((folder) => {

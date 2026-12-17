@@ -579,6 +579,21 @@ describe('the references of counters and lists of rules', () => {
     ]);
   });
 
+  it('lets a figure of the seat of a rule name a people, which is the own of one seat alone', () => {
+    const seats = [SEAT, { ...SEAT, seat: 1, control: 'computer', tribe: 'saracen', color: 'red' }];
+    const allow = (seat: unknown) => ({
+      kind: 'allowProfession',
+      seat,
+      figure: { tribe: 'viking', profession: 'carrier' },
+    });
+    const refusedFor = (seat: unknown, fields: Record<string, unknown>) =>
+      refusalsOf(draft({ script: scriptWithRules([rule('r1', [], [allow(seat)], fields)], { seats }) }));
+    expect(refusedFor('thisSeat', { seats: [0, 1] })).toEqual([]);
+    expect(refusedFor(0, {})).toEqual([
+      'references.ownTribeNamed @ script folders.0.rules.0.actions.0.figure.tribe',
+    ]);
+  });
+
   it('reads a rule for each seat as one rule only where it runs for every seat of the reader', () => {
     const seats = [
       SEAT,
