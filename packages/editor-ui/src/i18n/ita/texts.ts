@@ -452,7 +452,7 @@ export const texts = {
       },
       film: {
         name: 'Video',
-        text: "MP4, MOV, MKV, WEBM. L'editor lo porta a {width} × {height} px e al massimo {size} MiB; più il video è lungo, più la qualità è bassa.",
+        text: 'MP4, MOV, MKV, WEBM. Dopo la conversione ha al massimo {width} × {height} px e {size} MiB; più il video è lungo, più la qualità è bassa.',
       },
       subtitles: {
         name: 'Sottotitoli',

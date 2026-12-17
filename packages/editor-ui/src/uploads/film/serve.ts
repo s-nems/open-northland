@@ -18,9 +18,11 @@ function transferOf(outcome: FilmOutcome): Transferable[] {
   return buffers.filter((buffer): buffer is ArrayBuffer => buffer instanceof ArrayBuffer);
 }
 
-/** Converts each film `port` asks for, reporting its progress, until it is done or cancelled. */
+/** Converts the films `port` asks for in turn, reporting each one's progress, until it is done or
+ *  cancelled. */
 export function serveFilms(port: FilmWorkerPort, poster: FilmJob['poster']): void {
   const running = new Map<number, AbortController>();
+  let turn: Promise<void> = Promise.resolve();
   port.addEventListener('message', ({ data: request }) => {
     if (request.kind === 'cancel') {
       running.get(request.id)?.abort();
@@ -35,9 +37,12 @@ export function serveFilms(port: FilmWorkerPort, poster: FilmJob['poster']): voi
       reported = { step, share };
       port.postMessage({ id, kind: 'progress', step, share });
     };
-    void convertFilm(request.file, { signal: controller.signal, report, poster }).then((outcome) => {
-      running.delete(id);
-      port.postMessage({ id, kind: 'done', outcome }, transferOf(outcome));
-    });
+    // One at a time: each holds a decoder, an encoder and the film it writes in memory.
+    turn = turn
+      .then(() => convertFilm(request.file, { signal: controller.signal, report, poster }))
+      .then((outcome) => {
+        running.delete(id);
+        port.postMessage({ id, kind: 'done', outcome }, transferOf(outcome));
+      });
   });
 }

@@ -394,13 +394,14 @@ describe('the „Pliki” tab', () => {
   });
 
   it('measures the documents alone while a listed file is missing, and says so', async () => {
-    // The files each measure covered.
+    // The files each finished measure covered.
     const measured: number[] = [];
     const { answers } = await open(false, {
       ...IN_THREAD_ENVELOPES,
-      measure: (mapId, documents, listing, files) => {
+      measure: async (mapId, documents, listing, files) => {
+        const size = await IN_THREAD_ENVELOPES.measure(mapId, documents, listing, files);
         measured.push(files.size);
-        return IN_THREAD_ENVELOPES.measure(mapId, documents, listing, files);
+        return size;
       },
     });
     click(tabNamed('Pliki'));
@@ -416,7 +417,8 @@ describe('the „Pliki” tab', () => {
     );
     drop(new File([new Uint8Array(4)], 'lektor.ogg', { type: 'audio/ogg' }));
     await vi.waitFor(() => expect(measured.length).toBeGreaterThan(1));
-    await vi.waitFor(() => expect(line()).toBe(before));
+    await settled();
+    expect(line()).toBe(before);
   });
 
   it('measures every other file while only a film is missing, and names the held films that stay behind', async () => {

@@ -11,7 +11,7 @@ import {
   replaceAsset,
 } from '@open-northland/editor/assets';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
-import { type MapModel, scopeOf } from '@open-northland/editor/model';
+import type { MapModel } from '@open-northland/editor/model';
 import { formatMessage } from '@open-northland/i18n';
 import {
   type Asset,
@@ -198,6 +198,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
     jobs: deps.films,
     pictures: deps.converter,
     words: deps.words,
+    shell: deps.shell,
     nameOf,
     sources,
     lengths: deps.lengths,
@@ -209,6 +210,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
     landed: deps.landed,
     asRecording: (file, place) => startUploads([file], place),
     aimedPlace: (place, aim) => aimedPlace(place, aim),
+    pageWent: (place) => place.kind === 'page' && pageOf(place) === undefined,
   });
 
   /** Puts a converted file in the map through `enter`, which makes the edit from the entry; its bytes
@@ -250,8 +252,11 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
     return { text: converted, stored: converted, asset };
   };
 
+  /** The page of `place`, undefined once it or its sub-map went: an upload may outlive both. */
   const pageOf = (place: PageSlotPlace) =>
-    scopeOf(model, place.subMap).briefing.pages.find((each) => each.id === place.page);
+    (place.subMap === null ? model.main : model.subMaps.get(place.subMap))?.briefing.pages.find(
+      (each) => each.id === place.page,
+    );
   /** `place` where the block it aimed at stands now: itself while the page's blocks stayed, the one
    *  block that still holds the file it held, or null for a new block's place or a block that went. */
   const reaimed = (place: PageSlotPlace, aim: PageAim): PageSlotPlace | null => {
@@ -276,7 +281,6 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
 
   /** Converts `files` and enters them into `place`. */
   function startUploads(files: readonly File[], place: AssetPlace): void {
-    forget(place.kind === 'list' ? null : place);
     const jobs = files.map((file) => ({
       file,
       entry: start(file, place, null),
@@ -396,9 +400,8 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
       const asFilm = (file: File) => kind === 'film' || (kind === null && isFilmFile(file));
       const subtitles = kind === null ? files.filter(isSubtitlesFile) : [];
       const others = files.filter((file) => !asFilm(file) && !subtitles.includes(file));
-      // A batch's uploads forget the refusals before them, so subtitles refused here come after.
+      forget(place.kind === 'list' ? null : place);
       if (others.length > 0) startUploads(others, place);
-      else if (subtitles.length > 0) forget(null);
       for (const file of files)
         if (asFilm(file)) films.start(file, { kind: 'add', place, aim: aimOf(place) });
       if (subtitles.length === 0) return;

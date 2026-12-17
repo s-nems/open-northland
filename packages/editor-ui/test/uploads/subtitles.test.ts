@@ -52,6 +52,29 @@ describe('subtitles an author uploads', () => {
     expect(subtitlesText(new Uint8Array([0xff, 0xfe, 0x41, 0x00, 0x42, 0x00]), 'pol')).toBe('AB');
   });
 
+  it('keep every cue of an SRT whose empty lines hold spaces or are missing, without its style codes', () => {
+    const messy = [
+      '1',
+      '00:00:01,000 --> 00:00:02,000',
+      '{\\an8}Hello',
+      ' ',
+      '2',
+      '00:00:03,000 --> 00:00:04,000',
+      'World',
+      ' ',
+      'of ships',
+      '3',
+      '00:00:05,000 --> 00:00:06,000',
+      'Bye',
+    ].join('\r\n');
+    expect(parseSubtitles(stored(utf8(messy)))).toEqual([
+      { start: 1, end: 2, text: 'Hello' },
+      { start: 3, end: 4, text: 'World\nof ships' },
+      { start: 5, end: 6, text: 'Bye' },
+    ]);
+    expect(parseSubtitles(stored(utf8('WEBVTT\n \n00:01.000 --> 00:02.000\nHi')))).toHaveLength(1);
+  });
+
   it('are refused without a timed line, and when empty', () => {
     expect(convertSubtitles(utf8('just words\nno times\n'), 'eng')).toEqual({
       kind: 'refused',

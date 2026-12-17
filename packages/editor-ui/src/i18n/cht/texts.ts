@@ -401,7 +401,7 @@ export const texts = {
       },
       film: {
         name: '影片',
-        text: 'MP4、MOV、MKV、WEBM。編輯器會把它縮小到 {width} × {height} px、最大 {size} MiB；影片越長，畫質越低。',
+        text: 'MP4、MOV、MKV、WEBM。轉換後最大 {width} × {height} px、{size} MiB；影片越長，畫質越低。',
       },
       subtitles: {
         name: '字幕',

@@ -56,9 +56,9 @@ describe('pruning automatic versions', () => {
   it('keeps the newest version of an older format outside the byte budget', () => {
     const half = AUTO_VERSIONS_BUDGET_BYTES / 2;
     const versions = [
-      version('format-2', 1, 2, false, AUTO_VERSIONS_BUDGET_BYTES),
-      version('older', 2, CURRENT, false, half),
-      version('new', 3, CURRENT, false, half),
+      version('format-2', 3, 2, false, AUTO_VERSIONS_BUDGET_BYTES),
+      version('older', 1, CURRENT, false, half),
+      version('new', 2, CURRENT, false, half),
       version('newest', 4, CURRENT, false, half),
     ];
     expect(prunedVersions(versions, CURRENT).map((each) => each.name)).toEqual(['older']);

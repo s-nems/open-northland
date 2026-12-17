@@ -437,7 +437,7 @@ export const texts = {
       },
       film: {
         name: 'Film',
-        text: 'MP4, MOV, MKV, WEBM. Edytor zmniejszy go do {width} × {height} px i najwyżej {size} MiB; im dłuższy film, tym niższa jakość.',
+        text: 'MP4, MOV, MKV, WEBM. Po konwersji ma najwyżej {width} × {height} px i {size} MiB; im dłuższy film, tym niższa jakość.',
       },
       subtitles: {
         name: 'Napisy',

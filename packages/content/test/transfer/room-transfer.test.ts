@@ -1,6 +1,7 @@
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { type RoomView, TRANSFER_REQUEST_COOLDOWN_MS } from '@open-northland/net-protocol';
 import { expect, it, vi } from 'vitest';
+import type { FilmLeftOut } from '../../src/transfer/envelope.js';
 import {
   createRoomMapTransfer,
   type EnvelopeWriter,
@@ -410,7 +411,7 @@ it('tells the creator when its own copy of the map has a damaged or missing file
 });
 
 /** A creator whose envelope writer leaves a film behind for each of `reasons`. */
-function filmsLeftBehind(reasons: readonly ('damaged' | 'tooLarge')[]) {
+function filmsLeftBehind(reasons: readonly FilmLeftOut['reason'][]) {
   const envelopes: EnvelopeWriter = {
     ...IN_THREAD_ENVELOPES,
     write: async (...args) => ({
@@ -436,15 +437,17 @@ it('tells the creator that films stay behind, a damaged one before those too lar
   for (const [reasons, said] of [
     [['tooLarge'], 'tooLarge'],
     [['tooLarge', 'damaged'], 'damaged'],
+    [['withFiles'], null],
   ] as const) {
     const s = filmsLeftBehind(reasons);
     s.transfer.observe(room());
     await vi.waitFor(() => expect(s.transfer.verified()).not.toBeNull());
     s.transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
     await vi.waitFor(() => expect(s.client.sendBlob).toHaveBeenCalledOnce());
-    expect(s.onError).toHaveBeenCalledOnce();
-    expect(s.onError).toHaveBeenCalledWith(expect.objectContaining({ reason: said }));
-    expect(s.onError.mock.calls[0]?.[0]).toBeInstanceOf(MapFilmsLeftOutError);
+    // Films that stayed behind with every other file are not called too large themselves.
+    expect(s.onError.mock.calls.map(([error]) => error)).toEqual(
+      said === null ? [] : [new MapFilmsLeftOutError(said)],
+    );
     s.transfer.dispose();
   }
 });

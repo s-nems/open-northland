@@ -62,9 +62,38 @@ function timestamp(seconds: number): string {
   return `${two(hours)}:${two(minutes)}:${two(whole % SECONDS_PER_MINUTE)}.${String(ms % MS_PER_SECOND).padStart(3, '0')}`;
 }
 
-/** A cue's words as WebVTT cue text: the characters markup reads escaped, no empty line. */
+const TIMING = /^\s*[\d:]+[,.]\d+\s*-->/;
+
+/** `text` with an empty line before every cue, as the parser needs: some tools leave it out or write
+ *  spaces in it. A number right before a cue's times is that cue's index. */
+function separatedCues(text: string): string {
+  const out: string[] = [];
+  let timed = false;
+  for (const line of text.split(/\r\n|\r|\n/)) {
+    if (line.trim() === '') {
+      // A line of spaces inside a cue is no end of it.
+      if (line !== '' && timed) continue;
+      timed = false;
+      out.push('');
+      continue;
+    }
+    if (TIMING.test(line)) {
+      if (timed) {
+        const index = /^\s*\d+\s*$/.test(out.at(-1) ?? '') ? out.splice(-1) : [];
+        out.push('', ...index);
+      }
+      timed = true;
+    }
+    out.push(line);
+  }
+  return out.join('\n');
+}
+
+/** A cue's words as WebVTT cue text: the characters markup reads escaped, no empty line, and none of
+ *  the `{\an8}` style codes some tools write into an SRT. */
 function cueText(text: string): string {
   return text
+    .replace(/\{\\[^}\n]*\}/g, '')
     .split('\n')
     .map((line) => line.trim())
     .filter((line) => line !== '')
@@ -99,7 +128,7 @@ export function convertSubtitles(bytes: Uint8Array, language: Language): Subtitl
       refusal: { kind: 'tooBig', bytes: bytes.length, max: MAX_SUBTITLES_UPLOAD_BYTES },
     };
   }
-  const { text, cues } = storedSubtitles(parseSubtitles(subtitlesText(bytes, language)));
+  const { text, cues } = storedSubtitles(parseSubtitles(separatedCues(subtitlesText(bytes, language))));
   if (cues === 0) return { kind: 'refused', refusal: { kind: 'noLines' } };
   const vtt = new TextEncoder().encode(text);
   if (vtt.length > MAX_STORED_BYTES) {

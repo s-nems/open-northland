@@ -77,11 +77,14 @@ export class MapFilmsLeftOutError extends Error {
 }
 
 /** What the creator hears of the files its upload left behind: a damaged file but a film leaves them
- *  all, which says enough; else a damaged film before films too large to travel. */
+ *  all, which says enough; else a damaged film before films too large to travel. Films that stay behind
+ *  with every other file, all of them past the limit together, are not too large themselves. */
 function leftOutError({ leftOut, filmsLeftOut }: LeftOut): Error | null {
   if (leftOut?.kind === 'damaged') return new MapFilesDamagedError(leftOut.problem);
   if (filmsLeftOut.some((film) => film.reason === 'damaged')) return new MapFilmsLeftOutError('damaged');
-  return filmsLeftOut.length > 0 ? new MapFilmsLeftOutError('tooLarge') : null;
+  return filmsLeftOut.some((film) => film.reason === 'tooLarge')
+    ? new MapFilmsLeftOutError('tooLarge')
+    : null;
 }
 
 /** The room's creator sent no map within `MAP_DELIVERY_PATIENCE_MS` of this member's first ask. */

@@ -82,7 +82,7 @@ export interface FileRow {
   /** A replacement for it still converts. */
   readonly replacing: boolean;
   /** A film that converts to take its place: the job and its step in words. */
-  readonly progress: { readonly key: number; readonly text: string } | null;
+  readonly progress: { readonly key: number; readonly text: string; readonly share: number } | null;
   /** A film's poster, its length in seconds where its bytes tell it, and its subtitles. */
   readonly film: {
     readonly poster: AssetId;
@@ -114,6 +114,8 @@ export interface FilesTabView {
   };
   readonly rows: readonly FileRow[];
   readonly pending: readonly PendingUpload[];
+  /** How many files convert, for the list, a slot or another file's place. */
+  readonly converting: number;
   /** The films that convert for the list. */
   readonly filmJobs: readonly FilmJobView[];
   /** The films that wait for a picture to show before they play. */
@@ -481,7 +483,8 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
     write(held.kindCell, words.kinds[kind]);
     write(held.sizeCell, row.replacing ? words.converting : fileSize(row.asset.bytes, context()));
     const seconds = row.film?.seconds ?? null;
-    if (row.progress !== null) held.sizeCell.replaceChildren(progressLine(row.progress.text, 0));
+    if (row.progress !== null)
+      held.sizeCell.replaceChildren(progressLine(row.progress.text, row.progress.share));
     else if (seconds !== null) {
       const length = element('small', '');
       write(length, lengthText(seconds, context()));
@@ -561,7 +564,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
     if (held.subtitles?.key !== key)
       held.subtitles = {
         key,
-        tr: subtitlesRow(row.film.subtitles, heads().length, context(), filmEvents(row)),
+        tr: subtitlesRow(row.asset.id, row.film.subtitles, heads().length, context(), filmEvents(row)),
       };
     return [held.subtitles.tr];
   }
@@ -601,6 +604,8 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
   const flash = createFlash();
   /** The rows of the films that convert for the list, by job. */
   const jobRows = new Map<number, ReturnType<typeof createFilmJobRow>>();
+  /** The rows of the films that wait for a poster, by job, each made again as its picture converts. */
+  const waitRows = new Map<number, { readonly converting: boolean; readonly tr: HTMLTableRowElement }>();
   /** The pending rows already shown, so a new one is scrolled into view once. */
   const shownPending = new Set<number>();
 
@@ -656,9 +661,8 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
       showRoom(view.room);
 
       write(addLabel, words.add);
-      const count = view.pending.length + view.filmJobs.length;
-      setHidden(converting, count === 0);
-      write(convertingText, countText(words.convertingCount, count, localeTag));
+      setHidden(converting, view.converting === 0);
+      write(convertingText, countText(words.convertingCount, view.converting, localeTag));
       const { picture, recording, film, subtitles, rights } = words.help;
       help.say([
         {
@@ -692,6 +696,8 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
       const ownRows = view.pending.filter((upload) => upload.row);
       const jobKeys = new Set(view.filmJobs.map((job) => job.key));
       for (const key of [...jobRows.keys()]) if (!jobKeys.has(key)) jobRows.delete(key);
+      const waitKeys = new Set(view.posterWaits.map((wait) => wait.key));
+      for (const key of [...waitRows.keys()]) if (!waitKeys.has(key)) waitRows.delete(key);
       const startedJobs: HTMLTableRowElement[] = [];
       const filmRows = [
         ...view.filmJobs.map((job) => {
@@ -702,7 +708,13 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
           kept.show(job);
           return kept.tr;
         }),
-        ...view.posterWaits.map((wait) => posterWaitRow(wait, context(), filmEvents(null))),
+        ...view.posterWaits.map((wait) => {
+          const held = waitRows.get(wait.key);
+          if (held?.converting === wait.converting) return held.tr;
+          const tr = posterWaitRow(wait, context(), filmEvents(null));
+          waitRows.set(wait.key, { converting: wait.converting, tr });
+          return tr;
+        }),
       ];
       const nothing = view.rows.length === 0 && ownRows.length === 0 && filmRows.length === 0;
       setHidden(empty, !nothing);
@@ -728,6 +740,9 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
         : {
             asset: focused.closest<HTMLElement>('tr')?.dataset.asset,
             refused: focused.closest<HTMLElement>('tr')?.dataset.refused,
+            subtitles: focused.closest<HTMLElement>('tr')?.dataset.subtitles,
+            language: focused.dataset.language,
+            action: focused.dataset.action,
             button:
               focused instanceof HTMLButtonElement
                 ? {
@@ -770,7 +785,16 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
         const row = body.querySelector<HTMLTableRowElement>(`tr[data-asset="${at.asset}"]`);
         if (at.button === null) row?.focus();
         else row?.cells[at.button.cell]?.querySelectorAll('button')[at.button.index]?.focus();
-      }
+      } else if (at?.subtitles !== undefined) {
+        const own = `tr[data-subtitles="${at.subtitles}"] button[data-language="${at.language}"]`;
+        // Subtitles taken off take „Usuń” along, and „Dodaj napisy” stands in its language's place.
+        const control =
+          body.querySelector<HTMLButtonElement>(`${own}[data-action="${at.action}"]`) ??
+          body.querySelector<HTMLButtonElement>(own);
+        control?.focus({ preventScroll: true });
+      } else if (inRow && body.contains(focused)) focused.focus({ preventScroll: true });
+      // The row the keyboard was on went, as a cancelled film's does.
+      if (inRow && !body.contains(document.activeElement)) add.focus({ preventScroll: true });
       for (const upload of ownRows) {
         if (shownPending.has(upload.key)) continue;
         shownPending.add(upload.key);

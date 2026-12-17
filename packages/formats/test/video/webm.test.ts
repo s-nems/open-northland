@@ -49,6 +49,7 @@ describe('reading a WebM film', () => {
       [webmFilm({ sound: { codec: 'A_OPUS', rate: 48_000, channels: 6 } }), 'sound'],
       [webmFilm({ sound: { codec: 'A_VORBIS', rate: 48_000, channels: 2 } }), 'sound'],
       [webmFilm({ durationMs: null }), 'duration'],
+      [webmFilm({ durationMs: Number.MAX_VALUE }), 'duration'],
       [webmFilm({ durationMs: 900, clustersMs: [0, 1000] }), 'duration'],
       [webmFilm({ cues: false }), 'cues'],
       [webmFilm({ clustersMs: [] }), 'empty'],

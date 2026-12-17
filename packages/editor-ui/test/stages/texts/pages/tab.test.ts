@@ -9,7 +9,9 @@ import {
   buttonNamed,
   choose,
   click,
+  fakeFilms,
   fakeUploads,
+  film as filmOutcome,
   key,
   languageChip,
   later,
@@ -843,6 +845,27 @@ describe('the sheet of a page', () => {
     expect(shown?.querySelector('.on-film-mark')).not.toBeNull();
     click(shown?.querySelector('.editor-sheet__figure') as Element);
     expect(opened.watched).toEqual([{ id: film, title: 'Intro' }]);
+  });
+
+  it('keeps a new film`s row while the film waits for a poster, with the buttons that give it one', async () => {
+    const films = fakeFilms();
+    films.answers.set('intro.mp4', Promise.resolve(filmOutcome(5000, 'noPoster')));
+    const opened = await openTextsStage(undefined, undefined, undefined, undefined, films.converter);
+    click(tabNamed('Odprawy'));
+    caret(fields()[1] as HTMLElement, 0);
+    click(tool(opened.words.texts.pages.sheet.insertTips.film));
+    const waiting = () => document.querySelector<HTMLElement>('.editor-sheet__object[data-pending="true"]');
+    choose(
+      waiting()?.querySelector('input[type="file"]') ?? null,
+      new File([new Uint8Array(4)], 'intro.mp4', { type: 'video/mp4' }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const drop = [...(waiting()?.querySelectorAll('button') ?? [])].find(
+      (each) => each.textContent?.trim() === opened.words.texts.files.films.posterDrop,
+    );
+    expect(drop?.hidden).toBe(false);
+    click(drop as Element);
+    expect(waiting()).toBeNull();
   });
 });
 

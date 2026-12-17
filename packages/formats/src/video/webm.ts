@@ -428,7 +428,8 @@ function readSegment(bytes: Uint8Array, segment: Element): WebmFilm {
   if (tracks === null) throw new Refused('tracks');
   if (pictures === 0) throw new Refused('empty');
   if (scale < 1) throw new Refused('damaged');
-  if (duration === null || !Number.isFinite(duration) || duration <= 0 || duration < lastCluster) {
+  const seconds = duration === null ? Number.NaN : (duration * scale) / NANOSECONDS_PER_SECOND;
+  if (duration === null || !Number.isFinite(seconds) || duration <= 0 || duration < lastCluster) {
     throw new Refused('duration');
   }
   if (!cues) throw new Refused('cues');
@@ -436,7 +437,7 @@ function readSegment(bytes: Uint8Array, segment: Element): WebmFilm {
     kind: 'film',
     width: tracks.width,
     height: tracks.height,
-    seconds: (duration * scale) / NANOSECONDS_PER_SECOND,
+    seconds,
     sound: tracks.list.some((track) => track.type === 'audio'),
   };
 }

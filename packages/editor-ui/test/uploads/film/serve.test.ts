@@ -41,4 +41,25 @@ describe('serving films to the page', () => {
       outcome: { kind: 'refused', refusal: { kind: 'cancelled' } },
     });
   });
+
+  it('converts one film at a time', async () => {
+    const { fake, send, answers, done } = port();
+    let release = () => {};
+    const held = new Promise<null>((resolve) => {
+      release = () => resolve(null);
+    });
+    const drawn: number[] = [];
+    serveFilms(fake, () => (drawn.push(drawn.length), drawn.length === 1 ? held : Promise.resolve(null)));
+    const file = new Blob([webmFilm()]);
+    send({ id: 1, kind: 'convert', file });
+    send({ id: 2, kind: 'convert', file });
+    await expect.poll(() => drawn).toHaveLength(1);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(drawn).toHaveLength(1);
+    release();
+    await done(2);
+    expect(answers.filter(({ message }) => message.kind === 'done').map(({ message }) => message.id)).toEqual(
+      [1, 2],
+    );
+  });
 });

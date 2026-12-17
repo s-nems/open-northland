@@ -1,4 +1,4 @@
-import type { Language } from '@open-northland/data';
+import type { AssetId, Language } from '@open-northland/data';
 import { formatMessage } from '@open-northland/i18n';
 import { button, element, setAttribute, setTip, write } from '@open-northland/ui/parts/dom';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
@@ -129,8 +129,10 @@ export function posterWaitRow(
   return tr;
 }
 
-/** The line under a film's row with its subtitles in each language the map has. */
+/** The line under the row of film `film` with its subtitles in each language the map has. Each button
+ *  names its language and what it does, by which a redraw finds it again. */
 export function subtitlesRow(
+  film: AssetId,
   lines: readonly SubtitlesLine[],
   columns: number,
   context: FileWordsContext,
@@ -138,6 +140,7 @@ export function subtitlesRow(
 ): HTMLTableRowElement {
   const { films } = context.words;
   const tr = element('tr', 'editor-files__subtitles');
+  tr.dataset.subtitles = film;
   const td = element('td', 'editor-files__subtitlescell');
   td.colSpan = columns;
   const head = element('span', 'editor-files__subtitleshead');
@@ -150,6 +153,8 @@ export function subtitlesRow(
     const file = element('span', line.file === null ? 'editor-note' : 'editor-maptext');
     write(file, line.file ?? films.subtitlesNone);
     const add = button('on-button');
+    add.dataset.language = line.language;
+    add.dataset.action = 'pick';
     write(add, line.file === null ? films.subtitlesAdd : films.subtitlesReplace);
     setTip(add, formatMessage(films.subtitlesAddTip, { language: line.name }));
     add.addEventListener('click', () => events.pickSubtitles(line.language));
@@ -162,6 +167,8 @@ export function subtitlesRow(
     item.append(add);
     if (line.file !== null) {
       const remove = button('on-button editor-files__remove');
+      remove.dataset.language = line.language;
+      remove.dataset.action = 'remove';
       write(remove, films.subtitlesRemove);
       remove.addEventListener('click', () => events.removeSubtitles(line.language));
       item.append(remove);

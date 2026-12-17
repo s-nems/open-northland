@@ -392,7 +392,13 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     const converting = session.films.converting;
     const progressOf = (id: AssetId) => {
       const job = converting.find((each) => each.purpose.kind === 'replace' && each.purpose.film === id);
-      return job === undefined ? null : { key: job.key, text: filmProgressText(job, context()) };
+      return job === undefined
+        ? null
+        : {
+            key: job.key,
+            text: filmProgressText(job, context()),
+            share: job.progress?.share ?? 0,
+          };
     };
     const listed = session.refusals.filter((note) => note.anchor.kind === 'list').map((note) => note.text);
     const filmBudget = assetBudget(model.meta, 'films');
@@ -428,6 +434,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
         ];
       }),
       pending: session.pending,
+      converting: session.pending.length + converting.length,
       filmJobs: converting.flatMap((job) =>
         job.purpose.kind === 'add' && job.purpose.place.kind === 'list'
           ? [

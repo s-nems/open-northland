@@ -55,16 +55,17 @@ export function prunedVersions(
 ): readonly MapVersionEntry[] {
   const autos = versions.filter((version) => version.kind === 'auto').sort(newestFirst);
   const kept = new Set<MapVersionEntry>();
-  let bytes = 0;
-  for (const version of autos.slice(0, KEPT_AUTO_VERSIONS)) {
-    bytes += version.size;
-    if (kept.size > 0 && bytes > AUTO_VERSIONS_BUDGET_BYTES) break;
-    kept.add(version);
-  }
   const formats = new Set<number>();
   for (const version of autos) {
     if (version.mapFormat === currentFormat || formats.has(version.mapFormat)) continue;
     formats.add(version.mapFormat);
+    kept.add(version);
+  }
+  let bytes = 0;
+  for (const [at, version] of autos.slice(0, KEPT_AUTO_VERSIONS).entries()) {
+    if (kept.has(version)) continue;
+    bytes += version.size;
+    if (at > 0 && bytes > AUTO_VERSIONS_BUDGET_BYTES) break;
     kept.add(version);
   }
   return autos.filter((version) => !kept.has(version));

@@ -2,6 +2,7 @@ import { type AssetId, LANGUAGES, type Language } from '@open-northland/data';
 import {
   type AssetPlace,
   addAsset,
+  assetAt,
   defaultAssetLabel,
   replaceAsset,
   setFilmSubtitles,
@@ -10,6 +11,7 @@ import { commitDocumentEdit, type History } from '@open-northland/editor/history
 import type { MapModel } from '@open-northland/editor/model';
 import { countText, formatMessage } from '@open-northland/i18n';
 import { type Asset, assetIdOf } from '@open-northland/map-format';
+import { type EditorMessages, joinSentences } from '../../../i18n/index.js';
 import type { UploadConverter } from '../../../uploads/convert.js';
 import type {
   FilmJob,
@@ -48,6 +50,7 @@ export interface FilmUploadsDeps {
   /** Converts the picture an author picks as a film's poster. */
   readonly pictures: UploadConverter;
   readonly words: () => FileWordsContext;
+  readonly shell: EditorMessages['shell'];
   readonly nameOf: (asset: Asset) => string;
   readonly sources: Map<AssetId, FileSource>;
   /** The seconds each film lasts, which a conversion tells. */
@@ -64,6 +67,8 @@ export interface FilmUploadsDeps {
   readonly asRecording: (file: File, place: AssetPlace) => void;
   /** Where a film bound for `place`, aimed at `aim`, enters now; null when its block went. */
   readonly aimedPlace: (place: AssetPlace, aim: PageAim | null) => AssetPlace | null;
+  /** Whether the page of `place` went, and with it the slot a refusal would stand beside. */
+  readonly pageWent: (place: AssetPlace) => boolean;
 }
 
 /** The films of „Pliki” and of a page's film block: their conversions, the poster a film waits for,
@@ -84,14 +89,14 @@ export interface FilmUploads {
 
 const LIST: AssetPlace = { kind: 'list' };
 
-/** Where a refusal about a film bound for `place`, or replacing film `replaced`, shows. */
-function anchorAt(place: AssetPlace, replaced: AssetId | null): RefusalAnchor {
-  if (replaced !== null) return { kind: 'row', asset: replaced };
-  return place.kind === 'list' ? { kind: 'list' } : { kind: 'slot', place };
-}
-
 export function createFilmUploads(deps: FilmUploadsDeps): FilmUploads {
   const { model, nameOf } = deps;
+
+  /** Where a refusal about a film bound for `place`, or replacing film `replaced`, shows. */
+  const anchorAt = (place: AssetPlace, replaced: AssetId | null): RefusalAnchor => {
+    if (replaced !== null) return { kind: 'row', asset: replaced };
+    return place.kind === 'list' || deps.pageWent(place) ? { kind: 'list' } : { kind: 'slot', place };
+  };
 
   const refuse = (text: string, anchor: RefusalAnchor, toast: string): void => {
     deps.refuse(text, anchor);
@@ -142,16 +147,22 @@ export function createFilmUploads(deps: FilmUploadsDeps): FilmUploads {
       deps.sources.set(filmAsset.id, { name: file.name, bytes: file.size, scaledFrom: null });
     commitDocumentEdit(model, deps.history, result.edit);
     const blockGone = purpose.kind === 'add' && aimed === null;
+    // A film that added its block holds the place that block took.
+    const pageGone = place.kind === 'page' && assetAt(model, { ...place, adds: false }) !== filmAsset.id;
+    const entered =
+      known === undefined
+        ? filmText(file.name, film, context)
+        : formatMessage(context.words.toasts.known, { name: nameOf(known) });
     deps.toast(
       blockGone
         ? formatMessage(context.words.toasts.blockGone, { name: file.name })
-        : known === undefined
-          ? filmText(file.name, film, context)
-          : formatMessage(context.words.toasts.known, { name: nameOf(known) }),
+        : pageGone
+          ? joinSentences(deps.shell, [entered, context.words.toasts.pageGone])
+          : entered,
     );
     deps.changed();
     if (replaced !== undefined) deps.landed(filmAsset.id, 'replaced');
-    else if (place.kind === 'list') deps.landed(filmAsset.id, 'added');
+    else if (place.kind === 'list' || pageGone) deps.landed(filmAsset.id, 'added');
   }
 
   function take({ job, file, outcome }: FinishedFilm): void {

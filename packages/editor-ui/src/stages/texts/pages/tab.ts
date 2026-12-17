@@ -385,7 +385,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
         pending.kind === 'film',
       );
       const slot = deps.files.view(null, place);
-      if (!slot.converting && slot.refusals.length === 0) pending = null;
+      if (!slot.converting && slot.poster === null && slot.refusals.length === 0) pending = null;
     }
     if (pending !== null && pending.page !== row.key) pending = null;
     sheet = pageSheet(
