@@ -60,7 +60,7 @@ export const SETTLERS: ArticleGroup = {
               ['{{need.criticalPct}}%', 'Powiadomienie o Energii, Wytrzymałości lub Religii.'],
               [
                 '{{need.drivePct}}%',
-                'Kończy czynność i rzuca pracę. Przy Wytrzymałości krok jest wolniejszy o {{step.tiredExtra}} s.',
+                'Kończy czynność i rzuca pracę. Przy Energii przerywa też marsz przy pracy i najpierw zjada jedzenie, które niesie. Przy Wytrzymałości krok jest wolniejszy o {{step.tiredExtra}} s.',
               ],
               [
                 '{{need.satedPct}}%',

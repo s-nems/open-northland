@@ -26,7 +26,12 @@ import { jobCanHarvest } from '../../economy/work-flag.js';
 import { planWomanHoard } from '../../family/hoard.js';
 import { planChildWander } from '../../family/wander.js';
 import { DRINK_IN_PLACE_LEVEL, drinkPressingDraughts, stopToDrink } from '../../lifecycle/needs/index.js';
-import { breaksForMeal, endMealBreak, startMealBreak } from '../../orders/meal-break.js';
+import {
+  breaksForMeal,
+  endMealBreak,
+  fetchesHungerDraught,
+  startMealBreak,
+} from '../../orders/meal-break.js';
 import { isFisherJob, MILITARY_MODE } from '../../readviews/index.js';
 import { type NavigationLimit, navigationLimitFor } from '../../signposts/index.js';
 import { planGossipIdle, planGossipSeek } from '../../social/index.js';
@@ -36,7 +41,7 @@ import { planRider } from '../../vehicles/boarding.js';
 import { abandonCargoRun } from '../../vehicles/cargo.js';
 import { pinnedTraderOf } from '../../vehicles/crew.js';
 import { parkHaulingCart, releaseHaulingCart } from '../../vehicles/hauling-cart.js';
-import { heldOffEconomy } from '../action-owner.js';
+import { heldOffEconomy, runsPlayerEquipErrand } from '../action-owner.js';
 import { jobCanBuild } from '../atomics/start.js';
 import { isInside, stepOut } from '../indoors.js';
 import { forgetWorkTried, noteWorkTaken } from '../lost-way.js';
@@ -70,7 +75,7 @@ import {
   planWorkshopSupplier,
   routableCartLoad,
 } from './economy/index.js';
-import { fetchesHungerDraught, planEquipOrder, runsPlayerEquipErrand } from './equip-order.js';
+import { planEquipOrder } from './equip-order.js';
 import { planFarmer } from './farming/index.js';
 import { planGraduateWait } from './graduate-wait.js';
 import { isServedAtHome } from './home-errands.js';

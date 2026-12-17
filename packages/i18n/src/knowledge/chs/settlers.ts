@@ -52,7 +52,10 @@ export const SETTLERS: ArticleGroup = {
             head: ['数值', '发生什么'],
             rows: [
               ['{{need.criticalPct}}%', '发出体力、耐力或信仰通知。'],
-              ['{{need.drivePct}}%', '做完手头动作后丢下工作。耐力到此值时，每步慢{{step.tiredExtra}}秒。'],
+              [
+                '{{need.drivePct}}%',
+                '做完手头动作后丢下工作。体力到此值时，干活走路途中也会停下，先吃自己搬运的食物。耐力到此值时，每步慢{{step.tiredExtra}}秒。',
+              ],
               ['{{need.satedPct}}%', '居民在家先补耐力，再补体力，补到此值后出门。'],
               ['{{need.overfillPct}}%', '需求条上限。在家进餐或睡觉可以存下超过100%的部分。'],
             ],

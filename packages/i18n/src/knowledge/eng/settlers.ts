@@ -60,7 +60,7 @@ export const SETTLERS: ArticleGroup = {
               ['{{need.criticalPct}}%', 'Notice for Energy, Stamina or Religion.'],
               [
                 '{{need.drivePct}}%',
-                'Finishes his task and drops work. On Stamina, each step takes {{step.tiredExtra}} s longer.',
+                'Finishes his task and drops work. On Energy he breaks off a work walk too, and eats the food he carries first. On Stamina, each step takes {{step.tiredExtra}} s longer.',
               ],
               ['{{need.satedPct}}%', 'At home he tops up Stamina, then Energy, to this level and leaves.'],
               [

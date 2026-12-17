@@ -66,7 +66,7 @@ export const SETTLERS: ArticleGroup = {
               ['{{need.criticalPct}}%', 'Avviso per energia, resistenza o religione.'],
               [
                 '{{need.drivePct}}%',
-                'Finisce il compito e lascia il lavoro. Con la resistenza bassa, ogni passo dura {{step.tiredExtra}} s in più.',
+                "Finisce il compito e lascia il lavoro. Con l'energia bassa interrompe anche un tragitto di lavoro e mangia prima il cibo che porta. Con la resistenza bassa, ogni passo dura {{step.tiredExtra}} s in più.",
               ],
               [
                 '{{need.satedPct}}%',

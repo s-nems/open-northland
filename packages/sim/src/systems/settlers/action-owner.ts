@@ -1,6 +1,7 @@
 import {
   chatHoldsSettler,
   Engagement,
+  EquipOrder,
   FamilyDuty,
   Fleeing,
   PlayerOrder,
@@ -39,6 +40,11 @@ export function heldOffEconomy(world: World, e: Entity): boolean {
  *  its cargo errand and a woman on family duty the fetch the child order planned. */
 export function divertsErrand(world: World, e: Entity): boolean {
   return hasAny(world, e, ERRAND_DIVERTING_MARKERS) || chatHoldsSettler(world, e);
+}
+
+/** Whether `e` runs an equip errand its player gave it. */
+export function runsPlayerEquipErrand(world: World, e: Entity): boolean {
+  return world.tryGet(e, EquipOrder)?.issuer === 'player';
 }
 
 /** Indexed: these lists are asked per settler per pass, where a for-of costs an iterator result a step. */

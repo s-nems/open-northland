@@ -66,7 +66,7 @@ export const SETTLERS: ArticleGroup = {
               ['{{need.criticalPct}}%', 'Meldung zu Energie, Kondition oder Religion.'],
               [
                 '{{need.drivePct}}%',
-                'Beendet den Handgriff und lässt die Arbeit liegen. Bei Kondition dauert jeder Schritt {{step.tiredExtra}} s länger.',
+                'Beendet den Handgriff und lässt die Arbeit liegen. Bei Energie bricht er auch einen Arbeitsweg ab und isst zuerst das Essen, das er trägt. Bei Kondition dauert jeder Schritt {{step.tiredExtra}} s länger.',
               ],
               [
                 '{{need.satedPct}}%',

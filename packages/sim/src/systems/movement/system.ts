@@ -2,19 +2,25 @@ import {
   AnimalRunning,
   actionPacePct,
   Engagement,
+  ForageClaim,
   Frightened,
   isHeldFast,
   isWildlife,
+  MealBreak,
   MoveSpeed,
   MoveStepPeriod,
   NoRegeneration,
   PathFollow,
   PathRoute,
+  PickupClaim,
   Position,
   pacedTicks,
   pathLegTicks,
+  Rider,
   type RouteStops,
   Settler,
+  SettlerNeeds,
+  Sheltering,
   stopPoint,
   stopX,
   stopY,
@@ -34,11 +40,14 @@ import {
   chargeBarefootStep,
   drinkDueOnTheWay,
   drinkPressingDraughts,
+  NEED_DRIVE_THRESHOLD,
+  needLevel,
 } from '../lifecycle/needs/index.js';
-import { locomotionOf } from '../readviews/index.js';
-import { anotherSystemOwns } from '../settlers/action-owner.js';
+import { leavesWorkForMeal } from '../orders/meal-break.js';
+import { isEdibleFoodIn, locomotionOf } from '../readviews/index.js';
+import { anotherSystemOwns, divertsErrand } from '../settlers/action-owner.js';
 import { mutFollowKeepingNode, mutWalkerPosition } from '../spatial/node-moves.js';
-import { clearNavState, dropPath } from './nav-state.js';
+import { clearNavState, dropPath, onNodeCentre } from './nav-state.js';
 import { emptyLegMeasure, measureLeg, stepAlongLeg, stepWalkLeg, type WalkLegRule } from './stepping.js';
 import { beginWalkTurn, finishWalkTurn } from './turning.js';
 import {
@@ -337,7 +346,7 @@ function walkHumanLeg(
   if (onTarget) return true;
   let turn = facing;
   if (pf.legCost === 0) {
-    if (stopsToDrink(world, ctx, front, e, pf)) return false;
+    if (stopsToDrink(world, ctx, front, e, pf) || stopsForMeal(world, ctx, e, pf)) return false;
     const resistance = departureResistance(ctx.terrain, pf, route.nodes);
     const follow = writableFollow(world, e, write);
     const modifiers = walkStepModifiersOf(world, e, ctx.content, ctx.tick, stepModifiers);
@@ -388,6 +397,33 @@ function stopsToDrink(
   clearNavState(world, e);
   beginDrink(world, ctx, e, draught);
   return true;
+}
+
+/**
+ * Whether `e`, walking for its work, drops the walk on the stop it stands on because it is hungry, so the
+ * planner sends it to eat, off its own load first ({@link leavesWorkForMeal}). Original behavior: a walker
+ * checks its needs on every tenth map position it reaches, unless it carries out a player's command, and
+ * breaks its task off for one at the drive level. Here only hunger does, the one need that costs
+ * hitpoints, and at every stop. A walk to food goes on.
+ */
+function stopsForMeal(world: World, ctx: SystemContext, e: Entity, pf: Readonly<FollowState>): boolean {
+  // Asked at every stop of every walk, so the bar answers first: few walkers are hungry.
+  const needs = world.tryGet(e, SettlerNeeds);
+  if (needs === undefined || needLevel(needs, 'hunger', ctx.tick) < NEED_DRIVE_THRESHOLD) return false;
+  if (pf.departureCharged === true || divertsErrand(world, e)) return false;
+  if (world.has(e, Rider) || world.has(e, Sheltering) || world.has(e, MealBreak)) return false;
+  // A leg restarted between two nodes is no stop.
+  if (!onNodeCentre(world, e) || walksToFood(world, ctx, e) || !leavesWorkForMeal(world, ctx, e))
+    return false;
+  clearNavState(world, e);
+  return true;
+}
+
+/** Whether `e` walks to a bush or to food it has claimed, which it eats once it lifts it hungry. */
+function walksToFood(world: World, ctx: SystemContext, e: Entity): boolean {
+  if (world.has(e, ForageClaim)) return true;
+  const claim = world.tryGet(e, PickupClaim);
+  return claim !== undefined && isEdibleFoodIn(ctx.content, claim.goodType);
 }
 
 function walkPeriodicLeg(

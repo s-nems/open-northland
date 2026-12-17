@@ -2,6 +2,7 @@ import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   AiOrder,
   ClaimAnimalOrder,
+  EquipOrder,
   ErectSignpostOrder,
   ExploreOrder,
   hasMissionBehaviour,
@@ -9,6 +10,7 @@ import {
   MealBreak,
   MealBreakRetry,
   MoveGoal,
+  NeedOrder,
   NoRegeneration,
   OpenChestOrder,
   OrderQueue,
@@ -20,6 +22,7 @@ import {
   SettlerNeeds,
   StandIn,
 } from '../../components/index.js';
+import { contentIndex } from '../../core/content-index.js';
 import { TICKS_PER_SECOND } from '../../core/loop.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { TerrainGraph } from '../../nav/terrain/index.js';
@@ -32,9 +35,11 @@ import {
   NEED_CRITICAL_THRESHOLD,
   NEED_DRIVE_THRESHOLD,
   needLevel,
+  stoppingDraughtFor,
 } from '../lifecycle/needs/index.js';
 import { clearNavState } from '../movement/nav-state.js';
 import { isFighterJob } from '../readviews/index.js';
+import { runsPlayerEquipErrand } from '../settlers/action-owner.js';
 
 // Hunger takes a settler off its player orders, and out of a fight, at the level the HUD marks it, the
 // last stretch before it costs hitpoints, so a scout sent along a long run of signposts eats instead of
@@ -42,9 +47,9 @@ import { isFighterJob } from '../readviews/index.js';
 // Fatigue costs nothing and waits for the orders to run out. Named addition: the original checks no
 // need while a player's command runs.
 
-/** How long hunger leaves a settler's orders and its fight alone after a meal break or an ordered meal
- *  found nothing to eat, or after the player ordered it on regardless. Approximation: one failed food search per stretch of a long walk,
- *  not per node. */
+/** How long hunger leaves a settler's orders, its fight and its work walks alone after it got no meal, or
+ *  after the player ordered it on regardless. Approximation: one failed food search per stretch of a long
+ *  walk, not per node. */
 export const MEAL_BREAK_RETRY_TICKS = 20 * TICKS_PER_SECOND;
 
 /**
@@ -59,6 +64,40 @@ export function breaksForMeal(world: World, ctx: SystemContext, e: Entity): bool
   return mayLeaveForMeal(world, ctx, e);
 }
 
+/** Whether `e`'s equip errand is still fetching a draught that restores hunger. */
+export function fetchesHungerDraught(world: World, ctx: SystemContext, e: Entity): boolean {
+  const order = world.tryGet(e, EquipOrder);
+  if (order?.stage !== 'acquire' || order.goodType === null) return false;
+  return contentIndex(ctx.content).goods.get(order.goodType)?.equip?.restorePct?.hunger !== undefined;
+}
+
+/**
+ * Whether hunger at the drive level, or a meal the player ordered, comes before the work `e` does now; on
+ * an equip errand of the player's only hunger at the critical level does. False wherever the planner does
+ * not take the settler to a meal, so the work goes on meanwhile: it talks first when ordered to, waits to
+ * drink the mead it carries, fetches a draught for its hunger, or a {@link MealBreakRetry} runs.
+ */
+export function leavesWorkForMeal(world: World, ctx: SystemContext, e: Entity): boolean {
+  const ordered = world.tryGet(e, NeedOrder)?.need;
+  if (ordered === 'hunger') return !mealRetryPending(world, ctx, e);
+  if (ordered === 'enjoyment') return false;
+  if (ordered === undefined && runsPlayerEquipErrand(world, e)) {
+    return !fetchesHungerDraught(world, ctx, e) && breaksForMeal(world, ctx, e);
+  }
+  const needs = world.tryGet(e, SettlerNeeds);
+  if (needs === undefined || needLevel(needs, 'hunger', ctx.tick) < NEED_DRIVE_THRESHOLD) return false;
+  return mayLeaveForMeal(world, ctx, e) && stoppingDraughtFor(world, ctx, null, e, 'hunger') === null;
+}
+
+/** Whether a {@link MealBreakRetry} still holds hunger off `e`; one that has run out is dropped. */
+function mealRetryPending(world: World, ctx: SystemContext, e: Entity): boolean {
+  const retry = world.tryGet(e, MealBreakRetry);
+  if (retry === undefined) return false;
+  if (ctx.tick < retry.retryAt) return true;
+  world.remove(e, MealBreakRetry);
+  return false;
+}
+
 /**
  * Whether a hungry `e` may leave what it does to look for food. A soldier whose regeneration the player
  * prohibited keeps going, as it never leaves what it does to look for food; a computer seat's fighter is
@@ -69,11 +108,7 @@ export function mayLeaveForMeal(world: World, ctx: SystemContext, e: Entity): bo
   const jobType = world.tryGet(e, Settler)?.jobType ?? null;
   // A jobless settler never starves and the planner never visits it, so nothing would end its break.
   if (jobType === null || world.has(e, NoRegeneration)) return false;
-  const retry = world.tryGet(e, MealBreakRetry);
-  if (retry !== undefined) {
-    if (ctx.tick < retry.retryAt) return false;
-    world.remove(e, MealBreakRetry);
-  }
+  if (mealRetryPending(world, ctx, e)) return false;
   if (hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.NOT_CONTROLLABLE)) return false;
   if (!carriesNeeds(world, ctx.content, e)) return false;
   const owner = ownerOf(world, e);
@@ -171,10 +206,10 @@ function resumableOrder(world: World, terrain: TerrainGraph, e: Entity): Queueab
 }
 
 /**
- * Note that nothing in reach answered the meal the player ordered `e`, so the fight it was called out of
- * has it back for {@link MEAL_BREAK_RETRY_TICKS} before the order is tried again.
+ * Note that hungry `e`, or one the player ordered to eat, got no meal, so its work or the fight it was
+ * called out of has it back for {@link MEAL_BREAK_RETRY_TICKS} before hunger asks again.
  */
-export function noteOrderedMealUnserved(world: World, ctx: SystemContext, e: Entity): void {
+export function noteMealUnserved(world: World, ctx: SystemContext, e: Entity): void {
   const retry = world.tryGet(e, MealBreakRetry);
   if (retry !== undefined && ctx.tick < retry.retryAt) return;
   world.add(e, MealBreakRetry, { retryAt: ctx.tick + MEAL_BREAK_RETRY_TICKS });

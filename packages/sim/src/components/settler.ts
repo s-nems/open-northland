@@ -485,8 +485,8 @@ export const OrderQueue = defineComponent<{ orders: QueuedUnitOrder[]; owner: nu
  */
 export const MealBreak = defineComponent<{ readonly hungry: true }>('MealBreak', 'settlers');
 
-/** A meal break or an ordered meal that found nothing to eat: hunger takes the settler off its orders or
- *  its fight again from `retryAt`. */
+/** Hunger got the settler no meal: it takes the settler off its orders, its fight or a work walk again
+ *  from `retryAt`. */
 export const MealBreakRetry = defineComponent<{ readonly retryAt: number }>('MealBreakRetry', 'settlers', {
   simOnly: true,
 });

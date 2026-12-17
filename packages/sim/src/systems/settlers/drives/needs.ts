@@ -30,7 +30,7 @@ import {
   stoppingDraughtFor,
   stopToDrink,
 } from '../../lifecycle/needs/index.js';
-import { noteOrderedMealUnserved } from '../../orders/meal-break.js';
+import { noteMealUnserved } from '../../orders/meal-break.js';
 import { atomicDuration } from '../../readviews/animations.js';
 import { isEdibleFoodIn, jobNeedsReligion, personJobOf } from '../../readviews/index.js';
 import { type NavigationLimit, rankFromSpot } from '../../signposts/index.js';
@@ -242,21 +242,11 @@ export function planNeeds(
   if (stopToDrink(world, ctx, front, e, DRINK_IN_PLACE_LEVEL)) return true;
   const hunger = needLevel(needs, 'hunger', ctx.tick);
   const fatigue = needLevel(needs, 'fatigue', ctx.tick);
-  if (
-    pressing(hunger, ordered, 'hunger') &&
-    !waitsForDraught(world, ctx, front, e, 'hunger') &&
-    seekMeal(
-      world,
-      ctx,
-      e,
-      { terrain, settler, here, load, targets, supply, limit, onAlert },
-      hunger,
-      ordered,
-    )
-  ) {
-    return true;
+  if (pressing(hunger, ordered, 'hunger') && !waitsForDraught(world, ctx, front, e, 'hunger')) {
+    const search = { terrain, settler, here, load, targets, supply, limit, onAlert };
+    if (seekMeal(world, ctx, e, search, hunger, ordered)) return true;
+    noteMealUnserved(world, ctx, e);
   }
-  if (ordered === 'hunger') noteOrderedMealUnserved(world, ctx, e);
 
   if (pressing(fatigue, ordered, 'fatigue') && !waitsForDraught(world, ctx, front, e, 'fatigue')) {
     if (maySeek(world, e, ordered, 'fatigue') && !onAlert()) {

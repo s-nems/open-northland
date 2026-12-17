@@ -10,6 +10,7 @@ import {
   ChildOrder,
   CurrentAtomic,
   Engagement,
+  EquipOrder,
   engagementRecord,
   FamilyDuty,
   Female,
@@ -1438,6 +1439,53 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     expect(ate).toBeDefined();
     expect(sim.world.get(woman, ChildOrder).child).toBe('female'); // the errand only waited
     runUntil(sim, () => sim.world.get(woman, Marriage).child !== null, 4000, 'child after the meal');
+  });
+
+  it.each([
+    ['hungry', 85, undefined],
+    ['ordered to eat', 0, 'hunger'],
+    ['hungry with a nap ordered', 85, 'fatigue'],
+  ] as const)(
+    'a wife hauling the child cost eats the food in her hands once %s',
+    (_case, hunger, ordered) => {
+      const { sim, woman, man, home } = familySim(3);
+      sim.world.add(woman(), Marriage, { spouse: man(), child: null });
+      sim.world.add(man(), Marriage, { spouse: woman(), child: null });
+      sim.enqueueSetup({ kind: 'assignHouse', entity: woman(), house: home() });
+      sim.enqueueSetup({ kind: 'makeChild', entity: woman(), child: 'female' });
+      runUntil(sim, () => sim.world.has(woman(), Carrying), 600, 'lift');
+      expect(sim.world.has(woman(), FamilyDuty)).toBe(true);
+
+      sim.enqueueSetup({ kind: 'debugSetNeeds', target: woman(), hunger });
+      if (ordered !== undefined) sim.enqueueSetup({ kind: 'orderNeed', entity: woman(), need: ordered });
+      const meal = (): boolean => sim.world.tryGet(woman(), CurrentAtomic)?.effect.kind === 'eat';
+      runUntil(
+        sim,
+        () => meal() || (sim.world.get(home(), Stockpile).amounts.get(FOOD) ?? 0) > 0,
+        600,
+        'meal or delivery',
+      );
+
+      expect(meal()).toBe(true);
+      expect(sim.world.has(woman(), Carrying)).toBe(false);
+      runUntil(sim, () => sim.world.get(woman(), Marriage).child !== null, 4000, 'child after the meal');
+    },
+  );
+
+  it('a hungry wife on an equip errand of the player, which waits for critical hunger, hauls on', () => {
+    const { sim, woman, home } = orderedCoupleAmong(0);
+    runUntil(sim, () => sim.world.has(woman(), Carrying), 600, 'lift');
+    sim.world.add(woman(), EquipOrder, {
+      group: 'misc',
+      slot: 0,
+      goodType: FOOD_EXTRA,
+      returnTo: null,
+      stage: 'acquire',
+      issuer: 'player',
+      queued: [],
+    });
+    sim.enqueueSetup({ kind: 'debugSetNeeds', target: woman(), hunger: 85 });
+    runUntil(sim, () => (sim.world.get(home(), Stockpile).amounts.get(FOOD) ?? 0) > 0, 300, 'delivery');
   });
 
   it('homeSize caps FAMILIES: singles fill the slots, the family past the last slot is refused', () => {
