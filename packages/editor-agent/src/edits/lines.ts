@@ -358,8 +358,9 @@ function misnamedFields(
  * tribe), no null but where `previous` leaves the field unfilled, every value of its field's type,
  * every seat one the map lists, every content name one of the pack's, every file it plays one of the
  * map's of its kind and every referent a thing of the scope once the batch is applied. A text field may
- * hold the words inline, which write a record ({@link inlineText}). A value `previous` already holds stays, as the check list reports it. Every
- * problem is reported: a field refused for its form is not checked further, the others are.
+ * hold the words inline, which write a record ({@link inlineText}). A value `previous` already holds
+ * stays, as the check list reports it. Every problem is reported: a field refused for its form is not
+ * checked further, the others are.
  */
 export function checkLine(write: LineWrite, batch: Batch): LineCheck {
   const { raw, path, list, previous } = write;

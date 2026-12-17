@@ -32,8 +32,9 @@ export const KEPT_AUTO_VERSIONS = 5;
  *  zip, so `KEPT_AUTO_VERSIONS` of a map with films (up to 64 MiB of films beside 24 MiB of other
  *  files) would hold over 400 MiB; this keeps two of them. A map without films, at most 24 MiB of
  *  pictures and recordings beside documents that compress to a few MiB, keeps all it kept before.
- *  The newest copy of each older map format stays outside it. One value serves both builds: a browser grants a site a share of its disk, and a version it has no
- *  room for is refused as `full`. */
+ *  The newest copy of each older map format stays outside it. One value serves both builds: a
+ *  browser grants a site a share of its disk, and a version it has no room for is refused as `full`.
+ */
 export const AUTO_VERSIONS_BUDGET_BYTES = 256 * 1024 * 1024;
 
 /** The newest made first; a tie by name, so the order never depends on how a store listed them. */

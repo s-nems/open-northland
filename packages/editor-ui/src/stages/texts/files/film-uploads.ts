@@ -20,7 +20,7 @@ import type {
   PosterWait,
 } from '../../../uploads/film/jobs.js';
 import type { ConvertedFilm, FilmPoster } from '../../../uploads/film/protocol.js';
-import { convertSubtitles } from '../../../uploads/subtitles.js';
+import { convertSubtitles, MAX_SUBTITLES_UPLOAD_BYTES } from '../../../uploads/subtitles.js';
 import { filmRefusalText, filmText, subtitlesRefusalText } from './film-words.js';
 import type { FileSource, RefusalAnchor } from './session.js';
 import { type FileWordsContext, refusalText } from './words.js';
@@ -244,6 +244,12 @@ export function createFilmUploads(deps: FilmUploadsDeps): FilmUploads {
           anchor,
           notAdded(file.name),
         );
+      // Asked before the read, so a large file that is no subtitles is never read whole.
+      if (file.size > MAX_SUBTITLES_UPLOAD_BYTES) {
+        const refusal = { kind: 'tooBig', bytes: file.size, max: MAX_SUBTITLES_UPLOAD_BYTES } as const;
+        refuse(subtitlesRefusalText(file.name, refusal, context), anchor, notAdded(file.name));
+        return;
+      }
       void file.arrayBuffer().then((buffer) => {
         const now = deps.words();
         const outcome = convertSubtitles(new Uint8Array(buffer), language);

@@ -6269,7 +6269,8 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
-.on-hud .on-book__film-play {
+/* The play mark over a film's poster, in the book and on the editor's page. */
+.on-hud .on-film-mark {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -6279,15 +6280,15 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   filter: drop-shadow(0 1px 3px #000a);
   pointer-events: none;
 }
-.on-hud .on-book__film-play circle {
+.on-hud .on-film-mark circle {
   fill: #1a1510c8;
   stroke: var(--bronze-hi);
   stroke-width: 2;
 }
-.on-hud .on-book__film-play path {
+.on-hud .on-film-mark path {
   fill: #fff4dc;
 }
-.on-hud .on-book__film:is(:hover, :focus-visible) .on-book__film-play circle {
+.on-hud .on-book__film:is(:hover, :focus-visible) .on-film-mark circle {
   fill: var(--wood);
 }
 .on-hud .on-book__film-note {

@@ -840,7 +840,7 @@ describe('the sheet of a page', () => {
       params: { name: 'Intro' },
     });
     const shown = document.querySelector<HTMLElement>('.editor-sheet__object[data-kind="film"]');
-    expect(shown?.querySelector('.editor-sheet__filmmark')).not.toBeNull();
+    expect(shown?.querySelector('.on-film-mark')).not.toBeNull();
     click(shown?.querySelector('.editor-sheet__figure') as Element);
     expect(opened.watched).toEqual([{ id: film, title: 'Intro' }]);
   });

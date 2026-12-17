@@ -74,9 +74,9 @@ export function figureBox(picture: Pick<HypertextPicture, 'width' | 'height'>): 
   };
 }
 
-/** The play mark over a film's poster. */
-const FILM_PLAY =
-  '<svg class="on-book__film-play" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><path d="M19 14.5v19l15-9.5z"/></svg>';
+/** The play mark over a film's poster, in the book and on the editor's page alike. */
+export const FILM_PLAY_MARK =
+  '<svg class="on-film-mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><path d="M19 14.5v19l15-9.5z"/></svg>';
 
 function figure(picture: HypertextPicture, url: string | null, film: FilmPoster | null = null): string {
   if (url === null) return '';
@@ -88,7 +88,7 @@ function figure(picture: HypertextPicture, url: string | null, film: FilmPoster 
     const plate = `<span class="on-book__plate">${img('on-book__img')}</span>`;
     const body =
       film.note === null
-        ? `<button type="button" class="on-book__film" data-film="${escapeHtml(film.id)}" aria-label="${escapeHtml(film.name)}">${plate}${FILM_PLAY}</button>`
+        ? `<button type="button" class="on-book__film" data-film="${escapeHtml(film.id)}" aria-label="${escapeHtml(film.name)}">${plate}${FILM_PLAY_MARK}</button>`
         : `${plate}<figcaption class="on-book__film-note">${escapeHtml(film.note)}</figcaption>`;
     return `<figure class="on-book__fig on-book__fig--film">${body}</figure>`;
   }

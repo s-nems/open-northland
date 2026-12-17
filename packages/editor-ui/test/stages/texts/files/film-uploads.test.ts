@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFilmJobs } from '../../../../src/uploads/film/jobs.js';
 import type { FilmOutcome } from '../../../../src/uploads/film/protocol.js';
+import { MAX_SUBTITLES_UPLOAD_BYTES } from '../../../../src/uploads/subtitles.js';
 import { stubRulesLayout } from '../../../support/rules-stage.js';
 import {
   choose,
@@ -195,6 +196,22 @@ describe('a film in „Pliki”', () => {
     expect(history.nextUndo?.name.key).toBe('texts.steps.filmSubtitles');
     click(within(line(), 'Usuń'));
     expect(held()?.pol).toBeUndefined();
+    expect(model.meta.assets.some((asset) => asset.type === 'text/vtt')).toBe(false);
+  });
+
+  it('refuses subtitles past the upload cap from their size, without reading the file', async () => {
+    const { model } = await openFiles({ 'intro.mp4': Promise.resolve(film(5000)) });
+    drop(mp4('intro.mp4'));
+    await settled();
+    const line = () => document.querySelector('.editor-files__subtitles li');
+    click(within(line(), 'Dodaj napisy'));
+    const huge = new File(['1'], 'huge.srt');
+    Object.defineProperty(huge, 'size', { value: MAX_SUBTITLES_UPLOAD_BYTES + 1 });
+    const read = vi.spyOn(huge, 'arrayBuffer');
+    choose(picker('subtitles'), huge);
+    await settled();
+    expect(read).not.toHaveBeenCalled();
+    expect(errors().join(' ')).toContain('huge.srt');
     expect(model.meta.assets.some((asset) => asset.type === 'text/vtt')).toBe(false);
   });
 

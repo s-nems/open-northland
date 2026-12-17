@@ -81,7 +81,8 @@ export function parseSubtitles(text: string): readonly SubtitleCue[] {
   return cues;
 }
 
-/** The cue active at `time`, or undefined. `cues` must be start-sorted; overlaps resolve to the last start. */
+/** The cue active at `time`, or undefined. `cues` must be start-sorted; overlaps resolve to the last
+ *  start. */
 export function activeCue(cues: readonly SubtitleCue[], time: number): SubtitleCue | undefined {
   let lo = 0;
   let hi = cues.length - 1;
