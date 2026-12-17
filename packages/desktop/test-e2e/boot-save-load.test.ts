@@ -205,6 +205,8 @@ test('boots app://, lists map previews, and restores a save and the window mode 
     }
     await page.getByRole('button', { name: 'Game menu', exact: true }).click();
     await page.getByRole('button', { name: 'Save game', exact: true }).click();
+    // Save is enabled once the window has listed the saves and offered a name, which would land in this one.
+    await page.getByRole('button', { name: 'Save', exact: true }).click({ trial: true });
     await page.getByRole('textbox', { name: 'Name', exact: true }).fill(SAVE_NAME);
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await page.getByText(`Saved "${SAVE_NAME}".`, { exact: true }).waitFor();
