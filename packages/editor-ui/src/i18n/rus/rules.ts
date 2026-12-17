@@ -559,7 +559,7 @@ export const rules = {
       contents: 'содержимое',
       density: 'сила',
       destination: 'куда',
-      film: 'фильм',
+      film: 'видео',
       good: 'товар',
       houseType: 'вид здания',
       figure: 'персонаж',
@@ -1066,8 +1066,8 @@ export const rules = {
         everyOnce: 'каждый игрок один раз слышит музыку {music}, затем снова свою музыку',
       },
       playVideo: {
-        seat: 'игрок {seat} смотрит видеоролик {film} из файлов карты',
-        every: 'каждый игрок смотрит видеоролик {film} из файлов карты',
+        seat: 'игрок {seat} смотрит видео {film} из файлов карты',
+        every: 'каждый игрок смотрит видео {film} из файлов карты',
       },
       spawnFish: plural(
         'добавь {amount} рыбу в воду в области {area}',

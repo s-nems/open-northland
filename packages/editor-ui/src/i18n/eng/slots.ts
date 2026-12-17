@@ -88,8 +88,8 @@ export const slots = {
   singlePlayer: 'Sub-maps play in single player only. Another map is named by its campaign and its number.',
   pair: { campaign: 'Campaign', mission: 'Map' },
   sizes: 'size 0 to {largest}',
-  addFilms: 'The map has no films yet. Add one in “Texts and files” → “Files”.',
-  watchFilm: 'Watch the film “{name}”',
+  addFilms: 'The map has no videos yet. Add one in “Texts and files” → “Files”.',
+  watchFilm: 'Watch the video “{name}”',
   addRecordings: 'Add your own recordings in “Texts and files” → “Files”.',
   soundSilent: 'This sound is silent in the game: the data gives it no recording.',
   /** A building look only maps place, which no player builds. */

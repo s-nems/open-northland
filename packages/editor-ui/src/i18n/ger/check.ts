@@ -261,9 +261,9 @@ export const check = {
       },
       writeDescription: 'Füge eine kurze Beschreibung der Karte für die Kartenliste hinzu.',
       filmsStayBehind: {
-        one: '{count} Film passt nicht in das, was ein Mehrspielerraum senden kann: Wer die Karte vom Raum erhält, spielt ohne ihn.',
-        few: '{count} Filme passen nicht in das, was ein Mehrspielerraum senden kann: Wer die Karte vom Raum erhält, spielt ohne sie.',
-        many: '{count} Filme passen nicht in das, was ein Mehrspielerraum senden kann: Wer die Karte vom Raum erhält, spielt ohne sie.',
+        one: '{count} Video passt nicht in das, was ein Mehrspielerraum senden kann: Wer die Karte vom Raum erhält, spielt ohne es.',
+        few: '{count} Videos passen nicht in das, was ein Mehrspielerraum senden kann: Wer die Karte vom Raum erhält, spielt ohne sie.',
+        many: '{count} Videos passen nicht in das, was ein Mehrspielerraum senden kann: Wer die Karte vom Raum erhält, spielt ohne sie.',
       },
       missingTranslations: {
         one: '{count} Text fehlt {language}: Der Spieler sieht ihn {fallback}.',

@@ -42,7 +42,7 @@ export const texts = {
     renameFile: 'rinomina del file «{name}»',
     mapPicture: 'immagine della mappa: {name}',
     pagePicture: 'immagine del briefing: {name}',
-    pageFilm: 'filmato del briefing: {name}',
+    pageFilm: 'video del briefing: {name}',
     filmSubtitles: 'sottotitoli di «{name}»: {language}',
     pageVoice: 'registrazione del narratore: {name}',
     pageView: 'vista della mappa nel briefing',
@@ -114,7 +114,7 @@ export const texts = {
     deleteTip: 'Elimina questa pagina dalla mappa',
     deleted: 'Pagina «{label}» eliminata.',
     picture: 'Immagine',
-    film: 'Filmato',
+    film: 'Video',
     voiceIn: 'Registrazione del narratore, {language}',
     uses: 'Regole che la mostrano',
     usesNone:
@@ -176,14 +176,14 @@ export const texts = {
       insert: 'Inserisci',
       inserts: {
         picture: 'Immagine',
-        film: 'Filmato',
+        film: 'Video',
         voice: 'Registrazione',
         view: 'Vista della mappa',
         move: 'Telecamera',
       },
       insertTips: {
         picture: "Inserisci un'immagine sotto il paragrafo in cui sta il cursore",
-        film: 'Inserisci un filmato sotto il paragrafo in cui sta il cursore. Il libro ne mostra un fotogramma con il simbolo di riproduzione, e un clic lo avvia.',
+        film: 'Inserisci un video sotto il paragrafo in cui sta il cursore. Il libro ne mostra un fotogramma con il simbolo di riproduzione, e un clic lo avvia.',
         voice: 'Inserisci una registrazione del narratore sotto il paragrafo in cui sta il cursore',
         view: 'Inserisci una vista della mappa sotto il paragrafo in cui sta il cursore',
         move: 'Inserisci uno spostamento della telecamera di gioco sotto il paragrafo in cui sta il cursore',
@@ -206,7 +206,7 @@ export const texts = {
         fixed: 'Il libro impagina una battuta e una firma a modo suo.',
         titleLook: 'Nel libro il titolo di una pagina ha un solo aspetto.',
         voiceConverted: "Una registrazione del narratore la inserisci in una pagina creata nell'editor.",
-        filmConverted: "Un filmato lo inserisci in una pagina creata nell'editor.",
+        filmConverted: "Un video lo inserisci in una pagina creata nell'editor.",
         moveMade:
           "In una pagina creata nell'editor la telecamera la sposta la regola che mostra la pagina: aggiungi lì l'azione «sposta la telecamera sul punto».",
       },
@@ -217,15 +217,15 @@ export const texts = {
       handle: 'Trascina per spostare. Anche Alt con la freccia su o giù lo sposta.',
       kinds: {
         picture: 'Immagine',
-        film: 'Filmato',
+        film: 'Video',
         voice: 'Registrazione del narratore',
         view: 'Vista della mappa',
         move: 'Spostamento della telecamera',
       },
-      filmNamed: 'Filmato: {name}',
-      playFilm: 'Riproduci il filmato',
+      filmNamed: 'Video: {name}',
+      playFilm: 'Riproduci il video',
       pictureWaits: "Scegli un'immagine qui sotto",
-      filmWaits: 'Scegli un filmato qui sotto',
+      filmWaits: 'Scegli un video qui sotto',
       voiceWaits: 'Scegli una registrazione qui sotto',
       viewWaits: 'Indica un punto sulla mappa o scegli un gruppo di persone qui sotto',
       moveWaits: 'Indica un punto sulla mappa o scegli un gruppo qui sotto',
@@ -441,7 +441,7 @@ export const texts = {
     drop: 'Trascina qui i file oppure',
     add: 'Aggiungi file',
     rights:
-      'Aggiungi solo registrazioni e filmati fatti da te o con una licenza libera che ne permetta la condivisione (per esempio CC0 o CC BY), mai musica, suoni o filmati i cui diritti sono di qualcun altro.',
+      'Aggiungi solo registrazioni e video fatti da te o con una licenza libera che ne permetta la condivisione (per esempio CC0 o CC BY), mai musica, suoni o video i cui diritti sono di qualcun altro.',
     caps: {
       picture: "Un'immagine: al massimo {size} MiB e {side} px per lato; una più grande viene ridotta.",
       recording:
@@ -449,21 +449,21 @@ export const texts = {
       minimap: "La minimappa non si carica mai: l'editor la crea dal terreno.",
     },
     supported:
-      'File supportati: immagine PNG, JPG, GIF, BMP, WEBP; registrazione WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM; filmato MP4, MOV, MKV, WEBM. I sottotitoli (SRT, VTT) vanno nella riga del loro filmato.',
+      'File supportati: immagine PNG, JPG, GIF, BMP, WEBP; registrazione WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM; video MP4, MOV, MKV, WEBM. I sottotitoli (SRT, VTT) vanno nella riga del loro video.',
     dismiss: 'Ho capito',
     empty: {
       title: 'Questa mappa non ha ancora file',
       skirmish: "A una schermaglia basta l'immagine della mappa, e nemmeno quella è necessaria.",
       scenario:
-        "Qui arrivano l'immagine della mappa, le immagini dei briefing, le registrazioni del narratore e i filmati. L'immagine della mappa si aggiunge anche dalla scheda Mappa.",
+        "Qui arrivano l'immagine della mappa, le immagini dei briefing, le registrazioni del narratore e i video. L'immagine della mappa si aggiunge anche dalla scheda Mappa.",
     },
     columns: { name: 'File', kind: 'Tipo', size: 'Dimensione', uses: 'Usato in' },
     nameField: 'Nome del file',
-    kinds: { picture: 'immagine', recording: 'registrazione', film: 'filmato', subtitles: 'sottotitoli' },
+    kinds: { picture: 'immagine', recording: 'registrazione', film: 'video', subtitles: 'sottotitoli' },
     unnamed: {
       picture: 'immagine n. {number}',
       recording: 'registrazione n. {number}',
-      film: 'filmato n. {number}',
+      film: 'video n. {number}',
       subtitles: 'sottotitoli n. {number}',
     },
     named: {
@@ -475,9 +475,9 @@ export const texts = {
       pictureOf: '{page}: immagine {at} di {of}',
       recording: '{page}: registrazione ({language})',
       recordingOf: '{page}: registrazione {at} di {of} ({language})',
-      film: '{page}: filmato',
-      filmOf: '{page}: filmato {at} di {of}',
-      ruleFilm: '{where}: filmato',
+      film: '{page}: video',
+      filmOf: '{page}: video {at} di {of}',
+      ruleFilm: '{where}: video',
       poster: '{film}: copertina',
       subtitles: '{film}: sottotitoli ({language})',
     },
@@ -567,27 +567,27 @@ export const texts = {
         'Il file «{name}» non è una registrazione, e una registrazione si sostituisce solo con una registrazione.',
       notRecordingHere: 'Il file «{name}» non è una registrazione, e qui va solo una registrazione.',
       fileTooLarge: 'Il file «{name}» è di {size}; il limite è {max}.',
-      notFilm: 'Il file «{name}» non è un filmato, e un filmato si sostituisce solo con un filmato.',
+      notFilm: 'Il file «{name}» non è un video, e un video si sostituisce solo con un video.',
       notSubtitles:
         'Il file «{name}» non contiene sottotitoli, e i sottotitoli si sostituiscono solo con sottotitoli.',
-      poster: "L'immagine «{name}» è la copertina del filmato «{film}» e resta finché resta il filmato.",
+      poster: "L'immagine «{name}» è la copertina del video «{film}» e resta finché resta il video.",
       failed: 'Non è stato possibile convertire il file «{name}». Riprova.',
     },
     slot: {
       none: 'nessuna immagine',
       noRecording: 'nessuna registrazione',
-      noFilm: 'nessun filmato',
+      noFilm: 'nessun video',
       unavailable: 'nessuna anteprima',
       entry: '{name} · {size}',
       converting: 'Converto…',
     },
     films: {
-      budget: 'Filmati: {used} di {max}',
-      budgetLabel: 'Spazio occupato dai filmati della mappa',
+      budget: 'Video: {used} di {max}',
+      budgetLabel: 'Spazio occupato dai video della mappa',
       budgetTip:
-        'I filmati hanno uno spazio tutto loro accanto agli altri file. Oltre il limite il gioco non carica la mappa.',
-      budgetNote: 'I filmati non contano nel limite degli altri file.',
-      caps: "Un filmato: MP4, MOV, MKV o WEBM. L'editor lo porta al massimo a {width} × {height} px e lo salva come WebM di al massimo {size} MiB; i filmati più lunghi hanno una qualità più bassa. Ne livella il suono come fa con la musica.",
+        'I video hanno uno spazio tutto loro accanto agli altri file. Oltre il limite il gioco non carica la mappa.',
+      budgetNote: 'I video non contano nel limite degli altri file.',
+      caps: "Un video: MP4, MOV, MKV o WEBM. L'editor lo porta al massimo a {width} × {height} px e lo salva come WebM di al massimo {size} MiB; i video più lunghi hanno una qualità più bassa. Ne livella il suono come fa con la musica.",
       waiting: 'In attesa della conversione…',
       progress: '{step}… {percent} %',
       steps: {
@@ -597,11 +597,11 @@ export const texts = {
         poster: 'Estraggo un fotogramma',
       },
       cancel: 'Annulla',
-      cancelTip: 'Interrompi la conversione di questo filmato. Nella mappa non entra nulla.',
+      cancelTip: 'Interrompi la conversione di questo video. Nella mappa non entra nulla.',
       posterNeeded:
-        "Questo computer non è riuscito a estrarre un fotogramma dal filmato. Scegli un'immagine che il giocatore vedrà prima che parta il filmato.",
+        "Questo computer non è riuscito a estrarre un fotogramma dal video. Scegli un'immagine che il giocatore vedrà prima che parta il video.",
       posterChoose: "Scegli un'immagine",
-      posterDrop: 'Non aggiungere il filmato',
+      posterDrop: 'Non aggiungere il video',
       watch: 'Guarda',
       subtitles: 'Sottotitoli, un file SRT o VTT per ogni lingua della mappa',
       subtitlesNone: 'nessuno',
@@ -610,10 +610,10 @@ export const texts = {
       subtitlesRemove: 'Rimuovi',
       subtitlesAddTip: 'Scegli un file SRT o VTT con i sottotitoli in questa lingua: {language}',
       roomBehind:
-        'I filmati che non rientrano restano fuori: {names}. Chi riceve la mappa dalla stanza non li vede.',
+        'I video che non rientrano restano fuori: {names}. Chi riceve la mappa dalla stanza non li vede.',
       toasts: {
-        converted: 'Il filmato «{name}» è stato salvato come WebM: {width} × {height} px, {length}, {size}.',
-        kept: "Il filmato «{name}» era già nel formato della mappa, quindi è rimasto com'era: {size}.",
+        converted: 'Il video «{name}» è stato salvato come WebM: {width} × {height} px, {length}, {size}.',
+        kept: "Il video «{name}» era già nel formato della mappa, quindi è rimasto com'era: {size}.",
         subtitles: {
           one: 'Sottotitoli per «{name}» ({language}) da «{file}»: {count} riga.',
           few: 'Sottotitoli per «{name}» ({language}) da «{file}»: {count} righe.',
@@ -622,24 +622,24 @@ export const texts = {
         subtitlesRemoved: 'Rimossi i sottotitoli di «{name}»: {language}.',
       },
       refusals: {
-        notFilm: "L'editor non riesce a leggere il filmato «{name}». Salvalo come MP4 (H.264) o WebM.",
-        noPicture: 'Il file «{name}» non ha immagini, quindi non è un filmato. Qui va solo un filmato.',
+        notFilm: "L'editor non riesce a leggere il video «{name}». Salvalo come MP4 (H.264) o WebM.",
+        noPicture: 'Il file «{name}» non ha immagini, quindi non è un video. Qui va solo un video.',
         pictureCodec:
-          'Questo computer non riesce a leggere le immagini di «{name}» ({codec}). Salva il filmato come MP4 con video H.264.',
+          'Questo computer non riesce a leggere le immagini di «{name}» ({codec}). Salvalo come MP4 con video H.264.',
         soundCodec:
-          'Questo computer non riesce a leggere il suono di «{name}» ({codec}). Salva il filmato con audio AAC o Opus.',
+          'Questo computer non riesce a leggere il suono di «{name}» ({codec}). Salva il video con audio AAC o Opus.',
         truncated:
-          'Il filmato «{name}» sembra troncato o danneggiato. Salvalo di nuovo dal programma con cui è stato creato.',
-        long: 'Il filmato «{name}» dura {length}, e un filmato può durare al massimo circa {max}. Accorcialo o dividilo in parti.',
+          'Il video «{name}» sembra troncato o danneggiato. Salvalo di nuovo dal programma con cui è stato creato.',
+        long: 'Il video «{name}» dura {length}, e un video può durare al massimo circa {max}. Accorcialo o dividilo in parti.',
         noEncoder:
-          'Questo browser non sa salvare i filmati nel formato della mappa (VP9). Aggiungi il filmato nella versione desktop del gioco, oppure in Chrome o Edge.',
-        failed: 'Non è stato possibile convertire il filmato «{name}». Riprova.',
+          'Questo browser non sa salvare i video nel formato della mappa (VP9). Aggiungi il video nella versione desktop del gioco, oppure in Chrome o Edge.',
+        failed: 'Non è stato possibile convertire il video «{name}». Riprova.',
         subtitlesTooBig:
           'I sottotitoli «{name}» sono di {size}, e i sottotitoli possono occupare al massimo {max}.',
         subtitlesNoLines:
           'Il file «{name}» non contiene nessuna riga di sottotitoli con i tempi. Controlla che sia un file SRT o VTT.',
         subtitlesHere:
-          'Il file «{name}» contiene sottotitoli. Aggiungili nella riga del loro filmato, accanto alla lingua in cui sono scritti.',
+          'Il file «{name}» contiene sottotitoli. Aggiungili nella riga del loro video, accanto alla lingua in cui sono scritti.',
       },
     },
   },

@@ -533,7 +533,7 @@ export const rules = {
       contents: 'contenuto',
       density: 'intensità',
       destination: 'destinazione',
-      film: 'filmato',
+      film: 'video',
       good: 'merce',
       houseType: 'tipo di edificio',
       figure: 'persona',
@@ -1036,8 +1036,8 @@ export const rules = {
         everyOnce: 'ogni giocatore sente una volta la musica {music}, poi di nuovo la sua musica',
       },
       playVideo: {
-        seat: 'il giocatore {seat} guarda il filmato {film} dai file della mappa',
-        every: 'ogni giocatore guarda il filmato {film} dai file della mappa',
+        seat: 'il giocatore {seat} guarda il video {film} dai file della mappa',
+        every: 'ogni giocatore guarda il video {film} dai file della mappa',
       },
       spawnFish: plural(
         "aggiungi {amount} pesce all'acqua nell'area {area}",

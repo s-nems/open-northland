@@ -105,7 +105,7 @@ export const help = {
     balance:
       'Die Stärke von Einheiten und Gebäuden und das Können des Computers ändern sich zwischen Spielversionen. Stimme eine Karte nicht auf die genaue Stärke der Truppen ab.',
     films:
-      'Filme fügst du unter „Texte und Dateien“ → „Dateien“ hinzu; sie laufen auf einer Einleitungsseite oder durch eine Regel. Sie haben neben den anderen Dateien eigene {filmSpace} MiB; wer die Karte von einem Mehrspielerraum erhält, bekommt sie unter Umständen ohne einen großen Film.',
+      'Videos fügst du unter „Texte und Dateien“ → „Dateien“ hinzu; sie laufen auf einer Einleitungsseite oder durch eine Regel. Sie haben neben den anderen Dateien eigene {filmSpace} MiB; wer die Karte von einem Mehrspielerraum erhält, bekommt sie unter Umständen ohne ein großes Video.',
     clipboard: 'Die Zwischenablage bleibt, wenn du eine andere Karte öffnest.',
     mac: 'Auf dem Mac Cmd statt Ctrl drücken.',
   },

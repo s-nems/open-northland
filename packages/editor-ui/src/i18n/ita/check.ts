@@ -254,9 +254,9 @@ export const check = {
       },
       writeDescription: "Aggiungi una breve descrizione della mappa per l'elenco delle mappe.",
       filmsStayBehind: {
-        one: '{count} filmato non rientra in ciò che una stanza multigiocatore può inviare: chi riceve la mappa dalla stanza gioca senza quel filmato.',
-        few: '{count} filmati non rientrano in ciò che una stanza multigiocatore può inviare: chi riceve la mappa dalla stanza gioca senza quei filmati.',
-        many: '{count} filmati non rientrano in ciò che una stanza multigiocatore può inviare: chi riceve la mappa dalla stanza gioca senza quei filmati.',
+        one: '{count} video non rientra in ciò che una stanza multigiocatore può inviare: chi riceve la mappa dalla stanza gioca senza quel video.',
+        few: '{count} video non rientrano in ciò che una stanza multigiocatore può inviare: chi riceve la mappa dalla stanza gioca senza quei video.',
+        many: '{count} video non rientrano in ciò che una stanza multigiocatore può inviare: chi riceve la mappa dalla stanza gioca senza quei video.',
       },
       missingTranslations: {
         one: 'Manca {count} testo {language}: il giocatore lo vede {fallback}.',

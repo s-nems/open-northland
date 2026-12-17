@@ -462,7 +462,7 @@ export const rules = {
       contents: '内容',
       density: '强度',
       destination: '目的地',
-      film: '影片',
+      film: '视频',
       good: '物资',
       houseType: '建筑类型',
       figure: '人物',
