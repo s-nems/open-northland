@@ -99,3 +99,42 @@ it('opens a fresh delta stream when it drops held ticks, so the mirror rebuilds 
     served.replace();
   }
 });
+
+it("leaves a rule's film and opening page out of the ticks it steps behind the room, and nothing else", async () => {
+  const sim = new Simulation({ seed: 1, content: sandboxContent() });
+  const { driver, queue } = queuedDriver(sim, () => {
+    sim.events.emit({ kind: 'missionFilm', film: 0, seat: null });
+    sim.events.emit({ kind: 'missionCutscene', mission: 0, page: 1, replay: false });
+    sim.events.emit({ kind: 'missionLandscapeChanged' });
+  });
+  let trailing = true;
+  const posted: FromWorker<null>[] = [];
+  const served = new ServedSession(
+    (message) => posted.push(message),
+    { sim, driver, extras: null, awaitsFrames: true, trailing: () => trailing },
+    { speed: 1, paused: false, fogSeat: null, diagnostics: false, pauseOnSubMission: false },
+    0,
+  );
+  const kinds = (): string[][] =>
+    posted.flatMap((message) =>
+      message.kind === 'ticks'
+        ? message.batch.ticks.map((record) => record.events.map((event) => event.kind))
+        : [],
+    );
+  try {
+    queue(1);
+    served.receive({ kind: 'start' });
+    await vi.waitFor(() => expect(kinds()).toHaveLength(1));
+    trailing = false;
+    served.receive({ kind: 'delivered', messages: 1, frameMs: DISPLAY_FRAME_MS });
+    queue(1);
+    served.wake();
+    await vi.waitFor(() => expect(kinds()).toHaveLength(2));
+    expect(kinds()).toEqual([
+      ['missionLandscapeChanged'],
+      ['missionFilm', 'missionCutscene', 'missionLandscapeChanged'],
+    ]);
+  } finally {
+    served.replace();
+  }
+});

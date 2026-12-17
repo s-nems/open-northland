@@ -121,3 +121,13 @@ it('absorbs tick-sized link jitter with small tempo corrections and a bounded re
   expect(client.tick).toBeGreaterThanOrEqual(353);
   expect(applied).toEqual(Array.from({ length: applied.length }, (_, index) => index + 1));
 });
+
+it('stands behind the relay by the ticks its clock names before their frames arrive, and by those it holds', async () => {
+  const client = await runningClient();
+  expect(client.behindTicks).toBe(0);
+  client.receive({ kind: 'clock', tick: 100, speed: 1, paused: false, by: null, governed: null });
+  expect(client.behindTicks).toBe(100);
+  for (let tick = 1; tick <= 100; tick++) client.receive({ kind: 'frame', tick, commands: [] });
+  while ((client.tick ?? 0) < 100) client.advance(DISPLAY_FRAME_MS);
+  expect(client.behindTicks).toBe(0);
+});

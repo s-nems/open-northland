@@ -271,6 +271,13 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
     return this.transport?.bufferedTicks ?? 0;
   }
 
+  /** Ticks the world stands behind the newest the relay named, in its clock or a frame: the room's
+   *  past still to run, which after a join or a reconnect the clock names before its frames arrive. */
+  get behindTicks(): number {
+    const { tick } = this;
+    return tick === null || this.relayTickHeard === null ? 0 : Math.max(0, this.relayTickHeard - tick);
+  }
+
   get isOutOfSync(): boolean {
     return this.state.outOfSync;
   }

@@ -62,6 +62,10 @@ export interface HostedBuild<E> extends BuiltWorld<E> {
    *  {@link MAX_LEAD_FRAME_MS}, so a backlog drains at the driver's pace, and keeps to the speed
    *  otherwise: what a slower runtime takes in per frame then holds the clock back. */
   readonly timeScale?: () => number;
+  /** Whether the driver trails another authority's clock by more than that authority's lag, as after
+   *  a join or a reconnect: the ticks it steps meanwhile are past, and leave out what shows only the
+   *  moment it happens. */
+  readonly trailing?: () => boolean;
   /** Where a replay capture reads this session's start; absent, the session keeps no replay. */
   readonly replaySource?: ReplaySource;
   /** What a playback checks at its recording's last tick; absent, the session steps nothing
@@ -149,6 +153,13 @@ const MOMENTARY_EVENTS: ReadonlySet<SimEvent['kind']> = new Set([
 
 const outlastsMoment = (event: SimEvent): boolean => !MOMENTARY_EVENTS.has(event.kind);
 
+/** Events that show a rule's moment: a film, and a briefing page opening by itself. A tick stepped
+ *  behind the room carries neither, so a member who joins or returns is not shown the room's past; the
+ *  page stays in the book's history, which the world holds. */
+const ROOM_MOMENT_EVENTS: ReadonlySet<SimEvent['kind']> = new Set(['missionFilm', 'missionCutscene']);
+
+const outlastsRoomMoment = (event: SimEvent): boolean => !ROOM_MOMENT_EVENTS.has(event.kind);
+
 /** A waiting driver's poll period, in tick periods at the session speed. A frame's arrival wakes the
  *  session at once, so this only bounds how often a driver that holds no frame is asked again. */
 export const IDLE_POLL_TICKS = 0.5;
@@ -220,6 +231,7 @@ export class ServedSession<E> {
   private readonly awaitsFrames: boolean;
   private readonly costs: TickCostSink | undefined;
   private readonly timeScale: (() => number) | undefined;
+  private readonly trailing: (() => boolean) | undefined;
   private readonly replaySource: ReplaySource | undefined;
   private readonly replayEnd: ReplayEnd | undefined;
   private replayHashChecked = false;
@@ -276,6 +288,7 @@ export class ServedSession<E> {
     this.awaitsFrames = built.awaitsFrames === true;
     this.costs = built.costs;
     this.timeScale = built.timeScale;
+    this.trailing = built.trailing;
     this.replaySource = built.replaySource;
     this.replayEnd = built.replayEnd;
     this.outbox = new TickOutbox({
@@ -558,7 +571,8 @@ export class ServedSession<E> {
     const simMs = performance.now() - this.stepStartMs;
     const { sim } = this;
     const tick = sim.tick;
-    const events = sim.events.current();
+    const emitted = sim.events.current();
+    const events = this.trailing?.() === true ? emitted.filter(outlastsRoomMoment) : emitted;
     const stops = this.options.pauseOnSubMission && events.some(stopsClockForHandover);
     if (stops) {
       this.driver.setPaused(true);

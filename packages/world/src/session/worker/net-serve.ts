@@ -8,8 +8,9 @@ import {
   type RelayLinkEvents,
   RelaySocket,
 } from '@open-northland/net-client';
-import { type RelayReason, type ServerMessage, withFlag } from '@open-northland/net-protocol';
+import { type RelayReason, type ServerMessage, TICK_MS, withFlag } from '@open-northland/net-protocol';
 import {
+  CATCHING_UP_BEHIND_MS,
   type FromNetWorker,
   type RelayAnswer,
   type RelayFacts,
@@ -214,6 +215,7 @@ class RelayConnection<B, E> {
             drawn: (ms, ticks) => this.client.drawnTickCost(ms, ticks),
           },
           timeScale: () => clientTimeScale(this.client),
+          trailing: () => trailsRoom(this.client),
           ...(candidate.replaySource === undefined ? {} : { replaySource: candidate.replaySource }),
         },
         candidate.options,
@@ -324,6 +326,12 @@ export function clientTimeScale(client: RelayClient): number {
   const running = client.governed?.speed ?? client.speed;
   const pace = paceScale(client.bufferedTicks, running, client.responsiveness.bufferTicks);
   return (running / client.speed) * pace;
+}
+
+/** Whether the client is catching up the room's past, after a join or a reconnect. A page that stopped
+ *  drawing stays inside that lag, for the worker steps on without it. */
+export function trailsRoom(client: Pick<RelayClient, 'behindTicks' | 'speed'>): boolean {
+  return client.behindTicks > (CATCHING_UP_BEHIND_MS / TICK_MS) * client.speed;
 }
 
 function relayFacts(client: RelayClient): RelayFacts {

@@ -9,7 +9,7 @@ import {
   TICK_MS,
   type WaitedMember,
 } from '@open-northland/net-protocol';
-import type { LinkReport } from '@open-northland/world/session/worker/net-protocol';
+import { CATCHING_UP_BEHIND_MS, type LinkReport } from '@open-northland/world/session/worker/net-protocol';
 import type { KickTally, RelayClientMirror } from '@open-northland/world/session/worker/net-worker-client';
 import type {
   NetChatLine,
@@ -32,9 +32,6 @@ const MS_PER_SECOND = 1000;
 const PERCENT = 100;
 /** The requested speed before the relay's first clock word: a room starts at ×1. */
 const DEFAULT_SPEED = 1;
-/** Wall time a member may trail the clock before its row reads as catching up: the relay's
- *  `LAG_BEHIND_MS`, which a test pins, counted in frames at the requested speed as the relay counts it. */
-export const CATCHING_UP_BEHIND_MS = 1000;
 /** Pings unanswered this long make a member silent, and waited for, at the relay: its
  *  `SILENT_AFTER_MS`, which a test pins. */
 export const RELAY_SILENT_AFTER_MS = 4000;

@@ -26,6 +26,10 @@ import {
  * else here is the connection's.
  */
 
+/** Wall time a member may trail the room's clock, counted in frames at the requested speed, before it
+ *  is catching up the room's past: the relay's `LAG_BEHIND_MS`, which a test pins. */
+export const CATCHING_UP_BEHIND_MS = 1000;
+
 /** `quiet`: the socket is open but the relay has not been heard for `LINK_QUIET_MS`, so the room has
  *  most likely stopped hearing this client too; `reconnecting`: the socket dropped and is retried. */
 export type LinkState = 'ok' | 'quiet' | 'reconnecting' | 'closed';

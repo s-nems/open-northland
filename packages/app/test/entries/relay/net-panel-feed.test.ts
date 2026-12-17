@@ -13,12 +13,11 @@ import {
   TICKS_PER_SECOND,
 } from '@open-northland/net-protocol';
 import { KICK_COUNTDOWN_MS, LAG_BEHIND_MS, SILENT_AFTER_MS } from '@open-northland/net-server';
-import type { RelayFacts } from '@open-northland/world/session/worker/net-protocol';
+import { CATCHING_UP_BEHIND_MS, type RelayFacts } from '@open-northland/world/session/worker/net-protocol';
 import { RelayClientMirror } from '@open-northland/world/session/worker/net-worker-client';
 import { describe, expect, it } from 'vitest';
 import { mountNetHud } from '../../../src/entries/relay/net-hud.js';
 import {
-  CATCHING_UP_BEHIND_MS,
   createRelayPanelFeed,
   RELAY_SILENT_AFTER_MS,
   unseenHistory,
