@@ -54,7 +54,10 @@ describe('the film gate', () => {
       [EXIT, film(0)],
     ]) {
       const t = gated();
-      t.gate.events(batch, t.proceed);
+      const frame = [...batch];
+      t.gate.events(frame, t.proceed);
+      // The frame loop fills its one list anew each frame.
+      frame.length = 0;
       await t.settled();
       expect(t.log).toEqual(['hold', 'play 0']);
       expect(t.gate.holding()).toBe(true);

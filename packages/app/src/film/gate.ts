@@ -83,8 +83,9 @@ export function createFilmGate(deps: FilmGateDeps): FilmGate {
   const route = (events: readonly SimEvent[], proceed: Proceed, pass: typeof passOn): void => {
     const films = events.filter(isFilm);
     if (films.length === 0) pass(events, proceed);
-    else shut(events, films, proceed);
+    else shut([...events], films, proceed);
   };
+  // A held batch is a copy: the caller's list is its frame's, which the next frame fills anew.
   const handle = (events: readonly SimEvent[], proceed: Proceed): void => {
     if (deps.signal.aborted) return;
     if (pending) queued.push({ events: [...events], proceed });
