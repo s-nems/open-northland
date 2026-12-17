@@ -64,9 +64,18 @@ vi.mock('@open-northland/world-view/runtime/world/halt', async (original) => ({
   haltOnFailedRestore: mocks.haltOnFailedRestore,
 }));
 vi.mock('../../../src/entries/map/refused.js', () => ({ haltOnRefusedMap: mocks.haltOnRefusedMap }));
-vi.mock('@open-northland/content/map-source/index', () => ({ findMapSource: async () => mocks.source() }));
-vi.mock('@open-northland/content/map/content-names', () => ({ mapContentNamesOf: () => CONTENT_NAMES }));
-vi.mock('@open-northland/platform/browser-support', () => ({ webglAvailable: mocks.webgl }));
+vi.mock('@open-northland/content/map-source/index', async (original) => ({
+  ...(await original<typeof import('@open-northland/content/map-source/index')>()),
+  findMapSource: async () => mocks.source(),
+}));
+vi.mock('@open-northland/content/map/content-names', async (original) => ({
+  ...(await original<typeof import('@open-northland/content/map/content-names')>()),
+  mapContentNamesOf: () => CONTENT_NAMES,
+}));
+vi.mock('@open-northland/platform/browser-support', async (original) => ({
+  ...(await original<typeof import('@open-northland/platform/browser-support')>()),
+  webglAvailable: mocks.webgl,
+}));
 
 import { MissingTerrainError } from '@open-northland/content/map/terrain';
 import { setActiveLocale } from '@open-northland/i18n';
