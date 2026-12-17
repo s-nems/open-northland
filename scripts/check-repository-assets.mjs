@@ -144,7 +144,7 @@ const reviewedBinaryAssets = new Set([
   'packages/desktop/resources/portable-splash.bmp',
 ]);
 
-// The map format corpus's assets, allowed in the corpus of every format version: a 4 x 4 gradient
+// The map format corpus's assets, allowed in the current corpus: a 4 x 4 gradient
 // and a tenth of a second of a 440 Hz tone made by the project's own PNG and Ogg Opus encoders, and
 // a 2 x 2 colour grid made by libwebp's lossless encoder, each held by two corpus maps; and two films
 // of element headers, VP9 key frame headers and empty Opus packets, one without sound, written by the
@@ -159,8 +159,12 @@ const reviewedCorpusAssets = new Set([
   'e5b07d3a-6f21-4c9e-8a4d-2f7b1c0e9d63.asset-852289ab919cd6d4.png',
   'e5b07d3a-6f21-4c9e-8a4d-2f7b1c0e9d63.asset-fc25a5eaae747296.webp',
 ]);
-const CORPUS_FILE = /^packages\/map-format\/test\/fixtures\/v[1-9][0-9]*\/([^/]+)$/;
-const isCorpusAsset = (file) => reviewedCorpusAssets.has(CORPUS_FILE.exec(file)?.[1]);
+const CORPUS_FILE = /^packages\/map-format\/test\/fixtures\/current\/([^/]+)$/;
+// A released format's corpus, packed from the current one; the map format's freeze test holds its
+// contents to the digest the release pins.
+const CORPUS_ARCHIVE = /^packages\/map-format\/test\/fixtures\/released\/v[1-9][0-9]*\.json\.gz$/;
+const isCorpusAsset = (file) =>
+  reviewedCorpusAssets.has(CORPUS_FILE.exec(file)?.[1]) || CORPUS_ARCHIVE.test(file);
 
 // Shared cursor UI, generated without original-game input; only these reviewed deliveries are allowed.
 const cursorStates = [

@@ -30,8 +30,9 @@ relative path and mirror `src/`.
 - `derive/` computed lanes, `validate/` the loader's check, `lower/` to the world build, `migrate/`
   format steps.
 
-`test/fixtures/v<N>/` is format N's contract and corpus (MAP-FORMAT.md "Changing the format"); a
-change to the unreleased format rewrites it with `npx tsx packages/map-format/test/support/write.ts`.
+`test/fixtures/current/` is the current format's contract and corpus, `test/fixtures/released/` the
+packed one of each released format (MAP-FORMAT.md "Changing the format"); a change to the unreleased
+format rewrites `current/` with `npx tsx packages/map-format/test/support/write.ts`.
 
 ## Map format
 

@@ -1,9 +1,23 @@
+import { existsSync } from 'node:fs';
 import { documentSchema } from '../../../map-format/test/support/contract.js';
 import { formatJson } from '../../../map-format/test/support/json.js';
-import { EDITOR_FORMAT, EditorDocument, writeEditorDocument } from '../../src/model/editor-document.js';
+import {
+  EDITOR_FORMAT,
+  EditorDocument,
+  FIRST_EDITOR_FORMAT,
+  writeEditorDocument,
+} from '../../src/model/editor-document.js';
 
 /** Where the schema and the documents of every `editorFormat` are kept, `v<N>/` each. */
 export const EDITOR_DOCUMENT_CORPORA = new URL('../fixtures/editor-document/', import.meta.url);
+/** The directory of each `editorFormat` that has one, oldest first. */
+export function editorDocumentDirectories(): [version: number, directory: URL][] {
+  const found: [number, URL][] = [];
+  const directoryOf = (version: number) => new URL(`v${version}/`, EDITOR_DOCUMENT_CORPORA);
+  for (let version = FIRST_EDITOR_FORMAT; existsSync(directoryOf(version)); version++)
+    found.push([version, directoryOf(version)]);
+  return found;
+}
 export const SCHEMA_FILE = 'schema.json';
 /** What follows the map id in the name of each document of a corpus. */
 export const DOCUMENT_SUFFIX = '.editor.json';

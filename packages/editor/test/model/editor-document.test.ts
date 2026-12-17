@@ -2,11 +2,11 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { MAX_EDITOR_DOCUMENT_BYTES } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import {
-  corpusDirectories,
+  corpusSums,
   digestOf,
+  readCorpus,
   SUMS_FILE,
-  storedFileSums,
-} from '../../../map-format/test/support/committed-map.js';
+} from '../../../map-format/test/support/corpus-files.js';
 import { SchemaCoverage } from '../../../map-format/test/support/coverage.js';
 import { namingViolations } from '../../../map-format/test/support/naming.js';
 import {
@@ -25,6 +25,7 @@ import { playersScript } from '../fixtures/players.js';
 import {
   DOCUMENT_SUFFIX,
   EDITOR_DOCUMENT_CORPORA,
+  editorDocumentDirectories,
   editorDocumentFiles,
 } from '../support/editor-document-corpus.js';
 
@@ -166,7 +167,7 @@ const storedDocuments = (directory: URL) =>
     }));
 
 describe('the editor document format', () => {
-  const directories = corpusDirectories(EDITOR_DOCUMENT_CORPORA, FIRST_EDITOR_FORMAT);
+  const directories = editorDocumentDirectories();
 
   it(`pins every released editorFormat by its digest and keeps the documents of each to ${EDITOR_FORMAT}`, () => {
     expect(
@@ -186,7 +187,7 @@ describe('the editor document format', () => {
       const pinned = RELEASED_EDITOR_FORMATS[version];
       if (pinned === undefined) continue;
       expect(
-        digestOf(storedFileSums(directory)),
+        digestOf(corpusSums(readCorpus(directory))),
         `editorFormat ${version} is released and its schema and documents are frozen at the digest ` +
           `RELEASED_EDITOR_FORMATS pins: put v${version}/ back as it was`,
       ).toBe(pinned);
@@ -217,7 +218,9 @@ describe('the editor document format', () => {
 
   describe.each(directories)('of editorFormat %i', (version, directory) => {
     it('holds the files its sums name', () => {
-      expect(storedFileSums(directory), CHANGED).toBe(readFileSync(new URL(SUMS_FILE, directory), 'utf8'));
+      expect(corpusSums(readCorpus(directory)), CHANGED).toBe(
+        readFileSync(new URL(SUMS_FILE, directory), 'utf8'),
+      );
     });
 
     it('is read back as written in its own version, and lifted to it from an older one', () => {

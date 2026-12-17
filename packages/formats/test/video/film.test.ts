@@ -1,11 +1,11 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { MAP_FORMAT_VERSION, MAX_FILM_BYTES, MAX_FILM_WIDTH } from '@open-northland/map-format';
+import { MAX_FILM_BYTES, MAX_FILM_WIDTH } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { storedFilm } from '../../src/video/film.js';
 import { webmFilm } from '../fixtures/webm.js';
 
-/** The map format corpus of this build, which holds a film with sound and a silent one. */
-const CORPUS = new URL(`../../../map-format/test/fixtures/v${MAP_FORMAT_VERSION}/`, import.meta.url);
+/** The map format corpus, which holds a film with sound and a silent one. */
+const CORPUS = new URL('../../../map-format/test/fixtures/current/', import.meta.url);
 
 describe('a film a map stores', () => {
   it('takes every film of the map format corpus', () => {

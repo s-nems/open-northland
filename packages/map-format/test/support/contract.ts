@@ -74,7 +74,7 @@ import { BriefingShape } from '../../src/texts/briefing.js';
 import { TextsShape } from '../../src/texts/document.js';
 import { REFUSAL_REASON_IDS, VALIDATION_STAGES } from '../../src/validate/findings.js';
 import { FIRST_MAP_FORMAT, MAP_FORMAT_VERSION, RELEASE_PATTERN } from '../../src/version.js';
-import { CONTRACT_FILE, SCHEMA_DIRECTORY } from './committed-map.js';
+import { CONTRACT_FILE, SCHEMA_DIRECTORY } from './corpus-files.js';
 import { refinementsOf } from './coverage.js';
 import { formatJson } from './json.js';
 

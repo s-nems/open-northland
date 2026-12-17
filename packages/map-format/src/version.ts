@@ -18,7 +18,7 @@ export const FIRST_MAP_FORMAT = 1;
 /** Every format a published release wrote, from the first on, each with the SHA-256 of its corpus's
  *  `SHA256SUMS`, which pins its contract, schemas, maps and what they lower to. A released format is
  *  frozen and a later format lifts it by a step (MAP-FORMAT.md "Changing the format"); the release
- *  that ships a format adds it here with the digest the corpus writer prints. */
+ *  that ships a format adds it here with the digest `test/support/freeze.ts` prints. */
 export const RELEASED_MAP_FORMATS: Readonly<Record<number, string>> = {
   1: '23d2a865aa60c1ad0ba54db7ce25466b1ada30db2a1514622929e227c0769e20',
 };

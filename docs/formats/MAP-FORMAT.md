@@ -2,7 +2,7 @@
 
 The documents of a map as the game loads them and the editor saves them. This file owns their meaning.
 The schemas under `packages/map-format/src/` own the field lists; the committed contract
-(`packages/map-format/test/fixtures/v2/`: `contract.json`, `schema/*.json`) is generated from them.
+(`packages/map-format/test/fixtures/current/`: `contract.json`, `schema/*.json`) is generated from them.
 
 ## What a map is
 
@@ -1560,7 +1560,8 @@ From release 0.9.0:
 
 `RELEASED_MAP_FORMATS` (`version.ts`) names every format a published release wrote, each with the
 SHA-256 of its corpus's `SHA256SUMS`; `RELEASED_MAP_FORMAT` is the highest.
-`packages/map-format/test/fixtures/v<N>/` holds each format's contract and corpus:
+`packages/map-format/test/fixtures/` holds each format's contract and corpus: `current/` the current
+one's, file by file, and `released/v<N>.json.gz` each released one's, packed. Each holds:
 
 | Entry | Holds |
 | --- | --- |
@@ -1570,8 +1571,9 @@ SHA-256 of its corpus's `SHA256SUMS`; `RELEASED_MAP_FORMAT` is the highest.
 | `lowered.json` | per corpus map: plays or its refusals; each scope lowered against an invented content table; the type id each placed unit and landscape object joins to |
 | `SHA256SUMS` | every file above |
 
-- `npx tsx packages/map-format/test/support/write.ts` writes the current unreleased directory and
-  prints the digest a release pins; it never writes a released one.
+- `npx tsx packages/map-format/test/support/write.ts` rewrites `current/` while its format is unreleased.
+- `npx tsx packages/map-format/test/support/freeze.ts` packs `current/` for the release that ships it and
+  prints the digest to pin.
 - `packages/map-format/test/fixture.test.ts` fails, with instructions, when a released digest
   moves; a released corpus map stops reading, changes acceptance or lowers differently; or the current
   contract and corpus differ from the code.
@@ -1597,10 +1599,9 @@ A release shipping a format change:
    one format above the released one).
 2. `src/migrate/v<N>.ts` lifts format `N - 1` and is listed in `FORMAT_STEPS`. The corpus
    test lifts every older corpus, which must read, be accepted or refused, and lower as before.
-3. `write.ts` wrote `v<N>/`; older directories keep their pinned digests.
+3. `write.ts` rewrote `current/`; the archives in `released/` stay as they are.
 4. Every new refusal reason has text in the refused-map catalogs (the type check enforces it).
 5. This file states the version's change.
-6. The release commit adds `N: '<digest>'` to `RELEASED_MAP_FORMATS`, and to `RELEASED_EDITOR_FORMATS`
-   when the editor document changed; then each writer refuses its frozen directory. For 0.9.0 that is
-   the whole freeze: `RELEASED_MAP_FORMATS = { 1: '<digest>' }`, `RELEASED_EDITOR_FORMATS = { 1:
-   '<digest>' }`.
+6. The release commit runs `freeze.ts` and adds `N: '<digest>'` to `RELEASED_MAP_FORMATS`; when the
+   editor document changed, it adds its digest to `RELEASED_EDITOR_FORMATS`. Each writer then refuses
+   until its version is raised.

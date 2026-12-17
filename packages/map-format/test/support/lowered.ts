@@ -17,6 +17,7 @@ import {
   COMMITTED_SHARED_SETS,
   corpusMaps,
 } from './committed-map.js';
+import type { Corpus } from './corpus-files.js';
 import { formatJson } from './json.js';
 import { typed } from './people-rows.js';
 
@@ -139,10 +140,10 @@ function joinedNames(script: unknown, terrain: TerrainMapFile) {
   };
 }
 
-/** What each map of the corpus in `directory` means to the game: whether it plays, else each reason it
+/** What each map of `corpus` means to the game: whether it plays, else each reason it
  *  is refused for, and each scope lowered, as {@link formatJson} writes it with sorted keys. */
-export function loweredCorpus(directory: URL): string {
-  const maps = corpusMaps(directory).map((stored) => {
+export function loweredCorpus(corpus: Corpus): string {
+  const maps = corpusMaps(corpus).map((stored) => {
     const read = validateMap(stored.files, COMMITTED_MAP_NAMES);
     const verdict = read.ok ? 'plays' : [...new Set(read.refusals.map((refusal) => refusal.reason))];
     const { map } = read;

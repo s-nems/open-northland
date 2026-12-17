@@ -6,7 +6,12 @@
  * npx tsx --conditions=source packages/editor/test/support/write-editor-document.ts
  */
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { digestOf, SUMS_FILE, storedFileSums } from '../../../map-format/test/support/committed-map.js';
+import {
+  corpusSums,
+  digestOf,
+  readCorpus,
+  SUMS_FILE,
+} from '../../../map-format/test/support/corpus-files.js';
 import { EDITOR_FORMAT, RELEASED_EDITOR_FORMAT } from '../../src/model/editor-document.js';
 import { EDITOR_DOCUMENT_CORPORA, editorDocumentFiles } from './editor-document-corpus.js';
 
@@ -19,7 +24,7 @@ const directory = new URL(`v${EDITOR_FORMAT}/`, EDITOR_DOCUMENT_CORPORA);
 rmSync(directory, { recursive: true, force: true });
 mkdirSync(directory, { recursive: true });
 for (const [name, text] of editorDocumentFiles()) writeFileSync(new URL(name, directory), text);
-const sums = storedFileSums(directory);
+const sums = corpusSums(readCorpus(directory));
 writeFileSync(new URL(SUMS_FILE, directory), sums);
 console.log(
   `Wrote v${EDITOR_FORMAT}/. A release that ships editorFormat ${EDITOR_FORMAT} as it stands adds ` +

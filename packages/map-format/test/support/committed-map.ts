@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { peopleTable } from '@open-northland/data';
 import type { MapContentNames, MapPeopleRules } from '../../src/content/names.js';
 import {
@@ -11,17 +9,17 @@ import {
   type SubMapDocumentKind,
 } from '../../src/files.js';
 import type { MapDocumentKind } from '../../src/header.js';
-import { FIRST_MAP_FORMAT, MAP_FORMAT_VERSION } from '../../src/version.js';
+import {
+  CONTRACT_FILE,
+  type Corpus,
+  currentCorpus,
+  LOWERED_FILE,
+  SCHEMA_DIRECTORY,
+  SUMS_FILE,
+} from './corpus-files.js';
 import { peopleRows } from './people-rows.js';
 
-/** Where the corpus of every format version is kept, `v<N>/` each. */
-const CORPORA = new URL('../fixtures/', import.meta.url);
-/** The files of a corpus that hold no map: the SHA-256 of the others, the format's contract and
- *  schemas, and what the maps lower to. */
-export const SUMS_FILE = 'SHA256SUMS';
-export const CONTRACT_FILE = 'contract.json';
-export const SCHEMA_DIRECTORY = 'schema';
-export const LOWERED_FILE = 'lowered.json';
+/** The files and the directory of a corpus that hold no map. */
 const NO_MAP: ReadonlySet<string> = new Set([SUMS_FILE, CONTRACT_FILE, SCHEMA_DIRECTORY, LOWERED_FILE]);
 
 /** The map of the corpus other tests take as the committed map: every document, a sub-map, many rule
@@ -114,49 +112,35 @@ export interface StoredMap {
   readonly files: Extract<MapFiles, { readonly copy: 'whole' }>;
 }
 
-/** The directory `v<N>/` under `root` of each version that has one, oldest first, from `first` on: the
- *  map format's corpora by default. */
-export function corpusDirectories(
-  root = CORPORA,
-  first = FIRST_MAP_FORMAT,
-): [version: number, directory: URL][] {
-  const found: [number, URL][] = [];
-  for (let version = first; existsSync(new URL(`v${version}/`, root)); version++)
-    found.push([version, new URL(`v${version}/`, root)]);
-  return found;
-}
-
-/** The maps of the corpus in `directory`, by id in name order. Throws for a file that is neither a
- *  file of a map nor one of the corpus's own. */
-export function corpusMaps(directory: URL = new URL(`v${MAP_FORMAT_VERSION}/`, CORPORA)): StoredMap[] {
-  if (!existsSync(directory))
-    throw new Error(`no corpus at ${directory.pathname}: write it (MAP-FORMAT.md "Changing the format")`);
-  const byMap = new Map<string, string[]>();
-  for (const name of readdirSync(directory).sort()) {
-    if (NO_MAP.has(name)) continue;
-    const mapId = name.slice(0, name.indexOf('.'));
-    byMap.set(mapId, [...(byMap.get(mapId) ?? []), name]);
+/** The maps of `corpus`, the current format's by default, by id in name order. Throws for a file that is
+ *  neither a file of a map nor one of the corpus's own. */
+export function corpusMaps(corpus: Corpus = currentCorpus()): StoredMap[] {
+  if (corpus.size === 0) throw new Error('no corpus: write it (MAP-FORMAT.md "Changing the format")');
+  const byMap = new Map<string, [name: string, bytes: Uint8Array][]>();
+  for (const [path, bytes] of [...corpus].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    if (NO_MAP.has(path.split('/')[0] ?? path)) continue;
+    const mapId = path.slice(0, path.indexOf('.'));
+    byMap.set(mapId, [...(byMap.get(mapId) ?? []), [path, bytes]]);
   }
-  return [...byMap].map(([mapId, names]) => storedMap(directory, mapId, names));
+  return [...byMap].map(([mapId, files]) => storedMap(mapId, files));
 }
 
-function storedMap(directory: URL, mapId: string, names: readonly string[]): StoredMap {
+function storedMap(mapId: string, files: readonly (readonly [name: string, bytes: Uint8Array])[]): StoredMap {
   const texts = new Map<MapFileSuffix, string>();
   const stored = new Map<MapFileSuffix, Uint8Array>();
   const documents: { [Kind in MapDocumentKind]?: string } = {};
   const subMaps = new Map<string, { [Kind in SubMapDocumentKind]?: string }>();
   const assets = new Map<string, MapAssetFile>();
-  for (const name of names) {
+  for (const [name, bytes] of files) {
     const suffix = name.slice(mapId.length) as MapFileSuffix;
     const asset = assetOfSuffix(suffix);
     const place = documentOfSuffix(suffix);
-    const file = readFileSync(new URL(name, directory));
     if (asset !== null) {
-      assets.set(asset.id, { type: asset.type, bytes: new Uint8Array(file) });
-      stored.set(suffix, new Uint8Array(file));
+      assets.set(asset.id, { type: asset.type, bytes });
+      stored.set(suffix, bytes);
     } else if (place === null) throw new Error(`${name} is no file of map ${mapId}`);
     else {
-      const text = file.toString('utf8');
+      const text = Buffer.from(bytes).toString('utf8');
       texts.set(suffix, text);
       if (place.subMap === null) documents[place.document] = text;
       else subMaps.set(place.subMap, { ...subMaps.get(place.subMap), [place.document]: text });
@@ -175,23 +159,4 @@ export function committedMap(): StoredMap {
   const map = corpusMaps().find((each) => each.mapId === COMMITTED_MAP_ID);
   if (map === undefined) throw new Error('the corpus holds no committed map');
   return map;
-}
-
-/** The SHA-256 of every file of the corpus in `directory` but the sums, one `<hex>  <path>` line each in
- *  path order, as `shasum -a 256 -c` reads them. */
-export function storedFileSums(directory: URL): string {
-  const paths = (at: string): string[] =>
-    readdirSync(new URL(at, directory))
-      .map((name) => `${at}${name}`)
-      .flatMap((path) => (statSync(new URL(path, directory)).isDirectory() ? paths(`${path}/`) : [path]));
-  return paths('')
-    .filter((path) => path !== SUMS_FILE)
-    .sort()
-    .map((path) => `${digestOf(readFileSync(new URL(path, directory)))}  ${path}\n`)
-    .join('');
-}
-
-/** The SHA-256 of `content`, as lower-case hex. */
-export function digestOf(content: string | Uint8Array): string {
-  return createHash('sha256').update(content).digest('hex');
 }

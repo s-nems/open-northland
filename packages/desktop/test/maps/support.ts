@@ -63,7 +63,7 @@ export async function generations(root: string): Promise<string[]> {
 
 /** An editor's map of the format's corpus, which the maps below copy under their own ids. */
 export const FIXTURE_ID = '7c1e9a42-3d5b-4f86-a0e2-9b4d6c8f1a37';
-const FIXTURES = fileURLToPath(new URL('../../../map-format/test/fixtures/v2/', import.meta.url));
+const FIXTURES = fileURLToPath(new URL('../../../map-format/test/fixtures/current/', import.meta.url));
 export const PICTURE = '.asset-fc25a5eaae747296.webp';
 export const SUFFIXES = [
   '.meta.json',

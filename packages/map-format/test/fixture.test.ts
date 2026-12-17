@@ -1,4 +1,3 @@
-import { existsSync, readFileSync } from 'node:fs';
 import { MAP_MUSIC_NAMES } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
@@ -29,22 +28,25 @@ import {
   RELEASED_MAP_FORMATS,
 } from '../src/version.js';
 import { CHECK_SAMPLES } from './support/check-samples.js';
+import { COMMITTED_MAP_NAMES, corpusMaps } from './support/committed-map.js';
+import { formatContractFiles } from './support/contract.js';
 import {
-  COMMITTED_MAP_NAMES,
-  corpusDirectories,
-  corpusMaps,
+  type Corpus,
+  corpusSums,
+  corpusText,
+  currentCorpus,
   digestOf,
   LOWERED_FILE,
+  releasedCorpora,
   SCHEMA_DIRECTORY,
   SUMS_FILE,
-  storedFileSums,
-} from './support/committed-map.js';
-import { formatContractFiles } from './support/contract.js';
+} from './support/corpus-files.js';
 import { SchemaCoverage, UNNAMED_CHECK } from './support/coverage.js';
 import { ID_SAMPLES } from './support/id-samples.js';
 import { loweredCorpus } from './support/lowered.js';
 
 const WRITE = 'npx tsx packages/map-format/test/support/write.ts';
+const FREEZE = 'npx tsx packages/map-format/test/support/freeze.ts';
 const RELEASED = MAP_FORMAT_VERSION <= RELEASED_MAP_FORMAT;
 const NEXT = MAP_FORMAT_VERSION + 1;
 const STEP = `src/migrate/v${MAP_FORMAT_VERSION}.ts`;
@@ -52,9 +54,9 @@ const STEP = `src/migrate/v${MAP_FORMAT_VERSION}.ts`;
 const CHANGED = RELEASED
   ? `format ${MAP_FORMAT_VERSION} is released (RELEASED_MAP_FORMATS), so its contract and corpus are frozen. ` +
     `To change the format: raise MAP_FORMAT_VERSION to ${NEXT}, add src/migrate/v${NEXT}.ts that ` +
-    `lifts every v${MAP_FORMAT_VERSION} corpus map, list it in FORMAT_STEPS, and run ${WRITE}, which writes ` +
-    `v${NEXT}/ and leaves v${MAP_FORMAT_VERSION}/ as it is (MAP-FORMAT.md "Changing the format")`
-  : `format ${MAP_FORMAT_VERSION} is unreleased: run ${WRITE} and review the diff of v${MAP_FORMAT_VERSION}/`;
+    `lifts every v${MAP_FORMAT_VERSION} corpus map, list it in FORMAT_STEPS, and run ${WRITE}, which rewrites ` +
+    'current/ (MAP-FORMAT.md "Changing the format")'
+  : `format ${MAP_FORMAT_VERSION} is unreleased: run ${WRITE} and review the diff of current/`;
 /** What else may move the contract: zod writes the JSON Schema. */
 const ZOD =
   'zod is pinned for this; an upgrade that moves the output is a change of the published schema like any other';
@@ -125,20 +127,22 @@ function canonicalTexts(map: MapDocuments): Record<string, string> {
   return texts;
 }
 
-const readText = (directory: URL, path: string): string | null =>
-  existsSync(new URL(path, directory)) ? readFileSync(new URL(path, directory), 'utf8') : null;
+const CURRENT = currentCorpus();
+const FROZEN = releasedCorpora();
+const UNRELEASED: readonly [version: number, corpus: Corpus] = [MAP_FORMAT_VERSION, CURRENT];
+/** The corpus of every format, the current one's only until its release packs it. */
+const CORPORA = RELEASED ? FROZEN : [...FROZEN, UNRELEASED];
 const range = (first: number, last: number) =>
   Array.from({ length: Math.max(0, last - first + 1) }, (_, at) => first + at);
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 describe('the map format freeze', () => {
-  it(`pins every released format by its digest and keeps a corpus of every format to ${MAP_FORMAT_VERSION}`, () => {
-    const directories = corpusDirectories();
+  it(`pins every released format by its digest and keeps its corpus packed`, () => {
     expect(
-      directories.map(([version]) => version),
-      `the corpus directories are v${FIRST_MAP_FORMAT} to v${MAP_FORMAT_VERSION}: a released one is never deleted, and ${WRITE} writes the current one`,
-    ).toEqual(range(FIRST_MAP_FORMAT, MAP_FORMAT_VERSION));
+      FROZEN.map(([version]) => version),
+      `released/ holds an archive of every format of RELEASED_MAP_FORMATS and of no other: none is ever deleted, and the release that ships a format runs ${FREEZE}`,
+    ).toEqual(Object.keys(RELEASED_MAP_FORMATS).map(Number));
     expect(
       Object.keys(RELEASED_MAP_FORMATS).map(Number),
       'RELEASED_MAP_FORMATS names every released format from the first on, each once',
@@ -154,14 +158,17 @@ describe('the map format freeze', () => {
         `format ${format} is released and ${MAP_FORMAT_VERSION} is current: add src/migrate/v${format + 1}.ts lifting ${format} to ${format + 1} and list it in FORMAT_STEPS`,
       ).toBe(true);
     }
-    for (const [version, directory] of directories) {
-      const pinned = RELEASED_MAP_FORMATS[version];
-      if (pinned === undefined) continue;
+    for (const [version, corpus] of FROZEN)
       expect(
-        digestOf(storedFileSums(directory)),
+        digestOf(corpusSums(corpus)),
         `format ${version} is released and its corpus, contract, schemas and ${LOWERED_FILE} are frozen at the ` +
-          `digest RELEASED_MAP_FORMATS pins: put v${version}/ back as it was; a play change is acknowledged in PLAY_CHANGES`,
-      ).toBe(pinned);
+          `digest RELEASED_MAP_FORMATS pins: put released/v${version}.json.gz back as it was; a play change is acknowledged in PLAY_CHANGES`,
+      ).toBe(RELEASED_MAP_FORMATS[version]);
+    if (RELEASED) {
+      const sums = corpusSums(CURRENT);
+      const notReleased = `current/ is not the released corpus: ${CHANGED}`;
+      expect(digestOf(sums), notReleased).toBe(RELEASED_MAP_FORMATS[MAP_FORMAT_VERSION]);
+      expect(corpusText(CURRENT, SUMS_FILE), notReleased).toBe(sums);
     }
     expect(
       Object.keys(PLAY_CHANGES)
@@ -172,18 +179,14 @@ describe('the map format freeze', () => {
   });
 
   it('states in its contract what the code reads', () => {
-    const directory = corpusDirectories().find(([version]) => version === MAP_FORMAT_VERSION)?.[1];
-    if (directory === undefined) throw new Error(`no corpus of format ${MAP_FORMAT_VERSION}: run ${WRITE}`);
     for (const [path, text] of formatContractFiles())
-      expect(readText(directory, path), `${path} differs from the code: ${CHANGED}. ${ZOD}`).toBe(text);
+      expect(corpusText(CURRENT, path), `${path} differs from the code: ${CHANGED}. ${ZOD}`).toBe(text);
   });
 
   it('publishes for every id the pattern the reader holds it to', () => {
-    const directory = corpusDirectories().at(-1)?.[1];
-    if (directory === undefined) throw new Error(`no corpus: run ${WRITE}`);
     const published = new Map<string, unknown>();
     for (const kind of Object.keys(SCHEMAS)) {
-      const schema: unknown = JSON.parse(readText(directory, `${SCHEMA_DIRECTORY}/${kind}.json`) ?? '{}');
+      const schema: unknown = JSON.parse(corpusText(CURRENT, `${SCHEMA_DIRECTORY}/${kind}.json`) ?? '{}');
       const defs = isRecord(schema) && isRecord(schema.$defs) ? schema.$defs : {};
       for (const [name, def] of Object.entries(defs)) published.set(name, def);
     }
@@ -213,22 +216,22 @@ describe('the map format freeze', () => {
     }
   });
 
-  describe.each(corpusDirectories())('the corpus of format %i', (version, directory) => {
+  describe.each(CORPORA)('the corpus of format %i', (version, corpus) => {
     const frozen = version <= RELEASED_MAP_FORMAT;
     const older = version < MAP_FORMAT_VERSION;
 
     it('holds the files its sums name', () => {
       expect(
-        storedFileSums(directory),
+        corpusSums(corpus),
         frozen
-          ? `format ${version} is released: its corpus is frozen, put v${version}/ back as it was`
+          ? `format ${version} is released: its corpus is frozen, put released/v${version}.json.gz back as it was`
           : CHANGED,
-      ).toBe(readText(directory, SUMS_FILE));
+      ).toBe(corpusText(corpus, SUMS_FILE));
     });
 
     it('reads every map, which the game plays or refuses as it did', () => {
-      const stored: unknown = JSON.parse(readText(directory, LOWERED_FILE) ?? '{}');
-      for (const { mapId, files } of corpusMaps(directory)) {
+      const stored: unknown = JSON.parse(corpusText(corpus, LOWERED_FILE) ?? '{}');
+      for (const { mapId, files } of corpusMaps(corpus)) {
         const read = validateMap(files, COMMITTED_MAP_NAMES);
         const reasons = read.ok ? [] : [...new Set(read.refusals.map((refusal) => refusal.reason))];
         expect(
@@ -249,7 +252,7 @@ describe('the map format freeze', () => {
     });
 
     it('means to the game what it meant', () => {
-      const lowered = loweredCorpus(directory);
+      const lowered = loweredCorpus(corpus);
       const acknowledged = PLAY_CHANGES[version]?.at(-1)?.lowered;
       if (frozen && acknowledged !== undefined && digestOf(lowered) === acknowledged) return;
       expect(
@@ -261,12 +264,12 @@ describe('the map format freeze', () => {
               `as the commit names it>', lowered: '${digestOf(lowered)}' } under ${version}`
           : `behavior of existing maps changed: the corpus lowers to other than its ${LOWERED_FILE}. If the change is ` +
               `intended, run ${WRITE} and name it in the commit`,
-      ).toBe(readText(directory, LOWERED_FILE));
+      ).toBe(corpusText(corpus, LOWERED_FILE));
     });
   });
 
   it('stores every map of the current corpus as its writers write it', () => {
-    for (const { mapId, texts, files } of corpusMaps()) {
+    for (const { mapId, texts, files } of corpusMaps(CURRENT)) {
       const { map } = validateMap(files, COMMITTED_MAP_NAMES);
       if (map === null) continue;
       expect(canonicalTexts(map), `${mapId}: ${CHANGED}`).toEqual(Object.fromEntries(texts));
@@ -274,9 +277,7 @@ describe('the map format freeze', () => {
   });
 
   it('runs every goal and result a kind picks from a line of the current corpus', () => {
-    const [, directory] = corpusDirectories().at(-1) ?? [];
-    if (directory === undefined) throw new Error('no corpus of the current format');
-    const lowered: unknown = JSON.parse(loweredCorpus(directory));
+    const lowered: unknown = JSON.parse(loweredCorpus(CURRENT));
     const ran = { goals: new Set<unknown>(), results: new Set<unknown>() };
     const visit = (node: unknown): void => {
       if (Array.isArray(node)) node.forEach(visit);
@@ -299,7 +300,7 @@ describe('the map format freeze', () => {
   });
 
   it('uses every part of every document of the format, so a migration step meets each', () => {
-    const maps = corpusMaps();
+    const maps = corpusMaps(CURRENT);
     const unused = Object.entries(SCHEMAS).flatMap(([kind, schema]) => {
       const coverage = new SchemaCoverage(schema, kind);
       for (const { texts } of maps) {
@@ -326,7 +327,7 @@ describe('the map format freeze', () => {
   });
 
   it('accepts and refuses at the boundary of every check a JSON Schema cannot state', () => {
-    const maps = new Map(corpusMaps().map((map) => [map.mapId, map]));
+    const maps = new Map(corpusMaps(CURRENT).map((map) => [map.mapId, map]));
     const wrong = CHECK_SAMPLES.flatMap((sample) => {
       const suffix = MAP_DOCUMENT_SUFFIXES[sample.document];
       const document: unknown = JSON.parse(maps.get(sample.map)?.texts.get(suffix) ?? 'null');

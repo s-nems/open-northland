@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import type { SubMapId } from '@open-northland/data';
 import { CHEST_TYPE_NAMES, HALF_CELLS_PER_CELL, MIN_OBJECT_LEVEL } from '@open-northland/data';
 import { type Asset, assetIdOf } from '../../src/assets.js';
@@ -14,7 +14,7 @@ import { BriefingDocument } from '../../src/texts/briefing.js';
 import { TextsDocument } from '../../src/texts/document.js';
 import { tintColour } from '../../src/tint.js';
 import { MAP_FORMAT_VERSION } from '../../src/version.js';
-import { corpusDirectories } from './committed-map.js';
+import { currentCorpus, releasedCorpora } from './corpus-files.js';
 
 /** One map's or sub-map's documents as the corpus writes them: the terrain already encoded, the rest
  *  as written by hand, which the format's schema parses before it writes them. */
@@ -44,11 +44,12 @@ export interface StoredAsset {
  *  that holds it. Throws when none does, or the file's bytes are not the ones its id names. */
 export function storedAsset(mapId: string, id: string, type: Asset['type']): StoredAsset {
   const name = `${mapId}${assetSuffix({ id, type })}`;
-  const file = corpusDirectories()
-    .map(([, directory]) => new URL(name, directory))
-    .findLast((url) => existsSync(url));
-  if (file === undefined) throw new Error(`no corpus keeps ${name}`);
-  const bytes = new Uint8Array(readFileSync(file));
+  const bytes =
+    currentCorpus().get(name) ??
+    releasedCorpora()
+      .findLast(([, corpus]) => corpus.has(name))?.[1]
+      .get(name);
+  if (bytes === undefined) throw new Error(`no corpus keeps ${name}`);
   if (assetIdOf(bytes) !== id) throw new Error(`${name} does not hold the bytes its id names`);
   return { id, type, bytes };
 }

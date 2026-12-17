@@ -6,6 +6,7 @@
 # Binary assets - never end-of-line converted.
 *.png binary
 *.webp binary
+*.gz binary
 *.blend binary
 *.glb binary
 *.fbx binary
