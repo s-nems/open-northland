@@ -26,7 +26,7 @@ import {
   SCRIPTED_SLOT_SPILL_CAP,
   SCRIPTED_WAREHOUSE_RATION,
 } from '../../../src/systems/economy/goods-spill.js';
-import { manhattan } from '../../../src/systems/spatial/metric.js';
+import { hexNodeDistance } from '../../../src/systems/spatial/metric.js';
 import { MAX_GROUND_STACK } from '../../../src/systems/stores/index.js';
 import { placing } from '../../fixtures/buildings.js';
 import {
@@ -141,6 +141,27 @@ describe('a razed building spills its contents on the ground', () => {
     expect(new Set(spilled.map((h) => h.node)).size).toBe(spilled.length);
   });
 
+  it('fills a hexagon around it ring by ring, each from beside the north-west corner clockwise', () => {
+    const FILLED_RINGS = 2;
+    const FILLED_TILES = 1 + 6 + 12;
+    const sim = mappedSim();
+    const hut = stockedHut(sim, ANCHOR, [[WOOD, (FILLED_TILES + 1) * MAX_GROUND_STACK + 1]]);
+
+    demolish(sim, hut);
+
+    const terrain = terrainOf(sim);
+    const ruin = terrain.nodeAt(ANCHOR.x, ANCHOR.y);
+    const spilled = heaps(sim);
+    const inside = spilled.filter((h) => hexNodeDistance(terrain, ruin, h.node) <= FILLED_RINGS);
+    expect(inside).toHaveLength(FILLED_TILES);
+    expect(inside.every((h) => h.amount === MAX_GROUND_STACK)).toBe(true);
+    // The third ring's north-west corner is (4, 2).
+    expect(spilled.filter((h) => !inside.includes(h))).toEqual([
+      { node: terrain.nodeAt(5, 2), good: WOOD, amount: MAX_GROUND_STACK },
+      { node: terrain.nodeAt(6, 2), good: WOOD, amount: 1 },
+    ]);
+  });
+
   it('holds the goods back until the salvage delay elapses', () => {
     const sim = mappedSim();
     const hut = stockedHut(sim, ANCHOR, [[WOOD, 4]]);
@@ -206,20 +227,22 @@ describe('a razed building spills its contents on the ground', () => {
     // A neighbour just outside the first hut's reserved ring, and a load big enough to scatter past it.
     const at = { x: ANCHOR.x + 5, y: ANCHOR.y };
     const neighbour = stockedHut(sim, at, []);
-    const hut = stockedHut(sim, ANCHOR, [[WOOD, 400]]);
+    const hut = stockedHut(sim, ANCHOR, [[WOOD, 500]]);
     const terrain = terrainOf(sim);
     const ruin = terrain.nodeAt(ANCHOR.x, ANCHOR.y);
     // The neighbour's own walls, read off the fixture footprint rather than the overlay the spill uses.
     const walls = HUT_FOOTPRINT.blocked.map((c) => terrain.nodeAt(at.x + c.dx, at.y + c.dy));
-    const nearestWall = Math.min(...walls.map((n) => manhattan(terrain, ruin, n)));
+    const nearestWall = Math.min(...walls.map((n) => hexNodeDistance(terrain, ruin, n)));
 
     demolish(sim, hut);
 
     expect(sim.world.isAlive(neighbour)).toBe(true);
     const spilled = heaps(sim);
-    expect(unitsOf(spilled, WOOD)).toBe(400); // the whole load still reaches the ground
+    expect(unitsOf(spilled, WOOD)).toBe(500); // the whole load still reaches the ground
     // Non-vacuous: the scatter reached past the neighbour, so its walls were candidates to skip.
-    expect(Math.max(...spilled.map((h) => manhattan(terrain, ruin, h.node)))).toBeGreaterThan(nearestWall);
+    expect(Math.max(...spilled.map((h) => hexNodeDistance(terrain, ruin, h.node)))).toBeGreaterThan(
+      nearestWall,
+    );
     for (const h of spilled) expect(walls).not.toContain(h.node);
   });
 });

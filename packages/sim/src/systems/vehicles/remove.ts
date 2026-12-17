@@ -19,9 +19,8 @@ import { landingOf, landPassenger, releaseCarried, releaseRider, setDownCarried 
 import { dropHauler } from './hauling-cart.js';
 import { vehicleIndex } from './registry.js';
 
-/** How far a wrecked cart's or catapult's cargo scatters, in spill rings (original behavior: radius 10;
- *  approximation: the ring metric is the spill's Manhattan ring, not the hexagon). */
-export const VEHICLE_CARGO_SPILL_RADIUS = 10;
+/** The last hexagon ring a wrecked cart's or catapult's cargo scatters onto (original behavior). */
+export const VEHICLE_CARGO_SPILL_RADIUS = 9;
 
 /** The share of footprint nodes a wreck marks with ruins, in percent (original behavior). */
 export const VEHICLE_RUIN_PERCENT = 51;

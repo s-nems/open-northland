@@ -537,7 +537,7 @@ steps). Landscape logic type 4 is the tree, which weapon 21 alone fells (valency
 Damage to any vehicle: `damage[6] * 200 / (200 - min(armour, 100))`, armour 0, halved for
 player 0 on easy. A human striker raises the owner's "vehicle attacked" note (0x34); a vehicle
 striker does not. At 0 hit points the vehicle is removed; carts and catapults scatter ruin
-landscape on 51 % of footprint nodes and drop all cargo within radius 10.
+landscape on 51 % of footprint nodes and drop all cargo within hexagon ring 9.
 
 A scripted removal draws no ruins, spills nothing and draws no random number; a player leaving the
 game removes his vehicles with ruins but without the cargo spill.
@@ -576,7 +576,7 @@ either way is wounded without the blow changing the stance or recording an attac
 original's reaction to friendly splash is unconfirmed). `removeVehicle` (`systems/vehicles/remove.ts`) draws
 the ruin nodes through the seeded RNG and carries them on the `vehicleDestroyed` event for the
 renderer's decals, since the ruin landscape type is not identified (*open*); the cargo spill walks
-the shared Manhattan spill rings (approximation). The match rule's defeat teardown reuses the
+the hexagon rings 0 to 9 around the wreck. The match rule's defeat teardown reuses the
 leave-game path, ruins without cargo (approximation: the original's dead-player teardown is not
 read).
 

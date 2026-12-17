@@ -582,7 +582,7 @@ describe('removeVehicle', () => {
     const first = run(3);
     expect(first.piles.reduce((sum, pile) => sum + pile.amount, 0)).toBe(HANDCART_SLOTS);
     for (const pile of first.piles) {
-      expect(Math.abs(pile.node.hx - 12) + Math.abs(pile.node.hy - 12)).toBeLessThanOrEqual(
+      expect(hexDistanceBetween(12, 12, pile.node.hx, pile.node.hy)).toBeLessThanOrEqual(
         VEHICLE_CARGO_SPILL_RADIUS,
       );
     }

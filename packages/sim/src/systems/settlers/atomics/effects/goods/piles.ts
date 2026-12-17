@@ -7,9 +7,14 @@ import {
 } from '../../../../../components/index.js';
 import type { Fixed } from '../../../../../core/fixed.js';
 import type { Entity, World } from '../../../../../ecs/world.js';
-import { nodeOfPosition, positionOfNode } from '../../../../../nav/halfcell.js';
+import {
+  hexRingHx,
+  hexRingHy,
+  hexRingLength,
+  nodeOfPosition,
+  positionOfNode,
+} from '../../../../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../../../../nav/terrain/index.js';
-import { ringOffsetCount, ringOffsetDx, ringOffsetDy } from '../../../../spatial/metric.js';
 import { stockpilesAtNode } from '../../../../spatial/stockpiles.js';
 import { isYardHeap, lowestStockedGood, MAX_GROUND_STACK } from '../../../../stores/index.js';
 
@@ -101,8 +106,8 @@ export function placeUnitOnTile(world: World, x: Fixed, y: Fixed, good: number):
 }
 
 /**
- * Greatest Manhattan ring radius in half-cell nodes {@link spillOverRings} walks before giving up.
- * Approximation: the original's drop-scatter extent is unknown.
+ * The last hexagon ring {@link spillOverRings} walks before giving up. Approximation: the original stops
+ * after ring 9 and loses the rest; the wider reach saves a full store's goods in a crowded town.
  */
 export const SPILL_MAX_RADIUS = 32;
 
@@ -111,8 +116,8 @@ export const SPILL_MAX_RADIUS = 32;
  * tiles, tiles holding a different good, and whatever `accept` rejects. Returns how many units reached the
  * ground, short of `amount` only when every tile within `maxRadius` is saturated.
  *
- * Rings expand outward and each ring's tiles are visited in ascending {@link NodeId} order, a canonical
- * which-tile-wins pick.
+ * Original behavior: the tiles are walked as a hexagon spiral. Each ring starts one step east of its
+ * north-west corner, turns clockwise and takes that corner last.
  */
 export function spillOverRings(
   world: World,
@@ -125,22 +130,16 @@ export function spillOverRings(
 ): number {
   let left = amount;
   const { x: cx, y: cy } = terrain.coordsOf(from);
-  // Refilled per ring and fully spilled before the next one, so one buffer serves the whole walk.
-  const ring: NodeId[] = [];
   for (let r = 0; r <= maxRadius && left > 0; r++) {
-    ring.length = 0;
-    const offsets = ringOffsetCount(r);
-    for (let i = 0; i < offsets; i++) {
-      const node = terrain.nodeAtClamped(cx + ringOffsetDx(r, i), cy + ringOffsetDy(r, i));
+    const length = hexRingLength(r);
+    for (let i = 1; i <= length && left > 0; i++) {
+      const hx = hexRingHx(cx, cy, r, i % length);
+      const hy = hexRingHy(cy, r, i % length);
+      if (!terrain.inBounds(hx, hy)) continue;
+      const node = terrain.nodeAt(hx, hy);
       if (!terrain.isWalkable(node)) continue;
       if (accept !== undefined && !accept(node)) continue;
-      ring.push(node);
-    }
-    ring.sort((a, b) => a - b); // canonical ascending-NodeId placement order
-    for (const node of ring) {
-      if (left <= 0) break;
-      const c = terrain.coordsOf(node);
-      const at = positionOfNode(c.x, c.y);
+      const at = positionOfNode(hx, hy);
       left -= stackOntoTile(world, at.x, at.y, good, left);
     }
   }
