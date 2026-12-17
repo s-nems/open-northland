@@ -265,6 +265,39 @@ describe('apply_edits on the things rules name', () => {
     expect(refused.text).toContain('2 to 8 choices');
   });
 
+  it('makes a counter, a group and a tribute one for each seat, and keeps an option off such a counter', async () => {
+    const ports = bilingualPorts();
+    const map = mapOf(ports);
+    const made = await apply(ports, {
+      note: 'Each seat',
+      ops: [
+        { op: 'create', type: 'counter', as: '$kills', value: { label: 'Kills', perSeat: true } },
+        { op: 'create', type: 'group', as: '$guard', value: { kind: 'people', perSeat: true } },
+        { op: 'create', type: 'tribute', as: '$toll', value: { perSeat: true } },
+      ],
+    });
+    expect(made.isError, made.text).toBe(false);
+    expect(made.text).toContain('counter "Kills" starting at 0, one for each seat');
+    const { script } = held(map);
+    const counter = script.counters?.find(({ label }) => label === 'Kills');
+    expect(counter?.perSeat).toBe(true);
+    expect(script.groups.filter((group) => group.perSeat === true)).toHaveLength(1);
+    expect(script.tributes.filter((tribute) => tribute.perSeat === true)).toHaveLength(1);
+
+    const option = { title: 't1', choices: [0, 1].map((value) => ({ value, title: 't1' })) };
+    const patch = (value: object) =>
+      apply(ports, { note: 'Pick', ops: [{ op: 'patch', type: 'counter', id: counter?.id, value }] });
+    expect((await patch({ option })).text).toContain('gives no option');
+    const forAll = await patch({ option, perSeat: false });
+    expect(forAll.isError, forAll.text).toBe(false);
+    expect(held(map).script.counters?.find(({ label }) => label === 'Kills')).toEqual({
+      id: counter?.id,
+      label: 'Kills',
+      start: 0,
+      option,
+    });
+  });
+
   it('refuses a counter start past the 32-bit range', async () => {
     const reply = await apply(bilingualPorts(), {
       note: 'Too big',

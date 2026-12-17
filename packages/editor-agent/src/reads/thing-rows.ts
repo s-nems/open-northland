@@ -121,6 +121,22 @@ const nodeText = ({ hx, hy }: Node): string => `${hx},${hy}`;
 const labelText = (label: string | undefined): string =>
   label === undefined ? '' : ` ${JSON.stringify(label)}`;
 
+/** What a thing holds of the seats it stands for: perSeat, and a place's own nodes of some seats. */
+interface SeatHeld {
+  readonly id: string;
+  readonly perSeat?: true | undefined;
+  readonly seatNodes?: readonly (Node & { readonly seat: Seat })[] | undefined;
+}
+
+/** `, one for each seat, seat 1 at 41,23`: a thing each seat has one of, and the nodes a place of it
+ *  stands on for some seats apart; nothing for a thing for all. */
+export function perSeatText({ perSeat, seatNodes = [] }: SeatHeld): string {
+  if (perSeat !== true) return '';
+  return [', one for each seat', ...seatNodes.map((node) => `seat ${node.seat} at ${nodeText(node)}`)].join(
+    ', ',
+  );
+}
+
 /** Every language's words of text `id`, lower case, for `label_like`. */
 const textWords = (scope: MapScopeModel, id: TextId | null | undefined): string =>
   id === null || id === undefined ? '' : Object.values(scope.texts.texts[id] ?? {}).join(' ');
@@ -183,7 +199,7 @@ export function places(context: ThingContext, list: readonly Place[]): Found[] {
         ? ''
         : `, following ${reading.qualified(place.follows)}`;
     const row = () =>
-      `${reading.qualified(place.id)} ${place.kind}${labelText(place.label)} at ${nodeText(place)}${range}${follows}. ${usedByText(users, reading.qualified)}`;
+      `${reading.qualified(place.id)} ${place.kind}${labelText(place.label)} at ${nodeText(place)}${range}${follows}${perSeatText(place)}. ${usedByText(users, reading.qualified)}`;
     return {
       id: place.id,
       kind: place.kind,
@@ -213,7 +229,7 @@ export function groups(context: ThingContext, list: readonly Group[]): Found[] {
     const name = 'name' in group && group.name !== undefined ? group.name : undefined;
     const named = name === undefined ? '' : ` ${namedText(context, name)}`;
     const row = () =>
-      `${reading.qualified(group.id)} ${group.kind} group${labelText(group.label)}${named}, ${count}. ${usedByText(users, reading.qualified)}`;
+      `${reading.qualified(group.id)} ${group.kind} group${labelText(group.label)}${named}${perSeatText(group)}, ${count}. ${usedByText(users, reading.qualified)}`;
     return {
       id: group.id,
       kind: 'group',
@@ -288,7 +304,7 @@ export function tributes(context: ThingContext): Found[] {
   const { reading, scope } = context;
   return scope.script.tributes.map((tribute) => {
     const users = scriptUsers(reading.index, tribute.id);
-    const head = `${reading.qualified(tribute.id)} tribute slot ${idNumber(tribute.id)}${labelText(tribute.label)}.`;
+    const head = `${reading.qualified(tribute.id)} tribute slot ${idNumber(tribute.id)}${labelText(tribute.label)}${perSeatText(tribute)}.`;
     const handled = tributeRules(reading.index, tribute.id);
     const others = users.filter((user) => user.kind !== 'rule' || !handled.has(user.id));
     const also = handled.size === 0 ? ' ' : ' Also ';
@@ -312,17 +328,15 @@ export function tributes(context: ThingContext): Found[] {
 
 /** `shared counter "Gold" starting at 3, values 1 "sword", 2 "shield"`; `textId` prints the id of a text of
  *  its option, which the main map holds. */
-export function counterText(
-  { id, label, start, values = [], option }: AnyCounter,
-  textId: (id: TextId) => string = (text) => text,
-): string {
+export function counterText(counter: AnyCounter, textId: (id: TextId) => string = (text) => text): string {
+  const { id, label, start, values = [], option } = counter;
   const named = values.map((each) => `${each.value} ${JSON.stringify(each.label)}`).join(', ');
   const kind = isSharedCounter(id) ? 'shared counter' : 'counter';
   const picked =
     option === undefined
       ? ''
       : `, picked before the game under ${textId(option.title)}: ${option.choices.map((each) => `${each.value} ${textId(each.title)}`).join(', ')}`;
-  return `${kind}${labelText(label)} starting at ${start}${named === '' ? '' : `, values ${named}`}${picked}`;
+  return `${kind}${labelText(label)} starting at ${start}${named === '' ? '' : `, values ${named}`}${picked}${perSeatText(counter)}`;
 }
 
 export function counters({ reading, scope, shared, mainId }: ThingContext): Found[] {

@@ -64,7 +64,7 @@ export const EDIT_CODES = {
   'references.perSeatOutside':
     'A counter, group, place or tribute each seat has one of (perSeat), named where no seat is given.',
   'references.seatRuleAmbiguous':
-    'A rule with seats read as one rule by a condition or a plan whose every seat it does not run for.',
+    "A rule with seats named by a condition of a rule that runs once or for a seat it does not run for, or by such a seat's plan.",
   'references.subMapStartsItself': 'A start of the sub-map the line stands in.',
   'references.subMapCycle': 'A start of a sub-map whose starts lead back to the one the line stands in.',
   'fit.offMap': 'A unit the batch leaves off the map.',

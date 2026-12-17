@@ -68,6 +68,7 @@ export interface Outcome {
 
 const HEADER_FIELDS = [
   'label',
+  'seats',
   'active',
   'visible',
   'objective',
@@ -212,6 +213,7 @@ function headerOf(rule: Rule): Readonly<Record<string, unknown>> {
   const { repeat } = foldedRepeat(rule);
   return {
     label: rule.label,
+    seats: rule.seats,
     active: rule.active === true,
     visible: rule.visible === true,
     objective: rule.objective,

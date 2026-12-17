@@ -98,7 +98,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
         'Percent damage and repair round up, so four lines of 25 take a whole pool; a set rounds down and never goes below 1, so it never destroys.',
         'An empty or dead group does not hold groupHealthAtMost (groupGone says that); a foundation still rising is no member of it.',
         "A rule's objectiveCountdown {seconds} prints the time left since the rule was switched on, as mm:ss, at the first %t of its objective; showInfoCountdown does the same on an info line from when it ran.",
-        "A rule's objectiveSeat lists its objective in that seat's mission objectives alone, and a showPage line's seat shows its page to that seat alone; the rule runs alike for every seat.",
+        "A rule's objectiveSeat lists its objective in that seat's mission objectives alone, and a showPage line's seat shows its page to that seat alone; a rule without seats runs alike for every seat.",
         'showNotice shows a title and an optional second line in the middle of the screen once; spawnFish adds fish to the water nodes of an area as fishable swarms, removeFishInArea empties them.',
       ],
       terms: ['hitpoints', 'health', 'damage', 'repair', 'percent', 'countdown', 'notice', 'fish'],
@@ -170,7 +170,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
     {
       name: 'groups',
       sentence:
-        'A group id names its kind and number: gp people, gv vehicles, go buildings, ga animals; each kind numbers apart, so gp3 and gv3 are two groups.',
+        'A group id names its kind and number: gp people, gv vehicles, gb buildings, ga animals; each kind numbers apart, so gp3 and gv3 are two groups.',
       facts: [
         '"untaggedPeople", "untaggedVehicles", "untaggedBuildings" and "untaggedAnimals" in a group field stand for every unit of that kind never given a group, of every seat; "none" in a field that gives a group gives none and takes the units out of any; "keep" in a count leaves what it counts in the groups it has.',
         'A field of several kinds, group(people|vehicles) in a signature, takes a group or untagged form of any kind it lists; that kind picks what the line does.',
@@ -205,6 +205,17 @@ function concepts(checkSeconds: number): readonly Concept[] {
         'out',
         'seatDefeated',
       ],
+    },
+    {
+      name: 'each seat',
+      sentence:
+        'A rule with "seats": [0, 1, 2] runs once for each seat it lists, each run a rule of its own with its own switch, timePassed and firing; in it a seat field, the seat of a number read from the map and objectiveSeat take "thisSeat", the seat of the run.',
+      facts: [
+        'A counter, group, tribute, point or area with "perSeat": true is one for every seat: a rule with seats names it by its one id and reads and writes its run\'s own, so "3 kills give 1 gold to that seat\'s storage" is one rule, not one per seat. A perSeat counter gives no option, and a perSeat tribute takes a slot of the game\'s for each seat.',
+        'Only what gives a seat names a perSeat thing: a rule with seats, a placed unit of a seat, a perSeat place following a perSeat group, a computer seat\'s plan; a rule that runs once, a place for all and a page are refused (references.perSeatOutside), and "thisSeat" in a rule that runs once too (references.thisSeatOutside).',
+        "A line naming a rule with seats means the run of its own seat where that rule runs for it. Elsewhere switchOnRule and switchOffRule switch every run, while a condition on it, and a plan's switchOnRule of a seat it does not run for, are refused (references.seatRuleAmbiguous).",
+      ],
+      terms: ['each', 'every', 'per', 'player', 'seats', 'perSeat', 'thisSeat', 'own', 'copy', 'duplicate'],
     },
     {
       name: 'scopes',
@@ -250,7 +261,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
         "The listed words are the objective text; the rule's conditions decide when it is done.",
         'setRuleVisible shows or hides a rule there while the map runs.',
         'A rule that is not visible, or has no objective, is never listed.',
-        'A rule has no seat: every human player sees the same objectives with the same marks.',
+        'Without objectiveSeat every human player sees the objective with the same mark; in a rule with seats, objectiveSeat "thisSeat" shows each player the objective of his own run.',
       ],
       terms: ['objective', 'quest', 'goal', 'mission', 'book', 'visible', 'task', 'setRuleVisible'],
     },

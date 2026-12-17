@@ -18,17 +18,22 @@ const MAP_WIDE_CHECKS: readonly string[] = Object.entries(CHECKS).flatMap(([id, 
 );
 
 const PLACE_NOTE = 'A place stays on the node it is written at; take it from find_spots.';
+const SEAT_PLACE_NOTE =
+  'With perSeat true each seat has a place of its own on node, or on the node its seatNodes row gives it; a patch\'s seatNodes is the whole list, [] or null takes every row off, and perSeat false takes them off too. See concepts "each seat".';
+/** What a thing each seat has one of takes, in an entity's value. */
+const PER_SEAT = 'perSeat?: true for one for each seat';
 
 /** Each type apply_edits writes: the value its create takes, what its other ops take, and an op. */
 const ENTITIES: readonly EntityText[] = [
   {
     name: 'rule',
     value:
-      '{label?, folder? = the last, active? = true, visible? = false, objective?: a text, objectiveCounter?: a counter its %d prints, objectiveCountdown?: {"seconds": s} its %t prints, objectiveSeat?: the one seat that sees the objective, skip? = false, require? = "all", repeat? = false | true | {"every": s} | {"pause": s}, conditions? = [], actions? = []}',
+      '{label?, folder? = the last, seats?: [seats] it runs for, a run of its own each, active? = true, visible? = false, objective?: a text, objectiveCounter?: a counter its %d prints, objectiveCountdown?: {"seconds": s} its %t prints, objectiveSeat?: the one seat that sees the objective, or "thisSeat", skip? = false, require? = "all", repeat? = false | true | {"every": s} | {"pause": s}, conditions? = [], actions? = []}',
     sentence: 'a rule: when its conditions hold, its actions run',
     example: { op: 'patch', type: 'rule', id: 'r4', value: { active: false, repeat: { every: 30 } } },
     notes: [
       'replace writes it whole as read_script detail "full" prints it, with if_match; line ops edit single lines; move puts it in a folder or before or after a rule.',
+      'With seats its seat fields take "thisSeat", the seat of each run; a patch\'s seats null or [] makes it run once. See concepts "each seat".',
     ],
   },
   {
@@ -40,17 +45,17 @@ const ENTITIES: readonly EntityText[] = [
   },
   {
     name: 'point',
-    value: '{node: "hx,hy", follows?: a group id, label?}',
+    value: `{node: "hx,hy", follows?: a group id, ${PER_SEAT}, seatNodes?: [{seat, node}], label?}`,
     sentence: 'a place of one node, or, with follows, the node a group stands on',
     example: { op: 'create', type: 'point', as: '$gate', value: { node: '40,22', label: 'Gate' } },
-    notes: [PLACE_NOTE],
+    notes: [PLACE_NOTE, SEAT_PLACE_NOTE],
   },
   {
     name: 'area',
-    value: '{node: "hx,hy", range, follows?: a group id, label?}',
+    value: `{node: "hx,hy", range, follows?: a group id, ${PER_SEAT}, seatNodes?: [{seat, node}], label?}`,
     sentence: 'a place of the nodes within range hexes of node, or, with follows, of where a group stands',
     example: { op: 'create', type: 'area', as: '$beach', value: { node: '4,2', range: 2, label: 'Beach' } },
-    notes: [PLACE_NOTE],
+    notes: [PLACE_NOTE, SEAT_PLACE_NOTE],
   },
   {
     name: 'square',
@@ -61,9 +66,9 @@ const ENTITIES: readonly EntityText[] = [
   },
   {
     name: 'group',
-    value: '{kind: "people" | "vehicles" | "buildings" | "animals", label?, members?: [placed unit ids]}',
+    value: `{kind: "people" | "vehicles" | "buildings" | "animals", label?, members?: [placed unit ids], ${PER_SEAT}}`,
     sentence:
-      'a group of units, which lines name; its kind stays for good and its id carries it: gp, gv, go or ga and a number the server assigns',
+      'a group of units, which lines name; its kind stays for good and its id carries it: gp, gv, gb or ga and a number the server assigns',
     example: {
       op: 'create',
       type: 'group',
@@ -72,6 +77,7 @@ const ENTITIES: readonly EntityText[] = [
     },
     notes: [
       "members writes each listed unit's group, as a unit's group patch does; a patch's members is the whole list, so members it leaves out leave the group. A unit this batch creates joins through its own group field.",
+      "With perSeat true each seat's group holds the members of that seat.",
     ],
   },
   {
@@ -99,22 +105,25 @@ const ENTITIES: readonly EntityText[] = [
   },
   {
     name: 'tribute',
-    value: '{label?}',
+    value: `{label?, ${PER_SEAT}}`,
     sentence:
       "a tribute: an offer lines open, price and read the payment of; its id tr<n> is its slot of the game's",
     example: { op: 'create', type: 'tribute', as: '$toll', value: { label: 'Toll' } },
+    notes: [
+      "A patch takes label and perSeat. With perSeat true it takes a slot of the game's for each seat.",
+    ],
   },
   {
     name: 'counter',
-    value:
-      '{label?, start? = 0, values?: [{value, label}], option?: {title, choices: [{value, title}]}, shared? = false}',
+    value: `{label?, start? = 0, values?: [{value, label}], option?: {title, choices: [{value, title}]}, shared? = false, ${PER_SEAT}}`,
     sentence:
       'a counter: a whole number of the match that lines set, add to, compare and show; its id ct<n> is the next past the largest; with shared true it is sc<n>, one counter the main map and every sub-map read and write',
     example: { op: 'create', type: 'counter', as: '$waves', value: { label: 'Waves beaten', start: 0 } },
     notes: [
-      'A patch takes label, start, values and option. values names values the editor then offers by name ("sword" for 1); lines store the number.',
+      'A patch takes label, start, values, option and perSeat. values names values the editor then offers by name ("sword" for 1); lines store the number.',
       "option lets the player pick the start in the game's menu before the map starts: 2 to 8 choices, each a value and a text id that titles it, on counters of the main map only, 16 at most; null takes it off.",
       'Shared counters are created, patched and deleted in calls on scope main; a sub-map call only names them.',
+      "With perSeat true each seat's counter starts at start: it gives no option, and a shared counter takes no perSeat.",
     ],
     terms: ['counter', 'variable', 'score'],
   },

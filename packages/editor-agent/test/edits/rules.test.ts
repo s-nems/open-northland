@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { applyEdits } from '../../src/edits/index.js';
 import type { MapPort } from '../../src/ports/index.js';
+import { readScript } from '../../src/reads/script.js';
 import { etagOf } from '../../src/script/index.js';
 import { createAgentSession } from '../../src/session/index.js';
 import { agentMapPort, agentModel, agentPorts, type TestPorts } from '../support/agent-map.js';
@@ -199,6 +200,31 @@ describe('rule ops', () => {
     expect(r4()?.objectiveSeat).toBe(1);
     expect((await patch({ objectiveSeat: null })).isError).toBe(false);
     expect(r4()?.objectiveSeat).toBeUndefined();
+  });
+
+  it('writes a rule for each seat whose seat fields take thisSeat, which a replace of its JSON keeps and running once refuses', async () => {
+    const ports = portsOf();
+    const { model } = mapOf(ports);
+    const reveal = { kind: 'revealArea', seat: 'thisSeat', area: 'wholeMap' };
+    const value = { seats: [2, 0], objectiveSeat: 'thisSeat', actions: [reveal] };
+    const made = await apply(ports, { op: 'create', type: 'rule', as: '$each', value });
+    expect(made.isError, made.text).toBe(false);
+    const id = /\$each=(r\d+)/u.exec(made.text)?.[1] ?? '';
+    const stored = ruleOf(model.main.script, id);
+    expect(stored).toMatchObject({ seats: [0, 2], objectiveSeat: 'thisSeat', actions: [reveal] });
+    expect(made.text).toContain(`${id} [on, seats [0,2], objectiveSeat thisSeat]`);
+
+    const full = readScript(ports, createAgentSession(), { ids: [id], detail: 'full' }).text;
+    const json = JSON.parse(/^json (.*)$/mu.exec(full)?.[1] ?? '{}');
+    const etag = /^etag (\w+)$/mu.exec(full)?.[1];
+    expect(json).toMatchObject({ seats: [0, 2], objectiveSeat: 'thisSeat' });
+    const replaced = await apply(ports, { op: 'replace', type: 'rule', id, if_match: etag, value: json });
+    expect(replaced.isError, replaced.text).toBe(false);
+    expect(ruleOf(model.main.script, id)).toEqual(stored);
+
+    const once = await apply(ports, { op: 'patch', type: 'rule', id, value: { seats: null } });
+    expect(once.isError).toBe(true);
+    expect(once.text).toContain('references.thisSeatOutside');
   });
 
   it("keeps a rule's objective counter and countdown through a patch, and writes them by id, $name or null", async () => {

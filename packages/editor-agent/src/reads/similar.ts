@@ -10,6 +10,7 @@ const ARROW = '->';
 /** The fields of a rule's own that a copy may set otherwise, in the order the JSON prints them. */
 const HEADER_FIELDS = [
   'label',
+  'seats',
   'active',
   'visible',
   'objective',

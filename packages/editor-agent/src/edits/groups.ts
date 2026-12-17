@@ -10,6 +10,7 @@ import {
   type GroupId,
   type UnitId,
 } from '@open-northland/map-format';
+import { perSeatText } from '../reads/thing-rows.js';
 import { scopeName, splitQualified } from '../session/index.js';
 import { type Batch, GROUP_KINDS, isGroupKind, scopeProblem } from './batch.js';
 import type { ParsedOp } from './envelope.js';
@@ -22,11 +23,14 @@ import {
   LABEL,
   labelOf,
   labelText,
+  PER_SEAT,
+  perSeatOf,
   recordThing,
   roomProblem,
   type ThingRow,
   thingHandler,
   valuePath,
+  writePerSeat,
 } from './things.js';
 import { groupWritten, writeGroup } from './units/left.js';
 import { regroup } from './units/patch.js';
@@ -116,7 +120,14 @@ const create: OpHandler<'create'> = {
   validate(op, id, batch) {
     const path = valuePath(op.index);
     const value = op.value ?? {};
-    const problems = keyProblems(value, [KIND, LABEL, MEMBERS], { key: NUMBER, noun: 'group' }, path);
+    const problems = keyProblems(
+      value,
+      [KIND, LABEL, MEMBERS, PER_SEAT],
+      { key: NUMBER, noun: 'group' },
+      path,
+    );
+    const perSeat = perSeatOf(value, path);
+    if (!perSeat.ok) problems.push(perSeat.problem);
     const kind = value[KIND];
     if (kind === undefined)
       problems.push(problem([...path, KIND], 'missingField', `${KIND} is needed: ${KIND_TEXT}.`));
@@ -131,7 +142,7 @@ const create: OpHandler<'create'> = {
     const written = value[MEMBERS];
     const members =
       written === undefined || !isGroupKind(kind) ? [] : membersIn(written, kind, path, batch, problems);
-    if (problems.length > 0 || !label.ok || !isGroupKind(kind) || members === undefined)
+    if (problems.length > 0 || !label.ok || !perSeat.ok || !isGroupKind(kind) || members === undefined)
       return refused(...problems);
     claimLabel(batch, { type: 'group', kin: kinOf('group', kind) }, id, label.write, op.index);
     // A new group's id is a group id of the script.
@@ -143,6 +154,7 @@ const create: OpHandler<'create'> = {
         const edit = addGroup(draft.script, kind, undefined, NUMBERED_APART[kind]);
         if (edit.id !== id) throw new Error(`apply_edits: group ${id} came out as ${edit.id}`);
         draft.script = edit.script;
+        writePerSeat(draft, id, perSeat.perSeat);
         recordThing(draft, edit.parts, { type: 'group', id, change: 'created' });
         if (members.length > 0) applyMembers(draft, batch, group, members);
       },
@@ -155,8 +167,16 @@ const patch: OpHandler<'patch'> = {
     const path = valuePath(op.index);
     const hint = (key: string) =>
       key === KIND ? 'A group keeps its kind; make a new group for another. ' : '';
-    const problems = keyProblems(op.value, [LABEL, MEMBERS], { key: NUMBER, noun: 'group' }, path, hint);
+    const problems = keyProblems(
+      op.value,
+      [LABEL, MEMBERS, PER_SEAT],
+      { key: NUMBER, noun: 'group' },
+      path,
+      hint,
+    );
     const label = labelOf(op.value, path, true);
+    const perSeat = perSeatOf(op.value, path);
+    if (!perSeat.ok) problems.push(perSeat.problem);
     const stored = batch.documents.script.groups.find((each) => each.id === id);
     const written = op.value[MEMBERS];
     const members =
@@ -164,15 +184,15 @@ const patch: OpHandler<'patch'> = {
         ? null
         : membersIn(written, stored.kind, path, batch, problems);
     if (!label.ok) problems.push(...label.problems);
-    else if (!label.write.written && written === undefined)
+    else if (!label.write.written && written === undefined && perSeat.ok && perSeat.perSeat === undefined)
       problems.push(
         problem(
           path,
           'missingField',
-          'A patch of a group writes its label or its members: {"label": ...}, {"members": [unit ids]}.',
+          'A patch of a group writes its label, its members or perSeat: {"label": ...}, {"members": [unit ids]}, {"perSeat": true}.',
         ),
       );
-    if (problems.length > 0 || !label.ok || members === undefined) return refused(...problems);
+    if (problems.length > 0 || !label.ok || !perSeat.ok || members === undefined) return refused(...problems);
     claimLabel(batch, { type: 'group', kin: kinOf('group', stored?.kind) }, id, label.write, op.index);
     // A stored group's id is a group id of the script.
     const group = id as GroupId;
@@ -180,8 +200,15 @@ const patch: OpHandler<'patch'> = {
     return {
       ok: true,
       apply(draft) {
+        const before = draft.script;
+        writePerSeat(draft, id, perSeat.perSeat);
         // The label step writes the label and reports it changed.
-        recordThing(draft, [], { type: 'group', id, change: 'unchanged' });
+        const changed = draft.script !== before;
+        recordThing(draft, changed ? ['rules'] : [], {
+          type: 'group',
+          id,
+          change: changed ? 'patched' : 'unchanged',
+        });
         if (members !== null) applyMembers(draft, batch, group, members);
       },
     };
@@ -264,8 +291,14 @@ export const GROUP_HANDLER = thingHandler({
     return isGroupKind(kind) ? { target: kind, kind } : { target: 'people' };
   },
   view: (row) =>
-    isGroup(row) ? { kind: row.kind, ...(row.label === undefined ? {} : { label: row.label }) } : {},
-  describe: (row) => (isGroup(row) ? `${row.kind} group${labelText(row.label)}` : 'group'),
+    isGroup(row)
+      ? {
+          kind: row.kind,
+          ...(row.label === undefined ? {} : { label: row.label }),
+          ...(row.perSeat === undefined ? {} : { [PER_SEAT]: row.perSeat }),
+        }
+      : {},
+  describe: (row) => (isGroup(row) ? `${row.kind} group${labelText(row.label)}${perSeatText(row)}` : 'group'),
   create,
   patch,
   users: pageUsers,

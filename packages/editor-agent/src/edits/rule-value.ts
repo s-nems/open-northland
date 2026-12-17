@@ -1,4 +1,4 @@
-import { Amount, INT32_MAX, SEAT_MAX, Seat } from '@open-northland/data';
+import { Amount, INT32_MAX, MAP_PLAYER_SLOTS, SEAT_MAX, Seat } from '@open-northland/data';
 import {
   type ActionLine,
   type ConditionLine,
@@ -9,7 +9,9 @@ import {
   RULE_REQUIREMENTS,
   type Rule,
   type RuleId,
+  RuleSeat,
   type TextId,
+  THIS_SEAT,
 } from '@open-northland/map-format';
 import { z } from 'zod';
 import { type AgentRule, foldedFirst, type ReadBack, unfoldRule, type WrittenRule } from '../script/index.js';
@@ -28,10 +30,17 @@ export const TEXT_SHORTCUT = 'or create a text op with "as": "$name" and pass th
 /** What a rule's objective takes. */
 const TEXT_TAKES = `a text id "t<n>", the words {"<language>": "..."}, ${TEXT_SHORTCUT}`;
 
+/** The seats a rule runs for, each once; none runs it once. */
+const RuleSeats = z
+  .array(Seat)
+  .max(MAP_PLAYER_SLOTS)
+  .refine((seats) => new Set(seats).size === seats.length);
+
 const RuleValue = z.object({
   id: z.string().optional(),
   label: z.string().nullable().optional(),
   folder: z.string().optional(),
+  seats: RuleSeats.nullable().optional(),
   active: z.boolean().optional(),
   visible: z.boolean().optional(),
   objective: z
@@ -40,7 +49,7 @@ const RuleValue = z.object({
     .optional(),
   objectiveCounter: z.string().nullable().optional(),
   objectiveCountdown: z.strictObject({ seconds: Amount }).nullable().optional(),
-  objectiveSeat: Seat.nullable().optional(),
+  objectiveSeat: RuleSeat.nullable().optional(),
   skip: z.boolean().optional(),
   require: z.enum(RULE_REQUIREMENTS).optional(),
   repeat: z
@@ -55,13 +64,14 @@ const KEY_TEXTS: Readonly<Record<RuleKey, string>> = {
   id: "the rule's own id",
   label: `the author's name for the rule, 1..${MAX_LABEL_CHARS} characters; omit it for none`,
   folder: 'a folder id "f<n>", or the $name of a folder this batch creates',
+  seats: `the seats 0..${SEAT_MAX} the rule runs for, each once, a run of its own for each; [] for a rule that runs once`,
   active: 'true or false: on at the start',
   visible: 'true or false: listed among the mission objectives',
   objective: `the text the objective is listed by: ${TEXT_TAKES}`,
   objectiveCounter:
     'a counter id "ct<n>", or the $name of a counter this batch creates, whose value the objective\'s first %d prints',
   objectiveCountdown: `{"seconds": s}, s 1..${INT32_MAX}: the time from the rule's switch-on whose time left the objective's first %t prints`,
-  objectiveSeat: `a seat 0..${SEAT_MAX}: the one player whose mission objectives list the rule; omit it for every player`,
+  objectiveSeat: `a seat 0..${SEAT_MAX}, or "${THIS_SEAT}" in a rule with seats for the seat of each run: the one player whose mission objectives list the rule; omit it for every player`,
   skip: 'true or false: left out of the game',
   require: `how many conditions must hold: ${RULE_REQUIREMENTS.map((word) => `"${word}"`).join(', ')}`,
   repeat: 'false, true, {"every": seconds} or {"pause": seconds}',
@@ -72,6 +82,7 @@ const KEY_TEXTS: Readonly<Record<RuleKey, string>> = {
 const ALL_KEYS = Object.keys(RuleValue.shape) as RuleKey[];
 const HEADER_KEYS: readonly RuleKey[] = [
   'label',
+  'seats',
   'active',
   'visible',
   'objective',
@@ -95,6 +106,7 @@ const NEEDS: Readonly<Record<RuleMode, readonly RuleKey[]>> = {
 /** The keys a patch clears with null. */
 const CLEARED: ReadonlySet<string> = new Set<RuleKey>([
   'label',
+  'seats',
   'objective',
   'objectiveCounter',
   'objectiveCountdown',
@@ -364,6 +376,9 @@ export function writtenRule(
     written.objectiveCountdown === undefined ? keptCountdown : (written.objectiveCountdown ?? undefined);
   const keptSeat = mode === 'patch' ? start?.objectiveSeat : undefined;
   const seat = written.objectiveSeat === undefined ? keptSeat : (written.objectiveSeat ?? undefined);
+  const keptSeats = mode === 'patch' ? start?.seats : undefined;
+  const listed = written.seats === undefined ? keptSeats : (written.seats ?? []);
+  const seats = listed === undefined || listed.length === 0 ? undefined : [...listed].sort((a, b) => a - b);
 
   const lists = {
     conditions: start?.conditions ?? NEW_RULE.conditions,
@@ -392,6 +407,7 @@ export function writtenRule(
   const agent: WrittenRule = {
     id,
     ...(typeof label === 'string' && label !== '' ? { label } : {}),
+    ...(seats === undefined ? {} : { seats }),
     active: written.active ?? start?.active ?? NEW_RULE.active,
     visible: written.visible ?? start?.visible ?? NEW_RULE.visible,
     // A text id was resolved and found above.

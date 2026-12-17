@@ -1,4 +1,4 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, Seat } from '@open-northland/data';
 import { scopeOf } from '@open-northland/editor/model';
 import {
   addPlace,
@@ -7,10 +7,12 @@ import {
   placeSize,
   setPlaceFollows,
   setPlaceSpot,
+  setSeatNode,
 } from '@open-northland/editor/rules';
 import type { AreaId, GroupId, Place, PointId, SquareId } from '@open-northland/map-format';
 import { z } from 'zod';
 import { type Node, NodeArg, nodeOf } from '../reads/args.js';
+import { perSeatText } from '../reads/thing-rows.js';
 import { qualifiedId } from '../session/index.js';
 import { placeNote } from '../spots/index.js';
 import { type Batch, GROUP_KINDS } from './batch.js';
@@ -19,23 +21,32 @@ import type { Draft, EntityHandler, OpHandler, Validation } from './handler.js';
 import { type JsonPath, type Problem, problem, sent } from './problems.js';
 import {
   claimLabel,
+  isPerSeat,
   kinOf,
   LABEL,
   type LabelWrite,
   labelOf,
   labelText,
+  PER_SEAT,
+  perSeatOf,
   recordThing,
   roomProblem,
   rowOf,
   type ThingRow,
   thingHandler,
   valuePath,
+  writePerSeat,
 } from './things.js';
 
 const NODE = 'node';
 const RANGE = 'range';
 const FOLLOWS = 'follows';
 const FOLLOWS_TEXT = 'a group id or the $name of a group this batch creates, or null for a place that stays';
+const SEAT_NODES = 'seatNodes';
+const SEAT_NODES_TEXT =
+  'the nodes the place of some seats stands on, each seat once: [{"seat": 1, "node": "hx,hy"}]; [] or null for none, every seat\'s place on node';
+const SEAT_NODES_ALONE = `${SEAT_NODES} stand only beside ${PER_SEAT} true: write "${PER_SEAT}": true with them.`;
+const SeatNodeArg = z.strictObject({ seat: Seat, node: z.unknown() });
 const PREFIXES: Readonly<Record<PlaceKind, string>> = { point: 'p', area: 'a', square: 'sq' };
 const RANGE_TEXTS: Readonly<Record<PlaceKind, string>> = {
   point: '',
@@ -46,8 +57,8 @@ const NODE_TEXT = 'a node "hx,hy" of the map, as find_spots and the reads print 
 const Size = z.number().int().min(PLACE_SIZE.min).max(PLACE_SIZE.max);
 
 const KEYS: Readonly<Record<PlaceKind, readonly string[]>> = {
-  point: [NODE, FOLLOWS, LABEL],
-  area: [NODE, RANGE, FOLLOWS, LABEL],
+  point: [NODE, FOLLOWS, PER_SEAT, SEAT_NODES, LABEL],
+  area: [NODE, RANGE, FOLLOWS, PER_SEAT, SEAT_NODES, LABEL],
   square: [NODE, RANGE, LABEL],
 };
 const keysOf = (kind: PlaceKind): readonly string[] => KEYS[kind];
@@ -60,11 +71,14 @@ const keyHint =
         ? `A ${kind} has no range. `
         : key === FOLLOWS
           ? `A ${kind} follows no group. `
-          : '';
+          : key === PER_SEAT || key === SEAT_NODES
+            ? `A ${kind} is one place for every seat. `
+            : '';
 
 const refused = (...problems: readonly Problem[]): Validation => ({ ok: false, problems });
 
-/** Notes a place written at `node` that stands where nobody may, when the host gives the ground. */
+/** Notes a place written at `node` that stands where nobody may, when the host gives the ground; `seat`
+ *  names the seat a node of a place each seat has one of is for. */
 function noteGround(
   batch: Batch,
   draft: Draft,
@@ -72,9 +86,12 @@ function noteGround(
   id: string,
   node: Node,
   range: number,
+  seat?: Seat,
 ): void {
   if (batch.placing === null) return;
-  const note = placeNote(batch.placing.fit(), qualifiedId(batch.map, batch.scope, id), kind, node, range);
+  const name = qualifiedId(batch.map, batch.scope, id);
+  const named = seat === undefined ? name : `${name} of seat ${seat}`;
+  const note = placeNote(batch.placing.fit(), named, kind, node, range);
   if (note !== null) draft.notes.push(note);
 }
 
@@ -92,13 +109,74 @@ export function nodeIn(written: unknown, path: JsonPath, batch: Batch): Node | P
   return problem(path, 'offMap', message);
 }
 
-/** What a place's value writes: its node, its size, the group it follows, null for none, and its label,
- *  each checked where written. */
+/** The node the place of one seat stands on, in a place each seat has one of. */
+interface SeatNodeWrite {
+  readonly seat: Seat;
+  readonly node: Node;
+}
+
+/** What a place's value writes: its node, its size, the group it follows, null for none, whether each
+ *  seat has one, the whole list of its seats' own nodes, and its label, each checked where written. */
 interface PlaceWrite {
   readonly follows?: GroupId | null;
   readonly node?: Node;
   readonly range?: number;
+  readonly perSeat?: boolean;
+  readonly seatNodes?: readonly SeatNodeWrite[];
   readonly label: LabelWrite;
+}
+
+/** The seats' own nodes `written` lists, each seat once and each node on the map; null lists none. */
+function seatNodesIn(
+  written: unknown,
+  path: JsonPath,
+  batch: Batch,
+):
+  | { readonly ok: true; readonly nodes: readonly SeatNodeWrite[] }
+  | { readonly ok: false; readonly problems: Problem[] } {
+  if (written === null) return { ok: true, nodes: [] };
+  if (!Array.isArray(written)) {
+    const message = `got ${sent(written)}. ${SEAT_NODES} takes ${SEAT_NODES_TEXT}.`;
+    return { ok: false, problems: [problem(path, 'invalidValue', message)] };
+  }
+  const nodes: SeatNodeWrite[] = [];
+  const problems: Problem[] = [];
+  for (const [at, entry] of written.entries()) {
+    const where = [...path, at];
+    const parsed = SeatNodeArg.safeParse(entry);
+    if (!parsed.success) {
+      const message = `got ${sent(entry)}. ${SEAT_NODES} takes ${SEAT_NODES_TEXT}.`;
+      problems.push(problem(where, 'invalidValue', message));
+      continue;
+    }
+    const { seat } = parsed.data;
+    const node = nodeIn(parsed.data.node, [...where, NODE], batch);
+    if ('code' in node) problems.push(node);
+    else if (nodes.some((each) => each.seat === seat))
+      problems.push(problem(where, 'invalidValue', `got seat ${seat} again: list each seat once.`));
+    else nodes.push({ seat, node });
+  }
+  return problems.length > 0 ? { ok: false, problems } : { ok: true, nodes };
+}
+
+/** Writes in the draft what `write` gives place `id` of its seats: perSeat, then the whole list of its
+ *  seats' own nodes. The seats whose node changed, which a ground note may be about. */
+function writeSeats(draft: Draft, id: string, write: PlaceWrite): readonly SeatNodeWrite[] {
+  writePerSeat(draft, id, write.perSeat);
+  const { seatNodes } = write;
+  if (seatNodes === undefined) return [];
+  const place = draft.script.places.find((each) => each.id === id);
+  if (place === undefined || place.kind === 'square') return [];
+  const held = place.seatNodes ?? [];
+  const set = (seat: Seat, node: Node | null) => {
+    draft.script = setSeatNode(draft.script, place.id, seat, node).script;
+  };
+  for (const { seat } of held) if (!seatNodes.some((each) => each.seat === seat)) set(seat, null);
+  for (const { seat, node } of seatNodes) set(seat, node);
+  return seatNodes.filter(
+    ({ seat, node }) =>
+      !held.some((each) => each.seat === seat && each.hx === node.hx && each.hy === node.hy),
+  );
 }
 
 /** The group `written` names, null for none, or why it names no group of the scope. */
@@ -118,12 +196,15 @@ function follow(draft: Draft, id: string, follows: GroupId | null | undefined): 
     draft.script = setPlaceFollows(draft.script, id as PointId | AreaId, follows).script;
 }
 
+/** The place `value` writes, every key checked; `perSeatHeld` says whether the place a patch writes over
+ *  is one for every seat. */
 function placeWrite(
   kind: PlaceKind,
   value: Readonly<Record<string, unknown>>,
   path: JsonPath,
   batch: Batch,
   creating: boolean,
+  perSeatHeld: boolean,
 ): { readonly ok: true; readonly write: PlaceWrite } | { readonly ok: false; readonly problems: Problem[] } {
   const problems = unknownKeys(value, keysOf(kind), path, keyHint(kind));
   let node: Node | undefined;
@@ -154,6 +235,21 @@ function placeWrite(
     if (found !== null && typeof found === 'object') problems.push(found);
     else follows = found;
   }
+  let perSeat: boolean | undefined;
+  let seatNodes: readonly SeatNodeWrite[] | undefined;
+  if (kind !== 'square') {
+    const flag = perSeatOf(value, path);
+    if (flag.ok) perSeat = flag.perSeat;
+    else problems.push(flag.problem);
+    if (value[SEAT_NODES] !== undefined) {
+      const at = [...path, SEAT_NODES];
+      const found = seatNodesIn(value[SEAT_NODES], at, batch);
+      if (!found.ok) problems.push(...found.problems);
+      else if (found.nodes.length > 0 && !(perSeat ?? perSeatHeld))
+        problems.push(problem(at, 'invalidValue', SEAT_NODES_ALONE));
+      else seatNodes = found.nodes;
+    }
+  }
   const label = labelOf(value, path, !creating);
   if (!label.ok) problems.push(...label.problems);
   if (problems.length > 0 || !label.ok) return { ok: false, problems };
@@ -163,6 +259,8 @@ function placeWrite(
       ...(node === undefined ? {} : { node }),
       ...(range === undefined ? {} : { range }),
       ...(follows === undefined ? {} : { follows }),
+      ...(perSeat === undefined ? {} : { perSeat }),
+      ...(seatNodes === undefined ? {} : { seatNodes }),
       label: label.write,
     },
   };
@@ -172,11 +270,12 @@ function placeCreate(kind: PlaceKind): OpHandler<'create'> {
   return {
     validate(op, id, batch) {
       const path = valuePath(op.index);
-      const checked = placeWrite(kind, op.value ?? {}, path, batch, true);
+      const checked = placeWrite(kind, op.value ?? {}, path, batch, true, false);
       if (!checked.ok) return checked;
       const room = roomProblem(batch, kind, op.index);
       if (room !== null) return refused(room);
-      const { node, range = 0, follows, label } = checked.write;
+      const { write } = checked;
+      const { node, range = 0, follows, label } = write;
       if (node === undefined) throw new Error('apply_edits: a checked new place has a node');
       claimLabel(batch, { type: kind, kin: kinOf(kind) }, id, label, op.index);
       const spot =
@@ -188,8 +287,10 @@ function placeCreate(kind: PlaceKind): OpHandler<'create'> {
           if (edit.id !== id) throw new Error(`apply_edits: place ${id} came out as ${edit.id}`);
           draft.script = edit.script;
           follow(draft, id, follows);
+          const seats = writeSeats(draft, id, write);
           recordThing(draft, edit.parts, { type: kind, id, change: 'created' });
           noteGround(batch, draft, kind, id, node, range);
+          for (const each of seats) noteGround(batch, draft, kind, id, each.node, range, each.seat);
         },
       };
     },
@@ -200,14 +301,16 @@ function placePatch(kind: PlaceKind): OpHandler<'patch'> {
   return {
     validate(op, id, batch) {
       const path = valuePath(op.index);
-      const checked = placeWrite(kind, op.value, path, batch, false);
+      const held = isPerSeat(rowOf(batch.documents.script, kind, id));
+      const checked = placeWrite(kind, op.value, path, batch, false, held);
       if (!checked.ok) return checked;
       if (Object.keys(op.value).length === 0) {
         return refused(
           problem(path, 'missingField', `A patch of a ${kind} writes ${keysOf(kind).join(', ')}.`),
         );
       }
-      const { node, range, follows, label } = checked.write;
+      const { write } = checked;
+      const { node, range, follows, label } = write;
       claimLabel(batch, { type: kind, kin: kinOf(kind) }, id, label, op.index);
       // A place of a place type carries that type's id.
       const placeId = id as PointId | AreaId | SquareId;
@@ -228,8 +331,11 @@ function placePatch(kind: PlaceKind): OpHandler<'patch'> {
           draft.script = moved;
           const spotted = moved !== before;
           follow(draft, id, follows);
+          const seats = writeSeats(draft, id, write);
           const same = draft.script === before;
-          if (spotted) noteGround(batch, draft, kind, id, node ?? place, range ?? placeSize(place));
+          const size = range ?? placeSize(place);
+          if (spotted) noteGround(batch, draft, kind, id, node ?? place, size);
+          for (const each of seats) noteGround(batch, draft, kind, id, each.node, size, each.seat);
           recordThing(draft, same ? [] : ['rules'], {
             type: kind,
             id,
@@ -255,6 +361,10 @@ function placeHandler(kind: PlaceKind): EntityHandler {
         [NODE]: `${row.hx},${row.hy}`,
         ...(row.kind === 'point' ? {} : { [RANGE]: row.range }),
         ...(row.kind === 'square' || row.follows === undefined ? {} : { [FOLLOWS]: row.follows }),
+        ...(row.kind === 'square' || row.perSeat === undefined ? {} : { [PER_SEAT]: row.perSeat }),
+        ...(row.kind === 'square' || row.seatNodes === undefined
+          ? {}
+          : { [SEAT_NODES]: row.seatNodes.map(({ seat, hx, hy }) => ({ seat, [NODE]: `${hx},${hy}` })) }),
         ...(row.label === undefined ? {} : { [LABEL]: row.label }),
       };
     },
@@ -262,14 +372,15 @@ function placeHandler(kind: PlaceKind): EntityHandler {
       if (!isPlace(row)) return kind;
       const range = row.kind === 'point' ? '' : ` range ${row.range}`;
       const follows = row.kind === 'square' || row.follows === undefined ? '' : ` following ${row.follows}`;
-      return `${kind}${labelText(row.label)} at ${row.hx},${row.hy}${range}${follows}`;
+      return `${kind}${labelText(row.label)} at ${row.hx},${row.hy}${range}${follows}${perSeatText(row)}`;
     },
     create: placeCreate(kind),
     patch: placePatch(kind),
   });
 }
 
-/** Points, areas and squares: made at a node of the map, moved, resized and renamed by patch. */
+/** Points, areas and squares: made at a node of the map, moved, resized and renamed by patch; a point
+ *  or an area made one for every seat, some seats' own on nodes of their own. */
 export const POINT_HANDLER = placeHandler('point');
 export const AREA_HANDLER = placeHandler('area');
 export const SQUARE_HANDLER = placeHandler('square');

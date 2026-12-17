@@ -38,6 +38,36 @@ describe('apply_edits on places over the ground', () => {
     ]);
   });
 
+  it("gives a point each seat has one of a seat's own node, noting it on water, and refuses one on a point for all", async () => {
+    const ports = terrainPorts();
+    const seatNodes = [{ seat: 1, node: '20,14' }];
+    const made = await apply(
+      { ops: [{ op: 'create', type: 'point', value: { node: '24,8', perSeat: true, seatNodes } }] },
+      ports,
+    );
+    expect(made.isError, made.text).toBe(false);
+    expect(made.text).toContain('p3 point at 24,8, one for each seat, seat 1 at 20,14 | new');
+    expect(notes(made.text)).toEqual([
+      'note: p3 of seat 1 at 20,14 is water: what a rule sends or spawns there stands elsewhere. Nearest node a person may stand on: 17,14.',
+    ]);
+    const place = ports.open?.model.main.script.places.find(({ id }) => id === 'p3');
+    expect(place).toMatchObject({ perSeat: true, seatNodes: [{ seat: 1, hx: 20, hy: 14 }] });
+
+    const alone = await apply(
+      { ops: [{ op: 'patch', type: 'point', id: 'p1', value: { seatNodes } }] },
+      ports,
+    );
+    expect(alone.text).toContain('seatNodes stand only beside perSeat true');
+    const cleared = await apply(
+      { ops: [{ op: 'patch', type: 'point', id: 'p3', value: { seatNodes: null } }] },
+      ports,
+    );
+    expect(cleared.isError, cleared.text).toBe(false);
+    expect(ports.open?.model.main.script.places.find(({ id }) => id === 'p3')).not.toHaveProperty(
+      'seatNodes',
+    );
+  });
+
   it('writes without a note while the host has no ground', async () => {
     const ports = agentPorts(agentMapPort(terrainModel()), handPlacement(null));
     const reply = await apply({ ops: [{ op: 'create', type: 'point', value: { node: '20,14' } }] }, ports);

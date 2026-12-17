@@ -29,6 +29,7 @@ import {
   NEUTRAL_TINT_COLOUR,
   NUMBER_SOURCE_FIELDS,
   SHARE_WHOLE_PCT,
+  THIS_SEAT,
   UNTAGGED_GROUPS,
   WEATHER_DENSITY_MAX,
   WEATHER_DENSITY_STEP,
@@ -37,6 +38,8 @@ import {
 type GroupKind = Group['kind'];
 
 const SEATS = `a seat 0..${SEAT_MAX}`;
+/** The form every seat field also takes in a rule with seats. */
+const THIS_SEAT_FORM = `; or "${THIS_SEAT}" in a rule with seats: the seat of each run`;
 /** What one unit of each kind of group is, and the group's kind as a group's text names it. */
 const MEMBER: Readonly<Record<GroupKind, string>> = {
   people: 'person',
@@ -67,9 +70,9 @@ const SOURCE_FORMS = `a number read from the map when the line is judged or run:
 
 /** What a field of each value type takes, as the legend explains it to the agent. */
 export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
-  seat: SEATS,
-  wildSeat: `${SEATS}, or "wild": the owner of wild animals`,
-  everySeat: `${SEATS}, or "every": every existing player`,
+  seat: `${SEATS}${THIS_SEAT_FORM}`,
+  wildSeat: `${SEATS}, or "wild": the owner of wild animals${THIS_SEAT_FORM}`,
+  everySeat: `${SEATS}, or "every": every existing player${THIS_SEAT_FORM}`,
   tribe: 'a tribe name (search in "tribe"); a field named species takes an animal species',
   figure:
     'who the line makes or names: {"profession", "hero"?, "stage"?, "sex"?, "weapon"?, "tribe"?} as a unit names a person (a "job" search gives each job\'s fields), "tribe" left out for the people of the line\'s seat; or {"species"} for a monster',

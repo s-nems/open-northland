@@ -3,6 +3,7 @@ import {
   type AnyCounter,
   deleteFromScript,
   type ScriptThing,
+  setPerSeat,
   setThingLabel,
 } from '@open-northland/editor/rules';
 import {
@@ -55,6 +56,32 @@ export const valuePath = (index: number, ...keys: readonly string[]): JsonPath =
 
 export const LABEL = 'label';
 const LABEL_TEXT = 'the author\'s name for it, a string; "" for none';
+
+export const PER_SEAT = 'perSeat';
+const PER_SEAT_TEXT =
+  "true for one of it for every seat, which a rule with seats names as its run's own; false for one for all";
+
+/** The perSeat `value` writes, checked: undefined where it leaves it. */
+export function perSeatOf(
+  value: Readonly<Record<string, unknown>>,
+  path: JsonPath,
+):
+  | { readonly ok: true; readonly perSeat: boolean | undefined }
+  | { readonly ok: false; readonly problem: Problem } {
+  const written = value[PER_SEAT];
+  if (written === undefined || typeof written === 'boolean') return { ok: true, perSeat: written };
+  const message = `got ${sent(written)}. ${PER_SEAT} takes ${PER_SEAT_TEXT}.`;
+  return { ok: false, problem: problem([...path, PER_SEAT], 'invalidValue', message) };
+}
+
+/** Whether a stored thing is one for every seat. */
+export const isPerSeat = (row: ThingRow | undefined): boolean =>
+  row !== undefined && 'perSeat' in row && row.perSeat === true;
+
+/** Makes thing `id` one for every seat or one for all in the draft, as its value wrote it. */
+export function writePerSeat(draft: Draft, id: string, perSeat: boolean | undefined): void {
+  if (perSeat !== undefined) draft.script = setPerSeat(draft.script, id, perSeat).script;
+}
 
 /** What a value does to a thing's label: leaves it, or writes it (undefined for none). */
 export type LabelWrite =

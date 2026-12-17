@@ -26,14 +26,19 @@ import type { OpHandler, Validation } from './handler.js';
 import { type JsonPath, type Problem, problem, sent } from './problems.js';
 import {
   claimLabel,
+  isPerSeat,
   keyProblems,
   kinOf,
   LABEL,
   labelOf,
+  PER_SEAT,
+  perSeatOf,
   recordThing,
   roomProblem,
+  rowOf,
   thingHandler,
   valuePath,
+  writePerSeat,
 } from './things.js';
 import type { User } from './users.js';
 
@@ -44,7 +49,10 @@ const START = 'start';
 const VALUES = 'values';
 const SHARED = 'shared';
 const OPTION = 'option';
-const KEYS = [LABEL, START, VALUES, OPTION];
+const KEYS = [LABEL, START, VALUES, OPTION, PER_SEAT];
+const PER_SEAT_SHARED = 'A shared counter is one counter of the whole map and takes no perSeat.';
+const PER_SEAT_OPTION =
+  "A counter each seat has one of gives no option: every seat's starts at start. Take the option off with null, or make the counter one for all with perSeat false.";
 const VALUES_TEXT = `the values that have a name, each value and each name once: [{"value": 1, "label": "sword"}]; [] for none`;
 const OPTION_TEXT = `what the player picks the start by in the game's menu, text ids titling it: {"title": "t1", "choices": [{"value": 0, "title": "t2"}, {"value": 1, "title": "t3"}]}, ${OPTION_CHOICES.min} to ${OPTION_CHOICES.max} choices, each value once; null for none`;
 const MAIN_ONLY =
@@ -156,10 +164,16 @@ const create: OpHandler<'create'> = {
     const values = valuesOf(value, path);
     const { shared, problems: refusals } = sharedOf(value, path, batch);
     const option = optionOf(value, path, batch);
+    const perSeat = perSeatOf(value, path);
     problems.push(...start.problems, ...values.problems, ...option.problems, ...refusals);
+    if (!perSeat.ok) problems.push(perSeat.problem);
+    else if (perSeat.perSeat === true && shared)
+      problems.push(problem([...path, PER_SEAT], 'invalidValue', `got true. ${PER_SEAT_SHARED}`));
+    else if (perSeat.perSeat === true && option.option !== undefined && option.option !== null)
+      problems.push(problem([...path, PER_SEAT], 'invalidValue', `got true. ${PER_SEAT_OPTION}`));
     const room = roomProblem(batch, shared ? SHARED_TYPE : TYPE, op.index);
     if (room !== null) problems.push(room);
-    if (problems.length > 0 || !label.ok) return refused(...problems);
+    if (problems.length > 0 || !label.ok || !perSeat.ok) return refused(...problems);
     claimLabel(batch, { type: TYPE, kin: kinOf(TYPE) }, id, label.write, op.index);
     return {
       ok: true,
@@ -169,28 +183,64 @@ const create: OpHandler<'create'> = {
         if (edit.id !== id) throw new Error(`apply_edits: counter ${id} came out as ${edit.id}`);
         const named = setCounterValues(edit.script, edit.id, values.values ?? []).script;
         draft.script = setCounterOption(named, edit.id, option.option ?? null).script;
+        writePerSeat(draft, id, perSeat.perSeat);
         recordThing(draft, edit.parts, { type: TYPE, id, change: 'created' });
       },
     };
   },
 };
 
+/** Why a patch leaves counter `id` with both an option and perSeat, which no counter holds: refused at
+ *  the key the patch writes, perSeat where it writes both. */
+function optionBesidePerSeat(
+  id: string,
+  option: CounterOption | null | undefined,
+  perSeat: boolean | undefined,
+  path: JsonPath,
+  batch: Batch,
+): Problem | null {
+  const stored = rowOf(batch.documents.script, TYPE, id);
+  const optioned =
+    option === undefined
+      ? stored !== undefined && 'option' in stored && stored.option !== undefined
+      : option !== null;
+  if (!optioned || !(perSeat ?? isPerSeat(stored))) return null;
+  const key = perSeat === true ? PER_SEAT : OPTION;
+  return problem([...path, key], 'invalidValue', PER_SEAT_OPTION);
+}
+
 const patch: OpHandler<'patch'> = {
   validate(op, id, batch) {
     const path = valuePath(op.index);
-    const problems = keyProblems(op.value, KEYS, { key: 'id', noun: TYPE }, path, (key) =>
-      key === SHARED ? "A counter stays shared or one map's own; create another and name it instead. " : '',
+    const shared = isSharedCounter(id);
+    const keys = shared ? KEYS.filter((key) => key !== PER_SEAT) : KEYS;
+    const problems = keyProblems(op.value, keys, { key: 'id', noun: TYPE }, path, (key) =>
+      key === SHARED
+        ? "A counter stays shared or one map's own; create another and name it instead. "
+        : key === PER_SEAT
+          ? `${PER_SEAT_SHARED} `
+          : '',
     );
     const label = labelOf(op.value, path, true);
     if (!label.ok) problems.push(...label.problems);
     const start = startOf(op.value, path);
     const values = valuesOf(op.value, path);
     const option = optionOf(op.value, path, batch);
+    const perSeat = shared ? { ok: true as const, perSeat: undefined } : perSeatOf(op.value, path);
     problems.push(...start.problems, ...values.problems, ...option.problems);
-    const own = start.start !== undefined || values.values !== undefined || option.option !== undefined;
+    if (!perSeat.ok) problems.push(perSeat.problem);
+    else if (option.problems.length === 0) {
+      const both = optionBesidePerSeat(id, option.option, perSeat.perSeat, path, batch);
+      if (both !== null) problems.push(both);
+    }
+    const own =
+      start.start !== undefined ||
+      values.values !== undefined ||
+      option.option !== undefined ||
+      (perSeat.ok && perSeat.perSeat !== undefined);
     if (label.ok && !label.write.written && !own && problems.length === 0)
-      problems.push(problem(path, 'missingField', `A patch of a ${TYPE} writes ${KEYS.join(', ')}.`));
-    if (problems.length > 0 || !label.ok) return refused(...problems);
+      problems.push(problem(path, 'missingField', `A patch of a ${TYPE} writes ${keys.join(', ')}.`));
+    if (problems.length > 0 || !label.ok || !perSeat.ok) return refused(...problems);
     claimLabel(batch, { type: TYPE, kin: kinOf(TYPE) }, id, label.write, op.index);
     return {
       ok: true,
@@ -207,8 +257,11 @@ const patch: OpHandler<'patch'> = {
           draft.script = setCounterStart(draft.script, counter, start.start).script;
         if (values.values !== undefined)
           draft.script = setCounterValues(draft.script, counter, values.values).script;
+        // The option a counter for all may give goes on after perSeat comes off, and off before it comes on.
+        if (perSeat.perSeat === false) writePerSeat(draft, id, false);
         if (option.option !== undefined)
           draft.script = setCounterOption(draft.script, counter, option.option).script;
+        if (perSeat.perSeat === true) writePerSeat(draft, id, true);
         recordThing(draft, draft.script === before ? [] : ['rules'], { type: TYPE, id, change: 'patched' });
       },
     };

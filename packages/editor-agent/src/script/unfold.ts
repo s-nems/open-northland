@@ -44,6 +44,7 @@ function stored(agent: WrittenRule, conditions: readonly ConditionLine[], repeat
   return {
     id: agent.id,
     ...(agent.label === undefined ? {} : { label: agent.label }),
+    ...(agent.seats === undefined ? {} : { seats: [...agent.seats] }),
     ...(agent.active ? { active: true } : {}),
     ...(agent.visible ? { visible: true } : {}),
     ...(agent.objective === undefined ? {} : { objective: agent.objective }),

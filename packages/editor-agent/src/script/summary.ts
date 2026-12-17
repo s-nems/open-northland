@@ -305,6 +305,7 @@ function repeatWords(repeat: AgentRepeat): readonly string[] {
 /** The state of `rule` named as the keys of its JSON; `quoted` adds its objective's words. */
 function stateText(rule: Rule, reading: RuleReading, quoted: boolean): string {
   const state = [rule.active === true ? 'on' : 'off'];
+  if (rule.seats !== undefined) state.push(`seats ${JSON.stringify(rule.seats)}`);
   // Only a rule with an objective is listed, so only its visibility tells the agent something.
   if (rule.visible === true) state.push('visible');
   else if (rule.objective !== undefined) state.push('hidden');

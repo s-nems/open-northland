@@ -22,6 +22,8 @@ export interface AgentRule {
   readonly id: RuleId;
   readonly label?: string;
   readonly folder: FolderId;
+  /** The seats the rule runs for, ascending, each run a rule of its own; absent, it runs once. */
+  readonly seats?: readonly Seat[];
   readonly active: boolean;
   readonly visible: boolean;
   readonly objective?: TextId;
@@ -100,6 +102,7 @@ export function foldRule(rule: Rule, folder: FolderId, own: ReadonlySet<GroupId>
     id: rule.id,
     ...(rule.label === undefined ? {} : { label: rule.label }),
     folder,
+    ...(rule.seats === undefined ? {} : { seats: rule.seats }),
     active: rule.active === true,
     visible: rule.visible === true,
     ...(rule.objective === undefined ? {} : { objective: rule.objective }),

@@ -54,11 +54,11 @@ const HINTS: { readonly [Reason in CheckedReason]: (refusal: MapRefusal) => stri
   'references.placeMoves': () =>
     'This place follows a group or a movePlace action moves it: name another place, or let the place stay.',
   'references.thisSeatOutside': () =>
-    "Give the rule its seats, or name a seat: 'thisSeat' stands only in a rule for each seat.",
+    'Give the rule its seats, or name a seat: "thisSeat" stands only in a rule with seats (concepts "each seat").',
   'references.perSeatOutside': () =>
-    'It is one for each seat (perSeat): name it from a rule with seats, or drop its perSeat.',
+    'It is one for each seat (perSeat): name it from a rule with seats, or patch it perSeat false (concepts "each seat").',
   'references.seatRuleAmbiguous': () =>
-    "The rule runs for each of its seats: read it from a rule whose seats it all runs for, or from that seat's plan.",
+    'A condition reads, and a plan switches on, the run of its own seat: name the rule from a rule with seats it runs for too, or from the plan of a seat it runs for (concepts "each seat").',
   'references.subMapStartsItself': () =>
     'A sub-map cannot start itself: start another sub-map, or go back with returnToMainMap.',
   'references.subMapCycle': () =>

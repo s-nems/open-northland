@@ -70,7 +70,7 @@ const KIND_NOTES: { readonly [K in ConditionKind | ActionKind]?: string } = {
     'Draws whole seconds from half of seconds, rounded down, to just under seconds; under 2 seconds it holds at once.',
   addTributeGoods: `A tribute asks at most ${MISSION_TRIBUTE_GOODS} goods; a further one does nothing.`,
   showPage:
-    "Ends the rule pass once the rest of its rule's actions ran, whichever seat it names. To brief each player of a multiplayer map apart, write one showPage per seat.",
+    'Ends the rule pass once the rest of its rule\'s actions ran, whichever seat it names. To brief each player of a multiplayer map apart, write one showPage per seat, or one of seat "thisSeat" in a rule with seats.',
   switchOffAllRules: 'Switches every rule off, its own included; the rest of its actions still run.',
   travelToMap: 'Acts once the rule pass is over; an end beats a start.',
   returnToMainMap: 'Acts once the rule pass is over.',
