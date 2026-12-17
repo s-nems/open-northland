@@ -18,11 +18,13 @@ The root [`AGENTS.md`](../../AGENTS.md) applies. The map editor's interface is
   `@open-northland/i18n` (interface text), `@open-northland/ui` (DOM controls, windows, the HUD
   plane and `foundation.css`), `@open-northland/content` (loaders and joins of the generated
   files, map sources, the fallback catalog), `@open-northland/world` (world builders, snapshot
-  readers, match rules and the session hosts; [contract](../world/AGENTS.md)) and
+  readers, match rules and the session hosts; [contract](../world/AGENTS.md)),
+  `@open-northland/client-shell` (what a page needs with or without a world: fault capture, bug
+  reports, settings, boot card, route and update checks; [contract](../client-shell/AGENTS.md)) and
   `@open-northland/world-view` (the screen of a world the editor shares; [contract](../world-view/AGENTS.md)).
-  `@open-northland/editor-ui` (the map editor) builds on them too. `src/` layers above them, lowest
-  first: `hud`, `view`, `entries`. `biome.json` refuses any import of `@open-northland/editor-ui` but
-  those of `entries/editor.ts` and the lazy one of `entries/main-menu/catalogue/local-import.ts`.
+  `@open-northland/editor-ui` (the map editor) builds on them too. `biome.json` refuses any import of
+  `@open-northland/editor-ui` but those of `entries/editor.ts` and the lazy one of
+  `entries/main-menu/catalogue/local-import.ts`.
 - The sim runs single-threaded and synchronous in its worker; the renderer stays on the main thread
   and interpolates the mirror. Worlds cross `postMessage` as per-tick deltas of written components
   after an initial (or touched-log-overflow) full rebuild; `SharedArrayBuffer` is not used.
@@ -98,10 +100,9 @@ player-visible mechanic benefits from it (headless check, localized menu text, b
 
 ## Diagnostics
 
-Log through `@open-northland/platform/log` (`diag.warn(channel, message, data?)` into the bounded
-ring) and never add raw `console.*` calls in app source. Fault capture and bug reports live in
-`@open-northland/world-view` ([contract](../world-view/AGENTS.md#diagnostics)); `main.ts` installs the
-route namer, then the capture, before anything else runs.
+Log as the [platform contract](../platform/AGENTS.md#logging) says. Fault capture and bug reports
+live in `@open-northland/client-shell` ([contract](../client-shell/AGENTS.md#diagnostics));
+`main.ts` installs the route namer, then the capture, before anything else runs.
 
 The sim exposes a single instrument slot, fanned out solely from `installSessionInstruments`.
 `window.__opennorthland.perf()` returns a JSON-serializable Promise (structured-clone safe for
@@ -129,7 +130,8 @@ is the opt-in `content` Vitest tier (`npm run test:content`), with the editor's 
 `real-content/editor/`; shared helpers live in `test/support/` and `test/engines/`, the editor's in
 `packages/editor-ui/test/support/`, the map and envelope fixtures and the Knowledge window's content
 set in `packages/content/test/support/`, the snapshot and script fixtures in
-`packages/world/test/support/`.
+`packages/world/test/support/`, the minimap plot and sight fixtures in
+`packages/world-view/test/support/`.
 `test-e2e/` runs the browser gate (`npm run test:gate`), including `test-e2e/editor-journey/`
 shared with desktop tests. Keep this section a folder map, not a file inventory.
 
@@ -139,9 +141,7 @@ shared with desktop tests. Keep this section a folder map, not a file inventory.
   `dist-tsc/` (keeping `dist/` solely for Vite); `bench/net-lab*` bundles from source instead.
 - Read world subsets and aggregates from snapshot indexes at the runtime seam; never rescan or clone
   the world inside HUD controls. Cache decoded assets and joins by stable inputs.
-- Never cache small icons as one `HTMLCanvasElement` or `OffscreenCanvas` each (thousands exhaust
-  macOS GPU surfaces in Chromium and drop WebGL): pack onto shared pages, hold `ImageBitmap`s and
-  `close()` on eviction, or render panel thumbnails through `static-picture.ts` in `@open-northland/ui`.
+- Draw small icons as the [UI contract](../ui/AGENTS.md#small-icons) says.
 - Keep viewport work screen-bounded and accumulate events across all sim steps in a display frame
   before dispatching to audio or effects.
 - Unit-test pure joins, layout and table-reading functions (with minimal hand-built entities, not

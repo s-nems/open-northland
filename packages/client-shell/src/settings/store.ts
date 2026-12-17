@@ -137,7 +137,7 @@ const DEFAULT_MENU_NEWS: MenuNewsColumns = {
 };
 
 export interface MenuSettings {
-  /** Fullscreen preference, written by whatever changes the window; `view/platform/fullscreen.ts` owns how a
+  /** Fullscreen preference, written by whatever changes the window; `page/fullscreen.ts` owns how a
    *  document gets back into it. */
   readonly displayMode: 'fullscreen' | 'window';
   /** Backing-resolution multiplier for the game canvas; 1 keeps the plain device oversample. */

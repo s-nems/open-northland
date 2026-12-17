@@ -36,7 +36,8 @@
     "@open-northland/sim": "*",
     "@open-northland/ui": "*",
     "@open-northland/world": "*",
-    "@open-northland/world-view": "*"
+    "@open-northland/world-view": "*",
+    "pixi.js": "^8.23.0"
   },
   "devDependencies": {
     "@open-northland/net-protocol": "*",

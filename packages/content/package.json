@@ -26,7 +26,8 @@
     "@open-northland/platform": "*",
     "@open-northland/render": "*",
     "@open-northland/sim": "*",
-    "node-unrar-js": "2.0.2"
+    "node-unrar-js": "2.0.2",
+    "pixi.js": "^8.23.0"
   },
   "devDependencies": {
     "@open-northland/lockstep": "*",

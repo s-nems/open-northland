@@ -74,10 +74,7 @@ export interface HoldSection {
   closePicker(): boolean;
 }
 
-export function createHoldSection(
-  deps: Pick<VehiclePanelDeps, 'icons' | 'cue' | 'vehicle'>,
-  _current: () => VehiclePanelModel | null,
-): HoldSection {
+export function createHoldSection(deps: Pick<VehiclePanelDeps, 'icons' | 'cue' | 'vehicle'>): HoldSection {
   const state = createCargoState();
   const flag = element('span', 'on-flag');
   const routed = element('span', 'on-section__count');

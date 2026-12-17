@@ -9,11 +9,11 @@ import {
 } from '@open-northland/content/transfer/index';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { decodeTerrain } from '@open-northland/map-format';
-import { buildMapWorld } from '@open-northland/world/game/world/map-world';
 import { expect, it } from 'vitest';
 import { scriptDocument } from '../../../../content/test/support/catalog-maps.js';
 import { authoredTerrainDocument } from '../../../../content/test/support/world-maps.js';
-import { AUTHORED_ROWS } from '../../../../world/test/support/authored-entities.js';
+import { buildMapWorld } from '../../../src/game/world/map-world.js';
+import { AUTHORED_ROWS } from '../../support/authored-entities.js';
 
 it('boots transferred authored map and roster with the same world hash', async () => {
   const script = scriptDocument('island', {

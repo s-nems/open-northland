@@ -255,7 +255,7 @@ export function controlGroupBinding(action: ControlGroupBindingAction): {
 }
 
 /** The game's F-row. F11 and F12 stay the browser's (fullscreen, developer tools); the running game
- *  takes the rest from it, F5's reload included (`tool-panel/input.ts`). */
+ *  takes the rest from it, F5's reload included (the app's `hud/tool-panel/input.ts`). */
 const FUNCTION_KEY_CODE = /^F([1-9]|10)$/;
 
 export function isFunctionKeyCode(code: string): boolean {

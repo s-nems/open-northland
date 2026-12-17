@@ -94,7 +94,7 @@ export function createVehiclePanel(deps: VehiclePanelDeps): VehiclePanel {
     tradeWindow.open(subject);
   });
   tradeWindow.onDismiss(() => trade.focusConfigure());
-  const hold = createHoldSection(deps, current);
+  const hold = createHoldSection(deps);
   frame.body.append(portrait.element, military.element, crew.element, trade.element, hold.element);
   frame.setHole(portrait.frame);
 

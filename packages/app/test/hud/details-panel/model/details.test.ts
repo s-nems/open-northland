@@ -1208,7 +1208,8 @@ describe('selection details panel model', () => {
     const model = buildUnitPanelModel(snapshot, new Set([1]), sandboxCtx());
     expect(model.kind).toBe('building');
     if (model.kind !== 'building') return;
-    expect(model.title).toBe('Farma'); // the user-facing localized name (catalog/building-i18n.ts)
+    // The user-facing localized name (catalog/building-i18n.ts of @open-northland/content).
+    expect(model.title).toBe('Farma');
     // Production is the live FIELD state (no recipe to show): the farmed good + sown/growing/ripe.
     expect(model.production).toEqual({
       kind: 'fields',

@@ -17,11 +17,12 @@ export const UNBUNDLED_CLIENT_BUILD = 'unbundled';
  *  differently even when both carry the same release, so a replay names this beside the release. */
 export const CLIENT_BUILD = typeof __CLIENT_BUILD__ === 'string' ? __CLIENT_BUILD__ : UNBUNDLED_CLIENT_BUILD;
 
-/** What a save must share to restore in another build (`build/game-version.ts`); null when unknown. */
+/** What a save must share to restore in another build (the app's `build/game-version.ts`); null when
+ *  unknown. */
 export const RESTORE_IDENTITY: string | null =
   typeof __RESTORE_IDENTITY__ === 'string' ? __RESTORE_IDENTITY__ : null;
 
-/** The SHA-256 of the data pack this build's content was converted from (`build/game-version.ts`),
+/** The SHA-256 of the data pack this build's content was converted from (the app's `build/game-version.ts`),
  *  which an editor map records beside its content names; null when the build does not know it. */
 export const DATA_PACK: string | null = typeof __DATA_PACK__ === 'string' ? __DATA_PACK__ : null;
 

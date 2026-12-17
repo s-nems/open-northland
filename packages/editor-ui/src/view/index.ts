@@ -71,6 +71,12 @@ function unopenedReason(opened: Unopened, words: EditorMessages): string {
 /** What the view opens: a map the game or the library holds, by its id, or a new map. */
 export type MapViewTarget = { readonly mapId: string } | { readonly request: NewMapRequest };
 
+/** What the view takes from the app that hosts the editor. */
+export interface MapViewHost {
+  readonly swap: SwapEntry;
+  readonly presentationPack: PresentationPackOf;
+}
+
 /**
  * Open `target` in the editor's view: drawn as a match draws it, its authored units and weather
  * included, panned and zoomed by the editor's mouse and keys, with the cursor's position in
@@ -83,13 +89,12 @@ export async function openMapView(
   target: MapViewTarget,
   words: EditorMessages,
   boot: BootProgress,
-  swap: SwapEntry,
-  presentationPack: PresentationPackOf,
+  host: MapViewHost,
 ): Promise<void> {
   // Before the first wait: a map switch keeps the shell's AI server up, and a call meanwhile waits.
   const opening = holdOpeningMap();
   try {
-    await openHeldMapView(canvas, params, target, words, boot, swap, presentationPack);
+    await openHeldMapView(canvas, params, target, words, boot, host);
   } finally {
     opening();
   }
@@ -101,8 +106,7 @@ async function openHeldMapView(
   target: MapViewTarget,
   words: EditorMessages,
   boot: BootProgress,
-  swap: SwapEntry,
-  presentationPack: PresentationPackOf,
+  host: MapViewHost,
 ): Promise<void> {
   await boot.begin('map');
   // Every way into the editor, a reload's too, comes here: a zip-held map opens once unpacked, and
@@ -114,12 +118,12 @@ async function openHeldMapView(
     firstScreen.set(EDITOR_PARAM, '');
     replaceEntryUrl(formatSearch(firstScreen));
     const { openFirstScreen } = await import('../first-screen/open.js');
-    await openFirstScreen(canvas, words, swap);
+    await openFirstScreen(canvas, words, host.swap);
     return;
   }
   if (held !== 'ready' && 'mapId' in target) {
     dismissBootProgress();
-    showEditorNotice(canvas, words, swap, [
+    showEditorNotice(canvas, words, host.swap, [
       { kind: 'note', text: formatMessage(words.shell.mapUnavailable, { map: target.mapId }) },
       {
         kind: 'note',
@@ -132,7 +136,7 @@ async function openHeldMapView(
   // Until a shown view's world takes it, the worker started ahead ends with a map that does not open.
   let shown = false;
   try {
-    shown = await openPrestartedMapView(canvas, params, target, words, boot, swap, presentationPack);
+    shown = await openPrestartedMapView(canvas, params, target, words, boot, host);
   } finally {
     if (!shown) dropEditorWorldPrestart();
   }
@@ -145,8 +149,7 @@ async function openPrestartedMapView(
   target: MapViewTarget,
   words: EditorMessages,
   boot: BootProgress,
-  swap: SwapEntry,
-  presentationPack: PresentationPackOf,
+  host: MapViewHost,
 ): Promise<boolean> {
   const maps = loadMapSources();
   const ir = await loadIr();
@@ -182,7 +185,7 @@ async function openPrestartedMapView(
     dismissBootProgress();
     const reason = unopenedReason(opened, words);
     const map = 'request' in target ? words.shell.blankMap : target.mapId;
-    showEditorNotice(canvas, words, swap, [
+    showEditorNotice(canvas, words, host.swap, [
       { kind: 'note', text: formatMessage(words.shell.mapUnavailable, { map }) },
       { kind: 'note', text: reason },
     ]);
@@ -216,7 +219,7 @@ async function openPrestartedMapView(
   const scopes = keptScopes<DrawnScope>(opened.model);
   let shown = false;
   try {
-    const setup = { params, mapId, words, ir, session, listed, scopes, swap, presentationPack };
+    const setup = { params, mapId, words, ir, session, listed, scopes, ...host };
     const showing = showMapView(setup, canvas, boot, { subMap, camera: null, notice, landing: null }, true);
     session.waitFor(showing.then(() => undefined));
     shown = await showing;

@@ -27,9 +27,10 @@ Use `npm install` only when dependencies or the lockfile need to change. For the
 loop and completion checks without duplicate typechecking, see [TESTING.md](TESTING.md#standard-gates).
 
 `dev` and `shot` use the workspace packages' `source` exports directly. Vite watches their source
-files; no separate compiler is needed. Changes to the client identity inputs (app, data, sim,
-lockstep, net-client, net-protocol, or the lockfile) restart Vite and reload connected pages, ending
-any active game so new code cannot retain an old multiplayer identity.
+files; no separate compiler is needed. Changes to the client identity inputs (the sources of the
+packages `CLIENT_PACKAGES` in `packages/app/build/client-version.ts` lists, or the lockfile) restart
+Vite and reload connected pages, ending any active game so new code cannot retain an old multiplayer
+identity.
 
 Production builds and plain Node tools use `dist/`; `packages/app` compiles to `dist-tsc/` instead,
 because its `dist/` is the Vite build that ships. Run `npx tsc --build` before running a Node tool

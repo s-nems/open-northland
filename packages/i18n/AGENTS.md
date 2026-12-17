@@ -8,8 +8,8 @@ catalogues live with the editor in `packages/editor-ui/src/i18n/`. The root
 
 ## Boundary
 
-- Text and locale rules only: no DOM, content or app import. `@open-northland/data` gives the
-  language list.
+- Text and locale rules only: no DOM control, content or app import. The locale choice reads the
+  browser's languages and marks the page's `lang`; `@open-northland/data` gives the language list.
 - The app loads each locale's Knowledge articles through its own dynamic import
   (`packages/app/src/hud/knowledge/articles.ts`), so every language stays a chunk of its own.
 - Exports resolve as `@open-northland/platform`'s do: `src/` for Vite and Vitest, `dist/` under

@@ -60,21 +60,32 @@ Converted content is ignored by Git. Never commit it; it remains the property of
 ```text
 packages/
   api/               Map catalogue API: upstream sync and archive conversion
-  app/               Browser shell, input, menus, HUD, and scenes
+  app/               Entry points, input, menus, in-game HUD, scenes, and the web build
   art-contracts/     Shape contract of the delivered HUD chrome
   audio/             Sound selection and Web Audio playback
+  client-shell/      What a page needs with or without a world: settings, fault capture, boot card
+  content/           Loaders and joins of the converted content, fallback catalog
   data/              Validated schemas and content loaders
   desktop/           Electron shell serving the app and the converted content
+  editor/            Map editor core: model, undo, checks and saves
+  editor-agent/      Tools an LLM agent calls to edit the open map
+  editor-ui/         Map editor interface
   formats/           Byte decoders for the original file formats
+  i18n/              Interface text and Knowledge articles
   lockstep/          Session driver: when a tick runs and which commands it carries
+  map-format/        Map documents, their versions and migrations
   map-import/        Converts a community map archive or folder into served content
   net-client/        One client of a relayed session
   net-protocol/      Lockstep wire protocol
   net-server/        Multiplayer relay
   ownership/         Recognizes an installed original game
+  platform/          Browser and desktop shell facts, the log ring
   render/            PixiJS isometric renderer
   sim/               Deterministic simulation
   translations/      Loads the translation overlays
+  ui/                DOM controls, windows, and the HUD stylesheet
+  world/             Builds, reads and hosts worlds without a page
+  world-view/        Screen of a world, shared by the game and the map editor
 tools/
   asset-pipeline/    Converts the Open Northland data pack into the served content tree
   brand/             Generates icons, logos and web-manifest assets

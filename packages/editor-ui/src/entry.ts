@@ -44,15 +44,10 @@ export async function loadEditor(
     }
     const boot = mountMapBootCard(words);
     const { openMapView } = await import('./view/index.js');
-    await openMapView(
-      canvas,
-      params,
-      request === null ? { mapId } : { request },
-      words,
-      boot,
+    await openMapView(canvas, params, request === null ? { mapId } : { request }, words, boot, {
       swap,
       presentationPack,
-    );
+    });
   };
 }
 

@@ -39,6 +39,26 @@
   },
   "overrides": [
     {
+      "includes": ["packages/*/src/**", "!packages/desktop/src/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUndeclaredDependencies": { "level": "error", "options": { "devDependencies": false } }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/desktop/src/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUndeclaredDependencies": "error"
+          }
+        }
+      }
+    },
+    {
       "includes": [
         "packages/app/src/**",
         "!packages/app/src/entries/editor.ts",
@@ -89,7 +109,20 @@
       }
     },
     {
-      "includes": ["packages/content/src/**", "!packages/content/src/catalog/**"],
+      "includes": [
+        "packages/content/src/**",
+        "!packages/content/src/catalog/**",
+        "packages/world/src/**",
+        "!packages/world/src/game/**",
+        "!packages/world/src/session/inline-host.ts",
+        "!packages/world/src/session/worker/serve.ts",
+        "!packages/world/src/session/worker/net-world-port.ts",
+        "!packages/world/src/session/worker/facts.ts",
+        "packages/client-shell/src/**",
+        "packages/world-view/src/**",
+        "packages/editor-ui/src/**",
+        "!packages/editor-ui/src/view/world/**"
+      ],
       "linter": {
         "rules": {
           "style": {
@@ -124,7 +157,7 @@
                 },
                 "patterns": [
                   {
-                    "group": ["../**"],
+                    "group": ["../**", "@open-northland/content", "@open-northland/content/**"],
                     "message": "A lower layer does not import a higher one: catalog, then content."
                   }
                 ]
@@ -150,7 +183,7 @@
                 },
                 "patterns": [
                   {
-                    "group": ["../../**"],
+                    "group": ["../../**", "@open-northland/content", "@open-northland/content/**"],
                     "message": "A lower layer does not import a higher one: catalog, then content."
                   }
                 ]
@@ -176,7 +209,7 @@
                 },
                 "patterns": [
                   {
-                    "group": ["../../../**"],
+                    "group": ["../../../**", "@open-northland/content", "@open-northland/content/**"],
                     "message": "A lower layer does not import a higher one: catalog, then content."
                   }
                 ]
@@ -196,7 +229,7 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["**/session/**", "!@open-northland/**"],
+                    "group": ["**/session/**", "!@open-northland/**", "@open-northland/world/session/**"],
                     "message": "A lower layer does not import a higher one: game, then session."
                   }
                 ]
@@ -226,77 +259,10 @@
                 },
                 "patterns": [
                   {
-                    "group": ["**/session/**", "!@open-northland/**"],
+                    "group": ["**/session/**", "!@open-northland/**", "@open-northland/world/session/**"],
                     "message": "A lower layer does not import a higher one: game, then session."
                   }
                 ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": [
-        "packages/world/src/**",
-        "!packages/world/src/game/**",
-        "!packages/world/src/session/inline-host.ts",
-        "!packages/world/src/session/worker/serve.ts",
-        "!packages/world/src/session/worker/net-world-port.ts",
-        "!packages/world/src/session/worker/facts.ts"
-      ],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "paths": {
-                  "@open-northland/sim": {
-                    "importNames": ["Simulation"],
-                    "message": "The runtime reads the world through SessionHost (packages/world/src/session/); only hosts hold a Simulation."
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": ["packages/client-shell/src/**", "packages/world-view/src/**"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "paths": {
-                  "@open-northland/sim": {
-                    "importNames": ["Simulation"],
-                    "message": "The runtime reads the world through SessionHost (packages/world/src/session/); only hosts hold a Simulation."
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": ["packages/editor-ui/src/**", "!packages/editor-ui/src/view/world/**"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "paths": {
-                  "@open-northland/sim": {
-                    "importNames": ["Simulation"],
-                    "message": "The runtime reads the world through SessionHost (packages/world/src/session/); only hosts hold a Simulation."
-                  }
-                }
               }
             }
           }

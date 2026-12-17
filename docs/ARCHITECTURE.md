@@ -38,7 +38,16 @@ asset-pipeline -> generated content -> app / desktop
 - `packages/net-server` is the relay a networked game runs through: rooms, seats, identities, the
   tick clock, and command frames. It holds no content and runs no simulation. The contract is
   `docs/NETWORK.md`.
-- `packages/app` owns browser input, menus, HUD, the frame loop, and package wiring.
+- `packages/platform`, `packages/i18n` and `packages/ui` hold the client's browser and shell facts,
+  its interface text, and its DOM controls and stylesheet.
+- `packages/content` loads the generated content, joins it for the sim, render and audio, and holds
+  the committed fallback catalog.
+- `packages/world` builds, reads and hosts worlds without a page. `packages/client-shell` is what a
+  page needs with or without a world: settings, fault capture and bug reports, the boot card and
+  update checks. `packages/world-view` is the screen of a world the game and the map editor share.
+- `packages/editor` is the map editor's headless core; `packages/editor-ui` is its interface.
+- `packages/app` owns the entry points, browser input, menus, the in-game HUD, the frame loop, and
+  package wiring.
 - `packages/desktop` serves the browser build and the converted content through Electron.
 - `deploy/web` serves the same two trees through nginx; that image is the web app.
 - `tools/asset-pipeline` converts the Open Northland data pack into the validated content tree.
@@ -96,8 +105,8 @@ the pinned Open Northland source data pack and packs the tree into the desktop i
 nothing is converted on a player's machine. Runtime packages validate what they load through
 `packages/data`; the sim never parses original `.ini`, `.cif`, or binary files.
 
-Synthetic fallback content under `packages/app/src/` keeps normal tests and development scenes
-usable without copyrighted data. See [`DATA-FORMAT.md`](DATA-FORMAT.md).
+Synthetic fallback content (`catalog/` of `packages/content` and `game/sandbox/` of `packages/world`)
+keeps normal tests and development scenes usable without copyrighted data. See [`DATA-FORMAT.md`](DATA-FORMAT.md).
 
 ## Saves and multiplayer
 

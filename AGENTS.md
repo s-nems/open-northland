@@ -220,6 +220,7 @@ Load the relevant file when working in that area:
 - `packages/ui/AGENTS.md`
 - `packages/content/AGENTS.md`
 - `packages/world/AGENTS.md`
+- `packages/client-shell/AGENTS.md`
 - `packages/world-view/AGENTS.md`
 - `packages/editor-ui/AGENTS.md`
 - `packages/app/AGENTS.md`

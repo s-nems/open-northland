@@ -14,6 +14,8 @@ save rules. The root [`AGENTS.md`](../../AGENTS.md) applies. Paths below are rel
   `biome.json` refuses any other importer in the app; `scripts/test/first-download.test.mjs` fails
   when the menu's or a match's first download carries a module or stylesheet of this package.
 - `view/world/` is the only `Simulation` host here (`biome.json`).
+- Log and draw small icons as the [platform](../platform/AGENTS.md#logging) and
+  [UI](../ui/AGENTS.md#small-icons) contracts say.
 
 ## View, scopes and addressing
 
@@ -28,7 +30,7 @@ save rules. The root [`AGENTS.md`](../../AGENTS.md) applies. Paths below are rel
   step in another scope opens that scope (`ShellLanding`).
 - Every surface that reports validation issues reads the same `check/` rows.
 - Only the live session carries the return state from „Zagraj” (`editorReturn`). Menu and match code
-  build editor URLs solely through `address/editor-address.ts` in `@open-northland/world-view`.
+  build editor URLs solely through `address/editor-address.ts` in `@open-northland/client-shell`.
 - `?editor&new=…` is treated as untrusted URL input and stored only on first save. A picture map's
   address does not survive reload. First-screen pictures render at runtime from content and are
   never shipped.

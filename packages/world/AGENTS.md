@@ -10,8 +10,9 @@ formats they write (`session/save-files/`), and the diagnostics a worker records
 ## Boundary
 
 - It builds on `@open-northland/platform`, `@open-northland/i18n`, `@open-northland/content` and the
-  engine packages, never on `@open-northland/ui`, `@open-northland/world-view` or the app: no DOM
-  control, page or route lives here, so the sim and relay workers stay free of them.
+  engine packages, never on `@open-northland/ui`, `@open-northland/client-shell`,
+  `@open-northland/world-view` or the app: no DOM control, page or route lives here, so the sim and
+  relay workers stay free of them.
 - `game/` is below `session/`: `biome.json` refuses an import of `session/` from `game/`.
 - Exports resolve as `@open-northland/platform`'s do: `src/` for Vite and Vitest, `dist/` under
   `node`.

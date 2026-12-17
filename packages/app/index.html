@@ -4,8 +4,9 @@
     <meta charset="UTF-8" />
     <script>
       // Errors before the app's own capture installs, a module that failed to load or to evaluate
-      // included: kept here for `diag/capture/boot-faults.ts`, and in localStorage for the next start
-      // when the app never comes up. A classic script, so it runs before the module graph.
+      // included: kept here for `diag/capture/boot-faults.ts` of `@open-northland/client-shell`, and
+      // in localStorage for the next start when the app never comes up. A classic script, so it runs
+      // before the module graph.
       (() => {
         const KEY = 'open-northland.boot-faults';
         const MAX_FAULTS = 5;
@@ -54,8 +55,8 @@
             localStorage.setItem(KEY, JSON.stringify(kept));
           } catch {}
         };
-        // No game fault, as `diag/capture/foreign-error.ts` rules: a ResizeObserver notice, or an
-        // error thrown by another origin's script (an extension, an injected script).
+        // No game fault, as `foreign-error.ts` of `@open-northland/platform` rules: a ResizeObserver
+        // notice, or an error thrown by another origin's script (an extension, an injected script).
         const STACK_URL = /\b[a-z][a-z\d+.-]*:\/\/[^\s)]+/gi;
         const own = (url) => {
           try {

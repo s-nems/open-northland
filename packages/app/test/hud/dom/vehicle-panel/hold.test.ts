@@ -23,26 +23,23 @@ it('replaces warm-up cargo icons when the first selected cart carries different 
   const unused = (): never => {
     throw new Error('unexpected vehicle action');
   };
-  const section = createHoldSection(
-    {
-      icons: (frame, id) => {
-        frame.style.backgroundImage = `url("/${id}.png")`;
-      },
-      cue: unused,
-      vehicle: {
-        order: unused,
-        setStance: unused,
-        seatRider: unused,
-        leave: unused,
-        unloadPeople: unused,
-        loadVehicle: unused,
-        unloadVehicle: unused,
-        setWanted: unused,
-        clearWanted: unused,
-      },
+  const section = createHoldSection({
+    icons: (frame, id) => {
+      frame.style.backgroundImage = `url("/${id}.png")`;
     },
-    () => model,
-  );
+    cue: unused,
+    vehicle: {
+      order: unused,
+      setStance: unused,
+      seatRider: unused,
+      leave: unused,
+      unloadPeople: unused,
+      loadVehicle: unused,
+      unloadVehicle: unused,
+      setWanted: unused,
+      clearWanted: unused,
+    },
+  });
   document.body.append(section.element);
   section.update(warm);
   section.update(model);

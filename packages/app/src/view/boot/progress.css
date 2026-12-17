@@ -1,6 +1,6 @@
-/* The boot card (view/boot/progress.ts): the still the last menu visit showed, behind a carved-wood
-   frame and a gold bar. Text uses the menu's body face (--font-body, fonts.css), so the type stays the
-   same from the menu through loading into the game. */
+/* The boot card (boot/progress.ts of @open-northland/client-shell): the still the last menu visit
+   showed, behind a carved-wood frame and a gold bar. Text uses the menu's body face (--font-body,
+   fonts.css), so the type stays the same from the menu through loading into the game. */
 
 .boot-card {
   --boot-cream: #ead8aa;
@@ -108,8 +108,9 @@
   text-shadow: 0 2px #160b05;
 }
 
-/* The loading tip (view/boot/loading-tips.ts): a carved plaque low on the screen, so the bar keeps the centre
-   and the tip reads as something to look at while waiting rather than part of the progress. */
+/* The loading tip (boot/loading-tips.ts of @open-northland/client-shell): a carved plaque low on the
+   screen, so the bar keeps the centre and the tip reads as something to look at while waiting rather
+   than part of the progress. */
 .boot-tip {
   position: absolute;
   bottom: clamp(28px, 9vh, 96px);

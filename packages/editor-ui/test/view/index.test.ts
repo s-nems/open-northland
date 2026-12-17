@@ -48,8 +48,7 @@ describe('openMapView', () => {
         { request },
         await loadEditorMessages('eng'),
         boot,
-        () => Promise.resolve(),
-        () => null,
+        { swap: () => Promise.resolve(), presentationPack: () => null },
       ),
     ).rejects.toBe(failure);
     expect(prestartEditorWorld).toHaveBeenCalledOnce();

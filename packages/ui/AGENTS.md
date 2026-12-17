@@ -17,3 +17,9 @@ applies.
   reads, and the mission book's painted spread `foundation.css` draws.
 - Vite bundles this package from source: `exports` map `./*.css` and `./*` onto `src/`, and onto the
   compiled `dist/` only under the `node` condition.
+
+## Small icons
+
+Never cache small icons as one `HTMLCanvasElement` or `OffscreenCanvas` each (thousands exhaust
+macOS GPU surfaces in Chromium and drop WebGL): pack onto shared pages, hold `ImageBitmap`s and
+`close()` on eviction, or render panel thumbnails through `static-picture.ts`.

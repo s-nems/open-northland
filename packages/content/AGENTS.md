@@ -10,8 +10,9 @@ transfer between players (`transfer/`), the import of original maps (`local-impo
 ## Boundary
 
 - It builds on `@open-northland/platform`, `@open-northland/i18n` and the engine packages, never on
-  `@open-northland/ui`, the world packages or the app: a join that needs a game rule or a HUD model
-  takes it from its caller.
+  `@open-northland/ui`, `@open-northland/world`, `@open-northland/client-shell`,
+  `@open-northland/world-view` or the app: a join that needs a game rule or a HUD model takes it from
+  its caller.
 - `catalog/` imports no other folder of this package; `biome.json` refuses it.
 - The generated files it loads live in the repository root's ignored `content/`, which the dev
   server and builds serve; this package holds code and the project-owned marker art in

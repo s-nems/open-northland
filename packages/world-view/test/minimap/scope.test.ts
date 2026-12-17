@@ -5,11 +5,11 @@ import {
 } from '@open-northland/client-shell/minimap/filters';
 import { terrainWorldBounds } from '@open-northland/render';
 import { type DiplomacyState, fx } from '@open-northland/sim';
-import { scopeAdmits } from '@open-northland/world-view/minimap/dots';
-import type { MinimapMark } from '@open-northland/world-view/minimap/stamps';
 import { describe, expect, it } from 'vitest';
-import { type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';
-import { forEachMinimapDot, NO_PEOPLE } from '../../../../world-view/test/support/minimap-plot.js';
+import { type Ent, snapshotOf } from '../../../world/test/support/snapshot.js';
+import { scopeAdmits } from '../../src/minimap/dots.js';
+import type { MinimapMark } from '../../src/minimap/stamps.js';
+import { forEachMinimapDot, NO_PEOPLE } from '../support/minimap-plot.js';
 
 const VIEWER = 0;
 const FRIEND = 1;

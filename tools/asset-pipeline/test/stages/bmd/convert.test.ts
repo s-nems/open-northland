@@ -499,7 +499,7 @@ describe('convertShadowBmdTree', () => {
 
     const done = await convert([shadowBinding()]);
 
-    // The literal `.shadow.` filenames are the contract `servedShadowStem` (packages/app) resolves
+    // The literal `.shadow.` filenames are the contract `servedShadowStem` (packages/content) resolves
     // against - a drift here silently degrades to shadow-less rendering.
     const manifest = await readServedManifest(atlases, 'body_s.shadow');
     expect(done).toEqual([`${BOBS_DIR}/${manifest.image}`]);

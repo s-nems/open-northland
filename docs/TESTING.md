@@ -85,8 +85,8 @@ correctness from a headless test.
 ## Writing a test
 
 A test file sits at its subject's path under the package's `test/`, as the
-[layout rule](../AGENTS.md#code-quality) says: `packages/world-view/src/settings/display-mode.ts` is
-tested by `packages/world-view/test/settings/display-mode.test.ts`.
+[layout rule](../AGENTS.md#code-quality) says: `packages/client-shell/src/settings/display-mode.ts` is
+tested by `packages/client-shell/test/settings/display-mode.test.ts`.
 
 The suite is a budget, not a score. Every test costs a run on every change, a read on every failure
 and a rewrite on every refactor, so a test earns its place only by failing for a regression no other

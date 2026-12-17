@@ -5,7 +5,7 @@ import { resolveVikingBuilding, VIKING_BUILDINGS } from '../../src/catalog/build
  * The committed viking-building catalog is the single source of truth for name → typeId - its pure
  * shape and lookup contract, self-verifiable on any checkout. The pin back to the pipeline's real
  * output (id + kind match, bound viking bobs) lives in the real-content suite
- * (`test/real-content/catalog/viking-buildings.test.ts`).
+ * (`test/real-content/catalog/viking-buildings.test.ts` of `packages/app`).
  */
 
 describe('viking building catalog', () => {

@@ -24,6 +24,7 @@
     "@open-northland/render": "*",
     "@open-northland/sim": "*",
     "@open-northland/ui": "*",
-    "@open-northland/world": "*"
+    "@open-northland/world": "*",
+    "pixi.js": "^8.23.0"
   }
 }

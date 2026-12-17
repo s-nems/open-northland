@@ -71,7 +71,7 @@ Tests use synthetic fixtures created for this project. A test or pull request mu
 original file, decoded asset, extracted text corpus, or other distributable game content.
 
 Documentation screenshots, including the README's, and the menu's backdrop stills under
-`packages/world-view/src/assets/menu-backdrops/`, which the loading screen also shows, may show Open
+`packages/client-shell/src/assets/menu-backdrops/`, which the loading screen also shows, may show Open
 Northland rendering decoded game data. They demonstrate engine compatibility; they are not an asset
 pack, and the underlying artwork remains the property of its rights holders.
 

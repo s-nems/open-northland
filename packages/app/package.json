@@ -32,7 +32,8 @@
     "@open-northland/world": "*",
     "@open-northland/world-view": "*",
     "@pmndrs/detect-gpu": "6.0.34",
-    "flag-icons": "7.7.0"
+    "flag-icons": "7.7.0",
+    "pixi.js": "^8.23.0"
   },
   "devDependencies": {
     "@open-northland/editor": "*",

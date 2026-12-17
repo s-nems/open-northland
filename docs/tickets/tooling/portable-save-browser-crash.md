@@ -22,7 +22,7 @@ passing comparison, not yet a reproducible cause or proof that all exports are s
 ## Scope
 
 Investigate the actual export path in `view/runtime/save-load/controller.ts` and `file-access.ts`,
-then `diag/download.ts` in `packages/world-view`. Reproduce with a disposable persistent profile and a freshly created save;
+then `diag/download.ts` in `packages/client-shell`. Reproduce with a disposable persistent profile and a freshly created save;
 compare a minimal Blob download, a small save, and a later lesson save. Capture browser process exit
 and crash diagnostics. Keep saved data intact and distinguish a browser/automation failure from an
 application failure before changing either. Do not weaken save validation to work around the crash.

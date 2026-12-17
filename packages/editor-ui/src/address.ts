@@ -1,3 +1,8 @@
+// The map model loads ahead of the client shell's address module, so a direct editor load links the
+// editor's stylesheet ahead of the shared HUD stylesheet.
+// biome-ignore assist/source/organizeImports: that load order
+import type { SubMapId } from '@open-northland/data';
+import { MAP_KINDS, readSide, type SideRefusal, STAGES, type StageId } from '@open-northland/editor/model';
 import {
   EDITOR_FIX_PARAM,
   EDITOR_PARAM,
@@ -7,8 +12,6 @@ import {
   type EditorReturn,
   NEW_MAP_PARAMS,
 } from '@open-northland/client-shell/address/editor-address';
-import type { SubMapId } from '@open-northland/data';
-import { MAP_KINDS, readSide, type SideRefusal, STAGES, type StageId } from '@open-northland/editor/model';
 import { heldPicturePlan, holdPicturePlan } from './first-screen/picture/handoff.js';
 import { DEFAULT_GROUND, DEFAULT_SIDE, type NewMapRequest, typedName } from './first-screen/request.js';
 

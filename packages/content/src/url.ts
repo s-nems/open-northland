@@ -3,7 +3,8 @@ declare const __CONTENT_PREFIX__: string;
 /**
  * The served prefix of generated content: `/c/<hash>` in a production build, whose hash covers the
  * bytes of the content tree it was built against, and empty at the dev server, in tests and in a
- * build without content, which serve the tree at bare paths. `build/content-hash.ts` owns the shape.
+ * build without content, which serve the tree at bare paths. The app's `build/content-hash.ts` owns
+ * the shape.
  */
 export const CONTENT_PREFIX = typeof __CONTENT_PREFIX__ === 'string' ? __CONTENT_PREFIX__ : '';
 

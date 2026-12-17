@@ -6,7 +6,7 @@ import { loadRealContent } from '../src/real-content.js';
  * `loadRealContent` validates the served `content/ir.json` into a sim `ContentSet`. The degrade +
  * malformed paths run here unconditionally over synthetic responses (the "must still boot/test
  * without decoded bytes" stance); the memoization check over the real IR lives in the real-content
- * suite (`test/real-content/catalog/real-content-loader.test.ts`).
+ * suite (`test/real-content/catalog/real-content-loader.test.ts` of `packages/app`).
  */
 
 /** An empty IR document carrying every lane, as the pipeline writes it. */
