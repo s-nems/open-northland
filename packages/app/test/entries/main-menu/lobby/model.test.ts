@@ -27,6 +27,7 @@ import {
 /** `TRIBE_TYPE_HUMAN_*` codes the rosters below name. */
 const VIKING = 1;
 const SARACEN = 4;
+const SKIRMISH = [MAP_TYPE.MULTI_PLAYER_FREE];
 
 function slot(player: number, over: Partial<MapsIndexPlayerSlot> = {}): MapsIndexPlayerSlot {
   return {
@@ -46,11 +47,11 @@ function slot(player: number, over: Partial<MapsIndexPlayerSlot> = {}): MapsInde
 describe('initialLobbyState', () => {
   it('pre-seats the first claimable listed slot, skipping hidden ones', () => {
     const players = [slot(0, { claimable: true, hidden: true }), slot(1), slot(2, { claimable: true })];
-    expect(initialLobbyState(players).seat).toBe(2);
+    expect(initialLobbyState(players, SKIRMISH).seat).toBe(2);
   });
 
   it('leaves an all-AI roster seatless', () => {
-    expect(initialLobbyState([slot(0), slot(1)]).seat).toBeNull();
+    expect(initialLobbyState([slot(0), slot(1)], SKIRMISH).seat).toBeNull();
   });
 });
 
@@ -80,13 +81,13 @@ describe('lobbySlotRows', () => {
   ];
 
   it('classifies the claimed seat, locked scenario slots and open seats; hidden slots drop', () => {
-    const rows = lobbySlotRows(players, initialLobbyState(players));
+    const rows = lobbySlotRows(players, initialLobbyState(players, SKIRMISH));
     expect(rows.map((row) => row.kind)).toEqual(['yours', 'scenario', 'open']);
     expect(rows.map((row) => row.slot.player)).toEqual([0, 1, 2]);
   });
 
   it('reflects colour picks and vacant-mode toggles', () => {
-    let state = initialLobbyState(players);
+    let state = initialLobbyState(players, SKIRMISH);
     const recoloured = setSlotColor(state, 1, 7);
     if (recoloured === null) throw new Error('expected a free colour');
     state = setVacantMode(recoloured, 2, 'idle');
@@ -97,7 +98,7 @@ describe('lobbySlotRows', () => {
 
   it('offers a civilization pick on every civilization seat and none on a monster seat', () => {
     const roster = [...players, slot(4, { tribeId: WEREWOLF_TRIBE })];
-    const rows = lobbySlotRows(roster, setSlotTribe(initialLobbyState(roster), 1, SARACEN));
+    const rows = lobbySlotRows(roster, setSlotTribe(initialLobbyState(roster, SKIRMISH), 1, SARACEN));
     expect(rows.map((row) => row.offersTribe)).toEqual([true, true, true, false]);
     expect(rows.map((row) => row.tribe)).toEqual([VIKING, SARACEN, VIKING, WEREWOLF_TRIBE]);
   });
@@ -206,7 +207,7 @@ describe('lobbySession', () => {
     // An all-AI roster offers nothing to claim, so Start is not gated on one; the launched game plays
     // the fallback seat, and the descriptor has to say so or it would not survive its own URL. The
     // map's own computer seat (slot 2) plays regardless.
-    const state = initialRosterState(players);
+    const state = initialRosterState(players, SKIRMISH);
     const session = lobbySession('zatoka', state, players, OPTIONS, SEED);
     expect(session.localSeat).toBe(0);
     expect(session.seats.map((seat) => seat.mode)).toEqual(['human', 'idle', 'map-ai']);
@@ -214,14 +215,14 @@ describe('lobbySession', () => {
   });
 
   it('plays the claimed seat as the person and never lists it as AI', () => {
-    const state = claimSeat(initialRosterState(players), 1);
+    const state = claimSeat(initialRosterState(players, SKIRMISH), 1);
     const session = lobbySession('zatoka', state, players, OPTIONS, SEED);
     expect(session.localSeat).toBe(1);
     expect(session.seats.map((seat) => seat.mode)).toEqual(['computer', 'human', 'map-ai']);
   });
 
   it('keeps every slot eligible for AI behind a spectator seat', () => {
-    let state = claimSeat(initialRosterState(players), OBSERVER_SEAT);
+    let state = claimSeat(initialRosterState(players, SKIRMISH), OBSERVER_SEAT);
     state = setVacantMode(state, 0, 'computer');
     state = setVacantMode(state, 1, 'computer');
     expect(lobbySession('zatoka', state, players, OPTIONS, SEED).localSeat).toBe(OBSERVER_SEAT);
@@ -230,7 +231,7 @@ describe('lobbySession', () => {
 
   it('lets a claimable authored-ai slot auto-play until it is toggled to idle', () => {
     const lobby = [slot(0, { claimable: true, type: 'human' }), slot(1, { claimable: true })];
-    let state = claimSeat(initialRosterState(lobby), 0);
+    let state = claimSeat(initialRosterState(lobby, SKIRMISH), 0);
     expect(lobbySession('zatoka', state, lobby, OPTIONS, SEED).seats[1]?.mode).toBe('computer');
     state = setVacantMode(state, 1, 'idle');
     expect(computerSeatsOfLobby(state, lobby)).toEqual([]);
@@ -243,7 +244,7 @@ describe('lobbySession', () => {
       slot(0, { claimable: true, type: 'human' }),
       slot(1, { claimable: true, aiAllowed: false, noneAllowed: true }),
     ];
-    const state = setVacantMode(claimSeat(initialRosterState(lobby), 0), 1, 'computer');
+    const state = setVacantMode(claimSeat(initialRosterState(lobby, SKIRMISH), 0), 1, 'computer');
     expect(computerSeatsOfLobby(state, lobby)).toEqual([]);
   });
 
@@ -254,7 +255,7 @@ describe('lobbySession', () => {
       slot(2, { claimable: true, noneAllowed: false }),
       slot(3, { claimable: false, noneAllowed: true }),
     ];
-    let state = claimSeat(initialRosterState(lobby), 0);
+    let state = claimSeat(initialRosterState(lobby, SKIRMISH), 0);
     for (const player of [1, 2, 3]) state = setVacantMode(state, player, 'absent');
     const session = lobbySession('zatoka', state, lobby, OPTIONS, SEED);
     expect(session.seats.map((seat) => seat.mode)).toEqual(['human', 'absent', 'computer', 'map-ai']);
@@ -266,7 +267,7 @@ describe('lobbySession', () => {
 
   it('leaves authored closed seats absent even if a stale selection names them', () => {
     const lobby = [...players, slot(3, { type: 'none' })];
-    const state = claimSeat(initialRosterState(lobby), 0);
+    const state = claimSeat(initialRosterState(lobby, SKIRMISH), 0);
     const session = lobbySession('zatoka', state, lobby, OPTIONS, SEED);
     expect(session.seats.map((seat) => seat.mode)).toEqual(['human', 'computer', 'map-ai', 'absent']);
     const entry = new URLSearchParams(lobbyStartEntry('zatoka', state, lobby, OPTIONS, SEED));
@@ -275,13 +276,25 @@ describe('lobbySession', () => {
   });
 
   it('carries a recoloured slot and leaves an authored colour alone', () => {
-    const recoloured = setSlotColor(claimSeat(initialRosterState(players), 0), 2, 3);
+    const recoloured = setSlotColor(claimSeat(initialRosterState(players, SKIRMISH), 0), 2, 3);
     expect(recoloured).not.toBeNull();
-    const session = lobbySession('zatoka', recoloured ?? initialRosterState(players), players, OPTIONS, SEED);
+    const session = lobbySession(
+      'zatoka',
+      recoloured ?? initialRosterState(players, SKIRMISH),
+      players,
+      OPTIONS,
+      SEED,
+    );
     expect(session.seats.map((seat) => seat.color)).toEqual([7, 4, 3]);
     expect(
       new URLSearchParams(
-        lobbyStartEntry('zatoka', recoloured ?? initialRosterState(players), players, OPTIONS, SEED),
+        lobbyStartEntry(
+          'zatoka',
+          recoloured ?? initialRosterState(players, SKIRMISH),
+          players,
+          OPTIONS,
+          SEED,
+        ),
       ).get('colors'),
     ).toBe('2:3');
   });
@@ -291,7 +304,7 @@ describe('a start from the editor', () => {
   const players = [slot(0, { claimable: true, type: 'human' }), slot(1)];
   const back = { mapId: 'zatoka', stage: 'rules', subMap: null };
   const startOn = (mapId: string): string =>
-    lobbyStartEntry(mapId, claimSeat(initialRosterState(players), 0), players, OPTIONS, SEED);
+    lobbyStartEntry(mapId, claimSeat(initialRosterState(players, SKIRMISH), 0), players, OPTIONS, SEED);
 
   it('leads the match on the edited map back to the editor, and plays the same session', () => {
     const entry = new URLSearchParams(startLeadingBack(startOn('zatoka'), 'zatoka', back).slice(1));
@@ -313,7 +326,7 @@ describe('lobby civilization picks', () => {
   ];
 
   it('carries a chosen civilization from the lobby to the launched session', () => {
-    const state = setSlotTribe(initialLobbyState(players), 1, SARACEN);
+    const state = setSlotTribe(initialLobbyState(players, SKIRMISH), 1, SARACEN);
     const session = lobbySession('zatoka', state, players, OPTIONS, SEED);
     expect(session.seats.map((seat) => seat.tribe)).toEqual([undefined, SARACEN, undefined]);
     const entry = new URLSearchParams(lobbyStartEntry('zatoka', state, players, OPTIONS, SEED));
@@ -322,7 +335,7 @@ describe('lobby civilization picks', () => {
   });
 
   it('writes no `?tribes=` while every seat keeps the map’s civilization', () => {
-    const state = setSlotTribe(initialLobbyState(players), 1, VIKING);
+    const state = setSlotTribe(initialLobbyState(players, SKIRMISH), 1, VIKING);
     expect(lobbySession('zatoka', state, players, OPTIONS, SEED).seats.some((seat) => 'tribe' in seat)).toBe(
       false,
     );
@@ -332,7 +345,7 @@ describe('lobby civilization picks', () => {
   });
 
   it('keeps a monster seat its own tribe whatever the state holds', () => {
-    const state = setSlotTribe(initialLobbyState(players), 2, SARACEN);
+    const state = setSlotTribe(initialLobbyState(players, SKIRMISH), 2, SARACEN);
     expect(lobbySession('zatoka', state, players, OPTIONS, SEED).seats[2]?.tribe).toBeUndefined();
   });
 });
@@ -348,7 +361,7 @@ describe('lobby computer levels', () => {
   ];
 
   it("offers a level on a free seat handed to the computer and on the map's own computer seat, hard until picked, never on a scripted camp", () => {
-    const state = initialLobbyState(players);
+    const state = initialLobbyState(players, SKIRMISH);
     // Seat 1 plays as computer, seat 2 is a monster tribe, seat 3 is the map's own computer seat, and
     // Seat 4 is a reserved camp; selectable seat 5 defaults to Computer despite its authored disable.
     expect(lobbySlotRows(players, state).map((row) => row.difficulty)).toEqual([
@@ -363,7 +376,11 @@ describe('lobby computer levels', () => {
   });
 
   it('carries the picked levels from the lobby to the launched session', () => {
-    const state = setSlotDifficulty(setSlotDifficulty(initialLobbyState(players), 1, 'easy'), 3, 'medium');
+    const state = setSlotDifficulty(
+      setSlotDifficulty(initialLobbyState(players, SKIRMISH), 1, 'easy'),
+      3,
+      'medium',
+    );
     const session = lobbySession('zatoka', state, players, OPTIONS, SEED);
     expect(session.seats.map((seat) => seat.difficulty)).toEqual([
       undefined,
@@ -382,7 +399,7 @@ describe('lobby computer levels', () => {
 describe('lobbyStartEntry', () => {
   it('carries the map, the roster choices and explicit game options', () => {
     const players = [slot(0, { claimable: true, type: 'human' }), slot(1, { claimable: true })];
-    const state = initialLobbyState(players);
+    const state = initialLobbyState(players, SKIRMISH);
     const params = new URLSearchParams(
       lobbyStartEntry(
         'zatoka',
@@ -412,11 +429,11 @@ describe('lobbyStartEntry', () => {
     // offered seats alone, and the session still plays them.
     const forteca = [...players, slot(2), slot(6, { hidden: true })];
     const entry = new URLSearchParams(
-      lobbyStartEntry('forteca', initialLobbyState(forteca), forteca, OPTIONS, SEED),
+      lobbyStartEntry('forteca', initialLobbyState(forteca, SKIRMISH), forteca, OPTIONS, SEED),
     );
     expect(entry.get('computer')).toBe('1');
     expect(
-      lobbySession('forteca', initialLobbyState(forteca), forteca, OPTIONS, SEED).seats.map(
+      lobbySession('forteca', initialLobbyState(forteca, SKIRMISH), forteca, OPTIONS, SEED).seats.map(
         (seat) => seat.mode,
       ),
     ).toEqual(['human', 'computer', 'map-ai', 'map-ai']);
@@ -432,7 +449,7 @@ describe('lobbyStartEntry', () => {
 
   it('writes the needs and weather defaults explicitly, so a carried choice cannot leak into the next map', () => {
     const players = [slot(0, { claimable: true, type: 'human' })];
-    const entry = lobbyStartEntry('zatoka', initialLobbyState(players), players, OPTIONS, SEED);
+    const entry = lobbyStartEntry('zatoka', initialLobbyState(players, SKIRMISH), players, OPTIONS, SEED);
     expect(new URLSearchParams(entry).get('needs')).toBe('on');
     expect(new URLSearchParams(entry).get('weathermode')).toBe('winter');
   });
@@ -441,7 +458,7 @@ describe('lobbyStartEntry', () => {
 it('round-trips each offered control mode without changing the human or locked computer', () => {
   const players = [slot(0, { type: 'human', claimable: true }), slot(1, { claimable: true }), slot(2)];
   for (const mode of ['computer', 'idle', 'absent'] as const) {
-    const state = setVacantMode(initialLobbyState(players), 1, mode);
+    const state = setVacantMode(initialLobbyState(players, SKIRMISH), 1, mode);
     const session = lobbySession('synthetic', state, players, OPTIONS, SEED);
     expect(session.seats.map((seat) => seat.mode)).toEqual(['human', mode, 'map-ai']);
     expect(

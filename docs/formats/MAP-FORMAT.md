@@ -503,7 +503,7 @@ The lobby reads `control` and the seat's `offers` row (`mapSlotEligibility`,
 | a person may take it | not closed and the row offers `human`; or no row and `control: 'human'` |
 | the machine is allowed | the row offers `computer`, or there is no row |
 | reserved for the map's computer („AI mapy”) | no person may take it, not closed, machine allowed. The engine's computer player plays it, plus its `computer` plan if any |
-| an untaken person's seat is computer-played („Komputer”) | `control: 'computer'` and machine allowed. Else it idles in a room; the single-player lobby fills it with the computer when the machine is allowed |
+| an untaken person's seat is computer-played („Komputer”) | `control: 'computer'` and machine allowed. Else it idles; only the single-player lobby of a multiplayer map fills it with the computer when the machine is allowed |
 
 The editor's control choices:
 

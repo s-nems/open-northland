@@ -39,7 +39,7 @@ export function mapSelectScreen(
       // targetSearch carries the sticky menu params (lang, sound, ...).
       if (item.kind === 'scene') launch(targetSearch(`?scene=${encodeURIComponent(item.id)}`));
       else if (item.tutorialStep !== undefined) {
-        const state = initialLobbyState(item.players);
+        const state = initialLobbyState(item.players, item.types);
         const options = localLobbyOptions(new URLSearchParams(window.location.search), item.types);
         // The ore richness the lobby would start at, which the game menu counts as the map's standard.
         options.oreYield ??= mapOreYield(item.roomDefaults);

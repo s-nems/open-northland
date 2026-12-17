@@ -1,4 +1,4 @@
-import { isCivilizationTribe, type MapsIndexPlayerSlot } from '@open-northland/data';
+import { isCivilizationTribe, isMultiplayerMapType, type MapsIndexPlayerSlot } from '@open-northland/data';
 import type { ComputerDifficulty, LocalSeat } from '@open-northland/lockstep';
 import { isReservedMapAiSeat } from '@open-northland/world/game/match/session-url';
 
@@ -34,10 +34,13 @@ export function startingDifficulty(slot: MapPlayerSlot): ComputerDifficulty {
   return isReservedMapAiSeat(slot) ? MAP_COMPUTER_DIFFICULTY : DEFAULT_COMPUTER_DIFFICULTY;
 }
 
-/** The single-player lobby fills every open seat the map lets the computer take with the computer. */
-function localVacantMode(slot: MapPlayerSlot): VacantMode {
+/** The single-player lobby fills every open seat a multiplayer map lets the computer take with the
+ *  computer. On any other map a free seat belongs to the map's script and stays as authored: a computer
+ *  would run what the script holds still, such as opening the seat's gates. Original behavior, unconfirmed
+ *  against the running original: in single player no AI runs a human-type seat. */
+function localVacantMode(slot: MapPlayerSlot, multiplayer: boolean): VacantMode {
   const authored = authoredVacantMode(slot);
-  return authored === 'idle' && slot.claimable && slot.aiAllowed ? 'computer' : authored;
+  return multiplayer && authored === 'idle' && slot.claimable && slot.aiAllowed ? 'computer' : authored;
 }
 
 /** What the lobby lets a person claim, which is what the session then plays. */
@@ -97,12 +100,17 @@ export interface RosterState {
   readonly difficulties: ReadonlyMap<number, ComputerDifficulty>;
 }
 
-export function initialRosterState(players: readonly MapPlayerSlot[]): RosterState {
+/** The roster a local lobby opens a map of `mapTypes` with, nobody seated yet. */
+export function initialRosterState(
+  players: readonly MapPlayerSlot[],
+  mapTypes: readonly number[],
+): RosterState {
+  const multiplayer = isMultiplayerMapType(mapTypes);
   return {
     seat: null,
     colors: new Map(players.map((p) => [p.player, p.colorId])),
     tribes: new Map(players.map((p) => [p.player, p.tribeId])),
-    vacantModes: new Map(players.map((p) => [p.player, localVacantMode(p)])),
+    vacantModes: new Map(players.map((p) => [p.player, localVacantMode(p, multiplayer)])),
     difficulties: new Map(),
   };
 }

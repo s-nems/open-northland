@@ -1,3 +1,4 @@
+import { MAP_TYPE } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   claimSeat,
@@ -9,6 +10,8 @@ import {
   vacantOffers,
   wearerOf,
 } from '../../../../src/entries/main-menu/lobby/roster-state.js';
+
+const SKIRMISH = [MAP_TYPE.MULTI_PLAYER_FREE];
 
 describe('roster state', () => {
   const players = [
@@ -47,15 +50,22 @@ describe('roster state', () => {
     },
   ] as const;
 
-  it('hands every free seat the map allows to the computer until it is toggled to idle', () => {
-    let state = claimSeat(initialRosterState(players), 0);
+  it('hands every free seat a multiplayer map allows to the computer until it is toggled to idle', () => {
+    let state = claimSeat(initialRosterState(players, SKIRMISH), 0);
     expect(computerSeats(state, players)).toEqual([1]);
     state = setVacantMode(state, 1, 'idle');
     expect(computerSeats(state, players)).toEqual([]);
   });
 
+  it('leaves the free seats of a story map to its script until the person hands one to the computer', () => {
+    let state = claimSeat(initialRosterState(players, [MAP_TYPE.SINGLE_PLAYER_FREE]), 0);
+    expect(computerSeats(state, players)).toEqual([]);
+    state = setVacantMode(state, 1, 'computer');
+    expect(computerSeats(state, players)).toEqual([1]);
+  });
+
   it('rejects a colour another slot wears and accepts re-picking your own', () => {
-    const state = initialRosterState(players);
+    const state = initialRosterState(players, SKIRMISH);
     expect(setSlotColor(state, 0, 4)).toBeNull(); // slot 1 wears green
     expect(setSlotColor(state, 0, 7)).not.toBeNull(); // own colour, no-op accepted
   });
@@ -85,8 +95,8 @@ describe('roster state', () => {
   it('keeps closed authored seats out of the selectable modes', () => {
     const closed = { ...players[2], type: 'none' as const };
     expect(vacantOffers(closed)).toEqual(['absent']);
-    expect(initialRosterState([closed]).vacantModes.get(2)).toBe('absent');
-    expect(computerSeats(initialRosterState([closed]), [closed])).toEqual([]);
+    expect(initialRosterState([closed], SKIRMISH).vacantModes.get(2)).toBe('absent');
+    expect(computerSeats(initialRosterState([closed], SKIRMISH), [closed])).toEqual([]);
   });
 
   it('keeps authored duplicate colours pickable for their own slot and blocks new duplicates', () => {
@@ -127,7 +137,7 @@ describe('roster state', () => {
         hasComputerControl: true,
       },
     ] as const;
-    const state = initialRosterState(dupes);
+    const state = initialRosterState(dupes, SKIRMISH);
     expect(wearerOf(state, 1, 0)).toBe(0); // slot 0 also wears blue…
     expect(setSlotColor(state, 1, 0)).not.toBeNull(); // …but re-picking your own blue is a no-op accept
     expect(setSlotColor(state, 2, 0)).toBeNull(); // a third slot cannot newly join the duplicate

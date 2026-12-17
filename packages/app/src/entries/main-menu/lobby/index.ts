@@ -146,7 +146,7 @@ export function lobbyScreen(
     lineup = mapItemLineup(played, players);
     stance = seatStanceReader(played.relations);
     pickerSlot = null;
-    update(rosters.get(rosterKey()) ?? initialLobbyState(players));
+    update(rosters.get(rosterKey()) ?? initialLobbyState(players, played.types));
   });
   const optionsCard = lobbyOptionsCard(options, isMultiplayerMapType(item.types), {
     modePanel,
@@ -161,7 +161,7 @@ export function lobbyScreen(
   section.append(head, body);
 
   // Roster state is kept per map and mode, so a switch and back keeps the seats.
-  let state = rosters.get(rosterKey()) ?? initialLobbyState(players);
+  let state = rosters.get(rosterKey()) ?? initialLobbyState(players, played.types);
   rosters.set(rosterKey(), state);
   let pickerSlot: number | null = null;
   /** Focus key restored after the next re-render when the focused control goes away. */

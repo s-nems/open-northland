@@ -134,8 +134,11 @@ export function localLobbyOptions(params: URLSearchParams, mapTypes: readonly nu
 }
 
 /** A fresh lobby pre-seats the player in the first claimable listed slot; all-AI maps stay seatless. */
-export function initialLobbyState(players: readonly MapPlayerSlot[]): RosterState {
-  const state = initialRosterState(players);
+export function initialLobbyState(
+  players: readonly MapPlayerSlot[],
+  mapTypes: readonly number[],
+): RosterState {
+  const state = initialRosterState(players, mapTypes);
   const first = players.find((slot) => slot.claimable && !slot.hidden);
   return first === undefined ? state : claimSeat(state, first.player);
 }
