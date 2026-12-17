@@ -235,4 +235,14 @@ describe('autosave', () => {
     await settle();
     expect(f.saveGame).toHaveBeenCalledTimes(1);
   });
+
+  it('saves right after a film that refused it while it was starting', async () => {
+    const f = fixture();
+    f.saveGame.mockResolvedValueOnce({ kind: 'refused' } as never);
+    f.autosave.update(FIVE_MINUTES, every(5));
+    await vi.waitFor(() => expect(f.saveGame).toHaveBeenCalledTimes(1));
+    await settle();
+    f.autosave.update(FIVE_MINUTES + 1, every(5));
+    await vi.waitFor(() => expect(f.saveGame).toHaveBeenCalledTimes(2));
+  });
 });

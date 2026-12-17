@@ -73,6 +73,8 @@ export interface FrameLoopDeps {
   readonly deps: GameViewDeps;
   readonly suspended?: () => boolean;
   readonly fpsLimit: FpsLimit;
+  /** The frame's events with the sounds of the map's rules due now; see `ScriptSounds`. */
+  readonly withScriptSounds: (events: readonly SimEvent[]) => readonly SimEvent[];
   /** The viewer's fog this frame draws through; null is fog off or a whole-map spectator. */
   readonly fogView: () => FogView | null;
   /** The other views whose memories advance while not drawn (`rememberedFog`). */
@@ -417,10 +419,11 @@ export function startFrameLoop(loop: FrameLoopDeps): RafLoop {
     // Presentation only: a fight in the fog must neither splatter blood nor ring audible clangs. Event
     // `at` coords are half-cell nodes. The entry's `onEvents` above keeps the unfiltered list, since a
     // fogged tree felled by an enemy must still hand over its static sprite.
+    const shownEvents = loop.withScriptSounds(frameEvents);
     const presentEvents =
       fogView === null
-        ? frameEvents
-        : frameEvents.filter(
+        ? shownEvents
+        : shownEvents.filter(
             (ev) => !('at' in ev) || ev.at === null || fogGates.seesNode(ev.at.hx, ev.at.hy),
           );
     toolPanel.controller.update(hudModelFor(snap), peaceHoldsUntilTickOf(snap));

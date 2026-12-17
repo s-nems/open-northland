@@ -1,6 +1,6 @@
 import { inertOthers } from '@open-northland/ui/confirm';
 import { createFloatingWindow, type FloatingBox, type FrameSize } from '@open-northland/ui/floating-window';
-import { FIELD_KEYS_ATTRIBUTE } from '@open-northland/ui/hotkeys';
+import { EVERY_FIELD_KEY, FIELD_KEYS_ATTRIBUTE } from '@open-northland/ui/hotkeys';
 import { createHudPlane } from '@open-northland/ui/root';
 
 /** Full size fills the game window (never the screen); a window can be dragged, sized and closed. */
@@ -114,7 +114,7 @@ export function createFilmStage(spec: FilmStageSpec): FilmStage {
   // A click on the picture focuses the film, not the page, so its keys stay out of the menu and game.
   root.tabIndex = -1;
   // Keys pressed with focus in the film are the film's, whatever the game binds them to.
-  root.setAttribute(FIELD_KEYS_ATTRIBUTE, '');
+  root.setAttribute(FIELD_KEYS_ATTRIBUTE, EVERY_FIELD_KEY);
   root.style.setProperty('--film-aspect', String(aspect));
   const apply = (): void => {
     const full = size === 'full';

@@ -202,6 +202,7 @@ import { createScriptMarkers } from '../script/markers.js';
 import { heardMusic, type MapSoundtrack, onceMusic } from '../script/music.js';
 import { mountScriptNotices } from '../script/notices.js';
 import { createScriptPresentation } from '../script/presentation.js';
+import { createScriptSounds } from '../script/sounds.js';
 import { installSpectatorKeys } from '../spectator-keys.js';
 import { createShortfallLook } from '../speed-shortfall.js';
 import { type ControlGroupMembers, isControlGroupMember } from '../unit-controls/control-groups.js';
@@ -1174,6 +1175,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     const modeTitle = deps.modeTitle ?? null;
     if (modeTitle !== null)
       toolPanel.controller.setModeMark(formatMessage(messages().hud.modeMark, { mode: modeTitle }));
+    const scriptSounds = createScriptSounds();
     let presentation: ReturnType<typeof createScriptPresentation> | null = null;
     const subMissions = createSubMissions({
       host,
@@ -1209,6 +1211,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       presentation: (events) => {
         presentation?.onEvents(events);
         notices.onEvents(events);
+        scriptSounds.onEvents(events);
       },
     });
 
@@ -1866,6 +1869,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       },
       suspended: () => subMissions.isPending() || campaign?.isPending() === true || films.holding(),
       fpsLimit: liveSettings.settings.current().fpsLimit,
+      withScriptSounds: scriptSounds.heard,
       fogView: fogViewOf,
       rememberedFog: rememberedFogOf,
       viewer,

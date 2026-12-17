@@ -234,7 +234,7 @@ describe('a film in „Pliki”', () => {
     const place = {
       kind: 'page',
       subMap: 's99',
-      page: 'p1',
+      page: 'pg99',
       lead: 'pol',
       at: 0,
       adds: true,
@@ -245,7 +245,7 @@ describe('a film in „Pliki”', () => {
       jobs.start(file, {
         kind: 'add',
         place,
-        aim: { page: { id: 'p1', label: 'x', layout: [] }, held: null },
+        aim: { page: { id: 'pg99', label: 'x', layout: [] }, held: null },
       });
     slow.settle(film(5000));
     await settled();

@@ -36,6 +36,8 @@ export function createAutosave(
       const name = missing ?? oldest?.id;
       if (name === undefined) return;
       const outcome = await session.saveGame(name);
+      // A film took the world meanwhile: the save is due again once `update` runs after it.
+      if (outcome.kind === 'refused') due = lastTick;
       // A lowered count drops the slots past it only once a fresh autosave stands in their place.
       if (outcome.kind !== 'saved') return;
       const beyond = allIds.slice(kept).filter((id) => slots.some((slot) => slot.id === id));

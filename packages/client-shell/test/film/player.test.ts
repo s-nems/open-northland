@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { DEFAULT_VOLUMES, volumeGain } from '@open-northland/audio';
 import { messages } from '@open-northland/i18n';
+import { isFieldKey } from '@open-northland/ui/hotkeys';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FilmSource } from '../../src/film/media.js';
 import { type FilmEnd, type FilmSpec, playFilm } from '../../src/film/player.js';
@@ -343,7 +344,14 @@ describe('the film keyboard', () => {
 
   it('marks a window as keeping the keys pressed in it, and closes it on Escape from inside', async () => {
     const done = play({ size: 'window' });
-    expect(film().hasAttribute('data-field-keys')).toBe(true);
+    // Its seek bar too, though a slider elsewhere leaves the game the keys that do not move it.
+    const kept: boolean[] = [];
+    const hear = (event: KeyboardEvent): void => void kept.push(isFieldKey(event));
+    window.addEventListener('keydown', hear, { capture: true });
+    for (const target of [film(), film().querySelector<HTMLElement>('.on-film__seek-range')])
+      for (const name of ['Tab', 'p']) if (target !== null) key(target, name);
+    window.removeEventListener('keydown', hear, { capture: true });
+    expect(kept).toEqual([true, true, true, true]);
     key(film(), 'Escape');
     expect(await done).toBe('skipped');
   });

@@ -10,6 +10,12 @@ import {
 /** Marks a control whose focused descendants keep their keys, as a dropdown's open list does. */
 export const FIELD_KEYS_ATTRIBUTE = 'data-field-keys';
 
+/** The value of {@link FIELD_KEYS_ATTRIBUTE} on a part whose sliders keep every key too, as a window
+ *  with keys of its own does. */
+export const EVERY_FIELD_KEY = 'every';
+const keepsEveryKey = (target: EventTarget): boolean =>
+  target instanceof HTMLElement && target.closest(`[${FIELD_KEYS_ATTRIBUTE}="${EVERY_FIELD_KEY}"]`) !== null;
+
 /** A slider types nothing: it keeps only the keys that move it, which it reads by what they type, so
  *  a numpad arrow with NumLock off moves it too. */
 const SLIDER_TYPE = 'range';
@@ -67,9 +73,9 @@ function inputIgnoresArrow(input: HTMLInputElement, code: string): boolean {
 
 /** True when the focused control keeps this keydown. No field types an F-key, so an F-row press stays
  *  the game's even from inside one, and an arrow the field cannot use stays the game's too. A slider
- *  keeps the keys that move it and no other. */
+ *  keeps the keys that move it and no other, but every key in a part marked {@link EVERY_FIELD_KEY}. */
 export const isFieldKey = (e: KeyboardEvent): boolean =>
-  e.target instanceof HTMLInputElement && e.target.type === SLIDER_TYPE
+  e.target instanceof HTMLInputElement && e.target.type === SLIDER_TYPE && !keepsEveryKey(e.target)
     ? SLIDER_KEYS.has(e.key)
     : isTypingTarget(e.target) &&
       !isFunctionKeyCode(e.code) &&
