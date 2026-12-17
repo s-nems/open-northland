@@ -510,6 +510,47 @@
   transform: none;
 }
 
+/* The selected mission's own options, in the column's small type: a row each, past a few of them
+   scrolled, so the mission list keeps its room. */
+.campaign-screen__side:has(.main-menu__map-options:not([hidden])) .campaign-screen__missions:has(li + li) {
+  min-height: calc(var(--u) * 64);
+}
+
+.campaign-screen .main-menu__map-options {
+  flex: none;
+  gap: calc(var(--u) * 6);
+  padding: calc(var(--u) * 8) calc(var(--u) * 10);
+}
+
+.campaign-screen .main-menu__map-options .main-menu__mode-panel-title {
+  font-size: calc(var(--u) * 12);
+}
+
+.campaign-screen .main-menu__map-options-rows {
+  gap: calc(var(--u) * 5);
+  max-height: calc(var(--u) * 132);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.campaign-screen .main-menu__map-options-row {
+  gap: calc(var(--u) * 8);
+  font-size: calc(var(--u) * 13);
+}
+
+.campaign-screen .main-menu__map-options-row > :is(span, .main-menu__dropdown) {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: inherit;
+}
+
+.campaign-screen .main-menu__map-options .main-menu__dropdown-btn {
+  width: 100%;
+  min-width: 0;
+  padding: calc(var(--u) * 4) calc(var(--u) * 8);
+  font-size: calc(var(--u) * 13);
+}
+
 /* The game settings (lobby/options-card.ts, entry only): one row in the panel's own style above Start,
    opening the shared settings window. */
 .campaign-screen .main-menu__rules-entry {

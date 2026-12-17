@@ -104,6 +104,49 @@ describe('campaign tab', () => {
     expect(launch).toHaveBeenCalledTimes(2);
   });
 
+  it('offers the options of the selected mission and starts it at what was picked', async () => {
+    const campaigns = { version: INDEX_VERSION, campaigns: [campaignFixture()] };
+    const choice = (value: number, eng: string) => ({ value, title: { eng } });
+    const maps = [
+      {
+        id: 'first',
+        fingerprint: '0'.repeat(64),
+        provenance: { kind: 'mod', folder: 'first' },
+        name: { eng: 'First' },
+        minimap: false,
+        options: [
+          {
+            counter: 'ct1',
+            initial: 1,
+            title: { eng: 'Guards' },
+            choices: [choice(1, 'one'), choice(5, 'five')],
+          },
+        ],
+      },
+    ];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async (url: string | URL) =>
+          new Response(JSON.stringify(String(url).includes('maps-index') ? maps : campaigns), {
+            status: 200,
+          }),
+      ),
+    );
+    const { root, launch } = await mount();
+    const panel = q(root, '.main-menu__map-options');
+    await vi.waitFor(() => expect(panel.hidden).toBe(false));
+    const started = () => {
+      q<HTMLButtonElement>(root, '.campaign-screen__start').click();
+      return new URLSearchParams(launch.mock.lastCall?.[0]).get('options');
+    };
+    expect(started()).toBe('ct1:1');
+    [...panel.querySelectorAll<HTMLElement>('[role="option"]')]
+      .find((row) => row.textContent === 'five')
+      ?.click();
+    expect(started()).toBe('ct1:5');
+  });
+
   it('does not launch while a question is open', async () => {
     const { root, launch } = await mount();
     q<HTMLButtonElement>(root, '.campaign-screen__skip').click();

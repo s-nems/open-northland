@@ -1,9 +1,13 @@
 import { replaceEntryUrl } from '@open-northland/client-shell/page/navigation-guard';
 import { missionTargetSearch } from '@open-northland/client-shell/target-search';
-import type { Campaign, MapTextLanguage } from '@open-northland/data';
+import { loadMapList } from '@open-northland/content/map/maps-index';
+import { mapItem } from '@open-northland/content/map-source/listing';
+import type { Campaign, MapsIndexEntry, MapTextLanguage } from '@open-northland/data';
 import { currentLocale, mapTextLanguage, messages } from '@open-northland/i18n';
+import type { MapOptionChoices } from '@open-northland/lockstep';
 import { createSystemConfirm, type SystemConfirmCopy } from '@open-northland/ui/confirm';
 import { createHudPlane } from '@open-northland/ui/root';
+import { initialMapOptions } from '@open-northland/world/game/match/map-options';
 import { CAMPAIGN_ORE_YIELD } from '@open-northland/world/game/match/session-rules';
 import { loadCampaigns } from '../../../campaign/catalog.js';
 import { campaignMissionQuery, RECOMMENDED_CAMPAIGN_TRIBE } from '../../../campaign/launch.js';
@@ -25,6 +29,7 @@ import { node } from '../dom.js';
 import { menuHudScale } from '../hud-scale.js';
 import { lobbyRules } from '../lobby/model.js';
 import { lobbyOptionsCard } from '../lobby/options-card.js';
+import { mapOptionsPanel } from '../lobby-controls/map-options.js';
 import type { MountedScreen } from '../model.js';
 import { campaignMap } from './map.js';
 import {
@@ -196,6 +201,23 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
     standardOreYield: () => CAMPAIGN_ORE_YIELD,
     onChange: () => rememberCampaignRules(storage, rules),
   });
+  // The selected mission's own options, which its map's index row lists, and what was picked per mission.
+  let listed: readonly MapsIndexEntry[] = [];
+  const picked = new Map<string, MapOptionChoices>();
+  const missionOptions = mapOptionsPanel((choices) => {
+    if (selected !== undefined) picked.set(selected, choices);
+  });
+  const optionsOf = (mapId: string | undefined) => {
+    const entry = listed.find(({ id }) => id === mapId);
+    if (entry === undefined || current === undefined) return null;
+    return mapItem(entry, campaignLanguage(current, currentLocale()));
+  };
+  const showOptions = (): void =>
+    missionOptions.update(
+      optionsOf(selected),
+      selected === undefined ? undefined : picked.get(selected),
+      busy,
+    );
 
   const setBusy = (next: boolean): void => {
     busy = next;
@@ -296,6 +318,7 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
       const mapId = selected;
       if (mapId === undefined || busy || asking) return;
       const chosen = launchTribe(tribe);
+      const options = initialMapOptions(optionsOf(mapId)?.options ?? [], picked.get(mapId));
       launch(
         missionTargetSearch(
           campaignMissionQuery({
@@ -303,12 +326,13 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
             language,
             rules: lobbyRules(rules),
             ...(chosen === undefined ? {} : { tribe: chosen }),
+            ...(options === undefined ? {} : { options }),
           }),
         ),
       );
     });
 
-    side.append(heading, list, rulesCard.element, start);
+    side.append(heading, list, missionOptions.root, rulesCard.element, start);
     aside.append(side);
     const mapColumn = node('div', 'campaign-screen__map-column');
     mapColumn.append(map.root, tribeChoice.root);
@@ -390,6 +414,7 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
         if (id === mapId && row.parentElement !== null) keepInView(row.parentElement);
       }
       start.disabled = busy;
+      showOptions();
     };
     aside.append(asideFoot);
     const stage = node('div', 'campaign-screen__stage');
@@ -399,6 +424,11 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
     else start.disabled = true;
   };
 
+  void loadMapList().then((maps) => {
+    if (scope.signal.aborted) return;
+    listed = maps;
+    showOptions();
+  });
   void loadCampaigns()
     .then((loaded) => {
       if (scope.signal.aborted) return;
