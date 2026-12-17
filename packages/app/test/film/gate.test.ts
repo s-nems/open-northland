@@ -8,7 +8,7 @@ const TRAVEL: SimEvent = {
   kind: 'missionSubMission',
   transition: { kind: 'start', campaignId: 0, mapId: 2, mission: 1 },
 };
-const PAGE: SimEvent = { kind: 'missionCutscene', mission: 1, page: 3, replay: false };
+const PAGE: SimEvent = { kind: 'missionCutscene', mission: 1, page: 3, replay: false, seat: null };
 const LANDSCAPE: SimEvent = { kind: 'missionLandscapeChanged' };
 const CAMPAIGN_FILM: SimEvent = { kind: 'missionVideo', sequence: 0 };
 

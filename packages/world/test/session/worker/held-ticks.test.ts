@@ -104,7 +104,7 @@ it("leaves a rule's film and opening page out of the ticks it steps behind the r
   const sim = new Simulation({ seed: 1, content: sandboxContent() });
   const { driver, queue } = queuedDriver(sim, () => {
     sim.events.emit({ kind: 'missionFilm', film: 0, seat: null });
-    sim.events.emit({ kind: 'missionCutscene', mission: 0, page: 1, replay: false });
+    sim.events.emit({ kind: 'missionCutscene', mission: 0, page: 1, replay: false, seat: null });
     sim.events.emit({ kind: 'missionLandscapeChanged' });
   });
   let trailing = true;
