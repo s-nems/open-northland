@@ -120,6 +120,14 @@ export interface RefusalParams {
   /** A field that takes a place that stays where it is names place `id`, which follows a group or is
    *  moved by a rule: a computer seat's plan, or for one that follows a group, a line that moves it. */
   'references.placeMoves': OfId;
+  /** A field names the seat its rule runs for, in a rule that runs once. */
+  'references.thisSeatOutside': None;
+  /** Counter, group, place or tribute `id`, which each seat has one of, is named where no player is
+   *  given: by a rule that runs once, a unit of no seat, a place that is one place, or a page. */
+  'references.perSeatOutside': OfId;
+  /** Rule `id`, which runs for each seat, is read as one rule by a condition or a computer plan
+   *  whose every seat it does not run for. */
+  'references.seatRuleAmbiguous': OfId;
   /** A sub-map's script starts its own sub-map. */
   'references.subMapStartsItself': None;
   /** A sub-map's script starts sub-map `id`, whose starts lead back to it. */
@@ -173,6 +181,9 @@ export interface RefusalParams {
   'fit.lobbyOffMultiplayer': None;
   /** A line that permits, discovers or asks of a profession names a weapon (`UNARMED_FIGURE_LINES`). */
   'fit.armedProfessionLine': None;
+  /** The tributes, one for every seat of each a seat has one of, are more than the game's `max`
+   *  slots. */
+  'fit.tooManyTributes': { readonly max: number };
   'assets.missing': OfAsset;
   'assets.wrongLength': OfAsset & { readonly expected: number; readonly found: number };
   /** `found` is the id the file's bytes give. */
@@ -227,6 +238,9 @@ const REFUSAL_REASONS: { readonly [Reason in RefusalReason]: true } = {
   'references.dangling': true,
   'references.wrongKind': true,
   'references.placeMoves': true,
+  'references.thisSeatOutside': true,
+  'references.perSeatOutside': true,
+  'references.seatRuleAmbiguous': true,
   'references.subMapStartsItself': true,
   'references.subMapCycle': true,
   'references.noSeatTribe': true,
@@ -249,6 +263,7 @@ const REFUSAL_REASONS: { readonly [Reason in RefusalReason]: true } = {
   'fit.pageTextTooLong': true,
   'fit.lobbyOffMultiplayer': true,
   'fit.armedProfessionLine': true,
+  'fit.tooManyTributes': true,
   'assets.missing': true,
   'assets.wrongLength': true,
   'assets.wrongHash': true,

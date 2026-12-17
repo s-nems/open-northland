@@ -1,3 +1,4 @@
+import { MISSION_TRIBUTE_SLOTS } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { MAX_PAGE_PARAGRAPHS } from '../../src/lower/page.js';
 import {
@@ -82,5 +83,18 @@ describe('fit stage', () => {
     const far = draft({ script: script({ places, seats: [SEAT] }) });
     expect(refusalsOf(far)).toEqual([]);
     expect(warningsOf(far)).toEqual(['script.placeOffMap @ script places.0']);
+  });
+  it('refuses more tributes, one for every seat of each a seat has one of, than the game has slots', () => {
+    const seats = [SEAT, { ...SEAT, seat: 1, control: 'computer', color: 'red' }];
+    const tributes = (plain: number) => [
+      { id: 'tr0', perSeat: true },
+      ...Array.from({ length: plain }, (_, slot) => ({ id: `tr${slot + 1}` })),
+    ];
+    const refused = (plain: number) =>
+      refusalsOf(draft({ script: script({ seats, tributes: tributes(plain) }) }));
+    expect(refused(MISSION_TRIBUTE_SLOTS - seats.length)).toEqual([]);
+    expect(refused(MISSION_TRIBUTE_SLOTS - seats.length + 1)).toEqual([
+      'fit.tooManyTributes @ script tributes',
+    ]);
   });
 });

@@ -30,7 +30,7 @@ export interface AgentRule {
   /** The time from the rule's switch-on whose time left the objective's first `%t` prints. */
   readonly objectiveCountdown?: ObjectiveCountdown;
   /** The one seat whose mission objectives list the rule; absent, every seat's do. */
-  readonly objectiveSeat?: Seat;
+  readonly objectiveSeat?: Rule['objectiveSeat'];
   readonly skip: boolean;
   readonly require: Rule['require'];
   readonly repeat: AgentRepeat;

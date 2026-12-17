@@ -13,7 +13,6 @@ import { idNumber } from '../ids.js';
 import {
   BAN_ROW_KINDS,
   type Ban,
-  type Group,
   NO_OBJECTIVE,
   PAPER_KIND_CODES,
   type Paper,
@@ -29,11 +28,13 @@ import {
   VICTORY_ROW_KINDS,
 } from '../script/document.js';
 import { movedPlaces } from '../script/places.js';
+import { THIS_SEAT } from '../script/seats.js';
 import type { TextsDocument } from '../texts/document.js';
 import { lowerComputerSeat } from './computer.js';
-import { type LineScope, lowerGoal, lowerResult } from './lines.js';
+import { type LineScope, lowerGoal, lowerResults } from './lines.js';
 import { type LoweringNames, type LoweringRows, loweringNames } from './names.js';
-import { byId, named, ScriptNotLowered } from './refusal.js';
+import { named, ScriptNotLowered } from './refusal.js';
+import { type RunRule, type SeatScopes, seatScopes } from './seats.js';
 import { lowerUnits } from './units.js';
 
 /** What a script document is lowered beside: the map's other documents. */
@@ -180,8 +181,8 @@ function paperParam(names: LoweringNames, paper: Paper, where: string): number {
 }
 
 /** The names, palettes and trades the groups carry, as the rows of their sections. */
-function lowerGroupRows(groups: readonly Group[], names: LoweringNames, rows: ScriptRows): void {
-  for (const [index, group] of groups.entries()) {
+function lowerGroupRows(groups: SeatScopes['groups'], names: LoweringNames, rows: ScriptRows): void {
+  for (const { group, at: index } of groups) {
     if (group.kind === 'people') {
       const humanId = idNumber(group.id);
       if (group.name !== undefined) rows.humanNames.push({ humanId, stringId: idNumber(group.name) });
@@ -223,7 +224,7 @@ const SKIPPED_RULE: LoweredRule = {
 
 function lowerRule(scope: LineScope, rule: Rule, index: number, where: string): LoweredRule {
   if (rule.skip === true) return SKIPPED_RULE;
-  const results = rule.actions.map((line, at) => lowerResult(scope, line, `${where}.actions.${at}`));
+  const results = rule.actions.flatMap((line, at) => lowerResults(scope, line, `${where}.actions.${at}`));
   // A repeating rule ends on switching itself on again.
   if (rule.repeat === true) results.push({ opcode: 'ActivateMission', missionIndex: index });
   return {
@@ -235,7 +236,9 @@ function lowerRule(scope: LineScope, rule: Rule, index: number, where: string): 
     ...(rule.objectiveCountdown === undefined
       ? {}
       : { descriptionCountdown: rule.objectiveCountdown.seconds }),
-    ...(rule.objectiveSeat === undefined ? {} : { descriptionPlayer: rule.objectiveSeat }),
+    ...(rule.objectiveSeat === undefined
+      ? {}
+      : { descriptionPlayer: objectiveSeat(scope, rule.objectiveSeat, `${where}.objectiveSeat`) }),
     active: rule.active === true,
     visible: rule.visible === true,
     successfullIf: RULE_REQUIREMENTS.indexOf(rule.require),
@@ -245,32 +248,46 @@ function lowerRule(scope: LineScope, rule: Rule, index: number, where: string): 
   };
 }
 
-/** Every rule of `rules` lowered in `scope`, a rule `kept` holds lowered beside the same surroundings
- *  and at the same index taken as it was. */
+/** The seat a rule's objective is listed for: of a rule for each seat, the seat it runs for. */
+function objectiveSeat(scope: LineScope, seat: NonNullable<Rule['objectiveSeat']>, where: string): number {
+  if (seat !== THIS_SEAT) return seat;
+  if (scope.seat === undefined) throw new ScriptNotLowered('noSeat', where);
+  return scope.seat;
+}
+
+/** Every rule the game runs lowered in the scope of its seat, a rule `kept` holds lowered beside
+ *  the same surroundings and at the same index taken as it was. */
 function lowerRules(
-  scope: LineScope,
-  rules: readonly Rule[],
+  players: SeatScopes,
   document: ScriptDocument,
   names: LoweringNames,
   shared: readonly SharedCounter[],
   { subMaps = [], recordings = [], films = [] }: ScriptSurroundings,
   kept: KeptLowering | null,
 ): LoweredRule[] {
-  const lowered = (rule: Rule, index: number) => lowerRule(scope, rule, index, `rules.${rule.id}`);
-  if (kept === null) return rules.map(lowered);
+  const lowered = ({ rule, seat }: RunRule, index: number) =>
+    lowerRule(players.scopeOf(seat), rule, index, `rules.${rule.id}`);
+  if (kept === null) return players.run.map(lowered);
   const { places, groups, counters, signals, tributes, seats } = document;
   const beside: RuleSurroundings = {
     held: [places, groups, shared, counters, signals, tributes, seats, names],
-    listed: [subMaps, recordings, films, rules.map((rule) => rule.id), [...scope.movedPlaces.keys()]],
+    listed: [
+      subMaps,
+      recordings,
+      films,
+      players.run.map(({ rule, seat }) => `${rule.id} ${seat}`),
+      [...movedPlaces(document)],
+    ],
   };
   if (!sameSurroundings(kept.beside, beside)) kept.rules = new WeakMap();
   // Set once every rule lowered: a refused lowering keeps nothing of the surroundings it read.
   kept.beside = null;
-  const missions = rules.map((rule, index) => {
-    const held = kept.rules.get(rule);
+  const missions = players.run.map((run, index) => {
+    const held = kept.rules.get(run.rule)?.get(run.seat);
     if (held?.index === index) return held.lowered;
-    const mission = lowered(rule, index);
-    kept.rules.set(rule, { index, lowered: mission });
+    const mission = lowered(run, index);
+    const copies = kept.rules.get(run.rule) ?? new Map();
+    kept.rules.set(run.rule, copies.set(run.seat, { index, lowered: mission }));
     return mission;
   });
   kept.beside = beside;
@@ -308,16 +325,16 @@ interface KeptLowering {
   names: { readonly content: LoweringRows; readonly names: LoweringNames } | null;
   /** What the rules were lowered beside, which they are kept for. */
   beside: RuleSurroundings | null;
-  /** Each rule document lowered beside it, by its index then. */
-  rules: WeakMap<Rule, { readonly index: number; readonly lowered: LoweredRule }>;
+  /** Each rule document lowered beside it, by the seat it ran for and its index then. */
+  rules: WeakMap<Rule, Map<number | null, { readonly index: number; readonly lowered: LoweredRule }>>;
 }
 
 /** What a rule's lowering reads besides the rule itself. */
 interface RuleSurroundings {
   /** Documents and the names, by identity. */
   readonly held: readonly unknown[];
-  /** The sub-maps, the recordings, the films, the rules' ids in run order and the places rules move,
-   *  by value. */
+  /** The sub-maps, the recordings, the films, the rules in run order with their seats and the
+   *  places rules move, by value. */
   readonly listed: readonly (readonly string[])[];
 }
 
@@ -350,26 +367,12 @@ function lowerKept(
   const rows = emptyScriptRows();
   const seatTribe = seatTribes(document);
   lowerRoster(document, names, seatTribe, surroundings, rows);
-  lowerGroupRows(document.groups, names, rows);
 
-  const rules = document.folders.flatMap((folder) => folder.rules);
-  const groups = byId(document.groups, 'groups');
   // The shared ones stand first in every script of the map, so each holds them at the same places.
   const shared =
     (document.header.subMap === undefined ? document.sharedCounters : surroundings.sharedCounters) ??
     NO_SHARED_COUNTERS;
-  const counters = [...shared, ...(document.counters ?? [])];
-  const places = byId(document.places, 'places');
-  const moved = movedPlaces(document);
-  const placeIndex = [...places.keys()].map((id, index) => [id, index] as const);
-  const scope: LineScope = {
-    places,
-    movedPlaces: new Map(placeIndex.filter(([id]) => moved.has(id))),
-    groups,
-    rules: new Map([...byId(rules, 'rules').keys()].map((id, index) => [id, index])),
-    counters: new Map([...byId(counters, 'counters').keys()].map((id, index) => [id, index])),
-    signals: byId(document.signals, 'signals'),
-    tributes: byId(document.tributes, 'tributes'),
+  const players = seatScopes(document, shared, {
     subMaps: surroundings.subMaps ?? [],
     recordings: surroundings.recordings ?? [],
     films: surroundings.films ?? [],
@@ -378,11 +381,16 @@ function lowerKept(
     identity: names.identity,
     professionJob: names.professionJob,
     seatTribe,
-  };
-  const missions = lowerRules(scope, rules, document, names, shared, surroundings, kept);
+  });
+  const { counters } = players;
+  lowerGroupRows(players.groups, names, rows);
+  const missions = lowerRules(players, document, names, shared, surroundings, kept);
 
-  for (const [index, seat] of document.computer.entries())
+  // A plan names what its own seat has of the things each seat has one of.
+  for (const [index, seat] of document.computer.entries()) {
+    const scope = players.scopeOf(seat.seat);
     rows.ai.push(lowerComputerSeat(scope, names, seat, seatTribe(seat.seat), `computer.${index}`));
+  }
 
   // A sub-map starts where the map that opened it stands, so only the main script offers a choice.
   const options =
@@ -405,6 +413,6 @@ function lowerKept(
       ...(shared.length === 0 ? {} : { sharedCounters: shared.length }),
       ...(options.length === 0 ? {} : { options }),
     },
-    entities: lowerUnits(document.units, document.families, groups, names, seatTribe),
+    entities: lowerUnits(document.units, document.families, players.unitGroup, names, seatTribe),
   };
 }

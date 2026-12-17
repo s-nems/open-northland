@@ -329,6 +329,7 @@ export {
   numberSourceOf,
 } from './script/numbers.js';
 export { followingPlaces, movedPlaces, plannedPlaces } from './script/places.js';
+export { ownerSeats, RuleSeat, THIS_SEAT } from './script/seats.js';
 export {
   type DecodedTerrain,
   decodeTerrain,

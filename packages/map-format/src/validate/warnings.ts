@@ -156,9 +156,11 @@ function scriptWarnings(
   for (const [row, place] of script.places.entries()) {
     // A place that follows a group never stands on its own node.
     const follows = place.kind !== 'square' && place.follows !== undefined;
-    if (!follows && !mapHoldsNode(size, place.hx, place.hy)) {
+    const nodes = place.kind === 'square' ? [] : (place.seatNodes ?? []);
+    if (!follows && [place, ...nodes].some(({ hx, hy }) => !mapHoldsNode(size, hx, hy))) {
       warnings.push(warning('script.placeOffMap', at, ['places', row], { id: place.id }));
     }
+    for (const [node, own] of nodes.entries()) seat(['places', row, 'seatNodes', node, 'seat'], own.seat);
   }
   for (const [row, unit] of script.units.entries()) seat(['units', row, 'seat'], unit.seat);
   for (const [row, paper] of script.start.papers.entries())
@@ -179,6 +181,8 @@ function scriptWarnings(
   });
   for (const [folderAt, folder] of script.folders.entries()) {
     for (const [ruleAt, rule] of folder.rules.entries()) {
+      for (const [row, player] of (rule.seats ?? []).entries())
+        seat(['folders', folderAt, 'rules', ruleAt, 'seats', row], player);
       if (rule.repeat !== true || holdsTime(rule.conditions)) continue;
       warnings.push(
         warning('script.repeatWithoutTime', at, ['folders', folderAt, 'rules', ruleAt], { id: rule.id }),

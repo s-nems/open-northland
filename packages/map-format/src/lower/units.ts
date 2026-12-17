@@ -56,7 +56,7 @@ function playerOf(seat: number | 'wild'): number {
 export function lowerUnits(
   units: readonly Unit[],
   families: readonly Family[],
-  groups: ReadonlyMap<string, Group>,
+  unitGroup: (id: string, seat: number | string, where: string) => Group,
   names: Pick<LoweringNames, 'experienceTrack' | 'building' | 'figure'>,
   seatTribe: SeatTribe,
 ): TerrainEntities {
@@ -66,8 +66,10 @@ export function lowerUnits(
     if (unit.kind !== kind) throw new ScriptNotLowered('danglingReference', `${where} (${id})`);
     return { hx: unit.hx, hy: unit.hy };
   };
-  const missionId = (group: string | undefined, where: string) =>
-    group === undefined ? {} : { missionId: idNumber(named(groups, group, where).id) };
+  const missionId = (
+    { group, seat }: { group?: string | undefined; seat: number | string },
+    where: string,
+  ) => (group === undefined ? {} : { missionId: idNumber(unitGroup(group, seat, where).id) });
   const goods = (stock: readonly { readonly good: string; readonly amount: number }[] | undefined) =>
     stock === undefined ? {} : { goods: stock.map(({ good, amount }) => ({ name: good, count: amount })) };
 
@@ -92,7 +94,7 @@ export function lowerUnits(
           player: unit.seat,
           hx,
           hy,
-          ...missionId(unit.group, `${where}.group`),
+          ...missionId(unit, `${where}.group`),
           ...goods(unit.stock),
           ...(unit.conditionPct === undefined ? {} : { conditionPct: unit.conditionPct }),
         });
@@ -107,7 +109,7 @@ export function lowerUnits(
           player: unit.seat,
           hx,
           hy,
-          ...missionId(unit.group, `${where}.group`),
+          ...missionId(unit, `${where}.group`),
           ...goods(unit.stock),
         });
         break;
@@ -121,7 +123,7 @@ export function lowerUnits(
           player: unit.seat,
           hx,
           hy,
-          ...missionId(unit.group, `${where}.group`),
+          ...missionId(unit, `${where}.group`),
           ...(unit.behavior === undefined ? {} : { behaviourFlags: namesMask(PERSON_TRAITS, unit.behavior) }),
           ...(unit.hitpoints === undefined ? {} : { hitpoints: unit.hitpoints }),
           ...(unit.scalePct === undefined ? {} : { scalePct: unit.scalePct }),
@@ -164,7 +166,7 @@ export function lowerUnits(
           player: unit.seat,
           hx,
           hy,
-          ...missionId(unit.group, `${where}.group`),
+          ...missionId(unit, `${where}.group`),
           ...(unit.behavior === undefined ? {} : { behaviourFlags: namesMask(PERSON_TRAITS, unit.behavior) }),
           ...(unit.gathers === undefined ? {} : { producedGood: unit.gathers }),
           ...(attach.length === 0 ? {} : { attach }),
@@ -201,7 +203,7 @@ export function lowerUnits(
           player: playerOf(unit.seat),
           hx,
           hy,
-          ...missionId(unit.group, `${where}.group`),
+          ...missionId(unit, `${where}.group`),
           ...(unit.behavior === undefined ? {} : { behaviour: namesMask(ANIMAL_TRAITS, unit.behavior) }),
         });
         break;

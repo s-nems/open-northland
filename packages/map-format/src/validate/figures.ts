@@ -2,6 +2,7 @@ import type { Figure } from '@open-northland/data';
 import type { ComputerSeat } from '../script/computer.js';
 import type { Ban, Paper, ScriptDocument, Unit } from '../script/document.js';
 import { type FieldHolder, type LineField, SEAT_VALUES, storedIn } from '../script/lines.js';
+import { THIS_SEAT } from '../script/seats.js';
 import type { FindingPath } from './findings.js';
 import { forEachRuleLine } from './lines.js';
 
@@ -51,22 +52,36 @@ export function unitFigure(unit: Unit, path: FindingPath): ScriptFigure | undefi
   };
 }
 
-/** The figures and identities a line of `fields` holds; an unfilled field holds none. */
+/** The seats a line of `fields` is of: its seat, each of `players` for the seat its rule runs for,
+ *  or one undefined seat where the line names none or leaves it unfilled. */
+export function lineSeats(
+  line: FieldHolder,
+  fields: readonly LineField[],
+  players: readonly number[] | undefined,
+): readonly ScriptFigure['seat'][] {
+  const seatField = fields.find((field) => SEAT_VALUES.has(field.value));
+  const seat = seatField === undefined ? undefined : storedIn(line, seatField);
+  if (seat === THIS_SEAT) return players ?? [undefined];
+  return [typeof seat === 'number' || typeof seat === 'string' ? seat : undefined];
+}
+
+/** The figures and identities a line of `fields` holds, a figure of the seat its rule runs for once
+ *  for each of `players`; an unfilled field holds none. */
 export function lineFigures(
   line: FieldHolder,
   fields: readonly LineField[],
   path: FindingPath,
+  players: readonly number[] | undefined,
 ): ScriptFigure[] {
-  const seatField = fields.find((field) => SEAT_VALUES.has(field.value));
-  const seat = seatField === undefined ? undefined : storedIn(line, seatField);
+  const seats = lineSeats(line, fields, players);
   return fields.flatMap((field) => {
     if (field.value !== 'figure' && field.value !== 'identity') return [];
     const stored = storedIn(line, field);
     if (typeof stored !== 'object' || stored === null) return [];
     // The line's schema gives a field of either value a figure's shape.
     const figure = stored as Figure;
-    const of = typeof seat === 'number' || typeof seat === 'string' ? seat : undefined;
-    return [figureAt(figure, [...path, field.name], field.value === 'identity' ? ANY_PEOPLE : of, true)];
+    if (field.value === 'identity') return [figureAt(figure, [...path, field.name], ANY_PEOPLE, true)];
+    return seats.map((seat) => figureAt(figure, [...path, field.name], seat, true));
   });
 }
 
@@ -103,7 +118,9 @@ export function forEachScriptFigure(script: ScriptDocument, visit: (figure: Scri
   for (const [row, paper] of script.start.papers.entries())
     some(paperFigure(paper, ['start', 'papers', row]));
   for (const [row, ban] of script.start.bans.entries()) some(banFigure(ban, ['start', 'bans', row]));
-  forEachRuleLine(script, ({ path, line, fields }) => lineFigures(line, fields, path).forEach(visit));
+  forEachRuleLine(script, ({ path, line, fields, players }) =>
+    lineFigures(line, fields, path, players).forEach(visit),
+  );
   for (const [row, computer] of script.computer.entries())
     computerFigures(computer, ['computer', row]).forEach(visit);
 }

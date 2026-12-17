@@ -140,6 +140,8 @@ export function identityRefusals(map: MapDocuments, scopes: readonly ValidatedSc
       ({ kind, a, b }) => ({ kind, a, b }),
     );
     id(at, ['places'], script.places);
+    for (const [index, place] of script.places.entries())
+      if (place.kind !== 'square') seat(at, ['places', index, 'seatNodes'], place.seatNodes ?? []);
     id(at, ['groups'], script.groups);
     id(at, ['signals'], script.signals);
     id(at, ['tributes'], script.tributes);
@@ -204,6 +206,9 @@ export function identityRefusals(map: MapDocuments, scopes: readonly ValidatedSc
       }
       seenRules.add(rule.id);
     }
+    for (const [folderAt, folder] of script.folders.entries())
+      for (const [ruleAt, rule] of folder.rules.entries())
+        seatSet(at, ['folders', folderAt, 'rules', ruleAt, 'seats'], rule.seats ?? []);
     // A line that draws among rules names each once.
     forEachRuleLine(script, ({ path, line, fields }) => {
       for (const field of fields) {

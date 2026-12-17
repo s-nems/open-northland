@@ -61,6 +61,7 @@ import {
   PERSON_TRAITS,
 } from '../script/masks.js';
 import { NUMBER_SOURCE_FIELDS, type NumberSource, numberSourceOf } from '../script/numbers.js';
+import { THIS_SEAT } from '../script/seats.js';
 import { type TintColour, tintValue } from '../tint.js';
 import type { LoweringNames } from './names.js';
 import { filled, named, ScriptNotLowered } from './refusal.js';
@@ -71,8 +72,13 @@ export interface LineScope {
   /** The index among the script's places of each place a rule moves. */
   readonly movedPlaces: ReadonlyMap<string, number>;
   readonly groups: ReadonlyMap<string, Group>;
-  /** Each rule's index in run order. */
-  readonly rules: ReadonlyMap<string, number>;
+  /** The seat the lines run for: a rule's for each seat, or a computer plan's seat. */
+  readonly seat?: number;
+  /** The index in run order of each rule a line names as one: a rule for each seat by the one run
+   *  for {@link player}. */
+  readonly rules: Pick<ReadonlyMap<string, number>, 'get'>;
+  /** The indexes in run order of each rule for each seat, in the order of its seats. */
+  readonly ruleCopies: ReadonlyMap<string, readonly number[]>;
   /** Each counter's place among those the script runs: the map's shared ones first. */
   readonly counters: ReadonlyMap<string, number>;
   /** The signals and tributes, whose ids carry their slots. */
@@ -137,6 +143,12 @@ export function placeOf<Kind extends PlaceKind>(
   const place = named(scope.places, id, where);
   if (place.kind !== kind) throw new ScriptNotLowered('danglingReference', `${where} (${id})`);
   return place as Extract<Place, { kind: Kind }>;
+}
+
+/** The seat a line that names its rule's own runs for. */
+function ownSeat(scope: LineScope, where: string): number {
+  if (scope.seat === undefined) throw new ScriptNotLowered('noSeat', where);
+  return scope.seat;
 }
 
 /** The mission object id a group field holds: no group, and the untagged of a kind, are the number the
@@ -266,7 +278,8 @@ function lowerField(
     case 'seat':
     case 'wildSeat':
     case 'everySeat':
-      params[first] = typeof value === 'number' ? value : NAMED_SEAT_PLAYER;
+      if (value === THIS_SEAT) params[first] = ownSeat(scope, where);
+      else params[first] = typeof value === 'number' ? value : NAMED_SEAT_PLAYER;
       return;
     case 'pointOrEverywhere':
       // `everywhere` leaves the point out: the sound has no place.
@@ -335,8 +348,11 @@ function lowerField(
       params[first] = named(scope.rules, String(value), where);
       return;
     case 'rules':
-      params[first] = (value as readonly string[]).map((rule, at) =>
-        named(scope.rules, rule, `${where}.${at}`),
+      // A rule for each seat with none run for the line's seat stands for every one of them.
+      params[first] = (value as readonly string[]).flatMap((rule, at) =>
+        scope.rules.get(rule) === undefined && scope.ruleCopies.has(rule)
+          ? (scope.ruleCopies.get(rule) ?? [])
+          : [named(scope.rules, rule, `${where}.${at}`)],
       );
       return;
     case 'counter':
@@ -541,7 +557,8 @@ export function lowerFields(
   const params: Params = {};
   const seatField = fields.find((field) => SEAT_VALUES.has(field.value));
   const ownTribe = (): string | undefined => {
-    const seat = seatField === undefined ? undefined : storedIn(line, seatField);
+    const stored = seatField === undefined ? undefined : storedIn(line, seatField);
+    const seat = stored === THIS_SEAT ? scope.seat : stored;
     return typeof seat === 'number' ? scope.seatTribe(seat) : undefined;
   };
   for (const field of fields)
@@ -617,6 +634,24 @@ export function lowerGoal(scope: LineScope, line: ConditionLine, where: string):
 export function lowerResult(scope: LineScope, line: ActionLine, where: string): MissionResult {
   const result = lowerLine(scope, RESULT_FIELDS, RESULT_PICKS, line, where);
   return (pinsWhatItMakes(line) ? { ...result, [PINNED_PARAM]: true } : result) as MissionResult;
+}
+
+/**
+ * One action as the results the game runs: one, or one for every seat of a rule for each seat the
+ * line names as one rule while none of them is run for the line's seat.
+ */
+export function lowerResults(scope: LineScope, line: ActionLine, where: string): MissionResult[] {
+  const anyLine: AnyLine = line;
+  const everyPlayers = RESULT_FIELDS[line.kind]
+    .filter((field) => field.value === 'rule')
+    .map((field) => anyLine[field.name])
+    .find((rule): rule is string => typeof rule === 'string' && scope.rules.get(rule) === undefined);
+  const copies = everyPlayers === undefined ? undefined : scope.ruleCopies.get(everyPlayers);
+  if (everyPlayers === undefined || copies === undefined) return [lowerResult(scope, line, where)];
+  return copies.map((index) => {
+    const rules = { get: (id: string) => (id === everyPlayers ? index : scope.rules.get(id)) };
+    return lowerResult({ ...scope, rules }, line, where);
+  });
 }
 
 /** Whether a line that makes people names their people, which pins them to it (`figureMembership`): a

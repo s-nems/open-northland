@@ -356,6 +356,51 @@ export const CHECK_SAMPLES: readonly CheckSample[] = [
     },
   },
   {
+    check: 'holds a node for a seat, which only a place each seat has one of does',
+    map: EVERY_KIND,
+    document: 'script',
+    refusedWith: null,
+    edit: (script) => {
+      at(script, 'places', 0).perSeat = true;
+      at(script, 'places', 0).seatNodes = [{ seat: 1, hx: 2, hy: 2 }];
+    },
+  },
+  {
+    check: 'holds a node for a seat, which only a place each seat has one of does',
+    map: EVERY_KIND,
+    document: 'script',
+    refusedWith: 'holds a node for a seat, which only a place each seat has one of does',
+    edit: (script) => {
+      at(script, 'places', 0).seatNodes = [{ seat: 1, hx: 2, hy: 2 }];
+    },
+  },
+  {
+    check: 'gives an option, which a counter each seat has one of does not',
+    map: FROST_BAY,
+    document: 'script',
+    refusedWith: null,
+    edit: (script) => {
+      at(script, 'counters', 0).perSeat = true;
+      delete at(script, 'counters', 0).option;
+    },
+  },
+  {
+    check: 'gives an option, which a counter each seat has one of does not',
+    map: FROST_BAY,
+    document: 'script',
+    refusedWith: 'gives an option, which a counter each seat has one of does not',
+    edit: (script) => {
+      at(script, 'counters', 0).perSeat = true;
+      at(script, 'counters', 0).option = {
+        title: 't1',
+        choices: [
+          { value: 0, title: 't1' },
+          { value: 1, title: 't1' },
+        ],
+      };
+    },
+  },
+  {
     check: 'names a bit twice',
     map: EVERY_KIND,
     document: 'script',

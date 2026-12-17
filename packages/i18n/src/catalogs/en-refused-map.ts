@@ -27,6 +27,11 @@ export const enRefusedMap = {
     placeMoves: 'A computer player’s plan or a rule uses a place that moves where one that stays is needed.',
     subMapStartsItself: 'A sub-map of the map starts itself.',
     subMapCycle: 'The map’s sub-maps start one another without end.',
+    thisSeatOutside: 'A rule names “this player” without running for each player.',
+    perSeatOutside: 'The map names something each player has one of where no player is given.',
+    seatRuleAmbiguous:
+      'A condition or a computer player’s plan reads a rule for each player that does not run for its player.',
+    tooManyTributes: 'The map holds too many tributes: counted once per player, more than {max}.',
     missingNames: {
       tribe: {
         one: 'The map uses a tribe this version of the game does not have: {names}.',

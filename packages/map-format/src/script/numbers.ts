@@ -1,14 +1,15 @@
-import { ContentName, Count, Int32, Seat } from '@open-northland/data';
+import { ContentName, Count, Int32 } from '@open-northland/data';
 import { z } from 'zod';
 import { AreaId, CounterRef, GroupId, seatOr } from '../ids.js';
 import type { LineField } from './lines.js';
+import { RuleSeat, THIS_SEAT } from './seats.js';
 
 /** The kinds of group, in the order a field of several lists them. */
 export const GROUP_KINDS = ['people', 'vehicles', 'buildings', 'animals'] as const;
 
 /** The area a source counts in: an area place, or the whole map. Unfilled while null. */
 const CountedArea = z.union([AreaId, z.literal('wholeMap')]).nullable();
-const ofSeat = { seat: Seat.nullable(), area: CountedArea };
+const ofSeat = { seat: RuleSeat.nullable(), area: CountedArea };
 
 /**
  * A number a rule reads from the running map in place of one the author writes: the value of a counter,
@@ -26,7 +27,7 @@ export const NumberSource = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('vehicles'), ...ofSeat, vehicleType: ContentName.nullable() }),
   z.strictObject({
     kind: z.literal('animals'),
-    seat: seatOr('wild').nullable(),
+    seat: z.union([seatOr('wild'), z.literal(THIS_SEAT)]).nullable(),
     area: CountedArea,
     species: ContentName.nullable(),
   }),

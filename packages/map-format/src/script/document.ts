@@ -62,6 +62,7 @@ import {
 } from './identity.js';
 import { ActionLine, ConditionLine } from './lines.js';
 import { ANIMAL_TRAITS, maskNameList, PERSON_TRAITS } from './masks.js';
+import { RuleSeat } from './seats.js';
 
 /** The `experience` tracks the engine owns, which no `jobExperience` slug takes: the one fight counter,
  *  and a catapult commander's aim. */
@@ -92,6 +93,8 @@ const bySeat = (row: { readonly seat: number }) => row.seat;
 
 /** A half-cell node as the game reads it, on the lattice or off it. */
 const node = { hx: Int32, hy: Int32 };
+/** Each seat has one of the thing: a rule for each seat reads and writes its own seat's. */
+const perSeat = flag;
 /** A half-cell node a unit stands on, which lies on the map. */
 const mapNode = { hx: MapPoint, hy: MapPoint };
 /** Who plays a seat: a person, the computer, or nobody. */
@@ -166,24 +169,38 @@ export const RELATION_FLAG_ROW_KINDS = {
   detailsHidden: 'hideDetails',
 } as const satisfies Readonly<Record<z.infer<typeof RelationFlagKind>, MapRelationFlag['kind']>>;
 
+/** Where the place of one seat stands, in a place each seat has one of. */
+const SeatNode = z.strictObject({ seat: Seat, ...node });
+/** What a point or an area each seat has one of holds: a seat without a node of its own has its
+ *  on the place's node. */
+const seatPlace = { perSeat, seatNodes: someSetOf(SeatNode, bySeat) };
+const SEAT_NODES_ALONE = 'holds a node for a seat, which only a place each seat has one of does';
+const nodesAreSeats = (place: { readonly perSeat?: true | undefined; readonly seatNodes?: unknown }) =>
+  place.seatNodes === undefined || place.perSeat === true;
 /** Every location a rule or a computer task names; `range` is hexes, a square's to each side. A place
  *  that follows a group stands where the group stands, whatever its own node. */
 const Place = z.discriminatedUnion('kind', [
-  z.strictObject({
-    id: PointId,
-    kind: z.literal('point'),
-    ...node,
-    follows: GroupId.optional(),
-    label: Label.optional(),
-  }),
-  z.strictObject({
-    id: AreaId,
-    kind: z.literal('area'),
-    ...node,
-    range: Count,
-    follows: GroupId.optional(),
-    label: Label.optional(),
-  }),
+  z
+    .strictObject({
+      id: PointId,
+      kind: z.literal('point'),
+      ...node,
+      follows: GroupId.optional(),
+      label: Label.optional(),
+      ...seatPlace,
+    })
+    .refine(nodesAreSeats, SEAT_NODES_ALONE),
+  z
+    .strictObject({
+      id: AreaId,
+      kind: z.literal('area'),
+      ...node,
+      range: Count,
+      follows: GroupId.optional(),
+      label: Label.optional(),
+      ...seatPlace,
+    })
+    .refine(nodesAreSeats, SEAT_NODES_ALONE),
   z.strictObject({ id: SquareId, kind: z.literal('square'), ...node, range: Count, label: Label.optional() }),
 ]);
 
@@ -199,15 +216,17 @@ const Group = z.discriminatedUnion('kind', [
     name: TextId.optional(),
     /** `randompalette.ini` recipes laid on every placed member. */
     palettes: someOf(ContentName),
+    perSeat,
   }),
-  z.strictObject({ id: VehicleGroupId, kind: z.literal('vehicles'), label: Label.optional() }),
+  z.strictObject({ id: VehicleGroupId, kind: z.literal('vehicles'), label: Label.optional(), perSeat }),
   z.strictObject({
     id: BuildingGroupId,
     kind: z.literal('buildings'),
     label: Label.optional(),
     trades: someOf(Trade),
+    perSeat,
   }),
-  z.strictObject({ id: AnimalGroupId, kind: z.literal('animals'), label: Label.optional() }),
+  z.strictObject({ id: AnimalGroupId, kind: z.literal('animals'), label: Label.optional(), perSeat }),
 ]);
 /** The prefix of a group's id by its kind. */
 export const GROUP_ID_PREFIXES = {
@@ -458,6 +477,8 @@ const Rule = z.strictObject({
   id: RuleId,
   /** `debuginfo`. */
   label: Label.optional(),
+  /** The seats the rule runs for, each with a rule of its own. */
+  seats: someSetOf(Seat, (seat) => seat),
   /** On at the start. */
   active: flag,
   /** Listed among the mission's objectives. */
@@ -469,7 +490,7 @@ const Rule = z.strictObject({
   /** A time from the rule's activation whose time left the objective's first `%t` prints. */
   objectiveCountdown: z.strictObject({ seconds: Amount }).optional(),
   /** The one seat whose mission objectives list the rule; absent, every seat's do. */
-  objectiveSeat: Seat.optional(),
+  objectiveSeat: RuleSeat.optional(),
   /** How many conditions must hold; `none` fires when no condition holds. */
   require: z.enum(RULE_REQUIREMENTS),
   conditions: z.array(ConditionLine).max(MAX_RULE_LINES),
@@ -498,8 +519,14 @@ const counterFields = {
   /** On the main script alone. */
   option: CounterOption.optional(),
 };
-/** A whole number of the script's, which starts at `start` when the map loads. */
-const Counter = z.strictObject({ id: CounterId, ...counterFields });
+/** A whole number of the script's, which starts at `start` when the map loads. One each player has
+ *  his own of gives the player no option: every seat's starts at `start`. */
+const Counter = z
+  .strictObject({ id: CounterId, ...counterFields, perSeat })
+  .refine(
+    (counter) => counter.perSeat !== true || counter.option === undefined,
+    'gives an option, which a counter each seat has one of does not',
+  );
 /** A counter of the whole map: a sub-map starts with the value it holds as the sub-map is entered, and
  *  hands its value back as it ends. `start` is its value when the main map loads. */
 const SharedCounter = z.strictObject({ id: SharedCounterId, ...counterFields });
@@ -538,7 +565,7 @@ export const ScriptShape = z.strictObject({
   groups: z.array(Group).max(MAX_LONG_LIST_ENTRIES),
   /** A signal raises every seat's `signalRaised` conditions that name it. */
   signals: z.array(z.strictObject({ id: SignalId, label: Label.optional() })),
-  tributes: z.array(z.strictObject({ id: TributeId, label: Label.optional() })),
+  tributes: z.array(z.strictObject({ id: TributeId, label: Label.optional(), perSeat })),
   /** Whole numbers the rules set, add to, compare and show; absent for none. */
   counters: someOf(Counter),
   /** The counters every sub-map's rules read and write too; on the main script alone. */
@@ -576,6 +603,10 @@ export function seatTribes(script: Pick<ScriptDocument, 'seats'>): SeatTribe {
   return (seat) => tribes.get(seat);
 }
 
-/** How many rules `script` holds, all its folders together, as `MAX_SCRIPT_RULES` counts them. */
+/** How many rules the game runs of `script`, all its folders together, as `MAX_SCRIPT_RULES` counts
+ *  them: a rule for each seat is one for every player of its. */
 export const scriptRuleCount = (script: Pick<ScriptDocument, 'folders'>): number =>
-  script.folders.reduce((sum, folder) => sum + folder.rules.length, 0);
+  script.folders.reduce(
+    (sum, folder) => folder.rules.reduce((held, rule) => held + (rule.seats?.length ?? 1), sum),
+    0,
+  );

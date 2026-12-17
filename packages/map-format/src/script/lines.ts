@@ -32,7 +32,6 @@ import {
   type ResultNotRun,
   type RowOf,
   SCRIPT_EFFECTS,
-  Seat,
   Stance,
   SubMapId,
   UI_CONTROLS,
@@ -74,6 +73,7 @@ import {
   SourcedCount,
   SourcedInt,
 } from './numbers.js';
+import { RuleSeat, THIS_SEAT } from './seats.js';
 
 /** The largest size a landscape object is placed at: the format's own bound, above every size in use. */
 export const LANDSCAPE_SIZE_MAX = 255;
@@ -168,11 +168,12 @@ const NewGroupOrKeep = z.union([GroupId, z.literal('none'), z.literal('keep')]);
 /** What a typed line's field holds, by the name its field table gives it; every field is also null
  *  while unfilled. */
 export const LINE_VALUES = {
-  seat: Seat,
+  /** A seat, as each of the three: in a rule for each seat also `thisPlayer`, the rule's own seat. */
+  seat: RuleSeat,
   /** A seat; `wild` is script player 20, the owner of wild animals. */
-  wildSeat: seatOr('wild'),
+  wildSeat: z.union([seatOr('wild'), z.literal(THIS_SEAT)]),
   /** A seat; `every` is script player 20, every existing player. */
-  everySeat: seatOr('every'),
+  everySeat: z.union([seatOr('every'), z.literal(THIS_SEAT)]),
   /** A civilization, monster or animal species. */
   tribe: ContentName,
   /** A monster or a person of a people, which the line's seat gives where the figure names none. */

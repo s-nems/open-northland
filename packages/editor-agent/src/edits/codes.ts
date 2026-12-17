@@ -60,9 +60,15 @@ export const EDIT_CODES = {
   'identity.sharedOffMain': 'Shared counters listed in a sub-map, which only the main script declares.',
   'references.placeMoves':
     "A place that moves, in a computer seat's plan, or one that follows a group, in a movePlace action.",
+  'references.thisSeatOutside': "'thisSeat' in a rule without seats, which runs once.",
+  'references.perSeatOutside':
+    'A counter, group, place or tribute each seat has one of (perSeat), named where no seat is given.',
+  'references.seatRuleAmbiguous':
+    'A rule with seats read as one rule by a condition or a plan whose every seat it does not run for.',
   'references.subMapStartsItself': 'A start of the sub-map the line stands in.',
   'references.subMapCycle': 'A start of a sub-map whose starts lead back to the one the line stands in.',
   'fit.offMap': 'A unit the batch leaves off the map.',
+  'fit.tooManyTributes': 'More tributes, counted once per seat for a perSeat one, than the game has slots.',
   'fit.pageTextTooLong': "A briefing page's text with more paragraphs than the book shows.",
   'fit.lobbyOffMultiplayer': 'A lobby table on a sub-map, or on a map not listed for multiplayer.',
   'fit.armedProfessionLine': 'A weapon on a line that permits, discovers or asks of a profession.',

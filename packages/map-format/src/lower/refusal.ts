@@ -9,7 +9,11 @@ export type LowerRefusal =
   /** A content name the running content has no record for. */
   | 'unknownName'
   /** A building whose set, type, variant and stage name no look of the running content. */
-  | 'unknownBuilding';
+  | 'unknownBuilding'
+  /** A field names the seat its rule runs for, in a rule that runs for none. */
+  | 'noSeat'
+  /** The tributes, one for every seat of each a seat has one of, are more than the game's slots. */
+  | 'noFreeSlot';
 
 /** A script document the game cannot build a world from; `where` is the path of the value. */
 export class ScriptNotLowered extends Error {
@@ -41,7 +45,11 @@ export function byId<Entry extends { readonly id: string }>(
 }
 
 /** What `id` names in `entries`; throws when it names nothing. */
-export function named<Entry>(entries: ReadonlyMap<string, Entry>, id: string, where: string): Entry {
+export function named<Entry>(
+  entries: Pick<ReadonlyMap<string, Entry>, 'get'>,
+  id: string,
+  where: string,
+): Entry {
   const entry = entries.get(id);
   if (entry === undefined) throw new ScriptNotLowered('danglingReference', `${where} (${id})`);
   return entry;

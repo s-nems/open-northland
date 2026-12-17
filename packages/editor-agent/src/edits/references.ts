@@ -53,6 +53,12 @@ const HINTS: { readonly [Reason in CheckedReason]: (refusal: MapRefusal) => stri
     'Another op of the batch took it away or never made it: keep it, or change the reference in the same batch.',
   'references.placeMoves': () =>
     'This place follows a group or a movePlace action moves it: name another place, or let the place stay.',
+  'references.thisSeatOutside': () =>
+    "Give the rule its seats, or name a seat: 'thisSeat' stands only in a rule for each seat.",
+  'references.perSeatOutside': () =>
+    'It is one for each seat (perSeat): name it from a rule with seats, or drop its perSeat.',
+  'references.seatRuleAmbiguous': () =>
+    "The rule runs for each of its seats: read it from a rule whose seats it all runs for, or from that seat's plan.",
   'references.subMapStartsItself': () =>
     'A sub-map cannot start itself: start another sub-map, or go back with returnToMainMap.',
   'references.subMapCycle': () =>
@@ -77,6 +83,8 @@ const HINTS: { readonly [Reason in CheckedReason]: (refusal: MapRefusal) => stri
   'contentNames.notWeapon': () => "Name goods a soldier fights with, as a figure's weapon names one.",
   'contentNames.notChest': () => 'Lay a closed chest with placeChest, or another object with placeObject.',
   'fit.offMap': () => 'Use a node of the map; read_terrain gives its size.',
+  'fit.tooManyTributes': () =>
+    'A perSeat tribute takes one slot per seat: use fewer tributes, or make fewer of them perSeat.',
   'fit.pageTextTooLong': (refusal) => {
     const max = refusal.reason === 'fit.pageTextTooLong' ? refusal.params.max : 0;
     return `Write at most ${max} paragraphs in each language, or spread the words over more pages.`;

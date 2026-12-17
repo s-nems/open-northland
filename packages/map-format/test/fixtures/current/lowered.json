@@ -2591,7 +2591,7 @@
               "unitLimit": 80
             }
           ],
-          "counters": [0, -4],
+          "counters": [0, -4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
           "diplomacy": [],
           "humanNames": [],
           "humanPalettes": [],
@@ -10899,6 +10899,407 @@
               "other": [],
               "results": [],
               "successfullIf": 3,
+              "visible": false
+            },
+            {
+              "active": true,
+              "debugName": "for each seat",
+              "descriptionPlayer": 0,
+              "descriptionStringId": 1,
+              "goals": [
+                {
+                  "amount": 2,
+                  "opcode": "NumberOfAnimals",
+                  "player": 0,
+                  "tribe": {
+                    "name": "elk",
+                    "ref": "name"
+                  }
+                },
+                {
+                  "amount": 3,
+                  "opcode": "NumberOfHumansKilled",
+                  "player": 0,
+                  "sinceActivation": true
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 2,
+                  "live": {
+                    "value": {
+                      "kind": "animals",
+                      "player": 0,
+                      "point": {
+                        "hx": 4,
+                        "hy": 6
+                      },
+                      "range": 3,
+                      "tribe": {
+                        "name": "elk",
+                        "ref": "name"
+                      },
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "humanId": 5,
+                  "opcode": "FindPosByHumans",
+                  "point": {
+                    "hx": 4,
+                    "hy": 6
+                  },
+                  "range": 3
+                },
+                {
+                  "opcode": "PayTribute",
+                  "slot": 1
+                },
+                {
+                  "missionIndex": 170,
+                  "opcode": "IfMissionIsActive"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "cutscene": 1,
+                  "opcode": "PlayCutscene",
+                  "player": 0,
+                  "replay": false
+                },
+                {
+                  "amount": 1,
+                  "good": {
+                    "name": "axe",
+                    "ref": "name"
+                  },
+                  "objectId": 7,
+                  "opcode": "AddGoodsToHouses"
+                },
+                {
+                  "amount": 1,
+                  "counter": 2,
+                  "opcode": "AddToCounter"
+                },
+                {
+                  "opcode": "CreateTribute",
+                  "otherPlayer": 0,
+                  "player": 0,
+                  "slot": 1,
+                  "stringId": 1
+                },
+                {
+                  "at": [
+                    {
+                      "kind": "moved",
+                      "params": ["point"],
+                      "place": 7
+                    }
+                  ],
+                  "humanId": 5,
+                  "opcode": "SendHuman",
+                  "point": {
+                    "hx": 5,
+                    "hy": 5
+                  }
+                },
+                {
+                  "group": 5,
+                  "groupKind": "people",
+                  "opcode": "MovePlace",
+                  "place": 7
+                },
+                {
+                  "missionIndex": 170,
+                  "opcode": "ActivateMission"
+                },
+                {
+                  "missionIndex": 170,
+                  "opcode": "ActivateMission"
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": true,
+              "debugName": "for each seat",
+              "descriptionPlayer": 1,
+              "descriptionStringId": 1,
+              "goals": [
+                {
+                  "amount": 2,
+                  "opcode": "NumberOfAnimals",
+                  "player": 1,
+                  "tribe": {
+                    "name": "elk",
+                    "ref": "name"
+                  }
+                },
+                {
+                  "amount": 3,
+                  "opcode": "NumberOfHumansKilled",
+                  "player": 1,
+                  "sinceActivation": true
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 3,
+                  "live": {
+                    "value": {
+                      "kind": "animals",
+                      "player": 1,
+                      "point": {
+                        "hx": 5,
+                        "hy": 5
+                      },
+                      "range": 3,
+                      "tribe": {
+                        "name": "elk",
+                        "ref": "name"
+                      },
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "humanId": 6,
+                  "opcode": "FindPosByHumans",
+                  "point": {
+                    "hx": 5,
+                    "hy": 5
+                  },
+                  "range": 3
+                },
+                {
+                  "opcode": "PayTribute",
+                  "slot": 2
+                },
+                {
+                  "missionIndex": 171,
+                  "opcode": "IfMissionIsActive"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "cutscene": 1,
+                  "opcode": "PlayCutscene",
+                  "player": 1,
+                  "replay": false
+                },
+                {
+                  "amount": 1,
+                  "good": {
+                    "name": "axe",
+                    "ref": "name"
+                  },
+                  "objectId": 8,
+                  "opcode": "AddGoodsToHouses"
+                },
+                {
+                  "amount": 1,
+                  "counter": 3,
+                  "opcode": "AddToCounter"
+                },
+                {
+                  "opcode": "CreateTribute",
+                  "otherPlayer": 0,
+                  "player": 1,
+                  "slot": 2,
+                  "stringId": 1
+                },
+                {
+                  "at": [
+                    {
+                      "kind": "moved",
+                      "params": ["point"],
+                      "place": 9
+                    }
+                  ],
+                  "humanId": 6,
+                  "opcode": "SendHuman",
+                  "point": {
+                    "hx": 6,
+                    "hy": 5
+                  }
+                },
+                {
+                  "group": 6,
+                  "groupKind": "people",
+                  "opcode": "MovePlace",
+                  "place": 9
+                },
+                {
+                  "missionIndex": 171,
+                  "opcode": "ActivateMission"
+                },
+                {
+                  "missionIndex": 171,
+                  "opcode": "ActivateMission"
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": true,
+              "debugName": "for each seat",
+              "descriptionPlayer": 2,
+              "descriptionStringId": 1,
+              "goals": [
+                {
+                  "amount": 2,
+                  "opcode": "NumberOfAnimals",
+                  "player": 2,
+                  "tribe": {
+                    "name": "elk",
+                    "ref": "name"
+                  }
+                },
+                {
+                  "amount": 3,
+                  "opcode": "NumberOfHumansKilled",
+                  "player": 2,
+                  "sinceActivation": true
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 4,
+                  "live": {
+                    "value": {
+                      "kind": "animals",
+                      "player": 2,
+                      "point": {
+                        "hx": 7,
+                        "hy": 6
+                      },
+                      "range": 3,
+                      "tribe": {
+                        "name": "elk",
+                        "ref": "name"
+                      },
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "humanId": 7,
+                  "opcode": "FindPosByHumans",
+                  "point": {
+                    "hx": 7,
+                    "hy": 6
+                  },
+                  "range": 3
+                },
+                {
+                  "opcode": "PayTribute",
+                  "slot": 3
+                },
+                {
+                  "missionIndex": 172,
+                  "opcode": "IfMissionIsActive"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "cutscene": 1,
+                  "opcode": "PlayCutscene",
+                  "player": 2,
+                  "replay": false
+                },
+                {
+                  "amount": 1,
+                  "good": {
+                    "name": "axe",
+                    "ref": "name"
+                  },
+                  "objectId": 9,
+                  "opcode": "AddGoodsToHouses"
+                },
+                {
+                  "amount": 1,
+                  "counter": 4,
+                  "opcode": "AddToCounter"
+                },
+                {
+                  "opcode": "CreateTribute",
+                  "otherPlayer": 0,
+                  "player": 2,
+                  "slot": 3,
+                  "stringId": 1
+                },
+                {
+                  "at": [
+                    {
+                      "kind": "moved",
+                      "params": ["point"],
+                      "place": 10
+                    }
+                  ],
+                  "humanId": 7,
+                  "opcode": "SendHuman",
+                  "point": {
+                    "hx": 5,
+                    "hy": 5
+                  }
+                },
+                {
+                  "group": 7,
+                  "groupKind": "people",
+                  "opcode": "MovePlace",
+                  "place": 10
+                },
+                {
+                  "missionIndex": 172,
+                  "opcode": "ActivateMission"
+                },
+                {
+                  "missionIndex": 172,
+                  "opcode": "ActivateMission"
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "switches a rule on for every seat",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "missionIndex": 170,
+                  "opcode": "ActivateMission"
+                },
+                {
+                  "missionIndex": 171,
+                  "opcode": "ActivateMission"
+                },
+                {
+                  "missionIndex": 172,
+                  "opcode": "ActivateMission"
+                },
+                {
+                  "count": 1,
+                  "missionIndexes": [1, 170, 171, 172],
+                  "opcode": "ActivateRandomMissions"
+                }
+              ],
+              "successfullIf": 0,
               "visible": false
             }
           ],

@@ -521,10 +521,36 @@
               },
               "label": {
                 "$ref": "#/$defs/Label"
+              },
+              "perSeat": {
+                "type": "boolean",
+                "const": true
+              },
+              "seatNodes": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "seat": {
+                      "$ref": "#/$defs/Seat"
+                    },
+                    "hx": {
+                      "$ref": "#/$defs/Int32"
+                    },
+                    "hy": {
+                      "$ref": "#/$defs/Int32"
+                    }
+                  },
+                  "required": ["seat", "hx", "hy"],
+                  "additionalProperties": false
+                },
+                "maxItems": 4096
               }
             },
             "required": ["id", "kind", "hx", "hy"],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "x-checks": ["holds a node for a seat, which only a place each seat has one of does"]
           },
           {
             "type": "object",
@@ -550,10 +576,36 @@
               },
               "label": {
                 "$ref": "#/$defs/Label"
+              },
+              "perSeat": {
+                "type": "boolean",
+                "const": true
+              },
+              "seatNodes": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "seat": {
+                      "$ref": "#/$defs/Seat"
+                    },
+                    "hx": {
+                      "$ref": "#/$defs/Int32"
+                    },
+                    "hy": {
+                      "$ref": "#/$defs/Int32"
+                    }
+                  },
+                  "required": ["seat", "hx", "hy"],
+                  "additionalProperties": false
+                },
+                "maxItems": 4096
               }
             },
             "required": ["id", "kind", "hx", "hy", "range"],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "x-checks": ["holds a node for a seat, which only a place each seat has one of does"]
           },
           {
             "type": "object",
@@ -612,6 +664,10 @@
                   "$ref": "#/$defs/Label"
                 },
                 "maxItems": 4096
+              },
+              "perSeat": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": ["id", "kind"],
@@ -629,6 +685,10 @@
               },
               "label": {
                 "$ref": "#/$defs/Label"
+              },
+              "perSeat": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": ["id", "kind"],
@@ -684,6 +744,10 @@
                   "additionalProperties": false
                 },
                 "maxItems": 4096
+              },
+              "perSeat": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": ["id", "kind"],
@@ -701,6 +765,10 @@
               },
               "label": {
                 "$ref": "#/$defs/Label"
+              },
+              "perSeat": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": ["id", "kind"],
@@ -736,6 +804,10 @@
           },
           "label": {
             "$ref": "#/$defs/Label"
+          },
+          "perSeat": {
+            "type": "boolean",
+            "const": true
           }
         },
         "required": ["id"],
@@ -803,10 +875,15 @@
             },
             "required": ["title", "choices"],
             "additionalProperties": false
+          },
+          "perSeat": {
+            "type": "boolean",
+            "const": true
           }
         },
         "required": ["id", "start"],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "x-checks": ["gives an option, which a counter each seat has one of does not"]
       },
       "maxItems": 4096
     },
@@ -901,6 +978,14 @@
                 "label": {
                   "$ref": "#/$defs/Label"
                 },
+                "seats": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/Seat"
+                  },
+                  "maxItems": 4096
+                },
                 "active": {
                   "type": "boolean",
                   "const": true
@@ -926,7 +1011,7 @@
                   "additionalProperties": false
                 },
                 "objectiveSeat": {
-                  "$ref": "#/$defs/Seat"
+                  "$ref": "#/$defs/line.seat"
                 },
                 "require": {
                   "type": "string",
@@ -966,7 +1051,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -1021,7 +1106,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -1076,7 +1161,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -1176,7 +1261,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -1221,7 +1306,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -1256,7 +1341,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -1396,7 +1481,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -1421,7 +1506,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -1456,7 +1541,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -1501,7 +1586,7 @@
                           "from": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -1511,7 +1596,7 @@
                           "to": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -1546,7 +1631,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -1581,7 +1666,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -1616,7 +1701,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -1726,7 +1811,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -1761,7 +1846,7 @@
                           "seer": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -1771,7 +1856,7 @@
                           "seen": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -1841,7 +1926,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -1876,7 +1961,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -1931,7 +2016,7 @@
                           "victim": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -1941,7 +2026,7 @@
                           "attacker": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -1966,7 +2051,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -2001,7 +2086,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -2046,7 +2131,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -2056,7 +2141,7 @@
                           "from": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -2091,7 +2176,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -2291,7 +2376,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -2336,7 +2421,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -2406,7 +2491,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -2461,7 +2546,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -2516,7 +2601,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -2571,7 +2656,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -2716,7 +2801,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -2966,7 +3051,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -3037,7 +3122,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -3094,7 +3179,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -3333,7 +3418,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -3354,7 +3439,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -3396,7 +3481,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -3438,7 +3523,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -3472,7 +3557,7 @@
                           "from": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -3482,7 +3567,7 @@
                           "to": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -3547,7 +3632,7 @@
                           "to": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -3568,7 +3653,7 @@
                           "from": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -3578,7 +3663,7 @@
                           "to": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -3712,7 +3797,7 @@
                           "from": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -3722,7 +3807,7 @@
                           "to": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -3794,7 +3879,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -3825,7 +3910,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -3973,7 +4058,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -4004,7 +4089,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -4056,7 +4141,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -4097,7 +4182,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -4138,7 +4223,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -4179,7 +4264,7 @@
                           "from": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -4189,7 +4274,7 @@
                           "to": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -4220,7 +4305,7 @@
                           "a": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -4230,7 +4315,7 @@
                           "b": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -4285,7 +4370,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -4340,7 +4425,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -4426,7 +4511,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -4518,7 +4603,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -4779,7 +4864,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -4833,7 +4918,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -4854,7 +4939,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -4919,7 +5004,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -5438,7 +5523,7 @@
                           "to": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -5459,7 +5544,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -5717,7 +5802,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -5806,7 +5891,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -6905,7 +6990,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Seat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -8881,7 +8966,15 @@
                 "maximum": 4096
               },
               "seat": {
-                "$ref": "#/$defs/line.wildSeat"
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Seat"
+                  },
+                  {
+                    "type": "string",
+                    "const": "wild"
+                  }
+                ]
               },
               "species": {
                 "$ref": "#/$defs/Label"
@@ -9178,7 +9271,7 @@
             "seat": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/Seat"
+                  "$ref": "#/$defs/line.seat"
                 },
                 {
                   "type": "null"
@@ -9209,7 +9302,7 @@
             "seat": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/Seat"
+                  "$ref": "#/$defs/line.seat"
                 },
                 {
                   "type": "null"
@@ -9240,7 +9333,7 @@
             "seat": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/Seat"
+                  "$ref": "#/$defs/line.seat"
                 },
                 {
                   "type": "null"
@@ -9271,7 +9364,7 @@
             "seat": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/Seat"
+                  "$ref": "#/$defs/line.seat"
                 },
                 {
                   "type": "null"
@@ -9312,7 +9405,7 @@
             "seat": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/Seat"
+                  "$ref": "#/$defs/line.seat"
                 },
                 {
                   "type": "null"
@@ -9353,7 +9446,7 @@
             "seat": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/Seat"
+                  "$ref": "#/$defs/line.seat"
                 },
                 {
                   "type": "null"
@@ -9627,11 +9720,19 @@
     "line.everySeat": {
       "anyOf": [
         {
-          "$ref": "#/$defs/Seat"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Seat"
+            },
+            {
+              "type": "string",
+              "const": "every"
+            }
+          ]
         },
         {
           "type": "string",
-          "const": "every"
+          "const": "thisSeat"
         }
       ]
     },
@@ -9931,6 +10032,17 @@
       },
       "maxItems": 4096
     },
+    "line.seat": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Seat"
+        },
+        {
+          "type": "string",
+          "const": "thisSeat"
+        }
+      ]
+    },
     "line.sound": {
       "anyOf": [
         {
@@ -10016,11 +10128,19 @@
     "line.wildSeat": {
       "anyOf": [
         {
-          "$ref": "#/$defs/Seat"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Seat"
+            },
+            {
+              "type": "string",
+              "const": "wild"
+            }
+          ]
         },
         {
           "type": "string",
-          "const": "wild"
+          "const": "thisSeat"
         }
       ]
     }

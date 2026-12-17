@@ -521,4 +521,87 @@ describe('the references of counters and lists of rules', () => {
       `references.dangling @ s1/script ${path}`,
     ]);
   });
+  it('names the seat of a rule, and what each seat has one of, only where a seat is given', () => {
+    const seats = [SEAT, { ...SEAT, seat: 1, control: 'computer', color: 'red' }];
+    const killed = { kind: 'casualtyCount', seat: 'thisSeat', count: 3, tally: 'peopleKilled' };
+    const paid = { kind: 'addGoodsToGroup', group: 'gb1', good: 'wood', amount: 1 };
+    const things = {
+      seats,
+      groups: [{ id: 'gb1', kind: 'buildings', perSeat: true }],
+      counters: [{ id: 'ct1', start: 0, perSeat: true }],
+    };
+    const forEach = { seats: [0, 1], objective: 't1', objectiveSeat: 'thisSeat', objectiveCounter: 'ct1' };
+    const texts = { texts: textsDocument({ t1: { pol: 'Cel' } }) };
+    expect(
+      refusalsOf(
+        draft({ ...texts, script: scriptWithRules([rule('r1', [killed], [paid], forEach)], things) }),
+      ),
+    ).toEqual([]);
+    const { seats: _seats, ...once } = forEach;
+    expect(
+      refusalsOf(draft({ ...texts, script: scriptWithRules([rule('r1', [killed], [paid], once)], things) })),
+    ).toEqual([
+      'references.thisSeatOutside @ script folders.0.rules.0.objectiveSeat',
+      'references.thisSeatOutside @ script folders.0.rules.0.conditions.0.seat',
+      'references.perSeatOutside @ script folders.0.rules.0.objectiveCounter',
+      'references.perSeatOutside @ script folders.0.rules.0.actions.0.group',
+    ]);
+    // A unit joins its own seat's group, a place that is one place follows no seat's, a page shows none.
+    const wild = { id: 'u3', kind: 'animal', hx: 1, hy: 1, seat: 'wild', species: 'bears', group: 'ga2' };
+    const page = {
+      id: 'pg1',
+      label: 'Wstęp',
+      layout: [{ kind: 'view', shows: { kind: 'person', group: 'gp3' } }],
+    };
+    expect(
+      refusalsOf(
+        draft({
+          briefing: briefing([page]),
+          script: script({
+            seats,
+            groups: [
+              { id: 'gb1', kind: 'buildings', perSeat: true },
+              { id: 'ga2', kind: 'animals', perSeat: true },
+              { id: 'gp3', kind: 'people', perSeat: true },
+            ],
+            places: [
+              { ...POINT, follows: 'gp3' },
+              { ...AREA, follows: 'gp3', perSeat: true },
+            ],
+            units: [PERSON, { ...HOUSE, group: 'gb1' }, wild],
+          }),
+        }),
+      ),
+    ).toEqual([
+      'references.perSeatOutside @ script places.0.follows',
+      'references.perSeatOutside @ script units.2.group',
+      'references.perSeatOutside @ briefing pages.0.layout.0.shows.group',
+    ]);
+  });
+
+  it('reads a rule for each seat as one rule only where it runs for every seat of the reader', () => {
+    const seats = [
+      SEAT,
+      ...[1, 2].map((seat) => ({ ...SEAT, seat, control: 'computer', color: ['red', 'green'][seat - 1] })),
+    ];
+    const own = rule('r1', [], [], { seats: [0, 1] });
+    const reads = (fields: Record<string, unknown>) =>
+      rule('r2', [{ kind: 'ruleActive', rule: 'r1' }], [{ kind: 'switchOnRule', rule: 'r1' }], fields);
+    const refused = (reader: Record<string, unknown>, fields: Record<string, unknown> = {}) =>
+      refusalsOf(draft({ script: scriptWithRules([own, reads(reader)], { seats, ...fields }) }));
+    expect(refused({ seats: [1] })).toEqual([]);
+    const ambiguous = ['references.seatRuleAmbiguous @ script folders.0.rules.1.conditions.0.rule'];
+    expect(refused({ seats: [1, 2] })).toEqual(ambiguous);
+    expect(refused({})).toEqual(ambiguous);
+    // A plan switches on the rule of its own seat.
+    const plan = (seat: number) => ({
+      ...computerSeat(seat),
+      conditions: [],
+      tasks: [{ kind: 'switchOnRule', condition: 'always', rule: 'r1' }],
+    });
+    expect(refused({ seats: [0] }, { computer: [plan(1)] })).toEqual([]);
+    expect(refused({ seats: [0] }, { computer: [plan(2)] })).toEqual([
+      'references.seatRuleAmbiguous @ script computer.0.tasks.0.rule',
+    ]);
+  });
 });

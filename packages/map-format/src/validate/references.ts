@@ -12,8 +12,9 @@ import {
   untaggedKind,
 } from '../script/lines.js';
 import { followingPlaces, movedPlaces } from '../script/places.js';
+import { ownerSeats, THIS_SEAT } from '../script/seats.js';
 import { blockTexts, type ConvertedBlock, type PageView } from '../texts/briefing.js';
-import { computerFigures, lineFigures, type ScriptFigure, unitFigure } from './figures.js';
+import { computerFigures, lineFigures, lineSeats, type ScriptFigure, unitFigure } from './figures.js';
 import { type FindingDocument, type FindingPath, Findings, type MapRefusal, refusal } from './findings.js';
 import { forEachRuleLine } from './lines.js';
 import type { ValidatedScope } from './scope.js';
@@ -152,19 +153,14 @@ export function referenceRefusals(
       const path = ['start', 'bans', index];
       ofPeople(path, [...path, 'tribe'], ban.seat, ban.tribe);
     }
-    forEachRuleLine(script, ({ path, line, fields }) => {
-      lineFigures(line, fields, path).forEach(person);
-      const seatField = fields.find((field) => SEAT_VALUES.has(field.value));
+    forEachRuleLine(script, ({ path, line, fields, players }) => {
+      lineFigures(line, fields, path, players).forEach(person);
       for (const field of fields) {
         // The one tribe a line may leave out is that of the vehicle it makes.
-        if (field.value !== 'tribe' || field.optional !== true || seatField === undefined) continue;
-        const [seat, tribe] = [storedIn(line, seatField), storedIn(line, field)];
-        ofPeople(
-          path,
-          [...path, field.name],
-          typeof seat === 'number' || typeof seat === 'string' ? seat : undefined,
-          typeof tribe === 'string' ? tribe : undefined,
-        );
+        if (field.value !== 'tribe' || field.optional !== true) continue;
+        const tribe = storedIn(line, field);
+        for (const seat of lineSeats(line, fields, players))
+          ofPeople(path, [...path, field.name], seat, typeof tribe === 'string' ? tribe : undefined);
       }
     });
     for (const [index, computer] of script.computer.entries())
@@ -212,6 +208,7 @@ export function referenceRefusals(
         );
       }
     }
+    for (const seatRefusal of seatRefusals(script, briefing, at)) refusals.push(seatRefusal);
     for (const list of ['counters', 'sharedCounters'] as const) {
       for (const [index, { option }] of (script[list] ?? []).entries()) {
         if (option === undefined) continue;
@@ -281,6 +278,120 @@ export function referenceRefusals(
     }
   }
   for (const loop of subMapLoopRefusals(starts)) refusals.push(loop);
+  return refusals;
+}
+
+/** The targets of a line's field that name a thing each seat may have one of. */
+const SEAT_THINGS = {
+  place: 'places',
+  people: 'groups',
+  vehicles: 'groups',
+  buildings: 'groups',
+  animals: 'groups',
+  group: 'groups',
+  counter: 'counters',
+  tribute: 'tributes',
+} as const satisfies Partial<Record<LineTarget, keyof ScriptDocument>>;
+
+/**
+ * What a script names of its seats where none is given: the seat a rule runs for in a rule that
+ * runs once, a counter, group, place or tribute each seat has one of outside a rule for each seat,
+ * by a unit of no such seat, by a place that is one place or by a page, and a rule for each seat
+ * where one rule is read and none of them runs for the reader's every seat.
+ */
+function seatRefusals(
+  script: ScriptDocument,
+  briefing: ValidatedScope['documents']['briefing'],
+  at: FindingDocument,
+): MapRefusal[] {
+  const refusals: MapRefusal[] = [];
+  const owned = new Set<string>();
+  for (const list of [script.places, script.groups, script.counters ?? [], script.tributes])
+    for (const thing of list) if ('perSeat' in thing && thing.perSeat === true) owned.add(thing.id);
+  const ruleSeats = new Map<string, readonly number[]>();
+  for (const { rules } of script.folders)
+    for (const rule of rules) if (rule.seats !== undefined) ruleSeats.set(rule.id, rule.seats);
+  if (owned.size === 0 && ruleSeats.size === 0) return thisSeatRefusals(script, at);
+
+  const seats = new Set(ownerSeats(script));
+  const outside = (path: FindingPath, id: unknown) => {
+    if (typeof id === 'string' && owned.has(id))
+      refusals.push(refusal('references.perSeatOutside', at, path, { id }));
+  };
+  /** One rule is read at `path` for each of `readers`, undefined for a reader of no seat. */
+  const oneRule = (path: FindingPath, id: unknown, readers: readonly number[] | undefined) => {
+    const players = typeof id === 'string' ? ruleSeats.get(id) : undefined;
+    if (typeof id !== 'string' || players === undefined) return;
+    if (readers === undefined || readers.some((reader) => !players.includes(reader)))
+      refusals.push(refusal('references.seatRuleAmbiguous', at, path, { id }));
+  };
+  for (const [index, place] of script.places.entries())
+    if (place.kind !== 'square' && place.perSeat !== true)
+      outside(['places', index, 'follows'], place.follows);
+  for (const [index, unit] of script.units.entries())
+    if (unit.kind !== 'signpost' && !(typeof unit.seat === 'number' && seats.has(unit.seat)))
+      outside(['units', index, 'group'], unit.group);
+  for (const [folderAt, folder] of script.folders.entries())
+    for (const [ruleAt, rule] of folder.rules.entries())
+      if (rule.seats === undefined)
+        outside(['folders', folderAt, 'rules', ruleAt, 'objectiveCounter'], rule.objectiveCounter);
+  forEachRuleLine(script, ({ path, line, fields, players, condition }) => {
+    for (const field of fields) {
+      const target = LINE_TARGETS[field.value];
+      const value = storedIn(line, field);
+      if (players === undefined && target !== undefined && target in SEAT_THINGS)
+        outside([...path, field.name], value);
+      if (condition && field.value === 'rule') oneRule([...path, field.name], value, players);
+    }
+  });
+  for (const [index, computer] of script.computer.entries()) {
+    const own = seats.has(computer.seat) ? [computer.seat] : undefined;
+    for (const reference of computerReferences(computer)) {
+      const path = ['computer', index, ...reference.path];
+      if (reference.names === 'rule') oneRule(path, reference.value, own);
+      else if (own === undefined && reference.names !== 'condition') outside(path, reference.value);
+    }
+  }
+  const pages: FindingDocument = { document: 'briefing', subMap: at.subMap };
+  const shown = (path: FindingPath, id: string) => {
+    if (owned.has(id)) refusals.push(refusal('references.perSeatOutside', pages, path, { id }));
+  };
+  const view = (path: FindingPath, shows: PageView | { readonly kind: 'empty' }) => {
+    if (shows.kind === 'person' || shows.kind === 'portrait') shown([...path, 'group'], shows.group);
+  };
+  for (const [pageAt, page] of briefing.pages.entries()) {
+    if ('converted' in page) {
+      for (const [language, blocks] of Object.entries(page.converted) as [string, ConvertedBlock[]][]) {
+        for (const [blockAt, block] of blocks.entries()) {
+          const path = ['pages', pageAt, 'converted', language, blockAt];
+          if (block.kind === 'lookAtGroup') shown([...path, 'group'], block.group);
+          if (block.kind !== 'views') continue;
+          for (const [viewAt, shows] of block.views.entries()) view([...path, 'views', viewAt], shows);
+        }
+      }
+      continue;
+    }
+    for (const [blockAt, block] of page.layout.entries())
+      if (block.kind === 'view') view(['pages', pageAt, 'layout', blockAt, 'shows'], block.shows);
+  }
+  return [...thisSeatRefusals(script, at), ...refusals];
+}
+
+/** Each field of a rule that runs once which names the seat the rule runs for. */
+function thisSeatRefusals(script: ScriptDocument, at: FindingDocument): MapRefusal[] {
+  const refusals: MapRefusal[] = [];
+  for (const [folderAt, folder] of script.folders.entries())
+    for (const [ruleAt, rule] of folder.rules.entries())
+      if (rule.seats === undefined && rule.objectiveSeat === THIS_SEAT) {
+        const path = ['folders', folderAt, 'rules', ruleAt, 'objectiveSeat'];
+        refusals.push(refusal('references.thisSeatOutside', at, path, {}));
+      }
+  forEachRuleLine(script, ({ path, line, fields, players }) => {
+    if (players !== undefined) return;
+    for (const field of fields)
+      if (SEAT_VALUES.has(field.value) && storedIn(line, field) === THIS_SEAT)
+        refusals.push(refusal('references.thisSeatOutside', at, [...path, field.name], {}));
+  });
   return refusals;
 }
 

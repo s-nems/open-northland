@@ -415,7 +415,7 @@ export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptNa
       const kind = field.name === SPECIES_FIELD ? 'species' : LINE_NAMES[field.value];
       if (kind !== undefined) name([...path, field.name], kind, value);
     }
-    lineFigures(line, fields, path).forEach(figureNames);
+    lineFigures(line, fields, path, undefined).forEach(figureNames);
   });
   for (const [seat, computer] of script.computer.entries()) {
     for (const [row, condition] of computer.conditions.entries()) {

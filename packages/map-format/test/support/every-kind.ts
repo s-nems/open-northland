@@ -84,7 +84,51 @@ const everyNegated = {
   ),
   actions: [],
 };
-const rules = [...everyKind, everySound, everyMusic, everyChest, everyNegated];
+/** A rule for each of three seats, which reads and writes what each seat has one of. */
+const forEachSeat = {
+  id: 'r213',
+  label: 'for each seat',
+  seats: [0, 1, 2],
+  active: true,
+  objective: 't1',
+  objectiveSeat: 'thisSeat',
+  require: 'all',
+  conditions: [
+    { kind: 'animalCount', seat: 'thisSeat', species: 'elk', count: 2 },
+    { kind: 'casualtyCount', seat: 'thisSeat', count: 3, tally: 'peopleKilled', since: 'activation' },
+    {
+      kind: 'counterIs',
+      counter: 'ct3',
+      comparison: 'atLeast',
+      value: { kind: 'animals', seat: 'thisSeat', area: 'a4', species: 'elk' },
+    },
+    { kind: 'groupInArea', group: 'gp5', area: 'a4' },
+    { kind: 'tributePaid', tribute: 'tr1' },
+    { kind: 'ruleActive', rule: 'r213' },
+  ],
+  actions: [
+    { kind: 'showPage', page: 'pg1', current: false, seat: 'thisSeat' },
+    { kind: 'addGoodsToGroup', group: 'gb7', good: 'axe', amount: 1 },
+    { kind: 'addToCounter', counter: 'ct3', amount: 1 },
+    { kind: 'openTribute', tribute: 'tr1', from: 'thisSeat', to: 0, text: 't1' },
+    { kind: 'sendGroup', group: 'gp5', point: 'p4' },
+    { kind: 'movePlace', place: 'p4', group: 'gp5' },
+    { kind: 'switchOnRule', rule: 'r213' },
+  ],
+  repeat: true,
+};
+/** A rule that runs once and switches the rule for each seat on for every seat. */
+const everySeatOn = {
+  id: 'r214',
+  label: 'switches a rule on for every seat',
+  require: 'all',
+  conditions: [{ kind: 'always' }],
+  actions: [
+    { kind: 'switchOnRule', rule: 'r213' },
+    { kind: 'switchOnRandomRules', rules: ['r1', 'r213'], count: 1 },
+  ],
+};
+const rules = [...everyKind, everySound, everyMusic, everyChest, everyNegated, forEachSeat, everySeatOn];
 
 const script = {
   header: header('script'),
@@ -114,18 +158,36 @@ const script = {
     { id: 'a2', kind: 'area', hx: 2, hy: 2, range: SAMPLE_RANGE, follows: 'gv3', label: 'Wokół wozu' },
     { id: 'p3', kind: 'point', hx: 3, hy: 3 },
     { id: 'a3', kind: 'area', hx: 3, hy: 3, range: SAMPLE_RANGE },
+    { id: 'p4', kind: 'point', hx: 5, hy: 5, perSeat: true, seatNodes: [{ seat: 1, hx: 6, hy: 5 }] },
+    {
+      id: 'a4',
+      kind: 'area',
+      hx: 5,
+      hy: 5,
+      range: SAMPLE_RANGE,
+      perSeat: true,
+      seatNodes: [
+        { seat: 0, hx: 4, hy: 6 },
+        { seat: 2, hx: 7, hy: 6 },
+      ],
+    },
   ],
   groups: [
     { id: 'gp1', kind: 'people' },
     { id: 'gb2', kind: 'buildings' },
     { id: 'gv3', kind: 'vehicles', label: 'Wozy' },
     { id: 'ga4', kind: 'animals' },
+    { id: 'gp5', kind: 'people', label: 'Drużyna gracza', perSeat: true },
+    { id: 'gv6', kind: 'vehicles', perSeat: true },
+    { id: 'gb7', kind: 'buildings', perSeat: true },
+    { id: 'ga8', kind: 'animals', perSeat: true },
   ],
   signals: [{ id: 'sg1' }],
-  tributes: [{ id: 'tr0' }],
+  tributes: [{ id: 'tr0' }, { id: 'tr1', perSeat: true }],
   counters: [
     { id: 'ct1', label: 'Pokonane fale', start: 0 },
     { id: 'ct2', start: -4, values: [{ value: -4, label: 'Przed bitwą' }] },
+    { id: 'ct3', label: 'Zabici przez gracza', start: 0, perSeat: true },
   ],
   folders: [{ id: 'f1', rules }],
   computer: [

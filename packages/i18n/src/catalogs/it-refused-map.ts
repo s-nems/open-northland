@@ -25,6 +25,11 @@ export const itRefusedMap = {
       'Il piano di un giocatore computer o una regola usa un luogo che si sposta dove serve uno fermo.',
     subMapStartsItself: 'Una sottomappa avvia se stessa.',
     subMapCycle: 'Le sottomappe si avviano a vicenda senza fine.',
+    thisSeatOutside: 'Una regola indica «questo giocatore» senza valere per ogni giocatore.',
+    perSeatOutside: 'La mappa indica qualcosa che ogni giocatore ha per sé dove non è dato alcun giocatore.',
+    seatRuleAmbiguous:
+      'Una condizione o il piano di un giocatore del computer legge una regola per ogni giocatore che non vale per il suo giocatore.',
+    tooManyTributes: 'La mappa ha troppi tributi: contati una volta per giocatore sono più di {max}.',
     missingNames: {
       tribe: {
         one: 'La mappa usa una tribù che questa versione del gioco non ha: {names}.',

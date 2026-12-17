@@ -29,7 +29,8 @@ map and independent of `IR_VERSION`. Release 0.9.0 froze version 1; "Migration" 
 format" apply. Version 2 adds `showPage`'s `seat`, a rule's `objectiveSeat`, `sharedCounters`, a
 counter's `values` and `option`, numbers read from the map ("Numbers read from the map"), places that
 move ("Places that move"), films and subtitles ("Assets") with the page's `film` block and the
-`playVideo` line; its step changes the headers alone. The editor writes exactly what the game reads.
+`playVideo` line, and rules for each seat with what each seat has one of ("Rules for each seat"); its
+step changes the headers alone. The editor writes exactly what the game reads.
 
 ## A minimal map
 
@@ -315,7 +316,7 @@ stage 4, which bounds a hostile document's cost. Bounds lie far past content map
 | List | Longest | Most on a content map |
 | --- | --- | --- |
 | `places`, `groups`, `units`, `families`, `start.bans`, `texts` (`MAX_LONG_LIST_ENTRIES`) | 65,536 | 2,422 units |
-| the rules of all folders together (`MAX_SCRIPT_RULES`); a rule's `conditions`, its `actions` (`MAX_RULE_LINES`) | 8,192; 512 each | 526 rules; 61 actions, 30 conditions |
+| the rules of all folders together, a rule for each seat counted once per seat (`MAX_SCRIPT_RULES`); a rule's `conditions`, its `actions` (`MAX_RULE_LINES`) | 8,192; 512 each | 526 rules; 61 actions, 30 conditions |
 | `meta.subMaps` | 256 | 4 |
 | a name dictionary; `transitions.names` | 65,536; 10,922 | 927 patterns |
 | `meta.assets`; `fish`; `victory`; a victory row's goods; a `combined` condition's conditions; a `patrol` task's points | 512; 500; 19; 8; 10; 16 | |
@@ -463,8 +464,8 @@ Schema: `script/document.ts`. Keys follow this order:
 | `relations` | required | `{ from, to, stance }`, a set; one row per `(from, to)`, `from ≠ to`; a pair without a row starts neutral |
 | `relationFlags` | required | `{ kind, a, b }`, a set; `a < b`, one row per `(kind, a, b)` |
 | `signals` | required | `{ id, label? }`: the id's `n` is the computer condition slot it raises |
-| `tributes` | required | `{ id, label? }`: the id's `n` is the tribute's slot |
-| `counters` | none | `{ id, label?, start, values?, option? }`: a whole number of the rules, 32-bit signed, `start` when the map loads ("Rule semantics" 19). `values`, `{ value, label }[]`, each value once, are the author's names of some of its values: the editor offers them, a rule stores the number, and the counter may hold any other. `option` lets the player pick the start ("Options of a map") |
+| `tributes` | required | `{ id, label?, perSeat? }`: the id's `n` is the tribute's slot; `perSeat` in "Rules for each seat" |
+| `counters` | none | `{ id, label?, start, values?, option?, perSeat? }`: a whole number of the rules, 32-bit signed, `start` when the map loads ("Rule semantics" 19). `perSeat` ("Rules for each seat") never stands beside `option`. `values`, `{ value, label }[]`, each value once, are the author's names of some of its values: the editor offers them, a rule stores the number, and the counter may hold any other. `option` lets the player pick the start ("Options of a map") |
 | `sharedCounters` | none | the same under ids `sc<n>`: counters the main script and every sub-map's read and write ("Rule semantics" 19). Only on the main script; on a sub-map's refused (`identity.sharedOffMain`) |
 | `folders` | required | at least one ("Rules") |
 | `computer` | required | a set by seat |
@@ -554,7 +555,7 @@ other seat a person may take).
 | `square` | `sq<n>` | the square of half-side `range` nodes along each axis round the node; only `setWeather` reads it |
 
 Place coordinates are 32-bit integers; a node off the lattice warns. A point or an area may hold
-`follows` ("Places that move"). Rules and computer tasks name locations only through places. Pages and
+`follows` ("Places that move"), and `perSeat` with `seatNodes` ("Rules for each seat"). Rules and computer tasks name locations only through places. Pages and
 weather rectangles hold nodes inline.
 
 #### Places that move
@@ -576,6 +577,7 @@ source keep the place's own node in their parameters, and `at` lists each place 
 | `name` | `people` only: carried by the group's first placed person |
 | `palettes` | `people` only: `randompalette.ini` recipes laid on every placed member |
 | `trades` | `buildings` only: `{ give: Goods, take: Goods }[]`, agreements its houses offer |
+| `perSeat` | `true`: each seat has one such group ("Rules for each seat") |
 
 A unit has `id`, `kind` (`building`, `person`, `monster`, `animal`, `vehicle`, `signpost`), `hx`, `hy` (on the
 map), `seat` and the kind's fields (schema: `script/document.ts`). `Goods` is `{ good, amount }`, amount
@@ -652,12 +654,13 @@ A folder is `{ id, label?, rules }`, one level deep; run order concatenates the 
 
 | Rule field | Absent | Rule |
 | --- | --- | --- |
+| `seats` | none: the rule runs once | the seats the rule runs for, a set, each with a rule of its own ("Rules for each seat") |
 | `active` | none: off | on at the start |
 | `visible` | none | listed among mission goals |
 | `objective` | none: lists nothing | text it is listed by |
 | `objectiveCounter` | none | counter whose live value the objective's first `%d` prints in the mission goals list |
 | `objectiveCountdown` | none | `{ seconds }`, 1..2147483647: the time left of it since the rule's activation, which the objective's first `%t` prints ("Rule semantics" 23) |
-| `objectiveSeat` | none: every seat | the one seat whose mission goals list the rule; a viewer of no seat reads every seat's |
+| `objectiveSeat` | none: every seat | the one seat whose mission goals list the rule, or `'thisSeat'` in a rule for each seat; a viewer of no seat reads every seat's |
 | `require` | required | `'all' \| 'any' \| 'half' \| 'none'` ("Rule semantics" 6) |
 | `conditions`, `actions` | required | judged, run in list order |
 | `repeat` | none | switches itself on again as its last action |
@@ -672,6 +675,38 @@ A folder is `{ id, label?, rules }`, one level deep; run order concatenates the 
   rules keep their index. It never fires, also when a rule switches it on, and never holds for a
   `ruleHolds` or `ruleLastHeld` that names it. A `never` condition under `require: 'all'` differs: the
   rule never fires, but its conditions are judged and other rules may read it.
+
+### Rules for each seat
+
+A rule with `seats` is one rule for every seat it lists: the game runs it once per seat, each run a rule
+of its own with its own switch, activation and last judging ("Rule semantics" 35). In such a rule a
+seat field of a line, of a number source or `objectiveSeat` may hold `'thisSeat'`, the seat the run
+is for; in a rule that runs once it is refused (`references.thisSeatOutside`).
+
+A counter, a group, a tribute, a point or an area with `perSeat: true` is one thing for every seat the
+roster lists or a rule runs for. A line of a rule for each seat names it by its one id and reads and
+writes the one of the run's seat.
+
+| Thing | Each seat's |
+| --- | --- |
+| counter | starts at `start`; it gives no `option` |
+| group | holds the placed units of that seat which name the group; its `name`, `palettes` and `trades` hold for every seat's |
+| tribute | takes a slot of its own, so a map holds at most 40 tributes counted once per seat (`fit.tooManyTributes`) |
+| point, area | stands on the node its `seatNodes` row gives the seat (`{ seat, hx, hy }[]`, a set by seat, only beside `perSeat`), else on the place's own; one that `follows` a group each seat has one of follows the seat's own, and `movePlace` moves the seat's own |
+
+What each seat has one of is named only where a seat is given: by a line or the `objectiveCounter` of
+a rule for each seat, by a placed unit of a seat (never a wild animal), by a place each seat has one of
+that follows it, and by a computer plan, which names its own seat's. Elsewhere it is refused
+(`references.perSeatOutside`): a rule that runs once, a place that is one place, a page.
+
+A line that names a rule for each seat means the run of its own seat, where the rule runs for that
+seat: so does a computer plan's `switchOnRule`. Where it does not, or in a rule that runs once,
+`switchOnRule`, `switchOffRule` and a list of rules mean every seat's run, while a condition
+(`ruleActive`, `ruleHolds`, `ruleLastHeld`) and a plan's `switchOnRule` are refused
+(`references.seatRuleAmbiguous`).
+
+The rules and tributes of a seat nobody plays run as any other: "Rule semantics" 12 says what placing
+for it and handing to it do.
 
 ### Typed lines
 
@@ -726,7 +761,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 
 | Type | Holds | Lowered |
 | --- | --- | --- |
-| `seat`; `wildSeat`; `everySeat` | seat 0..19; or `'wild'`, the owner of wild animals; or `'every'` | the seat; named forms 20 |
+| `seat`; `wildSeat`; `everySeat` | seat 0..19; or `'wild'`, the owner of wild animals; or `'every'`; each also `'thisSeat'` in a rule for each seat ("Rules for each seat") | the seat; named forms 20; `'thisSeat'` the seat of the run |
 | `tribe`, `vehicleType`, `good`, `houseType` | content slug; a `species` field holds a `tribe` that has an animal record | type id, joined at load |
 | `figure` | a figure ("Content names"): `{ species }`, or an identity with `tribe`, absent for the people of the line's first seat | the tribe and the job of the profession, with `weapon`, `stage`, `female` and `hero` beside it; a line that makes a monster, the tribe and its species alone; a line that permits, discovers or asks of a profession, the tribe and the job a ban of the identity names |
 | `identity` | an identity ("Content names"), a person of whatever people | the job of the profession, with `weapon`, `stage`, `female` and `hero` beside it |
@@ -1028,6 +1063,12 @@ MISSIONS.md's goal and result tables give.
     not hold, so the same condition under `not` does, an action that names it does nothing, and `movePlace` leaves its place where it was. What
     a line made or set at a place stays there when the place moves on. A save keeps where `movePlace`
     put each place.
+35. **A rule for each seat** is as many rules as it lists seats, standing where it stands in run order,
+    one after another in ascending order of seat. Each is switched, judged and fired alone, with its own
+    activation (clause 7), last judging (clause 9), random draws and since-activation tally (clause 20),
+    and its `repeat` switches itself on. What each seat has one of is as many things, each read and
+    written alone. Which counter place, group number, tribute slot and rule index the game gives each
+    is free to change.
 
 ### Computer seats
 
@@ -1355,7 +1396,13 @@ The loader validates, then lowers the main map or one sub-map: terrain to `Terra
 `resolveMissionScript` (`packages/world/src/game/world/mission-script.ts`) and `buildMapWorld`
 (`packages/world/src/game/world/map-world.ts`) continue.
 
-1. **Rules**: folders flatten; index = position. Skipped rules become empty. Each line becomes the
+1. **Rules**: folders flatten; index = position, a rule for each seat taking one index per seat in
+   ascending order of seat, each lowered with `'thisSeat'` as that seat and what each seat has one of
+   as that seat's (`lower/seats.ts`). Of those the first seat's keeps the number of the document's id
+   (a group's number, a tribute's slot, a moved place's index) and each further seat's takes the next
+   number past every group of its kind, the lowest free slot, or the next index past the places; a
+   counter each seat has one of takes one place per seat where it stands in the list. Skipped rules
+   become empty. Each line becomes the
    game's goal or result (`lowerGoal`, `lowerResult`). `repeat` appends `ActivateMission` of the
    rule's index. `objective` becomes string id `n`, absent -1; `objectiveCounter` the counter's place
    (`descriptionCounter`). Absent `active`, `visible`: false. The shared counters
@@ -1398,7 +1445,8 @@ Lowering refuses (`ScriptNotLowered`) with a reason and path: an empty field, an
 id used twice, a name without content record, a person or monster the pack plays as no job (the same
 reason, with what it misses), a person, vehicle or ban of its seat's people on a seat the roster lacks
 (as an id naming nothing), a building that names no look of the pack (`unknownBuilding`, with what it
-misses). The game then does not start the map and says its script could not be read.
+misses), `'thisSeat'` in a rule that runs once (`noSeat`), what each seat has one of where no seat is
+given (as an id naming nothing), and more tributes than the game has slots (`noFreeSlot`). The game then does not start the map and says its script could not be read.
 
 ## Validation
 
@@ -1410,10 +1458,10 @@ The loader checks in this order and stops at the first refusing stage (`validate
 | 2. Version | a newer `format` in the meta document refuses as "made with release X" (`version.newer`) before stage 1, by the envelope alone; so does any newer document once parsed. Mixed formats: `version.mixed`. An older format is lifted by the migration chain; unliftable or a failing step: `version.unliftable`. `format` below 1 is a damaged file (`parse.unreadableHeader`) |
 | 3. Parse and header | every document present and valid JSON; `document` matches the file; one `map` everywhere; `subMap` exactly on listed sub-maps' files; more than 256 sub-maps refused before reading any. A room's copy holds the main map alone |
 | 4. Shape | strict schemas, types, bounds, enums, list lengths; lane tags, base64, lengths, value bounds; fish on the lattice; id prefixes; no repeated dictionary name. `origin.kind: 'original'` holds no action of ours such as `equipPeople` (`shape.editorOnly`) |
-| 5. Identity | ids unique per scope; page labels, asset ids, seats unique; each member of `listing.types`, `lobby.hidden`, `allowed`, `switchedOff`, a `setParts` task's `parts` and a list of rules once; a computer seat's condition ids and slots unique (`signalRaised` taking its signal's slot); each pair's relation and relation flag once |
-| 6. References | every reference resolves in scope to the right kind; no rule line or computer seat field is `null`. A person, vehicle, ban or figure that names no `tribe` stands on a seat `seats` lists (`references.noSeatTribe`), and one that names a tribe names another than its seat's, a hero excepted (`references.ownTribeNamed`). A family, a home, a work place and a crew name persons, never a monster. No sub-map's `travelToMap` starts itself (`references.subMapStartsItself`) or reaches itself through others (`references.subMapCycle`) |
+| 5. Identity | ids unique per scope; page labels, asset ids, seats unique, also in a rule's `seats` and a place's `seatNodes`; each member of `listing.types`, `lobby.hidden`, `allowed`, `switchedOff`, a `setParts` task's `parts` and a list of rules once; a computer seat's condition ids and slots unique (`signalRaised` taking its signal's slot); each pair's relation and relation flag once |
+| 6. References | every reference resolves in scope to the right kind; no rule line or computer seat field is `null`. A person, vehicle, ban or figure that names no `tribe` stands on a seat `seats` lists (`references.noSeatTribe`), and one that names a tribe names another than its seat's, a hero excepted (`references.ownTribeNamed`). A family, a home, a work place and a crew name persons, never a monster. No sub-map's `travelToMap` starts itself (`references.subMapStartsItself`) or reaches itself through others (`references.subMapCycle`). `'thisSeat'`, what each seat has one of and a rule for each seat are named only as "Rules for each seat" says |
 | 7. Content names | against the running pack, unless `origin.kind` is `original`: every name in a document and the terrain dictionary names a lane uses; missing names come with `meta.checkedAgainst.pack`, each refused once, at its first place. A building whose type and set exist is checked as one look: a type its set lacks (`contentNames.buildingNotInSet`), no variant where every look of the type in the set has one (`contentNames.buildingVariantRequired`), a variant the pair lacks (`contentNames.unknownBuildingVariant`), a stage past the look's last (`contentNames.buildingStageOutOfRange`) or above 0 on a look of one stage (`contentNames.buildingNotStaged`). A person or figure whose names exist is checked as one: a tribe that is a monster's or an animal's (`contentNames.notAPeople`), none named on a seat whose tribe is no people (`contentNames.noOwnPeople`), an identity his people has no job for or a weapon it fights as no class, and an identity or a banned profession no job plays (`contentNames.unofferedFigure`, once per identity). Also `equipment` against its rule (`contentNames.unfitEquipment`), a baby's or child's `hitpoints` or `scalePct` (`contentNames.unfitBody`), an `equipPeople` good no slot takes (`contentNames.notEquipment`), a `replacePeopleWeapon` good that is no weapon (`contentNames.notWeapon`), a `chests` entry or a `placeChest` line on an object the pack draws as no chest (`contentNames.notChest`). A converted original gets only its persons' `equipment`, `hitpoints`, `scalePct` checked. The rules of what a person may hold and be (`unfitEquipment`, `unfitBody`, `notEquipment`, `notWeapon`) are the game's; a holder of the names without them (the asset pipeline) leaves those checks out |
-| 8. Fit | units on the lattice; an editor page's text at most 4096 paragraphs per language; a `lobby` only on the main script of a map listed for multiplayer (`fit.lobbyOffMultiplayer`); no weapon on a line that permits, discovers or asks of a profession (`fit.armedProfessionLine`) |
+| 8. Fit | units on the lattice; an editor page's text at most 4096 paragraphs per language; a `lobby` only on the main script of a map listed for multiplayer (`fit.lobbyOffMultiplayer`); no weapon on a line that permits, discovers or asks of a profession (`fit.armedProfessionLine`); the tributes, counted once per seat for each a seat has one of, within the game's 40 slots (`fit.tooManyTributes`) |
 | 9. Assets | only on install or room delivery (hashing 24 MiB takes over 100 ms): every listed file present, length equal to `bytes`, SHA-256 starting with the id, the type's suffix and signature (PNG signature, `RIFF` form of type `WEBP`, Ogg capture pattern, EBML header, `WEBVTT`). A PNG's IHDR gives the listed `width`, `height`. A WebP gives them only when its whole container reads (RFC 9649): RIFF size equals the file's, no chunk runs past it, and it is one `VP8 ` or `VP8L` bitstream alone, or a `VP8X` header without animation and one bitstream with the canvas's sides; else `assets.wrongSize`. Unlisted files are ignored |
 | 10. Playable | unless `origin.kind` is `original`: the main map lists at least one seat a person may take ("Seats and the lobby"), and each such seat owns at least one unit, never dies (`neverDies`), or is made a unit or handed one by an action of a rule the game plays (`spawn*`, `transfer*`) |
 

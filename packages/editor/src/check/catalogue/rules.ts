@@ -305,15 +305,17 @@ function priced(
 
 /** Whether the computer plan of `seat` waits for `signal`, which the game requires before it takes the
  *  signal; an unfilled seat or signal is the format's empty field, not this trap. */
-function heard(script: ScriptDocument, seat: number | null, signal: string | null): boolean {
-  if (seat === null || signal === null) return true;
+function heard(script: ScriptDocument, seat: number | string | null, signal: string | null): boolean {
+  // A rule for each seat raises its signal for each of its seats, which is not checked here.
+  if (typeof seat !== 'number' || signal === null) return true;
   const plan = script.computer.find((each) => each.seat === seat);
   return plan?.conditions.some((row) => row.kind === 'signalRaised' && row.signal === signal) === true;
 }
 
 /** The kinds of placed unit a count names, by its seat and its type. */
 type CountedKind = 'person' | 'vehicle' | 'building';
-const countedKey = (kind: CountedKind, seat: number | null, type: string | null) => `${kind}|${seat}|${type}`;
+const countedKey = (kind: CountedKind, seat: number | string | null, type: string | null) =>
+  `${kind}|${seat}|${type}`;
 
 /** The type a count of people names a person of `identity` by: who he is, a soldier's weapon
  *  included, since a count without a weapon counts the unarmed soldier alone. */

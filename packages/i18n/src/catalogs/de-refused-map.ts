@@ -26,6 +26,12 @@ export const deRefusedMap = {
       'Der Plan eines Computerspielers oder eine Regel nutzt einen wandernden Ort, wo ein fester nötig ist.',
     subMapStartsItself: 'Eine Unterkarte startet sich selbst.',
     subMapCycle: 'Die Unterkarten starten sich gegenseitig ohne Ende.',
+    thisSeatOutside: 'Eine Regel nennt „diesen Spieler“, läuft aber nicht für jeden Spieler einzeln.',
+    perSeatOutside: 'Die Karte nennt etwas, das jeder Spieler einzeln hat, wo kein Spieler gegeben ist.',
+    seatRuleAmbiguous:
+      'Eine Bedingung oder der Plan eines Computerspielers liest eine Regel für jeden Spieler, die für seinen Spieler nicht läuft.',
+    tooManyTributes:
+      'Die Karte hat zu viele Tribute: für jeden Spieler einzeln gezählt sind es mehr als {max}.',
     missingNames: {
       tribe: {
         one: 'Die Karte verwendet einen Stamm, den diese Spielversion nicht hat: {names}.',

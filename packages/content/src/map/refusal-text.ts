@@ -169,6 +169,14 @@ export function refusalText(stage: ShownStage, seats: SeatNaming = refusalNaming
       return reasons.damaged;
     case 'references.placeMoves':
       return reasons.placeMoves;
+    case 'references.thisSeatOutside':
+      return reasons.thisSeatOutside;
+    case 'references.perSeatOutside':
+      return reasons.perSeatOutside;
+    case 'references.seatRuleAmbiguous':
+      return reasons.seatRuleAmbiguous;
+    case 'fit.tooManyTributes':
+      return withNumbers(reasons.tooManyTributes, params, ['max']) ?? reasons.damaged;
     case 'references.subMapStartsItself':
       return reasons.subMapStartsItself;
     case 'references.subMapCycle':
