@@ -259,7 +259,7 @@ export function missingFilms(handle: VerifiedMapDocuments): readonly AssetId[] {
 /** Where the mission book reads the files a room delivered with `handle`; null for a copy whose files,
  *  if any, are its store's. */
 export function deliveredMapFiles(handle: VerifiedMapDocuments): MapFileSource | null {
-  const { assets } = retainedOf(handle);
+  const { assets, parsed } = retainedOf(handle);
   if (assets.kind !== 'delivered') return null;
   const read = async (suffix: MapFileSuffix): Promise<Uint8Array | null> => {
     const asset = assetOfSuffix(suffix);
@@ -267,7 +267,10 @@ export function deliveredMapFiles(handle: VerifiedMapDocuments): MapFileSource |
     const file = assets.files.get(asset.id);
     return file?.type === asset.type ? file.bytes : null;
   };
-  return { mapId: handle.mapId, fetch: storedMapFetch(handle.mapId, read), served: false };
+  const lacking = new Set(
+    (parsed.meta?.assets ?? []).filter((asset) => !assets.files.has(asset.id)).map((asset) => asset.id),
+  );
+  return { mapId: handle.mapId, fetch: storedMapFetch(handle.mapId, read), served: false, lacking };
 }
 
 /** The boot inputs, parsed once at verification and frozen. */

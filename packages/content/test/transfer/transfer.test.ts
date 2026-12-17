@@ -377,6 +377,7 @@ describe("a room envelope's films", () => {
     const received = await decodeMapTransfer(blob, expected());
     expect([...((await heldMapAssets(received))?.keys() ?? [])]).toEqual(listing.map((asset) => asset.id));
     expect(missingFilms(received)).toEqual([]);
+    expect(deliveredMapFiles(received)?.lacking?.size).toBe(0);
     expect(await bytesAt(deliveredMapFiles(received), `/maps/island.asset-${film.id}.webm`)).toEqual(FILM);
   });
 
@@ -400,6 +401,8 @@ describe("a room envelope's films", () => {
     const files = deliveredMapFiles(received);
     expect(await bytesAt(files, `/maps/island.asset-${pictureAsset(PICTURE).id}.png`)).toEqual(PICTURE);
     expect(await bytesAt(files, `/maps/island.asset-${film.id}.webm`)).toBeNull();
+    // The copy knows what it came without, so the book says so before anyone presses play.
+    expect([...(files?.lacking ?? [])]).toEqual([film.id, second.id]);
     // The member who received it hosts it again: the rest travels, the films are said to be missing.
     heard.length = 0;
     const again = await decodeMapTransfer(

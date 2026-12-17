@@ -45,6 +45,9 @@ export interface MapFileSource {
   readonly mapId: string;
   readonly fetch: ContentFetch;
   readonly served: boolean;
+  /** The assets of the map's meta document this copy is known to have come without, as a room's
+   *  copy knows them; absent where none is known to be missing. */
+  readonly lacking?: ReadonlySet<string>;
 }
 
 /** Reads one stored file of a map, or null when the map has none with that suffix. */

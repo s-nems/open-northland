@@ -64,6 +64,15 @@ describe('a map`s films', () => {
     expect(await mapFilmFiles(ASSETS, null).load(FILM, signal)).toBeNull();
   });
 
+  it('knows a film a room`s copy came without, and reads nothing for it', async () => {
+    const fetchFile = vi.fn(async () => new Response(null, { status: 500 }));
+    const copy: MapFileSource = { mapId: MAP, fetch: fetchFile, served: false, lacking: new Set([FILM]) };
+    const films = mapFilmFiles(ASSETS, copy);
+    expect([films.lacks(FILM), films.lacks(OTHER_FILM)]).toEqual([true, false]);
+    expect(await films.load(FILM, signal)).toBeNull();
+    expect(fetchFile).not.toHaveBeenCalled();
+  });
+
   it('plays a served map`s film from its URL, reading none of its bytes', async () => {
     const fetchFile = vi.fn(async () => new Response(null, { status: 500 }));
     const films = mapFilmFiles(ASSETS, { mapId: MAP, fetch: fetchFile, served: true });

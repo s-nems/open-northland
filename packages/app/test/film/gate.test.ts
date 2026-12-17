@@ -10,6 +10,7 @@ const TRAVEL: SimEvent = {
 };
 const PAGE: SimEvent = { kind: 'missionCutscene', mission: 1, page: 3, replay: false };
 const LANDSCAPE: SimEvent = { kind: 'missionLandscapeChanged' };
+const CAMPAIGN_FILM: SimEvent = { kind: 'missionVideo', sequence: 0 };
 
 /** A gate whose films end when the test says, logging every step in order. */
 function gated() {
@@ -47,16 +48,30 @@ function gated() {
 }
 
 describe('the film gate', () => {
-  it('lets an exit after a rule`s film go on only once the film ended', async () => {
+  it('lets an exit of the film`s pass go on only once the film ended, raised before it or after', async () => {
+    for (const batch of [
+      [LANDSCAPE, film(0), EXIT],
+      [EXIT, film(0)],
+    ]) {
+      const t = gated();
+      t.gate.events(batch, t.proceed);
+      await t.settled();
+      expect(t.log).toEqual(['hold', 'play 0']);
+      expect(t.gate.holding()).toBe(true);
+      await t.endFilm();
+      // The clock runs again before the exit acts, as it would without the film.
+      expect(t.log.slice(2)).toEqual(['release', `go ${batch.map((event) => event.kind).join(',')}`]);
+      expect(t.gate.holding()).toBe(false);
+    }
+  });
+
+  it('plays a campaign`s film raised before the map`s film only once that one ended', async () => {
     const t = gated();
-    t.gate.events([LANDSCAPE, film(0), EXIT], t.proceed);
+    t.gate.events([CAMPAIGN_FILM, film(0)], t.proceed);
     await t.settled();
-    expect(t.log).toEqual(['hold', 'go missionLandscapeChanged,missionFilm', 'play 0']);
-    expect(t.gate.holding()).toBe(true);
+    expect(t.log).toEqual(['hold', 'play 0']);
     await t.endFilm();
-    // The clock runs again before the exit acts, as it would without the film.
-    expect(t.log.slice(3)).toEqual(['release', 'go missionExit']);
-    expect(t.gate.holding()).toBe(false);
+    expect(t.log.slice(2)).toEqual(['release', 'go missionVideo,missionFilm']);
   });
 
   it('holds later batches too: a travel raised after the film waits for its end, in order', async () => {
@@ -65,21 +80,26 @@ describe('the film gate', () => {
     t.gate.events([LANDSCAPE], t.proceed);
     t.gate.events([TRAVEL], t.proceed);
     await t.settled();
-    expect(t.log).toEqual(['hold', 'go missionFilm', 'play 0']);
+    expect(t.log).toEqual(['hold', 'play 0']);
     await t.endFilm();
-    expect(t.log.slice(3)).toEqual(['release', 'go missionLandscapeChanged', 'go missionSubMission']);
+    expect(t.log.slice(2)).toEqual([
+      'release',
+      'go missionFilm',
+      'go missionLandscapeChanged',
+      'go missionSubMission',
+    ]);
   });
 
   it('opens a page of the same rule after the film, never under it', async () => {
     const t = gated();
     t.gate.events([film(0), PAGE], t.proceed);
     await t.settled();
-    expect(t.log).not.toContain('go missionCutscene');
+    expect(t.log).not.toContain('go missionFilm,missionCutscene');
     await t.endFilm();
-    expect(t.log.at(-1)).toBe('go missionCutscene');
+    expect(t.log.at(-1)).toBe('go missionFilm,missionCutscene');
   });
 
-  it('plays two films one after the other, each holding what follows it', async () => {
+  it('plays two films one after the other before anything of their batch goes on', async () => {
     const t = gated();
     t.gate.events([film(0), LANDSCAPE, film(1), EXIT], t.proceed);
     let opened = false;
@@ -88,18 +108,13 @@ describe('the film gate', () => {
     });
     await t.settled();
     await t.endFilm();
-    expect(t.log).toEqual([
-      'hold',
-      'go missionFilm',
-      'play 0',
-      'release',
-      'hold',
-      'go missionLandscapeChanged,missionFilm',
-      'play 1',
-    ]);
+    expect(t.log).toEqual(['hold', 'play 0', 'play 1']);
     expect(opened).toBe(false);
     await t.endFilm();
-    expect(t.log.slice(7)).toEqual(['release', 'go missionExit']);
+    expect(t.log.slice(3)).toEqual([
+      'release',
+      'go missionFilm,missionLandscapeChanged,missionFilm,missionExit',
+    ]);
     expect(opened).toBe(true);
   });
 
@@ -108,11 +123,11 @@ describe('the film gate', () => {
     t.gate.events([film(0), EXIT], t.proceed);
     await t.settled();
     await t.failFilm();
-    expect(t.log).toEqual(['hold', 'go missionFilm', 'play 0', 'release', 'go missionExit']);
+    expect(t.log).toEqual(['hold', 'play 0', 'release', 'go missionFilm,missionExit']);
     expect(t.gate.holding()).toBe(false);
   });
 
-  it('opens again after a head that threw, so the clock never stays stopped', async () => {
+  it('hands on the batches behind one whose consumer threw, so nothing stays held', async () => {
     const t = gated();
     let failing = true;
     const proceed = (events: readonly SimEvent[]): void => {
@@ -122,10 +137,11 @@ describe('the film gate', () => {
       }
       t.proceed(events);
     };
-    expect(() => t.gate.events([film(0), EXIT], proceed)).toThrow();
+    t.gate.events([film(0), EXIT], proceed);
+    t.gate.events([TRAVEL], proceed);
     await t.settled();
     await t.endFilm();
-    expect(t.log).toEqual(['hold', 'play 0', 'release', 'go missionExit']);
+    expect(t.log).toEqual(['hold', 'play 0', 'release', 'go missionSubMission']);
     expect(t.gate.holding()).toBe(false);
   });
 
@@ -137,6 +153,6 @@ describe('the film gate', () => {
     t.life.abort();
     await t.endFilm();
     await opened;
-    expect(t.log).toEqual(['hold', 'go missionFilm', 'play 0']);
+    expect(t.log).toEqual(['hold', 'play 0']);
   });
 });

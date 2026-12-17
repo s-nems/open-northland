@@ -52,6 +52,9 @@ export interface ScriptFilms {
   /** Settles once no rule's film holds events back, or the world ended. */
   opened(): Promise<void>;
   readonly book: BookFilms;
+  /** Plays the campaign's film in its turn among the map's; rejects where `play` throws, so the
+   *  campaign can offer its retry. */
+  campaign(play: (signal: AbortSignal) => Promise<unknown>): Promise<void>;
   /** Bumped when a try to play a film found this copy of the map without it. */
   version(): number;
 }
@@ -60,7 +63,8 @@ export interface ScriptFilms {
  * A rule's film plays for its seat, or every seat's for a viewer of no seat, as music a rule plays
  * once does. One film plays at a time: in single player at full size over the paused game, with a
  * shared clock in a window beside the centre while the game runs on, one more waiting at most. A
- * poster's film plays at once, over the book and any film that played.
+ * poster's film plays at once over the book and another poster's; in single player it waits behind a
+ * rule's or the campaign's, and a rule's gate stays shut until it ended too.
  */
 export function createScriptFilms(deps: ScriptFilmsDeps): ScriptFilms {
   const { files } = deps;
@@ -112,14 +116,19 @@ export function createScriptFilms(deps: ScriptFilmsDeps): ScriptFilms {
     const seat = deps.seat();
     if (!deps.showBriefings || id === null || (event.seat !== null && event.seat !== seat)) return 'passed';
     return single
-      ? turns.next((signal) => play(id, 'full', undefined, signal))
-      : turns.next((signal) => play(id, 'window', besideCentre, signal));
+      ? turns.next('rule', (signal) => play(id, 'full', undefined, signal))
+      : turns.next('rule', (signal) => play(id, 'window', besideCentre, signal));
   };
 
   const gate: FilmGate | null =
     deps.clock === 'single'
       ? createFilmGate({
-          play: ruleFilm,
+          // A poster opened under the rule's film plays before the gate opens, so nothing held acts
+          // under it.
+          play: async (event) => {
+            await ruleFilm(event);
+            await turns.idle();
+          },
           hold: () => {
             // The frame loop stopped the clock on the film's tick, under a running game.
             deps.pauses.holdStopped(GATE_HOLDER);
@@ -149,25 +158,41 @@ export function createScriptFilms(deps: ScriptFilmsDeps): ScriptFilms {
     opened: () => gate?.opened() ?? Promise.resolve(),
     book: {
       label: (id) => files?.label(id),
-      missing: (id) => missing.has(id),
+      missing: (id) => missing.has(id) || files?.lacks(id) === true,
       play(id) {
         if (deps.signal.aborted) return;
         if (!single) {
-          void turns.now((signal) => play(id, 'window', undefined, signal));
+          void turns.now('poster', (signal) => play(id, 'window', undefined, signal));
           return;
         }
         const owner = `${POSTER_HOLDER}${++posterPlays}`;
         deps.pauses.hold(owner);
         postersPlaying++;
         syncVerdict();
-        void turns
-          .now((signal) => play(id, 'full', undefined, signal))
-          .finally(() => {
-            deps.pauses.release(owner);
-            postersPlaying--;
-            syncVerdict();
-          });
+        const turn = (signal: AbortSignal): Promise<MapFilmEnd> => play(id, 'full', undefined, signal);
+        const playing = turns.playing();
+        void (
+          playing === null || playing === 'poster' ? turns.now('poster', turn) : turns.next('poster', turn)
+        ).finally(() => {
+          deps.pauses.release(owner);
+          postersPlaying--;
+          syncVerdict();
+        });
       },
+    },
+    async campaign(playCampaign) {
+      // The turns end a throwing turn `failed`; the campaign needs the error itself.
+      const outcome: { failure?: { readonly error: unknown } } = {};
+      await turns.next('campaign', async (signal) => {
+        deps.stopNarration();
+        try {
+          await playCampaign(signal);
+        } catch (error) {
+          outcome.failure = { error };
+        }
+        return 'ended';
+      });
+      if (outcome.failure !== undefined) throw outcome.failure.error;
     },
     version: () => missingVersion,
   };

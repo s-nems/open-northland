@@ -72,49 +72,78 @@ export async function playMapFilm(
 /** One film's turn: it plays until `signal` ends it. */
 export type FilmTurn = (signal: AbortSignal) => Promise<MapFilmEnd>;
 
+/** Whose film takes a turn: a rule's, a poster's the reader opened, or the campaign's. */
+export type FilmTurnKind = 'rule' | 'poster' | 'campaign';
+
 /** Films take turns on the page, one at a time. */
 export interface FilmTurns {
   /** Plays `turn` at once, ending the film that plays; a film waiting behind that one still follows. */
-  now(turn: FilmTurn): Promise<MapFilmEnd>;
+  now(kind: FilmTurnKind, turn: FilmTurn): Promise<MapFilmEnd>;
   /** Plays `turn` once the film that plays ends. One film waits at most: a newer one takes the waiting
    *  one's place, which ends `replaced`. */
-  next(turn: FilmTurn): Promise<MapFilmEnd>;
+  next(kind: FilmTurnKind, turn: FilmTurn): Promise<MapFilmEnd>;
+  /** Whose film plays now; null while none does. */
+  playing(): FilmTurnKind | null;
+  /** Settles once no film plays or waits, or the turns ended. */
+  idle(): Promise<void>;
 }
 
 /** Turns over one page until `signal` ends them all: the playing film aborts, a waiting one never
  *  starts. A turn that throws ends `failed`. */
 export function createFilmTurns(signal: AbortSignal): FilmTurns {
-  let playing: AbortController | null = null;
-  let waiting: { readonly turn: FilmTurn; readonly resolve: (end: MapFilmEnd) => void } | null = null;
+  let playing: { readonly kind: FilmTurnKind; readonly control: AbortController } | null = null;
+  let waiting: {
+    readonly kind: FilmTurnKind;
+    readonly turn: FilmTurn;
+    readonly resolve: (end: MapFilmEnd) => void;
+  } | null = null;
+  let idlers: (() => void)[] = [];
+  const settleIdle = (): void => {
+    if (playing !== null || waiting !== null) return;
+    const settled = idlers;
+    idlers = [];
+    for (const idler of settled) idler();
+  };
   signal.addEventListener('abort', () => {
-    playing?.abort();
+    playing?.control.abort();
     waiting?.resolve('aborted');
     waiting = null;
+    const settled = idlers;
+    idlers = [];
+    for (const idler of settled) idler();
   });
-  const start = (turn: FilmTurn): Promise<MapFilmEnd> => {
-    const mine = new AbortController();
-    playing?.abort();
+  const start = (kind: FilmTurnKind, turn: FilmTurn): Promise<MapFilmEnd> => {
+    const mine = { kind, control: new AbortController() };
+    playing?.control.abort();
     playing = mine;
-    if (signal.aborted) mine.abort();
+    if (signal.aborted) mine.control.abort();
     return Promise.resolve()
-      .then(() => turn(mine.signal))
+      .then(() => turn(mine.control.signal))
       .catch((): MapFilmEnd => 'failed')
       .finally(() => {
         if (playing !== mine) return;
         playing = null;
         const after = waiting;
         waiting = null;
-        if (after !== null) void start(after.turn).then(after.resolve);
+        if (after !== null) void start(after.kind, after.turn).then(after.resolve);
+        else settleIdle();
       });
   };
   return {
     now: start,
-    next(turn) {
-      if (playing === null) return start(turn);
+    next(kind, turn) {
+      if (playing === null) return start(kind, turn);
       waiting?.resolve('replaced');
       return new Promise((resolve) => {
-        waiting = { turn, resolve };
+        waiting = { kind, turn, resolve };
       });
     },
+    playing: () => playing?.kind ?? null,
+    idle: () =>
+      (playing === null && waiting === null) || signal.aborted
+        ? Promise.resolve()
+        : new Promise((resolve) => {
+            idlers.push(resolve);
+          }),
   };
 }

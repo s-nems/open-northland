@@ -24,6 +24,9 @@ export interface MapFilmFiles {
   label(id: string): string | undefined;
   /** The languages film `id` has subtitles in. */
   subtitleLanguages(id: string): readonly MapTextLanguage[];
+  /** Whether this copy of the map is known to have come without film `id`, which no file is read
+   *  for. */
+  lacks(id: string): boolean;
   /** The text of film `id`'s subtitles in `language`; rejects where the map's files lack it. */
   subtitles(id: string, language: MapTextLanguage, signal: AbortSignal): Promise<string>;
   /** Film `id`, or null where this copy of the map lacks it or holds bytes that are no film a map
@@ -51,6 +54,7 @@ export function mapFilmFiles(assets: readonly Asset[], files: MapFileSource | nu
     idAt: (place) => places[place] ?? null,
     label: (id) => films.get(id)?.label,
     subtitleLanguages: (id) => Object.keys(films.get(id)?.subtitles ?? {}).filter(isLanguage),
+    lacks: (id) => files?.lacking?.has(id) === true,
     async subtitles(id, language, signal) {
       const asset = films.get(id)?.subtitles?.[language];
       const path = asset === undefined ? null : pathOf({ id: asset, type: 'text/vtt' });
@@ -62,7 +66,7 @@ export function mapFilmFiles(assets: readonly Asset[], files: MapFileSource | nu
     async load(id, signal) {
       const asset = films.get(id);
       const path = asset === undefined ? null : pathOf(asset);
-      if (files === null || asset === undefined || path === null) {
+      if (files === null || asset === undefined || path === null || files.lacking?.has(id) === true) {
         diag.warn('content', 'map film missing', { id });
         return null;
       }

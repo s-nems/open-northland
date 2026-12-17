@@ -1240,17 +1240,20 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
               if (movie === undefined) return;
               const language = mapTextLanguage(currentLocale());
               const settings = await mountedSettings;
-              await playFilm({
-                ...campaignFilm(movie, language),
-                host: { kind: 'hud', plane: hudDom.element },
-                size: 'full',
-                ...(deps.campaign === undefined
-                  ? {}
-                  : { title: localizedText(deps.campaign.title, language) }),
-                sound: filmSoundSource(settings),
-                ...(soundDriver === null ? {} : { silenceMusic: () => soundDriver.silenceMusic() }),
-                signal: lifetime.signal,
-              });
+              // In its turn among the map's films, so no two play at once.
+              await films.campaign((signal) =>
+                playFilm({
+                  ...campaignFilm(movie, language),
+                  host: { kind: 'hud', plane: hudDom.element },
+                  size: 'full',
+                  ...(deps.campaign === undefined
+                    ? {}
+                    : { title: localizedText(deps.campaign.title, language) }),
+                  sound: filmSoundSource(settings),
+                  ...(soundDriver === null ? {} : { silenceMusic: () => soundDriver.silenceMusic() }),
+                  signal,
+                }),
+              );
             },
             exit: finishScript,
             failed: (recovery) => campaignFailureDialog(hudDom.element, recovery, lifetime.signal),
@@ -1260,7 +1263,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     campaign?.restore(host.snapshot());
     const onEvents = (events: readonly SimEvent[]): void => {
       playtest?.onEvents(events);
-      // A map's film holds what follows it, the campaign's own handover included.
+      // A map's film holds its whole batch and the batches behind it, the campaign's handover included.
       films.events(events, (passed) => {
         if (campaign === null) forwardEvents(passed);
         else campaign.events(passed, forwardEvents);

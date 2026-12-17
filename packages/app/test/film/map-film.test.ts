@@ -25,9 +25,9 @@ describe('film turns', () => {
     const log: string[] = [];
     const turns = createFilmTurns(new AbortController().signal);
     const [first, second, third] = [film(log, 'first'), film(log, 'second'), film(log, 'third')];
-    const firstEnd = turns.next(first.turn);
-    const secondEnd = turns.next(second.turn);
-    const thirdEnd = turns.next(third.turn);
+    const firstEnd = turns.next('rule', first.turn);
+    const secondEnd = turns.next('rule', second.turn);
+    const thirdEnd = turns.next('rule', third.turn);
     await settled();
     expect(await secondEnd).toBe('replaced');
     expect(log).toEqual(['start first']);
@@ -43,10 +43,10 @@ describe('film turns', () => {
     const log: string[] = [];
     const turns = createFilmTurns(new AbortController().signal);
     const [rule, waiting, poster] = [film(log, 'rule'), film(log, 'waiting'), film(log, 'poster')];
-    const ruleEnd = turns.next(rule.turn);
-    void turns.next(waiting.turn);
+    const ruleEnd = turns.next('rule', rule.turn);
+    void turns.next('rule', waiting.turn);
     await settled();
-    const posterEnd = turns.now(poster.turn);
+    const posterEnd = turns.now('poster', poster.turn);
     expect(await ruleEnd).toBe('aborted');
     await settled();
     expect(log).toEqual(['start rule', 'start poster']);
@@ -56,12 +56,34 @@ describe('film turns', () => {
     expect(log.at(-1)).toBe('start waiting');
   });
 
+  it('tells whose film plays, and settles idle once neither one plays nor one waits', async () => {
+    const log: string[] = [];
+    const turns = createFilmTurns(new AbortController().signal);
+    const [campaign, poster] = [film(log, 'campaign'), film(log, 'poster')];
+    expect(turns.playing()).toBeNull();
+    void turns.next('campaign', campaign.turn);
+    void turns.next('poster', poster.turn);
+    let idle = false;
+    void turns.idle().then(() => {
+      idle = true;
+    });
+    await settled();
+    expect(turns.playing()).toBe('campaign');
+    campaign.end();
+    await settled();
+    expect(turns.playing()).toBe('poster');
+    expect(idle).toBe(false);
+    poster.end();
+    await settled();
+    expect([turns.playing(), idle]).toEqual([null, true]);
+  });
+
   it('ends every film with the world: the playing one aborts, the waiting one never starts', async () => {
     const log: string[] = [];
     const life = new AbortController();
     const turns = createFilmTurns(life.signal);
-    const playing = turns.next(film(log, 'playing').turn);
-    const waiting = turns.next(film(log, 'waiting').turn);
+    const playing = turns.next('rule', film(log, 'playing').turn);
+    const waiting = turns.next('poster', film(log, 'waiting').turn);
     await settled();
     life.abort();
     expect(await playing).toBe('aborted');
@@ -76,6 +98,7 @@ describe('map film subtitles', () => {
     idAt: () => null,
     label: () => undefined,
     subtitleLanguages: () => languages,
+    lacks: () => false,
     subtitles: async (_, language) => `WEBVTT\n\n00:00.000 --> 00:01.000\n${language}`,
     load: async () => null,
   });

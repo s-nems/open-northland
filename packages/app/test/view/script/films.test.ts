@@ -26,6 +26,7 @@ const LACKING: MapFilmFiles = {
   idAt: (place) => FILMS[place] ?? null,
   label: () => undefined,
   subtitleLanguages: () => [],
+  lacks: () => false,
   subtitles: () => Promise.reject(new Error('none')),
   load: async () => null,
 };
@@ -97,7 +98,7 @@ describe('a map`s films in the running game', () => {
     expect(t.paused()).toBe(true);
     expect(t.verdictHeld()).toBe(true);
     expect(t.films.holding()).toBe(true);
-    expect(t.passed).toEqual(['missionFilm']);
+    expect(t.passed).toEqual([]);
     await settled();
     expect(t.passed).toEqual(['missionFilm', 'missionExit']);
     expect([t.paused(), t.verdictHeld(), t.films.holding()]).toEqual([false, false, false]);
@@ -122,5 +123,80 @@ describe('a map`s films in the running game', () => {
     expect(narrationStops, 'a page`s spoken briefing stops for the film').toBe(1);
     expect(t.paused()).toBe(false);
     expect(t.films.book.missing('f00d')).toBe(true);
+  });
+
+  it('marks from the start a film the copy is known to lack, reading no file for it', async () => {
+    const loads: string[] = [];
+    const t = world({
+      files: {
+        ...LACKING,
+        lacks: (id) => id === 'beef',
+        load: async (id) => {
+          loads.push(id);
+          return null;
+        },
+      },
+    });
+    expect([t.films.book.missing('f00d'), t.films.book.missing('beef')]).toEqual([false, true]);
+    expect(loads).toEqual([]);
+  });
+});
+
+/** A copy whose films each take as long as the test lets them: a load waits for `finish`. */
+function slowFiles() {
+  const loads: string[] = [];
+  const finishes: (() => void)[] = [];
+  const files: MapFilmFiles = {
+    ...LACKING,
+    load: (id) => {
+      loads.push(id);
+      return new Promise((resolve) => finishes.push(() => resolve(null)));
+    },
+  };
+  const finish = async (): Promise<void> => {
+    finishes.shift()?.();
+    await settled();
+  };
+  return { files, loads, finish };
+}
+
+describe('films taking turns in single player', () => {
+  it('lets a poster opened under a rule`s film wait for it, and keeps the gate shut until both ended', async () => {
+    const slow = slowFiles();
+    const t = world({ files: slow.files });
+    t.send([filmFor(1), EXIT]);
+    await settled();
+    t.films.book.play('beef');
+    await settled();
+    expect(slow.loads).toEqual(['f00d']);
+    await slow.finish();
+    expect(slow.loads).toEqual(['f00d', 'beef']);
+    expect(t.passed).toEqual([]);
+    expect(t.films.holding()).toBe(true);
+    await slow.finish();
+    expect(t.passed).toEqual(['missionFilm', 'missionExit']);
+    expect([t.paused(), t.films.holding()]).toEqual([false, false]);
+  });
+
+  it('plays the campaign`s film in its turn, a poster waiting behind it, and hands its failure on', async () => {
+    const t = world();
+    const played: { end?: () => void; signal?: AbortSignal } = {};
+    const campaign = t.films.campaign(
+      (signal) =>
+        new Promise<void>((resolve) => {
+          played.signal = signal;
+          played.end = resolve;
+        }),
+    );
+    await settled();
+    t.films.book.play('f00d');
+    await settled();
+    expect(played.signal?.aborted).toBe(false);
+    expect(t.films.book.missing('f00d'), 'the poster waits behind the campaign`s film').toBe(false);
+    played.end?.();
+    await campaign;
+    await settled();
+    expect(t.films.book.missing('f00d'), 'the poster`s film played after it').toBe(true);
+    await expect(t.films.campaign(() => Promise.reject(new Error('no movie')))).rejects.toThrow('no movie');
   });
 });

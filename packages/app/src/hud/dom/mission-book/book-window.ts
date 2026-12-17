@@ -85,7 +85,8 @@ export interface MissionBookTranslation {
 export interface BookFilms {
   /** The author's name for film `id`, if any. */
   label(id: string): string | undefined;
-  /** Whether a try to play film `id` found that this copy of the map lacks it. */
+  /** Whether this copy of the map lacks film `id`: known from the start for a room's copy, else found
+   *  by a try to play it. */
   missing(id: string): boolean;
   play(id: string): void;
 }
