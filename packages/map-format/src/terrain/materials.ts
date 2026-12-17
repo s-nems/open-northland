@@ -9,8 +9,10 @@ import type { DecodedTerrain } from './decoded.js';
  * holds an order. Observation on the content maps: a stored overlay's kind ranks above its triangle's
  * ground in all but 1,399 of 2.84 million overlays. A kind the list leaves out, today `Road` and
  * `House` through the materials `road all` and `house all`, which never occur as ground, ranks with
- * the materials of no kind, such as plaster and lava. The data pack's own kinds (`moss` to
- * `dirtySnow`) rank just above the original kind whose ground their pages were matched to.
+ * the materials of no kind, such as plaster. The data pack's own kinds (`moss` to `dirtySnow`) rank
+ * just above the original kind whose ground their pages were matched to. `lava`, whose edge is the
+ * pack's too, lies over water, so its crust shows on every ground below: a design choice, as the
+ * original draws lava without an edge of its own.
  */
 export const GROUND_KINDS: readonly string[] = [
   'ice',
@@ -36,6 +38,7 @@ export const GROUND_KINDS: readonly string[] = [
   'redEarth',
   'mud',
   'sand',
+  'lava',
   'water bright',
   'water',
 ];

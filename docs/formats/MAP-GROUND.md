@@ -18,8 +18,8 @@ node. Triangle A has corners own, SE, SW; triangle B has own, E, SE.
    case-insensitive (`DesertBrown all` in the file, `desertBrown all` in patterns).
 2. Of two matches (61 patterns: `water bright`/`water`, `DesertBrown a` to `d`/`DesertBrown`), the
    smaller pattern group wins.
-3. 26 patterns have no kind (`plaster`, `lava`, `border`, `black`). They take every kind's overlays
-   and give none.
+3. 26 patterns of the original have no kind (`plaster`, `lava`, `border`, `black`). They take every
+   kind's overlays and give none. A data pack may add a `[pointtype]` `lava`, which gives lava a kind.
 4. Void is the pattern of logic type 0 (`border`).
 
 ## Priority
@@ -48,6 +48,9 @@ higher in 189,636 cases and lower in 1.
 | `water bright` | 134,578 | 0 |
 | `water` | | |
 
+`lava` ranks between `sand` and `water bright`, an editor design value: no original map orders it, and
+above water its crust shows on every lower ground.
+
 ## Transition rule
 
 Code: `packages/editor/src/terrain/transition-rule.ts`.
@@ -62,7 +65,7 @@ Code: `packages/editor/src/terrain/transition-rule.ts`.
    second. A third is dropped: 99.1% of the 7,466 triangles with three or more store the top two.
 6. A layer's mask is the corners whose set holds its kind.
 7. A kind covering all three corners leaves its layer empty. The next kind still takes the next layer.
-8. A kind without records (`water`) gives no overlay.
+8. A kind without records (`water` in the original) gives no overlay.
 9. The stored value is `record * 6 + pair`, the pair naming the mask's corners
    ([MAPDAT.md](MAPDAT.md) "`emt1` to `emt4` transition overlays").
 
@@ -137,8 +140,8 @@ period for `mud 2x2` and `desertStone 3x3` gave 49.45% overall, 2% to 3% on thos
 1. Import: a vertex takes the highest-priority material of its six triangles.
 2. A triangle takes the lowest-priority material of its three corners.
 3. A material ranks as its kind, then by a fixed name order within the kind (reversed: 99.67%
-   instead of 99.68%). `plaster` and `lava` rank below every kind. Void (`misc`) ranks lowest (ranked
-   highest: 99.55%).
+   instead of 99.68%). `plaster`, and `lava` in the original, rank below every kind. Void (`misc`)
+   ranks lowest (ranked highest: 99.55%).
 
 A stamp of material M at a vertex:
 
@@ -199,7 +202,7 @@ stays black where stored brightness is 0.
 
 - The visual check is one reviewer's, at 0.8 zoom with a few full-size crops.
 - Plain `DesertBrown` is the weakest rank (3,647 triangles).
-- `Road` and `House` never occur as ground. Nothing orders `plaster` against `lava`.
+- `Road` and `House` never occur as ground.
 - Rule 7 rests on about 95 triangles for, 30 against.
 - Rule 1's frame is read off the data.
 - The periods of `snow buildable 2x2`, `desertBrown 3x3` (general), `desertStone oracle` and

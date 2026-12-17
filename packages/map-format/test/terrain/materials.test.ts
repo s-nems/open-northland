@@ -17,6 +17,7 @@ const VIEW: Pick<MapConversionView, 'patterns' | 'pointTypes'> = {
     // Two kinds match; `water bright` has the smaller group and wins.
     { editName: 'shallow 01', editGroups: ['water shallow', 'water all', 'water bright'], logicType: LAND },
     { editName: 'water 01', editGroups: ['water all'], logicType: LAND },
+    { editName: 'lava 01', editGroups: ['lava all'], logicType: LAND },
     // Of no listed kind both: they keep their content order, not their names'.
     { editName: 'overlay road', editGroups: ['road all'], logicType: LAND },
     { editName: 'plaster 01', editGroups: ['plaster 1x1'], logicType: LAND },
@@ -30,6 +31,7 @@ const VIEW: Pick<MapConversionView, 'patterns' | 'pointTypes'> = {
     { name: 'water', patternGroup: 'water all' },
     { name: 'water bright', patternGroup: 'water bright' },
     { name: 'snow', patternGroup: 'snow all' },
+    { name: 'lava', patternGroup: 'lava all' },
     { name: 'Road', patternGroup: 'road all' },
   ],
 };
@@ -41,6 +43,7 @@ describe('ground materials', () => {
       'snow 2x2',
       'meadow green',
       'meadow dark',
+      'lava all',
       'water shallow',
       'water all',
       'road all',

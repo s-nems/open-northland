@@ -216,18 +216,25 @@ function wholeMap(
   return { refusals, savedDocuments: save.writes.map((write) => write.document) };
 }
 
+/** The materials of a content set and the ground rules over them. */
+interface GroundReading {
+  readonly materials: MaterialTable;
+  readonly rules: GroundRules;
+}
+
 function servedMap(
   id: string,
-  materials: MaterialTable,
-  rules: GroundRules,
+  converted: GroundReading,
+  authored: GroundReading,
   names: MapContentNames,
 ): ServedMap {
   const text = readFileSync(resolve(mapsDir(), `${id}.terrain.json`), 'utf8');
   const terrain = decodeTerrainDocument(JSON.parse(text));
   return {
     id,
-    ...groundTrip(terrain, materials, rules),
-    ...transitionTrip(terrain, rules),
+    ...groundTrip(terrain, authored.materials, authored.rules),
+    keptTriangles: groundTrip(terrain, converted.materials, converted.rules).keptTriangles,
+    ...transitionTrip(terrain, authored.rules),
     shadeExceptions: terrain.shade.cells.length,
     nodes: terrain.width * terrain.height * HALF_CELLS_PER_CELL * HALF_CELLS_PER_CELL,
     roughnessExceptions: terrain.roughness.nodes.length,
@@ -240,14 +247,36 @@ const sum = (
   field: keyof Omit<ServedMap, 'id' | 'refusals' | 'savedDocuments'>,
 ): number => maps.reduce((total, map) => total + map[field], 0);
 
+/** The kinds whose edge is the data pack's own: the original gives them none, so no map stores one. */
+const PACK_EDGES: ReadonlySet<string | undefined> = new Set(['lava', 'water']);
+
+/** `view` as the maps' authors had it, for the overlays and patterns they store: without the pack's own
+ *  lava edge and without its seamless blocks. The material lane is inferred at conversion instead, by
+ *  the whole view. */
+function storedGroundView(view: MapConversionView): MapConversionView {
+  return {
+    ...view,
+    pointTypes: view.pointTypes.filter(({ name }) => name !== 'lava'),
+    patterns: view.patterns.map(({ seamless: _, ...pattern }) => pattern),
+  };
+}
+
 describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 terrain documents of the content maps', () => {
   let maps: readonly ServedMap[] = [];
   beforeAll(() => {
     const view = conversionViewUnderTest();
-    const materials = materialTable(view);
-    const rules = groundRules(view, transitionRecordsUnderTest());
+    const records = transitionRecordsUnderTest();
+    const converted = { materials: materialTable(view), rules: groundRules(view, records) };
+    const authoredView = storedGroundView(view);
+    const authored = {
+      materials: materialTable(authoredView),
+      rules: groundRules(
+        authoredView,
+        records.filter(({ pointType }) => !PACK_EDGES.has(pointType)),
+      ),
+    };
     const names = contentNamesUnderTest();
-    maps = mapIds().map((id) => servedMap(id, materials, rules, names));
+    maps = mapIds().map((id) => servedMap(id, converted, authored, names));
   }, CORPUS_TIMEOUT_MS);
 
   it('were lifted with the conversion view the content serves beside its IR', () => {
