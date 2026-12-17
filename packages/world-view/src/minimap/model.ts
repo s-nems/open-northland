@@ -1,4 +1,9 @@
 import {
+  DEFAULT_MINIMAP_SIZE,
+  MINIMAP_SIZES,
+  type MinimapSize,
+} from '@open-northland/client-shell/minimap/size';
+import {
   FOG_EXPLORED_ALPHA,
   FOG_UNEXPLORED_ALPHA,
   type Viewport,
@@ -16,14 +21,13 @@ import { MIN_UI_SCALE } from '@open-northland/ui/layout/ui-scale';
  * transform. Terrain, dots and the camera rectangle use the same uniform scale as the world view.
  */
 
-export const ATLAS_WIDTHS = { s: 224, m: 280, l: 344, xl: 416, xxl: 496 } as const;
-export type MinimapSize = keyof typeof ATLAS_WIDTHS;
-const SIZES = Object.keys(ATLAS_WIDTHS) as readonly MinimapSize[];
-export const DEFAULT_MINIMAP_SIZE: MinimapSize = 'm';
-
-export function parseMinimapSize(value: unknown): MinimapSize {
-  return SIZES.find((size) => size === value) ?? DEFAULT_MINIMAP_SIZE;
-}
+export const ATLAS_WIDTHS: Readonly<Record<MinimapSize, number>> = {
+  s: 224,
+  m: 280,
+  l: 344,
+  xl: 416,
+  xxl: 496,
+};
 
 const BORDER = 20;
 const MIN_PANEL_SIDE = 124;
@@ -84,7 +88,7 @@ export function nextMinimapSize(
 ): MinimapSize {
   const width = (size: MinimapSize): number => minimapLayout(bounds, screenH, uiscale, size, screenW).panel.w;
   const now = width(current);
-  return SIZES.slice(SIZES.indexOf(current) + 1).find((size) => width(size) > now) ?? 's';
+  return MINIMAP_SIZES.slice(MINIMAP_SIZES.indexOf(current) + 1).find((size) => width(size) > now) ?? 's';
 }
 
 /** Screen-px geometry. At zoom > 1, `map` may extend outside the clipped `inner` region. */

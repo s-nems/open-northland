@@ -7,8 +7,6 @@
  */
 import { messages } from '@open-northland/i18n';
 import { isBrave } from '@open-northland/platform/browser-support';
-import { releaseServedByBrowser, servedByBrowser } from '@open-northland/platform/host';
-import { diag } from '@open-northland/platform/log';
 import {
   DEV_SERVER_FAULT_NOTE,
   DOWNLOAD_FAULT_NOTE,
@@ -17,7 +15,9 @@ import {
   ignoredWindowError,
   thrownElsewhere,
   webDownloadFault,
-} from '@open-northland/world/diag/foreign-error';
+} from '@open-northland/platform/foreign-error';
+import { releaseServedByBrowser, servedByBrowser } from '@open-northland/platform/host';
+import { diag } from '@open-northland/platform/log';
 import { downloadDiagnosticsBundle } from './bundle.js';
 import { reportError, reportErrorOf } from './capture/report-error.js';
 import { errorText } from './error-text.js';

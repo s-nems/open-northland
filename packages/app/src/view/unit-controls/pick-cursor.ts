@@ -1,4 +1,4 @@
-import type { CursorState } from '@open-northland/world-view/cursors/model';
+import type { CursorState } from '@open-northland/client-shell/cursors/model';
 import type { PickMode } from './pick-mode.js';
 
 const PICK_CURSORS: Readonly<Record<PickMode['kind'], CursorState>> = {

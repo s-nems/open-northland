@@ -1,4 +1,4 @@
-import type { EditorMinimapSize } from '@open-northland/world-view/settings/store';
+import type { EditorMinimapSize } from '@open-northland/client-shell/settings/store';
 
 /** A 24-unit line glyph drawn from SVG `shapes`, in the stroke style of the HUD's `GLYPH` set. */
 export const lineGlyph = (shapes: string): string =>

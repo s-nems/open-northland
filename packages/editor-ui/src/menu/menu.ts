@@ -1,11 +1,11 @@
+import type { SettingsPageStore, SettingsSubset } from '@open-northland/client-shell/settings/page';
+import { createSystemModal } from '@open-northland/client-shell/system/modal';
+import { createSystemSettings } from '@open-northland/client-shell/system/settings';
 import { messages } from '@open-northland/i18n';
 import { createSystemConfirm } from '@open-northland/ui/confirm';
 import { GLYPH } from '@open-northland/ui/icons';
 import type { HudPlane } from '@open-northland/ui/root';
 import { createHudWindow } from '@open-northland/ui/window';
-import type { SettingsPageStore, SettingsSubset } from '@open-northland/world-view/settings/page';
-import { createSystemModal } from '@open-northland/world-view/system/modal';
-import { createSystemSettings } from '@open-northland/world-view/system/settings';
 import type { EditorMessages } from '../i18n/index.js';
 import { SHELL_GLYPH } from '../shell/glyphs.js';
 

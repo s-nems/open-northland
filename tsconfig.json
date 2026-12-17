@@ -21,6 +21,7 @@
     { "path": "packages/ui" },
     { "path": "packages/content" },
     { "path": "packages/world" },
+    { "path": "packages/client-shell" },
     { "path": "packages/world-view" },
     { "path": "packages/editor-ui" },
     { "path": "packages/app" },

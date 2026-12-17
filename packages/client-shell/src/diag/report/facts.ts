@@ -6,7 +6,7 @@ import { IR_VERSION } from '@open-northland/data/ir-version';
 import { bcp47Tag } from '@open-northland/i18n';
 import { CLIENT_BUILD, GAME_VERSION, UNBUNDLED_CLIENT_BUILD } from '@open-northland/platform/build-version';
 import { detectedWebglInfo } from '@open-northland/platform/hardware';
-import { routeIdOf } from '../../platform/route.js';
+import { routeIdOf } from '../../page/route.js';
 import { answeredWithin } from '../bundle.js';
 import { heapMb } from '../heap.js';
 import { type RedactedRoute, redactRouteParams } from './redact.js';

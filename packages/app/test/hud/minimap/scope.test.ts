@@ -1,11 +1,11 @@
-import { terrainWorldBounds } from '@open-northland/render';
-import { type DiplomacyState, fx } from '@open-northland/sim';
-import { scopeAdmits } from '@open-northland/world-view/minimap/dots';
 import {
   DEFAULT_MINIMAP_FILTERS,
   type MinimapScope,
   withAllMinimapLayers,
-} from '@open-northland/world-view/minimap/filters';
+} from '@open-northland/client-shell/minimap/filters';
+import { terrainWorldBounds } from '@open-northland/render';
+import { type DiplomacyState, fx } from '@open-northland/sim';
+import { scopeAdmits } from '@open-northland/world-view/minimap/dots';
 import type { MinimapMark } from '@open-northland/world-view/minimap/stamps';
 import { describe, expect, it } from 'vitest';
 import { type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';

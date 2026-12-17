@@ -1,5 +1,5 @@
+import { MINIMAP_MARKER_SIZES } from '@open-northland/client-shell/minimap/filters';
 import { describe, expect, it } from 'vitest';
-import { MINIMAP_MARKER_SIZES } from '../../src/minimap/filters.js';
 import { MARKER_RIM_COLOUR } from '../../src/minimap/palette.js';
 import {
   type DotRaster,

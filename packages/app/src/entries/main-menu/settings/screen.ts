@@ -1,16 +1,16 @@
-import { messages } from '@open-northland/i18n';
-import { displayViewOf, uiScaleFor } from '@open-northland/ui/layout/ui-scale';
 import {
   createSettingsPage,
   type SettingsMemory,
   type SettingsPageStore,
-} from '@open-northland/world-view/settings/page';
+} from '@open-northland/client-shell/settings/page';
+import { messages } from '@open-northland/i18n';
+import { displayViewOf, uiScaleFor } from '@open-northland/ui/layout/ui-scale';
 import type { MenuScreen, MountedScreen } from '../model.js';
 import type { MenuSound } from '../music.js';
 import { screenHead } from '../screen-head.js';
 import { menuSettings, updateSettings } from './state.js';
 
-export type { SettingsMemory } from '@open-northland/world-view/settings/page';
+export type { SettingsMemory } from '@open-northland/client-shell/settings/page';
 
 export function settingsScreen(
   open: (screen: MenuScreen) => void,

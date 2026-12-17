@@ -1,3 +1,4 @@
+import { DEFAULT_MINIMAP_FILTERS } from '@open-northland/client-shell/minimap/filters';
 import { terrainWorldBounds, type Viewport } from '@open-northland/render';
 import { FOG_MODE, FOG_STATE, fx, positionOfNode } from '@open-northland/sim';
 import { workerRoleOf } from '@open-northland/world/game/sandbox/index';
@@ -7,7 +8,6 @@ import {
   trainingQueueOf,
 } from '@open-northland/world/game/snapshot/index';
 import { fixedViewerSeat, switchableViewerSeat } from '@open-northland/world/game/viewer-seat';
-import { DEFAULT_MINIMAP_FILTERS } from '@open-northland/world-view/minimap/filters';
 import { describe, expect, it } from 'vitest';
 import {
   building,

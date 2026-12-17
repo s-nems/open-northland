@@ -1,3 +1,4 @@
+import { DEFAULT_MINIMAP_FILTERS, withAllMinimapLayers } from '@open-northland/client-shell/minimap/filters';
 import {
   bucketsReach,
   indexesOf,
@@ -40,7 +41,6 @@ import {
   trainingOccupancyOf,
 } from '@open-northland/world/game/snapshot/index';
 import type { MinimapDotContext } from '@open-northland/world-view/minimap/dots';
-import { DEFAULT_MINIMAP_FILTERS, withAllMinimapLayers } from '@open-northland/world-view/minimap/filters';
 import { describe, expect, it } from 'vitest';
 import { forEachMinimapDot, NO_PEOPLE } from '../../../../world-view/test/support/minimap-plot.js';
 import { buildingPeersOf, ownedBuildingsOfType } from '../../../src/hud/details-panel/model/building.js';

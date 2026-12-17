@@ -1,3 +1,7 @@
+import { type BootPhase, mountBootProgress } from '@open-northland/client-shell/boot/progress';
+import { bindDisplayMode } from '@open-northland/client-shell/page/fullscreen';
+import { replaceEntryUrl } from '@open-northland/client-shell/page/navigation-guard';
+import { readStoredSettings, windowBacking } from '@open-northland/client-shell/settings/store';
 import { buildingFootprints } from '@open-northland/content/ir/joins';
 import { loadIr } from '@open-northland/content/ir/load';
 import { groundMaterials } from '@open-northland/content/map/ground';
@@ -24,10 +28,7 @@ import { sceneSession } from '@open-northland/world/game/match/session-url';
 import { ownerPlayerOf } from '@open-northland/world/game/snapshot/index';
 import { worldLooks } from '@open-northland/world/game/world-looks';
 import { inlineSessionHost } from '@open-northland/world/session/index';
-import { type BootPhase, mountBootProgress } from '@open-northland/world-view/boot/progress';
 import { cameraFor, createCameraController } from '@open-northland/world-view/camera/index';
-import { bindDisplayMode } from '@open-northland/world-view/platform/fullscreen';
-import { replaceEntryUrl } from '@open-northland/world-view/platform/navigation-guard';
 import {
   CONTENT_HALTED,
   createWorldRenderer,
@@ -41,7 +42,6 @@ import {
   showLooks,
   standingLooks,
 } from '@open-northland/world-view/runtime/world/sheet';
-import { readStoredSettings, windowBacking } from '@open-northland/world-view/settings/store';
 import { swapToEntry } from '../../launch.js';
 import { presentationPack } from '../../presentation/pack.js';
 import { routeFor } from '../../routes.js';

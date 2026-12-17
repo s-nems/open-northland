@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
-import { currentLocale, formatMessage, messages, setActiveLocale } from '@open-northland/i18n';
-import type { SaveSlotInfo } from '@open-northland/world-view/runtime/save-load/store';
+import type { SaveSlotInfo } from '@open-northland/client-shell/runtime/save-load/store';
 import {
   defaultSettings,
   patchStoredSettings,
   readStoredSettings,
-} from '@open-northland/world-view/settings/store';
+} from '@open-northland/client-shell/settings/store';
+import { currentLocale, formatMessage, messages, setActiveLocale } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSystemMenu, type SystemMenu } from '../../../../src/hud/dom/system/menu.js';
 import type { GameSettingsRuntime } from '../../../../src/view/runtime/game-settings.js';

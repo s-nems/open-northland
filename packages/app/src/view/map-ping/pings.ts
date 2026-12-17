@@ -1,6 +1,6 @@
+import { teamColour } from '@open-northland/client-shell/accessibility/team-colour';
 import type { SignalNode } from '@open-northland/net-protocol';
 import { MAP_PING_MS, type MapPing } from '@open-northland/render';
-import { teamColour } from '@open-northland/world-view/accessibility/team-colour';
 import { MINIMAP_PLAYER_COLOURS } from '@open-northland/world-view/minimap/palette';
 
 /** A relayed game's ping link: what the runtime sends to its allies and hears from them. */

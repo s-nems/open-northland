@@ -1,5 +1,5 @@
+import { editorEntry } from '@open-northland/client-shell/address/editor-address';
 import { GAME_VERSION } from '@open-northland/platform/build-version';
-import { editorEntry } from '@open-northland/world-view/address/editor-address';
 import type { MapContentTab } from './map-select/model.js';
 
 export type MenuScreen =

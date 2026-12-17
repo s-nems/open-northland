@@ -1,7 +1,7 @@
+import { attachEditorAgentHost } from '@open-northland/client-shell/page/editor-agent';
 import type { SubMapId } from '@open-northland/data';
 import type { MapModel } from '@open-northland/editor/model';
 import { diag } from '@open-northland/platform/log';
-import { attachEditorAgentHost } from '@open-northland/world-view/platform/editor-agent';
 import type { MapProblems } from '../check/problems.js';
 import type { SettlingHistory } from '../view/bridge.js';
 import type { BusySource } from './busy.js';

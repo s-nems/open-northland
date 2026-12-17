@@ -1,7 +1,7 @@
+import { teamColour } from '@open-northland/client-shell/accessibility/team-colour';
 import { PLAYER_SWATCH_COLORS } from '@open-northland/content/catalog/roster';
 import { createStaticPictures, showPicture } from '@open-northland/ui/static-picture';
 import { uiFoundationArt } from '@open-northland/ui/ui-foundation';
-import { teamColour } from '@open-northland/world-view/accessibility/team-colour';
 import type { NoticeGlyph } from '../../tool-panel/messages/cards.js';
 
 /** The key colour's tint on a card about no seat: bone ivory, so an own settler's skull reads as bone. */

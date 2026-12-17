@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { draftEntry, editorEntry } from '@open-northland/client-shell/address/editor-address';
 import * as install from '@open-northland/content/local-import/install';
 import * as conversionView from '@open-northland/content/local-import/view';
 import * as mapList from '@open-northland/content/map/maps-index';
@@ -10,7 +11,6 @@ import { IR_VERSION } from '@open-northland/data/ir-version';
 import { messages } from '@open-northland/i18n';
 import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
 import { CLIENT_BUILD } from '@open-northland/platform/build-version';
-import { draftEntry, editorEntry } from '@open-northland/world-view/address/editor-address';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   API,

@@ -3,14 +3,14 @@
  * from this one installer.
  */
 
-import { hasDebugFlag } from '@open-northland/platform/debug-flags';
-import { PROFILE_DEBUG_FLAG } from '@open-northland/world/diag/system-profile';
-import type { ProfileSource, SessionHost } from '@open-northland/world/session/index';
 import {
   recordTraceEvent,
   startTraceRecording,
   TRACE_DEBUG_FLAG,
-} from '@open-northland/world-view/diag/trace';
+} from '@open-northland/client-shell/diag/trace';
+import { hasDebugFlag } from '@open-northland/platform/debug-flags';
+import { PROFILE_DEBUG_FLAG } from '@open-northland/world/diag/system-profile';
+import type { ProfileSource, SessionHost } from '@open-northland/world/session/index';
 import { emitPerfMeasure, PERF_MARKS_DEBUG_FLAG } from './perf-marks.js';
 
 /** Emits one named interval to every consumer the active flags asked for. */

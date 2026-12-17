@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
+import { MapChangedSinceSave } from '@open-northland/client-shell/runtime/save-load/map-rules';
 import { messages } from '@open-northland/i18n';
 import { beforeEach, expect, it } from 'vitest';
-import { MapChangedSinceSave } from '../../../src/runtime/save-load/map-rules.js';
 import { haltOnFailedRestore } from '../../../src/runtime/world/halt.js';
 
 beforeEach(() => document.body.replaceChildren());

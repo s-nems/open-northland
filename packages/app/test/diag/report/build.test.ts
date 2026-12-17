@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
+
+import { buildReportDraft, reportNet } from '@open-northland/client-shell/diag/report/build';
+import { installRouteNamer } from '@open-northland/client-shell/page/route';
 import { ReportUpload } from '@open-northland/data';
 import { diag } from '@open-northland/platform/log';
 import { setDiagGameSession } from '@open-northland/world/diag/session';
 import { inlineSessionHost } from '@open-northland/world/session/index';
-import { buildReportDraft, reportNet } from '@open-northland/world-view/diag/report/build';
-import { installRouteNamer } from '@open-northland/world-view/platform/route';
 import { afterEach, describe, expect, it } from 'vitest';
 import { routeFor } from '../../../src/routes.js';
 import { createSceneSim, SCENES } from '../../../src/scenes/index.js';

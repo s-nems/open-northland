@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
-import { currentLocale, defaultLocale, setActiveLocale } from '@open-northland/i18n';
-import { createSettingsPage, initialSettingsMemory } from '@open-northland/world-view/settings/page';
+import { createSettingsPage, initialSettingsMemory } from '@open-northland/client-shell/settings/page';
 import {
   defaultSettings,
   type MenuSettings,
   readStoredSettings,
-} from '@open-northland/world-view/settings/store';
+} from '@open-northland/client-shell/settings/store';
+import { currentLocale, defaultLocale, setActiveLocale } from '@open-northland/i18n';
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadEditorMessages } from '../../src/i18n/index.js';
 import { createEditorSettings, editorSettingsSubset } from '../../src/menu/settings.js';

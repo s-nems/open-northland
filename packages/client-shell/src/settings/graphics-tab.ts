@@ -13,7 +13,7 @@ import {
 import { dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { teamColourStrengthControl } from '../accessibility/team-colour-control.js';
 import { MINIMAP_FRAME_IMAGES, MINIMAP_FRAMES, type MinimapFrame } from '../minimap/frames.js';
-import { cursorConfineAvailable } from '../platform/cursor-confine.js';
+import { cursorConfineAvailable } from '../page/cursor-confine.js';
 import { segControl, settingRow, settingsHeading, sliderControl, togglePill } from './controls.js';
 import { cursorSettingsRows } from './cursor-rows.js';
 import type { DisplayMode } from './display-mode.js';

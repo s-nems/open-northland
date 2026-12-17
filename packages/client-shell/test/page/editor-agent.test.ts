@@ -16,7 +16,7 @@ import {
   logEditorAgentCalls,
   onEditorAgentOff,
   serveEditorAgent,
-} from '../../src/platform/editor-agent.js';
+} from '../../src/page/editor-agent.js';
 
 const PORT = 52847;
 const ON: EditorAgentStatus = { enabled: true, port: PORT, defaultPort: PORT };

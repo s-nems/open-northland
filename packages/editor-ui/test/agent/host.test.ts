@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
+
+import { answerEditorAgent, attachEditorAgentHost } from '@open-northland/client-shell/page/editor-agent';
 import type { NodeBox, SubMapId } from '@open-northland/data';
 import { createHistory } from '@open-northland/editor/history';
 import { openMapModel } from '@open-northland/editor/model';
 import { commitScriptEdit, ruleStep } from '@open-northland/editor/rules';
 import { groundTable } from '@open-northland/map-format';
-import { answerEditorAgent, attachEditorAgentHost } from '@open-northland/world-view/platform/editor-agent';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT_NAMES, openedFixture, SUB_MAP } from '../../../editor/test/fixtures/map.js';
 import { PEOPLE } from '../../../editor/test/fixtures/people.js';

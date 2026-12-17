@@ -1,3 +1,10 @@
+import {
+  editorReturnOf,
+  withEditorReturn,
+  withoutEditorReturn,
+} from '@open-northland/client-shell/address/editor-address';
+import type { ExitLatch, SwapEntry } from '@open-northland/client-shell/runtime/entry-exit';
+import { MapChangedSinceSave } from '@open-northland/client-shell/runtime/save-load/map-rules';
 import { messages } from '@open-northland/i18n';
 import { diag } from '@open-northland/platform/log';
 import { formatSearch } from '@open-northland/platform/url-params';
@@ -12,13 +19,6 @@ import {
 import { replaySearch } from '@open-northland/world/game/match/session-url';
 import type { SessionHost } from '@open-northland/world/session/index';
 import { compressSaveText } from '@open-northland/world/session/save-files/codec';
-import {
-  editorReturnOf,
-  withEditorReturn,
-  withoutEditorReturn,
-} from '@open-northland/world-view/address/editor-address';
-import type { ExitLatch, SwapEntry } from '@open-northland/world-view/runtime/entry-exit';
-import { MapChangedSinceSave } from '@open-northland/world-view/runtime/save-load/map-rules';
 import type { ReplayOffer } from '../../hud/dom/match-result.js';
 import { openSubMissionWindow } from '../../hud/dom/sub-mission-window.js';
 import { clearPendingLoad, storePendingLoad } from './save-load/pending-store.js';

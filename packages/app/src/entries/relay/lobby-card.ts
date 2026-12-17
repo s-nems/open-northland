@@ -1,6 +1,6 @@
+import { el, PANEL_STYLE } from '@open-northland/client-shell/overlay';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { compatibilityIssues, type RoomView } from '@open-northland/net-protocol';
-import { el, PANEL_STYLE } from '@open-northland/world-view/overlay';
 import { compatibilityIssueText } from '../../net/relay-reason.js';
 
 export interface LobbyCard {

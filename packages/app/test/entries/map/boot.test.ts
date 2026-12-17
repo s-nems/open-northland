@@ -27,12 +27,12 @@ vi.mock('@open-northland/render', async (original) => ({
   createWindowPixiApp: async () => ({ destroy: mocks.appDestroy, renderer: {} }),
 }));
 // Partial, as the settings store's below: the mock outlives this file in its worker.
-vi.mock('@open-northland/world-view/boot/progress', async (original) => ({
-  ...(await original<typeof import('@open-northland/world-view/boot/progress')>()),
+vi.mock('@open-northland/client-shell/boot/progress', async (original) => ({
+  ...(await original<typeof import('@open-northland/client-shell/boot/progress')>()),
   mountBootProgress: () => ({ begin: async () => undefined, finish: async () => undefined }),
 }));
-vi.mock('@open-northland/world-view/settings/store', async (original) => {
-  const store = await original<typeof import('@open-northland/world-view/settings/store')>();
+vi.mock('@open-northland/client-shell/settings/store', async (original) => {
+  const store = await original<typeof import('@open-northland/client-shell/settings/store')>();
   return {
     ...store,
     // No project isolates modules, so this mock leaks into the files this worker runs afterwards: a

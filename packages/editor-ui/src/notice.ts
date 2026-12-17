@@ -1,3 +1,6 @@
+import { mountMenuBackdrop } from '@open-northland/client-shell/boot/menu-backdrop';
+import type { SwapEntry } from '@open-northland/client-shell/runtime/entry-exit';
+import { readStoredSettings } from '@open-northland/client-shell/settings/store';
 import { messages } from '@open-northland/i18n';
 import { menuSearch } from '@open-northland/platform/url-params';
 import { displayViewOf, uiScaleFor } from '@open-northland/ui/layout/ui-scale';
@@ -6,9 +9,6 @@ import { attachTipLayer } from '@open-northland/ui/parts/tip-layer';
 import { createTooltip } from '@open-northland/ui/parts/tooltip';
 import { mountHudDomRoot } from '@open-northland/ui/root';
 import { centralWindowPlacer, createHudWindow } from '@open-northland/ui/window';
-import { mountMenuBackdrop } from '@open-northland/world-view/boot/menu-backdrop';
-import type { SwapEntry } from '@open-northland/world-view/runtime/entry-exit';
-import { readStoredSettings } from '@open-northland/world-view/settings/store';
 import type { EditorMessages } from './i18n/index.js';
 
 /** Design px, an editor design value. */

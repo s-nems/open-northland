@@ -1,6 +1,6 @@
+import { desktopEditorAgent } from '@open-northland/client-shell/page/editor-agent';
+import { downloadPage } from '@open-northland/client-shell/update/outdated';
 import { element, setAttribute, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
-import { desktopEditorAgent } from '@open-northland/world-view/platform/editor-agent';
-import { downloadPage } from '@open-northland/world-view/update/outdated';
 import { type AgentActivity, pageAgentActivity } from '../agent/activity.js';
 import { noteLine } from '../controls/note.js';
 import { createPopover, type Popover } from '../controls/popover.js';

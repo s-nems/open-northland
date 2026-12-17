@@ -6,14 +6,14 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { BRAND_LOGO_STACKED_SIZE } from '../../packages/world-view/src/boot/brand-art.ts';
+import { BRAND_LOGO_STACKED_SIZE } from '../../packages/client-shell/src/boot/brand-art.ts';
 import { portableSplash } from './portable-splash.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
 const SOURCE = join(HERE, 'source');
 const APP_PUBLIC = join(ROOT, 'packages/app/public');
-const BOOT_BRAND = join(ROOT, 'packages/world-view/src/assets/brand');
+const BOOT_BRAND = join(ROOT, 'packages/client-shell/src/assets/brand');
 const DESKTOP_RESOURCES = join(ROOT, 'packages/desktop/resources');
 const DOCS_IMAGES = join(ROOT, 'docs/images');
 

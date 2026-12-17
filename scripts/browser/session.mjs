@@ -8,7 +8,7 @@ import { repoRoot } from '../content/dir.mjs';
 import { seedHarnessSettings } from './harness-settings.mjs';
 
 /** The player settings store, which the dev server serves from outside the app's root. */
-export const SETTINGS_STORE_MODULE = `/@fs${resolve(repoRoot, 'packages/world-view/src/settings/store.ts')}`;
+export const SETTINGS_STORE_MODULE = `/@fs${resolve(repoRoot, 'packages/client-shell/src/settings/store.ts')}`;
 
 /** The window unless `ON_BENCH_VIEWPORT` names another; numbers compare only at one window size. */
 const DEFAULT_VIEWPORT = { width: 1440, height: 900 };

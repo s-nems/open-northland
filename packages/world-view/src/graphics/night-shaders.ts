@@ -1,3 +1,4 @@
+import { readStoredSettings } from '@open-northland/client-shell/settings/store';
 import { diag } from '@open-northland/platform/log';
 import {
   drawNightMaskPrograms,
@@ -8,7 +9,6 @@ import {
   type WarmedProgram,
 } from '@open-northland/render';
 import type { Renderer } from 'pixi.js';
-import { readStoredSettings } from '../settings/store.js';
 import { linkGameRenderer } from './shader-warmup.js';
 
 /** Where the fingerprint of the night programs last drawn ahead to the end is kept. */

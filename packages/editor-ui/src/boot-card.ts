@@ -1,9 +1,9 @@
-import { tipPanel } from '@open-northland/world-view/boot/loading-tips';
+import { tipPanel } from '@open-northland/client-shell/boot/loading-tips';
 import {
   type BootPhase,
   type BootProgress,
   mountBootProgress,
-} from '@open-northland/world-view/boot/progress';
+} from '@open-northland/client-shell/boot/progress';
 import type { EditorMessages } from './i18n/index.js';
 
 /** The steps of opening a map in the editor's view. */

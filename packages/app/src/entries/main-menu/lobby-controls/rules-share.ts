@@ -1,5 +1,5 @@
+import type { PresetRules } from '@open-northland/client-shell/match-rules/presets';
 import { CLIPBOARD_DONE_SHOWN_MS, readClipboard, writeClipboard } from '@open-northland/ui/parts/clipboard';
-import type { PresetRules } from '@open-northland/world-view/match-rules/presets';
 import {
   decodeSharedRules,
   encodeSharedRules,

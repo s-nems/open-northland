@@ -7,25 +7,25 @@ const reviewedBinaryAssets = new Set([
   'docs/images/settlement.webp',
   // The menu's backdrop stills, also the boot card's: Open Northland rendering decoded maps, on the
   // same footing as settlement.webp.
-  'packages/world-view/src/assets/menu-backdrops/arabskie_wyspy.jpg',
-  'packages/world-view/src/assets/menu-backdrops/burza_piaskowa.jpg',
-  'packages/world-view/src/assets/menu-backdrops/czarnoksieznik_z_szeolu.jpg',
-  'packages/world-view/src/assets/menu-backdrops/gringo.jpg',
-  'packages/world-view/src/assets/menu-backdrops/jotunheim.jpg',
-  'packages/world-view/src/assets/menu-backdrops/katapulty_pod_palacem.jpg',
-  'packages/world-view/src/assets/menu-backdrops/kraina_starych_bohaterow.jpg',
-  'packages/world-view/src/assets/menu-backdrops/miasto_zlotych_kopul.jpg',
-  'packages/world-view/src/assets/menu-backdrops/nowa_nadzieja.jpg',
-  'packages/world-view/src/assets/menu-backdrops/oblezenie_za_murami.jpg',
-  'packages/world-view/src/assets/menu-backdrops/oboz_namiotow_nad_rzeka.jpg',
-  'packages/world-view/src/assets/menu-backdrops/oczy_weza.jpg',
-  'packages/world-view/src/assets/menu-backdrops/osada_nad_rzeka.jpg',
-  'packages/world-view/src/assets/menu-backdrops/piracka_utopia.jpg',
-  'packages/world-view/src/assets/menu-backdrops/saracenskie_minarety.jpg',
-  'packages/world-view/src/assets/menu-backdrops/smocza_kraina.jpg',
-  'packages/world-view/src/assets/menu-backdrops/upadek_krola.jpg',
-  'packages/world-view/src/assets/menu-backdrops/upadek_krola_panorama.jpg',
-  'packages/world-view/src/assets/menu-backdrops/w_sercu_nawalnicy.jpg',
+  'packages/client-shell/src/assets/menu-backdrops/arabskie_wyspy.jpg',
+  'packages/client-shell/src/assets/menu-backdrops/burza_piaskowa.jpg',
+  'packages/client-shell/src/assets/menu-backdrops/czarnoksieznik_z_szeolu.jpg',
+  'packages/client-shell/src/assets/menu-backdrops/gringo.jpg',
+  'packages/client-shell/src/assets/menu-backdrops/jotunheim.jpg',
+  'packages/client-shell/src/assets/menu-backdrops/katapulty_pod_palacem.jpg',
+  'packages/client-shell/src/assets/menu-backdrops/kraina_starych_bohaterow.jpg',
+  'packages/client-shell/src/assets/menu-backdrops/miasto_zlotych_kopul.jpg',
+  'packages/client-shell/src/assets/menu-backdrops/nowa_nadzieja.jpg',
+  'packages/client-shell/src/assets/menu-backdrops/oblezenie_za_murami.jpg',
+  'packages/client-shell/src/assets/menu-backdrops/oboz_namiotow_nad_rzeka.jpg',
+  'packages/client-shell/src/assets/menu-backdrops/oczy_weza.jpg',
+  'packages/client-shell/src/assets/menu-backdrops/osada_nad_rzeka.jpg',
+  'packages/client-shell/src/assets/menu-backdrops/piracka_utopia.jpg',
+  'packages/client-shell/src/assets/menu-backdrops/saracenskie_minarety.jpg',
+  'packages/client-shell/src/assets/menu-backdrops/smocza_kraina.jpg',
+  'packages/client-shell/src/assets/menu-backdrops/upadek_krola.jpg',
+  'packages/client-shell/src/assets/menu-backdrops/upadek_krola_panorama.jpg',
+  'packages/client-shell/src/assets/menu-backdrops/w_sercu_nawalnicy.jpg',
   // The in-game HUD chrome: generated for this project, no original-game input (provenance in the custom
   // art checkout's ui/foundation and ui/mission-book packages, which publish these copies).
   'packages/ui/src/assets/foundation/icons.png',
@@ -36,9 +36,9 @@ const reviewedBinaryAssets = new Set([
   'packages/ui/src/assets/mission-book/vellum.webp',
   // Minimap frames and their backing: generated for this project with gpt-image-1.5, no original-game
   // input; the ksiega frame took the project's own mission book spread as its style reference.
-  'packages/world-view/src/assets/ui/minimap/frames/ksiega.webp',
-  'packages/world-view/src/assets/ui/minimap/frames/urnes.webp',
-  'packages/world-view/src/assets/ui/minimap/frames/zelazo.webp',
+  'packages/client-shell/src/assets/ui/minimap/frames/ksiega.webp',
+  'packages/client-shell/src/assets/ui/minimap/frames/urnes.webp',
+  'packages/client-shell/src/assets/ui/minimap/frames/zelazo.webp',
   'packages/app/src/assets/ui/minimap/wood.webp',
   // The line tools' plan stake and the road tool's plot: generated for this project with gpt-image-1.5,
   // with the original's palisade stakes, stone goods and a game still as style references. Each blocked,
@@ -131,7 +131,7 @@ const reviewedBinaryAssets = new Set([
   'packages/app/public/icon-512-maskable.png',
   'packages/app/public/og-image.jpg',
   'packages/app/public/screenshot-wide.webp',
-  'packages/world-view/src/assets/brand/logo-stacked.webp',
+  'packages/client-shell/src/assets/brand/logo-stacked.webp',
   // The CulturesNation logo, identifying the about screen's link to that community site; the mark is
   // CulturesNation's. Source: https://culturesnation.pl/culturesnation-logo.png
   'packages/app/src/assets/community/culturesnation.webp',
@@ -184,7 +184,7 @@ for (const theme of ['iron', 'bone', 'amber', 'steel']) {
     for (const size of [24, 28, 32]) {
       for (const density of ['', '@2x']) {
         reviewedBinaryAssets.add(
-          `packages/world-view/src/assets/ui/cursors/${theme}/${state}-${size}${density}.png`,
+          `packages/client-shell/src/assets/ui/cursors/${theme}/${state}-${size}${density}.png`,
         );
       }
     }

@@ -1,10 +1,10 @@
-import { STAGES } from '@open-northland/editor/model';
 import {
   editorEntry,
   editorReturnEntry,
   NEW_MAP_PARAMS,
   REFUSALS_STAGE,
-} from '@open-northland/world-view/address/editor-address';
+} from '@open-northland/client-shell/address/editor-address';
+import { STAGES } from '@open-northland/editor/model';
 import { describe, expect, it } from 'vitest';
 import {
   addressedStage,

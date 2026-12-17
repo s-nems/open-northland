@@ -1,3 +1,5 @@
+import type { MinimapFilters } from '@open-northland/client-shell/minimap/filters';
+import { EDITOR_MINIMAP_SIZES, type EditorMinimapSize } from '@open-northland/client-shell/settings/store';
 import { HALF_CELLS_PER_CELL, type NodeBox } from '@open-northland/data';
 import type { RgbaImage } from '@open-northland/formats/image';
 import { formatMessage, messages } from '@open-northland/i18n';
@@ -25,7 +27,6 @@ import {
   pictureBands,
   RGBA,
 } from '@open-northland/world-view/minimap/bake';
-import type { MinimapFilters } from '@open-northland/world-view/minimap/filters';
 import {
   type MinimapLayout,
   minimapToWorld,
@@ -33,7 +34,6 @@ import {
   viewportRectOnMinimap,
   worldToMinimap,
 } from '@open-northland/world-view/minimap/model';
-import { EDITOR_MINIMAP_SIZES, type EditorMinimapSize } from '@open-northland/world-view/settings/store';
 import { LEFT_BUTTON } from '../../controls/pointer-buttons.js';
 import type { EditorMessages } from '../../i18n/index.js';
 import { minimapSizeGlyph } from '../glyphs.js';

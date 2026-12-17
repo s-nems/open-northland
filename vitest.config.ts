@@ -24,7 +24,7 @@ const APP_SETUP_FILES = [
 const APP_TESTS = 'packages/app/test/**/*.test.ts';
 /** The browser packages below the app, whose tests take the app's setup files. */
 const BROWSER_PACKAGE_TESTS =
-  'packages/{platform,i18n,ui,content,world,world-view,editor-ui}/test/**/*.test.ts';
+  'packages/{platform,i18n,ui,content,world,client-shell,world-view,editor-ui}/test/**/*.test.ts';
 
 /** Real-content tests: `npm run test:content` selects them, `npm test` filters the project out. */
 const CONTENT_TESTS = 'packages/app/test/real-content/**/*.test.ts';

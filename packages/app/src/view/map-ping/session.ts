@@ -1,8 +1,8 @@
+import { setCanvasCursor } from '@open-northland/client-shell/cursors/element';
 import type { SignalNode } from '@open-northland/net-protocol';
 import type { MapPing } from '@open-northland/render';
 import type { DiplomacyState } from '@open-northland/sim';
 import { type KeyBindings, keyDisplayLabel } from '@open-northland/ui/keybindings';
-import { setCanvasCursor } from '@open-northland/world-view/cursors/element';
 import type { MinimapHandle } from '../../hud/minimap/index.js';
 import { createMapPingController, type MapPingController } from './controller.js';
 import { createMapPings, type NetSignalSource, pingColour } from './pings.js';

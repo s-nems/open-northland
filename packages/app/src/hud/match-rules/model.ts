@@ -1,3 +1,4 @@
+import { presetOfRules } from '@open-northland/client-shell/match-rules/presets';
 import type { RoomDefaults } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { SessionRules } from '@open-northland/lockstep';
@@ -7,7 +8,6 @@ import {
   mapOreYield,
   ROOM_ALLIED_VISION,
 } from '@open-northland/world/game/match/session-rules';
-import { presetOfRules } from '@open-northland/world-view/match-rules/presets';
 import {
   groupedReadings,
   MATCH_RULE_GROUPS,

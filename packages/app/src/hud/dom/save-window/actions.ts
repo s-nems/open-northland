@@ -1,7 +1,7 @@
+import type { SaveSlotInfo } from '@open-northland/client-shell/runtime/save-load/store';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
 import { button } from '@open-northland/ui/parts/dom';
-import type { SaveSlotInfo } from '@open-northland/world-view/runtime/save-load/store';
 import type { FlowRunner } from '../../../view/runtime/save-load/flow-runner.js';
 import type { SaveWindowDeps } from './frame.js';
 

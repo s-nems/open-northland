@@ -1,4 +1,5 @@
 import type { SoundDriver } from '@open-northland/audio';
+import { readStoredSettings } from '@open-northland/client-shell/settings/store';
 import { loadMusicManifest } from '@open-northland/content/audio/music';
 import { createSoundDriver } from '@open-northland/content/audio/sound-driver';
 import { loadBuildingSignGfx } from '@open-northland/content/building-gfx/signs';
@@ -12,7 +13,6 @@ import { loadCombatBones, loadWreckDebris } from '@open-northland/content/object
 import type { JobType } from '@open-northland/data';
 import { diag } from '@open-northland/platform/log';
 import type { WorldRenderer } from '@open-northland/render';
-import { readStoredSettings } from '@open-northland/world-view/settings/store';
 import { presentationPack } from '../../presentation/pack.js';
 import type { MapSoundtrack } from '../script/music.js';
 import { followPageFocus } from '../sound-background.js';

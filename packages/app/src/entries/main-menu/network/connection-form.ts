@@ -1,7 +1,7 @@
+import { patchStoredSettings, readStoredSettings } from '@open-northland/client-shell/settings/store';
 import { messages } from '@open-northland/i18n';
 import { MAX_NICK_LENGTH } from '@open-northland/net-protocol';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
-import { patchStoredSettings, readStoredSettings } from '@open-northland/world-view/settings/store';
 import { node } from '../dom.js';
 import { flagPicker } from './flags/picker.js';
 import { relayAddress } from './model.js';

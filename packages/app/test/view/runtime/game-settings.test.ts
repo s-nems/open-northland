@@ -1,7 +1,7 @@
 import { DEFAULT_VOLUMES, type MixerVolumes } from '@open-northland/audio';
+import { defaultSettings, parseStoredSettings } from '@open-northland/client-shell/settings/store';
 import { uiScaleFor } from '@open-northland/ui/layout/ui-scale';
 import { enhancementsOf } from '@open-northland/world-view/graphics/enhancements';
-import { defaultSettings, parseStoredSettings } from '@open-northland/world-view/settings/store';
 import { describe, expect, it, vi } from 'vitest';
 import { createGameHudScaleCoordinator } from '../../../src/view/runtime/game-hud-scale.js';
 import {

@@ -1,11 +1,11 @@
+import { errorText } from '@open-northland/client-shell/diag/error-text';
+import { browserSaveStore } from '@open-northland/client-shell/runtime/save-load/store-browser';
+import { segControl } from '@open-northland/client-shell/settings/controls';
 import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { MAX_ROOM_NAME_LENGTH, MAX_ROOM_PASSWORD_LENGTH } from '@open-northland/net-protocol';
 import { quietPasswordField, quietTextField } from '@open-northland/ui/parts/text-field';
 import type { SaveBytes } from '@open-northland/world/session/save-files/codec';
-import { errorText } from '@open-northland/world-view/diag/error-text';
-import { browserSaveStore } from '@open-northland/world-view/runtime/save-load/store-browser';
-import { segControl } from '@open-northland/world-view/settings/controls';
 import { displayNameOf, formatPlaytime } from '../../../view/runtime/save-load/list-model.js';
 import { worldNameIndex } from '../../../view/runtime/save-load/world-names.js';
 import { node } from '../dom.js';

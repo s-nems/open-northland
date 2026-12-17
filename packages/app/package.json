@@ -15,6 +15,7 @@
     "@browsermt/bergamot-translator": "0.4.9",
     "@open-northland/art-contracts": "*",
     "@open-northland/audio": "*",
+    "@open-northland/client-shell": "*",
     "@open-northland/content": "*",
     "@open-northland/data": "*",
     "@open-northland/editor-ui": "*",

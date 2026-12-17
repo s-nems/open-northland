@@ -1,3 +1,4 @@
+import { setCanvasCursor } from '@open-northland/client-shell/cursors/element';
 import { entityById, MAX_UNIT_ORDER_MEMBERS, systems, type WorldSnapshot } from '@open-northland/sim';
 import { isActionHotkey, isFieldKey, isOrderHotkey } from '@open-northland/ui/hotkeys';
 import { type ModifierState, matchesMouseBinding } from '@open-northland/ui/keybindings';
@@ -14,7 +15,6 @@ import {
 import { pickableSeat } from '@open-northland/world/game/viewer-seat';
 import { createGoodIconPainter } from '@open-northland/world-view/art/good-art';
 import { clientToScreen, screenScale } from '@open-northland/world-view/camera/index';
-import { setCanvasCursor } from '@open-northland/world-view/cursors/element';
 import {
   clampTile,
   nodeBounds,

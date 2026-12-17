@@ -4,7 +4,6 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./assets/*": "./src/assets/*",
     "./*": {
       "source": "./src/*.ts",
       "node": "./dist/*.js",
@@ -15,7 +14,7 @@
     "build": "tsc --build"
   },
   "dependencies": {
-    "@open-northland/audio": "*",
+    "@open-northland/client-shell": "*",
     "@open-northland/content": "*",
     "@open-northland/data": "*",
     "@open-northland/i18n": "*",
@@ -25,10 +24,6 @@
     "@open-northland/render": "*",
     "@open-northland/sim": "*",
     "@open-northland/ui": "*",
-    "@open-northland/world": "*",
-    "@pmndrs/detect-gpu": "6.0.34"
-  },
-  "devDependencies": {
-    "@open-northland/editor": "*"
+    "@open-northland/world": "*"
   }
 }

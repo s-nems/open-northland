@@ -1,6 +1,6 @@
+import { defaultSettings, parseStoredSettings } from '@open-northland/client-shell/settings/store';
 import { describe, expect, it } from 'vitest';
 import { drawnEnhancementsOf, enhancementsOf } from '../../src/graphics/enhancements.js';
-import { defaultSettings, parseStoredSettings } from '../../src/settings/store.js';
 
 describe('graphics enhancement choices', () => {
   it('keeps each saved choice and ignores malformed values', () => {

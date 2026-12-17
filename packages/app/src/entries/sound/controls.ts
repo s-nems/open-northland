@@ -7,8 +7,8 @@ import {
   VOLUME_MAX,
   type VolumeChannel,
 } from '@open-northland/audio';
+import { BUTTON_STYLE, el } from '@open-northland/client-shell/overlay';
 import { formatMessage, messages } from '@open-northland/i18n';
-import { BUTTON_STYLE, el } from '@open-northland/world-view/overlay';
 
 /** The gallery's mixer and listener panel: the game's six volume sliders, where the listener stands
  *  (pan and camera zoom), the burst size, and a stop for music and beds. */

@@ -1,3 +1,4 @@
+import { replaceEntryUrl } from '@open-northland/client-shell/page/navigation-guard';
 import { ANIMAL_PALETTE_BY_TRIBE } from '@open-northland/content/catalog/animal-roster';
 import { buildingLabelsFromContent } from '@open-northland/content/labels';
 import { BUILDING_KIND } from '@open-northland/data';
@@ -11,7 +12,6 @@ import { bioGroundRuleWaived, seatInvulnerable } from '@open-northland/world/gam
 import { vehicleLabel } from '@open-northland/world/game/technology';
 import { createLastAnswerCache, type SessionHost, samePlainData } from '@open-northland/world/session/index';
 import type { CameraController } from '@open-northland/world-view/camera/index';
-import { replaceEntryUrl } from '@open-northland/world-view/platform/navigation-guard';
 import type { Application } from 'pixi.js';
 import type { StandingStructure } from '../../hud/tool-panel/placement.js';
 import { readAiSeats } from '../admin-debug/ai-seats.js';

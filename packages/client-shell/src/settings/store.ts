@@ -54,7 +54,7 @@ import {
   parseMinimapFilters,
 } from '../minimap/filters.js';
 import { DEFAULT_MINIMAP_FRAME, type MinimapFrame, parseMinimapFrame } from '../minimap/frames.js';
-import { DEFAULT_MINIMAP_SIZE, type MinimapSize, parseMinimapSize } from '../minimap/model.js';
+import { DEFAULT_MINIMAP_SIZE, type MinimapSize, parseMinimapSize } from '../minimap/size.js';
 import { type CatalogueView, DEFAULT_CATALOGUE_VIEW, parseCatalogueView } from './catalogue-view.js';
 
 /**

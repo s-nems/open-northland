@@ -1,7 +1,7 @@
+import type { SwapEntry } from '@open-northland/client-shell/runtime/entry-exit';
+import { targetSearch } from '@open-northland/client-shell/target-search';
 import type { SaveGame } from '@open-northland/sim';
 import type { SaveBytes } from '@open-northland/world/session/save-files/codec';
-import type { SwapEntry } from '@open-northland/world-view/runtime/entry-exit';
-import { targetSearch } from '@open-northland/world-view/target-search';
 import { clearPendingLoad, storePendingLoad } from './pending-store.js';
 import { relaunchSearch } from './relaunch.js';
 

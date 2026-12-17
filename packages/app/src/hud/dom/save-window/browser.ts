@@ -1,8 +1,8 @@
+import type { SaveSlotInfo } from '@open-northland/client-shell/runtime/save-load/store';
 import { messages } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
 import { element } from '@open-northland/ui/parts/dom';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
-import type { SaveSlotInfo } from '@open-northland/world-view/runtime/save-load/store';
 import { playthroughsOf } from '../../../view/runtime/save-load/playthroughs.js';
 import { worldNameIndex } from '../../../view/runtime/save-load/world-names.js';
 import { createSlotSheet, type SlotSheet, type SlotSheetOptions } from './slot-sheet.js';

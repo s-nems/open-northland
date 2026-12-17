@@ -21,6 +21,7 @@
   "dependencies": {
     "@evan/opus": "1.0.3",
     "@open-northland/audio": "*",
+    "@open-northland/client-shell": "*",
     "@open-northland/content": "*",
     "@open-northland/data": "*",
     "@open-northland/editor": "*",
@@ -40,6 +41,6 @@
   "devDependencies": {
     "@open-northland/net-protocol": "*",
     "fake-indexeddb": "^6.2.9",
-    "fflate": "0.8.4"
+    "fflate": "0.8.3"
   }
 }

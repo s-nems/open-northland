@@ -1,4 +1,10 @@
 import {
+  DEFAULT_MINIMAP_FILTERS,
+  type MinimapFilters,
+  type MinimapLayer,
+  withAllMinimapLayers,
+} from '@open-northland/client-shell/minimap/filters';
+import {
   type FogGhost,
   type RememberedMarkers,
   terrainWorldBounds,
@@ -19,12 +25,6 @@ import {
   MinimapDotPlot,
   ROAD_SITE_DOT_COLOUR,
 } from '../../src/minimap/dots.js';
-import {
-  DEFAULT_MINIMAP_FILTERS,
-  type MinimapFilters,
-  type MinimapLayer,
-  withAllMinimapLayers,
-} from '../../src/minimap/filters.js';
 import { MINIMAP_PLAYER_COLOURS, STANCE_COLOURS, STANCE_SELF_COLOUR } from '../../src/minimap/palette.js';
 import type { MinimapMark } from '../../src/minimap/stamps.js';
 import { forEachMinimapDot, NO_PEOPLE } from '../support/minimap-plot.js';

@@ -16,9 +16,9 @@ import {
   shotLayer,
   trackRotation,
 } from '@open-northland/audio';
+import { BUTTON_STYLE, el, pageSection } from '@open-northland/client-shell/overlay';
+import { type RafLoop, startRafLoop } from '@open-northland/client-shell/runtime/raf-loop';
 import { formatMessage, messages } from '@open-northland/i18n';
-import { BUTTON_STYLE, el, pageSection } from '@open-northland/world-view/overlay';
-import { type RafLoop, startRafLoop } from '@open-northland/world-view/runtime/raf-loop';
 import { DEFAULT_BURST, type Listening, listeningControls } from './controls.js';
 import type { ClipList, SoundGalleryModel } from './model.js';
 

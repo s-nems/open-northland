@@ -1,3 +1,9 @@
+import { asksToFix, matchStartEntry } from '@open-northland/client-shell/address/editor-address';
+import type { BootProgress } from '@open-northland/client-shell/boot/progress';
+import { replaceEntryUrl } from '@open-northland/client-shell/page/navigation-guard';
+import { createEntryExit, type SwapEntry } from '@open-northland/client-shell/runtime/entry-exit';
+import { readStoredSettings, windowBacking } from '@open-northland/client-shell/settings/store';
+import { targetSearch } from '@open-northland/client-shell/target-search';
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { installedMapStore } from '@open-northland/content/map-source/index';
 import type { MapText, NodeBox, SubMapId } from '@open-northland/data';
@@ -8,18 +14,12 @@ import { carriedParams, menuSearch } from '@open-northland/platform/url-params';
 import { createWindowPixiApp } from '@open-northland/render';
 import { displayViewOf, uiScaleFor } from '@open-northland/ui/layout/ui-scale';
 import { mountHudDomRoot } from '@open-northland/ui/root';
-import { asksToFix, matchStartEntry } from '@open-northland/world-view/address/editor-address';
 import { createGoodIconPainter } from '@open-northland/world-view/art/good-art';
-import type { BootProgress } from '@open-northland/world-view/boot/progress';
 import { linkWorldPrograms } from '@open-northland/world-view/graphics/night-shaders';
 import { graphicsShaderWarmup } from '@open-northland/world-view/graphics/shader-warmup';
 import { nodeBounds } from '@open-northland/world-view/picking';
 import { makeGhostPlotAt } from '@open-northland/world-view/placement/ghost-plot';
-import { replaceEntryUrl } from '@open-northland/world-view/platform/navigation-guard';
 import type { PresentationPackOf } from '@open-northland/world-view/presentation-pack';
-import { createEntryExit, type SwapEntry } from '@open-northland/world-view/runtime/entry-exit';
-import { readStoredSettings, windowBacking } from '@open-northland/world-view/settings/store';
-import { targetSearch } from '@open-northland/world-view/target-search';
 import { type Application, TexturePool } from 'pixi.js';
 import {
   addressedStage,

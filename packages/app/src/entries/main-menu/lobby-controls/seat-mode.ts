@@ -1,5 +1,5 @@
+import { segControl } from '@open-northland/client-shell/settings/controls';
 import type { SeatMode } from '@open-northland/lockstep';
-import { segControl } from '@open-northland/world-view/settings/controls';
 import { selectControl } from './select.js';
 
 interface ModeOptions {

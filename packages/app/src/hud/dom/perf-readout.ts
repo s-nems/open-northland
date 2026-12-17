@@ -1,6 +1,6 @@
+import { heapMb } from '@open-northland/client-shell/diag/heap';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { write } from '@open-northland/ui/parts/dom';
-import { heapMb } from '@open-northland/world-view/diag/heap';
 import type { PerfReading, PerfVerdict } from '../../diag/perf-reading.js';
 
 /** The frame rate on the top bar, with a breakdown that opens on hover, focus or a click like the bar's

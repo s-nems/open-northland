@@ -1,3 +1,6 @@
+import { dismissBootProgress } from '@open-northland/client-shell/boot/progress';
+import { replaceEntryUrl } from '@open-northland/client-shell/page/navigation-guard';
+import type { SwapEntry } from '@open-northland/client-shell/runtime/entry-exit';
 import { localizedMapText } from '@open-northland/content/map/strings';
 import type { SubMapId } from '@open-northland/data';
 import type { History, StepInfo } from '@open-northland/editor/history';
@@ -5,10 +8,7 @@ import type { CellShift, MapModel, MapScopeModel } from '@open-northland/editor/
 import { currentLocale, formatMessage, mapTextLanguage } from '@open-northland/i18n';
 import { diag } from '@open-northland/platform/log';
 import { tileToScreen } from '@open-northland/render';
-import { dismissBootProgress } from '@open-northland/world-view/boot/progress';
 import type { CameraController } from '@open-northland/world-view/camera/index';
-import { replaceEntryUrl } from '@open-northland/world-view/platform/navigation-guard';
-import type { SwapEntry } from '@open-northland/world-view/runtime/entry-exit';
 import { withSubMap } from '../address.js';
 import { type EditorMessages, loadEditorMessages } from '../i18n/index.js';
 import { LANGUAGE_PARAM } from '../menu/settings.js';

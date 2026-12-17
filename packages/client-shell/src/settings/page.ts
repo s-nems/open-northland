@@ -18,8 +18,8 @@ import {
   isFullscreen,
   leaveFullscreen,
   onFullscreenChange,
-} from '../platform/fullscreen.js';
-import { desktopOriginalGame } from '../platform/original-game-check.js';
+} from '../page/fullscreen.js';
+import { desktopOriginalGame } from '../page/original-game-check.js';
 import {
   readOnlyValue,
   segControl,

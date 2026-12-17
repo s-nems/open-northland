@@ -1,3 +1,10 @@
+import { replaceEntryUrl } from '@open-northland/client-shell/page/navigation-guard';
+import type { SettingsPageStore, SettingsSubset } from '@open-northland/client-shell/settings/page';
+import {
+  type MenuSettings,
+  patchStoredSettings,
+  readStoredSettings,
+} from '@open-northland/client-shell/settings/store';
 import { installOriginalTribeNames } from '@open-northland/content/gui/original-names';
 import { installPersonalNames } from '@open-northland/content/gui/personal-names';
 import { currentLocale, defaultLocale, type Locale, setActiveLocale } from '@open-northland/i18n';
@@ -5,13 +12,6 @@ import type { WorldEnhancements } from '@open-northland/render';
 import { displayViewOf, uiScaleFor } from '@open-northland/ui/layout/ui-scale';
 import type { CameraInputSettings } from '@open-northland/world-view/camera/index';
 import { ENHANCEMENT_KEYS, enhancementsOf } from '@open-northland/world-view/graphics/enhancements';
-import { replaceEntryUrl } from '@open-northland/world-view/platform/navigation-guard';
-import type { SettingsPageStore, SettingsSubset } from '@open-northland/world-view/settings/page';
-import {
-  type MenuSettings,
-  patchStoredSettings,
-  readStoredSettings,
-} from '@open-northland/world-view/settings/store';
 import { loadEditorMessages } from '../i18n/index.js';
 
 /** The address's language, which a reload of the editor keeps and the content's own strings are read

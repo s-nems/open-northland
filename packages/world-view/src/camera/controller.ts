@@ -1,8 +1,8 @@
+import { setCanvasCursor } from '@open-northland/client-shell/cursors/element';
+import { cursorConfined } from '@open-northland/client-shell/page/cursor-confine';
 import type { Camera, Viewport, WorldBounds } from '@open-northland/render';
 import { isFieldKey } from '@open-northland/ui/hotkeys';
 import { bindingFromKeyboardEvent, type KeyBindings } from '@open-northland/ui/keybindings';
-import { setCanvasCursor } from '../cursors/element.js';
-import { cursorConfined } from '../platform/cursor-confine.js';
 import type { CameraGestures } from './camera-gestures.js';
 import { createDragCapture } from './drag-capture.js';
 import {

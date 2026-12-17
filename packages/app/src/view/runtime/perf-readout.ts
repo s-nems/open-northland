@@ -1,5 +1,5 @@
+import type { FrameSample } from '@open-northland/client-shell/diag/frame-stats';
 import { createGpuFrameTimer, type GpuFrameTimer, type GpuSpan } from '@open-northland/render';
-import type { FrameSample } from '@open-northland/world-view/diag/frame-stats';
 import type { Application } from 'pixi.js';
 import { type PerfReading, type PerfReadingContext, PerfReadingWindow } from '../../diag/perf-reading.js';
 import { createPerfReadoutView, type PerfReadoutView } from '../../hud/dom/perf-readout.js';

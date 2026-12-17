@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
+import { downloadPage } from '@open-northland/client-shell/update/outdated';
 import { messages } from '@open-northland/i18n';
-import { downloadPage } from '@open-northland/world-view/update/outdated';
 import { expect, it } from 'vitest';
 import { versionGapCard } from '../../../src/entries/main-menu/version-gap.js';
 

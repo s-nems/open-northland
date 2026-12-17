@@ -1,11 +1,11 @@
+import { listedMapChanged } from '@open-northland/client-shell/runtime/save-load/map-rules';
+import { targetSearch } from '@open-northland/client-shell/target-search';
 import { servedMap } from '@open-northland/content/map-source/index';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
 import { button } from '@open-northland/ui/parts/dom';
 import { decodeSaveText, type SaveBytes } from '@open-northland/world/session/save-files/codec';
-import { listedMapChanged } from '@open-northland/world-view/runtime/save-load/map-rules';
-import { targetSearch } from '@open-northland/world-view/target-search';
 import type { LaunchEntry } from '../../../launch.js';
 import { downloadStoredSave } from '../../../view/runtime/save-load/controller.js';
 import { evaluateSaveDocument } from '../../../view/runtime/save-load/evaluate.js';

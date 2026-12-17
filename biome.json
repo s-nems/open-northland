@@ -53,7 +53,7 @@
                 "patterns": [
                   {
                     "group": ["@open-northland/editor-ui", "@open-northland/editor-ui/**"],
-                    "message": "Only entries/editor.ts and the menu's own-map import reach the map editor, lazily; other menu and match code builds its address through address/editor-address.ts in @open-northland/world-view."
+                    "message": "Only entries/editor.ts and the menu's own-map import reach the map editor, lazily; other menu and match code builds its address through address/editor-address.ts in @open-northland/client-shell."
                   }
                 ]
               }
@@ -79,7 +79,7 @@
                 "patterns": [
                   {
                     "group": ["@open-northland/editor-ui", "@open-northland/editor-ui/**"],
-                    "message": "Only entries/editor.ts and the menu's own-map import reach the map editor, lazily; other menu and match code builds its address through address/editor-address.ts in @open-northland/world-view."
+                    "message": "Only entries/editor.ts and the menu's own-map import reach the map editor, lazily; other menu and match code builds its address through address/editor-address.ts in @open-northland/client-shell."
                   }
                 ]
               }
@@ -264,7 +264,7 @@
       }
     },
     {
-      "includes": ["packages/world-view/src/**"],
+      "includes": ["packages/client-shell/src/**", "packages/world-view/src/**"],
       "linter": {
         "rules": {
           "style": {

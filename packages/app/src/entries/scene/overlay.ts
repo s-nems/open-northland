@@ -1,5 +1,5 @@
+import { el, PANEL_STYLE } from '@open-northland/client-shell/overlay';
 import { formatMessage, messages } from '@open-northland/i18n';
-import { el, PANEL_STYLE } from '@open-northland/world-view/overlay';
 
 /** Show a localized routing error when `?scene=<id>` does not match the registry. */
 export function mountUnknownSceneOverlay(sceneId: string, available: readonly string[]): void {

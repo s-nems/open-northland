@@ -1,14 +1,14 @@
-import { CURSOR_HOTSPOTS } from '@open-northland/world-view/cursors/hotspots';
-import { CURSOR_SIZES, CURSOR_STATES, CURSOR_THEMES } from '@open-northland/world-view/cursors/model';
-import { placementPointer } from '@open-northland/world-view/cursors/placement';
-import { cursorCss, cursorImage } from '@open-northland/world-view/cursors/theme';
+import { CURSOR_HOTSPOTS } from '@open-northland/client-shell/cursors/hotspots';
+import { CURSOR_SIZES, CURSOR_STATES, CURSOR_THEMES } from '@open-northland/client-shell/cursors/model';
+import { placementPointer } from '@open-northland/client-shell/cursors/placement';
+import { cursorCss, cursorImage } from '@open-northland/client-shell/cursors/theme';
 import {
   defaultSettings,
   onStoredSettingsChange,
   parseStoredSettings,
   patchStoredSettings,
   persistSettings,
-} from '@open-northland/world-view/settings/store';
+} from '@open-northland/client-shell/settings/store';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { snapshotOf } from '../../../../world/test/support/snapshot.js';
 import { createSelectionCursor } from '../../../src/view/unit-controls/selection-cursor.js';

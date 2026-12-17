@@ -1,11 +1,11 @@
-import { formatMessage } from '@open-northland/i18n';
 import {
   type PresetRules,
   presetName,
   RULE_PRESET_NAME_LENGTH,
   type RulePreset,
   type RulePresets,
-} from '@open-northland/world-view/match-rules/presets';
+} from '@open-northland/client-shell/match-rules/presets';
+import { formatMessage } from '@open-northland/i18n';
 import { node } from '../dom.js';
 import { menuSettings, updateSettings } from '../settings/state.js';
 import { OWN_ESCAPE_ATTRIBUTE } from './advanced.js';

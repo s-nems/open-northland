@@ -1,8 +1,8 @@
+import { answerEditorAgent } from '@open-northland/client-shell/page/editor-agent';
 import type { SubMapId } from '@open-northland/data';
 import { createHistory } from '@open-northland/editor/history';
 import { openMapModel } from '@open-northland/editor/model';
 import type { EditorAgentReply } from '@open-northland/platform/desktop-bridge';
-import { answerEditorAgent } from '@open-northland/world-view/platform/editor-agent';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CONTENT_NAMES, openedFixture, SUB_MAP } from '../../../editor/test/fixtures/map.js';
 import { GROUND_VIEW } from '../../../editor/test/support/ground.js';

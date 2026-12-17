@@ -1,3 +1,4 @@
+import { el } from '@open-northland/client-shell/overlay';
 import { loadGuiArt } from '@open-northland/content/gui/art';
 import { messages } from '@open-northland/i18n';
 import { type Camera, cameraScreenX, cameraScreenY } from '@open-northland/render';
@@ -5,7 +6,6 @@ import type { WorldSnapshot } from '@open-northland/sim';
 import { setHidden } from '@open-northland/ui/parts/dom';
 import { HUD_DOM_Z } from '@open-northland/ui/root';
 import { clientToScreen, screenScale } from '@open-northland/world-view/camera/index';
-import { el } from '@open-northland/world-view/overlay';
 import {
   ACTION_COMMANDS,
   type ActionCommandId,

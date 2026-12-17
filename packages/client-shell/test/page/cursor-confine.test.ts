@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cursorConfined, installCursorConfine } from '../../src/platform/cursor-confine.js';
+import { cursorConfined, installCursorConfine } from '../../src/page/cursor-confine.js';
 import { patchStoredSettings } from '../../src/settings/store.js';
 
 /** A stand-in for the desktop preload of a shell that can hold the cursor. */

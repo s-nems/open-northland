@@ -1,12 +1,12 @@
-import { messages } from '@open-northland/i18n';
-import { MINIMAP_GROUND_MODES } from '@open-northland/render/data';
-import { button, element, setAttribute, setTip, write } from '@open-northland/ui/parts/dom';
 import {
   MINIMAP_LAYERS,
   MINIMAP_MARKER_SIZES,
   type MinimapFilters,
   type MinimapLayer,
-} from '@open-northland/world-view/minimap/filters';
+} from '@open-northland/client-shell/minimap/filters';
+import { messages } from '@open-northland/i18n';
+import { MINIMAP_GROUND_MODES } from '@open-northland/render/data';
+import { button, element, setAttribute, setTip, write } from '@open-northland/ui/parts/dom';
 import { MINIMAP_FILTERS_ICON, MINIMAP_LAYER_ICONS } from '@open-northland/world-view/minimap/icons';
 import { type GridLines, rovingGrid } from '../../controls/grid.js';
 import { createPopover, type Popover } from '../../controls/popover.js';

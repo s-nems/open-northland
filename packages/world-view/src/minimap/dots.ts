@@ -1,3 +1,5 @@
+import { teamColour } from '@open-northland/client-shell/accessibility/team-colour';
+import type { MinimapFilters, MinimapScope } from '@open-northland/client-shell/minimap/filters';
 import type { PlayedJobRows } from '@open-northland/data';
 import {
   type FogGhost,
@@ -26,8 +28,6 @@ import {
   type SnapshotEntity,
   workFlagOf,
 } from '@open-northland/world/game/snapshot/index';
-import { teamColour } from '../accessibility/team-colour.js';
-import type { MinimapFilters, MinimapScope } from './filters.js';
 import { MINIMAP_PLAYER_COLOURS, STANCE_COLOURS, STANCE_SELF_COLOUR } from './palette.js';
 import type { MinimapMark, MinimapStampPart } from './stamps.js';
 

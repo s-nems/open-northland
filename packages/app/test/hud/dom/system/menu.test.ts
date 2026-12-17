@@ -1,8 +1,8 @@
 import { type SoundBus, VOLUME_CHANNELS } from '@open-northland/audio';
+import * as graphicsStartup from '@open-northland/client-shell/graphics/startup';
+import { defaultSettings, type MenuSettings } from '@open-northland/client-shell/settings/store';
 import { currentLocale, messages, setActiveLocale } from '@open-northland/i18n';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
-import * as graphicsStartup from '@open-northland/world-view/graphics/startup';
-import { defaultSettings, type MenuSettings } from '@open-northland/world-view/settings/store';
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReplayOffer } from '../../../../src/hud/dom/match-result.js';

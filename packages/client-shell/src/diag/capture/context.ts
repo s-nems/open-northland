@@ -1,6 +1,6 @@
 import { detectedWebglRenderer, isSoftwareRenderer } from '@open-northland/platform/hardware';
 import { currentDiagGameSession } from '@open-northland/world/diag/session';
-import { routeIdOf } from '../../platform/route.js';
+import { routeIdOf } from '../../page/route.js';
 import { BOOT_GRACE_MS } from './watchdog/freeze-watch.js';
 
 /** Where the page was, as a freeze record or a session marker keeps it for a later report. */

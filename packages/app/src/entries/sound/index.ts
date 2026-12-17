@@ -1,4 +1,6 @@
 import { SoundDriver } from '@open-northland/audio';
+import { el, pageInnerStyle, pageRootStyle } from '@open-northland/client-shell/overlay';
+import { readStoredSettings } from '@open-northland/client-shell/settings/store';
 import { loadMusicManifest } from '@open-northland/content/audio/music';
 import {
   contentAudioOptions,
@@ -8,8 +10,6 @@ import {
 } from '@open-northland/content/audio/sound-driver';
 import { loadIr } from '@open-northland/content/ir/load';
 import { messages } from '@open-northland/i18n';
-import { el, pageInnerStyle, pageRootStyle } from '@open-northland/world-view/overlay';
-import { readStoredSettings } from '@open-northland/world-view/settings/store';
 import { buildSoundGalleryModel } from './model.js';
 import { createSoundStudio, runStudioClock } from './studio.js';
 

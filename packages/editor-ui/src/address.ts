@@ -1,5 +1,3 @@
-import type { SubMapId } from '@open-northland/data';
-import { MAP_KINDS, readSide, type SideRefusal, STAGES, type StageId } from '@open-northland/editor/model';
 import {
   EDITOR_FIX_PARAM,
   EDITOR_PARAM,
@@ -8,7 +6,9 @@ import {
   EDITOR_SUB_MAP_PARAM,
   type EditorReturn,
   NEW_MAP_PARAMS,
-} from '@open-northland/world-view/address/editor-address';
+} from '@open-northland/client-shell/address/editor-address';
+import type { SubMapId } from '@open-northland/data';
+import { MAP_KINDS, readSide, type SideRefusal, STAGES, type StageId } from '@open-northland/editor/model';
 import { heldPicturePlan, holdPicturePlan } from './first-screen/picture/handoff.js';
 import { DEFAULT_GROUND, DEFAULT_SIDE, type NewMapRequest, typedName } from './first-screen/request.js';
 

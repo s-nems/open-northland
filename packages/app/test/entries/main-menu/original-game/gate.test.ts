@@ -2,7 +2,7 @@ import {
   originalGameCheckEnabled,
   originalGameCheckOwed,
   originalGameRedirect,
-} from '@open-northland/world-view/platform/original-game-check';
+} from '@open-northland/client-shell/page/original-game-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { libraryHead } from '../../../../../ownership/test/support/memory-reader.js';
 import { fileListReader } from '../../../../src/entries/main-menu/original-game/browser-folder-reader.js';

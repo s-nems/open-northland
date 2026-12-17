@@ -8,6 +8,7 @@
   "include": ["src/**/*.ts"],
   "references": [
     { "path": "../audio" },
+    { "path": "../client-shell" },
     { "path": "../content" },
     { "path": "../data" },
     { "path": "../editor" },

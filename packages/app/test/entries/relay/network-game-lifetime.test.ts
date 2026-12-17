@@ -23,7 +23,7 @@ vi.mock('../../../src/entries/map/boot.js', () => ({
   assembleMapWorld: mocks.assemble,
   presentMapWorld: mocks.present,
 }));
-vi.mock('@open-northland/world-view/platform/fullscreen', () => ({ bindDisplayMode: vi.fn() }));
+vi.mock('@open-northland/client-shell/page/fullscreen', () => ({ bindDisplayMode: vi.fn() }));
 vi.mock('../../../src/entries/relay/net-hud.js', () => ({ mountNetHud: mocks.mountHud }));
 
 beforeEach(() => {

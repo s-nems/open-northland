@@ -1,5 +1,5 @@
+import { reloadDocument } from '@open-northland/client-shell/page/navigation-guard';
 import { closingCode } from '@open-northland/net-protocol';
-import { reloadDocument } from '@open-northland/world-view/platform/navigation-guard';
 import { type ConnectionEvent, NetworkConnection } from '../../net/connection.js';
 
 /** How long giving a seat up waits for the relay before the menu opens anyway; the seat then stays held

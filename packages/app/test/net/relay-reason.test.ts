@@ -1,7 +1,7 @@
+import type { RunningGame } from '@open-northland/client-shell/update/outdated';
 import { messages } from '@open-northland/i18n';
 import { RelayRefusal } from '@open-northland/net-client';
 import type { RelayReason, RelayReasonCode } from '@open-northland/net-protocol';
-import type { RunningGame } from '@open-northland/world-view/update/outdated';
 import { describe, expect, it } from 'vitest';
 import {
   relayCloseText,

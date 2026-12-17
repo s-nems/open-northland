@@ -1,7 +1,7 @@
+import { teamSwatch } from '@open-northland/client-shell/accessibility/team-colour';
 import type { MapRelationFlag } from '@open-northland/data';
 import type { DiplomacyState, OpenTribute, TradeOffer } from '@open-northland/sim';
 import type { SessionHost } from '@open-northland/world/session/index';
-import { teamSwatch } from '@open-northland/world-view/accessibility/team-colour';
 import type { DiplomacyMapNation } from '../../hud/diplomacy-map/labels.js';
 import type {
   DeclarationBlock,

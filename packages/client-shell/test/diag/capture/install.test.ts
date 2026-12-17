@@ -4,7 +4,7 @@ import { diag } from '@open-northland/platform/log';
 import { expect, it } from 'vitest';
 import { installFailureCapture, markEntryStarted } from '../../../src/diag/capture/install.js';
 import { readLogTail, readMarkers } from '../../../src/diag/capture/session-marker.js';
-import { installRouteNamer } from '../../../src/platform/route.js';
+import { installRouteNamer } from '../../../src/page/route.js';
 
 it("writes the page's marker and log tail as an entry starts, before its next beat", () => {
   installRouteNamer((params) => (params.has('editor') ? 'editor' : 'menu'));

@@ -7,7 +7,7 @@
 import {
   type CatalogueView,
   DEFAULT_CATALOGUE_VIEW,
-} from '@open-northland/world-view/settings/catalogue-view';
+} from '@open-northland/client-shell/settings/catalogue-view';
 
 /** Whether the seat may build a type now, read from the sim's unlock status once a tick. */
 export type BuildingAvailability =

@@ -1,10 +1,10 @@
+import type { SaveSlotInfo } from '@open-northland/client-shell/runtime/save-load/store';
 import { apiBaseUrl, playableMapSources } from '@open-northland/content/map-source/index';
 import { type MapSelectItem, mapSourceItem } from '@open-northland/content/map-source/listing';
 import { messages } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
 import { button } from '@open-northland/ui/parts/dom';
 import type { SaveBytes } from '@open-northland/world/session/save-files/codec';
-import type { SaveSlotInfo } from '@open-northland/world-view/runtime/save-load/store';
 import { pickSaveFile } from '../../../view/runtime/save-load/file-access.js';
 import { node } from '../dom.js';
 import { menuSavesPanel } from '../saves/panel.js';

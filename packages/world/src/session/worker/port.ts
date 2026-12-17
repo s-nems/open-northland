@@ -1,4 +1,4 @@
-import { SCRIPT_LOAD_FAILURE } from '../../diag/foreign-error.js';
+import { SCRIPT_LOAD_FAILURE } from '@open-northland/platform/foreign-error';
 
 /**
  * One end of the channel between the runtime and the sim's worker. A browser `Worker`, a worker's own

@@ -1,3 +1,5 @@
+import { mountMessage } from '@open-northland/client-shell/overlay';
+import { readStoredSettings } from '@open-northland/client-shell/settings/store';
 import { VIKING_TRIBE } from '@open-northland/content/building-gfx/index';
 import { INDEXED_CHARACTER_PALETTE, PLAYER_COLOR_COUNT } from '@open-northland/content/catalog/roster';
 import { loadBodyClips, loadGalleryLayers, loadIr, MissingAtlasError } from '@open-northland/content/ir/load';
@@ -14,8 +16,6 @@ import {
   type SpriteLayer,
 } from '@open-northland/render';
 import { createCameraController, MIN_ZOOM } from '@open-northland/world-view/camera/index';
-import { mountMessage } from '@open-northland/world-view/overlay';
-import { readStoredSettings } from '@open-northland/world-view/settings/store';
 import {
   buildAnimCells,
   buildColorCells,

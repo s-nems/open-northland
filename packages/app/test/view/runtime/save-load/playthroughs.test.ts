@@ -1,5 +1,5 @@
+import { newestFirst, type SaveSlotInfo } from '@open-northland/client-shell/runtime/save-load/store';
 import { TICKS_PER_SECOND } from '@open-northland/sim';
-import { newestFirst, type SaveSlotInfo } from '@open-northland/world-view/runtime/save-load/store';
 import { describe, expect, it } from 'vitest';
 import { playthroughsOf } from '../../../../src/view/runtime/save-load/playthroughs.js';
 

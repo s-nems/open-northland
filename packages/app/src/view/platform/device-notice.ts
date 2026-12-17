@@ -1,3 +1,5 @@
+import { BRAND_LOGO_STACKED, BRAND_LOGO_STACKED_SIZE } from '@open-northland/client-shell/boot/brand-art';
+import type { RouteId } from '@open-northland/client-shell/page/route';
 import { bcp47Tag, localeParam, messages } from '@open-northland/i18n';
 import {
   type CanvasReadback,
@@ -6,8 +8,6 @@ import {
   webglAvailable,
 } from '@open-northland/platform/browser-support';
 import { servedByBrowser } from '@open-northland/platform/host';
-import { BRAND_LOGO_STACKED, BRAND_LOGO_STACKED_SIZE } from '@open-northland/world-view/boot/brand-art';
-import type { RouteId } from '@open-northland/world-view/platform/route';
 import { routeFor } from '../../routes.js';
 
 /**

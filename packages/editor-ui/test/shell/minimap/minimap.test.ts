@@ -1,6 +1,8 @@
 import { NO_PEOPLE } from '../../../../world-view/test/support/minimap-plot.js';
+
 // @vitest-environment jsdom
 
+import { EDITOR_MINIMAP_FILTERS, type MinimapFilters } from '@open-northland/client-shell/minimap/filters';
 import type { CellBox } from '@open-northland/render';
 import { MINIMAP_GROUND_MODES } from '@open-northland/render/data';
 import type {
@@ -8,7 +10,6 @@ import type {
   MinimapBakeScene,
   MinimapPatchBaker,
 } from '@open-northland/world-view/minimap/bake';
-import { EDITOR_MINIMAP_FILTERS, type MinimapFilters } from '@open-northland/world-view/minimap/filters';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadEditorMessages } from '../../../src/i18n/index.js';
 import { EDITOR_MINIMAP_LAYERS } from '../../../src/shell/minimap/filters.js';

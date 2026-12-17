@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
+import type { FrameSample } from '@open-northland/client-shell/diag/frame-stats';
 import { messages } from '@open-northland/i18n';
-import type { FrameSample } from '@open-northland/world-view/diag/frame-stats';
 import type { Application } from 'pixi.js';
 import { afterEach, expect, it } from 'vitest';
 import { shortAdapterName } from '../../../src/hud/dom/perf-readout.js';

@@ -1,3 +1,4 @@
+import { readStoredSettings } from '@open-northland/client-shell/settings/store';
 import { soundScenery } from '@open-northland/content/audio/scenery';
 import { groundMaterials } from '@open-northland/content/map/ground';
 import { loadMapGroundColours, NO_GROUND_COLOURS } from '@open-northland/content/map/minimap-ground';
@@ -56,7 +57,6 @@ import { linkWorldPrograms } from '@open-northland/world-view/graphics/night-sha
 import { terrainColourOption } from '@open-northland/world-view/runtime/world/bootstrap';
 import { bindLookGrowth, rememberedLooks, showLooks } from '@open-northland/world-view/runtime/world/sheet';
 import { worldCanShowNight } from '@open-northland/world-view/script/tints';
-import { readStoredSettings } from '@open-northland/world-view/settings/store';
 import { campaignForMap, loadCampaigns } from '../../campaign/catalog.js';
 import { rulesReadoutSource } from '../../hud/match-rules/model.js';
 import { swapToEntry } from '../../launch.js';

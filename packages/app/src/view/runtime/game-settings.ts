@@ -1,8 +1,8 @@
 import type { SoundBus } from '@open-northland/audio';
+import type { MenuSettings } from '@open-northland/client-shell/settings/store';
 import type { WorldEnhancements } from '@open-northland/render';
 import type { CameraInputSettings } from '@open-northland/world-view/camera/index';
 import { ENHANCEMENT_KEYS, enhancementsOf } from '@open-northland/world-view/graphics/enhancements';
-import type { MenuSettings } from '@open-northland/world-view/settings/store';
 
 export interface GameSettingsRuntime {
   current(): MenuSettings;

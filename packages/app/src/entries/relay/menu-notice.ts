@@ -1,7 +1,7 @@
+import { type BootNoticeAction, mountBootNotice } from '@open-northland/client-shell/boot/progress';
+import { BUTTON_STYLE, el, mountMessage } from '@open-northland/client-shell/overlay';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { menuSearch } from '@open-northland/platform/url-params';
-import { type BootNoticeAction, mountBootNotice } from '@open-northland/world-view/boot/progress';
-import { BUTTON_STYLE, el, mountMessage } from '@open-northland/world-view/overlay';
 import { swapToEntry } from '../../launch.js';
 import type { KeptView } from './kept-view.js';
 import type { KeptSeat } from './seat-surrender.js';

@@ -1,10 +1,10 @@
+import { isReportDialog } from '@open-northland/client-shell/diag/report/dialog';
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { MatchOutcome, MatchRank, SimEvent } from '@open-northland/sim';
 import { createSystemConfirm, type SystemConfirmCopy } from '@open-northland/ui/confirm';
 import { GLYPH } from '@open-northland/ui/icons';
 import { createHudPlane, type HudPlane } from '@open-northland/ui/root';
 import { createHudWindow } from '@open-northland/ui/window';
-import { isReportDialog } from '@open-northland/world-view/diag/report/dialog';
 
 export interface MatchResultDeps {
   /** The seat this client plays, whose row the ranking marks; null for an observer, who plays none. */

@@ -1,10 +1,10 @@
+import type { MinimapFilters } from '@open-northland/client-shell/minimap/filters';
 import type { NodeBox, PlayedJobRows } from '@open-northland/data';
 import { IN_SET } from '@open-northland/editor/model';
 import type { WorldBounds } from '@open-northland/render';
 import type { WorldSnapshot } from '@open-northland/sim';
 import { element } from '@open-northland/ui/parts/dom';
 import { MinimapDotPlot } from '@open-northland/world-view/minimap/dots';
-import type { MinimapFilters } from '@open-northland/world-view/minimap/filters';
 import { createRoadRaster } from '@open-northland/world-view/minimap/road-layer';
 import { type DotRaster, MARKER_SIZE_SCALES, stampMark } from '@open-northland/world-view/minimap/stamps';
 

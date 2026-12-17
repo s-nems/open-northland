@@ -1,4 +1,4 @@
-import type { RouteId } from '../platform/route.js';
+import type { RouteId } from '../page/route.js';
 
 /** What the host's `version.json` says it serves now. `build` is the page's entry script path, which
  *  tells two builds of one version apart; `restore` is what a save needs to restore in it. */

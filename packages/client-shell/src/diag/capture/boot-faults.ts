@@ -1,14 +1,14 @@
 /// <reference types="vite/client" />
 
 import { REPORT_ID } from '@open-northland/data';
-import { releaseServedByBrowser } from '@open-northland/platform/host';
-import { diag } from '@open-northland/platform/log';
 import {
   DEV_SERVER_FAULT_NOTE,
   DOWNLOAD_FAULT_NOTE,
   devServerModuleFault,
   webDownloadFault,
-} from '@open-northland/world/diag/foreign-error';
+} from '@open-northland/platform/foreign-error';
+import { releaseServedByBrowser } from '@open-northland/platform/host';
+import { diag } from '@open-northland/platform/log';
 import { reportProblem } from '../report/problem.js';
 import { reportErrorOf } from './report-error.js';
 

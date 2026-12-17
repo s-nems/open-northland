@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
 
+import {
+  offersPresetRule,
+  PRESET_RULE_NAMES,
+  type PresetRules,
+  STANDARD_PRESET_RULES,
+} from '@open-northland/client-shell/match-rules/presets';
 import { formatMessage, messages } from '@open-northland/i18n';
 import {
   CUSTOM_RULE_CHOICES,
@@ -11,12 +17,6 @@ import {
   STORAGE_CAPACITY_FACTORS,
   WEATHER_MODES,
 } from '@open-northland/lockstep';
-import {
-  offersPresetRule,
-  PRESET_RULE_NAMES,
-  type PresetRules,
-  STANDARD_PRESET_RULES,
-} from '@open-northland/world-view/match-rules/presets';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { initialLobbyOptions } from '../../../../src/entries/main-menu/lobby/model.js';
 import { lobbyOptionsCard } from '../../../../src/entries/main-menu/lobby/options-card.js';

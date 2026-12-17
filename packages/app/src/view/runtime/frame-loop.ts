@@ -1,4 +1,11 @@
 import type { MusicStanding } from '@open-northland/audio';
+import { teamColourVersion } from '@open-northland/client-shell/accessibility/team-colour';
+import { setCanvasCursor } from '@open-northland/client-shell/cursors/element';
+import { placementPointer, wallDemolishPointer } from '@open-northland/client-shell/cursors/placement';
+import type { FrameSample, FrameStats } from '@open-northland/client-shell/diag/frame-stats';
+import { frameFailed } from '@open-northland/client-shell/runtime/frame-failure';
+import { type RafLoop, startRafLoop } from '@open-northland/client-shell/runtime/raf-loop';
+import type { FpsLimit } from '@open-northland/client-shell/settings/store';
 import type { createSoundDriver } from '@open-northland/content/audio/sound-driver';
 import type { BuildingFootprint } from '@open-northland/data';
 import type { SessionDriver } from '@open-northland/lockstep';
@@ -17,10 +24,6 @@ import { recordTickDiagnostics } from '@open-northland/world/diag/session';
 import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { peaceHoldsUntilTickOf } from '@open-northland/world/game/snapshot/index';
 import { pickableSeat, type ViewerSeat } from '@open-northland/world/game/viewer-seat';
-import { teamColourVersion } from '@open-northland/world-view/accessibility/team-colour';
-import { setCanvasCursor } from '@open-northland/world-view/cursors/element';
-import { placementPointer, wallDemolishPointer } from '@open-northland/world-view/cursors/placement';
-import type { FrameSample, FrameStats } from '@open-northland/world-view/diag/frame-stats';
 import type { SignpostMapOverlay } from '@open-northland/world-view/map-overlays/signposts';
 import type { Tile } from '@open-northland/world-view/picking';
 import type { GhostPlotAt } from '@open-northland/world-view/placement/ghost-plot';
@@ -31,9 +34,6 @@ import type {
   makeOverlayFrameSource,
   makeSignpostOverlaySource,
 } from '@open-northland/world-view/placement/overlay';
-import { frameFailed } from '@open-northland/world-view/runtime/frame-failure';
-import { type RafLoop, startRafLoop } from '@open-northland/world-view/runtime/raf-loop';
-import type { FpsLimit } from '@open-northland/world-view/settings/store';
 import { framePhaseEmitter } from '../../diag/instruments.js';
 import type { DiplomacyMap } from '../../hud/diplomacy-map/index.js';
 import type { MinimapHandle } from '../../hud/minimap/index.js';

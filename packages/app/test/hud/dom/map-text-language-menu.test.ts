@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
+
+import type { MissionBookLanguage } from '@open-northland/client-shell/settings/store';
 import { LANGUAGES } from '@open-northland/data';
 import { messages, setActiveLocale } from '@open-northland/i18n';
-import type { MissionBookLanguage } from '@open-northland/world-view/settings/store';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mapTextLanguageMenu } from '../../../src/hud/dom/map-text-language-menu.js';
 

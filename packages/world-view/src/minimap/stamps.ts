@@ -1,4 +1,4 @@
-import type { MinimapMarkerSize } from './filters.js';
+import type { MinimapMarkerSize } from '@open-northland/client-shell/minimap/filters';
 import { opaquePixelWord, pixelWordsOf, stampDot } from './model.js';
 import { MARKER_RIM_COLOUR } from './palette.js';
 

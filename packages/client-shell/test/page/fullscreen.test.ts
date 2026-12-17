@@ -7,7 +7,7 @@ import {
   isFullscreen,
   leaveFullscreen,
   onFullscreenChange,
-} from '../../src/platform/fullscreen.js';
+} from '../../src/page/fullscreen.js';
 
 /** A browser document opened by a player who last played in a window. */
 const WINDOWED: DisplayModeEnv = {

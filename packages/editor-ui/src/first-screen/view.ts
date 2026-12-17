@@ -1,3 +1,5 @@
+import { mountMenuBackdrop } from '@open-northland/client-shell/boot/menu-backdrop';
+import { readStoredSettings } from '@open-northland/client-shell/settings/store';
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { minimapUrl } from '@open-northland/content/map-source/files';
 import { NO_MAPS_FOLDER } from '@open-northland/content/map-source/maps-folder';
@@ -8,8 +10,6 @@ import { button, element, setHidden, setTip, write } from '@open-northland/ui/pa
 import { attachTipLayer } from '@open-northland/ui/parts/tip-layer';
 import { createTooltip } from '@open-northland/ui/parts/tooltip';
 import { mountHudDomRoot } from '@open-northland/ui/root';
-import { mountMenuBackdrop } from '@open-northland/world-view/boot/menu-backdrop';
-import { readStoredSettings } from '@open-northland/world-view/settings/store';
 import { menuButton } from '../controls/menu-button.js';
 import type { EditorMessages } from '../i18n/index.js';
 import { libraryShelf } from '../library/cards.js';

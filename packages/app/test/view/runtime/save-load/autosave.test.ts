@@ -1,11 +1,11 @@
-import { TICKS_PER_SECOND } from '@open-northland/sim';
-import { autosaveNumber, autosaveSlots } from '@open-northland/world-view/runtime/save-load/autosave-slots';
-import type { SaveSlotInfo } from '@open-northland/world-view/runtime/save-load/store';
+import { autosaveNumber, autosaveSlots } from '@open-northland/client-shell/runtime/save-load/autosave-slots';
+import type { SaveSlotInfo } from '@open-northland/client-shell/runtime/save-load/store';
 import {
   type AutosaveCount,
   defaultSettings,
   parseStoredSettings,
-} from '@open-northland/world-view/settings/store';
+} from '@open-northland/client-shell/settings/store';
+import { TICKS_PER_SECOND } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
 import { createAutosave } from '../../../../src/view/runtime/save-load/autosave.js';
 

@@ -1,4 +1,4 @@
-import { mapTextTarget } from '@open-northland/world-view/settings/store';
+import { mapTextTarget } from '@open-northland/client-shell/settings/store';
 import { mapTextTranslator } from '../../map-translation/engine.js';
 import { createMissionTranslator, type MissionTranslator } from '../../map-translation/mission-translate.js';
 import type { MapDescriptionTranslation } from './map-select/card.js';

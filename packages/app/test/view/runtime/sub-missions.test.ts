@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { createExitLatch } from '@open-northland/client-shell/runtime/entry-exit';
+import { MapChangedSinceSave } from '@open-northland/client-shell/runtime/save-load/map-rules';
 import { messages } from '@open-northland/i18n';
 import {
   type ExportSaveOptions,
@@ -9,8 +11,6 @@ import {
   type SubMissionTransition,
 } from '@open-northland/sim';
 import * as codec from '@open-northland/world/session/save-files/codec';
-import { createExitLatch } from '@open-northland/world-view/runtime/entry-exit';
-import { MapChangedSinceSave } from '@open-northland/world-view/runtime/save-load/map-rules';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { testContent } from '../../../../sim/test/fixtures/content.js';
 import * as pending from '../../../src/view/runtime/save-load/pending-store.js';

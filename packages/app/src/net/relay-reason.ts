@@ -1,3 +1,10 @@
+import { errorText } from '@open-northland/client-shell/diag/error-text';
+import {
+  outdatedHint,
+  type RunningGame,
+  runningGame,
+  type VersionGap,
+} from '@open-northland/client-shell/update/outdated';
 import { formatMessage, type Messages, messages } from '@open-northland/i18n';
 import { RelayRefusal } from '@open-northland/net-client';
 import {
@@ -9,13 +16,6 @@ import {
 } from '@open-northland/net-protocol';
 import { otherRelease } from '@open-northland/platform/build-version';
 import type { LinkReport } from '@open-northland/world/session/worker/net-protocol';
-import { errorText } from '@open-northland/world-view/diag/error-text';
-import {
-  outdatedHint,
-  type RunningGame,
-  runningGame,
-  type VersionGap,
-} from '@open-northland/world-view/update/outdated';
 import type { FailureSource } from './connection.js';
 
 type ProtocolRefusal = Extract<RelayReason, { readonly code: 'protocolUnsupported' }>;

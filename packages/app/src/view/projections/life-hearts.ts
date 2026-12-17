@@ -1,3 +1,4 @@
+import { teamColour } from '@open-northland/client-shell/accessibility/team-colour';
 import { PLAYER_SWATCH_COLORS } from '@open-northland/content/catalog/roster';
 import type { LifeHeart } from '@open-northland/render';
 // The Pixi-free entry: the root barrel would drag Pixi into headless callers.
@@ -23,7 +24,6 @@ import {
   settlerTribeOf,
 } from '@open-northland/world/game/snapshot/index';
 import { ownedByAnotherSeat } from '@open-northland/world/game/viewer-seat';
-import { teamColour } from '@open-northland/world-view/accessibility/team-colour';
 
 const UNKNOWN_PLAYER_HEART_COLOUR = 0xffffff;
 

@@ -5,7 +5,7 @@
  * only the mode it was asked for; choosing the mode must stay free of the loading it decides on.
  */
 
-import type { RouteId } from '@open-northland/world-view/platform/route';
+import type { RouteId } from '@open-northland/client-shell/page/route';
 
 /** Every entry module conforms to this, so the dispatcher never adapts a per-mode call shape. */
 export type EntryRunner = (canvas: HTMLCanvasElement, params: URLSearchParams) => void | Promise<void>;

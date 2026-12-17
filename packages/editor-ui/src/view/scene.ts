@@ -1,3 +1,6 @@
+import { teamSwatch } from '@open-northland/client-shell/accessibility/team-colour';
+import type { BootProgress } from '@open-northland/client-shell/boot/progress';
+import { readStoredSettings } from '@open-northland/client-shell/settings/store';
 import { loadGuiStrings, type UiString, uiStringLookup } from '@open-northland/content/gui/gfx';
 import { landscapeRecordsByName } from '@open-northland/content/ir/joins';
 import type { ContentIr } from '@open-northland/content/ir/rows';
@@ -17,8 +20,6 @@ import { playerColour } from '@open-northland/world/game/map/roster';
 import { sandboxContent, sandboxGoods } from '@open-northland/world/game/sandbox/index';
 import { worldLooks } from '@open-northland/world/game/world-looks';
 import { authoredLooks, worldTribes } from '@open-northland/world/game/world-tribes';
-import { teamSwatch } from '@open-northland/world-view/accessibility/team-colour';
-import type { BootProgress } from '@open-northland/world-view/boot/progress';
 import { detailModeOf } from '@open-northland/world-view/graphics/enhancements';
 import { landscapeEntryLoader } from '@open-northland/world-view/map-objects/landscape';
 import type { PresentationPackOf } from '@open-northland/world-view/presentation-pack';
@@ -29,7 +30,6 @@ import {
 } from '@open-northland/world-view/runtime/world/bootstrap';
 import { haltOnMissingContent } from '@open-northland/world-view/runtime/world/halt';
 import { loadWorldSpriteSheet } from '@open-northland/world-view/runtime/world/sheet';
-import { readStoredSettings } from '@open-northland/world-view/settings/store';
 import type { Application } from 'pixi.js';
 import type { MinimapRoles } from '../shell/minimap/marks.js';
 import { type GroundPlay, groundPlays } from '../stages/terrain/ground-play.js';

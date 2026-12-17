@@ -1,6 +1,10 @@
+import { reloadDocument } from '@open-northland/client-shell/page/navigation-guard';
+import {
+  downloadPage,
+  type RunningGame,
+  type VersionGap,
+} from '@open-northland/client-shell/update/outdated';
 import { formatMessage, type Messages, messages } from '@open-northland/i18n';
-import { reloadDocument } from '@open-northland/world-view/platform/navigation-guard';
-import { downloadPage, type RunningGame, type VersionGap } from '@open-northland/world-view/update/outdated';
 import { node } from './dom.js';
 
 /** Whose release differs from the game's: the game server's or the map catalogue's. */

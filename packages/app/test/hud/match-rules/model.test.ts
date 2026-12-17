@@ -1,7 +1,7 @@
+import { presetOfRules } from '@open-northland/client-shell/match-rules/presets';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { NO_RULE_OVERRIDES, type SessionRules } from '@open-northland/lockstep';
 import { CAMPAIGN_ORE_YIELD } from '@open-northland/world/game/match/session-rules';
-import { presetOfRules } from '@open-northland/world-view/match-rules/presets';
 import { describe, expect, it } from 'vitest';
 import { rulesReadout, rulesReadoutSource } from '../../../src/hud/match-rules/model.js';
 import { decodeSharedRules } from '../../../src/view/match-rules/share.js';

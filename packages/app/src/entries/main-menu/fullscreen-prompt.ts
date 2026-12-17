@@ -1,10 +1,10 @@
-import { messages } from '@open-northland/i18n';
 import {
   enterFullscreen,
   fullscreenControllable,
   fullscreenOptedOut,
   isFullscreen,
-} from '@open-northland/world-view/platform/fullscreen';
+} from '@open-northland/client-shell/page/fullscreen';
+import { messages } from '@open-northland/i18n';
 
 /**
  * The menu's fullscreen control in the screen's top-right corner. It exists only while the window is

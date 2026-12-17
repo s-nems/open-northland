@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { MenuNewsColumns } from '@open-northland/world-view/settings/store';
+import type { MenuNewsColumns } from '@open-northland/client-shell/settings/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   type MenuNews,

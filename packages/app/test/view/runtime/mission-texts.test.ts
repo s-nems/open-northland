@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
+import { patchStoredSettings } from '@open-northland/client-shell/settings/store';
 import type { MissionBriefSource } from '@open-northland/world/game/map/mission-brief';
-import { patchStoredSettings } from '@open-northland/world-view/settings/store';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mapTextTranslator } from '../../../src/map-translation/engine.js';
 import { createMissionTexts, type MissionTextsDeps } from '../../../src/view/runtime/mission-texts.js';

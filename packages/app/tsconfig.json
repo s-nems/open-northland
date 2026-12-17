@@ -23,6 +23,7 @@
     { "path": "../ui" },
     { "path": "../content" },
     { "path": "../world" },
+    { "path": "../client-shell" },
     { "path": "../world-view" },
     { "path": "../editor-ui" }
   ]

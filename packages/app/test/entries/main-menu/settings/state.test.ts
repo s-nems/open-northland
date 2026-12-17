@@ -1,12 +1,9 @@
 import { DEFAULT_VOLUMES } from '@open-northland/audio';
 import {
-  TEAM_COLOR_STRENGTH_MAX,
-  TEAM_COLOR_STRENGTH_MIN,
-} from '@open-northland/content/catalog/player-color';
-import { DEFAULT_KEY_BINDINGS } from '@open-northland/ui/keybindings';
-import { UI_SCALE_FACTOR_MAX, UI_SCALE_FACTOR_MIN } from '@open-northland/ui/layout/ui-scale';
-import { RULE_PRESETS_VERSION, STANDARD_PRESET_RULES } from '@open-northland/world-view/match-rules/presets';
-import type { MenuSettings } from '@open-northland/world-view/settings/store';
+  RULE_PRESETS_VERSION,
+  STANDARD_PRESET_RULES,
+} from '@open-northland/client-shell/match-rules/presets';
+import type { MenuSettings } from '@open-northland/client-shell/settings/store';
 import {
   defaultSettings,
   parseStoredSettings,
@@ -16,7 +13,13 @@ import {
   RENDER_SCALE_MIN,
   SCROLL_SPEED_MAX,
   SCROLL_SPEED_MIN,
-} from '@open-northland/world-view/settings/store';
+} from '@open-northland/client-shell/settings/store';
+import {
+  TEAM_COLOR_STRENGTH_MAX,
+  TEAM_COLOR_STRENGTH_MIN,
+} from '@open-northland/content/catalog/player-color';
+import { DEFAULT_KEY_BINDINGS } from '@open-northland/ui/keybindings';
+import { UI_SCALE_FACTOR_MAX, UI_SCALE_FACTOR_MIN } from '@open-northland/ui/layout/ui-scale';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { adoptSettings, carriedSettingParams } from '../../../../src/entries/main-menu/settings/state.js';
 

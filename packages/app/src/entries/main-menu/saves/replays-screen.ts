@@ -1,3 +1,5 @@
+import type { SaveSlotInfo, SaveStore } from '@open-northland/client-shell/runtime/save-load/store';
+import { targetSearch } from '@open-northland/client-shell/target-search';
 import { loadMapSources } from '@open-northland/content/map-source/index';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { formatMessage, messages } from '@open-northland/i18n';
@@ -12,8 +14,6 @@ import {
   replaySlotKeyOf,
   replaySlotNameOf,
 } from '@open-northland/world/session/save-files/replay';
-import type { SaveSlotInfo, SaveStore } from '@open-northland/world-view/runtime/save-load/store';
-import { targetSearch } from '@open-northland/world-view/target-search';
 import type { LaunchEntry } from '../../../launch.js';
 import { downloadStoredSave } from '../../../view/runtime/save-load/controller.js';
 import { storePendingReplay } from '../../../view/runtime/save-load/pending-store.js';

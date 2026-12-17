@@ -1,8 +1,8 @@
+import type { MissionBookLanguage } from '@open-northland/client-shell/settings/store';
 import { LANGUAGES } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
 import { type DropdownChoice, dropdownControl } from '@open-northland/ui/parts/dropdown';
-import type { MissionBookLanguage } from '@open-northland/world-view/settings/store';
 
 /** What a map text language menu reads and stores: the player's translation settings. */
 export interface MapTextLanguageControl {

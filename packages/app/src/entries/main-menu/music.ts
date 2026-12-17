@@ -9,9 +9,9 @@ import {
   uiCueShot,
   WebAudioEngine,
 } from '@open-northland/audio';
+import { rotationOrder } from '@open-northland/client-shell/boot/rotation';
 import { loadMusicManifest } from '@open-northland/content/audio/music';
 import { contentAudioOptions } from '@open-northland/content/audio/sound-driver';
-import { rotationOrder } from '@open-northland/world-view/boot/rotation';
 import { followPageFocus } from '../../view/sound-background.js';
 import { startSound } from '../../view/sound-start.js';
 import { menuSettings, onSettingsChange } from './settings/state.js';

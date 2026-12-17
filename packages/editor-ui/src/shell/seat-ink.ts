@@ -1,7 +1,7 @@
+import { teamSwatch } from '@open-northland/client-shell/accessibility/team-colour';
 import { type Language, PLAYER_COLOR_NAMES } from '@open-northland/data';
 import { bcp47Tag, formatMessage, messages } from '@open-northland/i18n';
 import type { ScriptDocument, TextsDocument } from '@open-northland/map-format';
-import { teamSwatch } from '@open-northland/world-view/accessibility/team-colour';
 import type { EditorMessages } from '../i18n/index.js';
 import { INK, LIGHT } from '../layers/map-label.js';
 import { rgbChannels } from '../layers/rgb.js';

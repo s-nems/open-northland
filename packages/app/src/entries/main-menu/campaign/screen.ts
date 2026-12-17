@@ -1,10 +1,10 @@
+import { replaceEntryUrl } from '@open-northland/client-shell/page/navigation-guard';
+import { missionTargetSearch } from '@open-northland/client-shell/target-search';
 import type { Campaign, MapTextLanguage } from '@open-northland/data';
 import { currentLocale, mapTextLanguage, messages } from '@open-northland/i18n';
 import { createSystemConfirm, type SystemConfirmCopy } from '@open-northland/ui/confirm';
 import { createHudPlane } from '@open-northland/ui/root';
 import { CAMPAIGN_ORE_YIELD } from '@open-northland/world/game/match/session-rules';
-import { replaceEntryUrl } from '@open-northland/world-view/platform/navigation-guard';
-import { missionTargetSearch } from '@open-northland/world-view/target-search';
 import { loadCampaigns } from '../../../campaign/catalog.js';
 import { campaignMissionQuery, RECOMMENDED_CAMPAIGN_TRIBE } from '../../../campaign/launch.js';
 import { campaignLanguage, campaignLogo, localizedText } from '../../../campaign/locale.js';

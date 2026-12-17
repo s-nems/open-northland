@@ -1,3 +1,4 @@
+import { readStoredSettings } from '@open-northland/client-shell/settings/store';
 import { type SceneTerrain, terrainWorldBounds } from '@open-northland/render';
 import { isFieldKey } from '@open-northland/ui/hotkeys';
 import { DEFAULT_KEY_BINDINGS } from '@open-northland/ui/keybindings';
@@ -10,7 +11,6 @@ import {
   type ZoomRange,
 } from '@open-northland/world-view/camera/index';
 import { mapCenterParam, mapZoomParam } from '@open-northland/world-view/camera/map-params';
-import { readStoredSettings } from '@open-northland/world-view/settings/store';
 import type { Application } from 'pixi.js';
 
 /** A world point to put at the middle of the uncovered view, and the zoom. */

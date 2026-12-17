@@ -311,6 +311,7 @@ const SOURCE_AREAS = [
   ['app (other)', new RegExp(APP)],
   ['world/session', /\/packages\/world\/src\/session\//],
   ['world (other)', /\/packages\/world\//],
+  ['client-shell', /\/packages\/client-shell\//],
   ['world-view', /\/packages\/world-view\//],
   ['render', /\/packages\/render\//],
   ['audio', /\/packages\/audio\//],

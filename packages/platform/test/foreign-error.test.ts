@@ -5,7 +5,7 @@ import {
   isStaleCodeError,
   thrownElsewhere,
   webDownloadFault,
-} from '../../src/diag/foreign-error.js';
+} from '../src/foreign-error.js';
 
 const ORIGIN = 'https://game.example';
 

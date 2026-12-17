@@ -1,4 +1,5 @@
 import type { UiCue } from '@open-northland/audio';
+import type { CatalogueView } from '@open-northland/client-shell/settings/catalogue-view';
 import { canonicalJobType } from '@open-northland/content/catalog/ids/index';
 import { professionDefForJob } from '@open-northland/content/catalog/professions';
 import {
@@ -43,7 +44,6 @@ import type {
   LitNodes,
 } from '@open-northland/world-view/placement/line-tool';
 import type { PresentationPack } from '@open-northland/world-view/presentation-pack';
-import type { CatalogueView } from '@open-northland/world-view/settings/catalogue-view';
 import { type AssistantSource, createAssistantWindow } from '../dom/assistant-window/index.js';
 import type { BuildingPanelWindows } from '../dom/building-panel/actions.js';
 import { createConstructionWindow } from '../dom/construction-window.js';

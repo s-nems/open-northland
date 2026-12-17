@@ -1,4 +1,4 @@
-import type { RouteId } from '@open-northland/world-view/platform/route';
+import type { RouteId } from '@open-northland/client-shell/page/route';
 import { describe, expect, it } from 'vitest';
 import { routeFor } from '../src/routes.js';
 

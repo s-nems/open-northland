@@ -1,5 +1,5 @@
+import type { MenuSettings } from '@open-northland/client-shell/settings/store';
 import { type Messages, messages } from '@open-northland/i18n';
-import type { MenuSettings } from '@open-northland/world-view/settings/store';
 
 /** The stored settings a map reads only as it starts; every other one reaches a running game at once. */
 export const SETTINGS_NEEDING_MAP_RESTART = [

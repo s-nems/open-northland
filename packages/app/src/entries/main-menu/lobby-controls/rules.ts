@@ -1,3 +1,10 @@
+import {
+  PRESET_RULE_NAMES,
+  type PresetRules,
+  presetOfRules,
+  STANDARD_PRESET_RULES,
+} from '@open-northland/client-shell/match-rules/presets';
+import { segControl } from '@open-northland/client-shell/settings/controls';
 import { formatMessage } from '@open-northland/i18n';
 import {
   BUILDING_COST_FACTORS,
@@ -25,13 +32,6 @@ import {
   type WeatherMode,
   WORK_SLOWDOWN_FACTORS,
 } from '@open-northland/lockstep';
-import {
-  PRESET_RULE_NAMES,
-  type PresetRules,
-  presetOfRules,
-  STANDARD_PRESET_RULES,
-} from '@open-northland/world-view/match-rules/presets';
-import { segControl } from '@open-northland/world-view/settings/controls';
 import {
   ADVANCED_RULE_GROUPS,
   type AdvancedRuleName,

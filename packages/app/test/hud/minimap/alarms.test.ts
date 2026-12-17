@@ -1,6 +1,6 @@
+import { DEFAULT_MINIMAP_FILTERS } from '@open-northland/client-shell/minimap/filters';
 import { terrainWorldBounds } from '@open-northland/render';
 import { positionOfNode } from '@open-northland/sim';
-import { DEFAULT_MINIMAP_FILTERS } from '@open-northland/world-view/minimap/filters';
 import { ATLAS_WIDTHS } from '@open-northland/world-view/minimap/model';
 import { describe, expect, it } from 'vitest';
 import { snapshotOf } from '../../../../world/test/support/snapshot.js';

@@ -1,3 +1,7 @@
+import {
+  listedMapChanged,
+  MapChangedSinceSave,
+} from '@open-northland/client-shell/runtime/save-load/map-rules';
 import { lowerMapTerrain } from '@open-northland/content/map/ground';
 import { loadMapMeta, loadMapScript, loadTerrainMap } from '@open-northland/content/map/loader';
 import {
@@ -24,10 +28,6 @@ import {
   type MapWorldOptions,
   restoreMapWorld,
 } from '@open-northland/world/game/world/map-world';
-import {
-  listedMapChanged,
-  MapChangedSinceSave,
-} from '@open-northland/world-view/runtime/save-load/map-rules';
 import { campaignForMap, loadCampaigns } from '../../campaign/catalog.js';
 import { relaunchSearch } from '../../view/runtime/save-load/relaunch.js';
 import { SCENE_TOKEN_PREFIX, worldTokenOf } from '../../view/runtime/save-load/world-names.js';

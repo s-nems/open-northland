@@ -1,3 +1,4 @@
+import { readStoredSettings } from '@open-northland/client-shell/settings/store';
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { wallLevelHitpoints, wallStrengthScales } from '@open-northland/content/map/palisade-rows';
 import {
@@ -25,7 +26,6 @@ import {
   scriptLightKey,
   worldCanShowNight,
 } from '@open-northland/world-view/script/tints';
-import { readStoredSettings } from '@open-northland/world-view/settings/store';
 import { createWeatherFeed } from '@open-northland/world-view/weather-feed';
 import type { DrawnLandscape } from './landscape.js';
 import type { EditorWorld } from './world/build.js';

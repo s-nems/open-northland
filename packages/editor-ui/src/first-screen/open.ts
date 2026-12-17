@@ -1,13 +1,13 @@
+import { matchStartEntry } from '@open-northland/client-shell/address/editor-address';
+import { createEntryExit, type SwapEntry } from '@open-northland/client-shell/runtime/entry-exit';
+import { targetSearch } from '@open-northland/client-shell/target-search';
 import { loadIr } from '@open-northland/content/ir/load';
 import { mapContentNamesOf } from '@open-northland/content/map/content-names';
 import { installedMapStore, loadMapSources } from '@open-northland/content/map-source/index';
 import { loweringRowsOf } from '@open-northland/map-format';
 import { desktopMapsPort } from '@open-northland/platform/desktop-bridge';
 import { carriedParams, menuSearch } from '@open-northland/platform/url-params';
-import { matchStartEntry } from '@open-northland/world-view/address/editor-address';
-import { createEntryExit, type SwapEntry } from '@open-northland/world-view/runtime/entry-exit';
 import { haltOnMissingContent } from '@open-northland/world-view/runtime/world/halt';
-import { targetSearch } from '@open-northland/world-view/target-search';
 import { newMapSearch, openingSearch, playedInPlace } from '../address.js';
 import type { EditorMessages } from '../i18n/index.js';
 import { createLibraryClient, workerLibraryLink } from '../library/client.js';

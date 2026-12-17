@@ -1,14 +1,14 @@
-import type { RefusalDiagnosis } from '@open-northland/content/map/refusal-diagnosis';
-import { messages } from '@open-northland/i18n';
-import { diag } from '@open-northland/platform/log';
-import { menuSearch } from '@open-northland/platform/url-params';
 import {
   type BootNoticeAction,
   dismissBootProgress,
   mountBootNotice,
-} from '@open-northland/world-view/boot/progress';
-import { releaseDocument } from '@open-northland/world-view/platform/navigation-guard';
-import { targetSearch } from '@open-northland/world-view/target-search';
+} from '@open-northland/client-shell/boot/progress';
+import { releaseDocument } from '@open-northland/client-shell/page/navigation-guard';
+import { targetSearch } from '@open-northland/client-shell/target-search';
+import type { RefusalDiagnosis } from '@open-northland/content/map/refusal-diagnosis';
+import { messages } from '@open-northland/i18n';
+import { diag } from '@open-northland/platform/log';
+import { menuSearch } from '@open-northland/platform/url-params';
 import { swapToEntry } from '../../launch.js';
 
 /**

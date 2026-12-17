@@ -1,4 +1,17 @@
 import type { SceneryObject, SoundStatsView, UiCue, VoiceCall } from '@open-northland/audio';
+import { editorReturnEntry, editorReturnOf } from '@open-northland/client-shell/address/editor-address';
+import { clearCanvasCursors } from '@open-northland/client-shell/cursors/element';
+import { FrameStats } from '@open-northland/client-shell/diag/frame-stats';
+import { setReportGameView } from '@open-northland/client-shell/diag/report/view';
+import {
+  createEntryExit,
+  createExitLatch,
+  type SwapEntry,
+} from '@open-northland/client-shell/runtime/entry-exit';
+import type { RafLoop } from '@open-northland/client-shell/runtime/raf-loop';
+import { patchStoredSettings, readStoredSettings } from '@open-northland/client-shell/settings/store';
+import { targetSearch } from '@open-northland/client-shell/target-search';
+import { setUpdateContinuation } from '@open-northland/client-shell/update/watcher';
 import { emblemBuildingType } from '@open-northland/content/building-gfx/emblems';
 import type { WorldTribes } from '@open-northland/content/catalog/civilizations';
 import { pickerEntries } from '@open-northland/content/catalog/professions';
@@ -88,7 +101,6 @@ import {
   type ViewerSeat,
 } from '@open-northland/world/game/viewer-seat';
 import type { OffThreadTickCost, SessionHost } from '@open-northland/world/session/index';
-import { editorReturnEntry, editorReturnOf } from '@open-northland/world-view/address/editor-address';
 import type { AmbientWeather } from '@open-northland/world-view/ambient-weather';
 import { createGoodIconPainter } from '@open-northland/world-view/art/good-art';
 import { DRAG_SCROLL_CLASS } from '@open-northland/world-view/camera/drag-capture';
@@ -97,9 +109,6 @@ import {
   cameraCenteredOnWorld,
   clientToScreen as clientToScreenPx,
 } from '@open-northland/world-view/camera/index';
-import { clearCanvasCursors } from '@open-northland/world-view/cursors/element';
-import { FrameStats } from '@open-northland/world-view/diag/frame-stats';
-import { setReportGameView } from '@open-northland/world-view/diag/report/view';
 import { holdWorldOnContextLoss } from '@open-northland/world-view/graphics/context-restore';
 import {
   detailModeOf,
@@ -112,16 +121,7 @@ import type { MapOverlayControls } from '@open-northland/world-view/map-overlays
 import { minimapFeatureOfGoodTypes } from '@open-northland/world-view/minimap/live-objects';
 import { nodeBounds } from '@open-northland/world-view/picking';
 import { makeGhostPlotAt } from '@open-northland/world-view/placement/ghost-plot';
-import {
-  createEntryExit,
-  createExitLatch,
-  type SwapEntry,
-} from '@open-northland/world-view/runtime/entry-exit';
-import type { RafLoop } from '@open-northland/world-view/runtime/raf-loop';
 import { mountScriptTints } from '@open-northland/world-view/script/tints';
-import { patchStoredSettings, readStoredSettings } from '@open-northland/world-view/settings/store';
-import { targetSearch } from '@open-northland/world-view/target-search';
-import { setUpdateContinuation } from '@open-northland/world-view/update/watcher';
 import { createWeatherFeed } from '@open-northland/world-view/weather-feed';
 import { type Application, Container } from 'pixi.js';
 import { campaignFailureDialog } from '../../campaign/failure-dialog.js';

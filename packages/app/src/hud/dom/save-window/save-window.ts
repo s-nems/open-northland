@@ -1,13 +1,13 @@
-import { formatMessage, messages } from '@open-northland/i18n';
-import { GLYPH } from '@open-northland/ui/icons';
-import { button, element, setTip } from '@open-northland/ui/parts/dom';
-import { quietTextField } from '@open-northland/ui/parts/text-field';
-import type { SaveSlotInfo } from '@open-northland/world-view/runtime/save-load/store';
+import type { SaveSlotInfo } from '@open-northland/client-shell/runtime/save-load/store';
 import {
   AUTOSAVE_COUNTS,
   AUTOSAVE_MINUTES,
   type AutosaveMinutes,
-} from '@open-northland/world-view/settings/store';
+} from '@open-northland/client-shell/settings/store';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setTip } from '@open-northland/ui/parts/dom';
+import { quietTextField } from '@open-northland/ui/parts/text-field';
 import type { GameSettingsRuntime } from '../../../view/runtime/game-settings.js';
 import { flowRunner } from '../../../view/runtime/save-load/flow-runner.js';
 import {

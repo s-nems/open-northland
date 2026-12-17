@@ -1,10 +1,10 @@
+import { errorText } from '@open-northland/client-shell/diag/error-text';
+import { mountMessage } from '@open-northland/client-shell/overlay';
+import { bindDisplayMode } from '@open-northland/client-shell/page/fullscreen';
+import { releaseDocument, replaceEntryUrl } from '@open-northland/client-shell/page/navigation-guard';
 import { loadRoomMapDocuments } from '@open-northland/content/transfer/index';
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { ServerMessage } from '@open-northland/net-protocol';
-import { errorText } from '@open-northland/world-view/diag/error-text';
-import { mountMessage } from '@open-northland/world-view/overlay';
-import { bindDisplayMode } from '@open-northland/world-view/platform/fullscreen';
-import { releaseDocument, replaceEntryUrl } from '@open-northland/world-view/platform/navigation-guard';
 import { NetworkConnection } from '../net/connection.js';
 import { takeNetworkHandover } from '../net/handover.js';
 import {

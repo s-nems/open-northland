@@ -1,3 +1,4 @@
+import { type EditorReturn, withEditorReturn } from '@open-northland/client-shell/address/editor-address';
 import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import { isMultiplayerMapType } from '@open-northland/data';
 import {
@@ -39,7 +40,6 @@ import {
   seatMode,
   sessionSearch,
 } from '@open-northland/world/game/match/session-url';
-import { type EditorReturn, withEditorReturn } from '@open-northland/world-view/address/editor-address';
 import {
   absentSeats,
   authoredVacantMode,

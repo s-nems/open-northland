@@ -1,3 +1,4 @@
+import { teamColourVersion } from '@open-northland/client-shell/accessibility/team-colour';
 import {
   buildHud,
   emptyHud,
@@ -11,7 +12,6 @@ import { anchorTileBox, type Viewport } from '@open-northland/render/data';
 import type { SignpostReachView } from '@open-northland/sim';
 import { TILE_BUCKET_SIZE, type TileBox, type WorldSnapshot } from '@open-northland/sim';
 import { pickableSeat, type ViewerSeat } from '@open-northland/world/game/viewer-seat';
-import { teamColourVersion } from '@open-northland/world-view/accessibility/team-colour';
 import { computeConstructionSigns } from './construction-signs.js';
 import {
   type BuildingDoorInfoOf,

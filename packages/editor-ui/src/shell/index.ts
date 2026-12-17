@@ -1,3 +1,5 @@
+import type { EditorReturn } from '@open-northland/client-shell/address/editor-address';
+import { patchStoredSettings, readStoredSettings } from '@open-northland/client-shell/settings/store';
 import { localizedMapText } from '@open-northland/content/map/strings';
 import { workerEnvelopes } from '@open-northland/content/transfer/index';
 import type { SubMapId } from '@open-northland/data';
@@ -27,12 +29,10 @@ import { displayViewOf, uiScaleFor } from '@open-northland/ui/layout/ui-scale';
 import { attachTipLayer } from '@open-northland/ui/parts/tip-layer';
 import { createTooltip } from '@open-northland/ui/parts/tooltip';
 import type { HudDomRoot } from '@open-northland/ui/root';
-import type { EditorReturn } from '@open-northland/world-view/address/editor-address';
 import type { CameraController } from '@open-northland/world-view/camera/index';
 import { detailModeOf } from '@open-northland/world-view/graphics/enhancements';
 import { applyWhenWarmed } from '@open-northland/world-view/graphics/shader-warmup';
 import { nodeBounds, type Tile } from '@open-northland/world-view/picking';
-import { patchStoredSettings, readStoredSettings } from '@open-northland/world-view/settings/store';
 import { OPENING_STAGE, playedInPlace } from '../address.js';
 import { createExportFoot } from '../check/export-foot.js';
 import type { MapProblems } from '../check/problems.js';

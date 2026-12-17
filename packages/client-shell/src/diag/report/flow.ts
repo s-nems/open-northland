@@ -14,7 +14,7 @@ import {
 } from '@open-northland/content/map-source/api';
 import type { ReportError } from '@open-northland/data';
 import { diag } from '@open-northland/platform/log';
-import { reloadDocument } from '../../platform/navigation-guard.js';
+import { reloadDocument } from '../../page/navigation-guard.js';
 import { readStoredSettings } from '../../settings/store.js';
 import { serializeDiagnosticsBundle } from '../bundle.js';
 import { downloadJsonFile } from '../download.js';

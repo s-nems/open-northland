@@ -1,3 +1,4 @@
+import { setCanvasCursor } from '@open-northland/client-shell/cursors/element';
 import { diag } from '@open-northland/platform/log';
 import type { Camera } from '@open-northland/render';
 import { DEFAULT_KEY_BINDINGS, type KeyBindings } from '@open-northland/ui/keybindings';
@@ -16,7 +17,6 @@ import {
   MAP_TOP_MARGIN,
   MIN_ZOOM,
 } from '../../src/camera/index.js';
-import { setCanvasCursor } from '../../src/cursors/element.js';
 
 /** Which DOM events arm and disarm the camera controller's RTS edge-scroll probe, and which key
  *  bindings drive the held-key pan. */

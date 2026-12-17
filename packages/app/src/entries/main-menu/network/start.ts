@@ -1,10 +1,10 @@
+import { targetSearch } from '@open-northland/client-shell/target-search';
 import { loadIr } from '@open-northland/content/ir/load';
 import { loadLobbyCompatibility } from '@open-northland/content/lobby-identity';
 import { loadRoomMapDocuments, lowerVerifiedMapScript } from '@open-northland/content/transfer/index';
 import { messages } from '@open-northland/i18n';
 import { compatibilityIssues } from '@open-northland/net-protocol';
 import { assertMapRoomSeats } from '@open-northland/world/game/match/session-roster';
-import { targetSearch } from '@open-northland/world-view/target-search';
 import type { LaunchEntry } from '../../../launch.js';
 import type { NetworkConnection } from '../../../net/connection.js';
 import { stageNetworkHandover } from '../../../net/handover.js';

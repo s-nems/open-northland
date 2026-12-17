@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import * as storeBrowser from '@open-northland/client-shell/runtime/save-load/store-browser';
 import { messages } from '@open-northland/i18n';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import {
@@ -11,7 +12,6 @@ import {
   type RoomView,
   type ServerMessage,
 } from '@open-northland/net-protocol';
-import * as storeBrowser from '@open-northland/world-view/runtime/save-load/store-browser';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   type NetworkScreenServices,

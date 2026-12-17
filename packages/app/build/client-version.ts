@@ -11,6 +11,7 @@ const CLIENT_PACKAGES = [
   'ui',
   'content',
   'world',
+  'client-shell',
   'world-view',
   'editor-ui',
   'data',

@@ -1,3 +1,4 @@
+import { readStoredSettings } from '@open-northland/client-shell/settings/store';
 import { loadBerthPostArt } from '@open-northland/content/gui/berth-post-art';
 import { loadGuiStrings } from '@open-northland/content/gui/gfx';
 import { loadMapPingPinArt } from '@open-northland/content/gui/map-ping-pin-art';
@@ -20,7 +21,6 @@ import type { SpriteSheet, TerrainTextureSet } from '@open-northland/render';
 import { gpuAdapterName, WorldRenderer } from '@open-northland/render';
 import type { Application } from 'pixi.js';
 import { enhancementsOf } from '../../graphics/enhancements.js';
-import { readStoredSettings } from '../../settings/store.js';
 import { haltOnMissingContent } from './halt.js';
 
 /** Stands for a boot {@link loadLocalizedRealContentOrHalt} halted. */

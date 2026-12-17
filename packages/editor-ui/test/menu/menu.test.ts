@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { defaultSettings } from '@open-northland/world-view/settings/store';
+import { defaultSettings } from '@open-northland/client-shell/settings/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadEditorMessages } from '../../src/i18n/index.js';
 import { createEditorMenu, type EditorMenu } from '../../src/menu/menu.js';

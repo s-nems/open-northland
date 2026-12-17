@@ -1,9 +1,9 @@
+import { dismissBootProgress, mountBootProgress } from '@open-northland/client-shell/boot/progress';
+import { releaseDocument } from '@open-northland/client-shell/page/navigation-guard';
 import { loadLobbyCompatibility } from '@open-northland/content/lobby-identity';
 import { loadRoomMapDocuments } from '@open-northland/content/transfer/index';
 import { messages } from '@open-northland/i18n';
 import { compatibilityIssues, type ServerMessage } from '@open-northland/net-protocol';
-import { dismissBootProgress, mountBootProgress } from '@open-northland/world-view/boot/progress';
-import { releaseDocument } from '@open-northland/world-view/platform/navigation-guard';
 import { NetworkConnection } from '../../net/connection.js';
 import { relayMapRequest } from '../../net/map-request.js';
 import {

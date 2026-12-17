@@ -1,7 +1,7 @@
+import { BUTTON_STYLE, el, navButton, PANEL_STYLE } from '@open-northland/client-shell/overlay';
 import { PLAYER_COLOR_COUNT } from '@open-northland/content/catalog/roster';
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { GalleryDirection } from '@open-northland/render';
-import { BUTTON_STYLE, el, navButton, PANEL_STYLE } from '@open-northland/world-view/overlay';
 import type { GalleryView } from './cells.js';
 import { characterLabel, VIKING_CHARACTERS, type VikingCharacter } from './characters.js';
 

@@ -9,7 +9,7 @@ vi.mock('../../src/diag/capture/install.js', () => ({ pauseFreezeWatch }));
 /** The module keeps the document's hold, so each test gets a fresh copy. */
 async function freshGuard() {
   vi.resetModules();
-  return import('../../src/platform/navigation-guard.js');
+  return import('../../src/page/navigation-guard.js');
 }
 
 type Guard = Awaited<ReturnType<typeof freshGuard>>;

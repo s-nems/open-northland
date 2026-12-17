@@ -1,8 +1,8 @@
+import { BRAND_LOGO_STACKED, BRAND_LOGO_STACKED_SIZE } from '@open-northland/client-shell/boot/brand-art';
+import { desktopOriginalGame } from '@open-northland/client-shell/page/original-game-check';
 import { messages } from '@open-northland/i18n';
 import type { DesktopOriginalGame } from '@open-northland/platform/desktop-bridge';
 import { diag } from '@open-northland/platform/log';
-import { BRAND_LOGO_STACKED, BRAND_LOGO_STACKED_SIZE } from '@open-northland/world-view/boot/brand-art';
-import { desktopOriginalGame } from '@open-northland/world-view/platform/original-game-check';
 import { node } from '../dom.js';
 import {
   directoryHandleReader,

@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
+import type { SaveSlotInfo } from '@open-northland/client-shell/runtime/save-load/store';
+import * as storeBrowser from '@open-northland/client-shell/runtime/save-load/store-browser';
 import type { MapSource } from '@open-northland/content/map-source/index';
 import * as mapSources from '@open-northland/content/map-source/index';
 import { MAP_TYPE, type MapsIndexEntry } from '@open-northland/data';
-import type { SaveSlotInfo } from '@open-northland/world-view/runtime/save-load/store';
-import * as storeBrowser from '@open-northland/world-view/runtime/save-load/store-browser';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
 import { keptRoomSave, roomSavePick } from '../../../../src/entries/main-menu/network/save-pick.js';

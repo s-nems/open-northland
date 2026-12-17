@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
+import { patchStoredSettings, readStoredSettings } from '@open-northland/client-shell/settings/store';
 import { messages } from '@open-northland/i18n';
-import { patchStoredSettings, readStoredSettings } from '@open-northland/world-view/settings/store';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { connectionForm } from '../../../../src/entries/main-menu/network/connection-form.js';
 import type { RelayPing } from '../../../../src/entries/main-menu/network/server/ping.js';

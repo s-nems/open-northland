@@ -1,4 +1,4 @@
-import type { MinimapLayer } from './filters.js';
+import type { MinimapLayer } from '@open-northland/client-shell/minimap/filters';
 
 /** A minimap control's line symbol on a 20 px square. */
 export const minimapIcon = (paths: string): string =>

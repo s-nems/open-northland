@@ -1,4 +1,5 @@
 import type { UiCue } from '@open-northland/audio';
+import { CATALOGUE_VIEWS, type CatalogueView } from '@open-northland/client-shell/settings/catalogue-view';
 import type { UiControl } from '@open-northland/data';
 import { formatMessage, messages, tribeName } from '@open-northland/i18n';
 import type { HudModel } from '@open-northland/render';
@@ -13,7 +14,6 @@ import { centralWindowPlacer, createHudWindow } from '@open-northland/ui/window'
 import type { BuildingThumbs } from '@open-northland/world-view/art/building-thumb';
 import { goodIconPicture, goodIconStyle } from '@open-northland/world-view/art/good-art';
 import type { PresentationPack } from '@open-northland/world-view/presentation-pack';
-import { CATALOGUE_VIEWS, type CatalogueView } from '@open-northland/world-view/settings/catalogue-view';
 import type { HudControls } from '../highlights.js';
 import {
   BUILDING_CATEGORIES,

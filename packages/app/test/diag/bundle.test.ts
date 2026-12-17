@@ -1,3 +1,10 @@
+import {
+  buildDiagnosticsBundle,
+  DIAGNOSTICS_BUNDLE_KIND,
+  DIAGNOSTICS_BUNDLE_VERSION,
+  type DiagnosticsBundle,
+  serializeDiagnosticsBundle,
+} from '@open-northland/client-shell/diag/bundle';
 import { DiagLog, diag } from '@open-northland/platform/log';
 import { HashTrace, parseCommandLog, stepReplaying } from '@open-northland/sim';
 import {
@@ -7,13 +14,6 @@ import {
   setDiagGameSession,
 } from '@open-northland/world/diag/session';
 import { inlineSessionHost } from '@open-northland/world/session/index';
-import {
-  buildDiagnosticsBundle,
-  DIAGNOSTICS_BUNDLE_KIND,
-  DIAGNOSTICS_BUNDLE_VERSION,
-  type DiagnosticsBundle,
-  serializeDiagnosticsBundle,
-} from '@open-northland/world-view/diag/bundle';
 import { describe, expect, it } from 'vitest';
 import { createSceneSim, SCENES } from '../../src/scenes/index.js';
 

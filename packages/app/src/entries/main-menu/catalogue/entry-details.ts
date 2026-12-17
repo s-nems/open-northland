@@ -1,6 +1,6 @@
+import { errorText } from '@open-northland/client-shell/diag/error-text';
 import { fetchCatalogEntry } from '@open-northland/content/map-source/index';
 import type { CatalogEntry } from '@open-northland/data';
-import { errorText } from '@open-northland/world-view/diag/error-text';
 
 /** Selection requests are cancellable; only completed detail entries are cached for this view. */
 export function catalogueEntryDetails(api: string, signal: AbortSignal, changed: () => void) {

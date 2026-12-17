@@ -1,5 +1,5 @@
+import { downloadFile } from '@open-northland/client-shell/diag/download';
 import { decodeSaveText, isGzipSave, type SaveBytes } from '@open-northland/world/session/save-files/codec';
-import { downloadFile } from '@open-northland/world-view/diag/download';
 
 /** A picked save file: display name, decoded JSON text, and the file's bytes exactly as picked -
  *  what a validated load stages, so the reloaded boot decodes the same artifact the user chose. */

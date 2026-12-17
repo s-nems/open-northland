@@ -1,10 +1,10 @@
+import { segControl } from '@open-northland/client-shell/settings/controls';
 import { playerSwatchHex } from '@open-northland/content/catalog/roster';
 import { refusalNaming, refusalText } from '@open-northland/content/map/refusal-text';
 import type { LocalizedMapString } from '@open-northland/content/map/strings';
 import { mapVersionText } from '@open-northland/content/map/version-text';
 import { type MapSelectItem, mapCategory } from '@open-northland/content/map-source/listing';
 import { bcp47Tag, formatMessage, messages, pluralForm, tribeName } from '@open-northland/i18n';
-import { segControl } from '@open-northland/world-view/settings/controls';
 import { type MapTextLanguageControl, mapTextLanguageMenu } from '../../../hud/dom/map-text-language-menu.js';
 import { mapItemLineup } from '../lineup/model.js';
 import { lineupLabel } from '../lineup/view.js';

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
+import { NO_RULE_PRESETS } from '@open-northland/client-shell/match-rules/presets';
 import { formatMessage, messages } from '@open-northland/i18n';
-import { NO_RULE_PRESETS } from '@open-northland/world-view/match-rules/presets';
 import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
 import { initialLobbyOptions, type LobbyOptions } from '../../../../src/entries/main-menu/lobby/model.js';
 import { lobbyOptionsCard } from '../../../../src/entries/main-menu/lobby/options-card.js';

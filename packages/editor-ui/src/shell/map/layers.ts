@@ -1,8 +1,8 @@
+import { patchStoredSettings, readStoredSettings } from '@open-northland/client-shell/settings/store';
 import { HALF_CELLS_PER_CELL, NEUTRAL_TINT } from '@open-northland/data';
 import type { ModelChange, NodeBox } from '@open-northland/editor/model';
 import { START_SURROUNDINGS_HEXES } from '@open-northland/editor/players';
 import type { Tile } from '@open-northland/world-view/picking';
-import { patchStoredSettings, readStoredSettings } from '@open-northland/world-view/settings/store';
 import { vertexOfNode } from '../../brush/path.js';
 import {
   GROUND_WASH_PARTNER,

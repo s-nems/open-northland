@@ -1,3 +1,4 @@
+import { readStoredSettings } from '@open-northland/client-shell/settings/store';
 import { diag } from '@open-northland/platform/log';
 import {
   forgetShaderLinks,
@@ -9,7 +10,6 @@ import {
   type WarmupSettings,
 } from '@open-northland/render';
 import type { Renderer } from 'pixi.js';
-import { readStoredSettings } from '../settings/store.js';
 
 /** The warm-up for the settings last asked about; a change of a setting that picks programs starts
  *  another, which shares the programs the two have in common. A warm-up that stopped waiting for a

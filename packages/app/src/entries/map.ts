@@ -1,3 +1,6 @@
+import { scheduleFaultDrills } from '@open-northland/client-shell/diag/capture/drills';
+import { bindDisplayMode } from '@open-northland/client-shell/page/fullscreen';
+import { replaceEntryUrl } from '@open-northland/client-shell/page/navigation-guard';
 import { servedMap } from '@open-northland/content/map-source/index';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { formatMessage, messages } from '@open-northland/i18n';
@@ -22,9 +25,6 @@ import {
 } from '@open-northland/world/session/save-files/replay';
 import { endpointPort } from '@open-northland/world/session/worker/port';
 import { startWorkerSession, type WorkerSession } from '@open-northland/world/session/worker/worker-session';
-import { scheduleFaultDrills } from '@open-northland/world-view/diag/capture/drills';
-import { bindDisplayMode } from '@open-northland/world-view/platform/fullscreen';
-import { replaceEntryUrl } from '@open-northland/world-view/platform/navigation-guard';
 import { haltOnFailedRestore, haltOnUnknownSubMap } from '@open-northland/world-view/runtime/world/halt';
 import { type StagedSession, takeStagedSession } from '../view/runtime/save-load/index.js';
 import { worldTokenOf } from '../view/runtime/save-load/world-names.js';

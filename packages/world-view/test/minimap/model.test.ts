@@ -1,3 +1,4 @@
+import type { MinimapSize } from '@open-northland/client-shell/minimap/size';
 import {
   FOG_EXPLORED_ALPHA,
   FOG_UNEXPLORED_ALPHA,
@@ -19,7 +20,6 @@ import {
   ATLAS_WIDTHS,
   FOG_UNEXPLORED_TINT,
   fillFogMask,
-  type MinimapSize,
   minimapLayout,
   minimapToWorld,
   nextMinimapSize,

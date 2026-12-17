@@ -21,6 +21,7 @@
     { "path": "../ui" },
     { "path": "../content" },
     { "path": "../world" },
+    { "path": "../client-shell" },
     { "path": "../world-view" },
     { "path": "../data" },
     { "path": "../sim" },

@@ -1,4 +1,4 @@
-import { BOOT_PHASES, bootFraction } from '@open-northland/world-view/boot/progress';
+import { BOOT_PHASES, bootFraction } from '@open-northland/client-shell/boot/progress';
 import { describe, expect, it } from 'vitest';
 import { MAP_BOOT_PHASES, RELAYED_MAP_BOOT_PHASES } from '../../../src/entries/map.js';
 import { SCENE_BOOT_PHASES } from '../../../src/entries/scene/index.js';

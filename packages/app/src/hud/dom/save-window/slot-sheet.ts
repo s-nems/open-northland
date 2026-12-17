@@ -1,8 +1,8 @@
+import type { SaveSlotInfo } from '@open-northland/client-shell/runtime/save-load/store';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
 import { button, element, setTip } from '@open-northland/ui/parts/dom';
 import { foldText } from '@open-northland/ui/parts/name-search';
-import type { SaveSlotInfo } from '@open-northland/world-view/runtime/save-load/store';
 import { formatPlaytime, formatSavedAgo, formatSavedAt } from '../../../view/runtime/save-load/list-model.js';
 import {
   type Playthrough,

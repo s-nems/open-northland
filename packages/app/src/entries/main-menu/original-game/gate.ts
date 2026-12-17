@@ -1,5 +1,5 @@
+import type { MenuSettings } from '@open-northland/client-shell/settings/store';
 import { type FolderReader, findInstall, releaseLabel } from '@open-northland/ownership';
-import type { MenuSettings } from '@open-northland/world-view/settings/store';
 
 export type OriginalGameGateStatus = 'asking' | 'checking' | 'notRecognized' | 'verified';
 

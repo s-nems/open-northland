@@ -1,7 +1,7 @@
+import { defaultSettings, type MenuSettings } from '@open-northland/client-shell/settings/store';
 import type { ShaderWarmup, WarmedProgram } from '@open-northland/render';
 import type { Renderer } from 'pixi.js';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { defaultSettings, type MenuSettings } from '../../src/settings/store.js';
 
 type WarmupModule = typeof import('../../src/graphics/shader-warmup.js');
 
@@ -22,8 +22,8 @@ const warmups = vi.hoisted(() => ({
 }));
 const stored = vi.hoisted(() => ({ settings: null as MenuSettings | null }));
 
-vi.mock('../../src/settings/store.js', async (original) => {
-  const store = await original<typeof import('../../src/settings/store.js')>();
+vi.mock('@open-northland/client-shell/settings/store', async (original) => {
+  const store = await original<typeof import('@open-northland/client-shell/settings/store')>();
   return { ...store, readStoredSettings: () => stored.settings ?? store.defaultSettings() };
 });
 

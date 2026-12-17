@@ -1,4 +1,4 @@
-import { targetSearch } from '@open-northland/world-view/target-search';
+import { targetSearch } from '@open-northland/client-shell/target-search';
 import { expect, it } from 'vitest';
 import { relaunchSearch } from '../../../../src/view/runtime/save-load/relaunch.js';
 

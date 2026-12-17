@@ -1,3 +1,17 @@
+import {
+  allMinimapLayersShown,
+  MINIMAP_COLOUR_MODES,
+  MINIMAP_LAYERS,
+  MINIMAP_MARKER_SIZES,
+  MINIMAP_SCOPES,
+  type MinimapColourMode,
+  type MinimapFilters,
+  type MinimapLayer,
+  type MinimapMarkerSize,
+  type MinimapScope,
+} from '@open-northland/client-shell/minimap/filters';
+import type { MinimapFrame } from '@open-northland/client-shell/minimap/frames';
+import type { MinimapSize } from '@open-northland/client-shell/minimap/size';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { MINIMAP_GROUND_MODES, type MinimapGroundMode } from '@open-northland/render/data';
 import type { Rect } from '@open-northland/ui/layout/geometry';
@@ -18,24 +32,10 @@ import {
   type MapOverlayControls,
 } from '@open-northland/world-view/map-overlays/toolbar';
 import {
-  allMinimapLayersShown,
-  MINIMAP_COLOUR_MODES,
-  MINIMAP_LAYERS,
-  MINIMAP_MARKER_SIZES,
-  MINIMAP_SCOPES,
-  type MinimapColourMode,
-  type MinimapFilters,
-  type MinimapLayer,
-  type MinimapMarkerSize,
-  type MinimapScope,
-} from '@open-northland/world-view/minimap/filters';
-import type { MinimapFrame } from '@open-northland/world-view/minimap/frames';
-import {
   minimapIcon as icon,
   MINIMAP_FILTERS_ICON,
   MINIMAP_LAYER_ICONS,
 } from '@open-northland/world-view/minimap/icons';
-import type { MinimapSize } from '@open-northland/world-view/minimap/model';
 import { createMinimapBacking } from './backing.js';
 import './chrome.css';
 

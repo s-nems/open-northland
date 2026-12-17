@@ -1,3 +1,6 @@
+import { createExitLatch, type ExitLatch } from '@open-northland/client-shell/runtime/entry-exit';
+import { autosaveSlots } from '@open-northland/client-shell/runtime/save-load/autosave-slots';
+import { MapChangedSinceSave } from '@open-northland/client-shell/runtime/save-load/map-rules';
 import type { MapText } from '@open-northland/data';
 import { LockstepDriver, LoopbackTransport } from '@open-northland/lockstep';
 import {
@@ -23,9 +26,6 @@ import type {
   ReplayCaptureFile,
   ReplayCaptureOptions,
 } from '@open-northland/world/session/save-files/replay';
-import { createExitLatch, type ExitLatch } from '@open-northland/world-view/runtime/entry-exit';
-import { autosaveSlots } from '@open-northland/world-view/runtime/save-load/autosave-slots';
-import { MapChangedSinceSave } from '@open-northland/world-view/runtime/save-load/map-rules';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAutosave } from '../../../../src/view/runtime/save-load/autosave.js';
 import { stagedSaveFrom } from '../../../../src/view/runtime/save-load/boot.js';

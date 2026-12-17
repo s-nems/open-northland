@@ -1,5 +1,5 @@
+import { defaultSettings } from '@open-northland/client-shell/settings/store';
 import { currentLocale, setActiveLocale } from '@open-northland/i18n';
-import { defaultSettings } from '@open-northland/world-view/settings/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   noteRestartOnLeave,

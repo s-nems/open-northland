@@ -1,11 +1,11 @@
+import { dismissBootProgress } from '@open-northland/client-shell/boot/progress';
+import { reportProblem } from '@open-northland/client-shell/diag/report/problem';
+import { mountMessage, navButton } from '@open-northland/client-shell/overlay';
+import { releaseDocument } from '@open-northland/client-shell/page/navigation-guard';
+import { MapChangedSinceSave } from '@open-northland/client-shell/runtime/save-load/map-rules';
 import { StaleContentError } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
 import { diag } from '@open-northland/platform/log';
-import { dismissBootProgress } from '../../boot/progress.js';
-import { reportProblem } from '../../diag/report/problem.js';
-import { mountMessage, navButton } from '../../overlay.js';
-import { releaseDocument } from '../../platform/navigation-guard.js';
-import { MapChangedSinceSave } from '../save-load/map-rules.js';
 
 /** Take the boot screen down and say `title` and `detail` over the way back to the menu. */
 function haltBoot(title: string, detail: string): void {

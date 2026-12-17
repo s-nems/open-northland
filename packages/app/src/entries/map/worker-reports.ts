@@ -1,10 +1,10 @@
+import { reportError } from '@open-northland/client-shell/diag/capture/report-error';
+import { dismissCrashBanner, showCrashBanner } from '@open-northland/client-shell/diag/crash';
+import { reportProblem } from '@open-northland/client-shell/diag/report/problem';
 import type { ReportThread } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { diag } from '@open-northland/platform/log';
 import type { WorkerReports } from '@open-northland/world/session/worker/worker-session';
-import { reportError } from '@open-northland/world-view/diag/capture/report-error';
-import { dismissCrashBanner, showCrashBanner } from '@open-northland/world-view/diag/crash';
-import { reportProblem } from '@open-northland/world-view/diag/report/problem';
 
 const MS_PER_SECOND = 1000;
 /** Names the banner a stall raised, so its recovery takes down that banner alone. */

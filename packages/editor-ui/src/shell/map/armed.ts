@@ -1,8 +1,8 @@
+import { setCanvasCursor } from '@open-northland/client-shell/cursors/element';
+import type { CursorState } from '@open-northland/client-shell/cursors/model';
 import { hexDistanceBetween } from '@open-northland/data';
 import { isTypingTarget } from '@open-northland/ui/hotkeys';
 import { button, element, setTip, write } from '@open-northland/ui/parts/dom';
-import { setCanvasCursor } from '@open-northland/world-view/cursors/element';
-import type { CursorState } from '@open-northland/world-view/cursors/model';
 import type { Tile } from '@open-northland/world-view/picking';
 import { createFlash } from '../../controls/flash.js';
 import { CLICK_TOLERANCE_PX, LEFT_BUTTON, LEFT_HELD } from '../../controls/pointer-buttons.js';

@@ -1,11 +1,11 @@
 import { onContentMovedOn } from '@open-northland/content/url';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { GAME_VERSION, RESTORE_IDENTITY } from '@open-northland/platform/build-version';
+import { moduleLoadFailure, thrownElsewhere } from '@open-northland/platform/foreign-error';
 import { releaseServedByBrowser } from '@open-northland/platform/host';
 import { diag } from '@open-northland/platform/log';
-import { moduleLoadFailure, thrownElsewhere } from '@open-northland/world/diag/foreign-error';
-import { releaseDocument, reloadDocument } from '../platform/navigation-guard.js';
-import { routeIdOf } from '../platform/route.js';
+import { releaseDocument, reloadDocument } from '../page/navigation-guard.js';
+import { routeIdOf } from '../page/route.js';
 import { type BannerAction, hideUpdateBanner, setUpdateBannerText, showUpdateBanner } from './banner.js';
 import {
   type CheckCause,

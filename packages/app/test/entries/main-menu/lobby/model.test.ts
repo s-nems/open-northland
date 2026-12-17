@@ -1,7 +1,7 @@
+import { editorReturnOf } from '@open-northland/client-shell/address/editor-address';
 import { MAP_TYPE, type MapsIndexPlayerSlot, WEREWOLF_TRIBE } from '@open-northland/data';
 import { STANDARD_CUSTOM_RULES } from '@open-northland/lockstep';
 import { mapSession } from '@open-northland/world/game/match/session-url';
-import { editorReturnOf } from '@open-northland/world-view/address/editor-address';
 import { describe, expect, it } from 'vitest';
 import {
   initialLobbyOptions,

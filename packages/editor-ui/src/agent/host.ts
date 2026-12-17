@@ -1,3 +1,10 @@
+import {
+  type EditorAgentCallLog,
+  type EditorAgentHost,
+  logEditorAgentCalls,
+  NO_MAP_REPLY,
+  onEditorAgentOff,
+} from '@open-northland/client-shell/page/editor-agent';
 import { type GuiStrings, loadGuiStrings } from '@open-northland/content/gui/gfx';
 import { type ContentSet, LANGUAGES, type Language } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
@@ -8,13 +15,6 @@ import { AGENT_TOOLS, callTool } from '@open-northland/editor-agent/tools';
 import { groundTable, type MapContentNames } from '@open-northland/map-format';
 import type { EditorAgentReply } from '@open-northland/platform/desktop-bridge';
 import { systems } from '@open-northland/sim';
-import {
-  type EditorAgentCallLog,
-  type EditorAgentHost,
-  logEditorAgentCalls,
-  NO_MAP_REPLY,
-  onEditorAgentOff,
-} from '@open-northland/world-view/platform/editor-agent';
 import type { MapProblems } from '../check/problems.js';
 import { type EditorMessages, loadEditorMessages } from '../i18n/index.js';
 import { type AgentActivity, isDryRun, pageAgentActivity } from './activity.js';

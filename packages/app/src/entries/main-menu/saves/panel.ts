@@ -1,10 +1,10 @@
+import type { SaveSlotInfo, SaveStore } from '@open-northland/client-shell/runtime/save-load/store';
+import { browserSaveStore } from '@open-northland/client-shell/runtime/save-load/store-browser';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { element } from '@open-northland/ui/parts/dom';
 import { attachTipLayer } from '@open-northland/ui/parts/tip-layer';
 import { createTooltip } from '@open-northland/ui/parts/tooltip';
 import { createHudPlane } from '@open-northland/ui/root';
-import type { SaveSlotInfo, SaveStore } from '@open-northland/world-view/runtime/save-load/store';
-import { browserSaveStore } from '@open-northland/world-view/runtime/save-load/store-browser';
 import { createSaveBrowser, type SaveBrowser } from '../../../hud/dom/save-window/browser.js';
 import { type FlowRunner, flowRunner } from '../../../view/runtime/save-load/flow-runner.js';
 import { menuConfirm } from '../confirm.js';

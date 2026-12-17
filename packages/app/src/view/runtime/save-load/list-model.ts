@@ -1,5 +1,5 @@
+import { autosaveNumber } from '@open-northland/client-shell/runtime/save-load/autosave-slots';
 import { TICKS_PER_SECOND } from '@open-northland/sim';
-import { autosaveNumber } from '@open-northland/world-view/runtime/save-load/autosave-slots';
 
 /** Pure formatting and naming rules shared by the in-game save panels and the menu's load screen. */
 

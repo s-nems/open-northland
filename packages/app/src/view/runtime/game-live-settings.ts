@@ -1,11 +1,11 @@
 import type { SoundDriver } from '@open-northland/audio';
+import { replaceEntryUrl } from '@open-northland/client-shell/page/navigation-guard';
+import { type MenuSettings, patchStoredSettings } from '@open-northland/client-shell/settings/store';
 import { defaultLocale, localeParam } from '@open-northland/i18n';
 import { diag } from '@open-northland/platform/log';
 import type { WorldEnhancements } from '@open-northland/render';
 import { displayViewOf, uiScaleFor } from '@open-northland/ui/layout/ui-scale';
 import type { CameraController } from '@open-northland/world-view/camera/index';
-import { replaceEntryUrl } from '@open-northland/world-view/platform/navigation-guard';
-import { type MenuSettings, patchStoredSettings } from '@open-northland/world-view/settings/store';
 import type { MinimapHandle } from '../../hud/minimap/index.js';
 import type { UnitControls } from '../unit-controls/index.js';
 import { createGameHudScaleCoordinator, type HudScaleTarget } from './game-hud-scale.js';

@@ -1,3 +1,12 @@
+import { teamColourVersion } from '@open-northland/client-shell/accessibility/team-colour';
+import {
+  DEFAULT_MINIMAP_FILTERS,
+  type MinimapFilters,
+  toggleMinimapLayer,
+  withAllMinimapLayers,
+} from '@open-northland/client-shell/minimap/filters';
+import type { MinimapFrame } from '@open-northland/client-shell/minimap/frames';
+import { DEFAULT_MINIMAP_SIZE, type MinimapSize } from '@open-northland/client-shell/minimap/size';
 import type { PlayedJobRows } from '@open-northland/data';
 import {
   type Camera,
@@ -12,21 +21,11 @@ import {
 import type { DiplomacyState, FogView, HalfCellNode, WorldSnapshot } from '@open-northland/sim';
 import type { Rect } from '@open-northland/ui/layout/geometry';
 import { setMinimapReserve } from '@open-northland/ui/layout/minimap-reserve';
-import { teamColourVersion } from '@open-northland/world-view/accessibility/team-colour';
 import type { MapOverlayControls } from '@open-northland/world-view/map-overlays/toolbar';
 import { createWorkerMinimapBaker } from '@open-northland/world-view/minimap/bake';
 import { MinimapDotPlot, type MinimapDotSink } from '@open-northland/world-view/minimap/dots';
 import {
-  DEFAULT_MINIMAP_FILTERS,
-  type MinimapFilters,
-  toggleMinimapLayer,
-  withAllMinimapLayers,
-} from '@open-northland/world-view/minimap/filters';
-import type { MinimapFrame } from '@open-northland/world-view/minimap/frames';
-import {
-  DEFAULT_MINIMAP_SIZE,
   type MinimapLayout,
-  type MinimapSize,
   minimapLayout,
   nextMinimapSize,
   overviewLayout,

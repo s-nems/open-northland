@@ -1,3 +1,9 @@
+import {
+  mapTextTarget,
+  onStoredSettingsChange,
+  patchStoredSettings,
+  readStoredSettings,
+} from '@open-northland/client-shell/settings/store';
 import type { LocalizedMapString } from '@open-northland/content/map/strings';
 import { type Locale, messages } from '@open-northland/i18n';
 import {
@@ -6,12 +12,6 @@ import {
   type MissionReader,
   missionReader,
 } from '@open-northland/world/game/map/mission-brief';
-import {
-  mapTextTarget,
-  onStoredSettingsChange,
-  patchStoredSettings,
-  readStoredSettings,
-} from '@open-northland/world-view/settings/store';
 import type { MissionBookTranslation } from '../../hud/dom/mission-book/index.js';
 import { mapTextTranslator } from '../../map-translation/engine.js';
 import { createMissionTranslator } from '../../map-translation/mission-translate.js';

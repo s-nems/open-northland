@@ -1,3 +1,10 @@
+import { draftEntry } from '@open-northland/client-shell/address/editor-address';
+import {
+  type BootPhase,
+  type BootProgress,
+  mountBootProgress,
+} from '@open-northland/client-shell/boot/progress';
+import { readStoredSettings, windowBacking } from '@open-northland/client-shell/settings/store';
 import { loadIr } from '@open-northland/content/ir/load';
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { mapContentNamesOf } from '@open-northland/content/map/content-names';
@@ -51,12 +58,6 @@ import { terrainSceneFor } from '@open-northland/world/game/world/index';
 import { worldLooks } from '@open-northland/world/game/world-looks';
 import { authoredLooks, worldTribes } from '@open-northland/world/game/world-tribes';
 import type { SessionHost } from '@open-northland/world/session/index';
-import { draftEntry } from '@open-northland/world-view/address/editor-address';
-import {
-  type BootPhase,
-  type BootProgress,
-  mountBootProgress,
-} from '@open-northland/world-view/boot/progress';
 import { graphicsShaderWarmup } from '@open-northland/world-view/graphics/shader-warmup';
 import { drawMapLandscape } from '@open-northland/world-view/map-objects/landscape';
 import type { PresentationPack } from '@open-northland/world-view/presentation-pack';
@@ -73,7 +74,6 @@ import {
   haltOnUnreadableScript,
 } from '@open-northland/world-view/runtime/world/halt';
 import { loadWorldSpriteSheet, standingLooks } from '@open-northland/world-view/runtime/world/sheet';
-import { readStoredSettings, windowBacking } from '@open-northland/world-view/settings/store';
 import type { Application } from 'pixi.js';
 import { WorldNotAdoptedError } from '../../net/relayed-worlds.js';
 import { presentationPack } from '../../presentation/pack.js';

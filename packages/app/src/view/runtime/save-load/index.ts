@@ -1,7 +1,7 @@
+import { reloadDocument } from '@open-northland/client-shell/page/navigation-guard';
+import { browserSaveStore } from '@open-northland/client-shell/runtime/save-load/store-browser';
 import { entrySearch } from '@open-northland/platform/url-params';
 import type { SaveGame } from '@open-northland/sim';
-import { reloadDocument } from '@open-northland/world-view/platform/navigation-guard';
-import { browserSaveStore } from '@open-northland/world-view/runtime/save-load/store-browser';
 import { type SaveLoadDeps, type SaveLoadSession, saveLoadSession } from './controller.js';
 import { browserSaveDownload, pickSaveFile } from './file-access.js';
 import { storePendingLoad } from './pending-store.js';

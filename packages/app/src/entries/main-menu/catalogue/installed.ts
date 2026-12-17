@@ -1,3 +1,4 @@
+import { draftEntry, editorEntry } from '@open-northland/client-shell/address/editor-address';
 import {
   convertedFor,
   type InstalledMapRecord,
@@ -8,7 +9,6 @@ import { listedRefusal, RUNNING_CONTENT } from '@open-northland/content/map-sour
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '@open-northland/i18n';
 import { desktopMaps } from '@open-northland/platform/desktop-bridge';
-import { draftEntry, editorEntry } from '@open-northland/world-view/address/editor-address';
 import { node } from '../dom.js';
 import { hasClaimableSeat } from '../lobby/roster-state.js';
 import { refusedReason } from '../map-select/card.js';

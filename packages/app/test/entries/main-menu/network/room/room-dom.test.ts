@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
+import { STANDARD_PRESET_RULES } from '@open-northland/client-shell/match-rules/presets';
 import { playerSwatchHex } from '@open-northland/content/catalog/roster';
 import { type MapSelectItem, mapItem } from '@open-northland/content/map-source/listing';
 import { MAP_TYPE } from '@open-northland/data';
 import { formatClockTime, formatMessage, formatNumber, messages } from '@open-northland/i18n';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { PROTOCOL_VERSION, type RoomView } from '@open-northland/net-protocol';
-import { STANDARD_PRESET_RULES } from '@open-northland/world-view/match-rules/presets';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { MENU_PICTURE, TINY_FINGERPRINT } from '../../../../../../content/test/support/catalog-maps.js';
 import { BAN_CONFIRM_MS } from '../../../../../src/entries/main-menu/network/room/ban-member.js';

@@ -1,5 +1,8 @@
 /** The machine-readable debug seam both playable entries expose, installed by `startGameView`. */
 import { copySoundStats, type SoundStatsView } from '@open-northland/audio';
+import type { FrameStats, FrameStatsReport } from '@open-northland/client-shell/diag/frame-stats';
+import { heapMb } from '@open-northland/client-shell/diag/heap';
+import { recordedTraceEvents, type TraceEvent } from '@open-northland/client-shell/diag/trace';
 import type { SessionDriver } from '@open-northland/lockstep';
 import type { SpriteSheet, WorldRenderer } from '@open-northland/render';
 import { TICKS_PER_SECOND } from '@open-northland/sim';
@@ -7,9 +10,6 @@ import type { SystemProfileRow } from '@open-northland/world/diag/system-profile
 import type { WatchTarget } from '@open-northland/world/game/viewer-seat';
 import type { ProfileSource, SessionHost } from '@open-northland/world/session/index';
 import type { CameraController } from '@open-northland/world-view/camera/index';
-import type { FrameStats, FrameStatsReport } from '@open-northland/world-view/diag/frame-stats';
-import { heapMb } from '@open-northland/world-view/diag/heap';
-import { recordedTraceEvents, type TraceEvent } from '@open-northland/world-view/diag/trace';
 import type { PerfReading } from '../../diag/perf-reading.js';
 import type { NetReadout } from '../net/readout.js';
 import type { PlaytestHandle } from './playtest.js';

@@ -1,3 +1,5 @@
+import { errorText } from '@open-northland/client-shell/diag/error-text';
+import { holdRelayPlace, requestUpdateCheck } from '@open-northland/client-shell/update/watcher';
 import type { GameSession } from '@open-northland/lockstep';
 import type { DisputeRecord, TickDigest } from '@open-northland/net-client';
 import type { ClosingCode, PlayerFlag, RelayReason, ServerMessage } from '@open-northland/net-protocol';
@@ -21,8 +23,6 @@ import {
   wireError,
 } from '@open-northland/world/session/worker/protocol';
 import type { WorkerReports, WorkerSession } from '@open-northland/world/session/worker/worker-session';
-import { errorText } from '@open-northland/world-view/diag/error-text';
-import { holdRelayPlace, requestUpdateCheck } from '@open-northland/world-view/update/watcher';
 import { workerReports } from '../entries/map/worker-reports.js';
 import type { MapWorkerBoot } from '../entries/map/world-inputs.js';
 import { RelayClientMirror } from './net-worker-client.js';

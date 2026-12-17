@@ -22,13 +22,13 @@
   pointer-events: none;
 }
 .on-hud .on-minimap-chrome[data-frame="zelazo"] .on-minimap-chrome__frame {
-  border-image: url("@open-northland/world-view/assets/ui/minimap/frames/zelazo.webp") 166 / 39px stretch;
+  border-image: url("@open-northland/client-shell/assets/ui/minimap/frames/zelazo.webp") 166 / 39px stretch;
 }
 .on-hud .on-minimap-chrome[data-frame="ksiega"] .on-minimap-chrome__frame {
-  border-image: url("@open-northland/world-view/assets/ui/minimap/frames/ksiega.webp") 123 / 39px stretch;
+  border-image: url("@open-northland/client-shell/assets/ui/minimap/frames/ksiega.webp") 123 / 39px stretch;
 }
 .on-hud .on-minimap-chrome[data-frame="urnes"] .on-minimap-chrome__frame {
-  border-image: url("@open-northland/world-view/assets/ui/minimap/frames/urnes.webp") 141 / 39px stretch;
+  border-image: url("@open-northland/client-shell/assets/ui/minimap/frames/urnes.webp") 141 / 39px stretch;
 }
 /* The overview is a window over the HUD and wears a window's slim frame, whatever the corner map's
    setting. It is first in the plane: the windows, on its z-index, stand over it, the HUD regions under. */

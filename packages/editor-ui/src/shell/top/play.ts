@@ -1,3 +1,4 @@
+import type { EditorReturn } from '@open-northland/client-shell/address/editor-address';
 import { lobbySeatNumber } from '@open-northland/content/map/refusal-text';
 import type { SubMapId } from '@open-northland/data';
 import type { ProblemRow } from '@open-northland/editor/check';
@@ -6,7 +7,6 @@ import { seatControl } from '@open-northland/editor/players';
 import { countText, formatMessage } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
 import { button, element, write } from '@open-northland/ui/parts/dom';
-import type { EditorReturn } from '@open-northland/world-view/address/editor-address';
 import { editorSeats } from '../../check/sentence.js';
 import {
   type AskingDialog,

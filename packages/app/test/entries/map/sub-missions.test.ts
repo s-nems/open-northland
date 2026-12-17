@@ -1,3 +1,4 @@
+import { MapChangedSinceSave } from '@open-northland/client-shell/runtime/save-load/map-rules';
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import * as mapLoader from '@open-northland/content/map/loader';
 import * as mapsIndex from '@open-northland/content/map/maps-index';
@@ -5,7 +6,6 @@ import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { SUB_MAP_CAMPAIGN_ID } from '@open-northland/map-format';
 import { exportSaveGame, parseSaveGame, serializeSaveGame } from '@open-northland/sim';
 import { buildMapWorld } from '@open-northland/world/game/world/map-world';
-import { MapChangedSinceSave } from '@open-northland/world-view/runtime/save-load/map-rules';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { metaDocument, TINY_FINGERPRINT } from '../../../../content/test/support/catalog-maps.js';
 import {

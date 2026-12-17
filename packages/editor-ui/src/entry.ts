@@ -1,7 +1,7 @@
+import type { SwapEntry } from '@open-northland/client-shell/runtime/entry-exit';
 import { currentLocale } from '@open-northland/i18n';
 import { carriedParams, formatSearch } from '@open-northland/platform/url-params';
 import type { PresentationPackOf } from '@open-northland/world-view/presentation-pack';
-import type { SwapEntry } from '@open-northland/world-view/runtime/entry-exit';
 import { type NewMapRefusal, readNewMapRequest } from './address.js';
 import { mountMapBootCard } from './boot-card.js';
 import { NEW_MAP_GROUNDS, sideRefusalText } from './first-screen/request.js';
@@ -9,7 +9,7 @@ import { type EditorMessages, loadEditorMessages } from './i18n/index.js';
 import { showEditorNotice } from './notice.js';
 import './editor.css';
 // After the editor's stylesheet, so a direct editor load links it ahead of the shared HUD stylesheet.
-import { EDITOR_PARAM } from '@open-northland/world-view/address/editor-address';
+import { EDITOR_PARAM } from '@open-northland/client-shell/address/editor-address';
 
 /** The `?editor` entry, its words loaded with it, so the screen it replaces holds the frame for both:
  *  a map named by `?editor=<id>`, a new map `?new` asks for, or else the first screen. A map's loading

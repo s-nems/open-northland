@@ -1,7 +1,7 @@
 import type { ReportError, ReportLog } from '@open-northland/data';
 import type { DesktopFault, DesktopFaults } from '@open-northland/platform/desktop-faults';
 import { type DiagLog, diag } from '@open-northland/platform/log';
-import { routeIdOf } from '../../platform/route.js';
+import { routeIdOf } from '../../page/route.js';
 import { errorText } from '../error-text.js';
 import { type Problem, reportProblem } from '../report/problem.js';
 import { reportErrorOf } from './report-error.js';
