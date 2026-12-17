@@ -56,6 +56,7 @@ export const signals = {
     proposedTitle: '选项',
     proposedChoice: '选择 {number}',
     valueTaken: '值 {value} 已有选项。',
+    allNamed: '每个已命名的值都有了自己的选项。再命名一个值即可在此添加。',
     full: '地图已有 {max} 个选择，菜单不会显示更多。',
   },
   counterValues: {
@@ -87,7 +88,6 @@ export const signals = {
     reads: '从中读取数值',
   },
   unusedTribute: '没有规则使用这个贡品。只有规则开启它之后，玩家才能看到它。',
-  unusedSignal: '没有规则使用这个信号。',
   unusedCounter: '没有规则使用这个计数器。',
   unusedHere: '本地图没有规则使用这个计数器。',
   counterComputer: '电脑计划也使用它：{seats}。',
@@ -107,7 +107,6 @@ export const signals = {
   noWaits: '没有电脑的计划在等待这个信号。',
   opening: {
     title: '添加开启规则',
-    openedTitle: '开启规则',
     once: '贡品由一条规则开启：之后每次再开启，它都会重新开始，不再带有它索要的物资。',
     lead: '一条开局时启用的新规则会开启这个贡品，并立即索要它的物资。',
     payer: '由谁支付',

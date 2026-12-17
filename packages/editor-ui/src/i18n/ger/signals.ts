@@ -60,6 +60,8 @@ export const signals = {
     proposedTitle: 'Option',
     proposedChoice: 'Auswahl {number}',
     valueTaken: 'Der Wert {value} hat schon eine Möglichkeit.',
+    allNamed:
+      'Jeder benannte Wert hat schon seine Auswahl. Benenne einen weiteren, um ihn hier hinzuzufügen.',
     full: 'Die Karte hat schon {max} Wahlen; mehr zeigt das Menü nicht.',
   },
   counterValues: {
@@ -92,7 +94,6 @@ export const signals = {
   },
   unusedTribute:
     'Keine Regel verwendet diesen Tribut. Der Spieler sieht ihn erst, wenn eine Regel ihn öffnet.',
-  unusedSignal: 'Keine Regel verwendet dieses Signal.',
   unusedCounter: 'Keine Regel benutzt diesen Zähler.',
   unusedHere: 'Keine Regel dieser Karte verwendet diesen Zähler.',
   counterComputer: 'Auch ein Computerplan verwendet ihn: {seats}.',
@@ -113,7 +114,6 @@ export const signals = {
   noWaits: 'Kein Computerplan wartet auf dieses Signal.',
   opening: {
     title: 'Eröffnungsregel hinzufügen',
-    openedTitle: 'Eröffnungsregel',
     once: 'Einen Tribut öffnet eine einzige Regel: Jedes weitere Öffnen beginnt ihn von vorn, ohne die geforderten Waren.',
     lead: 'Eine neue Regel, zu Beginn eingeschaltet, öffnet diesen Tribut und fordert sofort seine Waren.',
     payer: 'Von Spieler',

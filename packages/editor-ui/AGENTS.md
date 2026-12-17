@@ -117,6 +117,9 @@ save rules. The root [`AGENTS.md`](../../AGENTS.md) applies. Paths below are rel
   Sprawdzenie.
 - Removing an item still referenced elsewhere confirms in danger red defaulting to „Anuluj”
   (`startOn: 'cancel'`); unreferenced removals apply immediately with „Cofnij” in the toast.
+- A form of Skrypty shows controls, not prose: what a thing, a section or a field means stands behind its
+  „?” (`controls/explanation.ts`). Only what the author must act on (a refusal, a warning, an empty
+  state) stays written out.
 - Closing or leaving a control returns focus to its opener or the stage panel, never `document.body`.
 - The settings of an armed tool stand in one card (`controls/tool-card/`) under a head naming it, in
   groups of one order: whose it is, its own properties, how it is placed or painted, where it acts.

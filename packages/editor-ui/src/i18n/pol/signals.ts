@@ -58,6 +58,7 @@ export const signals = {
     proposedTitle: 'Opcja',
     proposedChoice: 'Wybór {number}',
     valueTaken: 'Wartość {value} ma już swoją możliwość.',
+    allNamed: 'Każda nazwana wartość ma już swoją możliwość. Nazwij kolejną, żeby ją tu dodać.',
     full: 'Mapa ma już {max} wyborów, więcej menu nie pokaże.',
   },
   counterValues: {
@@ -89,7 +90,6 @@ export const signals = {
     reads: 'Czytają z niego liczbę',
   },
   unusedTribute: 'Żadna reguła nie używa tego trybutu. Gracz zobaczy go dopiero, gdy reguła go otworzy.',
-  unusedSignal: 'Żadna reguła nie używa tego sygnału.',
   unusedCounter: 'Żadna reguła nie używa tego licznika.',
   unusedHere: 'Żadna reguła tej mapy nie używa tego licznika.',
   counterComputer: 'Używa go też plan komputera: {seats}.',
@@ -110,7 +110,6 @@ export const signals = {
   noWaits: 'Plan żadnego komputera nie czeka na ten sygnał.',
   opening: {
     title: 'Dodaj regułę otwierającą',
-    openedTitle: 'Reguła otwierająca',
     once: 'Trybut otwiera jedna reguła: każde kolejne otwarcie zaczyna go od nowa, bez towarów, o które prosił.',
     lead: 'Nowa reguła, włączona na starcie, otworzy ten trybut i od razu poprosi o jego towary.',
     payer: 'Od gracza',

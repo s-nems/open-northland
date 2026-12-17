@@ -6,6 +6,7 @@ import { button, element, setHidden, write } from '@open-northland/ui/parts/dom'
 import type { EditorMessages } from '../../../i18n/index.js';
 import { ruleName, shownLabel } from '../../../reading/names.js';
 import { subMapName } from '../../../sub-maps/name.js';
+import { sectionHead } from '../things/section.js';
 import { thingList } from '../things/uses.js';
 
 export interface ElsewhereDeps {
@@ -26,10 +27,8 @@ export function createElsewhereUses(deps: ElsewhereDeps): {
 } {
   const { words, model, scope } = deps;
   const root = element('section', 'editor-thing__waits');
-  const heading = element('h4', 'on-section');
-  write(heading, words.rules.signals.elsewhere);
   const groups = element('div', 'editor-thing__groups');
-  root.append(heading, groups);
+  root.append(sectionHead(words.rules.signals.elsewhere, null), groups);
   /** Each other map's index, which catches up with its script at each question. */
   const indexes = new Map<MapScopeModel, ScriptIndex>();
   const indexOf = (of: MapScopeModel): ScriptIndex => {

@@ -11,7 +11,9 @@ export const things = {
   noRules: 'без правил',
   nameEmpty: 'Название не может быть пустым.',
   delete: 'Удалить',
-  showUsers: 'Показать эти правила в списке ({count})',
+  showUsers: 'Показать в списке ({count})',
+  explain: 'Пояснение: {name}',
+  explainThing: 'Что это?',
   roles: { conditions: 'В условиях', actions: 'В действиях' },
   deleting: {
     keep: 'В этих строках останется пустое поле: карта не запустится, пока вы его не заполните.',

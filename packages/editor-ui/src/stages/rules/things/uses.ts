@@ -10,11 +10,12 @@ import {
 } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
 import type { RuleId } from '@open-northland/map-format';
-import { button, element, setHidden, write } from '@open-northland/ui/parts/dom';
+import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { noteLine } from '../../../controls/note.js';
 import type { EditorMessages } from '../../../i18n/index.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import { cappedList } from '../list/capped-list.js';
+import { sectionHead } from './section.js';
 
 /** Editor design value: the lines a group lists before it counts the rest, which „Pokaż te reguły na
  *  liście” shows all of. */
@@ -75,28 +76,26 @@ export interface UsesDeps {
 export interface UsesView {
   readonly element: HTMLElement;
   /** Show `groups`, each group's lines in run order; `count` rules name the thing, and `none` says so
-   *  while none does. */
-  show(groups: readonly LineGroup[], count: number, none: string): void;
+   *  while none does, null where another line of the form does. */
+  show(groups: readonly LineGroup[], count: number, none: string | null): void;
   /** Put the keyboard on the first link to rule `rule`; whether one is listed. */
   focusRule(rule: RuleId): boolean;
 }
 
 /**
  * „Używają go reguły” of a thing: a button that shows them all on the rule list, then per group a link
- * `#n „name”` for each line, which opens its rule at that line, with the line's sentence under it. A
+ * `#n „name”` for each line, which opens its rule at that line, with the line's sentence beside it. A
  * group lists {@link SHOWN_LINES} lines and counts the rest. The keyboard stays on the link to the rule
  * it was on when the lines are drawn again.
  */
 export function createUsesView(deps: UsesDeps): UsesView {
   const { words, reading } = deps;
   const root = element('section', 'editor-thing__uses');
-  const heading = element('h4', 'on-section');
-  write(heading, deps.heading);
-  const all = button('on-button');
+  const all = button('editor-thing__all');
   all.addEventListener('click', () => deps.showAll());
   const none = element('p', 'editor-note');
   const groups = element('div', 'editor-thing__groups');
-  root.append(heading, all, none, groups);
+  root.append(sectionHead(deps.heading, null, all), none, groups);
 
   const link = (line: ThingLine | GoalUse): HTMLElement => {
     const item = element('li', 'editor-thing__use');
@@ -106,7 +105,10 @@ export function createUsesView(deps: UsesDeps): UsesView {
     write(open, line.skipped ? formatMessage(words.opened.skippedRule, { rule: title }) : title);
     open.addEventListener('click', () => (isLine(line) ? deps.open(line) : deps.goal?.open(line.rule)));
     const sentence = element('small', '');
-    write(sentence, isLine(line) ? (reading.lineText(line) ?? '') : (deps.goal?.text ?? ''));
+    const said = isLine(line) ? (reading.lineText(line) ?? '') : (deps.goal?.text ?? '');
+    write(sentence, said);
+    // The row keeps to one line, which cuts a long sentence.
+    setTip(item, said);
     item.append(open, sentence);
     return item;
   };
@@ -130,8 +132,8 @@ export function createUsesView(deps: UsesDeps): UsesView {
         focused instanceof HTMLElement && groups.contains(focused) ? focused.dataset.rule : undefined;
       write(all, formatMessage(words.things.showUsers, { count }));
       setHidden(all, count === 0);
-      write(none, empty);
-      setHidden(none, count > 0);
+      write(none, empty ?? '');
+      setHidden(none, count > 0 || empty === null);
       groups.replaceChildren(...shown.filter((each) => each.lines.length > 0).map(group));
       if (on === undefined) return;
       const back = linkTo(on) ?? (count > 0 ? all : deps.home());

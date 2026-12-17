@@ -10,7 +10,9 @@ export const things = {
   noRules: 'no rules',
   nameEmpty: 'The name cannot be empty.',
   delete: 'Delete',
-  showUsers: 'Show these rules in the list ({count})',
+  showUsers: 'Show in the list ({count})',
+  explain: 'Explanation: {name}',
+  explainThing: 'What is this?',
   roles: { conditions: 'In conditions', actions: 'In actions' },
   deleting: {
     keep: 'Those lines keep an empty field: the map does not start until you fill it.',

@@ -1,10 +1,10 @@
 import { EQUIP_MISC_PLACES } from '@open-northland/data';
 import { formatMessage } from '@open-northland/i18n';
-import { GLYPH } from '@open-northland/ui/icons';
-import { button, element, setTip, write } from '@open-northland/ui/parts/dom';
+import { element, write } from '@open-northland/ui/parts/dom';
 import { dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import type { ArmingChoice } from '../../../reading/choices.js';
+import { removeButton } from '../form/fields.js';
 import type { FormControl, RecipeContext } from './fields/form.js';
 
 /** The list entry that only names the pick. */
@@ -57,10 +57,7 @@ export function armingControl(
           const name = element('span', '');
           write(name, nameOf(slug));
           const label = formatMessage(said.removeArming, { name: nameOf(slug) });
-          const remove = button('editor-form__remove', GLYPH.close);
-          remove.setAttribute('aria-label', label);
-          remove.setAttribute(KEY_ATTRIBUTE, `${options.key}.${at}`);
-          setTip(remove, label);
+          const remove = removeButton(label, `${options.key}.${at}`);
           remove.addEventListener('click', () => {
             put(armed.filter((_, each) => each !== at));
             add.button.focus();

@@ -11,7 +11,9 @@ export const things = {
   noRules: 'nessuna regola',
   nameEmpty: 'Il nome non può essere vuoto.',
   delete: 'Elimina',
-  showUsers: "Mostra queste regole nell'elenco ({count})",
+  showUsers: "Mostra nell'elenco ({count})",
+  explain: 'Spiegazione: {name}',
+  explainThing: "Che cos'è?",
   roles: { conditions: 'Nelle condizioni', actions: 'Nelle azioni' },
   deleting: {
     keep: 'In quelle righe resterà un campo vuoto: il gioco non caricherà la mappa finché non lo compili.',

@@ -1,9 +1,9 @@
 import { type ScriptEdit, setGroupPalettes } from '@open-northland/editor/rules';
 import type { Group, ScriptDocument, Unit } from '@open-northland/map-format';
-import { element, setHidden, write } from '@open-northland/ui/parts/dom';
-import { noteLine } from '../../../controls/note.js';
+import { element, setHidden } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../i18n/index.js';
 import { type Clothing, createClothingPick } from '../../../units/clothing.js';
+import { explanationOf, sectionHead } from '../things/section.js';
 
 /** The key of the pick and its tiles, which the keyboard finds again once they are drawn anew. */
 const KEY = 'group.clothing';
@@ -12,6 +12,7 @@ export interface GroupClothingDeps {
   /** The editor's frame, which the choice's popover keeps inside. */
   readonly frame: () => HTMLElement;
   readonly words: EditorMessages['objects']['clothing'];
+  readonly rules: EditorMessages['rules'];
   readonly clothing: Clothing;
   readonly script: () => ScriptDocument;
   /** The placed members of `group`, the first of whom the looks are shown on. */
@@ -30,21 +31,17 @@ export interface GroupClothing {
 
 /**
  * „Strój” of a people group: what the game dresses each person of the group the map places in, its first
- * person drawn in it, with the whole choice a click away; each pick one undo step. Under it, that the game
- * picks some shades for each person.
+ * person drawn in it, with the whole choice a click away; each pick one undo step.
  */
 export function createGroupClothing(deps: GroupClothingDeps): GroupClothing {
   const { words } = deps;
   const root = element('section', 'editor-group__clothing');
-  const heading = element('h4', 'on-section');
-  write(heading, words.title);
-  const lead = noteLine(words.lead);
+  const head = sectionHead(words.title, explanationOf(deps.rules, words.title, words.lead, words.random));
   let shown: Group | null = null;
   const pick = createClothingPick(deps.frame, deps.clothing, words, KEY, (recipes) => {
     if (shown !== null) deps.commit(setGroupPalettes(deps.script(), shown.id, recipes));
   });
-  const random = noteLine(words.random);
-  root.append(heading, lead, pick.element, random);
+  root.append(head, pick.element);
   return {
     element: root,
     show(group) {

@@ -10,12 +10,13 @@ import {
 } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
 import { idNumber, type RuleId, type ScriptDocument, type SignalId } from '@open-northland/map-format';
-import { button, element, setHidden, write } from '@open-northland/ui/parts/dom';
+import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { noteLine } from '../../../controls/note.js';
 import type { EditorMessages } from '../../../i18n/index.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import { shownMapText } from '../../../shell/map-text.js';
 import { createThingHead } from '../things/head.js';
+import { sectionHead } from '../things/section.js';
 import { createUsesView, lackLine, thingList } from '../things/uses.js';
 
 type Signal = ScriptDocument['signals'][number];
@@ -59,6 +60,7 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
   let shown: Signal | null = null;
   const head = createThingHead({
     deleteLabel: words.things.delete,
+    explain: words.things.explainThing,
     empty: words.things.nameEmpty,
     taken: words.slots.taken,
     rename: (typed) => (shown === null ? null : deps.rename(shown.id, typed)),
@@ -67,8 +69,6 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
     },
     home: () => root,
   });
-  const lead = element('p', 'editor-note editor-thing__lead');
-  write(lead, own.signalLead);
   const uses = createUsesView({
     words,
     heading: own.usedBy,
@@ -80,15 +80,13 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
     home: () => root,
   });
   const waits = element('section', 'editor-thing__waits');
-  const waitsHeading = element('h4', 'on-section');
-  write(waitsHeading, own.waits);
   let waitList: HTMLElement = element('ul', 'editor-thing__list');
   const noWaits = noteLine(own.noWaits);
-  waits.append(waitsHeading, waitList, noWaits);
+  waits.append(sectionHead(own.waits, null), waitList, noWaits);
   const unsent = lackLine(own.unsent, own.addSendingRule, () => {
     if (shown !== null) deps.addSending(shown);
   });
-  root.append(head.element, lead, uses.element, unsent.element, waits);
+  root.append(head.element, uses.element, unsent.element, waits);
 
   return {
     element: root,
@@ -100,13 +98,14 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
         label: signal.label,
         unnamed: words.slots.signalUnnamed,
         number: formatMessage(words.slots.slot, { slot }),
-        about: formatMessage(own.aboutSignal, { slot }),
+        about: [own.signalLead, formatMessage(own.aboutSignal, { slot })],
       });
       const { lines, sentTo } = signalLines(index, signal.id);
       uses.show(
         SIGNAL_ROLES.map((role) => ({ title: own.signalRoles[role], lines: lines.get(role) ?? [] })),
         rulesNaming(index, signal.id),
-        own.unusedSignal,
+        // A signal no rule names has none that sends it, which the line under says.
+        null,
       );
       unsent.show((lines.get('sends')?.length ?? 0) === 0);
       const waiting = signalWaits(deps.script(), signal.id);
@@ -139,6 +138,7 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
           if (asides.length > 0) {
             const aside = element('small', '');
             write(aside, asides.join(values.list));
+            setTip(item, asides.join(values.list));
             item.append(aside);
           }
           return item;

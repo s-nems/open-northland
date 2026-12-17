@@ -134,9 +134,8 @@ describe('the Trybuty and Sygnały tabs', () => {
     ]);
     expect(row('Okup').getAttribute('aria-current')).toBe('true');
     expect(nameField().value).toBe('Okup');
-    expect(form().querySelector('.editor-thing__about')?.textContent).toBe(
-      'Nazwę widzi tylko autor. Gra zna ten trybut jako nr 1, który edytor nadał sam.',
-    );
+    const explain = form().querySelector<HTMLElement>('.editor-thing__head .editor-explain__toggle');
+    expect(explain?.dataset.tip).toContain('Gra zna ten trybut jako nr 1');
     showTab('Sygnały');
     expect(rows()).toEqual([['Atak', 'nr 1', '1 reguła']]);
     expect(nameField().value).toBe('Atak');
@@ -246,12 +245,8 @@ describe('the Trybuty and Sygnały tabs', () => {
     expect(history.nextUndo?.name.key).toBe('rules.steps.openTribute');
     expect(toasts.at(-1)).toBe('Dodano regułę #6 „Otwórz trybut „Myto”” w folderze „Koniec”.');
     expect(document.activeElement?.textContent).toBe('#6 „Otwórz trybut „Myto””');
-    // Opened once, the tribute shows its opening rule in place of the form.
-    const opening = form().querySelector('.editor-thing__opening');
-    expect(opening?.querySelector<HTMLElement>('.editor-thing__fields')?.hidden).toBe(true);
-    expect(opening?.querySelector('.editor-thing__opened .editor-thing__link')?.textContent).toBe(
-      '#6 „Otwórz trybut „Myto””',
-    );
+    // Opened once, the tribute lists its opening rule and offers no second one.
+    expect(form().querySelector<HTMLElement>('.editor-thing__opening')?.hidden).toBe(true);
     history.undo();
     expect(keyed<HTMLInputElement>('opening.text').value).toBe('Opłata za most');
     expect(keyed('opening.goods.0.amount')).not.toBeNull();
@@ -511,7 +506,7 @@ describe('the Trybuty and Sygnały tabs', () => {
 
   it('shows every rule that names it on the list', async () => {
     await openTab();
-    click(buttonNamed('Pokaż te reguły na liście (2)'));
+    click(buttonNamed('Pokaż na liście (2)'));
     const numbers = [...document.querySelectorAll('.editor-rules__row .editor-rules__number')];
     expect(numbers.map((number) => number.textContent)).toEqual(['2', '5']);
     expect(document.activeElement?.closest('.editor-rules__view, .editor-rules__list')).not.toBeNull();
@@ -631,6 +626,42 @@ describe('the Liczniki tab', () => {
     expect(option()).toBeUndefined();
   });
 
+  it('picks the value of a choice from the names the counter gives its values, its title following', async () => {
+    const values = [
+      { value: 0, label: 'brak' },
+      { value: 2, label: 'miecze' },
+      { value: 7, label: 'łuki' },
+    ];
+    const { model } = await openTab(
+      ScriptSchema.parse({ ...tributes(), counters: [{ id: 'ct1', label: 'Nagroda', start: 0, values }] }),
+      'Liczniki',
+    );
+    click(buttonNamed('Dodaj wybór przed grą'));
+    const option = () => model.main.script.counters?.[0]?.option;
+    const shown = () =>
+      option()?.choices.map(({ value, title }) => [
+        value,
+        Object.entries(model.main.texts.texts).find(([text]) => text === title)?.[1].pol,
+      ]);
+    expect(shown()).toEqual(values.map(({ value, label }) => [value, label]));
+    const add = buttonNamed('Dodaj możliwość');
+    expect(add.getAttribute('aria-disabled')).toBe('true');
+    click(keyed('counter.option.2.delete'));
+    expect(add.getAttribute('aria-disabled')).toBeNull();
+    pick('counter.option.1.named', 'łuki');
+    expect(shown()).toEqual([
+      [0, 'brak'],
+      [7, 'łuki'],
+    ]);
+    click(add);
+    pick('counter.option.0.named', 'miecze');
+    expect(shown()).toEqual([
+      [2, 'miecze'],
+      [7, 'łuki'],
+      [0, 'brak'],
+    ]);
+  });
+
   it('lists a goal text that shows the counter and the computer plans that compare it, and says both lose it before deleting it', async () => {
     const base = rulesScript();
     const { model } = await openTab(
@@ -652,7 +683,7 @@ describe('the Liczniki tab', () => {
       'Liczniki',
     );
     click(row('Punkty'));
-    expect(buttonNamed('Pokaż te reguły na liście (1)')).toBeDefined();
+    expect(buttonNamed('Pokaż na liście (1)')).toBeDefined();
     expect(links()).toEqual([['Pokazują', '#4']]);
     expect(form().querySelector('.editor-thing__group small')?.textContent).toBe(
       'pokazuje go w tekście celu, w miejscu %d',

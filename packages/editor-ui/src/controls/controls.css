@@ -146,3 +146,42 @@
 .on-hud .editor-colourpick__panel .editor-colours {
   grid-template-columns: repeat(var(--editor-colour-columns), var(--editor-min-target));
 }
+/* ---------- a „?” and the explanation it unfolds ---------- */
+.on-hud .editor-explain__toggle {
+  --explain-size: 22px;
+  flex-shrink: 0;
+  width: var(--explain-size);
+  height: var(--explain-size);
+  padding: 0;
+  border: 1px solid var(--bronze);
+  border-radius: 50%;
+  background: none;
+  color: var(--bronze-hi);
+  font: 700 13px / 1 var(--font-body);
+  cursor: var(--cursor-pointer, pointer);
+}
+.on-hud .editor-explain__toggle:hover,
+.on-hud .editor-explain__toggle[aria-expanded="true"] {
+  background: var(--bronze);
+  color: var(--ink);
+}
+.on-hud .editor-explain {
+  display: grid;
+  gap: 4px;
+  margin: 2px 0 4px;
+  padding: 6px 10px;
+  border-left: 2px solid var(--bronze);
+  background: #0003;
+}
+.on-hud .editor-explain[hidden] {
+  display: none;
+}
+.on-hud .editor-explain__line {
+  margin: 0;
+  color: var(--text-hi);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.on-hud .editor-form__label .editor-explain__toggle {
+  margin-left: 6px;
+}

@@ -1,11 +1,10 @@
 import { formatMessage } from '@open-northland/i18n';
-import { GLYPH } from '@open-northland/ui/icons';
-import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { element, setHidden, write } from '@open-northland/ui/parts/dom';
 import { dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { KEY_ATTRIBUTE } from '../../../../controls/control-key.js';
 import { createNote } from '../../../../controls/note.js';
 import type { ContentChoice } from '../../../../reading/choices.js';
-import { type Control, numberControl } from '../../form/fields.js';
+import { type Control, numberControl, removeButton } from '../../form/fields.js';
 import { typedTexts } from '../../form/parts.js';
 import type { Draftless, FormControl, RecipeContext } from './form.js';
 
@@ -108,9 +107,7 @@ export function amountRows(
           amount.show(null, true);
           amounts.push(amount);
           const label = formatMessage(options.remove, { name: nameOf(held.slug) });
-          const remove = button('editor-form__remove', GLYPH.close);
-          remove.setAttribute('aria-label', label);
-          setTip(remove, label);
+          const remove = removeButton(label);
           setHidden(remove, !removable);
           remove.addEventListener('click', () => {
             rows().splice(at, 1);

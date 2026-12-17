@@ -38,6 +38,7 @@ import { createShowOnMap } from '../../../shell/map/show-on-map.js';
 import { field, HOME_ATTRIBUTE, numberControl, selectControl } from '../form/fields.js';
 import { rangedLabel, typedTexts } from '../form/parts.js';
 import { createThingHead } from '../things/head.js';
+import { explanationOf } from '../things/section.js';
 import type { ThingActions } from '../things/tab.js';
 import { createLineUses } from '../things/uses.js';
 
@@ -105,6 +106,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
 
   const head = createThingHead({
     deleteLabel: words.things.delete,
+    explain: words.things.explainThing,
     empty: words.things.nameEmpty,
     taken: words.slots.taken,
     rename: (typed) => (shown === null ? null : deps.actions.rename(shown.id, typed)),
@@ -113,7 +115,6 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
     },
     home: () => root,
   });
-  const lead = element('p', 'editor-note editor-thing__lead');
   const offMap = element('p', 'editor-thing__warning');
   write(offMap, own.offMapWarning);
 
@@ -145,7 +146,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
       label,
       read: (place) => numberOf(place, spot),
       bounds: () => bounds[spot],
-      tip: spot === 'size' ? own.sizeTip : form.bounds,
+      tip: spot === 'size' ? own.sizeTip : `${words.slots.fields.hint}\n${form.bounds}`,
       note,
       texts: typedTexts(form, 'number'),
       write: (value) => writeSpot({ [spot]: value }),
@@ -195,8 +196,6 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
   write(wholeText, own.wholeMap);
   wholeRow.append(wholeText, whole.element);
   const centreOnly = noteLine(own.centreOnly);
-  const hint = element('p', 'editor-note editor-form__hint');
-  write(hint, words.slots.fields.hint);
   const repick = button('on-button');
   write(repick, own.repick);
   repick.addEventListener('click', repickOnMap);
@@ -272,7 +271,10 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
     },
   });
   const followsField = field(own.follows.label, follows.element, null, createNote());
-  const followsNote = noteLine(own.follows.off);
+  const followsMeans = explanationOf(words, own.follows.label, own.follows.off, own.follows.on);
+  followsField.label.append(followsMeans.button);
+  followsField.element.append(followsMeans.text);
+  const followsNote = noteLine(own.follows.taken);
 
   // ---------- who uses it ----------
   const uses = createLineUses({
@@ -291,14 +293,12 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
 
   root.append(
     head.element,
-    lead,
     offMap,
     grid,
     wholeRow,
     centreOnly,
     followsField.element,
     followsNote,
-    hint,
     spotTools,
     uses.element,
   );
@@ -321,9 +321,8 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
         label: place.label,
         unnamed: own.unnamed[kind],
         number: null,
-        about: own.about,
+        about: [own.leads[kind], own.about],
       });
-      write(lead, own.leads[kind]);
       setHidden(offMap, followed(place) !== undefined || onMap(place, nodes));
       const standing = placeAtStart(place, deps.script().units);
       show.set(() => deps.map.showPlace(mapPlaceOf(standing, nodes)), deps.label(place));
@@ -348,11 +347,10 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
         group === undefined &&
         (movedPlaces(deps.script()).has(place.id) || computerUsers(index, place.id).length > 0);
       setHidden(followsField.element, kind === 'square');
-      setHidden(followsNote, kind === 'square');
+      setHidden(followsNote, !taken || kind === 'square');
       follows.show(place, !taken);
-      write(followsNote, taken ? own.follows.taken : group === undefined ? own.follows.off : own.follows.on);
       // While it follows a group, its own node says nothing.
-      for (const spot of [x.element, y.element, hint, repick]) setHidden(spot, group !== undefined);
+      for (const spot of [x.element, y.element, repick]) setHidden(spot, group !== undefined);
       uses.show(place.id, own.unused[kind]);
     },
     focusName: () => head.focusName(),

@@ -3,10 +3,11 @@ import { formatMessage } from '@open-northland/i18n';
 import { type CounterValueName, MAX_LABEL_CHARS, MAX_LIST_ENTRIES } from '@open-northland/map-format';
 import { button, element, setDisabled, setHidden, write } from '@open-northland/ui/parts/dom';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
-import { createNote, noteLine } from '../../../controls/note.js';
+import { createNote } from '../../../controls/note.js';
 import type { EditorMessages } from '../../../i18n/index.js';
-import { type Control, numberControl, textControl } from '../form/fields.js';
+import { type Control, numberControl, removeButton, textControl } from '../form/fields.js';
 import { typedTexts } from '../form/parts.js';
+import { explanationOf, sectionHead } from '../things/section.js';
 
 export interface CounterValuesDeps {
   readonly words: EditorMessages['rules'];
@@ -26,18 +27,20 @@ const keyOf = (part: 'value' | 'label' | 'delete', at: number): string => `count
 
 /**
  * „Nazwane wartości” of a counter: a row per value with its number and its name, which a rule's slot
- * then offers by name, a button that takes the name off and one that names the next value.
+ * then offers by name, and a cross that takes the name off; a button beside the title names the next value.
  */
 export function createCounterValues(deps: CounterValuesDeps): CounterValues {
   const own = deps.words.signals.counterValues;
   const root = element('section', 'editor-thing__waits');
-  const heading = element('h4', 'on-section');
-  write(heading, own.title);
-  const list = element('div', 'editor-form__rows');
+  const list = element('div', 'editor-thing__rows');
   const note = createNote();
   const add = button('on-button');
   write(add, own.add);
-  root.append(heading, noteLine(own.lead), list, note.element, add);
+  root.append(
+    sectionHead(own.title, explanationOf(deps.words, own.title, own.lead), add),
+    list,
+    note.element,
+  );
   note.clearsOnLeaving(root);
 
   let held: readonly CounterValueName[] = NO_VALUES;
@@ -93,9 +96,7 @@ export function createCounterValues(deps: CounterValuesDeps): CounterValues {
         }
       },
     });
-    const remove = button('on-button');
-    write(remove, own.remove);
-    remove.setAttribute(KEY_ATTRIBUTE, keyOf('delete', at));
+    const remove = removeButton(own.remove, keyOf('delete', at));
     remove.addEventListener('click', () => {
       deps.write(held.filter((_, index) => index !== at));
       const next = rows[Math.min(at, held.length - 1)]?.element.querySelector<HTMLElement>('button');

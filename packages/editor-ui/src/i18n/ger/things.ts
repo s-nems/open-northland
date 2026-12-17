@@ -11,7 +11,9 @@ export const things = {
   noRules: 'keine Regeln',
   nameEmpty: 'Der Name darf nicht leer sein.',
   delete: 'Löschen',
-  showUsers: 'Diese Regeln in der Liste zeigen ({count})',
+  showUsers: 'In der Liste zeigen ({count})',
+  explain: 'Erklärung: {name}',
+  explainThing: 'Was ist das?',
   roles: { conditions: 'In Bedingungen', actions: 'In Aktionen' },
   deleting: {
     keep: 'In diesen Zeilen bleibt eine Angabe leer: Die Karte startet nicht, bis du sie ergänzt.',

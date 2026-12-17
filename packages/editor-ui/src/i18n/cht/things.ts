@@ -10,7 +10,9 @@ export const things = {
   noRules: '沒有規則',
   nameEmpty: '名稱不能為空。',
   delete: '刪除',
-  showUsers: '在清單中顯示這些規則（{count}）',
+  showUsers: '在清單中顯示（{count}）',
+  explain: '說明：{name}',
+  explainThing: '這是什麼？',
   roles: { conditions: '在條件中', actions: '在動作中' },
   deleting: {
     keep: '這些行會留下空欄位：填好之前，地圖無法開始遊戲。',

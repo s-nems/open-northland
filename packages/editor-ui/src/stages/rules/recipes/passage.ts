@@ -14,6 +14,7 @@ import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import type { PlaceMark } from '../../../marks/layer.js';
 import { nodePlace, showOnMapButton } from '../../../shell/map/show-on-map.js';
+import { removeButton } from '../form/fields.js';
 import { choiceField, type RecipeContext, switchField } from './fields/form.js';
 import { type PageDraft, pageChoice, pageField, pageGone, pageWaits } from './fields/page.js';
 import { liveChoice, placeField, placeMark } from './fields/place.js';
@@ -269,10 +270,7 @@ export function createPassageForm(ctx: RecipeContext): RecipeView {
         const name = objectName(at.hx, at.hy) ?? '';
         const label = element('span', 'editor-recipe__amount-name');
         write(label, formatMessage(said.object, { name, x: at.hx, y: at.hy }));
-        const remove = button('editor-form__remove', GLYPH.close);
-        const tip = formatMessage(said.remove, { name });
-        remove.setAttribute('aria-label', tip);
-        setTip(remove, tip);
+        const remove = removeButton(formatMessage(said.remove, { name }));
         remove.addEventListener('click', () => {
           draft.objects = held.filter((each) => each !== at);
           ctx.changed();

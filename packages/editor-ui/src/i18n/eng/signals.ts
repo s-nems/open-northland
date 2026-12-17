@@ -61,6 +61,7 @@ export const signals = {
     proposedTitle: 'Option',
     proposedChoice: 'Choice {number}',
     valueTaken: 'Value {value} already has an option.',
+    allNamed: 'Every named value already has its choice. Name another one to add it here.',
     full: 'The map already has {max} choices; the menu shows no more.',
   },
   counterValues: {
@@ -92,7 +93,6 @@ export const signals = {
     reads: 'Read a number from it',
   },
   unusedTribute: 'No rule uses this tribute. The player sees it only once a rule opens it.',
-  unusedSignal: 'No rule uses this signal.',
   unusedCounter: 'No rule uses this counter.',
   unusedHere: 'No rule of this map uses this counter.',
   counterComputer: 'A computer plan uses it too: {seats}.',
@@ -112,7 +112,6 @@ export const signals = {
   noWaits: 'No computer’s plan waits for this signal.',
   opening: {
     title: 'Add an opening rule',
-    openedTitle: 'Opening rule',
     once: 'One rule opens a tribute: every further opening starts it anew, without the goods it asked for.',
     lead: 'A new rule, on at the start, opens this tribute and at once asks for its goods.',
     payer: 'From player',

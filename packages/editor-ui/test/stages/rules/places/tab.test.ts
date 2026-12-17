@@ -329,7 +329,7 @@ describe('the Miejsca tab', () => {
   it('shows the rules that use a square on the list', async () => {
     await openTab();
     click(row(UNNAMED_SQUARE));
-    click(buttonNamed('Pokaż te reguły na liście (1)'));
+    click(buttonNamed('Pokaż na liście (1)'));
     expect(ruleRows().map((rule) => rule.querySelector('.editor-rules__number')?.textContent)).toEqual(['5']);
   });
 

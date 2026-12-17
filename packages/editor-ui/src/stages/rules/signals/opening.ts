@@ -1,15 +1,8 @@
 import type { Seat } from '@open-northland/data';
 import { MISSION_TRIBUTE_GOODS } from '@open-northland/data';
-import {
-  type Bounds,
-  blankResult,
-  slotPick,
-  type ThingLine,
-  type TributeOpening,
-} from '@open-northland/editor/rules';
+import { type Bounds, blankResult, slotPick, type TributeOpening } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
 import type { Folder, FolderId, RuleId, ScriptDocument, TributeId } from '@open-northland/map-format';
-import { GLYPH } from '@open-northland/ui/icons';
 import {
   button,
   element,
@@ -22,12 +15,13 @@ import {
 import { type DropdownChoice, dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
-import { createNote, NOTE_CLASS, noteLine } from '../../../controls/note.js';
+import { createNote, noteLine } from '../../../controls/note.js';
 import type { EditorMessages } from '../../../i18n/index.js';
 import type { TributeGoodChoice } from '../../../reading/choices.js';
 import type { MapNames } from '../../../reading/names.js';
-import { type Control, field, numberControl, selectControl } from '../form/fields.js';
+import { type Control, field, numberControl, removeButton, selectControl } from '../form/fields.js';
 import { goodsToAdd, rangedLabel, tableHead, typedTexts } from '../form/parts.js';
+import { explanationOf, sectionHead } from '../things/section.js';
 
 type Tribute = ScriptDocument['tributes'][number];
 
@@ -71,17 +65,12 @@ export interface OpeningDeps {
   readonly add: (opening: TributeOpening, folder: FolderId) => RuleId | null;
   /** After rule `rule` was added. */
   readonly added: (rule: RuleId) => void;
-  /** „#12 „Sklep otwarty””. */
-  readonly title: (rule: RuleId) => string;
-  /** Open the rule of `line`, the keyboard on that line. */
-  readonly open: (line: ThingLine) => void;
 }
 
 export interface OpeningSection {
   readonly element: HTMLElement;
-  /** Show what the author filled in for `tribute`, or, where `openers` open it already, the first of
-   *  them. */
-  show(tribute: Tribute, openers: readonly ThingLine[]): void;
+  /** Show what the author filled in for `tribute`, or nothing where a rule opens it already. */
+  show(tribute: Tribute, opened: boolean): void;
   /** Keep what the author filled in for `tribute`, which goes, apart: it comes back with the very row
    *  an undo brings back, and a new tribute under its id starts empty. */
   forget(tribute: Tribute): void;
@@ -91,8 +80,8 @@ export interface OpeningSection {
 
 /**
  * „Dodaj regułę otwierającą” of a tribute's form, written as one rule and one undo step once every part
- * is filled. A tribute a rule opens shows that rule instead, since a second opening would restart it
- * without its goods. The draft stays per tribute for the editor session, so an undone rule leaves it.
+ * is filled. A tribute a rule opens has none, since a second opening would restart it without its
+ * goods. The draft stays per tribute for the editor session, so an undone rule leaves it.
  */
 export function createOpeningSection(deps: OpeningDeps): OpeningSection {
   const { words, names } = deps;
@@ -105,16 +94,6 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
   let draft: Draft = blank();
 
   const root = element('section', 'editor-thing__opening');
-  const heading = element('h4', 'on-section');
-  const lead = noteLine(own.lead);
-  // A tribute a rule opens shows that rule in place of the form.
-  const opened = element('div', 'editor-thing__opened');
-  const openedLink = button('editor-thing__link');
-  let openedBy: ThingLine | null = null;
-  openedLink.addEventListener('click', () => {
-    if (openedBy !== null) deps.open(openedBy);
-  });
-  opened.append(noteLine(own.once), openedLink);
 
   const seats = (): DropdownChoice<string>[] => [
     { id: NO_CHOICE, label: own.choose, disabled: true },
@@ -129,7 +108,7 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
     return shown;
   };
   /** A seat of the rule; the seat the other field holds is refused beside it, the field keeping its own. */
-  const seatField = (gap: 'payer' | 'receiver', label: string) => {
+  const seatField = (gap: 'payer' | 'receiver', label: string, hint: string) => {
     const other = gap === 'payer' ? 'receiver' : 'payer';
     const note = createNote(true);
     const select = selectControl<Draft>({
@@ -150,15 +129,14 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
       },
       unknown: (seat) => names.seatText(Number(seat)),
     });
-    return field(label, control(select).element, null, note).element;
+    const shown = field(label, control(select).element, null, note);
+    const means = explanationOf(words, label, hint);
+    shown.label.append(means.button);
+    shown.element.append(means.text);
+    return shown.element;
   };
-  const payer = seatField('payer', own.payer);
-  const receiver = seatField('receiver', own.receiver);
-  // A seat's hint stands under its field, the line its refusal keeps under the hint.
-  const hinted = (seat: HTMLElement, hint: string): void =>
-    seat.querySelector(`.${NOTE_CLASS}`)?.before(noteLine(hint, 'editor-note editor-form__hint'));
-  hinted(payer, own.payerHint);
-  hinted(receiver, own.receiverHint);
+  const payer = seatField('payer', own.payer, own.payerHint);
+  const receiver = seatField('receiver', own.receiver, own.receiverHint);
 
   const textLabel = formatMessage(own.text, { language: deps.languageTag });
   const text = quietTextField(element('input', 'editor-form__input editor-form__text'));
@@ -237,8 +215,8 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
   const grid = element('div', 'editor-form__grid');
   grid.append(payer, receiver);
   const fields = element('div', 'editor-thing__fields');
-  fields.append(lead, grid, description, goods, folderField, missing, add);
-  root.append(heading, opened, fields);
+  fields.append(grid, description, goods, folderField, missing, add);
+  root.append(sectionHead(own.title, explanationOf(words, own.title, own.lead)), fields);
 
   function blank(): Draft {
     return { payer: null, receiver: null, text: '', goods: [], folder: null };
@@ -323,10 +301,7 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
       amountCell.append(amount.element);
       const removeCell = element('td', 'editor-form__remove-cell');
       const label = formatMessage(form.goods.remove, { name: shown });
-      const remove = button('editor-form__remove', GLYPH.close);
-      remove.setAttribute(KEY_ATTRIBUTE, `opening.goods.${at}.remove`);
-      remove.setAttribute('aria-label', label);
-      setTip(remove, label);
+      const remove = removeButton(label, `opening.goods.${at}.remove`);
       remove.addEventListener('click', () => {
         draft.goods.splice(at, 1);
         refresh();
@@ -368,7 +343,7 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
 
   return {
     element: root,
-    show(shown, openers) {
+    show(shown, opened) {
       if (shown.id !== tribute) {
         tribute = shown.id;
         // The very row an undo brought back takes back what was filled in for it.
@@ -377,12 +352,8 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
         drafts.set(shown.id, draft);
         drawnGoods = null;
       }
-      openedBy = openers[0] ?? null;
-      write(heading, openedBy === null ? own.title : own.openedTitle);
-      setHidden(opened, openedBy === null);
-      setHidden(fields, openedBy !== null);
-      if (openedBy !== null) write(openedLink, deps.title(openedBy.rule));
-      else refresh();
+      setHidden(root, opened);
+      if (!opened) refresh();
     },
     forget(gone) {
       const held = drafts.get(gone.id);

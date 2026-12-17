@@ -26,6 +26,7 @@ async function opened(palettes?: readonly string[]) {
   const clothing = createGroupClothing({
     frame: () => document.body,
     words: words.objects.clothing,
+    rules: words.rules,
     clothing: stubClothing([BJARNI]),
     script: () => script,
     members: () => [],

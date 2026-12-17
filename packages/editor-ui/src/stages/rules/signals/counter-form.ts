@@ -21,13 +21,14 @@ import type {
   SharedCounterId,
 } from '@open-northland/map-format';
 import { element, setHidden, write } from '@open-northland/ui/parts/dom';
-import { createNote, noteLine } from '../../../controls/note.js';
+import { createNote } from '../../../controls/note.js';
 import type { EditorMessages } from '../../../i18n/index.js';
 import { counterNumber } from '../../../reading/counters.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import { HOME_ATTRIBUTE, numberControl, switchControl } from '../form/fields.js';
 import { typedTexts } from '../form/parts.js';
 import { createThingHead } from '../things/head.js';
+import { explanationOf } from '../things/section.js';
 import { createPlanUses, createUsesView } from '../things/uses.js';
 import { type CounterOptionDeps, createCounterOption } from './counter-option.js';
 import { createCounterValues } from './counter-values.js';
@@ -94,6 +95,7 @@ export function createCounterForm(deps: CounterFormDeps): CounterForm {
   let shown: AnyCounter | null = null;
   const head = createThingHead({
     deleteLabel: words.things.delete,
+    explain: words.things.explainThing,
     empty: words.things.nameEmpty,
     taken: words.slots.taken,
     rename: (typed) => (shown === null ? null : deps.rename(shown.id, typed)),
@@ -102,11 +104,7 @@ export function createCounterForm(deps: CounterFormDeps): CounterForm {
     },
     home: () => root,
   });
-  const lead = element('p', 'editor-note editor-thing__lead');
-  write(lead, own.counterLead);
-  const startSection = element('section', 'editor-thing__waits');
-  const startHeading = element('h4', 'on-section');
-  write(startHeading, own.counterStart);
+  const startSection = element('section', 'editor-thing__setting');
   // One field for every counter shown, so a confirmed value keeps the keyboard in it.
   const startNote = createNote();
   const start = numberControl<AnyCounter>({
@@ -122,8 +120,13 @@ export function createCounterForm(deps: CounterFormDeps): CounterForm {
     },
   });
   const startLine = element('div', 'editor-form__line');
-  startLine.append(start.element);
-  startSection.append(startHeading, startLine, startNote.element, noteLine(own.counterStartNote));
+  const startName = element('span', '');
+  write(startName, own.counterStart);
+  // What the author calls the start value.
+  const startNamed = element('span', 'editor-form__unit');
+  const startMeans = explanationOf(words, own.counterStart, own.counterStartNote);
+  startLine.append(startName, start.element, startNamed, startMeans.button);
+  startSection.append(startLine, startMeans.text, startNote.element);
   startNote.clearsOnLeaving(startSection);
   const shared = switchControl<AnyCounter>({
     key: SHARED_KEY,
@@ -140,9 +143,11 @@ export function createCounterForm(deps: CounterFormDeps): CounterForm {
   const sharedText = element('span', '');
   write(sharedText, own.shared);
   sharedRow.append(sharedText, shared.element);
-  const sharedNote = noteLine('');
-  const sharedSection = element('section', 'editor-thing__waits');
-  sharedSection.append(sharedRow, sharedNote);
+  const sharedMeans = explanationOf(words, own.shared);
+  const sharedLine = element('div', 'editor-form__line');
+  sharedLine.append(sharedRow, sharedMeans.button);
+  const sharedSection = element('section', 'editor-thing__setting');
+  sharedSection.append(sharedLine, sharedMeans.text);
   const values = createCounterValues({
     words,
     bounds: START_BOUNDS,
@@ -178,7 +183,6 @@ export function createCounterForm(deps: CounterFormDeps): CounterForm {
   });
   root.append(
     head.element,
-    lead,
     sharedSection,
     startSection,
     values.element,
@@ -198,12 +202,13 @@ export function createCounterForm(deps: CounterFormDeps): CounterForm {
         label: counter.label,
         unnamed: words.slots.counterUnnamed,
         number: counterNumber(counter.id, words.slots),
-        about: own.aboutCounter,
+        about: [own.counterLead, own.aboutCounter],
       });
       setHidden(sharedSection, !isShared && !deps.sharable());
       shared.show(counter, true);
-      write(sharedNote, isShared ? own.sharedNote : own.ownNote);
+      sharedMeans.say([isShared ? own.sharedNote : own.ownNote]);
       start.show(counter, true);
+      write(startNamed, counter.values?.find((each) => each.value === counter.start)?.label ?? '');
       values.show(counter);
       option.show(counter);
       const lines = counterLines(index, counter.id);

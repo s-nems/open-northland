@@ -2,6 +2,7 @@ import type { LabelRefusal } from '@open-northland/editor/rules';
 import { MAX_LABEL_CHARS } from '@open-northland/map-format';
 import { button, element, setHidden, write } from '@open-northland/ui/parts/dom';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
+import { createExplanation } from '../../../controls/explanation.js';
 import { createNote } from '../../../controls/note.js';
 import { showStored, writeStored } from '../../../controls/stored-text.js';
 
@@ -14,19 +15,21 @@ export interface ThingHeadDeps {
   /** Write the typed name; why the map refused it, or null. */
   readonly rename: (typed: string) => LabelRefusal | null;
   readonly delete: () => void;
+  /** The name of the „?” that explains the thing. */
+  readonly explain: string;
   /** Where Esc in the name field leaves the keyboard. */
   readonly home: () => HTMLElement;
 }
 
 /** What the head shows of a thing: the name field's own name („Nazwa trybutu”), the thing's name, what
  *  the field shows while it has none („Trybut bez nazwy”), the number the game knows it by beside the
- *  name, if any, and the line under the head. */
+ *  name, if any, and what its „?” explains. */
 export interface HeadView {
   readonly field: string;
   readonly label: string | undefined;
   readonly unnamed: string;
   readonly number: string | null;
-  readonly about: string;
+  readonly about: readonly string[];
 }
 
 export interface ThingHead {
@@ -37,8 +40,8 @@ export interface ThingHead {
 }
 
 /**
- * The head of a thing's form: the name field, the number the game knows it by and „Usuń”, then a line on
- * who sees the name. Enter or leaving the field keeps a typed name; an emptied name and a name another
+ * The head of a thing's form: the name field, the number the game knows it by, the „?” on what it is
+ * and who sees its name, and „Usuń”. Enter or leaving the field keeps a typed name; an emptied name and a name another
  * of its kind has are refused with a note under the field, which shows the name the map holds again; Esc
  * puts back the name and leaves the field.
  */
@@ -52,11 +55,11 @@ export function createThingHead(deps: ThingHeadDeps): ThingHead {
   const remove = button('on-button');
   write(remove, deps.deleteLabel);
   remove.addEventListener('click', () => deps.delete());
-  head.append(name, number, remove);
+  const about = createExplanation(deps.explain);
+  head.append(name, number, about.button, remove);
   const note = createNote(true);
   note.clearsOnLeaving(name);
-  const about = element('p', 'editor-note editor-thing__about');
-  root.append(head, note.element, about);
+  root.append(head, note.element, about.text);
 
   let held = '';
   const settle = (): void => {
@@ -93,7 +96,7 @@ export function createThingHead(deps: ThingHeadDeps): ThingHead {
       name.setAttribute('aria-label', view.field);
       write(number, view.number ?? '');
       setHidden(number, view.number === null);
-      write(about, view.about);
+      about.say(view.about);
     },
     focusName() {
       name.focus();

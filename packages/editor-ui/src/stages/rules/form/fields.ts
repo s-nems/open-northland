@@ -1,6 +1,15 @@
 import type { Bounds } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
-import { element, setAttribute, setHidden, setTip, setValue, write } from '@open-northland/ui/parts/dom';
+import { GLYPH } from '@open-northland/ui/icons';
+import {
+  button,
+  element,
+  setAttribute,
+  setHidden,
+  setTip,
+  setValue,
+  write,
+} from '@open-northland/ui/parts/dom';
 import { type DropdownChoice, dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { createSwitch } from '@open-northland/ui/parts/switch';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
@@ -44,6 +53,15 @@ export function field(
   root.append(caption, line, note.element);
   note.clearsOnLeaving(root);
   return { element: root, label: caption };
+}
+
+/** The cross that takes a row off a form, named and explained by `label`. */
+export function removeButton(label: string, key?: string): HTMLButtonElement {
+  const remove = button('editor-form__remove', GLYPH.close);
+  if (key !== undefined) remove.setAttribute(KEY_ATTRIBUTE, key);
+  remove.setAttribute('aria-label', label);
+  setTip(remove, label);
+  return remove;
 }
 
 /** A one-line field whose typed text commits through `settle` on Enter or when the focus leaves it. */

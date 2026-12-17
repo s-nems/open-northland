@@ -8,7 +8,15 @@ import {
 } from '@open-northland/editor/rules';
 import { bcp47Tag, countText, formatMessage } from '@open-northland/i18n';
 import type { Group, RuleId, ScriptDocument, Unit } from '@open-northland/map-format';
-import { button, element, setAttribute, setDisabled, setHidden, write } from '@open-northland/ui/parts/dom';
+import {
+  button,
+  element,
+  setAttribute,
+  setDisabled,
+  setHidden,
+  setTip,
+  write,
+} from '@open-northland/ui/parts/dom';
 import { type EditorMessages, joinSentences } from '../../../i18n/index.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import { type MapPickDeps, pickMembers } from '../../../rule-lines/map-picks.js';
@@ -73,6 +81,7 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
 
   const head = createThingHead({
     deleteLabel: words.things.delete,
+    explain: words.things.explainThing,
     empty: words.things.nameEmpty,
     taken: words.slots.taken,
     rename: (typed) => (shown === null ? null : deps.actions.rename(shown.id, typed)),
@@ -81,7 +90,6 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
     },
     home: () => root,
   });
-  const lead = element('p', 'editor-note editor-thing__lead');
   const count = element('p', 'editor-group__members');
   const countNode = element('span', '');
   const show = createShowOnMap(deps.shell);
@@ -92,7 +100,6 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
   const tools = element('div', 'editor-group__tools');
   tools.append(pick, clear);
   const followers = element('p', 'editor-note');
-  const pickNote = element('p', 'editor-note');
 
   pick.addEventListener('click', () => {
     const group = shown;
@@ -135,7 +142,7 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
     home: () => root,
   });
 
-  root.append(head.element, lead, count, tools, pickNote, deps.clothing.element, followers, uses.element);
+  root.append(head.element, count, tools, deps.clothing.element, followers, uses.element);
 
   return {
     element: root,
@@ -146,11 +153,10 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
         label: group.label,
         unnamed: own.unnamed,
         number: null,
-        about: own.about,
+        about: [own.leads[group.kind], own.about],
       });
-      write(lead, own.leads[group.kind]);
       write(pick, words.slots.pickMembers[group.kind]);
-      write(pickNote, own.pickNote[group.kind]);
+      setTip(pick, own.pickNote[group.kind]);
       const members = deps.members(group);
       const placed = members.length;
       const around = placeAround(members);

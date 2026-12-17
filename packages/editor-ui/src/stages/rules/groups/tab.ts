@@ -123,6 +123,7 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
     const clothing = createGroupClothing({
       frame: deps.frame,
       words: words.objects.clothing,
+      rules: words.rules,
       clothing: deps.clothing,
       script,
       members: membersOf,

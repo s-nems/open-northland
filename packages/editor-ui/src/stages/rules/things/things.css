@@ -216,9 +216,6 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.on-hud .editor-thing__lead {
-  margin: 6px 0 4px;
-}
 .on-hud .editor-thing__warning {
   margin: 8px 0 0;
   padding: 6px 10px;
@@ -226,8 +223,62 @@
   background: #0003;
   color: var(--text-hi);
 }
-.on-hud :is(.editor-thing__uses, .editor-thing__waits, .editor-thing__opening) {
+.on-hud :is(.editor-thing__uses, .editor-thing__waits, .editor-thing__opening, .editor-group__clothing) {
   margin-top: 14px;
+}
+.on-hud .editor-thing__lack {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-top: 6px;
+}
+.on-hud .editor-thing__lack[hidden] {
+  display: none;
+}
+.on-hud .editor-thing__fields {
+  display: grid;
+  gap: 10px;
+  margin-top: 6px;
+}
+.on-hud .editor-thing__fields > .on-button {
+  justify-self: start;
+}
+/* A section's title, its „?” and what the section offers, on one line while they fit. */
+.on-hud .editor-thing__headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: var(--editor-min-target);
+}
+.on-hud .editor-thing__headline .on-section {
+  flex: 1;
+  margin: 0;
+  white-space: nowrap;
+}
+.on-hud .editor-thing__all {
+  font-size: 13px;
+}
+.on-hud .editor-thing__setting {
+  margin-top: 8px;
+}
+.on-hud .editor-thing__rows {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+.on-hud .editor-thing__rows > .on-button {
+  justify-self: start;
+}
+/* A row of a value, its name and its cross stays on one line. */
+.on-hud .editor-thing__rows .editor-form__line {
+  flex-wrap: nowrap;
+}
+.on-hud .editor-thing__rows .editor-form__line > :is(span, .editor-form__remove) {
+  flex-shrink: 0;
+}
+.on-hud .editor-thing__rows .editor-form__line > .editor-form__select {
+  flex: 0 1 42%;
 }
 .on-hud .editor-thing__caption {
   margin: 10px 0 2px;
@@ -240,17 +291,31 @@
   padding: 0;
   list-style: none;
 }
+/* A rule to a line: its link, then as much of the line's sentence as fits. */
 .on-hud .editor-thing__use {
-  display: grid;
-  gap: 1px;
-  padding: 4px 0;
-  border-bottom: 1px solid #ffffff12;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
 }
 .on-hud .editor-thing__use small {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
   color: var(--muted);
   font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.on-hud .editor-thing__link {
+.on-hud .editor-thing__use .editor-thing__link {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on-hud :is(.editor-thing__link, .editor-thing__all) {
   justify-self: start;
   min-height: var(--editor-min-target);
   padding: 0 4px;
@@ -263,11 +328,8 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.on-hud .editor-thing__link:hover {
+.on-hud :is(.editor-thing__link, .editor-thing__all):hover {
   color: var(--text-hi);
-}
-.on-hud .editor-thing__about {
-  margin: 0;
 }
 .on-hud .editor-place__whole-value {
   display: inline-flex;
@@ -277,6 +339,7 @@
   font-weight: 700;
 }
 .on-hud .editor-place__numbers {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   margin-top: 10px;
 }
 .on-hud .editor-group__members {

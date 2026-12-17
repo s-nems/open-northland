@@ -172,8 +172,8 @@ describe('the help', () => {
   it('unfolds the explanation beside the title without touching the switch', async () => {
     await mountPanel();
     const toggle = find<HTMLInputElement>('.editor-agent__toggle');
-    const help = find<HTMLButtonElement>('.editor-agent__help-toggle');
-    const text = find('.editor-agent__help');
+    const help = find<HTMLButtonElement>('.editor-explain__toggle');
+    const text = find('.editor-explain');
     expect([text.hidden, help.getAttribute('aria-expanded')]).toEqual([true, 'false']);
     help.click();
     expect([text.hidden, help.getAttribute('aria-expanded'), toggle.checked]).toEqual([false, 'true', true]);

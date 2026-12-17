@@ -70,6 +70,7 @@ export function createTributeForm(deps: TributeFormDeps): TributeForm {
   let shown: Tribute | null = null;
   const head = createThingHead({
     deleteLabel: words.things.delete,
+    explain: words.things.explainThing,
     empty: words.things.nameEmpty,
     taken: words.slots.taken,
     rename: (typed) => (shown === null ? null : deps.rename(shown.id, typed)),
@@ -78,8 +79,6 @@ export function createTributeForm(deps: TributeFormDeps): TributeForm {
     },
     home: () => root,
   });
-  const lead = element('p', 'editor-note editor-thing__lead');
-  write(lead, own.tributeLead);
   const warning = element('p', 'editor-thing__warning');
   write(warning, own.neverOpened);
   const uses = createUsesView({
@@ -104,13 +103,11 @@ export function createTributeForm(deps: TributeFormDeps): TributeForm {
     added: (rule) => {
       if (!uses.focusRule(rule)) root.focus();
     },
-    title: reading.title,
-    open: deps.open,
   });
   const unpaid = lackLine(own.unpaid, own.addPaidRule, () => {
     if (shown !== null) deps.addWaiting(shown);
   });
-  root.append(head.element, lead, warning, uses.element, unpaid.element, opening.element);
+  root.append(head.element, warning, uses.element, unpaid.element, opening.element);
 
   let opens = false;
   return {
@@ -123,7 +120,11 @@ export function createTributeForm(deps: TributeFormDeps): TributeForm {
         // Without a name the head reads the goods asked, as the list titles the tribute.
         unnamed: tributeAsks(index, tribute.id, reading.names, askWords(words)) ?? words.slots.tributeUnnamed,
         number: formatMessage(words.slots.slot, { slot: idNumber(tribute.id) }),
-        about: formatMessage(own.aboutTribute, { slot: idNumber(tribute.id) }),
+        about: [
+          own.tributeLead,
+          own.opening.once,
+          formatMessage(own.aboutTribute, { slot: idNumber(tribute.id) }),
+        ],
       });
       const lines = tributeLines(index, tribute.id);
       opens = (lines.get('opens')?.length ?? 0) > 0;
@@ -134,7 +135,7 @@ export function createTributeForm(deps: TributeFormDeps): TributeForm {
         rulesNaming(index, tribute.id),
         own.unusedTribute,
       );
-      opening.show(tribute, lines.get('opens') ?? []);
+      opening.show(tribute, opens);
     },
     focusName: () => head.focusName(),
     focusOpening: () => opening.focus(),

@@ -2,18 +2,20 @@ import { type AnyCounter, type Bounds, type OptionDraft, proposedOption } from '
 import { formatMessage } from '@open-northland/i18n';
 import {
   type CounterOption,
+  type CounterValueName,
   MAX_MAP_OPTIONS,
   MAX_TEXT_CHARS,
   OPTION_CHOICES,
   type TextId,
 } from '@open-northland/map-format';
-import { button, element, setDisabled, setHidden, write } from '@open-northland/ui/parts/dom';
+import { button, element, setDisabled, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { createNote, noteLine } from '../../../controls/note.js';
 import type { EditorMessages } from '../../../i18n/index.js';
 import { shownLabel } from '../../../reading/names.js';
-import { type Control, numberControl, textControl } from '../form/fields.js';
+import { type Control, numberControl, removeButton, selectControl, textControl } from '../form/fields.js';
 import { typedTexts } from '../form/parts.js';
+import { explanationOf, sectionHead } from '../things/section.js';
 
 export interface CounterOptionDeps {
   readonly words: EditorMessages['rules'];
@@ -31,11 +33,13 @@ export interface CounterOptionDeps {
 
 type Choice = CounterOption['choices'][number];
 const TITLE_KEY = 'counter.option.title';
-const keyOf = (part: 'value' | 'label' | 'delete', at: number): string => `counter.option.${at}.${part}`;
+const keyOf = (part: 'value' | 'named' | 'label' | 'delete', at: number): string =>
+  `counter.option.${at}.${part}`;
 
 /**
  * „Wybór przed grą” of a counter: a button that lets the player pick its start in the menu, then the
- * title the menu shows and a row per choice, its value and its name, in the map's language.
+ * title the menu shows and a row per choice, its value, picked by name where the counter's values have
+ * names, and its title, in the map's language.
  */
 export function createCounterOption(deps: CounterOptionDeps): {
   readonly element: HTMLElement;
@@ -43,15 +47,13 @@ export function createCounterOption(deps: CounterOptionDeps): {
 } {
   const own = deps.words.signals.counterOption;
   const root = element('section', 'editor-thing__waits');
-  const heading = element('h4', 'on-section');
-  write(heading, own.title);
   const note = createNote();
   note.clearsOnLeaving(root);
   const give = button('on-button');
   write(give, own.give);
   const full = noteLine(formatMessage(own.full, { max: MAX_MAP_OPTIONS }));
-  const body = element('div', 'editor-form__rows');
-  const list = element('div', 'editor-form__rows');
+  const body = element('div', 'editor-thing__rows');
+  const list = element('div', 'editor-thing__rows');
   const add = button('on-button');
   write(add, own.add);
   const take = button('on-button');
@@ -80,8 +82,9 @@ export function createCounterOption(deps: CounterOptionDeps): {
   const titleName = element('span', '');
   write(titleName, own.name);
   titleRow.append(titleName, title.element);
-  body.append(titleRow, list, add, noteLine(own.opens), take);
-  root.append(heading, noteLine(own.lead), give, full, body, note.element);
+  body.append(titleRow, list, add);
+  const head = sectionHead(own.title, explanationOf(deps.words, own.title, own.lead, own.opens), give, take);
+  root.append(head, full, body, note.element);
 
   function paint(): void {
     if (held === undefined) return;
@@ -92,6 +95,24 @@ export function createCounterOption(deps: CounterOptionDeps): {
       setHidden(row.element, choice === undefined);
       if (choice !== undefined) for (const control of row.controls) control.show(choice, true);
     }
+  }
+  const named = (): readonly CounterValueName[] => shown?.values ?? [];
+  const nameOf = (value: number): string | undefined => named().find((each) => each.value === value)?.label;
+  const proposed = (number: number): string => formatMessage(own.proposedChoice, { number });
+  /** Whether a choice other than the `at`-th starts the counter at `value`. */
+  const taken = (value: number, at: number): boolean =>
+    held?.choices.some((each, index) => index !== at && each.value === value) ?? false;
+  /** The choice „Dodaj możliwość” adds: the first named value without one, else, for a counter without
+   *  names, the next number; undefined where none is left. */
+  function nextChoice(): { readonly value: number; readonly words: string } | undefined {
+    if (held === undefined || held.choices.length >= OPTION_CHOICES.max) return undefined;
+    const at = held.choices.length;
+    if (named().length > 0) {
+      const free = named().find((each) => !taken(each.value, at));
+      return free === undefined ? undefined : { value: free.value, words: free.label };
+    }
+    const value = Math.max(...held.choices.map((each) => each.value)) + 1;
+    return value > deps.bounds.max ? undefined : { value, words: proposed(at + 1) };
   }
   /** Say why an entry was refused and show again what the map holds. */
   function refuse(why: string): void {
@@ -115,9 +136,33 @@ export function createCounterOption(deps: CounterOptionDeps): {
       write(typed) {
         const choice = held?.choices[at];
         if (choice === undefined) return;
-        if (held?.choices.some((each, index) => index !== at && each.value === typed))
-          refuse(formatMessage(own.valueTaken, { value: typed }));
+        if (taken(typed, at)) refuse(formatMessage(own.valueTaken, { value: typed }));
         else change(at, { ...choice, value: typed });
+      },
+    });
+    const picked = selectControl<Choice>({
+      key: keyOf('named', at),
+      label: own.value,
+      read: (choice) => String(choice.value),
+      choices: () =>
+        named().map((each) => ({ id: String(each.value), label: each.label, detail: String(each.value) })),
+      write(id) {
+        const choice = held?.choices[at];
+        const next = named().find((each) => String(each.value) === id);
+        if (held === undefined || choice === undefined || next === undefined) return;
+        if (next.value === choice.value) return;
+        const other = held.choices.findIndex((each) => each.value === next.value);
+        const there = held.choices[other];
+        if (there !== undefined) {
+          // A value another choice has already: the two change places, each with its title.
+          const places = { [at]: there, [other]: choice };
+          deps.write({ ...held, choices: held.choices.map((each, index) => places[index] ?? each) });
+          return;
+        }
+        // A title the author left as proposed follows the value.
+        const was = nameOf(choice.value) ?? proposed(at + 1);
+        const title = deps.text(choice.title) === was ? { id: undefined, words: next.label } : choice.title;
+        change(at, { value: next.value, title });
       },
     });
     const label = textControl<Choice>({
@@ -136,21 +181,28 @@ export function createCounterOption(deps: CounterOptionDeps): {
         else change(at, { ...choice, title: { id: choice.title, words: typed } });
       },
     });
-    const remove = button('on-button');
-    write(remove, own.remove);
-    remove.setAttribute(KEY_ATTRIBUTE, keyOf('delete', at));
+    const remove = removeButton(own.remove, keyOf('delete', at));
     remove.addEventListener('click', () => {
       if (held === undefined || held.choices.length <= OPTION_CHOICES.min) return;
       deps.write({ ...held, choices: held.choices.filter((_, index) => index !== at) });
       add.focus();
     });
     const row = element('div', 'editor-form__line');
-    row.append(value.element, label.element, remove);
+    row.append(value.element, picked.element, label.element, remove);
     list.append(row);
     return {
       element: row,
       controls: [
         value,
+        picked,
+        {
+          element: row,
+          // A counter whose values have names offers them in place of a number to type.
+          show: () => {
+            setHidden(value.element, named().length > 0);
+            setHidden(picked.element, named().length === 0);
+          },
+        },
         label,
         // An option of one choice is none.
         {
@@ -161,7 +213,6 @@ export function createCounterOption(deps: CounterOptionDeps): {
     };
   }
 
-  const proposed = (number: number): string => formatMessage(own.proposedChoice, { number });
   give.addEventListener('click', () => {
     if (shown === null) return;
     deps.write(proposedOption(shown, shownLabel(shown.label) ?? own.proposedTitle, proposed));
@@ -172,13 +223,12 @@ export function createCounterOption(deps: CounterOptionDeps): {
     give.focus();
   });
   add.addEventListener('click', () => {
-    if (held === undefined) return;
-    const value = Math.max(...held.choices.map((each) => each.value)) + 1;
-    if (value > deps.bounds.max) return;
+    const next = nextChoice();
+    if (held === undefined || next === undefined) return;
     const at = held.choices.length;
     deps.write({
       ...held,
-      choices: [...held.choices, { value, title: { id: undefined, words: proposed(at + 1) } }],
+      choices: [...held.choices, { value: next.value, title: { id: undefined, words: next.words } }],
     });
     rows[at]?.element.querySelector<HTMLInputElement>(`[${KEY_ATTRIBUTE}="${keyOf('label', at)}"]`)?.focus();
   });
@@ -193,7 +243,10 @@ export function createCounterOption(deps: CounterOptionDeps): {
       const spent = held === undefined && deps.count() >= MAX_MAP_OPTIONS;
       setHidden(give, held !== undefined || spent);
       setHidden(full, !spent);
-      setDisabled(add, (held?.choices.length ?? 0) >= OPTION_CHOICES.max);
+      setHidden(take, held === undefined);
+      setDisabled(add, nextChoice() === undefined);
+      const short = held !== undefined && held.choices.length < OPTION_CHOICES.max;
+      setTip(add, short && nextChoice() === undefined ? own.allNamed : '');
       paint();
     },
   };

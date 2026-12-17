@@ -56,6 +56,7 @@ export const signals = {
     proposedTitle: '選項',
     proposedChoice: '選擇 {number}',
     valueTaken: '值 {value} 已有選項。',
+    allNamed: '每個已命名的值都有了自己的選項。再命名一個值即可在此新增。',
     full: '地圖已有 {max} 個選擇，選單不會顯示更多。',
   },
   counterValues: {
@@ -87,7 +88,6 @@ export const signals = {
     reads: '從中讀取數值',
   },
   unusedTribute: '沒有規則使用這個貢品。只有規則開啟它之後，玩家才能看到它。',
-  unusedSignal: '沒有規則使用這個訊號。',
   unusedCounter: '沒有規則使用這個計數器。',
   unusedHere: '本地圖沒有規則使用這個計數器。',
   counterComputer: '電腦計畫也使用它：{seats}。',
@@ -107,7 +107,6 @@ export const signals = {
   noWaits: '沒有電腦的計畫在等待這個訊號。',
   opening: {
     title: '新增開啟規則',
-    openedTitle: '開啟規則',
     once: '貢品由一條規則開啟：之後每次再開啟，它都會重新開始，不再帶有它索要的貨物。',
     lead: '一條開局時啟用的新規則會開啟這個貢品，並立即索要它的貨物。',
     payer: '由誰支付',

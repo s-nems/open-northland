@@ -60,6 +60,8 @@ export const signals = {
     proposedTitle: 'Opzione',
     proposedChoice: 'Scelta {number}',
     valueTaken: 'Il valore {value} ha già una possibilità.',
+    allNamed:
+      'Ogni valore con un nome ha già la sua scelta. Dai un nome a un altro valore per aggiungerlo qui.',
     full: 'La mappa ha già {max} scelte; il menu non ne mostra altre.',
   },
   counterValues: {
@@ -91,7 +93,6 @@ export const signals = {
     reads: 'Ne leggono un numero',
   },
   unusedTribute: 'Nessuna regola usa questo tributo. Il giocatore lo vedrà solo quando una regola lo aprirà.',
-  unusedSignal: 'Nessuna regola usa questo segnale.',
   unusedCounter: 'Nessuna regola usa questo contatore.',
   unusedHere: 'Nessuna regola di questa mappa usa questo contatore.',
   counterComputer: 'Lo usa anche un piano del computer: {seats}.',
@@ -112,7 +113,6 @@ export const signals = {
   noWaits: 'Il piano di nessun computer aspetta questo segnale.',
   opening: {
     title: 'Aggiungi una regola di apertura',
-    openedTitle: 'Regola di apertura',
     once: 'Una sola regola apre un tributo: ogni nuova apertura lo ricomincia da capo, senza le merci che chiedeva.',
     lead: "Una nuova regola, attiva all'inizio, apre questo tributo e chiede subito le sue merci.",
     payer: 'Dal giocatore',

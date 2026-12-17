@@ -2,6 +2,7 @@ import { desktopEditorAgent } from '@open-northland/client-shell/page/editor-age
 import { downloadPage } from '@open-northland/client-shell/update/outdated';
 import { element, setAttribute, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { type AgentActivity, pageAgentActivity } from '../agent/activity.js';
+import { createExplanation } from '../controls/explanation.js';
 import { noteLine } from '../controls/note.js';
 import { createPopover, type Popover } from '../controls/popover.js';
 import { createTabRow } from '../controls/tab-row.js';
@@ -43,39 +44,16 @@ export interface AgentPanel {
 /** The status shown when the shell answers none: a server that may run and did not say it started. */
 const UNANSWERED: EditorAgentStatus = { enabled: true, port: null, defaultPort: 0, failed: 'notStarted' };
 
-let helpIds = 0;
-
-/** The „?” beside the title and the plain explanation it unfolds: the switch only lets an agent
- *  program connect, it brings no AI of its own. */
-function helpDisclosure(words: EditorMessages['agent']) {
-  helpIds += 1;
-  const text = element('div', 'editor-agent__help');
-  text.id = `editor-agent-help-${helpIds}`;
-  text.append(...words.help.map((line) => noteLine(line, 'editor-agent__help-line')));
-  setHidden(text, true);
-  const button = element('button', 'editor-agent__help-toggle');
-  button.type = 'button';
-  write(button, '?');
-  setAttribute(button, 'aria-label', words.helpButton);
-  setAttribute(button, 'aria-controls', text.id);
-  setAttribute(button, 'aria-expanded', 'false');
-  setTip(button, words.helpButton);
-  return { button, text };
-}
-
 /** The popover's head: its title (beside the switch where there is one) with its „?”, the
  *  explanation it unfolds, the state's line and a warning under it. */
 function panelHead(words: EditorMessages['agent'], replaced: () => void) {
   const head = element('div', 'editor-agent__head');
   const title = element('span', 'editor-agent__title');
   write(title, words.title);
-  const help = helpDisclosure(words);
-  help.button.addEventListener('click', () => {
-    const open = help.text.hidden;
-    setHidden(help.text, !open);
-    setAttribute(help.button, 'aria-expanded', String(open));
-    replaced();
-  });
+  // The switch only lets an agent program connect; it brings no AI of its own.
+  const help = createExplanation(words.helpButton, words.helpButton);
+  help.say(words.help);
+  help.button.addEventListener('click', replaced);
   const summary = noteLine('', 'editor-agent__summary');
   summary.setAttribute('role', 'status');
   const warning = noteLine('', 'editor-agent__warning');
