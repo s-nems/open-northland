@@ -10,8 +10,9 @@ applies.
 
 - No app import: a control that needs a game model, the session or the player's settings takes it
   from its caller or stays in the app's `hud/dom/`.
-- `foundation.css` styles the controls and every HUD window, the mission book included, over the
-  palette in `theme.css`; other stylesheets `@import "@open-northland/ui/theme.css"`. The font
+- `foundation.css` styles the controls, the window chrome they share and the HUD windows written into it,
+  the mission book included, over the palette in `theme.css`. A new window that only the app or the map
+  editor opens keeps its own stylesheet beside its module there. Other stylesheets `@import "@open-northland/ui/theme.css"`. The font
   tokens stay in the app's `src/fonts.css`.
 - `assets/` holds project-owned HUD chrome: the delivered foundation pack that `ui-foundation.ts`
   reads, and the mission book's painted spread `foundation.css` draws.

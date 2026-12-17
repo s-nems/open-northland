@@ -12,9 +12,9 @@ import {
   type ReplayDocument,
   replaySessionOf,
 } from '@open-northland/world/session/save-files/replay';
+import type { MapWorkerBoot } from '@open-northland/world/session/worker/map-world-boot';
 import type { WorkerSession } from '@open-northland/world/session/worker/worker-session';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { MapWorkerBoot } from '../../../src/entries/map/world-inputs.js';
 import {
   bundleTestWorker,
   pumpUntil,

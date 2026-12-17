@@ -58,6 +58,7 @@ import { terrainSceneFor } from '@open-northland/world/game/world/index';
 import { worldLooks } from '@open-northland/world/game/world-looks';
 import { authoredLooks, worldTribes } from '@open-northland/world/game/world-tribes';
 import type { SessionHost } from '@open-northland/world/session/index';
+import type { MapWorldDocuments } from '@open-northland/world/session/worker/map-world-boot';
 import { graphicsShaderWarmup } from '@open-northland/world-view/graphics/shader-warmup';
 import { drawMapLandscape } from '@open-northland/world-view/map-objects/landscape';
 import type { PresentationPack } from '@open-northland/world-view/presentation-pack';
@@ -80,7 +81,6 @@ import { presentationPack } from '../../presentation/pack.js';
 import { HERO_PRESETS } from '../../view/admin-debug/spawn-catalog.js';
 import { worldTokenOf } from '../../view/runtime/save-load/world-names.js';
 import { haltOnRefusedMap } from './refused.js';
-import type { MapWorldDocuments } from './world-inputs.js';
 
 export { type MapRuntime, presentMapWorld } from './present.js';
 

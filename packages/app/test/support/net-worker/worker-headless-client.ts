@@ -9,13 +9,13 @@ import type {
   WireDigest,
 } from '@open-northland/net-protocol';
 import type { CommandEnvelope } from '@open-northland/sim';
+import type { MapWorkerBoot } from '@open-northland/world/session/worker/map-world-boot';
+import { relayedSessionDriver } from '@open-northland/world/session/worker/net-worker-client';
 import type { SessionPort } from '@open-northland/world/session/worker/port';
 import type { FromWorker, WorkerSessionOptions } from '@open-northland/world/session/worker/protocol';
 import { TEST_COMPATIBILITY } from '../../../../net-server/test/support/compatibility.js';
 import type { LinkedClient } from '../../../../net-server/test/support/virtual-network.js';
-import type { MapWorkerBoot } from '../../../src/entries/map/world-inputs.js';
 import { type HostedRelayedWorld, NetworkConnection } from '../../../src/net/connection.js';
-import { relayedSessionDriver } from '../../../src/net/net-worker-client.js';
 import { nodeWorkerPort } from '../session-worker/node-ports.js';
 import type { NetWorkerData } from './node-net-worker.js';
 import type { FromWorkerLink, ToWorkerLink } from './port-link.js';

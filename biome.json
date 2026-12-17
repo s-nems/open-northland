@@ -43,7 +43,12 @@
       "linter": {
         "rules": {
           "correctness": {
-            "noUndeclaredDependencies": { "level": "error", "options": { "devDependencies": false } }
+            "noUndeclaredDependencies": {
+              "level": "error",
+              "options": {
+                "devDependencies": false
+              }
+            }
           }
         }
       }
@@ -261,6 +266,56 @@
                   {
                     "group": ["**/session/**", "!@open-northland/**", "@open-northland/world/session/**"],
                     "message": "A lower layer does not import a higher one: game, then session."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/world/src/game/world/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/session/**", "!@open-northland/**", "@open-northland/world/session/**"],
+                    "message": "A lower layer does not import a higher one: game, then session."
+                  },
+                  {
+                    "group": ["@open-northland/i18n", "@open-northland/i18n/**"],
+                    "message": "World assembly is identical on every peer: interface text differs by player, so take a name or a locale from the caller."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/world/src/session/worker/map-world-boot.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@open-northland/sim": {
+                    "importNames": ["Simulation"],
+                    "message": "The runtime reads the world through SessionHost (packages/world/src/session/); only hosts hold a Simulation."
+                  }
+                },
+                "patterns": [
+                  {
+                    "group": ["@open-northland/i18n", "@open-northland/i18n/**"],
+                    "message": "World assembly is identical on every peer: interface text differs by player, so take a name or a locale from the caller."
                   }
                 ]
               }

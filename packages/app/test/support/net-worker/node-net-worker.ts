@@ -1,6 +1,6 @@
 import { type MessagePort, parentPort, workerData } from 'node:worker_threads';
+import { buildRelayedMapWorld } from '@open-northland/world/session/worker/map-world-boot';
 import { serveRelay } from '@open-northland/world/session/worker/net-serve';
-import { buildRelayedMapWorld } from '../../../src/entries/map/world-inputs.js';
 import { nodeParentPort } from '../session-worker/node-ports.js';
 import { portLinkFactory } from './port-link.js';
 

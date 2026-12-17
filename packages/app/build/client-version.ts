@@ -4,7 +4,8 @@ import { join, relative, resolve } from 'node:path';
 
 import type { Plugin } from 'vite';
 
-const CLIENT_PACKAGES = [
+/** The packages whose sources are the client's multiplayer identity. */
+export const CLIENT_PACKAGES: readonly string[] = [
   'app',
   'platform',
   'i18n',
@@ -20,6 +21,19 @@ const CLIENT_PACKAGES = [
   'lockstep',
   'net-client',
   'net-protocol',
+];
+
+/** Packages the client bundles whose sources stay out of the identity, so that editing them keeps the dev
+ *  server running. Only a package whose changes cannot alter a simulated match belongs here. */
+export const PACKAGES_OUTSIDE_IDENTITY: readonly string[] = [
+  'art-contracts',
+  'audio',
+  'editor',
+  'editor-agent',
+  'formats',
+  'map-import',
+  'ownership',
+  'render',
 ];
 
 export function clientBuildIdentity(root: string): string {

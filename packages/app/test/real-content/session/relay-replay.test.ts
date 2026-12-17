@@ -19,6 +19,11 @@ import {
   replayDocumentTextOf,
   replaySessionOf,
 } from '@open-northland/world/session/save-files/replay';
+import {
+  buildMapWorkerWorld,
+  buildRelayedMapWorld,
+  type MapWorkerBoot,
+} from '@open-northland/world/session/worker/map-world-boot';
 import type { WorkerSessionOptions } from '@open-northland/world/session/worker/protocol';
 import type { ReplaySource } from '@open-northland/world/session/worker/serve';
 import { describe, expect, it } from 'vitest';
@@ -30,11 +35,6 @@ import {
   VirtualNetwork,
 } from '../../../../net-server/test/support/virtual-network.js';
 import { authoredVacantMode, vacantOffers } from '../../../src/entries/main-menu/lobby/roster-state.js';
-import {
-  buildMapWorkerWorld,
-  buildRelayedMapWorld,
-  type MapWorkerBoot,
-} from '../../../src/entries/map/world-inputs.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
 import { realLoweredScript, realMapPath, realMapScript } from '../real-map-world.js';
 

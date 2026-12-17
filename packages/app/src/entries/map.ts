@@ -23,6 +23,7 @@ import {
   replayRefusalOn,
   replaySessionOf,
 } from '@open-northland/world/session/save-files/replay';
+import type { MapWorkerBoot, MapWorldDocuments } from '@open-northland/world/session/worker/map-world-boot';
 import { endpointPort } from '@open-northland/world/session/worker/port';
 import { startWorkerSession, type WorkerSession } from '@open-northland/world/session/worker/worker-session';
 import { haltOnFailedRestore, haltOnUnknownSubMap } from '@open-northland/world-view/runtime/world/halt';
@@ -30,7 +31,6 @@ import { type StagedSession, takeStagedSession } from '../view/runtime/save-load
 import { worldTokenOf } from '../view/runtime/save-load/world-names.js';
 import { assembleMapWorld, type HostedMapWorld, presentMapWorld } from './map/boot.js';
 import { workerReports } from './map/worker-reports.js';
-import type { MapWorkerBoot, MapWorldDocuments } from './map/world-inputs.js';
 
 export { MAP_BOOT_PHASES, RELAYED_MAP_BOOT_PHASES } from './map/boot.js';
 

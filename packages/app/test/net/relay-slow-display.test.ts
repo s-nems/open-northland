@@ -3,12 +3,15 @@ import { type GameSession, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { type RoomSeatSetup, type RoomSettings, TICKS_PER_SECOND } from '@open-northland/net-protocol';
 import { MIN_GOVERNED_SPEED, Relay } from '@open-northland/net-server';
 import { serializeSaveGame } from '@open-northland/sim';
+import {
+  buildRelayedMapWorld,
+  type MapWorkerBoot,
+} from '@open-northland/world/session/worker/map-world-boot';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { HeadlessClient } from '../../../net-server/test/support/headless-client.js';
 import type { Stage } from '../../../net-server/test/support/session-run.js';
 import { VirtualClock, VirtualNetwork } from '../../../net-server/test/support/virtual-network.js';
 import { canonicalEntities } from '../../../world/test/support/session-worker/canonical-entities.js';
-import { buildRelayedMapWorld, type MapWorkerBoot } from '../../src/entries/map/world-inputs.js';
 import { assemblePacedRoom, PacedStage } from '../support/net-worker/paced-stage.js';
 import { WorkerHeadlessClient } from '../support/net-worker/worker-headless-client.js';
 import { bundleTestWorker } from '../support/session-worker/start-worker.js';

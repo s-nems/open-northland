@@ -12,6 +12,7 @@ const WORLD_SETUP_SRC = [
   '../../content/src/map/strings.ts',
   '../../content/src/map/tutorial.ts',
   '../../world/src/game',
+  '../../world/src/session/worker/map-world-boot.ts',
 ].map((path) => fileURLToPath(new URL(path, import.meta.url)));
 
 /** A new match's seed is drawn once outside the sim and carried in the session, so its world replays. */

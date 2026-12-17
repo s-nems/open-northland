@@ -2,15 +2,15 @@ import { MessageChannel } from 'node:worker_threads';
 import { DISPUTE_WINDOW_TICKS } from '@open-northland/net-client';
 import { DESCRIPTOR_WORLD, MAX_SPEED, PROTOCOL_VERSION, TICK_MS } from '@open-northland/net-protocol';
 import { LAG_BEHIND_MS, SLOW_GRACE_MS } from '@open-northland/net-server';
+import { relayedSessionDriver } from '@open-northland/world/session/worker/net-worker-client';
 import { afterEach, expect, it } from 'vitest';
-import { relayedSessionDriver } from '../../src/net/net-worker-client.js';
 import {
   inProcessConnection,
   SANDBOX_SESSION,
   settles,
   testLink,
   until,
-} from '../support/net-worker/in-process-relay.js';
+} from '../../support/net-worker/in-process-relay.js';
 
 const FRAMES = 5;
 const DISPUTED_TICK = 3;

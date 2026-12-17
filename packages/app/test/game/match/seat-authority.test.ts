@@ -3,9 +3,9 @@ import type { RoomSeatView } from '@open-northland/net-protocol';
 import { exportSaveGame, serializeSaveGame } from '@open-northland/sim';
 import { assertMapRoomSeats } from '@open-northland/world/game/match/session-roster';
 import { mapSession } from '@open-northland/world/game/match/session-url';
+import { buildRelayedMapWorld } from '@open-northland/world/session/worker/map-world-boot';
 import { expect, it } from 'vitest';
 import { loweredScript } from '../../../../world/test/support/lowered-script.js';
-import { buildRelayedMapWorld } from '../../../src/entries/map/world-inputs.js';
 
 const script = loweredScript({
   players: [0, 1, 2].map((player) => ({

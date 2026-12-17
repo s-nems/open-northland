@@ -5,8 +5,8 @@ import {
   buildMapWorldFromInputs,
   type MapWorldInputs,
 } from '@open-northland/world/game/world/map-world-inputs';
+import type { MapWorkerBoot } from '@open-northland/world/session/worker/map-world-boot';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { MapWorkerBoot } from '../../../src/entries/map/world-inputs.js';
 import {
   bundleTestWorker,
   pumpUntil,

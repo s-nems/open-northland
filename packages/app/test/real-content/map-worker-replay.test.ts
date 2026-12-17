@@ -4,10 +4,10 @@ import { CLIENT_BUILD, GAME_VERSION } from '@open-northland/platform/build-versi
 import { exportSaveGame, type Simulation, serializeSaveGame } from '@open-northland/sim';
 import type { MapWorldInputs } from '@open-northland/world/game/world/map-world-inputs';
 import { replayDocumentTextOf } from '@open-northland/world/session/save-files/replay';
+import { buildMapWorkerWorld, type MapWorkerBoot } from '@open-northland/world/session/worker/map-world-boot';
 import type { WorkerSessionOptions } from '@open-northland/world/session/worker/protocol';
 import { describe, expect, it } from 'vitest';
 import { benchSession } from '../../bench/map-world.js';
-import { buildMapWorkerWorld, type MapWorkerBoot } from '../../src/entries/map/world-inputs.js';
 import { hasRealIr } from './helpers.js';
 import { realMapWorldInputs } from './real-map-world.js';
 

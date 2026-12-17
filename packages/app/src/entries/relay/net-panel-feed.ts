@@ -10,6 +10,7 @@ import {
   type WaitedMember,
 } from '@open-northland/net-protocol';
 import type { LinkReport } from '@open-northland/world/session/worker/net-protocol';
+import type { KickTally, RelayClientMirror } from '@open-northland/world/session/worker/net-worker-client';
 import type {
   NetChatLine,
   NetClockModel,
@@ -22,7 +23,6 @@ import type {
   NetPlayerStatus,
   SpeedSample,
 } from '../../hud/network/model.js';
-import type { KickTally, RelayClientMirror } from '../../net/net-worker-client.js';
 import { seatColorOf } from '../../net/nick-color.js';
 import { relayCloseText } from '../../net/relay-reason.js';
 import type { NetReadout } from '../../view/net/readout.js';

@@ -7,12 +7,12 @@ import {
   REPLAY_FORMAT_VERSION,
   REPLAY_KIND,
 } from '@open-northland/world/session/save-files/replay';
+import type { MapWorkerBoot } from '@open-northland/world/session/worker/map-world-boot';
 import { serveRelay } from '@open-northland/world/session/worker/net-serve';
+import { relayedSessionDriver } from '@open-northland/world/session/worker/net-worker-client';
 import type { RelayedWorldBuilder } from '@open-northland/world/session/worker/net-world-port';
 import { afterEach, expect, it } from 'vitest';
-import type { MapWorkerBoot } from '../../../src/entries/map/world-inputs.js';
 import { type HostedRelayedWorld, NetworkConnection } from '../../../src/net/connection.js';
-import { relayedSessionDriver } from '../../../src/net/net-worker-client.js';
 import { createSceneSim, SCENES } from '../../../src/scenes/index.js';
 import { SANDBOX_SESSION, testLink, until } from '../../support/net-worker/in-process-relay.js';
 import { nodeParentPort } from '../../support/session-worker/node-ports.js';

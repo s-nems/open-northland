@@ -14,6 +14,12 @@ formats they write (`session/save-files/`), and the diagnostics a worker records
   `@open-northland/world-view` or the app: no DOM control, page or route lives here, so the sim and
   relay workers stay free of them.
 - `game/` is below `session/`: `biome.json` refuses an import of `session/` from `game/`.
+- `game/world/` and `session/worker/map-world-boot.ts` assemble what every peer must build alike:
+  `biome.json` refuses interface text there, which differs by player, and the app's
+  `test/world-setup-hygiene.test.ts` refuses a clock or a random draw.
+- Both ends of the sim worker's messages live in `session/worker/`. Of the relay worker, the protocol,
+  the worker's end and the page's mirror of the client state live there; the connection that posts and
+  handles its messages stays in the app's `net/`, because it reports through the page.
 - Exports resolve as `@open-northland/platform`'s do: `src/` for Vite and Vitest, `dist/` under
   `node`.
 

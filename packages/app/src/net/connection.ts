@@ -5,6 +5,7 @@ import type { DisputeRecord, TickDigest } from '@open-northland/net-client';
 import type { ClosingCode, PlayerFlag, RelayReason, ServerMessage } from '@open-northland/net-protocol';
 import { diag } from '@open-northland/platform/log';
 import type { MapWorldPlacements } from '@open-northland/world/game/world/map-world-inputs';
+import type { MapWorkerBoot } from '@open-northland/world/session/worker/map-world-boot';
 import {
   type FromNetWorker,
   failureFromWire,
@@ -16,6 +17,7 @@ import {
   type RestoredHeader,
   type ToNetWorker,
 } from '@open-northland/world/session/worker/net-protocol';
+import { RelayClientMirror } from '@open-northland/world/session/worker/net-worker-client';
 import { endpointPort, type SessionPort } from '@open-northland/world/session/worker/port';
 import {
   errorFromWire,
@@ -24,8 +26,6 @@ import {
 } from '@open-northland/world/session/worker/protocol';
 import type { WorkerReports, WorkerSession } from '@open-northland/world/session/worker/worker-session';
 import { workerReports } from '../entries/map/worker-reports.js';
-import type { MapWorkerBoot } from '../entries/map/world-inputs.js';
-import { RelayClientMirror } from './net-worker-client.js';
 import { type RejoinOutcome, rejoinProbe } from './rejoin.js';
 import { rejoinRefusalText } from './relay-reason.js';
 import { RelayedWorlds, WorldNotAdoptedError } from './relayed-worlds.js';

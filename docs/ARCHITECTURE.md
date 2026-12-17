@@ -20,6 +20,17 @@ asset-pipeline -> generated content -> app / desktop
                                                 render / audio / HUD
 ```
 
+The client's packages build on each other in this order, each on any to its left:
+
+```text
+platform, i18n -> ui, content -> world -> client-shell -> world-view -> editor-ui, app
+```
+
+`ui` and `content` do not import each other, nor do `platform` and `i18n`; `app` starts the editor.
+Code only the game or only the map editor uses stays in `app` or `editor-ui`, with or without a page.
+Code they share goes to the leftmost package that can hold it: what runs without a page to `world`,
+what any page needs to `client-shell`, what belongs to a world's screen to `world-view`.
+
 - `packages/sim` owns mutable world state and game rules. It has no browser, file-system, or
   renderer dependency.
 - `packages/data` owns the validated content schemas and loaders.

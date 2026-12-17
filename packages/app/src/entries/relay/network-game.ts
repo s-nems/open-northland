@@ -13,12 +13,16 @@ import { menuSearch } from '@open-northland/platform/url-params';
 import { serializeSaveGame } from '@open-northland/sim';
 import { currentDiagGameSession, setDiagGameSession } from '@open-northland/world/diag/session';
 import type { LinkReport } from '@open-northland/world/session/worker/net-protocol';
+import {
+  deliveredMatchEnd,
+  inputDelayMs,
+  relayedSessionDriver,
+} from '@open-northland/world/session/worker/net-worker-client';
 import type { NetPanelSource } from '../../hud/network/model.js';
 import { desyncNotice } from '../../hud/network/text.js';
 import { swapToEntry } from '../../launch.js';
 import type { NetWorldPort, RelayedWorldHosting } from '../../net/connection.js';
 import type { NetworkHandover } from '../../net/handover.js';
-import { deliveredMatchEnd, inputDelayMs, relayedSessionDriver } from '../../net/net-worker-client.js';
 import {
   ownDepartureText,
   relayCloseText,

@@ -9,7 +9,7 @@ import { base64ToBytes } from '@open-northland/data';
 import { createSavedSessionMetadata } from '@open-northland/lockstep';
 import { encodeSnapshot } from '@open-northland/net-client';
 import { components, exportSaveGame, SnapshotMirror, serializeSaveGame } from '@open-northland/sim';
-import { buildRelayedMapWorld } from '../../src/entries/map/world-inputs.js';
+import { buildRelayedMapWorld } from '@open-northland/world/session/worker/map-world-boot';
 import { calibrationMs, loadPerCpu } from '../environment.js';
 import { type SeatCensus, seatCensus } from './client-probe.js';
 import { type ComputerDifficulty, integerArg } from './config.js';

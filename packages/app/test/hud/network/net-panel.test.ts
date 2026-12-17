@@ -1,11 +1,11 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { SessionDriver } from '@open-northland/lockstep';
 import { TICK_MS } from '@open-northland/net-protocol';
+import { inputDelayMs, runningSpeed } from '@open-northland/world/session/worker/net-worker-client';
 import { describe, expect, it } from 'vitest';
 import type { NetClockModel, NetPlayerRow } from '../../../src/hud/network/model.js';
 import { SPARKLINE_H, SPARKLINE_W, sparklineGeometry } from '../../../src/hud/network/sparkline.js';
 import { formatRoomSpeed, ownStateText, slowedText, speedBarLook } from '../../../src/hud/network/text.js';
-import { inputDelayMs, runningSpeed } from '../../../src/net/net-worker-client.js';
 import { createNetPanelPreview, stillWhileHeld } from '../../../src/view/net/panel-preview.js';
 
 const REQUESTED_SPEED = 3;

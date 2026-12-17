@@ -1,8 +1,8 @@
 import type { SaveGame, Simulation } from '@open-northland/sim';
 import { servedOverLoopback } from '@open-northland/world/session/worker/loopback';
+import { buildMapWorkerWorld, type MapWorkerBoot } from '@open-northland/world/session/worker/map-world-boot';
 import type { WorkerSessionOptions } from '@open-northland/world/session/worker/protocol';
 import type { HostedBuild } from '@open-northland/world/session/worker/serve';
-import { buildMapWorkerWorld, type MapWorkerBoot } from '../../../src/entries/map/world-inputs.js';
 import { createSceneSim, restoreSceneSim, SCENES } from '../../../src/scenes/index.js';
 
 /** A tick that throws, before or after its writes, or blocks the worker, when the sim steps into it. */

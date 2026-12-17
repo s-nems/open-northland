@@ -10,6 +10,7 @@ import type { GameSession } from '@open-northland/lockstep';
 import { decodeSnapshot, prepareInitialSave } from '@open-northland/net-client';
 import { type RoomSettings, TICK_MS } from '@open-northland/net-protocol';
 import { type SaveGame, type Simulation, serializeSaveGame } from '@open-northland/sim';
+import { buildRelayedMapWorld } from '@open-northland/world/session/worker/map-world-boot';
 import { TEST_COMPATIBILITY } from '../../../net-server/test/support/compatibility.js';
 import { HeadlessClient } from '../../../net-server/test/support/headless-client.js';
 import {
@@ -25,7 +26,6 @@ import {
   VirtualClock,
   VirtualNetwork,
 } from '../../../net-server/test/support/virtual-network.js';
-import { buildRelayedMapWorld } from '../../src/entries/map/world-inputs.js';
 import { calibrationMs, loadPerCpu } from '../environment.js';
 import { ClientProbe } from './client-probe.js';
 import type { ChaosEvent, LabConfig } from './config.js';

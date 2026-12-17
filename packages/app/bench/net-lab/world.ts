@@ -9,6 +9,7 @@ import { mapLobbySlots } from '@open-northland/data';
 import { type GameSession, OBSERVER_SEAT, type SessionSeat } from '@open-northland/lockstep';
 import type { RoomSeatSetup, RoomSettings } from '@open-northland/net-protocol';
 import type { SaveGame } from '@open-northland/sim';
+import type { MapWorkerBoot } from '@open-northland/world/session/worker/map-world-boot';
 import { initialLobbyOptions, lobbyRules } from '../../src/entries/main-menu/lobby/model.js';
 import {
   authoredVacantMode,
@@ -17,7 +18,6 @@ import {
   vacantOffers,
 } from '../../src/entries/main-menu/lobby/roster-state.js';
 import { restoreSavedSeats, savedRoster } from '../../src/entries/main-menu/network/saved-roster.js';
-import type { MapWorkerBoot } from '../../src/entries/map/world-inputs.js';
 import { loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../../test/real-content/helpers.js';
 import { realLoweredScript, realMapScript } from '../../test/real-content/real-map-world.js';
 import type { ComputerDifficulty } from './config.js';

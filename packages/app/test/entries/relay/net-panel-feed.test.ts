@@ -14,6 +14,7 @@ import {
 } from '@open-northland/net-protocol';
 import { KICK_COUNTDOWN_MS, LAG_BEHIND_MS, SILENT_AFTER_MS } from '@open-northland/net-server';
 import type { RelayFacts } from '@open-northland/world/session/worker/net-protocol';
+import { RelayClientMirror } from '@open-northland/world/session/worker/net-worker-client';
 import { describe, expect, it } from 'vitest';
 import { mountNetHud } from '../../../src/entries/relay/net-hud.js';
 import {
@@ -23,7 +24,6 @@ import {
   unseenHistory,
 } from '../../../src/entries/relay/net-panel-feed.js';
 import { KICK_COUNTDOWN_MS as SHOWN_KICK_COUNTDOWN_MS } from '../../../src/hud/network/model.js';
-import { RelayClientMirror } from '../../../src/net/net-worker-client.js';
 import type { NetReadout } from '../../../src/view/net/readout.js';
 
 const REQUESTED_SPEED = 3;
