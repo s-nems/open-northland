@@ -423,18 +423,31 @@ export const texts = {
     roomLabel: 'Rozmiar mapy wysyłanej w pokoju',
     roomNote:
       'Tyle pokój wysyła graczowi, który nie ma mapy; ponad limit wysyła same dokumenty, bez obrazów i nagrań.',
-    drop: 'Przeciągnij tu pliki albo',
     add: 'Dodaj plik',
-    rights:
-      'Dodawaj tylko nagrania i filmy własne albo na wolnej licencji, która pozwala je udostępniać (na przykład CC0 albo CC BY). Nigdy muzyki, dźwięków ani filmów, do których prawa ma ktoś inny.',
-    caps: {
-      picture: 'Obraz: najwyżej {size} MiB i {side} px z każdej strony; większy edytor zmniejszy.',
-      recording:
-        'Nagranie: lektor najwyżej około {minutes} minuty, muzyka około {musicMinutes} minuty, po konwersji do Ogg Opus najwyżej {size} MiB. Edytor wyrównuje jego głośność.',
-      minimap: 'Minimapy nie dodajesz: edytor robi ją z terenu.',
+    help: {
+      button: 'Jakie pliki mogę dodać?',
+      drop: 'Pliki możesz też przeciągnąć na ten panel.',
+      picture: {
+        name: 'Obraz',
+        text: 'PNG, JPG, GIF, BMP, WEBP. Większy niż {side} px edytor zmniejszy. Limit {size} MiB.',
+      },
+      recording: {
+        name: 'Nagranie',
+        text: 'WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM. Lektor do około {minutes} min, muzyka do około {musicMinutes} min.',
+      },
+      film: {
+        name: 'Film',
+        text: 'MP4, MOV, MKV, WEBM. Edytor zmniejszy go do {width} × {height} px i najwyżej {size} MiB; im dłuższy film, tym niższa jakość.',
+      },
+      subtitles: {
+        name: 'Napisy',
+        text: 'SRT, VTT. Dodasz je przy filmie na liście.',
+      },
+      rights: {
+        name: 'Prawa',
+        text: 'Tylko nagrania i filmy własne albo na wolnej licencji (na przykład CC0, CC BY).',
+      },
     },
-    supported:
-      'Obsługiwane pliki: obraz PNG, JPG, GIF, BMP, WEBP; nagranie WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM; film MP4, MOV, MKV, WEBM. Napisy (SRT, VTT) dodajesz w wierszu ich filmu.',
     dismiss: 'Rozumiem',
     empty: {
       title: 'Ta mapa nie ma jeszcze plików',
@@ -575,8 +588,6 @@ export const texts = {
       budget: 'Filmy: {used} z {max}',
       budgetLabel: 'Miejsce zajęte przez filmy mapy',
       budgetTip: 'Filmy mają własne miejsce obok pozostałych plików. Ponad limit gra nie wczyta mapy.',
-      budgetNote: 'Filmy nie liczą się do limitu pozostałych plików.',
-      caps: 'Film: MP4, MOV, MKV albo WEBM. Edytor zmniejszy go najwyżej do {width} × {height} px i zapisze jako WebM, najwyżej {size} MiB; dłuższy film dostanie niższą jakość. Głośność dźwięku wyrówna jak w muzyce.',
       waiting: 'Czeka na konwersję…',
       progress: '{step}… {percent} %',
       steps: {

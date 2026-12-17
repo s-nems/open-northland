@@ -182,6 +182,9 @@
   font-size: 13px;
   line-height: 1.4;
 }
+.on-hud .editor-explain__line b {
+  color: var(--bronze-hi);
+}
 .on-hud .editor-form__label .editor-explain__toggle {
   margin-left: 6px;
 }

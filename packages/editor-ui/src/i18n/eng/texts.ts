@@ -426,18 +426,31 @@ export const texts = {
     roomLabel: 'Size of the map a room sends',
     roomNote:
       'What a room sends a player who does not have the map; past the limit it sends the documents alone, without pictures and recordings.',
-    drop: 'Drop files here or',
     add: 'Add file',
-    rights:
-      "Add only recordings and videos you made yourself or ones under a free licence that allows sharing (for example CC0 or CC BY), never music, sounds or videos under someone else's copyright.",
-    caps: {
-      picture: 'A picture: at most {size} MiB and {side} px a side; a larger one is scaled down.',
-      recording:
-        'A recording: a voice of about {minutes} minutes at most, music of about {musicMinutes} minutes, at most {size} MiB after conversion to Ogg Opus. The editor levels its loudness.',
-      minimap: 'The minimap is never uploaded: the editor makes it from the terrain.',
+    help: {
+      button: 'Which files can I add?',
+      drop: 'You can also drop files onto this panel.',
+      picture: {
+        name: 'Picture',
+        text: 'PNG, JPG, GIF, BMP, WEBP. The editor scales down one over {side} px. Limit {size} MiB.',
+      },
+      recording: {
+        name: 'Recording',
+        text: 'WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM. A voice up to about {minutes} min, music up to about {musicMinutes} min.',
+      },
+      film: {
+        name: 'Video',
+        text: 'MP4, MOV, MKV, WEBM. The editor brings it down to {width} × {height} px and at most {size} MiB; the longer the video, the lower its quality.',
+      },
+      subtitles: {
+        name: 'Subtitles',
+        text: 'SRT, VTT. Add them beside their video in the list.',
+      },
+      rights: {
+        name: 'Rights',
+        text: 'Only recordings and videos of your own or under a free licence (for example CC0, CC BY).',
+      },
     },
-    supported:
-      'Supported files: picture PNG, JPG, GIF, BMP, WEBP; recording WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM; video MP4, MOV, MKV, WEBM. Subtitles (SRT, VTT) go on the row of their video.',
     dismiss: 'Got it',
     empty: {
       title: 'This map has no files yet',
@@ -569,8 +582,6 @@ export const texts = {
       budgetLabel: "Space the map's videos take",
       budgetTip:
         'Videos have room of their own beside the other files. Past it the game does not load the map.',
-      budgetNote: "Videos do not count towards the other files' limit.",
-      caps: 'A video: MP4, MOV, MKV or WEBM. The editor makes it at most {width} × {height} px and saves it as WebM of at most {size} MiB; longer videos get a lower quality. The editor levels their sound as it does music.',
       waiting: 'Waiting to convert…',
       progress: '{step}… {percent} %',
       steps: {

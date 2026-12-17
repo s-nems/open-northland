@@ -4,6 +4,7 @@
   :is(
     .editor-files__converting,
     .editor-files__budget,
+    .editor-files__budget .editor-note,
     .editor-files__error,
     .editor-files__empty,
     .editor-files__table,
@@ -52,35 +53,18 @@
   background: repeating-linear-gradient(135deg, #d9574a 0 8px, #9c2a1c 8px 16px);
 }
 
-/* ---------- the drop area and the refusal ---------- */
-.on-hud .editor-files__drop {
-  display: grid;
-  gap: 8px;
-  padding: 14px 16px;
-  border: 2px dashed #fff7;
-  border-radius: 4px;
-  background: #0003;
-}
-.on-hud .editor-files__drop[data-over="true"] {
-  border-color: var(--bronze-hi);
+/* ---------- adding files and the refusal ---------- */
+.on-hud .editor-files[data-over="true"] {
+  outline: 2px dashed var(--bronze-hi);
+  outline-offset: -6px;
   background: #efd28f22;
 }
-.on-hud .editor-files__droplead {
+.on-hud .editor-files__lead {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   color: var(--text-hi);
-}
-.on-hud .editor-files__caps {
-  margin: 0;
-  padding-left: 18px;
-  color: var(--text);
-  font-size: 13px;
-  line-height: 1.45;
-}
-.on-hud .editor-files__supported {
-  margin: 0;
 }
 .on-hud .editor-files__error {
   display: flex;

@@ -54,7 +54,7 @@ export interface PageFileUse {
   readonly language: Language | null;
 }
 
-/** Where a refusal shows: in the list under the drop area, beside the slot of its place, or under the
+/** Where a refusal shows: in the list under „Dodaj plik”, beside the slot of its place, or under the
  *  row of the file a replacement was for. */
 export type RefusalAnchor =
   | { readonly kind: 'list' }

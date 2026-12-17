@@ -438,18 +438,31 @@ export const texts = {
     roomLabel: 'Dimensione della mappa inviata da una stanza',
     roomNote:
       'Tanto invia la stanza a un giocatore che non ha la mappa; oltre il limite invia solo i documenti, senza immagini e registrazioni.',
-    drop: 'Trascina qui i file oppure',
     add: 'Aggiungi file',
-    rights:
-      'Aggiungi solo registrazioni e video fatti da te o con una licenza libera che ne permetta la condivisione (per esempio CC0 o CC BY), mai musica, suoni o video i cui diritti sono di qualcun altro.',
-    caps: {
-      picture: "Un'immagine: al massimo {size} MiB e {side} px per lato; una più grande viene ridotta.",
-      recording:
-        "Una registrazione: una voce di circa {minutes} minuti al massimo, musica di circa {musicMinutes} minuti, al massimo {size} MiB dopo la conversione in Ogg Opus. L'editor ne livella il volume.",
-      minimap: "La minimappa non si carica mai: l'editor la crea dal terreno.",
+    help: {
+      button: 'Quali file posso aggiungere?',
+      drop: 'Puoi anche trascinare i file su questo pannello.',
+      picture: {
+        name: 'Immagine',
+        text: "PNG, JPG, GIF, BMP, WEBP. L'editor riduce quelle oltre {side} px. Limite {size} MiB.",
+      },
+      recording: {
+        name: 'Registrazione',
+        text: 'WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM. Voce fino a circa {minutes} min, musica fino a circa {musicMinutes} min.',
+      },
+      film: {
+        name: 'Video',
+        text: "MP4, MOV, MKV, WEBM. L'editor lo porta a {width} × {height} px e al massimo {size} MiB; più il video è lungo, più la qualità è bassa.",
+      },
+      subtitles: {
+        name: 'Sottotitoli',
+        text: 'SRT, VTT. Si aggiungono accanto al loro video nella lista.',
+      },
+      rights: {
+        name: 'Diritti',
+        text: 'Solo registrazioni e video tuoi o con una licenza libera (per esempio CC0, CC BY).',
+      },
     },
-    supported:
-      'File supportati: immagine PNG, JPG, GIF, BMP, WEBP; registrazione WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM; video MP4, MOV, MKV, WEBM. I sottotitoli (SRT, VTT) vanno nella riga del loro video.',
     dismiss: 'Ho capito',
     empty: {
       title: 'Questa mappa non ha ancora file',
@@ -586,8 +599,6 @@ export const texts = {
       budgetLabel: 'Spazio occupato dai video della mappa',
       budgetTip:
         'I video hanno uno spazio tutto loro accanto agli altri file. Oltre il limite il gioco non carica la mappa.',
-      budgetNote: 'I video non contano nel limite degli altri file.',
-      caps: "Un video: MP4, MOV, MKV o WEBM. L'editor lo porta al massimo a {width} × {height} px e lo salva come WebM di al massimo {size} MiB; i video più lunghi hanno una qualità più bassa. Ne livella il suono come fa con la musica.",
       waiting: 'In attesa della conversione…',
       progress: '{step}… {percent} %',
       steps: {

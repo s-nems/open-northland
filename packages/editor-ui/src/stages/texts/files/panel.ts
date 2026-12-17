@@ -446,7 +446,6 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       caps: {
         picture: ASSET_MAX_BYTES['image/png'],
         side: MAX_PICTURE_SIDE,
-        recording: ASSET_MAX_BYTES['audio/ogg'],
         film: ASSET_MAX_BYTES['video/webm'],
         filmSides: { width: MAX_FILM_WIDTH, height: MAX_FILM_HEIGHT },
       },

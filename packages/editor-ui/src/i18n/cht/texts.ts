@@ -387,18 +387,31 @@ export const texts = {
     roomMissing: '缺少檔案「{name}」：房間將傳送不含圖片和錄音的地圖。',
     roomLabel: '房間傳送的地圖大小',
     roomNote: '房間會把這麼多內容傳送給沒有這張地圖的玩家；超出上限時只發送文件，不含圖片和錄音。',
-    drop: '把檔案拖到這裡，或',
     add: '新增檔案',
-    rights:
-      '只加入你自己製作的錄音和影片，或採用允許分享的自由授權（例如 CC0 或 CC BY）的錄音和影片，絕不加入他人擁有版權的音樂、音效或影片。',
-    caps: {
-      picture: '圖片：最大 {size} MiB，每邊最多 {side} px；更大的會被縮小。',
-      recording:
-        '錄音：旁白最長約 {minutes} 分鐘，音樂約 {musicMinutes} 分鐘，轉換為 Ogg Opus 後最大 {size} MiB。編輯器會統一其響度。',
-      minimap: '小地圖無需上傳：編輯器根據地形產生。',
+    help: {
+      button: '可以新增哪些檔案？',
+      drop: '也可以把檔案拖到這個面板上。',
+      picture: {
+        name: '圖片',
+        text: 'PNG、JPG、GIF、BMP、WEBP。超過 {side} px 的會被編輯器縮小。上限 {size} MiB。',
+      },
+      recording: {
+        name: '錄音',
+        text: 'WAV、MP3、M4A、FLAC、OGG、OPUS、WEBM。旁白最長約 {minutes} 分鐘，音樂最長約 {musicMinutes} 分鐘。',
+      },
+      film: {
+        name: '影片',
+        text: 'MP4、MOV、MKV、WEBM。編輯器會把它縮小到 {width} × {height} px、最大 {size} MiB；影片越長，畫質越低。',
+      },
+      subtitles: {
+        name: '字幕',
+        text: 'SRT、VTT。在清單中對應影片旁新增。',
+      },
+      rights: {
+        name: '版權',
+        text: '只加入自己製作的或採用自由授權（例如 CC0、CC BY）的錄音和影片。',
+      },
     },
-    supported:
-      '支援的檔案：圖片 PNG、JPG、GIF、BMP、WEBP；錄音 WAV、MP3、M4A、FLAC、OGG、OPUS、WEBM；影片 MP4、MOV、MKV、WEBM。字幕（SRT、VTT）在對應影片的那一列中新增。',
     dismiss: '知道了',
     empty: {
       title: '這張地圖還沒有檔案',
@@ -523,8 +536,6 @@ export const texts = {
       budget: '影片：{used} / {max}',
       budgetLabel: '地圖影片佔用的空間',
       budgetTip: '影片在其他檔案之外有自己的空間。超出後遊戲不會載入這張地圖。',
-      budgetNote: '影片不計入其他檔案的限額。',
-      caps: '影片：MP4、MOV、MKV 或 WEBM。編輯器會把它縮小到最大 {width} × {height} px，並儲存為最大 {size} MiB 的 WebM；影片越長，畫質越低。編輯器會像處理音樂一樣統一它的響度。',
       waiting: '等待轉換…',
       progress: '{step}… {percent} %',
       steps: {

@@ -423,18 +423,31 @@ export const texts = {
     roomLabel: 'Größe der Karte, die ein Raum sendet',
     roomNote:
       'So viel sendet ein Raum einem Spieler, der die Karte nicht hat; über dem Limit sendet er nur die Dokumente, ohne Bilder und Aufnahmen.',
-    drop: 'Dateien hierher ziehen oder',
     add: 'Datei hinzufügen',
-    rights:
-      'Füge nur eigene Aufnahmen und Videos hinzu oder solche unter einer freien Lizenz, die das Teilen erlaubt (zum Beispiel CC0 oder CC BY), niemals Musik, Geräusche oder Videos, an denen jemand anderes die Rechte hält.',
-    caps: {
-      picture: 'Ein Bild: höchstens {size} MiB und {side} px je Seite; ein größeres wird verkleinert.',
-      recording:
-        'Eine Aufnahme: Sprache höchstens etwa {minutes} Minuten, Musik etwa {musicMinutes} Minuten, nach der Umwandlung in Ogg Opus höchstens {size} MiB. Der Editor gleicht ihre Lautstärke an.',
-      minimap: 'Die Minikarte lädst du nie hoch: Der Editor macht sie aus dem Gelände.',
+    help: {
+      button: 'Welche Dateien kann ich hinzufügen?',
+      drop: 'Du kannst Dateien auch auf dieses Feld ziehen.',
+      picture: {
+        name: 'Bild',
+        text: 'PNG, JPG, GIF, BMP, WEBP. Ein Bild über {side} px verkleinert der Editor. Limit {size} MiB.',
+      },
+      recording: {
+        name: 'Aufnahme',
+        text: 'WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM. Sprache bis etwa {minutes} Min., Musik bis etwa {musicMinutes} Min.',
+      },
+      film: {
+        name: 'Video',
+        text: 'MP4, MOV, MKV, WEBM. Der Editor bringt es auf {width} × {height} px und höchstens {size} MiB; je länger das Video, desto geringer die Qualität.',
+      },
+      subtitles: {
+        name: 'Untertitel',
+        text: 'SRT, VTT. Du fügst sie in der Liste bei ihrem Video hinzu.',
+      },
+      rights: {
+        name: 'Rechte',
+        text: 'Nur eigene Aufnahmen und Videos oder solche unter einer freien Lizenz (zum Beispiel CC0, CC BY).',
+      },
     },
-    supported:
-      'Unterstützte Dateien: Bild PNG, JPG, GIF, BMP, WEBP; Aufnahme WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM; Video MP4, MOV, MKV, WEBM. Untertitel (SRT, VTT) fügst du in der Zeile ihres Videos hinzu.',
     dismiss: 'Verstanden',
     empty: {
       title: 'Diese Karte hat noch keine Dateien',
@@ -570,8 +583,6 @@ export const texts = {
       budgetLabel: 'Platz, den die Videos der Karte belegen',
       budgetTip:
         'Videos haben neben den anderen Dateien eigenen Platz. Darüber lädt das Spiel die Karte nicht.',
-      budgetNote: 'Videos zählen nicht zum Limit der anderen Dateien.',
-      caps: 'Ein Video: MP4, MOV, MKV oder WEBM. Der Editor bringt es auf höchstens {width} × {height} px und speichert es als WebM mit höchstens {size} MiB; längere Videos bekommen eine geringere Qualität. Die Lautstärke gleicht er wie bei Musik an.',
       waiting: 'Wartet auf die Umwandlung…',
       progress: '{step}… {percent} %',
       steps: {

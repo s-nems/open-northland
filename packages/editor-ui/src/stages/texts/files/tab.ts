@@ -15,6 +15,7 @@ import {
   write,
 } from '@open-northland/ui/parts/dom';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
+import { createExplanation } from '../../../controls/explanation.js';
 import { createFlash } from '../../../controls/flash.js';
 import { noteLine } from '../../../controls/note.js';
 import { showStored, writeStored } from '../../../controls/stored-text.js';
@@ -117,14 +118,13 @@ export interface FilesTabView {
   readonly filmJobs: readonly FilmJobView[];
   /** The films that wait for a picture to show before they play. */
   readonly posterWaits: readonly PosterWait[];
-  /** The refusals of the last batch shown under the drop area. */
+  /** The refusals of the last batch shown under „Dodaj plik”. */
   readonly refusals: readonly string[];
   readonly playing: AssetId | null;
-  /** The caps a picture, a recording and a film keep, for the drop area's lines. */
+  /** The caps a picture and a film keep, for the help's lines. */
   readonly caps: {
     readonly picture: number;
     readonly side: number;
-    readonly recording: number;
     readonly film: number;
     readonly filmSides: { readonly width: number; readonly height: number };
   };
@@ -172,19 +172,19 @@ export interface FilesTab {
    *  no row is left: on the row and on none of its buttons, so a key held down acts on no other file. */
   focusRowAt(index: number): void;
   focusAdd(): void;
-  /** Brings into view the refusals under the drop area, or under the row of file `row`, and puts the
+  /** Brings into view the refusals under „Dodaj plik”, or under the row of file `row`, and puts the
    *  keyboard on their „Rozumiem”. */
   focusRefusal(row: AssetId | null): void;
 }
 
-/** One bar of „Pliki” with its line above and its note below. */
+/** One bar of „Pliki” with its line above and, where it has one, its note below. */
 interface MeterView {
   /** How full the bar is, 1 at its limit. */
   readonly share: number;
   readonly line: string;
-  readonly tip: string | null;
+  readonly tip: string;
   readonly label: string;
-  readonly note: string;
+  readonly note: string | null;
 }
 
 /** A bar that fills plain, striped gold from `BUDGET_WARN_SHARE` and striped red at its limit. */
@@ -207,13 +207,14 @@ function createMeter(meter: 'files' | 'films' | 'room'): {
     root,
     show(view) {
       write(line, view.line);
-      if (view.tip !== null) setTip(line, view.tip);
+      setTip(root, view.tip);
       root.dataset.state = view.share >= 1 ? 'full' : view.share >= BUDGET_WARN_SHARE ? 'near' : 'ok';
       const shown = Math.min(1, view.share);
       fill.style.width = `${shown * PERCENT}%`;
       setAttribute(bar, 'aria-valuenow', String(Math.round(shown * PERCENT)));
       setAttribute(bar, 'aria-label', view.label);
-      write(note, view.note);
+      setHidden(note, view.note === null);
+      write(note, view.note ?? '');
     },
   };
 }
@@ -282,29 +283,34 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
     },
   });
 
-  const drop = element('div', 'editor-files__drop');
-  const dropLead = element('div', 'editor-files__droplead');
-  const dropText = element('b', '');
+  const lead = element('div', 'editor-files__lead');
   const add = button('on-button on-button--primary', GLYPH.plus);
   const addLabel = element('span', '');
   add.append(addLabel);
   add.addEventListener('click', () => picker.click());
+  const { button: helpName } = context().words.help;
+  const help = createExplanation(helpName, helpName);
   const converting = element('span', 'editor-files__converting');
   converting.setAttribute('aria-live', 'polite');
   const convertingText = element('span', '');
   converting.append(element('i', 'editor-files__spinner'), convertingText);
-  dropLead.append(dropText, add, converting);
-  const caps = element('ul', 'editor-files__caps');
-  const supported = element('p', 'editor-note editor-files__supported');
-  drop.append(dropLead, caps, supported, picker, replacer, posterPicker, subtitlesPicker);
-  drop.addEventListener('dragover', (event) => {
+  lead.append(add, help.button, converting, picker, replacer, posterPicker, subtitlesPicker);
+
+  // The whole tab takes dropped files; text dragged into a name field stays the field's.
+  const dragsFiles = (event: DragEvent): boolean => event.dataTransfer?.types.includes('Files') === true;
+  root.addEventListener('dragover', (event) => {
+    if (!dragsFiles(event)) return;
     event.preventDefault();
-    drop.dataset.over = 'true';
+    root.dataset.over = 'true';
   });
-  drop.addEventListener('dragleave', () => delete drop.dataset.over);
-  drop.addEventListener('drop', (event) => {
+  root.addEventListener('dragleave', (event) => {
+    if (event.relatedTarget instanceof Node && root.contains(event.relatedTarget)) return;
+    delete root.dataset.over;
+  });
+  root.addEventListener('drop', (event) => {
+    delete root.dataset.over;
+    if (!dragsFiles(event)) return;
     event.preventDefault();
-    delete drop.dataset.over;
     const files = [...(event.dataTransfer?.files ?? [])];
     if (files.length > 0) events.add(files);
   });
@@ -330,7 +336,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
   const removeUnused = button('editor-texts__link');
   removeUnused.addEventListener('click', () => events.removeUnused());
   unusedLine.append(unusedText, removeUnused);
-  box.append(budget.root, filmBudget.root, room.root, drop, error.node, empty, table, unusedLine);
+  box.append(budget.root, filmBudget.root, room.root, lead, help.text, error.node, empty, table, unusedLine);
 
   const cell = (text: string, className = ''): HTMLTableCellElement => {
     const node = element('td', className);
@@ -602,22 +608,25 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
     const { words } = context();
     const size = (bytes: number) => budgetSize(bytes, context());
     const sent = view.size;
+    const share = sent.kind === 'measured' ? sent.bytes / view.maxBytes : 0;
+    const warnings = [
+      ...(share > 1 ? [words.roomNote] : []),
+      ...(view.missing === null ? [] : [formatMessage(words.roomMissing, { name: view.missing })]),
+      ...(view.behind.length === 0
+        ? []
+        : [formatMessage(words.films.roomBehind, { names: view.behind.join(context().listJoiner) })]),
+    ];
     room.show({
-      share: sent.kind === 'measured' ? sent.bytes / view.maxBytes : 0,
+      share,
       line:
         sent.kind === 'measured'
           ? formatMessage(words.room, { used: size(sent.bytes), max: size(view.maxBytes) })
           : sent.kind === 'failed'
             ? words.roomFailed
             : words.roomMeasuring,
-      tip: null,
+      tip: words.roomNote,
       label: words.roomLabel,
-      note: [
-        view.missing === null ? words.roomNote : formatMessage(words.roomMissing, { name: view.missing }),
-        ...(view.behind.length === 0
-          ? []
-          : [formatMessage(words.films.roomBehind, { names: view.behind.join(context().listJoiner) })]),
-      ].join(' '),
+      note: warnings.length === 0 ? null : warnings.join(' '),
     });
   }
 
@@ -642,45 +651,39 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
           line: formatMessage(words.films.budget, { used: size(films.bytes), max: size(films.maxBytes) }),
           tip: words.films.budgetTip,
           label: words.films.budgetLabel,
-          note: words.films.budgetNote,
+          note: null,
         });
       showRoom(view.room);
 
-      write(dropText, words.drop);
       write(addLabel, words.add);
       const count = view.pending.length + view.filmJobs.length;
       setHidden(converting, count === 0);
       write(convertingText, countText(words.convertingCount, count, localeTag));
-      const line = (text: string): HTMLLIElement => {
-        const item = element('li', '');
-        write(item, text);
-        return item;
-      };
-      caps.replaceChildren(
-        line(
-          formatMessage(words.caps.picture, {
-            size: mib(view.caps.picture),
-            side: view.caps.side,
-          }),
-        ),
-        line(
-          formatMessage(words.caps.recording, {
-            size: mib(view.caps.recording),
+      const { picture, recording, film, subtitles, rights } = words.help;
+      help.say([
+        {
+          name: picture.name,
+          text: formatMessage(picture.text, { size: mib(view.caps.picture), side: view.caps.side }),
+        },
+        {
+          name: recording.name,
+          text: formatMessage(recording.text, {
             minutes: recordingMinutes('voice'),
             musicMinutes: recordingMinutes('music'),
           }),
-        ),
-        line(
-          formatMessage(words.films.caps, {
+        },
+        {
+          name: film.name,
+          text: formatMessage(film.text, {
             size: mib(view.caps.film),
             width: view.caps.filmSides.width,
             height: view.caps.filmSides.height,
           }),
-        ),
-        line(words.caps.minimap),
-        line(words.rights),
-      );
-      write(supported, words.supported);
+        },
+        subtitles,
+        rights,
+        words.help.drop,
+      ]);
 
       setHidden(error.node, view.refusals.length === 0);
       lines(error.list, view.refusals);

@@ -88,12 +88,12 @@ const tabNamed = (name: string) => {
   if (found === undefined) throw new Error(`no tab ${name}`);
   return found;
 };
-/** Drops `files` on the drop area of „Pliki”. */
+/** Drops `files` on the tab „Pliki”. */
 function drop(...files: File[]): void {
-  const area = document.querySelector('.editor-files__drop');
-  if (area === null) throw new Error('no drop area');
+  const area = document.querySelector('.editor-files');
+  if (area === null) throw new Error('no files tab');
   const event = new Event('drop', { bubbles: true, cancelable: true });
-  Object.defineProperty(event, 'dataTransfer', { value: { files } });
+  Object.defineProperty(event, 'dataTransfer', { value: { files, types: ['Files'] } });
   area.dispatchEvent(event);
 }
 const rowName = (each: Element): string => {
@@ -131,7 +131,7 @@ afterEach(() => {
 });
 
 describe('the „Pliki” tab', () => {
-  it('adds a recording without asking, and says under the limits which recordings a map may carry', async () => {
+  it('adds a recording without asking, and says in its help which recordings a map may carry', async () => {
     const { answers, words } = await open();
     click(tabNamed('Pliki'));
     answers.set('fanfara.wav', Promise.resolve(recording(40)));
@@ -139,7 +139,11 @@ describe('the „Pliki” tab', () => {
     expect(document.querySelector('dialog')).toBeNull();
     await settled();
     expect(names()).toContain('fanfara');
-    expect(text('.editor-files__caps')).toContain(words.texts.files.rights);
+    const help = document.querySelector<HTMLElement>('.editor-files .editor-explain');
+    expect(help?.hidden).toBe(true);
+    document.querySelector<HTMLElement>('.editor-files .editor-explain__toggle')?.click();
+    expect(help?.hidden).toBe(false);
+    expect(help?.textContent).toContain(words.texts.files.help.rights.text);
   });
 
   it('enters a batch in the order it was picked, lists each refusal by name and ends with one toast', async () => {
@@ -245,7 +249,7 @@ describe('the „Pliki” tab', () => {
     answers.set('nowy.jpg', Promise.resolve(picture(64, 64, { width: 64, height: 64 }, 'image/webp')));
     click(rowButton('Wstęp: obraz', 'Zastąp'));
     choose(
-      '.editor-files__drop input:not([multiple])',
+      '.editor-files__lead input:not([multiple])',
       new File([new Uint8Array(4)], 'nowy.jpg', { type: 'image/jpeg' }),
     );
     await settled();
@@ -260,7 +264,7 @@ describe('the „Pliki” tab', () => {
     answers.set('stereo.wav', Promise.resolve(recording(30)));
     click(rowButton('Wstęp: nagranie (Polski)', 'Zastąp'));
     choose(
-      '.editor-files__drop input:not([multiple])',
+      '.editor-files__lead input:not([multiple])',
       new File([new Uint8Array(4)], 'stereo.wav', { type: 'audio/wav' }),
     );
     await settled();
@@ -277,7 +281,7 @@ describe('the „Pliki” tab', () => {
     answers.set('kopia.wav', Promise.resolve(recording(30)));
     click(rowButton('Wstęp: nagranie (Polski)', 'Zastąp'));
     choose(
-      '.editor-files__drop input:not([multiple])',
+      '.editor-files__lead input:not([multiple])',
       new File([new Uint8Array(4)], 'kopia.wav', { type: 'audio/wav' }),
     );
     expect(row('Wstęp: nagranie (Polski)')?.textContent).toContain('Konwertuję nagranie…');
@@ -322,7 +326,7 @@ describe('the „Pliki” tab', () => {
     answers.set('nowy.wav', slow.answer);
     click(rowButton('Wstęp: nagranie (Polski)', 'Zastąp'));
     choose(
-      '.editor-files__drop input:not([multiple])',
+      '.editor-files__lead input:not([multiple])',
       new File([new Uint8Array(4)], 'nowy.wav', { type: 'audio/wav' }),
     );
     await settled();
@@ -374,11 +378,12 @@ describe('the „Pliki” tab', () => {
     const { answers } = await open(true);
     click(tabNamed('Pliki'));
     const line = () => document.querySelector('[data-meter="room"]')?.querySelector('p')?.textContent;
-    const note = () => document.querySelector('[data-meter="room"]')?.querySelector('.editor-note');
+    const meter = () => document.querySelector<HTMLElement>('[data-meter="room"]');
     expect(line()).toBe('Pokój: liczę rozmiar po kompresji…');
     // The fixture's documents and its three held files gzip to a few KiB.
     await vi.waitFor(() => expect(line()).toMatch(/^Pokój: \d+ KiB z 32,0 MiB po kompresji$/));
-    expect(note()?.textContent).toBe(
+    expect(meter()?.querySelector<HTMLElement>('.editor-note')?.hidden).toBe(true);
+    expect(meter()?.dataset.tip).toBe(
       'Tyle pokój wysyła graczowi, który nie ma mapy; ponad limit wysyła same dokumenty, bez obrazów i nagrań.',
     );
     // A mebibyte gzip cannot shrink travels at its size.
@@ -443,7 +448,6 @@ describe('the „Pliki” tab', () => {
     const note = () =>
       document.querySelector('[data-meter="room"]')?.querySelector('.editor-note')?.textContent;
     await vi.waitFor(() => expect(note()).toContain('Nie zmieszczą się filmy: Intro.'));
-    expect(note()).toContain('Tyle pokój wysyła graczowi');
     expect(note()).not.toContain('Zgubiony');
   });
 

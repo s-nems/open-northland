@@ -28,10 +28,10 @@ function later() {
 }
 
 function drop(...files: File[]): void {
-  const area = document.querySelector('.editor-files__drop');
-  if (area === null) throw new Error('no drop area');
+  const area = document.querySelector('.editor-files');
+  if (area === null) throw new Error('no files tab');
   const event = new Event('drop', { bubbles: true, cancelable: true });
-  Object.defineProperty(event, 'dataTransfer', { value: { files } });
+  Object.defineProperty(event, 'dataTransfer', { value: { files, types: ['Files'] } });
   area.dispatchEvent(event);
 }
 
