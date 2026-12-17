@@ -32,7 +32,10 @@ export function mapFilmSubtitles(files: MapFilmFiles, id: string, language: MapT
 }
 
 /** What a map's film plays over and how loud, as `playFilm` takes it. */
-export type MapFilmStage = Pick<FilmSpec, 'host' | 'size' | 'room' | 'sound' | 'silenceMusic'> & {
+export type MapFilmStage = Pick<
+  FilmSpec,
+  'host' | 'size' | 'room' | 'sound' | 'silenceMusic' | 'returnFocus'
+> & {
   readonly language: MapTextLanguage;
 };
 
@@ -62,6 +65,7 @@ export async function playMapFilm(
       bounds: MAP_FILM_BOUNDS,
       sound: stage.sound,
       ...(stage.silenceMusic === undefined ? {} : { silenceMusic: stage.silenceMusic }),
+      ...(stage.returnFocus === undefined ? {} : { returnFocus: stage.returnFocus }),
       signal,
     });
   } finally {

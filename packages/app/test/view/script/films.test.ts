@@ -3,9 +3,15 @@ import { DEFAULT_VOLUMES } from '@open-northland/audio';
 import type { FilmSoundSource } from '@open-northland/client-shell/film/sound';
 import type { MapFilmFiles } from '@open-northland/content/map-source/films';
 import type { SimEvent } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { playMapFilm } from '../../../src/film/map-film.js';
 import { createPauseHolds } from '../../../src/view/runtime/pause-holds.js';
 import { createScriptFilms, type ScriptFilmsDeps } from '../../../src/view/script/films.js';
+
+vi.mock('../../../src/film/map-film.js', async (actual) => {
+  const real = await actual<typeof import('../../../src/film/map-film.js')>();
+  return { ...real, playMapFilm: vi.fn(real.playMapFilm) };
+});
 
 const FILMS = ['f00d', 'beef'];
 const SOUND: FilmSoundSource = {
@@ -176,6 +182,21 @@ describe('films taking turns in single player', () => {
     await slow.finish();
     expect(t.passed).toEqual(['missionFilm', 'missionExit']);
     expect([t.paused(), t.films.holding()]).toEqual([false, false]);
+  });
+
+  it('gives focus back to the poster pressed, though focus moved while its film waited for a rule`s', async () => {
+    const slow = slowFiles();
+    const t = world({ files: slow.files });
+    t.send([filmFor(1)]);
+    await settled();
+    const [poster, elsewhere] = [document.createElement('button'), document.createElement('button')];
+    document.body.append(poster, elsewhere);
+    poster.focus();
+    t.films.book.play('beef');
+    elsewhere.focus();
+    await slow.finish();
+    expect(slow.loads).toEqual(['f00d', 'beef']);
+    expect(vi.mocked(playMapFilm).mock.lastCall?.[2].returnFocus).toBe(poster);
   });
 
   it('plays the campaign`s film in its turn, a poster waiting behind it, and hands its failure on', async () => {

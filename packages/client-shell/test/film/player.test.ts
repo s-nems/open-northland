@@ -306,6 +306,20 @@ describe('the film keyboard', () => {
     }
   });
 
+  it('gives focus back to what was focused as it opened, or to the control its caller names', async () => {
+    const [opener, poster] = [document.createElement('button'), document.createElement('button')];
+    plane.append(opener, poster);
+    opener.focus();
+    const first = play();
+    key(film(), 'Escape');
+    await first;
+    expect(document.activeElement).toBe(opener);
+    const second = play({ returnFocus: poster });
+    key(film(), 'Escape');
+    await second;
+    expect(document.activeElement).toBe(poster);
+  });
+
   it('marks a window as keeping the keys pressed in it, and closes it on Escape from inside', async () => {
     const done = play({ size: 'window' });
     expect(film().hasAttribute('data-field-keys')).toBe(true);

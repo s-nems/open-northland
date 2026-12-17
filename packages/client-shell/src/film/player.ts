@@ -42,6 +42,9 @@ export interface FilmSpec {
   readonly sound: FilmSoundSource;
   /** Holds the page's music silent while the film plays. */
   readonly silenceMusic?: MusicSilencer;
+  /** Where focus goes back when the film ends with focus in it: the control that asked for a film
+   *  which waited for its turn; the element focused as the film opens without one. */
+  readonly returnFocus?: Element | null;
   readonly signal?: AbortSignal;
 }
 
@@ -71,6 +74,8 @@ function part(className: string, ...children: HTMLElement[]): HTMLElement {
 export function playFilm(spec: FilmSpec): Promise<FilmEnd> {
   if (spec.signal?.aborted === true) return Promise.resolve('aborted');
   return new Promise((resolve) => {
+    // Read before the stage opens: a film at full size makes the page under it inert.
+    const previousFocus = spec.returnFocus ?? document.activeElement;
     const copy = messages().film;
     const lifetime = new AbortController();
     const media = filmMedia(spec.source, () => finish('ended'));
@@ -100,7 +105,6 @@ export function playFilm(spec: FilmSpec): Promise<FilmEnd> {
       },
     });
     const { root } = stage;
-    const previousFocus = document.activeElement;
     const music = filmMusicHold(spec.silenceMusic);
     followFilmSound(media.sound, spec.sound, lifetime.signal);
     let done = false;

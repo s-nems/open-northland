@@ -86,6 +86,7 @@ export function createScriptFilms(deps: ScriptFilmsDeps): ScriptFilms {
     size: FilmSize,
     room: FilmRoom | undefined,
     signal: AbortSignal,
+    returnFocus?: Element | null,
   ): Promise<MapFilmEnd> => {
     if (files === undefined) return 'missing';
     deps.stopNarration();
@@ -99,6 +100,7 @@ export function createScriptFilms(deps: ScriptFilmsDeps): ScriptFilms {
         ...(room === undefined ? {} : { room }),
         sound,
         ...(deps.silenceMusic === undefined ? {} : { silenceMusic: deps.silenceMusic }),
+        ...(returnFocus === undefined ? {} : { returnFocus }),
         language: deps.language(),
       },
       signal,
@@ -161,15 +163,18 @@ export function createScriptFilms(deps: ScriptFilmsDeps): ScriptFilms {
       missing: (id) => missing.has(id) || files?.lacks(id) === true,
       play(id) {
         if (deps.signal.aborted) return;
+        // Focus goes back to the poster pressed, though a film before this one moved it meanwhile.
+        const poster = document.activeElement;
         if (!single) {
-          void turns.now('poster', (signal) => play(id, 'window', undefined, signal));
+          void turns.now('poster', (signal) => play(id, 'window', undefined, signal, poster));
           return;
         }
         const owner = `${POSTER_HOLDER}${++posterPlays}`;
         deps.pauses.hold(owner);
         postersPlaying++;
         syncVerdict();
-        const turn = (signal: AbortSignal): Promise<MapFilmEnd> => play(id, 'full', undefined, signal);
+        const turn = (signal: AbortSignal): Promise<MapFilmEnd> =>
+          play(id, 'full', undefined, signal, poster);
         const playing = turns.playing();
         void (
           playing === null || playing === 'poster' ? turns.now('poster', turn) : turns.next('poster', turn)
