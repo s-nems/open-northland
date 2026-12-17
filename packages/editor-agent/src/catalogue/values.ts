@@ -167,9 +167,9 @@ export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
   tint: `a colour "#rrggbb", lowercase, each channel / 128 multiplying the ground; "${NEUTRAL_TINT_COLOUR}" takes the tint off`,
   animalAge: choices(ANIMAL_AGES),
   chestType: 'a chest\'s contents name (search in "chestType")',
-  personHitpoints: `hit points ${PLACED_HITPOINTS_MIN}..${PLACED_HITPOINTS_MAX}, a person's own pool`,
-  fightPoints: `points of fight experience 0..${FIGHT_EXPERIENCE_FULL}; ${FIGHT_EXPERIENCE_FULL} makes a veteran`,
-  personScale: `a drawn size in percent ${PLACED_SCALE_MIN_PCT}..${PLACED_SCALE_MAX_PCT}; ${PLACED_SCALE_FULL_PCT} is his look's own size`,
+  personHitpoints: `hit points ${PLACED_HITPOINTS_MIN}..${PLACED_HITPOINTS_MAX}, a person's own pool, or ${SOURCE_FORMS}, taken as the nearest bound past them`,
+  fightPoints: `points of fight experience 0..${FIGHT_EXPERIENCE_FULL}, or ${SOURCE_FORMS}, taken as the nearest bound past them; ${FIGHT_EXPERIENCE_FULL} makes a veteran`,
+  personScale: `a drawn size in percent ${PLACED_SCALE_MIN_PCT}..${PLACED_SCALE_MAX_PCT}, or ${SOURCE_FORMS}, taken as the nearest bound past them; ${PLACED_SCALE_FULL_PCT} is his look's own size`,
 };
 
 /** The legend key of a line value type. */

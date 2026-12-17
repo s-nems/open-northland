@@ -45,4 +45,13 @@ describe('setting fight experience', () => {
     const fight = fired([FIGHT_EXPERIENCE_FULL, 0]);
     expect(fight()).toEqual([null, null, null]);
   });
+
+  it("counts points past a veteran's as a veteran's, and below none as none", () => {
+    expect(fired([FIGHT_EXPERIENCE_FULL + 1])()).toEqual([
+      fightUnitsOfPoints(FIGHT_EXPERIENCE_FULL),
+      null,
+      null,
+    ]);
+    expect(fired([FIGHT_EXPERIENCE_FULL, -1])()).toEqual([null, null, null]);
+  });
 });

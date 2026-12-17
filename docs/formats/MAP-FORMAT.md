@@ -816,8 +816,8 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `uiControl` | a name of `UI_CONTROLS` (`packages/data/src/missions/ui-controls.ts`): a button of the beam, a tool of the construction window, the orders medallion of the settler or group panel or an order of the ring | the name |
 | `animalAge` | `'adult' \| 'young'` | the job `adult_animal` or `baby_animal` |
 | `chestType` | a name of the chest table (`CHEST_TYPES`), as a terrain chest's `contents` | its number |
-| `personHitpoints`; `personScale` | a person's own pool and drawn size, a placed person's `hitpoints` and `scalePct` bounds; `personScale` also takes 100, his look's own size | |
-| `fightPoints` | points of a person's one fight counter, 0..100 (`FIGHT_EXPERIENCE_FULL`); a placed person's `fight` experience counts the same points | |
+| `personHitpoints`; `personScale` | a person's own pool and drawn size, a placed person's `hitpoints` and `scalePct` bounds, or a number read from the map; `personScale` also takes 100, his look's own size | the number; 0 beside `live` |
+| `fightPoints` | points of a person's one fight counter, 0..100 (`FIGHT_EXPERIENCE_FULL`), or a number read from the map; a placed person's `fight` experience counts the same points | the number; 0 beside `live` |
 | `chance` | 1..100 (`CHANCE_MAX_PCT`), percent | |
 | `healthShare` | 1..100 (`HEALTH_SHARE_MAX_PCT`), percent of a unit's full hit points | |
 | `share` | 1..100 (`SHARE_WHOLE_PCT`), percent of a group's members, each drawn alone; 100 is the whole group | nothing for 100 |
@@ -829,7 +829,8 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 
 #### Numbers read from the map
 
-A `counterValue` or `sourcedCount` field may hold a number source in place of a number: `{ kind,
+A `counterValue`, `sourcedCount`, `personHitpoints`, `personScale` or `fightPoints` field may hold a
+number source in place of a number: `{ kind,
 ...fields }`, every field written, an unfilled one `null` (`NumberSource`, `script/numbers.ts`;
 `contract.json` `lines.numberSources`).
 
@@ -1077,7 +1078,8 @@ MISSIONS.md's goal and result tables give.
     are free to change.
 33. **A number read from the map** is read as its line is judged or run, after every earlier line of
     the pass (clause 3), and holds for that line alone: what the line changes does not change it. A
-    line that hands out or makes a number below none does nothing.
+    line that hands out or makes a number below none does nothing. A person's hit points, size or
+    fight points read past the bounds of their field count as the nearest bound.
 34. **A place that moves** is read as its line is judged or run, as a number is (clause 33). A group
     stands where its member longest on the map stands; one aboard a vehicle or a ship stands where the
     carrier does. While no member of the group stands on the map, a condition that names the place does

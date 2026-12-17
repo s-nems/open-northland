@@ -457,7 +457,10 @@ function lowerField(
       // A building's fields, each filled by now, lower together in `lowerBuilding`.
       return;
     case 'counterValue':
-    case 'sourcedCount': {
+    case 'sourcedCount':
+    case 'personHitpoints':
+    case 'personScale':
+    case 'fightPoints': {
       const source = numberSourceOf(value);
       // The game writes what it reads over the number as it judges or runs the line.
       params[first] = source === undefined ? value : 0;
@@ -478,9 +481,6 @@ function lowerField(
     case 'infoLine':
     case 'film':
     case 'overlay':
-    case 'personHitpoints':
-    case 'personScale':
-    case 'fightPoints':
     case 'counterComparison':
     case 'chance':
     case 'healthShare':

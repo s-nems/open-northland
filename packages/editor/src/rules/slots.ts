@@ -395,11 +395,11 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'landscapeSize':
       return { kind: 'size', min: 0, max: LANDSCAPE_SIZE_MAX };
     case 'personHitpoints':
-      return number(PLACED_HITPOINTS_MIN, PLACED_HITPOINTS_MAX);
+      return sourced(PLACED_HITPOINTS_MIN, PLACED_HITPOINTS_MAX);
     case 'personScale':
-      return number(PLACED_SCALE_MIN_PCT, PLACED_SCALE_MAX_PCT);
+      return sourced(PLACED_SCALE_MIN_PCT, PLACED_SCALE_MAX_PCT);
     case 'fightPoints':
-      return number(0, FIGHT_EXPERIENCE_FULL);
+      return sourced(0, FIGHT_EXPERIENCE_FULL);
     case 'casualtyTally':
     case 'removalObjects':
     case 'counterComparison':

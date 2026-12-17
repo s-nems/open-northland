@@ -7312,7 +7312,7 @@
                           "darknessPct": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/line.fightPoints"
+                                "$ref": "#/$defs/line.darkness"
                               },
                               {
                                 "type": "null"
@@ -9027,7 +9027,9 @@
                     "x-checks": ["holds nothing"]
                   },
                   "hitpoints": {
-                    "$ref": "#/$defs/line.personHitpoints"
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000000
                   },
                   "scalePct": {
                     "type": "integer",
@@ -9190,7 +9192,9 @@
                     "x-checks": ["holds nothing"]
                   },
                   "hitpoints": {
-                    "$ref": "#/$defs/line.personHitpoints"
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000000
                   },
                   "scalePct": {
                     "type": "integer",
@@ -9265,7 +9269,9 @@
                 "x-checks": ["names a bit twice"]
               },
               "hitpoints": {
-                "$ref": "#/$defs/line.personHitpoints"
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000
               },
               "scalePct": {
                 "type": "integer",
@@ -10065,6 +10071,11 @@
         }
       ]
     },
+    "line.darkness": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
     "line.density": {
       "type": "integer",
       "minimum": 0,
@@ -10095,9 +10106,14 @@
       ]
     },
     "line.fightPoints": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 100
+      "anyOf": [
+        {
+          "$ref": "#/$defs/line.darkness"
+        },
+        {
+          "$ref": "#/$defs/NumberSource"
+        }
+      ]
     },
     "line.figure": {
       "anyOf": [
@@ -10313,14 +10329,28 @@
       ]
     },
     "line.personHitpoints": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 1000000
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        {
+          "$ref": "#/$defs/NumberSource"
+        }
+      ]
     },
     "line.personScale": {
-      "type": "integer",
-      "minimum": 50,
-      "maximum": 200
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 50,
+          "maximum": 200
+        },
+        {
+          "$ref": "#/$defs/NumberSource"
+        }
+      ]
     },
     "line.personTraits": {
       "minItems": 0,

@@ -70,7 +70,7 @@ import {
 import {
   GROUP_KINDS,
   NUMBER_SOURCE_FIELDS,
-  type NumberSource,
+  NumberSource,
   numberSourceOf,
   SourcedCount,
   SourcedInt,
@@ -321,13 +321,14 @@ export const LINE_VALUES = {
   tint: TintColour,
   animalAge: z.enum(ANIMAL_AGES),
   chestType: ChestType,
-  /** A person's own hit point pool, the bounds a placed person's takes. */
-  personHitpoints: PlacedHitpoints,
-  /** A person's drawn size in percent of his look's, the bounds a placed person's takes; full size
-   *  gives him his look's own back. */
-  personScale: PlacedScalePct,
-  /** Points of a person's fight experience, the bounds a placed person's `fight` track takes. */
-  fightPoints: FightExperiencePoints,
+  /** A person's own hit point pool, the bounds a placed person's takes, or where it is read from. */
+  personHitpoints: z.union([PlacedHitpoints, NumberSource]),
+  /** A person's drawn size in percent of his look's, the bounds a placed person's takes, or where it
+   *  is read from; full size gives him his look's own back. */
+  personScale: z.union([PlacedScalePct, NumberSource]),
+  /** Points of a person's fight experience, the bounds a placed person's `fight` track takes, or where
+   *  they are read from. */
+  fightPoints: z.union([FightExperiencePoints, NumberSource]),
   /** A chance in percent that something happens, from some to certain. */
   chance: z.number().int().min(1).max(CHANCE_MAX_PCT),
   /** A share of a unit's full hit points, in percent. */

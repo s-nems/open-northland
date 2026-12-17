@@ -3394,6 +3394,255 @@
               "area": "a1",
               "housesFirst": true,
               "seat": 0
+            },
+            {
+              "kind": "setPeopleMaxHitpoints",
+              "people": "gp1",
+              "hitpoints": {
+                "kind": "counter",
+                "counter": "ct1"
+              }
+            },
+            {
+              "kind": "setPeopleMaxHitpoints",
+              "people": "gp1",
+              "hitpoints": {
+                "kind": "people",
+                "seat": 0,
+                "area": "a1"
+              }
+            },
+            {
+              "kind": "setPeopleMaxHitpoints",
+              "people": "gp1",
+              "hitpoints": {
+                "kind": "soldiers",
+                "seat": 0,
+                "area": "a1"
+              }
+            },
+            {
+              "kind": "setPeopleMaxHitpoints",
+              "people": "gp1",
+              "hitpoints": {
+                "kind": "civilians",
+                "seat": 0,
+                "area": "a1"
+              }
+            },
+            {
+              "kind": "setPeopleMaxHitpoints",
+              "people": "gp1",
+              "hitpoints": {
+                "kind": "goods",
+                "seat": 0,
+                "area": "a1",
+                "good": "axe"
+              }
+            },
+            {
+              "kind": "setPeopleMaxHitpoints",
+              "people": "gp1",
+              "hitpoints": {
+                "kind": "buildings",
+                "seat": 0,
+                "area": "a1",
+                "houseType": "hall"
+              }
+            },
+            {
+              "kind": "setPeopleMaxHitpoints",
+              "people": "gp1",
+              "hitpoints": {
+                "kind": "vehicles",
+                "seat": 0,
+                "area": "a1",
+                "vehicleType": "barrow"
+              }
+            },
+            {
+              "kind": "setPeopleMaxHitpoints",
+              "people": "gp1",
+              "hitpoints": {
+                "kind": "animals",
+                "seat": 0,
+                "area": "a1",
+                "species": "elk"
+              }
+            },
+            {
+              "kind": "setPeopleMaxHitpoints",
+              "people": "gp1",
+              "hitpoints": {
+                "kind": "group",
+                "group": "gp1"
+              }
+            },
+            {
+              "kind": "setPeopleScale",
+              "people": "gp1",
+              "scalePct": {
+                "kind": "counter",
+                "counter": "ct1"
+              }
+            },
+            {
+              "kind": "setPeopleScale",
+              "people": "gp1",
+              "scalePct": {
+                "kind": "people",
+                "seat": 0,
+                "area": "a1"
+              }
+            },
+            {
+              "kind": "setPeopleScale",
+              "people": "gp1",
+              "scalePct": {
+                "kind": "soldiers",
+                "seat": 0,
+                "area": "a1"
+              }
+            },
+            {
+              "kind": "setPeopleScale",
+              "people": "gp1",
+              "scalePct": {
+                "kind": "civilians",
+                "seat": 0,
+                "area": "a1"
+              }
+            },
+            {
+              "kind": "setPeopleScale",
+              "people": "gp1",
+              "scalePct": {
+                "kind": "goods",
+                "seat": 0,
+                "area": "a1",
+                "good": "axe"
+              }
+            },
+            {
+              "kind": "setPeopleScale",
+              "people": "gp1",
+              "scalePct": {
+                "kind": "buildings",
+                "seat": 0,
+                "area": "a1",
+                "houseType": "hall"
+              }
+            },
+            {
+              "kind": "setPeopleScale",
+              "people": "gp1",
+              "scalePct": {
+                "kind": "vehicles",
+                "seat": 0,
+                "area": "a1",
+                "vehicleType": "barrow"
+              }
+            },
+            {
+              "kind": "setPeopleScale",
+              "people": "gp1",
+              "scalePct": {
+                "kind": "animals",
+                "seat": 0,
+                "area": "a1",
+                "species": "elk"
+              }
+            },
+            {
+              "kind": "setPeopleScale",
+              "people": "gp1",
+              "scalePct": {
+                "kind": "group",
+                "group": "gp1"
+              }
+            },
+            {
+              "kind": "setPeopleFightExperience",
+              "people": "gp1",
+              "fightPoints": {
+                "kind": "counter",
+                "counter": "ct1"
+              }
+            },
+            {
+              "kind": "setPeopleFightExperience",
+              "people": "gp1",
+              "fightPoints": {
+                "kind": "people",
+                "seat": 0,
+                "area": "a1"
+              }
+            },
+            {
+              "kind": "setPeopleFightExperience",
+              "people": "gp1",
+              "fightPoints": {
+                "kind": "soldiers",
+                "seat": 0,
+                "area": "a1"
+              }
+            },
+            {
+              "kind": "setPeopleFightExperience",
+              "people": "gp1",
+              "fightPoints": {
+                "kind": "civilians",
+                "seat": 0,
+                "area": "a1"
+              }
+            },
+            {
+              "kind": "setPeopleFightExperience",
+              "people": "gp1",
+              "fightPoints": {
+                "kind": "goods",
+                "seat": 0,
+                "area": "a1",
+                "good": "axe"
+              }
+            },
+            {
+              "kind": "setPeopleFightExperience",
+              "people": "gp1",
+              "fightPoints": {
+                "kind": "buildings",
+                "seat": 0,
+                "area": "a1",
+                "houseType": "hall"
+              }
+            },
+            {
+              "kind": "setPeopleFightExperience",
+              "people": "gp1",
+              "fightPoints": {
+                "kind": "vehicles",
+                "seat": 0,
+                "area": "a1",
+                "vehicleType": "barrow"
+              }
+            },
+            {
+              "kind": "setPeopleFightExperience",
+              "people": "gp1",
+              "fightPoints": {
+                "kind": "animals",
+                "seat": 0,
+                "area": "a1",
+                "species": "elk"
+              }
+            },
+            {
+              "kind": "setPeopleFightExperience",
+              "people": "gp1",
+              "fightPoints": {
+                "kind": "group",
+                "group": "gp1"
+              }
             }
           ]
         },

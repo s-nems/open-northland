@@ -1,5 +1,9 @@
 import { Health, noteSettlerProgress, Settler, SettlerProgress } from '../../../components/index.js';
-import { FIGHT_EXPERIENCE_TYPE, fightUnitsOfPoints } from '../../progression/experience.js';
+import {
+  FIGHT_EXPERIENCE_FULL,
+  FIGHT_EXPERIENCE_TYPE,
+  fightUnitsOfPoints,
+} from '../../progression/experience.js';
 import { isHeroJob } from '../../readviews/index.js';
 import type { MissionPass } from '../pass.js';
 import { missionHumans } from '../targets.js';
@@ -7,7 +11,8 @@ import { missionHumans } from '../targets.js';
 /**
  * Our line, not the original's: every living member of group `humanId` holds `fightPoints` points of
  * fight experience from now on, as a person a map places with them starts; 0 takes it away. A hero
- * keeps his own, as the game gives a placed hero none.
+ * keeps his own, as the game gives a placed hero none. Points read from the map below none or past a
+ * veteran's count as none or as a veteran's.
  */
 export function setScriptedHumansFightExperience(
   pass: MissionPass,
@@ -15,7 +20,7 @@ export function setScriptedHumansFightExperience(
   fightPoints: number,
 ): void {
   const { world, ctx } = pass;
-  const units = fightUnitsOfPoints(fightPoints);
+  const units = fightUnitsOfPoints(Math.min(Math.max(fightPoints, 0), FIGHT_EXPERIENCE_FULL));
   for (const e of missionHumans(world, humanId)) {
     if ((world.tryGet(e, Health)?.hitpoints ?? 0) <= 0) continue;
     const progress = world.tryGet(e, SettlerProgress);

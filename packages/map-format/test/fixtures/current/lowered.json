@@ -6750,6 +6750,480 @@
                     "hy": 8
                   },
                   "range": 3
+                },
+                {
+                  "hitpoints": 0,
+                  "humanId": 1,
+                  "live": {
+                    "hitpoints": {
+                      "counter": 0,
+                      "kind": "counter"
+                    }
+                  },
+                  "opcode": "SetHumansHitpoints"
+                },
+                {
+                  "hitpoints": 0,
+                  "humanId": 1,
+                  "live": {
+                    "hitpoints": {
+                      "kind": "people",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumansHitpoints"
+                },
+                {
+                  "hitpoints": 0,
+                  "humanId": 1,
+                  "live": {
+                    "hitpoints": {
+                      "kind": "soldiers",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumansHitpoints"
+                },
+                {
+                  "hitpoints": 0,
+                  "humanId": 1,
+                  "live": {
+                    "hitpoints": {
+                      "kind": "civilians",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumansHitpoints"
+                },
+                {
+                  "hitpoints": 0,
+                  "humanId": 1,
+                  "live": {
+                    "hitpoints": {
+                      "good": {
+                        "name": "axe",
+                        "ref": "name"
+                      },
+                      "kind": "goods",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumansHitpoints"
+                },
+                {
+                  "hitpoints": 0,
+                  "humanId": 1,
+                  "live": {
+                    "hitpoints": {
+                      "houseType": {
+                        "name": "hall",
+                        "ref": "name"
+                      },
+                      "kind": "buildings",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumansHitpoints"
+                },
+                {
+                  "hitpoints": 0,
+                  "humanId": 1,
+                  "live": {
+                    "hitpoints": {
+                      "kind": "vehicles",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "vehicleType": {
+                        "name": "barrow",
+                        "ref": "name"
+                      },
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumansHitpoints"
+                },
+                {
+                  "hitpoints": 0,
+                  "humanId": 1,
+                  "live": {
+                    "hitpoints": {
+                      "kind": "animals",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "tribe": {
+                        "name": "elk",
+                        "ref": "name"
+                      },
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumansHitpoints"
+                },
+                {
+                  "hitpoints": 0,
+                  "humanId": 1,
+                  "live": {
+                    "hitpoints": {
+                      "group": 1,
+                      "groupKind": "people",
+                      "kind": "group"
+                    }
+                  },
+                  "opcode": "SetHumansHitpoints"
+                },
+                {
+                  "humanId": 1,
+                  "live": {
+                    "scalePct": {
+                      "counter": 0,
+                      "kind": "counter"
+                    }
+                  },
+                  "opcode": "SetHumansScale",
+                  "scalePct": 0
+                },
+                {
+                  "humanId": 1,
+                  "live": {
+                    "scalePct": {
+                      "kind": "people",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumansScale",
+                  "scalePct": 0
+                },
+                {
+                  "humanId": 1,
+                  "live": {
+                    "scalePct": {
+                      "kind": "soldiers",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumansScale",
+                  "scalePct": 0
+                },
+                {
+                  "humanId": 1,
+                  "live": {
+                    "scalePct": {
+                      "kind": "civilians",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumansScale",
+                  "scalePct": 0
+                },
+                {
+                  "humanId": 1,
+                  "live": {
+                    "scalePct": {
+                      "good": {
+                        "name": "axe",
+                        "ref": "name"
+                      },
+                      "kind": "goods",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumansScale",
+                  "scalePct": 0
+                },
+                {
+                  "humanId": 1,
+                  "live": {
+                    "scalePct": {
+                      "houseType": {
+                        "name": "hall",
+                        "ref": "name"
+                      },
+                      "kind": "buildings",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumansScale",
+                  "scalePct": 0
+                },
+                {
+                  "humanId": 1,
+                  "live": {
+                    "scalePct": {
+                      "kind": "vehicles",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "vehicleType": {
+                        "name": "barrow",
+                        "ref": "name"
+                      },
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumansScale",
+                  "scalePct": 0
+                },
+                {
+                  "humanId": 1,
+                  "live": {
+                    "scalePct": {
+                      "kind": "animals",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "tribe": {
+                        "name": "elk",
+                        "ref": "name"
+                      },
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumansScale",
+                  "scalePct": 0
+                },
+                {
+                  "humanId": 1,
+                  "live": {
+                    "scalePct": {
+                      "group": 1,
+                      "groupKind": "people",
+                      "kind": "group"
+                    }
+                  },
+                  "opcode": "SetHumansScale",
+                  "scalePct": 0
+                },
+                {
+                  "fightPoints": 0,
+                  "humanId": 1,
+                  "live": {
+                    "fightPoints": {
+                      "counter": 0,
+                      "kind": "counter"
+                    }
+                  },
+                  "opcode": "SetHumansFightExperience"
+                },
+                {
+                  "fightPoints": 0,
+                  "humanId": 1,
+                  "live": {
+                    "fightPoints": {
+                      "kind": "people",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumansFightExperience"
+                },
+                {
+                  "fightPoints": 0,
+                  "humanId": 1,
+                  "live": {
+                    "fightPoints": {
+                      "kind": "soldiers",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumansFightExperience"
+                },
+                {
+                  "fightPoints": 0,
+                  "humanId": 1,
+                  "live": {
+                    "fightPoints": {
+                      "kind": "civilians",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumansFightExperience"
+                },
+                {
+                  "fightPoints": 0,
+                  "humanId": 1,
+                  "live": {
+                    "fightPoints": {
+                      "good": {
+                        "name": "axe",
+                        "ref": "name"
+                      },
+                      "kind": "goods",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumansFightExperience"
+                },
+                {
+                  "fightPoints": 0,
+                  "humanId": 1,
+                  "live": {
+                    "fightPoints": {
+                      "houseType": {
+                        "name": "hall",
+                        "ref": "name"
+                      },
+                      "kind": "buildings",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumansFightExperience"
+                },
+                {
+                  "fightPoints": 0,
+                  "humanId": 1,
+                  "live": {
+                    "fightPoints": {
+                      "kind": "vehicles",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "vehicleType": {
+                        "name": "barrow",
+                        "ref": "name"
+                      },
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumansFightExperience"
+                },
+                {
+                  "fightPoints": 0,
+                  "humanId": 1,
+                  "live": {
+                    "fightPoints": {
+                      "kind": "animals",
+                      "player": 0,
+                      "point": {
+                        "hx": 8,
+                        "hy": 8
+                      },
+                      "range": 3,
+                      "tribe": {
+                        "name": "elk",
+                        "ref": "name"
+                      },
+                      "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumansFightExperience"
+                },
+                {
+                  "fightPoints": 0,
+                  "humanId": 1,
+                  "live": {
+                    "fightPoints": {
+                      "group": 1,
+                      "groupKind": "people",
+                      "kind": "group"
+                    }
+                  },
+                  "opcode": "SetHumansFightExperience"
                 }
               ],
               "successfullIf": 1,
