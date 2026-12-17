@@ -90,8 +90,9 @@ describe('fit stage', () => {
       { id: 'tr0', perSeat: true },
       ...Array.from({ length: plain }, (_, slot) => ({ id: `tr${slot + 1}` })),
     ];
+    const forEach = [rule('r1', [], [], { seats: [0, 1] })];
     const refused = (plain: number) =>
-      refusalsOf(draft({ script: script({ seats, tributes: tributes(plain) }) }));
+      refusalsOf(draft({ script: scriptWithRules(forEach, { seats, tributes: tributes(plain) }) }));
     expect(refused(MISSION_TRIBUTE_SLOTS - seats.length)).toEqual([]);
     expect(refused(MISSION_TRIBUTE_SLOTS - seats.length + 1)).toEqual([
       'fit.tooManyTributes @ script tributes',

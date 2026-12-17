@@ -683,9 +683,10 @@ of its own with its own switch, activation and last judging ("Rule semantics" 35
 seat field of a line, of a number source or `objectiveSeat` may hold `'thisSeat'`, the seat the run
 is for; in a rule that runs once it is refused (`references.thisSeatOutside`).
 
-A counter, a group, a tribute, a point or an area with `perSeat: true` is one thing for every seat the
-roster lists or a rule runs for. A line of a rule for each seat names it by its one id and reads and
-writes the one of the run's seat.
+A counter, a group, a tribute, a point or an area with `perSeat: true` is one thing for every seat a
+rule runs for, a unit placed in a group each seat has one of stands on, or a place holds a node for
+(`ownerSeats`, `script/seats.ts`); a seat of the roster none of them names has none. A line of a rule
+for each seat names it by its one id and reads and writes the one of the run's seat.
 
 | Thing | Each seat's |
 | --- | --- |

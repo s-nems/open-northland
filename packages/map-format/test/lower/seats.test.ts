@@ -100,8 +100,8 @@ describe('lowerScript, a rule for each seat', () => {
         { id: 'p1', kind: 'point', hx: 2, hy: 2, perSeat: true, seatNodes: [{ seat: 2, hx: 8, hy: 6 }] },
       ],
     });
-    // One counter for each of the three seats stands where the document's stands.
-    expect(script.counters).toEqual([5, 1, 1, 1, 7]);
+    // One counter for each seat a rule runs for stands where the document's stands.
+    expect(script.counters).toEqual([5, 1, 1, 7]);
     expect(
       script.missions.map(({ goals, results, descriptionPlayer, descriptionCounter }) => ({
         counter: goals[0],
@@ -112,18 +112,18 @@ describe('lowerScript, a rule for each seat', () => {
       })),
     ).toEqual([
       {
-        counter: { opcode: 'CounterIs', counter: 2, comparison: 'atLeast', value: 3 },
-        tribute: { opcode: 'PayTribute', slot: 3 },
+        counter: { opcode: 'CounterIs', counter: 1, comparison: 'atLeast', value: 3 },
+        tribute: { opcode: 'PayTribute', slot: 1 },
         point: { opcode: 'SetGuiMarker', objectId: 0, point: { hx: 2, hy: 2 }, clear: false },
         descriptionPlayer: 1,
-        descriptionCounter: 2,
+        descriptionCounter: 1,
       },
       {
-        counter: { opcode: 'CounterIs', counter: 3, comparison: 'atLeast', value: 3 },
-        tribute: { opcode: 'PayTribute', slot: 4 },
+        counter: { opcode: 'CounterIs', counter: 2, comparison: 'atLeast', value: 3 },
+        tribute: { opcode: 'PayTribute', slot: 3 },
         point: { opcode: 'SetGuiMarker', objectId: 0, point: { hx: 8, hy: 6 }, clear: false },
         descriptionPlayer: 2,
-        descriptionCounter: 3,
+        descriptionCounter: 2,
       },
     ]);
   });
@@ -218,9 +218,12 @@ describe('lowerScript, a rule for each seat', () => {
     );
     const held = (count: number) => Array.from({ length: count }, (_, slot) => ({ id: `tr${slot + 1}` }));
     const tributes = (plain: number) => [{ id: 'tr0', perSeat: true }, ...held(plain)];
+    const forEach = [rule('r1', [], [], { seats: [0, 1, 2] })];
     const free = MISSION_TRIBUTE_SLOTS - SEATS.length;
-    expect(reason([], { tributes: tributes(free) })).toBe('lowered');
-    expect(reason([], { tributes: tributes(free + 1) })).toBe('noFreeSlot tributes.0');
+    expect(reason(forEach, { tributes: tributes(free) })).toBe('lowered');
+    expect(reason(forEach, { tributes: tributes(free + 1) })).toBe('noFreeSlot tributes.0');
+    // A seat no rule runs for, no unit joins a group for and no place holds a node for takes no slot.
+    expect(reason([], { tributes: tributes(free + 1) })).toBe('lowered');
   });
 });
 

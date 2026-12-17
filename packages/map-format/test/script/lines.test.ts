@@ -55,6 +55,7 @@ const NOTHING: LineScope = {
   movedPlaces: new Map(),
   groups: new Map(),
   rules: new Map(),
+  ruleCopies: new Map(),
   counters: new Map(),
   signals: new Map(),
   tributes: new Map(),
@@ -224,7 +225,7 @@ describe('typed-line table', () => {
     }>();
     expectTypeOf<Line<'teleportSeatFromArea'>>().toEqualTypeOf<{
       readonly kind: 'teleportSeatFromArea';
-      readonly seat: number | null;
+      readonly seat: number | 'thisSeat' | null;
       readonly area: `a${number}` | null;
       readonly destination: `p${number}` | null;
     }>();
@@ -254,14 +255,14 @@ describe('typed-line table', () => {
     expectTypeOf<Line<'transferAnimalsInArea'>['limit']>().toEqualTypeOf<number | 'all' | null>();
     expectTypeOf<Line<'setStanceLocked'>>().toEqualTypeOf<{
       readonly kind: 'setStanceLocked';
-      readonly a: number | null;
-      readonly b: number | null;
+      readonly a: number | 'thisSeat' | null;
+      readonly b: number | 'thisSeat' | null;
       readonly locked: boolean | null;
     }>();
     expectTypeOf<Line<'seatAttacked'>>().toEqualTypeOf<{
       readonly kind: 'seatAttacked';
-      readonly victim: number | null;
-      readonly attacker: number | null;
+      readonly victim: number | 'thisSeat' | null;
+      readonly attacker: number | 'thisSeat' | null;
       readonly not?: true;
     }>();
   });
@@ -666,7 +667,7 @@ describe('a kind that picks the opcode a line runs as', () => {
   it('types a kind of several opcodes by the one it stores and the fields that only pick', () => {
     expectTypeOf<TypedLines<typeof TINT_ROWS, typeof TINT>>().toEqualTypeOf<{
       readonly kind: 'tint';
-      readonly seat: number | null;
+      readonly seat: number | 'thisSeat' | null;
       readonly area: `a${number}` | null;
       readonly landOnly: boolean | null;
     }>();
@@ -713,6 +714,7 @@ describe('lowering a typed line', () => {
         numberedGroup(kind, 7),
       ]),
     ),
+    ruleCopies: new Map(),
     rules: new Map([
       ['r1', 7],
       ['r2', 9],

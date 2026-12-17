@@ -642,14 +642,14 @@ export function lowerResult(scope: LineScope, line: ActionLine, where: string): 
  */
 export function lowerResults(scope: LineScope, line: ActionLine, where: string): MissionResult[] {
   const anyLine: AnyLine = line;
-  const everyPlayers = RESULT_FIELDS[line.kind]
+  const forEachSeat = RESULT_FIELDS[line.kind]
     .filter((field) => field.value === 'rule')
     .map((field) => anyLine[field.name])
     .find((rule): rule is string => typeof rule === 'string' && scope.rules.get(rule) === undefined);
-  const copies = everyPlayers === undefined ? undefined : scope.ruleCopies.get(everyPlayers);
-  if (everyPlayers === undefined || copies === undefined) return [lowerResult(scope, line, where)];
+  const copies = forEachSeat === undefined ? undefined : scope.ruleCopies.get(forEachSeat);
+  if (forEachSeat === undefined || copies === undefined) return [lowerResult(scope, line, where)];
   return copies.map((index) => {
-    const rules = { get: (id: string) => (id === everyPlayers ? index : scope.rules.get(id)) };
+    const rules = { get: (id: string) => (id === forEachSeat ? index : scope.rules.get(id)) };
     return lowerResult({ ...scope, rules }, line, where);
   });
 }
