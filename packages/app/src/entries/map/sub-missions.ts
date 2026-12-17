@@ -18,6 +18,8 @@ import {
   type SaveGame,
   type SaveGameHeader,
   type SubMissionTransition,
+  savedMissionCounters,
+  withMissionCounters,
 } from '@open-northland/sim';
 import { type SessionMapScript, sessionMapScript } from '@open-northland/world/game/match/seat-tribes';
 import { onOffParam } from '@open-northland/world/game/match/session-rules';
@@ -187,7 +189,15 @@ export function mapSubMissionLoader(
   };
 }
 
-/** The parent `current` froze at its entry, checked against its map before the sub-mission goes. */
+/** The values `from` holds of the first `count` counters, which the worlds of one map share, as `to`
+ *  takes them; none between two maps, or where `from` ran no script. */
+function sharedValues(from: SaveGame, to: { readonly mapId: string | null }, count = 0): readonly number[] {
+  if (from.header.mapId !== to.mapId) return [];
+  return savedMissionCounters(from)?.slice(0, count) ?? [];
+}
+
+/** The parent `current` froze at its entry, with the counters the two share as `current` leaves them,
+ *  checked against its map before the sub-mission goes. */
 async function returnToParent(inputs: Inputs, current: SaveGame): Promise<SaveGame> {
   const { ir, content } = inputs;
   const { parent } = current;
@@ -198,13 +208,16 @@ async function returnToParent(inputs: Inputs, current: SaveGame): Promise<SaveGa
   if (listedMapChanged(parent.header, mapRules)) throw new MapChangedSinceSave(worldTokenOf(returned));
   if (relaunchSearch(parent.header) === null) throw new Error('Parent mission cannot be relaunched');
   const script = savedScriptWorld(source.script, ir, parent);
-  restoreMapWorld({ map, entities: source.entities, script, ir, content, ...rulesOption(mapRules) }, parent);
-  return parent;
+  const shared = sharedValues(current, parent.header, source.script.sharedCounters);
+  const handed = withMissionCounters(parent, shared);
+  restoreMapWorld({ map, entities: source.entities, script, ir, content, ...rulesOption(mapRules) }, handed);
+  return handed;
 }
 
 /**
  * The sub-mission `target` as it starts: built from its documents under the page's settings, with
- * `parent`, the mission it was entered from, kept as that entry froze it.
+ * `parent`, the mission it was entered from, kept as that entry froze it. The counters the map shares
+ * start at the values `parent` holds, so a sub-mission played again starts as its first try did.
  */
 export async function freshSubMission(
   inputs: Inputs,
@@ -232,6 +245,7 @@ export async function freshSubMission(
     ...sessionWorldOptions(session, source.script, seated.world),
     seed,
     missions: onOffParam(params, 'missions'),
+    counterStarts: sharedValues(parent, target, source.script.sharedCounters),
     demoOwner: localPlayerOf(session),
   });
   return exportSaveGame(world.sim, {

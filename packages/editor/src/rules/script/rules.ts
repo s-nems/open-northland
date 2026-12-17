@@ -1,6 +1,6 @@
 import type { Seat } from '@open-northland/data';
 import {
-  type CounterId,
+  type CounterRef,
   type Folder,
   type FolderId,
   Label,
@@ -28,7 +28,7 @@ export type RuleSetting =
   | { readonly setting: 'active' | 'visible' | 'skip'; readonly value: boolean }
   | { readonly setting: 'objective'; readonly value: TextId | undefined }
   /** The counter the goal text's first `%d` prints. */
-  | { readonly setting: 'objectiveCounter'; readonly value: CounterId | undefined }
+  | { readonly setting: 'objectiveCounter'; readonly value: CounterRef | undefined }
   /** The seconds from the rule's switch on whose time left the goal text's first `%t` prints. */
   | { readonly setting: 'objectiveCountdown'; readonly value: number | undefined }
   /** The one seat whose mission objectives list the rule; `undefined` for every seat. */

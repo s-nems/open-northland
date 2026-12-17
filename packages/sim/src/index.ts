@@ -273,10 +273,12 @@ export {
   type SaveGame,
   type SaveGameHeader,
   type SaveGameSection,
+  savedMissionCounters,
   savedOnOtherMapRules,
   serializeSaveGame,
   serializeSaveGameParts,
   warmWorldIndexes,
+  withMissionCounters,
   withSaveContinuation,
 } from './save/index.js';
 export { scanChangedBytes } from './simulation/changed-bytes.js';

@@ -55,6 +55,7 @@ export const EDIT_CODES = {
   'identity.repeatedPageLabel': 'A label two briefing pages share once the batch is applied.',
   'identity.repeatedAsset': 'A file id two files share once the batch is applied.',
   'identity.repeatedGood': "A good the batch leaves twice in one unit's stock.",
+  'identity.sharedOffMain': 'Shared counters listed in a sub-map, which only the main script declares.',
   'references.subMapStartsItself': 'A start of the sub-map the line stands in.',
   'references.subMapCycle': 'A start of a sub-map whose starts lead back to the one the line stands in.',
   'fit.offMap': 'A unit the batch leaves off the map.',

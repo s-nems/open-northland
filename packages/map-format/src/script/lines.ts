@@ -41,7 +41,7 @@ import { z } from 'zod';
 import {
   AreaId,
   CampaignPair,
-  CounterId,
+  CounterRef,
   GroupId,
   PageId,
   PointId,
@@ -221,7 +221,7 @@ export const LINE_VALUES = {
   rule: RuleId,
   /** Rules a line draws among, each once ("Validation" stage 5). */
   rules: z.array(RuleId).min(1),
-  counter: CounterId,
+  counter: CounterRef,
   /** A counter's value, or what a line sets or adds to one: either sign. */
   counterValue: Int32,
   counterComparison: z.enum(COUNTER_COMPARISONS),

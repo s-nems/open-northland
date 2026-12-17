@@ -2,7 +2,7 @@ import { Amount, INT32_MAX, SEAT_MAX, Seat } from '@open-northland/data';
 import {
   type ActionLine,
   type ConditionLine,
-  type CounterId,
+  type CounterRef,
   type FolderId,
   MAX_LABEL_CHARS,
   MAX_LIST_ENTRIES,
@@ -234,7 +234,7 @@ function objectiveCounterOf(
   path: JsonPath,
   batch: Batch,
 ):
-  | { readonly ok: true; readonly id: CounterId | undefined }
+  | { readonly ok: true; readonly id: CounterRef | undefined }
   | { readonly ok: false; readonly problem: Problem } {
   if (written === undefined) return { ok: true, id: mode === 'patch' ? start?.objectiveCounter : undefined };
   if (written === null) return { ok: true, id: undefined };
@@ -243,7 +243,7 @@ function objectiveCounterOf(
   if (!named.ok) return { ok: false, problem: named.problem };
   const gone = batch.missing(named.id, 'counter', path);
   // A counter the scope holds once the batch is applied has a counter id.
-  return gone === null ? { ok: true, id: named.id as CounterId } : { ok: false, problem: gone };
+  return gone === null ? { ok: true, id: named.id as CounterRef } : { ok: false, problem: gone };
 }
 
 /**

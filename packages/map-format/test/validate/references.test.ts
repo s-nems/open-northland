@@ -388,4 +388,23 @@ describe('the references of counters and lists of rules', () => {
       'references.dangling @ script folders.0.rules.0.objectiveCounter',
     ]);
   });
+
+  it("finds the counters the main script shares from every script, and a script's own from it alone", () => {
+    const adding = (counter: string) => [rule('r1', [], [{ kind: 'addToCounter', counter, amount: 1 }])];
+    const refused = (counter: string) =>
+      refusalsOf(
+        draft({
+          meta: meta({ subMaps: [{ id: 's1', title: { pol: 'Jaskinia' } }] }),
+          script: scriptWithRules(adding(counter), { counters, sharedCounters: [{ id: 'sc1', start: 0 }] }),
+          subMaps: { s1: subMap('s1', { script: scriptWithRules(adding(counter), {}, 's1') }) },
+        }),
+      );
+    const path = 'folders.0.rules.0.actions.0.counter';
+    expect(refused('sc1')).toEqual([]);
+    expect(refused('ct1')).toEqual([`references.dangling @ s1/script ${path}`]);
+    expect(refused('sc2')).toEqual([
+      `references.dangling @ script ${path}`,
+      `references.dangling @ s1/script ${path}`,
+    ]);
+  });
 });

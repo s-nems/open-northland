@@ -968,6 +968,45 @@ describe('lowerScript, units', () => {
   });
 });
 
+describe('lowerScript, counters', () => {
+  const rules = [
+    rule(
+      'r0',
+      [],
+      [
+        { kind: 'addToCounter', counter: 'sc2', amount: 1 },
+        { kind: 'addToCounter', counter: 'ct1', amount: 1 },
+      ],
+    ),
+  ];
+  const sharedCounters = [
+    { id: 'sc1', start: 3 },
+    { id: 'sc2', start: 4 },
+  ] as const;
+  const counted = (document: Fields, surroundings = {}) => {
+    const { script } = lowered(document, surroundings);
+    const named = script.missions[0]?.results.map((op) => ('counter' in op ? op.counter : null));
+    return { counters: script.counters, shared: script.sharedCounters, named };
+  };
+
+  it("puts the shared counters first in every script of the map, a script's own after them", () => {
+    expect(counted(scriptWithRules(rules, { sharedCounters, counters: [{ id: 'ct1', start: 7 }] }))).toEqual({
+      counters: [3, 4, 7],
+      shared: 2,
+      named: [1, 2],
+    });
+    const cave = scriptWithRules(rules, { counters: [{ id: 'ct1', start: 8 }] }, 's1');
+    expect(counted(cave, { sharedCounters })).toEqual({ counters: [3, 4, 8], shared: 2, named: [1, 2] });
+  });
+
+  it('gives a sub-map the shared counters its rules never name, which it passes on', () => {
+    expect(counted(scriptWithRules([], {}, 's1'), { sharedCounters })).toMatchObject({
+      counters: [3, 4],
+      shared: 2,
+    });
+  });
+});
+
 describe('createScriptLowerer', () => {
   it('lowers each edit of a script as a whole lowering does, keeping the rules it changed nothing of', () => {
     const base = ScriptDocument.parse(

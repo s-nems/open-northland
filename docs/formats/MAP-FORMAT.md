@@ -25,9 +25,9 @@ game reads anywhere (place, weather rectangle, page view) is a 32-bit integer.
 ### Version
 
 `MAP_FORMAT_VERSION` (`packages/map-format/src/version.ts`) is 2, shared by every document of a
-map and independent of `IR_VERSION`. Release 0.9.0 froze version 1;
-"Migration" and "Changing the format" apply. Version 2 adds `showPage`'s `seat` and a rule's `objectiveSeat`; its
-step changes the headers alone. The editor writes exactly what the game reads.
+map and independent of `IR_VERSION`. Release 0.9.0 froze version 1; "Migration" and "Changing the
+format" apply. Version 2 adds `showPage`'s `seat`, a rule's `objectiveSeat`, `sharedCounters` and a
+counter's `values`; its step changes the headers alone. The editor writes exactly what the game reads.
 
 ## A minimal map
 
@@ -169,7 +169,7 @@ A lane is a run of unsigned integers: `{ encoding: 'u8' | 'u16' | 'u32', coding?
 | --- | --- | --- |
 | map | `[a-z0-9_-]{1,128}`: a lowercase UUID v4 for editor and generator maps; the folder slug for converted originals, never UUID-shaped (one that would be gets suffix `-map`); a slug, never UUID-shaped, for a map the data pack ships in the format ([DATA-PACK.md](../DATA-PACK.md#maps-in-the-map-format)) | everywhere |
 | sub-map | `s<n>` | the map |
-| rule `r<n>`, folder `f<n>`, point `p<n>`, area `a<n>`, square `sq<n>`, group `gp<n>` (people), `gv<n>` (vehicles), `gb<n>` (buildings) or `ga<n>` (animals), unit `u<n>`, tribute `tr<n>`, signal `sg<n>`, counter `ct<n>` | | script document |
+| rule `r<n>`, folder `f<n>`, point `p<n>`, area `a<n>`, square `sq<n>`, group `gp<n>` (people), `gv<n>` (vehicles), `gb<n>` (buildings) or `ga<n>` (animals), unit `u<n>`, tribute `tr<n>`, signal `sg<n>`, counter `ct<n>`, shared counter `sc<n>` | | script document |
 | computer condition | `c<n>` | its computer seat |
 | text; page | `t<n>`; `pg<n>` | texts; briefing document |
 | asset | 16 lowercase hex digits starting the SHA-256 of the stored bytes | the map |
@@ -264,7 +264,7 @@ lane width.
   `repeat`, `skip`, `neverDies`, `planOnly`, `sticky`, `once`, `frostBlows`), as is a condition's `not`; `false` is
   refused. A rule line `flag` takes both values.
 - Required lists are always written. Optional lists refused empty: `lobby.hidden`, `switchedOff`,
-  `counters`, a group's `palettes` and `trades`, a unit's `stock`, `experience` and `behavior`, and
+  `counters`, `sharedCounters`, a counter's `values`, a group's `palettes` and `trades`, a unit's `stock`, `experience` and `behavior`, and
   `equipment.misc`.
 - Value defaults ("Defaults") are left out, as is an empty `civilians`.
 - A person, vehicle, ban or figure of its seat's own people holds no `tribe`: one equal to the seat's
@@ -462,7 +462,8 @@ Schema: `script/document.ts`. Keys follow this order:
 | `relationFlags` | required | `{ kind, a, b }`, a set; `a < b`, one row per `(kind, a, b)` |
 | `signals` | required | `{ id, label? }`: the id's `n` is the computer condition slot it raises |
 | `tributes` | required | `{ id, label? }`: the id's `n` is the tribute's slot |
-| `counters` | none | `{ id, label?, start }`: a whole number of the rules, 32-bit signed, `start` when the map loads ("Rule semantics" 19) |
+| `counters` | none | `{ id, label?, start, values? }`: a whole number of the rules, 32-bit signed, `start` when the map loads ("Rule semantics" 19). `values`, `{ value, label }[]`, each value once, are the author's names of some of its values: the editor offers them, a rule stores the number, and the counter may hold any other |
+| `sharedCounters` | none | the same under ids `sc<n>`: counters the main script and every sub-map's read and write ("Rule semantics" 19). Only on the main script; on a sub-map's refused (`identity.sharedOffMain`) |
 | `folders` | required | at least one ("Rules") |
 | `computer` | required | a set by seat |
 | `units` | required | placement order |
@@ -718,7 +719,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `rule`, `text`, `page`, `tribute`, `signal` | id | rule index in run order; the id's `n` |
 | `textOrNone` | text id, or `'none'`: no such text | the id's `n`; nothing for `'none'` |
 | `rules` | 1..4,096 rule ids, each once ("Validation" stage 5) | their indexes in run order, in the list's order |
-| `counter` | counter id | its place in `counters`, from 0 |
+| `counter` | id of a counter of the script, or of a shared one | its place among the shared counters, then the script's own, from 0 |
 | `counterValue` | 32-bit signed | |
 | `counterComparison` | `'atLeast' \| 'atMost' \| 'equal'` | the name |
 | `map`; `separateMap` | sub-map id or `{ campaign, mission }`; only the pair, 32-bit integers, `campaign` never 2147483647 | "World build" |
@@ -885,7 +886,12 @@ MISSIONS.md's goal and result tables give.
     `timePassed` is no time condition: it is neither interval nor pause.
 19. **Counters** start at `start` when the script loads and are saved with the game. `setCounter` sets
     one, `addToCounter` adds to it and stops at the 32-bit ends instead of wrapping, `counterIs` compares
-    it. A rule later in a pass reads what an earlier one wrote (clause 3).
+    it. A rule later in a pass reads what an earlier one wrote (clause 3). A shared counter starts at
+    `start` when the main map loads. A sub-map starts with the value it holds at the end of the pass
+    that travels there, whatever line of that pass wrote it, and hands its value back when it returns:
+    the map it returns to reads it from its next pass on. This holds at every depth, also through a
+    sub-map whose rules never name the counter. A sub-map played again starts with the values it was
+    entered with. A sub-map opened by itself starts from `start`, and a separate map shares nothing.
 20. **A tally since activation.** `casualtyCount` with `since: 'activation'` counts only what its tally
     gained since the rule's activation (clause 7); a rule never switched on counts from the start.
 21. **`chance` of `n`** holds `n` times in a hundred: each judging draws once from the match's seeded
@@ -1284,8 +1290,9 @@ The loader validates, then lowers the main map or one sub-map: terrain to `Terra
 1. **Rules**: folders flatten; index = position. Skipped rules become empty. Each line becomes the
    game's goal or result (`lowerGoal`, `lowerResult`). `repeat` appends `ActivateMission` of the
    rule's index. `objective` becomes string id `n`, absent -1; `objectiveCounter` the counter's place
-   (`descriptionCounter`). Absent `active`, `visible`: false. `counters` become their start values in
-   list order.
+   (`descriptionCounter`). Absent `active`, `visible`: false. The shared counters
+   of the main script, then the script's own, become their start values in list order, so a shared one
+   has the same place in every script of the map (`sharedCounters` counts them).
 2. **Sub-maps**: `travelToMap` to a sub-map lowers to (`SUB_MAP_CAMPAIGN_ID` = 2147483647, 1-based
    position in `meta.subMaps`), resolved inside the current map before other maps. `{ campaign,
    mission }` lowers to its pair.

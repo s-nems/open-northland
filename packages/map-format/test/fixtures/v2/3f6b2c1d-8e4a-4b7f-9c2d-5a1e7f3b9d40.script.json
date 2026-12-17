@@ -334,6 +334,34 @@
       "id": "tr1"
     }
   ],
+  "counters": [
+    {
+      "id": "ct1",
+      "label": "Próby",
+      "start": 2
+    }
+  ],
+  "sharedCounters": [
+    {
+      "id": "sc1",
+      "label": "Bonus",
+      "start": 0,
+      "values": [
+        {
+          "value": 1,
+          "label": "miecz"
+        },
+        {
+          "value": 2,
+          "label": "tarcza"
+        }
+      ]
+    },
+    {
+      "id": "sc2",
+      "start": -1
+    }
+  ],
   "folders": [
     {
       "id": "f1",
@@ -644,6 +672,18 @@
             {
               "kind": "timePassed",
               "seconds": 60
+            },
+            {
+              "kind": "counterIs",
+              "counter": "sc1",
+              "comparison": "equal",
+              "value": 2
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "atMost",
+              "value": 2
             }
           ],
           "actions": [

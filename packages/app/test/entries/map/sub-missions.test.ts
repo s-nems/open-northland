@@ -4,8 +4,17 @@ import * as mapLoader from '@open-northland/content/map/loader';
 import * as mapsIndex from '@open-northland/content/map/maps-index';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { SUB_MAP_CAMPAIGN_ID } from '@open-northland/map-format';
-import { exportSaveGame, parseSaveGame, serializeSaveGame } from '@open-northland/sim';
-import { buildMapWorld } from '@open-northland/world/game/world/map-world';
+import {
+  exportSaveGame,
+  parseSaveGame,
+  type SaveGame,
+  savedMissionCounters,
+  serializeSaveGame,
+  withMissionCounters,
+} from '@open-northland/sim';
+import { sessionMapScript } from '@open-northland/world/game/match/seat-tribes';
+import { mapSession } from '@open-northland/world/game/match/session-url';
+import { buildMapWorld, restoreMapWorld } from '@open-northland/world/game/world/map-world';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { metaDocument, TINY_FINGERPRINT } from '../../../../content/test/support/catalog-maps.js';
 import {
@@ -210,6 +219,136 @@ describe('map sub-mission worlds', () => {
       expect(await refusal(load({ kind: 'start', campaignId: 0, mapId: 92, mission: 0 }, parent))).toBe(
         'running',
       );
+    });
+
+    describe('with counters the map shares', () => {
+      const COUNT = 0;
+      const BONUS = 1;
+      /** Each script's own counter stands after the shared ones. */
+      const OWN = 2;
+      const SHIELD = 2;
+      const TICKS_PAST_TWO_PASSES = 80;
+      const travel = (place: number) =>
+        ({ opcode: 'StartSubMission', campaignId: SUB_MAP_CAMPAIGN_ID, mapId: place }) as const;
+      const counterIs = (counter: number, value: number) =>
+        ({ opcode: 'CounterIs', counter, comparison: 'equal', value }) as const;
+      const setCounter = (counter: number, value: number) =>
+        ({ opcode: 'SetCounter', counter, value }) as const;
+      const SCRIPTS = {
+        main: [{ active: true, goals: [], results: [travel(1), setCounter(COUNT, 5), setCounter(OWN, 1)] }],
+        // The cave names the count alone, and goes on only with the one the main map sent.
+        s1: [
+          {
+            active: true,
+            goals: [counterIs(COUNT, 5)],
+            results: [{ opcode: 'AddToCounter', counter: COUNT, amount: 1 }, travel(2)],
+          },
+          { active: true, goals: [counterIs(BONUS, SHIELD)], results: [{ opcode: 'EndSubMission' }] },
+        ],
+        s2: [
+          {
+            active: true,
+            goals: [counterIs(COUNT, 6)],
+            results: [setCounter(BONUS, SHIELD), setCounter(OWN, 9), { opcode: 'EndSubMission' }],
+          },
+        ],
+      } as const;
+      beforeEach(() => {
+        vi.mocked(mapLoader.loadMapScript).mockImplementation(async (_id, _ir, _fetch, subMap = null) => ({
+          ...source,
+          script: {
+            ...loweredScript({ players: [], diplomacy: [], missions: SCRIPTS[(subMap ?? 'main') as 'main'] }),
+            counters: [0, 0, 0],
+            sharedCounters: 2,
+          },
+        }));
+      });
+
+      /** `save` played on to its next hand-over, as the save the page takes there. */
+      async function playedOn(save: SaveGame) {
+        const subMap = save.header.subMapId as 's1' | 's2' | null;
+        const lowered = await mapLoader.loadMapScript('parent', inputs.ir, undefined, subMap);
+        if (lowered === null) throw new Error('no script');
+        const { sim } = restoreMapWorld(
+          {
+            ...inputs,
+            map: authoredMapFile(),
+            entities: source.entities,
+            script: sessionMapScript(mapSession(inputs.params, []), lowered.script, inputs.ir).world,
+            ...(save.header.mapRulesFingerprint === null
+              ? {}
+              : { mapRulesFingerprint: save.header.mapRulesFingerprint }),
+          },
+          parseSaveGame(JSON.parse(serializeSaveGame(save))),
+        );
+        for (let tick = 0; tick < TICKS_PAST_TWO_PASSES; tick++) {
+          sim.step();
+          const event = sim.events.current().find((each) => each.kind === 'missionSubMission');
+          if (event === undefined) continue;
+          const taken = exportSaveGame(sim, {
+            mapId: 'parent',
+            ...(subMap === null ? {} : { subMapId: subMap }),
+            entry: save.header.entry ?? '',
+            ...(save.parent === undefined ? {} : { parent: save.parent }),
+          });
+          return { transition: event.transition, save: taken };
+        }
+        throw new Error(`${subMap ?? 'the main map'} hands over to nothing`);
+      }
+
+      async function started() {
+        const session = mapSession(inputs.params, []);
+        const lowered = await mapLoader.loadMapScript('parent', inputs.ir);
+        if (lowered === null) throw new Error('no script');
+        const { sim } = buildMapWorld({
+          ...inputs,
+          map: authoredMapFile(),
+          entities: source.entities,
+          script: sessionMapScript(session, lowered.script, inputs.ir).world,
+          seed: 7,
+          machineSeats: [],
+          assistantSeats: [],
+          ...NO_RULE_OVERRIDES,
+          progression: null,
+        });
+        return playedOn(exportSaveGame(sim, { mapId: 'parent', entry: '?map=parent&lang=pl' }));
+      }
+
+      it('carries them down through nested sub-maps and back up, and leaves each script its own', async () => {
+        const load = mapSubMissionLoader(inputs);
+        const main = await started();
+        expect(savedMissionCounters(main.save)).toEqual([5, 0, 1]);
+        const cave = await playedOn(await load(main.transition, main.save));
+        const deeper = await playedOn(await load(cave.transition, cave.save));
+        const backInCave = await load(deeper.transition, deeper.save);
+        expect(savedMissionCounters(backInCave)).toEqual([6, SHIELD, 0]);
+        const end = await playedOn(backInCave);
+        const backHome = await load(end.transition, end.save);
+        expect(savedMissionCounters(backHome)).toEqual([6, SHIELD, 1]);
+        expect(backHome.header).toEqual(main.save.header);
+      });
+
+      it('starts a sub-map played again from the values it was entered with', async () => {
+        const main = await started();
+        const child = await mapSubMissionLoader(inputs)(main.transition, main.save);
+        const { save } = await playedOn(child);
+        if (save.parent === undefined) throw new Error('the cave keeps its parent');
+        const again = await freshSubMission(
+          inputs,
+          { mapId: 'parent', subMapId: 's1' },
+          child.header.seed,
+          save.parent,
+        );
+        expect(serializeSaveGame(again)).toBe(serializeSaveGame(child));
+      });
+
+      it('leaves a separate map the counters of its own script', async () => {
+        const main = await started();
+        const pair = { kind: 'start', campaignId: 0, mapId: 91, mission: 0 } as const;
+        const child = await mapSubMissionLoader(inputs)(pair, withMissionCounters(main.save, [5, SHIELD]));
+        const { save } = await playedOn(child);
+        expect(savedMissionCounters(save)).toEqual([5, 0, 1]);
+      });
     });
 
     it('refuses a save that names no sub-map id', async () => {

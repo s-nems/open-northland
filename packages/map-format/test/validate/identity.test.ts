@@ -182,4 +182,28 @@ describe('the identity of counters and lists of rules', () => {
       'identity.repeatedValue @ script folders.0.rules.0.actions.0.rules.1',
     ]);
   });
+
+  it('lists the counters a map shares in its main script alone, and names each value of one once', () => {
+    const named = (id: string) => ({
+      id,
+      start: 0,
+      values: [
+        { value: 1, label: 'miecz' },
+        { value: 1, label: 'tarcza' },
+      ],
+    });
+    expect(refused({ counters: [named('ct1')], sharedCounters: [named('sc1')] })).toEqual([
+      'identity.repeatedValue @ script counters.0.values.1.value',
+      'identity.repeatedValue @ script sharedCounters.0.values.1.value',
+    ]);
+    const sharing = script({ sharedCounters: [{ id: 'sc1', start: 0 }] }, 's1');
+    expect(
+      refusalsOf(
+        draft({
+          meta: meta({ subMaps: [{ id: 's1', title: { pol: 'Jaskinia' } }] }),
+          subMaps: { s1: subMap('s1', { script: sharing }) },
+        }),
+      ),
+    ).toEqual(['identity.sharedOffMain @ s1/script sharedCounters']);
+  });
 });

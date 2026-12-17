@@ -143,6 +143,21 @@ export function identityRefusals(map: MapDocuments, scopes: readonly ValidatedSc
     id(at, ['signals'], script.signals);
     id(at, ['tributes'], script.tributes);
     id(at, ['counters'], script.counters ?? []);
+    if (subMap === null) id(at, ['sharedCounters'], script.sharedCounters ?? []);
+    else if (script.sharedCounters !== undefined)
+      refusals.push(refusal('identity.sharedOffMain', at, ['sharedCounters'], {}));
+    for (const list of ['counters', 'sharedCounters'] as const) {
+      for (const [index, { values }] of (script[list] ?? []).entries())
+        unique(
+          at,
+          [list, index, 'values'],
+          values ?? [],
+          (row) => String(row.value),
+          ['value'],
+          'identity.repeatedValue',
+          ({ value }) => ({ value: String(value) }),
+        );
+    }
     id(at, ['units'], script.units);
     for (const [index, unit] of script.units.entries()) {
       if ('stock' in unit && unit.stock !== undefined) {

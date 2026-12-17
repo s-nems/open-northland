@@ -31,7 +31,7 @@ import type { NeedKind } from '../../components/needs.js';
 import { GATE_MODES } from '../../components/palisade.js';
 import { MAX_PLAYERS } from '../../components/players/ownership.js';
 import { PAPER_KINDS } from '../../components/players/papers.js';
-import { DIPLOMACY_STATES } from '../../components/rules.js';
+import { DIPLOMACY_STATES, MAX_COUNTER_STARTS } from '../../components/rules.js';
 import { VEHICLE_STANCES } from '../../components/vehicle.js';
 import { assertNever } from '../brand.js';
 import { asRecord, codePointLength, hasControlCharacter, typeName } from '../untrusted.js';
@@ -239,7 +239,10 @@ const COMMAND_PAYLOAD: { readonly [K in Command['kind']]: PayloadSpec<Extract<Co
       takeAmount: 'integer',
     },
   },
-  setMissionsEnabled: { required: { enabled: 'boolean' } },
+  setMissionsEnabled: {
+    required: { enabled: 'boolean' },
+    optional: { counterStarts: { arrayOf: 'integer', maxLength: MAX_COUNTER_STARTS } },
+  },
   cancelTraining: { required: { entity: 'integer' } },
   explore: { required: { entity: 'integer' }, optional: QUEUED },
   grantPaper: { required: { player: 'integer', paper: PAPER } },

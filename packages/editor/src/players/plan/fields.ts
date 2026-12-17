@@ -12,7 +12,7 @@ import {
   type ComputerSeat,
   type ConditionId,
   type ConditionRef,
-  type CounterId,
+  type CounterRef,
   FORCE_RATIO_MAX_PCT,
   FORMAT_AI_UNIT_LIMIT,
   PATROL_DEFAULT_PAUSE_SECONDS,
@@ -124,7 +124,7 @@ export interface RowDefaults {
   readonly good: string;
   readonly house: string;
   readonly signal: SignalId | null;
-  readonly counter: CounterId | null;
+  readonly counter: CounterRef | null;
 }
 
 /** What names the people a plan's task makes: the content's people, and the people of the plan's seat,

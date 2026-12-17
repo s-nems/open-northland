@@ -700,8 +700,10 @@ export type LoweredRule = Omit<MapMission, 'goals' | 'results'> & {
   readonly descriptionPlayer?: number;
 };
 /** A script as the world build reads it: the rows of a map's script document, its rules lowered, and
- *  the start value of each of its counters, absent for none. */
+ *  the start value of each of its counters, absent for none. The first `sharedCounters` of them are the
+ *  ones the map's main script shares with its sub-maps, at the same places in each of their scripts. */
 export type LoweredMapScript = MapScriptRows & {
   readonly missions: LoweredRule[];
   readonly counters?: number[];
+  readonly sharedCounters?: number;
 };

@@ -197,7 +197,13 @@
     },
     {
       "id": "ct2",
-      "start": -4
+      "start": -4,
+      "values": [
+        {
+          "value": -4,
+          "label": "Przed bitwą"
+        }
+      ]
     }
   ],
   "folders": [

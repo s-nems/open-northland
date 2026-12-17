@@ -32,12 +32,19 @@ export function loweredScript(
   const scope = scopeOf(model, subMap);
   try {
     const script = drawnScript(scope.script);
-    return lowerMapScript(script, ir, { texts: scope.texts, meta: model.meta, ...(lower ? { lower } : {}) });
+    return lowerMapScript(script, ir, {
+      texts: scope.texts,
+      meta: model.meta,
+      mainScript: model.main.script,
+      ...(lower ? { lower } : {}),
+    });
   } catch (err) {
     if (!(err instanceof MapScriptUnreadable)) throw err;
     return null;
   }
 }
+
+type SharedCounters = ScriptDocument['sharedCounters'];
 
 /** A world built in the worker, with the request it was built from and the documents it read. */
 export interface BuiltWorld extends StampedWorld {
@@ -100,12 +107,12 @@ export function startWorld(
   const lower = createScriptLowerer();
   /** The script lowered last, with the documents it was lowered from: a terrain edit lowers none. */
   let lowering: {
-    readonly from: readonly [ScriptDocument, MapScopeModel['texts'], MapModel['meta']];
+    readonly from: readonly [ScriptDocument, MapScopeModel['texts'], MapModel['meta'], SharedCounters];
     readonly lowered: LoweredScript | null;
   } | null = null;
   const scriptNow = (): LoweredScript | null => {
     const scope = scopeOf(model, subMap);
-    const from = [scope.script, scope.texts, model.meta] as const;
+    const from = [scope.script, scope.texts, model.meta, model.main.script.sharedCounters] as const;
     if (lowering === null || from.some((document, at) => document !== lowering?.from[at]))
       lowering = { from, lowered: loweredScript(model, subMap, ir, lower) };
     return lowering.lowered;

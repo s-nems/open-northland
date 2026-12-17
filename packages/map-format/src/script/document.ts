@@ -29,12 +29,14 @@ import {
   AreaId,
   BuildingGroupId,
   CounterId,
+  CounterRef,
   FolderId,
   GroupId,
   Label,
   PeopleGroupId,
   PointId,
   RuleId,
+  SharedCounterId,
   SignalId,
   SquareId,
   seatOr,
@@ -448,7 +450,7 @@ const Rule = z.strictObject({
   /** `description`: the text the rule is listed by; absent lists nothing. */
   objective: TextId.optional(),
   /** The counter whose live value the objective's first `%d` prints. */
-  objectiveCounter: CounterId.optional(),
+  objectiveCounter: CounterRef.optional(),
   /** A time from the rule's activation whose time left the objective's first `%t` prints. */
   objectiveCountdown: z.strictObject({ seconds: Amount }).optional(),
   /** The one seat whose mission objectives list the rule; absent, every seat's do. */
@@ -463,8 +465,19 @@ const Rule = z.strictObject({
   skip: flag,
 });
 
+/** A counter's value the author gave a name, each value once. */
+const CounterValueName = z.strictObject({ value: Int32, label: Label });
+const counterFields = {
+  label: Label.optional(),
+  start: Int32,
+  /** The values the editor offers by name; a rule stores the number, and any other value stays allowed. */
+  values: someOf(CounterValueName),
+};
 /** A whole number of the script's, which starts at `start` when the map loads. */
-const Counter = z.strictObject({ id: CounterId, label: Label.optional(), start: Int32 });
+const Counter = z.strictObject({ id: CounterId, ...counterFields });
+/** A counter of the whole map: a sub-map starts with the value it holds as the sub-map is entered, and
+ *  hands its value back as it ends. `start` is its value when the main map loads. */
+const SharedCounter = z.strictObject({ id: SharedCounterId, ...counterFields });
 
 const Folder = z.strictObject({
   id: FolderId,
@@ -503,6 +516,8 @@ export const ScriptShape = z.strictObject({
   tributes: z.array(z.strictObject({ id: TributeId, label: Label.optional() })),
   /** Whole numbers the rules set, add to, compare and show; absent for none. */
   counters: someOf(Counter),
+  /** The counters every sub-map's rules read and write too; on the main script alone. */
+  sharedCounters: someOf(SharedCounter),
   /** Rules in run order: the folders' rules one after another. */
   folders: z.array(Folder).min(1),
   computer: setOf(ComputerSeat, bySeat),
@@ -513,6 +528,8 @@ export const ScriptDocument = boundedLists(ScriptShape);
 export type ScriptDocument = z.infer<typeof ScriptDocument>;
 export type Folder = z.infer<typeof Folder>;
 export type Counter = z.infer<typeof Counter>;
+export type CounterValueName = z.infer<typeof CounterValueName>;
+export type SharedCounter = z.infer<typeof SharedCounter>;
 export type Rule = z.infer<typeof Rule>;
 export type ObjectiveCountdown = NonNullable<Rule['objectiveCountdown']>;
 export type Place = z.infer<typeof Place>;

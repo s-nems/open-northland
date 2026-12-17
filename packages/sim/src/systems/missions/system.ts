@@ -3,6 +3,7 @@ import {
   MISSION_LOAD_CLOCK,
   type MissionRecord,
   missionClock,
+  missionCounterStarts,
   missionRecords,
   missionStateExists,
   missionsEnabled,
@@ -56,6 +57,7 @@ export const missionSystem: System = (world, ctx) => {
 };
 
 function loadMissionState(world: World, script: MissionScript, tick: number): void {
+  const given = missionCounterStarts(world);
   createMissionState(
     world,
     tick,
@@ -71,7 +73,7 @@ function loadMissionState(world: World, script: MissionScript, tick: number): vo
         evaluated: false,
       };
     }),
-    [...(script.counters ?? [])],
+    (script.counters ?? []).map((start, index) => given[index] ?? start),
   );
 }
 

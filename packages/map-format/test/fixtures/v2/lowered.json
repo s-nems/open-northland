@@ -691,6 +691,7 @@
               "unitLimit": 80
             }
           ],
+          "counters": [0, -1, 2],
           "diplomacy": [
             {
               "from": 0,
@@ -1155,6 +1156,18 @@
                 {
                   "opcode": "TimeGone",
                   "seconds": 60
+                },
+                {
+                  "comparison": "equal",
+                  "counter": 0,
+                  "opcode": "CounterIs",
+                  "value": 2
+                },
+                {
+                  "comparison": "atMost",
+                  "counter": 2,
+                  "opcode": "CounterIs",
+                  "value": 2
                 }
               ],
               "other": [],
@@ -1367,6 +1380,7 @@
               "kind": "hideDetails"
             }
           ],
+          "sharedCounters": 2,
           "specialItems": [
             {
               "kind": 3,
@@ -1637,6 +1651,7 @@
           },
           "script": {
             "ai": [],
+            "counters": [0, -1, 9],
             "diplomacy": [],
             "humanNames": [],
             "humanPalettes": [],
@@ -1644,6 +1659,7 @@
             "missions": [
               {
                 "active": true,
+                "descriptionCounter": 1,
                 "descriptionStringId": 1,
                 "goals": [
                   {
@@ -1653,6 +1669,18 @@
                       "hx": 3,
                       "hy": 3
                     }
+                  },
+                  {
+                    "comparison": "atLeast",
+                    "counter": 1,
+                    "opcode": "CounterIs",
+                    "value": -1
+                  },
+                  {
+                    "comparison": "equal",
+                    "counter": 2,
+                    "opcode": "CounterIs",
+                    "value": 9
                   }
                 ],
                 "other": [],
@@ -1681,6 +1709,7 @@
               }
             ],
             "relationFlags": [],
+            "sharedCounters": 2,
             "specialItems": [],
             "tradeAgreements": [],
             "weather": []

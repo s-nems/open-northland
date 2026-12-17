@@ -1,6 +1,6 @@
 import type { SubMapId } from '@open-northland/data';
 import type { MapDocuments, MapScope } from '../files.js';
-import type { Group, Unit } from '../script/document.js';
+import type { Group, SharedCounter, Unit } from '../script/document.js';
 
 /** Everything one script can name by id, and the seats its roster lists. */
 export interface ScopeIds {
@@ -11,6 +11,7 @@ export interface ScopeIds {
   readonly folders: ReadonlySet<string>;
   readonly tributes: ReadonlySet<string>;
   readonly signals: ReadonlySet<string>;
+  /** The script's own counters and those the main script shares. */
   readonly counters: ReadonlySet<string>;
   readonly texts: ReadonlySet<string>;
   readonly pages: ReadonlySet<string>;
@@ -27,13 +28,18 @@ export interface ValidatedScope {
 
 /** The main map, then each sub-map in listed order. */
 export function scopesOf(map: MapDocuments): ValidatedScope[] {
+  const shared = map.main.script.sharedCounters ?? [];
   return [
-    { subMap: null, documents: map.main, ids: scopeIds(map.main) },
-    ...[...map.subMaps].map(([subMap, documents]) => ({ subMap, documents, ids: scopeIds(documents) })),
+    { subMap: null, documents: map.main, ids: scopeIds(map.main, shared) },
+    ...[...map.subMaps].map(([subMap, documents]) => ({
+      subMap,
+      documents,
+      ids: scopeIds(documents, shared),
+    })),
   ];
 }
 
-function scopeIds({ script, texts, briefing }: MapScope): ScopeIds {
+function scopeIds({ script, texts, briefing }: MapScope, shared: readonly SharedCounter[]): ScopeIds {
   const idsOf = (rows: readonly { readonly id: string }[]) => new Set(rows.map((row) => row.id));
   return {
     places: idsOf(script.places),
@@ -43,7 +49,7 @@ function scopeIds({ script, texts, briefing }: MapScope): ScopeIds {
     folders: idsOf(script.folders),
     tributes: idsOf(script.tributes),
     signals: idsOf(script.signals),
-    counters: idsOf(script.counters ?? []),
+    counters: idsOf([...shared, ...(script.counters ?? [])]),
     texts: new Set(Object.keys(texts.texts)),
     pages: idsOf(briefing.pages),
     seats: new Set(script.seats.map((row) => row.seat)),

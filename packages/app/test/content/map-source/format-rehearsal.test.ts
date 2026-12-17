@@ -58,7 +58,7 @@ import {
 /**
  * The rehearsal of a map format change, kept for the releases that ship none: the committed map is
  * stored as an older format holds it (`rehearsal-format.ts`), and every path of the app that reads a
- * stored map runs over it with that format's one step. A reader that parses stored documents by
+ * stored map runs over it with that format's step and the ones after it. A reader that parses stored documents by
  * itself, or a save that leaves a map in two formats, fails here before a real step exists.
  */
 const STEPS = REHEARSAL_STEPS;

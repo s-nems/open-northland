@@ -1,7 +1,7 @@
 /**
  * A stand-in older format for rehearsing a format change before one exists: format 0, which names
  * the meta document's `title` `caption` and keeps the briefing's pages in the texts document, with
- * no briefing document of its own. Its one step lifts it to format 1.
+ * no briefing document of its own. Its step lifts it to format 1, whence the format's own steps go on.
  */
 import {
   documentOfSuffix,
@@ -59,12 +59,12 @@ function liftScope(scope: StepScope): StepScope {
   );
 }
 
-/** The documents of a format 1 map, as JSON by scope and name, as the rehearsal format holds them. */
+/** The documents of a map of the current format, as JSON by scope and name, as the rehearsal format holds them. */
 export function inRehearsalFormat<Scope extends StepScope>(scope: Scope): StepScope {
   return lowerScope(scope);
 }
 
-/** A format 1 map's stored documents, their texts by suffix, as a store holds the same map in the
+/** The stored documents of a map of the current format, their texts by suffix, as a store holds the same map in the
  *  rehearsal format: without the briefing documents. */
 export function rehearsalTexts(texts: ReadonlyMap<MapFileSuffix, string>): Map<MapFileSuffix, string> {
   const scopes = new Map<string | null, Record<string, unknown>>();

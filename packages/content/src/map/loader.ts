@@ -187,6 +187,8 @@ interface ScriptNeighbours {
   /** A network room plays the map: without a meta document to list it, its main script plays as
    *  multiplayer. A listing present decides alone, so an unlisted map stays single-player. */
   readonly room?: boolean;
+  /** The map's main script, beside a sub-map's: the counters it shares are the sub-map's too. */
+  readonly mainScript?: ScriptDocument | null;
   /** Lowers the script, by default whole: a lowerer of the scripts before it keeps their rules. */
   readonly lower?: ScriptLowerer;
 }
@@ -199,7 +201,7 @@ interface ScriptNeighbours {
 export function lowerMapScript(
   document: ScriptDocument,
   ir: ContentIr,
-  { texts, meta, room = false, lower = lowerScript }: ScriptNeighbours = {},
+  { texts, meta, room = false, mainScript, lower = lowerScript }: ScriptNeighbours = {},
 ): LoweredScript {
   const listed = meta != null ? listedForMultiplayer(meta.listing.types) : room;
   try {
@@ -209,6 +211,7 @@ export function lowerMapScript(
         ? {}
         : { subMaps: meta.subMaps.map((subMap) => subMap.id), recordings: recordingIds(meta.assets) }),
       multiplayer: document.header.subMap === undefined && listed,
+      ...(mainScript?.sharedCounters === undefined ? {} : { sharedCounters: mainScript.sharedCounters }),
     });
   } catch (err) {
     if (!(err instanceof ScriptNotLowered)) throw err;
@@ -217,17 +220,18 @@ export function lowerMapScript(
 }
 
 /** A map's or one sub-map's script as the world build reads it, loaded with the documents it is
- *  lowered beside: its own texts and the map's meta; null when it has none. */
+ *  lowered beside: its own texts, the map's meta and, for a sub-map, its main script; null when it has none. */
 export async function loadMapScript(
   id: string,
   ir: ContentIr,
   fetchImpl: ContentFetch = contentFetch,
   subMap: SubMapId | null = null,
 ): Promise<LoweredScript | null> {
-  const [document, texts, meta] = await Promise.all([
+  const [document, texts, meta, mainScript] = await Promise.all([
     loadScriptDocument(id, fetchImpl, subMap),
     loadMapTexts(id, fetchImpl, subMap),
     loadMapMeta(id, fetchImpl),
+    subMap === null ? null : loadScriptDocument(id, fetchImpl),
   ]);
-  return document === null ? null : lowerMapScript(document, ir, { texts, meta });
+  return document === null ? null : lowerMapScript(document, ir, { texts, meta, mainScript });
 }

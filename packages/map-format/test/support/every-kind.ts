@@ -115,7 +115,7 @@ const script = {
   tributes: [{ id: 'tr0' }],
   counters: [
     { id: 'ct1', label: 'Pokonane fale', start: 0 },
-    { id: 'ct2', start: -4 },
+    { id: 'ct2', start: -4, values: [{ value: -4, label: 'Przed bitwą' }] },
   ],
   folders: [{ id: 'f1', rules }],
   computer: [

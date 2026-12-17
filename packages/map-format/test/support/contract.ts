@@ -98,6 +98,8 @@ const SHARED: Readonly<Record<string, z.ZodType>> = {
   ConditionId: ids.ConditionId,
   ConditionRef: ids.ConditionRef,
   CounterId: ids.CounterId,
+  SharedCounterId: ids.SharedCounterId,
+  CounterRef: ids.CounterRef,
   TextId: ids.TextId,
   PageId: ids.PageId,
   AssetId,

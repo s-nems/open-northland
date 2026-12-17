@@ -60,6 +60,8 @@ export type MapWorldKind = 'authored' | 'bare' | 'demo';
 
 export interface MapWorldOptions extends SimSessionRules {
   readonly missions?: boolean | null;
+  /** What the script's first counters start at, by index, in place of its own start values. */
+  readonly counterStarts?: readonly number[];
   readonly diplomacy?: readonly MapDiplomacy[];
   readonly seed: number;
   /** The map's terrain, or null when no map id resolved. */
@@ -194,7 +196,13 @@ function scriptedWorld(options: MapWorldOptions): boolean {
  *  frame loop collects its opening briefing; a boot tick's events reach nobody. */
 function enableScript(sim: Simulation, options: MapWorldOptions): void {
   const enabled = options.missions ?? (scriptedWorld(options) ? true : null);
-  if (enabled !== null) sim.enqueueSetup({ kind: 'setMissionsEnabled', enabled });
+  if (enabled === null) return;
+  const { counterStarts = [] } = options;
+  sim.enqueueSetup({
+    kind: 'setMissionsEnabled',
+    enabled,
+    ...(counterStarts.length === 0 ? {} : { counterStarts }),
+  });
 }
 
 /** The base grid bakes ground classes and bridge deck walkability; the other map objects keep their

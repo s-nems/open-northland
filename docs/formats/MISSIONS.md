@@ -1312,7 +1312,10 @@ maps pair distinct numbers that a saturating read would merge.
 Save format 7 embeds optional `parent` envelopes recursively. Each includes its own map identity,
 commands, RNG, fog and mission state. The app session retains that envelope on subsequent saves;
 restoring a single simulation does not itself manage the world stack. Returning discards the child, so
-neither inhabitants nor goods are merged into the parent. Parent simulation time stays frozen. The
+neither inhabitants nor goods are merged into the parent. Our shared counters of one map are the
+exception: the child starts with the values the frozen parent holds (`counterStarts` of
+`setMissionsEnabled`), and its own are written into the parent save before that save is restored
+(`withMissionCounters`), so a replay of the parent starts with them. Parent simulation time stays frozen. The
 parser limits nesting to 16 parents, a defensive approximation. A fresh child reuses the parent's
 construction seed and URL session rules, an approximation. The in-game load menu loads any map's save
 through that map's own entry, after restoring it off to the side as a destination preflight.

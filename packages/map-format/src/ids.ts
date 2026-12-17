@@ -1,5 +1,6 @@
 import {
   ID_DIGITS,
+  ID_NUMBER,
   Int32,
   KEEP_GROUP_NUMBER,
   MAP_AI_CONDITION_SLOTS,
@@ -101,9 +102,17 @@ export const ConditionRef = z
   .templateLiteral([z.enum(['c', 'sg']), z.number()])
   .check(z.regex(new RegExp(`^(c|sg)${SLOT_NUMBER}$`)));
 export type ConditionRef = z.infer<typeof ConditionRef>;
-/** A counter's `n` means nothing: a line names it by its place in the script's counters. */
+/** A counter's `n` means nothing: a line names it by its place among the counters the script runs. */
 export const CounterId = numberedId('ct');
 export type CounterId = z.infer<typeof CounterId>;
+/** A counter the main script shares with every sub-map's. */
+export const SharedCounterId = numberedId('sc');
+export type SharedCounterId = z.infer<typeof SharedCounterId>;
+/** What a rule names a counter by: one of its own script's, or one the map shares. */
+export const CounterRef = z
+  .templateLiteral([z.enum(['ct', 'sc']), z.number()])
+  .check(z.regex(new RegExp(`^(ct|sc)${ID_NUMBER}$`)));
+export type CounterRef = z.infer<typeof CounterRef>;
 /** Its `n` is the string id the lowered program uses. */
 export const TextId = numberedId('t');
 export type TextId = z.infer<typeof TextId>;

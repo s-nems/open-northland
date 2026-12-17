@@ -32,6 +32,12 @@
   "groups": [],
   "signals": [],
   "tributes": [],
+  "counters": [
+    {
+      "id": "ct1",
+      "start": 9
+    }
+  ],
   "folders": [
     {
       "id": "f1",
@@ -41,12 +47,25 @@
           "active": true,
           "visible": true,
           "objective": "t1",
+          "objectiveCounter": "sc2",
           "require": "all",
           "conditions": [
             {
               "kind": "pointRevealed",
               "seat": 0,
               "point": "p1"
+            },
+            {
+              "kind": "counterIs",
+              "counter": "sc2",
+              "comparison": "atLeast",
+              "value": -1
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "equal",
+              "value": 9
             }
           ],
           "actions": [

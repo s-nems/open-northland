@@ -751,6 +751,63 @@
           },
           "start": {
             "$ref": "#/$defs/Int32"
+          },
+          "values": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "$ref": "#/$defs/Int32"
+                },
+                "label": {
+                  "$ref": "#/$defs/Label"
+                }
+              },
+              "required": ["value", "label"],
+              "additionalProperties": false
+            },
+            "maxItems": 4096
+          }
+        },
+        "required": ["id", "start"],
+        "additionalProperties": false
+      },
+      "maxItems": 4096
+    },
+    "sharedCounters": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/SharedCounterId"
+          },
+          "label": {
+            "$ref": "#/$defs/Label"
+          },
+          "start": {
+            "$ref": "#/$defs/Int32"
+          },
+          "values": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "$ref": "#/$defs/Int32"
+                },
+                "label": {
+                  "$ref": "#/$defs/Label"
+                }
+              },
+              "required": ["value", "label"],
+              "additionalProperties": false
+            },
+            "maxItems": 4096
           }
         },
         "required": ["id", "start"],
@@ -794,7 +851,7 @@
                   "$ref": "#/$defs/TextId"
                 },
                 "objectiveCounter": {
-                  "$ref": "#/$defs/CounterId"
+                  "$ref": "#/$defs/CounterRef"
                 },
                 "objectiveCountdown": {
                   "type": "object",
@@ -2727,7 +2784,7 @@
                           "counter": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/CounterId"
+                                "$ref": "#/$defs/CounterRef"
                               },
                               {
                                 "type": "null"
@@ -5961,7 +6018,7 @@
                           "counter": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/CounterId"
+                                "$ref": "#/$defs/CounterRef"
                               },
                               {
                                 "type": "null"
@@ -5992,7 +6049,7 @@
                           "counter": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/CounterId"
+                                "$ref": "#/$defs/CounterRef"
                               },
                               {
                                 "type": "null"
@@ -6053,7 +6110,7 @@
                           "counter": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/CounterId"
+                                "$ref": "#/$defs/CounterRef"
                               },
                               {
                                 "type": "null"
@@ -7429,7 +7486,7 @@
                     "counter": {
                       "anyOf": [
                         {
-                          "$ref": "#/$defs/CounterId"
+                          "$ref": "#/$defs/CounterRef"
                         },
                         {
                           "type": "null"
@@ -8938,6 +8995,10 @@
       "type": "string",
       "pattern": "^ct(0|[1-9][0-9]{0,8})$"
     },
+    "CounterRef": {
+      "type": "string",
+      "pattern": "^(ct|sc)(0|[1-9][0-9]{0,8})$"
+    },
     "FolderId": {
       "type": "string",
       "pattern": "^f(0|[1-9][0-9]{0,8})$"
@@ -8980,6 +9041,10 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 19
+    },
+    "SharedCounterId": {
+      "type": "string",
+      "pattern": "^sc(0|[1-9][0-9]{0,8})$"
     },
     "SignalId": {
       "type": "string",

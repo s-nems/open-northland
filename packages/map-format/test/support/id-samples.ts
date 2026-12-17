@@ -68,6 +68,12 @@ export const ID_SAMPLES: Readonly<Record<string, IdSamples>> = {
   RuleId: numbered(ids.RuleId, 'r'),
   FolderId: numbered(ids.FolderId, 'f'),
   CounterId: numbered(ids.CounterId, 'ct'),
+  SharedCounterId: numbered(ids.SharedCounterId, 'sc'),
+  CounterRef: {
+    schema: ids.CounterRef,
+    accepted: ['ct0', 'sc7', `sc${'9'.repeat(MAX_DIGITS)}`],
+    refused: ['sc', 'c7', 's7', 'sc01', 'SC1', 'ct1 ', `ct${'1'.repeat(MAX_DIGITS + 1)}`],
+  },
   PointId: numbered(ids.PointId, 'p'),
   AreaId: numbered(ids.AreaId, 'a'),
   SquareId: numbered(ids.SquareId, 'sq'),

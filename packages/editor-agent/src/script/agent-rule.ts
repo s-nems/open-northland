@@ -3,7 +3,7 @@ import { actionRows, type RuleSituation, timeReadings } from '@open-northland/ed
 import type {
   ActionLine,
   ConditionLine,
-  CounterId,
+  CounterRef,
   FolderId,
   GroupId,
   ObjectiveCountdown,
@@ -26,7 +26,7 @@ export interface AgentRule {
   readonly visible: boolean;
   readonly objective?: TextId;
   /** The counter whose value the objective's first `%d` prints. */
-  readonly objectiveCounter?: CounterId;
+  readonly objectiveCounter?: CounterRef;
   /** The time from the rule's switch-on whose time left the objective's first `%t` prints. */
   readonly objectiveCountdown?: ObjectiveCountdown;
   /** The one seat whose mission objectives list the rule; absent, every seat's do. */

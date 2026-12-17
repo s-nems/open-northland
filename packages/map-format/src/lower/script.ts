@@ -24,6 +24,7 @@ import {
   SEAT_LINE_KEYS,
   SEAT_PLAYER_TYPES,
   type SeatTribe,
+  type SharedCounter,
   seatTribes,
   VICTORY_ROW_KINDS,
 } from '../script/document.js';
@@ -45,6 +46,9 @@ export interface ScriptSurroundings {
   /** The script is the main one of a map its meta document lists for multiplayer
    *  (`listedForMultiplayer`): it lowers a lobby table, the lobby document's or an empty one. */
   readonly multiplayer?: boolean;
+  /** The counters the map's main script shares, beside a sub-map's script; a main script's are its own
+   *  document's. */
+  readonly sharedCounters?: readonly SharedCounter[];
 }
 
 /** A script document as the world build reads it. */
@@ -53,6 +57,9 @@ export interface LoweredScript {
   /** The authored placements, each kind in the order of the document's units. */
   readonly entities: TerrainEntities;
 }
+
+/** One list for every script without any, so a kept lowering sees the same surroundings. */
+const NO_SHARED_COUNTERS: readonly SharedCounter[] = [];
 
 /** The script section a seat's name and flag lines are written in. */
 const SEAT_LINE_SECTION = 'playermisc';
@@ -242,6 +249,7 @@ function lowerRules(
   rules: readonly Rule[],
   document: ScriptDocument,
   names: LoweringNames,
+  shared: readonly SharedCounter[],
   { subMaps = [], recordings = [] }: ScriptSurroundings,
   kept: KeptLowering | null,
 ): LoweredRule[] {
@@ -249,7 +257,7 @@ function lowerRules(
   if (kept === null) return rules.map(lowered);
   const { places, groups, counters, signals, tributes, seats } = document;
   const beside: RuleSurroundings = {
-    held: [places, groups, counters, signals, tributes, seats, names],
+    held: [places, groups, shared, counters, signals, tributes, seats, names],
     listed: [subMaps, recordings, rules.map((rule) => rule.id)],
   };
   if (!sameSurroundings(kept.beside, beside)) kept.rules = new WeakMap();
@@ -342,11 +350,16 @@ function lowerKept(
 
   const rules = document.folders.flatMap((folder) => folder.rules);
   const groups = byId(document.groups, 'groups');
+  // The shared ones stand first in every script of the map, so each holds them at the same places.
+  const shared =
+    (document.header.subMap === undefined ? document.sharedCounters : surroundings.sharedCounters) ??
+    NO_SHARED_COUNTERS;
+  const counters = [...shared, ...(document.counters ?? [])];
   const scope: LineScope = {
     places: byId(document.places, 'places'),
     groups,
     rules: new Map([...byId(rules, 'rules').keys()].map((id, index) => [id, index])),
-    counters: new Map([...byId(document.counters ?? [], 'counters').keys()].map((id, index) => [id, index])),
+    counters: new Map([...byId(counters, 'counters').keys()].map((id, index) => [id, index])),
     signals: byId(document.signals, 'signals'),
     tributes: byId(document.tributes, 'tributes'),
     subMaps: surroundings.subMaps ?? [],
@@ -357,7 +370,7 @@ function lowerKept(
     professionJob: names.professionJob,
     seatTribe,
   };
-  const missions = lowerRules(scope, rules, document, names, surroundings, kept);
+  const missions = lowerRules(scope, rules, document, names, shared, surroundings, kept);
 
   for (const [index, seat] of document.computer.entries())
     rows.ai.push(lowerComputerSeat(scope, names, seat, seatTribe(seat.seat), `computer.${index}`));
@@ -370,9 +383,8 @@ function lowerKept(
       ...(multiplayer === undefined ? {} : { multiplayer }),
       ...(multiplayerGoals === undefined ? {} : { multiplayerGoals }),
       missions,
-      ...(document.counters === undefined
-        ? {}
-        : { counters: document.counters.map((counter) => counter.start) }),
+      ...(counters.length === 0 ? {} : { counters: counters.map((counter) => counter.start) }),
+      ...(shared.length === 0 ? {} : { sharedCounters: shared.length }),
     },
     entities: lowerUnits(document.units, document.families, groups, names, seatTribe),
   };

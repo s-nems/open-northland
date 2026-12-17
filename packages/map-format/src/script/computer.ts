@@ -15,7 +15,7 @@ import {
   AreaId,
   ConditionId,
   ConditionRef,
-  CounterId,
+  CounterRef,
   idNumber,
   Label,
   PeopleGroupId,
@@ -197,7 +197,7 @@ export const AiCondition = z.discriminatedUnion('kind', [
     kind: z.literal('counterIs'),
     sticky: flag,
     /** Unfilled while null. */
-    counter: CounterId.nullable(),
+    counter: CounterRef.nullable(),
     comparison: z.enum(COUNTER_COMPARISONS),
     value: Int32,
   }),

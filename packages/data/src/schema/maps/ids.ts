@@ -3,7 +3,7 @@ import { ID_DIGITS } from '../../map-folder/limits.js';
 import { MAP_PLAYER_SLOTS } from './terrain/layers.js';
 
 /** `n` of a numbered id: a decimal integer without leading zeros, at most {@link ID_DIGITS} digits. */
-const ID_NUMBER = `(0|[1-9][0-9]{0,${ID_DIGITS - 1}})`;
+export const ID_NUMBER = `(0|[1-9][0-9]{0,${ID_DIGITS - 1}})`;
 
 /** An id `<prefix><n>`, typed as the template literal the editor names it by; `number` is the pattern
  *  of its `n` where it is narrower than {@link ID_NUMBER}. */

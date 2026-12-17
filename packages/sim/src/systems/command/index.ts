@@ -621,7 +621,7 @@ function applyCommand(
       if (!command.enabled) sateEveryNeed(world, ctx.tick - 1);
       return;
     case 'setMissionsEnabled':
-      setMissionsEnabled(world, command.enabled);
+      setMissionsEnabled(world, command.enabled, command.counterStarts);
       return;
     case 'setFogMode':
       setFogMode(world, command.mode);

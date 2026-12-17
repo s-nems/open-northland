@@ -110,6 +110,9 @@ A pass defers its sub-mission request until after the mission walk. End takes pr
 multiple starts use the last request. The app owns loading, the frozen parent save stack and its
 validation. `missionSubMission` stops the app frame at the emitting tick boundary, before another
 simulation step. A headless host must handle this event itself when running multiple worlds.
+Shared counters cross in saved state alone: in as start values given with `setMissionsEnabled`, out
+through `withMissionCounters` on the parent save before anything restores or stores it. Never write
+them to the restored world: its replay would miss them.
 
 ## Cost
 

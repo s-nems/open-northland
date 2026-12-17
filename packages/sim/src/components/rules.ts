@@ -233,7 +233,15 @@ export function setSeatInvulnerable(world: World, player: number, enabled: boole
   });
 }
 
-const missionRules = defineWorldSingleton<{ enabled: boolean }>('MissionRules', 'players', () => ({
+/** The most start values a world build gives its script's counters: every one a map may share with its
+ *  sub-maps and every one of the script's own, 4096 each (`MAX_LIST_ENTRIES` of the map format). */
+export const MAX_COUNTER_STARTS = 8192;
+
+const missionRules = defineWorldSingleton<{
+  enabled: boolean;
+  /** What the script's first counters start at in place of its own start values, read as it loads. */
+  counterStarts?: number[] | undefined;
+}>('MissionRules', 'players', () => ({
   enabled: false,
 }));
 
@@ -248,10 +256,16 @@ export function missionsEnabled(world: World): boolean {
   return missionRules.read(world).enabled;
 }
 
-export function setMissionsEnabled(world: World, enabled: boolean): void {
+export function setMissionsEnabled(world: World, enabled: boolean, counterStarts?: readonly number[]): void {
   missionRules.write(world, (rules) => {
     rules.enabled = enabled;
+    rules.counterStarts = counterStarts === undefined ? undefined : [...counterStarts];
   });
+}
+
+/** The start values the world build gave the script's first counters; empty for none. */
+export function missionCounterStarts(world: World): readonly number[] {
+  return missionRules.read(world).counterStarts ?? [];
 }
 
 /** A directed player-to-player stance, the values map `diplomacy <from> <to> <state>` rows author. */

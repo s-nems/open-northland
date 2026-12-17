@@ -44,6 +44,7 @@ const HINTS: { readonly [Reason in CheckedReason]: (refusal: MapRefusal) => stri
   'identity.repeatedPageLabel': () => 'Two briefing pages share a label; give each its own.',
   'identity.repeatedAsset': () => 'Two files share an id; keep one.',
   'identity.repeatedGood': () => 'A good stands twice in one stock; list each once.',
+  'identity.sharedOffMain': () => 'List shared counters in the main script; every sub-map reads them.',
   'references.dangling': () =>
     'Another op of the batch took it away or never made it: keep it, or change the reference in the same batch.',
   'references.wrongKind': () =>

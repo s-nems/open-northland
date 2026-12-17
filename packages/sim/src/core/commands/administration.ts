@@ -81,9 +81,12 @@ export type RulesCommand =
       /**
        * Toggle the map's mission script (`MissionRules`): while enabled the MissionSystem evaluates
        * the script the world was built with. Default off, and inert in a world wired with no script.
+       * `counterStarts` is what the script's first counters start at, by index, in place of its own start
+       * values; a script that already loaded ignores it.
        */
       readonly kind: 'setMissionsEnabled';
       readonly enabled: boolean;
+      readonly counterStarts?: readonly number[];
     }
   | {
       /**

@@ -19,7 +19,7 @@ import {
 } from '@open-northland/editor/rules';
 import { bcp47Tag, formatMessage } from '@open-northland/i18n';
 import {
-  CounterId,
+  CounterRef,
   idNumber,
   type Rule,
   type RuleId,
@@ -225,7 +225,7 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
     write(id) {
       const rule = current();
       if (rule === undefined) return;
-      const chosen = CounterId.safeParse(id);
+      const chosen = CounterRef.safeParse(id);
       const value = chosen.success ? chosen.data : undefined;
       deps.commit(setRule(deps.script(), rule.id, { setting: 'objectiveCounter', value }));
     },

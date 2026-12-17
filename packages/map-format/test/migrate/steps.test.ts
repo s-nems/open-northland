@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { MapFileSuffix } from '../../src/files.js';
 import { FORMAT_STEPS, type FormatStep, liftedMap, readsMapFormat } from '../../src/migrate/steps.js';
 import { liftedStoredMap } from '../../src/migrate/stored.js';
+import { FORMAT_STEP_2 } from '../../src/migrate/v2.js';
 import { validateMap } from '../../src/validate/validate.js';
 import { MAP_FORMAT_VERSION } from '../../src/version.js';
 import {
@@ -50,6 +51,7 @@ describe('the migration chain', () => {
   });
 
   it('refuses an older format whose step throws, gives no map or leaves a document in the older format', () => {
+    const refused = (step: FormatStep) => reasonsOf(older(draft()), [step, ...FORMAT_STEPS]);
     const unliftable = [{ reason: 'version.unliftable', params: { format: REHEARSAL_FORMAT } }];
     const throwing: FormatStep = {
       from: REHEARSAL_FORMAT,
@@ -57,11 +59,11 @@ describe('the migration chain', () => {
         throw new TypeError('folders.map is not a function');
       },
     };
-    expect(reasonsOf(older(draft()), [throwing])).toEqual(unliftable);
+    expect(refused(throwing)).toEqual(unliftable);
     const lost = { from: REHEARSAL_FORMAT, lift: () => null } as unknown as FormatStep;
-    expect(reasonsOf(older(draft()), [lost])).toEqual(unliftable);
+    expect(refused(lost)).toEqual(unliftable);
     const forgetful: FormatStep = { from: REHEARSAL_FORMAT, lift: (map) => map };
-    expect(reasonsOf(older(draft()), [forgetful])).toEqual(unliftable);
+    expect(refused(forgetful)).toEqual(unliftable);
     const half: FormatStep = {
       from: REHEARSAL_FORMAT,
       lift: (map) => ({
@@ -69,7 +71,7 @@ describe('the migration chain', () => {
         main: { ...REHEARSAL_STEP.lift(map).main, script: map.main.script },
       }),
     };
-    expect(reasonsOf(older(draft()), [half])).toEqual(unliftable);
+    expect(refused(half)).toEqual(unliftable);
   });
 
   it('reads a format below the first one as damaged files, not as an older version', () => {
@@ -107,8 +109,10 @@ describe('the migration chain', () => {
       [...(served?.texts ?? [])].map(([suffix, text]) => [suffix.slice(1, -'.json'.length), text]),
     );
     expect(
-      validateMap({ copy: 'whole', documents: texts, subMaps: new Map(), assets: null }, NAMES, [counting])
-        .ok,
+      validateMap({ copy: 'whole', documents: texts, subMaps: new Map(), assets: null }, NAMES, [
+        counting,
+        ...FORMAT_STEPS,
+      ]).ok,
     ).toBe(true);
     expect(runs).toBe(1);
   });
@@ -128,6 +132,21 @@ describe('the migration chain', () => {
         expect(read.ok, `${kind} as ${JSON.stringify(document)}`).toBe(false);
       }
     }
+  });
+});
+
+describe('the step to format 2', () => {
+  it('renumbers the documents and leaves whatever else they hold, hostile JSON included', () => {
+    const header = { document: 'texts', format: 1, map: MAP };
+    const odd: readonly unknown[] = [null, 7, [], { header: 3 }, { header: { format: 'x' } }];
+    for (const document of odd)
+      expect(FORMAT_STEP_2.lift({ main: { texts: document }, subMaps: new Map() }).main.texts).toBe(document);
+    const { main, subMaps } = FORMAT_STEP_2.lift({
+      main: { texts: { header, texts: 4 } },
+      subMaps: new Map([['s1', { texts: { header } }]]),
+    });
+    expect(main).toEqual({ texts: { header: { ...header, format: 2 }, texts: 4 } });
+    expect(subMaps.get('s1')).toEqual({ texts: { header: { ...header, format: 2 } } });
   });
 });
 

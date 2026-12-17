@@ -1,5 +1,11 @@
 import { readFileSync } from 'node:fs';
-import { ActionLine, ConditionLine, GOAL_FIELDS, RESULT_FIELDS } from '@open-northland/map-format';
+import {
+  ActionLine,
+  ConditionLine,
+  GOAL_FIELDS,
+  MAP_FORMAT_VERSION,
+  RESULT_FIELDS,
+} from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { catalogueIndex } from '../../src/catalogue/index.js';
 import { agentPorts } from '../support/agent-map.js';

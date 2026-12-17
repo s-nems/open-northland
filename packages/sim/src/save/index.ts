@@ -19,6 +19,7 @@ export {
   type SaveGameHeader,
   type SaveGameSection,
 } from './format.js';
+export { savedMissionCounters, withMissionCounters } from './mission-counters.js';
 export { parseSaveGame } from './parse.js';
 export { type RestoreOptions, restoreSimulation, savedOnOtherMapRules } from './restore.js';
 export { warmWorldIndexes } from './warm.js';

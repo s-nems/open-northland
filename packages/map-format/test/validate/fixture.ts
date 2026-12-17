@@ -151,8 +151,8 @@ export function rule(
 }
 
 /** A script whose one folder holds `rules`. */
-export function scriptWithRules(rules: readonly Fields[], fields: Fields = {}) {
-  return script({ folders: [{ id: 'f1', rules }], ...fields });
+export function scriptWithRules(rules: readonly Fields[], fields: Fields = {}, subMap?: string) {
+  return script({ folders: [{ id: 'f1', rules }], ...fields }, subMap);
 }
 
 const STAMP = { release: '0.9.0', at: '2026-01-02T03:04:05Z' };

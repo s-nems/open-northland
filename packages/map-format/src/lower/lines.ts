@@ -67,7 +67,7 @@ export interface LineScope {
   readonly groups: ReadonlyMap<string, Group>;
   /** Each rule's index in run order. */
   readonly rules: ReadonlyMap<string, number>;
-  /** Each counter's place in the script's counters. */
+  /** Each counter's place among those the script runs: the map's shared ones first. */
   readonly counters: ReadonlyMap<string, number>;
   /** The signals and tributes, whose ids carry their slots. */
   readonly signals: ReadonlyMap<string, { readonly id: string }>;

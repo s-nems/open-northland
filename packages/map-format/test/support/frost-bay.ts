@@ -90,6 +90,19 @@ const mainScript = {
   ],
   signals: [{ id: 'sg4', label: 'Róg' }],
   tributes: [{ id: 'tr0', label: 'Danina' }, { id: 'tr1' }],
+  counters: [{ id: 'ct1', label: 'Próby', start: 2 }],
+  sharedCounters: [
+    {
+      id: 'sc1',
+      label: 'Bonus',
+      start: 0,
+      values: [
+        { value: 1, label: 'miecz' },
+        { value: 2, label: 'tarcza' },
+      ],
+    },
+    { id: 'sc2', start: -1 },
+  ],
   units: [
     {
       id: 'u1',
@@ -371,6 +384,8 @@ const mainScript = {
           conditions: [
             { kind: 'buildingCount', seat: 0, houseType: 'hall', count: 2, into: 'none' },
             timeGone(60),
+            { kind: 'counterIs', counter: 'sc1', comparison: 'equal', value: 2 },
+            { kind: 'counterIs', counter: 'ct1', comparison: 'atMost', value: 2 },
           ],
           actions: [{ kind: 'showInfoText', seat: 0, infoLine: 0, text: 't2' }],
           repeat: true,
@@ -608,6 +623,7 @@ const subScript = {
   groups: [],
   signals: [],
   tributes: [],
+  counters: [{ id: 'ct1', start: 9 }],
   units: [{ id: 'u1', kind: 'person', hx: 2, hy: 2, seat: 0, profession: 'warden' }],
   families: [],
   folders: [
@@ -619,8 +635,13 @@ const subScript = {
           active: true,
           visible: true,
           objective: 't1',
+          objectiveCounter: 'sc2',
           require: 'all',
-          conditions: [{ kind: 'pointRevealed', seat: 0, point: 'p1' }],
+          conditions: [
+            { kind: 'pointRevealed', seat: 0, point: 'p1' },
+            { kind: 'counterIs', counter: 'sc2', comparison: 'atLeast', value: -1 },
+            { kind: 'counterIs', counter: 'ct1', comparison: 'equal', value: 9 },
+          ],
           actions: [
             { kind: 'showPage', page: 'pg1', current: true },
             { kind: 'winMatch', seat: 0 },

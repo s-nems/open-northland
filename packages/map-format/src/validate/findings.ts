@@ -109,6 +109,8 @@ export interface RefusalParams {
   'identity.repeatedPageLabel': { readonly label: string };
   'identity.repeatedAsset': OfAsset;
   'identity.repeatedGood': { readonly good: string };
+  /** A sub-map's script lists counters the map shares, which only the main script declares. */
+  'identity.sharedOffMain': None;
   /** A field of a typed line or a computer seat the author has not filled. */
   'references.emptyField': None;
   'references.dangling': OfId;
@@ -213,6 +215,7 @@ const REFUSAL_REASONS: { readonly [Reason in RefusalReason]: true } = {
   'identity.repeatedPageLabel': true,
   'identity.repeatedAsset': true,
   'identity.repeatedGood': true,
+  'identity.sharedOffMain': true,
   'references.emptyField': true,
   'references.dangling': true,
   'references.wrongKind': true,

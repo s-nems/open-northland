@@ -124,7 +124,12 @@ async function readFormatMap(rel: string, bytes: Uint8Array, content: FormatMapC
   // The row lowers the main script; each sub-map's is lowered as the game lowers it when it starts.
   const subMapIds = map.meta.subMaps.map((subMap) => subMap.id);
   for (const [id, { script, texts }] of map.subMaps) {
-    const options = { texts: texts.texts, subMaps: subMapIds, multiplayer: false };
+    const options = {
+      texts: texts.texts,
+      subMaps: subMapIds,
+      multiplayer: false,
+      sharedCounters: map.main.script.sharedCounters ?? [],
+    };
     lowered(`sub-map ${id} script`, () => lowerScript(script, content.lowering, options));
   }
   const minimap = await minimapOf(rel, map, content);

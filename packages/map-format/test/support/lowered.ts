@@ -2,13 +2,13 @@ import type { Language, TerrainEntities, TerrainMapFile } from '@open-northland/
 import { buildingLooks, contentJoins } from '@open-northland/data';
 import { recordingIds } from '../../src/assets.js';
 import { groundTable } from '../../src/derive/ground.js';
-import type { MapScope } from '../../src/files.js';
+import type { MapDocuments, MapScope } from '../../src/files.js';
 import type { LoweringRows } from '../../src/lower/names.js';
 import { briefingVoices, lowerBriefingPage } from '../../src/lower/page.js';
 import { ScriptNotLowered } from '../../src/lower/refusal.js';
 import { type LoweredScript, lowerScript } from '../../src/lower/script.js';
 import { lowerTerrain } from '../../src/lower/terrain.js';
-import { listedForMultiplayer, type MetaDocument } from '../../src/meta.js';
+import { listedForMultiplayer } from '../../src/meta.js';
 import { validateMap } from '../../src/validate/validate.js';
 import { buildingRows } from './building-rows.js';
 import {
@@ -57,7 +57,8 @@ const READERS: readonly Language[] = ['pol', 'ger'];
 
 /** A scope as the world build reads it: its script, the main one of a map listed for multiplayer with
  *  its lobby, or why it cannot be built, its terrain, and every page as each reader's book sets it. */
-function loweredScope(scope: MapScope, meta: MetaDocument, main: boolean) {
+function loweredScope(scope: MapScope, { meta, main: mainScope }: MapDocuments) {
+  const main = scope === mainScope;
   const subMaps = meta.subMaps.map((subMap) => subMap.id);
   const multiplayer = main && listedForMultiplayer(meta.listing.types);
   let script: unknown;
@@ -68,6 +69,7 @@ function loweredScope(scope: MapScope, meta: MetaDocument, main: boolean) {
       subMaps,
       recordings,
       multiplayer,
+      sharedCounters: mainScope.script.sharedCounters ?? [],
     });
   } catch (error) {
     if (!(error instanceof ScriptNotLowered)) throw error;
@@ -145,10 +147,8 @@ export function loweredCorpus(directory: URL): string {
     const verdict = read.ok ? 'plays' : [...new Set(read.refusals.map((refusal) => refusal.reason))];
     const { map } = read;
     if (map === null) return [stored.mapId, { verdict }];
-    const subMaps = Object.fromEntries(
-      [...map.subMaps].map(([id, scope]) => [id, loweredScope(scope, map.meta, false)]),
-    );
-    return [stored.mapId, { verdict, main: loweredScope(map.main, map.meta, true), subMaps }];
+    const subMaps = Object.fromEntries([...map.subMaps].map(([id, scope]) => [id, loweredScope(scope, map)]));
+    return [stored.mapId, { verdict, main: loweredScope(map.main, map), subMaps }];
   });
   return formatJson(Object.fromEntries(maps), true);
 }
