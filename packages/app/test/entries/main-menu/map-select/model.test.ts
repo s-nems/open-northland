@@ -4,7 +4,6 @@ import {
   mapItem,
   sceneItem,
 } from '@open-northland/content/map-source/listing';
-import type { MapsIndexPlayerSlot } from '@open-northland/data';
 import { MAP_TYPE } from '@open-northland/data';
 import { pluralForm } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
@@ -18,20 +17,6 @@ import {
   ROOM_TABS,
   singlePlayerTabs,
 } from '../../../../src/entries/main-menu/map-select/model.js';
-
-function _slot(player: number, hidden = false): MapsIndexPlayerSlot {
-  return {
-    player,
-    type: 'ai',
-    tribeId: 1,
-    colorId: player,
-    claimable: false,
-    hidden,
-    aiAllowed: true,
-    noneAllowed: true,
-    hasComputerControl: true,
-  };
-}
 
 describe('map filter tabs', () => {
   it('keeps every live filter clickable and places the Campaign content tab next to "all"', () => {

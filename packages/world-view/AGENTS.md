@@ -4,9 +4,9 @@
 (`camera/`), picking, the graphics a world draws with (`graphics/`), the world bootstrap, sprite sheet
 and halts (`runtime/world/`), landscape, sight and footprint helpers (`map-objects/`), placement and
 map overlays, minimap baking and drawing pieces (`minimap/`), script tints and the day and night
-cycle (`script/`), the weather feed, goods, building and emblem art (`art/`), the Knowledge window's pictures
-and films (`knowledge/`) and the mission book's markup (`mission-book/`). The root
-[`AGENTS.md`](../../AGENTS.md) applies.
+cycle (`script/`), goods, building and emblem art (`art/`), the Knowledge window's pictures and films
+(`knowledge/`), the mission book's markup (`mission-book/`), and at the root the ambient weather with
+its feed. The root [`AGENTS.md`](../../AGENTS.md) applies.
 
 ## Boundary
 
