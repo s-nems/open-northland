@@ -403,6 +403,9 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
       choices: deps.choices,
       reading,
       words: words.rules,
+      forEachSeat: scope.script.folders.some((folder) =>
+        folder.rules.some((rule) => rule.id === target.rule && rule.seats !== undefined),
+      ),
     };
     const parts: HTMLElement[] = [];
     const follow = makers.follow(editing, pick);

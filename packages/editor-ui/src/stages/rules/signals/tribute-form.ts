@@ -36,6 +36,8 @@ export interface TributeFormDeps {
   readonly languageTag: string;
   readonly rename: (id: TributeId, typed: string) => LabelRefusal | null;
   readonly delete: (id: TributeId) => void;
+  /** Give each player a tribute of his own, or make it one tribute again. */
+  readonly perSeat: (id: TributeId, on: boolean) => void;
   readonly open: (line: ThingLine) => void;
   readonly showAll: (tribute: Tribute) => void;
   readonly folder: () => FolderId | undefined;
@@ -78,6 +80,13 @@ export function createTributeForm(deps: TributeFormDeps): TributeForm {
       if (shown !== null) deps.delete(shown.id);
     },
     home: () => root,
+    perSeat: {
+      label: words.things.perSeat,
+      tip: words.things.perSeatTip,
+      set: (on) => {
+        if (shown !== null) deps.perSeat(shown.id, on);
+      },
+    },
   });
   const warning = element('p', 'editor-thing__warning');
   write(warning, own.neverOpened);
@@ -125,6 +134,7 @@ export function createTributeForm(deps: TributeFormDeps): TributeForm {
           own.opening.once,
           formatMessage(own.aboutTribute, { slot: idNumber(tribute.id) }),
         ],
+        perSeat: { on: tribute.perSeat === true },
       });
       const lines = tributeLines(index, tribute.id);
       opens = (lines.get('opens')?.length ?? 0) > 0;

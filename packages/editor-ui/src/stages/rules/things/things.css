@@ -355,3 +355,24 @@
   gap: 8px;
   margin: 10px 0 4px;
 }
+
+/* Where each player's own place stands: a row a player, its node, then the two buttons. */
+.on-hud .editor-place__seatrows {
+  display: grid;
+  gap: 4px;
+}
+.on-hud .editor-place__seatrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--editor-min-target);
+  padding-left: 6px;
+  border-left: 4px solid var(--seat-fill, transparent);
+}
+.on-hud .editor-place__seatname {
+  color: var(--text-hi);
+}
+.on-hud .editor-place__seatwhere {
+  color: var(--text);
+}

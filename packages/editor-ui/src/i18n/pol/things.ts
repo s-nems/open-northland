@@ -13,6 +13,10 @@ export const things = {
   showUsers: 'Pokaż na liście ({count})',
   explain: 'Wyjaśnienie: {name}',
   explainThing: 'Co to jest?',
+  perSeat: 'Osobno dla każdego gracza',
+  perSeatTip:
+    'Każdy gracz ma własny egzemplarz. Reguła „dla każdego gracza” czyta i zmienia egzemplarz swojego gracza',
+  perSeatOption: 'Licznik, którego start wybiera gracz przed grą, jest jeden dla wszystkich',
   roles: { conditions: 'W warunkach', actions: 'W skutkach' },
   deleting: {
     keep: 'W tych liniach zostanie puste pole: mapa nie ruszy, dopóki go nie uzupełnisz.',

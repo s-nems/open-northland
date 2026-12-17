@@ -8,6 +8,8 @@ export const slots = {
   namedValues: 'Named values of the counter',
   numberSources: 'Or a number of the game, read as the rule runs',
   placeFollows: 'follows a group, so it moves by itself',
+  thisSeat: 'This player',
+  thisSeatDetail: 'the player the rule runs for',
   placeMoved: 'a rule moves it',
   placePlanned: 'a computer plan needs it to stay',
   leaveOut: 'Remove this part from the sentence',

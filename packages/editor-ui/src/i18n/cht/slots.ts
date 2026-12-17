@@ -9,6 +9,8 @@ export const slots = {
   namedValues: '計數器的命名值',
   numberSources: '或取自遊戲的數值，在規則執行時讀取',
   placeFollows: '跟隨群組，會自行移動',
+  thisSeat: '該玩家',
+  thisSeatDetail: '規則所針對的玩家',
   placeMoved: '有規則會移動它',
   placePlanned: '電腦計劃需要它固定不動',
   leaveOut: '從句子中去掉這一部分',

@@ -54,6 +54,15 @@ export const places = {
   centreOnly:
     'A range of 0 holds the centre hex alone in a rule, and nothing in a computer plan’s condition. Careful: "reveal area" reveals the whole map for such an area.',
   repick: 'Point out on the map again',
+  seatNodes: {
+    title: 'Places of the players',
+    asPlace: 'where the place stands',
+    at: '{x}, {y}',
+    pick: 'Pick on the map',
+    clear: 'As the place',
+    banner: 'Pick the place of {seat} on the map',
+    tip: 'Click where this player’s place stands. The other players’ stay where they are.',
+  },
   repickBanners: {
     point: 'Point out the new place of point {name}',
     area: 'Point out the new centre of area {name}',

@@ -65,6 +65,21 @@
   min-height: var(--editor-min-target);
   white-space: nowrap;
 }
+/* The seats a rule for each player runs for: a box each, on lines of their own where they are many. */
+.on-hud .editor-rule__seats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 2px 16px;
+}
+.on-hud .editor-rule__seat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--editor-min-target);
+  padding-left: 6px;
+  border-left: 4px solid var(--seat-fill, transparent);
+  color: var(--text);
+}
 .on-hud .editor-rule__repeat {
   width: 190px;
 }

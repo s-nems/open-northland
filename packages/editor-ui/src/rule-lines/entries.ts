@@ -44,6 +44,7 @@ import {
   plannedPlaces,
   type ScriptDocument,
   storedIn,
+  THIS_SEAT,
   UNARMED_FIGURE_LINES,
   UNTAGGED_GROUPS,
 } from '@open-northland/map-format';
@@ -85,6 +86,8 @@ export interface ChoiceSource {
   readonly choices: ContentChoices;
   readonly reading: RuleReading;
   readonly words: EditorMessages['rules'];
+  /** The slot stands in a rule for each seat, whose seat fields take the seat the rule runs for. */
+  readonly forEachSeat?: boolean;
 }
 
 const SEAT_FIELD = 'seat';
@@ -254,9 +257,17 @@ function seats(source: ChoiceSource, form: 'wild' | 'every' | null): SlotChoice[
       value: seat,
     };
   });
-  if (form === null) return seated;
+  const own: SlotChoice[] =
+    source.forEachSeat === true
+      ? [{ label: words.slots.thisSeat, detail: words.slots.thisSeatDetail, value: THIS_SEAT }]
+      : [];
+  if (form === null) return [...own, ...seated];
   const name = form === 'wild' ? values.wild : values.every;
-  return [...seated, { label: formatMessage(values.seat, { number: NAMED_SEAT_PLAYER, name }), value: form }];
+  return [
+    ...own,
+    ...seated,
+    { label: formatMessage(values.seat, { number: NAMED_SEAT_PLAYER, name }), value: form },
+  ];
 }
 
 type PlacePick = Extract<SlotPick, { readonly kind: 'place' }>;

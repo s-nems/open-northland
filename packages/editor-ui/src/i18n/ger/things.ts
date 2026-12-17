@@ -14,6 +14,10 @@ export const things = {
   showUsers: 'In der Liste zeigen ({count})',
   explain: 'Erklärung: {name}',
   explainThing: 'Was ist das?',
+  perSeat: 'Für jeden Spieler einzeln',
+  perSeatTip:
+    'Jeder Spieler hat ein eigenes Exemplar. Eine Regel für jeden Spieler liest und ändert das ihres Spielers',
+  perSeatOption: 'Ein Zähler, dessen Startwert der Spieler vor dem Spiel wählt, ist einer für alle',
   roles: { conditions: 'In Bedingungen', actions: 'In Aktionen' },
   deleting: {
     keep: 'In diesen Zeilen bleibt eine Angabe leer: Die Karte startet nicht, bis du sie ergänzt.',

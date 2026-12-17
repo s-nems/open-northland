@@ -52,6 +52,7 @@ import { equipmentGroupLabel } from '../slots/equipment.js';
 import { type AboutDeps, createLinks, createObjectives, sectionHeading } from './about.js';
 import { createRuleHead, type HeadDeps, STATE_KEYS } from './head.js';
 import { createRemarks, REQUIRE_FROM, type RemarksDeps } from './remarks.js';
+import { createRuleSeats } from './seats.js';
 import { createTravelCounters } from './travel-counters.js';
 import './editor.css';
 import type { Popover } from '../../../controls/popover.js';
@@ -416,6 +417,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
     },
   });
   const objectives = createObjectives(deps, current);
+  const ruleSeats = createRuleSeats(deps, current);
   const links = createLinks(deps);
   root.append(
     ...head.elements,
@@ -429,6 +431,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
     actionList.element,
     travel.element,
     actionAdd,
+    ...ruleSeats.elements,
     ...objectives.elements,
     links.element,
   );
@@ -444,6 +447,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
     drawConditions(rule, conditions, situation);
     drawActions(actions);
     travel.update(rule.id);
+    ruleSeats.update(rule);
     objectives.update(rule);
     links.update(rule.id);
   }

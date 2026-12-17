@@ -57,6 +57,8 @@ export interface CounterFormDeps {
     readonly write: (id: CounterRef, option: OptionDraft | null) => void;
   };
   /** Whether a counter may be shared: the map has sub-maps. */
+  /** Give each player a counter of his own, or make it one counter again. */
+  readonly perSeat: (id: CounterId, on: boolean) => void;
   readonly sharable: () => boolean;
   /** Share counter `id` with every map, or give each map that names it one of its own. */
   readonly share: (id: CounterId) => void;
@@ -103,6 +105,13 @@ export function createCounterForm(deps: CounterFormDeps): CounterForm {
       if (shown !== null) deps.delete(shown.id);
     },
     home: () => root,
+    perSeat: {
+      label: words.things.perSeat,
+      tip: words.things.perSeatTip,
+      set: (on) => {
+        if (shown !== null && !isSharedCounter(shown.id)) deps.perSeat(shown.id as CounterId, on);
+      },
+    },
   });
   const startSection = element('section', 'editor-thing__setting');
   // One field for every counter shown, so a confirmed value keeps the keyboard in it.
@@ -205,6 +214,15 @@ export function createCounterForm(deps: CounterFormDeps): CounterForm {
         unnamed: words.slots.counterUnnamed,
         number: counterNumber(counter.id, words.slots),
         about: [own.counterLead, own.aboutCounter],
+        // A counter every map shares is one counter, and so is one the player picks the start of.
+        ...(isShared
+          ? {}
+          : {
+              perSeat: {
+                on: 'perSeat' in counter && counter.perSeat === true,
+                ...(counter.option === undefined ? {} : { refused: words.things.perSeatOption }),
+              },
+            }),
       });
       setHidden(sharedSection, !isShared && !deps.sharable());
       shared.show(counter, true);
@@ -213,6 +231,8 @@ export function createCounterForm(deps: CounterFormDeps): CounterForm {
       write(startNamed, counter.values?.find((each) => each.value === counter.start)?.label ?? '');
       values.show(counter);
       option.show(counter);
+      // Each player's own counter starts at one value, so the player picks none.
+      setHidden(option.element, 'perSeat' in counter && counter.perSeat === true);
       const lines = counterLines(index, counter.id);
       const goals = goalUses(index, counter.id);
       uses.show(

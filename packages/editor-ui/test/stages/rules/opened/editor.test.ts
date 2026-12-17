@@ -92,6 +92,24 @@ describe('the opened rule', () => {
     expect(lines('actions')).toHaveLength(2);
   });
 
+  it('runs the rule for each seat of the roster on request, a box taking a seat out, as undo steps', async () => {
+    const { model, history } = await openRulesStage();
+    click(ruleRow(2));
+    const each = control('ruleSeats');
+    if (each === undefined) throw new Error('no switch');
+    click(each);
+    expect(rulesOf(model)[1]?.seats).toEqual([0, 1, 2]);
+    expect(history.nextUndo?.name.key).toBe('rules.steps.ruleSeats');
+    const box = control('ruleSeats:1');
+    if (!(box instanceof HTMLInputElement)) throw new Error('no box');
+    box.checked = false;
+    box.dispatchEvent(new Event('change'));
+    expect(rulesOf(model)[1]?.seats).toEqual([0, 2]);
+    click(control('ruleSeats') as Element);
+    expect(rulesOf(model)[1]?.seats).toBeUndefined();
+    expect(history.nextUndo?.name.key).toBe('rules.steps.ruleOnce');
+  });
+
   it('renames the rule as one undo step, and leaves the field with Esc unchanged', async () => {
     const { model, history } = await openRulesStage();
     click(ruleRow(2));

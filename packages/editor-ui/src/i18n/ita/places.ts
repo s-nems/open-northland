@@ -55,6 +55,15 @@ export const places = {
   centreOnly:
     "Un raggio di 0 in una regola comprende solo l'esagono centrale, e nella condizione di un piano del computer niente. Attenzione: «rivela l'area» con un'area così rivela tutta la mappa.",
   repick: 'Indica di nuovo sulla mappa',
+  seatNodes: {
+    title: 'Luoghi dei giocatori',
+    asPlace: 'dove sta il luogo',
+    at: '{x}, {y}',
+    pick: 'Indica sulla mappa',
+    clear: 'Come il luogo',
+    banner: 'Indica sulla mappa il luogo di {seat}',
+    tip: 'Clicca dove deve stare il luogo di questo giocatore. Quelli degli altri restano dove sono.',
+  },
   repickBanners: {
     point: 'Indica sulla mappa il nuovo posto del punto {name}',
     area: "Indica sulla mappa il nuovo centro dell'area {name}",

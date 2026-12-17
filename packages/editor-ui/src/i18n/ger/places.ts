@@ -55,6 +55,15 @@ export const places = {
   centreOnly:
     'Eine Reichweite von 0 umfasst in einer Regel nur das mittlere Hexfeld und in der Bedingung eines Computerplans nichts. Vorsicht: „decke das Gebiet auf“ deckt bei einem solchen Gebiet die ganze Karte auf.',
   repick: 'Neu auf der Karte wählen',
+  seatNodes: {
+    title: 'Orte der Spieler',
+    asPlace: 'wo der Ort steht',
+    at: '{x}, {y}',
+    pick: 'Auf der Karte wählen',
+    clear: 'Wie der Ort',
+    banner: 'Wähle auf der Karte den Ort von {seat}',
+    tip: 'Klicke, wo der Ort dieses Spielers stehen soll. Die Orte der anderen bleiben, wo sie sind.',
+  },
   repickBanners: {
     point: 'Wähle auf der Karte die neue Stelle des Punkts {name}',
     area: 'Wähle auf der Karte die neue Mitte des Gebiets {name}',

@@ -26,6 +26,7 @@ import {
   type ScriptIndex,
   setCounterStart,
   setCounterValues,
+  setPerSeat,
   setThingLabel,
   shareCounter,
   signalWaits,
@@ -274,6 +275,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
         languageTag: bcp47Tag(model.meta.language).toUpperCase(),
         rename: actions.rename,
         delete: actions.delete,
+        perSeat: (id, on) => deps.commit(setPerSeat(script(), id, on)),
         open: deps.openLine,
         showAll,
         folder: deps.folder,
@@ -329,6 +331,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
         rename: actions.rename,
         delete: actions.delete,
         start: (id, start) => deps.commit(setCounterStart(homeOf(id), id, start)),
+        perSeat: (id, on) => deps.commit(setPerSeat(homeOf(id), id, on)),
         values: (id, values) => deps.commit(setCounterValues(homeOf(id), id, values)),
         option: {
           text: (id) => scope.texts.texts[id]?.[model.meta.language] ?? '',

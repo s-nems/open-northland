@@ -76,6 +76,8 @@ export interface RuleVocabulary {
     readonly empty: string;
     /** A divider an author wrote between rules, which does nothing. */
     readonly divider: string;
+    /** Leads the sentence of a rule for each seat: `{seats}`, the seats it runs for. */
+    readonly forSeats: string;
   };
   /** How a rule row's short form leads with the first condition of a rule that requires none: under
    *  `none` beside other conditions, under `notSo` alone without words of its own as failing. */
@@ -115,6 +117,8 @@ export interface RuleVocabulary {
     readonly seat: string;
     readonly wild: string;
     readonly every: string;
+    /** The seat a rule for each seat runs for, as it reads after the language's word for a seat. */
+    readonly thisSeat: string;
     /** A name the author gave. */
     readonly quoted: string;
     /** Every unit of a kind never given a group, of every player, one word per kind: `{number}`, the

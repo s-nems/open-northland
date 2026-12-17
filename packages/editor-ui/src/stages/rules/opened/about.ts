@@ -25,6 +25,7 @@ import {
   type ScriptDocument,
   type TextId,
   type TextsDocument,
+  THIS_SEAT,
 } from '@open-northland/map-format';
 import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { createSwitch } from '@open-northland/ui/parts/switch';
@@ -189,6 +190,10 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
     read: (rule) => (rule.objectiveSeat === undefined ? EVERY_SEAT : String(rule.objectiveSeat)),
     choices: () => [
       { id: EVERY_SEAT, label: opened.goalSeatEvery },
+      // A rule for each seat lists its objective for the seat it runs for.
+      ...(current()?.seats === undefined && current()?.objectiveSeat !== THIS_SEAT
+        ? []
+        : [{ id: THIS_SEAT, label: opened.goalSeatThis }]),
       ...deps
         .script()
         .seats.filter((row) => row.control !== 'none')
@@ -197,8 +202,8 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
     write(id) {
       const rule = current();
       if (rule === undefined) return;
-      const chosen = id === EVERY_SEAT ? undefined : Seat.safeParse(Number(id));
-      const value = chosen?.success === true ? chosen.data : undefined;
+      const chosen = id === EVERY_SEAT || id === THIS_SEAT ? undefined : Seat.safeParse(Number(id));
+      const value = id === THIS_SEAT ? THIS_SEAT : chosen?.success === true ? chosen.data : undefined;
       deps.commit(setRule(deps.script(), rule.id, { setting: 'objectiveSeat', value }));
     },
   });

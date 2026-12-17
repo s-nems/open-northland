@@ -49,6 +49,15 @@ export const places = {
   centreOnly:
     '範圍為 0 時，在規則中只包括中心那一格，在電腦計畫的條件中則什麼也不包括。注意：對這樣的區域使用「揭開區域」會揭開整張地圖。',
   repick: '在地圖上重新指定',
+  seatNodes: {
+    title: '各玩家的地點',
+    asPlace: '與地點本身相同',
+    at: '{x}, {y}',
+    pick: '在地圖上指定',
+    clear: '與地點相同',
+    banner: '在地圖上指定{seat}的地點',
+    tip: '點擊該玩家的地點所在位置。其他玩家的地點保持不變。',
+  },
   repickBanners: {
     point: '在地圖上指定點 {name} 的新位置',
     area: '在地圖上指定區域 {name} 的新中心',

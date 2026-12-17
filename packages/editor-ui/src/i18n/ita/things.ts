@@ -14,6 +14,11 @@ export const things = {
   showUsers: "Mostra nell'elenco ({count})",
   explain: 'Spiegazione: {name}',
   explainThing: "Che cos'è?",
+  perSeat: 'Uno per ogni giocatore',
+  perSeatTip:
+    'Ogni giocatore ha il proprio. Una regola per ogni giocatore legge e cambia quello del suo giocatore',
+  perSeatOption:
+    'Un contatore il cui valore iniziale è scelto dal giocatore prima della partita è uno per tutti',
   roles: { conditions: 'Nelle condizioni', actions: 'Nelle azioni' },
   deleting: {
     keep: 'In quelle righe resterà un campo vuoto: il gioco non caricherà la mappa finché non lo compili.',

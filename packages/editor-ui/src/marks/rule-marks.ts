@@ -318,13 +318,26 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
   /** A place as it stands when the map starts, which is where it is drawn. */
   const standing = (place: Place): Place => placeAtStart(place, deps.script().units);
   const placeLabel = (place: Place): string => shownLabel(place.label) ?? deps.where(place);
+  /** The marks of a chosen place: its own, and one on each node a seat has of its own in a place each
+   *  seat has one of, named after the seat. */
+  const placeMarks = (place: Place): PlaceMark[] => {
+    const label = placeLabel(place);
+    const own = placeMark(standing(place), label, true);
+    if (place.kind === 'square' || place.perSeat !== true || place.follows !== undefined) return [own];
+    return [
+      own,
+      ...(place.seatNodes ?? []).map(({ seat, hx, hy }) =>
+        placeMark({ ...place, hx, hy }, `${label} · ${deps.names.seatText(seat)}`, true),
+      ),
+    ];
+  };
   /** The marks of `shown`, a tab's own. */
   const tabMarks = (shown: TabMarks): MapMarks => {
     switch (shown.kind) {
       case 'places':
         return shown.places.length === 0 ? NO_MARKS : { places: shown.places, members: [] };
       case 'place':
-        return { places: [placeMark(standing(shown.place), placeLabel(shown.place), true)], members: [] };
+        return { places: placeMarks(shown.place), members: [] };
       case 'group':
         return { places: [], members: members([shown.group], shown.group.id) };
       case 'none':

@@ -9,6 +9,8 @@ export const slots = {
   namedValues: 'Valori con nome del contatore',
   numberSources: 'Oppure un numero della partita, letto quando la regola agisce',
   placeFollows: 'segue un gruppo, quindi si sposta da solo',
+  thisSeat: 'Questo giocatore',
+  thisSeatDetail: 'il giocatore per cui vale la regola',
   placeMoved: 'una regola lo sposta',
   placePlanned: 'un piano del computer lo vuole fermo',
   leaveOut: 'Togli questa parte dalla frase',

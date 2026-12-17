@@ -171,11 +171,33 @@ export function clearPage(script: ScriptDocument, id: PageId): Pick<ScriptEdit, 
 
 /**
  * The script with every rule field that names seat `seat` emptied, for a seat that goes: the line stays
- * with that field empty, which the game refuses until the author fills it. The same script when no
- * field names the seat.
+ * with that field empty, which the game refuses until the author fills it, and no rule runs for the
+ * seat any more. The same script when nothing names the seat.
  */
 export function clearSeat(script: ScriptDocument, seat: Seat): Pick<ScriptEdit, 'script' | 'parts'> {
-  return clearReferences(script, new Set([seat]), 'clear');
+  const cleared = clearReferences(script, new Set([seat]), 'clear');
+  return { ...cleared, script: withoutSeatRuns(cleared.script, seat) };
+}
+
+/** The script without `seat` among the seats a rule runs for and the nodes of a place each seat has
+ *  one of. A rule that ran for that seat alone runs once, and its lines keep what they name. */
+function withoutSeatRuns(script: ScriptDocument, seat: Seat): ScriptDocument {
+  const folders = rewritten(script.folders, (folder) => {
+    const rules = rewritten(folder.rules, (rule) => {
+      if (rule.seats?.includes(seat) !== true) return rule;
+      const { seats, ...once } = rule;
+      const left = seats.filter((each) => each !== seat);
+      return left.length === 0 ? once : { ...once, seats: left };
+    });
+    return rules === folder.rules ? folder : { ...folder, rules };
+  });
+  const places = rewritten(script.places, (place) => {
+    if (place.kind === 'square' || place.seatNodes?.some((node) => node.seat === seat) !== true) return place;
+    const { seatNodes, ...rest } = place;
+    const left = seatNodes.filter((node) => node.seat !== seat);
+    return left.length === 0 ? rest : { ...rest, seatNodes: left };
+  });
+  return folders === script.folders && places === script.places ? script : { ...script, folders, places };
 }
 
 /**

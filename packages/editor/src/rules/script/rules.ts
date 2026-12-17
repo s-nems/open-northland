@@ -1,4 +1,3 @@
-import type { Seat } from '@open-northland/data';
 import {
   type CounterRef,
   type Folder,
@@ -31,8 +30,9 @@ export type RuleSetting =
   | { readonly setting: 'objectiveCounter'; readonly value: CounterRef | undefined }
   /** The seconds from the rule's switch on whose time left the goal text's first `%t` prints. */
   | { readonly setting: 'objectiveCountdown'; readonly value: number | undefined }
-  /** The one seat whose mission objectives list the rule; `undefined` for every seat. */
-  | { readonly setting: 'objectiveSeat'; readonly value: Seat | undefined };
+  /** The one seat whose mission objectives list the rule, a rule's own seat in a rule for each seat;
+   *  `undefined` for every seat. */
+  | { readonly setting: 'objectiveSeat'; readonly value: Rule['objectiveSeat'] };
 
 /** A rule with nothing in it yet. Editor design values: it is on at start and
  *  fires once, when all of its conditions hold. */

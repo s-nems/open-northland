@@ -54,6 +54,15 @@ export const places = {
   centreOnly:
     'Zasięg 0 to w regule sam środkowy hex, a w warunku planu komputera nic. Uwaga: „odkryj obszar” z takim obszarem odkrywa całą mapę.',
   repick: 'Wskaż na mapie od nowa',
+  seatNodes: {
+    title: 'Miejsca graczy',
+    asPlace: 'tam, gdzie miejsce',
+    at: '{x}, {y}',
+    pick: 'Wskaż na mapie',
+    clear: 'Jak miejsce',
+    banner: 'Wskaż na mapie miejsce {seat}',
+    tip: 'Kliknij, gdzie ma stać miejsce tego gracza. Pozostali gracze zostają tam, gdzie są.',
+  },
   repickBanners: {
     point: 'Wskaż na mapie nowe miejsce punktu {name}',
     area: 'Wskaż na mapie nowy środek obszaru {name}',

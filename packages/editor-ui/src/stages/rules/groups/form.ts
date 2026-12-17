@@ -4,6 +4,7 @@ import {
   rulesNaming,
   type ScriptEdit,
   type ScriptIndex,
+  setPerSeat,
   type ThingLine,
 } from '@open-northland/editor/rules';
 import { bcp47Tag, countText, formatMessage } from '@open-northland/i18n';
@@ -89,6 +90,13 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
       if (shown !== null) deps.actions.delete(shown.id);
     },
     home: () => root,
+    perSeat: {
+      label: words.things.perSeat,
+      tip: words.things.perSeatTip,
+      set: (on) => {
+        if (shown !== null) deps.commit(setPerSeat(deps.script(), shown.id, on));
+      },
+    },
   });
   const count = element('p', 'editor-group__members');
   const countNode = element('span', '');
@@ -154,6 +162,7 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
         unnamed: own.unnamed,
         number: null,
         about: [own.leads[group.kind], own.about],
+        perSeat: { on: group.perSeat === true },
       });
       write(pick, words.slots.pickMembers[group.kind]);
       setTip(pick, own.pickNote[group.kind]);

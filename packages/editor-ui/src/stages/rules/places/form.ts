@@ -10,6 +10,7 @@ import {
   placeSize,
   type ScriptEdit,
   type ScriptIndex,
+  setPerSeat,
   setPlaceFollows,
   setPlaceSpot,
   type ThingLine,
@@ -41,6 +42,7 @@ import { createThingHead } from '../things/head.js';
 import { explanationOf } from '../things/section.js';
 import type { ThingActions } from '../things/tab.js';
 import { createLineUses } from '../things/uses.js';
+import { createSeatNodes } from './seat-nodes.js';
 
 /** The numbers of a place the form edits, each its field's key. */
 type Spot = 'hx' | 'hy' | 'size';
@@ -114,6 +116,13 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
       if (shown !== null) deps.actions.delete(shown.id);
     },
     home: () => root,
+    perSeat: {
+      label: words.things.perSeat,
+      tip: words.things.perSeatTip,
+      set: (on) => {
+        if (shown !== null) deps.commit(setPerSeat(deps.script(), shown.id, on));
+      },
+    },
   });
   const offMap = element('p', 'editor-thing__warning');
   write(offMap, own.offMapWarning);
@@ -276,6 +285,17 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
   followsField.element.append(followsMeans.text);
   const followsNote = noteLine(own.follows.taken);
 
+  // ---------- where each seat's stands ----------
+  const seatNodes = createSeatNodes({
+    words,
+    reading,
+    script: deps.script,
+    commit: deps.commit,
+    map: deps.map,
+    marks: deps.marks,
+    label: deps.label,
+  });
+
   // ---------- who uses it ----------
   const uses = createLineUses({
     words,
@@ -300,6 +320,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
     followsField.element,
     followsNote,
     spotTools,
+    seatNodes.element,
     uses.element,
   );
 
@@ -322,6 +343,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
         unnamed: own.unnamed[kind],
         number: null,
         about: [own.leads[kind], own.about],
+        ...(place.kind === 'square' ? {} : { perSeat: { on: place.perSeat === true } }),
       });
       setHidden(offMap, followed(place) !== undefined || onMap(place, nodes));
       const standing = placeAtStart(place, deps.script().units);
@@ -351,6 +373,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
       follows.show(place, !taken);
       // While it follows a group, its own node says nothing.
       for (const spot of [x.element, y.element, repick]) setHidden(spot, group !== undefined);
+      seatNodes.show(place);
       uses.show(place.id, own.unused[kind]);
     },
     focusName: () => head.focusName(),

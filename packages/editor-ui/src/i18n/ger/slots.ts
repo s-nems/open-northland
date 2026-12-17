@@ -9,6 +9,8 @@ export const slots = {
   namedValues: 'Benannte Werte des Zählers',
   numberSources: 'Oder eine Zahl aus dem Spiel, gelesen, wenn die Regel läuft',
   placeFollows: 'folgt einer Gruppe und wandert von selbst',
+  thisSeat: 'Dieser Spieler',
+  thisSeatDetail: 'der Spieler, für den die Regel läuft',
   placeMoved: 'eine Regel verlegt ihn',
   placePlanned: 'ein Computerplan braucht ihn an seiner Stelle',
   leaveOut: 'Diesen Teil aus dem Satz nehmen',

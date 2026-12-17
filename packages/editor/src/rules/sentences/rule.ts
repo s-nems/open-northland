@@ -13,7 +13,7 @@ import {
 } from './line.js';
 import { compose, type Sentence, type SentencePart } from './sentence.js';
 import { fill, parseTemplate, type Token } from './template.js';
-import { duration, type SentenceContext } from './values.js';
+import { duration, type SentenceContext, seatText } from './values.js';
 
 /** Conditions read as one list that must all hold: `all`, or a single condition under `any` or `half`. */
 function allMustHold(rule: Rule): boolean {
@@ -64,10 +64,19 @@ function timePart({ line, index }: Listed, context: SentenceContext): Sentence {
 }
 
 /**
- * The whole rule as one sentence: the lead its conditions and state
- * call for, the actions joined in their order, then how often it fires.
+ * The whole rule as one sentence: the lead its conditions and state call for, the actions joined in
+ * their order, then how often it fires. A rule for each seat names its seats first.
  */
 export function ruleSentence(rule: Rule, situation: RuleSituation, context: SentenceContext): Sentence {
+  const sentence = onceSentence(rule, situation, context);
+  if (rule.seats === undefined) return sentence;
+  const { rule: templates, values } = context.vocabulary;
+  const seats = rule.seats.map((seat) => seatText(seat, context)).join(values.list);
+  return [{ kind: 'text', text: `${fill(templates.forSeats, { seats })} ` }, ...sentence];
+}
+
+/** A rule as the sentence of one run of it. */
+function onceSentence(rule: Rule, situation: RuleSituation, context: SentenceContext): Sentence {
   const { vocabulary } = context;
   const templates = vocabulary.rule;
   if (rule.actions.length === 0) {

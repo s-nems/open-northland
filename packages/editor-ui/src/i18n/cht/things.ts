@@ -13,6 +13,9 @@ export const things = {
   showUsers: '在清單中顯示（{count}）',
   explain: '說明：{name}',
   explainThing: '這是什麼？',
+  perSeat: '每位玩家各有一份',
+  perSeatTip: '每位玩家都有自己的一份。為每位玩家執行的規則讀取並修改其玩家的那一份',
+  perSeatOption: '由玩家在開局前選擇初始值的計數器只能所有人共用一份',
   roles: { conditions: '在條件中', actions: '在動作中' },
   deleting: {
     keep: '這些行會留下空欄位：填好之前，地圖無法開始遊戲。',

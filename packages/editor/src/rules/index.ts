@@ -250,6 +250,7 @@ export {
   setRule,
   withRule,
 } from './script/rules.js';
+export { setPerSeat, setRuleSeats, setSeatNode } from './script/seats.js';
 export { actionRows } from './script/shortcuts.js';
 export {
   COUNTER_ROLES,

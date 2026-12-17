@@ -164,7 +164,8 @@ export function shareCounter(
   const others = countersOfEveryMap(map).filter((counter) => counter !== held);
   if (held.label !== undefined && labelTaken(others, held.label))
     return { step, edits: [], id: null, refused: 'taken' };
-  const { id: _, ...rest } = held;
+  // A counter every map shares is one counter, whoever had one each before.
+  const { id: _, perSeat: __, ...rest } = held;
   const made = putShared(map.main.script, rest, 'shareCounter');
   if (made.id === null) return { step, edits: [], id: null, refused: made.refused };
   const from = subMap === null ? made.script : script;

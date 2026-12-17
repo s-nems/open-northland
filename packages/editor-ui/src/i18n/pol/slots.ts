@@ -9,6 +9,8 @@ export const slots = {
   namedValues: 'Nazwane wartości licznika',
   numberSources: 'Albo liczba z gry, odczytana w chwili działania reguły',
   placeFollows: 'idzie za grupą, więc samo się przesuwa',
+  thisSeat: 'Ten gracz',
+  thisSeatDetail: 'gracz, dla którego działa reguła',
   placeMoved: 'przesuwa je reguła',
   placePlanned: 'stoi dla planu komputera',
   leaveOut: 'Usuń to pole ze zdania',

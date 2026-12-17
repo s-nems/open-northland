@@ -34,6 +34,7 @@ import {
   PERSON_TRAITS,
   type Place,
   storedIn,
+  THIS_SEAT,
   UNTAGGED_GROUPS,
   untaggedKind,
   WEATHER_DENSITY_STEP,
@@ -236,6 +237,7 @@ export function numberedText(thing: Numbered | undefined, id: string, context: S
  *  20 by the form the line reads it in. */
 export function seatText(value: number | string, context: SentenceContext): string {
   const { values } = context.vocabulary;
+  if (value === THIS_SEAT) return values.thisSeat;
   if (typeof value === 'string') {
     return fill(values.seat, {
       number: NAMED_SEAT_PLAYER,
