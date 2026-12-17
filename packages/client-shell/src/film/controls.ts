@@ -21,7 +21,8 @@ export function filmClock(seconds: number): string {
 }
 
 /** The bar over the picture's foot (seek, clock, the caption controls, the size switch), and the row
- *  under the picture (play after a refusal, skip, the failure note). */
+ *  under the picture (play after a refusal, skip, the failure note). A window closes by its medallion,
+ *  so its row shows only for a refusal or a failure. */
 export interface FilmControls {
   readonly seekRow: HTMLElement;
   readonly seek: HTMLInputElement;
@@ -33,6 +34,8 @@ export interface FilmControls {
   showPosition(position: number, duration: number): void;
   /** Names the switch after the size it leads to. */
   showSize(size: FilmSize): void;
+  /** Shows the row's parts for a film at `size` whose start was `refused` or that `failed`. */
+  showRow(size: FilmSize, state: 'plays' | 'refused' | 'failed'): void;
 }
 
 function button(className: string, text: string): HTMLButtonElement {
@@ -63,7 +66,6 @@ export function createFilmControls(
   seekRow.className = 'on-film__seek';
   seekRow.append(seek, clock, ...captionControls, sizeSwitch);
   const play = button('on-button', labels.play);
-  play.hidden = true;
   const skip = button('on-button', labels.skip);
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
@@ -92,6 +94,11 @@ export function createFilmControls(
       sizeSwitch.innerHTML = size === 'full' ? GLYPH.shrink : GLYPH.enlarge;
       sizeSwitch.title = label;
       sizeSwitch.setAttribute('aria-label', label);
+    },
+    showRow(size, state) {
+      play.hidden = state !== 'refused';
+      skip.hidden = size === 'window' && state !== 'failed';
+      row.hidden = play.hidden && skip.hidden;
     },
   };
 }

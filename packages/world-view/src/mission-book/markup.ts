@@ -85,7 +85,7 @@ function figure(picture: HypertextPicture, url: string | null, film: FilmPoster 
     `<img class="${className}" src="${escapeHtml(url)}" width="${w}" height="${h}" alt="">`;
   // A poster keeps the picture's place and size and is never drawn as a portrait.
   if (film !== null) {
-    const plate = `<span class="on-book__plate">${img('on-book__img')}</span>`;
+    const plate = `<span class="on-book__plate on-book__plate--film">${img('on-book__img')}</span>`;
     const body =
       film.note === null
         ? `<button type="button" class="on-book__film" data-film="${escapeHtml(film.id)}" aria-label="${escapeHtml(film.name)}">${plate}${FILM_PLAY_MARK}</button>`

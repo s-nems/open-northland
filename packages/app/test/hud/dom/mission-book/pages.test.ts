@@ -437,7 +437,7 @@ describe('flowMarkup', () => {
     const playable = shown(null);
     // The size the book draws a picture of the poster's sides at: 1.25 times them.
     expect(playable).toMatch(
-      /<button type="button" class="on-book__film" data-film="f00d" aria-label="Play video: Intro"><span class="on-book__plate"><img class="on-book__img" src="aa.png" width="205" height="170"/,
+      /<button type="button" class="on-book__film" data-film="f00d" aria-label="Play video: Intro"><span class="on-book__plate on-book__plate--film"><img class="on-book__img" src="aa.png" width="205" height="170"/,
     );
     expect(playable).not.toContain('portrait');
     const lacking = shown('No video here.');

@@ -1,6 +1,6 @@
-/* A film in one of two sizes: a HUD window over the game or the page, or full size over the whole
-   game window (never the screen), black around the picture. The picture keeps its shape and grows or
-   shrinks to the room its stage leaves. */
+/* A film in one of two sizes: a HUD window over the game or the page, the picture framed on the
+   window's own ground, or full size over the whole game window (never the screen), black around the
+   picture. The picture keeps its shape and grows or shrinks to the room its stage leaves. */
 
 /* A page without a HUD plane, such as the main menu, lends the film a plane of its own over everything. */
 .on-film-layer {
@@ -13,7 +13,11 @@
 .on-hud .on-film:focus {
   outline: none;
 }
-.on-hud .on-film > .on-window__body {
+.on-hud .on-floating.on-film > .on-window__body {
+  padding: 14px;
+}
+.on-hud .on-floating.on-film--full > .on-window__body {
+  padding: 0;
   background: #000;
 }
 .on-hud .on-film__stage {
@@ -22,12 +26,19 @@
   container-type: size;
   display: grid;
   place-items: center;
-  overflow: hidden;
 }
 .on-hud .on-film__frame {
   position: relative;
   aspect-ratio: var(--film-aspect);
   width: min(100cqw, 100cqh * var(--film-aspect));
+  background: #000;
+  box-shadow:
+    0 0 0 1px #0d0a07,
+    0 0 0 2px var(--bronze),
+    0 2px 8px 2px #0009;
+}
+.on-hud .on-film--full .on-film__frame {
+  box-shadow: none;
 }
 .on-hud .on-film video {
   display: block;
@@ -41,12 +52,16 @@
   align-items: center;
   justify-content: center;
   gap: 16px;
+  padding-top: 12px;
+}
+.on-hud .on-film--full .on-film__controls {
   min-height: 52px;
   padding: 8px 12px;
 }
 .on-hud .on-film__controls p {
   margin: 0;
 }
+.on-hud .on-film__controls[hidden],
 .on-hud .on-film__controls [hidden] {
   display: none;
 }

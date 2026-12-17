@@ -48,6 +48,8 @@ export interface FilmStage {
   size(): FilmSize;
   setSize(size: FilmSize): void;
   setAspect(aspect: number): void;
+  /** Places a window the viewer has not moved again, after a part below the picture came or went. */
+  refit(): void;
   dispose(): void;
 }
 
@@ -77,14 +79,15 @@ export function createFilmStage(spec: FilmStageSpec): FilmStage {
     const frame = frameSize();
     const room = spec.room?.(frame) ?? { left: 0, top: 0, ...frame };
     const share = Math.round(frame.width * FIRST_WIDTH_SHARE);
-    // The head, the rails and the parts below the picture stand around the stage.
+    // The rails, the mat, the head and the parts below the picture stand around the stage.
+    const sides = measured === null ? 0 : measured.offsetWidth - spec.stage.offsetWidth;
     const chrome = measured === null ? 0 : measured.offsetHeight - spec.stage.offsetHeight;
-    const roomWidth = Math.min(room.width, Math.floor((room.height - chrome) * aspect));
+    const roomWidth = Math.min(room.width, Math.floor((room.height - chrome) * aspect) + sides);
     const width = Math.max(
       LEAST.width,
       Math.min(FIRST_WIDTH_MAX, Math.max(FIRST_WIDTH_MIN, share), roomWidth),
     );
-    const height = Math.round(width / aspect) + chrome;
+    const height = Math.round((width - sides) / aspect) + chrome;
     return {
       left: room.left + Math.round((room.width - width) / 2),
       top: room.top + Math.round((room.height - height) / 2),
@@ -126,6 +129,9 @@ export function createFilmStage(spec: FilmStageSpec): FilmStage {
     }
     floating.moveTo(null);
   };
+  const refit = (): void => {
+    if (size === 'window' && placed === null) floating.moveTo(null);
+  };
   floating.open();
   apply();
   return {
@@ -140,8 +146,9 @@ export function createFilmStage(spec: FilmStageSpec): FilmStage {
       if (!(next > 0) || next === aspect) return;
       aspect = next;
       root.style.setProperty('--film-aspect', String(aspect));
-      if (size === 'window' && placed === null) floating.moveTo(null);
+      refit();
     },
+    refit,
     dispose() {
       releaseInert?.();
       releaseInert = null;

@@ -110,6 +110,12 @@ export function playFilm(spec: FilmSpec): Promise<FilmEnd> {
     let done = false;
     /** The picture could not load or passed a bound; only Skip remains. */
     let failed = false;
+    /** The browser refused to start without a press; Play shows until one. */
+    let refused = false;
+    const showRow = (): void => {
+      controls.showRow(stage.size(), failed ? 'failed' : refused ? 'refused' : 'plays');
+      stage.refit();
+    };
     /** A control takes focus by itself only at full size or while the viewer works in the window. */
     const mayFocus = (): boolean => stage.size() === 'full' || root.contains(document.activeElement);
 
@@ -149,8 +155,8 @@ export function playFilm(spec: FilmSpec): Promise<FilmEnd> {
       media.release();
       music.release();
       controls.status.textContent = copy.failed;
-      controls.play.hidden = true;
       controls.seekRow.hidden = true;
+      showRow();
       if (mayFocus()) controls.skip.focus();
     };
     const showPosition = (): void => {
@@ -161,11 +167,13 @@ export function playFilm(spec: FilmSpec): Promise<FilmEnd> {
     const attempt = (): void => {
       if (failed) return;
       if (controls.play.matches(':focus')) root.focus({ preventScroll: true });
-      controls.play.hidden = true;
+      refused = false;
+      showRow();
       void media.playback.play().catch(() => {
         // A picture that failed to load rejects its pending start too; Play cannot help it.
         if (done || failed || media.picture.error !== null) return;
-        controls.play.hidden = false;
+        refused = true;
+        showRow();
         if (mayFocus()) controls.play.focus();
       });
     };
@@ -178,6 +186,7 @@ export function playFilm(spec: FilmSpec): Promise<FilmEnd> {
     controls.sizeSwitch.addEventListener('click', (event) => {
       stage.setSize(stage.size() === 'full' ? 'window' : 'full');
       controls.showSize(stage.size());
+      showRow();
       if (event.detail > 0) root.focus({ preventScroll: true });
     });
     for (const element of media.elements)
@@ -216,6 +225,7 @@ export function playFilm(spec: FilmSpec): Promise<FilmEnd> {
     spec.signal?.addEventListener('abort', abort, { once: true });
     controls.showSize(stage.size());
     showPosition();
+    showRow();
     if (stage.size() === 'full') controls.skip.focus();
     attempt();
   });

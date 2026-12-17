@@ -117,7 +117,7 @@ function figure(
     image.draggable = false;
     image.width = w;
     image.height = h;
-    const plate = element('span', 'on-book__plate');
+    const plate = element('span', 'on-book__plate on-book__plate--film');
     plate.append(image);
     plate.insertAdjacentHTML('beforeend', FILM_PLAY_MARK);
     host.replaceChildren(plate);

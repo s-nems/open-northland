@@ -6306,16 +6306,29 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   margin: 0.3em 0 0.9em;
   break-inside: avoid;
 }
-/* The mat around a view is the only paint it has: the lens inside is a hole onto the canvas. */
+/* The mat around a view is the only paint it has: the lens inside is a hole onto the canvas. A film's
+   poster stands in the same mat, in the book and on the editor's page. */
+.on-hud :is(.on-book__view, .on-book__plate--film) {
+  border: 4px solid #efe4c6;
+  box-shadow:
+    0 0 0 1px #8d7549,
+    0 2px 5px #5c4c3755;
+}
 .on-hud .on-book__view {
   position: relative;
   display: block;
   padding: 0;
-  border: 4px solid #efe4c6;
   background: none;
-  box-shadow:
-    0 0 0 1px #8d7549,
-    0 2px 5px #5c4c3755;
+}
+/* The mat takes the room a plain picture's plate keeps clear. */
+.on-hud .on-book__plate--film {
+  position: relative;
+  margin: 2px;
+  padding: 0;
+}
+.on-hud .on-book__plate--film > .on-book__img {
+  outline: 1px solid #3a2a18;
+  outline-offset: -1px;
 }
 .on-hud .on-book__lens {
   display: block;

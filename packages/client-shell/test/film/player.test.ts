@@ -192,6 +192,27 @@ describe('a film', () => {
     }
   });
 
+  it('shows the row under a windowed picture only for a refused start or a failure', async () => {
+    const row = (): HTMLElement | null => film().querySelector('.on-film__controls');
+    void play({ size: 'window' });
+    expect(row()?.hidden).toBe(true);
+    sizeSwitch().click();
+    expect([row()?.hidden, controlButtons().skip.hidden]).toEqual([false, false]);
+    sizeSwitch().click();
+    expect(row()?.hidden).toBe(true);
+    media().video.dispatchEvent(new Event('error'));
+    expect([row()?.hidden, controlButtons().skip.hidden]).toEqual([false, false]);
+    plane.replaceChildren();
+
+    HTMLMediaElement.prototype.play = vi.fn(() => Promise.reject(new DOMException('', 'NotAllowedError')));
+    void play({ size: 'window' });
+    await vi.waitFor(() => expect(controlButtons().play.hidden).toBe(false));
+    expect([row()?.hidden, controlButtons().skip.hidden]).toEqual([false, true]);
+    HTMLMediaElement.prototype.play = vi.fn(() => Promise.resolve());
+    controlButtons().play.click();
+    expect(row()?.hidden).toBe(true);
+  });
+
   it('keeps Play hidden and only Skip when the picture fails during its pending start', async () => {
     const starts: ((error: DOMException) => void)[] = [];
     HTMLMediaElement.prototype.play = vi.fn(

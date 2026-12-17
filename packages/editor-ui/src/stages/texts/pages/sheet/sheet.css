@@ -598,9 +598,6 @@
 .on-hud .editor-sheet__figure--film {
   cursor: pointer;
 }
-.on-hud .editor-sheet__figure--film .on-book__plate {
-  position: relative;
-}
 .on-hud .editor-sheet__figure--film:hover .on-film-mark circle {
   fill: var(--wood);
 }
