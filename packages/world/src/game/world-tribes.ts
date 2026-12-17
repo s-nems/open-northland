@@ -1,7 +1,13 @@
 import type { WorldTribes } from '@open-northland/content/catalog/civilizations';
 import { contentJoins, type LoweredMapScript, type TerrainEntities } from '@open-northland/data';
 import type { FlowingThing } from './match/seat-flows.js';
-import { MAP_TRIBES, type SeatedPerson, type SeatTribeRemap, seatedPerson } from './match/seat-tribes.js';
+import {
+  MAP_TRIBES,
+  type SeatedPerson,
+  type SeatTribeRemap,
+  seatedPerson,
+  spawned,
+} from './match/seat-tribes.js';
 import { PRIMARY_TRIBE } from './rules.js';
 import { type AuthoredWorldRows, authoredHouses } from './world/authored-houses.js';
 
@@ -68,8 +74,7 @@ export function worldTribes(
       }
       if (op.opcode !== 'SetHuman' && op.opcode !== 'SetHumanX') continue;
       const tribe = op.tribe.ref === 'id' ? op.tribe.id : joins.tribe(op.tribe.name);
-      const spawn = { owner: op.player, missionId: op.humanId, at: op.point };
-      add(settlerTribe(spawn, tribe, seatedPerson(op.pinned, op.hero)));
+      add(settlerTribe(spawned(op, op.humanId), tribe, seatedPerson(op.pinned, op.hero)));
     }
   }
   for (const human of entities?.humans ?? []) {

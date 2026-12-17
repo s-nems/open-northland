@@ -68,7 +68,7 @@ export const places = {
   follows: {
     label: 'Idzie za grupą',
     none: 'stoi w miejscu',
-    on: 'Miejsce jest zawsze tam, gdzie najdłużej będący na mapie członek tej grupy. Gdy nikogo z niej nie ma na mapie, skutek nic nie robi, a warunek nie zachodzi.',
+    on: 'Miejsce jest zawsze tam, gdzie stoi ten członek grupy, który jest na mapie najdłużej. Gdy nikogo z niej nie ma na mapie, skutek nic nie robi, a warunek nie zachodzi.',
     off: 'Wybierz grupę, żeby miejsce poruszało się razem z nią.',
     taken: 'To miejsce przesuwa reguła albo używa go plan komputera, więc nie może iść za grupą.',
   },

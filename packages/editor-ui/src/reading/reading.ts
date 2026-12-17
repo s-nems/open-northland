@@ -160,6 +160,7 @@ export function ruleReading(
   const texts = ruleTexts(
     scope,
     () => model.meta,
+    () => model.main.script.sharedCounters,
     index,
     context,
     GAP,

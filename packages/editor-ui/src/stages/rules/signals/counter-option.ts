@@ -1,11 +1,10 @@
+import { MAX_MAP_OPTIONS, OPTION_CHOICES } from '@open-northland/data';
 import { type AnyCounter, type Bounds, type OptionDraft, proposedOption } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
 import {
   type CounterOption,
   type CounterValueName,
-  MAX_MAP_OPTIONS,
   MAX_TEXT_CHARS,
-  OPTION_CHOICES,
   type TextId,
 } from '@open-northland/map-format';
 import { button, element, setDisabled, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
@@ -96,7 +95,11 @@ export function createCounterOption(deps: CounterOptionDeps): {
       if (choice !== undefined) for (const control of row.controls) control.show(choice, true);
     }
   }
-  const named = (): readonly CounterValueName[] => shown?.values ?? [];
+  /** The named values the rows pick from: none while they are too few to choose between. */
+  const named = (): readonly CounterValueName[] => {
+    const values = shown?.values ?? [];
+    return values.length < OPTION_CHOICES.min ? [] : values;
+  };
   const nameOf = (value: number): string | undefined => named().find((each) => each.value === value)?.label;
   const proposed = (number: number): string => formatMessage(own.proposedChoice, { number });
   /** Whether a choice other than the `at`-th starts the counter at `value`. */

@@ -109,7 +109,8 @@ export const EDIT_CODES = {
     'A condition slot another condition of the plan holds: c<n> and the signal sg<n> share slot n, and one condition waits for a signal.',
   unknownCondition:
     'A condition id, a signal or a $name of an earlier add_condition that names no condition of the plan.',
-  mainScopeOnly: 'The ending or the mode, which only the main map has, written in a sub-map.',
+  mainScopeOnly:
+    'The ending, the mode or a shared counter, which only the main map has, written in a sub-map.',
   endingNotOffered:
     'An ending the editor does not offer on this kind of map, such as a time limit in a skirmish.',
   endingEdited:

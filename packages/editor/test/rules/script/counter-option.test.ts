@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../../src/history/index.js';
 import { scopeOf } from '../../../src/model/index.js';
 import { proposedOption, writeCounterOption } from '../../../src/rules/script/counter-option.js';
-import { listedCounters, unshareCounter } from '../../../src/rules/script/counters.js';
+import { unshareCounter } from '../../../src/rules/script/counters.js';
 import { commitScriptAndTextsEdit, commitScriptEdits } from '../../../src/rules/script/edit.js';
 import { textUses } from '../../../src/texts/uses.js';
 import { SUB_MAP } from '../../fixtures/map.js';
@@ -55,12 +55,12 @@ describe('the option of a counter', () => {
 
   it('stays with the main map’s counter when a shared one becomes each map’s own', () => {
     const { model, history, option } = withOption();
-    // The main map names the counter in no rule, so only its sub-map keeps one, without the option.
+    // No rule of the main map names the counter; the player's choice alone keeps it there.
     commitScriptEdits(model, history, SUB_MAP, unshareCounter(model, SUB_MAP, 'sc1'));
     const own = scopeOf(model, SUB_MAP).script.counters?.find(({ label }) => label === 'Potwory');
     expect(own).toBeDefined();
     expect(own?.option).toBeUndefined();
-    expect(listedCounters(model.main.script).some((each) => each.option === option)).toBe(false);
+    expect(model.main.script.counters?.find(({ label }) => label === 'Potwory')?.option).toEqual(option);
   });
 
   it('takes the texts nothing else names with it, a choice’s alone or all of them', () => {

@@ -1,9 +1,11 @@
 import { z } from 'zod';
 import { LANGUAGES } from '../../languages.js';
+import { MAX_MAP_OPTIONS, OPTION_CHOICES } from '../../map-folder/limits.js';
 import { AssetId, MAX_SUB_MAPS, SubMapId } from './ids.js';
 import { MapMeta } from './meta.js';
 import { MapProvenance } from './provenance.js';
 import { MapPlayerSlot } from './script.js';
+import { Int32 } from './values.js';
 
 /** One lobby seat as `maps-index.json` lists it: the authored roster row plus what the map's
  *  `[multiplayer]` table says about that seat. */
@@ -53,9 +55,12 @@ export const MAP_FINGERPRINT = /^[a-f0-9]{64}$/;
  *  the value the menu opens at, and what it shows. */
 export const MapOption = z.strictObject({
   counter: z.string().min(1),
-  initial: z.number().int(),
+  initial: Int32,
   title: MapMeta.shape.name,
-  choices: z.array(z.strictObject({ value: z.number().int(), title: MapMeta.shape.name })).min(1),
+  choices: z
+    .array(z.strictObject({ value: Int32, title: MapMeta.shape.name }))
+    .min(OPTION_CHOICES.min)
+    .max(OPTION_CHOICES.max),
 });
 export type MapOption = z.infer<typeof MapOption>;
 
@@ -94,7 +99,7 @@ export const MapsIndexEntry = z.strictObject({
   version: MapListedVersion.optional(),
   roomDefaults: MapMeta.shape.roomDefaults,
   /** What the player picks before the game, in the menu's order. Absent for a map that offers nothing. */
-  options: z.array(MapOption).optional(),
+  options: z.array(MapOption).max(MAX_MAP_OPTIONS).optional(),
   /** Present on a map other maps of its source joined as sub-maps: its fingerprint as a conversion
    *  that keeps them apart lists it, and each sub-map with the id and folder it has apart. */
   joined: z

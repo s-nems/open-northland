@@ -3,10 +3,6 @@
 .on-hud .editor-form__remove[hidden] {
   display: none;
 }
-.on-hud .editor-form__hint {
-  margin: 2px 0 0;
-  font-size: 12px;
-}
 .on-hud .editor-form__switch {
   display: flex;
   align-items: center;

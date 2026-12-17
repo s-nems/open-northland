@@ -1,8 +1,7 @@
-import type { SubMapId } from '@open-northland/data';
+import { MAX_MAP_OPTIONS, type SubMapId } from '@open-northland/data';
 import { decodedTerrainOf, type MapContent, type MapScopeModel } from '@open-northland/editor/model';
 import {
   type DecodedTerrain,
-  MAX_MAP_OPTIONS,
   type MapContentNames,
   type MapDocuments,
   type MapRefusal,

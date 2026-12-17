@@ -11,10 +11,12 @@ export {
 export {
   ID_DIGITS,
   MAX_ID_NUMBER,
+  MAX_MAP_OPTIONS,
   MAX_MAP_POINT,
   MAX_NAME_CHARS,
   MAX_SCHEDULE_SECONDS,
   type MapCells,
   mapHoldsNode,
+  OPTION_CHOICES,
 } from './limits.js';
 export { MAX_AUTHOR_CHARS, MAX_ROOM_FACTOR, RoomDefaults } from './meta-fields.js';

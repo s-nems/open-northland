@@ -86,41 +86,47 @@ const sameSituation = (a: RuleSituation, b: RuleSituation): boolean =>
 
 /**
  * The texts of the scope's rules, each made when first asked for. A rule's sentence names other rules
- * by their number and label, the script's things by theirs, and texts, briefing pages and the meta
- * document's files: a text stays while all of those, its rule and its rule's situation stand, so an edit
+ * by their number and label, the script's things and the counters every map shares by theirs, and texts,
+ * briefing pages and the meta document's files: a text stays while all of those, its rule and its rule's situation stand, so an edit
  * of one rule's lines makes only its own text anew. `goalText` is a rule's text in the mission objectives.
  */
 export function ruleTexts(
   scope: ScopeDocuments,
   meta: () => MetaDocument,
+  shared: () => ScriptDocument['sharedCounters'],
   index: ScriptIndex,
   context: SentenceContext,
   gap: string,
   goalText: (rule: Rule) => string | undefined,
 ): (rule: Rule) => RuleText {
-  let made: (ScopeDocuments & { readonly meta: MetaDocument }) | null = null;
+  let made:
+    | (ScopeDocuments & { readonly meta: MetaDocument; readonly shared: ScriptDocument['sharedCounters'] })
+    | null = null;
   /** Counts the documents read, so a kept text is checked once against each. */
   let documents = 0;
   const texts = new Map<RuleId, KeptText>();
   return (rule) => {
     const { script, texts: document, briefing } = scope;
     const now = meta();
+    const counters = shared();
     if (
       made === null ||
       made.script !== script ||
       made.texts !== document ||
       made.briefing !== briefing ||
-      made.meta !== now
+      made.meta !== now ||
+      made.shared !== counters
     ) {
       const kept =
         made !== null &&
         made.texts === document &&
         made.briefing === briefing &&
         made.meta === now &&
+        made.shared === counters &&
         sameBesideFolders(made.script, script) &&
         sameRuleNames(made.script, script);
       if (!kept) texts.clear();
-      made = { script, texts: document, briefing, meta: now };
+      made = { script, texts: document, briefing, meta: now, shared: counters };
       documents += 1;
     }
     const known = texts.get(rule.id);

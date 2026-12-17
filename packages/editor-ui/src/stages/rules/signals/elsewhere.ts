@@ -1,10 +1,11 @@
 import { type MapModel, type MapScopeModel, scopeOfDocument } from '@open-northland/editor/model';
-import { namingRules, type ScriptIndex, scriptIndex } from '@open-northland/editor/rules';
+import { namingRules } from '@open-northland/editor/rules';
 import { currentLocale, mapTextLanguage } from '@open-northland/i18n';
 import type { RuleId } from '@open-northland/map-format';
 import { button, element, setHidden, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../i18n/index.js';
 import { ruleName, shownLabel } from '../../../reading/names.js';
+import { scopeIndex } from '../../../reading/scope-index.js';
 import { subMapName } from '../../../sub-maps/name.js';
 import { sectionHead } from '../things/section.js';
 import { thingList } from '../things/uses.js';
@@ -29,13 +30,6 @@ export function createElsewhereUses(deps: ElsewhereDeps): {
   const root = element('section', 'editor-thing__waits');
   const groups = element('div', 'editor-thing__groups');
   root.append(sectionHead(words.rules.signals.elsewhere, null), groups);
-  /** Each other map's index, which catches up with its script at each question. */
-  const indexes = new Map<MapScopeModel, ScriptIndex>();
-  const indexOf = (of: MapScopeModel): ScriptIndex => {
-    const index = indexes.get(of) ?? scriptIndex(of);
-    indexes.set(of, index);
-    return index;
-  };
   const language = mapTextLanguage(currentLocale());
   const titleOf = (of: MapScopeModel): string => {
     const subMap = scopeOfDocument(of.script);
@@ -43,7 +37,7 @@ export function createElsewhereUses(deps: ElsewhereDeps): {
     return shownLabel(subMapName(model.meta, subMap, language, words.rules.slots.subMapApart)) ?? subMap;
   };
   const link = (of: MapScopeModel, id: RuleId): HTMLElement => {
-    const found = indexOf(of).rule(id);
+    const found = scopeIndex(of).rule(id);
     const item = element('li', 'editor-thing__use');
     const open = button('editor-thing__link');
     write(open, ruleName(words.rules.list, (found?.run ?? 0) + 1, found?.rule.label));
@@ -56,7 +50,7 @@ export function createElsewhereUses(deps: ElsewhereDeps): {
     show(id) {
       const others = id === null ? [] : [model.main, ...model.subMaps.values()].filter((of) => of !== scope);
       const used = others.flatMap((of) => {
-        const rules = id === null ? [] : [...namingRules(indexOf(of), id)];
+        const rules = id === null ? [] : [...namingRules(scopeIndex(of), id)];
         return rules.length === 0 ? [] : [{ of, rules }];
       });
       groups.replaceChildren(

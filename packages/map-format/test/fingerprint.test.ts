@@ -28,7 +28,7 @@ function fingerprint(terrainFields: Fields = {}, scriptFields: Fields | null = {
 describe('mapRulesFingerprint', () => {
   const base = fingerprint();
 
-  it('leaves out the map id, the labels, the materials and the hand-picked overlays', () => {
+  it('leaves out the map id, the labels, the named counter values, the materials and the hand-picked overlays', () => {
     const copy = { document: 'terrain', format: MAP_FORMAT_VERSION, map: 'kopia' };
     expect(fingerprint({ header: copy }, { header: { ...copy, document: 'script' } })).toBe(base);
     const unlabelled = { places: [POINT], folders: [{ id: 'f1', rules: [] }] };
@@ -37,6 +37,12 @@ describe('mapRulesFingerprint', () => {
       folders: [{ id: 'f1', label: 'Start', rules: [] }],
     };
     expect(fingerprint({}, labelled)).toBe(fingerprint({}, unlabelled));
+    const counter = { id: 'ct1', start: 0 };
+    const shared = { id: 'sc1', start: 1 };
+    const values = [{ value: 3, label: 'miecz' }];
+    expect(
+      fingerprint({}, { counters: [{ ...counter, values }], sharedCounters: [{ ...shared, values }] }),
+    ).toBe(fingerprint({}, { counters: [counter], sharedCounters: [shared] }));
     const materials = { names: ['snow 2x2', 'meadow green'], cells: encodeLane([1, 0, 1, 0]) };
     expect(fingerprint({ materials, picks: { transitions: encodeIndexSet([2]) } })).toBe(base);
   });

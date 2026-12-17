@@ -45,24 +45,27 @@ export const signals = {
   ownNote:
     'Nur die Regeln dieser Karte sehen diesen Zähler. Schalte dies ein, um seinen Wert zwischen Hauptkarte und Unterkarten weiterzugeben.',
   unshared: 'Jede Karte, die den Zähler verwendet hat, hat jetzt einen eigenen mit demselben Namen.',
+  shareTaken:
+    'Ein anderer Zähler dieser Karte oder einer Unterkarte hat diesen Namen schon. Benenne zuerst einen davon um.',
   elsewhere: 'Von anderen Karten verwendet',
   counterOption: {
     title: 'Wahl vor dem Spiel',
-    lead: 'Lass den Spieler den Wert dieses Zählers wählen, bevor die Karte beginnt: Das Spielmenü zeigt einen Titel und die Auswahl, zum Beispiel „Monster“: „ruhig“, „schwer“. Übersetzungen fügst du im Arbeitsschritt „Texte und Dateien“ hinzu.',
-    opens: 'Das Menü öffnet sich mit der Auswahl, die dem Wert am Anfang entspricht, sonst mit der ersten.',
+    lead: 'Lass den Spieler den Wert dieses Zählers wählen, bevor die Karte beginnt: Das Spielmenü zeigt einen Titel und die Möglichkeiten, zum Beispiel „Monster“: „ruhig“, „schwer“. Übersetzungen fügst du im Arbeitsschritt „Texte und Dateien“ hinzu.',
+    opens:
+      'Das Menü öffnet sich mit der Möglichkeit, die dem Wert am Anfang entspricht, sonst mit der ersten.',
     give: 'Wahl vor dem Spiel hinzufügen',
     take: 'Wahl vor dem Spiel entfernen',
     name: 'Titel im Menü',
     value: 'Wert des Zählers',
-    choice: 'Name der Auswahl im Menü',
+    choice: 'Name der Möglichkeit im Menü',
     add: 'Möglichkeit hinzufügen',
     remove: 'Möglichkeit entfernen',
-    proposedTitle: 'Option',
-    proposedChoice: 'Auswahl {number}',
+    proposedTitle: 'Wahl',
+    proposedChoice: 'Möglichkeit {number}',
     valueTaken: 'Der Wert {value} hat schon eine Möglichkeit.',
     allNamed:
-      'Jeder benannte Wert hat schon seine Auswahl. Benenne einen weiteren, um ihn hier hinzuzufügen.',
-    full: 'Die Karte hat schon {max} Wahlen; mehr zeigt das Menü nicht.',
+      'Jeder benannte Wert hat schon seine Möglichkeit. Benenne einen weiteren, um ihn hier hinzuzufügen.',
+    full: 'Die Karte hat schon {max} Wahlen vor dem Spiel; mehr zeigt das Menü nicht.',
   },
   counterValues: {
     title: 'Benannte Werte',

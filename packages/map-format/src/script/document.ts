@@ -12,6 +12,7 @@ import {
   type MapRelationFlag,
   type MapScript,
   MapWeatherRectangle,
+  OPTION_CHOICES,
   PLACED_SCALE_FULL_PCT,
   PLAYER_COLOR_NAMES,
   PlacedConditionPct,
@@ -481,9 +482,6 @@ const Rule = z.strictObject({
 
 /** A counter's value the author gave a name, each value once. */
 const CounterValueName = z.strictObject({ value: Int32, label: Label });
-/** The fewest and the most choices an option gives, and the most options a map gives the player. */
-export const OPTION_CHOICES = { min: 2, max: 8 } as const;
-export const MAX_MAP_OPTIONS = 16;
 /** One value of an option, under the text the menu shows for it. */
 const OptionChoice = z.strictObject({ value: Int32, title: TextId });
 /** What the player picks before the game: the counter starts at the value of the choice. The menu opens

@@ -1,7 +1,7 @@
 import { replaceEntryUrl } from '@open-northland/client-shell/page/navigation-guard';
 import { missionTargetSearch } from '@open-northland/client-shell/target-search';
 import { loadMapList } from '@open-northland/content/map/maps-index';
-import { mapItem } from '@open-northland/content/map-source/listing';
+import { type MapSelectItem, mapItem } from '@open-northland/content/map-source/listing';
 import type { Campaign, MapsIndexEntry, MapTextLanguage } from '@open-northland/data';
 import { currentLocale, mapTextLanguage, messages } from '@open-northland/i18n';
 import type { MapOptionChoices } from '@open-northland/lockstep';
@@ -207,10 +207,14 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
   const missionOptions = mapOptionsPanel((choices) => {
     if (selected !== undefined) picked.set(selected, choices);
   });
-  const optionsOf = (mapId: string | undefined) => {
+  // One item per mission, so showing a mission again leaves its dropdowns as they stand.
+  const items = new Map<string, MapSelectItem>();
+  const optionsOf = (mapId: string | undefined): MapSelectItem | null => {
     const entry = listed.find(({ id }) => id === mapId);
     if (entry === undefined || current === undefined) return null;
-    return mapItem(entry, campaignLanguage(current, currentLocale()));
+    const item = items.get(entry.id) ?? mapItem(entry, campaignLanguage(current, currentLocale()));
+    items.set(entry.id, item);
+    return item;
   };
   const showOptions = (): void =>
     missionOptions.update(

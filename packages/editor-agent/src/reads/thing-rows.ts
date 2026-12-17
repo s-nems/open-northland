@@ -87,6 +87,8 @@ const alone = (head: string): FullThing => ({ head, rows: [] });
 export interface ThingContext {
   /** The counters the main script shares with every scope. */
   readonly shared: readonly SharedCounter[];
+  /** An id of the main map as a response prints it. */
+  readonly mainId: (id: string) => string;
   readonly reading: RuleReading;
   readonly scope: MapScopeModel;
   readonly main: Language;
@@ -302,22 +304,26 @@ export function tributes(context: ThingContext): Found[] {
   });
 }
 
-/** `shared counter "Gold" starting at 3, values 1 "sword", 2 "shield"`. */
-export function counterText({ id, label, start, values = [], option }: AnyCounter): string {
+/** `shared counter "Gold" starting at 3, values 1 "sword", 2 "shield"`; `textId` prints the id of a text of
+ *  its option, which the main map holds. */
+export function counterText(
+  { id, label, start, values = [], option }: AnyCounter,
+  textId: (id: TextId) => string = (text) => text,
+): string {
   const named = values.map((each) => `${each.value} ${JSON.stringify(each.label)}`).join(', ');
   const kind = isSharedCounter(id) ? 'shared counter' : 'counter';
   const picked =
     option === undefined
       ? ''
-      : `, picked before the game under ${option.title}: ${option.choices.map((each) => `${each.value} ${each.title}`).join(', ')}`;
+      : `, picked before the game under ${textId(option.title)}: ${option.choices.map((each) => `${each.value} ${textId(each.title)}`).join(', ')}`;
   return `${kind}${labelText(label)} starting at ${start}${named === '' ? '' : `, values ${named}`}${picked}`;
 }
 
-export function counters({ reading, scope, shared }: ThingContext): Found[] {
+export function counters({ reading, scope, shared, mainId }: ThingContext): Found[] {
   return [...(scope.script.counters ?? []), ...shared].map((counter) => {
     const users = scriptUsers(reading.index, counter.id);
     const row = () =>
-      `${reading.qualified(counter.id)} ${counterText(counter)}. ${usedByText(users, reading.qualified)}`;
+      `${reading.qualified(counter.id)} ${counterText(counter, mainId)}. ${usedByText(users, reading.qualified)}`;
     return {
       id: counter.id,
       kind: 'counter',

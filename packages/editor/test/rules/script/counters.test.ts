@@ -93,6 +93,13 @@ describe('a counter every map shares', () => {
     expect(model.main.script).toBe(named);
   });
 
+  it('is refused while a counter of another map has its name', () => {
+    const { model, sub } = opened();
+    const script = { ...sub.script, counters: [{ id: 'ct1' as const, label: 'Ludzie', start: 0 }] };
+    model.setDocument(SUB_MAP, 'script', script, ['rules']);
+    expect(shareCounter(model, SUB_MAP, 'ct1')).toMatchObject({ edits: [], id: null, refused: 'taken' });
+  });
+
   it('shares nothing once the main script holds as many as it takes', () => {
     const { model } = opened();
     let { script } = model.main;

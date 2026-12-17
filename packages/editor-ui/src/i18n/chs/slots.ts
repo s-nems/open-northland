@@ -56,7 +56,7 @@ export const slots = {
   signalUnnamed: '未命名的信号',
   counterUnnamed: '未命名的计数器',
   slot: '{slot} 号',
-  sharedSlot: '共用，编号 {slot}',
+  sharedSlot: '共用编号 {slot}',
   newTribute: '新建贡品',
   tributeProposed: '贡品 {number}',
   addTribute: '添加贡品',

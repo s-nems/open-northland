@@ -41,6 +41,7 @@ export const signals = {
   sharedNote: '子地图以进入时计数器的值开始，结束时交回自己的值。初始值只在主地图开始时生效一次。',
   ownNote: '只有本地图的规则能看到此计数器。开启后可在主地图和子地图之间传递它的值。',
   unshared: '每张使用过该计数器的地图现在都有自己的同名计数器。',
+  shareTaken: '此地图或子地图的另一个计数器已使用此名称。请先重命名其中一个。',
   elsewhere: '其他地图的使用',
   counterOption: {
     title: '游戏前的选择',
@@ -53,8 +54,8 @@ export const signals = {
     choice: '菜单中的选项名称',
     add: '添加选项',
     remove: '移除选项',
-    proposedTitle: '选项',
-    proposedChoice: '选择 {number}',
+    proposedTitle: '选择',
+    proposedChoice: '选项 {number}',
     valueTaken: '值 {value} 已有选项。',
     allNamed: '每个已命名的值都有了自己的选项。再命名一个值即可在此添加。',
     full: '地图已有 {max} 个选择，菜单不会显示更多。',

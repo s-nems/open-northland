@@ -650,7 +650,7 @@ export const texts = {
     infoLine: 'Информационная строка',
     tribute: 'Описание дани',
     characterName: 'Имя персонажа',
-    option: 'Параметр карты',
+    option: 'Выбор перед игрой',
     ruleText: 'Текст правила',
     playerName: 'Имя игрока',
     shortName: 'Короткое имя игрока',

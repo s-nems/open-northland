@@ -34,7 +34,7 @@ const LABEL_KEY = 'label';
  * The SHA-256 of what the game reads of a map: the main map's terrain and script and, when the map
  * has sub-maps, each sub-map's by id in `meta.subMaps` order, which numbers the lowered sub-map
  * starts. Headers are left out, so a copy under another id matches its original, and so are the
- * author's `materials`, `picks` and labels. A terrain hashes as `encodeTerrain` writes it, so a
+ * author's `materials`, `picks`, labels and named counter values. A terrain hashes as `encodeTerrain` writes it, so a
  * lane's stored width changes nothing. A map without sub-maps hashes its main map alone.
  */
 export function mapRulesFingerprint(main: MapRules, subMaps: readonly SubMapRules[] = []): string {
@@ -88,8 +88,20 @@ function playedRules({ terrain, script }: EncodedMapRules): {
 }
 
 function playedScript(script: ScriptDocument): unknown {
-  const { header: _header, ...rules } = script;
-  return withoutLabels(rules);
+  const { header: _header, counters, sharedCounters, ...rules } = script;
+  return withoutLabels({
+    ...rules,
+    ...(counters === undefined ? {} : { counters: counters.map(withoutNamedValues) }),
+    ...(sharedCounters === undefined ? {} : { sharedCounters: sharedCounters.map(withoutNamedValues) }),
+  });
+}
+
+/** A counter without the values its author named: a rule stores the number, never the name. */
+function withoutNamedValues<Counter extends { readonly values?: unknown }>(
+  counter: Counter,
+): Omit<Counter, 'values'> {
+  const { values: _values, ...played } = counter;
+  return played;
 }
 
 function withoutLabels(value: unknown): unknown {

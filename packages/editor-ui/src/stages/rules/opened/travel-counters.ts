@@ -1,18 +1,12 @@
-import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
-import {
-  type ScriptEdit,
-  type ScriptIndex,
-  scriptIndex,
-  setBeforeTravel,
-  travelCounters,
-} from '@open-northland/editor/rules';
+import type { MapModel } from '@open-northland/editor/model';
+import { type ScriptEdit, setBeforeTravel, travelCounters } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
 import type { RuleId, ScriptDocument } from '@open-northland/map-format';
-import { GLYPH } from '@open-northland/ui/icons';
-import { button, element, setHidden, write } from '@open-northland/ui/parts/dom';
+import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../i18n/index.js';
 import { counterChoices } from '../../../reading/counters.js';
 import type { RuleReading } from '../../../reading/reading.js';
+import { scopeIndex } from '../../../reading/scope-index.js';
 
 export interface TravelCountersDeps {
   readonly words: EditorMessages;
@@ -33,16 +27,10 @@ export function createTravelCounters(deps: TravelCountersDeps): {
   const { words, model, reading } = deps;
   const { opened } = words.rules;
   const root = element('div', '');
-  const indexes = new Map<MapScopeModel, ScriptIndex>();
-  const indexOf = (scope: MapScopeModel): ScriptIndex => {
-    const index = indexes.get(scope) ?? scriptIndex(scope);
-    indexes.set(scope, index);
-    return index;
-  };
   return {
     element: root,
     update(rule) {
-      const journeys = travelCounters(model, deps.script(), rule, indexOf);
+      const journeys = travelCounters(model, deps.script(), rule, scopeIndex);
       root.replaceChildren(
         ...journeys.map(({ at, to, counters }) => {
           const line = element('p', 'editor-rule__add');
@@ -55,9 +43,10 @@ export function createTravelCounters(deps: TravelCountersDeps): {
           );
           line.append(
             lead,
-            ...counterChoices(counters, words.rules.slots).map(({ label }, nth) => {
-              const control = button('editor-option', GLYPH.plus);
-              control.append(label);
+            ...counterChoices(counters, words.rules.slots).map(({ label, detail }, nth) => {
+              const control = button('editor-option');
+              write(control, label);
+              setTip(control, detail);
               control.addEventListener('click', () => {
                 const counter = counters[nth];
                 if (counter === undefined) return;

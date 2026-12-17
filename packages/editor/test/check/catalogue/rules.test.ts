@@ -1,10 +1,10 @@
-import { type ListingType, MAP_FORMAT_VERSION } from '@open-northland/map-format';
+import { type ListingType, MAP_FORMAT_VERSION, ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { mapChecks } from '../../../src/check/catalogue/index.js';
 import { createProblemChecker } from '../../../src/check/checker.js';
 import { SUB_MAP } from '../../fixtures/map.js';
 import { playersScript, seatRow } from '../../fixtures/players.js';
-import { rulesScript } from '../../fixtures/rules.js';
+import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { checked, mapOf, UNKNOWN_LINKS } from '../../support/check-findings.js';
 
 /** A rule on at the start, or off there with `active: false`, which the format leaves out. */
@@ -278,6 +278,23 @@ describe('the rule traps', () => {
       ['rules.counterNeverChanges', at(0)],
       ['rules.sharedOnlyMain', at(2)],
     ]);
+  });
+
+  it('takes a counter a computer plan of a sub-map compares as used there', () => {
+    const adds = rule('r1', { actions: [{ kind: 'addToCounter', counter: 'sc1', amount: 1 }] });
+    const script = scriptWith([adds], { sharedCounters: [{ id: 'sc1', start: 0 }] });
+    const condition = { id: 'c2', kind: 'counterIs', counter: 'sc1', comparison: 'atLeast', value: 3 };
+    const base = rulesScript();
+    const found = (added: readonly object[]) => {
+      const inside = ScriptDocument.parse({
+        ...base,
+        header: { ...base.header, subMap: SUB_MAP },
+        computer: base.computer.map((seat) => ({ ...seat, conditions: [...seat.conditions, ...added] })),
+      });
+      return checked(openWithScript(script, inside).model).map(({ check }) => check);
+    };
+    expect(found([])).toContain('rules.sharedOnlyMain');
+    expect(found([condition])).not.toContain('rules.sharedOnlyMain');
   });
 
   it('names a journey to another map only on a map listed for multiplayer', () => {

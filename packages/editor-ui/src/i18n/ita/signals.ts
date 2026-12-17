@@ -45,24 +45,26 @@ export const signals = {
   ownNote:
     'Solo le regole di questa mappa vedono questo contatore. Attiva per passarne il valore tra la mappa principale e le sottomappe.',
   unshared: 'Ogni mappa che usava il contatore ora ne ha uno proprio con lo stesso nome.',
+  shareTaken:
+    'Un altro contatore di questa mappa o di una sottomappa ha già questo nome. Rinominane prima uno.',
   elsewhere: 'Usato da altre mappe',
   counterOption: {
     title: 'Scelta prima della partita',
-    lead: 'Lascia che il giocatore scelga il valore di questo contatore prima che la mappa inizi: il menu mostra un titolo e le scelte, per esempio «Mostri»: «calmo», «difficile». Le traduzioni si aggiungono nella fase «Testi e file».',
-    opens: 'Il menu si apre sulla scelta uguale al valore iniziale, o sulla prima se non ce n’è una.',
+    lead: 'Lascia che il giocatore scelga il valore di questo contatore prima che la mappa inizi: il menu mostra un titolo e le possibilità, per esempio «Mostri»: «calmo», «difficile». Le traduzioni si aggiungono nella fase «Testi e file».',
+    opens: 'Il menu si apre sulla possibilità uguale al valore iniziale, o sulla prima se non ce n’è una.',
     give: 'Aggiungi una scelta prima della partita',
     take: 'Togli la scelta prima della partita',
     name: 'Titolo nel menu',
     value: 'Valore del contatore',
-    choice: 'Nome della scelta nel menu',
+    choice: 'Nome della possibilità nel menu',
     add: 'Aggiungi una possibilità',
     remove: 'Togli la possibilità',
-    proposedTitle: 'Opzione',
-    proposedChoice: 'Scelta {number}',
+    proposedTitle: 'Scelta',
+    proposedChoice: 'Possibilità {number}',
     valueTaken: 'Il valore {value} ha già una possibilità.',
     allNamed:
-      'Ogni valore con un nome ha già la sua scelta. Dai un nome a un altro valore per aggiungerlo qui.',
-    full: 'La mappa ha già {max} scelte; il menu non ne mostra altre.',
+      'Ogni valore con un nome ha già la sua possibilità. Dai un nome a un altro valore per aggiungerlo qui.',
+    full: 'La mappa ha già {max} scelte prima della partita; il menu non ne mostra altre.',
   },
   counterValues: {
     title: 'Valori con nome',

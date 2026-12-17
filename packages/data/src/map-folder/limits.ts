@@ -15,6 +15,10 @@ export const ID_DIGITS = 9;
 /** The largest `n` of a numbered id, so the largest string id a map folder's file names. */
 export const MAX_ID_NUMBER = 10 ** ID_DIGITS - 1;
 
+/** The most options a map gives the player before the game, and the fewest and the most choices of one. */
+export const MAX_MAP_OPTIONS = 16;
+export const OPTION_CHOICES = { min: 2, max: 8 } as const;
+
 /** A map's size in cells. */
 export interface MapCells {
   readonly width: number;

@@ -19,7 +19,14 @@ import { clearCounter, deleteFromScript, replacedAt, withoutCounter } from './de
 import { type RuleStep, ruleStep, type ScriptEdit, type ScriptEdits } from './edit.js';
 import { type Referent, replaceReferents } from './references.js';
 import { rewritten, ruleEdit } from './rules.js';
-import { appended, type NewThing, named, type ThingRefusal } from './things.js';
+import {
+  appended,
+  type LabelRefusal,
+  labelTaken,
+  type NewThing,
+  named,
+  type ThingRefusal,
+} from './things.js';
 
 /** A counter a rule may name: one of its own script's, or one the main script shares with every map. */
 export type AnyCounter = Counter | SharedCounter;
@@ -43,6 +50,15 @@ export const listedCounters = (script: ScriptDocument): readonly AnyCounter[] =>
 export const countersInReach = (script: ScriptDocument, main: ScriptDocument): readonly AnyCounter[] => [
   ...(script.counters ?? NONE),
   ...(main.sharedCounters ?? NONE),
+];
+
+/** Every map of `map`, the main one first. */
+const scopesOf = (map: MapContent): readonly MapScopeModel[] => [map.main, ...map.subMaps.values()];
+
+/** The counters a shared one stands beside in some map, whose names it therefore takes none of. */
+export const countersOfEveryMap = (map: MapContent): readonly AnyCounter[] => [
+  ...(map.main.script.sharedCounters ?? NONE),
+  ...scopesOf(map).flatMap(({ script }): readonly Counter[] => script.counters ?? NONE),
 ];
 
 /** The script with a new counter named `label` starting at `start`, under the next free id. */
@@ -128,15 +144,13 @@ const sameName = (a: CounterValueName, b: CounterValueName | undefined): boolean
 /** One change of several maps' scripts, and the counter it made, or why it made none. */
 export type CounterMove<Id> = ScriptEdits & {
   readonly id: Id | null;
-  readonly refused: ThingRefusal | null;
+  readonly refused: ThingRefusal | LabelRefusal | null;
 };
-
-/** Every map of `map`, the main one first. */
-const scopesOf = (map: MapContent): readonly MapScopeModel[] => [map.main, ...map.subMaps.values()];
 
 /**
  * Counter `id` of the map `subMap` shared by every map: the main script lists it under a new id with its
- * name, start and named values, and every field of its own map that named it names the shared one.
+ * name, start and named values, and every field of its own map that named it names the shared one. Refused
+ * while a counter of some map has its name, since that map's rules would offer two of it.
  */
 export function shareCounter(
   map: MapContent,
@@ -147,6 +161,9 @@ export function shareCounter(
   const held = script.counters?.find((counter) => counter.id === id);
   if (held === undefined) throw new Error(`rules: the script has no counter ${id}`);
   const step = ruleStep('shareCounter');
+  const others = countersOfEveryMap(map).filter((counter) => counter !== held);
+  if (held.label !== undefined && labelTaken(others, held.label))
+    return { step, edits: [], id: null, refused: 'taken' };
   const { id: _, ...rest } = held;
   const made = putShared(map.main.script, rest, 'shareCounter');
   if (made.id === null) return { step, edits: [], id: null, refused: made.refused };
@@ -159,9 +176,10 @@ export function shareCounter(
 }
 
 /**
- * Shared counter `id` shared no more: each map that names it, and the map `subMap` whether it does or
- * not, gets a counter of its own with the same name, start and named values, the main map's its option. `id` of the answer is the
- * one of `subMap`. Refused whole when one of those maps has no room for another counter.
+ * Shared counter `id` shared no more: each map that names it, the map `subMap` whether it does or not, and
+ * the main one where the player picks its start, gets a counter of its own with the same name, start and
+ * named values, the main map's its option. `id` of the answer is the one of `subMap`. Refused whole when
+ * one of those maps has no room for another counter.
  */
 export function unshareCounter(
   map: MapContent,
@@ -180,7 +198,8 @@ export function unshareCounter(
   for (const { script } of scopesOf(map)) {
     let next = script;
     let parts: readonly ModelPart[] = ['rules'];
-    if (script === shown || withCounterAs(script, id, null).script !== script) {
+    const asked = script === map.main.script && held.option !== undefined;
+    if (script === shown || asked || withCounterAs(script, id, null).script !== script) {
       const made = put(script, script === map.main.script ? rest : plain, 'unshareCounter');
       if (made.id === null) return { step, edits: [], id: null, refused: made.refused };
       if (script === shown) own = made.id;

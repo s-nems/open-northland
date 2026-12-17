@@ -476,6 +476,15 @@ Schema: `script/document.ts`. Keys follow this order:
 - Relation flag kinds: `locked` (stance cannot change), `hidden` (pair left out of the diplomacy
   window), `detailsHidden` (details hidden there).
 
+### Options of a map
+
+A counter of the main script, own or shared, may hold `option`: `{ title, choices }`, where `title` and
+each of 2 to 8 `choices: { value, title }[]` name a text of the map's texts and every value stands once.
+The game's menu then shows the title and the choices before the map starts, opened at the choice equal to
+`start`, else at the first, and the counter starts at the picked value. A game started past the menu starts
+it at `start`. A map gives at most 16 options (`identity.tooManyOptions`); a sub-map gives none
+(`identity.optionOffMain`), its shared counters arriving from the map that opened it.
+
 ### Seats and the lobby
 
 A seat: `seat` 0..19, `control` (`'human' | 'computer' | 'none'`, `none` closed), `tribe`, `color`,
@@ -544,17 +553,9 @@ other seat a person may take).
 | `area` | `a<n>` | hexes within `range` (0..2147483647) of the node; 0 is the node alone |
 | `square` | `sq<n>` | the square of half-side `range` nodes along each axis round the node; only `setWeather` reads it |
 
-Place coordinates are 32-bit integers; a node off the lattice warns. Rules and computer tasks name
-locations only through places. Pages and weather rectangles hold nodes inline.
-
-#### Options of a map
-
-A counter of the main script, own or shared, may hold `option`: `{ title, choices }`, where `title` and
-each of 2 to 8 `choices: { value, title }[]` name a text of the map's texts and every value stands once.
-The game's menu then shows the title and the choices before the map starts, opened at the choice equal to
-`start`, else at the first, and the counter starts at the picked value. A game started past the menu starts
-it at `start`. A map gives at most 16 options (`identity.tooManyOptions`); a sub-map gives none
-(`identity.optionOffMain`), its shared counters arriving from the map that opened it.
+Place coordinates are 32-bit integers; a node off the lattice warns. A point or an area may hold
+`follows` ("Places that move"). Rules and computer tasks name locations only through places. Pages and
+weather rectangles hold nodes inline.
 
 #### Places that move
 
@@ -565,6 +566,8 @@ its own node. "Rule semantics" 34 says where a group stands. A computer plan tak
 (`references.placeMoves`), nor does `movePlace` one that follows a group. Lowered, a line and a number
 source keep the place's own node in their parameters, and `at` lists each place that moves: the
 `params` its point stands in, and `{ kind: 'group', group, groupKind }` or `{ kind: 'moved', place }`.
+
+#### Groups and units
 
 | Group field | Rule |
 | --- | --- |
@@ -1424,7 +1427,7 @@ are outside the frozen contract.
 | rules (`mapRulesFingerprint`, `fingerprint.ts`) | SHA-256 of the main map's terrain and script, plus each listed sub-map's under its id in `meta.subMaps` order | listings, installed records, the catalogue, saves |
 | room (`roomRulesFingerprint`) | the main map as above plus the sub-map id list from the sent meta, never sub-map documents; equals the rules fingerprint without sub-maps | room handshake (`verifyMapDocuments`), room copy check (`decodeMapTransfer`), room map cache |
 
-- Excluded: headers (a copy under a new id matches), every `label`, `materials`, `picks`, texts,
+- Excluded: headers (a copy under a new id matches), every `label`, a counter's `values`, `materials`, `picks`, texts,
   briefing, meta, assets. Equal rules with different translations play together. Assets have their
   own hashes.
 - Lanes hash as `encodeTerrain` writes them. Dictionary order and every name, unused included, are

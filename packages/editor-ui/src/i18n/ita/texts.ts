@@ -637,7 +637,7 @@ export const texts = {
     infoLine: 'Riga informativa',
     tribute: 'Descrizione del tributo',
     characterName: 'Nome del personaggio',
-    option: 'Opzione della mappa',
+    option: 'Scelta prima della partita',
     ruleText: 'Testo della regola',
     playerName: 'Nome del giocatore',
     shortName: 'Nome breve del giocatore',

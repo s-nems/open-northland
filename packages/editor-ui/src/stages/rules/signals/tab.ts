@@ -9,6 +9,7 @@ import {
   addTributeOpening,
   type CounterMove,
   conditionNames,
+  countersOfEveryMap,
   deleteCounter,
   GAP,
   goalUses,
@@ -245,13 +246,14 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
 
   const said = kindWords[kind];
 
-  /** A counter's name is its own among every counter the map's rules may name, and a shared one goes from
-   *  every map at once. */
+  /** A counter's name is its own among every counter the map's rules may name, a shared one's among those
+   *  of every map, and a shared one goes from every map at once. */
   const counterEdits: ThingEdits = {
     rename(id, typed) {
       const counter = CounterRef.parse(id);
-      const home = isSharedCounter(counter) ? main() : script();
-      return labelTaken(reading.counters(), typed.trim(), counter)
+      const shared = isSharedCounter(counter);
+      const home = shared ? main() : script();
+      return labelTaken(shared ? countersOfEveryMap(model) : reading.counters(), typed.trim(), counter)
         ? 'taken'
         : setThingLabel(home, counter, typed);
     },
@@ -367,7 +369,8 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
     /** Write the counter shared or made each map's own, which stays the one shown; `said` goes to a toast. */
     function moveCounter(move: CounterMove<CounterRef>, said: string | null): void {
       if (move.id === null) {
-        if (move.refused !== null) deps.toast(refusalText(words, move.refused));
+        if (move.refused === 'taken') deps.toast(own.shareTaken);
+        else if (move.refused !== null) deps.toast(refusalText(words, move.refused));
         return;
       }
       deps.commitScripts(move);

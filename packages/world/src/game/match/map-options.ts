@@ -43,14 +43,14 @@ export function optionCounterStarts(
 }
 
 /** What a menu knows of an option: its counter, the author's own value and the values offered. */
-export interface OfferedOption {
+interface OfferedOption {
   readonly counter: string;
   readonly initial: number;
   readonly choices: readonly { readonly value: number }[];
 }
 
 /** The options of a lowered script as a menu reads them, its opening value the one the map index gives. */
-export function scriptOptions(script: LoweredMapScript | null): readonly OfferedOption[] {
+function scriptOptions(script: LoweredMapScript | null): readonly OfferedOption[] {
   return (script?.options ?? []).flatMap(({ counter, index, values }) => {
     const start = script?.counters?.[index];
     const initial = start !== undefined && values.includes(start) ? start : values[0];

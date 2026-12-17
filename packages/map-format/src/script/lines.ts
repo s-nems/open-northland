@@ -67,7 +67,7 @@ import {
   PERSON_TRAITS,
 } from './masks.js';
 import {
-  ANY_GROUP,
+  GROUP_KINDS,
   NUMBER_SOURCE_FIELDS,
   type NumberSource,
   numberSourceOf,
@@ -129,13 +129,6 @@ export type MarkerStyle = (typeof MARKER_STYLES)[number];
 /** The landscape objects a removal in an area takes: every object, or the objects of one kind. */
 const REMOVAL_OBJECTS = ['all', 'blockers', 'waves', 'smoke', 'fogAndWaterfalls', 'fireAndSmoke'] as const;
 
-/** The kinds of group, in the order a field of several lists them. */
-const GROUP_KINDS = [
-  'people',
-  'vehicles',
-  'buildings',
-  'animals',
-] as const satisfies readonly Group['kind'][];
 /**
  * The named group of each kind that stands for every unit of that kind never given a group, of every
  * player: the game's group number 0, which every line that reads a group compares as any other number.
@@ -781,7 +774,7 @@ const OWN_RESULT_FIELDS = {
   AddToCounter: [COUNTER, { field: 'amount', value: 'counterValue', into: 'amount' }],
   MovePlace: [
     { field: 'place', value: 'movedPlace', into: 'place' },
-    { field: 'group', value: 'namedGroup', into: 'group', groups: ANY_GROUP },
+    { field: 'group', value: 'namedGroup', into: 'group', groups: GROUP_KINDS },
   ],
   ShowInfoCounter: [
     OWN_EVERY_SEAT,

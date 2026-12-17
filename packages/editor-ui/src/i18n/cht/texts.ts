@@ -566,7 +566,7 @@ export const texts = {
     infoLine: '資訊行',
     tribute: '貢品說明',
     characterName: '角色名字',
-    option: '地圖選項',
+    option: '遊戲前的選擇',
     ruleText: '規則文字',
     playerName: '玩家名稱',
     shortName: '玩家短名稱',

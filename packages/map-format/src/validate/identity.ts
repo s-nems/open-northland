@@ -1,7 +1,7 @@
+import { MAX_MAP_OPTIONS } from '@open-northland/data';
 import { MAX_REFUSED_ENTRIES } from '../bounded.js';
 import type { MapDocuments } from '../files.js';
 import { conditionRef, conditionSlot } from '../script/computer.js';
-import { MAX_MAP_OPTIONS } from '../script/document.js';
 import { storedIn } from '../script/lines.js';
 import {
   type FindingDocument,

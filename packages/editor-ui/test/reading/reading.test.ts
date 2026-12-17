@@ -1,6 +1,8 @@
+import { scopeOf } from '@open-northland/editor/model';
 import { type ShortPiece, scriptIndex } from '@open-northland/editor/rules';
 import { type Rule, type RuleId, ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
+import { SUB_MAP } from '../../../editor/test/fixtures/map.js';
 import { openWithScript, rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { loadEditorMessages } from '../../src/i18n/index.js';
 import { ruleReading } from '../../src/reading/reading.js';
@@ -86,5 +88,23 @@ describe('a row read again after an edit', () => {
     // A rule another names renamed, then moved before the rest.
     write([...RULES, { ...NAMED, label: 'Burza' }, NAMER]);
     write([NAMER, ...RULES, { ...NAMED, label: 'Burza' }]);
+  });
+
+  it('reads a counter the main map shares by its new name on a sub-map too', async () => {
+    const words = await loadEditorMessages('pol');
+    const base = rulesScript();
+    const sets = unnamed('r1', { actions: [{ kind: 'setCounter', counter: 'sc1', value: 1 }] });
+    const inside = { ...base, header: { ...base.header, subMap: SUB_MAP } };
+    const { model } = openWithScript(
+      ScriptDocument.parse({ ...base, sharedCounters: [{ id: 'sc1', label: 'Broń', start: 0 }] }),
+      ScriptDocument.parse({ ...inside, folders: [{ id: 'f1', rules: [sets] }] }),
+    );
+    const scope = scopeOf(model, SUB_MAP);
+    const reading = ruleReading(model, scope, scriptIndex(scope), STORED_NAMES, words);
+    const shown = () => JSON.stringify(reading.row(sets.id, MARKS));
+    expect(shown()).toContain('Broń');
+    const main = { ...model.main.script, sharedCounters: [{ id: 'sc1' as const, label: 'Oręż', start: 0 }] };
+    model.setDocument(null, 'script', main, ['rules']);
+    expect(shown()).toContain('Oręż');
   });
 });

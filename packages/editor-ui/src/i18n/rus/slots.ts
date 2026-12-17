@@ -57,7 +57,7 @@ export const slots = {
   signalUnnamed: 'Сигнал без названия',
   counterUnnamed: 'Счётчик без названия',
   slot: '№ {slot}',
-  sharedSlot: 'общий, № {slot}',
+  sharedSlot: 'общий № {slot}',
   newTribute: 'Новая дань',
   tributeProposed: 'Дань {number}',
   addTribute: 'Добавить дань',

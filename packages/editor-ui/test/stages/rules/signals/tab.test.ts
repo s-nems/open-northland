@@ -617,7 +617,7 @@ describe('the Liczniki tab', () => {
     enter('1.label', 'ciężko');
     const shown = () => option()?.choices.map(({ value, title }) => [value, words(title)]);
     expect(shown()).toEqual([
-      [0, 'Wybór 1'],
+      [0, 'Możliwość 1'],
       [1, 'ciężko'],
     ]);
     expect(enter('1.value', '0').value).toBe('1');
@@ -733,7 +733,7 @@ describe('the Liczniki tab', () => {
     showTab('Liczniki');
     expect(rows().map(([name, detail]) => [name, detail])).toEqual([
       ['Fale', 'nr 1'],
-      ['Broń', 'wspólny, nr 1'],
+      ['Broń', 'wspólny nr 1'],
     ]);
     click(row('Broń'));
     expect(form().textContent).toContain('Używają go inne mapy');

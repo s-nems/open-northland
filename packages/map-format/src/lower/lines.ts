@@ -475,7 +475,8 @@ function lowerField(
   }
 }
 
-const asParams = (value: unknown): Params => (typeof value === 'object' ? (value as Params) : {});
+const asParams = (value: unknown): Params =>
+  typeof value === 'object' && value !== null ? (value as Params) : {};
 
 /** A number source as the game reads it. */
 function lowerSource(scope: LineScope, source: NumberSource, where: string): Params {

@@ -621,7 +621,7 @@ export const texts = {
     infoLine: 'Infozeile',
     tribute: 'Tributbeschreibung',
     characterName: 'Name einer Figur',
-    option: 'Kartenoption',
+    option: 'Wahl vor dem Spiel',
     ruleText: 'Regeltext',
     playerName: 'Spielername',
     shortName: 'Kurzer Spielername',

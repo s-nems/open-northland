@@ -10,7 +10,7 @@ import {
 import { type MapContent, scopeOfDocument } from '../../model/index.js';
 import { ruleStep, type ScriptEdit } from './edit.js';
 import { inserted, ruleOf, withRule } from './rules.js';
-import { counterLines, goalUses } from './thing-lines.js';
+import { counterLines, goalUses, planUses } from './thing-lines.js';
 import type { ScriptIndex } from './used-by.js';
 
 /** An action that leaves for another map whose rules read shared counters no action before it sets. */
@@ -56,12 +56,13 @@ export function travelCounters(
   return journeys;
 }
 
-/** Whether a rule of the script of `index` reads counter `id`. */
+/** Whether a rule or a computer plan of the script of `index` reads counter `id`. */
 function readIn(index: ScriptIndex, id: SharedCounterId): boolean {
   const lines = counterLines(index, id);
   return (
     (['compares', 'reads', 'shows'] as const).some((role) => lines.has(role)) ||
-    goalUses(index, id).length > 0
+    goalUses(index, id).length > 0 ||
+    planUses(index, id).length > 0
   );
 }
 

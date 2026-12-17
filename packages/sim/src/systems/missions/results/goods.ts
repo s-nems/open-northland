@@ -34,7 +34,6 @@ export function addGoodsToHouses(pass: MissionPass, id: number, good: number, am
 /** Book, stow and ask for the amount in every vehicle carrying the id that can hold the good; the
  *  three writes each clamp to the type's budget. */
 export function addGoodsToVehicles(pass: MissionPass, id: number, good: number, amount: number): void {
-  if (amount <= 0) return;
   const { world, ctx } = pass;
   for (const e of missionVehicles(world, id)) addGoodsToVehicle(world, e, ctx.content, good, amount);
 }

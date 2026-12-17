@@ -618,7 +618,7 @@ export const texts = {
     infoLine: 'Info line',
     tribute: 'Tribute description',
     characterName: 'Character name',
-    option: 'Map option',
+    option: 'Choice before the game',
     ruleText: 'Rule text',
     playerName: 'Player name',
     shortName: 'Short player name',

@@ -115,6 +115,7 @@ export {
   addSharedCounter,
   type CounterMove,
   countersInReach,
+  countersOfEveryMap,
   deleteCounter,
   isSharedCounter,
   listedCounters,

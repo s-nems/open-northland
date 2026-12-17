@@ -1,11 +1,5 @@
-import type { Language } from '@open-northland/data';
-import {
-  type CounterOption,
-  type CounterRef,
-  OPTION_CHOICES,
-  type ScriptDocument,
-  type TextId,
-} from '@open-northland/map-format';
+import { type Language, OPTION_CHOICES } from '@open-northland/data';
+import type { CounterOption, CounterRef, ScriptDocument, TextId } from '@open-northland/map-format';
 import type { RecordChange } from '../../history/index.js';
 import type { IdRefusal, ScopeDocuments } from '../../model/index.js';
 import { writtenText } from '../../texts/records.js';

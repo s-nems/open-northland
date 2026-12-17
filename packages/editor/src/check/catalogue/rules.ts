@@ -3,6 +3,7 @@ import {
   type ActionLine,
   type ConditionLine,
   CounterRef,
+  computerReferences,
   type LineField,
   type LineValue,
   listedForMultiplayer,
@@ -199,7 +200,7 @@ const undecidedBySelf = (rule: Rule): boolean =>
   rule.require === 'all' || rule.require === 'none' || rule.conditions.length === 1;
 
 /** The counters rules the game plays name, over every map: those an action sets or adds to, each by
- *  {@link keyOf}, and the shared ones a sub-map's rules name. */
+ *  {@link keyOf}, and the shared ones a sub-map's rules or computer plans name. */
 interface CounterUses {
   readonly written: ReadonlySet<string>;
   readonly inSubMaps: ReadonlySet<string>;
@@ -225,7 +226,10 @@ function counterUses(model: MapModel): CounterUses {
     ),
   );
   const inSubMaps = new Set<string>();
-  for (const { subMap, script } of scopesOf(model))
+  for (const { subMap, script } of scopesOf(model)) {
+    if (subMap !== null)
+      for (const { names, value } of script.computer.flatMap(computerReferences))
+        if (names === 'counter' && value !== null) inSubMaps.add(value);
     for (const rule of rulesOf(script)) {
       if (rule.skip === true) continue;
       if (subMap !== null && rule.objectiveCounter !== undefined) inSubMaps.add(rule.objectiveCounter);
@@ -235,6 +239,7 @@ function counterUses(model: MapModel): CounterUses {
         if (subMap !== null) for (const counter of countersOf(line, fields)) inSubMaps.add(counter);
       });
     }
+  }
   return { written, inSubMaps };
 }
 

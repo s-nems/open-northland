@@ -58,7 +58,7 @@ export const slots = {
   signalUnnamed: 'Signal ohne Namen',
   counterUnnamed: 'Zähler ohne Namen',
   slot: 'Nr. {slot}',
-  sharedSlot: 'gemeinsam, Nr. {slot}',
+  sharedSlot: 'gemeinsam Nr. {slot}',
   newTribute: 'Neuer Tribut',
   tributeProposed: 'Tribut {number}',
   addTribute: 'Tribut hinzufügen',

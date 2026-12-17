@@ -6,7 +6,7 @@ import { cursorKey, type ListRow, listPage, readCursor, rowsOf } from '../budget
 import { openCall, refusalLine, refusedOnMap, type ToolReply } from '../call/index.js';
 import type { AgentPorts } from '../ports/index.js';
 import { type RuleReading, ruleReading } from '../script/index.js';
-import type { AgentSession } from '../session/index.js';
+import { type AgentSession, qualifiedId } from '../session/index.js';
 import { mapLanguages } from '../words/index.js';
 import { filled, type Node, NodeArg, nodeOf, parseArgs } from './args.js';
 import { knownIds, scopeIds, type ThingKind } from './ids.js';
@@ -252,6 +252,7 @@ export function findThings(ports: AgentPorts, session: AgentSession, args: unkno
   const context: ThingContext = {
     reading,
     shared: model.main.script.sharedCounters ?? [],
+    mainId: (id) => qualifiedId(model, null, id),
     scope: documents,
     main: model.meta.language,
     languages,

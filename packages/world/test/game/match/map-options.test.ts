@@ -1,6 +1,6 @@
 import type { LoweredMapScript } from '@open-northland/data';
+import { MAX_MAP_OPTIONS } from '@open-northland/data';
 import { MAX_MAP_OPTION_CHOICES } from '@open-northland/lockstep';
-import { MAX_MAP_OPTIONS } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   initialMapOptions,

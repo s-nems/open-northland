@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { AreaId, CounterRef, GroupId, seatOr } from '../ids.js';
 import type { LineField } from './lines.js';
 
-/** The kinds of group a field that takes a group of any kind reads. */
-export const ANY_GROUP = ['people', 'vehicles', 'buildings', 'animals'] as const;
+/** The kinds of group, in the order a field of several lists them. */
+export const GROUP_KINDS = ['people', 'vehicles', 'buildings', 'animals'] as const;
 
 /** The area a source counts in: an area place, or the whole map. Unfilled while null. */
 const CountedArea = z.union([AreaId, z.literal('wholeMap')]).nullable();
@@ -61,7 +61,7 @@ export const NUMBER_SOURCE_FIELDS: Readonly<Record<NumberSourceKind, readonly Li
       name: 'group',
       value: 'namedGroup',
       into: ['group'],
-      groups: ANY_GROUP,
+      groups: GROUP_KINDS,
     },
   ],
 };

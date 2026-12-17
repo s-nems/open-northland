@@ -41,6 +41,7 @@ export const signals = {
   sharedNote: '子地圖以進入時計數器的值開始，結束時交回自己的值。初始值只在主地圖開始時生效一次。',
   ownNote: '只有本地圖的規則能看到此計數器。開啟後可在主地圖和子地圖之間傳遞它的值。',
   unshared: '每張使用過該計數器的地圖現在都有自己的同名計數器。',
+  shareTaken: '此地圖或子地圖的另一個計數器已使用此名稱。請先重新命名其中一個。',
   elsewhere: '其他地圖的使用',
   counterOption: {
     title: '遊戲前的選擇',
@@ -53,8 +54,8 @@ export const signals = {
     choice: '選單中的選項名稱',
     add: '新增選項',
     remove: '移除選項',
-    proposedTitle: '選項',
-    proposedChoice: '選擇 {number}',
+    proposedTitle: '選擇',
+    proposedChoice: '選項 {number}',
     valueTaken: '值 {value} 已有選項。',
     allNamed: '每個已命名的值都有了自己的選項。再命名一個值即可在此新增。',
     full: '地圖已有 {max} 個選擇，選單不會顯示更多。',

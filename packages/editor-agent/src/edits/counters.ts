@@ -1,4 +1,4 @@
-import { INT32_MAX, INT32_MIN, Int32 } from '@open-northland/data';
+import { INT32_MAX, INT32_MIN, Int32, OPTION_CHOICES } from '@open-northland/data';
 import {
   type AnyCounter,
   addCounter,
@@ -16,7 +16,6 @@ import {
   type CounterValueName,
   Label,
   MAX_LIST_ENTRIES,
-  OPTION_CHOICES,
   type TextId,
 } from '@open-northland/map-format';
 import { z } from 'zod';

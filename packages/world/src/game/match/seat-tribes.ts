@@ -168,7 +168,7 @@ function seatedMapScript(
 }
 
 /** A spawn line's thing: its seat, its id and its point, none for a point that moves. */
-function spawned(
+export function spawned(
   op: Pick<Extract<MissionResultOp, { opcode: 'SetHuman' }>, 'player' | 'point' | 'at'>,
   missionId: number,
 ): FlowingThing {

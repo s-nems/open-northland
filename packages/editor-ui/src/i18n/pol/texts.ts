@@ -644,7 +644,7 @@ export const texts = {
     infoLine: 'Wiersz informacji',
     tribute: 'Opis trybutu',
     characterName: 'Imię postaci',
-    option: 'Opcja mapy',
+    option: 'Wybór przed grą',
     ruleText: 'Tekst reguły',
     playerName: 'Nazwa gracza',
     shortName: 'Krótka nazwa gracza',

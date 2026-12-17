@@ -137,6 +137,8 @@ export function createCounterForm(deps: CounterFormDeps): CounterForm {
       const { id } = shown;
       if (isSharedCounter(id)) deps.unshare(id);
       else deps.share(id);
+      // A map without sub-maps offers no sharing, so the switch went with the press.
+      if (sharedSection.hidden) root.focus({ preventScroll: true });
     },
   });
   const sharedRow = element('label', 'editor-form__switch');
