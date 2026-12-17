@@ -69,6 +69,10 @@ describe("the author's maps as folders", () => {
     );
     const read = await storeOf().readMap(LAKE);
     expect(read.files.map(([suffix]) => suffix).sort()).toEqual([...SUFFIXES].sort());
+    const documents = await storeOf().readMap(LAKE, 'documents');
+    expect(documents.files.map(([suffix]) => suffix).sort()).toEqual(
+      SUFFIXES.filter((suffix) => !suffix.startsWith('.asset-')).sort(),
+    );
   });
 
   it('numbers a second map of one title', async () => {

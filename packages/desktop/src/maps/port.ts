@@ -17,7 +17,7 @@ export interface MapPort {
  *  every one of them. */
 const CALLS: Readonly<Record<string, (stores: Stores, args: readonly unknown[]) => Promise<unknown>>> = {
   list: ({ maps }) => maps.list(),
-  readMap: ({ maps }, [mapId]) => maps.readMap(mapId),
+  readMap: ({ maps }, [mapId, part]) => maps.readMap(mapId, part),
   readFile: ({ maps }, [mapId, suffix]) => maps.readFile(mapId, suffix),
   readSource: ({ maps }, [entryId]) => maps.readSource(entryId),
   commit: ({ maps }, [drop, put, sources]) => maps.commit(drop, put, sources),

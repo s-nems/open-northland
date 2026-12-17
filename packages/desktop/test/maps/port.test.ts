@@ -99,6 +99,7 @@ describe('the map store served on a port', () => {
     expect(await pair.ask('readMap', '../escape')).toEqual({ id: 0, error: 'Invalid map id' });
     expect(await pair.ask('remove', 'lake')).toEqual({ id: 1, error: 'Unknown map store call' });
     expect(await pair.ask('toString')).toEqual({ id: 2, error: 'Unknown map store call' });
+    expect(await pair.ask('readMap', 'lake', 'films')).toEqual({ id: 3, error: 'Invalid map part' });
     expect((await pair.ask('list')).value).toEqual([]);
   });
 

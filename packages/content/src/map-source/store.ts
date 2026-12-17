@@ -4,6 +4,8 @@ import {
   type FormatStep,
   isPictureType,
   type MapFileSuffix,
+  type MapPart,
+  storedFileKind,
 } from '@open-northland/map-format';
 import { desktopMaps } from '@open-northland/platform/desktop-bridge';
 import { diag } from '@open-northland/platform/log';
@@ -61,9 +63,10 @@ export interface MapWrite extends InstallableMap {
 export interface InstalledMapStorage {
   records(): Promise<readonly unknown[]>;
   readSource(entryId: string): Promise<RetainedLocalSource | null>;
-  /** A record and its files from one storage revision. */
+  /** A record and its files from one storage revision: every file, or the documents alone. */
   readMap(
     mapId: string,
+    part?: MapPart,
   ): Promise<{ readonly record: unknown; readonly files: ReadonlyMap<MapFileSuffix, Uint8Array> }>;
   readFile(mapId: string, suffix: MapFileSuffix): Promise<Uint8Array | null>;
   /** The suffixes of every stored map file by map id, read without the files; null where the storage
@@ -147,7 +150,8 @@ export interface InstalledMapStore {
    *  map stored in an older format its documents lifted to this one (`servedMapFiles`). Rejects for a
    *  map no longer at the record's revision. */
   servedFiles(record: InstalledMapRecord): Promise<ReadonlyMap<MapFileSuffix, Uint8Array>>;
-  /** A fetch that serves the map's `/maps/` paths from `servedFiles`, read once. */
+  /** A fetch that serves the map's `/maps/` paths as `servedFiles` does: its documents from one read,
+   *  each asset read when fetched. */
   fetchFor(record: InstalledMapRecord): ContentFetch;
   /** Where the picture the map's row names shows from: the author's, or an editor map's terrain
    *  preview; null without one, or for a file `shownMapPicture` refuses. */
@@ -369,8 +373,11 @@ export function createInstalledMapStore(
     });
     return stored.valid.map((record) => relisted.get(revisionKey(record)) ?? record);
   };
-  const servedFiles = async (record: InstalledMapRecord): Promise<ReadonlyMap<MapFileSuffix, Uint8Array>> => {
-    const stored = await storage.readMap(record.mapId);
+  const servedFiles = async (
+    record: InstalledMapRecord,
+    part: MapPart = 'whole',
+  ): Promise<ReadonlyMap<MapFileSuffix, Uint8Array>> => {
+    const stored = await storage.readMap(record.mapId, part);
     // The revision names the stored files, whatever layout their record was lifted from.
     if (storedRevision(stored.record) !== record.revision) throw new InstalledMapChangedError();
     return servedMapFiles(stored.files, record.suffixes, options.formatSteps);
@@ -405,10 +412,14 @@ export function createInstalledMapStore(
     if (!kept) throw new MigrationNotKeptError();
   };
   const fetchFor = (record: InstalledMapRecord): ContentFetch => {
-    let snapshot: Promise<ReadonlyMap<MapFileSuffix, Uint8Array>> | undefined;
+    let documents: Promise<ReadonlyMap<MapFileSuffix, Uint8Array>> | undefined;
     return storedMapFetch(record.mapId, async (suffix) => {
-      snapshot ??= servedFiles(record);
-      return (await snapshot).get(suffix) ?? null;
+      // An asset's id starts the digest of its bytes, so a later revision that still stores it holds
+      // the bytes this one lists.
+      if (storedFileKind(suffix) === 'asset')
+        return record.suffixes.includes(suffix) ? storage.readFile(record.mapId, suffix) : null;
+      documents ??= servedFiles(record, 'documents');
+      return (await documents).get(suffix) ?? null;
     });
   };
   /** Replaces one complete map pack; with `absent`, only while the store holds nothing of it. */

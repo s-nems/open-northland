@@ -160,8 +160,21 @@ export const MAX_STORED_MAP_FILES = 8192;
 /** Whether `value` names a file a store holds of a map, by the syntax every format version keeps;
  *  which document or asset of this version it is, if any, `documentOfSuffix` and `assetOfSuffix` say. */
 export function isMapFileSuffix(value: unknown): value is MapFileSuffix {
-  return typeof value === 'string' && (STORED_DOCUMENT.test(value) || STORED_ASSET.test(value));
+  return typeof value === 'string' && storedFileKind(value) !== null;
 }
+
+/** Whether `suffix` names a document or an asset by the syntax every format version keeps, or null
+ *  for neither. */
+export function storedFileKind(suffix: string): keyof typeof MAP_FILE_PATTERNS | null {
+  if (STORED_DOCUMENT.test(suffix)) return 'document';
+  return STORED_ASSET.test(suffix) ? 'asset' : null;
+}
+
+/** Which of a map's stored files a read takes: all, or the documents without the assets. */
+export type MapPart = 'whole' | 'documents';
+
+export const mapPartHolds = (part: MapPart, suffix: string): boolean =>
+  part === 'whole' || storedFileKind(suffix) === 'document';
 
 /** The document of the main map (`subMap` null) or of a sub-map that `suffix` is stored under, or
  *  null for any other suffix. */

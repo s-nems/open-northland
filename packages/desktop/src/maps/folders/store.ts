@@ -1,6 +1,6 @@
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { MAP_DOCUMENT_SUFFIXES, type MapFileSuffix } from '@open-northland/map-format';
+import { MAP_DOCUMENT_SUFFIXES, type MapFileSuffix, mapPartHolds } from '@open-northland/map-format';
 import {
   freeVersionName,
   manualVersionName,
@@ -8,7 +8,12 @@ import {
   ownTitleOf,
 } from '@open-northland/map-import/map-versions';
 import { isFullDisk, type MapDisk, nodeMapDisk, presentEntry } from '../disk.js';
-import { MAX_INSTALLED_MAP_FILE_BYTES, parseInstalledMapId, parseInstalledMapSuffix } from '../installed.js';
+import {
+  MAX_INSTALLED_MAP_FILE_BYTES,
+  parseInstalledMapId,
+  parseInstalledMapSuffix,
+  parseMapPart,
+} from '../installed.js';
 import { readBoundedFile } from '../local-input.js';
 import { storageFolder } from '../manifest.js';
 import { type MapWrite, parseMapWrites } from '../store.js';
@@ -375,12 +380,14 @@ export function createAuthorMapStore(
         readCurrent(mapId, async (now) => (listed(now).includes(suffix) ? fileOf(now, suffix) : null)),
       );
     },
-    readMap: (rawId: unknown) => {
+    readMap: (rawId: unknown, rawPart?: unknown) => {
       const mapId = parseInstalledMapId(rawId);
+      const part = parseMapPart(rawPart);
       return serial(async () => {
         const read = await readCurrent(mapId, async (now) => {
           const files: (readonly [string, Uint8Array])[] = [];
-          for (const suffix of listed(now)) files.push([suffix, await fileOf(now, suffix)]);
+          for (const suffix of listed(now))
+            if (mapPartHolds(part, suffix)) files.push([suffix, await fileOf(now, suffix)]);
           return { record: now.record, files };
         });
         await saveCache();

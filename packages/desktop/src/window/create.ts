@@ -263,9 +263,9 @@ export function createWindow({
     if (!fromGame(event)) throw new Error('Refused');
     return maps.list();
   });
-  ipcMain.handle(READ_MAP_CHANNEL, (event, mapId: unknown) => {
+  ipcMain.handle(READ_MAP_CHANNEL, (event, mapId: unknown, part: unknown) => {
     if (!fromGame(event)) throw new Error('Refused');
-    return maps.readMap(mapId);
+    return maps.readMap(mapId, part);
   });
   ipcMain.handle(READ_MAP_FILE_CHANNEL, (event, mapId: unknown, suffix: unknown) => {
     if (!fromGame(event)) throw new Error('Refused');

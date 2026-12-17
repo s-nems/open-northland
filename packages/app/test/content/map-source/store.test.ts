@@ -634,6 +634,38 @@ function storedMap(n: number): { record: InstalledMapRecord; files: Map<MapFileS
   };
 }
 
+describe("an installed map's fetch", () => {
+  it('reads the documents once without the assets, and an asset only when it is fetched', async () => {
+    const { storage } = memoryInstalledStorage();
+    const parts: (string | undefined)[] = [];
+    const assets: string[] = [];
+    const store = createInstalledMapStore(
+      {
+        ...storage,
+        readMap: async (id, part) => {
+          parts.push(part);
+          return storage.readMap(id, part);
+        },
+        readFile: async (id, suffix) => {
+          assets.push(suffix);
+          return storage.readFile(id, suffix);
+        },
+      },
+      { budget: null },
+    );
+    const first = storedMap(1);
+    await store.install('a', [first]);
+    const files = store.fetchFor(first.record);
+    expect(await (await files('/maps/a.script.json')).text()).toBe('.script.json');
+    expect(await (await files(`/maps/a${SUB_MAP}`)).text()).toBe(SUB_MAP);
+    expect(parts).toEqual(['documents']);
+    expect(assets).toEqual([]);
+    expect(await (await files(`/maps/a${PICTURE}`)).text()).toBe(PICTURE);
+    expect((await files(`/maps/a${RECORDING}`)).status).toBe(404);
+    expect(assets).toEqual([PICTURE]);
+  });
+});
+
 describe('a one-document update over the web storage', () => {
   beforeEach(() => {
     vi.stubGlobal('indexedDB', new IDBFactory());
@@ -655,6 +687,20 @@ describe('a one-document update over the web storage', () => {
     [RECORDING, text('recording')],
   ]);
   const mapIds = async (store: InstalledMapStore) => (await store.list()).map((item) => item.mapId).sort();
+
+  it('reads the documents of one revision without the assets', async () => {
+    const storage = browserInstalledMapStorage();
+    await createInstalledMapStore(storage, { budget: null }).install('a', [storedMap(1)]);
+    const stored = await storage.readMap('a', 'documents');
+    expect(stored.record).toEqual(storedMap(1).record);
+    expect(texts(stored.files)).toEqual(
+      new Map([
+        ['.json', '.json'],
+        ['.script.json', '.script.json'],
+        [SUB_MAP, SUB_MAP],
+      ]),
+    );
+  });
 
   it('tells the files a map lacks from the keys alone', async () => {
     const storage = browserInstalledMapStorage();

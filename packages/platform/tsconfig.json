@@ -8,6 +8,9 @@
   "include": ["src/**/*.ts"],
   "references": [
     {
+      "path": "../map-format"
+    },
+    {
       "path": "../map-import"
     }
   ]

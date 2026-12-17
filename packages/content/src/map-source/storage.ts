@@ -1,4 +1,4 @@
-import { isMapFileSuffix, type MapFileSuffix } from '@open-northland/map-format';
+import { isMapFileSuffix, type MapFileSuffix, mapPartHolds } from '@open-northland/map-format';
 import type { DesktopMapStore } from '@open-northland/platform/desktop-bridge';
 import { completed, openDb } from '@open-northland/platform/idb';
 import { localInputFromDesktop, localInputToDesktop } from '../local-import/desktop.js';
@@ -138,6 +138,9 @@ function replaceInTxn(
   };
 }
 
+const storedBytes = (value: unknown): Uint8Array | null =>
+  value instanceof Uint8Array ? value : value instanceof ArrayBuffer ? new Uint8Array(value) : null;
+
 /** Whether a write failed because the browser is out of room. */
 export const quotaExceeded = (error: unknown): boolean =>
   error instanceof DOMException && error.name === 'QuotaExceededError';
@@ -172,21 +175,24 @@ export function browserInstalledMapStorage(): InstalledMapStorage {
       const input = storedLocalInput(requests.input.result);
       return record === null || input === null ? null : { record, input };
     },
-    async readMap(mapId) {
-      const range = mapFileRange(mapId);
-      const requests = await inDb([RECORDS, FILES], 'readonly', (txn) => ({
-        record: txn.objectStore(RECORDS).get(mapId),
-        keys: txn.objectStore(FILES).getAllKeys(range),
-        values: txn.objectStore(FILES).getAll(range),
-      }));
-      const files = new Map<MapFileSuffix, Uint8Array>();
-      requests.keys.result.forEach((key, i) => {
-        const suffix = typeof key === 'string' ? key.slice(mapId.length) : null;
-        const value: unknown = requests.values.result[i];
-        if (!isMapFileSuffix(suffix)) return;
-        if (value instanceof Uint8Array) files.set(suffix, value);
-        else if (value instanceof ArrayBuffer) files.set(suffix, new Uint8Array(value));
+    async readMap(mapId, part = 'whole') {
+      const requests = await inDb([RECORDS, FILES], 'readonly', (txn) => {
+        const store = txn.objectStore(FILES);
+        const keys = store.getAllKeys(mapFileRange(mapId));
+        const values: (readonly [MapFileSuffix, IDBRequest])[] = [];
+        keys.onsuccess = () => {
+          for (const key of keys.result) {
+            const suffix = typeof key === 'string' ? key.slice(mapId.length) : null;
+            if (isMapFileSuffix(suffix) && mapPartHolds(part, suffix)) values.push([suffix, store.get(key)]);
+          }
+        };
+        return { record: txn.objectStore(RECORDS).get(mapId), values };
       });
+      const files = new Map<MapFileSuffix, Uint8Array>();
+      for (const [suffix, request] of requests.values) {
+        const bytes = storedBytes(request.result);
+        if (bytes !== null) files.set(suffix, bytes);
+      }
       return { record: requests.record.result, files };
     },
     async fileSuffixes() {
@@ -209,12 +215,7 @@ export function browserInstalledMapStorage(): InstalledMapStorage {
       const request = await inDb(FILES, 'readonly', (txn) =>
         txn.objectStore(FILES).get(fileKey(mapId, suffix)),
       );
-      const value: unknown = request.result;
-      return value instanceof Uint8Array
-        ? value
-        : value instanceof ArrayBuffer
-          ? new Uint8Array(value)
-          : null;
+      return storedBytes(request.result);
     },
     async commit(drop, put, sources) {
       let refusal: unknown;
@@ -253,8 +254,8 @@ export function browserInstalledMapStorage(): InstalledMapStorage {
 export function desktopInstalledMapStorage(maps: DesktopMapStore): InstalledMapStorage {
   return {
     records: () => maps.list(),
-    async readMap(mapId) {
-      const snapshot = await maps.readMap(mapId);
+    async readMap(mapId, part = 'whole') {
+      const snapshot = await maps.readMap(mapId, part);
       const files = new Map<MapFileSuffix, Uint8Array>();
       for (const [suffix, bytes] of snapshot.files) if (isMapFileSuffix(suffix)) files.set(suffix, bytes);
       return { record: snapshot.record, files };

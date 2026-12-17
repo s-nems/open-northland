@@ -161,6 +161,20 @@ describe('desktop installed packs', () => {
     await expect(store.readMap('cn-a')).rejects.toThrow();
   });
 
+  it('reads the documents alone without opening an asset', async () => {
+    const store = createDesktopMapStore(root);
+    const map = fullPack('cn-a', 'one');
+    await store.commit([], [map]);
+    const [folder] = await readdir(join(root, 'files'));
+    if (folder === undefined) throw new Error('Missing installed generation');
+    await rm(join(root, 'files', folder, `cn-a${PICTURE}`));
+    expect((await store.readMap('cn-a', 'documents')).files).toEqual(
+      map.files.filter(([suffix]) => suffix !== PICTURE),
+    );
+    await expect(store.readMap('cn-a')).rejects.toThrow();
+    expect(() => store.readMap('cn-a', 'films')).toThrow(/part/);
+  });
+
   it('writes one document and keeps the same files on disk for the others', async () => {
     const store = createDesktopMapStore(root);
     const old = fullPack('cn-a', 'old');

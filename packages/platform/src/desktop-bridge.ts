@@ -1,3 +1,4 @@
+import type { MapPart } from '@open-northland/map-format';
 import type { MapVersionEntry, VersionKind } from '@open-northland/map-import/map-versions';
 import type { DesktopFaults } from './desktop-faults.js';
 
@@ -166,6 +167,7 @@ export interface DesktopMapStore extends DesktopMapVersions {
   list(): Promise<readonly unknown[]>;
   readMap(
     mapId: string,
+    part?: MapPart,
   ): Promise<{ readonly record: unknown; readonly files: readonly (readonly [string, Uint8Array])[] }>;
   commit(
     drop: readonly string[],
@@ -252,7 +254,7 @@ export function desktopMapStoreOver(port: MessagePort): DesktopMapStore {
     readSource: (entryId) => ask('readSource', entryId),
     readFile: (mapId, suffix) => ask('readFile', mapId, suffix),
     list: () => ask('list'),
-    readMap: (mapId) => ask('readMap', mapId),
+    readMap: (mapId, part) => ask('readMap', mapId, part),
     commit: (drop, put, sources) => ask('commit', drop, put, sources),
     listVersions: (mapId) => ask('listVersions', mapId),
     putVersion: (mapId, kind, zip, madeAt) => ask('putVersion', mapId, kind, zip, madeAt),

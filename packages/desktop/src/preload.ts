@@ -139,7 +139,7 @@ contextBridge.exposeInMainWorld('desktop', {
     readSource: (entryId: unknown) => ipcRenderer.invoke(READ_MAP_SOURCE_CHANNEL, entryId),
     list: () => ipcRenderer.invoke(LIST_MAPS_CHANNEL),
     readFile: (mapId: unknown, suffix: unknown) => ipcRenderer.invoke(READ_MAP_FILE_CHANNEL, mapId, suffix),
-    readMap: (mapId: unknown) => ipcRenderer.invoke(READ_MAP_CHANNEL, mapId),
+    readMap: (mapId: unknown, part?: unknown) => ipcRenderer.invoke(READ_MAP_CHANNEL, mapId, part),
     commit: (drop: unknown, put: unknown, sources: unknown) =>
       ipcRenderer.invoke(COMMIT_MAPS_CHANNEL, drop, put, sources),
     listVersions: (mapId: unknown) => ipcRenderer.invoke(LIST_MAP_VERSIONS_CHANNEL, mapId),

@@ -5,6 +5,7 @@ import {
   isMapFileSuffix,
   mapIdOfStem,
   SUB_MAP_DOCUMENTS,
+  storedFileKind,
   subMapDocumentOfSuffix,
   subMapDocumentSuffix,
   subMapStem,
@@ -56,6 +57,7 @@ describe('map file suffixes', () => {
       '.asset-0123456789abcdef.avif',
     ]) {
       expect(isMapFileSuffix(suffix), suffix).toBe(true);
+      expect(storedFileKind(suffix), suffix).toBe(suffix.startsWith('.asset-') ? 'asset' : 'document');
       expect(documentOfSuffix(suffix), suffix).toBeNull();
       expect(assetOfSuffix(suffix), suffix).toBeNull();
     }
@@ -75,6 +77,7 @@ describe('map file suffixes', () => {
       7,
     ]) {
       expect(isMapFileSuffix(suffix), String(suffix)).toBe(false);
+      if (typeof suffix === 'string') expect(storedFileKind(suffix), suffix).toBeNull();
     }
   });
 });

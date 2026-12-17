@@ -1,4 +1,9 @@
-import { isMapFileSuffix, MAX_MAP_DOCUMENT_BYTES, type MapFileSuffix } from '@open-northland/map-format';
+import {
+  isMapFileSuffix,
+  MAX_MAP_DOCUMENT_BYTES,
+  type MapFileSuffix,
+  type MapPart,
+} from '@open-northland/map-format';
 
 export const INSTALLED_MAP_GENERATION = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 export const MAX_INSTALLED_MAP_RECORD_BYTES = 1024 * 1024;
@@ -22,6 +27,13 @@ export function parseInstalledMapId(value: unknown): string {
 
 export function parseInstalledMapSuffix(value: unknown): MapFileSuffix {
   if (!isMapFileSuffix(value)) throw new Error('Invalid map file suffix');
+  return value;
+}
+
+/** The part of a map the renderer asks to read; a read that names none takes the whole map. */
+export function parseMapPart(value: unknown): MapPart {
+  if (value === undefined) return 'whole';
+  if (value !== 'whole' && value !== 'documents') throw new Error('Invalid map part');
   return value;
 }
 

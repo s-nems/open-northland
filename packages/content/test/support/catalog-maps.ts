@@ -8,6 +8,7 @@ import {
   MAX_LONG_LIST_ENTRIES,
   type MapContentNames,
   type MetaDocument,
+  mapPartHolds,
   ScriptDocument,
   type TextsDocument,
 } from '@open-northland/map-format';
@@ -222,12 +223,14 @@ export function memoryInstalledStorage() {
       const input = sources.get(entryId);
       return record === null || input === undefined ? null : structuredClone({ record, input });
     },
-    readMap: async (mapId) => ({
+    readMap: async (mapId, part = 'whole') => ({
       record: structuredClone(records.get(mapId)),
       files: new Map(
         [...files].flatMap(([key, bytes]) => {
           const suffix = key.startsWith(`${mapId}.`) ? key.slice(mapId.length) : null;
-          return isMapFileSuffix(suffix) ? [[suffix, bytes.slice()] as const] : [];
+          return isMapFileSuffix(suffix) && mapPartHolds(part, suffix)
+            ? [[suffix, bytes.slice()] as const]
+            : [];
         }),
       ),
     }),

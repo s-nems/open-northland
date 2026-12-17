@@ -1,13 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { MAX_STORED_MAP_FILES, type MapFileSuffix } from '@open-northland/map-format';
+import { MAX_STORED_MAP_FILES, type MapFileSuffix, mapPartHolds } from '@open-northland/map-format';
 import { isFullDisk, type MapDisk, nodeMapDisk, presentEntry } from './disk.js';
 import {
   INSTALLED_MAP_GENERATION,
   parseInstalledMapFileWrite,
   parseInstalledMapId,
   parseInstalledMapSuffix,
+  parseMapPart,
 } from './installed.js';
 import { parseSourceRecord, parseSourceWrite, readSource, writeSource } from './local-source.js';
 import {
@@ -189,18 +190,21 @@ export function createDesktopMapStore(
           : new Uint8Array(await readFile(join(root, GENERATIONS, map.folder, `${mapId}${suffix}`)));
       });
     },
-    readMap: (rawId: unknown) => {
+    readMap: (rawId: unknown, rawPart?: unknown) => {
       const mapId = parseInstalledMapId(rawId);
+      const part = parseMapPart(rawPart);
       return serial(async () => {
         const map = (await liveMaps()).maps.find((item) => item.mapId === mapId);
         if (map === undefined) return { record: null, files: [] };
         const files = await Promise.all(
-          map.suffixes.map(
-            async (suffix): Promise<readonly [string, Uint8Array]> => [
-              suffix,
-              new Uint8Array(await readFile(join(root, GENERATIONS, map.folder, `${mapId}${suffix}`))),
-            ],
-          ),
+          map.suffixes
+            .filter((suffix) => mapPartHolds(part, suffix))
+            .map(
+              async (suffix): Promise<readonly [string, Uint8Array]> => [
+                suffix,
+                new Uint8Array(await readFile(join(root, GENERATIONS, map.folder, `${mapId}${suffix}`))),
+              ],
+            ),
         );
         return { record: map.record, files };
       });

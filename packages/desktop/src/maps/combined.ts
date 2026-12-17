@@ -30,7 +30,7 @@ export function combinedMapStore(installed: InstalledStore, authors: AuthorMapSt
     readSource: installed.readSource,
     list: async () => [...(await installed.list()), ...(await authors.list())],
     readFile: async (rawId: unknown, rawSuffix: unknown) => (await holder(rawId)).readFile(rawId, rawSuffix),
-    readMap: async (rawId: unknown) => (await holder(rawId)).readMap(rawId),
+    readMap: async (rawId: unknown, rawPart?: unknown) => (await holder(rawId)).readMap(rawId, rawPart),
     commit: async (
       rawDrop: unknown,
       rawPut: unknown,
