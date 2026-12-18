@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildTerrainGraph, type NodeId, type TerrainGraph } from '../../src/index.js';
-import { ringSearch, STAND_SEARCH_CAP } from '../../src/nav/ring-search.js';
+import { ringCollect, ringSearch, STAND_SEARCH_CAP } from '../../src/nav/ring-search.js';
 import { testContent } from '../fixtures/content.js';
 import { grassNodeMap } from '../fixtures/terrain.js';
 
@@ -59,5 +59,18 @@ describe('ringSearch cap bounds whole rings', () => {
     const lastOfRingOne = g.nodeAt(CENTRE + 1, CENTRE - 1); // NE from an odd row, the sixth node ring 1 visits
     expect(ringSearch(g, from, 1, { accept: only(lastOfRingOne) })).toBe(lastOfRingOne);
     expect(ringSearch(g, from, 1, { accept: only(g.nodeAt(CENTRE, CENTRE - 2)) })).toBeNull();
+  });
+});
+
+describe('ringCollect', () => {
+  it('hands out accepted nodes in ringSearch order and stops at the count wanted', () => {
+    const g = grassGraph();
+    const from = g.nodeAt(CENTRE, CENTRE);
+    const taken = ringCollect(g, from, STAND_SEARCH_CAP, { accept: () => true }, RING_ONE + 1);
+    expect(taken).toHaveLength(RING_ONE + 1);
+    expect(new Set(taken).size).toBe(RING_ONE + 1);
+    expect(taken[0]).toBe(ringSearch(g, from, STAND_SEARCH_CAP, { accept: () => true }));
+    // Ring one fills first; the one past it opens ring two.
+    expect(taken.slice(0, RING_ONE).every((n) => g.neighbours(from).includes(n))).toBe(true);
   });
 });

@@ -958,7 +958,7 @@ MISSIONS.md's goal and result tables give.
 13. **The first of a group.** One member (`namePerson`, `selectPerson`, the vehicle `embarkPeople`
     fills, a group's `name`, a briefing person view) or a capped number (clause 14) is taken in arrival
     order: placed units in `units` order, then rule placements in placing order.
-14. **Caps per line.** 20 people moved (`teleportPeople`, `teleportSeatFromArea`), 20 vehicles moved
+14. **Caps per line.** 1000 people moved (`teleportPeople`, `teleportSeatFromArea`), 1000 vehicles moved
     (`teleportSeatFromArea`), 50 vehicles removed (`removeVehiclesCapped`), 500 people placed
     (`spawnPeople`, one run of a computer seat's `spawnPeople` task), 100 buildings damaged
     (`damageBuildingsInArea`), 10 levels changed (`setBuildingLevel`), 50 animals handed over

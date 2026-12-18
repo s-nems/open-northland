@@ -2,8 +2,8 @@ import { PathRequest, Position } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { BlockOverlay } from '../../nav/block-overlay.js';
 import { nodeOfPosition, positionOfNode } from '../../nav/halfcell.js';
-import { hasOpenSide, nearestUnblockedNode } from '../../nav/nearest.js';
-import { ringSearch, STAND_SEARCH_CAP } from '../../nav/ring-search.js';
+import { hasOpenSide, NEAREST_NODE_SEARCH_CAP, nearestUnblockedNode } from '../../nav/nearest.js';
+import { ringCollect, ringSearch, STAND_SEARCH_CAP } from '../../nav/ring-search.js';
 import type { NodeId, TerrainGraph, Traversal } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
 import { buildingDoorwayNodes, buildingWalkBodyOf, dynamicBlockOverlay } from '../footprint/index.js';
@@ -177,6 +177,37 @@ export function spawnLanding(
     avoid: doorways,
     sealedFallback: true,
   });
+}
+
+/** Nodes a crowd's landing search may visit per member beyond the lone search's budget, so ground
+ *  where only every fourth node is open still seats the whole crowd. Authored search-cost guard. */
+const CROWD_SEARCH_PER_LANDING = 4;
+
+/**
+ * Up to `count` distinct landings for a crowd placed on one node, nearest first: the first is
+ * {@link spawnLanding}'s, the rest spread from it over unblocked ground only, so a crowd beside a wall
+ * stays on its side rather than landing in the enclosure behind it. Fewer than `count` when the ground
+ * there runs out; the rest stay on `from`.
+ */
+export function crowdLandings(
+  world: World,
+  ctx: SystemContext,
+  terrain: TerrainGraph,
+  from: NodeId,
+  count: number,
+  traversal: Traversal,
+): NodeId[] {
+  if (count <= 0) return [];
+  const first = spawnLanding(world, ctx, terrain, from, traversal);
+  if (first === null) return [];
+  const blocked = dynamicBlockOverlay(world, ctx, terrain);
+  const doorways = buildingDoorwayNodes(world, ctx, terrain);
+  const probe = {
+    traverse: (n: NodeId) => !blocked.has(n),
+    accept: (n: NodeId) => !doorways.has(n) && hasOpenSide(terrain, n, blocked, traversal),
+  };
+  const cap = NEAREST_NODE_SEARCH_CAP + count * CROWD_SEARCH_PER_LANDING;
+  return [first, ...ringCollect(terrain, first, cap, probe, count - 1, traversal)];
 }
 
 /**

@@ -33,6 +33,44 @@ export function ringSearch(
   probe: RingSearchProbe,
   traversal: Traversal = 'land',
 ): NodeId | null {
+  let found: NodeId | null = null;
+  scanRings(terrain, from, cap, probe, traversal, (n) => {
+    found = n;
+    return true;
+  });
+  return found;
+}
+
+/**
+ * Up to `want` accepted nodes in {@link ringSearch}'s order, from one expansion: a batch that must not
+ * share a node takes them in turn instead of searching again past every node it already holds.
+ */
+export function ringCollect(
+  terrain: TerrainGraph,
+  from: NodeId,
+  cap: number,
+  probe: RingSearchProbe,
+  want: number,
+  traversal: Traversal = 'land',
+): NodeId[] {
+  const found: NodeId[] = [];
+  if (want <= 0) return found;
+  scanRings(terrain, from, cap, probe, traversal, (n) => {
+    found.push(n);
+    return found.length >= want;
+  });
+  return found;
+}
+
+/** The shared expansion: hands each accepted node to `take`, which answers whether the scan is done. */
+function scanRings(
+  terrain: TerrainGraph,
+  from: NodeId,
+  cap: number,
+  probe: RingSearchProbe,
+  traversal: Traversal,
+  take: (node: NodeId) => boolean,
+): void {
   const traverse = probe.traverse ?? TRAVERSE_ANY;
   const accept = probe.accept;
   const seen = new Set<NodeId>([from]);
@@ -57,12 +95,11 @@ export function ringSearch(
         if (stepping && !terrain.joined(cell, n)) continue;
         seen.add(n);
         visited++;
-        if (accept(n)) return n;
+        if (accept(n) && take(n)) return;
         queue.push(n);
       }
     }
     ringStart = ringEnd;
     ringEnd = queue.length;
   }
-  return null;
 }

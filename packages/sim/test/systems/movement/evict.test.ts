@@ -25,9 +25,11 @@ import { HEX_NEIGHBOUR_OFFSETS } from '../../../src/nav/halfcell.js';
 import { findPath } from '../../../src/nav/pathfinding/index.js';
 import type { NodeId } from '../../../src/nav/terrain/index.js';
 import {
+  buildingDoorwayNodes,
   canPlaceWorkFlag,
   constructionSystem,
   createBerryBush,
+  crowdLandings,
   dynamicBlockOverlay,
   evictSettlerFromBlockedSpawn,
   evictWorkFlagsFromFootprint,
@@ -65,6 +67,8 @@ const PLAYER = 0;
 const BEAR = 10; // testContent animal tribe - a herd of 3 that searchForLeaders
 const COW = 13; // testContent animal tribe - fully passive prey (no combat drive moves it)
 const ANCHOR = { x: 5, y: 5 };
+/** More landings than the lone landing search's budget visits. */
+const CROWD = 100;
 const BODY = [
   { x: 5, y: 5 },
   { x: 6, y: 5 },
@@ -336,6 +340,30 @@ describe('footprint displacement - settlers never end up standing inside walls',
     expect(nodeOf(sim, first)).toEqual({ x: 7, y: 7 }); // the first taker keeps the cell…
     expect(nodeOf(sim, second)).not.toEqual({ x: 7, y: 7 }); // …and the later one is fanned beside it
     expect(standable(sim, second)).toBe(true);
+  });
+
+  it('seats a crowd past the lone search budget around a house, one a node, off its body and door', () => {
+    const sim = mappedSim();
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HUT, VIKING),
+      x: ANCHOR.x,
+      y: ANCHOR.y,
+    });
+    sim.step();
+    const terrain = terrainOf(sim);
+    const landings = crowdLandings(
+      sim.world,
+      ctxOf(sim),
+      terrain,
+      terrain.nodeAt(ANCHOR.x, ANCHOR.y),
+      CROWD,
+      'land',
+    );
+    expect(new Set(landings).size).toBe(CROWD);
+    const blocked = dynamicBlockOverlay(sim.world, ctxOf(sim), terrain);
+    const doorways = buildingDoorwayNodes(sim.world, ctxOf(sim), terrain);
+    expect(landings.filter((n) => blocked.has(n) || doorways.has(n))).toEqual([]);
   });
 
   it('frees a fully enclosed spawn - the only case that is genuinely stuck', () => {

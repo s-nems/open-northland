@@ -1,11 +1,10 @@
 import { MISSION_TELEPORT_HUMANS } from '@open-northland/data';
 import { Person, Position, Resting, Settler } from '../../../components/index.js';
 import { type HalfCellNode, hexagonRing, hexDistance, nodeOfPosition } from '../../../nav/halfcell.js';
-import type { NodeId } from '../../../nav/terrain/index.js';
 import { dynamicBlockOverlay } from '../../footprint/index.js';
 import { isTravelling } from '../../movement/nav-state.js';
 import { sendUnit } from '../../orders/movement.js';
-import { teleportHuman } from '../../orders/teleport.js';
+import { teleportCrowd } from '../../orders/teleport.js';
 import { dockVehicle } from '../../vehicles/dock.js';
 import { moveVehicle } from '../../vehicles/movement.js';
 import type { MissionPass } from '../pass.js';
@@ -60,10 +59,7 @@ export function dockScriptedVehicles(pass: MissionPass, id: number, point: HalfC
  *  there. */
 export function teleportScriptedHumans(pass: MissionPass, id: number, point: HalfCellNode): void {
   if (!landable(pass, point)) return;
-  const claimed = new Set<NodeId>();
-  for (const e of missionHumans(pass.world, id).slice(0, MISSION_TELEPORT_HUMANS)) {
-    teleportHuman(pass.world, pass.ctx, e, point, claimed);
-  }
+  teleportCrowd(pass.world, pass.ctx, missionHumans(pass.world, id).slice(0, MISSION_TELEPORT_HUMANS), point);
 }
 
 /**
@@ -80,7 +76,6 @@ export function moveUnitsInArea(
   const destination = { hx: op.index, hy: op.extra };
   if (hexDistance(op.point, destination) <= op.range || !landable(pass, destination)) return;
   const { world } = pass;
-  const claimed = new Set<NodeId>();
   // A human a vehicle carries has no position and is never seen here, as the original skips it;
   // standing inside a building is treated the same way.
   const crowd = world
@@ -89,8 +84,7 @@ export function moveUnitsInArea(
       (e) =>
         !world.has(e, Resting) && ownedBy(world, e, op.player) && withinRange(world, e, op.point, op.range),
     );
-  for (const e of crowd.slice(0, MISSION_TELEPORT_HUMANS))
-    teleportHuman(world, pass.ctx, e, destination, claimed);
+  teleportCrowd(world, pass.ctx, crowd.slice(0, MISSION_TELEPORT_HUMANS), destination);
   teleportVehiclesInArea(pass, op.player, op.point, op.range, destination);
 }
 

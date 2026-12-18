@@ -63,6 +63,14 @@ const WALKING_TICKS = 20;
 const PLACED = 1;
 /** The landing spread one teleport line leaves: a batch fans out around the destination. */
 const LANDING_SPREAD = 6;
+/** A crowd that fills several rings around its destination. */
+const CROWD = 200;
+/** The rings a crowd of {@link CROWD} fills around its destination, with slack for blocked nodes. */
+const CROWD_SPREAD = 10;
+/** Long enough for a crowd walking toward one node to close in on it. */
+const SETTLE_TICKS = 40;
+/** Two humans on one node: one walking past another. */
+const PASSING_STACK = 2;
 /** A band SendHuman finds on one node, as `SetHumanX` spawns it. */
 const BAND = 6;
 /** A band wide enough that its outer places lie past a lone man's formation. */
@@ -79,6 +87,17 @@ function nodeOf(sim: Simulation, e: Entity): HalfCellNode {
 
 function humansOf(sim: Simulation, player: number): Entity[] {
   return [...sim.world.query(Person)].filter((e) => ownerOf(sim.world, e) === player);
+}
+
+/** The most humans standing on one node. */
+function largestStack(sim: Simulation): number {
+  const counts = new Map<string, number>();
+  for (const e of sim.world.query(Person)) {
+    const { hx, hy } = nodeOf(sim, e);
+    const key = `${hx},${hy}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return Math.max(0, ...counts.values());
 }
 
 function crowdNear(sim: Simulation, player: number, point: HalfCellNode, range: number): number {
@@ -346,13 +365,6 @@ describe('MoveHuman', () => {
     expect(crowdNear(sim, OWNER, FAR, LANDING_SPREAD)).toBe(2);
   });
 
-  it('carries at most twenty of them', () => {
-    const sim = firingSim([{ opcode: 'MoveHuman', humanId: GROUP, point: FAR }]);
-    for (let i = 0; i < 25; i++) spawn(sim, { player: OWNER, missionId: GROUP });
-    sim.run(LOAD_PASS);
-    expect(crowdNear(sim, OWNER, FAR, LANDING_SPREAD)).toBe(20);
-  });
-
   it('reads id 0 as the humans never given an id, of every player', () => {
     const sim = firingSim([{ opcode: 'MoveHuman', humanId: 0, point: FAR }]);
     spawn(sim, { player: OWNER });
@@ -384,11 +396,15 @@ describe('MoveUnitsInArea', () => {
     expect(crowdNear(sim, OWNER + 1, FAR, LANDING_SPREAD)).toBe(0);
   });
 
-  it('carries at most twenty of them', () => {
+  it('fans a crowd out around the destination, one human a node, and keeps it from closing in', () => {
     const sim = firingSim([move]);
-    for (let i = 0; i < 25; i++) spawn(sim, { player: OWNER });
+    for (let i = 0; i < CROWD; i++) spawn(sim, { player: OWNER });
     sim.run(LOAD_PASS);
-    expect(crowdNear(sim, OWNER, FAR, LANDING_SPREAD)).toBe(20);
+    const landings = humansOf(sim, OWNER).map((e) => nodeOf(sim, e));
+    expect(landings.filter((n) => hexDistance(n, FAR) <= CROWD_SPREAD)).toHaveLength(CROWD);
+    expect(largestStack(sim)).toBe(1);
+    sim.run(SETTLE_TICKS);
+    expect(largestStack(sim)).toBeLessThanOrEqual(PASSING_STACK);
   });
 
   it('does nothing when the destination lies inside the area', () => {
