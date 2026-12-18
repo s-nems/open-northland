@@ -5,9 +5,11 @@ import {
   bucketMinutes,
   chartWindow,
   decimate,
+  FEW_LABELS_BELOW_PX,
   gridLevels,
   LINE_DASHES,
   labelStepMinutes,
+  labelsLevel,
   lineDashes,
   MAX_BARS,
   nearestSample,
@@ -39,12 +41,24 @@ describe('stat chart model', () => {
     expect(labels).toEqual([16, 18, 20, 22, 24].map(minutes));
   });
 
-  it('tops the y axis at 1, 2 or 5 times a power of ten with whole steps for counts', () => {
+  it('tops the y axis at the lowest whole number of round steps over the peak, counts in whole steps', () => {
     expect(yScale(84)).toEqual({ max: 100, step: 25 });
-    expect(yScale(120)).toEqual({ max: 200, step: 50 });
-    expect(yScale(3)).toEqual({ max: 5, step: 1 });
+    expect(yScale(220)).toEqual({ max: 250, step: 50 });
+    expect(yScale(3153)).toEqual({ max: 4000, step: 1000 });
+    expect(yScale(62)).toEqual({ max: 75, step: 25 });
+    expect(yScale(3)).toEqual({ max: 3, step: 1 });
     expect(yScale(0)).toEqual({ max: 1, step: 1 });
-    expect(yScale(0.3, false)).toEqual({ max: 0.5, step: 0.1 });
+    expect(yScale(0.3, false)).toEqual({ max: 0.3, step: 0.1 });
+  });
+
+  it('names only zero and the top on a low plot, where more labels would touch', () => {
+    const scale = { max: 100, step: 25 };
+    expect([25, 50, 100].map((level) => labelsLevel(level, scale, FEW_LABELS_BELOW_PX - 1))).toEqual([
+      false,
+      false,
+      true,
+    ]);
+    expect(labelsLevel(25, scale, FEW_LABELS_BELOW_PX)).toBe(true);
   });
 
   it('draws bars both ways on two grid lines a side, a count never on a half', () => {

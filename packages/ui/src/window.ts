@@ -110,6 +110,8 @@ export interface CentralPlacement {
   readonly leftEdgeWidth?: number;
   /** Design px: a fixed height, cut to the region's, instead of following the body. */
   readonly height?: number;
+  /** Design px: the window's top, above the region's, for a tall window that needs the room. */
+  readonly top?: number;
 }
 
 /**
@@ -123,7 +125,7 @@ export function centralWindowPlacer(
   window: HudWindow,
   plane: HTMLElement,
   width: CentralWindowWidth,
-  { centred = false, leftEdgeWidth, height }: CentralPlacement = {},
+  { centred = false, leftEdgeWidth, height, top }: CentralPlacement = {},
 ): () => boolean {
   let placed = '';
   /** Placed by the observer since the owner last asked. */
@@ -133,7 +135,9 @@ export function centralWindowPlacer(
     const screen = planeSize(plane);
     const overlay = centred ? null : minimapReserve(plane);
     const drawn = typeof width === 'number' ? width : width(screen, overlay);
-    const box = centralWindowBox(screen, 1, leftEdgeWidth ?? drawn, overlay);
+    const region = centralWindowBox(screen, 1, leftEdgeWidth ?? drawn, overlay);
+    const y = top === undefined ? region.y : Math.min(region.y, top);
+    const box = { x: region.x, y, maxHeight: region.maxHeight + region.y - y };
     const x = leftEdgeWidth === undefined ? box.x : Math.max(0, Math.min(box.x, screen.width - drawn));
     const key = `${drawn},${x},${box.y},${box.maxHeight}`;
     if (key === placed) return false;

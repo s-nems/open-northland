@@ -18,6 +18,8 @@ export interface GridColumn<R> {
   readonly tip?: string;
   /** Glyph markup the head shows in place of its words, which stay its accessible name. */
   readonly icon?: string;
+  /** A short word under the head's icon, where the table has room for one; the label stays its tip. */
+  readonly short?: string;
   /** The column's CSS grid track, such as `48px` or `minmax(120px, 1fr)`. */
   readonly track: string;
   /** Right aligned, with lining equal-width digits. */
@@ -69,6 +71,8 @@ export interface TableGrid<R, K extends string | number> {
   sort(): GridSort;
   /** Light one row as selected (a good whose panel is open), or none. */
   select(key: K | null): void;
+  /** Move the keyboard's row to `key` and scroll it into view, as a link to the row does. */
+  reveal(key: K): void;
   selected(): K | null;
   /** Arrow, Home, End and Enter keys for the rows; true when the table took the key. */
   onKey(event: KeyboardEvent): boolean;
@@ -126,6 +130,12 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
       cell.innerHTML = column.icon;
       cell.classList.add('on-grid__th--icon');
       cell.setAttribute('aria-label', column.label);
+      if (column.short !== undefined) {
+        const short = element('span', 'on-grid__th-short');
+        write(short, column.short);
+        cell.append(short);
+        cell.classList.add('on-grid__th--short');
+      }
     }
     const tip = column.tip ?? (column.icon === undefined ? undefined : column.label);
     if (tip !== undefined) setTip(cell, tip);
@@ -136,6 +146,7 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
         spec.onSort?.(sort);
         order = null;
         relist();
+        showTop();
       });
     }
     head.append(cell);
@@ -300,6 +311,19 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
     }
   };
 
+  /** A new sort reads from its first row: the table's top comes into view. */
+  const showTop = (): void => {
+    if (root.scrollHeight > root.clientHeight) {
+      root.scrollTop = 0;
+      attach();
+      return;
+    }
+    const scroller = root.parentElement;
+    if (scroller !== null && root.getBoundingClientRect().top < scroller.getBoundingClientRect().top) {
+      root.scrollIntoView?.({ block: 'start' });
+    }
+  };
+
   const onKey = (event: KeyboardEvent): boolean => {
     const count = order?.length ?? 0;
     const step: Readonly<Record<string, number>> = {
@@ -329,7 +353,12 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
 
   fitColumns(0);
   if (typeof ResizeObserver !== 'undefined') {
-    new ResizeObserver(() => fitColumns(root.clientWidth)).observe(root);
+    // A table laid out whole in its owner's scroll grows as its pads take the rows' height, so a new
+    // height attaches the rows it now shows.
+    new ResizeObserver(() => {
+      fitColumns(root.clientWidth);
+      attach();
+    }).observe(root);
   }
   root.addEventListener('scroll', () => attach());
   root.addEventListener('keydown', (event) => {
@@ -360,6 +389,10 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
       }
     },
     selected: () => selected,
+    reveal(key) {
+      const at = order?.indexOf(key) ?? -1;
+      if (at >= 0) setActive(at, true);
+    },
     onKey,
   };
 }

@@ -43,6 +43,12 @@ export const GLYPH = {
   star: '<svg aria-hidden="true" class="on-glyph on-glyph--solid" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/></svg>',
   banner:
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M6 3v18M6 4h12l-3 4.5 3 4.5H6M4 21h4"/></svg>',
+  /* A crown: a match won. */
+  crown:
+    '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M4 18h16M5 18 3.5 8l5 4L12 5l3.5 7 5-4L19 18"/></svg>',
+  /* A line over an axis: a chart shown or put away. */
+  chart:
+    '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M4 4v16h16M7 15l4-5 3 3 5-6"/></svg>',
   scroll:
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M6 4h12v13a3 3 0 0 1-3 3H5a2 2 0 0 1-2-2v-1h12M6 4a2 2 0 0 0-2 2v9M9 8h6M9 12h6"/></svg>',
   chest:

@@ -23,6 +23,7 @@ import {
   drawsSteps,
   gridLevels,
   labelStepMinutes,
+  labelsLevel,
   lastValueIndex,
   lineDashes,
   linePath,
@@ -60,6 +61,8 @@ export interface StatChartSeries {
   readonly endLabel?: string;
   /** Left out of the plot, its scale and its readout, keeping its dash pattern for when it returns. */
   readonly hidden?: boolean;
+  /** A line's dash pattern in place of the one its place among the players gives it. */
+  readonly dash?: string;
 }
 
 export interface StatChartMarker {
@@ -92,6 +95,9 @@ export interface StatChartSpec {
   readonly legend?: 'row' | 'ends' | 'none';
   /** The one sentence shown instead of axes while there is no sample yet. */
   readonly empty: string;
+  /** The one sentence shown instead of axes while every value in the range is zero; absent, the chart
+   *  draws its zero line. */
+  readonly flat?: string;
   /** A value as the axis and the readout write it; whole numbers by default. */
   readonly format?: (value: number) => string;
   /** Values are counts, so the y grid never takes a fractional step. Default true. */
@@ -134,8 +140,15 @@ const END_LABEL_GAP = 13;
 const BAR_FILL = 0.72;
 /** Below this many px a bar keeps no gap. */
 const MIN_BAR_GAP_PX = 3;
+/** Design px of the widest bar, so a range of few bars draws posts, not blocks. */
+const MAX_BAR_W = 16;
+/** Design px of a name set beside the skull at a line's end, and the room it needs before the plot's
+ *  right edge to stand there instead of among the other names. */
+const AT_END_LABEL_W = 110;
 
 const formatWhole = (value: number): string => formatNumber(value);
+/** Between the two times of a bar's span. */
+const TIME_SPAN_DASH = '\u2013';
 
 export function createStatChart(spec: StatChartSpec): StatChart {
   const format = spec.format ?? formatWhole;
@@ -162,7 +175,6 @@ export function createStatChart(spec: StatChartSpec): StatChart {
   setStyleVar(plotBox, '--chart-w', `${spec.width}px`);
   setStyleVar(plotBox, '--chart-h', `${spec.height}px`);
   const empty = element('p', 'on-chart__empty');
-  write(empty, spec.empty);
   const legend = element('ul', 'on-chart__legend');
   root.append(plotBox, empty, legend);
 
@@ -199,7 +211,7 @@ export function createStatChart(spec: StatChartSpec): StatChart {
   /** Each series' dash, by id, counted over the hidden ones too. */
   let dashes = new Map<string, string>();
   const dashOf = (series: StatChartSeries): string =>
-    spec.kind === 'line' ? (dashes.get(series.id) ?? '') : '';
+    spec.kind === 'line' ? (series.dash ?? dashes.get(series.id) ?? '') : '';
 
   const shownSeries = (every: readonly StatChartSeries[]): StatChartSeries[] => {
     const limit = CHART_SERIES_LIMIT[spec.kind];
@@ -243,6 +255,7 @@ export function createStatChart(spec: StatChartSpec): StatChart {
       for (const level of levels) {
         const y = yOf(level);
         group.append(line({ x: left, y }, { x: right, y }, 'on-chart__grid'));
+        if (!labelsLevel(value, scale, spec.height)) continue;
         group.append(
           text(
             { x: left - Y_LABEL_GAP, y: y + Y_LABEL_NUDGE },
@@ -347,7 +360,7 @@ export function createStatChart(spec: StatChartSpec): StatChart {
         const x0 = xOf(bar.fromTick);
         const x1 = xOf(bar.toTick);
         const slot = x1 - x0;
-        const width = slot > MIN_BAR_GAP_PX / (1 - BAR_FILL) ? slot * BAR_FILL : slot;
+        const width = Math.min(MAX_BAR_W, slot > MIN_BAR_GAP_PX / (1 - BAR_FILL) ? slot * BAR_FILL : slot);
         const edge = yOf(s.down === true ? -bar.value : bar.value);
         const base = axisY();
         group.append(
@@ -391,11 +404,23 @@ export function createStatChart(spec: StatChartSpec): StatChart {
       nodes.push(node);
     }
     if (legendMode === 'ends') {
-      const ends = series.flatMap((s) => {
+      const all = series.flatMap((s) => {
         const values = valuesUntil(next.ticks, s.values, s.endTick);
         const at = lastValueIndex(values);
-        return at < 0 ? [] : [{ s, y: yOf(values[at] ?? 0) }];
+        return at < 0 ? [] : [{ s, x: xOf(next.ticks[at] ?? 0), y: yOf(values[at] ?? 0) }];
       });
+      // A line that ends well inside the plot names its player beside the skull at its end.
+      const atEnd = (end: (typeof all)[number]): boolean =>
+        end.s.endTick !== undefined && end.x + AT_END_LABEL_W < right;
+      for (const end of all.filter(atEnd)) {
+        const node = element('span', 'on-chart__end-label on-chart__end-label--at');
+        node.dataset.series = end.s.id;
+        write(node, end.s.label);
+        if (end.s.colour !== undefined) setColourVar(node, '--series', end.s.colour);
+        place(node, end.x, end.y);
+        nodes.push(node);
+      }
+      const ends = all.filter((end) => !atEnd(end));
       const ys = spreadLabels(
         ends.map((end) => end.y),
         END_LABEL_GAP,
@@ -480,7 +505,14 @@ export function createStatChart(spec: StatChartSpec): StatChart {
     setStyleVar(readout, '--x', share);
     readout.classList.toggle('on-chart__readout--left', stop.x > (left + right) / 2);
     const time = element('b', '');
-    write(time, formatSimMinutes(stop.tick));
+    // A bar counts a span of time: the readout names its start and end, as the axis does.
+    const bar = spec.kind === 'bars' ? buckets[0]?.[hovered] : undefined;
+    write(
+      time,
+      bar === undefined
+        ? formatSimMinutes(stop.tick)
+        : `${formatSimMinutes(bar.fromTick)}${TIME_SPAN_DASH}${formatSimMinutes(bar.toTick)}`,
+    );
     const parts = spec.readout?.parts;
     const head = element('span', 'on-chart__readout-row on-chart__readout-head');
     head.append(time);
@@ -518,7 +550,8 @@ export function createStatChart(spec: StatChartSpec): StatChart {
       }
       rows.push(row);
     }
-    setStyleVar(readout, '--readout-parts', String(parts?.labels.length ?? 0));
+    readout.classList.toggle('on-chart__readout--parts', parts !== undefined);
+    if (parts !== undefined) setStyleVar(readout, '--readout-parts', String(parts.labels.length));
     setChildren(readout, rows);
   };
 
@@ -566,18 +599,22 @@ export function createStatChart(spec: StatChartSpec): StatChart {
       window = chartWindow(next.nowTick, next.rangeMinutes);
       const series = shownSeries(next.series);
       const hasSample = next.ticks.some((tick) => tick >= window.fromTick && tick <= window.toTick);
-      setHidden(plotBox, !hasSample);
-      setHidden(empty, hasSample);
-      if (!hasSample) {
+      const minutes = bucketMinutes(next.rangeMinutes, window);
+      buckets =
+        spec.kind === 'bars' && hasSample
+          ? series.map((s) => bucketDeltas(next.ticks, s.values, window, minutes))
+          : [];
+      const peak = hasSample ? peakOf(series, next) : 0;
+      flat = peak === 0;
+      const sentence = !hasSample ? spec.empty : flat ? (spec.flat ?? null) : null;
+      setHidden(plotBox, sentence !== null);
+      setHidden(empty, sentence === null);
+      if (sentence !== null) {
+        write(empty, sentence);
         setHidden(legend, true);
         hovered = -1;
         return;
       }
-      const minutes = bucketMinutes(next.rangeMinutes, window);
-      buckets =
-        spec.kind === 'bars' ? series.map((s) => bucketDeltas(next.ticks, s.values, window, minutes)) : [];
-      const peak = peakOf(series, next);
-      flat = peak === 0;
       scale = yScale(peak, spec.integer ?? true);
       const body =
         spec.kind === 'line'

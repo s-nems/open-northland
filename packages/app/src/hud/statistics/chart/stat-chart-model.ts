@@ -63,32 +63,45 @@ export interface YScale {
   readonly step: number;
 }
 
+/** The grid steps' leading digits, each times a power of ten. */
+const STEP_LEADS = [1, 2, 2.5, 5] as const;
+/** The most grid steps from zero to the maximum, and the count the scale aims at among equal maxima. */
+const MAX_INTERVALS = 5;
+const AIMED_INTERVALS = 3.5;
 const DECADE = 10;
-/** A nice maximum's leading digit and how many grid steps divide it: 1 and 2 in quarters and halves of
- *  their decade, 5 in whole ones. */
-const NICE_LEADS = [
-  { lead: 1, divisions: 4 },
-  { lead: 2, divisions: 4 },
-  { lead: 5, divisions: 5 },
-] as const;
+/** Significant digits a step times a count keeps, which drops the binary noise of a decimal step. */
+const STEP_DIGITS = 12;
 
 /**
- * The smallest maximum of 1, 2 or 5 times a power of ten that holds `peak`, with its grid step. Counts
- * (`integer`) never get a fractional step, so a small maximum gets fewer lines.
+ * The y axis for values up to `peak`: a step of 1, 2, 2.5 or 5 times a power of ten and the lowest
+ * whole number of steps that holds the peak, at most five; among equal maxima the one nearest three or
+ * four steps. 220 gives 250 by fifties, 3153 gives 4000 by thousands, 62 gives 75 by 25s. Counts
+ * (`integer`) never take a fractional step.
  */
 export function yScale(peak: number, integer = true): YScale {
-  const floor = integer ? 1 : Number.MIN_VALUE;
-  const wanted = Math.max(peak, floor);
-  let decade = DECADE ** Math.floor(Math.log10(wanted));
-  for (;;) {
-    for (const { lead, divisions } of NICE_LEADS) {
-      const max = lead * decade;
-      if (max < wanted) continue;
-      const step = max / divisions;
-      return { max, step: integer && !Number.isInteger(step) ? niceIntegerStep(max) : step };
+  const wanted = Math.max(peak, integer ? 1 : Number.MIN_VALUE);
+  const top = Math.floor(Math.log10(wanted));
+  let best: YScale | null = null;
+  let bestIntervals = 0;
+  for (let power = top - 1; power <= top + 1; power++) {
+    for (const lead of STEP_LEADS) {
+      const step = Number((lead * DECADE ** power).toPrecision(STEP_DIGITS));
+      if (integer && !Number.isInteger(step)) continue;
+      const intervals = Math.ceil(Number((wanted / step).toPrecision(STEP_DIGITS)));
+      if (intervals > MAX_INTERVALS) continue;
+      const max = Number((intervals * step).toPrecision(STEP_DIGITS));
+      const better =
+        best === null ||
+        max < best.max ||
+        (max === best.max &&
+          Math.abs(intervals - AIMED_INTERVALS) < Math.abs(bestIntervals - AIMED_INTERVALS));
+      if (better) {
+        best = { max, step };
+        bestIntervals = intervals;
+      }
     }
-    decade *= DECADE;
   }
+  return best ?? { max: wanted, step: wanted };
 }
 
 /**
@@ -101,14 +114,18 @@ export function gridLevels(scale: YScale, twoWay: boolean, integer = true): numb
     return integer && !Number.isInteger(half) ? [scale.max] : [half, scale.max];
   }
   const levels: number[] = [];
-  for (let value = scale.step; value <= scale.max + scale.step / 2; value += scale.step) levels.push(value);
+  for (let value = scale.step; value <= scale.max + scale.step / 2; value += scale.step) {
+    levels.push(Number(value.toPrecision(STEP_DIGITS)));
+  }
   return levels;
 }
 
-/** The largest whole divisor of `max` among 1, 2 and 5 times a power of ten giving at least two lines. */
-function niceIntegerStep(max: number): number {
-  for (const step of [max / 2, 1]) if (Number.isInteger(step) && step >= 1) return step;
-  return max;
+/** Design px of a plot under which the y axis names only zero and the maximum: more labels would touch. */
+export const FEW_LABELS_BELOW_PX = 110;
+
+/** Whether a grid level at `level` carries a label on a plot `heightPx` tall. */
+export function labelsLevel(level: number, scale: YScale, heightPx: number): boolean {
+  return heightPx >= FEW_LABELS_BELOW_PX || level === scale.max;
 }
 
 /** Minutes a bar holds for each fixed range; at most {@link MAX_BARS} bars in any range. */

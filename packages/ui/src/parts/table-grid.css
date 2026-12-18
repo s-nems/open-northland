@@ -13,7 +13,7 @@
   scrollbar-gutter: stable;
 }
 .on-hud .on-grid:focus-visible {
-  box-shadow: 0 0 0 2px var(--focus);
+  box-shadow: 0 0 0 2px var(--bronze-lo);
 }
 .on-hud .on-grid__head,
 .on-hud .on-grid__row {
@@ -42,7 +42,7 @@
   letter-spacing: 0.04em;
   text-align: left;
   text-transform: uppercase;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 .on-hud button.on-grid__th:hover {
   color: var(--ink);
@@ -56,10 +56,24 @@
   vertical-align: middle;
 }
 .on-hud .on-grid__th[aria-sort="ascending"]::after {
-  content: " \25B4";
+  content: "\00A0\25B4";
 }
 .on-hud .on-grid__th[aria-sort="descending"]::after {
-  content: " \25BE";
+  content: "\00A0\25BE";
+}
+/* An icon with a short word under it, both at the column's end. */
+.on-hud .on-grid__th--short {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-end;
+  min-width: 0;
+}
+.on-hud .on-grid__th-short {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .on-hud .on-grid__th[aria-sort="ascending"],
 .on-hud .on-grid__th[aria-sort="descending"] {
@@ -98,7 +112,6 @@
 }
 .on-hud .on-grid__td--num {
   justify-content: flex-end;
-  font-feature-settings: var(--numeric-features);
 }
 .on-hud .on-grid__td--truncate {
   display: block;

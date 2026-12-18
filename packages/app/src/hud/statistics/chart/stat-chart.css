@@ -7,6 +7,8 @@
   --chart-grid: color-mix(in srgb, var(--ink) 14%, transparent);
   --chart-down: var(--paper-error);
   --chart-readout-bg: var(--parchment-hi);
+  /* The HUD's focus tone is too light to show on parchment. */
+  --chart-focus: var(--bronze-lo);
   margin: 0;
   min-width: 0;
 }
@@ -16,6 +18,7 @@
   --chart-grid: color-mix(in srgb, var(--muted) 22%, transparent);
   --chart-down: var(--danger);
   --chart-readout-bg: var(--deep);
+  --chart-focus: var(--focus);
 }
 .on-hud .on-chart [hidden] {
   display: none;
@@ -27,7 +30,7 @@
   outline: none;
 }
 .on-hud .on-chart__plot:focus-visible {
-  box-shadow: 0 0 0 2px var(--focus);
+  box-shadow: 0 0 0 2px var(--chart-focus);
   border-radius: 2px;
 }
 .on-hud .on-chart__svg {
@@ -48,8 +51,7 @@
 .on-hud .on-chart__ylabel,
 .on-hud .on-chart__xlabel {
   fill: var(--chart-axis);
-  font: 10.5px var(--font-body);
-  font-feature-settings: var(--numeric-features);
+  font: 12px var(--font-body);
 }
 .on-hud .on-chart__series {
   transition: opacity 120ms;
@@ -141,6 +143,14 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* A name beside the skull at its line's end, on the readout's ground over the other lines. */
+.on-hud .on-chart__end-label--at {
+  translate: 11px -50%;
+  max-width: 104px;
+  padding: 0 3px;
+  border-radius: 2px;
+  background: var(--chart-readout-bg);
+}
 .on-hud .on-chart__cursor {
   position: absolute;
   left: var(--x);
@@ -156,7 +166,7 @@
   top: 4px;
   translate: 8px 0;
   display: grid;
-  grid-template-columns: 10px auto auto repeat(var(--readout-parts, 0), auto);
+  grid-template-columns: 10px auto auto;
   gap: 1px 6px;
   align-items: center;
   min-width: 96px;
@@ -170,6 +180,9 @@
   white-space: nowrap;
   box-shadow: 0 2px 6px #0004;
 }
+.on-hud .on-chart__readout--parts {
+  grid-template-columns: 10px auto auto repeat(var(--readout-parts), auto);
+}
 .on-hud .on-chart__readout--left {
   translate: calc(-100% - 8px) 0;
 }
@@ -177,6 +190,9 @@
   display: contents;
 }
 .on-hud .on-chart__readout-head > b {
+  grid-column: 1 / -1;
+}
+.on-hud .on-chart__readout--parts .on-chart__readout-head > b {
   grid-column: 1 / 3;
 }
 .on-hud .on-chart__readout-name {
@@ -187,13 +203,12 @@
 .on-hud .on-chart__readout-value,
 .on-hud .on-chart__readout-part {
   text-align: right;
-  font-feature-settings: var(--numeric-features);
 }
 .on-hud .on-chart__readout-part {
   color: var(--chart-axis);
 }
 .on-hud .on-chart__readout-head .on-chart__readout-part {
-  font-size: 10.5px;
+  font-size: 11.5px;
 }
 .on-hud .on-chart__empty {
   margin: 0;
