@@ -124,5 +124,11 @@ describe('the chest contents label', () => {
     // A mission that holds while the chest still stands is no reward for opening it.
     const whileClosed = [mission([NEXT], SUCCESSFUL_IF.all)];
     expect(chestContentsLabel(naming(whileClosed), chest('wooden', SCRIPTED_CHEST))).toBeNull();
+    // A rule whose actions the chest's rule runs gives what it gives as the chest's own.
+    const reward = { ...mission([spawn]), goals: [] };
+    const runsReward = [mission([{ opcode: 'RunMissionResults', missionIndex: 1 }]), reward];
+    expect(chestContentsLabel(naming(runsReward), chest('wooden', SCRIPTED_CHEST))).toBe(
+      jobDisplayName(CONTENT, CIVILIST),
+    );
   });
 });

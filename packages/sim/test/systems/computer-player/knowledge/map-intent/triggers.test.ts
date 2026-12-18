@@ -92,6 +92,25 @@ describe('mission fire timing', () => {
   });
 });
 
+describe('the results a mission runs', () => {
+  it('reads a run line as what it runs: nested, without the named repeat, cut where it loops', () => {
+    const won = { opcode: 'MissionWon', player: 0 } as const;
+    const t = timing([
+      mission({ active: true, results: [{ opcode: 'RunMissionResults', missionIndex: 1 }] }),
+      mission({
+        results: [
+          { opcode: 'RunMissionResults', missionIndex: 2 },
+          { opcode: 'RunMissionResults', missionIndex: 0 },
+        ],
+      }),
+      mission({ results: [won, { opcode: 'ActivateMission', missionIndex: 2 }] }),
+    ]);
+    expect(t.resultsOf(0)).toEqual([won]);
+    // Mission 2 switches on only itself, by its own results, so nothing else counts as its activator.
+    expect(t.activatorsOf(2)).toEqual([2]);
+  });
+});
+
 describe('map-AI slot triggers', () => {
   it('reads True as always and OnTime as an exact tick', () => {
     const program = seat([

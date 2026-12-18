@@ -212,6 +212,11 @@ export const check = {
         few: '{count} rules wait for themselves to hold: the game cannot judge them, so they never fire.',
         many: '{count} rules wait for themselves to hold: the game cannot judge them, so they never fire.',
       },
+      runsInLoop: {
+        one: '{count} action runs the actions of a rule that leads back to its own rule: the runs stop where they come back to a rule whose actions are running already.',
+        few: '{count} actions run the actions of rules that lead back to their own rules: the runs stop where they come back to a rule whose actions are running already.',
+        many: '{count} actions run the actions of rules that lead back to their own rules: the runs stop where they come back to a rule whose actions are running already.',
+      },
       counterNeverChanges: {
         one: '{count} condition compares a counter that no rule sets or changes: its answer never changes.',
         few: '{count} conditions compare a counter that no rule sets or changes: their answer never changes.',

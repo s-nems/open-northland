@@ -493,6 +493,7 @@ export const rules = {
     links: 'Collegamenti',
     linkKinds: {
       on: 'La attivano:',
+      runs: 'Ne eseguono le azioni:',
       off: 'La disattivano:',
       shown: 'La mostrano negli obiettivi:',
       waits: 'La aspettano:',
@@ -891,6 +892,7 @@ export const rules = {
       },
       switchOnRule: 'attiva la regola {rule}',
       switchOffRule: 'disattiva la regola {rule}',
+      runRuleActions: 'esegui le azioni della regola {rule}',
       winMatch: 'il giocatore {seat} vince',
       loseMatch: 'il giocatore {seat} perde',
       unlockMap: 'sblocca la mappa {map}',
@@ -1499,6 +1501,7 @@ export const rules = {
         removeFishInArea: 'pesce pesca svuota',
         removeObjectType: 'oggetto paesaggio albero tutti tipo intera mappa sgombra',
         switchOffRule: 'disattiva ferma',
+        runRuleActions: 'esegui chiama azioni procedura riusa',
         equipPeople: 'equipaggia arma equipaggiamento armatura pozione amuleto idromele scarpe',
         replacePeopleWeapon: 'arma riarma potenzia sostituisci scambia arco spada lancia',
         setSeatLootless: 'bottino lascia caduti morte equipaggiamento',

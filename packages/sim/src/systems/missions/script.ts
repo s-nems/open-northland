@@ -105,6 +105,59 @@ export interface MissionSeatTribe {
   readonly chosen: number;
 }
 
+/** How deep `RunMissionResults` lines may nest below the firing mission, and how many one pass may run;
+ *  past either a line runs nothing. They stop a crafted script doubling its work per level, as the
+ *  `CheckMission` probe limits do. */
+export const MAX_RESULT_RUN_DEPTH = 8;
+export const MAX_RESULT_RUNS_PER_PASS = 1024;
+
+/** What a `RunMissionResults` line naming mission `index` runs: its results, less the self switch-on a
+ *  repeating mission ends with, which belongs to its firing. Undefined for an index the script lacks. */
+export function resultsRunBy(script: MissionScript, index: number): readonly MissionResultOp[] | undefined {
+  const results = script.missions[index]?.results;
+  const last = results?.at(-1);
+  const repeats = last?.opcode === 'ActivateMission' && last.missionIndex === index;
+  return repeats ? results?.slice(0, -1) : results;
+}
+
+/**
+ * Each mission's results as a static read of the script sees them, by mission index: a
+ * `RunMissionResults` line replaced by what it runs, as a pass runs it. A looping or too deep line runs
+ * nothing, and the whole read shares one budget of {@link MAX_RESULT_RUNS_PER_PASS} runs, as one pass
+ * does, so a crafted script cannot multiply it per mission.
+ */
+export function missionResultsRun(script: MissionScript): readonly (readonly MissionResultOp[])[] {
+  let runs = 0;
+  return script.missions.map(({ results: own }, index) => {
+    if (!own.some((result) => result.opcode === 'RunMissionResults')) return own;
+    const out: MissionResultOp[] = [];
+    const running: number[] = [];
+    const walk = (mission: number, results: readonly MissionResultOp[]) => {
+      running.push(mission);
+      for (const result of results) {
+        if (result.opcode !== 'RunMissionResults') {
+          out.push(result);
+          continue;
+        }
+        const target = result.missionIndex;
+        const named = resultsRunBy(script, target);
+        if (
+          named === undefined ||
+          running.includes(target) ||
+          running.length > MAX_RESULT_RUN_DEPTH ||
+          runs >= MAX_RESULT_RUNS_PER_PASS
+        )
+          continue;
+        runs += 1;
+        walk(target, named);
+      }
+      running.pop();
+    };
+    walk(index, own);
+    return out;
+  });
+}
+
 /** Whether `held` of `total` goals satisfies the rule (`MISSIONS.md`, "Execution model"). A mission
  *  with no goals holds under every rule but `any`; a value outside the four never holds. */
 export function ruleSatisfied(rule: number, held: number, total: number): boolean {

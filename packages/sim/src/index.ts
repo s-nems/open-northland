@@ -346,6 +346,7 @@ export type {
 export {
   MISSION_HOUSE_NAME_FIELD,
   MISSION_LANDSCAPE_NAME_FIELD,
+  missionResultsRun,
   SUCCESSFUL_IF,
 } from './systems/missions/index.js';
 export type { FormationOrder, FormationSlotGroup } from './systems/orders/formation-slots.js';

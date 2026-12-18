@@ -121,7 +121,7 @@ export function scriptObjectivesOf(
   };
   for (const verdict of ['win', 'lose'] as const) {
     const opcode = verdict === 'win' ? 'MissionWon' : 'MissionFailed';
-    const deciding = missionsWhere(script, (r) => r.opcode === opcode && r.player === seat);
+    const deciding = missionsWhere(script, timing, (r) => r.opcode === opcode && r.player === seat);
     const visited = new Set<number>(deciding);
     const open: { mission: number; role: ObjectiveRole }[] = deciding.map((mission) => ({
       mission,
@@ -145,7 +145,7 @@ export function scriptObjectivesOf(
       for (const objective of missionObjectives(def.goals, def.successfullIf, timing, next.mission)) {
         push({ verdict, role: next.role, mission: next.mission, objective });
         if (objective.kind === 'deliverGoods') {
-          for (const supplier of suppliersOf(script, objective)) {
+          for (const supplier of suppliersOf(script, timing, objective)) {
             const supplied = script.missions[supplier];
             if (supplied === undefined) continue;
             for (const supply of missionObjectives(
@@ -155,8 +155,13 @@ export function scriptObjectivesOf(
               supplier,
             )) {
               const objectiveOf =
-                holdOfSupply(supply, supplied.results, timing.fireOf(supplier), objective, next.mission) ??
-                supply;
+                holdOfSupply(
+                  supply,
+                  timing.resultsOf(supplier),
+                  timing.fireOf(supplier),
+                  objective,
+                  next.mission,
+                ) ?? supply;
               push({ verdict, role: 'supply', mission: supplier, objective: objectiveOf });
             }
           }
@@ -240,10 +245,14 @@ function repeatingTimerTick(t: Trigger): number | null {
   }
 }
 
-function missionsWhere(script: MissionScript, test: (result: MissionResultOp) => boolean): number[] {
+function missionsWhere(
+  script: MissionScript,
+  timing: MissionTiming,
+  test: (result: MissionResultOp) => boolean,
+): number[] {
   const out: number[] = [];
-  script.missions.forEach((mission, index) => {
-    if (mission.results.some(test)) out.push(index);
+  script.missions.forEach((_, index) => {
+    if (timing.resultsOf(index).some(test)) out.push(index);
   });
   return out;
 }
@@ -251,9 +260,10 @@ function missionsWhere(script: MissionScript, test: (result: MissionResultOp) =>
 /** Missions whose results hand over the deliver objective's good: into its area when it has one. */
 function suppliersOf(
   script: MissionScript,
+  timing: MissionTiming,
   objective: Extract<Objective, { kind: 'deliverGoods' }>,
 ): number[] {
-  return missionsWhere(script, (r) => {
+  return missionsWhere(script, timing, (r) => {
     if (!isGoodsGrant(r) || r.good !== objective.good) return false;
     if (r.opcode === 'AddGoodsToMapArea' && objective.area !== null) {
       // Where an area that moves will stand, the static script does not say.

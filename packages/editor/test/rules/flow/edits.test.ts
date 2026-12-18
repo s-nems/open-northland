@@ -75,9 +75,9 @@ describe('editing the flow', () => {
       r2: {},
     });
     const index = scriptIndex({ script });
-    expect(drawableKinds(index, 'r1', 'r2')).toEqual(['off', 'shown']);
+    expect(drawableKinds(index, 'r1', 'r2')).toEqual(['runs', 'off', 'shown']);
     expect(drawableKinds(index, 'r1', 'r1')).toEqual(['off']);
-    expect(drawableKinds(index, 'r2', 'r1')).toEqual(['on', 'off', 'shown', 'waits']);
+    expect(drawableKinds(index, 'r2', 'r1')).toEqual(['on', 'runs', 'off', 'shown', 'waits']);
     expect(drawableKinds(index, 'r1', 'r9')).toEqual([]);
   });
 
@@ -160,6 +160,7 @@ describe('editing the flow', () => {
     const hidden = scriptOf({ r1: { active: true, actions: [shows('r2', false)] }, r2: {} });
     expect(drawableKinds(scriptIndex({ script: hidden }), 'r1', 'r2')).toEqual([
       'on',
+      'runs',
       'off',
       'shown',
       'waits',
@@ -171,7 +172,7 @@ describe('editing the flow', () => {
       r3: {},
     });
     const index = scriptIndex({ script });
-    expect(drawableKinds(index, 'r1', 'r2')).toEqual(['on', 'off', 'waits']);
+    expect(drawableKinds(index, 'r1', 'r2')).toEqual(['on', 'runs', 'off', 'waits']);
     const shown = { from: 'r1', to: 'r2', kind: 'shown' } as const;
     expect(removeLink(script, index, shown).script.folders[0]?.rules[0]?.actions).toEqual([
       shows('r2', false),

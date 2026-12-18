@@ -6345,6 +6345,27 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "runRuleActions"
+                          },
+                          "rule": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/RuleId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "rule"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "showInfoCountdown"
                           },
                           "seat": {

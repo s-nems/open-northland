@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { MISSION_LOAD_CLOCK, missionRecords, missionStateExists } from '../../../src/components/index.js';
+import {
+  MISSION_LOAD_CLOCK,
+  missionCounters,
+  missionRecords,
+  missionStateExists,
+} from '../../../src/components/index.js';
 import type { SimEvent } from '../../../src/core/events.js';
 import {
   exportSaveGame,
@@ -16,6 +21,7 @@ import type {
   MissionScript,
 } from '../../../src/systems/missions/index.js';
 import { MISSION_EVALUATION_TICKS, SUCCESSFUL_IF } from '../../../src/systems/missions/index.js';
+import { MAX_RESULT_RUN_DEPTH, MAX_RESULT_RUNS_PER_PASS } from '../../../src/systems/missions/script.js';
 import { testContent } from '../../fixtures/content.js';
 import { LOAD_PASS, PASS_TICKS, POINT } from './support.js';
 
@@ -288,6 +294,82 @@ describe('activation', () => {
     ]);
     sim.run(LOAD_PASS);
     expect(records(sim)[1]?.visible).toBe(true);
+  });
+});
+
+describe("running another mission's results", () => {
+  const run = (missionIndex: number): MissionResultOp => ({ opcode: 'RunMissionResults', missionIndex });
+  const set = (value: number): MissionResultOp => ({ opcode: 'SetCounter', counter: 0, value });
+  const add = (amount: number): MissionResultOp => ({ opcode: 'AddToCounter', counter: 0, amount });
+  const countingSim = (missions: readonly MissionDefinition[]): Simulation => {
+    const sim = new Simulation({ seed: 1, content: testContent(), missions: { missions, counters: [0] } });
+    sim.enqueueSetup({ kind: 'setMissionsEnabled', enabled: true });
+    return sim;
+  };
+
+  it('runs them in place of the line, unjudged and leaving the mission switched off', () => {
+    const sim = countingSim([
+      mission({ results: [set(1), run(1), add(10)] }),
+      mission({ active: false, goals: [{ opcode: 'False' }], results: [set(2)] }),
+    ]);
+    sim.run(LOAD_PASS);
+    expect(missionCounters(sim.world)).toEqual([12]);
+    expect(records(sim)[1]).toMatchObject({ active: false, activationClock: 0 });
+    expect(records(sim)[1]?.fireCount).toBeUndefined();
+  });
+
+  it('runs once per line, so two lines of one pass run twice', () => {
+    const sim = countingSim([
+      mission({ results: [run(2)] }),
+      mission({ results: [run(2)] }),
+      mission({ active: false, results: [add(1)] }),
+    ]);
+    sim.run(LOAD_PASS);
+    expect(missionCounters(sim.world)).toEqual([2]);
+  });
+
+  it('leaves out the self switch-on a repeating mission ends with', () => {
+    const sim = countingSim([
+      mission({ results: [run(1)] }),
+      mission({
+        active: false,
+        goals: [{ opcode: 'TimeGone', seconds: 60 }],
+        results: [add(1), { opcode: 'ActivateMission', missionIndex: 1 }],
+      }),
+    ]);
+    sim.run(LOAD_PASS);
+    expect(missionCounters(sim.world)).toEqual([1]);
+    expect(records(sim)[1]?.active).toBe(false);
+  });
+
+  it('runs at most 8 deep below the firing mission and at most 1024 times a pass', () => {
+    const chain = Array.from({ length: MAX_RESULT_RUN_DEPTH + 2 }, (_, index) =>
+      mission({ active: index === 0, results: [add(1), run(index + 1)] }),
+    );
+    const deep = countingSim(chain);
+    deep.run(LOAD_PASS);
+    // The firing mission and the 8 it runs in turn each add one; the ninth run is refused.
+    expect(missionCounters(deep.world)).toEqual([MAX_RESULT_RUN_DEPTH + 1]);
+    expect(eventsOfKind(deep, 'missionResultFailed')).toEqual([
+      { kind: 'missionResultFailed', mission: MAX_RESULT_RUN_DEPTH, opcode: 'RunMissionResults' },
+    ]);
+    const lines = Array.from({ length: MAX_RESULT_RUNS_PER_PASS + 1 }, () => run(1));
+    const wide = countingSim([mission({ results: lines }), mission({ active: false, results: [add(1)] })]);
+    wide.run(LOAD_PASS);
+    expect(missionCounters(wide.world)).toEqual([MAX_RESULT_RUNS_PER_PASS]);
+    expect(eventsOfKind(wide, 'missionResultFailed')).toHaveLength(1);
+  });
+
+  it('runs nothing for a mission already running, and reports the line', () => {
+    const sim = countingSim([
+      mission({ results: [add(1), run(1)] }),
+      mission({ active: false, results: [add(10), run(0)] }),
+    ]);
+    sim.run(LOAD_PASS);
+    expect(missionCounters(sim.world)).toEqual([11]);
+    expect(eventsOfKind(sim, 'missionResultFailed')).toEqual([
+      { kind: 'missionResultFailed', mission: 1, opcode: 'RunMissionResults' },
+    ]);
   });
 });
 

@@ -6,6 +6,7 @@ import {
   type HalfCellNode,
   type MissionResultOp,
   type MissionScript,
+  missionResultsRun,
   SUCCESSFUL_IF,
 } from '@open-northland/sim';
 import { jobDisplayName } from '@open-northland/world/game/names';
@@ -34,12 +35,14 @@ function chestTriggers(script: MissionScript): readonly ChestTrigger[] {
   let found = triggersByScript.get(script);
   if (found === undefined) {
     const list: ChestTrigger[] = [];
-    for (const mission of script.missions) {
+    // What a mission runs includes the results of the missions its run lines name.
+    const run = missionResultsRun(script);
+    for (const [index, mission] of script.missions.entries()) {
       if (mission.successfullIf !== SUCCESSFUL_IF.none) continue;
       for (const goal of mission.goals) {
         // A place that moves names no chest until the goal is judged.
         if (goal.opcode === 'ChestNearPos' && goal.range >= 0 && goal.at === undefined)
-          list.push({ point: goal.point, range: goal.range, results: mission.results });
+          list.push({ point: goal.point, range: goal.range, results: run[index] ?? mission.results });
       }
     }
     found = list;

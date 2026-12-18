@@ -6955,6 +6955,25 @@
             },
             {
               "active": false,
+              "debugName": "runRuleActions",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "missionIndex": 0,
+                  "opcode": "RunMissionResults"
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
               "debugName": "groupHealthAtMost",
               "descriptionCountdown": 462,
               "descriptionPlayer": 0,
@@ -10831,6 +10850,10 @@
                   "opcode": "True"
                 },
                 {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
                   "healthPct": 50,
                   "humanId": 1,
                   "negated": true,
@@ -10997,7 +11020,7 @@
                   "slot": 1
                 },
                 {
-                  "missionIndex": 171,
+                  "missionIndex": 172,
                   "opcode": "IfMissionIsActive"
                 }
               ],
@@ -11052,11 +11075,11 @@
                   "place": 7
                 },
                 {
-                  "missionIndex": 171,
+                  "missionIndex": 172,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 171,
+                  "missionIndex": 172,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -11120,7 +11143,7 @@
                   "slot": 2
                 },
                 {
-                  "missionIndex": 172,
+                  "missionIndex": 173,
                   "opcode": "IfMissionIsActive"
                 }
               ],
@@ -11175,11 +11198,11 @@
                   "place": 9
                 },
                 {
-                  "missionIndex": 172,
+                  "missionIndex": 173,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 172,
+                  "missionIndex": 173,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -11243,7 +11266,7 @@
                   "slot": 3
                 },
                 {
-                  "missionIndex": 173,
+                  "missionIndex": 174,
                   "opcode": "IfMissionIsActive"
                 }
               ],
@@ -11298,11 +11321,11 @@
                   "place": 10
                 },
                 {
-                  "missionIndex": 173,
+                  "missionIndex": 174,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 173,
+                  "missionIndex": 174,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -11321,10 +11344,6 @@
               "other": [],
               "results": [
                 {
-                  "missionIndex": 171,
-                  "opcode": "ActivateMission"
-                },
-                {
                   "missionIndex": 172,
                   "opcode": "ActivateMission"
                 },
@@ -11333,8 +11352,12 @@
                   "opcode": "ActivateMission"
                 },
                 {
+                  "missionIndex": 174,
+                  "opcode": "ActivateMission"
+                },
+                {
                   "count": 1,
-                  "missionIndexes": [1, 171, 172, 173],
+                  "missionIndexes": [1, 172, 173, 174],
                   "opcode": "ActivateRandomMissions"
                 }
               ],

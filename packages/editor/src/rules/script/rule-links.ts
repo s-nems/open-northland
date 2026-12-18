@@ -3,10 +3,10 @@ import type { SentenceNames } from '../sentences/values.js';
 import type { LineUse } from './thing-lines.js';
 import type { ScriptIndex } from './used-by.js';
 
-/** How another rule's line names a rule: it switches the rule on or off, shows it in the mission
- *  objectives, or waits for it. */
-export type LinkKind = 'on' | 'off' | 'shown' | 'waits';
-export const LINK_KINDS: readonly LinkKind[] = ['on', 'off', 'shown', 'waits'];
+/** How another rule's line names a rule: it switches the rule on, runs its actions, switches it off,
+ *  shows it in the mission objectives, or waits for it. */
+export type LinkKind = 'on' | 'runs' | 'off' | 'shown' | 'waits';
+export const LINK_KINDS: readonly LinkKind[] = ['on', 'runs', 'off', 'shown', 'waits'];
 
 /** Another rule that names the opened one, and whether the game leaves it out. */
 export interface RuleLink {
@@ -19,6 +19,7 @@ export interface RuleLink {
 const ACTION_LINKS: Readonly<Record<string, LinkKind>> = {
   switchOnRule: 'on',
   switchOnRandomRules: 'on',
+  runRuleActions: 'runs',
   switchOffRule: 'off',
   setRuleVisible: 'shown',
 };

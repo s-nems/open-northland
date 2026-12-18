@@ -36,6 +36,11 @@ export interface MissionPass {
   readonly checking: Set<number>;
   /** `CheckMission` probes the pass made so far; absent for none. */
   probes?: number;
+  /** The missions whose results are running now, outermost first: the firing one, then each one a
+   *  `RunMissionResults` line runs. Absent before the first fires. */
+  resultsRunning?: number[];
+  /** `RunMissionResults` lines the pass ran so far; absent for none. */
+  resultRuns?: number;
   /** Raised by a result that ends the pass (`PlayCutscene`); the pass finishes the mission that
    *  raised it and visits no later one. */
   halted: boolean;

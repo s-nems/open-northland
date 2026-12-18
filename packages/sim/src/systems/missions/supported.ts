@@ -137,6 +137,7 @@ export const SUPPORTED_RESULTS = [
   'MovePlace',
   'ShowInfoCounter',
   'ActivateRandomMissions',
+  'RunMissionResults',
   'ShowInfoCountdown',
   'ShowNotice',
   'HighlightControl',

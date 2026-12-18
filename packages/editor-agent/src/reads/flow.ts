@@ -36,9 +36,10 @@ const ASKS = 'ruleHolds';
 const ASKED = 'From the rules asked:';
 const ENTRY = 'On at the start (entry points):';
 const PLANNED = "Switched on by a seat's computer plan:";
-const ELSEWHERE = 'Switched on only by rules not on the chains above:';
+const ELSEWHERE = 'Switched on or run only by rules not on the chains above:';
 const DEAD_ENDS = 'Dead ends: off at the start and no rule switches them on, so they never fire:';
-const NEVER_REACHED = 'Switched on only by themselves or by rules that never fire, so they never fire:';
+const NEVER_REACHED =
+  'Switched on or run only by themselves or by rules that never fire, so their actions never run:';
 const QUESTIONS = 'Never fire, without actions; other rules ask whether their conditions hold:';
 const UNSEEN = 'Objectives never shown: hidden at the start and no setRuleVisible shows them:';
 
@@ -63,6 +64,14 @@ function switchedOn(line: ActionLine): readonly string[] {
   return [];
 }
 
+/** The rule whose actions a line runs, or none. */
+function runs(line: ActionLine): readonly string[] {
+  return line.kind === 'runRuleActions' && line.rule !== null ? [line.rule] : [];
+}
+
+/** The rules a line leads on to: those it switches on and the one whose actions it runs. */
+const leadsTo = (line: ActionLine): readonly string[] => [...switchedOn(line), ...runs(line)];
+
 const campaignText = ({
   campaign,
   mission,
@@ -80,6 +89,8 @@ const labelText = (rule: Rule | undefined): string =>
 interface Links {
   readonly byId: ReadonlyMap<string, Rule>;
   readonly switchedOnBy: ReadonlyMap<string, readonly string[]>;
+  /** Per rule, the rules whose lines run its actions. */
+  readonly runBy: ReadonlyMap<string, readonly string[]>;
   readonly plannedBy: ReadonlyMap<string, readonly Seat[]>;
   readonly shown: ReadonlySet<string>;
   readonly watchedBy: ReadonlyMap<string, readonly string[]>;
@@ -94,6 +105,7 @@ function push(map: Map<string, string[]>, key: string, value: string): void {
 
 function linksOf(rules: readonly Rule[], index: ScriptIndex): Links {
   const switchedOnBy = new Map<string, string[]>();
+  const runBy = new Map<string, string[]>();
   const plannedBy = new Map<string, readonly Seat[]>();
   const watchedBy = new Map<string, string[]>();
   const paidIn = new Map<string, string[]>();
@@ -103,6 +115,8 @@ function linksOf(rules: readonly Rule[], index: ScriptIndex): Links {
     if (seats.length > 0) plannedBy.set(rule.id, seats);
     for (const line of rule.actions) {
       for (const next of switchedOn(line)) push(switchedOnBy, next, rule.id);
+      // A skipped rule runs nothing.
+      if (rule.skip !== true) for (const next of runs(line)) push(runBy, next, rule.id);
       if (line.kind === 'setRuleVisible' && line.visible && line.rule !== null) shown.add(line.rule);
     }
     for (const line of rule.conditions) {
@@ -112,7 +126,7 @@ function linksOf(rules: readonly Rule[], index: ScriptIndex): Links {
     }
   }
   const byId = new Map(rules.map((rule) => [rule.id, rule]));
-  return { byId, switchedOnBy, plannedBy, shown, watchedBy, paidIn };
+  return { byId, switchedOnBy, runBy, plannedBy, shown, watchedBy, paidIn };
 }
 
 /** What one flow answer is drawn from. */
@@ -136,7 +150,7 @@ export interface Flow {
 
 /** How to read a flow answer, said above the first page of a session's first flow. */
 const FLOW_LEGEND =
-  'Each line: rule [state] trigger: its other actions -> what it chains (on: switches on, off: switches off, shows/hides: an objective). A rule indented under another is one it switches on.';
+  "Each line: rule [state] trigger: its other actions -> what it chains (on: switches on, runs actions of: runs that rule's actions in place, off: switches off, shows/hides: an objective). A rule indented under another is one it switches on or whose actions it runs.";
 
 /** `rows` of `heading` holding `items` joined, each row at most {@link MAX_LIST_ROW_CHARS} but for an
  *  item longer alone. */
@@ -159,8 +173,10 @@ class FlowWriter {
   private readonly links: Links;
   private readonly kept: ReadonlySet<string>;
   private readonly triggers = new Map<string, RuleTrigger>();
-  /** The rules on at the start, those a seat's plan switches on and those a rule that fires switches
-   *  on; no other rule ever fires. */
+  /** The rules whose actions a reached rule whose actions run runs, filled as {@link reached} is. */
+  private readonly ran = new Set<string>();
+  /** The rules on at the start, those a seat's plan switches on and those a rule whose actions run
+   *  switches on or runs; no other rule's actions ever run. */
   private readonly reached: ReadonlySet<string>;
 
   constructor(private readonly source: FlowSource) {
@@ -185,19 +201,28 @@ class FlowWriter {
     return rule.skip !== true && this.trigger(rule).kind !== 'never';
   }
 
+  /** Whether `rule`'s actions run: it fires, or a reached rule whose actions run runs them, which judges
+   *  none of its conditions. A skipped rule has no actions to run. */
+  private acts(rule: Rule): boolean {
+    return this.fires(rule) || (rule.skip !== true && this.ran.has(rule.id));
+  }
+
   private reachedRules(): ReadonlySet<string> {
     const reached = new Set<string>();
     const waiting = this.source.all.flatMap(({ rule }) =>
       rule.active === true || this.links.plannedBy.has(rule.id) ? [rule] : [],
     );
+    // A rule reached before a run makes its actions run is visited again then.
+    const followed = new Set<string>();
     for (let rule = waiting.pop(); rule !== undefined; rule = waiting.pop()) {
-      if (reached.has(rule.id)) continue;
       reached.add(rule.id);
-      if (!this.fires(rule)) continue;
+      if (followed.has(rule.id) || !this.acts(rule)) continue;
+      followed.add(rule.id);
       for (const line of rule.actions) {
-        for (const id of switchedOn(line)) {
+        for (const id of runs(line)) this.ran.add(id);
+        for (const id of leadsTo(line)) {
           const next = this.links.byId.get(id);
-          if (next !== undefined && !reached.has(next.id)) waiting.push(next);
+          if (next !== undefined && !followed.has(next.id)) waiting.push(next);
         }
       }
     }
@@ -266,6 +291,8 @@ class FlowWriter {
         return `on ${this.targetText(line.rule, path)}`;
       case 'switchOffRule':
         return `off ${this.ruleRef(line.rule)}`;
+      case 'runRuleActions':
+        return `runs actions of ${this.targetText(line.rule, path)}`;
       case 'switchOffAllRules':
         return 'all rules off';
       case 'switchOnRandomRules':
@@ -318,11 +345,11 @@ class FlowWriter {
     return this.id(id);
   }
 
-  /** `rule`'s line; one that never fires chains nothing, its actions read as plain kinds. */
+  /** `rule`'s line; one whose actions never run chains nothing, its actions read as plain kinds. */
   private nodeLine(rule: Rule, path: ReadonlySet<string>, note: string): string {
     const plain = new Map<string, number>();
     const edges: string[] = [];
-    const chains = this.fires(rule);
+    const chains = this.acts(rule);
     for (const line of rule.actions) {
       const edge = chains ? this.edgeText(line, path) : null;
       if (edge !== null) edges.push(edge);
@@ -344,8 +371,8 @@ class FlowWriter {
     const line = `${indent}${this.nodeLine(rule, path, note)}`;
     this.printed.add(rule.id);
     const lines = [line];
-    const actions = this.fires(rule) ? rule.actions : [];
-    for (const id of actions.flatMap(switchedOn)) {
+    const actions = this.acts(rule) ? rule.actions : [];
+    for (const id of actions.flatMap(leadsTo)) {
       const next = this.links.byId.get(id);
       if (next === undefined || path.has(next.id) || this.printed.has(next.id) || !this.kept.has(next.id))
         continue;
@@ -379,11 +406,17 @@ class FlowWriter {
     return [...seats, ...rules].join(', ');
   }
 
-  /** A rule that never fires, as the list of them names it: skipped, and switched on by whom. */
-  private neverText(rule: Rule): string {
+  /** ` (switched on by main:r2) (actions run by main:r5)`: what brings `rule` in, each part only where
+   *  something does. */
+  private reachersText(rule: Rule): string {
     const by = this.switchersText(rule);
-    const skip = rule.skip === true ? ' (skip)' : '';
-    return `${this.ruleRef(rule.id)}${skip}${by === '' ? '' : ` (switched on by ${by})`}`;
+    const runners = (this.links.runBy.get(rule.id) ?? []).map(this.id).join(', ');
+    return `${by === '' ? '' : ` (switched on by ${by})`}${runners === '' ? '' : ` (actions run by ${runners})`}`;
+  }
+
+  /** A rule that never fires, as the list of them names it: skipped, and switched on or run by whom. */
+  private neverText(rule: Rule): string {
+    return `${this.ruleRef(rule.id)}${rule.skip === true ? ' (skip)' : ''}${this.reachersText(rule)}`;
   }
 
   rows(): readonly ListRow[] {
@@ -403,8 +436,7 @@ class FlowWriter {
     }
     for (const { rule } of kept) {
       if (this.printed.has(rule.id) || !this.reached.has(rule.id)) continue;
-      const by = this.links.switchedOnBy.get(rule.id) ?? [];
-      rows.push(...this.chainRows(rule, ELSEWHERE, ` (switched on by ${by.map(this.id).join(', ')})`));
+      rows.push(...this.chainRows(rule, ELSEWHERE, this.reachersText(rule)));
     }
     // What is left no rule that fires reaches: it never fires.
     const left = kept.map(({ rule }) => rule).filter((rule) => !this.printed.has(rule.id));
@@ -413,7 +445,9 @@ class FlowWriter {
       (rule) => !this.isDivider(rule) && rule.actions.length === 0 && this.askedBy(rule).length > 0,
     );
     const never = left.filter((rule) => !this.isDivider(rule) && !questions.includes(rule));
-    const switched = (rule: Rule) => (this.links.switchedOnBy.get(rule.id) ?? []).length > 0;
+    const switched = (rule: Rule) =>
+      (this.links.switchedOnBy.get(rule.id) ?? []).length > 0 ||
+      (this.links.runBy.get(rule.id) ?? []).length > 0;
     const dead = never.filter((rule) => !switched(rule));
     const dividerText = `${dividers} ${dividers === 1 ? 'divider' : 'dividers'}`;
     rows.push(
@@ -465,7 +499,7 @@ function entryLine(source: FlowSource): string | null {
 
 /**
  * `read_script` detail "flow": a scope's rules as chains, from the rules on at the start and those a
- * seat's plan switches on (or the rules `ids` names) along the rules each switches on, every rule
+ * seat's plan switches on (or the rules `ids` names) along the rules each switches on or runs, every rule
  * printed once; then the rules switched on only from elsewhere, the rules that never fire and the
  * objectives nothing shows. Which rules fire agrees with each rule's sentence: a skipped rule and one
  * whose conditions can never be met chain nothing.

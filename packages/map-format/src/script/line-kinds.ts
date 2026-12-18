@@ -88,6 +88,7 @@ export const ACTION_KINDS = {
   DeactivateMission: 'switchOffRule',
   DisableAll: 'switchOffAllRules',
   ActivateRandomMissions: 'switchOnRandomRules',
+  RunMissionResults: 'runRuleActions',
   SetCounter: 'setCounter',
   AddToCounter: 'addToCounter',
   MovePlace: 'movePlace',

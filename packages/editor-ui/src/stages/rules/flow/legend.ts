@@ -69,6 +69,7 @@ export function createFlowLegend(
     });
     opened.body.append(
       line([linkSwatch('on')], flow.links.on),
+      line([linkSwatch('runs')], flow.links.runs),
       line([linkSwatch('off')], flow.links.off),
       line([linkSwatch('shown'), eye], flow.links.shown),
       line([linkSwatch('waits')], flow.links.waits),

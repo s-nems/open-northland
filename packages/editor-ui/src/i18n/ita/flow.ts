@@ -42,7 +42,13 @@ export const flow = {
   follow: 'Poi…',
   followTip: 'Nuova regola che questa attiva',
   linkTip: 'Trascina su una regola per collegarle',
-  links: { on: 'attiva', off: 'disattiva', shown: 'mostra come obiettivo', waits: 'attende' },
+  links: {
+    on: 'attiva',
+    runs: 'esegue le azioni di',
+    off: 'disattiva',
+    shown: 'mostra come obiettivo',
+    waits: 'attende',
+  },
   linksLabel: 'Collegamento',
   removeLink: 'Rimuovi collegamento ({key})',
   relinkTip: "Trascina su un'altra regola per spostare il collegamento",
@@ -74,6 +80,7 @@ export const flow = {
   },
   stubs: {
     on: { out: 'attiva {rules}', in: 'attivata da {rules}' },
+    runs: { out: 'esegue le azioni di {rules}', in: 'azioni eseguite da {rules}' },
     off: { out: 'disattiva {rules}', in: 'disattivata da {rules}' },
     shown: { out: 'mostra {rules} come obiettivo', in: 'mostrata come obiettivo da {rules}' },
     waits: { out: '{rules} la attende', in: 'attende {rules}' },
@@ -95,6 +102,10 @@ export const flow = {
     on: {
       out: plural('Attiva {count} regola', 'Attiva {count} regole'),
       in: plural('{count} regola la attiva', '{count} regole la attivano'),
+    },
+    runs: {
+      out: plural('Esegue le azioni di {count} regola', 'Esegue le azioni di {count} regole'),
+      in: plural('{count} regola ne esegue le azioni', '{count} regole ne eseguono le azioni'),
     },
     off: {
       out: plural('Disattiva {count} regola', 'Disattiva {count} regole'),

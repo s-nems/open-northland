@@ -29,9 +29,9 @@ map and independent of `IR_VERSION`. Release 0.9.0 froze version 1; "Migration" 
 format" apply. Version 2 adds `showPage`'s `seat`, a rule's `objectiveSeat`, `sharedCounters`, a
 counter's `values` and `option`, numbers read from the map ("Numbers read from the map"), places that
 move ("Places that move"), films and subtitles ("Assets") with the page's `film` block, the
-`playVideo` and `removeObjectType` lines, and rules for each seat with what each seat has one of
-("Rules for each seat"); its step changes the headers alone. The editor writes exactly what the game
-reads.
+`playVideo`, `removeObjectType` and `runRuleActions` lines, and rules for each seat with what each
+seat has one of ("Rules for each seat"); its step changes the headers alone. The editor writes exactly
+what the game reads.
 
 ## A minimal map
 
@@ -703,7 +703,7 @@ that follows it, and by a computer plan, which names its own seat's. Elsewhere i
 
 A line that names a rule for each seat means the run of its own seat, where the rule runs for that
 seat: so does a computer plan's `switchOnRule`. Where it does not, or in a rule that runs once,
-an action that names a rule (`switchOnRule`, `switchOffRule`, `setRuleVisible`) and a list of rules mean every seat's run, while a condition
+an action that names a rule (`switchOnRule`, `switchOffRule`, `runRuleActions`, `setRuleVisible`) and a list of rules mean every seat's run, in the order of its seats, while a condition
 (`ruleActive`, `ruleHolds`, `ruleLastHeld`) and a plan's `switchOnRule` are refused
 (`references.seatRuleAmbiguous`).
 
@@ -728,8 +728,8 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
 - Every kind except `never`, `equipPeople`, `setPeopleMaxHitpoints`, `setPeopleScale`,
   `setPeopleFightExperience`, `counterIs`, `chance`, `groupHealthAtMost`, `setCounter`, `addToCounter`,
   `showInfoCounter`, `showInfoCountdown`, `showNotice`, `highlightControl`, `highlightBuilding`,
-  `highlightPeople`, `clearHighlights`, `switchOnRandomRules`, `damagePeopleInArea`, `repairBuildings`,
-  `setBuildingHitpoints`, `setVehicleHitpoints`, `spawnFish`, `removeFishInArea`, `playMusic`,
+  `highlightPeople`, `clearHighlights`, `switchOnRandomRules`, `runRuleActions`, `damagePeopleInArea`,
+  `repairBuildings`, `setBuildingHitpoints`, `setVehicleHitpoints`, `spawnFish`, `removeFishInArea`, `playMusic`,
   `replacePeopleWeapon`, `setSeatLootless`, `setDarkness`, `applyEffectInArea`, `applyEffectToPeople`,
   `setPeopleFrostBlows`, `playVideo` and `removeObjectType` stands for an original goal or result
   (`groupPeopleInArea` for two).
@@ -909,7 +909,12 @@ MISSIONS.md's goal and result tables give.
    before visiting the next. A rule switched on by an earlier rule is judged in the same pass, by a
    later rule in the next.
 4. **Firing.** A holding rule is switched off, runs its actions in order, then `repeat` switches it on
-   (a new activation). Without `repeat` it fires once unless switched on again.
+   (a new activation). Without `repeat` it fires once unless switched on again. `runRuleActions` runs
+   the named rule's actions at once, in its own place, as actions of the rule that holds it: it judges
+   none of the named rule's conditions, leaves its switch and activation alone and leaves out its last
+   action where that switches the named rule itself on, as `repeat` does. It runs nothing when it names a rule whose actions are running already, the firing rule
+   included, when it would nest more than 8 runs deep below the firing rule, or past the pass's 1024th
+   run.
 5. **Conditions.** Each visit judges every condition in order, even after the verdict is decided; no
    verdict carries over. `personCount`, `buildingCount` and `vehicleCount` put what they count `into`
    its group, take it out of every group at `'none'` and leave its groups at `'keep'`;

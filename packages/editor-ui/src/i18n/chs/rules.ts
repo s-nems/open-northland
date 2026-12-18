@@ -428,6 +428,7 @@ export const rules = {
     links: '关联',
     linkKinds: {
       on: '启用它的规则：',
+      runs: '执行它的动作的规则：',
       off: '关闭它的规则：',
       shown: '在目标中显示它的规则：',
       waits: '等待它的规则：',
@@ -727,6 +728,7 @@ export const rules = {
       },
       switchOnRule: '启用规则 {rule}',
       switchOffRule: '关闭规则 {rule}',
+      runRuleActions: '执行规则 {rule} 的动作',
       winMatch: '玩家 {seat} 获胜',
       loseMatch: '玩家 {seat} 失败',
       unlockMap: '解锁地图 {map}',
@@ -1269,6 +1271,7 @@ export const rules = {
         removeFishInArea: '鱼 捕光 清空',
         removeObjectType: '物体 地貌 树 全部 类型 整张地图 清除',
         switchOffRule: '关闭 停止',
+        runRuleActions: '执行 调用 动作 复用',
         equipPeople: '装备 武装 盔甲 护甲 武器 药水 护符 蜂蜜酒 鞋',
         replacePeopleWeapon: '武器 换装 升级 替换 弓 剑 矛',
         setSeatLootless: '掉落 战利品 阵亡 死亡 装备',

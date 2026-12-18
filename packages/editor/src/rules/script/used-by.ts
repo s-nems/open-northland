@@ -69,6 +69,8 @@ const SWITCH_ON: ReadonlySet<ConditionKind | ActionKind> = new Set<ActionKind>([
   'switchOnRule',
   'switchOnRandomRules',
 ]);
+/** The action that runs a rule's actions without switching it on. */
+const RUNS: ReadonlySet<ConditionKind | ActionKind> = new Set<ActionKind>(['runRuleActions']);
 /** The field of a computer plan's task that switches a rule on. */
 const PLAN_SWITCH_ON = 'rule';
 /** Whether `use` switches its rule on: an action the game plays, or a computer plan's task. */
@@ -214,9 +216,9 @@ export function planSwitchers(index: ScriptIndex, id: RuleId): readonly Seat[] {
 
 /**
  * Whether `rule` is off at the start and nothing brings it into play: no line of another rule the game
- * plays switches it on, so it never fires. A rule without actions whose conditions another rule asks
- * after is in play: that question judges them whether the rule is on or not. A divider between rules
- * is off by design and no rule to bring into play.
+ * plays switches it on or runs its actions, so they never run. A rule without actions whose conditions
+ * another rule asks after is in play: that question judges them whether the rule is on or not. A
+ * divider between rules is off by design and no rule to bring into play.
  */
 export function outOfPlay(index: ScriptIndex, rule: Rule): boolean {
   if (rule.active) return false;
@@ -225,7 +227,7 @@ export function outOfPlay(index: ScriptIndex, rule: Rule): boolean {
   const byOthers = (kinds: ReadonlySet<ConditionKind | ActionKind>) =>
     uses.some((use) => use.where === 'line' && kinds.has(use.kind) && use.rule !== rule.id && !use.skipped);
   const byPlan = planSwitchers(index, rule.id).length > 0;
-  return !byOthers(SWITCH_ON) && !byPlan && (rule.actions.length > 0 || !byOthers(ASKS));
+  return !byOthers(SWITCH_ON) && !byOthers(RUNS) && !byPlan && (rule.actions.length > 0 || !byOthers(ASKS));
 }
 
 /** The group `place` follows, as a use. */

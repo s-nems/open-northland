@@ -263,6 +263,7 @@ const RESULT_SAMPLES: { [K in SupportedResult]: Extract<MissionResultOp, { opcod
   AddToCounter: { opcode: 'AddToCounter', counter: 0, amount: -1 },
   ShowInfoCounter: { opcode: 'ShowInfoCounter', player: 0, index: 0, stringId: 1, counter: 0, extra: 0 },
   ActivateRandomMissions: { opcode: 'ActivateRandomMissions', missionIndexes: [0], count: 1 },
+  RunMissionResults: { opcode: 'RunMissionResults', missionIndex: 0 },
   ShowInfoCountdown: { opcode: 'ShowInfoCountdown', player: 0, index: 0, stringId: 1, seconds: 60 },
   ShowNotice: { opcode: 'ShowNotice', player: 0, titleStringId: 1 },
   HighlightControl: { opcode: 'HighlightControl', player: 0, control: 'buildMenu' },

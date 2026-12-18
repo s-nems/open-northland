@@ -1,7 +1,7 @@
 import type { MapAiCondition, MapAiSeat } from '@open-northland/data';
 import { TICKS_PER_SECOND } from '../../../../core/loop.js';
-import type { MissionGoalOp, MissionScript } from '../../../missions/script.js';
-import { readsLive, SUCCESSFUL_IF } from '../../../missions/script.js';
+import type { MissionGoalOp, MissionResultOp, MissionScript } from '../../../missions/script.js';
+import { missionResultsRun, readsLive, SUCCESSFUL_IF } from '../../../missions/script.js';
 
 /** A half-cell node, the unit both a mission point and a map-AI position are written in. */
 export interface IntentPoint {
@@ -204,6 +204,7 @@ function randomSpan(seconds: number): Delay {
  * `DeactivateMission` and `DisableAll` are not modelled, so a fire time is the earliest possible one.
  */
 export class MissionTiming {
+  private readonly results: readonly (readonly MissionResultOp[])[];
   private readonly activators: readonly (readonly number[])[];
   private readonly flagRaisers = new Map<string, number[]>();
   private readonly loops: readonly boolean[];
@@ -214,9 +215,10 @@ export class MissionTiming {
   private cuts = 0;
 
   constructor(private readonly script: MissionScript) {
+    this.results = missionResultsRun(script);
     const activators: number[][] = script.missions.map(() => []);
-    script.missions.forEach((mission, index) => {
-      for (const result of mission.results) {
+    this.results.forEach((results, index) => {
+      for (const result of results) {
         if (result.opcode === 'ActivateMission') activators[result.missionIndex]?.push(index);
         if (result.opcode === 'SetExternalFlag' && result.flag) {
           const key = flagKey(result.player, result.flagId);
@@ -228,6 +230,12 @@ export class MissionTiming {
     });
     this.activators = activators;
     this.loops = script.missions.map((_, index) => reachesItself(activators, index));
+  }
+
+  /** What firing `mission` runs: its results, with those of the missions its `RunMissionResults` lines
+   *  name in their place. */
+  resultsOf(mission: number): readonly MissionResultOp[] {
+    return this.results[mission] ?? [];
   }
 
   /** The missions whose results activate `mission`, ascending. */

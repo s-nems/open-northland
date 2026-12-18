@@ -132,7 +132,7 @@ interface SpawnGroup {
 
 function missionThreats(content: ContentSet, script: MissionScript, timing: MissionTiming): ScriptedThreat[] {
   const spawnsById = new Map<number, SpawnGroup[]>();
-  const perMission = script.missions.map((mission) => spawnGroups(content, mission.results));
+  const perMission = script.missions.map((_, index) => spawnGroups(content, timing.resultsOf(index)));
   for (const groups of perMission) {
     for (const group of groups) {
       if (group.humanId === 0) continue;
@@ -150,7 +150,7 @@ function missionThreats(content: ContentSet, script: MissionScript, timing: Miss
     seen.add(key);
     out.push(threat);
   };
-  script.missions.forEach((mission, index) => {
+  script.missions.forEach((_, index) => {
     const groups = perMission[index] ?? [];
     const fire = () => timing.fireOf(index);
     for (const group of groups) {
@@ -167,7 +167,7 @@ function missionThreats(content: ContentSet, script: MissionScript, timing: Miss
         group.humanId,
       );
     }
-    for (const result of mission.results) {
+    for (const result of timing.resultsOf(index)) {
       // A line at a place that moves says nothing of where it strikes until it runs.
       if (result.at !== undefined) continue;
       if (result.opcode === 'SendHuman') {

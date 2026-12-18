@@ -58,6 +58,7 @@ const ACTION_VERBS = [
   'move',
   'switchOn',
   'switchOff',
+  'run',
   'win',
   'lose',
   'end',

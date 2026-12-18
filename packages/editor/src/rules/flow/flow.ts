@@ -78,7 +78,7 @@ function buildFlow(script: ScriptDocument, index: ScriptIndex): RuleFlow {
   const byPlan = new Set(
     rules.flatMap((rule) => ((switchers.get(rule.id)?.length ?? 0) > 0 ? [rule.id] : [])),
   );
-  const placements = placeRules(rules, read.switchesOn, read.asks, byPlan);
+  const placements = placeRules(rules, read.bringsIn, read.asks, byPlan);
   const outs: LinkCounts = new Map();
   const ins: LinkCounts = new Map();
   for (const link of read.links) {

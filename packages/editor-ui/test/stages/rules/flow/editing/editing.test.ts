@@ -136,7 +136,7 @@ describe.each(EDITING_LEVELS)('editing the „Przebieg” flow at $level', (view
       );
 
     draw(middle('r2'));
-    expect(entries()).toEqual(['włącza', 'wyłącza', 'pokazuje jako cel', 'czeka na']);
+    expect(entries()).toEqual(['włącza', 'wykonuje akcje', 'wyłącza', 'pokazuje jako cel', 'czeka na']);
     click(buttonNamed('czeka na'));
     // r4 waits for r2: its condition, which the flow reads as a link from r2 to r4.
     expect(ruleOf(model, 'r4').conditions.at(-1)).toEqual({ kind: 'ruleLastHeld', rule: 'r2' });

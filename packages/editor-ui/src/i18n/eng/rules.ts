@@ -487,6 +487,7 @@ export const rules = {
     links: 'Links',
     linkKinds: {
       on: 'Switched on by:',
+      runs: 'Its actions run by:',
       off: 'Switched off by:',
       shown: 'Shown among the objectives by:',
       waits: 'Waited for by:',
@@ -871,6 +872,7 @@ export const rules = {
       },
       switchOnRule: 'switch on rule {rule}',
       switchOffRule: 'switch off rule {rule}',
+      runRuleActions: 'run the actions of rule {rule}',
       winMatch: 'player {seat} wins',
       loseMatch: 'player {seat} loses',
       unlockMap: 'unlock map {map}',
@@ -1464,6 +1466,7 @@ export const rules = {
         removeFishInArea: 'fish overfishing empty',
         removeObjectType: 'object landscape tree every all type whole map clear',
         switchOffRule: 'stop disable',
+        runRuleActions: 'run call execute reuse procedure actions',
         equipPeople: 'equip arm gear equipment armour weapon potion amulet mead shoes',
         replacePeopleWeapon: 'weapon rearm upgrade replace swap bow sword spear',
         setSeatLootless: 'loot drop dead fallen death gear spoils',

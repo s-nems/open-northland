@@ -516,6 +516,7 @@ export const rules = {
     links: 'Powiązania',
     linkKinds: {
       on: 'Włączają ją:',
+      runs: 'Wykonują jej akcje:',
       off: 'Wyłączają ją:',
       shown: 'Pokazują ją w celach:',
       waits: 'Czekają na nią:',
@@ -910,6 +911,7 @@ export const rules = {
       },
       switchOnRule: 'włącz regułę {rule}',
       switchOffRule: 'wyłącz regułę {rule}',
+      runRuleActions: 'wykonaj akcje reguły {rule}',
       winMatch: 'gracz {seat} wygrywa',
       loseMatch: 'gracz {seat} przegrywa',
       unlockMap: 'odblokuj mapę {map}',
@@ -1496,6 +1498,7 @@ export const rules = {
         removeFishInArea: 'ryby wyłów puste łowisko',
         removeObjectType: 'obiekt krajobraz drzewo wszystkie rodzaj typ cała mapa wyczyść',
         switchOffRule: 'wyłącz zatrzymaj',
+        runRuleActions: 'wykonaj uruchom wywołaj akcje procedura',
         equipPeople: 'wyposaż uzbrój ekwipunek wyposażenie zbroja broń mikstura amulet miód buty',
         replacePeopleWeapon: 'broń wymień zamień ulepsz uzbrój przezbrój łuk miecz włócznia',
         setSeatLootless: 'łup łupy zostawiają upuszczają polegli śmierć ekwipunek',

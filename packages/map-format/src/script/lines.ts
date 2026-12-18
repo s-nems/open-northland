@@ -790,6 +790,7 @@ const OWN_RESULT_FIELDS = {
     { field: 'rules', value: 'rules', into: 'missionIndexes' },
     { field: 'count', value: 'atLeastOne', into: 'count' },
   ],
+  RunMissionResults: [{ field: 'rule', value: 'rule', into: 'missionIndex' }],
   ShowInfoCountdown: [
     OWN_EVERY_SEAT,
     { field: 'infoLine', value: 'infoLine', into: 'index' },

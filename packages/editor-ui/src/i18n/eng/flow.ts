@@ -42,7 +42,13 @@ export const flow = {
   follow: 'Then…',
   followTip: 'A new rule this one switches on',
   linkTip: 'Drag onto a rule to link them',
-  links: { on: 'switches on', off: 'switches off', shown: 'shows as objective', waits: 'waits for' },
+  links: {
+    on: 'switches on',
+    runs: 'runs the actions of',
+    off: 'switches off',
+    shown: 'shows as objective',
+    waits: 'waits for',
+  },
   linksLabel: 'Link',
   removeLink: 'Remove link ({key})',
   relinkTip: 'Drag onto another rule to move the link',
@@ -74,6 +80,7 @@ export const flow = {
   },
   stubs: {
     on: { out: 'switches on {rules}', in: 'switched on by {rules}' },
+    runs: { out: 'runs the actions of {rules}', in: 'its actions run by {rules}' },
     off: { out: 'switches off {rules}', in: 'switched off by {rules}' },
     shown: { out: 'shows {rules} as an objective', in: 'shown as an objective by {rules}' },
     waits: { out: '{rules} waits for it', in: 'waits for {rules}' },
@@ -95,6 +102,10 @@ export const flow = {
     on: {
       out: plural('Switches on {count} rule', 'Switches on {count} rules'),
       in: plural('{count} rule switches it on', '{count} rules switch it on'),
+    },
+    runs: {
+      out: plural('Runs the actions of {count} rule', 'Runs the actions of {count} rules'),
+      in: plural('{count} rule runs its actions', '{count} rules run its actions'),
     },
     off: {
       out: plural('Switches off {count} rule', 'Switches off {count} rules'),

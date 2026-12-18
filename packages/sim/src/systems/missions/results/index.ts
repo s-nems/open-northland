@@ -1,7 +1,12 @@
 import { isSeatUnplayed } from '../../../components/index.js';
-import { movePlace } from '../live-lines.js';
+import { lineNow, movePlace } from '../live-lines.js';
 import { type MissionPass, reportUnhandled, setMissionActive } from '../pass.js';
-import type { MissionResultOp } from '../script.js';
+import {
+  MAX_RESULT_RUN_DEPTH,
+  MAX_RESULT_RUNS_PER_PASS,
+  type MissionResultOp,
+  resultsRunBy,
+} from '../script.js';
 import {
   setHousesBehaviourBit,
   setHumansBehaviour,
@@ -100,6 +105,39 @@ import {
 } from './vehicles.js';
 import { setScriptedWallGate } from './wall-gates.js';
 
+/** Run mission `index`'s results in order, each with its live values read as it comes up. */
+export function runResults(pass: MissionPass, index: number, results: readonly MissionResultOp[]): void {
+  pass.resultsRunning ??= [];
+  const running = pass.resultsRunning;
+  running.push(index);
+  for (const result of results) {
+    const now = lineNow(pass, result);
+    if (now !== undefined) executeResult(pass, index, now);
+  }
+  running.pop();
+}
+
+/**
+ * Our line: run mission `target`'s results in place of the line, its goals unjudged and its active flag
+ * untouched. A target already running, which would loop, or past the run limits reports and runs nothing.
+ */
+function runMissionResults(pass: MissionPass, index: number, target: number): void {
+  const results = resultsRunBy(pass.script, target);
+  const running = pass.resultsRunning ?? [];
+  const runs = pass.resultRuns ?? 0;
+  if (
+    results === undefined ||
+    running.includes(target) ||
+    running.length > MAX_RESULT_RUN_DEPTH ||
+    runs >= MAX_RESULT_RUNS_PER_PASS
+  ) {
+    pass.reportFailed(index, 'RunMissionResults');
+    return;
+  }
+  pass.resultRuns = runs + 1;
+  runResults(pass, target, results);
+}
+
 /** Execute one result of mission `index`. An opcode with no executor is reported and does nothing;
  *  nothing here throws, because a corpus script must never halt a running world. */
 export function executeResult(pass: MissionPass, index: number, result: MissionResultOp): void {
@@ -161,6 +199,9 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
       return;
     case 'ActivateRandomMissions':
       switchOnRandomMissions(pass, result.missionIndexes, result.count);
+      return;
+    case 'RunMissionResults':
+      runMissionResults(pass, index, result.missionIndex);
       return;
     case 'MovePlace':
       movePlace(pass, result);

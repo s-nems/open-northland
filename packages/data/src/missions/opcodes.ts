@@ -262,6 +262,8 @@ export interface OwnResultArgs {
   };
   /** Switches on `count` missions drawn among `missionIndexes`, each at most once. */
   readonly ActivateRandomMissions: { readonly missionIndexes: readonly number[]; readonly count: number };
+  /** Runs mission `missionIndex`'s results now, in its place, without judging its goals or switching it. */
+  readonly RunMissionResults: { readonly missionIndex: number };
   /** An info line whose `%t` prints the time left of `seconds` from when the result ran. */
   readonly ShowInfoCountdown: {
     readonly player: number;
@@ -375,6 +377,7 @@ export const OWN_RESULT_NAMES = [
   'MovePlace',
   'ShowInfoCounter',
   'ActivateRandomMissions',
+  'RunMissionResults',
   'ShowInfoCountdown',
   'ShowNotice',
   'DamageHumansInArea',

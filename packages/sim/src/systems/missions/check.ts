@@ -65,7 +65,7 @@ import {
 import { lineNow } from './live-lines.js';
 import type { MissionPass } from './pass.js';
 import { reportUnhandled, setMissionActive } from './pass.js';
-import { executeResult } from './results/index.js';
+import { runResults } from './results/index.js';
 import { type MissionGoalOp, ruleSatisfied } from './script.js';
 import { missionGroupGone } from './targets.js';
 
@@ -117,10 +117,7 @@ export function checkMission(pass: MissionPass, index: number, execute: boolean)
     record.firstFiredTick ??= pass.ctx.tick;
     record.lastFiredTick = pass.ctx.tick;
     record.fireCount = (record.fireCount ?? 0) + 1;
-    for (const result of definition.results) {
-      const now = lineNow(pass, result);
-      if (now !== undefined) executeResult(pass, index, now);
-    }
+    runResults(pass, index, definition.results);
   }
   record.evaluated = verdict === true;
   return verdict;

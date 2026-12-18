@@ -69,6 +69,18 @@ describe('the flow of rules', () => {
     expect(neverInPlay).toEqual(['r5', 'r6', 'r8']);
   });
 
+  it('brings into play a rule whose actions another runs, and what those actions switch on', () => {
+    const flow = flowOf(
+      scriptOf({
+        r1: { active: true, actions: [{ kind: 'runRuleActions', rule: 'r2' }] },
+        r2: { conditions: [{ kind: 'never' }], actions: [on('r3')] },
+        r3: {},
+      }),
+    );
+    expect(flow.steps).toEqual([['r1'], ['r2'], ['r3']]);
+    expect(flow.never).toEqual([]);
+  });
+
   it('links two rules once per kind, cause to effect, and marks the ones that run back', () => {
     const flow = flowOf(
       scriptOf({

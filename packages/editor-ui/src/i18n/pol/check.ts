@@ -211,6 +211,11 @@ export const check = {
         few: '{count} reguły czekają, aż same zajdą: gra nie umie ich ocenić, więc nigdy nie zadziałają.',
         many: '{count} reguł czeka, aż same zajdą: gra nie umie ich ocenić, więc nigdy nie zadziałają.',
       },
+      runsInLoop: {
+        one: '{count} akcja wykonuje akcje reguły, która prowadzi z powrotem do jej własnej reguły: wykonywanie urywa się tam, gdzie wraca do reguły, której akcje już trwają.',
+        few: '{count} akcje wykonują akcje reguł, które prowadzą z powrotem do ich własnych reguł: wykonywanie urywa się tam, gdzie wraca do reguły, której akcje już trwają.',
+        many: '{count} akcji wykonuje akcje reguł, które prowadzą z powrotem do ich własnych reguł: wykonywanie urywa się tam, gdzie wraca do reguły, której akcje już trwają.',
+      },
       counterNeverChanges: {
         one: '{count} warunek porównuje licznik, którego żadna reguła nie ustawia ani nie zmienia: odpowiedź nigdy się nie zmieni.',
         few: '{count} warunki porównują licznik, którego żadna reguła nie ustawia ani nie zmienia: odpowiedź nigdy się nie zmieni.',

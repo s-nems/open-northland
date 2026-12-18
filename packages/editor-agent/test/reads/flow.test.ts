@@ -142,7 +142,7 @@ describe('read_script detail "flow"', () => {
     expect(reply.isError).toBe(false);
     expect(reply.text).toMatchInlineSnapshot(`
       "map "Dolina" | scope main | rev 0
-      Each line: rule [state] trigger: its other actions -> what it chains (on: switches on, off: switches off, shows/hides: an objective). A rule indented under another is one it switches on.
+      Each line: rule [state] trigger: its other actions -> what it chains (on: switches on, runs actions of: runs that rule's actions in place, off: switches off, shows/hides: an objective). A rule indented under another is one it switches on or whose actions it runs.
       On at the start (entry points):
       main:r1 "Start" [on] at start -> page main:pg1 "Strona 1", shows main:r4, on main:r2
         main:r2 "Arrive" [off] when groupInArea -> opens tribute main:tr1 (paid: main:r3), signal main:sg1 to seat 1's plan, on main:r3, on main:r6
@@ -152,7 +152,7 @@ describe('read_script detail "flow"', () => {
       main:r9 "Blocked" [on] never fires, though judging seatDefeated: winMatch
       Dead ends: off at the start and no rule switches them on, so they never fire:
       main:r5 "Forgotten", and 1 divider
-      Switched on only by themselves or by rules that never fire, so they never fire:
+      Switched on or run only by themselves or by rules that never fire, so their actions never run:
       main:r7 "Hidden goal" (switched on by main:r5)
       Objectives never shown: hidden at the start and no setRuleVisible shows them:
       main:r7 "Hidden goal""
@@ -162,7 +162,7 @@ describe('read_script detail "flow"', () => {
   it('starts at the rules ids names and follows only what they switch on', () => {
     expect(read({ scope: 'main', ids: ['r3'] }).text).toMatchInlineSnapshot(`
       "map "Dolina" | scope main | rev 0
-      Each line: rule [state] trigger: its other actions -> what it chains (on: switches on, off: switches off, shows/hides: an objective). A rule indented under another is one it switches on.
+      Each line: rule [state] trigger: its other actions -> what it chains (on: switches on, runs actions of: runs that rule's actions in place, off: switches off, shows/hides: an objective). A rule indented under another is one it switches on or whose actions it runs.
       From the rules asked:
       main:r3 "Paid" [off] when tributePaid main:tr1 -> enters s1 (runs s1:r1), on main:r2, watched by main:r4
         main:r2 "Arrive" [off] when groupInArea -> opens tribute main:tr1 (paid: main:r3), signal main:sg1 to seat 1's plan, on main:r3 "Paid" (loop back), on main:r6
@@ -173,14 +173,14 @@ describe('read_script detail "flow"', () => {
   it('expands only the rules a filter keeps, naming the others it reaches', () => {
     expect(read({ scope: 'main', state: { active: false } }).text).toMatchInlineSnapshot(`
       "map "Dolina" | scope main | rev 0
-      Each line: rule [state] trigger: its other actions -> what it chains (on: switches on, off: switches off, shows/hides: an objective). A rule indented under another is one it switches on.
-      Switched on only by rules not on the chains above:
+      Each line: rule [state] trigger: its other actions -> what it chains (on: switches on, runs actions of: runs that rule's actions in place, off: switches off, shows/hides: an objective). A rule indented under another is one it switches on or whose actions it runs.
+      Switched on or run only by rules not on the chains above:
       main:r2 "Arrive" [off] when groupInArea -> opens tribute main:tr1 (paid: main:r3), signal main:sg1 to seat 1's plan, on main:r3, on main:r6 (switched on by main:r1, main:r3)
         main:r3 "Paid" [off] when tributePaid main:tr1 -> enters s1 (runs s1:r1), on main:r2 "Arrive" (loop back), watched by main:r4
         main:r6 [off] when timePassed: spawnPeople -> off main:r2 "Arrive", ends the map
       Dead ends: off at the start and no rule switches them on, so they never fire:
       main:r5 "Forgotten", and 1 divider
-      Switched on only by themselves or by rules that never fire, so they never fire:
+      Switched on or run only by themselves or by rules that never fire, so their actions never run:
       main:r7 "Hidden goal" (switched on by main:r5)
       Objectives never shown: hidden at the start and no setRuleVisible shows them:
       main:r7 "Hidden goal""
@@ -190,7 +190,7 @@ describe('read_script detail "flow"', () => {
   it('says how a sub-map is entered and that its return goes back to main', () => {
     expect(read({ scope: SUB_MAP }).text).toMatchInlineSnapshot(`
       "map "Dolina" | scope s1 | rev 0
-      Each line: rule [state] trigger: its other actions -> what it chains (on: switches on, off: switches off, shows/hides: an objective). A rule indented under another is one it switches on.
+      Each line: rule [state] trigger: its other actions -> what it chains (on: switches on, runs actions of: runs that rule's actions in place, off: switches off, shows/hides: an objective). A rule indented under another is one it switches on or whose actions it runs.
       Sub-map s1: entered by main:r3 "Paid"; its rules on at the start run on entry, and returnToMainMap goes back to main.
       On at the start (entry points):
       s1:r1 "Way out" [on] when timePassed -> returns to main"
@@ -262,7 +262,7 @@ describe('read_script detail "flow"', () => {
     const flow = readScript(ports, createAgentSession(), { scope: 'main', detail: 'flow' }).text;
     expect(flow).toMatchInlineSnapshot(`
       "map "Dolina" | scope main | rev 0
-      Each line: rule [state] trigger: its other actions -> what it chains (on: switches on, off: switches off, shows/hides: an objective). A rule indented under another is one it switches on.
+      Each line: rule [state] trigger: its other actions -> what it chains (on: switches on, runs actions of: runs that rule's actions in place, off: switches off, shows/hides: an objective). A rule indented under another is one it switches on or whose actions it runs.
       On at the start (entry points):
       main:r5 "NoneOfNone" [on] at start -> wins seat 0
       main:r7 "AnyAlways" [on] at start -> wins seat 0
@@ -272,7 +272,7 @@ describe('read_script detail "flow"', () => {
       main:r12 "Asker" [on] when ruleHolds main:r11 -> on main:r12 "Asker" (loop back), wins seat 0
       Dead ends: off at the start and no rule switches them on, so they never fire:
       main:r8 "Dead"
-      Switched on only by themselves or by rules that never fire, so they never fire:
+      Switched on or run only by themselves or by rules that never fire, so their actions never run:
       main:r2 "BySkipped" (switched on by main:r1), main:r3 "Itself" (switched on by itself), main:r9 "ByDead" (switched on by main:r8), main:r10 "ByDead2" (switched on by main:r9)
       Never fire, without actions; other rules ask whether their conditions hold:
       main:r11 "Asked" (asked by main:r12)"
@@ -312,6 +312,70 @@ describe('read_script detail "flow"', () => {
     expect(flow).toContain('\n  main:r2 "Storm" [off] once switched on');
     expect(flow).toContain('\n  main:r3 "Calm" [off] once switched on');
     expect(flow).not.toContain('Dead ends:');
+  });
+
+  it('chains a rule whose actions another rule runs, and names who runs a dead one', () => {
+    const lose = [{ kind: 'loseMatch', seat: 0 }] as const;
+    const rules: readonly Rule[] = [
+      {
+        id: 'r1',
+        label: 'Fall',
+        active: true,
+        require: 'all',
+        conditions: [],
+        actions: [{ kind: 'runRuleActions', rule: 'r2' }],
+      },
+      {
+        id: 'r2',
+        label: 'Defeat',
+        require: 'all',
+        conditions: [{ kind: 'never' }],
+        actions: [...lose, { kind: 'switchOnRule', rule: 'r5' }],
+      },
+      {
+        id: 'r3',
+        require: 'all',
+        conditions: [{ kind: 'never' }],
+        actions: [{ kind: 'runRuleActions', rule: 'r4' }],
+      },
+      { id: 'r4', label: 'Unused', require: 'all', conditions: [], actions: [...lose] },
+      { id: 'r5', label: 'After', require: 'all', conditions: [], actions: [...lose] },
+    ];
+    const script = ScriptDocument.parse({ ...rulesScript(), folders: [{ id: 'f1', rules }] });
+    const ports = agentPorts(agentMapPort(agentModel(script)));
+    const flow = readScript(ports, createAgentSession(), { scope: 'main', detail: 'flow' }).text;
+    expect(flow).toContain('main:r1 "Fall" [on] at start -> runs actions of main:r2');
+    // Its own conditions never hold, but a run judges none of them: what it switches on still comes.
+    expect(flow).toContain('\n  main:r2 "Defeat" [off]');
+    expect(flow).toContain('on main:r5');
+    expect(flow).toContain('\n    main:r5 "After" [off]');
+    expect(flow).toContain('main:r4 "Unused" (actions run by main:r3)');
+  });
+
+  it('runs nothing from a skipped rule', () => {
+    const rules: readonly Rule[] = [
+      {
+        id: 'r1',
+        label: 'Blocked',
+        active: true,
+        require: 'all',
+        conditions: [{ kind: 'never' }],
+        actions: [{ kind: 'switchOnRule', rule: 'r2' }],
+      },
+      { id: 'r2', label: 'Later', require: 'all', conditions: [], actions: [{ kind: 'winMatch', seat: 0 }] },
+      {
+        id: 'r9',
+        skip: true,
+        require: 'all',
+        conditions: [],
+        actions: [{ kind: 'runRuleActions', rule: 'r1' }],
+      },
+    ];
+    const script = ScriptDocument.parse({ ...rulesScript(), folders: [{ id: 'f1', rules }] });
+    const ports = agentPorts(agentMapPort(agentModel(script)));
+    const flow = readScript(ports, createAgentSession(), { scope: 'main', detail: 'flow' }).text;
+    expect(flow).not.toContain('on main:r2');
+    expect(flow).not.toContain('\n  main:r2');
   });
 
   it("roots the rules a seat's plan switches on, saying so, instead of calling them dead ends", () => {

@@ -399,6 +399,7 @@ export const RESULT_ROWS = {
     starts: { count: ONE_RULE },
     aliases: ['random', 'mission', 'activate', 'pick', 'event'],
   },
+  runRuleActions: { category: 'flow', aliases: ['mission', 'run', 'call', 'execute', 'reuse', 'procedure'] },
   setCounter: { category: 'flow', aliases: ['counter', 'variable', 'set', 'score', 'reset'] },
   addToCounter: { category: 'flow', aliases: ['counter', 'variable', 'add', 'increment', 'score'] },
   movePlace: { category: 'flow', aliases: ['place', 'position', 'remember', 'coordinates', 'where'] },

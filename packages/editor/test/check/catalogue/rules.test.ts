@@ -91,6 +91,24 @@ describe('the rule traps', () => {
     expect(rows.map((row) => row.subject)).toEqual(['/r3', '/r4']);
   });
 
+  it('leaves out a rule whose actions another rule the game plays runs, and names a run that loops back', () => {
+    const run = (id: string) => ({ kind: 'runRuleActions', rule: id });
+    const rows = ruleRows([
+      rule('r1', { actions: [run('r2'), run('r3')] }),
+      rule('r2', { active: false, actions: [{ kind: 'loseMatch', seat: 0 }] }),
+      rule('r3', { active: false, actions: [run('r4')] }),
+      rule('r4', { active: false, actions: [run('r3')] }),
+      rule('r5', { skip: true, actions: [run('r6')] }),
+      rule('r6', { active: false, actions: [{ kind: 'loseMatch', seat: 0 }] }),
+    ]).filter((row) => row.check === 'rules.neverSwitchedOn' || row.check === 'rules.runsInLoop');
+    // r1 reaches the r3-r4 loop without closing it; a skipped rule runs nothing.
+    expect(rows.map((row) => [row.check, row.to])).toEqual([
+      ['rules.runsInLoop', { kind: 'rule', rule: 'r3', line: { list: 'actions', index: 0 } }],
+      ['rules.runsInLoop', { kind: 'rule', rule: 'r4', line: { list: 'actions', index: 0 } }],
+      ['rules.neverSwitchedOn', { kind: 'rule', rule: 'r6' }],
+    ]);
+  });
+
   it('names a rule that waits for any of no conditions, and a pause that paces nothing', () => {
     const seen = { kind: 'seatDefeated', seat: 0 };
     const pause = { kind: 'timePassed', seconds: 60 };

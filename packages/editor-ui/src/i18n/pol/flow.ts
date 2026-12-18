@@ -46,7 +46,13 @@ export const flow = {
   follow: 'Potem…',
   followTip: 'Nowa reguła, którą ta włączy',
   linkTip: 'Przeciągnij na regułę, by je powiązać',
-  links: { on: 'włącza', off: 'wyłącza', shown: 'pokazuje jako cel', waits: 'czeka na' },
+  links: {
+    on: 'włącza',
+    runs: 'wykonuje akcje',
+    off: 'wyłącza',
+    shown: 'pokazuje jako cel',
+    waits: 'czeka na',
+  },
   linksLabel: 'Powiązanie',
   removeLink: 'Usuń powiązanie ({key})',
   relinkTip: 'Przeciągnij na inną regułę, by przepiąć powiązanie',
@@ -82,6 +88,7 @@ export const flow = {
   },
   stubs: {
     on: { out: 'włącza {rules}', in: 'włącza ją {rules}' },
+    runs: { out: 'wykonuje akcje {rules}', in: 'jej akcje wykonuje {rules}' },
     off: { out: 'wyłącza {rules}', in: 'wyłącza ją {rules}' },
     shown: { out: 'pokazuje w celach {rules}', in: 'pokazuje ją w celach {rules}' },
     waits: { out: 'czeka na nią {rules}', in: 'czeka na {rules}' },
@@ -103,6 +110,18 @@ export const flow = {
     on: {
       out: plural('Włącza {count} regułę', 'Włącza {count} reguły', 'Włącza {count} reguł'),
       in: plural('Włącza ją {count} reguła', 'Włączają ją {count} reguły', 'Włącza ją {count} reguł'),
+    },
+    runs: {
+      out: plural(
+        'Wykonuje akcje {count} reguły',
+        'Wykonuje akcje {count} reguł',
+        'Wykonuje akcje {count} reguł',
+      ),
+      in: plural(
+        'Jej akcje wykonuje {count} reguła',
+        'Jej akcje wykonują {count} reguły',
+        'Jej akcje wykonuje {count} reguł',
+      ),
     },
     off: {
       out: plural('Wyłącza {count} regułę', 'Wyłącza {count} reguły', 'Wyłącza {count} reguł'),

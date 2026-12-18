@@ -51,7 +51,11 @@ export function createArrowLayer(shownTip: string): ArrowLayer {
   const defs = ARROW_KINDS.map(
     (kind) =>
       `<marker id="${ids}-${kind}" class="editor-flow__arrowhead" data-kind="${kind}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">${
-        kind === 'off' ? '<path d="M8 0v10" />' : '<path d="M0 0L10 5L0 10z" />'
+        kind === 'off'
+          ? '<path d="M8 0v10" />'
+          : kind === 'runs'
+            ? '<path d="M0 0L5 5L0 10zM5 0L10 5L5 10z" />'
+            : '<path d="M0 0L10 5L0 10z" />'
       }</marker>`,
   ).join('');
   const marks = element('div', 'editor-flow__marks');

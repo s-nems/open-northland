@@ -31,8 +31,8 @@ export interface ReadLinks {
   readonly tributeEnds: ReadonlyMap<RuleId, readonly TributeEnd[]>;
   readonly switchesItselfOn: ReadonlySet<RuleId>;
   readonly switchesItselfOff: ReadonlySet<RuleId>;
-  /** Per rule the game plays, the other rules its actions switch on. */
-  readonly switchesOn: ReadonlyMap<RuleId, readonly RuleId[]>;
+  /** Per rule the game plays, the other rules its actions bring into play: switch on or run the actions of. */
+  readonly bringsIn: ReadonlyMap<RuleId, readonly RuleId[]>;
   /** Per rule the game plays, the other rules its conditions ask after with `ruleHolds`. */
   readonly asks: ReadonlyMap<RuleId, readonly RuleId[]>;
 }
@@ -56,7 +56,7 @@ export function readLinks(
   };
   const switchesItselfOn = new Set<RuleId>();
   const switchesItselfOff = new Set<RuleId>();
-  const switchesOn = new Map<RuleId, RuleId[]>();
+  const bringsIn = new Map<RuleId, RuleId[]>();
   const asks = new Map<RuleId, RuleId[]>();
   const tributeEnds = new Map<RuleId, TributeEnd[]>();
 
@@ -70,7 +70,7 @@ export function readLinks(
         if (kind === 'off') switchesItselfOff.add(id);
         continue;
       }
-      if (!use.skipped && kind === 'on') listUnder(switchesOn, use.rule, id);
+      if (!use.skipped && (kind === 'on' || kind === 'runs')) listUnder(bringsIn, use.rule, id);
       if (!use.skipped && use.kind === ASK) listUnder(asks, use.rule, id);
       const [from, to] = kind === 'waits' ? [id, use.rule] : [use.rule, id];
       add({ from, to, kind, skipped: use.skipped });
@@ -98,7 +98,7 @@ export function readLinks(
       }
     }
   }
-  return { links, tributeEnds, switchesItselfOn, switchesItselfOff, switchesOn, asks };
+  return { links, tributeEnds, switchesItselfOn, switchesItselfOff, bringsIn, asks };
 }
 
 function listUnder<Value>(lists: Map<RuleId, Value[]>, key: RuleId, value: Value): void {

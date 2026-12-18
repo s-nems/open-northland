@@ -60,6 +60,7 @@ export const CHECKS = {
   'rules.signalUnheard': { severity: 'warning', reads: ['rules', 'seats'] },
   'rules.countUngroups': { severity: 'warning', reads: ['rules', 'units'] },
   'rules.readsItself': { severity: 'warning', reads: ['rules', 'units'] },
+  'rules.runsInLoop': { severity: 'warning', reads: ['rules', 'units'] },
   'rules.counterNeverChanges': { severity: 'warning', reads: ['rules', 'units'] },
   'rules.sharedOnlyMain': { severity: 'warning', reads: ['rules', 'units'] },
   'rules.movedWithinArea': { severity: 'warning', reads: ['rules', 'units'] },

@@ -519,6 +519,7 @@ export const rules = {
     links: 'Связи',
     linkKinds: {
       on: 'Включают его:',
+      runs: 'Выполняют его действия:',
       off: 'Выключают его:',
       shown: 'Показывают его в целях:',
       waits: 'Ждут его:',
@@ -929,6 +930,7 @@ export const rules = {
       },
       switchOnRule: 'включи правило {rule}',
       switchOffRule: 'выключи правило {rule}',
+      runRuleActions: 'выполни действия правила {rule}',
       winMatch: 'игрок {seat} побеждает',
       loseMatch: 'игрок {seat} проигрывает',
       unlockMap: 'разблокируй карту {map}',
@@ -1523,6 +1525,7 @@ export const rules = {
         removeFishInArea: 'рыба выловить пусто',
         removeObjectType: 'объект ландшафт дерево все тип вся карта очистить',
         switchOffRule: 'выключить остановить',
+        runRuleActions: 'выполнить вызвать действия процедура повторно',
         equipPeople: 'снарядить вооружить снаряжение экипировка доспех оружие зелье амулет мёд обувь',
         replacePeopleWeapon: 'оружие перевооружить улучшить заменить обменять лук меч копьё',
         setSeatLootless: 'добыча трофеи оставляют павшие смерть снаряжение',

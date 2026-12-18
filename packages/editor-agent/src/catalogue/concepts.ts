@@ -51,8 +51,9 @@ function concepts(checkSeconds: number): readonly Concept[] {
       facts: [
         'A rule that fires is switched off, runs its actions in order, and with repeat switches itself on again.',
         'switchOffRule stops a rule; ruleActive, ruleLastHeld and ruleHolds read another rule.',
+        "runRuleActions runs another rule's actions at once, in its own place, without judging that rule's conditions or switching it on or off; that rule's last action does not run where it switches that rule itself on, as its repeat does, and a run that leads back to a rule already running does nothing.",
       ],
-      terms: ['start', 'on', 'off', 'switch', 'activate'],
+      terms: ['start', 'on', 'off', 'switch', 'activate', 'run', 'runRuleActions'],
     },
     {
       name: 'counters',
@@ -154,8 +155,18 @@ function concepts(checkSeconds: number): readonly Concept[] {
       facts: [
         "The later rule's timePassed then counts from that switch-on.",
         "setRuleVisible shows the next objective in the mission book; its text is the rule's objective.",
+        'To share actions among rules, put them in one rule that is off at the start, and add runRuleActions naming it to each rule that needs them.',
       ],
-      terms: ['next', 'sequence', 'follow', 'objective', 'mission', 'switchOnRule'],
+      terms: [
+        'next',
+        'sequence',
+        'follow',
+        'objective',
+        'mission',
+        'switchOnRule',
+        'reuse',
+        'runRuleActions',
+      ],
     },
     {
       name: 'ending',

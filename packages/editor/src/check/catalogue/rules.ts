@@ -86,7 +86,8 @@ const ruleSubject = (subMap: SubMapId | null, rule: Rule) =>
  * wait for a group to be gone that nothing fills, a tribute opened without a price after it, in its rule
  * or another, which counts as paid at once, a signal for a seat whose computer plan does not wait for
  * it, which the game drops, a count that takes what it counts out of the groups the seat's placed
- * units of that kind are in, a rule waiting for itself to hold, which never fires, a move out of an
+ * units of that kind are in, a rule waiting for itself to hold, which never fires, a run of a rule's
+ * actions that leads back to its own rule, where the runs stop, a move out of an
  * area to a point within its range, which moves nobody, a condition on a counter no rule sets or
  * changes and no option starts, a shared counter no sub-map names, and on a map listed for multiplayer a journey
  * to another map. A rule „Pomiń w grze” plays as nothing and is no trap.
@@ -103,6 +104,7 @@ export function ruleTraps(indexOf: (scope: MapScopeModel) => ScriptIndex): Check
       'rules.signalUnheard',
       'rules.countUngroups',
       'rules.readsItself',
+      'rules.runsInLoop',
       'rules.counterNeverChanges',
       'rules.sharedOnlyMain',
       'rules.movedWithinArea',
@@ -122,6 +124,7 @@ type LineCheck =
   | 'rules.signalUnheard'
   | 'rules.countUngroups'
   | 'rules.readsItself'
+  | 'rules.runsInLoop'
   | 'rules.counterNeverChanges'
   | 'rules.sharedOnlyMain'
   | 'rules.movedWithinArea'
@@ -138,6 +141,7 @@ function trapsIn(
   const filled = filledGroups(script);
   const grouped = groupedUnitKeys(script.units);
   const pricing = pricingRules(script);
+  const runs = actionRuns(script);
   // Only the main map starts a network game.
   const networked = subMap === null && listedForMultiplayer(model.meta.listing.types);
   const findings: Finding[] = [];
@@ -174,6 +178,8 @@ function trapsIn(
       if (takesFromGroups(line, grouped)) atLine('rules.countUngroups');
       if (line.kind === 'ruleHolds' && line.rule === rule.id && undecidedBySelf(rule))
         atLine('rules.readsItself');
+      if (line.kind === 'runRuleActions' && line.rule !== null && leadsTo(runs, line.rule, rule.id))
+        atLine('rules.runsInLoop');
       if (
         line.kind === 'counterIs' &&
         line.counter !== null &&
@@ -192,6 +198,32 @@ function trapsIn(
     });
   }
   return findings;
+}
+
+/** Per rule the game plays, the rules whose actions its `runRuleActions` lines run. */
+function actionRuns(script: ScriptDocument): ReadonlyMap<RuleId, readonly RuleId[]> {
+  const runs = new Map<RuleId, RuleId[]>();
+  for (const rule of rulesOf(script)) {
+    if (rule.skip === true) continue;
+    const named = rule.actions.flatMap((line) =>
+      line.kind === 'runRuleActions' && line.rule !== null ? [line.rule] : [],
+    );
+    if (named.length > 0) runs.set(rule.id, named);
+  }
+  return runs;
+}
+
+/** Whether running rule `from`'s actions reaches rule `to`'s, through the rules they run. */
+function leadsTo(runs: ReadonlyMap<RuleId, readonly RuleId[]>, from: RuleId, to: RuleId): boolean {
+  const seen = new Set<RuleId>();
+  const open = [from];
+  for (let next = open.pop(); next !== undefined; next = open.pop()) {
+    if (next === to) return true;
+    if (seen.has(next)) continue;
+    seen.add(next);
+    open.push(...(runs.get(next) ?? []));
+  }
+  return false;
 }
 
 /** Whether a rule that reads itself can never fire: the game cannot judge that condition, which leaves

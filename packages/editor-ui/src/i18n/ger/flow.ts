@@ -45,7 +45,13 @@ export const flow = {
   follow: 'Danach…',
   followTip: 'Neue Regel, die von dieser eingeschaltet wird',
   linkTip: 'Auf eine Regel ziehen, um sie zu verknüpfen',
-  links: { on: 'schaltet ein', off: 'schaltet aus', shown: 'zeigt als Ziel', waits: 'wartet auf' },
+  links: {
+    on: 'schaltet ein',
+    runs: 'führt Aktionen aus',
+    off: 'schaltet aus',
+    shown: 'zeigt als Ziel',
+    waits: 'wartet auf',
+  },
   linksLabel: 'Verknüpfung',
   removeLink: 'Verknüpfung entfernen ({key})',
   relinkTip: 'Auf eine andere Regel ziehen, um die Verknüpfung umzuhängen',
@@ -77,6 +83,7 @@ export const flow = {
   },
   stubs: {
     on: { out: 'schaltet {rules} ein', in: 'eingeschaltet von {rules}' },
+    runs: { out: 'führt die Aktionen von {rules} aus', in: 'Aktionen ausgeführt von {rules}' },
     off: { out: 'schaltet {rules} aus', in: 'ausgeschaltet von {rules}' },
     shown: { out: 'zeigt {rules} als Ziel', in: 'als Ziel gezeigt von {rules}' },
     waits: { out: '{rules} wartet darauf', in: 'wartet auf {rules}' },
@@ -98,6 +105,10 @@ export const flow = {
     on: {
       out: plural('Schaltet {count} Regel ein', 'Schaltet {count} Regeln ein'),
       in: plural('{count} Regel schaltet sie ein', '{count} Regeln schalten sie ein'),
+    },
+    runs: {
+      out: plural('Führt die Aktionen von {count} Regel aus', 'Führt die Aktionen von {count} Regeln aus'),
+      in: plural('{count} Regel führt ihre Aktionen aus', '{count} Regeln führen ihre Aktionen aus'),
     },
     off: {
       out: plural('Schaltet {count} Regel aus', 'Schaltet {count} Regeln aus'),

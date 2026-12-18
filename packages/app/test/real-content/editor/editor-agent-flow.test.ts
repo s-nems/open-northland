@@ -18,7 +18,7 @@ describe.runIf(hasRealIr())('read_script flow on a converted campaign map', () =
       expect(sub.isError).toBe(false);
       expect(sub.text).toMatchInlineSnapshot(`
         "map "KOLOS Z RODOS " | scope s1 | rev 0 | map texts in pol
-        Each line: rule [state] trigger: its other actions -> what it chains (on: switches on, off: switches off, shows/hides: an objective). A rule indented under another is one it switches on.
+        Each line: rule [state] trigger: its other actions -> what it chains (on: switches on, runs actions of: runs that rule's actions in place, off: switches off, shows/hides: an objective). A rule indented under another is one it switches on or whose actions it runs.
         Sub-map s1: entered by main:r70 "SUB_Dungeon1"; its rules on at the start run on entry, and returnToMainMap goes back to main.
         On at the start (entry points):
         s1:r11 "Random_chests" [on] at start: dropChest

@@ -986,6 +986,10 @@
               "count": null
             },
             {
+              "kind": "runRuleActions",
+              "rule": null
+            },
+            {
               "kind": "showInfoCountdown",
               "seat": null,
               "infoLine": null,

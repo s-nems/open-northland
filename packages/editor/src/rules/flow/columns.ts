@@ -1,7 +1,7 @@
 import type { Rule, RuleId } from '@open-northland/map-format';
 
-/** How a rule comes into play: on at the start, switched on by a rule of the column before or by a
- *  computer plan's task, asked after (see `placeRules`), or never. */
+/** How a rule comes into play: on at the start, switched on or its actions run by a rule of the column
+ *  before, switched on by a computer plan's task, asked after (see `placeRules`), or never. */
 export type FlowEntry = 'start' | 'switched' | 'plan' | 'asked' | 'never';
 
 export interface Placement {
@@ -18,7 +18,7 @@ export interface Placements {
 
 /**
  * The column of each of `rules`: rules on at the start in column 0, then breadth first, each rule in the
- * column after the first rule that switches it on (`switchesOn`). A rule a computer plan's task switches
+ * column after the first rule that switches it on or runs its actions (`bringsIn`). A rule a computer plan's task switches
  * on (`byPlan`) and no rule of column 0 does sits in column 1: the plan runs from the start. A rule
  * without actions that a rule in play asks after (`asks`) sits in column 0: the game judges its
  * conditions at each question, whatever its switch. The rest never come into play and sit after the
@@ -27,7 +27,7 @@ export interface Placements {
  */
 export function placeRules(
   rules: readonly Rule[],
-  switchesOn: ReadonlyMap<RuleId, readonly RuleId[]>,
+  bringsIn: ReadonlyMap<RuleId, readonly RuleId[]>,
   asks: ReadonlyMap<RuleId, readonly RuleId[]>,
   byPlan: ReadonlySet<RuleId>,
 ): Placements {
@@ -40,7 +40,7 @@ export function placeRules(
   while (frontier.length > 0 || planned.length > 0) {
     const next: RuleId[] = [];
     for (const id of frontier) {
-      for (const target of switchesOn.get(id) ?? []) {
+      for (const target of bringsIn.get(id) ?? []) {
         if (placed.has(target)) continue;
         placed.set(target, { column: steps, entry: 'switched' });
         next.push(target);

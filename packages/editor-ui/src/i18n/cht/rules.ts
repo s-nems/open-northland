@@ -428,6 +428,7 @@ export const rules = {
     links: '關聯',
     linkKinds: {
       on: '啟用它的規則：',
+      runs: '執行它的動作的規則：',
       off: '關閉它的規則：',
       shown: '在目標中顯示它的規則：',
       waits: '等待它的規則：',
@@ -728,6 +729,7 @@ export const rules = {
       },
       switchOnRule: '啟用規則 {rule}',
       switchOffRule: '關閉規則 {rule}',
+      runRuleActions: '執行規則 {rule} 的動作',
       winMatch: '玩家 {seat} 獲勝',
       loseMatch: '玩家 {seat} 失敗',
       unlockMap: '解鎖地圖 {map}',
@@ -1270,6 +1272,7 @@ export const rules = {
         removeFishInArea: '魚 捕光 清空',
         removeObjectType: '物件 地貌 樹 全部 類型 整張地圖 清除',
         switchOffRule: '關閉 停止',
+        runRuleActions: '執行 呼叫 動作 複用',
         equipPeople: '裝備 武裝 盔甲 護甲 武器 藥水 護符 蜂蜜酒 鞋',
         replacePeopleWeapon: '武器 換裝 升級 替換 弓 劍 矛',
         setSeatLootless: '掉落 戰利品 陣亡 死亡 裝備',

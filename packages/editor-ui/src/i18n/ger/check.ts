@@ -222,6 +222,11 @@ export const check = {
         few: '{count} Regeln warten darauf, dass sie selbst gelten: Das Spiel kann sie nicht beurteilen, also lösen sie nie aus.',
         many: '{count} Regeln warten darauf, dass sie selbst gelten: Das Spiel kann sie nicht beurteilen, also lösen sie nie aus.',
       },
+      runsInLoop: {
+        one: '{count} Aktion führt die Aktionen einer Regel aus, die zu ihrer eigenen Regel zurückführt: Die Ausführung bricht dort ab, wo sie zu einer Regel zurückkommt, deren Aktionen schon laufen.',
+        few: '{count} Aktionen führen die Aktionen von Regeln aus, die zu ihren eigenen Regeln zurückführen: Die Ausführung bricht dort ab, wo sie zu einer Regel zurückkommt, deren Aktionen schon laufen.',
+        many: '{count} Aktionen führen die Aktionen von Regeln aus, die zu ihren eigenen Regeln zurückführen: Die Ausführung bricht dort ab, wo sie zu einer Regel zurückkommt, deren Aktionen schon laufen.',
+      },
       counterNeverChanges: {
         one: '{count} Bedingung vergleicht einen Zähler, den keine Regel setzt oder ändert: Ihre Antwort ändert sich nie.',
         few: '{count} Bedingungen vergleichen einen Zähler, den keine Regel setzt oder ändert: Ihre Antwort ändert sich nie.',

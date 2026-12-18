@@ -17,6 +17,7 @@
 /* The window's head shares the palette: a pressed toggle takes the colour of the links „wyłączenia” draws. */
 .on-hud :is(.editor-flow-window, .editor-flow, .editor-flow__legend) {
   --editor-flow-on: var(--bronze-hi);
+  --editor-flow-runs: #6fd6c4;
   --editor-flow-off: #e88a76;
   --editor-flow-shown: #8fc3e8;
   --editor-flow-waits: #d4d9cf;
@@ -37,6 +38,9 @@
 }
 .on-hud :is(.editor-flow, .editor-flow__legend) [data-kind="on"] {
   --editor-flow-kind: var(--editor-flow-on);
+}
+.on-hud :is(.editor-flow, .editor-flow__legend) [data-kind="runs"] {
+  --editor-flow-kind: var(--editor-flow-runs);
 }
 .on-hud :is(.editor-flow, .editor-flow__legend) [data-kind="off"] {
   --editor-flow-kind: var(--editor-flow-off);

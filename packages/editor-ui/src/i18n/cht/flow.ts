@@ -41,7 +41,7 @@ export const flow = {
   follow: '然後…',
   followTip: '由這條規則開啟的新規則',
   linkTip: '拖到另一條規則上以連接',
-  links: { on: '開啟', off: '關閉', shown: '顯示為目標', waits: '等待' },
+  links: { on: '開啟', runs: '執行動作', off: '關閉', shown: '顯示為目標', waits: '等待' },
   linksLabel: '連接',
   removeLink: '刪除連接（{key}）',
   relinkTip: '拖到另一條規則上以改接連接',
@@ -73,6 +73,7 @@ export const flow = {
   },
   stubs: {
     on: { out: '開啟 {rules}', in: '被 {rules} 開啟' },
+    runs: { out: '執行 {rules} 的動作', in: '被 {rules} 執行動作' },
     off: { out: '關閉 {rules}', in: '被 {rules} 關閉' },
     shown: { out: '將 {rules} 顯示為目標', in: '被 {rules} 顯示為目標' },
     waits: { out: '{rules} 等待它', in: '等待 {rules}' },
@@ -92,6 +93,10 @@ export const flow = {
   },
   hubTips: {
     on: { out: plural('開啟 {count} 條規則'), in: plural('{count} 條規則開啟它') },
+    runs: {
+      out: plural('執行 {count} 條規則的動作'),
+      in: plural('{count} 條規則執行它的動作'),
+    },
     off: { out: plural('關閉 {count} 條規則'), in: plural('{count} 條規則關閉它') },
     shown: { out: plural('在目標中顯示 {count} 條規則'), in: plural('{count} 條規則在目標中顯示它') },
     waits: { out: plural('{count} 條規則等待它'), in: plural('等待 {count} 條規則') },

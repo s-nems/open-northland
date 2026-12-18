@@ -215,6 +215,11 @@ export const check = {
         few: '{count} regole aspettano di valere esse stesse: il gioco non può giudicarle, quindi non scattano mai.',
         many: '{count} regole aspettano di valere esse stesse: il gioco non può giudicarle, quindi non scattano mai.',
       },
+      runsInLoop: {
+        one: "{count} azione esegue le azioni di una regola che riporta alla sua stessa regola: l'esecuzione si interrompe dove torna a una regola le cui azioni sono già in corso.",
+        few: "{count} azioni eseguono le azioni di regole che riportano alle loro stesse regole: l'esecuzione si interrompe dove torna a una regola le cui azioni sono già in corso.",
+        many: "{count} azioni eseguono le azioni di regole che riportano alle loro stesse regole: l'esecuzione si interrompe dove torna a una regola le cui azioni sono già in corso.",
+      },
       counterNeverChanges: {
         one: '{count} condizione confronta un contatore che nessuna regola imposta o cambia: la risposta non cambierà mai.',
         few: '{count} condizioni confrontano un contatore che nessuna regola imposta o cambia: la risposta non cambierà mai.',
