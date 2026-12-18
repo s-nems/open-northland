@@ -8,11 +8,13 @@ import {
   isBuilding,
   type SnapshotEntity,
   storageCapacityFactorOf,
+  storeSharedWithOf,
 } from '@open-northland/world/game/snapshot/index';
+import { pickableSeat } from '@open-northland/world/game/viewer-seat';
 import { healthBar, pct } from '../details-panel/model/bars.js';
 import { constructionBillRows, stockRows } from '../details-panel/model/building-materials.js';
 import type { BuildingDef, BuildingStockContext } from '../details-panel/model/context.js';
-import type { BuildingHoverModel, HoverCardRow } from './model.js';
+import type { BuildingHoverModel, HoverCardRow, HoverOwner } from './model.js';
 import { foreignOwner, type HoverOwnerContext } from './owner.js';
 
 /**
@@ -21,7 +23,7 @@ import { foreignOwner, type HoverOwnerContext } from './owner.js';
  * line per good it holds, sorted by the localized good name; goods at zero are left out. A site's lines
  * additionally carry what the bill still needs, which the original leaves to its own window. Owner rules:
  * every building shows its health, whoever reads it; another seat's building, ally or enemy, also names
- * its owner and keeps its goods and bill to itself.
+ * its owner and keeps its goods and bill to itself, but for a storehouse its owner opened to the viewer.
  */
 
 export interface BuildingHoverContext extends BuildingStockContext, HoverOwnerContext {}
@@ -37,7 +39,10 @@ export function buildingHoverModel(
   const typeId = buildingTypeOf(ent);
   const def = buildingDef(ctx, typeId);
   const site = ent.components.UnderConstruction !== undefined;
-  const owner = foreignOwner(ent, ctx);
+  const foreign = foreignOwner(ent, ctx);
+  const seat = pickableSeat(ctx.viewer);
+  const sharesStore = foreign !== null && seat !== null && (storeSharedWithOf(ent) & (1 << seat)) !== 0;
+  const owner: HoverOwner | null = sharesStore ? { ...foreign, sharesStore } : foreign;
   return {
     kind: 'building',
     entityId,
@@ -46,7 +51,7 @@ export function buildingHoverModel(
     owner,
     health: healthBar(ent),
     rows:
-      owner !== null
+      owner !== null && !sharesStore
         ? []
         : sortByLabel(
             site

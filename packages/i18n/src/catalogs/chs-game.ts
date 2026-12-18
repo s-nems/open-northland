@@ -1153,6 +1153,12 @@ export const chsGame = {
       allowed: '{good} · 所有民居均允许使用 · 点击：禁止',
       forbidden: '{good} · 所有民居均禁止使用 · 点击：允许',
       policyForeign: '规则由所有者设定',
+      sharing: '与盟友共享',
+      sharingTooltip:
+        '盟友的人可以像使用自己的仓库一样从这座仓库取货和存货。\n货物仍归你所有，你的库存下限和容量照常生效。\n任何一方不再是朋友时，共享即结束。',
+      sharingOn: '已与 {player} 共享 · 点击：停止共享',
+      sharingOff: '未与 {player} 共享 · 点击：共享',
+      sharedWithYou: '已与你共享',
       minimum: '最低库存',
       minimumTooltip: '所有仓库合计。\n低于此数量时无人取用。\n不足时，仓库、水井和蜂房的搬运工优先运来。',
       minimumPick: '点击列表中的物资以设置其最低库存或优先',
@@ -2252,6 +2258,21 @@ export const chsGame = {
         tooFewLivestock:
           '{building}：生产已停止，只有一头牲畜：{good}。畜牧师只用一对成年牲畜繁殖。派侦察兵去野生动物那里再收服一头，畜牧师会把它带回来。',
         unknown: '{building}：生产已停止。选中该工坊，其面板会显示原因。',
+      },
+    },
+    storeSharing: {
+      short: {
+        opened: '仓库已共享',
+        closed: '共享结束',
+        openedToYou: '仓库已对你开放',
+        closedToYou: '仓库已对你关闭',
+      },
+      full: {
+        opened: '你已将这座仓库（{building}）开放给 {player}。对方的人现在可以从中取货和存货。',
+        closed: '这座仓库（{building}）不再与 {player} 共享。',
+        openedToYou:
+          '{player} 向你开放了一座仓库（{building}）。你的人现在可以像使用自己的仓库一样从中取货和存货。',
+        closedToYou: '{player} 的仓库（{building}）不再对你开放。',
       },
     },
     workerRefused: {

@@ -304,7 +304,7 @@ export class SiteSupplyReach {
     if (spots !== null) {
       const stores = new Set<Entity>();
       const nodes: number[] = [];
-      const filed = band.filedOnSide(owner);
+      const filed = band.filedUsableBy(owner);
       for (let i = 0; i < filed.length; i += FILED_STRIDE) {
         const x = filed[i + 1] as number;
         const y = filed[i + 2] as number;

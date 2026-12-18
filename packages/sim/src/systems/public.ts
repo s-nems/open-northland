@@ -444,6 +444,7 @@ export { HERO_BEHAVIOUR } from './spawn/settlers.js';
 // What a placed person may hold from the start and be, which the map format's names list for its check.
 export { mayStartWith, mayTakeOwnBody } from './spawn/start-equipment.js';
 export {
+  buildingRowIsShareableStore,
   buildingRowKeepsPriority,
   isYardHeap,
   MAX_GROUND_STACK,

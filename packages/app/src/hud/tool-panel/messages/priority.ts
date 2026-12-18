@@ -55,6 +55,7 @@ const NOTABLE: readonly UserMessageTypeName[] = [
   'explorationFinished',
   'workerRefused',
   'tradeRefused',
+  'storeSharing',
   'peaceRefused',
   'assistantSwitchOff',
 ];

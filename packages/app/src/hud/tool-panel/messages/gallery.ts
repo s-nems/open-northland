@@ -232,6 +232,10 @@ export function galleryMessages(
       }
       continue;
     }
+    if (name === 'storeSharing') {
+      if (house !== undefined) raiser.storeSharing(house, seat.player, 'openedToYou');
+      continue;
+    }
     if (name === 'workerRefused') {
       // A full workplace is the one reason that names no trade the seat may not know yet.
       const e = nextPerson(people);

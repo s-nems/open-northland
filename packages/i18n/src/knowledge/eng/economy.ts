@@ -543,6 +543,12 @@ export const ECONOMY: ArticleGroup = {
           p: 'That goes for food too: if all your food fits inside the minimum, nobody eats it from the store. A priority store gets only what is above the minimum from another store.',
         },
         {
+          h: 'Sharing with allies',
+        },
+        {
+          p: "In a warehouse's panel you can open it to a player you are friendly with both ways: [[article:diplomacy|Diplomacy]]. Their people then take goods from it and bring goods to it as to a warehouse of their own. The goods stay yours, and your storage minimum and the warehouse's capacity still hold. Sharing ends when either of you stops being friendly, and does not come back by itself. Headquarters cannot be shared, and a computer player is never offered.",
+        },
+        {
           h: 'Cart',
         },
         {

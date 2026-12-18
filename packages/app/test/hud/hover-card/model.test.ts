@@ -161,6 +161,24 @@ describe('building hover card model', () => {
     expect(watched?.rows).toEqual([{ goodId: 'stone', label: 'Kamień', amount: 1 }]);
   });
 
+  it('lists the store of a storehouse its owner opened to the viewer, and of no other player', () => {
+    const shared = { Owner: { player: OTHER_PLAYER }, ...stockpile([[GOOD_WOOD, 4]]) };
+    const snapshot = snapshotOf([
+      buildingEntity(6, BUILDING_WAREHOUSE_00, {
+        components: { ...shared, StoreSharing: { by: OTHER_PLAYER, players: 1 << HUMAN_PLAYER } },
+      }),
+      buildingEntity(7, BUILDING_WAREHOUSE_00, {
+        components: { ...shared, StoreSharing: { by: OTHER_PLAYER, players: 1 << (OTHER_PLAYER + 1) } },
+      }),
+    ]);
+
+    const open = buildingHoverModel(snapshot, 6, hoverCtx());
+
+    expect(open?.owner?.sharesStore).toBe(true);
+    expect(open?.rows.map((row) => row.amount)).toEqual([4]);
+    expect(buildingHoverModel(snapshot, 7, hoverCtx())?.rows).toEqual([]);
+  });
+
   it("lists the store of an ownerless building, which is nobody else's", () => {
     const ownerless = buildingEntity(10, BUILDING_WAREHOUSE_00, { components: stockpile([[GOOD_WOOD, 3]]) });
     const { Owner: _owner, ...components } = ownerless.components;

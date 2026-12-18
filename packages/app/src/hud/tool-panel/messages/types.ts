@@ -22,7 +22,7 @@ import type { MessageText } from './text.js';
  * `peaceRefused` of a walk, drive or placement it held back. `assistantSwitchOff` reminds the player of an
  * assistant switch that is off while it has something to do; the original's switches start off without a
  * word. `familyMovedOut` tells of a family that left a home whose furniture no longer houses it, a rule of
- * this game's own.
+ * this game's own, as is `storeSharing`: a storehouse opened to an ally or closed to them again.
  */
 export const USER_MESSAGE_TYPE = {
   lostWithoutSignposts: 0x03,
@@ -72,6 +72,7 @@ export const USER_MESSAGE_TYPE = {
   peaceRefused: 0x8b,
   assistantSwitchOff: 0x8c,
   familyMovedOut: 0x8d,
+  storeSharing: 0x8e,
 } as const;
 
 export type UserMessageTypeName = keyof typeof USER_MESSAGE_TYPE;
@@ -86,6 +87,10 @@ export type NoticeKind = 'newSoldier' | 'adultMan' | 'adultWoman';
 
 /** Whether a notice kind still raises, per the player's settings; asked as a note of it is due. */
 export type NoticeFilter = (kind: NoticeKind) => boolean;
+
+/** What a `storeSharing` note reports: the viewer's own storehouse opened to an ally or closed to them,
+ *  or an ally's storehouse opened to the viewer or closed to it. */
+export type StoreSharingChange = 'opened' | 'closed' | 'openedToYou' | 'closedToYou';
 
 /** What an order the peace refused would have done: send someone there, or build there. */
 export type PeaceRefusedOrder = Extract<SimEvent, { kind: 'peaceRefused' }>['what'];
@@ -202,6 +207,9 @@ export interface PendingMessage {
   /** A refused worker order's workplace and reason, part of the identity: a refusal at another building
    *  or for another reason is news, not a repeat. */
   readonly refusal?: { readonly building: number; readonly reason: WorkerRefusalReason };
+  /** A sharing note's other player and what changed, part of the identity: a storehouse opened to two
+   *  allies raises two notes. */
+  readonly sharing?: { readonly other: number; readonly change: StoreSharingChange };
   /** A stance note's new stance, part of the identity: a later stance replaces the seat's earlier note. */
   readonly stance?: DiplomacyState;
   /** An attack note's area so far; not part of the identity, since every new hit updates it. */

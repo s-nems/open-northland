@@ -38,6 +38,13 @@ export { liftStorePriority, markStorePriority } from './priority.js';
 export { recipeTablesOf } from './recipe-cost.js';
 export { heapReach, type SeatStock } from './seat-stock.js';
 export { catchUpSeatStock, seatStockOf, stockAtBuildings } from './seat-stock-ledger.js';
+export {
+  buildingRowIsShareableStore,
+  canShareStoreWith,
+  isShareableStoreType,
+  setStoreShared,
+  storeSharingSystem,
+} from './sharing.js';
 export { collectSupplyTally, type SupplyTally } from './supply-tally.js';
 export {
   buildingProduces,

@@ -716,6 +716,20 @@ export type UnitOrderCommand =
     }
   | {
       /**
+       * Open one of `player`'s finished storehouses to the ally `other`, or close it to them. While it
+       * is open, `other`'s people fetch from it and deliver into it as into a storehouse of their own;
+       * its stock, minimums and capacities stay `player`'s. Opening needs `friend` held both ways and a
+       * human `other`; the headquarters is never shared. The sim closes it again when the friendship
+       * ends or the store changes hands.
+       */
+      readonly kind: 'setStoreSharing';
+      readonly player: number;
+      readonly building: Entity;
+      readonly other: number;
+      readonly shared: boolean;
+    }
+  | {
+      /**
        * Mark or unmark one owned construction site as prioritized: builders work a marked site before
        * every unmarked one, whatever the sites' standing. Only a building site takes the mark, so a
        * wall segment, a road site and a standing building refuse.

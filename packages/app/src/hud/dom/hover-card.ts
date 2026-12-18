@@ -200,7 +200,9 @@ export function createHoverCard(deps: HoverCardDeps): HoverCard {
   /** The owner's name and, when the game tells one, the viewer's stance toward it. */
   const ownerLine = (seat: HoverOwner): string => {
     const name = playerLabel(deps.uiString, seat.player, seat.name);
-    return seat.stance === null ? name : `${name} · ${diplomacyStanceText(deps.uiString, seat.stance)}`;
+    const words =
+      seat.stance === null ? name : `${name} · ${diplomacyStanceText(deps.uiString, seat.stance)}`;
+    return seat.sharesStore === true ? `${words} · ${messages().hud.buildingPanel.sharedWithYou}` : words;
   };
 
   /** True when the card's words or lines changed, so its box is measured again. */

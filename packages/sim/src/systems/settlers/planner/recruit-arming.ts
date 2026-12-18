@@ -11,8 +11,8 @@ import {
   Equipment,
   EquipOrder,
   MoveGoal,
+  mayUseStore,
   ownerOf,
-  ownersCompatible,
   PickupClaim,
   Position,
   playerGoodList,
@@ -277,7 +277,7 @@ export function reachableStock(
     return known;
   };
   const lends = (store: Entity, good: number): boolean => {
-    if (!ownersCompatible(player, ownerOf(world, store))) return false;
+    if (!mayUseStore(world, player, store)) return false;
     if (!reached(store)) return false;
     walls ??= buildingBlockedCells(world, ctx, terrain);
     return (

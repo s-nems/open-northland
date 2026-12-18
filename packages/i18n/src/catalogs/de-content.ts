@@ -880,6 +880,11 @@ export const deContent = {
       summary:
         'Ein Lager gibt Langschwertern, großen Heiltränken, Met und einem Amulett Vorrang: seine drei Träger, einer mit Handkarren, holen sie aus dem Hauptquartier, das Holz bleibt liegen.',
     },
+    'store-sharing': {
+      title: 'Lager teilen',
+      summary:
+        'Zwei Verbündete öffnen einander ein Lager: Dein Soldat holt Met aus dem Lager des Verbündeten und dessen Soldat einen Heiltrank aus deinem, während das Lager, das du für dich behältst, unberührt bleibt.',
+    },
     warehouse: {
       title: 'Lagerlogistik',
       summary: 'Träger sammeln herumliegende Waren ein, bis jedes Lagerhaus voll ist.',

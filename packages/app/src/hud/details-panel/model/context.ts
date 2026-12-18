@@ -128,6 +128,17 @@ export interface UnitPanelModelContext {
     | undefined;
   /** The viewer seat's stance toward another owner, for a foreign person's owner line. */
   readonly diplomacyStance?: ((owner: number) => DiplomacyStance) | undefined;
+  /** The players the viewer's seat may open a storehouse to (the sim's `canShareStoreWith`): the humans
+   *  it has met and holds `friend` with both ways. Absent offers no sharing. */
+  readonly storeSharingPartners?: (() => readonly StoreSharingPartner[]) | undefined;
+}
+
+/** An ally a storehouse may be opened to, as its panel names them. */
+export interface StoreSharingPartner {
+  readonly player: number;
+  readonly name: string;
+  /** The team swatch, a CSS colour. */
+  readonly colour: string;
 }
 
 export type DiplomacyStance = 'friend' | 'neutral' | 'enemy';

@@ -5,7 +5,7 @@ import type { PanelBar } from '../details-panel/model/bars.js';
  * What the cursor card says about the thing under it. A settler, a building, a vehicle and another seat's
  * wall share one card: a title, one line under it, and the good rows only a store or a hold fills. A
  * building, a wall and a vehicle show their health; another seat's thing also names its owner and keeps
- * its goods to itself.
+ * its goods to itself, but for a storehouse its owner opened to the viewer.
  */
 
 /** The seat another seat's building or person belongs to. */
@@ -17,6 +17,8 @@ export interface HoverOwner {
   readonly stance: DiplomacyState | null;
   /** The team swatch as a CSS colour. */
   readonly colour: string;
+  /** Set on a storehouse its owner opened to the viewer, whose card then lists its store. */
+  readonly sharesStore?: true;
 }
 
 /** One good line: a unit the building holds, or a material line of a site's bill. */

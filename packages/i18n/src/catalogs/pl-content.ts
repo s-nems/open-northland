@@ -872,6 +872,11 @@ export const plContent = {
       summary:
         'Magazyn ma priorytet na długie miecze, duże mikstury lecznicze, miód pitny i amulet: trzech jego tragarzy, jeden z wózkiem, przenosi je z kwatery głównej, a drewno zostaje na miejscu.',
     },
+    'store-sharing': {
+      title: 'Udostępnianie magazynu',
+      summary:
+        'Dwaj sojusznicy udostępniają sobie magazyny: twój żołnierz bierze miód pitny z magazynu sojusznika, a jego żołnierz miksturę leczniczą z twojego. Magazyn, którego nie udostępniasz, zostaje nietknięty.',
+    },
     warehouse: {
       title: 'Logistyka magazynu',
       summary: 'Tragarze zbierają luźne towary, dopóki magazyn nie osiągnie pojemności.',

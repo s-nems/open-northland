@@ -56,6 +56,7 @@ import { atomicSystem } from './settlers/atomics/system.js';
 import { plannerSystem } from './settlers/planner/system.js';
 import { signpostLinksSystem } from './signposts/links.js';
 import { gossipSystem } from './social/index.js';
+import { storeSharingSystem } from './stores/index.js';
 import { traderTakesUpCartSystem, tradeVoyageSystem } from './trade/index.js';
 import { hullFireSystem } from './vehicles/hull-fire.js';
 import {
@@ -84,6 +85,9 @@ export const SYSTEM_ORDER: readonly ScheduledSystem[] = [
   // Directly after the commands that enable it, and at the head of the tick, so a mission judges the
   // settled world the previous tick's cleanup left behind.
   { name: 'mission', system: missionSystem },
+  // After the orders and script results that change a stance or hand a store over, so nobody plans this
+  // tick against a storehouse that closed to them.
+  { name: 'storeSharing', system: storeSharingSystem },
   // Before each discovery pass, so a settler of a newly fielded tribe discovers for its seat at once.
   { name: 'tribeUnlockAfterMissions', system: tribeUnlockSystem },
   // After the commands and script results that spawn, retrain, educate or permit, so the gates the

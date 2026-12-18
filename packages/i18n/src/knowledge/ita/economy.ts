@@ -553,6 +553,12 @@ export const ECONOMY: ArticleGroup = {
           p: 'Questo vale anche per il cibo: se tutto il tuo cibo rientra nel minimo, nessuno lo mangia dal magazzino. Un magazzino con priorità riceve da un altro magazzino solo quello che supera il minimo.',
         },
         {
+          h: 'Condivisione con gli alleati',
+        },
+        {
+          p: 'Nel pannello di un magazzino puoi aprirlo a un giocatore con cui siete amichevoli a vicenda: [[article:diplomacy|Diplomazia]]. La sua gente allora vi prende merci e ve ne porta come in un magazzino proprio. Le merci restano tue, e valgono ancora la tua scorta minima e la capacità del magazzino. La condivisione finisce quando uno di voi smette di essere amichevole, e non torna da sola. Il Quartier generale non si può condividere, e un giocatore del computer non viene mai proposto.',
+        },
+        {
           h: 'Carretto',
         },
         {

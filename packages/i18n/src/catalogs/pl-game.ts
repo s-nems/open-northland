@@ -1165,6 +1165,12 @@ export const plGame = {
       allowed: '{good} · dozwolone we wszystkich domach · kliknij: zabroń',
       forbidden: '{good} · zabronione we wszystkich domach · kliknij: pozwól',
       policyForeign: 'Zasady ustala właściciel',
+      sharing: 'Udostępnij sojusznikom',
+      sharingTooltip:
+        'Ludzie sojusznika pobierają z tego magazynu i odkładają do niego jak do własnego.\nTowary pozostają twoje, a twoje minimum w magazynach i pojemności nadal obowiązują.\nUdostępnienie kończy się, gdy któryś z was przestaje być przyjacielem.',
+      sharingOn: 'Udostępniony graczowi {player} · kliknij: zakończ',
+      sharingOff: 'Nieudostępniony graczowi {player} · kliknij: udostępnij',
+      sharedWithYou: 'udostępniony tobie',
       minimum: 'Minimum w magazynach',
       minimumTooltip:
         'Suma we wszystkich magazynach.\nNikt nie bierze towaru poniżej tej ilości.\nGdy brakuje, tragarze magazynów, studni i pasiek najpierw go dowożą.',
@@ -2297,6 +2303,22 @@ export const plGame = {
         tooFewLivestock:
           '{building}: produkcja stoi, jest tylko jedno zwierzę: {good}. Hodowca rozmnaża tylko parę dorosłych zwierząt. Wyślij zwiadowcę do dzikich zwierząt, by zajął drugie, a hodowca sam je sprowadzi.',
         unknown: '{building}: produkcja stoi. Zaznacz warsztat: jego panel pokaże przyczynę.',
+      },
+    },
+    storeSharing: {
+      short: {
+        opened: 'Udostępniono',
+        closed: 'Cofnięto dostęp',
+        openedToYou: 'Masz dostęp',
+        closedToYou: 'Dostęp zamknięty',
+      },
+      full: {
+        opened:
+          'Ten magazyn ({building}) jest teraz udostępniony graczowi {player}. Jego ludzie mogą z niego pobierać i do niego odkładać.',
+        closed: 'Ten magazyn ({building}) nie jest już udostępniony graczowi {player}.',
+        openedToYou:
+          '{player} udostępnia ci magazyn ({building}). Twoi ludzie mogą z niego pobierać i do niego odkładać jak do własnego.',
+        closedToYou: 'Magazyn gracza {player} ({building}) nie jest już dla ciebie otwarty.',
       },
     },
     workerRefused: {

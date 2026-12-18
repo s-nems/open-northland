@@ -47,6 +47,7 @@ function partsFor(name: UserMessageTypeName, female: boolean): MessageTextParts 
     training: { course: 'school', profession: 'Młynarz' },
     stall: 'noInputSource',
     refusal: { reason: 'experience', building: 'Młyn', profession: 'Młynarz' },
+    sharing: { change: 'openedToYou', building: 'Magazyn' },
     ...(name === 'familyBlocked'
       ? { family: { wait: 'livesApart', partner: { name: 'Olaf', jobLabel: 'Zwiadowca', female: false } } }
       : {}),
@@ -74,6 +75,8 @@ function shortLines(copy: NoticeCopy): Map<string, Set<string>> {
     lines.set(`stall:${reason}`, new Set([line]));
   for (const [reason, line] of Object.entries(copy.workerRefused.short))
     lines.set(`refusal:${reason}`, new Set([line]));
+  for (const [change, line] of Object.entries(copy.storeSharing.short))
+    lines.set(`sharing:${change}`, new Set([line]));
   return lines;
 }
 

@@ -1,5 +1,5 @@
 import type { ContentSet } from '@open-northland/data';
-import { ownerOf, ownersCompatible, Position, Stockpile } from '../../components/index.js';
+import { mayUseStore, Position, Stockpile } from '../../components/index.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
@@ -88,7 +88,7 @@ export class ExternalFoodIndex {
     if (roomy.length === 0) return null;
     // The area test goes before the stock read: on islands most of a side's stores stand on other land.
     const usable = (e: Entity, only: number | undefined): boolean =>
-      ownersCompatible(owner, ownerOf(this.world, e)) &&
+      mayUseStore(this.world, owner, e) &&
       this.inArea(e, from, gate) &&
       this.liftableFood(e, roomy, only) !== null &&
       !pileUnderEnemyTowers(this.world, this.ctx, owner, e) &&

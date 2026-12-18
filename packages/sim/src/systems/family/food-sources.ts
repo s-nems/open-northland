@@ -5,6 +5,8 @@ import {
   ownerOf,
   Position,
   Stockpile,
+  StoreSharing,
+  storeSharedWith,
   UnderConstruction,
   Upgrading,
 } from '../../components/index.js';
@@ -30,6 +32,8 @@ interface SourceNode {
   readonly hx: number;
   readonly hy: number;
   readonly owner: number | undefined;
+  /** Bitmask of the allies the store is open to. */
+  readonly sharedWith: number;
   /** Whether the store is an animal farm holding a unit of {@link MEAT_GOOD_ID}. */
   readonly farmMeat: boolean;
 }
@@ -53,19 +57,19 @@ export class FoodSources {
     this.captures = new JournaledCaptures<SourceNode>(
       world,
       {
-        membership: [Stockpile, Position, Building, Upgrading, UnderConstruction, Owner],
-        values: [Stockpile, Building, Upgrading, Owner],
+        membership: [Stockpile, Position, Building, Upgrading, UnderConstruction, Owner, StoreSharing],
+        values: [Stockpile, Building, Upgrading, Owner, StoreSharing],
       },
       () => world.canonicalQuery(Stockpile, Position),
       {
         capture: (e) => (isFoodSource(world, content, e) ? sourceNode(world, content, e) : null),
         apply: (e, node) => {
-          this.sides.insert(e, node.owner);
+          this.sides.insert(e, node.owner, node.sharedWith);
           if (node.farmMeat) this.farmMeat.insert(e, node.owner);
           this.nodeBuckets.insert(e, node.hx, node.hy);
         },
         withdraw: (e, node) => {
-          this.sides.remove(e, node.owner);
+          this.sides.remove(e, node.owner, node.sharedWith);
           if (node.farmMeat) this.farmMeat.remove(e, node.owner);
           this.nodeBuckets.remove(e, node.hx, node.hy);
         },
@@ -139,7 +143,13 @@ export function foodSourcesOf(world: World, content: ContentSet): FoodSources {
 
 function sourceNode(world: World, content: ContentSet, e: Entity): SourceNode {
   const { hx, hy } = anchorNode(world, e);
-  return { hx, hy, owner: ownerOf(world, e), farmMeat: holdsFarmMeat(world, content, e) };
+  return {
+    hx,
+    hy,
+    owner: ownerOf(world, e),
+    sharedWith: storeSharedWith(world, e),
+    farmMeat: holdsFarmMeat(world, content, e),
+  };
 }
 
 function anchorNode(world: World, e: Entity): { readonly hx: number; readonly hy: number } {

@@ -468,6 +468,25 @@ describe('user messages from sim events', () => {
     ]);
   });
 
+  it('tells both sides of a storehouse opened to an ally or closed again, and nobody else', () => {
+    const snap = snapshot(50, [
+      { id: 10, player: LOCAL, kind: 'building' },
+      { id: 11, player: ENEMY, kind: 'building' },
+    ]);
+    const out = run(
+      [
+        { kind: 'storeSharingChanged', entity: e(10), owner: LOCAL, other: ENEMY, shared: true },
+        { kind: 'storeSharingChanged', entity: e(11), owner: ENEMY, other: LOCAL, shared: false },
+        { kind: 'storeSharingChanged', entity: e(11), owner: ENEMY, other: ENEMY + 1, shared: true },
+      ],
+      snap,
+    );
+    expect(out.map((m) => [m.type, m.subject?.entity, m.sharing])).toEqual([
+      [USER_MESSAGE_TYPE.storeSharing, 10, { other: ENEMY, change: 'opened' }],
+      [USER_MESSAGE_TYPE.storeSharing, 11, { other: ENEMY, change: 'closedToYou' }],
+    ]);
+  });
+
   it("notes this seat's workshop worker that found nowhere for its vehicle site, by reason", () => {
     const snap = snapshot(50, [
       { id: 1, player: LOCAL, kind: 'person' },

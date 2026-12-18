@@ -382,6 +382,14 @@ export function messagesFromEvents(
         if (e !== undefined) raiser.settler(USER_MESSAGE_TYPE.noOneToMarry, e);
         break;
       }
+      case 'storeSharingChanged': {
+        const store = entityById(snapshot, ev.entity);
+        if (store === undefined) break;
+        if (ev.owner === localPlayer) raiser.storeSharing(store, ev.other, ev.shared ? 'opened' : 'closed');
+        else if (ev.other === localPlayer)
+          raiser.storeSharing(store, ev.owner, ev.shared ? 'openedToYou' : 'closedToYou');
+        break;
+      }
       case 'familyMovedOut': {
         if (ev.player !== localPlayer) break;
         const e = ownedPerson(ev.entity);

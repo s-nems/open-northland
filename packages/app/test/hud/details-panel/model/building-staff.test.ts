@@ -10,6 +10,7 @@ import {
   BUILDING_JOINERY,
   BUILDING_MILL,
   BUILDING_SHIP_SMALL_YARD,
+  BUILDING_WAREHOUSE_00,
   BUILDING_WATCHTOWER,
   BUILDING_WELL,
   GOOD_BOW_SHORT,
@@ -635,6 +636,33 @@ describe('building panel orders and alerts', () => {
     expect(buildingModel([buildingEntity(1, BUILDING_MILL)], 1).storageMinimum).toBeNull();
     const foreign = buildingEntity(1, BUILDING_HEADQUARTERS, { components: { Owner: { player: 1 } } });
     expect(buildingModel([foreign], 1).storageMinimum).toBeNull();
+  });
+
+  it('offers an own storehouse to the allies, never the headquarters, and shows an opened one its shelves', () => {
+    const ally = { player: 1, name: 'Olaf', colour: '#c00' };
+    const ctx = { ...sandboxCtx(), storeSharingPartners: () => [ally] };
+    const open = { StoreSharing: { by: HUMAN_PLAYER, players: 1 << ally.player } };
+    const own = [
+      buildingEntity(1, BUILDING_WAREHOUSE_00, { components: open }),
+      buildingEntity(2, BUILDING_WAREHOUSE_00),
+      buildingEntity(3, BUILDING_HEADQUARTERS),
+    ];
+    expect(buildingModel(own, 1, ctx).sharing?.partners).toEqual([{ ...ally, shared: true }]);
+    expect(buildingModel(own, 2, ctx).sharing?.partners).toEqual([{ ...ally, shared: false }]);
+    expect(buildingModel(own, 3, ctx).sharing).toBeNull();
+    expect(buildingModel(own, 2).sharing).toBeNull();
+
+    const theirs = { Owner: { player: ally.player }, Stockpile: { amounts: [[GOOD_WOOD, 4]] } };
+    const lent = { ...theirs, StoreSharing: { by: ally.player, players: 1 << HUMAN_PLAYER } };
+    const foreign = [
+      buildingEntity(1, BUILDING_WAREHOUSE_00, { components: lent }),
+      buildingEntity(2, BUILDING_WAREHOUSE_00, { components: theirs }),
+    ];
+    const wood = (model: { stock: readonly { goodType: number; amount: number }[] }) =>
+      model.stock.find((row) => row.goodType === GOOD_WOOD)?.amount;
+    expect(wood(buildingModel(foreign, 1))).toBe(4);
+    expect(buildingModel(foreign, 2).stock).toEqual([]);
+    expect(buildingModel(foreign, 1).sharing).toBeNull();
   });
 
   it('names the type without its tier and counts the tier up its upgrade chain', () => {

@@ -30,6 +30,7 @@ import {
   staffOf,
   storageCapacityFactorOf,
   storePriorityGoodsOf,
+  storeSharedWithOf,
 } from '@open-northland/world/game/snapshot/index';
 import { ownedByAnotherSeat, pickableSeat } from '@open-northland/world/game/viewer-seat';
 import { pct } from './bars.js';
@@ -54,6 +55,7 @@ import {
   goodLabel,
   playedJobIn,
   type SettlerWorkStatus,
+  type StoreSharingPartner,
   type UnitPanelModelContext,
 } from './context.js';
 import type { SeatControl } from './settler-household.js';
@@ -198,7 +200,16 @@ export interface BuildingPanelModel {
   readonly homeQuality: HomeQualityModel | null;
   readonly storageMinimum: StorageMinimumModel | null;
   readonly storePriority: StorePriorityModel | null;
+  /** An own finished storehouse's allies, each open or closed; null with nobody to share it with. */
+  readonly sharing: StoreSharingModel | null;
   readonly offers: readonly BuildingOfferModel[];
+}
+
+/** The allies an own storehouse may be opened to. */
+export interface StoreSharingModel {
+  readonly building: number;
+  readonly player: number;
+  readonly partners: readonly (StoreSharingPartner & { readonly shared: boolean })[];
 }
 
 /** Composite index keys: an owner times the span, plus a type or look id under it. */
@@ -385,6 +396,24 @@ function storePriority(
   };
 }
 
+function storeSharing(
+  ctx: UnitPanelModelContext,
+  def: BuildingDef,
+  ent: SnapshotEntity,
+): StoreSharingModel | null {
+  const player = ownerPlayerOf(ent);
+  if (player === undefined || player !== ctx.viewer?.seat()) return null;
+  if (!systems.buildingRowIsShareableStore(def)) return null;
+  const partners = ctx.storeSharingPartners?.() ?? [];
+  if (partners.length === 0) return null;
+  const open = storeSharedWithOf(ent);
+  return {
+    building: ent.id,
+    player,
+    partners: partners.map((partner) => ({ ...partner, shared: (open & (1 << partner.player)) !== 0 })),
+  };
+}
+
 /** The trade Workers looks for: a store's traders, else the house's own craft,
  *  one with a free seat first. The carriers and gatherers (collectors) a workshop keeps are never it. */
 function hireJob(def: BuildingDef | undefined, staff: BuildingStaffModel | null): number | null {
@@ -559,6 +588,8 @@ export function buildingPanelModel(
   const owner = ownerPlayerOf(ent);
   const seat = ctx.viewer === undefined ? null : pickableSeat(ctx.viewer);
   const foreign = ownedByAnotherSeat(owner, seat);
+  // An ally's storehouse opened to the viewer shows its shelves, which the viewer's people use.
+  const sharedWithViewer = foreign && seat !== null && (storeSharedWithOf(ent) & (1 << seat)) !== 0;
   const builtPct = pct(num(b.built));
   const site = ent.components.UnderConstruction !== undefined;
   const finished = !site && builtPct >= 100;
@@ -586,8 +617,15 @@ export function buildingPanelModel(
   });
   const level = num(b.level) ?? 0;
   const { name, title, tier } = buildingTitleAndTier(ctx, ent);
-  const stock =
-    foreign || site
+  const stock = sharedWithViewer
+    ? stockRows(
+        ctx,
+        def,
+        storageCapacityFactorOf(snapshot),
+        ent.components.Stockpile,
+        ent.components.ProductionBonus,
+      )
+    : foreign || site
       ? []
       : markedStock(
           ctx,
@@ -603,7 +641,12 @@ export function buildingPanelModel(
           ),
         );
   const meta = foreign
-    ? foreignOwnerLine(ctx, owner, tribeId)
+    ? [
+        foreignOwnerLine(ctx, owner, tribeId),
+        sharedWithViewer ? messages().hud.buildingPanel.sharedWithYou : null,
+      ]
+        .filter((line) => line !== null)
+        .join(' · ')
     : ownsSeveralTribes(ctx, snapshot, owner) && tribeId !== undefined
       ? tribeName(tribeId, contentTribeName(ctx, tribeId))
       : null;
@@ -634,6 +677,7 @@ export function buildingPanelModel(
     storageMinimum:
       foreign || def === undefined || !finished ? null : storageMinimum(ctx, snapshot, def, ent),
     storePriority: foreign || def === undefined || !finished ? null : storePriority(ctx, def, ent),
+    sharing: foreign || def === undefined || !finished ? null : storeSharing(ctx, def, ent),
     offers: (ctx.tradeOffersAt?.(ent.id) ?? []).map((offer) => ({
       give: offerSide(ctx, offer.giveAmount, offer.giveGood),
       take: offerSide(ctx, offer.takeAmount, offer.takeGood),

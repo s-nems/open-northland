@@ -1,11 +1,15 @@
 import {
   Building,
+  MAX_PLAYERS,
   Owner,
   ownerOf,
   Palisade,
   Position,
   Stockpile,
+  StoreSharing,
   sameSideAs,
+  storeSharedWith,
+  usableStoreFor,
 } from '../../../components/index.js';
 import { contentIndex } from '../../../core/content-index.js';
 import { insertSortedById, removeSortedById } from '../../../core/sorted-id.js';
@@ -129,11 +133,17 @@ function collectFiled(e: Entity, x: number, y: number): void {
   filedUsed += FILED_STRIDE;
 }
 
+type FiledMemo = Map<number, { readonly revision: number; readonly filed: Int32Array }>;
+
 /** The side key of an unowned candidate; a player's key is its slot. */
 const NEUTRAL_SIDE = -1;
+/** The owner keys one sharing mask spans: the neutral side and every player slot. */
+const OWNER_SIDE_KEYS = MAX_PLAYERS + 1;
 
+/** A candidate's side: its owner, and for a shared storehouse the allies it is open to, so every member
+ *  of a side answers an `onSide` filter alike. */
 function sideKeyOf(world: World, e: Entity): number {
-  return ownerOf(world, e) ?? NEUTRAL_SIDE;
+  return (ownerOf(world, e) ?? NEUTRAL_SIDE) + storeSharedWith(world, e) * OWNER_SIDE_KEYS;
 }
 
 /**
@@ -167,9 +177,11 @@ export class InteractionCellIndex {
   private sides: Map<number, CandidateSet> | null = null;
   /** The side each candidate is filed under while {@link sides} is kept. */
   private readonly sideOf = new Map<Entity, number>();
-  /** The Owner membership and value-write generations {@link sides} is current to. */
+  /** The Owner and StoreSharing membership and value-write generations {@link sides} is current to. */
   private ownerMembership = 0;
   private ownerValues = 0;
+  private sharingMembership = 0;
+  private sharingValues = 0;
   private readonly refileSide = (e: Entity): void => {
     const filed = this.sideOf.get(e);
     if (filed === undefined || filed === sideKeyOf(this.world, e)) return;
@@ -184,7 +196,9 @@ export class InteractionCellIndex {
   private readonly verdictScratch: Verdicts<unknown>[] = [];
   private verdictDepth = 0;
   /** {@link filedOnSide} per owner, with the revision it was read at. */
-  private readonly sideFiled = new Map<number, { readonly revision: number; readonly filed: Int32Array }>();
+  private readonly sideFiled: FiledMemo = new Map();
+  /** {@link filedUsableBy} per owner, likewise. */
+  private readonly usableFiled: FiledMemo = new Map();
   /** Greatest Manhattan offset (half-cell nodes) of a loose candidate's interaction cell from its own
    *  node: a free neighbour, or the work cell of a resource standing on the same node. */
   private readonly slack: number;
@@ -281,10 +295,19 @@ export class InteractionCellIndex {
    *  and filed node in {@link FILED_STRIDE} slots, for a caller that tests many areas against them. Kept
    *  until the candidates or their sides change: the array is the memo itself, read it and never write it. */
   filedOnSide(owner: number): Int32Array {
+    return this.filedWhere(this.sideFiled, owner, sameSideAs(this.world, owner));
+  }
+
+  /** {@link filedOnSide} for an index of stores, with the storehouses allies opened to `owner`
+   *  ({@link usableStoreFor}). */
+  filedUsableBy(owner: number): Int32Array {
+    return this.filedWhere(this.usableFiled, owner, usableStoreFor(this.world, owner));
+  }
+
+  private filedWhere(memo: FiledMemo, owner: number, onSide: (e: Entity) => boolean): Int32Array {
     const sides = this.syncSides();
-    const held = this.sideFiled.get(owner);
+    const held = memo.get(owner);
     if (held !== undefined && held.revision === this.revision) return held.filed;
-    const onSide = sameSideAs(this.world, owner);
     const { terrain } = this;
     filedUsed = 0;
     const visit = (set: CandidateSet): void => {
@@ -305,7 +328,7 @@ export class InteractionCellIndex {
       if (member !== undefined && onSide(member)) visit(set);
     });
     const filed = filedScratch.slice(0, filedUsed);
-    this.sideFiled.set(owner, { revision: this.revision, filed });
+    memo.set(owner, { revision: this.revision, filed });
     return filed;
   }
 
@@ -339,13 +362,19 @@ export class InteractionCellIndex {
         }
       }
     }
-    for (const [owner, held] of [...this.sideFiled]) {
-      if (held.revision !== this.revision) continue;
-      this.sideFiled.delete(owner);
-      const reread = this.filedOnSide(owner);
-      this.sideFiled.set(owner, held);
-      const same = reread.length === held.filed.length && reread.every((v, i) => v === held.filed[i]);
-      if (!same) out.push(`side read of owner ${owner} is stale`);
+    const reads: readonly [FiledMemo, (owner: number) => Int32Array][] = [
+      [this.sideFiled, (owner) => this.filedOnSide(owner)],
+      [this.usableFiled, (owner) => this.filedUsableBy(owner)],
+    ];
+    for (const [memo, read] of reads) {
+      for (const [owner, held] of [...memo]) {
+        if (held.revision !== this.revision) continue;
+        memo.delete(owner);
+        const reread = read(owner);
+        memo.set(owner, held);
+        const same = reread.length === held.filed.length && reread.every((v, i) => v === held.filed[i]);
+        if (!same) out.push(`side read of owner ${owner} is stale`);
+      }
     }
     return out;
   }
@@ -367,7 +396,8 @@ export class InteractionCellIndex {
     /** Rejects cells this seeker's own routes just failed on. `here` is exempt; never bounds the sweep. */
     avoid?: (cell: NodeId) => boolean,
     /** Rejects a candidate owned by another player. It must read nothing but the candidate's
-     *  {@link Owner}, as {@link sameSideAs} does: a search asks it once per owner side. */
+     *  {@link Owner} and {@link StoreSharing}, as {@link sameSideAs} and {@link usableStoreFor} do: a
+     *  search asks it once per side. */
     onSide?: (e: Entity) => boolean,
   ): NearestByCell<P> | null {
     const sets = this.setsOn(onSide);
@@ -490,22 +520,34 @@ export class InteractionCellIndex {
     return admitted.length === sides.size ? this.allSets : admitted;
   }
 
-  /** {@link sides}, split on first use and caught up to the Owner writes since. */
+  /** {@link sides}, split on first use and caught up to the Owner and StoreSharing writes since. */
   private syncSides(): Map<number, CandidateSet> {
     const { world } = this;
     const membership = world.componentGeneration(Owner);
     const values = world.componentValueGeneration(Owner);
-    if (this.sides !== null && membership === this.ownerMembership && values === this.ownerValues) {
+    const sharingMembership = world.componentGeneration(StoreSharing);
+    const sharingValues = world.componentValueGeneration(StoreSharing);
+    if (
+      this.sides !== null &&
+      membership === this.ownerMembership &&
+      values === this.ownerValues &&
+      sharingMembership === this.sharingMembership &&
+      sharingValues === this.sharingValues
+    ) {
       return this.sides;
     }
     let sides = this.sides;
     const replayed =
       sides !== null &&
       world.replayMembershipSince(Owner, this.ownerMembership, this.refileSide) &&
-      world.replayValueWritesSince(Owner, this.ownerValues, this.refileSide);
+      world.replayValueWritesSince(Owner, this.ownerValues, this.refileSide) &&
+      world.replayMembershipSince(StoreSharing, this.sharingMembership, this.refileSide) &&
+      world.replayValueWritesSince(StoreSharing, this.sharingValues, this.refileSide);
     if (sides === null || !replayed) {
       world.journalMembership(Owner);
       world.journalValueWrites(Owner);
+      world.journalMembership(StoreSharing);
+      world.journalValueWrites(StoreSharing);
       sides = new Map();
       this.sides = sides;
       this.revision++;
@@ -515,6 +557,8 @@ export class InteractionCellIndex {
     }
     this.ownerMembership = membership;
     this.ownerValues = values;
+    this.sharingMembership = sharingMembership;
+    this.sharingValues = sharingValues;
     return sides;
   }
 

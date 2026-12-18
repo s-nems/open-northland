@@ -3,7 +3,7 @@ import {
   Building,
   CargoRun,
   Rider,
-  sameSideAs,
+  usableStoreFor,
   Vehicle,
   VehicleStock,
   type VehicleStockLine,
@@ -195,7 +195,7 @@ function nearestStorageFor(plan: PlannerContext, goodType: number, door: NodeId)
       accept,
       plan.limit ?? undefined,
       unreachableGoalVeto(world, ctx, e),
-      sameSideAs(world, plan.owner),
+      usableStoreFor(world, plan.owner),
     );
   return hit?.entity ?? null;
 }
@@ -256,7 +256,7 @@ function nearestCargoSource(
   const { world, ctx, terrain, entity: e, here, targets } = plan;
   const avoid = unreachableGoalVeto(world, ctx, e);
   const gate = plan.limit ?? undefined;
-  const onSide = sameSideAs(world, plan.owner);
+  const onSide = usableStoreFor(world, plan.owner);
   // The original's search is a pathfinder flood from the door, so only the door's continent yields.
   const continent = terrain.componentOf(door);
   const reachable = (e2: Entity): boolean =>

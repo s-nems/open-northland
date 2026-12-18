@@ -38,7 +38,11 @@ import type { Tile } from '@open-northland/world-view/picking';
 import type { PresentationPack } from '@open-northland/world-view/presentation-pack';
 import type { Application } from 'pixi.js';
 import type { PortraitBox, UnitPanelModelContext } from '../../hud/details-panel/index.js';
-import type { DiplomacyStance, SettlerWorkStatus } from '../../hud/details-panel/model/index.js';
+import type {
+  DiplomacyStance,
+  SettlerWorkStatus,
+  StoreSharingPartner,
+} from '../../hud/details-panel/model/index.js';
 import type { BuildingPanelWindows } from '../../hud/dom/building-panel/actions.js';
 import type { CentralWindows } from '../../hud/dom/trade-window/window.js';
 import type { FigureFrames } from '../../hud/figures/figure-frames.js';
@@ -219,6 +223,8 @@ export interface UnitControlsOptions {
   readonly workStatus?: (entity: number) => SettlerWorkStatus | undefined;
   /** The viewer seat's stance toward another owner, for a foreign person's owner line. */
   readonly diplomacyStance?: (owner: number) => DiplomacyStance;
+  /** The allies the viewer's seat may open a storehouse to; absent offers no sharing. */
+  readonly storeSharingPartners?: () => readonly StoreSharingPartner[];
   /** The roster's authored seat name, for another seat's house card and an observer's chest label; absent
    *  numbers the seat. */
   readonly seatNameOf?: (player: number) => string | undefined;

@@ -66,6 +66,7 @@ import {
   adminCommand,
   type Command,
   type Entity,
+  entitiesWith,
   type Paper,
   type PlayerCommand,
   playerCommand,
@@ -192,6 +193,7 @@ import {
   entityAnchor,
   memoBySnapshot,
   messageTargetAnchor,
+  storeSharingPartners,
   templeAuraRadius,
   windTrailGoods,
 } from '../projections/index.js';
@@ -772,6 +774,22 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         observer: viewer.wholeMap(),
         ...(deps.relationFlags !== undefined ? { relationFlags: deps.relationFlags } : {}),
       });
+    const sharingPartners = memoBySnapshot(
+      (snapshot: WorldSnapshot) =>
+        storeSharingPartners(diplomacyView, {
+          localPlayer: viewerPlayer(),
+          rosterPlayers: deps.rosterPlayers ?? [],
+          observer: viewer.wholeMap(),
+          isMachineSeat: (player) =>
+            entitiesWith(snapshot, 'AiControl').some(
+              (carrier) => (carrier.components.AiControl as { player?: unknown }).player === player,
+            ),
+          ...(deps.relationFlags !== undefined ? { relationFlags: deps.relationFlags } : {}),
+          ...(deps.seatNameOf !== undefined ? { seatNameOf: deps.seatNameOf } : {}),
+          ...(deps.playerColourOf !== undefined ? { playerColourOf: deps.playerColourOf } : {}),
+        }),
+      () => viewer.version(),
+    );
     // The unit controls mount after the panel and the minimap, so a note's Select and a minimap order
     // reach them through these slots.
     let selectEntity: ((id: number) => void) | null = null;
@@ -1479,6 +1497,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       },
       workStatus: answers.workStatus,
       diplomacyStance: (owner) => host.diplomacyStance(viewerPlayer(), owner),
+      storeSharingPartners: () => sharingPartners(host.snapshot()),
       ...(deps.seatNameOf !== undefined ? { seatNameOf: deps.seatNameOf } : {}),
     });
     controlGroupMembers = controls.controlGroupMembers;

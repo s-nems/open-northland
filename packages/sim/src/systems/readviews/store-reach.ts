@@ -1,4 +1,4 @@
-import { ownerOf, ownersCompatible, Position, sameSideAs } from '../../components/index.js';
+import { mayUseStore, ownerOf, Position, usableStoreFor } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { nodeOfPosition } from '../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
@@ -90,7 +90,7 @@ export function inputReach(
   const gate = goodsSearchGate(world, ctx.content, terrain, owner, door, limit);
   const band = heldBands(world, ctx, terrain).supplying(goodType);
   band.sync();
-  const onSide = sameSideAs(world, owner);
+  const onSide = usableStoreFor(world, owner);
   const qualifies = (keep: (e: Entity) => boolean) => (e: Entity) => (keep(e) ? QUALIFIES : null);
   // Ranked by distance: the answer read is only whether one lends.
   if (band.index.nearest(here, door, qualifies(lends), gate, undefined, onSide) !== null) return 'inReach';
@@ -124,7 +124,7 @@ function reachAmong(
   let ownSide = false;
   for (const store of stores) {
     // Another side's stores never count, so they cannot use up the cap before the worker's own are seen.
-    if (!ownersCompatible(owner, ownerOf(world, store))) continue;
+    if (!mayUseStore(world, owner, store)) continue;
     if (examined++ >= MAX_DIAGNOSTIC_STORES) return 'undecided';
     if (reaches === null || reaches(store)) return 'inReach';
     ownSide = true;

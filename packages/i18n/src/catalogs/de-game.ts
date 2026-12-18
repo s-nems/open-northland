@@ -1265,6 +1265,12 @@ export const deGame = {
       allowed: '{good} · in allen Wohnhäusern erlaubt · Klicken: verbieten',
       forbidden: '{good} · in allen Wohnhäusern verboten · Klicken: erlauben',
       policyForeign: 'Der Besitzer legt die Regeln fest',
+      sharing: 'Mit Verbündeten teilen',
+      sharingTooltip:
+        'Die Leute eines Verbündeten holen aus diesem Lager und liefern hinein wie in ihr eigenes.\nDie Waren bleiben deine, dein Lagerminimum und deine Kapazitäten gelten weiter.\nDas Teilen endet, sobald einer von euch kein Freund mehr ist.',
+      sharingOn: 'Mit {player} geteilt · Klick: beenden',
+      sharingOff: 'Nicht mit {player} geteilt · Klick: teilen',
+      sharedWithYou: 'mit dir geteilt',
       minimum: 'Lagerminimum',
       minimumTooltip:
         'Summe über alle Lager.\nDarunter nimmt niemand die Ware heraus.\nFehlt etwas, bringen die Träger von Lagern, Brunnen und Bienenstöcken sie zuerst.',
@@ -2468,6 +2474,22 @@ export const deGame = {
           '{building}: Die Produktion steht still, es gibt nur ein Tier: {good}. Der Viehzüchter braucht ein ausgewachsenes Paar zur Zucht. Schicke einen Kundschafter zu wilden Tieren, um ein weiteres zu beanspruchen. Der Viehzüchter holt es dann ab.',
         unknown:
           '{building}: Die Produktion steht still. Wähle die Werkstatt aus: Ihr Fenster zeigt den Grund.',
+      },
+    },
+    storeSharing: {
+      short: {
+        opened: 'Lager geteilt',
+        closed: 'Teilen beendet',
+        openedToYou: 'Lager offen',
+        closedToYou: 'Lager zu',
+      },
+      full: {
+        opened:
+          'Du hast dieses Lager ({building}) für {player} geöffnet. Dessen Leute dürfen nun daraus holen und hineinliefern.',
+        closed: 'Dieses Lager ({building}) wird nicht mehr mit {player} geteilt.',
+        openedToYou:
+          '{player} hat dir ein Lager ({building}) geöffnet. Deine Leute dürfen nun daraus holen und hineinliefern wie in ein eigenes.',
+        closedToYou: 'Das Lager von {player} ({building}) steht dir nicht mehr offen.',
       },
     },
     workerRefused: {

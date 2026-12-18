@@ -1,11 +1,13 @@
 import type { ContentSet } from '@open-northland/data';
 import {
   Building,
+  mayUseStore,
   Owner,
   ownerOf,
-  ownersCompatible,
   Position,
   Stockpile,
+  StoreSharing,
+  storeSharedWith,
   UnderConstruction,
   Upgrading,
 } from '../../components/index.js';
@@ -55,7 +57,7 @@ export class ExternalQualityIndex {
     const walk = rank === undefined ? undefined : rankWalk(rank);
     const here = this.terrain?.nodeAtClamped(from.hx, from.hy);
     const accept = (store: Entity): boolean => {
-      if (!ownersCompatible(owner, ownerOf(this.world, store))) return false;
+      if (!mayUseStore(this.world, owner, store)) return false;
       // The cheap bound first: most of a side's stores lie out of her area.
       const { terrain } = this;
       if (
@@ -172,6 +174,8 @@ function isQualitySource(world: World, content: ContentSet, e: Entity): boolean 
 /** A quality source's owner, captured so a withdrawal finds its side after the store is gone. */
 interface SourceSide {
   readonly owner: number | undefined;
+  /** Bitmask of the allies the store is open to. */
+  readonly sharedWith: number;
 }
 
 /** One world's quality sources in ascending id, kept across ticks and caught up by {@link qualitySources}. */
@@ -191,18 +195,21 @@ class QualitySources {
     this.captures = new JournaledCaptures<SourceSide>(
       world,
       {
-        membership: [Stockpile, Position, Building, Upgrading, UnderConstruction, Owner],
-        values: [Stockpile, Building, Upgrading, Owner],
+        membership: [Stockpile, Position, Building, Upgrading, UnderConstruction, Owner, StoreSharing],
+        values: [Stockpile, Building, Upgrading, Owner, StoreSharing],
       },
       () => world.canonicalQuery(Stockpile, Position),
       {
-        capture: (e) => (isQualitySource(world, content, e) ? { owner: ownerOf(world, e) } : null),
+        capture: (e) =>
+          isQualitySource(world, content, e)
+            ? { owner: ownerOf(world, e), sharedWith: storeSharedWith(world, e) }
+            : null,
         apply: (e, side) => {
-          this.sides.insert(e, side.owner);
+          this.sides.insert(e, side.owner, side.sharedWith);
           this.shared = null;
         },
         withdraw: (e, side) => {
-          this.sides.remove(e, side.owner);
+          this.sides.remove(e, side.owner, side.sharedWith);
           this.shared = null;
         },
         clear: () => {

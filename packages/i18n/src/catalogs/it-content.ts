@@ -883,6 +883,11 @@ export const itContent = {
       summary:
         "Un magazzino segna come prioritari spade lunghe, pozioni di guarigione grandi, idromele e un amuleto: i suoi tre facchini, uno con un carretto a mano, li portano dal quartier generale mentre il legno resta dov'è.",
     },
+    'store-sharing': {
+      title: 'Condivisione del magazzino',
+      summary:
+        "Due alleati si aprono a vicenda un magazzino: il tuo soldato prende idromele dal magazzino dell'alleato e il suo soldato una pozione curativa dal tuo, mentre il magazzino che tieni per te resta intatto.",
+    },
     warehouse: {
       title: 'Logistica del magazzino',
       summary:

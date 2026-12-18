@@ -138,7 +138,8 @@ function identityKey(m: PendingMessage): string {
       ? ''
       : m.technologies.map((technology) => `${technology.kind}:${technology.typeId}`).join(',');
   const refusal = m.refusal === undefined ? '' : `${m.refusal.building}:${m.refusal.reason}`;
-  return `${m.type}|${subjectKey(m.subject, m.about)}|${m.goodType ?? ''}|${m.jobType ?? ''}|${technologies}|${m.familyWait ?? ''}|${stance}|${refusal}`;
+  const sharing = m.sharing === undefined ? '' : `${m.sharing.other}:${m.sharing.change}`;
+  return `${m.type}|${subjectKey(m.subject, m.about)}|${m.goodType ?? ''}|${m.jobType ?? ''}|${technologies}|${m.familyWait ?? ''}|${stance}|${refusal}|${sharing}`;
 }
 
 /** The facts outside the identity a standing note's text reads: a state note's good, since its identity

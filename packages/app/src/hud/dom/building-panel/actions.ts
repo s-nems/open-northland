@@ -31,6 +31,8 @@ export interface BuildingPanelActions {
   readonly setStorageMinimum: (player: number, goodType: number, amount: number) => void;
   /** Mark or unmark `goodType` as priority in `building`, whose porters then fetch it. */
   readonly setStorePriority: (building: number, goodType: number, priority: boolean) => void;
+  /** Open the storehouse `building` to the ally `other`, or close it to them. */
+  readonly setStoreSharing: (building: number, other: number, shared: boolean) => void;
   /** Mark or unmark the construction site `building` for the builders to work first. */
   readonly setConstructionPriority: (building: number, prioritized: boolean) => void;
   /** Light the temple `building`'s holy fire, or put it out. */

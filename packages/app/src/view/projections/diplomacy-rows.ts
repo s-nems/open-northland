@@ -1,7 +1,9 @@
-import { teamSwatch } from '@open-northland/client-shell/accessibility/team-colour';
+import { teamSwatch, teamSwatchHex } from '@open-northland/client-shell/accessibility/team-colour';
 import type { MapRelationFlag } from '@open-northland/data';
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { DiplomacyState, OpenTribute, TradeOffer } from '@open-northland/sim';
 import type { SessionHost } from '@open-northland/world/session/index';
+import type { StoreSharingPartner } from '../../hud/details-panel/model/index.js';
 import type { DiplomacyMapNation } from '../../hud/diplomacy-map/labels.js';
 import type {
   DeclarationBlock,
@@ -102,6 +104,31 @@ export function diplomacyMetSeats(
     player,
     towardYou: sim.diplomacyStance(player, opts.localPlayer),
   }));
+}
+
+/** The players the viewer may open a storehouse to, as the sim's `canShareStoreWith` rules: the listed
+ *  human seats holding `friend` both ways. A spectator shares nothing. */
+export function storeSharingPartners(
+  sim: Pick<DiplomacySimView, 'hasMetPlayer' | 'diplomacyStance'>,
+  opts: Pick<
+    DiplomacyRosterOptions,
+    'localPlayer' | 'rosterPlayers' | 'observer' | 'relationFlags' | 'seatNameOf' | 'playerColourOf'
+  > & { readonly isMachineSeat: (player: number) => boolean },
+): StoreSharingPartner[] {
+  if (opts.observer) return [];
+  const local = opts.localPlayer;
+  return listedPlayers(sim, opts)
+    .filter(
+      (player) =>
+        sim.diplomacyStance(local, player) === 'friend' &&
+        sim.diplomacyStance(player, local) === 'friend' &&
+        !opts.isMachineSeat(player),
+    )
+    .map((player) => ({
+      player,
+      name: opts.seatNameOf?.(player) ?? formatMessage(messages().hud.matchRankSeat, { n: player + 1 }),
+      colour: teamSwatchHex(opts.playerColourOf?.(player) ?? player),
+    }));
 }
 
 /** What the diplomacy map labels: the viewer's own nation and the players the window lists. A spectator

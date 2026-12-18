@@ -87,6 +87,7 @@ import { storageMinimumScene } from './economy/storage-minimum.js';
 import { storageMinimumPorterScene } from './economy/storage-minimum-porter.js';
 import { storePriorityScene } from './economy/store-priority.js';
 import { storeReachScene } from './economy/store-reach.js';
+import { storeSharingScene } from './economy/store-sharing.js';
 import { technologyScene } from './economy/technology.js';
 import { tradeScene } from './economy/trade.js';
 import { tradeBreadScene } from './economy/trade-bread.js';
@@ -270,6 +271,7 @@ export const SCENES: readonly SceneDefinition[] = [
   storageMinimumPorterScene,
   wellDrawersScene,
   storePriorityScene,
+  storeSharingScene,
   templeAuraScene,
   templeOilScene,
   idleWorkScene,

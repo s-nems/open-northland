@@ -1185,6 +1185,12 @@ export const enGame = {
       allowed: '{good} · allowed in every dwelling · click: prohibit',
       forbidden: '{good} · prohibited in every dwelling · click: allow',
       policyForeign: 'The owner sets the rules',
+      sharing: 'Share with allies',
+      sharingTooltip:
+        "An ally's people fetch from this storehouse and deliver into it as into their own.\nThe goods stay yours, and your storage minimum and capacities still apply.\nSharing ends when either of you stops being a friend.",
+      sharingOn: 'Shared with {player} · click: stop sharing',
+      sharingOff: 'Not shared with {player} · click: share',
+      sharedWithYou: 'shared with you',
       minimum: 'Storage minimum',
       minimumTooltip:
         'Total across all your storehouses.\nNobody takes the good below it.\nWhile short, carriers of storehouses, wells and hives bring it in first.',
@@ -2325,6 +2331,22 @@ export const enGame = {
         tooFewLivestock:
           '{building}: production has stopped, it has only one animal: {good}. The stock farmer breeds only from a grown pair. Send a scout to wild animals to claim another, and the stock farmer brings it in.',
         unknown: '{building}: production has stopped. Select the workshop: its panel shows why.',
+      },
+    },
+    storeSharing: {
+      short: {
+        opened: 'Store shared',
+        closed: 'Sharing ended',
+        openedToYou: 'Store opened',
+        closedToYou: 'Store closed',
+      },
+      full: {
+        opened:
+          'You opened this storehouse ({building}) to {player}. Their people may now fetch from it and deliver into it.',
+        closed: 'This storehouse ({building}) is no longer shared with {player}.',
+        openedToYou:
+          '{player} opened a storehouse ({building}) to you. Your people may now fetch from it and deliver into it as into your own.',
+        closedToYou: "{player}'s storehouse ({building}) is no longer open to you.",
       },
     },
     workerRefused: {

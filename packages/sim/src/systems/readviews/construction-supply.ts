@@ -1,4 +1,4 @@
-import { ownerOf, Position, Stockpile, UnderConstruction } from '../../components/index.js';
+import { mayUseStore, ownerOf, Position, Stockpile, UnderConstruction } from '../../components/index.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
@@ -118,7 +118,7 @@ function sideHolds(
   let examined = 0;
   for (const store of stock.holders(goodType)) {
     const storeOwner = ownerOf(world, store);
-    if (storeOwner !== undefined && storeOwner !== owner) continue;
+    if (storeOwner !== undefined && (owner === undefined || !mayUseStore(world, owner, store))) continue;
     if (storageLendable(world, ctx, store, goodType) <= 0) continue;
     if (terrain === undefined) return true;
     if (storeOwner !== undefined && ++examined > MAX_DIAGNOSTIC_STORES) return true;

@@ -546,6 +546,12 @@ export const ECONOMY: ArticleGroup = {
           p: 'Das gilt auch fürs Essen: Liegt alles Essen innerhalb des Minimums, isst niemand davon aus dem Lager. Ein Lager mit Vorrang bekommt aus einem anderen Lager nur, was über dem Minimum liegt.',
         },
         {
+          h: 'Mit Verbündeten teilen',
+        },
+        {
+          p: 'Im Fenster eines Lagers kannst du es für einen Spieler öffnen, mit dem ihr gegenseitig freundlich seid: [[article:diplomacy|Diplomatie]]. Seine Leute holen dann Waren daraus und bringen Waren hinein wie in ein eigenes Lager. Die Waren bleiben deine, dein Minimum und die Kapazität des Lagers gelten weiter. Das Teilen endet, sobald einer von euch nicht mehr freundlich ist, und kehrt nicht von selbst zurück. Das Hauptquartier lässt sich nicht teilen, und ein Computerspieler wird nie angeboten.',
+        },
+        {
           h: 'Karren',
         },
         {

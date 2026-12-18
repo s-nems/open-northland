@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  mayUseStore,
   Owner,
   ownerOf,
-  ownersCompatible,
   StorageMinimums,
+  StoreSharing,
   setStockAmount,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
@@ -22,7 +23,8 @@ import { buildingAt, ctxOf, grassMap } from './production/producer-supply/suppor
 import { utilityContent, WAREHOUSE, WATER } from './production/utility-content.js';
 
 // The store-holding searches skip a side whose stores lend no unit past the storage minimum. Against a
-// plain scan over every store, under random stock, owners and minimums.
+// plain scan over every store, under random stock, owners, minimums and storehouses opened to the other
+// player.
 
 const PLAYERS = 2;
 const STORES = 12;
@@ -37,6 +39,14 @@ function lcg(seed: number): (n: number) => number {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
     return state % n;
   };
+}
+
+/** Open an owned store to the other player, or close it again. */
+function toggleSharing(sim: Simulation, store: Entity): void {
+  const by = ownerOf(sim.world, store);
+  if (by === undefined) return;
+  if (sim.world.has(store, StoreSharing)) sim.world.remove(store, StoreSharing);
+  else sim.world.add(store, StoreSharing, { by, players: 1 << (PLAYERS - 1 - by) });
 }
 
 describe('nearestStoreHolding under storage minimums', () => {
@@ -59,6 +69,7 @@ describe('nearestStoreHolding under storage minimums', () => {
 
     for (let round = 0; round < ROUNDS; round++) {
       setStockAmount(sim.world, stores[roll(STORES)] as Entity, WATER, roll(MAX_UNITS + 1));
+      toggleSharing(sim, stores[roll(STORES)] as Entity);
       const minimum = roll(MAX_MINIMUM + 1);
       const held = sim.world.get(minimums, StorageMinimums).minimums;
       if (minimum !== (held.get(WATER) ?? 0)) {
@@ -75,7 +86,7 @@ describe('nearestStoreHolding under storage minimums', () => {
           side(e) && unclaimedStockOf(sim.world, ctx, supply, e, WATER) > 0
             ? { cell: interactionCell(sim.world, ctx, terrain, e, here), payload: null }
             : null;
-        const sameSide = (e: Entity) => ownersCompatible(owner, ownerOf(sim.world, e));
+        const sameSide = (e: Entity) => mayUseStore(sim.world, owner, e);
         const ownOnly = (e: Entity) => ownerOf(sim.world, e) === owner;
         expect(
           nearestStoreHolding(bands, sim.world, here, here, WATER, owner, supply),

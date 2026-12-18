@@ -1,5 +1,5 @@
 import type { Recipe } from '@open-northland/data';
-import { Building, Stockpile, sameSideAs } from '../../../../../components/index.js';
+import { Building, Stockpile, usableStoreFor } from '../../../../../components/index.js';
 import { ONE } from '../../../../../core/fixed.js';
 import type { Entity, World } from '../../../../../ecs/world.js';
 import type { NodeId } from '../../../../../nav/terrain/index.js';
@@ -194,7 +194,7 @@ export function nearestMissingInputSource(
               source,
               targets.bands.goodsGate(here, plan.owner, area.gate),
               avoid,
-              sameSideAs(world, plan.owner),
+              usableStoreFor(world, plan.owner),
             )
           : nearestFromDoor(plan, workplace, band, source, avoid);
     if (winner !== null) {
@@ -225,7 +225,7 @@ function nearestFromDoor(
     source,
     targets.bands.goodsGate(door, plan.owner, plan.limit ?? undefined),
     avoid,
-    sameSideAs(world, plan.owner),
+    usableStoreFor(world, plan.owner),
   );
 }
 

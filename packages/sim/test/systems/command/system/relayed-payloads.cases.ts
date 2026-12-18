@@ -332,6 +332,7 @@ function seatPayloads(t: Targets): { readonly [K in PlayerCommand['kind']]: read
     setHouseholdGoodUse: [{ player: SEAT, effect: HomeQualityEffect.options[0], allowed: true }],
     setStorageMinimum: [{ player: SEAT, goodType: WOOD, amount: 30 }],
     setStorePriority: [{ building: t.hq, goodType: WOOD, priority: true }],
+    setStoreSharing: [{ player: SEAT, building: t.hq, other: SEAT + 1, shared: true }],
     setConstructionPriority: [{ building: t.hq, prioritized: true }],
     setRallyPoint: [{ building: t.hq, ...node }],
     clearRallyPoint: [{ building: t.hq }],

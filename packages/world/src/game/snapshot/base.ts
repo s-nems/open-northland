@@ -49,6 +49,11 @@ export function ownerPlayerOf(e: SnapshotEntity): number | undefined {
   return num(owner?.player);
 }
 
+/** Bitmask of the players a storehouse's owner opened it to; zero for a store nobody shares. */
+export function storeSharedWithOf(e: SnapshotEntity): number {
+  return num((e.components.StoreSharing as { players?: unknown } | undefined)?.players) ?? 0;
+}
+
 /** The good types a store marks as priority, ascending; none without a mark. */
 export function storePriorityGoodsOf(e: SnapshotEntity): readonly number[] {
   const goods = (e.components.StorePriority as { goods?: unknown } | undefined)?.goods;

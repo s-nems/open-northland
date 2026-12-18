@@ -7,8 +7,8 @@ import {
   Palisade,
   Position,
   Stockpile,
-  sameSideAs,
   UnderConstruction,
+  usableStoreFor,
 } from '../../../../components/index.js';
 import type { Entity, World } from '../../../../ecs/world.js';
 import { nodeHxOfPosition, nodeHyOfPosition } from '../../../../nav/halfcell.js';
@@ -61,7 +61,8 @@ export function nearestStoreFor(
   /** What the stores are ranked from: `here`, by distance, or the fetcher's walk from it. */
   rank: RankFrom,
   goodType: number,
-  /** The hauler's owning player. It never delivers into another player's store. */
+  /** The hauler's owning player. Of another player's stores it delivers only into a storehouse opened
+   *  to it. */
   owner: number | undefined,
   /** Skip every store whose building type produces `goodType`, the haul-out mode: a carrier clearing a
    *  producer's output must deliver to storage, or two producers of the same good ping-pong it between
@@ -75,7 +76,7 @@ export function nearestStoreFor(
   return (
     bands
       .sinksFor(goodType, excludeProducers)
-      .nearest(here, rank, ACCEPT_ALL, gate, avoid, sameSideAs(world, owner))?.entity ?? null
+      .nearest(here, rank, ACCEPT_ALL, gate, avoid, usableStoreFor(world, owner))?.entity ?? null
   );
 }
 
@@ -257,7 +258,8 @@ export function nearestStoreHolding(
   /** What the stores are ranked from: `here`, by distance, or the fetcher's walk from it. */
   rank: RankFrom,
   goodType: number,
-  /** The fetcher's owning player. It never fetches from another player's store. */
+  /** The fetcher's owning player. Of another player's stores it fetches only from a storehouse opened
+   *  to it. */
   owner: number | undefined,
   /** Live pickup claims: a store whose whole stock of the good is promised to walkers is passed over. */
   supply: SupplyTally,
@@ -332,7 +334,7 @@ export function nearestStoreHoldingWithin(
     // Past the ring search's own linear threshold its rings answer, with the identical winner; a field
     // without a lender ends before the sweep.
     if (!anyLends(filed, lends)) return null;
-    return holders.nearest(here, rank, lends, goodsGate, avoid, sameSideAs(world, owner))?.entity ?? null;
+    return holders.nearest(here, rank, lends, goodsGate, avoid, usableStoreFor(world, owner))?.entity ?? null;
   }
   sortAscending(narrowedField, filed);
   return holders.nearestAmong(narrowedField, filed, here, rank, lends, goodsGate, avoid)?.entity ?? null;
@@ -383,7 +385,7 @@ function storesFiledNear(
   owner: number,
   area: SpatialGate | undefined,
 ): number {
-  const filed = holders.filedOnSide(owner);
+  const filed = holders.filedUsableBy(owner);
   const slack = holders.filedSlack;
   const bounded = area?.mayAllowNear !== undefined;
   const box = area?.bounds;
@@ -432,7 +434,7 @@ function nearestHolderIn(
       holdsUnclaimed(world, bands.ctx, supply, goodType, fetcher),
       goodsGate,
       avoid,
-      sameSideAs(world, owner),
+      usableStoreFor(world, owner),
     )?.entity ?? null
   );
 }
@@ -455,7 +457,7 @@ export function storeHoldingMayLieIn(
   if (sideLendsNone(bands, world, owner, goodType)) return false;
   const holders = bands.holding(goodType);
   if (!holders.hasCandidates()) return false;
-  const filed = holders.filedOnSide(owner);
+  const filed = holders.filedUsableBy(owner);
   const slack = holders.filedSlack;
   const bounded = area?.mayAllowNear !== undefined;
   let lends: ((store: Entity) => typeof QUALIFIES | null) | undefined;

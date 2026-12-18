@@ -19,6 +19,7 @@ import {
   type IdleReason,
   type MessageSubject,
   type PendingMessage,
+  type StoreSharingChange,
   USER_MESSAGE_TYPE,
   type UserMessageType,
 } from './types.js';
@@ -253,6 +254,32 @@ export class MessageRaiser {
           jobLabel: null,
           goodName: null,
           stanceName: null,
+        }),
+    );
+  }
+
+  /** `building`, a storehouse, opened to or closed for `other` as `change` tells it. */
+  storeSharing(building: SnapshotEntity, other: number, change: StoreSharingChange): void {
+    const type = USER_MESSAGE_TYPE.storeSharing;
+    this.raise(
+      `${type}|building:${building.id}|${other}:${change}`,
+      {
+        type,
+        subject: { kind: 'building', entity: building.id },
+        at: this.nodeOf(building),
+        about: null,
+        goodType: null,
+        technologies: null,
+        jobType: null,
+        sharing: { other, change },
+      },
+      () =>
+        this.naming.text(type, {
+          subjectName: this.naming.player(other),
+          jobLabel: null,
+          goodName: null,
+          stanceName: null,
+          sharing: { change, building: this.naming.building(building) },
         }),
     );
   }

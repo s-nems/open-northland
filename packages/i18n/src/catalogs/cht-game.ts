@@ -1154,6 +1154,12 @@ export const chtGame = {
       allowed: '{good} · 所有民居皆允許 · 點擊：禁止',
       forbidden: '{good} · 所有民居皆禁止 · 點擊：允許',
       policyForeign: '規則由擁有者設定',
+      sharing: '與盟友共享',
+      sharingTooltip:
+        '盟友的人可以像使用自己的倉庫一樣從這座倉庫取貨和存貨。\n貨物仍歸你所有，你的庫存下限和容量照常生效。\n任何一方不再是朋友時，共享即結束。',
+      sharingOn: '已與 {player} 共享 · 點擊：停止共享',
+      sharingOff: '未與 {player} 共享 · 點擊：共享',
+      sharedWithYou: '已與你共享',
       minimum: '最低庫存',
       minimumTooltip: '所有倉庫合計。\n低於此數量時無人取用。\n不足時，倉庫、水井與蜂房的搬運工優先運來。',
       minimumPick: '點擊清單中的貨物以設定其最低庫存或優先',
@@ -2256,6 +2262,21 @@ export const chtGame = {
         tooFewLivestock:
           '{building}：已停產，只有一隻動物：{good}。畜牧師只會用一對成年動物繁殖。派偵察兵再去收服一隻野生動物，畜牧師就會把牠帶回來。',
         unknown: '{building}：已停產。選取這座工坊，其面板會顯示原因。',
+      },
+    },
+    storeSharing: {
+      short: {
+        opened: '倉庫已共享',
+        closed: '共享結束',
+        openedToYou: '倉庫已對你開放',
+        closedToYou: '倉庫已對你關閉',
+      },
+      full: {
+        opened: '你已將這座倉庫（{building}）開放給 {player}。對方的人現在可以從中取貨和存貨。',
+        closed: '這座倉庫（{building}）不再與 {player} 共享。',
+        openedToYou:
+          '{player} 向你開放了一座倉庫（{building}）。你的人現在可以像使用自己的倉庫一樣從中取貨和存貨。',
+        closedToYou: '{player} 的倉庫（{building}）不再對你開放。',
       },
     },
     workerRefused: {

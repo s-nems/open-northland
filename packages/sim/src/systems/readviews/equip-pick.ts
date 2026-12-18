@@ -1,5 +1,13 @@
 import type { ContentSet, EquipCategory, EquipClass } from '@open-northland/data';
-import { Age, Female, ownerOf, Position, Settler, Stockpile, sameSideAs } from '../../components/index.js';
+import {
+  Age,
+  Female,
+  ownerOf,
+  Position,
+  Settler,
+  Stockpile,
+  usableStoreFor,
+} from '../../components/index.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
@@ -166,7 +174,7 @@ export function equipPicksForSelection(
     const owner = ownerOf(world, entity); // the errand never fetches a rival's stock
     let onSide = onSideOf.get(owner);
     if (onSide === undefined) {
-      onSide = sameSideAs(world, owner);
+      onSide = usableStoreFor(world, owner);
       onSideOf.set(owner, onSide);
     }
     const gate = terrain === undefined ? null : fetchGateFor(world, content, terrain, entity, owner);

@@ -1,11 +1,15 @@
 import {
   Building,
   GroundDrop,
+  MAX_PLAYERS,
   Owner,
   ownerOf,
   Position,
+  playerBit,
   Stockpile,
+  StoreSharing,
   storageMinimumOf,
+  storeSharedWith,
   UnderConstruction,
   Upgrading,
 } from '../../../../components/index.js';
@@ -38,6 +42,8 @@ interface Contribution {
   refilled: readonly number[];
   /** A storehouse or headquarters: its units also count toward its owner's storage minimums. */
   storage: boolean;
+  /** Bitmask of the allies its owner opened it to. */
+  sharedWith: number;
 }
 
 /** One good's units and self-filling houses across the stores: unowned ones count for every player. */
@@ -48,6 +54,8 @@ interface GoodTotal {
   readonly refillersByOwner: Map<number, number>;
   /** The owned units that lie in storehouses, the share a storage minimum holds back. */
   readonly storedByOwner: Map<number, number>;
+  /** The units in storehouses opened to a player, by that player and then by the owner lending them. */
+  readonly sharedTo: Map<number, Map<number, number>>;
 }
 
 const NO_HOLDERS: ReadonlySet<Entity> = new Set();
@@ -80,8 +88,17 @@ export class FetchableStock {
       world,
       {
         // GroundDrop is read by no capture: it recaptures a pile so the holding band re-judges its burial.
-        membership: [Stockpile, Position, Owner, Building, Upgrading, UnderConstruction, GroundDrop],
-        values: [Stockpile, Owner, Building, Upgrading],
+        membership: [
+          Stockpile,
+          Position,
+          Owner,
+          Building,
+          Upgrading,
+          UnderConstruction,
+          GroundDrop,
+          StoreSharing,
+        ],
+        values: [Stockpile, Owner, Building, Upgrading, StoreSharing],
       },
       () => world.canonicalQuery(Stockpile, Position),
       {
@@ -174,11 +191,20 @@ export class FetchableStock {
     return this.storagesByOwner.get(player) ?? NO_HOLDERS;
   }
 
-  /** The units on `player`'s side less what its storage minimum holds back. */
+  /** The units on `player`'s side less what its storage minimum holds back, with what the storehouses
+   *  allies opened to it give up under their owners' minimums. */
   private lendable(total: GoodTotal, player: number, goodType: number): number {
     const side = total.unowned + (total.byOwner.get(player) ?? 0);
     const minimum = storageMinimumOf(this.world, player, goodType);
-    return minimum === 0 ? side : side - Math.min(total.storedByOwner.get(player) ?? 0, minimum);
+    let units = minimum === 0 ? side : side - Math.min(total.storedByOwner.get(player) ?? 0, minimum);
+    const shared = total.sharedTo.get(player);
+    if (shared === undefined) return units;
+    for (const [lender, open] of shared) {
+      const kept = storageMinimumOf(this.world, lender, goodType);
+      const spare = (total.storedByOwner.get(lender) ?? 0) - kept;
+      units += kept === 0 ? open : Math.max(0, Math.min(open, spare));
+    }
+    return units;
   }
 
   /** The stores lending at least one unit of `goodType`, in no particular order. The live set: read it,
@@ -261,6 +287,7 @@ function contributionOf(
   c.owner = ownerOf(world, e);
   const building = world.tryGet(e, Building);
   c.storage = building !== undefined && isStorehouseType(ctx.content, building.buildingType);
+  c.sharedWith = storeSharedWith(world, e);
   c.lent = 0;
   c.heldCount = 0;
   c.refilled = refilled;
@@ -282,6 +309,7 @@ function contributionOf(
     held: c.held.slice(0, c.heldCount),
     refilled,
     storage: c.storage,
+    sharedWith: c.sharedWith,
   };
 }
 
@@ -296,6 +324,7 @@ const freshScratch: Contribution = {
   held: [],
   refilled: [],
   storage: false,
+  sharedWith: 0,
 };
 
 function goodSetOf(byGood: Map<number, Set<Entity>>, good: number): Set<Entity> {
@@ -317,12 +346,36 @@ function foldInto(totals: Map<number, GoodTotal>, contribution: Contribution, si
       total.byOwner.set(owner, (total.byOwner.get(owner) ?? 0) + sign * units);
       if (contribution.storage)
         total.storedByOwner.set(owner, (total.storedByOwner.get(owner) ?? 0) + sign * units);
+      if (contribution.sharedWith !== 0)
+        foldShared(total.sharedTo, contribution.sharedWith, owner, sign * units);
     }
   }
   for (const good of contribution.refilled) {
     const total = totalOf(totals, good);
     if (owner === undefined) total.unownedRefillers += sign;
     else total.refillersByOwner.set(owner, (total.refillersByOwner.get(owner) ?? 0) + sign);
+  }
+}
+
+/** Add `units` lent by `lender` to every player of the `sharedWith` mask; a pair back at zero is dropped,
+ *  so the totals compare equal to a fresh scan's. */
+function foldShared(
+  sharedTo: Map<number, Map<number, number>>,
+  sharedWith: number,
+  lender: number,
+  units: number,
+): void {
+  for (let player = 0; player < MAX_PLAYERS; player++) {
+    if ((sharedWith & playerBit(player)) === 0) continue;
+    let byLender = sharedTo.get(player);
+    if (byLender === undefined) {
+      byLender = new Map();
+      sharedTo.set(player, byLender);
+    }
+    const next = (byLender.get(lender) ?? 0) + units;
+    if (next === 0) byLender.delete(lender);
+    else byLender.set(lender, next);
+    if (byLender.size === 0) sharedTo.delete(player);
   }
 }
 
@@ -335,6 +388,7 @@ function totalOf(totals: Map<number, GoodTotal>, good: number): GoodTotal {
       unownedRefillers: 0,
       refillersByOwner: new Map(),
       storedByOwner: new Map(),
+      sharedTo: new Map(),
     };
     totals.set(good, total);
   }
@@ -353,12 +407,27 @@ function sameTotal(a: GoodTotal | undefined, b: GoodTotal | undefined): boolean 
     ...(a?.refillersByOwner.keys() ?? []),
     ...(b?.refillersByOwner.keys() ?? []),
   ]);
-  return [...owners].every(
+  const ownersAgree = [...owners].every(
     (o) =>
       (a?.byOwner.get(o) ?? 0) === (b?.byOwner.get(o) ?? 0) &&
       (a?.storedByOwner.get(o) ?? 0) === (b?.storedByOwner.get(o) ?? 0) &&
       (a?.refillersByOwner.get(o) ?? 0) === (b?.refillersByOwner.get(o) ?? 0),
   );
+  return ownersAgree && sameShared(a?.sharedTo, b?.sharedTo) && sameShared(b?.sharedTo, a?.sharedTo);
+}
+
+/** Whether every pair of `a` holds the same units in `b`; a pair is never kept at zero. */
+function sameShared(
+  a: ReadonlyMap<number, ReadonlyMap<number, number>> | undefined,
+  b: ReadonlyMap<number, ReadonlyMap<number, number>> | undefined,
+): boolean {
+  if (a === undefined) return true;
+  for (const [player, byLender] of a) {
+    for (const [lender, units] of byLender) {
+      if (b?.get(player)?.get(lender) !== units) return false;
+    }
+  }
+  return true;
 }
 
 function sameMembers(a: ReadonlySet<Entity>, b: ReadonlySet<Entity>): boolean {

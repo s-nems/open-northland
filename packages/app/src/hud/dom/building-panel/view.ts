@@ -13,6 +13,7 @@ import { createOffersSection } from './offers.js';
 import { createPortraitSection } from './portrait.js';
 import { createProductionSection } from './production.js';
 import { createRallySection } from './rally.js';
+import { createSharingSection } from './sharing.js';
 import { createStaffSection } from './staff.js';
 import { createStockSection } from './stock.js';
 import { createTempleFireSection } from './temple-fire.js';
@@ -87,6 +88,7 @@ export function createBuildingPanel(deps: BuildingPanelDeps): BuildingPanel {
   const stock = createStockSection(deps);
   const home = createHomeSection(deps);
   const offers = createOffersSection(deps);
+  const sharing = createSharingSection(deps);
   frame.body.append(
     portrait.element,
     alarm.element,
@@ -97,6 +99,7 @@ export function createBuildingPanel(deps: BuildingPanelDeps): BuildingPanel {
     templeFire.element,
     home.element,
     offers.element,
+    sharing.element,
     stock.element,
   );
   frame.setHole(portrait.frame);
@@ -124,6 +127,7 @@ export function createBuildingPanel(deps: BuildingPanelDeps): BuildingPanel {
     templeFire.element,
     home.element,
     offers.element,
+    sharing.element,
   ]) {
     resizes.observe(node);
   }
@@ -139,6 +143,7 @@ export function createBuildingPanel(deps: BuildingPanelDeps): BuildingPanel {
     templeFire.update(model);
     home.update(model);
     offers.update(model);
+    sharing.update(model);
     stock.update(model, fresh);
   };
 

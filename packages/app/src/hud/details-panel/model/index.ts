@@ -44,6 +44,7 @@ export {
   type StockRow,
   type StorageMinimumModel,
   type StorePriorityModel,
+  type StoreSharingModel,
   type UpgradeCostRow,
   type UpgradeLevelModel,
 } from './building.js';
@@ -52,6 +53,7 @@ export {
   PRODUCTION_COUNT_MAX,
   PRODUCTION_UNLIMITED,
   type SettlerWorkStatus,
+  type StoreSharingPartner,
   type UnitPanelModelContext,
 } from './context.js';
 export {

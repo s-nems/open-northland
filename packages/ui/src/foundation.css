@@ -7663,6 +7663,27 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   background: linear-gradient(90deg, #c9a26226, #c9a26208);
   box-shadow: inset 2px 0 var(--bronze);
 }
+/* A storehouse's ally: the team swatch, the name, the switch that opens the store to them. */
+.on-hud .on-share-row {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  align-items: center;
+  gap: 6px;
+  height: 25px;
+  font-size: 13px;
+}
+.on-hud .on-share-row__swatch {
+  justify-self: center;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--wood-lo);
+  background: var(--swatch);
+}
+.on-hud .on-share-row__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 /* Under the stock: "Storage minimum" over the good it sets and its −/n/+ counter, or the hint to pick one. */
 .on-hud .on-building-minimum {
   display: grid;

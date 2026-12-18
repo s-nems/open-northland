@@ -874,6 +874,11 @@ export const enContent = {
       summary:
         'A storehouse marks long swords, big healing potions, mead and an amulet as priority: its three porters, one with a handcart, bring them over from the headquarters while the wood stays put.',
     },
+    'store-sharing': {
+      title: 'Store sharing',
+      summary:
+        "Two allies open a storehouse to each other: your soldier takes mead from the ally's storehouse and the ally's soldier a healing potion from yours, while the storehouse you keep to yourself stays untouched.",
+    },
     warehouse: {
       title: 'Warehouse logistics',
       summary: 'Carriers collect loose goods until each warehouse capacity is reached.',

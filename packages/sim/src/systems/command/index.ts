@@ -94,6 +94,7 @@ import { isQueuedOrder, queueBehindCurrentOrder } from '../orders/queue.js';
 import { clearRallyPoint, setRallyPoint } from '../orders/rally-point.js';
 import { setStorageMinimum } from '../orders/storage-minimum.js';
 import { setStorePriority } from '../orders/store-priority.js';
+import { setStoreSharing } from '../orders/store-sharing.js';
 import { setPalisadeGateMode } from '../palisades/gate-control.js';
 import { convertPalisadeGate, placePalisade, setPalisadeGate } from '../palisades/index.js';
 import { personJobOf } from '../readviews/people/stage.js';
@@ -498,6 +499,9 @@ function applyCommand(
       return;
     case 'setStorePriority':
       setStorePriority(world, ctx, command);
+      return;
+    case 'setStoreSharing':
+      setStoreSharing(world, ctx, command);
       return;
     case 'setConstructionPriority':
       setConstructionPriority(world, ctx, command);

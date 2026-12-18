@@ -179,6 +179,7 @@ export const COMMAND_ISSUER: {
   setHouseholdGoodUse: 'seat',
   setStorageMinimum: 'seat',
   setStorePriority: 'seat',
+  setStoreSharing: 'seat',
   setConstructionPriority: 'seat',
   setRallyPoint: 'seat',
   clearRallyPoint: 'seat',

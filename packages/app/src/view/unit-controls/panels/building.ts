@@ -73,6 +73,11 @@ export function buildingPanelActions(host: BuildingPanelHost): BuildingPanelActi
     setStorePriority: order((id, goodType: number, priority: boolean) =>
       send({ kind: 'setStorePriority', building: id as Entity, goodType, priority }),
     ),
+    setStoreSharing: order((id, other: number, shared: boolean) => {
+      const player = host.viewer.seat();
+      if (player === null) return;
+      send({ kind: 'setStoreSharing', player, building: id as Entity, other, shared });
+    }),
     setConstructionPriority: order((id, prioritized: boolean) =>
       send({ kind: 'setConstructionPriority', building: id as Entity, prioritized }),
     ),

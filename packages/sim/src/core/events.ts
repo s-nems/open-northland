@@ -518,6 +518,15 @@ export type SimEvent =
       readonly player: number;
     }
   | {
+      /** `owner` opened storehouse `entity` to its ally `other` (`shared`), or the store closed to them:
+       *  by the owner's order, or because the friendship ended or the store changed hands. */
+      readonly kind: 'storeSharingChanged';
+      readonly entity: Entity;
+      readonly owner: number;
+      readonly other: number;
+      readonly shared: boolean;
+    }
+  | {
       /** The lobby peace (`PeaceRules`) ends in `minutesLeft` minutes of match time; one event per notice. */
       readonly kind: 'peaceEnding';
       readonly minutesLeft: number;

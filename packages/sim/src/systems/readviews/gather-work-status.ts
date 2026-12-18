@@ -3,8 +3,8 @@ import {
   FishSwarm,
   GroundDrop,
   HarvestedBy,
+  mayUseStore,
   ownerOf,
-  ownersCompatible,
   Position,
   ProductionCounters,
   productionCountOf,
@@ -74,7 +74,7 @@ export function gatherWorkStatus(
     for (const sink of sinks) {
       if (examined++ >= MAX_DIAGNOSTIC_RESOURCES)
         return { kind: 'noOutputDestination', goodType: load.goodType, reason: 'unknown' };
-      if (ownersCompatible(owner, ownerOf(world, sink))) return { kind: 'unknown', reason: 'gatherSearch' };
+      if (mayUseStore(world, owner, sink)) return { kind: 'unknown', reason: 'gatherSearch' };
     }
     const stores = world.canonicalQuery(Stockpile, Position);
     if (stores.length > MAX_DIAGNOSTIC_RESOURCES)
@@ -82,7 +82,7 @@ export function gatherWorkStatus(
     const canHold = stores.some(
       (store) =>
         takesDeposits(world, store) &&
-        ownersCompatible(owner, ownerOf(world, store)) &&
+        mayUseStore(world, owner, store) &&
         bankedSlot(world, ctx, store, load.goodType).capacity > 0,
     );
     return {

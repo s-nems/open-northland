@@ -1197,6 +1197,12 @@ export const itGame = {
       allowed: '{good} · consentito in ogni abitazione · clic: vieta',
       forbidden: '{good} · vietato in ogni abitazione · clic: consenti',
       policyForeign: 'Le regole le stabilisce il proprietario',
+      sharing: 'Condividi con gli alleati',
+      sharingTooltip:
+        'La gente di un alleato preleva da questo magazzino e vi deposita come nel proprio.\nLe merci restano tue e valgono ancora il tuo minimo di scorta e le tue capacità.\nLa condivisione finisce quando uno di voi smette di essere amico.',
+      sharingOn: 'Condiviso con {player} · clic: interrompi',
+      sharingOff: 'Non condiviso con {player} · clic: condividi',
+      sharedWithYou: 'condiviso con te',
       minimum: 'Scorta minima',
       minimumTooltip:
         'Totale in tutti i tuoi magazzini.\nNessuno preleva la merce sotto questa soglia.\nFinché manca, i trasportatori di magazzini, pozzi e alveari la portano per prima.',
@@ -2338,6 +2344,22 @@ export const itGame = {
           "{building}: la produzione si è fermata, c'è un solo animale: {good}. L'allevatore alleva solo da una coppia adulta. Manda un esploratore dagli animali selvatici per rivendicarne un altro e l'allevatore lo porterà qui.",
         unknown:
           '{building}: la produzione si è fermata. Seleziona la bottega: il suo pannello mostra il motivo.',
+      },
+    },
+    storeSharing: {
+      short: {
+        opened: 'Condiviso',
+        closed: 'Non più condiviso',
+        openedToYou: 'Magazzino aperto',
+        closedToYou: 'Magazzino chiuso',
+      },
+      full: {
+        opened:
+          'Hai aperto questo magazzino ({building}) a {player}. La sua gente può ora prelevarvi e depositarvi.',
+        closed: 'Questo magazzino ({building}) non è più condiviso con {player}.',
+        openedToYou:
+          '{player} ti ha aperto un magazzino ({building}). La tua gente può ora prelevarvi e depositarvi come nel proprio.',
+        closedToYou: 'Il magazzino di {player} ({building}) non ti è più aperto.',
       },
     },
     workerRefused: {

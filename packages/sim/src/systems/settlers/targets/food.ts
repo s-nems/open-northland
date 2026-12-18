@@ -3,8 +3,8 @@ import {
   BerryBush,
   GOODS_SEARCH_RANGE_NODES,
   ownerOf,
-  sameSideAs,
   type UnreachableGoal,
+  usableStoreFor,
 } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { SpatialGate } from '../../../nav/node-circle.js';
@@ -184,7 +184,7 @@ export function chooseMeal(
   const anyMeal = (source: Entity): Qualified<Meal> | null =>
     ripe(source) ?? (isHome(world, ctx, source) ? larder(source) : stocked(source));
 
-  const onSide = sameSideAs(world, owner);
+  const onSide = usableStoreFor(world, owner);
   const nearest = (accept: (e: Entity) => Qualified<Meal> | null, within?: SpatialGate) =>
     targets.mealCells.nearest(here, rank, accept, within, avoid, onSide);
   const reach =
