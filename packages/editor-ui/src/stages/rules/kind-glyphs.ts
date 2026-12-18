@@ -50,4 +50,12 @@ export const THING_GLYPH = {
   ),
   /* A tally of four strokes crossed by a fifth. */
   counter: lineGlyph('<path d="M6 5v14M10 5v14M14 5v14M18 5v14M3.5 16.5l17-9"/>'),
+  /* A button under the pointer that presses it. */
+  button: lineGlyph(
+    '<rect x="2.5" y="4.5" width="15" height="9" rx="2.5"/><path d="M13 11v10l2.6-2.4 1.6 3.4 2-.9-1.6-3.4H21Z"/>',
+  ),
+  /* A way forking in two, an arrow at each end. */
+  question: lineGlyph(
+    '<path d="M12 21.5V13M12 13 5 4.5M12 13l7-8.5M5 4.5h4.5M5 4.5V9M19 4.5h-4.5M19 4.5V9"/>',
+  ),
 } as const;

@@ -36,6 +36,8 @@ export type EntityType =
   | 'signal'
   | 'tribute'
   | 'counter'
+  | 'button'
+  | 'question'
   | 'text'
   | 'page'
   | 'stance'

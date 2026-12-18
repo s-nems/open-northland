@@ -61,28 +61,24 @@
 }
 
 /* A stage's row of tabs (controls/tab-row.ts). */
-/* The tabs keep one line: in a column too narrow for them their names shorten, the counts stay whole. */
+/* Every tab's name stays whole: in a column too narrow for one line the row wraps onto a second. */
 .on-hud .editor-tabs {
   display: flex;
   flex-shrink: 0;
+  flex-wrap: wrap;
   gap: 3px;
   padding: 8px 12px 0;
   border-bottom: 1px solid #8d7549;
 }
-/* A flex box, so the name's ellipsis can take the room and the count never spills onto the next tab. */
+/* A flex box that never shrinks, so the count never spills onto the next tab. */
 .on-hud .editor-tabs .on-tab {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
   min-height: var(--editor-min-target);
-  min-width: 0;
   padding: 7px 8px;
   white-space: nowrap;
-}
-.on-hud .editor-tabs .on-tab > :first-child {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .on-hud .editor-tabs .on-tab__count {
   flex-shrink: 0;

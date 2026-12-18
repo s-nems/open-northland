@@ -4,9 +4,11 @@ import {
   type LiveParams,
   type LoweredMapScript,
   type LoweredRule,
+  type MissionButton,
   type MissionGoal,
   type MissionLookRef,
   type MissionNameRef,
+  type MissionQuestion,
   type MissionResult,
 } from '@open-northland/data';
 import { diag } from '@open-northland/platform/log';
@@ -80,6 +82,8 @@ export function resolveMissionScript(
   missions: readonly LoweredRule[],
   rows: AuthoredWorldRows,
   counters: readonly number[] = [],
+  buttons: readonly MissionButton[] = [],
+  questions: readonly MissionQuestion[] = [],
 ): MissionScriptJoin {
   const joins = contentJoins(rows);
   const houses = authoredHouses(rows);
@@ -108,6 +112,8 @@ export function resolveMissionScript(
       };
     }),
     ...(counters.length === 0 ? {} : { counters }),
+    ...(buttons.length === 0 ? {} : { buttons }),
+    ...(questions.length === 0 ? {} : { questions }),
   };
   return { script, unresolvedNames: [...unresolved].sort() };
 }
@@ -213,7 +219,7 @@ export function mapScriptWorld(
   if (script === null || rows === null || script.missions.length === 0) {
     return { ...setup, ...multiplayerVictory(script, NO_VERDICTS) };
   }
-  const join = resolveMissionScript(script.missions, rows, script.counters);
+  const join = resolveMissionScript(script.missions, rows, script.counters, script.buttons, script.questions);
   if (join.unresolvedNames.length > 0) {
     const named = join.unresolvedNames.slice(0, NAMES_IN_WARNING).join(', ');
     diag.warn(

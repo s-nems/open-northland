@@ -224,6 +224,12 @@ export interface OwnGoalArgs {
   readonly HumansHealthAtMost: { readonly humanId: number; readonly healthPct: number };
   readonly VehiclesHealthAtMost: { readonly vehicleId: number; readonly healthPct: number };
   readonly HousesHealthAtMost: { readonly objectId: number; readonly healthPct: number };
+  /** Met only in the judging `player`'s press of button `button`, by its place in the script's
+   *  buttons, calls for. */
+  readonly ButtonPressed: { readonly button: number; readonly player: number };
+  /** Met only in the judging `player`'s pick of answer `answer` to question `question`, both by their
+   *  place in the script's lists, calls for. */
+  readonly QuestionAnswered: { readonly question: number; readonly answer: number; readonly player: number };
 }
 
 /** A hit point amount of a line of ours: points, or with `percent` that share of each target's full
@@ -383,6 +389,20 @@ export interface OwnResultArgs {
     readonly effect: ScriptEffect;
     readonly amountPct: number;
   };
+  /** Show button `button`, by its place in the script's buttons, to `player`; its lock stays as it is. */
+  readonly ShowButton: { readonly button: number; readonly player: number };
+  /** Take the button away from `player`. */
+  readonly HideButton: { readonly button: number; readonly player: number };
+  /** Refuse `player`'s press of the button, with an optional reason text, whether or not the seat
+   *  holds it shown. */
+  readonly LockButton: { readonly button: number; readonly player: number; readonly stringId?: number };
+  /** Take `player`'s press of the button again. */
+  readonly UnlockButton: { readonly button: number; readonly player: number };
+  /** Ask `player` question `question`, by its place in the script's questions; it stays open until the
+   *  seat picks an answer. */
+  readonly AskQuestion: { readonly question: number; readonly player: number };
+  /** Take question `question` back from `player` unanswered. */
+  readonly CloseQuestion: { readonly question: number; readonly player: number };
 }
 
 /** Effects a mission rule may apply to living bodies. */
@@ -402,6 +422,8 @@ export const OWN_GOAL_NAMES = [
   'HumansHealthAtMost',
   'VehiclesHealthAtMost',
   'HousesHealthAtMost',
+  'ButtonPressed',
+  'QuestionAnswered',
 ] as const satisfies readonly (keyof OwnGoalArgs)[];
 export const OWN_RESULT_NAMES = [
   'EquipHumans',
@@ -440,6 +462,12 @@ export const OWN_RESULT_NAMES = [
   'ApplyEffectToHumans',
   'PlayVideo',
   'ExploreAreaFor',
+  'ShowButton',
+  'HideButton',
+  'LockButton',
+  'UnlockButton',
+  'AskQuestion',
+  'CloseQuestion',
 ] as const satisfies readonly (keyof OwnResultArgs)[];
 
 /** Parameters of our own on the original's casualty goals: with `sinceActivation` a goal counts only

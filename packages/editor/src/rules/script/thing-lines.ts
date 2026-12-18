@@ -1,6 +1,8 @@
 import type { Seat } from '@open-northland/data';
 import {
+  type ButtonId,
   type CounterRef,
+  type QuestionId,
   type RuleId,
   type ScriptDocument,
   type SignalId,
@@ -9,8 +11,8 @@ import {
 } from '@open-northland/map-format';
 import type { ScriptIndex, Use } from './used-by.js';
 
-/** A line of a rule that names a place, a group, a tribute or a signal, and whether the game leaves its
- *  rule out. */
+/** A line of a rule that names a place, a group, a tribute, a signal, a counter, a button or a question,
+ *  and whether the game leaves its rule out. */
 export interface ThingLine {
   readonly rule: RuleId;
   readonly list: 'conditions' | 'actions';
@@ -89,6 +91,55 @@ export function tributeLines(
     const role = TRIBUTE_OPS[use.kind];
     if (role === undefined) continue;
     listUnder(lines, role, use);
+  }
+  return lines;
+}
+
+/** What a rule's line does with a button: shows it to a seat, refuses or takes again that seat's press,
+ *  hides it, or waits for a seat to press it. Locking shows nothing: a seat sees only what it is shown. */
+export type ButtonRole = 'shows' | 'locks' | 'unlocks' | 'hides' | 'pressed';
+export const BUTTON_ROLES: readonly ButtonRole[] = ['shows', 'locks', 'unlocks', 'hides', 'pressed'];
+
+const BUTTON_OPS: Readonly<Record<string, ButtonRole>> = {
+  showButton: 'shows',
+  lockButton: 'locks',
+  unlockButton: 'unlocks',
+  hideButton: 'hides',
+  buttonPressed: 'pressed',
+};
+
+/** The lines that name button `id`, by what they do with it, in run order. */
+export function buttonLines(index: ScriptIndex, id: ButtonId): ReadonlyMap<ButtonRole, readonly ThingLine[]> {
+  const lines = new Map<ButtonRole, ThingLine[]>();
+  for (const use of index.usesOf(id)) {
+    if (use.where !== 'line') continue;
+    const role = BUTTON_OPS[use.kind];
+    if (role !== undefined) listUnder(lines, role, use);
+  }
+  return lines;
+}
+
+/** What a rule's line does with a question: asks a seat it, takes it back from a seat unanswered, or
+ *  waits for a seat's answer to it. */
+export type QuestionRole = 'asks' | 'closes' | 'answered';
+export const QUESTION_ROLES: readonly QuestionRole[] = ['asks', 'closes', 'answered'];
+
+const QUESTION_OPS: Readonly<Record<string, QuestionRole>> = {
+  askQuestion: 'asks',
+  closeQuestion: 'closes',
+  questionAnswered: 'answered',
+};
+
+/** The lines that name question `id`, by what they do with it, in run order. */
+export function questionLines(
+  index: ScriptIndex,
+  id: QuestionId,
+): ReadonlyMap<QuestionRole, readonly ThingLine[]> {
+  const lines = new Map<QuestionRole, ThingLine[]>();
+  for (const use of index.usesOf(id)) {
+    if (use.where !== 'line') continue;
+    const role = QUESTION_OPS[use.kind];
+    if (role !== undefined) listUnder(lines, role, use);
   }
   return lines;
 }

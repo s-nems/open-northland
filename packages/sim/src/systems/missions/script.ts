@@ -1,4 +1,11 @@
-import type { MissionGoal, MissionNameRef, MissionNumberSource, MissionResult } from '@open-northland/data';
+import type {
+  MissionButton,
+  MissionGoal,
+  MissionNameRef,
+  MissionNumberSource,
+  MissionQuestion,
+  MissionResult,
+} from '@open-northland/data';
 
 /**
  * The house-instance name kind, the one content name a line writes as plain text instead of a name
@@ -89,6 +96,10 @@ export interface MissionScript {
   readonly missions: readonly MissionDefinition[];
   /** Each counter's start value, by the index every counter line names; absent for none. */
   readonly counters?: readonly number[];
+  /** The buttons a rule may show a seat, by the index every button line names; absent for none. */
+  readonly buttons?: readonly MissionButton[];
+  /** The questions a rule may ask a seat, by the index every question line names; absent for none. */
+  readonly questions?: readonly MissionQuestion[];
   /** The seats the session plays as another people than the map authored for them; absent when every
    *  seat plays the map's own. */
   readonly seatTribes?: readonly MissionSeatTribe[];

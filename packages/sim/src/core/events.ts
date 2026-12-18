@@ -714,6 +714,18 @@ export type SimEvent =
       readonly text: number | null;
     }
   | {
+      /** The buttons `seat` holds changed, or every seat's for null: a rule showed, hid or locked one,
+       *  or the seat pressed one. It only tells a reader to read the list again. */
+      readonly kind: 'missionButtons';
+      readonly seat: number | null;
+    }
+  | {
+      /** The questions `seat` has open changed, or every seat's for null: a rule asked one or the seat
+       *  answered. It only tells a reader to read the list again. */
+      readonly kind: 'missionQuestions';
+      readonly seat: number | null;
+    }
+  | {
       /** A `ClearHighlights` result: the highlights set for `seat` go, or every highlight for null. */
       readonly kind: 'missionHighlightsCleared';
       readonly seat: number | null;

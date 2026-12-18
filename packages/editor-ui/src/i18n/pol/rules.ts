@@ -1,11 +1,13 @@
 import type { EditorMessages } from '../eng/index.js';
 import { plural } from '../plural.js';
+import { buttons } from './buttons.js';
 import { ending } from './ending.js';
 import { flow } from './flow.js';
 import { groups } from './groups.js';
 import { negated } from './negated.js';
 import { places } from './places.js';
 import { planVocabulary } from './plan.js';
+import { questions } from './questions.js';
 import { recipes } from './recipes.js';
 import { signals } from './signals.js';
 import { slots } from './slots.js';
@@ -76,6 +78,8 @@ export const rules = {
     deleteTribute: 'usunięcie trybutu',
     deleteSignal: 'usunięcie sygnału',
     deleteCounter: 'usunięcie licznika',
+    deleteButton: 'usunięcie przycisku',
+    deleteQuestion: 'usunięcie wyboru',
     newPoint: 'nowy punkt',
     newArea: 'nowy obszar',
     newSquare: 'nowy kwadrat',
@@ -83,11 +87,31 @@ export const rules = {
     newTribute: 'nowy trybut',
     newSignal: 'nowy sygnał',
     newCounter: 'nowy licznik',
+    newButton: 'nowy przycisk',
+    newQuestion: 'nowy wybór',
     placeLabel: 'nazwa miejsca',
     groupLabel: 'nazwa grupy',
     tributeLabel: 'nazwa trybutu',
     signalLabel: 'nazwa sygnału',
     counterLabel: 'nazwa licznika',
+    buttonLabel: 'nazwa przycisku',
+    buttonText: 'napis przycisku',
+    buttonHint: 'podpowiedź przycisku',
+    buttonIcon: 'obrazek przycisku',
+    buttonPinned: 'przycisk na pasku skrótów',
+    buttonOnce: 'przycisk jednorazowy',
+    buttonShownAtStart: 'przycisk widoczny od startu',
+    buttonCooldown: 'odstęp między kliknięciami przycisku',
+    buttonCost: 'koszt przycisku',
+    questionLabel: 'nazwa wyboru',
+    questionTitle: 'tytuł wyboru',
+    questionText: 'tekst wyboru',
+    questionPicture: 'obrazek rozmówcy w wyborze',
+    questionAnswerText: 'słowa opcji',
+    questionAnswerIcon: 'obrazek opcji',
+    newQuestionAnswer: 'nowa opcja wyboru',
+    deleteQuestionAnswer: 'usunięcie opcji wyboru',
+    questionComputerAnswer: 'to, co wybiera komputer',
     placeFollows: 'miejsce idące za grupą',
     ruleSeats: 'gracze, dla których działa reguła',
     ruleOnce: 'reguła działająca raz',
@@ -114,6 +138,10 @@ export const rules = {
     openTribute: 'reguła otwierająca trybut',
     paidRule: 'reguła czekająca na zapłatę',
     sendingRule: 'reguła nadająca sygnał',
+    showingRule: 'reguła pokazująca przycisk',
+    pressedRule: 'reguła czekająca na kliknięcie',
+    askingRule: 'reguła pytająca o wybór',
+    answeredRule: 'reguła czekająca na wybór opcji',
     chestRule: 'reguła po otwarciu skrzyni',
     joinGroup: 'dodanie do grupy',
     leaveGroup: 'usunięcie z grupy',
@@ -280,6 +308,8 @@ export const rules = {
         tribute: 'trybut',
         signal: 'sygnał',
         counter: 'licznik',
+        button: 'przycisk',
+        question: 'wybór',
       },
     },
     bulk: {
@@ -604,6 +634,9 @@ export const rules = {
       trait: 'cecha budynku',
       tribe: 'gatunek',
       tribute: 'trybut',
+      button: 'przycisk',
+      question: 'wybór',
+      answer: 'opcja',
       vehicleType: 'rodzaj wehikułu',
       vehicles: 'grupa wehikułów',
       count: 'ile',
@@ -785,6 +818,8 @@ export const rules = {
       peopleAboard: 'wszyscy z grupy {people} są na pokładzie wehikułu z grupy {vehicles}',
       seatNearPeople: hexes('człowiek albo wehikuł gracza {seat} jest najwyżej', 'od kogoś z grupy {people}'),
       seatAttacked: 'gracz {attacker} zranił już kogoś z ludzi gracza {victim}',
+      buttonPressed: 'gracz {seat} klika przycisk {button}',
+      questionAnswered: 'gracz {seat} wybiera opcję {answer} wyboru {question}',
       professionDiscovered: 'gracz {seat} ma odkryty zawód {figure}',
       goodProducible: 'gracz {seat} może wytwarzać towar {good}[ (plemię: {tribe})]',
       casualtyCount: {
@@ -1082,6 +1117,30 @@ export const rules = {
       clearHighlights: {
         seat: 'wyłącz podświetlenia ustawione dla gracza {seat}',
         every: 'wyłącz wszystkie podświetlenia',
+      },
+      showButton: {
+        seat: 'gracz {seat} widzi przycisk {button}',
+        every: 'każdy gracz widzi przycisk {button}',
+      },
+      hideButton: {
+        seat: 'ukryj przycisk {button} przed graczem {seat}',
+        every: 'ukryj przycisk {button} przed każdym graczem',
+      },
+      lockButton: {
+        seat: 'zablokuj przycisk {button} graczowi {seat}[, z powodem: {text}]',
+        every: 'zablokuj przycisk {button} każdemu graczowi[, z powodem: {text}]',
+      },
+      unlockButton: {
+        seat: 'odblokuj przycisk {button} graczowi {seat}',
+        every: 'odblokuj przycisk {button} każdemu graczowi',
+      },
+      askQuestion: {
+        seat: 'zapytaj gracza {seat} o wybór {question}',
+        every: 'zapytaj każdego gracza o wybór {question}',
+      },
+      closeQuestion: {
+        seat: 'zamknij wybór {question} graczowi {seat}',
+        every: 'zamknij wybór {question} każdemu graczowi',
       },
       playMusic: {
         seat: 'gracz {seat} od teraz słyszy w kółko muzykę: {music}',
@@ -1499,6 +1558,9 @@ export const rules = {
       tribute: 'Okup za jeńców',
       signal: 'Do ataku',
       counter: 'Pokonane fale',
+      button: 'Wezwij pomoc',
+      question: 'Spotkanie z druidem',
+      questionAnswer: 'Miecznicy',
       page: 'Wstęp',
       text: 'Zima nadchodzi',
       subMap: 'Jaskinia pod górą',
@@ -1531,6 +1593,8 @@ export const rules = {
         goodProducible: 'technologia wytwarzanie produkcja',
         ruleLastHeld: 'wykonana skończona zakończona zadziałała',
         ruleActive: 'włączona aktywna czeka',
+        buttonPressed: 'kliknięcie klika kliknął naciśnij polecenie skrót wybór gracza',
+        questionAnswered: 'wybiera wybrał wybór opcja odpowiedź dialog rozmowa decyzja pytanie',
       },
       results: {
         switchOnRule: 'włącz uruchom aktywuj',
@@ -1581,6 +1645,12 @@ export const rules = {
         addTributeGoods: 'danina trybut cena',
         openTribute: 'danina opłata cena sklep trybut',
         withdrawTribute: 'danina trybut usuń',
+        showButton: 'kliknięcie polecenie skrót akcja pokaż',
+        hideButton: 'kliknięcie polecenie skrót usuń schowaj',
+        lockButton: 'kliknięcie polecenie skrót zablokuj nieaktywny szary',
+        unlockButton: 'kliknięcie polecenie skrót odblokuj aktywny',
+        askQuestion: 'zapytaj pytanie wybór opcje dialog rozmowa decyzja okno',
+        closeQuestion: 'zamknij pytanie wybór opcje dialog rozmowa decyzja okno cofnij anuluj',
         addGoodsToGroup: 'nagroda daj budynek budynki',
         addGoodsToStock: 'nagroda daj towary towar surowce drewno dostawa magazyn',
         discoverHouseType: 'odblokuj technologia odkrycie',
@@ -1618,6 +1688,8 @@ export const rules = {
   ending,
   slots,
   signals,
+  buttons,
+  questions,
   things,
   places,
   groups,

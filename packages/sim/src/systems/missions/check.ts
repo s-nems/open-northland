@@ -279,6 +279,15 @@ function goalHolds(
       return playerAttackedHolds(pass.world, op);
     case 'PayTribute':
       return tributePaid(pass.world, op.slot);
+    case 'ButtonPressed':
+      return pass.act?.kind === 'press' && pass.act.button === op.button && pass.act.player === op.player;
+    case 'QuestionAnswered':
+      return (
+        pass.act?.kind === 'answer' &&
+        pass.act.question === op.question &&
+        pass.act.answer === op.answer &&
+        pass.act.player === op.player
+      );
     case 'NumberOfGoodsTraded':
       return goodsTradedWith(pass.world, op.player, op.otherPlayer) >= op.amount;
     default:

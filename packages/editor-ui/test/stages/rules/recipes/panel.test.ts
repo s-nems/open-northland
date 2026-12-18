@@ -129,6 +129,7 @@ describe('„Gotowe reguły”', () => {
       'Gracz pokonany',
       'Wiadomość po czasie',
       'Porażka po śmierci postaci',
+      'Przycisk: kliknij i dostań',
       'Posiłki',
       'Postać dołącza',
       'Zabij grupę',
@@ -286,6 +287,41 @@ describe('„Gotowe reguły”', () => {
         { kind: 'setStance', from: 0, to: 1, stance: 'neutral' },
         { kind: 'setStance', from: 1, to: 0, stance: 'neutral' },
       ],
+    });
+  });
+
+  it('write a button shown at the start whose every press gives goods, a wait apart, for a price', async () => {
+    const { model } = await openRulesStage(rulesScript(), CHOICES);
+    click(card('button'));
+    expect(missing()).toBe('Brakuje: napis, nagroda.');
+    type('recipe.button.text', 'Dostawa drewna');
+    click(panel().querySelector('[data-key="recipe.button.icon.coins"]') as Element);
+    pickChoice('recipe.reward.good', 'Drewno', panel());
+    pickChoice('recipe.button.repeat', 'za każdym', panel());
+    const wait = panel().querySelector<HTMLInputElement>('[data-key="recipe.button.cooldown"]');
+    if (wait === null) throw new Error('no wait field');
+    wait.value = '2:00';
+    wait.dispatchEvent(new Event('change'));
+    pickChoice('recipe.button.cost.add', 'Drewno', panel());
+    click(buttonNamed('Utwórz reguły'));
+    const [shown, pressed] = model.main.script.folders.at(-1)?.rules ?? [];
+    const button = model.main.script.buttons?.at(-1);
+    expect(button).toEqual({
+      id: 'bt1',
+      text: button?.text,
+      icon: 'coins',
+      cooldownSeconds: 120,
+      cost: [{ good: 'wood', amount: 10 }],
+    });
+    expect(model.main.texts.texts[button?.text ?? 't0']).toEqual({ pol: 'Dostawa drewna' });
+    expect(shown?.actions).toEqual([
+      { kind: 'showButton', button: 'bt1', seat: 0 },
+      { kind: 'switchOnRule', rule: pressed?.id },
+    ]);
+    expect(pressed).toMatchObject({
+      repeat: true,
+      conditions: [{ kind: 'buttonPressed', button: 'bt1', seat: 0 }],
+      actions: [{ kind: 'addGoodsToStock', seat: 0, good: 'wood', amount: 20 }],
     });
   });
 

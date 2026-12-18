@@ -19,6 +19,8 @@ export type ThingKind =
   | 'signal'
   | 'tribute'
   | 'counter'
+  | 'button'
+  | 'question'
   | 'text'
   | 'page'
   | 'file';
@@ -36,6 +38,8 @@ const READ_BY: { readonly [Kind in ThingKind]: string } = {
   signal: 'find_things ids',
   tribute: 'find_things ids',
   counter: 'find_things ids',
+  button: 'find_things ids',
+  question: 'find_things ids',
   text: 'find_things ids',
   page: 'find_things ids',
   file: 'find_things ids',
@@ -61,6 +65,8 @@ export function scopeIds(
   for (const signal of script.signals) ids.set(signal.id, 'signal');
   for (const tribute of script.tributes) ids.set(tribute.id, 'tribute');
   for (const counter of countersInReach(script, main)) ids.set(counter.id, 'counter');
+  for (const button of script.buttons ?? []) ids.set(button.id, 'button');
+  for (const question of script.questions ?? []) ids.set(question.id, 'question');
   for (const id of Object.keys(texts.texts)) ids.set(id, 'text');
   for (const page of briefing.pages) ids.set(page.id, 'page');
   return ids;

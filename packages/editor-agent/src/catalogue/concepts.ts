@@ -1,4 +1,4 @@
-import { SEAT_MAX } from '@open-northland/data';
+import { MISSION_QUESTION_MAX_ANSWERS, MISSION_QUESTION_MIN_ANSWERS, SEAT_MAX } from '@open-northland/data';
 import type { CatalogueEntry } from './entry.js';
 import { toolConcepts } from './tool-concepts.js';
 
@@ -112,10 +112,61 @@ function concepts(checkSeconds: number): readonly Concept[] {
       facts: [
         'highlightPeople takes the group as it stands when the line runs, at most twelve of it; one born or tagged later is not pointed at.',
         "A highlight shows only while its control is on screen: one inside a selected unit's panel or the orders ring appears when the player opens it, so a tutorial highlights every step of a path at once.",
-        'No condition reads a click; a step ends on what the click changes in the world, such as buildingCount or workerCount.',
+        "No condition reads a click on the game's interface; a step ends on what the click changes in the world, such as buildingCount or workerCount. A map's own buttons are read by buttonPressed.",
         'Set again for the same seat and control, a highlight takes the new text; clearHighlights of a seat leaves the highlights set for every seat.',
       ],
       terms: ['highlight', 'tutorial', 'button', 'control', 'pulse', 'hint', 'arrows'],
+    },
+    {
+      name: 'buttons',
+      sentence:
+        'A button ("bt<n>", in the script\'s buttons with its caption text and icon; apply_edits creates one as type button) is a command of the map a seat presses: showButton gives it to a seat and hideButton takes it away, lockButton refuses that seat\'s press with an optional reason its hover gives and unlockButton takes the press again, and buttonPressed holds as that seat presses it.',
+      facts: [
+        "Each seat holds a button on its own, in two things each changed alone: whether it holds it shown, hidden at the start unless the button says shownAtStart (which shows it to every seat with no rule), and whether it is locked. Locking shows nothing: a locked button the seat does not hold stays hidden, so a rule that offers a button not yet usable shows it and locks it. A button with a cost takes those goods from the pressing seat's houses; a seat whose houses do not hold all of it sees the button greyed with its price and presses nothing. Anything else a button asks for is for the rule's other conditions to judge.",
+        'A press judges at once, without waiting for the next pass, only the rules that are on and wait for a buttonPressed of that button and seat. buttonPressed holds in that judging alone: a press nothing waits for is lost, and a rule that asks for more fires only when the rest holds at the press.',
+        "Where a rule fired for a press, once takes the button away from the seat that pressed until a rule shows it again (unless one of those rules showed it), cooldownSeconds makes that seat wait before its next press, and the cost leaves the seat's houses after those rules ran; a press no rule answered spends none of the three. pinned also puts it on the main screen's shortcut row.",
+        'A rule that waits for a press and repeats fires once per press and takes no pause.',
+        'buttonPressed names one seat, so one rule per seat tells who pressed. A computer seat presses nothing.',
+      ],
+      terms: [
+        'button',
+        'press',
+        'click',
+        'shortcut',
+        'command',
+        'cooldown',
+        'once',
+        'pinned',
+        'icon',
+        'lock',
+        'unlock',
+        'cost',
+        'price',
+      ],
+    },
+    {
+      name: 'questions',
+      sentence: `A question ("q<n>", in the script's questions with its title text, an optional picture and ${MISSION_QUESTION_MIN_ANSWERS} to ${MISSION_QUESTION_MAX_ANSWERS} answers; apply_edits creates one as type question) is something the map asks a seat, which the player sees as a choice of options: askQuestion opens it before that seat, closeQuestion takes it back unanswered, and questionAnswered holds as that seat picks one answer of it.`,
+      facts: [
+        'An asked question stays open for the seat until it picks an answer, and a seat may have several open; asking a seat a question it has open changes nothing. An answer closes it; closeQuestion closes it unanswered, and an answer sent for it after that is lost.',
+        'Its picture, a picture file of the map, shows beside its words, such as the portrait of the one who speaks.',
+        'An answer judges at once, as a press of a button does, only the rules that are on and wait for a questionAnswered of that question, answer and seat. questionAnswered holds in that judging alone: an answer nothing waits for is lost.',
+        'questionAnswered names one seat and one answer, counted from 1 in the order of the answers, so one rule per seat and answer tells who picked what.',
+        "A computer seat picks the question's computerAnswer at the next judging of the rules; a question without one stays open for it.",
+        'A rule that waits for an answer and repeats fires once per answer and takes no pause.',
+      ],
+      terms: [
+        'choice',
+        'option',
+        'pick',
+        'dialogue',
+        'question',
+        'decision',
+        'answer',
+        'ask',
+        'close',
+        'portrait',
+      ],
     },
     {
       name: 'darkness',
@@ -242,7 +293,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
     {
       name: 'scopes',
       sentence:
-        'The main map and each sub-map are scopes: each has its own terrain, rules, places, groups, signals, tributes, counters, texts and briefing, and an id names something only within its scope.',
+        'The main map and each sub-map are scopes: each has its own terrain, rules, places, groups, signals, tributes, counters, buttons, questions, texts and briefing, and an id names something only within its scope.',
       facts: [
         'A sub-map is a single-player mission played inside the map. travelToMap starts it; returnToMainMap in its rules leaves it.',
         'Both act once the pass of rules is over; a return beats a start in the same pass, and of several starts the last wins.',

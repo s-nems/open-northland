@@ -1,9 +1,12 @@
+import { MISSION_QUESTION_MIN_ANSWERS } from '@open-northland/data';
 import { freeLabel, type ModelPart } from '@open-northland/editor/model';
 import { addSeats, freeSeats, playerStep, scopeKind } from '@open-northland/editor/players';
 import {
+  addButton,
   addCounter,
   addGroup,
   addPlace,
+  addQuestion,
   addSignal,
   addTribute,
   GAP,
@@ -25,6 +28,7 @@ import {
   type Place,
   type RuleId,
   type ScriptDocument,
+  storedIn,
   type TextId,
   type TributeId,
   untaggedKind,
@@ -48,11 +52,15 @@ interface NameTexts {
   readonly subtitle?: string;
   readonly proposed: string;
   readonly confirm: string;
+  /** The field's label, where the name is more than the author's own. */
+  readonly label?: string;
 }
 
 /** The lines whose other slots the author fills next, so a tribute made in one of them leaves the
  *  keyboard there; one made in any other line opens its form. */
 const BUILDS_TRIBUTE: ReadonlySet<string> = new Set(['openTribute', 'addTributeGoods']);
+/** The field of a line that names the question whose answer it holds. */
+const QUESTION_FIELD = 'question';
 
 /** The ways a slot's popover leads on from its list: what makes a new thing for the slot, picks one on
  *  the map, or opens the stage or rule that holds it. */
@@ -107,8 +115,8 @@ function kindRow(
 
 /**
  * Below a slot's list: „Wskaż na mapie” a new place or the members of the group
- * the slot holds, „Nowa grupa”, „Nowy trybut” or „Nowy sygnał” named in a dialog and set in the same
- * step, „Nowa strona odprawy”, the way to the rule a slot names, and what a seat or a sub-map needs
+ * the slot holds, „Nowa grupa”, „Nowy trybut”, „Nowy sygnał”, „Nowy przycisk” or „Nowy wybór” named in a dialog and
+ * set in the same step, „Nowa strona odprawy”, the way to the rule a slot names, and what a seat or a sub-map needs
  * said.
  */
 export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
@@ -151,7 +159,7 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
     editing.leaveFor(() => {
       dialog = openNameDialog({
         ...texts,
-        label: slots.nameLabel,
+        label: texts.label ?? slots.nameLabel,
         cancel: slots.cancel,
         taken: (name) => labelTaken(rows, name),
         words: { ...slots.typed, taken: slots.taken },
@@ -212,6 +220,12 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
         return scope.script.tributes.some((tribute) => tribute.id === value)
           ? () => leaveFor(() => deps.openTribute(value as TributeId))
           : null;
+      case 'button':
+        return reading.names.button(value) === undefined ? null : () => leaveFor(() => deps.openThing(value));
+      case 'question':
+        return reading.names.question(value) === undefined
+          ? null
+          : () => leaveFor(() => deps.openThing(value));
       case 'text':
         return scope.texts.texts[value] === undefined
           ? null
@@ -340,6 +354,59 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
         const texts = { title: slots.newCounter, proposed, confirm: slots.addCounter };
         return [wide(slots.newCounter, () => askName(editing, texts, counters, addCounter))];
       }
+      case 'button': {
+        const named = (scope.script.buttons ?? []).map(({ id }) => ({
+          label: reading.names.button(id)?.label,
+        }));
+        const proposed = freeLabel(named, (number) =>
+          formatMessage(words.rules.buttons.proposed, { number }),
+        );
+        const texts = {
+          title: slots.newButton,
+          subtitle: slots.buttonSubtitle,
+          proposed,
+          confirm: slots.addButton,
+          label: slots.captionLabel,
+        };
+        // The name typed is the caption the player reads; two buttons may read alike.
+        const make = (script: ScriptDocument, caption: string) =>
+          addButton(script, scope.texts, deps.model.meta.language, caption);
+        const shown = lead(editing, pick);
+        return [
+          wide(slots.newButton, () => askName(editing, texts, [], make)),
+          ...(shown === null ? [] : [wide(slots.openButton, shown)]),
+        ];
+      }
+      case 'question': {
+        const named = (scope.script.questions ?? []).map(({ id }) => ({
+          label: reading.names.question(id)?.label,
+        }));
+        const own = words.rules.questions;
+        const proposed = freeLabel(named, (number) => formatMessage(own.proposed, { number }));
+        const texts = {
+          title: slots.newQuestion,
+          subtitle: slots.questionSubtitle,
+          proposed,
+          confirm: slots.addQuestion,
+          label: slots.titleLabel,
+        };
+        // The name typed is the title the player reads; the answers start under their numbers.
+        const answers = Array.from({ length: MISSION_QUESTION_MIN_ANSWERS }, (_, at) =>
+          formatMessage(own.answerProposed, { number: at + 1 }),
+        );
+        const make = (script: ScriptDocument, title: string) =>
+          addQuestion(script, scope.texts, deps.model.meta.language, title, answers);
+        const shown = lead(editing, pick);
+        return [
+          wide(slots.newQuestion, () => askName(editing, texts, [], make)),
+          ...(shown === null ? [] : [wide(slots.openQuestion, shown)]),
+        ];
+      }
+      case 'questionAnswer':
+        // The answers are the question's own, so a line without its question lists none yet.
+        return typeof storedIn(editing.slot.line, QUESTION_FIELD) === 'string'
+          ? []
+          : [noteLine(slots.noQuestionYet)];
       case 'page': {
         const newPage = () => {
           const made = addPage(deps.model, null, (number) =>

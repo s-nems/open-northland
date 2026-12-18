@@ -22,6 +22,7 @@ import { pairOfUnit } from '@open-northland/editor/objects';
 import {
   attackWaves,
   attitudeChange,
+  buttonReward,
   chestReward,
   commitEndingEdit,
   commitRecipe,
@@ -435,6 +436,54 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
       runUntil(sim, log, 1, 1, SLACK_SECONDS);
       expect(fired(sim, 1), missionTable(sim)).toBe(true);
       expect(personsOf(sim, HUMAN, soldier).length).toBe(before + REWARD_MEN);
+      expect(problems(log)).toEqual([]);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'shows the player a button and gives the units of each press on its own tick',
+    async () => {
+      const soldier = await soldierJob();
+      let near = { hx: 0, hy: 0 };
+      const sim = await savedWorld((model, history) => {
+        bare(model);
+        const presser = unitOf(model, HUMAN);
+        near = { hx: presser.hx, hy: presser.hy };
+        const edit = buttonReward(
+          model,
+          null,
+          {
+            player: HUMAN,
+            trigger: { kind: 'start' },
+            text: 'Wezwij posiłki',
+            icon: 'horn',
+            pinned: true,
+            reward: {
+              kind: 'units',
+              tribe: presser.tribe,
+              job: soldier,
+              amount: REWARD_MEN,
+              point: { place: { kind: 'point', hx: near.hx, hy: near.hy }, label: 'Brama' },
+            },
+            repeat: true,
+            cooldownSeconds: null,
+          },
+          { folder: 'Przycisk', opening: 'Przycisk pokazany', pressed: 'Przycisk kliknięty' },
+          contentPeople(),
+        );
+        commitDocumentEdit(model, history, edit.edit);
+      });
+      const log = createLog();
+      run(sim, log, SECOND);
+      const [shown] = sim.shownButtons(HUMAN);
+      expect(shown, missionTable(sim)).toMatchObject({ icon: 'horn', pinned: true, locked: false });
+      const before = personsOf(sim, HUMAN, soldier).length;
+      for (const presses of [1, 2]) {
+        order(sim, HUMAN, { kind: 'pressButton', player: HUMAN, button: shown?.button ?? 0 });
+        run(sim, log, 1);
+        expect(personsOf(sim, HUMAN, soldier).length).toBe(before + presses * REWARD_MEN);
+      }
       expect(problems(log)).toEqual([]);
     },
     TIMEOUT_MS,

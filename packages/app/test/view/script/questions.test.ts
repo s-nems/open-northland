@@ -1,0 +1,121 @@
+// @vitest-environment jsdom
+
+import type { OpenQuestion, PlayerCommand } from '@open-northland/sim';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mountScriptQuestions, type ScriptQuestions } from '../../../src/view/script/questions.js';
+
+const SEAT = 2;
+const DRUID = 4;
+const TEXTS: Readonly<Record<number, string>> = {
+  1: 'The druid',
+  2: 'What do you ask for?',
+  3: 'Swords',
+  4: 'Bows',
+};
+
+const druid: OpenQuestion = {
+  question: DRUID,
+  titleStringId: 1,
+  textStringId: 2,
+  picture: 'a1',
+  answers: [
+    { stringId: 3, icon: 'sword' },
+    { stringId: 4, icon: null },
+  ],
+};
+
+let mounted: ScriptQuestions | null = null;
+afterEach(() => {
+  mounted?.dispose();
+  mounted = null;
+  document.body.replaceChildren();
+});
+
+async function mount(first: readonly OpenQuestion[], canCommand = true) {
+  let open = first;
+  const submitted: PlayerCommand[] = [];
+  const holds: boolean[] = [];
+  const questions = mountScriptQuestions({
+    plane: document.body,
+    host: { openQuestions: vi.fn(() => Promise.resolve(open)) },
+    seat: () => SEAT,
+    canCommand: () => canCommand,
+    mapText: (id) => TEXTS[id],
+    pictureUrl: (asset) => `/maps/${asset}.webp`,
+    submit: (command) => submitted.push(command),
+    hold: (held) => holds.push(held),
+    cue: () => {},
+  });
+  mounted = questions;
+  const frame = async (): Promise<void> => {
+    await Promise.resolve();
+    questions.frame();
+  };
+  await frame();
+  return {
+    questions,
+    submitted,
+    holds,
+    frame,
+    /** The seat's open questions from now on, told as the sim tells it. */
+    async tell(next: readonly OpenQuestion[]) {
+      open = next;
+      questions.onEvents([{ kind: 'missionQuestions', seat: SEAT }]);
+      await frame();
+    },
+    window: () => document.querySelector<HTMLElement>('.on-window--map-question'),
+    pending: () => document.querySelector<HTMLElement>('.on-map-question-pending'),
+    answer: (at: number) => document.querySelector<HTMLElement>(`[data-answer="${at}"]`),
+  };
+}
+
+describe('the questions a map asks the viewer', () => {
+  it('opens a new question before the player, holds the game and sends the answer', async () => {
+    const view = await mount([]);
+    expect(view.window()).toBeNull();
+    await view.tell([druid]);
+    expect(view.window()?.hidden).toBe(false);
+    expect(view.window()?.textContent).toContain('What do you ask for?');
+    expect(view.window()?.querySelector('img')?.getAttribute('src')).toBe('/maps/a1.webp');
+    expect(view.holds).toEqual([true]);
+    view.answer(1)?.click();
+    expect(view.submitted).toEqual([{ kind: 'answerQuestion', player: SEAT, question: DRUID, answer: 1 }]);
+    // Until the game tells of the answer the question neither stands open nor waits behind its mark.
+    await view.frame();
+    expect(view.window()?.hidden).toBe(true);
+    expect(view.pending()).toBeNull();
+    await view.tell([]);
+    expect(view.window()?.hidden).toBe(true);
+    expect(view.holds).toEqual([true, false]);
+    expect(view.pending()).toBeNull();
+  });
+
+  it('leaves a question shut without an answer waiting behind its mark, which opens it again', async () => {
+    const view = await mount([druid]);
+    view.window()?.querySelector<HTMLElement>('.on-window__close')?.click();
+    await view.frame();
+    expect(view.window()?.hidden).toBe(true);
+    expect(view.pending()?.hidden).toBe(false);
+    expect(view.holds).toEqual([true, false]);
+    // The same questions read again open nothing by themselves.
+    await view.tell([druid]);
+    expect(view.window()?.hidden).toBe(true);
+    view.pending()?.click();
+    await view.frame();
+    expect(view.window()?.hidden).toBe(false);
+    expect(view.submitted).toEqual([]);
+  });
+
+  it('opens a question a rule asks again as it is answered', async () => {
+    const view = await mount([druid]);
+    view.answer(0)?.click();
+    await view.tell([druid]);
+    expect(view.window()?.hidden).toBe(false);
+  });
+
+  it('sends no answer of a viewer who gives no orders', async () => {
+    const view = await mount([druid], false);
+    view.answer(0)?.click();
+    expect(view.submitted).toEqual([]);
+  });
+});

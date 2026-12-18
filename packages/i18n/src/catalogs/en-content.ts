@@ -477,6 +477,33 @@ export const enContent = {
       summary:
         'Two merchants carry wood between your own warehouses: the upper one on foot, one unit in hand a trip, the lower one with a handcart it pulls as a tool and sets down by each warehouse door while it loads and unloads.',
     },
+    buttons: {
+      title: 'Map buttons',
+      summary:
+        "The map's rules show three buttons under the objectives: a call for reinforcements that also stands on the shortcut row and waits ten seconds between presses, a gift that leaves once taken, and a council that stays locked until the gift is taken. Each press acts at once.",
+      strings: {
+        '1': 'Call reinforcements',
+        '2': 'A swordsman joins you by the warehouse.',
+        '3': 'Take the gift',
+        '4': 'The elders offer their help once.',
+        '5': 'Hold a council',
+        '6': "Take the elders' gift first.",
+        '7': 'The elders stand with you.',
+        '8': 'The council has spoken.',
+        '9': 'Call reinforcements three times.',
+        '10': 'Send scouts',
+        '11': 'Build a bridge',
+        '12': 'Open the gate',
+        '13': 'Light the beacons',
+        '14': 'Call a merchant',
+        '15': 'Make an offering',
+        '16': "The elders' gift",
+        '17': 'The elders send you one warrior. How shall he be armed?',
+        '18': 'With a sword',
+        '19': 'With a bow',
+        '20': 'With a spear',
+      },
+    },
     tribute: {
       title: 'Tributes',
       summary:

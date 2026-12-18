@@ -13,7 +13,17 @@ import type { Stub } from './stub.js';
 export type JsonOp = Readonly<Record<string, unknown>>;
 
 /** The kinds of part a recipe writes, by the word its $names take. */
-type PartWord = 'folder' | 'point' | 'area' | 'square' | 'group' | 'tribute' | 'text' | 'page' | 'rule';
+type PartWord =
+  | 'folder'
+  | 'point'
+  | 'area'
+  | 'square'
+  | 'group'
+  | 'tribute'
+  | 'text'
+  | 'button'
+  | 'page'
+  | 'rule';
 
 /** The plain ops that write what `edit` writes over `stub`, each new part named `<prefix>_<word><n>`. */
 export function opsOf(edit: RecipeEdit, stub: Stub, prefix: string): JsonOp[] {
@@ -58,6 +68,15 @@ export function opsOf(edit: RecipeEdit, stub: Stub, prefix: string): JsonOp[] {
   for (const [id, words] of Object.entries(texts.texts)) {
     if (stub.texts.texts[id as TextId] !== undefined || words === undefined) continue;
     ops.push({ op: 'create', type: 'text', as: name(id, 'text'), value: words });
+  }
+  for (const button of added(stub.script.buttons ?? [], script.buttons ?? [])) {
+    const { id, text, hint, ...rest } = button;
+    const value = {
+      ...rest,
+      text: names.get(text) ?? text,
+      ...(hint === undefined ? {} : { hint: names.get(hint) ?? hint }),
+    };
+    ops.push({ op: 'create', type: 'button', as: name(id, 'button'), value });
   }
   const swap = (referent: Referent): Referent | undefined =>
     typeof referent === 'string' ? names.get(referent) : undefined;

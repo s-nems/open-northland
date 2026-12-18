@@ -22,8 +22,6 @@ import type { RecipeView } from './view.js';
 
 /** Editor design value: a good the price asks for starts at fifty. */
 const DEFAULT_PRICE = 50;
-/** A good the price asks none of asks nothing. */
-const LEAST_PRICE = 1;
 const ONCE = 'once';
 const ALWAYS = 'always';
 
@@ -62,7 +60,9 @@ export function offerFields(
   const said = own.tribute;
   const { draft } = options;
   const most = slotPick({ list: 'actions', line: blankResult('addTributeGoods') }, 'amount');
-  const bounds = { min: LEAST_PRICE, max: most.kind === 'number' ? most.max : LEAST_PRICE };
+  if (most.kind !== 'number') throw new Error('rules: a tribute good asks for a number');
+  // A good asked none of lets the player pay without it; one good stays required.
+  const bounds = { min: most.min, max: most.max };
   const text = textField(
     ctx,
     'recipe.tribute.text',

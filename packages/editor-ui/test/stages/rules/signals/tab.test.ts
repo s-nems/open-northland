@@ -303,7 +303,7 @@ describe('the Trybuty and Sygnały tabs', () => {
     );
   });
 
-  it('asks at least one of a good, tells twin names apart and marks a food any food of its class pays', async () => {
+  it('may ask none of a good, tells twin names apart and marks a food any food of its class pays', async () => {
     await openTab();
     click(row('Myto'));
     const options = () =>
@@ -322,11 +322,16 @@ describe('the Trybuty and Sygnały tabs', () => {
     expect(form().querySelector('.editor-form__table tbody td')?.textContent).toBe(
       'Żywnośćlub inna żywność tej grupy',
     );
-    expect(form().querySelector('.editor-form__table th:nth-child(2)')?.textContent).toBe('Ile (od 1)');
+    expect(form().querySelector('.editor-form__table th:nth-child(2)')?.textContent).toBe('Ile');
     const amount = keyed<HTMLInputElement>('opening.goods.0.amount');
+    expect(amount.value).toBe('1');
+    // A tribute that asks none of its goods is paid without them.
     amount.value = '0';
     amount.dispatchEvent(new Event('change'));
-    expect([amount.value, notes()]).toEqual(['1', ['Przycięto do 1.']]);
+    expect([amount.value, notes()]).toEqual(['0', []]);
+    amount.value = '-3';
+    amount.dispatchEvent(new Event('change'));
+    expect([amount.value, notes()]).toEqual(['0', ['Przycięto do 0.']]);
     amount.value = '5';
     amount.dispatchEvent(new Event('change'));
     expect([amount.value, notes()]).toEqual(['5', []]);

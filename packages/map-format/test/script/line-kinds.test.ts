@@ -21,6 +21,8 @@ import {
 
 /** The verbs an action kind starts with. A new action takes one of these, or the list grows with it. */
 const ACTION_VERBS = [
+  'hide',
+  'ask',
   'spawn',
   'place',
   'drop',
@@ -64,6 +66,8 @@ const ACTION_VERBS = [
   'end',
   'unlock',
   'lock',
+  'unlock',
+  'close',
   'travel',
   'return',
 ] as const;

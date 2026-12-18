@@ -66,6 +66,8 @@ export const negated = {
   },
   buildingCountInArea: '玩家 {seat} 在区域 {area} 内拥有不到 {count} × {houseType}（不计工地）',
   tributePaid: '贡品 {tribute}尚未支付',
+  buttonPressed: '玩家 {seat} 未点击按钮 {button}',
+  questionAnswered: '玩家 {seat} 未在抉择 {question} 中选择选项 {answer}',
   goodsAmountInArea: '区域 {area} 内只有不到 {amount} × {good}（地面上的和玩家 {seat} 建筑库存中的都计入）',
   goodsAmountInBuildingsInArea: '玩家 {seat} 在区域 {area} 内的建筑库存中共有不到 {amount} × {good}',
   goodsAmount: '玩家 {seat} 的库存中只有不到 {amount} × {good}',

@@ -1,3 +1,4 @@
+import { MISSION_BUTTONS, MISSION_QUESTIONS } from '@open-northland/data';
 import type { ModelPart } from '@open-northland/editor/model';
 import {
   type AnyCounter,
@@ -7,11 +8,14 @@ import {
   setThingLabel,
 } from '@open-northland/editor/rules';
 import {
+  type Button,
   type Group,
   MAX_LIST_ENTRIES,
   MAX_LONG_LIST_ENTRIES,
   type Place,
+  type Question,
   type ScriptDocument,
+  type TextId,
 } from '@open-northland/map-format';
 import { etagOf } from '../script/index.js';
 import type { Batch } from './batch.js';
@@ -22,10 +26,19 @@ import { labelProblem } from './rule-value.js';
 import { inUseProblem, lineRulesOf, removeNamingLines, scriptUsers, type User } from './users.js';
 
 /** The things of a script that rules name, each its own entity type. */
-export type ThingType = 'point' | 'area' | 'square' | 'group' | 'signal' | 'tribute' | 'counter';
+export type ThingType =
+  | 'point'
+  | 'area'
+  | 'square'
+  | 'group'
+  | 'signal'
+  | 'tribute'
+  | 'counter'
+  | 'button'
+  | 'question';
 type Signal = ScriptDocument['signals'][number];
 type Tribute = ScriptDocument['tributes'][number];
-export type ThingRow = Place | Group | Signal | Tribute | AnyCounter;
+export type ThingRow = Place | Group | Signal | Tribute | AnyCounter | Button | Question;
 
 export function rowsOf(script: ScriptDocument, type: ThingType): readonly ThingRow[] {
   switch (type) {
@@ -41,6 +54,10 @@ export function rowsOf(script: ScriptDocument, type: ThingType): readonly ThingR
       return script.tributes;
     case 'counter':
       return [...(script.counters ?? []), ...(script.sharedCounters ?? [])];
+    case 'button':
+      return script.buttons ?? [];
+    case 'question':
+      return script.questions ?? [];
   }
 }
 
@@ -81,6 +98,33 @@ export const isPerSeat = (row: ThingRow | undefined): boolean =>
 /** Makes thing `id` one for every seat or one for all in the draft, as its value wrote it. */
 export function writePerSeat(draft: Draft, id: string, perSeat: boolean | undefined): void {
   if (perSeat !== undefined) draft.script = setPerSeat(draft.script, id, perSeat).script;
+}
+
+/** What a field naming a text of the map takes. */
+export const TEXT_ID = 'a text id or the $name of a text the batch creates';
+
+/** The text `value` names at `key`, resolved; undefined where it names none, null for a text a patch
+ *  takes away where `clears` lets it. */
+export function textOf(
+  value: Readonly<Record<string, unknown>>,
+  key: string,
+  path: JsonPath,
+  batch: Batch,
+  clears: boolean,
+): { readonly text: TextId | null | undefined; readonly problems: readonly Problem[] } {
+  const written = value[key];
+  const at = [...path, key];
+  if (written === undefined) return { text: undefined, problems: [] };
+  if (written === null && clears) return { text: null, problems: [] };
+  if (typeof written !== 'string') {
+    const none = clears ? '; null for none' : '';
+    const message = `got ${sent(written)}. ${key} takes ${TEXT_ID}${none}.`;
+    return { text: undefined, problems: [problem(at, 'invalidValue', message)] };
+  }
+  const named = batch.resolve(written, 'text', at);
+  const gone = named.ok ? batch.missing(named.id, 'text', at) : named.problem;
+  // A resolved text id names a text of the scope or of the batch.
+  return { text: (named.ok ? named.id : written) as TextId, problems: gone === null ? [] : [gone] };
 }
 
 /** What a value does to a thing's label: leaves it, or writes it (undefined for none). */
@@ -140,7 +184,8 @@ const labelsOf = new WeakMap<Batch, Labelled[]>();
 const createsOf = new WeakMap<Batch, Map<string, number>>();
 
 /** The things whose labels the editor keeps apart, named as a refusal names them: places of one kind,
- *  groups of one kind (`people group`), every tribute, every signal. */
+ *  groups of one kind (`people group`), every tribute, every signal, every counter, every button, every
+ *  question. */
 export const kinOf = (type: ThingType, kind?: string): string => (type === 'group' ? `${kind} group` : type);
 
 const THING_TYPES: readonly ThingType[] = [
@@ -151,6 +196,8 @@ const THING_TYPES: readonly ThingType[] = [
   'signal',
   'tribute',
   'counter',
+  'button',
+  'question',
 ];
 
 function storedKin(script: ScriptDocument, kin: string): readonly ThingRow[] {
@@ -195,7 +242,16 @@ export function claimLabel(
 }
 
 /** The list a new thing or folder joins, which a batch's creates may fill. */
-type RoomList = 'places' | 'groups' | 'signals' | 'tributes' | 'counters' | 'sharedCounters' | 'folders';
+type RoomList =
+  | 'places'
+  | 'groups'
+  | 'signals'
+  | 'tributes'
+  | 'counters'
+  | 'sharedCounters'
+  | 'buttons'
+  | 'questions'
+  | 'folders';
 
 /** What a create may add to a list. */
 type RoomType = ThingType | 'sharedCounter' | 'folder';
@@ -209,6 +265,8 @@ const ROOM_LIST: Readonly<Record<RoomType, RoomList>> = {
   tribute: 'tributes',
   counter: 'counters',
   sharedCounter: 'sharedCounters',
+  button: 'buttons',
+  question: 'questions',
   folder: 'folders',
 };
 
@@ -221,6 +279,8 @@ const ROOMS: Readonly<Record<RoomList, number>> = {
   tributes: MAX_LIST_ENTRIES,
   counters: MAX_LIST_ENTRIES,
   sharedCounters: MAX_LIST_ENTRIES,
+  buttons: MISSION_BUTTONS,
+  questions: MISSION_QUESTIONS,
   folders: MAX_LIST_ENTRIES,
 };
 

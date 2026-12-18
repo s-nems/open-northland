@@ -7,7 +7,7 @@ import {
 } from '@open-northland/content/transfer/index';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
-import { assetIdOf, type Page, type RecordingProfile } from '@open-northland/map-format';
+import { assetIdOf, type Page, type RecordingProfile, ScriptDocument } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { noise } from '../../../../../content/test/support/noise.js';
 import { textsFixture } from '../../../../../editor/test/fixtures/texts.js';
@@ -40,6 +40,8 @@ interface Opened {
   readonly profiles: ReadonlyMap<string, RecordingProfile | undefined>;
   readonly stage: TextsStage;
   readonly words: EditorMessages;
+  /** Each question the stage asked to show in Reguły. */
+  readonly questions: readonly { readonly subMap: string | null; readonly question: string }[];
 }
 
 /** Bytes standing in for the fixture's files, which the session holds when a test asks. */
@@ -55,6 +57,7 @@ async function open(held = false, envelopes: EnvelopeWriter = IN_THREAD_ENVELOPE
   const model = openMapModel(textsFixture().map, held ? HELD_FILES : undefined);
   const history = createHistory();
   const toasts: string[] = [];
+  const questions: { subMap: string | null; question: string }[] = [];
   const { answers, converter, profiles } = fakeUploads();
   const stage = createTextsStage({
     words,
@@ -68,6 +71,7 @@ async function open(held = false, envelopes: EnvelopeWriter = IN_THREAD_ENVELOPE
     release: () => {},
     showNodes: () => {},
     openRuleIn: () => {},
+    openQuestionIn: (subMap, question) => questions.push({ subMap, question }),
     openInRules: () => {},
     openPlayer: () => {},
     toast: (text) => toasts.push(text),
@@ -80,7 +84,7 @@ async function open(held = false, envelopes: EnvelopeWriter = IN_THREAD_ENVELOPE
   });
   document.body.append(stage.element);
   stage.opened();
-  return { model, history, toasts, answers, profiles, stage, words };
+  return { model, history, toasts, answers, profiles, stage, words, questions };
 }
 
 const tabNamed = (name: string) => {
@@ -508,6 +512,48 @@ describe('the map picture slot', () => {
     );
     expect(document.activeElement?.textContent).toBe('Rozumiem');
     expect(model.meta.picture).toBeDefined();
+  });
+});
+
+describe('a question’s picture slot', () => {
+  const PLACE = { kind: 'question', subMap: null, question: 'q1' } as const;
+  /** Question q1 „Druid” on the main map, offering texts the fixture holds. */
+  function addQuestion(model: MapModel): void {
+    const question = { id: 'q1', label: 'Druid', title: 't1', answers: [{ text: 't2' }, { text: 't5' }] };
+    const script = ScriptDocument.parse({ ...model.main.script, questions: [question] });
+    model.setDocument(null, 'script', script, ['rules']);
+  }
+
+  it('enters an upload into the question in one step, tells the slot, and names the question where the file is used', async () => {
+    const { model, history, answers, stage, questions } = await open();
+    addQuestion(model);
+    const heard = { changed: 0, refused: [] as unknown[] };
+    stage.files.listen({
+      changed: () => heard.changed++,
+      refused: (place) => heard.refused.push(place),
+    });
+    answers.set('druid.png', Promise.resolve(picture(64, 64, { width: 64, height: 64 })));
+    stage.files.upload(new File([new Uint8Array(1)], 'druid.png', { type: 'image/png' }), PLACE);
+    await settled();
+    const portrait = model.main.script.questions?.[0]?.picture;
+    expect(portrait).toBeDefined();
+    expect(history.nextUndo?.name.key).toBe('rules.steps.questionPicture');
+    expect(heard.changed).toBeGreaterThan(0);
+    expect(stage.files.view(portrait ?? null, PLACE).chosen).toBe(portrait);
+
+    click(tabNamed('Pliki'));
+    // The file keeps the name it was uploaded under; „Gdzie” names the question.
+    click(rowButton('druid', 'obrazek rozmówcy: Wybór „Druid”'));
+    expect(questions).toEqual([{ subMap: null, question: 'q1' }]);
+
+    // A recording is no picture: the slot hears the refusal, which its view shows.
+    answers.set('glos.wav', Promise.resolve(recording(20)));
+    stage.files.upload(new File([new Uint8Array(1)], 'glos.wav', { type: 'audio/wav' }), PLACE);
+    await settled();
+    expect(heard.refused).toEqual([PLACE]);
+    expect(stage.files.view(portrait ?? null, PLACE).refusals).toEqual([
+      'Plik „glos.wav” to nie obraz, a tu pasuje tylko obraz.',
+    ]);
   });
 });
 

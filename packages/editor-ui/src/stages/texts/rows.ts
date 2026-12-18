@@ -3,10 +3,12 @@ import { type MapContent, type ScopeDocuments, scopeOf } from '@open-northland/e
 import { type ActionKind, type ConditionKind, listedCounters } from '@open-northland/editor/rules';
 import { isMissing, type MapTextEntry, type TextPlace, type TextUse } from '@open-northland/editor/texts';
 import {
+  type ButtonId,
   type CounterRef,
   type GroupId,
   idNumber,
   type PageId,
+  type QuestionId,
   type RuleId,
 } from '@open-northland/map-format';
 
@@ -17,6 +19,11 @@ export type TextKind =
   | 'tribute'
   | 'characterName'
   | 'option'
+  | 'buttonText'
+  | 'buttonHint'
+  | 'questionTitle'
+  | 'questionText'
+  | 'questionAnswer'
   | 'ruleText'
   | 'playerName'
   | 'shortName'
@@ -73,6 +80,8 @@ export type RowWhere =
       readonly label: string | undefined;
     }
   | { readonly kind: 'counter'; readonly number: number; readonly label: string | undefined }
+  | { readonly kind: 'button'; readonly number: number; readonly label: string | undefined }
+  | { readonly kind: 'question'; readonly number: number; readonly label: string | undefined }
   | { readonly kind: 'page'; readonly label: string }
   | { readonly kind: 'map' }
   | { readonly kind: 'subMap'; readonly subMap: SubMapId }
@@ -123,6 +132,8 @@ interface ScriptNames {
   readonly groups: ReadonlyMap<GroupId, Named>;
   readonly counters: ReadonlyMap<CounterRef, Named>;
   readonly pages: ReadonlyMap<PageId, string>;
+  readonly buttons: ReadonlyMap<ButtonId, Named>;
+  readonly questions: ReadonlyMap<QuestionId, Named>;
 }
 
 function scriptNames({ script, briefing }: ScopeDocuments): ScriptNames {
@@ -136,8 +147,22 @@ function scriptNames({ script, briefing }: ScopeDocuments): ScriptNames {
   const counters = new Map<CounterRef, Named>(
     listedCounters(script).map(({ id, label }) => [id, { number: idNumber(id), label }]),
   );
-  return { rules, groups, counters, pages: new Map(briefing.pages.map((page) => [page.id, page.label])) };
+  const buttons = new Map<ButtonId, Named>(
+    (script.buttons ?? []).map(({ id, label }) => [id, { number: idNumber(id), label }]),
+  );
+  const questions = new Map<QuestionId, Named>(
+    (script.questions ?? []).map(({ id, label }) => [id, { number: idNumber(id), label }]),
+  );
+  const pages = new Map(briefing.pages.map((page) => [page.id, page.label]));
+  return { rules, groups, counters, pages, buttons, questions };
 }
+
+/** What a text of a question is, by the field that names it. */
+const QUESTION_KINDS = {
+  title: 'questionTitle',
+  text: 'questionText',
+  answer: 'questionAnswer',
+} as const satisfies Readonly<Record<Extract<TextUse, { readonly kind: 'question' }>['field'], TextKind>>;
 
 function useKind(use: TextUse): TextKind {
   switch (use.kind) {
@@ -153,6 +178,10 @@ function useKind(use: TextUse): TextKind {
       return 'characterName';
     case 'option':
       return 'option';
+    case 'button':
+      return use.field === 'text' ? 'buttonText' : 'buttonHint';
+    case 'question':
+      return QUESTION_KINDS[use.field];
     case 'page':
       return use.block === 'title' ? 'pageTitle' : use.block === 'speaker' ? 'characterName' : 'pageText';
   }
@@ -178,6 +207,14 @@ function useWhere(use: TextUse, names: ScriptNames): RowWhere {
         number: idNumber(use.counter),
         label: names.counters.get(use.counter)?.label,
       };
+    case 'button':
+      return { kind: 'button', number: idNumber(use.button), label: names.buttons.get(use.button)?.label };
+    case 'question':
+      return {
+        kind: 'question',
+        number: idNumber(use.question),
+        label: names.questions.get(use.question)?.label,
+      };
     case 'page':
       return { kind: 'page', label: names.pages.get(use.page) ?? use.page };
   }
@@ -193,13 +230,15 @@ const META_KINDS = {
 } as const satisfies Readonly<Record<Exclude<TextPlace['kind'], 'record'>, TextKind>>;
 
 /** The uses that make a text one of the rules and players: a rule's, a seat's name, a group's name,
- *  an option's title. */
+ *  an option's title, a button's caption or hover text, a question's texts. */
 const RULE_USES: ReadonlySet<TextUse['kind']> = new Set([
   'objective',
   'line',
   'seatName',
   'groupName',
   'option',
+  'button',
+  'question',
 ]);
 
 /**

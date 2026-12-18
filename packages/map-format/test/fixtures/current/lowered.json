@@ -2593,6 +2593,1038 @@
               "unitLimit": 80
             }
           ],
+          "buttons": [
+            {
+              "cooldownSeconds": 0,
+              "icon": "sword",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "shield",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "bow",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "helmet",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "horn",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "banner",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "coins",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "chest",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "hammer",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "axe",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "wheat",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "scroll",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "speech",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "key",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "potion",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "rune",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "skull",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "heart",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "star",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "ship",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "house",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "crown",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "fire",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "hourglass",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "spear",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "arrows",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "torch",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "tent",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "tower",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "gate",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "bridge",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "cart",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "anvil",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "pickaxe",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "shovel",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "fish",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "meat",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "bread",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "mug",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "barrel",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "sack",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "logs",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "stones",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "ingot",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "gem",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "ring",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "amulet",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "book",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "map",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "compass",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "pennant",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "handshake",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "eye",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "bell",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "drum",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "harp",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "mask",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "feather",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "candle",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "lantern",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "tree",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "mountain",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "sun",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "moon",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "snowflake",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "lightning",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "raven",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "wolf",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "horse",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "dragon",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "anchor",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "boot",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "door",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "padlock",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "rope",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "ladder",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "well",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "windmill",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "jug",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "stew",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "apple",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "cheese",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "honey",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "grapes",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "mushroom",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "herbs",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "flower",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "leaf",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "acorn",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "egg",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "hen",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "sheep",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "pig",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "cow",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "bear",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "deer",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "gloves",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "cloak",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "belt",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "chainmail",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "warhammer",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "dagger",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "club",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "sling",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "crossbow",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "catapult",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "ram",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "quiver",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "signpost",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "milestone",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "cookpot",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "wheel",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "yarn",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "tongs",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "saw",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "sickle",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "net",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "rod",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "oar",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "boat",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "altar",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "idol",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "staff",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "mistletoe",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "cauldron",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "orb",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "parchment",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "bones",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "cat",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "dove",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "owl",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "snake",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "rain",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "rainbow",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "wave",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "whirlwind",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "question",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "exclamation",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "check",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "cross",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "up",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "down",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "plus",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "duel",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 0,
+              "icon": "sword",
+              "once": false,
+              "pinned": false,
+              "stringId": 1
+            },
+            {
+              "cooldownSeconds": 30,
+              "cost": [
+                {
+                  "amount": 5,
+                  "good": 1
+                }
+              ],
+              "hintStringId": 1,
+              "icon": "horn",
+              "once": true,
+              "pinned": true,
+              "shownAtStart": true,
+              "stringId": 1
+            }
+          ],
           "counters": [0, -4, 0, 0, 0],
           "diplomacy": [],
           "humanNames": [],
@@ -8403,6 +9435,125 @@
             },
             {
               "active": false,
+              "debugName": "buttonPressed",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "button": 144,
+                  "opcode": "ButtonPressed",
+                  "player": 0
+                }
+              ],
+              "other": [],
+              "results": [],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "showButton",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "button": 144,
+                  "opcode": "ShowButton",
+                  "player": 0
+                },
+                {
+                  "button": 145,
+                  "opcode": "ShowButton",
+                  "player": 20
+                },
+                {
+                  "button": 144,
+                  "opcode": "HideButton",
+                  "player": 20
+                },
+                {
+                  "button": 145,
+                  "opcode": "LockButton",
+                  "player": 0,
+                  "stringId": 1
+                },
+                {
+                  "button": 145,
+                  "opcode": "LockButton",
+                  "player": 20
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "questionAnswered",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "answer": 1,
+                  "opcode": "QuestionAnswered",
+                  "player": 0,
+                  "question": 36
+                }
+              ],
+              "other": [],
+              "results": [],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "askQuestion",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "opcode": "AskQuestion",
+                  "player": 0,
+                  "question": 36
+                },
+                {
+                  "opcode": "AskQuestion",
+                  "player": 20,
+                  "question": 37
+                },
+                {
+                  "opcode": "CloseQuestion",
+                  "player": 0,
+                  "question": 36
+                },
+                {
+                  "opcode": "CloseQuestion",
+                  "player": 20,
+                  "question": 37
+                },
+                {
+                  "button": 144,
+                  "opcode": "UnlockButton",
+                  "player": 0
+                },
+                {
+                  "button": 145,
+                  "opcode": "UnlockButton",
+                  "player": 20
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
               "debugName": "playSound every sound",
               "descriptionStringId": -1,
               "goals": [
@@ -11685,6 +12836,27 @@
                 {
                   "negated": true,
                   "opcode": "True"
+                },
+                {
+                  "button": 144,
+                  "negated": true,
+                  "opcode": "ButtonPressed",
+                  "player": 0
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "answer": 1,
+                  "negated": true,
+                  "opcode": "QuestionAnswered",
+                  "player": 0,
+                  "question": 36
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
                 }
               ],
               "other": [],
@@ -11749,7 +12921,7 @@
                   "slot": 1
                 },
                 {
-                  "missionIndex": 177,
+                  "missionIndex": 181,
                   "opcode": "IfMissionIsActive"
                 }
               ],
@@ -11817,11 +12989,11 @@
                   "place": 7
                 },
                 {
-                  "missionIndex": 177,
+                  "missionIndex": 181,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 177,
+                  "missionIndex": 181,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -11885,7 +13057,7 @@
                   "slot": 2
                 },
                 {
-                  "missionIndex": 178,
+                  "missionIndex": 182,
                   "opcode": "IfMissionIsActive"
                 }
               ],
@@ -11953,11 +13125,11 @@
                   "place": 9
                 },
                 {
-                  "missionIndex": 178,
+                  "missionIndex": 182,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 178,
+                  "missionIndex": 182,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -12021,7 +13193,7 @@
                   "slot": 3
                 },
                 {
-                  "missionIndex": 179,
+                  "missionIndex": 183,
                   "opcode": "IfMissionIsActive"
                 }
               ],
@@ -12089,11 +13261,11 @@
                   "place": 10
                 },
                 {
-                  "missionIndex": 179,
+                  "missionIndex": 183,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 179,
+                  "missionIndex": 183,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -12112,20 +13284,20 @@
               "other": [],
               "results": [
                 {
-                  "missionIndex": 177,
+                  "missionIndex": 181,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 178,
+                  "missionIndex": 182,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 179,
+                  "missionIndex": 183,
                   "opcode": "ActivateMission"
                 },
                 {
                   "count": 1,
-                  "missionIndexes": [1, 177, 178, 179],
+                  "missionIndexes": [1, 181, 182, 183],
                   "opcode": "ActivateRandomMissions"
                 }
               ],
@@ -12229,6 +13401,797 @@
               "player": 15,
               "tribeId": 2,
               "type": "none"
+            }
+          ],
+          "questions": [
+            {
+              "answers": [
+                {
+                  "icon": "sword",
+                  "stringId": 1
+                },
+                {
+                  "icon": "shield",
+                  "stringId": 1
+                },
+                {
+                  "icon": "bow",
+                  "stringId": 1
+                },
+                {
+                  "icon": "helmet",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "horn",
+                  "stringId": 1
+                },
+                {
+                  "icon": "banner",
+                  "stringId": 1
+                },
+                {
+                  "icon": "coins",
+                  "stringId": 1
+                },
+                {
+                  "icon": "chest",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "hammer",
+                  "stringId": 1
+                },
+                {
+                  "icon": "axe",
+                  "stringId": 1
+                },
+                {
+                  "icon": "wheat",
+                  "stringId": 1
+                },
+                {
+                  "icon": "scroll",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "speech",
+                  "stringId": 1
+                },
+                {
+                  "icon": "key",
+                  "stringId": 1
+                },
+                {
+                  "icon": "potion",
+                  "stringId": 1
+                },
+                {
+                  "icon": "rune",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "skull",
+                  "stringId": 1
+                },
+                {
+                  "icon": "heart",
+                  "stringId": 1
+                },
+                {
+                  "icon": "star",
+                  "stringId": 1
+                },
+                {
+                  "icon": "ship",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "house",
+                  "stringId": 1
+                },
+                {
+                  "icon": "crown",
+                  "stringId": 1
+                },
+                {
+                  "icon": "fire",
+                  "stringId": 1
+                },
+                {
+                  "icon": "hourglass",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "spear",
+                  "stringId": 1
+                },
+                {
+                  "icon": "arrows",
+                  "stringId": 1
+                },
+                {
+                  "icon": "torch",
+                  "stringId": 1
+                },
+                {
+                  "icon": "tent",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "tower",
+                  "stringId": 1
+                },
+                {
+                  "icon": "gate",
+                  "stringId": 1
+                },
+                {
+                  "icon": "bridge",
+                  "stringId": 1
+                },
+                {
+                  "icon": "cart",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "anvil",
+                  "stringId": 1
+                },
+                {
+                  "icon": "pickaxe",
+                  "stringId": 1
+                },
+                {
+                  "icon": "shovel",
+                  "stringId": 1
+                },
+                {
+                  "icon": "fish",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "meat",
+                  "stringId": 1
+                },
+                {
+                  "icon": "bread",
+                  "stringId": 1
+                },
+                {
+                  "icon": "mug",
+                  "stringId": 1
+                },
+                {
+                  "icon": "barrel",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "sack",
+                  "stringId": 1
+                },
+                {
+                  "icon": "logs",
+                  "stringId": 1
+                },
+                {
+                  "icon": "stones",
+                  "stringId": 1
+                },
+                {
+                  "icon": "ingot",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "gem",
+                  "stringId": 1
+                },
+                {
+                  "icon": "ring",
+                  "stringId": 1
+                },
+                {
+                  "icon": "amulet",
+                  "stringId": 1
+                },
+                {
+                  "icon": "book",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "map",
+                  "stringId": 1
+                },
+                {
+                  "icon": "compass",
+                  "stringId": 1
+                },
+                {
+                  "icon": "pennant",
+                  "stringId": 1
+                },
+                {
+                  "icon": "handshake",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "eye",
+                  "stringId": 1
+                },
+                {
+                  "icon": "bell",
+                  "stringId": 1
+                },
+                {
+                  "icon": "drum",
+                  "stringId": 1
+                },
+                {
+                  "icon": "harp",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "mask",
+                  "stringId": 1
+                },
+                {
+                  "icon": "feather",
+                  "stringId": 1
+                },
+                {
+                  "icon": "candle",
+                  "stringId": 1
+                },
+                {
+                  "icon": "lantern",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "tree",
+                  "stringId": 1
+                },
+                {
+                  "icon": "mountain",
+                  "stringId": 1
+                },
+                {
+                  "icon": "sun",
+                  "stringId": 1
+                },
+                {
+                  "icon": "moon",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "snowflake",
+                  "stringId": 1
+                },
+                {
+                  "icon": "lightning",
+                  "stringId": 1
+                },
+                {
+                  "icon": "raven",
+                  "stringId": 1
+                },
+                {
+                  "icon": "wolf",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "horse",
+                  "stringId": 1
+                },
+                {
+                  "icon": "dragon",
+                  "stringId": 1
+                },
+                {
+                  "icon": "anchor",
+                  "stringId": 1
+                },
+                {
+                  "icon": "boot",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "door",
+                  "stringId": 1
+                },
+                {
+                  "icon": "padlock",
+                  "stringId": 1
+                },
+                {
+                  "icon": "rope",
+                  "stringId": 1
+                },
+                {
+                  "icon": "ladder",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "well",
+                  "stringId": 1
+                },
+                {
+                  "icon": "windmill",
+                  "stringId": 1
+                },
+                {
+                  "icon": "jug",
+                  "stringId": 1
+                },
+                {
+                  "icon": "stew",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "apple",
+                  "stringId": 1
+                },
+                {
+                  "icon": "cheese",
+                  "stringId": 1
+                },
+                {
+                  "icon": "honey",
+                  "stringId": 1
+                },
+                {
+                  "icon": "grapes",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "mushroom",
+                  "stringId": 1
+                },
+                {
+                  "icon": "herbs",
+                  "stringId": 1
+                },
+                {
+                  "icon": "flower",
+                  "stringId": 1
+                },
+                {
+                  "icon": "leaf",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "acorn",
+                  "stringId": 1
+                },
+                {
+                  "icon": "egg",
+                  "stringId": 1
+                },
+                {
+                  "icon": "hen",
+                  "stringId": 1
+                },
+                {
+                  "icon": "sheep",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "pig",
+                  "stringId": 1
+                },
+                {
+                  "icon": "cow",
+                  "stringId": 1
+                },
+                {
+                  "icon": "bear",
+                  "stringId": 1
+                },
+                {
+                  "icon": "deer",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "gloves",
+                  "stringId": 1
+                },
+                {
+                  "icon": "cloak",
+                  "stringId": 1
+                },
+                {
+                  "icon": "belt",
+                  "stringId": 1
+                },
+                {
+                  "icon": "chainmail",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "warhammer",
+                  "stringId": 1
+                },
+                {
+                  "icon": "dagger",
+                  "stringId": 1
+                },
+                {
+                  "icon": "club",
+                  "stringId": 1
+                },
+                {
+                  "icon": "sling",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "crossbow",
+                  "stringId": 1
+                },
+                {
+                  "icon": "catapult",
+                  "stringId": 1
+                },
+                {
+                  "icon": "ram",
+                  "stringId": 1
+                },
+                {
+                  "icon": "quiver",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "signpost",
+                  "stringId": 1
+                },
+                {
+                  "icon": "milestone",
+                  "stringId": 1
+                },
+                {
+                  "icon": "cookpot",
+                  "stringId": 1
+                },
+                {
+                  "icon": "wheel",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "yarn",
+                  "stringId": 1
+                },
+                {
+                  "icon": "tongs",
+                  "stringId": 1
+                },
+                {
+                  "icon": "saw",
+                  "stringId": 1
+                },
+                {
+                  "icon": "sickle",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "net",
+                  "stringId": 1
+                },
+                {
+                  "icon": "rod",
+                  "stringId": 1
+                },
+                {
+                  "icon": "oar",
+                  "stringId": 1
+                },
+                {
+                  "icon": "boat",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "altar",
+                  "stringId": 1
+                },
+                {
+                  "icon": "idol",
+                  "stringId": 1
+                },
+                {
+                  "icon": "staff",
+                  "stringId": 1
+                },
+                {
+                  "icon": "mistletoe",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "cauldron",
+                  "stringId": 1
+                },
+                {
+                  "icon": "orb",
+                  "stringId": 1
+                },
+                {
+                  "icon": "parchment",
+                  "stringId": 1
+                },
+                {
+                  "icon": "bones",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "cat",
+                  "stringId": 1
+                },
+                {
+                  "icon": "dove",
+                  "stringId": 1
+                },
+                {
+                  "icon": "owl",
+                  "stringId": 1
+                },
+                {
+                  "icon": "snake",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "rain",
+                  "stringId": 1
+                },
+                {
+                  "icon": "rainbow",
+                  "stringId": 1
+                },
+                {
+                  "icon": "wave",
+                  "stringId": 1
+                },
+                {
+                  "icon": "whirlwind",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "question",
+                  "stringId": 1
+                },
+                {
+                  "icon": "exclamation",
+                  "stringId": 1
+                },
+                {
+                  "icon": "check",
+                  "stringId": 1
+                },
+                {
+                  "icon": "cross",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "up",
+                  "stringId": 1
+                },
+                {
+                  "icon": "down",
+                  "stringId": 1
+                },
+                {
+                  "icon": "plus",
+                  "stringId": 1
+                },
+                {
+                  "icon": "duel",
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "stringId": 1
+                },
+                {
+                  "stringId": 1
+                }
+              ],
+              "titleStringId": 1
+            },
+            {
+              "answers": [
+                {
+                  "icon": "sword",
+                  "stringId": 1
+                },
+                {
+                  "icon": "bow",
+                  "stringId": 1
+                },
+                {
+                  "stringId": 1
+                },
+                {
+                  "stringId": 1
+                }
+              ],
+              "computerAnswer": 1,
+              "picture": "fc25a5eaae747296",
+              "textStringId": 1,
+              "titleStringId": 1
             }
           ],
           "relationFlags": [],

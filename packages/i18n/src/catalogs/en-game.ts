@@ -1238,6 +1238,22 @@ export const enGame = {
       remove: 'Remove the transfer',
       removeLabel: 'Remove the transfer: {good}',
     },
+    mapButtons: {
+      cost: 'Costs: {cost}',
+      short: 'You have: {have}',
+      tab: 'Actions',
+      label: 'Map actions',
+      open: 'Show actions',
+      fold: 'Fold actions',
+      locked: 'Locked',
+      wait: 'Ready in {time}',
+      key: 'Key: {key}',
+    },
+    mapQuestions: {
+      later: 'Decide later',
+      pending: 'Decision',
+      pendingLabel: '{count} decisions wait for you',
+    },
     missionBook: {
       progress: 'Progress',
       progressCounters: 'Counters: {count}',

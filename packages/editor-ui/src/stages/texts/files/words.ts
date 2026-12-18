@@ -35,14 +35,15 @@ export interface FileWordsContext {
   readonly localeTag: string;
   /** How a page of scope `subMap` is named where the author reads it, a sub-map's after its title. */
   readonly pageName: (subMap: SubMapId | null, page: PageId) => string;
-  /** How a sub-map's music or a rule that plays a recording is named, as the „Gdzie” column names it. */
+  /** How a sub-map's music, a rule that plays a recording or a question that shows a picture is named, as
+   *  the „Gdzie” column names it. */
   readonly placeName: (use: PlaceUse) => string;
   /** How film `film` of the map is named, whose poster or subtitles a file is. */
   readonly filmName: (film: AssetId) => string;
 }
 
-/** A use of a recording or a film outside the briefing: a sub-map's music, or a rule. */
-export type PlaceUse = Extract<AssetUse, { readonly kind: 'music' | 'rule' }>;
+/** A use of a file outside the briefing: a sub-map's music, a rule, or a question. */
+export type PlaceUse = Extract<AssetUse, { readonly kind: 'music' | 'rule' | 'question' }>;
 
 /** What names a file when it carries no authored label of its own. */
 export interface FileNaming {
@@ -115,6 +116,8 @@ export function fallbackFileName(
       return formatMessage(kind === 'film' ? named.ruleFilm : named.ruleRecording, {
         where: context.placeName(use),
       });
+    case 'question':
+      return formatMessage(named.questionPicture, { where: context.placeName(use) });
     case 'film': {
       const film = context.filmName(use.film);
       return use.language === null
@@ -153,6 +156,8 @@ export function useText(use: AssetUse, context: FileWordsContext): string {
       ? words.uses.mapMusic
       : formatMessage(words.uses.subMapMusic, { where: context.placeName(use) });
   if (use.kind === 'rule') return context.placeName(use);
+  if (use.kind === 'question')
+    return formatMessage(words.uses.questionPicture, { where: context.placeName(use) });
   if (use.kind === 'film') {
     const film = context.filmName(use.film);
     return use.language === null

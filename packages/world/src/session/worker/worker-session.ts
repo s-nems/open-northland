@@ -612,6 +612,8 @@ class WorkerClient<E> {
       diplomacyLocked: (...args) => this.ask('diplomacyLocked', args),
       goodsTradedWith: (...args) => this.ask('goodsTradedWith', args),
       openTributes: (...args) => this.ask('openTributes', args),
+      shownButtons: (...args) => this.ask('shownButtons', args),
+      openQuestions: (...args) => this.ask('openQuestions', args),
       tradeOffersOf: (...args) => this.ask('tradeOffersOf', args),
       tradeOffersAt: (...args) => this.ask('tradeOffersAt', args),
       traderView: (...args) => this.ask('traderView', args),

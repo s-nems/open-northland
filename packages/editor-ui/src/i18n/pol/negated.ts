@@ -144,6 +144,8 @@ export const negated = {
   buildingCountInArea:
     'gracz {seat} ma w obszarze {area} mniej niż {count} × {houseType} (place budowy się nie liczą)',
   tributePaid: 'trybut {tribute} nie jest zapłacony',
+  buttonPressed: 'gracz {seat} nie klika przycisku {button}',
+  questionAnswered: 'gracz {seat} nie wybiera opcji {answer} wyboru {question}',
   goodsAmountInArea:
     'towaru {good} jest w obszarze {area} mniej niż {amount} (liczy się ziemia oraz zapasy budynków gracza {seat})',
   goodsAmountInBuildingsInArea:

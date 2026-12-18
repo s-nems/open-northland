@@ -13,6 +13,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import {
   addAsset,
+  assetAt,
   assetUses,
   defaultAssetLabel,
   removeAsset,
@@ -557,6 +558,57 @@ describe('a film’s files', () => {
     commitDocumentEdit(model, history, removeUnusedAssets(model));
     expect(ids(model.meta)).toEqual([PICTURE, VOICE_PL, VOICE_EN]);
     expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.removeUnused', params: { count: 4 } });
+  });
+});
+
+describe('a question’s picture', () => {
+  const QUESTION = { kind: 'question', subMap: null, question: 'q1' } as const;
+  /** The texts fixture with question q1 on the main map, titled and offering texts the fixture holds. */
+  function withQuestion() {
+    const { map } = textsFixture();
+    const questions = [{ id: 'q1', title: 't1', answers: [{ text: 't2' }, { text: 't5' }] }] as const;
+    const script = ScriptDocument.parse({ ...map.main.script, questions });
+    return { model: openMapModel({ ...map, main: { ...map.main, script } }), history: createHistory() };
+  }
+
+  it('enters an uploaded picture and shows it on the question in one step of the rules', () => {
+    const { model, history } = withQuestion();
+    const portrait = stored(model, new Uint8Array([9]), 'image/png');
+    expect(addAsset(model, stored(model, new Uint8Array([8]), 'audio/ogg'), QUESTION, 'a.wav')).toEqual({
+      refused: { kind: 'otherType', expected: 'picture' },
+    });
+    const edit = accepted(addAsset(model, portrait, QUESTION, 'druid.png'));
+    expect([edit.stage, edit.subMap, edit.step.key]).toEqual(['rules', null, 'rules.steps.questionPicture']);
+    commitDocumentEdit(model, history, edit);
+    expect(model.main.script.questions?.[0]?.picture).toBe(portrait.id);
+    expect(assetAt(model, QUESTION)).toBe(portrait.id);
+    expect(assetUses(model).get(portrait.id)).toEqual([
+      { kind: 'question', subMap: null, question: 'q1', label: undefined },
+    ]);
+    history.undo();
+    expect(model.main.script.questions?.[0]).not.toHaveProperty('picture');
+    expect(ids(model.meta)).not.toContain(portrait.id);
+    // A question that went while the file converted leaves the file in the list alone.
+    const gone = accepted(addAsset(model, portrait, { ...QUESTION, question: 'q9' }, 'druid.png'));
+    expect([gone.stage, gone.step.key, gone.swaps.map((swap) => swap.document)]).toEqual([
+      'texts',
+      'texts.steps.newFile',
+      ['meta'],
+    ]);
+  });
+
+  it('keeps a picture a question shows, which follows its replacement and leaves with its removal', () => {
+    const { model, history } = withQuestion();
+    const portrait = stored(model, new Uint8Array([9]), 'image/png');
+    commitDocumentEdit(model, history, accepted(addAsset(model, portrait, QUESTION, 'druid.png')));
+    commitDocumentEdit(model, history, removeUnusedAssets(model));
+    expect(ids(model.meta)).toContain(portrait.id);
+    const other = stored(model, new Uint8Array([10]), 'image/png');
+    commitDocumentEdit(model, history, accepted(replaceAsset(model, portrait.id, other, 'druid.png')));
+    expect(model.main.script.questions?.[0]?.picture).toBe(other.id);
+    commitDocumentEdit(model, history, accepted(removeAsset(model, other.id, 'druid.png')));
+    expect(model.main.script.questions?.[0]).not.toHaveProperty('picture');
+    expect(ids(model.meta)).not.toContain(other.id);
   });
 });
 

@@ -1,6 +1,6 @@
 import type { UiCue } from '@open-northland/audio';
 import { formatMessage, messages } from '@open-northland/i18n';
-import { GOAL_SLIP, TOP_BAR_HEIGHT } from '@open-northland/ui/layout/regions';
+import { slipColumn } from '@open-northland/ui/layout/slip-column';
 import { escapeHtml, setHidden } from '@open-northland/ui/parts/dom';
 import type { MissionInfoRow } from '@open-northland/world/game/map/info-lines';
 import type { MissionGoal } from '@open-northland/world/game/map/mission-brief';
@@ -58,10 +58,9 @@ export function createGoalSlip(deps: GoalSlipDeps): GoalSlip {
   const dock = document.createElement('div');
   dock.className = 'on-slip';
   dock.hidden = true;
-  dock.style.right = `${GOAL_SLIP.right}px`;
-  dock.style.width = `${GOAL_SLIP.width}px`;
-  deps.plane.append(dock);
-  dock.style.top = `${TOP_BAR_HEIGHT + 1}px`;
+  const column = slipColumn(deps.plane);
+  column.element.append(dock);
+  /** Folded while another slip's sheet is open in the column, or none is. */
   let folded = false;
   /** The sheet unrolls once per unfold, not on every repaint. */
   let unroll = false;
@@ -74,7 +73,6 @@ export function createGoalSlip(deps: GoalSlipDeps): GoalSlip {
     goals: readonly MissionGoal[];
     version: number;
     bookOpen: boolean;
-    folded: boolean;
     bookKey: string | null;
     infoRows: readonly MissionInfoRow[];
     modeMark: string | null;
@@ -139,6 +137,8 @@ export function createGoalSlip(deps: GoalSlipDeps): GoalSlip {
   ): void => {
     const hidden = bookOpen || (goals.length === 0 && infoRows.length === 0);
     setHidden(dock, hidden);
+    column.present('goals', !hidden);
+    folded = column.open() !== 'goals';
     if (hidden) {
       // Shown again, the same rows restart their clock.
       clock.clear();
@@ -188,29 +188,30 @@ export function createGoalSlip(deps: GoalSlipDeps): GoalSlip {
       seen.goals === goals &&
       seen.version === marks.version &&
       seen.bookOpen === bookOpen &&
-      seen.folded === folded &&
       seen.bookKey === bookKey &&
       seen.infoRows === infoRows &&
       seen.modeMark === modeMark
     ) {
       return;
     }
-    seen = { goals, version: marks.version, bookOpen, folded, bookKey, infoRows, modeMark };
+    seen = { goals, version: marks.version, bookOpen, bookKey, infoRows, modeMark };
     paint(goals, marks, bookOpen, infoRows, modeMark);
   };
 
   const repaint = (): void => {
     if (seen !== null && lastMarks !== null)
-      update(seen.goals, lastMarks, seen.bookOpen, seen.infoRows, seen.modeMark);
+      paint(seen.goals, lastMarks, seen.bookOpen, seen.infoRows, seen.modeMark);
   };
+
+  column.onChange('goals', repaint);
 
   dock.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (target === null) return;
     if (target.closest('[data-fold]') !== null) {
       deps.cue('confirm');
-      folded = !folded;
-      unroll = !folded;
+      column.toggle('goals');
+      unroll = column.open() === 'goals';
       repaint();
     } else if (target.closest('[data-book]') !== null) {
       deps.cue('confirm');
@@ -220,6 +221,9 @@ export function createGoalSlip(deps: GoalSlipDeps): GoalSlip {
 
   return {
     update,
-    dispose: () => dock.remove(),
+    dispose: () => {
+      column.present('goals', false);
+      dock.remove();
+    },
   };
 }

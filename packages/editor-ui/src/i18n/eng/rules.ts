@@ -1,12 +1,14 @@
 import type { Family, RuleStep, RuleVocabulary, Shortcut, SlotName } from '@open-northland/editor/rules';
 import type { Rule } from '@open-northland/map-format';
 import { plural } from '../plural.js';
+import { buttons } from './buttons.js';
 import { ending } from './ending.js';
 import { flow } from './flow.js';
 import { groups } from './groups.js';
 import { negated } from './negated.js';
 import { places } from './places.js';
 import { planVocabulary } from './plan.js';
+import { questions } from './questions.js';
 import { recipes } from './recipes.js';
 import { signals } from './signals.js';
 import { slots } from './slots.js';
@@ -58,6 +60,8 @@ export const rules = {
     deleteTribute: 'deleting a tribute',
     deleteSignal: 'deleting a signal',
     deleteCounter: 'deleting a counter',
+    deleteButton: 'deleting a button',
+    deleteQuestion: 'deleting a choice',
     newPoint: 'new point',
     newArea: 'new area',
     newSquare: 'new square',
@@ -65,11 +69,31 @@ export const rules = {
     newTribute: 'new tribute',
     newSignal: 'new signal',
     newCounter: 'new counter',
+    newButton: 'new button',
+    newQuestion: 'new choice',
     placeLabel: 'renaming a place',
     groupLabel: 'renaming a group',
     tributeLabel: 'renaming a tribute',
     signalLabel: 'renaming a signal',
     counterLabel: 'renaming a counter',
+    buttonLabel: 'renaming a button',
+    buttonText: 'caption of a button',
+    buttonHint: 'hover text of a button',
+    buttonIcon: 'picture of a button',
+    buttonPinned: 'a button on the shortcut row',
+    buttonOnce: 'a button pressed once',
+    buttonShownAtStart: 'a button shown from the start',
+    buttonCooldown: 'wait between presses of a button',
+    buttonCost: 'cost of a button',
+    questionLabel: 'renaming a choice',
+    questionTitle: 'title of a choice',
+    questionText: 'text of a choice',
+    questionPicture: 'speaker picture of a choice',
+    questionAnswerText: 'words of an option',
+    questionAnswerIcon: 'picture of an option',
+    newQuestionAnswer: 'new option of a choice',
+    deleteQuestionAnswer: 'removing an option of a choice',
+    questionComputerAnswer: 'what a computer player picks',
     placeFollows: 'a place following a group',
     ruleSeats: 'the players a rule runs for',
     ruleOnce: 'a rule running once',
@@ -96,6 +120,10 @@ export const rules = {
     openTribute: 'opening rule of a tribute',
     paidRule: 'rule that waits for a payment',
     sendingRule: 'rule that sends a signal',
+    showingRule: 'rule that shows a button',
+    pressedRule: 'rule that waits for a press',
+    askingRule: 'rule that asks a choice',
+    answeredRule: 'rule that waits for a pick',
     chestRule: 'rule for when a chest is opened',
     joinGroup: 'adding to a group',
     leaveGroup: 'taking out of a group',
@@ -261,6 +289,8 @@ export const rules = {
         tribute: 'tribute',
         signal: 'signal',
         counter: 'counter',
+        button: 'button',
+        question: 'choice',
       },
     },
     bulk: {
@@ -574,6 +604,9 @@ export const rules = {
       trait: 'building trait',
       tribe: 'species',
       tribute: 'tribute',
+      button: 'button',
+      question: 'choice',
+      answer: 'option',
       vehicleType: 'vehicle kind',
       vehicles: 'vehicle group',
       count: 'how many',
@@ -752,6 +785,8 @@ export const rules = {
       peopleAboard: 'everyone in group {people} is aboard a vehicle of group {vehicles}',
       seatNearPeople: hexes('a person or vehicle of player {seat} is within', 'of someone in group {people}'),
       seatAttacked: 'player {attacker} has hurt someone of player {victim}',
+      buttonPressed: 'player {seat} presses button {button}',
+      questionAnswered: 'player {seat} picks option {answer} of choice {question}',
       professionDiscovered: 'player {seat} has discovered the profession {figure}',
       goodProducible: 'player {seat} can make the good {good}[ (tribe: {tribe})]',
       casualtyCount: {
@@ -1067,6 +1102,30 @@ export const rules = {
       clearHighlights: {
         seat: 'turn off the highlights set for player {seat}',
         every: 'turn off every highlight',
+      },
+      showButton: {
+        seat: 'player {seat} sees button {button}',
+        every: 'every player sees button {button}',
+      },
+      hideButton: {
+        seat: 'hide button {button} from player {seat}',
+        every: 'hide button {button} from every player',
+      },
+      lockButton: {
+        seat: 'lock button {button} for player {seat}[, the reason: {text}]',
+        every: 'lock button {button} for every player[, the reason: {text}]',
+      },
+      unlockButton: {
+        seat: 'unlock button {button} for player {seat}',
+        every: 'unlock button {button} for every player',
+      },
+      askQuestion: {
+        seat: 'put choice {question} to player {seat}',
+        every: 'put choice {question} to every player',
+      },
+      closeQuestion: {
+        seat: 'close choice {question} for player {seat}',
+        every: 'close choice {question} for every player',
       },
       playMusic: {
         seat: 'player {seat} hears the music {music} on loop from now on',
@@ -1494,6 +1553,9 @@ export const rules = {
       tribute: 'Ransom',
       signal: 'Attack',
       counter: 'Waves beaten',
+      button: 'Call for help',
+      question: 'Meeting the druid',
+      questionAnswer: 'Swordsmen',
       page: 'Opening',
       text: 'Winter is coming',
       subMap: 'Cave under the hill',
@@ -1524,6 +1586,8 @@ export const rules = {
         goodProducible: 'technology produce production',
         ruleLastHeld: 'finished completed fired',
         ruleActive: 'active waiting switched',
+        buttonPressed: 'click press pressed command shortcut player choice',
+        questionAnswered: 'pick picks picked option answer dialogue decision question',
       },
       results: {
         switchOnRule: 'start enable launch',
@@ -1574,6 +1638,12 @@ export const rules = {
         addTributeGoods: 'tribute price',
         openTribute: 'payment price shop tribute',
         withdrawTribute: 'tribute remove',
+        showButton: 'click command shortcut action show',
+        hideButton: 'click command shortcut remove',
+        lockButton: 'click command shortcut disable inactive grey',
+        unlockButton: 'click command shortcut unlock enable active',
+        askQuestion: 'ask question dialogue decision window options conversation',
+        closeQuestion: 'close question dialogue decision window options withdraw cancel',
         addGoodsToGroup: 'reward give building',
         addGoodsToStock: 'reward give goods resources wood stock delivery',
         discoverHouseType: 'unlock technology discovery',
@@ -1616,6 +1686,8 @@ export const rules = {
   ending,
   slots,
   signals,
+  buttons,
+  questions,
   things,
   places,
   groups,

@@ -6759,17 +6759,45 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
 /* On the map: the goal slip hangs under the top bar and folds up into its wood tab. */
 /* The goal slip: a leaf of the book's vellum hung under the top bar from a strip of the cover's carved
    band, which is also its tab. */
-.on-hud .on-slip {
+/* The column the slip and the map's buttons share under the top bar: the open sheet on top, both tabs
+   in one row under it, then what a shut slip keeps in sight. The slips' own boxes lay out nothing. */
+.on-hud .on-slip-column {
   position: absolute;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  display: grid;
+  grid-template-columns: 1fr auto auto 10px;
+  justify-items: end;
   pointer-events: none;
 }
-.on-hud .on-slip[hidden],
-.on-hud[data-chrome="hidden"] .on-slip {
+.on-hud[data-chrome="hidden"] .on-slip-column {
   display: none;
 }
+.on-hud .on-slip,
+.on-hud .on-acts {
+  display: contents;
+}
+.on-hud .on-slip[hidden],
+.on-hud .on-acts[hidden] {
+  display: none;
+}
+.on-hud .on-slip__sheet,
+.on-hud .on-acts__sheet {
+  grid-area: 1 / 1 / 2 / -1;
+  justify-self: stretch;
+}
+.on-hud .on-slip > .on-slip__tab {
+  grid-area: 2 / 2;
+}
+.on-hud .on-acts > .on-slip__tab {
+  grid-area: 2 / 3;
+  margin-left: 4px;
+}
+.on-hud .on-slip-column:has(.on-slip__tab--open) .on-slip__tab:not(.on-slip__tab--open) {
+  filter: brightness(0.72);
+}
+.on-hud .on-slip > .on-slip__mode {
+  grid-area: 3 / 1 / 4 / -1;
+}
+
 .on-hud .on-slip__sheet {
   position: relative;
   width: 100%;
@@ -7008,6 +7036,258 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   background: #2b2117;
   font-size: 10px;
 }
+/* A map button's picture: one cell of the sheet, twelve across and twelve down. */
+.on-button-icon {
+  display: inline-block;
+  background: url("./assets/map-buttons/icons.webp") 0 0 / 1200% 1200% no-repeat;
+}
+/* A question the map asks: a window under the top bar, in the middle, one row per answer. */
+.on-hud .on-window--map-question {
+  left: 50%;
+  top: 64px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+}
+.on-hud .on-map-question__words {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  margin: 0 0 12px;
+}
+.on-hud .on-map-question__words[hidden],
+.on-hud .on-map-question__picture[hidden] {
+  display: none;
+}
+/* The speaker's portrait or another picture of the map, in the middle over the words: as large as the
+   window and a third of the screen's height take, never past its own size and never out of shape. */
+.on-hud .on-map-question__picture {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: calc(34vh / var(--hud-scale));
+  border: 1px solid #0d0906;
+  border-radius: 3px;
+  box-shadow: 0 2px 8px #000a;
+  object-fit: contain;
+}
+.on-hud .on-map-question__text {
+  justify-self: stretch;
+  margin: 0;
+  font: 500 14px / 1.45 var(--font-body);
+  white-space: pre-line;
+}
+.on-hud .on-map-question__answers {
+  display: grid;
+  gap: 5px;
+}
+/* An answer without a picture starts its words at the row's edge: a flex row, over the button's own
+   grid, whose first column is a picture's. */
+.on-hud .on-act.on-map-question__answer {
+  display: flex;
+  min-height: 42px;
+  padding-left: 10px;
+}
+.on-hud .on-map-question__answer .on-act__icon {
+  flex: none;
+}
+.on-hud .on-map-question__answer .on-act__caption {
+  white-space: pre-line;
+}
+/* The mark of the questions left waiting: a red plate left of the column, under the shortcut row, so
+   no open sheet pushes it down the screen. */
+.on-hud .on-map-question-pending {
+  position: absolute;
+  top: 52px;
+  right: 100%;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  margin-right: 8px;
+  padding: 2px 9px 3px 11px;
+  pointer-events: auto;
+  white-space: nowrap;
+  border: 1px solid #0d0906;
+  border-radius: 5px;
+  background: linear-gradient(#8f2a1c, #5c170f);
+  color: #f6e6c4;
+  box-shadow:
+    inset 0 0 0 1px #e9a08059,
+    0 3px 6px #000a;
+  text-shadow: 0 1px 1px #000c;
+  font: 700 11px var(--font-title);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  animation: on-map-question-pending 3.2s ease-in-out infinite;
+}
+.on-hud .on-slip-column:not(:has(.on-acts__pins)) .on-map-question-pending {
+  top: 5px;
+}
+.on-hud .on-map-question-pending[hidden] {
+  display: none;
+}
+@keyframes on-map-question-pending {
+  50% {
+    box-shadow:
+      inset 0 0 0 1px #f3c8a0aa,
+      0 0 9px #e0492f88;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .on-hud .on-map-question-pending {
+    animation: none;
+  }
+}
+/* The map's buttons: a vellum sheet behind its tab, and the pinned ones as a row of bronze shortcuts. */
+.on-hud .on-acts__sheet {
+  width: 100%;
+  padding: 7px 8px 6px;
+  pointer-events: auto;
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse 75% 80% at 50% 45%, #0000 60%, #6b532a40 100%),
+    url("./assets/mission-book/vellum.webp") center / cover,
+    #e3d3ac;
+  border: 1px solid #3a2c1e;
+  box-shadow:
+    0 6px 14px #000a,
+    inset 0 0 0 1px #f4ead066;
+}
+.on-hud .on-acts__list {
+  display: grid;
+  gap: 4px;
+  max-height: calc(60vh / var(--hud-scale));
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: #987440 transparent;
+}
+.on-hud .on-act {
+  display: grid;
+  grid-template-columns: 30px 1fr auto auto;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-height: 38px;
+  padding: 3px 8px 3px 4px;
+  border: 1px solid #5d482b;
+  border-radius: 4px;
+  background: linear-gradient(#f3e6c3cc, #d9c597cc);
+  box-shadow: inset 0 0 0 1px #fff6dc80;
+  color: var(--ink);
+  font: 700 13.5px var(--font-body);
+  line-height: 1.2;
+  text-align: left;
+}
+.on-hud .on-act:hover {
+  border-color: #7a2e1d;
+  background: linear-gradient(#fbf0d2, #e6d3a6);
+}
+.on-hud .on-act:active,
+.on-hud .on-act--pressed {
+  transform: translateY(1px) scale(0.96);
+  filter: brightness(1.2);
+}
+.on-hud .on-act[aria-disabled="true"] {
+  border-color: #8d754977;
+  background: #d8c9a455;
+  box-shadow: none;
+  color: var(--ink-muted);
+}
+.on-hud .on-act[aria-disabled="true"] .on-act__icon {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.on-hud .on-act__icon {
+  width: 30px;
+  height: 30px;
+}
+.on-hud .on-act__cost {
+  display: block;
+  color: #5a4526;
+  font: 600 11.5px var(--font-body);
+}
+.on-hud .on-act--short .on-act__cost {
+  color: #8f2a1c;
+}
+.on-hud .on-act__wait {
+  color: #7a2e1d;
+  font: 700 12px var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+.on-hud .on-act__wait:empty {
+  display: none;
+}
+.on-hud .on-act .on-key {
+  padding: 0 5px;
+  background: #2b2117;
+  font-size: 10px;
+}
+/* One row left of the column, under the top bar, while the buttons' own sheet is shut. */
+.on-hud .on-acts__pins {
+  position: absolute;
+  top: 5px;
+  right: 100%;
+  display: flex;
+  gap: 5px;
+  margin-right: 8px;
+  pointer-events: auto;
+}
+/* With the column folded the row stands right beside the tabs, not a sheet's width away. */
+.on-hud .on-slip-column:not(:has(.on-slip__tab--open)) .on-acts__pins {
+  position: static;
+  grid-area: 2 / 1;
+  justify-self: end;
+  /* No width of its own, packed to its end: the row grows leftwards past the column, never over the tabs. */
+  justify-content: flex-end;
+  width: 0;
+}
+.on-hud .on-acts__pins > .on-act--pin {
+  flex: none;
+}
+/* A shortcut: the button's picture on a dark bronze-rimmed plate, its key in the corner. */
+.on-hud .on-act--pin {
+  position: relative;
+  display: grid;
+  grid-template-columns: none;
+  place-items: center;
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid #0d0906;
+  border-radius: 6px;
+  background: linear-gradient(#3a2d1f, #1f170f);
+  box-shadow:
+    inset 0 0 0 1px #b08a5059,
+    0 3px 6px #000a;
+}
+.on-hud .on-act--pin:hover {
+  border-color: #0d0906;
+  background: linear-gradient(#4a3a28, #2a2016);
+  box-shadow:
+    inset 0 0 0 1px #d6b27299,
+    0 3px 6px #000a;
+}
+.on-hud .on-act--pin[aria-disabled="true"] {
+  border-color: #0d0906;
+  background: linear-gradient(#2b241c, #1a1510);
+  box-shadow: inset 0 0 0 1px #6d5a3c59;
+}
+.on-hud .on-act--pin .on-act__wait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  background: #0009;
+  color: #ecdcb4;
+  font-size: 11px;
+}
+.on-hud .on-act--pin .on-act__wait:empty {
+  display: none;
+}
 /* The tab: a short length of the carved band with a bronze edge. */
 .on-hud .on-slip__tab {
   position: relative;
@@ -7015,7 +7295,6 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   align-items: center;
   gap: 5px;
   min-height: 24px;
-  margin-right: 10px;
   padding: 1px 7px 3px 10px;
   pointer-events: auto;
   border: 1px solid #0d0906;

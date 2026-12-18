@@ -1,11 +1,13 @@
 import type { EditorMessages } from '../eng/index.js';
 import { plural } from '../plural.js';
+import { buttons } from './buttons.js';
 import { ending } from './ending.js';
 import { flow } from './flow.js';
 import { groups } from './groups.js';
 import { negated } from './negated.js';
 import { places } from './places.js';
 import { planVocabulary } from './plan.js';
+import { questions } from './questions.js';
 import { recipes } from './recipes.js';
 import { signals } from './signals.js';
 import { slots } from './slots.js';
@@ -58,6 +60,8 @@ export const rules = {
     deleteTribute: 'eliminazione di un tributo',
     deleteSignal: 'eliminazione di un segnale',
     deleteCounter: 'eliminazione di un contatore',
+    deleteButton: 'eliminazione di un pulsante',
+    deleteQuestion: 'eliminazione di una scelta',
     newPoint: 'nuovo punto',
     newArea: 'nuova area',
     newSquare: 'nuovo quadrato',
@@ -65,11 +69,31 @@ export const rules = {
     newTribute: 'nuovo tributo',
     newSignal: 'nuovo segnale',
     newCounter: 'nuovo contatore',
+    newButton: 'nuovo pulsante',
+    newQuestion: 'nuova scelta',
     placeLabel: 'rinomina di un luogo',
     groupLabel: 'rinomina di un gruppo',
     tributeLabel: 'rinomina di un tributo',
     signalLabel: 'rinomina di un segnale',
     counterLabel: 'rinomina di un contatore',
+    buttonLabel: 'rinomina di un pulsante',
+    buttonText: 'scritta di un pulsante',
+    buttonHint: 'suggerimento di un pulsante',
+    buttonIcon: 'immagine di un pulsante',
+    buttonPinned: 'un pulsante nella barra delle scorciatoie',
+    buttonOnce: 'un pulsante monouso',
+    buttonShownAtStart: "pulsante visibile dall'inizio",
+    buttonCooldown: 'attesa tra i clic di un pulsante',
+    buttonCost: 'costo di un pulsante',
+    questionLabel: 'rinomina di una scelta',
+    questionTitle: 'titolo di una scelta',
+    questionText: 'testo di una scelta',
+    questionPicture: "immagine dell'interlocutore di una scelta",
+    questionAnswerText: "testo di un'opzione",
+    questionAnswerIcon: "immagine di un'opzione",
+    newQuestionAnswer: 'nuova opzione di una scelta',
+    deleteQuestionAnswer: "rimozione di un'opzione di una scelta",
+    questionComputerAnswer: 'ciò che sceglie un giocatore del computer',
     placeFollows: 'un luogo che segue un gruppo',
     ruleSeats: 'i giocatori per cui vale una regola',
     ruleOnce: 'una regola che vale una volta',
@@ -96,6 +120,10 @@ export const rules = {
     openTribute: 'regola che apre un tributo',
     paidRule: 'regola che aspetta il pagamento',
     sendingRule: 'regola che invia un segnale',
+    showingRule: 'regola che mostra un pulsante',
+    pressedRule: 'regola che aspetta un clic',
+    askingRule: 'regola che propone una scelta',
+    answeredRule: 'regola che aspetta una scelta',
     chestRule: "regola per l'apertura di una cassa",
     joinGroup: 'aggiunta a un gruppo',
     leaveGroup: 'rimozione da un gruppo',
@@ -263,6 +291,8 @@ export const rules = {
         tribute: 'tributo',
         signal: 'segnale',
         counter: 'contatore',
+        button: 'pulsante',
+        question: 'scelta',
       },
     },
     bulk: {
@@ -581,6 +611,9 @@ export const rules = {
       trait: "caratteristica dell'edificio",
       tribe: 'specie',
       tribute: 'tributo',
+      button: 'pulsante',
+      question: 'scelta',
+      answer: 'opzione',
       vehicleType: 'tipo di veicolo',
       vehicles: 'gruppo di veicoli',
       count: 'quanti',
@@ -770,6 +803,8 @@ export const rules = {
         'da qualcuno del gruppo {people}',
       ),
       seatAttacked: 'il giocatore {attacker} ha già ferito qualcuno del giocatore {victim}',
+      buttonPressed: 'il giocatore {seat} clicca il pulsante {button}',
+      questionAnswered: "il giocatore {seat} sceglie l'opzione {answer} della scelta {question}",
       professionDiscovered: 'il giocatore {seat} ha scoperto la professione {figure}',
       goodProducible: 'il giocatore {seat} può produrre la merce {good}[ (tribù: {tribe})]',
       casualtyCount: {
@@ -1102,6 +1137,30 @@ export const rules = {
       clearHighlights: {
         seat: 'spegni le evidenziazioni impostate per il giocatore {seat}',
         every: 'spegni tutte le evidenziazioni',
+      },
+      showButton: {
+        seat: 'il giocatore {seat} vede il pulsante {button}',
+        every: 'ogni giocatore vede il pulsante {button}',
+      },
+      hideButton: {
+        seat: 'nascondi il pulsante {button} al giocatore {seat}',
+        every: 'nascondi il pulsante {button} a ogni giocatore',
+      },
+      lockButton: {
+        seat: 'blocca il pulsante {button} al giocatore {seat}[, con il motivo: {text}]',
+        every: 'blocca il pulsante {button} a ogni giocatore[, con il motivo: {text}]',
+      },
+      unlockButton: {
+        seat: 'sblocca il pulsante {button} al giocatore {seat}',
+        every: 'sblocca il pulsante {button} a ogni giocatore',
+      },
+      askQuestion: {
+        seat: 'proponi la scelta {question} al giocatore {seat}',
+        every: 'proponi la scelta {question} a ogni giocatore',
+      },
+      closeQuestion: {
+        seat: 'chiudi la scelta {question} al giocatore {seat}',
+        every: 'chiudi la scelta {question} a ogni giocatore',
       },
       playMusic: {
         seat: 'il giocatore {seat} da ora sente a ripetizione la musica {music}',
@@ -1520,6 +1579,9 @@ export const rules = {
       tribute: 'Riscatto',
       signal: "All'attacco",
       counter: 'Ondate respinte',
+      button: 'Chiedi aiuto',
+      question: 'Incontro con il druido',
+      questionAnswer: 'Spadaccini',
       page: 'Introduzione',
       text: "L'inverno sta arrivando",
       subMap: 'Grotta sotto il colle',
@@ -1551,6 +1613,8 @@ export const rules = {
         goodProducible: 'tecnologia produzione',
         ruleLastHeld: 'finita completata conclusa',
         ruleActive: 'attiva attesa',
+        buttonPressed: 'clic clicca cliccato premi comando scorciatoia scelta giocatore',
+        questionAnswered: 'sceglie scelto scelta opzione risposta dialogo conversazione decisione domanda',
       },
       results: {
         switchOnRule: 'attiva avvia',
@@ -1601,6 +1665,13 @@ export const rules = {
         addTributeGoods: 'tributo prezzo',
         openTribute: 'pagamento prezzo negozio tributo',
         withdrawTribute: 'tributo rimuovi',
+        showButton: 'clic comando scorciatoia azione mostra',
+        hideButton: 'clic comando scorciatoia rimuovi nascondi',
+        lockButton: 'clic comando scorciatoia blocca disattiva inattivo grigio',
+        unlockButton: 'clic comando scorciatoia sblocca attiva attivo',
+        askQuestion: 'chiedi domanda scelta opzioni dialogo conversazione decisione finestra',
+        closeQuestion:
+          'chiudi domanda scelta opzioni dialogo conversazione decisione finestra ritira annulla',
         addGoodsToGroup: 'ricompensa premio dai edificio',
         addGoodsToStock: 'ricompensa premio dai merci risorse legno magazzino',
         discoverHouseType: 'sblocca tecnologia scoperta',
@@ -1642,6 +1713,8 @@ export const rules = {
   ending,
   slots,
   signals,
+  buttons,
+  questions,
   things,
   places,
   groups,

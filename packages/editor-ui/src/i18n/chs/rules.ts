@@ -1,11 +1,13 @@
 import type { EditorMessages } from '../eng/index.js';
 import { plural } from '../plural.js';
+import { buttons } from './buttons.js';
 import { ending } from './ending.js';
 import { flow } from './flow.js';
 import { groups } from './groups.js';
 import { negated } from './negated.js';
 import { places } from './places.js';
 import { planVocabulary } from './plan.js';
+import { questions } from './questions.js';
 import { recipes } from './recipes.js';
 import { signals } from './signals.js';
 import { slots } from './slots.js';
@@ -55,6 +57,8 @@ export const rules = {
     deleteTribute: '删除贡品',
     deleteSignal: '删除信号',
     deleteCounter: '删除计数器',
+    deleteButton: '删除按钮',
+    deleteQuestion: '删除抉择',
     newPoint: '新建点',
     newArea: '新建区域',
     newSquare: '新建方形区域',
@@ -62,11 +66,31 @@ export const rules = {
     newTribute: '新建贡品',
     newSignal: '新建信号',
     newCounter: '新建计数器',
+    newButton: '新建按钮',
+    newQuestion: '新建抉择',
     placeLabel: '重命名地点',
     groupLabel: '重命名群组',
     tributeLabel: '重命名贡品',
     signalLabel: '重命名信号',
     counterLabel: '重命名计数器',
+    buttonLabel: '重命名按钮',
+    buttonText: '按钮文字',
+    buttonHint: '按钮悬停提示',
+    buttonIcon: '按钮图标',
+    buttonPinned: '快捷栏中的按钮',
+    buttonOnce: '一次性按钮',
+    buttonShownAtStart: '开局即显示的按钮',
+    buttonCooldown: '按钮两次点击的间隔',
+    buttonCost: '按钮的费用',
+    questionLabel: '重命名抉择',
+    questionTitle: '抉择标题',
+    questionText: '抉择正文',
+    questionPicture: '抉择对话者图片',
+    questionAnswerText: '选项文字',
+    questionAnswerIcon: '选项图标',
+    newQuestionAnswer: '新建抉择选项',
+    deleteQuestionAnswer: '移除抉择选项',
+    questionComputerAnswer: '电脑玩家的选择',
     placeFollows: '跟随群组的地点',
     ruleSeats: '规则所针对的玩家',
     ruleOnce: '只执行一次的规则',
@@ -93,6 +117,10 @@ export const rules = {
     openTribute: '开启贡品的规则',
     paidRule: '等待支付的规则',
     sendingRule: '发出信号的规则',
+    showingRule: '显示按钮的规则',
+    pressedRule: '等待点击的规则',
+    askingRule: '提出抉择的规则',
+    answeredRule: '等待选择的规则',
     chestRule: '箱子被打开时的规则',
     joinGroup: '加入群组',
     leaveGroup: '移出群组',
@@ -239,6 +267,8 @@ export const rules = {
         tribute: '贡品',
         signal: '信号',
         counter: '计数器',
+        button: '按钮',
+        question: '抉择',
       },
     },
     bulk: {
@@ -510,6 +540,9 @@ export const rules = {
       trait: '建筑特性',
       tribe: '物种',
       tribute: '贡品',
+      button: '按钮',
+      question: '抉择',
+      answer: '选项',
       vehicleType: '载具类型',
       vehicles: '载具群组',
       count: '数量',
@@ -657,6 +690,8 @@ export const rules = {
       peopleAboard: '群组 {people}的所有人都已登上群组 {vehicles}的载具',
       seatNearPeople: plural('玩家 {seat} 的人或载具与群组 {people}中的某人相距不超过 {range} 格'),
       seatAttacked: '玩家 {attacker} 已伤害过玩家 {victim} 的人',
+      buttonPressed: '玩家 {seat} 点击按钮 {button}',
+      questionAnswered: '玩家 {seat} 在抉择 {question} 中选择选项 {answer}',
       professionDiscovered: '玩家 {seat} 已发现职业：{figure}',
       goodProducible: '玩家 {seat} 能够生产物资：{good}[（民族：{tribe}）]',
       casualtyCount: {
@@ -891,6 +926,30 @@ export const rules = {
       clearHighlights: {
         seat: '关闭为玩家 {seat} 设置的高亮',
         every: '关闭所有高亮',
+      },
+      showButton: {
+        seat: '玩家 {seat} 看到按钮 {button}',
+        every: '每位玩家看到按钮 {button}',
+      },
+      hideButton: {
+        seat: '对玩家 {seat} 隐藏按钮 {button}',
+        every: '对每位玩家隐藏按钮 {button}',
+      },
+      lockButton: {
+        seat: '对玩家 {seat} 锁定按钮 {button}[，原因：{text}]',
+        every: '对每位玩家锁定按钮 {button}[，原因：{text}]',
+      },
+      unlockButton: {
+        seat: '对玩家 {seat} 解锁按钮 {button}',
+        every: '对每位玩家解锁按钮 {button}',
+      },
+      askQuestion: {
+        seat: '向玩家 {seat} 提出抉择 {question}',
+        every: '向每位玩家提出抉择 {question}',
+      },
+      closeQuestion: {
+        seat: '对玩家 {seat} 关闭抉择 {question}',
+        every: '对每位玩家关闭抉择 {question}',
       },
       playMusic: {
         seat: '玩家 {seat} 从现在起循环听到音乐{music}',
@@ -1268,6 +1327,9 @@ export const rules = {
       tribute: '赎金',
       signal: '进攻',
       counter: '击退的波次',
+      button: '求援',
+      question: '遇见德鲁伊',
+      questionAnswer: '剑士',
       page: '开场',
       text: '冬天要来了',
       subMap: '山下的洞穴',
@@ -1298,6 +1360,8 @@ export const rules = {
         goodProducible: '科技 技术 生产',
         ruleLastHeld: '完成 结束',
         ruleActive: '启用 等待',
+        buttonPressed: '点击 按下 指令 快捷 玩家选择',
+        questionAnswered: '选择 选项 回答 对话 决定 问题',
       },
       results: {
         switchOnRule: '启用 开始',
@@ -1348,6 +1412,12 @@ export const rules = {
         addTributeGoods: '贡品 价格',
         openTribute: '付款 价格 商店 贡品',
         withdrawTribute: '贡品 移除 撤回',
+        showButton: '点击 指令 快捷 动作 显示',
+        hideButton: '点击 指令 快捷 移除 隐藏',
+        lockButton: '点击 指令 快捷 禁用 停用 灰色',
+        unlockButton: '点击 指令 快捷 解锁 启用',
+        askQuestion: '询问 问题 选择 选项 对话 决定 窗口',
+        closeQuestion: '关闭 问题 选择 选项 对话 决定 窗口 撤回 取消',
         addGoodsToGroup: '奖励 给予 建筑',
         addGoodsToStock: '奖励 给予 物资 资源 木材 仓库',
         discoverHouseType: '解锁 科技 技术 发现',
@@ -1389,6 +1459,8 @@ export const rules = {
   ending,
   slots,
   signals,
+  buttons,
+  questions,
   things,
   places,
   groups,

@@ -16,12 +16,14 @@ import {
   type MetaDocument,
   type Page,
   type PageBlock,
+  type QuestionId,
   RESULT_FIELDS,
   type ScriptDocument,
   shareBytes,
 } from '@open-northland/map-format';
 import type { DocumentEdit, DocumentSwap } from '../history/index.js';
 import type { CatalogueText, EditableMeta, MapContent } from '../model/index.js';
+import { setQuestion } from '../rules/script/questions.js';
 import { type BlockAt, setBlockFilm, setBlockPicture, setBlockVoice } from '../texts/blocks.js';
 import type { TextEdit } from '../texts/edit.js';
 import { assetUses } from './uses.js';
@@ -71,11 +73,13 @@ export type AssetRefusal =
 
 export type AssetEditResult = { readonly edit: DocumentEdit } | { readonly refused: AssetRefusal };
 
-/** Where an added file goes besides the list of the map's files: nowhere else, the menu picture, or
- *  a page's picture block or an editor page's voice block. */
+/** Where an added file goes besides the list of the map's files: nowhere else, the menu picture, a
+ *  question's picture, or a page's picture block or an editor page's voice block. */
 export type AssetPlace =
   | { readonly kind: 'list' }
   | { readonly kind: 'mapPicture' }
+  /** The picture beside the words of question `question` of the main map (`subMap` null) or a sub-map. */
+  | { readonly kind: 'question'; readonly subMap: SubMapId | null; readonly question: QuestionId }
   /** The music of the main map (`subMap` null) or a sub-map, which loops the recording. */
   | { readonly kind: 'music'; readonly subMap: SubMapId | null }
   | (BlockAt & {
@@ -94,6 +98,7 @@ export function placeKind(place: AssetPlace): AssetKind | null {
     case 'list':
       return null;
     case 'mapPicture':
+    case 'question':
       return 'picture';
     case 'music':
       return 'recording';
@@ -102,8 +107,8 @@ export function placeKind(place: AssetPlace): AssetKind | null {
   }
 }
 
-/** The file `place` holds now: the menu picture, or a page's picture or its recording in a language;
- *  null for the list and for a place that holds none. */
+/** The file `place` holds now: the menu picture, a question's picture, or a page's picture or its
+ *  recording in a language; null for the list and for a place that holds none. */
 export function assetAt(map: MapContent, place: AssetPlace): AssetId | null {
   switch (place.kind) {
     case 'list':
@@ -114,6 +119,8 @@ export function assetAt(map: MapContent, place: AssetPlace): AssetId | null {
       const music = musicOf(map.meta, place.subMap);
       return music !== null && typeof music === 'object' ? music.recording : null;
     }
+    case 'question':
+      return questionOf(map, place)?.picture ?? null;
     case 'page':
       return place.adds ? null : blockFile(map, place, place.language, place.film);
   }
@@ -164,10 +171,11 @@ function fileCapRefusal(asset: Asset): AssetRefusal | null {
 
 /**
  * The map with `asset` among its files and in `place`, in one step that names the file `name`, or the
- * page's step for a page. `parts` are the files that enter with it, a film's poster, listed after it.
- * Equal bytes are one asset: a file the map lists already is not listed again, and a film it lists
- * keeps its own poster. Refused past the caps of the format's "Assets" and for a file of another kind
- * than its place takes. A page that went while the file converted leaves the file in the list alone.
+ * page's step for a page and the question's picture step for a question. `parts` are the files that enter
+ * with it, a film's poster, listed after it. Equal bytes are one asset: a file the map lists already is
+ * not listed again, and a film it lists keeps its own poster. Refused past the caps of the format's
+ * "Assets" and for a file of another kind than its place takes. A page or a question that went while the
+ * file converted leaves the file in the list alone.
  */
 export function addAsset(
   map: MapContent,
@@ -196,6 +204,13 @@ export function addAsset(
     return { edit: assetEdit(assetStep('music', { name }), [metaSwap(base, next)]) };
   }
   const meta = metaSwap(base, added);
+  if (place.kind === 'question') {
+    const question = questionPictureSwap(map, place, asset.id);
+    if (question !== null)
+      return {
+        edit: { stage: 'rules', subMap: place.subMap, step: question.step, swaps: [meta, question.swap] },
+      };
+  }
   const page = place.kind === 'page' ? pageEdit(map, place, asset, name) : null;
   if (page !== null) {
     return { edit: { stage: 'texts', subMap: page.subMap, step: page.step, swaps: [meta, ...page.swaps] } };
@@ -210,6 +225,31 @@ function listedIn(meta: MetaDocument, asset: Asset, entering: readonly Asset[], 
     meta.assets.some((each) => each.id === asset.id) ||
     entering.findIndex((each) => each.id === asset.id) < at
   );
+}
+
+/** The question `place` names; undefined once it or its sub-map went. */
+function questionOf(
+  map: MapContent,
+  place: Extract<AssetPlace, { readonly kind: 'question' }>,
+): { readonly picture?: AssetId | undefined } | undefined {
+  const scope = place.subMap === null ? map.main : map.subMaps.get(place.subMap);
+  return scope?.script.questions?.find((each) => each.id === place.question);
+}
+
+/** The script swap that makes `picture` the picture of the question `place` names, and its step; null
+ *  without that question. */
+function questionPictureSwap(
+  map: MapContent,
+  place: Extract<AssetPlace, { readonly kind: 'question' }>,
+  picture: AssetId,
+): { readonly step: CatalogueText; readonly swap: DocumentSwap } | null {
+  const scope = place.subMap === null ? map.main : map.subMaps.get(place.subMap);
+  if (scope === undefined || questionOf(map, place) === undefined) return null;
+  const edit = setQuestion(scope.script, place.question, { setting: 'picture', value: picture });
+  return {
+    step: edit.step,
+    swap: { document: 'script', subMap: place.subMap, base: edit.base, next: edit.script, parts: edit.parts },
+  };
 }
 
 /** The page edit that puts `asset` in its place on the page; null without that page. */
@@ -486,8 +526,8 @@ function recordingOf(value: unknown): unknown {
   return typeof value === 'object' && value !== null && 'recording' in value ? value.recording : null;
 }
 
-/** The swaps of every script whose rule lines play recording or film `from`, playing `to` there instead
- *  or left unfilled. */
+/** The swaps of every script whose rule lines play recording or film `from`, or whose questions show
+ *  picture `from`, naming `to` there instead or left unfilled. */
 function scriptSwaps(map: MapContent, from: AssetId, to: AssetId | null): DocumentSwap[] {
   const swaps: DocumentSwap[] = [];
   for (const { subMap, script } of [map.main, ...map.subMaps.values()]) {
@@ -498,8 +538,20 @@ function scriptSwaps(map: MapContent, from: AssetId, to: AssetId | null): Docume
 }
 
 function scriptWith(script: ScriptDocument, from: AssetId, to: AssetId | null): ScriptDocument {
+  const folders = foldersWith(script.folders, from, to);
+  const questions = questionsWith(script.questions, from, to);
+  if (folders === script.folders && questions === script.questions) return script;
+  return { ...script, folders, ...(questions === undefined ? {} : { questions }) };
+}
+
+/** `folders` with their rule lines playing `to` where they played `from`; the same list when none did. */
+function foldersWith(
+  folders: ScriptDocument['folders'],
+  from: AssetId,
+  to: AssetId | null,
+): ScriptDocument['folders'] {
   let changed = false;
-  const folders = script.folders.map((folder) => {
+  const next = folders.map((folder) => {
     const rules = folder.rules.map((rule) => {
       const actions = rule.actions.map((line) => {
         const stored: Readonly<Record<string, unknown>> = line;
@@ -523,7 +575,22 @@ function scriptWith(script: ScriptDocument, from: AssetId, to: AssetId | null): 
     });
     return rules.every((rule, at) => rule === folder.rules[at]) ? folder : { ...folder, rules };
   });
-  return changed ? { ...script, folders } : script;
+  return changed ? next : folders;
+}
+
+/** `questions` showing `to` where they showed picture `from`, or no picture without `to`; the same list
+ *  when none showed `from`. */
+function questionsWith(
+  questions: ScriptDocument['questions'],
+  from: AssetId,
+  to: AssetId | null,
+): ScriptDocument['questions'] {
+  if (questions === undefined || !questions.some((question) => question.picture === from)) return questions;
+  return questions.map((question) => {
+    if (question.picture !== from) return question;
+    const { picture: _, ...rest } = question;
+    return to === null ? rest : { ...question, picture: to };
+  });
 }
 
 /** The swaps of every briefing that names `from`, naming `to` there instead or nothing. */

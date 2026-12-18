@@ -31,8 +31,8 @@ counter's `values` and `option`, numbers read from the map ("Numbers read from t
 move ("Places that move"), films and subtitles ("Assets") with the page's `film` block, the
 `playVideo`, `removeObjectType`, `runRuleActions`, `revealAreaFor`, `healPeopleInAreaBy`, `healPeople`,
 `damagePeople` and `setPeopleBehaviorInArea` lines, rules for each seat with what each seat has one of
-("Rules for each seat"), and the counting info lines' `countedSeat`; its step changes the headers
-alone. The editor writes exactly what the game reads.
+("Rules for each seat"), the counting info lines' `countedSeat`, buttons ("Buttons") and questions
+("Questions"); its step changes the headers alone. The editor writes exactly what the game reads.
 
 ## A minimal map
 
@@ -174,7 +174,7 @@ A lane is a run of unsigned integers: `{ encoding: 'u8' | 'u16' | 'u32', coding?
 | --- | --- | --- |
 | map | `[a-z0-9_-]{1,128}`: a lowercase UUID v4 for editor and generator maps; the folder slug for converted originals, never UUID-shaped (one that would be gets suffix `-map`); a slug, never UUID-shaped, for a map the data pack ships in the format ([DATA-PACK.md](../DATA-PACK.md#maps-in-the-map-format)) | everywhere |
 | sub-map | `s<n>` | the map |
-| rule `r<n>`, folder `f<n>`, point `p<n>`, area `a<n>`, square `sq<n>`, group `gp<n>` (people), `gv<n>` (vehicles), `gb<n>` (buildings) or `ga<n>` (animals), unit `u<n>`, tribute `tr<n>`, signal `sg<n>`, counter `ct<n>`, shared counter `sc<n>` | | script document |
+| rule `r<n>`, folder `f<n>`, point `p<n>`, area `a<n>`, square `sq<n>`, group `gp<n>` (people), `gv<n>` (vehicles), `gb<n>` (buildings) or `ga<n>` (animals), unit `u<n>`, tribute `tr<n>`, signal `sg<n>`, counter `ct<n>`, shared counter `sc<n>`, button `bt<n>`, question `q<n>` | | script document |
 | computer condition | `c<n>` | its computer seat |
 | text; page | `t<n>`; `pg<n>` | texts; briefing document |
 | asset | 16 lowercase hex digits starting the SHA-256 of the stored bytes | the map |
@@ -320,6 +320,8 @@ stage 4, which bounds a hostile document's cost. Bounds lie far past content map
 | `places`, `groups`, `units`, `families`, `start.bans`, `texts` (`MAX_LONG_LIST_ENTRIES`) | 65,536 | 2,422 units |
 | the rules of all folders together, a rule for each seat counted once per seat (`MAX_SCRIPT_RULES`); a rule's `conditions`, its `actions` (`MAX_RULE_LINES`) | 8,192; 512 each | 526 rules; 61 actions, 30 conditions |
 | `meta.subMaps` | 256 | 4 |
+| `buttons` (`MISSION_BUTTONS`) | 256 | |
+| `questions` (`MISSION_QUESTIONS`) | 256 | 2..6 answers each |
 | a name dictionary; `transitions.names` | 65,536; 10,922 | 927 patterns |
 | `meta.assets`; `fish`; `victory`; a victory row's goods; a `combined` condition's conditions; a `patrol` task's points | 512; 500; 19; 8; 10; 16 | |
 | a language record | 16 | 7 |
@@ -469,6 +471,8 @@ Schema: `script/document.ts`. Keys follow this order:
 | `tributes` | required | `{ id, label?, perSeat? }`: the id's `n` is the tribute's slot; `perSeat` in "Rules for each seat" |
 | `counters` | none | `{ id, label?, start, values?, option?, perSeat? }`: a whole number of the rules, 32-bit signed, `start` when the map loads ("Rule semantics" 19). `perSeat` ("Rules for each seat") never stands beside `option`. `values`, `{ value, label }[]`, each value once, are the author's names of some of its values: the editor offers them, a rule stores the number, and the counter may hold any other. `option` lets the player pick the start ("Options of a map") |
 | `sharedCounters` | none | the same under ids `sc<n>`: counters the main script and every sub-map's read and write ("Rule semantics" 19). Only on the main script; on a sub-map's refused (`identity.sharedOffMain`) |
+| `buttons` | none | the buttons a rule shows a seat ("Buttons") |
+| `questions` | none | the questions a rule asks a seat ("Questions") |
 | `folders` | required | at least one ("Rules") |
 | `computer` | required | a set by seat |
 | `units` | required | placement order |
@@ -478,6 +482,44 @@ Schema: `script/document.ts`. Keys follow this order:
   victory and shared vision read teams.
 - Relation flag kinds: `locked` (stance cannot change), `hidden` (pair left out of the diplomacy
   window), `detailsHidden` (details hidden there).
+
+### Buttons
+
+A button is something a seat presses to make the rules act. A rule shows it to a seat (`showButton`),
+the game lists it for that seat, and a press fires the rules that wait for it (`buttonPressed`,
+"Rule semantics" 36). A sub-map's script has buttons of its own.
+
+| Button field | Absent | Rule |
+| --- | --- | --- |
+| `id` | required | `bt<n>` |
+| `label` | none | the author's name for it in the editor |
+| `text` | required | its caption, a text of the map's texts |
+| `hint` | none | a longer text its hover shows |
+| `icon` | required | its picture, a name of `BUTTON_ICONS` (`packages/data/src/missions/buttons.ts`); a released name stays, a new one joins at the end |
+| `pinned` | none | `true`: it also stands on the main screen's shortcut row |
+| `once` | none | `true`: a press takes it away from the seat that pressed, until a rule shows it again |
+| `cooldownSeconds` | none: no wait | 1..86,400: the seconds the seat that pressed waits before its next press |
+| `shownAtStart` | none: hidden until a rule shows it | `true`: every seat holds it shown from the start, until a rule hides it |
+| `cost` | none: a press is free | 1..4 of `{ good, amount }`: the goods an answered press takes from the pressing seat's houses, as a tribute is paid; a seat whose houses do not hold them all presses nothing |
+
+A button without a `cost` is free. What else a button asks for is the rule's to judge, by its other
+conditions.
+
+### Questions
+
+A question is something the map asks a seat: a rule asks it (`askQuestion`), the game opens it before
+the player, and the answer the seat picks fires the rules that wait for it (`questionAnswered`, "Rule
+semantics" 37). A sub-map's script has questions of its own.
+
+| Question field | Absent | Rule |
+| --- | --- | --- |
+| `id` | required | `q<n>` |
+| `label` | none | the author's name for it in the editor |
+| `title` | required | its heading, a text of the map's texts |
+| `text` | none | the longer text under the heading; its line breaks are kept, `**words**` read bold and `*words*` in italics within a line, as they do in an answer's `text` |
+| `picture` | none | a picture asset of the map shown beside the words, such as the speaker's portrait |
+| `answers` | required | 2..6 of `{ text, icon? }`: an answer's words, a text of the map's texts, and its picture, a name of `BUTTON_ICONS` |
+| `computerAnswer` | none: a computer seat leaves the question open | 1..the number of answers: the answer a computer seat picks |
 
 ### Options of a map
 
@@ -672,7 +714,9 @@ A folder is `{ id, label?, rules }`, one level deep; run order concatenates the 
 - **Interval and pause**: a repeating rule has one time condition, a `timePassed` without `not`. One
   that is the last but not the only condition is the pause („nie częściej niż co”); otherwise the first
   is the interval. Either paces repeats only under `require: 'all'`. No field marks it. A repeating rule
-  without a time condition warns (`script.repeatWithoutTime`).
+  with neither a time condition nor a `buttonPressed` or `questionAnswered` without `not`, which paces it
+  by the presses or answers,
+  warns (`script.repeatWithoutTime`).
 - **Skip** lowers to an empty rule (inactive, invisible, no lines, `any` of no conditions), so other
   rules keep their index. It never fires, also when a rule switches it on, and never holds for a
   `ruleHolds` or `ruleLastHeld` that names it. A `never` condition under `require: 'all'` differs: the
@@ -723,8 +767,8 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   or leaves out and never `null`: `spawnBuilding`'s `variant` (`variant?: buildingVariant`) and
   `spawnVehicle`'s `tribe`, absent for the people of the line's seat.
 - An unfilled field holds `null`: the editor saves it, the loader refuses it at "References"
-  (`references.emptyField`). Deleting a seat, place, group, page, text, tribute, signal or counter
-  nulls the fields naming it, and a deleted counter leaves no `objectiveCounter`. A deleted rule leaves
+  (`references.emptyField`). Deleting a seat, place, group, page, text, tribute, signal, counter or
+  button nulls the fields naming it, and a deleted counter leaves no `objectiveCounter`. A deleted rule leaves
   a list of rules that names it, which holds `null` once it names none.
 - Every kind except `never`, `equipPeople`, `setPeopleMaxHitpoints`, `setPeopleScale`,
   `setPeopleFightExperience`, `counterIs`, `chance`, `groupHealthAtMost`, `setCounter`, `addToCounter`,
@@ -733,8 +777,9 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   `damagePeople`, `healPeopleInAreaBy`, `healPeople`, `setPeopleBehaviorInArea`, `repairBuildings`,
   `setBuildingHitpoints`, `setVehicleHitpoints`, `spawnFish`, `removeFishInArea`, `playMusic`,
   `replacePeopleWeapon`, `setSeatLootless`, `setDarkness`, `applyEffectInArea`, `applyEffectToPeople`,
-  `setPeopleFrostBlows`, `playVideo`, `removeObjectType` and `revealAreaFor` stands for an original
-  goal or result (`groupPeopleInArea` for two).
+  `setPeopleFrostBlows`, `playVideo`, `removeObjectType`, `revealAreaFor`, `buttonPressed`,
+  `showButton`, `hideButton`, `lockButton`, `unlockButton`, `questionAnswered`, `askQuestion` and
+  `closeQuestion` stands for an original goal or result (`groupPeopleInArea` for two).
   `CloseMap` has no kind (`RESULTS_NOT_RUN`).
 - A condition of any kind may carry `not: true` after its kind (`CONDITION_MODIFIERS`, `contract.json`
   `lines.conditionModifiers`): it holds where its kind's answer fails ("Rule semantics" 18). Lowering
@@ -785,6 +830,9 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `rule`, `text`, `page`, `tribute`, `signal` | id | rule index in run order; the id's `n` |
 | `textOrNone` | text id, or `'none'`: no such text | the id's `n`; nothing for `'none'` |
 | `rules` | 1..4,096 rule ids, each once ("Validation" stage 5) | their indexes in run order, in the list's order |
+| `button` | id of a button of the script | its place among the script's buttons, from 0 |
+| `question` | id of a question of the script | its place among the script's questions, from 0 |
+| `questionAnswer` | 1..6, an answer by its place among the question's answers; one past them is refused (`references.dangling`) | its place, from 0 |
 | `counter` | id of a counter of the script, or of a shared one | its place among the shared counters, then the script's own, from 0 |
 | `counterValue` | 32-bit signed, or a number read from the map ("Numbers read from the map") | the number; 0 beside `live` |
 | `sourcedCount` | a `count`, or a number read from the map, which counts as none below 0 | the number; 0 beside `live` |
@@ -878,6 +926,11 @@ Fields with a meaning their name does not give:
 | `applyEffectInArea`, `applyEffectToPeople` | `effect`, `amountPct` | what is laid on each person; how much of a full effect ("Rule semantics" 32) |
 | `setPeopleFrostBlows` | `active` | state after the line; false takes the frost blows away |
 | `showNotice` | `title`, `description` | the notice's first line; its second line, or `'none'` |
+| `buttonPressed` | `button`, `seat` | the button; the seat whose press the condition waits for |
+| `showButton`, `hideButton` | `button`, `seat` | the button; the seat that gets or loses it, or `'every'` |
+| `lockButton`, `unlockButton` | `button`, `seat`, `text` | the button; the seat whose press it refuses or takes again, or `'every'`; `lockButton` alone: the reason its hover gives, or `'none'` |
+| `questionAnswered` | `question`, `answer`, `seat` | the question; the answer by its place among the question's answers, from 1; the seat whose answer the condition waits for |
+| `askQuestion`, `closeQuestion` | `question`, `seat` | the question; the seat asked, or the seat it is taken back from unanswered, or `'every'` |
 | `highlightControl`, `highlightBuilding`, `highlightPeople` | `text` | the bubble beside the highlighted control or over the group, or `'none'` |
 | `showInfoCountdown` | `seconds` | the time `%t` counts down from, from when the action ran |
 | `revealAreaFor` | `seconds` | how long the area stays in sight, from when the action ran ("Rule semantics" 36) |
@@ -1105,6 +1158,29 @@ MISSIONS.md's goal and result tables give.
     pending on it: a later timed line on the same trait keeps it until the later one runs out, and any
     line that sets the trait for good, a `setPeopleBehavior` or `setSeatPeopleBehavior` included, keeps
     what it wrote. A save keeps what is pending.
+38. **A button** is held by each seat on its own, in two things each changed alone: whether the seat
+    holds it shown (hidden at the start unless it says `shownAtStart`; `showButton`, `hideButton`) and
+    whether it is locked (`lockButton`, `unlockButton`), so a locked button a seat does not hold stays
+    hidden. A seat presses only a button it holds shown and unlocked, once the seconds of its
+    `cooldownSeconds` have passed since its last answered press and while its houses hold the
+    button's `cost`. On the tick of the press, without
+    waiting for the next judging of the rules, the rules that are switched on and hold a
+    `buttonPressed` of that button and that seat are judged in run order, and those that hold fire as
+    in any judging, a page or a film one of them shows holding back none of the others; no other rule
+    is judged then. `buttonPressed` holds in that judging alone and in no other, so a press nothing
+    waited for is lost, and a rule that asks for more than the press fires only when the rest holds as
+    the button is pressed. Where a rule fired, a `once` button leaves the seat, unless one of those
+    rules showed it again, the wait of `cooldownSeconds` starts, and the `cost` leaves the seat's
+    houses after those rules ran; a press no rule answered spends none of the three. A computer seat presses nothing. A save keeps what each seat holds and when it may press
+    again.
+39. **A question** a rule asks a seat (`askQuestion`) stays open for that seat until the seat picks one
+    of its answers; asking a seat a question it has open changes nothing, and a seat may have several
+    open. An answer closes the question. Then, on the tick of the answer, the rules that are switched on
+    and hold a `questionAnswered` of that question, answer and seat are judged as the rules of a press
+    are (clause 38), and `questionAnswered` holds in that judging alone. A computer seat picks the
+    question's `computerAnswer` at the next judging of the rules, and leaves a question that names none
+    open. `closeQuestion` takes an open question back unanswered, and an answer sent for it after that
+    is lost. A save keeps the questions each seat has open.
 
 ### Computer seats
 

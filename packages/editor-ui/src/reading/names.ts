@@ -5,9 +5,11 @@ import type { ScriptIndex, SentenceNames } from '@open-northland/editor/rules';
 import { isSharedCounter } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
 import {
+  type Button,
   type Counter,
   idNumber,
   type MetaDocument,
+  type Question,
   type RuleId,
   type ScriptDocument,
   type SharedCounter,
@@ -87,8 +89,8 @@ const NO_ROWS: readonly never[] = [];
 /**
  * The names of the scope's things for its rules' sentences, in `language` or the language a reader of
  * it falls back to: a seat by its authored name or its lobby colour, one the roster lacks said to be
- * missing, a place, group, tribute, signal or counter by its label, a rule by its label and the number the
- * author sees (`run + 1`), a page by its label, a sub-map by its title, a text by its words. Every
+ * missing, a place, group, tribute, signal or counter by its label, a button by its label or else its
+ * caption, a question by its label or else its title with the words of its answers, a rule by its label and the number the author sees (`run + 1`), a page by its label, a sub-map by its title, a text by its words. Every
  * authored word is shown safely (`shownMapText`).
  */
 export function mapNames(
@@ -109,6 +111,8 @@ export function mapNames(
   const signals = keyed((signal: ScriptDocument['signals'][number]) => signal.id as string, withShownLabel);
   const counters = keyed((counter: Counter) => counter.id as string, withShownLabel);
   const shared = keyed((counter: SharedCounter) => counter.id as string, withShownLabel);
+  const buttons = keyed((button: Button) => button.id as string);
+  const questions = keyed((question: Question) => question.id as string);
   const seat = (number: number) => seats(scope.script.seats).get(number);
   // A sentence asks only for the ids its lines hold, each of its slot's kind.
   const typedText = (id: string): string | undefined =>
@@ -166,6 +170,24 @@ export function mapNames(
       if (found === undefined) return undefined;
       const values = found.values?.map(({ value, label }) => ({ value, label: shownMapText(label) }));
       return { label: found.label, number: idNumber(found.id), shared: isSharedCounter(found.id), values };
+    },
+    button(id) {
+      const found = buttons(scope.script.buttons ?? NO_ROWS).get(id);
+      if (found === undefined) return undefined;
+      const caption = typedText(found.text);
+      const label = found.label ?? (caption === '' ? undefined : caption);
+      return { label: shownLabel(label), number: idNumber(found.id) };
+    },
+    question(id) {
+      const found = questions(scope.script.questions ?? NO_ROWS).get(id);
+      if (found === undefined) return undefined;
+      const title = typedText(found.title);
+      const label = found.label ?? (title === '' ? undefined : title);
+      const answers = found.answers.map(({ text }) => {
+        const words = typedText(text);
+        return words === undefined || words === '' ? undefined : shownMapText(words);
+      });
+      return { label: shownLabel(label), number: idNumber(found.id), answers };
     },
     page: (id) => shownLabel(scope.briefing.pages.find((page) => page.id === id)?.label),
     subMap: (id) => shownLabel(subMapName(map.meta, id, language, words.rules.slots.subMapApart)),

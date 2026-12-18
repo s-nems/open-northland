@@ -9,6 +9,7 @@ import type { PlaceMark } from '../../../marks/layer.js';
 import type { ContentNames } from '../../../reading/content-names.js';
 import { refusalText } from '../../../rule-lines/thing-refusal.js';
 import { createAttitudeForm } from './attitude.js';
+import { createButtonForm } from './button.js';
 import { createChestForm } from './chest.js';
 import { createDefeatForm } from './defeat.js';
 import type { RecipeContext } from './fields/form.js';
@@ -42,6 +43,7 @@ const FORMS: Readonly<Record<RecipeId, (ctx: RecipeContext) => RecipeView>> = {
   defeated: createDefeatedForm,
   message: createMessageForm,
   defeat: createDefeatForm,
+  button: createButtonForm,
   reinforcements: createReinforcementsForm,
   joins: createJoinsForm,
   killed: createKilledForm,

@@ -128,8 +128,12 @@ import {
   missionCentre,
   missionHumans,
   missionStatus,
+  type OpenQuestion,
   type OpenTribute,
+  openQuestions,
   openTributes,
+  type ShownButton,
+  shownButtons,
 } from './systems/missions/index.js';
 import {
   type FormationOrder,
@@ -843,6 +847,18 @@ export class Simulation {
    *  each demand covered on its own, so a payment can still fall short. */
   openTributes(payer: number): readonly OpenTribute[] {
     return openTributes(this.world, { content: this.content }, payer);
+  }
+
+  /** The buttons the map's script shows `player`, ascending by button; the `pressButton` command
+   *  acts on one that is unlocked and past its `readyTick`. */
+  shownButtons(player: number): readonly ShownButton[] {
+    return shownButtons(this.world, { content: this.content }, this.missions, player);
+  }
+
+  /** The questions the map's script asked `player` and the seat has not answered, in asking order; the
+   *  `answerQuestion` command answers one. */
+  openQuestions(player: number): readonly OpenQuestion[] {
+    return openQuestions(this.world, this.missions, player);
   }
 
   /** The units `player`'s traders have loaded out of `partner`'s houses under a trade agreement. */

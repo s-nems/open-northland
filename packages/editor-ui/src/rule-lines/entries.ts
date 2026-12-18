@@ -413,6 +413,26 @@ function subMaps(source: ChoiceSource): SlotChoice[] {
 }
 
 /** Signals by name, the number the game knows each by beside it. */
+/** The field of a line that names the question whose answer it holds. */
+const QUESTION_FIELD = 'question';
+
+/** The answers of the question `line` names, by their words and their number; none while it names none. */
+function questionAnswers(source: ChoiceSource, line: SlotLine['line']): SlotChoice[] {
+  const { words, reading } = source;
+  const id = storedIn(line, QUESTION_FIELD);
+  const question = source.script.questions?.find((each) => each.id === id);
+  if (question === undefined) return [];
+  const named = reading.names.question(question.id);
+  return question.answers.map(({ icon }, at) => {
+    const number = at + 1;
+    return {
+      label: named?.answers[at] ?? formatMessage(words.questions.answerProposed, { number }),
+      detail: icon === undefined ? String(number) : `${number} · ${words.buttons.icons[icon]}`,
+      value: number,
+    };
+  });
+}
+
 function numbered(
   rows: readonly { readonly id: string; readonly label?: string | undefined }[],
   unnamed: string,
@@ -525,6 +545,26 @@ export function slotChoices(
       }));
     case 'signal':
       return numbered(source.script.signals, slots.signalUnnamed, slots.slot);
+    case 'button':
+      return (source.script.buttons ?? []).map(({ id, icon }) => ({
+        label: reading.names.button(id)?.label ?? slots.buttonUnnamed,
+        detail: formatMessage(words.buttons.detail, { slot: idNumber(id), icon: words.buttons.icons[icon] }),
+        value: id,
+      }));
+    case 'question': {
+      const own = words.questions;
+      return (source.script.questions ?? []).map(({ id, answers }) => {
+        const count = answers.length;
+        const counted = formatMessage(reading.context.plural(count, own.answerCount), { count });
+        return {
+          label: reading.names.question(id)?.label ?? slots.questionUnnamed,
+          detail: formatMessage(own.detail, { slot: idNumber(id), answers: counted }),
+          value: id,
+        };
+      });
+    }
+    case 'questionAnswer':
+      return slot === null ? null : questionAnswers(source, slot.line);
     case 'counter':
       return counterChoices(reading.counters(), slots).map(({ id, ...choice }) => ({ ...choice, value: id }));
     case 'map':

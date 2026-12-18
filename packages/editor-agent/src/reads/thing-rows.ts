@@ -5,6 +5,7 @@ import { type AnyCounter, groupMembers, isSharedCounter, signalLines } from '@op
 import { textUses } from '@open-northland/editor/texts';
 import {
   type Asset,
+  type Button,
   type ConvertedBlock,
   type Group,
   idNumber,
@@ -13,6 +14,7 @@ import {
   type PageView,
   type Person,
   type Place,
+  type Question,
   type SharedCounter,
   type TextId,
   type Unit,
@@ -33,6 +35,8 @@ export const FOUND_KINDS = [
   'signal',
   'tribute',
   'counter',
+  'button',
+  'question',
   'text',
   'page',
   'file',
@@ -337,6 +341,84 @@ export function counterText(counter: AnyCounter, textId: (id: TextId) => string 
       ? ''
       : `, picked before the game under ${textId(option.title)}: ${option.choices.map((each) => `${each.value} ${textId(each.title)}`).join(', ')}`;
   return `${kind}${labelText(label)} starting at ${start}${named === '' ? '' : `, values ${named}`}${picked}${perSeatText(counter)}`;
+}
+
+/** `button "Help" text t3, hint t4, icon horn, pinned, once, cooldown 30 s, cost 40 wood + 5 sword`. */
+export function buttonText(row: Button): string {
+  const parts = [
+    `text ${row.text}`,
+    ...(row.hint === undefined ? [] : [`hint ${row.hint}`]),
+    `icon ${row.icon}`,
+    ...(row.pinned === true ? ['pinned'] : []),
+    ...(row.once === true ? ['once'] : []),
+    ...(row.cooldownSeconds === undefined ? [] : [`cooldown ${row.cooldownSeconds} s`]),
+    ...(row.shownAtStart === true ? ['shown at start'] : []),
+    ...(row.cost === undefined
+      ? []
+      : [`cost ${row.cost.map(({ good, amount }) => `${amount} ${good}`).join(' + ')}`]),
+  ];
+  return `button${labelText(row.label)} ${parts.join(', ')}`;
+}
+
+/** Each button with its caption's words, which `label_like` finds it by too, and what names it. */
+export function buttons(context: ThingContext): Found[] {
+  const { reading, scope } = context;
+  return (scope.script.buttons ?? []).map((button) => {
+    const users = scriptUsers(reading.index, button.id);
+    const row = () =>
+      `${reading.qualified(button.id)} ${buttonText(button)}, ${namedText(context, button.text)}. ${usedByText(users, reading.qualified)}`;
+    return {
+      id: button.id,
+      kind: 'button',
+      seats: null,
+      node: null,
+      words: `${button.label ?? ''} ${textWords(scope, button.text)}`.toLowerCase(),
+      users,
+      members: 0,
+      row,
+      bodies: NO_BODIES,
+      full: () => alone(row()),
+      json: () => null,
+    };
+  });
+}
+
+/** `question "Druid" title t3, text t4, answers t5 sword, t6, t7 bow, computer picks 2`. */
+export function questionText(row: Question): string {
+  const answers = row.answers.map(({ text, icon }) => (icon === undefined ? text : `${text} ${icon}`));
+  const parts = [
+    `title ${row.title}`,
+    ...(row.text === undefined ? [] : [`text ${row.text}`]),
+    ...(row.picture === undefined ? [] : [`picture ${row.picture}`]),
+    `answers ${answers.join(', ')}`,
+    ...(row.computerAnswer === undefined ? [] : [`computer picks ${row.computerAnswer}`]),
+  ];
+  return `question${labelText(row.label)} ${parts.join(', ')}`;
+}
+
+/** Each question with its title's and answers' words, which `label_like` finds it by too, and what names
+ *  it. */
+export function questions(context: ThingContext): Found[] {
+  const { reading, scope } = context;
+  return (scope.script.questions ?? []).map((question) => {
+    const users = scriptUsers(reading.index, question.id);
+    const row = () =>
+      `${reading.qualified(question.id)} ${questionText(question)}, ${namedText(context, question.title)}. ${usedByText(users, reading.qualified)}`;
+    const texts = [question.title, ...question.answers.map((answer) => answer.text)];
+    return {
+      id: question.id,
+      kind: 'question',
+      seats: null,
+      node: null,
+      words: `${question.label ?? ''} ${texts.map((text) => textWords(scope, text)).join(' ')}`.toLowerCase(),
+      users,
+      members: 0,
+      row,
+      bodies: NO_BODIES,
+      full: () => alone(row()),
+      json: () => null,
+    };
+  });
 }
 
 export function counters({ reading, scope, shared, mainId }: ThingContext): Found[] {

@@ -43,7 +43,7 @@ const NEVER_REACHED =
 const QUESTIONS = 'Never fire, without actions; other rules ask whether their conditions hold:';
 const UNSEEN = 'Objectives never shown: hidden at the start and no setRuleVisible shows them:';
 
-/** The rule or tribute a condition waits for, which its trigger names. */
+/** The rule, tribute, button or question a condition waits for, which its trigger names. */
 function waitsOn(line: ConditionLine): string | null {
   switch (line.kind) {
     case 'ruleHolds':
@@ -52,6 +52,10 @@ function waitsOn(line: ConditionLine): string | null {
       return line.rule;
     case 'tributePaid':
       return line.tribute;
+    case 'buttonPressed':
+      return line.button;
+    case 'questionAnswered':
+      return line.question;
     default:
       return null;
   }
@@ -85,7 +89,8 @@ const labelText = (rule: Rule | undefined): string =>
   rule?.label === undefined ? '' : ` ${JSON.stringify(rule.label)}`;
 
 /** What a scope's rules say about each other: who switches whom on, shows whom, watches whom, pays which
- *  tribute; and the seats whose plan switches a rule on. */
+ *  tribute, waits for a press of which button or an answer to which question; and the seats whose plan
+ *  switches a rule on. */
 interface Links {
   readonly byId: ReadonlyMap<string, Rule>;
   readonly switchedOnBy: ReadonlyMap<string, readonly string[]>;
@@ -95,6 +100,8 @@ interface Links {
   readonly shown: ReadonlySet<string>;
   readonly watchedBy: ReadonlyMap<string, readonly string[]>;
   readonly paidIn: ReadonlyMap<string, readonly string[]>;
+  readonly pressedIn: ReadonlyMap<string, readonly string[]>;
+  readonly answeredIn: ReadonlyMap<string, readonly string[]>;
 }
 
 function push(map: Map<string, string[]>, key: string, value: string): void {
@@ -109,6 +116,8 @@ function linksOf(rules: readonly Rule[], index: ScriptIndex): Links {
   const plannedBy = new Map<string, readonly Seat[]>();
   const watchedBy = new Map<string, string[]>();
   const paidIn = new Map<string, string[]>();
+  const pressedIn = new Map<string, string[]>();
+  const answeredIn = new Map<string, string[]>();
   const shown = new Set<string>();
   for (const rule of rules) {
     const seats = planSwitchers(index, rule.id);
@@ -122,11 +131,28 @@ function linksOf(rules: readonly Rule[], index: ScriptIndex): Links {
     for (const line of rule.conditions) {
       const waits = waitsOn(line);
       if (waits === null) continue;
-      push(line.kind === 'tributePaid' ? paidIn : watchedBy, waits, rule.id);
+      push(waitedIn(line, { paidIn, pressedIn, answeredIn, watchedBy }), waits, rule.id);
     }
   }
   const byId = new Map(rules.map((rule) => [rule.id, rule]));
-  return { byId, switchedOnBy, runBy, plannedBy, shown, watchedBy, paidIn };
+  return { byId, switchedOnBy, runBy, plannedBy, shown, watchedBy, paidIn, pressedIn, answeredIn };
+}
+
+/** The links `line` waits in: a payment, a press, an answer, else a rule it watches. */
+function waitedIn(
+  line: ConditionLine,
+  links: Record<'paidIn' | 'pressedIn' | 'answeredIn' | 'watchedBy', Map<string, string[]>>,
+): Map<string, string[]> {
+  switch (line.kind) {
+    case 'tributePaid':
+      return links.paidIn;
+    case 'buttonPressed':
+      return links.pressedIn;
+    case 'questionAnswered':
+      return links.answeredIn;
+    default:
+      return links.watchedBy;
+  }
 }
 
 /** What one flow answer is drawn from. */
@@ -259,7 +285,8 @@ class FlowWriter {
     return triggerText(this.trigger(rule), OPENINGS, (lines) => this.conditionKinds(lines));
   }
 
-  /** `groupGone ×2, ruleHolds main:r3`: the kinds of `lines`, a rule or tribute waited for by its id. */
+  /** `groupGone ×2, ruleHolds main:r3`: the kinds of `lines`, a rule, tribute, button or question waited
+   *  for by its id. */
   private conditionKinds(lines: readonly ConditionLine[]): string {
     const counts = new Map<string, number>();
     for (const line of lines) {
@@ -308,6 +335,22 @@ class FlowWriter {
         const by =
           paid.length === 0 ? 'no rule waits for its payment' : `paid: ${paid.map(this.id).join(', ')}`;
         return `opens tribute ${this.id(line.tribute)} (${by})`;
+      }
+      case 'showButton': {
+        const pressed = line.button === null ? [] : (this.links.pressedIn.get(line.button) ?? []);
+        const by =
+          pressed.length === 0
+            ? 'no rule waits for its press'
+            : `pressed: ${pressed.map(this.id).join(', ')}`;
+        return `shows button ${this.id(line.button)} to seat ${line.seat ?? EMPTY} (${by})`;
+      }
+      case 'askQuestion': {
+        const answered = line.question === null ? [] : (this.links.answeredIn.get(line.question) ?? []);
+        const by =
+          answered.length === 0
+            ? 'no rule waits for its answer'
+            : `answered: ${answered.map(this.id).join(', ')}`;
+        return `puts question ${this.id(line.question)} to seat ${line.seat ?? EMPTY} (${by})`;
       }
       case 'showPage': {
         const label = line.page === null ? undefined : this.source.reading.context.names.page(line.page);

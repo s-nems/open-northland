@@ -65,6 +65,9 @@ export function removeButton(label: string, key?: string): HTMLButtonElement {
 }
 
 /** A one-line field whose typed text commits through `settle` on Enter or when the focus leaves it. */
+/** The lines a field of several lines shows before it scrolls, an editor design value. */
+const TEXT_LINES_SHOWN = 5;
+
 function typedInput(
   key: string,
   label: string,
@@ -90,10 +93,36 @@ function typedInput(
   return input;
 }
 
+/** A field of several lines of the map's text: leaving it settles, Enter breaks the line, Esc puts the
+ *  held text back and then leaves. */
+function typedLines(
+  key: string,
+  label: string,
+  settle: (input: HTMLTextAreaElement) => void,
+): HTMLTextAreaElement {
+  const input = element('textarea', 'editor-form__input editor-form__text editor-form__lines');
+  input.rows = TEXT_LINES_SHOWN;
+  input.spellcheck = false;
+  input.setAttribute(KEY_ATTRIBUTE, key);
+  input.setAttribute('aria-label', label);
+  input.addEventListener('change', () => settle(input));
+  input.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (input.value !== input.defaultValue) {
+      event.preventDefault();
+      input.value = input.defaultValue;
+      return;
+    }
+    input.closest<HTMLElement>(`[${HOME_ATTRIBUTE}]`)?.focus({ preventScroll: true });
+  });
+  return input;
+}
+
 /** Shows `text` as the field's value, the one Esc puts back. */
-function showText(input: HTMLInputElement, text: string, enabled: boolean): void {
+function showText(input: HTMLInputElement | HTMLTextAreaElement, text: string, enabled: boolean): void {
   input.defaultValue = text;
-  setValue(input, text);
+  if (input instanceof HTMLInputElement) setValue(input, text);
+  else if (input.value !== text) input.value = text;
   input.disabled = !enabled;
 }
 
@@ -220,14 +249,20 @@ export interface TextOptions<Value> {
   readonly write: (text: string) => void;
   /** The longest line the map takes; none where the text has no bound of its own. */
   readonly longest?: number;
+  /** A text of several lines: Enter breaks the line and leaving the field writes it. */
+  readonly lines?: true;
 }
 
 /** A line of the map's own text, written in the map's language. */
 export function textControl<Value>(options: TextOptions<Value>): Control<Value> {
   let held = '';
-  const input = typedInput(options.key, options.label, 'editor-form__text', (node) => {
+  const settle = (node: HTMLInputElement | HTMLTextAreaElement): void => {
     if (node.value.trim() !== held) options.write(node.value);
-  });
+  };
+  const input =
+    options.lines === true
+      ? typedLines(options.key, options.label, settle)
+      : typedInput(options.key, options.label, 'editor-form__text', settle);
   const { note } = options;
   if (options.longest !== undefined) input.maxLength = options.longest;
   input.addEventListener('input', () => {

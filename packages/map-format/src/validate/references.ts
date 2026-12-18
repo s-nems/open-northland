@@ -108,6 +108,8 @@ export function referenceRefusals(
       else if (target === 'text') known(path, id, ids.texts);
       else if (target === 'page') known(path, id, ids.pages);
       else if (target === 'tribute') known(path, id, ids.tributes);
+      else if (target === 'button') known(path, id, ids.buttons);
+      else if (target === 'question') known(path, id, ids.questions);
       else if (target === 'signal') known(path, id, ids.signals);
       else if (target === 'subMap') {
         known(path, id, subMaps);
@@ -227,7 +229,31 @@ export function referenceRefusals(
           known([list, index, 'option', 'choices', choice, 'title'], title, ids.texts);
       }
     }
+    for (const [index, { text, hint }] of (script.buttons ?? []).entries()) {
+      known(['buttons', index, 'text'], text, ids.texts);
+      known(['buttons', index, 'hint'], hint, ids.texts);
+    }
+    for (const [index, { title, text, answers }] of (script.questions ?? []).entries()) {
+      known(['questions', index, 'title'], title, ids.texts);
+      known(['questions', index, 'text'], text, ids.texts);
+      for (const [at, answer] of answers.entries())
+        known(['questions', index, 'answers', at, 'text'], answer.text, ids.texts);
+    }
     const following = followingPlaces(script);
+    // An answer counted past the question's own is one no seat can pick.
+    const offered = new Map(
+      (script.questions ?? []).map((question) => [question.id, question.answers.length]),
+    );
+    forEachRuleLine(script, ({ path, line }) => {
+      if (line.kind !== 'questionAnswered' || line.question === null || line.answer === null) return;
+      const most = offered.get(line.question);
+      if (most !== undefined && line.answer > most)
+        refusals.push(
+          refusal('references.dangling', at, [...path, 'answer'], {
+            id: `${line.question} answer ${line.answer}`,
+          }),
+        );
+    });
     forEachRuleLine(script, ({ path, line }) => {
       if (line.kind !== 'movePlace' || line.place === null || !following.has(line.place)) return;
       refusals.push(refusal('references.placeMoves', at, [...path, 'place'], { id: line.place }));
@@ -433,7 +459,7 @@ function recordingOf(choice: unknown): string | null {
 
 /** Every asset the map names: its menu picture and the recordings its music and its sub-maps' music
  *  play, each film's poster and subtitles, the pictures, films and recordings of its pages, and the
- *  recordings and films its rule lines play. A film's poster and subtitles are named while the map
+ *  recordings and films its rule lines play, and its questions' pictures. A film's poster and subtitles are named while the map
  *  lists the film, whether or not anything plays it. */
 export function assetReferences(map: AssetNamers, scopes: readonly AssetScope[]): AssetReference[] {
   const references: AssetReference[] = [];
@@ -495,6 +521,15 @@ export function assetReferences(map: AssetNamers, scopes: readonly AssetScope[])
   }
   for (const { subMap, documents } of scopes) {
     const script: FindingDocument = { document: 'script', subMap };
+    for (const [questionAt, question] of (documents.script.questions ?? []).entries()) {
+      if (question.picture !== undefined)
+        references.push({
+          at: script,
+          path: ['questions', questionAt, 'picture'],
+          id: question.picture,
+          kind: PICTURE,
+        });
+    }
     forEachRuleLine(documents.script, ({ path, line, fields }) => {
       for (const field of fields) {
         const value = storedIn(line, field);

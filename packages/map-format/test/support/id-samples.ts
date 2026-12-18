@@ -68,6 +68,8 @@ export const ID_SAMPLES: Readonly<Record<string, IdSamples>> = {
   RuleId: numbered(ids.RuleId, 'r'),
   FolderId: numbered(ids.FolderId, 'f'),
   CounterId: numbered(ids.CounterId, 'ct'),
+  ButtonId: numbered(ids.ButtonId, 'bt'),
+  QuestionId: numbered(ids.QuestionId, 'q'),
   SharedCounterId: numbered(ids.SharedCounterId, 'sc'),
   CounterRef: {
     schema: ids.CounterRef,

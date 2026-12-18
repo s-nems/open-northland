@@ -15,7 +15,8 @@ stylesheet with its art. The root [`AGENTS.md`](../../AGENTS.md) applies.
   editor opens keeps its own stylesheet beside its module there. Other stylesheets `@import "@open-northland/ui/theme.css"`. The font
   tokens stay in the app's `src/fonts.css`.
 - `assets/` holds project-owned HUD chrome: the delivered foundation pack that `ui-foundation.ts`
-  reads, and the mission book's painted spread `foundation.css` draws.
+  reads, the mission book's painted spread `foundation.css` draws, and the sheet of a map's button
+  pictures (`parts/button-icon.ts`), in the order of `BUTTON_ICONS`: a new name adds a cell at the end.
 - Vite bundles this package from source: `exports` map `./*.css` and `./*` onto `src/`, and onto the
   compiled `dist/` only under the `node` condition.
 

@@ -19,12 +19,14 @@ import {
   type Asset,
   assetKindOf,
   type BriefingDocument,
+  idNumber,
   isPictureAsset,
   MAX_FILM_HEIGHT,
   MAX_FILM_WIDTH,
   MAX_PICTURE_SIDE,
   type MetaDocument,
   type PageId,
+  type QuestionId,
   type RuleId,
   type ScriptDocument,
 } from '@open-northland/map-format';
@@ -43,6 +45,7 @@ import {
   createFileSession,
   type PageFileUse,
   type PageSlotPlace,
+  type QuestionSlotPlace,
   type SlotPlace,
   samePlace,
 } from './session.js';
@@ -93,12 +96,21 @@ export interface FilesPanelDeps {
   readonly openPage: (use: PageFileUse) => void;
   /** Opens a rule that plays a recording. */
   readonly openRule: (subMap: SubMapId | null, rule: RuleId) => void;
+  /** Opens a question that shows a picture. */
+  readonly openQuestion: (subMap: SubMapId | null, question: QuestionId) => void;
   /** How a page of scope `subMap` is named where the author reads it. */
   readonly pageName: (subMap: SubMapId | null, page: PageId) => string;
 }
 
+/** What a slot of another stage hears of the files: the uploads or the refusals changed, or an upload
+ *  into a question's picture was refused. */
+export interface SlotListener {
+  changed(): void;
+  refused(place: QuestionSlotPlace): void;
+}
+
 /** The map's files as a page of „Odprawy” takes them: its slots, and the pictures and recordings its
- *  preview shows and plays. */
+ *  preview shows and plays; and as a question's picture slot in Reguły takes them. */
 export interface PageFiles {
   readonly context: () => FileWordsContext;
   readonly media: FileMedia;
@@ -115,6 +127,8 @@ export interface PageFiles {
   pickName(place: SlotPlace, id: AssetId | null): string;
   /** How the map's file `id` is named where the author reads it; null for a file the map lacks. */
   name(id: AssetId): string | null;
+  /** Hears the uploads and refusals of every slot until the call it gives back. */
+  listen(listener: SlotListener): () => void;
 }
 
 /** The map's files in the Texts stage: the tab „Pliki” and the menu picture's slot on „Mapa”. */
@@ -155,23 +169,26 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     names: deps.names,
     localeTag: deps.localeTag,
     pageName: deps.pageName,
-    placeName: (use) =>
-      use.kind === 'rule'
-        ? placeText(
-            { kind: 'rule', rule: use.rule, number: use.number, label: use.label },
-            use.subMap,
-            model,
-            {
-              texts: words,
-              shell: deps.shell,
-            },
-          )
-        : use.subMap === null
-          ? words.files.uses.mapMusic
-          : placeText({ kind: 'subMap', subMap: use.subMap }, null, model, {
-              texts: words,
-              shell: deps.shell,
-            }),
+    placeName(use) {
+      const placeWords = { texts: words, shell: deps.shell };
+      if (use.kind === 'rule')
+        return placeText(
+          { kind: 'rule', rule: use.rule, number: use.number, label: use.label },
+          use.subMap,
+          model,
+          placeWords,
+        );
+      if (use.kind === 'question')
+        return placeText(
+          { kind: 'question', number: idNumber(use.question), label: use.label },
+          use.subMap,
+          model,
+          placeWords,
+        );
+      return use.subMap === null
+        ? words.files.uses.mapMusic
+        : placeText({ kind: 'subMap', subMap: use.subMap }, null, model, placeWords);
+    },
     filmName(film) {
       const asset = model.meta.assets.find((each) => each.id === film);
       return asset === undefined ? film : nameOf(asset);
@@ -182,13 +199,19 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     dialog = null;
   };
   const commit = (edit: DocumentEdit): void => commitDocumentEdit(model, history, edit);
+  const slotListeners = new Set<SlotListener>();
+  /** The uploads or the refusals changed: every slot follows. */
+  const slotsChanged = (): void => {
+    deps.slotsChanged();
+    for (const listener of slotListeners) listener.changed();
+  };
 
   // A measure lands at any time, a preview open or not: only the bar follows it.
   const roomSize = deps.room;
   const stopRoom = roomSize.listen(showRoom);
   const media = createFileMedia(model.assetFiles, () => {
     show();
-    deps.slotsChanged();
+    slotsChanged();
   });
   const watch = (id: AssetId): boolean => {
     const film = model.meta.assets.find((asset) => asset.id === id);
@@ -218,11 +241,11 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     changed: () => {
       show();
       showSlot();
-      deps.slotsChanged();
+      slotsChanged();
     },
     progressed: () => {
       show();
-      deps.slotsChanged();
+      slotsChanged();
     },
     refused(anchor) {
       if (anchor.kind !== 'slot') {
@@ -232,7 +255,10 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
         showSlot();
         slot.focusRefusal();
       } else if (anchor.place.kind === 'music') deps.musicRefused();
-      else deps.pageRefused(anchor.place);
+      else if (anchor.place.kind === 'question') {
+        const { place } = anchor;
+        for (const listener of slotListeners) listener.refused(place);
+      } else deps.pageRefused(anchor.place);
     },
     left(id) {
       if (media.current === id) media.stop();
@@ -298,6 +324,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
         slot.land();
       } else if (use.kind === 'music') deps.open('map');
       else if (use.kind === 'rule') deps.openRule(use.subMap, use.rule);
+      else if (use.kind === 'question') deps.openQuestion(use.subMap, use.question);
       else if (use.kind === 'film') tab.focusRow(use.film);
       else deps.openPage({ subMap: use.subMap, page: use.page, asset: row.asset.id, language: use.language });
     },
@@ -644,8 +671,15 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
         const asset = model.meta.assets.find((each) => each.id === id);
         return asset === undefined ? null : nameOf(asset);
       },
+      listen(listener) {
+        slotListeners.add(listener);
+        return () => {
+          slotListeners.delete(listener);
+        };
+      },
     },
     dispose() {
+      slotListeners.clear();
       dialog?.close();
       stopRoom();
       session.dispose();

@@ -22,6 +22,7 @@ import type { FlowPresence } from '../../src/stages/rules/flow/window.js';
 import { createRulesStage, type RulesStage } from '../../src/stages/rules/stage.js';
 import { stubClothing } from './clothing.js';
 import { testSoundPlayer } from './game-sounds.js';
+import { type FakeQuestionFiles, fakeQuestionFiles } from './question-files.js';
 
 /** Content names as stored, which the Rules stage's tests read back. */
 export const STORED_NAMES: ContentNames = {
@@ -218,6 +219,8 @@ export interface OpenedStage {
   }[];
   /** What „Przebieg” told the map's layers it shows, in order. */
   readonly presences: FlowPresence[];
+  /** The map's files a question's picture slot reads, and the uploads it asked for. */
+  readonly files: FakeQuestionFiles;
 }
 
 /** A stand-in for the Gracze stage's plan editor: its element at home in a box of its own, each seat
@@ -290,6 +293,7 @@ export async function openRulesStage(
   const watched: OpenedStage['watched'] = [];
   const trails: OpenedStage['trails'] = [];
   const presences: FlowPresence[] = [];
+  const files = fakeQuestionFiles(model, words);
   const stage = createRulesStage({
     words,
     model,
@@ -326,6 +330,7 @@ export async function openRulesStage(
       dispose: () => {},
     },
     housePicture: () => false,
+    files: () => files.files,
     trail(label, back) {
       const entry = { label, back, left: false };
       trails.push(entry);
@@ -343,7 +348,21 @@ export async function openRulesStage(
   // Shown, as the shell opens it.
   stage.opened();
   stage.showProblems([]);
-  return { words, model, history, stage, toasts, opens, travels, map, sounds, watched, trails, presences };
+  return {
+    words,
+    model,
+    history,
+    stage,
+    toasts,
+    opens,
+    travels,
+    map,
+    sounds,
+    watched,
+    trails,
+    presences,
+    files,
+  };
 }
 
 export const ruleRows = () => [...document.querySelectorAll<HTMLButtonElement>('.editor-rules__row')];

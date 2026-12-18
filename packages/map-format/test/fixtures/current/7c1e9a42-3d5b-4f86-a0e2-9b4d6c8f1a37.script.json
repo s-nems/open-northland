@@ -300,6 +300,1580 @@
       "perSeat": true
     }
   ],
+  "buttons": [
+    {
+      "id": "bt10",
+      "text": "t1",
+      "icon": "sword"
+    },
+    {
+      "id": "bt11",
+      "text": "t1",
+      "icon": "shield"
+    },
+    {
+      "id": "bt12",
+      "text": "t1",
+      "icon": "bow"
+    },
+    {
+      "id": "bt13",
+      "text": "t1",
+      "icon": "helmet"
+    },
+    {
+      "id": "bt14",
+      "text": "t1",
+      "icon": "horn"
+    },
+    {
+      "id": "bt15",
+      "text": "t1",
+      "icon": "banner"
+    },
+    {
+      "id": "bt16",
+      "text": "t1",
+      "icon": "coins"
+    },
+    {
+      "id": "bt17",
+      "text": "t1",
+      "icon": "chest"
+    },
+    {
+      "id": "bt18",
+      "text": "t1",
+      "icon": "hammer"
+    },
+    {
+      "id": "bt19",
+      "text": "t1",
+      "icon": "axe"
+    },
+    {
+      "id": "bt20",
+      "text": "t1",
+      "icon": "wheat"
+    },
+    {
+      "id": "bt21",
+      "text": "t1",
+      "icon": "scroll"
+    },
+    {
+      "id": "bt22",
+      "text": "t1",
+      "icon": "speech"
+    },
+    {
+      "id": "bt23",
+      "text": "t1",
+      "icon": "key"
+    },
+    {
+      "id": "bt24",
+      "text": "t1",
+      "icon": "potion"
+    },
+    {
+      "id": "bt25",
+      "text": "t1",
+      "icon": "rune"
+    },
+    {
+      "id": "bt26",
+      "text": "t1",
+      "icon": "skull"
+    },
+    {
+      "id": "bt27",
+      "text": "t1",
+      "icon": "heart"
+    },
+    {
+      "id": "bt28",
+      "text": "t1",
+      "icon": "star"
+    },
+    {
+      "id": "bt29",
+      "text": "t1",
+      "icon": "ship"
+    },
+    {
+      "id": "bt30",
+      "text": "t1",
+      "icon": "house"
+    },
+    {
+      "id": "bt31",
+      "text": "t1",
+      "icon": "crown"
+    },
+    {
+      "id": "bt32",
+      "text": "t1",
+      "icon": "fire"
+    },
+    {
+      "id": "bt33",
+      "text": "t1",
+      "icon": "hourglass"
+    },
+    {
+      "id": "bt34",
+      "text": "t1",
+      "icon": "spear"
+    },
+    {
+      "id": "bt35",
+      "text": "t1",
+      "icon": "arrows"
+    },
+    {
+      "id": "bt36",
+      "text": "t1",
+      "icon": "torch"
+    },
+    {
+      "id": "bt37",
+      "text": "t1",
+      "icon": "tent"
+    },
+    {
+      "id": "bt38",
+      "text": "t1",
+      "icon": "tower"
+    },
+    {
+      "id": "bt39",
+      "text": "t1",
+      "icon": "gate"
+    },
+    {
+      "id": "bt40",
+      "text": "t1",
+      "icon": "bridge"
+    },
+    {
+      "id": "bt41",
+      "text": "t1",
+      "icon": "cart"
+    },
+    {
+      "id": "bt42",
+      "text": "t1",
+      "icon": "anvil"
+    },
+    {
+      "id": "bt43",
+      "text": "t1",
+      "icon": "pickaxe"
+    },
+    {
+      "id": "bt44",
+      "text": "t1",
+      "icon": "shovel"
+    },
+    {
+      "id": "bt45",
+      "text": "t1",
+      "icon": "fish"
+    },
+    {
+      "id": "bt46",
+      "text": "t1",
+      "icon": "meat"
+    },
+    {
+      "id": "bt47",
+      "text": "t1",
+      "icon": "bread"
+    },
+    {
+      "id": "bt48",
+      "text": "t1",
+      "icon": "mug"
+    },
+    {
+      "id": "bt49",
+      "text": "t1",
+      "icon": "barrel"
+    },
+    {
+      "id": "bt50",
+      "text": "t1",
+      "icon": "sack"
+    },
+    {
+      "id": "bt51",
+      "text": "t1",
+      "icon": "logs"
+    },
+    {
+      "id": "bt52",
+      "text": "t1",
+      "icon": "stones"
+    },
+    {
+      "id": "bt53",
+      "text": "t1",
+      "icon": "ingot"
+    },
+    {
+      "id": "bt54",
+      "text": "t1",
+      "icon": "gem"
+    },
+    {
+      "id": "bt55",
+      "text": "t1",
+      "icon": "ring"
+    },
+    {
+      "id": "bt56",
+      "text": "t1",
+      "icon": "amulet"
+    },
+    {
+      "id": "bt57",
+      "text": "t1",
+      "icon": "book"
+    },
+    {
+      "id": "bt58",
+      "text": "t1",
+      "icon": "map"
+    },
+    {
+      "id": "bt59",
+      "text": "t1",
+      "icon": "compass"
+    },
+    {
+      "id": "bt60",
+      "text": "t1",
+      "icon": "pennant"
+    },
+    {
+      "id": "bt61",
+      "text": "t1",
+      "icon": "handshake"
+    },
+    {
+      "id": "bt62",
+      "text": "t1",
+      "icon": "eye"
+    },
+    {
+      "id": "bt63",
+      "text": "t1",
+      "icon": "bell"
+    },
+    {
+      "id": "bt64",
+      "text": "t1",
+      "icon": "drum"
+    },
+    {
+      "id": "bt65",
+      "text": "t1",
+      "icon": "harp"
+    },
+    {
+      "id": "bt66",
+      "text": "t1",
+      "icon": "mask"
+    },
+    {
+      "id": "bt67",
+      "text": "t1",
+      "icon": "feather"
+    },
+    {
+      "id": "bt68",
+      "text": "t1",
+      "icon": "candle"
+    },
+    {
+      "id": "bt69",
+      "text": "t1",
+      "icon": "lantern"
+    },
+    {
+      "id": "bt70",
+      "text": "t1",
+      "icon": "tree"
+    },
+    {
+      "id": "bt71",
+      "text": "t1",
+      "icon": "mountain"
+    },
+    {
+      "id": "bt72",
+      "text": "t1",
+      "icon": "sun"
+    },
+    {
+      "id": "bt73",
+      "text": "t1",
+      "icon": "moon"
+    },
+    {
+      "id": "bt74",
+      "text": "t1",
+      "icon": "snowflake"
+    },
+    {
+      "id": "bt75",
+      "text": "t1",
+      "icon": "lightning"
+    },
+    {
+      "id": "bt76",
+      "text": "t1",
+      "icon": "raven"
+    },
+    {
+      "id": "bt77",
+      "text": "t1",
+      "icon": "wolf"
+    },
+    {
+      "id": "bt78",
+      "text": "t1",
+      "icon": "horse"
+    },
+    {
+      "id": "bt79",
+      "text": "t1",
+      "icon": "dragon"
+    },
+    {
+      "id": "bt80",
+      "text": "t1",
+      "icon": "anchor"
+    },
+    {
+      "id": "bt81",
+      "text": "t1",
+      "icon": "boot"
+    },
+    {
+      "id": "bt82",
+      "text": "t1",
+      "icon": "door"
+    },
+    {
+      "id": "bt83",
+      "text": "t1",
+      "icon": "padlock"
+    },
+    {
+      "id": "bt84",
+      "text": "t1",
+      "icon": "rope"
+    },
+    {
+      "id": "bt85",
+      "text": "t1",
+      "icon": "ladder"
+    },
+    {
+      "id": "bt86",
+      "text": "t1",
+      "icon": "well"
+    },
+    {
+      "id": "bt87",
+      "text": "t1",
+      "icon": "windmill"
+    },
+    {
+      "id": "bt88",
+      "text": "t1",
+      "icon": "jug"
+    },
+    {
+      "id": "bt89",
+      "text": "t1",
+      "icon": "stew"
+    },
+    {
+      "id": "bt90",
+      "text": "t1",
+      "icon": "apple"
+    },
+    {
+      "id": "bt91",
+      "text": "t1",
+      "icon": "cheese"
+    },
+    {
+      "id": "bt92",
+      "text": "t1",
+      "icon": "honey"
+    },
+    {
+      "id": "bt93",
+      "text": "t1",
+      "icon": "grapes"
+    },
+    {
+      "id": "bt94",
+      "text": "t1",
+      "icon": "mushroom"
+    },
+    {
+      "id": "bt95",
+      "text": "t1",
+      "icon": "herbs"
+    },
+    {
+      "id": "bt96",
+      "text": "t1",
+      "icon": "flower"
+    },
+    {
+      "id": "bt97",
+      "text": "t1",
+      "icon": "leaf"
+    },
+    {
+      "id": "bt98",
+      "text": "t1",
+      "icon": "acorn"
+    },
+    {
+      "id": "bt99",
+      "text": "t1",
+      "icon": "egg"
+    },
+    {
+      "id": "bt100",
+      "text": "t1",
+      "icon": "hen"
+    },
+    {
+      "id": "bt101",
+      "text": "t1",
+      "icon": "sheep"
+    },
+    {
+      "id": "bt102",
+      "text": "t1",
+      "icon": "pig"
+    },
+    {
+      "id": "bt103",
+      "text": "t1",
+      "icon": "cow"
+    },
+    {
+      "id": "bt104",
+      "text": "t1",
+      "icon": "bear"
+    },
+    {
+      "id": "bt105",
+      "text": "t1",
+      "icon": "deer"
+    },
+    {
+      "id": "bt106",
+      "text": "t1",
+      "icon": "gloves"
+    },
+    {
+      "id": "bt107",
+      "text": "t1",
+      "icon": "cloak"
+    },
+    {
+      "id": "bt108",
+      "text": "t1",
+      "icon": "belt"
+    },
+    {
+      "id": "bt109",
+      "text": "t1",
+      "icon": "chainmail"
+    },
+    {
+      "id": "bt110",
+      "text": "t1",
+      "icon": "warhammer"
+    },
+    {
+      "id": "bt111",
+      "text": "t1",
+      "icon": "dagger"
+    },
+    {
+      "id": "bt112",
+      "text": "t1",
+      "icon": "club"
+    },
+    {
+      "id": "bt113",
+      "text": "t1",
+      "icon": "sling"
+    },
+    {
+      "id": "bt114",
+      "text": "t1",
+      "icon": "crossbow"
+    },
+    {
+      "id": "bt115",
+      "text": "t1",
+      "icon": "catapult"
+    },
+    {
+      "id": "bt116",
+      "text": "t1",
+      "icon": "ram"
+    },
+    {
+      "id": "bt117",
+      "text": "t1",
+      "icon": "quiver"
+    },
+    {
+      "id": "bt118",
+      "text": "t1",
+      "icon": "signpost"
+    },
+    {
+      "id": "bt119",
+      "text": "t1",
+      "icon": "milestone"
+    },
+    {
+      "id": "bt120",
+      "text": "t1",
+      "icon": "cookpot"
+    },
+    {
+      "id": "bt121",
+      "text": "t1",
+      "icon": "wheel"
+    },
+    {
+      "id": "bt122",
+      "text": "t1",
+      "icon": "yarn"
+    },
+    {
+      "id": "bt123",
+      "text": "t1",
+      "icon": "tongs"
+    },
+    {
+      "id": "bt124",
+      "text": "t1",
+      "icon": "saw"
+    },
+    {
+      "id": "bt125",
+      "text": "t1",
+      "icon": "sickle"
+    },
+    {
+      "id": "bt126",
+      "text": "t1",
+      "icon": "net"
+    },
+    {
+      "id": "bt127",
+      "text": "t1",
+      "icon": "rod"
+    },
+    {
+      "id": "bt128",
+      "text": "t1",
+      "icon": "oar"
+    },
+    {
+      "id": "bt129",
+      "text": "t1",
+      "icon": "boat"
+    },
+    {
+      "id": "bt130",
+      "text": "t1",
+      "icon": "altar"
+    },
+    {
+      "id": "bt131",
+      "text": "t1",
+      "icon": "idol"
+    },
+    {
+      "id": "bt132",
+      "text": "t1",
+      "icon": "staff"
+    },
+    {
+      "id": "bt133",
+      "text": "t1",
+      "icon": "mistletoe"
+    },
+    {
+      "id": "bt134",
+      "text": "t1",
+      "icon": "cauldron"
+    },
+    {
+      "id": "bt135",
+      "text": "t1",
+      "icon": "orb"
+    },
+    {
+      "id": "bt136",
+      "text": "t1",
+      "icon": "parchment"
+    },
+    {
+      "id": "bt137",
+      "text": "t1",
+      "icon": "bones"
+    },
+    {
+      "id": "bt138",
+      "text": "t1",
+      "icon": "cat"
+    },
+    {
+      "id": "bt139",
+      "text": "t1",
+      "icon": "dove"
+    },
+    {
+      "id": "bt140",
+      "text": "t1",
+      "icon": "owl"
+    },
+    {
+      "id": "bt141",
+      "text": "t1",
+      "icon": "snake"
+    },
+    {
+      "id": "bt142",
+      "text": "t1",
+      "icon": "rain"
+    },
+    {
+      "id": "bt143",
+      "text": "t1",
+      "icon": "rainbow"
+    },
+    {
+      "id": "bt144",
+      "text": "t1",
+      "icon": "wave"
+    },
+    {
+      "id": "bt145",
+      "text": "t1",
+      "icon": "whirlwind"
+    },
+    {
+      "id": "bt146",
+      "text": "t1",
+      "icon": "question"
+    },
+    {
+      "id": "bt147",
+      "text": "t1",
+      "icon": "exclamation"
+    },
+    {
+      "id": "bt148",
+      "text": "t1",
+      "icon": "check"
+    },
+    {
+      "id": "bt149",
+      "text": "t1",
+      "icon": "cross"
+    },
+    {
+      "id": "bt150",
+      "text": "t1",
+      "icon": "up"
+    },
+    {
+      "id": "bt151",
+      "text": "t1",
+      "icon": "down"
+    },
+    {
+      "id": "bt152",
+      "text": "t1",
+      "icon": "plus"
+    },
+    {
+      "id": "bt153",
+      "text": "t1",
+      "icon": "duel"
+    },
+    {
+      "id": "bt1",
+      "text": "t1",
+      "icon": "sword"
+    },
+    {
+      "id": "bt2",
+      "label": "Posiłki",
+      "text": "t1",
+      "hint": "t1",
+      "icon": "horn",
+      "pinned": true,
+      "once": true,
+      "cooldownSeconds": 30,
+      "shownAtStart": true,
+      "cost": [
+        {
+          "good": "timber",
+          "amount": 5
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "q10",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "sword"
+        },
+        {
+          "text": "t1",
+          "icon": "shield"
+        },
+        {
+          "text": "t1",
+          "icon": "bow"
+        },
+        {
+          "text": "t1",
+          "icon": "helmet"
+        }
+      ]
+    },
+    {
+      "id": "q11",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "horn"
+        },
+        {
+          "text": "t1",
+          "icon": "banner"
+        },
+        {
+          "text": "t1",
+          "icon": "coins"
+        },
+        {
+          "text": "t1",
+          "icon": "chest"
+        }
+      ]
+    },
+    {
+      "id": "q12",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "hammer"
+        },
+        {
+          "text": "t1",
+          "icon": "axe"
+        },
+        {
+          "text": "t1",
+          "icon": "wheat"
+        },
+        {
+          "text": "t1",
+          "icon": "scroll"
+        }
+      ]
+    },
+    {
+      "id": "q13",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "speech"
+        },
+        {
+          "text": "t1",
+          "icon": "key"
+        },
+        {
+          "text": "t1",
+          "icon": "potion"
+        },
+        {
+          "text": "t1",
+          "icon": "rune"
+        }
+      ]
+    },
+    {
+      "id": "q14",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "skull"
+        },
+        {
+          "text": "t1",
+          "icon": "heart"
+        },
+        {
+          "text": "t1",
+          "icon": "star"
+        },
+        {
+          "text": "t1",
+          "icon": "ship"
+        }
+      ]
+    },
+    {
+      "id": "q15",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "house"
+        },
+        {
+          "text": "t1",
+          "icon": "crown"
+        },
+        {
+          "text": "t1",
+          "icon": "fire"
+        },
+        {
+          "text": "t1",
+          "icon": "hourglass"
+        }
+      ]
+    },
+    {
+      "id": "q16",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "spear"
+        },
+        {
+          "text": "t1",
+          "icon": "arrows"
+        },
+        {
+          "text": "t1",
+          "icon": "torch"
+        },
+        {
+          "text": "t1",
+          "icon": "tent"
+        }
+      ]
+    },
+    {
+      "id": "q17",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "tower"
+        },
+        {
+          "text": "t1",
+          "icon": "gate"
+        },
+        {
+          "text": "t1",
+          "icon": "bridge"
+        },
+        {
+          "text": "t1",
+          "icon": "cart"
+        }
+      ]
+    },
+    {
+      "id": "q18",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "anvil"
+        },
+        {
+          "text": "t1",
+          "icon": "pickaxe"
+        },
+        {
+          "text": "t1",
+          "icon": "shovel"
+        },
+        {
+          "text": "t1",
+          "icon": "fish"
+        }
+      ]
+    },
+    {
+      "id": "q19",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "meat"
+        },
+        {
+          "text": "t1",
+          "icon": "bread"
+        },
+        {
+          "text": "t1",
+          "icon": "mug"
+        },
+        {
+          "text": "t1",
+          "icon": "barrel"
+        }
+      ]
+    },
+    {
+      "id": "q20",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "sack"
+        },
+        {
+          "text": "t1",
+          "icon": "logs"
+        },
+        {
+          "text": "t1",
+          "icon": "stones"
+        },
+        {
+          "text": "t1",
+          "icon": "ingot"
+        }
+      ]
+    },
+    {
+      "id": "q21",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "gem"
+        },
+        {
+          "text": "t1",
+          "icon": "ring"
+        },
+        {
+          "text": "t1",
+          "icon": "amulet"
+        },
+        {
+          "text": "t1",
+          "icon": "book"
+        }
+      ]
+    },
+    {
+      "id": "q22",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "map"
+        },
+        {
+          "text": "t1",
+          "icon": "compass"
+        },
+        {
+          "text": "t1",
+          "icon": "pennant"
+        },
+        {
+          "text": "t1",
+          "icon": "handshake"
+        }
+      ]
+    },
+    {
+      "id": "q23",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "eye"
+        },
+        {
+          "text": "t1",
+          "icon": "bell"
+        },
+        {
+          "text": "t1",
+          "icon": "drum"
+        },
+        {
+          "text": "t1",
+          "icon": "harp"
+        }
+      ]
+    },
+    {
+      "id": "q24",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "mask"
+        },
+        {
+          "text": "t1",
+          "icon": "feather"
+        },
+        {
+          "text": "t1",
+          "icon": "candle"
+        },
+        {
+          "text": "t1",
+          "icon": "lantern"
+        }
+      ]
+    },
+    {
+      "id": "q25",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "tree"
+        },
+        {
+          "text": "t1",
+          "icon": "mountain"
+        },
+        {
+          "text": "t1",
+          "icon": "sun"
+        },
+        {
+          "text": "t1",
+          "icon": "moon"
+        }
+      ]
+    },
+    {
+      "id": "q26",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "snowflake"
+        },
+        {
+          "text": "t1",
+          "icon": "lightning"
+        },
+        {
+          "text": "t1",
+          "icon": "raven"
+        },
+        {
+          "text": "t1",
+          "icon": "wolf"
+        }
+      ]
+    },
+    {
+      "id": "q27",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "horse"
+        },
+        {
+          "text": "t1",
+          "icon": "dragon"
+        },
+        {
+          "text": "t1",
+          "icon": "anchor"
+        },
+        {
+          "text": "t1",
+          "icon": "boot"
+        }
+      ]
+    },
+    {
+      "id": "q28",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "door"
+        },
+        {
+          "text": "t1",
+          "icon": "padlock"
+        },
+        {
+          "text": "t1",
+          "icon": "rope"
+        },
+        {
+          "text": "t1",
+          "icon": "ladder"
+        }
+      ]
+    },
+    {
+      "id": "q29",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "well"
+        },
+        {
+          "text": "t1",
+          "icon": "windmill"
+        },
+        {
+          "text": "t1",
+          "icon": "jug"
+        },
+        {
+          "text": "t1",
+          "icon": "stew"
+        }
+      ]
+    },
+    {
+      "id": "q30",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "apple"
+        },
+        {
+          "text": "t1",
+          "icon": "cheese"
+        },
+        {
+          "text": "t1",
+          "icon": "honey"
+        },
+        {
+          "text": "t1",
+          "icon": "grapes"
+        }
+      ]
+    },
+    {
+      "id": "q31",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "mushroom"
+        },
+        {
+          "text": "t1",
+          "icon": "herbs"
+        },
+        {
+          "text": "t1",
+          "icon": "flower"
+        },
+        {
+          "text": "t1",
+          "icon": "leaf"
+        }
+      ]
+    },
+    {
+      "id": "q32",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "acorn"
+        },
+        {
+          "text": "t1",
+          "icon": "egg"
+        },
+        {
+          "text": "t1",
+          "icon": "hen"
+        },
+        {
+          "text": "t1",
+          "icon": "sheep"
+        }
+      ]
+    },
+    {
+      "id": "q33",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "pig"
+        },
+        {
+          "text": "t1",
+          "icon": "cow"
+        },
+        {
+          "text": "t1",
+          "icon": "bear"
+        },
+        {
+          "text": "t1",
+          "icon": "deer"
+        }
+      ]
+    },
+    {
+      "id": "q34",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "gloves"
+        },
+        {
+          "text": "t1",
+          "icon": "cloak"
+        },
+        {
+          "text": "t1",
+          "icon": "belt"
+        },
+        {
+          "text": "t1",
+          "icon": "chainmail"
+        }
+      ]
+    },
+    {
+      "id": "q35",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "warhammer"
+        },
+        {
+          "text": "t1",
+          "icon": "dagger"
+        },
+        {
+          "text": "t1",
+          "icon": "club"
+        },
+        {
+          "text": "t1",
+          "icon": "sling"
+        }
+      ]
+    },
+    {
+      "id": "q36",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "crossbow"
+        },
+        {
+          "text": "t1",
+          "icon": "catapult"
+        },
+        {
+          "text": "t1",
+          "icon": "ram"
+        },
+        {
+          "text": "t1",
+          "icon": "quiver"
+        }
+      ]
+    },
+    {
+      "id": "q37",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "signpost"
+        },
+        {
+          "text": "t1",
+          "icon": "milestone"
+        },
+        {
+          "text": "t1",
+          "icon": "cookpot"
+        },
+        {
+          "text": "t1",
+          "icon": "wheel"
+        }
+      ]
+    },
+    {
+      "id": "q38",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "yarn"
+        },
+        {
+          "text": "t1",
+          "icon": "tongs"
+        },
+        {
+          "text": "t1",
+          "icon": "saw"
+        },
+        {
+          "text": "t1",
+          "icon": "sickle"
+        }
+      ]
+    },
+    {
+      "id": "q39",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "net"
+        },
+        {
+          "text": "t1",
+          "icon": "rod"
+        },
+        {
+          "text": "t1",
+          "icon": "oar"
+        },
+        {
+          "text": "t1",
+          "icon": "boat"
+        }
+      ]
+    },
+    {
+      "id": "q40",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "altar"
+        },
+        {
+          "text": "t1",
+          "icon": "idol"
+        },
+        {
+          "text": "t1",
+          "icon": "staff"
+        },
+        {
+          "text": "t1",
+          "icon": "mistletoe"
+        }
+      ]
+    },
+    {
+      "id": "q41",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "cauldron"
+        },
+        {
+          "text": "t1",
+          "icon": "orb"
+        },
+        {
+          "text": "t1",
+          "icon": "parchment"
+        },
+        {
+          "text": "t1",
+          "icon": "bones"
+        }
+      ]
+    },
+    {
+      "id": "q42",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "cat"
+        },
+        {
+          "text": "t1",
+          "icon": "dove"
+        },
+        {
+          "text": "t1",
+          "icon": "owl"
+        },
+        {
+          "text": "t1",
+          "icon": "snake"
+        }
+      ]
+    },
+    {
+      "id": "q43",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "rain"
+        },
+        {
+          "text": "t1",
+          "icon": "rainbow"
+        },
+        {
+          "text": "t1",
+          "icon": "wave"
+        },
+        {
+          "text": "t1",
+          "icon": "whirlwind"
+        }
+      ]
+    },
+    {
+      "id": "q44",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "question"
+        },
+        {
+          "text": "t1",
+          "icon": "exclamation"
+        },
+        {
+          "text": "t1",
+          "icon": "check"
+        },
+        {
+          "text": "t1",
+          "icon": "cross"
+        }
+      ]
+    },
+    {
+      "id": "q45",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "up"
+        },
+        {
+          "text": "t1",
+          "icon": "down"
+        },
+        {
+          "text": "t1",
+          "icon": "plus"
+        },
+        {
+          "text": "t1",
+          "icon": "duel"
+        }
+      ]
+    },
+    {
+      "id": "q1",
+      "title": "t1",
+      "answers": [
+        {
+          "text": "t1"
+        },
+        {
+          "text": "t1"
+        }
+      ]
+    },
+    {
+      "id": "q2",
+      "label": "Druid",
+      "title": "t1",
+      "text": "t1",
+      "picture": "fc25a5eaae747296",
+      "answers": [
+        {
+          "text": "t1",
+          "icon": "sword"
+        },
+        {
+          "text": "t1",
+          "icon": "bow"
+        },
+        {
+          "text": "t1"
+        },
+        {
+          "text": "t1"
+        }
+      ],
+      "computerAnswer": 2
+    }
+  ],
   "folders": [
     {
       "id": "f1",
@@ -4627,6 +6201,114 @@
           ]
         },
         {
+          "id": "r240",
+          "label": "buttonPressed",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "buttonPressed",
+              "button": "bt1",
+              "seat": 0
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r241",
+          "label": "showButton",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "showButton",
+              "button": "bt1",
+              "seat": 0
+            },
+            {
+              "kind": "showButton",
+              "button": "bt2",
+              "seat": "every"
+            },
+            {
+              "kind": "hideButton",
+              "button": "bt1",
+              "seat": "every"
+            },
+            {
+              "kind": "lockButton",
+              "button": "bt2",
+              "seat": 0,
+              "text": "t1"
+            },
+            {
+              "kind": "lockButton",
+              "button": "bt2",
+              "seat": "every",
+              "text": "none"
+            }
+          ]
+        },
+        {
+          "id": "r242",
+          "label": "questionAnswered",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "questionAnswered",
+              "question": "q1",
+              "answer": 2,
+              "seat": 0
+            }
+          ],
+          "actions": []
+        },
+        {
+          "id": "r243",
+          "label": "askQuestion",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "askQuestion",
+              "question": "q1",
+              "seat": 0
+            },
+            {
+              "kind": "askQuestion",
+              "question": "q2",
+              "seat": "every"
+            },
+            {
+              "kind": "closeQuestion",
+              "question": "q1",
+              "seat": 0
+            },
+            {
+              "kind": "closeQuestion",
+              "question": "q2",
+              "seat": "every"
+            },
+            {
+              "kind": "unlockButton",
+              "button": "bt1",
+              "seat": 0
+            },
+            {
+              "kind": "unlockButton",
+              "button": "bt2",
+              "seat": "every"
+            }
+          ]
+        },
+        {
           "id": "r166",
           "label": "playSound every sound",
           "require": "all",
@@ -6927,6 +8609,27 @@
             {
               "kind": "always",
               "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "buttonPressed",
+              "not": true,
+              "button": "bt1",
+              "seat": 0
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "questionAnswered",
+              "not": true,
+              "question": "q1",
+              "answer": 2,
+              "seat": 0
             },
             {
               "kind": "always",

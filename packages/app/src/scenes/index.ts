@@ -118,6 +118,7 @@ import { audioMixScene } from './interface/audio-mix.js';
 import { groupPanelArmyScene, groupPanelScene, groupSelectionScene } from './interface/group-panel.js';
 import { netPanelScene } from './interface/net-panel.js';
 import { alliedVisionScene } from './missions/allied-vision.js';
+import { buttonsScene } from './missions/buttons.js';
 import { closingBriefingScene } from './missions/closing-briefing.js';
 import { darknessScene } from './missions/darkness.js';
 import { defeatScene } from './missions/defeat.js';
@@ -332,6 +333,7 @@ export const SCENES: readonly SceneDefinition[] = [
   tradeSeaSettlementsScene,
   tradeSeaSharedStopScene,
   tributeScene,
+  buttonsScene,
   presentationScene,
   highlightsScene,
   darknessScene,

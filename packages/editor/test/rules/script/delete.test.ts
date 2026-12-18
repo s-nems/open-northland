@@ -138,7 +138,7 @@ describe('deleting from the script', () => {
     expect(signal.script.computer[0]?.tasks[0]).toMatchObject({ condition: null });
     expect(signal.parts).toContain('seats');
     expect(() => deleteFromScript(rulesScript(), 'gp9')).toThrow(
-      'no place, group, tribute, signal or counter gp9',
+      'no place, group, tribute, signal, counter, button or question gp9',
     );
   });
 });

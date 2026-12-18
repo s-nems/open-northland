@@ -1,7 +1,7 @@
-import { type ConditionLine, holdsTime, type Rule } from '@open-northland/map-format';
+import type { ConditionLine, Rule } from '@open-northland/map-format';
 import { dividerTitle } from '../script/divider.js';
 import { EQUIPMENT_FIELD, isPeopleLine, NO_OWN_GROUPS } from '../script/people.js';
-import { repeatTimes } from '../script/repeat.js';
+import { pacesRepeats, repeatTimes } from '../script/repeat.js';
 import { type ActionRow, actionRows } from '../script/shortcuts.js';
 import type { RuleSituation } from '../script/used-by.js';
 import {
@@ -252,10 +252,10 @@ function openingWithout(rule: Rule, situation: RuleSituation, context: SentenceC
   return firesAtStart(rule, situation) ? atStart : onSwitch;
 }
 
-/** Whether `rule` repeats with no time to pace it, so it fires at every check while its conditions
- *  hold: a time paces the repeats only where every condition must hold. */
+/** Whether `rule` repeats with no time or press to pace it, so it fires at every check while its
+ *  conditions hold: either paces the repeats only where every condition must hold. */
 export function repeatsUnpaced(rule: Rule): boolean {
-  return rule.repeat === true && !(allMustHold(rule) && holdsTime(rule.conditions));
+  return rule.repeat === true && !(allMustHold(rule) && pacesRepeats(rule.conditions));
 }
 
 /** Once, or repeating. */

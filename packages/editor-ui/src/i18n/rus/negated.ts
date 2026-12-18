@@ -125,6 +125,8 @@ export const negated = {
   buildingCountInArea:
     'у игрока {seat} в области {area} меньше {count} × {houseType} (не считая стройплощадок)',
   tributePaid: 'дань {tribute} не уплачена',
+  buttonPressed: 'игрок {seat} не нажимает кнопку {button}',
+  questionAnswered: 'игрок {seat} не выбирает вариант {answer} решения {question}',
   goodsAmountInArea:
     'товара {good} в области {area} меньше {amount} (считая землю, а также запасы зданий игрока {seat})',
   goodsAmountInBuildingsInArea:

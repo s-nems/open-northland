@@ -340,8 +340,10 @@ export type {
   MissionScript,
   MissionSeatTribe,
   MissionStatus,
+  OpenQuestion,
   OpenTribute,
   ResolvedOp,
+  ShownButton,
 } from './systems/missions/index.js';
 export {
   MISSION_HOUSE_NAME_FIELD,

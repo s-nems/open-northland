@@ -1,6 +1,9 @@
 import {
+  BUTTON_ICONS,
   CHEST_TYPES,
   type ChestTypeName,
+  MISSION_BUTTON_MAX_COOLDOWN_SECONDS,
+  MISSION_BUTTON_MAX_COST_GOODS,
   MISSION_SPAWN_HUMANS,
   MISSION_TRIBUTE_GOODS,
   nameOfChestType,
@@ -12,6 +15,7 @@ import { type EditorTerrain, type MapContent, scopeOf } from '@open-northland/ed
 import {
   attackWaves,
   attitudeChange,
+  buttonReward,
   chestReward,
   defeatOnDeath,
   EMPTY_CHEST,
@@ -20,6 +24,7 @@ import {
   MAX_WAVES,
   MIN_WAVE_SECONDS,
   meeting,
+  NEW_BUTTON_ICON,
   NO_OUTCOME,
   objective,
   openingBriefing,
@@ -146,14 +151,32 @@ const priceGood = reader<PriceGood>('{"good", "amount"}', (raw, path, context) =
   }),
 );
 
+/** `goods` where each good stands once, else a problem at `key` that ends with `once`. */
+function eachGoodOnce(
+  fields: Fields,
+  key: string,
+  goods: readonly PriceGood[],
+  once: string,
+): readonly PriceGood[] | undefined {
+  if (new Set(goods.map((each) => each.good)).size === goods.length) return goods;
+  fields.context.problems.push(problem([...fields.path, key], 'invalidValue', `names a good twice. ${once}`));
+  return undefined;
+}
+
 /** A tribute's price: 1 to the game's number of goods, each good once. */
 function priceOf(fields: Fields): readonly PriceGood[] | undefined {
   const price = fields.need('price', listOf(priceGood, 1, MISSION_TRIBUTE_GOODS));
-  if (price === undefined) return undefined;
-  if (new Set(price.map((each) => each.good)).size === price.length) return price;
-  const message = 'names a good twice. A tribute asks for each good once.';
-  fields.context.problems.push(problem([...fields.path, 'price'], 'invalidValue', message));
-  return undefined;
+  return price === undefined
+    ? undefined
+    : eachGoodOnce(fields, 'price', price, 'A tribute asks for each good once.');
+}
+
+/** What a press of a button costs: none, or 1 to the goods a button asks, each good once. */
+function costOf(fields: Fields): readonly PriceGood[] | undefined {
+  const cost = fields.maybe('cost', listOf(priceGood, 1, MISSION_BUTTON_MAX_COST_GOODS), []);
+  return cost === undefined
+    ? undefined
+    : eachGoodOnce(fields, 'cost', cost, 'A button costs each good once.');
 }
 
 const TRIBUTE_PARAMS = {
@@ -553,6 +576,82 @@ const RECIPES = {
             paid: labels.paid ?? '',
             tribute: labels.tribute ?? '',
           },
+          fields.context.batch.ports.content.people,
+        );
+    },
+  },
+  buttonReward: {
+    purpose: 'A player presses a button of the map and gets a reward for it.',
+    prefer:
+      'Prefer it to a button and its rules op by op: it shows a new button once the trigger holds and rewards its press.',
+    limits: ['It makes a new button; a buttonPressed rule rewards a button the map holds.'],
+    params: {
+      player: 'seat, who gets the button, presses it and gets the reward',
+      text: 'text, its caption',
+      'hint?': 'text, the longer text its hover shows',
+      'icon?': `one of ${BUTTON_ICONS.join(', ')}; ${NEW_BUTTON_ICON} where left out`,
+      'pinned?': "true: it also stands on the main screen's shortcut row",
+      reward: 'reward, what a press gives the player',
+      'repeat?':
+        'true: every press gives the reward and the button stays; false, the default: one press, then the button goes',
+      'cooldownSeconds?': `1..${MISSION_BUTTON_MAX_COOLDOWN_SECONDS}, the seconds between two presses of a button that repeats`,
+      'cost?': `[{"good", "amount"}, ...], 1 to ${MISSION_BUTTON_MAX_COST_GOODS} goods, each once, that a press takes from the player's houses; free where left out`,
+      trigger: 'trigger, when it appears',
+    },
+    types: ['text', 'reward', 'trigger', 'place', 'group'],
+    folder: 'Button',
+    labels: { opening: 'Button shown', pressed: 'Button pressed' },
+    example: {
+      player: 0,
+      text: { eng: 'Call for help' },
+      icon: 'horn',
+      reward: { kind: 'goods', good: 'wood', amount: 20 },
+      repeat: true,
+      cooldownSeconds: 120,
+      trigger: { kind: 'start' },
+    },
+    read(fields, labels) {
+      const player = fields.need('player', seat);
+      const caption = fields.need('text', text);
+      const hint = fields.maybe('hint', text, null);
+      const icon = fields.maybe('icon', oneOf(BUTTON_ICONS), NEW_BUTTON_ICON);
+      const pinned = fields.maybe('pinned', boolean, false);
+      const given =
+        player === undefined
+          ? undefined
+          : fields.need('reward', reward(player, placeNamesOf(labels.opening)));
+      const repeat = fields.maybe('repeat', boolean, false);
+      const cooldown = fields.maybe('cooldownSeconds', integer(1, MISSION_BUTTON_MAX_COOLDOWN_SECONDS), null);
+      const cost = costOf(fields);
+      const when = fields.need('trigger', trigger(placeNamesOf(labels.opening)));
+      if (player === undefined || caption === undefined || hint === undefined || icon === undefined)
+        return undefined;
+      if (pinned === undefined || given === undefined || repeat === undefined || cooldown === undefined)
+        return undefined;
+      if (cost === undefined || when === undefined) return undefined;
+      if (!repeat && cooldown !== null) {
+        const message = `got ${cooldown}. A button that gives once waits for no next press: write repeat true.`;
+        fields.context.problems.push(problem([...fields.path, 'cooldownSeconds'], 'invalidValue', message));
+        return undefined;
+      }
+      const values = {
+        player,
+        text: caption,
+        ...(hint === null ? {} : { hint }),
+        icon,
+        pinned,
+        reward: given,
+        repeat,
+        cooldownSeconds: cooldown,
+        cost,
+        trigger: when,
+      };
+      return (map, subMap, folder) =>
+        buttonReward(
+          map,
+          subMap,
+          values,
+          { folder, opening: labels.opening ?? '', pressed: labels.pressed ?? '' },
           fields.context.batch.ports.content.people,
         );
     },

@@ -1,13 +1,13 @@
-import { LANGUAGES, type Language, type SubMapId } from '@open-northland/data';
+import { type ButtonIcon, LANGUAGES, type Language, type SubMapId } from '@open-northland/data';
 import {
   ActionLine,
   type AreaId,
   type BriefingDocument,
+  type ButtonId,
   ConditionLine,
   clipText,
   type FolderId,
   type GroupId,
-  holdsTime,
   MAX_LABEL_CHARS,
   MAX_LIST_ENTRIES,
   MAX_LONG_LIST_ENTRIES,
@@ -36,10 +36,11 @@ import {
   writeRecord,
   writtenText,
 } from '../../texts/records.js';
+import { type CostGood, putButton } from '../script/buttons.js';
 import { ruleStep } from '../script/edit.js';
 import { joinGroup } from '../script/groups.js';
 import { hasEmptyField } from '../script/references.js';
-import { setRepeat } from '../script/repeat.js';
+import { pacesRepeats, setRepeat } from '../script/repeat.js';
 import { addFolder, inserted, ruleIds, setFolderLabel, setRule } from '../script/rules.js';
 import {
   addGroup,
@@ -107,6 +108,19 @@ export type PageChoice =
   | { readonly held: PageId }
   | { readonly title: RecipeWords; readonly body: RecipeWords };
 
+/** A button a recipe makes: its caption, the longer text its hover shows, its picture, and how it
+ *  stands and answers a press (MAP-FORMAT.md "Buttons"); a cooldown of null waits for nothing, and a
+ *  cost of no goods is free. */
+export interface RecipeButton {
+  readonly text: RecipeText;
+  readonly hint?: RecipeText;
+  readonly icon: ButtonIcon;
+  readonly pinned: boolean;
+  readonly once: boolean;
+  readonly cooldownSeconds: number | null;
+  readonly cost: readonly CostGood[];
+}
+
 /** A rule a recipe writes: every condition must hold, or none where `require` says so; `goal` gives it
  *  that text in the mission book, which shows it from the start where it is on then and once a rule
  *  shows it otherwise, and `repeat` switches it on again after it fired, as „Powtarzaj” writes it. */
@@ -136,6 +150,8 @@ export interface RecipeWriter {
    *  which a recipe's form never sends. */
   text(typed: RecipeText): TextId | null;
   tribute(label: string): TributeId | null;
+  /** A new button, its texts written as {@link RecipeWriter.text} writes them. */
+  button(button: RecipeButton): ButtonId | null;
   /** A tribute of the map the recipe's rules name, while the map holds it. */
   heldTribute(id: TributeId): TributeId | null;
   /** A sub-map of the map the recipe's rules name, while the map holds it. */
@@ -189,7 +205,7 @@ function wordsOf(words: RecipeWords, language: Language): readonly (readonly [La
 
 /**
  * The rules `write` makes in the main map or sub-map `subMap`, in a new folder at the end named `folder`
- * or at the end of a folder the script holds, with the places, groups, pages, texts and tributes it made
+ * or at the end of a folder the script holds, with the places, groups, pages, texts, tributes and buttons it made
  * on the way, as one undo step of the Reguły stage named after the folder. A recipe writes only rules whose every field is filled; one that would leave a
  * field empty is a defect and throws, as does a line the format refuses. Refused, the documents as they were,
  * once the map ran out of ids, slots or room for what the recipe makes, where a thing of the map it names
@@ -300,6 +316,24 @@ export function writeRecipe(
       script = made.script;
       return made.id;
     },
+    button({ text: caption, hint: hover, icon, pinned, once, cooldownSeconds, cost }) {
+      if (refused !== null) return null;
+      const text = writer.text(caption);
+      const hint = hover === undefined ? undefined : writer.text(hover);
+      if (text === null || hint === null) return null;
+      const made = putButton(script, {
+        text,
+        ...(hint === undefined ? {} : { hint }),
+        icon,
+        ...(pinned ? { pinned } : {}),
+        ...(once ? { once } : {}),
+        ...(cooldownSeconds === null ? {} : { cooldownSeconds }),
+        ...(cost.length === 0 ? {} : { cost: cost.map(({ good, amount }) => ({ good, amount })) }),
+      });
+      if (made.id === null) return refuse(made.refused ?? 'noFreeId');
+      script = made.script;
+      return made.id;
+    },
     heldTribute(id) {
       if (refused !== null) return null;
       return script.tributes.some((each) => each.id === id) ? id : refuse('gone');
@@ -350,8 +384,8 @@ export function writeRecipe(
   };
 }
 
-/** The parts of the map model a recipe's script touches: its rules, places, groups and tributes, and the
- *  placed units a new group takes in. */
+/** The parts of the map model a recipe's script touches: its rules, places, groups, tributes and buttons,
+ *  and the placed units a new group takes in. */
 const RECIPE_PARTS = ['rules', 'units'] as const;
 
 /** The name a recipe's step takes: its new folder's, or the label of the folder it writes into. */
@@ -376,9 +410,9 @@ function folderFor(
   );
   next = { ...next, folders };
   for (const rule of rules) {
-    // A repeating rule paced by a time of its own keeps its conditions in their order, so a time written
-    // last stays its pause; one without a time takes the editor's pause, as „Powtarzaj” gives it.
-    if (rule.repeat === true && !holdsTime(rule.conditions)) next = setRepeat(next, rule.id, true).script;
+    // A repeating rule paced by a time or a press of its own keeps its conditions in their order, so a
+    // time written last stays its pause; one without takes the editor's pause, as „Powtarzaj” gives it.
+    if (rule.repeat === true && !pacesRepeats(rule.conditions)) next = setRepeat(next, rule.id, true).script;
     if (rule.goal !== undefined) {
       if (rule.active) next = setRule(next, rule.id, { setting: 'visible', value: true }).script;
       next = setRule(next, rule.id, { setting: 'objective', value: rule.goal }).script;
@@ -424,7 +458,7 @@ function addTo(rules: readonly Rule[], spec: RecipeRule): Rule[] {
     require: spec.require ?? 'all',
     conditions: [...spec.conditions],
     actions: [...spec.actions],
-    ...(spec.repeat === true && holdsTime(spec.conditions) ? { repeat: true } : {}),
+    ...(spec.repeat === true && pacesRepeats(spec.conditions) ? { repeat: true } : {}),
   };
   if (hasEmptyField(rule)) throw new Error(`rules: a recipe left a field of ${spec.label} empty`);
   return inserted(rules, rules.length, rule, MAX_LONG_LIST_ENTRIES);

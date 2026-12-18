@@ -10,6 +10,8 @@ export interface ScopeIds {
   readonly rules: ReadonlySet<string>;
   readonly folders: ReadonlySet<string>;
   readonly tributes: ReadonlySet<string>;
+  readonly buttons: ReadonlySet<string>;
+  readonly questions: ReadonlySet<string>;
   readonly signals: ReadonlySet<string>;
   /** The script's own counters and those the main script shares. */
   readonly counters: ReadonlySet<string>;
@@ -48,6 +50,8 @@ function scopeIds({ script, texts, briefing }: MapScope, shared: readonly Shared
     rules: idsOf(script.folders.flatMap((folder) => folder.rules)),
     folders: idsOf(script.folders),
     tributes: idsOf(script.tributes),
+    buttons: idsOf(script.buttons ?? []),
+    questions: idsOf(script.questions ?? []),
     signals: idsOf(script.signals),
     counters: idsOf([...shared, ...(script.counters ?? [])]),
     texts: new Set(Object.keys(texts.texts)),

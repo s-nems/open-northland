@@ -215,6 +215,8 @@ const COMMAND_PAYLOAD: { readonly [K in Command['kind']]: PayloadSpec<Extract<Co
     required: { entity: 'integer', house: 'integer', target: { oneOf: ['job', 'good'] }, typeId: 'integer' },
   },
   payTribute: { required: { player: 'integer', slot: 'integer' } },
+  pressButton: { required: { player: 'integer', button: 'integer' } },
+  answerQuestion: { required: { player: 'integer', question: 'integer', answer: 'integer' } },
   declareDiplomacy: {
     required: { player: 'integer', other: 'integer', state: { oneOf: DIPLOMACY_STATES } },
   },

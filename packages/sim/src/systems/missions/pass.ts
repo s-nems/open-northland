@@ -12,6 +12,7 @@ import type { NodeId } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
 import { tallyBaselines } from './goals/casualties.js';
 import type { MissionScript } from './script.js';
+import type { SeatAct } from './waiting.js';
 
 /** One evaluation pass over the script: the inputs every goal and result reads, plus the mission
  *  records it writes. A result changes the world through the same seams a command handler uses, so
@@ -44,6 +45,9 @@ export interface MissionPass {
   /** Raised by a result that ends the pass (`PlayCutscene`); the pass finishes the mission that
    *  raised it and visits no later one. */
   halted: boolean;
+  /** The seat's act this pass answers, which `ButtonPressed` or `QuestionAnswered` holds for; absent in a
+   *  pass of the clock. */
+  readonly act?: SeatAct;
   subMission?: SubMissionTransition;
   /** Walk cells the pass's landscape removals opened so far: an object laid back over them closes
    *  nothing a route could not already cross when the pass began. */

@@ -3,7 +3,7 @@ import type { MapDocuments } from '../files.js';
 import { listedForMultiplayer } from '../meta.js';
 import { computerSeats } from '../script/computer.js';
 import type { ScriptDocument } from '../script/document.js';
-import { holdsTime, SEAT_VALUES, storedIn } from '../script/lines.js';
+import { holdsPress, holdsTime, SEAT_VALUES, storedIn } from '../script/lines.js';
 import { perSeatIds, THIS_SEAT } from '../script/seats.js';
 import type { DecodedTerrain } from '../terrain/decoded.js';
 import { type ContentNameIndex, LAID_OBJECT } from './content.js';
@@ -217,7 +217,7 @@ function scriptWarnings(
             id: rule.id,
           }),
         );
-      if (rule.repeat !== true || holdsTime(rule.conditions)) continue;
+      if (rule.repeat !== true || holdsTime(rule.conditions) || holdsPress(rule.conditions)) continue;
       warnings.push(
         warning('script.repeatWithoutTime', at, ['folders', folderAt, 'rules', ruleAt], { id: rule.id }),
       );

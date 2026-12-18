@@ -48,6 +48,8 @@ const ALLOWED = {
     ...['density', 'oreYield'],
     // A counter counts what its map's rules say it counts.
     ...['start', 'value'],
+    // An answer to a question is named by its place among the question's answers.
+    ...['answer', 'computerAnswer'],
   ]),
   /** A field of a rule line is always written, so both of its values are written; so is the switch a
    *  `setParts` task turns its parts to. */
@@ -56,7 +58,7 @@ const ALLOWED = {
   lists: new Set([
     ...['terrain.fish', 'script.start.weather', 'script.units.stock', 'script.units.experience'],
     ...['script.units.behavior', 'script.folders.rules.actions.behavior', 'script.units.equipment.misc'],
-    ...['script.victory', 'script.computer', 'briefing.pages.layout'],
+    ...['script.victory', 'script.computer', 'briefing.pages.layout', 'script.buttons.cost'],
     ...['script.lobby.hidden', 'script.lobby.offers.allowed', 'script.computer.switchedOff'],
   ]),
 };

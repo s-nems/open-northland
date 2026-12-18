@@ -72,5 +72,5 @@ export {
   writeParagraphs,
 } from './sheet.js';
 export { changedText, type TextChange, type TextDocuments, textDocuments } from './text-changes.js';
-export { type TextUse, textUses } from './uses.js';
+export { type QuestionField, type TextUse, textUses } from './uses.js';
 export { groupViewsGone, setBlockView, soleView } from './views.js';

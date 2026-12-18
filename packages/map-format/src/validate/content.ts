@@ -355,6 +355,10 @@ export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptNa
     name(weaponPath, 'good', figure.weapon);
   };
   for (const [row, seat] of script.seats.entries()) name(['seats', row, 'tribe'], 'tribe', seat.tribe);
+  for (const [row, button] of (script.buttons ?? []).entries()) {
+    for (const [entry, { good }] of (button.cost ?? []).entries())
+      name(['buttons', row, 'cost', entry, 'good'], 'good', good);
+  }
   for (const [row, victory] of script.victory.entries()) {
     if (victory.kind !== 'goods') continue;
     for (const [entry, { good }] of victory.goods.entries())

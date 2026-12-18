@@ -473,6 +473,9 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
     case 'personScale':
     case 'fightPoints':
     case 'counter':
+    case 'button':
+    case 'question':
+    case 'questionAnswer':
     case 'counterValue':
     case 'movedPlace':
     case 'namedGroup':

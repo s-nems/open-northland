@@ -81,6 +81,14 @@ The tribute table is the one player table of this module a seat command reads an
 drains the payer's houses through the same stock seams the goods results use, and the command system
 hands `payTribute` to it. The window's read of the table is the `Simulation` probe, never the component.
 
+The button table is the other: a result shows, hides or locks a button for a seat, and the command
+system hands `pressButton` to `buttons.ts`. The question table works the same way: a result asks a seat
+a question, which stays open in the table until `answerQuestion` (`questions.ts`) or, for a computer
+seat, the clock's pass answers it. A press or an answer is never state. It runs a pass of its own on its tick
+(`runActPass`) over the active missions that hold a `ButtonPressed` or `QuestionAnswered` goal of that act,
+found through an index built once per script (`waiting.ts`), and those goals hold in that pass alone, so
+no other mission is judged or draws off the clock's beat.
+
 ## The display
 
 One-shot presentation effects emit events: cutscenes, map films, sound, music played once, camera,

@@ -37,6 +37,8 @@ import { sateEveryNeed } from '../lifecycle/needs/index.js';
 import { setTempleFire } from '../lifecycle/temple/index.js';
 import { surrenderSeat } from '../match/index.js';
 import { type PeaceRefusal, peaceRefusal } from '../match/peace.js';
+import { pressButton } from '../missions/buttons.js';
+import { answerQuestion } from '../missions/questions.js';
 import { payTribute } from '../missions/tributes.js';
 // Deliberately the module, not the orders barrel: the handler reaches into
 // `computer-player/assistant-counters.js` for the published-counter map, and routing that through the
@@ -599,6 +601,12 @@ function applyCommand(
       return;
     case 'payTribute':
       payTribute(world, ctx, command);
+      return;
+    case 'pressButton':
+      pressButton(world, ctx, command);
+      return;
+    case 'answerQuestion':
+      answerQuestion(world, ctx, command);
       return;
     case 'declareDiplomacy':
       declareDiplomacy(world, command);

@@ -8,7 +8,7 @@ import type {
   ThingLine,
 } from '@open-northland/editor/rules';
 import type { TextEdit } from '@open-northland/editor/texts';
-import type { Folder, FolderId, Group, Place, RuleId } from '@open-northland/map-format';
+import type { Button, Folder, FolderId, Group, Place, Question, RuleId } from '@open-northland/map-format';
 import { nodeBounds } from '@open-northland/world-view/picking';
 import type { EditorMessages } from '../../i18n/index.js';
 import {
@@ -24,11 +24,23 @@ import type { Clothing } from '../../units/clothing.js';
 import { createGroupsTab } from './groups/tab.js';
 import type { UseCandidate } from './list/use-candidates.js';
 import { createPlacesTab } from './places/tab.js';
+import { type ActionsPart, type ActionsTab, createActionsTab } from './signals/actions-tab.js';
+import { createButtonsTab } from './signals/button-tab.js';
+import type { QuestionFiles } from './signals/question-form.js';
+import { createQuestionsTab } from './signals/question-tab.js';
 import { createSignalsTab, type SignalsTabKind, type SignalsTabThing } from './signals/tab.js';
 import type { ThingTab } from './things/tab.js';
 
 /** The tabs of the stage's left column, in their order. */
-export const RULES_TABS = ['rules', 'places', 'groups', 'tributes', 'signals', 'counters'] as const;
+export const RULES_TABS = [
+  'rules',
+  'places',
+  'groups',
+  'tributes',
+  'signals',
+  'counters',
+  'actions',
+] as const;
 export type RulesTab = (typeof RULES_TABS)[number];
 
 /** The tabs of the Reguły stage that list things, each its own. */
@@ -41,7 +53,7 @@ export interface ThingTabsDeps {
   readonly scope: MapScopeModel;
   readonly reading: RuleReading;
   readonly index: ScriptIndex;
-  /** The goods a tribute may ask for. */
+  /** The goods a tribute may ask for, which a button's cost takes too. */
   readonly goods: readonly TributeGoodChoice[];
   /** The looks a people group may wear. */
   readonly clothing: Clothing;
@@ -77,25 +89,32 @@ export interface ThingTabsDeps {
   readonly folder: () => FolderId | undefined;
   /** How the rule list names folder `folder`, the `at`-th. */
   readonly folderName: (folder: Folder, at: number) => string;
+  /** The map's files, which a question's picture is one of. */
+  readonly files: () => QuestionFiles;
 }
 
 export interface ThingTabs {
   readonly tributes: ThingTab<SignalsTabThing>;
   readonly signals: ThingTab<SignalsTabThing>;
   readonly counters: ThingTab<SignalsTabThing>;
+  readonly buttons: ThingTab<Button>;
+  readonly questions: ThingTab<Question>;
+  /** „Akcje”, whose switch shows `buttons` or `questions`. */
+  readonly actions: ActionsTab;
   readonly places: ThingTab<Place>;
   readonly groups: ThingTab<Group>;
   /** Each tab of things by its tab, in the stage's order. */
   readonly all: readonly (readonly [ThingTabId, ThingTab<unknown>])[];
   /** What the map shows while tab `tab` is open. */
   marks(tab: ThingTabId): TabMarks;
-  /** Open place or group `id` in its tab; whether one is listed. */
+  /** Open place, group, button or question `id` in its tab, a button or a question in its part of
+   *  „Akcje”; whether one is listed. */
   openThing(id: string): boolean;
 }
 
 /**
- * The „Miejsca”, „Grupy”, „Trybuty”, „Sygnały” and „Liczniki” tabs of the Reguły stage, made with what
- * they share:
+ * The „Miejsca”, „Grupy”, „Trybuty”, „Sygnały”, „Liczniki” and „Akcje” tabs of the Reguły stage, made
+ * with what they share:
  * while one is open the map shows what it has chosen, a place or a group's members, and the view moves
  * to a thing chosen anew; a map pick armed for one thing ends once another is chosen.
  */
@@ -142,6 +161,29 @@ export function createThingTabs(deps: ThingTabsDeps): ThingTabs {
   const tributes = signalsTab('tribute', 'tributes');
   const signals = signalsTab('signal', 'signals');
   const counters = signalsTab('counter', 'counters');
+  /** „Akcje” open on `part`. */
+  const revealPart = (part: ActionsPart): void => {
+    actions.choose(part);
+    deps.reveal('actions');
+  };
+  const buttons = createButtonsTab({
+    ...shared,
+    commitText: deps.commitText,
+    goods: deps.goods,
+    reveal: () => revealPart('buttons'),
+    folder: deps.folder,
+  });
+  const questions = createQuestionsTab({
+    ...shared,
+    commitText: deps.commitText,
+    reveal: () => revealPart('questions'),
+    folder: deps.folder,
+    files: deps.files,
+  });
+  const actions = createActionsTab(
+    { words: deps.words, script: () => deps.scope.script, picked: () => deps.reveal('actions') },
+    { buttons, questions },
+  );
   const places = createPlacesTab({
     ...shared,
     nodes,
@@ -168,6 +210,9 @@ export function createThingTabs(deps: ThingTabsDeps): ThingTabs {
     tributes,
     signals,
     counters,
+    buttons,
+    questions,
+    actions,
     places,
     groups,
     all: [
@@ -176,16 +221,17 @@ export function createThingTabs(deps: ThingTabsDeps): ThingTabs {
       ['tributes', tributes],
       ['signals', signals],
       ['counters', counters],
+      ['actions', actions],
     ],
     marks(tab) {
       const place = tab === 'places' ? places.chosen() : null;
       const group = tab === 'groups' ? groups.chosen() : null;
       if (place !== null) return { kind: 'place', place };
       if (group !== null) return { kind: 'group', group };
-      // A tribute's, a signal's or a counter's form names no place.
+      // A tribute's, a signal's, a counter's, a button's or a question's form names no place.
       return { kind: 'none' };
     },
-    openThing: (id) => places.open(id) || groups.open(id),
+    openThing: (id) => places.open(id) || groups.open(id) || actions.open(id),
   };
   return tabs;
 }

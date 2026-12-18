@@ -57,6 +57,7 @@ export {
 } from './flow/routes.js';
 export { type RuleKinds, ruleKinds } from './kinds.js';
 export { attitudeChange } from './recipes/attitude.js';
+export { type ButtonReward, buttonReward } from './recipes/button.js';
 export { chestReward, EMPTY_CHEST } from './recipes/chest.js';
 export { commitRecipe } from './recipes/commit.js';
 export { defeatOnDeath, type LostKind } from './recipes/defeat.js';
@@ -84,6 +85,7 @@ export {
   madePlace,
   type PageChoice,
   type PlaceChoice,
+  type RecipeButton,
   type RecipeEdit,
   type RecipeText,
   type RecipeWords,
@@ -100,6 +102,19 @@ export {
   shiftPlan,
   shiftTimes,
 } from './script/bulk.js';
+export {
+  addButton,
+  type ButtonSetting,
+  type ButtonText,
+  type ButtonTextEdit,
+  deleteButton,
+  listedButtons,
+  NEW_BUTTON_ICON,
+  type NewButton,
+  putButton,
+  setButton,
+  writeButtonText,
+} from './script/buttons.js';
 export { addChestOpenedRule, CHEST_WATCH_RANGE, chestWatchers } from './script/chests.js';
 export {
   type OptionDraft,
@@ -210,6 +225,21 @@ export {
   wholeMapSize,
 } from './script/places.js';
 export {
+  addQuestion,
+  addQuestionAnswer,
+  deleteQuestion,
+  deleteQuestionAnswer,
+  listedQuestions,
+  type NewQuestion,
+  type NewQuestionAnswer,
+  pickedAnswers,
+  putQuestion,
+  type QuestionSetting,
+  type QuestionTextEdit,
+  setQuestion,
+  writeQuestionText,
+} from './script/questions.js';
+export {
   hasEmptyField,
   type Referent,
   referentIn,
@@ -219,6 +249,7 @@ export {
 export {
   addPause,
   type PacedEdit,
+  pacesRepeats,
   pausable,
   pausedLast,
   repeatTimes,
@@ -253,6 +284,9 @@ export {
 export { setPerSeat, setRuleSeats, setSeatNode } from './script/seats.js';
 export { actionRows } from './script/shortcuts.js';
 export {
+  BUTTON_ROLES,
+  type ButtonRole,
+  buttonLines,
   COUNTER_ROLES,
   type CounterRole,
   computerUsers,
@@ -264,6 +298,9 @@ export {
   namingRules,
   type PlanUse,
   planUses,
+  QUESTION_ROLES,
+  type QuestionRole,
+  questionLines,
   rulesNaming,
   SIGNAL_ROLES,
   signalLines,
@@ -344,6 +381,7 @@ export {
   identityText,
   monsterText,
   type NamedCounter,
+  type NamedQuestion,
   namedValues,
   placeText,
   type SentenceContext,

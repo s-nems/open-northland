@@ -556,6 +556,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     scale: () => root.currentScale(),
     sounds,
     filmPreview,
+    // The Teksty i pliki stage is made after this one; its files are read once a question's form shows.
+    files: () => texts.files,
     housePicture: deps.objects.housePicture,
     trail: (label, back) => trail.show(label, 'rules', { steps: [], back }),
     map: mapOver(overlays.marks),
@@ -627,6 +629,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     scale: () => root.currentScale(),
     ...links.texts,
     openRuleIn: (subMap, rule) => showScope(subMap, null, { kind: 'rule', rule }),
+    openQuestionIn: (subMap, question) => showScope(subMap, null, { kind: 'thing', thing: question }),
     showNodes(subMap, nodes) {
       const place = placeAround(nodes);
       if (place === null) return;

@@ -1,5 +1,6 @@
 import {
   type ConditionLine,
+  holdsPress,
   holdsTime,
   MAX_RULE_LINES,
   type Rule,
@@ -29,6 +30,12 @@ export function repeatTimes({ repeat, conditions }: Rule): RepeatTimes {
 
 /** Whether `line` is a `timePassed` that paces a repeating rule: one not turned round by `not`. */
 const pacing = (line: ConditionLine | undefined): boolean => line?.kind === 'timePassed' && line.not !== true;
+
+/** Whether `conditions` pace a repeating rule where every one must hold: a time, or a press of a button,
+ *  which holds in the judging of that press alone (MAP-FORMAT.md "Rule semantics" 36), so such a rule
+ *  repeats once per press and takes no pause. */
+export const pacesRepeats = (conditions: readonly ConditionLine[]): boolean =>
+  holdsTime(conditions) || holdsPress(conditions);
 
 /** Whether `rule` takes no second time condition: it repeats on its interval where every condition
  *  must hold, so a second `timePassed` would turn the interval into a plain condition (one interval per
@@ -112,7 +119,7 @@ export function setRepeat(script: ScriptDocument, id: RuleId, repeat: boolean): 
  */
 export function addPause(script: ScriptDocument, id: RuleId): PacedEdit {
   const rule = ruleOf(script, id);
-  if (!pausable(rule) || holdsTime(rule.conditions))
+  if (!pausable(rule) || pacesRepeats(rule.conditions))
     return pacedEdit(script, id, 'pause', { rule, pause: null });
   return pacedEdit(script, id, 'pause', { rule: withPause(rule), pause: 'added' });
 }
@@ -127,7 +134,7 @@ function repeating(rule: Rule, repeat: boolean): Paced {
   }
   const { conditions } = rule;
   const repeats = { ...rule, repeat: true } as const;
-  if (!holdsTime(conditions)) {
+  if (!pacesRepeats(conditions)) {
     return pausable(repeats)
       ? { rule: withPause(repeats), pause: 'added' }
       : { rule: repeats, pause: 'unpaced' };
@@ -152,12 +159,12 @@ function requiring(rule: Rule, require: Rule['require']): Paced {
   const next = { ...rule, require };
   if (rule.repeat !== true || pausable(rule) === pausable(next)) return { rule: next, pause: null };
   if (pausable(next)) {
-    return holdsTime(next.conditions)
+    return pacesRepeats(next.conditions)
       ? { rule: next, pause: null }
       : { rule: withPause(next), pause: 'added' };
   }
   const pause = editorPause(next);
   if (pause === undefined) return { rule: next, pause: null };
   const conditions = removedAt(next.conditions, pause);
-  return { rule: { ...next, conditions }, pause: holdsTime(conditions) ? 'removed' : 'unpaced' };
+  return { rule: { ...next, conditions }, pause: pacesRepeats(conditions) ? 'removed' : 'unpaced' };
 }

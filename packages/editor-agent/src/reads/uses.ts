@@ -8,11 +8,14 @@ import type { ConvertedView, Page } from '@open-northland/map-format';
 export const MAX_NAMED_USERS = 8;
 
 /** What names a thing: a rule (its lines or its objective), a seat's plan, a seat's name, a group's
- *  name, a counter's option or a briefing page; a file also the map's picture, the music of the main
- *  map (`subMap` null) or a sub-map, and a film as its poster (`language` null) or its subtitles in a
+ *  name, a counter's option, a button, a question or a briefing page; a file also the map's picture, the music
+ *  of the main map (`subMap` null) or a sub-map, and a film as its poster (`language` null) or its subtitles in a
  *  language. */
 export type User =
-  | { readonly kind: 'rule' | 'group' | 'place' | 'page' | 'counter'; readonly id: string }
+  | {
+      readonly kind: 'rule' | 'group' | 'place' | 'page' | 'counter' | 'button' | 'question';
+      readonly id: string;
+    }
   | { readonly kind: 'plan' | 'seat'; readonly seat: number }
   | { readonly kind: 'mapPicture' }
   | { readonly kind: 'music'; readonly subMap: string | null }
@@ -25,6 +28,8 @@ function userKey(user: User): string {
     case 'place':
     case 'page':
     case 'counter':
+    case 'button':
+    case 'question':
       return user.id;
     case 'plan':
     case 'seat':
@@ -66,6 +71,10 @@ function textUser(use: TextUse): User {
       return { kind: 'group', id: use.group };
     case 'option':
       return { kind: 'counter', id: use.counter };
+    case 'button':
+      return { kind: 'button', id: use.button };
+    case 'question':
+      return { kind: 'question', id: use.question };
     case 'page':
       return { kind: 'page', id: use.page };
   }
@@ -83,11 +92,13 @@ function fileUser(use: AssetUse, qualified: ScopedId): User {
       return { kind: 'rule', id: qualified(use.subMap, use.rule) };
     case 'page':
       return { kind: 'page', id: qualified(use.subMap, use.page) };
+    case 'question':
+      return { kind: 'question', id: qualified(use.subMap, use.question) };
   }
 }
 
-/** What uses a file, each once, in the order the format reads them: a rule or a page by its id in its
- *  own scope, as `qualified` prints it, since a file belongs to the whole map. */
+/** What uses a file, each once, in the order the format reads them: a rule, a page or a question by its
+ *  id in its own scope, as `qualified` prints it, since a file belongs to the whole map. */
 export const fileUsers = (uses: readonly AssetUse[], qualified: ScopedId): readonly User[] =>
   unique(uses.map((use) => fileUser(use, qualified)));
 
@@ -130,6 +141,10 @@ function userText(user: User, qualified: (id: string) => string): string {
       return `group ${qualified(user.id)} name`;
     case 'counter':
       return `counter ${qualified(user.id)} option`;
+    case 'button':
+      return `button ${qualified(user.id)}`;
+    case 'question':
+      return `question ${qualified(user.id)}`;
     case 'page':
       return `page ${qualified(user.id)}`;
     case 'place':

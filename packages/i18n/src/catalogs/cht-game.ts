@@ -1205,6 +1205,22 @@ export const chtGame = {
       remove: '移除運送項目',
       removeLabel: '移除運送項目：{good}',
     },
+    mapButtons: {
+      cost: '花費：{cost}',
+      short: '現有：{have}',
+      tab: '行動',
+      label: '地圖行動',
+      open: '顯示行動',
+      fold: '收合行動',
+      locked: '已鎖定',
+      wait: '{time} 後可用',
+      key: '按鍵：{key}',
+    },
+    mapQuestions: {
+      later: '稍後決定',
+      pending: '抉擇',
+      pendingLabel: '待定抉擇：{count}',
+    },
     missionBook: {
       progress: '進度',
       progressCounters: '計數器：{count}',

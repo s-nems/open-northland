@@ -118,6 +118,8 @@ export function inlineSessionHost(sim: Simulation, options: InlineSessionHostOpt
     diplomacyLocked: (a, b) => Promise.resolve(sim.diplomacyLocked(a, b)),
     goodsTradedWith: (player, partner) => Promise.resolve(sim.goodsTradedWith(player, partner)),
     openTributes: (payer) => Promise.resolve(sim.openTributes(payer)),
+    shownButtons: (player) => Promise.resolve(sim.shownButtons(player)),
+    openQuestions: (player) => Promise.resolve(sim.openQuestions(player)),
     tradeOffersOf: (partner) => Promise.resolve(sim.tradeOffersOf(partner)),
     tradeOffersAt: (house) => Promise.resolve(sim.tradeOffersAt(house)),
     traderView: (trader) => Promise.resolve(sim.traderView(trader)),

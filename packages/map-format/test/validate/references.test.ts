@@ -125,6 +125,17 @@ describe('references stage', () => {
     ]);
   });
 
+  it('resolves the button a line names and the texts a button shows', () => {
+    const buttons = [{ id: 'bt1', text: 't9', hint: 't8', icon: 'horn' }];
+    const pressed = (button: string) => [{ kind: 'buttonPressed', button, seat: 0 }];
+    const shown = (button: string) => [{ kind: 'showButton', button, seat: 'every' }];
+    expect(refusedRule(pressed('bt1'), shown('bt2'), { buttons })).toEqual([
+      'references.dangling @ script folders.0.rules.0.actions.0.button',
+      'references.dangling @ script buttons.0.text',
+      'references.dangling @ script buttons.0.hint',
+    ]);
+  });
+
   it('takes in a field of several kinds of group only a group of one of them, or its untagged', () => {
     const groups = [group('gp1', 'people'), group('gb2', 'buildings'), group('ga3', 'animals')];
     const conditions = [

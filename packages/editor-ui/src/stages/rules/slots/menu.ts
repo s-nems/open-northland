@@ -84,6 +84,8 @@ const CHOICE_ART_PX = 28;
 const INTO_KEYS: ReadonlySet<string> = new Set(['ArrowDown', 'Home']);
 /** The form of a field that may show no text holding none. */
 const NO_TEXT = 'none';
+/** Whether `edit` also writes the map's texts, as a new button writes its caption. */
+const writesTexts = (edit: ScriptEdit | TextScriptEdit): edit is TextScriptEdit => 'records' in edit;
 
 export interface SlotMenuDeps {
   readonly words: EditorMessages;
@@ -205,13 +207,16 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
   };
   /** Commit the edit `change` makes of the target's line as it is now, none where it changes nothing,
    *  then give the slot the keyboard unless the author is leaving for another control. */
-  const edit = (target: SlotTarget, change: (slot: SlotLine) => ScriptEdit | null): void => {
+  const edit = (target: SlotTarget, change: (slot: SlotLine) => ScriptEdit | TextScriptEdit | null): void => {
     chosen();
     closeMenu();
     const now = found(target);
     if (now === null) return;
     const made = change(now);
-    if (made !== null) deps.commit(made);
+    if (made !== null) {
+      if (writesTexts(made)) deps.commitText(made);
+      else deps.commit(made);
+    }
     if (!leaving) target.refocus();
   };
   const editingOf = (target: SlotTarget, slot: SlotLine): SlotEditing => ({
@@ -227,7 +232,8 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
         const line = setLine(made?.script ?? scope.script, target.rule, target.index, filled);
         if (made === undefined) return line;
         const parts = [...new Set([...made.parts, ...line.parts])];
-        return { ...line, base: made.base, step: made.step, parts };
+        const whole = { ...line, base: made.base, step: made.step, parts };
+        return writesTexts(made) ? { ...whole, baseStrings: made.baseStrings, records: made.records } : whole;
       }),
     putPage: (made) => writePage(target, made),
     leaveFor(go) {

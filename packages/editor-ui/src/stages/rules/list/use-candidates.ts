@@ -6,7 +6,17 @@ import { shownLabel } from '../../../reading/names.js';
 
 /** The kinds of thing whose users the list shows: „Które używają” offers seats, points, areas and
  *  groups, a thing's „Pokaż te reguły na liście” any of them. */
-export type UseKind = 'seat' | 'point' | 'area' | 'square' | 'group' | 'tribute' | 'signal' | 'counter';
+export type UseKind =
+  | 'seat'
+  | 'point'
+  | 'area'
+  | 'square'
+  | 'group'
+  | 'tribute'
+  | 'signal'
+  | 'counter'
+  | 'button'
+  | 'question';
 
 /** A thing whose users the list can show, as the author finds it by name. */
 export interface UseCandidate {

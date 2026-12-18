@@ -1,5 +1,5 @@
-import { pausable, withPause } from '@open-northland/editor/rules';
-import { ConditionLine, holdsTime, MAX_LIST_ENTRIES, type Rule } from '@open-northland/map-format';
+import { pacesRepeats, pausable, withPause } from '@open-northland/editor/rules';
+import { ConditionLine, MAX_LIST_ENTRIES, type Rule } from '@open-northland/map-format';
 import { type AgentRepeat, type AgentRule, foldedRepeat } from './agent-rule.js';
 
 /**
@@ -74,8 +74,9 @@ const shown = (repeat: AgentRepeat): string => JSON.stringify(repeat);
 
 const NO_ROOM = `A rule holds at most ${MAX_LIST_ENTRIES} conditions, the time that paces it included.`;
 
-/** Whether `rule` repeats where every condition must hold and none is a time, so nothing paces it. */
-const unpaced = (rule: Rule): boolean => pausable(rule) && !holdsTime(rule.conditions);
+/** Whether `rule` repeats where every condition must hold and none is a time or a press, so nothing
+ *  paces it. */
+const unpaced = (rule: Rule): boolean => pausable(rule) && !pacesRepeats(rule.conditions);
 
 /** `repeat: true`: the conditions as written, plus the editor's default pause where a rule comes to be
  *  {@link unpaced}; one that was already stays so. */

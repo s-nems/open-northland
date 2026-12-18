@@ -1,0 +1,178 @@
+/** The most buttons one map's script holds. Ours: the panel lists them in one column. */
+export const MISSION_BUTTONS = 256;
+/** The longest wait a button asks between two presses, in seconds: a day of play. */
+/** The most kinds of goods one button costs. */
+export const MISSION_BUTTON_MAX_COST_GOODS = 4;
+export const MISSION_BUTTON_MAX_COOLDOWN_SECONDS = 86_400;
+
+/**
+ * The pictures a map's button may carry, by the name a map stores. Part of the map format: a name
+ * stays once released, and a new picture joins at the end. The HUD owns the art of each.
+ */
+export const BUTTON_ICONS = [
+  'sword',
+  'shield',
+  'bow',
+  'helmet',
+  'horn',
+  'banner',
+  'coins',
+  'chest',
+  'hammer',
+  'axe',
+  'wheat',
+  'scroll',
+  'speech',
+  'key',
+  'potion',
+  'rune',
+  'skull',
+  'heart',
+  'star',
+  'ship',
+  'house',
+  'crown',
+  'fire',
+  'hourglass',
+  'spear',
+  'arrows',
+  'torch',
+  'tent',
+  'tower',
+  'gate',
+  'bridge',
+  'cart',
+  'anvil',
+  'pickaxe',
+  'shovel',
+  'fish',
+  'meat',
+  'bread',
+  'mug',
+  'barrel',
+  'sack',
+  'logs',
+  'stones',
+  'ingot',
+  'gem',
+  'ring',
+  'amulet',
+  'book',
+  'map',
+  'compass',
+  'pennant',
+  'handshake',
+  'eye',
+  'bell',
+  'drum',
+  'harp',
+  'mask',
+  'feather',
+  'candle',
+  'lantern',
+  'tree',
+  'mountain',
+  'sun',
+  'moon',
+  'snowflake',
+  'lightning',
+  'raven',
+  'wolf',
+  'horse',
+  'dragon',
+  'anchor',
+  'boot',
+  'door',
+  'padlock',
+  'rope',
+  'ladder',
+  'well',
+  'windmill',
+  'jug',
+  'stew',
+  'apple',
+  'cheese',
+  'honey',
+  'grapes',
+  'mushroom',
+  'herbs',
+  'flower',
+  'leaf',
+  'acorn',
+  'egg',
+  'hen',
+  'sheep',
+  'pig',
+  'cow',
+  'bear',
+  'deer',
+  'gloves',
+  'cloak',
+  'belt',
+  'chainmail',
+  'warhammer',
+  'dagger',
+  'club',
+  'sling',
+  'crossbow',
+  'catapult',
+  'ram',
+  'quiver',
+  'signpost',
+  'milestone',
+  'cookpot',
+  'wheel',
+  'yarn',
+  'tongs',
+  'saw',
+  'sickle',
+  'net',
+  'rod',
+  'oar',
+  'boat',
+  'altar',
+  'idol',
+  'staff',
+  'mistletoe',
+  'cauldron',
+  'orb',
+  'parchment',
+  'bones',
+  'cat',
+  'dove',
+  'owl',
+  'snake',
+  'rain',
+  'rainbow',
+  'wave',
+  'whirlwind',
+  'question',
+  'exclamation',
+  'check',
+  'cross',
+  'up',
+  'down',
+  'plus',
+  'duel',
+] as const;
+
+export type ButtonIcon = (typeof BUTTON_ICONS)[number];
+
+/** One button of a map's script as the game runs it; a rule shows it to a seat. */
+export interface MissionButton {
+  /** The caption's id in the map's own string table. */
+  readonly stringId: number;
+  /** The longer hover text's id there; absent for none. */
+  readonly hintStringId?: number;
+  readonly icon: ButtonIcon;
+  /** Stands on the main screen's shortcut row beside the panel's list. */
+  readonly pinned: boolean;
+  /** Leaves the seat that pressed it until a rule shows it again. */
+  readonly once: boolean;
+  /** Seconds a seat waits after its press before the next; 0 for none. */
+  readonly cooldownSeconds: number;
+  /** Every seat holds it shown before any rule ran. */
+  readonly shownAtStart?: true;
+  /** The goods an answered press takes from the pressing seat's stock; absent for a free one. */
+  readonly cost?: readonly { readonly good: number; readonly amount: number }[];
+}

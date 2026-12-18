@@ -1,7 +1,7 @@
 import {
   ActionLine,
   ConditionLine,
-  holdsTime,
+  holdsPress,
   MAX_RULE_LINES,
   type Rule,
   type RuleId,
@@ -19,6 +19,7 @@ import {
   type Paced,
   type PacedEdit,
   pacedEdit,
+  pacesRepeats,
   pausable,
   repeatTimes,
   takesNoSecondTime,
@@ -77,7 +78,8 @@ type AddedLine = PacedEdit & { readonly refused: LineRefusal | null };
  * `added` as the last condition or action of rule `id`. Where the editor minds the pause, in a
  * repeating rule whose every condition must hold, the pause stays last: a new `timePassed` takes the
  * front as the interval and removes the pause, a rule with an interval refuses it, and a new
- * `randomTimePassed` removes the pause too.
+ * `randomTimePassed` removes the pause too. A condition that waits for a press or an answer makes the
+ * rule repeat.
  */
 export function addLine(script: ScriptDocument, id: RuleId, added: ListedLine): AddedLine {
   checked(added);
@@ -99,7 +101,10 @@ export function withAdded(rule: Rule, added: ListedLine): Paced {
   const pause = pausable(rule) ? repeatTimes(rule).pause : undefined;
   if (!pausable(rule) || !isTime(line)) {
     const at = pause ?? conditions.length;
-    return { rule: { ...rule, conditions: inserted(conditions, at, line, MAX_RULE_LINES) }, pause: null };
+    const added = { ...rule, conditions: inserted(conditions, at, line, MAX_RULE_LINES) };
+    // A press or an answer comes again and again, and a rule that fired once would hear the first
+    // alone: the rule starts to repeat, paced by those acts, and the author may switch it back.
+    return { rule: holdsPress([line]) ? { ...added, repeat: true } : added, pause: null };
   }
   const kept = pause === undefined ? conditions : removedAt(conditions, pause);
   const at = line.kind === 'timePassed' ? 0 : kept.length;
@@ -232,7 +237,7 @@ export function withoutLine(
   }
   const removed = lineAt(rule.conditions, index);
   const next = { ...rule, conditions: removedAt(rule.conditions, index) };
-  if (rule.repeat !== true || !isTime(removed) || holdsTime(next.conditions))
+  if (rule.repeat !== true || !isTime(removed) || pacesRepeats(next.conditions))
     return { rule: next, pause: null };
   if (!pausable(rule) || index === repeatTimes(rule).pause || index === editorPause(rule))
     return { rule: next, pause: 'unpaced' };
@@ -275,8 +280,16 @@ export function addShortcut(
 }
 
 /** The steps of a new rule that holds one line for the author to finish: a rule that waits for a
- *  tribute's payment, or one that sends a signal. */
-export type LinedRuleStep = 'paidRule' | 'sendingRule' | 'chestRule';
+ *  tribute's payment, a button's press or a question's answer, one that sends a signal, shows a button or
+ *  asks a question, or one for a chest. */
+export type LinedRuleStep =
+  | 'paidRule'
+  | 'sendingRule'
+  | 'showingRule'
+  | 'pressedRule'
+  | 'askingRule'
+  | 'answeredRule'
+  | 'chestRule';
 
 /** The script with a new rule at `place` named `label`, on at the start, holding `added` alone; one step
  *  named `step`, refused once the rule ids ran out. */

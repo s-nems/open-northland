@@ -20,10 +20,12 @@ export interface ShellNotice {
   readonly undo: boolean;
 }
 
-/** Where a view built anew on another scope takes the author as its shell opens: a rule, or the fix of
- *  a finding of that scope, in the stage open. */
+/** Where a view built anew on another scope takes the author as its shell opens: a rule, a thing of
+ *  Reguły's tabs, or the fix of a finding of that scope, in the stage open. */
 export type ShellLanding =
   | { readonly kind: 'rule'; readonly rule: RuleId }
+  /** A place, group, button or question, in its tab of Reguły. */
+  | { readonly kind: 'thing'; readonly thing: string }
   | { readonly kind: 'fix'; readonly finding: Finding }
   /** „Pokaż na mapie” of a place on the map shown anew. */
   | { readonly kind: 'place'; readonly place: MapPlace }
@@ -40,7 +42,7 @@ const AT_START: ReadonlySet<CheckId> = new Set<CheckId>([
 export interface LandingDeps {
   /** The main map or the sub-map the view shows. */
   readonly shown: SubMapId | null;
-  readonly rules: Pick<RulesStage, 'select' | 'showEnding' | 'openGroup'>;
+  readonly rules: Pick<RulesStage, 'select' | 'showEnding' | 'openGroup' | 'openThing'>;
   readonly players: Pick<PlayersStage, 'openSeat' | 'openPlan' | 'openRoster'>;
   readonly texts: Pick<
     TextsStage,
@@ -130,6 +132,10 @@ export function createLanding(deps: LandingDeps): Landing {
         case 'rule':
           deps.openStage('rules');
           rules.select(landing.rule);
+          return;
+        case 'thing':
+          deps.openStage('rules');
+          rules.openThing(landing.thing);
           return;
         case 'fix': {
           showFix(landing.finding);

@@ -1,4 +1,5 @@
 import {
+  type ButtonId,
   blockTexts,
   type CounterOption,
   type CounterRef,
@@ -6,6 +7,7 @@ import {
   LINE_TARGETS,
   type PageBlock,
   type PageId,
+  type QuestionId,
   type Rule,
   type RuleId,
   storedIn,
@@ -32,8 +34,19 @@ export type TextUse =
   | { readonly kind: 'groupName'; readonly group: GroupId }
   /** The title of a counter's option in the menu, or of one of its choices. */
   | { readonly kind: 'option'; readonly counter: CounterRef }
+  /** A button's caption or the longer text its hover shows. */
+  | { readonly kind: 'button'; readonly button: ButtonId; readonly field: 'text' | 'hint' }
+  /** A question's title, the longer text under it, or the words of one of its answers. */
+  | ({ readonly kind: 'question'; readonly question: QuestionId } & QuestionField)
   /** A heading's or a paragraph's words by the block's kind, or a spoken line's speaker. */
   | { readonly kind: 'page'; readonly page: PageId; readonly block: TextBlock['kind'] | 'speaker' };
+
+/** A text of a question: its title, the longer text under it, or the words of answer `answer`, counted
+ *  from 1. */
+export type QuestionField =
+  | { readonly field: 'title' }
+  | { readonly field: 'text' }
+  | { readonly field: 'answer'; readonly answer: number };
 
 /** A block of an editor page that names a text: a heading or a paragraph of some kind. */
 export type TextBlock = Extract<PageBlock, { readonly text: TextId }>;
@@ -83,7 +96,7 @@ function ruleTextUses(rule: Rule): readonly (readonly [TextId, TextUse])[] {
 /**
  * Every text the scope's script and briefing name, each with its uses in the order the documents hold
  * them: the seats, the rules in run order (a rule's lines, then its goal text), the groups, the counters'
- * options, then the pages. The same fields the format's reference check reads.
+ * options, the buttons, the questions, then the pages. The same fields the format's reference check reads.
  */
 export function textUses({ script, briefing }: ScopeDocuments): ReadonlyMap<TextId, readonly TextUse[]> {
   const uses = new Map<TextId, TextUse[]>();
@@ -105,6 +118,16 @@ export function textUses({ script, briefing }: ScopeDocuments): ReadonlyMap<Text
   for (const { id, option } of listedCounters(script)) {
     if (option === undefined) continue;
     for (const text of optionTexts(option)) add(text, { kind: 'option', counter: id });
+  }
+  for (const { id, text, hint } of script.buttons ?? []) {
+    add(text, { kind: 'button', button: id, field: 'text' });
+    add(hint, { kind: 'button', button: id, field: 'hint' });
+  }
+  for (const { id, title, text, answers } of script.questions ?? []) {
+    add(title, { kind: 'question', question: id, field: 'title' });
+    add(text, { kind: 'question', question: id, field: 'text' });
+    for (const [at, answer] of answers.entries())
+      add(answer.text, { kind: 'question', question: id, field: 'answer', answer: at + 1 });
   }
   for (const page of briefing.pages) {
     if (!('layout' in page)) continue;

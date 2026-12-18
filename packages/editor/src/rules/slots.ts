@@ -176,7 +176,9 @@ export type SlotPick =
       /** Whether the slot takes the untagged group of each of its kinds: a line that reads a group. */
       readonly untagged: boolean;
     }
-  | { readonly kind: 'rule' | 'text' | 'page' | 'tribute' | 'signal' | 'counter' }
+  | { readonly kind: 'rule' | 'text' | 'page' | 'tribute' | 'button' | 'question' | 'signal' | 'counter' }
+  // An answer of the question the line names, by its place among the question's answers.
+  | { readonly kind: 'questionAnswer' }
   // Several rules, each once.
   | { readonly kind: 'rules' }
   | { readonly kind: 'stance'; readonly stances: readonly Attitude[] }
@@ -340,9 +342,12 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'text':
     case 'page':
     case 'tribute':
+    case 'button':
+    case 'question':
     case 'signal':
     case 'counter':
     case 'rules':
+    case 'questionAnswer':
       return { kind: field.value };
     case 'counterValue':
       return sourced(INT32_MIN, INT32_MAX);

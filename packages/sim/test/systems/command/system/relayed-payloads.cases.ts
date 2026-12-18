@@ -152,6 +152,8 @@ function seatPayloads(t: Targets): { readonly [K in PlayerCommand['kind']]: read
       { entity: t.worker, house: t.hq, target: 'good', typeId: WOOD },
     ],
     payTribute: [{ player: SEAT, slot: 0 }],
+    pressButton: [{ player: SEAT, button: 0 }],
+    answerQuestion: [{ player: SEAT, question: 0, answer: 0 }],
     declareDiplomacy: [{ player: SEAT, other: RIVAL, state: 'enemy' }],
     surrender: [{ player: SEAT }],
     attachTradeHouse: [{ entity: t.carrier, house: t.hq }],

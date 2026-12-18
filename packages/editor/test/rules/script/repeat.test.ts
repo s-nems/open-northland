@@ -63,6 +63,14 @@ describe('repeating rules', () => {
     },
   );
 
+  it('gives a rule that waits for a press no pause, as each press fires it once', () => {
+    const pressed: ConditionLine = { kind: 'buttonPressed', button: 'bt1', seat: 0 };
+    const edit = setRepeat(scriptWith([pressed, dead]), 'r1', true);
+    expect(edit.pause).toBeNull();
+    expect(ruleOf(edit.script, 'r1')).toMatchObject({ repeat: true, conditions: [pressed, dead] });
+    expect(addPause(edit.script, 'r1').script).toBe(edit.script);
+  });
+
   it('keeps the time of a rule that starts to repeat as its interval, in front of the other conditions', () => {
     const timed = setRepeat(scriptWith([dead, time(600)]), 'r1', true);
     expect(timed.pause).toBeNull();

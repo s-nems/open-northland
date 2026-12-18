@@ -10,6 +10,7 @@ const PICTURES: Readonly<Record<RecipeId, readonly [keyof typeof GLYPH, keyof ty
   defeated: ['ban', 'next'],
   message: ['book', 'next'],
   defeat: ['skull', 'banner'],
+  button: ['check', 'chest'],
   reinforcements: ['shield', 'wheel'],
   joins: ['addPerson', 'banner'],
   killed: ['swords', 'skull'],

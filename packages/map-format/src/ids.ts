@@ -113,6 +113,12 @@ export const CounterRef = z
   .templateLiteral([z.enum(['ct', 'sc']), z.number()])
   .check(z.regex(new RegExp(`^(ct|sc)${ID_NUMBER}$`)));
 export type CounterRef = z.infer<typeof CounterRef>;
+/** A button's `n` means nothing: a line names it by its place among the script's buttons. */
+export const ButtonId = numberedId('bt');
+export type ButtonId = z.infer<typeof ButtonId>;
+/** A question's `n` means nothing: a line names it by its place among the script's questions. */
+export const QuestionId = numberedId('q');
+export type QuestionId = z.infer<typeof QuestionId>;
 /** Its `n` is the string id the lowered program uses. */
 export const TextId = numberedId('t');
 export type TextId = z.infer<typeof TextId>;

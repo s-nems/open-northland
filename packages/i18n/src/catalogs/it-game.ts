@@ -1250,6 +1250,22 @@ export const itGame = {
       remove: 'Rimuovi il trasferimento',
       removeLabel: 'Rimuovi il trasferimento: {good}',
     },
+    mapButtons: {
+      cost: 'Costo: {cost}',
+      short: 'Hai: {have}',
+      tab: 'Azioni',
+      label: 'Azioni della mappa',
+      open: 'Mostra le azioni',
+      fold: 'Comprimi le azioni',
+      locked: 'Bloccato',
+      wait: 'Pronto tra {time}',
+      key: 'Tasto: {key}',
+    },
+    mapQuestions: {
+      later: 'Decidi più tardi',
+      pending: 'Decisione',
+      pendingLabel: 'Decisioni in attesa: {count}',
+    },
     missionBook: {
       progress: 'Progressi',
       progressCounters: 'Contatori: {count}',

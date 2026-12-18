@@ -8,6 +8,7 @@ import {
   mapStringLookup,
   mapStringLookupWithLang,
 } from '@open-northland/content/map/strings';
+import { mapAssetPictures } from '@open-northland/content/map-source/asset-pictures';
 import { mapBriefingPictures } from '@open-northland/content/map-source/briefing-pictures';
 import { mapBriefingVoices } from '@open-northland/content/map-source/briefing-voices';
 import { mapFilmFiles } from '@open-northland/content/map-source/films';
@@ -279,6 +280,7 @@ export async function presentMapWorld(
   const delivered = world.plan.verifiedMap === undefined ? null : deliveredMapFiles(world.plan.verifiedMap);
   const mapFiles = delivered ?? (mapId === null ? null : mapFileSource(await findMapSource(mapId)));
   const pictures = await mapBriefingPictures(world.briefing, meta?.assets ?? [], mapFiles);
+  const assetPictures = mapAssetPictures(meta?.assets ?? [], mapFiles);
   const pageSources: PageSources = {
     texts: world.texts,
     assets: meta?.assets ?? [],
@@ -299,6 +301,7 @@ export async function presentMapWorld(
     swapEntry: swapToEntry,
     ...(campaign === undefined ? {} : { campaign }),
     missionPictureUrl: pictures.url,
+    assetPictureUrl: assetPictures.url,
     missionVoices,
     mapFilms,
     app,
@@ -451,9 +454,11 @@ export async function presentMapWorld(
     },
   }).catch((error: unknown) => {
     pictures.dispose();
+    assetPictures.dispose();
     throw error;
   });
   view.lifetime.addEventListener('abort', pictures.dispose, { once: true });
+  view.lifetime.addEventListener('abort', assetPictures.dispose, { once: true });
   if (runtime.untilStart !== undefined) {
     // Under the card the world's first frame may block for long on first-use graphics work; the room
     // counts this client loaded only once that frame has been shown, so its clock cannot run meanwhile.

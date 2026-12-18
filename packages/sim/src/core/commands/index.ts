@@ -1,9 +1,11 @@
 import type { DebugCommand, RulesCommand } from './administration.js';
 import type { AiControlCommand } from './ai-control.js';
 import type { AssistantCommand } from './assistant.js';
+import type { ButtonCommand } from './button.js';
 import type { DiplomacyCommand } from './diplomacy.js';
 import type { MatchCommand } from './match.js';
 import type { PlacementCommand } from './placement.js';
+import type { QuestionCommand } from './question.js';
 import type { SpawnCommand } from './spawn.js';
 import type { TradeAgreementCommand, TradeCommand } from './trade.js';
 import type { TributeCommand } from './tribute.js';
@@ -52,6 +54,8 @@ export type Command =
   | AiControlCommand
   | AssistantCommand
   | TributeCommand
+  | ButtonCommand
+  | QuestionCommand
   | DiplomacyCommand
   | MatchCommand
   | TradeCommand

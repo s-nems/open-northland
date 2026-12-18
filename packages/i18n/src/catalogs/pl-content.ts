@@ -476,6 +476,33 @@ export const plContent = {
       summary:
         'Dwóch kupców przenosi drewno między własnymi magazynami: górny pieszo, po jednej sztuce w rękach na kurs, dolny z wózkiem ręcznym, który ciągnie jak narzędzie i stawia przy drzwiach magazynu na czas załadunku i rozładunku.',
     },
+    buttons: {
+      title: 'Przyciski mapy',
+      summary:
+        'Reguły mapy pokazują pod celami trzy przyciski: wezwanie posiłków, które stoi też w rzędzie skrótów i czeka dziesięć sekund między kliknięciami, dar, który znika po przyjęciu, oraz naradę, zablokowaną do czasu przyjęcia daru. Każde kliknięcie działa od razu.',
+      strings: {
+        '1': 'Wezwij posiłki',
+        '2': 'Przy magazynie dołącza do ciebie miecznik.',
+        '3': 'Przyjmij dar',
+        '4': 'Starszyzna pomoże tylko raz.',
+        '5': 'Zwołaj naradę',
+        '6': 'Najpierw przyjmij dar starszyzny.',
+        '7': 'Starszyzna stoi po twojej stronie.',
+        '8': 'Narada przemówiła.',
+        '9': 'Wezwij posiłki trzy razy.',
+        '10': 'Wyślij zwiad',
+        '11': 'Zbuduj most',
+        '12': 'Otwórz bramę',
+        '13': 'Zapal ognie',
+        '14': 'Wezwij kupca',
+        '15': 'Złóż ofiarę',
+        '16': 'Dar starszyzny',
+        '17': 'Starszyzna przysyła ci jednego wojownika. Czym ma być uzbrojony?',
+        '18': 'Mieczem',
+        '19': 'Łukiem',
+        '20': 'Włócznią',
+      },
+    },
     tribute: {
       title: 'Trybuty',
       summary:

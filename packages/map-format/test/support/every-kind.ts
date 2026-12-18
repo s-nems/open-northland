@@ -1,4 +1,5 @@
 import {
+  BUTTON_ICONS,
   CHEST_TYPE_NAMES,
   LOGIC_SOUND_NAMES,
   MAP_MUSIC_NAMES,
@@ -6,6 +7,11 @@ import {
 } from '@open-northland/data';
 import { WEATHER_DENSITY_STEP } from '../../src/script/lines.js';
 import { type CorpusMap, corpusLines, headerOf, storedAsset, terrainOf } from './corpus.js';
+
+/** The id number of the first of the buttons that carry one picture each. */
+const FIRST_ICON_BUTTON = 10;
+const FIRST_ICON_QUESTION = 10;
+const ICONS_PER_QUESTION = 4;
 
 /**
  * Every Kind: a map made by a generator that holds every kind of rule line, each field filled, every
@@ -197,6 +203,45 @@ const script = {
     { id: 'ct1', label: 'Pokonane fale', start: 0 },
     { id: 'ct2', start: -4, values: [{ value: -4, label: 'Przed bitwą' }] },
     { id: 'ct3', label: 'Zabici przez gracza', start: 0, perSeat: true },
+  ],
+  buttons: [
+    ...BUTTON_ICONS.map((icon, index) => ({ id: `bt${FIRST_ICON_BUTTON + index}`, text: 't1', icon })),
+    { id: 'bt1', text: 't1', icon: 'sword' },
+    {
+      id: 'bt2',
+      label: 'Posiłki',
+      text: 't1',
+      hint: 't1',
+      icon: 'horn',
+      pinned: true,
+      once: true,
+      shownAtStart: true,
+      cooldownSeconds: 30,
+      cost: [{ good: 'timber', amount: 5 }],
+    },
+  ],
+  questions: [
+    // Every picture an answer may carry, four answers to a question.
+    ...Array.from({ length: Math.ceil(BUTTON_ICONS.length / ICONS_PER_QUESTION) }, (_, index) => ({
+      id: `q${FIRST_ICON_QUESTION + index}`,
+      title: 't1',
+      answers: BUTTON_ICONS.slice(index * ICONS_PER_QUESTION, (index + 1) * ICONS_PER_QUESTION).map(
+        (icon) => ({
+          text: 't1',
+          icon,
+        }),
+      ),
+    })),
+    { id: 'q1', title: 't1', answers: [{ text: 't1' }, { text: 't1' }] },
+    {
+      id: 'q2',
+      label: 'Druid',
+      title: 't1',
+      text: 't1',
+      picture: picture.id,
+      answers: [{ text: 't1', icon: 'sword' }, { text: 't1', icon: 'bow' }, { text: 't1' }, { text: 't1' }],
+      computerAnswer: 2,
+    },
   ],
   folders: [{ id: 'f1', rules }],
   computer: [

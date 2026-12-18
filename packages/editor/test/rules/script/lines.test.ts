@@ -51,6 +51,18 @@ describe('rule lines', () => {
     expect(canonicalScript(condition.script)).toStrictEqual(condition.script);
   });
 
+  it('makes a rule repeat as it gets a condition that waits for a press, with no pause', () => {
+    const pressed = { kind: 'buttonPressed', button: 'bt1', seat: 0 } as const;
+    const once = ruleOf(rulesScript(), 'r4');
+    expect(once.repeat).toBeUndefined();
+    const added = addLine(rulesScript(), 'r4', { list: 'conditions', line: pressed });
+    expect(ruleOf(added.script, 'r4')).toMatchObject({
+      repeat: true,
+      conditions: [...once.conditions, pressed],
+    });
+    expect(added.pause).toBeNull();
+  });
+
   it('takes the pause out of a repeating rule that gets a time, which leads as its interval', () => {
     const edit = addLine(rulesScript(), 'r3', { list: 'conditions', line: time(300) });
     expect(edit.pause).toBe('removed');

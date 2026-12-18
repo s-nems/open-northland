@@ -130,6 +130,30 @@ function drain(
   return false;
 }
 
+/** What a seat's houses hold of each of `goods`, and whether they hold every amount between them. */
+export function seatStockOf(
+  world: World,
+  ctx: ContentContext,
+  player: number,
+  goods: DeepReadonly<TributeDemand[]>,
+): { readonly onHand: readonly number[]; readonly payable: boolean } {
+  const houses = payingHouses(world, ctx, player);
+  return {
+    onHand: goods.map((each) => onHandOver(world, ctx, houses, each.good)),
+    payable: payable(world, ctx, houses, goods),
+  };
+}
+
+/** Take `goods` out of a seat's houses as a tribute is paid; true where they covered every amount. */
+export function takeFromSeat(
+  world: World,
+  ctx: ContentContext,
+  player: number,
+  goods: DeepReadonly<TributeDemand[]>,
+): boolean {
+  return drain(world, ctx, payingHouses(world, ctx, player), goods);
+}
+
 /** The `payTribute` command: once the slot reads {@link payable}, {@link drain} the payer's houses in
  *  {@link payingHouses} order and mark the slot paid when the drain covered it. */
 export function payTribute(world: World, ctx: ContentContext, command: TributeCommand): void {

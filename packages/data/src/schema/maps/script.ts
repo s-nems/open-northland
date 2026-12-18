@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import { PERSON_STAGES } from '../../catalog/person-identities.js';
+import type { MissionButton } from '../../missions/buttons.js';
 import type { MissionGoal, MissionResult } from '../../missions/opcodes.js';
 import { COUNTER_COMPARISONS } from '../../missions/params.js';
+import type { MissionQuestion } from '../../missions/questions.js';
 import { Provenance } from '../record.js';
 import { MapText } from './strings.js';
 
@@ -711,6 +713,10 @@ export type LoweredMapScript = MapScriptRows & {
   readonly counters?: number[];
   readonly sharedCounters?: number;
   readonly options?: readonly LoweredMapOption[];
+  /** The buttons a rule may show a seat, by the index its lines name; absent for none. */
+  readonly buttons?: readonly MissionButton[];
+  /** The questions a rule may ask a seat, by the index its lines name; absent for none. */
+  readonly questions?: readonly MissionQuestion[];
 };
 
 /** A counter the player picks the start of before the game: its id in the script document, its place

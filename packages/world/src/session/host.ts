@@ -31,12 +31,14 @@ import type {
   NodeArea,
   NodeGridAnswer,
   NodeSetAnswer,
+  OpenQuestion,
   OpenTribute,
   PalisadeGateProbeResult,
   Paper,
   PlacementAsk,
   SaveGame,
   ScriptLandscapeType,
+  ShownButton,
   SignpostReachView,
   SimEvent,
   systems,
@@ -242,6 +244,10 @@ export interface SessionHost {
   goodsTradedWith(player: number, partner: number): Promise<number>;
   /** The open tributes `payer` owes. */
   openTributes(payer: number): Promise<readonly OpenTribute[]>;
+  /** The buttons the map's script shows `player`, ascending by button. */
+  shownButtons(player: number): Promise<readonly ShownButton[]>;
+  /** The questions the map's script asked `player` and the seat has not answered, in asking order. */
+  openQuestions(player: number): Promise<readonly OpenQuestion[]>;
   /** The map agreements `partner`'s houses offer a visiting trader, each once. */
   tradeOffersOf(partner: number): Promise<readonly TradeOffer[]>;
   tradeOffersAt(house: Entity): Promise<readonly TradeOffer[]>;

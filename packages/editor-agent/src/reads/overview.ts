@@ -148,6 +148,8 @@ function thingsLine({ script, texts, briefing }: MapScopeModel): string {
     counted(script.tributes.length, 'tribute'),
     counted(script.counters?.length ?? 0, 'counter'),
     ...(script.sharedCounters === undefined ? [] : [counted(script.sharedCounters.length, 'shared counter')]),
+    ...(script.buttons === undefined ? [] : [counted(script.buttons.length, 'button')]),
+    ...(script.questions === undefined ? [] : [counted(script.questions.length, 'question')]),
     counted(Object.keys(texts.texts).length, 'text'),
     counted(briefing.pages.length, 'page'),
   ];

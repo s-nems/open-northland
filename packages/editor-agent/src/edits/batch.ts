@@ -156,6 +156,8 @@ const TARGET_NOUNS: Readonly<Record<RefTarget, readonly [string, string]>> = {
   text: ['text', 'texts'],
   page: ['briefing page', 'briefing pages'],
   tribute: ['tribute', 'tributes'],
+  button: ['button', 'buttons'],
+  question: ['question', 'questions'],
   signal: ['signal', 'signals'],
   counter: ['counter', 'counters'],
   subMap: ['sub-map', 'sub-maps'],
@@ -291,6 +293,10 @@ export function createBatch(
         return script.folders;
       case 'tribute':
         return script.tributes;
+      case 'button':
+        return script.buttons ?? [];
+      case 'question':
+        return script.questions ?? [];
       case 'signal':
         return script.signals;
       case 'counter':

@@ -3,6 +3,7 @@ import { idNumber } from '@open-northland/map-format';
 import { bareId } from '../session/index.js';
 import { nearestThings, nearestWords } from '../words/index.js';
 import { type Batch, type BatchInput, type BatchName, createBatch, scopeProblem } from './batch.js';
+import { BUTTON_HANDLER } from './buttons.js';
 import { CHECK_HANDLER } from './checks.js';
 import { COUNTER_HANDLER } from './counters.js';
 import {
@@ -30,6 +31,7 @@ import { PLAN_HANDLER } from './players/plan/plan.js';
 import { STANCE_HANDLER } from './players/stance.js';
 import { START_HANDLER } from './players/start.js';
 import { type JsonPath, type Problem, problem } from './problems.js';
+import { QUESTION_HANDLER } from './questions.js';
 import { type Expansion, expandRecipe, isRecipeOp, partsPrefix } from './recipes/expand.js';
 import { RULE_HANDLER } from './rules.js';
 import { SIGNAL_HANDLER, TRIBUTE_HANDLER } from './slotted.js';
@@ -51,6 +53,8 @@ export const HANDLERS: { readonly [Type in EntityType]: EntityHandler } = {
   signal: SIGNAL_HANDLER,
   tribute: TRIBUTE_HANDLER,
   counter: COUNTER_HANDLER,
+  button: BUTTON_HANDLER,
+  question: QUESTION_HANDLER,
   text: TEXT_HANDLER,
   page: PAGE_HANDLER,
   stance: STANCE_HANDLER,

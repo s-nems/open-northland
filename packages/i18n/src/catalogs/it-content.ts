@@ -481,6 +481,33 @@ export const itContent = {
       summary:
         "Due mercanti portano legno tra i tuoi magazzini: quello in alto a piedi, un'unità in mano per viaggio, quello in basso con un carretto a mano che tira come attrezzo e posa davanti alla porta di ogni magazzino mentre carica e scarica.",
     },
+    buttons: {
+      title: 'Pulsanti della mappa',
+      summary:
+        'Le regole della mappa mostrano tre pulsanti sotto gli obiettivi: una richiesta di rinforzi, che sta anche nella fila delle scorciatoie e attende dieci secondi tra due pressioni, un dono che sparisce una volta accettato e un consiglio che resta bloccato finché il dono non è accettato. Ogni pressione agisce subito.',
+      strings: {
+        '1': 'Chiama i rinforzi',
+        '2': 'Uno spadaccino ti raggiunge al magazzino.',
+        '3': 'Accetta il dono',
+        '4': 'Gli anziani aiutano una volta sola.',
+        '5': 'Convoca il consiglio',
+        '6': 'Accetta prima il dono degli anziani.',
+        '7': 'Gli anziani sono con te.',
+        '8': 'Il consiglio ha parlato.',
+        '9': 'Chiama i rinforzi tre volte.',
+        '10': 'Invia esploratori',
+        '11': 'Costruisci un ponte',
+        '12': 'Apri il cancello',
+        '13': 'Accendi i fuochi',
+        '14': 'Chiama un mercante',
+        '15': "Fai un'offerta",
+        '16': 'Il dono degli anziani',
+        '17': 'Gli anziani ti mandano un guerriero. Con che cosa deve essere armato?',
+        '18': 'Con una spada',
+        '19': 'Con un arco',
+        '20': 'Con una lancia',
+      },
+    },
     tribute: {
       title: 'Tributi',
       summary:

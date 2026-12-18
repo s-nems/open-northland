@@ -1,0 +1,41 @@
+/* A button's picture and the grid that picks it. Sizes are design px of the HUD plane and editor
+   design values; the picture's art is the HUD's sheet (`.on-button-icon`). */
+.on-hud .editor-button-icon {
+  width: 28px;
+  height: 28px;
+}
+.on-hud .editor-button-icons {
+  display: grid;
+  /* As many cells as the width takes, stretched to fill it. */
+  grid-template-columns: repeat(auto-fill, minmax(var(--editor-min-target), 1fr));
+  gap: 4px;
+  /* Five lines and half of the sixth show, so the cut line and the bar say there is more below; the
+     outline of a lit or hovered cell stays inside the box. */
+  max-height: calc(5.5 * var(--editor-min-target) + 5 * 4px + 4px);
+  margin-top: 6px;
+  padding: 4px;
+  overflow-y: scroll;
+  border: 1px solid #0008;
+  border-radius: 4px;
+  background: #0002;
+  scrollbar-width: auto;
+  scrollbar-color: var(--bronze-lo) #0006;
+}
+.on-hud .editor-button-icons__cell {
+  display: grid;
+  place-items: center;
+  height: var(--editor-min-target);
+  padding: 0;
+  border: 1px solid #000a;
+  border-radius: 3px;
+  background: #0003;
+}
+.on-hud .editor-button-icons__cell:hover {
+  outline: 2px solid var(--bronze-lo);
+  outline-offset: 1px;
+}
+.on-hud .editor-button-icons__cell[aria-pressed="true"] {
+  outline: 2px solid var(--bronze-hi);
+  outline-offset: 2px;
+  box-shadow: 0 0 6px #efd28f88;
+}

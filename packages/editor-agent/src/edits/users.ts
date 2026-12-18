@@ -1,4 +1,5 @@
 import { actionRows, deleteLine, ownGroups, referentsIn } from '@open-northland/editor/rules';
+import type { QuestionField } from '@open-northland/editor/texts';
 import {
   blockTexts,
   type ComputerSeat,
@@ -95,7 +96,20 @@ function pageNames(id: PageId, text: TextId, batch: Batch): boolean {
   );
 }
 
-/** What names text `id` once the batch is applied: seats, rules, groups and briefing pages. */
+/** The part of a question a text is: its title, its longer text, or the words of one of its answers. */
+function questionPart(use: QuestionField): string {
+  switch (use.field) {
+    case 'title':
+      return 'title';
+    case 'text':
+      return 'longer text';
+    case 'answer':
+      return `answer ${use.answer} words`;
+  }
+}
+
+/** What names text `id` once the batch is applied: seats, rules, groups, counters' options, buttons,
+ *  questions and briefing pages. */
 export function textUsers(id: TextId, batch: Batch): User[] {
   const users: User[] = [];
   const rules = new Set<RuleId>();
@@ -116,6 +130,16 @@ export function textUsers(id: TextId, batch: Batch): User[] {
       case 'option':
         if (!batch.deleted.has(use.counter))
           users.push({ text: `the option of counter ${use.counter}`, line: false });
+        break;
+      case 'button':
+        if (!batch.deleted.has(use.button)) {
+          const part = use.field === 'text' ? 'caption' : 'hover text';
+          users.push({ text: `the ${part} of button ${use.button}`, line: false });
+        }
+        break;
+      case 'question':
+        if (!batch.deleted.has(use.question))
+          users.push({ text: `the ${questionPart(use)} of question ${use.question}`, line: false });
         break;
       case 'page':
         if (pageNames(use.page, id, batch)) users.push({ text: `briefing page ${use.page}`, line: false });

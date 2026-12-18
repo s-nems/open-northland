@@ -78,6 +78,12 @@ export interface NamedCounter extends Numbered {
   readonly values?: readonly { readonly value: number; readonly label: string }[] | undefined;
 }
 
+/** A question, with the words of each of its answers in the shown language, in their order; undefined for
+ *  an answer without words. */
+export interface NamedQuestion extends Numbered {
+  readonly answers: readonly (string | undefined)[];
+}
+
 /** What the slots of a sentence name, in the shown language: the game's words and the map's things.
  *  A lookup answers undefined for an id the map lacks, and the sentence shows the id. */
 export interface SentenceNames {
@@ -108,6 +114,10 @@ export interface SentenceNames {
   rule(id: string): Numbered | undefined;
   /** `number` is the slot. */
   tribute(id: string): Numbered | undefined;
+  /** `label` is the author's name, else the caption in the shown language; `number` is its id's. */
+  button(id: string): Numbered | undefined;
+  /** `label` is the author's name, else the title in the shown language; `number` is its id's. */
+  question(id: string): NamedQuestion | undefined;
   /** `number` is the slot. */
   signal(id: string): Numbered | undefined;
   /** `number` is the number of its id; `values` are the values the author named. */
@@ -392,6 +402,17 @@ export function namedValues(
   return (typeof counter === 'string' ? names.counter(counter)?.values : undefined) ?? [];
 }
 
+/** The field of a line that names the question whose answer it holds. */
+const QUESTION_FIELD = 'question';
+
+/** Answer `answer` of the question `line` names, counted from 1: its words in quotes, else the number. */
+export function questionAnswerText(answer: number, line: FieldHolder, context: SentenceContext): string {
+  const question = storedIn(line, QUESTION_FIELD);
+  const words =
+    typeof question === 'string' ? context.names.question(question)?.answers[answer - 1] : undefined;
+  return words === undefined ? String(answer) : quoted(words, context);
+}
+
 /** Value `value` of a counter by its name among `named`, else the number. */
 export function counterValueText(
   value: number,
@@ -507,6 +528,10 @@ export function slotText(
       return ruleText(value, context);
     case 'tribute':
       return numberedText(names.tribute(value), value, context);
+    case 'button':
+      return numberedText(names.button(value), value, context);
+    case 'question':
+      return numberedText(names.question(value), value, context);
     case 'signal':
       return numberedText(names.signal(value), value, context);
     case 'counter':

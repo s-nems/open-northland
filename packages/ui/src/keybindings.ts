@@ -48,6 +48,20 @@ export const SPECTATOR_ACTIONS = [
 
 export type SpectatorAction = (typeof SPECTATOR_ACTIONS)[number];
 
+/** The keys that press the buttons a map pins to its shortcut row, in the row's order. */
+export const MAP_BUTTON_ACTIONS = [
+  'mapButton1',
+  'mapButton2',
+  'mapButton3',
+  'mapButton4',
+  'mapButton5',
+  'mapButton6',
+  'mapButton7',
+  'mapButton8',
+] as const;
+
+export type MapButtonAction = (typeof MAP_BUTTON_ACTIONS)[number];
+
 /** Display order of the bindings table; also the priority order when stored bindings collide. */
 export const KEYBINDING_ACTIONS = [
   'panUp',
@@ -111,6 +125,7 @@ export const KEYBINDING_ACTIONS = [
   'addHeroes',
   'keepHeroes',
   'keepSoldiers',
+  ...MAP_BUTTON_ACTIONS,
   ...CONTROL_GROUP_BINDING_ACTIONS,
   ...SPECTATOR_ACTIONS,
 ] as const;
@@ -134,6 +149,10 @@ const spectatorSeatDefaults = Object.fromEntries(
   SPECTATOR_SEAT_ACTIONS.map((action, index) => [action, `Digit${index + 1}`]),
 ) as Pick<KeyBindings, (typeof SPECTATOR_SEAT_ACTIONS)[number]>;
 
+const mapButtonDefaults = Object.fromEntries(
+  MAP_BUTTON_ACTIONS.map((action, index) => [action, `Shift+F${index + 1}`]),
+) as Pick<KeyBindings, MapButtonAction>;
+
 /** The default key that hides the interface, the game's and the map editor's alike. */
 export const HUD_TOGGLE_KEY = 'F8';
 /** The default key of the see-through view, the game's and the map editor's alike. */
@@ -153,7 +172,8 @@ export const DEFAULT_KEY_BINDINGS: KeyBindings = {
   // attack-move, Tab the see-through view and U the shown site's build priority (the original has
   // neither), R the shown building's Upgrade, Alt+V the shown building's alarm beside the original's
   // V, I the selection's equipment window (the common inventory key), Z the selected ships' dock
-  // order, ' the next free builder beside the original's . , and /; with those four, Shift adds the next
+  // order, Shift with F1 to F8 a map's pinned buttons,
+  // ' the next free builder beside the original's . , and /; with those four, Shift adds the next
   // one the key picks, Alt selects all of them and Shift+Alt adds them all. Shift+F adds every hero as
   // the original's Shift+M adds the soldiers.
   pauseToggle: 'KeyP',
@@ -216,6 +236,7 @@ export const DEFAULT_KEY_BINDINGS: KeyBindings = {
   addHeroes: 'Shift+KeyF',
   keepHeroes: 'KeyX',
   keepSoldiers: 'KeyY',
+  ...mapButtonDefaults,
   ...controlGroupDefaults,
   // A spectator's digits pick the seats, 0 the revealed map beside them, the key left of 1 the
   // players' sight.

@@ -4,7 +4,7 @@ import type { PlaceMark } from '../../../marks/layer.js';
 /** The recipes the stage offers under each heading, the headings and the recipes in each by how many
  *  maps of the corpus write their rules. */
 export const RECIPE_GROUPS = {
-  story: ['opening', 'objective', 'victory', 'defeated', 'message', 'defeat'],
+  story: ['opening', 'objective', 'victory', 'defeated', 'message', 'defeat', 'button'],
   army: ['reinforcements', 'joins', 'killed', 'waves'],
   diplomacy: ['tribute', 'meeting', 'attitude', 'village'],
   map: ['weather', 'passage', 'subMap', 'chest', 'lair'],

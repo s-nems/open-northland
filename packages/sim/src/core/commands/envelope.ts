@@ -2,10 +2,12 @@ import type { ComputerModuleId } from '../../components/ai/control.js';
 import { assertNever } from '../brand.js';
 import { isPlainRecord, valueShapeName } from '../plain-value.js';
 import type { AssistantCommand } from './assistant.js';
+import type { ButtonCommand } from './button.js';
 import type { DiplomacyCommand } from './diplomacy.js';
 import type { Command } from './index.js';
 import type { MatchCommand } from './match.js';
 import type { PlayerPlacementCommand } from './placement.js';
+import type { QuestionCommand } from './question.js';
 import type { TradeCommand } from './trade.js';
 import type { TributeCommand } from './tribute.js';
 import type { UnitOrderCommand } from './unit-orders.js';
@@ -19,6 +21,8 @@ export type PlayerCommand =
   | UnitOrderCommand
   | AssistantCommand
   | TributeCommand
+  | ButtonCommand
+  | QuestionCommand
   | DiplomacyCommand
   | MatchCommand
   | TradeCommand;
@@ -147,6 +151,8 @@ export const COMMAND_ISSUER: {
   openChest: 'seat',
   orderNeed: 'seat',
   payTribute: 'seat',
+  pressButton: 'seat',
+  answerQuestion: 'seat',
   placeBuilding: 'seat',
   placePalisade: 'seat',
   convertPalisadeGate: 'seat',

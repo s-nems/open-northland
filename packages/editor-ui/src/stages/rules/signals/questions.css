@@ -1,0 +1,20 @@
+/* A question's answers: each line's words, the button that opens its pictures and its cross. Sizes are
+   design px of the HUD plane and editor design values. */
+.on-hud .editor-question__answer > .editor-form__text {
+  flex: 1 1 auto;
+}
+.on-hud .editor-question__picture {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--editor-min-target);
+  height: var(--editor-min-target);
+  padding: 0;
+}
+.on-hud .editor-question__picture > svg {
+  width: 20px;
+  height: 20px;
+}
+.on-hud .editor-question__add {
+  justify-self: start;
+}

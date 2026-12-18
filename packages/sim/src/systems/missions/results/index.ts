@@ -1,6 +1,8 @@
 import { isSeatUnplayed } from '../../../components/index.js';
+import { scriptButton } from '../buttons.js';
 import { lineNow, movePlace } from '../live-lines.js';
 import { type MissionPass, reportUnhandled, setMissionActive } from '../pass.js';
+import { scriptQuestion } from '../questions.js';
 import {
   MAX_RESULT_RUN_DEPTH,
   MAX_RESULT_RUNS_PER_PASS,
@@ -458,6 +460,16 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
     case 'AddTributeGoods':
     case 'ClearTribute':
       scriptTribute(pass, index, result);
+      return;
+    case 'ShowButton':
+    case 'HideButton':
+    case 'LockButton':
+    case 'UnlockButton':
+      scriptButton(pass, index, result);
+      return;
+    case 'AskQuestion':
+    case 'CloseQuestion':
+      scriptQuestion(pass, index, result);
       return;
     case 'PlayCutscene':
       playScriptedCutscene(pass, index, result);

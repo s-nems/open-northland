@@ -16,6 +16,7 @@ import { createRuleMarks, guardPicks } from '../../../src/marks/rule-marks.js';
 import { ruleReading } from '../../../src/reading/reading.js';
 import { createThingTabs, type RulesTab } from '../../../src/stages/rules/thing-tabs.js';
 import { stubClothing } from '../../support/clothing.js';
+import { fakeQuestionFiles } from '../../support/question-files.js';
 import { fakeMap, STORED_NAMES, stubRulesLayout } from '../../support/rules-stage.js';
 
 /** The tabs of things over the fixture, its area `a1` on the 6 x 4 nodes of the fixture map. */
@@ -75,6 +76,7 @@ async function thingTabs() {
     showUsers: () => {},
     folder: () => undefined,
     folderName: () => '',
+    files: () => fakeQuestionFiles(model, words).files,
   });
   for (const [, each] of things.all) document.body.append(each.list, each.detail);
   return { things, raw, tab: () => tab };

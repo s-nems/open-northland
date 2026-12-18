@@ -74,6 +74,8 @@ export const HOST_REQUESTS = [
   'diplomacyLocked',
   'goodsTradedWith',
   'openTributes',
+  'shownButtons',
+  'openQuestions',
   'tradeOffersOf',
   'tradeOffersAt',
   'traderView',

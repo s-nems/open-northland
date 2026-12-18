@@ -1,0 +1,25 @@
+/* The „Akcje” tab: the switch between its parts over the list of the one it shows, and a button's cost.
+   Sizes are design px of the HUD plane and editor design values. */
+.on-hud .editor-actions__parts {
+  flex: none;
+  padding: 8px 12px 2px;
+}
+/* The switch spans the column, so each side's name and count stand whole. */
+.on-hud .editor-actions__parts .on-segmented {
+  width: 100%;
+}
+.on-hud .editor-actions__parts .on-segmented > button {
+  min-height: var(--editor-min-target);
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+/* A button's cost: „za darmo” beside its label while it takes nothing, its goods under it at the width
+   of a form's field. */
+.on-hud .editor-thing__free {
+  color: var(--muted);
+}
+.on-hud .editor-thing__setting > .editor-form__rows {
+  max-width: 420px;
+  margin-top: 4px;
+}

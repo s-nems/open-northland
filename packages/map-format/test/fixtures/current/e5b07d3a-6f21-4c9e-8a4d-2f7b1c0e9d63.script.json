@@ -324,6 +324,17 @@
               "healthPct": null
             },
             {
+              "kind": "buttonPressed",
+              "button": null,
+              "seat": null
+            },
+            {
+              "kind": "questionAnswered",
+              "question": null,
+              "answer": null,
+              "seat": null
+            },
+            {
               "kind": "seatAttacked",
               "victim": null,
               "attacker": null
@@ -1141,6 +1152,37 @@
               "behavior": null,
               "active": null,
               "seconds": null
+            },
+            {
+              "kind": "showButton",
+              "button": null,
+              "seat": null
+            },
+            {
+              "kind": "hideButton",
+              "button": null,
+              "seat": null
+            },
+            {
+              "kind": "lockButton",
+              "button": null,
+              "seat": null,
+              "text": null
+            },
+            {
+              "kind": "askQuestion",
+              "question": null,
+              "seat": null
+            },
+            {
+              "kind": "closeQuestion",
+              "question": null,
+              "seat": null
+            },
+            {
+              "kind": "unlockButton",
+              "button": null,
+              "seat": null
             }
           ]
         }

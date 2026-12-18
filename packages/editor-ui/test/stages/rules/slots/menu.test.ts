@@ -243,6 +243,57 @@ describe('a slot of the opened rule', () => {
     expect(rulesOf(model)[2]?.actions[0]).toMatchObject({ group: 'gp200' });
   });
 
+  it('makes a new button captioned in a dialog, writing its text, the button and the line in one undo step', async () => {
+    const { model, history } = await openRulesStage(
+      withActions({ kind: 'showButton', button: null, seat: 0 }),
+    );
+    click(ruleRow(1));
+    const at = (rulesOf(model)[0]?.actions.length ?? 0) - 1;
+    click(control(`actions:${at}:slot:button`));
+    click(buttonNamed('Nowy przycisk'));
+    const field = document.querySelector<HTMLInputElement>('dialog input');
+    expect(field?.value).toBe('Przycisk 1');
+    typeInto(field, 'Wezwij pomoc');
+    expect(model.main.script.buttons).toEqual([{ id: 'bt1', text: 't2', icon: 'star' }]);
+    expect(model.main.texts.texts.t2).toEqual({ pol: 'Wezwij pomoc' });
+    expect(rulesOf(model)[0]?.actions[at]).toEqual({ kind: 'showButton', button: 'bt1', seat: 0 });
+    expect(history.nextUndo?.name.key).toBe('rules.steps.newButton');
+    click(control(`actions:${at}:slot:button`));
+    expect(entries()).toEqual(['Wezwij pomocnr 1 · Gwiazda']);
+    key(document.activeElement as Element, { key: 'Escape' });
+    history.undo();
+    expect([model.main.script.buttons, model.main.texts.texts.t2]).toEqual([undefined, undefined]);
+    expect(rulesOf(model)[0]?.actions[at]).toEqual({ kind: 'showButton', button: null, seat: 0 });
+  });
+
+  it("offers the answers of the line's question by their words, once the line names the question", async () => {
+    const script = rulesScript();
+    const [start, end] = script.folders;
+    const [r1, ...rest] = start?.rules ?? [];
+    if (start === undefined || end === undefined || r1 === undefined) throw new Error('no rule');
+    const picked = { kind: 'questionAnswered', question: null, answer: null, seat: 0 } as const;
+    const { model } = await openRulesStage({
+      ...script,
+      questions: [
+        { id: 'q1', label: 'Druid', title: 't1', answers: [{ text: 't1', icon: 'sword' }, { text: 't1' }] },
+      ],
+      folders: [{ ...start, rules: [{ ...r1, conditions: [...r1.conditions, picked] }, ...rest] }, end],
+    });
+    click(ruleRow(1));
+    const at = (rulesOf(model)[0]?.conditions.length ?? 0) - 1;
+    click(control(`conditions:${at}:slot:answer`));
+    expect(entries()).toEqual([]);
+    expect(menu()?.textContent).toContain('Najpierw wskaż wybór');
+    key(document.activeElement as Element, { key: 'Escape' });
+    click(control(`conditions:${at}:slot:question`));
+    expect(entries()).toEqual(['Druidnr 1 · 2 opcje']);
+    click(entry('Druid'));
+    click(control(`conditions:${at}:slot:answer`));
+    expect(entries()).toEqual(['Witaj1 · Miecz', 'Witaj2']);
+    click(menu()?.querySelectorAll<HTMLButtonElement>('.editor-choices__entry')[1] as HTMLButtonElement);
+    expect(rulesOf(model)[0]?.conditions[at]).toEqual({ ...picked, question: 'q1', answer: 2 });
+  });
+
   it('says what a group lets the author do, for the kind the slot holds or the one kind it takes', async () => {
     await openRulesStage(
       withActions(

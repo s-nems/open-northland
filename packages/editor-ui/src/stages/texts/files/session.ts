@@ -41,9 +41,10 @@ export interface PendingUpload {
 
 const LIST: RefusalAnchor = { kind: 'list' };
 
-/** A place a file slot uploads into, and of those a page's. */
+/** A place a file slot uploads into, and of those a page's and a question's. */
 export type SlotPlace = Exclude<AssetPlace, { readonly kind: 'list' }>;
 export type PageSlotPlace = Extract<AssetPlace, { readonly kind: 'page' }>;
+export type QuestionSlotPlace = Extract<AssetPlace, { readonly kind: 'question' }>;
 
 /** A file a page shows or plays: the page, the file and the language of its recording, null for a
  *  picture. */
@@ -76,11 +77,16 @@ function replacedProfile(uses: readonly AssetUse[] | undefined): RecordingProfil
   return uses?.some((use) => use.kind === 'page') === true ? 'voice' : undefined;
 }
 
-/** Whether two places are one: the same kind, for a map's music the same map, and for a page the same
- *  block of the same page, both adding one or neither, and the same language or film. */
+/** Whether two places are one: the same kind, for a map's music the same map, for a question the same
+ *  question of the same map, and for a page the same block of the same page, both adding one or neither,
+ *  and the same language or film. */
 export function samePlace(a: AssetPlace, b: AssetPlace): boolean {
   if (a.kind === 'music' || b.kind === 'music')
     return a.kind === 'music' && b.kind === 'music' && a.subMap === b.subMap;
+  if (a.kind === 'question' || b.kind === 'question')
+    return (
+      a.kind === 'question' && b.kind === 'question' && a.subMap === b.subMap && a.question === b.question
+    );
   if (a.kind !== 'page' || b.kind !== 'page') return a.kind === b.kind;
   return (
     a.subMap === b.subMap &&
@@ -429,15 +435,23 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
     },
   };
 
-  /** `text`, and for a slot's place a sentence when its page went while the file converted, so the
-   *  file stands in the list alone, or when the file put there left the one it held unused. */
+  /** `text`, and for a slot's place a sentence when its page, question or map went while the file
+   *  converted, so the file stands in the list alone, or when the file put there left the one it held
+   *  unused. */
   function landedText(text: string, place: AssetPlace, before: AssetId | null, asset?: Asset): string {
     if (place.kind === 'list') return text;
     const { toasts } = deps.words().words;
     // A file that added its block holds the place that block took.
     const now = assetAt(model, place.kind === 'page' ? { ...place, adds: false } : place);
-    if (asset !== undefined && now !== asset.id)
-      return joinSentences(deps.shell, [text, place.kind === 'music' ? toasts.subMapGone : toasts.pageGone]);
+    if (asset !== undefined && now !== asset.id) {
+      const gone =
+        place.kind === 'music'
+          ? toasts.subMapGone
+          : place.kind === 'question'
+            ? toasts.questionGone
+            : toasts.pageGone;
+      return joinSentences(deps.shell, [text, gone]);
+    }
     if (before === null || now === before || assetUses(model).has(before)) return text;
     const previous = model.meta.assets.find((each) => each.id === before);
     if (previous === undefined) return text;

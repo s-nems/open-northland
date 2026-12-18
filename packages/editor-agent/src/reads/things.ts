@@ -13,6 +13,7 @@ import { files } from './file-rows.js';
 import { knownIds, scopeIds, type ThingKind } from './ids.js';
 import { answered, listRoom } from './reply.js';
 import {
+  buttons,
   counters,
   FOUND_KINDS,
   type Found,
@@ -20,6 +21,7 @@ import {
   groups,
   pages,
   places,
+  questions,
   signals,
   type ThingContext,
   texts,
@@ -104,6 +106,8 @@ function allThings(
   if (wanted('signal')) found.push(...signals(context));
   if (wanted('tribute')) found.push(...tributes(context));
   if (wanted('counter')) found.push(...counters(context));
+  if (wanted('button')) found.push(...buttons(context));
+  if (wanted('question')) found.push(...questions(context));
   if (wanted('text')) found.push(...texts(context));
   if (wanted('page')) found.push(...pages(context));
   if (wanted('file')) found.push(...files(map, scope));
@@ -202,7 +206,7 @@ function blockMatches(page: Found, part: string, reading: RuleReading): string |
   return rows.length === 0 ? null : rows.join('\n');
 }
 
-/** `find_things`: places, groups, units, signals, tributes, counters, texts, pages and the map's files,
+/** `find_things`: places, groups, units, signals, tributes, counters, buttons, questions, texts, pages and the map's files,
  *  filtered and paged. */
 export function findThings(ports: AgentPorts, session: AgentSession, args: unknown): ToolReply {
   const parsed = parseArgs(FindThingsArgs, args, ['filters']);

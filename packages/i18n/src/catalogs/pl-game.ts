@@ -1218,6 +1218,22 @@ export const plGame = {
       remove: 'Usuń przewóz',
       removeLabel: 'Usuń przewóz: {good}',
     },
+    mapButtons: {
+      cost: 'Koszt: {cost}',
+      short: 'Masz: {have}',
+      tab: 'Akcje',
+      label: 'Akcje mapy',
+      open: 'Rozwiń akcje',
+      fold: 'Zwiń akcje',
+      locked: 'Zablokowane',
+      wait: 'Gotowe za {time}',
+      key: 'Klawisz: {key}',
+    },
+    mapQuestions: {
+      later: 'Zdecyduj później',
+      pending: 'Decyzja',
+      pendingLabel: 'Czekające decyzje: {count}',
+    },
     missionBook: {
       progress: 'Postęp',
       progressCounters: 'Liczniki: {count}',

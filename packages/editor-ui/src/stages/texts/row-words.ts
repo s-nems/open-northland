@@ -85,6 +85,14 @@ export function placeText(
         return place.label === undefined
           ? formatMessage(where.counterNumber, { number: place.number })
           : formatMessage(where.counter, { label: shownMapText(place.label) });
+      case 'button':
+        return place.label === undefined
+          ? formatMessage(where.buttonNumber, { number: place.number })
+          : formatMessage(where.button, { label: shownMapText(place.label) });
+      case 'question':
+        return place.label === undefined
+          ? formatMessage(where.questionNumber, { number: place.number })
+          : formatMessage(where.question, { label: shownMapText(place.label) });
       case 'page':
         return formatMessage(where.page, { label: shownMapText(place.label) });
       case 'map':

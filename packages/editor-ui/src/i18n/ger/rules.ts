@@ -1,11 +1,13 @@
 import type { EditorMessages } from '../eng/index.js';
 import { plural } from '../plural.js';
+import { buttons } from './buttons.js';
 import { ending } from './ending.js';
 import { flow } from './flow.js';
 import { groups } from './groups.js';
 import { negated } from './negated.js';
 import { places } from './places.js';
 import { planVocabulary } from './plan.js';
+import { questions } from './questions.js';
 import { recipes } from './recipes.js';
 import { signals } from './signals.js';
 import { slots } from './slots.js';
@@ -58,6 +60,8 @@ export const rules = {
     deleteTribute: 'Tribut löschen',
     deleteSignal: 'Signal löschen',
     deleteCounter: 'Zähler löschen',
+    deleteButton: 'Schaltfläche löschen',
+    deleteQuestion: 'Entscheidung löschen',
     newPoint: 'neuer Punkt',
     newArea: 'neues Gebiet',
     newSquare: 'neues Quadrat',
@@ -65,11 +69,31 @@ export const rules = {
     newTribute: 'neuer Tribut',
     newSignal: 'neues Signal',
     newCounter: 'neuer Zähler',
+    newButton: 'neue Schaltfläche',
+    newQuestion: 'neue Entscheidung',
     placeLabel: 'Ort umbenennen',
     groupLabel: 'Gruppe umbenennen',
     tributeLabel: 'Tribut umbenennen',
     signalLabel: 'Signal umbenennen',
     counterLabel: 'Zähler umbenennen',
+    buttonLabel: 'Schaltfläche umbenennen',
+    buttonText: 'Beschriftung einer Schaltfläche',
+    buttonHint: 'Tooltip einer Schaltfläche',
+    buttonIcon: 'Bild einer Schaltfläche',
+    buttonPinned: 'eine Schaltfläche auf der Schnellleiste',
+    buttonOnce: 'eine einmalige Schaltfläche',
+    buttonShownAtStart: 'Schaltfläche von Beginn an sichtbar',
+    buttonCooldown: 'Wartezeit zwischen Klicks auf eine Schaltfläche',
+    buttonCost: 'Kosten einer Schaltfläche',
+    questionLabel: 'Entscheidung umbenennen',
+    questionTitle: 'Titel einer Entscheidung',
+    questionText: 'Text einer Entscheidung',
+    questionPicture: 'Bild des Gesprächspartners einer Entscheidung',
+    questionAnswerText: 'Text einer Option',
+    questionAnswerIcon: 'Bild einer Option',
+    newQuestionAnswer: 'neue Option einer Entscheidung',
+    deleteQuestionAnswer: 'Option einer Entscheidung entfernen',
+    questionComputerAnswer: 'was ein Computerspieler wählt',
     placeFollows: 'einen Ort, der einer Gruppe folgt',
     ruleSeats: 'die Spieler, für die eine Regel läuft',
     ruleOnce: 'eine Regel, die einmal läuft',
@@ -96,6 +120,10 @@ export const rules = {
     openTribute: 'Eröffnungsregel eines Tributs',
     paidRule: 'Regel, die auf die Zahlung wartet',
     sendingRule: 'Regel, die ein Signal sendet',
+    showingRule: 'Regel, die eine Schaltfläche zeigt',
+    pressedRule: 'Regel, die auf einen Klick wartet',
+    askingRule: 'Regel, die eine Entscheidung vorlegt',
+    answeredRule: 'Regel, die auf eine Wahl wartet',
     chestRule: 'Regel für das Öffnen einer Kiste',
     joinGroup: 'zur Gruppe hinzufügen',
     leaveGroup: 'aus der Gruppe nehmen',
@@ -260,6 +288,8 @@ export const rules = {
         tribute: 'Tribut',
         signal: 'Signal',
         counter: 'Zähler',
+        button: 'Schaltfläche',
+        question: 'Entscheidung',
       },
     },
     bulk: {
@@ -576,6 +606,9 @@ export const rules = {
       trait: 'Gebäudeeigenschaft',
       tribe: 'Tierart',
       tribute: 'Tribut',
+      button: 'Schaltfläche',
+      question: 'Entscheidung',
+      answer: 'Option',
       vehicleType: 'Fahrzeugart',
       vehicles: 'Fahrzeuggruppe',
       count: 'wie viele',
@@ -765,6 +798,8 @@ export const rules = {
         'von jemandem aus Gruppe {people} entfernt',
       ),
       seatAttacked: 'Spieler {attacker} hat bereits jemanden von Spieler {victim} verletzt',
+      buttonPressed: 'Spieler {seat} klickt auf Schaltfläche {button}',
+      questionAnswered: 'Spieler {seat} wählt Option {answer} der Entscheidung {question}',
       professionDiscovered: 'Spieler {seat} hat den Beruf {figure} entdeckt',
       goodProducible: 'Spieler {seat} kann die Ware {good} herstellen[ (Stamm: {tribe})]',
       casualtyCount: {
@@ -1089,6 +1124,30 @@ export const rules = {
       clearHighlights: {
         seat: 'schalte die für Spieler {seat} gesetzten Hervorhebungen aus',
         every: 'schalte alle Hervorhebungen aus',
+      },
+      showButton: {
+        seat: 'Spieler {seat} sieht Schaltfläche {button}',
+        every: 'jeder Spieler sieht Schaltfläche {button}',
+      },
+      hideButton: {
+        seat: 'blende Schaltfläche {button} für Spieler {seat} aus',
+        every: 'blende Schaltfläche {button} für jeden Spieler aus',
+      },
+      lockButton: {
+        seat: 'sperre Schaltfläche {button} für Spieler {seat}[, mit dem Grund: {text}]',
+        every: 'sperre Schaltfläche {button} für jeden Spieler[, mit dem Grund: {text}]',
+      },
+      unlockButton: {
+        seat: 'entsperre Schaltfläche {button} für Spieler {seat}',
+        every: 'entsperre Schaltfläche {button} für jeden Spieler',
+      },
+      askQuestion: {
+        seat: 'Spieler {seat} die Entscheidung {question} vorlegen',
+        every: 'jedem Spieler die Entscheidung {question} vorlegen',
+      },
+      closeQuestion: {
+        seat: 'schließe Entscheidung {question} für Spieler {seat}',
+        every: 'schließe Entscheidung {question} für jeden Spieler',
       },
       playMusic: {
         seat: 'Spieler {seat} hört ab jetzt in Dauerschleife die Musik {music}',
@@ -1505,6 +1564,9 @@ export const rules = {
       tribute: 'Lösegeld',
       signal: 'Zum Angriff',
       counter: 'Besiegte Wellen',
+      button: 'Hilfe rufen',
+      question: 'Begegnung mit dem Druiden',
+      questionAnswer: 'Schwertkämpfer',
       page: 'Einleitung',
       text: 'Der Winter kommt',
       subMap: 'Höhle unter dem Berg',
@@ -1535,6 +1597,8 @@ export const rules = {
         goodProducible: 'Technologie produzieren',
         ruleLastHeld: 'erledigt abgeschlossen fertig',
         ruleActive: 'eingeschaltet aktiv wartet',
+        buttonPressed: 'klicken drücken geklickt Knopf Befehl Schnellleiste Spielerwahl',
+        questionAnswered: 'wählen wählt gewählt Wahl Option Antwort Dialog Gespräch Entscheidung Frage',
       },
       results: {
         switchOnRule: 'einschalten starten',
@@ -1585,6 +1649,13 @@ export const rules = {
         addTributeGoods: 'Tribut Preis',
         openTribute: 'Zahlung Preis Laden Shop Tribut',
         withdrawTribute: 'Tribut entfernen',
+        showButton: 'klicken Knopf Befehl Schnellleiste Aktion zeigen',
+        hideButton: 'klicken Knopf Befehl Schnellleiste entfernen ausblenden',
+        lockButton: 'klicken Knopf Befehl Schnellleiste sperren deaktivieren inaktiv grau',
+        unlockButton: 'klicken Knopf Befehl Schnellleiste entsperren aktivieren aktiv',
+        askQuestion: 'fragen Frage Wahl Optionen Dialog Gespräch Entscheidung Fenster',
+        closeQuestion:
+          'schließen Frage Wahl Optionen Dialog Gespräch Entscheidung Fenster zurückziehen abbrechen',
         addGoodsToGroup: 'Belohnung geben schenken Gebäude',
         addGoodsToStock: 'Belohnung geben schenken Waren Rohstoffe Holz Lager',
         discoverHouseType: 'freischalten Technologie Entdeckung',
@@ -1622,6 +1693,8 @@ export const rules = {
   ending,
   slots,
   signals,
+  buttons,
+  questions,
   things,
   places,
   groups,

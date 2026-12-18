@@ -25,15 +25,16 @@ import { explanationOf, sectionHead } from '../things/section.js';
 
 type Tribute = ScriptDocument['tributes'][number];
 
-/** A good a tribute asks none of asks nothing, so an amount starts at one, as a new good's does. */
-const LEAST_AMOUNT = 1;
+/** The amount a good added to a tribute starts at. */
+const FIRST_AMOUNT = 1;
 const NO_CHOICE = '';
 
-/** The amounts a tribute asks of a good: from one up to the most an `addTributeGoods` line holds. */
+/** The amounts a tribute asks of a good: from none, which lets the player pay without that good, up to
+ *  the most an `addTributeGoods` line holds. */
 function amountBounds(): Bounds {
   const pick = slotPick({ list: 'actions', line: blankResult('addTributeGoods') }, 'amount');
   if (pick.kind !== 'number') throw new Error('rules: a tribute good asks for a number');
-  return { min: Math.max(LEAST_AMOUNT, pick.min), max: pick.max };
+  return { min: pick.min, max: pick.max };
 }
 
 /** What the author fills in for one tribute's opening rule, kept for the editor session. */
@@ -162,7 +163,7 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
     entries: [],
     active: NO_CHOICE,
     onPick: (good) => {
-      draft.goods.push({ good, amount: LEAST_AMOUNT });
+      draft.goods.push({ good, amount: FIRST_AMOUNT });
       refresh();
       focusKey(`opening.goods.${draft.goods.length - 1}.amount`);
     },

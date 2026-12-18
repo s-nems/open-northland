@@ -479,6 +479,33 @@ export const deContent = {
       summary:
         'Zwei Händler tragen Holz zwischen deinen eigenen Lagerhäusern: der obere zu Fuß, eine Einheit pro Gang in der Hand, der untere mit einem Handkarren, den er als Werkzeug zieht und zum Be- und Entladen vor jeder Lagertür abstellt.',
     },
+    buttons: {
+      title: 'Kartenschaltflächen',
+      summary:
+        'Die Regeln der Karte zeigen unter den Zielen drei Schaltflächen: einen Ruf nach Verstärkung, der auch in der Schnellzugriffsreihe steht und zwischen zwei Betätigungen zehn Sekunden wartet, ein Geschenk, das nach der Annahme verschwindet, und einen Rat, der gesperrt bleibt, bis das Geschenk angenommen ist. Jede Betätigung wirkt sofort.',
+      strings: {
+        '1': 'Verstärkung rufen',
+        '2': 'Ein Schwertkämpfer stößt beim Lagerhaus zu dir.',
+        '3': 'Geschenk annehmen',
+        '4': 'Die Ältesten helfen nur einmal.',
+        '5': 'Rat einberufen',
+        '6': 'Nimm zuerst das Geschenk der Ältesten an.',
+        '7': 'Die Ältesten stehen dir bei.',
+        '8': 'Der Rat hat gesprochen.',
+        '9': 'Rufe dreimal Verstärkung.',
+        '10': 'Späher aussenden',
+        '11': 'Brücke bauen',
+        '12': 'Tor öffnen',
+        '13': 'Signalfeuer entzünden',
+        '14': 'Händler rufen',
+        '15': 'Opfer darbringen',
+        '16': 'Die Gabe der Ältesten',
+        '17': 'Die Ältesten schicken dir einen Krieger. Womit soll er bewaffnet sein?',
+        '18': 'Mit einem Schwert',
+        '19': 'Mit einem Bogen',
+        '20': 'Mit einem Speer',
+      },
+    },
     tribute: {
       title: 'Tribute',
       summary:

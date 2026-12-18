@@ -1,11 +1,13 @@
 import type { EditorMessages } from '../eng/index.js';
 import { plural } from '../plural.js';
+import { buttons } from './buttons.js';
 import { ending } from './ending.js';
 import { flow } from './flow.js';
 import { groups } from './groups.js';
 import { negated } from './negated.js';
 import { places } from './places.js';
 import { planVocabulary } from './plan.js';
+import { questions } from './questions.js';
 import { recipes } from './recipes.js';
 import { signals } from './signals.js';
 import { slots } from './slots.js';
@@ -77,6 +79,8 @@ export const rules = {
     deleteTribute: 'удаление дани',
     deleteSignal: 'удаление сигнала',
     deleteCounter: 'удаление счётчика',
+    deleteButton: 'удаление кнопки',
+    deleteQuestion: 'удаление решения',
     newPoint: 'новая точка',
     newArea: 'новая область',
     newSquare: 'новый квадрат',
@@ -84,11 +88,31 @@ export const rules = {
     newTribute: 'новая дань',
     newSignal: 'новый сигнал',
     newCounter: 'новый счётчик',
+    newButton: 'новая кнопка',
+    newQuestion: 'новое решение',
     placeLabel: 'переименование места',
     groupLabel: 'переименование группы',
     tributeLabel: 'переименование дани',
     signalLabel: 'переименование сигнала',
     counterLabel: 'переименование счётчика',
+    buttonLabel: 'переименование кнопки',
+    buttonText: 'надпись кнопки',
+    buttonHint: 'подсказка кнопки',
+    buttonIcon: 'картинка кнопки',
+    buttonPinned: 'кнопка на панели быстрого доступа',
+    buttonOnce: 'одноразовая кнопка',
+    buttonShownAtStart: 'кнопка, видимая с начала',
+    buttonCooldown: 'перерыв между нажатиями кнопки',
+    buttonCost: 'цена кнопки',
+    questionLabel: 'переименование решения',
+    questionTitle: 'заголовок решения',
+    questionText: 'текст решения',
+    questionPicture: 'картинка собеседника в решении',
+    questionAnswerText: 'текст варианта',
+    questionAnswerIcon: 'картинка варианта',
+    newQuestionAnswer: 'новый вариант решения',
+    deleteQuestionAnswer: 'удаление варианта решения',
+    questionComputerAnswer: 'что выбирает компьютер',
     placeFollows: 'место, следующее за группой',
     ruleSeats: 'игроки, для которых работает правило',
     ruleOnce: 'правило, работающее один раз',
@@ -115,6 +139,10 @@ export const rules = {
     openTribute: 'правило, назначающее дань',
     paidRule: 'правило, ждущее оплаты',
     sendingRule: 'правило, подающее сигнал',
+    showingRule: 'правило, показывающее кнопку',
+    pressedRule: 'правило, ждущее нажатия',
+    askingRule: 'правило, предлагающее решение',
+    answeredRule: 'правило, ждущее выбора',
     chestRule: 'правило на открытие сундука',
     joinGroup: 'добавление в группу',
     leaveGroup: 'удаление из группы',
@@ -282,6 +310,8 @@ export const rules = {
         tribute: 'дань',
         signal: 'сигнал',
         counter: 'счётчик',
+        button: 'кнопка',
+        question: 'решение',
       },
     },
     bulk: {
@@ -607,6 +637,9 @@ export const rules = {
       trait: 'свойство здания',
       tribe: 'вид животных',
       tribute: 'дань',
+      button: 'кнопка',
+      question: 'решение',
+      answer: 'вариант',
       vehicleType: 'вид машины',
       vehicles: 'группа машин',
       count: 'сколько',
@@ -803,6 +836,8 @@ export const rules = {
         'от кого-нибудь из группы {people}',
       ),
       seatAttacked: 'игрок {attacker} уже ранил кого-то из людей игрока {victim}',
+      buttonPressed: 'игрок {seat} нажимает кнопку {button}',
+      questionAnswered: 'игрок {seat} выбирает вариант {answer} решения {question}',
       professionDiscovered: 'у игрока {seat} открыта профессия {figure}',
       goodProducible: 'игрок {seat} может производить товар {good}[ (племя: {tribe})]',
       casualtyCount: {
@@ -1137,6 +1172,30 @@ export const rules = {
       clearHighlights: {
         seat: 'выключи подсветку, заданную для игрока {seat}',
         every: 'выключи всю подсветку',
+      },
+      showButton: {
+        seat: 'игрок {seat} видит кнопку {button}',
+        every: 'каждый игрок видит кнопку {button}',
+      },
+      hideButton: {
+        seat: 'скрой кнопку {button} от игрока {seat}',
+        every: 'скрой кнопку {button} от всех игроков',
+      },
+      lockButton: {
+        seat: 'заблокируй кнопку {button} для игрока {seat}[, причина: {text}]',
+        every: 'заблокируй кнопку {button} для всех игроков[, причина: {text}]',
+      },
+      unlockButton: {
+        seat: 'разблокируй кнопку {button} для игрока {seat}',
+        every: 'разблокируй кнопку {button} для всех игроков',
+      },
+      askQuestion: {
+        seat: 'предложить игроку {seat} решение {question}',
+        every: 'предложить каждому игроку решение {question}',
+      },
+      closeQuestion: {
+        seat: 'закрой решение {question} для игрока {seat}',
+        every: 'закрой решение {question} для всех игроков',
       },
       playMusic: {
         seat: 'игрок {seat} с этого момента слышит по кругу музыку {music}',
@@ -1550,6 +1609,9 @@ export const rules = {
       tribute: 'Выкуп за пленных',
       signal: 'В атаку',
       counter: 'Отбитые волны',
+      button: 'Позвать на помощь',
+      question: 'Встреча с друидом',
+      questionAnswer: 'Мечники',
       page: 'Вступление',
       text: 'Зима близко',
       subMap: 'Пещера под горой',
@@ -1580,6 +1642,8 @@ export const rules = {
         goodProducible: 'технология производство',
         ruleLastHeld: 'выполнено завершено закончено',
         ruleActive: 'включено активно ждёт',
+        buttonPressed: 'нажатие нажимает нажал клик команда быстрый доступ выбор игрока',
+        questionAnswered: 'выбирает выбрал выбор вариант ответ диалог разговор решение вопрос',
       },
       results: {
         switchOnRule: 'включи включить запусти запустить',
@@ -1630,6 +1694,12 @@ export const rules = {
         addTributeGoods: 'дань цена',
         openTribute: 'оплата плата цена магазин дань',
         withdrawTribute: 'дань убрать',
+        showButton: 'клик команда быстрый доступ действие показать',
+        hideButton: 'клик команда быстрый доступ убрать скрыть',
+        lockButton: 'клик команда быстрый доступ заблокировать отключить неактивная серая',
+        unlockButton: 'клик команда быстрый доступ разблокировать включить активная',
+        askQuestion: 'спросить вопрос выбор варианты диалог разговор решение окно',
+        closeQuestion: 'закрыть вопрос выбор варианты диалог разговор решение окно отозвать отменить',
         addGoodsToGroup: 'награда дать здание',
         addGoodsToStock: 'награда дать товары ресурсы дерево склад',
         discoverHouseType: 'разблокировать технология открытие',
@@ -1667,6 +1737,8 @@ export const rules = {
   ending,
   slots,
   signals,
+  buttons,
+  questions,
   things,
   places,
   groups,

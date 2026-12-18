@@ -954,6 +954,154 @@
       },
       "maxItems": 4096
     },
+    "buttons": {
+      "minItems": 1,
+      "maxItems": 256,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/ButtonId"
+          },
+          "label": {
+            "$ref": "#/$defs/Label"
+          },
+          "text": {
+            "$ref": "#/$defs/TextId"
+          },
+          "hint": {
+            "$ref": "#/$defs/TextId"
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "sword", "shield", "bow", "helmet", "horn", "banner", "coins", "chest", "hammer", "axe",
+              "wheat", "scroll", "speech", "key", "potion", "rune", "skull", "heart", "star", "ship",
+              "house", "crown", "fire", "hourglass", "spear", "arrows", "torch", "tent", "tower",
+              "gate", "bridge", "cart", "anvil", "pickaxe", "shovel", "fish", "meat", "bread", "mug",
+              "barrel", "sack", "logs", "stones", "ingot", "gem", "ring", "amulet", "book", "map",
+              "compass", "pennant", "handshake", "eye", "bell", "drum", "harp", "mask", "feather",
+              "candle", "lantern", "tree", "mountain", "sun", "moon", "snowflake", "lightning",
+              "raven", "wolf", "horse", "dragon", "anchor", "boot", "door", "padlock", "rope",
+              "ladder", "well", "windmill", "jug", "stew", "apple", "cheese", "honey", "grapes",
+              "mushroom", "herbs", "flower", "leaf", "acorn", "egg", "hen", "sheep", "pig", "cow",
+              "bear", "deer", "gloves", "cloak", "belt", "chainmail", "warhammer", "dagger", "club",
+              "sling", "crossbow", "catapult", "ram", "quiver", "signpost", "milestone", "cookpot",
+              "wheel", "yarn", "tongs", "saw", "sickle", "net", "rod", "oar", "boat", "altar", "idol",
+              "staff", "mistletoe", "cauldron", "orb", "parchment", "bones", "cat", "dove", "owl",
+              "snake", "rain", "rainbow", "wave", "whirlwind", "question", "exclamation", "check",
+              "cross", "up", "down", "plus", "duel"
+            ]
+          },
+          "pinned": {
+            "type": "boolean",
+            "const": true
+          },
+          "once": {
+            "type": "boolean",
+            "const": true
+          },
+          "cooldownSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 86400
+          },
+          "shownAtStart": {
+            "type": "boolean",
+            "const": true
+          },
+          "cost": {
+            "minItems": 1,
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "good": {
+                  "$ref": "#/$defs/Label"
+                },
+                "amount": {
+                  "$ref": "#/$defs/Amount"
+                }
+              },
+              "required": ["good", "amount"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["id", "text", "icon"],
+        "additionalProperties": false
+      }
+    },
+    "questions": {
+      "minItems": 1,
+      "maxItems": 256,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/QuestionId"
+          },
+          "label": {
+            "$ref": "#/$defs/Label"
+          },
+          "title": {
+            "$ref": "#/$defs/TextId"
+          },
+          "text": {
+            "$ref": "#/$defs/TextId"
+          },
+          "picture": {
+            "$ref": "#/$defs/AssetId"
+          },
+          "answers": {
+            "minItems": 2,
+            "maxItems": 6,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "$ref": "#/$defs/TextId"
+                },
+                "icon": {
+                  "type": "string",
+                  "enum": [
+                    "sword", "shield", "bow", "helmet", "horn", "banner", "coins", "chest", "hammer",
+                    "axe", "wheat", "scroll", "speech", "key", "potion", "rune", "skull", "heart",
+                    "star", "ship", "house", "crown", "fire", "hourglass", "spear", "arrows", "torch",
+                    "tent", "tower", "gate", "bridge", "cart", "anvil", "pickaxe", "shovel", "fish",
+                    "meat", "bread", "mug", "barrel", "sack", "logs", "stones", "ingot", "gem",
+                    "ring", "amulet", "book", "map", "compass", "pennant", "handshake", "eye", "bell",
+                    "drum", "harp", "mask", "feather", "candle", "lantern", "tree", "mountain", "sun",
+                    "moon", "snowflake", "lightning", "raven", "wolf", "horse", "dragon", "anchor",
+                    "boot", "door", "padlock", "rope", "ladder", "well", "windmill", "jug", "stew",
+                    "apple", "cheese", "honey", "grapes", "mushroom", "herbs", "flower", "leaf",
+                    "acorn", "egg", "hen", "sheep", "pig", "cow", "bear", "deer", "gloves", "cloak",
+                    "belt", "chainmail", "warhammer", "dagger", "club", "sling", "crossbow",
+                    "catapult", "ram", "quiver", "signpost", "milestone", "cookpot", "wheel", "yarn",
+                    "tongs", "saw", "sickle", "net", "rod", "oar", "boat", "altar", "idol", "staff",
+                    "mistletoe", "cauldron", "orb", "parchment", "bones", "cat", "dove", "owl",
+                    "snake", "rain", "rainbow", "wave", "whirlwind", "question", "exclamation",
+                    "check", "cross", "up", "down", "plus", "duel"
+                  ]
+                }
+              },
+              "required": ["text"],
+              "additionalProperties": false
+            }
+          },
+          "computerAnswer": {
+            "$ref": "#/$defs/line.questionAnswer"
+          }
+        },
+        "required": ["id", "title", "answers"],
+        "additionalProperties": false,
+        "x-checks": ["names an answer for a computer seat that it does not offer"]
+      }
+    },
     "folders": {
       "minItems": 1,
       "type": "array",
@@ -3020,6 +3168,86 @@
                           }
                         },
                         "required": ["kind", "group", "healthPct"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "buttonPressed"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
+                          "button": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/ButtonId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.seat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "button", "seat"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "questionAnswered"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
+                          "question": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/QuestionId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "answer": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.questionAnswer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.seat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "question", "answer", "seat"],
                         "additionalProperties": false
                       }
                     ]
@@ -7400,6 +7628,202 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "showButton"
+                          },
+                          "button": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/ButtonId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.everySeat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "button", "seat"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "hideButton"
+                          },
+                          "button": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/ButtonId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.everySeat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "button", "seat"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "lockButton"
+                          },
+                          "button": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/ButtonId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.everySeat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "text": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.textOrNone"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "button", "seat", "text"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "unlockButton"
+                          },
+                          "button": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/ButtonId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.everySeat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "button", "seat"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "askQuestion"
+                          },
+                          "question": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/QuestionId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.everySeat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "question", "seat"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "closeQuestion"
+                          },
+                          "question": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/QuestionId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.everySeat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "question", "seat"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "placeChest"
                           },
                           "point": {
@@ -9509,6 +9933,10 @@
       "type": "string",
       "pattern": "^gb(?!12345$)[1-9][0-9]{0,8}$"
     },
+    "ButtonId": {
+      "type": "string",
+      "pattern": "^bt(0|[1-9][0-9]{0,8})$"
+    },
     "CampaignPair": {
       "type": "object",
       "properties": {
@@ -9897,6 +10325,10 @@
     "PointId": {
       "type": "string",
       "pattern": "^p(0|[1-9][0-9]{0,8})$"
+    },
+    "QuestionId": {
+      "type": "string",
+      "pattern": "^q(0|[1-9][0-9]{0,8})$"
     },
     "RuleId": {
       "type": "string",
@@ -10407,6 +10839,11 @@
           "const": "everywhere"
         }
       ]
+    },
+    "line.questionAnswer": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6
     },
     "line.removalObjects": {
       "type": "string",

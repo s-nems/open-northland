@@ -1,5 +1,7 @@
 import {
   Amount,
+  AssetId,
+  BUTTON_ICONS,
   ContentName,
   Count,
   FIGHT_EXPERIENCE_FULL,
@@ -12,6 +14,12 @@ import {
   type MapRelationFlag,
   type MapScript,
   MapWeatherRectangle,
+  MISSION_BUTTON_MAX_COOLDOWN_SECONDS,
+  MISSION_BUTTON_MAX_COST_GOODS,
+  MISSION_BUTTONS,
+  MISSION_QUESTION_MAX_ANSWERS,
+  MISSION_QUESTION_MIN_ANSWERS,
+  MISSION_QUESTIONS,
   OPTION_CHOICES,
   PLACED_SCALE_FULL_PCT,
   PLAYER_COLOR_NAMES,
@@ -29,6 +37,7 @@ import {
   AnimalGroupId,
   AreaId,
   BuildingGroupId,
+  ButtonId,
   CounterId,
   CounterRef,
   FolderId,
@@ -36,6 +45,7 @@ import {
   Label,
   PeopleGroupId,
   PointId,
+  QuestionId,
   RuleId,
   SharedCounterId,
   SignalId,
@@ -531,6 +541,49 @@ const Counter = z
  *  hands its value back as it ends. `start` is its value when the main map loads. */
 const SharedCounter = z.strictObject({ id: SharedCounterId, ...counterFields });
 
+/**
+ * A button a rule shows a seat ("Buttons"): its caption, the longer text its hover shows, its
+ * picture, whether it also stands on the main screen's shortcut row, whether a press takes it away
+ * from the seat that pressed, the seconds that seat waits before its next press, and whether every
+ * seat holds it shown before any rule ran, and the goods an answered press takes from the seat.
+ */
+const Button = z.strictObject({
+  id: ButtonId,
+  label: Label.optional(),
+  text: TextId,
+  hint: TextId.optional(),
+  icon: z.enum(BUTTON_ICONS),
+  pinned: flag,
+  once: flag,
+  cooldownSeconds: z.number().int().min(1).max(MISSION_BUTTON_MAX_COOLDOWN_SECONDS).optional(),
+  shownAtStart: flag,
+  cost: z.array(Goods).min(1).max(MISSION_BUTTON_MAX_COST_GOODS).optional(),
+});
+
+/** One answer a question offers: its words and, where it has one, a picture of the buttons'. */
+const QuestionAnswer = z.strictObject({
+  text: TextId,
+  icon: z.enum(BUTTON_ICONS).optional(),
+});
+/**
+ * A question a rule asks a seat ("Questions"): its heading, the longer text under it, the picture
+ * beside them, the answers the seat picks one of, and the answer, counted from 1, a computer seat picks.
+ */
+const Question = z
+  .strictObject({
+    id: QuestionId,
+    label: Label.optional(),
+    title: TextId,
+    text: TextId.optional(),
+    picture: AssetId.optional(),
+    answers: z.array(QuestionAnswer).min(MISSION_QUESTION_MIN_ANSWERS).max(MISSION_QUESTION_MAX_ANSWERS),
+    computerAnswer: z.number().int().min(1).max(MISSION_QUESTION_MAX_ANSWERS).optional(),
+  })
+  .refine(
+    (question) => question.computerAnswer === undefined || question.computerAnswer <= question.answers.length,
+    'names an answer for a computer seat that it does not offer',
+  );
+
 const Folder = z.strictObject({
   id: FolderId,
   label: Label.optional(),
@@ -570,6 +623,10 @@ export const ScriptShape = z.strictObject({
   counters: someOf(Counter),
   /** The counters every sub-map's rules read and write too; on the main script alone. */
   sharedCounters: someOf(SharedCounter),
+  /** The buttons a rule shows a seat and waits for a press of; absent for none. */
+  buttons: z.array(Button).min(1).max(MISSION_BUTTONS).optional(),
+  /** The questions a rule asks a seat and waits for an answer to; absent for none. */
+  questions: z.array(Question).min(1).max(MISSION_QUESTIONS).optional(),
   /** Rules in run order: the folders' rules one after another. */
   folders: z.array(Folder).min(1),
   computer: setOf(ComputerSeat, bySeat),
@@ -579,6 +636,9 @@ export const ScriptShape = z.strictObject({
 export const ScriptDocument = boundedLists(ScriptShape);
 export type ScriptDocument = z.infer<typeof ScriptDocument>;
 export type Folder = z.infer<typeof Folder>;
+export type Button = z.infer<typeof Button>;
+export type Question = z.infer<typeof Question>;
+export type QuestionAnswer = z.infer<typeof QuestionAnswer>;
 export type Counter = z.infer<typeof Counter>;
 export type CounterOption = z.infer<typeof CounterOption>;
 export type CounterValueName = z.infer<typeof CounterValueName>;

@@ -207,6 +207,10 @@ export interface RuleVocabulary {
     readonly animals: string;
     readonly rule: string;
     readonly tribute: string;
+    readonly button: string;
+    readonly question: string;
+    /** The words of the example question's answer the example names. */
+    readonly questionAnswer: string;
     readonly signal: string;
     readonly counter: string;
     readonly page: string;

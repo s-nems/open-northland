@@ -85,6 +85,10 @@ export interface LineScope {
   /** The signals and tributes, whose ids carry their slots. */
   readonly signals: ReadonlyMap<string, { readonly id: string }>;
   readonly tributes: ReadonlyMap<string, { readonly id: string }>;
+  /** Each button's place among the script's buttons. */
+  readonly buttons: ReadonlyMap<string, number>;
+  /** Each question's place among the script's questions. */
+  readonly questions: ReadonlyMap<string, number>;
   /** The map's sub-maps, in the order the lowered pairs number them from 1. */
   readonly subMaps: readonly string[];
   /** The map's recordings, in the order a line's recording lowers to its place among them
@@ -385,6 +389,16 @@ function lowerField(
     case 'text':
     case 'page':
       params[first] = idNumber(String(value));
+      return;
+    case 'button':
+      params[first] = named(scope.buttons, String(value), where);
+      return;
+    case 'question':
+      params[first] = named(scope.questions, String(value), where);
+      return;
+    case 'questionAnswer':
+      // The document counts answers from 1, the game by their place.
+      params[first] = Number(value) - 1;
       return;
     case 'tribute':
       params[first] = idNumber(named(scope.tributes, String(value), where).id);

@@ -106,6 +106,14 @@
       "subMaps.music": "standard"
     },
     "script": {
+      "buttons": "none",
+      "buttons.cooldownSeconds": "none",
+      "buttons.cost": "none",
+      "buttons.hint": "none",
+      "buttons.label": "none",
+      "buttons.once": "none",
+      "buttons.pinned": "none",
+      "buttons.shownAtStart": "none",
       "computer.civilians": {
         "value": {
           "target": 80
@@ -264,6 +272,7 @@
       "folders.rules.conditions[kind=buildingCountInArea].not": "none",
       "folders.rules.conditions[kind=buildingCount].not": "none",
       "folders.rules.conditions[kind=buildingOnLand].not": "none",
+      "folders.rules.conditions[kind=buttonPressed].not": "none",
       "folders.rules.conditions[kind=casualtyCount].not": "none",
       "folders.rules.conditions[kind=casualtyCount].since": {
         "value": "start"
@@ -307,6 +316,7 @@
       "folders.rules.conditions[kind=professionDiscovered].figure.tribe": "ownPeople",
       "folders.rules.conditions[kind=professionDiscovered].figure.weapon": "none",
       "folders.rules.conditions[kind=professionDiscovered].not": "none",
+      "folders.rules.conditions[kind=questionAnswered].not": "none",
       "folders.rules.conditions[kind=randomTimePassed].not": "none",
       "folders.rules.conditions[kind=ruleActive].not": "none",
       "folders.rules.conditions[kind=ruleHolds].not": "none",
@@ -363,6 +373,12 @@
       "places[kind=point].perSeat": "none",
       "places[kind=point].seatNodes": "none",
       "places[kind=square].label": "none",
+      "questions": "none",
+      "questions.answers.icon": "none",
+      "questions.computerAnswer": "none",
+      "questions.label": "none",
+      "questions.picture": "none",
+      "questions.text": "none",
       "seats.name": "none",
       "seats.neverDies": "none",
       "seats.shortName": "none",
@@ -534,8 +550,10 @@
       "allowProfession": ["seat: seat", "figure: figure"],
       "applyEffectInArea": ["seat: everySeat", "area: area", "effect: effect", "amountPct: effectShare"],
       "applyEffectToPeople": ["people: people", "effect: effect", "amountPct: effectShare"],
+      "askQuestion": ["question: question", "seat: everySeat"],
       "clearHighlights": ["seat: everySeat"],
       "clearInfoLine": ["seat: everySeat", "infoLine: infoLine"],
+      "closeQuestion": ["question: question", "seat: everySeat"],
       "damageBuildingsInArea": [
         "seat: seat", "area: area", "amount: count", "except: buildingsOrNone",
         "unit: hitpointUnit = \"points\""
@@ -562,9 +580,11 @@
         "seat: everySeat", "area: area", "amount: atLeastOne", "unit: hitpointUnit",
         "beyondFull: flag"
       ],
+      "hideButton": ["button: button", "seat: everySeat"],
       "highlightBuilding": ["seat: everySeat", "houseType: houseType", "text: textOrNone"],
       "highlightControl": ["seat: everySeat", "control: uiControl", "text: textOrNone"],
       "highlightPeople": ["seat: everySeat", "people: people", "text: textOrNone"],
+      "lockButton": ["button: button", "seat: everySeat", "text: textOrNone"],
       "loseMatch": ["seat: seat"],
       "moveCamera": ["point: point"],
       "movePlace": ["place: movedPlace", "group: namedGroup"],
@@ -621,6 +641,7 @@
       "setStorySign": ["point: point", "placed: flag"],
       "setVehicleHitpoints": ["vehicles: vehicles", "value: count", "unit: hitpointUnit"],
       "setWeather": ["square: square", "weather: weather", "density: density"],
+      "showButton": ["button: button", "seat: everySeat"],
       "showInfoAnimalCountInArea": [
         "seat: everySeat", "infoLine: infoLine", "text: text", "species: tribe", "area: area",
         "secondNumber: integer", "countedSeat: countedSeat = \"own\""
@@ -680,6 +701,7 @@
       "transferEverythingInArea": ["from: seat", "to: seat", "area: area"],
       "transferGroup": ["group: group", "to: seat"],
       "travelToMap": ["map: map"],
+      "unlockButton": ["button: button", "seat: everySeat"],
       "unlockMap": ["map: separateMap"],
       "winMatch": ["seat: seat"],
       "withdrawTribute": ["tribute: tribute"]
@@ -692,6 +714,7 @@
       "buildingCount": ["seat: seat", "houseType: houseType", "count: atLeastOne", "into: newBuildingsOrKeep"],
       "buildingCountInArea": ["seat: seat", "houseType: houseType", "count: count", "area: area"],
       "buildingOnLand": ["seat: seat", "point: point", "houseType: houseType"],
+      "buttonPressed": ["button: button", "seat: seat"],
       "casualtyCount": ["seat: seat", "count: count", "tally: casualtyTally", "since: casualtySince = \"start\""],
       "chance": ["chancePct: chance"],
       "chestInArea": ["area: area"],
@@ -719,6 +742,7 @@
       "personCount": ["seat: seat", "identity: identity", "count: atLeastOne", "into: newPeopleOrKeep"],
       "pointRevealed": ["seat: seat", "point: point"],
       "professionDiscovered": ["seat: seat", "figure: figure"],
+      "questionAnswered": ["question: question", "answer: questionAnswer", "seat: seat"],
       "randomTimePassed": ["seconds: seconds"],
       "ruleActive": ["rule: rule"],
       "ruleHolds": ["rule: rule"],

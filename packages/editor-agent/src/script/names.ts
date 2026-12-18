@@ -41,12 +41,21 @@ export function agentNames(
   const places = byId(script.places);
   const groups = byId(script.groups);
   const tributes = byId(script.tributes);
+  const buttons = byId(script.buttons ?? []);
+  const questions = byId(script.questions ?? []);
   const signals = byId(script.signals);
   const counters = byId(countersInReach(script, map.main.script));
   const pages = byId(briefing.pages);
   const titles = byId(subMaps);
   const slotted = (found: { readonly id: string; readonly label?: string | undefined } | undefined) =>
     found === undefined ? undefined : { label: found.label, number: idNumber(found.id) };
+  /** Text `id` on one line, marked with its language where it is not the map's main one. */
+  const lineText = (id: string): string | undefined => {
+    const text = readText(texts.texts[id as TextId], language);
+    if (text === undefined) return undefined;
+    const words = oneLine(text.words, SENTENCE_TEXT_CHARS);
+    return text.language === language ? words : `[${text.language}] ${words}`;
+  };
   return {
     seatName: () => undefined,
     seatTribe: (seat) => script.seats.find((entry) => entry.seat === seat)?.tribe,
@@ -66,15 +75,17 @@ export function agentNames(
       return found === undefined || label === undefined ? undefined : { label, number: found.run + 1 };
     },
     tribute: (id) => slotted(tributes.get(id)),
+    button: (id) => slotted(buttons.get(id)),
+    question(id) {
+      const found = questions.get(id);
+      const numbered = slotted(found);
+      if (found === undefined || numbered === undefined) return undefined;
+      return { ...numbered, answers: found.answers.map((answer) => lineText(answer.text)) };
+    },
     signal: (id) => slotted(signals.get(id)),
     counter: (id) => slotted(counters.get(id)),
     page: (id) => pages.get(id)?.label,
     subMap: (id) => readText(titles.get(id)?.title, language)?.words,
-    text(id) {
-      const text = readText(texts.texts[id as TextId], language);
-      if (text === undefined) return undefined;
-      const words = oneLine(text.words, SENTENCE_TEXT_CHARS);
-      return text.language === language ? words : `[${text.language}] ${words}`;
-    },
+    text: lineText,
   };
 }

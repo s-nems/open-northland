@@ -66,6 +66,7 @@ import { changedByStep, changedFolder } from './opened/travel.js';
 import { createRecipePanel, madeText } from './recipes/panel.js';
 import type { RecipeId } from './recipes/view.js';
 import { ruleRefusalText } from './refusal.js';
+import type { QuestionFiles } from './signals/question-form.js';
 import { createThingTabs, RULES_TABS, type RulesTab } from './thing-tabs.js';
 import './rules.css';
 import type { HousePicture } from '../objects/picker/kind-picker.js';
@@ -115,6 +116,8 @@ export interface RulesStageDeps {
   readonly sounds: GameSoundPlayer;
   /** Plays a film of the map in a window, which a film slot's list offers. */
   readonly filmPreview: FilmPreview;
+  /** The map's files, which a question's picture is one of; read once a question's form shows. */
+  readonly files: () => QuestionFiles;
   /** Paints the picture of a building's look, which a building slot's list shows. */
   readonly housePicture: HousePicture;
   /** The Gracze stage's plan editor, which „Przebieg” holds in its pane to edit a plan there. */
@@ -156,6 +159,9 @@ export interface RulesStage {
   flowCoversMap(): boolean;
   /** Open group `id` of the main map in „Grupy”, the keyboard in its form; any other id is left alone. */
   openGroup(id: string): void;
+  /** Open place, group, button or question `id` of the map shown in its tab, a button or a question in
+   *  its part of „Akcje”, the keyboard in its form; any other id is left alone. */
+  openThing(id: string): void;
   /** The rule open on the Reguły tab; null while another tab shows or no rule is open. */
   openedRule(): RuleId | null;
   /** A click on the map at node `(hx, hy)`: while „Przebieg” is open, a place's mark there narrows it to
@@ -354,6 +360,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     tributes: signals.tributes,
     signals: signals.signals,
     counters: signals.counters,
+    actions: words.rules.buttons.tab,
   };
   const tabs = createTabRow(RULES_TABS, tabNames, list.tabsLabel, (next) => {
     tab = next;
@@ -403,6 +410,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     showUsers,
     folder: () => listPanel.openFolder()?.id,
     folderName: (folder, at) => listPanel.folderName(folder.label, at),
+    files: deps.files,
   });
   // How the match ends belongs to the main map; a sub-map's stage says so in its place.
   const ending =
@@ -650,6 +658,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       tributes: current.tributes.length,
       signals: current.signals.length,
       counters: reading.counters().length,
+      actions: (current.buttons?.length ?? 0) + (current.questions?.length ?? 0),
     });
     setHidden(listPanel.element, tab !== 'rules');
     // In „Przebieg”'s pane the open rule's form shows whatever tab the panel shows.
@@ -781,6 +790,9 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     openRecipe: (recipe) => showRecipes(recipe),
     travelled: () => flowWindow.keepKeyboard(travelled),
     openGroup: (id) => things.groups.open(id),
+    openThing(id) {
+      things.openThing(id);
+    },
     placeClicked(hx, hy) {
       const place = marks.placeAt(hx, hy);
       return place !== null && flowWindow.filterPlace(place.id);

@@ -1308,6 +1308,22 @@ export const ruGame = {
       remove: 'Удалить перевозку',
       removeLabel: 'Удалить перевозку: {good}',
     },
+    mapButtons: {
+      cost: 'Цена: {cost}',
+      short: 'У вас: {have}',
+      tab: 'Действия',
+      label: 'Действия карты',
+      open: 'Показать действия',
+      fold: 'Свернуть действия',
+      locked: 'Заблокировано',
+      wait: 'Готово через {time}',
+      key: 'Клавиша: {key}',
+    },
+    mapQuestions: {
+      later: 'Решить позже',
+      pending: 'Решение',
+      pendingLabel: 'Ожидающие решения: {count}',
+    },
     missionBook: {
       progress: 'Прогресс',
       progressCounters: 'Счётчики: {count}',

@@ -1,5 +1,8 @@
 import {
+  closeSeatQuestion,
   createMissionState,
+  everyOpenQuestion,
+  isMachinePlayer,
   MISSION_LOAD_CLOCK,
   type MissionRecord,
   missionClock,
@@ -18,6 +21,7 @@ import { expireTimedBehaviour } from './results/behaviour.js';
 import { releaseForeignOccupants } from './results/handed-houses.js';
 import { settleLandscapePass } from './results/landscape.js';
 import type { MissionScript } from './script.js';
+import { type SeatAct, waitingMissions } from './waiting.js';
 
 /**
  * The script clock period between two evaluation passes, 3 seconds at 12 ticks per second. Original
@@ -51,6 +55,7 @@ export const missionSystem: System = (world, ctx) => {
   if (!loadPass && clock % MISSION_EVALUATION_TICKS !== 0) return;
   // Before the check below: a timed behaviour runs out on a finished map too.
   expireTimedBehaviour(world, clock);
+  answerForMachines(world, ctx, script);
   // A script with nothing active has no pass to run, and taking the write seam anyway would dirty the
   // world - and every cache derived from it - every three seconds for the rest of a finished map.
   if (!missionRecords(world).some((record) => record.active)) return;
@@ -58,6 +63,48 @@ export const missionSystem: System = (world, ctx) => {
     runPass(world, ctx, script, { records, counters, movedPlaces }, clock);
   });
 };
+
+/**
+ * The pass a seat's act calls for, at once instead of with the clock: it visits, in index order, only
+ * the active missions that hold a goal of this act ({@link waitingMissions}), so no other mission is
+ * judged, or draws, off its beat. Nothing runs before the script loaded. True where a mission fired.
+ */
+export function runActPass(world: World, ctx: SystemContext, script: MissionScript, act: SeatAct): boolean {
+  if (!missionStateExists(world)) return false;
+  const waiting = waitingMissions(script, act);
+  if (!waiting.some((index) => missionRecords(world)[index]?.active === true)) return false;
+  const clock = missionClock(world, ctx.tick);
+  let fired = false;
+  writeMissionState(world, (records, counters, movedPlaces) => {
+    fired = runPass(world, ctx, script, { records, counters, movedPlaces }, clock, { act, waiting });
+  });
+  return fired;
+}
+
+/** A seat's answer to a question it has open: the question closes and the missions that wait for
+ *  this answer are judged at once. A question the seat does not have open takes no answer. */
+export function takeAnswer(
+  world: World,
+  ctx: SystemContext,
+  script: MissionScript,
+  answer: Extract<SeatAct, { kind: 'answer' }>,
+): void {
+  if (!closeSeatQuestion(world, answer.question, answer.player)) return;
+  ctx.events.emit({ kind: 'missionQuestions', seat: answer.player });
+  runActPass(world, ctx, script, answer);
+}
+
+/** A computer seat answers each question it has open with the answer the question names for it; a
+ *  question that names none stays open. */
+function answerForMachines(world: World, ctx: SystemContext, script: MissionScript): void {
+  for (const { player, questions } of everyOpenQuestion(world)) {
+    if (!isMachinePlayer(world, player)) continue;
+    for (const question of questions) {
+      const answer = script.questions?.[question]?.computerAnswer;
+      if (answer !== undefined) takeAnswer(world, ctx, script, { kind: 'answer', question, answer, player });
+    }
+  }
+}
 
 function loadMissionState(world: World, script: MissionScript, tick: number): void {
   const given = missionCounterStarts(world);
@@ -83,7 +130,7 @@ function loadMissionState(world: World, script: MissionScript, tick: number): vo
 /**
  * One pass in index order. A mission activated by an earlier mission's results is visited later in
  * this same pass, exactly as the original's single forward walk does, unless a result halted the
- * pass, after which the rest wait for the next one.
+ * pass, after which the rest wait for the next one. A pass for a seat's act visits its waiting missions alone.
  */
 function runPass(
   world: World,
@@ -91,7 +138,8 @@ function runPass(
   script: MissionScript,
   { records, counters, movedPlaces }: Pick<MissionPass, 'records' | 'counters' | 'movedPlaces'>,
   clock: number,
-): void {
+  answered?: { readonly act: SeatAct; readonly waiting: readonly number[] },
+): boolean {
   const pass: MissionPass = {
     world,
     ctx,
@@ -104,14 +152,25 @@ function runPass(
     reportFailed: (mission, opcode) => report(world, ctx, 'missionResultFailed', mission, opcode),
     checking: new Set(),
     halted: false,
+    ...(answered === undefined ? {} : { act: answered.act }),
   };
-  for (let index = 0; index < records.length && !pass.halted; index++) {
-    if (records[index]?.active === true) checkMission(pass, index, true);
+  let fired = false;
+  if (answered === undefined) {
+    for (let index = 0; index < records.length && !pass.halted; index++) {
+      if (records[index]?.active === true && checkMission(pass, index, true) === true) fired = true;
+    }
+  } else {
+    // An act is never state, so a page or a film one of its rules shows holds back none of the others:
+    // a rule left for the next beat would never hear of the act.
+    for (const index of answered.waiting) {
+      if (records[index]?.active === true && checkMission(pass, index, true) === true) fired = true;
+    }
   }
   releaseForeignOccupants(pass);
   settleLandscapePass(pass);
   if (pass.subMission !== undefined)
     ctx.events.emit({ kind: 'missionSubMission', transition: pass.subMission });
+  return fired;
 }
 
 function report(

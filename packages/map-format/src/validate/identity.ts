@@ -146,6 +146,8 @@ export function identityRefusals(map: MapDocuments, scopes: readonly ValidatedSc
     id(at, ['signals'], script.signals);
     id(at, ['tributes'], script.tributes);
     id(at, ['counters'], script.counters ?? []);
+    id(at, ['buttons'], script.buttons ?? []);
+    id(at, ['questions'], script.questions ?? []);
     if (subMap === null) id(at, ['sharedCounters'], script.sharedCounters ?? []);
     else if (script.sharedCounters !== undefined)
       refusals.push(refusal('identity.sharedOffMain', at, ['sharedCounters'], {}));

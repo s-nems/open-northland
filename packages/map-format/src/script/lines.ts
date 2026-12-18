@@ -19,6 +19,7 @@ import {
   MISSION_GUI_MARKERS,
   MISSION_INFO_LINES,
   MISSION_PARAMS,
+  MISSION_QUESTION_MAX_ANSWERS,
   MISSION_RESULTS,
   MISSION_WEATHER_DENSITY_SCALE,
   type MissionGoalName,
@@ -41,11 +42,13 @@ import {
 import { z } from 'zod';
 import {
   AreaId,
+  ButtonId,
   CampaignPair,
   CounterRef,
   GroupId,
   PageId,
   PointId,
+  QuestionId,
   RuleId,
   SignalId,
   SquareId,
@@ -248,6 +251,10 @@ export const LINE_VALUES = {
   textOrNone: z.union([TextId, z.literal('none')]),
   page: PageId,
   tribute: TributeId,
+  button: ButtonId,
+  question: QuestionId,
+  /** An answer to a question by its place among the question's answers, counted from 1. */
+  questionAnswer: z.number().int().min(1).max(MISSION_QUESTION_MAX_ANSWERS),
   signal: SignalId,
   /** A sub-map of this map, or a separate map. */
   map: z.union([SubMapId, CampaignPair]),
@@ -362,7 +369,7 @@ export const LINE_CHOICES = {
 type GroupKind = Group['kind'];
 
 /** What a field names by id, by the value it holds: a place, a group of a kind or of the kinds its
- *  field takes (`group`), or a rule, counter, text, page, tribute, signal or sub-map. A list of rules
+ *  field takes (`group`), or a rule, counter, text, page, tribute, button, signal or sub-map. A list of rules
  *  names each of its rules. */
 export type LineTarget =
   | 'place'
@@ -373,6 +380,8 @@ export type LineTarget =
   | 'text'
   | 'page'
   | 'tribute'
+  | 'button'
+  | 'question'
   | 'signal'
   | 'subMap';
 
@@ -406,6 +415,8 @@ export const LINE_TARGETS: Readonly<Partial<Record<LineValue, LineTarget>>> = {
   textOrNone: 'text',
   page: 'page',
   tribute: 'tribute',
+  button: 'button',
+  question: 'question',
   signal: 'signal',
   map: 'subMap',
 };
@@ -742,6 +753,8 @@ interface AddedField extends OwnField {
 }
 
 const COUNTER = { field: 'counter', value: 'counter', into: 'counter' } as const;
+const BUTTON = { field: 'button', value: 'button', into: 'button' } as const;
+const QUESTION = { field: 'question', value: 'question', into: 'question' } as const;
 const HEALTH_SHARE = { field: 'healthPct', value: 'healthShare', into: 'healthPct' } as const;
 const OWN_EVERY_SEAT = { field: 'seat', value: 'everySeat', into: 'player' } as const;
 /** Whose units a counting info line counts; its reader's own lowers as nothing. */
@@ -773,6 +786,12 @@ const OWN_GOAL_FIELDS = {
   HumansHealthAtMost: [{ field: 'group', value: 'people', into: 'humanId' }, HEALTH_SHARE],
   VehiclesHealthAtMost: [{ field: 'group', value: 'vehicles', into: 'vehicleId' }, HEALTH_SHARE],
   HousesHealthAtMost: [{ field: 'group', value: 'buildings', into: 'objectId' }, HEALTH_SHARE],
+  ButtonPressed: [BUTTON, { field: 'seat', value: 'seat', into: 'player' }],
+  QuestionAnswered: [
+    QUESTION,
+    { field: 'answer', value: 'questionAnswer', into: 'answer' },
+    { field: 'seat', value: 'seat', into: 'player' },
+  ],
 } as const satisfies Readonly<
   Record<Exclude<MissionGoalName, NameOf<typeof MISSION_GOALS>>, readonly OwnField[]>
 >;
@@ -904,6 +923,13 @@ const OWN_RESULT_FIELDS = {
     OWN_AREA,
     { field: 'seconds', value: 'seconds', into: 'seconds' },
   ],
+  ShowButton: [BUTTON, OWN_EVERY_SEAT],
+  HideButton: [BUTTON, OWN_EVERY_SEAT],
+  /** The reason the locked button gives in its hover, or none. */
+  LockButton: [BUTTON, OWN_EVERY_SEAT, { field: 'text', value: 'textOrNone', into: 'stringId' }],
+  UnlockButton: [BUTTON, OWN_EVERY_SEAT],
+  AskQuestion: [QUESTION, OWN_EVERY_SEAT],
+  CloseQuestion: [QUESTION, OWN_EVERY_SEAT],
 } as const satisfies Readonly<
   Record<Exclude<MissionResultName, NameOf<typeof MISSION_RESULTS>>, readonly OwnField[]>
 >;
@@ -1722,6 +1748,15 @@ export const ActionLine = lineSchema(RESULT_FIELDS) as unknown as z.ZodType<Acti
 export function holdsTime(conditions: readonly ConditionLine[]): boolean {
   return conditions.some(
     (line) => line.not !== true && GOAL_FIELDS[line.kind].some((field) => field.value === TIME),
+  );
+}
+
+/** Whether a condition among `conditions` waits for a seat's press of a button or answer to a question,
+ *  which holds in the judging of that act alone ("Rule semantics" 36 and 37); a negated one waits for
+ *  none. */
+export function holdsPress(conditions: readonly ConditionLine[]): boolean {
+  return conditions.some(
+    (line) => (line.kind === 'buttonPressed' || line.kind === 'questionAnswered') && line.not !== true,
   );
 }
 

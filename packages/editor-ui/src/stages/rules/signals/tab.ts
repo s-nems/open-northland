@@ -3,7 +3,6 @@ import { signalWaitUsers } from '@open-northland/editor/players';
 import {
   type AnyCounter,
   addCounter,
-  addRuleWith,
   addSignal,
   addTribute,
   addTributeOpening,
@@ -63,6 +62,7 @@ import { ruleRefusalText } from '../refusal.js';
 import { createThingTab, listChange, type ThingEdits, type ThingTab } from '../things/tab.js';
 import { createCounterForm } from './counter-form.js';
 import { createElsewhereUses } from './elsewhere.js';
+import { addLinedRule as addRule } from './lined-rule.js';
 import { createSignalForm } from './signal-form.js';
 import { createTributeForm } from './tribute-form.js';
 import './signals.css';
@@ -407,20 +407,9 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
       return edit.rule;
     }
 
-    /** A new rule at the end of the folder a new rule goes into, named `label` where a rule can carry
-     *  it, holding `line` alone; opened on the Reguły tab with the keyboard on that line. */
+    /** A new rule holding `line` alone, opened on the Reguły tab on that line. */
     function addLinedRule(label: string, line: ListedLine, step: LinedRuleStep): void {
-      const current = script();
-      const folder = current.folders.find((each) => each.id === deps.folder()) ?? current.folders.at(-1);
-      if (folder === undefined) return;
-      const named = Label.safeParse(label).success ? label : undefined;
-      const edit = addRuleWith(current, { folder: folder.id, at: folder.rules.length }, named, line, step);
-      if (edit.rule === null) {
-        deps.toast(ruleRefusalText(words, edit.refused ?? 'noFreeId'));
-        return;
-      }
-      deps.commit(edit);
-      deps.openLine({ rule: edit.rule, list: line.list, index: 0, skipped: false });
+      addRule({ ...deps, script }, label, line, step);
     }
 
     /** A new thing of the tab's kind under the first „Trybut n” no other has. */

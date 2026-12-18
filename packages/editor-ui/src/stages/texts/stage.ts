@@ -26,6 +26,7 @@ import {
   type GroupId,
   MapId,
   type PageId,
+  type QuestionId,
   type RuleId,
   type TextId,
 } from '@open-northland/map-format';
@@ -42,7 +43,7 @@ import { typedMapName } from '../../shell/map-text.js';
 import type { UploadConverter } from '../../uploads/convert.js';
 import type { FilmJobs } from '../../uploads/film/jobs.js';
 import type { RecipeId } from '../rules/recipes/view.js';
-import { createFilesPanel } from './files/panel.js';
+import { createFilesPanel, type PageFiles } from './files/panel.js';
 import type { RoomSize } from './files/room-size.js';
 import { openKindDialog } from './kind-dialog.js';
 import { createLanguages } from './languages/languages.js';
@@ -87,6 +88,9 @@ export interface TextsStageDeps {
   readonly openRule: (rule: RuleId, from: RuleOpening) => void;
   /** Show the main map or sub-map `subMap` in place of the one shown, open on its rule `rule`. */
   readonly openRuleIn: (subMap: SubMapId | null, rule: RuleId) => void;
+  /** Show the main map or sub-map `subMap` in place of the one shown, Reguły open on its question
+   *  `question`. */
+  readonly openQuestionIn: (subMap: SubMapId | null, question: QuestionId) => void;
   /** Move the view to `nodes` of the main map or sub-map `subMap`, showing that map first. */
   readonly showNodes: (
     subMap: SubMapId | null,
@@ -133,6 +137,8 @@ export interface RuleOpening {
 /** The Teksty i pliki stage. */
 export interface TextsStage {
   readonly element: HTMLElement;
+  /** The map's files as a slot of another stage takes them: a question's picture in Reguły. */
+  readonly files: PageFiles;
   /** The stage's popover or dialog that is open, which takes the keys. */
   openPopover(): { close(): void } | undefined;
   /** Back from a place „Gdzie” led to: the keyboard returns to the cell it left. */
@@ -253,6 +259,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
       if (tab === 'pages') pages.refused(place);
     },
     openRule: (subMap, rule) => deps.openRuleIn(subMap, rule),
+    openQuestion: (subMap, question) => deps.openQuestionIn(subMap, question),
     openPage(use) {
       tab = 'pages';
       render();
@@ -557,6 +564,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
 
   return {
     element: root,
+    files: files.pages,
     openPopover() {
       return dialog ?? languages.dialog() ?? pages.dialog() ?? files.dialog ?? languages.openPopover();
     },

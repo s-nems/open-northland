@@ -1,0 +1,76 @@
+import type { EditorMessages } from '../eng/index.js';
+import { plural } from '../plural.js';
+
+export const questions = {
+  part: 'Wybory',
+  none: 'Mapa nie ma jeszcze wyborów.',
+  add: {
+    name: 'Wybór',
+    hint: 'Pytanie, które reguła zadaje graczowi w oknie; opcja, którą wybierze, uruchamia czekające na nią reguły.',
+  },
+  name: 'Nazwa wyboru',
+  lead: 'Wybór to pytanie, które mapa zadaje graczowi: reguła o niego pyta, gra otwiera okno z tytułem, tekstem i opcjami, a okno czeka, aż gracz którąś wybierze. Każda opcja uruchamia reguły, które na nią czekają.',
+  about: 'Nazwę widzi tylko autor; bez niej edytor pokazuje tytuł. Gra zna ten wybór jako nr {slot}.',
+  title: 'Tytuł ({language})',
+  titleNote: 'Nagłówek okna. Tłumaczenia dodaje się w etapie Teksty i pliki.',
+  titleKept: 'Wybór zawsze ma tytuł: wyczyszczony zostaje przy dawnych słowach.',
+  text: 'Tekst ({language})',
+  textNote:
+    'Dłuższy tekst pod tytułem, na przykład to, co mówi postać. Może zostać pusty. Enter zaczyna nową linię; **słowa** są pogrubione, a *słowa* pisane kursywą.',
+  textNone: 'brak',
+  picture: 'Obrazek rozmówcy',
+  pictureNote: 'Pokazuje się obok tekstu wyboru, na przykład portret postaci, która mówi.',
+  answers: 'Opcje',
+  answersNote:
+    'Gracz wybiera jedną z opcji, których jest od {min} do {max}. Reguła czeka na opcję po jej numerze, więc po usunięciu jednej dalsze przesuwają się w górę, a reguły idą za nimi.',
+  answer: 'Opcja {number} ({language})',
+  answerKept: 'Opcja zawsze ma słowa: wyczyszczona zostaje przy dawnych.',
+  answerIcon: 'Obrazek opcji {number}',
+  noIcon: 'Bez obrazka',
+  removeAnswer: 'Usuń opcję {number}',
+  addAnswer: 'Dodaj opcję',
+  answerProposed: 'Opcja {number}',
+  answersFull: 'Wybór ma najwyżej tyle opcji: {count}.',
+  answersFew: 'Wybór ma co najmniej {count} opcje.',
+  answerDeleting: {
+    title: 'Usunąć opcję {number}?',
+    confirm: 'Usuń opcję',
+    deleted: 'Usunięto opcję {number}.',
+    lines: plural(
+      'Czeka na nią {count} linia reguł.',
+      'Czekają na nią {count} linie reguł.',
+      'Czeka na nią {count} linii reguł.',
+    ),
+  },
+  computer: 'Komputer wybiera',
+  computerNote:
+    'Gracz komputerowy wybiera tę opcję, gdy tylko reguła go zapyta. Bez niej wybór zostaje dla niego otwarty.',
+  computerNone: 'nic (wybór zostaje otwarty)',
+  computerAnswer: 'opcja {number}: {text}',
+  usedBy: 'Używają go reguły',
+  roles: {
+    asks: 'Pytają o niego',
+    closes: 'Zamykają go',
+    answered: 'Czekają na wybór',
+  },
+  unasked: 'Żadna reguła nie pyta o ten wybór, więc żaden gracz go nie zobaczy.',
+  addAsking: 'Dodaj regułę, która o niego pyta',
+  askingRuleName: 'Zapytaj o wybór {name}',
+  unanswered: 'Żadna reguła nie czeka na opcję {number}, więc jej wybranie niczego nie zmienia.',
+  addAnswered: 'Dodaj regułę czekającą na opcję {number}',
+  answeredRuleName: 'Po wybraniu opcji {number} wyboru {name}',
+  proposed: 'Wybór {number}',
+  full: 'Mapa ma już tyle wyborów, ile może mieć: {count}.',
+  detail: 'nr {slot} · {answers}',
+  answerCount: plural('{count} opcja', '{count} opcje', '{count} opcji'),
+  deleting: {
+    title: 'Usunąć wybór {name}?',
+    confirm: 'Usuń wybór',
+    deleted: 'Usunięto wybór {name}.',
+    lines: plural(
+      'Używa go {count} linia reguł.',
+      'Używają go {count} linie reguł.',
+      'Używa go {count} linii reguł.',
+    ),
+  },
+} as const satisfies EditorMessages['rules']['questions'];

@@ -1,4 +1,4 @@
-import type { ScriptEdit, SlotLine } from '@open-northland/editor/rules';
+import type { ScriptEdit, SlotLine, TextScriptEdit } from '@open-northland/editor/rules';
 import type { NewPage } from '@open-northland/editor/texts';
 import type { RuleId } from '@open-northland/map-format';
 import type { LineList } from './lines.js';
@@ -36,8 +36,8 @@ export interface SlotEditing {
   /** What the slot's field holds. */
   readonly value: unknown;
   /** Write `values` into the line as one undo step; `made` is the edit that made a new thing it names,
-   *  whose step names the whole. */
-  put(values: Readonly<Record<string, unknown>>, made?: ScriptEdit): void;
+   *  with the texts that thing wrote, whose step names the whole. */
+  put(values: Readonly<Record<string, unknown>>, made?: ScriptEdit | TextScriptEdit): void;
   /** Write page `made` into the slot as one undo step with the page and its texts, named as the page's
    *  step is; the keyboard goes where the author goes next. Whether it wrote: not once the slot's line
    *  went. */

@@ -237,10 +237,11 @@ const sameKind = (row: { readonly kind: string }, other: { readonly kind: string
 const anyRow = (): boolean => true;
 
 /**
- * Place, group, tribute, signal or counter `id` named `label`; an empty label leaves it unnamed. A name
- * another of its kind has already is refused (a place or a group among those of its own kind, a
- * tribute among the tributes, a signal among the signals, a counter among the counters), as the dialog
- * that names a new one refuses it, and the script stays as it was.
+ * Place, group, tribute, signal, counter, button or question `id` named `label`; an empty label leaves it
+ * unnamed. A name another of its kind has already is refused (a place or a group among those of its own
+ * kind, a tribute among the tributes, a signal among the signals, a counter among the counters, a button
+ * among the buttons, a question among the questions), as the dialog that names a new one refuses it, and the
+ * script stays as it was.
  */
 export function setThingLabel(
   script: ScriptDocument,
@@ -249,6 +250,8 @@ export function setThingLabel(
 ): ScriptEdit & { readonly refused: LabelRefusal | null } {
   const counters = script.counters ?? [];
   const shared = script.sharedCounters ?? [];
+  const buttons = script.buttons ?? [];
+  const questions = script.questions ?? [];
   const lists = [
     ['places', 'placeLabel', script.places, renamed(script.places, id, label, sameKind)],
     ['groups', 'groupLabel', script.groups, renamed(script.groups, id, label, sameKind)],
@@ -256,6 +259,8 @@ export function setThingLabel(
     ['signals', 'signalLabel', script.signals, renamed(script.signals, id, label, anyRow)],
     ['counters', 'counterLabel', counters, renamed(counters, id, label, anyRow)],
     ['sharedCounters', 'counterLabel', shared, renamed(shared, id, label, anyRow)],
+    ['buttons', 'buttonLabel', buttons, renamed(buttons, id, label, anyRow)],
+    ['questions', 'questionLabel', questions, renamed(questions, id, label, anyRow)],
   ] as const;
   for (const [list, step, before, rows] of lists) {
     if (rows === null) continue;
@@ -263,5 +268,7 @@ export function setThingLabel(
     const next = rows === before ? script : { ...script, [list]: rows };
     return { ...edit(script, next, step), refused: null };
   }
-  throw new Error(`rules: the script has no place, group, tribute, signal or counter ${id}`);
+  throw new Error(
+    `rules: the script has no place, group, tribute, signal, counter, button or question ${id}`,
+  );
 }

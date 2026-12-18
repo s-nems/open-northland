@@ -22,18 +22,24 @@ const POINT = { id: 'p1', kind: 'point', hx: 1, hy: 1 };
 const AREA = { id: 'a2', kind: 'area', hx: 1, hy: 1, range: 2 };
 
 describe('map warnings', () => {
-  it('warns of a repeating rule without a time condition', () => {
+  it('warns of a repeating rule without a time condition or a press to wait for', () => {
     const waits = { kind: 'timePassed', seconds: 60 };
     const sometimes = { kind: 'randomTimePassed', seconds: 60 };
     const sees = { kind: 'seatDefeated', seat: 0 };
+    // A press paces its rule: it holds in the judging of that press alone.
+    const pressed = { kind: 'buttonPressed', button: 'bt1', seat: 0 };
     const rules = [
       rule('r1', [sees], [], { repeat: true }),
       rule('r2', [sees, waits], [], { repeat: true }),
       rule('r3', [sometimes], [], { repeat: true }),
       rule('r4', [sees], []),
+      rule('r5', [pressed], [], { repeat: true }),
+      rule('r6', [{ ...pressed, not: true }], [], { repeat: true }),
     ];
-    expect(warningsOf(draft({ script: scriptWithRules(rules) }))).toEqual([
+    const buttons = [{ id: 'bt1', text: 't1', icon: 'horn' }];
+    expect(warningsOf(draft({ script: scriptWithRules(rules, { buttons }) }))).toEqual([
       'script.repeatWithoutTime @ script folders.0.rules.0',
+      'script.repeatWithoutTime @ script folders.0.rules.5',
     ]);
   });
 

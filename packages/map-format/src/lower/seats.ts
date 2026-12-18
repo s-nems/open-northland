@@ -137,6 +137,14 @@ export function seatScopes(
   const tributes = byId(document.tributes, 'tributes');
   const ownedTribute = ownedTributes(document.tributes, seats);
 
+  // A button is one for every seat: each seat holds it on its own in the game.
+  const buttons = new Map(
+    [...byId(document.buttons ?? [], 'buttons').keys()].map((id, index) => [id, index]),
+  );
+  const questions = new Map(
+    [...byId(document.questions ?? [], 'questions').keys()].map((id, index) => [id, index]),
+  );
+
   const own = document.counters ?? [];
   const counters: RunCounter[] = [...shared];
   const plainCounters = new Map<string, number>(shared.map(({ id }, index) => [id, index]));
@@ -198,6 +206,8 @@ export function seatScopes(
       counters: scoped(plainCounters, ownedCounter, seat),
       signals: byId(document.signals, 'signals'),
       tributes: scoped(tributes, ownedTribute, seat),
+      buttons,
+      questions,
     };
     scopes.set(seat, scope);
     return scope;

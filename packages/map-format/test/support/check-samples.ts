@@ -26,6 +26,10 @@ export interface CheckSample {
 const isJson = (value: unknown): value is Json =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** A question's answers below the most it takes, so an answer past them is still one a question could
+ *  offer. */
+const TWO_ANSWERS = [{ text: 't1' }, { text: 't1' }];
+
 /** The object at `path` of `document`, keys and list indexes in turn. */
 function at(document: Json, ...path: readonly (string | number)[]): Json {
   let node: unknown = document;
@@ -372,6 +376,26 @@ export const CHECK_SAMPLES: readonly CheckSample[] = [
     refusedWith: 'holds a node for a seat, which only a place each seat has one of does',
     edit: (script) => {
       at(script, 'places', 0).seatNodes = [{ seat: 1, hx: 2, hy: 2 }];
+    },
+  },
+  {
+    check: 'names an answer for a computer seat that it does not offer',
+    map: EVERY_KIND,
+    document: 'script',
+    refusedWith: null,
+    edit: (script) => {
+      at(script, 'questions', 0).answers = TWO_ANSWERS;
+      at(script, 'questions', 0).computerAnswer = TWO_ANSWERS.length;
+    },
+  },
+  {
+    check: 'names an answer for a computer seat that it does not offer',
+    map: EVERY_KIND,
+    document: 'script',
+    refusedWith: 'names an answer for a computer seat that it does not offer',
+    edit: (script) => {
+      at(script, 'questions', 0).answers = TWO_ANSWERS;
+      at(script, 'questions', 0).computerAnswer = TWO_ANSWERS.length + 1;
     },
   },
   {

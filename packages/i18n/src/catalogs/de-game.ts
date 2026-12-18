@@ -1318,6 +1318,22 @@ export const deGame = {
       remove: 'Transport entfernen',
       removeLabel: 'Transport entfernen: {good}',
     },
+    mapButtons: {
+      cost: 'Kosten: {cost}',
+      short: 'Du hast: {have}',
+      tab: 'Aktionen',
+      label: 'Kartenaktionen',
+      open: 'Aktionen anzeigen',
+      fold: 'Aktionen einklappen',
+      locked: 'Gesperrt',
+      wait: 'Bereit in {time}',
+      key: 'Taste: {key}',
+    },
+    mapQuestions: {
+      later: 'Später entscheiden',
+      pending: 'Entscheidung',
+      pendingLabel: 'Offene Entscheidungen: {count}',
+    },
     missionBook: {
       progress: 'Fortschritt',
       progressCounters: 'Zähler: {count}',

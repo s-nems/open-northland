@@ -3,10 +3,11 @@ import { element, setHidden, write } from '@open-northland/ui/parts/dom';
 import { dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { KEY_ATTRIBUTE } from '../../../../controls/control-key.js';
 import { createNote } from '../../../../controls/note.js';
+import type { EditorMessages } from '../../../../i18n/index.js';
 import type { ContentChoice } from '../../../../reading/choices.js';
 import { type Control, numberControl, removeButton } from '../../form/fields.js';
 import { typedTexts } from '../../form/parts.js';
-import type { Draftless, FormControl, RecipeContext } from './form.js';
+import type { Draftless, FormControl } from './form.js';
 
 /** A row of `amountRows`: a content choice and how many of it. */
 export interface AmountRow {
@@ -14,16 +15,22 @@ export interface AmountRow {
   readonly amount: number;
 }
 
+/** What the rows read of their form: the words of its fields, and who hears that a row changed. */
+export interface AmountRowsContext {
+  readonly words: { readonly rules: Pick<EditorMessages['rules'], 'form'> };
+  readonly changed: () => void;
+}
+
 /**
  * Rows of a content choice and an amount each, as a wave's men or a price's goods: each row's amount,
  * a button that removes it while more than `least` rows stand, and a dropdown that adds a choice no row
- * holds, while fewer than `most` rows stand.
+ * holds, while fewer than `most` rows stand. Without a `caption` the form's label names them.
  */
 export function amountRows(
-  ctx: Pick<RecipeContext, 'words' | 'changed'>,
+  ctx: AmountRowsContext,
   options: {
     readonly key: string;
-    readonly caption: string;
+    readonly caption?: string;
     readonly add: string;
     /** The remove button's label, filled with the choice's `{name}`. */
     readonly remove: string;
@@ -40,8 +47,6 @@ export function amountRows(
   const form = ctx.words.rules.form;
   const { rows } = options;
   const root = element('div', 'editor-form__rows');
-  const caption = element('h5', 'editor-form__caption');
-  write(caption, options.caption);
   const list = element('div', 'editor-recipe__amounts');
   const note = createNote(true);
   note.clearsOnLeaving(list);
@@ -59,7 +64,12 @@ export function amountRows(
   add.button.setAttribute(KEY_ATTRIBUTE, `${options.key}.add`);
   const addField = element('span', 'on-res-field editor-form__select editor-form__pick');
   addField.append(add.root);
-  root.append(caption, list, note.element, addField);
+  if (options.caption !== undefined) {
+    const caption = element('h5', 'editor-form__caption');
+    write(caption, options.caption);
+    root.append(caption);
+  }
+  root.append(list, note.element, addField);
   const nameOf = (slug: string) => options.choices().find((choice) => choice.slug === slug)?.name ?? slug;
   let drawn = '';
   let amounts: Control<Draftless>[] = [];

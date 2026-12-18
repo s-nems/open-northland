@@ -2,6 +2,7 @@ import type { Seat, SubMapId } from '@open-northland/data';
 import {
   type ActionLine,
   type AreaId,
+  type ButtonId,
   type ComputerSeat,
   type ConditionLine,
   type CounterRef,
@@ -13,6 +14,7 @@ import {
   PATROL_POINTS_MIN,
   type PageId,
   type PointId,
+  type QuestionId,
   RESULT_FIELDS,
   type Rule,
   type RuleId,
@@ -34,7 +36,16 @@ import { folderAt, removedAt, rewritten } from './rules.js';
 export type DeletedLines = 'clear' | 'remove';
 
 /** A thing of the script that lines name and that can be deleted on its own. */
-export type ScriptThing = PointId | AreaId | SquareId | GroupId | TributeId | SignalId | CounterRef;
+export type ScriptThing =
+  | PointId
+  | AreaId
+  | SquareId
+  | GroupId
+  | TributeId
+  | SignalId
+  | CounterRef
+  | ButtonId
+  | QuestionId;
 
 /** Deleted rules, and the rules the deletion left without a condition. */
 type DeletedRules = ScriptEdit & {
@@ -85,9 +96,9 @@ export function deleteFolder(script: ScriptDocument, id: FolderId): ScriptDocume
 }
 
 /**
- * The script without the place, group, tribute, signal or counter `id`. Every field that names it is
- * emptied: a line's or a computer seat's field holds null, which the game refuses until the author fills
- * it, a unit or a created creature leaves the group, and a goal text prints no counter. A computer
+ * The script without the place, group, tribute, signal, counter, button or question `id`. Every field that
+ * names it is emptied: a line's or a computer seat's field holds null, which the game refuses until the author
+ * fills it, a unit or a created creature leaves the group, and a goal text prints no counter. A computer
  * condition that waits for a signal goes with it, as removing it from the plan goes.
  */
 export function deleteFromScript(script: ScriptDocument, id: ScriptThing): ScriptEdit {
@@ -95,7 +106,7 @@ export function deleteFromScript(script: ScriptDocument, id: ScriptThing): Scrip
     const kept = rows.filter((row) => row.id !== id);
     return kept.length === rows.length ? rows : kept;
   };
-  const without: ScriptDocument = withoutCounter(
+  const without: ScriptDocument = withoutListed(
     {
       ...script,
       places: keep(script.places),
@@ -103,14 +114,14 @@ export function deleteFromScript(script: ScriptDocument, id: ScriptThing): Scrip
       tributes: keep(script.tributes),
       signals: keep(script.signals),
     },
+    OPTIONAL_LISTS,
     id,
   );
-  const step =
-    without.counters !== script.counters || without.sharedCounters !== script.sharedCounters
-      ? 'deleteCounter'
-      : DELETED.find(([list]) => without[list] !== script[list])?.[1];
+  const step = [...DELETED, ...OPTIONAL_DELETED].find(([list]) => without[list] !== script[list])?.[1];
   if (step === undefined)
-    throw new Error(`rules: the script has no place, group, tribute, signal or counter ${id}`);
+    throw new Error(
+      `rules: the script has no place, group, tribute, signal, counter, button or question ${id}`,
+    );
   const computer =
     step === 'deleteSignal'
       ? rewritten(without.computer, (seat) => withoutSignalWaits(seat, id as SignalId))
@@ -136,14 +147,16 @@ export function withoutPlaces(
   return clearReferences({ ...script, places }, ids, 'clear');
 }
 
-/** The lists of counters a script holds. */
-const COUNTER_LISTS = ['counters', 'sharedCounters'] as const;
+/** The lists of a script the format holds only while they list something, and those of counters. */
+type OptionalList = 'counters' | 'sharedCounters' | 'buttons' | 'questions';
+const COUNTER_LISTS = ['counters', 'sharedCounters'] as const satisfies readonly OptionalList[];
+const OPTIONAL_LISTS = [...COUNTER_LISTS, 'buttons', 'questions'] as const satisfies readonly OptionalList[];
 
-/** The script without counter `id` in its lists, which the format never holds empty; the fields that
- *  name it stay. The same script when it lists none. */
-export function withoutCounter(script: ScriptDocument, id: string): ScriptDocument {
+/** The script without row `id` in its `lists`, which the format never holds empty: a list left empty
+ *  goes. The fields that name the row stay; the same script when no list holds it. */
+function withoutListed(script: ScriptDocument, lists: readonly OptionalList[], id: string): ScriptDocument {
   let next = script;
-  for (const list of COUNTER_LISTS) {
+  for (const list of lists) {
     const { [list]: rows, ...rest } = next;
     const kept = rows?.filter((row) => row.id !== id);
     if (rows === undefined || kept === undefined || kept.length === rows.length) continue;
@@ -153,11 +166,21 @@ export function withoutCounter(script: ScriptDocument, id: string): ScriptDocume
   return next;
 }
 
+/** The script without counter `id` in its lists; the fields that name it stay. */
+export const withoutCounter = (script: ScriptDocument, id: string): ScriptDocument =>
+  withoutListed(script, COUNTER_LISTS, id);
+
 const DELETED: readonly (readonly ['places' | 'groups' | 'tributes' | 'signals', RuleStep])[] = [
   ['places', 'deletePlace'],
   ['groups', 'deleteGroup'],
   ['tributes', 'deleteTribute'],
   ['signals', 'deleteSignal'],
+];
+const OPTIONAL_DELETED: readonly (readonly [OptionalList, RuleStep])[] = [
+  ['counters', 'deleteCounter'],
+  ['sharedCounters', 'deleteCounter'],
+  ['buttons', 'deleteButton'],
+  ['questions', 'deleteQuestion'],
 ];
 
 /**

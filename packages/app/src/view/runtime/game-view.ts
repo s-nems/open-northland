@@ -196,6 +196,7 @@ import {
   templeAuraRadius,
   windTrailGoods,
 } from '../projections/index.js';
+import { mountScriptButtons } from '../script/buttons.js';
 import { createScriptEffects } from '../script/effects.js';
 import { createScriptFilms, type ScriptFilms } from '../script/films.js';
 import { createGroundMarkers, type LoadMarkerObjects } from '../script/ground-markers.js';
@@ -203,6 +204,7 @@ import { createScriptMarkers } from '../script/markers.js';
 import { heardMusic, type MapSoundtrack, onceMusic } from '../script/music.js';
 import { mountScriptNotices } from '../script/notices.js';
 import { createScriptPresentation } from '../script/presentation.js';
+import { mountScriptQuestions } from '../script/questions.js';
 import { createScriptSounds } from '../script/sounds.js';
 import { installSpectatorKeys } from '../spectator-keys.js';
 import { createShortfallLook } from '../speed-shortfall.js';
@@ -406,6 +408,8 @@ export interface GameViewDeps {
   /** Where the mission book's pages and goals come from; omitted, the book shows nothing. */
   readonly missionBriefSource?: MissionBriefSource;
   readonly missionPictureUrl?: (file: string) => string | null;
+  /** Where a picture asset of the map shows from, by asset id; absent, a question shows no picture. */
+  readonly assetPictureUrl?: (asset: string) => string | null;
   /** The map's spoken briefing lines; omitted, the book speaks none. */
   readonly missionVoices?: BriefingVoiceLoader;
   /** The map's films its rules and book play; omitted, the world plays none. */
@@ -437,6 +441,7 @@ export interface GameViewHandle {
 
 const PAUSE_HOLDER_MENU = 'menu';
 const PAUSE_HOLDER_MISSION = 'mission';
+const PAUSE_HOLDER_QUESTION = 'question';
 const PAUSE_HOLDER_VERDICT = 'verdict';
 const PAUSE_HOLDER_DIPLOMACY = 'diplomacy';
 const PAUSE_HOLDER_DIPLOMACY_MAP = 'diplomacyMap';
@@ -1185,6 +1190,31 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       seat: () => (viewer.wholeMap() ? null : viewerPlayer()),
     });
     cleanup.push(() => notices.dispose());
+    const scriptButtons = mountScriptButtons({
+      plane: hudDom.element,
+      host,
+      seat: () => (viewer.wholeMap() ? null : viewer.seat()),
+      canCommand: () => !readOnly() && !lifetime.signal.aborted,
+      modalOpen,
+      mapText,
+      goodLabel: (goodType) => goodLabelByType.get(goodType),
+      submit: issueCommand,
+      bindings: keyBindings,
+      cue: uiCue,
+    });
+    cleanup.push(() => scriptButtons.dispose());
+    const scriptQuestions = mountScriptQuestions({
+      plane: hudDom.element,
+      host,
+      seat: () => (viewer.wholeMap() ? null : viewer.seat()),
+      canCommand: () => !readOnly() && !lifetime.signal.aborted,
+      mapText,
+      pictureUrl: deps.assetPictureUrl ?? (() => null),
+      submit: issueCommand,
+      hold: holdPause(PAUSE_HOLDER_QUESTION),
+      cue: uiCue,
+    });
+    cleanup.push(() => scriptQuestions.dispose());
     const modeTitle = deps.modeTitle ?? null;
     if (modeTitle !== null)
       toolPanel.controller.setModeMark(formatMessage(messages().hud.modeMark, { mode: modeTitle }));
@@ -1224,6 +1254,8 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       presentation: (events) => {
         presentation?.onEvents(events);
         notices.onEvents(events);
+        scriptButtons.onEvents(events);
+        scriptQuestions.onEvents(events);
         scriptSounds.onEvents(events);
       },
     });
@@ -1870,6 +1902,8 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           // Put off while a film holds events, which the save would lose.
           if (!films.holding()) autosave?.update(snapshot.tick, liveSettings.settings.current());
           notices.frame();
+          scriptButtons.frame(snapshot.tick);
+          scriptQuestions.frame();
           scriptTints.frame(snapshot.tick);
           netOverlays?.refresh();
           // A spectator's seat switch or a rebinding changes what the ping button says.

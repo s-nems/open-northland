@@ -1204,6 +1204,22 @@ export const chsGame = {
       remove: '移除调运',
       removeLabel: '移除调运：{good}',
     },
+    mapButtons: {
+      cost: '花费：{cost}',
+      short: '现有：{have}',
+      tab: '行动',
+      label: '地图行动',
+      open: '展开行动',
+      fold: '收起行动',
+      locked: '已锁定',
+      wait: '{time} 后可用',
+      key: '按键：{key}',
+    },
+    mapQuestions: {
+      later: '稍后决定',
+      pending: '抉择',
+      pendingLabel: '待定抉择：{count}',
+    },
     missionBook: {
       progress: '进度',
       progressCounters: '计数器：{count}',

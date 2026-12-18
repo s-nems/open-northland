@@ -1,4 +1,12 @@
+import {
+  BUTTON_ICONS,
+  MISSION_BUTTON_MAX_COOLDOWN_SECONDS,
+  MISSION_BUTTON_MAX_COST_GOODS,
+  MISSION_QUESTION_MAX_ANSWERS,
+  MISSION_QUESTION_MIN_ANSWERS,
+} from '@open-northland/data';
 import { CHECKS } from '@open-northland/editor/check';
+import { NEW_BUTTON_ICON } from '@open-northland/editor/rules';
 import { MAX_UNIT_COUNT } from '../edits/units/value.js';
 import { DEFAULT_MAX_DISTANCE, MAX_DISTANCE } from '../spots/index.js';
 import type { CatalogueEntry } from './entry.js';
@@ -126,6 +134,50 @@ const ENTITIES: readonly EntityText[] = [
       "With perSeat true each seat's counter starts at start: it gives no option, and a shared counter takes no perSeat.",
     ],
     terms: ['counter', 'variable', 'score'],
+  },
+  {
+    name: 'button',
+    value: `{label?, text: a text id, hint?: a text id, icon? = "${NEW_BUTTON_ICON}", pinned? = false, once? = false, cooldownSeconds?: 1..${MISSION_BUTTON_MAX_COOLDOWN_SECONDS}, shownAtStart? = false, cost?: 1..${MISSION_BUTTON_MAX_COST_GOODS} of {good, amount}}`,
+    sentence:
+      'a button: a command of the map that rules show a seat and the seat presses to fire the rules waiting for its buttonPressed; its id bt<n> is the next past the largest',
+    example: {
+      op: 'create',
+      type: 'button',
+      as: '$help',
+      value: { label: 'Help', text: 't3', icon: 'horn' },
+    },
+    notes: [
+      'text is its caption and hint the longer text its hover shows: create the text first in the same batch and name it by its $name. A patch takes every key; null takes a hint, a cooldown or a cost off.',
+      `icon is one of ${BUTTON_ICONS.join(', ')}.`,
+      "cost names each good of the data pack once with a whole amount: a press a rule answered takes them from the seat's houses, and a seat that cannot pay sees the button greyed with its price. Without a cost a press is free.",
+    ],
+    terms: ['button', 'press', 'click', 'shortcut', 'command', 'cost', 'price'],
+  },
+  {
+    name: 'question',
+    value: `{label?, title: a text id, text?: a text id, picture?: a picture file's asset id, answers: ${MISSION_QUESTION_MIN_ANSWERS}..${MISSION_QUESTION_MAX_ANSWERS} of {text: a text id, icon?}, computerAnswer?: 1..the number of answers}`,
+    sentence:
+      'a question: something the map asks a seat with askQuestion and takes back unanswered with closeQuestion, which the player sees as a choice; the seat picks one of its answers, which fires the rules waiting for its questionAnswered of that answer; its id q<n> is the next past the largest',
+    example: {
+      op: 'create',
+      type: 'question',
+      as: '$druid',
+      value: {
+        label: 'Druid',
+        title: 't3',
+        answers: [
+          { text: 't4', icon: 'sword' },
+          { text: 't5', icon: 'bow' },
+        ],
+      },
+    },
+    notes: [
+      "title is its heading, text the longer text under it and each answer's text its words: create the texts first in the same batch and name them by their $names.",
+      'picture is a picture file of the map shown beside the words, such as the portrait of the one who speaks: find_things kinds ["file"] lists them, and apply_edits adds no file.',
+      "A patch takes every key; answers replaces the whole list, and questionAnswered lines name an answer by its place, from 1, so a list too short for an answer a questionAnswered waits for is refused: change those lines in the same batch. null takes the text, the picture, the computerAnswer or an answer's icon off.",
+      `An answer's icon is one of ${BUTTON_ICONS.join(', ')}.`,
+    ],
+    terms: ['question', 'answer', 'choice', 'option', 'pick', 'dialogue', 'decision', 'picture', 'portrait'],
   },
   {
     name: 'text',

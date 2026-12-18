@@ -1,4 +1,4 @@
-import { isRefusalReason, MAP_FORMAT_VERSION } from '@open-northland/map-format';
+import { isRefusalReason, MAP_FORMAT_VERSION, ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import type { Finding } from '../../src/check/checker.js';
 import { scopeToShow } from '../../src/check/fix.js';
@@ -6,6 +6,9 @@ import { gameStageFindings } from '../../src/check/validation.js';
 import { createHistory } from '../../src/history/index.js';
 import { decodedTerrainOf, type MapModel, scopeOf } from '../../src/model/index.js';
 import { commitSeatDeletion, deleteSeat } from '../../src/players/delete-seat.js';
+import { commitScriptAndTextsEdit } from '../../src/rules/script/edit.js';
+import { deleteQuestionAnswer } from '../../src/rules/script/questions.js';
+import { withRule } from '../../src/rules/script/rules.js';
 import { addSubMap, deleteSubMap, startLoops } from '../../src/sub-maps/index.js';
 import { CONTENT_NAMES, SUB_MAP } from '../fixtures/map.js';
 import { playersScript, seatRow } from '../fixtures/players.js';
@@ -21,6 +24,27 @@ const rowsOf = (model: MapModel, check: Finding['check']) =>
     .map(({ subject, stage, fix, message }) => ({ subject, stage, fix, message }));
 
 describe('game stage findings', () => {
+  it('leads an answer past its question’s own to the line that waits for it, which removing an answer never leaves', () => {
+    const questions = [{ id: 'q1', title: 't1', answers: [{ text: 't1' }, { text: 't1' }, { text: 't1' }] }];
+    const script = withRule(ScriptDocument.parse({ ...rulesScript(), questions }), 'r3', (rule) => ({
+      ...rule,
+      conditions: [{ kind: 'questionAnswered', question: 'q1', answer: 3, seat: 0 }],
+    }));
+    const { model } = openWithScript(script);
+    expect(rowsOf(model, 'references.dangling')).toEqual([]);
+    commitScriptAndTextsEdit(model, createHistory(), deleteQuestionAnswer(model.main, 'q1', 2));
+    // The pick of the third answer followed it to the second.
+    expect(rowsOf(model, 'references.dangling')).toEqual([]);
+    const offered = model.main.script.questions?.map((question) => ({
+      ...question,
+      answers: question.answers.slice(0, 1),
+    }));
+    model.setDocument(null, 'script', { ...model.main.script, questions: offered }, ['rules']);
+    const [lost] = rowsOf(model, 'references.dangling');
+    expect(lost?.fix?.to).toEqual({ kind: 'rule', rule: 'r3', line: { list: 'conditions', index: 0 } });
+    expect(lost?.message).toEqual({ key: 'references.dangling', params: { id: 'q1 answer 2' } });
+  });
+
   it('leads each field a deleted seat emptied to its rule line, and names the field by its kind', () => {
     const { model } = openWithScript(rulesScript());
     commitSeatDeletion(model, createHistory(), deleteSeat(model.main, 1));

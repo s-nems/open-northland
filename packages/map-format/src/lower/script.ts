@@ -1,4 +1,10 @@
-import type { ContentNameAliases, MapText, TerrainEntities } from '@open-northland/data';
+import type {
+  ContentNameAliases,
+  MapText,
+  MissionButton,
+  MissionQuestion,
+  TerrainEntities,
+} from '@open-northland/data';
 import {
   emptyScriptRows,
   type LoweredMapScript,
@@ -13,9 +19,11 @@ import { idNumber } from '../ids.js';
 import {
   BAN_ROW_KINDS,
   type Ban,
+  type Button,
   NO_OBJECTIVE,
   PAPER_KIND_CODES,
   type Paper,
+  type Question,
   RELATION_FLAG_ROW_KINDS,
   RULE_REQUIREMENTS,
   type Rule,
@@ -60,6 +68,42 @@ export interface LoweredScript {
   readonly script: LoweredMapScript;
   /** The authored placements, each kind in the order of the document's units. */
   readonly entities: TerrainEntities;
+}
+
+/** A button as the game runs it: its texts by their string ids, the rest said outright. */
+function lowerButton(button: Button, index: number, names: LoweringNames): MissionButton {
+  const { text, hint, icon, pinned, once, cooldownSeconds, shownAtStart, cost } = button;
+  return {
+    stringId: idNumber(text),
+    ...(hint === undefined ? {} : { hintStringId: idNumber(hint) }),
+    icon,
+    pinned: pinned === true,
+    once: once === true,
+    cooldownSeconds: cooldownSeconds ?? 0,
+    ...(shownAtStart === true ? { shownAtStart } : {}),
+    ...(cost === undefined
+      ? {}
+      : {
+          cost: cost.map(({ good, amount }, at) => ({
+            good: names.good(good, `buttons.${index}.cost.${at}.good`),
+            amount,
+          })),
+        }),
+  };
+}
+
+/** A question as the game runs it: its texts by their string ids, the computer's answer by its place. */
+function lowerQuestion({ title, text, picture, answers, computerAnswer }: Question): MissionQuestion {
+  return {
+    titleStringId: idNumber(title),
+    ...(text === undefined ? {} : { textStringId: idNumber(text) }),
+    ...(picture === undefined ? {} : { picture }),
+    answers: answers.map((answer) => ({
+      stringId: idNumber(answer.text),
+      ...(answer.icon === undefined ? {} : { icon: answer.icon }),
+    })),
+    ...(computerAnswer === undefined ? {} : { computerAnswer: computerAnswer - 1 }),
+  };
 }
 
 /** One list for every script without any, so a kept lowering sees the same surroundings. */
@@ -270,9 +314,9 @@ function lowerRules(
   const lowered = ({ rule, seat }: RunRule, index: number) =>
     lowerRule(players.scopeOf(seat), rule, index, `rules.${rule.id}`);
   if (kept === null) return players.run.map(lowered);
-  const { places, groups, counters, signals, tributes, seats } = document;
+  const { places, groups, counters, signals, tributes, buttons, questions, seats } = document;
   const beside: RuleSurroundings = {
-    held: [places, groups, shared, counters, signals, tributes, seats, names],
+    held: [places, groups, shared, counters, signals, tributes, buttons, questions, seats, names],
     listed: [
       subMaps,
       recordings,
@@ -416,6 +460,10 @@ function lowerKept(
       ...(counters.length === 0 ? {} : { counters: counters.map((counter) => counter.start) }),
       ...(shared.length === 0 ? {} : { sharedCounters: shared.length }),
       ...(options.length === 0 ? {} : { options }),
+      ...(document.buttons === undefined
+        ? {}
+        : { buttons: document.buttons.map((button, index) => lowerButton(button, index, names)) }),
+      ...(document.questions === undefined ? {} : { questions: document.questions.map(lowerQuestion) }),
     },
     entities: lowerUnits(document.units, document.families, players.unitGroup, names, seatTribe),
   };

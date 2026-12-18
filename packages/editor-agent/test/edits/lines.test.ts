@@ -37,6 +37,8 @@ const NAMES: MapContentNames = {
 const script = (): ScriptDocument => ({
   ...rulesScript(),
   counters: [{ id: 'ct1', start: 0 }],
+  buttons: [{ id: 'bt1', text: 't1', icon: 'star' }],
+  questions: [{ id: 'q1', title: 't1', answers: [{ text: 't1' }, { text: 't1' }] }],
   groups: [
     { id: 'gp1', kind: 'people' },
     { id: 'gv1', kind: 'vehicles' },

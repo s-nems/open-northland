@@ -1,12 +1,20 @@
 import { type AssetId, isLanguage, type Language, type SubMapId } from '@open-northland/data';
-import { assetReferences, type PageId, type RuleId } from '@open-northland/map-format';
+import { assetReferences, type PageId, type QuestionId, type RuleId } from '@open-northland/map-format';
 import type { MapContent } from '../model/index.js';
 
 /** A place that shows or plays an asset: the map's menu picture, the music of the main map (`subMap`
  *  null) or a sub-map, a film whose poster (`language` null) or subtitles in a language it is, a
- *  briefing page, a recording in the language it speaks, or a rule that plays a recording or a film. */
+ *  briefing page, a recording in the language it speaks, a rule that plays a recording or a film, or a
+ *  question that shows a picture beside its words. */
 export type AssetUse =
   | { readonly kind: 'mapPicture' }
+  | {
+      readonly kind: 'question';
+      readonly subMap: SubMapId | null;
+      readonly question: QuestionId;
+      /** The question's label; undefined for one without. */
+      readonly label: string | undefined;
+    }
   | { readonly kind: 'music'; readonly subMap: SubMapId | null }
   | { readonly kind: 'film'; readonly film: AssetId; readonly language: Language | null }
   | {
@@ -46,9 +54,12 @@ type RuleUse = {
 
 /** Where a reference into a briefing document finds its page: `['pages', <index>, ...]`. */
 const PAGE_INDEX_AT = 1;
-/** Where a reference into a script finds its rule: `['folders', <index>, 'rules', <index>, ...]`. */
+/** Where a reference into a script finds its rule: `['folders', <index>, 'rules', <index>, ...]`, or
+ *  its question: `['questions', <index>, 'picture']`. */
 const FOLDER_INDEX_AT = 1;
 const RULE_INDEX_AT = 3;
+const QUESTIONS_FIELD = 'questions';
+const QUESTION_INDEX_AT = 1;
 /** Where a sub-map's music finds its sub-map: `['subMaps', <index>, 'music']`, and a film's poster
  *  or subtitles their film: `['assets', <index>, 'poster' | 'subtitles', <language>?]`. */
 const SUB_MAP_INDEX_AT = 1;
@@ -59,8 +70,8 @@ const MUSIC_FIELD = 'music';
 /**
  * The places that use each asset the map names, in the order the format reads them: the menu
  * picture and the music, then the films the map lists, which use their posters and subtitles, then
- * the pages of the main map and of each sub-map, then their rules; a rule that plays a recording or a
- * film several times uses it once. A page that shows the same picture in several languages uses it
+ * the pages of the main map and of each sub-map, then their questions and rules; a rule that plays a
+ * recording or a film several times uses it once. A page that shows the same picture in several languages uses it
  * once; a recording is a use per language. An asset nothing names has no entry.
  */
 export function assetUses(map: MapContent): ReadonlyMap<AssetId, readonly AssetUse[]> {
@@ -97,6 +108,13 @@ export function assetUses(map: MapContent): ReadonlyMap<AssetId, readonly AssetU
         const subMap = typeof index === 'number' ? map.meta.subMaps[index]?.id : undefined;
         if (subMap !== undefined) add(id, { kind: 'music', subMap });
       }
+      continue;
+    }
+    if (at.document === 'script' && path[0] === QUESTIONS_FIELD) {
+      const index = path[QUESTION_INDEX_AT];
+      const question = typeof index === 'number' ? scope?.script.questions?.[index] : undefined;
+      if (scope !== undefined && question !== undefined)
+        add(id, { kind: 'question', subMap: scope.subMap, question: question.id, label: question.label });
       continue;
     }
     if (at.document === 'script') {

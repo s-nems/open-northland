@@ -57,6 +57,22 @@ const linesOf = (rules: readonly Fields[], fields: Fields = {}) =>
   lowered(rules, fields).script.missions.map(({ goals, results }) => ({ goals, results }));
 
 describe('lowerScript, a rule for each seat', () => {
+  it("waits in each seat's run for that seat's press of one button, and answers that seat", () => {
+    const buttons = [{ id: 'bt1', text: 't1', icon: 'horn' }];
+    const called = rule(
+      'r1',
+      [{ kind: 'buttonPressed', button: 'bt1', seat: 'thisSeat' }],
+      [{ kind: 'hideButton', button: 'bt1', seat: 'thisSeat' }],
+      { seats: [0, 2] },
+    );
+    expect(linesOf([called], { buttons })).toEqual(
+      [0, 2].map((player) => ({
+        goals: [{ opcode: 'ButtonPressed', button: 0, player }],
+        results: [{ opcode: 'HideButton', button: 0, player }],
+      })),
+    );
+  });
+
   it('runs one rule per seat, each on its own seat, its own group and itself', () => {
     const { script, entities } = lowered([KILLS_FOR_GOLD, rule('r2', [], [])], STORES);
     // The first seat's group keeps the document's number; the others take numbers past every group's.

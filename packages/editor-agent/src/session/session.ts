@@ -135,6 +135,8 @@ function seenOf(documents: SeenDocuments, main: boolean): Seen {
     script.tributes,
     script.counters ?? [],
     script.sharedCounters ?? [],
+    script.buttons ?? [],
+    script.questions ?? [],
     briefing.pages,
   ]) {
     for (const thing of list) things.set(thing.id, thing);

@@ -57,6 +57,8 @@ export interface OpenedTexts {
   readonly opened: readonly { readonly rule: string; readonly from: RuleOpening }[];
   /** Each rule of another scope the stage asked the editor to show. */
   readonly openedElsewhere: readonly { readonly subMap: string | null; readonly rule: string }[];
+  /** Each question the stage asked the editor to show in Reguły, with its scope. */
+  readonly openedQuestions: readonly { readonly subMap: string | null; readonly question: string }[];
   /** Every „Pokaż na mapie” of a page: the map the page belongs to and the nodes it shows. */
   readonly shownNodes: readonly { readonly subMap: string | null; readonly nodes: readonly unknown[] }[];
   /** Each group or recipe the stage asked the Rules stage to open. */
@@ -207,6 +209,7 @@ export async function openTextsStage(
   const opened: { rule: string; from: RuleOpening }[] = [];
   const openedThings: RulesThing[] = [];
   const openedElsewhere: { subMap: string | null; rule: string }[] = [];
+  const openedQuestions: { subMap: string | null; question: string }[] = [];
   const shownNodes: { subMap: string | null; nodes: readonly unknown[] }[] = [];
   const openedPlayers: number[] = [];
   const toasts: string[] = [];
@@ -255,6 +258,7 @@ export async function openTextsStage(
     scale: () => 1,
     openRule: (rule, from) => opened.push({ rule, from }),
     openRuleIn: (subMap, rule) => openedElsewhere.push({ subMap, rule }),
+    openQuestionIn: (subMap, question) => openedQuestions.push({ subMap, question }),
     showNodes: (subMap, nodes) => shownNodes.push({ subMap, nodes }),
     arm,
     release: () => {
@@ -280,6 +284,7 @@ export async function openTextsStage(
     stage,
     opened,
     openedElsewhere,
+    openedQuestions,
     shownNodes,
     openedThings,
     openedPlayers,

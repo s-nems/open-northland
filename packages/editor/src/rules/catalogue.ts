@@ -283,6 +283,8 @@ const SPAWN = ['spawn', 'create'];
 const UNLOCK = ['unlock', 'enable', 'allow', 'technology'];
 const INFO = ['info', 'message'];
 const HIGHLIGHT = ['highlight', 'tutorial', 'hint', 'pulse'];
+const BUTTON = ['button', 'press', 'click', 'action', 'shortcut'];
+const QUESTION = ['choice', 'pick', 'option', 'decision', 'dialogue', 'question', 'answer'];
 
 export const GOAL_ROWS = {
   always: { category: 'flow', aliases: ['always'] },
@@ -318,6 +320,8 @@ export const GOAL_ROWS = {
   stanceIs: { category: 'players', aliases: ['diplomacy', 'alliance', 'enemy'] },
   seatMet: { category: 'players', aliases: ['met', 'seen', 'contact'] },
   seatAttacked: { category: 'players', aliases: ['attack', 'hurt'] },
+  buttonPressed: { category: 'players', aliases: BUTTON },
+  questionAnswered: { category: 'players', aliases: QUESTION },
 
   inhabitantCount: { category: 'people', counted: 'count', aliases: ['population', 'settlers'] },
   soldierCount: { category: 'people', counted: 'count', aliases: ['army', 'warriors'] },
@@ -966,6 +970,29 @@ export const RESULT_ROWS = {
     readings: bySeat('seat', 'every'),
     aliases: [...HIGHLIGHT, 'clear', 'remove'],
   },
+  showButton: { category: 'messages', readings: bySeat('seat', 'every'), aliases: [...BUTTON, 'show'] },
+  hideButton: { category: 'messages', readings: bySeat('seat', 'every'), aliases: [...BUTTON, 'hide'] },
+  lockButton: {
+    category: 'messages',
+    readings: bySeat('seat', 'every'),
+    optional: { text: NO_DESCRIPTION },
+    aliases: [...BUTTON, 'lock', 'disable', 'grey'],
+  },
+  unlockButton: {
+    category: 'messages',
+    readings: bySeat('seat', 'every'),
+    aliases: [...BUTTON, 'unlock', 'enable'],
+  },
+  askQuestion: {
+    category: 'messages',
+    readings: bySeat('seat', 'every'),
+    aliases: [...QUESTION, 'ask', 'window'],
+  },
+  closeQuestion: {
+    category: 'messages',
+    readings: bySeat('seat', 'every'),
+    aliases: [...QUESTION, 'close', 'withdraw', 'cancel', 'window'],
+  },
   playMusic: {
     category: 'messages',
     readings: reads(
@@ -994,6 +1021,8 @@ export const NEGATED_GOALS = [
   'ruleLastHeld',
   'ruleHolds',
   'seatDefeated',
+  'buttonPressed',
+  'questionAnswered',
   'inhabitantCount',
   'soldierCount',
   'personCount',

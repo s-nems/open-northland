@@ -38,6 +38,7 @@ import {
   figureText,
   identityText,
   namedValues,
+  questionAnswerText,
   type SentenceContext,
   type SentenceNames,
   slotText,
@@ -137,6 +138,8 @@ function slotPart(name: string, rendering: Rendering): SentencePart {
       const text = counterValueText(value, namedValues(line, name, context.names), context);
       return { kind: 'slot', field: name, text };
     }
+    if (field.value === 'questionAnswer' && typeof value === 'number')
+      return { kind: 'slot', field: name, text: questionAnswerText(value, line, context) };
     const object = storedIn(line, CHEST_OBJECT_FIELD);
     const style = { fromOne: row.fromOne?.includes(name) === true };
     // A schema-checked field holds a value of its kind.
