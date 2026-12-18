@@ -149,4 +149,29 @@ describe.runIf(hasRealIr() && existsSync(resolve(contentDir(), 'bobs')))('charac
       }
     }
   });
+
+  it("leaves each carried-load band to the load: no recipe a woman's look rolls or a good lays touches it", () => {
+    const ir = rawIrUnderTest() as ContentIr;
+    const palettes = HumanPalettes.parse(ir.humanPalettes);
+    const recipes = new Map(palettes.recipes.map((recipe) => [recipe.name, recipe]));
+    const loaded = everyLook(ir).filter((look) => look.palette.load !== undefined);
+    expect(loaded.length).toBeGreaterThan(0);
+    for (const look of loaded) {
+      const band = look.palette.load?.band;
+      const names = [
+        ...look.palette.random,
+        ...palettes.players.map((player) => player.female),
+        ...palettes.jobChanges.flatMap((change) =>
+          change.job === look.job && change.recipe !== undefined ? [change.recipe] : [],
+        ),
+        ...palettes.goodRecipes.map((good) => good.recipe),
+      ];
+      for (const name of names) {
+        for (const patch of recipes.get(name)?.patches ?? []) {
+          const reads = patch.source.kind === 'copy' ? patch.source.band : undefined;
+          expect([patch.band, reads], `${look.bodyBmd} recipe ${name}`).not.toContain(band);
+        }
+      }
+    }
+  });
 });

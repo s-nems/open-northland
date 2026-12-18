@@ -24,7 +24,7 @@ import {
 import { isCharacterBmd } from '../player-colors.js';
 import type { SourceAssetIndex } from '../source-files.js';
 import { bindingKey, type GraphicsBindingSet } from './bindings.js';
-import { carriedLoadBandEdit } from './load-band.js';
+import { carriedLoadBakePalette, carriedLoadBandEdit } from './load-band.js';
 
 /** One emitted bob atlas: the binding it came from, its served stem and its sheet's path. */
 export interface BmdConversion {
@@ -157,7 +157,8 @@ export async function convertBmdTree(
       reportMissing('bmd', bmd, errorMessage(err));
       continue;
     }
-    for (const { paletteName, palette, slug, inColour } of stems) {
+    for (const { paletteName, palette: source, slug, inColour } of stems) {
+      const palette = carriedLoadBakePalette(bmd, source);
       try {
         const atlas: BobAtlas | PalettedBobAtlas =
           indexed === undefined || inColour ? packBobAtlas(decoded, palette, options) : { indexed, palette };

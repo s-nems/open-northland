@@ -1,4 +1,4 @@
-import { CARRIED_LOAD_BAND } from '@open-northland/data';
+import { carriedLoadBandOf } from '@open-northland/data';
 import type { CharacterPalette, LoadLayout } from '@open-northland/render';
 import type { ContentIr, JobGraphicsRow } from '../ir/rows.js';
 import { armorLayout } from './armor-bands.js';
@@ -56,10 +56,9 @@ export function lookFrom(row: JobGraphicsRow): TribeLook {
   const bodyBmd = bobStem(row.body);
   const armor = armorLayout(bodyBmd, heads);
   const weapon = weaponLayout(bodyBmd);
+  const carried = carriedLoadBandOf(paletteLibrary(bodyBmd));
   const load: LoadLayout | undefined =
-    paletteLibrary(bodyBmd) === CARRIED_LOAD_BAND.body
-      ? { band: CARRIED_LOAD_BAND.band, from: CARRIED_LOAD_BAND.fromBand }
-      : undefined;
+    carried === undefined ? undefined : { band: carried.band, from: carried.fromBand };
   return {
     job: row.job,
     bodyBmd,
