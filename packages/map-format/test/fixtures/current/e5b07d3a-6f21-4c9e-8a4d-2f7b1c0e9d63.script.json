@@ -1154,6 +1154,11 @@
               "seconds": null
             },
             {
+              "kind": "killPeople",
+              "people": null,
+              "area": null
+            },
+            {
               "kind": "showButton",
               "button": null,
               "seat": null

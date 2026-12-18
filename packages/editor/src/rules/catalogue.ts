@@ -203,6 +203,10 @@ const BY_UNIT = reads(
   LINE_CHOICES.hitpointUnit,
   (line: { readonly unit?: (typeof LINE_CHOICES.hitpointUnit)[number] | null }) => line.unit ?? IN_POINTS,
 );
+/** A line of an area or the whole map reads by which it names; an unfilled one reads as an area. */
+const AREA_OR_WHOLE_MAP = reads(['area', 'wholeMap'], (line: { readonly area?: string | null }) =>
+  line.area === 'wholeMap' ? 'wholeMap' : 'area',
+);
 /** How a line of hit points of a seat or every seat reads, by the seat and the unit. */
 const SEAT_UNIT_READINGS = {
   seat: { points: 'points', percent: 'percent' },
@@ -564,6 +568,11 @@ export const RESULT_ROWS = {
     starts: { unit: IN_POINTS },
     aliases: ['damage', 'hurt', 'wound', 'hp', 'health', 'plague', 'poison'],
   },
+  killPeople: {
+    category: 'people',
+    readings: AREA_OR_WHOLE_MAP,
+    aliases: ['kill', 'death', 'die', 'slay', 'execute', 'dead', 'corpse', 'group'],
+  },
   healPeople: {
     category: 'people',
     counted: 'amount',
@@ -636,9 +645,7 @@ export const RESULT_ROWS = {
   },
   revealArea: {
     category: 'places',
-    readings: reads(['area', 'wholeMap'], (line: ResultOf<'revealArea'>) =>
-      line.area === 'wholeMap' ? 'wholeMap' : 'area',
-    ),
+    readings: AREA_OR_WHOLE_MAP,
     aliases: ['explore', 'reveal', 'fog'],
   },
   revealAreaFor: { category: 'places', aliases: ['explore', 'reveal', 'fog', 'show', 'glimpse', 'scout'] },
@@ -821,9 +828,7 @@ export const RESULT_ROWS = {
   },
   removeObjectType: {
     category: 'map',
-    readings: reads(['area', 'wholeMap'], (line: ResultOf<'removeObjectType'>) =>
-      line.area === 'wholeMap' ? 'wholeMap' : 'area',
-    ),
+    readings: AREA_OR_WHOLE_MAP,
     aliases: ['landscape', 'object', 'remove', 'clear', 'tree', 'every', 'all', 'type', 'map'],
   },
   tintArea: {

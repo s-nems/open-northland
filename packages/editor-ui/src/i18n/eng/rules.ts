@@ -1047,6 +1047,10 @@ export const rules = {
         ),
         percent: plural('wound the people of group {people} by {amount}% of their hit points'),
       },
+      killPeople: {
+        area: 'kill the people of group {people} in area {area} (they fall as in a fight)',
+        wholeMap: 'kill the people of group {people} on the whole map (they fall as in a fight)',
+      },
       healPeople: {
         points: plural(
           'heal the people of group {people} by {amount} hit point',
@@ -1606,6 +1610,7 @@ export const rules = {
         damagePeopleInArea: 'damage hurt wound plague poison volcano',
         healPeopleInAreaBy: 'heal cure health blessing temple',
         damagePeople: 'damage hurt wound plague poison group',
+        killPeople: 'kill death die slay execute dead corpse bones group',
         healPeople: 'heal cure health blessing group',
         setPeopleBehaviorInArea: 'behaviour slow invulnerable passive timed area',
         applyEffectInArea: 'effect frost freeze chill blizzard storm cold slow',

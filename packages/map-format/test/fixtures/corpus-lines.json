@@ -179,7 +179,8 @@
     {"id":"r243","label":"askQuestion","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"askQuestion","question":"q1","seat":0},{"kind":"askQuestion","question":"q2","seat":"every"},{"kind":"closeQuestion","question":"q1","seat":0},{"kind":"closeQuestion","question":"q2","seat":"every"},{"kind":"unlockButton","button":"bt1","seat":0},{"kind":"unlockButton","button":"bt2","seat":"every"}]},
     {"id":"r234","label":"fixCamera","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"fixCamera","seat":0,"point":"p1","seconds":5},{"kind":"fixCamera","seat":"every","point":"p2","seconds":0}]},
     {"id":"r235","label":"unfixCamera","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"unfixCamera","seat":0},{"kind":"unfixCamera","seat":"every"}]},
-    {"id":"r244","label":"sendAnimals","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"sendAnimals","animals":"ga4","area":"a1"},{"kind":"sendAnimals","animals":"untaggedAnimals","area":"a1"}]}
+    {"id":"r244","label":"sendAnimals","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"sendAnimals","animals":"ga4","area":"a1"},{"kind":"sendAnimals","animals":"untaggedAnimals","area":"a1"}]},
+    {"id":"r236","label":"killPeople","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"killPeople","people":"gp1","area":"a1"},{"kind":"killPeople","people":"untaggedPeople","area":"wholeMap"}]}
   ],
   "unfilled": {
     "conditions": [
@@ -368,6 +369,7 @@
       {"kind":"damagePeople","people":null,"amount":null,"unit":null},
       {"kind":"healPeople","people":null,"amount":null,"unit":null,"beyondFull":null},
       {"kind":"setPeopleBehaviorInArea","seat":null,"area":null,"behavior":null,"active":null,"seconds":null},
+      {"kind":"killPeople","people":null,"area":null},
       {"kind":"showButton","button":null,"seat":null},
       {"kind":"hideButton","button":null,"seat":null},
       {"kind":"lockButton","button":null,"seat":null,"text":null},

@@ -1068,6 +1068,10 @@ export const rules = {
         points: plural('zrań ludzi z grupy {people} o {amount} pkt zdrowia'),
         percent: plural('zrań ludzi z grupy {people} o {amount}% ich punktów zdrowia'),
       },
+      killPeople: {
+        area: 'zabij ludzi z grupy {people} w obszarze {area} (giną jak w walce)',
+        wholeMap: 'zabij ludzi z grupy {people} na całej mapie (giną jak w walce)',
+      },
       healPeople: {
         points: plural('ulecz ludzi z grupy {people} o {amount} pkt zdrowia'),
         percent: plural('ulecz ludzi z grupy {people} o {amount}% ich punktów zdrowia'),
@@ -1612,6 +1616,7 @@ export const rules = {
         damagePeopleInArea: 'obrażenia rań zranienie zaraza trucizna',
         healPeopleInAreaBy: 'ulecz leczenie zdrowie błogosławieństwo świątynia',
         damagePeople: 'obrażenia rań zranienie zaraza trucizna grupa',
+        killPeople: 'zabij zabicie śmierć zgon egzekucja zwłoki kości grupa',
         healPeople: 'ulecz leczenie zdrowie błogosławieństwo grupa',
         setPeopleBehaviorInArea: 'zachowanie spowolnienie nieśmiertelność bierność czas obszar',
         applyEffectInArea: 'efekt mróz szron zamrożenie zamieć burza chłód spowolnienie',

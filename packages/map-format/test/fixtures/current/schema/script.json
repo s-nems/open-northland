@@ -6886,6 +6886,37 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "killPeople"
+                          },
+                          "people": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.people"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "area": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.areaOrWholeMap"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "people", "area"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "healPeople"
                           },
                           "people": {

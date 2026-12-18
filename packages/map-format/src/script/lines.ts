@@ -765,6 +765,7 @@ const COUNTED_SEAT = {
   default: COUNTED_OWN,
 } as const;
 const OWN_AREA = { field: 'area', value: 'area', into: ['point', 'range'] } as const;
+const OWN_AREA_OR_WHOLE_MAP = { field: 'area', value: 'areaOrWholeMap', into: ['point', 'range'] } as const;
 /** Percent picks the share of each target's full hit points; points lowers as nothing. */
 const HITPOINT_UNIT = { field: 'unit', value: 'hitpointUnit', into: 'percent' } as const;
 const HITPOINT_AMOUNT = { field: 'amount', value: 'atLeastOne', into: 'amount' } as const;
@@ -849,6 +850,7 @@ const OWN_RESULT_FIELDS = {
   DamageHumansInArea: [OWN_EVERY_SEAT, OWN_AREA, HITPOINT_AMOUNT, HITPOINT_UNIT],
   HealHumansInAreaBy: [OWN_EVERY_SEAT, OWN_AREA, HITPOINT_AMOUNT, HITPOINT_UNIT, BEYOND_FULL],
   DamageHumans: [OWN_PEOPLE, HITPOINT_AMOUNT, HITPOINT_UNIT],
+  KillHumans: [OWN_PEOPLE, OWN_AREA_OR_WHOLE_MAP],
   HealHumans: [OWN_PEOPLE, HITPOINT_AMOUNT, HITPOINT_UNIT, BEYOND_FULL],
   /** For good at 0 seconds. */
   SetHumansBehaviourInArea: [
@@ -888,7 +890,7 @@ const OWN_RESULT_FIELDS = {
   RemoveFishInArea: [OWN_AREA],
   RemoveLandscapeTypeInArea: [
     { field: 'object', value: 'landscape', into: 'landscape' },
-    { field: 'area', value: 'areaOrWholeMap', into: ['point', 'range'] },
+    OWN_AREA_OR_WHOLE_MAP,
   ],
   HighlightControl: [
     OWN_EVERY_SEAT,

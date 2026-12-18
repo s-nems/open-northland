@@ -39,6 +39,7 @@ import {
   healHumans,
   healHumansInArea,
   healHumansInAreaBy,
+  killHumans,
 } from './health.js';
 import { repairScriptedHouses, setScriptedHitpoints } from './hitpoints.js';
 import { placeScriptedHouse, setHouseLandscapeOverlay, setScriptedHouseLevel } from './houses.js';
@@ -355,6 +356,9 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
       return;
     case 'DamageHumans':
       damageHumans(pass, result);
+      return;
+    case 'KillHumans':
+      killHumans(pass, result);
       return;
     case 'HealHumansInAreaBy':
       healHumansInAreaBy(pass, result);

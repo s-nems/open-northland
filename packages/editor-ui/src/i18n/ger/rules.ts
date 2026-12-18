@@ -1066,6 +1066,10 @@ export const rules = {
         ),
         percent: plural('verwunde die Leute der Gruppe {people} um {amount} % ihrer Lebenspunkte'),
       },
+      killPeople: {
+        area: 'töte die Leute der Gruppe {people} im Gebiet {area} (sie fallen wie im Kampf)',
+        wholeMap: 'töte die Leute der Gruppe {people} auf der ganzen Karte (sie fallen wie im Kampf)',
+      },
       healPeople: {
         points: plural(
           'heile die Leute der Gruppe {people} um {amount} Lebenspunkt',
@@ -1617,6 +1621,7 @@ export const rules = {
         damagePeopleInArea: 'Schaden verwunden Seuche Gift',
         healPeopleInAreaBy: 'heilen Gesundheit Segen Tempel',
         damagePeople: 'Schaden verwunden Seuche Gift Gruppe',
+        killPeople: 'töten Tod sterben hinrichten Leiche Knochen Gruppe',
         healPeople: 'heilen Gesundheit Segen Gruppe',
         setPeopleBehaviorInArea: 'Verhalten verlangsamen unverwundbar passiv Zeit Gebiet',
         applyEffectInArea: 'Effekt Frost einfrieren Kälte Schneesturm verlangsamen',

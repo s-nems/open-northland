@@ -30,10 +30,10 @@ format" apply. Version 2 adds `showPage`'s `seat`, a rule's `objectiveSeat`, `sh
 counter's `values` and `option`, numbers read from the map ("Numbers read from the map"), places that
 move ("Places that move"), films and subtitles ("Assets") with the page's `film` block, the
 `playVideo`, `removeObjectType`, `runRuleActions`, `revealAreaFor`, `healPeopleInAreaBy`, `healPeople`,
-`damagePeople`, `setPeopleBehaviorInArea`, `fixCamera`, `unfixCamera` and `sendAnimals` lines, rules
-for each seat with what each seat has one of ("Rules for each seat"), the counting info lines'
-`countedSeat`, buttons ("Buttons") and questions ("Questions"); its step changes the headers alone. The
-editor writes exactly what the game reads.
+`damagePeople`, `killPeople`, `setPeopleBehaviorInArea`, `fixCamera`, `unfixCamera` and
+`sendAnimals` lines, rules for each seat with what each seat has one of ("Rules for each seat"), the
+counting info lines' `countedSeat`, buttons ("Buttons") and questions ("Questions"); its step
+changes the headers alone. The editor writes exactly what the game reads.
 
 ## A minimal map
 
@@ -775,13 +775,13 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   `setPeopleFightExperience`, `counterIs`, `chance`, `groupHealthAtMost`, `setCounter`, `addToCounter`,
   `showInfoCounter`, `showInfoCountdown`, `showNotice`, `highlightControl`, `highlightBuilding`,
   `highlightPeople`, `clearHighlights`, `switchOnRandomRules`, `runRuleActions`, `damagePeopleInArea`,
-  `damagePeople`, `healPeopleInAreaBy`, `healPeople`, `setPeopleBehaviorInArea`, `repairBuildings`,
-  `setBuildingHitpoints`, `setVehicleHitpoints`, `spawnFish`, `removeFishInArea`, `playMusic`,
-  `replacePeopleWeapon`, `setSeatLootless`, `setDarkness`, `applyEffectInArea`, `applyEffectToPeople`,
-  `setPeopleFrostBlows`, `playVideo`, `removeObjectType`, `revealAreaFor`, `fixCamera`, `unfixCamera`,
-  `buttonPressed`, `showButton`, `hideButton`, `lockButton`, `unlockButton`, `questionAnswered`,
-  `askQuestion`, `closeQuestion` and `sendAnimals` stands for an original goal or result
-  (`groupPeopleInArea` for two).
+  `damagePeople`, `killPeople`, `healPeopleInAreaBy`, `healPeople`, `setPeopleBehaviorInArea`,
+  `repairBuildings`, `setBuildingHitpoints`, `setVehicleHitpoints`, `spawnFish`, `removeFishInArea`,
+  `playMusic`, `replacePeopleWeapon`, `setSeatLootless`, `setDarkness`, `applyEffectInArea`,
+  `applyEffectToPeople`, `setPeopleFrostBlows`, `playVideo`, `removeObjectType`, `revealAreaFor`,
+  `fixCamera`, `unfixCamera`, `buttonPressed`, `showButton`, `hideButton`, `lockButton`,
+  `unlockButton`, `questionAnswered`, `askQuestion`, `closeQuestion` and `sendAnimals` stands for an
+  original goal or result (`groupPeopleInArea` for two).
   `CloseMap` has no kind (`RESULTS_NOT_RUN`).
 - A condition of any kind may carry `not: true` after its kind (`CONDITION_MODIFIERS`, `contract.json`
   `lines.conditionModifiers`): it holds where its kind's answer fails ("Rule semantics" 18). Lowering
@@ -1072,13 +1072,15 @@ MISSIONS.md's goal and result tables give.
     `damageBuildingsInArea` floors at 0 and a house at 0 is razed, in either unit. `damagePeopleInArea`
     and `damagePeople` wound as a blow does: a person at 0 dies as a fallen one, counted among his
     seat's losses and nobody's kills; an invulnerable person, a child and one aboard a vehicle take
-    nothing. `repairBuildings` stops at full, and so do `healPeopleInAreaBy` and `healPeople` without
-    `beyondFull`; with it they stop at the most a temple's blessing raises a person to, his full hit
-    points and half again. A heal never takes away hit points a person holds past it, and
-    `healPeopleInAreaBy` does not reach one aboard a vehicle. A set line leaves each member between 1
-    and full, so it never destroys; `setPeopleMaxHitpoints` likewise takes no pool below 1.
-    `repairBuildings`, the set lines and `groupHealthAtMost` leave out a building still rising to its
-    first level, whose hit points its build gives; an upgrade site counts.
+    nothing. `killPeople` brings every member it reaches to 0 and spares nobody: no draught is drunk,
+    and an invulnerable person, a child and one aboard, found where his vehicle stands, die as a fallen
+    one does, one aboard leaving no bones or gear. `repairBuildings` stops at full, and so do
+    `healPeopleInAreaBy` and `healPeople` without `beyondFull`; with it they stop at the most a temple's
+    blessing raises a person to, his full hit points and half again. A heal never takes away hit points
+    a person holds past it, and `healPeopleInAreaBy` does not reach one aboard a vehicle. A set line
+    leaves each member between 1 and full, so it never destroys; `setPeopleMaxHitpoints` likewise takes
+    no pool below 1. `repairBuildings`, the set lines and `groupHealthAtMost` leave out a building still
+    rising to its first level, whose hit points its build gives; an upgrade site counts.
 25. **`groupHealthAtMost`** holds while some living member of its group has at most `healthPct` percent
     of its full hit points, which is its weakest member having so. An empty or wholly dead group does
     not hold (`groupGone` says that).

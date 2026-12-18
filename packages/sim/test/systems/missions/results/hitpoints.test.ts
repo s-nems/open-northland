@@ -1,10 +1,14 @@
 import { MISSION_BEHAVIOUR, NAMED_SEAT_PLAYER } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
+  Age,
+  BonePile,
   Building,
   Damaged,
+  Equipment,
   Health,
   Owner,
+  Position,
   playerTally,
   stampMissionId,
 } from '../../../../src/components/index.js';
@@ -14,7 +18,8 @@ import { blessedHitpointCeiling } from '../../../../src/systems/lifecycle/temple
 import type { MissionResultOp } from '../../../../src/systems/missions/index.js';
 import type { MissionPass } from '../../../../src/systems/missions/pass.js';
 import { executeResult } from '../../../../src/systems/missions/results/index.js';
-import { createVehicle } from '../../../../src/systems/vehicles/index.js';
+import { missionHumans } from '../../../../src/systems/missions/targets.js';
+import { boardRider, createVehicle } from '../../../../src/systems/vehicles/index.js';
 import { placing } from '../../../fixtures/buildings.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import {
@@ -41,6 +46,10 @@ const ODD_POOL = 1001;
 /** One tick places the setup units. */
 const PLACED = 1;
 const HANDCART = 1;
+/** The fixture's small healing draught, which a blow's wound would have him drink. */
+const HEALING_DRAUGHT = 16;
+/** A job a handcart seats, unlike a soldier's. */
+const SCOUT = 27;
 
 function passOf(sim: Simulation): MissionPass {
   return {
@@ -150,6 +159,80 @@ describe('damagePeople', () => {
       full - Math.ceil((full * QUARTER_PCT) / 100),
       full,
       full,
+    ]);
+  });
+});
+
+describe('killPeople', () => {
+  /** Hexes east of the point, outside its area. */
+  const FAR = { hx: POINT.hx + 8, hy: POINT.hy };
+  const kill = (wholeMap: boolean): MissionResultOp => ({
+    opcode: 'KillHumans',
+    humanId: GROUP,
+    ...AREA,
+    wholeMap,
+  });
+
+  it("kills the members in its area past a blow's guards, then the rest on the whole map, each leaving bones", () => {
+    const sim = scriptedSim([], houseContent());
+    spawn(sim, {
+      player: OWNER,
+      job: SOLDIER,
+      missionId: GROUP,
+      behaviourFlags: MISSION_BEHAVIOUR.INVULNERABLE,
+    });
+    spawn(sim, { player: OWNER, job: SOLDIER, missionId: GROUP });
+    spawn(sim, { player: OWNER, missionId: GROUP });
+    spawn(sim, { player: OWNER, job: SOLDIER, missionId: GROUP, at: FAR });
+    spawn(sim, { player: OWNER, job: SOLDIER, missionId: STRANGER });
+    sim.run(PLACED);
+    const [shielded, carrier, child, far] = missionHumans(sim.world, GROUP);
+    if (shielded === undefined || carrier === undefined || child === undefined || far === undefined)
+      throw new Error('unplaced');
+    sim.world.add(child, Age, { ticks: 0, asOf: null, stage: 'child' });
+    run(sim, { opcode: 'EquipHumans', humanId: GROUP, good: HEALING_DRAUGHT });
+    expect(sim.world.get(carrier, Equipment).misc.some((slot) => slot?.goodType === HEALING_DRAUGHT)).toBe(
+      true,
+    );
+    run(sim, kill(false));
+    sim.step();
+    expect([shielded, carrier, child, far, stamped(sim, STRANGER)].map((e) => sim.world.isAlive(e))).toEqual([
+      false,
+      false,
+      false,
+      true,
+      true,
+    ]);
+    expect(playerTally(sim.world, OWNER)).toEqual({ humansDied: 3, soldiersDied: 2, humansKilled: 0 });
+    run(sim, kill(true));
+    sim.step();
+    expect(sim.world.isAlive(far)).toBe(false);
+    expect(sim.world.count(BonePile)).toBe(4);
+  });
+
+  it('kills a member aboard a vehicle standing in its area, who leaves no bones', () => {
+    const sim = scriptedSim([], houseContent());
+    const cart = createVehicle(sim.world, ctxOf(sim), {
+      vehicleType: HANDCART,
+      tribe: VIKING,
+      owner: OWNER,
+      x: POINT.hx,
+      y: POINT.hy,
+    });
+    if (cart === null) throw new Error('no cart');
+    spawn(sim, { player: OWNER, job: SCOUT, missionId: GROUP, at: FAR });
+    sim.run(PLACED);
+    const rider = stamped(sim, GROUP);
+    sim.enqueueSetup({ kind: 'attachToVehicle', entity: rider, vehicle: cart });
+    sim.step();
+    boardRider(sim.world, rider, cart);
+    expect(sim.world.has(rider, Position)).toBe(false);
+    run(sim, kill(false));
+    sim.step();
+    expect([sim.world.isAlive(rider), sim.world.isAlive(cart), sim.world.count(BonePile)]).toEqual([
+      false,
+      true,
+      0,
     ]);
   });
 });

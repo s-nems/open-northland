@@ -51,6 +51,7 @@ const ACTION_VERBS = [
   'heal',
   'repair',
   'damage',
+  'kill',
   'equip',
   'replace',
   'name',

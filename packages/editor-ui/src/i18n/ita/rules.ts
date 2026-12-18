@@ -1077,6 +1077,10 @@ export const rules = {
         ),
         percent: plural('ferisci le persone del gruppo {people} del {amount}% dei loro punti di salute'),
       },
+      killPeople: {
+        area: "uccidi le persone del gruppo {people} nell'area {area} (cadono come in battaglia)",
+        wholeMap: 'uccidi le persone del gruppo {people} su tutta la mappa (cadono come in battaglia)',
+      },
       healPeople: {
         points: plural(
           'cura le persone del gruppo {people} di {amount} punto di salute',
@@ -1633,6 +1637,7 @@ export const rules = {
         damagePeopleInArea: 'danno ferisci peste veleno',
         healPeopleInAreaBy: 'cura salute benedizione tempio',
         damagePeople: 'danno ferisci peste veleno gruppo',
+        killPeople: 'uccidi morte muori giustizia cadavere ossa gruppo',
         healPeople: 'cura salute benedizione gruppo',
         setPeopleBehaviorInArea: 'comportamento rallenta invulnerabile passivo tempo area',
         applyEffectInArea: 'effetto gelo congela freddo tempesta rallenta',

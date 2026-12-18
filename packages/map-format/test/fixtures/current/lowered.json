@@ -9651,6 +9651,41 @@
             },
             {
               "active": false,
+              "debugName": "killPeople",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "humanId": 1,
+                  "opcode": "KillHumans",
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3,
+                  "wholeMap": false
+                },
+                {
+                  "humanId": 0,
+                  "opcode": "KillHumans",
+                  "point": {
+                    "hx": 0,
+                    "hy": 0
+                  },
+                  "range": 0,
+                  "wholeMap": true
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
               "debugName": "playSound every sound",
               "descriptionStringId": -1,
               "goals": [
@@ -12966,6 +13001,10 @@
                 {
                   "negated": true,
                   "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
                 }
               ],
               "other": [],
@@ -13030,7 +13069,7 @@
                   "slot": 1
                 },
                 {
-                  "missionIndex": 184,
+                  "missionIndex": 185,
                   "opcode": "IfMissionIsActive"
                 }
               ],
@@ -13098,11 +13137,11 @@
                   "place": 7
                 },
                 {
-                  "missionIndex": 184,
+                  "missionIndex": 185,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 184,
+                  "missionIndex": 185,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -13166,7 +13205,7 @@
                   "slot": 2
                 },
                 {
-                  "missionIndex": 185,
+                  "missionIndex": 186,
                   "opcode": "IfMissionIsActive"
                 }
               ],
@@ -13234,11 +13273,11 @@
                   "place": 9
                 },
                 {
-                  "missionIndex": 185,
+                  "missionIndex": 186,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 185,
+                  "missionIndex": 186,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -13302,7 +13341,7 @@
                   "slot": 3
                 },
                 {
-                  "missionIndex": 186,
+                  "missionIndex": 187,
                   "opcode": "IfMissionIsActive"
                 }
               ],
@@ -13370,11 +13409,11 @@
                   "place": 10
                 },
                 {
-                  "missionIndex": 186,
+                  "missionIndex": 187,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 186,
+                  "missionIndex": 187,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -13393,10 +13432,6 @@
               "other": [],
               "results": [
                 {
-                  "missionIndex": 184,
-                  "opcode": "ActivateMission"
-                },
-                {
                   "missionIndex": 185,
                   "opcode": "ActivateMission"
                 },
@@ -13405,8 +13440,12 @@
                   "opcode": "ActivateMission"
                 },
                 {
+                  "missionIndex": 187,
+                  "opcode": "ActivateMission"
+                },
+                {
                   "count": 1,
-                  "missionIndexes": [1, 184, 185, 186],
+                  "missionIndexes": [1, 185, 186, 187],
                   "opcode": "ActivateRandomMissions"
                 }
               ],

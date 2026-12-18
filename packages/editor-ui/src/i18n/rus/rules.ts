@@ -1113,6 +1113,10 @@ export const rules = {
         ),
         percent: plural('рань людей из группы {people} на {amount}% их очков здоровья'),
       },
+      killPeople: {
+        area: 'убей людей из группы {people} в области {area} (гибнут как в бою)',
+        wholeMap: 'убей людей из группы {people} на всей карте (гибнут как в бою)',
+      },
       healPeople: {
         points: plural(
           'вылечи людей из группы {people} на {amount} очко здоровья',
@@ -1662,6 +1666,7 @@ export const rules = {
         damagePeopleInArea: 'урон рана ранить чума яд',
         healPeopleInAreaBy: 'лечение вылечить здоровье благословение храм',
         damagePeople: 'урон рана ранить чума яд группа',
+        killPeople: 'убить смерть казнь труп кости группа',
         healPeople: 'лечение вылечить здоровье благословение группа',
         setPeopleBehaviorInArea: 'поведение замедление неуязвимость пассивность время область',
         applyEffectInArea: 'эффект мороз заморозка холод буря замедление',

@@ -303,6 +303,13 @@ export interface OwnResultArgs {
   } & InPercent;
   /** Wound every living member of group `humanId` by `amount`, as `DamageHumansInArea` wounds. */
   readonly DamageHumans: { readonly humanId: number; readonly amount: number } & InPercent;
+  /** Kill every living member of group `humanId` within `range` of `point`, or on the whole map. */
+  readonly KillHumans: {
+    readonly humanId: number;
+    readonly point: MissionPoint;
+    readonly range: number;
+    readonly wholeMap: boolean;
+  };
   /** Heal every living member of group `humanId` by `amount`, as `HealHumansInAreaBy` heals. */
   readonly HealHumans: {
     readonly humanId: number;
@@ -453,6 +460,7 @@ export const OWN_RESULT_NAMES = [
   'DamageHumansInArea',
   'HealHumansInAreaBy',
   'DamageHumans',
+  'KillHumans',
   'HealHumans',
   'SetHumansBehaviourInArea',
   'RepairHouses',

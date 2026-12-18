@@ -11,7 +11,7 @@ import {
 } from '../../../components/index.js';
 import { assertNever } from '../../../core/brand.js';
 import type { Entity } from '../../../ecs/world.js';
-import type { HalfCellNode } from '../../../nav/halfcell.js';
+import { type HalfCellNode, hexDistance } from '../../../nav/halfcell.js';
 import { chill } from '../../conflict/frost.js';
 import { isInvulnerableHuman } from '../../conflict/invulnerable.js';
 import { markStructureDamaged } from '../../economy/repair.js';
@@ -19,7 +19,7 @@ import { woundBearer } from '../../equipment/index.js';
 import { blessedHitpointCeiling } from '../../lifecycle/temple/index.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
-import { missionHumans, missionIdOf, peopleOfSeat, withinRange } from '../targets.js';
+import { missionHumans, missionIdOf, missionPoint, peopleOfSeat, withinRange } from '../targets.js';
 import { hitpointsOf } from './hitpoints.js';
 
 /** How many houses one damage line may hit, whatever it addresses (reading: the original fills a
@@ -87,6 +87,26 @@ export function damageHumans(
   op: Extract<MissionResultOp, { opcode: 'DamageHumans' }>,
 ): void {
   for (const e of missionHumans(pass.world, op.humanId)) woundByScript(pass, e, op.amount, op.percent);
+}
+
+/**
+ * Our line: kill every living member of group `humanId` within `range` of the point, or on the whole
+ * map, past whatever spares him a blow: no draught is drunk, and an invulnerable person, a child and one
+ * aboard a vehicle die too. The cleanup reaps each as one felled in a fight, with his bones and gear
+ * where he fell, counted among his player's losses and nobody's kills. One aboard is found where his
+ * vehicle stands and, standing nowhere himself, leaves neither, as a crew lost with its ship.
+ */
+export function killHumans(pass: MissionPass, op: Extract<MissionResultOp, { opcode: 'KillHumans' }>): void {
+  const { world } = pass;
+  for (const e of missionHumans(world, op.humanId)) {
+    const health = world.tryGet(e, Health);
+    if (health === undefined || health.hitpoints <= 0) continue;
+    if (!op.wholeMap) {
+      const at = missionPoint(world, e);
+      if (at === undefined || hexDistance(at, op.point) > op.range) continue;
+    }
+    world.mut(e, Health).hitpoints = 0;
+  }
 }
 
 /**

@@ -883,6 +883,10 @@ export const rules = {
         points: plural('使群組 {people}的人失去 {amount} 點生命值'),
         percent: plural('使群組 {people}的人失去 {amount}% 的生命值'),
       },
+      killPeople: {
+        area: '殺死區域 {area} 內群組 {people}的人（如同戰死）',
+        wholeMap: '殺死整張地圖上群組 {people}的人（如同戰死）',
+      },
       healPeople: {
         points: plural('使群組 {people}的人恢復 {amount} 點生命值'),
         percent: plural('使群組 {people}的人恢復 {amount}% 的生命值'),
@@ -1380,6 +1384,7 @@ export const rules = {
         damagePeopleInArea: '傷害 受傷 瘟疫 毒',
         healPeopleInAreaBy: '治療 生命 祝福 神廟',
         damagePeople: '傷害 受傷 瘟疫 毒 群組',
+        killPeople: '殺死 死亡 處決 屍體 骸骨 群組',
         healPeople: '治療 生命 祝福 群組',
         setPeopleBehaviorInArea: '行為 減速 無敵 被動 時間 區域',
         applyEffectInArea: '效果 寒霜 凍結 暴風雪 減速',

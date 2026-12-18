@@ -153,6 +153,7 @@ export const SUPPORTED_RESULTS = [
   'SetDarkness',
   'DamageHumansInArea',
   'DamageHumans',
+  'KillHumans',
   'HealHumansInAreaBy',
   'HealHumans',
   'SetHumansBehaviourInArea',
