@@ -13,6 +13,7 @@ import {
   Person,
   ScriptedLook,
   ScriptedName,
+  setDiplomacyStance,
 } from '../../../../src/components/index.js';
 import type { SimEvent } from '../../../../src/core/events.js';
 import { type Simulation, TICKS_PER_SECOND } from '../../../../src/index.js';
@@ -573,6 +574,32 @@ describe('the info lines', () => {
     expect(sim.infoLines(OWNER)).toEqual(owners);
     expect(sim.infoLines(OWNER + 1)).toEqual([{ index: LINE, stringId: STRING, count: 1, extra: 4 }]);
     expect(roundTrip(sim).infoLines(OWNER)).toEqual(owners);
+  });
+
+  it("counts the units of the seat a line names, or of its reader's enemies, kept by a save", () => {
+    const area = { stringId: STRING, point: POINT, range: 3, extra: 0 };
+    const ALLY = OTHER_PLAYER + 1;
+    const ENEMIES_LINE = LINE + 1;
+    const sim = firingSim([
+      { opcode: 'InfoCountSoldiersInArea', player: OWNER, index: LINE, ...area, counted: OTHER_PLAYER },
+      { opcode: 'InfoCountSoldiersInArea', player: OWNER, index: ENEMIES_LINE, ...area, counted: 'enemies' },
+    ]);
+    setDiplomacyStance(sim.world, OWNER, ALLY, 'friend');
+    setDiplomacyStance(sim.world, ALLY, OWNER, 'friend');
+    spawn(sim, { player: OWNER, at: POINT, job: SOLDIER });
+    spawn(sim, { player: OTHER_PLAYER, at: POINT, job: SOLDIER });
+    spawn(sim, { player: OTHER_PLAYER, at: { hx: POINT.hx + 2, hy: POINT.hy }, job: SOLDIER });
+    spawn(sim, { player: OTHER_PLAYER, at: FAR, job: SOLDIER });
+    spawn(sim, { player: ALLY, at: POINT, job: SOLDIER });
+    spawn(sim, { player: ALLY + 1, at: POINT, job: SOLDIER });
+    sim.run(LOAD_PASS);
+    // The ally is no enemy; the seat past it holds the enemy stance every pair starts at.
+    const lines = [
+      { index: LINE, stringId: STRING, count: 2, extra: 0 },
+      { index: ENEMIES_LINE, stringId: STRING, count: 3, extra: 0 },
+    ];
+    expect(sim.infoLines(OWNER)).toEqual(lines);
+    expect(roundTrip(sim).infoLines(OWNER)).toEqual(lines);
   });
 
   it('a countdown line names the tick its time runs out on, counted from when it ran, kept by a save', () => {

@@ -10,6 +10,7 @@ import {
   FightExperiencePoints,
   FULL_DARKNESS_PCT,
   HOUSE_LANDSCAPE_OVERLAY_SLOTS,
+  INFO_COUNT_ENEMIES,
   Int32,
   LOGIC_SOUND_NAMES,
   MAP_WEATHER_DENSITY_FULL,
@@ -32,6 +33,7 @@ import {
   type ResultNotRun,
   type RowOf,
   SCRIPT_EFFECTS,
+  Seat,
   Stance,
   SubMapId,
   UI_CONTROLS,
@@ -74,6 +76,13 @@ import {
   SourcedInt,
 } from './numbers.js';
 import { RuleSeat, THIS_SEAT } from './seats.js';
+
+/** What a counting info line counts at rest: the units of the seat that reads the line, as the
+ *  original counts. */
+export const COUNTED_OWN = 'own';
+/** What a counting info line counts in place of its reader's own units: those of the seats at enemy
+ *  stance with the reader. */
+export const COUNTED_ENEMIES = INFO_COUNT_ENEMIES;
 
 /** The largest size a landscape object is placed at: the format's own bound, above every size in use. */
 export const LANDSCAPE_SIZE_MAX = 255;
@@ -177,6 +186,8 @@ export const LINE_VALUES = {
   wildSeat: z.union([seatOr('wild'), z.literal(THIS_SEAT)]),
   /** A seat; `every` is script player 20, every existing player. */
   everySeat: z.union([seatOr('every'), z.literal(THIS_SEAT)]),
+  /** Whose units a counting info line counts: one seat's, its reader's own or its reader's enemies'. */
+  countedSeat: z.union([Seat, z.literal(COUNTED_OWN), z.literal(COUNTED_ENEMIES), z.literal(THIS_SEAT)]),
   /** A civilization, monster or animal species. */
   tribe: ContentName,
   /** A monster or a person of a people, which the line's seat gives where the figure names none. */
@@ -408,7 +419,7 @@ export const NAMED_FORMS: ReadonlySet<unknown> = new Set([
   'everywhere',
 ]);
 /** The line values that hold a seat. */
-export const SEAT_VALUES: ReadonlySet<LineValue> = new Set(['seat', 'wildSeat', 'everySeat']);
+export const SEAT_VALUES: ReadonlySet<LineValue> = new Set(['seat', 'wildSeat', 'everySeat', 'countedSeat']);
 /** The field value of a time condition. */
 const TIME: LineValue = 'seconds';
 
@@ -732,6 +743,13 @@ interface AddedField extends OwnField {
 const COUNTER = { field: 'counter', value: 'counter', into: 'counter' } as const;
 const HEALTH_SHARE = { field: 'healthPct', value: 'healthShare', into: 'healthPct' } as const;
 const OWN_EVERY_SEAT = { field: 'seat', value: 'everySeat', into: 'player' } as const;
+/** Whose units a counting info line counts; its reader's own lowers as nothing. */
+const COUNTED_SEAT = {
+  field: 'countedSeat',
+  value: 'countedSeat',
+  into: 'counted',
+  default: COUNTED_OWN,
+} as const;
 const OWN_AREA = { field: 'area', value: 'area', into: ['point', 'range'] } as const;
 /** Percent picks the share of each target's full hit points; points lowers as nothing. */
 const HITPOINT_UNIT = { field: 'unit', value: 'hitpointUnit', into: 'percent' } as const;
@@ -924,6 +942,12 @@ const ADDED_FIELDS = {
   casualtyCount: [{ field: 'since', value: 'casualtySince', into: 'sinceActivation', default: 'start' }],
   /** In points: the hit points as the original takes them. */
   damageBuildingsInArea: [{ ...HITPOINT_UNIT, default: 'points' }],
+  /** The reader's own: the count as the original keeps it. */
+  showInfoGoodsAmountInArea: [COUNTED_SEAT],
+  showInfoBuildingCountInArea: [COUNTED_SEAT],
+  showInfoPersonCountInArea: [COUNTED_SEAT],
+  showInfoSoldierCountInArea: [COUNTED_SEAT],
+  showInfoAnimalCountInArea: [COUNTED_SEAT],
 } as const satisfies Readonly<Record<string, readonly AddedField[]>>;
 
 /** An opcode a kind may run as, tried in its order: what the stored fields it does not read must

@@ -36,6 +36,8 @@ import {
 import { formatMessage } from '@open-northland/i18n';
 import {
   type ActionLine,
+  COUNTED_ENEMIES,
+  COUNTED_OWN,
   type ConditionLine,
   followingPlaces,
   idNumber,
@@ -245,7 +247,7 @@ export function placeWhere(place: Place, source: Pick<ChoiceSource, 'reading' | 
   }
 }
 
-function seats(source: ChoiceSource, form: 'wild' | 'every' | null): SlotChoice[] {
+function seats(source: ChoiceSource, form: 'wild' | 'every' | 'counted' | null): SlotChoice[] {
   const { words, reading } = source;
   const { values } = words.vocabulary;
   const seated = source.script.seats.map(({ seat, tribe, control }) => {
@@ -262,6 +264,15 @@ function seats(source: ChoiceSource, form: 'wild' | 'every' | null): SlotChoice[
       ? [{ label: words.slots.thisSeat, detail: words.slots.thisSeatDetail, value: THIS_SEAT }]
       : [];
   if (form === null) return [...own, ...seated];
+  if (form === 'counted') {
+    const { slots } = words;
+    return [
+      { label: slots.countedOwn, detail: slots.countedOwnDetail, value: COUNTED_OWN },
+      { label: slots.countedEnemies, detail: slots.countedEnemiesDetail, value: COUNTED_ENEMIES },
+      ...own,
+      ...seated,
+    ];
+  }
   const name = form === 'wild' ? values.wild : values.every;
   return [
     ...own,

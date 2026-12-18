@@ -30,9 +30,9 @@ format" apply. Version 2 adds `showPage`'s `seat`, a rule's `objectiveSeat`, `sh
 counter's `values` and `option`, numbers read from the map ("Numbers read from the map"), places that
 move ("Places that move"), films and subtitles ("Assets") with the page's `film` block, the
 `playVideo`, `removeObjectType`, `runRuleActions`, `revealAreaFor`, `healPeopleInAreaBy`, `healPeople`,
-`damagePeople` and `setPeopleBehaviorInArea` lines, and rules for each seat with what each seat has one
-of ("Rules for each seat"); its step changes the headers alone. The editor writes exactly what the game
-reads.
+`damagePeople` and `setPeopleBehaviorInArea` lines, rules for each seat with what each seat has one of
+("Rules for each seat"), and the counting info lines' `countedSeat`; its step changes the headers
+alone. The editor writes exactly what the game reads.
 
 ## A minimal map
 
@@ -766,6 +766,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | Type | Holds | Lowered |
 | --- | --- | --- |
 | `seat`; `wildSeat`; `everySeat` | seat 0..19; or `'wild'`, the owner of wild animals; or `'every'`; each also `'thisSeat'` in a rule for each seat ("Rules for each seat") | the seat; named forms 20; `'thisSeat'` the seat of the run |
+| `countedSeat` | seat 0..19; `'own'`, the seat that reads the line; `'enemies'`, every seat at enemy stance with it; or `'thisSeat'` in a rule for each seat | the seat, or `'enemies'`; nothing for `'own'`; `'thisSeat'` the seat of the run |
 | `tribe`, `vehicleType`, `good`, `houseType` | content slug; a `species` field holds a `tribe` that has an animal record | type id, joined at load |
 | `figure` | a figure ("Content names"): `{ species }`, or an identity with `tribe`, absent for the people of the line's first seat | the tribe and the job of the profession, with `weapon`, `stage`, `female` and `hero` beside it; a line that makes a monster, the tribe and its species alone; a line that permits, discovers or asks of a profession, the tribe and the job a ban of the identity names |
 | `identity` | an identity ("Content names"), a person of whatever people | the job of the profession, with `weapon`, `stage`, `female` and `hero` beside it |
@@ -891,11 +892,12 @@ Fields with a meaning their name does not give:
 | `playVideo` | `seat`, `film` | who watches, or `'every'`; the map's film they watch with its subtitles ("Rule semantics" 11) |
 | `setBuildingOverlay` | `overlay` | the house's overlay slot |
 | info line actions | `secondNumber` | what the text's second `%d` prints ("Rule semantics" 16) |
+| counting `showInfo*` | `countedSeat` | whose units the line counts, absent `'own'` ("Rule semantics" 16) |
 
 **Adding to a kind.** A field a later version adds is optional, with a default reproducing the old
 behavior (`AddedField`, `ADDED_FIELDS` in `script/lines.ts`: `casualtyCount`'s `since`, default
 `'start'`; `damageBuildingsInArea`'s `unit`, default `'points'`; `playSound`'s and `showPage`'s
-`seat`, default `'every'`). An imported original line never holds it and reads as the default. The writer omits it at its default; `null` still means unfilled. An older line is byte for
+`seat`, default `'every'`; the counting `showInfo*` lines' `countedSeat`, default `'own'`). An imported original line never holds it and reads as the default. The writer omits it at its default; `null` still means unfilled. An older line is byte for
 byte a line of the later version.
 
 ### Rule semantics
@@ -975,7 +977,10 @@ MISSIONS.md's goal and result tables give.
     and `showInfoCountdown` print 0 for both. A rule's `objectiveCounter` prints the counter's live value
     at the first `%d` of its objective in the mission goals list. The first `%t` of a `showInfoCountdown`
     text or of an objective with `objectiveCountdown` prints a countdown (clause 23). Everything else
-    prints as written.
+    prints as written. A counting line counts the units of its `countedSeat`: the seat that reads it,
+    one seat, or the sum over the seats at enemy stance with its reader, either way, as the stances
+    stand when it is read; `showInfoGoodsAmountInArea` counts the goods on the ground once beside the
+    houses of each. The count reaches units its reader cannot see.
 17. **Every kind runs** and is promised alike, including kinds no converted original uses.
 18. **`not`** turns a condition's known answer round. Its judging effects happen as without it: a
     count puts what it counts into its group, `randomTimePassed` and `chance` draw. A negated

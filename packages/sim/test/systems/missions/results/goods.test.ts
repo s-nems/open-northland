@@ -150,6 +150,31 @@ function areaOp(
   return { opcode, good: WOOD, amount, point: POINT, range, flag, player: OWNER };
 }
 
+describe('the goods info line', () => {
+  it("counts the ground once beside the houses of every enemy of its reader, and none of the reader's", () => {
+    const laid = 12;
+    const line = {
+      opcode: 'InfoCountGoodsInArea',
+      player: OWNER,
+      stringId: 21,
+      good: WOOD,
+      point: POINT,
+      range: 3,
+      extra: 0,
+    } as const;
+    const sim = firingSim([
+      areaOp('AddGoodsToMapArea', laid, 2, false),
+      { ...line, index: 0 },
+      { ...line, index: 1, counted: 'enemies' },
+    ]);
+    // Every pair starts at the enemy stance, so the ground would count once for each of nineteen seats.
+    place(sim, { type: HEADQUARTERS, owner: RIVAL, goods: [HQ_WOOD] });
+    place(sim, { type: HEADQUARTERS, owner: OWNER, at: FAR, goods: [HQ_WOOD] });
+    sim.run(LOAD_PASS);
+    expect(sim.infoLines(OWNER).map(({ count }) => count)).toEqual([laid, laid + HQ_WOOD.amount]);
+  });
+});
+
 describe('AddGoodsToHouses', () => {
   it('gives every house carrying the id the amount up to its slot capacity, and only those', () => {
     const sim = placedSim([{ opcode: 'AddGoodsToHouses', objectId: GROUP, good: WOOD, amount: 50 }]);

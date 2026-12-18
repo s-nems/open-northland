@@ -150,6 +150,21 @@ describe('line sentences', () => {
     );
   });
 
+  it("names whose units a counting info line counts, and leaves out its reader's own", () => {
+    const line = {
+      kind: 'showInfoSoldierCountInArea',
+      seat: 'every',
+      infoLine: 0,
+      text: 't1',
+      area: 'a1',
+      secondNumber: 0,
+    } as const satisfies ActionLine;
+    expect(result(line)).not.toContain('countedSeat');
+    expect(result({ ...line, countedSeat: 2 })).toContain('countedSeat=2');
+    expect(result({ ...line, countedSeat: 'enemies' })).toContain('countedSeat=their enemies');
+    expect(result({ ...line, countedSeat: 'enemies' })).toContain('(everyEnemies)');
+  });
+
   it('names places, groups and rules by their label, and by their numbers without one', () => {
     expect(goal({ kind: 'groupInArea', group: 'gv60', area: 'a1' })).toBe(
       'groupInArea group=no. 60 area=120, 88 (range 3 hexes (few)) (vehicles)',

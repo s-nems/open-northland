@@ -119,6 +119,10 @@ export interface RuleVocabulary {
     readonly every: string;
     /** The seat a rule for each seat runs for, as it reads after the language's word for a seat. */
     readonly thisSeat: string;
+    /** Whose units a counting info line counts, as they read in its sentence: the reader's own, and
+     *  those of the seats at enemy stance with the reader. */
+    readonly ownUnits: string;
+    readonly enemyUnits: string;
     /** A name the author gave. */
     readonly quoted: string;
     /** Every unit of a kind never given a group, of every player, one word per kind: `{number}`, the

@@ -796,7 +796,8 @@
               "text": null,
               "good": null,
               "area": null,
-              "secondNumber": null
+              "secondNumber": null,
+              "countedSeat": null
             },
             {
               "kind": "showInfoBuildingCountInArea",
@@ -805,7 +806,8 @@
               "text": null,
               "houseType": null,
               "area": null,
-              "secondNumber": null
+              "secondNumber": null,
+              "countedSeat": null
             },
             {
               "kind": "showInfoPersonCountInArea",
@@ -813,7 +815,8 @@
               "infoLine": null,
               "text": null,
               "area": null,
-              "secondNumber": null
+              "secondNumber": null,
+              "countedSeat": null
             },
             {
               "kind": "showInfoSoldierCountInArea",
@@ -821,7 +824,8 @@
               "infoLine": null,
               "text": null,
               "area": null,
-              "secondNumber": null
+              "secondNumber": null,
+              "countedSeat": null
             },
             {
               "kind": "showInfoAnimalCountInArea",
@@ -830,7 +834,8 @@
               "text": null,
               "species": null,
               "area": null,
-              "secondNumber": null
+              "secondNumber": null,
+              "countedSeat": null
             },
             {
               "kind": "transferAnimalsInArea",

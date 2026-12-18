@@ -15,6 +15,7 @@ export {
 } from './masks.js';
 export {
   type GoalModifiers,
+  INFO_COUNT_ENEMIES,
   type LiveParams,
   MISSION_GOALS,
   MISSION_RESULTS,

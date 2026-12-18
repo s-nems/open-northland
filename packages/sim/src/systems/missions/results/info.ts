@@ -1,5 +1,6 @@
 import {
   clearInfoLine,
+  INFO_COUNT_OWN,
   type InfoLine,
   infoLinePlayers,
   isInfoLineIndex,
@@ -45,7 +46,15 @@ export function scriptInfoLine(pass: MissionPass, mission: number, op: InfoOp): 
 function infoLineOf(op: Exclude<InfoOp, { opcode: 'InfoClear' }>, tick: number): InfoLine {
   switch (op.opcode) {
     case 'InfoShowString':
-      return { kind: 'text', stringId: op.stringId, target: 0, point: { hx: 0, hy: 0 }, range: 0, extra: 0 };
+      return {
+        kind: 'text',
+        stringId: op.stringId,
+        target: 0,
+        point: { hx: 0, hy: 0 },
+        range: 0,
+        extra: 0,
+        counted: INFO_COUNT_OWN,
+      };
     case 'InfoCountGoodsInArea':
       return counting('goods', op, op.good);
     case 'InfoCountHousesInArea':
@@ -65,6 +74,7 @@ function infoLineOf(op: Exclude<InfoOp, { opcode: 'InfoClear' }>, tick: number):
         point: { hx: 0, hy: 0 },
         range: 0,
         extra: op.extra,
+        counted: INFO_COUNT_OWN,
       };
     case 'ShowInfoCountdown':
       // The tick it reaches zero on, so the app reads the time left off its own clock.
@@ -75,14 +85,29 @@ function infoLineOf(op: Exclude<InfoOp, { opcode: 'InfoClear' }>, tick: number):
         point: { hx: 0, hy: 0 },
         range: 0,
         extra: 0,
+        counted: INFO_COUNT_OWN,
       };
   }
 }
 
 function counting(
   kind: Exclude<InfoLine['kind'], 'text' | 'counter' | 'countdown'>,
-  op: { stringId: number; point: { hx: number; hy: number }; range: number; extra: number },
+  op: {
+    stringId: number;
+    point: { hx: number; hy: number };
+    range: number;
+    extra: number;
+    counted?: InfoLine['counted'];
+  },
   target: number,
 ): InfoLine {
-  return { kind, stringId: op.stringId, target, point: { ...op.point }, range: op.range, extra: op.extra };
+  return {
+    kind,
+    stringId: op.stringId,
+    target,
+    point: { ...op.point },
+    range: op.range,
+    extra: op.extra,
+    counted: op.counted ?? INFO_COUNT_OWN,
+  };
 }

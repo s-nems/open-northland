@@ -14,6 +14,7 @@ import { boardRider, createVehicle } from '../../../../src/systems/vehicles/inde
 import { placing } from '../../../fixtures/buildings.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import {
+  firingSim,
   goalMission,
   goalSim,
   HUT,
@@ -500,5 +501,28 @@ describe('NumberOfAnimalsInArea', () => {
     const sim = goalSim(goal);
     herd(sim, 2, FAR);
     expect(judged(sim)).toBe(false);
+  });
+
+  it("an info line counts its reader's herd, or every enemy's but never the wild", () => {
+    const rival = OWNER + 1;
+    const line = {
+      opcode: 'InfoCountAnimalsInArea',
+      player: OWNER,
+      stringId: 21,
+      tribe: WOLF,
+      point: POINT,
+      range: AREA,
+      extra: 0,
+    } as const;
+    const sim = firingSim([
+      { ...line, index: 0 },
+      { ...line, index: 1, counted: 'enemies' },
+    ]);
+    herd(sim, 1, POINT, OWNER);
+    herd(sim, 2, POINT, rival);
+    herd(sim, 3);
+    herd(sim, 4, FAR, rival);
+    sim.run(LOAD_PASS);
+    expect(sim.infoLines(OWNER).map(({ count }) => count)).toEqual([1, 2]);
   });
 });

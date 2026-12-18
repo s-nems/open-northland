@@ -516,6 +516,14 @@ export interface OwnResultParams {
   readonly SetGuiMarker: { readonly clear: boolean };
 }
 
+/** What a counting info line counts in place of its viewer's own units: the units of every seat at
+ *  enemy stance with the viewer, either way. */
+export const INFO_COUNT_ENEMIES = 'enemies';
+
+/** Whose units a counting info line counts where its line names it: one seat's, or its viewer's
+ *  enemies'. Absent, the viewer's own, as the original counts. */
+type InfoCounted = { readonly counted?: number | typeof INFO_COUNT_ENEMIES };
+
 /** Parameters of our own on the original's results that no original line holds: with `percent` a house
  *  damage line takes that share of each house's full hit points. A sound plays for `player` alone where
  *  it names one, alike everywhere without `point`, and the map's recording `recording`, by its place
@@ -523,6 +531,11 @@ export interface OwnResultParams {
  *  alone where it names one. */
 interface AddedResultParams {
   readonly PlayCutscene: { readonly player?: number };
+  readonly InfoCountGoodsInArea: InfoCounted;
+  readonly InfoCountHousesInArea: InfoCounted;
+  readonly InfoCountHumenInArea: InfoCounted;
+  readonly InfoCountSoldiersInArea: InfoCounted;
+  readonly InfoCountAnimalsInArea: InfoCounted;
   readonly RemoveHPsOfHousesInArea: InPercent;
   readonly RemoveHPsOfHousesInAreaX: InPercent;
   readonly PlaySound: {

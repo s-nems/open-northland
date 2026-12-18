@@ -122,8 +122,9 @@ interface NumberPick extends Bounds {
 
 /** What a slot of a line takes, which says the picker that opens on it. */
 export type SlotPick =
-  // A seat, with the named form of script player 20 it may hold.
-  | { readonly kind: 'seat'; readonly form: 'wild' | 'every' | null }
+  // A seat, with the named form of script player 20 it may hold, or whose units a line counts: a seat,
+  // its reader's own or its reader's enemies'.
+  | { readonly kind: 'seat'; readonly form: 'wild' | 'every' | 'counted' | null }
   // `landscape` takes an object but a closed chest, `chest` a closed chest, `chestType` its contents.
   | {
       readonly kind:
@@ -260,6 +261,8 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
       return { kind: 'seat', form: 'wild' };
     case 'everySeat':
       return { kind: 'seat', form: 'every' };
+    case 'countedSeat':
+      return { kind: 'seat', form: 'counted' };
     case 'tribe':
       return { kind: row.optional?.[name] === SEAT_TRIBE ? 'tribe' : 'species' };
     case 'animalAge':

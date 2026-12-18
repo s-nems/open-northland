@@ -989,10 +989,12 @@ A reading of the original's trade agreements and trader work, which the goal `Nu
 
 Five lines per player, twenty players, plus broadcast (player 20 or -1 writes every existing player).
 A line is cleared, a plain string, or a string with a live count (goods, houses, humans, soldiers,
-animals in an area) substituted into the string's `%d` (reading). Our `ShowInfoCounter` line prints a
-script counter's live value there instead, and our `ShowInfoCountdown` line the time left until the
-tick it stores at its `%t`, which the display counts on its own clock each second. The lines are logic
-state, saved with the game.
+animals in an area) substituted into the string's `%d` (reading). A counting line counts the units of
+the player who reads it; a line of ours may name whose units it counts instead
+([MAP-FORMAT.md](MAP-FORMAT.md) "Rule semantics" 16). Our `ShowInfoCounter` line prints a script
+counter's live value there instead, and our `ShowInfoCountdown` line the time left until the tick it
+stores at its `%t`, which the display counts on its own clock each second. The lines are logic state,
+saved with the game.
 
 The static window that draws them rebuilds its strings at most every two seconds, walks the local
 player's five slots in order and packs the set ones top-down with no gap for a cleared one, prints

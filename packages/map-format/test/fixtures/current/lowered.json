@@ -5325,6 +5325,23 @@
                   },
                   "range": 3,
                   "stringId": 1
+                },
+                {
+                  "counted": "enemies",
+                  "extra": -7,
+                  "good": {
+                    "name": "axe",
+                    "ref": "name"
+                  },
+                  "index": 1,
+                  "opcode": "InfoCountGoodsInArea",
+                  "player": 0,
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3,
+                  "stringId": 1
                 }
               ],
               "successfullIf": 0,
@@ -5342,6 +5359,23 @@
               "other": [],
               "results": [
                 {
+                  "extra": -7,
+                  "houseType": {
+                    "name": "hall",
+                    "ref": "name"
+                  },
+                  "index": 1,
+                  "opcode": "InfoCountHousesInArea",
+                  "player": 0,
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3,
+                  "stringId": 1
+                },
+                {
+                  "counted": 1,
                   "extra": -7,
                   "houseType": {
                     "name": "hall",
@@ -5383,6 +5417,19 @@
                   },
                   "range": 3,
                   "stringId": 1
+                },
+                {
+                  "counted": "enemies",
+                  "extra": -7,
+                  "index": 1,
+                  "opcode": "InfoCountHumenInArea",
+                  "player": 0,
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3,
+                  "stringId": 1
                 }
               ],
               "successfullIf": 0,
@@ -5410,6 +5457,19 @@
                   },
                   "range": 3,
                   "stringId": 1
+                },
+                {
+                  "counted": 2,
+                  "extra": -7,
+                  "index": 1,
+                  "opcode": "InfoCountSoldiersInArea",
+                  "player": 0,
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3,
+                  "stringId": 1
                 }
               ],
               "successfullIf": 0,
@@ -5427,6 +5487,23 @@
               "other": [],
               "results": [
                 {
+                  "extra": -7,
+                  "index": 1,
+                  "opcode": "InfoCountAnimalsInArea",
+                  "player": 0,
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3,
+                  "stringId": 1,
+                  "tribe": {
+                    "name": "elk",
+                    "ref": "name"
+                  }
+                },
+                {
+                  "counted": "enemies",
                   "extra": -7,
                   "index": 1,
                   "opcode": "InfoCountAnimalsInArea",
@@ -11209,6 +11286,19 @@
                   "replay": false
                 },
                 {
+                  "counted": 0,
+                  "extra": 0,
+                  "index": 1,
+                  "opcode": "InfoCountSoldiersInArea",
+                  "player": 0,
+                  "point": {
+                    "hx": 4,
+                    "hy": 6
+                  },
+                  "range": 3,
+                  "stringId": 1
+                },
+                {
                   "amount": 1,
                   "good": {
                     "name": "axe",
@@ -11332,6 +11422,19 @@
                   "replay": false
                 },
                 {
+                  "counted": 1,
+                  "extra": 0,
+                  "index": 1,
+                  "opcode": "InfoCountSoldiersInArea",
+                  "player": 0,
+                  "point": {
+                    "hx": 5,
+                    "hy": 5
+                  },
+                  "range": 3,
+                  "stringId": 1
+                },
+                {
                   "amount": 1,
                   "good": {
                     "name": "axe",
@@ -11453,6 +11556,19 @@
                   "opcode": "PlayCutscene",
                   "player": 2,
                   "replay": false
+                },
+                {
+                  "counted": 2,
+                  "extra": 0,
+                  "index": 1,
+                  "opcode": "InfoCountSoldiersInArea",
+                  "player": 0,
+                  "point": {
+                    "hx": 7,
+                    "hy": 6
+                  },
+                  "range": 3,
+                  "stringId": 1
                 },
                 {
                   "amount": 1,

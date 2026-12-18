@@ -1,6 +1,12 @@
 import { identityOffers } from '@open-northland/editor/objects';
 import { blankGoal, blankResult, scriptIndex } from '@open-northland/editor/rules';
-import { type ActionLine, ScriptDocument } from '@open-northland/map-format';
+import {
+  type ActionLine,
+  COUNTED_ENEMIES,
+  COUNTED_OWN,
+  ScriptDocument,
+  THIS_SEAT,
+} from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { PEOPLE_TABLE } from '../../../editor/test/fixtures/people.js';
 import { openWithScript, rulesScript } from '../../../editor/test/fixtures/rules.js';
@@ -194,6 +200,14 @@ describe('the entries of a slot list', () => {
     const every = slotChoices({ kind: 'seat', form: 'every' }, from);
     expect(every?.at(-1)).toEqual({ label: '20 (wszyscy gracze)', value: 'every' });
     expect(slotChoices({ kind: 'seat', form: null }, from)).toHaveLength(3);
+  });
+
+  it("offers a counting line the reader's own units and their enemies before this seat and the map's seats", async () => {
+    const from = await source();
+    const counted = slotChoices({ kind: 'seat', form: 'counted' }, { ...from, forEachSeat: true });
+    const seats = slotChoices({ kind: 'seat', form: null }, from)?.map((entry) => entry.value) ?? [];
+    expect(counted?.map((entry) => entry.value)).toEqual([COUNTED_OWN, COUNTED_ENEMIES, THIS_SEAT, ...seats]);
+    expect(counted?.slice(0, 2).map((entry) => entry.label)).toEqual(['Swoich', 'Wrogów']);
   });
 
   it('tells two content entries of one name apart by their own names', async () => {

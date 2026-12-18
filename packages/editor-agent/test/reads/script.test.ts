@@ -215,7 +215,7 @@ describe('read_script', () => {
     expect(refused.isError).toBe(true);
     expect(refused.text.split('\n').slice(2)).toEqual([
       'unknownKind  "spawnPeeple" is no line kind. Nearest: spawnPeople, spawnVehicle, spawnFish.',
-      'unknownField  where "sat" is no field of any line kind. Nearest: seat, vehicleType, count.',
+      'unknownField  where "sat" is no field of any line kind. Nearest: seat, countedSeat, vehicleType.',
     ]);
   });
 

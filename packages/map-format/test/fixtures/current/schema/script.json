@@ -5204,6 +5204,16 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "countedSeat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.countedSeat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": ["kind", "seat", "infoLine", "text", "good", "area", "secondNumber"],
@@ -5275,6 +5285,16 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "countedSeat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.countedSeat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": ["kind", "seat", "infoLine", "text", "houseType", "area", "secondNumber"],
@@ -5336,6 +5356,16 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "countedSeat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.countedSeat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": ["kind", "seat", "infoLine", "text", "area", "secondNumber"],
@@ -5392,6 +5422,16 @@
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/Int32"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "countedSeat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.countedSeat"
                               },
                               {
                                 "type": "null"
@@ -5463,6 +5503,16 @@
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/Int32"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "countedSeat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.countedSeat"
                               },
                               {
                                 "type": "null"
@@ -9981,6 +10031,25 @@
       },
       "maxItems": 4096,
       "x-checks": ["names a bit twice"]
+    },
+    "line.countedSeat": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Seat"
+        },
+        {
+          "type": "string",
+          "const": "own"
+        },
+        {
+          "type": "string",
+          "const": "enemies"
+        },
+        {
+          "type": "string",
+          "const": "thisSeat"
+        }
+      ]
     },
     "line.counterComparison": {
       "type": "string",

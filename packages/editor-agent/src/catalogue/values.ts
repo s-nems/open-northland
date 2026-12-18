@@ -73,6 +73,7 @@ export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
   seat: `${SEATS}${THIS_SEAT_FORM}`,
   wildSeat: `${SEATS}, or "wild": the owner of wild animals${THIS_SEAT_FORM}`,
   everySeat: `${SEATS}, or "every": every existing player${THIS_SEAT_FORM}`,
+  countedSeat: `${SEATS}, "own": the seat that sees the line, or "enemies": every seat at enemy stance with it${THIS_SEAT_FORM}`,
   tribe: 'a tribe name (search in "tribe"); a field named species takes an animal species',
   figure:
     'who the line makes or names: {"profession", "hero"?, "stage"?, "sex"?, "weapon"?, "tribe"?} as a unit names a person (a "job" search gives each job\'s fields), "tribe" left out for the people of the line\'s seat; or {"species"} for a monster',

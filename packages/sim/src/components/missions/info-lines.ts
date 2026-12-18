@@ -1,4 +1,4 @@
-import { MISSION_INFO_LINES } from '@open-northland/data';
+import { type INFO_COUNT_ENEMIES, MISSION_INFO_LINES } from '@open-northland/data';
 import type { DeepReadonly, World } from '../../ecs/world.js';
 import { defineWorldSingleton } from '../../ecs/world-singleton.js';
 import type { HalfCellNode } from '../../nav/halfcell.js';
@@ -21,6 +21,13 @@ export type InfoLineKind =
   | 'counter'
   | 'countdown';
 
+/** What a counting line tallies at rest: the units of the player who reads it, as the original counts. */
+export const INFO_COUNT_OWN = 'own';
+
+/** Whose units a counting line tallies: its reader's own, one player's, or those of every player at
+ *  enemy stance with its reader. */
+export type InfoLineCounted = typeof INFO_COUNT_OWN | typeof INFO_COUNT_ENEMIES | number;
+
 export interface InfoLine {
   kind: InfoLineKind;
   /** The text's id in the map's own string table. */
@@ -31,6 +38,8 @@ export interface InfoLine {
   point: HalfCellNode;
   range: number;
   extra: number;
+  /** Whose units a counting kind tallies; the reader's own for the rest. */
+  counted: InfoLineCounted;
 }
 
 /** Keyed by {@link infoLineKey}; only a line some `Info*` result set is present. */

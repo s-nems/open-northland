@@ -561,6 +561,7 @@ export const rules = {
       range: 'how many hexes',
       rule: 'rule',
       secondNumber: 'second number',
+      countedSeat: 'whose',
       seconds: 'time',
       signal: 'signal',
       overlay: 'overlay',
@@ -1160,29 +1161,49 @@ export const rules = {
         every: 'every player sees on info line {infoLine}: {text}',
       },
       showInfoGoodsAmountInArea: {
-        seat: 'player {seat} sees on info line {infoLine}: {text}, where %d is the live count of the good {good} in area {area}[, second %d in the text: {secondNumber}]',
+        seat: 'player {seat} sees on info line {infoLine}: {text}, where %d is the live count of the good {good}[ of player {countedSeat}] in area {area}[, second %d in the text: {secondNumber}]',
         every:
-          'every player sees on info line {infoLine}: {text}, where %d is the live count of the good {good} in area {area}[, second %d in the text: {secondNumber}]',
+          'every player sees on info line {infoLine}: {text}, where %d is the live count of the good {good}[ of player {countedSeat}] in area {area}[, second %d in the text: {secondNumber}]',
+        seatEnemies:
+          'player {seat} sees on info line {infoLine}: {text}, where %d is the live count of the good {good}[ of {countedSeat}] in area {area}[, second %d in the text: {secondNumber}]',
+        everyEnemies:
+          'every player sees on info line {infoLine}: {text}, where %d is the live count of the good {good}[ of {countedSeat}] in area {area}[, second %d in the text: {secondNumber}]',
       },
       showInfoBuildingCountInArea: {
-        seat: 'player {seat} sees on info line {infoLine}: {text}, where %d is the live count of buildings of the type {houseType} in area {area}[, second %d in the text: {secondNumber}]',
+        seat: 'player {seat} sees on info line {infoLine}: {text}, where %d is the live count of buildings of the type {houseType}[ of player {countedSeat}] in area {area}[, second %d in the text: {secondNumber}]',
         every:
-          'every player sees on info line {infoLine}: {text}, where %d is the live count of buildings of the type {houseType} in area {area}[, second %d in the text: {secondNumber}]',
+          'every player sees on info line {infoLine}: {text}, where %d is the live count of buildings of the type {houseType}[ of player {countedSeat}] in area {area}[, second %d in the text: {secondNumber}]',
+        seatEnemies:
+          'player {seat} sees on info line {infoLine}: {text}, where %d is the live count of buildings of the type {houseType}[ of {countedSeat}] in area {area}[, second %d in the text: {secondNumber}]',
+        everyEnemies:
+          'every player sees on info line {infoLine}: {text}, where %d is the live count of buildings of the type {houseType}[ of {countedSeat}] in area {area}[, second %d in the text: {secondNumber}]',
       },
       showInfoPersonCountInArea: {
-        seat: 'player {seat} sees on info line {infoLine}: {text}, where %d is the live count of people in area {area}[, second %d in the text: {secondNumber}]',
+        seat: 'player {seat} sees on info line {infoLine}: {text}, where %d is the live count of people[ of player {countedSeat}] in area {area}[, second %d in the text: {secondNumber}]',
         every:
-          'every player sees on info line {infoLine}: {text}, where %d is the live count of people in area {area}[, second %d in the text: {secondNumber}]',
+          'every player sees on info line {infoLine}: {text}, where %d is the live count of people[ of player {countedSeat}] in area {area}[, second %d in the text: {secondNumber}]',
+        seatEnemies:
+          'player {seat} sees on info line {infoLine}: {text}, where %d is the live count of people[ of {countedSeat}] in area {area}[, second %d in the text: {secondNumber}]',
+        everyEnemies:
+          'every player sees on info line {infoLine}: {text}, where %d is the live count of people[ of {countedSeat}] in area {area}[, second %d in the text: {secondNumber}]',
       },
       showInfoSoldierCountInArea: {
-        seat: 'player {seat} sees on info line {infoLine}: {text}, where %d is the live count of soldiers in area {area}[, second %d in the text: {secondNumber}]',
+        seat: 'player {seat} sees on info line {infoLine}: {text}, where %d is the live count of soldiers[ of player {countedSeat}] in area {area}[, second %d in the text: {secondNumber}]',
         every:
-          'every player sees on info line {infoLine}: {text}, where %d is the live count of soldiers in area {area}[, second %d in the text: {secondNumber}]',
+          'every player sees on info line {infoLine}: {text}, where %d is the live count of soldiers[ of player {countedSeat}] in area {area}[, second %d in the text: {secondNumber}]',
+        seatEnemies:
+          'player {seat} sees on info line {infoLine}: {text}, where %d is the live count of soldiers[ of {countedSeat}] in area {area}[, second %d in the text: {secondNumber}]',
+        everyEnemies:
+          'every player sees on info line {infoLine}: {text}, where %d is the live count of soldiers[ of {countedSeat}] in area {area}[, second %d in the text: {secondNumber}]',
       },
       showInfoAnimalCountInArea: {
-        seat: 'player {seat} sees on info line {infoLine}: {text}, where %d is the live count of animals of the species {species} in area {area}[, second %d in the text: {secondNumber}]',
+        seat: 'player {seat} sees on info line {infoLine}: {text}, where %d is the live count of animals of the species {species}[ of player {countedSeat}] in area {area}[, second %d in the text: {secondNumber}]',
         every:
-          'every player sees on info line {infoLine}: {text}, where %d is the live count of animals of the species {species} in area {area}[, second %d in the text: {secondNumber}]',
+          'every player sees on info line {infoLine}: {text}, where %d is the live count of animals of the species {species}[ of player {countedSeat}] in area {area}[, second %d in the text: {secondNumber}]',
+        seatEnemies:
+          'player {seat} sees on info line {infoLine}: {text}, where %d is the live count of animals of the species {species}[ of {countedSeat}] in area {area}[, second %d in the text: {secondNumber}]',
+        everyEnemies:
+          'every player sees on info line {infoLine}: {text}, where %d is the live count of animals of the species {species}[ of {countedSeat}] in area {area}[, second %d in the text: {secondNumber}]',
       },
       transferAnimalsInArea: {
         seats: 'player {to} takes over the animals of player {from} in area {area}: {limit} {species}',
@@ -1340,6 +1361,8 @@ export const rules = {
       wild: 'wild',
       every: 'every player',
       thisSeat: 'of this rule',
+      ownUnits: 'their own',
+      enemyUnits: 'their enemies',
       quoted: '"{text}"',
       untaggedPeople: '{number} (every person never given a group, of every player)',
       untaggedVehicles: '{number} (every vehicle never given a group, of every player)',
@@ -1537,6 +1560,8 @@ export const rules = {
         addToCounter: 'counter variable score increase decrease count',
         switchOnRandomRules: 'random event draw pick lottery',
         showInfoCounter: 'counter score message screen',
+        showInfoSoldierCountInArea: 'scout scouting enemy enemies army counter',
+        showInfoPersonCountInArea: 'scout scouting enemy enemies people counter',
         spawnPeople: 'warriors army reinforcements soldiers spawn',
         sendGroup: 'march attack go send',
         teleportPeople: 'teleport',

@@ -1,11 +1,21 @@
-import { infoLinesOf, missionCounters, sharedInfoLinesOf } from '../../components/index.js';
+import { INFO_COUNT_ENEMIES } from '@open-northland/data';
+import {
+  hostileMaskOf,
+  hostilePlayerMasks,
+  INFO_COUNT_OWN,
+  type InfoLineCounted,
+  infoLinesOf,
+  MAX_PLAYERS,
+  missionCounters,
+  sharedInfoLinesOf,
+} from '../../components/index.js';
 import type { World } from '../../ecs/world.js';
 import type { ContentContext } from '../context.js';
-import { countGoodsInArea } from './goals/goods.js';
+import { countPlayersGoodsInArea } from './goals/goods.js';
 import {
-  countAnimalsInArea,
   countHousesInArea,
   countHumansInArea,
+  countPlayersAnimalsInArea,
   countSoldiersInArea,
 } from './goals/proximity.js';
 
@@ -37,24 +47,25 @@ export function infoLines(world: World, ctx: ContentContext, player: number | nu
     );
   return infoLinesOf(world, player).map(({ index, line }) => {
     const { point, range } = line;
+    const seats = countedPlayers(world, player, line.counted);
     let count = 0;
     switch (line.kind) {
       case 'text':
         break;
       case 'goods':
-        count = countGoodsInArea(world, ctx, player, line.target, point, range);
+        count = countPlayersGoodsInArea(world, ctx, seats, line.target, point, range);
         break;
       case 'houses':
-        count = countHousesInArea(world, player, line.target, point, range);
+        count = sumOver(seats, (seat) => countHousesInArea(world, seat, line.target, point, range));
         break;
       case 'humans':
-        count = countHumansInArea(world, player, point, range);
+        count = sumOver(seats, (seat) => countHumansInArea(world, seat, point, range));
         break;
       case 'soldiers':
-        count = countSoldiersInArea(world, ctx, player, point, range);
+        count = sumOver(seats, (seat) => countSoldiersInArea(world, ctx, seat, point, range));
         break;
       case 'animals':
-        count = countAnimalsInArea(world, player, line.target, point, range);
+        count = countPlayersAnimalsInArea(world, seats, line.target, point, range);
         break;
       case 'counter':
         count = missionCounters(world)[line.target] ?? 0;
@@ -64,4 +75,21 @@ export function infoLines(world: World, ctx: ContentContext, player: number | nu
     }
     return { index, stringId: line.stringId, count, extra: line.extra };
   });
+}
+
+/** The players whose units a line `reader` reads tallies: the reader, the one player the line names,
+ *  or every player at enemy stance with the reader, either way. */
+function countedPlayers(world: World, reader: number, counted: InfoLineCounted): number[] {
+  if (counted === INFO_COUNT_OWN) return [reader];
+  if (counted !== INFO_COUNT_ENEMIES) return [counted];
+  const enemies = hostileMaskOf(hostilePlayerMasks(world), reader);
+  const players: number[] = [];
+  for (let seat = 0; seat < MAX_PLAYERS; seat++) if ((enemies & (1 << seat)) !== 0) players.push(seat);
+  return players;
+}
+
+function sumOver(players: readonly number[], count: (player: number) => number): number {
+  let total = 0;
+  for (const player of players) total += count(player);
+  return total;
 }

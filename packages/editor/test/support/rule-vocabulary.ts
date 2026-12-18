@@ -208,6 +208,8 @@ export function testVocabulary(): RuleVocabulary {
       wild: 'wild',
       every: 'every player',
       thisSeat: 'of this rule',
+      ownUnits: 'their own',
+      enemyUnits: 'their enemies',
       quoted: '"{text}"',
       untaggedPeople: '{number} (untagged people)',
       untaggedVehicles: '{number} (untagged vehicles)',

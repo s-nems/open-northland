@@ -90,6 +90,9 @@ const KIND_NOTES: { readonly [K in ConditionKind | ActionKind]?: string } = {
 const OWNER = 'the seat that owns what the line places.';
 const RECEIVER = 'the seat that receives them.';
 const SCREEN = 'the seat whose screen shows the line ("every" for all).';
+/** Whose units a counting info line counts. */
+const COUNTED_UNITS =
+  'whose units the line counts: absent "own", the seat that sees it; a seat; or "enemies", the sum over every seat at enemy stance with the one that sees it. It counts units that seat cannot see.';
 
 /** What a field means in a kind where its name alone does not say it. */
 const FIELD_NOTES: { readonly [K in ConditionKind | ActionKind]?: Readonly<Record<string, string>> } = {
@@ -102,11 +105,11 @@ const FIELD_NOTES: { readonly [K in ConditionKind | ActionKind]?: Readonly<Recor
   showPage: { seat: 'the seat shown the page, alone ("every" for all).' },
   clearInfoLine: { seat: SCREEN },
   showInfoText: { seat: SCREEN },
-  showInfoGoodsAmountInArea: { seat: SCREEN },
-  showInfoBuildingCountInArea: { seat: SCREEN },
-  showInfoPersonCountInArea: { seat: SCREEN },
-  showInfoSoldierCountInArea: { seat: SCREEN },
-  showInfoAnimalCountInArea: { seat: SCREEN },
+  showInfoGoodsAmountInArea: { seat: SCREEN, countedSeat: COUNTED_UNITS },
+  showInfoBuildingCountInArea: { seat: SCREEN, countedSeat: COUNTED_UNITS },
+  showInfoPersonCountInArea: { seat: SCREEN, countedSeat: COUNTED_UNITS },
+  showInfoSoldierCountInArea: { seat: SCREEN, countedSeat: COUNTED_UNITS },
+  showInfoAnimalCountInArea: { seat: SCREEN, countedSeat: COUNTED_UNITS },
 };
 
 /** What field `field` means in line kind `kind`, where the catalogue notes it. */
@@ -201,6 +204,7 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
     seat: EXAMPLE_SEAT,
     wildSeat: EXAMPLE_SEAT,
     everySeat: EXAMPLE_SEAT,
+    countedSeat: EXAMPLE_SEAT,
     tribe: pick(names.tribes, PREFERRED.tribe),
     vehicleType: pick(names.vehicles, PREFERRED.vehicleType),
     good: pick(names.goods, PREFERRED.good),

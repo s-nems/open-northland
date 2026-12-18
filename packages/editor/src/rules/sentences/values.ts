@@ -21,6 +21,8 @@ import {
   BUILDING_TRAITS,
   bitOfName,
   CHEST_CONTENTS,
+  COUNTED_ENEMIES,
+  COUNTED_OWN,
   type ConditionLine,
   type FieldHolder,
   type Group,
@@ -234,10 +236,12 @@ export function numberedText(thing: Numbered | undefined, id: string, context: S
 }
 
 /** A seat as a sentence names it: its number and name, or its bare number without one; script player
- *  20 by the form the line reads it in. */
+ *  20 by the form the line reads it in, and whose units a counting line counts by the units' words. */
 export function seatText(value: number | string, context: SentenceContext): string {
   const { values } = context.vocabulary;
   if (value === THIS_SEAT) return values.thisSeat;
+  if (value === COUNTED_OWN) return values.ownUnits;
+  if (value === COUNTED_ENEMIES) return values.enemyUnits;
   if (typeof value === 'string') {
     return fill(values.seat, {
       number: NAMED_SEAT_PLAYER,
@@ -437,6 +441,7 @@ export function slotText(
       case 'seat':
       case 'wildSeat':
       case 'everySeat':
+      case 'countedSeat':
         return seatText(value, context);
       default:
         return String(value);
@@ -456,6 +461,7 @@ export function slotText(
     case 'seat':
     case 'wildSeat':
     case 'everySeat':
+    case 'countedSeat':
       return seatText(value, context);
     case 'tribe':
     case 'vehicleType':

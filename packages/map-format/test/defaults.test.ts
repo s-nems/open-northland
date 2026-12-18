@@ -130,7 +130,18 @@ describe('format defaults', () => {
     const music = { kind: 'playMusic', seat: 0, music: 'mapMusic' };
     const sound = { kind: 'playSound', sound: 'hammerWood', point: 'p1' };
     const page = { kind: 'showPage', page: 'pg1', current: false };
-    const folders = [{ id: 'f1', rules: [casualties, rule('r2', [], [spawn, music, sound, page])] }];
+    // A line of each counting info kind, so whose units it counts is written.
+    const shown = { seat: 0, infoLine: 1, text: 't1', area: 'a1', secondNumber: 0 };
+    const counts = [
+      { kind: 'showInfoGoodsAmountInArea', ...shown, good: 'axe' },
+      { kind: 'showInfoBuildingCountInArea', ...shown, houseType: 'home' },
+      { kind: 'showInfoPersonCountInArea', ...shown },
+      { kind: 'showInfoSoldierCountInArea', ...shown },
+      { kind: 'showInfoAnimalCountInArea', ...shown, species: 'elk' },
+    ];
+    const folders = [
+      { id: 'f1', rules: [casualties, rule('r2', [], [spawn, music, sound, page, ...counts])] },
+    ];
     const places = [
       { id: 'a1', kind: 'area', hx: 2, hy: 2, range: 3 },
       { id: 'p1', kind: 'point', hx: 4, hy: 4 },

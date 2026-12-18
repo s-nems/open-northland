@@ -265,6 +265,8 @@ export {
   CASUALTY_TALLIES,
   CHANCE_MAX_PCT,
   CONDITION_MODIFIERS,
+  COUNTED_ENEMIES,
+  COUNTED_OWN,
   ConditionLine,
   FISH_PER_LINE_MAX,
   type FieldHolder,

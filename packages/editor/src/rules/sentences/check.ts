@@ -47,6 +47,8 @@ const EXPECTED: Expected = {
     wild: [],
     every: [],
     thisSeat: [],
+    ownUnits: [],
+    enemyUnits: [],
     quoted: ['text'],
     untaggedPeople: ['number'],
     untaggedVehicles: ['number'],

@@ -9,6 +9,8 @@ import {
 import {
   type ActionLine,
   type BuildingTrait,
+  COUNTED_ENEMIES,
+  COUNTED_OWN,
   type ConditionLine,
   GOAL_KINDS,
   type Group,
@@ -242,6 +244,26 @@ const PAGE_READINGS = {
   every: { on: 'on', off: 'off' },
   seat: { on: 'seatOn', off: 'seatOff' },
 } as const;
+
+/** How a counting info line reads by who sees it and whether it counts its reader's enemies. */
+const INFO_COUNT_READINGS = {
+  own: { seat: 'seat', every: 'every' },
+  enemies: { seat: 'seatEnemies', every: 'everyEnemies' },
+} as const;
+
+/** A counting info line's readings; one that names whose units it counts by a seat reads as its own. */
+function byInfoCount() {
+  return reads(
+    [...Object.values(INFO_COUNT_READINGS.own), ...Object.values(INFO_COUNT_READINGS.enemies)],
+    (line: { readonly seat: number | string | null; readonly countedSeat?: number | string | null }) =>
+      INFO_COUNT_READINGS[line.countedSeat === COUNTED_ENEMIES ? 'enemies' : 'own'][
+        line.seat === 'every' ? 'every' : 'seat'
+      ],
+  );
+}
+
+/** A counting info line's parts at rest: no second number, and its reader's own units. */
+const INFO_COUNT_PARTS = { secondNumber: NO_SECOND, countedSeat: COUNTED_OWN } as const;
 
 /** How a casualty count reads by what it tallies and from when. */
 const CASUALTY_SINCE_READINGS = {
@@ -876,32 +898,32 @@ export const RESULT_ROWS = {
   clearInfoLine: { category: 'messages', readings: bySeat('seat', 'every'), aliases: INFO },
   showInfoGoodsAmountInArea: {
     category: 'messages',
-    readings: bySeat('seat', 'every'),
-    optional: { secondNumber: NO_SECOND },
+    readings: byInfoCount(),
+    optional: INFO_COUNT_PARTS,
     aliases: [...INFO, 'counter', 'goods'],
   },
   showInfoBuildingCountInArea: {
     category: 'messages',
-    readings: bySeat('seat', 'every'),
-    optional: { secondNumber: NO_SECOND },
+    readings: byInfoCount(),
+    optional: INFO_COUNT_PARTS,
     aliases: [...INFO, 'counter', 'house'],
   },
   showInfoPersonCountInArea: {
     category: 'messages',
-    readings: bySeat('seat', 'every'),
-    optional: { secondNumber: NO_SECOND },
+    readings: byInfoCount(),
+    optional: INFO_COUNT_PARTS,
     aliases: [...INFO, 'counter'],
   },
   showInfoSoldierCountInArea: {
     category: 'messages',
-    readings: bySeat('seat', 'every'),
-    optional: { secondNumber: NO_SECOND },
+    readings: byInfoCount(),
+    optional: INFO_COUNT_PARTS,
     aliases: [...INFO, 'counter', 'army'],
   },
   showInfoAnimalCountInArea: {
     category: 'messages',
-    readings: bySeat('seat', 'every'),
-    optional: { secondNumber: NO_SECOND },
+    readings: byInfoCount(),
+    optional: INFO_COUNT_PARTS,
     aliases: [...INFO, 'counter', 'animal'],
   },
   showInfoCounter: {

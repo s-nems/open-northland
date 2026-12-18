@@ -229,6 +229,21 @@
       "folders.rules.actions[kind=setPeopleBehaviorInArea].seconds": {
         "value": 0
       },
+      "folders.rules.actions[kind=showInfoAnimalCountInArea].countedSeat": {
+        "value": "own"
+      },
+      "folders.rules.actions[kind=showInfoBuildingCountInArea].countedSeat": {
+        "value": "own"
+      },
+      "folders.rules.actions[kind=showInfoGoodsAmountInArea].countedSeat": {
+        "value": "own"
+      },
+      "folders.rules.actions[kind=showInfoPersonCountInArea].countedSeat": {
+        "value": "own"
+      },
+      "folders.rules.actions[kind=showInfoSoldierCountInArea].countedSeat": {
+        "value": "own"
+      },
       "folders.rules.actions[kind=showPage].seat": {
         "value": "every"
       },
@@ -608,11 +623,11 @@
       "setWeather": ["square: square", "weather: weather", "density: density"],
       "showInfoAnimalCountInArea": [
         "seat: everySeat", "infoLine: infoLine", "text: text", "species: tribe", "area: area",
-        "secondNumber: integer"
+        "secondNumber: integer", "countedSeat: countedSeat = \"own\""
       ],
       "showInfoBuildingCountInArea": [
         "seat: everySeat", "infoLine: infoLine", "text: text", "houseType: houseType", "area: area",
-        "secondNumber: integer"
+        "secondNumber: integer", "countedSeat: countedSeat = \"own\""
       ],
       "showInfoCountdown": ["seat: everySeat", "infoLine: infoLine", "text: text", "seconds: seconds"],
       "showInfoCounter": [
@@ -621,10 +636,16 @@
       ],
       "showInfoGoodsAmountInArea": [
         "seat: everySeat", "infoLine: infoLine", "text: text", "good: good", "area: area",
-        "secondNumber: integer"
+        "secondNumber: integer", "countedSeat: countedSeat = \"own\""
       ],
-      "showInfoPersonCountInArea": ["seat: everySeat", "infoLine: infoLine", "text: text", "area: area", "secondNumber: integer"],
-      "showInfoSoldierCountInArea": ["seat: everySeat", "infoLine: infoLine", "text: text", "area: area", "secondNumber: integer"],
+      "showInfoPersonCountInArea": [
+        "seat: everySeat", "infoLine: infoLine", "text: text", "area: area", "secondNumber: integer",
+        "countedSeat: countedSeat = \"own\""
+      ],
+      "showInfoSoldierCountInArea": [
+        "seat: everySeat", "infoLine: infoLine", "text: text", "area: area", "secondNumber: integer",
+        "countedSeat: countedSeat = \"own\""
+      ],
       "showInfoText": ["seat: everySeat", "infoLine: infoLine", "text: text"],
       "showNotice": ["seat: everySeat", "title: text", "description: textOrNone"],
       "showPage": ["page: page", "current: flag", "seat: everySeat = \"every\""],

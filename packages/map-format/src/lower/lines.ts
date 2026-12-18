@@ -33,6 +33,7 @@ import { FIRST_BUILDING_STAGE } from '../script/building.js';
 import type { Group, Place, SeatTribe } from '../script/document.js';
 import {
   type ActionLine,
+  COUNTED_OWN,
   type ConditionLine,
   type FieldHolder,
   GOAL_FIELDS,
@@ -280,6 +281,11 @@ function lowerField(
     case 'everySeat':
       if (value === THIS_SEAT) params[first] = ownSeat(scope, where);
       else params[first] = typeof value === 'number' ? value : NAMED_SEAT_PLAYER;
+      return;
+    case 'countedSeat':
+      // The reader's own is the original's count, which says nothing of its own.
+      if (value === THIS_SEAT) params[first] = ownSeat(scope, where);
+      else if (value !== COUNTED_OWN) params[first] = value;
       return;
     case 'pointOrEverywhere':
       // `everywhere` leaves the point out: the sound has no place.

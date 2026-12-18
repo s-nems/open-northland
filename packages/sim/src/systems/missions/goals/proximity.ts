@@ -221,6 +221,26 @@ export function countAnimalsInArea(
   return countAnimals(world, player, tribe, limit, (e) => withinRange(world, e, point, range));
 }
 
+/** As {@link countAnimalsInArea} for the animals of every player of `players`, in one walk. */
+export function countPlayersAnimalsInArea(
+  world: World,
+  players: readonly number[],
+  tribe: number,
+  point: HalfCellNode,
+  range: number,
+): number {
+  return countAnimalsOf(
+    world,
+    (e) => {
+      const owner = ownerOf(world, e);
+      return owner !== undefined && players.includes(owner);
+    },
+    tribe,
+    Number.POSITIVE_INFINITY,
+    (e) => withinRange(world, e, point, range),
+  );
+}
+
 export function countAnimals(
   world: World,
   player: number | undefined,
@@ -228,11 +248,25 @@ export function countAnimals(
   limit: number,
   keep?: (e: Entity) => boolean,
 ): number {
+  const owned =
+    player === undefined
+      ? (e: Entity) => ownerOf(world, e) === undefined
+      : (e: Entity) => ownedBy(world, e, player);
+  return countAnimalsOf(world, owned, tribe, limit, keep);
+}
+
+/** The animals of the tribe that `owned` takes and `keep` keeps, up to `limit`. */
+function countAnimalsOf(
+  world: World,
+  owned: (e: Entity) => boolean,
+  tribe: number,
+  limit: number,
+  keep?: (e: Entity) => boolean,
+): number {
   let count = 0;
   for (const e of world.query(Settler, Position)) {
     if (!isMissionAnimal(world, e) || world.get(e, Settler).tribe !== tribe) continue;
-    const owned = player === undefined ? ownerOf(world, e) === undefined : ownedBy(world, e, player);
-    if (!owned || (keep !== undefined && !keep(e))) continue;
+    if (!owned(e) || (keep !== undefined && !keep(e))) continue;
     if (++count >= limit) break;
   }
   return count;

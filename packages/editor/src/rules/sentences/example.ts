@@ -41,6 +41,7 @@ const EXAMPLE_VALUES = {
   seat: 2,
   wildSeat: 2,
   everySeat: 2,
+  countedSeat: 2,
   /** The seat's own tribe; a tribe field a line requires names a species instead. */
   tribe: 'viking',
   /** A swordsman of the seat's own people. */

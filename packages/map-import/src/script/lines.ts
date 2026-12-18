@@ -459,8 +459,9 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
     case 'overlay':
     // Only lines of our own hold a person's body or fight experience, a counter, a chance, a list of
     // rules, a health share, a group's share, a darkness, an optional text, fish, an interface control,
-    // music or a film of the map, which no original script spells.
+    // music or a film of the map, or whose units an info line counts, which no original script spells.
     case 'personHitpoints':
+    case 'countedSeat':
     case 'uiControl':
     case 'effect':
     case 'effectShare':

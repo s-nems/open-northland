@@ -1,4 +1,4 @@
-import { Building, ownerOf, Position, Stockpile } from '../../../components/index.js';
+import { Building, Position, Stockpile } from '../../../components/index.js';
 import { ONE } from '../../../core/fixed.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { HalfCellNode } from '../../../nav/halfcell.js';
@@ -61,7 +61,7 @@ export function goodsInHousesInAreaHolds(pass: MissionPass, op: AreaGoodsGoal): 
 }
 
 /** Goods of the type on the ground within `range` of the point, whoever dropped them, plus what the
- *  player's finished houses there hold as their own stock. The info line's tally reads it too. */
+ *  player's finished houses there hold as their own stock. */
 export function countGoodsInArea(
   world: World,
   ctx: ContentContext,
@@ -70,9 +70,22 @@ export function countGoodsInArea(
   point: HalfCellNode,
   range: number,
 ): number {
-  return (
-    groundGoodsInRange(world, good, point, range) + houseGoodsInRange(world, ctx, player, good, point, range)
-  );
+  return countPlayersGoodsInArea(world, ctx, [player], good, point, range);
+}
+
+/** As {@link countGoodsInArea} for the houses of every player of `players`; the ground counts once.
+ *  The goods info line's tally reads it. */
+export function countPlayersGoodsInArea(
+  world: World,
+  ctx: ContentContext,
+  players: readonly number[],
+  good: number,
+  point: HalfCellNode,
+  range: number,
+): number {
+  let total = groundGoodsInRange(world, good, point, range);
+  for (const player of players) total += houseGoodsInRange(world, ctx, player, good, point, range);
+  return total;
 }
 
 function groundGoodsInRange(world: World, good: number, point: HalfCellNode, range: number): number {
@@ -95,9 +108,9 @@ function houseGoodsInRange(
   range: number,
 ): number {
   let total = 0;
-  for (const e of world.query(Building, Stockpile, Position)) {
+  for (const e of ownedBuildings(world, player)) {
     const building = world.get(e, Building);
-    if (building.built !== ONE || ownerOf(world, e) !== player) continue;
+    if (building.built !== ONE) continue;
     if (!countsAsOwnStock(ctx, building.buildingType, good)) continue;
     if (!withinRange(world, e, point, range)) continue;
     total += stockOf(world, e, good);

@@ -108,6 +108,15 @@ const forEachSeat = {
   ],
   actions: [
     { kind: 'showPage', page: 'pg1', current: false, seat: 'thisSeat' },
+    {
+      kind: 'showInfoSoldierCountInArea',
+      seat: 0,
+      infoLine: 1,
+      text: 't1',
+      area: 'a4',
+      secondNumber: 0,
+      countedSeat: 'thisSeat',
+    },
     { kind: 'addGoodsToGroup', group: 'gb7', good: 'axe', amount: 1 },
     { kind: 'addToCounter', counter: 'ct3', amount: 1 },
     { kind: 'openTribute', tribute: 'tr1', from: 'thisSeat', to: 0, text: 't1' },

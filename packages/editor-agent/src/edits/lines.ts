@@ -57,6 +57,7 @@ const SEAT_FORMS: { readonly [V in LineValue]?: string } = {
   seat: '',
   wildSeat: '"wild"',
   everySeat: '"every"',
+  countedSeat: '"own" or "enemies"',
 };
 /** The tribe field that names an animal species, which a refusal offers the nearest of. */
 const SPECIES_FIELD = 'species';
