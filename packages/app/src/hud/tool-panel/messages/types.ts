@@ -72,6 +72,7 @@ export const USER_MESSAGE_TYPE = {
   peaceRefused: 0x8b,
   assistantSwitchOff: 0x8c,
   familyMovedOut: 0x8d,
+  tradeOfferPosted: 0x8e,
 } as const;
 
 export type UserMessageTypeName = keyof typeof USER_MESSAGE_TYPE;

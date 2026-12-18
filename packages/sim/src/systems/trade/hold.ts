@@ -2,6 +2,7 @@ import {
   CARRY_CAPACITY,
   CargoRun,
   Carrying,
+  consumePlayerTradeOffer,
   HaulingCart,
   isForeignHouse,
   ownerOf,
@@ -21,7 +22,7 @@ import {
 import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { ContentContext, SystemContext } from '../context.js';
-import { stockOf } from '../missions/stock.js';
+import { roomFor, stockOf } from '../missions/stock.js';
 import { grantTradeExperience } from '../progression/index.js';
 import { edibleGoodFormOf } from '../readviews/food.js';
 import { addCarry, shrinkCarry } from '../settlers/atomics/effects/goods/carry.js';
@@ -33,7 +34,7 @@ import { pinnedTraderOf } from '../vehicles/crew.js';
 import { isCartType } from '../vehicles/drag.js';
 import { carriesBetweenCartAndDoor } from '../vehicles/hauling-cart.js';
 import { tradeVehicleStock, vehicleLineCap, vehicleStockGood } from '../vehicles/stock.js';
-import { activeAgreement } from './agreements.js';
+import { activeOffer, type TradeOffer } from './agreements.js';
 import { sameFoodClass } from './goods.js';
 
 // Where a trader's route goods ride: the hold of the hauling cart it pulls as its tool, else its own
@@ -406,8 +407,8 @@ function takeFromAgreement(
   house: Entity,
   goodType: number,
 ): void {
-  const agreement = activeAgreement(world, trader, route);
-  if (agreement === undefined || !sameFoodClass(ctx, goodType, agreement.takeGood)) return;
+  const offer = activeOffer(world, ctx, trader, route);
+  if (offer?.source !== 'map' || !sameFoodClass(ctx, goodType, offer.takeGood)) return;
   if (!liftIntoHold(world, ctx, trader, house, edibleGoodFormOf(ctx.content, goodType))) return;
   world.mut(trader, TradeRoute).received += 1;
   const player = ownerOf(world, trader);
@@ -426,8 +427,8 @@ function handOverToAgreement(
   house: Entity,
   goodType: number,
 ): void {
-  const agreement = activeAgreement(world, trader, route);
-  if (agreement === undefined || !sameFoodClass(ctx, goodType, agreement.giveGood)) return;
+  const offer = activeOffer(world, ctx, trader, route);
+  if (offer?.source !== 'map' || !sameFoodClass(ctx, goodType, offer.giveGood)) return;
   if (moveThroughHold(world, ctx, trader, goodType, -1) !== -1) return;
   const slot = bankedSlot(world, ctx, house, goodType);
   const have = stockOf(world, house, slot.goodType);
@@ -454,6 +455,11 @@ export function unloadTraderHold(
   const route = world.tryGet(trader, TradeRoute);
   if (route === undefined || !world.isAlive(store)) return;
   if (atForeignStop(world, trader, store)) {
+    const offer = activeOffer(world, ctx, trader, route);
+    if (offer?.source === 'player') {
+      settlePlayerOfferExchange(world, ctx, trader, route, store, offer);
+      return;
+    }
     handOverToAgreement(world, ctx, trader, route, store, goodType);
     return;
   }
@@ -462,4 +468,87 @@ export function unloadTraderHold(
   if (have >= slot.capacity || moveThroughHold(world, ctx, trader, goodType, -1) !== -1) return;
   setStockAmount(world, store, slot.goodType, have + 1);
   grantTradeExperience(world, ctx, trader);
+}
+
+/** Units of `good`'s food class in the trader's hold (hands and cart together). */
+function holdClassUnits(world: World, ctx: SystemContext, trader: Entity, good: number): number {
+  const hold = traderHoldOf(world, ctx, trader);
+  let total = 0;
+  for (const [aboard, amount] of hold.entries) if (sameFoodClass(ctx, aboard, good)) total += amount;
+  return total;
+}
+
+/** Remove `units` of `good`'s class from the trader's hold, hands first then cart lines. Returns the
+ *  units actually removed. */
+function removeHoldClass(
+  world: World,
+  ctx: SystemContext,
+  trader: Entity,
+  good: number,
+  units: number,
+): number {
+  const cart = haulingCartOf(world, ctx, trader);
+  let remaining = units;
+  const held = world.tryGet(trader, Carrying);
+  if (held !== undefined && held.amount > 0 && sameFoodClass(ctx, held.goodType, good)) {
+    const take = Math.min(remaining, held.amount);
+    shrinkCarry(world, trader, held, take);
+    remaining -= take;
+  }
+  if (cart !== null && remaining > 0) {
+    const stock = world.get(cart, VehicleStock);
+    for (const [lineGood, line] of vehicleStockEntries(stock)) {
+      if (remaining <= 0) break;
+      if (line.current <= 0 || !sameFoodClass(ctx, lineGood, good)) continue;
+      const take = Math.min(remaining, line.current);
+      const moved = tradeVehicleStock(world, cart, ctx.content, lineGood, -take);
+      remaining -= Math.max(0, -moved);
+    }
+  }
+  return units - remaining;
+}
+
+/**
+ * Complete one atomic full exchange against a player's posted offer: the trader hands over the whole
+ * `giveAmount` of its give good and takes the whole `takeAmount` of the offer's take good; the house's
+ * stock loses the take good and gains the give good. Nothing moves unless every check holds. A
+ * successful exchange consumes one exchange of the offer, records the goods traded and trains the
+ * trader.
+ */
+function settlePlayerOfferExchange(
+  world: World,
+  ctx: SystemContext,
+  trader: Entity,
+  route: TradeRouteView,
+  house: Entity,
+  offered: TradeOffer,
+): void {
+  const current = activeOffer(world, ctx, trader, route);
+  if (current === undefined || current.source !== 'player' || current.id !== offered.id) return;
+  const { giveGood, giveAmount, takeGood, takeAmount } = current;
+  const hold = traderHoldOf(world, ctx, trader);
+  if (hold.capacity < Math.max(giveAmount, takeAmount)) return;
+  if (hold.load - giveAmount + takeAmount > hold.capacity) return;
+  const takenForm = edibleGoodFormOf(ctx.content, takeGood);
+  if (!hold.carries(takenForm)) return;
+  if (holdClassUnits(world, ctx, trader, giveGood) < giveAmount) return;
+  if (stockOf(world, house, takeGood) < takeAmount) return;
+  if (roomFor(world, ctx, house, giveGood) < giveAmount) return;
+  const removed = removeHoldClass(world, ctx, trader, giveGood, giveAmount);
+  if (removed !== giveAmount) return;
+  const cart = haulingCartOf(world, ctx, trader);
+  if (cart !== null) {
+    if (tradeVehicleStock(world, cart, ctx.content, takenForm, takeAmount) !== takeAmount) return;
+  } else {
+    addCarry(world, trader, takenForm, takeAmount);
+  }
+  setStockAmount(world, house, takeGood, stockOf(world, house, takeGood) - takeAmount);
+  setStockAmount(world, house, giveGood, stockOf(world, house, giveGood) + giveAmount);
+  consumePlayerTradeOffer(world, current.id);
+  const player = ownerOf(world, trader);
+  const partner = ownerOf(world, house);
+  if (player !== undefined && partner !== undefined) {
+    recordGoodsTraded(world, player, partner, takeAmount);
+  }
+  for (let unit = 0; unit < giveAmount; unit += 1) grantTradeExperience(world, ctx, trader);
 }

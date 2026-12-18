@@ -1,6 +1,6 @@
 import type { UiCue } from '@open-northland/audio';
 import type { UiString } from '@open-northland/content/gui/gfx';
-import type { NeedKind } from '@open-northland/sim';
+import type { NeedKind, TradeOfferChoice } from '@open-northland/sim';
 import type { KeybindingAction } from '@open-northland/ui/keybindings';
 import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
 import type { TipChip } from '@open-northland/ui/parts/tip-layer';
@@ -11,6 +11,16 @@ import type { ResidentRow } from '../../tool-panel/residents/rows.js';
 import type { HoverCard } from '../hover-card.js';
 import type { OrdersPress } from '../selection-panel.js';
 import type { TradeWindow } from '../trade-window/window.js';
+
+/** A player trade offer to post at a finished storehouse, in the poster's view. */
+export interface TradeOfferPostSpec {
+  readonly giveGood: number;
+  readonly giveAmount: number;
+  readonly takeGood: number;
+  readonly takeAmount: number;
+  /** Full exchanges; 0 means unlimited. */
+  readonly count: number;
+}
 
 /** One import mark to set or clear: `goodType` carried into `house`. */
 export interface TradeMarkChange {
@@ -78,12 +88,16 @@ export interface SettlerPanelActions {
     upTo: number,
     keep: number,
   ) => void;
-  /** Trade on the agreement at `index` in the map's table; -1 drops the choice. */
-  readonly setTradeAgreement: (id: number, index: number) => void;
+  /** Trade on `offer` of the foreign stop, or clear the choice with null. */
+  readonly setTradeOffer: (id: number, offer: TradeOfferChoice | null) => void;
   /** Load at the own storehouse `house` out of its whole settlement, or out of the house alone. */
   readonly setTradeSettlement: (id: number, house: number, on: boolean) => void;
-  /** The chosen agreement's give reserve and take ceiling, in units (`TRADE_LIMIT_NONE`: none). */
+  /** The chosen offer's give reserve and take ceiling, in units (`TRADE_LIMIT_NONE`: none). */
   readonly setTradeAgreementLimits: (id: number, giveKeep: number, takeUpTo: number) => void;
+  /** Post a trade offer at the seat's finished storehouse `house`. */
+  readonly postTradeOffer: (house: number, spec: TradeOfferPostSpec) => void;
+  /** Withdraw player trade offer `offer` from the seat's storehouse `house`. */
+  readonly withdrawTradeOffer: (house: number, offer: number) => void;
 }
 
 /** What the panel reads besides its model. */

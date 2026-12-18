@@ -479,6 +479,11 @@ export const deContent = {
       summary:
         'Zwei Händler tragen Holz zwischen deinen eigenen Lagerhäusern: der obere zu Fuß, eine Einheit pro Gang in der Hand, der untere mit einem Handkarren, den er als Werkzeug zieht und zum Be- und Entladen vor jeder Lagertür abstellt.',
     },
+    'trade-player-offers': {
+      title: 'Spielerhandelsangebote',
+      summary:
+        'Das Lagerhaus einer befreundeten Nation bietet als veröffentlichtes Spielerangebot zweimal vier Eisen für eine Münze. Dein Händler bringt Münzen mit dem Handkarren hin und holt das Eisen heim; das Angebot zählt herunter und verschwindet nach dem zweiten Tausch. Wähle das Lagerhaus für seine Angebote und öffne das Diplomatiefenster, um das Angebot neben seinem Haus zu sehen.',
+    },
     tribute: {
       title: 'Tribute',
       summary:

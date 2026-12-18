@@ -476,6 +476,11 @@ export const plContent = {
       summary:
         'Dwóch kupców przenosi drewno między własnymi magazynami: górny pieszo, po jednej sztuce w rękach na kurs, dolny z wózkiem ręcznym, który ciągnie jak narzędzie i stawia przy drzwiach magazynu na czas załadunku i rozładunku.',
     },
+    'trade-player-offers': {
+      title: 'Oferty handlowe graczy',
+      summary:
+        'Magazyn zaprzyjaźnionego narodu oferuje cztery żelazo za jedną monetę, dwukrotnie, jako opublikowaną ofertę gracza. Twój kupiec wozi tam monety wózkiem ręcznym i przywozi żelazo do domu; oferta odlicza się i znika po drugiej wymianie. Zaznacz magazyn, aby zobaczyć jego oferty, i otwórz okno dyplomacji, aby zobaczyć ofertę obok jego domu.',
+    },
     tribute: {
       title: 'Trybuty',
       summary:

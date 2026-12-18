@@ -56,7 +56,7 @@ import { atomicSystem } from './settlers/atomics/system.js';
 import { plannerSystem } from './settlers/planner/system.js';
 import { signpostLinksSystem } from './signposts/links.js';
 import { gossipSystem } from './social/index.js';
-import { traderTakesUpCartSystem, tradeVoyageSystem } from './trade/index.js';
+import { tradeOfferSystem, traderTakesUpCartSystem, tradeVoyageSystem } from './trade/index.js';
 import { hullFireSystem } from './vehicles/hull-fire.js';
 import {
   cargoHandDisembarkSystem,
@@ -188,6 +188,8 @@ export const SYSTEM_ORDER: readonly ScheduledSystem[] = [
   { name: 'technologyAfterWork', system: technologySystem },
   { name: 'ruins', system: ruinSystem },
   { name: 'cleanup', system: cleanupSystem },
+  // After cleanup, so a destroyed house's posted offers are gone the same tick.
+  { name: 'tradeOffers', system: tradeOfferSystem },
   // After cleanup, so a man reaped this tick is already gone when the death check counts, and before
   // the AI, so a seat that just died issues nothing.
   { name: 'match', system: matchSystem },

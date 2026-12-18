@@ -22,12 +22,13 @@ export type BuildingOrder =
   | 'cancelUpgrade'
   | 'workers'
   | 'knowledge'
+  | 'tradeOffer'
   | 'demolish'
   | 'prioritize'
   | 'templeFire';
 
-/** The tiles the two-column order grid holds beside the portrait without growing a third row. */
-export const MAX_ORDER_TILES = 4;
+/** The tiles the two-column order grid holds beside the portrait. */
+export const MAX_ORDER_TILES = 5;
 
 /** Plays the star's pop on the Prioritize tile, from the mark being set until the animation ends. */
 export const MARK_SET_CLASS = 'on-order--mark-set';
@@ -51,14 +52,15 @@ export interface BuildingOrderView {
 }
 
 /**
- * The order tiles in their fixed places, {@link MAX_ORDER_TILES} at most so the grid keeps two rows:
- * Workers, Knowledge, Demolish, then Upgrade. A site trades Upgrade, which it would only refuse, for
- * Prioritize; a building being upgraded shows Cancel last and gives up Knowledge for it. A refused order
- * stays in its place, faded, its tooltip the reason. A temple that burns oil adds its fire's order after
- * Demolish, as a barracks adds its rally tile there. Another seat's building offers Knowledge alone.
+ * The order tiles in their fixed places, {@link MAX_ORDER_TILES} at most: Workers, Knowledge, an own
+ * storehouse's Trade offer, Demolish, then Upgrade. A site trades Upgrade, which it would only refuse,
+ * for Prioritize; a building being upgraded shows Cancel last and gives up Knowledge for it. A refused
+ * order stays in its place, faded, its tooltip the reason. A temple that burns oil adds its fire's order
+ * after Demolish, as a barracks adds its rally tile there. Another seat's building offers Knowledge
+ * alone.
  */
 export function orderViews(
-  model: Pick<BuildingPanelModel, 'orders' | 'name' | 'construction' | 'templeFire'>,
+  model: Pick<BuildingPanelModel, 'orders' | 'name' | 'construction' | 'templeFire' | 'tradeOfferPostable'>,
 ): BuildingOrderView[] {
   const copy = messages().hud.buildingPanel;
   const knowledge: BuildingOrderView = {
@@ -86,6 +88,18 @@ export function orderViews(
       danger: false,
     },
     ...(upgrading ? [] : [knowledge]),
+    ...(model.tradeOfferPostable
+      ? [
+          {
+            order: 'tradeOffer' as const,
+            glyph: GLYPH.scales,
+            label: copy.orders.tradeOffer,
+            tooltip: copy.offerNew,
+            enabled: true,
+            danger: false,
+          },
+        ]
+      : []),
     {
       order: 'demolish',
       glyph: GLYPH.demolish,
@@ -221,6 +235,12 @@ export function createPortraitSection(
       case 'knowledge':
         deps.windows.knowledge(shown.typeId);
         return true;
+      case 'tradeOffer': {
+        const open = deps.windows.tradeOffer;
+        if (open === undefined) return false;
+        open(id);
+        return true;
+      }
       case 'demolish':
         deps.building.demolish(id, shown.name);
         return true;

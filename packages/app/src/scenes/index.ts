@@ -92,6 +92,7 @@ import { tradeScene } from './economy/trade.js';
 import { tradeBreadScene } from './economy/trade-bread.js';
 import { tradeDomesticScene } from './economy/trade-domestic.js';
 import { tradeOnFootScene } from './economy/trade-on-foot.js';
+import { tradePlayerOffersScene } from './economy/trade-player-offers.js';
 import { tradeSeaScene } from './economy/trade-sea.js';
 import { tradeSeaAgreementScene } from './economy/trade-sea-agreement.js';
 import { tradeSeaCarriersScene } from './economy/trade-sea-carriers.js';
@@ -319,6 +320,7 @@ export const SCENES: readonly SceneDefinition[] = [
   defeatScene,
   closingBriefingScene,
   tradeScene,
+  tradePlayerOffersScene,
   tradeDomesticScene,
   tradeBreadScene,
   tradeOnFootScene,

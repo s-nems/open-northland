@@ -620,7 +620,17 @@ describe('the settler panel model', () => {
           foreign: true,
           imports: [],
           offers: [
-            { index: 0, giveGood: giveGood.typeId, giveAmount: 2, takeGood: takeGood.typeId, takeAmount: 1 },
+            {
+              source: 'map',
+              id: 0,
+              house: WORKSHOP as never,
+              owner: OTHER_SEAT,
+              remaining: null,
+              giveGood: giveGood.typeId,
+              giveAmount: 2,
+              takeGood: takeGood.typeId,
+              takeAmount: 1,
+            },
           ],
           settlement: false,
           settles: false,
@@ -629,7 +639,7 @@ describe('the settler panel model', () => {
         },
       ],
       current: 1,
-      agreement: 0,
+      offer: { source: 'map', id: 0 },
       agreementHolds: true,
       given: 0,
       received: 0,
@@ -651,7 +661,11 @@ describe('the settler panel model', () => {
     );
     expect(model.trade?.offers).toMatchObject([
       {
-        index: 0,
+        source: 'map',
+        id: 0,
+        house: WORKSHOP as number,
+        owner: OTHER_SEAT,
+        remaining: null,
         give: {
           amount: 2,
           goodType: giveGood.typeId,
@@ -665,6 +679,7 @@ describe('the settler panel model', () => {
           label: goodName(takeGood),
         },
         selected: true,
+        affordable: true,
       },
     ]);
     expect(model.trade?.stops.map((stop) => stop.heading)).toEqual([false, true]);
@@ -708,7 +723,7 @@ describe('the settler panel model', () => {
         },
       ],
       current: 0,
-      agreement: -1,
+      offer: null,
       agreementHolds: false,
       given: 0,
       received: 0,

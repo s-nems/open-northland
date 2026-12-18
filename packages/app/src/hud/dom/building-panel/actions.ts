@@ -43,6 +43,8 @@ export interface BuildingPanelWindows {
   readonly residentsFor: (jobType: number) => void;
   /** Knowledge on the building type's entry. */
   readonly knowledge: (typeId: number) => void;
+  /** The trade offer window for the own storehouse `house`; absent where no offer window is mounted. */
+  readonly tradeOffer?: (house: number) => void;
 }
 
 /** What the panel reads besides its model. */
@@ -55,7 +57,10 @@ export interface BuildingPanelDeps {
   /** The card of the person `id`, one object per person and snapshot. */
   readonly settlerHover: (id: number) => SettlerHoverModel | null;
   /** The view and selection presses the settler panel makes too. */
-  readonly actions: Pick<SettlerPanelActions, 'centre' | 'select' | 'show' | 'clearSelection'>;
+  readonly actions: Pick<
+    SettlerPanelActions,
+    'centre' | 'select' | 'show' | 'clearSelection' | 'withdrawTradeOffer'
+  >;
   readonly building: BuildingPanelActions;
   readonly windows: BuildingPanelWindows;
   /** The key bound to `action`, as the player reads it. */

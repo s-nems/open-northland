@@ -547,13 +547,31 @@ describe('building panel model', () => {
   it('lists the agreements a trade house offers from the read seam', () => {
     const model = buildUnitPanelModel(panelSnapshotOf([buildingEntity(1, BUILDING_MILL)]), new Set([1]), {
       ...sandboxCtx(),
-      tradeOffersAt: () => [{ index: 0, giveGood: 1, giveAmount: 2, takeGood: 3, takeAmount: 4 }],
+      tradeOffersAt: () => [
+        {
+          source: 'map',
+          id: 0,
+          house: 1 as never,
+          owner: 1,
+          remaining: null,
+          giveGood: 1,
+          giveAmount: 2,
+          takeGood: 3,
+          takeAmount: 4,
+        },
+      ],
     });
     if (model.kind !== 'building') throw new Error('expected a building model');
     expect(model.offers).toEqual([
       {
+        source: 'map',
+        id: 0,
+        house: 1,
+        owner: 1,
+        remaining: null,
         give: expect.objectContaining({ amount: 2, goodType: 1 }),
         take: expect.objectContaining({ amount: 4, goodType: 3 }),
+        canWithdraw: false,
       },
     ]);
   });
@@ -877,7 +895,13 @@ describe('building orders', () => {
   });
 
   it('keeps four tiles in fixed places: Pracownicy, Wiedza, Zburz in red, then the tier with its bill', () => {
-    const views = orderViews({ orders: orders({}), name: 'Młyn', construction: null, templeFire: null });
+    const views = orderViews({
+      orders: orders({}),
+      name: 'Młyn',
+      construction: null,
+      templeFire: null,
+      tradeOfferPostable: false,
+    });
     expect(views.map((view) => view.order)).toEqual(['workers', 'knowledge', 'demolish', 'upgrade']);
     expect(views[0]).toMatchObject({
       enabled: true,
@@ -897,6 +921,7 @@ describe('building orders', () => {
       name: 'Dom',
       construction: null,
       templeFire: null,
+      tradeOfferPostable: false,
     });
     expect(refused.map((view) => view.order)).toEqual(['workers', 'knowledge', 'demolish', 'upgrade']);
     expect(refused[0]).toMatchObject({ enabled: false, tooltip: copy.hireNone });
@@ -907,8 +932,32 @@ describe('building orders', () => {
         name: 'Dom',
         construction: null,
         templeFire: null,
+        tradeOfferPostable: false,
       })[3]?.order,
     ).toBe('cancelUpgrade');
+  });
+
+  it('adds the trade offer tile to an own finished storehouse before Demolish', () => {
+    const views = orderViews({
+      orders: orders({}),
+      name: 'Młyn',
+      construction: null,
+      templeFire: null,
+      tradeOfferPostable: true,
+    });
+    expect(views.map((view) => view.order)).toEqual([
+      'workers',
+      'knowledge',
+      'tradeOffer',
+      'demolish',
+      'upgrade',
+    ]);
+    expect(views[2]).toMatchObject({
+      label: copy.orders.tradeOffer,
+      tooltip: copy.offerNew,
+      enabled: true,
+      danger: false,
+    });
   });
 
   it("turns the presses into the building's commands, asks before a demolition, refuses another seat's house", async () => {

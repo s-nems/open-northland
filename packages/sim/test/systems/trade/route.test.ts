@@ -306,7 +306,9 @@ function fullHomeTrade(onFoot: boolean) {
   const trader = onFoot ? traderOnFoot(sim, NEAR_X) : traderAt(sim, NEAR_X);
   attach(sim, trader, home);
   attach(sim, trader, post);
-  sim.enqueue(playerCommand(HUMAN, { kind: 'setTradeAgreement', entity: trader, agreement: 0 }));
+  sim.enqueue(
+    playerCommand(HUMAN, { kind: 'setTradeOffer', entity: trader, offer: { source: 'map', id: 0 } }),
+  );
   return { sim, home, post };
 }
 
@@ -650,13 +652,13 @@ describe('a trader between its own houses', () => {
     attach(sim, trader, post);
     attach(sim, trader, own);
     sim.step();
-    sim.world.mut(trader, TradeRoute).agreement = 0;
+    sim.world.mut(trader, TradeRoute).offer = { source: 'map', id: 0 };
     attach(sim, trader, other);
     sim.step();
 
     const route = sim.world.get(trader, TradeRoute);
     expect(route.stops.map((stop) => stop.house)).toEqual([other, own]);
-    expect(route.agreement).toBe(-1);
+    expect(route.offer).toBeNull();
   });
 
   it('lets a second foreign house take the foreign stop, never a route of two foreign houses', () => {
@@ -671,7 +673,7 @@ describe('a trader between its own houses', () => {
     attach(sim, trader, own);
     attach(sim, trader, post);
     sim.step();
-    sim.world.mut(trader, TradeRoute).agreement = 0;
+    sim.world.mut(trader, TradeRoute).offer = { source: 'map', id: 0 };
     attach(sim, trader, other);
     sim.step();
 
@@ -680,7 +682,7 @@ describe('a trader between its own houses', () => {
       [0, own],
       [1, other],
     ]);
-    expect(route.agreement).toBe(-1);
+    expect(route.offer).toBeNull();
   });
 
   it('takes no foreign house that offers no agreement', () => {
@@ -1044,7 +1046,9 @@ describe('a trader at a foreign house', () => {
     offerWoodForPlanks(sim, rate.wood, rate.planks);
     attach(sim, trader, home);
     attach(sim, trader, post);
-    sim.enqueue(playerCommand(HUMAN, { kind: 'setTradeAgreement', entity: trader, agreement: 0 }));
+    sim.enqueue(
+      playerCommand(HUMAN, { kind: 'setTradeOffer', entity: trader, offer: { source: 'map', id: 0 } }),
+    );
     return { sim, home, post, trader };
   }
 
@@ -1123,7 +1127,7 @@ describe('a trader at a foreign house', () => {
     }
     expect(sim.world.get(trader, Carrying).goodType).toBe(PLANK);
 
-    sim.enqueue(playerCommand(HUMAN, { kind: 'setTradeAgreement', entity: trader, agreement: -1 }));
+    sim.enqueue(playerCommand(HUMAN, { kind: 'setTradeOffer', entity: trader, offer: null }));
     sim.run(RUN_TICKS);
 
     expect(sim.world.has(trader, Carrying)).toBe(false);
@@ -1143,7 +1147,7 @@ describe('a trader at a foreign house', () => {
 
     const route = sim.world.get(trader, TradeRoute);
     expect(route.stops.map((stop) => stop.house)).toEqual([rebuilt, post]);
-    expect(route.agreement).toBe(0);
+    expect(route.offer).toEqual({ source: 'map', id: 0 });
   });
 
   it('answers a dish in the agreement with the edible its houses hold', () => {
@@ -1162,7 +1166,9 @@ describe('a trader at a foreign house', () => {
     });
     attach(sim, trader, home);
     attach(sim, trader, post);
-    sim.enqueue(playerCommand(HUMAN, { kind: 'setTradeAgreement', entity: trader, agreement: 0 }));
+    sim.enqueue(
+      playerCommand(HUMAN, { kind: 'setTradeOffer', entity: trader, offer: { source: 'map', id: 0 } }),
+    );
 
     sim.run(RUN_TICKS);
 
@@ -1183,15 +1189,17 @@ describe('a trader at a foreign house', () => {
       takeAmount: 1,
     });
     sim.step();
-    expect(sim.traderView(trader)?.agreement).toBe(0);
+    expect(sim.traderView(trader)?.offer).toEqual({ source: 'map', id: 0 });
 
-    sim.enqueue(playerCommand(HUMAN, { kind: 'setTradeAgreement', entity: trader, agreement: 1 }));
+    sim.enqueue(
+      playerCommand(HUMAN, { kind: 'setTradeOffer', entity: trader, offer: { source: 'map', id: 1 } }),
+    );
     sim.step();
-    expect(sim.traderView(trader)?.agreement).toBe(0);
+    expect(sim.traderView(trader)?.offer).toEqual({ source: 'map', id: 0 });
 
-    sim.enqueue(playerCommand(HUMAN, { kind: 'setTradeAgreement', entity: trader, agreement: -1 }));
+    sim.enqueue(playerCommand(HUMAN, { kind: 'setTradeOffer', entity: trader, offer: null }));
     sim.step();
-    expect(sim.traderView(trader)?.agreement).toBe(-1);
+    expect(sim.traderView(trader)?.offer).toBeNull();
   });
 
   it('takes no agreement on a route without a foreign stop', () => {
@@ -1202,10 +1210,12 @@ describe('a trader at a foreign house', () => {
     const trader = traderAt(sim, NEAR_X);
     attach(sim, trader, near);
     attach(sim, trader, far);
-    sim.enqueue(playerCommand(HUMAN, { kind: 'setTradeAgreement', entity: trader, agreement: 0 }));
+    sim.enqueue(
+      playerCommand(HUMAN, { kind: 'setTradeOffer', entity: trader, offer: { source: 'map', id: 0 } }),
+    );
     sim.step();
 
-    expect(sim.traderView(trader)?.agreement).toBe(-1);
+    expect(sim.traderView(trader)?.offer).toBeNull();
   });
 
   it("trades nothing once the trader's player is no friend of the partner", () => {
@@ -1262,7 +1272,9 @@ describe('a route whose owners a map script changes', () => {
     offerWoodForPlanks(sim);
     attach(sim, trader, home);
     attach(sim, trader, post);
-    sim.enqueue(playerCommand(HUMAN, { kind: 'setTradeAgreement', entity: trader, agreement: 0 }));
+    sim.enqueue(
+      playerCommand(HUMAN, { kind: 'setTradeOffer', entity: trader, offer: { source: 'map', id: 0 } }),
+    );
     sim.step();
 
     stampOwner(sim.world, post, HUMAN);
@@ -1319,7 +1331,7 @@ describe('the houses a map agreement applies to', () => {
     }
     sim.run(1);
 
-    expect(sim.tradeOffersOf(NEIGHBOUR).map((offer) => [offer.index, offer.takeAmount])).toEqual([
+    expect(sim.tradeOffersOf(NEIGHBOUR).map((offer) => [offer.id, offer.takeAmount])).toEqual([
       [0, 2],
       [1, 3],
     ]);
@@ -1353,7 +1365,9 @@ describe("a computer seat's trade house", () => {
     befriend(sim, NEIGHBOUR);
     attach(sim, trader, home);
     attach(sim, trader, post);
-    sim.enqueue(playerCommand(HUMAN, { kind: 'setTradeAgreement', entity: trader, agreement: 0 }));
+    sim.enqueue(
+      playerCommand(HUMAN, { kind: 'setTradeOffer', entity: trader, offer: { source: 'map', id: 0 } }),
+    );
     return { sim, home, post };
   }
 

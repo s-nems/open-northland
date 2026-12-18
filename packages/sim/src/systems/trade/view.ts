@@ -4,10 +4,12 @@ import {
   MissionObjectId,
   ownerOf,
   Position,
+  playerTradeOffers,
   Rider,
   Settler,
   TRADE_LIMIT_NONE,
   type TradeImportMark,
+  type TradeOfferChoice,
   TradeRoute,
   type TradeRouteView,
   TradeShip,
@@ -20,10 +22,13 @@ import type { Entity, World } from '../../ecs/world.js';
 import { nodeOfPosition } from '../../nav/halfcell.js';
 import type { MapContext } from '../context.js';
 import { isTraderJob } from '../readviews/jobs.js';
-import { activeAgreement, agreementsAt, type HouseAgreement } from './agreements.js';
+import { activeOffer, mapOffersAt, offersAt, playerOfferView, type TradeOffer } from './agreements.js';
 import { traderHoldOf } from './hold.js';
+import { playerOfferActive } from './offers.js';
 import { flaggedForSettlement, isSettlementAnchor, settlementsOverlap } from './settlement.js';
 import { mooringTargetOfStop, routeCrossesSea, shipLiesOn } from './ship.js';
+
+export type { TradeOffer } from './agreements.js';
 
 /**
  * The ship question of a trader's route as the panel explains it: `notNeeded` for a route on one
@@ -33,22 +38,13 @@ import { mooringTargetOfStop, routeCrossesSea, shipLiesOn } from './ship.js';
  */
 export type TraderShipState = 'notNeeded' | 'needed' | 'ready' | 'unreachable';
 
-/** One agreement as a window lists it. */
-export interface TradeOffer {
-  readonly index: number;
-  readonly giveGood: number;
-  readonly giveAmount: number;
-  readonly takeGood: number;
-  readonly takeAmount: number;
-}
-
 export interface TradeStopView {
   readonly slot: number;
   readonly house: Entity;
   readonly foreign: boolean;
   /** The import marks with their limits, ascending by good. */
   readonly imports: readonly TradeImportMark[];
-  /** The agreements the house offers; only a foreign stop lists any. */
+  /** The offers the house lists; only a foreign stop lists any. */
   readonly offers: readonly TradeOffer[];
   /** The stop carries the flag to stand for its whole settlement. */
   readonly settlement: boolean;
@@ -63,16 +59,17 @@ export interface TradeStopView {
 
 /**
  * A trader's route as the selected-unit window shows it. `agreementHolds` is false while the chosen
- * agreement is off the foreign house's list or the partner is no friend, the state the trader waits in.
+ * offer is off the foreign house's list, the partner is no friend, or the posted offer ended, the state
+ * the trader waits in.
  */
 export interface TraderView {
   readonly stops: readonly TradeStopView[];
   readonly current: number;
-  readonly agreement: number;
+  readonly offer: TradeOfferChoice | null;
   readonly agreementHolds: boolean;
   readonly given: number;
   readonly received: number;
-  /** The agreement's limits in units; `TRADE_LIMIT_NONE` sets none. */
+  /** The chosen offer's limits in units; `TRADE_LIMIT_NONE` sets none. */
   readonly giveKeep: number;
   readonly takeUpTo: number;
   /** The hauling cart the trader pulls as its tool, or null while it goes on foot. */
@@ -86,32 +83,28 @@ export interface TraderView {
   readonly shipState: TraderShipState;
 }
 
-function offerOf(offer: HouseAgreement): TradeOffer {
-  return {
-    index: offer.index,
-    giveGood: offer.agreement.giveGood,
-    giveAmount: offer.agreement.giveAmount,
-    takeGood: offer.agreement.takeGood,
-    takeAmount: offer.agreement.takeAmount,
-  };
-}
-
-/** The agreements `house` offers a visiting trader, as detached copies; empty for any other house. */
+/** The offers `house` lists a visiting trader, as detached copies; empty for any other house. */
 export function tradeOffersAt(world: World, house: Entity): TradeOffer[] {
-  return agreementsAt(world, house).map(offerOf);
+  return offersAt(world, house);
 }
 
 /**
- * Every agreement `partner`'s houses offer, each listed once in table order however many houses carry
- * it; what a window tells a player about a tribe it could trade with.
+ * Every offer `partner`'s houses list, each listed once in table order however many houses carry it; the
+ * player's printed trade offers are appended in id order. What a window tells a player about a tribe it
+ * could trade with.
  */
 export function tradeOffersOf(world: World, partner: number): TradeOffer[] {
-  const offered = new Map<number, TradeOffer>();
+  const mapOffered = new Map<number, TradeOffer>();
   for (const house of world.query(MissionObjectId, Building)) {
     if (ownerOf(world, house) !== partner) continue;
-    for (const offer of agreementsAt(world, house)) offered.set(offer.index, offerOf(offer));
+    for (const offer of mapOffersAt(world, house)) mapOffered.set(offer.id, offer);
   }
-  return [...offered.values()].sort((a, b) => a.index - b.index);
+  const listed = [...mapOffered.values()].sort((a, b) => a.id - b.id);
+  for (const offer of playerTradeOffers(world)) {
+    if (offer.owner !== partner || !playerOfferActive(world, offer)) continue;
+    listed.push(playerOfferView(offer));
+  }
+  return listed;
 }
 
 function shipStateOf(world: World, ctx: MapContext, trader: Entity): TraderShipState {
@@ -174,7 +167,7 @@ export function traderView(world: World, ctx: MapContext, trader: Entity): Trade
     return {
       stops: [],
       current: -1,
-      agreement: -1,
+      offer: null,
       agreementHolds: false,
       given: 0,
       received: 0,
@@ -196,7 +189,7 @@ export function traderView(world: World, ctx: MapContext, trader: Entity): Trade
         house: stop.house,
         foreign,
         imports: stop.imports.map((mark) => ({ good: mark.good, upTo: mark.upTo, keep: mark.keep })),
-        offers: foreign ? agreementsAt(world, stop.house).map(offerOf) : [],
+        offers: foreign ? offersAt(world, stop.house) : [],
         settlement: stop.settlement,
         settles: !foreign && isSettlementAnchor(world, ctx, stop.house),
         sharesSettlement: shared,
@@ -204,8 +197,8 @@ export function traderView(world: World, ctx: MapContext, trader: Entity): Trade
       };
     }),
     current: route.current,
-    agreement: route.agreement,
-    agreementHolds: activeAgreement(world, trader, route) !== undefined,
+    offer: route.offer === null ? null : { source: route.offer.source, id: route.offer.id },
+    agreementHolds: activeOffer(world, ctx, trader, route) !== undefined,
     given: route.given,
     received: route.received,
     giveKeep: route.giveKeep,

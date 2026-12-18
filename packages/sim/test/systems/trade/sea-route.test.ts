@@ -424,7 +424,7 @@ describe('a pinned ship on a route between two islands', () => {
     const { trader, cart } = crossing(sim);
     attach(sim, trader, home);
     attach(sim, trader, post);
-    order(sim, { kind: 'setTradeAgreement', entity: trader, agreement: 0 });
+    order(sim, { kind: 'setTradeOffer', entity: trader, offer: { source: 'map', id: 0 } });
     if (cart === null) throw new Error('no cart');
 
     let peakGiven = 0;
@@ -461,7 +461,7 @@ describe('a pinned ship on a route between two islands', () => {
     const { trader, ship } = crossing(sim);
     attach(sim, trader, home);
     attach(sim, trader, post);
-    order(sim, { kind: 'setTradeAgreement', entity: trader, agreement: 0 });
+    order(sim, { kind: 'setTradeOffer', entity: trader, offer: { source: 'map', id: 0 } });
 
     let woodBack = 0;
     let woodAboard = 0;

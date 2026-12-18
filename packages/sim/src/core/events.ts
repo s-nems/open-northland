@@ -489,6 +489,15 @@ export type SimEvent =
       readonly at: HalfCellNode;
     }
   | {
+      /** A player posted trade offer `offer` at its house `house`. `player` is the recipient of the
+       *  notice (a mutual friend); `from` is the posting seat. */
+      readonly kind: 'tradeOfferPosted';
+      readonly player: number;
+      readonly from: number;
+      readonly house: Entity;
+      readonly offer: number;
+    }
+  | {
       /**
        * The player lost this tick: the MatchSystem found the participant without a living adult man, after
        * which its commands are refused, or the map's script fired `MissionFailed` for it, which leaves
