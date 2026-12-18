@@ -148,9 +148,6 @@
 .on-hud .editor-files__actions .on-button + .on-button {
   margin-left: 4px;
 }
-.on-hud .editor-files__remove:hover {
-  color: #ffc2b3;
-}
 .on-hud .editor-files__unusedline {
   margin: 0;
 }

@@ -302,7 +302,10 @@ export function tabNamed(name: string): Element {
 }
 
 export function buttonNamed(name: string): HTMLButtonElement {
-  const found = [...document.querySelectorAll('button')].find((node) => node.textContent?.trim() === name);
+  const buttons = [...document.querySelectorAll('button')];
+  const found =
+    buttons.find((node) => node.textContent?.trim() === name) ??
+    buttons.find((node) => node.getAttribute('aria-label') === name);
   if (found === undefined) throw new Error(`no button ${name}`);
   return found;
 }

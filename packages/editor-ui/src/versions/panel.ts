@@ -2,6 +2,7 @@ import { type VersionName, versionName } from '@open-northland/editor/io';
 import { bcp47Tag, formatMessage } from '@open-northland/i18n';
 import { MAX_VERSION_DESCRIPTION_CHARS, MAX_VERSION_LABEL_CHARS } from '@open-northland/map-format';
 import type { MapVersionEntry } from '@open-northland/map-import/map-versions';
+import { GLYPH } from '@open-northland/ui/icons';
 import {
   button,
   element,
@@ -14,6 +15,7 @@ import {
 } from '@open-northland/ui/parts/dom';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { type EditorDialog, openEditorDialog } from '../controls/dialog.js';
+import { iconButton, REMOVING } from '../controls/icon-button.js';
 import { createNote, noteLine } from '../controls/note.js';
 import { createToasts, type ToastActions, type Toasts } from '../controls/toast.js';
 import type { EditorMessages } from '../i18n/index.js';
@@ -275,11 +277,23 @@ export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
       });
       return press;
     };
+    const icon = (
+      glyph: string,
+      label: string,
+      run: () => void,
+      kind?: typeof REMOVING,
+    ): HTMLButtonElement => {
+      const press = iconButton(glyph, label, kind);
+      press.addEventListener('click', () => {
+        if (!busy) run();
+      });
+      return press;
+    };
     actions.append(
       action(own.action.restore, () => askToRestore(row), own.action.restoreTip, row.newer),
       action(own.action.openAsMap, () => void openAsMap(row), own.action.openAsMapTip, row.newer),
-      action(own.action.download, () => void download(row), null),
-      action(own.action.remove, () => askToRemove(row), null),
+      icon(GLYPH.download, own.action.download, () => void download(row)),
+      icon(GLYPH.bin, own.action.remove, () => askToRemove(row), REMOVING),
     );
     root.append(head, actions);
     return root;

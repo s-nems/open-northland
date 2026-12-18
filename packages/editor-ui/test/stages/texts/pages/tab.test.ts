@@ -1129,7 +1129,9 @@ describe('the slots of a page`s files', () => {
     expect([current(), document.activeElement]).toEqual(['Wstęp', select(voiceSlot('Polski'))]);
 
     click(tabNamed('Pliki'));
-    const remove = [...(row?.querySelectorAll('button') ?? [])].find((each) => each.textContent === 'Usuń');
+    const remove = [...(row?.querySelectorAll('button') ?? [])].find(
+      (each) => each.getAttribute('aria-label') === 'Usuń',
+    );
     click(remove as Element);
     click(buttonNamed('Usuń plik'));
     await settled();

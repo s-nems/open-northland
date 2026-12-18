@@ -1,6 +1,8 @@
 import type { AssetId, Language } from '@open-northland/data';
 import { formatMessage } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
 import { button, element, setAttribute, setTip, write } from '@open-northland/ui/parts/dom';
+import { iconButton, REMOVING } from '../../../controls/icon-button.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 import type { PosterWait } from '../../../uploads/film/jobs.js';
 import type { FileWordsContext } from './words.js';
@@ -152,10 +154,12 @@ export function subtitlesRow(
     write(tag, line.name);
     const file = element('span', line.file === null ? 'editor-note' : 'editor-maptext');
     write(file, line.file ?? films.subtitlesNone);
-    const add = button('on-button');
+    const add =
+      line.file === null
+        ? iconButton(GLYPH.plus, films.subtitlesAdd)
+        : iconButton(GLYPH.swap, films.subtitlesReplace);
     add.dataset.language = line.language;
     add.dataset.action = 'pick';
-    write(add, line.file === null ? films.subtitlesAdd : films.subtitlesReplace);
     setTip(add, formatMessage(films.subtitlesAddTip, { language: line.name }));
     add.addEventListener('click', () => events.pickSubtitles(line.language));
     item.append(tag, file);
@@ -166,10 +170,9 @@ export function subtitlesRow(
     }
     item.append(add);
     if (line.file !== null) {
-      const remove = button('on-button editor-files__remove');
+      const remove = iconButton(GLYPH.bin, films.subtitlesRemove, REMOVING);
       remove.dataset.language = line.language;
       remove.dataset.action = 'remove';
-      write(remove, films.subtitlesRemove);
       remove.addEventListener('click', () => events.removeSubtitles(line.language));
       item.append(remove);
     }

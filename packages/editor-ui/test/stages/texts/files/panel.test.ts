@@ -105,9 +105,11 @@ const names = () => [...document.querySelectorAll('.editor-files__row')].map(row
 /** The row of the file shown as `name`. */
 const row = (name: string) =>
   [...document.querySelectorAll<HTMLElement>('.editor-files__row')].find((each) => rowName(each) === name);
-/** The button `label` of the row of `name`. */
+/** The button `label` of the row of `name`, by its text or, an icon, by its name. */
 const rowButton = (name: string, label: string) => {
-  const found = [...(row(name)?.querySelectorAll('button') ?? [])].find((each) => each.textContent === label);
+  const found = [...(row(name)?.querySelectorAll('button') ?? [])].find(
+    (each) => each.textContent === label || each.getAttribute('aria-label') === label,
+  );
   if (found === undefined) throw new Error(`no „${label}” for ${name}`);
   return found;
 };

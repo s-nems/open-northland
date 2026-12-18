@@ -188,3 +188,38 @@
 .on-hud .editor-form__label .editor-explain__toggle {
   margin-left: 6px;
 }
+
+/* ---------- an icon alone: an action every row of a list repeats ---------- */
+.on-hud .editor-icon-button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+}
+.on-hud .editor-icon-button:is(:hover, :focus-visible):not([aria-disabled="true"]) {
+  background: #fff2;
+  color: var(--text-hi);
+}
+.on-hud .editor-icon-button[hidden] {
+  display: none;
+}
+.on-hud .editor-icon-button[aria-disabled="true"] {
+  opacity: 0.45;
+}
+.on-hud .editor-icon-button[aria-pressed="true"] {
+  color: var(--text-hi);
+}
+.on-hud .editor-icon-button .on-glyph {
+  width: 16px;
+  height: 16px;
+}
+/* Remove, the one icon that loses the row's thing, stands apart at the end. */
+.on-hud .editor-icon-button--remove {
+  margin-left: 4px;
+}

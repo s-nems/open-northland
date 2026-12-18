@@ -1,4 +1,5 @@
 import type { Language } from '@open-northland/data';
+import { GLYPH } from '@open-northland/ui/icons';
 import {
   button,
   element,
@@ -8,6 +9,7 @@ import {
   setTip,
   write,
 } from '@open-northland/ui/parts/dom';
+import { iconButton } from '../../controls/icon-button.js';
 import { revealRange } from '../../controls/scroll.js';
 import { showStored, typedOver, writeStored } from '../../controls/stored-text.js';
 import { type EditorMessages, joinSentences } from '../../i18n/index.js';
@@ -254,9 +256,8 @@ export function createTextTable(
       return cell;
     });
     const actions = element('div', 'editor-texts__actions');
-    const drop = button('on-button');
+    const drop = iconButton(GLYPH.bin, words.drop);
     drop.tabIndex = -1;
-    write(drop, words.drop);
     setTip(drop, words.dropTip);
     drop.addEventListener('click', () => {
       const own = drawnOf(line);

@@ -1,8 +1,10 @@
 import { DENSITY_STEP, WEATHER_DENSITY, type WeatherArea } from '@open-northland/editor/terrain';
 import { formatMessage, formatNumber } from '@open-northland/i18n';
 import { WEATHER_KINDS, type WeatherKind } from '@open-northland/render/data';
-import { button, element, setAttribute, setTip, write } from '@open-northland/ui/parts/dom';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setAttribute, write } from '@open-northland/ui/parts/dom';
 import { createSegmented } from '@open-northland/ui/parts/segmented';
+import { iconButton } from '../../../controls/icon-button.js';
 import { noteLine } from '../../../controls/note.js';
 import { createSlider } from '../../../controls/slider.js';
 import { controlRow } from '../../../controls/tool-card/rows.js';
@@ -114,12 +116,8 @@ export function createWeatherPanel(
           event.preventDefault();
           events.remove(index);
         });
-        const remove = button('on-button');
+        const remove = iconButton(GLYPH.bin, formatMessage(own.removeLabel, { area: text }));
         remove.dataset.remove = '';
-        write(remove, own.remove);
-        const label = formatMessage(own.removeLabel, { area: text });
-        remove.setAttribute('aria-label', label);
-        setTip(remove, label);
         remove.addEventListener('click', () => events.remove(index));
         row.append(
           pick,

@@ -122,15 +122,11 @@
 .on-hud .editor-card__actions + .editor-card__actions {
   margin-top: -2px;
 }
-/* The lesser actions take the width of their words, so none breaks in two lines. */
+/* The lesser actions are icons at the card's right. */
 .on-hud .editor-card__actions--more {
   display: flex;
-  flex-wrap: wrap;
-}
-.on-hud .editor-card__actions--more > .on-button {
-  flex: 1 1 auto;
-  padding-inline: 8px;
-  white-space: nowrap;
+  justify-content: end;
+  gap: 2px;
 }
 /* The cards of a row stand as tall as the tallest, their buttons on one line. */
 .on-hud .editor-card__head + .editor-card__actions {

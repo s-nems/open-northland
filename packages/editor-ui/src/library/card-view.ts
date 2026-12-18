@@ -1,7 +1,9 @@
 import { mapVersionText } from '@open-northland/content/map/version-text';
 import type { MapsFolderProblem } from '@open-northland/content/map-source/maps-folder';
 import { countText, formatMessage } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
 import { button, element, isDisabled, setDisabled, setTip, write } from '@open-northland/ui/parts/dom';
+import { iconButton, REMOVING } from '../controls/icon-button.js';
 import type { EditorMessages } from '../i18n/index.js';
 import { SHELL_GLYPH } from '../shell/glyphs.js';
 import { shownMapText } from '../shell/map-text.js';
@@ -88,6 +90,28 @@ function action(
   return press;
 }
 
+/** A card's lesser action as an icon named `label`: a refused one says why in its tip and does
+ *  nothing, and one at `work` is named by what it is doing and waits. */
+function iconAction(
+  glyph: string,
+  label: string,
+  run: () => void,
+  state: {
+    readonly refusal?: string | null;
+    readonly work?: string | null;
+    readonly kind?: typeof REMOVING;
+  } = {},
+): HTMLButtonElement {
+  const press = iconButton(glyph, state.work ?? label, state.kind);
+  const refusal = state.refusal ?? null;
+  if (refusal !== null) setTip(press, refusal);
+  if (refusal !== null || (state.work ?? null) !== null) setDisabled(press, true);
+  press.addEventListener('click', () => {
+    if (!isDisabled(press)) run();
+  });
+  return press;
+}
+
 /** A map's card: a frame for its picture, which `picture` fills, its name, what it is, its size and
  *  last save, what it copies, what is wrong with it, and „Otwórz”, „Zagraj”, „Powiel”, „Zapisz do
  *  pliku”, „Wersje” and „Usuń”; a map played from a zip says so and offers „Edytuj” and „Zagraj” alone. */
@@ -148,27 +172,22 @@ export function mapCardElement(
     return whole;
   }
   const second = element('div', 'editor-card__actions editor-card__actions--more');
-  const duplicate = action(
-    copying ? words.duplicating : words.action.duplicate,
-    false,
-    () => actions.duplicate(card),
-    broken ? words.copyFailed.unreadable : null,
-  );
-  if (copying) setDisabled(duplicate, true);
-  const exportFile = action(
-    exporting ? fileWords.saving : words.action.exportFile,
-    false,
-    () => actions.exportFile(card),
-    broken ? words.missing : null,
-  );
-  if (exporting) setDisabled(exportFile, true);
-  const versions = action(words.action.versions, false, () => actions.versions(card));
+  const versions = iconAction(SHELL_GLYPH.history, words.action.versions, () => actions.versions(card));
   setTip(versions, words.versionsTip);
   second.append(
-    duplicate,
-    exportFile,
+    iconAction(SHELL_GLYPH.duplicate, words.action.duplicate, () => actions.duplicate(card), {
+      refusal: broken ? words.copyFailed.unreadable : null,
+      work: copying ? words.duplicating : null,
+    }),
+    iconAction(GLYPH.download, words.action.exportFile, () => actions.exportFile(card), {
+      refusal: broken ? words.missing : null,
+      work: exporting ? fileWords.saving : null,
+    }),
     versions,
-    action(words.action.remove, false, () => actions.remove(card), card.open ? words.removeOpen : null),
+    iconAction(GLYPH.bin, words.action.remove, () => actions.remove(card), {
+      refusal: card.open ? words.removeOpen : null,
+      kind: REMOVING,
+    }),
   );
   whole.append(first, second);
   return whole;
@@ -193,12 +212,12 @@ export function unreadableCardElement(
   root.dataset.mapId = card.mapId;
   root.append(heading(card.name, words), line('editor-card__problem', words.unreadable[card.why]));
   if (actions !== undefined) {
-    const row = element('div', 'editor-card__actions');
-    const save = action(actions.exporting ?? words.action.exportFile, false, () => actions.exportFile(card));
-    if (actions.exporting !== null) setDisabled(save, true);
+    const row = element('div', 'editor-card__actions editor-card__actions--more');
     row.append(
-      save,
-      action(words.action.remove, false, () => actions.remove(card)),
+      iconAction(GLYPH.download, words.action.exportFile, () => actions.exportFile(card), {
+        work: actions.exporting,
+      }),
+      iconAction(GLYPH.bin, words.action.remove, () => actions.remove(card), { kind: REMOVING }),
     );
     root.append(row);
   }

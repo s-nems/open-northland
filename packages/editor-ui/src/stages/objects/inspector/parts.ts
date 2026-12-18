@@ -1,3 +1,4 @@
+import { GLYPH } from '@open-northland/ui/icons';
 import {
   button,
   element,
@@ -9,6 +10,7 @@ import {
   write,
 } from '@open-northland/ui/parts/dom';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
+import { iconButton } from '../../../controls/icon-button.js';
 import { seatInk } from '../../../shell/seat-ink.js';
 import type { OwnerChoice } from '../options/options.js';
 
@@ -91,8 +93,8 @@ export function inspectorHeader(spec: HeaderSpec): HTMLElement {
 /** The × that takes a link or a name off: `label` for a screen reader, `tip` on hover, found again by
  *  `key` once the inspector is drawn anew. */
 export function removeButton(label: string, tip: string, key: string, run: () => void): HTMLButtonElement {
-  const drop = button('on-button editor-objects__link-remove', '×');
-  drop.setAttribute('aria-label', label);
+  const drop = iconButton(GLYPH.close, label);
+  drop.classList.add('editor-objects__link-remove');
   setTip(drop, tip);
   drop.setAttribute(KEY_ATTRIBUTE, key);
   drop.addEventListener('click', run);

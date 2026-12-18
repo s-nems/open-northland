@@ -109,6 +109,14 @@ save rules. The root [`AGENTS.md`](../../AGENTS.md) applies. Paths below are rel
   „Wczytaj z pliku” takes that or the `.zip` of any map, whose main map becomes a fragment. The list scrolls within itself, never the tool's panel.
 - „Usuń” removes at once with „Cofnij” in the toast, which puts the very files back.
 
+## Icon buttons
+
+An action every row or card of a list repeats, and an author reads at a glance, is an icon alone:
+`iconButton` (`controls/icon-button.ts`) with its name as the tip and the screen reader's label.
+`GLYPH.bin` deletes a stored thing, `GLYPH.close` takes an entry off a form, and the one removing
+icon of a row stands apart at its end (`REMOVING`). A panel's main action, an action whose label says
+a state, and one no glyph reads as, keep their words.
+
 ## Editor AI agent
 
 - Agent tools (`agent/`) place onto the view's world only when it reflects current documents

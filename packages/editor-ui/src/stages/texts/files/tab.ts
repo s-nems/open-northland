@@ -17,6 +17,7 @@ import {
 import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { createExplanation } from '../../../controls/explanation.js';
 import { createFlash } from '../../../controls/flash.js';
+import { iconButton, REMOVING } from '../../../controls/icon-button.js';
 import { noteLine } from '../../../controls/note.js';
 import { showStored, writeStored } from '../../../controls/stored-text.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
@@ -353,6 +354,21 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
     });
     return control;
   };
+  /** An action of a file's row as an icon; `tip` says more than its name where the name is not enough. */
+  const rowIcon = (
+    glyph: string,
+    label: string,
+    run: () => void,
+    kind?: typeof REMOVING,
+    tip = label,
+  ): HTMLButtonElement => {
+    const control = iconButton(glyph, label, kind);
+    setTip(control, tip);
+    control.addEventListener('click', () => {
+      if (!isDisabled(control)) run();
+    });
+    return control;
+  };
   const lines = (list: HTMLElement, texts: readonly string[]): void => {
     list.replaceChildren(
       ...texts.map((text) => {
@@ -512,7 +528,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
     }
 
     const remove = (): HTMLElement =>
-      action(words.remove, () => events.remove(held.row), 'on-button editor-files__remove');
+      rowIcon(GLYPH.bin, words.remove, () => events.remove(held.row), REMOVING);
     const { progress } = row;
     if (progress !== null) {
       held.actionsCell.replaceChildren(cancelButton(context(), () => events.cancelFilm(progress.key)));
@@ -525,21 +541,26 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
       const playing = view.playing === row.asset.id;
       const look =
         kind === 'recording'
-          ? action(playing ? words.stop : words.play, () =>
+          ? rowIcon(playing ? GLYPH.stop : SHELL_GLYPH.play, playing ? words.stop : words.play, () =>
               playing ? events.stop() : events.play(row.asset.id),
             )
           : kind === 'film'
-            ? action(words.films.watch, () => events.watch(held.row))
-            : action(words.preview, () => events.preview(held.row));
+            ? rowIcon(SHELL_GLYPH.play, words.films.watch, () => events.watch(held.row))
+            : rowIcon(GLYPH.eye, words.preview, () => events.preview(held.row));
       setDisabled(look, !row.held);
       if (!row.held) setTip(look, words.noBytes);
-      const replace = action(words.replace, () => {
-        replacing = held.row;
-        replacer.accept = UPLOAD_ACCEPT[kind];
-        replacer.click();
-      });
+      const replace = rowIcon(
+        GLYPH.swap,
+        words.replace,
+        () => {
+          replacing = held.row;
+          replacer.accept = UPLOAD_ACCEPT[kind];
+          replacer.click();
+        },
+        undefined,
+        words.replaceTip,
+      );
       replace.dataset.action = 'replace';
-      setTip(replace, words.replaceTip);
       held.actionsCell.replaceChildren(look, replace, remove());
     }
 

@@ -136,7 +136,7 @@ const cardOf = (mapId: string): HTMLElement | undefined =>
   cards().find((card) => card.dataset.mapId === mapId);
 const press = (within: Element | undefined, label: string): void => {
   const found = [...(within ?? document).querySelectorAll<HTMLButtonElement>('button')].find(
-    (node) => node.textContent === label,
+    (node) => node.textContent === label || node.getAttribute('aria-label') === label,
   );
   if (found === undefined) throw new Error(`no button „${label}”`);
   found.focus();
@@ -154,7 +154,7 @@ describe('„Moje mapy”', () => {
     await vi.waitFor(() => expect(cards()).toHaveLength(2));
     expect(document.querySelector('.editor-library__note')?.hasAttribute('hidden')).toBe(false);
     const remove = [...(cardOf(COPY_ID)?.querySelectorAll('button') ?? [])].find(
-      (node) => node.textContent === 'Usuń',
+      (node) => node.getAttribute('aria-label') === 'Usuń',
     );
     expect(remove?.getAttribute('aria-disabled')).toBe('true');
     remove?.click();

@@ -155,7 +155,7 @@
 }
 .on-hud .editor-weather__row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 6px;
 }
@@ -484,27 +484,4 @@
   display: flex;
   align-items: center;
   gap: 2px;
-}
-.on-hud .editor-fragment__tool {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  color: var(--muted);
-}
-.on-hud .editor-fragment__tool:hover,
-.on-hud .editor-fragment__tool:focus-visible {
-  background: #fff2;
-  color: var(--text-hi);
-}
-.on-hud .editor-fragment__tool .on-glyph {
-  width: 16px;
-  height: 16px;
-}
-/* Remove, the one tool that loses the fragment, stands apart at the end. */
-.on-hud .editor-fragment__tool--remove {
-  margin-left: 4px;
 }

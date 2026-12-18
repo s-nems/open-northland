@@ -43,10 +43,10 @@ const errors = () =>
   [...document.querySelectorAll('.editor-files__errorlist li')].map((item) => item.textContent);
 const picker = (pick: 'poster' | 'subtitles') =>
   document.querySelector<HTMLInputElement>(`input[data-pick="${pick}"]`);
-/** The button `label` inside `host`. */
+/** The button `label` inside `host`, by its text or, an icon, by its name. */
 function within(host: Element | null | undefined, label: string): HTMLButtonElement {
   const found = [...(host?.querySelectorAll('button') ?? [])].find(
-    (each) => each.textContent?.trim() === label,
+    (each) => each.textContent?.trim() === label || each.getAttribute('aria-label') === label,
   );
   if (found === undefined) throw new Error(`no „${label}”`);
   return found;
