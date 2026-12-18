@@ -28,6 +28,7 @@ const person = (
   id: nextId++,
   kind,
   jobType,
+  monster: false,
   housed: true,
   held: held.map(([slot, id]) => ({ goodType: good(id), slot })),
 });

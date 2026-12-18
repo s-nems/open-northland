@@ -66,6 +66,9 @@ function mount(tabs?: Parameters<typeof createStatisticsWindow>[0]['tabs']): Mou
     onSelect: (ids, show) => selections.push([ids, show]),
     buildings: { states: () => [], counts: () => new Map(), staffing: () => [], version: () => 0 },
     people: { people: () => [] },
+    seatName: (player) => `Seat ${player}`,
+    seatColour: () => 0,
+    peaceEnd: () => null,
   };
   const plane = document.createElement('div');
   document.body.append(plane);

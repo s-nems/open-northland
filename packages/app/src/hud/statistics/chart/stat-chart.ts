@@ -21,6 +21,7 @@ import {
   type ChartWindow,
   chartWindow,
   drawsSteps,
+  gridLevels,
   labelStepMinutes,
   linePath,
   nearestSample,
@@ -209,7 +210,7 @@ export function createStatChart(spec: StatChartSpec): StatChart {
 
   const drawAxes = (): SVGElement => {
     const group = shape('g', { class: 'on-chart__axes' });
-    for (let value = scale.step; !flat && value <= scale.max + scale.step / 2; value += scale.step) {
+    for (const value of flat ? [] : gridLevels(scale, twoWay(), spec.integer ?? true)) {
       const levels = twoWay() ? [value, -value] : [value];
       for (const level of levels) {
         const y = yOf(level);

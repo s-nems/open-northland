@@ -91,6 +91,20 @@ export function yScale(peak: number, integer = true): YScale {
   }
 }
 
+/**
+ * The levels above zero the grid draws a line at: every step, or for bars both ways about a middle axis,
+ * which has half the height a side, the maximum and its half, a count's half only when whole.
+ */
+export function gridLevels(scale: YScale, twoWay: boolean, integer = true): number[] {
+  if (twoWay) {
+    const half = scale.max / 2;
+    return integer && !Number.isInteger(half) ? [scale.max] : [half, scale.max];
+  }
+  const levels: number[] = [];
+  for (let value = scale.step; value <= scale.max + scale.step / 2; value += scale.step) levels.push(value);
+  return levels;
+}
+
 /** The largest whole divisor of `max` among 1, 2 and 5 times a power of ten giving at least two lines. */
 function niceIntegerStep(max: number): number {
   for (const step of [max / 2, 1]) if (Number.isInteger(step) && step >= 1) return step;

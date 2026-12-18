@@ -1,40 +1,31 @@
-import type { ContentSet } from '@open-northland/data';
 import { compareLabels, formatNumber, messages } from '@open-northland/i18n';
-import { IDLE_JOB, TICKS_PER_SECOND } from '@open-northland/sim';
+import { IDLE_JOB } from '@open-northland/sim';
 import { button, element, onPress, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { gestureOf } from '../../../dom/residents-window.js';
-import { createStatChart, type StatChart } from '../../chart/stat-chart.js';
+import { createFittedChart, SHEET_CHART_W } from '../../fitted-chart.js';
 import { createRangePicker } from '../../range-picker.js';
 import type { SeatPerson } from '../../seat-people.js';
-import type { StatisticsTab, StatisticsTabFactory, StatisticsUpdate } from '../../tab.js';
+import {
+  LIVE_READ_TICKS,
+  type StatisticsTab,
+  type StatisticsTabFactory,
+  type StatisticsUpdate,
+} from '../../tab.js';
 import { type GearRow, gearRows } from './equipment.js';
 import { createGearTable, type GearLine, whoText } from './equipment-table.js';
-import { type JobRow, jobRows, nextVacancy, type PeopleIndex, peopleIndex } from './jobs.js';
+import { type JobRow, jobRows, nextVacancy, peopleIndexOf } from './jobs.js';
 import { createJobsTable } from './jobs-table.js';
 import { grownOver, HOUSED_LINE, homeless, POPULATION_LAYERS } from './summary.js';
 import './people.css';
 
-/** Ticks between two reads of the seat's people and posts while the tab is shown. */
-const LIVE_READ_TICKS = TICKS_PER_SECOND;
 /** Design px of the population chart's height: its share of the tab's, within the bounds every in-game
  *  chart keeps, in steps so a resize redraws it seldom. */
 const CHART_SHARE = 0.34;
 const CHART_MIN_H = 120;
 const CHART_MAX_H = 260;
 const CHART_STEP_H = 10;
-/** The chart's size before the tab is laid out: the sheet's inner width in the narrow window. */
-const CHART_DEFAULT_W = 632;
+/** The chart's height before the tab is laid out. */
 const CHART_DEFAULT_H = 160;
-
-const indexes = new WeakMap<ContentSet, PeopleIndex>();
-function indexOf(content: ContentSet): PeopleIndex {
-  let index = indexes.get(content);
-  if (index === undefined) {
-    index = peopleIndex(content);
-    indexes.set(content, index);
-  }
-  return index;
-}
 
 /** The chart height a tab of `tabHeight` design px gives its population chart. */
 export function chartHeightFor(tabHeight: number): number {
@@ -47,7 +38,7 @@ export function chartHeightFor(tabHeight: number): number {
 export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
   const copy = messages().hud.statisticsPeople;
   const windowCopy = messages().hud.statisticsWindow;
-  const index = indexOf(deps.content);
+  const index = peopleIndexOf(deps.content);
   const root = element('div', 'on-stats-tab on-stats-people');
 
   const head = element('div', 'on-stats-people__head');
@@ -55,7 +46,13 @@ export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
   write(title, copy.populationChart);
   const range = createRangePicker(deps.pickRange);
   head.append(title, range.element);
-  const chartHost = element('div', 'on-stats-people__chart');
+  const chart = createFittedChart(
+    { kind: 'stack', label: copy.populationChart, empty: windowCopy.chartWaiting },
+    SHEET_CHART_W,
+    CHART_DEFAULT_H,
+  );
+  const chartHost = chart.element;
+  chartHost.classList.add('on-stats-people__chart');
 
   const summary = element('p', 'on-stats-people__summary');
   const figure = (
@@ -132,18 +129,6 @@ export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
       : (deps.naming.goodLabel(good) ?? deps.naming.goodIdOf(good) ?? `#${good}`);
   };
 
-  let chartSize = { width: CHART_DEFAULT_W, height: CHART_DEFAULT_H };
-  const makeChart = (): StatChart =>
-    createStatChart({
-      kind: 'stack',
-      label: copy.populationChart,
-      width: chartSize.width,
-      height: chartSize.height,
-      empty: windowCopy.chartWaiting,
-    });
-  let chart = makeChart();
-  chartHost.append(chart.element);
-
   const drawChart = (): void => {
     if (latest === null) return;
     const { history } = latest.stats;
@@ -208,16 +193,7 @@ export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
   };
 
   const fitChart = (): void => {
-    const width = Math.round(root.clientWidth);
-    if (width <= 0) return;
-    const next = { width, height: chartHeightFor(root.clientHeight) };
-    if (next.width === chartSize.width && next.height === chartSize.height) return;
-    chartSize = next;
-    const fresh = makeChart();
-    chart.element.replaceWith(fresh.element);
-    chart.dispose();
-    chart = fresh;
-    drawChart();
+    chart.fit(Math.round(root.clientWidth), chartHeightFor(root.clientHeight));
   };
   const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fitChart);
   resize?.observe(root);

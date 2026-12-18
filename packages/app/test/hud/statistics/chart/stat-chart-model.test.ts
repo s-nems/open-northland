@@ -5,6 +5,7 @@ import {
   bucketMinutes,
   chartWindow,
   decimate,
+  gridLevels,
   labelStepMinutes,
   MAX_BARS,
   nearestSample,
@@ -40,6 +41,12 @@ describe('stat chart model', () => {
     expect(yScale(3)).toEqual({ max: 5, step: 1 });
     expect(yScale(0)).toEqual({ max: 1, step: 1 });
     expect(yScale(0.3, false)).toEqual({ max: 0.5, step: 0.1 });
+  });
+
+  it('draws bars both ways on two grid lines a side, a count never on a half', () => {
+    expect(gridLevels({ max: 50, step: 10 }, false)).toEqual([10, 20, 30, 40, 50]);
+    expect(gridLevels({ max: 50, step: 10 }, true)).toEqual([25, 50]);
+    expect(gridLevels({ max: 5, step: 1 }, true)).toEqual([5]);
   });
 
   it('never draws more than thirty bars, whatever the range', () => {

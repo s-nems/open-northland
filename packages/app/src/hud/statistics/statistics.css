@@ -86,3 +86,132 @@
   display: inline-flex;
   flex-shrink: 0;
 }
+.on-hud .on-stats-chart {
+  flex-shrink: 0;
+}
+.on-hud .on-stats-chart[hidden] {
+  display: none;
+}
+.on-hud .on-stats-chart .on-chart__plot {
+  width: 100%;
+}
+
+/* A table's filter chips (chips.ts): one pressed, each with its glyph or a seat's swatch and its count. */
+.on-hud .on-stats-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+.on-hud .on-stats-chips[hidden] {
+  display: none;
+}
+.on-hud .on-stats-chip {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--parchment-hi) 70%, transparent);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+  cursor: var(--cursor-pointer, pointer);
+}
+.on-hud .on-stats-chip:hover {
+  border-color: var(--ink-muted);
+}
+.on-hud .on-stats-chip[aria-pressed="true"] {
+  border-color: var(--bronze-lo);
+  background: linear-gradient(#e8c479, #b58a3f);
+}
+.on-hud .on-stats-chip__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.on-hud .on-stats-chip__count {
+  font-feature-settings: var(--numeric-features);
+}
+.on-hud .on-stats-chip__mark {
+  display: inline-flex;
+  line-height: 0;
+}
+.on-hud .on-stats-chip__mark[hidden] {
+  display: none;
+}
+.on-hud .on-stats-chip__mark .on-glyph {
+  width: 13px;
+  height: 13px;
+}
+.on-hud .on-stats-chip__mark--swatch {
+  width: 10px;
+  height: 10px;
+  border: 1px solid color-mix(in srgb, var(--ink) 55%, transparent);
+  border-radius: 2px;
+  background: var(--seat);
+}
+
+/* A kit cell: the weapon's and the armour's icons, then the row's words cut to the cell. */
+.on-hud .on-stats-kit__icons {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 2px;
+}
+.on-hud .on-stats-kit__icons[hidden] {
+  display: none;
+}
+.on-hud .on-stats-kit__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A section's caps title, a figure after it, and the row that holds a title beside the range strip. */
+.on-hud .on-stats-title {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  margin: 0;
+  color: var(--ink-muted);
+  font: 700 var(--table-head) / 1.2 var(--font-caps);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.on-hud .on-stats-title[hidden] {
+  display: none;
+}
+.on-hud .on-stats-title:lang(zh) {
+  font-size: max(12px, var(--table-head));
+  letter-spacing: 0;
+  line-height: 1.45;
+}
+.on-hud .on-stats-title__count {
+  color: var(--ink);
+  font: 700 13px / 1.2 var(--font-body);
+  font-feature-settings: var(--numeric-features);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.on-hud .on-stats-title__count[hidden],
+.on-hud .on-stats-title__note[hidden] {
+  display: none;
+}
+/* A sentence in a title's place of a figure, such as every post being staffed again. */
+.on-hud .on-stats-title__note {
+  color: var(--ink-muted);
+  font: italic 400 13px / 1.2 var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.on-hud .on-stats-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.on-hud .on-stats-section-head[hidden] {
+  display: none;
+}

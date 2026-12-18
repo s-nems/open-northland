@@ -146,6 +146,17 @@ export function peaceHoldsUntilTickOf(snapshot: WorldSnapshot): number | null {
   return rules?.holds === true && typeof rules.untilTick === 'number' ? rules.untilTick : null;
 }
 
+/** The match tick `seat`'s lobby peace ends or ended at, kept after the end; null for a seat outside the
+ *  peace or a match without one. The peace ends only at its deadline, so that tick is when it ended. */
+export function seatPeaceEndTickOf(snapshot: WorldSnapshot, seat: number): number | null {
+  const rules = entitiesWith(snapshot, 'PeaceRules')[0]?.components.PeaceRules as
+    | { players?: unknown; untilTick?: unknown }
+    | undefined;
+  const players = num(rules?.players) ?? 0;
+  const until = num(rules?.untilTick);
+  return until === undefined || until <= 0 || (players & (1 << seat)) === 0 ? null : until;
+}
+
 /** Whether players get papers: the sim's `PaperRules`, on while absent. */
 export function papersRuleEnabled(snapshot: WorldSnapshot): boolean {
   const rules = entitiesWith(snapshot, 'PaperRules')[0]?.components.PaperRules as

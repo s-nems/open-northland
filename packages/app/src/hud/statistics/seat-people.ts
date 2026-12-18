@@ -1,6 +1,7 @@
 import type { ContentSet, EquipCategory } from '@open-northland/data';
 import type { WorldSnapshot } from '@open-northland/sim';
 import {
+  isMonster,
   isWildlife,
   num,
   playedJobType,
@@ -22,6 +23,8 @@ export interface SeatPerson {
   readonly id: number;
   /** Who the person is, as the residents window groups its people. */
   readonly kind: ResidentKind;
+  /** A monster of the seat's army, whatever job its species is played as. */
+  readonly monster: boolean;
   /** The job the person is played as: a soldier's class, a hero's own; null for none. */
   readonly jobType: number | null;
   readonly housed: boolean;
@@ -66,6 +69,7 @@ export function snapshotPeople(snapshot: () => WorldSnapshot, content: ContentSe
         people.push({
           id: ent.id,
           kind: residentKindOf(content, ent, jobType),
+          monster: isMonster(ent),
           jobType,
           housed: residenceHomeOf(ent) !== undefined,
           held: heldGoods(ent),

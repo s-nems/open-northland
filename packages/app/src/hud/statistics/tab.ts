@@ -1,9 +1,13 @@
 import type { UiCue } from '@open-northland/audio';
 import type { ContentSet } from '@open-northland/data';
+import { TICKS_PER_SECOND } from '@open-northland/sim';
 import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
 import type { BuildingStaffing, LiveBuilding } from './buildings.js';
 import type { SeatStatistics, StatisticsRange } from './reads.js';
 import type { SeatPerson } from './seat-people.js';
+
+/** Ticks between two reads of the seat's live people and posts while a tab shows them. */
+export const LIVE_READ_TICKS = TICKS_PER_SECOND;
 
 /** The window's sections in tab order; keys 1 to 4 pick them. */
 export const STATISTICS_TABS = ['economy', 'people', 'military', 'dead'] as const;
@@ -50,6 +54,13 @@ export interface StatisticsTabDeps {
   /** Select people as the residents window does: `show` replaces the selection, shows a single one on
    *  the map and closes the window; without it the people join the selection and the window stays. */
   readonly select: (ids: readonly number[], show: boolean) => void;
+  /** Other seats as the HUD names and colours them, the colour 0xRRGGBB. */
+  readonly seats: {
+    readonly name: (player: number) => string;
+    readonly colour: (player: number) => number;
+  };
+  /** The tick the shown seat's lobby peace ended or ends at; null without one. */
+  readonly peaceEnd: () => number | null;
   readonly cue: (cue: UiCue) => void;
 }
 

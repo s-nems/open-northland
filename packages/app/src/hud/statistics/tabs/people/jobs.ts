@@ -1,3 +1,4 @@
+import type { ContentSet } from '@open-northland/data';
 import { IDLE_JOB } from '@open-northland/sim';
 import type { BuildingStaffing } from '../../buildings.js';
 import type { SeatPerson } from '../../seat-people.js';
@@ -49,6 +50,18 @@ export function peopleIndex(content: PeopleContent): PeopleIndex {
     postedTypes: [...postsByType.keys()].sort((a, b) => a - b),
     postedTrades,
   };
+}
+
+const indexes = new WeakMap<ContentSet, PeopleIndex>();
+
+/** {@link peopleIndex} of `content`, made once per content set. */
+export function peopleIndexOf(content: ContentSet): PeopleIndex {
+  let index = indexes.get(content);
+  if (index === undefined) {
+    index = peopleIndex(content);
+    indexes.set(content, index);
+  }
+  return index;
 }
 
 /** The row a person is counted under in the jobs table: a grown man without a trade under {@link IDLE_JOB},

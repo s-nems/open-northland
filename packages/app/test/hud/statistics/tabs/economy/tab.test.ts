@@ -111,6 +111,8 @@ function mount(): StatisticsTab {
     pickRange: () => undefined,
     relayout: () => undefined,
     select: (ids, show) => selections.push([ids, show]),
+    seats: { name: (player) => `Seat ${player}`, colour: () => 0 },
+    peaceEnd: () => null,
     cue: () => undefined,
   });
   document.body.append(made.element);

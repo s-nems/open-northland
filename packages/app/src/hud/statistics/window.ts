@@ -33,7 +33,7 @@ import {
 } from './tab.js';
 import { createDeadTab } from './tabs/dead.js';
 import { createEconomyTab } from './tabs/economy/tab.js';
-import { createMilitaryTab } from './tabs/military.js';
+import { createMilitaryTab } from './tabs/military/tab.js';
 import { createPeopleTab } from './tabs/people/tab.js';
 import './statistics.css';
 
@@ -70,6 +70,12 @@ export interface StatisticsSeam {
   readonly buildings: StatisticsBuildings;
   /** Any seat's people; the window asks only for the seat it may show. */
   readonly people: StatisticsPeople;
+  /** A seat's name as the HUD writes it: the player's nick, the map's seat name, or the numbered seat. */
+  readonly seatName: (player: number) => string;
+  /** A seat's colour, 0xRRGGBB. */
+  readonly seatColour: (player: number) => number;
+  /** The tick `seat`'s lobby peace ended or ends at; null for a seat outside one. */
+  readonly peaceEnd: (seat: number) => number | null;
 }
 
 export interface StatisticsWindowDeps {
@@ -223,6 +229,11 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
     select: (ids: readonly number[], show: boolean) => {
       if (show) window.close();
       seam.onSelect(show ? ids : [...new Set([...seam.selection(), ...ids])], show);
+    },
+    seats: { name: seam.seatName, colour: seam.seatColour },
+    peaceEnd: (): number | null => {
+      const seat = shownSeat();
+      return seat === null ? null : seam.peaceEnd(seat);
     },
     cue: deps.cue,
   };

@@ -1,4 +1,5 @@
 import type { SceneryObject, SoundStatsView, UiCue, VoiceCall } from '@open-northland/audio';
+import { teamSwatch } from '@open-northland/client-shell/accessibility/team-colour';
 import { editorReturnEntry, editorReturnOf } from '@open-northland/client-shell/address/editor-address';
 import { clearCanvasCursors } from '@open-northland/client-shell/cursors/element';
 import { FrameStats } from '@open-northland/client-shell/diag/frame-stats';
@@ -94,6 +95,7 @@ import {
   customRulesIn,
   papersRuleEnabled,
   personJobResolver,
+  seatPeaceEndTickOf,
 } from '@open-northland/world/game/snapshot/index';
 import { technologyName, vehicleLabel } from '@open-northland/world/game/technology';
 import {
@@ -122,6 +124,7 @@ import { applyWhenWarmed } from '@open-northland/world-view/graphics/shader-warm
 import { createSignpostMapOverlay } from '@open-northland/world-view/map-overlays/signposts';
 import type { MapOverlayControls } from '@open-northland/world-view/map-overlays/toolbar';
 import { minimapFeatureOfGoodTypes } from '@open-northland/world-view/minimap/live-objects';
+import { minimapPlayerColour } from '@open-northland/world-view/minimap/palette';
 import { nodeBounds } from '@open-northland/world-view/picking';
 import { makeGhostPlotAt } from '@open-northland/world-view/placement/ghost-plot';
 import { mountScriptTints } from '@open-northland/world-view/script/tints';
@@ -886,6 +889,10 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       signal: lifetime.signal,
     });
     scriptFilms = films;
+    const seatName = (seat: number): string =>
+      deps.playerNickOf?.(seat) ??
+      deps.seatNameOf?.(seat) ??
+      formatMessage(messages().hud.matchRankSeat, { n: seat + 1 });
     const toolPanel = await mountGameToolPanel({
       highlights,
       settlerName: (entity) => settlerName({ jobs: host.content.jobs, mapText }, entity),
@@ -945,11 +952,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         watchedName: () => {
           const seat = viewer.seat();
           if (seat === null || (!watching && deps.replayPlayback !== true)) return null;
-          return (
-            deps.playerNickOf?.(seat) ??
-            deps.seatNameOf?.(seat) ??
-            formatMessage(messages().hud.matchRankSeat, { n: seat + 1 })
-          );
+          return seatName(seat);
         },
         idle: () =>
           residentsFor(host.snapshot())
@@ -969,6 +972,9 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           answers.versions.unitPanel,
         ),
         people: snapshotPeople(() => host.snapshot(), host.content),
+        seatName,
+        seatColour: (player) => minimapPlayerColour(teamSwatch(deps.playerColourOf?.(player) ?? player)),
+        peaceEnd: (seat) => seatPeaceEndTickOf(host.snapshot(), seat),
       },
       diplomacy: {
         rows: diplomacyRows,

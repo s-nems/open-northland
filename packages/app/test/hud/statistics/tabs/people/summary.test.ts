@@ -40,6 +40,7 @@ describe('homeless', () => {
       id,
       kind,
       jobType: null,
+      monster: false,
       housed,
       held: [],
     });

@@ -44,6 +44,7 @@ const person = (kind: SeatPerson['kind'], jobType: number | null): SeatPerson =>
   id: nextId++,
   kind,
   jobType,
+  monster: false,
   housed: true,
   held: [],
 });
