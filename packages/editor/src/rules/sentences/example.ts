@@ -102,6 +102,7 @@ const EXAMPLE_VALUES = {
   map: 's1',
   separateMap: { campaign: 2, mission: 5 },
   stance: 'enemy',
+  palettes: ['ghost'],
   personTraits: ['invulnerable'],
   animalTraits: ['neverBreeds'],
   chestContents: ['goods'],
@@ -189,7 +190,7 @@ function exampleNames(context: SentenceContext): SentenceNames {
       ? undefined
       : { ...numberedGroup(kind, idNumber(GROUPS[kind])), label: labels[kind] };
   };
-  const { content, stance, sound, music, chestType } = context.names;
+  const { content, stance, sound, music, chestType, clothing } = context.names;
   return {
     content,
     stance,
@@ -198,6 +199,7 @@ function exampleNames(context: SentenceContext): SentenceNames {
     recording: () => labels.recording,
     film: () => labels.film,
     chestType,
+    clothing,
     seatName: () => undefined,
     seatTribe: () => EXAMPLE_VALUES.tribe,
     people: context.names.people,

@@ -650,6 +650,7 @@ export const rules = {
       seer: 'player',
       seen: 'second player',
       music: 'music',
+      palettes: 'clothing',
     } satisfies { readonly [S in SlotName]: string },
   },
   /** The picker of a new condition or action. */
@@ -1051,6 +1052,7 @@ export const rules = {
         area: 'kill the people of group {people} in area {area} (they fall as in a fight)',
         wholeMap: 'kill the people of group {people} on the whole map (they fall as in a fight)',
       },
+      dressPeople: 'change the clothing of the people of group {people} to {palettes}',
       healPeople: {
         points: plural(
           'heal the people of group {people} by {amount} hit point',
@@ -1465,6 +1467,7 @@ export const rules = {
       density: '{percent}%',
       tint: '{colour}',
       noTint: 'none, the ground’s own colour',
+      ownLook: 'their own',
       emptyChest: 'nothing (an empty chest)',
       following: 'where group {group} is',
       wholeMap: 'whole map',
@@ -1611,6 +1614,7 @@ export const rules = {
         healPeopleInAreaBy: 'heal cure health blessing temple',
         damagePeople: 'damage hurt wound plague poison group',
         killPeople: 'kill death die slay execute dead corpse bones group',
+        dressPeople: 'dress clothing clothes outfit look palette colour costume ghost group',
         healPeople: 'heal cure health blessing group',
         setPeopleBehaviorInArea: 'behaviour slow invulnerable passive timed area',
         applyEffectInArea: 'effect frost freeze chill blizzard storm cold slow',

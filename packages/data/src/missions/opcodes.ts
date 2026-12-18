@@ -310,6 +310,9 @@ export interface OwnResultArgs {
     readonly range: number;
     readonly wholeMap: boolean;
   };
+  /** Dress every living member of group `humanId` in the `randompalette.ini` recipes `palettes`, laid in
+   *  order; none gives each his own look back. */
+  readonly DressHumans: { readonly humanId: number; readonly palettes: readonly string[] };
   /** Heal every living member of group `humanId` by `amount`, as `HealHumansInAreaBy` heals. */
   readonly HealHumans: {
     readonly humanId: number;
@@ -461,6 +464,7 @@ export const OWN_RESULT_NAMES = [
   'HealHumansInAreaBy',
   'DamageHumans',
   'KillHumans',
+  'DressHumans',
   'HealHumans',
   'SetHumansBehaviourInArea',
   'RepairHouses',

@@ -415,6 +415,11 @@ export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptNa
   forEachRuleLine(script, ({ path, line, fields }) => {
     for (const field of fields) {
       const value = storedIn(line, field);
+      if (field.value === 'palettes' && Array.isArray(value)) {
+        for (const [entry, palette] of value.entries())
+          if (typeof palette === 'string') name([...path, field.name, entry], 'palette', palette);
+        continue;
+      }
       if (typeof value !== 'string') continue;
       const kind = field.name === SPECIES_FIELD ? 'species' : LINE_NAMES[field.value];
       if (kind !== undefined) name([...path, field.name], kind, value);

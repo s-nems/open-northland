@@ -683,6 +683,7 @@ export const rules = {
       seer: 'игрок',
       seen: 'второй игрок',
       music: 'музыка',
+      palettes: 'одежда',
     },
   },
   picker: {
@@ -1117,6 +1118,7 @@ export const rules = {
         area: 'убей людей из группы {people} в области {area} (гибнут как в бою)',
         wholeMap: 'убей людей из группы {people} на всей карте (гибнут как в бою)',
       },
+      dressPeople: 'смени одежду людей из группы {people} на {palettes}',
       healPeople: {
         points: plural(
           'вылечи людей из группы {people} на {amount} очко здоровья',
@@ -1521,6 +1523,7 @@ export const rules = {
       density: '{percent} %',
       tint: '{colour}',
       noTint: 'нет, собственный цвет земли',
+      ownLook: 'их собственную',
       emptyChest: 'ничего (пустой сундук)',
       following: 'там, где группа {group}',
       wholeMap: 'вся карта',
@@ -1667,6 +1670,7 @@ export const rules = {
         healPeopleInAreaBy: 'лечение вылечить здоровье благословение храм',
         damagePeople: 'урон рана ранить чума яд группа',
         killPeople: 'убить смерть казнь труп кости группа',
+        dressPeople: 'одежда одеть переодеть облик палитра цвет костюм призрак группа',
         healPeople: 'лечение вылечить здоровье благословение группа',
         setPeopleBehaviorInArea: 'поведение замедление неуязвимость пассивность время область',
         applyEffectInArea: 'эффект мороз заморозка холод буря замедление',

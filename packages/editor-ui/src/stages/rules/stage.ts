@@ -324,6 +324,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     housePicture: deps.housePicture,
     nothingOpen,
     equipment: deps.equipment,
+    clothing: deps.clothing,
     commit,
     commitText(edit) {
       // An undo or redo of a text the opened rule writes opens that rule while it still names the text.

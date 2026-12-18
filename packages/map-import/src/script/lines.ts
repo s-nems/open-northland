@@ -482,6 +482,7 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
     case 'counterComparison':
     case 'chance':
     case 'rules':
+    case 'palettes':
     case 'music':
     case 'mapFilm':
       if (!LINE_VALUES[field.value].safeParse(value).success) throw new Unstorable('valueOutOfRange');

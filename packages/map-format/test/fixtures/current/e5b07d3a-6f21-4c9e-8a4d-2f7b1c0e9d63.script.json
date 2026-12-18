@@ -1159,6 +1159,11 @@
               "area": null
             },
             {
+              "kind": "dressPeople",
+              "people": null,
+              "palettes": null
+            },
+            {
               "kind": "showButton",
               "button": null,
               "seat": null

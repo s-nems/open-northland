@@ -680,6 +680,7 @@ export const rules = {
       seer: 'gracz',
       seen: 'drugi gracz',
       music: 'muzyka',
+      palettes: 'strój',
     },
   },
   picker: {
@@ -1072,6 +1073,7 @@ export const rules = {
         area: 'zabij ludzi z grupy {people} w obszarze {area} (giną jak w walce)',
         wholeMap: 'zabij ludzi z grupy {people} na całej mapie (giną jak w walce)',
       },
+      dressPeople: 'zmień strój ludzi z grupy {people} na {palettes}',
       healPeople: {
         points: plural('ulecz ludzi z grupy {people} o {amount} pkt zdrowia'),
         percent: plural('ulecz ludzi z grupy {people} o {amount}% ich punktów zdrowia'),
@@ -1469,6 +1471,7 @@ export const rules = {
       density: '{percent} %',
       tint: '{colour}',
       noTint: 'brak, własny kolor ziemi',
+      ownLook: 'ich własny',
       emptyChest: 'nic (pusta skrzynia)',
       following: 'tam, gdzie grupa {group}',
       wholeMap: 'cała mapa',
@@ -1617,6 +1620,7 @@ export const rules = {
         healPeopleInAreaBy: 'ulecz leczenie zdrowie błogosławieństwo świątynia',
         damagePeople: 'obrażenia rań zranienie zaraza trucizna grupa',
         killPeople: 'zabij zabicie śmierć zgon egzekucja zwłoki kości grupa',
+        dressPeople: 'strój ubranie ubierz przebierz wygląd paleta kolor kostium duch grupa',
         healPeople: 'ulecz leczenie zdrowie błogosławieństwo grupa',
         setPeopleBehaviorInArea: 'zachowanie spowolnienie nieśmiertelność bierność czas obszar',
         applyEffectInArea: 'efekt mróz szron zamrożenie zamieć burza chłód spowolnienie',

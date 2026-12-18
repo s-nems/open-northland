@@ -169,6 +169,8 @@ export interface RuleVocabulary {
     readonly tint: string;
     /** The tint that takes a tint off, the ground showing its own colour. */
     readonly noTint: string;
+    /** No clothing laid over a person: the look the game gives him. */
+    readonly ownLook: string;
     /** A chest's contents type that hands out nothing. */
     readonly emptyChest: string;
     /** A place without a name that follows `{group}`. */

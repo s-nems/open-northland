@@ -207,6 +207,8 @@ export const LINE_VALUES = {
   buildingStage: BuildingStage,
   /** A `[GfxLandscape]` EditName. */
   landscape: ContentName,
+  /** The `randompalette.ini` recipes a person is dressed in, laid in order; none is his own look. */
+  palettes: z.array(ContentName),
   point: PointId,
   /** Where a marker points, or `clear`: the marker is taken away. */
   pointOrClear: z.union([PointId, z.literal('clear')]),
@@ -851,6 +853,7 @@ const OWN_RESULT_FIELDS = {
   HealHumansInAreaBy: [OWN_EVERY_SEAT, OWN_AREA, HITPOINT_AMOUNT, HITPOINT_UNIT, BEYOND_FULL],
   DamageHumans: [OWN_PEOPLE, HITPOINT_AMOUNT, HITPOINT_UNIT],
   KillHumans: [OWN_PEOPLE, OWN_AREA_OR_WHOLE_MAP],
+  DressHumans: [OWN_PEOPLE, { field: 'palettes', value: 'palettes', into: 'palettes' }],
   HealHumans: [OWN_PEOPLE, HITPOINT_AMOUNT, HITPOINT_UNIT, BEYOND_FULL],
   /** For good at 0 seconds. */
   SetHumansBehaviourInArea: [

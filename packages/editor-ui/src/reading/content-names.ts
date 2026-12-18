@@ -18,8 +18,14 @@ import { diplomacyStanceText } from '@open-northland/world/game/names';
 import { technologyName } from '@open-northland/world/game/technology';
 
 /** What a rule's sentence names from the data pack and the game's catalogues, the same on every map,
- *  with the content's people, which say the job a line's figure is played as. */
-export type ContentNames = Pick<SentenceNames, 'content' | 'stance' | 'sound' | 'chestType' | 'people'>;
+ *  with the content's people, which say the job a line's figure is played as, and the looks the clothing
+ *  pick names. */
+export type ContentNames = Pick<
+  SentenceNames,
+  'content' | 'stance' | 'sound' | 'chestType' | 'people' | 'clothing'
+>;
+/** {@link ContentNames} but the looks, which the player choices they are named from come after. */
+export type CatalogueNames = Omit<ContentNames, 'clothing'>;
 
 /** The game's string tables, in the singular: the tribes names the animal species the app's catalogue
  *  leaves out, the jobs every job, soldier classes, heroes and animal ages among them. */
@@ -45,7 +51,7 @@ export function contentNames(
   content: ContentSet,
   uiString: UiString,
   landscapeLabel: (graphic: string) => string | undefined,
-): ContentNames {
+): CatalogueNames {
   const tribes = byId(content.tribes);
   const jobs = byId(content.jobs);
   const vehicles = byId(content.vehicles);

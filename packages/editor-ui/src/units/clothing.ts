@@ -181,9 +181,9 @@ interface Tile {
   readonly wide?: boolean;
 }
 
-/** Whether `recipes` lay exactly `worn`. */
-const wears = (recipes: readonly string[], worn: readonly string[]): boolean =>
-  recipes.length === worn.length && recipes.every((name, at) => name === worn[at]);
+/** Whether `recipes` lay exactly `worn`; nothing is worn while null. */
+const wears = (recipes: readonly string[], worn: readonly string[] | null): boolean =>
+  worn !== null && recipes.length === worn.length && recipes.every((name, at) => name === worn[at]);
 
 /** A picture of `figure` dressed in `worn`; null where the content draws no such person. */
 function lookImage(
@@ -196,40 +196,34 @@ function lookImage(
   return clothing.paint(image, figure, worn, TILE_ART_PX) ? image : null;
 }
 
-/** A people group's clothing as a pick that opens the whole choice. */
-export interface ClothingPick {
-  /** The button that shows the look worn and opens the choice. */
-  readonly element: HTMLButtonElement;
-  /** Show `worn` on `figure`; the team looks mark the seats of `script` that wear their colour. */
-  show(figure: ClothingFigure, worn: readonly string[], script: ScriptDocument): void;
-  /** The choice's popover while it is open. */
-  popover(): Popover | null;
-  dispose(): void;
+/** The whole choice of looks, as a grid of tiles. */
+export interface ClothingChoice {
+  readonly element: HTMLElement;
+  /** Offer the looks on `figure`, `worn` chosen, none while null; the team looks mark the seats of
+   *  `script` that wear their colour. */
+  show(figure: ClothingFigure, worn: readonly string[] | null, script: ScriptDocument): void;
+  /** Put the keyboard on the tile chosen. */
+  focus(): void;
 }
 
 /**
- * A button with the look worn, drawn large, and its name, that opens the choice in a popover: „Jak
- * wybierze gra” and a tile „Strój z mapy” for a mix of the map's own while it wears one, then the team
- * colours, each with its colour and the number of the seat that wears it, the characters by name and
- * the other looks; every tile a picture of `figure` dressed in it. A pick closes the choice, hands the
- * keyboard back to the button and calls `pick` with the recipes; the tiles take the keys `key.<index>`.
+ * The choice of looks: „Jak wybierze gra” and a tile „Strój z mapy” for a mix of the map's own while it
+ * is worn, then the team colours, each with its colour and the number of the seat that wears it, the
+ * characters by name and the other looks; every tile a picture of the figure dressed in it. A click calls
+ * `pick` with the recipes; the tiles take the keys `key.<index>`.
  */
-export function createClothingPick(
-  frame: () => HTMLElement,
+export function createClothingChoice(
   clothing: Clothing,
   words: EditorMessages['objects']['clothing'],
   key: string,
   pick: (recipes: readonly string[]) => void,
-): ClothingPick {
-  const root = button('editor-clothingpick');
-  root.setAttribute(KEY_ATTRIBUTE, key);
+): ClothingChoice {
   const choice = element('div', 'editor-clothing');
   choice.setAttribute('role', 'radiogroup');
   choice.setAttribute('aria-label', words.title);
   let lines: HTMLButtonElement[][] = [];
   const roving = rovingGrid(choice, (): GridLines => lines);
-  let popover: Popover | null = null;
-  const tileOf = (tile: Tile, figure: ClothingFigure, worn: readonly string[], at: number) => {
+  const tileOf = (tile: Tile, figure: ClothingFigure, worn: readonly string[] | null, at: number) => {
     const control = button(
       `on-button editor-clothing__tile${tile.wide === true ? ' editor-clothing__tile--wide' : ''}`,
     );
@@ -252,30 +246,12 @@ export function createClothingPick(
       write(name, tile.caption ?? tile.label);
       control.append(name);
     }
-    control.addEventListener('click', () => {
-      popover?.close();
-      pick(tile.recipes);
-    });
+    control.addEventListener('click', () => pick(tile.recipes));
     return control;
   };
-  const open = (): void => {
-    popover ??= createPopover(frame(), root, 'editor-clothingpick__panel', words.title);
-    if (popover.body.firstChild !== choice) popover.body.append(choice);
-    popover.toggle();
-    if (popover.open) choice.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus();
-  };
-  root.addEventListener('click', open);
   return {
-    element: root,
+    element: choice,
     show(figure, worn, script) {
-      const name = clothing.nameOf(worn);
-      const image = lookImage(clothing, figure, worn);
-      const label = element('span', 'editor-clothingpick__name');
-      write(label, name);
-      setChildren(root, image === null ? [label] : [image, label]);
-      const named = `${words.title}: ${name}`;
-      root.setAttribute('aria-label', named);
-      setTip(root, named);
       const seatsIn = (colour: ColourName | undefined): number[] =>
         script.seats.flatMap((row) => (row.color === colour && row.control !== 'none' ? [row.seat] : []));
       const families: { readonly caption: string; readonly tiles: readonly Tile[] }[] = [
@@ -283,7 +259,7 @@ export function createClothingPick(
           caption: words.gameFamily,
           tiles: [
             { recipes: [], label: words.game, tip: words.gameTip, caption: words.game, wide: true },
-            ...(worn.length > 0 && clothing.lookOf(worn) === null
+            ...(worn !== null && worn.length > 0 && clothing.lookOf(worn) === null
               ? [{ recipes: worn, label: words.map, tip: words.mapTip, caption: words.map, wide: true }]
               : []),
           ],
@@ -318,6 +294,60 @@ export function createClothingPick(
         });
       setChildren(choice, blocks.flat());
       roving.rest();
+    },
+    focus: () => choice.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus(),
+  };
+}
+
+/** A people group's clothing as a pick that opens the whole choice. */
+export interface ClothingPick {
+  /** The button that shows the look worn and opens the choice. */
+  readonly element: HTMLButtonElement;
+  /** Show `worn` on `figure`; the team looks mark the seats of `script` that wear their colour. */
+  show(figure: ClothingFigure, worn: readonly string[], script: ScriptDocument): void;
+  /** The choice's popover while it is open. */
+  popover(): Popover | null;
+  dispose(): void;
+}
+
+/**
+ * A button with the look worn, drawn large, and its name, that opens the {@link createClothingChoice}
+ * in a popover. A pick closes the choice, hands the keyboard back to the button and calls `pick` with
+ * the recipes.
+ */
+export function createClothingPick(
+  frame: () => HTMLElement,
+  clothing: Clothing,
+  words: EditorMessages['objects']['clothing'],
+  key: string,
+  pick: (recipes: readonly string[]) => void,
+): ClothingPick {
+  const root = button('editor-clothingpick');
+  root.setAttribute(KEY_ATTRIBUTE, key);
+  let popover: Popover | null = null;
+  const choice = createClothingChoice(clothing, words, key, (recipes) => {
+    popover?.close();
+    pick(recipes);
+  });
+  const open = (): void => {
+    popover ??= createPopover(frame(), root, 'editor-clothingpick__panel', words.title);
+    if (popover.body.firstChild !== choice.element) popover.body.append(choice.element);
+    popover.toggle();
+    if (popover.open) choice.focus();
+  };
+  root.addEventListener('click', open);
+  return {
+    element: root,
+    show(figure, worn, script) {
+      const name = clothing.nameOf(worn);
+      const image = lookImage(clothing, figure, worn);
+      const label = element('span', 'editor-clothingpick__name');
+      write(label, name);
+      setChildren(root, image === null ? [label] : [image, label]);
+      const named = `${words.title}: ${name}`;
+      root.setAttribute('aria-label', named);
+      setTip(root, named);
+      choice.show(figure, worn, script);
     },
     popover: () => (popover?.open === true ? popover : null),
     dispose: () => popover?.dispose(),

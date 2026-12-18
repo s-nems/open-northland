@@ -22,6 +22,7 @@ const NO_MAP: Omit<SentenceNames, 'people'> = {
   film: () => undefined,
   music: (piece) => piece,
   chestType: (contents) => contents,
+  clothing: (recipes) => recipes.join(', '),
   place: () => undefined,
   group: () => undefined,
   rule: () => undefined,

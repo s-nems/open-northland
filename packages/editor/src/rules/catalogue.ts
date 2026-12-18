@@ -573,6 +573,10 @@ export const RESULT_ROWS = {
     readings: AREA_OR_WHOLE_MAP,
     aliases: ['kill', 'death', 'die', 'slay', 'execute', 'dead', 'corpse', 'group'],
   },
+  dressPeople: {
+    category: 'people',
+    aliases: ['dress', 'clothing', 'clothes', 'outfit', 'look', 'palette', 'colour', 'costume', 'group'],
+  },
   healPeople: {
     category: 'people',
     counted: 'amount',

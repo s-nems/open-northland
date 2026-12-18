@@ -623,6 +623,7 @@ export function slotChoices(
     case 'tint':
     case 'infoLine':
     case 'rules':
+    case 'clothing':
       return null;
   }
 }

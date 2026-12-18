@@ -66,6 +66,7 @@ export function agentNames(
     film: (id) => fileName(map.meta.assets, id),
     music: (piece) => piece,
     chestType: (contents) => contents,
+    clothing: (recipes) => recipes.join(', '),
     people,
     place: (id) => places.get(id),
     group: (id) => groups.get(id),

@@ -42,7 +42,7 @@ import { shownMapsFolder } from '../library/maps-folder.js';
 import { openConvertedDialog, wholeConversionText } from '../map-file/converted-dialog.js';
 import { type ConvertedNote, takeConvertedNote } from '../map-file/converted-note.js';
 import { contentChoices } from '../reading/choices.js';
-import { contentNames } from '../reading/content-names.js';
+import { type ContentNames, contentNames } from '../reading/content-names.js';
 import type { MapChoice } from '../reading/map-choices.js';
 import { copyStamp } from '../save/open.js';
 import { libraryKept } from '../save/persist.js';
@@ -336,8 +336,10 @@ function mountMapView(
   // Over the interface the wheel and a drag stay its own, and edge scrolling narrows as over the HUD.
   camera.setPointerGuard(root.claims);
   const objects = objectsContent(ir, scene.content, scene.uiString, scene.landscape, words.objects);
-  const ruleContent = contentNames(scene.content, scene.uiString, landscapeLabels(objects.catalogue));
-  const choices = playerChoices(scene.content, ruleContent, words.objects.figures);
+  const catalogue = contentNames(scene.content, scene.uiString, landscapeLabels(objects.catalogue));
+  const choices = playerChoices(scene.content, catalogue, words.objects.figures);
+  const clothing = createClothing(ir, scene.content, choices, words.objects.clothing);
+  const ruleContent: ContentNames = { ...catalogue, clothing: clothing.nameOf };
   const setNames = buildingSetNames(
     choices.buildingSets,
     (tribe) => choices.name('tribe', tribe) ?? tribe,
@@ -430,7 +432,7 @@ function mountMapView(
     ruleMaps,
     objects,
     playerChoices: choices,
-    clothing: createClothing(ir, scene.content, choices, words.objects.clothing),
+    clothing,
     regionClipboard: session.regionClipboard,
     fragments: session.fragments,
     objectClipboard: session.objectClipboard,

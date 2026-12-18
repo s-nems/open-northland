@@ -185,6 +185,7 @@ const PREFERRED = {
   good: 'wood',
   houseType: 'barracks',
   set: 'viking',
+  palette: 'ghost',
 } as const;
 
 const pick = (names: readonly string[], preferred: string): string =>
@@ -263,6 +264,7 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
     map: 's1',
     separateMap: { campaign: EXAMPLE_CAMPAIGN, mission: EXAMPLE_MISSION },
     stance: 'enemy',
+    palettes: [pick(names.palettes, PREFERRED.palette)],
     personTraits: ['invulnerable'],
     animalTraits: ['neverBreeds'],
     chestContents: ['goods'],

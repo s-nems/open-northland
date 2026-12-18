@@ -52,6 +52,7 @@ const TAKING_ACTIONS: ReadonlySet<string> = new Set<ActionLine['kind']>([
   'applyEffectToPeople',
   'damagePeople',
   'killPeople',
+  'dressPeople',
   'healPeople',
   'addGoodsToGroup',
   'regroupVehicles',

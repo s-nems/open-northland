@@ -65,6 +65,7 @@ const EXPECTED: Expected = {
     density: ['percent'],
     tint: ['colour'],
     noTint: [],
+    ownLook: [],
     emptyChest: [],
     following: ['group'],
     wholeMap: [],

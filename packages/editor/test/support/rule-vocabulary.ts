@@ -237,6 +237,7 @@ export function testVocabulary(): RuleVocabulary {
       density: '{percent}%',
       tint: '{colour}',
       noTint: 'no tint',
+      ownLook: 'own look',
       emptyChest: 'an empty chest',
       following: 'where {group} is',
       wholeMap: 'the whole map',
@@ -308,6 +309,7 @@ export function testNames(overrides: Partial<SentenceNames> = {}): SentenceNames
     music: (piece) => `music:${piece}`,
     chestType: (contents, object) =>
       contents === 'empty' ? undefined : `${contents} in ${object ?? 'a chest'}`,
+    clothing: (recipes) => `look:${recipes.join('+')}`,
     place: (id) =>
       ({
         p1: { id: 'p1', kind: 'point', hx: 64, hy: 40, label: 'Beach' },

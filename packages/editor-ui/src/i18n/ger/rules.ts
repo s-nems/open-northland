@@ -652,6 +652,7 @@ export const rules = {
       seer: 'Spieler',
       seen: 'zweiter Spieler',
       music: 'Musik',
+      palettes: 'Kleidung',
     },
   },
   picker: {
@@ -1070,6 +1071,7 @@ export const rules = {
         area: 'töte die Leute der Gruppe {people} im Gebiet {area} (sie fallen wie im Kampf)',
         wholeMap: 'töte die Leute der Gruppe {people} auf der ganzen Karte (sie fallen wie im Kampf)',
       },
+      dressPeople: 'ändere die Kleidung der Leute der Gruppe {people} zu {palettes}',
       healPeople: {
         points: plural(
           'heile die Leute der Gruppe {people} um {amount} Lebenspunkt',
@@ -1476,6 +1478,7 @@ export const rules = {
       density: '{percent} %',
       tint: '{colour}',
       noTint: 'keine, die eigene Farbe des Bodens',
+      ownLook: 'ihrer eigenen',
       emptyChest: 'nichts (eine leere Kiste)',
       following: 'wo Gruppe {group} ist',
       wholeMap: 'ganze Karte',
@@ -1622,6 +1625,7 @@ export const rules = {
         healPeopleInAreaBy: 'heilen Gesundheit Segen Tempel',
         damagePeople: 'Schaden verwunden Seuche Gift Gruppe',
         killPeople: 'töten Tod sterben hinrichten Leiche Knochen Gruppe',
+        dressPeople: 'Kleidung kleiden anziehen Aussehen Palette Farbe Kostüm Geist Gruppe',
         healPeople: 'heilen Gesundheit Segen Gruppe',
         setPeopleBehaviorInArea: 'Verhalten verlangsamen unverwundbar passiv Zeit Gebiet',
         applyEffectInArea: 'Effekt Frost einfrieren Kälte Schneesturm verlangsamen',

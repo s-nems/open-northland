@@ -203,6 +203,7 @@ export const ACTION_KINDS = {
   HealHumansInAreaBy: 'healPeopleInAreaBy',
   DamageHumans: 'damagePeople',
   KillHumans: 'killPeople',
+  DressHumans: 'dressPeople',
   HealHumans: 'healPeople',
   SetHumansBehaviourInArea: 'setPeopleBehaviorInArea',
   ApplyEffectInArea: 'applyEffectInArea',

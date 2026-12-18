@@ -617,6 +617,27 @@ describe('a slot of the opened rule', () => {
     });
   });
 
+  it('offers the looks on a clothing slot, the one worn chosen, and writes none as the own look', async () => {
+    const dress = { kind: 'dressPeople', people: 'gp200', palettes: ['ghost'] };
+    const { model } = await openRulesStage(withActions(dress));
+    click(ruleRow(1));
+    click(control('actions:3:slot:palettes'));
+    const tiles = () => [...(menu()?.querySelectorAll<HTMLButtonElement>('[role=radio]') ?? [])];
+    // The stub offers no look: the game's own, and the map's mix the line wears, chosen.
+    expect(
+      tiles().map((tile) => [tile.getAttribute('aria-label'), tile.getAttribute('aria-checked')]),
+    ).toEqual([
+      ['Jak wybierze gra', 'false'],
+      ['Strój z mapy', 'true'],
+    ]);
+    expect(document.activeElement).toBe(tiles()[1]);
+    const own = tiles()[0];
+    if (own === undefined) throw new Error('no tile');
+    click(own);
+    expect(rulesOf(model)[0]?.actions[3]).toEqual({ ...dress, palettes: [] });
+    expect(control('actions:3:slot:palettes').textContent).toContain('ich własny');
+  });
+
   it("refuses a separate map's pair while either number is not one", async () => {
     const { model } = await openRulesStage(withActions({ kind: 'unlockMap', map: null }));
     click(ruleRow(1));

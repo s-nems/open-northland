@@ -29,6 +29,7 @@ import type { ContentChoices } from '../../../reading/choices.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import type { LineList } from '../../../rule-lines/lines.js';
 import type { GameSoundPlayer } from '../../../shell/game-sound.js';
+import type { Clothing } from '../../../units/clothing.js';
 import type { EquipmentContent } from '../../objects/owned/equipment.js';
 import type { HousePicture } from '../../objects/picker/kind-picker.js';
 import { openPicker, type Picker } from '../picker/picker.js';
@@ -104,6 +105,8 @@ export interface RuleColumnDeps {
   readonly nothingOpen: HTMLElement;
   /** What the equipment of a line that gives people offers, as the Obiekty stage offers it. */
   readonly equipment: EquipmentContent;
+  /** The looks a people group may wear, which a clothing slot offers. */
+  readonly clothing: Clothing;
 }
 
 /** The right column of the Reguły stage: the opened rule, or what opens there while none is. */
@@ -166,6 +169,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     filmPreview: deps.filmPreview,
     housePicture: deps.housePicture,
     equipment: deps.equipment,
+    clothing: deps.clothing,
   });
   const holds = (job: string) => holdsEquipment(deps.equipment, job);
   const editor = createRuleEditor({

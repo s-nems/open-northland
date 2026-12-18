@@ -587,6 +587,7 @@ export const rules = {
       seer: '玩家',
       seen: '第二個玩家',
       music: '音樂',
+      palettes: '服裝',
     },
   },
   picker: {
@@ -887,6 +888,7 @@ export const rules = {
         area: '殺死區域 {area} 內群組 {people}的人（如同戰死）',
         wholeMap: '殺死整張地圖上群組 {people}的人（如同戰死）',
       },
+      dressPeople: '把群組 {people}的人的服裝換成{palettes}',
       healPeople: {
         points: plural('使群組 {people}的人恢復 {amount} 點生命值'),
         percent: plural('使群組 {people}的人恢復 {amount}% 的生命值'),
@@ -1239,6 +1241,7 @@ export const rules = {
       density: '{percent}%',
       tint: '{colour}',
       noTint: '無，地面本來的顏色',
+      ownLook: '他們自己的',
       emptyChest: '無（空箱子）',
       following: '群組 {group} 所在之處',
       wholeMap: '整張地圖',
@@ -1385,6 +1388,7 @@ export const rules = {
         healPeopleInAreaBy: '治療 生命 祝福 神廟',
         damagePeople: '傷害 受傷 瘟疫 毒 群組',
         killPeople: '殺死 死亡 處決 屍體 骸骨 群組',
+        dressPeople: '服裝 衣服 換裝 外觀 調色盤 顏色 裝扮 幽靈 群組',
         healPeople: '治療 生命 祝福 群組',
         setPeopleBehaviorInArea: '行為 減速 無敵 被動 時間 區域',
         applyEffectInArea: '效果 寒霜 凍結 暴風雪 減速',

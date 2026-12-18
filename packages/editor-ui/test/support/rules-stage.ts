@@ -30,6 +30,7 @@ export const STORED_NAMES: ContentNames = {
   stance: (stance) => stance,
   sound: () => undefined,
   chestType: (contents) => (contents === 'empty' ? undefined : contents),
+  clothing: (recipes) => recipes.join(', '),
   people: PEOPLE,
 };
 /** Content that offers the rule forms nothing. */

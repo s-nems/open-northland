@@ -565,6 +565,7 @@
       "discoverProfession": ["seat: seat", "figure: figure"],
       "disembarkPeople": ["people: people"],
       "dockVehicles": ["vehicles: vehicles", "point: point"],
+      "dressPeople": ["people: people", "palettes: palettes"],
       "dropChest": ["chestContents: chestContents", "point: pointOrAnywhere"],
       "embarkPeople": ["people: people", "vehicles: vehicles"],
       "endMap": [],

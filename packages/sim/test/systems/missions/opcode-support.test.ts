@@ -293,6 +293,7 @@ const RESULT_SAMPLES: { [K in SupportedResult]: Extract<MissionResultOp, { opcod
   },
   DamageHumans: { opcode: 'DamageHumans', humanId: 7, amount: 10 },
   KillHumans: { opcode: 'KillHumans', humanId: 7, point: POINT, range: 2, wholeMap: false },
+  DressHumans: { opcode: 'DressHumans', humanId: 7, palettes: ['ghost'] },
   HealHumans: { opcode: 'HealHumans', humanId: 7, amount: 10, beyondFull: true },
   SetHumansBehaviourInArea: {
     opcode: 'SetHumansBehaviourInArea',

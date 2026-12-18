@@ -16,7 +16,12 @@ import {
   setImportMarker,
   setPlayerBehaviour,
 } from './behaviour.js';
-import { setScriptedHumansFrostBlows, setScriptedHumansHitpoints, setScriptedHumansScale } from './body.js';
+import {
+  dressScriptedHumans,
+  setScriptedHumansFrostBlows,
+  setScriptedHumansHitpoints,
+  setScriptedHumansScale,
+} from './body.js';
 import { allowCampaignMap, playCampaignVideo } from './campaign.js';
 import { setRandomChest } from './chests.js';
 import { writeScriptCounter } from './counters.js';
@@ -359,6 +364,9 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
       return;
     case 'KillHumans':
       killHumans(pass, result);
+      return;
+    case 'DressHumans':
+      dressScriptedHumans(pass, result.humanId, result.palettes);
       return;
     case 'HealHumansInAreaBy':
       healHumansInAreaBy(pass, result);

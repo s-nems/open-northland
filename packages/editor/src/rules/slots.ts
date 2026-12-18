@@ -182,6 +182,8 @@ export type SlotPick =
   | { readonly kind: 'questionAnswer' }
   // Several rules, each once.
   | { readonly kind: 'rules' }
+  // The look a person is dressed in: palette recipes, none his own.
+  | { readonly kind: 'clothing' }
   | { readonly kind: 'stance'; readonly stances: readonly Attitude[] }
   | { readonly kind: 'traits' | 'animalTraits' | 'chests' }
   | (Bounds & { readonly kind: 'buildingTrait' })
@@ -369,6 +371,8 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'map':
     case 'separateMap':
       return { kind: 'map', separate: field.value === 'separateMap', min: 0, max: INT32_MAX };
+    case 'palettes':
+      return { kind: 'clothing' };
     case 'personTraits':
       return { kind: 'traits' };
     case 'animalTraits':

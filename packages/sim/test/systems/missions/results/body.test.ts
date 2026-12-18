@@ -5,12 +5,13 @@ import {
   PLACED_SCALE_MIN_PCT,
 } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { FrostBlows, Health, Settler, VisualScale } from '../../../../src/components/index.js';
+import { FrostBlows, Health, ScriptedLook, Settler, VisualScale } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { Simulation } from '../../../../src/index.js';
 import { CIVILIST_JOB } from '../../../../src/systems/lifecycle/ageclass.js';
 import type { MissionPass } from '../../../../src/systems/missions/pass.js';
 import {
+  dressScriptedHumans,
   setScriptedHumansFrostBlows,
   setScriptedHumansHitpoints,
   setScriptedHumansScale,
@@ -18,7 +19,7 @@ import {
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
-import { enableMissions, firingMission, MAP_NODES, SOLDIER, scriptedSim, spawn } from '../support.js';
+import { enableMissions, firingMission, MAP_NODES, POINT, SOLDIER, scriptedSim, spawn } from '../support.js';
 
 const GROUP = 61;
 const OWNER = 0;
@@ -138,5 +139,23 @@ describe('a body of their own', () => {
     expect(chilling()).toEqual([true, true, false, false]);
     setScriptedHumansFrostBlows(passOf(sim), GROUP, false);
     expect(chilling()).toEqual([false, false, false, false]);
+  });
+
+  it("dresses the group's living members wherever they stand, then gives them their own look back", () => {
+    const { sim, people } = placed();
+    const far = { hx: POINT.hx + 8, hy: POINT.hy };
+    spawn(sim, { player: OWNER, job: SOLDIER, missionId: GROUP, at: far });
+    sim.run(SETUP_TICKS);
+    const all = [...sim.world.query(Settler)].sort((a, b) => a - b);
+    const distant = all.find((e) => !people.includes(e));
+    if (distant === undefined) throw new Error('unplaced');
+    sim.world.add(distant, ScriptedLook, { recipes: ['grizzuold'] });
+    const looks = () => [...people, distant].map((e) => sim.world.tryGet(e, ScriptedLook)?.recipes ?? null);
+    const ghost = ['ghost', 'vik_woman_pow'];
+    dressScriptedHumans(passOf(sim), GROUP, ghost);
+    // The soldier, the boy and the distant member; the dead man and the outsider are not.
+    expect(looks()).toEqual([ghost, ghost, null, null, ghost]);
+    dressScriptedHumans(passOf(sim), GROUP, []);
+    expect(looks()).toEqual([null, null, null, null, null]);
   });
 });

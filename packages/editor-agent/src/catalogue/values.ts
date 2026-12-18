@@ -138,6 +138,8 @@ export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
   map: 'a sub-map id "s<n>", or {"campaign": n, "mission": n} for a separate map',
   separateMap: '{"campaign": n, "mission": n}',
   stance: '"friend", "neutral" or "enemy"',
+  palettes:
+    "a list of the data pack's randompalette.ini recipe names, laid in order as a people group's palettes; [] gives each person his own look",
   personTraits: 'a list of person trait names, [] for none (search in "traits")',
   animalTraits: 'a list of animal trait names, [] for none (search in "traits")',
   chestContents: 'a list of chest content names (search in "traits")',

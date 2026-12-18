@@ -30,8 +30,8 @@ format" apply. Version 2 adds `showPage`'s `seat`, a rule's `objectiveSeat`, `sh
 counter's `values` and `option`, numbers read from the map ("Numbers read from the map"), places that
 move ("Places that move"), films and subtitles ("Assets") with the page's `film` block, the
 `playVideo`, `removeObjectType`, `runRuleActions`, `revealAreaFor`, `healPeopleInAreaBy`, `healPeople`,
-`damagePeople`, `killPeople`, `setPeopleBehaviorInArea`, `fixCamera`, `unfixCamera` and
-`sendAnimals` lines, rules for each seat with what each seat has one of ("Rules for each seat"), the
+`damagePeople`, `killPeople`, `dressPeople`, `setPeopleBehaviorInArea`, `fixCamera`, `unfixCamera`
+and `sendAnimals` lines, rules for each seat with what each seat has one of ("Rules for each seat"), the
 counting info lines' `countedSeat`, buttons ("Buttons") and questions ("Questions"); its step
 changes the headers alone. The editor writes exactly what the game reads.
 
@@ -775,13 +775,13 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   `setPeopleFightExperience`, `counterIs`, `chance`, `groupHealthAtMost`, `setCounter`, `addToCounter`,
   `showInfoCounter`, `showInfoCountdown`, `showNotice`, `highlightControl`, `highlightBuilding`,
   `highlightPeople`, `clearHighlights`, `switchOnRandomRules`, `runRuleActions`, `damagePeopleInArea`,
-  `damagePeople`, `killPeople`, `healPeopleInAreaBy`, `healPeople`, `setPeopleBehaviorInArea`,
-  `repairBuildings`, `setBuildingHitpoints`, `setVehicleHitpoints`, `spawnFish`, `removeFishInArea`,
-  `playMusic`, `replacePeopleWeapon`, `setSeatLootless`, `setDarkness`, `applyEffectInArea`,
-  `applyEffectToPeople`, `setPeopleFrostBlows`, `playVideo`, `removeObjectType`, `revealAreaFor`,
-  `fixCamera`, `unfixCamera`, `buttonPressed`, `showButton`, `hideButton`, `lockButton`,
-  `unlockButton`, `questionAnswered`, `askQuestion`, `closeQuestion` and `sendAnimals` stands for an
-  original goal or result (`groupPeopleInArea` for two).
+  `damagePeople`, `killPeople`, `dressPeople`, `healPeopleInAreaBy`, `healPeople`,
+  `setPeopleBehaviorInArea`, `repairBuildings`, `setBuildingHitpoints`, `setVehicleHitpoints`,
+  `spawnFish`, `removeFishInArea`, `playMusic`, `replacePeopleWeapon`, `setSeatLootless`,
+  `setDarkness`, `applyEffectInArea`, `applyEffectToPeople`, `setPeopleFrostBlows`, `playVideo`,
+  `removeObjectType`, `revealAreaFor`, `fixCamera`, `unfixCamera`, `buttonPressed`, `showButton`,
+  `hideButton`, `lockButton`, `unlockButton`, `questionAnswered`, `askQuestion`, `closeQuestion` and
+  `sendAnimals` stands for an original goal or result (`groupPeopleInArea` for two).
   `CloseMap` has no kind (`RESULTS_NOT_RUN`).
 - A condition of any kind may carry `not: true` after its kind (`CONDITION_MODIFIERS`, `contract.json`
   `lines.conditionModifiers`): it holds where its kind's answer fails ("Rule semantics" 18). Lowering
@@ -842,6 +842,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `map`; `separateMap` | sub-map id or `{ campaign, mission }`; only the pair, 32-bit integers, `campaign` never 2147483647 | "World build" |
 | `stance` | `'friend' \| 'neutral' \| 'enemy'` | the state |
 | `personTraits`, `animalTraits`, `chestContents` | name list, possibly empty ("Masks") | the mask |
+| `palettes` | `randompalette.ini` recipe names, laid in order as a people group's `palettes`; empty for a person's own look | the names |
 | `buildingTrait` | one building trait name or `bit<n>` | bit 0..31 |
 | `flag` | `true` or `false` | the flag |
 | `seconds`, `range`, `count` | 0..2147483647 | |
@@ -1684,7 +1685,7 @@ the import makes of each file and line. Format facts:
 - **Play changes**: continent labelling (some fish become fishable); painted roads become match roads;
   recordings become Opus at 32 kbit/s; joined sub-maps leave the menu and campaigns index.
 - **Refusals the original does not make**: more than 8,192 rules; more than 65,536 units, places,
-  groups or bans; more than 512 conditions or actions in a rule; more than 4,096 tasks of a computer seat, palettes or trades of a group, starting papers,
+  groups or bans; more than 512 conditions or actions in a rule; more than 4,096 tasks of a computer seat, palettes or trades of a group, palettes of a line, starting papers,
   weather rectangles, or stock or experience entries of a unit; a unit number outside its field;
   experience on an unrecorded track other than the original's fight, catapult and training tracks; a
   landscape object at level 0; a placement name joining a

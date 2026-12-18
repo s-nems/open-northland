@@ -6917,6 +6917,37 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "dressPeople"
+                          },
+                          "people": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.people"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "palettes": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.palettes"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "people", "palettes"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "healPeople"
                           },
                           "people": {
@@ -10873,6 +10904,13 @@
           "const": "keep"
         }
       ]
+    },
+    "line.palettes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Label"
+      },
+      "maxItems": 4096
     },
     "line.people": {
       "anyOf": [

@@ -4,7 +4,14 @@ import {
   PLACED_SCALE_MAX_PCT,
   PLACED_SCALE_MIN_PCT,
 } from '@open-northland/data';
-import { Health, ownerOf, Settler, setFrostBlows, setVisualScale } from '../../../components/index.js';
+import {
+  Health,
+  ownerOf,
+  ScriptedLook,
+  Settler,
+  setFrostBlows,
+  setVisualScale,
+} from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { ruledUnitPool } from '../../match/strength-rules.js';
 import { stageOf } from '../../readviews/index.js';
@@ -49,6 +56,26 @@ export function setScriptedHumansFrostBlows(pass: MissionPass, humanId: number, 
   for (const e of missionHumans(world, humanId)) {
     if ((world.tryGet(e, Health)?.hitpoints ?? 0) > 0) setFrostBlows(world, e, active);
   }
+}
+
+/**
+ * Our line, not the original's: every living member of group `humanId` wears the recipes `palettes` from
+ * now on, as a person the map places in a group with them; none gives him his own look back. People the
+ * group gains later wear the group's own look, not this one.
+ */
+export function dressScriptedHumans(pass: MissionPass, humanId: number, palettes: readonly string[]): void {
+  const { world } = pass;
+  for (const e of missionHumans(world, humanId)) {
+    if ((world.tryGet(e, Health)?.hitpoints ?? 0) > 0) dress(world, e, palettes);
+  }
+}
+
+/** `e` dressed in `recipes`, or in his own look with none; a person already so is left untouched. */
+function dress(world: World, e: Entity, recipes: readonly string[]): void {
+  const worn = world.tryGet(e, ScriptedLook)?.recipes ?? [];
+  if (worn.length === recipes.length && worn.every((recipe, at) => recipe === recipes[at])) return;
+  if (recipes.length === 0) world.remove(e, ScriptedLook);
+  else world.add(e, ScriptedLook, { recipes: [...recipes] });
 }
 
 const within = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max);

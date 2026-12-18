@@ -9686,6 +9686,31 @@
             },
             {
               "active": false,
+              "debugName": "dressPeople",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "humanId": 1,
+                  "opcode": "DressHumans",
+                  "palettes": ["ghost"]
+                },
+                {
+                  "humanId": 0,
+                  "opcode": "DressHumans",
+                  "palettes": []
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
               "debugName": "playSound every sound",
               "descriptionStringId": -1,
               "goals": [
@@ -13005,6 +13030,10 @@
                 {
                   "negated": true,
                   "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
                 }
               ],
               "other": [],
@@ -13069,7 +13098,7 @@
                   "slot": 1
                 },
                 {
-                  "missionIndex": 185,
+                  "missionIndex": 186,
                   "opcode": "IfMissionIsActive"
                 }
               ],
@@ -13137,11 +13166,11 @@
                   "place": 7
                 },
                 {
-                  "missionIndex": 185,
+                  "missionIndex": 186,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 185,
+                  "missionIndex": 186,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -13205,7 +13234,7 @@
                   "slot": 2
                 },
                 {
-                  "missionIndex": 186,
+                  "missionIndex": 187,
                   "opcode": "IfMissionIsActive"
                 }
               ],
@@ -13273,11 +13302,11 @@
                   "place": 9
                 },
                 {
-                  "missionIndex": 186,
+                  "missionIndex": 187,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 186,
+                  "missionIndex": 187,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -13341,7 +13370,7 @@
                   "slot": 3
                 },
                 {
-                  "missionIndex": 187,
+                  "missionIndex": 188,
                   "opcode": "IfMissionIsActive"
                 }
               ],
@@ -13409,11 +13438,11 @@
                   "place": 10
                 },
                 {
-                  "missionIndex": 187,
+                  "missionIndex": 188,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 187,
+                  "missionIndex": 188,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -13432,10 +13461,6 @@
               "other": [],
               "results": [
                 {
-                  "missionIndex": 185,
-                  "opcode": "ActivateMission"
-                },
-                {
                   "missionIndex": 186,
                   "opcode": "ActivateMission"
                 },
@@ -13444,8 +13469,12 @@
                   "opcode": "ActivateMission"
                 },
                 {
+                  "missionIndex": 188,
+                  "opcode": "ActivateMission"
+                },
+                {
                   "count": 1,
-                  "missionIndexes": [1, 185, 186, 187],
+                  "missionIndexes": [1, 186, 187, 188],
                   "opcode": "ActivateRandomMissions"
                 }
               ],

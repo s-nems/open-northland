@@ -51,7 +51,7 @@ import { revealWithin } from '../../../controls/scroll.js';
 import type { EditorMessages } from '../../../i18n/index.js';
 import type { NodeGrid } from '../../../layers/range.js';
 import { tintedSample } from '../../../layers/tints.js';
-import type { GuardedMap, RuleMarks } from '../../../marks/rule-marks.js';
+import { type GuardedMap, membersByGroup, type RuleMarks } from '../../../marks/rule-marks.js';
 import type { ContentChoices } from '../../../reading/choices.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import { type ChoiceEntry, choiceList } from '../../../rule-lines/choice-list.js';
@@ -67,6 +67,7 @@ import {
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 import { tintName, tintSwatches } from '../../../tints/tint-effect.js';
 import { FALLBACK_SAMPLE } from '../../../tints/tint-palette.js';
+import { type Clothing, createClothingChoice } from '../../../units/clothing.js';
 import type { EquipmentContent } from '../../objects/owned/equipment.js';
 import type { HousePicture } from '../../objects/picker/kind-picker.js';
 import { createSharedTextLine } from '../opened/shared-text.js';
@@ -84,6 +85,11 @@ const CHOICE_ART_PX = 28;
 const INTO_KEYS: ReadonlySet<string> = new Set(['ArrowDown', 'Home']);
 /** The form of a field that may show no text holding none. */
 const NO_TEXT = 'none';
+/** The field of a line that names the people group a clothing slot dresses, whose first placed person
+ *  the looks are shown on. */
+const DRESSED_GROUP_FIELD = 'people';
+/** The key a clothing slot's tiles are named by. */
+const CLOTHING_KEY = 'slot.clothing';
 /** Whether `edit` also writes the map's texts, as a new button writes its caption. */
 const writesTexts = (edit: ScriptEdit | TextScriptEdit): edit is TextScriptEdit => 'records' in edit;
 
@@ -129,6 +135,8 @@ export interface SlotMenuDeps {
   readonly housePicture: HousePicture;
   /** What the equipment of a line that gives people offers, as the Obiekty stage offers it. */
   readonly equipment: EquipmentContent;
+  /** The looks a people group may wear, which a clothing slot offers. */
+  readonly clothing: Clothing;
 }
 
 /** The popovers of the opened rule's slots, one open at a time. */
@@ -155,6 +163,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
   const { names } = reading;
   const { scope } = deps;
   const makers = createSlotMakers(deps);
+  const members = membersByGroup();
   let popover: Popover | null = null;
   /** The value typed into the open popover, which leaving it takes. */
   let pending: Pending | null = null;
@@ -508,6 +517,19 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
         );
         break;
       }
+      case 'clothing': {
+        const worn = Array.isArray(value)
+          ? value.filter((recipe): recipe is string => typeof recipe === 'string')
+          : null;
+        const group = storedIn(slot.line, DRESSED_GROUP_FIELD);
+        const placed = typeof group === 'string' ? members(scope.script.units).get(group) : undefined;
+        const choice = createClothingChoice(deps.clothing, words.objects.clothing, CLOTHING_KEY, (recipes) =>
+          editing.put({ [target.field]: [...recipes] }),
+        );
+        choice.show(deps.clothing.figureOf(placed ?? [], scope.script), worn, scope.script);
+        parts.push(choice.element);
+        break;
+      }
       case 'traits':
       case 'animalTraits':
       case 'chests': {
@@ -652,7 +674,9 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
         first.focus();
       });
       opened.toggle();
-      const held = body.querySelector<HTMLElement>('[aria-pressed="true"]');
+      const held = body.querySelector<HTMLElement>(
+        '[aria-pressed="true"], [role="radio"][aria-checked="true"]',
+      );
       if (held !== null) revealWithin(held, body);
       // A list's search takes the keyboard at once, else the entry the slot holds, else a field to type
       // in: a typed value beside a list is the other way to fill the slot.

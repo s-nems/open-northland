@@ -434,6 +434,9 @@ function lowerField(
     case 'density':
       params[first] = Number(value) / WEATHER_DENSITY_STEP;
       return;
+    case 'palettes':
+      params[first] = [...(value as readonly string[])];
+      return;
     case 'personTraits':
     case 'animalTraits':
     case 'chestContents':

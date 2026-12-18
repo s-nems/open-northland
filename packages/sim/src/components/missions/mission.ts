@@ -41,9 +41,9 @@ export function nameHuman(world: World, e: Entity, stringId: number): void {
 }
 
 /**
- * The palette recipes of the people group one human was placed or spawned in, lower-cased
- * `randompalette.ini` names in file order. The sim never reads them; the app composes them into the
- * human's palettes.
+ * The palette recipes one human wears: those of the people group he was placed or spawned in, or those
+ * a `DressHumans` line laid on him, lower-cased `randompalette.ini` names in file order. The sim never
+ * reads them; the app composes them into the human's palettes.
  */
 export const ScriptedLook = defineComponent<{ recipes: string[] }>('ScriptedLook', 'settlers');
 

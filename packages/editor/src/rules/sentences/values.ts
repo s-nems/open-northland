@@ -126,6 +126,9 @@ export interface SentenceNames {
   subMap(id: string): string | undefined;
   /** The text in the shown language. */
   text(id: string): string | undefined;
+  /** The name of the look `recipes` dress a person in, as the clothing pick names it; never asked for
+   *  none. */
+  clothing(recipes: readonly string[]): string;
 }
 
 /** What a sentence is rendered with. */
@@ -443,6 +446,8 @@ export function slotText(
         return namesText(listed, CHEST_CONTENTS, context.vocabulary.chests, context);
       case 'rules':
         return listed.map((id) => ruleText(id, context)).join(context.vocabulary.values.list);
+      case 'palettes':
+        return listed.length === 0 ? context.vocabulary.values.ownLook : names.clothing(listed);
       default:
         return '';
     }

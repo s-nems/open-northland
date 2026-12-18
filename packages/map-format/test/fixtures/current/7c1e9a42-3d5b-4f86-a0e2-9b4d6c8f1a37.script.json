@@ -6397,6 +6397,30 @@
           ]
         },
         {
+          "id": "r245",
+          "label": "dressPeople",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "dressPeople",
+              "people": "gp1",
+              "palettes": [
+                "ghost"
+              ]
+            },
+            {
+              "kind": "dressPeople",
+              "people": "untaggedPeople",
+              "palettes": []
+            }
+          ]
+        },
+        {
           "id": "r166",
           "label": "playSound every sound",
           "require": "all",
@@ -8718,6 +8742,10 @@
               "question": "q1",
               "answer": 2,
               "seat": 0
+            },
+            {
+              "kind": "always",
+              "not": true
             },
             {
               "kind": "always",

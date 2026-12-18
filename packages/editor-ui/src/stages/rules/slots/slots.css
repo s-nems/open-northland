@@ -7,6 +7,13 @@
   gap: 8px;
   width: 340px;
 }
+/* The choice of looks in a slot's narrow popover: each family's caption over its tiles, which wrap. */
+.on-hud .editor-slot-menu .editor-clothing {
+  grid-template-columns: 1fr;
+}
+.on-hud .editor-slot-menu .editor-clothing__tiles {
+  grid-template-columns: repeat(auto-fill, 64px);
+}
 .on-hud .editor-choices {
   display: flex;
   flex-direction: column;
