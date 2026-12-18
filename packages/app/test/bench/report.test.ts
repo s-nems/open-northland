@@ -53,6 +53,7 @@ const META: Parameters<typeof summarize>[2] = {
   environment: ENVIRONMENT,
   trust: { trustworthy: true, warnings: [] },
   stateHash: 'abc123',
+  players: null,
 };
 
 function windowFixture(index: number, medianMs: number, overrides: Partial<BenchWindow> = {}): BenchWindow {

@@ -2,7 +2,7 @@
 
 /** The report layout the reader accepts; a layout change bumps it, and a report of any other version is
  *  refused rather than read. */
-export const BENCH_REPORT_VERSION = 10;
+export const BENCH_REPORT_VERSION = 11;
 
 /** One system's cost across a measured segment. `sharePct` is its share of the summed per-system
  *  time - the scale-invariant number a regression check can compare across machines. */
@@ -169,4 +169,68 @@ export interface BenchReport {
   readonly trust: BenchTrust;
   /** The measured run's end state - two runs of the same world must report the same hash. */
   readonly stateHash: string;
+  /** The computer seats' statistics, read off the sim's history after the measured run; null for a
+   *  synthetic world or with `ON_BENCH_STATS=off`. */
+  readonly players: PlayerStatsReport | null;
+}
+
+/** One good's flow of a seat, units since the game began and per minute over the rate window. */
+export interface SeatGoodStat {
+  readonly good: string;
+  readonly produced: number;
+  readonly consumed: number;
+  readonly producedPerMinute: number;
+  readonly consumedPerMinute: number;
+  readonly stock: number;
+}
+
+/** One seat at a checkpoint, as its latest history sample at or before it holds it. */
+export interface SeatCheckpoint {
+  readonly seat: number;
+  /** The sample's tick. */
+  readonly tick: number;
+  /** The history's totals by name: population split, idle, housing, buildings, the ledger's counters. */
+  readonly totals: Readonly<Record<string, number>>;
+  readonly score: {
+    readonly military: number;
+    readonly economy: number;
+    readonly settlement: number;
+    readonly total: number;
+  };
+  /** Fighters by the weapon and armor good they hold, `none` for an empty slot. */
+  readonly soldiers: readonly {
+    readonly weapon: string;
+    readonly armor: string;
+    readonly soldiers: number;
+    readonly meanFightPoints: number;
+  }[];
+  readonly buildings: readonly {
+    readonly type: string;
+    readonly standing: number;
+    readonly staffed: number;
+    readonly posts: number;
+  }[];
+  /** Every good with a flow or a stock, most produced per minute first. */
+  readonly goods: readonly SeatGoodStat[];
+}
+
+/** One seat's war over the whole run: its dead by cause, the persons it killed by kind, and the
+ *  buildings it razed and lost by type. */
+export interface SeatWar {
+  readonly seat: number;
+  readonly deaths: Readonly<Record<string, number>>;
+  readonly killed: Readonly<Record<string, number>>;
+  readonly razed: Readonly<Record<string, number>>;
+  readonly lost: Readonly<Record<string, number>>;
+}
+
+export interface PlayerStatsReport {
+  /** The game minutes per-minute rates and the economy score look back over. */
+  readonly rateWindowMinutes: number;
+  /** The asked game minutes ascending, then the run's end. */
+  readonly checkpoints: readonly {
+    readonly label: string;
+    readonly seats: readonly SeatCheckpoint[];
+  }[];
+  readonly war: readonly SeatWar[];
 }

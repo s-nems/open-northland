@@ -3,6 +3,7 @@
  * An untrustworthy run leads with a banner rather than a footnote: a warning printed below a table
  * scrolls off the top of whatever the reader is looking at.
  */
+import { formatPlayerStats } from '../players/format.js';
 import { realMapSession } from './compare.js';
 import { SLOW_TICK_FACTOR, systemGrowth } from './summarize.js';
 import { type Column, table } from './table.js';
@@ -227,5 +228,6 @@ export function formatReport(report: BenchReport): string {
     ...slowestTicksSection(report),
     ...windowSection(report.windows),
     ...growthSection(report),
+    ...(report.players === null ? [] : formatPlayerStats(report.players)),
   ].join('\n');
 }

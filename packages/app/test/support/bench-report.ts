@@ -73,6 +73,7 @@ export function report(overrides: Partial<BenchReport> = {}): BenchReport {
     },
     trust: { trustworthy: true, warnings: [] },
     stateHash: 'abc123',
+    players: null,
     ...overrides,
   };
 }

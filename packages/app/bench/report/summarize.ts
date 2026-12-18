@@ -10,6 +10,7 @@ import {
   type BenchTrust,
   type BenchWindow,
   type BenchWorld,
+  type PlayerStatsReport,
   type SlowTick,
   type SystemStat,
   type TickStat,
@@ -155,6 +156,7 @@ export function summarize(
     readonly environment: BenchEnvironment;
     readonly trust: BenchTrust;
     readonly stateHash: string;
+    readonly players: PlayerStatsReport | null;
   },
 ): BenchReport {
   const { tickMs, systems } = summarizeSegment(perSystem, tickSamples);
@@ -174,6 +176,7 @@ export function summarize(
     environment: meta.environment,
     trust: meta.trust,
     stateHash: meta.stateHash,
+    players: meta.players,
   };
 }
 

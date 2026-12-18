@@ -5,7 +5,14 @@
  */
 import { captureEnvironment } from './environment.js';
 import type { Measurement } from './measure.js';
-import { assessTrust, type BenchReport, type BenchWorld, formatReport, summarize } from './report/index.js';
+import {
+  assessTrust,
+  type BenchReport,
+  type BenchWorld,
+  formatReport,
+  type PlayerStatsReport,
+  summarize,
+} from './report/index.js';
 import { benchOutDir, storeReport, writeReport } from './store.js';
 
 export interface RunOptions {
@@ -17,6 +24,8 @@ export interface RunOptions {
   readonly stateHash: string;
   readonly startedAtMs: number;
   readonly wallSeconds: number;
+  /** Read after the measured run, so collecting it costs no measured tick. */
+  readonly players?: PlayerStatsReport | null;
 }
 
 export function reportFrom(options: RunOptions): BenchReport {
@@ -44,6 +53,7 @@ export function reportFrom(options: RunOptions): BenchReport {
       windows: measurement.windows,
     }),
     stateHash: options.stateHash,
+    players: options.players ?? null,
   });
 }
 

@@ -50,6 +50,7 @@ function report(startedAt: string, overrides: Partial<BenchReport> = {}): BenchR
     },
     trust: { trustworthy: true, warnings: [] },
     stateHash: startedAt,
+    players: null,
     ...overrides,
   };
 }

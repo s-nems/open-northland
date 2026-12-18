@@ -5,6 +5,8 @@ import { knobRecord, mapBenchKnobs, mapBenchWorld, worldSourceLines } from './ma
 import { marchKnobRecord, marchKnobs, marchProbe } from './march-order.js';
 import { measureWindows } from './measure.js';
 import { mirrorProbeFromEnv } from './mirror-probe.js';
+import { collectPlayerStats, dumpPlayerHistories } from './players/collect.js';
+import { checkStatsReachable, playerStatsKnobRecord, playerStatsKnobs } from './players/knobs.js';
 import type { BenchWindow } from './report/index.js';
 import { publishReport, reportFrom } from './run.js';
 
@@ -31,7 +33,9 @@ import { publishReport, reportFrom } from './run.js';
  * `ON_BENCH_HEAP=retained` (a full gc at each window end, reporting the heap and array buffers that survive it),
  * `ON_BENCH_CHECKPOINT`, `ON_BENCH_SKIP` and `ON_BENCH_CHECKPOINTS` (see `map-world.ts`), the
  * `ON_BENCH_MARCH_*` group attack-move (see `march-order.ts`),
- * `ON_BENCH_JSON=<path>` (write the machine-readable report).
+ * `ON_BENCH_JSON=<path>` (write the machine-readable report), and the computer seats' statistics read
+ * after the run: `ON_BENCH_STATS=off`, `ON_BENCH_STATS_MINUTES` and `ON_BENCH_STATS_DUMP` (see
+ * `players/knobs.ts`).
  */
 
 /** Far enough in for the AI to leave its opening build order and start straining the systems that
@@ -67,11 +71,13 @@ async function main(): Promise<void> {
   const knobs = mapBenchKnobs(DEFAULT_MEASURED_TICKS);
   const windows = intEnv('ON_BENCH_WINDOWS', DEFAULT_WINDOWS, 1);
   const retainedHeap = retainedHeapKnob();
+  const stats = playerStatsKnobs();
 
   const startedAtMs = Date.now();
   const startMs = performance.now();
   const world = await mapBenchWorld(knobs, knobs.warmupTicks + knobs.measuredTicks);
   for (const line of worldSourceLines(world, knobs)) console.log(line);
+  checkStatsReachable(stats, world.startTick + knobs.warmupTicks + knobs.measuredTicks);
   const marching = marchKnobs();
   const march = marching === null ? null : marchProbe(world.sim, marching, world.startTick);
   const mirror = mirrorProbeFromEnv(world.sim);
@@ -93,6 +99,8 @@ async function main(): Promise<void> {
     },
   });
 
+  // Read off the sampled history once the measured ticks are done, so no measured tick pays for it.
+  const players = stats.enabled ? collectPlayerStats(world.sim, world.machineSeats, stats.minutes) : null;
   const report = reportFrom({
     measurement,
     world: {
@@ -110,14 +118,21 @@ async function main(): Promise<void> {
       ...marchKnobRecord(marching),
       ON_BENCH_WINDOWS: `${windows}`,
       ON_BENCH_HEAP: retainedHeap ? RETAINED_HEAP : '',
+      ...playerStatsKnobRecord(stats),
     },
     ticks: { warmup: knobs.warmupTicks, measured: knobs.measuredTicks },
     stateHash: world.sim.hashState(),
     startedAtMs,
     wallSeconds: (performance.now() - startMs) / 1000,
+    players,
   });
 
   publishReport(report);
+  if (stats.dumpDir !== null) {
+    for (const path of dumpPlayerHistories(world.sim, world.machineSeats, stats.dumpDir)) {
+      console.log(`seat history written to ${path}`);
+    }
+  }
   if (march !== null) for (const line of march.report(measurement)) console.log(line);
 
   // The run must have profiled a populated map with work to do. Whether the settlement GREW is

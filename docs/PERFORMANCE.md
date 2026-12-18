@@ -6,6 +6,7 @@ untrustworthy and rerun. Profiled timings include overhead: never use them as co
 | Question | Tool |
 | --- | --- |
 | What costs time as a settlement grows? | `npm run bench:map` |
+| How do the computer seats play: economy, army, losses, score? | `npm run bench:map` ([seat statistics](#seat-statistics)) |
 | Which function costs CPU time? | `npm run bench:profile` |
 | Which function allocates memory? | `ON_BENCH_PROFILE=alloc npm run bench:profile` |
 | How often is each function called per tick? | `ON_BENCH_PROFILE=calls npm run bench:profile` |
@@ -64,6 +65,30 @@ the ten slowest ticks. Rank occasional work by its mean: a system's median can b
 | `retainedHeapMb` | With `ON_BENCH_HEAP=retained`: V8 heap after a full GC at a window end (`kept MB`), and `retainedHeapMbAtStart` before the first window. The plain-object share of what the world keeps alive; typed arrays keep their contents outside it |
 | `retainedBuffersMb` | With `ON_BENCH_HEAP=retained`: array-buffer backing stores outside the V8 heap after the same GC (`kept buf`), less the per-tick timing samples, and `retainedBuffersMbAtStart` before the first window. The typed-array share of the world; it also counts any other probe's buffers (`ON_BENCH_MIRROR`) and Node's small Buffer pool. Heap plus buffers is the retained total the summary line prints |
 | `rssMb` | Process resident set at a window end. Includes the timing samples, 8 bytes per system per measured tick, allocated before the first window |
+
+### Seat statistics
+
+After the measured ticks `bench:map` reads every computer seat's statistics off the history the sim
+samples once a game minute, so collecting them costs no measured tick. The report ends with one table
+per checkpoint, a row per seat: adults, children, idle men, soldiers, housed families over family
+places, buildings, technologies, the score (`mil` + `eco` + `set`, the parts the statistics window
+draws), enemy soldiers killed, enemy buildings razed, own buildings lost and own dead. After the last
+table each seat gets its army by weapon and armor with mean fight points, its six most produced goods
+with produced and consumed per minute over the last 10 game minutes and the stock, and its dead by
+cause, kills by kind and buildings razed and lost by type. The JSON report's `players` field holds
+all of it per checkpoint, every good and building type included.
+
+| Variable | Meaning |
+| --- | --- |
+| `ON_BENCH_STATS=off` | Skip the statistics |
+| `ON_BENCH_STATS_MINUTES` | Game minutes to add a checkpoint at, e.g. `10,20,30`; the run's end always prints. A minute past the run's last tick is refused before the run |
+| `ON_BENCH_STATS_DUMP` | Directory each seat's whole history, score per sample, death log and war ledger are written to as `seat-<n>.json` |
+
+A game minute is 720 ticks. To watch the seats through the first half hour:
+
+```bash
+ON_BENCH_TICKS=21600 ON_BENCH_STATS_MINUTES=10,20,30 npm run bench:map
+```
 
 ### Profiles
 
