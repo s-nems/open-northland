@@ -41,6 +41,7 @@ import { createFilmPreview } from '../controls/film-preview.js';
 import { createToasts } from '../controls/toast.js';
 import type { NewMapRequest } from '../first-screen/request.js';
 import type { StartDialogs } from '../first-screen/start.js';
+import type { SavedFragments } from '../fragments/store.js';
 import { type EditorMessages, editorText } from '../i18n/index.js';
 import type { ViewLayerId } from '../layers/catalogue.js';
 import type { GridCell } from '../layers/cells.js';
@@ -191,6 +192,8 @@ export interface EditorShellDeps {
   readonly clothing: Clothing;
   /** The session's copied region, which a view built anew keeps. */
   readonly regionClipboard: RegionClipboard;
+  /** The author's saved fragments, which every map pastes. */
+  readonly fragments: SavedFragments;
   /** The objects copied in Obiekty, which another map pastes too. */
   readonly objectClipboard: ObjectClipboard;
   /** The films the session converts. */
@@ -470,9 +473,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     tintPalette: deps.tintPalette,
     groundArt: deps.groundArt,
     busy: () => keys.openPopover() !== undefined,
-    say: (text) => toasts.show(text),
+    say: (text, actions) => toasts.show(text, actions),
     isHeadquarters: deps.playerChoices.isHeadquarters,
     clipboard: deps.regionClipboard,
+    fragments: { ...deps.fragments, stamp: deps.copyStamp },
     scale: () => root.currentScale(),
     hold: (held) => hold.set(held),
     map: {

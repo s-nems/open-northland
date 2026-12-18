@@ -100,9 +100,11 @@ export function createRegionPanel(deps: RegionPanelDeps): RegionPanel {
     const otherMap = held.source.mapId !== deps.mapId();
     const size = { columns: held.region.columns, rows: held.region.rows, layout: words.layouts[held.layout] };
     return joinSentences(deps.shell, [
-      otherMap
-        ? formatMessage(words.copiedFrom, { ...size, map: held.source.title })
-        : formatMessage(words.copied, size),
+      held.source.fragment === true
+        ? formatMessage(words.copiedFragment, { ...size, name: held.source.title })
+        : otherMap
+          ? formatMessage(words.copiedFrom, { ...size, map: held.source.title })
+          : formatMessage(words.copied, size),
       ...(otherMap && held.region.units.length > 0 ? [words.seatsByNumber] : []),
       ...(isResampled(held.layout) ? [words.resampled, ...brokenText(held)] : []),
     ]);

@@ -16,6 +16,7 @@ import { brushOutlineShape, type OutlineShape } from '../../brush/outline.js';
 import { type Vertex, vertexOfNode } from '../../brush/path.js';
 import { noteLine } from '../../controls/note.js';
 import { withRecent } from '../../controls/recent.js';
+import type { ToastActions } from '../../controls/toast.js';
 import { createToolCard } from '../../controls/tool-card/card.js';
 import type { EditorMessages } from '../../i18n/index.js';
 import { joinedRange, type NodeRange } from '../../layers/range.js';
@@ -38,7 +39,7 @@ import { toolMouse } from './mouse.js';
 import { brushOf, materialsOf, openingOptions, steppedSize, type TerrainOptions } from './options.js';
 import { createGroundPalette, groupedGrounds } from './palette.js';
 import type { RegionOverlayView } from './region/region-overlay.js';
-import { createRegionTool } from './region/region-tool.js';
+import { createRegionTool, type RegionToolDeps } from './region/region-tool.js';
 import type { RoadBlocker } from './road-blockers.js';
 import { createStrokes } from './strokes.js';
 import { createToolGrid } from './tool-grid.js';
@@ -119,11 +120,13 @@ export interface TerrainStageDeps {
   /** Whether a popover or a dialog holds the keys. */
   readonly busy: () => boolean;
   /** Say a passing note by the status bar; the function returned takes it down while it still shows. */
-  readonly say: (text: string) => () => void;
+  readonly say: (text: string, actions?: ToastActions) => () => void;
   /** Whether a placed building's house record is a headquarters, which a seat's start is. */
   readonly isHeadquarters: HeadquartersTest;
   /** The session's copied region. */
   readonly clipboard: RegionClipboard;
+  /** The author's saved fragments, and what reads and makes one. */
+  readonly fragments: RegionToolDeps['fragments'];
   /** The interface scale of the editor's plane, which a question takes. */
   readonly scale: () => number;
   /** Holds the editor still, or lets it go: no key of the shell, save, autosave or switch of stage or
@@ -237,9 +240,9 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   });
   /** Takes down the note of the last pick the map refused. */
   let unsay: (() => void) | null = null;
-  const say = (text: string): void => {
+  const say = (text: string, actions?: ToastActions): void => {
     unsay?.();
-    unsay = deps.say(text);
+    unsay = deps.say(text, actions);
   };
   const quiet = (): void => {
     unsay?.();
@@ -356,6 +359,8 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     rules,
     isHeadquarters: deps.isHeadquarters,
     clipboard: deps.clipboard,
+    fragments: deps.fragments,
+    slots: deps.words.rules.slots,
     swatches: deps.swatches,
     choices: {
       grounds,
@@ -380,7 +385,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     },
     chosen: () => open && options.tool === 'select' && !map.armed() && !deps.busy(),
     scale: deps.scale,
-    say: (text) => say(text),
+    say,
     quiet,
     moused: () => {
       if (open) map.setMouse(mouseOf());

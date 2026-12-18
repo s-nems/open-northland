@@ -412,3 +412,70 @@
   align-items: center;
   gap: 6px;
 }
+
+/* ---------- saved fragments ---------- */
+.on-hud .editor-fragments {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.on-hud .editor-fragments__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.on-hud .editor-fragment {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.on-hud .editor-fragment__take {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  align-items: center;
+  padding: 4px;
+  border: 1px solid var(--on-line, rgba(0, 0, 0, 0.35));
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.12);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.on-hud .editor-fragment__take:hover,
+.on-hud .editor-fragment__take:focus-visible {
+  background: rgba(255, 255, 255, 0.12);
+}
+.on-hud .editor-fragment__picture {
+  grid-row: 1 / span 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 64px;
+  background: rgba(0, 0, 0, 0.25);
+}
+.on-hud .editor-fragment__picture img {
+  max-width: 100%;
+  max-height: 100%;
+  image-rendering: pixelated;
+}
+.on-hud .editor-fragment__name {
+  align-self: end;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.on-hud .editor-fragment__size {
+  align-self: start;
+  opacity: 0.8;
+}
+.on-hud .editor-fragment__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.on-hud .editor-fragment__tool {
+  min-height: 28px;
+}

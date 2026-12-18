@@ -96,7 +96,7 @@ the canonical legal wording.
 ## Persisted state
 
 Persisted formats are replaced, never migrated, except map documents and the records that hold a
-player's own maps:
+player's own maps and saved map fragments:
 
 - A layout change bumps the format's version and regenerates its committed fixture in the same
   commit. A reader accepts exactly its own version and rejects every other one. Do not write
@@ -110,6 +110,8 @@ player's own maps:
   lifted one step per record version (`packages/content/AGENTS.md`); one a build cannot read stays
   stored, counted and exportable. Only a download or a conversion whose original is kept is dropped
   and rebuilt.
+- A fragment an author saved in the map editor is their own file: a map document set like any map,
+  under a store record lifted one step per record version (`packages/editor-ui/AGENTS.md`).
 - A player's named rule presets are read rule by rule: a rule or value a build does not offer plays
   the standard game in that preset, and the rest of the preset stays.
 - Do not keep a code path only so an old golden, state hash, component shape, or hand-made test

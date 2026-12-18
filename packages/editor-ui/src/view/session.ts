@@ -22,6 +22,7 @@ import { serveSessionAgent } from '../agent/serve.js';
 import type { AgentViewSource } from '../agent/view.js';
 import { createMapProblems, type MapProblems } from '../check/problems.js';
 import { createGameStageCheck, workerCheckLink } from '../check/worker/link.js';
+import { browserFragmentStore, type SavedFragments } from '../fragments/store.js';
 import type { LibraryClient } from '../library/client.js';
 import { deliverMapFile } from '../map-file/deliver.js';
 import { copyTitle, listedTitles } from '../save/copy-name.js';
@@ -72,6 +73,8 @@ export interface EditorSession {
   readonly versions: OpenMapVersions;
   /** The region „Zaznacz” copied, the tab's, which outlasts the session. */
   readonly regionClipboard: RegionClipboard;
+  /** The author's saved fragments, and the content names one is read against. */
+  readonly fragments: SavedFragments;
   /** The objects „Zaznacz” of Obiekty copied, the tab's, which outlasts the session. */
   readonly objectClipboard: ObjectClipboard;
   /** The films that convert, which outlast a view and end with the session. */
@@ -257,6 +260,7 @@ export function openEditorSession(
     library,
     versions,
     regionClipboard: tabClipboard,
+    fragments: { store: browserFragmentStore(), names },
     objectClipboard: tabObjectClipboard,
     films,
     room,

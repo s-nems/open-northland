@@ -2,13 +2,11 @@ import type { History } from '@open-northland/editor/history';
 import {
   cellsBetween,
   fitsSomewhere,
-  interiorTriangle,
   type MapModel,
   type MapScopeModel,
   placeFits,
   placeNear,
   type Region,
-  regionTriangleRank,
 } from '@open-northland/editor/model';
 import type { HeadquartersTest } from '@open-northland/editor/players';
 import {
@@ -27,7 +25,6 @@ import {
   regionLoses,
   type SeatsLacking,
   seatsLacking,
-  TRIANGLES,
   turnedEntry,
   withoutKeptTurn,
 } from '@open-northland/editor/terrain';
@@ -36,12 +33,15 @@ import { MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES, type ScriptDocument } from '@op
 import type { CellBox } from '@open-northland/render/data';
 import type { Tile } from '@open-northland/world-view/picking';
 import { createSelectInput } from '../../../brush/select-input.js';
+import type { ToastActions } from '../../../controls/toast.js';
 import type { EditorMessages } from '../../../i18n/index.js';
 import { mapNameOf, shownMapText } from '../../../shell/map-text.js';
 import { leftOutText } from '../../../units/left-out.js';
 import type { GroundSwatch } from '../../../view/ground-swatches.js';
 import type { FillChoices } from './fill-forms.js';
+import { createFragmentShelf, type FragmentShelfDeps } from './fragment-shelf.js';
 import { listenRegionKeys } from './keys.js';
+import { regionColours } from './region-colours.js';
 import { createRegionFills } from './region-fills.js';
 import type { RegionOverlayView } from './region-overlay.js';
 import { createRegionPanel } from './region-panel.js';
@@ -59,6 +59,7 @@ export interface RegionMap {
 export interface RegionToolDeps {
   readonly words: EditorMessages['terrain'];
   readonly shell: EditorMessages['shell'];
+  readonly slots: EditorMessages['rules']['slots'];
   readonly model: MapModel;
   /** The main map or the sub-map the view shows, which the stage edits. */
   readonly scope: MapScopeModel;
@@ -67,6 +68,8 @@ export interface RegionToolDeps {
   readonly isHeadquarters: HeadquartersTest;
   /** The tab's copied region, which another map may have copied. */
   readonly clipboard: RegionClipboard;
+  /** The author's saved fragments, and what reads and makes one. */
+  readonly fragments: Pick<FragmentShelfDeps, 'store' | 'names' | 'stamp'>;
   /** Each ground's colour, as the map's pages give it, which the ghost is drawn in. */
   readonly swatches: Promise<ReadonlyMap<string, GroundSwatch>>;
   /** What the fills of the selection read of the stage and keep for it. */
@@ -80,7 +83,7 @@ export interface RegionToolDeps {
   readonly chosen: () => boolean;
   /** The interface scale of the editor's plane, which a question takes. */
   readonly scale: () => number;
-  readonly say: (text: string) => void;
+  readonly say: (text: string, actions?: ToastActions) => void;
   readonly quiet: () => void;
   /** What the left button does changed: the mouse line follows. */
   readonly moused: () => void;
@@ -103,8 +106,6 @@ export interface RegionTool {
   dispose(): void;
 }
 
-/** The colour a ground the map's pages give none is drawn in, a mid grey. An editor design value. */
-const UNREAD_GROUND = 0x808080;
 /** The number a refusal names: the most units, family links or shoals a map holds. */
 const MOST_OF: Partial<Readonly<Record<RegionRefusal, number>>> = {
   units: MAX_LONG_LIST_ENTRIES,
@@ -178,7 +179,29 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     say: deps.say,
     quiet: deps.quiet,
   });
-  panel.element.append(fills.element);
+  const shelf = createFragmentShelf({
+    words: deps.words,
+    shell: deps.shell,
+    slots: deps.slots,
+    ...deps.fragments,
+    rules,
+    swatches: deps.swatches,
+    hasSelection: () => selection !== null,
+    selected: () => (selection === null ? null : copyRegion(scope, selection, rules)),
+    mapName: () => source().title,
+    language: () => model.meta.language,
+    seats: () => scope.script.seats,
+    scale: deps.scale,
+    say: deps.say,
+    asking: (open) => {
+      asking = open;
+    },
+    take(region, { id, name }) {
+      deps.clipboard.held = copiedEntry(region, { mapId: id, title: name, fragment: true });
+      paste();
+    },
+  });
+  panel.element.append(fills.element, shelf.element);
 
   const entry = (): ClipboardEntry | null =>
     mode === 'move' ? moving : mode === 'paste' ? deps.clipboard.held : null;
@@ -223,27 +246,15 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
       withObjects,
     });
     fills.update();
+    shelf.update();
     deps.moused();
   };
 
   // ---------- the map ----------
-  /** Each triangle's colour in `region`: its material's, the lowest-priority one of its corners. */
   const coloursOf = (region: Region): Uint32Array => {
     const known = colours.get(region);
     if (known !== undefined) return known;
-    const ranks = region.names.materials.map((name) => rules.rankOf(name));
-    const out = new Uint32Array(region.columns * region.rows * TRIANGLES);
-    for (let row = 0; row < region.rows; row++) {
-      for (let column = 0; column < region.columns; column++) {
-        for (const [slot, triangle] of (['a', 'b'] as const).entries()) {
-          if (!interiorTriangle(region, row, column, triangle)) continue;
-          const rank = regionTriangleRank(region, ranks, row, column, triangle);
-          const name = rules.materials[rank]?.name ?? '';
-          out[(row * region.columns + column) * TRIANGLES + slot] =
-            swatches.get(name)?.colour ?? UNREAD_GROUND;
-        }
-      }
-    }
+    const out = regionColours(region, rules, swatches);
     colours.set(region, out);
     return out;
   };
@@ -521,6 +532,7 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
       lifetime.abort();
       input.dispose();
       fills.dispose();
+      shelf.dispose();
       stopListening();
       map.show(null);
     },

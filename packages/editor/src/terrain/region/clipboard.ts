@@ -22,10 +22,12 @@ export type RegionLayout =
 /** A change of the clipboard's layout: the two mirrors and the two turns. */
 export type RegionTurn = 'mirrorX' | 'mirrorY' | 'halfTurn' | 'quarterTurn';
 
-/** The map a region was copied on, named as the author reads its title. */
+/** The map a region was copied on, named as the author reads its title; for a saved fragment, the map
+ *  that carries it and the fragment's name. */
 export interface RegionSource {
   readonly mapId: string;
   readonly title: string;
+  readonly fragment?: true;
 }
 
 /** The copied region turned a quarter, resampled once, and the pieces its roads and walls make before

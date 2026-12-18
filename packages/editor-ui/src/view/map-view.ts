@@ -432,6 +432,7 @@ function mountMapView(
     playerChoices: choices,
     clothing: createClothing(ir, scene.content, choices, words.objects.clothing),
     regionClipboard: session.regionClipboard,
+    fragments: session.fragments,
     objectClipboard: session.objectClipboard,
     films: session.films,
     room: session.room,

@@ -23,7 +23,7 @@ import {
 } from '@open-northland/editor/model';
 import { copiedEntry, copyRegion, createRegionClipboard, groundRules } from '@open-northland/editor/terrain';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
+import { CONTENT_NAMES } from '../../../../editor/test/fixtures/map.js';
 import {
   bakedGround,
   drawnLayer,
@@ -31,7 +31,9 @@ import {
   GROUND_VIEW,
   openGround,
 } from '../../../../editor/test/support/ground.js';
+import { STORED_STAMP } from '../../../../editor/test/support/save-stamps.js';
 import type { OutlineShape } from '../../../src/brush/outline.js';
+import type { ToastAction } from '../../../src/controls/toast.js';
 import { BRUSH_KEYS } from '../../../src/controls/tool-card/brush-rows.js';
 import { editorText, loadEditorMessages } from '../../../src/i18n/index.js';
 import type { NodeRange } from '../../../src/layers/range.js';
@@ -45,6 +47,7 @@ import { groundPlays } from '../../../src/stages/terrain/ground-play.js';
 import type { RegionOverlayView } from '../../../src/stages/terrain/region/region-overlay.js';
 import { createTerrainStage } from '../../../src/stages/terrain/stage.js';
 import { TOOL_LETTERS, type ToolId } from '../../../src/stages/terrain/tools.js';
+import { memoryFragmentStore } from '../../support/fragment-store.js';
 import { focusArrivesBy, pressOnFocus } from '../../support/keyboard-focus.js';
 
 /** The height „Ustaw wysokość” shows beside its slider. */
@@ -105,6 +108,8 @@ async function stage(tool: ToolId = 'ground') {
     pick: MapPick | null;
     revealed: NodeRange[];
     said: string[];
+    /** The actions the last note offered. */
+    offered: readonly ToastAction[];
     placesShown: MapPlace[];
     cells: CellOutlineView | null;
     region: RegionOverlayView | null;
@@ -117,12 +122,14 @@ async function stage(tool: ToolId = 'ground') {
     pick: null,
     revealed: [],
     said: [],
+    offered: [],
     placesShown: [],
     cells: null,
     region: null,
     tool: null,
   };
   const clipboard = createRegionClipboard();
+  const fragments = memoryFragmentStore();
   const view = createTerrainStage({
     words,
     model,
@@ -137,8 +144,9 @@ async function stage(tool: ToolId = 'ground') {
     tintPalette: TINT_TABLE,
     groundArt: null,
     busy: () => false,
-    say(text) {
+    say(text, actions) {
       seen.said.push(text);
+      seen.offered = [actions ?? []].flat();
       return () => void seen.said.splice(seen.said.indexOf(text), 1);
     },
     map: {
@@ -188,6 +196,11 @@ async function stage(tool: ToolId = 'ground') {
     },
     isHeadquarters: () => false,
     clipboard,
+    fragments: {
+      store: fragments,
+      names: CONTENT_NAMES,
+      stamp: () => ({ id: crypto.randomUUID(), made: STORED_STAMP, pack: 'a'.repeat(64) }),
+    },
     scale: () => 1,
     hold: () => {},
   });
@@ -237,6 +250,7 @@ async function stage(tool: ToolId = 'ground') {
     chosenTool,
     stepName,
     clipboard,
+    fragments,
   };
 }
 
@@ -1184,6 +1198,56 @@ describe('the Terrain stage', () => {
     expect(seen.region?.selection).toBeNull();
     history.undo();
     expect(terrain.lanes.materials[4 * WIDTH + 4]).not.toBe(water);
+  });
+
+  it('saves the selection under „Zapisane fragmenty”, pastes it from its card, and takes a removed one back', async () => {
+    const { key, pointer, click, seen, terrain, clipboard, fragments, stepName } = await stage();
+    key('s');
+    const shelfButton = (text: string) =>
+      [...document.querySelectorAll<HTMLButtonElement>('.editor-fragments .on-button')].find(
+        (control) => control.textContent === text,
+      );
+    // Nothing is selected yet: the button says what it waits for.
+    shelfButton('Zapisz fragment')?.click();
+    expect(seen.said).toEqual(['Najpierw zaznacz fragment na mapie']);
+    // The pond at (9, 9) with a cell of meadow round it.
+    pointer('pointerdown', 8, 8);
+    pointer('pointermove', 10, 10);
+    pointer('pointerup', 10, 10, { buttons: 0 });
+    shelfButton('Zapisz fragment')?.click();
+    const name = document.querySelector<HTMLInputElement>('dialog input');
+    expect(name?.value).toMatch(/ 3 x 3$/);
+    if (name !== null) name.value = 'Staw';
+    name?.dispatchEvent(new Event('input'));
+    document.querySelector<HTMLButtonElement>('dialog .on-button--primary')?.click();
+    await vi.waitFor(() => expect(seen.said).toEqual(['Zapisano fragment „Staw”.']));
+    expect(await fragments.list()).toMatchObject([{ name: 'Staw', columns: 3, rows: 3 }]);
+
+    // The card pastes with nothing copied: the fragment goes to the clipboard and the ghost follows.
+    const card = await vi.waitFor(() => {
+      const found = document.querySelector<HTMLButtonElement>('.editor-fragment__take');
+      if (found === null) throw new Error('no card yet');
+      return found;
+    });
+    expect(card.textContent).toBe('Staw3 x 3 pól');
+    expect(clipboard.held).toBeNull();
+    card.click();
+    await vi.waitFor(() => expect(seen.mouse?.left).toBe('wkleja fragment'));
+    expect(clipboard.held).toMatchObject({
+      region: { columns: 3, rows: 3 },
+      source: { title: 'Staw', fragment: true },
+    });
+    const water = terrain.names.materials.indexOf('water shallow');
+    click(4, 4);
+    expect(stepName()).toBe('wklejenie fragmentu (3 x 3)');
+    expect(terrain.lanes.materials[4 * WIDTH + 4]).toBe(water);
+
+    shelfButton('Usuń')?.click();
+    await vi.waitFor(() => expect(seen.said).toEqual(['Usunięto fragment „Staw”.']));
+    expect(await fragments.list()).toEqual([]);
+    expect(seen.offered.map(({ label }) => label)).toEqual(['Cofnij']);
+    seen.offered[0]?.run();
+    await vi.waitFor(async () => expect(await fragments.list()).toMatchObject([{ name: 'Staw' }]));
   });
 
   it('selects the whole map with Ctrl + A under „Zaznacz”, which F frames as its nodes', async () => {

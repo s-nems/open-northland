@@ -94,6 +94,18 @@ save rules. The root [`AGENTS.md`](../../AGENTS.md) applies. Paths below are rel
   automatic version first (`keepBeforeMigration`); otherwise the save refuses with
   `migrationNotKept` and the map stays readable in its older format.
 
+## Saved fragments
+
+- A fragment („Zapisane fragmenty” of „Zaznacz”) is the zip of a map that carries one copied region
+  (`@open-northland/editor` `terrain/region/fragment.ts`), kept in `fragments/` outside the map store:
+  IndexedDB `open-northland-fragments` in both builds, a record of what the list shows (lifted via
+  `FRAGMENT_RECORD_STEPS`), the zip and the picture apart. No map names a fragment and a paste leaves no
+  link to it.
+- The list reads records and pictures only; a zip is read when its card is pressed, against the running
+  content's names, an older map format lifted. A record or zip this build does not read stays stored.
+- A card puts its region in the tab's clipboard and starts the paste of „Zaznacz”; nothing else pastes.
+- „Usuń” removes at once with „Cofnij” in the toast, which puts the very files back.
+
 ## Editor AI agent
 
 - Agent tools (`agent/`) place onto the view's world only when it reflects current documents
@@ -132,7 +144,7 @@ save rules. The root [`AGENTS.md`](../../AGENTS.md) applies. Paths below are rel
   shared „Przebieg” window shown over Reguły and Gracze, borrowing Reguły's rule form or Gracze's
   player detail (`stages/players/plan/host.ts`) and returning each to its stage.
 - Shell and persistence: `shell/`, `menu/`, `first-screen/`, `sub-maps/`, `view/`, `brush/`,
-  `layers/`, `save/`, `map-file/`, `uploads/`, `library/`, `versions/`, `check/`.
+  `layers/`, `save/`, `map-file/`, `uploads/`, `library/`, `versions/`, `fragments/`, `check/`.
 - Cross-stage building blocks (kept outside individual stages): `controls/` (`controls/tool-card/`
   is the settings card of an armed tool, its rows and the brush rows Teren and Obiekty share),
   `units/`, `marks/`, `tints/` (shared vertex-tint palette), `reading/` (content and rule naming),

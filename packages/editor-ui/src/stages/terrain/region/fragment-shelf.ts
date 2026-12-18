@@ -1,0 +1,313 @@
+import { pickedBytes } from '@open-northland/content/local-import/picked-bytes';
+import type { Language } from '@open-northland/data';
+import type { CopyStamp } from '@open-northland/editor/io';
+import type { Region } from '@open-northland/editor/model';
+import type { GroundRules } from '@open-northland/editor/terrain';
+import { formatMessage } from '@open-northland/i18n';
+import type { MapContentNames, ScriptDocument } from '@open-northland/map-format';
+import { safeFileStem } from '@open-northland/map-import/file-name';
+import { MAX_MAP_ZIP_BYTES } from '@open-northland/map-import/map-zip';
+import { button, element, setDisabled, setTip, write } from '@open-northland/ui/parts/dom';
+import { noteLine } from '../../../controls/note.js';
+import type { ToastActions } from '../../../controls/toast.js';
+import {
+  type FragmentSave,
+  fragmentName,
+  fragmentOfZip,
+  renamedFragmentZip,
+  savedFragment,
+} from '../../../fragments/saved.js';
+import type { FragmentEntry, FragmentPut, FragmentStore, StoredFragment } from '../../../fragments/store.js';
+import type { EditorMessages } from '../../../i18n/index.js';
+import { type Delivered, deliverMapFile } from '../../../map-file/deliver.js';
+import { openNameDialog } from '../../../rule-lines/name-dialog.js';
+import type { GroundSwatch } from '../../../view/ground-swatches.js';
+import { fragmentPixels, pngOf } from './fragment-picture.js';
+import { regionColours } from './region-colours.js';
+
+export interface FragmentShelfDeps {
+  readonly words: EditorMessages['terrain'];
+  readonly shell: EditorMessages['shell'];
+  readonly slots: EditorMessages['rules']['slots'];
+  readonly store: FragmentStore;
+  readonly rules: GroundRules;
+  /** The names of the running content, which a stored fragment is read against. */
+  readonly names: MapContentNames;
+  readonly swatches: Promise<ReadonlyMap<string, GroundSwatch>>;
+  readonly hasSelection: () => boolean;
+  /** The selection copied as a region, null without one: a pass over its cells. */
+  readonly selected: () => Region | null;
+  /** The open map's name as the author reads it, which a new fragment's name starts with. */
+  readonly mapName: () => string;
+  /** The language and the roster of the open map, which a saved fragment's units keep their seats by. */
+  readonly language: () => Language;
+  readonly seats: () => ScriptDocument['seats'];
+  /** A new identity for a fragment; null where the build cannot make one. */
+  readonly stamp: () => CopyStamp | null;
+  /** The interface scale of the editor's plane, which a dialog takes. */
+  readonly scale: () => number;
+  readonly say: (text: string, actions?: ToastActions) => void;
+  /** A dialog of the shelf opened or closed: the tool leaves the map alone meanwhile. */
+  readonly asking: (open: boolean) => void;
+  /** The author picked a fragment: its region goes to the clipboard and the paste starts. */
+  readonly take: (region: Region, entry: FragmentEntry) => void;
+  readonly deliver?: (zip: Uint8Array<ArrayBuffer>, name: string) => Promise<Delivered>;
+}
+
+/** „Zapisane fragmenty” of „Zaznacz”: saves the selection as a fragment, lists the author's fragments
+ *  with their pictures, and pastes, renames, writes to a file or removes the one picked. */
+export interface FragmentShelf {
+  readonly element: HTMLElement;
+  /** The selection came or went: „Zapisz fragment” follows. */
+  update(): void;
+  dispose(): void;
+}
+
+const PNG_TYPE = 'image/png';
+
+export function createFragmentShelf(deps: FragmentShelfDeps): FragmentShelf {
+  const words = deps.words.region.fragments;
+  const { store } = deps;
+  const deliver = deps.deliver ?? deliverMapFile;
+  const root = element('div', 'editor-terrain__section editor-fragments');
+  const label = element('h4', 'editor-terrain__label');
+  write(label, words.title);
+  const save = button('on-button');
+  write(save, words.save);
+  const load = button('on-button');
+  write(load, words.load);
+  setTip(load, words.loadTip);
+  const picker = element('input', '');
+  picker.type = 'file';
+  picker.accept = '.zip,application/zip';
+  picker.hidden = true;
+  const actions = element('div', 'editor-region__actions');
+  actions.append(save, load, picker);
+  const empty = noteLine(words.empty);
+  const list = element('div', 'editor-fragments__list');
+  root.append(label, actions, empty, list);
+
+  let disposed = false;
+  /** The addresses of the pictures drawn, which leave with the list they were drawn for. */
+  let shownPictures: string[] = [];
+  let swatches: ReadonlyMap<string, GroundSwatch> = new Map();
+  void deps.swatches.then((read) => {
+    swatches = read;
+  });
+
+  const refusalOf = (put: FragmentPut): string | null =>
+    put === 'stored' ? null : put === 'full' ? words.full : words.failed;
+  /** The picture of `region` as a PNG; null where the page draws none. */
+  const pictureOf = async (region: Region): Promise<Uint8Array | null> => {
+    try {
+      const pixels = fragmentPixels(region, regionColours(region, deps.rules, swatches));
+      return pixels === null ? null : await pngOf(pixels);
+    } catch {
+      return null;
+    }
+  };
+  /** Asks a name, `proposed` selected; `named` hears what the author confirmed. */
+  const askName = (title: string, confirm: string, proposed: string, named: (name: string) => void): void => {
+    deps.asking(true);
+    openNameDialog({
+      title,
+      label: words.nameLabel,
+      proposed,
+      confirm,
+      cancel: deps.slots.cancel,
+      scale: deps.scale(),
+      taken: () => false,
+      words: { ...deps.slots.typed, taken: '' },
+      named: (name) => named(fragmentName(name, proposed)),
+      closed: () => deps.asking(false),
+    });
+  };
+
+  // ---------- the list ----------
+  const cardOf = (entry: FragmentEntry): HTMLElement => {
+    const card = element('div', 'editor-fragment');
+    const take = button('editor-fragment__take');
+    const frame = element('span', 'editor-fragment__picture');
+    const name = element('span', 'editor-fragment__name');
+    write(name, entry.name);
+    const size = element('span', 'editor-fragment__size');
+    write(size, formatMessage(words.size, { columns: entry.columns, rows: entry.rows }));
+    take.append(frame, name, size);
+    setTip(take, words.takeTip);
+    take.addEventListener('click', () => void paste(entry));
+    const tools = element('div', 'editor-fragment__tools');
+    for (const [text, run] of [
+      [words.rename, () => rename(entry)],
+      [words.toFile, () => void toFile(entry)],
+      [words.remove, () => void remove(entry)],
+    ] as const) {
+      const control = button('on-button editor-fragment__tool');
+      write(control, text);
+      control.addEventListener('click', run);
+      tools.append(control);
+    }
+    card.append(take, tools);
+    void store.picture(entry.id).then(
+      (bytes) => {
+        if (bytes === null || disposed || !card.isConnected) return;
+        const address = URL.createObjectURL(new Blob([Uint8Array.from(bytes)], { type: PNG_TYPE }));
+        shownPictures.push(address);
+        const image = element('img', '');
+        image.alt = '';
+        image.src = address;
+        frame.replaceChildren(image);
+      },
+      () => undefined,
+    );
+    return card;
+  };
+  const forgetPictures = (): void => {
+    for (const address of shownPictures) URL.revokeObjectURL(address);
+    shownPictures = [];
+  };
+  /** Reads the store and draws its fragments anew; a store that cannot be read shows none. */
+  const refresh = async (): Promise<void> => {
+    const entries = await store.list().catch(() => []);
+    if (disposed) return;
+    forgetPictures();
+    list.replaceChildren(...entries.map(cardOf));
+    empty.hidden = entries.length > 0;
+  };
+
+  // ---------- the actions ----------
+  const stored = async (fragment: StoredFragment, said: string): Promise<void> => {
+    const refusal = refusalOf(await store.put(fragment));
+    deps.say(refusal ?? formatMessage(said, { name: fragment.entry.name }));
+    if (refusal === null) await refresh();
+  };
+  function saveSelection(): void {
+    const region = deps.selected();
+    if (region === null) {
+      deps.say(deps.words.region.needsSelection);
+      return;
+    }
+    const stamp = deps.stamp();
+    if (stamp === null) {
+      deps.say(words.failed);
+      return;
+    }
+    const proposed = formatMessage(words.proposed, {
+      map: deps.mapName(),
+      columns: region.columns,
+      rows: region.rows,
+    });
+    askName(words.nameTitle, words.confirmSave, proposed, (name) => {
+      const made: FragmentSave = {
+        name,
+        stamp,
+        rules: deps.rules,
+        language: deps.language(),
+        seats: deps.seats(),
+      };
+      const fragment = savedFragment(region, made);
+      if ('refused' in fragment) {
+        deps.say(formatMessage(deps.words.region.refusals[fragment.refused], { most: '' }));
+        return;
+      }
+      void pictureOf(region).then((picture) => stored({ ...fragment, picture }, words.saved));
+    });
+  }
+  async function paste(entry: FragmentEntry): Promise<void> {
+    const held = await store.read(entry.id).catch(() => null);
+    const read = held === null ? null : await fragmentOfZip(held.zip, deps.rules, deps.names);
+    if (disposed) return;
+    if (read === null) deps.say(words.unreadable);
+    else deps.take(read.region, entry);
+  }
+  function rename(entry: FragmentEntry): void {
+    askName(words.renameTitle, words.confirmRename, entry.name, (name) => {
+      if (name === entry.name) return;
+      void (async () => {
+        const held = await store.read(entry.id).catch(() => null);
+        if (held === null) {
+          deps.say(words.unreadable);
+          return;
+        }
+        // A zip whose meta document this build does not read keeps its title; the list takes the name.
+        const zip = (await renamedFragmentZip(held.zip, name)) ?? held.zip;
+        const refusal = refusalOf(
+          await store.put({ ...held, zip, entry: { ...held.entry, name, size: zip.byteLength } }),
+        );
+        if (refusal !== null) deps.say(refusal);
+        else await refresh();
+      })();
+    });
+  }
+  async function toFile(entry: FragmentEntry): Promise<void> {
+    const held = await store.read(entry.id).catch(() => null);
+    if (held === null) {
+      deps.say(words.unreadable);
+      return;
+    }
+    const stem = safeFileStem(entry.name);
+    const file = formatMessage(words.fileName, { name: stem === '' ? words.unnamed : stem });
+    const delivered = await deliver(Uint8Array.from(held.zip), file);
+    if (delivered.kind === 'failed') deps.say(words.fileFailed);
+    else if (delivered.kind === 'saved') deps.say(formatMessage(words.written, { file: delivered.name }));
+  }
+  async function remove(entry: FragmentEntry): Promise<void> {
+    // The whole fragment stays in hand, so „Cofnij” puts back the very files.
+    const held = await store.read(entry.id).catch(() => null);
+    if (!(await store.remove(entry.id))) {
+      deps.say(words.failed);
+      return;
+    }
+    await refresh();
+    deps.say(
+      formatMessage(words.removed, { name: entry.name }),
+      held === null ? undefined : { label: deps.shell.undo, run: () => void stored(held, words.saved) },
+    );
+  }
+  async function loadFile(file: File): Promise<void> {
+    if (file.size > MAX_MAP_ZIP_BYTES) {
+      deps.say(words.notFragment);
+      return;
+    }
+    const zip = await pickedBytes(file);
+    const read = await fragmentOfZip(zip, deps.rules, deps.names);
+    if (read === null) {
+      deps.say(words.notFragment);
+      return;
+    }
+    const held = await store.list().catch(() => []);
+    // A fragment the list holds already comes in beside it, under an id of its own.
+    const id = held.some((entry) => entry.id === read.id) ? crypto.randomUUID() : read.id;
+    const { region } = read;
+    const entry: FragmentEntry = {
+      id,
+      name: fragmentName(read.name, words.unnamed),
+      columns: region.columns,
+      rows: region.rows,
+      madeAt: Date.now(),
+      size: zip.byteLength,
+    };
+    await stored({ entry, zip, picture: await pictureOf(region) }, words.loaded);
+  }
+
+  save.addEventListener('click', saveSelection);
+  load.addEventListener('click', () => picker.click());
+  picker.addEventListener('change', () => {
+    const [file] = picker.files ?? [];
+    picker.value = '';
+    if (file !== undefined) void loadFile(file);
+  });
+
+  void refresh();
+  return {
+    element: root,
+    update() {
+      const waits = !deps.hasSelection();
+      setDisabled(save, waits);
+      setTip(save, waits ? deps.words.region.needsSelection : words.saveTip);
+    },
+    dispose() {
+      disposed = true;
+      forgetPictures();
+    },
+  };
+}

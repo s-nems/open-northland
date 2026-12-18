@@ -93,6 +93,9 @@ copy here.
 - A resize moves everything the documents place on cells or nodes; a new placed field joins it
   (`terrain/resize/`).
 - A region edit is refused when anything changed since it was planned; pasted units get fresh ids.
+- A saved fragment is a map of its region's cells alone, which the editor document's `fragment` names
+  (`terrain/region/fragment.ts`): only a paste writes it and only a copy reads it, so it carries what a
+  paste carries and the rule lays the overlays along its border where it lands.
 
 ## Check
 
