@@ -560,10 +560,15 @@ type NamedPerson = {
  *  seat's (`figureMembership`), and a seat's change of nation leaves them as they are. */
 type PinnedPeople = { readonly pinned?: true };
 
+/** The `randompalette.ini` recipes of the people group a lowered line puts the people it makes in, which
+ *  dress each of them as they dress a placed member. */
+type DressedPeople = { readonly palettes?: readonly string[] };
+
 /** What a lowered line that makes people names: a person the job of his profession, with what
  *  {@link NamedPerson} names beside it, a monster its species alone, which holds no job. */
 type SpawnedPerson = NamedPerson &
-  PinnedPeople & { readonly job?: MissionNameRef; readonly species?: MissionNameRef };
+  PinnedPeople &
+  DressedPeople & { readonly job?: MissionNameRef; readonly species?: MissionNameRef };
 
 /**
  * The parameters of ours a lowered line of the people it counts or makes carries: the original folds a

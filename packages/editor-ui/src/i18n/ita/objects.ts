@@ -1045,7 +1045,7 @@ export const objects = {
   clothing: {
     section: 'Aspetto',
     title: 'Abiti',
-    lead: 'Come il gioco veste ogni persona di questo gruppo posata sulla mappa.',
+    lead: 'Come il gioco veste ogni persona di questo gruppo: quelle posate sulla mappa e quelle che arrivano come rinforzi.',
     random:
       "Il gioco sceglie a caso alcune tonalità per ogni persona, quindi le persone di un gruppo possono differire un po'.",
     gameFamily: 'Predefiniti',

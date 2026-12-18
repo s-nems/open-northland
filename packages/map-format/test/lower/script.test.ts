@@ -198,6 +198,39 @@ describe('lowerScript, rules', () => {
     ]);
   });
 
+  it('dresses the people a line or a computer task puts in a group in its look', () => {
+    const groups = [
+      { id: 'gp200', kind: 'people', palettes: ['ghost'] },
+      { id: 'gp201', kind: 'people' },
+    ];
+    const carrier = { profession: 'carrier' };
+    const spawn = (into: string) => ({
+      kind: 'spawnPeople',
+      seat: 0,
+      figure: carrier,
+      point: 'p1',
+      into,
+      behavior: [],
+      count: 1,
+    });
+    const task = {
+      kind: 'spawnPeople',
+      condition: 'always',
+      figure: { ...carrier, tribe: 'viking' },
+      point: 'p1',
+      into: 'gp200',
+      count: 1,
+    };
+    const document = scriptWithRules([rule('r0', [], [spawn('gp200'), spawn('gp201'), spawn('none')])], {
+      places: PLACES,
+      groups,
+      computer: [{ seat: 1, conditions: [], tasks: [task] }],
+    });
+    const palettesOf = (made: object) => ('palettes' in made ? made.palettes : undefined);
+    expect(linesOf(document)[0]?.results.map(palettesOf)).toEqual([['ghost'], undefined, undefined]);
+    expect(lowered(document).script.ai[0]?.tasks.map(palettesOf)).toEqual([['ghost']]);
+  });
+
   it('names the job a person holds on a line of permission or discovery, as a ban and a paper do', () => {
     const bjarni = { profession: 'hero', hero: 'bjarni' };
     const document = scriptWithRules(

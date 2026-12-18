@@ -30,8 +30,8 @@ export interface GroupClothing {
 }
 
 /**
- * „Strój” of a people group: what the game dresses each person of the group the map places in, its first
- * person drawn in it, with the whole choice a click away; each pick one undo step.
+ * „Strój” of a people group: what the game dresses each person of the group in, placed or brought by a
+ * spawn, its first placed person drawn in it, with the whole choice a click away; each pick one undo step.
  */
 export function createGroupClothing(deps: GroupClothingDeps): GroupClothing {
   const { words } = deps;

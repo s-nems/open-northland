@@ -1034,7 +1034,7 @@ export const objects = {
   clothing: {
     section: 'Wygląd',
     title: 'Strój',
-    lead: 'W co gra ubierze każdego człowieka tej grupy postawionego na mapie.',
+    lead: 'W co gra ubierze każdego człowieka tej grupy: postawionego na mapie i tego, który przybędzie z posiłkami.',
     random: 'Gra losuje część odcieni osobno dla każdej osoby, więc ludzie grupy mogą się trochę różnić.',
     gameFamily: 'Domyślnie',
     game: 'Jak wybierze gra',

@@ -134,8 +134,8 @@ export type SpawnCommand =
       /** The map's `[misc_humannames]` name for this settler, as a string id in the map's own table;
        *  omit for a settler the map left unnamed. */
       readonly nameStringId?: number;
-      /** The map's `[misc_humangraphics]` recipes for this settler, stamped as a `ScriptedLook`; omit
-       *  (or leave empty) for a settler the map gave no look. */
+      /** The recipes of the people group the map places or spawns this settler in, stamped as a
+       *  `ScriptedLook`; omit (or leave empty) for a settler the map gave no look. */
       readonly paletteRecipes?: readonly string[];
       /** How large the settler draws, in percent of its look's size (stamps a `VisualScale`); omit for full
        *  size. An imported payload holds it to the placed bounds (`PLACED_SCALE_MIN_PCT`..`MAX_PCT`). */

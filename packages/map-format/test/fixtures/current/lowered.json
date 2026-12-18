@@ -661,6 +661,7 @@
                   "kind": "createCreatures",
                   "missionId": 200,
                   "once": true,
+                  "palettes": ["cloak_grey", "cloak_red"],
                   "priority": 1,
                   "tribe": 2,
                   "weaponGood": 7,
@@ -832,6 +833,7 @@
                     "ref": "name"
                   },
                   "opcode": "SetHuman",
+                  "palettes": ["cloak_grey", "cloak_red"],
                   "player": 0,
                   "point": {
                     "hx": 4,

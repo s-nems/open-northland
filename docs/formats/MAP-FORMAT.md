@@ -577,7 +577,7 @@ source keep the place's own node in their parameters, and `at` lists each place 
 | `id` | `gp<n>`, `gv<n>`, `gb<n>` or `ga<n>` by `kind`, each kind numbering apart as the game does: `n` is the game's mission object id, which the game also gives at run time (`personCount`, `groupPeopleInArea`, `regroupVehicles`). `n` is never 0, which rule fields say as an untagged group or `'none'`, nor 12345, which a count's `'keep'` lowers to |
 | `kind` | `'people' \| 'vehicles' \| 'buildings' \| 'animals'`; a unit joins only a group of its kind |
 | `name` | `people` only: carried by the group's first placed person |
-| `palettes` | `people` only: `randompalette.ini` recipes laid on every placed member |
+| `palettes` | `people` only: `randompalette.ini` recipes laid on every member, placed or put in it by a `spawnPeople` line or task |
 | `trades` | `buildings` only: `{ give: Goods, take: Goods }[]`, agreements its houses offer |
 | `perSeat` | `true`: each seat has one such group ("Rules for each seat") |
 
@@ -1455,7 +1455,8 @@ The loader validates, then lowers the main map or one sub-map: terrain to `Terra
    people and a monster lower `pinned` (`packages/data/src/own-people.ts`; [MISSIONS.md](MISSIONS.md)
    "Seats played as another civilization"). A vehicle that names no tribe gets its seat's. A line's
    `figure` or `identity` lowers the same way; a ban, a paper and a line that permits, discovers or asks
-   of a profession name the profession's job, never a weapon class.
+   of a profession name the profession's job, never a weapon class. A `spawnPeople` line or task into a
+   group with `palettes` carries them as `palettes`.
 4. **Seats and tables**: slugs to type ids; colors to ids 0..23 (0..9 the original's codes); `name`,
    `shortName` to texts; relation flags to the game's rows; `wonByRule`, `lostByRule` to `wonByMission`, `lostByMission`; computer kinds
    to the game's, seconds to ticks, condition, signal and tribute ids to their slots. Absent flags

@@ -1036,7 +1036,7 @@ export const objects = {
   clothing: {
     section: 'Aussehen',
     title: 'Kleidung',
-    lead: 'Womit das Spiel jede auf die Karte gesetzte Person dieser Gruppe einkleidet.',
+    lead: 'Womit das Spiel jede Person dieser Gruppe einkleidet: die auf die Karte gesetzten und die, die als Verstärkung kommen.',
     random:
       'Das Spiel lost einige Farbtöne für jede Person einzeln aus, daher können sich die Leute einer Gruppe etwas unterscheiden.',
     gameFamily: 'Standard',

@@ -1027,7 +1027,7 @@ export const objects = {
   clothing: {
     section: 'Looks',
     title: 'Clothing',
-    lead: 'What the game dresses every person of this group placed on the map in.',
+    lead: 'What the game dresses every person of this group in: those placed on the map and those it gets as reinforcements.',
     random: 'The game picks some shades for each person, so the people of a group may differ a little.',
     gameFamily: 'Default',
     game: 'As the game picks',

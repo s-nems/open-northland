@@ -639,7 +639,21 @@ export function lowerGoal(scope: LineScope, line: ConditionLine, where: string):
 /** One action as the result the game runs. */
 export function lowerResult(scope: LineScope, line: ActionLine, where: string): MissionResult {
   const result = lowerLine(scope, RESULT_FIELDS, RESULT_PICKS, line, where);
-  return (pinsWhatItMakes(line) ? { ...result, [PINNED_PARAM]: true } : result) as MissionResult;
+  const pinned = pinsWhatItMakes(line) ? { ...result, [PINNED_PARAM]: true } : result;
+  return (
+    line.kind === 'spawnPeople' ? { ...pinned, ...dressedInto(scope, line.into) } : pinned
+  ) as MissionResult;
+}
+
+/** The look of the people group `into` names, which dresses each person a line or a task puts in it as
+ *  it dresses a placed member; nothing for no group or one with no `palettes`. */
+export function dressedInto(
+  scope: Pick<LineScope, 'groups'>,
+  into: string | null,
+): { readonly palettes?: string[] } {
+  const group = into === null ? undefined : scope.groups.get(into);
+  if (group?.kind !== 'people' || group.palettes === undefined || group.palettes.length === 0) return {};
+  return { palettes: [...group.palettes] };
 }
 
 /**

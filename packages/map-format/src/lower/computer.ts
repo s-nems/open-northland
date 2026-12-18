@@ -27,7 +27,7 @@ import {
   PATROL_DEFAULT_PAUSE_SECONDS,
 } from '../script/computer.js';
 import type { CASUALTY_TALLIES } from '../script/lines.js';
-import { type LineScope, placeOf } from './lines.js';
+import { dressedInto, type LineScope, placeOf } from './lines.js';
 import type { LoweringNames } from './names.js';
 import { filled, named } from './refusal.js';
 
@@ -274,6 +274,7 @@ function lowerTask(
           ? {}
           : { species: names.monster(played.species, `${where}.figure`) }),
         ...(figureMembership(task.figure) === 'pinned' ? { pinned: true } : {}),
+        ...dressedInto(scope, task.into),
         x: point.hx,
         y: point.hy,
         missionId:

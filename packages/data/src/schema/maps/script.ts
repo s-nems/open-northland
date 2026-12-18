@@ -446,6 +446,9 @@ export const MapAiTask = z.discriminatedUnion('kind', [
       /** Of the people its tribe names rather than of the seat's (`figureMembership`); a lowered task alone
        *  names it. */
       pinned: z.literal(true).optional(),
+      /** The `randompalette.ini` recipes of the people group the task puts what it makes in; a lowered
+       *  task alone names them. */
+      palettes: z.array(z.string()).optional(),
       x: mapPoint,
       y: mapPoint,
       missionId: z.number().int(),

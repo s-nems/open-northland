@@ -74,6 +74,10 @@ const PLAY_CHANGES: Readonly<
       change: 'A showPage line lowers with its seat, every seat where the line names none',
       lowered: 'b4b397d8edc75a095ac60f43c0b2d3c267520f335dfb89859eef49a18e67c947',
     },
+    {
+      change: 'People a line or a computer task puts in a group wear its look',
+      lowered: 'aae1b8eea52e8f32e9c6fad67640f310c0a9efedef3ba0eecb3cdbd1a94cc70e',
+    },
   ],
 };
 

@@ -950,7 +950,7 @@ export const objects = {
   clothing: {
     section: '外观',
     title: '服饰',
-    lead: '游戏为放在地图上的这个群组的每个人穿上的服饰。',
+    lead: '游戏为这个群组的每个人穿上的服饰：放在地图上的人和作为增援到来的人。',
     random: '游戏会为每个人单独随机选取部分色调，因此同一群组的人可能略有不同。',
     gameFamily: '默认',
     game: '由游戏决定',

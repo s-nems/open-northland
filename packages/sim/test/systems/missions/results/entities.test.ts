@@ -21,6 +21,7 @@ import {
   Position,
   Residence,
   Rider,
+  ScriptedLook,
   Settler,
   Signpost,
   Stance,
@@ -140,6 +141,16 @@ describe('the spawn results', () => {
     const sim = firingSim([{ ...SET_HUMAN, opcode: 'SetHumanX', amount: 5 }]);
     sim.run(LOAD_PASS);
     expect(missionObjects(sim.world, 77)).toHaveLength(5);
+  });
+
+  it('dresses every person a line makes in the look of the group it puts them in', () => {
+    const palettes = ['ghost'];
+    const sim = firingSim([{ ...SET_HUMAN, opcode: 'SetHumanX', amount: 2, palettes }]);
+    sim.run(LOAD_PASS);
+    expect(missionObjects(sim.world, 77).map((e) => sim.world.get(e, ScriptedLook))).toEqual([
+      { recipes: palettes },
+      { recipes: palettes },
+    ]);
   });
 
   it('places one animal per SetAnimal, and the wild slot leaves it ownerless', () => {

@@ -214,7 +214,7 @@ const Group = z.discriminatedUnion('kind', [
     label: Label.optional(),
     /** The first placed person of the group carries it. */
     name: TextId.optional(),
-    /** `randompalette.ini` recipes laid on every placed member. */
+    /** `randompalette.ini` recipes laid on every member, placed or put in it by a `spawnPeople` line or task. */
     palettes: someOf(ContentName),
     perSeat,
   }),

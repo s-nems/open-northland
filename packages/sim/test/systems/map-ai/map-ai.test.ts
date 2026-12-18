@@ -23,6 +23,7 @@ import {
   Person,
   Position,
   recordHumanDeath,
+  ScriptedLook,
   Settler,
   Stance,
   setAiExternalFlag,
@@ -228,6 +229,7 @@ describe('ai program - CreateCreatures', () => {
             x: SPAWN.x + 10,
             y: SPAWN.y,
             missionId: 7,
+            palettes: ['ghost'],
             count: 1,
             once: true,
           },
@@ -237,8 +239,12 @@ describe('ai program - CreateCreatures', () => {
     const soldiers = (): number =>
       [...sim.world.query(Person, Owner)].filter((e) => sim.world.get(e, Owner).player === SEAT).length;
     sim.run(AI_HANDLER_ROUND_TICKS);
-    // The once-only task ran on the first turn; the flagged one waits for its flag.
+    // The once-only task ran on the first turn, dressing its soldier in his group's look; the flagged one
+    // waits for its flag.
     expect(soldiers()).toBe(1);
+    expect([...sim.world.query(ScriptedLook)].map((e) => sim.world.get(e, ScriptedLook))).toEqual([
+      { recipes: ['ghost'] },
+    ]);
     setAiExternalFlag(sim.world, SEAT, FLAG, true);
     sim.run(AI_HANDLER_ROUND_TICKS);
     expect(soldiers()).toBe(3);

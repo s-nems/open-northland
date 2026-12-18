@@ -65,7 +65,7 @@ export function emptyGroup(script: ScriptDocument, id: GroupId): ScriptEdit {
 }
 
 /**
- * The script with people group `id` dressing every member the map places in it in the recipes
+ * The script with people group `id` dressing every member the map places or spawns in it in the recipes
  * `palettes`, laid in order over the look the game gives each; none leaves the game's own look. A group
  * of another kind, or one that already wears exactly these, is left as it is.
  */

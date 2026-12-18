@@ -41,10 +41,9 @@ export function nameHuman(world: World, e: Entity, stringId: number): void {
 }
 
 /**
- * The palette recipes a map's `[misc_humangraphics]` rows laid over one human at build, lower-cased
+ * The palette recipes of the people group one human was placed or spawned in, lower-cased
  * `randompalette.ini` names in file order. The sim never reads them; the app composes them into the
- * human's palettes. Original behavior: the rows apply once, at map load, to every human then carrying
- * the row's mission object id, so a human a script spawns later with that id keeps its own look.
+ * human's palettes.
  */
 export const ScriptedLook = defineComponent<{ recipes: string[] }>('ScriptedLook', 'settlers');
 

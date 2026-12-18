@@ -163,6 +163,7 @@ function runOnce(
           ...(def.stage === undefined ? {} : { stage: def.stage }),
           ...(def.female === true ? { female: true } : {}),
           ...(def.hero === undefined ? {} : { hero: def.hero }),
+          ...(def.palettes === undefined ? {} : { paletteRecipes: def.palettes }),
         });
       }
       return def.once;
