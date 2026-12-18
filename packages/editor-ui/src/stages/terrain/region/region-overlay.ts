@@ -29,6 +29,7 @@ import {
   UNTINTED,
   WARM_LABEL_BACK,
 } from '../../../layers/map-label.js';
+import { UNDRAWN_TRIANGLE } from './region-colours.js';
 
 /** What the region tool shows on the map: the selected cells with a word beside them, and the ghost
  *  of the clipboard where a click would put it, with what the click does or why it does nothing. */
@@ -240,6 +241,7 @@ export function createRegionOverlay(cells: CellGrid): RegionOverlay {
         for (const [slot, triangle] of (['a', 'b'] as const).entries()) {
           const corners = TRIANGLE_CORNERS[triangle].map(([du, dv]) => [u + du, v + dv] as const);
           if (corners.some(([cu, cv]) => vertexIndexAt(region, cu, cv) < 0)) continue;
+          if (colours[at * TRIANGLES + slot] === UNDRAWN_TRIANGLE) continue;
           const texel = slots.get(colours[at * TRIANGLES + slot] ?? 0) ?? TEXEL_CENTRE;
           for (const [cu, cv] of corners) {
             positions.push(...corner(cu, cv));

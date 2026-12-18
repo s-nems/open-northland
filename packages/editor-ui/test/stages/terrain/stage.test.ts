@@ -1250,6 +1250,35 @@ describe('the Terrain stage', () => {
     await vi.waitFor(async () => expect(await fragments.list()).toMatchObject([{ name: 'Staw' }]));
   });
 
+  it('pastes „Bez tła” only what stands out of the ground round a copy, and the map keeps its own there', async () => {
+    const { key, pointer, click, terrain, seen } = await stage();
+    key('s');
+    // The pond at (9, 9) with a cell of meadow round it: the meadow is its background.
+    pointer('pointerdown', 8, 8);
+    pointer('pointermove', 10, 10);
+    pointer('pointerup', 10, 10, { buttons: 0 });
+    key('c', { ctrlKey: true });
+    const [water, house] = ['water shallow', 'house all'].map((name) =>
+      terrain.names.materials.indexOf(name),
+    );
+    const bare = document.querySelector<HTMLElement>('[data-key="region.withoutBackground"]');
+    bare?.click();
+    key('v', { ctrlKey: true });
+    // The pond lands beside the house ground at (10, 2), its meadow on it.
+    const ponds = (): number => terrain.lanes.materials.filter((material) => material === water).length;
+    pointer('pointermove', 9, 2, { buttons: 0 });
+    click(9, 2);
+    expect(ponds()).toBe(2);
+    expect(terrain.lanes.materials[2 * WIDTH + 10]).toBe(house);
+    // With the background the same paste lays its meadow over the house ground.
+    bare?.click();
+    pointer('pointermove', 9, 2, { buttons: 0 });
+    click(9, 2);
+    expect(ponds()).toBe(2);
+    expect(terrain.lanes.materials[2 * WIDTH + 10]).not.toBe(house);
+    expect(seen.said).toEqual([]);
+  });
+
   it('selects the whole map with Ctrl + A under „Zaznacz”, which F frames as its nodes', async () => {
     const { view, key, seen } = await stage();
     key('s');

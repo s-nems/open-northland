@@ -48,6 +48,7 @@ export {
   UNRECOGNISED,
 } from './picture-plan.js';
 export { pictureMap, pictureRelief } from './picture-relief.js';
+export { type RegionBackground, regionBackground, withoutBackground } from './region/background.js';
 export {
   type ClipboardEntry,
   copiedEntry,

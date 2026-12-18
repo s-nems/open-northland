@@ -49,6 +49,7 @@ export {
 export {
   COLUMN_STEP,
   cellsBetween,
+  edgeEnds,
   emptyRegionLanes,
   fitsSomewhere,
   forEachRegionNode,

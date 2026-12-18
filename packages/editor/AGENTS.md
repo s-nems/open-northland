@@ -93,6 +93,9 @@ copy here.
 - A resize moves everything the documents place on cells or nodes; a new placed field joins it
   (`terrain/resize/`).
 - A region edit is refused when anything changed since it was planned; pasted units get fresh ids.
+- „Bez tła” of a paste leaves a region's background off the map with what stands on it
+  (`regionBackground`: the ground of its border as far as it reaches in), and lifts the rest by how far
+  the map stands above that background where it lands. A move carries all it lifted.
 - A saved fragment is a map of its region's cells alone, which the editor document's `fragment` names
   (`terrain/region/fragment.ts`): only a paste writes it and only a copy reads it, so it carries what a
   paste carries and the rule lays the overlays along its border where it lands.

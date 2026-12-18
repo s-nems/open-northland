@@ -361,6 +361,10 @@ export const terrain = {
     quarterTurn: 'Obróć o 90°',
     quarterTurnTip: 'Ćwierć obrotu. Siatka mapy nie jest kwadratowa, więc kształt wyjdzie rozciągnięty',
     copied: 'Skopiowano: {columns} x {rows} pól, {layout}.',
+    withoutBackground: 'Bez tła',
+    withoutBackgroundTip:
+      'Wkleja sam fragment, bez podłoża, które go otacza: mapa zachowuje tam swoje podłoże, wysokości i obiekty, a fragment staje na wysokości miejsca, w które trafia. Dotyczy wklejania',
+    noBackground: 'ten fragment ma jedno podłoże od brzegu do brzegu, więc wkleja się cały',
     copiedFragment: 'Fragment „{name}”: {columns} x {rows} pól, {layout}.',
     fragments: {
       title: 'Zapisane fragmenty',

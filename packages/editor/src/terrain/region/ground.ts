@@ -21,12 +21,15 @@ import {
   type RegionShape,
   regionNode,
   regionSteps,
+  regionVertex,
   stepsOfNode,
   type TerrainDictionary,
   type TerrainEdit,
+  TRIANGLE_CORNERS,
   vertexIndexAt,
 } from '../../model/index.js';
 import type { GroundRules } from '../ground-rules.js';
+import { cappedHeight } from '../height-stroke.js';
 import { terrainUpkeep } from '../terrain-upkeep.js';
 import { transitionBake } from '../transition-bake.js';
 import {
@@ -40,6 +43,7 @@ import {
   triangleKinds,
 } from '../transition-rule.js';
 import { triangleRankA, triangleRankB } from '../triangles.js';
+import { inBackground, type RegionBackground } from './background.js';
 
 /** What a region's writes leave for the settle: the triangles whose pattern they baked anew, the cells
  *  whose triangles touch a vertex they wrote, and the rule's answers before over the cells those can
@@ -119,7 +123,10 @@ export function clearRegionFish(
  * nodes, and with `objects` its landscape objects and shoals in place of the map's. A cell with both
  * triangles in the region is hand-picked when either came from a hand-picked cell. A triangle that
  * reaches past the region takes its new material's pattern where its material changed, as a stroke
- * bakes it. It writes no unit.
+ * bakes it. It writes no unit. With `background` it leaves the map as it is on the region's background
+ * vertices, the triangles between three of them and the nodes among them, and lifts what it writes by
+ * how far the map stands above the region's background there, so the region sits on the ground it
+ * lands on.
  */
 export function writeRegion(
   terrain: EditorTerrain,
@@ -128,6 +135,7 @@ export function writeRegion(
   region: Region,
   place: RegionPlace,
   objects: boolean,
+  background: RegionBackground | null = null,
 ): WrittenRegion {
   const { width, height, lanes, names } = terrain;
   const box = placedBox(region, place);
@@ -147,12 +155,20 @@ export function writeRegion(
   const cellOf = new Uint32Array(region.columns * region.rows);
   for (let row = 0; row < region.rows; row++) {
     for (let column = 0; column < region.columns; column++) {
-      const at = row * region.columns + column;
       const cell = placedCell(region, place, row, column);
-      const index = cell.row * width + cell.column;
-      cellOf[at] = index;
+      cellOf[row * region.columns + column] = cell.row * width + cell.column;
+    }
+  }
+  const lift = background === null ? 0 : backgroundLift(terrain, background, cellOf);
+  const skipped = (at: number): boolean => background?.vertices[at] === IN_SET;
+  for (let row = 0; row < region.rows; row++) {
+    for (let column = 0; column < region.columns; column++) {
+      const at = row * region.columns + column;
+      if (skipped(at)) continue;
+      const index = cellOf[at] ?? 0;
       put('materials', index, material(region.vertices.materials[at] ?? 0));
-      put('elevation', index, region.vertices.elevation[at] ?? 0);
+      const height = region.vertices.elevation[at] ?? 0;
+      put('elevation', index, lift === 0 ? height : cappedHeight(height, height + lift));
       put('tints', index, region.vertices.tints[at] ?? NEUTRAL_TINT);
       put('shade', index, region.vertices.shade[at] ?? 0);
       // A mirror parts a cell's triangles: either keeps its cell picked, so no hand pick is lost.
@@ -178,6 +194,7 @@ export function writeRegion(
       const mapRow = (index - mapColumn) / width;
       for (const triangle of ['a', 'b'] as const) {
         if (!interiorTriangle(region, row, column, triangle)) continue;
+        if (background !== null && cornersOf(region, row, column, triangle).every(skipped)) continue;
         const from = region[triangle];
         const into = lanesOf[triangle];
         let value: number;
@@ -225,14 +242,40 @@ export function writeRegion(
       rebaked.push({ column, row, triangle });
     }
   });
-  writeNodes(terrain, edit, region, place, objects);
-  if (objects) writeFish(terrain, edit, region, place);
+  writeNodes(terrain, edit, region, place, objects, background);
+  if (objects) writeFish(terrain, edit, region, place, background);
   return { rebaked, touched, reach, answers };
 }
 
-/** The region's shoals in place of the map's on its nodes at `place`; a shoal the map holds there
- *  already, on its node with its count, keeps its place in the list. */
-function writeFish(terrain: EditorTerrain, edit: TerrainEdit, region: Region, place: RegionPlace): void {
+/** The vertices of triangle `triangle` of the cell of `row` and `column`, a triangle inside the region. */
+function cornersOf(region: Region, row: number, column: number, triangle: 'a' | 'b'): number[] {
+  const [u, v] = regionVertex(region, row, column);
+  return TRIANGLE_CORNERS[triangle].map(([du, dv]) => vertexIndexAt(region, u + du, v + dv));
+}
+
+/** How far the map stands above the region's background where it lands: the mean height of the cells
+ *  under the background's vertices, less the background's own. */
+function backgroundLift(terrain: EditorTerrain, background: RegionBackground, cellOf: Uint32Array): number {
+  let heights = 0;
+  let count = 0;
+  for (const [at, cell] of cellOf.entries()) {
+    if (background.vertices[at] !== IN_SET) continue;
+    heights += terrain.lanes.elevation[cell] ?? 0;
+    count++;
+  }
+  return count === 0 ? 0 : Math.round(heights / count) - background.level;
+}
+
+/** The region's shoals in place of the map's on its nodes at `place`, those of `background` left as
+ *  they are; a shoal the map holds there already, on its node with its count, keeps its place in the
+ *  list. */
+function writeFish(
+  terrain: EditorTerrain,
+  edit: TerrainEdit,
+  region: Region,
+  place: RegionPlace,
+  background: RegionBackground | null,
+): void {
   const key = (hx: number, hy: number, count: number) => `${hx} ${hy} ${count}`;
   const wanted = new Map<string, number>();
   for (const shoal of region.fish) {
@@ -242,7 +285,10 @@ function writeFish(terrain: EditorTerrain, edit: TerrainEdit, region: Region, pl
   }
   for (let index = terrain.fish.length - 1; index >= 0; index--) {
     const shoal = terrain.fish[index];
-    if (shoal === undefined || !holdsNode(region, ...stepsOfNode(place, shoal.hx, shoal.hy))) continue;
+    if (shoal === undefined) continue;
+    const steps = stepsOfNode(place, shoal.hx, shoal.hy);
+    if (!holdsNode(region, ...steps)) continue;
+    if (background !== null && inBackground(region, background, ...steps)) continue;
     const at = key(shoal.hx, shoal.hy, shoal.count);
     const left = wanted.get(at) ?? 0;
     if (left > 0) wanted.set(at, left - 1);
@@ -259,13 +305,15 @@ function writeFish(terrain: EditorTerrain, edit: TerrainEdit, region: Region, pl
 }
 
 /** The road and its kinds, the roughness exceptions and, with `objects`, the landscape objects of
- *  `region` on the nodes it holds at `place`, in place of the map's there. */
+ *  `region` on the nodes it holds at `place`, in place of the map's there; none on a node of
+ *  `background`. */
 function writeNodes(
   terrain: EditorTerrain,
   edit: TerrainEdit,
   region: Region,
   place: RegionPlace,
   objects: boolean,
+  background: RegionBackground | null,
 ): void {
   const { lanes } = terrain;
   const kind = dictionaryOf(edit, 'objects', region.names.objects);
@@ -280,6 +328,7 @@ function writeNodes(
     if (lanes[lane][node] !== value) edit.set(lane, node, value);
   };
   forEachPlacedNode(terrain, region, place, (node, u, v) => {
+    if (background !== null && inBackground(region, background, u, v)) return;
     const at = regionNode(region, u, v);
     put('roads', node, roads.has(at) ? IN_SET : OUT_OF_SET);
     const ofKind = roadKindAt.get(at);

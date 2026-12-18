@@ -351,6 +351,10 @@ export const terrain = {
     quarterTurn: '旋转 90°',
     quarterTurnTip: '旋转四分之一圈。地图网格不是正方形，所以形状会被拉伸',
     copied: '已复制：{columns} × {rows} 地块，{layout}。',
+    withoutBackground: '不带背景',
+    withoutBackgroundTip:
+      '只粘贴片段本身，不带周围的地面：地图在那里保留自己的地面、高度和物体，片段落在所到之处的高度上。仅对粘贴有效',
+    noBackground: '这个片段从边到边只有一种地面，所以会整块粘贴',
     copiedFragment: '片段“{name}”：{columns} × {rows} 地块，{layout}。',
     fragments: {
       title: '已保存的片段',

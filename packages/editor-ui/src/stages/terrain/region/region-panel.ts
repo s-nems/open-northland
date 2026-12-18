@@ -10,6 +10,8 @@ import type { RegionMode } from './region-tool.js';
 
 /** The key of „Razem z obiektami”, which finds the switch again. */
 const WITH_OBJECTS_KEY = 'region.withObjects';
+/** The key of „Bez tła”. */
+const WITHOUT_BACKGROUND_KEY = 'region.withoutBackground';
 
 export interface RegionPanelDeps {
   readonly words: EditorMessages['terrain'];
@@ -25,6 +27,8 @@ export interface RegionPanelDeps {
   readonly turn: (how: RegionTurn) => void;
   /** „Razem z obiektami” was switched. */
   readonly withObjects: (on: boolean) => void;
+  /** „Bez tła” was switched. */
+  readonly withoutBackground: (on: boolean) => void;
 }
 
 /** Where the tool stands, as its panel shows it. */
@@ -38,6 +42,9 @@ export interface RegionPanelState {
   /** What a turn lays out: the region a move carries, else the clipboard's. */
   readonly turning: ClipboardEntry | null;
   readonly withObjects: boolean;
+  readonly withoutBackground: boolean;
+  /** Whether what a paste would put down has a background to leave out; null with nothing to paste. */
+  readonly hasBackground: boolean | null;
 }
 
 /** The panel of „Zaznacz”: what it does now, its actions, the layout of the copy and „Razem z
@@ -87,8 +94,14 @@ export function createRegionPanel(deps: RegionPanelDeps): RegionPanel {
     WITH_OBJECTS_KEY,
     deps.withObjects,
   );
+  const background = switchRow(
+    words.withoutBackground,
+    formatMessage(deps.words.toolTip, { tip: words.withoutBackgroundTip, key: 'Enter' }),
+    WITHOUT_BACKGROUND_KEY,
+    deps.withoutBackground,
+  );
   const stays = noteLine(words.stays);
-  panel.append(state, actionRow, layoutLabel, turnRow, copied, objects.row, stays);
+  panel.append(state, actionRow, layoutLabel, turnRow, copied, objects.row, background.row, stays);
 
   const sizeOf = (box: CellBox) => ({
     columns: box.maxCol - box.minCol + 1,
@@ -129,7 +142,7 @@ export function createRegionPanel(deps: RegionPanelDeps): RegionPanel {
 
   return {
     element: panel,
-    show({ mode, box, selection, held, turning, withObjects }) {
+    show({ mode, box, selection, held, turning, withObjects, withoutBackground, hasBackground }) {
       write(
         state,
         mode === 'paste'
@@ -158,6 +171,8 @@ export function createRegionPanel(deps: RegionPanelDeps): RegionPanel {
       actions.paste.control.setAttribute('aria-pressed', String(mode === 'paste'));
       write(copied, held === null ? words.nothingCopied : copiedText(held));
       objects.control.update(withObjects, true);
+      background.control.update(withoutBackground, true);
+      background.hint(withoutBackground && hasBackground === false ? words.noBackground : null);
     },
   };
 }

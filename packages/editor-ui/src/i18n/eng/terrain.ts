@@ -360,6 +360,10 @@ export const terrain = {
     quarterTurn: 'Turn by 90°',
     quarterTurnTip: "A quarter turn. The map's grid is not square, so the shape comes out stretched",
     copied: 'Copied: {columns} x {rows} cells, {layout}.',
+    withoutBackground: 'Without background',
+    withoutBackgroundTip:
+      'Pastes the piece alone, without the ground round it: the map keeps its own ground, heights and objects there, and the piece stands at the height of the place it lands on. Applies to pasting',
+    noBackground: 'this region has one ground from edge to edge, so all of it is pasted',
     copiedFragment: 'Fragment “{name}”: {columns} x {rows} cells, {layout}.',
     fragments: {
       title: 'Saved fragments',

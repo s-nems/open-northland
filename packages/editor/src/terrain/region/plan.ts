@@ -27,6 +27,7 @@ import type { HeadquartersTest } from '../../players/starts.js';
 import { removalEffects, withoutUnits } from '../../players/unit-removal.js';
 import { groundWriteNames, namesFit } from '../dictionary-room.js';
 import type { GroundRules } from '../ground-rules.js';
+import { inBackground, type RegionBackground, withoutBackground } from './background.js';
 import { clearRegionFish, clearRegionObjects, settleRegion, writeRegion } from './ground.js';
 
 type Unit = ScriptDocument['units'][number];
@@ -44,6 +45,9 @@ export interface RegionRequest {
   readonly from: CellBox | null;
   readonly to: RegionPlace | null;
   readonly objects: boolean;
+  /** „Bez tła” of a paste: the region's background (`regionBackground`), which stays off the map with
+   *  what stands on it, so the map keeps its own ground, objects and units there. */
+  readonly background?: RegionBackground;
 }
 
 /** Why a region edit changes nothing: the region does not fit on the map; the map would hold more
@@ -173,20 +177,33 @@ export function planRegionEdit(
 ): RegionEdit | { readonly refused: RegionRefusal } {
   const { from, to, objects } = request;
   const { terrain, script } = scopeOf(model, subMap);
-  const landing = landedRegion(request.region, new Set(script.seats.map((entry) => entry.seat)));
+  // Only a paste leaves a background out: a move carries all it lifted.
+  const background = from === null ? (request.background ?? null) : null;
+  const landing = landedRegion(
+    background === null ? request.region : withoutBackground(request.region, background),
+    new Set(script.seats.map((entry) => entry.seat)),
+  );
   const { region } = landing;
+  /** Whether the region takes the map's node at its steps `(u, v)` at `to`. */
+  const lands = (u: number, v: number): boolean =>
+    holdsNode(region, u, v) && (background === null || !inBackground(region, background, u, v));
   if (to !== null && !placeFits(region, to, terrain)) return { refused: 'offMap' };
   if (to !== null && !regionNamesFit(terrain, region, rules)) return { refused: 'names' };
   const carried = new Set<string>(region.units.map(({ unit }) => unit.id));
   const moving = from !== null && to !== null;
   const source = from === null ? null : { shape: shapeOfCells(from), place: placeOfCells(from) };
   // Units leave where the region lands, or where a cut takes it from; a move's own units go along.
-  const leaving = to === null ? source : { shape: region, place: to };
+  const leaves =
+    to === null
+      ? source === null
+        ? null
+        : (hx: number, hy: number) => holdsNode(source.shape, ...stepsOfNode(source.place, hx, hy))
+      : (hx: number, hy: number) => lands(...stepsOfNode(to, hx, hy));
   const removed = new Set<string>();
-  if (objects && leaving !== null) {
+  if (objects && leaves !== null) {
     for (const unit of script.units) {
       if (moving && carried.has(unit.id)) continue;
-      if (holdsNode(leaving.shape, ...stepsOfNode(leaving.place, unit.hx, unit.hy))) removed.add(unit.id);
+      if (leaves(unit.hx, unit.hy)) removed.add(unit.id);
     }
   }
   let next = script;
@@ -224,7 +241,9 @@ export function planRegionEdit(
   if (next.families.length > MAX_LONG_LIST_ENTRIES) return { refused: 'families' };
   if (objects && to !== null) {
     const gone = new Set([
-      ...shoalsAt(terrain, region, to),
+      ...terrain.fish.flatMap((shoal, index) =>
+        lands(...stepsOfNode(to, shoal.hx, shoal.hy)) ? [index] : [],
+      ),
       ...(source === null ? [] : shoalsAt(terrain, source.shape, source.place)),
     ]);
     if (terrain.fish.length - gone.size + region.fish.length > MAX_FISH_SWARMS) return { refused: 'shoals' };
@@ -241,8 +260,10 @@ export function planRegionEdit(
       if (before === undefined || !removed.has(before.id)) return [];
       return [{ seat, next: headquartersOf(next.units, seat, isHeadquarters) ?? null }];
     });
+  const { background: _, ...asked } = request;
   return {
-    ...request,
+    ...asked,
+    ...(background === null ? {} : { background }),
     region,
     subMap,
     generation: model.generation,
@@ -302,7 +323,7 @@ export function commitRegionEdit(
         }
         return edit.to === null
           ? null
-          : writeRegion(terrain, writes, rules, edit.region, edit.to, edit.objects);
+          : writeRegion(terrain, writes, rules, edit.region, edit.to, edit.objects, edit.background);
       });
       const change = writes.finish(named);
       if (change !== null) written.push(change);

@@ -16,6 +16,7 @@ import {
   copyRegion,
   type GroundRules,
   planRegionEdit,
+  type RegionBackground,
   type RegionClipboard,
   type RegionEdit,
   type RegionRefusal,
@@ -41,7 +42,7 @@ import type { GroundSwatch } from '../../../view/ground-swatches.js';
 import type { FillChoices } from './fill-forms.js';
 import { createFragmentShelf, type FragmentShelfDeps } from './fragment-shelf.js';
 import { listenRegionKeys } from './keys.js';
-import { regionColours } from './region-colours.js';
+import { createBareRegions, regionColours } from './region-colours.js';
 import { createRegionFills } from './region-fills.js';
 import type { RegionOverlayView } from './region-overlay.js';
 import { createRegionPanel } from './region-panel.js';
@@ -133,11 +134,14 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
   let refused: { readonly at: string; readonly text: string } | null = null;
   let asking = false;
   let withObjects = true;
+  /** „Bez tła”: a paste leaves the region's background off the map. */
+  let bareGround = false;
   let committing = false;
   let swatches: ReadonlyMap<string, GroundSwatch> = new Map();
   void deps.swatches.then((read) => {
     swatches = read;
     colours = new WeakMap();
+    bare.recolour();
     draw();
   });
   let colours = new WeakMap<Region, Uint32Array>();
@@ -156,6 +160,11 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     turn: (how) => turn(how),
     withObjects: (next) => {
       withObjects = next;
+      update();
+      draw();
+    },
+    withoutBackground: (next) => {
+      bareGround = next;
       update();
       draw();
     },
@@ -244,6 +253,8 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
       held,
       turning: mode === 'move' ? moving : held,
       withObjects,
+      withoutBackground: bareGround,
+      hasBackground: held === null ? null : bare.backgroundOf(held.region) !== null,
     });
     fills.update();
     shelf.update();
@@ -258,6 +269,10 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     colours.set(region, out);
     return out;
   };
+  const bare = createBareRegions(coloursOf);
+  /** The background a paste leaves out as the switch stands: none for a move, which carries all. */
+  const leftOut = (region: Region): RegionBackground | null =>
+    mode === 'paste' && bareGround ? bare.backgroundOf(region) : null;
   const placeKey = (place: { readonly u: number; readonly v: number }) => `${place.u} ${place.v}`;
   const draw = (): void => {
     if (!shown) {
@@ -278,9 +293,13 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
                 : placeFits(held.region, place, terrain())
                   ? null
                   : offMapText(held.region);
+            const background = leftOut(held.region);
+            const drawn =
+              background === null
+                ? { region: held.region, colours: coloursOf(held.region) }
+                : bare.ghostOf(held.region, background);
             return {
-              region: held.region,
-              colours: coloursOf(held.region),
+              ...drawn,
               place,
               label:
                 refusal ??
@@ -447,7 +466,11 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
       return;
     }
     const from = mode === 'move' ? (moving?.from ?? null) : null;
-    run({ region: held.region, from, to, objects: withObjects }, from === null ? 'paste' : 'move');
+    const background = leftOut(held.region);
+    run(
+      { region: held.region, from, to, objects: withObjects, ...(background === null ? {} : { background }) },
+      from === null ? 'paste' : 'move',
+    );
   };
 
   const input = createSelectInput({

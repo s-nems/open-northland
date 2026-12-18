@@ -364,6 +364,10 @@ export const terrain = {
     quarterTurnTip:
       'Un quarto di giro. La griglia della mappa non è quadrata, quindi la forma risulta stirata',
     copied: 'Copiato: {columns} x {rows} caselle, {layout}.',
+    withoutBackground: 'Senza sfondo',
+    withoutBackgroundTip:
+      "Incolla solo il pezzo, senza il terreno che lo circonda: lì la mappa tiene il suo terreno, le sue altezze e i suoi oggetti, e il pezzo si posa all'altezza del punto in cui arriva. Vale per l'incolla",
+    noBackground: 'questo frammento ha un solo terreno da bordo a bordo, quindi si incolla intero',
     copiedFragment: 'Frammento «{name}»: {columns} x {rows} caselle, {layout}.',
     fragments: {
       title: 'Frammenti salvati',

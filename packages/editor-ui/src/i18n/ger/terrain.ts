@@ -365,6 +365,10 @@ export const terrain = {
     quarterTurnTip:
       'Eine Vierteldrehung. Das Raster der Karte ist nicht quadratisch, daher wird die Form gestreckt',
     copied: 'Kopiert: {columns} x {rows} Felder, {layout}.',
+    withoutBackground: 'Ohne Hintergrund',
+    withoutBackgroundTip:
+      'Fügt nur das Stück ein, ohne den Boden darum: Die Karte behält dort ihren Boden, ihre Höhen und Objekte, und das Stück steht auf der Höhe der Stelle, an der es landet. Gilt für das Einfügen',
+    noBackground: 'dieser Ausschnitt hat von Rand zu Rand einen Boden, also wird er ganz eingefügt',
     copiedFragment: 'Ausschnitt „{name}“: {columns} x {rows} Felder, {layout}.',
     fragments: {
       title: 'Gespeicherte Ausschnitte',
