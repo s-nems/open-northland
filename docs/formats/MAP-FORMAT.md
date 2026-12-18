@@ -1476,7 +1476,8 @@ The loader checks in this order and stops at the first refusing stage (`validate
   never throws.
 
 Warnings never stop a load. The validator's (`<document>.<camelCase>`): `script.unlistedSeat`,
-`script.placeOffMap`, `script.repeatWithoutTime`, `script.randomCountPastRules`, `script.victoryOffMultiplayer`,
+`script.placeOffMap`, `script.repeatWithoutTime`, `script.seatRunsAlike`, `script.randomCountPastRules`,
+`script.victoryOffMultiplayer`,
 `texts.missingMainLanguage`, `meta.missingMainLanguage`, `meta.unreferencedAsset`,
 `terrain.unknownMaterial`, `terrain.unknownPattern`, `terrain.unknownTransition`,
 `terrain.unknownObjectType`, `terrain.chestWithoutContents`, `script.chestWithoutContents`. Warnings and the editor's own checks (`packages/editor/src/check/ids.ts`)

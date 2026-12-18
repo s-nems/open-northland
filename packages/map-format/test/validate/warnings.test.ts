@@ -37,6 +37,21 @@ describe('map warnings', () => {
     ]);
   });
 
+  it('warns of a rule for several seats whose runs do the same', () => {
+    const pays = (seat: unknown) => ({ kind: 'seatDefeated', seat });
+    const rules = [
+      rule('r1', [pays(0)], [{ kind: 'switchOnRule', rule: 'r5' }], { seats: [0, 1] }),
+      rule('r2', [pays('thisSeat')], [{ kind: 'switchOnRule', rule: 'r5' }], { seats: [0, 1] }),
+      rule('r3', [pays(0)], [{ kind: 'switchOnRule', rule: 'r2' }], { seats: [0, 1] }),
+      rule('r4', [pays(0)], [{ kind: 'switchOnRule', rule: 'r5' }], { seats: [0] }),
+      rule('r5', [pays(0)], []),
+    ];
+    const alike = warningsOf(draft({ script: scriptWithRules(rules) })).filter((row) =>
+      row.startsWith('script.seatRunsAlike'),
+    );
+    expect(alike).toEqual(['script.seatRunsAlike @ script folders.0.rules.0.seats']);
+  });
+
   it('warns of a random switch asking for more rules than it lists, which switches every one on', () => {
     const draws = (count: number) => ({ kind: 'switchOnRandomRules', rules: ['r2', 'r3'], count });
     const rules = [

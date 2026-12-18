@@ -139,6 +139,11 @@ export const check = {
         few: '{count} reguły powtarzają się bez własnej przerwy, więc działają co kilka sekund, dopóki ich warunki są spełnione.',
         many: '{count} reguł powtarza się bez własnej przerwy, więc działają co kilka sekund, dopóki ich warunki są spełnione.',
       },
+      seatRunsAlike: {
+        one: '{count} reguła powtarza się dla kilku graczy, ale nie używa „ten gracz” ani niczego, co każdy gracz ma własne, więc zrobi to samo tyle razy, ilu ma graczy.',
+        few: '{count} reguły powtarzają się dla kilku graczy, ale nie używają „ten gracz” ani niczego, co każdy gracz ma własne, więc zrobią to samo tyle razy, ilu mają graczy.',
+        many: '{count} reguł powtarza się dla kilku graczy, ale nie używa „ten gracz” ani niczego, co każdy gracz ma własne, więc zrobią to samo tyle razy, ilu mają graczy.',
+      },
       randomCountPastRules: {
         one: '{count} skutek losuje więcej reguł, niż wymienia: włączy wszystkie wymienione, bez losowania.',
         few: '{count} skutki losują więcej reguł, niż wymieniają: włączą wszystkie wymienione, bez losowania.',

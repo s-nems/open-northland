@@ -287,6 +287,9 @@ export interface WarningParams {
   'script.placeOffMap': OfId;
   /** A repeating rule without a time condition. */
   'script.repeatWithoutTime': OfId;
+  /** A rule for several seats that names neither its own seat nor a thing each seat has one of, so
+   *  every run does the same. */
+  'script.seatRunsAlike': OfId;
   /** A `switchOnRandomRules` line asking for more rules than it lists, which switches every one on. */
   'script.randomCountPastRules': { readonly count: number; readonly rules: number };
   /** Goal table rows on a script that is not the main one of a map listed for multiplayer, which the

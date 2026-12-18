@@ -150,6 +150,11 @@ export const check = {
         few: '{count} Regeln wiederholen sich ohne eigene Pause und greifen daher alle paar Sekunden, solange ihre Bedingungen erfüllt sind.',
         many: '{count} Regeln wiederholen sich ohne eigene Pause und greifen daher alle paar Sekunden, solange ihre Bedingungen erfüllt sind.',
       },
+      seatRunsAlike: {
+        one: '{count} Regel wiederholt sich für mehrere Spieler, nutzt aber weder „dieser Spieler“ noch etwas, das jeder Spieler selbst hat, und tut daher für jeden Spieler dasselbe.',
+        few: '{count} Regeln wiederholen sich für mehrere Spieler, nutzen aber weder „dieser Spieler“ noch etwas, das jeder Spieler selbst hat, und tun daher für jeden Spieler dasselbe.',
+        many: '{count} Regeln wiederholen sich für mehrere Spieler, nutzen aber weder „dieser Spieler“ noch etwas, das jeder Spieler selbst hat, und tun daher für jeden Spieler dasselbe.',
+      },
       randomCountPastRules: {
         one: '{count} Aktion lost mehr Regeln aus, als sie aufzählt: Sie schaltet alle aufgezählten ein, ohne Auslosung.',
         few: '{count} Aktionen losen mehr Regeln aus, als sie aufzählen: Sie schalten alle aufgezählten ein, ohne Auslosung.',

@@ -4,6 +4,7 @@ import { listedForMultiplayer } from '../meta.js';
 import { computerSeats } from '../script/computer.js';
 import type { ScriptDocument } from '../script/document.js';
 import { holdsTime, SEAT_VALUES, storedIn } from '../script/lines.js';
+import { THIS_SEAT } from '../script/seats.js';
 import type { DecodedTerrain } from '../terrain/decoded.js';
 import { type ContentNameIndex, LAID_OBJECT } from './content.js';
 import {
@@ -167,11 +168,26 @@ function scriptWarnings(
     seat(['start', 'papers', row, 'seat'], paper.seat);
   for (const [row, ban] of script.start.bans.entries()) seat(['start', 'bans', row, 'seat'], ban.seat);
 
-  forEachRuleLine(script, ({ path, line, fields }) => {
+  // What tells one run of a rule for several seats from another: a thing each seat has one of, and
+  // a rule for each seat, which a run reads as its own seat's.
+  const own = new Set<string>();
+  for (const list of [script.places, script.groups, script.counters ?? [], script.tributes])
+    for (const thing of list) if ('perSeat' in thing && thing.perSeat === true) own.add(thing.id);
+  for (const { rules } of script.folders)
+    for (const rule of rules) if (rule.seats !== undefined) own.add(rule.id);
+  const namesOwn = (value: unknown): boolean =>
+    value === THIS_SEAT ||
+    (typeof value === 'string' && own.has(value)) ||
+    (Array.isArray(value) && value.some((held) => typeof held === 'string' && own.has(held)));
+  /** The rules for each seat with a line that differs by seat, as folder and rule index. */
+  const differing = new Set<string>();
+
+  forEachRuleLine(script, ({ path, line, fields, players }) => {
     for (const field of fields) {
       const value = storedIn(line, field);
       const fieldPath = [...path, field.name];
       if (SEAT_VALUES.has(field.value)) seat(fieldPath, value);
+      if (players !== undefined && namesOwn(value)) differing.add(`${path[1]}/${path[3]}`);
     }
     if (line.kind === 'switchOnRandomRules' && line.count !== null && line.rules !== null) {
       const params = { count: line.count, rules: line.rules.length };
@@ -183,6 +199,18 @@ function scriptWarnings(
     for (const [ruleAt, rule] of folder.rules.entries()) {
       for (const [row, player] of (rule.seats ?? []).entries())
         seat(['folders', folderAt, 'rules', ruleAt, 'seats', row], player);
+      const alike =
+        (rule.seats?.length ?? 0) > 1 &&
+        rule.actions.length > 0 &&
+        !differing.has(`${folderAt}/${ruleAt}`) &&
+        rule.objectiveSeat !== THIS_SEAT &&
+        !namesOwn(rule.objectiveCounter);
+      if (alike)
+        warnings.push(
+          warning('script.seatRunsAlike', at, ['folders', folderAt, 'rules', ruleAt, 'seats'], {
+            id: rule.id,
+          }),
+        );
       if (rule.repeat !== true || holdsTime(rule.conditions)) continue;
       warnings.push(
         warning('script.repeatWithoutTime', at, ['folders', folderAt, 'rules', ruleAt], { id: rule.id }),

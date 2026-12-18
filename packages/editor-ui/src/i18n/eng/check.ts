@@ -141,6 +141,11 @@ export const check = {
         few: '{count} rules repeat with no pause of their own, so they act every few seconds while their conditions hold.',
         many: '{count} rules repeat with no pause of their own, so they act every few seconds while their conditions hold.',
       },
+      seatRunsAlike: {
+        one: '{count} rule repeats for several players but uses neither “this player” nor anything each player has their own, so it does the same thing once per player.',
+        few: '{count} rules repeat for several players but use neither “this player” nor anything each player has their own, so they do the same thing once per player.',
+        many: '{count} rules repeat for several players but use neither “this player” nor anything each player has their own, so they do the same thing once per player.',
+      },
       randomCountPastRules: {
         one: '{count} action draws more rules than it lists: it switches every listed rule on, without a draw.',
         few: '{count} actions draw more rules than they list: they switch every listed rule on, without a draw.',

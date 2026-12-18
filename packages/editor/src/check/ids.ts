@@ -65,6 +65,7 @@ export const CHECKS = {
   'rules.movedWithinArea': { severity: 'warning', reads: ['rules', 'units'] },
   'rules.travelOnMultiplayer': { severity: 'warning', reads: WHOLE_MAP },
   'rules.repeatWithoutPause': { severity: 'warning', reads: WHOLE_MAP },
+  'rules.seatRunsAlike': { severity: 'warning', reads: WHOLE_MAP },
   'rules.randomCountPastRules': { severity: 'warning', reads: WHOLE_MAP },
   'rules.placeOffMap': { severity: 'warning', reads: WHOLE_MAP },
   'rules.chestWithoutContents': { severity: 'warning', reads: WHOLE_MAP },

@@ -143,6 +143,11 @@ export const check = {
         few: '{count} regole si ripetono senza una pausa propria, quindi scattano ogni pochi secondi finché le loro condizioni valgono.',
         many: '{count} regole si ripetono senza una pausa propria, quindi scattano ogni pochi secondi finché le loro condizioni valgono.',
       },
+      seatRunsAlike: {
+        one: '{count} regola si ripete per più giocatori ma non usa né «questo giocatore» né qualcosa che ogni giocatore ha di proprio, quindi fa la stessa cosa una volta per giocatore.',
+        few: '{count} regole si ripetono per più giocatori ma non usano né «questo giocatore» né qualcosa che ogni giocatore ha di proprio, quindi fanno la stessa cosa una volta per giocatore.',
+        many: '{count} regole si ripetono per più giocatori ma non usano né «questo giocatore» né qualcosa che ogni giocatore ha di proprio, quindi fanno la stessa cosa una volta per giocatore.',
+      },
       randomCountPastRules: {
         one: '{count} azione estrae più regole di quante ne elenca: le attiva tutte, senza estrazione.',
         few: '{count} azioni estraggono più regole di quante ne elencano: le attivano tutte, senza estrazione.',
