@@ -398,6 +398,9 @@ export const terrain = {
       written: 'Datei {file} gespeichert.',
       full: 'Kein Platz mehr: Der Ausschnitt wurde nicht gespeichert.',
       failed: 'Der Ausschnitt konnte nicht gespeichert werden.',
+      removeFailed: 'Der Ausschnitt konnte nicht gelöscht werden.',
+      unreadName:
+        'Ein Ausschnitt, den eine neuere Spielversion gespeichert hat. Er bleibt gespeichert; diese Version kann ihn nicht einfügen.',
       fileFailed: 'Die Datei konnte nicht gespeichert werden.',
       unreadable: 'Diese Spielversion kann den Ausschnitt nicht lesen.',
       notFragment: 'Diese Datei enthält keinen gespeicherten Ausschnitt.',

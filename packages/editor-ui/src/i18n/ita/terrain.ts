@@ -396,6 +396,9 @@ export const terrain = {
       written: 'File {file} salvato.',
       full: 'Spazio esaurito: il frammento non è stato salvato.',
       failed: 'Non è stato possibile salvare il frammento.',
+      removeFailed: 'Non è stato possibile eliminare il frammento.',
+      unreadName:
+        'Un frammento salvato da una versione più recente del gioco. Resta salvato; questa versione non può incollarlo.',
       fileFailed: 'Non è stato possibile salvare il file.',
       unreadable: 'Questa versione del gioco non legge quel frammento.',
       notFragment: 'Quel file non contiene un frammento salvato.',

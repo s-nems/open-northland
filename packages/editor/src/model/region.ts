@@ -25,7 +25,7 @@ export interface RegionShape {
  *  a node is two steps across. */
 export const COLUMN_STEP = 4;
 export const ROW_STEP = 2;
-const ROW_SHIFT = 2;
+export const ROW_SHIFT = 2;
 const NODE_STEPS = 2;
 /** The middle of a slanted edge lies half a row shift across and half a row down from its upper end. */
 const HALF_SHIFT = ROW_SHIFT / 2;
@@ -181,6 +181,16 @@ const NODE_NEIGHBOURS: readonly (readonly [number, number])[] = [
   [HALF_SHIFT, -HALF_ROW],
   [-HALF_SHIFT, HALF_ROW],
   [HALF_SHIFT, HALF_ROW],
+];
+
+/** The steps from a vertex to each vertex it shares an edge with: along its row and on either slant. */
+export const VERTEX_NEIGHBOURS: readonly (readonly [number, number])[] = [
+  [-COLUMN_STEP, 0],
+  [COLUMN_STEP, 0],
+  [-ROW_SHIFT, -ROW_STEP],
+  [ROW_SHIFT, -ROW_STEP],
+  [-ROW_SHIFT, ROW_STEP],
+  [ROW_SHIFT, ROW_STEP],
 ];
 
 /** How many pieces the packed places `at` of the region make, a place next to another on the lattice

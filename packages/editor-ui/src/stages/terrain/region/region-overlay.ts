@@ -9,7 +9,13 @@ import {
   vertexIndexAt,
 } from '@open-northland/editor/model';
 import { TRIANGLES } from '@open-northland/editor/terrain';
-import { makeElevationField, TILE_HALF_H, TILE_HALF_W, type Viewport } from '@open-northland/render';
+import {
+  elevationLiftPerUnit,
+  makeElevationField,
+  TILE_HALF_H,
+  TILE_HALF_W,
+  type Viewport,
+} from '@open-northland/render';
 import { type CellBox, cellNode } from '@open-northland/render/data';
 import { BitmapText, Container, Graphics, Mesh, MeshGeometry, type Texture } from 'pixi.js';
 import { type CellGrid, groundPoint } from '../../../layers/cells.js';
@@ -39,6 +45,9 @@ export interface RegionOverlayView {
     readonly region: Region;
     /** Each triangle's colour, A and B of each vertex: 0xRRGGBB. */
     readonly colours: Uint32Array;
+    /** How far above its own heights the region lands, in height units: a paste „Bez tła” stands on
+     *  the ground it lands on. */
+    readonly raise: number;
     readonly place: RegionPlace;
     readonly label: string;
     readonly refused: boolean;
@@ -344,7 +353,7 @@ export function createRegionOverlay(cells: CellGrid): RegionOverlay {
     ghost.visible = shownGhost !== null;
     if (shownGhost === null) return;
     const { region, colours, place, refused } = shownGhost;
-    ghost.position.set(place.u * STEP_X, place.v * STEP_Y);
+    ghost.position.set(place.u * STEP_X, place.v * STEP_Y - shownGhost.raise * elevationLiftPerUnit());
     ghost.alpha = refused ? REFUSED_ALPHA : GHOST_ALPHA;
     if (mesh !== null) mesh.tint = refused ? REFUSED_TINT : UNTINTED;
     const needed = windowOf(region, place, 0);

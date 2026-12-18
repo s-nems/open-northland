@@ -1221,7 +1221,7 @@ describe('the Terrain stage', () => {
     name?.dispatchEvent(new Event('input'));
     document.querySelector<HTMLButtonElement>('dialog .on-button--primary')?.click();
     await vi.waitFor(() => expect(seen.said).toEqual(['Zapisano fragment „Staw”.']));
-    expect(await fragments.list()).toMatchObject([{ name: 'Staw', columns: 3, rows: 3 }]);
+    expect((await fragments.list()).entries).toMatchObject([{ name: 'Staw', columns: 3, rows: 3 }]);
 
     // The card pastes with nothing copied: the fragment goes to the clipboard and the ghost follows.
     const card = await vi.waitFor(() => {
@@ -1244,10 +1244,10 @@ describe('the Terrain stage', () => {
 
     shelfButton('Usuń')?.click();
     await vi.waitFor(() => expect(seen.said).toEqual(['Usunięto fragment „Staw”.']));
-    expect(await fragments.list()).toEqual([]);
+    expect((await fragments.list()).entries).toEqual([]);
     expect(seen.offered.map(({ label }) => label)).toEqual(['Cofnij']);
     seen.offered[0]?.run();
-    await vi.waitFor(async () => expect(await fragments.list()).toMatchObject([{ name: 'Staw' }]));
+    await vi.waitFor(async () => expect((await fragments.list()).entries).toMatchObject([{ name: 'Staw' }]));
   });
 
   it('pastes „Bez tła” only what stands out of the ground round a copy, and the map keeps its own there', async () => {

@@ -192,6 +192,7 @@ export {
   type CellBox,
   type CellTexture,
   type ElevationField,
+  elevationLiftPerUnit,
   makeBrightnessField,
   makeElevationField,
   patternSrcRect,

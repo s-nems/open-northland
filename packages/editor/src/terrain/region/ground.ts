@@ -21,6 +21,7 @@ import {
   type RegionShape,
   regionNode,
   regionSteps,
+  regionTriangleRank,
   regionVertex,
   stepsOfNode,
   type TerrainDictionary,
@@ -43,7 +44,7 @@ import {
   triangleKinds,
 } from '../transition-rule.js';
 import { triangleRankA, triangleRankB } from '../triangles.js';
-import { inBackground, type RegionBackground } from './background.js';
+import { backgroundLift, inBackground, type RegionBackground } from './background.js';
 
 /** What a region's writes leave for the settle: the triangles whose pattern they baked anew, the cells
  *  whose triangles touch a vertex they wrote, and the rule's answers before over the cells those can
@@ -159,7 +160,7 @@ export function writeRegion(
       cellOf[row * region.columns + column] = cell.row * width + cell.column;
     }
   }
-  const lift = background === null ? 0 : backgroundLift(terrain, background, cellOf);
+  const lift = background === null ? 0 : backgroundLift(terrain, region, place, background);
   const skipped = (at: number): boolean => background?.vertices[at] === IN_SET;
   for (let row = 0; row < region.rows; row++) {
     for (let column = 0; column < region.columns; column++) {
@@ -181,6 +182,7 @@ export function writeRegion(
   }
 
   const ranks = names.materials.map((name) => rules.rankOf(name));
+  const copiedRanks = region.names.materials.map((name) => rules.rankOf(name));
   const rebaked: { column: number; row: number; triangle: 'a' | 'b' }[] = [];
   const lanesOf = {
     a: { pattern: 'groundA', overlays: ['transitionsA1', 'transitionsA2'], rank: triangleRankA },
@@ -194,9 +196,24 @@ export function writeRegion(
       const mapRow = (index - mapColumn) / width;
       for (const triangle of ['a', 'b'] as const) {
         if (!interiorTriangle(region, row, column, triangle)) continue;
-        if (background !== null && cornersOf(region, row, column, triangle).every(skipped)) continue;
         const from = region[triangle];
         const into = lanesOf[triangle];
+        if (background !== null) {
+          const corners = cornersOf(region, row, column, triangle);
+          if (corners.every(skipped)) continue;
+          if (corners.some(skipped)) {
+            // A hand pick of the map's own cell would keep overlays laid for the ground it had.
+            if (skipped(at)) put('picks', index, OUT_OF_SET);
+            // Its background corners keep the map's ground: where that makes it another material than
+            // it was copied with, it bakes as a stroke bakes it, and the rule lays its overlays.
+            const rank = into.rank(lanes.materials, ranks, width, height, mapColumn, mapRow);
+            if (rank !== regionTriangleRank(region, copiedRanks, row, column, triangle)) {
+              put(into.pattern, index, edit.nameIndex('patterns', rules.patternAt(rank, mapColumn, mapRow)));
+              rebaked.push({ column: mapColumn, row: mapRow, triangle });
+              continue;
+            }
+          }
+        }
         let value: number;
         if (from.tiled[at] === IN_SET) {
           const rank = into.rank(lanes.materials, ranks, width, height, mapColumn, mapRow);
@@ -251,19 +268,6 @@ export function writeRegion(
 function cornersOf(region: Region, row: number, column: number, triangle: 'a' | 'b'): number[] {
   const [u, v] = regionVertex(region, row, column);
   return TRIANGLE_CORNERS[triangle].map(([du, dv]) => vertexIndexAt(region, u + du, v + dv));
-}
-
-/** How far the map stands above the region's background where it lands: the mean height of the cells
- *  under the background's vertices, less the background's own. */
-function backgroundLift(terrain: EditorTerrain, background: RegionBackground, cellOf: Uint32Array): number {
-  let heights = 0;
-  let count = 0;
-  for (const [at, cell] of cellOf.entries()) {
-    if (background.vertices[at] !== IN_SET) continue;
-    heights += terrain.lanes.elevation[cell] ?? 0;
-    count++;
-  }
-  return count === 0 ? 0 : Math.round(heights / count) - background.level;
 }
 
 /** The region's shoals in place of the map's on its nodes at `place`, those of `background` left as

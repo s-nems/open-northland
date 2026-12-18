@@ -2,6 +2,7 @@ import {
   COLUMN_STEP,
   interiorTriangle,
   type Region,
+  ROW_SHIFT,
   ROW_STEP,
   regionSteps,
 } from '@open-northland/editor/model';
@@ -26,7 +27,7 @@ const RGBA = 4;
  * what a small island does. Null for a region of a single row or column, which holds no triangle.
  */
 export function fragmentPixels(region: Region, colours: Uint32Array): ImageData | null {
-  const across = COLUMN_STEP * region.columns - ROW_STEP;
+  const across = COLUMN_STEP * region.columns - ROW_SHIFT;
   const down = ROW_STEP * (region.rows - 1);
   if (region.columns < 2 || down === 0) return null;
   const scale = Math.min(PICTURE_BOX.width / (across * STEP_PX.u), PICTURE_BOX.height / (down * STEP_PX.v));
@@ -46,7 +47,7 @@ export function fragmentPixels(region: Region, colours: Uint32Array): ImageData 
     const row = Math.min(region.rows - 2, Math.floor(v / ROW_STEP));
     /** How far down the band between two rows of vertices the pixel lies, 0 to 1. */
     const depth = v / ROW_STEP - row;
-    const shift = ((row + region.shift) & 1) * ROW_STEP;
+    const shift = ((row + region.shift) & 1) * ROW_SHIFT;
     for (let x = 0; x < width; x++) {
       const u = ((x + 0.5) / width) * across;
       // In vertex steps of this row: an A hangs from its vertex and widens going down, a B lies between two.

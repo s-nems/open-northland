@@ -68,6 +68,7 @@ export {
   type Region,
   type RegionPlace,
   type RegionShape,
+  ROW_SHIFT,
   ROW_STEP,
   regionNode,
   regionSteps,
@@ -76,6 +77,7 @@ export {
   shapeOfCells,
   stepsOfNode,
   TRIANGLE_CORNERS,
+  VERTEX_NEIGHBOURS,
   vertexIndexAt,
 } from './region.js';
 export { quarterTurnedRegion } from './region-turn.js';

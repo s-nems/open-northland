@@ -10,6 +10,7 @@ import {
 } from '@open-northland/editor/model';
 import type { HeadquartersTest } from '@open-northland/editor/players';
 import {
+  backgroundLift,
   type ClipboardEntry,
   commitRegionEdit,
   copiedEntry,
@@ -254,7 +255,8 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
       turning: mode === 'move' ? moving : held,
       withObjects,
       withoutBackground: bareGround,
-      hasBackground: held === null ? null : bare.backgroundOf(held.region) !== null,
+      // Found only while the switch is on: it costs a pass over the region.
+      hasBackground: held === null || !bareGround ? null : bare.backgroundOf(held.region) !== null,
     });
     fills.update();
     shelf.update();
@@ -300,6 +302,10 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
                 : bare.ghostOf(held.region, background);
             return {
               ...drawn,
+              raise:
+                background === null || refusal !== null
+                  ? 0
+                  : backgroundLift(terrain(), held.region, place, background),
               place,
               label:
                 refusal ??

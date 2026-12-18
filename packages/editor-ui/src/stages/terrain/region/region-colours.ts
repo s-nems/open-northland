@@ -1,4 +1,5 @@
 import {
+  IN_SET,
   interiorTriangle,
   type Region,
   regionTriangleRank,
@@ -57,7 +58,7 @@ function coloursWithoutBackground(
       for (const [slot, triangle] of (['a', 'b'] as const).entries()) {
         if (!interiorTriangle(region, row, column, triangle)) continue;
         const whole = TRIANGLE_CORNERS[triangle].every(
-          ([du, dv]) => background.vertices[vertexIndexAt(region, u + du, v + dv)] === 1,
+          ([du, dv]) => background.vertices[vertexIndexAt(region, u + du, v + dv)] === IN_SET,
         );
         if (whole) out[(row * region.columns + column) * TRIANGLES + slot] = UNDRAWN_TRIANGLE;
       }

@@ -382,6 +382,8 @@ export const terrain = {
       written: '已儲存檔案 {file}。',
       full: '空間不足：片段未儲存。',
       failed: '無法儲存片段。',
+      removeFailed: '無法刪除片段。',
+      unreadName: '由較新版本的遊戲儲存的片段。它仍然儲存著；此版本無法貼上它。',
       fileFailed: '無法儲存檔案。',
       unreadable: '此版本的遊戲無法讀取該片段。',
       notFragment: '該檔案不含已儲存的片段。',

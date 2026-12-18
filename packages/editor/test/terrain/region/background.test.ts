@@ -66,6 +66,38 @@ describe('the background of a region', () => {
     expect(background?.level).toBe(SEA_LEVEL);
   });
 
+  it('bakes the shore anew where the copy held patterns laid by hand and the map another ground', () => {
+    const source = sea();
+    const { lanes, names } = source.main.terrain;
+    // Every water triangle takes one pattern, as a map drawn by hand holds them: none is the rule's tile.
+    const byHand = source.editTerrain(null);
+    const water = byHand.nameIndex('patterns', 'block water shallow 00 00 00');
+    for (const lane of ['groundA', 'groundB'] as const) {
+      for (const [cell, pattern] of lanes[lane].entries())
+        if ((names.patterns[pattern] ?? '').includes('water')) byHand.set(lane, cell, water);
+    }
+    byHand.finish(STEP);
+    const region = copyRegion(source.main, COPIED, RULES);
+    const background = regionBackground(region);
+    if (background === null) throw new Error('the island has a background');
+    const target = mapOf(() => [MUD, MUD_LEVEL]);
+    // A cell of the map's own, picked by hand under the island's shore.
+    const picked = target.editTerrain(null);
+    picked.set('picks', (ISLAND.minRow - 1) * SIDE + ISLAND.minCol, 1);
+    picked.finish(STEP);
+    const edit = planRegionEdit(
+      target,
+      null,
+      { region, from: null, to: placeOfCells(COPIED), objects: true, background },
+      RULES,
+      () => false,
+    );
+    if ('refused' in edit) throw new Error(`refused: ${edit.refused}`);
+    commitRegionEdit(target, createHistory(), RULES, edit);
+    expect(misbaked(target.main.terrain, RULES, () => false)).toEqual([]);
+    expect(misruled(target.main.terrain, RULES, () => false)).toEqual([]);
+  });
+
   it('is none where one ground covers the region from edge to edge', () => {
     const region = copyRegion(sea().main, { minCol: 0, maxCol: 4, minRow: 0, maxRow: 4 }, RULES);
     expect(regionBackground(region)).toBeNull();

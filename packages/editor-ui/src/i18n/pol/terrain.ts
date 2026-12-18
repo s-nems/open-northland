@@ -393,6 +393,8 @@ export const terrain = {
       written: 'Zapisano plik {file}.',
       full: 'Brak miejsca: fragment nie został zapisany.',
       failed: 'Nie udało się zapisać fragmentu.',
+      removeFailed: 'Nie udało się usunąć fragmentu.',
+      unreadName: 'Fragment zapisany przez nowszą wersję gry. Zostaje zapisany; ta wersja go nie wklei.',
       fileFailed: 'Nie udało się zapisać pliku.',
       unreadable: 'Ta wersja gry nie odczyta tego fragmentu.',
       notFragment: 'Ten plik nie zawiera zapisanego fragmentu.',

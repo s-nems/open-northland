@@ -17,7 +17,13 @@ import {
   renamedFragmentZip,
   savedFragment,
 } from '../../../fragments/saved.js';
-import type { FragmentEntry, FragmentPut, FragmentStore, StoredFragment } from '../../../fragments/store.js';
+import type {
+  FragmentEntry,
+  FragmentList,
+  FragmentPut,
+  FragmentStore,
+  StoredFragment,
+} from '../../../fragments/store.js';
 import type { EditorMessages } from '../../../i18n/index.js';
 import { type Delivered, deliverMapFile } from '../../../map-file/deliver.js';
 import { openNameDialog } from '../../../rule-lines/name-dialog.js';
@@ -64,6 +70,7 @@ export interface FragmentShelf {
 }
 
 const PNG_TYPE = 'image/png';
+const NOTHING_STORED: FragmentList = { entries: [], unread: [] };
 
 export function createFragmentShelf(deps: FragmentShelfDeps): FragmentShelf {
   const words = deps.words.region.fragments;
@@ -138,7 +145,7 @@ export function createFragmentShelf(deps: FragmentShelfDeps): FragmentShelf {
     const tools = element('div', 'editor-fragment__tools');
     for (const [text, run] of [
       [words.rename, () => rename(entry)],
-      [words.toFile, () => void toFile(entry)],
+      [words.toFile, () => void writeFile(entry.id, entry.name)],
       [words.remove, () => void remove(entry)],
     ] as const) {
       const control = button('on-button editor-fragment__tool');
@@ -165,13 +172,24 @@ export function createFragmentShelf(deps: FragmentShelfDeps): FragmentShelf {
     for (const address of shownPictures) URL.revokeObjectURL(address);
     shownPictures = [];
   };
+  /** The card of a fragment whose record this build does not read: it stays stored, and its file can
+   *  still be taken out. */
+  const unreadCard = (id: string): HTMLElement => {
+    const card = element('div', 'editor-fragment');
+    const name = noteLine(words.unreadName);
+    const toFileButton = button('on-button editor-fragment__tool');
+    write(toFileButton, words.toFile);
+    toFileButton.addEventListener('click', () => void writeFile(id, words.unnamed));
+    card.append(name, toFileButton);
+    return card;
+  };
   /** Reads the store and draws its fragments anew; a store that cannot be read shows none. */
   const refresh = async (): Promise<void> => {
-    const entries = await store.list().catch(() => []);
+    const { entries, unread } = await store.list().catch(() => NOTHING_STORED);
     if (disposed) return;
     forgetPictures();
-    list.replaceChildren(...entries.map(cardOf));
-    empty.hidden = entries.length > 0;
+    list.replaceChildren(...entries.map(cardOf), ...unread.map(unreadCard));
+    empty.hidden = entries.length + unread.length > 0;
   };
 
   // ---------- the actions ----------
@@ -238,15 +256,16 @@ export function createFragmentShelf(deps: FragmentShelfDeps): FragmentShelf {
       })();
     });
   }
-  async function toFile(entry: FragmentEntry): Promise<void> {
-    const held = await store.read(entry.id).catch(() => null);
-    if (held === null) {
+  /** Hands the author the zip stored under `id` as a file named after `name`. */
+  async function writeFile(id: string, name: string): Promise<void> {
+    const zip = await store.zip(id).catch(() => null);
+    if (zip === null) {
       deps.say(words.unreadable);
       return;
     }
-    const stem = safeFileStem(entry.name);
+    const stem = safeFileStem(name);
     const file = formatMessage(words.fileName, { name: stem === '' ? words.unnamed : stem });
-    const delivered = await deliver(Uint8Array.from(held.zip), file);
+    const delivered = await deliver(Uint8Array.from(zip), file);
     if (delivered.kind === 'failed') deps.say(words.fileFailed);
     else if (delivered.kind === 'saved') deps.say(formatMessage(words.written, { file: delivered.name }));
   }
@@ -254,7 +273,7 @@ export function createFragmentShelf(deps: FragmentShelfDeps): FragmentShelf {
     // The whole fragment stays in hand, so „Cofnij” puts back the very files.
     const held = await store.read(entry.id).catch(() => null);
     if (!(await store.remove(entry.id))) {
-      deps.say(words.failed);
+      deps.say(words.removeFailed);
       return;
     }
     await refresh();
@@ -274,9 +293,10 @@ export function createFragmentShelf(deps: FragmentShelfDeps): FragmentShelf {
       deps.say(words.notFragment);
       return;
     }
-    const held = await store.list().catch(() => []);
-    // A fragment the list holds already comes in beside it, under an id of its own.
-    const id = held.some((entry) => entry.id === read.id) ? crypto.randomUUID() : read.id;
+    const held = await store.list().catch(() => NOTHING_STORED);
+    // A fragment the store holds already, read or not, comes in beside it under an id of its own.
+    const taken = held.unread.includes(read.id) || held.entries.some((entry) => entry.id === read.id);
+    const id = taken ? crypto.randomUUID() : read.id;
     const { region } = read;
     const entry: FragmentEntry = {
       id,

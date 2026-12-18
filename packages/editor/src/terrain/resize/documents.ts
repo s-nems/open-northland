@@ -159,7 +159,8 @@ function movedWeather(
 }
 
 /** The intended marks of the editor's document on the cells of the scope `subMap` at their moved
- *  cells; a mark on a cell the frame cuts off goes, and the count of those. */
+ *  cells, and the main map's saved fragment with them; a mark on a cell the frame cuts off goes, and
+ *  the count of those. */
 export function movedMarks(
   editor: EditorDocument,
   subMap: SubMapId | null,
@@ -179,5 +180,19 @@ export function movedMarks(
     }
     return [{ ...mark, target: { kind: 'cell' as const, cell: at } }];
   });
-  return { editor: changed ? { ...editor, intended } : editor, removed };
+  const marked = changed ? { ...editor, intended } : editor;
+  return { editor: subMap === null ? movedFragment(marked, from, frame) : marked, removed };
+}
+
+/** `editor` with the cells of a saved fragment where the frame moves them; a fragment the frame cuts
+ *  into is named no more, so the map is read as a map and never as other cells' fragment. */
+function movedFragment(editor: EditorDocument, from: CellSize, frame: ResizeFrame): EditorDocument {
+  const { fragment, ...rest } = editor;
+  if (fragment === undefined) return editor;
+  const cell = fragment.cell < from.width * from.height ? movedCell(fragment.cell, from, frame) : null;
+  if (cell === null) return rest;
+  const fits =
+    (cell % frame.width) + fragment.width <= frame.width &&
+    Math.floor(cell / frame.width) + fragment.height <= frame.height;
+  return fits ? { ...rest, fragment: { ...fragment, cell } } : rest;
 }

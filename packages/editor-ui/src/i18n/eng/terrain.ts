@@ -392,6 +392,9 @@ export const terrain = {
       written: 'Saved the file {file}.',
       full: 'Out of room: the fragment was not saved.',
       failed: 'The fragment could not be saved.',
+      removeFailed: 'The fragment could not be deleted.',
+      unreadName:
+        'A fragment saved by a newer version of the game. It stays stored; this version cannot paste it.',
       fileFailed: 'The file could not be saved.',
       unreadable: 'This version of the game cannot read that fragment.',
       notFragment: 'That file holds no saved fragment.',

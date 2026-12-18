@@ -1392,7 +1392,6 @@ build does not read as it came; room copies and the map catalogue do not. Editor
 | `ending.choice` | `'eliminate' \| 'goods' \| 'inhabitants' \| 'soldiers' \| 'timeLimit' \| 'ownRules'` („Jak kończy się gra”) |
 | `ending.folder` | the folder holding the ending's rules; absent when the choice writes none |
 | `intended` | at most 4,096 warnings marked „Tak ma być”: `{ check, subMap?, target }`, check id 1..64 characters; `target` a `map`, `seat`, `cell` (terrain cell index), `id` (1..64 characters) or `asset` |
-
 | `fragment` | optional; `{ cell, width, height }`: the map carries a saved fragment, `width` x `height` cells of the main map from the terrain cell index `cell`, its north-west one; nothing else of the map is the author's |
 
 A save that changes only this document keeps the map's revision.

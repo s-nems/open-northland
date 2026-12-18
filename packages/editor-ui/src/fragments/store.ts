@@ -24,6 +24,13 @@ export interface StoredFragment {
   readonly picture: Uint8Array | null;
 }
 
+/** What the store holds: the fragments this build reads, the newest made first, and the ids of those
+ *  it does not, which stay stored and can still be written to a file. */
+export interface FragmentList {
+  readonly entries: readonly FragmentEntry[];
+  readonly unread: readonly string[];
+}
+
 /** How a write ended: stored, refused for want of room, or failed otherwise. */
 export type FragmentPut = 'stored' | 'full' | 'failed';
 
@@ -32,12 +39,13 @@ export type FragmentPut = 'stored' | 'full' | 'failed';
  * author's own files: a record this build does not read stays stored with its files.
  */
 export interface FragmentStore {
-  /** The newest made first. */
-  list(): Promise<readonly FragmentEntry[]>;
+  list(): Promise<FragmentList>;
   /** Stores `fragment` under its id, in place of one held there. Never rejects. */
   put(fragment: StoredFragment): Promise<FragmentPut>;
   /** The whole of fragment `id`, null for an id the store holds nothing readable under. */
   read(id: string): Promise<StoredFragment | null>;
+  /** The zip stored under `id`, also of a fragment whose record this build does not read. */
+  zip(id: string): Promise<Uint8Array | null>;
   /** The picture of fragment `id` alone, which a list shows without reading a zip. */
   picture(id: string): Promise<Uint8Array | null>;
   remove(id: string): Promise<boolean>;
@@ -125,13 +133,19 @@ async function inFragments<T>(mode: IDBTransactionMode, run: (txn: IDBTransactio
 export function browserFragmentStore(): FragmentStore {
   return {
     async list() {
-      const request = await inFragments('readonly', (txn) => txn.objectStore(RECORDS).getAll());
-      return request.result
-        .flatMap((raw: unknown) => {
-          const entry = storedEntry(raw);
-          return entry === null ? [] : [entry];
-        })
-        .sort(newestFirst);
+      const [records, keys] = await inFragments('readonly', (txn) => [
+        txn.objectStore(RECORDS).getAll(),
+        txn.objectStore(RECORDS).getAllKeys(),
+      ]);
+      const entries: FragmentEntry[] = [];
+      const unread: string[] = [];
+      for (const [at, raw] of records.result.entries()) {
+        const entry = storedEntry(raw);
+        const key = keys.result[at];
+        if (entry !== null) entries.push(entry);
+        else if (typeof key === 'string') unread.push(key);
+      }
+      return { entries: entries.sort(newestFirst), unread };
     },
     async put({ entry, zip, picture }) {
       try {
@@ -157,6 +171,10 @@ export function browserFragmentStore(): FragmentStore {
       return entry === null || bytes === null
         ? null
         : { entry, zip: bytes, picture: bytesOf(picture.result) };
+    },
+    async zip(id) {
+      const request = await inFragments('readonly', (txn) => txn.objectStore(ZIPS).get(id));
+      return bytesOf(request.result);
     },
     async picture(id) {
       const request = await inFragments('readonly', (txn) => txn.objectStore(PICTURES).get(id));

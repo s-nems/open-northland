@@ -102,7 +102,8 @@ save rules. The root [`AGENTS.md`](../../AGENTS.md) applies. Paths below are rel
   `FRAGMENT_RECORD_STEPS`), the zip and the picture apart. No map names a fragment and a paste leaves no
   link to it.
 - The list reads records and pictures only; a zip is read when its card is pressed, against the running
-  content's names, an older map format lifted. A record or zip this build does not read stays stored.
+  content's names, an older map format lifted. A record this build does not read stays stored and
+  listed as such, its file still written out; a file loaded under an id the store holds takes a new one.
 - A card puts its region in the tab's clipboard and starts the paste of „Zaznacz”; nothing else pastes.
 - „Usuń” removes at once with „Cofnij” in the toast, which puts the very files back.
 
