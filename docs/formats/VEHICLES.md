@@ -799,6 +799,7 @@ these choices for the holes:
   recipe `good_HandCart` or `good_OxCart` (original behavior, unconfirmed against
   the running game), which the IR carries as `humanPalettes.cartRecipes`. A parked cart, or one whose trader walks outside to load, draws its
   own sprite, the ox cart with its all-brown `oxcart` palette; the trader or carrier outside walks as a
-  civilian with the unit it carries. Only the viking records author the figure; every tribe borrows them
-  (approximation: the original falls back along the job chain, not traced). The ox-less cart, ships and
+  civilian with the unit it carries. Each tribe drives on its own trader body and heads; a tribe whose
+  trader body draws no driving cycle shows the base tribe's whole figure (approximation: the original
+  falls back along the job chain, not traced). The ox-less cart, ships and
   the catapult always draw their own sprite.

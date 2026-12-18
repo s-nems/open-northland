@@ -107,7 +107,7 @@ const TABLE_FIELDS: {
 
 /** The look fields that draw layers or name further looks. */
 const LOOK_FIELDS: {
-  readonly [K in keyof SettlerCharacter]-?: 'layer' | 'layers' | 'looks' | 'look' | 'none';
+  readonly [K in keyof SettlerCharacter]-?: 'layer' | 'layers' | 'looks' | 'none';
 } = {
   paletteJobType: 'none',
   body: 'layer',
@@ -121,7 +121,6 @@ const LOOK_FIELDS: {
   binding: 'none',
   headBinding: 'none',
   glow: 'none',
-  cartDriver: 'look',
 };
 
 /** The bob refs of a landscape binding's fields. */
@@ -235,7 +234,6 @@ function settlerReach(sheet: SpriteSheet): KindReach {
       if (field === 'layer') union.layer(char.body, scale, glow);
       else if (field === 'layers') for (const head of char.heads ?? []) union.layer(head, scale, glow);
       else if (field === 'looks') for (const variant of char.variants ?? []) look(variant);
-      else if (field === 'look') look(char.cartDriver);
     }
   };
   const table = (looks: ByJobTable<SettlerCharacter> | undefined): void => {

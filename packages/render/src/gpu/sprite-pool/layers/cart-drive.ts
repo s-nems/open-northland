@@ -24,8 +24,8 @@ const looksByCharacter = new WeakMap<SettlerCharacter, Map<number, CartDriveLook
 
 /**
  * The figure `item` draws in its cart's place, or undefined when it draws the cart. A tribe whose trader
- * body authors no driving figure draws its look's {@link SettlerCharacter.cartDriver}, else the base
- * tribe's whole figure (approximation: the original falls back along its own job chain, not traced).
+ * body authors no driving figure draws the base tribe's whole figure (approximation: the original falls
+ * back along its own job chain, not traced).
  */
 export function cartDriveLook(sheet: SpriteSheet | undefined, item: DrawItem): CartDriveLook | undefined {
   const drive = sheet?.cartDrive;
@@ -39,7 +39,6 @@ export function cartDriveLook(sheet: SpriteSheet | undefined, item: DrawItem): C
   if (cartRecipe === undefined) return undefined;
   // The driver's own ref picks the look, as it does on foot.
   let character = humanCharacter(characters, driver.tribe, drive.lookJob, false, undefined, driver.ref);
-  if (character.binding.cartDrive?.[typeId] === undefined) character = character.cartDriver ?? character;
   if (character.binding.cartDrive?.[typeId] === undefined)
     character = humanCharacter(characters, undefined, drive.lookJob, false, undefined, driver.ref);
   const anim = character.binding.cartDrive?.[typeId];

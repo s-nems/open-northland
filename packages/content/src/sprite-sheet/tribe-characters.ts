@@ -5,7 +5,6 @@ import type {
   SettlerCharacter,
   SettlerStateBinding,
   SpriteAtlas,
-  SpriteFrameRef,
   SpriteLayer,
 } from '@open-northland/render';
 import { isFrankishHeroineSlot } from '../catalog/jobs.js';
@@ -22,7 +21,6 @@ import {
 import type { BobSeqRow, ContentIr } from '../ir/rows.js';
 import {
   ADULT_CHARACTER_BY_JOB,
-  borrowedGaitHeadAtlas,
   borrowedHeadAtlas,
   CHARACTER_SPEC_ENTRIES,
   type CharacterSpec,
@@ -118,46 +116,6 @@ function withBorrowedHeadClips(
     byStand.set(stand.start, borrowed);
     return borrowed;
   });
-}
-
-/** The block start and stride of a ×8 strip anim, or undefined for any other frame ref. */
-function strip(
-  ref: SpriteFrameRef | undefined,
-): { readonly start: number; readonly stride: number } | undefined {
-  return typeof ref === 'object' && 'stride' in ref ? { start: ref.start, stride: ref.stride } : undefined;
-}
-
-/**
- * The cart figure of a look whose body draws no driving gait of its own: `base`'s driving body under the
- * look's palettes and heads, each head in its own walk pose on the driver's neck. Original data: only the
- * viking body and head sets draw the trader with his cart; the other civilizations' sets end before those
- * frames. Approximation: the figure keeps the base tribe's body.
- */
-function cartDriverFor(
-  own: SettlerCharacter,
-  base: SettlerCharacter | undefined,
-  spec: CharacterSpec,
-): SettlerCharacter | undefined {
-  const baseDrives = base?.binding.cartDrive;
-  const walk = strip(own.binding.moving);
-  if (spec.cartDrive === undefined || own.binding.cartDrive !== undefined) return undefined;
-  if (base === undefined || baseDrives === undefined || own.heads === undefined || walk === undefined)
-    return undefined;
-  const donors = (base.heads ?? []).map((head) => head.atlas);
-  const gaits = Object.entries(spec.cartDrive).flatMap(([vehicleType, { headShifts }]) => {
-    const gait = strip(baseDrives[Number(vehicleType)]?.moving);
-    return gait === undefined ? [] : [{ ...gait, headShifts }];
-  });
-  return {
-    body: base.body,
-    ...(own.indexed === false ? { indexed: false } : {}),
-    ...(own.palette !== undefined ? { palette: own.palette } : {}),
-    heads: own.heads.map((layer) => {
-      const atlas = borrowedGaitHeadAtlas(layer.atlas, donors, gaits, walk);
-      return atlas === layer.atlas ? layer : { ...layer, atlas };
-    }),
-    binding: base.binding,
-  };
 }
 
 /** The idle-action clips this body's bob pool draws, other than its base wait: a human body's `wait`
@@ -341,16 +299,13 @@ export function tribeCharacters(
         headClips(seqByName, tribeSeqs.heads, inputs.sequences),
       );
       const heads = withBorrowedHeadClips(authoredHeads, layers.headsByStem, seqByName, binding.moving);
-      const character: SettlerCharacter = {
+      return {
         body: feetShiftedLayer(layers.body, spec.feetShiftY),
         ...(look.indexed ? { palette: look.palette } : { indexed: false }),
         ...(heads.length > 0 ? { heads } : {}),
         binding,
         ...(head !== undefined ? { headBinding: head } : {}),
       };
-      const baseLook = spec.gfxJobs[0] === undefined ? undefined : base?.byJob?.[spec.gfxJobs[0]];
-      const cartDriver = cartDriverFor(character, baseLook, spec);
-      return cartDriver !== undefined ? { ...character, cartDriver } : character;
     }
     return undefined;
   };

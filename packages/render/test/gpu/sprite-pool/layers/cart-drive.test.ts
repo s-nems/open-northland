@@ -1,12 +1,10 @@
 import { Container, TextureSource } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import { createHumanPaletteIdentity } from '../../../../src/data/palettes/human-palettes.js';
 import type { Viewport } from '../../../../src/data/projection/index.js';
 import type { DrawItem } from '../../../../src/data/scene/index.js';
 import type { ElevationField } from '../../../../src/data/terrain/index.js';
 import { LayerBinder } from '../../../../src/gpu/sprite-pool/bind-layers.js';
 import { SpritePool } from '../../../../src/gpu/sprite-pool/index.js';
-import { humanPaletteIdentity } from '../../../../src/gpu/sprite-pool/layers/human-palette-row.js';
 import { resolveLayers } from '../../../../src/gpu/sprite-pool/layers/resolve.js';
 import type { SettlerCharacter, SpriteSheet } from '../../../../src/gpu/textures/sprite-sheet.js';
 import { TextureCache } from '../../../../src/gpu/textures/texture-cache.js';
@@ -108,41 +106,22 @@ describe('a cart driven from inside', () => {
     expect(bodyFrameOf(cart())).toBe(cartAtlas.frames.get(CART_BOB));
   });
 
-  it("draws a tribe's own cart driver when its trader body authors no driving gait", () => {
+  it("draws the base tribe's whole figure when a tribe's trader body authors no driving gait", () => {
     const vikingHead = { ...frame, offsetX: -1 };
-    const ownHead = { ...frame, offsetX: -2 };
-    const headAtlas = (head: typeof frame): SpriteAtlas => ({
-      width: 8,
-      height: 8,
-      frames: new Map([[STAND_BOB, head]]),
-    });
+    const vikingHeads = [
+      { source, atlas: { width: 8, height: 8, frames: new Map([[STAND_BOB, vikingHead]]) } },
+    ];
     const onFoot = { body: { source, atlas: humanAtlas }, binding: { idle: 0 } };
-    const tribeSheet = (cartDriver?: SettlerCharacter): SpriteSheet => ({
+    const tribeSheet: SpriteSheet = {
       ...sheet,
       characters: {
-        byJob: { [TRADER]: { ...trader, heads: [{ source, atlas: headAtlas(vikingHead) }] } },
+        byJob: { [TRADER]: { ...trader, heads: vikingHeads } },
         default: onFoot,
-        byTribe: {
-          [BYZANTINE]: {
-            byJob: { [TRADER]: { ...onFoot, ...(cartDriver !== undefined ? { cartDriver } : {}) } },
-            default: onFoot,
-          },
-        },
+        byTribe: { [BYZANTINE]: { byJob: { [TRADER]: onFoot }, default: onFoot } },
       },
-    });
+    };
     const driven: DrawItem = { ...cart(), driver: { ref: DRIVER, jobType: TRADER, tribe: BYZANTINE } };
-    const headOf = (on: SpriteSheet) => resolveLayers(on, driven, 2)?.find((l) => l.head === true)?.frame;
-    const ownPalette = { body: 'byz_body', head: 'byz_head', random: ['byz_roll'] };
-    const own = tribeSheet({
-      ...trader,
-      palette: ownPalette,
-      heads: [{ source, atlas: headAtlas(ownHead) }],
-    });
-    expect(headOf(own)).toBe(ownHead);
-    expect(headOf(tribeSheet())).toBe(vikingHead);
-    const identity = createHumanPaletteIdentity({ body: 'other', head: 'other', random: [] });
-    expect(humanPaletteIdentity(own, driven, identity)).toBe(true);
-    expect(identity).toMatchObject({ look: ownPalette, cart: 'handcart' });
+    expect(resolveLayers(tribeSheet, driven, 2)?.find((l) => l.head === true)?.frame).toBe(vikingHead);
   });
 
   it("wears the head its driver wears on foot, picked by his ref rather than the cart's", () => {

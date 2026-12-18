@@ -1,13 +1,7 @@
 import { type FrameListAnim, indexAtlasFrames, type SettlerStateBinding } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
 import type { BobSeqRow } from '../../src/ir/rows.js';
-import {
-  borrowedGaitHeadAtlas,
-  borrowedHeadAtlas,
-  carryHeadFallback,
-  headBinding,
-  headClips,
-} from '../../src/settler-gfx/index.js';
+import { borrowedHeadAtlas, carryHeadFallback, headBinding, headClips } from '../../src/settler-gfx/index.js';
 
 /**
  * The head overlay's own clips: a body clip the source overlays with another head clip (`gfxbobseqhead`)
@@ -243,65 +237,5 @@ describe('borrowedHeadAtlas', () => {
   it('returns the atlas by identity when no donor draws what it leaves blank', () => {
     expect(borrowedHeadAtlas(hat, [], [STAND, KISS], STAND)).toBe(hat);
     expect(borrowedHeadAtlas(donor, [hat], [STAND, KISS], STAND)).toBe(donor);
-  });
-});
-
-describe('borrowedGaitHeadAtlas', () => {
-  const frame = (bobId: number, x: number, offsetX: number, offsetY: number) => ({
-    bobId,
-    rect: { x, y: 0, width: 8, height: 8 },
-    offsetX,
-    offsetY,
-  });
-  /** Eight facings of two walk frames on the head's own body. */
-  const walk = { start: 10, stride: 2 };
-  const own = indexAtlasFrames(
-    64,
-    64,
-    Array.from({ length: walk.stride * 8 }, (_, i) => frame(walk.start + i, i, 0, -40)),
-  );
-  /** Eight facings of four driving frames; facing f moves the head f px right and 20 px up. */
-  const gait = {
-    start: 100,
-    stride: 4,
-    headShifts: Array.from({ length: 8 }, (_, f) => [f, -20] as const),
-  };
-  /** The donor's head bobs one px up and down around its mean on the second and fourth frames. */
-  const BOB = [0, -1, 0, 1];
-  const donor = indexAtlasFrames(
-    64,
-    64,
-    Array.from({ length: gait.stride * 8 }, (_, i) => frame(gait.start + i, 0, 3, -50 + (BOB[i % 4] ?? 0))),
-  );
-
-  it("draws each driving frame with the own first walk head of that facing, shifted and bobbing with the donor's", () => {
-    const borrowed = borrowedGaitHeadAtlas(own, [donor], [gait], walk);
-    // Entries 13 and 31 lie in facings 3 and 7, whose first walk frames are bobs 16 and 24.
-    expect(borrowed.frames.get(gait.start + 13)).toMatchObject({ x: 6, offsetX: 3, offsetY: -61 });
-    expect(borrowed.frames.get(gait.start + 31)).toMatchObject({ x: 14, offsetX: 7, offsetY: -59 });
-    expect(borrowed.frames.get(walk.start)).toBe(own.frames.get(walk.start));
-  });
-
-  it("carries a head shift's tilt onto the frames it fills", () => {
-    const TILT = 0.3;
-    const tilted = { ...gait, headShifts: gait.headShifts.map(([dx, dy]) => [dx, dy, TILT] as const) };
-    expect(borrowedGaitHeadAtlas(own, [donor], [tilted], walk).frames.get(gait.start)).toMatchObject({
-      tilt: TILT,
-    });
-    expect(borrowedGaitHeadAtlas(own, [donor], [gait], walk).frames.get(gait.start)).not.toHaveProperty(
-      'tilt',
-    );
-  });
-
-  it('holds the head still without a donor, and returns an atlas that already draws the gait by identity', () => {
-    expect(borrowedGaitHeadAtlas(own, [], [gait], walk).frames.get(gait.start + 13)).toMatchObject({
-      offsetY: -60,
-    });
-    // A head that draws its walk and every driving frame keeps them all.
-    const complete = indexAtlasFrames(64, 64, [
-      ...Array.from({ length: walk.stride * 8 }, (_, i) => frame(walk.start + i, i, 0, -40)),
-      ...Array.from({ length: gait.stride * 8 }, (_, i) => frame(gait.start + i, 0, 3, -50)),
-    ]);
-    expect(borrowedGaitHeadAtlas(complete, [donor], [gait], walk)).toBe(complete);
   });
 });

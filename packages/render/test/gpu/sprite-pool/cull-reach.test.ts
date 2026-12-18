@@ -68,7 +68,6 @@ describe('kindReaches - settlers', () => {
       },
       'an animal': { byJob: {}, default: SMALL, animals: { byTribe: { 9: tall }, tribes: new Set([9]) } },
       'a variant': { byJob: {}, default: look(10, { variants: [tall] }) },
-      'a cart driver': { byJob: {}, default: look(10, { cartDriver: tall }) },
       'a head': {
         byJob: {},
         default: look(10, { heads: [{ source, atlas: atlasOf({ [BOB]: standing(TALL) }) }] }),
