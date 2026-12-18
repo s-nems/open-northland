@@ -133,6 +133,7 @@ describe('result summary model', () => {
         { stats: winner, outcome: 'victory', endTick: undefined },
       ],
       [],
+      TICKS.at(-1) ?? 0,
     );
     expect(rows.map((row) => [row.seat, row.rank])).toEqual([
       [0, 1],
@@ -142,5 +143,12 @@ describe('result summary model', () => {
     expect(lost?.points?.total).toBe(40);
     expect(lost?.populationMax).toBe(9);
     expect([lost?.born, lost?.fallen, lost?.killed, lost?.built, lost?.razed]).toEqual([3, 7, 2, 4, 3]);
+  });
+
+  it('leaves out the samples a late read brings after the time the summary names', () => {
+    const player = seatStatistics({ seat: 0, history: historyOf(TICKS), score: score([5, 9, 7]) });
+    const [row] = resultRows([{ stats: player, outcome: 'victory', endTick: undefined }], [], MINUTE);
+    expect(row?.points?.total).toBe(5);
+    expect(row?.peak).toEqual({ value: 5, tick: MINUTE });
   });
 });

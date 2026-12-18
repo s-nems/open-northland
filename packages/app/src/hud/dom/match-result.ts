@@ -46,6 +46,9 @@ export interface MatchSummary {
   readonly element: HTMLElement;
   /** Controls placed at the start of the actions row. */
   readonly actions: readonly HTMLElement[];
+  /** The ranking list stands under it, as while the match goes on for others the summary holds only the
+   *  viewer's own line. */
+  readonly withRanking: boolean;
   /** Lay out for a screen of `screen` design px; returns the window's width. */
   fit(screen: PlaneSize): number;
   dispose(): void;
@@ -56,7 +59,7 @@ export type MatchSummarySource = (open: {
   readonly title: string;
   /** The window, whose controls' tooltips the summary shows. */
   readonly surface: HTMLElement;
-}) => MatchSummary;
+}) => MatchSummary | null;
 
 /** A fresh start, as a new match of the map being played, or of the sub-mission being played. */
 export interface ReplayOffer {
@@ -82,6 +85,10 @@ export interface MatchResultOverlay {
   playersDecided(outcome: MatchOutcome): void;
   finish(outcome: MatchOutcome): void;
   isOpen(): boolean;
+  /** Whether a result has been shown, which {@link reopen} shows again. */
+  hasShown(): boolean;
+  /** Show the last result again, as the statistics window's summary button does. */
+  reopen(): void;
   /** Retain the result without showing it while any suspender holds it. */
   setSuspended(by: MatchResultSuspender, suspended: boolean): void;
   dispose(): void;
@@ -133,6 +140,7 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
   let close: (() => void) | null = null;
   const suspenders = new Set<MatchResultSuspender>();
   let current: { verdict: MatchOutcome; terminal: boolean } | null = null;
+  let lastShown: { verdict: MatchOutcome; terminal: boolean } | null = null;
   // The result set aside while the load page is open; cleared when anything else replaces it.
   let awayToLoad: { verdict: MatchOutcome; terminal: boolean } | null = null;
   /** True from the moment the auto capture starts, so a re-shown result never starts a second one
@@ -147,6 +155,7 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
   const show = (verdict: MatchOutcome, terminal = false): void => {
     hide();
     current = { verdict, terminal };
+    lastShown = current;
     if (suspenders.size > 0) return;
     deps.onOpen();
     const scope = new AbortController();
@@ -214,7 +223,7 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
     if (terminal) head.append(line('p', 'on-result__detail', copy.matchFinishedDetail));
     const ranking = deps.ranking?.() ?? [];
     if (summary !== null) frame.body.append(summary.element);
-    else if (ranking.length > 0) {
+    if ((summary === null || summary.withRanking) && ranking.length > 0) {
       const list = document.createElement('ol');
       list.className = 'on-result__ranking';
       list.setAttribute('aria-label', copy.matchRankingTitle);
@@ -411,6 +420,10 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
       if (state.finish()) show(outcome, true);
     },
     isOpen: () => close !== null,
+    hasShown: () => lastShown !== null,
+    reopen(): void {
+      if (close === null && lastShown !== null) show(lastShown.verdict, lastShown.terminal);
+    },
     setSuspended(by, next): void {
       if (suspenders.has(by) === next) return;
       if (next) suspenders.add(by);

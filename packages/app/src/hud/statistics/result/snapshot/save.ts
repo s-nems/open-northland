@@ -7,6 +7,7 @@ import { POINTS_PARTS } from '../model.js';
 import { lineName, outcomeText, peakText, type ResultLine } from '../table.js';
 import { SNAPSHOT_PIXEL_RATIO, snapshotLayout } from './layout.js';
 import { paintSnapshot, type SnapshotPalette, type SnapshotTableColumn } from './paint.js';
+import { drawTextLayer } from './text-layer.js';
 
 /** The file's name before the map and the time it was saved. */
 const FILE_PREFIX = 'open-northland';
@@ -56,7 +57,8 @@ function snapshotColumns(): SnapshotTableColumn[] {
     text: (line) => formatNumber(value(line)),
   });
   return [
-    { id: 'rank', label: copy.rank, width: RANK_W, align: 'right', text: (line) => `${line.row.rank}.` },
+    // The result's glyph, painted in place of words.
+    { id: 'rank', label: '', width: RANK_W, align: 'left', text: () => '' },
     { id: 'player', label: copy.player, width: null, align: 'left', text: lineName },
     {
       id: 'points',
@@ -91,8 +93,8 @@ export function withAlpha(colour: string, alpha: number): string {
 const cssVar = (style: CSSStyleDeclaration, name: string): string => style.getPropertyValue(name).trim();
 
 /**
- * Draws the summary onto a canvas from its data, once the HUD's fonts are loaded, and hands it to the
- * player as a PNG download: the browser's download, or the desktop shell's save of one. `surface` is the
+ * Draws the summary onto a canvas from its data, its words over it through SVG in the HUD's own faces
+ * with lining figures, and hands it to the player as a PNG download: the browser's download, or the desktop shell's save of one. `surface` is the
  * result window, whose theme gives the colours and fonts. Resolves the file's name.
  */
 export async function saveSummarySnapshot(surface: HTMLElement, snapshot: SummarySnapshot): Promise<string> {
@@ -120,7 +122,7 @@ export async function saveSummarySnapshot(surface: HTMLElement, snapshot: Summar
   const ctx = canvas.getContext('2d');
   if (ctx === null) throw new Error('no 2d canvas');
   ctx.scale(SNAPSHOT_PIXEL_RATIO, SNAPSHOT_PIXEL_RATIO);
-  paintSnapshot(
+  const texts = paintSnapshot(
     ctx,
     layout,
     {
@@ -138,6 +140,7 @@ export async function saveSummarySnapshot(surface: HTMLElement, snapshot: Summar
     palette,
     fonts,
   );
+  await drawTextLayer(ctx, texts, layout, SNAPSHOT_PIXEL_RATIO);
   const blob = await new Promise<Blob>((resolve, reject) =>
     canvas.toBlob((made) => (made === null ? reject(new Error('no picture')) : resolve(made)), PNG_TYPE),
   );

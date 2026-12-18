@@ -192,13 +192,20 @@ export interface ResultSeat {
   readonly endTick: number | undefined;
 }
 
-export function resultRows(seats: readonly ResultSeat[], ranking: readonly MatchRank[]): ResultRow[] {
+/** The table's rows, in the order of the match result. Samples after `nowTick`, the time the summary
+ *  names, are left out, so a read that lands later never shows a figure from after it. */
+export function resultRows(
+  seats: readonly ResultSeat[],
+  ranking: readonly MatchRank[],
+  nowTick: number,
+): ResultRow[] {
   const rows = seats.map(({ stats, outcome, endTick }) => {
-    const final = finalSample(stats.score, endTick);
+    const until = Math.min(endTick ?? nowTick, nowTick);
+    const final = finalSample(stats.score, until);
     const population = populationSeries(stats.history);
     let populationMax = 0;
     for (const [i, tick] of stats.history.ticks.entries()) {
-      if (endTick !== undefined && tick > endTick) break;
+      if (tick > until) break;
       populationMax = Math.max(populationMax, population[i] ?? 0);
     }
     let razed = 0;
@@ -208,7 +215,7 @@ export function resultRows(seats: readonly ResultSeat[], ranking: readonly Match
       outcome,
       endTick,
       points: final,
-      peak: pointsPeak(stats.score, endTick),
+      peak: pointsPeak(stats.score, until),
       populationMax,
       born: stats.ledger.settlersBorn,
       fallen: stats.ledger.humansDied,

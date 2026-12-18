@@ -9,12 +9,14 @@ import { POINTS_PARTS, pointsShares, type ResultRow } from './model.js';
 /** The table opens in finishing order. */
 export const DEFAULT_RESULT_SORT: GridSort = { column: 'rank', descending: false };
 
-/** Design px of the columns: the place, the points with their bar, the peak and each count. */
+/** Design px of the columns: the result's glyph, the points with their bar, the peak and each count. */
 const RANK_TRACK = '28px';
 const PLAYER_TRACK = 'minmax(150px, 1fr)';
 const POINTS_TRACK = '118px';
 const PEAK_TRACK = '92px';
-const COUNT_TRACK = '58px';
+const COUNT_TRACK = '76px';
+/** The result's glyph by the player's verdict. */
+const RESULT_GLYPH = { victory: GLYPH.crown, defeat: GLYPH.skull, undecided: GLYPH.banner } as const;
 
 /** A row with what the summary knows of its player beyond the figures. */
 export interface ResultLine {
@@ -79,7 +81,16 @@ function playerCell(line: ResultLine, cell: HTMLElement): void {
   setTip(cell, `${lineName(line)}\n${line.hidden ? copy.lineHidden : copy.rowTip}`);
 }
 
-function pointsCell(line: ResultLine, cell: HTMLElement): void {
+function resultCell(line: ResultLine, cell: HTMLElement): void {
+  if (cell.dataset.outcome !== line.row.outcome) {
+    cell.dataset.outcome = line.row.outcome;
+    cell.innerHTML = RESULT_GLYPH[line.row.outcome];
+    cell.classList.add('on-result-table__result');
+  }
+  setTip(cell, outcomeText(line.row));
+}
+
+function pointsCell(line: ResultLine, most: () => number, cell: HTMLElement): void {
   if (cell.firstChild === null) {
     const bar = element('span', 'on-result-bar');
     bar.setAttribute('aria-hidden', 'true');
@@ -92,6 +103,9 @@ function pointsCell(line: ResultLine, cell: HTMLElement): void {
   const { points } = line.row;
   write(figure, points === null ? '-' : formatNumber(points.total));
   const shares = points === null ? null : pointsShares(points);
+  // The bar's length is the player's points against the most any player has; its parts split it.
+  const top = most();
+  setStyleVar(bar, '--length', String(points === null || top <= 0 ? 0 : points.total / top));
   for (const [index, part] of POINTS_PARTS.entries()) {
     const segment = bar.children[index];
     if (segment instanceof HTMLElement) setStyleVar(segment, '--share', String(shares?.[part] ?? 0));
@@ -100,7 +114,7 @@ function pointsCell(line: ResultLine, cell: HTMLElement): void {
 }
 
 const count = (
-  id: string,
+  id: keyof ReturnType<typeof messages>['hud']['matchSummary']['columnsShort'],
   label: string,
   icon: string,
   value: (row: ResultRow) => number,
@@ -108,6 +122,7 @@ const count = (
   id,
   label,
   icon,
+  short: messages().hud.matchSummary.columnsShort[id],
   track: COUNT_TRACK,
   numeric: true,
   opensDescending: true,
@@ -120,14 +135,15 @@ export function createResultTable(
   onHover: (line: ResultLine | null) => void,
 ): TableGrid<ResultLine, number> {
   const copy = messages().hud.matchSummary;
+  let most = 0;
   const columns: GridColumn<ResultLine>[] = [
     {
       id: 'rank',
       label: copy.columns.rank,
       tip: copy.columns.rankTip,
+      icon: GLYPH.crown,
       track: RANK_TRACK,
-      numeric: true,
-      text: (line) => `${line.row.rank}.`,
+      render: resultCell,
       compare: (a, b) => a.row.rank - b.row.rank,
     },
     {
@@ -144,7 +160,7 @@ export function createResultTable(
       track: POINTS_TRACK,
       numeric: true,
       opensDescending: true,
-      render: pointsCell,
+      render: (line, cell) => pointsCell(line, () => most, cell),
       compare: (a, b) => (a.row.points?.total ?? 0) - (b.row.points?.total ?? 0),
     },
     {
@@ -164,7 +180,7 @@ export function createResultTable(
     count('built', copy.columns.built, GLYPH.house, (row) => row.built),
     count('razed', copy.columns.razed, GLYPH.flame, (row) => row.razed),
   ];
-  return createTableGrid<ResultLine, number>({
+  const grid = createTableGrid<ResultLine, number>({
     label: copy.tableLabel,
     columns,
     keyOf: (line) => line.row.seat,
@@ -182,4 +198,11 @@ export function createResultTable(
     onActivate: (line) => onActivate(line),
     onHover,
   });
+  return {
+    ...grid,
+    update(lines) {
+      most = Math.max(0, ...lines.map((line) => line.row.points?.total ?? 0));
+      grid.update(lines);
+    },
+  };
 }

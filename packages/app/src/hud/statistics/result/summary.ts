@@ -41,6 +41,8 @@ export interface ResultSummaryDeps {
   readonly host: StatisticsHost;
   /** The seats that played the match. */
   readonly seats: () => readonly number[];
+  /** Whether every seat's figures may show; until then a seat sees only its own beside the ranking. */
+  readonly matchOver: () => boolean;
   /** The seat whose line is drawn as the viewer's own; null for a spectator. */
   readonly viewerSeat: () => number | null;
   readonly tick: () => number;
@@ -62,12 +64,24 @@ interface Loaded {
 }
 
 /** The post-match summary: every player's line over the game and one table of their figures, read once
- *  each time the result window opens. */
+ *  each time the result window opens. While others still play, a seat's own line alone, and nothing for
+ *  a viewer without one. */
 export function resultSummarySource(deps: ResultSummaryDeps): MatchSummarySource {
-  return (open) => createResultSummary(deps, open.title, open.surface);
+  return (open) => {
+    const over = deps.matchOver();
+    const viewer = deps.viewerSeat();
+    const seats = deps.seats().filter((seat) => over || seat === viewer);
+    return seats.length === 0 ? null : createResultSummary(deps, seats, !over, open.title, open.surface);
+  };
 }
 
-function createResultSummary(deps: ResultSummaryDeps, title: string, surface: HTMLElement): MatchSummary {
+function createResultSummary(
+  deps: ResultSummaryDeps,
+  seats: readonly number[],
+  withRanking: boolean,
+  title: string,
+  surface: HTMLElement,
+): MatchSummary {
   const copy = messages().hud.matchSummary;
   const nowTick = deps.tick();
   const viewer = deps.viewerSeat();
@@ -213,10 +227,8 @@ function createResultSummary(deps: ResultSummaryDeps, title: string, surface: HT
   };
 
   let disposed = false;
-  const seats = deps.seats();
-  void Promise.all(
-    seats.map((seat) => readSeatStatistics(deps.host, { seat: null, matchOver: true }, seat, null, nowTick)),
-  ).then(
+  const reader = { seat: viewer, matchOver: !withRanking };
+  void Promise.all(seats.map((seat) => readSeatStatistics(deps.host, reader, seat, null, nowTick))).then(
     (read) => {
       if (disposed) return;
       const stats = read.filter((entry): entry is SeatStatistics => entry !== null);
@@ -230,7 +242,7 @@ function createResultSummary(deps: ResultSummaryDeps, title: string, surface: HT
       });
       const dashes = lineDashes(stats.map((entry) => ({ own: entry.seat === viewer })));
       const dashOf = new Map(stats.map((entry, index) => [entry.seat, dashes[index] ?? '']));
-      const lines = resultRows(resultSeats, deps.ranking()).map((row) => ({
+      const lines = resultRows(resultSeats, deps.ranking(), nowTick).map((row) => ({
         row,
         name: deps.seatName(row.seat),
         colour: deps.seatColour(row.seat),
@@ -301,6 +313,7 @@ function createResultSummary(deps: ResultSummaryDeps, title: string, surface: HT
   return {
     caption,
     element: root,
+    withRanking,
     // The actions row runs right to left: the note stands right of its button.
     actions: [saved, snapshot],
     fit(size) {

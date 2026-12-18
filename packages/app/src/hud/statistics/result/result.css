@@ -7,6 +7,12 @@
   min-height: 0;
   text-align: left;
 }
+/* Every figure in lining, equal width digits. Important, as every `font` shorthand under it resets the
+   setting. */
+.on-hud .on-result-summary,
+.on-hud .on-result-summary * {
+  font-feature-settings: var(--numeric-features) !important;
+}
 .on-hud .on-result-summary [hidden] {
   display: none;
 }
@@ -34,11 +40,17 @@
   max-width: 70px;
   font-weight: 600;
 }
+.on-hud .on-result-summary__chart .on-chart__end-label--at {
+  max-width: 104px;
+}
 .on-hud .on-result-table.on-grid {
   flex: 0 1 auto;
   border-color: color-mix(in srgb, var(--muted) 30%, transparent);
   background: color-mix(in srgb, var(--deep) 85%, #000);
   color: var(--text);
+}
+.on-hud .on-result-table.on-grid:focus-visible {
+  box-shadow: 0 0 0 2px var(--focus);
 }
 .on-hud .on-result-table .on-grid__head {
   border-bottom-color: color-mix(in srgb, var(--muted) 45%, transparent);
@@ -88,13 +100,32 @@
   color: var(--bronze-hi);
   font-weight: 700;
 }
+/* A hidden line's row: its words muted, still legible, its sample dotted in the muted tone. */
 .on-hud .on-result-table__row--off,
-.on-hud .on-result-table__row--own-off {
-  opacity: 0.5;
+.on-hud .on-result-table__row--own-off,
+.on-hud .on-result-table__row--off .on-result-table__verdict,
+.on-hud .on-result-table__row--own-off .on-result-table__verdict,
+.on-hud .on-result-table__row--own-off .on-result-table__name {
+  color: var(--muted);
 }
 .on-hud .on-result-table__row--off .on-result-table__sample,
 .on-hud .on-result-table__row--own-off .on-result-table__sample {
+  border-top-style: dotted;
   border-top-color: var(--muted);
+}
+.on-hud .on-result-table__row--off .on-result-bar,
+.on-hud .on-result-table__row--own-off .on-result-bar {
+  opacity: 0.55;
+}
+.on-hud .on-result-table__result {
+  color: var(--muted);
+}
+.on-hud .on-result-table__result[data-outcome="victory"] {
+  color: var(--bronze-hi);
+}
+.on-hud .on-result-table__result .on-glyph {
+  width: 16px;
+  height: 16px;
 }
 .on-hud .on-result-table__row--own .on-result-table__sample {
   border-top-width: 3px;
@@ -110,20 +141,20 @@
 .on-hud .on-result-table__points {
   font-weight: 700;
 }
-/* The points' three parts, told apart by fill as well as place: solid, hatched, hollow. */
+/* The points' bar: as long as the player's points against the most any player has, its three parts
+   told apart by fill as well as place: solid, hatched, light. */
 .on-hud .on-result-bar {
   flex: none;
   display: flex;
   width: 56px;
   height: 8px;
-  outline: 1px solid color-mix(in srgb, var(--muted) 40%, transparent);
 }
 .on-hud .on-result-bar__part {
   box-sizing: border-box;
   height: 100%;
 }
 .on-hud .on-result-bar .on-result-bar__part {
-  flex: 0 0 calc(var(--share, 0) * 100%);
+  flex: 0 0 calc(var(--share, 0) * var(--length, 1) * 100%);
 }
 .on-hud .on-result-bar__part--military {
   background: var(--text);
@@ -132,7 +163,7 @@
   background: repeating-linear-gradient(135deg, var(--text) 0 1.5px, transparent 1.5px 4px);
 }
 .on-hud .on-result-bar__part--settlement {
-  box-shadow: inset 0 0 0 1px var(--text);
+  background: color-mix(in srgb, var(--muted) 35%, transparent);
 }
 .on-hud .on-result-summary__key {
   display: flex;

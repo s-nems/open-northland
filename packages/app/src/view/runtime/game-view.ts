@@ -896,6 +896,21 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       signal: lifetime.signal,
     });
     scriptFilms = films;
+    const summarySeats = (): readonly number[] =>
+      deps.matchParticipants ??
+      [...new Set([...host.matchRanking().map((rank) => rank.player), localPlayer])].sort((a, b) => a - b);
+    /** Whether every seat's statistics may show: no person still plays the match on whom another seat's
+     *  figures could help. A game on one machine has only its own player; a shared one waits for every
+     *  seat's verdict or every person's. Once over, it stays over. */
+    let statisticsOpen = !sharedClock;
+    const matchOver = (): boolean => {
+      if (statisticsOpen) return true;
+      const seats = summarySeats();
+      statisticsOpen =
+        deps.playersDecided?.() === true ||
+        (seats.length > 0 && seats.every((seat) => host.matchOutcome(seat) !== 'undecided'));
+      return statisticsOpen;
+    };
     const seatName = (seat: number): string =>
       deps.playerNickOf?.(seat) ??
       deps.seatNameOf?.(seat) ??
@@ -953,10 +968,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       },
       statistics: {
         host,
-        viewer: () => {
-          const seat = viewer.seat();
-          return { seat, matchOver: seat !== null && host.matchOutcome(seat) !== 'undecided' };
-        },
+        viewer: () => ({ seat: viewer.seat(), matchOver: matchOver() }),
         tick: () => host.snapshot().tick,
         watchedName: () => {
           const seat = viewer.seat();
@@ -989,6 +1001,10 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           jumpToWorld(point.x, point.y);
         },
         deadName: (entry) => recordedName({ jobs: host.content.jobs, mapText }, entry),
+        result: {
+          shown: () => verdict?.hasShown() === true,
+          open: () => verdict?.reopen(),
+        },
       },
       diplomacy: {
         rows: diplomacyRows,
@@ -1194,12 +1210,10 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     // verdict to hear, and a local one sees the result when every seat has its verdict or the
     // recording it watches ends.
     const defeats = createDefeatLog();
-    const summarySeats = (): readonly number[] =>
-      deps.matchParticipants ??
-      [...new Set([...host.matchRanking().map((rank) => rank.player), localPlayer])].sort((a, b) => a - b);
     const summary = resultSummarySource({
       host,
       seats: summarySeats,
+      matchOver,
       viewerSeat: () => (watching ? viewer.seat() : localPlayer),
       tick: () => host.tick,
       outcome: (seat) => host.matchOutcome(seat),
@@ -1216,11 +1230,18 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       mapName: deps.mapName ?? null,
     });
     const localWatcher = deps.observer === true && !sharedClock;
-    /** A local spectator's result: every seat has its verdict, or the watched recording reached its end. */
+    /** A local spectator's result: every seat has its verdict, or the watched recording reached its end.
+     *  Asked once a tick until it fires, then never again. */
+    let localWatchFinished = !localWatcher;
+    let localWatchAskedAt = -1;
     const localWatchEnded = (tick: number): boolean => {
-      if (deps.replayUntilTick !== undefined && tick >= deps.replayUntilTick) return true;
+      if (localWatchFinished || tick === localWatchAskedAt) return false;
+      localWatchAskedAt = tick;
       const seats = summarySeats();
-      return seats.length > 0 && seats.every((seat) => host.matchOutcome(seat) !== 'undecided');
+      localWatchFinished =
+        (deps.replayUntilTick !== undefined && tick >= deps.replayUntilTick) ||
+        (seats.length > 0 && seats.every((seat) => host.matchOutcome(seat) !== 'undecided'));
+      return localWatchFinished;
     };
     verdict = createMatchResultOverlay({
       localPlayer: deps.observer === true ? null : localPlayer,
@@ -2001,7 +2022,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           // Read per frame over the seats alone: a person leaving decides it as a verdict does.
           if (verdict !== null && deps.playersDecided?.() === true)
             verdict.playersDecided(watching ? 'undecided' : host.matchOutcome(localPlayer));
-          if (verdict !== null && localWatcher && localWatchEnded(snapshot.tick)) verdict.finish('undecided');
+          if (verdict !== null && localWatchEnded(snapshot.tick)) verdict.finish('undecided');
           deps.onFrame?.(snapshot);
         },
       },

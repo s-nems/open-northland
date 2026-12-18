@@ -19,6 +19,10 @@ import {
 import { POINTS_PARTS, type PointsPart, pointsShares } from '../model.js';
 import type { ResultLine } from '../table.js';
 import { type Box, type SnapshotColumnSpec, type SnapshotLayout, wrapWords } from './layout.js';
+import type { SnapshotText } from './text-layer.js';
+
+/** Sets words where the canvas would, in its current font, fill and alignment. */
+type Write = (text: string, x: number, y: number) => void;
 
 /** The summary's colours as the HUD's theme sets them, CSS colour strings. */
 export interface SnapshotPalette {
@@ -79,9 +83,14 @@ const BAR_H = 8;
 const BAR_W = 64;
 const FONT = { title: 30, caption: 16, metric: 15, axis: 12, label: 13, head: 12, cell: 14 } as const;
 const ELLIPSIS = '…';
-/** Fill of each points part in the bar and key: solid, hatched, hollow, so they read apart without
+/** Fill of each points part in the bar and key: solid, hatched, light, so they read apart without
  *  colour. */
 const HATCH_STEP = 4;
+const LIGHT_PART_ALPHA = 0.35;
+/** CSS px of a defeated player's name beside the skull at his line's end, and the room it needs. */
+const AT_LABEL_W = 110;
+/** The result's glyph by the player's verdict. */
+const RESULT_GLYPH = { victory: GLYPH.crown, defeat: GLYPH.skull, undecided: GLYPH.banner } as const;
 
 function font(size: number, family: string, weight = 400): string {
   return `${weight} ${size}px ${family}`;
@@ -151,12 +160,16 @@ function drawPart(ctx: CanvasRenderingContext2D, part: PointsPart, box: Box, col
       ctx.lineTo(x + box.height, box.y);
     }
     ctx.stroke();
-  } else ctx.strokeRect(box.x + 0.5, box.y + 0.5, Math.max(0, box.width - 1), box.height - 1);
+  } else {
+    ctx.globalAlpha = LIGHT_PART_ALPHA;
+    ctx.fillRect(box.x, box.y, box.width, box.height);
+  }
   ctx.restore();
 }
 
 function paintChart(
   ctx: CanvasRenderingContext2D,
+  write: Write,
   box: Box,
   content: SnapshotContent,
   palette: SnapshotPalette,
@@ -172,7 +185,7 @@ function paintChart(
     ctx.fillStyle = palette.muted;
     ctx.font = font(FONT.label, fonts.body);
     ctx.textAlign = 'center';
-    ctx.fillText(content.empty, box.x + box.width / 2, box.y + box.height / 2);
+    write(content.empty, box.x + box.width / 2, box.y + box.height / 2);
     return;
   }
   const dashes = lineDashes(data.series);
@@ -200,7 +213,7 @@ function paintChart(
     ctx.lineTo(right, y);
     ctx.stroke();
     ctx.fillStyle = palette.muted;
-    ctx.fillText(formatNumber(level), left - LABEL_PAD, y + FONT.axis / 3);
+    write(formatNumber(level), left - LABEL_PAD, y + FONT.axis / 3);
   }
   ctx.strokeStyle = palette.muted;
   ctx.beginPath();
@@ -208,11 +221,11 @@ function paintChart(
   ctx.lineTo(right, bottom + 0.5);
   ctx.stroke();
   ctx.fillStyle = palette.muted;
-  ctx.fillText(formatNumber(0), left - LABEL_PAD, bottom + FONT.axis / 3);
+  write(formatNumber(0), left - LABEL_PAD, bottom + FONT.axis / 3);
   for (const tick of xLabelTicks(window, labelStepMinutes(data.rangeMinutes, window))) {
     const x = xOf(tick);
     ctx.textAlign = x - left < X_LABEL_BAND ? 'left' : right - x < X_LABEL_BAND ? 'right' : 'center';
-    ctx.fillText(formatSimMinutes(tick), x, bottom + X_LABEL_BAND - LABEL_PAD);
+    write(formatSimMinutes(tick), x, bottom + X_LABEL_BAND - LABEL_PAD);
   }
 
   for (const marker of data.markers ?? []) {
@@ -256,6 +269,11 @@ function paintChart(
     const at = lastValueIndex(drawn);
     return at < 0 ? [] : [{ series, x: xOf(data.ticks[at] ?? 0), y: yOf(drawn[at] ?? 0) }];
   });
+  ctx.font = font(FONT.label, fonts.body, 600);
+  ctx.textAlign = 'left';
+  // A line that ends well inside the plot names its player beside the skull at its end.
+  const atEnd = (end: (typeof ends)[number]): boolean =>
+    end.series.endTick !== undefined && end.x + AT_LABEL_W < right;
   for (const end of ends) {
     if (end.series.endTick === undefined) continue;
     ctx.fillStyle = palette.background;
@@ -263,28 +281,31 @@ function paintChart(
     ctx.arc(end.x, end.y, MARKER_GLYPH / 2, 0, 2 * Math.PI);
     ctx.fill();
     drawGlyph(ctx, GLYPH.skull, end.x, end.y, MARKER_GLYPH - 2, palette.text);
+    if (!atEnd(end)) continue;
+    const name = fitText(ctx, end.series.label, AT_LABEL_W - LABEL_PAD);
+    const x = end.x + MARKER_GLYPH / 2 + LABEL_PAD / 2;
+    ctx.fillStyle = palette.background;
+    ctx.fillRect(x, end.y - FONT.label / 2 - 1, ctx.measureText(name).width + LABEL_PAD, FONT.label + 2);
+    ctx.fillStyle = end.series.colour === undefined ? palette.text : colourHex(end.series.colour);
+    write(name, x + LABEL_PAD / 2, end.y + FONT.label / 3);
   }
+  const listed = ends.filter((end) => !atEnd(end));
   const labelYs = spreadLabels(
-    ends.map((end) => end.y),
+    listed.map((end) => end.y),
     END_LABEL_GAP,
     top,
     bottom,
   );
-  ctx.font = font(FONT.label, fonts.body, 600);
-  ctx.textAlign = 'left';
-  for (const [index, end] of ends.entries()) {
+  for (const [index, end] of listed.entries()) {
     ctx.fillStyle = end.series.colour === undefined ? palette.text : colourHex(end.series.colour);
     const y = labelYs[index] ?? end.y;
-    ctx.fillText(
-      fitText(ctx, end.series.label, END_LABEL_ROOM - LABEL_PAD),
-      right + LABEL_PAD,
-      y + FONT.label / 3,
-    );
+    write(fitText(ctx, end.series.label, END_LABEL_ROOM - LABEL_PAD), right + LABEL_PAD, y + FONT.label / 3);
   }
 }
 
 function paintPlayer(
   ctx: CanvasRenderingContext2D,
+  write: Write,
   x: number,
   mid: number,
   width: number,
@@ -310,29 +331,33 @@ function paintPlayer(
   const name = fitText(ctx, text, Math.max(0, width - SAMPLE_W - 2 * LABEL_PAD - verdictWidth));
   ctx.fillStyle = line.own ? palette.own : palette.text;
   ctx.textAlign = 'left';
-  ctx.fillText(name, nameX, mid + FONT.cell / 3);
+  write(name, nameX, mid + FONT.cell / 3);
   const after = nameX + ctx.measureText(name).width + LABEL_PAD;
   ctx.font = font(FONT.label, fonts.body);
   ctx.fillStyle = palette.muted;
-  ctx.fillText(verdict, after, mid + FONT.cell / 3);
+  write(verdict, after, mid + FONT.cell / 3);
 }
 
 function paintPoints(
   ctx: CanvasRenderingContext2D,
+  write: Write,
   right: number,
   mid: number,
   text: string,
   line: ResultLine,
+  most: number,
   palette: SnapshotPalette,
   fonts: SnapshotFonts,
 ): void {
   const points = line.row.points;
   const barX = right - BAR_W;
-  if (points !== null) {
+  if (points !== null && most > 0) {
+    // The bar's length is the player's points against the most any player has; its parts split it.
     const shares = pointsShares(points);
+    const length = (points.total / most) * BAR_W;
     let x = barX;
     for (const part of POINTS_PARTS) {
-      const width = shares[part] * BAR_W;
+      const width = shares[part] * length;
       drawPart(ctx, part, { x, y: mid - BAR_H / 2, width, height: BAR_H }, palette.text);
       x += width;
     }
@@ -340,11 +365,12 @@ function paintPoints(
   ctx.font = font(FONT.cell, fonts.body, 600);
   ctx.fillStyle = palette.text;
   ctx.textAlign = 'right';
-  ctx.fillText(text, barX - LABEL_PAD, mid + FONT.cell / 3);
+  write(text, barX - LABEL_PAD, mid + FONT.cell / 3);
 }
 
 function paintTable(
   ctx: CanvasRenderingContext2D,
+  write: Write,
   layout: SnapshotLayout,
   content: SnapshotContent,
   palette: SnapshotPalette,
@@ -352,6 +378,7 @@ function paintTable(
 ): void {
   const { table } = layout;
   const headBottom = table.y + layout.headHeight;
+  const most = Math.max(0, ...content.lines.map((line) => line.row.points?.total ?? 0));
   ctx.font = font(FONT.head, fonts.body, 700);
   for (const column of layout.columns) {
     const spec = content.columns.find((c) => c.id === column.id);
@@ -366,7 +393,7 @@ function paintTable(
     const lines = wrapText(ctx, spec.label, column.width, HEAD_LINES);
     ctx.textAlign = column.align === 'right' ? 'right' : 'left';
     for (const [index, text] of lines.entries()) {
-      ctx.fillText(text, anchor, headBottom - LABEL_PAD - (lines.length - 1 - index) * HEAD_LINE_H);
+      write(text, anchor, headBottom - LABEL_PAD - (lines.length - 1 - index) * HEAD_LINE_H);
     }
   }
   ctx.strokeStyle = palette.muted;
@@ -394,17 +421,23 @@ function paintTable(
       if (spec === undefined) continue;
       const text = spec.text(line);
       if (column.id === 'player') {
-        paintPlayer(ctx, column.x, mid, column.width, text, line, content, palette, fonts);
+        paintPlayer(ctx, write, column.x, mid, column.width, text, line, content, palette, fonts);
         continue;
       }
       if (column.id === 'points') {
-        paintPoints(ctx, column.x + column.width, mid, text, line, palette, fonts);
+        paintPoints(ctx, write, column.x + column.width, mid, text, line, most, palette, fonts);
+        continue;
+      }
+      if (column.id === 'rank') {
+        const size = HEAD_ICON;
+        const x = column.align === 'right' ? column.x + column.width - size / 2 : column.x + size / 2;
+        drawGlyph(ctx, RESULT_GLYPH[line.row.outcome], x, mid, size, line.own ? palette.own : palette.text);
         continue;
       }
       ctx.font = font(FONT.cell, fonts.body);
       ctx.fillStyle = palette.text;
       ctx.textAlign = column.align === 'right' ? 'right' : 'left';
-      ctx.fillText(
+      write(
         fitText(ctx, text, column.width),
         column.align === 'right' ? column.x + column.width : column.x,
         mid + FONT.cell / 3,
@@ -414,29 +447,34 @@ function paintTable(
 }
 
 /** Draws the saved summary: the verdict, the chart of the shown metric and the table, on the result
- *  screen's dark ground. */
+ *  screen's dark ground. Returns its words, which the text layer sets over the canvas. */
 export function paintSnapshot(
   ctx: CanvasRenderingContext2D,
   layout: SnapshotLayout,
   content: SnapshotContent,
   palette: SnapshotPalette,
   fonts: SnapshotFonts,
-): void {
+): SnapshotText[] {
+  const texts: SnapshotText[] = [];
+  const write: Write = (text, x, y) => {
+    if (text === '') return;
+    texts.push({ text, x, y, font: ctx.font, fill: String(ctx.fillStyle), align: ctx.textAlign });
+  };
   ctx.fillStyle = palette.background;
   ctx.fillRect(0, 0, layout.width, layout.height);
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
   ctx.fillStyle = palette.title;
   ctx.font = font(FONT.title, fonts.title, 600);
-  ctx.fillText(content.title, layout.margin, layout.titleY);
+  write(content.title, layout.margin, layout.titleY);
   ctx.fillStyle = palette.muted;
   ctx.font = font(FONT.caption, fonts.body);
-  ctx.fillText(content.caption, layout.margin, layout.captionY);
+  write(content.caption, layout.margin, layout.captionY);
   ctx.fillStyle = palette.text;
   ctx.font = font(FONT.metric, fonts.body, 700);
-  ctx.fillText(content.metric, layout.margin, layout.metricY);
-  paintChart(ctx, layout.chart, content, palette, fonts);
-  paintTable(ctx, layout, content, palette, fonts);
+  write(content.metric, layout.margin, layout.metricY);
+  paintChart(ctx, write, layout.chart, content, palette, fonts);
+  paintTable(ctx, write, layout, content, palette, fonts);
 
   ctx.font = font(FONT.label, fonts.body);
   let x = layout.margin;
@@ -445,9 +483,10 @@ export function paintSnapshot(
     x += BAR_H * 2 + LABEL_PAD;
     ctx.fillStyle = palette.muted;
     ctx.textAlign = 'left';
-    ctx.fillText(label, x, layout.keyY);
+    write(label, x, layout.keyY);
     x += ctx.measureText(label).width + 3 * LABEL_PAD;
   }
   ctx.textAlign = 'right';
-  ctx.fillText(content.credit, layout.width - layout.margin, layout.creditY);
+  write(content.credit, layout.width - layout.margin, layout.creditY);
+  return texts;
 }

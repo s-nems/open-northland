@@ -7,7 +7,7 @@ const MOST_PLAYERS = 8;
 const CHART_MIN_H = 150;
 const CHART_MAX_H = 280;
 /** Design px of the table's head and of a row. */
-const TABLE_HEAD_H = 34;
+const TABLE_HEAD_H = 44;
 const TABLE_ROW_H = 28;
 
 describe('summary layout', () => {

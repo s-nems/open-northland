@@ -479,6 +479,7 @@ it('records nothing when no seat has a verdict or the session keeps no capture',
 it('draws the summary in place of the ranking, its controls first in the actions, afresh each opening', () => {
   const SUMMARY_WIDTH = 900;
   const opened: { title: string; disposed: boolean }[] = [];
+  let withRanking = false;
   const summary: MatchSummarySource = ({ title }) => {
     const entry = { title, disposed: false };
     opened.push(entry);
@@ -490,6 +491,7 @@ it('draws the summary in place of the ranking, its controls first in the actions
       caption: 'Map · 1:00',
       element,
       actions: [save],
+      withRanking,
       fit: () => SUMMARY_WIDTH,
       dispose: () => {
         entry.disposed = true;
@@ -510,6 +512,12 @@ it('draws the summary in place of the ranking, its controls first in the actions
   ]);
   h.body.buttons()[0]?.click();
   expect(opened).toEqual([{ title: copy.matchLostTitle, disposed: true }]);
-  h.overlay.finish('defeat');
+  // While others play on, the summary holds the viewer's own line and the ranking stands under it.
+  withRanking = true;
+  expect(h.overlay.hasShown()).toBe(true);
+  h.overlay.reopen();
   expect(opened).toHaveLength(2);
+  expect(document.querySelector('.on-result--summary .on-result__ranking')).not.toBeNull();
+  h.overlay.finish('defeat');
+  expect(opened).toHaveLength(3);
 });
