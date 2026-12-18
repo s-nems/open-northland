@@ -108,6 +108,9 @@ export async function mountSettlerActions(opts: SettlerActionsOptions): Promise<
       /** The orders drawn greyed out, each with the reason the player reads on hover. */
       readonly withheld: ReadonlyMap<ActionCommandId, string>;
     } | null = null;
+    /** The list was opened without the ring (the panel's medallion, the hotkey): leaving it closes
+     *  everything instead of stepping back to a ring the player never saw. */
+    let ringless = false;
     let restoredJobs = false;
     let restoredPickerScrollTop = 0;
     /** The snapshot and answers the open list was last gated against: the frames between two ticks
@@ -129,8 +132,8 @@ export async function mountSettlerActions(opts: SettlerActionsOptions): Promise<
         // Picking commits the order, so the whole menu closes rather than stepping back to the arms.
         closeMenu();
       },
-      // Steps back to the ring, keeping the unit selected.
-      onDismiss: (): void => closeJobWindow(),
+      // Steps back to the ring it came from, keeping the unit selected.
+      onDismiss: (): void => leaveJobWindow(),
       cue: opts.cue,
     });
     cleanup.push(() => picker.dispose());
@@ -152,9 +155,15 @@ export async function mountSettlerActions(opts: SettlerActionsOptions): Promise<
       picker.hide();
       if (mode === 'jobs') mode = 'menu';
     };
+    /** Leave the list the way it was entered: back to the ring, or closed when it opened alone. */
+    const leaveJobWindow = (): void => {
+      if (ringless) closeMenu();
+      else closeJobWindow();
+    };
     /** Close the list and the ring back to `closed`, the commit and teardown path. */
     const closeMenu = (): void => {
       picker.hide();
+      ringless = false;
       mode = 'closed';
       anchor = null; // no anchor means no open session, and this is the only place `closed` is entered
       menu = null;
@@ -168,6 +177,7 @@ export async function mountSettlerActions(opts: SettlerActionsOptions): Promise<
      */
     const openMenu = (pin?: RingPin): void => {
       closeJobWindow(); // a fresh open shows the default arms, never a stale list
+      ringless = false;
       mode = 'menu';
       anchor =
         pin === undefined
@@ -274,6 +284,7 @@ export async function mountSettlerActions(opts: SettlerActionsOptions): Promise<
       },
       openProfessions: (targets): void => {
         selectedIds = [...targets];
+        ringless = mode !== 'menu';
         openJobWindow();
       },
       open: openMenu,
@@ -281,15 +292,16 @@ export async function mountSettlerActions(opts: SettlerActionsOptions): Promise<
       claimsPointer: input.claimsPointer,
       handleEscape: (): boolean => {
         if (mode === 'closed') return false;
-        if (mode === 'jobs') closeJobWindow();
+        if (mode === 'jobs') leaveJobWindow();
         else closeMenu();
         return true;
       },
-      state: () => ({ mode, anchor, pickerScrollTop: picker.scrollTop() }),
+      state: () => ({ mode, anchor, ringless, pickerScrollTop: picker.scrollTop() }),
       restore: (state): void => {
         picker.hide();
         mode = state.mode;
         anchor = state.anchor;
+        ringless = state.ringless;
         menu = null;
         restoredJobs = mode === 'jobs';
         restoredPickerScrollTop = state.pickerScrollTop;

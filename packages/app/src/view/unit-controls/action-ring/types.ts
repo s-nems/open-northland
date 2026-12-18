@@ -65,7 +65,8 @@ export interface SettlerActions {
   update(camera: Camera, snapshot: WorldSnapshot): void;
   /** Toggle/step the menu (Space): closed→menu, jobs→menu, menu→closed. */
   toggle(pin?: RingPin): void;
-  /** Open the profession list directly for the live selected settlers. */
+  /** Open the profession list directly for the live selected settlers; leaving a list opened over no
+   *  ring closes it rather than bringing the ring up. */
   openProfessions(targets: readonly number[]): void;
   /** Open the default action menu, idempotent to the `menu` face. `pin` pins it on that client point;
    *  omitted, it pins on the centroid. */
@@ -73,7 +74,8 @@ export interface SettlerActions {
   close(): void;
   /** True when a client point is over a visible menu button; the input router asks before world picking. */
   claimsPointer(clientX: number, clientY: number): boolean;
-  /** Consume Escape while the menu is up: the job list steps back to the ring, the ring closes, and
+  /** Consume Escape while the menu is up: the job list steps back to the ring it came from (or closes
+   *  when it opened alone), the ring closes, and
    *  the selection and any open window stay. unit-controls consults this before its own Escape
    *  fallback, so listener order never matters. */
   handleEscape(): boolean;
@@ -101,5 +103,7 @@ export interface RingAnchor {
 export interface SettlerActionsState {
   readonly mode: MenuMode;
   readonly anchor: RingAnchor | null;
+  /** The list was opened without the ring, so leaving it closes everything. */
+  readonly ringless: boolean;
   readonly pickerScrollTop: number;
 }
