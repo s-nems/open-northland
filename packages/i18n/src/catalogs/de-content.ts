@@ -764,7 +764,7 @@ export const deContent = {
     'camera-fix': {
       title: 'Feste Kamera',
       summary:
-        'Nach 3 Sekunden hält eine Regel der Karte deine Ansicht 8 Sekunden lang auf einem Lager eines Rivalen im Osten fest; nach 18 Sekunden hält eine zweite sie auf deinem Soldaten im Westen fest, bis eine dritte sie nach 26 Sekunden freigibt. Solange sie festgehalten ist, bewegt weder Scrollen noch Zoom noch ein Klick auf die Minikarte die Ansicht.',
+        'Eine Regel der Karte hält deine Ansicht einige Sekunden lang auf einem Lager eines Rivalen im Osten fest; kurz darauf hält eine zweite sie auf deinem Soldaten im Westen fest, bis eine dritte sie freigibt. Solange sie festgehalten ist, bewegt weder Scrollen noch Zoom noch ein Klick auf die Minikarte die Ansicht.',
     },
     'terrain-edits': {
       title: 'Geländeänderungen per Skript',

@@ -1280,8 +1280,8 @@ export const rules = {
       },
       moveCamera: 'move the camera to point {point}',
       fixCamera: {
-        seat: 'fix the camera of player {seat} on point {point}[, for {seconds}]',
-        every: "fix every player's camera on point {point}[, for {seconds}]",
+        seat: 'fix the camera of player {seat} on point {point}[, lasting {seconds}]',
+        every: "fix every player's camera on point {point}[, lasting {seconds}]",
       },
       unfixCamera: {
         seat: 'free the camera of player {seat}',

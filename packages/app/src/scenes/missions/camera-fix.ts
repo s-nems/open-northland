@@ -12,9 +12,9 @@ import { ARMED, spawnSettlerDirect } from '@open-northland/world/game/sandbox/in
 import type { SceneDefinition } from '../types.js';
 
 /**
- * Map rules that fix the camera. After {@link CAMP_HOLD_AT_SECONDS} a rule holds your view on a rival
- * camp in the east for {@link CAMP_HOLD_SECONDS}; then a rule holds it on your soldier in the west until
- * a third rule frees it at {@link FREE_AT_SECONDS}. While held, no pan, zoom or minimap click moves it.
+ * Map rules that fix the camera: one holds your view on a rival camp in the east for
+ * {@link CAMP_HOLD_SECONDS}, a later one on your soldier in the west until a third rule frees it. Each
+ * runs at the first rule pass after its time. While held, no pan, zoom or minimap click moves the view.
  */
 
 const MAP_W = 60;
@@ -90,7 +90,7 @@ export const cameraFixScene: SceneDefinition = {
       label: 'the last rule freed your view',
       predicate: (sim) => {
         const holds = sim.missionPresentation().cameraHolds;
-        return holds.length === 0 && cameraFixAt(holds, HUMAN_PLAYER, sim.tick) === null;
+        return holds.length === 0 && cameraFixAt(holds, HUMAN_PLAYER) === null;
       },
     },
   ],

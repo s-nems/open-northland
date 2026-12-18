@@ -766,7 +766,7 @@ export const itContent = {
     'camera-fix': {
       title: 'Telecamera bloccata',
       summary:
-        "Dopo 3 secondi una regola della mappa tiene la tua visuale su un accampamento rivale a est per 8 secondi; a 18 secondi un'altra la tiene sul tuo soldato a ovest finché una terza la sblocca a 26 secondi. Finché è bloccata, né lo scorrimento né lo zoom né un clic sulla minimappa spostano la visuale.",
+        'Una regola della mappa tiene per alcuni secondi la tua visuale su un accampamento rivale a est; poco dopo una seconda la tiene sul tuo soldato a ovest finché una terza la sblocca. Finché è bloccata, né lo scorrimento né lo zoom né un clic sulla minimappa spostano la visuale.',
     },
     'terrain-edits': {
       title: 'Modifiche al terreno da script',

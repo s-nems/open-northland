@@ -98,7 +98,7 @@ slots, weather regions, the darkness, interface highlights, music choices and ca
 and hashed state. `Simulation.missionPresentation()` returns detached marker, weather, highlight,
 darkness, music and camera hold snapshots for initial display and restore; live events still carry
 their deltas, except that a highlight or music event only tells the app to read its list again. The
-display follows a camera hold event through the sim's own `withCameraFix`. Weather regions retain
+camera hold event carries every seat's holds, sent by a hold line and by the pass a timed hold ends at. Weather regions retain
 write order, including zero-density clears, so overlapping regions survive save/load identically.
 An info line stores what to tally, never the tally; its probe shares the area-goal counting helpers. A
 countdown, on an info line or a goal text, is the tick it runs out on, which the display counts down

@@ -1286,8 +1286,8 @@ export const rules = {
       },
       moveCamera: 'przesuń kamerę do punktu {point}',
       fixCamera: {
-        seat: 'zablokuj kamerę gracza {seat} w punkcie {point}[, na {seconds}]',
-        every: 'zablokuj kamerę każdego gracza w punkcie {point}[, na {seconds}]',
+        seat: 'zablokuj kamerę gracza {seat} w punkcie {point}[, na czas {seconds}]',
+        every: 'zablokuj kamerę każdego gracza w punkcie {point}[, na czas {seconds}]',
       },
       unfixCamera: {
         seat: 'odblokuj kamerę gracza {seat}',

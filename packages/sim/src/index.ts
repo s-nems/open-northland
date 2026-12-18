@@ -23,10 +23,8 @@ export {
   cameraFixAt,
   type HighlightTarget,
   type MissionPresentationView,
-  type ScriptCameraHold,
   type ScriptHighlight,
   type ScriptMusicChoice,
-  withCameraFix,
 } from './components/missions/presentation.js';
 // Fog mode ids, their two settings and the diplomacy stance union, flattened to the package root for
 // render and app consumers.
@@ -105,6 +103,7 @@ export {
   eventNode,
   type MapNotice,
   type ScriptCameraFix,
+  type ScriptCameraHold,
   type SimEvent,
   type SimEventKind,
   type SubMissionTransition,

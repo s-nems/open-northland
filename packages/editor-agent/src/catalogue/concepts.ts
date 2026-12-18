@@ -180,8 +180,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
     },
     {
       name: 'camera',
-      sentence:
-        "moveCamera glides every seat's view to a point and lets the player move it again at once; fixCamera glides a seat's view, or every seat's, there and holds it, zoom included, so the player cannot move it until its seconds run out, or with 0 seconds until unfixCamera frees it.",
+      sentence: `moveCamera glides every seat's view to a point and lets the player move it again at once; fixCamera glides a seat's view, or every seat's, there and holds it, zoom included, so the player cannot move it until its seconds run out (rounded up to the ${checkSeconds}-second pass), or with 0 seconds until unfixCamera frees it.`,
       facts: [
         "A later fixCamera for the same seat moves the hold; fixCamera or unfixCamera for every seat replaces each seat's own hold.",
         'While a view is held, moveCamera and selectPerson do not move it.',

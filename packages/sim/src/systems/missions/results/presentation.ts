@@ -9,6 +9,7 @@ import {
 import { deliverMissionBriefing, isValidPlayer, nameHuman } from '../../../components/index.js';
 import {
   type HighlightTarget,
+  holdCamera,
   retainMissionPresentation,
 } from '../../../components/missions/presentation.js';
 import { contentIndex } from '../../../core/content-index.js';
@@ -101,8 +102,8 @@ export function moveScriptedCamera(
   pass.ctx.events.emit({ kind: 'missionCamera', point: { ...op.point } });
 }
 
-/** Hold the player's view at the point, or every player's (20), for the line's game seconds, or until
- *  an `UnfixCameraPosition` line with 0. */
+/** Hold the player's view at the point, or every player's (20), until the first pass the line's game
+ *  seconds after, or until an `UnfixCameraPosition` line with 0. */
 export function fixScriptedCamera(
   pass: MissionPass,
   mission: number,
@@ -114,7 +115,8 @@ export function fixScriptedCamera(
     return;
   }
   const untilTick = op.seconds > 0 ? pass.ctx.tick + op.seconds * TICKS_PER_SECOND : null;
-  emitPersistent(pass, { kind: 'missionCameraFix', seat, fix: { point: { ...op.point }, untilTick } });
+  const holds = holdCamera(pass.world, seat, { point: { ...op.point }, untilTick });
+  pass.ctx.events.emit({ kind: 'missionCameraHolds', holds });
 }
 
 /** Give the player, or every player (20), the view back from a `FixCameraPosition` line. */
@@ -128,7 +130,7 @@ export function unfixScriptedCamera(
     pass.reportFailed(mission, op.opcode);
     return;
   }
-  emitPersistent(pass, { kind: 'missionCameraFix', seat, fix: null });
+  pass.ctx.events.emit({ kind: 'missionCameraHolds', holds: holdCamera(pass.world, seat, null) });
 }
 
 /** Follow the first human carrying the id, and select it too where the id is 0, the humans never given
@@ -353,8 +355,7 @@ function emitPersistent(
         | 'missionHighlight'
         | 'missionHighlightsCleared'
         | 'missionMusic'
-        | 'missionDarkness'
-        | 'missionCameraFix';
+        | 'missionDarkness';
     }
   >,
 ): void {

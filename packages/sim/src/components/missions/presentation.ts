@@ -1,5 +1,5 @@
 import { MAP_WEATHER_DENSITY_FULL, type ScriptMusic, type UiControl } from '@open-northland/data';
-import type { ScriptCameraFix, SimEvent } from '../../core/events.js';
+import type { ScriptCameraFix, ScriptCameraHold, SimEvent } from '../../core/events.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { defineWorldSingleton } from '../../ecs/world-singleton.js';
 import type { HalfCellNode } from '../../nav/halfcell.js';
@@ -33,12 +33,6 @@ export interface ScriptMusicChoice {
   readonly seat: number | null;
   readonly music: ScriptMusic;
 }
-/** A script's hold on one seat's view, or on every seat's for null; a seat's own entry with `fix` null
- *  gives that seat back the view every seat's hold keeps. */
-export interface ScriptCameraHold {
-  readonly seat: number | null;
-  readonly fix: ScriptCameraFix | null;
-}
 export interface MissionPresentationView {
   readonly guiMarkers: readonly { readonly marker: number; readonly point: HalfCellNode }[];
   readonly groundMarkers: readonly GroundMissionMarker[];
@@ -49,7 +43,7 @@ export interface MissionPresentationView {
   readonly music: readonly ScriptMusicChoice[];
   /** How far the world's light has fallen toward a full night, in percent; 0 is the map's own light. */
   readonly darknessPct: number;
-  /** At most one hold for every seat and one per seat; one that ran out stays until a line replaces it. */
+  /** At most one hold for every seat and one per seat. */
   readonly cameraHolds: readonly ScriptCameraHold[];
 }
 
@@ -84,8 +78,7 @@ type PersistentEvent = Extract<
       | 'missionHighlight'
       | 'missionHighlightsCleared'
       | 'missionMusic'
-      | 'missionDarkness'
-      | 'missionCameraFix';
+      | 'missionDarkness';
   }
 >;
 
@@ -104,6 +97,8 @@ function sameHighlightTarget(a: HighlightTarget, b: HighlightTarget): boolean {
 
 const copyFix = (fix: ScriptCameraFix | null): ScriptCameraFix | null =>
   fix === null ? null : { point: { ...fix.point }, untilTick: fix.untilTick };
+const copyHolds = (holds: readonly ScriptCameraHold[]): ScriptCameraHold[] =>
+  holds.map(({ seat, fix }) => ({ seat, fix: copyFix(fix) }));
 
 function copyTarget(target: HighlightTarget): HighlightTarget {
   switch (target.kind) {
@@ -157,9 +152,6 @@ export function retainMissionPresentation(world: World, event: PersistentEvent):
         break;
       case 'missionDarkness':
         state.darknessPct = event.darknessPct;
-        break;
-      case 'missionCameraFix':
-        state.cameraHolds = withCameraFix(state.cameraHolds, event.seat, event.fix);
         break;
       case 'missionWeather': {
         // A repeated extent moves to the end: overlap follows write order, including zero-density clears.
@@ -218,39 +210,47 @@ export function missionPresentation(world: World): MissionPresentationView {
     })),
     music: state.music.map(({ seat, music }) => ({ seat, music: { ...music } })),
     darknessPct: state.darknessPct,
-    cameraHolds: state.cameraHolds.map(({ seat, fix }) => ({ seat, fix: copyFix(fix) })),
+    cameraHolds: copyHolds(state.cameraHolds),
   };
 }
 
-/** `holds` once a line held `seat`'s view at `fix`, or freed it for null; every seat for a null seat,
- *  which takes each seat's own away. The sim keeps its holds by this, and the display follows a hold
- *  event by it at once. */
-export function withCameraFix(
-  holds: readonly ScriptCameraHold[],
+/** Hold `seat`'s view at `fix`, or free it for null; every seat for a null seat, which takes each
+ *  seat's own away. Returns every seat's holds as they stand after. */
+export function holdCamera(
+  world: World,
   seat: number | null,
   fix: ScriptCameraFix | null,
-): ScriptCameraHold[] {
-  const held = copyFix(fix);
-  if (seat === null) return held === null ? [] : [{ seat: null, fix: held }];
-  const others = holds.filter((hold) => hold.seat !== seat);
-  // A seat freed while every seat is held keeps an entry that frees it alone.
-  const everySeat = holds.some((hold) => hold.seat === null);
-  return held !== null || everySeat ? [...others, { seat, fix: held }] : others;
+): readonly ScriptCameraHold[] {
+  presentation.write(world, (state) => {
+    const held = copyFix(fix);
+    if (seat === null) {
+      state.cameraHolds = held === null ? [] : [{ seat: null, fix: held }];
+      return;
+    }
+    const everySeat = state.cameraHolds.some((hold) => hold.seat === null);
+    state.cameraHolds = state.cameraHolds.filter((hold) => hold.seat !== seat);
+    // A seat freed while every seat is held keeps an entry that frees it alone.
+    if (held !== null || everySeat) state.cameraHolds.push({ seat, fix: held });
+  });
+  return copyHolds(presentation.read(world).cameraHolds);
 }
 
-const runningAt = (fix: ScriptCameraFix | null | undefined, tick: number): fix is ScriptCameraFix =>
-  fix !== null && fix !== undefined && (fix.untilTick === null || tick < fix.untilTick);
+/** Drop the timed holds that ran out by `tick`: a seat's own one leaves it to the hold of every seat.
+ *  Returns every seat's holds as they stand after, or null where none ran out; writes only then. */
+export function expireCameraHolds(world: World, tick: number): readonly ScriptCameraHold[] | null {
+  const lapsed = (hold: ScriptCameraHold): boolean =>
+    hold.fix !== null && hold.fix.untilTick !== null && hold.fix.untilTick <= tick;
+  if (!presentation.read(world).cameraHolds.some(lapsed)) return null;
+  presentation.write(world, (state) => {
+    state.cameraHolds = state.cameraHolds.filter((hold) => !lapsed(hold));
+  });
+  return copyHolds(presentation.read(world).cameraHolds);
+}
 
-/** Where `holds` keep `seat`'s view at `tick`, or null while it is free: the seat's own entry, a running
- *  hold or a release, else the hold of every seat, which a viewer of no seat also keeps. A seat's own
- *  hold that ran out leaves it to the hold of every seat. */
-export function cameraFixAt(
-  holds: readonly ScriptCameraHold[],
-  seat: number | null,
-  tick: number,
-): HalfCellNode | null {
+/** Where `holds` keep `seat`'s view, or null while it is free: the seat's own entry, a hold or a
+ *  release, else the hold of every seat, which a viewer of no seat also keeps. */
+export function cameraFixAt(holds: readonly ScriptCameraHold[], seat: number | null): HalfCellNode | null {
   const own = seat === null ? undefined : holds.find((hold) => hold.seat === seat);
-  if (own !== undefined && (own.fix === null || runningAt(own.fix, tick))) return own.fix?.point ?? null;
-  const every = holds.find((hold) => hold.seat === null)?.fix;
-  return runningAt(every, tick) ? every.point : null;
+  const fix = (own ?? holds.find((hold) => hold.seat === null))?.fix ?? null;
+  return fix?.point ?? null;
 }

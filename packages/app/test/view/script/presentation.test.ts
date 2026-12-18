@@ -6,6 +6,7 @@ import type {
   InfoLineView,
   MatchGoalProgress,
   MissionPresentationView,
+  ScriptCameraHold,
   SimEvent,
   WorldSnapshot,
 } from '@open-northland/sim';
@@ -477,43 +478,48 @@ describe('a held camera', () => {
   const ELSEWHERE = { hx: 30, hy: 20 };
   const VIEWER = 0;
   const OTHER_SEAT = 1;
-  const HOLD_ENDS = 3;
   const centre = (point: { hx: number; hy: number }): string => {
     const at = halfCellToScreen(point.hx, point.hy);
     return `centre:${at.x},${at.y}`;
   };
+  const holding = (holds: ScriptCameraHold[]): SimEvent => ({ kind: 'missionCameraHolds', holds });
+  const FOR_GOOD = { point: HELD, untilTick: null };
 
-  it('holds only the seat it names and lets a camera line of the batch move the view once freed', () => {
+  it('holds only the seat it names and lets a camera line after the release in the batch move the view', () => {
     const { presentation, calls } = harness();
-    presentation.onEvents([
-      { kind: 'missionCameraFix', seat: OTHER_SEAT, fix: { point: HELD, untilTick: null } },
-    ]);
+    presentation.onEvents([holding([{ seat: OTHER_SEAT, fix: FOR_GOOD }])]);
     presentation.steerCamera(snapshotAt(1), 1, GLIDED_MS);
     expect(calls).toEqual([]);
-    presentation.onEvents([{ kind: 'missionCameraFix', seat: null, fix: { point: HELD, untilTick: null } }]);
+    presentation.onEvents([holding([{ seat: null, fix: FOR_GOOD }])]);
     presentation.steerCamera(snapshotAt(1), 1, GLIDED_MS);
     expect(calls.at(-1)).toBe(centre(HELD));
     presentation.onEvents([{ kind: 'missionCamera', point: ELSEWHERE }]);
     presentation.steerCamera(snapshotAt(2), 1, 2 * GLIDED_MS);
     expect(calls.at(-1)).toBe(centre(HELD));
     presentation.onEvents([
-      { kind: 'missionCameraFix', seat: VIEWER, fix: null },
+      holding([
+        { seat: null, fix: FOR_GOOD },
+        { seat: VIEWER, fix: null },
+      ]),
       { kind: 'missionCamera', point: ELSEWHERE },
     ]);
     presentation.steerCamera(snapshotAt(3), 1, 3 * GLIDED_MS);
     expect(calls.at(-1)).toBe(centre(ELSEWHERE));
   });
 
-  it('frees the view for a camera line on the tick its hold runs out', () => {
-    const { presentation, calls, advance } = harness();
-    presentation.onEvents([
-      { kind: 'missionCameraFix', seat: VIEWER, fix: { point: HELD, untilTick: HOLD_ENDS } },
-    ]);
+  it('keeps the hold a save restored', async () => {
+    const { presentation, calls } = harness([], {
+      guiMarkers: [],
+      groundMarkers: [],
+      weather: [],
+      highlights: [],
+      music: [],
+      darknessPct: 0,
+      cameraHolds: [{ seat: VIEWER, fix: FOR_GOOD }],
+    });
+    await landed();
+    presentation.onEvents([{ kind: 'missionCamera', point: ELSEWHERE }]);
     presentation.steerCamera(snapshotAt(1), 1, GLIDED_MS);
     expect(calls.at(-1)).toBe(centre(HELD));
-    advance(HOLD_ENDS);
-    presentation.onEvents([{ kind: 'missionCamera', point: ELSEWHERE }]);
-    presentation.steerCamera(snapshotAt(HOLD_ENDS), 1, 2 * GLIDED_MS);
-    expect(calls.at(-1)).toBe(centre(ELSEWHERE));
   });
 });

@@ -13,7 +13,7 @@ import type {
   SimEvent,
   WorldSnapshot,
 } from '@open-northland/sim';
-import { cameraFixAt, nodeOfPosition, TICKS_PER_SECOND, withCameraFix } from '@open-northland/sim';
+import { cameraFixAt, nodeOfPosition, TICKS_PER_SECOND } from '@open-northland/sim';
 import {
   createInfoRows,
   goalProgressRows,
@@ -183,7 +183,7 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
     musicSeat = seat;
     deps.music?.(scriptMusic, seat);
   };
-  /** Every seat's camera holds as the sim keeps them, followed event by event. */
+  /** Every seat's camera holds as the sim keeps them, taken from each hold event in event order. */
   let cameraHolds: readonly ScriptCameraHold[] = [];
   /** A highlight or music result changed the sim's lists: they are read again, once per batch, since a
    *  clear and a repeat follow the sim's own rules. */
@@ -201,6 +201,26 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
     });
   };
 
+  /** The world-px point the view centres on for a half-cell node, lifted by its ground. */
+  const nodeWorld = (point: HalfCellNode): { x: number; y: number } => {
+    const world = halfCellToScreen(point.hx, point.hy);
+    const lift = deps.elevation?.liftAtNode(point.hx, point.hy) ?? 0;
+    return { x: world.x, y: world.y - lift };
+  };
+  const glideToNode = (point: HalfCellNode): void => {
+    const at = nodeWorld(point);
+    scriptCamera.glideTo(at.x, at.y, deps.now());
+  };
+  /** Hold the view where the viewer's seat is held, or give it back. */
+  const holdView = (nowMs: number): void => {
+    const fixed = cameraFixAt(cameraHolds, deps.seat());
+    if (fixed === null) scriptCamera.unfix();
+    else {
+      const at = nodeWorld(fixed);
+      scriptCamera.fix(at.x, at.y, nowMs);
+    }
+  };
+
   const restore = (saved: MissionPresentationView): void => {
     for (const marker of saved.guiMarkers) {
       markers.apply({ kind: 'missionGuiMarker', ...marker, placed: true });
@@ -213,37 +233,16 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
     scriptMusic = saved.music;
     playMusic();
     cameraHolds = saved.cameraHolds;
+    holdView(deps.now());
   };
   void host.missionPresentation().then((saved) => {
     if (!disposed) restore(saved);
   });
 
-  /** The world-px point the view centres on for a half-cell node, lifted by its ground. */
-  const nodeWorld = (point: HalfCellNode): { x: number; y: number } => {
-    const world = halfCellToScreen(point.hx, point.hy);
-    const lift = deps.elevation?.liftAtNode(point.hx, point.hy) ?? 0;
-    return { x: world.x, y: world.y - lift };
-  };
-  const glideToNode = (point: HalfCellNode): void => {
-    const at = nodeWorld(point);
-    scriptCamera.glideTo(at.x, at.y, deps.now());
-  };
-  /** Hold the view where the viewer's seat is held at `tick`, or give it back. */
-  const holdView = (tick: number, nowMs: number): void => {
-    const fixed = cameraFixAt(cameraHolds, deps.seat(), tick);
-    if (fixed === null) scriptCamera.unfix();
-    else {
-      const at = nodeWorld(fixed);
-      scriptCamera.fix(at.x, at.y, nowMs);
-    }
-  };
-
   return {
     onEvents(events) {
       let highlightsChanged = false;
       let musicChanged = false;
-      // A hold that ran out by now frees the view before a camera line of the batch moves it.
-      holdView(host.tick, deps.now());
       for (const event of events) {
         switch (event.kind) {
           case 'missionCutscene': {
@@ -289,9 +288,9 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
           case 'missionMusic':
             musicChanged = true;
             break;
-          case 'missionCameraFix':
-            cameraHolds = withCameraFix(cameraHolds, event.seat, event.fix);
-            holdView(host.tick, deps.now());
+          case 'missionCameraHolds':
+            cameraHolds = event.holds;
+            holdView(deps.now());
             break;
           case 'missionMusicOnce': {
             // As the standing music: a seat hears its own and every seat's, a viewer of no seat every
@@ -329,7 +328,7 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
       if (highlightsChanged || musicChanged) reread({ highlights: highlightsChanged, music: musicChanged });
     },
     steerCamera(snapshot, alpha, nowMs) {
-      holdView(snapshot.tick, nowMs);
+      holdView(nowMs);
       scriptCamera.frame(snapshot, alpha, nowMs);
     },
     glideTo: (worldX, worldY) => scriptCamera.glideTo(worldX, worldY, deps.now()),

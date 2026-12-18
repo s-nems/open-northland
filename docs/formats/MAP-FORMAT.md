@@ -935,7 +935,7 @@ Fields with a meaning their name does not give:
 | `highlightControl`, `highlightBuilding`, `highlightPeople` | `text` | the bubble beside the highlighted control or over the group, or `'none'` |
 | `showInfoCountdown` | `seconds` | the time `%t` counts down from, from when the action ran |
 | `revealAreaFor` | `seconds` | how long the area stays in sight, from when the action ran ("Rule semantics" 36) |
-| `fixCamera` | `seconds` | how long the view stays held, from when the action ran; 0 holds it until an `unfixCamera` ("Rule semantics" 38) |
+| `fixCamera` | `seconds` | how long the view stays held, from when the action ran, up to the next pass; 0 holds it until an `unfixCamera` ("Rule semantics" 38) |
 | `addGoodsInArea`, `removeGoodsInArea` | `housesFirst` | to or from the seat's houses first; `seat` matters only then |
 | `allowProfession`, `discoverProfession`, `professionDiscovered` | `figure` | one job of one tribe, the job a ban of the identity names: a soldier is the soldier's one job, and a figure here naming a weapon refuses the map (`fit.armedProfessionLine`); a hero his own job; a woman or a child the job of the stage and sex |
 | `personCount`, `workerCount`, `peopleHaveProfession` | `identity` | one exact job: a soldier with a weapon is the soldiers played as its class, one without a weapon the unarmed soldier alone; a monster counts as the job its species is played as |
@@ -1186,7 +1186,8 @@ MISSIONS.md's goal and result tables give.
     is lost. A save keeps the questions each seat has open.
 40. **A held camera.** `fixCamera` moves its seat's view, or every seat's, to its point as `moveCamera`
     does and holds it there at the zoom it had: no pan, zoom, minimap click or other camera line moves it
-    until `seconds` of game time have run, or for 0 until an `unfixCamera` frees it. A later `fixCamera`
+    until the first pass at least `seconds` of game time after the line ran (clause 2), before that
+    pass's rules run, or for 0 until an `unfixCamera` frees it. A later `fixCamera`
     for the same seat replaces the hold; one for every seat, and `unfixCamera` for every seat, replaces
     each seat's own. `unfixCamera` for one seat frees it from a hold of every seat too; a seat's own hold
     that runs out leaves it to the hold of every seat. A viewer of no seat keeps the hold of every seat.

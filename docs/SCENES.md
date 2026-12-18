@@ -66,9 +66,9 @@ houses' lamps should come up, and the day should come back in a soft fade.
 `?scene=timed-reveal` runs classic fog of war with your soldier in the west. After 5 seconds a map
 rule shows you a rival camp in the far east for 10 seconds: its soldiers should stand in plain sight,
 then the camp should turn to grey ground without them.
-`?scene=camera-fix` holds your view on a rival camp in the east for 8 seconds from about 3 seconds in,
-then on your soldier in the west from about 18 seconds until a rule frees it at about 26. While a hold
-lasts, panning, edge scrolling, the arrow keys, zoom and minimap clicks should all leave the view where
+`?scene=camera-fix` holds your view on a rival camp in the east for a few seconds, then, a little later,
+on your soldier in the west until a third rule frees it. Each rule runs at a rule check, every three
+seconds. While a hold lasts, panning, edge scrolling, the arrow keys, zoom and minimap clicks should all leave the view where
 it is; between the holds and after the last one the view moves again.
 
 `?scene=wonder-levels` stands every wonder in its own row, one finished house per level from level 0

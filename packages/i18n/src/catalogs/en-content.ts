@@ -762,7 +762,7 @@ export const enContent = {
     'camera-fix': {
       title: 'Fixed camera',
       summary:
-        'After 3 seconds a map rule holds your view on a rival camp in the east for 8 seconds; at 18 seconds another holds it on your soldier in the west until a third frees it at 26 seconds. While held, no pan, zoom or minimap click moves the view.',
+        'A map rule holds your view on a rival camp in the east for a few seconds; a little later a second rule holds it on your soldier in the west until a third frees it. While held, no pan, zoom or minimap click moves the view.',
     },
     'terrain-edits': {
       title: 'Scripted terrain edits',

@@ -644,11 +644,10 @@ export type SimEvent =
       readonly point: HalfCellNode;
     }
   | {
-      /** A `FixCameraPosition` result, or with `fix` null an `UnfixCameraPosition` one: `seat`'s view
-       *  (every seat's for null) is held, or given back. */
-      readonly kind: 'missionCameraFix';
-      readonly seat: number | null;
-      readonly fix: ScriptCameraFix | null;
+      /** A `FixCameraPosition` or `UnfixCameraPosition` result, or a timed hold that ran out at a pass:
+       *  every seat's camera holds as they stand now, in the order the sim keeps them. */
+      readonly kind: 'missionCameraHolds';
+      readonly holds: readonly ScriptCameraHold[];
     }
   | {
       /** A `SelectHuman` result: the view follows `entity`, and with `select` (id 0) also selects it. */
@@ -773,11 +772,18 @@ export type ScriptSound =
   | { readonly kind: 'bank'; readonly soundType: number }
   | { readonly kind: 'recording'; readonly recording: number };
 
-/** Where a script holds a seat's view, which the player cannot move or zoom, until tick `untilTick`
- *  (exclusive), or until another line gives it back for null. */
+/** Where a script holds a seat's view, which the player cannot move or zoom, until the first pass at
+ *  or after tick `untilTick`, or until another line gives it back for null. */
 export interface ScriptCameraFix {
   readonly point: HalfCellNode;
   readonly untilTick: number | null;
+}
+
+/** A script's hold on one seat's view, or on every seat's for null; a seat's own entry with `fix` null
+ *  gives that seat back the view every seat's hold keeps. */
+export interface ScriptCameraHold {
+  readonly seat: number | null;
+  readonly fix: ScriptCameraFix | null;
 }
 
 /** A deterministic per-tick event buffer, cleared at tick start. */

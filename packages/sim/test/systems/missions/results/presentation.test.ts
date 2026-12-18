@@ -454,8 +454,10 @@ describe('the camera holds', () => {
   const HOLD_SECONDS = 5;
   const SEAT_OUTSIDE = 21;
   const THIRD_PLAYER = 2;
+  const holdEvents = (sim: Simulation) =>
+    sim.events.current().filter((event) => event.kind === 'missionCameraHolds');
 
-  it('hold a seat for its seconds and every seat until freed, a seat freed on its own, through a save', () => {
+  it('hold a seat and every seat, free a seat on its own, and survive a save', () => {
     const sim = firingSim([
       { opcode: 'FixCameraPosition', player: NAMED_SEAT_PLAYER, point: FAR, seconds: 0 },
       { opcode: 'FixCameraPosition', player: OWNER, point: POINT, seconds: HOLD_SECONDS },
@@ -476,13 +478,33 @@ describe('the camera holds', () => {
       { seat: OWNER, fix: { point: POINT, untilTick: until } },
       { seat: OTHER_PLAYER, fix: null },
     ]);
-    expect(cameraFixAt(holds, OWNER, until - 1)).toEqual(POINT);
-    // A seat's own hold that ran out leaves it to the hold of every seat.
-    expect(cameraFixAt(holds, OWNER, until)).toEqual(FAR);
-    expect(cameraFixAt(holds, OTHER_PLAYER, until)).toBeNull();
-    expect(cameraFixAt(holds, THIRD_PLAYER, until)).toEqual(FAR);
-    expect(cameraFixAt(holds, null, until)).toEqual(FAR);
+    // Each line's event carries every hold as it stood after the line.
+    expect(holdEvents(sim).at(-1)).toEqual({ kind: 'missionCameraHolds', holds });
+    expect(cameraFixAt(holds, OWNER)).toEqual(POINT);
+    expect(cameraFixAt(holds, OTHER_PLAYER)).toBeNull();
+    expect(cameraFixAt(holds, THIRD_PLAYER)).toEqual(FAR);
+    expect(cameraFixAt(holds, null)).toEqual(FAR);
     expect(roundTrip(sim).missionPresentation().cameraHolds).toEqual(holds);
+  });
+
+  it("end a timed hold at the first pass after its seconds, leaving the seat to every seat's hold", () => {
+    const sim = firingSim([
+      { opcode: 'FixCameraPosition', player: NAMED_SEAT_PLAYER, point: FAR, seconds: 0 },
+      { opcode: 'FixCameraPosition', player: OWNER, point: POINT, seconds: HOLD_SECONDS },
+    ]);
+    sim.run(LOAD_PASS);
+    const until = sim.tick + HOLD_SECONDS * TICKS_PER_SECOND;
+    let endedAt: number | undefined;
+    while (endedAt === undefined && sim.tick < until + PASS_TICKS) {
+      sim.run(1);
+      if (holdEvents(sim).length > 0) endedAt = sim.tick;
+    }
+    expect(endedAt).toBeGreaterThanOrEqual(until);
+    expect(endedAt).toBeLessThan(until + PASS_TICKS);
+    const holds = sim.missionPresentation().cameraHolds;
+    expect(holds).toEqual([{ seat: null, fix: { point: FAR, untilTick: null } }]);
+    expect(holdEvents(sim)).toEqual([{ kind: 'missionCameraHolds', holds }]);
+    expect(cameraFixAt(holds, OWNER)).toEqual(FAR);
   });
 
   it('free every seat at once, its own holds too', () => {

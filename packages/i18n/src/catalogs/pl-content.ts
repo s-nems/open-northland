@@ -761,7 +761,7 @@ export const plContent = {
     'camera-fix': {
       title: 'Zablokowana kamera',
       summary:
-        'Po 3 sekundach reguła mapy trzyma twój widok na obozie rywala na wschodzie przez 8 sekund; w 18. sekundzie druga trzyma go na twoim żołnierzu na zachodzie, aż trzecia odblokuje go w 26. sekundzie. Póki widok jest zablokowany, nie przesunie go ani przewijanie, ani zoom, ani kliknięcie w minimapę.',
+        'Reguła mapy trzyma przez kilka sekund twój widok na obozie rywala na wschodzie; chwilę później druga trzyma go na twoim żołnierzu na zachodzie, aż trzecia go odblokuje. Póki widok jest zablokowany, nie przesunie go ani przewijanie, ani zoom, ani kliknięcie w minimapę.',
     },
     'terrain-edits': {
       title: 'Zmiany terenu ze skryptu',

@@ -2,6 +2,7 @@ import {
   closeSeatQuestion,
   createMissionState,
   everyOpenQuestion,
+  expireCameraHolds,
   isMachinePlayer,
   MISSION_LOAD_CLOCK,
   type MissionRecord,
@@ -53,8 +54,11 @@ export const missionSystem: System = (world, ctx) => {
   if (loadPass) loadMissionState(world, script, ctx.tick);
   const clock = missionClock(world, ctx.tick);
   if (!loadPass && clock % MISSION_EVALUATION_TICKS !== 0) return;
-  // Before the check below: a timed behaviour runs out on a finished map too.
+  // Before the check below: a timed behaviour or camera hold runs out on a finished map too, and before
+  // the pass, so a camera line of the pass moves a view its hold no longer keeps.
   expireTimedBehaviour(world, clock);
+  const holds = expireCameraHolds(world, ctx.tick);
+  if (holds !== null) ctx.events.emit({ kind: 'missionCameraHolds', holds });
   answerForMachines(world, ctx, script);
   // A script with nothing active has no pass to run, and taking the write seam anyway would dirty the
   // world - and every cache derived from it - every three seconds for the rest of a finished map.
