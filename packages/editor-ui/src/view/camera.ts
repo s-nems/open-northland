@@ -47,7 +47,8 @@ export function zoomKeyOf(event: KeyboardEvent): 1 | -1 | 'actualSize' | null {
  * middle button or Space and the left button grab the map; the wheel zooms a step an event and the zoom
  * keys halt at 100 %. Integer scaling stays off: its levels end above the editor's floor. It opens on
  * `reopened`, else on `?center` and `?zoom`, else on the map's middle at the game's opening zoom, held at
- * the middle of the uncovered view as the panels take their room.
+ * the middle of the uncovered view as the panels take their room. A map edge can be panned to that
+ * middle, clear of the minimap at every interface scale.
  */
 export function createMapCamera(
   canvas: HTMLCanvasElement,
@@ -76,6 +77,7 @@ export function createMapCamera(
       spaceDrag: true,
       grabDrag: true,
       stepStop: ACTUAL_SIZE,
+      mapReach: 'centre',
     },
   );
   camera.setMapBounds(terrainWorldBounds(terrain.width, terrain.height));

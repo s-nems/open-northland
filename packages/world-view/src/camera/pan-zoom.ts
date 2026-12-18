@@ -167,6 +167,12 @@ export interface ViewInsets {
 
 export const NO_VIEW_INSETS: ViewInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 
+/**
+ * Which part of the view the camera limit keeps over the map: the uncovered rectangle (`'view'`) or
+ * only its centre point (`'centre'`), so a map edge can be panned to the middle of the uncovered view.
+ */
+export type MapReach = 'view' | 'centre';
+
 /** One axis of {@link clampCameraToBounds}: the uncovered span `[viewMin, viewMax]` of the canvas, with
  *  `screen = world*scale + offset` solved for the offset. */
 function clampAxis(
@@ -187,10 +193,12 @@ function clampAxis(
 }
 
 /**
- * Clamp the camera so the view rectangle, the canvas less `insets`, stays inside `bounds`, the projected
+ * Clamp the camera so the part of the view `reach` names stays inside `bounds`, the projected
  * `WorldBounds` the minimap reads, plus the original's margins, whatever pan, zoom or jump produced it.
- * Solved for the offset so a camera pinned at an edge is a fixed point. Returns the same object when
- * already inside.
+ * `'view'` keeps the uncovered rectangle (the canvas less `insets`) over the map; `'centre'` keeps only
+ * its centre point, so the map's edge can stand at the middle of the uncovered view (the screen when
+ * nothing covers it). Solved for the offset so a camera pinned at an edge is a fixed point. Returns the
+ * same object when already inside.
  */
 export function clampCameraToBounds(
   cam: Camera,
@@ -198,12 +206,19 @@ export function clampCameraToBounds(
   viewWidth: number,
   viewHeight: number,
   insets: ViewInsets = NO_VIEW_INSETS,
+  reach: MapReach = 'view',
 ): Camera {
   const scale = cam.scale ?? 1;
+  const left = insets.left;
+  const right = viewWidth - insets.right;
+  const top = insets.top;
+  const bottom = viewHeight - insets.bottom;
+  const midX = (left + right) / 2;
+  const midY = (top + bottom) / 2;
   const offsetX = clampAxis(
     cam.offsetX,
-    insets.left,
-    viewWidth - insets.right,
+    reach === 'centre' ? midX : left,
+    reach === 'centre' ? midX : right,
     scale,
     bounds.minX,
     bounds.width,
@@ -212,8 +227,8 @@ export function clampCameraToBounds(
   );
   const offsetY = clampAxis(
     cam.offsetY,
-    insets.top,
-    viewHeight - insets.bottom,
+    reach === 'centre' ? midY : top,
+    reach === 'centre' ? midY : bottom,
     scale,
     bounds.minY,
     bounds.height,

@@ -785,6 +785,27 @@ describe('createCameraController map bounds', () => {
     expect(panStep(ctl)).toBeGreaterThan(0);
     ctl.dispose();
   });
+
+  it('pans each map edge to the middle of the screen when the view asks for centre reach', () => {
+    const { ctl } = install(DEFAULT_KEY_BINDINGS, DEFAULT_INPUT_SETTINGS, CHROME_USER_AGENT, () => 1, {
+      mapReach: 'centre',
+    });
+    ctl.setMapBounds(BOUNDS);
+    ctl.jumpTo({ offsetX: -50000, offsetY: -40000 });
+    const eastSouth = ctl.camera();
+    const scale = eastSouth.scale ?? 1;
+    expect((BOUNDS.minX + BOUNDS.width) * scale + eastSouth.offsetX).toBeCloseTo(
+      CANVAS_W / 2 - MAP_EDGE_MARGIN * scale,
+    );
+    expect((BOUNDS.minY + BOUNDS.height) * scale + eastSouth.offsetY).toBeCloseTo(
+      CANVAS_H / 2 - MAP_EDGE_MARGIN * scale,
+    );
+    ctl.jumpTo({ offsetX: 50000, offsetY: 40000 });
+    const westNorth = ctl.camera();
+    expect(BOUNDS.minX * scale + westNorth.offsetX).toBeCloseTo(CANVAS_W / 2 + MAP_EDGE_MARGIN * scale);
+    expect(BOUNDS.minY * scale + westNorth.offsetY).toBeCloseTo(CANVAS_H / 2 + MAP_TOP_MARGIN * scale);
+    ctl.dispose();
+  });
 });
 
 describe('createCameraController zoom-out unlock', () => {

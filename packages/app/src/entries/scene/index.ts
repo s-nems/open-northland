@@ -243,6 +243,8 @@ export async function renderSceneMode(canvas: HTMLCanvasElement, params: URLSear
     () => app.renderer.resolution,
     cameraSettings.keyBindings,
     cameraSettings,
+    // Pan until a map edge reaches the middle of the screen, clear of the selection panel.
+    { mapReach: 'centre' },
   );
   cameraCtl.setMapBounds(terrainWorldBounds(terrainGrid.width, terrainGrid.height));
 
