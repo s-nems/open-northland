@@ -349,6 +349,7 @@ export {
   type SentenceContext,
   type SentenceNames,
   type SlotName,
+  seatRanges,
 } from './sentences/values.js';
 export type { CountForms, PlanVocabulary, RuleVocabulary } from './sentences/vocabulary.js';
 export { type PickerTable, type Shelf, type ShelfView, shelvesOf } from './shelves.js';

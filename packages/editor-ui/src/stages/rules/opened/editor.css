@@ -65,10 +65,24 @@
   min-height: var(--editor-min-target);
   white-space: nowrap;
 }
-/* The seats a rule for each player runs for: a box each, on lines of their own where they are many. */
+/* The seats a rule repeats for: one field that says them, over the list it opens. */
+.on-hud .editor-rule__seats-field {
+  display: flex;
+  width: 100%;
+}
+.on-hud .editor-rule__seats-panel {
+  margin-top: 4px;
+  padding: 6px 8px;
+}
+.on-hud .editor-rule__seats-shortcuts {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+/* A box each, on lines of their own where they are many. */
 .on-hud .editor-rule__seats {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 2px 16px;
 }
 .on-hud .editor-rule__seat {

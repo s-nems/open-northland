@@ -1,17 +1,19 @@
 import type { Seat } from '@open-northland/data';
-import { setRuleSeats } from '@open-northland/editor/rules';
+import { seatRanges, setRuleSeats } from '@open-northland/editor/rules';
+import { formatMessage } from '@open-northland/i18n';
 import type { Rule } from '@open-northland/map-format';
-import { element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
-import { createSwitch } from '@open-northland/ui/parts/switch';
+import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { type AboutDeps, type RulePart, sectionHeading } from './about.js';
 
-/** The focus key of „Osobna reguła dla każdego gracza”. */
+/** The focus key of „Powtórz dla graczy”; a seat's box takes it with the seat, the two shortcuts
+ *  with `all` and `none`. */
 export const SEATS_KEY = 'ruleSeats';
 
 /**
- * „Dla każdego gracza”: the switch that makes the rule one rule for each seat, and the seats it runs
- * for, each a box. Switched on, it runs for every seat of the roster that is not closed; a seat it
- * runs for that the roster lacks or closed keeps its box, so the author can take it out.
+ * „Powtórz dla graczy”: one field that says the seats the rule runs for and opens their list, each
+ * seat a box, with every seat and none a press away. No seat ticked is a rule that runs once. The
+ * list holds every seat of the roster that is not closed; a seat the rule runs for that the roster
+ * lacks or closed keeps its box, so the author can take it out.
  */
 export function createRuleSeats(deps: AboutDeps, current: () => Rule | undefined): RulePart {
   const opened = deps.words.rules.opened;
@@ -25,24 +27,64 @@ export function createRuleSeats(deps: AboutDeps, current: () => Rule | undefined
     if (rule !== undefined) deps.commit(setRuleSeats(deps.script(), rule.id, seats));
   };
 
-  const row = element('label', 'editor-rule__switch');
-  const text = element('span', '');
-  write(text, opened.forEachSeat);
-  setTip(text, opened.forEachSeatTip);
-  const each = createSwitch(opened.forEachSeat, opened.forEachSeatTip, (on) => commit(on ? open() : []));
-  each.element.dataset.focus = SEATS_KEY;
-  row.append(text, each.element);
-
+  const heading = sectionHeading(opened.seatsTitle);
+  setTip(heading, opened.ruleSeatsTip);
+  // The dropdown skin, so the field reads as the other choosers do; its list is the panel below.
+  const field = element('span', 'on-res-field editor-form__select editor-rule__seats-field');
+  const select = element('div', 'on-res-select');
+  const face = button('on-res-select-btn');
+  const said = element('span', 'on-res-select-btn-label');
+  face.append(said);
+  select.append(face);
+  field.append(select);
+  face.dataset.focus = SEATS_KEY;
+  const panel = element('div', 'editor-rule__seats-panel');
+  const shortcuts = element('div', 'editor-rule__seats-shortcuts');
+  const shortcut = (key: string, text: string, seats: () => readonly Seat[]): HTMLButtonElement => {
+    const press = button('on-button editor-rule__seats-shortcut');
+    write(press, text);
+    press.dataset.focus = `${SEATS_KEY}:${key}`;
+    press.addEventListener('click', () => commit(seats()));
+    return press;
+  };
+  shortcuts.append(
+    shortcut('all', opened.seatsAll, open),
+    shortcut('none', opened.seatsNone, () => []),
+  );
   const boxes = element('div', 'editor-rule__seats');
   boxes.setAttribute('role', 'group');
   boxes.setAttribute('aria-label', opened.ruleSeats);
+  panel.append(shortcuts, boxes);
+
+  let expanded = false;
+  let shownRule: string | undefined;
+  const showPanel = (): void => {
+    setHidden(panel, !expanded);
+    face.setAttribute('aria-expanded', String(expanded));
+  };
+  face.addEventListener('click', () => {
+    expanded = !expanded;
+    showPanel();
+  });
+  showPanel();
+
   let drawn = '';
   return {
-    elements: [sectionHeading(opened.seatsTitle), row, boxes],
+    elements: [heading, field, panel],
     update(rule) {
+      if (rule.id !== shownRule) {
+        shownRule = rule.id;
+        expanded = false;
+        showPanel();
+      }
       const runs = rule.seats ?? [];
-      each.update(rule.seats !== undefined, true);
-      setHidden(boxes, rule.seats === undefined);
+      const joiner = deps.words.shell.listJoiner;
+      write(
+        said,
+        runs.length === 0
+          ? opened.seatsOnce
+          : formatMessage(opened.seatsSome, { seats: seatRanges(runs, joiner) }),
+      );
       const listed = [...new Set([...open(), ...runs])].sort((a, b) => a - b);
       const names = listed.map((seat) => deps.reading.names.seatText(seat));
       const key = JSON.stringify([rule.id, listed, names, runs]);

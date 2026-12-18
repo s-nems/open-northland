@@ -24,11 +24,11 @@ export const plRefusedMap = {
       'Plan gracza komputerowego albo reguła używa miejsca, które się przesuwa, tam, gdzie potrzebne jest stałe.',
     subMapStartsItself: 'Mapa podrzędna uruchamia samą siebie.',
     subMapCycle: 'Mapy podrzędne uruchamiają się nawzajem bez końca.',
-    thisSeatOutside: 'Reguła używa „tego gracza”, a nie działa osobno dla każdego gracza.',
+    thisSeatOutside: 'Reguła używa „tego gracza”, a nie jest powtarzana dla graczy.',
     perSeatOutside:
       'Mapa używa czegoś, co każdy gracz ma osobno, tam, gdzie nie wiadomo, o którego gracza chodzi.',
     seatRuleAmbiguous:
-      'Warunek albo plan gracza komputerowego czyta regułę dla każdego gracza, która nie działa dla jego gracza.',
+      'Warunek albo plan gracza komputerowego czyta regułę powtarzaną dla graczy, która nie działa dla jego gracza.',
     tooManyTributes: 'Mapa ma za dużo trybutów: liczonych osobno dla każdego gracza jest ponad {max}.',
     missingNames: {
       tribe: {

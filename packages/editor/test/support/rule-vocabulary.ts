@@ -186,7 +186,7 @@ export function testVocabulary(): RuleVocabulary {
       never: 'Never: {actions}.',
       empty: 'Nothing yet.',
       divider: 'A divider.',
-      forSeats: 'Apart for each of players {seats}.',
+      forSeats: 'Repeated for players {seats}:',
     },
     short: { none: 'none of: {conditions}', notSo: 'not so: {conditions}' },
     joiners: { and: ' and ', or: ' or ', list: '; ', next: ', then ' },

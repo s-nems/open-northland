@@ -14,7 +14,7 @@ export const things = {
   explain: '说明：{name}',
   explainThing: '这是什么？',
   perSeat: '每位玩家各有一份',
-  perSeatTip: '每位玩家都有自己的一份。为每位玩家执行的规则读取并修改其玩家的那一份',
+  perSeatTip: '每位玩家都有自己的一份。为玩家重复的规则读取并修改其玩家的那一份',
   perSeatOption: '由玩家在开局前选择初始值的计数器只能所有人共用一份',
   roles: { conditions: '在条件中', actions: '在动作中' },
   deleting: {

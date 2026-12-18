@@ -248,6 +248,17 @@ export function seatText(value: number | string, context: SentenceContext): stri
   return name === undefined ? String(value) : fill(values.seat, { number: value, name });
 }
 
+/** Seats by number, a run of neighbours as its ends: „0-3, 6”. */
+export function seatRanges(seats: readonly number[], joiner: string): string {
+  const runs: [first: number, last: number][] = [];
+  for (const seat of [...new Set(seats)].sort((a, b) => a - b)) {
+    const run = runs.at(-1);
+    if (run !== undefined && seat === run[1] + 1) run[1] = seat;
+    else runs.push([seat, seat]);
+  }
+  return runs.map(([first, last]) => (first === last ? String(first) : `${first}-${last}`)).join(joiner);
+}
+
 /** A place as a sentence names it: its name in quotes, or its node and size. */
 export function placeText(id: string, context: SentenceContext): string {
   const place = context.names.place(id);

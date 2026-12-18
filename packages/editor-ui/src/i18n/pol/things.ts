@@ -13,9 +13,9 @@ export const things = {
   showUsers: 'Pokaż na liście ({count})',
   explain: 'Wyjaśnienie: {name}',
   explainThing: 'Co to jest?',
-  perSeat: 'Osobno dla każdego gracza',
+  perSeat: 'Każdy gracz ma własny',
   perSeatTip:
-    'Każdy gracz ma własny egzemplarz. Reguła „dla każdego gracza” czyta i zmienia egzemplarz swojego gracza',
+    'Każdy gracz ma własny egzemplarz. Reguła powtarzana dla graczy czyta i zmienia egzemplarz swojego gracza',
   perSeatOption: 'Licznik, którego start wybiera gracz przed grą, jest jeden dla wszystkich',
   roles: { conditions: 'W warunkach', actions: 'W skutkach' },
   deleting: {

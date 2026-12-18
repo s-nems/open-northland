@@ -13,7 +13,7 @@ import {
 } from './line.js';
 import { compose, type Sentence, type SentencePart } from './sentence.js';
 import { fill, parseTemplate, type Token } from './template.js';
-import { duration, type SentenceContext, seatText } from './values.js';
+import { duration, type SentenceContext, seatRanges } from './values.js';
 
 /** Conditions read as one list that must all hold: `all`, or a single condition under `any` or `half`. */
 function allMustHold(rule: Rule): boolean {
@@ -71,7 +71,7 @@ export function ruleSentence(rule: Rule, situation: RuleSituation, context: Sent
   const sentence = onceSentence(rule, situation, context);
   if (rule.seats === undefined) return sentence;
   const { rule: templates, values } = context.vocabulary;
-  const seats = rule.seats.map((seat) => seatText(seat, context)).join(values.list);
+  const seats = seatRanges(rule.seats, values.list);
   return [{ kind: 'text', text: `${fill(templates.forSeats, { seats })} ` }, ...sentence];
 }
 

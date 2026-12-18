@@ -13,9 +13,9 @@ export const things = {
   showUsers: 'Show in the list ({count})',
   explain: 'Explanation: {name}',
   explainThing: 'What is this?',
-  perSeat: 'One for each player',
+  perSeat: 'Each player has their own',
   perSeatTip:
-    'Each player has one of his own. A rule for each player reads and changes the one of its player',
+    'Each player has one of their own. A rule repeated for players reads and changes the one of its player',
   perSeatOption: 'A counter whose start the player picks before the game is one for everybody',
   roles: { conditions: 'In conditions', actions: 'In actions' },
   deleting: {
