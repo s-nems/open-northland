@@ -1,4 +1,4 @@
-import { copyRegion, groundRules } from '@open-northland/editor/terrain';
+import { copyRegion, fragmentCells, groundRules } from '@open-northland/editor/terrain';
 import { describe, expect, it } from 'vitest';
 import { CONTENT_NAMES } from '../../../editor/test/fixtures/map.js';
 import { GROUND_TRANSITIONS, GROUND_VIEW } from '../../../editor/test/support/ground.js';
@@ -11,7 +11,7 @@ const ID = '0b0e6a3c-4f52-4c1e-9d7a-3f1c2a5b6d7e';
 
 function saved(name: string) {
   const { model } = regionMap(RULES);
-  const fragment = savedFragment(copyRegion(model.main, REGION_BOX, RULES), {
+  const fragment = savedFragment(copyRegion(model.main, fragmentCells(REGION_BOX), RULES), {
     name,
     stamp: { id: ID, made: STORED_STAMP, pack: 'a'.repeat(64) },
     rules: RULES,
@@ -25,9 +25,9 @@ function saved(name: string) {
 describe('a saved fragment`s zip', () => {
   it('reads back as the fragment under its name, units and all', async () => {
     const { entry, zip } = saved('Wyspa');
-    expect(entry).toMatchObject({ id: ID, name: 'Wyspa', columns: 16, rows: 14, size: zip.byteLength });
+    expect(entry).toMatchObject({ id: ID, name: 'Wyspa', columns: 16, rows: 15, size: zip.byteLength });
     const read = await fragmentOfZip(zip, RULES, CONTENT_NAMES);
-    expect(read).toMatchObject({ id: ID, name: 'Wyspa', region: { columns: 16, rows: 14 } });
+    expect(read).toMatchObject({ id: ID, name: 'Wyspa', region: { columns: 16, rows: 15 } });
     expect(read?.region.units.length).toBeGreaterThan(0);
   });
 

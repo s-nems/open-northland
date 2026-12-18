@@ -96,9 +96,9 @@ copy here.
 - „Bez tła” of a paste leaves a region's background off the map with what stands on it
   (`regionBackground`: the ground of its border as far as it reaches in), and lifts the rest by how far
   the map stands above that background where it lands. A move carries all it lifted.
-- A saved fragment is a map of its region's cells alone, which the editor document's `fragment` names
-  (`terrain/region/fragment.ts`): only a paste writes it and only a copy reads it, so it carries what a
-  paste carries and the rule lays the overlays along its border where it lands.
+- A saved fragment is a map of its region's cells alone, from the first cell to the last, with no mark
+  of its own (`terrain/region/fragment.ts`): a region is saved from an even row (`fragmentCells`), any
+  map reads back as a fragment, and the rule lays the overlays along its border where it lands.
 
 ## Check
 

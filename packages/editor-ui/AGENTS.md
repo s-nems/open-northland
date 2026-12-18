@@ -106,7 +106,7 @@ save rules. The root [`AGENTS.md`](../../AGENTS.md) applies. Paths below are rel
   listed as such, its file still written out; a file loaded under an id the store holds takes a new one.
 - A card puts its region in the tab's clipboard and starts the paste of „Zaznacz”; nothing else pastes.
 - „Zapisz do pliku” hands out the stored zip as one `.fragment` file (`FRAGMENT_FILE_EXTENSION`);
-  „Wczytaj z pliku” takes that or a `.zip`. The list scrolls within itself, never the tool's panel.
+  „Wczytaj z pliku” takes that or the `.zip` of any map, whose main map becomes a fragment. The list scrolls within itself, never the tool's panel.
 - „Usuń” removes at once with „Cofnij” in the toast, which puts the very files back.
 
 ## Editor AI agent

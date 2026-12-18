@@ -1387,12 +1387,11 @@ build does not read as it came; room copies and the map catalogue do not. Editor
 
 | Field | Rule |
 | --- | --- |
-| `editorFormat` | `2` (`EDITOR_FORMAT`, `packages/editor/src/model/editor-document.ts`); an older one is lifted by `EDITOR_FORMAT_STEPS`; a newer one, one no step lifts, one over 1 MiB or an unreadable one is left out at open with a notice and stays stored until a save writes the editor document anew |
+| `editorFormat` | `1` (`EDITOR_FORMAT`, `packages/editor/src/model/editor-document.ts`); an older one is lifted by `EDITOR_FORMAT_STEPS`; a newer one, one no step lifts, one over 1 MiB or an unreadable one is left out at open with a notice and stays stored until a save writes the editor document anew |
 | `kind` | `'skirmish' \| 'scenario'`, editor defaults only; without the document, a map listed for multiplayer is a skirmish |
 | `ending.choice` | `'eliminate' \| 'goods' \| 'inhabitants' \| 'soldiers' \| 'timeLimit' \| 'ownRules'` („Jak kończy się gra”) |
 | `ending.folder` | the folder holding the ending's rules; absent when the choice writes none |
 | `intended` | at most 4,096 warnings marked „Tak ma być”: `{ check, subMap?, target }`, check id 1..64 characters; `target` a `map`, `seat`, `cell` (terrain cell index), `id` (1..64 characters) or `asset` |
-| `fragment` | optional; `{ cell, width, height }`: the map carries a saved fragment, `width` x `height` cells of the main map from the terrain cell index `cell`, its north-west one; nothing else of the map is the author's |
 
 A save that changes only this document keeps the map's revision.
 

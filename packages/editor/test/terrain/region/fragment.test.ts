@@ -1,9 +1,4 @@
-import {
-  editorDocumentSuffix,
-  readMapDocuments,
-  storedMapOf,
-  transitionRef,
-} from '@open-northland/map-format';
+import { readMapDocuments, storedMapOf, transitionRef } from '@open-northland/map-format';
 import type { CellBox } from '@open-northland/render/data';
 import { describe, expect, it } from 'vitest';
 import {
@@ -13,12 +8,12 @@ import {
   placedBox,
   placeNear,
   type Region,
-  readEditorDocument,
 } from '../../../src/model/index.js';
 import { groundRules } from '../../../src/terrain/ground-rules.js';
 import {
   commitRegionEdit,
   copyRegion,
+  fragmentCells,
   fragmentMap,
   fragmentRegion,
   fragmentTexts,
@@ -47,9 +42,7 @@ function stored(region: Region, source: MapModel): MapModel {
   const texts = fragmentTexts(carrier, stamp);
   const documents = readMapDocuments({ copy: 'whole', ...storedMapOf(texts), assets: new Map() });
   if ('stage' in documents) throw new Error(`unreadable at ${documents.stage}`);
-  const editor = readEditorDocument(texts.get(editorDocumentSuffix(null)) ?? '');
-  if (editor.kind !== 'read') throw new Error(`editor document ${editor.reason}`);
-  return openMapModel({ ...documents, editor: editor.document });
+  return openMapModel(documents);
 }
 
 /** `region` pasted with its objects near {@link ELSEWHERE} on a new region map, and the cells it took. */
@@ -88,9 +81,8 @@ function named({ lanes, names }: EditorTerrain): Record<string, readonly (string
 describe('a saved fragment', () => {
   it('pastes as the region it was saved from, but for the overlays the rule lays along its border', () => {
     const source = regionMap(RULES).model;
-    const region = copyRegion(source.main, REGION_BOX, RULES);
+    const region = copyRegion(source.main, fragmentCells(REGION_BOX), RULES);
     const back = fragmentRegion(stored(region, source), RULES);
-    if (back === null) throw new Error('the carrier names no fragment');
     expect({ columns: back.columns, rows: back.rows, shift: back.shift }).toEqual({
       columns: region.columns,
       rows: region.rows,
@@ -129,24 +121,17 @@ describe('a saved fragment', () => {
     }
   });
 
-  it('is none on a map whose editor document names no cells, or cells the map lacks', () => {
-    const { model } = regionMap(RULES);
-    expect(fragmentRegion(model, RULES)).toBeNull();
-    const { width, height } = model.main.terrain;
-    model.setEditor({ ...model.editor, fragment: { cell: 1, width, height } }, []);
-    expect(fragmentRegion(model, RULES)).toBeNull();
-  });
-
-  it('keeps a first row that sat half a cell east on an odd row of its carrier', () => {
+  it('begins on an even row, a row above a selection that begins on an odd one', () => {
+    expect(REGION_BOX.minRow & 1).toBe(1);
+    expect(fragmentCells(REGION_BOX)).toEqual({ ...REGION_BOX, minRow: REGION_BOX.minRow - 1 });
+    const even = { ...REGION_BOX, minRow: REGION_BOX.minRow + 1 };
+    expect(fragmentCells(even)).toEqual(even);
     const source = regionMap(RULES).model;
-    const odd = copyRegion(source.main, REGION_BOX, RULES);
-    const even = copyRegion(source.main, { ...REGION_BOX, minRow: REGION_BOX.minRow + 1 }, RULES);
-    expect([odd.shift, even.shift]).toEqual([1, 0]);
-    expect(stored(odd, source).editor.fragment).toEqual({
-      cell: odd.columns,
-      width: odd.columns,
-      height: odd.rows,
-    });
-    expect(stored(even, source).editor.fragment).toEqual({ cell: 0, width: even.columns, height: even.rows });
+    const maker = {
+      stamp: { id: FRAGMENT_ID, made: STORED_STAMP, pack: PACK, title: { eng: 'Island' } },
+      language: 'eng' as const,
+      seats: source.main.script.seats,
+    };
+    expect(() => fragmentMap(copyRegion(source.main, REGION_BOX, RULES), RULES, maker)).toThrow(RangeError);
   });
 });

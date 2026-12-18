@@ -1,5 +1,5 @@
 import type { CopyStamp } from '@open-northland/editor/io';
-import { openMapModel, type Region, readEditorDocument } from '@open-northland/editor/model';
+import { openMapModel, type Region } from '@open-northland/editor/model';
 import {
   type FragmentMaker,
   fragmentMap,
@@ -9,7 +9,6 @@ import {
   type RegionRefusal,
 } from '@open-northland/editor/terrain';
 import {
-  editorDocumentSuffix,
   MAP_DOCUMENT_SUFFIXES,
   MAX_TITLE_CHARS,
   type MapContentNames,
@@ -76,9 +75,9 @@ export interface ReadFragment {
 }
 
 /**
- * The fragment `zip` carries, read as hostile input and against the running content's names, an older
- * map format lifted: null for a zip of no map, of a map this build does not read, or of a map that
- * carries no fragment.
+ * The fragment `zip` holds, read as hostile input and against the running content's names, an older
+ * map format lifted: the main map of the zip's map, whole. Null for a zip of no map or of a map this
+ * build does not read.
  */
 export async function fragmentOfZip(
   zip: Uint8Array,
@@ -88,18 +87,14 @@ export async function fragmentOfZip(
   const files = await readMapZip(zip);
   if (!files.ok) return null;
   const { map } = validateMap({ copy: 'whole', ...storedMapOf(files.texts), assets: files.assets }, names);
-  const editorText = files.texts.get(editorDocumentSuffix(null));
-  const editor = editorText === undefined ? null : readEditorDocument(editorText);
-  if (map === null || editor?.kind !== 'read') return null;
-  let region: Region | null;
+  if (map === null) return null;
   try {
-    region = fragmentRegion(openMapModel({ ...map, editor: editor.document }), rules);
+    const region = fragmentRegion(openMapModel(map), rules);
+    return { id: files.mapId, name: map.meta.title[map.meta.language] ?? '', region };
   } catch {
     // A map in a language the editor does not know opens in no model.
     return null;
   }
-  if (region === null) return null;
-  return { id: files.mapId, name: map.meta.title[map.meta.language] ?? '', region };
 }
 
 /** `zip`, a fragment's, with the map that carries it titled `name` in its own language; null for a zip

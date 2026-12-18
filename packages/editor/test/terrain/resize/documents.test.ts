@@ -208,15 +208,4 @@ describe('moved marks', () => {
       { kind: 'id', id: 'r1' },
     ]);
   });
-
-  it('moves a saved fragment`s cells with the main map, and names none once the frame cuts into them', () => {
-    const fragment = { cell: 2 * SIZE.width + 3, width: 10, height: 8 };
-    const editor = { ...editorDocument(), fragment };
-    const grown = resizeFrame(SIZE, { width: 90, height: 70, anchor: 'nw' });
-    expect(movedMarks(editor, null, SIZE, grown).editor.fragment).toEqual({ ...fragment, cell: 2 * 90 + 3 });
-    // The east side stays, so the fragment's western columns go.
-    const cut = resizeFrame(SIZE, { width: 60, height: 70, anchor: 'e' });
-    expect(movedMarks(editor, null, SIZE, cut).editor).not.toHaveProperty('fragment');
-    expect(movedMarks(editor, 's1', SIZE, cut).editor.fragment).toEqual(fragment);
-  });
 });
