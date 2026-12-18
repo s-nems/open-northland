@@ -18,7 +18,7 @@ describe('read_players', () => {
       seat 1: mapAi, viking, red, start 4,4 (headquarters u2), plan (1 condition, 2 tasks)
       seat 2: computer, frank, yellow, no start (owns no unit), no plan
       Stances (from->to, neutral unless written; the format has no teams; write with type "stance", id "from->to"): none written.
-      Ending (scenario): The map ends by its own rules: a win (winMatch) in 1 played rule, a loss (loseMatch) in 0 played rules. | etag fd45758aa4db | value {"choice":"ownRules"}
+      Ending (scenario): The map ends by its own rules: a win (winMatch) in 1 played rule, a loss (loseMatch) in 0 played rules. | etag 541159299580 | value {"choice":"ownRules"}
       Mode (type "mode"): none | etag 74234e98afe7
       Start (type "start", id the list):
         papers: 0 | etag 4f53cda18c2b | []

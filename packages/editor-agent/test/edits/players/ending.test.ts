@@ -36,6 +36,48 @@ describe('apply_edits ending', () => {
     expect(map.model.main.script.folders).toHaveLength(folders + 1);
   });
 
+  it('writes main buildings any seat may share, and refuses a seat it does not name or a unit that is no building', async () => {
+    const ports = portsOf();
+    const map = mapOf(ports);
+    const refused = await apply(ports, [
+      {
+        op: 'replace',
+        type: 'ending',
+        if_match: etagOf(map),
+        value: {
+          choice: 'mainBuilding',
+          buildings: [
+            { seat: 7, unit: 'u2' },
+            { seat: 1, unit: 'u1' },
+          ],
+        },
+      },
+    ]);
+    expect(refused.text).toContain(
+      'ops[0].value.buildings[0].seat  invalidValue  got 7. A main building ending names each of seats 0, 1, 2 once.',
+    );
+    expect(refused.text).toContain(
+      'ops[0].value.buildings[1].unit  invalidValue  got "u1". It takes a placed building\'s unit id "u<n>".',
+    );
+    const shared = [
+      { seat: 1, unit: 'u2' },
+      { seat: 2, unit: 'u2' },
+    ];
+    const reply = await apply(ports, [
+      {
+        op: 'replace',
+        type: 'ending',
+        if_match: etagOf(map),
+        value: { choice: 'mainBuilding', buildings: shared },
+      },
+    ]);
+    expect(reply.isError, reply.text).toBe(false);
+    expect(reply.text).toContain(
+      'ending: A seat loses once its main building falls: seat 1 by u2, seat 2 by u2; player 0 wins once every rival with a main building lost.',
+    );
+    expect(map.model.main.script.folders.at(-1)?.rules).toHaveLength(3);
+  });
+
   it('says why the eliminate ending leaves each seat out, and why a neutral seat still counts', async () => {
     const script = rulesScript();
     const seats = [
@@ -83,7 +125,7 @@ describe('apply_edits ending', () => {
       },
     ]);
     expect(offered.text).toContain(
-      'ops[0].value.choice  endingNotOffered  got "timeLimit" on a skirmish. A skirmish offers eliminate, goods, inhabitants, soldiers, ownRules.',
+      'ops[0].value.choice  endingNotOffered  got "timeLimit" on a skirmish. A skirmish offers eliminate, goods, inhabitants, soldiers, mainBuilding, ownRules.',
     );
   });
 

@@ -21,7 +21,7 @@ import {
   withRule,
 } from '../../../src/rules/script/rules.js';
 import { editorDocument } from '../../fixtures/map.js';
-import { rulesScript } from '../../fixtures/rules.js';
+import { endingNames, rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
 
 /** Each folder's rule ids, in run order. */
@@ -140,7 +140,12 @@ describe('rule edits', () => {
   });
 
   it("lets go of the ending folder it removes, so a later folder of that id stays the author's", () => {
-    const written = setEnding(editorDocument(), rulesScript(), { choice: 'eliminate' }, 'Koniec');
+    const written = setEnding(
+      editorDocument(),
+      rulesScript(),
+      { choice: 'eliminate' },
+      endingNames('Koniec'),
+    );
     expect(written.editor.ending).toEqual({ choice: 'eliminate', folder: 'f3' });
     // The ending's rule r6 joins f2 and stays the author's own rule.
     const removed = removeFolder(written.editor, written.script, 'f3');
@@ -149,7 +154,7 @@ describe('rule edits', () => {
     // A new folder takes the free id f3 again; writing the ending again keeps r6 and its new folder.
     const added = addFolder(removed.script, removed.script.folders.length);
     expect(added.folder).toBe('f3');
-    const again = setEnding(removed.editor, added.script, { choice: 'eliminate' }, 'Koniec');
+    const again = setEnding(removed.editor, added.script, { choice: 'eliminate' }, endingNames('Koniec'));
     const rules = again.script.folders.flatMap((folder) => folder.rules.map((rule) => rule.id));
     expect(rules).toContain('r6');
     expect(again.editor.ending.folder).not.toBe('f3');

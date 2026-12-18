@@ -1,0 +1,9 @@
+{
+  "editorFormat": 2,
+  "kind": "skirmish",
+  "ending": {
+    "choice": "timeLimit",
+    "folder": "f1"
+  },
+  "intended": []
+}

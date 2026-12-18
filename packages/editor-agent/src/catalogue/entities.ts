@@ -230,11 +230,12 @@ const ENTITIES: readonly EntityText[] = [
   {
     name: 'ending',
     value:
-      '{choice: "eliminate" | "ownRules"} | {choice: "goods", goods: [{good, amount}]} | {choice: "inhabitants" | "soldiers", amount} | {choice: "timeLimit", seconds, outcome: "won" | "lost"}, and edited?: "keep" | "remove"; id "ending", or leave id out',
+      '{choice: "eliminate" | "ownRules"} | {choice: "goods", goods: [{good, amount}]} | {choice: "inhabitants" | "soldiers", amount} | {choice: "timeLimit", seconds, outcome: "won" | "lost"} | {choice: "mainBuilding", buildings?: [{seat, unit}]}, and edited?: "keep" | "remove"; id "ending", or leave id out',
     sentence: "how the main map's match ends, as the editor's ending choice writes it",
     example: { op: 'replace', type: 'ending', if_match: '<etag>', value: { choice: 'soldiers', amount: 50 } },
     notes: [
       "replace with the etag read_players prints is its only op; main map only. A skirmish offers no timeLimit. A scenario's choice writes one rule in a folder of its own, a skirmish's a victory table row; eliminate on a skirmish and ownRules write none.",
+      "mainBuilding writes on either kind a rule per seat that loses it once its building falls, each building watched through a group of its own, and on a scenario a rule that wins the human seat once every rival with a building lost. A seat's building may be any seat's: seats that share one lose together. Without buildings each seat gets its first headquarters; a seat left out of a given list has none.",
       'Where the author changed what the editor wrote, edited says whether it stays as an ordinary folder or goes. Other rules that declare a win (winMatch) or a loss (loseMatch) stay as they are.',
     ],
     terms: ['victory', 'win', 'lose', 'goal'],

@@ -8,9 +8,11 @@ import { readEnding, setEnding } from '../../src/rules/script/ending.js';
 import { changeKind, commitKindChange } from '../../src/texts/kind.js';
 import { editorDocument, openedFixture } from '../fixtures/map.js';
 import { heldPlan, playersScript, seatRow } from '../fixtures/players.js';
+import { endingNames } from '../fixtures/rules.js';
 import { canonicalMeta, canonicalScript } from '../support/canonical-script.js';
 
 const LABEL = (choice: string): string => `Koniec: ${choice}`;
+const NAMES = (choice: string) => endingNames(LABEL(choice));
 const ROOM = ['human', 'computer', 'none'] as const;
 /** The meta document and the editor's of a map. */
 interface Documents {
@@ -80,7 +82,7 @@ function scenarioScript(): ScriptDocument {
 describe('changing the kind of a map', () => {
   it('turns a skirmish into a scenario: one person, no lobby, the goal row become the rule', () => {
     const docs = skirmish({ ending: { choice: 'goods' } });
-    const change = changeKind(docs.meta, docs.editor, skirmishScript(), 'scenario', LABEL);
+    const change = changeKind(docs.meta, docs.editor, skirmishScript(), 'scenario', NAMES);
     expect(change.editor.kind).toBe('scenario');
     expect(change.meta.listing).toEqual({ types: ['userSinglePlayer'] });
     expect(controls(change.script)).toEqual(['human', 'computer', 'computer', 'mapAi', 'closed']);
@@ -114,9 +116,9 @@ describe('changing the kind of a map', () => {
       scenario().editor,
       base,
       { choice: 'goods', goods: [{ good: 'wood', amount: 200 }] },
-      LABEL('goods'),
+      endingNames(LABEL('goods')),
     );
-    const change = changeKind(scenario().meta, goods.editor, goods.script, 'skirmish', LABEL);
+    const change = changeKind(scenario().meta, goods.editor, goods.script, 'skirmish', NAMES);
     expect(change.meta.listing.types).toEqual(['userSinglePlayer', 'userMultiplayer']);
     expect(controls(change.script)).toEqual(['room', 'computer', 'computer']);
     expect(change.script.lobby?.offers).toEqual([{ seat: 0, allowed: ROOM }]);
@@ -146,9 +148,9 @@ describe('changing the kind of a map', () => {
       scenario().editor,
       scenarioScript(),
       { choice: 'timeLimit', seconds: 600, outcome: 'won' },
-      LABEL('timeLimit'),
+      endingNames(LABEL('timeLimit')),
     );
-    const untouched = changeKind(meta, deadline.editor, deadline.script, 'skirmish', LABEL);
+    const untouched = changeKind(meta, deadline.editor, deadline.script, 'skirmish', NAMES);
     expect(untouched.ending).toMatchObject({ from: 'timeLimit', to: 'eliminate', removed: 'f2', kept: null });
     const [first, ending] = deadline.script.folders;
     const rule = ending?.rules[0];
@@ -158,25 +160,63 @@ describe('changing the kind of a map', () => {
       ...deadline.script,
       folders: [first, { ...ending, rules: [{ ...off, label: 'Mój koniec' }] }],
     };
-    const kept = changeKind(meta, deadline.editor, edited, 'skirmish', LABEL);
+    const kept = changeKind(meta, deadline.editor, edited, 'skirmish', NAMES);
     expect(kept.ending).toMatchObject({ to: 'eliminate', removed: null, kept: 'f2' });
     expect(kept.script.folders.map((folder) => folder.id)).toEqual(['f1', 'f2']);
     expect(kept.editor.ending).toEqual({ choice: 'eliminate' });
   });
 
+  it('keeps the main buildings across a change of kind, the win rule only on a scenario', () => {
+    const { meta } = scenario();
+    const building = (id: 'u20' | 'u21', seat: number) =>
+      ({ id, kind: 'building', hx: 4, hy: seat * 2, seat, houseType: 'viking hq', set: 'viking' }) as const;
+    const script = { ...scenarioScript(), units: [building('u20', 0), building('u21', 2)] };
+    const setting = {
+      choice: 'mainBuilding',
+      buildings: [
+        { seat: 0, unit: 'u20' },
+        { seat: 2, unit: 'u21' },
+      ],
+    } as const;
+    const written = setEnding(scenario().editor, script, setting, endingNames(LABEL('mainBuilding')));
+    const actions = (folders: ScriptDocument['folders']) =>
+      folders.at(-1)?.rules.map((rule) => rule.actions[0]?.kind);
+    expect(actions(written.script.folders)).toEqual(['loseMatch', 'loseMatch', 'winMatch']);
+    const ids = written.script.folders.at(-1)?.rules.map((rule) => rule.id) ?? [];
+    const toSkirmish = changeKind(meta, written.editor, written.script, 'skirmish', NAMES);
+    expect(actions(toSkirmish.script.folders)).toEqual(['loseMatch', 'loseMatch']);
+    expect(toSkirmish.script.folders.at(-1)?.rules.map((rule) => rule.id)).toEqual(ids.slice(0, -1));
+    expect(readEnding(toSkirmish.editor, toSkirmish.script)).toMatchObject({ setting, written: 'current' });
+    const back = changeKind(toSkirmish.meta, toSkirmish.editor, toSkirmish.script, 'scenario', NAMES);
+    expect(actions(back.script.folders)).toEqual(['loseMatch', 'loseMatch', 'winMatch']);
+    expect(readEnding(back.editor, back.script)).toMatchObject({ setting, written: 'current' });
+    expect(back.parts).toEqual(['seats', 'rules']);
+    // A group of each seat's own is no group the ending watches: the change moves its building out.
+    const watched = written.script.units.find((unit) => unit.id === 'u20');
+    const own = watched !== undefined && 'group' in watched ? watched.group : undefined;
+    const perSeat: ScriptDocument = {
+      ...written.script,
+      groups: written.script.groups.map((group) =>
+        group.id === own ? { ...group, perSeat: true as const } : group,
+      ),
+    };
+    const moved = changeKind(meta, written.editor, perSeat, 'skirmish', NAMES);
+    expect(moved.parts).toEqual(['seats', 'rules', 'units']);
+  });
+
   it('says when the old ending held no numbers any more, so the new one is the eliminate ending', () => {
     // A scenario's goods ending waiting for players writes no rule that holds its numbers.
     const waiting = scenario({ ending: { choice: 'goods' } });
-    const lost = changeKind(waiting.meta, waiting.editor, playersScript(), 'skirmish', LABEL);
+    const lost = changeKind(waiting.meta, waiting.editor, playersScript(), 'skirmish', NAMES);
     expect(lost.ending).toMatchObject({ from: 'goods', to: 'eliminate', numbersLost: true });
     const deadline = setEnding(
       scenario().editor,
       scenarioScript(),
       { choice: 'timeLimit', seconds: 600, outcome: 'won' },
-      LABEL('timeLimit'),
+      endingNames(LABEL('timeLimit')),
     );
     const { meta } = scenario();
-    expect(changeKind(meta, deadline.editor, deadline.script, 'skirmish', LABEL).ending.numbersLost).toBe(
+    expect(changeKind(meta, deadline.editor, deadline.script, 'skirmish', NAMES).ending.numbersLost).toBe(
       false,
     );
   });
@@ -184,12 +224,12 @@ describe('changing the kind of a map', () => {
   it('writes nothing for the kind the map has, and refuses where the ending finds no id left', () => {
     const { meta, editor } = skirmish();
     const same = skirmishScript();
-    const none = changeKind(meta, editor, same, 'skirmish', LABEL);
+    const none = changeKind(meta, editor, same, 'skirmish', NAMES);
     expect([none.meta, none.editor, none.script]).toEqual([meta, editor, same]);
     expect(none.editor).toBe(editor);
     // „Pokonanie rywali” writes a rule into a new folder, and every folder id is taken.
     const full = { ...skirmishScript(), folders: [{ id: 'f999999999' as const, rules: [] }] };
-    const refused = changeKind(meta, editor, full, 'scenario', LABEL);
+    const refused = changeKind(meta, editor, full, 'scenario', NAMES);
     expect(refused.refused).toBe('noFreeId');
     expect([refused.meta, refused.editor, refused.script]).toEqual([meta, editor, full]);
   });
@@ -200,7 +240,7 @@ describe('changing the kind of a map', () => {
     const history = createHistory();
     const { meta, editor } = model;
     const script = model.main.script;
-    commitKindChange(model, history, changeKind(meta, editor, script, 'skirmish', LABEL));
+    commitKindChange(model, history, changeKind(meta, editor, script, 'skirmish', NAMES));
     expect(model.editor.kind).toBe('skirmish');
     expect(history.nextUndo?.name.key).toBe('texts.steps.toSkirmish');
     expect(history.nextUndo?.stage).toBe('texts');

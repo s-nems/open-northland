@@ -241,6 +241,65 @@ describe('the ending line', () => {
     expect(detail()?.textContent).toContain('gra kończy mecz zasadą „Ostatni na mapie”');
   });
 
+  it('writes „Główny budynek” from each seat’s headquarters, and a building picked for a seat in its row', async () => {
+    const base = rulesScript();
+    const hut = { id: 'u10', kind: 'building', hx: 8, hy: 8, seat: 2, houseType: 'frank hut', set: 'frank' };
+    const { model } = await openRulesStage(
+      ScriptSchema.parse({ ...base, units: [...base.units, hut] }),
+      GOODS,
+    );
+    choose('Główny budynek');
+    const rules = () => endingFolder(model)?.rules ?? [];
+    // Seat 1's headquarters stands alone in its group; seats 0 and 2 have none, so only seat 1 can lose.
+    expect(rules().map((rule) => rule.actions)).toEqual([
+      [{ kind: 'loseMatch', seat: 1 }],
+      [{ kind: 'winMatch', seat: 0 }],
+    ]);
+    expect(detail()?.textContent).toContain('Bez głównego budynku: gracz 0 (niebieski), gracz 2 (żółty).');
+    pickChoice('ending.building.2', 'viking hq w 4, 4: gracz 1', line());
+    expect(rules().map((rule) => [rule.conditions, rule.actions])).toEqual([
+      [[{ kind: 'groupGone', group: 'gb300' }], [{ kind: 'loseMatch', seat: 1 }]],
+      [[{ kind: 'groupGone', group: 'gb300' }], [{ kind: 'loseMatch', seat: 2 }]],
+      [
+        [
+          { kind: 'ruleLastHeld', rule: rules()[0]?.id },
+          { kind: 'ruleLastHeld', rule: rules()[1]?.id },
+        ],
+        [{ kind: 'winMatch', seat: 0 }],
+      ],
+    ]);
+    // Seat 0 has no main building to lose by.
+    expect(detail()?.textContent).toContain(
+      'gracz 0 (niebieski) wygrywa, gdy padną główne budynki tych rywali: gracz 1 (czerwony), gracz 2 (żółty).',
+    );
+    expect(detail()?.textContent).not.toContain('przegrywa');
+  });
+
+  it('gives a seat that joined a „Główny budynek” ending its headquarters once Reguły opens', async () => {
+    const { model, stage, toasts } = await openRulesStage(rulesScript(), GOODS);
+    choose('Główny budynek');
+    // The author leaves seat 1 without a main building, which a later write keeps.
+    pickChoice('ending.building.1', 'brak', line());
+    expect(endingFolder(model)?.rules).toEqual([]);
+    const { script } = model.main;
+    const hq = { id: 'u10', kind: 'building', hx: 8, hy: 8, seat: 3, houseType: 'frank hq', set: 'frank' };
+    const seat = { seat: 3, control: 'computer', tribe: 'frank', color: 'green' };
+    model.setDocument(
+      null,
+      'script',
+      ScriptSchema.parse({ ...script, seats: [...script.seats, seat], units: [...script.units, hq] }),
+      ['seats', 'units'],
+    );
+    stage.opened();
+    expect(endingFolder(model)?.rules.map((rule) => rule.actions)).toEqual([
+      [{ kind: 'loseMatch', seat: 3 }],
+      [{ kind: 'winMatch', seat: 0 }],
+    ]);
+    expect(toasts.at(-1)).toBe(
+      'Gracze albo ich główne budynki się zmienili, więc edytor zapisał reguły zakończenia od nowa.',
+    );
+  });
+
   it('writes a goods ending of a skirmish as a goal table row, with no rule', async () => {
     const { model } = await openRulesStage(rulesScript(), GOODS);
     model.setEditor({ ...model.editor, kind: 'skirmish', ending: { choice: 'eliminate' } }, ['rules']);

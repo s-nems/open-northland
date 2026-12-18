@@ -1,0 +1,13 @@
+{
+  "editorFormat": 2,
+  "kind": "scenario",
+  "ending": {
+    "choice": "mainBuilding",
+    "folder": "f1",
+    "seats": [
+      0,
+      1
+    ]
+  },
+  "intended": []
+}

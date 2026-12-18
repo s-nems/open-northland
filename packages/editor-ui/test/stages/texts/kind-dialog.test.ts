@@ -12,7 +12,7 @@ beforeAll(async () => {
 });
 
 const ROOM = ['human', 'computer', 'none'] as const;
-const LABEL = (choice: string): string => choice;
+const LABEL = (choice: string) => ({ folder: choice, group: (seat: number) => `Główny budynek ${seat}` });
 
 /** The texts fixture as a skirmish of two seats the room chooses, a goal table ending on wood, a row
  *  no rule takes over, and the room's colours locked. */

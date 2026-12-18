@@ -22,6 +22,7 @@ export function endingRows(setting: EndingSetting): VictoryRow[] {
         : [{ kind: 'inhabitants', count: setting.amount }];
     case 'eliminate':
     case 'ownRules':
+    case 'mainBuilding':
       return [];
     case 'timeLimit':
       throw new Error('rules: a skirmish offers no time limit');
@@ -44,6 +45,7 @@ export function rowsSetting(rows: readonly VictoryRow[], choice: Ending): Ending
     case 'eliminate':
     case 'ownRules':
     case 'timeLimit':
+    case 'mainBuilding':
       return null;
   }
 }

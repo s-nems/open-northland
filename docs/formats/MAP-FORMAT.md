@@ -1520,10 +1520,11 @@ build does not read as it came; room copies and the map catalogue do not. Editor
 
 | Field | Rule |
 | --- | --- |
-| `editorFormat` | `1` (`EDITOR_FORMAT`, `packages/editor/src/model/editor-document.ts`); an older one is lifted by `EDITOR_FORMAT_STEPS`; a newer one, one no step lifts, one over 1 MiB or an unreadable one is left out at open with a notice and stays stored until a save writes the editor document anew |
+| `editorFormat` | `2` (`EDITOR_FORMAT`, `packages/editor/src/model/editor-document.ts`); an older one is lifted by `EDITOR_FORMAT_STEPS`; a newer one, one no step lifts, one over 1 MiB or an unreadable one is left out at open with a notice and stays stored until a save writes the editor document anew |
 | `kind` | `'skirmish' \| 'scenario'`, editor defaults only; without the document, a map listed for multiplayer is a skirmish |
-| `ending.choice` | `'eliminate' \| 'goods' \| 'inhabitants' \| 'soldiers' \| 'timeLimit' \| 'ownRules'` („Jak kończy się gra”) |
+| `ending.choice` | `'eliminate' \| 'goods' \| 'inhabitants' \| 'soldiers' \| 'timeLimit' \| 'ownRules' \| 'mainBuilding'` („Jak kończy się gra”); `mainBuilding` from version 2 |
 | `ending.folder` | the folder holding the ending's rules; absent when the choice writes none |
+| `ending.seats` | `mainBuilding` only, from version 2: the seats the ending's rules were written for; one of them without a rule has no main building by the author's choice, a seat in use outside them has its ending outdated |
 | `intended` | at most 4,096 warnings marked „Tak ma być”: `{ check, subMap?, target }`, check id 1..64 characters; `target` a `map`, `seat`, `cell` (terrain cell index), `id` (1..64 characters) or `asset` |
 
 A save that changes only this document keeps the map's revision.

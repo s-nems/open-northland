@@ -302,6 +302,7 @@ export async function openRulesStage(
     history,
     content: STORED_NAMES,
     choices,
+    isHeadquarters: (house) => house.houseType.endsWith(' hq'),
     equipment,
     clothing: stubClothing(),
     grounds: FIXTURE_GROUNDS,

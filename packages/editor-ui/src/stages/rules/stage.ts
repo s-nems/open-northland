@@ -2,6 +2,7 @@ import type { Seat } from '@open-northland/data';
 import type { ProblemRow } from '@open-northland/editor/check';
 import { createStepWatch, type History } from '@open-northland/editor/history';
 import { type MapModel, type MapScopeModel, type StageId, touchesScope } from '@open-northland/editor/model';
+import type { HeadquartersTest } from '@open-northland/editor/players';
 import {
   commitEndingEdit,
   commitScriptAndPageEdit,
@@ -81,6 +82,8 @@ export interface RulesStageDeps {
   readonly content: ContentNames;
   /** What the rule forms offer from the content. */
   readonly choices: ContentChoices;
+  /** Which building is a headquarters, the main building „Jak kończy się gra” starts from. */
+  readonly isHeadquarters: HeadquartersTest;
   /** What the equipment of a line that gives people offers, as the Obiekty stage offers it. */
   readonly equipment: EquipmentContent;
   /** The ground of the content's patterns, which tells a recipe's place on water from one on land. */
@@ -421,10 +424,11 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
           words,
           model,
           history,
-          index,
           names: reading.names,
           context: reading.context,
           goods: deps.choices.goods,
+          isHeadquarters: deps.isHeadquarters,
+          map,
           showRules: () => showFiltered('ending'),
           openPlayers: () => deps.openStage('players'),
           toast: deps.toast,

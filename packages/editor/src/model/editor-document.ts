@@ -1,4 +1,4 @@
-import { AssetId, addsLastStanding, Seat, SubMapId } from '@open-northland/data';
+import { AssetId, addsLastStanding, MAP_PLAYER_SLOTS, Seat, SubMapId } from '@open-northland/data';
 import {
   FolderId,
   type ListingType,
@@ -14,7 +14,7 @@ import { declaresVerdict } from '../rules/script/victory-rows.js';
 import { utf8Bytes } from './utf8.js';
 
 /** The version of the editor document this build reads and writes; the map format's version is apart. */
-export const EDITOR_FORMAT = 1;
+export const EDITOR_FORMAT = 2;
 /** The first version of the editor document; one below it is damaged, unless a step starts there. */
 export const FIRST_EDITOR_FORMAT = 1;
 /** Every `editorFormat` a published release wrote, each with the SHA-256 of its corpus's `SHA256SUMS`.
@@ -39,7 +39,15 @@ const MAX_TARGET_ID_CHARS = 64;
 export const MAP_KINDS = ['skirmish', 'scenario'] as const;
 
 /** How the main map's match ends, as the editor offers it. */
-const ENDING_CHOICES = ['eliminate', 'goods', 'inhabitants', 'soldiers', 'timeLimit', 'ownRules'] as const;
+const ENDING_CHOICES = [
+  'eliminate',
+  'goods',
+  'inhabitants',
+  'soldiers',
+  'timeLimit',
+  'ownRules',
+  'mainBuilding',
+] as const;
 
 /** What an intended mark is about in its scope: the map, a seat, a terrain cell by its index, a thing
  *  by its id, or an asset, which is map-wide. */
@@ -62,13 +70,18 @@ export type IntendedMark = z.infer<typeof IntendedMark>;
 
 /**
  * What the editor keeps of a map beside the map's documents, which the game never reads: whether the
- * author makes a skirmish or a scenario, the ending the editor wrote and the folder it wrote that
- * ending's rules into, and the warnings the author marked as intended.
+ * author makes a skirmish or a scenario, the ending the editor wrote, the folder it wrote that ending's
+ * rules into and, for „Główny budynek”, the seats it wrote them for, so a seat among them without a
+ * rule has no main building by the author's choice; and the warnings the author marked as intended.
  */
 export const EditorDocument = z.strictObject({
   editorFormat: z.literal(EDITOR_FORMAT),
   kind: z.enum(MAP_KINDS),
-  ending: z.strictObject({ choice: z.enum(ENDING_CHOICES), folder: FolderId.optional() }),
+  ending: z.strictObject({
+    choice: z.enum(ENDING_CHOICES),
+    folder: FolderId.optional(),
+    seats: z.array(Seat).max(MAP_PLAYER_SLOTS).optional(),
+  }),
   intended: z.array(IntendedMark).max(MAX_LIST_ENTRIES),
 });
 export type EditorDocument = z.infer<typeof EditorDocument>;
@@ -82,7 +95,10 @@ export interface EditorFormatStep {
 
 /** The step from each older version, oldest first: a raise of {@link EDITOR_FORMAT} adds the one from
  *  the version before, so no author's marks, kind or ending folder are lost to it. */
-export const EDITOR_FORMAT_STEPS: readonly EditorFormatStep[] = [];
+export const EDITOR_FORMAT_STEPS: readonly EditorFormatStep[] = [
+  // Version 2 adds the ending „Główny budynek”: a version 1 document reads as it stands.
+  { from: 1, lift: (raw) => ({ ...raw }) },
+];
 
 /** Why a stored editor document was left out: a newer release wrote it, it is older than the steps
  *  lift or a step failed on it, or it is damaged or over its cap. A caller keeps the stored file and

@@ -543,6 +543,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     history,
     content: deps.ruleContent,
     choices: deps.ruleChoices,
+    isHeadquarters: deps.playerChoices.isHeadquarters,
     equipment: { choices: deps.playerChoices, goodIcons: deps.goodIcons },
     grounds: deps.objects.grounds,
     clothing: deps.clothing,

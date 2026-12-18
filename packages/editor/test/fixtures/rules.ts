@@ -1,5 +1,6 @@
 import { MAP_FORMAT_VERSION, type Rule, ScriptDocument, writeMapDocument } from '@open-northland/map-format';
 import { openMapModel } from '../../src/model/index.js';
+import type { EndingNames } from '../../src/rules/script/ending.js';
 import { MAP_ID, openedFixture } from './map.js';
 
 const header = { document: 'script', format: MAP_FORMAT_VERSION, map: MAP_ID } as const;
@@ -306,4 +307,9 @@ export function openWithScript(script: ScriptDocument, subScript?: ScriptDocumen
   const model = openMapModel({ ...map, main: { ...map.main, script }, subMaps });
   const documents = { ...stored.documents, script: writeMapDocument(ScriptDocument, script) };
   return { model, stored: { ...stored, documents } };
+}
+
+/** The names an ending writes: its folder's `folder`, and a seat's number in a new group's name. */
+export function endingNames(folder: string): EndingNames {
+  return { folder, group: (seat) => `Główny budynek ${seat}` };
 }

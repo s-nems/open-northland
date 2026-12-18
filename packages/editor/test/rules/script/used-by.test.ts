@@ -33,7 +33,7 @@ import { addFolder, addRule, moveRule, setFolderLabel, setRule } from '../../../
 import { actionRows } from '../../../src/rules/script/shortcuts.js';
 import { outOfPlay, type ScriptIndex, scriptIndex } from '../../../src/rules/script/used-by.js';
 import { PEOPLE } from '../../fixtures/people.js';
-import { largeScript, openWithScript, rulesScript } from '../../fixtures/rules.js';
+import { endingNames, largeScript, openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { canonicalMeta, canonicalScript } from '../../support/canonical-script.js';
 import { SAVE_STAMP } from '../../support/save-stamps.js';
 
@@ -89,6 +89,15 @@ const ENDINGS: readonly EndingSetting[] = [
   { choice: 'goods', goods: [{ good: 'wood', amount: 200 }] },
   { choice: 'soldiers', amount: 40 },
   { choice: 'timeLimit', seconds: 3600, outcome: 'lost' },
+  // The only ending that moves units and adds groups: one seat's building, then one two seats share.
+  { choice: 'mainBuilding', buildings: [{ seat: 1, unit: 'u2' }] },
+  {
+    choice: 'mainBuilding',
+    buildings: [
+      { seat: 0, unit: 'u2' },
+      { seat: 1, unit: 'u2' },
+    ],
+  },
 ];
 
 /** Picker entries the walk adds: a time, a condition, an action, one that writes a shortcut both ways
@@ -231,7 +240,7 @@ function randomEdit(
       const ending = pick(ENDINGS);
       return ending === undefined
         ? undefined
-        : setEnding(editor, script, ending, 'Koniec', pick(['keep', 'remove'] as const));
+        : setEnding(editor, script, ending, endingNames('Koniec'), pick(['keep', 'remove'] as const));
     }
   }
 }

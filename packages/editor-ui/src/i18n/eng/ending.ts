@@ -23,6 +23,7 @@ export const ending = {
     timeLost: 'After {time} of play {human} loses, and every rule switches off.',
     ownRules: 'Your rules decide the outcome with the actions “wins” and “loses”.',
     written: 'The editor wrote this as an ordinary rule in the folder {folder}.',
+    writtenRules: 'The editor wrote this as ordinary rules in the folder {folder}.',
     edited:
       'The rules in the folder {folder} differ from what the editor writes for the players on the map now: you changed them, or the players changed.',
     editedRows: 'You changed the goal table rows that end the match after the editor wrote them.',
@@ -36,6 +37,12 @@ export const ending = {
     allies: 'Those allied with {human} at the start need not be out: {allies}.',
     unwritten: 'The rule of this ending is not written: you took the editor’s write back.',
     write: 'Write the rule',
+    mainBuildingSkirmish:
+      'A player loses once their main building falls. The last player or the last team on the map wins.',
+    mainBuildingLoses: '{human} loses once their main building falls.',
+    mainBuildingWins: '{human} wins once these rivals’ main buildings fall: {rivals}.',
+    withoutBuilding: 'No main building: {seats}.',
+    mainBuildingNoWin: 'No rival has a main building, so this ending gives no win.',
   },
   inhabitants: plural('{count} inhabitant', '{count} inhabitants'),
   soldiers: plural('{count} soldier', '{count} soldiers'),
@@ -51,6 +58,15 @@ export const ending = {
     outcome: 'Then the player',
     won: 'wins',
     lost: 'loses',
+    buildings: 'Main building of each player',
+    noBuilding: 'none',
+    building: '{house} at {x}, {y}: {seat}',
+    pick: 'Pick a building on the map',
+    pickMouse: 'picks the building',
+    pickTip: 'Any player’s building: players who share one lose together.',
+    banner: 'Click the main building of {seat} on the map',
+    notBuilding: 'No building stands there. Click a building, or press Esc.',
+    group: 'Main building: {seat}',
   },
   ask: {
     title: 'What to do with the rules in the folder {folder}?',
@@ -65,7 +81,18 @@ export const ending = {
     '{count} line of another rule that named it is now empty.',
     '{count} lines of other rules that named it are now empty.',
   ),
+  emptiedRules: plural(
+    '{count} line of another rule named a rule the ending no longer writes and is now empty.',
+    '{count} lines of other rules named rules the ending no longer writes and are now empty.',
+  ),
   rowsRemoved: plural('{count} row left the goal table.', '{count} rows left the goal table.'),
   pending: 'The map has its players now, so the editor wrote the ending rule into the folder {folder}.',
   pendingAgain: 'The players on the map changed, so the editor wrote the ending rule again.',
+  pendingAgainBuildings:
+    'The players or their main buildings changed, so the editor wrote the ending rules again.',
+  groupsFull: 'The map holds as many groups as it can, so a main building gets no group of its own.',
+  moved: plural(
+    '{count} building left its group for a group of its own, which the ending watches.',
+    '{count} buildings left their groups for groups of their own, which the ending watches.',
+  ),
 } as const;

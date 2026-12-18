@@ -70,6 +70,7 @@ export const players = {
       soldiers: 'Soldaten',
       timeLimit: 'Zeitlimit',
       ownRules: 'Eigene Regeln',
+      mainBuilding: 'Hauptgebäude',
     },
   },
   empty: {

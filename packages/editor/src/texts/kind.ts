@@ -21,12 +21,13 @@ import {
 } from '../players/relations.js';
 import {
   type Ending,
+  type EndingNames,
   type EndingReading,
   type EndingSetting,
   readEnding,
   setEnding,
 } from '../rules/script/ending.js';
-import type { RuleRefusal } from '../rules/script/rules.js';
+import type { MainBuildingRefusal } from '../rules/script/main-building.js';
 import { textStep } from './edit.js';
 
 /** A seat whose control reads otherwise once the kind changed. */
@@ -45,6 +46,9 @@ export interface KindChange {
   readonly editor: EditorDocument;
   readonly base: ScriptDocument;
   readonly script: ScriptDocument;
+  /** The parts of the model the change touches: {@link KIND_PARTS}, and the units where the new ending
+   *  moved a building into a group of its own. */
+  readonly parts: readonly ModelPart[];
   readonly controls: readonly ControlTurn[];
   /** Stances of one seat toward another that turned hostile, each direction counted. */
   readonly stances: number;
@@ -67,7 +71,7 @@ export interface KindChange {
     readonly numbersLost: boolean;
   };
   /** A rule the new ending writes found no folder or rule id left: the change writes nothing. */
-  readonly refused: RuleRefusal | null;
+  readonly refused: MainBuildingRefusal | null;
 }
 
 /** The parts of the model a change of kind touches: the controls, the lobby and the stances, and the
@@ -78,16 +82,19 @@ const KIND_PARTS: readonly ModelPart[] = ['seats', 'rules'];
  * The setting of the new kind's ending: „Ostatni na mapie” and „Pokonanie rywali”
  * become each other and „Własne reguły” stays; a goods or people ending keeps its choice and numbers,
  * and a time limit, which a skirmish does not offer, becomes „Ostatni na mapie”. A choice whose numbers
- * nothing written holds any more becomes the eliminate ending of the new kind.
+ * nothing written holds any more becomes the eliminate ending of the new kind; „Główny budynek” keeps
+ * the buildings its rules watch, or none.
  */
 function endingFor(kind: MapKind, { choice, setting }: EndingReading): EndingSetting {
   if (choice === 'timeLimit' && kind === 'skirmish') return { choice: 'eliminate' };
   if (choice === 'eliminate' || choice === 'ownRules') return { choice };
+  if (choice === 'mainBuilding') return setting ?? { choice, buildings: [] };
   return setting ?? { choice: 'eliminate' };
 }
 
 /** Whether `choice` writes numbers of its own: goods, people, soldiers or a time. */
-const numbered = (choice: Ending): boolean => choice !== 'eliminate' && choice !== 'ownRules';
+const numbered = (choice: Ending): boolean =>
+  choice !== 'eliminate' && choice !== 'ownRules' && choice !== 'mainBuilding';
 
 /** `script` with every seat a person may take turned over as `kind` plays it: a skirmish's „Człowiek”
  *  to the room's choice; a scenario's lowest room's choice to „Człowiek” where no seat is a person's,
@@ -146,7 +153,7 @@ function withoutLobby(script: ScriptDocument): ScriptDocument {
  * The map turned into a map of `kind` (the table of what each direction writes):
  * its lists, the lobby table (a skirmish's is written; a scenario loses it with the victory rows and the
  * locked colors), the controls of the seats a person may take, the stances the teams give, and the
- * ending of the new kind through `setEnding`, named `label` gives its choice. What the editor wrote for
+ * ending of the new kind through `setEnding`, named as `names` gives its choice. What the editor wrote for
  * the ending and nobody changed is rewritten or goes; ending rules the author changed stay as ordinary
  * rules. „Komputer”, „AI mapy” and „Zamknięte”, the terrain, objects, units, teams, other rules, texts,
  * pages and files stay. The same documents for the kind the map has, or where the ending's rule finds no
@@ -157,7 +164,7 @@ export function changeKind(
   editor: EditorDocument,
   script: ScriptDocument,
   kind: MapKind,
-  label: (choice: Ending) => string,
+  names: (choice: Ending) => EndingNames,
 ): KindChange {
   const before = new Map(script.seats.map((entry) => [entry.seat, seatControl(script, entry)]));
   const unchanged: KindChange = {
@@ -168,6 +175,7 @@ export function changeKind(
     editor,
     base: script,
     script,
+    parts: KIND_PARTS,
     controls: [],
     stances: 0,
     relationFlags: 0,
@@ -188,7 +196,7 @@ export function changeKind(
   const kinded: EditorDocument = { ...editor, kind };
   const reading = readEnding(kinded, turned.script);
   const setting = endingFor(kind, reading);
-  const ending = setEnding(kinded, turned.script, setting, label(setting.choice), 'keep');
+  const ending = setEnding(kinded, turned.script, setting, names(setting.choice), 'keep');
   if (ending.refused !== null) return { ...unchanged, refused: ending.refused };
   const victoryRows = kind === 'scenario' ? ending.script.victory.length : 0;
   const next = kind === 'scenario' ? withoutLobby(ending.script) : ending.script;
@@ -202,6 +210,7 @@ export function changeKind(
     meta: { ...meta, listing: listingOfKind(meta.listing, kind) },
     editor: ending.editor,
     script: next,
+    parts: [...new Set([...KIND_PARTS, ...ending.parts])],
     controls: next.seats.flatMap((entry) => {
       const from = before.get(entry.seat);
       const to = seatControl(next, entry);
@@ -233,9 +242,9 @@ export function commitKindChange(model: MapModel, history: History, change: Kind
     subMap: null,
     step: textStep(change.kind === 'skirmish' ? 'toSkirmish' : 'toScenario'),
     swaps: [
-      { document: 'script', subMap: null, base: change.base, next: change.script, parts: KIND_PARTS },
-      { document: 'meta', base: change.baseMeta, next: change.meta, parts: KIND_PARTS },
-      { document: 'editor', base: change.baseEditor, next: change.editor, parts: KIND_PARTS },
+      { document: 'script', subMap: null, base: change.base, next: change.script, parts: change.parts },
+      { document: 'meta', base: change.baseMeta, next: change.meta, parts: change.parts },
+      { document: 'editor', base: change.baseEditor, next: change.editor, parts: change.parts },
     ],
   });
 }

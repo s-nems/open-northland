@@ -119,6 +119,21 @@ function settingSentence(setting: EndingSetting, documents: EndingDocuments): st
       const { won, lost } = verdictRules(script);
       return `The map ends by its own rules: a win (winMatch) in ${counted(won, 'played rule')}, a loss (loseMatch) in ${counted(lost, 'played rule')}.`;
     }
+    case 'mainBuilding': {
+      const each = setting.buildings.map(({ seat, unit }) => `seat ${seat} by ${unit}`).join(', ');
+      const loses =
+        setting.buildings.length === 0
+          ? 'No seat has a main building'
+          : `A seat loses once its main building falls: ${each}`;
+      if (editor.kind === 'skirmish')
+        return `${loses}; seats sharing a building lose together, and the game's last-one-standing rule names the winners.`;
+      const seats = endingSeats(script);
+      const rivals = setting.buildings.some(({ seat }) => seats?.rivals.includes(seat) === true);
+      if (seats === null) return `${loses}.`;
+      return rivals
+        ? `${loses}; player ${seats.human} wins once every rival with a main building lost.`
+        : `${loses}; no rival has one, so the ending gives player ${seats.human} no win.`;
+    }
   }
 }
 
@@ -144,7 +159,7 @@ function lobbyText(reading: EndingReading, documents: EndingDocuments): string |
   const { editor, script, meta } = documents;
   if (editor.kind !== 'skirmish' || !playsAsMultiplayer(meta, null)) return null;
   const lastStanding = endsByLastStanding(script);
-  if (reading.choice === 'eliminate' && !lastStanding)
+  if ((reading.choice === 'eliminate' || reading.choice === 'mainBuilding') && !lastStanding)
     return "A played rule declares a win, so the game's last-one-standing rule is off: the match ends by those rules, the victory table and seats dying out.";
   if (reading.choice === 'ownRules' && lastStanding)
     return "No played rule declares a win, so the game's last-one-standing rule decides the match; a seat a rule declares lost is out.";
@@ -161,11 +176,22 @@ export interface EndingView {
   readonly etag: string;
 }
 
-/** The ending's etag: its choice, the folder the editor wrote, that folder's rules and the victory
- *  table, so a player's change of any of them makes a replace stale. */
+/** The ending's etag: its choice, the folder the editor wrote, that folder's rules, the members of the
+ *  groups they watch and the victory table, so a player's change of any of them makes a replace stale. */
 export function endingEtag({ editor, script }: Pick<EndingDocuments, 'editor' | 'script'>): string {
   const folder = script.folders.find((each) => each.id === editor.ending.folder);
-  return jsonFingerprint({ ending: editor.ending, folder, victory: script.victory }).slice(0, ETAG_LENGTH);
+  const watched = new Set(
+    folder?.rules.flatMap((rule) =>
+      rule.conditions.flatMap((line) => (line.kind === 'groupGone' ? [line.group] : [])),
+    ),
+  );
+  const members = script.units.flatMap((unit) =>
+    'group' in unit && unit.group !== undefined && watched.has(unit.group) ? [[unit.id, unit.group]] : [],
+  );
+  return jsonFingerprint({ ending: editor.ending, folder, members, victory: script.victory }).slice(
+    0,
+    ETAG_LENGTH,
+  );
 }
 
 export function endingView(documents: EndingDocuments): EndingView {

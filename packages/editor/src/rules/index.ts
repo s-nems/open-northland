@@ -162,11 +162,14 @@ export {
   type EditedEnding,
   type Ending,
   type EndingEdit,
+  type EndingNames,
   type EndingReading,
   type EndingSetting,
   endingSeats,
+  mainBuildingSeats,
   readEnding,
   setEnding,
+  writesRules,
 } from './script/ending.js';
 export {
   emptyGroup,
@@ -189,6 +192,14 @@ export {
   setLine,
   setShortcut,
 } from './script/lines.js';
+export {
+  defaultMainBuildings,
+  type MainBuilding,
+  type MainBuildingRefusal,
+  type MainBuildingSeats,
+  type MovedBuilding,
+  mainBuildingsFor,
+} from './script/main-building.js';
 export {
   lineTransferRefused,
   moveActionRow,

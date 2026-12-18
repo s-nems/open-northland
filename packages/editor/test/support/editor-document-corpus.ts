@@ -62,6 +62,15 @@ const DOCUMENTS: ReadonlyMap<string, EditorDocument> = new Map<string, EditorDoc
     'scenario_own_rules',
     { editorFormat: EDITOR_FORMAT, kind: 'scenario', ending: { choice: 'ownRules' }, intended: [] },
   ],
+  [
+    'scenario_main_building',
+    {
+      editorFormat: EDITOR_FORMAT,
+      kind: 'scenario',
+      ending: { choice: 'mainBuilding', folder: 'f1', seats: [0, 1] },
+      intended: [],
+    },
+  ],
 ]);
 
 /** The files of the current `editorFormat`'s directory by their name: the document's JSON Schema, as

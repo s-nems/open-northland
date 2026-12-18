@@ -201,7 +201,10 @@ const ROAD_NODES = 12;
 const WEATHER_NODES = 20;
 const WEATHER_DENSITY = 4000;
 /** The name a change of the map's kind gives the rules of its new ending. */
-const KIND_ENDING_LABEL = (choice: string): string => `Koniec: ${choice}`;
+const KIND_ENDING_LABEL = (choice: string) => ({
+  folder: `Koniec: ${choice}`,
+  group: (seat: number) => `Główny budynek: gracz ${seat}`,
+});
 
 interface Sample {
   readonly ir: ContentIr;

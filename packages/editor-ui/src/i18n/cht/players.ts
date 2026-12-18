@@ -62,6 +62,7 @@ export const players = {
       soldiers: '士兵',
       timeLimit: '時間限制',
       ownRules: '自定規則',
+      mainBuilding: '主建築',
     },
   },
   empty: {

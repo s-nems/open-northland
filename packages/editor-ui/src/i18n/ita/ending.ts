@@ -26,6 +26,7 @@ export const ending = {
     timeLost: 'Dopo {time} di gioco {human} perde e tutte le regole si spengono.',
     ownRules: "Decidono l'esito le tue regole con le azioni «vince» e «perde».",
     written: "L'editor l'ha scritto come regola normale nella cartella {folder}.",
+    writtenRules: "L'editor l'ha scritto come regole normali nella cartella {folder}.",
     edited:
       "Le regole nella cartella {folder} differiscono da ciò che l'editor scriverebbe ora per i giocatori sulla mappa: le hai cambiate tu, oppure sono cambiati i giocatori.",
     editedRows:
@@ -40,6 +41,12 @@ export const ending = {
     allies: "Non devono essere eliminati quelli che all'inizio sono amichevoli con {human}: {allies}.",
     unwritten: "La regola di questa fine non è scritta: hai annullato la scrittura dell'editor.",
     write: 'Scrivi la regola',
+    mainBuildingSkirmish:
+      "Un giocatore perde quando cade il suo edificio principale. Vince l'ultimo giocatore o l'ultima squadra rimasta sulla mappa.",
+    mainBuildingLoses: '{human} perde quando cade il suo edificio principale.',
+    mainBuildingWins: '{human} vince quando cadono gli edifici principali di questi rivali: {rivals}.',
+    withoutBuilding: 'Senza edificio principale: {seats}.',
+    mainBuildingNoWin: 'Nessun rivale ha un edificio principale, quindi questo finale non dà la vittoria.',
   },
   inhabitants: plural('{count} abitante', '{count} abitanti'),
   soldiers: plural('{count} soldato', '{count} soldati'),
@@ -55,6 +62,15 @@ export const ending = {
     outcome: 'Allora il giocatore',
     won: 'vince',
     lost: 'perde',
+    buildings: 'Edificio principale di ogni giocatore',
+    noBuilding: 'nessuno',
+    building: '{house} in {x}, {y}: {seat}',
+    pick: 'Indica un edificio sulla mappa',
+    pickMouse: "sceglie l'edificio",
+    pickTip: "L'edificio di qualsiasi giocatore: i giocatori che ne condividono uno perdono insieme.",
+    banner: "Fai clic sulla mappa sull'edificio principale per {seat}",
+    notBuilding: "Lì non c'è nessun edificio. Fai clic su un edificio o premi Esc.",
+    group: 'Edificio principale: {seat}',
   },
   ask: {
     title: 'Che fare con le regole nella cartella {folder}?',
@@ -69,6 +85,10 @@ export const ending = {
     "{count} riga di un'altra regola che la nominava ora è vuota.",
     '{count} righe di altre regole che la nominavano ora sono vuote.',
   ),
+  emptiedRules: plural(
+    "{count} riga di un'altra regola nominava una regola che il finale non scrive più e ora è vuota.",
+    '{count} righe di altre regole nominavano regole che il finale non scrive più e ora sono vuote.',
+  ),
   rowsRemoved: plural(
     '{count} riga è sparita dalla tabella degli obiettivi.',
     '{count} righe sono sparite dalla tabella degli obiettivi.',
@@ -77,4 +97,12 @@ export const ending = {
     "Ora la mappa ha i suoi giocatori, quindi l'editor ha scritto la regola di fine partita nella cartella {folder}.",
   pendingAgain:
     "I giocatori sulla mappa sono cambiati, quindi l'editor ha riscritto la regola di fine partita.",
+  pendingAgainBuildings:
+    "I giocatori o i loro edifici principali sono cambiati, quindi l'editor ha riscritto le regole di fine partita.",
+  groupsFull:
+    'La mappa ha già tutti i gruppi che può contenere, quindi un edificio principale non ottiene un gruppo suo.',
+  moved: plural(
+    '{count} edificio ha lasciato il suo gruppo per uno tutto suo, che la fine della partita sorveglia.',
+    '{count} edifici hanno lasciato i loro gruppi per gruppi tutti loro, che la fine della partita sorveglia.',
+  ),
 } as const satisfies EditorMessages['rules']['ending'];

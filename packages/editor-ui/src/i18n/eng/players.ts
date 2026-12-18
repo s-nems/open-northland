@@ -68,6 +68,7 @@ export const players = {
       soldiers: 'Soldiers',
       timeLimit: 'Time limit',
       ownRules: 'Own rules',
+      mainBuilding: 'Main building',
     },
   },
   empty: {

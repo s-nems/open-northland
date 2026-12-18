@@ -12,7 +12,7 @@ import { folderName } from '../../reading/names.js';
 import { seatNaming, seatText } from '../../shell/seat-ink.js';
 import { controlName } from '../../units/names.js';
 import { endingName } from '../rules/ending/choices.js';
-import { ruleRefusalText } from '../rules/refusal.js';
+import { endingRefusalText } from '../rules/refusal.js';
 
 /** Design px, an editor design value. */
 const DIALOG_WIDTH = 600;
@@ -140,9 +140,14 @@ export function openKindDialog(deps: KindDialogDeps): EditorDialog {
   const { words, model } = deps;
   const own = words.texts.map.kindDialog;
   const kindName = words.first.newMap.kinds[deps.kind].name;
-  const change = changeKind(model.meta, model.editor, model.main.script, deps.kind, (choice) =>
-    endingName(words.players.ending.choices, choice, deps.kind),
-  );
+  const names = { script: model.main.script, texts: model.main.texts, language: model.meta.language };
+  const change = changeKind(model.meta, model.editor, model.main.script, deps.kind, (choice) => ({
+    folder: endingName(words.players.ending.choices, choice, deps.kind),
+    group: (seat) =>
+      formatMessage(words.rules.ending.fields.group, {
+        seat: seatText(words.shell, seat, seatNaming(names, seat)),
+      }),
+  }));
   const dialog = openEditorDialog({
     title: formatMessage(own.title, { kind: kindName }),
     width: DIALOG_WIDTH,
@@ -175,7 +180,7 @@ export function openKindDialog(deps: KindDialogDeps): EditorDialog {
   };
   if (change.refused !== null) {
     setDisabled(dialog.primary, true);
-    dialog.body.append(noteLine(ruleRefusalText(words, change.refused)));
+    dialog.body.append(noteLine(endingRefusalText(words, change.refused)));
     return dialog;
   }
   const lines = kindChangeLines(change, model, words);

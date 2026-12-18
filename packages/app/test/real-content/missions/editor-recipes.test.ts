@@ -100,6 +100,7 @@ const COPY = {
 };
 const SAVED = { release: 'dev', at: '2026-11-27T10:30:00Z' };
 const HUMAN = 0;
+const ENDING_NAMES = { folder: 'Pokonanie rywali', group: (seat: number) => `Główny budynek: gracz ${seat}` };
 const ATTACKER = 1;
 /** A wave every half minute of play, so the run sees two. */
 const WAVE_SECONDS = 30;
@@ -375,7 +376,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         commitEndingEdit(
           model,
           history,
-          setEnding(model.editor, model.main.script, { choice: 'eliminate' }, 'Pokonanie rywali'),
+          setEnding(model.editor, model.main.script, { choice: 'eliminate' }, ENDING_NAMES),
         );
       });
       const log = createLog();

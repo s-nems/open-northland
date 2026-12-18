@@ -147,6 +147,29 @@ export function sameLine(a: TypedLine, b: ConditionLine | ActionLine, fields: re
   return b.kind === a.kind && fields.every(({ name }) => sameValue(storedIn(a, name), storedIn(b, name)));
 }
 
+/** Whether `rule` is `written` in everything the game reads; names do not count. */
+export function sameRule(written: Rule, rule: Rule): boolean {
+  const { conditions, actions } = rule;
+  return (
+    written.active === rule.active &&
+    written.visible === rule.visible &&
+    written.require === rule.require &&
+    rule.objective === undefined &&
+    rule.repeat === undefined &&
+    rule.skip === undefined &&
+    written.conditions.length === conditions.length &&
+    written.conditions.every((line, at) => {
+      const other = conditions[at];
+      return other !== undefined && sameLine(line, other, GOAL_FIELDS[line.kind]);
+    }) &&
+    written.actions.length === actions.length &&
+    written.actions.every((line, at) => {
+      const other = actions[at];
+      return other !== undefined && sameLine(line, other, RESULT_FIELDS[line.kind]);
+    })
+  );
+}
+
 /** A field holds a number, text, boolean or null, a separate map's pair of numbers, or the parts of a
  *  figure. */
 function sameValue(a: unknown, b: unknown): boolean {

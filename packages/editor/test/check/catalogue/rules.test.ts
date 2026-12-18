@@ -2,9 +2,10 @@ import { type ListingType, MAP_FORMAT_VERSION, ScriptDocument } from '@open-nort
 import { describe, expect, it } from 'vitest';
 import { mapChecks } from '../../../src/check/catalogue/index.js';
 import { createProblemChecker } from '../../../src/check/checker.js';
+import { setEnding } from '../../../src/rules/script/ending.js';
 import { SUB_MAP } from '../../fixtures/map.js';
 import { playersScript, seatRow } from '../../fixtures/players.js';
-import { openWithScript, rulesScript } from '../../fixtures/rules.js';
+import { endingNames, openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { checked, mapOf, UNKNOWN_LINKS } from '../../support/check-findings.js';
 
 /** A rule on at the start, or off there with `active: false`, which the format leaves out. */
@@ -420,10 +421,38 @@ describe('a check run again', () => {
     model.setDocument(null, 'script', { ...main.script, units }, ['units']);
     expect(unused()).toEqual([]);
   });
+
+  it('reads a main building ending again once its building goes or comes back, an edit of the units alone', () => {
+    const model = mapOf(rulesScript());
+    const setting = { choice: 'mainBuilding', buildings: [{ seat: 1, unit: 'u2' }] } as const;
+    const edit = setEnding(model.editor, model.main.script, setting, endingNames('Główny budynek'));
+    model.setDocument(null, 'script', edit.script, edit.parts);
+    model.setEditor(edit.editor, ['rules']);
+    const checker = createProblemChecker(
+      mapChecks(model, {
+        isHeadquarters: () => false,
+        links: UNKNOWN_LINKS,
+        houseNation: () => undefined,
+        isMonster: () => false,
+      }),
+    );
+    model.listen((change) => checker.markChanged(change.parts));
+    const outdated = () =>
+      checker.refresh(model).filter((finding) => finding.check === 'rules.endingOutdated');
+    expect(outdated()).toEqual([]);
+    const written = model.main.script;
+    const units = written.units.filter((unit) => unit.id !== 'u2');
+    model.setDocument(null, 'script', { ...written, units }, ['units']);
+    expect(outdated()).toHaveLength(1);
+    model.setDocument(null, 'script', written, ['units']);
+    expect(outdated()).toEqual([]);
+  });
 });
 
+const WON = 'winMatch';
+
 describe('the way to win', () => {
-  const won = { kind: 'winMatch', seat: 0 };
+  const won = { kind: WON, seat: 0 };
 
   it('needs a rule the game plays that gives a win under the own rules of a scenario', () => {
     const noWin = (rules: readonly Record<string, unknown>[]) =>
@@ -441,6 +470,25 @@ describe('the way to win', () => {
     const types: ListingType[] = ['userSinglePlayer', 'userMultiplayer'];
     model.setMeta({ ...model.meta, listing: { ...model.meta.listing, types } }, ['seats']);
     expect(checked(model).map((row) => row.check)).not.toContain('rules.noWayToWin');
+  });
+
+  it('says no main building of a rival gives the human seat its win', () => {
+    const base = rulesScript();
+    // Without the fixture's own win, only the ending's rule can give one.
+    const folders = base.folders.map((folder) => ({
+      ...folder,
+      rules: folder.rules.filter((each) => each.actions.every((action) => action.kind !== WON)),
+    }));
+    const noWin = (buildings: readonly { readonly seat: number; readonly unit: 'u2' }[]) => {
+      const model = mapOf({ ...base, folders });
+      const setting = { choice: 'mainBuilding', buildings } as const;
+      const edit = setEnding(model.editor, model.main.script, setting, endingNames('Główny budynek'));
+      model.setDocument(null, 'script', edit.script, ['units', 'rules']);
+      model.setEditor(edit.editor, ['rules']);
+      return checked(model).some((row) => row.check === 'rules.noWayToWin');
+    };
+    expect(noWin([{ seat: 1, unit: 'u2' }])).toBe(false);
+    expect(noWin([{ seat: 0, unit: 'u2' }])).toBe(true);
   });
 
   it('says a choice waits for players while the map has too few', () => {

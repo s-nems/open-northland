@@ -1,5 +1,11 @@
 import type { EditorDocument } from '@open-northland/editor/model';
-import type { Ending, EndingReading, EndingSetting } from '@open-northland/editor/rules';
+import {
+  type Ending,
+  type EndingReading,
+  type EndingSetting,
+  type MainBuilding,
+  writesRules,
+} from '@open-northland/editor/rules';
 import type { EditorMessages } from '../../../i18n/index.js';
 import type { ContentChoice } from '../../../reading/choices.js';
 import type { AmountRow } from '../recipes/fields/amounts.js';
@@ -13,14 +19,14 @@ const DEFAULT_LIMIT_MINUTES = 60;
 export const LEAST_GOODS = 1;
 
 /** The entries of the select: „Mieszkańcy” holds both counts of people, which its detail tells apart. */
-const ENTRIES = ['eliminate', 'goods', 'people', 'timeLimit', 'ownRules'] as const;
+const ENTRIES = ['eliminate', 'goods', 'people', 'timeLimit', 'mainBuilding', 'ownRules'] as const;
 export type EndingEntry = (typeof ENTRIES)[number];
 export const entryNamed = (id: string): EndingEntry | undefined => ENTRIES.find((entry) => entry === id);
 /** The entries each kind of map offers: a skirmish names nobody a time
  *  limit could make the winner. */
 export const OFFERED: Readonly<Record<EditorDocument['kind'], readonly EndingEntry[]>> = {
-  skirmish: ['eliminate', 'goods', 'people', 'ownRules'],
-  scenario: ['eliminate', 'goods', 'people', 'timeLimit', 'ownRules'],
+  skirmish: ['eliminate', 'goods', 'people', 'mainBuilding', 'ownRules'],
+  scenario: ['eliminate', 'goods', 'people', 'timeLimit', 'mainBuilding', 'ownRules'],
 };
 
 /** The numbers the detail's fields hold, kept for the session per map so a choice taken again finds
@@ -32,6 +38,8 @@ export interface EndingDraft {
   people: 'inhabitants' | 'soldiers';
   seconds: number;
   outcome: 'won' | 'lost';
+  /** The main building of each seat that has one; a seat left out has none. */
+  buildings: MainBuilding[];
 }
 
 /** The draft before the map holds any numbers, counting the first of `goods`. */
@@ -42,6 +50,7 @@ export function freshDraft(goods: readonly ContentChoice[]): EndingDraft {
     people: 'inhabitants',
     seconds: DEFAULT_LIMIT_MINUTES * SECONDS_PER_MINUTE,
     outcome: 'won',
+    buildings: [],
   };
 }
 
@@ -71,6 +80,8 @@ export function settingOf(entry: EndingEntry, draft: EndingDraft): EndingSetting
       return { choice: draft.people, amount: draft.amount };
     case 'timeLimit':
       return { choice: 'timeLimit', seconds: draft.seconds, outcome: draft.outcome };
+    case 'mainBuilding':
+      return { choice: 'mainBuilding', buildings: draft.buildings };
   }
 }
 
@@ -89,15 +100,16 @@ export function heldIn(draft: EndingDraft, setting: EndingSetting | null): void 
       draft.seconds = setting.seconds;
       draft.outcome = setting.outcome;
       return;
+    case 'mainBuilding':
+      draft.buildings = [...setting.buildings];
+      return;
     default:
       return;
   }
 }
 
-/** Whether the choice writes a rule the map lacks while its players are there: an automatic write the
+/** Whether the choice writes rules the map lacks while its players are there: an automatic write the
  *  author took back, which the detail offers again. */
 export function unwritten(kind: EditorDocument['kind'], reading: EndingReading): boolean {
-  return (
-    kind === 'scenario' && reading.choice !== 'ownRules' && !reading.waiting && reading.written === 'none'
-  );
+  return writesRules(kind, reading.choice) && !reading.waiting && reading.written === 'none';
 }

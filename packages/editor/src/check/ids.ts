@@ -25,6 +25,8 @@ export interface RefusalDefinition {
 
 /** What the checks of the ground read: the ground lattice, the fish, the units and the seats. */
 const GROUND: readonly ModelPart[] = ['terrain', 'objects', 'units', 'seats'];
+/** What the checks of the ending read; the units hold the buildings a main building ending watches. */
+const ENDING: readonly ModelPart[] = ['rules', 'seats', 'texts', 'units'];
 /** Every part of the map, which the format's validator reads. */
 const WHOLE_MAP: readonly ModelPart[] = ['terrain', 'objects', 'units', 'seats', 'rules', 'texts', 'assets'];
 
@@ -34,9 +36,9 @@ const WHOLE_MAP: readonly ModelPart[] = ['terrain', 'objects', 'units', 'seats',
  * old id at the next save. Table order is the order of rows within a section of the list.
  */
 export const CHECKS = {
-  'rules.noWayToWin': { severity: 'warning', reads: ['rules', 'seats', 'texts'], aboutMap: true },
-  'rules.endingWaiting': { severity: 'warning', reads: ['rules', 'seats', 'texts'], aboutMap: true },
-  'rules.endingOutdated': { severity: 'warning', reads: ['rules', 'seats', 'texts'], aboutMap: true },
+  'rules.noWayToWin': { severity: 'warning', reads: ENDING, aboutMap: true },
+  'rules.endingWaiting': { severity: 'warning', reads: ENDING, aboutMap: true },
+  'rules.endingOutdated': { severity: 'warning', reads: ENDING, aboutMap: true },
   'rules.victoryOffMultiplayer': { severity: 'warning', reads: WHOLE_MAP },
   'players.addPlayers': { severity: 'todo', reads: ['seats'], replacesPlayable: true },
   'players.placeStarts': { severity: 'todo', reads: ['seats'], replacesPlayable: true },

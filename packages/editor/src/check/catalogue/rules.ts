@@ -465,9 +465,9 @@ export const endingFolderGone: Check<MapModel> = {
 /**
  * Whether anybody can win: a map listed for multiplayer plays by its goal
  * table, and the game adds the last one standing where nothing else decides it. A scenario is won by
- * the rule its choice wrote, or under „Własne reguły” by a rule the game plays that declares a win;
- * a choice that waits for players, or whose rule names players the map no longer has, is a row of
- * its own.
+ * the rule its choice wrote, or under „Własne reguły” and „Główny budynek”, which writes no win where
+ * no rival has a building, by a rule the game plays that declares a win; a choice that waits for
+ * players, or whose rule names players the map no longer has, is a row of its own.
  */
 export const matchEnding: Check<MapModel> = {
   ids: ['rules.noWayToWin', 'rules.endingWaiting', 'rules.endingOutdated'],
@@ -479,12 +479,14 @@ export const matchEnding: Check<MapModel> = {
       finding(model, check, MAP_SUBJECT, { key: check }, { kind: 'ending' });
     if (reading.waiting) return [row('rules.endingWaiting')];
     if (reading.written === 'outdated') return [row('rules.endingOutdated')];
-    if (reading.choice !== 'ownRules') return reading.written === 'none' ? [row('rules.noWayToWin')] : [];
+    const building = reading.choice === 'mainBuilding';
+    if ((reading.choice !== 'ownRules' && !building) || reading.written === 'none')
+      return reading.written === 'none' ? [row('rules.noWayToWin')] : [];
     // A win on a sub-map the map travels to wins the map.
     const played = [model.main, ...model.subMaps.values()].flatMap(({ script: own }) => rulesOf(own));
     const wins = played.some(
       (rule) => rule.skip !== true && rule.actions.some((action) => action.kind === WINS),
     );
-    return rulesOf(script).length > 0 && !wins ? [row('rules.noWayToWin')] : [];
+    return (building || rulesOf(script).length > 0) && !wins ? [row('rules.noWayToWin')] : [];
   },
 };

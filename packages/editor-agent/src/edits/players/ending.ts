@@ -1,21 +1,25 @@
 import type { EditorDocument } from '@open-northland/editor/model';
 import { playsAsMultiplayer } from '@open-northland/editor/players';
 import {
+  defaultMainBuildings,
   type EditedEnding,
   type Ending,
   type EndingEdit,
+  type EndingNames,
   type EndingSetting,
   endsByLastStanding,
+  type MainBuilding,
+  mainBuildingSeats,
   readEnding,
   setEnding,
 } from '@open-northland/editor/rules';
-import type { FolderId, ScriptDocument } from '@open-northland/map-format';
+import type { FolderId } from '@open-northland/map-format';
 import { z } from 'zod';
 import { counted, endingEtag, endingView, verdictRules } from '../../players/index.js';
 import type { Batch } from '../batch.js';
 import { isLineOp, type ParsedOp } from '../envelope.js';
 import type { Draft, EntityHandler, OpHandler } from '../handler.js';
-import { type Problem, problem, sent } from '../problems.js';
+import { type JsonPath, type Problem, problem, sent } from '../problems.js';
 import { valuePath } from '../things.js';
 import { contentIn } from '../units/value.js';
 import { namesRule } from '../users.js';
@@ -35,32 +39,24 @@ const Setting = z.discriminatedUnion('choice', [
   }),
   z.strictObject({ choice: z.enum(['inhabitants', 'soldiers']), amount: Count }),
   z.strictObject({ choice: z.literal('timeLimit'), seconds: Count, outcome: z.enum(['won', 'lost']) }),
+  z.strictObject({
+    choice: z.literal('mainBuilding'),
+    buildings: z.array(z.strictObject({ seat: Count, unit: z.string() })).optional(),
+  }),
 ]);
 const Edited = z.enum(['keep', 'remove']);
 
 /** The choices each kind of map offers, as the editor's select does: a skirmish names nobody a time
  *  limit could make the winner. */
 const OFFERED: Readonly<Record<EditorDocument['kind'], readonly Ending[]>> = {
-  skirmish: ['eliminate', 'goods', 'inhabitants', 'soldiers', 'ownRules'],
-  scenario: ['eliminate', 'goods', 'inhabitants', 'soldiers', 'timeLimit', 'ownRules'],
+  skirmish: ['eliminate', 'goods', 'inhabitants', 'soldiers', 'mainBuilding', 'ownRules'],
+  scenario: ['eliminate', 'goods', 'inhabitants', 'soldiers', 'timeLimit', 'mainBuilding', 'ownRules'],
 };
 
 /** The catalogue key of the folder name the editor gives a choice's rule, on a map of `kind`. */
 function choiceKey(choice: Ending, kind: EditorDocument['kind']): string {
   const name = choice === 'eliminate' && kind === 'scenario' ? 'eliminateScenario' : choice;
   return `players.ending.choices.${name}`;
-}
-
-/** The lines of rules outside folder `id` that name a rule of it, which its removal empties. */
-function emptiedLines(script: ScriptDocument, id: FolderId, batch: Batch): number {
-  const inside = new Set(script.folders.find((folder) => folder.id === id)?.rules.map((rule) => rule.id));
-  let count = 0;
-  for (const rule of inside)
-    count += batch
-      .index()
-      .usesOf(rule)
-      .filter((use) => use.where === 'line' && !inside.has(use.rule)).length;
-  return count;
 }
 
 /** That played rules outside the ending's own folder declare a win or a loss beside an ending the
@@ -76,21 +72,22 @@ export function verdictNote(draft: Pick<Draft, 'script' | 'editor'>): string | n
 
 /** What the result says beside the ending's sentence: what went with the last choice, what stays
  *  deciding beside the new one. */
-function endingNotes(
-  edit: EndingEdit,
-  edited: EditedEnding | undefined,
-  emptied: number,
-  draft: Draft,
-): string[] {
+function endingNotes(edit: EndingEdit, edited: EditedEnding | undefined, draft: Draft): string[] {
   const notes: string[] = [];
-  if (edit.removed.folder !== null) {
-    const lines =
-      emptied === 0 ? '' : `; ${emptied} lines of other rules that named its rules are now unfilled`;
-    notes.push(`The folder ${edit.removed.folder} the editor wrote for the last ending was removed${lines}.`);
-  } else if (edited === 'keep')
-    notes.push('The ending rules the author changed stay, as an ordinary folder.');
+  const { folder, lines } = edit.removed;
+  const unfilled = `${lines} lines of other rules that named its rules are now unfilled`;
+  if (folder !== null)
+    notes.push(
+      `The folder ${folder} the editor wrote for the last ending was removed${lines === 0 ? '' : `; ${unfilled}`}.`,
+    );
+  else if (lines > 0) notes.push(`The ending dropped rules it no longer writes; ${unfilled}.`);
+  else if (edited === 'keep') notes.push('The ending rules the author changed stay, as an ordinary folder.');
   if (edit.removed.rows > 0)
     notes.push(`Victory table rows that counted goods or people were removed: ${edit.removed.rows}.`);
+  if (edit.moved.length > 0) {
+    const moves = edit.moved.map(({ unit, from }) => `${unit} from ${from}`).join(', ');
+    notes.push(`Buildings left their groups for groups of their own, which the ending watches: ${moves}.`);
+  }
   const verdicts = verdictNote(draft);
   if (verdicts !== null) notes.push(verdicts);
   if (draft.editor.kind === 'skirmish' && playsAsMultiplayer(draft.meta, null))
@@ -129,6 +126,12 @@ function settingOf(
     problems.push(problem(path, 'invalidValue', message));
   }
   if (!parsed.success || !edited.success) return { problems };
+  if (parsed.data.choice === 'mainBuilding') {
+    const buildings = mainBuildingsOf(parsed.data.buildings, path, batch, problems);
+    return problems.length > 0
+      ? { problems }
+      : { setting: { choice: 'mainBuilding', buildings }, edited: edited.data };
+  }
   const setting: EndingSetting = parsed.data;
   if (setting.choice === 'goods')
     for (const [at, row] of setting.goods.entries()) {
@@ -142,6 +145,49 @@ function settingOf(
       if (!good.ok) problems.push(...good.problems);
     }
   return problems.length > 0 ? { problems } : { setting, edited: edited.data };
+}
+
+/**
+ * The main buildings a replace writes: those it names, each a building of the main map for a seat the
+ * ending names, at most one per seat; without a list, each seat's first headquarters. Problems go into
+ * `problems`.
+ */
+function mainBuildingsOf(
+  named: readonly { readonly seat: number; readonly unit: string }[] | undefined,
+  path: JsonPath,
+  batch: Batch,
+  problems: Problem[],
+): MainBuilding[] {
+  const { script } = batch.documents;
+  const players = mainBuildingSeats(batch.editor.kind, script);
+  if (players === null) return [];
+  if (named === undefined)
+    return defaultMainBuildings(script, players, batch.ports.content.checks.isHeadquarters);
+  const seats = players.seats.join(', ');
+  const buildings: MainBuilding[] = [];
+  for (const [at, { seat, unit }] of named.entries()) {
+    const row = [...path, 'buildings', at];
+    const building = script.units.find((each) => each.id === unit && each.kind === 'building');
+    const seen = buildings.some((each) => each.seat === seat);
+    if (!players.seats.includes(seat) || seen)
+      problems.push(
+        problem(
+          [...row, 'seat'],
+          'invalidValue',
+          `got ${seat}. A main building ending names each of seats ${seats} once.`,
+        ),
+      );
+    else if (building === undefined)
+      problems.push(
+        problem(
+          [...row, 'unit'],
+          'invalidValue',
+          `got ${sent(unit)}. It takes a placed building's unit id "u<n>".`,
+        ),
+      );
+    else buildings.push({ seat, unit: building.id });
+  }
+  return buildings;
 }
 
 /**
@@ -243,24 +289,22 @@ const replace: OpHandler<'replace'> = {
       const message = `The author changed the rules or victory rows the editor wrote for "${reading.choice}". Say "edited": "keep" to keep them as an ordinary folder, or "remove".`;
       return { ok: false, problems: [problem([...path, EDITED], 'endingEdited', message)] };
     }
-    const label = batch.ports.words.text({ key: choiceKey(setting.choice, editor.kind), params: {} });
+    const names: EndingNames = {
+      folder: batch.ports.words.text({ key: choiceKey(setting.choice, editor.kind), params: {} }),
+      group: (seat) =>
+        batch.ports.words.text({ key: 'rules.ending.fields.group', params: { seat: `player ${seat}` } }),
+    };
     try {
-      const tried = setEnding(editor, script, setting, label, edited);
-      if (tried.refused === 'listFull')
-        return {
-          ok: false,
-          problems: [
-            problem(
-              path,
-              'listFull',
-              "The script holds as many rules as the format takes; the ending's rule finds no room.",
-            ),
-          ],
-        };
+      const tried = setEnding(editor, script, setting, names, edited);
+      if (tried.refused === 'listFull' || tried.refused === 'groupsFull') {
+        const list = tried.refused === 'listFull' ? 'rules' : 'groups';
+        const message = `The script holds as many ${list} as the format takes; the ending finds no room.`;
+        return { ok: false, problems: [problem(path, 'listFull', message)] };
+      }
       if (tried.refused !== null)
         return {
           ok: false,
-          problems: [problem(path, 'noFreeId', "No folder or rule id is left for the ending's rule.")],
+          problems: [problem(path, 'noFreeId', 'No folder, rule or group id is left for the ending.')],
         };
     } catch (error) {
       const message = `got ${sent(op.value)}. ${error instanceof Error ? error.message.replace(/^rules: /u, '') : String(error)}.`;
@@ -269,15 +313,13 @@ const replace: OpHandler<'replace'> = {
     return {
       ok: true,
       apply(draft) {
-        const gone = draft.editor.ending.folder;
-        const emptied = gone === undefined ? 0 : emptiedLines(draft.script, gone, batch);
-        const edit = setEnding(draft.editor, draft.script, setting, label, edited);
+        const edit = setEnding(draft.editor, draft.script, setting, names, edited);
         if (edit.refused !== null) throw new Error('apply_edits: no id left for the ending rule');
         const changed = edit.script !== draft.script || edit.editor !== draft.editor;
         draft.script = edit.script;
         draft.editor = edit.editor;
         for (const part of edit.parts) draft.parts.add(part);
-        if (changed) draft.notes.push(...endingNotes(edit, edited, emptied, draft));
+        if (changed) draft.notes.push(...endingNotes(edit, edited, draft));
         draft.touched.push({ type: 'ending', id: ENDING_ID, change: changed ? 'replaced' : 'unchanged' });
       },
     };
