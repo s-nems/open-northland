@@ -24,11 +24,13 @@ export const DOCUMENT_SUFFIX = '.editor.json';
 
 /** A terrain cell an intended mark names. */
 const MARKED_CELL = 5;
+/** The first cell of a fragment 9 cells wide whose first row is its carrier's second. */
+const FRAGMENT_CELL = 9;
 
 /**
  * The editor documents of the current `editorFormat` by the map each is named for, after what it shows:
- * every ending an author chooses, with and without the folder its rules went into, and marks of every
- * kind, on the main map and on a sub-map.
+ * every ending an author chooses, with and without the folder its rules went into, marks of every
+ * kind, on the main map and on a sub-map, and a saved fragment's cells.
  */
 const DOCUMENTS: ReadonlyMap<string, EditorDocument> = new Map<string, EditorDocument>([
   [
@@ -61,6 +63,16 @@ const DOCUMENTS: ReadonlyMap<string, EditorDocument> = new Map<string, EditorDoc
   [
     'scenario_own_rules',
     { editorFormat: EDITOR_FORMAT, kind: 'scenario', ending: { choice: 'ownRules' }, intended: [] },
+  ],
+  [
+    'fragment',
+    {
+      editorFormat: EDITOR_FORMAT,
+      kind: 'scenario',
+      ending: { choice: 'ownRules' },
+      intended: [],
+      fragment: { cell: FRAGMENT_CELL, width: 9, height: 7 },
+    },
   ],
 ]);
 

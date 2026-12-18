@@ -138,23 +138,48 @@ export function blankScope(
 }
 
 /**
- * The four documents of a new main map or sub-map of the ground `plan` lays (MAP-FORMAT.md "Terrain
- * document"): each vertex holds its cell's material and each triangle the pattern of the lowest-priority
- * material among its corners, with the transition rule's overlays where grounds meet, as a fill of the
- * whole map with each material leaves them; it stands flat at height 0, untinted, with nothing on it.
- * Its script holds no seat and one empty folder, its texts and briefing nothing. Throws a RangeError
- * for a side `sideRefusal` refuses, a material no tool paints, more than {@link MOST_PLAN_GROUNDS}
- * names, or cells that do not cover the size with indexes into `names`. It costs a few passes over the
- * cells.
+ * The four documents of a new main map or sub-map of the ground `plan` lays, a {@link scopeOfPlan}.
+ * Throws a RangeError for a side `sideRefusal` refuses, a material no tool paints, more than
+ * {@link MOST_PLAN_GROUNDS} names, or cells that do not cover the size with indexes into `names`.
  */
 function plannedScope(place: BlankScopePlace, plan: GroundPlan, rules: GroundRules): MapScope {
   refuseSides(plan.size);
-  if (plan.names.length === 0 || plan.names.length > MOST_PLAN_GROUNDS)
-    throw new RangeError(`blank map: a plan of ${plan.names.length} grounds`);
   for (const ground of plan.names) {
     const material = rules.materials.find(({ name }) => name === ground);
     if (material?.tool == null) throw new RangeError(`blank map: no tool paints ${ground}`);
   }
+  return scopeOfPlan(place, plan, rules);
+}
+
+/**
+ * The four documents of a scope that only carries a saved fragment: `size` cells all of `ground`, a
+ * {@link scopeOfPlan} of any side the format takes and of any material, one no tool paints too.
+ */
+export function carrierScope(
+  place: BlankScopePlace,
+  size: CellSize,
+  ground: string,
+  rules: GroundRules,
+): MapScope {
+  return scopeOfPlan(
+    place,
+    { size, names: [ground], cells: new Uint8Array(size.width * size.height) },
+    rules,
+  );
+}
+
+/**
+ * The four documents of a scope of the ground `plan` lays (MAP-FORMAT.md "Terrain document"): each
+ * vertex holds its cell's material and each triangle the pattern of the lowest-priority material among
+ * its corners, with the transition rule's overlays where grounds meet, as a fill of the whole map with
+ * each material leaves them; it stands flat at height 0, untinted, with nothing on it. Its script holds
+ * no seat and one empty folder, its texts and briefing nothing. Throws a RangeError for no name or more
+ * than {@link MOST_PLAN_GROUNDS}, or cells that do not cover the size with indexes into `names`. It
+ * costs a few passes over the cells.
+ */
+function scopeOfPlan(place: BlankScopePlace, plan: GroundPlan, rules: GroundRules): MapScope {
+  if (plan.names.length === 0 || plan.names.length > MOST_PLAN_GROUNDS)
+    throw new RangeError(`blank map: a plan of ${plan.names.length} grounds`);
   if (plan.cells.length !== plan.size.width * plan.size.height)
     throw new RangeError(
       `blank map: ${plan.cells.length} planned cells for ${plan.size.width} x ${plan.size.height}`,

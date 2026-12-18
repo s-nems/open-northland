@@ -11,10 +11,11 @@ import {
 } from '@open-northland/map-format';
 import { z } from 'zod';
 import { declaresVerdict, type Verdict } from '../rules/script/victory-rows.js';
+import { MAP_SIDE } from './resize.js';
 import { utf8Bytes } from './utf8.js';
 
 /** The version of the editor document this build reads and writes; the map format's version is apart. */
-export const EDITOR_FORMAT = 1;
+export const EDITOR_FORMAT = 2;
 /** The first version of the editor document; one below it is damaged, unless a step starts there. */
 export const FIRST_EDITOR_FORMAT = 1;
 /** Every `editorFormat` a published release wrote, each with the SHA-256 of its corpus's `SHA256SUMS`.
@@ -60,16 +61,33 @@ const IntendedMark = z.strictObject({
 });
 export type IntendedMark = z.infer<typeof IntendedMark>;
 
+/** A side of a fragment, in cells. */
+const fragmentSide = z.number().int().min(1).max(MAP_SIDE.most);
+
+/** The cells of the main map a saved fragment covers: `width x height` of them from the terrain cell
+ *  index `cell`, its north-west one. The map around them only carries the fragment. */
+const FragmentCells = z.strictObject({
+  cell: z
+    .number()
+    .int()
+    .min(0)
+    .max(MAP_SIDE.most * MAP_SIDE.most - 1),
+  width: fragmentSide,
+  height: fragmentSide,
+});
+
 /**
  * What the editor keeps of a map beside the map's documents, which the game never reads: whether the
  * author makes a skirmish or a scenario, the ending the editor wrote and the folder it wrote that
- * ending's rules into, and the warnings the author marked as intended.
+ * ending's rules into, the warnings the author marked as intended, and for a saved fragment the cells
+ * it covers.
  */
 export const EditorDocument = z.strictObject({
   editorFormat: z.literal(EDITOR_FORMAT),
   kind: z.enum(MAP_KINDS),
   ending: z.strictObject({ choice: z.enum(ENDING_CHOICES), folder: FolderId.optional() }),
   intended: z.array(IntendedMark).max(MAX_LIST_ENTRIES),
+  fragment: FragmentCells.optional(),
 });
 export type EditorDocument = z.infer<typeof EditorDocument>;
 
@@ -82,7 +100,10 @@ export interface EditorFormatStep {
 
 /** The step from each older version, oldest first: a raise of {@link EDITOR_FORMAT} adds the one from
  *  the version before, so no author's marks, kind or ending folder are lost to it. */
-export const EDITOR_FORMAT_STEPS: readonly EditorFormatStep[] = [];
+export const EDITOR_FORMAT_STEPS: readonly EditorFormatStep[] = [
+  // Version 2 adds `fragment`, which no map of version 1 holds.
+  { from: 1, lift: (raw) => ({ ...raw }) },
+];
 
 /** Why a stored editor document was left out: a newer release wrote it, it is older than the steps
  *  lift or a step failed on it, or it is damaged or over its cap. A caller keeps the stored file and

@@ -1,0 +1,13 @@
+{
+  "editorFormat": 2,
+  "kind": "scenario",
+  "ending": {
+    "choice": "ownRules"
+  },
+  "intended": [],
+  "fragment": {
+    "cell": 9,
+    "width": 9,
+    "height": 7
+  }
+}

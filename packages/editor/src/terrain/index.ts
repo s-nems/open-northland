@@ -60,6 +60,7 @@ export {
   withoutKeptTurn,
 } from './region/clipboard.js';
 export { copyRegion } from './region/copy.js';
+export { type FragmentMaker, fragmentMap, fragmentRegion, fragmentTexts } from './region/fragment.js';
 export {
   commitRegionEdit,
   planRegionEdit,
