@@ -16,6 +16,7 @@ import {
   MAP_TOP_MARGIN,
   MAX_ZOOM,
   MIN_ZOOM,
+  NO_VIEW_INSETS,
   nearestZoomLevel,
   panCamera,
   screenScale,
@@ -150,6 +151,43 @@ describe('clampCameraToBounds', () => {
   it('keeps the margin in world px at any zoom', () => {
     const zoomedOut = clampCameraToBounds({ offsetX: 1e6, offsetY: 0, scale: 0.5 }, BOUNDS, VIEW_W, VIEW_H);
     expect(viewOf(zoomedOut).left).toBe(-MAP_EDGE_MARGIN);
+  });
+
+  /** The screen point a world point shows at. */
+  const screenOf = (cam: Camera, worldX: number, worldY: number): { x: number; y: number } => {
+    const scale = cam.scale ?? 1;
+    return { x: worldX * scale + cam.offsetX, y: worldY * scale + cam.offsetY };
+  };
+
+  it('lets each map edge reach the middle of the view with its margin, at any zoom', () => {
+    for (const scale of [1, 0.5]) {
+      const clamp = (offsetX: number, offsetY: number): Camera =>
+        clampCameraToBounds({ offsetX, offsetY, scale }, BOUNDS, VIEW_W, VIEW_H, NO_VIEW_INSETS, 'centre');
+      expect(screenOf(clamp(-1e6, 0), BOUNDS.minX + BOUNDS.width, 0).x).toBeCloseTo(
+        VIEW_W / 2 - MAP_EDGE_MARGIN * scale,
+      );
+      expect(screenOf(clamp(1e6, 0), BOUNDS.minX, 0).x).toBeCloseTo(VIEW_W / 2 + MAP_EDGE_MARGIN * scale);
+      expect(screenOf(clamp(0, 1e6), 0, BOUNDS.minY).y).toBeCloseTo(VIEW_H / 2 + MAP_TOP_MARGIN * scale);
+      expect(screenOf(clamp(0, -1e6), 0, BOUNDS.minY + BOUNDS.height).y).toBeCloseTo(
+        VIEW_H / 2 - MAP_EDGE_MARGIN * scale,
+      );
+    }
+  });
+
+  it('lets a map smaller than the view move until its edge is at the middle instead of pinning it', () => {
+    const tiny = { minX: -50, minY: 0, width: 200, height: 150 };
+    const east = clampCameraToBounds(
+      { offsetX: -1e6, offsetY: -1e6, scale: 1 },
+      tiny,
+      VIEW_W,
+      VIEW_H,
+      NO_VIEW_INSETS,
+      'centre',
+    );
+    expect(screenOf(east, tiny.minX + tiny.width, tiny.minY + tiny.height)).toMatchObject({
+      x: VIEW_W / 2 - MAP_EDGE_MARGIN,
+      y: VIEW_H / 2 - MAP_EDGE_MARGIN,
+    });
   });
 
   it('is a fixed point for a camera pinned at the edge', () => {
