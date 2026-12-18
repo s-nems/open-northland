@@ -1,11 +1,13 @@
 import { ANIMAL_FLAG, HOUSE_BEHAVIOUR, type WeaponArrowBlock } from '@open-northland/data';
 import {
   Age,
+  FatalBlow,
   frostFromDamage,
   Health,
   hasAnimalFlag,
   hasHouseBehaviour,
   isFrozen,
+  isWildlife,
   ownerOf,
   Person,
   Position,
@@ -13,6 +15,7 @@ import {
   recordPlayerAttack,
   type SettlerIdentity,
   SettlerProgress,
+  UNOWNED_KEY,
 } from '../../../../../../components/index.js';
 import type { AtomicEffect } from '../../../../../../core/atomic-effect.js';
 import { eventAt } from '../../../../../../core/events.js';
@@ -259,8 +262,10 @@ export function resolveCombatHit(
   }
   if (!survives) {
     spawnCarcasses(world, ctx, attacker, target);
-    // Only humans are counted: a hunted animal and a razed house belong to no kill tally a goal reads.
-    if (world.has(target, Person)) recordHumanKill(world, ownerOf(world, attacker));
+    // The side that struck is credited as the cleanup reaps the target; a hunted animal counts nowhere.
+    if (!isWildlife(world, target)) world.add(target, FatalBlow, { player: side ?? UNOWNED_KEY });
+    // Only humans are counted: a razed house belongs to no kill tally a goal reads.
+    if (world.has(target, Person)) recordHumanKill(world, side);
   } else {
     // All reactions are applied after the caller's loop.
     if (dealt > 0) {

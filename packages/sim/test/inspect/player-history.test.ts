@@ -29,6 +29,8 @@ function sampledWorld(): World {
       stock: new Map([[BREAD, stock]]),
       produced: new Map([[BREAD, produced]]),
       consumed: new Map([[BREAD, consumed]]),
+      soldiersKilled: new Map([[soldierKitKey(SWORD, undefined), 2 * i]]),
+      buildingsRazed: new Map(),
       buildingTypes: new Map(),
       soldierKits: new Map([[soldierKitKey(SWORD, undefined), { soldiers: i, experience: 0 }]]),
     };
@@ -45,6 +47,7 @@ describe('player history read view', () => {
     expect(view.soldierKits).toEqual([
       { weaponGood: SWORD, armorGood: undefined, soldiers: [1, 2], experience: [0, 0] },
     ]);
+    expect(view.soldiersKilled).toEqual([{ weaponGood: SWORD, armorGood: undefined, killed: [2, 4] }]);
     // A player never sampled reads zero on the same axis.
     expect(playerHistory(sampledWorld(), PLAYER + 1).totals.adults).toEqual(SAMPLES.map(() => 0));
   });

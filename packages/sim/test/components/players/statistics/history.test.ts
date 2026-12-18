@@ -26,6 +26,8 @@ function sampleOf(born: number, extra: ReadonlyMap<number, number> = new Map()):
     stock: new Map([[WOOD, born], ...extra]),
     produced: new Map(),
     consumed: new Map(),
+    soldiersKilled: new Map(),
+    buildingsRazed: new Map(),
     buildingTypes: new Map(),
     soldierKits: new Map(),
   };

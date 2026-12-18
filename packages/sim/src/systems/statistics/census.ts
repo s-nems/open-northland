@@ -3,8 +3,11 @@ import {
   Building,
   type BuildingTypeCount,
   Equipment,
+  enemyBuildingsRazedByType,
+  enemySoldiersKilledByKit,
   type HistoryTotal,
   type PlayerSample,
+  playerCombatLedger,
   playerLedger,
   Residence,
   SettlerProgress,
@@ -123,6 +126,9 @@ export function playerSample(
     if (units > 0) stock.set(typeId, units);
   }
   const ledger = playerLedger(world, player);
+  const war = playerCombatLedger(world, player);
+  const soldiersKilled = enemySoldiersKilledByKit(war);
+  const buildingsRazed = enemyBuildingsRazedByType(war);
   totals.technologies = technologies;
   totals.settlersBorn = ledger.settlersBorn;
   totals.humansDied = ledger.humansDied;
@@ -130,12 +136,16 @@ export function playerSample(
   totals.humansKilled = ledger.humansKilled;
   totals.buildingsFinished = ledger.buildingsFinished;
   totals.buildingsLost = ledger.buildingsLost;
+  for (const killed of soldiersKilled.values()) totals.enemySoldiersKilled += killed;
+  for (const razed of buildingsRazed.values()) totals.enemyBuildingsRazed += razed;
   for (const trained of ledger.settlersTrained.values()) totals.settlersTrained += trained;
   return {
     totals,
     stock,
     produced: ledger.goodsProduced,
     consumed: ledger.goodsConsumed,
+    soldiersKilled,
+    buildingsRazed,
     buildingTypes,
     soldierKits,
   };

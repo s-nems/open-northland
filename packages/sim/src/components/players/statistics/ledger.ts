@@ -77,7 +77,7 @@ function emptyLedger(): PlayerLedger {
 const NO_LEDGER: PlayerLedgerView = Object.freeze(emptyLedger());
 
 /** The lowest-id carrier of `player`'s ledger, or null when nothing of the player was counted yet. */
-function ledgerCarrier(world: World, player: number): Entity | null {
+export function ledgerCarrier(world: World, player: number): Entity | null {
   let best: Entity | null = null;
   for (const e of world.query(PlayerLedgers)) {
     if (world.get(e, PlayerLedgers).player !== player) continue;
@@ -106,8 +106,7 @@ export function recordHumanDeath(world: World, player: number | undefined, soldi
   });
 }
 
-/** Credit `player` with one human killed. Approximation: a blow that lands after its attacker has
- *  fallen - a dead archer's arrow - reaches no owner and is credited to nobody. */
+/** Credit `player` with one human killed. A shot credits its side, so a dead archer's arrow still counts. */
 export function recordHumanKill(world: World, player: number | undefined): void {
   writeLedger(world, player, (ledger) => {
     ledger.humansKilled++;
@@ -150,14 +149,17 @@ function addTo(counts: Map<number, number>, key: number, amount: number): void {
   counts.set(key, (counts.get(key) ?? 0) + amount);
 }
 
-function writeLedger(world: World, player: number | undefined, apply: (ledger: PlayerLedger) => void): void {
-  if (player === undefined || !isValidPlayer(player)) return;
+/** `player`'s ledger carrier, made with an empty ledger on its first count; null for no valid player. */
+export function ensureLedgerCarrier(world: World, player: number | undefined): Entity | null {
+  if (player === undefined || !isValidPlayer(player)) return null;
   const carrier = ledgerCarrier(world, player);
-  if (carrier !== null) {
-    apply(world.mut(carrier, PlayerLedgers));
-    return;
-  }
-  const created = { ...emptyLedger(), player };
-  apply(created);
-  world.add(world.create(), PlayerLedgers, created);
+  if (carrier !== null) return carrier;
+  const created = world.create();
+  world.add(created, PlayerLedgers, { ...emptyLedger(), player });
+  return created;
+}
+
+function writeLedger(world: World, player: number | undefined, apply: (ledger: PlayerLedger) => void): void {
+  const carrier = ensureLedgerCarrier(world, player);
+  if (carrier !== null) apply(world.mut(carrier, PlayerLedgers));
 }

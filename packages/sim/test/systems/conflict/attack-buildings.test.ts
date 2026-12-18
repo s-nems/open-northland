@@ -25,6 +25,7 @@ import {
   halfCellMapFromCells,
   nodeOfPosition,
   ONE,
+  playerCombat,
   playerCommand,
   positionOfNode,
   restoreSimulation,
@@ -289,6 +290,8 @@ describe('warriors attack enemy buildings', () => {
     expect(razed).toContain(home); // announced as a razed BUILDING…
     expect(died).not.toContain(home); // …never as a fallen settler
     expect(playerLedger(sim.world, P2).buildingsLost).toBe(1);
+    expect(playerCombat(sim.world, P2).buildingsLost).toEqual(new Map([[HOME, 1]]));
+    expect(playerCombat(sim.world, P1).enemyBuildingsRazed).toEqual(new Map([[HOME, 1]])); // credited to the razer
   });
 
   it('razes a fresh enemy construction site - a 1-HP foundation falls to a single blow', () => {

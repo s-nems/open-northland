@@ -1,5 +1,6 @@
 import {
   carriedVehicles,
+  FatalBlow,
   type GoodsLine,
   Owner,
   Vehicle,
@@ -56,9 +57,10 @@ export function removeVehicle(world: World, ctx: SystemContext, e: Entity, cause
       releaseCarried(world, e, seat.entity);
     }
   }
+  const sinking = { sunkBy: world.tryGet(e, FatalBlow)?.player };
   for (const seat of vehiclePassengers(vehicle)) {
     if (!world.isAlive(seat.entity)) continue;
-    if (seat.inside && landing === null) reap(world, ctx, seat.entity);
+    if (seat.inside && landing === null) reap(world, ctx, seat.entity, sinking);
     else {
       if (seat.inside && landing !== null) landPassenger(world, ctx, seat.entity, landing);
       releaseRider(world, seat.entity, e);

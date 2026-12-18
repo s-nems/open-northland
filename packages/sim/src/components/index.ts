@@ -47,6 +47,8 @@ export * from './players/papers.js';
 export * from './players/placement.js';
 export * from './players/relations.js';
 export * from './players/sight-limits.js';
+export * from './players/statistics/combat.js';
+export * from './players/statistics/deaths.js';
 export * from './players/statistics/history.js';
 export * from './players/statistics/ledger.js';
 export * from './players/technology.js';

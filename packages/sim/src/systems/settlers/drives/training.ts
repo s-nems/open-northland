@@ -9,6 +9,7 @@ import {
   noteSettlerProgress,
   ownerOf,
   recordSettlerTrained,
+  recordSoldierEnlisted,
   Settler,
   type SettlerIdentity,
   SettlerProgress,
@@ -116,6 +117,7 @@ export function planTraining(
       });
       if (jobType !== null) {
         recordSettlerTrained(world, ownerOf(world, e), jobType);
+        recordSoldierEnlisted(world, ownerOf(world, e));
         ctx.events.emit({
           kind: 'settlerTrained',
           entity: e,

@@ -2,14 +2,18 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
+  appendDeathRecord,
   appendHistorySamples,
   FOG_MODE,
   RoadSite,
+  recordKill,
   Settler,
   seatPassenger,
+  soldierKitKey,
   Vehicle,
   VehicleDrive,
 } from '../../src/components/index.js';
+import type { Entity } from '../../src/ecs/world.js';
 import {
   exportSaveGame,
   parseSaveGame,
@@ -64,13 +68,19 @@ const FIXTURE_WORLD = {
   subMapId: 's1',
   mapRulesFingerprint: 'f1'.repeat(32),
 } as const;
+/** A dead man the fixture's death record names: an id past the fixture's entities, a name and a
+ *  workplace id that no longer stand. */
+const FALLEN_SETTLER = 1000 as Entity;
+const FALLEN_WORKPLACE = 1001 as Entity;
+const FALLEN_NAME_POOL = 'viking_male';
+const FALLEN_NAME = 'Olaf';
 /** A road ordered but not yet laid. */
 const ROAD_SITE = { hx: 2, hy: 12 };
 
 /** The world the fixture freezes: every section populated - an allied-vision pair and its fog mask
  *  from a scout and a script-style reveal, several component stores including a vehicle's, a growing
  *  girl's of her seat's people, a hero's, a monster's and the road network and a road site, a statistics
- *  sample, an advanced rng stream, and one pending envelope. */
+ *  sample, a death record with its kill, an advanced rng stream, and one pending envelope. */
 function fixtureSim(): Simulation {
   const sim = new Simulation({ seed: 9, content: testContent(), map: grassCellMap(MAP_CELLS, MAP_CELLS) });
   sim.enqueueSetup({ kind: 'setFogMode', mode: FOG_MODE.RECON_FOG_OF_WAR });
@@ -142,6 +152,23 @@ function fixtureSim(): Simulation {
   sim.step(); // freeze one active equip order with the second intent queued behind it
   // One statistics sample of the seat, so the layout holds a history's columns.
   appendHistorySamples(sim.world, sim.tick, new Map([[P0, playerSample(sim.world, ctxOf(sim), P0, 0)]]));
+  // One of the seat's men struck dead at his post by the other seat, so the layout holds a death record
+  // and a combat ledger's nested counts.
+  const fallen = { kind: 'civilian', kit: soldierKitKey(undefined, undefined) } as const;
+  appendDeathRecord(sim.world, P0, {
+    tick: sim.tick,
+    settler: FALLEN_SETTLER,
+    tribe: VIKING,
+    name: { pool: FALLEN_NAME_POOL, name: FALLEN_NAME },
+    jobType: JOB_CIVILIAN,
+    kind: fallen.kind,
+    workplace: FALLEN_WORKPLACE,
+    workplaceType: HQ_BUILDING,
+    cause: 'combat',
+    at: { ...REVEAL_POINT },
+    killer: P1,
+  });
+  recordKill(sim.world, P1, P0, fallen);
   sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
   return sim;
 }

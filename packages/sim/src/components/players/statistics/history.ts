@@ -48,6 +48,10 @@ export const HISTORY_TOTALS = [
   'settlersTrained',
   'buildingsFinished',
   'buildingsLost',
+  /** Another owner's soldiers this player's units killed, heroes and monsters left out. */
+  'enemySoldiersKilled',
+  /** Another owner's standing buildings this player's units razed. */
+  'enemyBuildingsRazed',
 ] as const;
 
 export type HistoryTotal = (typeof HISTORY_TOTALS)[number];
@@ -93,14 +97,23 @@ export function soldierKitOf(key: number): { weaponGood: number | undefined; arm
   };
 }
 
+/** The figures a sample keys by a number, one column per key. */
+export const HISTORY_KEYED = ['stock', 'produced', 'consumed', 'soldiersKilled', 'buildingsRazed'] as const;
+
+export type HistoryKeyed = (typeof HISTORY_KEYED)[number];
+
 /** What a sample records of one player. A map leaves out a key whose every figure is zero. */
-export interface PlayerSample {
+export interface PlayerSample extends Readonly<Record<HistoryKeyed, ReadonlyMap<number, number>>> {
   readonly totals: Readonly<Record<HistoryTotal, number>>;
   /** Good type -> units the seat holds. */
   readonly stock: ReadonlyMap<number, number>;
   /** Good type -> units the ledger had counted produced and consumed. */
   readonly produced: ReadonlyMap<number, number>;
   readonly consumed: ReadonlyMap<number, number>;
+  /** {@link soldierKitKey} -> another owner's soldiers killed holding that kit, the score's kills. */
+  readonly soldiersKilled: ReadonlyMap<number, number>;
+  /** Building type -> another owner's standing buildings razed. */
+  readonly buildingsRazed: ReadonlyMap<number, number>;
   /** Building type -> its finished buildings. */
   readonly buildingTypes: ReadonlyMap<number, Readonly<BuildingTypeCount>>;
   /** {@link soldierKitKey} -> the fighters holding that kit. */
@@ -114,11 +127,8 @@ type Column = number[];
  * One player's samples as columns. A map gains a key's columns at the first sample that holds the key,
  * zero before it, so a good never held costs nothing.
  */
-export interface PlayerSeries {
+export interface PlayerSeries extends Record<HistoryKeyed, Map<number, Column>> {
   totals: Record<HistoryTotal, Column>;
-  stock: Map<number, Column>;
-  produced: Map<number, Column>;
-  consumed: Map<number, Column>;
   buildingTypes: Map<number, Record<keyof BuildingTypeCount, Column>>;
   soldierKits: Map<number, Record<keyof SoldierKitCount, Column>>;
 }
@@ -170,6 +180,8 @@ function emptySeries(length: number): PlayerSeries {
     stock: new Map(),
     produced: new Map(),
     consumed: new Map(),
+    soldiersKilled: new Map(),
+    buildingsRazed: new Map(),
     buildingTypes: new Map(),
     soldierKits: new Map(),
   };
@@ -221,15 +233,15 @@ const NO_SAMPLE: PlayerSample = {
   stock: new Map(),
   produced: new Map(),
   consumed: new Map(),
+  soldiersKilled: new Map(),
+  buildingsRazed: new Map(),
   buildingTypes: new Map(),
   soldierKits: new Map(),
 };
 
 function appendPlayer(series: PlayerSeries, sample: PlayerSample, length: number): void {
   for (const total of HISTORY_TOTALS) series.totals[total].push(sample.totals[total]);
-  appendKeyed(series.stock, sample.stock, length);
-  appendKeyed(series.produced, sample.produced, length);
-  appendKeyed(series.consumed, sample.consumed, length);
+  for (const keyed of HISTORY_KEYED) appendKeyed(series[keyed], sample[keyed], length);
   appendRecords(series.buildingTypes, sample.buildingTypes, BUILDING_TYPE_FIELDS, length);
   appendRecords(series.soldierKits, sample.soldierKits, SOLDIER_KIT_FIELDS, length);
 }
@@ -295,9 +307,7 @@ export function joinPlayerSeries(slices: readonly PageSlice[], player: number): 
   for (const { page, from, to } of slices) {
     const series = page.players.get(player);
     for (const total of HISTORY_TOTALS) extend(out.totals[total], series?.totals[total], from, to);
-    extendKeyed(out.stock, series?.stock, length, from, to);
-    extendKeyed(out.produced, series?.produced, length, from, to);
-    extendKeyed(out.consumed, series?.consumed, length, from, to);
+    for (const keyed of HISTORY_KEYED) extendKeyed(out[keyed], series?.[keyed], length, from, to);
     extendRecords(out.buildingTypes, series?.buildingTypes, BUILDING_TYPE_FIELDS, length, from, to);
     extendRecords(out.soldierKits, series?.soldierKits, SOLDIER_KIT_FIELDS, length, from, to);
     length += to - from;
@@ -312,8 +322,9 @@ function laterOfPairs(column: readonly number[]): Column {
 
 function mapColumns(series: PlayerSeries, map: (column: Column) => Column): void {
   for (const total of HISTORY_TOTALS) series.totals[total] = map(series.totals[total]);
-  for (const keyed of [series.stock, series.produced, series.consumed]) {
-    for (const [key, column] of keyed) keyed.set(key, map(column));
+  for (const keyed of HISTORY_KEYED) {
+    const columns = series[keyed];
+    for (const [key, column] of columns) columns.set(key, map(column));
   }
   for (const record of series.buildingTypes.values()) {
     for (const field of BUILDING_TYPE_FIELDS) record[field] = map(record[field]);

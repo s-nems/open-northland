@@ -32,6 +32,7 @@ import { releaseWidowedParentsOf, settleWidowhood } from '../family/widowhood.js
 import { setLandscape } from '../landscape/edits.js';
 import { releaseFromHerd } from '../livestock/herd.js';
 import { animalRecord, firstLandscapeGfxOf, isSoldier, MEAT_LANDSCAPE_SLUG } from '../readviews/index.js';
+import { type DeathCircumstances, recordPersonDeath } from '../statistics/casualties.js';
 import { abandonCargoRun } from '../vehicles/cargo.js';
 import { abandonHaulingCart, releaseHaulingCart, releaseTradeShip } from '../vehicles/hauling-cart.js';
 import { vacateSeat } from '../vehicles/movement.js';
@@ -42,22 +43,32 @@ import { needLevel } from './needs/levels.js';
 
 /** Announce a combatant's death, count it against its owner, remove it from the world, and leave its
  *  gear on the ground where it fell. The event is emitted before the destroy so its `Owner` and
- *  `Position` are still readable. Also the death a sinking ship deals its crew. */
-export function reap(world: World, ctx: SystemContext, e: Entity): void {
+ *  `Position` are still readable. Also the death a sinking ship deals its crew, passed as `sinking`. */
+export function reap(
+  world: World,
+  ctx: SystemContext,
+  e: Entity,
+  sinking?: DeathCircumstances['sinking'],
+): void {
   const owner = world.tryGet(e, Owner);
   const pos = world.tryGet(e, Position);
   const settler = world.tryGet(e, Settler);
   const animal = isWildlife(world, e);
+  const cause = causeOf(world.tryGet(e, SettlerNeeds), ctx.tick);
   ctx.events.emit({
     kind: 'settlerDied',
     entity: e,
-    cause: causeOf(world.tryGet(e, SettlerNeeds), ctx.tick),
+    cause,
     player: owner?.player ?? null,
     ...(animal ? { animal: true } : {}),
     ...(isFrozen(world, e) ? { frozen: true as const } : {}),
     ...(pos !== undefined ? { at: eventAt(pos.x, pos.y) } : {}),
   });
-  if (!animal) recordHumanDeath(world, owner?.player, isSoldier(world, ctx.content, e));
+  if (!animal) {
+    recordHumanDeath(world, owner?.player, isSoldier(world, ctx.content, e));
+    const starved = cause === DEATH_CAUSE_STARVATION;
+    recordPersonDeath(world, ctx, e, sinking === undefined ? { starved } : { starved, sinking });
+  }
   if (!animal && pos !== undefined && !hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.GHOST)) {
     layBonePile(world, ctx.tick, eventAt(pos.x, pos.y));
   }
@@ -137,9 +148,10 @@ export function removeSettlerSilently(world: World, e: Entity): void {
   if (wasMinor) releaseWidowedParentsOf(world, e);
 }
 
-/** A render/audio hint, not simulated state: hunger pinned at ONE reads as starvation, everything else as
- *  combat damage. A swing that kills a settler already pinned is the accepted ambiguity, and so is a
- *  script removing a ship at sea before the needs pass, which reads its crew's bars one pass early. */
+/** The event's cause, a render/audio hint: hunger pinned at ONE reads as starvation, everything else as
+ *  combat damage. A swing that kills a settler already pinned is the accepted ambiguity there; the death
+ *  statistics take the blow first. A script removing a ship at sea before the needs pass reads its crew's
+ *  bars one pass early. */
 function causeOf(needs: SettlerNeedsView | undefined, tick: number): string {
   return needs !== undefined && needLevel(needs, 'hunger', tick) === ONE
     ? DEATH_CAUSE_STARVATION

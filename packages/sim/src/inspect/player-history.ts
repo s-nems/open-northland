@@ -27,6 +27,17 @@ export interface PlayerHistoryView {
   readonly buildingTypes: ReadonlyMap<number, Readonly<Record<keyof BuildingTypeCount, Series>>>;
   /** The fighters by the weapon and armor good they hold, in the order the kits first appeared. */
   readonly soldierKits: readonly SoldierKitSeries[];
+  /** Another owner's soldiers killed since the game began, by the kit they held. */
+  readonly soldiersKilled: readonly KilledKitSeries[];
+  /** Building type -> another owner's standing buildings razed since the game began. */
+  readonly buildingsRazed: ReadonlyMap<number, Series>;
+}
+
+/** The soldiers of one kit killed, a slot's good undefined while empty. */
+export interface KilledKitSeries {
+  readonly weaponGood: number | undefined;
+  readonly armorGood: number | undefined;
+  readonly killed: Series;
 }
 
 /** The fighters holding one kit, a slot's good undefined while empty. */
@@ -66,12 +77,13 @@ export function playerHistory(
     slices.push({ page, from, to });
     for (let i = from; i < to; i++) ticks.push(page.ticks[i] as number);
   }
-  const { soldierKits, ...series } = joinPlayerSeries(slices, player);
+  const { soldierKits, soldiersKilled, ...series } = joinPlayerSeries(slices, player);
   return {
     player,
     ticks,
     ...series,
     soldierKits: [...soldierKits].map(([key, record]) => ({ ...soldierKitOf(key), ...record })),
+    soldiersKilled: [...soldiersKilled].map(([key, killed]) => ({ ...soldierKitOf(key), killed })),
   };
 }
 
