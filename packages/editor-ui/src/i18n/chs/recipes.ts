@@ -232,7 +232,6 @@ export const recipes = {
     page: '失败前的简报',
     rule: '失败',
     pageLabel: '失败',
-    lobbyLastStanding: '这条规则一旦宣布失败，房间中的对局就不再因只剩最后一名玩家而自动结束。',
     parts: {
       hero: '人物',
       loser: '谁失败',

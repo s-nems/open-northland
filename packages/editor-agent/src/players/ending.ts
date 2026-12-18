@@ -145,9 +145,9 @@ function lobbyText(reading: EndingReading, documents: EndingDocuments): string |
   if (editor.kind !== 'skirmish' || !playsAsMultiplayer(meta, null)) return null;
   const lastStanding = endsByLastStanding(script);
   if (reading.choice === 'eliminate' && !lastStanding)
-    return "A played rule declares a win or a loss, so the game's last-one-standing rule is off: the match ends by those rules, the victory table and seats dying out.";
+    return "A played rule declares a win, so the game's last-one-standing rule is off: the match ends by those rules, the victory table and seats dying out.";
   if (reading.choice === 'ownRules' && lastStanding)
-    return "No played rule declares a win or a loss, so the game's last-one-standing rule decides the match.";
+    return "No played rule declares a win, so the game's last-one-standing rule decides the match; a seat a rule declares lost is out.";
   return null;
 }
 

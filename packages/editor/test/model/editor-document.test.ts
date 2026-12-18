@@ -135,9 +135,9 @@ describe('the editor document', () => {
     expect(endingOf([{ kind: 'inhabitants', count: 50 }])).toBe('inhabitants');
     expect(endingOf([])).toBe('eliminate');
     expect(endingOf([{ kind: 'wonByRule' }])).toBe('eliminate');
-    // A rule that declares a player won or lost takes the game's last-one-standing rule away.
+    // A rule that declares a player won takes the game's last-one-standing rule away; a lost one is out.
     expect(endingOf([], 'winMatch')).toBe('ownRules');
-    expect(endingOf([], 'loseMatch')).toBe('ownRules');
+    expect(endingOf([], 'loseMatch')).toBe('eliminate');
     expect(endingOf([{ kind: 'wonByRule' }, { kind: 'goods', goods: [{ good: 'wood', amount: 1 }] }])).toBe(
       'ownRules',
     );

@@ -231,8 +231,6 @@ export const recipes = {
     page: 'Odprawa przed porażką',
     rule: 'Porażka',
     pageLabel: 'Porażka',
-    lobbyLastStanding:
-      'Gdy ta reguła ogłosi porażkę, gra przestanie sama kończyć mecz w pokoju na ostatnim graczu na mapie.',
     parts: { hero: 'postać', loser: 'kto przegrywa', body: 'tekst odprawy' },
   },
   joins: {

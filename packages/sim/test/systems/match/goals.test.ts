@@ -230,6 +230,15 @@ describe('multiplayer goal table', () => {
     ]);
   });
 
+  it('counts a seat a rule declared lost as out for the last-standing row', () => {
+    const sim = goalsSim([0, 1], [{ kind: 'lostByMission' }, { kind: 'lastStanding' }]);
+    man(sim, 0);
+    man(sim, 1);
+    raiseMissionGoal(sim.world, 1, 'lost');
+    expect(verdicts(check(sim, FIRST_CHECK))).toEqual([{ kind: 'playerDefeated', player: 1 }]);
+    expect(verdicts(check(sim, SECOND_CHECK))).toEqual([{ kind: 'playerWon', player: 0 }]);
+  });
+
   it.each(['MissionWon', 'MissionFailed'] as const)(
     'announces %s immediately without repeating it at the goal check',
     (opcode) => {

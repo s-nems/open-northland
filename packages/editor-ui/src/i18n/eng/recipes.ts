@@ -231,8 +231,6 @@ export const recipes = {
     page: 'Briefing before the defeat',
     rule: 'Defeat',
     pageLabel: 'Defeat',
-    lobbyLastStanding:
-      'Once this rule declares a defeat, the game no longer ends the room’s match by itself for the last player standing.',
     parts: { hero: 'character', loser: 'who loses', body: 'briefing text' },
   },
   joins: {

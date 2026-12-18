@@ -33,9 +33,9 @@ export const ending = {
       'Füge zuerst Spieler hinzu: einen, den ein Mensch steuert, und seinen Gegner. Der Editor schreibt die Regel „{choice}“, sobald sie auf der Karte sind.',
     openPlayers: 'Arbeitsschritt Spieler öffnen',
     verdictRules:
-      'Regeln dieser Karte verkünden Sieg oder Niederlage, also fügt das Spiel seine eigene Regel „Letzter auf der Karte“ nicht hinzu: Diese Regeln entscheiden.',
+      'Regeln dieser Karte verkünden einen Sieg, also fügt das Spiel seine eigene Regel „Letzter auf der Karte“ nicht hinzu: Diese Regeln entscheiden.',
     noVerdictRules:
-      'Keine Regel verkündet Sieg oder Niederlage und keine Zeile der Zieltabelle zählt Waren oder Leute, also beendet das Spiel die Partie mit seiner Regel „Letzter auf der Karte“.',
+      'Keine Regel verkündet einen Sieg und keine Zeile der Zieltabelle zählt Waren oder Leute, also beendet das Spiel die Partie mit seiner Regel „Letzter auf der Karte“.',
     allies: 'Wer zu Beginn mit {human} befreundet ist, muss nicht ausscheiden: {allies}.',
     unwritten:
       'Die Regel dieses Spielendes ist nicht geschrieben: Du hast das Schreiben des Editors rückgängig gemacht.',

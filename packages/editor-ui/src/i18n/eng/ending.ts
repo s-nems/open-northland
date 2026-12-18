@@ -30,9 +30,9 @@ export const ending = {
       'Add the players first: one a person controls and a rival. The editor writes the rule “{choice}” once they are on the map.',
     openPlayers: 'Open the Players stage',
     verdictRules:
-      'Rules of this map declare a win or a defeat, so the game does not add its own last-one-standing rule: these rules decide.',
+      'Rules of this map declare a win, so the game does not add its own last-one-standing rule: these rules decide.',
     noVerdictRules:
-      'No rule declares a win or a defeat and no goal table row counts goods or people, so the game ends the match with its last-one-standing rule.',
+      'No rule declares a win and no goal table row counts goods or people, so the game ends the match with its last-one-standing rule.',
     allies: 'Those allied with {human} at the start need not be out: {allies}.',
     unwritten: 'The rule of this ending is not written: you took the editor’s write back.',
     write: 'Write the rule',

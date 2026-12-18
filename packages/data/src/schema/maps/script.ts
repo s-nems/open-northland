@@ -610,24 +610,18 @@ export const MapMultiplayerGoal = z.discriminatedUnion('kind', [
 ]);
 export type MapMultiplayerGoal = z.infer<typeof MapMultiplayerGoal>;
 
-/** Whether the script's rules declare a player won or lost anywhere. */
-export interface ScriptVerdicts {
-  readonly won: boolean;
-  readonly failed: boolean;
-}
-
 /**
  * Whether a multiplayer match adds the last-one-standing goal to its goal table: no rule declares a
- * player won or lost and no row counts goods or people, so the seats left standing win once every
- * rival is out. The map format promises this default (MAP-FORMAT.md "How a match ends"); changing it
- * is a format change. Original behavior: such a match goes on with nobody able to win.
+ * player won and no row counts goods or people, so the seats left standing win once every rival is
+ * out, and a seat a rule declares lost is out. The map format promises this default (MAP-FORMAT.md
+ * "How a match ends"). Original behavior: such a match goes on with nobody able to win.
  */
 export function addsLastStanding(
   goals: readonly { readonly kind: MapMultiplayerGoal['kind'] }[],
-  verdicts: ScriptVerdicts,
+  declaresWin: boolean,
 ): boolean {
   const counts = goals.some((goal) => goal.kind === 'goods' || goal.kind === 'inhabitants');
-  return !verdicts.won && !verdicts.failed && !counts;
+  return !declaresWin && !counts;
 }
 
 /** The weather kinds a map's `[misc_weather]` section can lay down; scripts write only rain and snow. */

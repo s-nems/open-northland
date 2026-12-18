@@ -1,6 +1,6 @@
 import type { Seat } from '@open-northland/data';
 import { playsAsMultiplayer } from '@open-northland/editor/players';
-import { defeatOnDeath, endsByLastStanding } from '@open-northland/editor/rules';
+import { defeatOnDeath } from '@open-northland/editor/rules';
 import { element } from '@open-northland/ui/parts/dom';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
@@ -62,7 +62,7 @@ export function createDefeatForm(ctx: RecipeContext): RecipeView {
       draft.body = text;
     },
   });
-  // On a map listed for multiplayer the defeat changes how the whole room's match ends.
+  // On a map listed for multiplayer the defeat switches the rules off for the whole room.
   const lobby = element('div', 'editor-recipe__lobby');
   const root = element('div', 'editor-recipe__fields');
   root.append(hero.element, loser.element, page.element, lobby);
@@ -78,12 +78,8 @@ export function createDefeatForm(ctx: RecipeContext): RecipeView {
       hero.show();
       loser.show();
       page.show();
-      const { script } = ctx.scope;
       const room = playsAsMultiplayer(ctx.model.meta, ctx.scope.subMap);
-      lobby.replaceChildren(
-        ...(room && endsByLastStanding(script) ? [noteLine(said.lobbyLastStanding)] : []),
-        ...(room ? [noteLine(own.field.lobbyDisable)] : []),
-      );
+      lobby.replaceChildren(...(room ? [noteLine(own.field.lobbyDisable)] : []));
     },
     focus: () => root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),
     missing() {

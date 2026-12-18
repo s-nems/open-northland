@@ -71,9 +71,9 @@ export function hasEliminationGoal(rules: MatchRulesView, player: number): boole
  * The goal table a multiplayer map's match plays by: the authored `[misc_multiplayer_goals]` rows,
  * then the rows the map format promises where the table leaves the script's verdicts unread
  * (MAP-FORMAT.md "How a match ends"): a verdict the script names decides without its row, and where
- * the script names neither and no row counts goods or people, the seats left standing win once every
- * rival is out. Original behavior: a verdict no row waits for decides nothing, and no row lets the last
- * seats standing win.
+ * the script names no win and no row counts goods or people, the seats left standing win once every
+ * rival is out, dead or lost. Original behavior: a verdict no row waits for decides nothing, and no row
+ * lets the last seats standing win.
  */
 export function multiplayerMatchGoals(
   authored: readonly MapMultiplayerGoal[],
@@ -83,6 +83,6 @@ export function multiplayerMatchGoals(
   const goals: MatchGoal[] = [...authored];
   if (verdicts.won && !authors('wonByMission')) goals.push({ kind: 'wonByMission' });
   if (verdicts.failed && !authors('lostByMission')) goals.push({ kind: 'lostByMission' });
-  if (addsLastStanding(authored, verdicts)) goals.push({ kind: 'lastStanding' });
+  if (addsLastStanding(authored, verdicts.won)) goals.push({ kind: 'lastStanding' });
   return goals;
 }

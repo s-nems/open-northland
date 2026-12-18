@@ -10,7 +10,7 @@ import {
   writeMapDocument,
 } from '@open-northland/map-format';
 import { z } from 'zod';
-import { declaresVerdict, type Verdict } from '../rules/script/victory-rows.js';
+import { declaresVerdict } from '../rules/script/victory-rows.js';
 import { utf8Bytes } from './utf8.js';
 
 /** The version of the editor document this build reads and writes; the map format's version is apart. */
@@ -146,7 +146,7 @@ export function writeEditorDocument(document: EditorDocument): string {
  * The editor document of a map listed in `types`, whose script is `script`, that holds none: a map
  * listed for multiplayer is a skirmish, any other a scenario. A skirmish's ending is read off its victory table and its rules: a first
  * goods or people row names its choice; the game lets the last seats standing win only where no rule
- * declares a player won or lost and no row counts goods or people, its own last-one-standing rule, any
+ * declares a player won and no row counts goods or people, its own last-one-standing rule, any
  * other the author's own. A scenario's ending is the author's own rules.
  */
 export function defaultEditorDocument(types: readonly ListingType[], script: ScriptDocument): EditorDocument {
@@ -163,10 +163,9 @@ function skirmishEnding(script: ScriptDocument): EditorDocument['ending']['choic
   const [first] = script.victory;
   if (first?.kind === 'goods') return 'goods';
   if (first?.kind === 'inhabitants') return first.soldiers ? 'soldiers' : 'inhabitants';
-  const rules = script.folders.flatMap((folder) => folder.rules);
-  const declares = (verdict: Verdict): boolean => rules.some((rule) => declaresVerdict(rule, verdict));
+  const declaresWin = script.folders.some((folder) =>
+    folder.rules.some((rule) => declaresVerdict(rule, 'won')),
+  );
   const rows = script.victory.map((row) => ({ kind: VICTORY_ROW_KINDS[row.kind] }));
-  return addsLastStanding(rows, { won: declares('won'), failed: declares('lost') })
-    ? 'eliminate'
-    : 'ownRules';
+  return addsLastStanding(rows, declaresWin) ? 'eliminate' : 'ownRules';
 }

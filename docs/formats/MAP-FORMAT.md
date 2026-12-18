@@ -583,9 +583,10 @@ other seat a person may take).
 - A multiplayer map plays by `victory`. The first row holding for a seat decides it for
   good. A seat that dies out loses. `winMatch` and `loseMatch` decide their seat with or without a
   `wonByRule` or `lostByRule` row.
-- Last one standing: when no played rule (not `skip`) has `winMatch` or `loseMatch` and no row counts
-  goods or inhabitants, once one of two or more seats is out, the remaining seats win if every pair is
-  friends both ways. A `neverDies` seat is no rival. No map stores this default.
+- Last one standing: when no played rule (not `skip`) has `winMatch` and no row counts goods or
+  inhabitants, once one of two or more seats is out (dead, or lost by a `loseMatch`), the remaining
+  seats win if every pair is friends both ways. A `neverDies` seat is no rival. No map stores this
+  default.
 - Any other map, and every sub-map, ends by its rules and by seats dying out; `victory` rows warn
   (`script.victoryOffMultiplayer`). There a loss outranks a win: a seat a `winMatch` named still loses
   to a later `loseMatch` or by dying out.

@@ -62,7 +62,7 @@ export const WORLD: ArticleGroup = {
                 'Vittoria per tutti quelli rimasti',
               ],
             ],
-            foot: "Il gioco mostra l'avanzamento di beni, «Abitanti» e «Soldati» come attuale/richiesto. «Ultimo superstite» vale solo se la mappa non ha obiettivi di beni o di popolazione e la missione non annuncia alcun risultato.",
+            foot: "Il gioco mostra l'avanzamento di beni, «Abitanti» e «Soldati» come attuale/richiesto. «Ultimo superstite» vale solo se la mappa non ha obiettivi di beni o di popolazione e la missione non annuncia alcuna vittoria. Il giocatore a cui la missione annuncia la sconfitta è eliminato.",
           },
         },
         {

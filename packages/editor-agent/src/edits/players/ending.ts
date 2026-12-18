@@ -96,8 +96,8 @@ function endingNotes(
   if (draft.editor.kind === 'skirmish' && playsAsMultiplayer(draft.meta, null))
     notes.push(
       endsByLastStanding(draft.script)
-        ? "The game's last-one-standing rule decides the match: no played rule declares a win or a loss and no victory row counts goods or people."
-        : "The game's last-one-standing rule is off: a played rule declares a win or a loss, or a victory row counts goods or people.",
+        ? "The game's last-one-standing rule decides the match: no played rule declares a win and no victory row counts goods or people."
+        : "The game's last-one-standing rule is off: a played rule declares a win, or a victory row counts goods or people.",
     );
   return notes;
 }

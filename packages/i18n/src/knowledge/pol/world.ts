@@ -50,7 +50,7 @@ export const WORLD: ArticleGroup = {
                 'Wygrana wszystkich pozostałych',
               ],
             ],
-            foot: 'Postęp towarów, "Mieszkańców" i "Żołnierzy" gra pokazuje jako obecne/wymagane. Ostatni na mapie obowiązuje tylko wtedy, gdy mapa nie ma celów towarów ani ludzi i misja nie ogłasza wyniku.',
+            foot: 'Postęp towarów, "Mieszkańców" i "Żołnierzy" gra pokazuje jako obecne/wymagane. Ostatni na mapie obowiązuje tylko wtedy, gdy mapa nie ma celów towarów ani ludzi i misja nie ogłasza wygranej. Gracz, któremu misja ogłosi porażkę, odpada.',
           },
         },
         {

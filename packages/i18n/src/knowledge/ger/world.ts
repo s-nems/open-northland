@@ -58,7 +58,7 @@ export const WORLD: ArticleGroup = {
                 'Sieg aller Übrigen',
               ],
             ],
-            foot: 'Den Fortschritt bei Waren, „Einwohnern“ und „Soldaten“ zeigt das Spiel als aktuell/gefordert. Letzter auf der Karte gilt nur, wenn die Karte keine Ziele für Waren oder Leute hat und die Mission kein Ergebnis verkündet.',
+            foot: 'Den Fortschritt bei Waren, „Einwohnern“ und „Soldaten“ zeigt das Spiel als aktuell/gefordert. Letzter auf der Karte gilt nur, wenn die Karte keine Ziele für Waren oder Leute hat und die Mission keinen Sieg verkündet. Wem die Mission eine Niederlage verkündet, der scheidet aus.',
           },
         },
         {

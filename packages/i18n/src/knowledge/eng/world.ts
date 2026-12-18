@@ -58,7 +58,7 @@ export const WORLD: ArticleGroup = {
                 'Victory for everyone left',
               ],
             ],
-            foot: 'The game shows progress on goods, "Inhabitants" and "Soldiers" as current/required. Last one standing applies only when the map has no goods or people goals and the mission announces no result.',
+            foot: 'The game shows progress on goods, "Inhabitants" and "Soldiers" as current/required. Last one standing applies only when the map has no goods or people goals and the mission announces no win. A player the mission declares defeated is out.',
           },
         },
         {

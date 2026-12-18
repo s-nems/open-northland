@@ -34,9 +34,9 @@ export const ending = {
       "Prima aggiungi i giocatori: uno guidato da una persona e un suo rivale. L'editor scriverà la regola «{choice}» quando saranno sulla mappa.",
     openPlayers: 'Apri la fase Giocatori',
     verdictRules:
-      'Le regole di questa mappa annunciano vittoria o sconfitta, quindi il gioco non aggiunge la sua regola «Ultimo sulla mappa»: decidono queste regole.',
+      'Le regole di questa mappa annunciano una vittoria, quindi il gioco non aggiunge la sua regola «Ultimo sulla mappa»: decidono queste regole.',
     noVerdictRules:
-      'Nessuna regola annuncia vittoria o sconfitta e nessuna riga della tabella degli obiettivi conta merci o persone, quindi il gioco chiude la partita con la sua regola «Ultimo sulla mappa».',
+      'Nessuna regola annuncia una vittoria e nessuna riga della tabella degli obiettivi conta merci o persone, quindi il gioco chiude la partita con la sua regola «Ultimo sulla mappa».',
     allies: "Non devono essere eliminati quelli che all'inizio sono amichevoli con {human}: {allies}.",
     unwritten: "La regola di questa fine non è scritta: hai annullato la scrittura dell'editor.",
     write: 'Scrivi la regola',

@@ -239,8 +239,6 @@ export const recipes = {
     page: 'Briefing prima della sconfitta',
     rule: 'Sconfitta',
     pageLabel: 'Sconfitta',
-    lobbyLastStanding:
-      "Quando questa regola annuncia una sconfitta, il gioco smette di chiudere da solo la partita della stanza sull'ultimo giocatore rimasto.",
     parts: {
       hero: 'personaggio',
       loser: 'chi perde',

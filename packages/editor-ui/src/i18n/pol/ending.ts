@@ -31,9 +31,9 @@ export const ending = {
       'Najpierw dodaj graczy: gracza sterowanego przez człowieka i jego rywala. Edytor zapisze regułę „{choice}”, gdy będą na mapie.',
     openPlayers: 'Otwórz etap Gracze',
     verdictRules:
-      'Reguły tej mapy ogłaszają wygraną albo porażkę, więc gra nie dodaje swojej zasady „Ostatni na mapie”: o końcu decydują te reguły.',
+      'Reguły tej mapy ogłaszają wygraną, więc gra nie dodaje swojej zasady „Ostatni na mapie”: o końcu decydują te reguły.',
     noVerdictRules:
-      'Żadna reguła nie ogłasza wygranej ani porażki i żaden wiersz tabeli celów nie liczy towarów ani ludzi, więc gra kończy mecz zasadą „Ostatni na mapie”.',
+      'Żadna reguła nie ogłasza wygranej i żaden wiersz tabeli celów nie liczy towarów ani ludzi, więc gra kończy mecz zasadą „Ostatni na mapie”.',
     allies: 'Nie muszą odpaść ci, którzy na starcie są w przyjaźni z {human}: {allies}.',
     unwritten: 'Reguła tego zakończenia nie jest zapisana: cofnąłeś zapis edytora.',
     write: 'Zapisz regułę',

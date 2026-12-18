@@ -114,13 +114,20 @@ describe('multiplayerMatchGoals', () => {
     ]);
   });
 
-  it('lets the last seats standing win only where nothing else can decide', () => {
+  it('lets the last seats standing win only where no rule or row decides a win', () => {
     expect(multiplayerMatchGoals([{ kind: 'wonByMission' }], { won: false, failed: false })).toEqual([
       { kind: 'wonByMission' },
       { kind: 'lastStanding' },
     ]);
     const counted = [{ kind: 'inhabitants', count: 50, soldiers: false }] as const;
     expect(multiplayerMatchGoals(counted, { won: false, failed: false })).toEqual(counted);
-    expect(multiplayerMatchGoals([], { won: false, failed: true })).toEqual([{ kind: 'lostByMission' }]);
+    expect(multiplayerMatchGoals([], { won: true, failed: false })).toEqual([{ kind: 'wonByMission' }]);
+  });
+
+  it('keeps the last seats standing beside a script that only declares losses', () => {
+    expect(multiplayerMatchGoals([], { won: false, failed: true })).toEqual([
+      { kind: 'lostByMission' },
+      { kind: 'lastStanding' },
+    ]);
   });
 });

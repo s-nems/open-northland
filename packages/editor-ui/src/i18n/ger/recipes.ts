@@ -243,8 +243,6 @@ export const recipes = {
     page: 'Einleitung vor der Niederlage',
     rule: 'Niederlage',
     pageLabel: 'Niederlage',
-    lobbyLastStanding:
-      'Sobald diese Regel eine Niederlage verkündet, beendet das Spiel die Partie im Raum nicht mehr von selbst beim letzten Spieler auf der Karte.',
     parts: {
       hero: 'Figur',
       loser: 'wer verliert',
