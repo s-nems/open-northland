@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { patternTile } from '../../src/terrain/pattern-tile.js';
-import { blockNames } from '../support/ground.js';
+import { type MaterialPatterns, materialTiles, patternTile } from '../../src/terrain/pattern-tile.js';
+import { blockNames, blockPage } from '../support/ground.js';
 
 /** The names of `tile` at the cells `[column, row]`, as the tile repeats over the map. */
 function at(tile: ReturnType<typeof patternTile>, cells: readonly (readonly [number, number])[]) {
@@ -97,5 +97,56 @@ describe('pattern tile', () => {
     const short = blockNames('meadow', 2).slice(1);
     expect(patternTile('meadow green', ['meadow 01', ...short], false).names).toEqual(['meadow 01']);
     expect(() => patternTile('meadow green', [], false)).toThrow(/no named pattern/);
+  });
+
+  describe('of a block set whose blocks lay the pages of one-block grounds', () => {
+    const one = (material: string, family: string, seamless: boolean): [string, MaterialPatterns] => {
+      const names = blockNames(family, 1);
+      return [material, { names, textures: names.map(blockPage), seamless }];
+    };
+    const grounds = [
+      one('desert a', 'desert a', true),
+      one('desert b', 'desert b', true),
+      one('desert c', 'desert c', true),
+      one('plaster 1x1', 'plaster', false),
+    ];
+    const setNames = blockNames('set', 2);
+    const blockOf = (name: string) => name.split(' ')[2] ?? '';
+    /** The tile of a 2 x 2 set whose patterns lay the pages `pageOf` gives. */
+    const setTile = (pageOf: (name: string) => string) =>
+      materialTiles(
+        ['set 2x2', ...grounds.map(([material]) => material)],
+        [
+          { names: setNames, textures: setNames.map(pageOf), seamless: false },
+          ...grounds.map(([, patterns]) => patterns),
+        ],
+      )[0];
+    /** Pages by block: 00, 10 and 01 lay those of desert a to c, 11 the one `last` names. */
+    const byBlock =
+      (last: string, first = 'block desert a 00') =>
+      (name: string) =>
+        ({ '00': first, '10': 'block desert b 00', '01': 'block desert c 00' })[blockOf(name)] ?? last;
+    const firstBlock = setNames.filter((name) => blockOf(name) === '00');
+
+    it('lays its first block alone, as the ground of that page lays it', () => {
+      // Seamless desert a: the block whole, 3 by 4.
+      expect(setTile(byBlock('block plaster 00'))).toEqual(patternTile('desert a', firstBlock, true));
+      // Plaster, which repeats over one block a side: 2 by 3.
+      expect(setTile(byBlock('block desert a 00', 'block plaster 00'))).toMatchObject({
+        columns: 2,
+        rows: 3,
+      });
+    });
+
+    it('keeps all its blocks where one of them lays a page of no one-block ground, or several pages', () => {
+      const allBlocks = patternTile('set 2x2', setNames, false);
+      expect(setTile(byBlock('block set 11'))).toEqual(allBlocks);
+      // Block 11 lays plaster's page on its first row and desert a's on the rest.
+      const split = (name: string) =>
+        blockOf(name) === '11' && name.endsWith(' 00')
+          ? 'block plaster 00'
+          : byBlock('block desert a 00')(name);
+      expect(setTile(split)).toEqual(allBlocks);
+    });
   });
 });

@@ -31,6 +31,8 @@ import {
 } from '@open-northland/data';
 import type { TransitionRecord } from '@open-northland/editor/terrain';
 import {
+  type GroundView,
+  groundView,
   MAP_DOCUMENT_SUFFIXES,
   type MapConversionView,
   mapConversionView,
@@ -136,6 +138,11 @@ export function servedTerrain(mapId: string): TerrainMapFile {
 /** The conversion view of the raw IR under test, the rows a converter lifts an original map with. */
 export function conversionViewUnderTest(): MapConversionView {
   return mapConversionView(rawIrUnderTest() as Parameters<typeof mapConversionView>[0]);
+}
+
+/** The ground rows of the raw IR under test, which the editor's ground rules read. */
+export function groundViewUnderTest(): GroundView {
+  return groundView(rawIrUnderTest() as Parameters<typeof groundView>[0]);
 }
 
 /** The transition records of the raw IR under test, in content order. */

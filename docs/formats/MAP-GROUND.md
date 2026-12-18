@@ -93,7 +93,11 @@ patterns list more than one edit group.
    use `n = 4` (11 by 15). A material whose every pattern carries the data pack's `GfxSeamless 1`
    repeats its blocks whole, `Cp = 3 * np` by `Rp = 4 * nq`. The original editor's macro maps
    (`Data/edit/macromaps/*.cif`) also lay each block set whole, 6 by 8 cells for 2 by 2 blocks; the
-   shorter period is how the shipped maps repeat it.
+   shorter period is how the shipped maps repeat it. A material whose every block lays the page of a
+   one-block material is grounds of their own side by side (`desertBrown 3x3`: the pages of
+   `desertBrown a` to `d`) and lays its first block alone, at that one-block material's period. The
+   shipped maps paint those grounds with the one-block materials (1,656,110 triangles against 3,854
+   of the four-block set), and 94% of the block cells under `desertBrown 3x3` hold its first block.
 3. For cell `(c, r)`: `u = c mod Cp`, `v = r mod Rp`, `P = floor(u / 3) mod np`, `cb = u mod 3`,
    `Q = floor(v / 4) mod nq`, `rb = v mod 4`. The phase is absolute, from cell (0, 0).
 4. Both triangles of a cell take the same pattern (true in 96.27% of cells whose triangles share a
@@ -120,7 +124,8 @@ Share of a material's triangles holding the rule's pattern:
 | `desertBrown c` | 39% |
 | `snow 2x2` | 36% |
 | `sand 2x2` | 35% |
-| `desertBrown 3x3`, `snow buildable 2x2`, `desertStone underworld`, `desertStone oracle` | 1% to 4% |
+| `desertBrown 3x3` | 6% at its seamless period, 8% at the general one; 3% laying all four blocks |
+| `snow buildable 2x2`, `desertStone underworld`, `desertStone oracle` | 1% to 4% |
 
 The shares mix two kinds of map:
 
@@ -205,7 +210,7 @@ stays black where stored brightness is 0.
 - `Road` and `House` never occur as ground.
 - Rule 7 rests on about 95 triangles for, 30 against.
 - Rule 1's frame is read off the data.
-- The periods of `snow buildable 2x2`, `desertBrown 3x3` (general), `desertStone oracle` and
+- The periods of `snow buildable 2x2`, `desertBrown 3x3` (its first block), `desertStone oracle` and
   `desertStone underworld` (as `desertStone 3x3`) lack evidence: none has 300 triangles on a
   rule-following map.
 - How patch-tiled maps choose a patch's phase is unknown.

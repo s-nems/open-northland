@@ -106,8 +106,16 @@ export interface MapConversionView {
   readonly joins: ConversionJoinRows;
 }
 
-/** The ground rows of the view, which the terrain lift and the ground rules read. */
-export type GroundView = Pick<MapConversionView, 'patterns' | 'pointTypes' | 'triangleTypes'>;
+/** A ground pattern as the editor's ground rules read it: the view's fields and its `GfxTexture`
+ *  page, null where the record names none. The conversion view leaves the page out. */
+export interface GroundPattern extends ConversionPattern {
+  readonly texture: string | null;
+}
+
+/** The ground rows of a content set, which the editor's ground rules read. */
+export interface GroundView extends Pick<MapConversionView, 'pointTypes' | 'triangleTypes'> {
+  readonly patterns: readonly GroundPattern[];
+}
 
 const id = z.number().int().nonnegative();
 const namedType = z.strictObject({ typeId: id, id: z.string(), name: z.string().exactOptional() });
@@ -171,6 +179,7 @@ export interface GroundRows {
   readonly gfxPatterns: readonly (Omit<ConversionPattern, 'editName' | 'seamless'> & {
     readonly editName?: string | undefined;
     readonly seamless?: true | undefined;
+    readonly texture?: string | undefined;
   })[];
   readonly gfxPatternPointTypes: readonly ConversionPointType[];
   readonly trianglePatternTypes: readonly ConversionTriangleType[];
@@ -248,11 +257,12 @@ export interface ConversionRows extends GroundRows, ChestRows {
 /** The ground rows of a content set, narrowed to the fields the lift and the ground rules read. */
 export function groundView(ir: GroundRows): GroundView {
   return {
-    patterns: ir.gfxPatterns.map(({ editName, editGroups, logicType, seamless }) => ({
+    patterns: ir.gfxPatterns.map(({ editName, editGroups, logicType, seamless, texture }) => ({
       ...(editName === undefined ? {} : { editName }),
       editGroups: [...editGroups],
       logicType,
       ...(seamless === true ? { seamless } : {}),
+      texture: texture ?? null,
     })),
     pointTypes: ir.gfxPatternPointTypes.map(({ name, patternGroup }) => ({ name, patternGroup })),
     triangleTypes: ir.trianglePatternTypes.map(({ type, isWater, humanCanWalkOn, moveResistance }) => ({
@@ -280,8 +290,11 @@ function namedTypes<Row extends NamedTypeRow, More extends object = Record<never
 
 /** The conversion view of a content set: its rows narrowed to the fields the lift reads. */
 export function mapConversionView(ir: ConversionRows): MapConversionView {
+  const { patterns, pointTypes, triangleTypes } = groundView(ir);
   return {
-    ...groundView(ir),
+    patterns: patterns.map(({ texture: _, ...pattern }) => pattern),
+    pointTypes,
+    triangleTypes,
     chests: chestGraphicNames(ir),
     vertexPalette: [...ir.vertexPalette],
     joins: {

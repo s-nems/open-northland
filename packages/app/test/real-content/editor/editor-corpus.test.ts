@@ -30,7 +30,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { loadMapDocuments } from '../../../../editor-ui/src/save/documents.js';
 import { playerChoices } from '../../../../editor-ui/src/units/choices.js';
 import {
-  conversionViewUnderTest,
+  groundViewUnderTest,
   hasRealIr,
   loadContentUnderTest,
   mapIds,
@@ -189,7 +189,7 @@ async function readEveryMap(): Promise<Corpus> {
     isMonster,
   };
   const journeyContent = {
-    rules: groundRules(conversionViewUnderTest(), transitionRecordsUnderTest()),
+    rules: groundRules(groundViewUnderTest(), transitionRecordsUnderTest()),
     kinds: landscapeKinds(merge.content),
     isHeadquarters,
   };

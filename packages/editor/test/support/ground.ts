@@ -21,8 +21,13 @@ export function blockNames(family: string, blocks: number, suffix = ''): string[
   return names;
 }
 
+/** The page a pattern of {@link blockNames} lays: one per block, named by its family and block. */
+export function blockPage(editName: string): string | null {
+  return /^block .+ \d\d(?= \d\d \d\d)/.exec(editName)?.[0] ?? null;
+}
+
 const patterns = (names: readonly string[], editGroups: readonly string[], logicType: number) =>
-  names.map((editName) => ({ editName, editGroups, logicType }));
+  names.map((editName) => ({ editName, editGroups, logicType, texture: blockPage(editName) }));
 
 /**
  * A content set of seven materials, by priority: `meadow green` (2 x 2 blocks and the single

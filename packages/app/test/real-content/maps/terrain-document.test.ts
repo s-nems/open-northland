@@ -21,6 +21,7 @@ import {
 } from '@open-northland/editor/terrain';
 import {
   type DecodedTerrain,
+  type GroundView,
   type MapContentNames,
   MapConversionView,
   type MaterialTable,
@@ -35,6 +36,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import {
   contentDir,
   conversionViewUnderTest,
+  groundViewUnderTest,
   hasRealIr,
   mapIds,
   mapsDir,
@@ -253,7 +255,7 @@ const PACK_EDGES: ReadonlySet<string | undefined> = new Set(['lava', 'water']);
 /** `view` as the maps' authors had it, for the overlays and patterns they store: without the pack's own
  *  lava edge and without its seamless blocks. The material lane is inferred at conversion instead, by
  *  the whole view. */
-function storedGroundView(view: MapConversionView): MapConversionView {
+function storedGroundView(view: GroundView): GroundView {
   return {
     ...view,
     pointTypes: view.pointTypes.filter(({ name }) => name !== 'lava'),
@@ -264,7 +266,7 @@ function storedGroundView(view: MapConversionView): MapConversionView {
 describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 terrain documents of the content maps', () => {
   let maps: readonly ServedMap[] = [];
   beforeAll(() => {
-    const view = conversionViewUnderTest();
+    const view = groundViewUnderTest();
     const records = transitionRecordsUnderTest();
     const converted = { materials: materialTable(view), rules: groundRules(view, records) };
     const authoredView = storedGroundView(view);

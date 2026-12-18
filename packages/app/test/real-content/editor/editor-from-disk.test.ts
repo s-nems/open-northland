@@ -23,6 +23,7 @@ import { plaintextMap, terrainMapDat } from '../../../../map-import/test/support
 import { testOpus } from '../../../../map-import/test/support/opus.js';
 import {
   conversionViewUnderTest,
+  groundViewUnderTest,
   hasRealIr,
   loadContentUnderTest,
   mapsDir,
@@ -155,7 +156,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('the journey of a map from 
         copyTitle: async () => null,
       });
       const edits = makeJourneyEdits(model, {
-        rules: groundRules(view, transitionRecordsUnderTest()),
+        rules: groundRules(groundViewUnderTest(), transitionRecordsUnderTest()),
         kinds: landscapeKinds(merge.content),
         isHeadquarters,
       });

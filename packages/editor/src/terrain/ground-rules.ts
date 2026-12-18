@@ -1,7 +1,7 @@
 import { GROUND_WATER } from '@open-northland/data';
 import { type GroundTable, type GroundView, groundTable, materialTable } from '@open-northland/map-format';
 import { roadKindsIn } from '@open-northland/render/data';
-import { type PatternTile, patternTile } from './pattern-tile.js';
+import { materialTiles, type PatternTile } from './pattern-tile.js';
 import { type TransitionRecord, type TransitionRules, transitionRules } from './transition-rule.js';
 
 /** The tool that paints a material: „Podłoże” the land materials and void, „Woda” the waters. */
@@ -46,19 +46,24 @@ export function groundRules(view: GroundView, records: readonly TransitionRecord
   const table = materialTable(view);
   const grounds = groundTable(view);
   const voidRank = table.voidMaterial;
-  const patterns: string[][] = table.names.map(() => []);
   // A material is seamless when every one of its patterns says so.
-  const seamless: boolean[] = table.names.map(() => true);
+  const patterns = table.names.map(
+    (): { names: string[]; textures: (string | null)[]; seamless: boolean } => ({
+      names: [],
+      textures: [],
+      seamless: true,
+    }),
+  );
   for (const pattern of view.patterns) {
     if (pattern.editName === undefined) continue;
     const rank = table.materialOf(pattern.editName);
-    if (rank === undefined) continue;
-    patterns[rank]?.push(pattern.editName);
-    if (pattern.seamless !== true) seamless[rank] = false;
+    const own = rank === undefined ? undefined : patterns[rank];
+    if (own === undefined) continue;
+    own.names.push(pattern.editName);
+    own.textures.push(pattern.texture);
+    if (pattern.seamless !== true) own.seamless = false;
   }
-  const tiles: readonly PatternTile[] = table.names.map((name, rank) =>
-    patternTile(name, patterns[rank] ?? [], seamless[rank] ?? false),
-  );
+  const tiles: readonly PatternTile[] = materialTiles(table.names, patterns);
   const toolOf = (rank: number): GroundTool | null => {
     if (rank === voidRank) return 'ground';
     const first = tiles[rank]?.names[0];

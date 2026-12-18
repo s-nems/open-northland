@@ -58,6 +58,78 @@ function blockPlace(name: string): BlockPlace | undefined {
   return column >= 0 && column < BLOCK_COLUMNS ? { blockColumn, blockRow, column, row } : undefined;
 }
 
+/** The key of the block in block column `column` and block row `row` of a material's blocks. */
+const blockKey = (column: number, row: number) => `${column} ${row}`;
+
+/** The block a material lays alone where its blocks are grounds of their own: the one its tile starts with. */
+const FIRST_BLOCK = blockKey(0, 0);
+
+/** The block of a block pattern's name among its material's blocks. */
+function blockOf(name: string): string | undefined {
+  const place = blockPlace(name);
+  return place === undefined ? undefined : blockKey(place.blockColumn, place.blockRow);
+}
+
+/** A material's patterns in content order, each with the texture page it lays (null for none), and
+ *  whether every one of them is seamless. */
+export interface MaterialPatterns {
+  readonly names: readonly string[];
+  readonly textures: readonly (string | null)[];
+  readonly seamless: boolean;
+}
+
+/** The page each block of a material lays, by block; null where a block lays none or more than one. */
+function blockPages({ names, textures }: MaterialPatterns): Map<string, string | null> {
+  const pages = new Map<string, string | null>();
+  names.forEach((name, at) => {
+    const block = blockOf(name);
+    if (block === undefined) return;
+    const texture = textures[at] ?? null;
+    const known = pages.get(block);
+    pages.set(block, known === undefined || known === texture ? texture : null);
+  });
+  return pages;
+}
+
+/** A one-block material, which lays its page as a ground of its own. */
+interface PageGround {
+  readonly material: string;
+  readonly seamless: boolean;
+}
+
+/**
+ * The tiles of `materials`, whose patterns are `patterns` by rank. A material whose every block lays
+ * the page of a one-block material sets grounds of their own side by side (`desertBrown 3x3`: the
+ * pages of `desertBrown a` to `d`), so it lays its first block alone, as that page's material lays it.
+ * Observation on the content maps: they paint those grounds with the one-block materials, and 94% of
+ * the block cells under the four-block material hold its first block (MAP-GROUND.md).
+ */
+export function materialTiles(
+  materials: readonly string[],
+  patterns: readonly MaterialPatterns[],
+): PatternTile[] {
+  const pages = patterns.map(blockPages);
+  const grounds = new Map<string, PageGround>();
+  pages.forEach((blocks, rank) => {
+    const [page] = blocks.values();
+    const material = materials[rank];
+    if (blocks.size === 1 && typeof page === 'string' && material !== undefined)
+      grounds.set(page, { material, seamless: patterns[rank]?.seamless ?? false });
+  });
+  return materials.map((material, rank) => {
+    const own = patterns[rank] ?? { names: [], textures: [], seamless: false };
+    const blocks = pages[rank] ?? new Map<string, string | null>();
+    const page = blocks.get(FIRST_BLOCK);
+    const ground = page === null || page === undefined ? undefined : grounds.get(page);
+    const apart = [...blocks.values()].every((each) => each !== null && grounds.has(each));
+    if (ground === undefined || blocks.size === 1 || !apart)
+      return patternTile(material, own.names, own.seamless);
+    const firstBlock = own.names.filter((name) => (blockOf(name) ?? FIRST_BLOCK) === FIRST_BLOCK);
+    // At the period of the page's own material.
+    return patternTile(ground.material, firstBlock, ground.seamless);
+  });
+}
+
 /**
  * The tile of the material `material`, whose patterns are `names` in content order. Its block
  * patterns fill a period one cell short of whole blocks, so the last block of a period lacks its last
