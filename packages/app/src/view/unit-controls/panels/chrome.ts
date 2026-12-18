@@ -53,7 +53,12 @@ import type { BuildingHoverModel, SettlerHoverModel } from '../../../hud/hover-c
 import { settlerHoverModel } from '../../../hud/hover-card/settler.js';
 import { createReplaceableMount } from '../../../hud/replaceable-mount.js';
 import { entityAnchor, memoBySnapshot } from '../../projections/index.js';
-import { mountSettlerActions, type SettlerActions, selectionCentre } from '../action-ring/index.js';
+import {
+  mountSettlerActions,
+  orderRecipients,
+  type SettlerActions,
+  selectionCentre,
+} from '../action-ring/index.js';
 import type { AnsweredOrders } from '../orders/answered.js';
 import { ownedOrder } from '../orders/owned.js';
 import { professionGates } from '../orders/profession-gates.js';
@@ -239,6 +244,9 @@ export async function createUnitChrome(
   // Its own chip: the frame loop hides the ground tooltip whenever the pointer is over the HUD, which is
   // exactly where this one must stay shown.
   const panelChip = createTooltip();
+  /** The hotkey's and the ring's gate on "change profession", for one person. */
+  const mayChangeProfession = (id: number): boolean =>
+    orderRecipients(opts.content, opts.snapshot(), [id], 'changeProfession').length > 0;
   const settlerActions = settlerPanelActions(
     panelOpts,
     {
@@ -253,6 +261,9 @@ export async function createUnitChrome(
           .actions.open({ x: press.x, y: press.y, ...(edge === null ? {} : { keepRightOf: edge }) });
       },
       closeOrders: () => mounts.current().actions.close(),
+      openProfessions: (id) => {
+        if (mayChangeProfession(id)) mounts.current().actions.openProfessions([id]);
+      },
       assignWorkplace: callbacks.assignWorkplace,
       assignHome: callbacks.assignHome,
       attachTradeHouse: callbacks.attachTradeHouse,
@@ -287,6 +298,7 @@ export async function createUnitChrome(
     cue: callbacks.cue,
     tradeWindow,
     actions: settlerActions,
+    mayChangeProfession,
     highlights: opts.domHud.highlights,
   };
   const settlerPanel = createSettlerPanel(panelDeps);

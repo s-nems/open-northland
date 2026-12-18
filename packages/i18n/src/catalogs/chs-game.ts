@@ -611,6 +611,7 @@ export const chsGame = {
     },
     settlerPanel: {
       ordersTooltip: '命令 · {key}',
+      professionTooltip: '更换职业 · {key}',
       close: '取消选择',
       prev: '上一个',
       next: '下一个',

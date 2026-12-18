@@ -1,5 +1,5 @@
 import { isFieldKey } from '@open-northland/ui/hotkeys';
-import { GLYPH } from '@open-northland/ui/icons';
+import { GLYPH, paintedIcon } from '@open-northland/ui/icons';
 import { navBeamRect } from '@open-northland/ui/layout/nav-beam';
 import { onPlaneResize, planeSize } from '@open-northland/ui/layout/plane-size';
 import { SELECTION_PANEL_W, TOP_BAR_HEIGHT } from '@open-northland/ui/layout/regions';
@@ -19,6 +19,9 @@ import { type ClientRect, closePortraitHole, cutPortraitHole } from './portrait-
 
 /** Design px between the summary bar and the panel's top when the panel is as tall as it gets. */
 const SELECTION_TOP_GAP_PX = 16;
+
+/** Design px of the profession medallion's painted icon, inside its 26 px medallion. */
+const PROFESSION_ART_PX = 22;
 
 /** The panel's design-px width. */
 export { SELECTION_PANEL_W } from '@open-northland/ui/layout/regions';
@@ -56,6 +59,9 @@ export interface SelectionHeadModel {
   readonly meta: string | null;
   /** The orders medallion's tooltip, which names the ring's hotkey; null blanks its place. */
   readonly orders: { readonly tooltip: string } | null;
+  /** The change-profession medallion's tooltip, which names the picker's hotkey; null or absent hides
+   *  it. Only a panel with an `onProfession` handler has the medallion. */
+  readonly profession?: { readonly tooltip: string } | null;
   readonly labels: {
     readonly close: string;
     readonly prev: string;
@@ -72,6 +78,8 @@ export interface OrdersPress {
 export interface SelectionPanelHandlers {
   readonly onBrowse: (step: 1 | -1) => void;
   readonly onOrders: (press: OrdersPress) => void;
+  /** The medallion beside the orders one: the profession list at once, without the ring. */
+  readonly onProfession?: () => void;
   readonly onKickerDoubleClick: () => void;
   /** The name the player typed and confirmed, trimmed; an empty one asks for the default name back. */
   readonly onRename: (name: string) => void;
@@ -118,6 +126,20 @@ export interface SelectionPanel {
   dispose(): void;
 }
 
+/** The change-profession medallion and a blank twin that goes before the close, so the heading stays
+ *  centred while the medallion shows. */
+function professionMedallion(onPress: () => void): {
+  readonly button: HTMLButtonElement;
+  readonly twin: HTMLElement;
+} {
+  const medallion = button(
+    'on-medallion on-selection__medallion',
+    paintedIcon('profession', PROFESSION_ART_PX),
+  );
+  medallion.addEventListener('click', onPress);
+  return { button: medallion, twin: element('span', 'on-selection__medallion on-medallion--void') };
+}
+
 /** `chip` shows the tooltips of every control on the panel (`setTip`), after the tip layer's delay. */
 export function createSelectionPanel(
   plane: HTMLElement,
@@ -157,10 +179,15 @@ export function createSelectionPanel(
   // Gold, at the left where a new player looks first, so it must not read as one more chrome control.
   const orders = button('on-medallion on-medallion--gold on-selection__medallion', GLYPH.orders);
   orders.addEventListener('click', (event) => handlers.onOrders({ x: event.clientX, y: event.clientY }));
+  const profession = handlers.onProfession === undefined ? null : professionMedallion(handlers.onProfession);
   const close = button('on-medallion on-selection__medallion', GLYPH.close);
   close.addEventListener('click', () => handlers.onClose());
   const head = element('header', 'on-window__head');
-  head.append(orders, heading, close);
+  head.append(orders);
+  if (profession !== null) head.append(profession.button);
+  head.append(heading);
+  if (profession !== null) head.append(profession.twin);
+  head.append(close);
   const body = element('div', 'on-selection__body');
   root.innerHTML = WINDOW_ORNAMENTS;
   root.prepend(fill);
@@ -278,6 +305,15 @@ export function createSelectionPanel(
       if (model.orders !== null) {
         setTip(orders, model.orders.tooltip);
         setAttribute(orders, 'aria-label', model.orders.tooltip);
+      }
+      if (profession !== null) {
+        const shown = model.profession ?? null;
+        setHidden(profession.button, shown === null);
+        setHidden(profession.twin, shown === null);
+        if (shown !== null) {
+          setTip(profession.button, shown.tooltip);
+          setAttribute(profession.button, 'aria-label', shown.tooltip);
+        }
       }
       setAttribute(close, 'aria-label', model.labels.close);
       setTip(close, model.labels.close);

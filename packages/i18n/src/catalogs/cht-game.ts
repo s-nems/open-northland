@@ -611,6 +611,7 @@ export const chtGame = {
     },
     settlerPanel: {
       ordersTooltip: '命令 · {key}',
+      professionTooltip: '更換職業 · {key}',
       close: '清除選取',
       prev: '上一個',
       next: '下一個',

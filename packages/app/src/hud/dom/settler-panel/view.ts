@@ -4,7 +4,7 @@ import { createSelectionPanel } from '../selection-panel.js';
 import type { VehiclePortraitSubject } from '../vehicle-panel/view.js';
 import type { SettlerPanelDeps } from './actions.js';
 import { createExperienceSection } from './experience.js';
-import { settlerHead } from './head.js';
+import { type SettlerHeadKeys, settlerHead } from './head.js';
 import { createMilitarySection } from './military.js';
 import { createNeedsSection } from './needs.js';
 import { createPeerIndex, NO_PEERS, peerAt, type TradePeers } from './peers.js';
@@ -56,12 +56,16 @@ export function createSettlerPanel(deps: SettlerPanelDeps): SettlerPanel {
     actions.show(next);
     return true;
   };
-  const ordersKey = (): string => deps.keyLabel('actionRing');
+  const keys = (): SettlerHeadKeys => ({
+    orders: deps.keyLabel('actionRing'),
+    profession: deps.keyLabel('professionPicker'),
+  });
   const frame = createSelectionPanel(
     deps.plane,
     {
       onBrowse: (step) => browse(step),
       onOrders: (press) => actions.openOrders(entity(), press),
+      onProfession: () => actions.openProfessions(entity()),
       onKickerDoubleClick: () => {
         if (peers.ids.length > 0) actions.selectGroup(peers.ids);
       },
@@ -168,7 +172,8 @@ export function createSettlerPanel(deps: SettlerPanelDeps): SettlerPanel {
       const fresh = shown?.entityId !== model.entityId;
       shown = model;
       peers = model.foreign ? NO_PEERS : peerIndex.peersOf(model.entityId, model.jobType, fresh);
-      frame.updateHead(settlerHead(model, peers, ordersKey()));
+      const retrade = !model.foreign && deps.mayChangeProfession(model.entityId);
+      frame.updateHead(settlerHead(model, peers, keys(), retrade));
       // Shown before the sections: the fold's overflow read needs the frame laid out.
       frame.show();
       sections(model, fresh);
@@ -177,7 +182,7 @@ export function createSettlerPanel(deps: SettlerPanelDeps): SettlerPanel {
     hide,
     warm(goodIds): void {
       const model = warmModel(goodIds);
-      frame.updateHead(settlerHead(model, NO_PEERS, ordersKey()));
+      frame.updateHead(settlerHead(model, NO_PEERS, keys(), true));
       sections(model, true);
       frame.warm();
       tradeWindow.warm(model);

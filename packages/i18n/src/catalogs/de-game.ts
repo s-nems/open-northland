@@ -669,6 +669,7 @@ export const deGame = {
     },
     settlerPanel: {
       ordersTooltip: 'Befehle · {key}',
+      professionTooltip: 'Beruf wechseln · {key}',
       close: 'Auswahl aufheben',
       prev: 'Vorherigen auswählen',
       next: 'Nächsten auswählen',

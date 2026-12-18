@@ -619,6 +619,7 @@ export const plGame = {
     },
     settlerPanel: {
       ordersTooltip: 'Rozkazy · {key}',
+      professionTooltip: 'Zmiana zawodu · {key}',
       close: 'Usuń zaznaczenie',
       prev: 'Poprzedni',
       next: 'Następny',

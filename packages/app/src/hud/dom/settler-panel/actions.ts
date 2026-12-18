@@ -39,6 +39,8 @@ export interface SettlerPanelActions {
   readonly openOrders: (id: number, press: OrdersPress) => void;
   /** Close the action ring or its profession list, if either is up. */
   readonly closeOrders: () => void;
+  /** Open the profession list for the settler without the ring (the medallion beside the orders one). */
+  readonly openProfessions: (id: number) => void;
   readonly rename: (id: number, name: string) => void;
   /** `queued` is a Shift press, which lines the order up behind the settler's current one. */
   readonly orderNeed: (id: number, need: NeedKind, queued: boolean) => void;
@@ -97,7 +99,10 @@ export interface SettlerPanelDeps {
   /** The seat's people, for browsing the trade; read on a selection change and at most every few
    *  seconds, never per tick. */
   readonly residents: () => readonly ResidentRow[];
-  /** The player-facing label of the ring hotkey's current binding, for the orders tooltip. */
+  /** Whether the person may be given another trade: the ring's and the hotkey's gate, read when the
+   *  model changes. */
+  readonly mayChangeProfession: (id: number) => boolean;
+  /** The player-facing label of a hotkey's current binding, for the orders and profession tooltips. */
   readonly keyLabel: (action: KeybindingAction) => string;
   /** The card the workplace link shows while the cursor rests on it. */
   readonly hoverCard: HoverCard;

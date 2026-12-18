@@ -22,6 +22,8 @@ export interface SettlerPanelHost {
   readonly centreNode: (node: number) => void;
   readonly openOrders: (press: OrdersPress) => void;
   readonly closeOrders: () => void;
+  /** The profession list for this person alone, when the order's gate lets them change trade. */
+  readonly openProfessions: (id: number) => void;
   readonly assignWorkplace: (id: number) => void;
   readonly assignHome: (id: number) => void;
   readonly attachTradeHouse: (id: number) => void;
@@ -62,6 +64,7 @@ export function settlerPanelActions(
     clearSelection: view(() => host.selectGroup([])),
     openOrders: order((_id, press: OrdersPress) => host.openOrders(press)),
     closeOrders: host.closeOrders,
+    openProfessions: order(host.openProfessions),
     rename: order(contract.rename),
     // The ring's own order, so a press obeys the same gate the ring button does.
     orderNeed: order((id, need: NeedKind, queued: boolean) =>

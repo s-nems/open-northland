@@ -280,21 +280,30 @@ describe('the settler head', () => {
     meta: null,
   } as SettlerPanelModel;
 
+  const keys = { orders: 'Spacja', profession: 'C' };
+
   it('browses the trade, offers rename and the orders medallion for the seat’s own person', () => {
-    const head = settlerHead(model, { ids: [5, 7, 9], index: 1 }, 'Spacja');
+    const head = settlerHead(model, { ids: [5, 7, 9], index: 1 }, keys, true);
     expect(head.browse).toMatchObject({ index: 2, count: 3 });
     expect(head.rename?.current).toBe('Ada');
     expect(head.orders?.tooltip).toContain('Spacja');
+    expect(head.profession?.tooltip).toContain('C');
+  });
+
+  it('offers the change-profession medallion only to a person who may change trade', () => {
+    const head = settlerHead(model, NO_PEERS, keys, false);
+    expect(head.orders).not.toBeNull();
+    expect(head.profession).toBeNull();
   });
 
   it('drops the chevrons while the person is the only one of the trade', () => {
-    const head = settlerHead(model, { ids: [7], index: 0 }, 'Spacja');
+    const head = settlerHead(model, { ids: [7], index: 0 }, keys, true);
     expect(head.browse).toBeNull();
     expect(head.orders).not.toBeNull();
   });
 
   it('keeps another seat’s person to the name alone', () => {
-    const head = settlerHead({ ...model, foreign: true, rename: null }, NO_PEERS, 'Spacja');
+    const head = settlerHead({ ...model, foreign: true, rename: null }, NO_PEERS, keys, false);
     expect(head.browse).toBeNull();
     expect(head.rename).toBeNull();
     expect(head.orders).toBeNull();

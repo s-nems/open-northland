@@ -666,6 +666,7 @@ export const ruGame = {
     },
     settlerPanel: {
       ordersTooltip: 'Приказы · {key}',
+      professionTooltip: 'Сменить профессию · {key}',
       close: 'Снять выделение',
       prev: 'Выбрать предыдущего',
       next: 'Выбрать следующего',

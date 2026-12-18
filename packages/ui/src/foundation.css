@@ -3348,7 +3348,8 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   max-height: calc(100% - 56px);
 }
 .on-hud .on-window--choices .on-window__head {
-  padding: 6px 10px;
+  /* The top clears the rail's knot, which reaches 7 px into the frame. */
+  padding: 14px 10px 7px;
   display: grid;
   grid-template-columns: 30px 1fr 30px;
   gap: 8px;
@@ -3565,6 +3566,9 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   width: 26px;
   height: 26px;
   flex-shrink: 0;
+}
+.on-hud .on-selection__medallion[hidden] {
+  display: none;
 }
 .on-hud .on-selection__medallion .on-glyph {
   width: 14px;

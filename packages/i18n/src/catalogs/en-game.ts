@@ -635,6 +635,7 @@ export const enGame = {
     },
     settlerPanel: {
       ordersTooltip: 'Orders · {key}',
+      professionTooltip: 'Change profession · {key}',
       close: 'Clear the selection',
       prev: 'Previous',
       next: 'Next',

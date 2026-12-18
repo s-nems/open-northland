@@ -637,6 +637,7 @@ export const itGame = {
     },
     settlerPanel: {
       ordersTooltip: 'Ordini · {key}',
+      professionTooltip: 'Cambia professione · {key}',
       close: 'Annulla la selezione',
       prev: 'Precedente',
       next: 'Successivo',

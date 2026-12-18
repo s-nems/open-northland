@@ -47,6 +47,7 @@ function harness(
       centreNode: () => undefined,
       openOrders: () => undefined,
       closeOrders: () => undefined,
+      openProfessions: () => undefined,
       assignWorkplace: () => undefined,
       assignHome: () => undefined,
       attachTradeHouse: () => undefined,
