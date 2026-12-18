@@ -379,16 +379,21 @@ function animalLunge(
   return direction === undefined ? undefined : { frames, direction };
 }
 
-/** The attack clip `attacker`'s trade binds: its length in ticks and the tick of it the shot leaves at,
- *  the clip's attack event, or its last tick when it has none. */
+/** The attack clip `attacker`'s trade binds: its length in ticks, the tick of it the shot leaves at (the
+ *  clip's attack event, or its last tick when it has none) and the blows a playthrough lands: one per
+ *  attack event of a bound clip, which without one is a feint, or one at the end without a clip. */
 export function attackClipTiming(
   content: SystemContext['content'],
   attacker: SettlerIdentity,
-): { readonly length: number; readonly shotAt: number } {
+): { readonly length: number; readonly shotAt: number; readonly blows: number } {
   const clip = attackAnimationName(content, attacker);
   const length = atomicDurationForName(content, clip);
   const event = clip === undefined ? undefined : atomicEventFrame(content, clip, ATOMIC_EVENT_TYPE_ATTACK);
-  return { length, shotAt: Math.min(event === undefined ? length : eventTick(event), length) };
+  return {
+    length,
+    shotAt: Math.min(event === undefined ? length : eventTick(event), length),
+    blows: clip === undefined ? 1 : atomicEventFrames(content, clip, ATOMIC_EVENT_TYPE_ATTACK).length,
+  };
 }
 
 /** The sounds the attack clip `attacker`'s trade binds authors, each at its tick of the clip. */

@@ -151,7 +151,7 @@ The hygiene suite enforces the import and nondeterminism boundary. Normal change
   keeps the caller's map identity (`mapId`, `subMapId`, `mapRulesFingerprint`) opaque, and a save
   that records a rules fingerprint restores only onto a world given the same
 - `inspect/`: snapshots, hashes, state diagnostics, and the read views of a player's sampled history,
-  war and dead
+  war and dead, with the match score read off the history in `score/`
 - `harness/`: scenarios, population helpers, and invariants
 
 `systems/` folders:

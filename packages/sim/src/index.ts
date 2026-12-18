@@ -168,6 +168,13 @@ export {
   type SoldierKitSeries,
 } from './inspect/player-history.js';
 export {
+  ECONOMY_WINDOW_TICKS,
+  playerScore,
+  type ScoreSample,
+  scoreSeries,
+} from './inspect/score/series.js';
+export { KIT_POINT_TENTHS, type ScoreWeights, scoreWeights } from './inspect/score/weights.js';
+export {
   type EntitySnapshot,
   entityById,
   type HomeQualityView,
