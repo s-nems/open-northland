@@ -10,6 +10,7 @@ import type { GrazingFields } from './grazing-fields.js';
 import { herdGrid } from './herd-grid.js';
 import { hasValidLeader, leadItself } from './herd-leader.js';
 import { type HerdRoster, herdEligible, herdRoster } from './herd-roster.js';
+import { sameLeash } from './leash.js';
 import { ANIMAL_SPACING_NODES, nearHeld } from './spacing.js';
 import { settlerMovementNode } from './traversal.js';
 
@@ -102,6 +103,7 @@ function findLeader(
     if (roster.herdSize(e) >= herd.maxGroupSize) return;
     if (!world.isAlive(c) || !herdEligible(world, c) || hasValidLeader(world, c)) continue;
     if (world.get(c, Settler).tribe !== tribe || world.tryGet(c, Owner)?.player !== owner) continue;
+    if (!sameLeash(world, c, e)) continue;
     if (hexNodeDistance(terrain, settlerMovementNode(world, terrain, c), here) > LEADER_SEARCH_RANGE)
       continue;
     world.add(c, HerdMember, { leader: e });
@@ -109,7 +111,8 @@ function findLeader(
   }
 }
 
-/** The leader of the open same-kind, same-owner herd with a member nearest `e` on its island, or null. */
+/** The leader of the open same-kind, same-owner, same-leash herd with a member nearest `e` on its island,
+ *  or null. */
 function openHerdNear(
   world: World,
   terrain: TerrainGraph,
@@ -134,7 +137,7 @@ function openHerdNear(
     if (best !== null && (distance > bestDistance || (distance === bestDistance && leader >= best))) return;
     if (roster.herdSize(leader) >= maxGroupSize) return;
     if (world.get(leader, Settler).tribe !== tribe || world.tryGet(leader, Owner)?.player !== owner) return;
-    if (!hasValidLeader(world, leader)) return;
+    if (!sameLeash(world, leader, e) || !hasValidLeader(world, leader)) return;
     bestDistance = distance;
     best = leader;
   });

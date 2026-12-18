@@ -2,6 +2,7 @@ import { HerdMember, Owner, Position, WildHabitat } from '../../components/index
 import type { Entity, World } from '../../ecs/world.js';
 import type { NodeId } from '../../nav/terrain/index.js';
 import { herdEligible } from './herd-roster.js';
+import { sameLeash } from './leash.js';
 
 /** Whether `e` can lead a herd: it stands on the map and follows no other animal. A reaped leader has no
  *  position; a claimed one has left its wild herd. */
@@ -18,14 +19,16 @@ export function herdLeaderOf(world: World, e: Entity): Entity {
 }
 
 /** Original behavior: an animal keeps its leader while that leader lives on the map, leads itself and
- *  answers to the same owner. */
+ *  answers to the same owner. Here a map script's leash must also bind the two alike. */
 export function hasValidLeader(world: World, e: Entity): boolean {
   const leader = world.tryGet(e, HerdMember)?.leader;
   if (leader === undefined) return false;
   if (leader === e) return world.has(e, Position);
   if (!world.isAlive(leader) || !herdEligible(world, leader)) return false;
   if (world.tryGet(leader, HerdMember)?.leader !== leader) return false;
-  return world.tryGet(leader, Owner)?.player === world.tryGet(e, Owner)?.player;
+  return (
+    world.tryGet(leader, Owner)?.player === world.tryGet(e, Owner)?.player && sameLeash(world, leader, e)
+  );
 }
 
 /**

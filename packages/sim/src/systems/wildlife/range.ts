@@ -15,7 +15,7 @@ import {
 import type { NodeId, TerrainGraph, Traversal } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
 import type { GrazingFields } from '../movement/grazing-fields.js';
-import { insideLeash, type Leash } from '../movement/leash.js';
+import { insideLeash, type Leash, leashSearchReach } from '../movement/leash.js';
 import { herdParams, ignoresHousesAnimal } from '../readviews/index.js';
 import { hexNodeDistance } from '../spatial/metric.js';
 import { type BuildingSectors, HABITAT_SECTOR_SIZE } from './building-sectors.js';
@@ -311,7 +311,13 @@ export function nextGrazePoint(
     origin = p;
   }
   const island = terrain.componentOf(here);
-  for (let r = NEXT_POINT_MIN_DISTANCE; r <= NEXT_POINT_SEARCH_RANGE; r++) {
+  const reach = leashSearchReach(
+    terrain,
+    terrain.nodeAt(origin.hx, origin.hy),
+    leash,
+    NEXT_POINT_SEARCH_RANGE,
+  );
+  for (let r = NEXT_POINT_MIN_DISTANCE; r <= reach; r++) {
     for (let i = 0; i < hexRingLength(r); i++) {
       const hx = hexRingHx(origin.hx, origin.hy, r, i);
       const hy = hexRingHy(origin.hy, r, i);
@@ -364,7 +370,8 @@ export function goAwayPoint(
   const choices: NodeId[] = [];
   const x = terrain.xOf(here);
   const y = terrain.yOf(here);
-  for (let r = 1; r <= NEXT_POINT_SEARCH_RANGE && choices.length < GO_AWAY_CHOICES; r++) {
+  const reach = leashSearchReach(terrain, here, leash, NEXT_POINT_SEARCH_RANGE);
+  for (let r = 1; r <= reach && choices.length < GO_AWAY_CHOICES; r++) {
     for (let i = 0; i < hexRingLength(r); i++) {
       const hx = hexRingHx(x, y, r, i);
       const hy = hexRingHy(y, r, i);

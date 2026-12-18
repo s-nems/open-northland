@@ -4,6 +4,7 @@ import {
   Building,
   Damaged,
   Health,
+  HerdMember,
   MissionObjectId,
   Owner,
   ownerOf,
@@ -403,6 +404,30 @@ describe('SendAnimals', () => {
       sim.run(SAMPLE_TICKS);
     }
     expect(farthest).toBeLessThanOrEqual(LEASH);
+  });
+
+  it('takes the group out of a herd an animal outside it leads and walks it in', () => {
+    const sim = scriptedSim(
+      [firingMission([{ opcode: 'SendAnimals', objectId: GROUP, point: PASTURE, range: LEASH }])],
+      wildContent(),
+    );
+    sim.enqueueSetup({ kind: 'spawnAnimalHerd', tribe: STAG, x: POINT.hx, y: POINT.hy, count: 1 });
+    sim.enqueueSetup({
+      kind: 'spawnAnimalHerd',
+      tribe: STAG,
+      x: POINT.hx,
+      y: POINT.hy,
+      count: HERD - 1,
+      missionId: GROUP,
+    });
+    sim.step();
+    const tagged = [...sim.world.query(MissionObjectId)];
+    const [outsider] = [...sim.world.query(WildHabitat)].filter((e) => !sim.world.has(e, MissionObjectId));
+    expect(outsider).toBeDefined();
+    expect(tagged.map((e) => sim.world.tryGet(e, HerdMember)?.leader)).toContain(outsider);
+    runLoadPass(sim);
+    sim.run(SENT_TICKS);
+    expect(Math.max(...tagged.map((e) => hexDistance(nodeOf(sim, e), PASTURE)))).toBeLessThanOrEqual(LEASH);
   });
 
   it('leaves a herd a seat owns where it ranges', () => {
