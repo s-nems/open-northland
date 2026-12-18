@@ -171,7 +171,7 @@ export function mapCardElement(
     whole.append(first);
     return whole;
   }
-  const second = element('div', 'editor-card__actions editor-card__actions--more');
+  const second = element('div', 'editor-card__more');
   const versions = iconAction(SHELL_GLYPH.history, words.action.versions, () => actions.versions(card));
   setTip(versions, words.versionsTip);
   second.append(
@@ -189,7 +189,8 @@ export function mapCardElement(
       kind: REMOVING,
     }),
   );
-  whole.append(first, second);
+  first.append(second);
+  whole.append(first);
   return whole;
 }
 

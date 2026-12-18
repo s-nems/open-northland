@@ -119,10 +119,13 @@
   grid-auto-flow: column;
   gap: 6px;
 }
-.on-hud .editor-card__actions + .editor-card__actions {
-  margin-top: -2px;
+/* The lesser actions are icons after the card's two buttons, on their line. */
+.on-hud .editor-card__actions:has(> .editor-card__more) {
+  grid-auto-flow: row;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
 }
-/* The lesser actions are icons at the card's right. */
+.on-hud .editor-card__more,
 .on-hud .editor-card__actions--more {
   display: flex;
   justify-content: end;
