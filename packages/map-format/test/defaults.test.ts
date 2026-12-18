@@ -119,6 +119,7 @@ describe('format defaults', () => {
       actions: [
         { kind: 'damageBuildingsInArea', seat: 0, area: 'a1', amount: 100, except: 'none' },
         { kind: 'equipPeople', people: 'untaggedPeople', good: 'axe' },
+        { kind: 'setPeopleBehaviorInArea', seat: 0, area: 'a1', behavior: ['walksSlowly'], active: true },
       ],
     };
     // A building and a line that puts one up, each at the first stage of its look.

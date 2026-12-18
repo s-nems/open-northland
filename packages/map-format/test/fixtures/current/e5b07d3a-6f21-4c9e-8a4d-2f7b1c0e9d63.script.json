@@ -1107,6 +1107,35 @@
               "seat": null,
               "area": null,
               "seconds": null
+            },
+            {
+              "kind": "healPeopleInAreaBy",
+              "seat": null,
+              "area": null,
+              "amount": null,
+              "unit": null,
+              "beyondFull": null
+            },
+            {
+              "kind": "damagePeople",
+              "people": null,
+              "amount": null,
+              "unit": null
+            },
+            {
+              "kind": "healPeople",
+              "people": null,
+              "amount": null,
+              "unit": null,
+              "beyondFull": null
+            },
+            {
+              "kind": "setPeopleBehaviorInArea",
+              "seat": null,
+              "area": null,
+              "behavior": null,
+              "active": null,
+              "seconds": null
             }
           ]
         }

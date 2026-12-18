@@ -408,6 +408,9 @@ describe('typed-line table', () => {
     const lines = {
       damageBuildingsInArea: { seat: 0, area: 'a1', except: 'none' },
       damagePeopleInArea: { seat: 0, area: 'a1' },
+      healPeopleInAreaBy: { seat: 0, area: 'a1', beyondFull: false },
+      damagePeople: { people: 'gp1' },
+      healPeople: { people: 'gp1', beyondFull: true },
       repairBuildings: { buildings: 'gb1' },
       setBuildingHitpoints: { buildings: 'gb1' },
       setVehicleHitpoints: { vehicles: 'gv1' },

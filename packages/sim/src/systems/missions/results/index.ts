@@ -10,6 +10,7 @@ import {
 import {
   setHousesBehaviourBit,
   setHumansBehaviour,
+  setHumansBehaviourInArea,
   setImportMarker,
   setPlayerBehaviour,
 } from './behaviour.js';
@@ -31,8 +32,11 @@ import {
   applyEffectInArea,
   applyEffectToHumans,
   damageHousesInArea,
+  damageHumans,
   damageHumansInArea,
+  healHumans,
   healHumansInArea,
+  healHumansInAreaBy,
 } from './health.js';
 import { repairScriptedHouses, setScriptedHitpoints } from './hitpoints.js';
 import { placeScriptedHouse, setHouseLandscapeOverlay, setScriptedHouseLevel } from './houses.js';
@@ -340,6 +344,18 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
       return;
     case 'DamageHumansInArea':
       damageHumansInArea(pass, result);
+      return;
+    case 'DamageHumans':
+      damageHumans(pass, result);
+      return;
+    case 'HealHumansInAreaBy':
+      healHumansInAreaBy(pass, result);
+      return;
+    case 'HealHumans':
+      healHumans(pass, result);
+      return;
+    case 'SetHumansBehaviourInArea':
+      setHumansBehaviourInArea(pass, result);
       return;
     case 'ApplyEffectInArea':
       applyEffectInArea(pass, result);

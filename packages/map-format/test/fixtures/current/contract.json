@@ -226,6 +226,9 @@
       "folders.rules.actions[kind=playSound].seat": {
         "value": "every"
       },
+      "folders.rules.actions[kind=setPeopleBehaviorInArea].seconds": {
+        "value": 0
+      },
       "folders.rules.actions[kind=showPage].seat": {
         "value": "every"
       },
@@ -522,6 +525,7 @@
         "seat: seat", "area: area", "amount: count", "except: buildingsOrNone",
         "unit: hitpointUnit = \"points\""
       ],
+      "damagePeople": ["people: people", "amount: atLeastOne", "unit: hitpointUnit"],
       "damagePeopleInArea": ["seat: everySeat", "area: area", "amount: atLeastOne", "unit: hitpointUnit"],
       "discoverGood": ["seat: seat", "tribe: tribe", "good: good"],
       "discoverHouseType": ["seat: seat", "tribe: tribe", "houseType: houseType"],
@@ -537,7 +541,12 @@
       "groupPeopleOfSeat": ["seat: seat", "into: newPeople"],
       "groupVehiclesInArea": ["seat: seat", "into: newVehicles", "area: area"],
       "groupVehiclesOnLand": ["seat: seat", "point: point", "into: newVehicles"],
+      "healPeople": ["people: people", "amount: atLeastOne", "unit: hitpointUnit", "beyondFull: flag"],
       "healPeopleInArea": ["area: area"],
+      "healPeopleInAreaBy": [
+        "seat: everySeat", "area: area", "amount: atLeastOne", "unit: hitpointUnit",
+        "beyondFull: flag"
+      ],
       "highlightBuilding": ["seat: everySeat", "houseType: houseType", "text: textOrNone"],
       "highlightControl": ["seat: everySeat", "control: uiControl", "text: textOrNone"],
       "highlightPeople": ["seat: everySeat", "people: people", "text: textOrNone"],
@@ -579,6 +588,10 @@
       "setDarkness": ["darknessPct: darkness"],
       "setGateOpen": ["seat: seat", "point: point", "open: flag"],
       "setPeopleBehavior": ["people: people", "behavior: personTraits", "active: flag"],
+      "setPeopleBehaviorInArea": [
+        "seat: everySeat", "area: area", "behavior: personTraits", "active: flag",
+        "seconds: seconds = 0"
+      ],
       "setPeopleFightExperience": ["people: people", "fightPoints: fightPoints"],
       "setPeopleFrostBlows": ["people: people", "active: flag"],
       "setPeopleMaxHitpoints": ["people: people", "hitpoints: personHitpoints"],

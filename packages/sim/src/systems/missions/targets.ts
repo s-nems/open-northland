@@ -1,6 +1,7 @@
-import { UNTAGGED_GROUP_NUMBER } from '@open-northland/data';
+import { NAMED_SEAT_PLAYER, UNTAGGED_GROUP_NUMBER } from '@open-northland/data';
 import {
   Building,
+  Health,
   isValidPlayer,
   isWildlife,
   MissionObjectId,
@@ -100,6 +101,14 @@ export function missionGroupGone(world: World, kind: MissionKind, id: number): b
 
 export function missionHumans(world: World, id: number): Entity[] {
   return missionMembers(world, 'human', id);
+}
+
+/** The people a line names by `player`: a seat's off its roster, every seat's for
+ *  {@link NAMED_SEAT_PLAYER} or the ownerless off the person store, ascending by id either way. */
+export function peopleOfSeat(world: World, player: number): readonly Entity[] {
+  if (isValidPlayer(player)) return ownedSettlers(world, player);
+  const people = [...world.canonicalQuery(Person, Health, Position)];
+  return player === NAMED_SEAT_PLAYER ? people : people.filter((e) => ownedBy(world, e, player));
 }
 
 export function missionHouses(world: World, id: number): Entity[] {

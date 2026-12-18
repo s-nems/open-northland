@@ -283,6 +283,35 @@ export interface OwnResultArgs {
     readonly range: number;
     readonly amount: number;
   } & InPercent;
+  /** Heal every living person of `player`, of every player for 20, within `range` of `point` by
+   *  `amount`; with `beyondFull` past his full hit points up to the most a temple's blessing raises
+   *  them to. */
+  readonly HealHumansInAreaBy: {
+    readonly player: number;
+    readonly point: MissionPoint;
+    readonly range: number;
+    readonly amount: number;
+    readonly beyondFull: boolean;
+  } & InPercent;
+  /** Wound every living member of group `humanId` by `amount`, as `DamageHumansInArea` wounds. */
+  readonly DamageHumans: { readonly humanId: number; readonly amount: number } & InPercent;
+  /** Heal every living member of group `humanId` by `amount`, as `HealHumansInAreaBy` heals. */
+  readonly HealHumans: {
+    readonly humanId: number;
+    readonly amount: number;
+    readonly beyondFull: boolean;
+  } & InPercent;
+  /** Set (`flag`) or clear behaviour mask `amount` on every living person of `player`, of every player
+   *  for 20, within `range` of `point`; for `seconds`, after which each bit the line changed goes back,
+   *  or for good with 0. */
+  readonly SetHumansBehaviourInArea: {
+    readonly player: number;
+    readonly point: MissionPoint;
+    readonly range: number;
+    readonly amount: number;
+    readonly flag: boolean;
+    readonly seconds: number;
+  };
   readonly RepairHouses: { readonly objectId: number; readonly amount: number } & InPercent;
   readonly SetHousesHitpoints: { readonly objectId: number; readonly amount: number } & InPercent;
   readonly SetVehiclesHitpoints: { readonly vehicleId: number; readonly amount: number } & InPercent;
@@ -389,6 +418,10 @@ export const OWN_RESULT_NAMES = [
   'ShowInfoCountdown',
   'ShowNotice',
   'DamageHumansInArea',
+  'HealHumansInAreaBy',
+  'DamageHumans',
+  'HealHumans',
+  'SetHumansBehaviourInArea',
   'RepairHouses',
   'SetHousesHitpoints',
   'SetVehiclesHitpoints',

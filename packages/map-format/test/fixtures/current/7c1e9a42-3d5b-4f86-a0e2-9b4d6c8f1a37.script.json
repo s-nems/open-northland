@@ -4220,6 +4220,116 @@
           ]
         },
         {
+          "id": "r230",
+          "label": "healPeopleInAreaBy",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "healPeopleInAreaBy",
+              "seat": 0,
+              "area": "a1",
+              "amount": 400,
+              "unit": "points",
+              "beyondFull": false
+            },
+            {
+              "kind": "healPeopleInAreaBy",
+              "seat": "every",
+              "area": "a1",
+              "amount": 50,
+              "unit": "percent",
+              "beyondFull": true
+            }
+          ]
+        },
+        {
+          "id": "r231",
+          "label": "damagePeople",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "damagePeople",
+              "people": "gp1",
+              "amount": 40,
+              "unit": "points"
+            },
+            {
+              "kind": "damagePeople",
+              "people": "untaggedPeople",
+              "amount": 25,
+              "unit": "percent"
+            }
+          ]
+        },
+        {
+          "id": "r232",
+          "label": "healPeople",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "healPeople",
+              "people": "gp1",
+              "amount": 400,
+              "unit": "points",
+              "beyondFull": true
+            },
+            {
+              "kind": "healPeople",
+              "people": "untaggedPeople",
+              "amount": 100,
+              "unit": "percent",
+              "beyondFull": false
+            }
+          ]
+        },
+        {
+          "id": "r233",
+          "label": "setPeopleBehaviorInArea",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setPeopleBehaviorInArea",
+              "seat": 0,
+              "area": "a1",
+              "behavior": [
+                "walksSlowly"
+              ],
+              "active": true,
+              "seconds": 30
+            },
+            {
+              "kind": "setPeopleBehaviorInArea",
+              "seat": "every",
+              "area": "a1",
+              "behavior": [
+                "passive",
+                "invulnerable"
+              ],
+              "active": false
+            }
+          ]
+        },
+        {
           "id": "r166",
           "label": "playSound every sound",
           "require": "all",
@@ -6424,6 +6534,22 @@
               "not": true,
               "group": "untaggedBuildings",
               "healthPct": 25
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
             },
             {
               "kind": "always",

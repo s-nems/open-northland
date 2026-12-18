@@ -974,6 +974,59 @@ export const rules = {
         ),
         everyPercent: plural('wound everyone in area {area} by {amount}% of their hit points'),
       },
+      healPeopleInAreaBy: {
+        points: plural(
+          'heal the people of player {seat} in area {area} by {amount} hit point',
+          'heal the people of player {seat} in area {area} by {amount} hit points',
+        ),
+        percent: plural('heal the people of player {seat} in area {area} by {amount}% of their hit points'),
+        everyPoints: plural(
+          'heal everyone in area {area} by {amount} hit point',
+          'heal everyone in area {area} by {amount} hit points',
+        ),
+        everyPercent: plural('heal everyone in area {area} by {amount}% of their hit points'),
+        pointsBeyond: plural(
+          'heal the people of player {seat} in area {area} by {amount} hit point, even past full (up to 150%)',
+          'heal the people of player {seat} in area {area} by {amount} hit points, even past full (up to 150%)',
+        ),
+        percentBeyond: plural(
+          'heal the people of player {seat} in area {area} by {amount}% of their hit points, even past full (up to 150%)',
+        ),
+        everyPointsBeyond: plural(
+          'heal everyone in area {area} by {amount} hit point, even past full (up to 150%)',
+          'heal everyone in area {area} by {amount} hit points, even past full (up to 150%)',
+        ),
+        everyPercentBeyond: plural(
+          'heal everyone in area {area} by {amount}% of their hit points, even past full (up to 150%)',
+        ),
+      },
+      damagePeople: {
+        points: plural(
+          'wound the people of group {people} by {amount} hit point',
+          'wound the people of group {people} by {amount} hit points',
+        ),
+        percent: plural('wound the people of group {people} by {amount}% of their hit points'),
+      },
+      healPeople: {
+        points: plural(
+          'heal the people of group {people} by {amount} hit point',
+          'heal the people of group {people} by {amount} hit points',
+        ),
+        percent: plural('heal the people of group {people} by {amount}% of their hit points'),
+        pointsBeyond: plural(
+          'heal the people of group {people} by {amount} hit point, even past full (up to 150%)',
+          'heal the people of group {people} by {amount} hit points, even past full (up to 150%)',
+        ),
+        percentBeyond: plural(
+          'heal the people of group {people} by {amount}% of their hit points, even past full (up to 150%)',
+        ),
+      },
+      setPeopleBehaviorInArea: {
+        on: 'the people of player {seat} in area {area} get the behaviour: {behavior}[, lasting {seconds}]',
+        off: 'the people of player {seat} in area {area} lose the behaviour: {behavior}[, lasting {seconds}]',
+        everyOn: 'everyone in area {area} gets the behaviour: {behavior}[, lasting {seconds}]',
+        everyOff: 'everyone in area {area} loses the behaviour: {behavior}[, lasting {seconds}]',
+      },
       repairBuildings: {
         points: plural(
           'repair the buildings of group {buildings} by {amount} hit point',
@@ -1452,6 +1505,10 @@ export const rules = {
       results: {
         switchOnRule: 'start enable launch',
         damagePeopleInArea: 'damage hurt wound plague poison volcano',
+        healPeopleInAreaBy: 'heal cure health blessing temple',
+        damagePeople: 'damage hurt wound plague poison group',
+        healPeople: 'heal cure health blessing group',
+        setPeopleBehaviorInArea: 'behaviour slow invulnerable passive timed area',
         applyEffectInArea: 'effect frost freeze chill blizzard storm cold slow',
         applyEffectToPeople: 'effect frost freeze chill cold slow group',
         repairBuildings: 'repair mend fix',

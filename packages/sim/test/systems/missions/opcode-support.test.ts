@@ -1,4 +1,5 @@
 import {
+  MISSION_BEHAVIOUR,
   MISSION_GOALS,
   MISSION_RESULTS,
   OWN_GOAL_NAMES,
@@ -277,6 +278,25 @@ const RESULT_SAMPLES: { [K in SupportedResult]: Extract<MissionResultOp, { opcod
   SetDarkness: { opcode: 'SetDarkness', darknessPct: 60 },
   ExploreAreaFor: { opcode: 'ExploreAreaFor', player: 0, point: POINT, range: 2, seconds: 5 },
   DamageHumansInArea: { opcode: 'DamageHumansInArea', player: 0, point: POINT, range: 2, amount: 10 },
+  HealHumansInAreaBy: {
+    opcode: 'HealHumansInAreaBy',
+    player: 0,
+    point: POINT,
+    range: 2,
+    amount: 10,
+    beyondFull: false,
+  },
+  DamageHumans: { opcode: 'DamageHumans', humanId: 7, amount: 10 },
+  HealHumans: { opcode: 'HealHumans', humanId: 7, amount: 10, beyondFull: true },
+  SetHumansBehaviourInArea: {
+    opcode: 'SetHumansBehaviourInArea',
+    player: 0,
+    point: POINT,
+    range: 2,
+    amount: MISSION_BEHAVIOUR.WALKS_SLOWLY,
+    flag: true,
+    seconds: 30,
+  },
   ApplyEffectInArea: {
     opcode: 'ApplyEffectInArea',
     player: 0,

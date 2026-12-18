@@ -991,6 +991,61 @@ export const rules = {
         ),
         everyPercent: plural('verwunde alle im Gebiet {area} um {amount} % ihrer Lebenspunkte'),
       },
+      healPeopleInAreaBy: {
+        points: plural(
+          'heile die Leute von Spieler {seat} im Gebiet {area} um {amount} Lebenspunkt',
+          'heile die Leute von Spieler {seat} im Gebiet {area} um {amount} Lebenspunkte',
+        ),
+        percent: plural(
+          'heile die Leute von Spieler {seat} im Gebiet {area} um {amount} % ihrer Lebenspunkte',
+        ),
+        everyPoints: plural(
+          'heile alle im Gebiet {area} um {amount} Lebenspunkt',
+          'heile alle im Gebiet {area} um {amount} Lebenspunkte',
+        ),
+        everyPercent: plural('heile alle im Gebiet {area} um {amount} % ihrer Lebenspunkte'),
+        pointsBeyond: plural(
+          'heile die Leute von Spieler {seat} im Gebiet {area} um {amount} Lebenspunkt, auch über die vollen hinaus (bis 150 %)',
+          'heile die Leute von Spieler {seat} im Gebiet {area} um {amount} Lebenspunkte, auch über die vollen hinaus (bis 150 %)',
+        ),
+        percentBeyond: plural(
+          'heile die Leute von Spieler {seat} im Gebiet {area} um {amount} % ihrer Lebenspunkte, auch über die vollen hinaus (bis 150 %)',
+        ),
+        everyPointsBeyond: plural(
+          'heile alle im Gebiet {area} um {amount} Lebenspunkt, auch über die vollen hinaus (bis 150 %)',
+          'heile alle im Gebiet {area} um {amount} Lebenspunkte, auch über die vollen hinaus (bis 150 %)',
+        ),
+        everyPercentBeyond: plural(
+          'heile alle im Gebiet {area} um {amount} % ihrer Lebenspunkte, auch über die vollen hinaus (bis 150 %)',
+        ),
+      },
+      damagePeople: {
+        points: plural(
+          'verwunde die Leute der Gruppe {people} um {amount} Lebenspunkt',
+          'verwunde die Leute der Gruppe {people} um {amount} Lebenspunkte',
+        ),
+        percent: plural('verwunde die Leute der Gruppe {people} um {amount} % ihrer Lebenspunkte'),
+      },
+      healPeople: {
+        points: plural(
+          'heile die Leute der Gruppe {people} um {amount} Lebenspunkt',
+          'heile die Leute der Gruppe {people} um {amount} Lebenspunkte',
+        ),
+        percent: plural('heile die Leute der Gruppe {people} um {amount} % ihrer Lebenspunkte'),
+        pointsBeyond: plural(
+          'heile die Leute der Gruppe {people} um {amount} Lebenspunkt, auch über die vollen hinaus (bis 150 %)',
+          'heile die Leute der Gruppe {people} um {amount} Lebenspunkte, auch über die vollen hinaus (bis 150 %)',
+        ),
+        percentBeyond: plural(
+          'heile die Leute der Gruppe {people} um {amount} % ihrer Lebenspunkte, auch über die vollen hinaus (bis 150 %)',
+        ),
+      },
+      setPeopleBehaviorInArea: {
+        on: 'die Leute von Spieler {seat} im Gebiet {area} erhalten das Verhalten: {behavior}[, Dauer: {seconds}]',
+        off: 'die Leute von Spieler {seat} im Gebiet {area} verlieren das Verhalten: {behavior}[, Dauer: {seconds}]',
+        everyOn: 'alle im Gebiet {area} erhalten das Verhalten: {behavior}[, Dauer: {seconds}]',
+        everyOff: 'alle im Gebiet {area} verlieren das Verhalten: {behavior}[, Dauer: {seconds}]',
+      },
       repairBuildings: {
         points: plural(
           'repariere die Gebäude aus Gruppe {buildings} um {amount} Lebenspunkt',
@@ -1471,6 +1526,10 @@ export const rules = {
       results: {
         switchOnRule: 'einschalten starten',
         damagePeopleInArea: 'Schaden verwunden Seuche Gift',
+        healPeopleInAreaBy: 'heilen Gesundheit Segen Tempel',
+        damagePeople: 'Schaden verwunden Seuche Gift Gruppe',
+        healPeople: 'heilen Gesundheit Segen Gruppe',
+        setPeopleBehaviorInArea: 'Verhalten verlangsamen unverwundbar passiv Zeit Gebiet',
         applyEffectInArea: 'Effekt Frost einfrieren Kälte Schneesturm verlangsamen',
         applyEffectToPeople: 'Effekt Frost einfrieren Kälte verlangsamen Gruppe',
         repairBuildings: 'reparieren ausbessern',

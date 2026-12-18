@@ -93,9 +93,10 @@ function concepts(checkSeconds: number): readonly Concept[] {
     {
       name: 'hitpoints',
       sentence:
-        'Lines of hit points take unit "points" or "percent", a share of each target\'s full hit points: damagePeopleInArea wounds as a blow does, damageBuildingsInArea takes from buildings (unit absent is points), repairBuildings fills up to full, setBuildingHitpoints and setVehicleHitpoints set a value; groupHealthAtMost holds while some living member of its group has at most healthPct percent of its full hit points.',
+        'Lines of hit points take unit "points" or "percent", a share of each target\'s full hit points: damagePeopleInArea and damagePeople wound as a blow does, healPeopleInAreaBy and healPeople heal up to full (beyondFull: up to full and half again, as a temple blesses), damageBuildingsInArea takes from buildings (unit absent is points), repairBuildings fills up to full, setBuildingHitpoints and setVehicleHitpoints set a value; groupHealthAtMost holds while some living member of its group has at most healthPct percent of its full hit points.',
       facts: [
-        "A person brought to zero by damagePeopleInArea dies and counts among his seat's losses; invulnerable people and children are spared. A building brought to zero is razed.",
+        "A person brought to zero by damagePeopleInArea or damagePeople dies and counts among his seat's losses; invulnerable people, children and people aboard a vehicle are spared. A building brought to zero is razed.",
+        `setPeopleBehaviorInArea sets or clears traits on the people of a seat in an area without regrouping them; with seconds above 0 each trait it changed goes back once the time runs out (rounded up to the ${checkSeconds}-second pass), 0 holds for good. Like healPeopleInAreaBy it does not reach people aboard a vehicle.`,
         'Percent damage and repair round up, so four lines of 25 take a whole pool; a set rounds down and never goes below 1, so it never destroys.',
         'An empty or dead group does not hold groupHealthAtMost (groupGone says that); a foundation still rising is no member of it.',
         "A rule's objectiveCountdown {seconds} prints the time left since the rule was switched on, as mm:ss, at the first %t of its objective; showInfoCountdown does the same on an info line from when it ran.",

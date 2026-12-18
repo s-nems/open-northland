@@ -189,6 +189,8 @@ const NO_SECOND = 0;
 const ONE_RULE = 1;
 /** A hit point line counts in points until its author turns it to percent. */
 const IN_POINTS = 'points';
+/** A behaviour line holds for good at rest. */
+const FOR_GOOD = 0;
 /** A notice shows no second line at rest. */
 const NO_DESCRIPTION = 'none';
 /** A sound plays alike wherever the view stands until its line gives it a place. */
@@ -203,6 +205,30 @@ const BY_UNIT = reads(
 const SEAT_UNIT_READINGS = {
   seat: { points: 'points', percent: 'percent' },
   every: { points: 'everyPoints', percent: 'everyPercent' },
+} as const;
+
+/** How a heal reads by its unit and whether it heals past full. */
+const HEAL_UNIT_READINGS = {
+  full: { points: 'points', percent: 'percent' },
+  beyond: { points: 'pointsBeyond', percent: 'percentBeyond' },
+} as const;
+const HEAL_READINGS = reads(
+  [...Object.values(HEAL_UNIT_READINGS.full), ...Object.values(HEAL_UNIT_READINGS.beyond)],
+  (line: ResultOf<'healPeople'>) =>
+    HEAL_UNIT_READINGS[line.beyondFull === true ? 'beyond' : 'full'][line.unit ?? IN_POINTS],
+);
+/** How a heal of a seat or every seat reads, by the seat, the unit and whether it heals past full. */
+const SEAT_HEAL_READINGS = {
+  seat: HEAL_UNIT_READINGS,
+  every: {
+    full: { points: 'everyPoints', percent: 'everyPercent' },
+    beyond: { points: 'everyPointsBeyond', percent: 'everyPercentBeyond' },
+  },
+} as const;
+/** How a behaviour line of a seat or every seat reads, by the seat and whether it sets or clears. */
+const SEAT_FLAG_READINGS = {
+  seat: { on: 'on', off: 'off' },
+  every: { on: 'everyOn', off: 'everyOff' },
 } as const;
 
 /** How a music line reads by its seat and how the music plays. */
@@ -489,6 +515,46 @@ export const RESULT_ROWS = {
     ),
     starts: { unit: IN_POINTS },
     aliases: ['damage', 'hurt', 'wound', 'hp', 'health', 'plague', 'poison'],
+  },
+  healPeopleInAreaBy: {
+    category: 'people',
+    counted: 'amount',
+    readings: reads(
+      Object.values(SEAT_HEAL_READINGS).flatMap((byReach) =>
+        Object.values(byReach).flatMap((byUnit) => Object.values(byUnit)),
+      ),
+      (line: ResultOf<'healPeopleInAreaBy'>) =>
+        SEAT_HEAL_READINGS[line.seat === 'every' ? 'every' : 'seat'][
+          line.beyondFull === true ? 'beyond' : 'full'
+        ][line.unit ?? IN_POINTS],
+    ),
+    starts: { unit: IN_POINTS, beyondFull: false },
+    aliases: ['heal', 'health', 'hp', 'cure', 'blessing'],
+  },
+  damagePeople: {
+    category: 'people',
+    counted: 'amount',
+    readings: BY_UNIT,
+    starts: { unit: IN_POINTS },
+    aliases: ['damage', 'hurt', 'wound', 'hp', 'health', 'plague', 'poison'],
+  },
+  healPeople: {
+    category: 'people',
+    counted: 'amount',
+    readings: HEAL_READINGS,
+    starts: { unit: IN_POINTS, beyondFull: false },
+    aliases: ['heal', 'health', 'hp', 'cure', 'blessing'],
+  },
+  setPeopleBehaviorInArea: {
+    category: 'people',
+    optional: { seconds: FOR_GOOD },
+    readings: reads(
+      [...Object.values(SEAT_FLAG_READINGS.seat), ...Object.values(SEAT_FLAG_READINGS.every)],
+      (line: ResultOf<'setPeopleBehaviorInArea'>) =>
+        SEAT_FLAG_READINGS[line.seat === 'every' ? 'every' : 'seat'][line.active === false ? 'off' : 'on'],
+    ),
+    starts: { active: true },
+    aliases: ['behaviour', 'flags', 'slow', 'invulnerable', 'passive', 'timed'],
   },
   applyEffectInArea: {
     category: 'people',

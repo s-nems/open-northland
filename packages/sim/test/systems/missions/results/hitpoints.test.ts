@@ -10,6 +10,7 @@ import {
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import type { Simulation } from '../../../../src/index.js';
+import { blessedHitpointCeiling } from '../../../../src/systems/lifecycle/temple/index.js';
 import type { MissionResultOp } from '../../../../src/systems/missions/index.js';
 import type { MissionPass } from '../../../../src/systems/missions/pass.js';
 import { executeResult } from '../../../../src/systems/missions/results/index.js';
@@ -134,6 +135,60 @@ describe('damagePeopleInArea', () => {
     expect(sim.world.isAlive(stamped(sim, SHIELDED))).toBe(true);
     expect(playerTally(sim.world, OWNER)).toEqual({ humansDied: 1, soldiersDied: 1, humansKilled: 0 });
     expect(playerTally(sim.world, OTHER_SEAT).humansKilled).toBe(0);
+  });
+});
+
+describe('damagePeople', () => {
+  it('wounds the members of the group alone, sparing an invulnerable one', () => {
+    const sim = soldiers();
+    const [mine, theirs] = [GROUP, STRANGER].map((id) => stamped(sim, id));
+    if (mine === undefined || theirs === undefined) throw new Error('unplaced');
+    const full = hitpoints(sim, mine);
+    run(sim, { opcode: 'DamageHumans', humanId: GROUP, amount: QUARTER_PCT, percent: true });
+    run(sim, { opcode: 'DamageHumans', humanId: SHIELDED, amount: 10 });
+    expect([hitpoints(sim, mine), hitpoints(sim, theirs), hitpoints(sim, stamped(sim, SHIELDED))]).toEqual([
+      full - Math.ceil((full * QUARTER_PCT) / 100),
+      full,
+      full,
+    ]);
+  });
+});
+
+describe('healPeopleInAreaBy and healPeople', () => {
+  const WOUND = 300;
+  const healInArea = (player: number, amount: number, beyondFull: boolean): MissionResultOp => ({
+    opcode: 'HealHumansInAreaBy',
+    player,
+    ...AREA,
+    amount,
+    beyondFull,
+  });
+
+  it("heal the seat's people or every seat's by an amount, up to full", () => {
+    const sim = soldiers();
+    const [mine, theirs] = [GROUP, STRANGER].map((id) => stamped(sim, id));
+    if (mine === undefined || theirs === undefined) throw new Error('unplaced');
+    const full = hitpoints(sim, mine);
+    for (const e of [mine, theirs]) sim.world.mut(e, Health).hitpoints = full - WOUND;
+    run(sim, healInArea(OWNER, 100, false));
+    expect([hitpoints(sim, mine), hitpoints(sim, theirs)]).toEqual([full - WOUND + 100, full - WOUND]);
+    run(sim, healInArea(NAMED_SEAT_PLAYER, WOUND, false));
+    expect([hitpoints(sim, mine), hitpoints(sim, theirs)]).toEqual([full, full]);
+  });
+
+  it('heal past full up to the blessed ceiling only when asked, and never take a surplus away', () => {
+    const sim = soldiers();
+    const mine = stamped(sim, GROUP);
+    const { max } = sim.world.get(mine, Health);
+    run(sim, { opcode: 'HealHumans', humanId: GROUP, amount: 100, percent: true, beyondFull: false });
+    expect(hitpoints(sim, mine)).toBe(max);
+    run(sim, { opcode: 'HealHumans', humanId: GROUP, amount: QUARTER_PCT, percent: true, beyondFull: true });
+    const blessed = max + Math.ceil((max * QUARTER_PCT) / 100);
+    expect(hitpoints(sim, mine)).toBe(blessed);
+    run(sim, healInArea(OWNER, 1, false));
+    expect(hitpoints(sim, mine)).toBe(blessed);
+    run(sim, { opcode: 'HealHumans', humanId: GROUP, amount: max * 2, beyondFull: true });
+    expect(hitpoints(sim, mine)).toBe(blessedHitpointCeiling(max));
   });
 });
 

@@ -7,6 +7,20 @@ import { type Component, defineComponent, type Entity, type World } from '../../
  */
 export const MissionBehaviour = defineComponent<{ flags: number }>('MissionBehaviour', 'settlers');
 
+/** Bits a timed script line changed on a human, put back once the mission clock reaches `endsAt`:
+ *  `set` bits set again, `clear` bits cleared. A bit sits in at most one revert of a human. */
+export interface BehaviourRevert {
+  readonly set: number;
+  readonly clear: number;
+  readonly endsAt: number;
+}
+/** The reverts pending on a human, absent while none is. */
+export const TimedMissionBehaviour = defineComponent<{ reverts: BehaviourRevert[] }>(
+  'TimedMissionBehaviour',
+  'settlers',
+  { simOnly: true },
+);
+
 /** A house's own mask, written by `SetHouseBehaviourFlag` one bit index at a time. */
 const HouseBehaviour = defineComponent<{ flags: number }>('HouseBehaviour', 'economy');
 

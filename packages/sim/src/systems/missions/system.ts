@@ -14,6 +14,7 @@ import type { System, SystemContext } from '../context.js';
 import { checkMission } from './check.js';
 import { tallyBaselines } from './goals/casualties.js';
 import type { MissionPass } from './pass.js';
+import { expireTimedBehaviour } from './results/behaviour.js';
 import { releaseForeignOccupants } from './results/handed-houses.js';
 import { settleLandscapePass } from './results/landscape.js';
 import type { MissionScript } from './script.js';
@@ -48,6 +49,8 @@ export const missionSystem: System = (world, ctx) => {
   if (loadPass) loadMissionState(world, script, ctx.tick);
   const clock = missionClock(world, ctx.tick);
   if (!loadPass && clock % MISSION_EVALUATION_TICKS !== 0) return;
+  // Before the check below: a timed behaviour runs out on a finished map too.
+  expireTimedBehaviour(world, clock);
   // A script with nothing active has no pass to run, and taking the write seam anyway would dirty the
   // world - and every cache derived from it - every three seconds for the rest of a finished map.
   if (!missionRecords(world).some((record) => record.active)) return;

@@ -18,6 +18,7 @@ import {
   Settler,
   SettlerProgress,
   setMissionBehaviour,
+  TimedMissionBehaviour,
   WALK_DIRECTION,
   WalkFacing,
 } from '../../../../src/components/index.js';
@@ -30,6 +31,7 @@ import {
   combatSystem,
   stampResourceFootprintData,
 } from '../../../../src/systems/index.js';
+import type { MissionResultOp } from '../../../../src/systems/missions/index.js';
 import { grantWorkExperience } from '../../../../src/systems/progression/index.js';
 import { resolveCombatHit } from '../../../../src/systems/settlers/atomics/effects/combat/hit/resolution.js';
 import { placing } from '../../../fixtures/buildings.js';
@@ -41,8 +43,11 @@ import {
   HUT_LARGE,
   houseContent,
   LOAD_PASS,
+  PASS_TICKS,
   POINT,
+  roundTrip,
   spawn,
+  stamped,
   VIKING,
   WOODCUTTER,
 } from '../support.js';
@@ -345,5 +350,79 @@ describe('the bits the sim reads', () => {
     const ordinary = walked(undefined);
     expect(walked(MISSION_BEHAVIOUR.WALKS_SLOWLY)).toBeLessThan(ordinary);
     expect(walked(MISSION_BEHAVIOUR.WALKS_FAST)).toBeGreaterThan(ordinary);
+  });
+});
+
+describe('setPeopleBehaviorInArea', () => {
+  const SLOW = MISSION_BEHAVIOUR.WALKS_SLOWLY;
+  const SECONDS = 6;
+  /** Past the first pass at least SECONDS after the load pass: the period rounds the time up. */
+  const RUN_OUT = 3 * PASS_TICKS;
+  const slowFor = (seconds: number): Extract<MissionResultOp, { opcode: 'SetHumansBehaviourInArea' }> => ({
+    opcode: 'SetHumansBehaviourInArea',
+    player: OWNER,
+    point: POINT,
+    range: 3,
+    amount: SLOW,
+    flag: true,
+    seconds,
+  });
+  const slow = (sim: Simulation, e: Entity): boolean => hasMissionBehaviour(sim.world, e, SLOW);
+
+  it("writes the seat's people in the area alone, and a timed line puts each bit back once it runs out", () => {
+    const sim = firingSim([slowFor(SECONDS)]);
+    spawn(sim, { player: OWNER, missionId: GROUP });
+    spawn(sim, { player: OWNER, missionId: GROUP + 1, behaviourFlags: SLOW });
+    spawn(sim, { player: OWNER, missionId: GROUP + 2, at: FAR });
+    spawn(sim, { player: OWNER + 1, missionId: GROUP + 3 });
+    sim.run(LOAD_PASS);
+    const [inside, alreadySlow, far, stranger] = [0, 1, 2, 3].map((at) => stamped(sim, GROUP + at));
+    if (inside === undefined || alreadySlow === undefined || far === undefined || stranger === undefined)
+      throw new Error('unplaced');
+    expect([inside, alreadySlow, far, stranger].map((e) => slow(sim, e))).toEqual([true, true, false, false]);
+    sim.run(PASS_TICKS);
+    expect(slow(sim, inside)).toBe(true);
+    // A save taken while the revert is pending keeps it.
+    const restored = roundTrip(sim);
+    restored.run(RUN_OUT);
+    // The bit the line set goes back; the one it found set stays.
+    expect([slow(restored, inside), slow(restored, alreadySlow)]).toEqual([false, true]);
+    expect(restored.world.has(inside, TimedMissionBehaviour)).toBe(false);
+  });
+
+  it('a timed clear puts back the bits it took and leaves those it found clear', () => {
+    const PASSIVE = MISSION_BEHAVIOUR.PASSIVE;
+    const sim = firingSim([{ ...slowFor(SECONDS), amount: SLOW | PASSIVE, flag: false }]);
+    spawn(sim, { player: OWNER, missionId: GROUP, behaviourFlags: SLOW });
+    sim.run(LOAD_PASS);
+    const e = stamped(sim, GROUP);
+    expect(slow(sim, e)).toBe(false);
+    sim.run(PASS_TICKS + RUN_OUT);
+    expect([slow(sim, e), hasMissionBehaviour(sim.world, e, PASSIVE)]).toEqual([true, false]);
+  });
+
+  it('holds for good at 0 seconds, and a later line for good takes the bits over from a timed one', () => {
+    const sim = firingSim([
+      slowFor(SECONDS),
+      { opcode: 'SetHumanBehaviourFlag', humanId: GROUP, amount: SLOW, flag: true },
+    ]);
+    spawn(sim, { player: OWNER, missionId: GROUP });
+    sim.run(LOAD_PASS + PASS_TICKS + RUN_OUT);
+    expect(slow(sim, stamped(sim, GROUP))).toBe(true);
+
+    const forGood = firingSim([slowFor(0)]);
+    spawn(forGood, { player: OWNER, missionId: GROUP });
+    forGood.run(LOAD_PASS + PASS_TICKS + RUN_OUT);
+    expect(slow(forGood, stamped(forGood, GROUP))).toBe(true);
+  });
+
+  it('a second timed line keeps what the first found, so the bit goes back to it when the last runs out', () => {
+    const sim = firingSim([slowFor(SECONDS), slowFor(SECONDS * 3)]);
+    spawn(sim, { player: OWNER, missionId: GROUP });
+    sim.run(LOAD_PASS + PASS_TICKS + RUN_OUT);
+    const e = stamped(sim, GROUP);
+    expect(slow(sim, e)).toBe(true);
+    sim.run(RUN_OUT);
+    expect(slow(sim, e)).toBe(false);
   });
 });

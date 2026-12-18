@@ -6510,6 +6510,202 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "healPeopleInAreaBy"
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.everySeat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "area": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/AreaId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "amount": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/Amount"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "unit": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.hitpointUnit"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "beyondFull": {
+                            "type": ["boolean", "null"]
+                          }
+                        },
+                        "required": ["kind", "seat", "area", "amount", "unit", "beyondFull"],
+                        "additionalProperties": false,
+                        "x-checks": ["counts in percent from 1 to 100"]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "damagePeople"
+                          },
+                          "people": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.people"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "amount": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/Amount"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "unit": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.hitpointUnit"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "people", "amount", "unit"],
+                        "additionalProperties": false,
+                        "x-checks": ["counts in percent from 1 to 100"]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "healPeople"
+                          },
+                          "people": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.people"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "amount": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/Amount"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "unit": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.hitpointUnit"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "beyondFull": {
+                            "type": ["boolean", "null"]
+                          }
+                        },
+                        "required": ["kind", "people", "amount", "unit", "beyondFull"],
+                        "additionalProperties": false,
+                        "x-checks": ["counts in percent from 1 to 100"]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "setPeopleBehaviorInArea"
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.everySeat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "area": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/AreaId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "behavior": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.personTraits"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "active": {
+                            "type": ["boolean", "null"]
+                          },
+                          "seconds": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/Count"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "seat", "area", "behavior", "active"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "applyEffectInArea"
                           },
                           "seat": {

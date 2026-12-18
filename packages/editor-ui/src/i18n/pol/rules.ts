@@ -1007,6 +1007,44 @@ export const rules = {
         everyPoints: plural('zrań wszystkich w obszarze {area} o {amount} pkt zdrowia'),
         everyPercent: plural('zrań wszystkich w obszarze {area} o {amount}% ich punktów zdrowia'),
       },
+      healPeopleInAreaBy: {
+        points: plural('ulecz ludzi gracza {seat} w obszarze {area} o {amount} pkt zdrowia'),
+        percent: plural('ulecz ludzi gracza {seat} w obszarze {area} o {amount}% ich punktów zdrowia'),
+        everyPoints: plural('ulecz wszystkich w obszarze {area} o {amount} pkt zdrowia'),
+        everyPercent: plural('ulecz wszystkich w obszarze {area} o {amount}% ich punktów zdrowia'),
+        pointsBeyond: plural(
+          'ulecz ludzi gracza {seat} w obszarze {area} o {amount} pkt zdrowia, nawet ponad pełne (do 150%)',
+        ),
+        percentBeyond: plural(
+          'ulecz ludzi gracza {seat} w obszarze {area} o {amount}% ich punktów zdrowia, nawet ponad pełne (do 150%)',
+        ),
+        everyPointsBeyond: plural(
+          'ulecz wszystkich w obszarze {area} o {amount} pkt zdrowia, nawet ponad pełne (do 150%)',
+        ),
+        everyPercentBeyond: plural(
+          'ulecz wszystkich w obszarze {area} o {amount}% ich punktów zdrowia, nawet ponad pełne (do 150%)',
+        ),
+      },
+      damagePeople: {
+        points: plural('zrań ludzi z grupy {people} o {amount} pkt zdrowia'),
+        percent: plural('zrań ludzi z grupy {people} o {amount}% ich punktów zdrowia'),
+      },
+      healPeople: {
+        points: plural('ulecz ludzi z grupy {people} o {amount} pkt zdrowia'),
+        percent: plural('ulecz ludzi z grupy {people} o {amount}% ich punktów zdrowia'),
+        pointsBeyond: plural(
+          'ulecz ludzi z grupy {people} o {amount} pkt zdrowia, nawet ponad pełne (do 150%)',
+        ),
+        percentBeyond: plural(
+          'ulecz ludzi z grupy {people} o {amount}% ich punktów zdrowia, nawet ponad pełne (do 150%)',
+        ),
+      },
+      setPeopleBehaviorInArea: {
+        on: 'ludzie gracza {seat} w obszarze {area} dostają zachowanie: {behavior}[, na czas {seconds}]',
+        off: 'ludzie gracza {seat} w obszarze {area} tracą zachowanie: {behavior}[, na czas {seconds}]',
+        everyOn: 'wszyscy w obszarze {area} dostają zachowanie: {behavior}[, na czas {seconds}]',
+        everyOff: 'wszyscy w obszarze {area} tracą zachowanie: {behavior}[, na czas {seconds}]',
+      },
       repairBuildings: {
         points: plural('napraw budynki z grupy {buildings} o {amount} pkt zdrowia'),
         percent: plural('napraw budynki z grupy {buildings} o {amount}% ich punktów zdrowia'),
@@ -1484,6 +1522,10 @@ export const rules = {
       results: {
         switchOnRule: 'włącz uruchom aktywuj',
         damagePeopleInArea: 'obrażenia rań zranienie zaraza trucizna',
+        healPeopleInAreaBy: 'ulecz leczenie zdrowie błogosławieństwo świątynia',
+        damagePeople: 'obrażenia rań zranienie zaraza trucizna grupa',
+        healPeople: 'ulecz leczenie zdrowie błogosławieństwo grupa',
+        setPeopleBehaviorInArea: 'zachowanie spowolnienie nieśmiertelność bierność czas obszar',
         applyEffectInArea: 'efekt mróz szron zamrożenie zamieć burza chłód spowolnienie',
         applyEffectToPeople: 'efekt mróz szron zamrożenie chłód spowolnienie grupa',
         repairBuildings: 'napraw naprawa remont',

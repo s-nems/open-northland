@@ -7719,6 +7719,137 @@
             },
             {
               "active": false,
+              "debugName": "healPeopleInAreaBy",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "amount": 400,
+                  "beyondFull": false,
+                  "opcode": "HealHumansInAreaBy",
+                  "player": 0,
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
+                },
+                {
+                  "amount": 50,
+                  "beyondFull": true,
+                  "opcode": "HealHumansInAreaBy",
+                  "percent": true,
+                  "player": 20,
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "damagePeople",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "amount": 40,
+                  "humanId": 1,
+                  "opcode": "DamageHumans"
+                },
+                {
+                  "amount": 25,
+                  "humanId": 0,
+                  "opcode": "DamageHumans",
+                  "percent": true
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "healPeople",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "amount": 400,
+                  "beyondFull": true,
+                  "humanId": 1,
+                  "opcode": "HealHumans"
+                },
+                {
+                  "amount": 100,
+                  "beyondFull": false,
+                  "humanId": 0,
+                  "opcode": "HealHumans",
+                  "percent": true
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "setPeopleBehaviorInArea",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "amount": 512,
+                  "flag": true,
+                  "opcode": "SetHumansBehaviourInArea",
+                  "player": 0,
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3,
+                  "seconds": 30
+                },
+                {
+                  "amount": 12,
+                  "flag": false,
+                  "opcode": "SetHumansBehaviourInArea",
+                  "player": 20,
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3,
+                  "seconds": 0
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
               "debugName": "playSound every sound",
               "descriptionStringId": -1,
               "goals": [
@@ -10985,6 +11116,22 @@
                 {
                   "negated": true,
                   "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
+                  "negated": true,
+                  "opcode": "True"
                 }
               ],
               "other": [],
@@ -11049,7 +11196,7 @@
                   "slot": 1
                 },
                 {
-                  "missionIndex": 173,
+                  "missionIndex": 177,
                   "opcode": "IfMissionIsActive"
                 }
               ],
@@ -11104,11 +11251,11 @@
                   "place": 7
                 },
                 {
-                  "missionIndex": 173,
+                  "missionIndex": 177,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 173,
+                  "missionIndex": 177,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -11172,7 +11319,7 @@
                   "slot": 2
                 },
                 {
-                  "missionIndex": 174,
+                  "missionIndex": 178,
                   "opcode": "IfMissionIsActive"
                 }
               ],
@@ -11227,11 +11374,11 @@
                   "place": 9
                 },
                 {
-                  "missionIndex": 174,
+                  "missionIndex": 178,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 174,
+                  "missionIndex": 178,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -11295,7 +11442,7 @@
                   "slot": 3
                 },
                 {
-                  "missionIndex": 175,
+                  "missionIndex": 179,
                   "opcode": "IfMissionIsActive"
                 }
               ],
@@ -11350,11 +11497,11 @@
                   "place": 10
                 },
                 {
-                  "missionIndex": 175,
+                  "missionIndex": 179,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 175,
+                  "missionIndex": 179,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -11373,20 +11520,20 @@
               "other": [],
               "results": [
                 {
-                  "missionIndex": 173,
+                  "missionIndex": 177,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 174,
+                  "missionIndex": 178,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 175,
+                  "missionIndex": 179,
                   "opcode": "ActivateMission"
                 },
                 {
                   "count": 1,
-                  "missionIndexes": [1, 173, 174, 175],
+                  "missionIndexes": [1, 177, 178, 179],
                   "opcode": "ActivateRandomMissions"
                 }
               ],

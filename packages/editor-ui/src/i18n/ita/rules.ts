@@ -1002,6 +1002,61 @@ export const rules = {
         ),
         everyPercent: plural("ferisci tutti nell'area {area} del {amount}% dei loro punti di salute"),
       },
+      healPeopleInAreaBy: {
+        points: plural(
+          "cura le persone del giocatore {seat} nell'area {area} di {amount} punto di salute",
+          "cura le persone del giocatore {seat} nell'area {area} di {amount} punti di salute",
+        ),
+        percent: plural(
+          "cura le persone del giocatore {seat} nell'area {area} del {amount}% dei loro punti di salute",
+        ),
+        everyPoints: plural(
+          "cura tutti nell'area {area} di {amount} punto di salute",
+          "cura tutti nell'area {area} di {amount} punti di salute",
+        ),
+        everyPercent: plural("cura tutti nell'area {area} del {amount}% dei loro punti di salute"),
+        pointsBeyond: plural(
+          "cura le persone del giocatore {seat} nell'area {area} di {amount} punto di salute, anche oltre il massimo (fino al 150%)",
+          "cura le persone del giocatore {seat} nell'area {area} di {amount} punti di salute, anche oltre il massimo (fino al 150%)",
+        ),
+        percentBeyond: plural(
+          "cura le persone del giocatore {seat} nell'area {area} del {amount}% dei loro punti di salute, anche oltre il massimo (fino al 150%)",
+        ),
+        everyPointsBeyond: plural(
+          "cura tutti nell'area {area} di {amount} punto di salute, anche oltre il massimo (fino al 150%)",
+          "cura tutti nell'area {area} di {amount} punti di salute, anche oltre il massimo (fino al 150%)",
+        ),
+        everyPercentBeyond: plural(
+          "cura tutti nell'area {area} del {amount}% dei loro punti di salute, anche oltre il massimo (fino al 150%)",
+        ),
+      },
+      damagePeople: {
+        points: plural(
+          'ferisci le persone del gruppo {people} di {amount} punto di salute',
+          'ferisci le persone del gruppo {people} di {amount} punti di salute',
+        ),
+        percent: plural('ferisci le persone del gruppo {people} del {amount}% dei loro punti di salute'),
+      },
+      healPeople: {
+        points: plural(
+          'cura le persone del gruppo {people} di {amount} punto di salute',
+          'cura le persone del gruppo {people} di {amount} punti di salute',
+        ),
+        percent: plural('cura le persone del gruppo {people} del {amount}% dei loro punti di salute'),
+        pointsBeyond: plural(
+          'cura le persone del gruppo {people} di {amount} punto di salute, anche oltre il massimo (fino al 150%)',
+          'cura le persone del gruppo {people} di {amount} punti di salute, anche oltre il massimo (fino al 150%)',
+        ),
+        percentBeyond: plural(
+          'cura le persone del gruppo {people} del {amount}% dei loro punti di salute, anche oltre il massimo (fino al 150%)',
+        ),
+      },
+      setPeopleBehaviorInArea: {
+        on: "le persone del giocatore {seat} nell'area {area} ricevono il comportamento: {behavior}[, durata: {seconds}]",
+        off: "le persone del giocatore {seat} nell'area {area} perdono il comportamento: {behavior}[, durata: {seconds}]",
+        everyOn: "tutti nell'area {area} ricevono il comportamento: {behavior}[, durata: {seconds}]",
+        everyOff: "tutti nell'area {area} perdono il comportamento: {behavior}[, durata: {seconds}]",
+      },
       repairBuildings: {
         points: plural(
           'ripara gli edifici del gruppo {buildings} di {amount} punto di salute',
@@ -1487,6 +1542,10 @@ export const rules = {
       results: {
         switchOnRule: 'attiva avvia',
         damagePeopleInArea: 'danno ferisci peste veleno',
+        healPeopleInAreaBy: 'cura salute benedizione tempio',
+        damagePeople: 'danno ferisci peste veleno gruppo',
+        healPeople: 'cura salute benedizione gruppo',
+        setPeopleBehaviorInArea: 'comportamento rallenta invulnerabile passivo tempo area',
         applyEffectInArea: 'effetto gelo congela freddo tempesta rallenta',
         applyEffectToPeople: 'effetto gelo congela freddo rallenta gruppo',
         repairBuildings: 'ripara riparazione',

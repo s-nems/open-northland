@@ -29,9 +29,10 @@ map and independent of `IR_VERSION`. Release 0.9.0 froze version 1; "Migration" 
 format" apply. Version 2 adds `showPage`'s `seat`, a rule's `objectiveSeat`, `sharedCounters`, a
 counter's `values` and `option`, numbers read from the map ("Numbers read from the map"), places that
 move ("Places that move"), films and subtitles ("Assets") with the page's `film` block, the
-`playVideo`, `removeObjectType`, `runRuleActions` and `revealAreaFor` lines, and rules for each seat
-with what each seat has one of ("Rules for each seat"); its step changes the headers alone. The editor
-writes exactly what the game reads.
+`playVideo`, `removeObjectType`, `runRuleActions`, `revealAreaFor`, `healPeopleInAreaBy`, `healPeople`,
+`damagePeople` and `setPeopleBehaviorInArea` lines, and rules for each seat with what each seat has one
+of ("Rules for each seat"); its step changes the headers alone. The editor writes exactly what the game
+reads.
 
 ## A minimal map
 
@@ -729,7 +730,8 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   `setPeopleFightExperience`, `counterIs`, `chance`, `groupHealthAtMost`, `setCounter`, `addToCounter`,
   `showInfoCounter`, `showInfoCountdown`, `showNotice`, `highlightControl`, `highlightBuilding`,
   `highlightPeople`, `clearHighlights`, `switchOnRandomRules`, `runRuleActions`, `damagePeopleInArea`,
-  `repairBuildings`, `setBuildingHitpoints`, `setVehicleHitpoints`, `spawnFish`, `removeFishInArea`, `playMusic`,
+  `damagePeople`, `healPeopleInAreaBy`, `healPeople`, `setPeopleBehaviorInArea`, `repairBuildings`,
+  `setBuildingHitpoints`, `setVehicleHitpoints`, `spawnFish`, `removeFishInArea`, `playMusic`,
   `replacePeopleWeapon`, `setSeatLootless`, `setDarkness`, `applyEffectInArea`, `applyEffectToPeople`,
   `setPeopleFrostBlows`, `playVideo`, `removeObjectType` and `revealAreaFor` stands for an original
   goal or result (`groupPeopleInArea` for two).
@@ -862,7 +864,9 @@ Fields with a meaning their name does not give:
 | `set*Behavior`, `setStorySign`, `setAreaMarkers` | `active`, `placed` | state after the line; false removes |
 | `setAreaMarkers` | `step`, `style` | every which ring step takes a marker; plain markers or a magic circle |
 | `damageBuildingsInArea` | `except`, `unit` | buildings group the damage spares; `amount` in points or percent ("Rule semantics" 24) |
-| `damagePeopleInArea`, `repairBuildings` | `amount`, `unit` | hit points taken or given, in points or percent |
+| `damagePeopleInArea`, `damagePeople`, `healPeopleInAreaBy`, `healPeople`, `repairBuildings` | `amount`, `unit` | hit points taken or given, in points or percent |
+| `healPeopleInAreaBy`, `healPeople` | `beyondFull` | whether the heal goes past full hit points ("Rule semantics" 24) |
+| `setPeopleBehaviorInArea` | `seconds` | how long the behaviour holds; absent or 0 for good ("Rule semantics" 37) |
 | `setBuildingHitpoints`, `setVehicleHitpoints` | `value`, `unit` | hit points each member is set to, in points or percent of full |
 | `groupHealthAtMost` | `healthPct` | the share of full hit points the group's weakest living member is at most |
 | `equipPeople` | `sharePct` | the chance each member who could take the good gets it ("Rule semantics" 30) |
@@ -999,15 +1003,19 @@ MISSIONS.md's goal and result tables give.
     while the rule was never switched on it shows its whole time. A `showInfoCountdown` line's runs from
     the pass that set it.
 24. **Hit points.** `percent` is of each target's full hit points: a line that takes or gives them
-    (`damageBuildingsInArea`, `damagePeopleInArea`, `repairBuildings`) rounds the share up, so `n` lines
-    of `100 / n` take or give a whole pool; one that sets them (`setBuildingHitpoints`,
-    `setVehicleHitpoints`) rounds it down. `damageBuildingsInArea` floors at 0 and a house at 0 is razed,
-    in either unit. `damagePeopleInArea` wounds as a blow does: a person at 0 dies as a fallen one,
-    counted among his seat's losses and nobody's kills; an invulnerable person and a child take nothing.
-    `repairBuildings` stops at full. A set line leaves each member between 1 and full, so it never
-    destroys; `setPeopleMaxHitpoints` likewise takes no pool below 1. `repairBuildings`, the set lines and
-    `groupHealthAtMost` leave out a building still rising to its first level, whose hit points its build
-    gives; an upgrade site counts.
+    (`damageBuildingsInArea`, `damagePeopleInArea`, `damagePeople`, `healPeopleInAreaBy`, `healPeople`,
+    `repairBuildings`) rounds the share up, so `n` lines of `100 / n` take or give a whole pool; one
+    that sets them (`setBuildingHitpoints`, `setVehicleHitpoints`) rounds it down.
+    `damageBuildingsInArea` floors at 0 and a house at 0 is razed, in either unit. `damagePeopleInArea`
+    and `damagePeople` wound as a blow does: a person at 0 dies as a fallen one, counted among his
+    seat's losses and nobody's kills; an invulnerable person, a child and one aboard a vehicle take
+    nothing. `repairBuildings` stops at full, and so do `healPeopleInAreaBy` and `healPeople` without
+    `beyondFull`; with it they stop at the most a temple's blessing raises a person to, his full hit
+    points and half again. A heal never takes away hit points a person holds past it, and
+    `healPeopleInAreaBy` does not reach one aboard a vehicle. A set line leaves each member between 1
+    and full, so it never destroys; `setPeopleMaxHitpoints` likewise takes no pool below 1.
+    `repairBuildings`, the set lines and `groupHealthAtMost` leave out a building still rising to its
+    first level, whose hit points its build gives; an upgrade site counts.
 25. **`groupHealthAtMost`** holds while some living member of its group has at most `healthPct` percent
     of its full hit points, which is its weakest member having so. An empty or wholly dead group does
     not hold (`groupGone` says that).
@@ -1083,6 +1091,13 @@ MISSIONS.md's goal and result tables give.
     `revealArea` still covers it. Without fog of war ground once seen stays in sight, so there the line
     reveals for good as `revealArea` does; with fog off it does nothing. A save keeps the time left.
     How often the fog refreshes is free to change.
+37. **A timed behaviour.** `setPeopleBehaviorInArea` sets or clears its traits on each living person of
+    its seat, or of every seat, within its area as the line runs, and leaves his group alone; one aboard
+    a vehicle is not reached. With `seconds` above 0, each trait the line changed goes back at the first
+    pass at least that long after it ran (clause 2), to what it was before the first timed line still
+    pending on it: a later timed line on the same trait keeps it until the later one runs out, and any
+    line that sets the trait for good, a `setPeopleBehavior` or `setSeatPeopleBehavior` included, keeps
+    what it wrote. A save keeps what is pending.
 
 ### Computer seats
 

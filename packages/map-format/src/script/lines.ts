@@ -110,6 +110,9 @@ export type HitpointUnit = (typeof HITPOINT_UNITS)[number];
 export const HITPOINT_QUANTITIES: Readonly<Record<string, string>> = {
   damageBuildingsInArea: 'amount',
   damagePeopleInArea: 'amount',
+  healPeopleInAreaBy: 'amount',
+  damagePeople: 'amount',
+  healPeople: 'amount',
   repairBuildings: 'amount',
   setBuildingHitpoints: 'value',
   setVehicleHitpoints: 'value',
@@ -734,6 +737,9 @@ const OWN_AREA = { field: 'area', value: 'area', into: ['point', 'range'] } as c
 const HITPOINT_UNIT = { field: 'unit', value: 'hitpointUnit', into: 'percent' } as const;
 const HITPOINT_AMOUNT = { field: 'amount', value: 'atLeastOne', into: 'amount' } as const;
 const HITPOINT_VALUE = { field: 'value', value: 'count', into: 'amount' } as const;
+/** Whether a heal may raise a person past his full hit points, up to the most a temple's blessing does. */
+const BEYOND_FULL = { field: 'beyondFull', value: 'flag', into: 'beyondFull' } as const;
+const OWN_PEOPLE = { field: 'people', value: 'people', into: 'humanId' } as const;
 /** The bubble a highlight shows beside its control or over its people, or none. */
 const HIGHLIGHT_TEXT = { field: 'text', value: 'textOrNone', into: 'stringId' } as const;
 /** The fields of the goals and results of our own, which no row of the original's tables gives. */
@@ -803,6 +809,17 @@ const OWN_RESULT_FIELDS = {
     { field: 'description', value: 'textOrNone', into: 'detailStringId' },
   ],
   DamageHumansInArea: [OWN_EVERY_SEAT, OWN_AREA, HITPOINT_AMOUNT, HITPOINT_UNIT],
+  HealHumansInAreaBy: [OWN_EVERY_SEAT, OWN_AREA, HITPOINT_AMOUNT, HITPOINT_UNIT, BEYOND_FULL],
+  DamageHumans: [OWN_PEOPLE, HITPOINT_AMOUNT, HITPOINT_UNIT],
+  HealHumans: [OWN_PEOPLE, HITPOINT_AMOUNT, HITPOINT_UNIT, BEYOND_FULL],
+  /** For good at 0 seconds. */
+  SetHumansBehaviourInArea: [
+    OWN_EVERY_SEAT,
+    OWN_AREA,
+    { field: 'behavior', value: 'personTraits', into: 'amount' },
+    { field: 'active', value: 'flag', into: 'flag' },
+    { field: 'seconds', value: 'seconds', into: 'seconds', default: 0 },
+  ],
   ApplyEffectInArea: [
     OWN_EVERY_SEAT,
     OWN_AREA,

@@ -824,6 +824,38 @@ export const rules = {
         everyPoints: plural('使區域 {area} 內的所有人失去 {amount} 點生命值'),
         everyPercent: plural('使區域 {area} 內的所有人失去 {amount}% 的生命值'),
       },
+      healPeopleInAreaBy: {
+        points: plural('使玩家 {seat} 在區域 {area} 內的人恢復 {amount} 點生命值'),
+        percent: plural('使玩家 {seat} 在區域 {area} 內的人恢復 {amount}% 的生命值'),
+        everyPoints: plural('使區域 {area} 內的所有人恢復 {amount} 點生命值'),
+        everyPercent: plural('使區域 {area} 內的所有人恢復 {amount}% 的生命值'),
+        pointsBeyond: plural(
+          '使玩家 {seat} 在區域 {area} 內的人恢復 {amount} 點生命值，可超過上限（最多 150%）',
+        ),
+        percentBeyond: plural(
+          '使玩家 {seat} 在區域 {area} 內的人恢復 {amount}% 的生命值，可超過上限（最多 150%）',
+        ),
+        everyPointsBeyond: plural('使區域 {area} 內的所有人恢復 {amount} 點生命值，可超過上限（最多 150%）'),
+        everyPercentBeyond: plural(
+          '使區域 {area} 內的所有人恢復 {amount}% 的生命值，可超過上限（最多 150%）',
+        ),
+      },
+      damagePeople: {
+        points: plural('使群組 {people}的人失去 {amount} 點生命值'),
+        percent: plural('使群組 {people}的人失去 {amount}% 的生命值'),
+      },
+      healPeople: {
+        points: plural('使群組 {people}的人恢復 {amount} 點生命值'),
+        percent: plural('使群組 {people}的人恢復 {amount}% 的生命值'),
+        pointsBeyond: plural('使群組 {people}的人恢復 {amount} 點生命值，可超過上限（最多 150%）'),
+        percentBeyond: plural('使群組 {people}的人恢復 {amount}% 的生命值，可超過上限（最多 150%）'),
+      },
+      setPeopleBehaviorInArea: {
+        on: '玩家 {seat} 在區域 {area} 內的人獲得行為：{behavior}[，持續 {seconds}]',
+        off: '玩家 {seat} 在區域 {area} 內的人失去行為：{behavior}[，持續 {seconds}]',
+        everyOn: '區域 {area} 內的所有人獲得行為：{behavior}[，持續 {seconds}]',
+        everyOff: '區域 {area} 內的所有人失去行為：{behavior}[，持續 {seconds}]',
+      },
       repairBuildings: {
         points: plural('為群組 {buildings}的建築修復 {amount} 點生命值'),
         percent: plural('為群組 {buildings}的建築修復 {amount}% 的生命值'),
@@ -1258,6 +1290,10 @@ export const rules = {
       results: {
         switchOnRule: '啟用 開始',
         damagePeopleInArea: '傷害 受傷 瘟疫 毒',
+        healPeopleInAreaBy: '治療 生命 祝福 神廟',
+        damagePeople: '傷害 受傷 瘟疫 毒 群組',
+        healPeople: '治療 生命 祝福 群組',
+        setPeopleBehaviorInArea: '行為 減速 無敵 被動 時間 區域',
         applyEffectInArea: '效果 寒霜 凍結 暴風雪 減速',
         applyEffectToPeople: '效果 寒霜 凍結 減速 群組',
         repairBuildings: '修復 修理',
