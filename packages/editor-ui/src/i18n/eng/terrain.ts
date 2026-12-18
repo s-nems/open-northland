@@ -296,7 +296,6 @@ export const terrain = {
     list: 'Weather areas of this map',
     none: 'This map has no weather areas yet.',
     area: '{kind} {density} · {x0}, {y0} to {x1}, {y1}',
-    remove: 'Remove',
     removeLabel: 'Remove the weather area: {area}',
     note: 'The map starts the game with this weather. Areas may overlap. Weather that changes during the game is set by the rule "set the weather in square".',
     dragCancelled: 'Drag cancelled: no area changed.',

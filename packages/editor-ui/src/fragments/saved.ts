@@ -72,6 +72,8 @@ export interface ReadFragment {
   readonly id: string;
   readonly name: string;
   readonly region: Region;
+  /** The seats of the map that carries it, which its units belong to. */
+  readonly seats: FragmentMaker['seats'];
 }
 
 /**
@@ -89,8 +91,14 @@ export async function fragmentOfZip(
   const { map } = validateMap({ copy: 'whole', ...storedMapOf(files.texts), assets: files.assets }, names);
   if (map === null) return null;
   try {
-    const region = fragmentRegion(openMapModel(map), rules);
-    return { id: files.mapId, name: map.meta.title[map.meta.language] ?? '', region };
+    const model = openMapModel(map);
+    const region = fragmentRegion(model, rules);
+    return {
+      id: files.mapId,
+      name: map.meta.title[map.meta.language] ?? '',
+      region,
+      seats: model.main.script.seats,
+    };
   } catch {
     // A map in a language the editor does not know opens in no model.
     return null;

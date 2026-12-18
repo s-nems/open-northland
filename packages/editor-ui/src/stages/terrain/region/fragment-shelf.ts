@@ -5,7 +5,6 @@ import type { Region } from '@open-northland/editor/model';
 import type { GroundRules } from '@open-northland/editor/terrain';
 import { formatMessage } from '@open-northland/i18n';
 import type { MapContentNames, ScriptDocument } from '@open-northland/map-format';
-import { safeFileStem } from '@open-northland/map-import/file-name';
 import { FRAGMENT_FILE_EXTENSION, MAX_MAP_ZIP_BYTES } from '@open-northland/map-import/map-zip';
 import { GLYPH } from '@open-northland/ui/icons';
 import { button, element, setDisabled, setTip, write } from '@open-northland/ui/parts/dom';
@@ -27,7 +26,7 @@ import type {
   StoredFragment,
 } from '../../../fragments/store.js';
 import type { EditorMessages } from '../../../i18n/index.js';
-import { type Delivered, deliverMapFile } from '../../../map-file/deliver.js';
+import { type Delivered, deliverMapFile, fittedFileName } from '../../../map-file/deliver.js';
 import { openNameDialog } from '../../../rule-lines/name-dialog.js';
 import type { GroundSwatch } from '../../../view/ground-swatches.js';
 import { fragmentPixels, pngOf } from './fragment-picture.js';
@@ -263,8 +262,7 @@ export function createFragmentShelf(deps: FragmentShelfDeps): FragmentShelf {
       deps.say(words.unreadable);
       return;
     }
-    const stem = safeFileStem(name);
-    const file = `${stem === '' ? words.unnamed : stem}${FRAGMENT_FILE_EXTENSION}`;
+    const file = fittedFileName(name, words.unnamed, (stem) => `${stem}${FRAGMENT_FILE_EXTENSION}`);
     const delivered = await deliver(Uint8Array.from(zip), file);
     if (delivered.kind === 'failed') deps.say(words.fileFailed);
     else if (delivered.kind === 'saved') deps.say(formatMessage(words.written, { file: delivered.name }));
@@ -287,26 +285,27 @@ export function createFragmentShelf(deps: FragmentShelfDeps): FragmentShelf {
       deps.say(words.notFragment);
       return;
     }
-    const zip = await pickedBytes(file);
-    const read = await fragmentOfZip(zip, deps.rules, deps.names);
-    if (read === null) {
+    const zip = await pickedBytes(file).catch(() => null);
+    const read = zip === null ? null : await fragmentOfZip(zip, deps.rules, deps.names);
+    const stamp = deps.stamp();
+    if (read === null || stamp === null) {
+      deps.say(read === null ? words.notFragment : words.failed);
+      return;
+    }
+    // Stored anew as a carrier of the main map alone, so a whole map's file leaves its films, sub-maps
+    // and script behind.
+    const fragment = savedFragment(read.region, {
+      name: fragmentName(read.name, words.unnamed),
+      stamp,
+      rules: deps.rules,
+      language: deps.language(),
+      seats: read.seats,
+    });
+    if ('refused' in fragment) {
       deps.say(words.notFragment);
       return;
     }
-    const held = await store.list().catch(() => NOTHING_STORED);
-    // A fragment the store holds already, read or not, comes in beside it under an id of its own.
-    const taken = held.unread.includes(read.id) || held.entries.some((entry) => entry.id === read.id);
-    const id = taken ? crypto.randomUUID() : read.id;
-    const { region } = read;
-    const entry: FragmentEntry = {
-      id,
-      name: fragmentName(read.name, words.unnamed),
-      columns: region.columns,
-      rows: region.rows,
-      madeAt: Date.now(),
-      size: zip.byteLength,
-    };
-    await stored({ entry, zip, picture: await pictureOf(region) }, words.loaded);
+    await stored({ ...fragment, picture: await pictureOf(read.region) }, words.loaded);
   }
 
   save.addEventListener('click', saveSelection);

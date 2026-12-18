@@ -18,19 +18,24 @@ const DOWNLOAD_KEPT_MS = 60_000;
  *  which as many bytes always hold. */
 const MAX_FILE_NAME_BYTES = 255;
 
-/** The name a map's file is offered under: the map's name with what no file system takes left out,
- *  and the draft mark the game lists a draft by. */
-export function mapFileName(name: string | null, draft: boolean, words: EditorMessages['mapFile']): string {
-  const named = safeFileStem(name ?? '');
-  const pattern = draft ? words.draftName : words.name;
+/** The file name `named` gives the stem `name`, with what no file system takes left out of the stem,
+ *  `unnamed` for an empty one, and the stem cut until the whole name fits a file system. */
+export function fittedFileName(name: string, unnamed: string, named: (stem: string) => string): string {
+  const stem = safeFileStem(name);
   const encoder = new TextEncoder();
-  const chars = [...(named === '' ? words.unnamed : named)];
-  let offered = formatMessage(pattern, { name: chars.join('') });
+  const chars = [...(stem === '' ? unnamed : stem)];
+  let offered = named(chars.join(''));
   while (encoder.encode(offered).length > MAX_FILE_NAME_BYTES && chars.length > 0) {
     chars.pop();
-    offered = formatMessage(pattern, { name: chars.join('').trimEnd() });
+    offered = named(chars.join('').trimEnd());
   }
   return offered;
+}
+
+/** The name a map's file is offered under: the map's name and the draft mark the game lists a draft by. */
+export function mapFileName(name: string | null, draft: boolean, words: EditorMessages['mapFile']): string {
+  const pattern = draft ? words.draftName : words.name;
+  return fittedFileName(name ?? '', words.unnamed, (stem) => formatMessage(pattern, { name: stem }));
 }
 
 /** Hands `zip` to the author as the file `name`: through the shell's save dialog on desktop, as a

@@ -296,7 +296,6 @@ export const terrain = {
     list: 'Obszary pogody na tej mapie',
     none: 'Ta mapa nie ma jeszcze obszarów pogody.',
     area: '{kind} {density} · {x0}, {y0} do {x1}, {y1}',
-    remove: 'Usuń',
     removeLabel: 'Usuń obszar pogody: {area}',
     note: 'Z tą pogodą mapa zaczyna grę. Obszary mogą na siebie zachodzić. Pogodę, która zmienia się w trakcie gry, ustawia reguła „ustaw pogodę w kwadracie”.',
     dragCancelled: 'Przeciąganie anulowane: żaden obszar się nie zmienił.',

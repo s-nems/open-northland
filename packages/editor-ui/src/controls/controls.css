@@ -212,8 +212,16 @@
 .on-hud .editor-icon-button[aria-disabled="true"] {
   opacity: 0.45;
 }
-.on-hud .editor-icon-button[aria-pressed="true"] {
-  color: var(--text-hi);
+.on-hud .editor-icon-button[aria-busy="true"] {
+  animation: editor-icon-busy 1s ease-in-out infinite alternate;
+}
+@keyframes editor-icon-busy {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
 }
 .on-hud .editor-icon-button .on-glyph {
   width: 16px;

@@ -29,6 +29,19 @@ describe('a saved fragment`s zip', () => {
     const read = await fragmentOfZip(zip, RULES, CONTENT_NAMES);
     expect(read).toMatchObject({ id: ID, name: 'Wyspa', region: { columns: 16, rows: 15 } });
     expect(read?.region.units.length).toBeGreaterThan(0);
+    // A read fragment saves again as a carrier of its own, as a loaded file is stored.
+    if (read === null) throw new Error('the zip reads as no fragment');
+    const again = savedFragment(read.region, {
+      name: read.name,
+      stamp: { id: ID, made: STORED_STAMP, pack: 'a'.repeat(64) },
+      rules: RULES,
+      language: 'pol',
+      seats: read.seats,
+    });
+    if ('refused' in again) throw new Error(again.refused);
+    const reread = await fragmentOfZip(again.zip, RULES, CONTENT_NAMES);
+    expect(reread?.region.vertices).toEqual(read.region.vertices);
+    expect(reread?.region.units.length).toBe(read.region.units.length);
   });
 
   it('takes a new name and keeps the fragment', async () => {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { type EditorMessages, loadEditorMessages } from '../../src/i18n/index.js';
-import { deliverMapFile, mapFileName } from '../../src/map-file/deliver.js';
+import { deliverMapFile, fittedFileName, mapFileName } from '../../src/map-file/deliver.js';
 
 let words: EditorMessages['mapFile'];
 beforeAll(async () => {
@@ -14,6 +14,20 @@ afterEach(() => {
 });
 
 const ZIP = new Uint8Array([0x50, 0x4b, 0x05, 0x06]);
+
+describe('a file name cut to what a file system takes', () => {
+  it('keeps the ending and cuts the stem, by bytes', () => {
+    const MOST_BYTES = 255;
+    const named = (stem: string): string => `${stem}.fragment`;
+    expect(fittedFileName('Wyspa', 'Fragment', named)).toBe('Wyspa.fragment');
+    expect(fittedFileName('???', 'Fragment', named)).toBe('Fragment.fragment');
+    for (const long of ['a'.repeat(300), 'ж'.repeat(200)]) {
+      const fitted = fittedFileName(long, 'Fragment', named);
+      expect(fitted.endsWith('.fragment')).toBe(true);
+      expect(new TextEncoder().encode(fitted).length).toBeLessThanOrEqual(MOST_BYTES);
+    }
+  });
+});
 
 describe('the name a map’s file is offered under', () => {
   it('is the map’s name without what no file system takes, a draft marked as the game lists it', () => {

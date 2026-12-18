@@ -297,7 +297,6 @@ export const terrain = {
     list: 'Aree meteo di questa mappa',
     none: 'Questa mappa non ha ancora aree meteo.',
     area: '{kind} {density} · da {x0}, {y0} a {x1}, {y1}',
-    remove: 'Togli',
     removeLabel: "Togli l'area meteo: {area}",
     note: 'Con questo meteo la mappa inizia la partita. Le aree possono sovrapporsi. Il meteo che cambia durante la partita lo imposta la regola «imposta il meteo nel quadrato».',
     dragCancelled: 'Trascinamento annullato: nessuna area è cambiata.',

@@ -103,10 +103,11 @@ save rules. The root [`AGENTS.md`](../../AGENTS.md) applies. Paths below are rel
   link to it.
 - The list reads records and pictures only; a zip is read when its card is pressed, against the running
   content's names, an older map format lifted. A record this build does not read stays stored and
-  listed as such, its file still written out; a file loaded under an id the store holds takes a new one.
+  listed as such, its file still written out.
 - A card puts its region in the tab's clipboard and starts the paste of „Zaznacz”; nothing else pastes.
 - „Zapisz do pliku” hands out the stored zip as one `.fragment` file (`FRAGMENT_FILE_EXTENSION`);
-  „Wczytaj z pliku” takes that or the `.zip` of any map, whose main map becomes a fragment. The list scrolls within itself, never the tool's panel.
+  „Wczytaj z pliku” takes that or the `.zip` of any map and stores its main map anew as a carrier,
+  without the file's sub-maps, script and assets. The list scrolls within itself, never the tool's panel.
 - „Usuń” removes at once with „Cofnij” in the toast, which puts the very files back.
 
 ## Icon buttons
@@ -115,7 +116,8 @@ An action every row or card of a list repeats, and an author reads at a glance, 
 `iconButton` (`controls/icon-button.ts`) with its name as the tip and the screen reader's label.
 `GLYPH.bin` deletes a stored thing, `GLYPH.close` takes an entry off a form, and the one removing
 icon of a row stands apart at its end (`REMOVING`). A panel's main action, an action whose label says
-a state, and one no glyph reads as, keep their words.
+a state, and one no glyph reads as, keep their words. An icon at work pulses (`aria-busy`) and is
+named by what it does.
 
 ## Editor AI agent
 

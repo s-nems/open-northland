@@ -91,7 +91,7 @@ function action(
 }
 
 /** A card's lesser action as an icon named `label`: a refused one says why in its tip and does
- *  nothing, and one at `work` is named by what it is doing and waits. */
+ *  nothing, and one at `work` is named by what it is doing, pulses and waits. */
 function iconAction(
   glyph: string,
   label: string,
@@ -105,7 +105,9 @@ function iconAction(
   const press = iconButton(glyph, state.work ?? label, state.kind);
   const refusal = state.refusal ?? null;
   if (refusal !== null) setTip(press, refusal);
-  if (refusal !== null || (state.work ?? null) !== null) setDisabled(press, true);
+  const working = (state.work ?? null) !== null;
+  if (working) press.setAttribute('aria-busy', 'true');
+  if (refusal !== null || working) setDisabled(press, true);
   press.addEventListener('click', () => {
     if (!isDisabled(press)) run();
   });

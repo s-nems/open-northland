@@ -4,7 +4,7 @@ import { WEATHER_KINDS, type WeatherKind } from '@open-northland/render/data';
 import { GLYPH } from '@open-northland/ui/icons';
 import { button, element, setAttribute, write } from '@open-northland/ui/parts/dom';
 import { createSegmented } from '@open-northland/ui/parts/segmented';
-import { iconButton } from '../../../controls/icon-button.js';
+import { iconButton, REMOVING } from '../../../controls/icon-button.js';
 import { noteLine } from '../../../controls/note.js';
 import { createSlider } from '../../../controls/slider.js';
 import { controlRow } from '../../../controls/tool-card/rows.js';
@@ -116,7 +116,7 @@ export function createWeatherPanel(
           event.preventDefault();
           events.remove(index);
         });
-        const remove = iconButton(GLYPH.bin, formatMessage(own.removeLabel, { area: text }));
+        const remove = iconButton(GLYPH.bin, formatMessage(own.removeLabel, { area: text }), REMOVING);
         remove.dataset.remove = '';
         remove.addEventListener('click', () => events.remove(index));
         row.append(
