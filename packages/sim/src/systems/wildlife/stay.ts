@@ -5,12 +5,12 @@ import { angryAnimal } from '../conflict/targeting.js';
 import type { SystemContext } from '../context.js';
 import { herdLeaderOf, leadItself } from '../movement/herd-leader.js';
 import { followSpot } from '../movement/herding.js';
+import { insideLeash, leashOf } from '../movement/leash.js';
 import { isTravelling } from '../movement/nav-state.js';
 import { settlerMovementNode, settlerTraversal } from '../movement/traversal.js';
 import { herdParams, settlerIdentity } from '../readviews/index.js';
 import { hexNodeDistance } from '../spatial/metric.js';
 import { animalClipTicks, EAT_ATOMIC, idleClipTicks } from './clips.js';
-import { insideLeash, leashOf } from './leash.js';
 import {
   birthRangeOf,
   goAwayPoint,
@@ -48,8 +48,9 @@ export interface StayPass extends WalkGround {
  * `maximumdistancetostaypoint` plus `maximumdistancetobirthpoint` from its birth point, walks back when
  * farther than `maximumdistancetostaypoint` from its stay point, and otherwise idles. A follower joins its
  * leader when farther than `maximumleaderdistance` from it or when the leader is on a graze leg, and
- * otherwise idles. Under a script's leash the leash takes the place of both ranges, a follower outside it
- * rejoins its leader too, and no walk the decision starts ends outside it.
+ * otherwise idles. Under a script's leash the leash takes the place of both ranges, an animal outside it
+ * walks back before it eats, a follower outside it rejoins its leader too, and no walk the decision starts
+ * ends outside it.
  */
 export function stayDecision(world: World, pass: StayPass, e: Entity): void {
   const { ctx, terrain } = pass;
@@ -71,8 +72,12 @@ export function stayDecision(world: World, pass: StayPass, e: Entity): void {
 
   if (hostileAdult(world, ctx, e)) {
     world.mut(e, WildHabitat).food -= HOSTILE_FOOD_COST;
-  } else if (world.get(e, WildHabitat).fedUntil - ctx.tick < 1 && traversal === 'land') {
-    // Approximation: a swimmer has no grass and never feeds.
+  } else if (
+    world.get(e, WildHabitat).fedUntil - ctx.tick < 1 &&
+    traversal === 'land' &&
+    insideLeash(terrain, leashOf(world, e), here)
+  ) {
+    // Approximation: a swimmer has no grass and never feeds. One outside its leash goes back before it eats.
     eat(world, pass, e, leader, here, herd.leaderDistance, traversal);
     return;
   }
@@ -136,9 +141,8 @@ function eat(
   traversal: Traversal,
 ): void {
   const { ctx, terrain } = pass;
-  const leash = leashOf(world, e);
-  if (!isGrass(terrain, here) || !insideLeash(terrain, leash, here)) {
-    const grass = grassNear(pass, here, range, traversal, leash);
+  if (!isGrass(terrain, here)) {
+    const grass = grassNear(pass, here, range, traversal, leashOf(world, e));
     if (grass !== null) walkTo(world, pass, e, here, grass);
     else if (leader === e) goToNextPoint(world, pass, e, here, traversal);
     else idle(world, pass, e);
@@ -195,9 +199,11 @@ function followerStays(
     traversal,
     (node) => insideLeash(terrain, leash, node),
   );
-  // A leash too tight for the herd leaves the ones it has no room for standing.
-  if (insideLeash(terrain, leash, spot)) walkTo(world, pass, e, here, spot);
-  else idle(world, pass, e);
+  // A leash too tight for the herd leaves a member inside it with no free spot standing where it is, since
+  // a walk onto the leader would only be pushed off again.
+  const noRoom = spot === centre && insideLeash(terrain, leash, here);
+  if (leash !== undefined && (noRoom || !insideLeash(terrain, leash, spot))) idle(world, pass, e);
+  else walkTo(world, pass, e, here, spot);
 }
 
 /**

@@ -6,6 +6,7 @@ import type { System } from '../context.js';
 import { buildingDoorwayNodes, dynamicBlockOverlay } from '../footprint/index.js';
 import { manhattan } from '../spatial/metric.js';
 import { type GrazingFields, grazingFields } from './grazing-fields.js';
+import { insideLeash, type Leash, leashOf } from './leash.js';
 import { nearHeld } from './spacing.js';
 import { settlerTraversal } from './traversal.js';
 
@@ -69,7 +70,8 @@ export const animalWanderSystem: System = (world, ctx) => {
     if (e === undefined) continue;
     // Un-stack before any graze roll: an animal inside another keeper's field steps to the nearest free
     // spot with the leash ignored, since getting off a shared field beats staying strictly inside the
-    // territory. The sidestep draws no rng; the `continue` drops this animal's cadence roll for the tick.
+    // territory; a free spot inside a script's leash goes first. The sidestep draws no rng; the `continue`
+    // drops this animal's cadence roll for the tick.
     const here = fields.nodeOf(e);
     if (fields.keeperAt(here) !== e) {
       blocked ??= dynamicBlockOverlay(world, ctx, terrain);
@@ -83,6 +85,7 @@ export const animalWanderSystem: System = (world, ctx) => {
         doorways,
         here,
         settlerTraversal(world, e),
+        leashOf(world, e),
       );
       if (spot !== null) world.add(e, MoveGoal, { cell: spot });
       continue;
@@ -128,8 +131,8 @@ export const animalWanderSystem: System = (world, ctx) => {
   }
 };
 
-/** The first free {@link UNSTACK_OFFSETS} spot beside a shared field, off every doorway, or null when
- *  the creature is boxed in and retries next tick. */
+/** The first free {@link UNSTACK_OFFSETS} spot beside a shared field, off every doorway, inside `leash`
+ *  when one there is free, or null when the creature is boxed in and retries next tick. */
 function sidestepTarget(
   terrain: TerrainGraph,
   fields: GrazingFields,
@@ -138,8 +141,10 @@ function sidestepTarget(
   doorways: ReadonlySet<NodeId>,
   from: NodeId,
   traversal: Traversal,
+  leash: Leash | undefined,
 ): NodeId | null {
   const at = terrain.coordsOf(from);
+  let outside: NodeId | null = null;
   for (const [dx, dy] of UNSTACK_OFFSETS) {
     if (!terrain.inBounds(at.x + dx, at.y + dy)) continue;
     const node = terrain.nodeAt(at.x + dx, at.y + dy);
@@ -147,8 +152,13 @@ function sidestepTarget(
     if (terrain.componentOf(node) !== terrain.componentOf(from)) continue;
     if (fieldContested(terrain, fields, taken, node)) continue;
     if (blocked.has(node) || doorways.has(node)) continue;
+    if (!insideLeash(terrain, leash, node)) {
+      outside ??= node;
+      continue;
+    }
     taken.add(node);
     return node;
   }
-  return null;
+  if (outside !== null) taken.add(outside);
+  return outside;
 }

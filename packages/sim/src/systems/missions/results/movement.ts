@@ -7,7 +7,7 @@ import { sendUnit } from '../../orders/movement.js';
 import { teleportCrowd } from '../../orders/teleport.js';
 import { dockVehicle } from '../../vehicles/dock.js';
 import { moveVehicle } from '../../vehicles/movement.js';
-import { leashAnimal } from '../../wildlife/leash.js';
+import { leashAnimal } from '../../wildlife/scripted-range.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
 import { missionAnimals, missionHumans, missionVehicles, ownedBy, withinRange } from '../targets.js';

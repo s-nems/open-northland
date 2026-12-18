@@ -15,10 +15,10 @@ import {
 import type { NodeId, TerrainGraph, Traversal } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
 import type { GrazingFields } from '../movement/grazing-fields.js';
+import { insideLeash, type Leash } from '../movement/leash.js';
 import { herdParams, ignoresHousesAnimal } from '../readviews/index.js';
 import { hexNodeDistance } from '../spatial/metric.js';
 import { type BuildingSectors, HABITAT_SECTOR_SIZE } from './building-sectors.js';
-import { insideLeash, type Leash } from './leash.js';
 
 /** Original behavior: a leader's work center creeps over grass only while within 30 map points of it,
  *  and is pulled 30 map points out from the leader toward its birth point otherwise. */

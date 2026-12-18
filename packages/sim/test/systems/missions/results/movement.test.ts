@@ -14,6 +14,7 @@ import {
   Resting,
   setHouseBehaviour,
   WALK_RANGE_NODES,
+  WildHabitat,
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { playerCommand, type Simulation } from '../../../../src/index.js';
@@ -368,7 +369,8 @@ describe('SendAnimals', () => {
   const GRAZING_TICKS = 6000;
   const SAMPLE_TICKS = 25;
 
-  it('walks a wild herd into its circle and keeps every member there as it grazes on', () => {
+  /** A herd placed at {@link POINT}, hungry, then the script that sends it runs. */
+  function sentHerd(owner?: number): { sim: Simulation; herd: Entity[] } {
     const sim = scriptedSim(
       [firingMission([{ opcode: 'SendAnimals', objectId: GROUP, point: PASTURE, range: LEASH }])],
       wildContent(),
@@ -380,11 +382,19 @@ describe('SendAnimals', () => {
       y: POINT.hy,
       count: HERD,
       missionId: GROUP,
+      ...(owner === undefined ? {} : { owner }),
     });
-    runLoadPass(sim);
+    sim.step();
     const herd = [...sim.world.query(MissionObjectId)].filter(
       (e) => sim.world.get(e, MissionObjectId).id === GROUP,
     );
+    for (const e of herd) sim.world.mut(e, WildHabitat).fedUntil = 0;
+    runLoadPass(sim);
+    return { sim, herd };
+  }
+
+  it('walks a hungry wild herd into its circle and keeps every member there as it grazes on', () => {
+    const { sim, herd } = sentHerd();
     expect(herd).toHaveLength(HERD);
     sim.run(SENT_TICKS);
     let farthest = 0;
@@ -393,6 +403,11 @@ describe('SendAnimals', () => {
       sim.run(SAMPLE_TICKS);
     }
     expect(farthest).toBeLessThanOrEqual(LEASH);
+  });
+
+  it('leaves a herd a seat owns where it ranges', () => {
+    const { sim, herd } = sentHerd(OWNER);
+    expect(herd.map((e) => sim.world.get(e, WildHabitat).leash)).toEqual(herd.map(() => undefined));
   });
 });
 

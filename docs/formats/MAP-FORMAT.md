@@ -1194,13 +1194,15 @@ MISSIONS.md's goal and result tables give.
     each seat's own. `unfixCamera` for one seat frees it from a hold of every seat too; a seat's own hold
     that runs out leaves it to the hold of every seat. A viewer of no seat keeps the hold of every seat.
     A save keeps the holds and the time left.
-41. **`sendAnimals`** binds each living wild animal of its group to its area from the line on: the
-    herd walks into the area at once, unless a fight or a flight holds an animal, and from then on no
-    walk its grazing starts ends farther from the area's centre than its range, however far its species
-    roams; nor does the area drift away from buildings as a wild range does. A fight or a flight may
-    carry an animal out, and it walks back after. A young one born in the herd is bound as its leader
-    is, and a later `sendAnimals` binds the group anew. A tame animal is not reached. A range too small
-    for the herd leaves the members it has no room for standing at its edge. A save keeps the binding.
+41. **`sendAnimals`** binds each living wild animal of its group to its area from the line on, a range
+    under 3 counting as 3: the herd walks into the area at once, unless a fight or a flight holds an
+    animal, and from then on no walk its grazing starts ends farther from the area's centre than its
+    range, however far its species roams; nor does the area drift away from buildings as a wild range
+    does. A fight or a flight may carry an animal out, and it walks back before it eats. A young one born
+    in the herd is bound as its leader is, and a later `sendAnimals` binds the group anew. An animal a
+    seat owns is not reached. A member of a herd too large for the area stands where it is once inside
+    when no free spot near its leader is left, and an area with no ground the herd can reach leaves it
+    standing where it is. A save keeps the binding.
 
 ### Computer seats
 
