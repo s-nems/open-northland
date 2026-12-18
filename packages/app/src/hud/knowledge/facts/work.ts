@@ -15,7 +15,12 @@ import {
   JOB_HERBALIST,
   JOB_JOINER,
 } from '@open-northland/content/catalog/jobs';
-import { ROAD_RESISTANCE } from '@open-northland/data';
+import {
+  ROAD_RESISTANCE,
+  TRADE_OFFER_MAX_AMOUNT,
+  TRADE_OFFER_MAX_COUNT,
+  TRADE_OFFER_MAX_OPEN,
+} from '@open-northland/data';
 import {
   CARRIER_WALK_RANGE_NODES,
   components,
@@ -445,6 +450,9 @@ export const WORK_FACTS: Readonly<Record<string, Fact>> = {
   'flag.fisherDiagonal': whole(diagonal(systems.FISH_SHORE_SEARCH_RADIUS)),
   'flag.snap': whole(systems.WORK_FLAG_SNAP_MAX_RADIUS),
   'trade.stops': whole(TRADE_ROUTE_HOUSES),
+  'trade.offerMaxAmount': whole(TRADE_OFFER_MAX_AMOUNT),
+  'trade.offerMaxCount': whole(TRADE_OFFER_MAX_COUNT),
+  'trade.offerMaxOpen': whole(TRADE_OFFER_MAX_OPEN),
   'trade.handsSeconds': oneDecimal((base) => {
     const clip = liftClipTicks(base);
     return clip === undefined ? undefined : seconds(clip);

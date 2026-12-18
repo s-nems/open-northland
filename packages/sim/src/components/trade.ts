@@ -14,6 +14,88 @@ export const TRADE_ROUTE_HOUSES = 2;
  *  ceiling, one whose `keep` holds it leaves nothing behind. */
 export const TRADE_LIMIT_NONE = 0;
 
+/** Which offer a trader's route trades on: a map agreement or a player's posted offer. */
+export interface TradeOfferChoice {
+  readonly source: 'map' | 'player';
+  readonly id: number;
+}
+
+/** One trade offer a player posted at a finished storehouse, in the poster's view: the house gives
+ *  `giveGood` of `giveAmount` and receives `takeGood` of `takeAmount`; `remaining` is null while
+ *  unlimited, else the number of full exchanges left. */
+export interface PlayerTradeOffer {
+  readonly id: number;
+  readonly house: Entity;
+  readonly owner: number;
+  readonly giveGood: number;
+  readonly giveAmount: number;
+  readonly takeGood: number;
+  readonly takeAmount: number;
+  remaining: number | null;
+}
+
+const playerTradeOfferTable = defineWorldSingleton<{
+  nextId: number;
+  offers: PlayerTradeOffer[];
+}>('PlayerTradeOffers', 'economy', () => ({ nextId: 1, offers: [] }));
+
+export function playerTradeOffers(world: World): DeepReadonly<PlayerTradeOffer[]> {
+  return playerTradeOfferTable.read(world).offers;
+}
+
+export function addPlayerTradeOffer(
+  world: World,
+  offer: Omit<PlayerTradeOffer, 'id'>,
+): PlayerTradeOffer | undefined {
+  const table = playerTradeOfferTable.read(world);
+  if (table.offers.length >= 256) return undefined;
+  const id = table.nextId;
+  playerTradeOfferTable.write(world, (live) => {
+    live.offers.push({ ...offer, id });
+    live.nextId = id + 1;
+  });
+  return { ...offer, id };
+}
+
+export function removePlayerTradeOffer(world: World, id: number): boolean {
+  const offers = playerTradeOfferTable.read(world).offers;
+  if (!offers.some((offer) => offer.id === id)) return false;
+  playerTradeOfferTable.write(world, (live) => {
+    live.offers = live.offers.filter((offer) => offer.id !== id);
+  });
+  return true;
+}
+
+export function removePlayerTradeOffers(world: World, ids: readonly number[]): void {
+  if (ids.length === 0) return;
+  const drop = new Set(ids);
+  const offers = playerTradeOfferTable.read(world).offers;
+  if (!offers.some((offer) => drop.has(offer.id))) return;
+  playerTradeOfferTable.write(world, (live) => {
+    live.offers = live.offers.filter((offer) => !drop.has(offer.id));
+  });
+}
+
+/** One completed exchange against player offer `id`: a finite count falls by one and removes the offer
+ *  at zero; an unlimited offer stays. */
+export function consumePlayerTradeOffer(world: World, id: number): void {
+  const offer = playerTradeOfferTable.read(world).offers.find((entry) => entry.id === id);
+  if (offer === undefined) return;
+  if (offer.remaining === null) return;
+  if (offer.remaining <= 1) {
+    removePlayerTradeOffer(world, id);
+    return;
+  }
+  playerTradeOfferTable.write(world, (live) => {
+    const found = live.offers.find((entry) => entry.id === id);
+    if (found !== undefined && found.remaining !== null) found.remaining -= 1;
+  });
+}
+
+export function sameTradeOfferChoice(a: TradeOfferChoice | null, b: TradeOfferChoice | null): boolean {
+  return a === b || (a !== null && b !== null && a.source === b.source && a.id === b.id);
+}
+
 /** One good the player marked for import into a stop, with its two per-good limits in units. */
 export interface TradeImportMark {
   readonly good: number;
@@ -71,8 +153,8 @@ export const TradeRoute = defineComponent<{
   stops: TradeStop[];
   /** Index into `stops` of the house the trader serves now, or -1 before the first stop. */
   current: number;
-  /** Index into the agreement table, or -1 while none is chosen. */
-  agreement: number;
+  /** The offer the route trades on at its foreign stop, or null while none is chosen. */
+  offer: TradeOfferChoice | null;
   given: number;
   received: number;
   /** The player's limits on the agreement, in units: the give good the home stop keeps back, and the
@@ -94,7 +176,7 @@ function ensureTradeRoute(world: World, e: Entity): void {
   world.add(e, TradeRoute, {
     stops: [],
     current: -1,
-    agreement: -1,
+    offer: null,
     given: 0,
     received: 0,
     giveKeep: TRADE_LIMIT_NONE,
@@ -124,7 +206,7 @@ export function addTradeStop(world: World, e: Entity, house: Entity): boolean {
   const dropped = live.stops.find((s) => s.slot === slot);
   if (dropped !== undefined) {
     live.stops = live.stops.filter((s) => s !== dropped);
-    if (isForeignHouse(world, e, dropped.house)) live.agreement = -1;
+    if (isForeignHouse(world, e, dropped.house)) live.offer = null;
   }
   live.stops.push({ slot, house, imports: [], settlement: false });
   live.stops.sort((a, b) => a.slot - b.slot);
@@ -152,7 +234,7 @@ export function dropFallenTradeStops(world: World, e: Entity): void {
   live.current = -1;
   live.given = 0;
   live.received = 0;
-  if (foreignStopOf(world, e, live) === undefined) live.agreement = -1;
+  if (foreignStopOf(world, e, live) === undefined) live.offer = null;
 }
 
 /** Remove `house` from the route; the stop index rewinds so the next plan starts from the first stop. */
@@ -163,7 +245,7 @@ export function removeTradeStop(world: World, e: Entity, house: Entity): boolean
   live.stops = live.stops.filter((s) => s.house !== house);
   for (const stop of live.stops) stop.imports = [];
   live.current = -1;
-  if (foreignStopOf(world, e, live) === undefined) live.agreement = -1;
+  if (foreignStopOf(world, e, live) === undefined) live.offer = null;
   live.given = 0;
   live.received = 0;
   return true;
@@ -228,19 +310,19 @@ export function clearTradeImports(world: World, e: Entity): void {
   for (const stop of live.stops) stop.imports = [];
 }
 
-/** Another agreement trades other goods, so the limits set on the previous one start over. */
-export function setTradeAgreement(world: World, e: Entity, agreement: number): void {
+/** Another offer trades other goods, so the limits set on the previous one start over. */
+export function setTradeOffer(world: World, e: Entity, offer: TradeOfferChoice | null): void {
   const route = world.tryGet(e, TradeRoute);
-  if (route === undefined || route.agreement === agreement) return;
+  if (route === undefined || sameTradeOfferChoice(route.offer, offer)) return;
   const live = world.mut(e, TradeRoute);
-  live.agreement = agreement;
+  live.offer = offer === null ? null : { source: offer.source, id: offer.id };
   live.given = 0;
   live.received = 0;
   live.giveKeep = TRADE_LIMIT_NONE;
   live.takeUpTo = TRADE_LIMIT_NONE;
 }
 
-/** Set the agreement's two limits; refused on a route with no agreement chosen or for a limit that is no
+/** Set the chosen offer's two limits; refused on a route with no offer or for a limit that is no
  *  non-negative whole number of units. */
 export function setTradeAgreementLimits(
   world: World,
@@ -249,7 +331,7 @@ export function setTradeAgreementLimits(
   takeUpTo: number,
 ): boolean {
   const route = world.tryGet(e, TradeRoute);
-  if (route === undefined || route.agreement < 0 || !isUnitCount(giveKeep) || !isUnitCount(takeUpTo)) {
+  if (route === undefined || route.offer === null || !isUnitCount(giveKeep) || !isUnitCount(takeUpTo)) {
     return false;
   }
   if (route.giveKeep === giveKeep && route.takeUpTo === takeUpTo) return true;

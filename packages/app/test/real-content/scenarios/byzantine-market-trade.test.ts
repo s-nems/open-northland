@@ -106,7 +106,11 @@ describe.runIf(hasRealIr())('trade at a Byzantine market', () => {
     sim.enqueue(playerCommand(PLAYER, { kind: 'attachTradeHouse', entity: trader, house: home }));
     sim.enqueue(playerCommand(PLAYER, { kind: 'attachTradeHouse', entity: trader, house: market }));
     sim.enqueue(
-      playerCommand(PLAYER, { kind: 'setTradeAgreement', entity: trader, agreement: HONEY_FOR_COIN }),
+      playerCommand(PLAYER, {
+        kind: 'setTradeOffer',
+        entity: trader,
+        offer: { source: 'map', id: HONEY_FOR_COIN },
+      }),
     );
 
     const traded = (): number => components.goodsTradedWith(sim.world, PLAYER, BYZANTINES);

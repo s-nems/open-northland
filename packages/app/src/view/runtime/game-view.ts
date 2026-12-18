@@ -43,6 +43,7 @@ import type {
 import { fogTileVisible, gpuAdapterName, hudPeopleOf, projectNode } from '@open-northland/render';
 import {
   type Entity,
+  entityById,
   type Paper,
   type PlayerCommand,
   type SaveGame,
@@ -64,8 +65,10 @@ import {
 import type { MissionBriefSource } from '@open-northland/world/game/map/mission-brief';
 import type { ObserverSeatEntry } from '@open-northland/world/game/match/observer-seats';
 import { numberedSeat } from '@open-northland/world/game/match/seat-names';
+import { buildingTitle } from '@open-northland/world/game/names';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import {
+  buildingTypeOf,
   customRulesIn,
   papersRuleEnabled,
   personJobResolver,
@@ -695,6 +698,11 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       tribeOf: seatTribeOf,
       goodLabelOf: (goodType) => goodLabelByType.get(goodType),
       goodIdOf: (goodType) => goodIdByType.get(goodType),
+      houseLabelOf: (house) => {
+        const e = entityById(host.snapshot(), house);
+        const type = e === undefined ? undefined : buildingTypeOf(e);
+        return type === undefined ? undefined : buildingTitle(host.content, type);
+      },
       mapText,
     });
     // The unit controls mount after the panel and the minimap, so a note's Select and a minimap order

@@ -45,6 +45,7 @@ import { createPalisadePanel } from '../../../hud/dom/palisade-panel.js';
 import type { ClientRect } from '../../../hud/dom/portrait-hole.js';
 import { createSettlerPanel } from '../../../hud/dom/settler-panel/view.js';
 import { createSignpostPanel } from '../../../hud/dom/signpost-panel.js';
+import { createTradeOfferWindow, type TradeOfferWindow } from '../../../hud/dom/trade-offer-window/window.js';
 import { createTradeWindow, type HousePortrait } from '../../../hud/dom/trade-window/window.js';
 import { createVehiclePanel } from '../../../hud/dom/vehicle-panel/view.js';
 import { LiveFigures } from '../../../hud/figures/live-figures.js';
@@ -348,6 +349,7 @@ export async function createUnitChrome(
       );
     },
   });
+  let tradeOfferWindow: TradeOfferWindow | null = null;
   const buildingPanel = createBuildingPanel({
     plane: opts.domHud.plane,
     icons,
@@ -368,11 +370,23 @@ export async function createUnitChrome(
     windows: {
       residentsFor: (jobType) => opts.domHud.centralWindows?.residentsFor(jobType),
       knowledge: (typeId) => opts.domHud.centralWindows?.knowledge(typeId),
+      tradeOffer: (house) => tradeOfferWindow?.open(house),
     },
     keyLabel,
     buildingPeers: (building) => buildingPeers(opts.snapshot(), building),
   });
   const order = ownedOrder(opts.snapshot, opts.viewer, callbacks.orderCue);
+  tradeOfferWindow = createTradeOfferWindow({
+    plane: opts.domHud.plane,
+    icons,
+    tooltip: panelChip,
+    actions: settlerActions,
+    model: () => buildingPanel.shownModel(),
+    ...(opts.domHud.centralWindows !== undefined ? { centralWindows: opts.domHud.centralWindows } : {}),
+    onOpen: () => {
+      if (tradeWindow.isOpen()) tradeWindow.dismiss();
+    },
+  });
   const palisadePanel = createPalisadePanel({
     plane: opts.domHud.plane,
     tooltip: panelChip,
@@ -522,6 +536,7 @@ export async function createUnitChrome(
       settlerPanel.update(model);
       vehiclePanel.update(model);
       buildingPanel.update(model);
+      tradeOfferWindow?.update(model.kind === 'building' ? model : null);
       groupPanel.update(model);
       palisadePanel.update(model);
       signpostPanel.update(model);
@@ -593,21 +608,27 @@ export async function createUnitChrome(
         groupPanel.claims(x, y) ||
         palisadePanel.claims(x, y) ||
         signpostPanel.claims(x, y) ||
-        tradeWindow.claims(x, y),
+        tradeWindow.claims(x, y) ||
+        (tradeOfferWindow?.claims(x, y) ?? false),
     ),
     upgradeBuilding: () => buildingPanel.upgrade(),
     prioritizeSite: () => buildingPanel.prioritize(),
     buildingAlarm: () => buildingPanel.alarm(),
     closeWindow: () => {
+      if (tradeOfferWindow?.isOpen() === true) {
+        tradeOfferWindow.dismiss();
+        return true;
+      }
       if (tradeWindow.isOpen()) {
         tradeWindow.dismiss();
         return true;
       }
       return vehiclePanel.closePicker();
     },
-    windowOpen: () => tradeWindow.isOpen(),
+    windowOpen: () => tradeWindow.isOpen() || tradeOfferWindow?.isOpen() === true,
     refreshWindows: () => {
       tradeWindow.refresh();
+      tradeOfferWindow?.refresh();
       settlerPanel.refresh();
       vehiclePanel.refresh();
       palisadePanel.refreshTip();
@@ -646,11 +667,13 @@ export async function createUnitChrome(
       groupPanel.invalidate();
       signpostPanel.invalidate();
       tradeWindow.invalidate();
+      tradeOfferWindow?.invalidate();
       return mounts.replace(uiscale);
     },
     dispose: () => {
       mounts.dispose();
       tradeWindow.dispose();
+      tradeOfferWindow?.dispose();
       settlerPanel.dispose();
       vehiclePanel.dispose();
       buildingPanel.dispose();

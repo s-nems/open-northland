@@ -36,10 +36,21 @@ export function createSeatDiplomacy(deps: {
   readonly tribeOf: (player: number) => number;
   readonly goodLabelOf: (goodType: number) => string | undefined;
   readonly goodIdOf: (goodType: number) => string | undefined;
+  readonly houseLabelOf?: (house: number) => string | undefined;
   readonly mapText: (stringId: number) => string | undefined;
 }): SeatDiplomacy {
-  const { view, seat, relationFlags, seatNameOf, playerColourOf, tribeOf, goodLabelOf, goodIdOf, mapText } =
-    deps;
+  const {
+    view,
+    seat,
+    relationFlags,
+    seatNameOf,
+    playerColourOf,
+    tribeOf,
+    goodLabelOf,
+    goodIdOf,
+    houseLabelOf,
+    mapText,
+  } = deps;
   const roster = {
     rosterPlayers: deps.rosterPlayers ?? [],
     tribeOf,
@@ -55,6 +66,7 @@ export function createSeatDiplomacy(deps: {
         ...seen(),
         goodLabelOf,
         goodIdOf,
+        ...(houseLabelOf !== undefined ? { houseLabelOf } : {}),
         mapText,
         canPay: canCommand,
         canDeclare: canCommand,

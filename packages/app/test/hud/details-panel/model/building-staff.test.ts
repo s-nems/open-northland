@@ -520,6 +520,7 @@ describe('building orders', () => {
       name: 'Dom',
       construction: null,
       templeFire: null,
+      tradeOfferPostable: false,
     });
     expect(refused.map((view) => view.order)).toEqual(['workers', 'knowledge', 'demolish', 'upgrade']);
     expect(refused[0]).toMatchObject({ enabled: false, tooltip: copy.hireNone });
@@ -530,8 +531,32 @@ describe('building orders', () => {
         name: 'Dom',
         construction: null,
         templeFire: null,
+        tradeOfferPostable: false,
       })[3]?.order,
     ).toBe('cancelUpgrade');
+  });
+
+  it('adds the trade offer tile to an own finished storehouse before Demolish', () => {
+    const views = orderViews({
+      orders: orders({}),
+      name: 'Młyn',
+      construction: null,
+      templeFire: null,
+      tradeOfferPostable: true,
+    });
+    expect(views.map((view) => view.order)).toEqual([
+      'workers',
+      'knowledge',
+      'tradeOffer',
+      'demolish',
+      'upgrade',
+    ]);
+    expect(views[2]).toMatchObject({
+      label: copy.orders.tradeOffer,
+      tooltip: copy.offerNew,
+      enabled: true,
+      danger: false,
+    });
   });
 
   it("turns the presses into the building's commands, asks before a demolition, refuses another seat's house", async () => {

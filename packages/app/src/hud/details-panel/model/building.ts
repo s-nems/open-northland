@@ -159,10 +159,18 @@ export interface BuildingOrdersModel {
  *  its inputs over its products, anything else one list. */
 export type StockLayout = 'tabs' | 'split' | 'list';
 
-/** An agreement this house offers a visiting trader: the trader gives one side and takes the other. */
+/** An offer this house lists for a visiting trader: a map agreement or a player's posted offer. In the
+ *  owner's panel a posted offer shows the owner's sides, reversed from the visitor's view. */
 export interface BuildingOfferModel {
+  readonly source: 'map' | 'player';
+  readonly id: number;
+  readonly house: number;
+  readonly owner: number;
+  /** Full exchanges left; null for an unlimited offer or a map agreement. */
+  readonly remaining: number | null;
   readonly give: TradeOfferSide;
   readonly take: TradeOfferSide;
+  readonly canWithdraw: boolean;
 }
 
 /** The selected building's panel. A null or empty section is not shown; another seat's house shows its name,
@@ -203,6 +211,8 @@ export interface BuildingPanelModel {
   /** An own finished storehouse's allies, each open or closed; null with nobody to share it with. */
   readonly sharing: StoreSharingModel | null;
   readonly offers: readonly BuildingOfferModel[];
+  /** The house may receive a new posted offer: own finished storehouse, not upgrading. */
+  readonly tradeOfferPostable: boolean;
 }
 
 /** The allies an own storehouse may be opened to. */
@@ -739,9 +749,28 @@ export function buildingPanelModel(
       foreign || def === undefined || !finished ? null : storageMinimum(ctx, snapshot, def, ent),
     storePriority: foreign || def === undefined || !finished ? null : storePriority(ctx, def, ent),
     sharing: foreign || def === undefined || !finished ? null : storeSharing(ctx, def, ent),
-    offers: (ctx.tradeOffersAt?.(ent.id) ?? []).map((offer) => ({
-      give: offerSide(ctx, offer.giveAmount, offer.giveGood),
-      take: offerSide(ctx, offer.takeAmount, offer.takeGood),
-    })),
+    offers: (ctx.tradeOffersAt?.(ent.id) ?? []).map((offer) => {
+      const poster = !foreign && offer.source === 'player';
+      return {
+        source: offer.source,
+        id: offer.id,
+        house: offer.house,
+        owner: offer.owner,
+        remaining: offer.remaining,
+        give: offerSide(
+          ctx,
+          poster ? offer.takeAmount : offer.giveAmount,
+          poster ? offer.takeGood : offer.giveGood,
+        ),
+        take: offerSide(
+          ctx,
+          poster ? offer.giveAmount : offer.takeAmount,
+          poster ? offer.giveGood : offer.takeGood,
+        ),
+        canWithdraw: !foreign && offer.source === 'player',
+      };
+    }),
+    tradeOfferPostable:
+      !foreign && finished && ent.components.Upgrading === undefined && def?.kind === 'storage',
   };
 }

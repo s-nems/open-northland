@@ -167,6 +167,18 @@ export function warmBuildingModel(goodIds: readonly string[]): BuildingPanelMode
     },
     storePriority: { building: -1, goods: [0], control: true },
     sharing: { building: -1, player: 0, partners: [{ player: 1, name: '', colour: '', shared: true }] },
-    offers: [{ give: side(0), take: side(1) }],
+    tradeOfferPostable: true,
+    offers: [
+      {
+        source: 'player',
+        id: 0,
+        house: -1,
+        owner: 0,
+        remaining: 3,
+        give: side(0),
+        take: side(1),
+        canWithdraw: true,
+      },
+    ],
   };
 }

@@ -517,7 +517,9 @@ describe('a settlement stop before a foreign trip', () => {
       takeAmount: 2,
     });
     route(sim, trader, anchor, post);
-    sim.enqueue(playerCommand(HUMAN, { kind: 'setTradeAgreement', entity: trader, agreement: 0 }));
+    sim.enqueue(
+      playerCommand(HUMAN, { kind: 'setTradeOffer', entity: trader, offer: { source: 'map', id: 0 } }),
+    );
     return { sim, anchor, neighbour, post, trader };
   }
 
@@ -563,12 +565,12 @@ describe('a settlement stop before a foreign trip', () => {
   it('drops the limits with the agreement, and takes none without one', () => {
     const { sim, trader } = tradingWorld([], []);
     limits(sim, trader, WOOD_KEPT, PLANKS_WANTED);
-    sim.enqueue(playerCommand(HUMAN, { kind: 'setTradeAgreement', entity: trader, agreement: -1 }));
+    sim.enqueue(playerCommand(HUMAN, { kind: 'setTradeOffer', entity: trader, offer: null }));
     limits(sim, trader, WOOD_KEPT, PLANKS_WANTED);
     sim.step();
 
     expect(sim.world.get(trader, TradeRoute)).toMatchObject({
-      agreement: -1,
+      offer: null,
       giveKeep: TRADE_LIMIT_NONE,
       takeUpTo: TRADE_LIMIT_NONE,
     });
