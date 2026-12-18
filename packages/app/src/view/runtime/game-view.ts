@@ -154,6 +154,7 @@ import { type RulesReadoutSource, rulesReadout } from '../../hud/match-rules/mod
 import { type MinimapHandle, mountMinimap } from '../../hud/minimap/index.js';
 import type { NetPanelSource } from '../../hud/network/model.js';
 import { snapshotBuildings } from '../../hud/statistics/buildings.js';
+import { snapshotPeople } from '../../hud/statistics/seat-people.js';
 import { seatArmy, seatStandings } from '../../hud/summary/standings.js';
 import { type MetSeat, NOTICE_GALLERY_DEBUG_FLAG } from '../../hud/tool-panel/messages/index.js';
 import { soundShownNote } from '../../hud/tool-panel/messages/sounds.js';
@@ -967,6 +968,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           () => unitSelection?.panelModelContext,
           answers.versions.unitPanel,
         ),
+        people: snapshotPeople(() => host.snapshot(), host.content),
       },
       diplomacy: {
         rows: diplomacyRows,

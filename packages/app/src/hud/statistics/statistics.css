@@ -82,3 +82,7 @@
 .on-hud .on-stats-range {
   align-self: flex-end;
 }
+.on-hud .on-stats-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}

@@ -196,11 +196,6 @@
   color: var(--paper-error);
   font-weight: 700;
 }
-.on-hud .on-stats-icon {
-  display: inline-flex;
-  flex-shrink: 0;
-}
-
 /* A producing building, or a type's group of them: name left, one short state right. */
 .on-hud .on-stats-bld {
   display: flex;

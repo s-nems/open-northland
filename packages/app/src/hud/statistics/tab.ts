@@ -1,8 +1,9 @@
 import type { UiCue } from '@open-northland/audio';
 import type { ContentSet } from '@open-northland/data';
 import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
-import type { LiveBuilding } from './buildings.js';
+import type { BuildingStaffing, LiveBuilding } from './buildings.js';
 import type { SeatStatistics, StatisticsRange } from './reads.js';
+import type { SeatPerson } from './seat-people.js';
 
 /** The window's sections in tab order; keys 1 to 4 pick them. */
 export const STATISTICS_TABS = ['economy', 'people', 'military', 'dead'] as const;
@@ -24,6 +25,7 @@ export interface StatisticsNaming {
 export interface SeatBuildings {
   states(types: readonly number[]): readonly LiveBuilding[];
   counts(types: readonly number[]): ReadonlyMap<number, number>;
+  staffing(types: readonly number[]): readonly BuildingStaffing[];
   version(): number;
 }
 
@@ -36,6 +38,11 @@ export interface StatisticsTabDeps {
   readonly tick: () => number;
   /** The shown seat's people in a job, off the tick's HUD model. */
   readonly peopleIn: (jobType: number) => number;
+  /** The shown seat's people, read afresh on every call: one walk over them, so a tab asks only while it
+   *  shows them. None while the window may not show that seat. */
+  readonly people: () => readonly SeatPerson[];
+  /** Show another tab, such as the dead from a count of them. */
+  readonly showTab: (id: StatisticsTabId) => void;
   /** Pick the range every tab shows; the window reads again and updates the tabs. */
   readonly pickRange: (range: StatisticsRange) => void;
   /** Lay the window out again after a change only the tab knows, such as a good panel opening. */

@@ -101,10 +101,13 @@ function mount(): StatisticsTab {
           ? [{ id: BAKERY_ID, type: bakery.typeId, state: bakeryState, status: 'No workers' }]
           : [],
       counts: (types) => new Map(types.map((type) => [type, 1])),
+      staffing: () => [],
       version: () => answersVersion,
     },
     tick: () => 3 * MINUTE + 1,
     peopleIn: () => 0,
+    people: () => [],
+    showTab: () => undefined,
     pickRange: () => undefined,
     relayout: () => undefined,
     select: (ids, show) => selections.push([ids, show]),

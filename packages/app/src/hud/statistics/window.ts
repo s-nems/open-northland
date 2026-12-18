@@ -21,6 +21,7 @@ import {
   samplesTaken,
   shownRange,
 } from './reads.js';
+import type { SeatPerson, StatisticsPeople } from './seat-people.js';
 import {
   type SeatBuildings,
   STATISTICS_TABS,
@@ -33,7 +34,7 @@ import {
 import { createDeadTab } from './tabs/dead.js';
 import { createEconomyTab } from './tabs/economy/tab.js';
 import { createMilitaryTab } from './tabs/military.js';
-import { createPeopleTab } from './tabs/people.js';
+import { createPeopleTab } from './tabs/people/tab.js';
 import './statistics.css';
 
 /** Design px: the window's width, the wide layout's (a 622 px list, a 12 px gap and a 300 px panel)
@@ -67,6 +68,8 @@ export interface StatisticsSeam {
   readonly onSelect: (ids: readonly number[], show: boolean) => void;
   /** Any seat's buildings; the window asks only for the seat it may show. */
   readonly buildings: StatisticsBuildings;
+  /** Any seat's people; the window asks only for the seat it may show. */
+  readonly people: StatisticsPeople;
 }
 
 export interface StatisticsWindowDeps {
@@ -176,6 +179,7 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
     return seat !== undefined && maySeeStatistics(seam.viewer(), seat) ? seat : null;
   };
   const NO_COUNTS: ReadonlyMap<number, number> = new Map();
+  const NO_PEOPLE: readonly SeatPerson[] = [];
   const buildings: SeatBuildings = {
     states: (types) => {
       const seat = shownSeat();
@@ -184,6 +188,10 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
     counts: (types) => {
       const seat = shownSeat();
       return seat === null ? NO_COUNTS : seam.buildings.counts(seat, types);
+    },
+    staffing: (types) => {
+      const seat = shownSeat();
+      return seat === null ? [] : seam.buildings.staffing(seat, types);
     },
     version: () => seam.buildings.version(),
   };
@@ -197,6 +205,14 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
       if (headerModel === null || shownSeat() === null) return 0;
       return headerModel.jobs.reduce((sum, job) => (job.jobType === jobType ? sum + job.count : sum), 0);
     },
+    people: (): readonly SeatPerson[] => {
+      const seat = shownSeat();
+      return seat === null ? NO_PEOPLE : seam.people.people(seat);
+    },
+    showTab: (id: StatisticsTabId) => {
+      deps.cue('confirm');
+      showTab(id);
+    },
     pickRange: (next: StatisticsRange) => {
       deps.cue('confirm');
       range = next;
@@ -206,7 +222,7 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
     },
     select: (ids: readonly number[], show: boolean) => {
       if (show) window.close();
-      seam.onSelect(ids, show);
+      seam.onSelect(show ? ids : [...new Set([...seam.selection(), ...ids])], show);
     },
     cue: deps.cue,
   };

@@ -1,0 +1,153 @@
+/* The people section (tab.ts): the population chart with its range, one line of births, deaths and the
+   homeless, then the trades and the people's equipment in one scrolling column under it. */
+.on-hud .on-stats-people > [hidden],
+.on-hud .on-stats-people__lower > [hidden] {
+  display: none;
+}
+.on-hud .on-stats-people__head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.on-hud .on-stats-people__title {
+  margin: 0;
+  color: var(--ink-muted);
+  font: 700 var(--table-head) / 1.2 var(--font-caps);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.on-hud .on-stats-people__title:lang(zh) {
+  font-size: max(12px, var(--table-head));
+  letter-spacing: 0;
+  line-height: 1.45;
+}
+.on-hud .on-stats-people__chart {
+  flex-shrink: 0;
+}
+.on-hud .on-stats-people__chart .on-chart__plot {
+  width: 100%;
+}
+.on-hud .on-stats-people__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  align-items: baseline;
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+}
+.on-hud .on-stats-people__figure {
+  display: inline-flex;
+  gap: 5px;
+  align-items: baseline;
+  padding: 1px 4px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.on-hud .on-stats-people__label {
+  color: var(--ink-muted);
+}
+.on-hud button.on-stats-people__figure {
+  cursor: var(--cursor-pointer, pointer);
+}
+.on-hud button.on-stats-people__figure .on-stats-people__label {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.on-hud button.on-stats-people__figure:hover {
+  background: color-mix(in srgb, var(--parchment) 70%, transparent);
+}
+.on-hud .on-stats-people__figure b {
+  font-feature-settings: var(--numeric-features);
+}
+
+/* The trades and the equipment scroll together; each table's head sticks while it is in view. */
+.on-hud .on-stats-people__lower {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.on-hud .on-stats-people__lower > .on-grid {
+  flex-shrink: 0;
+  overflow: visible;
+  scrollbar-gutter: auto;
+}
+.on-hud .on-stats-people__gear-title {
+  margin-top: 4px;
+}
+
+/* A trade's posts: the filled share as a bar on the parchment, the count beside it. */
+.on-hud .on-stats-posts__bar {
+  position: relative;
+  flex: 1;
+  height: 8px;
+  min-width: 40px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--parchment-lo) 55%, transparent);
+}
+.on-hud .on-stats-posts__bar::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--fill, 0%);
+  background: color-mix(in srgb, var(--ink) 62%, transparent);
+}
+.on-hud .on-stats-posts__bar[hidden] {
+  display: none;
+}
+.on-hud .on-stats-posts__figure {
+  min-width: 56px;
+  text-align: right;
+  font-feature-settings: var(--numeric-features);
+}
+.on-hud .on-stats-vacant {
+  color: var(--paper-warn);
+  font-weight: 700;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.on-hud .on-stats-vacant:hover {
+  color: var(--ink);
+}
+.on-hud .on-stats-vacant__glyph {
+  display: inline-flex;
+  line-height: 0;
+}
+.on-hud .on-stats-vacant__glyph[hidden] {
+  display: none;
+}
+.on-hud .on-stats-vacant__glyph .on-glyph {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.2;
+}
+
+/* The equipment: a slot's goods as icons, the lacking count pressable, the holders' select chip. */
+.on-hud .on-stats-lacks {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.on-hud .on-stats-lacks:hover {
+  color: var(--paper-warn);
+}
+.on-hud .on-stats-gear__select {
+  width: 20px;
+  height: 20px;
+}
+.on-hud .on-stats-gear__select .on-glyph {
+  width: 11px;
+  height: 11px;
+}
+.on-hud .on-stats-gear__select[hidden] {
+  display: none;
+}

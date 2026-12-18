@@ -1,4 +1,5 @@
 import type { WorldSnapshot } from '@open-northland/sim';
+import { isFinishedBuilding, settlerJobType, staffOf } from '@open-northland/world/game/snapshot/index';
 import {
   type BuildingStatusRead,
   buildingStatusRead,
@@ -27,12 +28,22 @@ export interface LiveBuilding {
   readonly status: string;
 }
 
+/** A finished building and the trades of the people it employs, one entry each; null for a person
+ *  without one. */
+export interface BuildingStaffing {
+  readonly id: number;
+  readonly type: number;
+  readonly staff: readonly (number | null)[];
+}
+
 /** The viewed seat's buildings, read off the snapshot indexes, only for the types asked about. */
 export interface StatisticsBuildings {
   /** `seat`'s buildings of `types`, ascending by id within a type, with their states. */
   states(seat: number, types: readonly number[]): readonly LiveBuilding[];
   /** How many buildings of each of `types` `seat` has, sites included. */
   counts(seat: number, types: readonly number[]): ReadonlyMap<number, number>;
+  /** `seat`'s finished buildings of `types`, ascending by id within a type, with their staff's trades. */
+  staffing(seat: number, types: readonly number[]): readonly BuildingStaffing[];
   /** Moves when an answer a state reads lands, such as a worker's diagnosis asked by the last read. */
   version(): number;
 }
@@ -80,6 +91,18 @@ export function snapshotBuildings(
     counts(seat, types) {
       const shot = snapshot();
       return new Map(types.map((type) => [type, ownedBuildingsOfType(shot, seat, type).length]));
+    },
+    staffing(seat, types) {
+      const shot = snapshot();
+      return types.flatMap((type) =>
+        ownedBuildingsOfType(shot, seat, type)
+          .filter(isFinishedBuilding)
+          .map((ent) => ({
+            id: ent.id,
+            type,
+            staff: staffOf(shot, ent.id).map((worker) => settlerJobType(worker) ?? null),
+          })),
+      );
     },
     version: answersVersion,
   };
