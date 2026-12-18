@@ -289,7 +289,7 @@ export function tradePanelModel(
   const stops: TradeStopModel[] = view.stops.map((stop, index) => ({
     slot: stop.slot,
     house: stop.house,
-    label: houseLabel(ctx, snapshot, stop.house, stop.foreign),
+    label: houseLabel(ctx, snapshot, stop.house, stop.foreign || stop.lent),
     foreign: stop.foreign,
     heading: index === view.current,
     settlement: stop.settlement,

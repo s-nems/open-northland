@@ -546,7 +546,7 @@ export const ECONOMY: ArticleGroup = {
           h: 'Sharing with allies',
         },
         {
-          p: "In a warehouse's panel you can open it to a player you are friendly with both ways: [[article:diplomacy|Diplomacy]]. Their people then take goods from it and bring goods to it as to a warehouse of their own. The goods stay yours, and your storage minimum and the warehouse's capacity still hold. Sharing ends when either of you stops being friendly, and does not come back by itself. Headquarters cannot be shared, and a computer player is never offered.",
+          p: "In a warehouse's panel you can open it to a player you are friendly with both ways: [[article:diplomacy|Diplomacy]]. Their people then take goods from it and bring goods to it as to a warehouse of their own, and their Merchant can put it on a route like one of their own. The goods stay yours, and your storage minimum and the warehouse's capacity still hold. Sharing ends when either of you stops being friendly, and does not come back by itself. Headquarters cannot be shared.",
         },
         {
           h: 'Cart',

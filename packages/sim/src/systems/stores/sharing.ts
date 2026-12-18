@@ -2,7 +2,6 @@ import { BUILDING_KIND, type ContentSet } from '@open-northland/data';
 import {
   alliedPlayers,
   Building,
-  isMachinePlayer,
   isValidPlayer,
   ownerOf,
   playerBit,
@@ -29,11 +28,8 @@ export function buildingRowIsShareableStore(
   return row.kind === BUILDING_KIND.storage && row.id !== HEADQUARTERS_BUILDING_ID;
 }
 
-/**
- * Whether `owner` may open `store` to `other`: a finished storehouse of its own, and a human player on
- * the other side with whom it holds `friend` both ways. A computer seat is refused because it plans from
- * its own stock alone.
- */
+/** Whether `owner` may open `store` to `other`: a finished storehouse of its own, and another player
+ *  with whom it holds `friend` both ways. */
 export function canShareStoreWith(
   world: World,
   ctx: ContentContext,
@@ -50,7 +46,7 @@ export function canShareStoreWith(
 
 function sharingPartners(world: World, owner: number, other: number): boolean {
   if (!isValidPlayer(other) || other === owner) return false;
-  return alliedPlayers(world, owner, other) && !isMachinePlayer(world, other);
+  return alliedPlayers(world, owner, other);
 }
 
 /** Open `store` to `other` or close it to them, as {@link canShareStoreWith} allows; closing is never

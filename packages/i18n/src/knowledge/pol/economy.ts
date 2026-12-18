@@ -543,7 +543,7 @@ export const ECONOMY: ArticleGroup = {
           h: 'Udostępnianie sojusznikom',
         },
         {
-          p: 'W panelu magazynu możesz udostępnić go graczowi, z którym jesteście wobec siebie przyjaźni: [[article:diplomacy|Dyplomacja]]. Jego ludzie biorą wtedy z niego towary i odkładają je do niego jak do własnego magazynu. Towary pozostają twoje, a twoje minimum i pojemność magazynu nadal obowiązują. Udostępnienie kończy się, gdy któryś z was przestaje być przyjazny, i samo nie wraca. Kwatery głównej nie da się udostępnić, a gracz komputerowy nie jest na liście.',
+          p: 'W panelu magazynu możesz udostępnić go graczowi, z którym jesteście wobec siebie przyjaźni: [[article:diplomacy|Dyplomacja]]. Jego ludzie biorą wtedy z niego towary i odkładają je do niego jak do własnego magazynu, a jego Handlarz może dodać go do trasy jak własny. Towary pozostają twoje, a twoje minimum i pojemność magazynu nadal obowiązują. Udostępnienie kończy się, gdy któryś z was przestaje być przyjazny, i samo nie wraca. Kwatery głównej nie da się udostępnić.',
         },
         {
           h: 'Wóz',

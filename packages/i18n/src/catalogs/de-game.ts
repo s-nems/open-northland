@@ -1268,6 +1268,8 @@ export const deGame = {
       sharing: 'Mit Verbündeten teilen',
       sharingTooltip:
         'Die Leute eines Verbündeten holen aus diesem Lager und liefern hinein wie in ihr eigenes.\nDie Waren bleiben deine, dein Lagerminimum und deine Kapazitäten gelten weiter.\nDas Teilen endet, sobald einer von euch kein Freund mehr ist.',
+      sharingNobody: 'Mit niemandem geteilt.',
+      sharingWith: 'Geteilt mit: {players}.',
       sharingOn: 'Mit {player} geteilt · Klick: beenden',
       sharingOff: 'Nicht mit {player} geteilt · Klick: teilen',
       sharedWithYou: 'mit dir geteilt',

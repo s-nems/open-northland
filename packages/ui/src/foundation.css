@@ -7663,6 +7663,15 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   background: linear-gradient(90deg, #c9a26226, #c9a26208);
   box-shadow: inset 2px 0 var(--bronze);
 }
+/* A storehouse's allies, unfolded under the Storage title: a few lines, then the list scrolls. */
+.on-hud .on-share-list {
+  max-height: 104px;
+  margin: 0 0 6px;
+  padding: 2px 0 4px;
+  overflow-y: auto;
+  list-style: none;
+  border-bottom: 1px solid #c9a26233;
+}
 /* A storehouse's ally: the team swatch, the name, the switch that opens the store to them. */
 .on-hud .on-share-row {
   display: grid;

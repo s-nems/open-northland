@@ -17,6 +17,7 @@ import type { BuildingPanelDeps } from './actions.js';
 import { createGoodLine, type GoodLine, syncLines, withEffect } from './good-line.js';
 import { createMinimumRow, type MinimumGood } from './minimum.js';
 import { createPriorityRow } from './priority.js';
+import { createSharingFold } from './sharing.js';
 
 /** Design px of one stock line (foundation.css `.on-cargo-row`), and the lines a list squeezed to fit
  *  the plane still shows. */
@@ -28,7 +29,8 @@ const STOCK_LINES_LEAST = 3;
  *  A store opens on its largest stocks and lists the rest by category under icon tabs; a workshop's
  *  inputs stand under "Uses" and its products under "Makes". Past eight lines the list scrolls in place.
  *  Under the list a storehouse sets the owner's storage minimum of the good picked on it, and a
- *  self-filling house that of its own good; a store with porters marks the picked good as priority. */
+ *  self-filling house that of its own good; a store with porters marks the picked good as priority. A
+ *  storehouse with allies to share it with carries the sharing chip on its title. */
 export interface StockSection {
   readonly element: HTMLElement;
   /** `fresh` is another house: the tab opens anew. */
@@ -38,8 +40,13 @@ export interface StockSection {
   unfit(): void;
 }
 
-export function createStockSection(deps: BuildingPanelDeps): StockSection {
-  const title = createSection();
+export function createStockSection(
+  deps: BuildingPanelDeps,
+  /** A fold of the section opened or closed, so the panel fits anew. */
+  onLayout: () => void,
+): StockSection {
+  const sharing = createSharingFold(deps, onLayout);
+  const title = createSection(sharing.control);
   let tab = 0;
   let shown: BuildingPanelModel | null = null;
   const tabs = createCategoryTabs(
@@ -63,7 +70,7 @@ export function createStockSection(deps: BuildingPanelDeps): StockSection {
   const minimum = createMinimumRow(deps);
   const priority = createPriorityRow(deps);
   const root = element('div', 'on-building-stock');
-  root.append(title.element, tabs.element, shelves, minimum.element, priority.element);
+  root.append(title.element, sharing.list, tabs.element, shelves, minimum.element, priority.element);
   /** The good a storehouse's minimum line and a store's priority line set, picked on the list. */
   let picked: number | null = null;
   const minimumPickable = (model: BuildingPanelModel): boolean =>
@@ -203,6 +210,7 @@ export function createStockSection(deps: BuildingPanelDeps): StockSection {
       setHidden(root, model.stock.length === 0);
       if (model.stock.length === 0) return;
       title.update(messages().hud.buildingPanel.stock);
+      sharing.update(model, fresh);
       if (fresh) {
         tab = OVERVIEW_TAB;
         picked = null;

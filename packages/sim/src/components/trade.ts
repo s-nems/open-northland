@@ -2,6 +2,8 @@ import { MAP_TRADE_AGREEMENTS_MAX } from '@open-northland/data';
 import { type DeepReadonly, defineComponent, type Entity, type World } from '../ecs/world.js';
 import { defineWorldSingleton } from '../ecs/world-singleton.js';
 import { Building } from './economy/infrastructure.js';
+import { storeSharedWith } from './economy/store-sharing.js';
+import { playerBit } from './match.js';
 import { Position } from './movement.js';
 import { MAX_PLAYERS, ownerOf } from './players/ownership.js';
 
@@ -34,11 +36,19 @@ export interface TradeStop {
   settlement: boolean;
 }
 
-/** Whether `house` belongs to another player than `trader`: the stop the exchange happens at. Read off
- *  the live owners, since a map script can hand either to another player mid-route; a house that is gone
- *  belongs to nobody. */
+/** Whether `house` is a stop the exchange happens at: another player's house, but for a storehouse its
+ *  owner opened to the trader's player, which the route plies like one of its own. Read off the live
+ *  owners and sharing, since either can change mid-route; a house that is gone belongs to nobody. */
 export function isForeignHouse(world: World, trader: Entity, house: Entity): boolean {
-  return world.isAlive(house) && ownerOf(world, house) !== ownerOf(world, trader);
+  if (!world.isAlive(house) || isOwnHouse(world, trader, house)) return false;
+  const player = ownerOf(world, trader);
+  return player === undefined || (storeSharedWith(world, house) & playerBit(player)) === 0;
+}
+
+/** Whether `house` stands and belongs to the trader's player, as only a stop standing for its settlement
+ *  must. */
+export function isOwnHouse(world: World, trader: Entity, house: Entity): boolean {
+  return world.isAlive(house) && ownerOf(world, house) === ownerOf(world, trader);
 }
 
 /** The route's stop at another player's house, or undefined for a route between the trader's own houses. */
@@ -263,13 +273,10 @@ export function setTradeSettlement(
   const route = world.tryGet(e, TradeRoute);
   const index = route?.stops.findIndex((stop) => stop.house === house) ?? -1;
   const stop = route?.stops[index];
-  if (route === undefined || stop === undefined || isForeignHouse(world, e, house)) return false;
+  if (route === undefined || stop === undefined || !isOwnHouse(world, e, house)) return false;
   if (stop.settlement === on) return true;
   const refuses = (other: DeepReadonly<TradeStop>): boolean =>
-    other !== stop &&
-    other.settlement &&
-    !isForeignHouse(world, e, other.house) &&
-    sharesSettlement(other.house);
+    other !== stop && other.settlement && isOwnHouse(world, e, other.house) && sharesSettlement(other.house);
   if (on && route.stops.some(refuses)) return false;
   const live = world.mut(e, TradeRoute).stops[index];
   if (live === undefined) return false;

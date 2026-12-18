@@ -15,6 +15,7 @@ function stop(house: Entity, slot: number, imports: TradeStopView['imports'] = [
     slot,
     house,
     foreign: false,
+    lent: false,
     imports,
     offers: [],
     settlement: false,

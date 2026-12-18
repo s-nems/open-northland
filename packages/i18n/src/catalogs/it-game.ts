@@ -1200,6 +1200,8 @@ export const itGame = {
       sharing: 'Condividi con gli alleati',
       sharingTooltip:
         'La gente di un alleato preleva da questo magazzino e vi deposita come nel proprio.\nLe merci restano tue e valgono ancora il tuo minimo di scorta e le tue capacità.\nLa condivisione finisce quando uno di voi smette di essere amico.',
+      sharingNobody: 'Non condiviso con nessuno.',
+      sharingWith: 'Condiviso con: {players}.',
       sharingOn: 'Condiviso con {player} · clic: interrompi',
       sharingOff: 'Non condiviso con {player} · clic: condividi',
       sharedWithYou: 'condiviso con te',

@@ -66,7 +66,6 @@ import {
   adminCommand,
   type Command,
   type Entity,
-  entitiesWith,
   type Paper,
   type PlayerCommand,
   playerCommand,
@@ -775,15 +774,11 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         ...(deps.relationFlags !== undefined ? { relationFlags: deps.relationFlags } : {}),
       });
     const sharingPartners = memoBySnapshot(
-      (snapshot: WorldSnapshot) =>
+      () =>
         storeSharingPartners(diplomacyView, {
           localPlayer: viewerPlayer(),
           rosterPlayers: deps.rosterPlayers ?? [],
           observer: viewer.wholeMap(),
-          isMachineSeat: (player) =>
-            entitiesWith(snapshot, 'AiControl').some(
-              (carrier) => (carrier.components.AiControl as { player?: unknown }).player === player,
-            ),
           ...(deps.relationFlags !== undefined ? { relationFlags: deps.relationFlags } : {}),
           ...(deps.seatNameOf !== undefined ? { seatNameOf: deps.seatNameOf } : {}),
           ...(deps.playerColourOf !== undefined ? { playerColourOf: deps.playerColourOf } : {}),

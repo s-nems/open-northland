@@ -107,22 +107,20 @@ export function diplomacyMetSeats(
 }
 
 /** The players the viewer may open a storehouse to, as the sim's `canShareStoreWith` rules: the listed
- *  human seats holding `friend` both ways. A spectator shares nothing. */
+ *  seats holding `friend` both ways. A spectator shares nothing. */
 export function storeSharingPartners(
   sim: Pick<DiplomacySimView, 'hasMetPlayer' | 'diplomacyStance'>,
   opts: Pick<
     DiplomacyRosterOptions,
     'localPlayer' | 'rosterPlayers' | 'observer' | 'relationFlags' | 'seatNameOf' | 'playerColourOf'
-  > & { readonly isMachineSeat: (player: number) => boolean },
+  >,
 ): StoreSharingPartner[] {
   if (opts.observer) return [];
   const local = opts.localPlayer;
   return listedPlayers(sim, opts)
     .filter(
       (player) =>
-        sim.diplomacyStance(local, player) === 'friend' &&
-        sim.diplomacyStance(player, local) === 'friend' &&
-        !opts.isMachineSeat(player),
+        sim.diplomacyStance(local, player) === 'friend' && sim.diplomacyStance(player, local) === 'friend',
     )
     .map((player) => ({
       player,

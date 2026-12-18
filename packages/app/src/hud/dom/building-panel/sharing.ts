@@ -1,6 +1,7 @@
 import { formatMessage, messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
 import { element, setHidden, setStyleVar, setTip, write } from '@open-northland/ui/parts/dom';
-import { createSection } from '@open-northland/ui/parts/section';
+import { createRoundButton } from '@open-northland/ui/parts/round-button';
 import { createSwitch, type Switch } from '@open-northland/ui/parts/switch';
 import type { BuildingPanelModel } from '../../details-panel/model/index.js';
 import type { BuildingPanelDeps } from './actions.js';
@@ -11,20 +12,50 @@ interface PartnerView {
   readonly toggle: Switch;
 }
 
-/** Shared with: an own storehouse's allies, each with the switch that opens the store to them. */
-export interface SharingSection {
-  readonly element: HTMLElement;
-  update(model: BuildingPanelModel): void;
+/**
+ * Sharing with allies, a rarely used setting kept folded: a small chip on the Storage title, lit while
+ * the storehouse is open to anyone, unfolds the allies with the switch that opens the store to each.
+ * The list scrolls in place past a few allies.
+ */
+export interface SharingFold {
+  /** The chip, for the Storage title's right end. */
+  readonly control: HTMLElement;
+  /** The folded list, for under the title. */
+  readonly list: HTMLElement;
+  /** `fresh` is another house: the list folds again. */
+  update(model: BuildingPanelModel, fresh: boolean): void;
 }
 
-export function createSharingSection(deps: Pick<BuildingPanelDeps, 'building'>): SharingSection {
-  const title = createSection();
-  const list = element('ul', 'on-manifest');
-  const root = element('div', '');
-  root.append(title.element, list);
+export function createSharingFold(
+  deps: Pick<BuildingPanelDeps, 'building'>,
+  /** The list unfolded or folded, so the panel's height changed. */
+  onFold: () => void,
+): SharingFold {
+  const list = element('ul', 'on-share-list');
+  let open = false;
   let shape = '';
   let views: PartnerView[] = [];
   let shown: BuildingPanelModel | null = null;
+
+  const paint = (): void => {
+    const sharing = shown?.sharing ?? null;
+    chip.update(
+      sharing === null
+        ? null
+        : {
+            face: { glyph: GLYPH.people },
+            label: messages().hud.buildingPanel.sharing,
+            tooltip: chipTip(sharing.partners),
+            pressed: sharing.partners.some((partner) => partner.shared),
+          },
+    );
+    setHidden(list, sharing === null || !open);
+  };
+  const chip = createRoundButton('ledger', () => {
+    open = !open;
+    paint();
+    onFold();
+  });
 
   const make = (index: number): PartnerView => {
     const item = element(
@@ -45,15 +76,17 @@ export function createSharingSection(deps: Pick<BuildingPanelDeps, 'building'>):
   };
 
   return {
-    element: root,
-    update(model): void {
+    control: chip.element,
+    list,
+    update(model, fresh): void {
+      const wasOpen = open && shown?.sharing !== null;
       shown = model;
+      if (fresh) open = false;
       const sharing = model.sharing;
-      setHidden(root, sharing === null);
+      paint();
+      if (wasOpen !== (open && sharing !== null)) onFold();
       if (sharing === null) return;
       const copy = messages().hud.buildingPanel;
-      title.update(copy.sharing);
-      setTip(title.element, copy.sharingTooltip);
       const next = sharing.partners.map((partner) => partner.player).join();
       if (next !== shape) {
         shape = next;
@@ -74,4 +107,13 @@ export function createSharingSection(deps: Pick<BuildingPanelDeps, 'building'>):
       });
     },
   };
+}
+
+/** The chip's tip: what sharing does, and under it the allies the storehouse is open to now. */
+function chipTip(partners: readonly { readonly name: string; readonly shared: boolean }[]): string {
+  const copy = messages().hud.buildingPanel;
+  const open = partners.filter((partner) => partner.shared).map((partner) => partner.name);
+  const now =
+    open.length === 0 ? copy.sharingNobody : formatMessage(copy.sharingWith, { players: open.join(', ') });
+  return `${copy.sharing}\n${copy.sharingTooltip}\n${now}`;
 }

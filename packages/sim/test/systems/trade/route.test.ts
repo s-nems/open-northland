@@ -74,6 +74,8 @@ const LOAVES = 5;
 /** Below the loaves, so the ceiling, not the stock, ends the run. */
 const FOOD_CEILING = 3;
 const HEADQUARTERS = 1;
+/** The fixture's storehouse, the house type an owner may open to an ally. */
+const WAREHOUSE = 7;
 /** The headquarters' next level, in {@link upgradableHeadquartersContent}. */
 const HEADQUARTERS_L1 = 90;
 /** The fixture's work temple, a house type that keeps no stock. */
@@ -322,6 +324,35 @@ describe('a trader between its own houses', () => {
 
     expect(stockOf(sim, near, WOOD)).toBe(0);
     expect(stockOf(sim, far, WOOD)).toBe(17);
+  });
+
+  it("plies an ally's storehouse opened to its player as a stop of its own, and none kept closed", () => {
+    const sim = newSim();
+    befriend(sim, NEIGHBOUR);
+    const near = houseAt(sim, NEAR_X, HUMAN);
+    const lent = houseAt(sim, FAR_X, NEIGHBOUR, [[WOOD, 5]]);
+    retypeHouse(sim.content, sim.world.mut(lent, Building), WAREHOUSE);
+    const trader = traderAt(sim, NEAR_X);
+    attach(sim, trader, lent);
+    sim.run(1);
+    expect(sim.world.tryGet(trader, TradeRoute)?.stops ?? []).toEqual([]);
+
+    sim.enqueue(
+      playerCommand(NEIGHBOUR, {
+        kind: 'setStoreSharing',
+        player: NEIGHBOUR,
+        building: lent,
+        other: HUMAN,
+        shared: true,
+      }),
+    );
+    attach(sim, trader, lent);
+    attach(sim, trader, near);
+    mark(sim, trader, near, WOOD);
+    sim.run(RUN_TICKS);
+
+    expect(stockOf(sim, lent, WOOD)).toBe(0);
+    expect(stockOf(sim, near, WOOD)).toBe(5);
   });
 
   it('leaves a good marked for a full house where it is, never on the ground', () => {

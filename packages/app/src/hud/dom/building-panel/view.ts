@@ -13,7 +13,6 @@ import { createOffersSection } from './offers.js';
 import { createPortraitSection } from './portrait.js';
 import { createProductionSection } from './production.js';
 import { createRallySection } from './rally.js';
-import { createSharingSection } from './sharing.js';
 import { createStaffSection } from './staff.js';
 import { createStockSection } from './stock.js';
 import { createTempleFireSection } from './temple-fire.js';
@@ -85,10 +84,12 @@ export function createBuildingPanel(deps: BuildingPanelDeps): BuildingPanel {
   const staff = createStaffSection(deps, (model) => model.staff);
   const production = createProductionSection(deps);
   const templeFire = createTempleFireSection(deps);
-  const stock = createStockSection(deps);
+  let refit = true;
+  const stock = createStockSection(deps, () => {
+    refit = true;
+  });
   const home = createHomeSection(deps);
   const offers = createOffersSection(deps);
-  const sharing = createSharingSection(deps);
   frame.body.append(
     portrait.element,
     alarm.element,
@@ -99,7 +100,6 @@ export function createBuildingPanel(deps: BuildingPanelDeps): BuildingPanel {
     templeFire.element,
     home.element,
     offers.element,
-    sharing.element,
     stock.element,
   );
   frame.setHole(portrait.frame);
@@ -110,7 +110,6 @@ export function createBuildingPanel(deps: BuildingPanelDeps): BuildingPanel {
     const overflow = frame.overflow();
     if (overflow > 0) stock.fit(overflow);
   };
-  let refit = true;
   const resizes = new ResizeObserver(() => {
     refit = true;
   });
@@ -127,7 +126,6 @@ export function createBuildingPanel(deps: BuildingPanelDeps): BuildingPanel {
     templeFire.element,
     home.element,
     offers.element,
-    sharing.element,
   ]) {
     resizes.observe(node);
   }
@@ -143,7 +141,6 @@ export function createBuildingPanel(deps: BuildingPanelDeps): BuildingPanel {
     templeFire.update(model);
     home.update(model);
     offers.update(model);
-    sharing.update(model);
     stock.update(model, fresh);
   };
 

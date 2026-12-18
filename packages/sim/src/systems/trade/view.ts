@@ -1,6 +1,7 @@
 import {
   Building,
   isForeignHouse,
+  isOwnHouse,
   MissionObjectId,
   ownerOf,
   Position,
@@ -46,6 +47,8 @@ export interface TradeStopView {
   readonly slot: number;
   readonly house: Entity;
   readonly foreign: boolean;
+  /** An ally's storehouse opened to the trader's player, plied like an own stop. */
+  readonly lent: boolean;
   /** The import marks with their limits, ascending by good. */
   readonly imports: readonly TradeImportMark[];
   /** The agreements the house offers; only a foreign stop lists any. */
@@ -144,7 +147,7 @@ function sharesSettlement(
   const terrain = ctx.terrain;
   if (stop === undefined || other === undefined || terrain === undefined) return false;
   if (!flaggedForSettlement(world, trader, other)) return false;
-  if (isForeignHouse(world, trader, stop.house) || !isSettlementAnchor(world, ctx, stop.house)) return false;
+  if (!isOwnHouse(world, trader, stop.house) || !isSettlementAnchor(world, ctx, stop.house)) return false;
   return settlementsOverlap(world, ctx, terrain, trader, stop.house, other.house);
 }
 
@@ -195,10 +198,11 @@ export function traderView(world: World, ctx: MapContext, trader: Entity): Trade
         slot: stop.slot,
         house: stop.house,
         foreign,
+        lent: !foreign && !isOwnHouse(world, trader, stop.house),
         imports: stop.imports.map((mark) => ({ good: mark.good, upTo: mark.upTo, keep: mark.keep })),
         offers: foreign ? agreementsAt(world, stop.house).map(offerOf) : [],
         settlement: stop.settlement,
-        settles: !foreign && isSettlementAnchor(world, ctx, stop.house),
+        settles: isOwnHouse(world, trader, stop.house) && isSettlementAnchor(world, ctx, stop.house),
         sharesSettlement: shared,
         settlementSuspended: stop.settlement && shared && index > 0,
       };

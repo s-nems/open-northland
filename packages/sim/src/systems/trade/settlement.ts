@@ -1,5 +1,5 @@
 import { BUILDING_KIND } from '@open-northland/data';
-import { Building, isForeignHouse, ownerOf, type TradeStop } from '../../components/index.js';
+import { Building, isOwnHouse, ownerOf, type TradeStop } from '../../components/index.js';
 import { contentIndex } from '../../core/content-index.js';
 import { ONE } from '../../core/fixed.js';
 import type { DeepReadonly, Entity, World } from '../../ecs/world.js';
@@ -123,7 +123,7 @@ function limitAtDoor(
 /** Whether `stop` carries the settlement flag and is still `trader`'s own: a flag left on a stop whose
  *  house passed to another player stands for nothing. */
 export function flaggedForSettlement(world: World, trader: Entity, stop: DeepReadonly<TradeStop>): boolean {
-  return stop.settlement && !isForeignHouse(world, trader, stop.house);
+  return stop.settlement && isOwnHouse(world, trader, stop.house);
 }
 
 /**

@@ -1168,6 +1168,8 @@ export const plGame = {
       sharing: 'Udostępnij sojusznikom',
       sharingTooltip:
         'Ludzie sojusznika pobierają z tego magazynu i odkładają do niego jak do własnego.\nTowary pozostają twoje, a twoje minimum w magazynach i pojemności nadal obowiązują.\nUdostępnienie kończy się, gdy któryś z was przestaje być przyjacielem.',
+      sharingNobody: 'Nikomu nie udostępniony.',
+      sharingWith: 'Udostępniony: {players}.',
       sharingOn: 'Udostępniony graczowi {player} · kliknij: zakończ',
       sharingOff: 'Nieudostępniony graczowi {player} · kliknij: udostępnij',
       sharedWithYou: 'udostępniony tobie',
