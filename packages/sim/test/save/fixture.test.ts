@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
+  appendHistorySamples,
   FOG_MODE,
   RoadSite,
   Settler,
@@ -17,10 +18,12 @@ import {
   serializeSaveGame,
 } from '../../src/index.js';
 import { layRoad } from '../../src/systems/roads/index.js';
+import { playerSample } from '../../src/systems/statistics/census.js';
 import { boardRider } from '../../src/systems/vehicles/index.js';
 import { allyVision } from '../fixtures/allies.js';
 import { placing } from '../fixtures/buildings.js';
 import { testContent } from '../fixtures/content.js';
+import { ctxOf } from '../fixtures/context.js';
 import { grassCellMap } from '../fixtures/terrain.js';
 
 /** Golden guard of the persisted layout: a change that moves the bytes - content, IR, behavior anywhere
@@ -66,8 +69,8 @@ const ROAD_SITE = { hx: 2, hy: 12 };
 
 /** The world the fixture freezes: every section populated - an allied-vision pair and its fog mask
  *  from a scout and a script-style reveal, several component stores including a vehicle's, a growing
- *  girl's of her seat's people, a hero's, a monster's and the road network and a road site, an advanced
- *  rng stream, and one pending envelope. */
+ *  girl's of her seat's people, a hero's, a monster's and the road network and a road site, a statistics
+ *  sample, an advanced rng stream, and one pending envelope. */
 function fixtureSim(): Simulation {
   const sim = new Simulation({ seed: 9, content: testContent(), map: grassCellMap(MAP_CELLS, MAP_CELLS) });
   sim.enqueueSetup({ kind: 'setFogMode', mode: FOG_MODE.RECON_FOG_OF_WAR });
@@ -137,6 +140,8 @@ function fixtureSim(): Simulation {
   boardRider(sim.world, idle, cart);
   sim.enqueueSetup({ kind: 'moveVehicle', vehicle: cart, x: 20, y: 4 });
   sim.step(); // freeze one active equip order with the second intent queued behind it
+  // One statistics sample of the seat, so the layout holds a history's columns.
+  appendHistorySamples(sim.world, sim.tick, new Map([[P0, playerSample(sim.world, ctxOf(sim), P0, 0)]]));
   sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
   return sim;
 }

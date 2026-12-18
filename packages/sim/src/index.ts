@@ -153,6 +153,13 @@ export { homeFamilyCapacityView, homeWareStock, lodgingPiecesView } from './insp
 export { type HouseholdGoodPolicyView, householdGoodPolicyView } from './inspect/household-policy.js';
 export { clonePlain, cloneReadView } from './inspect/plain-clone.js';
 export {
+  type GoodRates,
+  goodRates,
+  type PlayerHistoryView,
+  playerHistory,
+  type SoldierKitSeries,
+} from './inspect/player-history.js';
+export {
   type EntitySnapshot,
   entityById,
   type HomeQualityView,

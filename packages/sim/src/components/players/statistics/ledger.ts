@@ -1,5 +1,5 @@
-import { type DeepReadonly, defineComponent, type Entity, type World } from '../../ecs/world.js';
-import { isValidPlayer } from './ownership.js';
+import { type DeepReadonly, defineComponent, type Entity, type World } from '../../../ecs/world.js';
+import { isValidPlayer } from '../ownership.js';
 
 /**
  * What one player's war has cost and taken, the counters mission goals and map-AI conditions read.
@@ -52,8 +52,11 @@ export type GoodsFlow = 'goodsProduced' | 'goodsConsumed' | 'goodsTradedIn' | 'g
 export type PlayerLedgerView = DeepReadonly<PlayerLedger>;
 
 /** At most one carrier per player, created by the player's first counted event; absent while nothing
- *  of the player has been counted. */
-const PlayerLedgers = defineComponent<PlayerLedger & { player: number }>('PlayerLedger', 'players');
+ *  of the player has been counted. Sim-only: a running economy writes it several times a second, so a
+ *  reader asks the sim for it instead of each write's snapshot delta carrying a whole copy. */
+const PlayerLedgers = defineComponent<PlayerLedger & { player: number }>('PlayerLedger', 'players', {
+  simOnly: true,
+});
 
 function emptyLedger(): PlayerLedger {
   return {

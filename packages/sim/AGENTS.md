@@ -141,7 +141,8 @@ The hygiene suite enforces the import and nondeterminism boundary. Normal change
 - `ecs/`: world and component storage
 - `components/`: plain component definitions behind the `components/index.ts` barrel; `ai/` holds
   controller identity and saved state, `economy/` buildings and stock, `missions/` what a map script
-  writes and shows, `players/` per-player tables
+  writes and shows, `players/` per-player tables, with a player's counters and sampled history in
+  `players/statistics/`
 - `systems/`: behavior by folder, plus `schedule.ts`; `systems/missions/AGENTS.md` adds the mission
   engine's own rules
 - `nav/`: half-cell conversion, terrain graphs, and routing
@@ -149,7 +150,7 @@ The hygiene suite enforces the import and nondeterminism boundary. Normal change
 - `save/`: the persisted SaveGame format, its export, and its validated restore path; the header
   keeps the caller's map identity (`mapId`, `subMapId`, `mapRulesFingerprint`) opaque, and a save
   that records a rules fingerprint restores only onto a world given the same
-- `inspect/`: snapshots, hashes, and state diagnostics
+- `inspect/`: snapshots, hashes, state diagnostics, and the read view of a player's sampled history
 - `harness/`: scenarios, population helpers, and invariants
 
 `systems/` folders:
@@ -165,6 +166,7 @@ The hygiene suite enforces the import and nondeterminism boundary. Normal change
 | `lifecycle`, `family`, `social`, `progression`, `equipment`, `assistant` | needs, ageing and death; households; gossip; experience and unlocks; gear; builder assistant |
 | `spawn`, `livestock`, `wildlife`, `chests` | entity creation; farm animals; wild animals; chests |
 | `missions`, `match` | map scripts and goals; match goals, standing and teardown |
+| `statistics` | the per-minute sample of each player's statistics |
 | `computer-player`, `map-ai`, `ai-shared` | see AI ownership below |
 | `readviews` | content read views shared across systems; `people/` reads what a settler plays and is |
 

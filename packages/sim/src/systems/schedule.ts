@@ -57,6 +57,7 @@ import { atomicSystem } from './settlers/atomics/system.js';
 import { plannerSystem } from './settlers/planner/system.js';
 import { signpostLinksSystem } from './signposts/links.js';
 import { gossipSystem } from './social/index.js';
+import { statisticsSystem } from './statistics/sampling.js';
 import { storeSharingSystem } from './stores/index.js';
 import { traderTakesUpCartSystem, tradeVoyageSystem } from './trade/index.js';
 import { hullFireSystem } from './vehicles/hull-fire.js';
@@ -202,6 +203,8 @@ export const SYSTEM_ORDER: readonly ScheduledSystem[] = [
   // After cleanup, so a man reaped this tick is already gone when the death check counts, and before
   // the AI, so a seat that just died issues nothing.
   { name: 'match', system: matchSystem },
+  // After cleanup and the death check, so a sample counts the settled world.
+  { name: 'statistics', system: statisticsSystem },
   // Map assignments reserve soldiers before defence and autonomous planning on a shared decision tick.
   // All planners read the settled world and enqueue commands for the next tick.
   { name: 'mapAi', system: mapAiSystem },

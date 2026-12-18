@@ -1,0 +1,142 @@
+import {
+  Age,
+  Building,
+  type BuildingTypeCount,
+  Equipment,
+  type HistoryTotal,
+  type PlayerSample,
+  playerLedger,
+  Residence,
+  SettlerProgress,
+  type SoldierKitCount,
+  soldierKitKey,
+  zeroHistoryTotals,
+} from '../../components/index.js';
+import { ONE } from '../../core/fixed.js';
+import type { World } from '../../ecs/world.js';
+import { ownedBuildings, ownedSettlers } from '../ai-shared/seat-roster.js';
+import type { SystemContext } from '../context.js';
+import { homeFamilyCapacity } from '../family/home-quality.js';
+import { builtHomeType, familyCountOf } from '../family/households.js';
+import { personalFightPoints } from '../progression/index.js';
+import { hasNoTrade, isFighter } from '../readviews/index.js';
+import { assignedWorkers } from '../stores/assigned-workers.js';
+import { seatStockOf, workerPostsOf } from '../stores/index.js';
+
+/** A building type's posts, every slot's head count summed. */
+function postsOfType(ctx: SystemContext, buildingType: number): number {
+  let posts = 0;
+  for (const post of workerPostsOf(ctx.content, buildingType)) posts += post.count;
+  return posts;
+}
+
+function countPeople(
+  world: World,
+  ctx: SystemContext,
+  player: number,
+  totals: Record<HistoryTotal, number>,
+): Map<number, SoldierKitCount> {
+  const kits = new Map<number, SoldierKitCount>();
+  for (const e of ownedSettlers(world, player)) {
+    if (world.has(e, Residence)) totals.housedPeople++;
+    if (world.has(e, Age)) {
+      totals.children++;
+      continue;
+    }
+    if (!isFighter(world, ctx.content, e)) {
+      totals.adults++;
+      if (hasNoTrade(world, e)) totals.idleAdults++;
+      continue;
+    }
+    totals.soldiers++;
+    const worn = world.tryGet(e, Equipment);
+    const key = soldierKitKey(worn?.weapon?.goodType, worn?.armor?.goodType);
+    let kit = kits.get(key);
+    if (kit === undefined) {
+      kit = { soldiers: 0, experience: 0 };
+      kits.set(key, kit);
+    }
+    kit.soldiers++;
+    const progress = world.tryGet(e, SettlerProgress);
+    if (progress !== undefined) kit.experience += personalFightPoints(progress.experience);
+  }
+  return kits;
+}
+
+function countBuildings(
+  world: World,
+  ctx: SystemContext,
+  player: number,
+  totals: Record<HistoryTotal, number>,
+): Map<number, BuildingTypeCount> {
+  const types = new Map<number, BuildingTypeCount>();
+  const postsByType = new Map<number, number>();
+  for (const e of ownedBuildings(world, player)) {
+    const building = world.get(e, Building);
+    if (building.built < ONE) continue;
+    totals.buildings++;
+    let staffed: number;
+    let posts: number;
+    const home = builtHomeType(world, ctx, e);
+    if (home !== undefined) {
+      staffed = familyCountOf(world, e);
+      posts = homeFamilyCapacity(world, ctx, e, home);
+      totals.housedFamilies += staffed;
+      totals.housingFamilies += posts;
+    } else {
+      staffed = assignedWorkers(world, e).length;
+      let ofType = postsByType.get(building.buildingType);
+      if (ofType === undefined) {
+        ofType = postsOfType(ctx, building.buildingType);
+        postsByType.set(building.buildingType, ofType);
+      }
+      posts = ofType;
+    }
+    const count = types.get(building.buildingType);
+    if (count === undefined) types.set(building.buildingType, { standing: 1, staffed, posts });
+    else {
+      count.standing++;
+      count.staffed += staffed;
+      count.posts += posts;
+    }
+  }
+  return types;
+}
+
+/**
+ * What `player` holds now, with `technologies` discovered. Costs one pass over the seat's people and one
+ * over its buildings through the owner rosters, and one stock read per good of the content.
+ */
+export function playerSample(
+  world: World,
+  ctx: SystemContext,
+  player: number,
+  technologies: number,
+): PlayerSample {
+  const totals = zeroHistoryTotals();
+  const soldierKits = countPeople(world, ctx, player, totals);
+  const buildingTypes = countBuildings(world, ctx, player, totals);
+  const held = seatStockOf(world, player);
+  const stock = new Map<number, number>();
+  for (const { typeId } of ctx.content.goods) {
+    const units = held.units(typeId);
+    if (units > 0) stock.set(typeId, units);
+  }
+  const ledger = playerLedger(world, player);
+  totals.technologies = technologies;
+  totals.settlersBorn = ledger.settlersBorn;
+  totals.humansDied = ledger.humansDied;
+  totals.soldiersDied = ledger.soldiersDied;
+  totals.humansKilled = ledger.humansKilled;
+  totals.buildingsFinished = ledger.buildingsFinished;
+  totals.buildingsLost = ledger.buildingsLost;
+  for (const trained of ledger.settlersTrained.values()) totals.settlersTrained += trained;
+  return {
+    totals,
+    stock,
+    produced: ledger.goodsProduced,
+    consumed: ledger.goodsConsumed,
+    buildingTypes,
+    soldierKits,
+  };
+}

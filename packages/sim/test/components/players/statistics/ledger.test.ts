@@ -1,28 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { Carrying, Owner, playerLedger, wornSlot } from '../../../src/components/index.js';
-import type { Entity } from '../../../src/ecs/world.js';
-import { Simulation } from '../../../src/index.js';
-import { MEAL_UNITS, takeMealUnit } from '../../../src/systems/settlers/atomics/effects/goods/consume.js';
+import { Carrying, Owner, playerLedger, wornSlot } from '../../../../src/components/index.js';
+import type { Entity } from '../../../../src/ecs/world.js';
+import { Simulation } from '../../../../src/index.js';
+import { MEAL_UNITS, takeMealUnit } from '../../../../src/systems/settlers/atomics/effects/goods/consume.js';
 import {
   equipFromStore,
   unequipWornGood,
-} from '../../../src/systems/settlers/atomics/effects/goods/equip.js';
+} from '../../../../src/systems/settlers/atomics/effects/goods/equip.js';
 import {
   pickupFromStore,
   pileupIntoStore,
-} from '../../../src/systems/settlers/atomics/effects/goods/transfer.js';
+} from '../../../../src/systems/settlers/atomics/effects/goods/transfer.js';
 import {
   buildingAt,
   ctxOf,
   grassMap,
   settlerAt,
-} from '../../systems/economy/production/producer-supply/support.js';
+} from '../../../systems/economy/production/producer-supply/support.js';
 import {
   CARRIER,
   utilityContent,
   WAREHOUSE,
   WATER,
-} from '../../systems/economy/production/utility-content.js';
+} from '../../../systems/economy/production/utility-content.js';
 
 const PLAYER = 3;
 const MAP_WIDTH = 16;

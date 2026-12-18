@@ -1,0 +1,385 @@
+import { TICKS_PER_MINUTE } from '../../../core/loop.js';
+import { type DeepReadonly, defineComponent, type Entity, type World } from '../../../ecs/world.js';
+import { defineWorldSingleton } from '../../../ecs/world-singleton.js';
+
+/** Ticks between two samples. Our rule: a minute of game time is the finest step a statistics chart draws. */
+export const HISTORY_SAMPLE_TICKS = TICKS_PER_MINUTE;
+
+/**
+ * Samples a page takes before it is sealed. A sample rewrites the open page alone, and the sync digest
+ * folds a written component whole, so the page bounds what a sample costs a multiplayer tick. Even, so
+ * two pages merge into one.
+ */
+export const HISTORY_PAGE_SAMPLES = 20;
+/** The newest sealed pages kept at one sample per interval: two hours, the longest fixed chart range. */
+export const HISTORY_FULL_RESOLUTION_PAGES = 6;
+/**
+ * Sealed pages a history holds at most. One more and the pages behind the full-resolution ones merge in
+ * pairs, oldest first, each pair into one page of every second sample. So a history never outgrows this
+ * many pages and an open one, a merge still leaves a whole-game chart over two hundred points, and the
+ * oldest samples lie twice as far apart after every merge.
+ */
+export const HISTORY_MAX_PAGES = 18;
+
+/** The per-player figures a sample holds as one number each. */
+export const HISTORY_TOTALS = [
+  /** Grown people who are no fighters. */
+  'adults',
+  'children',
+  /** Soldiers, heroes and fighting monsters. */
+  'soldiers',
+  /** Grown men holding no trade. */
+  'idleAdults',
+  /** People living in a home. */
+  'housedPeople',
+  /** Families the finished homes take, and families living in them. */
+  'housingFamilies',
+  'housedFamilies',
+  /** Finished buildings. */
+  'buildings',
+  /** Technologies discovered so far. */
+  'technologies',
+  // The ledger's counters as they stood at the sample.
+  'settlersBorn',
+  'humansDied',
+  'soldiersDied',
+  'humansKilled',
+  /** Courses completed, every trade summed. */
+  'settlersTrained',
+  'buildingsFinished',
+  'buildingsLost',
+] as const;
+
+export type HistoryTotal = (typeof HISTORY_TOTALS)[number];
+
+/** Every total at zero, minted fresh. */
+export function zeroHistoryTotals(): Record<HistoryTotal, number> {
+  return Object.fromEntries(HISTORY_TOTALS.map((total) => [total, 0])) as Record<HistoryTotal, number>;
+}
+
+/** A building type's finished buildings at a sample: how many stand, and their posts with the staffed
+ *  ones. A home counts families: the ones it takes as posts, the ones living in it as staffed. */
+export interface BuildingTypeCount {
+  standing: number;
+  staffed: number;
+  posts: number;
+}
+
+/** The fighters holding one weapon and armor good at a sample, with their personal fight points summed. */
+export interface SoldierKitCount {
+  soldiers: number;
+  experience: number;
+}
+
+/** Exclusive bound of a kit key's armor part; content good ids sit far below it. */
+const KIT_ARMOR_SPAN = 1 << 10;
+/** The kit part of an empty slot; good `n` packs as `n + 1`. */
+const KIT_EMPTY_SLOT = 0;
+
+/** One number naming the weapon and armor good a fighter holds, either absent. */
+export function soldierKitKey(weaponGood: number | undefined, armorGood: number | undefined): number {
+  const weapon = weaponGood === undefined ? KIT_EMPTY_SLOT : weaponGood + 1;
+  const armor = armorGood === undefined ? KIT_EMPTY_SLOT : armorGood + 1;
+  return weapon * KIT_ARMOR_SPAN + armor;
+}
+
+/** The goods a {@link soldierKitKey} names. */
+export function soldierKitOf(key: number): { weaponGood: number | undefined; armorGood: number | undefined } {
+  const weapon = Math.floor(key / KIT_ARMOR_SPAN);
+  const armor = key % KIT_ARMOR_SPAN;
+  return {
+    weaponGood: weapon === KIT_EMPTY_SLOT ? undefined : weapon - 1,
+    armorGood: armor === KIT_EMPTY_SLOT ? undefined : armor - 1,
+  };
+}
+
+/** What a sample records of one player. A map leaves out a key whose every figure is zero. */
+export interface PlayerSample {
+  readonly totals: Readonly<Record<HistoryTotal, number>>;
+  /** Good type -> units the seat holds. */
+  readonly stock: ReadonlyMap<number, number>;
+  /** Good type -> units the ledger had counted produced and consumed. */
+  readonly produced: ReadonlyMap<number, number>;
+  readonly consumed: ReadonlyMap<number, number>;
+  /** Building type -> its finished buildings. */
+  readonly buildingTypes: ReadonlyMap<number, Readonly<BuildingTypeCount>>;
+  /** {@link soldierKitKey} -> the fighters holding that kit. */
+  readonly soldierKits: ReadonlyMap<number, Readonly<SoldierKitCount>>;
+}
+
+/** One figure per sample of a page, aligned with {@link HistoryPage.ticks}. */
+type Column = number[];
+
+/**
+ * One player's samples as columns. A map gains a key's columns at the first sample that holds the key,
+ * zero before it, so a good never held costs nothing.
+ */
+export interface PlayerSeries {
+  totals: Record<HistoryTotal, Column>;
+  stock: Map<number, Column>;
+  produced: Map<number, Column>;
+  consumed: Map<number, Column>;
+  buildingTypes: Map<number, Record<keyof BuildingTypeCount, Column>>;
+  soldierKits: Map<number, Record<keyof SoldierKitCount, Column>>;
+}
+
+/**
+ * A run of samples of every player on one shared time axis. A player or a key a page does not hold
+ * reads zero over it. Counters are the ledger's cumulative values, so the sample a merge keeps, the
+ * later of a pair, still holds everything counted up to its tick.
+ */
+export interface HistoryPage {
+  /** The tick of each sample, ascending. */
+  ticks: number[];
+  players: Map<number, PlayerSeries>;
+}
+
+/** The page samples are added to. Once a player was sampled every open page holds it, so the page also
+ *  says which players the history follows. */
+const openPage = defineWorldSingleton<HistoryPage>(
+  'StatisticsHistory',
+  'players',
+  () => ({ ticks: [], players: new Map() }),
+  { simOnly: true },
+);
+
+/** A full page, never sampled into again; ascending entity id is oldest first. */
+const SealedPages = defineComponent<HistoryPage>('StatisticsHistoryPage', 'players', { simOnly: true });
+
+/** The history's pages, oldest first and the open one last. */
+export function historyPages(world: World): DeepReadonly<HistoryPage>[] {
+  const pages = world.canonicalQuery(SealedPages).map((e) => world.get(e, SealedPages));
+  pages.push(openPage.read(world));
+  return pages;
+}
+
+/** Whether `player` was ever sampled. */
+export function isSampledPlayer(world: World, player: number): boolean {
+  return openPage.read(world).players.has(player);
+}
+
+function zeroes(length: number): Column {
+  return new Array<number>(length).fill(0);
+}
+
+function emptySeries(length: number): PlayerSeries {
+  const totals = {} as Record<HistoryTotal, Column>;
+  for (const total of HISTORY_TOTALS) totals[total] = zeroes(length);
+  return {
+    totals,
+    stock: new Map(),
+    produced: new Map(),
+    consumed: new Map(),
+    buildingTypes: new Map(),
+    soldierKits: new Map(),
+  };
+}
+
+const BUILDING_TYPE_FIELDS = ['standing', 'staffed', 'posts'] as const;
+const SOLDIER_KIT_FIELDS = ['soldiers', 'experience'] as const;
+
+/** Add one figure per key to `columns`, each `length` long before it: zero for a key `sample` leaves
+ *  out, and a zero-filled column for a key it holds first. */
+function appendKeyed(
+  columns: Map<number, Column>,
+  sample: ReadonlyMap<number, number>,
+  length: number,
+): void {
+  for (const [key, column] of columns) column.push(sample.get(key) ?? 0);
+  for (const [key, value] of sample) {
+    if (value === 0 || columns.has(key)) continue;
+    const column = zeroes(length);
+    column.push(value);
+    columns.set(key, column);
+  }
+}
+
+/** {@link appendKeyed} for records of `fields` columns. */
+function appendRecords<F extends string>(
+  columns: Map<number, Record<F, Column>>,
+  sample: ReadonlyMap<number, Readonly<Record<F, number>>>,
+  fields: readonly F[],
+  length: number,
+): void {
+  for (const [key, record] of columns) {
+    const held = sample.get(key);
+    for (const field of fields) record[field].push(held?.[field] ?? 0);
+  }
+  for (const [key, held] of sample) {
+    if (columns.has(key) || fields.every((field) => held[field] === 0)) continue;
+    const record = {} as Record<F, Column>;
+    for (const field of fields) {
+      record[field] = zeroes(length);
+      record[field].push(held[field]);
+    }
+    columns.set(key, record);
+  }
+}
+
+const NO_SAMPLE: PlayerSample = {
+  totals: zeroHistoryTotals(),
+  stock: new Map(),
+  produced: new Map(),
+  consumed: new Map(),
+  buildingTypes: new Map(),
+  soldierKits: new Map(),
+};
+
+function appendPlayer(series: PlayerSeries, sample: PlayerSample, length: number): void {
+  for (const total of HISTORY_TOTALS) series.totals[total].push(sample.totals[total]);
+  appendKeyed(series.stock, sample.stock, length);
+  appendKeyed(series.produced, sample.produced, length);
+  appendKeyed(series.consumed, sample.consumed, length);
+  appendRecords(series.buildingTypes, sample.buildingTypes, BUILDING_TYPE_FIELDS, length);
+  appendRecords(series.soldierKits, sample.soldierKits, SOLDIER_KIT_FIELDS, length);
+}
+
+/** The samples `from` up to `to` of one page. */
+export interface PageSlice {
+  readonly page: DeepReadonly<HistoryPage>;
+  readonly from: number;
+  readonly to: number;
+}
+
+/** Add `source`'s figures `from` up to `to` to `column`, zeroes for a source the page does not hold. */
+function extend(column: Column, source: readonly number[] | undefined, from: number, to: number): void {
+  for (let i = from; i < to; i++) column.push(source?.[i] ?? 0);
+}
+
+/** {@link extend} every column of `out`, each `length` long before it, and start a zero-filled column
+ *  for a key `source` holds first. */
+function extendKeyed(
+  out: Map<number, Column>,
+  source: ReadonlyMap<number, readonly number[]> | undefined,
+  length: number,
+  from: number,
+  to: number,
+): void {
+  for (const [key, column] of out) extend(column, source?.get(key), from, to);
+  for (const [key, values] of source ?? []) {
+    if (out.has(key)) continue;
+    const column = zeroes(length);
+    extend(column, values, from, to);
+    out.set(key, column);
+  }
+}
+
+/** {@link extendKeyed} for records of `fields` columns. */
+function extendRecords<F extends string>(
+  out: Map<number, Record<F, Column>>,
+  source: ReadonlyMap<number, Readonly<Record<F, readonly number[]>>> | undefined,
+  fields: readonly F[],
+  length: number,
+  from: number,
+  to: number,
+): void {
+  for (const [key, record] of out) {
+    const held = source?.get(key);
+    for (const field of fields) extend(record[field], held?.[field], from, to);
+  }
+  for (const [key, held] of source ?? []) {
+    if (out.has(key)) continue;
+    const record = {} as Record<F, Column>;
+    for (const field of fields) {
+      record[field] = zeroes(length);
+      extend(record[field], held[field], from, to);
+    }
+    out.set(key, record);
+  }
+}
+
+/** `player`'s samples over `slices` as one detached series, in the slices' order. */
+export function joinPlayerSeries(slices: readonly PageSlice[], player: number): PlayerSeries {
+  const out = emptySeries(0);
+  let length = 0;
+  for (const { page, from, to } of slices) {
+    const series = page.players.get(player);
+    for (const total of HISTORY_TOTALS) extend(out.totals[total], series?.totals[total], from, to);
+    extendKeyed(out.stock, series?.stock, length, from, to);
+    extendKeyed(out.produced, series?.produced, length, from, to);
+    extendKeyed(out.consumed, series?.consumed, length, from, to);
+    extendRecords(out.buildingTypes, series?.buildingTypes, BUILDING_TYPE_FIELDS, length, from, to);
+    extendRecords(out.soldierKits, series?.soldierKits, SOLDIER_KIT_FIELDS, length, from, to);
+    length += to - from;
+  }
+  return out;
+}
+
+/** The later sample of each pair of `column`. */
+function laterOfPairs(column: readonly number[]): Column {
+  return column.filter((_, i) => i % 2 === 1);
+}
+
+function mapColumns(series: PlayerSeries, map: (column: Column) => Column): void {
+  for (const total of HISTORY_TOTALS) series.totals[total] = map(series.totals[total]);
+  for (const keyed of [series.stock, series.produced, series.consumed]) {
+    for (const [key, column] of keyed) keyed.set(key, map(column));
+  }
+  for (const record of series.buildingTypes.values()) {
+    for (const field of BUILDING_TYPE_FIELDS) record[field] = map(record[field]);
+  }
+  for (const record of series.soldierKits.values()) {
+    for (const field of SOLDIER_KIT_FIELDS) record[field] = map(record[field]);
+  }
+}
+
+/** Make `page` the merge of itself and the page `later` that follows it: every second sample of the two. */
+function mergePages(page: HistoryPage, later: DeepReadonly<HistoryPage>): void {
+  const slices: PageSlice[] = [
+    { page, from: 0, to: page.ticks.length },
+    { page: later, from: 0, to: later.ticks.length },
+  ];
+  const players = new Map<number, PlayerSeries>();
+  for (const player of [...page.players.keys(), ...later.players.keys()]) {
+    if (players.has(player)) continue;
+    const series = joinPlayerSeries(slices, player);
+    mapColumns(series, laterOfPairs);
+    players.set(player, series);
+  }
+  page.ticks = laterOfPairs([...page.ticks, ...later.ticks]);
+  page.players = players;
+}
+
+/** Seal the full open page and start an empty one for the same players; past {@link HISTORY_MAX_PAGES}
+ *  the pages behind the full-resolution ones merge in pairs, an unpaired last one staying as it is. */
+function sealOpenPage(world: World): void {
+  openPage.write(world, (page) => {
+    world.add(world.create(), SealedPages, { ticks: page.ticks, players: page.players });
+    const followed = [...page.players.keys()];
+    page.ticks = [];
+    page.players = new Map(followed.map((player) => [player, emptySeries(0)]));
+  });
+  const sealed = world.canonicalQuery(SealedPages);
+  if (sealed.length <= HISTORY_MAX_PAGES) return;
+  const old = sealed.slice(0, sealed.length - HISTORY_FULL_RESOLUTION_PAGES);
+  for (let i = 0; i + 1 < old.length; i += 2) {
+    const later = old[i + 1] as Entity;
+    mergePages(world.mut(old[i] as Entity, SealedPages), world.get(later, SealedPages));
+    world.destroy(later);
+  }
+}
+
+/**
+ * Record `samples`, one per player, as the sample of `tick`. A player the history follows and `samples`
+ * leaves out records zeroes. Nothing is written while no player was ever sampled.
+ */
+export function appendHistorySamples(
+  world: World,
+  tick: number,
+  samples: ReadonlyMap<number, PlayerSample>,
+): void {
+  if (samples.size === 0 && openPage.read(world).players.size === 0) return;
+  let full = false;
+  openPage.write(world, (page) => {
+    const length = page.ticks.length;
+    for (const player of samples.keys()) {
+      if (!page.players.has(player)) page.players.set(player, emptySeries(length));
+    }
+    for (const [player, series] of page.players) {
+      appendPlayer(series, samples.get(player) ?? NO_SAMPLE, length);
+    }
+    page.ticks.push(tick);
+    full = page.ticks.length >= HISTORY_PAGE_SAMPLES;
+  });
+  if (full) sealOpenPage(world);
+}

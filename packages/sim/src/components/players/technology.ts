@@ -112,3 +112,13 @@ export function discoverTechnology(
   stamp(world, index);
   return true;
 }
+
+/** How many technologies each player has discovered, in one pass over the discoveries; a player without
+ *  one is absent, and a discovery no player owns counts for nobody. */
+export function technologiesByPlayer(world: World): Map<number, number> {
+  const counts = new Map<number, number>();
+  for (const row of discoveries.read(world).rows) {
+    if (row.player !== null) counts.set(row.player, (counts.get(row.player) ?? 0) + 1);
+  }
+  return counts;
+}
