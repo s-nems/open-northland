@@ -70,6 +70,8 @@ describe('saving a map’s file through the shell', () => {
       7,
     ])
       expect(() => mapFileName(name), String(name)).toThrow();
+    // A saved fragment goes out under an ending of its own.
+    expect(mapFileName('Wyspa.fragment')).toBe('Wyspa.fragment');
     const save = createMapFileSaver(async () => join(root, 'Dolina.zip'));
     await expect(save('Dolina.zip', 'bytes')).rejects.toThrow();
     await expect(save('Dolina.zip', new Uint8Array(MAX_MAP_ZIP_BYTES + 1))).rejects.toThrow();

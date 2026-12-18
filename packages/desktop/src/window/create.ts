@@ -1,5 +1,5 @@
 import { access } from 'node:fs/promises';
-import { join } from 'node:path';
+import { extname, join } from 'node:path';
 import {
   app,
   BrowserWindow,
@@ -242,7 +242,8 @@ export function createWindow({
   const saveMapFile = createMapFileSaver(async (name) => {
     const chosen = await dialog.showSaveDialog(win, {
       defaultPath: name,
-      filters: [{ name: 'Maps', extensions: ['zip'] }],
+      // The dialog keeps the ending the page offered, a map's or a fragment's.
+      filters: [{ name: 'Maps', extensions: [extname(name).slice(1)] }],
       properties: ['createDirectory', 'showOverwriteConfirmation', 'dontAddToRecent'],
     });
     return chosen.canceled ? undefined : chosen.filePath;

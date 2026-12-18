@@ -389,7 +389,6 @@ export const terrain = {
       confirmRename: 'Rinomina',
       proposed: '{map} {columns} x {rows}',
       unnamed: 'Frammento',
-      fileName: '{name}.zip',
       saved: 'Frammento «{name}» salvato.',
       loaded: 'Frammento «{name}» aggiunto.',
       removed: 'Frammento «{name}» eliminato.',

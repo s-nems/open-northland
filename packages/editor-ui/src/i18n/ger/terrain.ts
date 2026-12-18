@@ -391,7 +391,6 @@ export const terrain = {
       confirmRename: 'Umbenennen',
       proposed: '{map} {columns} x {rows}',
       unnamed: 'Ausschnitt',
-      fileName: '{name}.zip',
       saved: 'Ausschnitt „{name}“ gespeichert.',
       loaded: 'Ausschnitt „{name}“ hinzugefügt.',
       removed: 'Ausschnitt „{name}“ gelöscht.',

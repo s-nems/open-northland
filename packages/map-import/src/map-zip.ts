@@ -58,6 +58,10 @@ export const MAX_MAP_ZIP_BYTES =
   MAX_MAP_ZIP_ENTRIES * ZIP_ENTRY_OVERHEAD_BYTES +
   END_RECORD_BYTES;
 
+/** What a saved map fragment's file is named with, in place of `.zip`: the zip of the one map that
+ *  carries the fragment, which an author keeps and passes on as a single file. */
+export const FRAGMENT_FILE_EXTENSION = '.fragment';
+
 /** What the unpacking may hold at once: every document, the editor's and every asset at its cap. */
 const MAP_ZIP_LIMITS: ImportLimits = {
   ...DEFAULT_IMPORT_LIMITS,

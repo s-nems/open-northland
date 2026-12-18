@@ -385,7 +385,6 @@ export const terrain = {
       confirmRename: 'Rename',
       proposed: '{map} {columns} x {rows}',
       unnamed: 'Fragment',
-      fileName: '{name}.zip',
       saved: 'Saved the fragment “{name}”.',
       loaded: 'Added the fragment “{name}”.',
       removed: 'Deleted the fragment “{name}”.',

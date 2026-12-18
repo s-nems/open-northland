@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { rename, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
-import { MAX_MAP_ZIP_BYTES } from '@open-northland/map-import/map-zip';
+import { FRAGMENT_FILE_EXTENSION, MAX_MAP_ZIP_BYTES } from '@open-northland/map-import/map-zip';
 
 /** How the save dialog for a map's file ended, as the page's bridge reads it. */
 export type MapFileSave =
@@ -9,7 +9,8 @@ export type MapFileSave =
   | { readonly kind: 'cancelled' }
   | { readonly kind: 'failed'; readonly message: string };
 
-const ZIP_EXTENSION = '.zip';
+/** The endings of the files the page may offer: a map's zip, and a saved fragment's. */
+export const MAP_FILE_EXTENSIONS = ['.zip', FRAGMENT_FILE_EXTENSION] as const;
 /** The longest file name the common file systems take, in UTF-8 bytes; NTFS counts 255 UTF-16 units,
  *  which as many bytes always hold. */
 const MAX_FILE_NAME_BYTES = 255;
@@ -20,12 +21,13 @@ const CONTROL = /\p{Cc}/u;
 /** Characters Windows refuses in a file name, beside the separators every system refuses. */
 const NOT_IN_FILE_NAMES = /[<>:"/\\|?*]/;
 
-/** The file name the page offers a map's file under: one plain name of a zip, no path. */
+/** The file name the page offers a map's file under: one plain name with an ending of
+ *  {@link MAP_FILE_EXTENSIONS}, no path. */
 export function mapFileName(value: unknown): string {
   if (
     typeof value !== 'string' ||
     Buffer.byteLength(value, 'utf8') > MAX_FILE_NAME_BYTES ||
-    !value.endsWith(ZIP_EXTENSION)
+    !MAP_FILE_EXTENSIONS.some((extension) => value.endsWith(extension))
   )
     throw new Error('Invalid map file name');
   if (CONTROL.test(value) || NOT_IN_FILE_NAMES.test(value) || value.startsWith('.'))

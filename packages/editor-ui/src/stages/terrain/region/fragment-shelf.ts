@@ -6,7 +6,7 @@ import type { GroundRules } from '@open-northland/editor/terrain';
 import { formatMessage } from '@open-northland/i18n';
 import type { MapContentNames, ScriptDocument } from '@open-northland/map-format';
 import { safeFileStem } from '@open-northland/map-import/file-name';
-import { MAX_MAP_ZIP_BYTES } from '@open-northland/map-import/map-zip';
+import { FRAGMENT_FILE_EXTENSION, MAX_MAP_ZIP_BYTES } from '@open-northland/map-import/map-zip';
 import { button, element, setDisabled, setTip, write } from '@open-northland/ui/parts/dom';
 import { noteLine } from '../../../controls/note.js';
 import type { ToastActions } from '../../../controls/toast.js';
@@ -86,7 +86,7 @@ export function createFragmentShelf(deps: FragmentShelfDeps): FragmentShelf {
   setTip(load, words.loadTip);
   const picker = element('input', '');
   picker.type = 'file';
-  picker.accept = '.zip,application/zip';
+  picker.accept = `${FRAGMENT_FILE_EXTENSION},.zip,application/zip`;
   picker.hidden = true;
   const actions = element('div', 'editor-region__actions');
   actions.append(save, load, picker);
@@ -264,7 +264,7 @@ export function createFragmentShelf(deps: FragmentShelfDeps): FragmentShelf {
       return;
     }
     const stem = safeFileStem(name);
-    const file = formatMessage(words.fileName, { name: stem === '' ? words.unnamed : stem });
+    const file = `${stem === '' ? words.unnamed : stem}${FRAGMENT_FILE_EXTENSION}`;
     const delivered = await deliver(Uint8Array.from(zip), file);
     if (delivered.kind === 'failed') deps.say(words.fileFailed);
     else if (delivered.kind === 'saved') deps.say(formatMessage(words.written, { file: delivered.name }));

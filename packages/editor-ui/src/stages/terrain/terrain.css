@@ -423,11 +423,19 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  /* About three cards: a longer list scrolls by itself, so the tool's panel stays where it is. */
+  max-height: 340px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .on-hud .editor-fragment {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--on-line, rgba(0, 0, 0, 0.35));
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.12);
 }
 .on-hud .editor-fragment__take {
   display: grid;
@@ -435,10 +443,9 @@
   grid-template-rows: auto auto;
   column-gap: 8px;
   align-items: center;
-  padding: 4px;
-  border: 1px solid var(--on-line, rgba(0, 0, 0, 0.35));
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.12);
+  padding: 0;
+  border: 0;
+  background: none;
   color: inherit;
   font: inherit;
   text-align: left;

@@ -388,7 +388,6 @@ export const terrain = {
       confirmRename: 'Переименовать',
       proposed: '{map} {columns} x {rows}',
       unnamed: 'Фрагмент',
-      fileName: '{name}.zip',
       saved: 'Фрагмент «{name}» сохранён.',
       loaded: 'Фрагмент «{name}» добавлен.',
       removed: 'Фрагмент «{name}» удалён.',

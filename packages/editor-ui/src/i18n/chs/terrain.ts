@@ -375,7 +375,6 @@ export const terrain = {
       confirmRename: '重命名',
       proposed: '{map} {columns} × {rows}',
       unnamed: '片段',
-      fileName: '{name}.zip',
       saved: '已保存片段“{name}”。',
       loaded: '已添加片段“{name}”。',
       removed: '已删除片段“{name}”。',
