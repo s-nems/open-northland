@@ -28,9 +28,10 @@ game reads anywhere (place, weather rectangle, page view) is a 32-bit integer.
 map and independent of `IR_VERSION`. Release 0.9.0 froze version 1; "Migration" and "Changing the
 format" apply. Version 2 adds `showPage`'s `seat`, a rule's `objectiveSeat`, `sharedCounters`, a
 counter's `values` and `option`, numbers read from the map ("Numbers read from the map"), places that
-move ("Places that move"), films and subtitles ("Assets") with the page's `film` block and the
-`playVideo` line, and rules for each seat with what each seat has one of ("Rules for each seat"); its
-step changes the headers alone. The editor writes exactly what the game reads.
+move ("Places that move"), films and subtitles ("Assets") with the page's `film` block, the
+`playVideo` and `removeObjectType` lines, and rules for each seat with what each seat has one of
+("Rules for each seat"); its step changes the headers alone. The editor writes exactly what the game
+reads.
 
 ## A minimal map
 
@@ -730,7 +731,7 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   `highlightPeople`, `clearHighlights`, `switchOnRandomRules`, `damagePeopleInArea`, `repairBuildings`,
   `setBuildingHitpoints`, `setVehicleHitpoints`, `spawnFish`, `removeFishInArea`, `playMusic`,
   `replacePeopleWeapon`, `setSeatLootless`, `setDarkness`, `applyEffectInArea`, `applyEffectToPeople`,
-  `setPeopleFrostBlows` and `playVideo` stands for an original goal or result
+  `setPeopleFrostBlows`, `playVideo` and `removeObjectType` stands for an original goal or result
   (`groupPeopleInArea` for two).
   `CloseMap` has no kind (`RESULTS_NOT_RUN`).
 - A condition of any kind may carry `not: true` after its kind (`CONDITION_MODIFIERS`, `contract.json`
@@ -769,7 +770,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `building`, `buildingSet`, `buildingVariant`, `buildingStage` | a building's `houseType`, `set`, `variant` (the one field a line may leave out) and `stage` ("Content names") | the look's house type, the tribe of its record and the record level its stage stands at |
 | `landscape` | `[GfxLandscape]` EditName | |
 | `point`; `pointOrClear`; `pointOrAnywhere`; `pointOrEverywhere` | point id; or `'clear'` (removes a marker); or `'anywhere'` (a random free place); or `'everywhere'` (a sound with no place) | its node; `'anywhere'` picks the result that reads none; `'everywhere'` leaves the point out |
-| `area`; `areaOrWholeMap` | area id; or `'wholeMap'`, the only way to reveal everything | node and range |
+| `area`; `areaOrWholeMap` | area id; or `'wholeMap'`, the whole map (for `revealArea`, the only way to reveal everything) | node and range |
 | `square` | square id | node and range |
 | `movedPlace` | id of a point or an area that follows no group | its index in `places` |
 | `people`, `vehicles`, `buildings`, `animals` | group id, or the untagged group of the kind: `'untaggedPeople'`, `'untaggedVehicles'`, `'untaggedBuildings'`, `'untaggedAnimals'` ("Rule semantics" 12) | group number; 0 |

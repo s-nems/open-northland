@@ -1087,6 +1087,10 @@ export const rules = {
         fogAndWaterfalls: 'remove fog and waterfalls from area {area}',
         fireAndSmoke: 'remove fire and smoke from area {area}',
       },
+      removeObjectType: {
+        area: 'remove every object {object} from area {area}',
+        wholeMap: 'remove every object {object} from the whole map',
+      },
       teleportSeatFromArea:
         'move the people and vehicles of player {seat} from area {area} to point {destination} at once, without walking, at most: people {mostPeople}, vehicles {mostVehicles}',
       setBuildingLevel:
@@ -1458,6 +1462,7 @@ export const rules = {
         clearHighlights: 'clear remove highlight tutorial',
         spawnFish: 'fish fishing shoal water food',
         removeFishInArea: 'fish overfishing empty',
+        removeObjectType: 'object landscape tree every all type whole map clear',
         switchOffRule: 'stop disable',
         equipPeople: 'equip arm gear equipment armour weapon potion amulet mead shoes',
         replacePeopleWeapon: 'weapon rearm upgrade replace swap bow sword spear',

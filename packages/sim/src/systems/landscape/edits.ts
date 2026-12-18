@@ -50,8 +50,10 @@ import { removePalisade } from '../palisades/index.js';
 import { placementBlockCells } from './footprint.js';
 import {
   authoredLandscapes,
+  type LandscapeArea,
   landscapeAttachNodes,
   landscapeResources,
+  landscapesOfType,
   landscapesWithin,
   landscapeTypes,
 } from './view.js';
@@ -107,6 +109,20 @@ export function removeScriptedLandscapes(
   const matches = landscapesWithin(world, terrain, point, range).filter(
     (p) => (group === undefined || types.get(p.typeId)?.groups.includes(group)) && !isBorderPoint(terrain, p),
   );
+  return removePlacements(world, ctx, terrain, matches, onResourceRemoved);
+}
+
+/** A script removal of every standing placement of `typeId` within `area`, or on the whole map without
+ *  one, leaving the map border standing as {@link removeScriptedLandscapes} does. */
+export function removeScriptedLandscapesOfType(
+  world: World,
+  ctx: SystemContext,
+  terrain: TerrainGraph,
+  typeId: number,
+  area: LandscapeArea | undefined,
+  onResourceRemoved: (entity: Entity) => void,
+): NodeId[] {
+  const matches = landscapesOfType(world, terrain, typeId, area).filter((p) => !isBorderPoint(terrain, p));
   return removePlacements(world, ctx, terrain, matches, onResourceRemoved);
 }
 

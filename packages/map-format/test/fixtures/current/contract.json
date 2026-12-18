@@ -557,6 +557,7 @@
       "removeGoodsInArea": ["good: good", "amount: sourcedCount", "area: area", "housesFirst: flag", "seat: seat"],
       "removeGroup": ["group: group"],
       "removeObject": ["point: point"],
+      "removeObjectType": ["object: landscape", "area: areaOrWholeMap"],
       "removeObjectsInArea": ["area: area", "objects: removalObjects"],
       "removePeopleInArea": ["area: area"],
       "removeVehiclesCapped": ["vehicles: vehicles", "withCrew: flag"],

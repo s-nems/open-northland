@@ -1122,6 +1122,10 @@ export const rules = {
         fogAndWaterfalls: 'usuń mgłę i wodospady z obszaru {area}',
         fireAndSmoke: 'usuń ogień i dym z obszaru {area}',
       },
+      removeObjectType: {
+        area: 'usuń wszystkie obiekty {object} z obszaru {area}',
+        wholeMap: 'usuń wszystkie obiekty {object} z całej mapy',
+      },
       teleportSeatFromArea:
         'przenieś od razu (bez marszu) ludzi i wehikuły gracza {seat} z obszaru {area} do punktu {destination}, najwyżej: ludzie {mostPeople}, wehikuły {mostVehicles}',
       setBuildingLevel:
@@ -1490,6 +1494,7 @@ export const rules = {
         clearHighlights: 'wyłącz zgaś usuń podświetlenie samouczek',
         spawnFish: 'ryby łowisko woda jedzenie rybak',
         removeFishInArea: 'ryby wyłów puste łowisko',
+        removeObjectType: 'obiekt krajobraz drzewo wszystkie rodzaj typ cała mapa wyczyść',
         switchOffRule: 'wyłącz zatrzymaj',
         equipPeople: 'wyposaż uzbrój ekwipunek wyposażenie zbroja broń mikstura amulet miód buty',
         replacePeopleWeapon: 'broń wymień zamień ulepsz uzbrój przezbrój łuk miecz włócznia',

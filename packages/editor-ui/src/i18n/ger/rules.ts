@@ -1109,6 +1109,10 @@ export const rules = {
         fogAndWaterfalls: 'entferne Nebel und Wasserfälle aus dem Gebiet {area}',
         fireAndSmoke: 'entferne Feuer und Rauch aus dem Gebiet {area}',
       },
+      removeObjectType: {
+        area: 'entferne alle Objekte {object} aus dem Gebiet {area}',
+        wholeMap: 'entferne alle Objekte {object} von der ganzen Karte',
+      },
       teleportSeatFromArea:
         'versetze die Menschen und Fahrzeuge von Spieler {seat} aus dem Gebiet {area} sofort zum Punkt {destination}, ohne den Weg zurückzulegen, höchstens: Menschen {mostPeople}, Fahrzeuge {mostVehicles}',
       setBuildingLevel:
@@ -1477,6 +1481,7 @@ export const rules = {
         clearHighlights: 'entfernen ausschalten hervorheben Tutorial',
         spawnFish: 'Fisch Fische Fischgrund Wasser Nahrung',
         removeFishInArea: 'Fisch leerfischen',
+        removeObjectType: 'Objekt Landschaft Baum alle Art Typ ganze Karte räumen',
         switchOffRule: 'ausschalten stoppen',
         equipPeople: 'ausstatten ausrüsten bewaffnen ausrüstung rüstung waffe trank amulett met schuhe',
         replacePeopleWeapon: 'waffe umrüsten aufrüsten ersetzen tauschen bogen schwert speer',

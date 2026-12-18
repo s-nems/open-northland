@@ -200,6 +200,7 @@ export const ACTION_KINDS = {
   SetVehiclesHitpoints: 'setVehicleHitpoints',
   AddFishInArea: 'spawnFish',
   RemoveFishInArea: 'removeFishInArea',
+  RemoveLandscapeTypeInArea: 'removeObjectType',
   HighlightControl: 'highlightControl',
   HighlightBuilding: 'highlightBuilding',
   ClearHighlights: 'clearHighlights',

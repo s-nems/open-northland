@@ -1,4 +1,5 @@
 import { landscapeTopologyRevision } from '../../../components/landscape.js';
+import type { Entity } from '../../../ecs/world.js';
 import type { HalfCellNode } from '../../../nav/halfcell.js';
 import type { LandscapeRemovalGroup, NodeId, TerrainGraph } from '../../../nav/terrain/index.js';
 import { translatedCells } from '../../footprint/geometry.js';
@@ -6,6 +7,7 @@ import { dynamicBlockOverlay } from '../../footprint/index.js';
 import {
   placementWalkCells,
   removeScriptedLandscapes,
+  removeScriptedLandscapesOfType,
   scriptLandscapeLevel,
   setBuildForbidden,
   setLandscape,
@@ -55,6 +57,7 @@ type LandscapeOp = Extract<
       | 'RemoveBlockerLandscapeInArea'
       | 'RemoveFX1LandscapeInArea'
       | 'RemoveFX2LandscapeInArea'
+      | 'RemoveLandscapeTypeInArea'
       | 'SetHouseBuildForbiddenArea'
       | 'SetVertexColor'
       | 'SetVertexColorOnLand';
@@ -97,28 +100,53 @@ export function editScriptedLandscape(pass: MissionPass, mission: number, op: La
     pass.reportFailed(mission, op.opcode);
     return;
   }
+  const onResourceRemoved = (entity: Entity): void =>
+    pass.ctx.events.emit({ kind: 'missionLandscapeResourceRemoved', entity });
   if (op.opcode === 'SetLandscape') {
     const type = landscapeTypes(terrain).get(op.landscape);
     const level = type === undefined ? op.level : scriptLandscapeLevel(type, op.level);
     const laid = layWith(pass, terrain, op.point, op.landscape, level, () =>
-      setScriptedLandscape(pass.world, pass.ctx, op.point, op.landscape, op.level, op.flag, (entity) =>
-        pass.ctx.events.emit({ kind: 'missionLandscapeResourceRemoved', entity }),
+      setScriptedLandscape(
+        pass.world,
+        pass.ctx,
+        op.point,
+        op.landscape,
+        op.level,
+        op.flag,
+        onResourceRemoved,
       ),
     );
     if (!laid) pass.reportFailed(mission, op.opcode);
     return;
   }
   const revision = landscapeTopologyRevision(pass.world);
+  let opened: NodeId[];
+  if (op.opcode === 'RemoveLandscapeTypeInArea') {
+    if (!landscapeTypes(terrain).has(op.landscape)) {
+      pass.reportFailed(mission, op.opcode);
+      return;
+    }
+    const area = op.wholeMap ? undefined : { point: op.point, range: op.range };
+    opened = removeScriptedLandscapesOfType(
+      pass.world,
+      pass.ctx,
+      terrain,
+      op.landscape,
+      area,
+      onResourceRemoved,
+    );
+  } else {
+    opened = removeScriptedLandscapes(
+      pass.world,
+      pass.ctx,
+      terrain,
+      op.point,
+      removalRange(op),
+      REMOVAL_GROUPS[op.opcode],
+      onResourceRemoved,
+    );
+  }
   const freed = freedThisPass(pass);
-  const opened = removeScriptedLandscapes(
-    pass.world,
-    pass.ctx,
-    terrain,
-    op.point,
-    removalRange(op),
-    REMOVAL_GROUPS[op.opcode],
-    (entity) => pass.ctx.events.emit({ kind: 'missionLandscapeResourceRemoved', entity }),
-  );
   for (const node of opened) freed.add(node);
   // A removal only opens cells, so no route has to be planned again.
   announceLandscapeChange(pass, terrain, revision, []);

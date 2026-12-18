@@ -1092,6 +1092,11 @@
               "kind": "playVideo",
               "seat": null,
               "film": null
+            },
+            {
+              "kind": "removeObjectType",
+              "object": null,
+              "area": null
             }
           ]
         }

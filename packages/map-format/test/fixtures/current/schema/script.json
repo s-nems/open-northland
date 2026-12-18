@@ -6759,6 +6759,37 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "removeObjectType"
+                          },
+                          "object": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/Label"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "area": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.areaOrWholeMap"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "object", "area"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "highlightControl"
                           },
                           "seat": {

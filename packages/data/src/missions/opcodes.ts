@@ -286,6 +286,13 @@ export interface OwnResultArgs {
   readonly SetVehiclesHitpoints: { readonly vehicleId: number; readonly amount: number } & InPercent;
   readonly AddFishInArea: { readonly point: MissionPoint; readonly range: number; readonly amount: number };
   readonly RemoveFishInArea: { readonly point: MissionPoint; readonly range: number };
+  /** Remove every standing landscape named `landscape` within `range` of `point`, or on the whole map. */
+  readonly RemoveLandscapeTypeInArea: {
+    readonly landscape: string;
+    readonly point: MissionPoint;
+    readonly range: number;
+    readonly wholeMap: boolean;
+  };
   /** Highlight interface control `control` for `player` while it is on screen, with an optional
    *  bubble text. */
   readonly HighlightControl: {
@@ -376,6 +383,7 @@ export const OWN_RESULT_NAMES = [
   'SetVehiclesHitpoints',
   'AddFishInArea',
   'RemoveFishInArea',
+  'RemoveLandscapeTypeInArea',
   'HighlightControl',
   'HighlightBuilding',
   'ClearHighlights',

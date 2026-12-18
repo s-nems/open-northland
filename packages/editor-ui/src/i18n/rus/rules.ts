@@ -1155,6 +1155,10 @@ export const rules = {
         fogAndWaterfalls: 'убери туман и водопады из области {area}',
         fireAndSmoke: 'убери огонь и дым из области {area}',
       },
+      removeObjectType: {
+        area: 'убери все объекты {object} из области {area}',
+        wholeMap: 'убери все объекты {object} со всей карты',
+      },
       teleportSeatFromArea:
         'мгновенно перенеси (без ходьбы) людей и машины игрока {seat} из области {area} в точку {destination}, не более: людей {mostPeople}, машин {mostVehicles}',
       setBuildingLevel:
@@ -1517,6 +1521,7 @@ export const rules = {
         clearHighlights: 'выключить убрать подсветка обучение',
         spawnFish: 'рыба рыбы вода еда рыбак',
         removeFishInArea: 'рыба выловить пусто',
+        removeObjectType: 'объект ландшафт дерево все тип вся карта очистить',
         switchOffRule: 'выключить остановить',
         equipPeople: 'снарядить вооружить снаряжение экипировка доспех оружие зелье амулет мёд обувь',
         replacePeopleWeapon: 'оружие перевооружить улучшить заменить обменять лук меч копьё',

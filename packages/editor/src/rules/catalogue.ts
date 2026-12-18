@@ -721,6 +721,13 @@ export const RESULT_ROWS = {
       'fire',
     ],
   },
+  removeObjectType: {
+    category: 'map',
+    readings: reads(['area', 'wholeMap'], (line: ResultOf<'removeObjectType'>) =>
+      line.area === 'wholeMap' ? 'wholeMap' : 'area',
+    ),
+    aliases: ['landscape', 'object', 'remove', 'clear', 'tree', 'every', 'all', 'type', 'map'],
+  },
   tintArea: {
     category: 'map',
     readings: reads(['all', 'land'], (line: ResultOf<'tintArea'>) =>

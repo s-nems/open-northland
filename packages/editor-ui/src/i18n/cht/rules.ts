@@ -929,6 +929,10 @@ export const rules = {
         fogAndWaterfalls: '移除區域 {area} 內的霧氣和瀑布',
         fireAndSmoke: '移除區域 {area} 內的火焰和煙霧',
       },
+      removeObjectType: {
+        area: '移除區域 {area} 內的所有物件：{object}',
+        wholeMap: '移除整張地圖上的所有物件：{object}',
+      },
       teleportSeatFromArea:
         '將玩家 {seat} 在區域 {area} 內的人和載具直接移到點 {destination}，不必行走，最多：人 {mostPeople}，載具 {mostVehicles}',
       setBuildingLevel:
@@ -1264,6 +1268,7 @@ export const rules = {
         clearHighlights: '關閉 移除 高亮 教學',
         spawnFish: '魚 水 食物 漁夫',
         removeFishInArea: '魚 捕光 清空',
+        removeObjectType: '物件 地貌 樹 全部 類型 整張地圖 清除',
         switchOffRule: '關閉 停止',
         equipPeople: '裝備 武裝 盔甲 護甲 武器 藥水 護符 蜂蜜酒 鞋',
         replacePeopleWeapon: '武器 換裝 升級 替換 弓 劍 矛',

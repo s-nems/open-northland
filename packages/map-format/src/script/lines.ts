@@ -198,7 +198,7 @@ export const LINE_VALUES = {
   /** Where a sound comes from, or `everywhere`: it sounds alike wherever the view stands. */
   pointOrEverywhere: z.union([PointId, z.literal('everywhere')]),
   area: AreaId,
-  /** An area, or `wholeMap`: the one way to reveal everything. */
+  /** An area, or `wholeMap`: the whole map, the one way a reveal covers everything. */
   areaOrWholeMap: z.union([AreaId, z.literal('wholeMap')]),
   square: SquareId,
   movedPlace: z.union([PointId, AreaId]),
@@ -830,6 +830,10 @@ const OWN_RESULT_FIELDS = {
   ],
   AddFishInArea: [OWN_AREA, { field: 'amount', value: 'fishCount', into: 'amount' }],
   RemoveFishInArea: [OWN_AREA],
+  RemoveLandscapeTypeInArea: [
+    { field: 'object', value: 'landscape', into: 'landscape' },
+    { field: 'area', value: 'areaOrWholeMap', into: ['point', 'range'] },
+  ],
   HighlightControl: [
     OWN_EVERY_SEAT,
     { field: 'control', value: 'uiControl', into: 'control' },

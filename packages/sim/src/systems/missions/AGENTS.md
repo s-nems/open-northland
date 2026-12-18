@@ -146,6 +146,7 @@ cross the map, so a firing costs at most the map's node count however far off it
 
 A landscape result costs the placements within its area and their cells, never the map: the live
 placements are looked up by node, the collision layer and the placement grid take each edit as a
-delta, and the route check reads only the laid placement's cells. Maps loop such results every pass
+delta, and the route check reads only the laid placement's cells. A whole-map removal of one type
+costs that type's placements, read from a per-terrain type index built on first use, never the nodes. Maps loop such results every pass
 (a pressure plate is removed and laid again every three seconds), so a map-sized read here is a
 stall the player sees on that cadence.

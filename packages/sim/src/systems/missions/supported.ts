@@ -156,6 +156,7 @@ export const SUPPORTED_RESULTS = [
   'SetVehiclesHitpoints',
   'AddFishInArea',
   'RemoveFishInArea',
+  'RemoveLandscapeTypeInArea',
   'RemoveHPsOfHousesInArea',
   'RemoveHPsOfHousesInAreaX',
   'SetHumanBehaviourFlag',

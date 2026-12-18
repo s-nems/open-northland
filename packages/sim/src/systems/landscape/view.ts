@@ -1,4 +1,4 @@
-import { type FootprintCell, footprintCellDx } from '@open-northland/data';
+import { type FootprintCell, footprintCellDx, hexDistanceBetween } from '@open-northland/data';
 import { LandscapeResource, landscapeEditState, landscapeRevision } from '../../components/landscape.js';
 import { BIT_MASK, WORD_SHIFT } from '../../core/bit-words.js';
 import type { Entity, World } from '../../ecs/world.js';
@@ -35,6 +35,8 @@ class AuthoredLandscapes {
    *  file order. */
   private readonly nodeStarts: Int32Array;
   private readonly nodeEntries: Int32Array;
+  /** File positions by type, built on the first read: only a script that names a type pays for it. */
+  private byType: ReadonlyMap<number, Int32Array> | undefined;
   /** The resource-backed placements, and those whose type holds attach points, in file order. */
   readonly resourceBacked: Int32Array;
   readonly attaching: Int32Array;
@@ -121,6 +123,25 @@ class AuthoredLandscapes {
     const end = this.nodeStarts[node + 1] ?? 0;
     for (let k = this.nodeStarts[node] ?? 0; k < end; k++) visit(this.nodeEntries[k] ?? 0);
   }
+
+  /** The file positions of the placements of `typeId`, in file order. */
+  ofType(typeId: number): Int32Array {
+    this.byType ??= indexByType(this.placements);
+    return this.byType.get(typeId) ?? NO_POSITIONS;
+  }
+}
+
+const NO_POSITIONS = new Int32Array(0);
+
+function indexByType(placements: LandscapePlacements): ReadonlyMap<number, Int32Array> {
+  const lists = new Map<number, number[]>();
+  for (let i = 0; i < placements.length; i++) {
+    const typeId = placements.typeId(i);
+    const list = lists.get(typeId);
+    if (list === undefined) lists.set(typeId, [i]);
+    else list.push(i);
+  }
+  return new Map([...lists].map(([typeId, list]) => [typeId, Int32Array.from(list)]));
 }
 
 /** The index of each landscape input, which reads nothing of the terrain but its size, so graphs of one
@@ -331,6 +352,64 @@ export function landscapesWithin(
     }
   }
   return found;
+}
+
+/** A hexagon of map points around a point. */
+export interface LandscapeArea {
+  readonly point: HalfCellNode;
+  readonly range: number;
+}
+
+/**
+ * The standing placements of `typeId` within `area`, or on the whole map without one, ordered as
+ * {@link landscapesWithin} orders them. Costs the placements of that type, or the area's nodes where
+ * they are fewer, never the whole map, past the per-type index the first call per terrain builds.
+ */
+export function landscapesOfType(
+  world: World,
+  terrain: TerrainGraph,
+  typeId: number,
+  area: LandscapeArea | undefined,
+): ScriptLandscapePlacement[] {
+  if (area !== undefined && area.range < 0) return [];
+  const authored = authoredLandscapes(terrain);
+  const positions = authored.ofType(typeId);
+  if (area !== undefined && areaNodeCount(terrain, area) < positions.length)
+    return landscapesWithin(world, terrain, area.point, area.range).filter((p) => p.typeId === typeId);
+  const inArea = (hx: number, hy: number): boolean =>
+    area === undefined || hexDistanceBetween(hx, hy, area.point.hx, area.point.hy) <= area.range;
+  const placements = authored.placements;
+  const removed = removedIds(world);
+  let resourceIndex: ResourceIndex | undefined;
+  const resources = (): ResourceIndex => {
+    resourceIndex ??= landscapeResources(world);
+    return resourceIndex;
+  };
+  const found: ScriptLandscapePlacement[] = [];
+  for (const i of positions) {
+    const hx = placements.hx(i);
+    const hy = placements.hy(i);
+    if (!terrain.inBounds(hx, hy) || !inArea(hx, hy)) continue;
+    if (standing(placements.id(i), placements.resourceBacked(i), removed, resources))
+      found.push(placements.at(i));
+  }
+  for (const placement of landscapeEditState(world).added) {
+    if (
+      placement.typeId === typeId &&
+      inArea(placement.hx, placement.hy) &&
+      standing(placement.id, placement.resourceBacked === true, removed, resources)
+    ) {
+      found.push(placement);
+    }
+  }
+  return found;
+}
+
+/** The nodes {@link landscapesWithin} walks for `area`: its bounding box on the map. */
+function areaNodeCount(terrain: TerrainGraph, { point, range }: LandscapeArea): number {
+  const columns = Math.min(terrain.width - 1, point.hx + range) - Math.max(0, point.hx - range) + 1;
+  const rows = Math.min(terrain.height - 1, point.hy + range) - Math.max(0, point.hy - range) + 1;
+  return Math.max(0, columns) * Math.max(0, rows);
 }
 
 /** Whether a standing placement, of a type `ofType` takes when given, is anchored on node `(hx, hy)`:

@@ -139,6 +139,7 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
     case 'RemoveBlockerLandscapeInArea':
     case 'RemoveFX1LandscapeInArea':
     case 'RemoveFX2LandscapeInArea':
+    case 'RemoveLandscapeTypeInArea':
     case 'SetHouseBuildForbiddenArea':
     case 'SetVertexColor':
     case 'SetVertexColorOnLand':

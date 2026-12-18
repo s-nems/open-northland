@@ -497,6 +497,7 @@ never activated counts from the start. On `RemoveHPsOfHousesInArea` and `RemoveH
 | `SetHousesHitpoints`, `SetVehiclesHitpoints` | `setBuildingHitpoints`, `setVehicleHitpoints` | 14 or 12, amount, percent | set each living house or vehicle with the id to the hit points, or the share of its full ones rounded down, kept between 1 and full | sim |
 | `AddFishInArea` | `spawnFish` | 16, 17, 9, amount | fill the fish swarms within `range` up to 30 each, then lay new swarms of up to 30 on its water nodes without one, nearest the point first, while the world holds fewer than 500; land takes none | sim |
 | `RemoveFishInArea` | `removeFishInArea` | 16, 17, 9 | empty every fish swarm within `range`, as fishing it out does | sim |
+| `RemoveLandscapeTypeInArea` | `removeObjectType` | 16, 17, 9, landscape name, whole map | remove every standing placement of the named landscape within `range`, the ring at `range` included as in the group removals, or on the whole map, with its backing resource, leaving the map border standing as every removal does. A name the map's landscape catalog lacks reports `missionResultFailed` | both |
 
 A counter write (`SetCounter`, `AddToCounter`) naming a counter outside the script reports
 `missionResultFailed`, as does a notice, a highlight or a lootless switch for a player outside the table, a highlight of

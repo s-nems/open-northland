@@ -105,7 +105,7 @@ type PlaceKind = Place['kind'];
 /** The parameters of the line the game runs, by name. */
 type Params = Record<string, unknown>;
 
-/** The parameters of ours a whole-map reveal and a cleared marker are said by. */
+/** The parameters of ours the whole map and a cleared marker are said by. */
 const WHOLE_MAP_PARAM = 'wholeMap';
 const CLEAR_PARAM = 'clear';
 /** The parameters of ours a soldier's weapon good, a civilian's stage, a woman's sex and a hero are named

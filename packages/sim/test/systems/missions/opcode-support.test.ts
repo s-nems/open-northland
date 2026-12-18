@@ -289,6 +289,13 @@ const RESULT_SAMPLES: { [K in SupportedResult]: Extract<MissionResultOp, { opcod
   SetVehiclesHitpoints: { opcode: 'SetVehiclesHitpoints', vehicleId: 7, amount: 10 },
   AddFishInArea: { opcode: 'AddFishInArea', point: POINT, range: 2, amount: 30 },
   RemoveFishInArea: { opcode: 'RemoveFishInArea', point: POINT, range: 2 },
+  RemoveLandscapeTypeInArea: {
+    opcode: 'RemoveLandscapeTypeInArea',
+    landscape: 1,
+    point: POINT,
+    range: 1,
+    wholeMap: false,
+  },
   RemoveHPsOfHousesInArea: {
     opcode: 'RemoveHPsOfHousesInArea',
     player: 0,

@@ -4164,6 +4164,28 @@
           ]
         },
         {
+          "id": "r215",
+          "label": "removeObjectType",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "removeObjectType",
+              "object": "birch",
+              "area": "a1"
+            },
+            {
+              "kind": "removeObjectType",
+              "object": "birch",
+              "area": "wholeMap"
+            }
+          ]
+        },
+        {
           "id": "r166",
           "label": "playSound every sound",
           "require": "all",
@@ -6364,6 +6386,10 @@
               "not": true,
               "group": "untaggedBuildings",
               "healthPct": 25
+            },
+            {
+              "kind": "always",
+              "not": true
             },
             {
               "kind": "always",
