@@ -1,5 +1,5 @@
+import { shape } from '@open-northland/ui/parts/svg';
 import { NODE_PX, NODE_ROW_PX, type Point } from './geometry.js';
-import { shape } from './svg.js';
 
 /** The narrowest mesh triangle a figure draws, in viewBox units; a finer ground reads as a grey wash. */
 const MIN_MESH_PX = 22;

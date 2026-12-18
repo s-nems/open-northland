@@ -5,9 +5,10 @@ import {
   systems,
   WALK_RANGE_NODES,
 } from '@open-northland/sim';
+import { dot, line, outline, shape, text } from '@open-northland/ui/parts/svg';
 import { fitScale, hexRing, NODE_PX, NODE_ROW_PX, nodePoint, type Point } from './geometry.js';
 import { groundMesh } from './ground.js';
-import { arrow, dot, drawing, FIGURE_WIDTH, line, number, outline, shape, text } from './svg.js';
+import { arrow, drawing, FIGURE_WIDTH, number } from './svg.js';
 
 const LABEL_GAP = 6;
 

@@ -2,7 +2,13 @@ import { TICKS_PER_MINUTE } from '@open-northland/sim';
 import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { inlineSessionHost } from '@open-northland/world/session/index';
 import { describe, expect, it } from 'vitest';
-import { rangeStartTick, readSeatStatistics } from '../../../src/hud/statistics/reads.js';
+import {
+  rangeOffered,
+  rangeStartTick,
+  readSeatStatistics,
+  samplesTaken,
+  shownRange,
+} from '../../../src/hud/statistics/reads.js';
 import { createSceneSim, getScene } from '../../../src/scenes/index.js';
 
 const OTHER_SEAT = 1;
@@ -49,5 +55,19 @@ describe('statistics reads', () => {
     expect(rangeStartTick(null, PLAYED_TICKS)).toBe(0);
     const late = (RANGE_MINUTES + 1) * TICKS_PER_MINUTE;
     expect(rangeStartTick(RANGE_MINUTES, late)).toBe(TICKS_PER_MINUTE);
+  });
+
+  it('offers a range once the game is that long and shows the whole game until then', () => {
+    const early = (RANGE_MINUTES - 1) * TICKS_PER_MINUTE;
+    expect(rangeOffered(RANGE_MINUTES, early)).toBe(false);
+    expect(rangeOffered(null, early)).toBe(true);
+    expect(shownRange(RANGE_MINUTES, early)).toBeNull();
+    expect(shownRange(RANGE_MINUTES, RANGE_MINUTES * TICKS_PER_MINUTE)).toBe(RANGE_MINUTES);
+  });
+
+  it("counts a minute's sample from the tick after it, as the sandbox's history holds it", async () => {
+    expect(samplesTaken(TICKS_PER_MINUTE)).toBe(0);
+    expect(samplesTaken(PLAYED_TICKS)).toBe(1);
+    expect((await host.playerHistory(HUMAN_PLAYER)).ticks).toHaveLength(samplesTaken(sim.tick));
   });
 });

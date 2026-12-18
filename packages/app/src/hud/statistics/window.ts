@@ -1,0 +1,320 @@
+import type { UiCue } from '@open-northland/audio';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { diag } from '@open-northland/platform/log';
+import type { HudModel } from '@open-northland/render';
+import { element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { selectTextTab, type TextTab, textTab, textTabStrip } from '@open-northland/ui/parts/text-tabs';
+import { attachTipLayer, type TipChip } from '@open-northland/ui/parts/tip-layer';
+import { centralWindowPlacer, createHudWindow } from '@open-northland/ui/window';
+import { gestureOf } from '../dom/residents-window.js';
+import type { ToolWindow } from '../tool-panel/window-shell.js';
+import { createStatisticsHeader, homesOf, livePeople } from './header.js';
+import {
+  DEFAULT_STATISTICS_RANGE,
+  readSeatStatistics,
+  type SeatStatistics,
+  type StatisticsHost,
+  type StatisticsRange,
+  type StatisticsViewer,
+  samplesTaken,
+  shownRange,
+} from './reads.js';
+import {
+  STATISTICS_TABS,
+  type StatisticsNaming,
+  type StatisticsTab,
+  type StatisticsTabFactory,
+  type StatisticsTabId,
+  type StatisticsUpdate,
+} from './tab.js';
+import { createDeadTab } from './tabs/dead.js';
+import { createEconomyTab } from './tabs/economy.js';
+import { createMilitaryTab } from './tabs/military.js';
+import { createPeopleTab } from './tabs/people.js';
+import './statistics.css';
+
+/** Design px: the window's width, the wide layout's (a 622 px list, a 12 px gap and a 300 px panel)
+ *  and the height every tab shares, cut to the region's. */
+const STATISTICS_WINDOW_W = 680;
+const STATISTICS_WINDOW_WIDE_W = 992;
+const STATISTICS_WINDOW_H = 760;
+
+const TAB_FACTORIES: Readonly<Record<StatisticsTabId, StatisticsTabFactory>> = {
+  economy: createEconomyTab,
+  people: createPeopleTab,
+  military: createMilitaryTab,
+  dead: createDeadTab,
+};
+
+/** What the window reads the session through. */
+export interface StatisticsSeam {
+  readonly host: StatisticsHost;
+  readonly viewer: () => StatisticsViewer;
+  /** The game tick of the latest snapshot. */
+  readonly tick: () => number;
+  /** Whose statistics these are, while the viewer does not play that seat (a spectator, a replay);
+   *  null while it does. */
+  readonly watchedName: () => string | null;
+  /** The seat's grown men without a trade, read when the idle figure is pressed. */
+  readonly idle: () => readonly number[];
+  /** The unit controls' selection. */
+  readonly selection: () => ReadonlySet<number>;
+  /** Select `ids`: `show` replaces the selection and shows a single one on the map; without it they
+   *  join the selection. */
+  readonly onSelect: (ids: readonly number[], show: boolean) => void;
+}
+
+export interface StatisticsWindowDeps {
+  readonly plane: HTMLElement;
+  /** The head's painted icon markup. */
+  readonly art: string;
+  readonly naming: StatisticsNaming;
+  readonly seam: StatisticsSeam;
+  /** The chip the window's tooltips show in. */
+  readonly tooltip: TipChip;
+  readonly cue: (cue: UiCue) => void;
+  /** A tab's factory in place of the shipped one. */
+  readonly tabs?: Partial<Record<StatisticsTabId, StatisticsTabFactory>>;
+}
+
+/** The statistics window: four sections of one seat's statistics over a header of live figures. */
+export interface StatisticsWindow extends ToolWindow {
+  /** The tick's figures: the header's people, drawn only while the window is open. */
+  update(model: HudModel): void;
+  /** Once a frame: place an open window and read again when a new sample, tab or range asks for it. */
+  refresh(): void;
+  /** Escape's first rung: the shown tab's own step back (a good's panel collapses). False leaves the
+   *  press to close the window. */
+  escape(): boolean;
+  onDismiss(listener: () => void): void;
+  dispose(): void;
+}
+
+/** Key `1` picks the first tab. */
+const FIRST_TAB_KEY = 1;
+
+export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWindow {
+  const copy = messages().hud.statisticsWindow;
+  const { seam } = deps;
+  const window = createHudWindow(deps.plane, {
+    title: messages().hud.statistics,
+    subtitle: '',
+    art: deps.art,
+    closeLabel: messages().hud.shell.close,
+    width: STATISTICS_WINDOW_W,
+    compact: true,
+  });
+  window.element.classList.add('on-window--statistics');
+  window.body.classList.add('on-window__body--column');
+  const subtitle = window.element.querySelector<HTMLElement>('.on-window__subtitle');
+  const tips = attachTipLayer(window.element, deps.tooltip);
+
+  let tabId: StatisticsTabId = 'economy';
+  let range: StatisticsRange = DEFAULT_STATISTICS_RANGE;
+  let latest: SeatStatistics | null = null;
+  let latestUpdate: StatisticsUpdate | null = null;
+
+  const strip = textTabStrip();
+  strip.setAttribute('aria-label', copy.tabsLabel);
+  const tabButtons = new Map<StatisticsTabId, TextTab>();
+  for (const [index, id] of STATISTICS_TABS.entries()) {
+    const tab = textTab(copy.tabs[id]);
+    setTip(tab.button, formatMessage(copy.tabKey, { key: index + FIRST_TAB_KEY }));
+    tab.button.addEventListener('click', () => {
+      deps.cue('confirm');
+      showTab(id);
+    });
+    tabButtons.set(id, tab);
+    strip.append(tab.button);
+  }
+
+  const header = createStatisticsHeader({
+    onIdle: (event) => {
+      const ids = seam.idle();
+      if (ids.length === 0) return;
+      deps.cue('confirm');
+      if (gestureOf(event) === 'show') {
+        window.close();
+        seam.onSelect(ids, true);
+      } else seam.onSelect([...new Set([...seam.selection(), ...ids])], false);
+    },
+    onSoldiers: () => {
+      deps.cue('confirm');
+      showTab('military');
+    },
+    onHomes: () => {
+      deps.cue('confirm');
+      showTab('people');
+    },
+  });
+
+  const sheet = element('div', 'on-parchment on-stats-sheet');
+  const loading = element('p', 'on-stats-empty on-stats-loading');
+  write(loading, copy.loading);
+  sheet.append(loading);
+  window.body.append(header.element, strip, sheet);
+
+  const placeWindow = centralWindowPlacer(
+    window,
+    deps.plane,
+    (screen) =>
+      Math.min(
+        screen.width,
+        tabs[tabId].wantsWide?.() === true ? STATISTICS_WINDOW_WIDE_W : STATISTICS_WINDOW_W,
+      ),
+    { leftEdgeWidth: STATISTICS_WINDOW_W, height: STATISTICS_WINDOW_H },
+  );
+
+  const tabDeps = {
+    naming: deps.naming,
+    pickRange: (next: StatisticsRange) => {
+      deps.cue('confirm');
+      range = next;
+    },
+    relayout: () => {
+      placeWindow();
+    },
+    select: (ids: readonly number[], show: boolean) => {
+      if (show) window.close();
+      seam.onSelect(ids, show);
+    },
+    cue: deps.cue,
+  };
+  const build = (id: StatisticsTabId): StatisticsTab => (deps.tabs?.[id] ?? TAB_FACTORIES[id])(tabDeps);
+  const tabs: Readonly<Record<StatisticsTabId, StatisticsTab>> = {
+    economy: build('economy'),
+    people: build('people'),
+    military: build('military'),
+    dead: build('dead'),
+  };
+  for (const id of STATISTICS_TABS) {
+    tabs[id].element.hidden = true;
+    sheet.append(tabs[id].element);
+  }
+
+  let headerPeople = { population: 0, idle: 0, soldiers: 0 };
+  let headerModel: HudModel | null = null;
+  /** Bumped on every open and tab switch, each of which reads afresh. */
+  let generation = 0;
+  /** The read the shown figures answer, or the one in flight. */
+  let readKey = '';
+  let reading = false;
+
+  const showTab = (id: StatisticsTabId): void => {
+    tabId = id;
+    for (const [other, tab] of tabButtons) selectTextTab(tab, other === id);
+    for (const other of STATISTICS_TABS) setHidden(tabs[other].element, other !== id || latest === null);
+    tabs[id].show?.();
+    if (latestUpdate !== null) tabs[id].update(latestUpdate);
+    generation += 1;
+    placeWindow();
+  };
+
+  const apply = (update: StatisticsUpdate): void => {
+    const first = latest === null;
+    latest = update.stats;
+    latestUpdate = update;
+    setHidden(loading, true);
+    if (first) setHidden(tabs[tabId].element, false);
+    for (const id of STATISTICS_TABS) tabs[id].update(update);
+    header.update({ ...headerPeople, homes: homesOf(update.stats) });
+    writeSubtitle();
+    placeWindow();
+  };
+
+  /** The read the window wants now, or null for a seat it may not read. */
+  const wanted = (): {
+    readonly key: string;
+    readonly seat: number;
+    readonly shown: StatisticsRange;
+    readonly tick: number;
+  } | null => {
+    const viewer = seam.viewer();
+    if (viewer.seat === null) return null;
+    const tick = seam.tick();
+    const shown = shownRange(range, tick);
+    return {
+      key: `${viewer.seat}|${range}|${shown}|${samplesTaken(tick)}|${generation}`,
+      seat: viewer.seat,
+      shown,
+      tick,
+    };
+  };
+
+  const readIfWanted = (): void => {
+    if (reading || !window.isOpen()) return;
+    const want = wanted();
+    if (want === null || want.key === readKey) return;
+    reading = true;
+    readKey = want.key;
+    const chosen = range;
+    readSeatStatistics(seam.host, seam.viewer(), want.seat, want.shown, want.tick)
+      .then((stats) => {
+        if (stats !== null) apply({ stats, range: chosen, shown: want.shown, nowTick: want.tick });
+      })
+      .catch((error: unknown) => {
+        diag.warn('hud', `statistics read: ${String(error)}`);
+      })
+      .finally(() => {
+        reading = false;
+      });
+  };
+
+  const writeSubtitle = (): void => {
+    if (subtitle === null) return;
+    const name = seam.watchedName();
+    write(subtitle, name === null ? '' : formatMessage(copy.watching, { name }));
+    setHidden(subtitle, name === null);
+  };
+
+  const open = (): void => {
+    window.open();
+    writeSubtitle();
+    showTab(tabId);
+    readIfWanted();
+  };
+
+  window.element.addEventListener('keydown', (event) => {
+    if (event.target instanceof HTMLInputElement || event.ctrlKey || event.metaKey || event.altKey) return;
+    const index = Number(event.key) - FIRST_TAB_KEY;
+    const picked = Number.isInteger(index) ? STATISTICS_TABS[index] : undefined;
+    if (picked !== undefined) {
+      showTab(picked);
+    } else if (event.key === 'Escape' || tabs[tabId].onKey?.(event) !== true) return;
+    event.preventDefault();
+    event.stopPropagation();
+  });
+
+  return {
+    isOpen: window.isOpen,
+    toggle: () => (window.isOpen() ? window.close() : open()),
+    close: () => {
+      tips.hide();
+      window.close();
+    },
+    update: (model) => {
+      if (!window.isOpen() || model === headerModel) return;
+      headerModel = model;
+      headerPeople = livePeople(model);
+      header.update({ ...headerPeople, homes: latest === null ? null : homesOf(latest) });
+    },
+    refresh: () => {
+      if (!window.isOpen()) return;
+      placeWindow();
+      tips.refresh();
+      readIfWanted();
+    },
+    escape: () => {
+      if (!window.isOpen()) return false;
+      const taken = tabs[tabId].onKey?.(new KeyboardEvent('keydown', { key: 'Escape' })) === true;
+      if (taken) placeWindow();
+      return taken;
+    },
+    onDismiss: window.onDismiss,
+    dispose: () => {
+      tips.dispose();
+      for (const id of STATISTICS_TABS) tabs[id].dispose();
+      window.dispose();
+    },
+  };
+}

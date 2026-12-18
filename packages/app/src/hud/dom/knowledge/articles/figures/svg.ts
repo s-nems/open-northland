@@ -1,7 +1,6 @@
 import { bcp47Tag } from '@open-northland/i18n';
+import { line, shape } from '@open-northland/ui/parts/svg';
 import type { Point } from './geometry.js';
-
-const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /** The width every drawn figure lays out in; the viewBox scales it to the column or the pane. */
 export const FIGURE_WIDTH = 560;
@@ -9,49 +8,12 @@ export const FIGURE_WIDTH = 560;
 const ARROW_HEAD = 7;
 const ARROW_HALF_WIDTH = 4;
 
-type Attributes = Readonly<Record<string, string | number>>;
-
-export function shape(
-  tag: string,
-  attributes: Attributes = {},
-  ...children: readonly SVGElement[]
-): SVGElement {
-  const node = document.createElementNS(SVG_NS, tag);
-  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, String(value));
-  node.append(...children);
-  return node;
-}
-
 export function drawing(height: number, ...children: readonly SVGElement[]): SVGElement {
   return shape(
     'svg',
     { viewBox: `0 0 ${FIGURE_WIDTH} ${height}`, class: 'kn-fig__svg', 'aria-hidden': 'true' },
     ...children,
   );
-}
-
-export function text(
-  at: Point,
-  content: string,
-  className = '',
-  anchor: 'start' | 'middle' | 'end' = 'start',
-): SVGElement {
-  const node = shape('text', { x: at.x, y: at.y, 'text-anchor': anchor, class: className });
-  node.textContent = content;
-  return node;
-}
-
-export function line(from: Point, to: Point, className: string): SVGElement {
-  return shape('line', { x1: from.x, y1: from.y, x2: to.x, y2: to.y, class: className });
-}
-
-export function dot(at: Point, radius: number, className: string): SVGElement {
-  return shape('circle', { cx: at.x, cy: at.y, r: radius, class: className });
-}
-
-export function outline(points: readonly Point[], at: Point, scale: number, className: string): SVGElement {
-  const list = points.map((p) => `${at.x + p.x * scale},${at.y + p.y * scale}`).join(' ');
-  return shape('polygon', { points: list, class: className });
 }
 
 /** A line with a solid head at `to`; the head takes the line's colour through `className`. */

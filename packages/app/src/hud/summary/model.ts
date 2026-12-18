@@ -11,7 +11,7 @@ import {
   SOLDIER_JOB_MIN,
 } from '@open-northland/content/catalog/jobs';
 import type { HudModel, HudPeople } from '@open-northland/render';
-import { IDLE_JOB, systems, TICKS_PER_SECOND } from '@open-northland/sim';
+import { IDLE_JOB, systems, TICKS_PER_MINUTE, TICKS_PER_SECOND } from '@open-northland/sim';
 
 /**
  * The top-right summary's figures, read off the per-tick {@link HudModel}: the seat's people split by
@@ -218,6 +218,13 @@ export function formatSimClock(tick: number): string {
   const hours = Math.floor(totalMinutes / MINUTES_PER_HOUR);
   const pad = (n: number): string => String(n).padStart(2, '0');
   return `${String(hours)}:${pad(minutes)}:${pad(seconds)}`;
+}
+
+/** Game time of a tick as `h:mm`, whole minutes, hours always shown: `0:05`, `1:24`. */
+export function formatSimMinutes(tick: number): string {
+  const totalMinutes = Math.floor(tick / TICKS_PER_MINUTE);
+  const minutes = totalMinutes % MINUTES_PER_HOUR;
+  return `${String(Math.floor(totalMinutes / MINUTES_PER_HOUR))}:${String(minutes).padStart(2, '0')}`;
 }
 
 /** The time a peace ending at `endsAt` still holds at `tick` as `m:ss`, minutes unbounded, a started

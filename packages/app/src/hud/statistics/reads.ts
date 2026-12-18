@@ -1,4 +1,5 @@
 import {
+  components,
   type DeathLogEntry,
   type PlayerCombatSummary,
   type PlayerHistoryView,
@@ -30,8 +31,27 @@ export function maySeeStatistics(viewer: StatisticsViewer, seat: number): boolea
 export const STATISTICS_RANGES_MINUTES = [10, 30, 60, 120, null] as const;
 export type StatisticsRange = (typeof STATISTICS_RANGES_MINUTES)[number];
 
+/** The range a window opens on before the player picks one. */
+export const DEFAULT_STATISTICS_RANGE: StatisticsRange = 60;
+
 export function rangeStartTick(range: StatisticsRange, nowTick: number): number {
   return range === null ? 0 : Math.max(0, nowTick - range * TICKS_PER_MINUTE);
+}
+
+/** A range longer than the game so far shows nothing the whole game does not, so it is not offered. */
+export function rangeOffered(range: StatisticsRange, nowTick: number): boolean {
+  return range === null || range * TICKS_PER_MINUTE <= nowTick;
+}
+
+/** The range shown for the player's `chosen` one: the whole game until the game outgrows it. */
+export function shownRange(chosen: StatisticsRange, nowTick: number): StatisticsRange {
+  return rangeOffered(chosen, nowTick) ? chosen : null;
+}
+
+/** How many history samples the game has taken by `tick`: the sample of a minute's tick is taken while
+ *  the sim steps from that tick, so it shows from the tick after. */
+export function samplesTaken(tick: number): number {
+  return Math.floor(Math.max(0, tick - 1) / components.HISTORY_SAMPLE_TICKS);
 }
 
 export interface SeatStatistics {

@@ -94,9 +94,14 @@ export function setStyleVar(node: HTMLElement, name: `--${string}`, value: strin
 
 const RGB_HEX_DIGITS = 6;
 
+/** A 0xRRGGBB colour as CSS writes it. */
+export function colourHex(colour: number): string {
+  return `#${colour.toString(16).padStart(RGB_HEX_DIGITS, '0')}`;
+}
+
 /** A CSS custom property holding a 0xRRGGBB colour. */
 export function setColourVar(node: HTMLElement, name: `--${string}`, colour: number): void {
-  setStyleVar(node, name, `#${colour.toString(16).padStart(RGB_HEX_DIGITS, '0')}`);
+  setStyleVar(node, name, colourHex(colour));
 }
 
 export function setTitle(node: HTMLElement, text: string): void {

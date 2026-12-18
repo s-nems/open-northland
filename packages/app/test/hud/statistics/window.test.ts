@@ -1,0 +1,211 @@
+// @vitest-environment jsdom
+
+import { JOB_CIVILIST } from '@open-northland/content/catalog/jobs';
+import { currentLocale, setActiveLocale } from '@open-northland/i18n';
+import type { HudModel } from '@open-northland/render';
+import { TICKS_PER_MINUTE } from '@open-northland/sim';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
+import { inlineSessionHost } from '@open-northland/world/session/index';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { StatisticsHost } from '../../../src/hud/statistics/reads.js';
+import type { StatisticsTabFactory } from '../../../src/hud/statistics/tab.js';
+import {
+  createStatisticsWindow,
+  type StatisticsSeam,
+  type StatisticsWindow,
+} from '../../../src/hud/statistics/window.js';
+import { createSceneSim, getScene } from '../../../src/scenes/index.js';
+
+const locale = currentLocale();
+const IDLE_MEN = [11, 12, 13];
+const SELECTED = 7;
+/** Frames a minute of play draws at a steady rate, each with a tick. */
+const FRAMES_IN_A_MINUTE = 120;
+
+function sandboxHost(): StatisticsHost {
+  const scene = getScene('sandbox');
+  if (scene === undefined) throw new Error("no 'sandbox' scene in the registry");
+  const sim = createSceneSim(scene);
+  for (let i = 0; i <= TICKS_PER_MINUTE; i++) sim.step();
+  return inlineSessionHost(sim);
+}
+const realHost = sandboxHost();
+
+interface Mounted {
+  readonly window: StatisticsWindow;
+  readonly plane: HTMLElement;
+  readonly reads: () => number;
+  readonly setTick: (tick: number) => void;
+  readonly selections: [readonly number[], boolean][];
+}
+
+let mounted: StatisticsWindow | null = null;
+
+function mount(tabs?: Parameters<typeof createStatisticsWindow>[0]['tabs']): Mounted {
+  let reads = 0;
+  let tick = 3 * TICKS_PER_MINUTE + 5;
+  const host: StatisticsHost = {
+    playerLedger: (seat) => {
+      reads += 1;
+      return realHost.playerLedger(seat);
+    },
+    playerHistory: (seat, from) => realHost.playerHistory(seat, from),
+    playerDeathLog: (seat, from) => realHost.playerDeathLog(seat, from),
+    playerCombat: (seat) => realHost.playerCombat(seat),
+    playerScore: (seat, from) => realHost.playerScore(seat, from),
+  };
+  const selections: [readonly number[], boolean][] = [];
+  const seam: StatisticsSeam = {
+    host,
+    viewer: () => ({ seat: HUMAN_PLAYER, matchOver: false }),
+    tick: () => tick,
+    watchedName: () => null,
+    idle: () => IDLE_MEN,
+    selection: () => new Set([SELECTED]),
+    onSelect: (ids, show) => selections.push([ids, show]),
+  };
+  const plane = document.createElement('div');
+  document.body.append(plane);
+  mounted = createStatisticsWindow({
+    plane,
+    art: '',
+    naming: {
+      jobLabel: () => undefined,
+      goodLabel: () => undefined,
+      buildingLabel: () => undefined,
+      goodIdOf: () => undefined,
+    },
+    seam,
+    tooltip: { show: () => undefined, hide: () => undefined },
+    cue: () => undefined,
+    ...(tabs === undefined ? {} : { tabs }),
+  });
+  return {
+    window: mounted,
+    plane,
+    reads: () => reads,
+    setTick: (next) => {
+      tick = next;
+    },
+    selections,
+  };
+}
+
+const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+const model = (tick: number, population: number, idle: number): HudModel => ({
+  tick,
+  player: HUMAN_PLAYER,
+  population,
+  jobs: [{ jobType: JOB_CIVILIST, count: idle, female: 0 }],
+  stocks: [],
+});
+
+function tabButton(plane: HTMLElement, index: number): HTMLButtonElement {
+  const button = plane.querySelectorAll<HTMLButtonElement>('.on-tab')[index];
+  if (button === undefined) throw new Error(`no tab ${index}`);
+  return button;
+}
+
+beforeEach(() => setActiveLocale('eng'));
+afterEach(() => {
+  mounted?.dispose();
+  mounted = null;
+  document.body.replaceChildren();
+  setActiveLocale(locale);
+});
+
+describe('statistics window', () => {
+  it('reads on open, on a new sample and on a tab switch, never per tick or while shut', async () => {
+    const { window, plane, reads, setTick } = mount();
+    window.toggle();
+    await settle();
+    expect(reads()).toBe(1);
+
+    const start = 3 * TICKS_PER_MINUTE + 5;
+    for (let frame = 0; frame < FRAMES_IN_A_MINUTE; frame++) {
+      const tick = start + Math.floor((frame * (TICKS_PER_MINUTE - 10)) / FRAMES_IN_A_MINUTE);
+      setTick(tick);
+      window.update(model(tick, 20, 2));
+      window.refresh();
+      await settle();
+    }
+    expect(reads()).toBe(1);
+
+    setTick(4 * TICKS_PER_MINUTE + 1);
+    window.refresh();
+    await settle();
+    expect(reads()).toBe(2);
+
+    tabButton(plane, 1).click();
+    window.refresh();
+    await settle();
+    expect(reads()).toBe(3);
+
+    window.close();
+    setTick(6 * TICKS_PER_MINUTE + 1);
+    window.refresh();
+    await settle();
+    expect(reads()).toBe(3);
+  });
+
+  it('shows the loading line only until the first read lands', async () => {
+    const { window, plane } = mount();
+    const loading = (): boolean => plane.querySelector<HTMLElement>('.on-stats-loading')?.hidden === false;
+    window.toggle();
+    expect(loading()).toBe(true);
+    await settle();
+    expect(loading()).toBe(false);
+    window.close();
+    window.toggle();
+    expect(loading()).toBe(false);
+  });
+
+  it("writes the header's people from the tick's model without reading", async () => {
+    const { window, plane, reads } = mount();
+    window.toggle();
+    await settle();
+    window.update(model(3 * TICKS_PER_MINUTE + 6, 42, 5));
+    const values = [...plane.querySelectorAll('.on-stats-head__value')].map((node) => node.textContent);
+    expect(values).toContain('42');
+    expect(values).toContain('5');
+    expect(reads()).toBe(1);
+  });
+
+  it('selects the idle men as the residents window does: plain replaces and closes, Ctrl adds', async () => {
+    const { window, plane, selections } = mount();
+    window.toggle();
+    await settle();
+    const idle = plane.querySelectorAll<HTMLButtonElement>('button.on-stats-head__item')[1];
+    if (idle === undefined) throw new Error('the idle figure is a button');
+    idle.dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }));
+    expect(selections.at(-1)).toEqual([[SELECTED, ...IDLE_MEN], false]);
+    expect(window.isOpen()).toBe(true);
+    idle.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(selections.at(-1)).toEqual([IDLE_MEN, true]);
+    expect(window.isOpen()).toBe(false);
+  });
+
+  it("picks tabs by keys 1 to 4 and gives Escape to the shown tab before the window's close", async () => {
+    let panelOpen = true;
+    const collapsing: StatisticsTabFactory = () => ({
+      element: document.createElement('div'),
+      update: () => undefined,
+      onKey: (event) => {
+        if (event.key !== 'Escape' || !panelOpen) return false;
+        panelOpen = false;
+        return true;
+      },
+      dispose: () => undefined,
+    });
+    const { window, plane } = mount({ dead: collapsing });
+    window.toggle();
+    await settle();
+    plane
+      .querySelector('.on-window')
+      ?.dispatchEvent(new KeyboardEvent('keydown', { key: '4', bubbles: true }));
+    expect(tabButton(plane, 3).getAttribute('aria-selected')).toBe('true');
+    expect(window.escape()).toBe(true);
+    expect(window.escape()).toBe(false);
+  });
+});

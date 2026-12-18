@@ -7,7 +7,7 @@ import type { KnowledgeWindow } from '../dom/knowledge/window.js';
 import type { MissionBook } from '../dom/mission-book/index.js';
 import type { NetworkWindow } from '../dom/network/window.js';
 import type { ResidentsWindow } from '../dom/residents-window.js';
-import type { StatisticsWindow } from '../dom/statistics-window.js';
+import type { StatisticsWindow } from '../statistics/window.js';
 import type { MenuBuildingEntry } from './building-menu.js';
 import type { HeldPaperController } from './held-paper.js';
 import type { BuildingPick, HouseLook } from './placement.js';
@@ -84,6 +84,7 @@ export interface ToolWindows {
     readonly assistant: AssistantWindow;
     readonly diplomacy: DiplomacyWindow;
     readonly knowledge: KnowledgeWindow;
+    readonly stats: StatisticsWindow;
   };
   /** The mission book itself, for the page a script opens it on. */
   readonly mission: MissionBook;
@@ -134,7 +135,7 @@ export function createToolWindows(deps: ToolWindowsDeps): ToolWindows {
   const entries: Readonly<Record<ToolWindowId, ToolWindowEntry>> = {
     menu: { window: menu, perFrame: () => menu.place() },
     assistant: { window: assistant, perFrame: () => assistant.refresh() },
-    stats: { window: stats, perFrame: () => stats.place() },
+    stats: { window: stats, perFrame: () => stats.refresh() },
     diplomacy: { window: diplomacy, perFrame: () => diplomacy.refresh() },
     residents: { window: residents, perFrame: () => residents.refresh() },
     knowledge: { window: knowledge, perFrame: () => knowledge.place() },

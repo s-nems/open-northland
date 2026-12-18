@@ -1,0 +1,118 @@
+import { TICKS_PER_MINUTE } from '@open-northland/sim';
+import { describe, expect, it } from 'vitest';
+import {
+  bucketDeltas,
+  bucketMinutes,
+  chartWindow,
+  decimate,
+  labelStepMinutes,
+  MAX_BARS,
+  nearestSample,
+  plotRuns,
+  sparkSpan,
+  stackTops,
+  xLabelTicks,
+  yScale,
+} from '../../../../src/hud/statistics/chart/stat-chart-model.js';
+
+const minutes = (count: number): number => count * TICKS_PER_MINUTE;
+const identity = (value: number): number => value;
+
+describe('stat chart model', () => {
+  it('spans the range back from now, never before the game, the whole game from its start', () => {
+    expect(chartWindow(minutes(25), 10)).toEqual({ fromTick: minutes(15), toTick: minutes(25) });
+    expect(chartWindow(minutes(5), 10)).toEqual({ fromTick: 0, toTick: minutes(5) });
+    expect(chartWindow(minutes(90), null)).toEqual({ fromTick: 0, toTick: minutes(90) });
+  });
+
+  it('labels each fixed range at its own step and the whole game at the step nearest a fifth of it', () => {
+    const fixed = [10, 30, 60, 120].map((range) => labelStepMinutes(range, chartWindow(minutes(200), range)));
+    expect(fixed).toEqual([2, 5, 10, 20]);
+    expect(labelStepMinutes(null, chartWindow(minutes(84), null))).toBe(15);
+    expect(labelStepMinutes(null, chartWindow(minutes(400), null))).toBe(60);
+    const labels = xLabelTicks(chartWindow(minutes(25), 10), 2);
+    expect(labels).toEqual([16, 18, 20, 22, 24].map(minutes));
+  });
+
+  it('tops the y axis at 1, 2 or 5 times a power of ten with whole steps for counts', () => {
+    expect(yScale(84)).toEqual({ max: 100, step: 25 });
+    expect(yScale(120)).toEqual({ max: 200, step: 50 });
+    expect(yScale(3)).toEqual({ max: 5, step: 1 });
+    expect(yScale(0)).toEqual({ max: 1, step: 1 });
+    expect(yScale(0.3, false)).toEqual({ max: 0.5, step: 0.1 });
+  });
+
+  it('never draws more than thirty bars, whatever the range', () => {
+    for (const [range, now] of [
+      [10, minutes(500)],
+      [30, minutes(500)],
+      [60, minutes(500)],
+      [120, minutes(500)],
+      [null, minutes(500)],
+      [null, minutes(7)],
+    ] as const) {
+      const window = chartWindow(now, range);
+      const size = bucketMinutes(range, window);
+      expect((window.toTick - window.fromTick) / minutes(size)).toBeLessThanOrEqual(MAX_BARS);
+    }
+    expect(bucketMinutes(60, chartWindow(minutes(500), 60))).toBe(2);
+  });
+
+  it("bars a cumulative counter's growth per bucket, from zero at the game's start", () => {
+    const ticks = [1, 2, 3, 4].map(minutes);
+    const deaths = [1, 1, 4, 6];
+    const window = chartWindow(minutes(4), null);
+    expect(bucketDeltas(ticks, deaths, window, 2).map((bar) => bar.value)).toEqual([1, 5]);
+  });
+
+  it('opens a range on the first bar its samples can tell, and leaves a missing sample a gap', () => {
+    const ticks = [10, 11, 12, 13, 14].map(minutes);
+    const counter = [5, 6, null, 9, 9];
+    const window = { fromTick: minutes(10) + 1, toTick: minutes(14) };
+    const bars = bucketDeltas(ticks, counter, window, 1);
+    expect(bars.map((bar) => bar.fromTick)).toEqual([11, 12, 13].map(minutes));
+    expect(bars.map((bar) => bar.value)).toEqual([null, null, 0]);
+  });
+
+  it('breaks a line at a missing sample instead of bridging it', () => {
+    const ticks = [1, 2, 3, 4, 5];
+    const runs = plotRuns(ticks, [1, 2, null, 4, 5], { fromTick: 0, toTick: 5 }, identity, identity, 100);
+    expect(runs.map((run) => run.map((point) => point.x))).toEqual([
+      [1, 2],
+      [4, 5],
+    ]);
+  });
+
+  it("thins a dense line to each pixel column's extremes, keeping a spike", () => {
+    const points = Array.from({ length: 40 }, (_, i) => ({ x: i / 4, y: i === 17 ? 90 : 10 }));
+    const kept = decimate(points, 10);
+    expect(kept.length).toBeLessThan(points.length);
+    expect(kept.some((point) => point.y === 90)).toBe(true);
+    expect(decimate(points.slice(0, 5), 10)).toHaveLength(5);
+  });
+
+  it('stacks layers on each other and loses a sample any layer lacks', () => {
+    expect(
+      stackTops(
+        [
+          [1, 2, 3],
+          [10, null, 10],
+        ],
+        3,
+      ),
+    ).toEqual([
+      [1, 2, 3],
+      [11, null, 13],
+    ]);
+  });
+
+  it('snaps the readout to the nearest sample', () => {
+    expect(nearestSample([60, 120, 180], 140)).toBe(1);
+    expect(nearestSample([], 10)).toBe(-1);
+  });
+
+  it('widens a flat sparkline to its least span about its middle', () => {
+    expect(sparkSpan([5, 5, 5], 4)).toEqual({ min: 3, max: 7 });
+    expect(sparkSpan([0, 10], 4)).toEqual({ min: 0, max: 10 });
+  });
+});

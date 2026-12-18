@@ -1,12 +1,13 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import { hexNeighboursOf, systems } from '@open-northland/sim';
+import { dot, line, outline, shape, text } from '@open-northland/ui/parts/svg';
 import type { KnowledgeContext } from '@open-northland/world-view/knowledge/context';
 import type { KnowledgeWeapon } from '@open-northland/world-view/knowledge/model';
 import { weaponLabel } from '../../../../knowledge/calculator.js';
 import { isCatapult, shownWeapons } from '../../../../knowledge/combat.js';
 import { fitScale, GROUND_SQUASH, hexRing, NODE_PX, NODE_ROW_PX, nodePoint, type Point } from './geometry.js';
 import { groundMesh } from './ground.js';
-import { arrow, dot, drawing, FIGURE_WIDTH, line, number, outline, shape, text } from './svg.js';
+import { arrow, drawing, FIGURE_WIDTH, number } from './svg.js';
 
 const PANELS = 3;
 const PANEL_WIDTH = FIGURE_WIDTH / PANELS;

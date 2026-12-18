@@ -9,6 +9,7 @@ import { escapeHtml } from '@open-northland/ui/parts/dom';
 import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';
 import { hasWords, searchWords } from '@open-northland/ui/parts/name-search';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
+import { selectTextTab, type TextTab, textTab, textTabStrip } from '@open-northland/ui/parts/text-tabs';
 import { PICTURE_SLOT } from '@open-northland/ui/static-picture';
 import { centralWindowPlacer, createHudWindow } from '@open-northland/ui/window';
 import type { BuildingThumbs } from '@open-northland/world-view/art/building-thumb';
@@ -360,9 +361,7 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
 
   // The tabs, with the grid or list toggle at their right end; the papers page swaps the category
   // tabs for one back tab and keeps the toggle.
-  const tabs = document.createElement('div');
-  tabs.className = 'on-tabs';
-  tabs.setAttribute('role', 'tablist');
+  const tabs = textTabStrip();
   const back = button('on-tab on-tab--back', `${GLYPH.back}<span></span>`);
   const backLabel = back.querySelector('span');
   if (backLabel !== null) backLabel.textContent = copy.catalog;
@@ -376,20 +375,15 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
     tabButtons.get(state.category)?.button.focus(); // the tab hid itself under the focus
   });
   tabs.append(back);
-  const tabButtons = new Map<BuildingCategory, { button: HTMLButtonElement; count: HTMLElement }>();
+  const tabButtons = new Map<BuildingCategory, TextTab>();
   for (const tab of BUILDING_CATEGORIES) {
-    const control = button('on-tab', `<span></span><span class="on-tab__count"></span>`);
-    control.setAttribute('role', 'tab');
-    control.setAttribute('aria-selected', 'false');
-    const [label, count] = control.querySelectorAll('span');
-    if (label === undefined || !(count instanceof HTMLElement)) throw new Error('construction: tab');
-    label.textContent = categoryCopy[tab.id];
-    control.addEventListener('click', () => {
+    const control = textTab(categoryCopy[tab.id]);
+    control.button.addEventListener('click', () => {
       deps.cue('confirm');
       showCategory(tab.id);
     });
-    tabButtons.set(tab.id, { button: control, count });
-    tabs.append(control);
+    tabButtons.set(tab.id, control);
+    tabs.append(control.button);
   }
   const viewToggle = document.createElement('fieldset');
   viewToggle.className = 'on-view';
@@ -688,7 +682,7 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
   // The category filter hides cards; a note goes with its grid when nothing of it is shown.
   const showCategory = (category: BuildingCategory): void => {
     state = { ...state, category };
-    for (const [id, tab] of tabButtons) tab.button.setAttribute('aria-selected', String(id === category));
+    for (const [id, tab] of tabButtons) selectTextTab(tab, id === category);
     let open = 0;
     let locked = 0;
     const words = searchWords(state.query);

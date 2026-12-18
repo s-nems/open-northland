@@ -1,5 +1,5 @@
 import type { HudModel } from '@open-northland/render';
-import type { StatisticsWindow } from '../../../src/hud/dom/statistics-window.js';
+import type { StatisticsWindow } from '../../../src/hud/statistics/window.js';
 
 /** A statistics window without a DOM, which keeps the models the registry hands it. */
 export interface StatisticsWindowStub extends StatisticsWindow {
@@ -21,7 +21,8 @@ export function stubStatisticsWindow(): StatisticsWindowStub {
     update: (model) => {
       models.push(model);
     },
-    place: () => undefined,
+    refresh: () => undefined,
+    escape: () => false,
     onDismiss: () => undefined,
     dispose: () => undefined,
   };

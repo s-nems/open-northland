@@ -163,6 +163,7 @@ import {
   residentRows,
 } from '../../hud/tool-panel/residents/projection.js';
 import type { ResidentRow } from '../../hud/tool-panel/residents/rows.js';
+import { inGroup } from '../../hud/tool-panel/residents/rows.js';
 import { presentationPack } from '../../presentation/pack.js';
 import { seatBookingsOf } from '../assistant/bookings.js';
 import { assistantCountersSeam } from '../assistant/counters.js';
@@ -924,6 +925,35 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           ids: () => unitSelection?.selectedIds() ?? NO_SELECTION,
           version: () => unitSelection?.selectionVersion() ?? 0,
         },
+        onSelect: (ids, show) => {
+          unitSelection?.select(ids);
+          const [only] = ids;
+          if (!show || ids.length !== 1 || only === undefined) return;
+          const at = entityAnchor(host.snapshot(), only, deps.elevation);
+          if (at !== null) jumpToWorld(at.x, at.y);
+        },
+      },
+      statistics: {
+        host,
+        viewer: () => {
+          const seat = viewer.seat();
+          return { seat, matchOver: seat !== null && host.matchOutcome(seat) !== 'undecided' };
+        },
+        tick: () => host.snapshot().tick,
+        watchedName: () => {
+          const seat = viewer.seat();
+          if (seat === null || (!watching && deps.replayPlayback !== true)) return null;
+          return (
+            deps.playerNickOf?.(seat) ??
+            deps.seatNameOf?.(seat) ??
+            formatMessage(messages().hud.matchRankSeat, { n: seat + 1 })
+          );
+        },
+        idle: () =>
+          residentsFor(host.snapshot())
+            .filter((row) => inGroup(row, 'civilians'))
+            .map((row) => row.id),
+        selection: () => unitSelection?.selectedIds() ?? NO_SELECTION,
         onSelect: (ids, show) => {
           unitSelection?.select(ids);
           const [only] = ids;

@@ -170,21 +170,73 @@ export function compareLabels(tag: string = bcp47Tag()): (a: string, b: string) 
 
 const numberFormats = new Map<string, Intl.NumberFormat>();
 
-/** `value` as the reader's language writes it, with `least` to `most` fraction digits, a whole number by
- *  default, through one cached formatter per locale and digits. */
-export function formatNumber(value: number, most = 0, least = 0, grouping = true): string {
-  const tag = bcp47Tag();
-  const key = `${tag}|${least}|${most}|${grouping}`;
+/** Whether a number shows its sign: a minus only, or a plus too on a change (zero stays bare). */
+export type NumberSign = 'auto' | 'exceptZero';
+
+/** The typographic minus a player reads, where `Intl` writes a hyphen. */
+const MINUS_SIGN = '\u2212';
+const HYPHEN_MINUS = /-/g;
+
+function cachedNumberFormat(key: string, make: () => Intl.NumberFormat): Intl.NumberFormat {
   let format = numberFormats.get(key);
   if (format === undefined) {
-    format = new Intl.NumberFormat(tag, {
-      minimumFractionDigits: least,
-      maximumFractionDigits: most,
-      useGrouping: grouping,
-    });
+    format = make();
     numberFormats.set(key, format);
   }
-  return format.format(value);
+  return format;
+}
+
+/** `value` as the reader's language writes it, with `least` to `most` fraction digits, a whole number by
+ *  default, and a real minus sign, through one cached formatter per locale and options. */
+export function formatNumber(
+  value: number,
+  most = 0,
+  least = 0,
+  grouping = true,
+  sign: NumberSign = 'auto',
+): string {
+  const tag = bcp47Tag();
+  const format = cachedNumberFormat(
+    `${tag}|${least}|${most}|${grouping}|${sign}`,
+    () =>
+      new Intl.NumberFormat(tag, {
+        minimumFractionDigits: least,
+        maximumFractionDigits: most,
+        useGrouping: grouping,
+        signDisplay: sign,
+      }),
+  );
+  return format.format(value).replace(HYPHEN_MINUS, MINUS_SIGN);
+}
+
+/** The units a duration is written in, largest first. */
+export type DurationUnit = 'day' | 'hour' | 'minute';
+
+const MINUTES_PER_HOUR = 60;
+const HOURS_PER_DAY = 24;
+/** Below this many of a unit a duration keeps one decimal: "1,5 h", but "12 h". */
+const DECIMAL_BELOW = 10;
+
+/** A span of game minutes in the largest unit it reaches, as the reader's language writes it: narrow
+ *  for a figure in a column ("45 min", "3,5 h", "2 d."), short for a label ("1 godz."). */
+export function formatDuration(minutes: number, display: 'narrow' | 'short' = 'narrow'): string {
+  const tag = bcp47Tag();
+  const hours = minutes / MINUTES_PER_HOUR;
+  const days = hours / HOURS_PER_DAY;
+  const [unit, amount]: readonly [DurationUnit, number] =
+    days >= 1 ? ['day', days] : hours >= 1 ? ['hour', hours] : ['minute', minutes];
+  const digits = unit !== 'minute' && amount < DECIMAL_BELOW ? 1 : 0;
+  const format = cachedNumberFormat(
+    `${tag}|unit|${unit}|${digits}|${display}`,
+    () =>
+      new Intl.NumberFormat(tag, {
+        style: 'unit',
+        unit,
+        unitDisplay: display,
+        maximumFractionDigits: digits,
+      }),
+  );
+  return format.format(amount);
 }
 
 const clockFormats = new Map<string, Intl.DateTimeFormat>();

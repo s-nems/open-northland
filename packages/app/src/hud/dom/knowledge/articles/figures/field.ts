@@ -1,7 +1,8 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import { hexNeighboursOf } from '@open-northland/sim';
+import { dot, line, shape, text } from '@open-northland/ui/parts/svg';
 import type { KnowledgeContext } from '@open-northland/world-view/knowledge/context';
-import { dot, drawing, FIGURE_WIDTH, line, number, shape, text } from './svg.js';
+import { drawing, FIGURE_WIDTH, number } from './svg.js';
 
 const HEIGHT = 196;
 const SIDE = 8;

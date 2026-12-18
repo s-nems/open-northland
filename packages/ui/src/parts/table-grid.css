@@ -1,0 +1,105 @@
+/* The data table (table-grid.ts) on a flat parchment: a sticky caps head, 28 px rows, figures right
+   aligned in lining digits. The table scrolls, not its window. */
+.on-hud .on-grid {
+  position: relative;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--parchment-lo);
+  border-radius: 3px;
+  background: var(--parchment-hi);
+  color: var(--ink);
+  font-size: var(--table-text);
+  outline: none;
+  scrollbar-gutter: stable;
+}
+.on-hud .on-grid:focus-visible {
+  box-shadow: 0 0 0 2px var(--focus);
+}
+.on-hud .on-grid__head,
+.on-hud .on-grid__row {
+  display: grid;
+  grid-template-columns: var(--grid-columns);
+  column-gap: 8px;
+  align-items: center;
+  padding: 0 8px;
+}
+.on-hud .on-grid__head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  min-height: var(--table-row);
+  padding-block: 4px;
+  border-bottom: 1px solid var(--parchment-lo);
+  background: var(--parchment-hi);
+}
+.on-hud .on-grid__th {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
+  font: 700 var(--table-head) / 1.2 var(--font-caps);
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.on-hud button.on-grid__th:hover {
+  color: var(--ink);
+}
+.on-hud .on-grid__th--num {
+  text-align: right;
+}
+.on-hud .on-grid__th[aria-sort="ascending"]::after {
+  content: " \25B4";
+}
+.on-hud .on-grid__th[aria-sort="descending"]::after {
+  content: " \25BE";
+}
+.on-hud .on-grid__th[aria-sort="ascending"],
+.on-hud .on-grid__th[aria-sort="descending"] {
+  color: var(--ink);
+}
+.on-hud .on-grid__th:lang(zh) {
+  font-size: max(12px, var(--table-head));
+  letter-spacing: 0;
+  line-height: 1.45;
+}
+.on-hud .on-grid__row {
+  height: var(--table-row);
+  border-bottom: 1px solid color-mix(in srgb, var(--parchment-lo) 55%, transparent);
+  cursor: var(--cursor-pointer, pointer);
+}
+.on-hud .on-grid__row:hover {
+  background: color-mix(in srgb, var(--parchment) 70%, transparent);
+}
+.on-hud .on-grid__row[aria-selected="true"] {
+  background: color-mix(in srgb, var(--bronze) 30%, var(--parchment-hi));
+  box-shadow: inset 3px 0 var(--bronze-lo);
+}
+.on-hud .on-grid__row--active {
+  outline: 1px dashed var(--ink-muted);
+  outline-offset: -2px;
+}
+.on-hud .on-grid__row--inactive {
+  color: var(--ink-muted);
+}
+.on-hud .on-grid__td {
+  min-width: 0;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  white-space: nowrap;
+}
+.on-hud .on-grid__td--num {
+  justify-content: flex-end;
+  font-feature-settings: var(--numeric-features);
+}
+.on-hud .on-grid__td--truncate {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.on-hud .on-grid__pad {
+  pointer-events: none;
+}

@@ -116,7 +116,9 @@ baked into that world, and apply the command log up to the target tick.
   `view/<feature>/` domain folders of the game's screen: `boot` (the page's first stylesheets),
   `platform` (the touch-device notice), `match-rules`, `script`, `placement`, `map-objects`,
   `map-ping`, `net`, `unit-controls`, `admin-debug`, `assistant`, `projections`.
-- `hud/` and `hud/dom/`: HUD models, controllers (`match-rules/`, `highlights.ts`), and DOM panels.
+- `hud/` and `hud/dom/`: HUD models, controllers (`match-rules/`, `highlights.ts`), and DOM panels;
+  `hud/statistics/` holds the statistics window whole (reads, shell, header, `tabs/`, and the
+  `chart/` it draws game time on), over the table of `@open-northland/ui` (`parts/`).
 - `campaign/`, `net/`, `presentation/`, `assets/`: campaign progression, lobby networking helpers,
   art-pack seam, and owned UI assets.
 - `film/`: a running map's films, their one line of turns and the gate that holds a rule's pass

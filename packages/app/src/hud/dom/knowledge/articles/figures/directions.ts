@@ -1,8 +1,9 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import { HEX_HEADING_COUNT, systems } from '@open-northland/sim';
+import { dot, line, shape, text } from '@open-northland/ui/parts/svg';
 import { GROUND_SQUASH, groundPoint, groundWedgePath, headingSector, type Point } from './geometry.js';
 import { groundMesh } from './ground.js';
-import { arrow, dot, drawing, FIGURE_WIDTH, line, number, shape, text } from './svg.js';
+import { arrow, drawing, FIGURE_WIDTH, number } from './svg.js';
 
 const PERCENT = 100;
 const HEIGHT = 262;

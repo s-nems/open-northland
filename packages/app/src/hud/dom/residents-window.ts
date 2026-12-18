@@ -140,7 +140,7 @@ interface RowView {
 }
 
 /** Ctrl and Cmd both toggle; onPress also takes the context-menu event macOS sends for Ctrl click. */
-const gestureOf = (event: MouseEvent): PickGesture =>
+export const gestureOf = (event: MouseEvent): PickGesture =>
   pickGestureOf({ range: event.shiftKey, toggle: event.ctrlKey || event.metaKey });
 
 /** A chip caption: every word opens with a capital, as the panel's "Workplace" labels do. */

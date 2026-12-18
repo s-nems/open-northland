@@ -142,6 +142,7 @@ export interface GameToolPanelDeps {
   readonly assistant: AssistantSource;
   readonly papers: PapersSeam;
   readonly residents: ResidentsSeam;
+  readonly statistics: ToolPanelOptions['statistics'];
   /** The diplomacy window's roster: one row per discovered player. */
   readonly diplomacy: DiplomacySource;
   readonly diplomacyMap: ToolPanelOptions['diplomacyMap'];
@@ -353,6 +354,7 @@ export async function mountGameToolPanel(deps: GameToolPanelDeps): Promise<GameT
     assistant: deps.assistant,
     papers: deps.papers,
     residents: deps.residents,
+    statistics: deps.statistics,
     diplomacy: deps.diplomacy,
     diplomacyMap: deps.diplomacyMap,
     metSeats: deps.metSeats,

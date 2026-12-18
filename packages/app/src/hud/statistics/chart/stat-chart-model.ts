@@ -1,0 +1,289 @@
+import { TICKS_PER_MINUTE } from '@open-northland/sim';
+
+/**
+ * The statistics chart's arithmetic, free of the DOM: the time window, axis steps, bar buckets, gaps,
+ * decimation and stacking. Times are ticks, ranges game minutes (`null` is the whole game).
+ */
+
+export type ChartKind = 'line' | 'stack' | 'bars';
+
+/** Series a chart of each kind draws at most; more would not read apart. A stack also takes one
+ *  reference line beside its layers. */
+export const CHART_SERIES_LIMIT: Readonly<Record<ChartKind, number>> = { line: 8, stack: 3, bars: 2 };
+
+/** The ticks a chart spans: the range back from now, never before the game's start. */
+export interface ChartWindow {
+  readonly fromTick: number;
+  readonly toTick: number;
+}
+
+export function chartWindow(nowTick: number, rangeMinutes: number | null): ChartWindow {
+  const fromTick = rangeMinutes === null ? 0 : Math.max(0, nowTick - rangeMinutes * TICKS_PER_MINUTE);
+  return { fromTick, toTick: Math.max(nowTick, fromTick) };
+}
+
+/** Minutes between two x labels for each fixed range, which keeps four to six labels. */
+const RANGE_LABEL_STEP: ReadonlyMap<number, number> = new Map([
+  [10, 2],
+  [30, 5],
+  [60, 10],
+  [120, 20],
+]);
+/** The whole game's label steps: the one nearest a fifth of the game, a minute or two while it is
+ *  young. */
+const WHOLE_GAME_LABEL_STEPS = [1, 2, 5, 10, 15, 30, 60, 120] as const;
+const LABELS_WANTED = 5;
+
+function nearest(options: readonly number[], target: number): number {
+  let best = options[0] ?? target;
+  for (const option of options) if (Math.abs(option - target) < Math.abs(best - target)) best = option;
+  return best;
+}
+
+export function labelStepMinutes(rangeMinutes: number | null, window: ChartWindow): number {
+  const fixed = rangeMinutes === null ? undefined : RANGE_LABEL_STEP.get(rangeMinutes);
+  if (fixed !== undefined) return fixed;
+  const spanMinutes = (window.toTick - window.fromTick) / TICKS_PER_MINUTE;
+  return nearest(WHOLE_GAME_LABEL_STEPS, spanMinutes / LABELS_WANTED);
+}
+
+/** The ticks of the x labels: every whole multiple of `stepMinutes` inside the window. */
+export function xLabelTicks(window: ChartWindow, stepMinutes: number): number[] {
+  const step = stepMinutes * TICKS_PER_MINUTE;
+  const labels: number[] = [];
+  for (let tick = Math.ceil(window.fromTick / step) * step; tick <= window.toTick; tick += step) {
+    labels.push(tick);
+  }
+  return labels;
+}
+
+/** The y axis: from 0 to `max`, a grid line every `step`. */
+export interface YScale {
+  readonly max: number;
+  readonly step: number;
+}
+
+const DECADE = 10;
+/** A nice maximum's leading digit and how many grid steps divide it: 1 and 2 in quarters and halves of
+ *  their decade, 5 in whole ones. */
+const NICE_LEADS = [
+  { lead: 1, divisions: 4 },
+  { lead: 2, divisions: 4 },
+  { lead: 5, divisions: 5 },
+] as const;
+
+/**
+ * The smallest maximum of 1, 2 or 5 times a power of ten that holds `peak`, with its grid step. Counts
+ * (`integer`) never get a fractional step, so a small maximum gets fewer lines.
+ */
+export function yScale(peak: number, integer = true): YScale {
+  const floor = integer ? 1 : Number.MIN_VALUE;
+  const wanted = Math.max(peak, floor);
+  let decade = DECADE ** Math.floor(Math.log10(wanted));
+  for (;;) {
+    for (const { lead, divisions } of NICE_LEADS) {
+      const max = lead * decade;
+      if (max < wanted) continue;
+      const step = max / divisions;
+      return { max, step: integer && !Number.isInteger(step) ? niceIntegerStep(max) : step };
+    }
+    decade *= DECADE;
+  }
+}
+
+/** The largest whole divisor of `max` among 1, 2 and 5 times a power of ten giving at least two lines. */
+function niceIntegerStep(max: number): number {
+  for (const step of [max / 2, 1]) if (Number.isInteger(step) && step >= 1) return step;
+  return max;
+}
+
+/** Minutes a bar holds for each fixed range; at most {@link MAX_BARS} bars in any range. */
+const RANGE_BUCKET: ReadonlyMap<number, number> = new Map([
+  [10, 1],
+  [30, 1],
+  [60, 2],
+  [120, 5],
+]);
+const WHOLE_GAME_BUCKETS = [1, 2, 5, 10, 15, 30, 60, 120] as const;
+export const MAX_BARS = 30;
+
+export function bucketMinutes(rangeMinutes: number | null, window: ChartWindow): number {
+  const fixed = rangeMinutes === null ? undefined : RANGE_BUCKET.get(rangeMinutes);
+  if (fixed !== undefined) return fixed;
+  const spanMinutes = (window.toTick - window.fromTick) / TICKS_PER_MINUTE;
+  return WHOLE_GAME_BUCKETS.find((size) => spanMinutes / size <= MAX_BARS) ?? spanMinutes / MAX_BARS;
+}
+
+/** One bar: what a counter grew by from `fromTick` to `toTick`; null where a sample is missing. */
+export interface Bucket {
+  readonly fromTick: number;
+  readonly toTick: number;
+  readonly value: number | null;
+}
+
+/** The value of a counter at `tick`: its last sample at or before it, zero before the game's first
+ *  sample when the view starts at the game's start, null otherwise. */
+function counterAt(
+  ticks: readonly number[],
+  values: readonly (number | null)[],
+  tick: number,
+  fromGameStart: boolean,
+): number | null {
+  let found: number | null = fromGameStart ? 0 : null;
+  for (let i = 0; i < ticks.length && (ticks[i] as number) <= tick; i++) found = values[i] ?? null;
+  return found;
+}
+
+/**
+ * Bars over `window` from a cumulative counter sampled at `ticks`: buckets on whole multiples of
+ * `minutes`, each the counter's growth across it. A bucket starts at the first boundary the view can
+ * read, so a range never opens on a bar it cannot know; the last one ends at the window's end.
+ */
+export function bucketDeltas(
+  ticks: readonly number[],
+  cumulative: readonly (number | null)[],
+  window: ChartWindow,
+  minutes: number,
+): Bucket[] {
+  const size = minutes * TICKS_PER_MINUTE;
+  const fromGameStart = window.fromTick === 0;
+  const firstKnown = fromGameStart ? 0 : (ticks.find((tick) => tick >= window.fromTick) ?? window.toTick);
+  const buckets: Bucket[] = [];
+  for (let start = Math.ceil(firstKnown / size) * size; start < window.toTick; start += size) {
+    const end = Math.min(start + size, window.toTick);
+    const before = counterAt(ticks, cumulative, start, fromGameStart);
+    const after = counterAt(ticks, cumulative, end, fromGameStart);
+    buckets.push({
+      fromTick: start,
+      toTick: end,
+      value: before === null || after === null ? null : after - before,
+    });
+  }
+  return buckets;
+}
+
+export interface ChartPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * The drawn points of one series, split where a sample is missing; samples outside the window are
+ * left out. Over one sample per two pixels a run keeps only each pixel column's lowest and highest
+ * point, in the order they occur, so a spike survives decimation.
+ */
+export function plotRuns(
+  ticks: readonly number[],
+  values: readonly (number | null)[],
+  window: ChartWindow,
+  xOf: (tick: number) => number,
+  yOf: (value: number) => number,
+  widthPx: number,
+): ChartPoint[][] {
+  const runs: ChartPoint[][] = [];
+  let run: ChartPoint[] = [];
+  for (const [index, tick] of ticks.entries()) {
+    if (tick < window.fromTick || tick > window.toTick) continue;
+    const value = values[index] ?? null;
+    if (value === null) {
+      if (run.length > 0) runs.push(run);
+      run = [];
+      continue;
+    }
+    run.push({ x: xOf(tick), y: yOf(value) });
+  }
+  if (run.length > 0) runs.push(run);
+  return runs.map((points) => decimate(points, widthPx));
+}
+
+/** Samples per pixel above which a line is thinned to each column's extremes. */
+const PX_PER_SAMPLE = 2;
+
+export function decimate(points: readonly ChartPoint[], widthPx: number): ChartPoint[] {
+  if (points.length <= widthPx / PX_PER_SAMPLE) return [...points];
+  const kept: ChartPoint[] = [];
+  let column: ChartPoint[] = [];
+  const flush = (): void => {
+    if (column.length === 0) return;
+    let low = column[0] as ChartPoint;
+    let high = low;
+    for (const point of column) {
+      if (point.y > low.y) low = point;
+      if (point.y < high.y) high = point;
+    }
+    const first = column.indexOf(low) <= column.indexOf(high) ? low : high;
+    kept.push(first);
+    if (high !== low) kept.push(first === low ? high : low);
+    column = [];
+  };
+  for (const point of points) {
+    const previous = column[0];
+    if (previous !== undefined && Math.floor(previous.x) !== Math.floor(point.x)) flush();
+    column.push(point);
+  }
+  flush();
+  return kept;
+}
+
+/** An SVG path through `points`; `step` holds each value until the next sample instead of sloping. */
+export function linePath(points: readonly ChartPoint[], step: boolean): string {
+  return points
+    .map((point, index) => {
+      if (index === 0) return `M${round(point.x)} ${round(point.y)}`;
+      return step ? `H${round(point.x)}V${round(point.y)}` : `L${round(point.x)} ${round(point.y)}`;
+    })
+    .join('');
+}
+
+const PATH_DIGITS = 10;
+const round = (value: number): number => Math.round(value * PATH_DIGITS) / PATH_DIGITS;
+
+/** Ranges up to this many minutes draw steps: a few samples read as the steps they are. */
+export const STEP_RANGE_MINUTES = 30;
+
+export function drawsSteps(rangeMinutes: number | null): boolean {
+  return rangeMinutes !== null && rangeMinutes <= STEP_RANGE_MINUTES;
+}
+
+/** Each layer's top at every sample, bottom layer first: the running sum of the layers' values; a
+ *  sample missing in any layer is missing in the stack. */
+export function stackTops(
+  layers: readonly (readonly (number | null)[])[],
+  count: number,
+): (number | null)[][] {
+  const tops: (number | null)[][] = [];
+  const sum: (number | null)[] = Array.from({ length: count }, () => 0);
+  for (const layer of layers) {
+    for (let i = 0; i < count; i++) {
+      const value = layer[i] ?? null;
+      const below = sum[i] ?? null;
+      sum[i] = value === null || below === null ? null : below + value;
+    }
+    tops.push([...sum]);
+  }
+  return tops;
+}
+
+/** The sample nearest `tick`, which the hover readout snaps to; -1 without samples. */
+export function nearestSample(ticks: readonly number[], tick: number): number {
+  let best = -1;
+  for (const [index, at] of ticks.entries()) {
+    if (best < 0 || Math.abs(at - tick) < Math.abs((ticks[best] as number) - tick)) best = index;
+  }
+  return best;
+}
+
+/** The value span a sparkline scales to: its own lowest and highest value, widened about their middle
+ *  to at least `minSpan`, so a flat line stays flat instead of filling the box with noise. */
+export function sparkSpan(values: readonly (number | null)[], minSpan: number): { min: number; max: number } {
+  let min = Number.POSITIVE_INFINITY;
+  let max = Number.NEGATIVE_INFINITY;
+  for (const value of values) {
+    if (value === null) continue;
+    min = Math.min(min, value);
+    max = Math.max(max, value);
+  }
+  if (min > max) return { min: 0, max: minSpan };
+  const widen = Math.max(0, minSpan - (max - min)) / 2;
+  return { min: min - widen, max: max + widen };
+}

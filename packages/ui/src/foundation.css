@@ -30,6 +30,12 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
 .on-hud {
   --hud-scale: 1;
   --hud-control-height: 32px;
+  /* Figures in a column: lining, equal-width digits so the places line up. */
+  --numeric-features: "lnum", "tnum";
+  /* A data table's row, cell text and caps head (parts/table-grid.ts). */
+  --table-row: 28px;
+  --table-text: 13px;
+  --table-head: 11.5px;
 
   position: absolute;
   left: 0;
@@ -4070,6 +4076,14 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   opacity: 0.38;
   filter: saturate(0.5);
   cursor: var(--cursor-not-allowed, not-allowed);
+}
+/* Each option as wide as its words, for labels whose length varies by language. */
+.on-hud .on-segmented--auto {
+  grid-auto-columns: auto;
+  width: auto;
+}
+.on-hud .on-segmented--auto > button {
+  padding-inline: 8px;
 }
 
 /* ---------- settler panel: portrait row, status, production, trade ---------- */

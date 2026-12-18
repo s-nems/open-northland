@@ -12,11 +12,12 @@ import {
   JOB_WOMAN,
 } from '@open-northland/content/catalog/jobs';
 import type { HudModel, JobCount, StockCount } from '@open-northland/render';
-import { IDLE_JOB, TICKS_PER_SECOND } from '@open-northland/sim';
+import { IDLE_JOB, TICKS_PER_MINUTE, TICKS_PER_SECOND } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
   formatPeaceLeft,
   formatSimClock,
+  formatSimMinutes,
   SUMMARY_CATEGORIES,
   summaryPopulation,
   summaryStocks,
@@ -248,5 +249,12 @@ describe('formatPeaceLeft', () => {
   it('counts a started second, so it never reads 0:00 while the peace holds', () => {
     expect(formatPeaceLeft(END, END - 1)).toBe('0:01');
     expect(formatPeaceLeft(END, END - TICKS_PER_SECOND - 1)).toBe('0:02');
+  });
+});
+
+describe('formatSimMinutes', () => {
+  it('prints game time as h:mm in whole minutes with the hour always shown', () => {
+    expect(formatSimMinutes(TICKS_PER_MINUTE * 5 - 1)).toBe('0:04');
+    expect(formatSimMinutes(TICKS_PER_MINUTE * 84)).toBe('1:24');
   });
 });

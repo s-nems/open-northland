@@ -1,0 +1,84 @@
+/* The statistics window (window.ts): word tabs, the header strip of live figures, and the tab's sheet,
+   which keeps the window's height whatever the tab shows. */
+.on-hud .on-window--statistics {
+  display: flex;
+  flex-direction: column;
+}
+.on-hud .on-window--statistics > .on-window__body {
+  flex: 1;
+}
+.on-hud .on-window--statistics .on-window__subtitle[hidden] {
+  display: none;
+}
+.on-hud .on-stats-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  align-items: baseline;
+  padding: 8px 14px 6px;
+  font-size: 13px;
+}
+.on-hud .on-stats-head__item {
+  display: inline-flex;
+  gap: 5px;
+  align-items: baseline;
+  padding: 1px 4px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--muted);
+}
+.on-hud button.on-stats-head__item:hover {
+  background: color-mix(in srgb, var(--wood-hi) 45%, transparent);
+  color: var(--text-hi);
+}
+.on-hud .on-stats-head__item[hidden],
+.on-hud .on-stats-head__warn[hidden] {
+  display: none;
+}
+.on-hud .on-stats-head__value {
+  color: var(--text-hi);
+  font-feature-settings: var(--numeric-features);
+}
+.on-hud .on-stats-head__item--problem .on-stats-head__value {
+  color: var(--warning);
+}
+.on-hud .on-stats-head__warn {
+  align-self: center;
+  color: var(--warning);
+  line-height: 0;
+}
+.on-hud .on-stats-head__warn .on-glyph {
+  width: 15px;
+  height: 15px;
+}
+.on-hud .on-stats-sheet {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0 12px 12px;
+  padding: 12px;
+}
+.on-hud .on-stats-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+.on-hud .on-stats-tab[hidden] {
+  display: none;
+}
+.on-hud .on-stats-empty {
+  margin: 0;
+  padding: 18px 4px;
+  color: var(--ink-muted);
+  font-style: italic;
+}
+.on-hud .on-stats-empty[hidden] {
+  display: none;
+}
+.on-hud .on-stats-range {
+  align-self: flex-end;
+}

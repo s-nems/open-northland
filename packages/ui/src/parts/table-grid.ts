@@ -1,0 +1,297 @@
+import { formatMessage, messages } from '@open-northland/i18n';
+import { element, onPress, setAttribute, setClass, setStyleVar, setTip, write } from './dom.js';
+import {
+  attachedRange,
+  frozenOrder,
+  type GridSort,
+  nextSort,
+  scrollToRow,
+  sortedKeys,
+  stepRow,
+} from './table-grid-model.js';
+import './table-grid.css';
+
+export interface GridColumn<R> {
+  readonly id: string;
+  /** The head's words: a long header's abbreviation, with the whole name in `tip`. */
+  readonly label: string;
+  readonly tip?: string;
+  /** The column's CSS grid track, such as `48px` or `minmax(120px, 1fr)`. */
+  readonly track: string;
+  /** Right aligned, with lining equal-width digits. */
+  readonly numeric?: boolean;
+  /** Absent leaves the column unsortable. */
+  readonly compare?: (a: R, b: R) => number;
+  /** The first press on the head sorts largest first. */
+  readonly opensDescending?: boolean;
+  /** The cell's text; `truncate` cuts a long one with an ellipsis and shows it whole as a tooltip. */
+  readonly text?: (row: R) => string;
+  readonly truncate?: boolean;
+  /** Writes a cell `text` cannot: an icon, a meter, a sparkline. Called on every update of a shown row,
+   *  so it patches rather than rebuilds. */
+  readonly render?: (row: R, cell: HTMLElement) => void;
+}
+
+export interface TableGridSpec<R, K extends string | number> {
+  /** The table's accessible name. */
+  readonly label: string;
+  readonly columns: readonly GridColumn<R>[];
+  readonly keyOf: (row: R) => K;
+  readonly sort: GridSort;
+  /** Rows shown muted below the rest whatever the sort, such as a good nobody makes or uses. */
+  readonly inactive?: (row: R) => boolean;
+  /** A row was pressed or Enter was pressed on it. */
+  readonly onActivate?: (row: R, event: MouseEvent | KeyboardEvent) => void;
+  /** The sort changed by a head press, for the owner to remember. */
+  readonly onSort?: (sort: GridSort) => void;
+}
+
+/** A sortable table with a sticky head that scrolls on its own and attaches only the rows in view. */
+export interface TableGrid<R, K extends string | number> {
+  readonly element: HTMLElement;
+  update(rows: readonly R[]): void;
+  /** Sort afresh on the next update: the tab was shown or the window opened. */
+  thaw(): void;
+  sort(): GridSort;
+  /** Light one row as selected (a good whose panel is open), or none. */
+  select(key: K | null): void;
+  selected(): K | null;
+  /** Arrow, Home, End and Enter keys for the rows; true when the table took the key. */
+  onKey(event: KeyboardEvent): boolean;
+}
+
+/** Design px of a row; `--table-row` in foundation.css. */
+const ROW_PX = 28;
+/** Rows attached beyond each edge of the visible strip, so a wheel turn shows written rows at once. */
+const ROW_MARGIN = 8;
+/** Rows attached before the table's height is known. */
+const ROWS_BEFORE_MEASURE = 40;
+const PAGE_ROWS = 10;
+
+interface RowView<R> {
+  readonly element: HTMLElement;
+  readonly cells: readonly HTMLElement[];
+  row: R;
+}
+
+export function createTableGrid<R, K extends string | number>(spec: TableGridSpec<R, K>): TableGrid<R, K> {
+  const copy = messages().hud.tableGrid;
+  const root = element('div', 'on-grid');
+  root.setAttribute('role', 'grid');
+  root.setAttribute('aria-label', spec.label);
+  root.tabIndex = 0;
+  setStyleVar(root, '--grid-columns', spec.columns.map((column) => column.track).join(' '));
+  const head = element('div', 'on-grid__head');
+  head.setAttribute('role', 'row');
+  const padTop = element('div', 'on-grid__pad');
+  const padBottom = element('div', 'on-grid__pad');
+  root.append(head, padTop, padBottom);
+
+  let sort = spec.sort;
+  let rows: readonly R[] = [];
+  let byKey = new Map<K, R>();
+  let order: K[] | null = null;
+  let selected: K | null = null;
+  /** The keyboard's row, an index into `order`; -1 for none. */
+  let active = -1;
+  const views = new Map<K, RowView<R>>();
+  let attached: readonly K[] = [];
+
+  const heads = spec.columns.map((column) => {
+    const cell = element(column.compare === undefined ? 'span' : 'button', 'on-grid__th');
+    cell.setAttribute('role', 'columnheader');
+    if (cell instanceof HTMLButtonElement) cell.type = 'button';
+    if (column.numeric === true) cell.classList.add('on-grid__th--num');
+    write(cell, column.label);
+    if (column.tip !== undefined) setTip(cell, column.tip);
+    const compare = column.compare;
+    if (compare !== undefined) {
+      cell.addEventListener('click', () => {
+        sort = nextSort(sort, column.id, column.opensDescending === true);
+        spec.onSort?.(sort);
+        order = null;
+        relist();
+      });
+    }
+    head.append(cell);
+    return { column, cell };
+  });
+
+  const showSort = (): void => {
+    for (const { column, cell } of heads) {
+      const direction = column.id !== sort.column ? 'none' : sort.descending ? 'descending' : 'ascending';
+      setAttribute(cell, 'aria-sort', direction);
+      if (direction === 'none') cell.removeAttribute('aria-label');
+      else {
+        const name = column.tip ?? column.label;
+        const template = direction === 'descending' ? copy.sortedDescending : copy.sortedAscending;
+        setAttribute(cell, 'aria-label', formatMessage(template, { column: name }));
+      }
+    }
+  };
+
+  const buildRow = (row: R): RowView<R> => {
+    const node = element('div', 'on-grid__row');
+    node.setAttribute('role', 'row');
+    const cells = spec.columns.map((column) => {
+      const cell = element('span', 'on-grid__td');
+      cell.setAttribute('role', 'gridcell');
+      if (column.numeric === true) cell.classList.add('on-grid__td--num');
+      if (column.truncate === true) cell.classList.add('on-grid__td--truncate');
+      node.append(cell);
+      return cell;
+    });
+    const view: RowView<R> = { element: node, cells, row };
+    onPress(node, (event) => {
+      const at = order?.indexOf(spec.keyOf(view.row)) ?? -1;
+      if (at >= 0) setActive(at, false);
+      spec.onActivate?.(view.row, event);
+    });
+    return view;
+  };
+
+  const writeRow = (view: RowView<R>, key: K): void => {
+    const { row } = view;
+    for (const [index, column] of spec.columns.entries()) {
+      const cell = view.cells[index];
+      if (cell === undefined) continue;
+      if (column.text !== undefined) {
+        const value = column.text(row);
+        write(cell, value);
+        if (column.truncate === true) setTip(cell, value);
+      }
+      column.render?.(row, cell);
+    }
+    setClass(view.element, 'on-grid__row--inactive', spec.inactive?.(row) === true);
+    setAttribute(view.element, 'aria-selected', String(key === selected));
+    setClass(view.element, 'on-grid__row--active', order?.[active] === key);
+  };
+
+  const viewPx = (): number => root.clientHeight;
+
+  const attach = (): void => {
+    const keys = order ?? [];
+    const range = attachedRange(
+      root.scrollTop,
+      viewPx(),
+      ROW_PX,
+      keys.length,
+      ROW_MARGIN,
+      ROWS_BEFORE_MEASURE,
+    );
+    const nodes: HTMLElement[] = [];
+    const shown: K[] = [];
+    for (let at = range.first; at <= range.last; at++) {
+      const key = keys[at];
+      const row = key === undefined ? undefined : byKey.get(key);
+      if (key === undefined || row === undefined) continue;
+      let view = views.get(key);
+      if (view === undefined) {
+        view = buildRow(row);
+        views.set(key, view);
+      }
+      view.row = row;
+      writeRow(view, key);
+      nodes.push(view.element);
+      shown.push(key);
+    }
+    padTop.style.height = `${Math.max(0, range.first) * ROW_PX}px`;
+    padBottom.style.height = `${Math.max(0, keys.length - range.last - 1) * ROW_PX}px`;
+    const moved = shown.length !== attached.length || shown.some((key, index) => key !== attached[index]);
+    if (moved) {
+      const focused = document.activeElement;
+      root.replaceChildren(head, padTop, ...nodes, padBottom);
+      if (focused instanceof HTMLElement && root.contains(focused)) focused.focus({ preventScroll: true });
+      attached = shown;
+    }
+  };
+
+  const relist = (): void => {
+    const column = spec.columns.find((c) => c.id === sort.column);
+    const sorted = sortedKeys(rows, spec.keyOf, column?.compare, sort.descending, spec.inactive);
+    const activeKey = order?.[active];
+    order = frozenOrder(order, sorted, (key) => {
+      const row = byKey.get(key);
+      return row !== undefined && spec.inactive?.(row) === true;
+    });
+    for (const key of views.keys()) if (!byKey.has(key)) views.delete(key);
+    active = activeKey === undefined ? -1 : order.indexOf(activeKey);
+    showSort();
+    attach();
+  };
+
+  const setActive = (index: number, scroll: boolean): void => {
+    const previous = order?.[active];
+    active = index;
+    const key = order?.[active];
+    for (const changed of [previous, key]) {
+      if (changed === undefined) continue;
+      const view = views.get(changed);
+      if (view !== undefined) setClass(view.element, 'on-grid__row--active', changed === key);
+    }
+    if (scroll && index >= 0) {
+      const next = scrollToRow(index, root.scrollTop, viewPx(), ROW_PX, head.offsetHeight);
+      if (next !== root.scrollTop) root.scrollTop = next;
+      attach();
+    }
+  };
+
+  const onKey = (event: KeyboardEvent): boolean => {
+    const count = order?.length ?? 0;
+    const step: Readonly<Record<string, number>> = {
+      ArrowDown: 1,
+      ArrowUp: -1,
+      PageDown: PAGE_ROWS,
+      PageUp: -PAGE_ROWS,
+    };
+    const delta = step[event.key];
+    if (delta !== undefined) {
+      setActive(stepRow(active, delta, count), true);
+      return true;
+    }
+    if (event.key === 'Home' || event.key === 'End') {
+      setActive(count === 0 ? -1 : event.key === 'Home' ? 0 : count - 1, true);
+      return true;
+    }
+    if (event.key === 'Enter') {
+      const key = order?.[active];
+      const row = key === undefined ? undefined : byKey.get(key);
+      if (row === undefined) return false;
+      spec.onActivate?.(row, event);
+      return true;
+    }
+    return false;
+  };
+
+  root.addEventListener('scroll', () => attach());
+  root.addEventListener('keydown', (event) => {
+    if (event.target !== root || !onKey(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+  });
+
+  return {
+    element: root,
+    update(next) {
+      rows = next;
+      byKey = new Map(next.map((row) => [spec.keyOf(row), row]));
+      relist();
+    },
+    thaw() {
+      order = null;
+    },
+    sort: () => sort,
+    select(key) {
+      if (selected === key) return;
+      const previous = selected;
+      selected = key;
+      for (const changed of [previous, key]) {
+        if (changed === null) continue;
+        const view = views.get(changed);
+        if (view !== undefined) setAttribute(view.element, 'aria-selected', String(changed === key));
+      }
+    },
+    selected: () => selected,
+    onKey,
+  };
+}

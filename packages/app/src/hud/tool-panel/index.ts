@@ -66,13 +66,13 @@ import { createNetworkWindow } from '../dom/network/window.js';
 import { createPlacementStrip } from '../dom/placement-strip.js';
 import type { ClientRect } from '../dom/portrait-hole.js';
 import { createResidentsWindow } from '../dom/residents-window.js';
-import { createStatisticsWindow } from '../dom/statistics-window.js';
 import { createHudSystemBar, type SpeedBarLook } from '../dom/system/bar.js';
 import type { CentralWindows } from '../dom/trade-window/window.js';
 import { FigureFrames } from '../figures/figure-frames.js';
 import { LiveFigures } from '../figures/live-figures.js';
 import type { HudControls } from '../highlights.js';
 import type { NetPanelSource } from '../network/model.js';
+import { createStatisticsWindow, type StatisticsSeam } from '../statistics/window.js';
 import type { SeatArmy, SeatStanding } from '../summary/standings.js';
 import { CONSTRUCTION_TOOLS, type ConstructionTool, type MenuBuildingEntry } from './building-menu.js';
 import type { PanelContext } from './context.js';
@@ -211,6 +211,8 @@ export interface ToolPanelOptions {
   readonly papers: PapersSeam;
   /** The residents window's seam: the seat's people, the sim's trade rule and the selection. */
   readonly residents: ResidentsSeam;
+  /** The statistics window's seam: the session's statistics reads, the viewed seat and its idle men. */
+  readonly statistics: StatisticsSeam;
   /** The roster of discovered players, one row each, which the diplomacy window reads while it is open. */
   readonly diplomacy: DiplomacySource;
   /** The diplomacy map, which mounts after the panel and over the minimap: a central window the beam does
@@ -735,8 +737,16 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
         const window = createStatisticsWindow({
           plane,
           art: paintedIcon('statistics', TITLE_ART_PX),
-          jobLabel: (jobType) => opts.technologyName('job', jobType),
-          goodLabel: opts.goodLabel,
+          naming: {
+            jobLabel: (jobType) => opts.technologyName('job', jobType),
+            goodLabel: opts.goodLabel,
+            buildingLabel: (typeId) => labelByType.get(typeId),
+            goodIdOf: (goodType) => goodIdByType.get(goodType),
+            ...(opts.assistant.paintGood !== undefined ? { paintGood: opts.assistant.paintGood } : {}),
+          },
+          seam: opts.statistics,
+          tooltip: opts.assistant.tooltip,
+          cue: ctx.cue,
         });
         window.onDismiss(() => focusOwner?.('statistics'));
         return window;
@@ -946,6 +956,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       const open = windows.openId();
       if (open === null) return false;
       if (open === 'knowledge' && windows.byId.knowledge.escape()) return true;
+      if (open === 'stats' && windows.byId.stats.escape()) return true;
       windows.byId[open].close();
       focusOwner?.(navEntryForWindow(open));
       return true;
