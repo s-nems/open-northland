@@ -19,11 +19,14 @@ export type {
   MatchVictory,
 } from './components/match.js';
 export { BRIEFING_HISTORY_LIMIT } from './components/missions/mission.js';
-export type {
-  HighlightTarget,
-  MissionPresentationView,
-  ScriptHighlight,
-  ScriptMusicChoice,
+export {
+  cameraFixAt,
+  type HighlightTarget,
+  type MissionPresentationView,
+  type ScriptCameraHold,
+  type ScriptHighlight,
+  type ScriptMusicChoice,
+  withCameraFix,
 } from './components/missions/presentation.js';
 // Fog mode ids, their two settings and the diplomacy stance union, flattened to the package root for
 // render and app consumers.
@@ -101,6 +104,7 @@ export {
   EventBuffer,
   eventNode,
   type MapNotice,
+  type ScriptCameraFix,
   type SimEvent,
   type SimEventKind,
   type SubMissionTransition,

@@ -930,6 +930,12 @@ const OWN_RESULT_FIELDS = {
   UnlockButton: [BUTTON, OWN_EVERY_SEAT],
   AskQuestion: [QUESTION, OWN_EVERY_SEAT],
   CloseQuestion: [QUESTION, OWN_EVERY_SEAT],
+  FixCameraPosition: [
+    OWN_EVERY_SEAT,
+    { field: 'point', value: 'point', into: 'point' },
+    { field: 'seconds', value: 'seconds', into: 'seconds' },
+  ],
+  UnfixCameraPosition: [OWN_EVERY_SEAT],
 } as const satisfies Readonly<
   Record<Exclude<MissionResultName, NameOf<typeof MISSION_RESULTS>>, readonly OwnField[]>
 >;

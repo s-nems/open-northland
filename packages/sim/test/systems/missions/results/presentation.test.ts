@@ -6,6 +6,7 @@ import {
 } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
+  cameraFixAt,
   infoLinesOf,
   missionBriefingPage,
   missionRecords,
@@ -446,6 +447,52 @@ describe('the darkness', () => {
     dark.run(LOAD_PASS);
     light.run(LOAD_PASS);
     expect(dark.hashState()).not.toBe(light.hashState());
+  });
+});
+
+describe('the camera holds', () => {
+  const HOLD_SECONDS = 5;
+  const SEAT_OUTSIDE = 21;
+  const THIRD_PLAYER = 2;
+
+  it('hold a seat for its seconds and every seat until freed, a seat freed on its own, through a save', () => {
+    const sim = firingSim([
+      { opcode: 'FixCameraPosition', player: NAMED_SEAT_PLAYER, point: FAR, seconds: 0 },
+      { opcode: 'FixCameraPosition', player: OWNER, point: POINT, seconds: HOLD_SECONDS },
+      { opcode: 'UnfixCameraPosition', player: OTHER_PLAYER },
+      { opcode: 'FixCameraPosition', player: SEAT_OUTSIDE, point: POINT, seconds: 1 },
+    ]);
+    sim.run(LOAD_PASS);
+    expect(sim.events.current()).toContainEqual({
+      kind: 'missionResultFailed',
+      mission: 0,
+      opcode: 'FixCameraPosition',
+    });
+    const holds = sim.missionPresentation().cameraHolds;
+    // The pass ran on the tick the run ended at.
+    const until = sim.tick + HOLD_SECONDS * TICKS_PER_SECOND;
+    expect(holds).toEqual([
+      { seat: null, fix: { point: FAR, untilTick: null } },
+      { seat: OWNER, fix: { point: POINT, untilTick: until } },
+      { seat: OTHER_PLAYER, fix: null },
+    ]);
+    expect(cameraFixAt(holds, OWNER, until - 1)).toEqual(POINT);
+    // A seat's own hold that ran out leaves it to the hold of every seat.
+    expect(cameraFixAt(holds, OWNER, until)).toEqual(FAR);
+    expect(cameraFixAt(holds, OTHER_PLAYER, until)).toBeNull();
+    expect(cameraFixAt(holds, THIRD_PLAYER, until)).toEqual(FAR);
+    expect(cameraFixAt(holds, null, until)).toEqual(FAR);
+    expect(roundTrip(sim).missionPresentation().cameraHolds).toEqual(holds);
+  });
+
+  it('free every seat at once, its own holds too', () => {
+    const sim = firingSim([
+      { opcode: 'FixCameraPosition', player: NAMED_SEAT_PLAYER, point: FAR, seconds: 0 },
+      { opcode: 'FixCameraPosition', player: OWNER, point: POINT, seconds: 0 },
+      { opcode: 'UnfixCameraPosition', player: NAMED_SEAT_PLAYER },
+    ]);
+    sim.run(LOAD_PASS);
+    expect(sim.missionPresentation().cameraHolds).toEqual([]);
   });
 });
 

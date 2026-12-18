@@ -644,6 +644,13 @@ export type SimEvent =
       readonly point: HalfCellNode;
     }
   | {
+      /** A `FixCameraPosition` result, or with `fix` null an `UnfixCameraPosition` one: `seat`'s view
+       *  (every seat's for null) is held, or given back. */
+      readonly kind: 'missionCameraFix';
+      readonly seat: number | null;
+      readonly fix: ScriptCameraFix | null;
+    }
+  | {
       /** A `SelectHuman` result: the view follows `entity`, and with `select` (id 0) also selects it. */
       readonly kind: 'missionSelectHuman';
       readonly entity: Entity;
@@ -765,6 +772,13 @@ export function eventNode(ev: SimEvent): HalfCellNode | null {
 export type ScriptSound =
   | { readonly kind: 'bank'; readonly soundType: number }
   | { readonly kind: 'recording'; readonly recording: number };
+
+/** Where a script holds a seat's view, which the player cannot move or zoom, until tick `untilTick`
+ *  (exclusive), or until another line gives it back for null. */
+export interface ScriptCameraFix {
+  readonly point: HalfCellNode;
+  readonly untilTick: number | null;
+}
 
 /** A deterministic per-tick event buffer, cleared at tick start. */
 export class EventBuffer {

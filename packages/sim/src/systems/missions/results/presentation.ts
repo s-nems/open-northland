@@ -13,6 +13,7 @@ import {
 } from '../../../components/missions/presentation.js';
 import { contentIndex } from '../../../core/content-index.js';
 import type { ScriptSound, SimEvent } from '../../../core/events.js';
+import { TICKS_PER_SECOND } from '../../../core/loop.js';
 import { type HalfCellNode, hexagonRing, hexagonRingOnLattice } from '../../../nav/halfcell.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
@@ -98,6 +99,36 @@ export function moveScriptedCamera(
   op: Extract<MissionResultOp, { opcode: 'SetCameraPosition' }>,
 ): void {
   pass.ctx.events.emit({ kind: 'missionCamera', point: { ...op.point } });
+}
+
+/** Hold the player's view at the point, or every player's (20), for the line's game seconds, or until
+ *  an `UnfixCameraPosition` line with 0. */
+export function fixScriptedCamera(
+  pass: MissionPass,
+  mission: number,
+  op: Extract<MissionResultOp, { opcode: 'FixCameraPosition' }>,
+): void {
+  const seat = scriptedSeat(op.player);
+  if (seat === undefined) {
+    pass.reportFailed(mission, op.opcode);
+    return;
+  }
+  const untilTick = op.seconds > 0 ? pass.ctx.tick + op.seconds * TICKS_PER_SECOND : null;
+  emitPersistent(pass, { kind: 'missionCameraFix', seat, fix: { point: { ...op.point }, untilTick } });
+}
+
+/** Give the player, or every player (20), the view back from a `FixCameraPosition` line. */
+export function unfixScriptedCamera(
+  pass: MissionPass,
+  mission: number,
+  op: Extract<MissionResultOp, { opcode: 'UnfixCameraPosition' }>,
+): void {
+  const seat = scriptedSeat(op.player);
+  if (seat === undefined) {
+    pass.reportFailed(mission, op.opcode);
+    return;
+  }
+  emitPersistent(pass, { kind: 'missionCameraFix', seat, fix: null });
 }
 
 /** Follow the first human carrying the id, and select it too where the id is 0, the humans never given
@@ -322,7 +353,8 @@ function emitPersistent(
         | 'missionHighlight'
         | 'missionHighlightsCleared'
         | 'missionMusic'
-        | 'missionDarkness';
+        | 'missionDarkness'
+        | 'missionCameraFix';
     }
   >,
 ): void {

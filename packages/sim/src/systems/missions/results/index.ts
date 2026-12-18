@@ -61,6 +61,7 @@ import {
 } from './ownership.js';
 import {
   clearScriptedHighlights,
+  fixScriptedCamera,
   highlightScripted,
   moveScriptedCamera,
   nameScriptedHuman,
@@ -76,6 +77,7 @@ import {
   setScriptedWeather,
   showScriptedNotice,
   startScriptedEarthquake,
+  unfixScriptedCamera,
 } from './presentation.js';
 import { switchOnRandomMissions } from './random-rules.js';
 import { receivingSeat } from './receiving-seat.js';
@@ -479,6 +481,12 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
       return;
     case 'SetCameraPosition':
       moveScriptedCamera(pass, result);
+      return;
+    case 'FixCameraPosition':
+      fixScriptedCamera(pass, index, result);
+      return;
+    case 'UnfixCameraPosition':
+      unfixScriptedCamera(pass, index, result);
       return;
     case 'SelectHuman':
       selectScriptedHuman(pass, index, result);

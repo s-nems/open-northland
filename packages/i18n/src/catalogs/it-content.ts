@@ -763,6 +763,11 @@ export const itContent = {
       summary:
         "Nella nebbia di guerra classica, dopo 5 secondi una regola della mappa ti mostra per 10 secondi un accampamento rivale lontano a est. Finché dura i suoi soldati sono ben visibili; poi l'accampamento torna terreno grigio senza di loro.",
     },
+    'camera-fix': {
+      title: 'Telecamera bloccata',
+      summary:
+        "Dopo 3 secondi una regola della mappa tiene la tua visuale su un accampamento rivale a est per 8 secondi; a 18 secondi un'altra la tiene sul tuo soldato a ovest finché una terza la sblocca a 26 secondi. Finché è bloccata, né lo scorrimento né lo zoom né un clic sulla minimappa spostano la visuale.",
+    },
     'terrain-edits': {
       title: 'Modifiche al terreno da script',
       summary:

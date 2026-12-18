@@ -179,6 +179,16 @@ function concepts(checkSeconds: number): readonly Concept[] {
       terms: ['darkness', 'dark', 'night', 'dusk', 'evening', 'light', 'setDarkness'],
     },
     {
+      name: 'camera',
+      sentence:
+        "moveCamera glides every seat's view to a point and lets the player move it again at once; fixCamera glides a seat's view, or every seat's, there and holds it, zoom included, so the player cannot move it until its seconds run out, or with 0 seconds until unfixCamera frees it.",
+      facts: [
+        "A later fixCamera for the same seat moves the hold; fixCamera or unfixCamera for every seat replaces each seat's own hold.",
+        'While a view is held, moveCamera and selectPerson do not move it.',
+      ],
+      terms: ['camera', 'view', 'fix', 'lock', 'hold', 'cutscene', 'moveCamera', 'fixCamera', 'unfixCamera'],
+    },
+    {
       name: 'reveals',
       sentence:
         'revealArea shows a seat an area for good, as its own eye would, even under fog of war; revealAreaFor shows it for its seconds of game time, after which fog of war leaves it explored ground without the units on it.',

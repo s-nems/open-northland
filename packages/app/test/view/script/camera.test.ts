@@ -16,16 +16,20 @@ function harness() {
   const scriptCamera = createScriptCamera({
     camera: () => camera,
     screen: () => SCREEN,
-    centerOn: (x, y) => {
+    centerOn: (x, y, zoom = camera.scale ?? 1) => {
       centres.push({ x, y });
-      camera = { ...camera, offsetX: SCREEN.width / 2 - x, offsetY: SCREEN.height / 2 - y };
+      camera = { scale: zoom, offsetX: SCREEN.width / 2 - x * zoom, offsetY: SCREEN.height / 2 - y * zoom };
     },
   });
   return {
     scriptCamera,
     centres,
+    camera: () => camera,
     pan: () => {
       camera = { ...camera, offsetX: camera.offsetX + 5 };
+    },
+    zoom: (scale: number) => {
+      camera = { ...camera, scale };
     },
   };
 }
@@ -91,6 +95,28 @@ describe('createScriptCamera', () => {
     pan();
     scriptCamera.frame(snapshotAt(0), 1, 200);
     scriptCamera.frame(snapshotAt(0), 1, GLIDED_MS);
+    expect(centres).toHaveLength(count);
+  });
+
+  it('holds a fixed view against every player move, zoom and script move until it is freed', () => {
+    const { scriptCamera, centres, camera, pan, zoom } = harness();
+    scriptCamera.fix(1000, 0, 0);
+    scriptCamera.frame(snapshotAt(0), 1, GLIDED_MS);
+    expect(centres.at(-1)).toEqual({ x: 1000, y: 0 });
+    pan();
+    zoom(2);
+    scriptCamera.glideTo(0, 500, GLIDED_MS);
+    scriptCamera.frame(snapshotAt(1), 1, GLIDED_MS + 16);
+    expect(centres.at(-1)).toEqual({ x: 1000, y: 0 });
+    expect(camera().scale).toBe(1);
+    // Fixing the held point again starts no new glide.
+    scriptCamera.fix(1000, 0, GLIDED_MS + 32);
+    scriptCamera.frame(snapshotAt(1), 1, GLIDED_MS + 32);
+    expect(centres.at(-1)).toEqual({ x: 1000, y: 0 });
+    scriptCamera.unfix();
+    const count = centres.length;
+    pan();
+    scriptCamera.frame(snapshotAt(2), 1, GLIDED_MS + 48);
     expect(centres).toHaveLength(count);
   });
 });

@@ -58,6 +58,8 @@ const ACTION_VERBS = [
   'select',
   'start',
   'move',
+  'fix',
+  'unfix',
   'switchOn',
   'switchOff',
   'run',

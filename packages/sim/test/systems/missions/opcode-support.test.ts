@@ -279,6 +279,8 @@ const RESULT_SAMPLES: { [K in SupportedResult]: Extract<MissionResultOp, { opcod
   SetPlayerLootless: { opcode: 'SetPlayerLootless', player: 0, lootless: true },
   SetDarkness: { opcode: 'SetDarkness', darknessPct: 60 },
   ExploreAreaFor: { opcode: 'ExploreAreaFor', player: 0, point: POINT, range: 2, seconds: 5 },
+  FixCameraPosition: { opcode: 'FixCameraPosition', player: 0, point: POINT, seconds: 5 },
+  UnfixCameraPosition: { opcode: 'UnfixCameraPosition', player: 0 },
   DamageHumansInArea: { opcode: 'DamageHumansInArea', player: 0, point: POINT, range: 2, amount: 10 },
   HealHumansInAreaBy: {
     opcode: 'HealHumansInAreaBy',

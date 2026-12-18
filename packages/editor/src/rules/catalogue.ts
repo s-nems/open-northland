@@ -191,7 +191,7 @@ const NO_SECOND = 0;
 const ONE_RULE = 1;
 /** A hit point line counts in points until its author turns it to percent. */
 const IN_POINTS = 'points';
-/** A behaviour line holds for good at rest. */
+/** A behaviour line and a camera hold last for good at rest. */
 const FOR_GOOD = 0;
 /** A notice shows no second line at rest. */
 const NO_DESCRIPTION = 'none';
@@ -867,6 +867,17 @@ export const RESULT_ROWS = {
     aliases: ['sound', 'audio', 'recording', 'voice', 'file'],
   },
   moveCamera: { category: 'messages', aliases: ['camera', 'view'] },
+  fixCamera: {
+    category: 'messages',
+    readings: bySeat('seat', 'every'),
+    optional: { seconds: FOR_GOOD },
+    aliases: ['camera', 'view', 'fix', 'lock', 'hold', 'freeze', 'cinematic'],
+  },
+  unfixCamera: {
+    category: 'messages',
+    readings: bySeat('seat', 'every'),
+    aliases: ['camera', 'view', 'unfix', 'unlock', 'release'],
+  },
   selectPerson: {
     category: 'messages',
     readings: reads(['untagged', 'group'] as const, (line: ResultOf<'selectPerson'>) =>
@@ -1146,6 +1157,7 @@ export const RESULT_FAMILIES = {
     'clearInfoLine',
   ],
   counter: ['addToCounter', 'setCounter'],
+  camera: ['moveCamera', 'fixCamera', 'unfixCamera'],
 } as const satisfies Readonly<Record<string, readonly ActionKind[]>>;
 export type Family = keyof typeof GOAL_FAMILIES | keyof typeof RESULT_FAMILIES;
 

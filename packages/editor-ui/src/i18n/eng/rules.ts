@@ -474,6 +474,7 @@ export const rules = {
       discover: 'what is discovered',
       grouping: 'who joins',
       infoLine: 'what the line shows',
+      camera: 'what the camera does',
       counter: 'what is done to the counter',
     } satisfies { readonly [F in Family]: string },
     slotName: '{noun}: {value}',
@@ -1278,6 +1279,14 @@ export const rules = {
         ),
       },
       moveCamera: 'move the camera to point {point}',
+      fixCamera: {
+        seat: 'fix the camera of player {seat} on point {point}[, for {seconds}]',
+        every: "fix every player's camera on point {point}[, for {seconds}]",
+      },
+      unfixCamera: {
+        seat: 'free the camera of player {seat}',
+        every: "free every player's camera",
+      },
       spawnPeople:
         'player {seat} gets: {count} × {figure} at point {point}[, group: {into}][, behaviour: {behavior}]',
       setBuildingOverlay: {
@@ -1660,6 +1669,8 @@ export const rules = {
         setWeather: 'weather rain snow',
         setDarkness: 'darkness dark night dusk evening twilight light dim',
         moveCamera: 'camera view',
+        fixCamera: 'camera view fix lock hold freeze cutscene',
+        unfixCamera: 'camera view free unlock release',
         startEarthquake: 'shake',
         showInfoText: 'message caption',
       },

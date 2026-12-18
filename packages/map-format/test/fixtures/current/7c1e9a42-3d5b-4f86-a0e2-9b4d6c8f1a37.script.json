@@ -6309,6 +6309,50 @@
           ]
         },
         {
+          "id": "r234",
+          "label": "fixCamera",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "fixCamera",
+              "seat": 0,
+              "point": "p1",
+              "seconds": 5
+            },
+            {
+              "kind": "fixCamera",
+              "seat": "every",
+              "point": "p2",
+              "seconds": 0
+            }
+          ]
+        },
+        {
+          "id": "r235",
+          "label": "unfixCamera",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "unfixCamera",
+              "seat": 0
+            },
+            {
+              "kind": "unfixCamera",
+              "seat": "every"
+            }
+          ]
+        },
+        {
           "id": "r166",
           "label": "playSound every sound",
           "require": "all",
@@ -8630,6 +8674,14 @@
               "question": "q1",
               "answer": 2,
               "seat": 0
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
             },
             {
               "kind": "always",

@@ -187,6 +187,8 @@ export const ACTION_KINDS = {
   PlayCutscene: 'showPage',
   PlaySound: 'playSound',
   SetCameraPosition: 'moveCamera',
+  FixCameraPosition: 'fixCamera',
+  UnfixCameraPosition: 'unfixCamera',
   SetGuiMarker: 'setScreenMarker',
   SetImportLandscapeMarker: 'setStorySign',
   SetMapAreaMarker: 'setAreaMarkers',

@@ -119,6 +119,7 @@ import { groupPanelArmyScene, groupPanelScene, groupSelectionScene } from './int
 import { netPanelScene } from './interface/net-panel.js';
 import { alliedVisionScene } from './missions/allied-vision.js';
 import { buttonsScene } from './missions/buttons.js';
+import { cameraFixScene } from './missions/camera-fix.js';
 import { closingBriefingScene } from './missions/closing-briefing.js';
 import { darknessScene } from './missions/darkness.js';
 import { defeatScene } from './missions/defeat.js';
@@ -338,6 +339,7 @@ export const SCENES: readonly SceneDefinition[] = [
   highlightsScene,
   darknessScene,
   timedRevealScene,
+  cameraFixScene,
   terrainEditsScene,
   technologyScene,
   schoolScene,

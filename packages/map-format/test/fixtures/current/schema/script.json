@@ -7825,6 +7825,68 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "fixCamera"
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.everySeat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "point": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/PointId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "seconds": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/Count"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "seat", "point", "seconds"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "unfixCamera"
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.everySeat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "seat"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "placeChest"
                           },
                           "point": {

@@ -509,6 +509,7 @@ export const rules = {
       discover: 'что открыть',
       grouping: 'кто входит в группу',
       infoLine: 'что показывает строка',
+      camera: 'что делает камера',
       counter: 'что делается со счётчиком',
     },
     slotName: '{noun}: {value}',
@@ -1339,6 +1340,14 @@ export const rules = {
         ),
       },
       moveCamera: 'наведи камеру на точку {point}',
+      fixCamera: {
+        seat: 'закрепи камеру игрока {seat} на точке {point}[, на время {seconds}]',
+        every: 'закрепи камеру каждого игрока на точке {point}[, на время {seconds}]',
+      },
+      unfixCamera: {
+        seat: 'освободи камеру игрока {seat}',
+        every: 'освободи камеру каждого игрока',
+      },
       spawnPeople:
         'игрок {seat} получает: {count} × {figure} в точке {point}[, группа: {into}][, поведение: {behavior}]',
       setBuildingOverlay: {
@@ -1716,6 +1725,8 @@ export const rules = {
         setWeather: 'погода дождь снег',
         setDarkness: 'темнота тьма ночь сумерки вечер свет мрак',
         moveCamera: 'камера вид',
+        fixCamera: 'камера вид закрепи заблокируй удержи заставка',
+        unfixCamera: 'камера вид освободи разблокируй отпусти',
         startEarthquake: 'тряска толчки',
         showInfoText: 'сообщение надпись на экране',
       },

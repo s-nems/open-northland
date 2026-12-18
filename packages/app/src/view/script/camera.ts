@@ -22,8 +22,8 @@ export type AnchorOf = (snapshot: WorldSnapshot) => Point | null;
 export interface ScriptCameraDeps {
   readonly camera: () => Camera;
   readonly screen: () => { readonly width: number; readonly height: number };
-  /** Re-centre the view on a world-px point at the current zoom. */
-  readonly centerOn: (worldX: number, worldY: number) => void;
+  /** Re-centre the view on a world-px point, at `zoom` or else the current zoom. */
+  readonly centerOn: (worldX: number, worldY: number, zoom?: number) => void;
 }
 
 export interface ScriptCamera {
@@ -33,6 +33,11 @@ export interface ScriptCamera {
   follow(anchorOf: AnchorOf, start: Point, nowMs: number): void;
   /** End a follow, leaving the view where it is; a glide to a point keeps going. */
   unfollow(): void;
+  /** Glide to a world-px point and hold the view there at its zoom now: no player move, zoom or other
+   *  script move takes it until {@link ScriptCamera.unfix}. Fixing the held point again does nothing. */
+  fix(worldX: number, worldY: number, nowMs: number): void;
+  /** Give the view back from a {@link ScriptCamera.fix}, where it is. */
+  unfix(): void;
   /** Once per drawn frame before the camera is read: `alpha` is the frame's place between two ticks. */
   frame(snapshot: WorldSnapshot, alpha: number, nowMs: number): void;
 }
@@ -54,6 +59,13 @@ interface AnchorTrack {
   prevY: number;
 }
 
+/** A view a script holds: its world-px centre and the zoom it keeps. */
+interface Hold {
+  readonly x: number;
+  readonly y: number;
+  readonly scale: number;
+}
+
 type Target =
   | { readonly kind: 'point'; readonly x: number; readonly y: number }
   | { readonly kind: 'follow'; readonly anchorOf: AnchorOf; track: AnchorTrack | null };
@@ -62,11 +74,13 @@ const easeInOut = (p: number): number => (p < 0.5 ? 4 * p * p * p : 1 - (-2 * p 
 
 /**
  * The camera a map script or briefing steers: every move eases from the current view, and a followed
- * human is tracked between ticks. A player pan, overview jump or zoom gives the view back at once.
+ * human is tracked between ticks. A player pan, overview jump or zoom gives the view back at once,
+ * except from a hold, which sets the view back on every frame.
  */
 export function createScriptCamera(deps: ScriptCameraDeps): ScriptCamera {
   let target: Target | null = null;
   let glide: Glide | null = null;
+  let hold: Hold | null = null;
   // The camera as this module last left it, so any other change reads as the player's.
   let written: Camera | null = null;
 
@@ -139,19 +153,32 @@ export function createScriptCamera(deps: ScriptCameraDeps): ScriptCamera {
 
   return {
     glideTo(worldX, worldY, nowMs) {
+      if (hold !== null) return;
       target = { kind: 'point', x: worldX, y: worldY };
       startGlide(target, nowMs);
     },
     follow(anchorOf, start, nowMs) {
+      if (hold !== null) return;
       target = { kind: 'follow', anchorOf, track: null };
       startGlide(start, nowMs);
+    },
+    fix(worldX, worldY, nowMs) {
+      if (hold !== null && hold.x === worldX && hold.y === worldY) return;
+      hold = { x: worldX, y: worldY, scale: hold === null ? (deps.camera().scale ?? 1) : hold.scale };
+      target = { kind: 'point', x: worldX, y: worldY };
+      startGlide(target, nowMs);
+    },
+    unfix() {
+      if (hold === null) return;
+      hold = null;
+      release();
     },
     unfollow() {
       if (target?.kind === 'follow') release();
     },
     frame(snapshot, alpha, nowMs) {
       if (target === null) return;
-      if (playerMoved()) {
+      if (hold === null && playerMoved()) {
         release();
         return;
       }
@@ -170,9 +197,9 @@ export function createScriptCamera(deps: ScriptCameraDeps): ScriptCamera {
           y = glide.fromY + (y - glide.fromY) * eased;
         }
       }
-      deps.centerOn(x, y);
+      deps.centerOn(x, y, hold?.scale);
       written = { ...deps.camera() };
-      if (target.kind === 'point' && glide === null) release();
+      if (target.kind === 'point' && glide === null && hold === null) release();
     },
   };
 }

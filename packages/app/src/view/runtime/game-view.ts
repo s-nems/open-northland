@@ -1321,8 +1321,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     // Injected rather than imported: `hud/` never imports `view/`.
     const clientToScreen = (clientX: number, clientY: number): { x: number; y: number } =>
       clientToScreenPx(canvas, app.renderer.resolution, clientX, clientY);
-    const jumpToWorld = (wx: number, wy: number): void => {
-      const zoom = cameraCtl.camera().scale ?? 1;
+    const jumpToWorld = (wx: number, wy: number, zoom = cameraCtl.camera().scale ?? 1): void => {
       cameraCtl.jumpTo(cameraCenteredOnWorld(wx, wy, zoom, app.screen.width, app.screen.height));
     };
     // Mounted after the tool panel (draw order) and before the unit controls, so that a minimap click

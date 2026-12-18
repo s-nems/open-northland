@@ -477,6 +477,7 @@ export const rules = {
       discover: 'cosa si scopre',
       grouping: 'chi entra nel gruppo',
       infoLine: 'cosa mostra la riga',
+      camera: 'cosa fa la telecamera',
       counter: 'cosa fa al contatore',
     },
     slotName: '{noun}: {value}',
@@ -1302,6 +1303,14 @@ export const rules = {
         ),
       },
       moveCamera: 'sposta la telecamera sul punto {point}',
+      fixCamera: {
+        seat: 'blocca la telecamera del giocatore {seat} sul punto {point}[, durata: {seconds}]',
+        every: 'blocca la telecamera di ogni giocatore sul punto {point}[, durata: {seconds}]',
+      },
+      unfixCamera: {
+        seat: 'sblocca la telecamera del giocatore {seat}',
+        every: 'sblocca la telecamera di ogni giocatore',
+      },
       spawnPeople:
         'il giocatore {seat} riceve: {count} × {figure} nel punto {point}[, gruppo: {into}][, comportamento: {behavior}]',
       setBuildingOverlay: {
@@ -1688,6 +1697,8 @@ export const rules = {
         setWeather: 'meteo pioggia neve',
         setDarkness: 'oscurità buio notte crepuscolo sera tramonto luce',
         moveCamera: 'telecamera visuale vista',
+        fixCamera: 'telecamera visuale vista blocca ferma fissa filmato',
+        unfixCamera: 'telecamera visuale vista sblocca libera rilascia',
         startEarthquake: 'terremoto scossa',
         showInfoText: 'messaggio scritta testo sullo schermo',
       },

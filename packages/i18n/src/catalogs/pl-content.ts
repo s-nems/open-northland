@@ -758,6 +758,11 @@ export const plContent = {
       summary:
         'W klasycznej mgle wojny po 5 sekundach reguła mapy pokazuje ci na 10 sekund obóz rywala daleko na wschodzie. Póki trwa, widać jego żołnierzy; potem obóz zmienia się w szary teren bez nich.',
     },
+    'camera-fix': {
+      title: 'Zablokowana kamera',
+      summary:
+        'Po 3 sekundach reguła mapy trzyma twój widok na obozie rywala na wschodzie przez 8 sekund; w 18. sekundzie druga trzyma go na twoim żołnierzu na zachodzie, aż trzecia odblokuje go w 26. sekundzie. Póki widok jest zablokowany, nie przesunie go ani przewijanie, ani zoom, ani kliknięcie w minimapę.',
+    },
     'terrain-edits': {
       title: 'Zmiany terenu ze skryptu',
       summary:

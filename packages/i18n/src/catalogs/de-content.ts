@@ -761,6 +761,11 @@ export const deContent = {
       summary:
         'Im klassischen Nebel des Krieges zeigt dir eine Regel der Karte nach 5 Sekunden für 10 Sekunden ein Lager eines Rivalen weit im Osten. Solange es dauert, stehen seine Soldaten sichtbar da; danach wird das Lager zu grauem Boden ohne sie.',
     },
+    'camera-fix': {
+      title: 'Feste Kamera',
+      summary:
+        'Nach 3 Sekunden hält eine Regel der Karte deine Ansicht 8 Sekunden lang auf einem Lager eines Rivalen im Osten fest; nach 18 Sekunden hält eine zweite sie auf deinem Soldaten im Westen fest, bis eine dritte sie nach 26 Sekunden freigibt. Solange sie festgehalten ist, bewegt weder Scrollen noch Zoom noch ein Klick auf die Minikarte die Ansicht.',
+    },
     'terrain-edits': {
       title: 'Geländeänderungen per Skript',
       summary:

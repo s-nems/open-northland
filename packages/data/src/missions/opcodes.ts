@@ -375,6 +375,15 @@ export interface OwnResultArgs {
   };
   /** Play the map's film `film`, by its place among the map's films, for `player`. */
   readonly PlayVideo: { readonly player: number; readonly film: number };
+  /** Hold `player`'s view at `point`, which the player cannot move or zoom, for `seconds`, or until
+   *  `UnfixCameraPosition` with 0. */
+  readonly FixCameraPosition: {
+    readonly player: number;
+    readonly point: MissionPoint;
+    readonly seconds: number;
+  };
+  /** Give `player` the view back from `FixCameraPosition`. */
+  readonly UnfixCameraPosition: { readonly player: number };
   /** Apply `effect` at `amountPct` percent (1..100) to living people of `player` within `range` of `point`. */
   readonly ApplyEffectInArea: {
     readonly player: number;
@@ -468,6 +477,8 @@ export const OWN_RESULT_NAMES = [
   'UnlockButton',
   'AskQuestion',
   'CloseQuestion',
+  'FixCameraPosition',
+  'UnfixCameraPosition',
 ] as const satisfies readonly (keyof OwnResultArgs)[];
 
 /** Parameters of our own on the original's casualty goals: with `sinceActivation` a goal counts only

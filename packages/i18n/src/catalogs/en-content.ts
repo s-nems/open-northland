@@ -759,6 +759,11 @@ export const enContent = {
       summary:
         'Under classic fog of war a map rule shows you a rival camp in the far east for 10 seconds, 5 seconds in. Its soldiers stand in plain sight while it lasts; then the camp turns to grey ground without them.',
     },
+    'camera-fix': {
+      title: 'Fixed camera',
+      summary:
+        'After 3 seconds a map rule holds your view on a rival camp in the east for 8 seconds; at 18 seconds another holds it on your soldier in the west until a third frees it at 26 seconds. While held, no pan, zoom or minimap click moves the view.',
+    },
     'terrain-edits': {
       title: 'Scripted terrain edits',
       summary:

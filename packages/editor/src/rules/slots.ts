@@ -64,8 +64,9 @@ const EQUIP_FIELD = { kind: 'equipPeople', field: 'good' } as const;
 const REARMING_KIND = 'replacePeopleWeapon';
 /** The time an info line counts down from, which runs for at least a second. */
 const COUNTDOWN_FIELD = { kind: 'showInfoCountdown', field: 'seconds' } as const;
-/** How long a timed reveal shows its ground, which is at least a second. */
-const DURATION_FIELD = { kind: 'revealAreaFor', field: 'seconds' } as const;
+/** How long a timed reveal shows its ground or a camera hold lasts, which is at least a second: a hold
+ *  for good leaves its optional part out. */
+const DURATION_KINDS: ReadonlySet<string> = new Set(['revealAreaFor', 'fixCamera'] satisfies ActionKind[]);
 /** The graphic `placeChest` lays, which a slot of the closed chests takes. */
 const CHEST_FIELD = { kind: 'placeChest', field: 'object' } as const;
 /** The least a count that must be at least one, and a limit, hold. */
@@ -316,8 +317,7 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'seconds':
       if (slot.line.kind === COUNTDOWN_FIELD.kind && name === COUNTDOWN_FIELD.field)
         return { kind: 'countdown', min: FIRST_COUNT, max: INT32_MAX };
-      if (slot.line.kind === DURATION_FIELD.kind && name === DURATION_FIELD.field)
-        return { kind: 'duration', min: FIRST_COUNT, max: INT32_MAX };
+      if (DURATION_KINDS.has(slot.line.kind)) return { kind: 'duration', min: FIRST_COUNT, max: INT32_MAX };
       return { kind: 'time', min: 0, max: INT32_MAX };
     case 'people':
     case 'vehicles':

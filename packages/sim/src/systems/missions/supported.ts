@@ -200,6 +200,8 @@ export const SUPPORTED_RESULTS = [
   'PlayCutscene',
   'PlaySound',
   'SetCameraPosition',
+  'FixCameraPosition',
+  'UnfixCameraPosition',
   'SelectHuman',
   'SetHumanName',
   'SetGuiMarker',

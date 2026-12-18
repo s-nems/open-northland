@@ -7,12 +7,13 @@ import type {
   HalfCellNode,
   InfoLineView,
   MissionPresentationView,
+  ScriptCameraHold,
   ScriptHighlight,
   ScriptMusicChoice,
   SimEvent,
   WorldSnapshot,
 } from '@open-northland/sim';
-import { nodeOfPosition, TICKS_PER_SECOND } from '@open-northland/sim';
+import { cameraFixAt, nodeOfPosition, TICKS_PER_SECOND, withCameraFix } from '@open-northland/sim';
 import {
   createInfoRows,
   goalProgressRows,
@@ -60,8 +61,8 @@ export interface ScriptPresentationDeps {
   readonly seat: () => number | null;
   readonly toolPanel: GameToolPanelHandle;
   readonly controls: Pick<UnitControls, 'select'>;
-  /** Re-centre the view on a world-px point at the current zoom. */
-  readonly centerOn: (worldX: number, worldY: number) => void;
+  /** Re-centre the view on a world-px point, at `zoom` or else the current zoom. */
+  readonly centerOn: (worldX: number, worldY: number, zoom?: number) => void;
   readonly camera: () => Camera;
   readonly screen: () => { readonly width: number; readonly height: number };
   /** Whether the world shows at a client-px point, not covered by the HUD: a pointed-at human's bubble
@@ -98,8 +99,9 @@ export interface ScriptPresentationDeps {
 export interface ScriptPresentation {
   /** The frame's sim events, unfiltered: a camera move to unexplored ground must still happen. */
   onEvents(events: readonly SimEvent[]): void;
-  /** Glide toward a script's or briefing's camera target before reading the camera for drawing;
-   *  `alpha` is the frame's place between two ticks. */
+  /** Glide toward a script's or briefing's camera target, or hold the view where a script fixed it for
+   *  the viewer's seat, before reading the camera for drawing; `alpha` is the frame's place between two
+   *  ticks. */
   steerCamera(snapshot: WorldSnapshot, alpha: number, nowMs: number): void;
   /** Glide the view to a world-px point, as a script camera result does. */
   glideTo(worldX: number, worldY: number): void;
@@ -181,6 +183,8 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
     musicSeat = seat;
     deps.music?.(scriptMusic, seat);
   };
+  /** Every seat's camera holds as the sim keeps them, followed event by event. */
+  let cameraHolds: readonly ScriptCameraHold[] = [];
   /** A highlight or music result changed the sim's lists: they are read again, once per batch, since a
    *  clear and a repeat follow the sim's own rules. */
   const reread = (changed: { readonly highlights: boolean; readonly music: boolean }): void => {
@@ -208,21 +212,38 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
     showHighlights();
     scriptMusic = saved.music;
     playMusic();
+    cameraHolds = saved.cameraHolds;
   };
   void host.missionPresentation().then((saved) => {
     if (!disposed) restore(saved);
   });
 
-  const glideToNode = (point: HalfCellNode): void => {
+  /** The world-px point the view centres on for a half-cell node, lifted by its ground. */
+  const nodeWorld = (point: HalfCellNode): { x: number; y: number } => {
     const world = halfCellToScreen(point.hx, point.hy);
     const lift = deps.elevation?.liftAtNode(point.hx, point.hy) ?? 0;
-    scriptCamera.glideTo(world.x, world.y - lift, deps.now());
+    return { x: world.x, y: world.y - lift };
+  };
+  const glideToNode = (point: HalfCellNode): void => {
+    const at = nodeWorld(point);
+    scriptCamera.glideTo(at.x, at.y, deps.now());
+  };
+  /** Hold the view where the viewer's seat is held at `tick`, or give it back. */
+  const holdView = (tick: number, nowMs: number): void => {
+    const fixed = cameraFixAt(cameraHolds, deps.seat(), tick);
+    if (fixed === null) scriptCamera.unfix();
+    else {
+      const at = nodeWorld(fixed);
+      scriptCamera.fix(at.x, at.y, nowMs);
+    }
   };
 
   return {
     onEvents(events) {
       let highlightsChanged = false;
       let musicChanged = false;
+      // A hold that ran out by now frees the view before a camera line of the batch moves it.
+      holdView(host.tick, deps.now());
       for (const event of events) {
         switch (event.kind) {
           case 'missionCutscene': {
@@ -268,6 +289,10 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
           case 'missionMusic':
             musicChanged = true;
             break;
+          case 'missionCameraFix':
+            cameraHolds = withCameraFix(cameraHolds, event.seat, event.fix);
+            holdView(host.tick, deps.now());
+            break;
           case 'missionMusicOnce': {
             // As the standing music: a seat hears its own and every seat's, a viewer of no seat every
             // seat's.
@@ -303,7 +328,10 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
       }
       if (highlightsChanged || musicChanged) reread({ highlights: highlightsChanged, music: musicChanged });
     },
-    steerCamera: (snapshot, alpha, nowMs) => scriptCamera.frame(snapshot, alpha, nowMs),
+    steerCamera(snapshot, alpha, nowMs) {
+      holdView(snapshot.tick, nowMs);
+      scriptCamera.frame(snapshot, alpha, nowMs);
+    },
     glideTo: (worldX, worldY) => scriptCamera.glideTo(worldX, worldY, deps.now()),
     jitter: (nowMs) => effects.jitter(nowMs),
     frame(snapshot, camera, nowMs) {

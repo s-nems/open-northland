@@ -475,6 +475,7 @@ export const rules = {
       discover: 'was entdeckt wird',
       grouping: 'wer beitritt',
       infoLine: 'was die Zeile zeigt',
+      camera: 'was die Kamera tut',
       counter: 'was mit dem Zähler geschieht',
     },
     slotName: '{noun}: {value}',
@@ -1287,6 +1288,14 @@ export const rules = {
         ),
       },
       moveCamera: 'bewege die Kamera zum Punkt {point}',
+      fixCamera: {
+        seat: 'halte die Kamera von Spieler {seat} am Punkt {point} fest[, Dauer: {seconds}]',
+        every: 'halte die Kamera jedes Spielers am Punkt {point} fest[, Dauer: {seconds}]',
+      },
+      unfixCamera: {
+        seat: 'gib die Kamera von Spieler {seat} frei',
+        every: 'gib die Kamera jedes Spielers frei',
+      },
       spawnPeople:
         'Spieler {seat} erhält: {count} × {figure} am Punkt {point}[, Gruppe: {into}][, Verhalten: {behavior}]',
       setBuildingOverlay: {
@@ -1672,6 +1681,8 @@ export const rules = {
         setWeather: 'Wetter Regen Schnee',
         setDarkness: 'Dunkelheit dunkel Nacht Dämmerung Abend Licht finster',
         moveCamera: 'Kamera Ansicht',
+        fixCamera: 'Kamera Ansicht festhalten sperren fixieren Zwischensequenz',
+        unfixCamera: 'Kamera Ansicht freigeben entsperren lösen',
         startEarthquake: 'beben erschüttern',
         showInfoText: 'Nachricht Anzeige Bildschirmtext',
       },

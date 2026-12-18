@@ -1183,6 +1183,16 @@
               "kind": "unlockButton",
               "button": null,
               "seat": null
+            },
+            {
+              "kind": "fixCamera",
+              "seat": null,
+              "point": null,
+              "seconds": null
+            },
+            {
+              "kind": "unfixCamera",
+              "seat": null
             }
           ]
         }

@@ -420,6 +420,7 @@ export const rules = {
       discover: '发现什么',
       grouping: '谁加入编组',
       infoLine: '该行显示什么',
+      camera: '视角做什么',
       counter: '对计数器做什么',
     },
     slotName: '{noun}：{value}',
@@ -1082,6 +1083,14 @@ export const rules = {
         ),
       },
       moveCamera: '将视角移到点 {point}',
+      fixCamera: {
+        seat: '将玩家 {seat} 的视角固定在点 {point}[，持续 {seconds}]',
+        every: '将每位玩家的视角固定在点 {point}[，持续 {seconds}]',
+      },
+      unfixCamera: {
+        seat: '解除玩家 {seat} 的视角固定',
+        every: '解除每位玩家的视角固定',
+      },
       spawnPeople: '玩家 {seat} 在点 {point} 获得：{count} × {figure}[，群组：{into}][，行为：{behavior}]',
       setBuildingOverlay: {
         on: '在群组 {buildings}的建筑上显示叠加层 {overlay}',
@@ -1434,6 +1443,8 @@ export const rules = {
         setWeather: '天气 下雨 下雪',
         setDarkness: '黑暗 天黑 夜晚 黄昏 傍晚 光线',
         moveCamera: '视角 镜头',
+        fixCamera: '视角 镜头 固定 锁定 过场',
+        unfixCamera: '视角 镜头 解除 解锁 释放',
         startEarthquake: '震动 摇晃',
         showInfoText: '消息 提示 字幕',
       },

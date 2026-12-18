@@ -176,7 +176,9 @@
     {"id":"r240","label":"buttonPressed","require":"all","conditions":[{"kind":"buttonPressed","button":"bt1","seat":0}],"actions":[]},
     {"id":"r241","label":"showButton","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"showButton","button":"bt1","seat":0},{"kind":"showButton","button":"bt2","seat":"every"},{"kind":"hideButton","button":"bt1","seat":"every"},{"kind":"lockButton","button":"bt2","seat":0,"text":"t1"},{"kind":"lockButton","button":"bt2","seat":"every","text":"none"}]},
     {"id":"r242","label":"questionAnswered","require":"all","conditions":[{"kind":"questionAnswered","question":"q1","answer":2,"seat":0}],"actions":[]},
-    {"id":"r243","label":"askQuestion","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"askQuestion","question":"q1","seat":0},{"kind":"askQuestion","question":"q2","seat":"every"},{"kind":"closeQuestion","question":"q1","seat":0},{"kind":"closeQuestion","question":"q2","seat":"every"},{"kind":"unlockButton","button":"bt1","seat":0},{"kind":"unlockButton","button":"bt2","seat":"every"}]}
+    {"id":"r243","label":"askQuestion","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"askQuestion","question":"q1","seat":0},{"kind":"askQuestion","question":"q2","seat":"every"},{"kind":"closeQuestion","question":"q1","seat":0},{"kind":"closeQuestion","question":"q2","seat":"every"},{"kind":"unlockButton","button":"bt1","seat":0},{"kind":"unlockButton","button":"bt2","seat":"every"}]},
+    {"id":"r234","label":"fixCamera","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"fixCamera","seat":0,"point":"p1","seconds":5},{"kind":"fixCamera","seat":"every","point":"p2","seconds":0}]},
+    {"id":"r235","label":"unfixCamera","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"unfixCamera","seat":0},{"kind":"unfixCamera","seat":"every"}]}
   ],
   "unfilled": {
     "conditions": [
@@ -370,7 +372,9 @@
       {"kind":"lockButton","button":null,"seat":null,"text":null},
       {"kind":"askQuestion","question":null,"seat":null},
       {"kind":"closeQuestion","question":null,"seat":null},
-      {"kind":"unlockButton","button":null,"seat":null}
+      {"kind":"unlockButton","button":null,"seat":null},
+      {"kind":"fixCamera","seat":null,"point":null,"seconds":null},
+      {"kind":"unfixCamera","seat":null}
     ]
   }
 }

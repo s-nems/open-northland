@@ -54,6 +54,7 @@ function harness(
     highlights: [],
     music: [],
     darknessPct: 0,
+    cameraHolds: [],
   },
   seat: () => number | null = () => 0,
   showBriefings = true,
@@ -181,6 +182,7 @@ describe('createScriptPresentation', () => {
       highlights: [],
       music: [],
       darknessPct: 40,
+      cameraHolds: [],
     });
     await landed();
     expect(calls).toEqual([
@@ -203,6 +205,7 @@ describe('createScriptPresentation', () => {
       groundMarkers: [],
       weather: [],
       darknessPct: 0,
+      cameraHolds: [],
       highlights: [
         { seat: 0, target: { kind: 'control', control: 'buildMenu' }, text: 7 },
         { seat: 1, target: { kind: 'control', control: 'knowledge' } },
@@ -252,6 +255,7 @@ describe('createScriptPresentation', () => {
       highlights: [],
       darknessPct: 0,
       music: [{ seat: 1, music: piece }],
+      cameraHolds: [],
     });
     presentation.onEvents([{ kind: 'missionMusic', seat: 1, music: piece }]);
     await landed();
@@ -466,4 +470,50 @@ it('keeps a decided local map running when its script asks to exit after the res
     { kind: 'missionEarthquake', seconds: 2 },
   ]);
   expect(calls).toEqual(['quake:2']);
+});
+
+describe('a held camera', () => {
+  const HELD = { hx: 4, hy: 2 };
+  const ELSEWHERE = { hx: 30, hy: 20 };
+  const VIEWER = 0;
+  const OTHER_SEAT = 1;
+  const HOLD_ENDS = 3;
+  const centre = (point: { hx: number; hy: number }): string => {
+    const at = halfCellToScreen(point.hx, point.hy);
+    return `centre:${at.x},${at.y}`;
+  };
+
+  it('holds only the seat it names and lets a camera line of the batch move the view once freed', () => {
+    const { presentation, calls } = harness();
+    presentation.onEvents([
+      { kind: 'missionCameraFix', seat: OTHER_SEAT, fix: { point: HELD, untilTick: null } },
+    ]);
+    presentation.steerCamera(snapshotAt(1), 1, GLIDED_MS);
+    expect(calls).toEqual([]);
+    presentation.onEvents([{ kind: 'missionCameraFix', seat: null, fix: { point: HELD, untilTick: null } }]);
+    presentation.steerCamera(snapshotAt(1), 1, GLIDED_MS);
+    expect(calls.at(-1)).toBe(centre(HELD));
+    presentation.onEvents([{ kind: 'missionCamera', point: ELSEWHERE }]);
+    presentation.steerCamera(snapshotAt(2), 1, 2 * GLIDED_MS);
+    expect(calls.at(-1)).toBe(centre(HELD));
+    presentation.onEvents([
+      { kind: 'missionCameraFix', seat: VIEWER, fix: null },
+      { kind: 'missionCamera', point: ELSEWHERE },
+    ]);
+    presentation.steerCamera(snapshotAt(3), 1, 3 * GLIDED_MS);
+    expect(calls.at(-1)).toBe(centre(ELSEWHERE));
+  });
+
+  it('frees the view for a camera line on the tick its hold runs out', () => {
+    const { presentation, calls, advance } = harness();
+    presentation.onEvents([
+      { kind: 'missionCameraFix', seat: VIEWER, fix: { point: HELD, untilTick: HOLD_ENDS } },
+    ]);
+    presentation.steerCamera(snapshotAt(1), 1, GLIDED_MS);
+    expect(calls.at(-1)).toBe(centre(HELD));
+    advance(HOLD_ENDS);
+    presentation.onEvents([{ kind: 'missionCamera', point: ELSEWHERE }]);
+    presentation.steerCamera(snapshotAt(HOLD_ENDS), 1, 2 * GLIDED_MS);
+    expect(calls.at(-1)).toBe(centre(ELSEWHERE));
+  });
 });

@@ -30,9 +30,10 @@ format" apply. Version 2 adds `showPage`'s `seat`, a rule's `objectiveSeat`, `sh
 counter's `values` and `option`, numbers read from the map ("Numbers read from the map"), places that
 move ("Places that move"), films and subtitles ("Assets") with the page's `film` block, the
 `playVideo`, `removeObjectType`, `runRuleActions`, `revealAreaFor`, `healPeopleInAreaBy`, `healPeople`,
-`damagePeople` and `setPeopleBehaviorInArea` lines, rules for each seat with what each seat has one of
-("Rules for each seat"), the counting info lines' `countedSeat`, buttons ("Buttons") and questions
-("Questions"); its step changes the headers alone. The editor writes exactly what the game reads.
+`damagePeople`, `setPeopleBehaviorInArea`, `fixCamera` and `unfixCamera` lines, rules for each seat
+with what each seat has one of ("Rules for each seat"), the counting info lines' `countedSeat`,
+buttons ("Buttons") and questions ("Questions"); its step changes the headers alone. The editor
+writes exactly what the game reads.
 
 ## A minimal map
 
@@ -777,9 +778,9 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   `damagePeople`, `healPeopleInAreaBy`, `healPeople`, `setPeopleBehaviorInArea`, `repairBuildings`,
   `setBuildingHitpoints`, `setVehicleHitpoints`, `spawnFish`, `removeFishInArea`, `playMusic`,
   `replacePeopleWeapon`, `setSeatLootless`, `setDarkness`, `applyEffectInArea`, `applyEffectToPeople`,
-  `setPeopleFrostBlows`, `playVideo`, `removeObjectType`, `revealAreaFor`, `buttonPressed`,
-  `showButton`, `hideButton`, `lockButton`, `unlockButton`, `questionAnswered`, `askQuestion` and
-  `closeQuestion` stands for an original goal or result (`groupPeopleInArea` for two).
+  `setPeopleFrostBlows`, `playVideo`, `removeObjectType`, `revealAreaFor`, `fixCamera`, `unfixCamera`,
+  `buttonPressed`, `showButton`, `hideButton`, `lockButton`, `unlockButton`, `questionAnswered`,
+  `askQuestion` and `closeQuestion` stands for an original goal or result (`groupPeopleInArea` for two).
   `CloseMap` has no kind (`RESULTS_NOT_RUN`).
 - A condition of any kind may carry `not: true` after its kind (`CONDITION_MODIFIERS`, `contract.json`
   `lines.conditionModifiers`): it holds where its kind's answer fails ("Rule semantics" 18). Lowering
@@ -934,6 +935,7 @@ Fields with a meaning their name does not give:
 | `highlightControl`, `highlightBuilding`, `highlightPeople` | `text` | the bubble beside the highlighted control or over the group, or `'none'` |
 | `showInfoCountdown` | `seconds` | the time `%t` counts down from, from when the action ran |
 | `revealAreaFor` | `seconds` | how long the area stays in sight, from when the action ran ("Rule semantics" 36) |
+| `fixCamera` | `seconds` | how long the view stays held, from when the action ran; 0 holds it until an `unfixCamera` ("Rule semantics" 38) |
 | `addGoodsInArea`, `removeGoodsInArea` | `housesFirst` | to or from the seat's houses first; `seat` matters only then |
 | `allowProfession`, `discoverProfession`, `professionDiscovered` | `figure` | one job of one tribe, the job a ban of the identity names: a soldier is the soldier's one job, and a figure here naming a weapon refuses the map (`fit.armedProfessionLine`); a hero his own job; a woman or a child the job of the stage and sex |
 | `personCount`, `workerCount`, `peopleHaveProfession` | `identity` | one exact job: a soldier with a weapon is the soldiers played as its class, one without a weapon the unarmed soldier alone; a monster counts as the job its species is played as |
@@ -1182,6 +1184,13 @@ MISSIONS.md's goal and result tables give.
     question's `computerAnswer` at the next judging of the rules, and leaves a question that names none
     open. `closeQuestion` takes an open question back unanswered, and an answer sent for it after that
     is lost. A save keeps the questions each seat has open.
+40. **A held camera.** `fixCamera` moves its seat's view, or every seat's, to its point as `moveCamera`
+    does and holds it there at the zoom it had: no pan, zoom, minimap click or other camera line moves it
+    until `seconds` of game time have run, or for 0 until an `unfixCamera` frees it. A later `fixCamera`
+    for the same seat replaces the hold; one for every seat, and `unfixCamera` for every seat, replaces
+    each seat's own. `unfixCamera` for one seat frees it from a hold of every seat too; a seat's own hold
+    that runs out leaves it to the hold of every seat. A viewer of no seat keeps the hold of every seat.
+    A save keeps the holds and the time left.
 
 ### Computer seats
 
