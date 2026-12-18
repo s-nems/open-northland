@@ -13,8 +13,9 @@ import type { SceneDefinition } from '../types.js';
 /**
  * Store sharing: two allies each open a storehouse to the other. Your soldier takes mead out of the
  * ally's storehouse and the ally's soldier a healing potion out of yours, while a third storehouse you
- * keep to yourself stays untouched. Select your western storehouse for its "Share with allies" switch,
- * and the ally's storehouse for the shelves it shows you.
+ * keep to yourself stays untouched. Select your western storehouse and press the chip on its Storage
+ * title for the allies, six of them, and rest the cursor on the ally's storehouse for the shelves it
+ * shows you.
  */
 
 const MAP_W = 34;
@@ -26,6 +27,11 @@ const PRIVATE_AT = { x: 17, y: 3 } as const;
 const ALLY_STORE_AT = { x: 26, y: 7 } as const;
 const HUMAN_SOLDIER_AT = { x: 21, y: 10 } as const;
 const ALLY_SOLDIER_AT = { x: 12, y: 10 } as const;
+/** Further allies, each a soldier on the southern edge, so the storehouse's list of allies scrolls. */
+const MORE_ALLIES = [2, 3, 4, 5, 6] as const;
+const MORE_ALLIES_ROW = 13;
+const MORE_ALLIES_FIRST_X = 4;
+const MORE_ALLIES_STEP = 5;
 const MISC_SLOT = 0;
 const STOCKED = 6;
 const RUN_TICKS = 1500;
@@ -52,8 +58,17 @@ function build(sim: Simulation): void {
   const own = spawnSettlerDirect(sim, ARMED.shortSword, HUMAN_SOLDIER_AT.x, HUMAN_SOLDIER_AT.y, HUMAN_PLAYER);
   const ally = spawnSettlerDirect(sim, ARMED.shortSword, ALLY_SOLDIER_AT.x, ALLY_SOLDIER_AT.y, ALLY_PLAYER);
 
-  sim.enqueueSetup({ kind: 'setDiplomacy', from: HUMAN_PLAYER, to: ALLY_PLAYER, state: 'friend' });
-  sim.enqueueSetup({ kind: 'setDiplomacy', from: ALLY_PLAYER, to: HUMAN_PLAYER, state: 'friend' });
+  MORE_ALLIES.forEach((player, index) => {
+    const x = MORE_ALLIES_FIRST_X + index * MORE_ALLIES_STEP;
+    spawnSettlerDirect(sim, ARMED.shortSword, x, MORE_ALLIES_ROW, player);
+  });
+  // Everyone is everyone's friend: seats that never met a stance stand as enemies and would fight.
+  const seats = [HUMAN_PLAYER, ALLY_PLAYER, ...MORE_ALLIES];
+  for (const from of seats) {
+    for (const to of seats) {
+      if (from !== to) sim.enqueueSetup({ kind: 'setDiplomacy', from, to, state: 'friend' });
+    }
+  }
   sim.enqueue(
     playerCommand(HUMAN_PLAYER, {
       kind: 'setStoreSharing',

@@ -7663,9 +7663,10 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   background: linear-gradient(90deg, #c9a26226, #c9a26208);
   box-shadow: inset 2px 0 var(--bronze);
 }
-/* A storehouse's allies, unfolded under the Storage title: a few lines, then the list scrolls. */
+/* A storehouse's allies, unfolded under the Storage title: four lines and half of the next, which
+   shows there are more, then the list scrolls. */
 .on-hud .on-share-list {
-  max-height: 104px;
+  max-height: 116px;
   margin: 0 0 6px;
   padding: 2px 0 4px;
   overflow-y: auto;
