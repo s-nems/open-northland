@@ -330,6 +330,14 @@ export interface OwnResultArgs {
   /** The whole world's light falls toward a night, `darknessPct` of the way to a full one, for every
    *  player; 0 lifts it. */
   readonly SetDarkness: { readonly darknessPct: number };
+  /** Show `player` the hexagon of `range` map points around `point` as its own eye would, for
+   *  `seconds`; then fog of war takes it back. */
+  readonly ExploreAreaFor: {
+    readonly player: number;
+    readonly point: MissionPoint;
+    readonly range: number;
+    readonly seconds: number;
+  };
   /** Play the map's film `film`, by its place among the map's films, for `player`. */
   readonly PlayVideo: { readonly player: number; readonly film: number };
   /** Apply `effect` at `amountPct` percent (1..100) to living people of `player` within `range` of `point`. */
@@ -398,6 +406,7 @@ export const OWN_RESULT_NAMES = [
   'ApplyEffectInArea',
   'ApplyEffectToHumans',
   'PlayVideo',
+  'ExploreAreaFor',
 ] as const satisfies readonly (keyof OwnResultArgs)[];
 
 /** Parameters of our own on the original's casualty goals: with `sinceActivation` a goal counts only

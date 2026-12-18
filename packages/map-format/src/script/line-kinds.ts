@@ -177,6 +177,7 @@ export const ACTION_KINDS = {
   SetHouseBuildForbiddenArea: 'setBuildBanInArea',
   '1 Open/0 CloseWallGate': 'setGateOpen',
   ExploreArea: 'revealArea',
+  ExploreAreaFor: 'revealAreaFor',
   SetVertexColor: 'tintArea',
   SetVertexColorOnLand: 'tintArea',
   SetWeather: 'setWeather',

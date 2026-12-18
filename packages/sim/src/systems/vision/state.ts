@@ -101,8 +101,9 @@ export class FogState {
   /**
    * vision group → the cell box that may still hold VISIBLE bytes, the union of every stamp rect and
    * restored VISIBLE cell since the last downgrade. The downgrade pass scans only this box, so rebuild
-   * cost follows vision coverage rather than map area. Derived bookkeeping, never hashed: the stamp and
-   * the restore are the only writers of VISIBLE and each merges its cells in, and nothing lowers a
+   * cost follows vision coverage rather than map area. Derived bookkeeping, never hashed: the stamp, a
+   * timed reveal ({@link showArea}) and the restore are the only writers of VISIBLE and each merges
+   * its cells in, and nothing lowers a
    * revealed byte to VISIBLE, so VISIBLE cannot exist outside the box.
    */
   private readonly visibleBounds = new Map<
@@ -534,38 +535,70 @@ export class FogState {
   /**
    * Mark every cell with a node within `range` map points of `point` {@link REVEALED_BYTE} for
    * `player`'s group, so a script's reveal shows like ground an own eye covers and outlasts any
-   * fog-of-war downgrade. Scans the cells of the clamped box and tests a cell's four nodes only while it is not
-   * yet revealed; a range no lattice distance exceeds is the whole grid. The may-hold-VISIBLE box stays
-   * untouched: the byte is not VISIBLE, so no downgrade ever needs to find it.
+   * fog-of-war downgrade. A range no lattice distance exceeds is the whole grid. The may-hold-VISIBLE
+   * box stays untouched: the byte is not VISIBLE, so no downgrade ever needs to find it.
    */
   revealArea(player: number, point: HalfCellNode, range: number): void {
-    if (range >= this.cellsWide * 2 + this.cellsHigh * 2) {
+    if (range >= this.wholeGridRange()) {
       this.revealAll(player);
       return;
     }
+    this.raiseArea(player, point, range, REVEALED_BYTE);
+  }
+
+  /**
+   * Raise every cell with a node within `range` map points of `point` to VISIBLE for `player`'s group,
+   * as an eye standing there would: the next fog-of-war downgrade lowers it again unless the caller
+   * stamps it anew. Returns whether it raised any byte.
+   */
+  showArea(player: number, point: HalfCellNode, range: number): boolean {
+    return this.raiseArea(player, point, range, FOG_STATE.VISIBLE);
+  }
+
+  /** The range past which every cell of the grid is within reach of any point. */
+  private wholeGridRange(): number {
+    return this.cellsWide * 2 + this.cellsHigh * 2;
+  }
+
+  /** Write `byte` over the cells of `point`'s `range` hexagon that show less, scanning the cells of the
+   *  clamped box and testing a cell's four nodes only while it would rise; whether any byte rose. A
+   *  VISIBLE write merges the box into the may-hold-VISIBLE box, so the downgrade finds it. */
+  private raiseArea(
+    player: number,
+    point: HalfCellNode,
+    range: number,
+    byte: typeof FOG_STATE.VISIBLE | typeof REVEALED_BYTE,
+  ): boolean {
     const group = this.visionGroupOf(player);
     const mask = this.maskOfGroup(group);
     const fold = this.foldOfGroup(group);
     const blocks = this.openBlocks.get(group);
+    // Clamped first: the box below adds `reach` to a node in int32 shifts.
+    const reach = Math.min(range, this.wholeGridRange());
+    const everyCell = reach === this.wholeGridRange();
     let changed = false;
-    const rLo = Math.max(0, (point.hy - range) >> 1);
-    const rHi = Math.min(this.cellsHigh - 1, (point.hy + range) >> 1);
-    const cLo = Math.max(0, (point.hx - range) >> 1);
-    const cHi = Math.min(this.cellsWide - 1, (point.hx + range) >> 1);
+    const rLo = Math.max(0, (point.hy - reach) >> 1);
+    const rHi = Math.min(this.cellsHigh - 1, (point.hy + reach) >> 1);
+    const cLo = Math.max(0, (point.hx - reach) >> 1);
+    const cHi = Math.min(this.cellsWide - 1, (point.hx + reach) >> 1);
+    if (rLo > rHi || cLo > cHi) return false;
     for (let r = rLo; r <= rHi; r++) {
       for (let c = cLo; c <= cHi; c++) {
         const i = r * this.cellsWide + c;
         const previous = mask[i] ?? FOG_STATE.UNEXPLORED;
-        if (previous === REVEALED_BYTE || !cellWithinRange(point, range, c, r)) continue;
-        mask[i] = REVEALED_BYTE;
-        if (fold !== null) foldCellChange(fold, i, previous, REVEALED_BYTE);
+        if (previous === REVEALED_BYTE || previous === byte) continue;
+        if (!everyCell && !cellWithinRange(point, reach, c, r)) continue;
+        mask[i] = byte;
+        if (fold !== null) foldCellChange(fold, i, previous, byte);
         if (blocks !== undefined && raisable(previous)) blocks.close(c, r);
         changed = true;
       }
     }
-    if (!changed) return;
+    if (byte === FOG_STATE.VISIBLE) this.mergeGroupBounds(group, cLo, cHi, rLo, rHi);
+    if (!changed) return false;
     this.markGroup(group);
     this.generation++;
+    return true;
   }
 
   /** Mark the whole grid {@link REVEALED_BYTE} for `player`'s group (a script's whole-map `ExploreArea`). */

@@ -726,6 +726,11 @@ export const plContent = {
       summary:
         'Reguła mapy zaciemnia cały świat do pełnej nocy, w której zapalają się światła domów, a ciepła plama ziemi zachowuje barwę nadaną przez skrypt. Po 15 sekundach druga reguła zdejmuje ciemność i wraca dzień.',
     },
+    'timed-reveal': {
+      title: 'Odsłonięcie na czas',
+      summary:
+        'W klasycznej mgle wojny po 5 sekundach reguła mapy pokazuje ci na 10 sekund obóz rywala daleko na wschodzie. Póki trwa, widać jego żołnierzy; potem obóz zmienia się w szary teren bez nich.',
+    },
     'terrain-edits': {
       title: 'Zmiany terenu ze skryptu',
       summary:

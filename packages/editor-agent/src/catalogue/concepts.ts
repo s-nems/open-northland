@@ -127,6 +127,16 @@ function concepts(checkSeconds: number): readonly Concept[] {
       terms: ['darkness', 'dark', 'night', 'dusk', 'evening', 'light', 'setDarkness'],
     },
     {
+      name: 'reveals',
+      sentence:
+        'revealArea shows a seat an area for good, as its own eye would, even under fog of war; revealAreaFor shows it for its seconds of game time, after which fog of war leaves it explored ground without the units on it.',
+      facts: [
+        'Without fog of war whatever a seat has seen stays in sight, so there revealAreaFor reveals for good as revealArea does; with fog off neither does anything.',
+        'Allies sharing vision see what either line shows the seat.',
+      ],
+      terms: ['reveal', 'explore', 'fog', 'scout', 'glimpse', 'revealArea', 'revealAreaFor'],
+    },
+    {
       name: 'repeat',
       sentence:
         'Without repeat a rule fires once, and again only when a rule switches it on; with repeat it is on again after each firing.',

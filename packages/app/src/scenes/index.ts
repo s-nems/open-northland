@@ -125,6 +125,7 @@ import { diplomacyScene } from './missions/diplomacy.js';
 import { highlightsScene } from './missions/highlights.js';
 import { presentationScene } from './missions/presentation.js';
 import { terrainEditsScene } from './missions/terrain-edits.js';
+import { timedRevealScene } from './missions/timed-reveal.js';
 import { tributeScene } from './missions/tribute.js';
 import { victoryScene } from './missions/victory.js';
 import { sandboxScene } from './sandbox/index.js';
@@ -334,6 +335,7 @@ export const SCENES: readonly SceneDefinition[] = [
   presentationScene,
   highlightsScene,
   darknessScene,
+  timedRevealScene,
   terrainEditsScene,
   technologyScene,
   schoolScene,

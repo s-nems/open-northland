@@ -32,6 +32,7 @@ export * from './missions/house-overlays.js';
 export * from './missions/info-lines.js';
 export * from './missions/mission.js';
 export * from './missions/presentation.js';
+export * from './missions/timed-reveals.js';
 export * from './missions/tributes.js';
 export * from './movement.js';
 export * from './needs.js';

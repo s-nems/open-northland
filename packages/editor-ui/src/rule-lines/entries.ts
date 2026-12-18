@@ -562,6 +562,7 @@ export function slotChoices(
     case 'range':
     case 'time':
     case 'countdown':
+    case 'duration':
     case 'text':
     case 'stance':
     case 'traits':

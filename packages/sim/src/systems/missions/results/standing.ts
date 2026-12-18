@@ -1,4 +1,5 @@
 import {
+  addTimedReveal,
   FOG_MODE,
   fogMode,
   goalsMatchVictory,
@@ -10,6 +11,7 @@ import {
   setDiplomacyStance,
   setSeatLootless,
 } from '../../../components/index.js';
+import { TICKS_PER_SECOND } from '../../../core/loop.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
 import { exploreObjectAreas } from './exploration.js';
@@ -92,6 +94,29 @@ export function exploreScriptedArea(
     fog.revealArea(op.player, op.point, op.range);
     exploreObjectAreas(pass, op.player, op.point, op.range);
   }
+}
+
+/** Show the hexagon of `range` map points around the point as the player's own eye would, for the
+ *  line's game seconds; the vision system stamps it again on each rebuild until then, and under fog of
+ *  war the ground falls back to explored after. Fog off shows everything already. */
+export function exploreScriptedAreaFor(
+  pass: MissionPass,
+  mission: number,
+  op: Extract<MissionResultOp, { opcode: 'ExploreAreaFor' }>,
+): void {
+  if (!isValidPlayer(op.player)) {
+    pass.reportFailed(mission, op.opcode);
+    return;
+  }
+  const fog = pass.ctx.fog;
+  if (fog === undefined || fogMode(pass.world) === FOG_MODE.OFF || op.seconds <= 0) return;
+  fog.showArea(op.player, op.point, op.range);
+  addTimedReveal(pass.world, {
+    player: op.player,
+    point: op.point,
+    range: op.range,
+    untilTick: pass.ctx.tick + op.seconds * TICKS_PER_SECOND,
+  });
 }
 
 /** Raise or clear one of the player's AI condition slots. */

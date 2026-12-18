@@ -85,6 +85,7 @@ import { spawnScriptedAnimal, spawnScriptedHumans } from './spawn.js';
 import {
   declareScriptedVerdict,
   exploreScriptedArea,
+  exploreScriptedAreaFor,
   lockScriptedStance,
   setScriptedAiFlag,
   setScriptedLootless,
@@ -430,6 +431,9 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
       return;
     case 'ExploreArea':
       exploreScriptedArea(pass, index, result);
+      return;
+    case 'ExploreAreaFor':
+      exploreScriptedAreaFor(pass, index, result);
       return;
     case 'SetExternalFlag':
       setScriptedAiFlag(pass, index, result);

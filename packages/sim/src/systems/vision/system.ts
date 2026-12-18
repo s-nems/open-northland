@@ -2,6 +2,7 @@ import type { ContentSet } from '@open-northland/data';
 import {
   Age,
   Building,
+  dropLapsedReveals,
   FOG_MODE,
   fogMode,
   fogSettings,
@@ -13,6 +14,7 @@ import {
   Position,
   recordContact,
   Settler,
+  timedRevealsOf,
   UnderConstruction,
   Upgrading,
   Vehicle,
@@ -130,6 +132,7 @@ interface ContactPass {
 export const visionSystem: System = (world, ctx) => {
   const fog = ctx.fog;
   if (fog === undefined) return; // mapless sim - no grid to mask
+  dropLapsedReveals(world, ctx.tick);
   const mode = fogMode(world);
   const settings = fogSettings(mode);
   if (settings === null) {
@@ -157,6 +160,10 @@ export const visionSystem: System = (world, ctx) => {
     for (const group of fog.groupsWithMasks()) {
       if (fog.downgradeVisible(group)) changed = true;
     }
+  }
+  // A script's timed reveals stay in sight as an eye's ground does, until they run out.
+  for (const reveal of timedRevealsOf(world)) {
+    if (fog.showArea(reveal.player, reveal.point, reveal.range)) changed = true;
   }
 
   // Stamp pass: writes are idempotent and commutative, so query order needs no canonical sort. Without

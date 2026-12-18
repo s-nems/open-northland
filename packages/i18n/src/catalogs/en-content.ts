@@ -727,6 +727,11 @@ export const enContent = {
       summary:
         'A map rule darkens the whole world to a full night, which lights the lamps of the houses, while a warm patch of ground keeps the tint the script gave it. After 15 seconds a second rule lifts the darkness and the day comes back.',
     },
+    'timed-reveal': {
+      title: 'Timed reveal',
+      summary:
+        'Under classic fog of war a map rule shows you a rival camp in the far east for 10 seconds, 5 seconds in. Its soldiers stand in plain sight while it lasts; then the camp turns to grey ground without them.',
+    },
     'terrain-edits': {
       title: 'Scripted terrain edits',
       summary:

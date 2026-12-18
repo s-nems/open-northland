@@ -549,6 +549,7 @@ export const RESULT_ROWS = {
     ),
     aliases: ['explore', 'reveal', 'fog'],
   },
+  revealAreaFor: { category: 'places', aliases: ['explore', 'reveal', 'fog', 'show', 'glimpse', 'scout'] },
 
   spawnVehicle: {
     category: 'vehicles',

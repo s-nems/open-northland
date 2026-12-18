@@ -893,6 +893,7 @@ export const rules = {
         area: 'decke das Gebiet {area} für Spieler {seat} auf',
         wholeMap: 'decke die ganze Karte für Spieler {seat} auf',
       },
+      revealAreaFor: 'zeige Spieler {seat} das Gebiet {area} für {seconds}',
       endMap: 'beende die Karte',
       setSignal: {
         on: 'sende Signal {signal} an den Computer von Spieler {seat}',
@@ -1503,6 +1504,7 @@ export const rules = {
         teleportPeople: 'teleportieren Teleport',
         teleportSeatFromArea: 'teleportieren Teleport',
         revealArea: 'enthüllen aufdecken erkunden Karte Nebel',
+        revealAreaFor: 'zeigen enthüllen aufdecken erkunden Nebel kurz Moment',
         winMatch: 'Sieg gewonnen gewinnt Ende Spiel',
         loseMatch: 'Niederlage verloren verliert Ende Spiel',
         endMap: 'Ende beenden',

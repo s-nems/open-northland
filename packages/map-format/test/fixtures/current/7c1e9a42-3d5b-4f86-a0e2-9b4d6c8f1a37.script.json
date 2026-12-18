@@ -4202,6 +4202,24 @@
           ]
         },
         {
+          "id": "r216",
+          "label": "revealAreaFor",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "revealAreaFor",
+              "seat": 0,
+              "area": "a1",
+              "seconds": 5
+            }
+          ]
+        },
+        {
           "id": "r166",
           "label": "playSound every sound",
           "require": "all",
@@ -6406,6 +6424,10 @@
               "not": true,
               "group": "untaggedBuildings",
               "healthPct": 25
+            },
+            {
+              "kind": "always",
+              "not": true
             },
             {
               "kind": "always",

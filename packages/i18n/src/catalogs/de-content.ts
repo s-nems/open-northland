@@ -729,6 +729,11 @@ export const deContent = {
       summary:
         'Eine Regel der Karte verdunkelt die ganze Welt zu einer vollen Nacht, in der die Lichter der Häuser angehen, während ein warmer Fleck Boden die Färbung behält, die ihm das Skript gab. Nach 15 Sekunden hebt eine zweite Regel die Dunkelheit auf und der Tag kehrt zurück.',
     },
+    'timed-reveal': {
+      title: 'Aufdecken auf Zeit',
+      summary:
+        'Im klassischen Nebel des Krieges zeigt dir eine Regel der Karte nach 5 Sekunden für 10 Sekunden ein Lager eines Rivalen weit im Osten. Solange es dauert, stehen seine Soldaten sichtbar da; danach wird das Lager zu grauem Boden ohne sie.',
+    },
     'terrain-edits': {
       title: 'Geländeänderungen per Skript',
       summary:

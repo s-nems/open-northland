@@ -105,6 +105,8 @@ export const slots = {
     'Minuten und Sekunden, zum Beispiel 10:00. Reine Sekunden (600) gehen auch. 0 heißt sofort, bei der nächsten Prüfung der Regeln.',
   countdownNote:
     'Wo der Countdown beginnt: Minuten und Sekunden, zum Beispiel 10:00, oder reine Sekunden (600). Er zählt ab der Ausführung der Aktion bis 00:00 herunter.',
+  durationNote:
+    'Wie lange es dauert: Minuten und Sekunden, zum Beispiel 0:30, oder reine Sekunden (30). Es läuft ab der Ausführung der Aktion.',
   rangeNote: 'In Hexfeldern, wie die Regeln und „Position“ zählen. Von 0 bis {max}.',
   tintNote:
     'Jede Tönung multipliziert den Boden mit ihrer Farbe. „Ohne Tönung“ nimmt die Tönung weg: Der Boden zeigt wieder seine eigene Farbe.',

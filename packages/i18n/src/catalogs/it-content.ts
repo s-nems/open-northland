@@ -731,6 +731,11 @@ export const itContent = {
       summary:
         "Una regola della mappa oscura tutto il mondo fino a una notte piena, in cui si accendono le luci delle case, mentre una chiazza calda di terreno mantiene la tinta che le ha dato lo script. Dopo 15 secondi una seconda regola toglie l'oscurità e torna il giorno.",
     },
+    'timed-reveal': {
+      title: 'Rivelazione a tempo',
+      summary:
+        "Nella nebbia di guerra classica, dopo 5 secondi una regola della mappa ti mostra per 10 secondi un accampamento rivale lontano a est. Finché dura i suoi soldati sono ben visibili; poi l'accampamento torna terreno grigio senza di loro.",
+    },
     'terrain-edits': {
       title: 'Modifiche al terreno da script',
       summary:

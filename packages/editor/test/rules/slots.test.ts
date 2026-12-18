@@ -36,9 +36,14 @@ describe('what a slot takes', () => {
     expect(() => slotPick(action(blankResult('spawnPeople')), 'tribe')).toThrow();
   });
 
-  it('takes a countdown of at least a second, and a time to wait of none', () => {
+  it('takes a countdown and a reveal of at least a second, and a time to wait of none', () => {
     expect(slotPick(action(blankResult('showInfoCountdown')), 'seconds')).toEqual({
       kind: 'countdown',
+      min: 1,
+      max: INT32_MAX,
+    });
+    expect(slotPick(action(blankResult('revealAreaFor')), 'seconds')).toEqual({
+      kind: 'duration',
       min: 1,
       max: INT32_MAX,
     });

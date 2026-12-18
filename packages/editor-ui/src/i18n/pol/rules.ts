@@ -919,6 +919,7 @@ export const rules = {
         area: 'odkryj graczowi {seat} obszar {area}',
         wholeMap: 'odkryj graczowi {seat} całą mapę',
       },
+      revealAreaFor: 'pokaż graczowi {seat} obszar {area} na {seconds}',
       endMap: 'zakończ mapę',
       setSignal: {
         on: 'nadaj sygnał {signal} dla komputera gracza {seat}',
@@ -1516,6 +1517,7 @@ export const rules = {
         teleportPeople: 'teleport przenieś',
         teleportSeatFromArea: 'teleport przenieś',
         revealArea: 'odsłoń odkryj mgła zwiad',
+        revealAreaFor: 'pokaż podgląd odsłoń odkryj mgła zwiad chwilowo chwila',
         winMatch: 'zwycięstwo wygrana wygrał koniec gry gra',
         loseMatch: 'porażka przegrana przegrał koniec gry gra',
         endMap: 'koniec wyjdź',

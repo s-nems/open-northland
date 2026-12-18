@@ -180,6 +180,7 @@ export const SUPPORTED_RESULTS = [
   'MissionWon',
   'MissionFailed',
   'ExploreArea',
+  'ExploreAreaFor',
   'SetExternalFlag',
   'CreateTribute',
   'AddTributeGoods',

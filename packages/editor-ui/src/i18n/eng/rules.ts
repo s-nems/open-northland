@@ -880,6 +880,7 @@ export const rules = {
         area: 'reveal area {area} to player {seat}',
         wholeMap: 'reveal the whole map to player {seat}',
       },
+      revealAreaFor: 'show area {area} to player {seat} for {seconds}',
       endMap: 'end the map',
       setSignal: {
         on: 'send signal {signal} to the computer of player {seat}',
@@ -1484,6 +1485,7 @@ export const rules = {
         teleportPeople: 'teleport',
         teleportSeatFromArea: 'teleport',
         revealArea: 'uncover reveal map fog',
+        revealAreaFor: 'show glimpse peek scout reveal fog briefly moment',
         winMatch: 'victory win won end game',
         loseMatch: 'defeat lose lost end game',
         endMap: 'end quit',

@@ -7113,6 +7113,47 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "revealAreaFor"
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.seat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "area": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/AreaId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "seconds": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/Count"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "seat", "area", "seconds"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "placeChest"
                           },
                           "point": {

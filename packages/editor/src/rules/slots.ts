@@ -64,6 +64,8 @@ const EQUIP_FIELD = { kind: 'equipPeople', field: 'good' } as const;
 const REARMING_KIND = 'replacePeopleWeapon';
 /** The time an info line counts down from, which runs for at least a second. */
 const COUNTDOWN_FIELD = { kind: 'showInfoCountdown', field: 'seconds' } as const;
+/** How long a timed reveal shows its ground, which is at least a second. */
+const DURATION_FIELD = { kind: 'revealAreaFor', field: 'seconds' } as const;
 /** The graphic `placeChest` lays, which a slot of the closed chests takes. */
 const CHEST_FIELD = { kind: 'placeChest', field: 'object' } as const;
 /** The least a count that must be at least one, and a limit, hold. */
@@ -147,7 +149,7 @@ export type SlotPick =
   | NumberPick
   // A limit also takes `all`.
   // A countdown is a time that runs for some.
-  | (Bounds & { readonly kind: 'size' | 'range' | 'time' | 'countdown' | 'limit' })
+  | (Bounds & { readonly kind: 'size' | 'range' | 'time' | 'countdown' | 'duration' | 'limit' })
   // A tint colour, the neutral one taking the tint off.
   | { readonly kind: 'tint' }
   // A weather density, stored in steps of `step` and typed as their count.
@@ -307,9 +309,11 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'range':
       return { kind: 'range', min: 0, max: RANGE_MAX };
     case 'seconds':
-      return slot.line.kind === COUNTDOWN_FIELD.kind && name === COUNTDOWN_FIELD.field
-        ? { kind: 'countdown', min: FIRST_COUNT, max: INT32_MAX }
-        : { kind: 'time', min: 0, max: INT32_MAX };
+      if (slot.line.kind === COUNTDOWN_FIELD.kind && name === COUNTDOWN_FIELD.field)
+        return { kind: 'countdown', min: FIRST_COUNT, max: INT32_MAX };
+      if (slot.line.kind === DURATION_FIELD.kind && name === DURATION_FIELD.field)
+        return { kind: 'duration', min: FIRST_COUNT, max: INT32_MAX };
+      return { kind: 'time', min: 0, max: INT32_MAX };
     case 'people':
     case 'vehicles':
     case 'buildings':

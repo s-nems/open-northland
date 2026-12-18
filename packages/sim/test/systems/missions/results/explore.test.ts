@@ -1,6 +1,15 @@
-import { parseContentSet } from '@open-northland/data';
+import { INT32_MAX, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { FOG_MODE, type FogMode, MAX_PLAYERS, Position, Rider } from '../../../../src/components/index.js';
+import {
+  addTimedReveal,
+  FOG_MODE,
+  type FogMode,
+  MAX_PLAYERS,
+  Position,
+  Rider,
+  timedRevealsOf,
+} from '../../../../src/components/index.js';
+import { TICKS_PER_SECOND } from '../../../../src/core/loop.js';
 import type { Simulation } from '../../../../src/index.js';
 import type { HalfCellNode } from '../../../../src/nav/halfcell.js';
 import {
@@ -202,6 +211,93 @@ describe('ExploreArea', () => {
   it('reports a slot the sim keeps no fog for', () => {
     const sim = revealing([explore(WILD, POINT, RANGE)], FOG_MODE.CLASSIC);
     expect(failedResultsNow(sim)).toEqual(['ExploreArea']);
+  });
+});
+
+describe('ExploreAreaFor', () => {
+  const SECONDS = 4;
+  const SHOWN_TICKS = SECONDS * TICKS_PER_SECOND;
+  const showFor = (player: number, seconds = SECONDS, range = RANGE): MissionResultOp => ({
+    opcode: 'ExploreAreaFor',
+    player,
+    point: POINT,
+    range,
+    seconds,
+  });
+  const farEye = (s: Simulation) => spawn(s, { player: OWNER, at: FAR_EAST });
+
+  it('shows the hexagon under fog of war for its seconds, then leaves it explored', () => {
+    const sim = revealing([showFor(OWNER)], FOG_MODE.CLASSIC_FOG_OF_WAR, farEye);
+    expect(cellState(sim, OWNER, ON_RIM)).toBe(FOG_STATE.VISIBLE);
+    sim.run(SHOWN_TICKS - 2 * VISION_CADENCE_TICKS);
+    expect(cellState(sim, OWNER, POINT)).toBe(FOG_STATE.VISIBLE);
+    expect(cellState(sim, OWNER, ON_RIM)).toBe(FOG_STATE.VISIBLE);
+    expect(cellState(sim, OWNER, PAST_RIM)).toBe(FOG_STATE.UNEXPLORED);
+    sim.run(3 * VISION_CADENCE_TICKS);
+    expect(cellState(sim, OWNER, POINT)).toBe(FOG_STATE.EXPLORED);
+    expect(cellState(sim, OWNER, ON_RIM)).toBe(FOG_STATE.EXPLORED);
+    expect(sim.checkInvariants()).toEqual([]);
+  });
+
+  it('stays in sight without fog of war, where nothing once seen falls back', () => {
+    const sim = revealing([showFor(OWNER)], FOG_MODE.CLASSIC, farEye);
+    sim.run(SHOWN_TICKS + 2 * VISION_CADENCE_TICKS);
+    expect(cellState(sim, OWNER, ON_RIM)).toBe(FOG_STATE.VISIBLE);
+  });
+
+  it('leaves a lasting reveal of the same ground in sight when it runs out', () => {
+    const sim = revealing([explore(OWNER, POINT, RANGE), showFor(OWNER)], FOG_MODE.RECON_FOG_OF_WAR, farEye);
+    sim.run(SHOWN_TICKS + 2 * VISION_CADENCE_TICKS);
+    expect(cellState(sim, OWNER, ON_RIM)).toBe(FOG_STATE.VISIBLE);
+  });
+
+  it('shows the whole map for a range no lattice distance exceeds, as a whole-map area has', () => {
+    const sim = revealing([showFor(OWNER, SECONDS, INT32_MAX)], FOG_MODE.CLASSIC_FOG_OF_WAR, farEye);
+    expect(cellState(sim, OWNER, { hx: 0, hy: 0 })).toBe(FOG_STATE.VISIBLE);
+    expect(cellState(sim, OWNER, { hx: LAST_NODE, hy: LAST_NODE })).toBe(FOG_STATE.VISIBLE);
+    sim.run(SHOWN_TICKS + 2 * VISION_CADENCE_TICKS);
+    expect(cellState(sim, OWNER, { hx: 0, hy: LAST_NODE })).toBe(FOG_STATE.EXPLORED);
+    expect(sim.checkInvariants()).toEqual([]);
+  });
+
+  it('carries a running reveal of the same area on to the later end when the line runs again', () => {
+    const sim = revealing([showFor(OWNER), showFor(OWNER)], FOG_MODE.CLASSIC_FOG_OF_WAR, farEye);
+    const [held] = timedRevealsOf(sim.world);
+    if (held === undefined) throw new Error('no reveal running');
+    addTimedReveal(sim.world, { ...held, untilTick: held.untilTick + SHOWN_TICKS });
+    addTimedReveal(sim.world, { ...held, untilTick: held.untilTick - 1 });
+    expect(timedRevealsOf(sim.world)).toEqual([{ ...held, untilTick: held.untilTick + SHOWN_TICKS }]);
+  });
+
+  it("shows for every player sharing the named player's vision", () => {
+    const sim = revealing([showFor(OWNER)], FOG_MODE.CLASSIC_FOG_OF_WAR, (s) => {
+      farEye(s);
+      allyVision(s, OWNER, RIVAL);
+    });
+    sim.run(VISION_CADENCE_TICKS);
+    expect(cellState(sim, RIVAL, ON_RIM)).toBe(FOG_STATE.VISIBLE);
+  });
+
+  it('carries a running reveal through the save round trip and lets it run out after', () => {
+    const sim = revealing([showFor(OWNER)], FOG_MODE.CLASSIC_FOG_OF_WAR, farEye);
+    const restored = roundTrip(sim);
+    restored.run(VISION_CADENCE_TICKS);
+    expect(cellState(restored, OWNER, ON_RIM)).toBe(FOG_STATE.VISIBLE);
+    restored.run(SHOWN_TICKS + VISION_CADENCE_TICKS);
+    expect(cellState(restored, OWNER, ON_RIM)).toBe(FOG_STATE.EXPLORED);
+  });
+
+  it('shows nothing for no seconds, and nothing with fog off', () => {
+    const none = revealing([showFor(OWNER, 0)], FOG_MODE.CLASSIC_FOG_OF_WAR, farEye);
+    expect(cellState(none, OWNER, ON_RIM)).toBe(FOG_STATE.UNEXPLORED);
+    const off = firingSim([showFor(OWNER)]);
+    off.run(LOAD_PASS);
+    expect(off.fog?.tryMaskFor(OWNER)).toBeUndefined();
+  });
+
+  it('reports a slot the sim keeps no fog for', () => {
+    const sim = revealing([showFor(WILD)], FOG_MODE.CLASSIC);
+    expect(failedResultsNow(sim)).toEqual(['ExploreAreaFor']);
   });
 });
 

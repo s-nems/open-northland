@@ -275,6 +275,7 @@ const RESULT_SAMPLES: { [K in SupportedResult]: Extract<MissionResultOp, { opcod
   ReplaceHumansWeapon: { opcode: 'ReplaceHumansWeapon', humanId: 7, weapon: 1, newWeapon: 2 },
   SetPlayerLootless: { opcode: 'SetPlayerLootless', player: 0, lootless: true },
   SetDarkness: { opcode: 'SetDarkness', darknessPct: 60 },
+  ExploreAreaFor: { opcode: 'ExploreAreaFor', player: 0, point: POINT, range: 2, seconds: 5 },
   DamageHumansInArea: { opcode: 'DamageHumansInArea', player: 0, point: POINT, range: 2, amount: 10 },
   ApplyEffectInArea: {
     opcode: 'ApplyEffectInArea',

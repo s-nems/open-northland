@@ -737,6 +737,7 @@ export const rules = {
         area: '為玩家 {seat} 探明區域 {area}',
         wholeMap: '為玩家 {seat} 探明整張地圖',
       },
+      revealAreaFor: '向玩家 {seat} 顯示區域 {area}，持續 {seconds}',
       endMap: '結束本地圖',
       setSignal: {
         on: '向玩家 {seat} 的電腦發出訊號 {signal}',
@@ -1290,6 +1291,7 @@ export const rules = {
         teleportPeople: '傳送 瞬移',
         teleportSeatFromArea: '傳送 瞬移',
         revealArea: '揭開 迷霧 探明 視野',
+        revealAreaFor: '顯示 揭開 迷霧 視野 偵察 暫時',
         winMatch: '勝利 贏 結束 遊戲',
         loseMatch: '失敗 輸 戰敗 結束 遊戲',
         endMap: '結束 退出',

@@ -104,6 +104,8 @@ export const slots = {
     'Minuti e secondi, per esempio 10:00. Vanno bene anche i soli secondi (600). 0 vuol dire subito, al prossimo controllo delle regole.',
   countdownNote:
     "Da dove parte il conto alla rovescia: minuti e secondi, per esempio 10:00, o i soli secondi (600). Scende da quando l'azione viene eseguita fino a 00:00.",
+  durationNote:
+    "Quanto dura: minuti e secondi, per esempio 0:30, o i soli secondi (30). Parte da quando l'azione viene eseguita.",
   rangeNote: 'In esagoni, come li contano le regole e «Posizione». Da 0 a {max}.',
   tintNote:
     'Ogni tinta moltiplica il suolo per il suo colore. «Senza tinta» toglie la tinta: il suolo torna al suo colore.',

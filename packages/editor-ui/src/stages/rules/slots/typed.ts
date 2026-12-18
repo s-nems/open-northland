@@ -84,6 +84,8 @@ export function typedPart(deps: TypedDeps, editing: SlotEditing, pick: SlotPick)
       return spec(pick, { clock: true, hint: slots.timeNote }).element;
     case 'countdown':
       return spec(pick, { clock: true, hint: slots.countdownNote }).element;
+    case 'duration':
+      return spec(pick, { clock: true, hint: slots.durationNote }).element;
     case 'limit':
       return spec(pick).element;
     case 'density':

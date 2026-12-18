@@ -63,6 +63,9 @@ patch is tinted brown and its eastern patch green.
 `?scene=darkness` lets a map rule's full night fall over a headquarters and a home beside a warm patch
 of ground, then lifts it after 15 seconds. The patch should keep its colour under the night, the
 houses' lamps should come up, and the day should come back in a soft fade.
+`?scene=timed-reveal` runs classic fog of war with your soldier in the west. After 5 seconds a map
+rule shows you a rival camp in the far east for 10 seconds: its soldiers should stand in plain sight,
+then the camp should turn to grey ground without them.
 
 `?scene=wonder-levels` stands every wonder in its own row, one finished house per level from level 0
 in the west to the top level in the east. The bar at the top moves the view to one wonder. Each level

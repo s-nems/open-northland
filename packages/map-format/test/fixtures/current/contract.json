@@ -565,6 +565,7 @@
       "replacePeopleWeapon": ["people: people", "weapon: good", "newWeapon: good"],
       "returnToMainMap": [],
       "revealArea": ["seat: seat", "area: areaOrWholeMap"],
+      "revealAreaFor": ["seat: seat", "area: area", "seconds: seconds"],
       "runRuleActions": ["rule: rule"],
       "selectPerson": ["people: people"],
       "sendGroup": ["group: group", "point: point"],

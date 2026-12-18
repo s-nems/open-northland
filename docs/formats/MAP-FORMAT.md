@@ -29,9 +29,9 @@ map and independent of `IR_VERSION`. Release 0.9.0 froze version 1; "Migration" 
 format" apply. Version 2 adds `showPage`'s `seat`, a rule's `objectiveSeat`, `sharedCounters`, a
 counter's `values` and `option`, numbers read from the map ("Numbers read from the map"), places that
 move ("Places that move"), films and subtitles ("Assets") with the page's `film` block, the
-`playVideo`, `removeObjectType` and `runRuleActions` lines, and rules for each seat with what each
-seat has one of ("Rules for each seat"); its step changes the headers alone. The editor writes exactly
-what the game reads.
+`playVideo`, `removeObjectType`, `runRuleActions` and `revealAreaFor` lines, and rules for each seat
+with what each seat has one of ("Rules for each seat"); its step changes the headers alone. The editor
+writes exactly what the game reads.
 
 ## A minimal map
 
@@ -731,8 +731,8 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   `highlightPeople`, `clearHighlights`, `switchOnRandomRules`, `runRuleActions`, `damagePeopleInArea`,
   `repairBuildings`, `setBuildingHitpoints`, `setVehicleHitpoints`, `spawnFish`, `removeFishInArea`, `playMusic`,
   `replacePeopleWeapon`, `setSeatLootless`, `setDarkness`, `applyEffectInArea`, `applyEffectToPeople`,
-  `setPeopleFrostBlows`, `playVideo` and `removeObjectType` stands for an original goal or result
-  (`groupPeopleInArea` for two).
+  `setPeopleFrostBlows`, `playVideo`, `removeObjectType` and `revealAreaFor` stands for an original
+  goal or result (`groupPeopleInArea` for two).
   `CloseMap` has no kind (`RESULTS_NOT_RUN`).
 - A condition of any kind may carry `not: true` after its kind (`CONDITION_MODIFIERS`, `contract.json`
   `lines.conditionModifiers`): it holds where its kind's answer fails ("Rule semantics" 18). Lowering
@@ -874,6 +874,7 @@ Fields with a meaning their name does not give:
 | `showNotice` | `title`, `description` | the notice's first line; its second line, or `'none'` |
 | `highlightControl`, `highlightBuilding`, `highlightPeople` | `text` | the bubble beside the highlighted control or over the group, or `'none'` |
 | `showInfoCountdown` | `seconds` | the time `%t` counts down from, from when the action ran |
+| `revealAreaFor` | `seconds` | how long the area stays in sight, from when the action ran ("Rule semantics" 36) |
 | `addGoodsInArea`, `removeGoodsInArea` | `housesFirst` | to or from the seat's houses first; `seat` matters only then |
 | `allowProfession`, `discoverProfession`, `professionDiscovered` | `figure` | one job of one tribe, the job a ban of the identity names: a soldier is the soldier's one job, and a figure here naming a weapon refuses the map (`fit.armedProfessionLine`); a hero his own job; a woman or a child the job of the stage and sex |
 | `personCount`, `workerCount`, `peopleHaveProfession` | `identity` | one exact job: a soldier with a weapon is the soldiers played as its class, one without a weapon the unarmed soldier alone; a monster counts as the job its species is played as |
@@ -1076,6 +1077,12 @@ MISSIONS.md's goal and result tables give.
     and its `repeat` switches itself on. What each seat has one of is as many things, each read and
     written alone. Which counter place, group number, tribute slot and rule index the game gives each
     is free to change.
+36. **`revealAreaFor`** shows its seat, and every seat sharing its vision, the cells within its area
+    as an own eye standing there would, for `seconds` of game time from when the line runs. Under fog
+    of war the ground then falls back to explored at the fog's next refresh, unless an eye or
+    `revealArea` still covers it. Without fog of war ground once seen stays in sight, so there the line
+    reveals for good as `revealArea` does; with fog off it does nothing. A save keeps the time left.
+    How often the fog refreshes is free to change.
 
 ### Computer seats
 

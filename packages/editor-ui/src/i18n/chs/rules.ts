@@ -736,6 +736,7 @@ export const rules = {
         area: '为玩家 {seat} 探明区域 {area}',
         wholeMap: '为玩家 {seat} 探明整张地图',
       },
+      revealAreaFor: '向玩家 {seat} 显示区域 {area}，持续 {seconds}',
       endMap: '结束本地图',
       setSignal: {
         on: '向玩家 {seat} 的电脑发出信号 {signal}',
@@ -1289,6 +1290,7 @@ export const rules = {
         teleportPeople: '传送 瞬移',
         teleportSeatFromArea: '传送 瞬移',
         revealArea: '揭开 迷雾 探明 视野',
+        revealAreaFor: '显示 揭开 迷雾 视野 侦察 暂时',
         winMatch: '胜利 赢 结束 游戏',
         loseMatch: '失败 输 战败 结束 游戏',
         endMap: '结束 退出',

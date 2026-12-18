@@ -1101,6 +1101,12 @@
               "kind": "removeObjectType",
               "object": null,
               "area": null
+            },
+            {
+              "kind": "revealAreaFor",
+              "seat": null,
+              "area": null,
+              "seconds": null
             }
           ]
         }

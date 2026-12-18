@@ -863,6 +863,11 @@ const OWN_RESULT_FIELDS = {
   ],
   SetDarkness: [{ field: 'darknessPct', value: 'darkness', into: 'darknessPct' }],
   PlayVideo: [OWN_EVERY_SEAT, { field: 'film', value: 'mapFilm', into: 'film' }],
+  ExploreAreaFor: [
+    { field: 'seat', value: 'seat', into: 'player' },
+    OWN_AREA,
+    { field: 'seconds', value: 'seconds', into: 'seconds' },
+  ],
 } as const satisfies Readonly<
   Record<Exclude<MissionResultName, NameOf<typeof MISSION_RESULTS>>, readonly OwnField[]>
 >;

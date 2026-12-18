@@ -938,6 +938,7 @@ export const rules = {
         area: 'открой игроку {seat} область {area}',
         wholeMap: 'открой игроку {seat} всю карту',
       },
+      revealAreaFor: 'покажи игроку {seat} область {area} на {seconds}',
       endMap: 'заверши карту',
       setSignal: {
         on: 'подай сигнал {signal} компьютеру игрока {seat}',
@@ -1543,6 +1544,7 @@ export const rules = {
         teleportPeople: 'телепорт переместить',
         teleportSeatFromArea: 'телепорт переместить',
         revealArea: 'открой открыть раскрыть разведать туман',
+        revealAreaFor: 'покажи показать открыть разведать туман ненадолго миг',
         winMatch: 'победа выигрыш выиграл конец игры',
         loseMatch: 'поражение проигрыш проиграл конец игры',
         endMap: 'конец выйти',

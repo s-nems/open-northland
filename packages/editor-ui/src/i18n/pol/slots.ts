@@ -102,6 +102,8 @@ export const slots = {
     'Minuty i sekundy, na przykład 10:00. Same sekundy (600) też działają. 0 to od razu, przy najbliższym sprawdzeniu reguł.',
   countdownNote:
     'Od ilu odliczanie liczy w dół: minuty i sekundy, na przykład 10:00, albo same sekundy (600). Liczy od chwili, gdy skutek się wykona, aż do 00:00.',
+  durationNote:
+    'Jak długo to trwa: minuty i sekundy, na przykład 0:30, albo same sekundy (30). Liczy od chwili, gdy skutek się wykona.',
   rangeNote: 'W hexach, tak jak liczą reguły i „Pozycja”. Od 0 do {max}.',
   tintNote:
     'Każda barwa mnoży kolor ziemi przez swój kolor. „Bez barwy” zdejmuje barwę: ziemia ma znów własny kolor.',

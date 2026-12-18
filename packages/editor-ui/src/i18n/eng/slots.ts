@@ -104,6 +104,8 @@ export const slots = {
     'Minutes and seconds, for example 10:00. Plain seconds (600) work too. 0 is at once, at the next check of the rules.',
   countdownNote:
     'Where the countdown starts: minutes and seconds, for example 10:00, or plain seconds (600). It counts down from when the action runs, to 00:00.',
+  durationNote:
+    'How long it lasts: minutes and seconds, for example 0:30, or plain seconds (30). It runs from when the action runs.',
   rangeNote: 'In hexes, as the rules and "Position" count them. From 0 to {max}.',
   tintNote:
     'Each tint multiplies the ground by its colour. “No tint” takes the tint off: the ground shows its own colour again.',
