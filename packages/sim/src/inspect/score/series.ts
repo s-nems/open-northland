@@ -6,6 +6,7 @@ import {
   ADULT_POINTS,
   BUILDING_HITPOINTS_PER_POINT,
   CHILD_POINTS,
+  ECONOMY_UNIT_POINTS,
   ECONOMY_WINDOW_SAMPLES,
   TECHNOLOGY_POINTS,
 } from './tuning.js';
@@ -65,7 +66,7 @@ function economyAt(weights: ScoreWeights, history: PlayerHistoryView, i: number,
     const units = at(produced, i) - at(produced, from);
     if (units > 0) labour += units * weights.goodLabourPct(good);
   }
-  return Math.floor(labour / PERCENT);
+  return Math.floor((labour * ECONOMY_UNIT_POINTS) / PERCENT);
 }
 
 function settlementAt(weights: ScoreWeights, history: PlayerHistoryView, i: number): number {

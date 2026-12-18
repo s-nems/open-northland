@@ -12,6 +12,7 @@ import { playerHistory, playerScore, scoreSeries } from '../../../src/index.js';
 import {
   ADULT_POINTS,
   CHILD_POINTS,
+  ECONOMY_UNIT_POINTS,
   ECONOMY_WINDOW_SAMPLES,
   TECHNOLOGY_POINTS,
   UNARMED_KIT_POINTS,
@@ -87,9 +88,9 @@ describe('match score', () => {
     // Two fresh bare fighters and one killed; one razed sawmill.
     expect(last?.military).toBe(3 * UNARMED_KIT_POINTS + SAWMILL_POINTS);
     // Ten minutes of production, however long the game ran.
-    expect(last?.economy).toBe(ECONOMY_WINDOW_SAMPLES * PRODUCED_PER_MINUTE);
+    expect(last?.economy).toBe(ECONOMY_WINDOW_SAMPLES * PRODUCED_PER_MINUTE * ECONOMY_UNIT_POINTS);
     // Before ten minutes passed it counts from the game's start.
-    expect(scores[2]?.economy).toBe(3 * PRODUCED_PER_MINUTE);
+    expect(scores[2]?.economy).toBe(3 * PRODUCED_PER_MINUTE * ECONOMY_UNIT_POINTS);
     // Two sawmills, half their posts staffed, stand as one.
     expect(last?.settlement).toBe(3 * ADULT_POINTS + 2 * CHILD_POINTS + TECHNOLOGY_POINTS + SAWMILL_POINTS);
     expect(last?.total).toBe((last?.military ?? 0) + (last?.economy ?? 0) + (last?.settlement ?? 0));

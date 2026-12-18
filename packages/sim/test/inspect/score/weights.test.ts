@@ -1,7 +1,7 @@
 import { type ContentSet, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { scoreWeights } from '../../../src/index.js';
-import { RANGED_RATE_PCT_PER_REACH } from '../../../src/inspect/score/tuning.js';
+import { RANGED_RATE_PCT_PER_REACH, UNARMED_KIT_POINTS } from '../../../src/inspect/score/tuning.js';
 import { KIT_POINT_TENTHS } from '../../../src/inspect/score/weights.js';
 import { AXE_SOLDIER, SOLDIER_AXE_GOOD } from '../../fixtures/content/armed.js';
 import { combatContent } from '../../fixtures/content/combat.js';
@@ -19,7 +19,7 @@ const LEATHER_GOOD = 1;
 const ARROW = 1;
 const BOW_REACH = 10;
 const AXE_DAMAGE = { '0': 50, '1': 40 };
-const UNARMED_TENTHS = 50;
+const UNARMED_TENTHS = UNARMED_KIT_POINTS * KIT_POINT_TENTHS;
 
 /** The fixture's soldier armed with a fist, an axe and a bow; the axe and the bow hit equally hard. */
 function soldierContent(): ContentSet {
@@ -70,7 +70,7 @@ describe('score weights', () => {
     expect(weights.kitTenths(undefined, undefined)).toBe(UNARMED_TENTHS);
     const axe = weights.kitTenths(SOLDIER_AXE_GOOD, undefined);
     // Bare and leather after its blocking averaged: the axe lands 40 a blow, the fist 20.
-    expect(axe).toBe(Math.round(UNARMED_TENTHS * Math.sqrt(40 / 20)));
+    expect(axe / UNARMED_TENTHS).toBeCloseTo(Math.sqrt(40 / 20), 2);
     expect(weights.kitTenths(SOLDIER_AXE_GOOD, LEATHER_GOOD)).toBeGreaterThan(axe);
     const reach = 1 + (RANGED_RATE_PCT_PER_REACH * BOW_REACH) / 100;
     expect(weights.kitTenths(BOW_GOOD, undefined) / KIT_POINT_TENTHS).toBeCloseTo(
