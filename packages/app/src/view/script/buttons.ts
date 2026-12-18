@@ -52,6 +52,8 @@ export function mountScriptButtons(deps: ScriptButtonsDeps): ScriptButtons {
   /** The seat the list was last asked for, and the asks made, so a late answer never overwrites a newer. */
   let askedSeat: number | null | undefined;
   let asks = 0;
+  /** The buttons of the asked seat's last answer; null until its first, which opens no sheet. */
+  let held: ReadonlySet<number> | null = null;
   /** The tick the rows were made on, and the first from which a wait of theirs reads another second. */
   let rowsTick = 0;
   let rowsStale = Number.NEGATIVE_INFINITY;
@@ -82,11 +84,15 @@ export function mountScriptButtons(deps: ScriptButtonsDeps): ScriptButtons {
 
   const reread = (): void => {
     const seat = deps.seat();
+    if (seat !== askedSeat) held = null;
     askedSeat = seat;
     readTick = frameTick;
     const ask = ++asks;
     const take = (answer: readonly ShownButton[]): void => {
       if (disposed || ask !== asks) return;
+      const before = held;
+      if (before !== null && answer.some((button) => !before.has(button.button))) panel.reveal();
+      held = new Set(answer.map((button) => button.button));
       shown = answer;
       rowsStale = Number.NEGATIVE_INFINITY;
     };

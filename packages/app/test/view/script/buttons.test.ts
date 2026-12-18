@@ -151,4 +151,20 @@ describe("the buttons a map shows the viewer's seat", () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { code: 'F2', shiftKey: true }));
     expect(view.submitted).toEqual([{ kind: 'pressButton', player: SEAT, button: GIFT }]);
   });
+
+  it('opens the folded sheet for a button the seat did not hold before, not for one that left', async () => {
+    const view = await mount([shown(CALL), shown(GIFT)]);
+    const fold = () => document.querySelector<HTMLElement>('.on-acts [data-fold]');
+    const reread = async (next: readonly ShownButton[]): Promise<void> => {
+      view.hold(next);
+      view.buttons.onEvents([{ kind: 'missionButtons', seat: SEAT }]);
+      await view.frame();
+    };
+    fold()?.click();
+    await reread([shown(CALL)]);
+    expect(fold()?.getAttribute('aria-expanded')).toBe('false');
+    await reread([shown(CALL), shown(GIFT)]);
+    expect(fold()?.getAttribute('aria-expanded')).toBe('true');
+    expect(view.control(GIFT)?.textContent).toContain('Call');
+  });
 });

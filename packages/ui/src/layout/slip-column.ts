@@ -18,6 +18,8 @@ export interface SlipColumn {
   open(): SlipId | null;
   /** A press of `id`'s tab: open its sheet, or fold the column when it is the open one. */
   toggle(id: SlipId): void;
+  /** Open `id`'s sheet whatever the player last pressed; it opens once the slip is present. */
+  show(id: SlipId): void;
   /** Hear of a change of the open slip that slip `id` did not make itself. */
   onChange(id: SlipId, listener: () => void): void;
 }
@@ -69,6 +71,11 @@ export function slipColumn(plane: HTMLElement): SlipColumn {
           picked = id;
           folded = false;
         }
+      }),
+    show: (id) =>
+      changing(id, () => {
+        picked = id;
+        folded = false;
       }),
     onChange: (id, listener) => {
       listeners.set(id, listener);

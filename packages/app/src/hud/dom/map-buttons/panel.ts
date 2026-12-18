@@ -43,6 +43,8 @@ export interface MapButtonsPanel {
   /** Once a frame; an unchanged list touches nothing. `enabled` false greys every button of a viewer
    *  who gives no orders and names no key. */
   update(rows: readonly MapButtonRow[], enabled: boolean): void;
+  /** Open the sheet, as a button the seat did not hold before asks for. */
+  reveal(): void;
   /** Show the keys as the player bound them now. */
   showKeys(): void;
   /** Show button `button` pressed for a moment, as a press by its key gives the pointer's no look. */
@@ -192,6 +194,10 @@ export function createMapButtonsPanel(deps: MapButtonsPanelDeps): MapButtonsPane
       if (next === rows && nextEnabled === enabled) return;
       rows = next;
       enabled = nextEnabled;
+      paint();
+    },
+    reveal() {
+      column.show('actions');
       paint();
     },
     showKeys() {
