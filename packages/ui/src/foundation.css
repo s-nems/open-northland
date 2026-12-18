@@ -4583,6 +4583,28 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   margin: 0 2px;
   stroke-width: 2.4;
 }
+.on-hud .on-offer-row {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.on-hud .on-offer__rest {
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.on-hud .on-offer-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.on-hud .on-offer-add,
+.on-hud .on-offer-withdraw {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 11.5px;
+}
 .on-hud .on-offer__meter {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -5368,6 +5390,86 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
 .on-hud .on-window--trade > .on-window__body {
   padding-top: 24px;
 }
+/* ---------- trade offer window: two stock columns like the trade window, amounts below ---------- */
+.on-hud .on-window--trade-offer > .on-window__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 10px 0 0;
+  overflow: auto;
+}
+.on-hud .on-trade-offer-badge {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 4px;
+  border: 1px solid var(--wood-hi);
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, var(--wood-hi), var(--wood-lo) 80%);
+  box-shadow:
+    inset 0 0 0 1px var(--bronze-lo),
+    0 2px 5px #0007;
+  color: var(--text-hi);
+}
+.on-hud .on-trade-offer-badge .on-glyph {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2;
+}
+.on-hud .on-trade-offer-column__title {
+  margin: 0;
+  min-width: 0;
+  padding: 0 2px;
+  font: 600 15px / 1.2 var(--font-title);
+  letter-spacing: 0.02em;
+  color: var(--text-hi);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.on-hud .on-trade-house--mirrored .on-trade-offer-column__title {
+  text-align: right;
+}
+.on-hud .on-trade-offer-count__label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-hi);
+}
+.on-hud .on-trade-offer-count__hint {
+  font-size: 11px;
+  color: var(--muted);
+}
+.on-hud .on-trade-offer-details {
+  padding: 0 14px 12px;
+}
+.on-hud .on-trade-offer-details .on-trade-offer-count {
+  margin: 0;
+  padding: 7px 2px;
+  border-top: 0;
+  border-bottom: 1px dotted #c9a26233;
+}
+.on-hud .on-trade-offer-details .on-trade-offer-count__hint {
+  flex: none;
+  max-width: 42%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on-hud .on-trade-offer-status {
+  margin: 6px 0 0;
+  min-height: 16px;
+  font-size: 12px;
+  color: #ffd28a;
+}
+.on-hud .on-trade-offer-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 /* A left, B right; B mirrors A, so the portraits sit at the outer edges and the row arrows flank the
    gap between the two lists. */
 .on-hud .on-trade-houses {
@@ -5506,6 +5608,10 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   flex: 0 1 auto;
   height: calc(var(--stock-rows) * var(--stock-row));
   min-height: calc(var(--stock-rows-least) * var(--stock-row));
+}
+/* The offer window carries a header and three detail rows, so its lists show seven rows on the same plane. */
+.on-hud .on-trade-offer-column .on-stock {
+  --stock-rows: 7;
 }
 .on-hud .on-stock__list {
   position: relative;
@@ -7601,7 +7707,7 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
 }
 
 /* ---------- building panel: order tiles, alarm bar, staff wells, household wares, stock ---------- */
-/* Up to four labelled tiles in two rows fill the column beside the portrait, each in a fixed place. */
+/* Up to five labelled tiles in two columns fill the column beside the portrait, each in a fixed place. */
 .on-hud .on-orders--tiles {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
@@ -8806,6 +8912,11 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
 .on-hud .on-dip-exchange {
   display: grid;
   place-items: center;
+  color: var(--ink-muted);
+}
+.on-hud .on-dip-offer__meta {
+  grid-column: 1 / -1;
+  font-size: 11.5px;
   color: var(--ink-muted);
 }
 /* Offers a stance on either side shuts: the lock note says which, the parchment stays legible but reads inert. */

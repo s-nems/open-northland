@@ -503,6 +503,11 @@ export const plContent = {
         '20': 'Włócznią',
       },
     },
+    'trade-player-offers': {
+      title: 'Oferty handlowe graczy',
+      summary:
+        'Magazyn zaprzyjaźnionego narodu oferuje cztery żelazo za jedną monetę, dwukrotnie, jako opublikowaną ofertę gracza. Twój kupiec wozi tam monety wózkiem ręcznym i przywozi żelazo do domu; oferta odlicza się i znika po drugiej wymianie. Zaznacz magazyn, aby zobaczyć jego oferty, i otwórz okno dyplomacji, aby zobaczyć ofertę obok jego domu.',
+    },
     tribute: {
       title: 'Trybuty',
       summary:

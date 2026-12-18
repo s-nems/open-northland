@@ -34,9 +34,9 @@ export interface PlayerLedger extends PlayerTally {
    *  a temple, slaughtered, or gear worn out or thrown away part-used. Gear a settler wears is still in
    *  the economy: an unused unit comes back off him whole. */
   goodsConsumed: Map<number, number>;
-  /** Units a trade agreement paid this player's traders at another player's house. */
+  /** Units a trade agreement or a player's posted offer paid this player at another player's house. */
   goodsTradedIn: Map<number, number>;
-  /** Units this player's traders handed over to such an agreement. */
+  /** Units this player's traders handed over to such an agreement, or its house gave in a posted offer. */
   goodsTradedOut: Map<number, number>;
   /** Units this player's people took out of another player's store, one its owner shares with them:
    *  fetched, loaded, eaten or put on there. */

@@ -36,6 +36,8 @@ export interface DiplomacyRosterOptions {
   /** A good's display label; absent leaves the type id. */
   readonly goodLabelOf?: (goodType: number) => string | undefined;
   readonly goodIdOf?: (goodType: number) => string | undefined;
+  /** The building type name of a house that carries an offer. */
+  readonly houseLabelOf?: (house: number) => string | undefined;
   readonly mapText?: (stringId: number) => string | undefined;
   /** Whether the viewer's seat may issue a payment at all; a read-only spectator's buttons stay dead. */
   readonly canPay?: boolean;
@@ -223,8 +225,13 @@ function goodRow(goodType: number, amount: number, opts: DiplomacyRosterOptions)
 }
 
 function tradeOfferRow(offer: TradeOffer, opts: DiplomacyRosterOptions): DiplomacyOffer {
+  const houseLabel = opts.houseLabelOf?.(offer.house);
   return {
-    index: offer.index,
+    source: offer.source,
+    id: offer.id,
+    house: offer.house,
+    ...(houseLabel !== undefined ? { houseLabel } : {}),
+    remaining: offer.remaining,
     give: goodRow(offer.giveGood, offer.giveAmount, opts),
     take: goodRow(offer.takeGood, offer.takeAmount, opts),
   };

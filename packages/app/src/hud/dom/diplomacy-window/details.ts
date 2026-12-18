@@ -88,6 +88,18 @@ export function createOffers(paint: GoodIconPainter, onBefriend: () => void) {
               cell.append(goodCell(good, paint), amount);
               row.append(cell);
             }
+            const hud = messages().hud;
+            const parts = [offer.houseLabel ?? formatMessage(copy.houseNumber, { house: offer.house })];
+            if (offer.source === 'player') {
+              parts.push(
+                offer.remaining === null
+                  ? hud.tradeOfferUnlimited
+                  : formatMessage(hud.tradeOfferRemaining, { count: offer.remaining }),
+              );
+            }
+            const meta = element('span', 'on-dip-offer__meta');
+            write(meta, parts.join(' · '));
+            row.append(meta);
             return row;
           }),
         );

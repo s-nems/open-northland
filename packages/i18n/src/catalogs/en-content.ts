@@ -504,6 +504,11 @@ export const enContent = {
         '20': 'With a spear',
       },
     },
+    'trade-player-offers': {
+      title: 'Player trade offers',
+      summary:
+        "A friendly nation's warehouse offers four iron for one coin, twice, as a posted player offer. Your merchant hauls coins there with a handcart and brings the iron home; the offer counts down and disappears after the second exchange. Select the warehouse for its offers, and open the diplomacy window to see the posted offer beside its house.",
+    },
     tribute: {
       title: 'Tributes',
       summary:

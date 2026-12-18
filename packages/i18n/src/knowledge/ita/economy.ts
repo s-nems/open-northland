@@ -990,11 +990,23 @@ export const ECONOMY: ArticleGroup = {
         },
         {
           list: [
-            "Puoi commerciare solo con un edificio finito di un giocatore del computer che ha un'offerta stabilita dalla mappa.",
+            "La mappa può dare un'offerta a un edificio finito di un giocatore del computer.",
             "Per aggiungere l'edificio a un percorso, entrambe le parti devono essere amichevoli l'una con l'altra. Dopo basta che sia amichevole la tribù del mercante: [[article:diplomacy|Diplomazia]].",
             "Un'offerta è N pezzi di un bene in cambio di M di un altro, con numeri stabiliti dalla mappa. Un percorso tratta un'offerta alla volta.",
             "Il computer paga con l'offerta, non con le scorte dell'edificio, quindi il mercante non aspetta mai la merce.",
             '«tieni N» lascia N pezzi del bene in vendita nel tuo edificio. Il limite di ritorno N chiude lo scambio quando il tuo edificio ha N pezzi del pagamento.',
+          ],
+        },
+        {
+          h: 'Offerte commerciali dei giocatori',
+        },
+        {
+          list: [
+            "In ciascuno dei tuoi magazzini finiti puoi pubblicare fino a {{trade.offerMaxOpen}} offerte. Ogni offerta dà al massimo {{trade.offerMaxAmount}} pezzi di una merce per al massimo {{trade.offerMaxAmount}} di un'altra; il magazzino deve poter custodire entrambe le merci.",
+            "Scegli quanti scambi l'offerta accetta, fino a {{trade.offerMaxCount}}, oppure illimitato. I tuoi amici vedono l'offerta nella finestra di diplomazia e possono sceglierla su una rotta commerciale; pubblicandola ricevono un messaggio.",
+            "Lo scambio avviene tutto insieme: il mercante deve portare l'intera quantità di entrambe le merci e il magazzino deve avere la merce ceduta. Se manca qualcosa, il mercante aspetta; non c'è scambio parziale.",
+            "Ogni scambio completato riduce di uno un conteggio limitato e rimuove l'offerta a zero; un'offerta illimitata resta. Il mercante guadagna esperienza e registro commerciale per la merce presa.",
+            "Puoi ritirare un'offerta in qualsiasi momento. La merce già in viaggio di ritorno torna al magazzino. Un'offerta finisce se il magazzino viene distrutto, cambia proprietario, perde il deposito o non è più un magazzino; un potenziamento la sospende fino alla fine.",
           ],
         },
       ],

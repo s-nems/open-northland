@@ -103,7 +103,7 @@ import { personJobOf } from '../readviews/people/stage.js';
 import { cancelRoadSite, placeRoadSite } from '../roads/sites.js';
 import { wakeIdle } from '../settlers/planner/idle-replan.js';
 import { marryPlaced, parentPlacedChild, spawnAnimalHerd, spawnSettler } from '../spawn/index.js';
-import { applyTradeCommand, registerTradeAgreement } from '../trade/index.js';
+import { applyTradeCommand, applyTradeOfferCommand, registerTradeAgreement } from '../trade/index.js';
 import {
   attachToVehicleGroup,
   attackWithVehicle,
@@ -620,10 +620,14 @@ function applyCommand(
     case 'setTradeImportLimits':
     case 'setTradeSettlement':
     case 'clearTradeImports':
-    case 'setTradeAgreement':
+    case 'setTradeOffer':
     case 'setTradeAgreementLimits':
     case 'setTradeShip':
       applyTradeCommand(world, ctx, command);
+      return;
+    case 'postTradeOffer':
+    case 'withdrawTradeOffer':
+      applyTradeOfferCommand(world, ctx, command);
       return;
     case 'addTradeAgreement':
       registerTradeAgreement(world, ctx, command);

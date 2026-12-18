@@ -46,6 +46,10 @@ export interface MessageTextParts {
   readonly goodName: string | null;
   /** The stance a note about another seat reports; null for every note that names none. */
   readonly stanceName: string | null;
+  /** The other seat that posted a `tradeOfferPosted` note. */
+  readonly otherPlayer?: string;
+  /** The house that carries a `tradeOfferPosted` note's new offer. */
+  readonly houseName?: string;
   /** Localized lists carried by one experience-unlock notification; a vehicle's build site is listed
    *  among the vehicles, not the buildings. */
   readonly technologySections?: {
@@ -208,6 +212,8 @@ export function composeMessageText(
     player: subject,
     good: parts.goodName ?? '',
     stance: parts.stanceName ?? '',
+    other: parts.otherPlayer ?? '',
+    house: parts.houseName ?? '',
     item: parts.detail ?? '',
     profession: parts.training?.profession ?? '',
     settings: parts.settings?.join(', ') ?? '',
