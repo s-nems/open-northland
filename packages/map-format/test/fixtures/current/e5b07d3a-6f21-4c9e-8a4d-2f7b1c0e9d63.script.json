@@ -1193,6 +1193,11 @@
             {
               "kind": "unfixCamera",
               "seat": null
+            },
+            {
+              "kind": "sendAnimals",
+              "animals": null,
+              "area": null
             }
           ]
         }

@@ -18,6 +18,7 @@ import type { GrazingFields } from '../movement/grazing-fields.js';
 import { herdParams, ignoresHousesAnimal } from '../readviews/index.js';
 import { hexNodeDistance } from '../spatial/metric.js';
 import { type BuildingSectors, HABITAT_SECTOR_SIZE } from './building-sectors.js';
+import { insideLeash, type Leash } from './leash.js';
 
 /** Original behavior: a leader's work center creeps over grass only while within 30 map points of it,
  *  and is pulled 30 map points out from the leader toward its birth point otherwise. */
@@ -80,9 +81,19 @@ function grassFoodAt(terrain: TerrainGraph, at: NodeId): number {
   return grass * FOOD_PER_GRASS_POINT;
 }
 
-/** `e`'s stay range: its species' `maximumdistancetostaypoint`, or 5 when its flags narrow it. */
+/** `e`'s stay range: its species' `maximumdistancetostaypoint`, or 5 when its flags narrow it, and never
+ *  past a script's leash. */
 export function stayRangeOf(world: World, e: Entity, speciesRange: number): number {
-  return hasAnimalFlag(world, e, ANIMAL_FLAG.NARROW_STAY_RANGE) ? NARROW_STAY_RANGE : speciesRange;
+  const range = hasAnimalFlag(world, e, ANIMAL_FLAG.NARROW_STAY_RANGE) ? NARROW_STAY_RANGE : speciesRange;
+  const leash = world.tryGet(e, WildHabitat)?.leash;
+  return leash === undefined ? range : Math.min(range, leash);
+}
+
+/** How far past its stay range `e` ranges from its birth point: its species' `maximumdistancetobirthpoint`,
+ *  or under a script's leash what the leash leaves beyond the stay range. */
+export function birthRangeOf(world: World, e: Entity, stayRange: number, speciesRange: number): number {
+  const leash = world.tryGet(e, WildHabitat)?.leash;
+  return leash === undefined ? speciesRange : Math.max(0, leash - stayRange);
 }
 
 /**
@@ -101,7 +112,8 @@ export function moveBirthPoint(
   here: NodeId,
 ): void {
   if (ignoresHousesAnimal(ctx.content, world.get(e, Settler).tribe)) return;
-  const birth = world.get(e, WildHabitat).birth;
+  const { birth, leash } = world.get(e, WildHabitat);
+  if (leash !== undefined) return;
   const sectorOf = (v: number): number => Math.floor(v / HABITAT_SECTOR_SIZE);
   if (sectors.countAt(sectorOf(terrain.xOf(birth)), sectorOf(terrain.yOf(birth))) === 0) return;
   let bestX = sectorOf(terrain.xOf(here));
@@ -137,7 +149,8 @@ export function moveBirthPoint(
  * within 30 map points of the leader, it steps to a random neighbouring grass point that keeps inside the
  * birth range, within 30 of the leader, and farther than `maximumleaderdistance` plus the stay range from
  * any player's building. With no such point, or farther than 30 from the leader, it is put on the ring 30
- * around the leader nearest the birth point.
+ * around the leader nearest the birth point; under a script's leash, on the birth point when that ring
+ * point lies past the birth range.
  */
 export function moveWorkCenterPoint(
   world: World,
@@ -151,8 +164,8 @@ export function moveWorkCenterPoint(
   const herd = herdParams(ctx.content, world.get(e, Settler).tribe);
   if (herd === null) return;
   const habitat = world.get(e, WildHabitat);
-  const birthRange = herd.birthPointRange;
   const stayRange = stayRangeOf(world, e, herd.stayPointRange);
+  const birthRange = birthRangeOf(world, e, stayRange, herd.birthPointRange);
   if (hexNodeDistance(terrain, here, habitat.birth) >= birthRange + stayRange) {
     setWorkCenter(world, e, nearestRingPoint(terrain, here, habitat.birth, Math.floor(birthRange / 2)));
     return;
@@ -178,7 +191,11 @@ export function moveWorkCenterPoint(
       return;
     }
   }
-  setWorkCenter(world, e, nearestRingPoint(terrain, habitat.birth, here, WORK_CENTER_REACH));
+  const ring = nearestRingPoint(terrain, habitat.birth, here, WORK_CENTER_REACH);
+  const pastLeash =
+    habitat.leash !== undefined &&
+    (ring === null || hexNodeDistance(terrain, ring, habitat.birth) > birthRange);
+  setWorkCenter(world, e, pastLeash ? habitat.birth : ring);
 }
 
 function setWorkCenter(world: World, e: Entity, node: NodeId | null): void {
@@ -259,16 +276,23 @@ export interface WalkGround {
   readonly blocked: BlockOverlay;
 }
 
-function freePoint(ground: WalkGround, node: NodeId, island: number, traversal: Traversal): boolean {
+function freePoint(
+  ground: WalkGround,
+  node: NodeId,
+  island: number,
+  traversal: Traversal,
+  leash: Leash | undefined,
+): boolean {
   const { terrain } = ground;
   if (!terrain.traversable(node, traversal) || terrain.componentOf(node) !== island) return false;
+  if (!insideLeash(terrain, leash, node)) return false;
   return ground.fields.keeperAt(node) === undefined && !ground.blocked.has(node);
 }
 
 /**
  * Original behavior, a leader's next graze point: from its work center it steps up to 5 map points in one
  * random direction while the ground holds, then takes the first free point at least 5 map points beyond,
- * searching out to 40 in ring order. Null when none is free.
+ * searching out to 40 in ring order. Null when none is free. Every walk target here keeps inside `leash`.
  */
 export function nextGrazePoint(
   ground: WalkGround,
@@ -276,6 +300,7 @@ export function nextGrazePoint(
   workCenter: NodeId,
   here: NodeId,
   traversal: Traversal,
+  leash: Leash | undefined,
 ): NodeId | null {
   const { terrain } = ground;
   const direction = HEX_DIRECTIONS[rng.int(HEX_DIRECTIONS.length)] ?? 'east';
@@ -292,7 +317,7 @@ export function nextGrazePoint(
       const hy = hexRingHy(origin.hy, r, i);
       if (!terrain.inBounds(hx, hy)) continue;
       const node = terrain.nodeAt(hx, hy);
-      if (freePoint(ground, node, island, traversal)) return node;
+      if (freePoint(ground, node, island, traversal, leash)) return node;
     }
   }
   return null;
@@ -305,6 +330,7 @@ export function grassNear(
   here: NodeId,
   range: number,
   traversal: Traversal,
+  leash: Leash | undefined,
 ): NodeId | null {
   const { terrain } = ground;
   const island = terrain.componentOf(here);
@@ -316,7 +342,7 @@ export function grassNear(
       const hy = hexRingHy(y, r, i);
       if (!terrain.inBounds(hx, hy)) continue;
       const node = terrain.nodeAt(hx, hy);
-      if (isGrass(terrain, node) && freePoint(ground, node, island, traversal)) return node;
+      if (isGrass(terrain, node) && freePoint(ground, node, island, traversal, leash)) return node;
     }
   }
   return null;
@@ -326,7 +352,13 @@ export function grassNear(
  * Original behavior: a restless animal walks to one of the 8 nearest free points, at random. Here "free"
  * also keeps the stander spacing, so the pick never lands in another animal's field or its own.
  */
-export function goAwayPoint(ground: WalkGround, rng: Rng, here: NodeId, traversal: Traversal): NodeId | null {
+export function goAwayPoint(
+  ground: WalkGround,
+  rng: Rng,
+  here: NodeId,
+  traversal: Traversal,
+  leash: Leash | undefined,
+): NodeId | null {
   const { terrain } = ground;
   const island = terrain.componentOf(here);
   const choices: NodeId[] = [];
@@ -338,7 +370,7 @@ export function goAwayPoint(ground: WalkGround, rng: Rng, here: NodeId, traversa
       const hy = hexRingHy(y, r, i);
       if (!terrain.inBounds(hx, hy)) continue;
       const node = terrain.nodeAt(hx, hy);
-      if (!freePoint(ground, node, island, traversal) || ground.fields.keeperNear(node) !== undefined)
+      if (!freePoint(ground, node, island, traversal, leash) || ground.fields.keeperNear(node) !== undefined)
         continue;
       choices.push(node);
       if (choices.length === GO_AWAY_CHOICES) break;

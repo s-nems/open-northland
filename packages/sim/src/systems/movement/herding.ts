@@ -167,10 +167,10 @@ const FOLLOW_OFFSETS: readonly (readonly [number, number])[] = [
 ];
 
 /** Where a follower walks to join its leader at `centre`: the first {@link FOLLOW_OFFSETS} spot inside
- *  `range` that is walkable, reachable from `from`, unblocked, and clear of standing animals' fields and of
- *  spots earlier followers took this tick. A radius under the stander spacing or a fully taken ring falls
- *  back to `centre` itself, so a follow always has a target. Approximation: the original paths onto the
- *  leader itself and stops once close enough. */
+ *  `range` that is walkable, reachable from `from`, unblocked, `allowed`, and clear of standing animals'
+ *  fields and of spots earlier followers took this tick. A radius under the stander spacing or a fully
+ *  taken ring falls back to `centre` itself, so a follow always has a target. Approximation: the original
+ *  paths onto the leader itself and stops once close enough. */
 export function followSpot(
   terrain: TerrainGraph,
   fields: GrazingFields,
@@ -180,6 +180,7 @@ export function followSpot(
   centre: NodeId,
   range: number,
   traversal: Traversal,
+  allowed: (node: NodeId) => boolean,
 ): NodeId {
   if (range < ANIMAL_SPACING_NODES) return centre; // too tight a radius to hold the spacing
   const at = terrain.coordsOf(centre);
@@ -189,7 +190,7 @@ export function followSpot(
     const node = terrain.nodeAt(at.x + dx, at.y + dy);
     if (!terrain.traversable(node, traversal)) continue;
     if (terrain.componentOf(node) !== terrain.componentOf(from)) continue;
-    if (blocked.has(node)) continue;
+    if (blocked.has(node) || !allowed(node)) continue;
     if (fields.keeperNear(node) !== undefined || nearHeld(terrain, node, taken)) continue;
     taken.add(node);
     return node;

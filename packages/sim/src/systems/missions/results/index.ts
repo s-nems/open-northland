@@ -47,6 +47,7 @@ import { editScriptedLandscape } from './landscape.js';
 import {
   dockScriptedVehicles,
   moveUnitsInArea,
+  sendScriptedAnimals,
   sendScriptedVehicles,
   stopPlayerHumans,
   teleportScriptedHumans,
@@ -305,6 +306,9 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
       return;
     case 'SendVehicle':
       sendScriptedVehicles(pass, result.vehicleId, result.point);
+      return;
+    case 'SendAnimals':
+      sendScriptedAnimals(pass, result);
       return;
     case 'DockVehicle':
       dockScriptedVehicles(pass, result.vehicleId, result.point);

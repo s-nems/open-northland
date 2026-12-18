@@ -640,6 +640,7 @@ export const rules = {
       answer: 'opcja',
       vehicleType: 'rodzaj wehikułu',
       vehicles: 'grupa wehikułów',
+      animals: 'grupa zwierząt',
       count: 'ile',
       hitpoints: 'punkty zdrowia',
       scalePct: 'rozmiar w procentach',
@@ -957,6 +958,7 @@ export const rules = {
         wholeMap: 'odkryj graczowi {seat} całą mapę',
       },
       revealAreaFor: 'pokaż graczowi {seat} obszar {area} na {seconds}',
+      sendAnimals: 'wyślij zwierzęta z grupy {animals} na obszar {area}; odtąd chodzą tylko po nim',
       endMap: 'zakończ mapę',
       setSignal: {
         on: 'nadaj sygnał {signal} dla komputera gracza {seat}',
@@ -1648,6 +1650,7 @@ export const rules = {
         teleportSeatFromArea: 'teleport przenieś',
         revealArea: 'odsłoń odkryj mgła zwiad',
         revealAreaFor: 'pokaż podgląd odsłoń odkryj mgła zwiad chwilowo chwila',
+        sendAnimals: 'zwierzę zwierzęta stado wyślij pastwisko wypas trzymaj smycz',
         winMatch: 'zwycięstwo wygrana wygrał koniec gry gra',
         loseMatch: 'porażka przegrana przegrał koniec gry gra',
         endMap: 'koniec wyjdź',

@@ -47,6 +47,8 @@ export const WildHabitat = defineComponent<{
   nextStayAt: number;
   /** The node a leader's graze leg aims at, until it decides again. */
   nextPoint?: NodeId | undefined;
+  /** A map script's bound on its roaming, in map points from its birth point, which then stays put. */
+  leash?: number | undefined;
 }>('WildHabitat', 'movement', { simOnly: true });
 
 /** An animal's nonzero `setanimal` flags word, kept whole and passed on to the young it bears. It

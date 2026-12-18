@@ -84,7 +84,7 @@ export const wildlifeSystem: System = (world, ctx) => {
 /**
  * Original behavior: a leader of a herd larger than one and under `maximumgroupsize` adds an adult on its
  * own map point, on the breeding ticks, unless its flags say it never breeds. The newcomer carries the
- * leader's flags and mission object id.
+ * leader's flags and mission object id, and a script's leash with the birth point it is measured from.
  *
  * Deviation: the newcomer joins the herd that bore it. The original leaves it leaderless, so a species
  * without `searchforleader` (bears) founds a one-animal herd that never fills its parents' herd, and a
@@ -112,6 +112,12 @@ function breed(
   stampAnimalFlags(world, e, world.tryGet(leader, AnimalFlags)?.bits ?? 0);
   stampMissionId(world, e, world.tryGet(leader, MissionObjectId)?.id);
   settleWildRange(world, ctx, e, new Set<NodeId>());
+  const { birth, leash } = world.get(leader, WildHabitat);
+  if (leash !== undefined) {
+    const habitat = world.mut(e, WildHabitat);
+    habitat.birth = birth;
+    habitat.leash = leash;
+  }
   world.add(e, HerdMember, { leader });
   roster.update();
 }

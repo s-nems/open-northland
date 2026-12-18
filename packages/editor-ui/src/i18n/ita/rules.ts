@@ -617,6 +617,7 @@ export const rules = {
       answer: 'opzione',
       vehicleType: 'tipo di veicolo',
       vehicles: 'gruppo di veicoli',
+      animals: 'gruppo di animali',
       count: 'quanti',
       hitpoints: 'punti di salute',
       scalePct: 'dimensione in percentuale',
@@ -938,6 +939,8 @@ export const rules = {
         wholeMap: 'rivela al giocatore {seat} tutta la mappa',
       },
       revealAreaFor: "mostra al giocatore {seat} l'area {area} per {seconds}",
+      sendAnimals:
+        "manda gli animali del gruppo {animals} nell'area {area}; da allora si muovono solo al suo interno",
       endMap: 'termina la mappa',
       setSignal: {
         on: 'invia il segnale {signal} al computer del giocatore {seat}',
@@ -1668,6 +1671,7 @@ export const rules = {
         teleportSeatFromArea: 'teletrasporto',
         revealArea: 'scopri svela esplora nebbia',
         revealAreaFor: 'mostra scopri svela esplora nebbia breve momento',
+        sendAnimals: 'animale animali branco manda pascolo pascolare tieni guinzaglio',
         winMatch: 'vittoria vince fine partita',
         loseMatch: 'sconfitta perde fine partita',
         endMap: 'fine esci',

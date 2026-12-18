@@ -440,6 +440,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
         "It strikes the nearest of the first kind it finds: soldiers and heroes, then angry animals, then other people, then a seat's animals while angry. It never attacks buildings or vehicles, nor a person with the trait hiddenFromAnimals or invulnerable. A young animal of an attacking species attacks nobody.",
         'Fields: seat "wild" for a wild animal (a seat owns a tame one, which does not keep the wild range); age "young" gives the young hit points; into names its animals group for rules; behavior: fixedPlace keeps its range where it is, staysClose narrows it, neverBreeds, takesNoDamage (hunters leave it).',
         'No field sets a count, a territory or hit points: write one line per animal, at the node its territory starts from.',
+        "sendAnimals walks the wild animals of a group into an area and keeps them there from then on: each grazes no farther from the area's centre than its range, and the range no longer drifts from buildings. A fight or a flight may carry one out, and it comes back after; the young born in the herd stay bound too, a later line moves them all again, and a tame animal is not reached.",
       ],
       terms: [
         'animal',
@@ -451,7 +452,9 @@ function concepts(checkSeconds: number): readonly Concept[] {
         'wild',
         'herd',
         'spawnAnimal',
+        'sendAnimals',
         'territory',
+        'pasture',
       ],
     },
     {

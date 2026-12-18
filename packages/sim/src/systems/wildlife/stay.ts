@@ -10,7 +10,9 @@ import { settlerMovementNode, settlerTraversal } from '../movement/traversal.js'
 import { herdParams, settlerIdentity } from '../readviews/index.js';
 import { hexNodeDistance } from '../spatial/metric.js';
 import { animalClipTicks, EAT_ATOMIC, idleClipTicks } from './clips.js';
+import { insideLeash, leashOf } from './leash.js';
 import {
+  birthRangeOf,
   goAwayPoint,
   grassNear,
   isGrass,
@@ -46,7 +48,8 @@ export interface StayPass extends WalkGround {
  * `maximumdistancetostaypoint` plus `maximumdistancetobirthpoint` from its birth point, walks back when
  * farther than `maximumdistancetostaypoint` from its stay point, and otherwise idles. A follower joins its
  * leader when farther than `maximumleaderdistance` from it or when the leader is on a graze leg, and
- * otherwise idles.
+ * otherwise idles. Under a script's leash the leash takes the place of both ranges, a follower outside it
+ * rejoins its leader too, and no walk the decision starts ends outside it.
  */
 export function stayDecision(world: World, pass: StayPass, e: Entity): void {
   const { ctx, terrain } = pass;
@@ -80,7 +83,8 @@ export function stayDecision(world: World, pass: StayPass, e: Entity): void {
   const habitat = world.get(e, WildHabitat);
   const stay = world.get(e, StayPoint).cell;
   const stayRange = stayRangeOf(world, e, herd.stayPointRange);
-  if (hexNodeDistance(terrain, here, habitat.birth) > stayRange + herd.birthPointRange) {
+  const birthRange = birthRangeOf(world, e, stayRange, herd.birthPointRange);
+  if (hexNodeDistance(terrain, here, habitat.birth) > stayRange + birthRange) {
     world.mut(e, WildHabitat).food = 0;
     goToNextPoint(world, pass, e, here, traversal);
   } else if (habitat.food < 1) {
@@ -132,8 +136,9 @@ function eat(
   traversal: Traversal,
 ): void {
   const { ctx, terrain } = pass;
-  if (!isGrass(terrain, here)) {
-    const grass = grassNear(pass, here, range, traversal);
+  const leash = leashOf(world, e);
+  if (!isGrass(terrain, here) || !insideLeash(terrain, leash, here)) {
+    const grass = grassNear(pass, here, range, traversal, leash);
     if (grass !== null) walkTo(world, pass, e, here, grass);
     else if (leader === e) goToNextPoint(world, pass, e, here, traversal);
     else idle(world, pass, e);
@@ -165,7 +170,12 @@ function followerStays(
   const { terrain } = pass;
   const leaderNode = settlerMovementNode(world, terrain, leader);
   const leg = isTravelling(world, leader) ? world.tryGet(leader, WildHabitat)?.nextPoint : undefined;
-  if (leg === undefined && hexNodeDistance(terrain, here, leaderNode) <= range) {
+  const leash = leashOf(world, e);
+  if (
+    leg === undefined &&
+    hexNodeDistance(terrain, here, leaderNode) <= range &&
+    insideLeash(terrain, leash, here)
+  ) {
     idleOrGoAway(world, pass, e, here, traversal);
     return;
   }
@@ -174,13 +184,20 @@ function followerStays(
     leaveHerd(world, pass, e, here, maxGroupSize);
     return;
   }
-  walkTo(
-    world,
-    pass,
-    e,
+  const spot = followSpot(
+    terrain,
+    pass.fields,
+    pass.taken,
+    pass.blocked,
     here,
-    followSpot(terrain, pass.fields, pass.taken, pass.blocked, here, centre, range, traversal),
+    centre,
+    range,
+    traversal,
+    (node) => insideLeash(terrain, leash, node),
   );
+  // A leash too tight for the herd leaves the ones it has no room for standing.
+  if (insideLeash(terrain, leash, spot)) walkTo(world, pass, e, here, spot);
+  else idle(world, pass, e);
 }
 
 /**
@@ -195,7 +212,8 @@ function leaveHerd(world: World, pass: StayPass, e: Entity, here: NodeId, maxGro
 }
 
 function goToNextPoint(world: World, pass: StayPass, e: Entity, here: NodeId, traversal: Traversal): void {
-  const target = nextGrazePoint(pass, pass.ctx.rng, world.get(e, WildHabitat).workCenter, here, traversal);
+  const { workCenter } = world.get(e, WildHabitat);
+  const target = nextGrazePoint(pass, pass.ctx.rng, workCenter, here, traversal, leashOf(world, e));
   if (target === null || target === here) {
     idle(world, pass, e);
     return;
@@ -205,7 +223,10 @@ function goToNextPoint(world: World, pass: StayPass, e: Entity, here: NodeId, tr
 }
 
 function idleOrGoAway(world: World, pass: StayPass, e: Entity, here: NodeId, traversal: Traversal): void {
-  const spot = pass.ctx.rng.int(GO_AWAY_ODDS) === 0 ? goAwayPoint(pass, pass.ctx.rng, here, traversal) : null;
+  const spot =
+    pass.ctx.rng.int(GO_AWAY_ODDS) === 0
+      ? goAwayPoint(pass, pass.ctx.rng, here, traversal, leashOf(world, e))
+      : null;
   if (spot !== null) walkTo(world, pass, e, here, spot);
   else idle(world, pass, e);
 }

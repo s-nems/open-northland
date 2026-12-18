@@ -7,9 +7,10 @@ import { sendUnit } from '../../orders/movement.js';
 import { teleportCrowd } from '../../orders/teleport.js';
 import { dockVehicle } from '../../vehicles/dock.js';
 import { moveVehicle } from '../../vehicles/movement.js';
+import { leashAnimal } from '../../wildlife/leash.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
-import { missionHumans, missionVehicles, ownedBy, withinRange } from '../targets.js';
+import { missionAnimals, missionHumans, missionVehicles, ownedBy, withinRange } from '../targets.js';
 import { teleportVehiclesInArea } from './vehicles.js';
 
 /** Whether the map has ground at `point`. A teleport writes a position outright, so a line naming a
@@ -25,6 +26,18 @@ export function sendScriptedVehicles(pass: MissionPass, id: number, point: HalfC
   const { world, ctx } = pass;
   for (const vehicle of missionVehicles(world, id)) {
     moveVehicle(world, ctx, { kind: 'moveVehicle', vehicle, x: point.hx, y: point.hy });
+  }
+}
+
+/** Send every wild animal with the id into the line's circle and keep it there, as {@link leashAnimal} does. */
+export function sendScriptedAnimals(
+  pass: MissionPass,
+  op: Extract<MissionResultOp, { opcode: 'SendAnimals' }>,
+): void {
+  const terrain = pass.ctx.terrain;
+  if (terrain === undefined) return;
+  for (const e of missionAnimals(pass.world, op.objectId)) {
+    leashAnimal(pass.world, pass.ctx, terrain, e, op.point, op.range);
   }
 }
 

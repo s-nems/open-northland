@@ -30,10 +30,10 @@ format" apply. Version 2 adds `showPage`'s `seat`, a rule's `objectiveSeat`, `sh
 counter's `values` and `option`, numbers read from the map ("Numbers read from the map"), places that
 move ("Places that move"), films and subtitles ("Assets") with the page's `film` block, the
 `playVideo`, `removeObjectType`, `runRuleActions`, `revealAreaFor`, `healPeopleInAreaBy`, `healPeople`,
-`damagePeople`, `setPeopleBehaviorInArea`, `fixCamera` and `unfixCamera` lines, rules for each seat
-with what each seat has one of ("Rules for each seat"), the counting info lines' `countedSeat`,
-buttons ("Buttons") and questions ("Questions"); its step changes the headers alone. The editor
-writes exactly what the game reads.
+`damagePeople`, `setPeopleBehaviorInArea`, `fixCamera`, `unfixCamera` and `sendAnimals` lines, rules
+for each seat with what each seat has one of ("Rules for each seat"), the counting info lines'
+`countedSeat`, buttons ("Buttons") and questions ("Questions"); its step changes the headers alone. The
+editor writes exactly what the game reads.
 
 ## A minimal map
 
@@ -780,7 +780,8 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   `replacePeopleWeapon`, `setSeatLootless`, `setDarkness`, `applyEffectInArea`, `applyEffectToPeople`,
   `setPeopleFrostBlows`, `playVideo`, `removeObjectType`, `revealAreaFor`, `fixCamera`, `unfixCamera`,
   `buttonPressed`, `showButton`, `hideButton`, `lockButton`, `unlockButton`, `questionAnswered`,
-  `askQuestion` and `closeQuestion` stands for an original goal or result (`groupPeopleInArea` for two).
+  `askQuestion`, `closeQuestion` and `sendAnimals` stands for an original goal or result
+  (`groupPeopleInArea` for two).
   `CloseMap` has no kind (`RESULTS_NOT_RUN`).
 - A condition of any kind may carry `not: true` after its kind (`CONDITION_MODIFIERS`, `contract.json`
   `lines.conditionModifiers`): it holds where its kind's answer fails ("Rule semantics" 18). Lowering
@@ -918,6 +919,7 @@ Fields with a meaning their name does not give:
 | `damagePeopleInArea`, `damagePeople`, `healPeopleInAreaBy`, `healPeople`, `repairBuildings` | `amount`, `unit` | hit points taken or given, in points or percent |
 | `healPeopleInAreaBy`, `healPeople` | `beyondFull` | whether the heal goes past full hit points ("Rule semantics" 24) |
 | `setPeopleBehaviorInArea` | `seconds` | how long the behaviour holds; absent or 0 for good ("Rule semantics" 37) |
+| `sendAnimals` | `area` | where the animals go, its centre, and how far they roam from it, its range ("Rule semantics" 41) |
 | `setBuildingHitpoints`, `setVehicleHitpoints` | `value`, `unit` | hit points each member is set to, in points or percent of full |
 | `groupHealthAtMost` | `healthPct` | the share of full hit points the group's weakest living member is at most |
 | `equipPeople` | `sharePct` | the chance each member who could take the good gets it ("Rule semantics" 30) |
@@ -1192,6 +1194,13 @@ MISSIONS.md's goal and result tables give.
     each seat's own. `unfixCamera` for one seat frees it from a hold of every seat too; a seat's own hold
     that runs out leaves it to the hold of every seat. A viewer of no seat keeps the hold of every seat.
     A save keeps the holds and the time left.
+41. **`sendAnimals`** binds each living wild animal of its group to its area from the line on: the
+    herd walks into the area at once, unless a fight or a flight holds an animal, and from then on no
+    walk its grazing starts ends farther from the area's centre than its range, however far its species
+    roams; nor does the area drift away from buildings as a wild range does. A fight or a flight may
+    carry an animal out, and it walks back after. A young one born in the herd is bound as its leader
+    is, and a later `sendAnimals` binds the group anew. A tame animal is not reached. A range too small
+    for the herd leaves the members it has no room for standing at its edge. A save keeps the binding.
 
 ### Computer seats
 

@@ -21,6 +21,7 @@ import { type HalfCellNode, hexDistance, nodeOfPosition } from '../../../../src/
 import { REGENERATION_HITPOINTS_PER_TICK } from '../../../../src/systems/index.js';
 import { type MissionResultOp, SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
 import { placing } from '../../../fixtures/buildings.js';
+import { STAG, wildContent } from '../../../fixtures/wildlife.js';
 import {
   firingMission,
   firingSim,
@@ -353,6 +354,45 @@ describe('SendHuman', () => {
     const before = hexDistance(nodeOf(sim, walker), FAR);
     sim.run(120);
     expect(hexDistance(nodeOf(sim, walker), FAR)).toBeLessThan(before);
+  });
+});
+
+describe('SendAnimals', () => {
+  /** Farther from the herd's birth point than the fixture STAG roams, its stay and birth ranges together. */
+  const PASTURE = { hx: POINT.hx + 18, hy: POINT.hy + 14 };
+  const LEASH = 3;
+  const HERD = 4;
+  /** Long enough for the herd to walk to the pasture. */
+  const SENT_TICKS = 1500;
+  /** Long enough for the leader to run through its food and graze on several times. */
+  const GRAZING_TICKS = 6000;
+  const SAMPLE_TICKS = 25;
+
+  it('walks a wild herd into its circle and keeps every member there as it grazes on', () => {
+    const sim = scriptedSim(
+      [firingMission([{ opcode: 'SendAnimals', objectId: GROUP, point: PASTURE, range: LEASH }])],
+      wildContent(),
+    );
+    sim.enqueueSetup({
+      kind: 'spawnAnimalHerd',
+      tribe: STAG,
+      x: POINT.hx,
+      y: POINT.hy,
+      count: HERD,
+      missionId: GROUP,
+    });
+    runLoadPass(sim);
+    const herd = [...sim.world.query(MissionObjectId)].filter(
+      (e) => sim.world.get(e, MissionObjectId).id === GROUP,
+    );
+    expect(herd).toHaveLength(HERD);
+    sim.run(SENT_TICKS);
+    let farthest = 0;
+    for (let t = 0; t < GRAZING_TICKS; t += SAMPLE_TICKS) {
+      for (const e of herd) farthest = Math.max(farthest, hexDistance(nodeOf(sim, e), PASTURE));
+      sim.run(SAMPLE_TICKS);
+    }
+    expect(farthest).toBeLessThanOrEqual(LEASH);
   });
 });
 

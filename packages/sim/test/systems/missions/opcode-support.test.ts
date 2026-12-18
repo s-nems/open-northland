@@ -281,6 +281,7 @@ const RESULT_SAMPLES: { [K in SupportedResult]: Extract<MissionResultOp, { opcod
   ExploreAreaFor: { opcode: 'ExploreAreaFor', player: 0, point: POINT, range: 2, seconds: 5 },
   FixCameraPosition: { opcode: 'FixCameraPosition', player: 0, point: POINT, seconds: 5 },
   UnfixCameraPosition: { opcode: 'UnfixCameraPosition', player: 0 },
+  SendAnimals: { opcode: 'SendAnimals', objectId: 7, point: POINT, range: 3 },
   DamageHumansInArea: { opcode: 'DamageHumansInArea', player: 0, point: POINT, range: 2, amount: 10 },
   HealHumansInAreaBy: {
     opcode: 'HealHumansInAreaBy',

@@ -610,6 +610,7 @@ export const rules = {
       answer: 'option',
       vehicleType: 'vehicle kind',
       vehicles: 'vehicle group',
+      animals: 'animal group',
       count: 'how many',
       hitpoints: 'hit points',
       scalePct: 'size in percent',
@@ -918,6 +919,8 @@ export const rules = {
         wholeMap: 'reveal the whole map to player {seat}',
       },
       revealAreaFor: 'show area {area} to player {seat} for {seconds}',
+      sendAnimals:
+        'send the animals of group {animals} into area {area}; from then on they roam only within it',
       endMap: 'end the map',
       setSignal: {
         on: 'send signal {signal} to the computer of player {seat}',
@@ -1641,6 +1644,7 @@ export const rules = {
         teleportSeatFromArea: 'teleport',
         revealArea: 'uncover reveal map fog',
         revealAreaFor: 'show glimpse peek scout reveal fog briefly moment',
+        sendAnimals: 'animal animals herd send pasture graze keep leash roam',
         winMatch: 'victory win won end game',
         loseMatch: 'defeat lose lost end game',
         endMap: 'end quit',

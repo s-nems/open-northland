@@ -6353,6 +6353,28 @@
           ]
         },
         {
+          "id": "r244",
+          "label": "sendAnimals",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "sendAnimals",
+              "animals": "ga4",
+              "area": "a1"
+            },
+            {
+              "kind": "sendAnimals",
+              "animals": "untaggedAnimals",
+              "area": "a1"
+            }
+          ]
+        },
+        {
           "id": "r166",
           "label": "playSound every sound",
           "require": "all",
@@ -8674,6 +8696,10 @@
               "question": "q1",
               "answer": 2,
               "seat": 0
+            },
+            {
+              "kind": "always",
+              "not": true
             },
             {
               "kind": "always",

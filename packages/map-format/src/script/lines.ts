@@ -936,6 +936,8 @@ const OWN_RESULT_FIELDS = {
     { field: 'seconds', value: 'seconds', into: 'seconds' },
   ],
   UnfixCameraPosition: [OWN_EVERY_SEAT],
+  /** The area's centre is where the animals go, its range how far they roam from it. */
+  SendAnimals: [{ field: 'animals', value: 'animals', into: 'objectId' }, OWN_AREA],
 } as const satisfies Readonly<
   Record<Exclude<MissionResultName, NameOf<typeof MISSION_RESULTS>>, readonly OwnField[]>
 >;

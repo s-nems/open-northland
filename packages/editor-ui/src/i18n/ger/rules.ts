@@ -612,6 +612,7 @@ export const rules = {
       answer: 'Option',
       vehicleType: 'Fahrzeugart',
       vehicles: 'Fahrzeuggruppe',
+      animals: 'Tiergruppe',
       count: 'wie viele',
       hitpoints: 'Lebenspunkte',
       scalePct: 'Größe in Prozent',
@@ -931,6 +932,8 @@ export const rules = {
         wholeMap: 'decke die ganze Karte für Spieler {seat} auf',
       },
       revealAreaFor: 'zeige Spieler {seat} das Gebiet {area} für {seconds}',
+      sendAnimals:
+        'schicke die Tiere der Gruppe {animals} in das Gebiet {area}; von da an streifen sie nur darin umher',
       endMap: 'beende die Karte',
       setSignal: {
         on: 'sende Signal {signal} an den Computer von Spieler {seat}',
@@ -1652,6 +1655,7 @@ export const rules = {
         teleportSeatFromArea: 'teleportieren Teleport',
         revealArea: 'enthüllen aufdecken erkunden Karte Nebel',
         revealAreaFor: 'zeigen enthüllen aufdecken erkunden Nebel kurz Moment',
+        sendAnimals: 'Tier Tiere Herde schicken Weide grasen halten Leine',
         winMatch: 'Sieg gewonnen gewinnt Ende Spiel',
         loseMatch: 'Niederlage verloren verliert Ende Spiel',
         endMap: 'Ende beenden',

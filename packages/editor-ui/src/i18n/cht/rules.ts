@@ -547,6 +547,7 @@ export const rules = {
       answer: '選項',
       vehicleType: '載具類型',
       vehicles: '載具群組',
+      animals: '動物群組',
       count: '數量',
       hitpoints: '生命值',
       scalePct: '大小百分比',
@@ -775,6 +776,7 @@ export const rules = {
         wholeMap: '為玩家 {seat} 探明整張地圖',
       },
       revealAreaFor: '向玩家 {seat} 顯示區域 {area}，持續 {seconds}',
+      sendAnimals: '把群組 {animals} 的動物趕到區域 {area}，此後牠們只在區域內活動',
       endMap: '結束本地圖',
       setSignal: {
         on: '向玩家 {seat} 的電腦發出訊號 {signal}',
@@ -1416,6 +1418,7 @@ export const rules = {
         teleportSeatFromArea: '傳送 瞬移',
         revealArea: '揭開 迷霧 探明 視野',
         revealAreaFor: '顯示 揭開 迷霧 視野 偵察 暫時',
+        sendAnimals: '動物 獸群 派遣 牧場 放牧 圈養 範圍',
         winMatch: '勝利 贏 結束 遊戲',
         loseMatch: '失敗 輸 戰敗 結束 遊戲',
         endMap: '結束 退出',

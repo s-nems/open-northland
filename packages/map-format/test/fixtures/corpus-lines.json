@@ -178,7 +178,8 @@
     {"id":"r242","label":"questionAnswered","require":"all","conditions":[{"kind":"questionAnswered","question":"q1","answer":2,"seat":0}],"actions":[]},
     {"id":"r243","label":"askQuestion","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"askQuestion","question":"q1","seat":0},{"kind":"askQuestion","question":"q2","seat":"every"},{"kind":"closeQuestion","question":"q1","seat":0},{"kind":"closeQuestion","question":"q2","seat":"every"},{"kind":"unlockButton","button":"bt1","seat":0},{"kind":"unlockButton","button":"bt2","seat":"every"}]},
     {"id":"r234","label":"fixCamera","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"fixCamera","seat":0,"point":"p1","seconds":5},{"kind":"fixCamera","seat":"every","point":"p2","seconds":0}]},
-    {"id":"r235","label":"unfixCamera","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"unfixCamera","seat":0},{"kind":"unfixCamera","seat":"every"}]}
+    {"id":"r235","label":"unfixCamera","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"unfixCamera","seat":0},{"kind":"unfixCamera","seat":"every"}]},
+    {"id":"r244","label":"sendAnimals","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"sendAnimals","animals":"ga4","area":"a1"},{"kind":"sendAnimals","animals":"untaggedAnimals","area":"a1"}]}
   ],
   "unfilled": {
     "conditions": [
@@ -374,7 +375,8 @@
       {"kind":"closeQuestion","question":null,"seat":null},
       {"kind":"unlockButton","button":null,"seat":null},
       {"kind":"fixCamera","seat":null,"point":null,"seconds":null},
-      {"kind":"unfixCamera","seat":null}
+      {"kind":"unfixCamera","seat":null},
+      {"kind":"sendAnimals","animals":null,"area":null}
     ]
   }
 }

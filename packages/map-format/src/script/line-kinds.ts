@@ -180,6 +180,7 @@ export const ACTION_KINDS = {
   '1 Open/0 CloseWallGate': 'setGateOpen',
   ExploreArea: 'revealArea',
   ExploreAreaFor: 'revealAreaFor',
+  SendAnimals: 'sendAnimals',
   SetVertexColor: 'tintArea',
   SetVertexColorOnLand: 'tintArea',
   SetWeather: 'setWeather',

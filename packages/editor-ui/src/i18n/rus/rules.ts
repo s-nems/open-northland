@@ -643,6 +643,7 @@ export const rules = {
       answer: 'вариант',
       vehicleType: 'вид машины',
       vehicles: 'группа машин',
+      animals: 'группа животных',
       count: 'сколько',
       hitpoints: 'очки здоровья',
       scalePct: 'размер в процентах',
@@ -976,6 +977,8 @@ export const rules = {
         wholeMap: 'открой игроку {seat} всю карту',
       },
       revealAreaFor: 'покажи игроку {seat} область {area} на {seconds}',
+      sendAnimals:
+        'отправь животных группы {animals} в область {area}; с этого момента они бродят только внутри неё',
       endMap: 'заверши карту',
       setSignal: {
         on: 'подай сигнал {signal} компьютеру игрока {seat}',
@@ -1697,6 +1700,7 @@ export const rules = {
         teleportSeatFromArea: 'телепорт переместить',
         revealArea: 'открой открыть раскрыть разведать туман',
         revealAreaFor: 'покажи показать открыть разведать туман ненадолго миг',
+        sendAnimals: 'животное животные стадо отправь пастбище пасти держать привязать',
         winMatch: 'победа выигрыш выиграл конец игры',
         loseMatch: 'поражение проигрыш проиграл конец игры',
         endMap: 'конец выйти',

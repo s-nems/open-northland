@@ -546,6 +546,7 @@ export const rules = {
       answer: '选项',
       vehicleType: '载具类型',
       vehicles: '载具群组',
+      animals: '动物群组',
       count: '数量',
       hitpoints: '生命值',
       scalePct: '大小百分比',
@@ -774,6 +775,7 @@ export const rules = {
         wholeMap: '为玩家 {seat} 探明整张地图',
       },
       revealAreaFor: '向玩家 {seat} 显示区域 {area}，持续 {seconds}',
+      sendAnimals: '把群组 {animals} 的动物赶到区域 {area}，此后它们只在区域内活动',
       endMap: '结束本地图',
       setSignal: {
         on: '向玩家 {seat} 的电脑发出信号 {signal}',
@@ -1415,6 +1417,7 @@ export const rules = {
         teleportSeatFromArea: '传送 瞬移',
         revealArea: '揭开 迷雾 探明 视野',
         revealAreaFor: '显示 揭开 迷雾 视野 侦察 暂时',
+        sendAnimals: '动物 兽群 派遣 牧场 放牧 圈养 范围',
         winMatch: '胜利 赢 结束 游戏',
         loseMatch: '失败 输 战败 结束 游戏',
         endMap: '结束 退出',
