@@ -85,8 +85,8 @@ it('inherits civilian hit timing only for trades, with explicit job clips taking
       ],
     }),
   );
-  expect(attackClipTiming(content, playedIdentity(1, 70))).toEqual({ length: 16, shotAt: 7 });
-  expect(attackClipTiming(content, playedIdentity(1, 80))).toEqual({ length: 25, shotAt: 12 });
-  expect(attackClipTiming(content, playedIdentity(1, 31))).toEqual({ length: 4, shotAt: 4 });
-  expect(attackClipTiming(content, playedIdentity(2, 70))).toEqual({ length: 4, shotAt: 4 });
+  expect(attackClipTiming(content, playedIdentity(1, 70))).toEqual({ length: 16, shotAt: 7, blows: 1 });
+  expect(attackClipTiming(content, playedIdentity(1, 80))).toEqual({ length: 25, shotAt: 12, blows: 1 });
+  expect(attackClipTiming(content, playedIdentity(1, 31))).toEqual({ length: 4, shotAt: 4, blows: 1 });
+  expect(attackClipTiming(content, playedIdentity(2, 70))).toEqual({ length: 4, shotAt: 4, blows: 1 });
 });
