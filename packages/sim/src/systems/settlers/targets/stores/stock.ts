@@ -2,11 +2,13 @@ import {
   anyStorageMinimum,
   Building,
   GroundDrop,
+  isMachinePlayer,
   keepsStorageMinimums,
   ownerOf,
   Palisade,
   Position,
   Stockpile,
+  sameSideAs,
   UnderConstruction,
   usableStoreFor,
 } from '../../../../components/index.js';
@@ -62,7 +64,7 @@ export function nearestStoreFor(
   rank: RankFrom,
   goodType: number,
   /** The hauler's owning player. Of another player's stores it delivers only into a storehouse opened
-   *  to it. */
+   *  to it, and a computer seat's hauler into none. */
   owner: number | undefined,
   /** Skip every store whose building type produces `goodType`, the haul-out mode: a carrier clearing a
    *  producer's output must deliver to storage, or two producers of the same good ping-pong it between
@@ -73,10 +75,15 @@ export function nearestStoreFor(
   /** The hauler's failed-goal veto. */
   avoid?: (cell: NodeId) => boolean,
 ): Entity | null {
+  // A computer seat plans from the stock of its own houses alone, so its people fetch from a storehouse
+  // an ally opened to it but never carry their goods into it, where they would be the ally's.
+  const onSide =
+    owner !== undefined && isMachinePlayer(world, owner)
+      ? sameSideAs(world, owner)
+      : usableStoreFor(world, owner);
   return (
-    bands
-      .sinksFor(goodType, excludeProducers)
-      .nearest(here, rank, ACCEPT_ALL, gate, avoid, usableStoreFor(world, owner))?.entity ?? null
+    bands.sinksFor(goodType, excludeProducers).nearest(here, rank, ACCEPT_ALL, gate, avoid, onSide)?.entity ??
+    null
   );
 }
 

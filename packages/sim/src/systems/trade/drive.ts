@@ -6,6 +6,7 @@ import {
   ownerOf,
   Position,
   Rider,
+  removeTradeStop,
   Settler,
   Stockpile,
   sameSideAs,
@@ -47,13 +48,19 @@ import { isUnreachableGoal, unreachableGoals } from '../settlers/unreachable-goa
 import { navigationLimitFor, rankFromNode } from '../signposts/index.js';
 import { settlementReachAt } from '../signposts/settlement-reach.js';
 import type { RankFrom } from '../spatial/walk-rank.js';
-import { keepsOwnStock, lowestStockedGood, mayFetchGoodFrom, type SupplyTally } from '../stores/index.js';
+import {
+  isShareableStoreType,
+  keepsOwnStock,
+  lowestStockedGood,
+  mayFetchGoodFrom,
+  type SupplyTally,
+} from '../stores/index.js';
 import {
   carriesBetweenCartAndDoor,
   haulingCartLiftTicks,
   parkHaulingCart,
 } from '../vehicles/hauling-cart.js';
-import { activeAgreement } from './agreements.js';
+import { activeAgreement, agreementsAt } from './agreements.js';
 import { planCrossing, planShipOrder, seaLegOf, takeStopAtHand } from './ferry.js';
 import { sameFoodClass } from './goods.js';
 import { cartStands, NO_HELPERS, TRADE_CART_HOUSE_DISTANCE, type TraderHold, traderHoldOf } from './hold.js';
@@ -116,7 +123,7 @@ export function planTrader(plan: PlannerContext): boolean {
   const { world, ctx, entity: e } = plan;
   if (!isTraderJob(ctx.content, plan.jobType) || world.has(e, Rider)) return false;
   if (planShipOrder(plan, waitWithLoad)) return true;
-  if (!world.has(e, TradeRoute) || !routeStandsFinished(world, e)) return false;
+  if (!world.has(e, TradeRoute) || !routeStandsFinished(world, ctx, e)) return false;
   if (world.get(e, TradeRoute).current < 0) world.mut(e, TradeRoute).current = 0;
   takeStopAtHand(plan);
   const current = world.get(e, TradeRoute);
@@ -379,10 +386,26 @@ function walkTo(plan: PlannerContext, house: Entity, start: () => void): void {
   atOrWalk(world, e, here, interactionCell(world, ctx, terrain, house, here), start);
 }
 
-/** Drop the stops whose house fell; reports whether a full route of finished houses is left to work. A
+/** Drop the stops at another player's storehouse that trades on nothing: one its owner closed to the
+ *  trader's player again. Left on the route it would hold the trader waiting for an agreement no one
+ *  offers. */
+function dropClosedTradeStops(world: World, ctx: ContentContext, e: Entity): void {
+  const closed = world
+    .get(e, TradeRoute)
+    .stops.filter(
+      (stop) =>
+        isForeignHouse(world, e, stop.house) &&
+        isShareableStoreType(ctx, world.get(stop.house, Building).buildingType) &&
+        agreementsAt(world, stop.house).length === 0,
+    );
+  for (const stop of closed) removeTradeStop(world, e, stop.house);
+}
+
+/** Drop the stops whose house fell and the ones closed to the trader; reports whether a full route of finished houses is left to work. A
  *  house being upgraded holds the trader until it stands finished again. */
-export function routeStandsFinished(world: World, e: Entity): boolean {
+export function routeStandsFinished(world: World, ctx: ContentContext, e: Entity): boolean {
   dropFallenTradeStops(world, e);
+  dropClosedTradeStops(world, ctx, e);
   const { stops } = world.get(e, TradeRoute);
   return (
     stops.length === TRADE_ROUTE_HOUSES &&

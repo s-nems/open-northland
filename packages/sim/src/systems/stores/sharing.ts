@@ -3,11 +3,13 @@ import {
   alliedPlayers,
   Building,
   isValidPlayer,
+  MAX_PLAYERS,
   ownerOf,
   playerBit,
   StoreSharing,
   storeSharedWith,
   UnderConstruction,
+  Upgrading,
 } from '../../components/index.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
@@ -39,9 +41,15 @@ export function canShareStoreWith(
 ): boolean {
   if (!world.isAlive(store) || ownerOf(world, store) !== owner) return false;
   const building = world.tryGet(store, Building);
-  if (building === undefined || world.has(store, UnderConstruction)) return false;
+  if (building === undefined || !standsFinished(world, store)) return false;
   if (!isShareableStoreType(ctx, building.buildingType)) return false;
   return sharingPartners(world, owner, other);
+}
+
+/** Whether `store` is neither a site nor being raised a level: an upgrade puts its shelves away, and
+ *  its panel shows no storage to close the sharing from. */
+function standsFinished(world: World, store: Entity): boolean {
+  return !world.has(store, UnderConstruction) && !world.has(store, Upgrading);
 }
 
 function sharingPartners(world: World, owner: number, other: number): boolean {
@@ -77,9 +85,10 @@ function writeSharing(world: World, store: Entity, owner: number, players: numbe
 
 /**
  * Close every shared storehouse to the players it may no longer be open to: an ally whose friendship
- * ended either way, and everyone once the store changed hands. Sharing never comes back by itself, so a
- * renewed alliance shares nothing until the owner opens the store again. Costs one pass over the shared
- * storehouses.
+ * ended either way, and everyone once the store changed hands or its upgrade began. Sharing never comes
+ * back by itself, so a renewed alliance shares nothing until the owner opens the store again. An errand
+ * already walking to the store ends as it set out: closing turns away the plans made after it. Costs one
+ * pass over the shared storehouses.
  */
 export function storeSharingSystem(world: World, ctx: SystemContext): void {
   const closing: Entity[] = [];
@@ -93,7 +102,7 @@ export function storeSharingSystem(world: World, ctx: SystemContext): void {
     const { by, players } = world.get(store, StoreSharing);
     const kept = keptPlayers(world, store);
     writeSharing(world, store, by, kept);
-    for (let other = 0; (players & ~kept) >> other !== 0; other++) {
+    for (let other = 0; other < MAX_PLAYERS; other++) {
       if ((players & ~kept & playerBit(other)) === 0) continue;
       ctx.events.emit({ kind: 'storeSharingChanged', entity: store, owner: by, other, shared: false });
     }
@@ -103,9 +112,9 @@ export function storeSharingSystem(world: World, ctx: SystemContext): void {
 /** The players of `store`'s sharing mask it may stay open to. */
 function keptPlayers(world: World, store: Entity): number {
   const { by, players } = world.get(store, StoreSharing);
-  if (ownerOf(world, store) !== by) return 0;
+  if (ownerOf(world, store) !== by || !standsFinished(world, store)) return 0;
   let kept = 0;
-  for (let other = 0; players >> other !== 0; other++) {
+  for (let other = 0; other < MAX_PLAYERS; other++) {
     if ((players & playerBit(other)) !== 0 && sharingPartners(world, by, other)) kept |= playerBit(other);
   }
   return kept;

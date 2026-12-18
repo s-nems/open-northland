@@ -73,7 +73,7 @@ export function planShipHelper(
 function helperShift(plan: PlannerContext, trader: Entity, ship: Entity): HelperShift | null {
   const { world, ctx, terrain, here } = plan;
   if (world.has(trader, Rider) || !world.has(trader, TradeRoute)) return null;
-  if (!routeStandsFinished(world, trader) || !routeCrossesSea(world, ctx, terrain, trader)) return null;
+  if (!routeStandsFinished(world, ctx, trader) || !routeCrossesSea(world, ctx, terrain, trader)) return null;
   const route = world.get(trader, TradeRoute);
   const stop = route.stops[route.current];
   const other = route.stops[1 - route.current];

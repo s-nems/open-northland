@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { Carrying, Owner, Stockpile, storeSharedWith } from '../../../src/components/index.js';
+import {
+  AiControl,
+  Carrying,
+  COMPUTER_MODULE_IDS,
+  computerModuleEnables,
+  Owner,
+  Stockpile,
+  storeSharedWith,
+  Upgrading,
+} from '../../../src/components/index.js';
 import type { SimEvent } from '../../../src/core/events.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { playerCommand, Simulation } from '../../../src/index.js';
@@ -91,6 +100,27 @@ describe('store sharing', () => {
     expect(waterIn(sim, storehouse)).toBe(1);
   });
 
+  it("takes no load of a computer ally, which plans from its own houses' stock alone", () => {
+    const sim = world();
+    sim.world.add(sim.world.create(), AiControl, {
+      player: ALLY,
+      modules: computerModuleEnables(Object.fromEntries(COMPUTER_MODULE_IDS.map((id) => [id, false]))),
+      computerEnabled: true,
+      mapAiEnabled: false,
+      difficulty: 'hard',
+    });
+    const storehouse = owned(sim, buildingAt(sim, WAREHOUSE, 6, 0), LENDER);
+    befriend(sim, LENDER, ALLY);
+    share(sim, storehouse, ALLY);
+    const carrier = owned(sim, settlerAt(sim, 0, 0, CARRIER), ALLY);
+    sim.world.add(carrier, Carrying, { goodType: WATER, amount: 1 });
+
+    sim.run(FETCH_TICKS);
+
+    expect(storeSharedWith(sim.world, storehouse)).toBe(ALLY_BIT);
+    expect(waterIn(sim, storehouse)).toBe(0);
+  });
+
   it('opens only a storehouse of the seat, to a player it holds friend with both ways', () => {
     const sim = world();
     const storehouse = owned(sim, buildingAt(sim, WAREHOUSE, 2, 0), LENDER);
@@ -124,5 +154,18 @@ describe('store sharing', () => {
 
     befriend(sim, LENDER, ALLY);
     expect(storeSharedWith(sim.world, storehouse)).toBe(0);
+  });
+
+  it('closes the storehouse when its upgrade begins, and opens none being upgraded', () => {
+    const sim = world();
+    const storehouse = owned(sim, buildingAt(sim, WAREHOUSE, 2, 0), LENDER);
+    befriend(sim, LENDER, ALLY);
+    share(sim, storehouse, ALLY);
+
+    sim.world.add(storehouse, Upgrading, { target: WAREHOUSE, savedStock: new Map(), seeded: new Map() });
+    sim.step();
+    expect(storeSharedWith(sim.world, storehouse)).toBe(0);
+
+    expect(share(sim, storehouse, ALLY)).toEqual([]);
   });
 });

@@ -290,6 +290,17 @@ export function createMessageFeed(initial: MessageFeedState = defaultMessageFeed
     },
     add: (pending, tick, compose, stackStages = false): MessageAddOutcome => {
       if (tick <= SETUP_TICKS_MUTED) return 'muted';
+      const sharing = pending.sharing;
+      if (sharing !== undefined) {
+        // A storehouse opened and closed again for one player: the newer word takes the older one's
+        // place, shown or dismissed, so opening it once more is news.
+        const stands = (m: UserMessage): boolean =>
+          m.sharing?.other !== sharing.other ||
+          m.sharing.change === sharing.change ||
+          !sameSubject(m, pending);
+        live.prune(stands);
+        history.prune(stands);
+      }
       if (history.matches(pending)) return 'duplicate';
       const stage = stackStages ? undefined : hungerStageOf(pending.type);
       if (stage !== undefined && heavierStageHeld(pending, stage)) return 'superseded';

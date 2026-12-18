@@ -549,7 +549,7 @@ export const ECONOMY: ArticleGroup = {
           h: 'Mit Verbündeten teilen',
         },
         {
-          p: 'Im Fenster eines Lagers kannst du es für einen Spieler öffnen, mit dem ihr gegenseitig freundlich seid: [[article:diplomacy|Diplomatie]]. Seine Leute holen dann Waren daraus und bringen Waren hinein wie in ein eigenes Lager, und sein Händler kann es wie ein eigenes auf eine Route setzen. Die Waren bleiben deine, dein Minimum und die Kapazität des Lagers gelten weiter. Das Teilen endet, sobald einer von euch nicht mehr freundlich ist, und kehrt nicht von selbst zurück. Das Hauptquartier lässt sich nicht teilen.',
+          p: 'Im Fenster eines Lagers kannst du es für einen Spieler öffnen, mit dem ihr gegenseitig freundlich seid: [[article:diplomacy|Diplomatie]]. Seine Leute holen dann Waren daraus und bringen Waren hinein wie in ein eigenes Lager, und sein Händler kann es wie ein eigenes auf eine Route setzen. Die Waren bleiben deine, dein Minimum und die Kapazität des Lagers gelten weiter. Das Teilen endet, sobald einer von euch nicht mehr freundlich ist oder das Lager ausgebaut wird, und kehrt nicht von selbst zurück. Ein Computerspieler nimmt Waren daraus, bringt aber nie eigene hinein. Das Hauptquartier lässt sich nicht teilen.',
         },
         {
           h: 'Karren',

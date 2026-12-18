@@ -36,6 +36,22 @@ function pending(
 }
 
 describe('message feed', () => {
+  it('lets a storehouse opened again replace the word that it closed, shown or dismissed', () => {
+    const feed = createMessageFeed();
+    const note = (change: 'openedToYou' | 'closedToYou'): PendingMessage =>
+      pending(
+        USER_MESSAGE_TYPE.storeSharing,
+        { kind: 'building', entity: 7 },
+        { sharing: { other: 1, change } },
+      );
+    feed.add(note('openedToYou'), TICK, TEXT);
+    expect(feed.remove(1, TICK + 1)).toBe(true);
+    feed.add(note('closedToYou'), TICK + 2, TEXT);
+
+    expect(feed.add(note('openedToYou'), TICK + 3, TEXT)).toBe('accepted');
+    expect(feed.displayed().map((m) => m.sharing?.change)).toEqual(['openedToYou']);
+  });
+
   it('mutes anything raised while the world is still being assembled', () => {
     const feed = createMessageFeed();
     expect(feed.add(pending(USER_MESSAGE_TYPE.houseFinished), 0, TEXT)).toBe('muted');

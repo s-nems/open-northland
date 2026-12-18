@@ -353,6 +353,19 @@ describe('a trader between its own houses', () => {
 
     expect(stockOf(sim, lent, WOOD)).toBe(0);
     expect(stockOf(sim, near, WOOD)).toBe(5);
+
+    // Closed again, the storehouse trades on nothing: the trader drops the stop instead of waiting at it.
+    sim.enqueue(
+      playerCommand(NEIGHBOUR, {
+        kind: 'setStoreSharing',
+        player: NEIGHBOUR,
+        building: lent,
+        other: HUMAN,
+        shared: false,
+      }),
+    );
+    sim.run(TRADE_START_TICKS);
+    expect(sim.world.get(trader, TradeRoute).stops.map((stop) => stop.house)).toEqual([near]);
   });
 
   it('leaves a good marked for a full house where it is, never on the ground', () => {

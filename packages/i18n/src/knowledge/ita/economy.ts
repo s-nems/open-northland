@@ -556,7 +556,7 @@ export const ECONOMY: ArticleGroup = {
           h: 'Condivisione con gli alleati',
         },
         {
-          p: 'Nel pannello di un magazzino puoi aprirlo a un giocatore con cui siete amichevoli a vicenda: [[article:diplomacy|Diplomazia]]. La sua gente allora vi prende merci e ve ne porta come in un magazzino proprio, e il suo mercante può metterlo su una rotta come uno dei suoi. Le merci restano tue, e valgono ancora la tua scorta minima e la capacità del magazzino. La condivisione finisce quando uno di voi smette di essere amichevole, e non torna da sola. Il Quartier generale non si può condividere.',
+          p: 'Nel pannello di un magazzino puoi aprirlo a un giocatore con cui siete amichevoli a vicenda: [[article:diplomacy|Diplomazia]]. La sua gente allora vi prende merci e ve ne porta come in un magazzino proprio, e il suo mercante può metterlo su una rotta come uno dei suoi. Le merci restano tue, e valgono ancora la tua scorta minima e la capacità del magazzino. La condivisione finisce quando uno di voi smette di essere amichevole o il magazzino viene ampliato, e non torna da sola. Un giocatore del computer ne prende le merci ma non vi porta mai le proprie. Il Quartier generale non si può condividere.',
         },
         {
           h: 'Carretto',
