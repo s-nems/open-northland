@@ -1,5 +1,5 @@
 import { isFieldKey } from '@open-northland/ui/hotkeys';
-import { GLYPH, paintedIcon } from '@open-northland/ui/icons';
+import { GLYPH } from '@open-northland/ui/icons';
 import { navBeamRect } from '@open-northland/ui/layout/nav-beam';
 import { onPlaneResize, planeSize } from '@open-northland/ui/layout/plane-size';
 import { SELECTION_PANEL_W, TOP_BAR_HEIGHT } from '@open-northland/ui/layout/regions';
@@ -19,9 +19,6 @@ import { type ClientRect, closePortraitHole, cutPortraitHole } from './portrait-
 
 /** Design px between the summary bar and the panel's top when the panel is as tall as it gets. */
 const SELECTION_TOP_GAP_PX = 16;
-
-/** Design px of the profession medallion's painted icon, inside its 26 px medallion. */
-const PROFESSION_ART_PX = 22;
 
 /** The panel's design-px width. */
 export { SELECTION_PANEL_W } from '@open-northland/ui/layout/regions';
@@ -132,10 +129,7 @@ function professionMedallion(onPress: () => void): {
   readonly button: HTMLButtonElement;
   readonly twin: HTMLElement;
 } {
-  const medallion = button(
-    'on-medallion on-selection__medallion',
-    paintedIcon('profession', PROFESSION_ART_PX),
-  );
+  const medallion = button('on-medallion on-selection__medallion', GLYPH.profession);
   medallion.addEventListener('click', onPress);
   return { button: medallion, twin: element('span', 'on-selection__medallion on-medallion--void') };
 }

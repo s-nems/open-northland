@@ -18,6 +18,9 @@ export const GLYPH = {
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M5 6h14M5 12h9M5 18h6M17 15l2 2 4-4"/></svg>',
   house:
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="m3 11 9-7 9 7M5 10v10h14V10M9 20v-6h6v6"/></svg>',
+  /* A hammer inside two turning arrows: a settler's trade changed. */
+  profession:
+    '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M5.5 9.5A7.5 7.5 0 0 1 18 7M18 3.5V7h-3.5M18.5 14.5A7.5 7.5 0 0 1 6 17M6 20.5V17h3.5M9.5 14.5l4-4M11.5 8.5l4 4"/></svg>',
   swords:
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M4 4l11 11M20 4 9 15M15 15l3 3M9 15l-3 3M17 13l4 4-2 2-4-4M7 13l-4 4 2 2 4-4"/></svg>',
   skull:
