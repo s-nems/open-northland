@@ -92,6 +92,24 @@ export function playerLedger(world: World, player: number): PlayerLedgerView {
   return carrier === null ? NO_LEDGER : world.get(carrier, PlayerLedgers);
 }
 
+/** {@link playerLedger} detached from the live ledger, for a reader that keeps or posts it. */
+export function playerLedgerCopy(world: World, player: number): PlayerLedger {
+  const ledger = playerLedger(world, player);
+  return {
+    humansDied: ledger.humansDied,
+    soldiersDied: ledger.soldiersDied,
+    humansKilled: ledger.humansKilled,
+    settlersBorn: ledger.settlersBorn,
+    settlersTrained: new Map(ledger.settlersTrained),
+    buildingsFinished: ledger.buildingsFinished,
+    buildingsLost: ledger.buildingsLost,
+    goodsProduced: new Map(ledger.goodsProduced),
+    goodsConsumed: new Map(ledger.goodsConsumed),
+    goodsTradedIn: new Map(ledger.goodsTradedIn),
+    goodsTradedOut: new Map(ledger.goodsTradedOut),
+  };
+}
+
 /** The war counters of {@link playerLedger}. */
 export function playerTally(world: World, player: number): DeepReadonly<PlayerTally> {
   return playerLedger(world, player);

@@ -6,6 +6,7 @@ import type {
   AssistantGrantGroup,
   ConstructionPlot,
   ConstructionSupply,
+  DeathLogEntry,
   DiplomacyState,
   Entity,
   EntitySnapshot,
@@ -36,7 +37,11 @@ import type {
   PalisadeGateProbeResult,
   Paper,
   PlacementAsk,
+  PlayerCombatSummary,
+  PlayerHistoryView,
+  PlayerLedger,
   SaveGame,
+  ScoreSample,
   ScriptLandscapeType,
   ShownButton,
   SignpostReachView,
@@ -269,6 +274,15 @@ export interface SessionHost {
   infoLines(player: number | null): Promise<readonly InfoLineView[]>;
   /** `player`'s standing on the goal table's goods and inhabitants rows as of the latest check. */
   matchGoalProgress(player: number): Promise<readonly MatchGoalProgress[]>;
+  /** One seat's statistics, detached. The host answers for any seat: the statistics window decides
+   *  which seat a viewer may read (`hud/statistics/reads.ts`). */
+  playerLedger(player: number): Promise<PlayerLedger>;
+  /** Sampled once a game minute, between two ticks inclusive. */
+  playerHistory(player: number, fromTick?: number, toTick?: number): Promise<PlayerHistoryView>;
+  playerDeathLog(player: number, fromTick?: number): Promise<readonly DeathLogEntry[]>;
+  playerCombat(player: number): Promise<PlayerCombatSummary>;
+  /** The score at each history sample between two ticks inclusive. */
+  playerScore(player: number, fromTick?: number, toTick?: number): Promise<readonly ScoreSample[]>;
   landscapeEdits(): Promise<LandscapeEditView>;
   /** The world alone; a session driver's capture adds the accepted future input. */
   exportSave(options?: ExportSaveOptions): Promise<SaveGame>;

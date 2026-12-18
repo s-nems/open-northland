@@ -3,6 +3,7 @@ import {
   deathRecords,
   enemyBuildingsRazedByType,
   enemySoldiersKilledByKit,
+  type PeopleByKind,
   type PlayerCombatView,
   playerCombatLedger,
   soldierKitOf,
@@ -44,7 +45,7 @@ export interface KilledKit {
   readonly killed: number;
 }
 
-/** One player's war with the sums a score reads. Its maps are the live ledger's: copy before keeping. */
+/** One player's war with the sums a score reads, detached from the live ledger. */
 export interface PlayerCombatSummary extends PlayerCombatView {
   readonly player: number;
   /** Another owner's soldiers killed by kit, every owner summed; heroes, monsters and civilians apart. */
@@ -53,12 +54,27 @@ export interface PlayerCombatSummary extends PlayerCombatView {
   readonly enemyBuildingsRazed: ReadonlyMap<number, number>;
 }
 
+function copyPeople(people: PlayerCombatView['losses']): PeopleByKind {
+  return {
+    civilian: new Map(people.civilian),
+    soldier: new Map(people.soldier),
+    hero: new Map(people.hero),
+    monster: new Map(people.monster),
+  };
+}
+
 /** `player`'s war: kills, losses, razings and deaths by cause, headless for a bench script and the HUD. */
 export function playerCombat(world: World, player: number): PlayerCombatSummary {
   const war = playerCombatLedger(world, player);
   return {
-    ...war,
     player,
+    kills: new Map([...war.kills].map(([owner, people]) => [owner, copyPeople(people)])),
+    losses: copyPeople(war.losses),
+    lossesByKiller: new Map(war.lossesByKiller),
+    buildingsRazed: new Map([...war.buildingsRazed].map(([owner, types]) => [owner, new Map(types)])),
+    buildingsLost: new Map(war.buildingsLost),
+    soldiersTrained: war.soldiersTrained,
+    deaths: { ...war.deaths },
     enemySoldiersKilled: [...enemySoldiersKilledByKit(war)].map(([kit, killed]) => ({
       ...soldierKitOf(kit),
       killed,

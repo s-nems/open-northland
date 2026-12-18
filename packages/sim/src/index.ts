@@ -38,6 +38,7 @@ export {
   PLACING_PAPER_KINDS,
 } from './components/players/papers.js';
 export { buildTribes } from './components/players/placement.js';
+export type { PlayerLedger } from './components/players/statistics/ledger.js';
 export type { UnlockKind } from './components/players/unlocks.js';
 export { roadShardKey } from './components/roads.js';
 export {

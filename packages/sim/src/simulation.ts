@@ -40,9 +40,11 @@ import {
   needsEnabled,
   type Paper,
   PlayerContacts,
+  type PlayerLedger,
   Position,
   peaceHoldsUntilTick,
   playerGoodList,
+  playerLedgerCopy,
   playerPaperSlots,
   professionProgressionEnabled,
   Settler,
@@ -61,6 +63,14 @@ import { releaseStepCaches } from './ecs/step-caches.js';
 import { type Entity, World } from './ecs/world.js';
 import { checkInvariants as _checkInvariants, type Invariant as _Invariant } from './harness/invariants.js';
 import { type MapFingerprintInput, mapFingerprint, mapFingerprintInput } from './inspect/map-fingerprint.js';
+import {
+  type DeathLogEntry,
+  type PlayerCombatSummary,
+  playerCombat,
+  playerDeathLog,
+} from './inspect/player-casualties.js';
+import { type PlayerHistoryView, playerHistory } from './inspect/player-history.js';
+import { playerScore, type ScoreSample } from './inspect/score/series.js';
 import { takeSnapshot, type WorldSnapshot } from './inspect/snapshot.js';
 import { SnapshotDeltaStream, type SnapshotDeltaStreamOptions } from './inspect/snapshot-clones.js';
 import type { HalfCellNode, NodeArea } from './nav/halfcell.js';
@@ -864,6 +874,31 @@ export class Simulation {
   /** The units `player`'s traders have loaded out of `partner`'s houses under a trade agreement. */
   goodsTradedWith(player: number, partner: number): number {
     return goodsTradedWith(this.world, player, partner);
+  }
+
+  /** `player`'s cumulative statistics as a detached copy. */
+  playerLedger(player: number): PlayerLedger {
+    return playerLedgerCopy(this.world, player);
+  }
+
+  /** `player`'s sampled history between two ticks, inclusive. */
+  playerHistory(player: number, fromTick?: number, toTick?: number): PlayerHistoryView {
+    return playerHistory(this.world, player, fromTick, toTick);
+  }
+
+  /** `player`'s dead from `fromTick` on, oldest first. */
+  playerDeathLog(player: number, fromTick?: number): DeathLogEntry[] {
+    return playerDeathLog(this.world, player, fromTick);
+  }
+
+  /** `player`'s war: kills, losses, razings and deaths by cause, detached. */
+  playerCombat(player: number): PlayerCombatSummary {
+    return playerCombat(this.world, player);
+  }
+
+  /** `player`'s score at each history sample between two ticks, inclusive. */
+  playerScore(player: number, fromTick?: number, toTick?: number): ScoreSample[] {
+    return playerScore(this.world, this.content, player, fromTick, toTick);
   }
 
   /** A trader's route, cart and agreement choice as a detached copy; undefined for any other unit. */
