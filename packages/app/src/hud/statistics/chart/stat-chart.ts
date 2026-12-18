@@ -153,6 +153,8 @@ export function createStatChart(spec: StatChartSpec): StatChart {
   let data: StatChartData | null = null;
   let window: ChartWindow = { fromTick: 0, toTick: 0 };
   let scale: YScale = yScale(0);
+  /** Every value is zero: the axis keeps its zero line alone instead of a scale up to one. */
+  let flat = true;
   let buckets: readonly Bucket[][] = [];
   /** The sample (or bar) the readout shows; -1 hides it. */
   let hovered = -1;
@@ -207,7 +209,7 @@ export function createStatChart(spec: StatChartSpec): StatChart {
 
   const drawAxes = (): SVGElement => {
     const group = shape('g', { class: 'on-chart__axes' });
-    for (let value = scale.step; value <= scale.max + scale.step / 2; value += scale.step) {
+    for (let value = scale.step; !flat && value <= scale.max + scale.step / 2; value += scale.step) {
       const levels = twoWay() ? [value, -value] : [value];
       for (const level of levels) {
         const y = yOf(level);
@@ -515,7 +517,9 @@ export function createStatChart(spec: StatChartSpec): StatChart {
       const minutes = bucketMinutes(next.rangeMinutes, window);
       buckets =
         spec.kind === 'bars' ? series.map((s) => bucketDeltas(next.ticks, s.values, window, minutes)) : [];
-      scale = yScale(peakOf(series, next), spec.integer ?? true);
+      const peak = peakOf(series, next);
+      flat = peak === 0;
+      scale = yScale(peak, spec.integer ?? true);
       const body =
         spec.kind === 'line'
           ? drawLines(next, series)

@@ -43,6 +43,8 @@ export interface TableGridSpec<R, K extends string | number> {
   readonly sort: GridSort;
   /** Rows shown muted below the rest whatever the sort, such as a good nobody makes or uses. */
   readonly inactive?: (row: R) => boolean;
+  /** Rows kept under a rule below the rest whatever the sort, such as a trade no workplace employs. */
+  readonly below?: (row: R) => boolean;
   /** A row was pressed or Enter was pressed on it. */
   readonly onActivate?: (row: R, event: MouseEvent | KeyboardEvent) => void;
   /** The sort changed by a head press, for the owner to remember. */
@@ -94,6 +96,8 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
   let byKey = new Map<K, R>();
   let order: K[] | null = null;
   let selected: K | null = null;
+  /** The first row under the rule {@link TableGridSpec.below} draws; null for none. */
+  let ruled: K | null = null;
   /** The keyboard's row, an index into `order`; -1 for none. */
   let active = -1;
   const views = new Map<K, RowView<R>>();
@@ -182,6 +186,7 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
       column.render?.(row, cell);
     }
     setClass(view.element, 'on-grid__row--inactive', spec.inactive?.(row) === true);
+    setClass(view.element, 'on-grid__row--ruled', key === ruled);
     setAttribute(view.element, 'aria-selected', String(key === selected));
     setClass(view.element, 'on-grid__row--active', order?.[active] === key);
   };
@@ -225,14 +230,20 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
     }
   };
 
+  const sinks = (row: R): boolean => spec.inactive?.(row) === true || spec.below?.(row) === true;
   const relist = (): void => {
     const column = spec.columns.find((c) => c.id === sort.column);
-    const sorted = sortedKeys(rows, spec.keyOf, column?.compare, sort.descending, spec.inactive);
+    const sorted = sortedKeys(rows, spec.keyOf, column?.compare, sort.descending, sinks);
     const activeKey = order?.[active];
     order = frozenOrder(order, sorted, (key) => {
       const row = byKey.get(key);
-      return row !== undefined && spec.inactive?.(row) === true;
+      return row !== undefined && sinks(row);
     });
+    ruled =
+      order.find((key) => {
+        const row = byKey.get(key);
+        return row !== undefined && spec.below?.(row) === true;
+      }) ?? null;
     for (const key of views.keys()) if (!byKey.has(key)) views.delete(key);
     active = activeKey === undefined ? -1 : order.indexOf(activeKey);
     showSort();
@@ -252,6 +263,10 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
       const next = scrollToRow(index, root.scrollTop, viewPx(), ROW_PX, head.offsetHeight);
       if (next !== root.scrollTop) root.scrollTop = next;
       attach();
+      // A table laid out whole inside its owner's scroll brings the row into that view instead.
+      if (root.scrollHeight <= root.clientHeight && key !== undefined) {
+        views.get(key)?.element.scrollIntoView?.({ block: 'nearest' });
+      }
     }
   };
 
