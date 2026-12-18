@@ -23,6 +23,7 @@ export {
   MAP_EDGE_MARGIN,
   MAP_TOP_MARGIN,
   MAX_ZOOM,
+  type MapReach,
   MIN_ZOOM,
   NO_VIEW_INSETS,
   nearestZoomLevel,
