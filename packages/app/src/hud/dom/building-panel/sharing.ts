@@ -1,6 +1,6 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
-import { element, setHidden, setStyleVar, setTip, write } from '@open-northland/ui/parts/dom';
+import { element, setClass, setHidden, setStyleVar, setTip, write } from '@open-northland/ui/parts/dom';
 import { createRoundButton } from '@open-northland/ui/parts/round-button';
 import { createSwitch, type Switch } from '@open-northland/ui/parts/switch';
 import type { BuildingPanelModel } from '../../details-panel/model/index.js';
@@ -13,9 +13,9 @@ interface PartnerView {
 }
 
 /**
- * Sharing with allies, a rarely used setting kept folded: a small chip on the Storage title, lit while
- * the storehouse is open to anyone, unfolds the allies with the switch that opens the store to each.
- * The list scrolls in place past a few allies.
+ * Sharing with allies, a rarely used setting kept folded: a small chip on the Storage title, pressed
+ * while its list is unfolded and dotted while the storehouse is open to anyone, unfolds the allies with
+ * the switch that opens the store to each. The list scrolls in place past a few allies.
  */
 export interface SharingFold {
   /** The chip, for the Storage title's right end. */
@@ -46,8 +46,13 @@ export function createSharingFold(
             face: { glyph: GLYPH.people },
             label: messages().hud.buildingPanel.sharing,
             tooltip: chipTip(sharing.partners),
-            pressed: sharing.partners.some((partner) => partner.shared),
+            pressed: open,
           },
+    );
+    setClass(
+      chip.element,
+      'on-share-chip--shared',
+      sharing?.partners.some((partner) => partner.shared) === true,
     );
     setHidden(list, sharing === null || !open);
   };
@@ -109,11 +114,11 @@ export function createSharingFold(
   };
 }
 
-/** The chip's tip: what sharing does, and under it the allies the storehouse is open to now. */
+/** The chip's tip: its name, what sharing does, and the allies the storehouse is open to, if any. */
 function chipTip(partners: readonly { readonly name: string; readonly shared: boolean }[]): string {
   const copy = messages().hud.buildingPanel;
   const open = partners.filter((partner) => partner.shared).map((partner) => partner.name);
-  const now =
-    open.length === 0 ? copy.sharingNobody : formatMessage(copy.sharingWith, { players: open.join(', ') });
-  return `${copy.sharing}\n${copy.sharingTooltip}\n${now}`;
+  const lines = [copy.sharing, copy.sharingTooltip];
+  if (open.length > 0) lines.push(formatMessage(copy.sharingWith, { players: open.join(', ') }));
+  return lines.join('\n');
 }

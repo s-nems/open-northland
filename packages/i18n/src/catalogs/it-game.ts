@@ -1198,9 +1198,7 @@ export const itGame = {
       forbidden: '{good} · vietato in ogni abitazione · clic: consenti',
       policyForeign: 'Le regole le stabilisce il proprietario',
       sharing: 'Condividi con gli alleati',
-      sharingTooltip:
-        'La gente di un alleato preleva da questo magazzino e vi deposita come nel proprio.\nLe merci restano tue e valgono ancora il tuo minimo di scorta e le tue capacità.\nLa condivisione finisce quando uno di voi smette di essere amico.',
-      sharingNobody: 'Non condiviso con nessuno.',
+      sharingTooltip: 'Gli alleati usano questo magazzino come il proprio. Le merci restano tue.',
       sharingWith: 'Condiviso con: {players}.',
       sharingOn: 'Condiviso con {player} · clic: interrompi',
       sharingOff: 'Non condiviso con {player} · clic: condividi',

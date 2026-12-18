@@ -1155,9 +1155,7 @@ export const chtGame = {
       forbidden: '{good} · 所有民居皆禁止 · 點擊：允許',
       policyForeign: '規則由擁有者設定',
       sharing: '與盟友共享',
-      sharingTooltip:
-        '盟友的人可以像使用自己的倉庫一樣從這座倉庫取貨和存貨。\n貨物仍歸你所有，你的庫存下限和容量照常生效。\n任何一方不再是朋友時，共享即結束。',
-      sharingNobody: '未與任何人共享。',
+      sharingTooltip: '盟友可像使用自己的倉庫一樣使用它。貨物仍歸你所有。',
       sharingWith: '已共享給：{players}。',
       sharingOn: '已與 {player} 共享 · 點擊：停止共享',
       sharingOff: '未與 {player} 共享 · 點擊：共享',

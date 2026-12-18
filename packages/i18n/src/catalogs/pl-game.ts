@@ -1166,9 +1166,7 @@ export const plGame = {
       forbidden: '{good} · zabronione we wszystkich domach · kliknij: pozwól',
       policyForeign: 'Zasady ustala właściciel',
       sharing: 'Udostępnij sojusznikom',
-      sharingTooltip:
-        'Ludzie sojusznika pobierają z tego magazynu i odkładają do niego jak do własnego.\nTowary pozostają twoje, a twoje minimum w magazynach i pojemności nadal obowiązują.\nUdostępnienie kończy się, gdy któryś z was przestaje być przyjacielem.',
-      sharingNobody: 'Nikomu nie udostępniony.',
+      sharingTooltip: 'Sojusznicy korzystają z magazynu jak z własnego. Towary zostają twoje.',
       sharingWith: 'Udostępniony: {players}.',
       sharingOn: 'Udostępniony graczowi {player} · kliknij: zakończ',
       sharingOff: 'Nieudostępniony graczowi {player} · kliknij: udostępnij',

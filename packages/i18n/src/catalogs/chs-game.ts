@@ -1154,9 +1154,7 @@ export const chsGame = {
       forbidden: '{good} · 所有民居均禁止使用 · 点击：允许',
       policyForeign: '规则由所有者设定',
       sharing: '与盟友共享',
-      sharingTooltip:
-        '盟友的人可以像使用自己的仓库一样从这座仓库取货和存货。\n货物仍归你所有，你的库存下限和容量照常生效。\n任何一方不再是朋友时，共享即结束。',
-      sharingNobody: '未与任何人共享。',
+      sharingTooltip: '盟友可像使用自己的仓库一样使用它。货物仍归你所有。',
       sharingWith: '已共享给：{players}。',
       sharingOn: '已与 {player} 共享 · 点击：停止共享',
       sharingOff: '未与 {player} 共享 · 点击：共享',

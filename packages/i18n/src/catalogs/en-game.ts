@@ -1186,9 +1186,7 @@ export const enGame = {
       forbidden: '{good} · prohibited in every dwelling · click: allow',
       policyForeign: 'The owner sets the rules',
       sharing: 'Share with allies',
-      sharingTooltip:
-        "An ally's people fetch from this storehouse and deliver into it as into their own.\nThe goods stay yours, and your storage minimum and capacities still apply.\nSharing ends when either of you stops being a friend.",
-      sharingNobody: 'Shared with nobody.',
+      sharingTooltip: 'Allies use this storehouse as their own. The goods stay yours.',
       sharingWith: 'Shared with: {players}.',
       sharingOn: 'Shared with {player} · click: stop sharing',
       sharingOff: 'Not shared with {player} · click: share',

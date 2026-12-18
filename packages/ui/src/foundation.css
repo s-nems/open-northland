@@ -7663,6 +7663,21 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   background: linear-gradient(90deg, #c9a26226, #c9a26208);
   box-shadow: inset 2px 0 var(--bronze);
 }
+/* The sharing chip of a storehouse open to someone carries a dot, whether or not its list is unfolded. */
+.on-hud .on-share-chip--shared {
+  position: relative;
+}
+.on-hud .on-share-chip--shared::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 50%;
+  background: var(--bronze-hi);
+}
 /* A storehouse's allies, unfolded under the Storage title: four lines and half of the next, which
    shows there are more, then the list scrolls. */
 .on-hud .on-share-list {
