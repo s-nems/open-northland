@@ -84,6 +84,13 @@ all of it per checkpoint, every good and building type included.
 | `ON_BENCH_STATS_MINUTES` | Game minutes to add a checkpoint at, e.g. `10,20,30`; the run's end always prints. A minute past the run's last tick is refused before the run |
 | `ON_BENCH_STATS_DUMP` | Directory each seat's whole history, score per sample, death log and war ledger are written to as `seat-<n>.json` |
 
+A sample reads each seat's stock off the incremental stock ledger the computer seats plan from. In a
+game with no computer seat the first sample creates it, and it follows every stock change from then on.
+On `boso_przez_swiat` with no computer seats (16 seats, 1200 settlers, 236 buildings, 10000 ticks after
+1000 of warm-up, three `bench:pair` repeats on a loaded machine) that costs 0.010 ms per tick
+(`computerPlayer` 0.009 -> 0.019 ms), inside the tick mean's run spread of -2.5%..+2.6%. Folding every
+seat's stock from scratch at the sample instead costs 4.5 to 6.8 ms on each sample tick.
+
 A game minute is 720 ticks. To watch the seats through the first half hour:
 
 ```bash
