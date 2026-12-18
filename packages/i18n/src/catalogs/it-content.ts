@@ -481,6 +481,11 @@ export const itContent = {
       summary:
         "Due mercanti portano legno tra i tuoi magazzini: quello in alto a piedi, un'unità in mano per viaggio, quello in basso con un carretto a mano che tira come attrezzo e posa davanti alla porta di ogni magazzino mentre carica e scarica.",
     },
+    'trade-player-offers': {
+      title: 'Offerte commerciali dei giocatori',
+      summary:
+        "Il magazzino di una nazione amica offre quattro ferro per una moneta, due volte, come offerta pubblicata da un giocatore. Il tuo mercante porta le monete con il carretto a mano e riporta il ferro a casa; l'offerta scala e scompare dopo il secondo scambio. Seleziona il magazzino per le sue offerte e apri la finestra della diplomazia per vedere l'offerta accanto alla sua casa.",
+    },
     tribute: {
       title: 'Tributi',
       summary:

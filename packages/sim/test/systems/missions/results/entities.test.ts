@@ -588,7 +588,7 @@ describe('the ownership results', () => {
     sim.world.add(moved, TradeRoute, {
       stops: [],
       current: -1,
-      agreement: -1,
+      offer: null,
       given: 0,
       received: 0,
       giveKeep: 0,

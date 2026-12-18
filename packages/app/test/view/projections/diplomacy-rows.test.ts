@@ -97,17 +97,39 @@ describe('diplomacyPanelRows', () => {
       [],
       [],
       [],
-      new Map([[1, [{ index: 0, giveGood: FURNITURE, giveAmount: 1, takeGood: COIN, takeAmount: 2 }]]]),
+      new Map([
+        [
+          1,
+          [
+            {
+              source: 'player' as const,
+              id: 0,
+              house: 100 as never,
+              owner: 1,
+              remaining: 3,
+              giveGood: FURNITURE,
+              giveAmount: 1,
+              takeGood: COIN,
+              takeAmount: 2,
+            },
+          ],
+        ],
+      ]),
     );
     const rows = diplomacyPanelRows(sim, {
       localPlayer: 0,
       rosterPlayers: [0, 1],
       observer: false,
       goodLabelOf: (good) => (good === FURNITURE ? 'Meble' : undefined),
+      houseLabelOf: (house) => (house === 100 ? 'Magazyn' : undefined),
     });
     expect(rows[0]?.tradeOffers).toEqual([
       {
-        index: 0,
+        source: 'player',
+        id: 0,
+        house: 100,
+        houseLabel: 'Magazyn',
+        remaining: 3,
         give: { goodType: FURNITURE, amount: 1, label: 'Meble' },
         take: { goodType: COIN, amount: 2, label: String(COIN) },
       },

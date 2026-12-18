@@ -135,6 +135,11 @@ const VEHICLE_ATTACK_TARGET: FieldCheck = {
 
 const PAPER: FieldCheck = { fields: { required: { kind: { oneOf: PAPER_KINDS }, param: 'integer' } } };
 
+/** A route's chosen offer: a map agreement or a player's posted offer. */
+const TRADE_OFFER_CHOICE: FieldCheck = {
+  fields: { required: { source: { oneOf: ['map', 'player'] }, id: 'integer' } },
+};
+
 /** Every AI module is optional and boolean, an omitted one defaulting to enabled. */
 const AI_MODULES: FieldCheck = {
   fields: { optional: Object.fromEntries(COMPUTER_MODULE_IDS.map((id) => [id, 'boolean' as const])) },
@@ -228,7 +233,20 @@ const COMMAND_PAYLOAD: { readonly [K in Command['kind']]: PayloadSpec<Extract<Co
   setTradeSettlement: { required: { entity: 'integer', house: 'integer', on: 'boolean' } },
   clearTradeImports: { required: { entity: 'integer' } },
   setTradeShip: { required: { entity: 'integer', ship: { nullOr: 'integer' } } },
-  setTradeAgreement: { required: { entity: 'integer', agreement: 'integer' } },
+  setTradeOffer: {
+    required: { entity: 'integer', offer: { nullOr: TRADE_OFFER_CHOICE } },
+  },
+  postTradeOffer: {
+    required: {
+      house: 'integer',
+      giveGood: 'integer',
+      giveAmount: 'integer',
+      takeGood: 'integer',
+      takeAmount: 'integer',
+      count: 'integer',
+    },
+  },
+  withdrawTradeOffer: { required: { house: 'integer', offer: 'integer' } },
   setTradeAgreementLimits: { required: { entity: 'integer', giveKeep: 'count', takeUpTo: 'count' } },
   addTradeAgreement: {
     required: {

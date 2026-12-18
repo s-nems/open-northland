@@ -936,11 +936,23 @@ export const ECONOMY: ArticleGroup = {
         },
         {
           list: [
-            'You can trade only with a finished building of a computer player that has an offer set by the map.',
+            'A map can give a finished building of a computer player an offer.',
             "To add the building to a route, both sides must be friendly to each other. After that it's enough that the Merchant's tribe is friendly: [[article:diplomacy|Diplomacy]].",
             'An offer is N pieces of one good for M of another, with the numbers set by the map. A route works one offer at a time.',
             "The computer pays out of the offer, not out of the building's stock, so the Merchant never waits for goods.",
             '"keep N" leaves N pieces of the sale good in your building. Return limit N ends the trade once your building holds N pieces of payment.',
+          ],
+        },
+        {
+          h: 'Player trade offers',
+        },
+        {
+          list: [
+            'You can post up to {{trade.offerMaxOpen}} offers at each of your finished storehouses. Each offer gives {{trade.offerMaxAmount}} or fewer pieces of one good for {{trade.offerMaxAmount}} or fewer of another; the storehouse must be able to store both goods.',
+            'Set how many exchanges the offer accepts, up to {{trade.offerMaxCount}}, or choose unlimited. Your friends see the offer in the diplomacy window and can pick it on a trade route; posting it sends them a message.',
+            'An exchange happens all at once: the Merchant must carry the whole amount of both goods, and the storehouse must hold the goods it gives. If either is missing, the Merchant waits; there is no partial exchange.',
+            'Each completed exchange lowers a limited count by one and removes the offer at zero; an unlimited offer stays. The Merchant gains experience and trade record for the goods taken.',
+            'You can withdraw an offer at any time. Goods already on their way back return to the storehouse. An offer ends when the storehouse is destroyed, changes owner, loses its storage or stops being a storehouse; an upgrade pauses it until finished.',
           ],
         },
       ],

@@ -115,6 +115,11 @@ with a unit in its hands a trip, the lower one pulling a handcart it stands besi
 and carrying each unit between the cart and the door. The view checks the walker's carry gait, the lift
 at the cart and the cart set down and taken up again.
 
+`?scene=trade-player-offers` has a friendly nation's warehouse post a player trade offer: four iron
+for one coin, twice. Your merchant hauls coins there with a handcart and brings the iron home; the
+offer counts down and disappears after the second exchange. Select the warehouse for its offers and
+remaining count, and open the diplomacy window to see the posted offer beside its house.
+
 `?scene=trade-sea` runs a trader with a handcart between warehouses on two islands on a small ship
 pinned to its route: it ferries the wood aboard in two cart loads, sails with the cart in the ship's
 vehicle slot and ferries the load ashore. `?scene=trade-sea-pin` is the same world with no ship pinned.

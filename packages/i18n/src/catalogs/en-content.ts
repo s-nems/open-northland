@@ -477,6 +477,11 @@ export const enContent = {
       summary:
         'Two merchants carry wood between your own warehouses: the upper one on foot, one unit in hand a trip, the lower one with a handcart it pulls as a tool and sets down by each warehouse door while it loads and unloads.',
     },
+    'trade-player-offers': {
+      title: 'Player trade offers',
+      summary:
+        "A friendly nation's warehouse offers four iron for one coin, twice, as a posted player offer. Your merchant hauls coins there with a handcart and brings the iron home; the offer counts down and disappears after the second exchange. Select the warehouse for its offers, and open the diplomacy window to see the posted offer beside its house.",
+    },
     tribute: {
       title: 'Tributes',
       summary:

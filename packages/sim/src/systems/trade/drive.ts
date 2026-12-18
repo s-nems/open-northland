@@ -11,7 +11,6 @@ import {
   sameSideAs,
   TRADE_LIMIT_NONE,
   TRADE_ROUTE_HOUSES,
-  type TradeAgreement,
   type TradeImportMark,
   TradeRoute,
   type TradeRouteView,
@@ -53,7 +52,7 @@ import {
   haulingCartLiftTicks,
   parkHaulingCart,
 } from '../vehicles/hauling-cart.js';
-import { activeAgreement } from './agreements.js';
+import { activeOffer, type TradeOffer } from './agreements.js';
 import { planCrossing, planShipOrder, seaLegOf, takeStopAtHand } from './ferry.js';
 import { sameFoodClass } from './goods.js';
 import { cartStands, NO_HELPERS, TRADE_CART_HOUSE_DISTANCE, type TraderHold, traderHoldOf } from './hold.js';
@@ -399,19 +398,31 @@ function decide(
   const { world, ctx, trader, stop } = scope;
   const foreign = isForeignHouse(world, trader, stop.house);
   if (!foreign && !isForeignHouse(world, trader, other.house)) return decideDomestic(scope, hold, other);
-  const agreement = activeAgreement(world, trader, route);
-  if (agreement === undefined) return carryHomeWhileNoAgreement(scope, hold, foreign);
+  const offer = activeOffer(world, ctx, trader, route);
+  if (offer === undefined)
+    return carryHomeWhileNoAgreement(scope, hold, foreign, route.offer?.source === 'player');
+  if (offer.source === 'player') {
+    return foreign
+      ? decidePlayerExchange(world, ctx, hold, stop.house, offer)
+      : decidePlayerPreparation(scope, hold, offer);
+  }
   return foreign
-    ? decideExchange(world, ctx, trader, route, hold, stop.house, agreement)
-    : decidePreparation(scope, route, hold, agreement);
+    ? decideExchange(world, ctx, trader, route, hold, stop.house, offer)
+    : decidePreparation(scope, route, hold, offer);
 }
 
 /**
- * A route whose agreement does not hold waits for it, its goods kept aboard a cart. A trader on foot
- * brings what its hands hold home first, so the unit is not held through the wait.
+ * A route whose map agreement does not hold waits for it, its goods kept aboard a cart. A trader on
+ * foot brings what its hands hold home first, so the unit is not held through the wait; a chosen player
+ * offer that ended or was withdrawn brings its cart load home as well.
  */
-function carryHomeWhileNoAgreement(scope: LoadScope, hold: TraderHold, foreign: boolean): TradeAction {
-  const held = hold.cart === null ? hold.entries[0] : undefined;
+function carryHomeWhileNoAgreement(
+  scope: LoadScope,
+  hold: TraderHold,
+  foreign: boolean,
+  bringCartHome: boolean,
+): TradeAction {
+  const held = hold.cart === null || bringCartHome ? hold.entries[0] : undefined;
   if (held === undefined) return WAIT;
   return foreign ? NEXT : (unloadAtHome(scope, held[0]) ?? WAIT);
 }
@@ -422,8 +433,8 @@ function carryHomeWhileNoAgreement(scope: LoadScope, hold: TraderHold, foreign: 
  * trips, the route's `given` and `received` carrying it from one to the next (owner's choice; the
  * original's trader waits for room it never gets).
  */
-function shuttles(hold: TraderHold, agreement: DeepReadonly<TradeAgreement>): boolean {
-  return hold.capacity < Math.max(agreement.giveAmount, agreement.takeAmount);
+function shuttles(hold: TraderHold, offer: TradeOffer): boolean {
+  return hold.capacity < Math.max(offer.giveAmount, offer.takeAmount);
 }
 
 /**
@@ -440,7 +451,7 @@ function decidePreparation(
   scope: LoadScope,
   route: TradeRouteView,
   hold: TraderHold,
-  agreement: DeepReadonly<TradeAgreement>,
+  agreement: TradeOffer,
 ): TradeAction {
   const { world, ctx, stop } = scope;
   const strays = hold.entries.filter(([good]) => !sameFoodClass(ctx, good, agreement.giveGood));
@@ -489,7 +500,7 @@ function decideExchange(
   route: TradeRouteView,
   hold: TraderHold,
   house: Entity,
-  agreement: DeepReadonly<TradeAgreement>,
+  agreement: TradeOffer,
 ): TradeAction {
   const aboard = aboardOfClass(ctx, hold, agreement.giveGood);
   const batch = shuttles(hold, agreement) ? 1 : agreement.giveAmount;
@@ -518,6 +529,53 @@ function decideExchange(
   return aboard >= batch
     ? decideExchange(world, ctx, trader, world.get(trader, TradeRoute), hold, house, agreement)
     : NEXT;
+}
+
+/** At the player's own house before a trip to a posted offer: clear everything but the give good into
+ *  the house, then load the whole `giveAmount` once the hold can carry both sides of the exchange.
+ *  No shuttling, partial exchange or hidden reserve: the swap is atomic. */
+function decidePlayerPreparation(scope: LoadScope, hold: TraderHold, offer: TradeOffer): TradeAction {
+  const { world, ctx, stop } = scope;
+  const strays = hold.entries.filter(([good]) => !sameFoodClass(ctx, good, offer.giveGood));
+  for (const [good] of strays) {
+    const unload = unloadAtHome(scope, good);
+    if (unload !== null) return unload;
+  }
+  if (strays.length > 0) return WAIT;
+  const need = offer.giveAmount;
+  if (hold.capacity < Math.max(need, offer.takeAmount)) return WAIT;
+  if (!hold.carries(edibleGoodFormOf(ctx.content, offer.takeGood))) return WAIT;
+  const aboard = aboardOfClass(ctx, hold, offer.giveGood);
+  if (aboard >= need) return NEXT;
+  if (hold.room <= 0 || keepsOwnStock(world, ctx, stop.house, offer.giveGood)) return WAIT;
+  const source = loadSourceOf(scope, offer.giveGood, TRADE_LIMIT_NONE);
+  if (source !== undefined && hold.carries(source.good)) return { kind: 'load', ...source };
+  return WAIT;
+}
+
+/** At the foreign house: hand the whole exchange over in one atomic completion when the hold carries
+ *  every give unit, the house holds every take unit and has room for the give units. A hold with
+ *  strays goes home first; one short of give goods goes home to fetch them. */
+function decidePlayerExchange(
+  world: World,
+  ctx: SystemContext,
+  hold: TraderHold,
+  house: Entity,
+  offer: TradeOffer,
+): TradeAction {
+  const need = offer.giveAmount;
+  if (hold.capacity < Math.max(need, offer.takeAmount)) return WAIT;
+  const strays = hold.entries.some(([good]) => !sameFoodClass(ctx, good, offer.giveGood));
+  if (strays) return NEXT;
+  const aboard = aboardOfClass(ctx, hold, offer.giveGood);
+  if (aboard < need) return NEXT;
+  if (!hold.carries(edibleGoodFormOf(ctx.content, offer.takeGood))) return WAIT;
+  if (hold.load - need + offer.takeAmount > hold.capacity) return WAIT;
+  if (stockOf(world, house, offer.takeGood) < offer.takeAmount) return WAIT;
+  if (roomFor(world, ctx, house, offer.giveGood) < need) return WAIT;
+  const giving = hold.entries.find(([good]) => sameFoodClass(ctx, good, offer.giveGood));
+  if (giving === undefined) return NEXT;
+  return { kind: 'unload', good: giving[0], into: house };
 }
 
 /** The units aboard that answer for `good`: the good itself, or a dish's edible form of its class. */

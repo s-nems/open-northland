@@ -6,7 +6,7 @@ import type { DiplomacyCommand } from './diplomacy.js';
 import type { Command } from './index.js';
 import type { MatchCommand } from './match.js';
 import type { PlayerPlacementCommand } from './placement.js';
-import type { TradeCommand } from './trade.js';
+import type { TradeCommand, TradeOfferCommand } from './trade.js';
 import type { TributeCommand } from './tribute.js';
 import type { UnitOrderCommand } from './unit-orders.js';
 
@@ -21,7 +21,8 @@ export type PlayerCommand =
   | TributeCommand
   | DiplomacyCommand
   | MatchCommand
-  | TradeCommand;
+  | TradeCommand
+  | TradeOfferCommand;
 
 /** A command plus the authority it was issued under - the serializable external input the sim accepts. */
 export type CommandEnvelope = SeatEnvelope | TrustedEnvelope;
@@ -199,7 +200,9 @@ export const COMMAND_ISSUER: {
   setSignpostNavigation: 'trusted',
   setStance: 'seat',
   setVehicleStance: 'seat',
-  setTradeAgreement: 'seat',
+  setTradeOffer: 'seat',
+  postTradeOffer: 'seat',
+  withdrawTradeOffer: 'seat',
   setTradeAgreementLimits: 'seat',
   setTradeSettlement: 'seat',
   setTradeShip: 'seat',

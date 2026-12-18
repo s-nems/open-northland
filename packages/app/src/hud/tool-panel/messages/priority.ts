@@ -57,6 +57,7 @@ const NOTABLE: readonly UserMessageTypeName[] = [
   'tradeRefused',
   'peaceRefused',
   'assistantSwitchOff',
+  'tradeOfferPosted',
 ];
 
 const IMPORTANT_LEVEL: MessagePriorityLevel = 2;

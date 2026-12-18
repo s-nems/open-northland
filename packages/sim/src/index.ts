@@ -60,7 +60,13 @@ export {
   SIGNPOST_LINK_RANGE_NODES,
   WALK_RANGE_NODES,
 } from './components/signpost.js';
-export { TRADE_LIMIT_NONE, TRADE_ROUTE_HOUSES, type TradeImportMark } from './components/trade.js';
+export {
+  type PlayerTradeOffer,
+  TRADE_LIMIT_NONE,
+  TRADE_ROUTE_HOUSES,
+  type TradeImportMark,
+  type TradeOfferChoice,
+} from './components/trade.js';
 export type { AtomicEffect } from './core/atomic-effect.js';
 export type { Brand } from './core/brand.js';
 export type { LoggedCommand } from './core/command-queue.js';

@@ -734,7 +734,7 @@ describe('helpers at work', () => {
     const { trader, carriers } = crew(sim, HELPERS);
     order(sim, { kind: 'attachTradeHouse', entity: trader, house: home });
     order(sim, { kind: 'attachTradeHouse', entity: trader, house: post });
-    order(sim, { kind: 'setTradeAgreement', entity: trader, agreement: 0 });
+    order(sim, { kind: 'setTradeOffer', entity: trader, offer: { source: 'map', id: 0 } });
 
     let carried = 0;
     runUntil(sim, LONG_TICKS, () => {
