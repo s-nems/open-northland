@@ -1,6 +1,7 @@
 import type { ButtonIcon, MissionButton } from '@open-northland/data';
 import { NAMED_SEAT_PLAYER } from '@open-northland/data';
 import {
+  forgetSeatButton,
   isValidPlayer,
   MAX_PLAYERS,
   missionsEnabled,
@@ -15,8 +16,8 @@ import type { DeepReadonly, World } from '../../ecs/world.js';
 import type { ContentContext, SystemContext } from '../context.js';
 import type { MissionPass } from './pass.js';
 import type { MissionResultOp, MissionScript } from './script.js';
-import { runActPass } from './system.js';
-import { seatStockOf, takeFromSeat } from './tributes.js';
+import { actIsWaitedFor, runActPass } from './system.js';
+import { seatStockReader, takeFromSeat } from './tributes.js';
 
 type ButtonOp = Extract<
   MissionResultOp,
@@ -105,8 +106,10 @@ export function pressButton(world: World, ctx: SystemContext, command: ButtonCom
   const held = heldButton(world, definition, command.button, command.player);
   if (held === undefined || !held.shown || held.locked || ctx.tick < held.readyTick) return;
   const cost = definition.cost ?? NO_COST;
-  if (cost.length > 0 && !seatStockOf(world, ctx, command.player, cost).payable) return;
+  if (cost.length > 0 && !seatStockReader(world, ctx, command.player)(cost).payable) return;
   const act = { kind: 'press', button: command.button, player: command.player } as const;
+  // A press no switched-on rule waits for leaves the world as it was.
+  if (!actIsWaitedFor(world, script, act)) return;
   if (!definition.once && definition.cooldownSeconds === 0) {
     if (runActPass(world, ctx, script, act)) pay(world, ctx, command.player, cost);
     return;
@@ -114,6 +117,7 @@ export function pressButton(world: World, ctx: SystemContext, command: ButtonCom
   // The button is spent before its rules run, so one of them may show it again; a press no rule
   // answered spends nothing.
   const { shown, readyTick } = held;
+  const untouched = seatButton(world, command.button, command.player) === undefined;
   const startsShown = definition.shownAtStart === true;
   writeSeatButton(world, command.button, command.player, startsShown, (state) => {
     if (definition.once) state.shown = false;
@@ -124,13 +128,18 @@ export function pressButton(world: World, ctx: SystemContext, command: ButtonCom
     ctx.events.emit({ kind: 'missionButtons', seat: command.player });
     return;
   }
+  if (untouched) {
+    forgetSeatButton(world, command.button, command.player);
+    return;
+  }
   writeSeatButton(world, command.button, command.player, startsShown, (state) => {
     state.shown = shown;
     state.readyTick = readyTick;
   });
 }
 
-/** An answered press takes its cost after its rules ran, so they judged the stock the press was allowed on. */
+/** An answered press takes its cost after its rules ran, so they judged the stock the press was allowed
+ *  on; goods those rules took themselves are no longer there to take. */
 function pay(
   world: World,
   ctx: SystemContext,
@@ -148,11 +157,12 @@ export function shownButtons(
   player: number,
 ): ShownButton[] {
   const shown: ShownButton[] = [];
+  const stockOf = seatStockReader(world, ctx, player);
   for (const [button, definition] of (script?.buttons ?? []).entries()) {
     const state = heldButton(world, definition, button, player);
     if (state?.shown !== true) continue;
     const cost = definition.cost ?? NO_COST;
-    const stock = cost.length === 0 ? FREE : seatStockOf(world, ctx, player, cost);
+    const stock = cost.length === 0 ? FREE : stockOf(cost);
     shown.push({
       button,
       stringId: definition.stringId,

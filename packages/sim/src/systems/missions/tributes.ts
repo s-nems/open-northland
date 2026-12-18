@@ -130,17 +130,55 @@ function drain(
   return false;
 }
 
-/** What a seat's houses hold of each of `goods`, and whether they hold every amount between them. */
-export function seatStockOf(
+/**
+ * Whether {@link drain} would meet every demand, counting each house's stock once: two demands one
+ * stocked good answers share it, unlike {@link payable}.
+ */
+function covered(
+  world: World,
+  ctx: ContentContext,
+  houses: readonly PayingHouse[],
+  demands: DeepReadonly<TributeDemand[]>,
+): boolean {
+  const owed = demands.map((demand) => demand.amount);
+  for (const house of houses) {
+    const promised = new Map<number, number>();
+    for (const [at, demand] of demands.entries()) {
+      const still = owed[at] ?? 0;
+      const stocked = still <= 0 ? undefined : stockedFormOf(ctx, house.buildingType, demand.good);
+      if (stocked === undefined) continue;
+      const taken = promised.get(stocked) ?? 0;
+      const take = Math.min(stockOf(world, house.entity, stocked) - taken, still);
+      promised.set(stocked, taken + take);
+      owed[at] = still - take;
+    }
+  }
+  return owed.every((amount) => amount <= 0);
+}
+
+export interface SeatStock {
+  readonly onHand: readonly number[];
+  readonly payable: boolean;
+}
+
+/**
+ * A reader of what a seat's houses hold of each of some goods, and whether they cover every amount
+ * between them with no stock counted twice. The houses are found on the first read and kept, so one
+ * reader serves every button of a seat.
+ */
+export function seatStockReader(
   world: World,
   ctx: ContentContext,
   player: number,
-  goods: DeepReadonly<TributeDemand[]>,
-): { readonly onHand: readonly number[]; readonly payable: boolean } {
-  const houses = payingHouses(world, ctx, player);
-  return {
-    onHand: goods.map((each) => onHandOver(world, ctx, houses, each.good)),
-    payable: payable(world, ctx, houses, goods),
+): (goods: DeepReadonly<TributeDemand[]>) => SeatStock {
+  let houses: PayingHouse[] | undefined;
+  return (goods) => {
+    houses ??= payingHouses(world, ctx, player);
+    const found = houses;
+    return {
+      onHand: goods.map((each) => onHandOver(world, ctx, found, each.good)),
+      payable: covered(world, ctx, found, goods),
+    };
   };
 }
 

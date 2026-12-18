@@ -69,6 +69,7 @@ describe('a question of the map', () => {
     expect(sim.openQuestions(OWNER)).toEqual([
       {
         question: QUESTION,
+        askedTick: expect.any(Number),
         titleStringId: TITLE,
         textStringId: null,
         picture: null,

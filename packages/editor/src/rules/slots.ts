@@ -433,6 +433,14 @@ function tribeAtRest(slot: SlotLine, names: SeatTribes): boolean {
   return tribe === null || (typeof seat === 'number' && names.seatTribe(seat) === tribe);
 }
 
+/** `next` with no answer picked where it names another question than `line` did: an answer is one of
+ *  its question's own. */
+function ofItsQuestion<Line extends object>(line: Line, next: Line): Line {
+  const moved =
+    'question' in line && 'question' in next && 'answer' in next && line.question !== next.question;
+  return moved ? { ...next, answer: null } : next;
+}
+
 /**
  * `slot` with its line's slots holding `values`. A tribe beside the seat that was left out stays so
  * when another seat is picked: one the line always stores takes the new seat's tribe (MAP-FORMAT.md
@@ -450,7 +458,7 @@ export function filledSlot<Slot extends SlotLine>(
   const follows = typeof seat === 'number' && !(TRIBE_FIELD in values) && tribeAtRest(slot, names);
   const tribe = follows ? names.seatTribe(seat) : undefined;
   const stored = tribe === undefined ? filled : { ...filled, [TRIBE_FIELD]: tribe };
-  const line = asWritten(slot.list, ofOwnSeat(stored, fields, names));
+  const line = asWritten(slot.list, ofOwnSeat(ofItsQuestion(slot.line, stored), fields, names));
   // Only fields of the line's own kind change: it stays a line of its list, which a slot line types
   // over the list's whole table.
   return { ...slot, line } as Slot;

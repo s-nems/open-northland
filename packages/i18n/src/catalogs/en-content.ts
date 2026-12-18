@@ -480,7 +480,7 @@ export const enContent = {
     buttons: {
       title: 'Map buttons',
       summary:
-        "The map's rules show three buttons under the objectives: a call for reinforcements that also stands on the shortcut row and waits ten seconds between presses, a gift that leaves once taken, and a council that stays locked until the gift is taken. Each press acts at once.",
+        "The map's rules show 21 buttons behind an Actions tab beside the objectives: a call for reinforcements that waits ten seconds between presses, a gift that leaves once taken and asks how the elders' warrior is armed, a council locked until the gift is taken, and further orders, among them a merchant greyed for want of wood. Eight of them also stand on the shortcut row with keys of their own. Each press acts at once; the gift's question opens in a window, and one put off waits behind a Decision plate.",
       strings: {
         '1': 'Call reinforcements',
         '2': 'A swordsman joins you by the warehouse.',

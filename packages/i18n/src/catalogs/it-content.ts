@@ -484,7 +484,7 @@ export const itContent = {
     buttons: {
       title: 'Pulsanti della mappa',
       summary:
-        'Le regole della mappa mostrano tre pulsanti sotto gli obiettivi: una richiesta di rinforzi, che sta anche nella fila delle scorciatoie e attende dieci secondi tra due pressioni, un dono che sparisce una volta accettato e un consiglio che resta bloccato finché il dono non è accettato. Ogni pressione agisce subito.',
+        'Le regole della mappa mostrano 21 pulsanti dietro la linguetta Azioni accanto agli obiettivi: una richiesta di rinforzi che attende dieci secondi tra due pressioni, un dono che sparisce una volta accettato e chiede come armare il guerriero degli anziani, un consiglio bloccato finché il dono non è accettato e altri ordini, tra cui un mercante in grigio per mancanza di legno. Otto di essi stanno anche nella fila delle scorciatoie, con tasti propri. Ogni pressione agisce subito; la domanda del dono si apre in una finestra, e una rimandata attende dietro la targa Decisione.',
       strings: {
         '1': 'Chiama i rinforzi',
         '2': 'Uno spadaccino ti raggiunge al magazzino.',

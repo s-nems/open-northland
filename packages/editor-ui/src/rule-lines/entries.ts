@@ -412,10 +412,10 @@ function subMaps(source: ChoiceSource): SlotChoice[] {
   }));
 }
 
-/** Signals by name, the number the game knows each by beside it. */
 /** The field of a line that names the question whose answer it holds. */
 const QUESTION_FIELD = 'question';
 
+/** Signals by name, the number the game knows each by beside it. */
 /** The answers of the question `line` names, by their words and their number; none while it names none. */
 function questionAnswers(source: ChoiceSource, line: SlotLine['line']): SlotChoice[] {
   const { words, reading } = source;

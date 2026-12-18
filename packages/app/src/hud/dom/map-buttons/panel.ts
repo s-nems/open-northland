@@ -3,7 +3,15 @@ import { BUTTON_ICONS } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { slipColumn } from '@open-northland/ui/layout/slip-column';
 import { buttonIconMarkup } from '@open-northland/ui/parts/button-icon';
-import { escapeHtml, isDisabled, setDisabled, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import {
+  escapeHtml,
+  isDisabled,
+  setClass,
+  setDisabled,
+  setHidden,
+  setTip,
+  write,
+} from '@open-northland/ui/parts/dom';
 import { attachTipLayer } from '@open-northland/ui/parts/tip-layer';
 import { createTooltip } from '@open-northland/ui/parts/tooltip';
 import { formatCountdown } from '@open-northland/world/game/map/countdown';
@@ -15,6 +23,7 @@ const FOLD =
 /** The look of a button held down, and how long a key's press wears it, in ms. */
 const PRESSED = 'on-act--pressed';
 const PRESS_SHOWN_MS = 160;
+const NO_CONTROLS: readonly HTMLElement[] = [];
 
 export interface MapButtonsPanelDeps {
   readonly plane: HTMLElement;
@@ -31,8 +40,11 @@ export interface MapButtonsPanelDeps {
  * place, so a press in flight never loses its target to a repaint.
  */
 export interface MapButtonsPanel {
-  /** Once a frame; an unchanged list touches nothing. */
-  update(rows: readonly MapButtonRow[]): void;
+  /** Once a frame; an unchanged list touches nothing. `enabled` false greys every button of a viewer
+   *  who gives no orders and names no key. */
+  update(rows: readonly MapButtonRow[], enabled: boolean): void;
+  /** Show the keys as the player bound them now. */
+  showKeys(): void;
   /** Show button `button` pressed for a moment, as a press by its key gives the pointer's no look. */
   flash(button: number): void;
   dispose(): void;
@@ -50,13 +62,19 @@ export function createMapButtonsPanel(deps: MapButtonsPanelDeps): MapButtonsPane
   /** Folded while another slip's sheet is open in the column, or none is. */
   let folded = false;
   let rows: readonly MapButtonRow[] = [];
+  let enabled = true;
   /** What the standing markup was built for: the buttons, their words and keys, and the fold. */
   let builtKey = '';
+  /** The standing markup's controls by button: its row in the sheet and its shortcut. */
+  let controls = new Map<number, HTMLElement[]>();
 
   const iconMarkup = (row: MapButtonRow): string =>
     buttonIconMarkup(BUTTON_ICONS.indexOf(row.icon), 'on-act__icon');
+  /** The key that presses `row`; null where none does, or the viewer gives no orders. */
+  const keyOf = (row: MapButtonRow): string | null =>
+    !enabled || row.slot === null ? null : deps.keyLabel(row.slot);
   const keyMarkup = (row: MapButtonRow): string => {
-    const key = row.slot === null ? null : deps.keyLabel(row.slot);
+    const key = keyOf(row);
     return key === null ? '' : `<kbd class="on-key">${escapeHtml(key)}</kbd>`;
   };
 
@@ -89,7 +107,7 @@ export function createMapButtonsPanel(deps: MapButtonsPanelDeps): MapButtonsPane
   /** A control's hover text: its name where the control shows only a picture, the map's longer text,
    *  why it refuses a press now, and its key. */
   const tipOf = (row: MapButtonRow, pin: boolean): string => {
-    const key = row.slot === null ? null : deps.keyLabel(row.slot);
+    const key = keyOf(row);
     return [
       pin ? row.caption : '',
       row.hint ?? '',
@@ -110,7 +128,17 @@ export function createMapButtonsPanel(deps: MapButtonsPanelDeps): MapButtonsPane
   };
 
   const structureKey = (): string =>
-    `${folded}|${rows.map((row) => `${row.button}:${row.icon}:${row.caption}:${costText(row)}:${row.slot === null ? '' : deps.keyLabel(row.slot)}`).join('\n')}`;
+    `${folded}|${rows.map((row) => `${row.button}:${row.icon}:${row.caption}:${costText(row)}:${keyOf(row) ?? ''}`).join('\n')}`;
+
+  const collectControls = (): void => {
+    controls = new Map();
+    for (const control of dock.querySelectorAll<HTMLElement>('[data-button]')) {
+      const button = Number(control.dataset.button);
+      const held = controls.get(button);
+      if (held === undefined) controls.set(button, [control]);
+      else held.push(control);
+    }
+  };
 
   const paint = (): void => {
     const hidden = rows.length === 0;
@@ -125,12 +153,13 @@ export function createMapButtonsPanel(deps: MapButtonsPanelDeps): MapButtonsPane
         dock.contains(dock.ownerDocument.activeElement) &&
         dock.ownerDocument.activeElement?.closest('[data-fold]') !== null;
       dock.innerHTML = markup();
+      collectControls();
       if (refocus) dock.querySelector<HTMLElement>('[data-fold]')?.focus({ preventScroll: true });
     }
     for (const row of rows) {
-      for (const control of dock.querySelectorAll<HTMLElement>(`[data-button="${row.button}"]`)) {
-        setDisabled(control, !takesPress(row));
-        control.classList.toggle('on-act--short', !row.payable);
+      for (const control of controls.get(row.button) ?? NO_CONTROLS) {
+        setDisabled(control, !enabled || !takesPress(row));
+        setClass(control, 'on-act--short', !row.payable);
         setTip(control, tipOf(row, control.dataset.pin !== undefined));
         const wait = control.querySelector('.on-act__wait');
         if (wait !== null)
@@ -159,13 +188,18 @@ export function createMapButtonsPanel(deps: MapButtonsPanelDeps): MapButtonsPane
   column.onChange('actions', paint);
 
   return {
-    update(next) {
-      if (next === rows) return;
+    update(next, nextEnabled) {
+      if (next === rows && nextEnabled === enabled) return;
       rows = next;
+      enabled = nextEnabled;
+      paint();
+    },
+    showKeys() {
+      builtKey = '';
       paint();
     },
     flash(button) {
-      for (const control of dock.querySelectorAll<HTMLElement>(`[data-button="${button}"]`)) {
+      for (const control of controls.get(button) ?? NO_CONTROLS) {
         control.classList.add(PRESSED);
         setTimeout(() => control.classList.remove(PRESSED), PRESS_SHOWN_MS);
       }

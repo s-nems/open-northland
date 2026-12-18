@@ -557,7 +557,15 @@ const Button = z.strictObject({
   once: flag,
   cooldownSeconds: z.number().int().min(1).max(MISSION_BUTTON_MAX_COOLDOWN_SECONDS).optional(),
   shownAtStart: flag,
-  cost: z.array(Goods).min(1).max(MISSION_BUTTON_MAX_COST_GOODS).optional(),
+  cost: z
+    .array(Goods)
+    .min(1)
+    .max(MISSION_BUTTON_MAX_COST_GOODS)
+    .refine(
+      (cost) => new Set(cost.map((each) => each.good)).size === cost.length,
+      'names a good of its cost twice',
+    )
+    .optional(),
 });
 
 /** One answer a question offers: its words and, where it has one, a picture of the buttons'. */

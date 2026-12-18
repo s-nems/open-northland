@@ -64,10 +64,10 @@ export function removeButton(label: string, key?: string): HTMLButtonElement {
   return remove;
 }
 
-/** A one-line field whose typed text commits through `settle` on Enter or when the focus leaves it. */
 /** The lines a field of several lines shows before it scrolls, an editor design value. */
 const TEXT_LINES_SHOWN = 5;
 
+/** A one-line field whose typed text commits through `settle` on Enter or when the focus leaves it. */
 function typedInput(
   key: string,
   label: string,

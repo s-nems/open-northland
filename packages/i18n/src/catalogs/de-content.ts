@@ -482,7 +482,7 @@ export const deContent = {
     buttons: {
       title: 'Kartenschaltflächen',
       summary:
-        'Die Regeln der Karte zeigen unter den Zielen drei Schaltflächen: einen Ruf nach Verstärkung, der auch in der Schnellzugriffsreihe steht und zwischen zwei Betätigungen zehn Sekunden wartet, ein Geschenk, das nach der Annahme verschwindet, und einen Rat, der gesperrt bleibt, bis das Geschenk angenommen ist. Jede Betätigung wirkt sofort.',
+        'Die Regeln der Karte zeigen 21 Schaltflächen hinter dem Reiter Aktionen neben den Zielen: einen Ruf nach Verstärkung, der zwischen zwei Betätigungen zehn Sekunden wartet, ein Geschenk, das nach der Annahme verschwindet und fragt, womit der Krieger der Ältesten bewaffnet wird, einen Rat, der gesperrt bleibt, bis das Geschenk angenommen ist, und weitere Befehle, darunter einen Händler, der mangels Holz ausgegraut ist. Acht davon stehen auch in der Schnellzugriffsreihe, mit eigenen Tasten. Jede Betätigung wirkt sofort; die Frage des Geschenks öffnet sich in einem Fenster, und eine aufgeschobene wartet hinter der Tafel Entscheidung.',
       strings: {
         '1': 'Verstärkung rufen',
         '2': 'Ein Schwertkämpfer stößt beim Lagerhaus zu dir.',

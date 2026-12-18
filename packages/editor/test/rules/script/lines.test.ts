@@ -63,6 +63,23 @@ describe('rule lines', () => {
     expect(added.pause).toBeNull();
   });
 
+  it('takes its own pause out as a repeating rule gets a press, and puts it back as the press goes', () => {
+    const pressed = { kind: 'buttonPressed', button: 'bt1', seat: 0 } as const;
+    const added = addLine(rulesScript(), 'r3', { list: 'conditions', line: pressed });
+    expect(ruleOf(added.script, 'r3').conditions).toEqual([dead, pressed]);
+    expect(added.pause).toBe('removed');
+    const gone = deleteLine(added.script, 'r3', 'conditions', 1);
+    expect(ruleOf(gone.script, 'r3').conditions).toEqual([dead, time(60)]);
+    expect(gone.pause).toBe('added');
+  });
+
+  it('leaves a rule where one condition is enough firing once as it gets a press', () => {
+    const pressed = { kind: 'buttonPressed', button: 'bt1', seat: 0 } as const;
+    const any = setRequire(rulesScript(), 'r4', 'any').script;
+    const added = addLine(any, 'r4', { list: 'conditions', line: pressed });
+    expect(ruleOf(added.script, 'r4').repeat).toBeUndefined();
+  });
+
   it('takes the pause out of a repeating rule that gets a time, which leads as its interval', () => {
     const edit = addLine(rulesScript(), 'r3', { list: 'conditions', line: time(300) });
     expect(edit.pause).toBe('removed');

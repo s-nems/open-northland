@@ -100,11 +100,21 @@ export function withAdded(rule: Rule, added: ListedLine): Paced {
   const { conditions } = rule;
   const pause = pausable(rule) ? repeatTimes(rule).pause : undefined;
   if (!pausable(rule) || !isTime(line)) {
-    const at = pause ?? conditions.length;
-    const added = { ...rule, conditions: inserted(conditions, at, line, MAX_RULE_LINES) };
     // A press or an answer comes again and again, and a rule that fired once would hear the first
-    // alone: the rule starts to repeat, paced by those acts, and the author may switch it back.
-    return { rule: holdsPress([line]) ? { ...added, repeat: true } : added, pause: null };
+    // alone: where every condition must hold the rule starts to repeat, paced by those acts, and the
+    // author may switch it back. The editor's own pause goes, since it would swallow the acts that
+    // come within it.
+    if (holdsPress([line]) && rule.require === 'all') {
+      const own = pausable(rule) ? editorPause(rule) : undefined;
+      const kept = own === undefined ? conditions : removedAt(conditions, own);
+      const at = own === undefined ? (pause ?? kept.length) : kept.length;
+      return {
+        rule: { ...rule, repeat: true, conditions: inserted(kept, at, line, MAX_RULE_LINES) },
+        pause: own === undefined ? null : 'removed',
+      };
+    }
+    const at = pause ?? conditions.length;
+    return { rule: { ...rule, conditions: inserted(conditions, at, line, MAX_RULE_LINES) }, pause: null };
   }
   const kept = pause === undefined ? conditions : removedAt(conditions, pause);
   const at = line.kind === 'timePassed' ? 0 : kept.length;
@@ -237,7 +247,7 @@ export function withoutLine(
   }
   const removed = lineAt(rule.conditions, index);
   const next = { ...rule, conditions: removedAt(rule.conditions, index) };
-  if (rule.repeat !== true || !isTime(removed) || pacesRepeats(next.conditions))
+  if (rule.repeat !== true || !pacesRepeats([removed]) || pacesRepeats(next.conditions))
     return { rule: next, pause: null };
   if (!pausable(rule) || index === repeatTimes(rule).pause || index === editorPause(rule))
     return { rule: next, pause: 'unpaced' };

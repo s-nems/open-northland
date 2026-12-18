@@ -1,6 +1,6 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import { slipColumn } from '@open-northland/ui/layout/slip-column';
-import { setHidden, write } from '@open-northland/ui/parts/dom';
+import { setAttribute, setHidden, write } from '@open-northland/ui/parts/dom';
 
 /** The mark of the questions that wait for the viewer: a red plate beside the column's tabs that opens
  *  the oldest one. It stands while any waits and its window is shut. */
@@ -34,12 +34,15 @@ function buildPlate(plane: HTMLElement, onOpen: () => void): PendingQuestions {
   if (label !== null) label.textContent = copy.pending;
   plate.addEventListener('click', onOpen);
   slipColumn(plane).element.append(plate);
+  let shown = 0;
   return {
     update(waiting) {
+      if (waiting === shown) return;
+      shown = waiting;
       setHidden(plate, waiting === 0);
       if (waiting === 0) return;
       if (count !== null) write(count, String(waiting));
-      plate.setAttribute('aria-label', formatMessage(copy.pendingLabel, { count: waiting }));
+      setAttribute(plate, 'aria-label', formatMessage(copy.pendingLabel, { count: waiting }));
     },
     dispose: () => plate.remove(),
   };

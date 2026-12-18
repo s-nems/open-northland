@@ -52,3 +52,13 @@ export function writeSeatButton(
     apply(state);
   });
 }
+
+/** Drop what `player` holds of `button`, back to how the button starts. */
+export function forgetSeatButton(world: World, button: number, player: number): void {
+  buttons.write(world, (table) => {
+    const seats = table.held.get(button);
+    if (seats === undefined) return;
+    seats.delete(player);
+    if (seats.size === 0) table.held.delete(button);
+  });
+}

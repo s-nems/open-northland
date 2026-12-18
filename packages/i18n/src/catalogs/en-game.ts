@@ -1252,7 +1252,7 @@ export const enGame = {
     mapQuestions: {
       later: 'Decide later',
       pending: 'Decision',
-      pendingLabel: '{count} decisions wait for you',
+      pendingLabel: 'Decisions waiting: {count}',
     },
     missionBook: {
       progress: 'Progress',

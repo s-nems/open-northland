@@ -50,13 +50,14 @@ const LINE_KINDS: Readonly<Partial<Record<ConditionKind | ActionKind, TextKind>>
   namePerson: 'characterName',
 };
 
-/** The texts the game shows in lines, so a line break belongs to them: descriptions and a briefing's
- *  body. Every other text is one line. */
+/** The texts the game shows in lines, so a line break belongs to them: descriptions, a briefing's
+ *  body and a question's longer text. Every other text is one line. */
 const LINE_KINDS_HOLDING_BREAKS: ReadonlySet<TextKind> = new Set([
   'mapDescription',
   'subMapDescription',
   'modeDescription',
   'pageText',
+  'questionText',
 ]);
 
 /** Whether a text of `kind` may hold line breaks. */

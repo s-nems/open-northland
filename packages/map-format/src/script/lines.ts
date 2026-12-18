@@ -1752,7 +1752,7 @@ export function holdsTime(conditions: readonly ConditionLine[]): boolean {
 }
 
 /** Whether a condition among `conditions` waits for a seat's press of a button or answer to a question,
- *  which holds in the judging of that act alone ("Rule semantics" 36 and 37); a negated one waits for
+ *  which holds in the judging of that act alone ("Rule semantics" 38 and 39); a negated one waits for
  *  none. */
 export function holdsPress(conditions: readonly ConditionLine[]): boolean {
   return conditions.some(

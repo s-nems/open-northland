@@ -25,11 +25,11 @@ import {
 import type { SceneDefinition } from '../types.js';
 
 /**
- * The buttons a map's rules show a seat, and the panel under the goal slip that lists them: a call for
+ * The buttons a map's rules show a seat, listed behind their tab beside the goal slip's: a call for
  * reinforcements that stands on the shortcut row and waits ten seconds between presses, a gift that
- * leaves once taken and asks which weapon the elders' man carries, and a council that stays
- * locked, with its reason, until the gift is taken. A
- * press fires its rule on the same tick. The browser view pairs this with the panel and its keys.
+ * leaves once taken and asks which weapon the elders' man carries, a council that stays locked, with
+ * its reason, until the gift is taken, and further orders that fill the list. A press fires its rule
+ * on the same tick. The browser view pairs this with the panel, its keys and the question's window.
  */
 
 const MAP_W = 24;
@@ -116,7 +116,7 @@ export const GIFT_QUESTION = 0;
 export const GIFT_WEAPONS = [GOOD_SWORD_SHORT, GOOD_BOW_SHORT, GOOD_SPEAR_WOODEN] as const;
 /** The mission object id the elders' man carries. */
 const GIFT_ID = 8;
-/** The calls the scene's one goal asks for, listed on the goal slip above the buttons. */
+/** The calls the scene's one goal asks for, listed on the goal slip. */
 const CALLS_WANTED = 3;
 
 /** Past the load pass, which shows the buttons, with one more pass to spare. */

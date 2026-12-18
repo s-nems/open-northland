@@ -479,7 +479,7 @@ export const plContent = {
     buttons: {
       title: 'Przyciski mapy',
       summary:
-        'Reguły mapy pokazują pod celami trzy przyciski: wezwanie posiłków, które stoi też w rzędzie skrótów i czeka dziesięć sekund między kliknięciami, dar, który znika po przyjęciu, oraz naradę, zablokowaną do czasu przyjęcia daru. Każde kliknięcie działa od razu.',
+        'Reguły mapy pokazują 21 przycisków za kartą Akcje obok celów: wezwanie posiłków, które czeka dziesięć sekund między kliknięciami, dar, który znika po przyjęciu i pyta, czym uzbroić wojownika starszyzny, naradę zablokowaną do czasu przyjęcia daru oraz dalsze rozkazy, wśród nich kupca, wyszarzonego z braku drewna. Osiem z nich stoi też w rzędzie skrótów z własnymi klawiszami. Każde kliknięcie działa od razu; pytanie daru otwiera się w oknie, a odłożone czeka za tabliczką Decyzja.',
       strings: {
         '1': 'Wezwij posiłki',
         '2': 'Przy magazynie dołącza do ciebie miecznik.',

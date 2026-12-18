@@ -7041,12 +7041,19 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   display: inline-block;
   background: url("./assets/map-buttons/icons.webp") 0 0 / 1200% 1200% no-repeat;
 }
-/* A question the map asks: a window under the top bar, in the middle, one row per answer. */
+/* A question the map asks: a window under the top bar, in the middle, one row per answer. On a short
+   plane its body scrolls, so the last answer stays in reach. */
 .on-hud .on-window--map-question {
+  --question-top: 64px;
+  --question-margin: 16px;
   left: 50%;
-  top: 64px;
+  top: var(--question-top);
   transform: translateX(-50%);
-  max-width: calc(100% - 32px);
+  max-width: calc(100% - 2 * var(--question-margin));
+  max-height: calc(100% - var(--question-top) - var(--question-margin));
+}
+.on-hud .on-window--map-question .on-window__body {
+  min-height: 0;
 }
 .on-hud .on-map-question__words {
   display: grid;
@@ -7059,12 +7066,20 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   display: none;
 }
 /* The speaker's portrait or another picture of the map, in the middle over the words: as large as the
-   window and a third of the screen's height take, never past its own size and never out of shape. */
+   window and a third of the screen's height take, never past its own size and never out of shape. On a
+   short plane it gives way first to the room the window's offset, chrome, a line of words and the most
+   answers (six) take, down to a floor. */
 .on-hud .on-map-question__picture {
+  --question-picture-floor: 96px;
+  --question-answers-room: 520px;
   width: auto;
   height: auto;
   max-width: 100%;
-  max-height: calc(34vh / var(--hud-scale));
+  max-height: clamp(
+    var(--question-picture-floor),
+    calc(100vh / var(--hud-scale) - var(--question-answers-room)),
+    calc(34vh / var(--hud-scale))
+  );
   border: 1px solid #0d0906;
   border-radius: 3px;
   box-shadow: 0 2px 8px #000a;

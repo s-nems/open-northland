@@ -487,7 +487,7 @@ Schema: `script/document.ts`. Keys follow this order:
 
 A button is something a seat presses to make the rules act. A rule shows it to a seat (`showButton`),
 the game lists it for that seat, and a press fires the rules that wait for it (`buttonPressed`,
-"Rule semantics" 36). A sub-map's script has buttons of its own.
+"Rule semantics" 38). A sub-map's script has buttons of its own.
 
 | Button field | Absent | Rule |
 | --- | --- | --- |
@@ -500,7 +500,7 @@ the game lists it for that seat, and a press fires the rules that wait for it (`
 | `once` | none | `true`: a press takes it away from the seat that pressed, until a rule shows it again |
 | `cooldownSeconds` | none: no wait | 1..86,400: the seconds the seat that pressed waits before its next press |
 | `shownAtStart` | none: hidden until a rule shows it | `true`: every seat holds it shown from the start, until a rule hides it |
-| `cost` | none: a press is free | 1..4 of `{ good, amount }`: the goods an answered press takes from the pressing seat's houses, as a tribute is paid; a seat whose houses do not hold them all presses nothing |
+| `cost` | none: a press is free | 1..4 of `{ good, amount }`, each good once: the goods an answered press takes from the pressing seat's houses, as a tribute is paid; a seat whose houses do not hold them all presses nothing |
 
 A button without a `cost` is free. What else a button asks for is the rule's to judge, by its other
 conditions.
@@ -509,7 +509,7 @@ conditions.
 
 A question is something the map asks a seat: a rule asks it (`askQuestion`), the game opens it before
 the player, and the answer the seat picks fires the rules that wait for it (`questionAnswered`, "Rule
-semantics" 37). A sub-map's script has questions of its own.
+semantics" 39). A sub-map's script has questions of its own.
 
 | Question field | Absent | Rule |
 | --- | --- | --- |
@@ -767,7 +767,7 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   or leaves out and never `null`: `spawnBuilding`'s `variant` (`variant?: buildingVariant`) and
   `spawnVehicle`'s `tribe`, absent for the people of the line's seat.
 - An unfilled field holds `null`: the editor saves it, the loader refuses it at "References"
-  (`references.emptyField`). Deleting a seat, place, group, page, text, tribute, signal, counter or
+  (`references.emptyField`). Deleting a seat, place, group, page, text, tribute, signal, counter, question or
   button nulls the fields naming it, and a deleted counter leaves no `objectiveCounter`. A deleted rule leaves
   a list of rules that names it, which holds `null` once it names none.
 - Every kind except `never`, `equipPeople`, `setPeopleMaxHitpoints`, `setPeopleScale`,
@@ -1171,7 +1171,8 @@ MISSIONS.md's goal and result tables give.
     waited for is lost, and a rule that asks for more than the press fires only when the rest holds as
     the button is pressed. Where a rule fired, a `once` button leaves the seat, unless one of those
     rules showed it again, the wait of `cooldownSeconds` starts, and the `cost` leaves the seat's
-    houses after those rules ran; a press no rule answered spends none of the three. A computer seat presses nothing. A save keeps what each seat holds and when it may press
+    houses after those rules ran; a press no rule answered spends none of the three. One judging is of one act, so a rule
+    where every condition must hold and two of them wait for an act never fires. A computer seat presses nothing. A save keeps what each seat holds and when it may press
     again.
 39. **A question** a rule asks a seat (`askQuestion`) stays open for that seat until the seat picks one
     of its answers; asking a seat a question it has open changes nothing, and a seat may have several

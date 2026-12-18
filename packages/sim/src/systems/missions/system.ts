@@ -64,15 +64,21 @@ export const missionSystem: System = (world, ctx) => {
   });
 };
 
+/** Whether a switched-on mission holds a goal of `act`; none does before the script loaded. */
+export function actIsWaitedFor(world: World, script: MissionScript, act: SeatAct): boolean {
+  if (!missionStateExists(world)) return false;
+  const records = missionRecords(world);
+  return waitingMissions(script, act).some((index) => records[index]?.active === true);
+}
+
 /**
  * The pass a seat's act calls for, at once instead of with the clock: it visits, in index order, only
  * the active missions that hold a goal of this act ({@link waitingMissions}), so no other mission is
  * judged, or draws, off its beat. Nothing runs before the script loaded. True where a mission fired.
  */
 export function runActPass(world: World, ctx: SystemContext, script: MissionScript, act: SeatAct): boolean {
-  if (!missionStateExists(world)) return false;
+  if (!actIsWaitedFor(world, script, act)) return false;
   const waiting = waitingMissions(script, act);
-  if (!waiting.some((index) => missionRecords(world)[index]?.active === true)) return false;
   const clock = missionClock(world, ctx.tick);
   let fired = false;
   writeMissionState(world, (records, counters, movedPlaces) => {

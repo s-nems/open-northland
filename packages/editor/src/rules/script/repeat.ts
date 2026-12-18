@@ -32,7 +32,7 @@ export function repeatTimes({ repeat, conditions }: Rule): RepeatTimes {
 const pacing = (line: ConditionLine | undefined): boolean => line?.kind === 'timePassed' && line.not !== true;
 
 /** Whether `conditions` pace a repeating rule where every one must hold: a time, or a press of a button,
- *  which holds in the judging of that press alone (MAP-FORMAT.md "Rule semantics" 36), so such a rule
+ *  which holds in the judging of that press alone (MAP-FORMAT.md "Rule semantics" 38), so such a rule
  *  repeats once per press and takes no pause. */
 export const pacesRepeats = (conditions: readonly ConditionLine[]): boolean =>
   holdsTime(conditions) || holdsPress(conditions);

@@ -21,6 +21,8 @@ type QuestionOp = Extract<MissionResultOp, { opcode: 'AskQuestion' | 'CloseQuest
 export interface OpenQuestion {
   /** The question's index in the script's questions, which the `answerQuestion` command names. */
   readonly question: number;
+  /** The tick a rule asked it: a question asked again after an answer carries a later one. */
+  readonly askedTick: number;
   readonly titleStringId: number;
   readonly textStringId: number | null;
   /** The picture beside its words, an asset of the map by its id; null for none. */
@@ -41,7 +43,7 @@ export function scriptQuestion(pass: MissionPass, mission: number, op: QuestionO
   for (let player = every ? 0 : op.player; player < (every ? MAX_PLAYERS : op.player + 1); player++) {
     const changed =
       op.opcode === 'AskQuestion'
-        ? openSeatQuestion(pass.world, op.question, player)
+        ? openSeatQuestion(pass.world, op.question, player, pass.ctx.tick)
         : closeSeatQuestion(pass.world, op.question, player);
     if (changed) asked = true;
   }
@@ -69,11 +71,12 @@ export function openQuestions(
   player: number,
 ): OpenQuestion[] {
   const open: OpenQuestion[] = [];
-  for (const question of openSeatQuestions(world, player)) {
+  for (const { question, askedTick } of openSeatQuestions(world, player)) {
     const definition = script?.questions?.[question];
     if (definition === undefined) continue;
     open.push({
       question,
+      askedTick,
       titleStringId: definition.titleStringId,
       textStringId: definition.textStringId ?? null,
       picture: definition.picture ?? null,

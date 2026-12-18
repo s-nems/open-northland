@@ -135,16 +135,19 @@ export function createGoalSlip(deps: GoalSlipDeps): GoalSlip {
     infoRows: readonly MissionInfoRow[],
     modeMark: string | null,
   ): void => {
-    const hidden = bookOpen || (goals.length === 0 && infoRows.length === 0);
-    setHidden(dock, hidden);
-    column.present('goals', !hidden);
+    // The open book hides the slip but keeps it present, so the column unrolls no other sheet for it.
+    const empty = goals.length === 0 && infoRows.length === 0;
+    column.present('goals', !empty);
     folded = column.open() !== 'goals';
-    if (hidden) {
-      // Shown again, the same rows restart their clock.
+    if (bookOpen || empty) {
+      // Hidden, it keeps no open tab for the column's look to read; shown again, the same rows restart
+      // their clock.
+      if (setHidden(dock, true)) dock.replaceChildren();
       clock.clear();
       shownKey = '';
       return;
     }
+    setHidden(dock, false);
     const key = keyOf(goals, marks, infoRows, modeMark);
     if (key === shownKey) return;
     shownKey = key;

@@ -1400,7 +1400,7 @@ Here: the map format adds two defaults ([how a match ends](MAP-FORMAT.md#how-a-m
 Map scripts execute in the simulation on every lockstep peer. Mission state, landscape edits,
 tributes, discoveries and school qualifications participate in the sync digest and saved state.
 The verified map identity includes the script document; restore resolves that same document again.
-Player tribute payments, button presses and school orders pass through the serializable seat-command
+Player tribute payments, button presses, answers to questions and school orders pass through the serializable seat-command
 boundary.
 
 Network play requires the map's authored multiplayer table. Maps without it remain single-player,

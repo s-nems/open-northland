@@ -1,8 +1,8 @@
 /** The most buttons one map's script holds. Ours: the panel lists them in one column. */
 export const MISSION_BUTTONS = 256;
-/** The longest wait a button asks between two presses, in seconds: a day of play. */
 /** The most kinds of goods one button costs. */
 export const MISSION_BUTTON_MAX_COST_GOODS = 4;
+/** The longest wait a button asks between two presses, in seconds: a day of play. */
 export const MISSION_BUTTON_MAX_COOLDOWN_SECONDS = 86_400;
 
 /**

@@ -1,5 +1,5 @@
 import type { ButtonIcon } from '@open-northland/data';
-import type { ShownButton } from '@open-northland/sim';
+import { type ShownButton, TICKS_PER_SECOND } from '@open-northland/sim';
 import { MAP_BUTTON_ACTIONS } from '@open-northland/ui/keybindings';
 import { secondsLeft } from '@open-northland/world/game/map/countdown';
 
@@ -56,4 +56,15 @@ export function mapButtonRows(
     })),
     payable: button.payable,
   }));
+}
+
+/** The first tick from which a wait of `shown` reads one game second less than at `tick`, so the rows
+ *  made at `tick` stand until then; infinite while none waits. */
+export function rowsStaleTick(shown: readonly ShownButton[], tick: number): number {
+  let stale = Number.POSITIVE_INFINITY;
+  for (const button of shown) {
+    const seconds = secondsLeft(button.readyTick, tick);
+    if (seconds > 0) stale = Math.min(stale, button.readyTick - (seconds - 1) * TICKS_PER_SECOND);
+  }
+  return stale;
 }

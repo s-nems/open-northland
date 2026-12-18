@@ -22,6 +22,8 @@ import {
 
 const OWNER = 0;
 const RIVAL = 1;
+/** A seat no counting rule waits for. */
+const BYSTANDER = 2;
 const EVERY_SEAT = 20;
 const BUTTON = 0;
 const CAPTION = 40;
@@ -268,6 +270,48 @@ describe('a button of the map', () => {
     expect(sim.shownButtons(OWNER)).toMatchObject([{ cost: [{ onHand: 1 }], payable: false }]);
     press(sim, OWNER);
     expect(counted(sim, OWNER)).toBe(2);
+  });
+
+  it('leaves the world as it was after a press no rule answered', () => {
+    const spent = button({ shownAtStart: true, once: true, cooldownSeconds: COOLDOWN_SECONDS });
+    const sim = buttonSim([], spent);
+    const twin = buttonSim([], spent);
+    press(sim, BYSTANDER);
+    twin.step();
+    expect(sim.hashState()).toBe(twin.hashState());
+    // A rule that waits for the press and asks for more leaves the button as the seat held it.
+    const refusing = rule(
+      [{ opcode: 'ButtonPressed', button: BUTTON, player: BYSTANDER }, { opcode: 'False' }],
+      [],
+    );
+    const refused = buttonSim([], spent, [refusing]);
+    press(refused, BYSTANDER);
+    expect(refused.shownButtons(BYSTANDER)).toMatchObject([{ button: BUTTON, readyTick: 0 }]);
+  });
+
+  it('counts a stock two goods of its cost share once', () => {
+    const sim = buttonSim(
+      [{ opcode: 'ShowButton', button: BUTTON, player: EVERY_SEAT }],
+      button({
+        cost: [
+          { good: WOOD, amount: PRICE },
+          { good: WOOD, amount: PRICE },
+        ],
+      }),
+    );
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HEADQUARTERS, VIKING),
+      x: POINT.hx,
+      y: POINT.hy,
+      force: true,
+      owner: OWNER,
+      initialGoods: [{ good: WOOD, amount: PRICE }],
+    });
+    sim.step();
+    expect(sim.shownButtons(OWNER)[0]?.payable).toBe(false);
+    press(sim, OWNER);
+    expect(counted(sim, OWNER)).toBe(0);
   });
 
   it('reports a line that names a button the script lacks', () => {

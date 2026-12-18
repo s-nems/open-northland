@@ -42,6 +42,8 @@ function at(document: Json, ...path: readonly (string | number)[]): Json {
 const FROST_BAY = '3f6b2c1d-8e4a-4b7f-9c2d-5a1e7f3b9d40';
 const EVERY_KIND = '7c1e9a42-3d5b-4f86-a0e2-9b4d6c8f1a37';
 const COLD_FJORD = 'cold_fjord';
+/** The place of the corpus button that has a cost. */
+const COSTED_BUTTON = 145;
 
 /** The rule of Every Kind named after a kind, which holds that kind's lines. */
 const ruleOf = (script: Json, kind: string): Json => {
@@ -396,6 +398,30 @@ export const CHECK_SAMPLES: readonly CheckSample[] = [
     edit: (script) => {
       at(script, 'questions', 0).answers = TWO_ANSWERS;
       at(script, 'questions', 0).computerAnswer = TWO_ANSWERS.length + 1;
+    },
+  },
+  {
+    check: 'names a good of its cost twice',
+    map: EVERY_KIND,
+    document: 'script',
+    refusedWith: null,
+    edit: (script) => {
+      at(script, 'buttons', COSTED_BUTTON).cost = [
+        { good: 'timber', amount: 5 },
+        { good: 'stone', amount: 5 },
+      ];
+    },
+  },
+  {
+    check: 'names a good of its cost twice',
+    map: EVERY_KIND,
+    document: 'script',
+    refusedWith: 'names a good of its cost twice',
+    edit: (script) => {
+      at(script, 'buttons', COSTED_BUTTON).cost = [
+        { good: 'timber', amount: 5 },
+        { good: 'timber', amount: 5 },
+      ];
     },
   },
   {

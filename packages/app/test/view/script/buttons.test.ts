@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { PlayerCommand, ShownButton } from '@open-northland/sim';
+import { type PlayerCommand, type ShownButton, TICKS_PER_SECOND } from '@open-northland/sim';
 import { DEFAULT_KEY_BINDINGS } from '@open-northland/ui/keybindings';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mountScriptButtons, type ScriptButtons } from '../../../src/view/script/buttons.js';
@@ -87,10 +87,28 @@ describe("the buttons a map shows the viewer's seat", () => {
     expect(view.cues).toEqual(['confirm', 'fail']);
   });
 
-  it('sends nothing for a viewer who may give no orders', async () => {
-    const view = await mount([shown(CALL)], false);
+  it('greys every button of a viewer who may give no orders, names no key and sends nothing', async () => {
+    const view = await mount([shown(CALL, { pinned: true })], false);
+    expect(view.control(CALL)?.getAttribute('aria-disabled')).toBe('true');
+    expect(view.control(CALL)?.querySelector('kbd')).toBeNull();
+    expect(view.control(CALL)?.getAttribute('data-tip') ?? '').toBe('');
     view.control(CALL)?.click();
     expect(view.submitted).toEqual([]);
+  });
+
+  it('counts a wait down by the game second and takes a press once it is over', async () => {
+    const readyTick = 2 * TICKS_PER_SECOND + 1;
+    const view = await mount([shown(CALL, { readyTick })]);
+    const read: string[] = [];
+    // The first frame ran on tick 1; one frame a tick up to the ready one.
+    for (let tick = 1; tick <= readyTick; tick++) {
+      if (tick > 1) await view.frame();
+      const wait = view.control(CALL)?.querySelector('.on-act__wait')?.textContent ?? '';
+      if (read.at(-1) !== wait) read.push(wait);
+    }
+    expect(read).toEqual(['00:02', '00:01', '']);
+    view.control(CALL)?.click();
+    expect(view.submitted).toEqual([{ kind: 'pressButton', player: SEAT, button: CALL }]);
   });
 
   it("reads the list again when the seat's buttons change, never for another seat's", async () => {

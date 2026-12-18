@@ -2,7 +2,7 @@ import type { UiCue } from '@open-northland/audio';
 import { BUTTON_ICONS, type ButtonIcon } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
 import { buttonIconMarkup } from '@open-northland/ui/parts/button-icon';
-import { element } from '@open-northland/ui/parts/dom';
+import { element, setAttribute, setHidden, write } from '@open-northland/ui/parts/dom';
 import { markedTextMarkup } from '@open-northland/ui/parts/marked-text';
 import { createHudWindow } from '@open-northland/ui/window';
 
@@ -17,6 +17,9 @@ export interface MapQuestionView {
   readonly answers: readonly { readonly caption: string; readonly icon: ButtonIcon | null }[];
 }
 
+/** Who put the question before the player: they from its mark, or a rule as it asked. */
+export type QuestionOpener = 'player' | 'rule';
+
 export interface MapQuestionWindowDeps {
   readonly plane: HTMLElement;
   /** A press of answer `answer`, by its place, of the question shown. */
@@ -30,8 +33,11 @@ export interface MapQuestionWindowDeps {
 export interface MapQuestionWindow {
   /** The question shown; null while the window is shut. */
   shown(): number | null;
-  /** Open on `view`, or shut for null; `enabled` false greys the answers of a viewer who gives no orders. */
-  show(view: MapQuestionView | null, enabled: boolean): void;
+  /**
+   * Open on `view`, or shut for null; `enabled` false greys the answers of a viewer who gives no orders.
+   * A view unchanged by identity, with the same `enabled`, writes nothing.
+   */
+  show(view: MapQuestionView | null, enabled: boolean, opener: QuestionOpener): void;
   dispose(): void;
 }
 
@@ -43,20 +49,33 @@ export function createMapQuestionWindow(deps: MapQuestionWindowDeps): MapQuestio
   let built: MapQuestionWindow | null = null;
   return {
     shown: () => built?.shown() ?? null,
-    show(view, enabled) {
+    show(view, enabled, opener) {
       if (view === null && built === null) return;
       built ??= buildWindow(deps);
-      built.show(view, enabled);
+      built.show(view, enabled, opener);
     },
     dispose: () => built?.dispose(),
   };
 }
+
+/** Whether the keyboard rests on the page or the map, so a window a rule opens may take it: a field
+ *  being typed into keeps it. */
+const focusIdle = (doc: Document): boolean => {
+  const active = doc.activeElement;
+  return (
+    active === null ||
+    active === doc.body ||
+    active === doc.documentElement ||
+    active instanceof HTMLCanvasElement
+  );
+};
 
 function buildWindow(deps: MapQuestionWindowDeps): MapQuestionWindow {
   const copy = messages().hud.mapQuestions;
   const window = createHudWindow(deps.plane, { title: '', closeLabel: copy.later, width: WINDOW_WIDTH });
   window.element.classList.add('on-window--map-question');
   window.element.setAttribute('role', 'dialog');
+  const doc = window.element.ownerDocument;
   const title = window.element.querySelector('.on-window__title');
   const picture = element('img', 'on-map-question__picture');
   picture.alt = '';
@@ -66,7 +85,45 @@ function buildWindow(deps: MapQuestionWindowDeps): MapQuestionWindow {
   const list = element('div', 'on-map-question__answers');
   window.body.append(words, list);
   let shown: MapQuestionView | null = null;
-  let built = '';
+  /** What the parts were last written from. */
+  let writtenView: MapQuestionView | null = null;
+  let writtenText: string | null = null;
+  let writtenAnswers: MapQuestionView['answers'] | null = null;
+  let writtenEnabled = false;
+
+  const focusAnswer = (at: number): void => {
+    const answers = list.querySelectorAll<HTMLElement>('[data-answer]');
+    answers[Math.min(at, answers.length - 1)]?.focus({ preventScroll: true });
+  };
+
+  /** Writes the parts `view` changed; answers whether the answer rows were made anew. */
+  const paint = (view: MapQuestionView, enabled: boolean): boolean => {
+    if (view === writtenView && enabled === writtenEnabled) return false;
+    writtenView = view;
+    if (title !== null) write(title, view.title);
+    setAttribute(window.element, 'aria-label', view.title);
+    if (view.text !== writtenText) {
+      writtenText = view.text;
+      text.innerHTML = markedTextMarkup(view.text ?? '');
+    }
+    setHidden(text, view.text === null);
+    if (view.pictureUrl !== null && picture.getAttribute('src') !== view.pictureUrl)
+      picture.src = view.pictureUrl;
+    setHidden(picture, view.pictureUrl === null);
+    setHidden(words, view.text === null && view.pictureUrl === null);
+    if (view.answers === writtenAnswers && enabled === writtenEnabled) return false;
+    writtenAnswers = view.answers;
+    writtenEnabled = enabled;
+    list.innerHTML = view.answers
+      .map(
+        (answer, at) =>
+          `<button type="button" class="on-act on-map-question__answer" data-answer="${at}"${enabled ? '' : ' aria-disabled="true"'}>${
+            answer.icon === null ? '' : buttonIconMarkup(BUTTON_ICONS.indexOf(answer.icon), 'on-act__icon')
+          }<span class="on-act__caption">${markedTextMarkup(answer.caption)}</span></button>`,
+      )
+      .join('');
+    return true;
+  };
 
   window.onDismiss(() => {
     shown = null;
@@ -91,36 +148,23 @@ function buildWindow(deps: MapQuestionWindowDeps): MapQuestionWindow {
 
   return {
     shown: () => shown?.question ?? null,
-    show(view, enabled) {
+    show(view, enabled, opener) {
+      const before = shown;
       shown = view;
       if (view === null) {
-        window.close();
+        if (window.isOpen()) window.close();
         return;
       }
-      const key = `${enabled}|${JSON.stringify(view)}`;
-      if (key !== built) {
-        built = key;
-        if (title !== null) title.textContent = view.title;
-        window.element.setAttribute('aria-label', view.title);
-        text.innerHTML = markedTextMarkup(view.text ?? '');
-        text.hidden = view.text === null;
-        picture.hidden = view.pictureUrl === null;
-        if (view.pictureUrl !== null) picture.src = view.pictureUrl;
-        words.hidden = view.text === null && view.pictureUrl === null;
-        list.innerHTML = view.answers
-          .map(
-            (answer, at) =>
-              `<button type="button" class="on-act on-map-question__answer" data-answer="${at}"${enabled ? '' : ' aria-disabled="true"'}>${
-                answer.icon === null
-                  ? ''
-                  : buttonIconMarkup(BUTTON_ICONS.indexOf(answer.icon), 'on-act__icon')
-              }<span class="on-act__caption">${markedTextMarkup(answer.caption)}</span></button>`,
-          )
-          .join('');
-      }
+      const active = doc.activeElement;
+      const answering =
+        active instanceof HTMLElement && list.contains(active) ? Number(active.dataset.answer) : null;
+      const remade = paint(view, enabled);
       if (!window.isOpen()) {
         window.open();
-        list.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+        if (opener === 'player' || focusIdle(doc)) focusAnswer(0);
+      } else if (remade && answering !== null) {
+        // The rows under the player's keyboard were made anew: the next question starts at its first.
+        focusAnswer(before?.question === view.question ? answering : 0);
       }
     },
     dispose: () => window.dispose(),

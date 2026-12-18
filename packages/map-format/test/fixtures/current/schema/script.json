@@ -1027,7 +1027,8 @@
               },
               "required": ["good", "amount"],
               "additionalProperties": false
-            }
+            },
+            "x-checks": ["names a good of its cost twice"]
           }
         },
         "required": ["id", "text", "icon"],

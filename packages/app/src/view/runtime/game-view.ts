@@ -1803,6 +1803,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         cameraCtl.setBindings(next);
         showDiplomacyMapKey();
         toolPanel.controller.showKeys();
+        scriptButtons.showKeys();
       },
     });
     cleanup.push(() => liveSettings.dispose());

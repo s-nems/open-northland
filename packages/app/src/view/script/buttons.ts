@@ -4,7 +4,12 @@ import { isActionHotkey } from '@open-northland/ui/hotkeys';
 import { type KeyBindings, keyDisplayLabel, MAP_BUTTON_ACTIONS } from '@open-northland/ui/keybindings';
 import type { SessionHost } from '@open-northland/world/session/host';
 import { createMapButtonsPanel } from '../../hud/dom/map-buttons/panel.js';
-import { type MapButtonRow, mapButtonRows, takesPress } from '../../hud/dom/map-buttons/rows.js';
+import {
+  type MapButtonRow,
+  mapButtonRows,
+  rowsStaleTick,
+  takesPress,
+} from '../../hud/dom/map-buttons/rows.js';
 
 export interface ScriptButtonsDeps {
   readonly plane: HTMLElement;
@@ -29,6 +34,8 @@ export interface ScriptButtons {
   onEvents(events: readonly SimEvent[]): void;
   /** Once a frame, with the frame's tick. */
   frame(tick: number): void;
+  /** The player bound the keys anew. */
+  showKeys(): void;
   dispose(): void;
 }
 
@@ -45,7 +52,9 @@ export function mountScriptButtons(deps: ScriptButtonsDeps): ScriptButtons {
   /** The seat the list was last asked for, and the asks made, so a late answer never overwrites a newer. */
   let askedSeat: number | null | undefined;
   let asks = 0;
-  let rowsTick = Number.NaN;
+  /** The tick the rows were made on, and the first from which a wait of theirs reads another second. */
+  let rowsTick = 0;
+  let rowsStale = Number.NEGATIVE_INFINITY;
   /** The frame's tick, and the tick the list was last asked on. */
   let frameTick = 0;
   let readTick = 0;
@@ -79,7 +88,7 @@ export function mountScriptButtons(deps: ScriptButtonsDeps): ScriptButtons {
     const take = (answer: readonly ShownButton[]): void => {
       if (disposed || ask !== asks) return;
       shown = answer;
-      rowsTick = Number.NaN;
+      rowsStale = Number.NEGATIVE_INFINITY;
     };
     if (seat === null) take(NO_BUTTONS);
     else void deps.host.shownButtons(seat).then(take);
@@ -113,13 +122,15 @@ export function mountScriptButtons(deps: ScriptButtonsDeps): ScriptButtons {
       else if (tick - readTick >= STOCK_REREAD_TICKS && shown.some((button) => button.cost.length > 0))
         reread();
       frameTick = tick;
-      if (tick !== rowsTick) {
+      // A wait counts down on the frame's tick, between the answers; a tick going back makes them anew.
+      if (tick >= rowsStale || tick < rowsTick) {
         rowsTick = tick;
-        // A wait counts down on the frame's tick, between the answers.
+        rowsStale = rowsStaleTick(shown, tick);
         rows = shown.length === 0 ? NO_ROWS : mapButtonRows(shown, tick, deps.mapText, deps.goodLabel);
       }
-      panel.update(rows);
+      panel.update(rows, deps.canCommand());
     },
+    showKeys: () => panel.showKeys(),
     dispose() {
       disposed = true;
       document.removeEventListener('keydown', onKeyDown);
