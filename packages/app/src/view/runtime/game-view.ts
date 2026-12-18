@@ -157,6 +157,8 @@ import { type RulesReadoutSource, rulesReadout } from '../../hud/match-rules/mod
 import { type MinimapHandle, mountMinimap } from '../../hud/minimap/index.js';
 import type { NetPanelSource } from '../../hud/network/model.js';
 import { snapshotBuildings } from '../../hud/statistics/buildings.js';
+import { createDefeatLog } from '../../hud/statistics/result/defeats.js';
+import { resultSummarySource } from '../../hud/statistics/result/summary.js';
 import { snapshotPeople } from '../../hud/statistics/seat-people.js';
 import { seatArmy, seatStandings } from '../../hud/summary/standings.js';
 import { type MetSeat, NOTICE_GALLERY_DEBUG_FLAG } from '../../hud/tool-panel/messages/index.js';
@@ -370,6 +372,11 @@ export interface GameViewDeps {
   readonly seatNameOf?: (player: number) => string | undefined;
   /** A relayed session's nick of the person who played a seat, which the result's ranking prefers. */
   readonly playerNickOf?: (player: number) => string | undefined;
+  /** The seats that play the match, which the result's summary lists; absent, the ranked seats and
+   *  the local one. */
+  readonly matchParticipants?: readonly number[];
+  /** The map's name in the player's language, which the result's summary heads with. */
+  readonly mapName?: string | null;
   /** A relayed session's nick of the person sitting a seat now, which the spectator's seat names lead with. */
   readonly seatedNickOf?: (player: number) => string | undefined;
   /** A shared session's word that the match is over for its people while the others play on; the
@@ -893,6 +900,8 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       deps.playerNickOf?.(seat) ??
       deps.seatNameOf?.(seat) ??
       formatMessage(messages().hud.matchRankSeat, { n: seat + 1 });
+    const seatColour = (player: number): number =>
+      minimapPlayerColour(teamSwatch(deps.playerColourOf?.(player) ?? player));
     const toolPanel = await mountGameToolPanel({
       highlights,
       settlerName: (entity) => settlerName({ jobs: host.content.jobs, mapText }, entity),
@@ -973,7 +982,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         ),
         people: snapshotPeople(() => host.snapshot(), host.content),
         seatName,
-        seatColour: (player) => minimapPlayerColour(teamSwatch(deps.playerColourOf?.(player) ?? player)),
+        seatColour,
         peaceEnd: (seat) => seatPeaceEndTickOf(host.snapshot(), seat),
         centreOn: (at) => {
           const point = projectNode(deps.elevation, at.hx, at.hy);
@@ -1182,36 +1191,66 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     // finish before the result window pauses the world or offers a return to the menu.
     const scriptEndsVictory = deps.campaign !== undefined && !sharedClock;
     // The verdict panel rides the same event stream the entry's own hook does; a spectator seat has no
-    // verdict to hear.
-    if (deps.observer !== true || sharedClock) {
-      verdict = createMatchResultOverlay({
-        localPlayer: deps.observer === true ? null : localPlayer,
-        sharedClock,
-        scriptedEnding: scriptEndsVictory,
-        ranking: () => host.matchRanking(),
-        ...(deps.seatNameOf !== undefined ? { seatNameOf: deps.seatNameOf } : {}),
-        playerNickOf: deps.playerNickOf,
-        hud: hudDom,
-        onOpen: () => systemMenu?.close(),
-        setCameraSuspended: cameraCtl.setSuspended,
-        pause: () => pauseHolds.hold(PAUSE_HOLDER_VERDICT),
-        resume: () => pauseHolds.release(PAUSE_HOLDER_VERDICT),
-        onQuit: quitToMenu,
-        ...(sharedClock ? {} : { onLoad: (back) => systemMenu?.openPage('load', back) }),
-        ...(replay !== undefined ? { playAgain: replay } : {}),
-        ...(saveLoad.canSaveReplay
-          ? { recordReplay: () => saveLoad.saveReplay().then((outcome) => outcome.kind) }
-          : {}),
-        ...(sharedClock ? { holdsSeat: () => !watching } : {}),
-        onContinue: () => {
-          if (!sharedClock) issueTrusted({ kind: 'continueMatch', player: localPlayer });
-          else if (!watching) {
-            startWatching();
-            deps.onWatchAfterResult?.();
-          }
-        },
-      });
-    }
+    // verdict to hear, and a local one sees the result when every seat has its verdict or the
+    // recording it watches ends.
+    const defeats = createDefeatLog();
+    const summarySeats = (): readonly number[] =>
+      deps.matchParticipants ??
+      [...new Set([...host.matchRanking().map((rank) => rank.player), localPlayer])].sort((a, b) => a - b);
+    const summary = resultSummarySource({
+      host,
+      seats: summarySeats,
+      viewerSeat: () => (watching ? viewer.seat() : localPlayer),
+      tick: () => host.tick,
+      outcome: (seat) => host.matchOutcome(seat),
+      ranking: () => host.matchRanking(),
+      defeats,
+      seatName,
+      seatColour,
+      peaceEnd: () => {
+        const ends = summarySeats()
+          .map((seat) => seatPeaceEndTickOf(host.snapshot(), seat))
+          .filter((tick): tick is number => tick !== null);
+        return ends.length === 0 ? null : Math.min(...ends);
+      },
+      mapName: deps.mapName ?? null,
+    });
+    const localWatcher = deps.observer === true && !sharedClock;
+    /** A local spectator's result: every seat has its verdict, or the watched recording reached its end. */
+    const localWatchEnded = (tick: number): boolean => {
+      if (deps.replayUntilTick !== undefined && tick >= deps.replayUntilTick) return true;
+      const seats = summarySeats();
+      return seats.length > 0 && seats.every((seat) => host.matchOutcome(seat) !== 'undecided');
+    };
+    verdict = createMatchResultOverlay({
+      localPlayer: deps.observer === true ? null : localPlayer,
+      sharedClock,
+      scriptedEnding: scriptEndsVictory,
+      ranking: () => host.matchRanking(),
+      ...(deps.seatNameOf !== undefined ? { seatNameOf: deps.seatNameOf } : {}),
+      playerNickOf: deps.playerNickOf,
+      hud: hudDom,
+      onOpen: () => systemMenu?.close(),
+      setCameraSuspended: cameraCtl.setSuspended,
+      pause: () => pauseHolds.hold(PAUSE_HOLDER_VERDICT),
+      resume: () => pauseHolds.release(PAUSE_HOLDER_VERDICT),
+      onQuit: quitToMenu,
+      ...(sharedClock ? {} : { onLoad: (back) => systemMenu?.openPage('load', back) }),
+      ...(replay !== undefined ? { playAgain: replay } : {}),
+      ...(saveLoad.canSaveReplay
+        ? { recordReplay: () => saveLoad.saveReplay().then((outcome) => outcome.kind) }
+        : {}),
+      ...(sharedClock ? { holdsSeat: () => !watching } : {}),
+      summary,
+      onContinue: () => {
+        if (localWatcher) return;
+        if (!sharedClock) issueTrusted({ kind: 'continueMatch', player: localPlayer });
+        else if (!watching) {
+          startWatching();
+          deps.onWatchAfterResult?.();
+        }
+      },
+    });
     const surrender =
       sharedClock && deps.seatMaySurrender === true
         ? createSeatSurrender({
@@ -1297,6 +1336,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       scriptTints: scriptTints.onEvents,
       subMissions: (events) => !sharedClock && deps.replayPlayback !== true && subMissions.onEvents(events),
       verdict: (events) => {
+        defeats.onEvents(events, host.tick);
         surrender?.onEvents(events);
         if (deps.observer !== true && !watching) verdict?.onEvents(events);
       },
@@ -1961,6 +2001,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           // Read per frame over the seats alone: a person leaving decides it as a verdict does.
           if (verdict !== null && deps.playersDecided?.() === true)
             verdict.playersDecided(watching ? 'undecided' : host.matchOutcome(localPlayer));
+          if (verdict !== null && localWatcher && localWatchEnded(snapshot.tick)) verdict.finish('undecided');
           deps.onFrame?.(snapshot);
         },
       },

@@ -1,0 +1,159 @@
+/* The post-match summary (summary.ts) inside the result window: the metric switch, the players' chart
+   on the dark surface, and one table of their figures that is also the chart's legend. */
+.on-hud .on-result-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  text-align: left;
+}
+.on-hud .on-result-summary [hidden] {
+  display: none;
+}
+.on-hud .on-result-summary__bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 30px;
+}
+.on-hud .on-result-summary .on-result-summary__metrics > button {
+  padding: 5px 12px;
+  font-size: 12.5px;
+}
+.on-hud .on-result-summary__status {
+  margin: 0;
+  padding: 48px 0;
+  color: var(--muted);
+  font-style: italic;
+  text-align: center;
+}
+.on-hud .on-result-summary__chart {
+  min-height: 0;
+}
+.on-hud .on-result-summary__chart .on-chart__end-label {
+  max-width: 70px;
+  font-weight: 600;
+}
+.on-hud .on-result-table.on-grid {
+  flex: 0 1 auto;
+  border-color: color-mix(in srgb, var(--muted) 30%, transparent);
+  background: color-mix(in srgb, var(--deep) 85%, #000);
+  color: var(--text);
+}
+.on-hud .on-result-table .on-grid__head {
+  border-bottom-color: color-mix(in srgb, var(--muted) 45%, transparent);
+  background: color-mix(in srgb, var(--deep) 85%, #000);
+}
+.on-hud .on-result-table .on-grid__th {
+  color: var(--muted);
+}
+.on-hud .on-result-table button.on-grid__th:hover,
+.on-hud .on-result-table .on-grid__th[aria-sort="ascending"],
+.on-hud .on-result-table .on-grid__th[aria-sort="descending"] {
+  color: var(--text);
+}
+.on-hud .on-result-table .on-grid__row {
+  border-bottom-color: color-mix(in srgb, var(--muted) 16%, transparent);
+}
+.on-hud .on-result-table .on-grid__row:hover {
+  background: color-mix(in srgb, var(--muted) 14%, transparent);
+}
+.on-hud .on-result-table .on-grid__row--active {
+  outline-color: var(--muted);
+}
+.on-hud .on-result-table .on-grid__td {
+  gap: 8px;
+}
+.on-hud .on-result-table__sample {
+  flex: none;
+  width: 22px;
+  height: 0;
+  border-top: 2px solid var(--series, var(--text));
+}
+.on-hud .on-result-table__sample--dashed {
+  border-top-style: dashed;
+}
+.on-hud .on-result-table__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.on-hud .on-result-table__row--own,
+.on-hud .on-result-table__row--own-off {
+  background: color-mix(in srgb, var(--bronze) 18%, transparent);
+  box-shadow: inset 3px 0 var(--bronze);
+}
+.on-hud .on-result-table__row--own .on-result-table__name,
+.on-hud .on-result-table__row--own-off .on-result-table__name {
+  color: var(--bronze-hi);
+  font-weight: 700;
+}
+.on-hud .on-result-table__row--off,
+.on-hud .on-result-table__row--own-off {
+  opacity: 0.5;
+}
+.on-hud .on-result-table__row--off .on-result-table__sample,
+.on-hud .on-result-table__row--own-off .on-result-table__sample {
+  border-top-color: var(--muted);
+}
+.on-hud .on-result-table__row--own .on-result-table__sample {
+  border-top-width: 3px;
+}
+.on-hud .on-result-table__verdict {
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+.on-hud .on-result-table__verdict--lost {
+  color: var(--danger);
+}
+.on-hud .on-result-table__points {
+  font-weight: 700;
+}
+/* The points' three parts, told apart by fill as well as place: solid, hatched, hollow. */
+.on-hud .on-result-bar {
+  flex: none;
+  display: flex;
+  width: 56px;
+  height: 8px;
+  outline: 1px solid color-mix(in srgb, var(--muted) 40%, transparent);
+}
+.on-hud .on-result-bar__part {
+  box-sizing: border-box;
+  height: 100%;
+}
+.on-hud .on-result-bar .on-result-bar__part {
+  flex: 0 0 calc(var(--share, 0) * 100%);
+}
+.on-hud .on-result-bar__part--military {
+  background: var(--text);
+}
+.on-hud .on-result-bar__part--economy {
+  background: repeating-linear-gradient(135deg, var(--text) 0 1.5px, transparent 1.5px 4px);
+}
+.on-hud .on-result-bar__part--settlement {
+  box-shadow: inset 0 0 0 1px var(--text);
+}
+.on-hud .on-result-summary__key {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  min-height: 18px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.on-hud .on-result-summary__key-item {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.on-hud .on-result-summary__key .on-result-bar__part {
+  width: 16px;
+  height: 8px;
+}
+.on-hud .on-result-summary__saved {
+  margin-right: auto;
+  color: var(--muted);
+  font-size: 13px;
+}

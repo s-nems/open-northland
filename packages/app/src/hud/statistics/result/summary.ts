@@ -1,0 +1,319 @@
+import { formatMessage, messages } from '@open-northland/i18n';
+import { diag } from '@open-northland/platform/log';
+import type { MatchOutcome, MatchRank } from '@open-northland/sim';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { createSegmented } from '@open-northland/ui/parts/segmented';
+import { attachTipLayer } from '@open-northland/ui/parts/tip-layer';
+import { createTooltip } from '@open-northland/ui/parts/tooltip';
+import type { MatchSummary, MatchSummarySource } from '../../dom/match-result.js';
+import { formatSimMinutes } from '../../summary/model.js';
+import type { StatChartData, StatChartSeries } from '../chart/stat-chart.js';
+import { lineDashes } from '../chart/stat-chart-model.js';
+import { createFittedChart, type FittedChart } from '../fitted-chart.js';
+import { readSeatStatistics, type SeatStatistics, type StatisticsHost } from '../reads.js';
+import type { DefeatLog } from './defeats.js';
+import { summaryLayout } from './layout.js';
+import {
+  alignedValues,
+  DEFAULT_RESULT_METRIC,
+  defeatEndTick,
+  mergedTicks,
+  metricEndTick,
+  metricSamples,
+  POINTS_PARTS,
+  RESULT_METRICS,
+  type ResultMetric,
+  type ResultSeat,
+  resultRows,
+} from './model.js';
+import { saveSummarySnapshot } from './snapshot/save.js';
+import { createResultTable, type ResultLine } from './table.js';
+import './result.css';
+
+/** Above the result window's backdrop. */
+const RESULT_TIP_Z_INDEX = 2501;
+/** Ms the snapshot's confirmation stays beside its button. */
+const SAVED_NOTE_MS = 4000;
+
+/** What the summary reads the finished match through. */
+export interface ResultSummaryDeps {
+  readonly host: StatisticsHost;
+  /** The seats that played the match. */
+  readonly seats: () => readonly number[];
+  /** The seat whose line is drawn as the viewer's own; null for a spectator. */
+  readonly viewerSeat: () => number | null;
+  readonly tick: () => number;
+  readonly outcome: (seat: number) => MatchOutcome;
+  readonly ranking: () => readonly MatchRank[];
+  readonly defeats: DefeatLog;
+  /** A seat's name and colour (0xRRGGBB) as the HUD gives them. */
+  readonly seatName: (seat: number) => string;
+  readonly seatColour: (seat: number) => number;
+  /** The tick the lobby peace ended at; null without one. */
+  readonly peaceEnd: () => number | null;
+  /** The map's name in the player's language; null when the map has none. */
+  readonly mapName: string | null;
+}
+
+interface Loaded {
+  readonly seats: readonly ResultSeat[];
+  readonly lines: ResultLine[];
+}
+
+/** The post-match summary: every player's line over the game and one table of their figures, read once
+ *  each time the result window opens. */
+export function resultSummarySource(deps: ResultSummaryDeps): MatchSummarySource {
+  return (open) => createResultSummary(deps, open.title, open.surface);
+}
+
+function createResultSummary(deps: ResultSummaryDeps, title: string, surface: HTMLElement): MatchSummary {
+  const copy = messages().hud.matchSummary;
+  const nowTick = deps.tick();
+  const viewer = deps.viewerSeat();
+  const time = formatSimMinutes(nowTick);
+  const caption =
+    deps.mapName === null
+      ? formatMessage(copy.captionTime, { time })
+      : formatMessage(copy.caption, { map: deps.mapName, time });
+
+  const root = element('div', 'on-result-summary');
+  const chip = createTooltip({ zIndex: RESULT_TIP_Z_INDEX });
+  const tips = attachTipLayer(surface, chip);
+  let metric: ResultMetric = DEFAULT_RESULT_METRIC;
+  const hidden = new Set<number>();
+  let loaded: Loaded | null = null;
+  let chartSize = { width: 0, height: 0 };
+
+  const bar = element('div', 'on-result-summary__bar');
+  const metrics = createSegmented(RESULT_METRICS, copy.metricsLabel, (key) => {
+    metric = key;
+    showMetrics();
+    remakeChart();
+  });
+  metrics.element.classList.add('on-segmented--auto', 'on-result-summary__metrics');
+  bar.append(metrics.element);
+  const showMetrics = (): void => {
+    metrics.update(
+      Object.fromEntries(
+        RESULT_METRICS.map((key) => [key, { label: copy.metrics[key], tooltip: copy.metricTips[key] }]),
+      ) as Record<ResultMetric, { label: string; tooltip: string }>,
+      metric,
+    );
+  };
+  showMetrics();
+
+  const status = element('p', 'on-result-summary__status');
+  write(status, copy.loading);
+  const chartSlot = element('div', 'on-result-summary__chart');
+  let chart: FittedChart | null = null;
+  const table = createResultTable(
+    (line) => {
+      if (hidden.has(line.row.seat)) hidden.delete(line.row.seat);
+      else hidden.add(line.row.seat);
+      redraw();
+    },
+    (line) => chart?.focus(line === null || line.hidden ? null : String(line.row.seat)),
+  );
+  table.element.classList.add('on-result-table');
+  const key = element('p', 'on-result-summary__key');
+  key.setAttribute('aria-hidden', 'true');
+  for (const part of POINTS_PARTS) {
+    const item = element('span', 'on-result-summary__key-item');
+    const swatch = element('span', `on-result-bar__part on-result-bar__part--${part}`);
+    const word = element('span', '');
+    write(word, copy.parts[part]);
+    item.append(swatch, word);
+    key.append(item);
+  }
+  root.append(bar, status, chartSlot, table.element, key);
+  for (const node of [chartSlot, table.element, key]) setHidden(node, true);
+
+  const chartData = (): StatChartData | null => {
+    if (loaded === null) return null;
+    const samples = loaded.seats.map((seat) => metricSamples(seat.stats, metric));
+    const ticks = mergedTicks(samples);
+    const series: StatChartSeries[] = loaded.seats.map((seat, index) => {
+      const s = seat.stats.seat;
+      const name = deps.seatName(s);
+      return {
+        id: String(s),
+        label: name,
+        values: alignedValues(ticks, samples[index] ?? { ticks: [], values: [] }),
+        colour: deps.seatColour(s),
+        own: s === viewer,
+        hidden: hidden.has(s),
+        ...(seat.endTick === undefined
+          ? {}
+          : {
+              endTick: metricEndTick(metric, ticks, seat.endTick) ?? seat.endTick,
+              endLabel: formatMessage(copy.defeatedAt, { name, time: formatSimMinutes(seat.endTick) }),
+            }),
+      };
+    });
+    const peace = deps.peaceEnd();
+    return {
+      ticks,
+      series,
+      nowTick,
+      rangeMinutes: null,
+      ...(peace === null ? {} : { markers: [{ tick: peace, kind: 'peace', label: copy.peaceEnd }] }),
+    };
+  };
+
+  const partsAt = (stats: SeatStatistics, tick: number): readonly number[] | null => {
+    const sample = stats.score.find((s) => s.tick === tick);
+    return sample === undefined ? null : POINTS_PARTS.map((part) => sample[part]);
+  };
+
+  const remakeChart = (): void => {
+    if (loaded === null) return;
+    const seats = loaded.seats;
+    const next = createFittedChart(
+      {
+        kind: 'line',
+        label: formatMessage(copy.chartLabel, { metric: copy.metrics[metric] }),
+        variant: 'dark',
+        legend: 'ends',
+        empty: copy.empty,
+        readout: {
+          byValue: true,
+          ...(metric === 'points'
+            ? {
+                parts: {
+                  labels: POINTS_PARTS.map((part) => copy.partsShort[part]),
+                  of: (id, tick) => {
+                    const seat = seats.find((s) => String(s.stats.seat) === id);
+                    return seat === undefined ? null : partsAt(seat.stats, tick);
+                  },
+                },
+              }
+            : {}),
+        },
+      },
+      chartSize.width,
+      chartSize.height,
+    );
+    chart?.dispose();
+    chart = next;
+    chartSlot.replaceChildren(next.element);
+    const data = chartData();
+    if (data !== null) next.update(data);
+  };
+
+  const redraw = (): void => {
+    if (loaded === null) return;
+    loaded = {
+      seats: loaded.seats,
+      lines: loaded.lines.map((line) => ({ ...line, hidden: hidden.has(line.row.seat) })),
+    };
+    table.update(loaded.lines);
+    const data = chartData();
+    if (data !== null) chart?.update(data);
+  };
+
+  let disposed = false;
+  const seats = deps.seats();
+  void Promise.all(
+    seats.map((seat) => readSeatStatistics(deps.host, { seat: null, matchOver: true }, seat, null, nowTick)),
+  ).then(
+    (read) => {
+      if (disposed) return;
+      const stats = read.filter((entry): entry is SeatStatistics => entry !== null);
+      const resultSeats: ResultSeat[] = stats.map((entry) => {
+        const outcome = deps.outcome(entry.seat);
+        return {
+          stats: entry,
+          outcome,
+          endTick: defeatEndTick(outcome, deps.defeats.tickOf(entry.seat), entry.history),
+        };
+      });
+      const dashes = lineDashes(stats.map((entry) => ({ own: entry.seat === viewer })));
+      const dashOf = new Map(stats.map((entry, index) => [entry.seat, dashes[index] ?? '']));
+      const lines = resultRows(resultSeats, deps.ranking()).map((row) => ({
+        row,
+        name: deps.seatName(row.seat),
+        colour: deps.seatColour(row.seat),
+        dash: dashOf.get(row.seat) ?? '',
+        own: row.seat === viewer,
+        hidden: false,
+      }));
+      loaded = { seats: resultSeats, lines };
+      setHidden(status, true);
+      for (const node of [chartSlot, table.element, key]) setHidden(node, false);
+      table.update(lines);
+      remakeChart();
+      relayout();
+    },
+    (error: unknown) => {
+      diag.warn('hud', `reading the match summary failed: ${String(error)}`);
+      write(status, copy.failed);
+    },
+  );
+
+  const snapshot = button('on-button on-result-summary__snapshot', GLYPH.download);
+  const snapshotLabel = element('span', '');
+  write(snapshotLabel, copy.snapshot);
+  snapshot.append(snapshotLabel);
+  setTip(snapshot, copy.snapshotTip);
+  const saved = element('span', 'on-result-summary__saved');
+  saved.setAttribute('role', 'status');
+  let savedTimer: ReturnType<typeof setTimeout> | null = null;
+  const note = (text: string): void => {
+    write(saved, text);
+    if (savedTimer !== null) clearTimeout(savedTimer);
+    savedTimer = setTimeout(() => write(saved, ''), SAVED_NOTE_MS);
+  };
+  snapshot.addEventListener('click', () => {
+    const shown = loaded;
+    const data = chartData();
+    if (shown === null || data === null) return;
+    snapshot.disabled = true;
+    void saveSummarySnapshot(root, {
+      title,
+      caption,
+      metric: copy.metrics[metric],
+      chart: data,
+      lines: shown.lines,
+      mapName: deps.mapName,
+    })
+      .then(
+        (file) => note(formatMessage(copy.snapshotSaved, { file })),
+        (error: unknown) => {
+          diag.warn('hud', `saving the summary picture failed: ${String(error)}`);
+          note(copy.snapshotFailed);
+        },
+      )
+      .finally(() => {
+        snapshot.disabled = false;
+      });
+  });
+
+  let screen = { width: 0, height: 0 };
+  const relayout = (): number => {
+    const layout = summaryLayout(screen, loaded?.lines.length ?? seats.length);
+    table.element.style.maxHeight = `${layout.tableMaxHeight}px`;
+    chartSize = { width: layout.chartWidth, height: layout.chartHeight };
+    chart?.fit(chartSize.width, chartSize.height);
+    return layout.width;
+  };
+
+  return {
+    caption,
+    element: root,
+    // The actions row runs right to left: the note stands right of its button.
+    actions: [saved, snapshot],
+    fit(size) {
+      screen = size;
+      return relayout();
+    },
+    dispose() {
+      disposed = true;
+      if (savedTimer !== null) clearTimeout(savedTimer);
+      tips.dispose();
+      chip.destroy();
+      chart?.dispose();
+      root.remove();
+    },
+  };
+}

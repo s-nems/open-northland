@@ -67,6 +67,22 @@ export const WORLD: ArticleGroup = {
         {
           p: 'Na mapie wieloosobowej znikają budynki, pojazdy i drogowskazy pokonanego, jego ludzie na lądzie zamieniają się w dzikie kury, a zwierzęta dziczeją. W misji fabularnej i na mapie bez misji znikają tylko pojazdy, a komputer przestaje grać.',
         },
+        {
+          h: 'Podsumowanie po meczu',
+        },
+        {
+          p: 'Po końcu meczu okno wyniku pokazuje wszystkich graczy: wykres całej gry i tabelę z Punktami, szczytem, ludźmi, stratami, zabitymi i budynkami. Najedź na wykres, by odczytać wszystkich graczy w danej minucie, a kliknij wiersz, by ukryć lub pokazać jego linię. Zapisz zrzut pobiera obraz podsumowania.',
+        },
+        {
+          list: [
+            'Wojsko: żywi żołnierze ważeni bronią, zbroją i doświadczeniem oraz zabici przez nich żołnierze wroga i zburzone budynki wroga.',
+            'Gospodarka: to, co osada wyprodukowała przez ostatnie {{match.scoreEconomyMinutes}} minut, każdy towar według pracy, jaką kosztuje.',
+            'Osada: dorośli, dzieci, stojące budynki (warte więcej z obsadzonymi stanowiskami) i odkryte technologie.',
+          ],
+        },
+        {
+          p: 'Punkty niczego nie rozstrzygają: o zwycięstwie decydują tylko cele mapy.',
+        },
       ],
       see: ['article:diplomacy', 'article:family', 'article:heroes'],
     },

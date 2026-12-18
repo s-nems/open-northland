@@ -6,12 +6,16 @@ import {
   chartWindow,
   decimate,
   gridLevels,
+  LINE_DASHES,
   labelStepMinutes,
+  lineDashes,
   MAX_BARS,
   nearestSample,
   plotRuns,
   sparkSpan,
+  spreadLabels,
   stackTops,
+  valuesUntil,
   xLabelTicks,
   yScale,
 } from '../../../../src/hud/statistics/chart/stat-chart-model.js';
@@ -121,5 +125,21 @@ describe('stat chart model', () => {
   it('widens a flat sparkline to its least span about its middle', () => {
     expect(sparkSpan([5, 5, 5], 4)).toEqual({ min: 3, max: 7 });
     expect(sparkSpan([0, 10], 4)).toEqual({ min: 0, max: 10 });
+  });
+
+  it('keeps the own line solid and hands the others the dashes in order', () => {
+    expect(lineDashes([{}, { own: true }, {}])).toEqual(['', '', LINE_DASHES[1]]);
+  });
+
+  it('stops a line after its end tick instead of dropping it to zero', () => {
+    expect(valuesUntil([60, 120, 180], [5, 6, 0], 120)).toEqual([5, 6, null]);
+    expect(valuesUntil([60], [5], undefined)).toEqual([5]);
+  });
+
+  it('spreads close labels apart in their order, inside the plot', () => {
+    const ys = spreadLabels([50, 52, 10, 99], 10, 0, 100);
+    expect(ys).toEqual([50, 60, 10, 99]);
+    const crowded = spreadLabels([98, 99, 100], 10, 0, 100);
+    expect(crowded).toEqual([80, 90, 100]);
   });
 });

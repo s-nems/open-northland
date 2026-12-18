@@ -23,11 +23,15 @@ import {
   drawsSteps,
   gridLevels,
   labelStepMinutes,
+  lastValueIndex,
+  lineDashes,
   linePath,
   nearestSample,
   plotRuns,
   sparkSpan,
+  spreadLabels,
   stackTops,
+  valuesUntil,
   xLabelTicks,
   type YScale,
   yScale,
@@ -52,6 +56,10 @@ export interface StatChartSeries {
   readonly down?: boolean;
   /** A defeated player's last tick: the line stops there at a skull instead of dropping to zero. */
   readonly endTick?: number;
+  /** The skull's tooltip at the line's end; the series' label without one. */
+  readonly endLabel?: string;
+  /** Left out of the plot, its scale and its readout, keeping its dash pattern for when it returns. */
+  readonly hidden?: boolean;
 }
 
 export interface StatChartMarker {
@@ -88,11 +96,23 @@ export interface StatChartSpec {
   readonly format?: (value: number) => string;
   /** Values are counts, so the y grid never takes a fractional step. Default true. */
   readonly integer?: boolean;
+  /** The hover readout: rows by value, largest first, instead of in series order; `parts` adds columns
+   *  that split each row's value, headed by their `labels`. */
+  readonly readout?: {
+    readonly byValue?: boolean;
+    readonly parts?: {
+      readonly labels: readonly string[];
+      /** The parts of a series' value at a sample tick; null leaves the row's part cells empty. */
+      readonly of: (seriesId: string, tick: number) => readonly number[] | null;
+    };
+  };
 }
 
 export interface StatChart {
   readonly element: HTMLElement;
   update(data: StatChartData): void;
+  /** Dim every line but this series' one, as hovering its legend entry does; null dims none. */
+  focus(seriesId: string | null): void;
   dispose(): void;
 }
 
@@ -108,8 +128,8 @@ const X_LABEL_BASELINE = 12;
 const X_LABEL_EDGE = 14;
 const Y_LABEL_NUDGE = 4;
 const Y_LABEL_GAP = 4;
-/** Dash patterns of the other players' lines, in seat order; the own line is solid. */
-const DASHES = ['', '6 3', '2 3', '8 3 2 3', '10 4', '3 2 3 6', '1 3', '12 3 3 3'] as const;
+/** Design px between the centres of two names at the lines' ends. */
+const END_LABEL_GAP = 13;
 /** A bar's share of its slot; the rest is the gap between bars. */
 const BAR_FILL = 0.72;
 /** Below this many px a bar keeps no gap. */
@@ -176,8 +196,14 @@ export function createStatChart(spec: StatChartSpec): StatChart {
     return axisY() - (value / Math.max(scale.max, Number.MIN_VALUE)) * height;
   };
 
-  const shownSeries = (all: readonly StatChartSeries[]): StatChartSeries[] => {
+  /** Each series' dash, by id, counted over the hidden ones too. */
+  let dashes = new Map<string, string>();
+  const dashOf = (series: StatChartSeries): string =>
+    spec.kind === 'line' ? (dashes.get(series.id) ?? '') : '';
+
+  const shownSeries = (every: readonly StatChartSeries[]): StatChartSeries[] => {
     const limit = CHART_SERIES_LIMIT[spec.kind];
+    const all = every.filter((s) => s.hidden !== true);
     if (spec.kind !== 'stack') return all.slice(0, limit);
     const layers = all.filter((s) => s.reference !== true).slice(0, limit);
     const reference = all.find((s) => s.reference === true);
@@ -204,7 +230,9 @@ export function createStatChart(spec: StatChartSpec): StatChart {
       return peak;
     }
     let peak = 0;
-    for (const s of series) for (const value of s.values) peak = Math.max(peak, value ?? 0);
+    for (const s of series) {
+      for (const value of valuesUntil(next.ticks, s.values, s.endTick)) peak = Math.max(peak, value ?? 0);
+    }
     return peak;
   };
 
@@ -253,13 +281,9 @@ export function createStatChart(spec: StatChartSpec): StatChart {
 
   const drawLines = (next: StatChartData, series: readonly StatChartSeries[]): SVGElement[] => {
     const steps = drawsSteps(next.rangeMinutes);
-    let other = 0;
     const drawn = series.map((s) => {
-      const ended = s.endTick;
-      const values =
-        ended === undefined ? s.values : s.values.map((v, i) => ((next.ticks[i] ?? 0) > ended ? null : v));
-      const runs = runsOf(next, values);
-      const dash = s.own === true ? '' : (DASHES[other++ % DASHES.length] ?? '');
+      const runs = runsOf(next, valuesUntil(next.ticks, s.values, s.endTick));
+      const dash = dashOf(s);
       const group = shape('g', { class: seriesClass(s), 'data-series': s.id });
       if (s.colour !== undefined) group.setAttribute('style', `--series: ${colourHex(s.colour)}`);
       for (const run of runs) {
@@ -362,18 +386,28 @@ export function createStatChart(spec: StatChartSpec): StatChart {
       const value = at < 0 ? null : (s.values[at] ?? null);
       if (value === null) continue;
       const node = element('span', 'on-chart__end', GLYPH.skull);
-      node.title = s.label;
+      node.title = s.endLabel ?? s.label;
       place(node, xOf(next.ticks[at] ?? s.endTick), yOf(value));
       nodes.push(node);
     }
     if (legendMode === 'ends') {
-      for (const s of series) {
-        const at = lastValueIndex(s.values);
-        if (at < 0) continue;
+      const ends = series.flatMap((s) => {
+        const values = valuesUntil(next.ticks, s.values, s.endTick);
+        const at = lastValueIndex(values);
+        return at < 0 ? [] : [{ s, y: yOf(values[at] ?? 0) }];
+      });
+      const ys = spreadLabels(
+        ends.map((end) => end.y),
+        END_LABEL_GAP,
+        top,
+        bottom,
+      );
+      for (const [index, { s }] of ends.entries()) {
         const node = element('span', 'on-chart__end-label');
+        node.dataset.series = s.id;
         write(node, s.label);
         if (s.colour !== undefined) setColourVar(node, '--series', s.colour);
-        place(node, right, yOf(s.values[at] ?? 0));
+        place(node, right, ys[index] ?? top);
         nodes.push(node);
       }
     }
@@ -390,12 +424,10 @@ export function createStatChart(spec: StatChartSpec): StatChart {
   const drawLegend = (series: readonly StatChartSeries[]): void => {
     setHidden(legend, legendMode !== 'row' || series.length < 2);
     if (legendMode !== 'row') return;
-    let other = 0;
     const items = series.map((s, index) => {
       const item = element('li', 'on-chart__key');
       const swatch = element('span', `on-chart__swatch${keySwatchClass(spec.kind, s, index)}`);
-      const dash = s.own === true || spec.kind !== 'line' ? '' : (DASHES[other++ % DASHES.length] ?? '');
-      if (dash !== '') swatch.dataset.dashed = 'true';
+      if (dashOf(s) !== '') swatch.dataset.dashed = 'true';
       if (s.colour !== undefined) setColourVar(swatch, '--series', s.colour);
       const name = element('span', '');
       write(name, s.label);
@@ -413,6 +445,9 @@ export function createStatChart(spec: StatChartSpec): StatChart {
     for (const group of svg.querySelectorAll<SVGElement>('.on-chart__series')) {
       const series = group.getAttribute('data-series');
       group.classList.toggle('on-chart__series--dim', id !== null && series !== null && series !== id);
+    }
+    for (const label of overlay.querySelectorAll<HTMLElement>('.on-chart__end-label')) {
+      label.classList.toggle('on-chart__end-label--dim', id !== null && label.dataset.series !== id);
     }
   };
 
@@ -446,22 +481,44 @@ export function createStatChart(spec: StatChartSpec): StatChart {
     readout.classList.toggle('on-chart__readout--left', stop.x > (left + right) / 2);
     const time = element('b', '');
     write(time, formatSimMinutes(stop.tick));
-    const rows: HTMLElement[] = [time];
+    const parts = spec.readout?.parts;
+    const head = element('span', 'on-chart__readout-row on-chart__readout-head');
+    head.append(time);
+    if (parts !== undefined) {
+      head.append(
+        element('span', ''),
+        ...parts.labels.map((label) => readoutCell(label, 'on-chart__readout-part')),
+      );
+    }
+    const rows: HTMLElement[] = [head];
     const series = shownSeries(data.series);
     const index = data.ticks.indexOf(stop.tick);
-    for (const [seriesIndex, s] of series.entries()) {
+    const entries = series.map((s, seriesIndex) => {
       const value =
-        spec.kind === 'bars' ? (buckets[seriesIndex]?.[hovered]?.value ?? null) : (s.values[index] ?? null);
+        spec.kind === 'bars'
+          ? (buckets[seriesIndex]?.[hovered]?.value ?? null)
+          : (valuesUntil(data?.ticks ?? [], s.values, s.endTick)[index] ?? null);
+      return { s, seriesIndex, value };
+    });
+    if (spec.readout?.byValue === true) entries.sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
+    for (const { s, seriesIndex, value } of entries) {
       const row = element('span', 'on-chart__readout-row');
       const swatch = element('i', `on-chart__swatch${keySwatchClass(spec.kind, s, seriesIndex)}`);
       if (s.colour !== undefined) setColourVar(swatch, '--series', s.colour);
-      const label = element('span', '');
+      if (dashOf(s) !== '') swatch.dataset.dashed = 'true';
+      const label = element('span', 'on-chart__readout-name');
       write(label, s.label);
-      const figure = element('span', 'on-chart__readout-value');
-      write(figure, value === null ? '-' : format(value));
-      row.append(swatch, label, figure);
+      row.append(swatch, label, readoutCell(value === null ? '-' : format(value), 'on-chart__readout-value'));
+      if (parts !== undefined) {
+        const split = value === null ? null : parts.of(s.id, stop.tick);
+        for (const [at] of parts.labels.entries()) {
+          const part = split?.[at];
+          row.append(readoutCell(part === undefined ? '' : format(part), 'on-chart__readout-part'));
+        }
+      }
       rows.push(row);
     }
+    setStyleVar(readout, '--readout-parts', String(parts?.labels.length ?? 0));
     setChildren(readout, rows);
   };
 
@@ -505,6 +562,7 @@ export function createStatChart(spec: StatChartSpec): StatChart {
     element: root,
     update(next) {
       data = next;
+      dashes = new Map(lineDashes(next.series).map((dash, index) => [next.series[index]?.id ?? '', dash]));
       window = chartWindow(next.nowTick, next.rangeMinutes);
       const series = shownSeries(next.series);
       const hasSample = next.ticks.some((tick) => tick >= window.fromTick && tick <= window.toTick);
@@ -532,9 +590,19 @@ export function createStatChart(spec: StatChartSpec): StatChart {
       drawLegend(series);
       if (hovered >= stops().length) hovered = stops().length - 1;
       showReadout();
+      const focused = focusSeries;
+      focusSeries = null;
+      setFocusSeries(focused);
     },
+    focus: setFocusSeries,
     dispose: () => root.remove(),
   };
+}
+
+function readoutCell(text: string, className: string): HTMLElement {
+  const cell = element('span', className);
+  write(cell, text);
+  return cell;
 }
 
 function keySwatchClass(kind: ChartKind, series: StatChartSeries, index: number): string {
@@ -580,11 +648,6 @@ function lastSampleAtOrBefore(ticks: readonly number[], tick: number): number {
   let found = -1;
   for (const [index, at] of ticks.entries()) if (at <= tick) found = index;
   return found;
-}
-
-function lastValueIndex(values: readonly (number | null)[]): number {
-  for (let i = values.length - 1; i >= 0; i--) if (values[i] !== null && values[i] !== undefined) return i;
-  return -1;
 }
 
 export interface SparklineSpec {

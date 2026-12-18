@@ -3,6 +3,7 @@ import { formatMessage, messages } from '@open-northland/i18n';
 import type { MatchOutcome, MatchRank, SimEvent } from '@open-northland/sim';
 import { createSystemConfirm, type SystemConfirmCopy } from '@open-northland/ui/confirm';
 import { GLYPH } from '@open-northland/ui/icons';
+import type { PlaneSize } from '@open-northland/ui/layout/plane-size';
 import { createHudPlane, type HudPlane } from '@open-northland/ui/root';
 import { createHudWindow } from '@open-northland/ui/window';
 
@@ -34,7 +35,28 @@ export interface MatchResultDeps {
   readonly recordReplay?: () => Promise<'saved' | 'failed'>;
   /** Whether the viewer of a shared game still holds a seat: closing the window keeps playing with it. */
   readonly holdsSeat?: () => boolean;
+  /** The match's statistics, drawn in a large window in place of the ranking list each time it opens. */
+  readonly summary?: MatchSummarySource;
 }
+
+/** What the result window shows of the match's statistics while it is open. */
+export interface MatchSummary {
+  /** The line under the verdict: the map and the game time. */
+  readonly caption: string;
+  readonly element: HTMLElement;
+  /** Controls placed at the start of the actions row. */
+  readonly actions: readonly HTMLElement[];
+  /** Lay out for a screen of `screen` design px; returns the window's width. */
+  fit(screen: PlaneSize): number;
+  dispose(): void;
+}
+
+export type MatchSummarySource = (open: {
+  readonly verdict: MatchOutcome;
+  readonly title: string;
+  /** The window, whose controls' tooltips the summary shows. */
+  readonly surface: HTMLElement;
+}) => MatchSummary;
 
 /** A fresh start, as a new match of the map being played, or of the sub-mission being played. */
 export interface ReplayOffer {
@@ -131,7 +153,8 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
     const actions = matchResultActions(deps.sharedClock === true, terminal);
     const copy = messages().hud;
     const won = verdict === 'victory';
-    const watching = deps.sharedClock === true;
+    // A spectator watches, a shared game's seat or a recording's viewer alike.
+    const watching = deps.sharedClock === true || deps.localPlayer === null;
     const title = won
       ? copy.matchWonTitle
       : verdict === 'defeat'
@@ -154,6 +177,8 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
     });
     frame.element.querySelector('.on-window__close')?.remove();
     frame.element.classList.add('on-system-dialog', 'on-result');
+    const summary = deps.summary?.({ verdict, title, surface: frame.element }) ?? null;
+    if (summary !== null) frame.element.classList.add('on-result--summary');
     frame.element.dataset.result = verdict;
     frame.element.setAttribute('role', 'alertdialog');
     frame.element.setAttribute('aria-modal', 'true');
@@ -169,16 +194,27 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
     };
     const rule = line('div', 'on-result__rule', '');
     rule.setAttribute('aria-hidden', 'true');
-    frame.body.append(
-      crest,
-      // A window without the viewer's own verdict tells everyone's.
-      line('p', 'on-result__kicker', verdict === 'undecided' ? copy.matchTribesKicker : copy.matchKicker),
-      line('h2', 'on-result__title', title),
-      rule,
+    // A window without the viewer's own verdict tells everyone's.
+    const kicker = line(
+      'p',
+      'on-result__kicker',
+      verdict === 'undecided' ? copy.matchTribesKicker : copy.matchKicker,
     );
-    if (terminal) frame.body.append(line('p', 'on-result__detail', copy.matchFinishedDetail));
+    const heading = line('h2', 'on-result__title', title);
+    // The summary's head stands in one row beside the crest, the ranking list's in a column.
+    const head = summary === null ? frame.body : line('div', 'on-result__heading', '');
+    head.append(kicker, heading);
+    if (summary !== null) {
+      head.append(line('p', 'on-result__caption', summary.caption));
+      const top = line('div', 'on-result__head', '');
+      top.append(crest, head);
+      frame.body.append(top);
+    } else frame.body.prepend(crest);
+    if (summary === null) frame.body.append(rule);
+    if (terminal) head.append(line('p', 'on-result__detail', copy.matchFinishedDetail));
     const ranking = deps.ranking?.() ?? [];
-    if (ranking.length > 0) {
+    if (summary !== null) frame.body.append(summary.element);
+    else if (ranking.length > 0) {
       const list = document.createElement('ol');
       list.className = 'on-result__ranking';
       list.setAttribute('aria-label', copy.matchRankingTitle);
@@ -204,7 +240,7 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
       });
       frame.body.append(list);
     }
-    if (watching) frame.body.append(line('p', 'on-result__hint', copy.matchWatchHint));
+    if (watching) head.append(line('p', 'on-result__hint', copy.matchWatchHint));
     const confirm = createSystemConfirm(plane.element);
     const button = (label: string, glyph: string, click: () => void): HTMLButtonElement => {
       const el = document.createElement('button');
@@ -281,6 +317,7 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
       void deps.recordReplay();
     }
     row.append(quit);
+    if (summary !== null) row.append(...summary.actions);
     frame.body.append(row);
     const inert = new Map<HTMLElement, boolean>();
     for (const child of document.body.children) {
@@ -290,11 +327,21 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
       }
     }
     document.body.append(backdrop);
-    const resize = new ResizeObserver(() => void plane.setUiScale(deps.hud.currentScale()));
+    const fitSummary = (): void => {
+      if (summary === null) return;
+      const width = summary.fit({ width: plane.element.clientWidth, height: plane.element.clientHeight });
+      frame.element.style.width = `${width}px`;
+    };
+    fitSummary();
+    const resize = new ResizeObserver(() => {
+      void plane.setUiScale(deps.hud.currentScale());
+      fitSummary();
+    });
     resize.observe(deps.hud.element);
     close = () => {
       close = null;
       scope.abort();
+      summary?.dispose();
       confirm.cancel();
       resize.disconnect();
       backdrop.remove();

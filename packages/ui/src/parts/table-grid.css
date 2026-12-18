@@ -50,6 +50,11 @@
 .on-hud .on-grid__th--num {
   text-align: right;
 }
+.on-hud .on-grid__th--icon .on-glyph {
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+}
 .on-hud .on-grid__th[aria-sort="ascending"]::after {
   content: " \25B4";
 }

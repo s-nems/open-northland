@@ -16,6 +16,8 @@ export interface GridColumn<R> {
   /** The head's words: a long header's abbreviation, with the whole name in `tip`. */
   readonly label: string;
   readonly tip?: string;
+  /** Glyph markup the head shows in place of its words, which stay its accessible name. */
+  readonly icon?: string;
   /** The column's CSS grid track, such as `48px` or `minmax(120px, 1fr)`. */
   readonly track: string;
   /** Right aligned, with lining equal-width digits. */
@@ -52,6 +54,8 @@ export interface TableGridSpec<R, K extends string | number> {
   readonly sortsLive?: boolean;
   /** A row was pressed or Enter was pressed on it. */
   readonly onActivate?: (row: R, event: MouseEvent | KeyboardEvent) => void;
+  /** The pointer came onto a row, or left the rows (null). */
+  readonly onHover?: (row: R | null) => void;
   /** The sort changed by a head press, for the owner to remember. */
   readonly onSort?: (sort: GridSort) => void;
 }
@@ -117,8 +121,14 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
     cell.setAttribute('role', 'columnheader');
     if (cell instanceof HTMLButtonElement) cell.type = 'button';
     if (column.numeric === true) cell.classList.add('on-grid__th--num');
-    write(cell, column.label);
-    if (column.tip !== undefined) setTip(cell, column.tip);
+    if (column.icon === undefined) write(cell, column.label);
+    else {
+      cell.innerHTML = column.icon;
+      cell.classList.add('on-grid__th--icon');
+      cell.setAttribute('aria-label', column.label);
+    }
+    const tip = column.tip ?? (column.icon === undefined ? undefined : column.label);
+    if (tip !== undefined) setTip(cell, tip);
     const compare = column.compare;
     if (compare !== undefined) {
       cell.addEventListener('click', () => {
@@ -150,8 +160,10 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
     for (const { column, cell } of heads) {
       const direction = column.id !== sort.column ? 'none' : sort.descending ? 'descending' : 'ascending';
       setAttribute(cell, 'aria-sort', direction);
-      if (direction === 'none') cell.removeAttribute('aria-label');
-      else {
+      if (direction === 'none') {
+        if (column.icon === undefined) cell.removeAttribute('aria-label');
+        else setAttribute(cell, 'aria-label', column.label);
+      } else {
         const name = column.tip ?? column.label;
         const template = direction === 'descending' ? copy.sortedDescending : copy.sortedAscending;
         setAttribute(cell, 'aria-label', formatMessage(template, { column: name }));
@@ -177,6 +189,11 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
       if (at >= 0) setActive(at, false);
       spec.onActivate?.(view.row, event);
     });
+    if (spec.onHover !== undefined) {
+      const hover = spec.onHover;
+      node.addEventListener('pointerenter', () => hover(view.row));
+      node.addEventListener('pointerleave', () => hover(null));
+    }
     return view;
   };
 

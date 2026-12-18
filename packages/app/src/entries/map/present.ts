@@ -352,6 +352,8 @@ export async function presentMapWorld(
     terrainGrid,
     localPlayer,
     observer: isSpectator(session),
+    matchParticipants: hosted.matchRules.participants,
+    mapName: localizedMapText((subMap ?? meta)?.title, currentLocale()) ?? null,
     ...(isSpectator(session) || runtime.sharedClock === true
       ? { observerSeats: observerSeats(session, script, currentLocale()) }
       : {}),

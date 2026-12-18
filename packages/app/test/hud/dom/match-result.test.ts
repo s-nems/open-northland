@@ -7,6 +7,7 @@ import {
   createMatchResultOverlay,
   keepsPlayingAfterResult,
   type MatchResultOverlay,
+  type MatchSummarySource,
 } from '../../../src/hud/dom/match-result.js';
 import { createLinkLostScreen } from '../../../src/hud/dom/network/link-lost-screen.js';
 
@@ -27,6 +28,7 @@ function setup(
     playerNickOf,
     holdsSeat,
     recordReplay,
+    summary,
   }: {
     onLoad?: (back: () => void) => void;
     playAgain?: () => void;
@@ -35,6 +37,7 @@ function setup(
     playerNickOf?: (player: number) => string | undefined;
     holdsSeat?: () => boolean;
     recordReplay?: () => Promise<'saved' | 'failed'>;
+    summary?: MatchSummarySource;
   } = {},
 ) {
   vi.stubGlobal(
@@ -68,6 +71,7 @@ function setup(
     ...(playAgain !== undefined ? { playAgain: { scope: 'thisMap', start: playAgain } } : {}),
     ...(holdsSeat !== undefined ? { holdsSeat } : {}),
     ...(recordReplay !== undefined ? { recordReplay } : {}),
+    ...(summary !== undefined ? { summary } : {}),
   });
   overlays.push(overlay);
   const body = {
@@ -470,4 +474,42 @@ it('records nothing when no seat has a verdict or the session keeps no capture',
   const bare = setup(false, () => []);
   bare.overlay.announce('victory');
   expect(record).not.toHaveBeenCalled();
+});
+
+it('draws the summary in place of the ranking, its controls first in the actions, afresh each opening', () => {
+  const SUMMARY_WIDTH = 900;
+  const opened: { title: string; disposed: boolean }[] = [];
+  const summary: MatchSummarySource = ({ title }) => {
+    const entry = { title, disposed: false };
+    opened.push(entry);
+    const element = document.createElement('div');
+    element.className = 'test-summary';
+    const save = document.createElement('button');
+    save.textContent = 'Save';
+    return {
+      caption: 'Map · 1:00',
+      element,
+      actions: [save],
+      fit: () => SUMMARY_WIDTH,
+      dispose: () => {
+        entry.disposed = true;
+      },
+    };
+  };
+  const h = setup(false, () => [{ player: 0, outcome: 'defeat' }], { summary });
+  h.overlay.announce('defeat');
+  const copy = messages().hud;
+  expect(document.querySelector('.on-result--summary .test-summary')).not.toBeNull();
+  expect(document.querySelector('.on-result__ranking')).toBeNull();
+  expect(document.querySelector('.on-result__caption')?.textContent).toBe('Map · 1:00');
+  expect(document.querySelector<HTMLElement>('.on-result')?.style.width).toBe(`${SUMMARY_WIDTH}px`);
+  expect(h.body.buttons().map((button) => button.textContent)).toEqual([
+    copy.matchContinue,
+    copy.returnToMenu,
+    'Save',
+  ]);
+  h.body.buttons()[0]?.click();
+  expect(opened).toEqual([{ title: copy.matchLostTitle, disposed: true }]);
+  h.overlay.finish('defeat');
+  expect(opened).toHaveLength(2);
 });

@@ -301,3 +301,51 @@ export function sparkSpan(values: readonly (number | null)[], minSpan: number): 
   const widen = Math.max(0, minSpan - (max - min)) / 2;
   return { min: min - widen, max: max + widen };
 }
+
+/** Dash patterns of the other players' lines, in seat order; the own line is solid. */
+export const LINE_DASHES = ['', '6 3', '2 3', '8 3 2 3', '10 4', '3 2 3 6', '1 3', '12 3 3 3'] as const;
+
+/** Each series' dash pattern: the own line solid, the others down {@link LINE_DASHES} in order. A
+ *  series keeps its pattern while another is hidden, so a line never changes its look. */
+export function lineDashes(series: readonly { readonly own?: boolean }[]): string[] {
+  let other = 0;
+  return series.map((s) => (s.own === true ? '' : (LINE_DASHES[other++ % LINE_DASHES.length] ?? '')));
+}
+
+/** A series' values with every sample after `endTick` missing: a defeated player's line stops there
+ *  instead of dropping to zero. */
+export function valuesUntil(
+  ticks: readonly number[],
+  values: readonly (number | null)[],
+  endTick: number | undefined,
+): (number | null)[] {
+  if (endTick === undefined) return [...values];
+  return values.map((value, index) => ((ticks[index] ?? 0) > endTick ? null : value));
+}
+
+/** The index of the last sample a series has a value at; -1 for none. */
+export function lastValueIndex(values: readonly (number | null)[]): number {
+  for (let i = values.length - 1; i >= 0; i--) if (values[i] !== null && values[i] !== undefined) return i;
+  return -1;
+}
+
+/**
+ * Label positions at least `gap` apart inside `top`..`bottom`: the names at the lines' ends, which would
+ * cover each other where lines run close. A label too near the one above moves down, and the ones pushed
+ * past the bottom move back up; the labels keep the order of their wanted `ys`.
+ */
+export function spreadLabels(ys: readonly number[], gap: number, top: number, bottom: number): number[] {
+  const order = ys.map((y, index) => ({ y, index })).sort((a, b) => a.y - b.y || a.index - b.index);
+  const placed = order.map((entry) => Math.min(Math.max(entry.y, top), bottom));
+  for (let i = 1; i < placed.length; i++) {
+    placed[i] = Math.max(placed[i] as number, (placed[i - 1] as number) + gap);
+  }
+  // Pushed past the bottom: shift the tail back up, keeping the gaps.
+  for (let i = placed.length - 1; i >= 0; i--) {
+    const limit = i === placed.length - 1 ? bottom : (placed[i + 1] as number) - gap;
+    placed[i] = Math.min(placed[i] as number, limit);
+  }
+  const result = new Array<number>(ys.length);
+  for (const [at, entry] of order.entries()) result[entry.index] = placed[at] as number;
+  return result;
+}

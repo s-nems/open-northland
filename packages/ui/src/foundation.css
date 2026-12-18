@@ -10498,6 +10498,68 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   color: inherit;
 }
 
+/* The result window with the match's summary: a wide window, the verdict in one row beside a small
+   crest, and the actions in one row with the continue button at the right. */
+.on-hud .on-result--summary .on-window__body {
+  padding: 18px 24px;
+  align-items: stretch;
+  gap: 10px;
+  overflow: hidden auto;
+  text-align: left;
+}
+.on-hud .on-result__head {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  min-height: 58px;
+}
+.on-hud .on-result--summary .on-result__crest {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  box-shadow:
+    inset 0 0 0 3px #182521,
+    inset 0 0 0 4px #c9a26255;
+}
+.on-hud .on-result--summary .on-result__crest .on-glyph {
+  width: 30px;
+  height: 30px;
+}
+.on-hud .on-result__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.on-hud .on-result--summary .on-result__kicker {
+  font-size: 11px;
+}
+.on-hud .on-result--summary .on-result__title {
+  font-size: 24px;
+}
+.on-hud .on-result__caption {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.on-hud .on-result--summary :is(.on-result__detail, .on-result__hint) {
+  max-width: none;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.on-hud .on-result--summary .on-result__actions {
+  display: flex;
+  flex-direction: row-reverse;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 0;
+}
+.on-hud .on-result--summary .on-result__actions .on-button {
+  min-height: 38px;
+  font-size: 14px;
+  padding: 6px 14px;
+}
+
 .on-hud .on-picker[hidden] {
   display: none;
 }

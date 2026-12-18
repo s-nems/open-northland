@@ -47,4 +47,49 @@ describe('stat chart', () => {
     expect(swatch?.style.getPropertyValue('--series')).toBe('#4f6e3c');
     expect(swatch?.classList.contains('on-chart__swatch--player')).toBe(true);
   });
+
+  it('lists the readout largest first with its parts, and keeps a hidden line out of it', () => {
+    const chart = createStatChart({
+      kind: 'line',
+      label: 'Points',
+      width: 300,
+      height: 120,
+      empty: '',
+      readout: { byValue: true, parts: { labels: ['A', 'B'], of: (id) => (id === 'low' ? [1, 1] : [5, 4]) } },
+    });
+    document.body.append(chart.element);
+    chart.update({
+      ticks: TICKS,
+      series: [
+        { id: 'low', label: 'Low', values: [1, 2, 2] },
+        { id: 'high', label: 'High', values: [3, 9, 9] },
+        { id: 'off', label: 'Off', values: [50, 50, 50], hidden: true },
+      ],
+      nowTick: 3 * MINUTE + 1,
+      rangeMinutes: null,
+    });
+    const plot = chart.element.querySelector<HTMLElement>('.on-chart__plot');
+    plot?.focus();
+    plot?.dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
+    const names = [...chart.element.querySelectorAll('.on-chart__readout-name')].map((n) => n.textContent);
+    expect(names).toEqual(['High', 'Low']);
+    const parts = [...chart.element.querySelectorAll('.on-chart__readout-part')].map((n) => n.textContent);
+    expect(parts).toEqual(['A', 'B', '5', '4', '1', '1']);
+    chart.element.remove();
+  });
+
+  it('keeps each line its dash while another line is hidden', () => {
+    const chart = createStatChart({ kind: 'line', label: 'Lines', width: 300, height: 120, empty: '' });
+    const series = (hidden: boolean) => [
+      { id: 'a', label: 'A', values: [1, 2, 3], hidden },
+      { id: 'b', label: 'B', values: [1, 2, 3] },
+    ];
+    const dashOfB = (): string | null | undefined =>
+      chart.element.querySelector('[data-series="b"] path')?.getAttribute('stroke-dasharray');
+    chart.update({ ticks: TICKS, series: series(false), nowTick: 3 * MINUTE + 1, rangeMinutes: null });
+    const shown = dashOfB();
+    chart.update({ ticks: TICKS, series: series(true), nowTick: 3 * MINUTE + 1, rangeMinutes: null });
+    expect(dashOfB()).toBe(shown);
+    expect(chart.element.querySelector('[data-series="a"]')).toBeNull();
+  });
 });

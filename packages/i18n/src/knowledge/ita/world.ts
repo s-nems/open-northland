@@ -79,6 +79,22 @@ export const WORLD: ArticleGroup = {
         {
           p: 'Su una mappa multiplayer spariscono gli edifici, i veicoli e i cartelli indicatori del giocatore sconfitto, la sua gente a terra si trasforma in galline selvatiche e i suoi animali tornano selvatici. Nelle missioni della storia e sulle mappe senza missione spariscono solo i veicoli, e il computer smette di giocare.',
         },
+        {
+          h: 'Il riepilogo dopo la partita',
+        },
+        {
+          p: 'Quando la partita finisce, la finestra del risultato mostra tutti i giocatori: un grafico dell’intera partita e una tabella con Punti, massimo, persone, perdite, uccisioni ed edifici. Passa sul grafico per leggere tutti i giocatori in quel minuto e fai clic su una riga per nascondere o mostrare la sua linea. Salva immagine scarica un’immagine del riepilogo.',
+        },
+        {
+          list: [
+            'Esercito: i soldati vivi, pesati per armi, armatura ed esperienza, più i soldati nemici che hanno ucciso e gli edifici nemici che hanno distrutto.',
+            'Economia: ciò che l’insediamento ha prodotto negli ultimi {{match.scoreEconomyMinutes}} minuti, ogni merce secondo il lavoro che richiede.',
+            'Insediamento: adulti, bambini, edifici in piedi (valgono di più con i posti occupati) e tecnologie scoperte.',
+          ],
+        },
+        {
+          p: 'I punti non decidono nulla: chi vince lo decidono solo gli obiettivi della mappa.',
+        },
       ],
       see: ['article:diplomacy', 'article:family', 'article:heroes'],
     },

@@ -14,6 +14,8 @@ export interface FittedChart {
   update(data: StatChartData): void;
   /** Design px the chart takes now; the same size again draws nothing. */
   fit(width: number, height: number): void;
+  /** Dim every line but one series' line; kept across a new size. */
+  focus(seriesId: string | null): void;
   dispose(): void;
 }
 
@@ -26,6 +28,7 @@ export function createFittedChart(
   host.className = 'on-stats-chart';
   let size = { width, height };
   let data: StatChartData | null = null;
+  let focused: string | null = null;
   const make = (): StatChart => createStatChart({ ...spec, ...size });
   let chart = make();
   host.append(chart.element);
@@ -43,6 +46,11 @@ export function createFittedChart(
       chart.dispose();
       chart = fresh;
       if (data !== null) chart.update(data);
+      chart.focus(focused);
+    },
+    focus(seriesId) {
+      focused = seriesId;
+      chart.focus(seriesId);
     },
     dispose() {
       chart.dispose();

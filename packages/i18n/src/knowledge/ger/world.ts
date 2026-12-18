@@ -75,6 +75,22 @@ export const WORLD: ArticleGroup = {
         {
           p: 'Auf einer Mehrspielerkarte verschwinden Gebäude, Fahrzeuge und Wegweiser des Besiegten, seine Leute an Land werden zu wilden Hühnern, und seine Tiere verwildern. In Kampagnenmissionen und auf Karten ohne Mission verschwinden nur die Fahrzeuge, und der Computer hört auf zu spielen.',
         },
+        {
+          h: 'Die Übersicht nach der Partie',
+        },
+        {
+          p: 'Wenn die Partie endet, zeigt das Ergebnisfenster alle Spieler: ein Diagramm über das ganze Spiel und eine Tabelle mit Punkten, Höchststand, Menschen, Verlusten, Getöteten und Gebäuden. Fahre über das Diagramm, um alle Spieler zu dieser Minute abzulesen, und klicke auf eine Zeile, um ihre Linie aus- oder einzublenden. Bild speichern lädt ein Bild der Übersicht herunter.',
+        },
+        {
+          list: [
+            'Militär: lebende Soldaten, gewichtet nach Waffen, Rüstung und Erfahrung, dazu die von ihnen getöteten feindlichen Soldaten und zerstörten feindlichen Gebäude.',
+            'Wirtschaft: was die Siedlung in den letzten {{match.scoreEconomyMinutes}} Minuten hergestellt hat, jede Ware nach der Arbeit, die in ihr steckt.',
+            'Siedlung: Erwachsene, Kinder, stehende Gebäude (mehr wert mit besetzten Arbeitsplätzen) und entdeckte Technologien.',
+          ],
+        },
+        {
+          p: 'Punkte entscheiden nichts: Wer gewinnt, bestimmen allein die Ziele der Karte.',
+        },
       ],
       see: ['article:diplomacy', 'article:family', 'article:heroes'],
     },

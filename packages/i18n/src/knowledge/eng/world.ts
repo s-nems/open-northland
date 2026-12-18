@@ -75,6 +75,22 @@ export const WORLD: ArticleGroup = {
         {
           p: "On a multiplayer map the defeated player's buildings, vehicles and signposts vanish, his people on land turn into wild chickens and his animals go wild. In story missions and on maps with no mission only vehicles vanish, and the computer stops playing.",
         },
+        {
+          h: 'The summary after the match',
+        },
+        {
+          p: 'When the match ends, the result window shows every player: a chart over the whole game and a table of Points, the peak, people, losses, kills and buildings. Hover the chart to read every player at that minute, and click a row to hide or show its line. Save snapshot downloads a picture of the summary.',
+        },
+        {
+          list: [
+            'Military: living soldiers, weighed by their weapons, armour and experience, plus the enemy soldiers they killed and the enemy buildings they razed.',
+            'Economy: what the settlement produced over the last {{match.scoreEconomyMinutes}} minutes, each good by the work that goes into it.',
+            'Settlement: adults, children, standing buildings (worth more with their posts filled) and discovered technologies.',
+          ],
+        },
+        {
+          p: "Points decide nothing: only the map's goals decide who wins.",
+        },
       ],
       see: ['article:diplomacy', 'article:family', 'article:heroes'],
     },
