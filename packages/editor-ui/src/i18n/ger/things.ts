@@ -14,7 +14,7 @@ export const things = {
   showUsers: 'In der Liste zeigen ({count})',
   explain: 'Erklärung: {name}',
   explainThing: 'Was ist das?',
-  perSeat: 'Jeder Spieler hat ein eigenes',
+  perSeat: 'Bei jedem Spieler einzeln',
   perSeatTip:
     'Jeder Spieler hat ein eigenes Exemplar. Eine für Spieler wiederholte Regel liest und ändert das ihres Spielers',
   perSeatOption: 'Ein Zähler, dessen Startwert der Spieler vor dem Spiel wählt, ist einer für alle',

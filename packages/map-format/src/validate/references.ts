@@ -12,7 +12,7 @@ import {
   untaggedKind,
 } from '../script/lines.js';
 import { followingPlaces, movedPlaces } from '../script/places.js';
-import { ownerSeats, THIS_SEAT } from '../script/seats.js';
+import { ownerSeats, perSeatIds, THIS_SEAT } from '../script/seats.js';
 import { blockTexts, type ConvertedBlock, type PageView } from '../texts/briefing.js';
 import {
   computerFigures,
@@ -315,9 +315,7 @@ function seatRefusals(
   at: FindingDocument,
 ): MapRefusal[] {
   const refusals: MapRefusal[] = [];
-  const owned = new Set<string>();
-  for (const list of [script.places, script.groups, script.counters ?? [], script.tributes])
-    for (const thing of list) if ('perSeat' in thing && thing.perSeat === true) owned.add(thing.id);
+  const owned = perSeatIds(script);
   const ruleSeats = new Map<string, readonly number[]>();
   for (const { rules } of script.folders)
     for (const rule of rules) if (rule.seats !== undefined) ruleSeats.set(rule.id, rule.seats);

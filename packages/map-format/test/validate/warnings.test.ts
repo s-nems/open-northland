@@ -38,13 +38,16 @@ describe('map warnings', () => {
   });
 
   it('warns of a rule for several seats whose runs do the same', () => {
-    const pays = (seat: unknown) => ({ kind: 'seatDefeated', seat });
+    const fell = (seat: unknown) => ({ kind: 'seatDefeated', seat });
+    const switches = (id: string) => ({ kind: 'switchOnRule', rule: id });
     const rules = [
-      rule('r1', [pays(0)], [{ kind: 'switchOnRule', rule: 'r5' }], { seats: [0, 1] }),
-      rule('r2', [pays('thisSeat')], [{ kind: 'switchOnRule', rule: 'r5' }], { seats: [0, 1] }),
-      rule('r3', [pays(0)], [{ kind: 'switchOnRule', rule: 'r2' }], { seats: [0, 1] }),
-      rule('r4', [pays(0)], [{ kind: 'switchOnRule', rule: 'r5' }], { seats: [0] }),
-      rule('r5', [pays(0)], []),
+      rule('r1', [fell(0)], [switches('r6')], { seats: [0, 1] }),
+      rule('r2', [fell('thisSeat')], [switches('r6')], { seats: [0, 1] }),
+      rule('r3', [fell(0)], [switches('r2')], { seats: [0, 1] }),
+      rule('r4', [fell(0)], [switches('r6')], { seats: [0] }),
+      rule('r5', [fell('thisSeat')], [switches('r7')], { seats: [0, 1] }),
+      rule('r6', [fell(0)], []),
+      rule('r7', [{ kind: 'timePassed', seconds: 60 }], [switches('r6')], { seats: [0, 1] }),
     ];
     const alike = warningsOf(draft({ script: scriptWithRules(rules) })).filter((row) =>
       row.startsWith('script.seatRunsAlike'),

@@ -30,7 +30,7 @@ export const enRefusedMap = {
     thisSeatOutside: 'A rule names “this player” without being repeated for players.',
     perSeatOutside: 'The map names something each player has one of where no player is given.',
     seatRuleAmbiguous:
-      'A condition or a computer player’s plan reads a rule for each player that does not run for its player.',
+      'A condition or a computer player’s plan reads a rule repeated for players that does not run for its player.',
     tooManyTributes: 'The map holds too many tributes: counted once per player, more than {max}.',
     missingNames: {
       tribe: {

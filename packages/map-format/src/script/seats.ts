@@ -11,6 +11,16 @@ export const RuleSeat = z.union([Seat, z.literal(THIS_SEAT)]);
 /** What {@link ownerSeats} reads of a script. */
 type SeatSource = Pick<ScriptDocument, 'folders' | 'groups' | 'units' | 'places'>;
 
+/** The ids of the counters, groups, places and tributes each seat has one of. */
+export function perSeatIds(
+  script: Pick<ScriptDocument, 'places' | 'groups' | 'counters' | 'tributes'>,
+): Set<string> {
+  const ids = new Set<string>();
+  for (const list of [script.places, script.groups, script.counters ?? [], script.tributes])
+    for (const thing of list) if ('perSeat' in thing && thing.perSeat === true) ids.add(thing.id);
+  return ids;
+}
+
 /**
  * The seats a thing each seat has one of is held for, ascending: every seat a rule runs for, the seat
  * of every unit placed in a group each seat has one of, and every seat a place holds a node for. A

@@ -41,7 +41,7 @@ export function createRuleSeats(deps: AboutDeps, current: () => Rule | undefined
   const panel = element('div', 'editor-rule__seats-panel');
   const shortcuts = element('div', 'editor-rule__seats-shortcuts');
   const shortcut = (key: string, text: string, seats: () => readonly Seat[]): HTMLButtonElement => {
-    const press = button('on-button editor-rule__seats-shortcut');
+    const press = button('on-button');
     write(press, text);
     press.dataset.focus = `${SEATS_KEY}:${key}`;
     press.addEventListener('click', () => commit(seats()));
@@ -79,12 +79,12 @@ export function createRuleSeats(deps: AboutDeps, current: () => Rule | undefined
       }
       const runs = rule.seats ?? [];
       const joiner = deps.words.shell.listJoiner;
-      write(
-        said,
+      const text =
         runs.length === 0
           ? opened.seatsOnce
-          : formatMessage(opened.seatsSome, { seats: seatRanges(runs, joiner) }),
-      );
+          : formatMessage(opened.seatsSome, { seats: seatRanges(runs, joiner) });
+      write(said, text);
+      face.setAttribute('aria-label', `${opened.seatsTitle}: ${text}`);
       const listed = [...new Set([...open(), ...runs])].sort((a, b) => a - b);
       const names = listed.map((seat) => deps.reading.names.seatText(seat));
       const key = JSON.stringify([rule.id, listed, names, runs]);

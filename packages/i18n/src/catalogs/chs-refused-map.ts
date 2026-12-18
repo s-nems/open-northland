@@ -23,9 +23,9 @@ export const chsRefusedMap = {
     placeMoves: '电脑玩家的计划或某条规则在需要固定地点之处使用了会移动的地点。',
     subMapStartsItself: '某张子地图会启动它自己。',
     subMapCycle: '子地图相互启动，永无止境。',
-    thisSeatOutside: '某条规则使用了“该玩家”，但它并不是为每位玩家分别执行的规则。',
+    thisSeatOutside: '某条规则使用了“该玩家”，但它并不是为玩家重复的规则。',
     perSeatOutside: '地图在未指定玩家之处使用了每位玩家各有一份的内容。',
-    seatRuleAmbiguous: '某个条件或电脑玩家的计划读取了一条为每位玩家执行的规则，而该规则并不为其玩家执行。',
+    seatRuleAmbiguous: '某个条件或电脑玩家的计划读取了一条为玩家重复的规则，而该规则并不为其玩家执行。',
     tooManyTributes: '地图的贡品过多：按每位玩家分别计算后超过 {max} 个。',
     missingNames: {
       tribe: {

@@ -13,7 +13,7 @@ export const things = {
   showUsers: 'Show in the list ({count})',
   explain: 'Explanation: {name}',
   explainThing: 'What is this?',
-  perSeat: 'Each player has their own',
+  perSeat: 'One for each player',
   perSeatTip:
     'Each player has one of their own. A rule repeated for players reads and changes the one of its player',
   perSeatOption: 'A counter whose start the player picks before the game is one for everybody',

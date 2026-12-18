@@ -14,7 +14,7 @@ export const things = {
   showUsers: "Mostra nell'elenco ({count})",
   explain: 'Spiegazione: {name}',
   explainThing: "Che cos'è?",
-  perSeat: 'Ogni giocatore ha il proprio',
+  perSeat: 'Uno per ogni giocatore',
   perSeatTip:
     'Ogni giocatore ha il proprio. Una regola ripetuta per i giocatori legge e cambia quello del suo giocatore',
   perSeatOption:
