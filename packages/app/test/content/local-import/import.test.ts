@@ -32,8 +32,12 @@ function bytes(name = 'Pierwsza') {
     ]),
   );
 }
+// A ZIP entry stores its modification time, so a fixed one keeps rebuilt archives byte-identical.
+const ARCHIVE_MTIME = new Date(Date.UTC(2001, 0, 1));
+
 function input(name = 'Pierwsza'): LocalMapInput {
-  return { kind: 'archive', name: 'map.zip', file: new Blob([new Uint8Array(zipSync(bytes(name)))]) };
+  const archive = zipSync(bytes(name), { mtime: ARCHIVE_MTIME });
+  return { kind: 'archive', name: 'map.zip', file: new Blob([new Uint8Array(archive)]) };
 }
 const convert = (
   request: Parameters<typeof import('@open-northland/content/local-import/client').convertLocalMap>[0],
