@@ -4,7 +4,9 @@ import {
   Building,
   Evicted,
   Marriage,
+  ownerOf,
   Residence,
+  recordGoods,
   stockpileEntries,
   WALK_RANGE_NODES,
 } from '../../components/index.js';
@@ -235,6 +237,7 @@ export function consumeFoodUnits(world: World, ctx: SystemContext, house: Entity
     if (amount <= 0 || !isFood(ctx, goodType)) continue;
     const take = Math.min(amount, left);
     setAccessibleStockAmount(world, house, goodType, amount - take);
+    recordGoods(world, ownerOf(world, house), 'goodsConsumed', goodType, take);
     left -= take;
   }
 }

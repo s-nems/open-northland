@@ -1,4 +1,4 @@
-import { BerryBush, Carrying, Position } from '../../../../../components/index.js';
+import { BerryBush, Carrying, ownerOf, Position, recordGoods } from '../../../../../components/index.js';
 import { eventAt } from '../../../../../core/events.js';
 import type { Entity, World } from '../../../../../ecs/world.js';
 import type { SystemContext } from '../../../../context.js';
@@ -27,13 +27,14 @@ export function takeMealUnit(
     const load = world.tryGet(settler, Carrying);
     if (load === undefined || load.goodType !== goodType || load.amount < MEAL_UNITS) return false;
     shrinkCarry(world, settler, load, MEAL_UNITS);
-    return true;
+  } else {
+    const have = accessibleStockAmounts(world, from)?.get(goodType) ?? 0;
+    if (cappedByStorageMinimum(world, ctx, from, goodType, Math.min(MEAL_UNITS, have)) < MEAL_UNITS)
+      return false;
+    setAccessibleStockAmount(world, from, goodType, have - MEAL_UNITS);
+    reapEmptyLoosePile(world, from);
   }
-  const have = accessibleStockAmounts(world, from)?.get(goodType) ?? 0;
-  if (cappedByStorageMinimum(world, ctx, from, goodType, Math.min(MEAL_UNITS, have)) < MEAL_UNITS)
-    return false;
-  setAccessibleStockAmount(world, from, goodType, have - MEAL_UNITS);
-  reapEmptyLoosePile(world, from);
+  recordGoods(world, ownerOf(world, settler), 'goodsConsumed', goodType, MEAL_UNITS);
   return true;
 }
 

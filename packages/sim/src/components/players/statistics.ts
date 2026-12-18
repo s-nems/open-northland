@@ -1,10 +1,10 @@
-import type { DeepReadonly, World } from '../../ecs/world.js';
-import { defineWorldSingleton } from '../../ecs/world-singleton.js';
+import { type DeepReadonly, defineComponent, type Entity, type World } from '../../ecs/world.js';
 import { isValidPlayer } from './ownership.js';
 
 /**
- * What one player's war has cost and taken. Counters only rise, and a script removal never touches
- * them: `RemoveHumans` and `RemoveAnimals` take their victims off the board silently.
+ * What one player's war has cost and taken, the counters mission goals and map-AI conditions read.
+ * A script removal never touches them: `RemoveHumans` and `RemoveAnimals` take their victims off the
+ * board silently.
  */
 export interface PlayerTally {
   /** Humans of this player that died, soldiers included. */
@@ -15,50 +15,146 @@ export interface PlayerTally {
   humansKilled: number;
 }
 
-/** Materialized by the first death, saved and hashed from there on; absent in a world where nothing
- *  has died yet. */
-const playerStatistics = defineWorldSingleton<{ byPlayer: Map<number, PlayerTally> }>(
-  'PlayerStatistics',
-  'players',
-  () => ({ byPlayer: new Map() }),
-);
+/**
+ * One player's cumulative statistics. Every counter only rises and is counted where the thing happens,
+ * never by a scan. Goods maps key by good type id, and settlers trained by job type id; an absent key
+ * reads as zero. Goods moved between stocks, carried or handed between a player's own houses are no
+ * flow; a script's gift or removal counts nowhere.
+ */
+export interface PlayerLedger extends PlayerTally {
+  /** Children born to this player's couples. */
+  settlersBorn: number;
+  /** Job type -> barracks and school courses completed, by the trade the settler leaves with. */
+  settlersTrained: Map<number, number>;
+  /** Buildings raised from a site; an upgrade is no new building. */
+  buildingsFinished: number;
+  /** Standing buildings razed by damage; an owner's demolition is no loss. */
+  buildingsLost: number;
+  /** Units a workshop, farm, self-filling house or gatherer brought into the economy. */
+  goodsProduced: Map<number, number>;
+  /** Units that left the economy: eaten, spent on a recipe, a building, a drill or a tribute, burnt in
+   *  a temple, slaughtered, or gear worn out or thrown away part-used. Gear a settler wears is still in
+   *  the economy: an unused unit comes back off him whole. */
+  goodsConsumed: Map<number, number>;
+  /** Units a trade agreement paid this player's traders at another player's house. */
+  goodsTradedIn: Map<number, number>;
+  /** Units this player's traders handed over to such an agreement. */
+  goodsTradedOut: Map<number, number>;
+}
 
-const NO_TALLY: DeepReadonly<PlayerTally> = Object.freeze({
-  humansDied: 0,
-  soldiersDied: 0,
-  humansKilled: 0,
-});
+/** A counter of {@link PlayerLedger} that one event raises by one. */
+export type LedgerCount = 'settlersBorn' | 'buildingsFinished' | 'buildingsLost';
 
-/** A player that has neither lost nor killed anyone reads zeroes, as does an invalid slot. */
+/** A per-good flow of {@link PlayerLedger}. */
+export type GoodsFlow = 'goodsProduced' | 'goodsConsumed' | 'goodsTradedIn' | 'goodsTradedOut';
+
+/** A read-only view of one player's ledger. */
+export type PlayerLedgerView = DeepReadonly<PlayerLedger>;
+
+/** At most one carrier per player, created by the player's first counted event; absent while nothing
+ *  of the player has been counted. */
+const PlayerLedgers = defineComponent<PlayerLedger & { player: number }>('PlayerLedger', 'players');
+
+function emptyLedger(): PlayerLedger {
+  return {
+    humansDied: 0,
+    soldiersDied: 0,
+    humansKilled: 0,
+    settlersBorn: 0,
+    settlersTrained: new Map(),
+    buildingsFinished: 0,
+    buildingsLost: 0,
+    goodsProduced: new Map(),
+    goodsConsumed: new Map(),
+    goodsTradedIn: new Map(),
+    goodsTradedOut: new Map(),
+  };
+}
+
+const NO_LEDGER: PlayerLedgerView = Object.freeze(emptyLedger());
+
+/** The lowest-id carrier of `player`'s ledger, or null when nothing of the player was counted yet. */
+function ledgerCarrier(world: World, player: number): Entity | null {
+  let best: Entity | null = null;
+  for (const e of world.query(PlayerLedgers)) {
+    if (world.get(e, PlayerLedgers).player !== player) continue;
+    if (best === null || e < best) best = e;
+  }
+  return best;
+}
+
+/** `player`'s ledger; a player nothing was counted for, or an invalid slot, reads zeroes. */
+export function playerLedger(world: World, player: number): PlayerLedgerView {
+  const carrier = ledgerCarrier(world, player);
+  return carrier === null ? NO_LEDGER : world.get(carrier, PlayerLedgers);
+}
+
+/** The war counters of {@link playerLedger}. */
 export function playerTally(world: World, player: number): DeepReadonly<PlayerTally> {
-  return playerStatistics.read(world).byPlayer.get(player) ?? NO_TALLY;
+  return playerLedger(world, player);
 }
 
 /** Count one human of `player` dead. An unowned casualty - wildlife, a neutral settler - belongs to
- *  no tally and is skipped. */
+ *  no ledger and is skipped. */
 export function recordHumanDeath(world: World, player: number | undefined, soldier: boolean): void {
-  tally(world, player, (t) => {
-    t.humansDied++;
-    if (soldier) t.soldiersDied++;
+  writeLedger(world, player, (ledger) => {
+    ledger.humansDied++;
+    if (soldier) ledger.soldiersDied++;
   });
 }
 
 /** Credit `player` with one human killed. Approximation: a blow that lands after its attacker has
  *  fallen - a dead archer's arrow - reaches no owner and is credited to nobody. */
 export function recordHumanKill(world: World, player: number | undefined): void {
-  tally(world, player, (t) => {
-    t.humansKilled++;
+  writeLedger(world, player, (ledger) => {
+    ledger.humansKilled++;
   });
 }
 
-function tally(world: World, player: number | undefined, apply: (tally: PlayerTally) => void): void {
-  if (player === undefined || !isValidPlayer(player)) return;
-  playerStatistics.write(world, (state) => {
-    let held = state.byPlayer.get(player);
-    if (held === undefined) {
-      held = { humansDied: 0, soldiersDied: 0, humansKilled: 0 };
-      state.byPlayer.set(player, held);
-    }
-    apply(held);
+/** Raise `player`'s `count` by one; an unowned subject is skipped. */
+export function recordLedgerCount(world: World, player: number | undefined, count: LedgerCount): void {
+  writeLedger(world, player, (ledger) => {
+    ledger[count]++;
   });
+}
+
+/** Count one settler of `player` trained into `jobType`. */
+export function recordSettlerTrained(world: World, player: number | undefined, jobType: number): void {
+  writeLedger(world, player, (ledger) => addTo(ledger.settlersTrained, jobType, 1));
+}
+
+/** Count `amount` units of `goodType` on `player`'s `flow`; nothing for no units or an unowned source. */
+export function recordGoods(
+  world: World,
+  player: number | undefined,
+  flow: GoodsFlow,
+  goodType: number,
+  amount: number,
+): void {
+  if (amount <= 0) return;
+  writeLedger(world, player, (ledger) => addTo(ledger[flow], goodType, amount));
+}
+
+/** Units one equipment slot holds. */
+const GEAR_SLOT_UNITS = 1;
+
+/** Count the unit in one of `player`'s equipment slots consumed: it wore out or was discarded part-used. */
+export function recordGearDiscarded(world: World, player: number | undefined, goodType: number): void {
+  recordGoods(world, player, 'goodsConsumed', goodType, GEAR_SLOT_UNITS);
+}
+
+function addTo(counts: Map<number, number>, key: number, amount: number): void {
+  counts.set(key, (counts.get(key) ?? 0) + amount);
+}
+
+function writeLedger(world: World, player: number | undefined, apply: (ledger: PlayerLedger) => void): void {
+  if (player === undefined || !isValidPlayer(player)) return;
+  const carrier = ledgerCarrier(world, player);
+  if (carrier !== null) {
+    apply(world.mut(carrier, PlayerLedgers));
+    return;
+  }
+  const created = { ...emptyLedger(), player };
+  apply(created);
+  world.add(world.create(), PlayerLedgers, created);
 }

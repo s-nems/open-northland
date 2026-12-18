@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   CompletedCycles,
+  Owner,
   Production,
+  playerLedger,
   Stockpile,
   setCustomRules,
 } from '../../../../../src/components/index.js';
@@ -10,11 +12,12 @@ import { Simulation } from '../../../../../src/index.js';
 import { productionSystem } from '../../../../../src/systems/index.js';
 import { testContent } from '../../../../fixtures/content.js';
 import { batchTicks, nextTickCtxOf } from '../../../../fixtures/context.js';
-import { CYCLE_TICKS, PLANK, sawmill, WOOD } from './support.js';
+import { CYCLE_TICKS, PLANK, sawmill, spawnSettler, WOOD, WOODCUTTER } from './support.js';
 
 /** A production cost and a work slowdown the lobby offers. */
 const TRIPLE_COST = 3;
 const DOUBLE_PLAYS = 2;
+const MILL_OWNER = 2;
 
 describe('productionSystem - cycle lifecycle', () => {
   it('consumes the input at cycle start and produces the output on the duration-th tick', () => {
@@ -98,6 +101,18 @@ describe('productionSystem - cycle lifecycle', () => {
     for (let t = 0; t < CYCLE_TICKS * 2 + 1; t++) productionSystem(sim.world, nextTickCtxOf(sim));
     expect(sim.world.get(mill, CompletedCycles).byGood.get(PLANK)).toBe(2);
     expect(sim.world.has(other, CompletedCycles)).toBe(false);
+  });
+
+  it("counts a cycle's input consumed and its output produced for the workplace's owner", () => {
+    const sim = new Simulation({ seed: 1, content: testContent() });
+    // The plank recipe is the owner's technology: its own woodcutter enables it.
+    const enabler = spawnSettler(sim, WOODCUTTER, 9, 9);
+    const { mill, worker } = sawmill(sim, [[WOOD, 1]], true, false);
+    for (const e of [enabler, mill, worker]) if (e !== null) sim.world.add(e, Owner, { player: MILL_OWNER });
+    for (let t = 0; t <= CYCLE_TICKS; t++) productionSystem(sim.world, nextTickCtxOf(sim));
+    const ledger = playerLedger(sim.world, MILL_OWNER);
+    expect(ledger.goodsConsumed).toEqual(new Map([[WOOD, 1]]));
+    expect(ledger.goodsProduced).toEqual(new Map([[PLANK, 1]]));
   });
 
   it('emits a goodProduced event for the output on completion', () => {

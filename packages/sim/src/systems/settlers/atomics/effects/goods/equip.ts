@@ -2,7 +2,9 @@ import type { EquipCategory } from '@open-northland/data';
 import {
   EquipOrder,
   ensureEquipment,
+  ownerOf,
   PickupClaim,
+  recordGearDiscarded,
   wornSlot,
   writeEquipSlot,
 } from '../../../../../components/index.js';
@@ -64,6 +66,7 @@ export function equipFromStore(
   else writeEquipSlot(world, settler, group, slot, { goodType, degreeOfUse: fx.fromInt(0) });
   const stows = previous !== null && !isUsed(previous);
   if (stows) addCarry(world, settler, previous.goodType, 1);
+  else if (previous !== null) recordGearDiscarded(world, ownerOf(world, settler), previous.goodType);
   advanceOrder(world, settler, stows ? 'stow' : 'return');
 }
 
@@ -86,6 +89,7 @@ export function unequipWornGood(
   if (group === 'weapon') unwieldWeapon(world, ctx, settler);
   else writeEquipSlot(world, settler, group, slot, null);
   if (isUsed(previous)) {
+    recordGearDiscarded(world, ownerOf(world, settler), previous.goodType);
     advanceOrder(world, settler, 'return');
     return;
   }

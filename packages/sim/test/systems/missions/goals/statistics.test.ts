@@ -53,9 +53,9 @@ describe('the death tallies', () => {
     spawn(sim, { player: 2, job: SOLDIER, missionId: 2 });
     sim.run(2);
     kill(sim, stamped(sim, 1));
-    expect(playerTally(sim.world, 2)).toEqual({ ...NO_TALLY, humansDied: 1 });
+    expect(playerTally(sim.world, 2)).toMatchObject({ ...NO_TALLY, humansDied: 1 });
     kill(sim, stamped(sim, 2));
-    expect(playerTally(sim.world, 2)).toEqual({ ...NO_TALLY, humansDied: 2, soldiersDied: 1 });
+    expect(playerTally(sim.world, 2)).toMatchObject({ ...NO_TALLY, humansDied: 2, soldiersDied: 1 });
   });
 
   it('counts nothing for a script removal', () => {
@@ -71,7 +71,7 @@ describe('the death tallies', () => {
     spawn(sim, { player: 2, missionId: 1 });
     sim.run(PASS_TICKS);
     expect(missionObjects(sim.world, 1)).toHaveLength(0);
-    expect(playerTally(sim.world, 2)).toEqual(NO_TALLY);
+    expect(playerTally(sim.world, 2)).toMatchObject(NO_TALLY);
   });
 
   it('credits a kill to the attacker`s owner and the death to the victim`s', () => {
@@ -116,7 +116,7 @@ describe('the death tallies', () => {
       'melee',
     );
     sim.step();
-    expect(playerTally(sim.world, 2)).toEqual(NO_TALLY);
+    expect(playerTally(sim.world, 2)).toMatchObject(NO_TALLY);
   });
 });
 

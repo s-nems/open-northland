@@ -4,7 +4,9 @@ import {
   Equipment,
   type EquipmentSlot,
   hasMissionBehaviour,
+  ownerOf,
   PathFollow,
+  recordGearDiscarded,
   wornSlot,
   writeEquipSlot,
 } from '../../components/index.js';
@@ -77,6 +79,7 @@ function wearSlotTo(
 ): void {
   if (used >= ONE) {
     writeEquipSlot(world, e, group, slot, null);
+    recordGearDiscarded(world, ownerOf(world, e), goodType);
     return;
   }
   const walk = group === 'boots' ? world.tryMut(e, PathFollow) : undefined;

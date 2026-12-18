@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { Equipment, type EquipmentSlot, MISC_EQUIP_SLOTS } from '../../../src/components/index.js';
+import {
+  Equipment,
+  type EquipmentSlot,
+  MISC_EQUIP_SLOTS,
+  Owner,
+  playerLedger,
+} from '../../../src/components/index.js';
 import { fx, ONE, ULP, ZERO } from '../../../src/core/fixed.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
@@ -15,6 +21,7 @@ const SHOES = 8;
 const SWORD = 9;
 const TOOL_WOODEN = 11;
 const MEAD = 13;
+const WEARER_PLAYER = 1;
 
 function simWithWearer(): { sim: Simulation; e: Entity } {
   const sim = new Simulation({ seed: 1, content: testContent() });
@@ -67,8 +74,9 @@ describe('equipment wear', () => {
     expect(wearStepOf(ctx, SWORD)).toBe(ZERO);
   });
 
-  it('accrues wear on a direct slot and breaks the item at ONE', () => {
+  it("accrues wear on a direct slot and breaks the item at ONE, consumed for the wearer's owner", () => {
     const { sim, e } = simWithWearer();
+    sim.world.add(e, Owner, { player: WEARER_PLAYER });
     const ctx = ctxOf(sim);
     const eq = sim.world.mut(e, Equipment);
     eq.boots = { goodType: SHOES, degreeOfUse: fx.fromInt(0) };
@@ -78,6 +86,7 @@ describe('equipment wear', () => {
     eq.boots = { goodType: SHOES, degreeOfUse: fx.sub(ONE, step) }; // one use left on the rating
     applyEquipWear(sim.world, e, 'boots', 0, step);
     expect(eq.boots).toBeNull(); // the last rated use breaks the pair
+    expect(playerLedger(sim.world, WEARER_PLAYER).goodsConsumed).toEqual(new Map([[SHOES, 1]]));
   });
 
   it('replaces the misc array on wear and clears only the addressed slot at breakage', () => {

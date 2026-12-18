@@ -142,7 +142,7 @@ describe('damagePeopleInArea', () => {
     run(sim, damagePeople(OWNER, 100, true));
     sim.step();
     expect(sim.world.isAlive(stamped(sim, SHIELDED))).toBe(true);
-    expect(playerTally(sim.world, OWNER)).toEqual({ humansDied: 1, soldiersDied: 1, humansKilled: 0 });
+    expect(playerTally(sim.world, OWNER)).toMatchObject({ humansDied: 1, soldiersDied: 1, humansKilled: 0 });
     expect(playerTally(sim.world, OTHER_SEAT).humansKilled).toBe(0);
   });
 });
@@ -203,7 +203,7 @@ describe('killPeople', () => {
       true,
       true,
     ]);
-    expect(playerTally(sim.world, OWNER)).toEqual({ humansDied: 3, soldiersDied: 2, humansKilled: 0 });
+    expect(playerTally(sim.world, OWNER)).toMatchObject({ humansDied: 3, soldiersDied: 2, humansKilled: 0 });
     run(sim, kill(true));
     sim.step();
     expect(sim.world.isAlive(far)).toBe(false);

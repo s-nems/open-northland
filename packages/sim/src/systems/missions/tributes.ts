@@ -3,6 +3,7 @@ import {
   Building,
   markTributePaid,
   ownerOf,
+  recordGoods,
   Stockpile,
   type TributeDemand,
   tributeSlot,
@@ -122,7 +123,10 @@ function drain(
       const stocked = stockedFormOf(ctx, house.buildingType, demand.good);
       if (stocked === undefined) continue;
       const take = Math.min(stockOf(world, house.entity, stocked), demand.amount);
-      if (take > 0) takeStock(world, house.entity, stocked, take);
+      if (take > 0) {
+        takeStock(world, house.entity, stocked, take);
+        recordGoods(world, ownerOf(world, house.entity), 'goodsConsumed', stocked, take);
+      }
       demand.amount -= take;
     }
     if (owed.every((demand) => demand.amount <= 0)) return true;

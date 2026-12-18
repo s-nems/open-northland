@@ -3,9 +3,11 @@ import {
   actionPacePct,
   Building,
   consumeGoods,
+  ownerOf,
   Production,
   type ProductionCycle,
   pacedTicks,
+  recordGoods,
   STANDARD_RULE_FACTOR,
   Stockpile,
   setStockAmount,
@@ -209,6 +211,8 @@ export function beginCycle(
   operator: Entity | null,
 ): void {
   consumeGoods(world, building, recipe.inputs);
+  const owner = ownerOf(world, building);
+  for (const input of recipe.inputs) recordGoods(world, owner, 'goodsConsumed', input.goodType, input.amount);
   const clipTicks = Math.max(1, craftTicks);
   const duration =
     operator === null ? clipTicks : pacedTicks(clipTicks, actionPacePct(world, operator, 'work'));
@@ -259,15 +263,18 @@ export function depositCycleOutput(
   // row counts by itself.
   if (livestockTribeOfGood(ctx.content, cycle.goodType) !== null) {
     if (birthHerdAnimal(world, ctx, building, cycle.goodType) !== null) {
+      recordGoods(world, ownerOf(world, building), 'goodsProduced', cycle.goodType, 1);
       ctx.events.emit({ kind: 'goodProduced', building, goodType: cycle.goodType, amount: 1 });
     }
     return;
   }
   const stock = world.get(building, Stockpile).amounts;
   const outputs = recipes?.get(cycle.goodType)?.outputs ?? [{ goodType: cycle.goodType, amount: 1 }];
+  const owner = ownerOf(world, building);
   for (const output of outputs) {
     const have = stock.get(output.goodType) ?? 0;
     setStockAmount(world, building, output.goodType, have + output.amount);
+    recordGoods(world, owner, 'goodsProduced', output.goodType, output.amount);
     ctx.events.emit({
       kind: 'goodProduced',
       building,

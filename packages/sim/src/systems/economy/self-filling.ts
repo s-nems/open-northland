@@ -1,4 +1,12 @@
-import { Building, Stockpile, setStockAmount, UnderConstruction, Upgrading } from '../../components/index.js';
+import {
+  Building,
+  ownerOf,
+  recordGoods,
+  Stockpile,
+  setStockAmount,
+  UnderConstruction,
+  Upgrading,
+} from '../../components/index.js';
 import { TICKS_PER_SECOND } from '../../core/loop.js';
 import { includesSortedId, insertSortedById, removeSortedById } from '../../core/sorted-id.js';
 import type { ChangeFeed, Entity, World } from '../../ecs/world.js';
@@ -21,7 +29,9 @@ export const selfFillingStockSystem: System = (world, ctx) => {
     const amounts = world.get(e, Stockpile).amounts;
     for (const good of buildingProduces(world, ctx, e)) {
       const have = amounts.get(good) ?? 0;
-      if (have < stockCapacity(world, ctx, e, good)) setStockAmount(world, e, good, have + 1);
+      if (have >= stockCapacity(world, ctx, e, good)) continue;
+      setStockAmount(world, e, good, have + 1);
+      recordGoods(world, ownerOf(world, e), 'goodsProduced', good, 1);
     }
   }
 };

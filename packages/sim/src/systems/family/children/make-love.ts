@@ -6,6 +6,7 @@ import {
   MakingLove,
   Marriage,
   ownerOf,
+  recordLedgerCount,
 } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { SystemContext } from '../../context.js';
@@ -59,5 +60,6 @@ export function birth(
   world.remove(home, MakingLove);
   stepOut(world, mother);
   stepOut(world, father);
+  recordLedgerCount(world, ownerOf(world, baby), 'settlersBorn');
   ctx.events.emit({ kind: 'settlerBorn', entity: baby });
 }

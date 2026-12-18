@@ -183,7 +183,7 @@ describe('a monster of a species', () => {
     expect(s.world.get(defending, Stance).mode).toBe(MILITARY_MODE.DEFEND);
     reap(s.world, ctxOf(s), defending);
     reap(s.world, ctxOf(s), sheep);
-    expect(playerTally(s.world, P0)).toEqual({ humansDied: 2, soldiersDied: 1, humansKilled: 0 });
+    expect(playerTally(s.world, P0)).toMatchObject({ humansDied: 2, soldiersDied: 1, humansKilled: 0 });
   });
 
   it('gossips as a man of the job its species is played as: a harmless form chats, a fighting one does not', () => {

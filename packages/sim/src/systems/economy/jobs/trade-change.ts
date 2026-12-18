@@ -21,9 +21,11 @@ import {
   noteSettlerProgress,
   OpenChestOrder,
   Owner,
+  ownerOf,
   PickupClaim,
   Position,
   ProductionCounters,
+  recordGearDiscarded,
   Settler,
   SettlerProgress,
   SiteAssignment,
@@ -188,14 +190,20 @@ function shedSlotGood(
   if (equipment === undefined || worn == null) return;
   const eq = world.mut(e, Equipment);
   eq[group] = null;
-  if (isUsed(worn)) return;
+  if (isUsed(worn)) {
+    recordGearDiscarded(world, ownerOf(world, e), worn.goodType);
+    return;
+  }
   const held = world.tryGet(e, Carrying);
   if (into === 'hands' && (held === undefined || held.goodType === worn.goodType)) {
     addCarry(world, e, worn.goodType, 1);
     return;
   }
   const pos = world.tryGet(e, Position);
-  if (pos === undefined) return;
+  if (pos === undefined) {
+    recordGearDiscarded(world, ownerOf(world, e), worn.goodType);
+    return;
+  }
   const node = nodeOfPosition(pos.x, pos.y);
   const at = positionOfNode(node.hx, node.hy); // the node's canonical lattice tile, so drops stack
   placeUnitOnTile(world, at.x, at.y, worn.goodType);

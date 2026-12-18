@@ -1,7 +1,9 @@
 import type { Recipe } from '@open-northland/data';
 import {
+  ownerOf,
   ProductionBonus,
   type ProductionCycle,
+  recordGoods,
   Stockpile,
   setStockAmount,
 } from '../../../components/index.js';
@@ -114,6 +116,7 @@ function creditBonus(
   if (whole > 0) {
     const have = world.get(building, Stockpile).amounts.get(goodType) ?? 0;
     setStockAmount(world, building, goodType, have + whole);
+    recordGoods(world, ownerOf(world, building), 'goodsProduced', goodType, whole);
     ctx.events.emit({ kind: 'goodProduced', building, goodType, amount: whole });
   }
   const bonus = world.tryMut(building, ProductionBonus);

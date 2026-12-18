@@ -4,6 +4,7 @@ import {
   Health,
   isScriptedEconomySeat,
   ownerOf,
+  recordGoods,
   Stockpile,
   setStockAmount,
   TempleFire,
@@ -17,6 +18,9 @@ import type { SupplyTally } from '../../stores/index.js';
 /** Game seconds one unit of fuel burns in a temple. Owner ruling: five game minutes, so a full store
  *  lasts its capacity times that. */
 export const TEMPLE_FUEL_BURN_SECONDS = 300;
+
+/** Units of fuel that burn down together. */
+const FUEL_UNITS_PER_BURN = 1;
 
 /**
  * The fuel slot `temple`'s fire burns, or undefined when it blesses unfed: its type stores nothing, or
@@ -67,7 +71,8 @@ export function tendTempleFire(world: World, ctx: ContentContext, temple: Entity
   if (burn && slot !== undefined && blessing) {
     burned += 1;
     if (burned >= TEMPLE_FUEL_BURN_SECONDS) {
-      setStockAmount(world, temple, slot.goodType, stored - 1);
+      setStockAmount(world, temple, slot.goodType, stored - FUEL_UNITS_PER_BURN);
+      recordGoods(world, ownerOf(world, temple), 'goodsConsumed', slot.goodType, FUEL_UNITS_PER_BURN);
       burned = 0;
     }
   }

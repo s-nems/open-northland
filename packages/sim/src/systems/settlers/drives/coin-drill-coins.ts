@@ -1,5 +1,11 @@
 import type { AtomicAnimation } from '@open-northland/data';
-import { CoinDrillOrder, Stockpile, setStockAmount } from '../../../components/index.js';
+import {
+  CoinDrillOrder,
+  ownerOf,
+  recordGoods,
+  Stockpile,
+  setStockAmount,
+} from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { SystemContext } from '../../context.js';
 import {
@@ -114,8 +120,8 @@ export function startCoinDrillTerm(
 
 /**
  * Charge one completed repetition of `ticks` against `e`'s term, at least one tick so a zero-length clip
- * cannot stall it. A served term grants the points of the clip's `GET_TRAINING` events, and the order
- * then speaks for the next coin.
+ * cannot stall it. A served term grants the points of the clip's `GET_TRAINING` events and counts its
+ * coins consumed, since a term cut short gives them back; the order then speaks for the next coin.
  */
 export function serveCoinDrillRepetition(world: World, ctx: SystemContext, e: Entity, ticks: number): void {
   if (!coinDrillTermRuns(world, e)) return;
@@ -124,5 +130,9 @@ export function serveCoinDrillRepetition(world: World, ctx: SystemContext, e: En
   if (order.termTicksLeft > 0) return;
   const settler = trySettlerIdentity(world, ctx.content, e);
   const clip = settler === undefined ? undefined : coinDrillClip(ctx.content, settler);
-  if (clip !== undefined) grantDrillPoints(world, e, coinDrillPointsOf(clip));
+  if (clip === undefined) return;
+  grantDrillPoints(world, e, coinDrillPointsOf(clip));
+  const coin = drillCoinGood(ctx.content);
+  if (coin !== undefined)
+    recordGoods(world, ownerOf(world, e), 'goodsConsumed', coin, coinDrillCoinsOf(clip));
 }

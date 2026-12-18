@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   Building,
   Health,
+  Owner,
+  playerLedger,
   Stockpile,
   SupplyRun,
   UnderConstruction,
@@ -31,6 +33,8 @@ import {
   VIKING,
   WOOD,
 } from './support.js';
+
+const SITE_OWNER = 1;
 
 describe('constructionSystem', () => {
   it('caps built at the delivered-material fraction however much a builder has hammered', () => {
@@ -78,6 +82,22 @@ describe('constructionSystem', () => {
     expect(sim.world.get(e, Building).built).toBe(ONE);
     expect(sim.world.get(e, Stockpile).amounts.get(STONE)).toBe(3); // 5 - 2
     expect(sim.world.get(e, Stockpile).amounts.get(WOOD)).toBe(2); // 3 - 1
+  });
+
+  it("counts the spent bill, not the surplus, and the finished building for the site's owner", () => {
+    const sim = new Simulation({ seed: 1, content: constructionContent() });
+    const e = placeSite(sim, HOUSE, { [STONE]: 5, [WOOD]: 3 }); // cost 2 stone + 1 wood
+    sim.world.add(e, Owner, { player: SITE_OWNER });
+    fullyHammer(sim, e);
+    constructionSystem(sim.world, ctxOf(sim));
+    const ledger = playerLedger(sim.world, SITE_OWNER);
+    expect(ledger.goodsConsumed).toEqual(
+      new Map([
+        [STONE, 2],
+        [WOOD, 1],
+      ]),
+    );
+    expect(ledger.buildingsFinished).toBe(1);
   });
 
   it("keeps a temple's fuel from its bill in its store, as the first its fire burns", () => {

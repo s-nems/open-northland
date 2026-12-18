@@ -22,6 +22,7 @@ import {
   PickupClaim,
   PlayerOrder,
   Position,
+  playerLedger,
   Residence,
   Resting,
   Rider,
@@ -428,6 +429,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     );
     expect(sawHearts).toBe(true); // hearts showed over the home
     expect(birthEvents.some((ev) => ev.kind === 'settlerBorn')).toBe(true);
+    expect(playerLedger(sim.world, PLAYER).settlersBorn).toBe(1);
 
     const child = sim.world.get(woman(), Marriage).child;
     expect(child).not.toBeNull();

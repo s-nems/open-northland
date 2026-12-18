@@ -1,4 +1,15 @@
-import { Building, Health, Owner, Palisade, Position, Upgrading, Vehicle } from '../../components/index.js';
+import {
+  Building,
+  Health,
+  Owner,
+  ownerOf,
+  Palisade,
+  Position,
+  recordLedgerCount,
+  UnderConstruction,
+  Upgrading,
+  Vehicle,
+} from '../../components/index.js';
 import { eventAt } from '../../core/events.js';
 import type { ChangeFeed, Entity, World } from '../../ecs/world.js';
 import { unbindWorkersOf } from '../command/placement.js';
@@ -39,8 +50,12 @@ export const cleanupSystem: System = (world, ctx) => {
     if (!world.isAlive(e)) continue; // a rider a sinking ship took down earlier in this loop
     // A drained building goes through the demolish path, not the settler-death path: it holds no
     // marriage, flag, or starvation state and must not fire a `settlerDied` stinger.
-    if (world.has(e, Building)) razeBuilding(world, ctx, e);
-    else if (world.has(e, Palisade)) razePalisade(world, ctx, e);
+    if (world.has(e, Building)) {
+      // A site that never stood is no lost building; a standing house re-opened for an upgrade is.
+      if (!world.has(e, UnderConstruction) || world.has(e, Upgrading))
+        recordLedgerCount(world, ownerOf(world, e), 'buildingsLost');
+      razeBuilding(world, ctx, e);
+    } else if (world.has(e, Palisade)) razePalisade(world, ctx, e);
     else if (world.has(e, Vehicle)) removeVehicle(world, ctx, e, 'destroyed');
     else reap(world, ctx, e);
   }

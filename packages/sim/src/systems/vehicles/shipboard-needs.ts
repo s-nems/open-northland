@@ -5,6 +5,7 @@ import {
   ownerOf,
   Position,
   Rider,
+  recordGoods,
   Settler,
   SettlerNeeds,
   TALK_ATOMIC_ID,
@@ -27,6 +28,7 @@ import { MEAL_BREAK_RETRY_TICKS, mayLeaveForMeal, startMealBreak } from '../orde
 import { atomicClipName, atomicDuration, atomicEventChannelDelta } from '../readviews/animations.js';
 import { ATOMIC_EVENT_CHANNEL, isFood, jobIgnoresHomeHouse, settlerIdentity } from '../readviews/index.js';
 import { isAboardShip } from '../readviews/vehicles.js';
+import { MEAL_UNITS } from '../settlers/atomics/effects/goods/index.js';
 import { EAT_ATOMIC_ID, mealAtomicId, SLEEP_ATOMIC_ID } from '../settlers/atomics/start.js';
 import { canonicalById } from '../spatial/nodes.js';
 import { landingOf, landRider, letsRidersOut, pinnedTraderOf } from './crew.js';
@@ -148,6 +150,7 @@ function eatAboard(world: World, ctx: SystemContext, e: Entity, vehicle: Entity)
   if (food === undefined) return false;
   const worth = clipWorth(ctx, world, e, mealAtomicId(ctx.content, settler, food[0]), HUNGER);
   if (worth <= 0 || !consumeVehicleGood(world, vehicle, ctx.content, food[0])) return false;
+  recordGoods(world, ownerOf(world, e), 'goodsConsumed', food[0], MEAL_UNITS);
   const s = mutNeeds(world, e, ctx.tick);
   s.hunger = applyNeedUnits(s.hunger, worth);
   return true;

@@ -11,6 +11,8 @@ import {
   PalisadeBlocking,
   Position,
   RoadSite,
+  recordGoods,
+  recordLedgerCount,
   Settler,
   STANDARD_RULE_FACTOR,
   Stockpile,
@@ -241,6 +243,7 @@ function finishBuilding(
   }
   world.mut(e, Building).built = ONE;
   world.remove(e, UnderConstruction);
+  if (upgrading === undefined) recordLedgerCount(world, ownerOf(world, e), 'buildingsFinished');
   fillHealth(world, e);
   if (adoptedTier) retargetHomeErrands(world, ctx, e, previousDoor);
   settleFootprint(world, ctx, e);
@@ -388,6 +391,8 @@ function spentBill(
  *  {@link constructionMaterialsPresent}. */
 function consumeMaterials(world: World, building: Entity, cost: readonly GoodsLine[]): void {
   consumeGoods(world, building, cost);
+  const owner = ownerOf(world, building);
+  for (const line of cost) recordGoods(world, owner, 'goodsConsumed', line.goodType, line.amount);
 }
 
 /**

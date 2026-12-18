@@ -8,6 +8,7 @@ import {
   MoveGoal,
   noteSettlerProgress,
   ownerOf,
+  recordSettlerTrained,
   Settler,
   type SettlerIdentity,
   SettlerProgress,
@@ -113,7 +114,8 @@ export function planTraining(
         if (enlisted !== null) sendToRallyPoint(world, ctx, e, order.house);
         return enlisted;
       });
-      if (jobType !== null)
+      if (jobType !== null) {
+        recordSettlerTrained(world, ownerOf(world, e), jobType);
         ctx.events.emit({
           kind: 'settlerTrained',
           entity: e,
@@ -121,6 +123,7 @@ export function planTraining(
           target: 'job',
           typeId: jobType,
         });
+      }
     } else {
       const s = world.get(e, Settler);
       const progress = world.mut(e, SettlerProgress);
@@ -163,6 +166,7 @@ export function planTraining(
           holdToGatherGood(world, ctx, e, job, good);
         }
       }
+      if (job !== undefined) recordSettlerTrained(world, ownerOf(world, e), job);
       ctx.events.emit({
         kind: 'settlerTrained',
         entity: e,

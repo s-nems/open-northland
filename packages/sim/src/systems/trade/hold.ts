@@ -7,6 +7,7 @@ import {
   ownerOf,
   Position,
   Rider,
+  recordGoods,
   recordGoodsTraded,
   setStockAmount,
   TradeRoute,
@@ -47,6 +48,9 @@ import { sameFoodClass } from './goods.js';
  *  the standing cart's anchor, or the trader itself while the cart travels with it or it goes on foot
  *  (original behavior: a hexagon distance over 5 moves the cart). */
 export const TRADE_CART_HOUSE_DISTANCE = 5;
+
+/** Units one agreement exchange at a foreign stop moves. */
+const EXCHANGE_UNITS = 1;
 
 /**
  * A trader's hold as the trade decisions read it: the goods in it, ascending by good, and the room left.
@@ -408,9 +412,11 @@ function takeFromAgreement(
 ): void {
   const agreement = activeAgreement(world, trader, route);
   if (agreement === undefined || !sameFoodClass(ctx, goodType, agreement.takeGood)) return;
-  if (!liftIntoHold(world, ctx, trader, house, edibleGoodFormOf(ctx.content, goodType))) return;
+  const received = edibleGoodFormOf(ctx.content, goodType);
+  if (!liftIntoHold(world, ctx, trader, house, received)) return;
   world.mut(trader, TradeRoute).received += 1;
   const player = ownerOf(world, trader);
+  recordGoods(world, player, 'goodsTradedIn', received, EXCHANGE_UNITS);
   const partner = ownerOf(world, house);
   if (player !== undefined && partner !== undefined) recordGoodsTraded(world, player, partner, 1);
 }
@@ -429,6 +435,7 @@ function handOverToAgreement(
   const agreement = activeAgreement(world, trader, route);
   if (agreement === undefined || !sameFoodClass(ctx, goodType, agreement.giveGood)) return;
   if (moveThroughHold(world, ctx, trader, goodType, -1) !== -1) return;
+  recordGoods(world, ownerOf(world, trader), 'goodsTradedOut', goodType, EXCHANGE_UNITS);
   const slot = bankedSlot(world, ctx, house, goodType);
   const have = stockOf(world, house, slot.goodType);
   if (have < slot.capacity) setStockAmount(world, house, slot.goodType, have + 1);

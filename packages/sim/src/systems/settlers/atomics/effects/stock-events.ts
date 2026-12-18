@@ -1,4 +1,4 @@
-import { Stockpile, setStockAmount } from '../../../../components/index.js';
+import { ownerOf, recordGoods, Stockpile, setStockAmount } from '../../../../components/index.js';
 import type { AtomicEffect } from '../../../../core/atomic-effect.js';
 import type { Entity, World } from '../../../../ecs/world.js';
 import type { SystemContext } from '../../../context.js';
@@ -34,6 +34,7 @@ export function applyAtomicStockEvents(
     const have = stock.get(good) ?? 0;
     if (have >= stockCapacity(world, ctx, farm, good)) continue;
     setStockAmount(world, farm, good, have + 1);
+    recordGoods(world, ownerOf(world, farm), 'goodsProduced', good, 1);
     ctx.events.emit({ kind: 'goodProduced', building: farm, goodType: good, amount: 1 });
     accrueDepositBonus(world, ctx, farm, e, good);
   }

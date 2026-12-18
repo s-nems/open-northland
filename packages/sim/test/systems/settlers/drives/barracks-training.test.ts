@@ -24,6 +24,7 @@ import {
   Owner,
   PlayerOrder,
   Position,
+  playerLedger,
   RallyPoint,
   Resting,
   Settler,
@@ -247,6 +248,7 @@ describe('trainSoldier - the barracks drill', () => {
       target: 'job',
       typeId: SOLDIER_JOB,
     });
+    expect(playerLedger(sim.world, HUMAN_PLAYER).settlersTrained).toEqual(new Map([[SOLDIER_JOB, 1]]));
     expect(sim.world.has(recruit, TrainingOrder)).toBe(false);
     expect(sim.world.has(recruit, Resting)).toBe(false); // back outside
   });

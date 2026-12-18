@@ -5,6 +5,7 @@ import {
   FROST_AFTER_THAW,
   Frost,
   ownerOf,
+  recordGoods,
   spendProductionCount,
 } from '../../../../components/index.js';
 import { assertNever } from '../../../../core/brand.js';
@@ -87,6 +88,7 @@ export function applyEffect(
       if (units > 0) {
         grantWorkExperience(world, ctx, settler, effect.goodType, 1);
         spendProductionCount(world, settler, effect.goodType, units);
+        recordGoods(world, ownerOf(world, settler), 'goodsProduced', effect.goodType, units);
       }
       return units;
     }

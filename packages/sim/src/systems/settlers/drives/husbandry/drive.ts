@@ -7,6 +7,7 @@ import {
   MoveGoal,
   ownerOf,
   Position,
+  recordGoods,
   Stockpile,
   UnderConstruction,
 } from '../../../../components/index.js';
@@ -59,6 +60,9 @@ const SUMMON_RANGE = 2;
 
 /** How many other farms the breeder will raid for a species it is short of, the original's limit. */
 const TAKE_SOURCE_FARMS = 5;
+
+/** Animals one slaughter takes off the herd. */
+const SLAUGHTERED_ANIMALS = 1;
 
 /**
  * The breeder's cycle at the farm it is employed at, one branch per planner pass, in the original's own
@@ -308,6 +312,7 @@ function planSlay(plan: PlannerContext, farm: Entity, good: number): boolean {
   }
   removeSettlerSilently(world, target);
   recountHerdRows(world, ctx, farm);
+  recordGoods(world, ownerOf(world, farm), 'goodsConsumed', good, SLAUGHTERED_ANIMALS);
   // The slay clips have no outdoor graphics, like the breed clips: the breeder works inside the house.
   stepIn(world, e, farm);
   startAtomic(

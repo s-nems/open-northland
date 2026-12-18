@@ -6,6 +6,7 @@ import {
   ownerOf,
   Position,
   paceAtomic,
+  recordGoods,
   spendProductionCount,
 } from '../../../../../components/index.js';
 import type { Entity, World } from '../../../../../ecs/world.js';
@@ -26,6 +27,9 @@ import { CATCH_SIGHT_NODES, exploreAround } from '../../../../vision/index.js';
 
 type RunningAtomic = NonNullable<(typeof CurrentAtomic)['__value']>;
 type FishingEffect = Extract<RunningAtomic['effect'], { kind: 'fish' }>;
+
+/** Units one catch puts in the fisher's hands. */
+const CATCH_UNITS = 1;
 
 /**
  * Advance cast -> failed retry -> cast, then finish on the caught/failed result clip. Original
@@ -68,9 +72,11 @@ export function advanceFishingAtomic(
     // The original catch puts good 16 (`food_simple`) in the fisher's hands, while the raw fish
     // id remains the work/experience specialization and the counter the catch spends. Resolve by slug so
     // modded numeric ids stay valid.
-    world.add(fisher, Carrying, { goodType: edibleGoodFormOf(ctx.content, effect.goodType), amount: 1 });
+    const catchGood = edibleGoodFormOf(ctx.content, effect.goodType);
+    world.add(fisher, Carrying, { goodType: catchGood, amount: CATCH_UNITS });
+    recordGoods(world, ownerOf(world, fisher), 'goodsProduced', catchGood, CATCH_UNITS);
     grantWorkExperience(world, ctx, fisher, effect.goodType, 1);
-    spendProductionCount(world, fisher, effect.goodType, 1);
+    spendProductionCount(world, fisher, effect.goodType, CATCH_UNITS);
     // Original behavior: a catch explores around the swarm it came from.
     const swarmAt = world.tryGet(caughtFrom, Position);
     if (swarmAt !== undefined)
