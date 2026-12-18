@@ -17,6 +17,7 @@ const typeOf = (rows: readonly { readonly typeId: number; readonly id: string }[
 };
 const CARRIER = typeOf(content.jobs, 'carrier');
 const BUILDER = typeOf(content.jobs, 'builder');
+const COLLECTOR = typeOf(content.jobs, 'collector');
 const HEADQUARTERS = typeOf(content.buildings, 'headquarters');
 const HQ_ID = 500;
 const STORE_ID = 501;
@@ -57,6 +58,7 @@ function mount(people: readonly SeatPerson[]): StatisticsTab {
     },
     tick: () => 0,
     peopleIn: () => 0,
+    liveStock: () => new Map(),
     people: () => people,
     showTab: (id) => shownTabs.push(id),
     pickRange: () => undefined,
@@ -94,12 +96,20 @@ afterEach(() => {
 });
 
 describe('people tab', () => {
-  it('keeps the trades no building employs under a rule and selects a row as the residents window does', () => {
-    const people = mount([...CARRIERS, worker(3, BUILDER)]);
+  it('keeps the trades no building employs or that gather from a flag under a rule, without a meter', () => {
+    const people = mount([...CARRIERS, worker(3, BUILDER), worker(4, COLLECTOR)]);
     const rows = rowsOf(people.element);
-    const builder = rowNamed(people.element, `job ${BUILDER}`);
-    expect(rows.at(-1)).toBe(builder);
-    expect(builder.classList.contains('on-grid__row--ruled')).toBe(true);
+    const rule = rows.findIndex((row) => row.classList.contains('on-grid__row--ruled'));
+    expect(rule).toBeGreaterThan(0);
+    for (const trade of [BUILDER, COLLECTOR]) {
+      const below = rowNamed(people.element, `job ${trade}`);
+      expect(rows.indexOf(below)).toBeGreaterThanOrEqual(rule);
+      expect(below.querySelector<HTMLElement>('.on-stats-posts__bar')?.hidden).toBe(true);
+    }
+  });
+
+  it('selects a row as the residents window does', () => {
+    const people = mount(CARRIERS);
     const carriers = rowNamed(people.element, `job ${CARRIER}`);
     carriers.dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }));
     carriers.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -124,7 +134,7 @@ describe('people tab', () => {
 
   it('opens the dead from their count and says so when the seat has nobody', () => {
     const people = mount(CARRIERS);
-    const died = people.element.querySelectorAll<HTMLButtonElement>('button.on-stats-people__figure')[0];
+    const died = people.element.querySelectorAll<HTMLButtonElement>('button.on-stats-figure')[0];
     died?.click();
     expect(shownTabs).toEqual(['dead']);
     tab?.dispose();

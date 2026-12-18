@@ -1,9 +1,10 @@
 import type { UiCue } from '@open-northland/audio';
-import { formatMessage, messages } from '@open-northland/i18n';
+import { formatMessage, formatNumber, messages } from '@open-northland/i18n';
 import { diag } from '@open-northland/platform/log';
 import type { HudModel } from '@open-northland/render';
 import type { DeathLogEntry, HalfCellNode } from '@open-northland/sim';
-import { element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { selectTextTab, type TextTab, textTab, textTabStrip } from '@open-northland/ui/parts/text-tabs';
 import { attachTipLayer, type TipChip } from '@open-northland/ui/parts/tip-layer';
 import { centralWindowPlacer, createHudWindow } from '@open-northland/ui/window';
@@ -42,7 +43,12 @@ import './statistics.css';
  *  and the height every tab shares, cut to the region's. */
 const STATISTICS_WINDOW_W = 680;
 const STATISTICS_WINDOW_WIDE_W = 992;
-const STATISTICS_WINDOW_H = 760;
+const STATISTICS_WINDOW_H = 900;
+/** Design px of the window's top: higher than other central windows, still clear of the top bar, so
+ *  its tables keep more rows on a short screen. */
+const STATISTICS_WINDOW_TOP = 66;
+/** Ms between two reads a death asks for, so a battle's deaths do not read every frame. */
+const DEATH_READ_GAP_MS = 1000;
 
 const TAB_FACTORIES: Readonly<Record<StatisticsTabId, StatisticsTabFactory>> = {
   economy: createEconomyTab,
@@ -81,6 +87,9 @@ export interface StatisticsSeam {
   readonly centreOn: (at: HalfCellNode) => void;
   /** A dead person's name off his record. */
   readonly deadName: (entry: DeathLogEntry) => string;
+  /** The match result, every player's summary in it, once it has been shown; absent in a game that
+   *  keeps none. */
+  readonly result?: { readonly shown: () => boolean; readonly open: () => void };
 }
 
 export interface StatisticsWindowDeps {
@@ -124,6 +133,7 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
     compact: true,
   });
   window.element.classList.add('on-window--statistics');
+  window.element.tabIndex = -1;
   window.body.classList.add('on-window__body--column');
   const subtitle = window.element.querySelector<HTMLElement>('.on-window__subtitle');
   const tips = attachTipLayer(window.element, deps.tooltip);
@@ -150,7 +160,10 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
   const header = createStatisticsHeader({
     onIdle: (event) => {
       const ids = seam.idle();
-      if (ids.length === 0) return;
+      if (ids.length === 0) {
+        deps.cue('fail');
+        return;
+      }
       deps.cue('confirm');
       if (gestureOf(event) === 'show') {
         window.close();
@@ -167,11 +180,27 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
     },
   });
 
+  const titleBar = window.element.querySelector('.on-window__head');
+  titleBar?.insertBefore(header.element, titleBar.querySelector('.on-window__close'));
+
+  const summary = button('on-stats-result', GLYPH.banner);
+  const summaryWords = element('span', '');
+  write(summaryWords, copy.summary);
+  summary.append(summaryWords);
+  setTip(summary, copy.summaryTip);
+  summary.hidden = true;
+  summary.addEventListener('click', () => {
+    deps.cue('confirm');
+    window.close();
+    seam.result?.open();
+  });
+  strip.append(summary);
+
   const sheet = element('div', 'on-parchment on-stats-sheet');
   const loading = element('p', 'on-stats-empty on-stats-loading');
   write(loading, copy.loading);
   sheet.append(loading);
-  window.body.append(header.element, strip, sheet);
+  window.body.append(strip, sheet);
 
   const placeWindow = centralWindowPlacer(
     window,
@@ -181,7 +210,7 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
         screen.width,
         tabs[tabId].wantsWide?.() === true ? STATISTICS_WINDOW_WIDE_W : STATISTICS_WINDOW_W,
       ),
-    { leftEdgeWidth: STATISTICS_WINDOW_W, height: STATISTICS_WINDOW_H },
+    { leftEdgeWidth: STATISTICS_WINDOW_W, height: STATISTICS_WINDOW_H, top: STATISTICS_WINDOW_TOP },
   );
 
   /** The seat the latest read is of, while the viewer may still see it. */
@@ -190,6 +219,8 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
     return seat !== undefined && maySeeStatistics(seam.viewer(), seat) ? seat : null;
   };
   const NO_COUNTS: ReadonlyMap<number, number> = new Map();
+  /** The live stock by good, made once per HUD model. */
+  let stockOf: { readonly model: HudModel; readonly stock: ReadonlyMap<number, number> } | null = null;
   const NO_PEOPLE: readonly SeatPerson[] = [];
   const buildings: SeatBuildings = {
     states: (types) => {
@@ -212,6 +243,14 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
     content: seam.host.content,
     buildings,
     tick: seam.tick,
+    liveStock: (): ReadonlyMap<number, number> => {
+      const model = headerModel ?? lastModel;
+      if (model === null || shownSeat() === null) return NO_COUNTS;
+      if (stockOf?.model !== model) {
+        stockOf = { model, stock: new Map(model.stocks.map((s) => [s.goodType, s.amount])) };
+      }
+      return stockOf.stock;
+    },
     peopleIn: (jobType: number): number => {
       if (headerModel === null || shownSeat() === null) return 0;
       return headerModel.jobs.reduce((sum, job) => (job.jobType === jobType ? sum + job.count : sum), 0);
@@ -261,11 +300,27 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
 
   let headerPeople = { population: 0, idle: 0, soldiers: 0 };
   let headerModel: HudModel | null = null;
+  /** The tick's model, kept while the window is shut so it opens on live figures. */
+  let lastModel: HudModel | null = null;
   /** Bumped on every open and tab switch, each of which reads afresh. */
   let generation = 0;
   /** The read the shown figures answer, or the one in flight. */
   let readKey = '';
   let reading = false;
+  /** The seat the window shows; a spectator switching seats reads the new one afresh. */
+  let shownViewerSeat: number | null | undefined;
+  /** Falls of the population seen while open, each likely a death; and the count the last read saw. */
+  let falls = 0;
+  let fallsRead = 0;
+  let lastReadAt = Number.NEGATIVE_INFINITY;
+
+  /** Keys reach the window, not the map, while its shown table holds the focus. */
+  const focusShown = (): void => {
+    const grid = [...tabs[tabId].element.querySelectorAll<HTMLElement>('.on-grid')].find(
+      (node) => node.offsetParent !== null,
+    );
+    (grid ?? window.element).focus({ preventScroll: true });
+  };
 
   const showTab = (id: StatisticsTabId): void => {
     tabId = id;
@@ -275,6 +330,26 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
     if (latestUpdate !== null) tabs[id].update(latestUpdate);
     generation += 1;
     placeWindow();
+    focusShown();
+  };
+
+  /** The dead tab's caption counts the posts the dead left free, with the warning glyph. */
+  const writeAlerts = (): void => {
+    for (const id of STATISTICS_TABS) {
+      const tab = tabButtons.get(id);
+      const count = tabs[id].alert?.() ?? 0;
+      if (tab === undefined || tab.count.dataset.count === String(count)) continue;
+      tab.count.dataset.count = String(count);
+      tab.count.innerHTML = count > 0 ? GLYPH.warning : '';
+      if (count > 0) tab.count.append(formatNumber(count));
+      tab.count.classList.toggle('on-stats-alert', count > 0);
+      setTip(
+        tab.button,
+        count > 0
+          ? `${formatMessage(copy.tabKey, { key: STATISTICS_TABS.indexOf(id) + FIRST_TAB_KEY })}\n${formatMessage(copy.vacatedAlert, { count })}`
+          : formatMessage(copy.tabKey, { key: STATISTICS_TABS.indexOf(id) + FIRST_TAB_KEY }),
+      );
+    }
   };
 
   const apply = (update: StatisticsUpdate): void => {
@@ -286,7 +361,22 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
     for (const id of STATISTICS_TABS) tabs[id].update(update);
     header.update({ ...headerPeople, homes: homesOf(update.stats) });
     writeSubtitle();
+    writeAlerts();
     placeWindow();
+    if (first && document.activeElement === window.element) focusShown();
+  };
+
+  /** Forget the shown seat's figures: the viewer switched to another seat, or to none. */
+  const forgetSeat = (seat: number | null): void => {
+    shownViewerSeat = seat;
+    latest = null;
+    latestUpdate = null;
+    readKey = '';
+    generation += 1;
+    for (const id of STATISTICS_TABS) setHidden(tabs[id].element, true);
+    write(loading, seat === null ? copy.pickSeat : copy.loading);
+    setHidden(loading, false);
+    writeSubtitle();
   };
 
   /** The read the window wants now, or null for a seat it may not read. */
@@ -300,8 +390,11 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
     if (viewer.seat === null) return null;
     const tick = seam.tick();
     const shown = shownRange(range, tick);
+    // A death shows within a second instead of waiting for the next sample.
+    const deaths =
+      falls !== fallsRead && performance.now() - lastReadAt >= DEATH_READ_GAP_MS ? falls : fallsRead;
     return {
-      key: `${viewer.seat}|${range}|${shown}|${samplesTaken(tick)}|${generation}`,
+      key: `${viewer.seat}|${range}|${shown}|${samplesTaken(tick)}|${generation}|${deaths}`,
       seat: viewer.seat,
       shown,
       tick,
@@ -314,10 +407,13 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
     if (want === null || want.key === readKey) return;
     reading = true;
     readKey = want.key;
+    fallsRead = falls;
+    lastReadAt = performance.now();
     const chosen = range;
     readSeatStatistics(seam.host, seam.viewer(), want.seat, want.shown, want.tick)
       .then((stats) => {
-        if (stats !== null) apply({ stats, range: chosen, shown: want.shown, nowTick: want.tick });
+        if (stats === null || stats.seat !== shownViewerSeat) return;
+        apply({ stats, range: chosen, shown: want.shown, nowTick: want.tick });
       })
       .catch((error: unknown) => {
         diag.warn('hud', `statistics read: ${String(error)}`);
@@ -334,15 +430,32 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
     setHidden(subtitle, name === null);
   };
 
+  const writeLive = (model: HudModel): void => {
+    headerModel = model;
+    headerPeople = livePeople(model);
+    header.update({ ...headerPeople, homes: latest === null ? null : homesOf(latest) });
+  };
+
+  /** Follow the viewer's seat: a spectator switching seats, or to none, reads afresh. */
+  const followSeat = (): void => {
+    const seat = seam.viewer().seat;
+    if (seat !== shownViewerSeat) forgetSeat(seat);
+  };
+
   const open = (): void => {
     window.open();
+    followSeat();
     writeSubtitle();
+    if (lastModel !== null) writeLive(lastModel);
+    setHidden(summary, seam.result?.shown() !== true);
     showTab(tabId);
     readIfWanted();
   };
 
   window.element.addEventListener('keydown', (event) => {
     if (event.target instanceof HTMLInputElement || event.ctrlKey || event.metaKey || event.altKey) return;
+    // A focused button presses itself.
+    if (event.target instanceof HTMLButtonElement && (event.key === 'Enter' || event.key === ' ')) return;
     const index = Number(event.key) - FIRST_TAB_KEY;
     const picked = Number.isInteger(index) ? STATISTICS_TABS[index] : undefined;
     if (picked !== undefined) {
@@ -360,15 +473,20 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
       window.close();
     },
     update: (model) => {
+      lastModel = model;
       if (!window.isOpen() || model === headerModel) return;
-      headerModel = model;
-      headerPeople = livePeople(model);
-      header.update({ ...headerPeople, homes: latest === null ? null : homesOf(latest) });
+      if (headerModel !== null && model.population < headerModel.population) falls += 1;
+      writeLive(model);
     },
     refresh: () => {
       if (!window.isOpen()) return;
+      followSeat();
       placeWindow();
-      if (latest !== null) tabs[tabId].refresh?.();
+      if (latest !== null) {
+        tabs[tabId].refresh?.();
+        writeAlerts();
+      }
+      setHidden(summary, seam.result?.shown() !== true);
       tips.refresh();
       readIfWanted();
     },

@@ -41,7 +41,10 @@ interface Mounted {
 
 let mounted: StatisticsWindow | null = null;
 
-function mount(tabs?: Parameters<typeof createStatisticsWindow>[0]['tabs']): Mounted {
+function mount(
+  tabs?: Parameters<typeof createStatisticsWindow>[0]['tabs'],
+  result?: StatisticsSeam['result'],
+): Mounted {
   let reads = 0;
   let tick = 3 * TICKS_PER_MINUTE + 5;
   const host: StatisticsHost = {
@@ -71,6 +74,7 @@ function mount(tabs?: Parameters<typeof createStatisticsWindow>[0]['tabs']): Mou
     peaceEnd: () => null,
     centreOn: () => undefined,
     deadName: (entry) => `#${entry.settler}`,
+    ...(result === undefined ? {} : { result }),
   };
   const plane = document.createElement('div');
   document.body.append(plane);
@@ -215,5 +219,29 @@ describe('statistics window', () => {
     expect(tabButton(plane, 3).getAttribute('aria-selected')).toBe('true');
     expect(window.escape()).toBe(true);
     expect(window.escape()).toBe(false);
+  });
+
+  it('takes the keyboard focus when it opens, so its keys work without a click', async () => {
+    const { window, plane } = mount();
+    window.toggle();
+    await settle();
+    expect(plane.querySelector('.on-window')?.contains(document.activeElement)).toBe(true);
+  });
+
+  it('offers the match summary only once it has been shown, and opens it in place of the window', async () => {
+    let shown = false;
+    let opened = 0;
+    const { window, plane } = mount(undefined, { shown: () => shown, open: () => (opened += 1) });
+    const summary = (): HTMLButtonElement | null =>
+      plane.querySelector<HTMLButtonElement>('.on-stats-result');
+    window.toggle();
+    await settle();
+    expect(summary()?.hidden).toBe(true);
+    shown = true;
+    window.refresh();
+    expect(summary()?.hidden).toBe(false);
+    summary()?.click();
+    expect(opened).toBe(1);
+    expect(window.isOpen()).toBe(false);
   });
 });

@@ -2,8 +2,8 @@ import { formatNumber, messages } from '@open-northland/i18n';
 import { element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { gestureOf } from '../../../dom/residents-window.js';
 import type { StatChartData } from '../../chart/stat-chart.js';
-import { createFittedChart, SHEET_CHART_W } from '../../fitted-chart.js';
-import { createRangePicker } from '../../range-picker.js';
+import { createChartSection } from '../../chart-section.js';
+import { createScrollColumn } from '../../scroll-column.js';
 import type { SeatPerson } from '../../seat-people.js';
 import { sectionHead } from '../../section-head.js';
 import {
@@ -20,8 +20,10 @@ import { kitName } from './kit.js';
 import { createOpponentPicker } from './opponent-filter.js';
 import './military.css';
 
-/** Design px of the fights chart's height. */
-const FIGHTS_CHART_H = 130;
+/** The fights chart's share of the tab's height. */
+const FIGHTS_CHART_SHARE = 0.26;
+/** The summary line's figures; the soldiers now stand in the window's head. */
+const SUMMARY_FIGURES = ['trained', 'lost', 'killed', 'razed'] as const;
 
 /** The history totals the fights chart draws, each a cumulative counter it draws the growth of per bar:
  *  up the enemy soldiers killed, down the seat's own soldiers who died. */
@@ -50,11 +52,11 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
   const windowCopy = messages().hud.statisticsWindow;
   const root = element('div', 'on-stats-tab on-stats-mil');
 
-  const summary = element('p', 'on-stats-mil__summary');
+  const summary = element('p', 'on-stats-figures');
   const figures = Object.fromEntries(
-    (['now', 'trained', 'lost', 'killed', 'razed'] as const).map((id) => {
-      const node = element('span', 'on-stats-mil__figure');
-      const caption = element('span', 'on-stats-mil__label');
+    SUMMARY_FIGURES.map((id) => {
+      const node = element('span', 'on-stats-figure');
+      const caption = element('span', 'on-stats-figure__label');
       write(caption, copy.figures[id]);
       const value = element('b', '');
       node.append(caption, value);
@@ -62,9 +64,10 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
       summary.append(node);
       return [id, value];
     }),
-  ) as Record<keyof ArmySummary, HTMLElement>;
+  ) as Record<(typeof SUMMARY_FIGURES)[number], HTMLElement>;
 
-  const body = element('div', 'on-stats-mil__body');
+  const column = createScrollColumn('on-stats-mil__body');
+  const body = column.element;
 
   const army = sectionHead(copy.army);
   const noArmyNote = element('p', 'on-stats-empty');
@@ -78,18 +81,14 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
     },
   });
 
-  const fightsHead = element('div', 'on-stats-section-head');
-  const fightsTitle = element('h4', 'on-stats-title');
-  write(fightsTitle, copy.fights);
-  const range = createRangePicker(deps.pickRange);
-  fightsHead.append(fightsTitle, range.element);
+  const fights = createChartSection({
+    title: copy.fights,
+    chart: { kind: 'bars', empty: windowCopy.chartWaiting, flat: copy.noFightsInRange },
+    share: FIGHTS_CHART_SHARE,
+    pickRange: deps.pickRange,
+  });
   const noFightsNote = element('p', 'on-stats-empty');
   write(noFightsNote, copy.noFights);
-  const chart = createFittedChart(
-    { kind: 'bars', label: copy.fights, empty: windowCopy.chartWaiting },
-    SHEET_CHART_W,
-    FIGHTS_CHART_H,
-  );
 
   const kills = sectionHead(copy.kills);
   let filter: OpponentFilter = ALL_OPPONENTS;
@@ -103,19 +102,8 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
   killsTable.element.classList.add('on-stats-mil__kills');
   const razed = element('p', 'on-stats-mil__razed');
 
-  body.append(
-    army.node,
-    noArmyNote,
-    armyTable.element,
-    fightsHead,
-    noFightsNote,
-    chart.element,
-    kills.node,
-    opponents.element,
-    killsTable.element,
-    razed,
-  );
-  root.append(summary, body);
+  body.append(army.node, armyTable.element, kills.node, opponents.element, killsTable.element, razed);
+  root.append(summary, fights.head, noFightsNote, fights.chart, noArmyNote, body);
 
   let latest: StatisticsUpdate | null = null;
   let people: readonly SeatPerson[] = [];
@@ -125,13 +113,12 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
     if (latest === null) return;
     const { combat } = latest.stats;
     const rows = armyRows(people, combat.losses);
-    const figuresNow = armySummary(rows, combat);
-    for (const [id, value] of Object.entries(figuresNow) as [keyof ArmySummary, number][]) {
-      write(figures[id], formatNumber(value));
-    }
+    const figuresNow: ArmySummary = armySummary(rows, combat, latest.stats.ledger);
+    for (const id of SUMMARY_FIGURES) write(figures[id], formatNumber(figuresNow[id]));
     write(army.count, formatNumber(figuresNow.now));
     const none = noArmy(figuresNow);
     setHidden(noArmyNote, !none);
+    setHidden(army.node, none);
     setHidden(armyTable.element, none || rows.length === 0);
     const lines: ArmyLine[] = rows.map((row) => ({ row, name: kitName(deps.naming, row.kind, row) }));
     armyTable.update(lines);
@@ -147,6 +134,8 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
     const rows = killRows(combat, filter);
     const total = killRows(combat, ALL_OPPONENTS).reduce((sum, row) => sum + row.killed, 0);
     write(kills.count, formatNumber(total));
+    // A section with nothing under it is left out, its zero count with it.
+    setHidden(kills.node, all.length === 0);
     setHidden(opponents.element, all.length === 0);
     opponents.update(all, filter);
     setHidden(killsTable.element, rows.length === 0);
@@ -164,7 +153,7 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
       ].join(' '),
     );
     setHidden(noFightsNote, fought);
-    setHidden(chart.element, !fought);
+    fights.hide(!fought);
   };
 
   const readLive = (): void => {
@@ -174,17 +163,17 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
   };
 
   const fitChart = (): void => {
-    chart.fit(Math.round(body.clientWidth), FIGHTS_CHART_H);
+    fights.fit(root.clientWidth, root.clientHeight);
+    column.fit();
   };
   const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fitChart);
-  resize?.observe(body);
+  resize?.observe(root);
 
   return {
     element: root,
     update(update) {
       latest = update;
-      range.update(update.shown, update.nowTick);
-      chart.update(fightsChartData(update, deps.peaceEnd()));
+      fights.update(fightsChartData(update, deps.peaceEnd()), update.shown, update.nowTick);
       drawArmy();
       drawKills();
     },
@@ -198,14 +187,14 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
       if (tick - liveAt >= LIVE_READ_TICKS || tick < liveAt) readLive();
     },
     onKey(event) {
-      if (event.key === 'Escape' || event.target instanceof HTMLButtonElement) return false;
+      if (event.key === 'Escape') return false;
       const active = document.activeElement;
       const table = active !== null && killsTable.element.contains(active) ? killsTable : armyTable;
       return table.onKey(event);
     },
     dispose() {
       resize?.disconnect();
-      chart.dispose();
+      fights.dispose();
       root.remove();
     },
   };

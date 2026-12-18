@@ -1,4 +1,4 @@
-import { components, type PlayerCombatSummary } from '@open-northland/sim';
+import { components, type PlayerCombatSummary, type PlayerLedger } from '@open-northland/sim';
 import type { SeatPerson } from '../../seat-people.js';
 import type { Kit } from './kit.js';
 
@@ -67,7 +67,8 @@ export function armyRows(people: readonly SeatPerson[], losses: PlayerCombatSumm
     }));
 }
 
-/** The summary line over the army: fighters now and lost as the table sums them, the rest the ledger's. */
+/** The summary line over the army: fighters now as the table sums them; the soldiers who died, of any
+ *  cause, as the fights chart counts them; the rest the combat ledger's. */
 export interface ArmySummary {
   readonly now: number;
   readonly trained: number;
@@ -76,13 +77,17 @@ export interface ArmySummary {
   readonly razed: number;
 }
 
-export function armySummary(rows: readonly ArmyRow[], combat: PlayerCombatSummary): ArmySummary {
+export function armySummary(
+  rows: readonly ArmyRow[],
+  combat: PlayerCombatSummary,
+  ledger: Pick<PlayerLedger, 'soldiersDied'>,
+): ArmySummary {
   let razed = 0;
   for (const count of combat.enemyBuildingsRazed.values()) razed += count;
   return {
     now: rows.reduce((sum, row) => sum + row.alive.length, 0),
     trained: combat.soldiersTrained,
-    lost: rows.reduce((sum, row) => sum + row.lost, 0),
+    lost: ledger.soldiersDied,
     killed: combat.enemySoldiersKilled.reduce((sum, kit) => sum + kit.killed, 0),
     razed,
   };

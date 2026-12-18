@@ -1,5 +1,5 @@
 import type { ContentSet } from '@open-northland/data';
-import { IDLE_JOB } from '@open-northland/sim';
+import { IDLE_JOB, systems } from '@open-northland/sim';
 import type { BuildingStaffing } from '../../buildings.js';
 import type { SeatPerson } from '../../seat-people.js';
 
@@ -12,7 +12,8 @@ export interface PeopleIndex {
   readonly postsByType: ReadonlyMap<number, ReadonlyMap<number, number>>;
   /** The building types with any post, ascending. */
   readonly postedTypes: readonly number[];
-  /** The trades some building employs. */
+  /** The trades some building employs, less those that gather off the map without needing one (a
+   *  collector, a hunter): their people work from a flag and leave its posts empty. */
   readonly postedTrades: ReadonlySet<number>;
 }
 
@@ -21,7 +22,10 @@ export interface PeopleContent {
   readonly jobs: readonly {
     readonly typeId: number;
     readonly plays?: { readonly profession: number } | undefined;
+    readonly needsWorkHouse?: boolean | undefined;
   }[];
+  /** The goods a job gathers off the map (`systems.jobGatherGoods`). */
+  readonly gathers?: (jobType: number) => readonly number[];
   readonly buildings: readonly {
     readonly typeId: number;
     readonly workers: readonly { readonly jobType: number; readonly count: number }[];
@@ -31,6 +35,11 @@ export interface PeopleContent {
 export function peopleIndex(content: PeopleContent): PeopleIndex {
   const profession = new Map(content.jobs.map((job) => [job.typeId, job.plays?.profession ?? job.typeId]));
   const professionOf = (jobType: number): number => profession.get(jobType) ?? jobType;
+  const fromFlag = new Set(
+    content.jobs
+      .filter((job) => job.needsWorkHouse !== true && (content.gathers?.(job.typeId).length ?? 0) > 0)
+      .map((job) => job.typeId),
+  );
   const postsByType = new Map<number, Map<number, number>>();
   const postedTrades = new Set<number>();
   for (const building of content.buildings) {
@@ -40,7 +49,7 @@ export function peopleIndex(content: PeopleContent): PeopleIndex {
       if (slot.count <= 0) continue;
       const trade = professionOf(slot.jobType);
       posts.set(trade, (posts.get(trade) ?? 0) + slot.count);
-      postedTrades.add(trade);
+      if (!fromFlag.has(trade)) postedTrades.add(trade);
     }
     if (posts.size > 0) postsByType.set(building.typeId, posts);
   }
@@ -58,7 +67,7 @@ const indexes = new WeakMap<ContentSet, PeopleIndex>();
 export function peopleIndexOf(content: ContentSet): PeopleIndex {
   let index = indexes.get(content);
   if (index === undefined) {
-    index = peopleIndex(content);
+    index = peopleIndex({ ...content, gathers: (jobType) => systems.jobGatherGoods({ content }, jobType) });
     indexes.set(content, index);
   }
   return index;
@@ -92,7 +101,8 @@ export interface JobRow {
   readonly name: string;
   /** The trade's people, ascending by id. */
   readonly people: readonly number[];
-  /** Null for a trade no building employs: a builder, a scout, the idle men. */
+  /** Null for a trade no building employs or that gathers from a flag: a builder, a scout, a collector,
+   *  the idle men. */
   readonly posts: JobPosts | null;
 }
 
@@ -147,7 +157,8 @@ export function jobRows(
     else list.push(person.id);
   }
   const posts = postsOf(index, staffing);
-  const keys = new Set([...members.keys(), ...posts.keys()]);
+  const offered = [...posts.keys()].filter((trade) => index.postedTrades.has(trade));
+  const keys = new Set([...members.keys(), ...offered]);
   return [...keys]
     .map((key) => ({
       key,

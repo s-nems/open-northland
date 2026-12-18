@@ -8,10 +8,13 @@ import type { StatisticsNaming } from '../../tab.js';
 import { NO_FIGURE } from '../economy/format.js';
 import { type GearRow, namedHolders } from './equipment.js';
 
-/** Design px of an item's icon, and how many of a slot's goods the icon cell shows. */
+/** Design px of an item's icon and of its column, as the goods table sets them; the icon shows a slot's
+ *  first good and its tooltip names them all. */
 const GEAR_ICON_PX = 20;
-const GEAR_ICONS_SHOWN = 3;
-const GEAR_ICON_GAP_PX = 2;
+const GEAR_ICON_TRACK = '22px';
+/** A column of no width between the right-aligned counts and the left-aligned holders, so the grid's
+ *  gap is doubled there and the two heads do not read as one phrase. */
+const SPLIT_TRACK = '0px';
 /** Design px of the table's width under which the "who has it" column is left out. */
 const WHO_COLLAPSE_BELOW = 470;
 
@@ -50,28 +53,23 @@ export function createGearTable(deps: GearTableDeps): TableGrid<GearLine, string
     {
       id: 'icon',
       label: '',
-      track: `${GEAR_ICONS_SHOWN * (GEAR_ICON_PX + GEAR_ICON_GAP_PX)}px`,
+      track: GEAR_ICON_TRACK,
       render: ({ row }, cell) => {
-        const goods = row.goods.slice(0, GEAR_ICONS_SHOWN);
-        const shown = goods.map((good) => good.goodType).join(',');
+        const first = row.goods[0];
+        const shown = first === undefined ? '' : String(first.goodType);
         if (cell.dataset.goods !== shown) {
           cell.dataset.goods = shown;
-          cell.replaceChildren(
-            ...goods.map((good) => {
-              const holder = element('span', 'on-stats-icon', goodIconMarkup(GEAR_ICON_PX));
-              const frame = holder.querySelector('.on-good__frame');
-              const id = naming.goodIdOf(good.goodType);
-              if (id !== undefined && frame instanceof HTMLElement)
-                naming.paintGood?.(frame, id, GEAR_ICON_PX);
-              return holder;
-            }),
-          );
+          const holder = element('span', 'on-stats-icon', goodIconMarkup(GEAR_ICON_PX));
+          const frame = holder.querySelector('.on-good__frame');
+          const id = first === undefined ? undefined : naming.goodIdOf(first.goodType);
+          if (id !== undefined && frame instanceof HTMLElement) naming.paintGood?.(frame, id, GEAR_ICON_PX);
+          cell.replaceChildren(...(first === undefined ? [] : [holder]));
         }
-        for (const [at, good] of goods.entries()) {
-          const holder = cell.children[at];
+        const names = row.goods.map((good) => {
           const name = naming.goodLabel(good.goodType) ?? naming.goodIdOf(good.goodType) ?? '';
-          if (holder instanceof HTMLElement) setTip(holder, `${name} ${formatNumber(good.holders)}`);
-        }
+          return `${name} ${formatNumber(good.holders)}`;
+        });
+        setTip(cell, names.join('\n'));
       },
     },
     {
@@ -107,6 +105,7 @@ export function createGearTable(deps: GearTableDeps): TableGrid<GearLine, string
         setTip(cell, lacking > 0 ? copy.lacksTip : '');
       },
     },
+    { id: 'split', label: '', track: SPLIT_TRACK },
     {
       id: 'who',
       label: copy.columns.who,

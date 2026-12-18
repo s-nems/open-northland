@@ -3,7 +3,7 @@ import { GLYPH } from '@open-northland/ui/icons';
 import { button, element, onPress, setClass, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';
 import type { BuildingState, LiveBuilding } from '../../buildings.js';
-import { createStatChart } from '../../chart/stat-chart.js';
+import { createFittedChart } from '../../fitted-chart.js';
 import type { StatisticsRange } from '../../reads.js';
 import type { SeatBuildings, StatisticsNaming } from '../../tab.js';
 import type { EconomyIndex, GoodLinks } from './chain.js';
@@ -11,16 +11,23 @@ import { formatBalance, formatRate, lastsText, NO_FIGURE } from './format.js';
 import { isStopped, type ProducerRow, producerList } from './producers.js';
 import type { GoodRow } from './rows.js';
 
-/** Design px of the panel's charts: the panel's width less its padding. */
+/** Design px of the panel's charts: the panel's width less its padding; their heights, lower in a panel
+ *  too short to show the buildings under them. */
 const CHART_W = 276;
 const STOCK_CHART_H = 110;
 const FLOW_CHART_H = 100;
+const LOW_CHART_H = 80;
+const LOW_PANEL_BELOW = 520;
 const HEAD_ICON_PX = 25;
 const CHIP_ICON_PX = 18;
 const COUNT_GLYPH = '\u00D7';
-/** The flow chart's inks, read apart on parchment: made in a dark ok green, used in the paper's error tone. */
+/** Recipe links a list shows before a press shows the rest. */
+const LINKS_SHOWN = 6;
+/** The flow chart's inks, read apart on parchment: made in a dark ok green, used in the paper's error
+ *  tone and dashed, so they read apart without colour too. */
 const MADE_COLOUR = 0x4f6e3c;
 const USED_COLOUR = 0x783321;
+const USED_DASH = '4 3';
 
 /** The figures one read gives the panel. */
 export interface GoodPanelView {
@@ -43,6 +50,8 @@ export interface GoodPanelDeps {
   readonly onPickGood: (goodType: number) => void;
   readonly onBuilding: (id: number, event: MouseEvent) => void;
   readonly onClose: () => void;
+  /** The flow chart's sentence while nothing is made or used over the range. */
+  readonly flat: string;
 }
 
 export interface GoodPanel {
@@ -50,6 +59,8 @@ export interface GoodPanel {
   update(view: GoodPanelView): void;
   /** Read the producers' states and the consumers' counts afresh. */
   live(): void;
+  /** Size the charts to the panel's height. */
+  fit(): void;
 }
 
 function section(
@@ -103,36 +114,43 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
   const lineText = element('span', '');
   line.append(lineGlyph, lineText);
 
-  const stockChart = createStatChart({
-    kind: 'line',
-    label: copy.stockChart,
-    width: CHART_W,
-    height: STOCK_CHART_H,
-    legend: 'none',
-    empty: waiting,
-  });
-  const flowChart = createStatChart({
-    kind: 'line',
-    label: copy.flowChart,
-    width: CHART_W,
-    height: FLOW_CHART_H,
-    empty: waiting,
-    format: (perMinute) => (Number.isInteger(perMinute) ? formatNumber(perMinute) : formatRate(perMinute)),
-    integer: false,
-  });
+  const stockCaption = element('h4', 'on-stats-good__caption');
+  write(stockCaption, copy.stockChart);
+  const stockChart = createFittedChart(
+    { kind: 'line', label: copy.stockChart, legend: 'none', empty: waiting, flat: copy.stockNone },
+    CHART_W,
+    STOCK_CHART_H,
+  );
+  const flowCaption = element('h4', 'on-stats-good__caption');
+  write(flowCaption, copy.flowChart);
+  const flowChart = createFittedChart(
+    {
+      kind: 'line',
+      label: copy.flowChart,
+      empty: waiting,
+      flat: deps.flat,
+      format: (perMinute) => (Number.isInteger(perMinute) ? formatNumber(perMinute) : formatRate(perMinute)),
+      integer: false,
+    },
+    CHART_W,
+    FLOW_CHART_H,
+  );
   const inputs = section(copy.madeFrom, 'chips');
   const outputs = section(copy.usedFor, 'chips');
   const producers = section(copy.producers, 'rows');
   const consumers = section(copy.consumers, 'rows');
+  // Where the good comes from and goes to answers the panel's question; the recipe links come after.
   root.append(
     head,
     line,
+    stockCaption,
     stockChart.element,
+    flowCaption,
     flowChart.element,
-    inputs.root,
-    outputs.root,
     producers.root,
     consumers.root,
+    inputs.root,
+    outputs.root,
   );
 
   let shownGood: number | null = null;
@@ -142,17 +160,21 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
   const expanded = new Set<number>();
   let producersKey = '';
   let consumersKey = '';
+  /** The link lists the player opened past their first few. */
+  const allLinks = new Set<'inputs' | 'outputs'>();
+  /** The building each consuming type showed last, so the next press shows the one after it. */
+  const lastConsumer = new Map<number, number>();
 
   const chip = (row: GoodRow): HTMLElement => {
-    const node = button('on-stats-chip');
-    const glyph = element('span', 'on-stats-chip__alert', GLYPH.warning);
+    const node = button('on-stats-link');
+    const glyph = element('span', 'on-stats-link__alert', GLYPH.warning);
     glyph.hidden = row.alert !== 'out';
-    const name = element('span', 'on-stats-chip__name');
+    const name = element('span', 'on-stats-link__name');
     write(name, row.name);
-    const stock = element('span', 'on-stats-chip__stock');
+    const stock = element('span', 'on-stats-link__stock');
     write(stock, row.stock === null ? NO_FIGURE : formatNumber(row.stock));
     node.append(goodIcon(naming.paintGood, row.goodId, CHIP_ICON_PX), glyph, name, stock);
-    setClass(node, 'on-stats-chip--out', row.alert === 'out');
+    setClass(node, 'on-stats-link--out', row.alert === 'out');
     const tip =
       row.stock === null || row.stock === 0
         ? formatMessage(copy.linkTipNone, { good: row.name })
@@ -166,9 +188,31 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
     return node;
   };
 
+  /** A list of links: the first few, then one press for the rest. */
+  const writeLinks = (
+    list: 'inputs' | 'outputs',
+    body: HTMLElement,
+    goods: readonly number[],
+    view: GoodPanelView,
+  ): void => {
+    const whole = allLinks.has(list) || goods.length <= LINKS_SHOWN + 1;
+    const shown = whole ? goods : goods.slice(0, LINKS_SHOWN);
+    const nodes = shown.map((good) => chip(view.rowOf(good)));
+    if (!whole) {
+      const more = button('on-stats-link on-stats-link--more');
+      write(more, formatMessage(copy.moreLinks, { count: formatNumber(goods.length - shown.length) }));
+      more.addEventListener('click', () => {
+        allLinks.add(list);
+        writeLinks(list, body, goods, view);
+      });
+      nodes.push(more);
+    }
+    body.replaceChildren(...nodes);
+  };
+
   const writeChain = (view: GoodPanelView, goodLinks: GoodLinks): void => {
-    inputs.body.replaceChildren(...goodLinks.inputs.map((good) => chip(view.rowOf(good))));
-    outputs.body.replaceChildren(...goodLinks.outputs.map((good) => chip(view.rowOf(good))));
+    writeLinks('inputs', inputs.body, goodLinks.inputs, view);
+    writeLinks('outputs', outputs.body, goodLinks.outputs, view);
     setHidden(inputs.root, goodLinks.inputs.length === 0);
     setHidden(outputs.root, goodLinks.outputs.length === 0);
   };
@@ -258,6 +302,29 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
     producers.body.replaceChildren(...nodes);
   };
 
+  /** A consuming building type's row: a press shows its next building, as a producer's row shows its own. */
+  const consumerRow = (type: number, count: number): HTMLElement => {
+    const node = button('on-stats-bld');
+    const name = element('span', 'on-stats-bld__name');
+    write(name, naming.buildingLabel(type) ?? `#${type}`);
+    const amount = element('span', 'on-stats-bld__state');
+    write(amount, `${COUNT_GLYPH}${formatNumber(count)}`);
+    node.append(name, amount);
+    setTip(node, count > 1 ? copy.consumerTipMany : copy.buildingTip);
+    onPress(node, (event) => {
+      const ids = deps.buildings
+        .states([type])
+        .map((building) => building.id)
+        .sort((a, b) => a - b);
+      const last = lastConsumer.get(type);
+      const next = ids.find((id) => last !== undefined && id > last) ?? ids[0];
+      if (next === undefined) return;
+      lastConsumer.set(type, next);
+      deps.onBuilding(next, event);
+    });
+    return node;
+  };
+
   const writeConsumers = (view: GoodPanelView, goodLinks: GoodLinks): void => {
     const counts = deps.buildings.counts(goodLinks.consumers);
     const owned = goodLinks.consumers
@@ -270,9 +337,7 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
     consumersKey = key;
     consumers.body.replaceChildren(
       figure(copy.usedTotal, formatMessage(copy.perMinute, { rate }), ' on-stats-use--total'),
-      ...owned.map(({ type, count }) =>
-        figure(naming.buildingLabel(type) ?? `#${type}`, `${COUNT_GLYPH}${formatNumber(count)}`, ''),
-      ),
+      ...owned.map(({ type, count }) => consumerRow(type, count)),
       ...(goodLinks.buildsWith ? [figure(copy.construction, '', '')] : []),
     );
   };
@@ -293,6 +358,8 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
         links = deps.index.linksOf(row.goodType);
         headIcon.replaceChildren(goodIcon(naming.paintGood, row.goodId, HEAD_ICON_PX));
         expanded.clear();
+        allLinks.clear();
+        lastConsumer.clear();
         producersKey = '';
         consumersKey = '';
       }
@@ -320,7 +387,7 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
         ticks: view.ticks,
         series: [
           { id: 'made', label: copy.made, values: view.produced, colour: MADE_COLOUR, own: true },
-          { id: 'used', label: copy.used, values: view.consumed, colour: USED_COLOUR },
+          { id: 'used', label: copy.used, values: view.consumed, colour: USED_COLOUR, dash: USED_DASH },
         ],
         nowTick: view.nowTick,
         rangeMinutes,
@@ -330,6 +397,11 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
       live();
     },
     live,
+    fit() {
+      const low = root.clientHeight > 0 && root.clientHeight < LOW_PANEL_BELOW;
+      stockChart.fit(CHART_W, low ? LOW_CHART_H : STOCK_CHART_H);
+      flowChart.fit(CHART_W, low ? LOW_CHART_H : FLOW_CHART_H);
+    },
   };
 }
 

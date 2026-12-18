@@ -2,9 +2,10 @@ import { compareLabels, formatNumber, messages } from '@open-northland/i18n';
 import { IDLE_JOB } from '@open-northland/sim';
 import { button, element, onPress, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { gestureOf } from '../../../dom/residents-window.js';
-import { createFittedChart, SHEET_CHART_W } from '../../fitted-chart.js';
-import { createRangePicker } from '../../range-picker.js';
+import { createChartSection } from '../../chart-section.js';
+import { createScrollColumn } from '../../scroll-column.js';
 import type { SeatPerson } from '../../seat-people.js';
+import { sectionHead } from '../../section-head.js';
 import {
   LIVE_READ_TICKS,
   type StatisticsTab,
@@ -18,49 +19,31 @@ import { createJobsTable } from './jobs-table.js';
 import { grownOver, HOUSED_LINE, homeless, POPULATION_LAYERS } from './summary.js';
 import './people.css';
 
-/** Design px of the population chart's height: its share of the tab's, within the bounds every in-game
- *  chart keeps, in steps so a resize redraws it seldom. */
+/** The population chart's share of the tab's height. */
 const CHART_SHARE = 0.34;
-const CHART_MIN_H = 120;
-const CHART_MAX_H = 260;
-const CHART_STEP_H = 10;
-/** The chart's height before the tab is laid out. */
-const CHART_DEFAULT_H = 160;
 
-/** The chart height a tab of `tabHeight` design px gives its population chart. */
-export function chartHeightFor(tabHeight: number): number {
-  const wanted = Math.round((tabHeight * CHART_SHARE) / CHART_STEP_H) * CHART_STEP_H;
-  return Math.min(CHART_MAX_H, Math.max(CHART_MIN_H, wanted));
-}
-
-/** The people section: the population over time, births and deaths, the trades with their posts, and
- *  what the people carry. */
+/** The people section: the population over time with its births, deaths and homeless beside its title,
+ *  then the trades with their posts and what the people carry. */
 export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
   const copy = messages().hud.statisticsPeople;
   const windowCopy = messages().hud.statisticsWindow;
   const index = peopleIndexOf(deps.content);
   const root = element('div', 'on-stats-tab on-stats-people');
 
-  const head = element('div', 'on-stats-people__head');
-  const title = element('h4', 'on-stats-people__title');
-  write(title, copy.populationChart);
-  const range = createRangePicker(deps.pickRange);
-  head.append(title, range.element);
-  const chart = createFittedChart(
-    { kind: 'stack', label: copy.populationChart, empty: windowCopy.chartWaiting },
-    SHEET_CHART_W,
-    CHART_DEFAULT_H,
-  );
-  const chartHost = chart.element;
-  chartHost.classList.add('on-stats-people__chart');
+  const section = createChartSection({
+    title: copy.populationChart,
+    chart: { kind: 'stack', empty: windowCopy.chartWaiting, flat: windowCopy.chartFlat },
+    share: CHART_SHARE,
+    pickRange: deps.pickRange,
+  });
 
-  const summary = element('p', 'on-stats-people__summary');
+  const summary = section.figures;
   const figure = (
     label: string,
     pressable: boolean,
   ): { readonly node: HTMLElement; readonly value: HTMLElement } => {
-    const node = pressable ? button('on-stats-people__figure') : element('span', 'on-stats-people__figure');
-    const caption = element('span', 'on-stats-people__label');
+    const node = pressable ? button('on-stats-figure') : element('span', 'on-stats-figure');
+    const caption = element('span', 'on-stats-figure__label');
     write(caption, label);
     const value = element('b', '');
     node.append(caption, value);
@@ -74,13 +57,12 @@ export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
   setTip(homes.node, copy.homelessTip);
   summary.append(born.node, died.node, homes.node);
 
-  const lower = element('div', 'on-stats-people__lower');
-  const gearTitle = element('h4', 'on-stats-people__title on-stats-people__gear-title');
-  write(gearTitle, copy.gear);
+  const lower = createScrollColumn('on-stats-people__lower');
+  const gearTitle = sectionHead(copy.gear).node;
   const empty = element('p', 'on-stats-empty');
   write(empty, windowCopy.empty.people);
   empty.hidden = true;
-  root.append(head, chartHost, summary, lower, empty);
+  root.append(section.head, section.chart, lower.element, empty);
 
   let latest: StatisticsUpdate | null = null;
   let people: readonly SeatPerson[] | null = null;
@@ -114,7 +96,7 @@ export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
     naming: deps.naming,
     onActivate: (line, event, lacking) => pick(lacking ? line.row.lacking : line.row.holders, event),
   });
-  lower.append(jobsTable.element, gearTitle, gearTable.element);
+  lower.element.append(jobsTable.element, gearTitle, gearTable.element);
 
   onPress(died.node, () => deps.showTab('dead'));
   onPress(homes.node, (event) => pick(homelessIds, event));
@@ -132,25 +114,29 @@ export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
   const drawChart = (): void => {
     if (latest === null) return;
     const { history } = latest.stats;
-    chart.update({
-      ticks: history.ticks,
-      series: [
-        ...POPULATION_LAYERS.map((layer) => ({
-          id: layer,
-          label: copy.layers[layer],
-          values: history.totals[layer],
-        })),
-        {
-          id: HOUSED_LINE,
-          label: copy.layers.housed,
-          values: history.totals[HOUSED_LINE],
-          reference: true,
-          step: true,
-        },
-      ],
-      nowTick: latest.nowTick,
-      rangeMinutes: latest.shown,
-    });
+    section.update(
+      {
+        ticks: history.ticks,
+        series: [
+          ...POPULATION_LAYERS.map((layer) => ({
+            id: layer,
+            label: copy.layers[layer],
+            values: history.totals[layer],
+          })),
+          {
+            id: HOUSED_LINE,
+            label: copy.layers.housed,
+            values: history.totals[HOUSED_LINE],
+            reference: true,
+            step: true,
+          },
+        ],
+        nowTick: latest.nowTick,
+        rangeMinutes: latest.shown,
+      },
+      latest.shown,
+      latest.nowTick,
+    );
   };
 
   const drawSummary = (): void => {
@@ -185,7 +171,8 @@ export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
     homelessIds = homeless(people);
     const nobody = people.length === 0;
     setHidden(empty, !nobody);
-    for (const part of [head, chartHost, summary, lower]) setHidden(part, nobody);
+    section.hide(nobody);
+    setHidden(lower.element, nobody);
     setHidden(jobsTable.element, jobs.length === 0);
     jobsTable.update(jobs);
     drawGear();
@@ -193,7 +180,8 @@ export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
   };
 
   const fitChart = (): void => {
-    chart.fit(Math.round(root.clientWidth), chartHeightFor(root.clientHeight));
+    section.fit(root.clientWidth, root.clientHeight);
+    lower.fit();
   };
   const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fitChart);
   resize?.observe(root);
@@ -202,7 +190,6 @@ export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
     element: root,
     update(update) {
       latest = update;
-      range.update(update.shown, update.nowTick);
       drawChart();
       drawSummary();
       drawGear();
@@ -217,14 +204,14 @@ export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
       if (tick - liveAt >= LIVE_READ_TICKS || tick < liveAt) readLive();
     },
     onKey(event) {
-      if (event.key === 'Escape' || event.target instanceof HTMLButtonElement) return false;
+      if (event.key === 'Escape') return false;
       const active = document.activeElement;
       const table = active !== null && gearTable.element.contains(active) ? gearTable : jobsTable;
       return table.onKey(event);
     },
     dispose() {
       resize?.disconnect();
-      chart.dispose();
+      section.dispose();
       root.remove();
     },
   };

@@ -1896,6 +1896,11 @@ export const deGame = {
       usedTotal: 'Insgesamt',
       construction: 'Gebäudebau',
       perMinute: '{rate} /Min',
+      stockNone: 'Im gewählten Zeitraum kein Bestand.',
+      flowNone: 'Im gewählten Zeitraum nichts hergestellt oder verbraucht.',
+      moreLinks: '+{count} weitere',
+      consumerTipMany:
+        'Klick zeigt das nächste dieser Gebäude und öffnet sein Fenster. Strg+Klick fügt es der Auswahl hinzu.',
     },
     statisticsPeople: {
       populationChart: 'Bevölkerung im Verlauf',
@@ -1956,7 +1961,7 @@ export const deGame = {
       figureTips: {
         now: 'Deine Soldaten, Helden und Monster jetzt.',
         trained: 'In der Kaserne angeworbene Siedler im ganzen Spiel.',
-        lost: 'Deine im ganzen Spiel erschlagenen Kämpfer.',
+        lost: 'Deine im ganzen Spiel gestorbenen Soldaten, aus jedem Grund, so wie das Kampfdiagramm sie zählt.',
         killed:
           'Soldaten anderer Spieler, die deine Einheiten im ganzen Spiel getötet haben. Helden und Monster zählen nicht.',
         razed: 'Gebäude anderer Spieler, die deine Einheiten im ganzen Spiel zerstört haben.',
@@ -1996,6 +2001,7 @@ export const deGame = {
       razed: 'Zerstörte Gebäude:',
       noArmy: 'Du hast noch kein Heer. Soldaten kommen aus der Kaserne.',
       noFights: 'Es gab noch keine Kämpfe.',
+      noFightsInRange: 'Im gewählten Zeitraum gab es keine Kämpfe.',
     },
     statisticsDead: {
       vacated: 'Freigewordene Arbeitsplätze',
@@ -2051,8 +2057,9 @@ export const deGame = {
       homes: 'Familien in Häusern',
       homesTip: 'Familien in Wohnhäusern / so viele Familien fassen die Häuser. Öffnet Bevölkerung.',
       homesFull: 'Alle Wohnhäuser sind voll: neue Familien finden keine Bleibe. Öffnet Bevölkerung.',
-      idle: 'Ohne Arbeit',
-      idleTip: 'Erwachsene Männer ohne Beruf. Klick wählt sie aus, Strg+Klick fügt sie der Auswahl hinzu.',
+      idle: 'Ohne Beruf',
+      idleTip:
+        'Erwachsene Männer ohne Beruf, nicht die Arbeiter, die nichts zu tun haben. Klick wählt sie aus, Strg+Klick fügt sie der Auswahl hinzu.',
       soldiers: 'Soldaten',
       soldiersTip: 'Öffnet Militär.',
       loading: 'Statistik wird geladen…',
@@ -2065,6 +2072,12 @@ export const deGame = {
       range: 'Zeitraum',
       rangeWhole: 'Ganzes Spiel',
       rangeTooLong: 'Das Spiel läuft erst seit {time}',
+      showChart: 'Diagramm zeigen oder verbergen',
+      chartFlat: 'Im gewählten Zeitraum ist jeder Wert null.',
+      summary: 'Spielauswertung',
+      summaryTip: 'Die Statistik aller Spieler aus dem Spielergebnis.',
+      vacatedAlert: 'Von Toten frei gewordene Stellen: {count}',
+      pickSeat: 'Wähle die Ansicht eines Spielers, um seine Statistik zu sehen.',
     },
     matchSummary: {
       caption: '{map} · Spielzeit {time}',
@@ -2093,8 +2106,8 @@ export const deGame = {
       defeatedAt: '{name}, besiegt um {time}',
       tableLabel: 'Spieler',
       columns: {
-        rank: '#',
-        rankTip: 'Platz',
+        rank: 'Ergebnis',
+        rankTip: 'Das Spielergebnis. Die Tabelle öffnet in seiner Reihenfolge, nicht nach Punkten.',
         player: 'Spieler',
         points: 'Punkte',
         pointsTip: 'Punkte am Ende der Linie: Militär, Wirtschaft und Siedlung.',
@@ -2132,6 +2145,14 @@ export const deGame = {
       snapshotTip: 'Ein Bild dieser Übersicht herunterladen',
       snapshotSaved: 'Gespeichert: {file}',
       snapshotFailed: 'Das Bild konnte nicht gespeichert werden.',
+      columnsShort: {
+        populationMax: 'Leute',
+        born: 'Geboren',
+        fallen: 'Gestorben',
+        killed: 'Getötet',
+        built: 'Gebaut',
+        razed: 'Zerstört',
+      },
     },
     tableGrid: {
       sortedAscending: '{column}, aufsteigend',

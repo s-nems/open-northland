@@ -1774,6 +1774,11 @@ export const enGame = {
       usedTotal: 'All uses',
       construction: 'Construction',
       perMinute: '{rate} /min',
+      stockNone: 'None held in the chosen period.',
+      flowNone: 'Nothing made or used in the chosen period.',
+      moreLinks: '+{count} more',
+      consumerTipMany:
+        'Click shows the next of these buildings and opens its window. Ctrl+click adds it to the selection.',
     },
     statisticsPeople: {
       populationChart: 'Population over time',
@@ -1834,7 +1839,7 @@ export const enGame = {
       figureTips: {
         now: 'Your soldiers, heroes and monsters now.',
         trained: 'Settlers enlisted at the barracks over the whole game.',
-        lost: 'Your fighters struck dead over the whole game.',
+        lost: 'Your soldiers who died over the whole game, of any cause, as the fights chart counts them.',
         killed:
           "Other players' soldiers your units killed over the whole game. Heroes and monsters are not counted.",
         razed: "Other players' buildings your units razed over the whole game.",
@@ -1874,6 +1879,7 @@ export const enGame = {
       razed: 'Buildings razed:',
       noArmy: 'You have no army yet. Soldiers come from the barracks.',
       noFights: 'There have been no fights yet.',
+      noFightsInRange: 'No fights in the chosen period.',
     },
     statisticsDead: {
       vacated: 'Vacated workplaces',
@@ -1928,8 +1934,9 @@ export const enGame = {
       homes: 'Families housed',
       homesTip: 'Families living in homes / how many families the homes take. Opens People.',
       homesFull: 'Every home is full: new families have nowhere to live. Opens People.',
-      idle: 'Idle',
-      idleTip: 'Grown men without a trade. Click selects them, Ctrl+click adds them to the selection.',
+      idle: 'No trade',
+      idleTip:
+        'Grown men without a trade, not the workers with nothing to do. Click selects them, Ctrl+click adds them to the selection.',
       soldiers: 'Soldiers',
       soldiersTip: 'Opens Military.',
       loading: 'Reading the statistics…',
@@ -1942,6 +1949,12 @@ export const enGame = {
       range: 'Period',
       rangeWhole: 'Whole game',
       rangeTooLong: 'The game has run only {time} so far',
+      showChart: 'Show or hide the chart',
+      chartFlat: 'Every value in the chosen period is zero.',
+      summary: 'Match summary',
+      summaryTip: "Every player's statistics from the match result.",
+      vacatedAlert: 'Posts the dead left free: {count}',
+      pickSeat: "Choose a player's view to see their statistics.",
     },
     matchSummary: {
       caption: '{map} · game time {time}',
@@ -1969,8 +1982,8 @@ export const enGame = {
       defeatedAt: '{name}, defeated at {time}',
       tableLabel: 'Players',
       columns: {
-        rank: '#',
-        rankTip: 'Place',
+        rank: 'Result',
+        rankTip: 'The match result. The table opens in its order, not in order of points.',
         player: 'Player',
         points: 'Points',
         pointsTip: 'Points where the line ends: military, economy and settlement.',
@@ -2008,6 +2021,14 @@ export const enGame = {
       snapshotTip: 'Download a picture of this summary',
       snapshotSaved: 'Saved {file}',
       snapshotFailed: 'The picture could not be saved.',
+      columnsShort: {
+        populationMax: 'People',
+        born: 'Born',
+        fallen: 'Died',
+        killed: 'Killed',
+        built: 'Built',
+        razed: 'Razed',
+      },
     },
     tableGrid: {
       sortedAscending: '{column}, ascending',

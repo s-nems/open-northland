@@ -42,6 +42,8 @@ export interface StatisticsTabDeps {
   readonly tick: () => number;
   /** The shown seat's people in a job, off the tick's HUD model. */
   readonly peopleIn: (jobType: number) => number;
+  /** The shown seat's goods held now by type, off the tick's HUD model. */
+  readonly liveStock: () => ReadonlyMap<number, number>;
   /** The shown seat's people, read afresh on every call: one walk over them, so a tab asks only while it
    *  shows them. None while the window may not show that seat. */
   readonly people: () => readonly SeatPerson[];
@@ -90,6 +92,9 @@ export interface StatisticsTab {
   refresh?(): void;
   /** The tab wants the wide layout now (a good's panel beside the list). */
   wantsWide?(): boolean;
+  /** How many problems the tab's caption counts with a warning, such as posts the dead left free; read
+   *  once a frame, so it answers from what the tab last drew. */
+  alert?(): number;
   /** A key pressed in the window that the window does not take itself (arrows, Enter, Escape); true
    *  when the tab took it. Escape the tab does not take closes the window. */
   onKey?(event: KeyboardEvent): boolean;

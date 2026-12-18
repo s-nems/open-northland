@@ -46,6 +46,7 @@ function warStats(opponents: number): SeatStatistics {
       soldiersTrained: 3,
       enemySoldiersKilled: [{ weaponGood: SWORD, armorGood: undefined, killed: opponents }],
     }),
+    ledger: { ...seatStatistics().ledger, soldiersDied: 1 },
   });
 }
 
@@ -83,8 +84,9 @@ afterEach(() => {
 describe('military tab', () => {
   it('lists the army by kit and selects a row as the residents window does', () => {
     const military = mount([swordsman(1), swordsman(2)], warStats(2));
-    const summary = military.element.querySelector('.on-stats-mil__summary')?.textContent ?? '';
-    expect(summary).toContain('Soldiers2');
+    // The soldiers now stand in the window's head, not again here.
+    const summary = military.element.querySelector('.on-stats-figures')?.textContent ?? '';
+    expect(summary).not.toContain('Soldiers');
     expect(summary).toContain('Trained3');
     expect(summary).toContain('Lost1');
     const army = military.element.querySelector('.on-grid');
@@ -121,8 +123,8 @@ describe('military tab', () => {
       .filter((note) => !note.hidden)
       .map((note) => note.textContent);
     expect(notes).toEqual([
-      'You have no army yet. Soldiers come from the barracks.',
       'There have been no fights yet.',
+      'You have no army yet. Soldiers come from the barracks.',
     ]);
     expect(military.element.querySelector('.on-stats-mil__kills')?.hasAttribute('hidden')).toBe(true);
   });

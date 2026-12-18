@@ -45,18 +45,18 @@
 }
 .on-hud .on-stats-lasts__glyph,
 .on-hud .on-stats-good__alert,
-.on-hud .on-stats-chip__alert {
+.on-hud .on-stats-link__alert {
   display: inline-flex;
   line-height: 0;
 }
 .on-hud .on-stats-lasts__glyph[hidden],
 .on-hud .on-stats-good__alert[hidden],
-.on-hud .on-stats-chip__alert[hidden] {
+.on-hud .on-stats-link__alert[hidden] {
   display: none;
 }
 .on-hud .on-stats-lasts__glyph .on-glyph,
 .on-hud .on-stats-good__alert .on-glyph,
-.on-hud .on-stats-chip__alert .on-glyph,
+.on-hud .on-stats-link__alert .on-glyph,
 .on-hud .on-stats-bld__state .on-glyph {
   width: 13px;
   height: 13px;
@@ -102,6 +102,8 @@
 }
 .on-hud .on-stats-good__close {
   flex-shrink: 0;
+  width: 24px;
+  height: 24px;
 }
 .on-hud .on-stats-good__line {
   display: flex;
@@ -109,7 +111,6 @@
   align-items: center;
   margin: -4px 0 0;
   color: var(--ink-muted);
-  font-feature-settings: var(--numeric-features);
 }
 .on-hud .on-stats-good__line--low {
   color: var(--paper-warn);
@@ -121,6 +122,19 @@
 }
 .on-hud .on-stats-good .on-chart {
   margin: 0;
+}
+/* A chart's caption over it, as the table heads read. */
+.on-hud .on-stats-good__caption {
+  margin: 2px 0 -4px;
+  color: var(--ink-muted);
+  font: 700 var(--table-head) / 1.2 var(--font-caps);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.on-hud .on-stats-good__caption:lang(zh) {
+  font-size: max(12px, var(--table-head));
+  letter-spacing: 0;
+  line-height: 1.45;
 }
 .on-hud .on-stats-good__section {
   display: flex;
@@ -160,7 +174,7 @@
 }
 
 /* A recipe link: the good's icon, name and stock; pressing it shows that good. */
-.on-hud .on-stats-chip {
+.on-hud .on-stats-link {
   display: inline-flex;
   gap: 4px;
   align-items: center;
@@ -174,25 +188,29 @@
   font: inherit;
   cursor: var(--cursor-pointer, pointer);
 }
-.on-hud .on-stats-chip:hover {
+.on-hud .on-stats-link:hover {
   border-color: var(--bronze-lo);
   background: var(--parchment);
 }
-.on-hud .on-stats-chip:focus-visible {
+.on-hud .on-stats-link:focus-visible {
   outline: 2px solid var(--bronze-lo);
   outline-offset: 1px;
 }
-.on-hud .on-stats-chip__name {
+.on-hud .on-stats-link__name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.on-hud .on-stats-chip__stock {
+.on-hud .on-stats-link__stock {
   color: var(--ink-muted);
-  font-feature-settings: var(--numeric-features);
 }
-.on-hud .on-stats-chip--out {
+.on-hud .on-stats-link--more {
+  padding-left: 8px;
+  color: var(--ink-muted);
+  font-style: italic;
+}
+.on-hud .on-stats-link--out {
   color: var(--paper-error);
   font-weight: 700;
 }
@@ -275,7 +293,6 @@
 }
 .on-hud .on-stats-use__value {
   color: var(--ink-muted);
-  font-feature-settings: var(--numeric-features);
 }
 .on-hud .on-stats-use--total {
   font-weight: 700;

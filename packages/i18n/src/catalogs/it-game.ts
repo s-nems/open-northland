@@ -1788,6 +1788,11 @@ export const itGame = {
       usedTotal: 'In tutto',
       construction: 'Costruzione',
       perMinute: '{rate} /min',
+      stockNone: 'Nessuna scorta nel periodo scelto.',
+      flowNone: 'Niente prodotto né consumato nel periodo scelto.',
+      moreLinks: 'altri {count}',
+      consumerTipMany:
+        'Un clic mostra il prossimo di questi edifici e ne apre la finestra. Ctrl+clic lo aggiunge alla selezione.',
     },
     statisticsPeople: {
       populationChart: 'Popolazione nel tempo',
@@ -1848,7 +1853,7 @@ export const itGame = {
       figureTips: {
         now: 'I tuoi soldati, eroi e mostri ora.',
         trained: 'Coloni arruolati in caserma in tutta la partita.',
-        lost: 'I tuoi combattenti abbattuti in tutta la partita.',
+        lost: 'I tuoi soldati morti in tutta la partita, per qualsiasi causa, come li conta il grafico degli scontri.',
         killed:
           'Soldati di altri giocatori uccisi dalle tue unità in tutta la partita. Eroi e mostri non contano.',
         razed: 'Edifici di altri giocatori distrutti dalle tue unità in tutta la partita.',
@@ -1888,6 +1893,7 @@ export const itGame = {
       razed: 'Edifici distrutti:',
       noArmy: 'Non hai ancora un esercito. I soldati escono dalla caserma.',
       noFights: 'Non ci sono ancora stati combattimenti.',
+      noFightsInRange: 'Nessuno scontro nel periodo scelto.',
     },
     statisticsDead: {
       vacated: 'Posti di lavoro lasciati liberi',
@@ -1942,8 +1948,9 @@ export const itGame = {
       homes: 'Famiglie in casa',
       homesTip: 'Famiglie che abitano nelle case / quante famiglie possono ospitare. Apre Popolazione.',
       homesFull: 'Tutte le case sono piene: le nuove famiglie non hanno dove abitare. Apre Popolazione.',
-      idle: 'Senza lavoro',
-      idleTip: 'Uomini adulti senza mestiere. Un clic li seleziona, Ctrl+clic li aggiunge alla selezione.',
+      idle: 'Senza mestiere',
+      idleTip:
+        'Uomini adulti senza mestiere, non i lavoratori che non hanno niente da fare. Un clic li seleziona, Ctrl+clic li aggiunge alla selezione.',
       soldiers: 'Soldati',
       soldiersTip: 'Apre Esercito.',
       loading: 'Caricamento delle statistiche…',
@@ -1956,6 +1963,12 @@ export const itGame = {
       range: 'Periodo',
       rangeWhole: 'Tutta la partita',
       rangeTooLong: 'La partita dura solo da {time}',
+      showChart: 'Mostra o nascondi il grafico',
+      chartFlat: 'Nel periodo scelto ogni valore è zero.',
+      summary: 'Riepilogo della partita',
+      summaryTip: 'Le statistiche di tutti i giocatori dal risultato della partita.',
+      vacatedAlert: 'Posti lasciati liberi dai morti: {count}',
+      pickSeat: 'Scegli la visuale di un giocatore per vederne le statistiche.',
     },
     matchSummary: {
       caption: '{map} · tempo di gioco {time}',
@@ -1983,8 +1996,8 @@ export const itGame = {
       defeatedAt: '{name}: sconfitta a {time}',
       tableLabel: 'Giocatori',
       columns: {
-        rank: '#',
-        rankTip: 'Posizione',
+        rank: 'Esito',
+        rankTip: "L'esito della partita. La tabella si apre in quest'ordine, non per punti.",
         player: 'Giocatore',
         points: 'Punti',
         pointsTip: 'Punti alla fine della linea: esercito, economia e insediamento.',
@@ -2022,6 +2035,14 @@ export const itGame = {
       snapshotTip: 'Scarica un’immagine di questo riepilogo',
       snapshotSaved: 'Salvato {file}',
       snapshotFailed: 'Impossibile salvare l’immagine.',
+      columnsShort: {
+        populationMax: 'Persone',
+        born: 'Nati',
+        fallen: 'Morti',
+        killed: 'Uccisi',
+        built: 'Costruiti',
+        razed: 'Distrutti',
+      },
     },
     tableGrid: {
       sortedAscending: '{column}, crescente',

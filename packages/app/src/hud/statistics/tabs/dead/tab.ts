@@ -2,9 +2,8 @@ import { formatMessage, formatNumber, messages } from '@open-northland/i18n';
 import { components } from '@open-northland/sim';
 import { element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import type { StatChartData } from '../../chart/stat-chart.js';
+import { createChartSection } from '../../chart-section.js';
 import { createFilterChips, type FilterChip } from '../../chips.js';
-import { createFittedChart, SHEET_CHART_W } from '../../fitted-chart.js';
-import { createRangePicker } from '../../range-picker.js';
 import { sectionHead } from '../../section-head.js';
 import {
   LIVE_READ_TICKS,
@@ -28,18 +27,8 @@ import { vacatedPosts } from './vacated.js';
 import { createVacatedTable, type VacatedLine } from './vacated-table.js';
 import './dead.css';
 
-/** Design px of the births and deaths chart's height: its share of the tab's within bounds, in steps
- *  so a resize redraws it seldom. A short window keeps the chart low so the log keeps its rows. */
+/** The births and deaths chart's share of the tab's height: low, so the log keeps its rows. */
 const CHART_SHARE = 0.22;
-const CHART_MIN_H = 96;
-const CHART_MAX_H = 160;
-const CHART_STEP_H = 8;
-const CHART_DEFAULT_H = 96;
-
-export function birthsChartHeight(tabHeight: number): number {
-  const wanted = Math.round((tabHeight * CHART_SHARE) / CHART_STEP_H) * CHART_STEP_H;
-  return Math.min(CHART_MAX_H, Math.max(CHART_MIN_H, wanted));
-}
 
 /** The births and deaths chart's data: births up, deaths down, each counter's growth per bar. */
 export function birthsChartData(update: StatisticsUpdate): StatChartData {
@@ -78,16 +67,12 @@ export const createDeadTab: StatisticsTabFactory = (deps): StatisticsTab => {
   });
   vacatedTable.element.classList.add('on-stats-dead__vacated');
 
-  const chartHead = element('div', 'on-stats-section-head');
-  const chartTitle = element('h4', 'on-stats-title');
-  write(chartTitle, copy.births);
-  const range = createRangePicker(deps.pickRange);
-  chartHead.append(chartTitle, range.element);
-  const chart = createFittedChart(
-    { kind: 'bars', label: copy.births, empty: windowCopy.chartWaiting },
-    SHEET_CHART_W,
-    CHART_DEFAULT_H,
-  );
+  const births = createChartSection({
+    title: copy.births,
+    chart: { kind: 'bars', empty: windowCopy.chartWaiting, flat: windowCopy.chartFlat },
+    share: CHART_SHARE,
+    pickRange: deps.pickRange,
+  });
 
   const logHead = sectionHead(copy.log);
   const logRow = element('div', 'on-stats-section-head');
@@ -119,14 +104,16 @@ export const createDeadTab: StatisticsTabFactory = (deps): StatisticsTab => {
     nobody,
     vacatedHead.node,
     vacatedTable.element,
-    chartHead,
-    chart.element,
+    births.head,
+    births.chart,
     logRow,
     logTable.element,
   );
 
   let latest: StatisticsUpdate | null = null;
   let liveAt = -1;
+  /** The rows of posts the dead left free, as last drawn. */
+  let vacatedRows = 0;
 
   const jobName = (jobType: number | null): string =>
     jobType === null ? '' : (deps.naming.jobLabel(jobType) ?? `#${jobType}`);
@@ -147,6 +134,7 @@ export const createDeadTab: StatisticsTabFactory = (deps): StatisticsTab => {
       };
     });
     const vacant = posts.reduce((sum, post) => sum + post.dead.length, 0);
+    vacatedRows = posts.length;
     write(vacatedHead.count, formatNumber(vacant));
     // Absent until someone with a workplace has died.
     const none = deaths.every((entry) => entry.workplace === undefined);
@@ -201,15 +189,18 @@ export const createDeadTab: StatisticsTabFactory = (deps): StatisticsTab => {
 
   const drawAll = (): void => {
     if (latest === null) return;
-    const none = latest.stats.deaths.length === 0 && deathTotal(latest.stats.combat.deaths) === 0;
+    const { stats } = latest;
+    const none = stats.deaths.length === 0 && deathTotal(stats.combat.deaths) === 0;
     setHidden(nobody, !none);
     for (const part of [logRow, logTable.element]) setHidden(part, none);
+    // Nothing died and nothing was born: the tab's one sentence says it all.
+    births.hide(none && stats.ledger.settlersBorn === 0);
     drawVacated();
     drawLog();
   };
 
   const fitChart = (): void => {
-    chart.fit(Math.round(root.clientWidth), birthsChartHeight(root.clientHeight));
+    births.fit(root.clientWidth, root.clientHeight);
   };
   const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fitChart);
   resize?.observe(root);
@@ -218,8 +209,7 @@ export const createDeadTab: StatisticsTabFactory = (deps): StatisticsTab => {
     element: root,
     update(update) {
       latest = update;
-      range.update(update.shown, update.nowTick);
-      chart.update(birthsChartData(update));
+      births.update(birthsChartData(update), update.shown, update.nowTick);
       drawAll();
     },
     show() {
@@ -234,15 +224,16 @@ export const createDeadTab: StatisticsTabFactory = (deps): StatisticsTab => {
       liveAt = tick;
       drawVacated();
     },
+    alert: () => vacatedRows,
     onKey(event) {
-      if (event.key === 'Escape' || event.target instanceof HTMLButtonElement) return false;
+      if (event.key === 'Escape') return false;
       const active = document.activeElement;
       const table = active !== null && vacatedTable.element.contains(active) ? vacatedTable : logTable;
       return table.onKey(event);
     },
     dispose() {
       resize?.disconnect();
-      chart.dispose();
+      births.dispose();
       root.remove();
     },
   };

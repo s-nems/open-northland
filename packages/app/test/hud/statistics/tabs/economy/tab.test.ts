@@ -106,6 +106,7 @@ function mount(): StatisticsTab {
     },
     tick: () => 3 * MINUTE + 1,
     peopleIn: () => 0,
+    liveStock: () => new Map(),
     people: () => [],
     showTab: () => undefined,
     pickRange: () => undefined,
@@ -181,13 +182,14 @@ describe('economy tab', () => {
     expect(economy.element.querySelector('.on-stats-bld--stopped')).toBeNull();
   });
 
-  it('picks a chain link as the shown good', () => {
+  it("picks a chain link as the shown good and moves the table's row to it", () => {
     const economy = mount();
     rowNamed(economy.element, 'bread').click();
-    const flour = [...economy.element.querySelectorAll<HTMLElement>('.on-stats-chip')].find((chip) =>
+    const flour = [...economy.element.querySelectorAll<HTMLElement>('.on-stats-link')].find((chip) =>
       chip.textContent?.includes('flour'),
     );
     flour?.click();
     expect(economy.element.querySelector('.on-stats-good__title')?.textContent).toBe('flour');
+    expect(economy.element.querySelector('.on-grid__row--active')?.textContent).toContain('flour');
   });
 });

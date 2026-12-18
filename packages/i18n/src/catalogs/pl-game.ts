@@ -1744,6 +1744,11 @@ export const plGame = {
       usedTotal: 'Łącznie',
       construction: 'Budowa budynków',
       perMinute: '{rate} /min',
+      stockNone: 'W wybranym okresie brak w magazynach.',
+      flowNone: 'W wybranym okresie nic nie wytworzono ani nie zużyto.',
+      moreLinks: '+{count} więcej',
+      consumerTipMany:
+        'Kliknięcie pokazuje kolejny z tych budynków i otwiera jego okno. Ctrl+klik dodaje go do zaznaczenia.',
     },
     statisticsPeople: {
       populationChart: 'Ludność w czasie',
@@ -1803,7 +1808,7 @@ export const plGame = {
       figureTips: {
         now: 'Twoi żołnierze, bohaterowie i potwory teraz.',
         trained: 'Osadnicy przyjęci do koszar przez całą grę.',
-        lost: 'Twoi wojownicy zabici przez całą grę.',
+        lost: 'Twoi żołnierze zmarli przez całą grę, z każdej przyczyny, tak jak liczy ich wykres walk.',
         killed:
           'Żołnierze innych graczy zabici przez twoje jednostki przez całą grę. Bez bohaterów i potworów.',
         razed: 'Budynki innych graczy zburzone przez twoje jednostki przez całą grę.',
@@ -1843,6 +1848,7 @@ export const plGame = {
       razed: 'Zburzone budynki:',
       noArmy: 'Nie masz jeszcze wojska. Żołnierzy szkolą koszary.',
       noFights: 'Nie było jeszcze walk.',
+      noFightsInRange: 'W wybranym okresie nie było walk.',
     },
     statisticsDead: {
       vacated: 'Zwolnione miejsca pracy',
@@ -1897,8 +1903,9 @@ export const plGame = {
       homes: 'Rodziny w domach',
       homesTip: 'Rodziny mieszkające w domach / ile rodzin pomieszczą domy. Otwiera dział Ludzie.',
       homesFull: 'Wszystkie domy są pełne: nowe rodziny nie mają gdzie zamieszkać. Otwiera dział Ludzie.',
-      idle: 'Bez zajęcia',
-      idleTip: 'Dorośli mężczyźni bez zawodu. Kliknięcie zaznacza ich, Ctrl+klik dodaje do zaznaczenia.',
+      idle: 'Bez zawodu',
+      idleTip:
+        'Dorośli mężczyźni bez zawodu, nie robotnicy, którzy nie mają nic do roboty. Kliknięcie zaznacza ich, Ctrl+klik dodaje do zaznaczenia.',
       soldiers: 'Żołnierze',
       soldiersTip: 'Otwiera dział Wojsko.',
       loading: 'Wczytywanie statystyk…',
@@ -1911,6 +1918,12 @@ export const plGame = {
       range: 'Okres',
       rangeWhole: 'Cała gra',
       rangeTooLong: 'Gra trwa dopiero {time}',
+      showChart: 'Pokaż lub ukryj wykres',
+      chartFlat: 'W wybranym okresie same zera.',
+      summary: 'Podsumowanie meczu',
+      summaryTip: 'Statystyki wszystkich graczy z wyniku meczu.',
+      vacatedAlert: 'Posady zwolnione przez zmarłych: {count}',
+      pickSeat: 'Wybierz widok gracza, by zobaczyć jego statystyki.',
     },
     matchSummary: {
       caption: '{map} · czas gry {time}',
@@ -1938,8 +1951,8 @@ export const plGame = {
       defeatedAt: '{name}: porażka w {time}',
       tableLabel: 'Gracze',
       columns: {
-        rank: '#',
-        rankTip: 'Miejsce',
+        rank: 'Wynik',
+        rankTip: 'Wynik meczu. Tabela otwiera się w jego kolejności, nie według punktów.',
         player: 'Gracz',
         points: 'Punkty',
         pointsTip: 'Punkty tam, gdzie kończy się linia: wojsko, gospodarka i osada.',
@@ -1977,6 +1990,14 @@ export const plGame = {
       snapshotTip: 'Pobierz obraz tego podsumowania',
       snapshotSaved: 'Zapisano {file}',
       snapshotFailed: 'Nie udało się zapisać obrazu.',
+      columnsShort: {
+        populationMax: 'Ludzie',
+        born: 'Urodzeni',
+        fallen: 'Zmarli',
+        killed: 'Zabici',
+        built: 'Zbudowane',
+        razed: 'Zburzone',
+      },
     },
     tableGrid: {
       sortedAscending: '{column}, rosnąco',

@@ -84,15 +84,19 @@ export function alertOf(lasts: GoodLasts): GoodAlert {
   return lasts.minutes < RUNS_LOW_MINUTES ? 'low' : null;
 }
 
+const NO_STOCK: ReadonlyMap<number, number> = new Map();
+
 /** What the rows are read from. */
 export type EconomyStats = Pick<SeatStatistics, 'fromTick' | 'ledger' | 'history'>;
 
-/** The goods the seat holds, or ever made or used: every other good of the catalog stays off the list. */
-function listedGoods(stats: EconomyStats): number[] {
+/** The goods the seat holds now or at the last sample, or ever made or used: every other good of the
+ *  catalog stays off the list. */
+function listedGoods(stats: EconomyStats, live: ReadonlyMap<number, number>): number[] {
   const goods = new Set<number>();
   for (const [good, units] of stats.ledger.goodsProduced) if (units > 0) goods.add(good);
   for (const [good, units] of stats.ledger.goodsConsumed) if (units > 0) goods.add(good);
   for (const [good, series] of stats.history.stock) if ((series.at(-1) ?? 0) > 0) goods.add(good);
+  for (const [good, units] of live) if (units > 0) goods.add(good);
   return [...goods].sort((a, b) => a - b);
 }
 
@@ -101,6 +105,7 @@ export function goodRow(
   stats: EconomyStats,
   goodType: number,
   naming: Pick<StatisticsNaming, 'goodLabel' | 'goodIdOf'>,
+  live: ReadonlyMap<number, number> = NO_STOCK,
 ): GoodRow {
   const { history } = stats;
   const samples = history.ticks.length;
@@ -113,7 +118,8 @@ export function goodRow(
     goodId,
     name: naming.goodLabel(goodType) ?? goodId ?? `#${goodType}`,
     category: categoryOfGood(goodId ?? ''),
-    stock: samples === 0 ? null : (stock?.at(-1) ?? 0),
+    // Before the first sample the live stock stands in, so a good held from the start shows at once.
+    stock: samples === 0 ? (live.get(goodType) ?? null) : (stock?.at(-1) ?? 0),
     trend: stock ?? history.ticks.map(() => 0),
     flow:
       rates === null
@@ -129,12 +135,13 @@ export function goodRow(
   };
 }
 
-/** One row per listed good of `stats`, in good type order. */
+/** One row per listed good of `stats` and of the seat's `live` stock, in good type order. */
 export function goodRows(
   stats: EconomyStats,
   naming: Pick<StatisticsNaming, 'goodLabel' | 'goodIdOf'>,
+  live: ReadonlyMap<number, number> = NO_STOCK,
 ): GoodRow[] {
-  return listedGoods(stats).map((goodType) => goodRow(stats, goodType, naming));
+  return listedGoods(stats, live).map((goodType) => goodRow(stats, goodType, naming, live));
 }
 
 /** A falling good's minutes; a steady one after every falling one. */

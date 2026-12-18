@@ -59,7 +59,7 @@ describe('army rows', () => {
     expect(armyKindOf(seatPerson(2, { kind: 'woman' }))).toBeNull();
   });
 
-  it('sums the table for the line over it and takes the rest from the ledger', () => {
+  it('sums the fighters now off the table, the fallen soldiers as the fights chart counts them', () => {
     const rows = armyRows([soldier(1, SWORD), soldier(2, SWORD)], {
       ...noPeople(),
       soldier: new Map([[BOW_ONLY, 4]]),
@@ -75,9 +75,9 @@ describe('army rows', () => {
         [8, 2],
       ]),
     });
-    const summary = armySummary(rows, combat);
-    expect(summary).toEqual({ now: 2, trained: 9, lost: 4, killed: 7, razed: 3 });
+    const summary = armySummary(rows, combat, { soldiersDied: 6 });
+    expect(summary).toEqual({ now: 2, trained: 9, lost: 6, killed: 7, razed: 3 });
     expect(noArmy(summary)).toBe(false);
-    expect(noArmy(armySummary([], combatSummary()))).toBe(true);
+    expect(noArmy(armySummary([], combatSummary(), { soldiersDied: 0 }))).toBe(true);
   });
 });

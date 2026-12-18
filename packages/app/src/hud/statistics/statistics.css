@@ -1,8 +1,15 @@
-/* The statistics window (window.ts): word tabs, the header strip of live figures, and the tab's sheet,
+/* The statistics window (window.ts): the live figures in the title bar, word tabs, and the tab's sheet,
    which keeps the window's height whatever the tab shows. */
 .on-hud .on-window--statistics {
   display: flex;
   flex-direction: column;
+  outline: none;
+}
+/* Every figure in the window in lining, equal width digits. Important, as every `font` shorthand under
+   it resets the setting. */
+.on-hud .on-window--statistics,
+.on-hud .on-window--statistics * {
+  font-feature-settings: var(--numeric-features) !important;
 }
 .on-hud .on-window--statistics > .on-window__body {
   flex: 1;
@@ -10,23 +17,32 @@
 .on-hud .on-window--statistics .on-window__subtitle[hidden] {
   display: none;
 }
+.on-hud .on-window--statistics .on-window__heading {
+  flex-shrink: 0;
+}
 .on-hud .on-stats-head {
+  flex: 1;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 18px;
-  align-items: baseline;
-  padding: 8px 14px 6px;
+  gap: 0 6px;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  margin: 0 8px 0 12px;
   font-size: 13px;
 }
 .on-hud .on-stats-head__item {
   display: inline-flex;
   gap: 5px;
-  align-items: baseline;
-  padding: 1px 4px;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 4px;
   border: 0;
   border-radius: 3px;
   background: none;
   color: var(--muted);
+  font: inherit;
+  white-space: nowrap;
 }
 .on-hud button.on-stats-head__item:hover {
   background: color-mix(in srgb, var(--wood-hi) 45%, transparent);
@@ -38,7 +54,6 @@
 }
 .on-hud .on-stats-head__value {
   color: var(--text-hi);
-  font-feature-settings: var(--numeric-features);
 }
 .on-hud .on-stats-head__item--problem .on-stats-head__value {
   color: var(--warning);
@@ -52,35 +67,116 @@
   width: 15px;
   height: 15px;
 }
+.on-hud .on-window--statistics .on-tab {
+  padding-block: 6px;
+}
+/* The match result's button closes the strip on the right. */
+.on-hud .on-stats-result {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  align-self: center;
+  min-height: 26px;
+  margin-left: auto;
+  padding: 0 10px;
+  border: 1px solid var(--bronze-lo);
+  border-radius: 13px;
+  background: linear-gradient(var(--wood-hi), var(--wood));
+  color: #e9dcbd;
+  font: 700 12.5px var(--font-body);
+  cursor: var(--cursor-pointer, pointer);
+}
+.on-hud .on-stats-result:hover {
+  color: #fff4d8;
+}
+.on-hud .on-stats-result[hidden] {
+  display: none;
+}
+.on-hud .on-stats-result .on-glyph {
+  width: 14px;
+  height: 14px;
+}
+/* A tab caption's warning count, such as the posts the dead left free. */
+.on-hud .on-tab__count.on-stats-alert {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+  color: var(--paper-warn);
+  opacity: 1;
+}
+.on-hud .on-tab:not([aria-selected="true"]) .on-tab__count.on-stats-alert {
+  color: var(--warning);
+}
+.on-hud .on-tab__count.on-stats-alert .on-glyph {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.2;
+}
 .on-hud .on-stats-sheet {
   flex: 1;
   display: flex;
   flex-direction: column;
   min-height: 0;
-  margin: 0 12px 12px;
-  padding: 12px;
+  margin: 0 12px 8px;
+  padding: 8px;
 }
 .on-hud .on-stats-tab {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   min-height: 0;
 }
 .on-hud .on-stats-tab[hidden] {
   display: none;
 }
-.on-hud .on-stats-empty {
+/* Every empty state of the window and its charts: one sentence with one padding. */
+.on-hud .on-stats-empty,
+.on-hud .on-stats-sheet .on-chart__empty {
   margin: 0;
-  padding: 18px 4px;
+  padding: 10px 4px;
   color: var(--ink-muted);
   font-style: italic;
 }
 .on-hud .on-stats-empty[hidden] {
   display: none;
 }
-.on-hud .on-stats-range {
-  align-self: flex-end;
+/* The range strip on parchment: only the chosen range stands out, in ink; a range longer than the game
+   is dotted and muted, never faded into a button that looks lit. */
+.on-hud .on-segmented.on-stats-range {
+  border-color: var(--parchment-lo);
+  background: transparent;
+}
+.on-hud .on-segmented.on-stats-range > button {
+  min-width: 0;
+  min-height: 24px;
+  padding: 0 8px;
+  border-right: 1px solid var(--parchment-lo);
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+}
+.on-hud .on-segmented.on-stats-range > button:last-child {
+  min-width: 32px;
+  border-right: 0;
+}
+.on-hud .on-segmented.on-stats-range > button:hover {
+  background: color-mix(in srgb, var(--parchment) 70%, transparent);
+}
+.on-hud .on-segmented.on-stats-range > button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--parchment-hi);
+}
+.on-hud .on-segmented.on-stats-range > button[aria-disabled="true"] {
+  color: var(--ink-muted);
+  opacity: 1;
+  filter: none;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.on-hud .on-segmented.on-stats-range > button:focus-visible {
+  outline: 2px solid var(--bronze-lo);
+  outline-offset: -2px;
 }
 .on-hud .on-stats-icon {
   display: inline-flex;
@@ -131,9 +227,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.on-hud .on-stats-chip__count {
-  font-feature-settings: var(--numeric-features);
-}
+
 .on-hud .on-stats-chip__mark {
   display: inline-flex;
   line-height: 0;
@@ -190,9 +284,11 @@
 .on-hud .on-stats-title__count {
   color: var(--ink);
   font: 700 13px / 1.2 var(--font-body);
-  font-feature-settings: var(--numeric-features);
   letter-spacing: 0;
   text-transform: none;
+}
+.on-hud .on-stats-title__count:empty {
+  display: none;
 }
 .on-hud .on-stats-title__count[hidden],
 .on-hud .on-stats-title__note[hidden] {
@@ -208,10 +304,114 @@
 .on-hud .on-stats-section-head {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 12px;
+  gap: 4px 12px;
   align-items: center;
-  justify-content: space-between;
+  min-height: 26px;
 }
 .on-hud .on-stats-section-head[hidden] {
   display: none;
+}
+/* Figures that belong to the chart stand after its title; the range keeps the right end. */
+.on-hud .on-stats-section-head__figures {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  align-items: center;
+  min-width: 0;
+}
+.on-hud .on-stats-section-head__figures:empty {
+  display: none;
+}
+.on-hud .on-stats-section-head > .on-stats-range,
+.on-hud .on-stats-section-head > .on-stats-unfold {
+  margin-left: auto;
+}
+.on-hud .on-stats-section-head__figures ~ .on-stats-range,
+.on-hud .on-stats-unfold:not([hidden]) ~ .on-stats-range {
+  margin-left: 0;
+}
+.on-hud .on-stats-unfold {
+  width: 26px;
+  height: 26px;
+}
+.on-hud .on-stats-unfold[hidden] {
+  display: none;
+}
+.on-hud .on-stats-unfold .on-glyph {
+  width: 14px;
+  height: 14px;
+}
+
+/* A line of figures over a tab, or beside a chart's title: a muted word and its number, some of them
+   pressable. */
+.on-hud .on-stats-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  align-items: center;
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+}
+.on-hud .on-stats-figure {
+  display: inline-flex;
+  gap: 5px;
+  align-items: baseline;
+  min-height: 24px;
+  align-content: center;
+  padding: 3px 4px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.on-hud .on-stats-figure[hidden] {
+  display: none;
+}
+.on-hud .on-stats-figure__label {
+  color: var(--ink-muted);
+}
+.on-hud button.on-stats-figure {
+  cursor: var(--cursor-pointer, pointer);
+}
+.on-hud button.on-stats-figure .on-stats-figure__label {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.on-hud button.on-stats-figure:hover {
+  background: color-mix(in srgb, var(--parchment) 70%, transparent);
+}
+.on-hud button.on-stats-figure:focus-visible {
+  outline: 2px solid var(--bronze-lo);
+  outline-offset: -2px;
+}
+
+/* A column of tables that scrolls as one (scroll-column.ts): a thin bar standing out in the sheet's
+   padding, so the tables keep the chart's width. */
+.on-hud .on-stats-scroll {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-color: var(--bronze-lo) transparent;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+.on-hud .on-stats-scroll[hidden],
+.on-hud .on-stats-scroll > [hidden] {
+  display: none;
+}
+.on-hud .on-stats-scroll > .on-grid {
+  flex-shrink: 0;
+  overflow: visible;
+  scrollbar-gutter: auto;
+}
+.on-hud .on-stats-scroll > .on-stats-title {
+  margin-top: 4px;
 }

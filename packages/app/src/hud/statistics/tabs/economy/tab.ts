@@ -108,12 +108,14 @@ export const createEconomyTab: StatisticsTabFactory = (deps): StatisticsTab => {
         draw();
       }
       select(goodType);
+      table.reveal(goodType);
     },
     onBuilding: (id, event) => deps.select([id], gestureOf(event) === 'show'),
     onClose: () => {
       deps.cue('confirm');
       select(null);
     },
+    flat: copy.flowNone,
   });
   panel.element.hidden = true;
   body.append(list, panel.element);
@@ -143,6 +145,7 @@ export const createEconomyTab: StatisticsTabFactory = (deps): StatisticsTab => {
     liveVersion = deps.buildings.version();
   };
 
+  let revealSelected = false;
   const draw = (): void => {
     categoryTabs.update(
       CATEGORIES.map((id) => ({
@@ -158,19 +161,28 @@ export const createEconomyTab: StatisticsTabFactory = (deps): StatisticsTab => {
     write(empty, rows.length === 0 ? messages().hud.statisticsWindow.empty.economy : copy.emptyCategory);
     table.update(shown);
     table.select(selected);
+    // A tab shown again with a good's panel open lights and moves to its row.
+    if (revealSelected && selected !== null && shown.length > 0) {
+      revealSelected = false;
+      table.reveal(selected);
+    }
   };
+
+  const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => panel.fit());
+  resize?.observe(panel.element);
 
   return {
     element: root,
     update(update) {
       latest = update;
-      rows = goodRows(update.stats, deps.naming);
+      rows = goodRows(update.stats, deps.naming, deps.liveStock());
       range.update(update.shown, update.nowTick);
       draw();
       drawPanel();
     },
     show() {
       table.thaw();
+      revealSelected = true;
     },
     refresh() {
       if (selected === null || latest === null) return;
@@ -187,9 +199,11 @@ export const createEconomyTab: StatisticsTabFactory = (deps): StatisticsTab => {
         select(null);
         return true;
       }
-      if (event.target instanceof HTMLButtonElement) return false;
       return table.onKey(event);
     },
-    dispose: () => root.remove(),
+    dispose: () => {
+      resize?.disconnect();
+      root.remove();
+    },
   };
 };

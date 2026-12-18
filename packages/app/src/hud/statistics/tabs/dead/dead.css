@@ -7,9 +7,6 @@
 .on-hud .on-stats-dead > [hidden] {
   display: none;
 }
-.on-hud .on-stats-dead .on-stats-empty {
-  padding: 4px;
-}
 /* Three rows of free posts show at once; more scroll inside the table. */
 .on-hud .on-stats-dead__vacated {
   flex-shrink: 0;
@@ -47,8 +44,8 @@
   display: none;
 }
 .on-hud .on-stats-dead__go {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
 }
 .on-hud .on-stats-dead__go[hidden] {
   display: none;
