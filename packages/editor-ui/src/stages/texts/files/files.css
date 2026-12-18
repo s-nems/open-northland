@@ -299,7 +299,7 @@
   overflow-wrap: anywhere;
 }
 /* A pane narrower than the table's columns need lays each file out on lines of its own: its name, then
-   what it is, its size and where it is used, then its actions, so the pane never scrolls sideways. */
+   what it is, its size, where it is used and its actions, so the pane never scrolls sideways. */
 @container texts (width < 640px) {
   .on-hud .editor-files__table,
   .on-hud .editor-files__table tbody,
@@ -316,7 +316,8 @@
   }
   .on-hud .editor-files__row {
     display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    align-items: center;
     gap: 4px 12px;
     padding: 6px 8px;
     border-bottom: 1px solid #fff1;
@@ -335,10 +336,8 @@
     box-shadow: inset 4px 0 var(--bronze-hi);
   }
   .on-hud .editor-files__table .editor-files__actions {
-    grid-column: 1 / -1;
     justify-self: end;
     width: auto;
-    white-space: normal;
   }
 }
 
