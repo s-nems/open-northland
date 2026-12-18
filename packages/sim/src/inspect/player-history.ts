@@ -20,16 +20,19 @@ export interface PlayerHistoryView {
   /** The tick of each sample, ascending. Old samples lie farther apart than recent ones. */
   readonly ticks: Series;
   readonly totals: Readonly<Record<HistoryTotal, Series>>;
-  /** Good type -> units held, and units counted produced and consumed since the game began. */
+  /** Good type -> units held, units worn in equipment slots, and units counted produced and consumed
+   *  since the game began. Stock and worn together change by produced less consumed, but for trade, a
+   *  script's gifts and goods lost: a razed store, a fallen man's gear or a heap out of reach. */
   readonly stock: ReadonlyMap<number, Series>;
+  readonly worn: ReadonlyMap<number, Series>;
   readonly produced: ReadonlyMap<number, Series>;
   readonly consumed: ReadonlyMap<number, Series>;
   readonly buildingTypes: ReadonlyMap<number, Readonly<Record<keyof BuildingTypeCount, Series>>>;
   /** The fighters by the weapon and armor good they hold, in the order the kits first appeared. */
   readonly soldierKits: readonly SoldierKitSeries[];
-  /** Another owner's soldiers killed since the game began, by the kit they held. */
+  /** An enemy player's soldiers killed since the game began, by the kit they held. */
   readonly soldiersKilled: readonly KilledKitSeries[];
-  /** Building type -> another owner's standing buildings razed since the game began. */
+  /** Building type -> an enemy player's standing buildings razed since the game began. */
   readonly buildingsRazed: ReadonlyMap<number, Series>;
 }
 

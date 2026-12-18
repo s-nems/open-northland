@@ -103,6 +103,17 @@ export function edibleGoodFormOf(content: ContentSet, goodType: number): number 
   return edibleForms(content).get(goodType) ?? goodType;
 }
 
+/** `units` by good with each dish's units moved onto its edible form: the good the dish is stocked and
+ *  eaten as once it leaves its producer, so what was made, used and held of a food meet on one good. */
+export function foldDishes(content: ContentSet, units: ReadonlyMap<number, number>): Map<number, number> {
+  const folded = new Map<number, number>();
+  for (const [good, amount] of units) {
+    const form = edibleGoodFormOf(content, good);
+    folded.set(form, (folded.get(form) ?? 0) + amount);
+  }
+  return folded;
+}
+
 /** Whether a good can serve as a meal, including a dish before its conversion to a food-slot good. */
 export function isEdibleFoodIn(content: ContentSet, goodType: number): boolean {
   return isFoodIn(content, edibleGoodFormOf(content, goodType));

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { Building, JobAssignment, writeEquipSlot } from '../../../src/components/index.js';
+import {
+  Building,
+  Health,
+  JobAssignment,
+  setDiplomacyStance,
+  UNOWNED_KEY,
+  writeEquipSlot,
+} from '../../../src/components/index.js';
 import { ZERO } from '../../../src/core/fixed.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { playerCombat, playerDeathLog, type Simulation } from '../../../src/index.js';
@@ -104,6 +111,47 @@ describe('casualty statistics', () => {
     ]);
     expect([...(striker.kills.get(VICTIM_SEAT)?.civilian.values() ?? [])]).toEqual([1]);
     expect(playerCombat(sim.world, VICTIM_SEAT).lossesByKiller).toEqual(new Map([[STRIKER_SEAT, 2]]));
+  });
+
+  it('credits no later death to a striker whose fatal blow the target survived', () => {
+    const sim = goalSim({ opcode: 'True' }, armedContent());
+    spawn(sim, { player: VICTIM_SEAT, missionId: WORKER, at: POINT });
+    spawn(sim, { player: STRIKER_SEAT, missionId: STRIKER, at: { hx: POINT.hx + 1, hy: POINT.hy } });
+    sim.run(2);
+    const victim = stamped(sim, WORKER);
+    resolveCombatHit(sim.world, ctxOf(sim), stamped(sim, STRIKER), victim, LETHAL, [], 'melee');
+    // Healed before the cleanup reaps him: a draught, say.
+    sim.world.mut(victim, Health).hitpoints = 1;
+    sim.step();
+    kill(sim, victim);
+
+    const [death, ...more] = playerDeathLog(sim.world, VICTIM_SEAT);
+    expect(more).toEqual([]);
+    expect(death?.cause).toBe('other');
+    expect(death?.killer).toBeUndefined();
+    expect(playerCombat(sim.world, STRIKER_SEAT).kills.size).toBe(0);
+  });
+
+  it('scores a stray kill of an ally or a kill of no player as no enemy soldier killed', () => {
+    const sim = goalSim({ opcode: 'True' }, armedContent());
+    const near = (dx: number) => ({ hx: POINT.hx + dx, hy: POINT.hy });
+    spawn(sim, { player: STRIKER_SEAT, missionId: STRIKER, at: POINT });
+    spawn(sim, { player: VICTIM_SEAT, missionId: GUARD, job: SOLDIER, at: near(1) });
+    spawn(sim, { missionId: BYSTANDER, job: SOLDIER, at: near(2) });
+    sim.run(2);
+    setDiplomacyStance(sim.world, STRIKER_SEAT, VICTIM_SEAT, 'friend');
+    setDiplomacyStance(sim.world, VICTIM_SEAT, STRIKER_SEAT, 'friend');
+    // A siege burst's stray blow, which leaves the alliance standing.
+    for (const victim of [stamped(sim, GUARD), stamped(sim, BYSTANDER)]) {
+      resolveCombatHit(sim.world, ctxOf(sim), stamped(sim, STRIKER), victim, LETHAL, [], 'collateral');
+    }
+    sim.step();
+    const striker = playerCombat(sim.world, STRIKER_SEAT);
+
+    expect([...(striker.friendlyKills.get(VICTIM_SEAT)?.soldier.values() ?? [])]).toEqual([1]);
+    expect([...(striker.kills.get(UNOWNED_KEY)?.soldier.values() ?? [])]).toEqual([1]);
+    expect(striker.kills.has(VICTIM_SEAT)).toBe(false);
+    expect(striker.enemySoldiersKilled).toEqual([]);
   });
 
   it('keeps the log and the war through a save', () => {

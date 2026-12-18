@@ -27,6 +27,7 @@ function sampledWorld(): World {
     const sample: PlayerSample = {
       totals: zeroHistoryTotals(),
       stock: new Map([[BREAD, stock]]),
+      worn: new Map(),
       produced: new Map([[BREAD, produced]]),
       consumed: new Map([[BREAD, consumed]]),
       soldiersKilled: new Map([[soldierKitKey(SWORD, undefined), 2 * i]]),

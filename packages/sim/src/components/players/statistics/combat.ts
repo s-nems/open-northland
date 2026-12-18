@@ -1,4 +1,6 @@
 import { type DeepReadonly, defineComponent, type World } from '../../../ecs/world.js';
+import { hostileMaskOf, hostilePlayerMasks } from '../../rules.js';
+import { isValidPlayer } from '../ownership.js';
 import { DEATH_CAUSES, type DeathCause, type PersonKind } from './deaths.js';
 import { ensureLedgerCarrier, ledgerCarrier } from './ledger.js';
 
@@ -14,18 +16,26 @@ export type PeopleByKind = Record<PersonKind, KitCounts>;
 /**
  * One player's war, cumulative. Kills and razings count another owner's persons and buildings, never the
  * player's own; animals count nowhere. A kill is the blow that empties the pool, credited to the side that
- * struck it: a shot's side outlives its archer, a tower's or a catapult's shot is its owner's.
+ * struck it: a shot's side outlives its archer, a tower's or a catapult's shot is its owner's. Whether the
+ * victim's player was an enemy is read on the tick of the blow: either side holding `enemy` toward the
+ * other, the rule a fight starts by. A blow on an ally provokes that stance, a siege burst's stray one
+ * does not.
  */
 export interface PlayerCombat {
-  /** Victim owner -> the persons this player's units killed. */
+  /** Victim owner -> the persons this player's units killed of an enemy player, or of no player under
+   *  {@link UNOWNED_KEY}. */
   kills: Map<number, PeopleByKind>;
+  /** Victim owner -> the persons this player's units killed of a player neither side held an enemy:
+   *  friendly fire, no war kill. */
+  friendlyKills: Map<number, PeopleByKind>;
   /** This player's persons struck dead, whoever struck them. */
   losses: PeopleByKind;
   /** Striker owner -> this player's persons it struck dead. */
   lossesByKiller: Map<number, number>;
-  /** Victim owner -> building type -> standing buildings this player's units razed. */
+  /** Victim owner -> building type -> standing buildings this player's units razed of an enemy player,
+   *  or of no player under {@link UNOWNED_KEY}. */
   buildingsRazed: Map<number, Map<number, number>>;
-  /** Building type -> this player's standing buildings razed by damage. */
+  /** Building type -> this player's standing buildings razed by damage; an owner's demolition is no loss. */
   buildingsLost: Map<number, number>;
   /** Settlers the barracks enlisted. Their kit is not known then: a recruit arms on his way out. */
   soldiersTrained: number;
@@ -41,7 +51,8 @@ const PlayerCombats = defineComponent<PlayerCombat>('PlayerCombat', 'players', {
 
 /**
  * The owner whose unit dealt the blow that emptied this entity's pool, written by that blow and read as the
- * cleanup reaps the entity at the end of the tick. Sim-only: no reader outside the death counts needs it.
+ * cleanup reaps the entity at the end of the tick; the cleanup strips it from a target whose pool rose
+ * again first. Sim-only: no reader outside the death counts needs it.
  */
 export const FatalBlow = defineComponent<{ player: number }>('FatalBlow', 'combat', { simOnly: true });
 
@@ -52,6 +63,7 @@ function emptyPeople(): PeopleByKind {
 function emptyCombat(): PlayerCombat {
   return {
     kills: new Map(),
+    friendlyKills: new Map(),
     losses: emptyPeople(),
     lossesByKiller: new Map(),
     buildingsRazed: new Map(),
@@ -100,6 +112,13 @@ export interface Casualty {
   readonly kit: number;
 }
 
+/** Whether `striker`'s blow on a unit of `victimOwner` is a war deed: the victim belongs to no player, or
+ *  either side holds the other an enemy now. */
+function warDeed(world: World, striker: number, victimOwner: number): boolean {
+  if (!isValidPlayer(victimOwner)) return true;
+  return (hostileMaskOf(hostilePlayerMasks(world), striker) & (1 << victimOwner)) !== 0;
+}
+
 /** Credit `killer` with one person of `victimOwner` killed; a kill of the striker's own is no kill. */
 export function recordKill(
   world: World,
@@ -109,8 +128,9 @@ export function recordKill(
 ): void {
   const owner = victimOwner ?? UNOWNED_KEY;
   if (owner === killer) return;
+  const enemy = warDeed(world, killer, owner);
   writeCombat(world, killer, (war) =>
-    addOne(entryOf(war.kills, owner, emptyPeople)[victim.kind], victim.kit),
+    addOne(entryOf(enemy ? war.kills : war.friendlyKills, owner, emptyPeople)[victim.kind], victim.kit),
   );
 }
 
@@ -134,8 +154,8 @@ export function recordDeathCause(world: World, player: number | undefined, cause
   });
 }
 
-/** Count one of `owner`'s standing buildings of `buildingType` razed, and credit `razer`, when another
- *  player struck the last blow. */
+/** Count one of `owner`'s standing buildings of `buildingType` razed, and credit `razer` when another
+ *  player struck the last blow as a war deed. */
 export function recordBuildingRazed(
   world: World,
   owner: number | undefined,
@@ -144,7 +164,7 @@ export function recordBuildingRazed(
 ): void {
   writeCombat(world, owner, (war) => addOne(war.buildingsLost, buildingType));
   const victim = owner ?? UNOWNED_KEY;
-  if (razer === undefined || razer === victim) return;
+  if (razer === undefined || razer === victim || !warDeed(world, razer, victim)) return;
   writeCombat(world, razer, (war) =>
     addOne(
       entryOf(war.buildingsRazed, victim, () => new Map()),
@@ -160,22 +180,24 @@ export function recordSoldierEnlisted(world: World, player: number | undefined):
   });
 }
 
+/** Every player's counts summed, the unowned left out: an enemy's alone score. */
 function summed(byOwner: ReadonlyMap<number, ReadonlyMap<number, number>>): Map<number, number> {
   const sums = new Map<number, number>();
-  for (const counts of byOwner.values()) {
+  for (const [owner, counts] of byOwner) {
+    if (owner === UNOWNED_KEY) continue;
     for (const [key, count] of counts) sums.set(key, (sums.get(key) ?? 0) + count);
   }
   return sums;
 }
 
-/** `soldierKitKey` -> another owner's soldiers `war` counts killed holding that kit, every owner summed. */
+/** `soldierKitKey` -> an enemy player's soldiers `war` counts killed holding that kit, every player summed. */
 export function enemySoldiersKilledByKit(war: PlayerCombatView): Map<number, number> {
   const byOwner = new Map<number, ReadonlyMap<number, number>>();
   for (const [owner, people] of war.kills) byOwner.set(owner, people.soldier);
   return summed(byOwner);
 }
 
-/** Building type -> another owner's standing buildings `war` counts razed, every owner summed. */
+/** Building type -> an enemy player's standing buildings `war` counts razed, every player summed. */
 export function enemyBuildingsRazedByType(war: PlayerCombatView): Map<number, number> {
   return summed(war.buildingsRazed);
 }

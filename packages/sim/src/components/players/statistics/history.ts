@@ -48,9 +48,9 @@ export const HISTORY_TOTALS = [
   'settlersTrained',
   'buildingsFinished',
   'buildingsLost',
-  /** Another owner's soldiers this player's units killed, heroes and monsters left out. */
+  /** An enemy player's soldiers this player's units killed, heroes and monsters left out. */
   'enemySoldiersKilled',
-  /** Another owner's standing buildings this player's units razed. */
+  /** An enemy player's standing buildings this player's units razed. */
   'enemyBuildingsRazed',
 ] as const;
 
@@ -80,10 +80,12 @@ const KIT_ARMOR_SPAN = 1 << 10;
 /** The kit part of an empty slot; good `n` packs as `n + 1`. */
 const KIT_EMPTY_SLOT = 0;
 
-/** One number naming the weapon and armor good a fighter holds, either absent. */
+/** One number naming the weapon and armor good a fighter holds, either absent. Throws for an armor good
+ *  past the key's span, which would alias another kit. */
 export function soldierKitKey(weaponGood: number | undefined, armorGood: number | undefined): number {
   const weapon = weaponGood === undefined ? KIT_EMPTY_SLOT : weaponGood + 1;
   const armor = armorGood === undefined ? KIT_EMPTY_SLOT : armorGood + 1;
+  if (armor >= KIT_ARMOR_SPAN) throw new RangeError(`armor good ${armorGood} lies past a kit key's span`);
   return weapon * KIT_ARMOR_SPAN + armor;
 }
 
@@ -98,7 +100,14 @@ export function soldierKitOf(key: number): { weaponGood: number | undefined; arm
 }
 
 /** The figures a sample keys by a number, one column per key. */
-export const HISTORY_KEYED = ['stock', 'produced', 'consumed', 'soldiersKilled', 'buildingsRazed'] as const;
+export const HISTORY_KEYED = [
+  'stock',
+  'worn',
+  'produced',
+  'consumed',
+  'soldiersKilled',
+  'buildingsRazed',
+] as const;
 
 export type HistoryKeyed = (typeof HISTORY_KEYED)[number];
 
@@ -107,12 +116,16 @@ export interface PlayerSample extends Readonly<Record<HistoryKeyed, ReadonlyMap<
   readonly totals: Readonly<Record<HistoryTotal, number>>;
   /** Good type -> units the seat holds. */
   readonly stock: ReadonlyMap<number, number>;
+  /** Good type -> units the seat's people wear or carry in an equipment slot, out of the stock until a
+   *  worn-out one counts consumed: the stock and these together change by what was produced less
+   *  consumed. */
+  readonly worn: ReadonlyMap<number, number>;
   /** Good type -> units the ledger had counted produced and consumed. */
   readonly produced: ReadonlyMap<number, number>;
   readonly consumed: ReadonlyMap<number, number>;
-  /** {@link soldierKitKey} -> another owner's soldiers killed holding that kit, the score's kills. */
+  /** {@link soldierKitKey} -> an enemy player's soldiers killed holding that kit, the score's kills. */
   readonly soldiersKilled: ReadonlyMap<number, number>;
-  /** Building type -> another owner's standing buildings razed. */
+  /** Building type -> an enemy player's standing buildings razed. */
   readonly buildingsRazed: ReadonlyMap<number, number>;
   /** Building type -> its finished buildings. */
   readonly buildingTypes: ReadonlyMap<number, Readonly<BuildingTypeCount>>;
@@ -178,6 +191,7 @@ function emptySeries(length: number): PlayerSeries {
   return {
     totals,
     stock: new Map(),
+    worn: new Map(),
     produced: new Map(),
     consumed: new Map(),
     soldiersKilled: new Map(),
@@ -231,6 +245,7 @@ function appendRecords<F extends string>(
 const NO_SAMPLE: PlayerSample = {
   totals: zeroHistoryTotals(),
   stock: new Map(),
+  worn: new Map(),
   produced: new Map(),
   consumed: new Map(),
   soldiersKilled: new Map(),

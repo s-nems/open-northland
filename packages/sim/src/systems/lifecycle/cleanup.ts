@@ -7,7 +7,6 @@ import {
   Palisade,
   Position,
   recordBuildingRazed,
-  recordLedgerCount,
   UnderConstruction,
   Upgrading,
   Vehicle,
@@ -55,10 +54,8 @@ export const cleanupSystem: System = (world, ctx) => {
     if (world.has(e, Building)) {
       // A site that never stood is no lost building; a standing house re-opened for an upgrade is.
       if (!world.has(e, UnderConstruction) || world.has(e, Upgrading)) {
-        const owner = ownerOf(world, e);
-        recordLedgerCount(world, owner, 'buildingsLost');
         const razer = world.tryGet(e, FatalBlow)?.player;
-        recordBuildingRazed(world, owner, world.get(e, Building).buildingType, razer);
+        recordBuildingRazed(world, ownerOf(world, e), world.get(e, Building).buildingType, razer);
       }
       razeBuilding(world, ctx, e);
     } else if (world.has(e, Palisade)) razePalisade(world, ctx, e);
@@ -67,7 +64,18 @@ export const cleanupSystem: System = (world, ctx) => {
   }
   const watch = watches.get(world);
   if (watch !== undefined) watch.carried = dead.filter((e) => isDrained(world, e));
+  forgetSurvivedBlows(world);
 };
+
+/** Strip the {@link FatalBlow} of every target whose pool rose again before it was reaped: a repair, a
+ *  site's rising health or a draught. Its later death is no kill of that striker. */
+function forgetSurvivedBlows(world: World): void {
+  const survivors: Entity[] = [];
+  for (const e of world.query(FatalBlow)) {
+    if (!isDrained(world, e)) survivors.push(e);
+  }
+  for (const e of survivors) world.remove(e, FatalBlow);
+}
 
 /** Ascending ids of every entity whose Health pool is at or below 0. */
 function drainedPools(world: World): Entity[] {

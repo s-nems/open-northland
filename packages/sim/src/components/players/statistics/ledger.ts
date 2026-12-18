@@ -28,8 +28,6 @@ export interface PlayerLedger extends PlayerTally {
   settlersTrained: Map<number, number>;
   /** Buildings raised from a site; an upgrade is no new building. */
   buildingsFinished: number;
-  /** Standing buildings razed by damage; an owner's demolition is no loss. */
-  buildingsLost: number;
   /** Units a workshop, farm, self-filling house or gatherer brought into the economy. */
   goodsProduced: Map<number, number>;
   /** Units that left the economy: eaten, spent on a recipe, a building, a drill or a tribute, burnt in
@@ -43,10 +41,12 @@ export interface PlayerLedger extends PlayerTally {
 }
 
 /** A counter of {@link PlayerLedger} that one event raises by one. */
-export type LedgerCount = 'settlersBorn' | 'buildingsFinished' | 'buildingsLost';
+export type LedgerCount = 'settlersBorn' | 'buildingsFinished';
 
-/** A per-good flow of {@link PlayerLedger}. */
-export type GoodsFlow = 'goodsProduced' | 'goodsConsumed' | 'goodsTradedIn' | 'goodsTradedOut';
+/** The per-good flows of {@link PlayerLedger}. */
+export const GOODS_FLOWS = ['goodsProduced', 'goodsConsumed', 'goodsTradedIn', 'goodsTradedOut'] as const;
+
+export type GoodsFlow = (typeof GOODS_FLOWS)[number];
 
 /** A read-only view of one player's ledger. */
 export type PlayerLedgerView = DeepReadonly<PlayerLedger>;
@@ -66,7 +66,6 @@ function emptyLedger(): PlayerLedger {
     settlersBorn: 0,
     settlersTrained: new Map(),
     buildingsFinished: 0,
-    buildingsLost: 0,
     goodsProduced: new Map(),
     goodsConsumed: new Map(),
     goodsTradedIn: new Map(),
@@ -102,7 +101,6 @@ export function playerLedgerCopy(world: World, player: number): PlayerLedger {
     settlersBorn: ledger.settlersBorn,
     settlersTrained: new Map(ledger.settlersTrained),
     buildingsFinished: ledger.buildingsFinished,
-    buildingsLost: ledger.buildingsLost,
     goodsProduced: new Map(ledger.goodsProduced),
     goodsConsumed: new Map(ledger.goodsConsumed),
     goodsTradedIn: new Map(ledger.goodsTradedIn),
@@ -156,7 +154,7 @@ export function recordGoods(
 }
 
 /** Units one equipment slot holds. */
-const GEAR_SLOT_UNITS = 1;
+export const GEAR_SLOT_UNITS = 1;
 
 /** Count the unit in one of `player`'s equipment slots consumed: it wore out or was discarded part-used. */
 export function recordGearDiscarded(world: World, player: number | undefined, goodType: number): void {

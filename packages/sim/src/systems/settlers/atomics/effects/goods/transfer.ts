@@ -1,7 +1,9 @@
 import {
   Carrying,
   DeliveryFlag,
+  ownerOf,
   PickupClaim,
+  recordGoods,
   Stockpile,
   setStockAmount,
 } from '../../../../../components/index.js';
@@ -83,8 +85,8 @@ export function pileupIntoStore(world: World, ctx: SystemContext, settler: Entit
   if (moved <= 0) return 0;
 
   let deposited = moved;
-  // A stocked home with crockery adds a unit to each food delivery before it reaches the larder.
-  // Crockery spends one durability use per delivery batch, as in the original.
+  // A stocked home with crockery adds a unit to each food delivery before it reaches the larder, made
+  // by the home. Crockery spends one durability use per delivery batch, as in the original.
   const cooking = actionHomeQualityFor(ctx, 'cooking');
   if (
     moved > 0 &&
@@ -93,7 +95,9 @@ export function pileupIntoStore(world: World, ctx: SystemContext, settler: Entit
     spendHomeQuality(world, store, 'cooking', cooking.useCost)
   )
     deposited += CROCKERY_BONUS_UNITS;
-  setStockAmount(world, store, slot.goodType, Math.min(slot.capacity, have + deposited));
+  const banked = Math.min(slot.capacity, have + deposited);
+  setStockAmount(world, store, slot.goodType, banked);
+  recordGoods(world, ownerOf(world, store), 'goodsProduced', slot.goodType, banked - have - moved);
   shrinkCarry(world, settler, load, moved);
   return moved;
 }

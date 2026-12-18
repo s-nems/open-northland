@@ -28,6 +28,7 @@ import {
   diplomacyStance,
   type FogMode,
   fogMode,
+  GOODS_FLOWS,
   goodsTradedWith,
   type MatchOutcome,
   type MatchRank,
@@ -172,6 +173,7 @@ import {
   type EquipSelectionPick,
   equipPickList,
   equipPicksForSelection,
+  foldDishes,
 } from './systems/readviews/index.js';
 import { type WorkStatus, workStatus } from './systems/readviews/work-status.js';
 import { syncRoadLane } from './systems/roads/index.js';
@@ -876,9 +878,12 @@ export class Simulation {
     return goodsTradedWith(this.world, player, partner);
   }
 
-  /** `player`'s cumulative statistics as a detached copy. */
+  /** `player`'s cumulative statistics as a detached copy, a dish's goods counted as its edible form as
+   *  the history counts them. */
   playerLedger(player: number): PlayerLedger {
-    return playerLedgerCopy(this.world, player);
+    const ledger = playerLedgerCopy(this.world, player);
+    for (const flow of GOODS_FLOWS) ledger[flow] = foldDishes(this.content, ledger[flow]);
+    return ledger;
   }
 
   /** `player`'s sampled history between two ticks, inclusive. */

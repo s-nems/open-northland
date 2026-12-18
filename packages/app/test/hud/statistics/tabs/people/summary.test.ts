@@ -14,6 +14,7 @@ function history(ticks: readonly number[], born: readonly number[]): PlayerHisto
     ticks,
     totals,
     stock: new Map(),
+    worn: new Map(),
     produced: new Map(),
     consumed: new Map(),
     buildingTypes: new Map(),

@@ -3,8 +3,10 @@ import {
   Building,
   type BuildingTypeCount,
   Equipment,
+  type EquipmentData,
   enemyBuildingsRazedByType,
   enemySoldiersKilledByKit,
+  GEAR_SLOT_UNITS,
   type HistoryTotal,
   type PlayerSample,
   playerCombatLedger,
@@ -22,7 +24,7 @@ import type { SystemContext } from '../context.js';
 import { homeFamilyCapacity } from '../family/home-quality.js';
 import { builtHomeType, familyCountOf } from '../family/households.js';
 import { personalFightPoints } from '../progression/index.js';
-import { hasNoTrade, isFighter } from '../readviews/index.js';
+import { edibleGoodFormOf, foldDishes, hasNoTrade, isFighter } from '../readviews/index.js';
 import { assignedWorkers } from '../stores/assigned-workers.js';
 import { seatStockOf, workerPostsOf } from '../stores/index.js';
 
@@ -33,14 +35,31 @@ function postsOfType(ctx: SystemContext, buildingType: number): number {
   return posts;
 }
 
+function addWornSlot(worn: Map<number, number>, slot: { readonly goodType: number } | null): void {
+  if (slot !== null) worn.set(slot.goodType, (worn.get(slot.goodType) ?? 0) + GEAR_SLOT_UNITS);
+}
+
+/** Add the goods `equipment`'s slots hold to `worn`, one unit a slot. */
+function addWorn(worn: Map<number, number>, equipment: Readonly<EquipmentData> | undefined): void {
+  if (equipment === undefined) return;
+  addWornSlot(worn, equipment.boots);
+  addWornSlot(worn, equipment.tool);
+  addWornSlot(worn, equipment.weapon);
+  addWornSlot(worn, equipment.armor);
+  for (const slot of equipment.misc) addWornSlot(worn, slot);
+}
+
 function countPeople(
   world: World,
   ctx: SystemContext,
   player: number,
   totals: Record<HistoryTotal, number>,
+  worn: Map<number, number>,
 ): Map<number, SoldierKitCount> {
   const kits = new Map<number, SoldierKitCount>();
   for (const e of ownedSettlers(world, player)) {
+    const equipment = world.tryGet(e, Equipment);
+    addWorn(worn, equipment);
     if (world.has(e, Residence)) totals.housedPeople++;
     if (world.has(e, Age)) {
       totals.children++;
@@ -52,8 +71,7 @@ function countPeople(
       continue;
     }
     totals.soldiers++;
-    const worn = world.tryGet(e, Equipment);
-    const key = soldierKitKey(worn?.weapon?.goodType, worn?.armor?.goodType);
+    const key = soldierKitKey(equipment?.weapon?.goodType, equipment?.armor?.goodType);
     let kit = kits.get(key);
     if (kit === undefined) {
       kit = { soldiers: 0, experience: 0 };
@@ -107,8 +125,10 @@ function countBuildings(
 }
 
 /**
- * What `player` holds now, with `technologies` discovered. Costs one pass over the seat's people and one
- * over its buildings through the owner rosters, and one stock read per good of the content.
+ * What `player` holds now, with `technologies` discovered. A dish counts as its edible form, the good it
+ * is stocked and eaten as, so a food's produced, consumed and held meet on one good. Costs one pass over
+ * the seat's people and one over its buildings through the owner rosters, and one stock read per good of
+ * the content.
  */
 export function playerSample(
   world: World,
@@ -117,13 +137,16 @@ export function playerSample(
   technologies: number,
 ): PlayerSample {
   const totals = zeroHistoryTotals();
-  const soldierKits = countPeople(world, ctx, player, totals);
+  const worn = new Map<number, number>();
+  const soldierKits = countPeople(world, ctx, player, totals, worn);
   const buildingTypes = countBuildings(world, ctx, player, totals);
   const held = seatStockOf(world, player);
   const stock = new Map<number, number>();
   for (const { typeId } of ctx.content.goods) {
     const units = held.units(typeId);
-    if (units > 0) stock.set(typeId, units);
+    if (units <= 0) continue;
+    const form = edibleGoodFormOf(ctx.content, typeId);
+    stock.set(form, (stock.get(form) ?? 0) + units);
   }
   const ledger = playerLedger(world, player);
   const war = playerCombatLedger(world, player);
@@ -135,15 +158,16 @@ export function playerSample(
   totals.soldiersDied = ledger.soldiersDied;
   totals.humansKilled = ledger.humansKilled;
   totals.buildingsFinished = ledger.buildingsFinished;
-  totals.buildingsLost = ledger.buildingsLost;
+  for (const lost of war.buildingsLost.values()) totals.buildingsLost += lost;
   for (const killed of soldiersKilled.values()) totals.enemySoldiersKilled += killed;
   for (const razed of buildingsRazed.values()) totals.enemyBuildingsRazed += razed;
   for (const trained of ledger.settlersTrained.values()) totals.settlersTrained += trained;
   return {
     totals,
     stock,
-    produced: ledger.goodsProduced,
-    consumed: ledger.goodsConsumed,
+    worn,
+    produced: foldDishes(ctx.content, ledger.goodsProduced),
+    consumed: foldDishes(ctx.content, ledger.goodsConsumed),
     soldiersKilled,
     buildingsRazed,
     buildingTypes,

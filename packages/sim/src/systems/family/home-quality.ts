@@ -12,6 +12,7 @@ import {
   HouseholdGoodPolicy,
   Lodgings,
   ownerOf,
+  recordGoods,
   Settler,
 } from '../../components/index.js';
 import { contentIndex } from '../../core/content-index.js';
@@ -197,7 +198,8 @@ export function homeQualityRoom(
     : Math.ceil(free / use.deliveryValue);
 }
 
-/** Deposit one carried household good into a residence's durable quality pool. */
+/** Deposit one carried household good into a residence's durable quality pool, where it leaves the
+ *  economy as a consumed good. */
 export function depositHomeQuality(
   world: World,
   ctx: SystemContext,
@@ -228,6 +230,7 @@ export function depositHomeQuality(
   } else {
     quality[use.effect] = Math.min(capacity, quality[use.effect] + moved * use.deliveryValue);
   }
+  recordGoods(world, ownerOf(world, home), 'goodsConsumed', goodType, moved);
   return moved;
 }
 

@@ -13,7 +13,6 @@ import {
   PathFollow,
   PathRequest,
   Position,
-  playerLedger,
   Stance,
   Stockpile,
   UnderConstruction,
@@ -289,7 +288,6 @@ describe('warriors attack enemy buildings', () => {
     expect(sim.world.isAlive(home)).toBe(false); // battered down to 0 HP and reaped
     expect(razed).toContain(home); // announced as a razed BUILDING…
     expect(died).not.toContain(home); // …never as a fallen settler
-    expect(playerLedger(sim.world, P2).buildingsLost).toBe(1);
     expect(playerCombat(sim.world, P2).buildingsLost).toEqual(new Map([[HOME, 1]]));
     expect(playerCombat(sim.world, P1).enemyBuildingsRazed).toEqual(new Map([[HOME, 1]])); // credited to the razer
   });
@@ -311,7 +309,7 @@ describe('warriors attack enemy buildings', () => {
     // gained and never re-set the pool - a ramp that owns the pool outright outlives any warband.
     expect(sim.world.isAlive(site)).toBe(false);
     expect(razed?.built).toBe(0); // razed at built 0 - the cue render collapses as scaffolding
-    expect(playerLedger(sim.world, P2).buildingsLost).toBe(0); // a site that never stood is no loss
+    expect(playerCombat(sim.world, P2).buildingsLost.size).toBe(0); // a site that never stood is no loss
   });
 
   it('razes a fresh site by arrow too - a shot and a swing reach the same rubble', () => {

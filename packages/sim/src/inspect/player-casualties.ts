@@ -38,7 +38,7 @@ export function playerDeathLog(world: World, player: number, fromTick = 0): Deat
   return entries;
 }
 
-/** Another owner's soldiers killed holding one kit, a slot's good undefined while empty. */
+/** An enemy player's soldiers killed holding one kit, a slot's good undefined while empty. */
 export interface KilledKit {
   readonly weaponGood: number | undefined;
   readonly armorGood: number | undefined;
@@ -48,9 +48,10 @@ export interface KilledKit {
 /** One player's war with the sums a score reads, detached from the live ledger. */
 export interface PlayerCombatSummary extends PlayerCombatView {
   readonly player: number;
-  /** Another owner's soldiers killed by kit, every owner summed; heroes, monsters and civilians apart. */
+  /** An enemy player's soldiers killed by kit, every player summed; the unowned's, heroes, monsters and
+   *  civilians apart. */
   readonly enemySoldiersKilled: readonly KilledKit[];
-  /** Building type -> another owner's standing buildings razed, every owner summed. */
+  /** Building type -> an enemy player's standing buildings razed, every player summed. */
   readonly enemyBuildingsRazed: ReadonlyMap<number, number>;
 }
 
@@ -69,6 +70,7 @@ export function playerCombat(world: World, player: number): PlayerCombatSummary 
   return {
     player,
     kills: new Map([...war.kills].map(([owner, people]) => [owner, copyPeople(people)])),
+    friendlyKills: new Map([...war.friendlyKills].map(([owner, people]) => [owner, copyPeople(people)])),
     losses: copyPeople(war.losses),
     lossesByKiller: new Map(war.lossesByKiller),
     buildingsRazed: new Map([...war.buildingsRazed].map(([owner, types]) => [owner, new Map(types)])),

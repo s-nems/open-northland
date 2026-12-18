@@ -61,6 +61,7 @@ function sample(minute: number): PlayerSample {
   return {
     totals,
     stock: new Map(),
+    worn: new Map(),
     produced: new Map([[RAW_GOOD, PRODUCED_PER_MINUTE * minute]]),
     consumed: new Map(),
     soldiersKilled: new Map([[unarmed, 1]]),
