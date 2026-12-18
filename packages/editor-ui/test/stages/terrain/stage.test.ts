@@ -1242,7 +1242,7 @@ describe('the Terrain stage', () => {
     expect(stepName()).toBe('wklejenie fragmentu (3 x 3)');
     expect(terrain.lanes.materials[4 * WIDTH + 4]).toBe(water);
 
-    shelfButton('Usuń')?.click();
+    document.querySelector<HTMLButtonElement>('.editor-fragment__tool[aria-label="Usuń"]')?.click();
     await vi.waitFor(() => expect(seen.said).toEqual(['Usunięto fragment „Staw”.']));
     expect((await fragments.list()).entries).toEqual([]);
     expect(seen.offered.map(({ label }) => label)).toEqual(['Cofnij']);

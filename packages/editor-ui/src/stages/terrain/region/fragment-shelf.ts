@@ -7,6 +7,7 @@ import { formatMessage } from '@open-northland/i18n';
 import type { MapContentNames, ScriptDocument } from '@open-northland/map-format';
 import { safeFileStem } from '@open-northland/map-import/file-name';
 import { FRAGMENT_FILE_EXTENSION, MAX_MAP_ZIP_BYTES } from '@open-northland/map-import/map-zip';
+import { GLYPH } from '@open-northland/ui/icons';
 import { button, element, setDisabled, setTip, write } from '@open-northland/ui/parts/dom';
 import { noteLine } from '../../../controls/note.js';
 import type { ToastActions } from '../../../controls/toast.js';
@@ -143,13 +144,14 @@ export function createFragmentShelf(deps: FragmentShelfDeps): FragmentShelf {
     setTip(take, words.takeTip);
     take.addEventListener('click', () => void paste(entry));
     const tools = element('div', 'editor-fragment__tools');
-    for (const [text, run] of [
-      [words.rename, () => rename(entry)],
-      [words.toFile, () => void writeFile(entry.id, entry.name)],
-      [words.remove, () => void remove(entry)],
+    for (const [glyph, text, run, kind] of [
+      [GLYPH.pen, words.rename, () => rename(entry), ''],
+      [GLYPH.download, words.toFile, () => void writeFile(entry.id, entry.name), ''],
+      [GLYPH.bin, words.remove, () => void remove(entry), ' editor-fragment__tool--remove'],
     ] as const) {
-      const control = button('on-button editor-fragment__tool');
-      write(control, text);
+      const control = button(`editor-fragment__tool${kind}`, glyph);
+      control.setAttribute('aria-label', text);
+      setTip(control, text);
       control.addEventListener('click', run);
       tools.append(control);
     }
@@ -177,8 +179,9 @@ export function createFragmentShelf(deps: FragmentShelfDeps): FragmentShelf {
   const unreadCard = (id: string): HTMLElement => {
     const card = element('div', 'editor-fragment');
     const name = noteLine(words.unreadName);
-    const toFileButton = button('on-button editor-fragment__tool');
-    write(toFileButton, words.toFile);
+    const toFileButton = button('editor-fragment__tool', GLYPH.download);
+    toFileButton.setAttribute('aria-label', words.toFile);
+    setTip(toFileButton, words.toFile);
     toFileButton.addEventListener('click', () => void writeFile(id, words.unnamed));
     card.append(name, toFileButton);
     return card;

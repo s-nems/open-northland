@@ -430,14 +430,16 @@
 }
 .on-hud .editor-fragment {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 6px;
   padding: 4px;
   border: 1px solid var(--on-line, rgba(0, 0, 0, 0.35));
   border-radius: 4px;
   background: rgba(0, 0, 0, 0.12);
 }
 .on-hud .editor-fragment__take {
+  flex: 1;
+  min-width: 0;
   display: grid;
   grid-template-columns: 88px 1fr;
   grid-template-rows: auto auto;
@@ -480,9 +482,29 @@
 }
 .on-hud .editor-fragment__tools {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: 2px;
 }
 .on-hud .editor-fragment__tool {
-  min-height: 28px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+}
+.on-hud .editor-fragment__tool:hover,
+.on-hud .editor-fragment__tool:focus-visible {
+  background: #fff2;
+  color: var(--text-hi);
+}
+.on-hud .editor-fragment__tool .on-glyph {
+  width: 16px;
+  height: 16px;
+}
+/* Remove, the one tool that loses the fragment, stands apart at the end. */
+.on-hud .editor-fragment__tool--remove {
+  margin-left: 4px;
 }
