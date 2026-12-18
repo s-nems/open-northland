@@ -82,7 +82,7 @@ import { createTooltip, TOOLTIP_Z_INDEX } from '@open-northland/ui/parts/tooltip
 import { mountHudDomRoot } from '@open-northland/ui/root';
 import { currentDiagGameSession, setDiagGameSession } from '@open-northland/world/diag/session';
 import { assistantShortagesOf } from '@open-northland/world/game/assistant-shortages';
-import { settlerName } from '@open-northland/world/game/character-names/index';
+import { recordedName, settlerName } from '@open-northland/world/game/character-names/index';
 import {
   installPetNames,
   type PetNames,
@@ -975,6 +975,11 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         seatName,
         seatColour: (player) => minimapPlayerColour(teamSwatch(deps.playerColourOf?.(player) ?? player)),
         peaceEnd: (seat) => seatPeaceEndTickOf(host.snapshot(), seat),
+        centreOn: (at) => {
+          const point = projectNode(deps.elevation, at.hx, at.hy);
+          jumpToWorld(point.x, point.y);
+        },
+        deadName: (entry) => recordedName({ jobs: host.content.jobs, mapText }, entry),
       },
       diplomacy: {
         rows: diplomacyRows,

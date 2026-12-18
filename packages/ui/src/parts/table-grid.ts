@@ -45,6 +45,11 @@ export interface TableGridSpec<R, K extends string | number> {
   readonly inactive?: (row: R) => boolean;
   /** Rows kept under a rule below the rest whatever the sort, such as a trade no workplace employs. */
   readonly below?: (row: R) => boolean;
+  /** A class the row takes besides its own, such as a log's group of rows. */
+  readonly rowClass?: (row: R) => string | null;
+  /** Sort the rows afresh on every update instead of freezing their order: a log whose rows never
+   *  change, where a frozen order would only send each new row to the end. */
+  readonly sortsLive?: boolean;
   /** A row was pressed or Enter was pressed on it. */
   readonly onActivate?: (row: R, event: MouseEvent | KeyboardEvent) => void;
   /** The sort changed by a head press, for the owner to remember. */
@@ -77,6 +82,8 @@ interface RowView<R> {
   readonly element: HTMLElement;
   readonly cells: readonly HTMLElement[];
   row: R;
+  /** The class {@link TableGridSpec.rowClass} gave the row last. */
+  extra: string | null;
 }
 
 export function createTableGrid<R, K extends string | number>(spec: TableGridSpec<R, K>): TableGrid<R, K> {
@@ -163,7 +170,7 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
       node.append(cell);
       return cell;
     });
-    const view: RowView<R> = { element: node, cells, row };
+    const view: RowView<R> = { element: node, cells, row, extra: null };
     hideCollapsed(view);
     onPress(node, (event) => {
       const at = order?.indexOf(spec.keyOf(view.row)) ?? -1;
@@ -184,6 +191,12 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
         if (column.truncate === true) setTip(cell, value);
       }
       column.render?.(row, cell);
+    }
+    const extra = spec.rowClass?.(row) ?? null;
+    if (extra !== view.extra) {
+      if (view.extra !== null) view.element.classList.remove(view.extra);
+      if (extra !== null) view.element.classList.add(extra);
+      view.extra = extra;
     }
     setClass(view.element, 'on-grid__row--inactive', spec.inactive?.(row) === true);
     setClass(view.element, 'on-grid__row--ruled', key === ruled);
@@ -235,7 +248,7 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
     const column = spec.columns.find((c) => c.id === sort.column);
     const sorted = sortedKeys(rows, spec.keyOf, column?.compare, sort.descending, sinks);
     const activeKey = order?.[active];
-    order = frozenOrder(order, sorted, (key) => {
+    order = frozenOrder(spec.sortsLive === true ? null : order, sorted, (key) => {
       const row = byKey.get(key);
       return row !== undefined && sinks(row);
     });

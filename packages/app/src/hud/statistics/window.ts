@@ -2,6 +2,7 @@ import type { UiCue } from '@open-northland/audio';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { diag } from '@open-northland/platform/log';
 import type { HudModel } from '@open-northland/render';
+import type { DeathLogEntry, HalfCellNode } from '@open-northland/sim';
 import { element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { selectTextTab, type TextTab, textTab, textTabStrip } from '@open-northland/ui/parts/text-tabs';
 import { attachTipLayer, type TipChip } from '@open-northland/ui/parts/tip-layer';
@@ -31,7 +32,7 @@ import {
   type StatisticsTabId,
   type StatisticsUpdate,
 } from './tab.js';
-import { createDeadTab } from './tabs/dead.js';
+import { createDeadTab } from './tabs/dead/tab.js';
 import { createEconomyTab } from './tabs/economy/tab.js';
 import { createMilitaryTab } from './tabs/military/tab.js';
 import { createPeopleTab } from './tabs/people/tab.js';
@@ -76,6 +77,10 @@ export interface StatisticsSeam {
   readonly seatColour: (player: number) => number;
   /** The tick `seat`'s lobby peace ended or ends at; null for a seat outside one. */
   readonly peaceEnd: (seat: number) => number | null;
+  /** Centre the camera on a half-cell node. */
+  readonly centreOn: (at: HalfCellNode) => void;
+  /** A dead person's name off his record. */
+  readonly deadName: (entry: DeathLogEntry) => string;
 }
 
 export interface StatisticsWindowDeps {
@@ -235,6 +240,11 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
       const seat = shownSeat();
       return seat === null ? null : seam.peaceEnd(seat);
     },
+    centreOn: (at: HalfCellNode) => {
+      window.close();
+      seam.centreOn(at);
+    },
+    deadName: seam.deadName,
     cue: deps.cue,
   };
   const build = (id: StatisticsTabId): StatisticsTab => (deps.tabs?.[id] ?? TAB_FACTORIES[id])(tabDeps);

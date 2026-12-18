@@ -69,6 +69,8 @@ function mount(tabs?: Parameters<typeof createStatisticsWindow>[0]['tabs']): Mou
     seatName: (player) => `Seat ${player}`,
     seatColour: () => 0,
     peaceEnd: () => null,
+    centreOn: () => undefined,
+    deadName: (entry) => `#${entry.settler}`,
   };
   const plane = document.createElement('div');
   document.body.append(plane);

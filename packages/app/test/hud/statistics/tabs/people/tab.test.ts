@@ -64,6 +64,8 @@ function mount(people: readonly SeatPerson[]): StatisticsTab {
     select: (ids, show) => selections.push([ids, show]),
     seats: { name: (player) => `Seat ${player}`, colour: () => 0 },
     peaceEnd: () => null,
+    centreOn: () => undefined,
+    deadName: (entry) => `#${entry.settler}`,
     cue: () => undefined,
   });
   document.body.append(made.element);

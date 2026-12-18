@@ -61,6 +61,7 @@ export interface SeatStatistics {
   readonly ledger: PlayerLedger;
   readonly history: PlayerHistoryView;
   readonly score: readonly ScoreSample[];
+  /** Every death the log keeps, whatever the range: a post a death vacated stays vacant past it. */
   readonly deaths: readonly DeathLogEntry[];
   readonly combat: PlayerCombatSummary;
 }
@@ -80,7 +81,7 @@ export async function readSeatStatistics(
     host.playerLedger(seat),
     host.playerHistory(seat, fromTick),
     host.playerScore(seat, fromTick),
-    host.playerDeathLog(seat, fromTick),
+    host.playerDeathLog(seat, 0),
     host.playerCombat(seat),
   ]);
   return { seat, fromTick, ledger, history, score, deaths, combat };

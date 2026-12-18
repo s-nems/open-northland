@@ -54,17 +54,36 @@ export function settlerName(ctx: NameContext, ent: SnapshotEntity): string {
   // A scripted name is the map author's, which a name the player gave does not outrank.
   const mapName = stringId === undefined ? undefined : nonblank(ctx.mapText?.(stringId));
   if (mapName !== undefined) return mapName;
-  const settler = namedSettlerOf(ent);
+  return personalName(namedSettlerOf(ent), heroJobOf(ctx, ent)?.id);
+}
+
+/** What a person is called before and after the player names him: the hero's own name, the locale's
+ *  translation of the raw name, or that raw name, the player's own name leading it. */
+function personalName(settler: NamedSettler, heroJobId: string | undefined): string {
   const raw = nonblank(settler.raw);
-  const heroJob = heroJobOf(ctx, ent);
   const heroes: Readonly<Record<string, string | undefined>> = messages().heroNames;
-  const hero = heroJob === undefined ? undefined : heroes[heroJob.id];
-  // What the settler is called before the player names it: the hero's own name, the locale's
-  // translation of the raw name, or that raw name.
+  const hero = heroJobId === undefined ? undefined : heroes[heroJobId];
   const known = hero ?? (raw === undefined ? undefined : localizedName(settler.pool, raw)) ?? raw;
   const given = petNames().get(settler);
   // The player's own name leads and the generated one rides beside it, so players who talk about a
   // settler still share a name for it.
   if (given !== undefined) return known === undefined ? given : `${given} (${known})`;
-  return known ?? `${messages().userMessages.unnamed.person} #${ent.id}`;
+  return known ?? `${messages().userMessages.unnamed.person} #${settler.entity}`;
+}
+
+/** The fields of a dead person's record that name him. */
+export interface RecordedPerson {
+  readonly settler: number;
+  readonly name?: { readonly pool: string; readonly name: string } | undefined;
+  readonly jobType: number | null;
+}
+
+/** A dead person's name off his death record, as {@link settlerName} named him alive. A record keeps no
+ *  scripted name, so a map character reads under his generated one; a hero is told by his job. */
+export function recordedName(ctx: NameContext, person: RecordedPerson): string {
+  const hero = ctx.jobs.find((job) => job.typeId === person.jobType && job.plays?.hero !== undefined);
+  return personalName(
+    { entity: person.settler, pool: person.name?.pool ?? '', raw: person.name?.name ?? '' },
+    hero?.id,
+  );
 }

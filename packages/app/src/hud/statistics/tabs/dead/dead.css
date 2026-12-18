@@ -1,0 +1,82 @@
+/* The dead section (tab.ts): the posts the dead left free, the births and deaths chart, and the log of
+   the dead, whose table takes the rest of the tab and scrolls on its own. A very short window scrolls
+   the tab instead. */
+.on-hud .on-stats-dead {
+  overflow-y: auto;
+}
+.on-hud .on-stats-dead > [hidden] {
+  display: none;
+}
+.on-hud .on-stats-dead .on-stats-empty {
+  padding: 4px;
+}
+/* Three rows of free posts show at once; more scroll inside the table. */
+.on-hud .on-stats-dead__vacated {
+  flex-shrink: 0;
+  max-height: calc(var(--table-row) * 4);
+}
+.on-hud .on-stats-dead__log {
+  flex: 1 1 auto;
+  min-height: calc(var(--table-row) * 4);
+}
+
+/* A cause: its glyph, its word cut to the cell, and the swatch of the seat that dealt it. */
+.on-hud .on-stats-cause__glyph {
+  display: inline-flex;
+  flex-shrink: 0;
+  line-height: 0;
+}
+.on-hud .on-stats-cause__glyph .on-glyph {
+  width: 14px;
+  height: 14px;
+}
+.on-hud .on-stats-cause__word {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.on-hud .on-stats-cause__seat {
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  border: 1px solid color-mix(in srgb, var(--ink) 55%, transparent);
+  border-radius: 2px;
+  background: var(--seat);
+}
+.on-hud .on-stats-cause__seat[hidden] {
+  display: none;
+}
+.on-hud .on-stats-dead__go {
+  width: 20px;
+  height: 20px;
+}
+.on-hud .on-stats-dead__go[hidden] {
+  display: none;
+}
+
+/* A group of one minute's deaths: bold, its round button turning while it is open; its members set in
+   under it. */
+.on-hud .on-stats-dead__group,
+.on-hud .on-stats-dead__group-open {
+  font-weight: 700;
+}
+.on-hud .on-stats-dead__group-open .on-stats-dead__go {
+  transform: rotate(180deg);
+}
+.on-hud .on-stats-dead__member {
+  background: color-mix(in srgb, var(--parchment) 35%, transparent);
+}
+.on-hud .on-stats-dead__member > .on-grid__td:nth-child(2) {
+  padding-left: 14px;
+}
+/* The closing note spreads its words, set in its second cell, over the whole row. */
+.on-hud .on-stats-dead__note {
+  cursor: default;
+  font-style: italic;
+}
+.on-hud .on-stats-dead__note > .on-grid__td:not(:nth-child(2)) {
+  display: none;
+}
+.on-hud .on-stats-dead__note > .on-grid__td:nth-child(2) {
+  grid-column: 1 / -1;
+}

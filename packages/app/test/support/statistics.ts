@@ -98,6 +98,8 @@ export function tabDeps(content: ContentSet, parts: Partial<StatisticsTabDeps> =
     select: () => undefined,
     seats: { name: (player) => `Seat ${player}`, colour: () => 0 },
     peaceEnd: () => null,
+    centreOn: () => undefined,
+    deadName: (entry) => `#${entry.settler}`,
     cue: () => undefined,
     ...parts,
   };

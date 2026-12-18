@@ -1,6 +1,6 @@
 import type { UiCue } from '@open-northland/audio';
 import type { ContentSet } from '@open-northland/data';
-import { TICKS_PER_SECOND } from '@open-northland/sim';
+import { type DeathLogEntry, type HalfCellNode, TICKS_PER_SECOND } from '@open-northland/sim';
 import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
 import type { BuildingStaffing, LiveBuilding } from './buildings.js';
 import type { SeatStatistics, StatisticsRange } from './reads.js';
@@ -61,6 +61,10 @@ export interface StatisticsTabDeps {
   };
   /** The tick the shown seat's lobby peace ended or ends at; null without one. */
   readonly peaceEnd: () => number | null;
+  /** Close the window and centre the camera on a half-cell node, such as a place of death. */
+  readonly centreOn: (at: HalfCellNode) => void;
+  /** A dead person's name off his record. */
+  readonly deadName: (entry: DeathLogEntry) => string;
   readonly cue: (cue: UiCue) => void;
 }
 

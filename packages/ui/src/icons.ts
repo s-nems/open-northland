@@ -105,6 +105,8 @@ export const GLYPH = {
   /* The vehicle panel's orders: halt, an anchor to moor, a ship to board or leave, a burning house, a
      crosshair on a spot, and a person with a plus to seat one. */
   stop: '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M7 7h10v10H7z"/></svg>',
+  /* An empty bowl: a death of hunger. */
+  bowl: '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M3 10h18a9 7.5 0 0 1-18 0ZM9 21h6M12 17.5V21"/></svg>',
   anchor:
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M12 4v16M8 7h8M5 13a7 7 0 0 0 14 0M5 13l-1.5 1.5M19 13l1.5 1.5"/></svg>',
   boardShip:
