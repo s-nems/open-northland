@@ -181,7 +181,8 @@
     {"id":"r235","label":"unfixCamera","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"unfixCamera","seat":0},{"kind":"unfixCamera","seat":"every"}]},
     {"id":"r244","label":"sendAnimals","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"sendAnimals","animals":"ga4","area":"a1"},{"kind":"sendAnimals","animals":"untaggedAnimals","area":"a1"}]},
     {"id":"r236","label":"killPeople","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"killPeople","people":"gp1","area":"a1"},{"kind":"killPeople","people":"untaggedPeople","area":"wholeMap"}]},
-    {"id":"r245","label":"dressPeople","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"dressPeople","people":"gp1","palettes":["ghost"]},{"kind":"dressPeople","people":"untaggedPeople","palettes":[]}]}
+    {"id":"r245","label":"dressPeople","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"dressPeople","people":"gp1","palettes":["ghost"]},{"kind":"dressPeople","people":"untaggedPeople","palettes":[]}]},
+    {"id":"r246","label":"limitSight","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"limitSight","seat":0,"range":2},{"kind":"limitSight","seat":"every","range":"normal"}]}
   ],
   "unfilled": {
     "conditions": [
@@ -380,7 +381,8 @@
       {"kind":"unlockButton","button":null,"seat":null},
       {"kind":"fixCamera","seat":null,"point":null,"seconds":null},
       {"kind":"unfixCamera","seat":null},
-      {"kind":"sendAnimals","animals":null,"area":null}
+      {"kind":"sendAnimals","animals":null,"area":null},
+      {"kind":"limitSight","seat":null,"range":null}
     ]
   }
 }

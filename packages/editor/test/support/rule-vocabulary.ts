@@ -230,6 +230,12 @@ export function testVocabulary(): RuleVocabulary {
       minutesSeconds: '{minutes} min {seconds} s',
       limit: 'up to {count}',
       all: 'all',
+      sightRange: {
+        one: 'at most {count} hex',
+        few: 'at most {count} hexes (few)',
+        many: 'at most {count} hexes',
+      },
+      normalSight: 'normal',
       rule: '#{number}',
       namedRule: '#{number} {name}',
       numbered: 'no. {number}',

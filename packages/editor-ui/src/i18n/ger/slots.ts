@@ -41,6 +41,7 @@ export const slots = {
   gameSounds: 'Geräusche des Spiels',
   pieces: 'Musik des Spiels',
   all: 'alle',
+  normalSight: 'normal: jede Person, jedes Gebäude und jedes Fahrzeug sieht so weit wie sonst',
   newGroup: 'Neue Gruppe',
   newGroups: {
     people: 'Neue Menschengruppe',
@@ -126,6 +127,8 @@ export const slots = {
   durationNote:
     'Wie lange es dauert: Minuten und Sekunden, zum Beispiel 0:30, oder reine Sekunden (30). Es läuft ab der Ausführung der Aktion.',
   rangeNote: 'In Hexfeldern, wie die Regeln und „Position“ zählen. Von 0 bis {max}.',
+  sightNote:
+    'Wie viele Hexfelder jede Person, jedes Gebäude und jedes Fahrzeug des Spielers höchstens sieht. Soldaten und Bogenschützen zu Fuß kämpfen so weit wie vorher; Bogenschützen auf Schiffen und Kriegsmaschinen schießen nur auf das, was der Spieler sieht. Ohne Kriegsnebel bleibt einmal gesehener Boden sichtbar, dann bremst die Zeile nur das Erkunden. Von 0 bis {max}.',
   tintNote:
     'Jede Tönung multipliziert den Boden mit ihrer Farbe. „Ohne Tönung“ nimmt die Tönung weg: Der Boden zeigt wieder seine eigene Farbe.',
   picks: {

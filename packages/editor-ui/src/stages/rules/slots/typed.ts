@@ -88,6 +88,8 @@ export function typedPart(deps: TypedDeps, editing: SlotEditing, pick: SlotPick)
       return spec(pick, { clock: true, hint: slots.durationNote }).element;
     case 'limit':
       return spec(pick).element;
+    case 'sight':
+      return spec(pick, { hint: formatMessage(slots.sightNote, { max: pick.max }) }).element;
     case 'density':
       return spec(pick, { step: pick.step }).element;
     case 'buildingTrait': {

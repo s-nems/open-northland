@@ -776,6 +776,10 @@ export const rules = {
         wholeMap: '为玩家 {seat} 探明整张地图',
       },
       revealAreaFor: '向玩家 {seat} 显示区域 {area}，持续 {seconds}',
+      limitSight: {
+        seat: '将玩家 {seat} 的视野设为{range}',
+        every: '将每位玩家的视野设为{range}',
+      },
       sendAnimals: '把群组 {animals} 的动物赶到区域 {area}，此后它们只在区域内活动',
       endMap: '结束本地图',
       setSignal: {
@@ -1233,6 +1237,8 @@ export const rules = {
       minutesSeconds: '{minutes} 分 {seconds} 秒',
       limit: '至多 {count} ×',
       all: '全部（最多 50 只）',
+      sightRange: plural('至多 {count} 格'),
+      normalSight: '正常',
       rule: '#{number}',
       namedRule: '#{number}{name}',
       numbered: '{number} 号',
@@ -1426,6 +1432,7 @@ export const rules = {
         teleportSeatFromArea: '传送 瞬移',
         revealArea: '揭开 迷雾 探明 视野',
         revealAreaFor: '显示 揭开 迷雾 视野 侦察 暂时',
+        limitSight: '视野 视线 失明 致盲 迷雾 夜晚 看见 范围 限制',
         sendAnimals: '动物 兽群 派遣 牧场 放牧 圈养 范围',
         winMatch: '胜利 赢 结束 游戏',
         loseMatch: '失败 输 战败 结束 游戏',

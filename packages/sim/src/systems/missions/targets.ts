@@ -4,6 +4,7 @@ import {
   Health,
   isValidPlayer,
   isWildlife,
+  MAX_PLAYERS,
   MissionObjectId,
   Owner,
   ownerOf,
@@ -101,6 +102,15 @@ export function missionGroupGone(world: World, kind: MissionKind, id: number): b
 
 export function missionHumans(world: World, id: number): Entity[] {
   return missionMembers(world, 'human', id);
+}
+
+const EVERY_SEAT: readonly number[] = Array.from({ length: MAX_PLAYERS }, (_, seat) => seat);
+
+/** The seats a line of a seat's own reaches by `player`: every seat for {@link NAMED_SEAT_PLAYER}, the
+ *  one seat, or none for a slot outside the table, which the line reports. */
+export function seatsOfLine(player: number): readonly number[] {
+  if (player === NAMED_SEAT_PLAYER) return EVERY_SEAT;
+  return isValidPlayer(player) ? [player] : [];
 }
 
 /** The people a line names by `player`: a seat's off its roster, every seat's for

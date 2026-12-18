@@ -40,6 +40,7 @@ export const slots = {
   gameSounds: 'Sounds of the game',
   pieces: 'Music of the game',
   all: 'all of them',
+  normalSight: 'normal: each person, building and vehicle sees as far as its own',
   newGroup: 'New group',
   /** A new group of a slot that takes several kinds of group, by the kind it makes. */
   newGroups: {
@@ -125,6 +126,8 @@ export const slots = {
   durationNote:
     'How long it lasts: minutes and seconds, for example 0:30, or plain seconds (30). It runs from when the action runs.',
   rangeNote: 'In hexes, as the rules and "Position" count them. From 0 to {max}.',
+  sightNote:
+    'The most hexes each person, building and vehicle of the player sees. Soldiers and archers on foot still fight as far as before; archers on ships and war machines shoot only at what the player sees. Without fog of war, ground once seen stays visible, so there the line only slows exploring. From 0 to {max}.',
   tintNote:
     'Each tint multiplies the ground by its colour. “No tint” takes the tint off: the ground shows its own colour again.',
   picks: {

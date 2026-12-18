@@ -1,4 +1,4 @@
-import { INT32_MAX, parseContentSet } from '@open-northland/data';
+import { INT32_MAX, NAMED_SEAT_PLAYER, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   addTimedReveal,
@@ -7,11 +7,12 @@ import {
   MAX_PLAYERS,
   Position,
   Rider,
+  sightLimitsOf,
   timedRevealsOf,
 } from '../../../../src/components/index.js';
 import { TICKS_PER_SECOND } from '../../../../src/core/loop.js';
 import type { Simulation } from '../../../../src/index.js';
-import type { HalfCellNode } from '../../../../src/nav/halfcell.js';
+import { type HalfCellNode, positionOfNode } from '../../../../src/nav/halfcell.js';
 import {
   type MissionDefinition,
   type MissionGoalOp,
@@ -19,7 +20,7 @@ import {
   SUCCESSFUL_IF,
 } from '../../../../src/systems/missions/index.js';
 import { boardRider, createVehicle } from '../../../../src/systems/vehicles/index.js';
-import { FOG_STATE, VISION_CADENCE_TICKS } from '../../../../src/systems/vision/index.js';
+import { exploreAround, FOG_STATE, VISION_CADENCE_TICKS } from '../../../../src/systems/vision/index.js';
 import { allyVision } from '../../../fixtures/allies.js';
 import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
@@ -298,6 +299,45 @@ describe('ExploreAreaFor', () => {
   it('reports a slot the sim keeps no fog for', () => {
     const sim = revealing([showFor(WILD)], FOG_MODE.CLASSIC);
     expect(failedResultsNow(sim)).toEqual(['ExploreAreaFor']);
+  });
+});
+
+describe('LimitSight', () => {
+  /** Inside the civilian's own eye, and short of the rim the tests read. */
+  const LIMIT = 2;
+  const limit = (player: number, range?: number): MissionResultOp =>
+    range === undefined ? { opcode: 'LimitSight', player } : { opcode: 'LimitSight', player, range };
+  const eyeAtPoint = (s: Simulation) => spawn(s, { player: OWNER, at: POINT });
+
+  it('shrinks the eyes of the seat under fog of war: ground past the limit falls back to explored', () => {
+    const sim = revealing([limit(OWNER, LIMIT)], FOG_MODE.CLASSIC_FOG_OF_WAR, eyeAtPoint);
+    sim.run(VISION_CADENCE_TICKS);
+    expect(cellState(sim, OWNER, POINT)).toBe(FOG_STATE.VISIBLE);
+    expect(cellState(sim, OWNER, PAST_RIM)).toBe(FOG_STATE.EXPLORED);
+    expect(sim.checkInvariants()).toEqual([]);
+  });
+
+  it('limits every seat for player 20, and a line without a range gives a seat its own sight back', () => {
+    const sim = revealing([limit(NAMED_SEAT_PLAYER, LIMIT), limit(OWNER)], FOG_MODE.CLASSIC);
+    const others = Array.from({ length: MAX_PLAYERS }, (_, player) => player).filter((p) => p !== OWNER);
+    expect(sightLimitsOf(sim.world)).toEqual(others.map((player) => ({ player, range: LIMIT })));
+  });
+
+  it('keeps the limits through the save round trip, a look before the next fog refresh included', () => {
+    const sim = revealing([limit(OWNER, LIMIT)], FOG_MODE.CLASSIC_FOG_OF_WAR, eyeAtPoint);
+    sim.run(VISION_CADENCE_TICKS);
+    const restored = roundTrip(sim);
+    const far = positionOfNode(FAR_EAST.hx, FAR_EAST.hy);
+    for (const run of [sim, restored]) exploreAround(run.world, run.fog, OWNER, far, RANGE);
+    expect(restored.hashState()).toBe(sim.hashState());
+    restored.run(VISION_CADENCE_TICKS);
+    expect(sightLimitsOf(restored.world)).toEqual([{ player: OWNER, range: LIMIT }]);
+    expect(cellState(restored, OWNER, PAST_RIM)).toBe(FOG_STATE.EXPLORED);
+  });
+
+  it('reports a slot outside the table', () => {
+    const sim = revealing([limit(BEYOND_SLOTS + 1, LIMIT)], FOG_MODE.CLASSIC);
+    expect(failedResultsNow(sim)).toEqual(['LimitSight']);
   });
 });
 

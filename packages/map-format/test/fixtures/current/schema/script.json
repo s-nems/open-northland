@@ -7691,6 +7691,37 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "limitSight"
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.everySeat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "range": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.sightRange"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "seat", "range"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "showButton"
                           },
                           "button": {
@@ -11028,6 +11059,17 @@
         {
           "type": "string",
           "const": "thisSeat"
+        }
+      ]
+    },
+    "line.sightRange": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Count"
+        },
+        {
+          "type": "string",
+          "const": "normal"
         }
       ]
     },

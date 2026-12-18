@@ -10,10 +10,12 @@ import {
   setDiplomacyLock,
   setDiplomacyStance,
   setSeatLootless,
+  setSightLimit,
 } from '../../../components/index.js';
 import { TICKS_PER_SECOND } from '../../../core/loop.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
+import { seatsOfLine } from '../targets.js';
 import { exploreObjectAreas } from './exploration.js';
 
 /** Set one direction of a pair's stance, through any lock on the pair. */
@@ -117,6 +119,21 @@ export function exploreScriptedAreaFor(
     range: op.range,
     untilTick: pass.ctx.tick + op.seconds * TICKS_PER_SECOND,
   });
+}
+
+/** Limit the sight of every eye of the player, or of every player (20), to the line's range, or give
+ *  it its own sight back without one; the vision system reads the limit at its next refresh. */
+export function limitScriptedSight(
+  pass: MissionPass,
+  mission: number,
+  op: Extract<MissionResultOp, { opcode: 'LimitSight' }>,
+): void {
+  const seats = seatsOfLine(op.player);
+  if (seats.length === 0) {
+    pass.reportFailed(mission, op.opcode);
+    return;
+  }
+  for (const player of seats) setSightLimit(pass.world, player, op.range ?? null);
 }
 
 /** Raise or clear one of the player's AI condition slots. */

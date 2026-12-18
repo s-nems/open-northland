@@ -101,6 +101,7 @@ import {
   declareScriptedVerdict,
   exploreScriptedArea,
   exploreScriptedAreaFor,
+  limitScriptedSight,
   lockScriptedStance,
   setScriptedAiFlag,
   setScriptedLootless,
@@ -470,6 +471,9 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
       return;
     case 'ExploreAreaFor':
       exploreScriptedAreaFor(pass, index, result);
+      return;
+    case 'LimitSight':
+      limitScriptedSight(pass, index, result);
       return;
     case 'SetExternalFlag':
       setScriptedAiFlag(pass, index, result);

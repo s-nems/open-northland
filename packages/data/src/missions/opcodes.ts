@@ -385,6 +385,9 @@ export interface OwnResultArgs {
     readonly range: number;
     readonly seconds: number;
   };
+  /** Shrink the sight of every eye of `player` (people, buildings, vehicles) to at most `range` map
+   *  points; without `range`, give it its own sight back. */
+  readonly LimitSight: { readonly player: number; readonly range?: number };
   /** Play the map's film `film`, by its place among the map's films, for `player`. */
   readonly PlayVideo: { readonly player: number; readonly film: number };
   /** Hold `player`'s view at `point`, which the player cannot move or zoom, for `seconds`, or until
@@ -485,6 +488,7 @@ export const OWN_RESULT_NAMES = [
   'ApplyEffectToHumans',
   'PlayVideo',
   'ExploreAreaFor',
+  'LimitSight',
   'ShowButton',
   'HideButton',
   'LockButton',

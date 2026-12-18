@@ -758,6 +758,11 @@ export const plContent = {
       summary:
         'W klasycznej mgle wojny po 5 sekundach reguła mapy pokazuje ci na 10 sekund obóz rywala daleko na wschodzie. Póki trwa, widać jego żołnierzy; potem obóz zmienia się w szary teren bez nich.',
     },
+    'limited-sight': {
+      title: 'Ograniczony wzrok',
+      summary:
+        'W klasycznej mgle wojny twoi dwaj żołnierze widzą neutralnego strażnika na wschodzie. Po 5 sekundach reguła mapy ogranicza ci wzrok do 2 hexów: jasna zostaje tylko mała plama wokół każdego żołnierza, a strażnik znika w szarym terenie. Po 20 sekundach druga reguła przywraca wzrok i strażnik znów jest widoczny.',
+    },
     'camera-fix': {
       title: 'Zablokowana kamera',
       summary:

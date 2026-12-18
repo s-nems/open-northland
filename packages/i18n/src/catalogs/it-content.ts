@@ -763,6 +763,11 @@ export const itContent = {
       summary:
         "Nella nebbia di guerra classica, dopo 5 secondi una regola della mappa ti mostra per 10 secondi un accampamento rivale lontano a est. Finché dura i suoi soldati sono ben visibili; poi l'accampamento torna terreno grigio senza di loro.",
     },
+    'limited-sight': {
+      title: 'Vista limitata',
+      summary:
+        'Nella nebbia di guerra classica i tuoi due soldati vedono una sentinella neutrale a est. Dopo 5 secondi una regola della mappa limita la tua vista a 2 esagoni: resta illuminata solo una piccola zona attorno a ogni soldato e la sentinella svanisce nel terreno grigio. Dopo 20 secondi una seconda regola ti restituisce la vista e la sentinella torna visibile.',
+    },
     'camera-fix': {
       title: 'Telecamera bloccata',
       summary:

@@ -73,7 +73,8 @@ export function advanceFishingAtomic(
     spendProductionCount(world, fisher, effect.goodType, 1);
     // Original behavior: a catch explores around the swarm it came from.
     const swarmAt = world.tryGet(caughtFrom, Position);
-    if (swarmAt !== undefined) exploreAround(ctx.fog, ownerOf(world, fisher), swarmAt, CATCH_SIGHT_NODES);
+    if (swarmAt !== undefined)
+      exploreAround(world, ctx.fog, ownerOf(world, fisher), swarmAt, CATCH_SIGHT_NODES);
   }
   transition(world, ctx, fisher, atomic, caught ? FISH_CAUGHT_ATOMIC : FISH_FAILED_ATOMIC, {
     ...effect,

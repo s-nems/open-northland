@@ -1,5 +1,5 @@
 import { hexDistanceBetween } from '@open-northland/data';
-import { FOG_MODE, type FogMode, MAX_PLAYERS } from '../../components/index.js';
+import { FOG_MODE, type FogMode, MAX_PLAYERS, type SightLimit } from '../../components/index.js';
 import { intSqrt } from '../../core/fixed.js';
 import { SMALL_INTEGER_SPAN } from '../../core/small-integer.js';
 import type { Entity, World } from '../../ecs/world.js';
@@ -28,6 +28,9 @@ const MASK_BYTE_COUNT = REVEALED_BYTE + 1;
 const FOOTPRINT_RADIUS_SPAN = 1024;
 /** Footprints the stamp memo holds before a pass opening drops them all: a few passes of a crowded map. */
 const FOOTPRINT_MEMO_CAP = 1 << 16;
+
+/** The sight cap of a player whose eyes see as far as each their own: no script limits them. */
+const NO_SIGHT_LIMIT = -1;
 
 /** Every player its own vision group: the dense player → group table before any alliance. */
 function ownGroups(): number[] {
@@ -152,6 +155,11 @@ export class FogState {
    *  only close cells and keep the counts; a writer that can reopen one (a downgrade, a restore, a
    *  regroup, a reset) drops the group's entry instead, and the next memoizing stamp recounts it. */
   private readonly openBlocks = new Map<number, OpenBlocks>();
+  /** player → the most nodes a script lets its eyes see, or {@link NO_SIGHT_LIMIT}: the world's sight
+   *  limits as the last rebuild took them ({@link takeSightLimits}), so a rebuild's eye stamps and the
+   *  eye memo agree. Never saved or hashed: the limits are world state, taken again on the first
+   *  rebuild after a restore, before which no eye stamps. */
+  private readonly sightCaps: number[] = Array.from({ length: MAX_PLAYERS }, () => NO_SIGHT_LIMIT);
 
   constructor(terrain: TerrainGraph, world: World) {
     // The terrain graph is the 2W×2H half-cell lattice; cells quarter it (ceil for odd safety).
@@ -406,6 +414,33 @@ export class FogState {
       }
     }
     return this.stampSight(player, cx, cy, radius);
+  }
+
+  /** Take the world's sight limits, ascending by player, for the rebuild in hand. A changed limit drops
+   *  every eye's memo, whose footprints hold the radius they were stamped with, so the next stamp pass
+   *  visits every eye again. */
+  takeSightLimits(limits: readonly SightLimit[]): void {
+    let next = 0;
+    let changed = false;
+    for (let player = 0; player < MAX_PLAYERS; player++) {
+      const limit = limits[next];
+      let cap = NO_SIGHT_LIMIT;
+      if (limit !== undefined && limit.player === player) {
+        cap = limit.range;
+        next++;
+      }
+      if (this.sightCaps[player] === cap) continue;
+      this.sightCaps[player] = cap;
+      changed = true;
+    }
+    if (changed) this.forgetEyeStamps();
+  }
+
+  /** The nodes of sight an eye of `player` with `radius` of its own stamps: at most its limit as the
+   *  last rebuild took it. */
+  sightOf(player: number, radius: number): number {
+    const cap = this.sightCaps[player] ?? NO_SIGHT_LIMIT;
+    return cap === NO_SIGHT_LIMIT || cap > radius ? radius : cap;
   }
 
   /** Stamp `radius` nodes of sight around cell (cx, cy) into `player`'s group mask with no eye behind it,

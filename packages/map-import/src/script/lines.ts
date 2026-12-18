@@ -29,6 +29,7 @@ import {
   type LineValue,
   MASK_BITS,
   type MaskTable,
+  NORMAL_SIGHT,
   nameOfBit,
   PageId,
   PERSON_TRAITS,
@@ -486,6 +487,11 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
     case 'music':
     case 'mapFilm':
       if (!LINE_VALUES[field.value].safeParse(value).success) throw new Unstorable('valueOutOfRange');
+      return value;
+    case 'sightRange':
+      // A line without a range gives the seat its own sight back.
+      if (value === undefined) return NORMAL_SIGHT;
+      if (!LINE_VALUES.sightRange.safeParse(value).success) throw new Unstorable('valueOutOfRange');
       return value;
     case 'sound': {
       const sound = logicSoundName(numberOf(value));

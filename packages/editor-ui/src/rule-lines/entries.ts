@@ -42,6 +42,7 @@ import {
   followingPlaces,
   idNumber,
   movedPlaces,
+  NORMAL_SIGHT,
   type Place,
   plannedPlaces,
   type ScriptDocument,
@@ -515,6 +516,8 @@ export function slotChoices(
       return groups(source, pick);
     case 'limit':
       return [{ label: slots.all, value: 'all' }];
+    case 'sight':
+      return [{ label: slots.normalSight, value: NORMAL_SIGHT }];
     case 'reading':
       return slot === null ? null : readings(source, slot, pick.field, pick.values);
     case 'rule': {

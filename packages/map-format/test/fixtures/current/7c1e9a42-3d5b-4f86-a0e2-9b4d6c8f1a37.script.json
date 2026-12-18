@@ -6421,6 +6421,28 @@
           ]
         },
         {
+          "id": "r246",
+          "label": "limitSight",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "limitSight",
+              "seat": 0,
+              "range": 2
+            },
+            {
+              "kind": "limitSight",
+              "seat": "every",
+              "range": "normal"
+            }
+          ]
+        },
+        {
           "id": "r166",
           "label": "playSound every sound",
           "require": "all",
@@ -8742,6 +8764,10 @@
               "question": "q1",
               "answer": 2,
               "seat": 0
+            },
+            {
+              "kind": "always",
+              "not": true
             },
             {
               "kind": "always",

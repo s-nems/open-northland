@@ -959,6 +959,10 @@ export const rules = {
         wholeMap: 'odkryj graczowi {seat} całą mapę',
       },
       revealAreaFor: 'pokaż graczowi {seat} obszar {area} na {seconds}',
+      limitSight: {
+        seat: 'ustaw zasięg wzroku gracza {seat}: {range}',
+        every: 'ustaw zasięg wzroku każdego gracza: {range}',
+      },
       sendAnimals: 'wyślij zwierzęta z grupy {animals} na obszar {area}; odtąd chodzą tylko po nim',
       endMap: 'zakończ mapę',
       setSignal: {
@@ -1464,6 +1468,8 @@ export const rules = {
       minutesSeconds: '{minutes} min {seconds} s',
       limit: 'najwyżej {count} ×',
       all: 'wszystkie (najwyżej 50) gatunku',
+      sightRange: plural('najwyżej {count} hex', 'najwyżej {count} hexy', 'najwyżej {count} hexów'),
+      normalSight: 'normalny',
       rule: '#{number}',
       namedRule: '#{number} {name}',
       numbered: 'nr {number}',
@@ -1659,6 +1665,7 @@ export const rules = {
         teleportSeatFromArea: 'teleport przenieś',
         revealArea: 'odsłoń odkryj mgła zwiad',
         revealAreaFor: 'pokaż podgląd odsłoń odkryj mgła zwiad chwilowo chwila',
+        limitSight: 'wzrok widzenie zasięg ślepota oślep mgła noc widoczność ogranicz',
         sendAnimals: 'zwierzę zwierzęta stado wyślij pastwisko wypas trzymaj smycz',
         winMatch: 'zwycięstwo wygrana wygrał koniec gry gra',
         loseMatch: 'porażka przegrana przegrał koniec gry gra',

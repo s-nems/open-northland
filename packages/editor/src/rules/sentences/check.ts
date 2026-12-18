@@ -80,6 +80,8 @@ const EXPECTED: Expected = {
     minutesSeconds: ['minutes', 'seconds'],
     limit: ['count'],
     all: [],
+    sightRange: ['count'],
+    normalSight: [],
     rule: ['number'],
     namedRule: ['number', 'name'],
     campaignMap: ['campaign', 'mission'],

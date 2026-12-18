@@ -22,6 +22,7 @@ import {
   recordContact,
   Settler,
   Stance,
+  setSightLimit,
   UnderConstruction,
   Upgrading,
 } from '../../../src/components/index.js';
@@ -200,6 +201,22 @@ describe('vision radii - buildings and vehicles', () => {
     expect(radii.get(upgrade)).toBe(BUILDING_VISION_NODES); // an upgrade keeps the standing house's sight
   });
 
+  it("a seat's sight limit caps its people, buildings and vehicles alike, an eye that sees less keeping its own", () => {
+    // Short of a soldier's, a cart's and a headquarters' eye, past a civilian's.
+    const LIMIT = CIVILIAN_VISION_NODES + 1;
+    const sim = simOn(FOG_MODE.CLASSIC, 48, 8);
+    const hq = house(sim, 4, HEADQUARTERS);
+    const cart = vehicle(sim, 14, HANDCART);
+    const soldier = unit(sim, 20, 2, P0, { jobType: SOLDIER_JOB });
+    const civilian = unit(sim, 26, 2, P0);
+    const rivalScout = unit(sim, 34, 2, P1, { jobType: SCOUT_JOB });
+    setSightLimit(sim.world, P0, LIMIT);
+    const radii = radiiOfFirstRebuild(sim);
+    expect([hq, cart, soldier].map((eye) => radii.get(eye))).toEqual([LIMIT, LIMIT, LIMIT]);
+    expect(radii.get(civilian)).toBe(CIVILIAN_VISION_NODES);
+    expect(radii.get(rivalScout)).toBe(SCOUT_VISION_NODES);
+  });
+
   it('a ship sees furthest, a catapult less, a cart least', () => {
     const sim = simOn(FOG_MODE.CLASSIC, 48, 8);
     const ship = vehicle(sim, 4, SHIP_SMALL);
@@ -220,7 +237,7 @@ describe('exploreAround - one look at a point, with no eye behind it', () => {
   it('without fog of war the ground stays in sight', () => {
     const sim = simOn(FOG_MODE.CLASSIC);
     sim.run(1);
-    exploreAround(sim.fog, P0, AT, 2);
+    exploreAround(sim.world, sim.fog, P0, AT, 2);
     expect(rawState(sim, P0, 12, 4)).toBe(FOG_STATE.VISIBLE);
     expect(rawState(sim, P0, 13, 4)).toBe(FOG_STATE.VISIBLE); // one cell east is 68 px, the rim of 2 nodes
     expect(rawState(sim, P0, 14, 4)).toBe(FOG_STATE.UNEXPLORED);
@@ -232,7 +249,7 @@ describe('exploreAround - one look at a point, with no eye behind it', () => {
     const sim = simOn(FOG_MODE.CLASSIC_FOG_OF_WAR);
     sim.run(1);
     const before = sim.fog?.generation;
-    exploreAround(sim.fog, P0, AT, 1);
+    exploreAround(sim.world, sim.fog, P0, AT, 1);
     expect(sim.fog?.generation).not.toBe(before);
     expect(rawState(sim, P0, 12, 4)).toBe(FOG_STATE.VISIBLE);
     sim.run(VISION_CADENCE_TICKS);
@@ -266,15 +283,24 @@ describe('exploreAround - one look at a point, with no eye behind it', () => {
     expect(rawState(sim, P0, 29, 4)).toBe(FOG_STATE.UNEXPLORED);
   });
 
+  it("explores no further than the player's sight limit", () => {
+    const sim = simOn(FOG_MODE.CLASSIC);
+    setSightLimit(sim.world, P0, 1);
+    sim.run(1);
+    exploreAround(sim.world, sim.fog, P0, AT, 2);
+    expect(rawState(sim, P0, 12, 4)).toBe(FOG_STATE.VISIBLE);
+    expect(rawState(sim, P0, 13, 4)).toBe(FOG_STATE.UNEXPLORED);
+  });
+
   it('explores nothing with fog off or for no player', () => {
     const off = simOn(FOG_MODE.OFF);
     off.run(1);
-    exploreAround(off.fog, P0, AT, 2);
+    exploreAround(off.world, off.fog, P0, AT, 2);
     expect(off.fog?.tryMaskFor(P0)).toBeUndefined();
     const sim = simOn(FOG_MODE.CLASSIC);
     sim.run(1);
-    exploreAround(sim.fog, null, AT, 2);
-    exploreAround(sim.fog, 99, AT, 2);
+    exploreAround(sim.world, sim.fog, null, AT, 2);
+    exploreAround(sim.world, sim.fog, 99, AT, 2);
     expect(sim.fog?.groupsWithMasks()).toEqual([]);
   });
 });
@@ -387,6 +413,20 @@ describe('stamp memo - a still eye stamps only what changed', () => {
     sim.world.remove(site, UnderConstruction);
     sim.run(VISION_CADENCE_TICKS);
     expect(rawState(sim, P0, 40, 2)).toBe(FOG_STATE.VISIBLE);
+    expect(sim.world.verifyCaches()).toEqual([]);
+  });
+
+  it('CLASSIC: a changed sight limit restamps every eye at its new radius, a still house included', () => {
+    const sim = simOn(FOG_MODE.CLASSIC, 48, 8);
+    house(sim, 4, HEADQUARTERS);
+    setSightLimit(sim.world, P0, 2);
+    sim.run(1 + VISION_CADENCE_TICKS);
+    // 10 cells (20 nodes) east: beyond the limit, inside a headquarters' own eye.
+    expect(rawState(sim, P0, 14, 2)).toBe(FOG_STATE.UNEXPLORED);
+    setSightLimit(sim.world, P0, null);
+    expect(sim.world.verifyCaches()).toEqual([]); // the fog keeps the old limit until it next rebuilds
+    sim.run(VISION_CADENCE_TICKS);
+    expect(rawState(sim, P0, 14, 2)).toBe(FOG_STATE.VISIBLE);
     expect(sim.world.verifyCaches()).toEqual([]);
   });
 
@@ -761,6 +801,15 @@ describe('allied vision - mutual friends explore one mask while the rule is on',
     expect(rawState(sim, P0, EAST.x, EAST.y)).toBe(FOG_STATE.EXPLORED);
     expect(rawState(sim, P1, EAST.x, EAST.y)).toBe(FOG_STATE.EXPLORED);
     expect(sim.fog?.groupsWithMasks()).toEqual([P0]); // one mask, keyed by the lowest member
+  });
+
+  it("RECON + fog of war: a seat a script limits still sees through its ally's eyes", () => {
+    const sim = alliedSim(FOG_MODE.RECON_FOG_OF_WAR);
+    setSightLimit(sim.world, P0, 1);
+    sim.run(1);
+    expect(rawState(sim, P0, EAST.x, EAST.y)).toBe(FOG_STATE.VISIBLE);
+    expect(rawState(sim, P0, EAST.x + 2, EAST.y)).toBe(FOG_STATE.VISIBLE);
+    expect(rawState(sim, P0, WEST.x + 2, WEST.y)).toBe(FOG_STATE.UNEXPLORED);
   });
 
   it('CLASSIC: ground either member explored stays visible to both', () => {

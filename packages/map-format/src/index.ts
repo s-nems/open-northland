@@ -298,6 +298,7 @@ export {
   linePick,
   type MarkerStyle,
   NAMED_FORMS,
+  NORMAL_SIGHT,
   picksByKind,
   RESULT_FIELDS,
   RESULT_IMPORTS,

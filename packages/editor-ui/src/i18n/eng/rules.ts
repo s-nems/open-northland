@@ -920,6 +920,10 @@ export const rules = {
         wholeMap: 'reveal the whole map to player {seat}',
       },
       revealAreaFor: 'show area {area} to player {seat} for {seconds}',
+      limitSight: {
+        seat: 'set the sight of player {seat} to {range}',
+        every: "set every player's sight to {range}",
+      },
       sendAnimals:
         'send the animals of group {animals} into area {area}; from then on they roam only within it',
       endMap: 'end the map',
@@ -1460,6 +1464,8 @@ export const rules = {
       minutesSeconds: '{minutes} min {seconds} s',
       limit: 'up to {count} ×',
       all: 'all (50 at most) of the species',
+      sightRange: plural('at most {count} hex', 'at most {count} hexes'),
+      normalSight: 'normal',
       rule: '#{number}',
       namedRule: '#{number} {name}',
       numbered: 'no. {number}',
@@ -1653,6 +1659,7 @@ export const rules = {
         teleportSeatFromArea: 'teleport',
         revealArea: 'uncover reveal map fog',
         revealAreaFor: 'show glimpse peek scout reveal fog briefly moment',
+        limitSight: 'sight vision blind blindness fog night see range limit',
         sendAnimals: 'animal animals herd send pasture graze keep leash roam',
         winMatch: 'victory win won end game',
         loseMatch: 'defeat lose lost end game',

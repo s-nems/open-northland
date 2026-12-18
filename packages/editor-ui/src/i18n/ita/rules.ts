@@ -940,6 +940,10 @@ export const rules = {
         wholeMap: 'rivela al giocatore {seat} tutta la mappa',
       },
       revealAreaFor: "mostra al giocatore {seat} l'area {area} per {seconds}",
+      limitSight: {
+        seat: 'imposta la vista del giocatore {seat}: {range}',
+        every: 'imposta la vista di ogni giocatore: {range}',
+      },
       sendAnimals:
         "manda gli animali del gruppo {animals} nell'area {area}; da allora si muovono solo al suo interno",
       endMap: 'termina la mappa',
@@ -1486,6 +1490,8 @@ export const rules = {
       minutesSeconds: '{minutes} min {seconds} s',
       limit: 'al massimo {count} ×',
       all: 'tutti (al massimo 50) quelli della specie',
+      sightRange: plural('al massimo {count} esagono', 'al massimo {count} esagoni'),
+      normalSight: 'normale',
       rule: '#{number}',
       namedRule: '#{number} {name}',
       numbered: 'n. {number}',
@@ -1680,6 +1686,7 @@ export const rules = {
         teleportSeatFromArea: 'teletrasporto',
         revealArea: 'scopri svela esplora nebbia',
         revealAreaFor: 'mostra scopri svela esplora nebbia breve momento',
+        limitSight: 'vista visione cieco cecità nebbia notte vedere limita',
         sendAnimals: 'animale animali branco manda pascolo pascolare tieni guinzaglio',
         winMatch: 'vittoria vince fine partita',
         loseMatch: 'sconfitta perde fine partita',

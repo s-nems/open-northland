@@ -759,6 +759,11 @@ export const enContent = {
       summary:
         'Under classic fog of war a map rule shows you a rival camp in the far east for 10 seconds, 5 seconds in. Its soldiers stand in plain sight while it lasts; then the camp turns to grey ground without them.',
     },
+    'limited-sight': {
+      title: 'Limited sight',
+      summary:
+        'Under classic fog of war your two soldiers see a neutral watchman to the east. After 5 seconds a map rule limits your sight to 2 hexes: only a small patch around each soldier stays lit and the watchman fades into grey ground. After 20 seconds a second rule gives your sight back and he shows again.',
+    },
     'camera-fix': {
       title: 'Fixed camera',
       summary:

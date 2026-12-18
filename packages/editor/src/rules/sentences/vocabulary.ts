@@ -155,6 +155,9 @@ export interface RuleVocabulary {
     readonly limit: string;
     /** A limit that takes every one there is, in the place of {@link limit}. */
     readonly all: string;
+    /** The most hexes a seat's eyes see, `{count}`, and the sight of a seat no line limits. */
+    readonly sightRange: CountForms;
+    readonly normalSight: string;
     /** A rule without a name, by its run number. */
     readonly rule: string;
     /** A rule with a name, by its run `{number}` and its quoted `{name}`, as the rule chooser names it. */

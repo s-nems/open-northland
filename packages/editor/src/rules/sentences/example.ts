@@ -119,6 +119,7 @@ const EXAMPLE_VALUES = {
   sourcedCount: 8,
   atLeastOne: 8,
   limit: 8,
+  sightRange: 2,
   density: 800,
   landscapeSize: 8,
   marker: 3,

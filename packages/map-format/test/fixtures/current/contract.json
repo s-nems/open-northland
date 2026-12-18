@@ -587,6 +587,7 @@
       "highlightControl": ["seat: everySeat", "control: uiControl", "text: textOrNone"],
       "highlightPeople": ["seat: everySeat", "people: people", "text: textOrNone"],
       "killPeople": ["people: people", "area: areaOrWholeMap"],
+      "limitSight": ["seat: everySeat", "range: sightRange"],
       "lockButton": ["button: button", "seat: everySeat", "text: textOrNone"],
       "loseMatch": ["seat: seat"],
       "moveCamera": ["point: point"],

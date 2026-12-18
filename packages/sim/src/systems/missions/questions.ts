@@ -1,9 +1,6 @@
-import type { ButtonIcon } from '@open-northland/data';
-import { NAMED_SEAT_PLAYER } from '@open-northland/data';
+import { type ButtonIcon, NAMED_SEAT_PLAYER } from '@open-northland/data';
 import {
   closeSeatQuestion,
-  isValidPlayer,
-  MAX_PLAYERS,
   missionsEnabled,
   openSeatQuestion,
   openSeatQuestions,
@@ -14,6 +11,7 @@ import type { SystemContext } from '../context.js';
 import type { MissionPass } from './pass.js';
 import type { MissionResultOp, MissionScript } from './script.js';
 import { takeAnswer } from './system.js';
+import { seatsOfLine } from './targets.js';
 
 type QuestionOp = Extract<MissionResultOp, { opcode: 'AskQuestion' | 'CloseQuestion' }>;
 
@@ -34,20 +32,25 @@ export interface OpenQuestion {
 /** Ask the line's seat, or every seat, the question, or take it back unanswered. A question the script
  *  lacks and a seat outside the table are reported; a seat that has it open already keeps the one. */
 export function scriptQuestion(pass: MissionPass, mission: number, op: QuestionOp): void {
-  const every = op.player === NAMED_SEAT_PLAYER;
-  if (pass.script.questions?.[op.question] === undefined || (!every && !isValidPlayer(op.player))) {
+  const seats = seatsOfLine(op.player);
+  if (pass.script.questions?.[op.question] === undefined || seats.length === 0) {
     pass.reportFailed(mission, op.opcode);
     return;
   }
   let asked = false;
-  for (let player = every ? 0 : op.player; player < (every ? MAX_PLAYERS : op.player + 1); player++) {
+  for (const player of seats) {
     const changed =
       op.opcode === 'AskQuestion'
         ? openSeatQuestion(pass.world, op.question, player, pass.ctx.tick)
         : closeSeatQuestion(pass.world, op.question, player);
     if (changed) asked = true;
   }
-  if (asked) pass.ctx.events.emit({ kind: 'missionQuestions', seat: every ? null : op.player });
+  if (asked) {
+    pass.ctx.events.emit({
+      kind: 'missionQuestions',
+      seat: op.player === NAMED_SEAT_PLAYER ? null : op.player,
+    });
+  }
 }
 
 /** The `answerQuestion` command: an answer to a question the seat has open closes it ({@link takeAnswer}). */

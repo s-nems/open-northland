@@ -653,6 +653,11 @@ export const RESULT_ROWS = {
     aliases: ['explore', 'reveal', 'fog'],
   },
   revealAreaFor: { category: 'places', aliases: ['explore', 'reveal', 'fog', 'show', 'glimpse', 'scout'] },
+  limitSight: {
+    category: 'places',
+    readings: bySeat('seat', 'every'),
+    aliases: ['sight', 'vision', 'blind', 'fog', 'view', 'night', 'see'],
+  },
   sendAnimals: {
     category: 'places',
     aliases: ['send', 'animal', 'herd', 'pasture', 'graze', 'leash', 'roam'],

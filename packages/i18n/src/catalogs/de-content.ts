@@ -761,6 +761,11 @@ export const deContent = {
       summary:
         'Im klassischen Nebel des Krieges zeigt dir eine Regel der Karte nach 5 Sekunden für 10 Sekunden ein Lager eines Rivalen weit im Osten. Solange es dauert, stehen seine Soldaten sichtbar da; danach wird das Lager zu grauem Boden ohne sie.',
     },
+    'limited-sight': {
+      title: 'Begrenzte Sicht',
+      summary:
+        'Im klassischen Kriegsnebel sehen deine zwei Soldaten einen neutralen Wächter im Osten. Nach 5 Sekunden begrenzt eine Regel der Karte deine Sicht auf 2 Hexfelder: Nur ein kleiner Fleck um jeden Soldaten bleibt hell, und der Wächter verschwindet im grauen Boden. Nach 20 Sekunden gibt eine zweite Regel dir die Sicht zurück, und er ist wieder zu sehen.',
+    },
     'camera-fix': {
       title: 'Feste Kamera',
       summary:

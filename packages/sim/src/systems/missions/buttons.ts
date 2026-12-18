@@ -1,9 +1,6 @@
-import type { ButtonIcon, MissionButton } from '@open-northland/data';
-import { NAMED_SEAT_PLAYER } from '@open-northland/data';
+import { type ButtonIcon, type MissionButton, NAMED_SEAT_PLAYER } from '@open-northland/data';
 import {
   forgetSeatButton,
-  isValidPlayer,
-  MAX_PLAYERS,
   missionsEnabled,
   type SeatButton,
   seatButton,
@@ -17,6 +14,7 @@ import type { ContentContext, SystemContext } from '../context.js';
 import type { MissionPass } from './pass.js';
 import type { MissionResultOp, MissionScript } from './script.js';
 import { actIsWaitedFor, runActPass } from './system.js';
+import { seatsOfLine } from './targets.js';
 import { seatStockReader, takeFromSeat } from './tributes.js';
 
 type ButtonOp = Extract<
@@ -48,13 +46,13 @@ export interface ShownButton {
  *  button shown and whether it is locked are two things, each changed alone. A button the script lacks and
  *  a seat outside the table are reported. */
 export function scriptButton(pass: MissionPass, mission: number, op: ButtonOp): void {
-  const every = op.player === NAMED_SEAT_PLAYER;
   const definition = pass.script.buttons?.[op.button];
-  if (definition === undefined || (!every && !isValidPlayer(op.player))) {
+  const seats = seatsOfLine(op.player);
+  if (definition === undefined || seats.length === 0) {
     pass.reportFailed(mission, op.opcode);
     return;
   }
-  for (let player = every ? 0 : op.player; player < (every ? MAX_PLAYERS : op.player + 1); player++) {
+  for (const player of seats) {
     writeSeatButton(pass.world, op.button, player, definition.shownAtStart === true, (state) => {
       switch (op.opcode) {
         case 'ShowButton':
@@ -76,7 +74,7 @@ export function scriptButton(pass: MissionPass, mission: number, op: ButtonOp): 
       }
     });
   }
-  pass.ctx.events.emit({ kind: 'missionButtons', seat: every ? null : op.player });
+  pass.ctx.events.emit({ kind: 'missionButtons', seat: op.player === NAMED_SEAT_PLAYER ? null : op.player });
 }
 
 const NO_COST: NonNullable<MissionButton['cost']> = [];

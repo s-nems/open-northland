@@ -199,6 +199,17 @@ function concepts(checkSeconds: number): readonly Concept[] {
       terms: ['reveal', 'explore', 'fog', 'scout', 'glimpse', 'revealArea', 'revealAreaFor'],
     },
     {
+      name: 'sight',
+      sentence:
+        'limitSight shrinks the sight of every eye of a seat, or of every seat, its people, buildings and vehicles alike, to at most its range in hexes, until a limitSight with range "normal" gives each eye its own sight back.',
+      facts: [
+        "Soldiers and archers on foot still spot and attack enemies as far as before, into ground the seat cannot see; archers on a ship's deck and war machines aim only at what the seat sees, so the limit shortens their reach, its people keep watch only for enemies it sees, and only enemies it sees keep it from building near them. A reveal line still shows its area.",
+        'Allies sharing vision still see what their own eyes see, so a limited seat sees through an unlimited ally.',
+        'Under fog of war the ground out of the shrunken sight turns grey at the next fog refresh. Without fog of war ground once seen stays in sight, so there the line only slows what the seat explores next; with fog off it does nothing.',
+      ],
+      terms: ['sight', 'vision', 'blind', 'fog', 'night', 'limitSight'],
+    },
+    {
       name: 'repeat',
       sentence:
         'Without repeat a rule fires once, and again only when a rule switches it on; with repeat it is on again after each firing.',

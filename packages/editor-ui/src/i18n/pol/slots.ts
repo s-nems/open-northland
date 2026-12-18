@@ -41,6 +41,7 @@ export const slots = {
   gameSounds: 'Dźwięki gry',
   pieces: 'Muzyka gry',
   all: 'wszystkie',
+  normalSight: 'normalny: każda postać, budynek i pojazd widzi na swój zasięg',
   newGroup: 'Nowa grupa',
   newGroups: {
     people: 'Nowa grupa ludzi',
@@ -123,6 +124,8 @@ export const slots = {
   durationNote:
     'Jak długo to trwa: minuty i sekundy, na przykład 0:30, albo same sekundy (30). Liczy od chwili, gdy skutek się wykona.',
   rangeNote: 'W hexach, tak jak liczą reguły i „Pozycja”. Od 0 do {max}.',
+  sightNote:
+    'Ile hexów najwyżej widzi każda postać, budynek i pojazd gracza. Piesi żołnierze i łucznicy walczą na taki sam zasięg jak wcześniej, a łucznicy na statkach i machiny wojenne strzelają tylko w to, co gracz widzi. Bez mgły wojny raz zobaczony teren zostaje widoczny, więc wtedy linia tylko spowalnia odkrywanie. Od 0 do {max}.',
   tintNote:
     'Każda barwa mnoży kolor ziemi przez swój kolor. „Bez barwy” zdejmuje barwę: ziemia ma znów własny kolor.',
   picks: {

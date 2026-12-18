@@ -275,6 +275,7 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
     sourcedCount: EXAMPLE_COUNT,
     atLeastOne: EXAMPLE_COUNT,
     limit: EXAMPLE_COUNT,
+    sightRange: EXAMPLE_COUNT,
     weather: LINE_CHOICES.weather[0],
     casualtyTally: LINE_CHOICES.casualtyTally[0],
     casualtySince: LINE_CHOICES.casualtySince[0],

@@ -978,6 +978,10 @@ export const rules = {
         wholeMap: 'открой игроку {seat} всю карту',
       },
       revealAreaFor: 'покажи игроку {seat} область {area} на {seconds}',
+      limitSight: {
+        seat: 'задай дальность обзора игрока {seat}: {range}',
+        every: 'задай дальность обзора каждого игрока: {range}',
+      },
       sendAnimals:
         'отправь животных группы {animals} в область {area}; с этого момента они бродят только внутри неё',
       endMap: 'заверши карту',
@@ -1516,6 +1520,8 @@ export const rules = {
       minutesSeconds: '{minutes} мин {seconds} с',
       limit: 'не более {count} ×',
       all: 'все (не более 50) животные вида',
+      sightRange: plural('не более {count} гекса', 'не более {count} гексов', 'не более {count} гексов'),
+      normalSight: 'обычная',
       rule: '#{number}',
       namedRule: '#{number} {name}',
       numbered: '№ {number}',
@@ -1709,6 +1715,7 @@ export const rules = {
         teleportSeatFromArea: 'телепорт переместить',
         revealArea: 'открой открыть раскрыть разведать туман',
         revealAreaFor: 'покажи показать открыть разведать туман ненадолго миг',
+        limitSight: 'обзор зрение видимость дальность слепота ослепить туман ночь ограничить',
         sendAnimals: 'животное животные стадо отправь пастбище пасти держать привязать',
         winMatch: 'победа выигрыш выиграл конец игры',
         loseMatch: 'поражение проигрыш проиграл конец игры',

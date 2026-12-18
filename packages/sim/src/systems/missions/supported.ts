@@ -189,6 +189,7 @@ export const SUPPORTED_RESULTS = [
   'MissionFailed',
   'ExploreArea',
   'ExploreAreaFor',
+  'LimitSight',
   'SendAnimals',
   'SetExternalFlag',
   'CreateTribute',

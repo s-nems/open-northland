@@ -53,6 +53,7 @@ const ACTION_VERBS = [
   'damage',
   'kill',
   'dress',
+  'limit',
   'equip',
   'replace',
   'name',

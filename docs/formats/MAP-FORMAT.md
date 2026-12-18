@@ -24,16 +24,16 @@ game reads anywhere (place, weather rectangle, page view) is a 32-bit integer.
 
 ### Version
 
-`MAP_FORMAT_VERSION` (`packages/map-format/src/version.ts`) is 2, shared by every document of a
-map and independent of `IR_VERSION`. Release 0.9.0 froze version 1; "Migration" and "Changing the
-format" apply. Version 2 adds `showPage`'s `seat`, a rule's `objectiveSeat`, `sharedCounters`, a
-counter's `values` and `option`, numbers read from the map ("Numbers read from the map"), places that
-move ("Places that move"), films and subtitles ("Assets") with the page's `film` block, the
-`playVideo`, `removeObjectType`, `runRuleActions`, `revealAreaFor`, `healPeopleInAreaBy`, `healPeople`,
-`damagePeople`, `killPeople`, `dressPeople`, `setPeopleBehaviorInArea`, `fixCamera`, `unfixCamera`
-and `sendAnimals` lines, rules for each seat with what each seat has one of ("Rules for each seat"), the
-counting info lines' `countedSeat`, buttons ("Buttons") and questions ("Questions"); its step
-changes the headers alone. The editor writes exactly what the game reads.
+`MAP_FORMAT_VERSION` (`packages/map-format/src/version.ts`) is 2, shared by every document of a map and
+independent of `IR_VERSION`. Release 0.9.0 froze version 1; "Migration" and "Changing the format"
+apply. Version 2 adds `showPage`'s `seat`, a rule's `objectiveSeat`, `sharedCounters`, a counter's
+`values` and `option`, numbers read from the map ("Numbers read from the map"), places that move
+("Places that move"), films and subtitles ("Assets") with the page's `film` block, the `playVideo`,
+`removeObjectType`, `runRuleActions`, `revealAreaFor`, `limitSight`, `healPeopleInAreaBy`,
+`healPeople`, `damagePeople`, `killPeople`, `dressPeople`, `setPeopleBehaviorInArea`, `fixCamera`,
+`unfixCamera` and `sendAnimals` lines, rules for each seat with what each seat has one of ("Rules for
+each seat"), the counting info lines' `countedSeat`, buttons ("Buttons") and questions ("Questions");
+its step changes the headers alone. The editor writes exactly what the game reads.
 
 ## A minimal map
 
@@ -780,9 +780,10 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   `setPeopleBehaviorInArea`, `repairBuildings`, `setBuildingHitpoints`, `setVehicleHitpoints`,
   `spawnFish`, `removeFishInArea`, `playMusic`, `replacePeopleWeapon`, `setSeatLootless`,
   `setDarkness`, `applyEffectInArea`, `applyEffectToPeople`, `setPeopleFrostBlows`, `playVideo`,
-  `removeObjectType`, `revealAreaFor`, `fixCamera`, `unfixCamera`, `buttonPressed`, `showButton`,
-  `hideButton`, `lockButton`, `unlockButton`, `questionAnswered`, `askQuestion`, `closeQuestion` and
-  `sendAnimals` stands for an original goal or result (`groupPeopleInArea` for two).
+  `removeObjectType`, `revealAreaFor`, `limitSight`, `fixCamera`, `unfixCamera`, `buttonPressed`,
+  `showButton`, `hideButton`, `lockButton`, `unlockButton`, `questionAnswered`, `askQuestion`,
+  `closeQuestion` and `sendAnimals` stands for an original goal or result (`groupPeopleInArea` for
+  two).
   `CloseMap` has no kind (`RESULTS_NOT_RUN`).
 - A condition of any kind may carry `not: true` after its kind (`CONDITION_MODIFIERS`, `contract.json`
   `lines.conditionModifiers`): it holds where its kind's answer fails ("Rule semantics" 18). Lowering
@@ -939,6 +940,7 @@ Fields with a meaning their name does not give:
 | `highlightControl`, `highlightBuilding`, `highlightPeople` | `text` | the bubble beside the highlighted control or over the group, or `'none'` |
 | `showInfoCountdown` | `seconds` | the time `%t` counts down from, from when the action ran |
 | `revealAreaFor` | `seconds` | how long the area stays in sight, from when the action ran ("Rule semantics" 36) |
+| `limitSight` | `seat`, `range` | the seat whose eyes the line limits, or `'every'`; the most hexes each of its eyes sees, or `'normal'`: each its own ("Rule semantics" 42) |
 | `fixCamera` | `seconds` | how long the view stays held, from when the action ran, up to the next pass; 0 holds it until an `unfixCamera` ("Rule semantics" 38) |
 | `addGoodsInArea`, `removeGoodsInArea` | `housesFirst` | to or from the seat's houses first; `seat` matters only then |
 | `allowProfession`, `discoverProfession`, `professionDiscovered` | `figure` | one job of one tribe, the job a ban of the identity names: a soldier is the soldier's one job, and a figure here naming a weapon refuses the map (`fit.armedProfessionLine`); a hero his own job; a woman or a child the job of the stage and sex |
@@ -1209,6 +1211,18 @@ MISSIONS.md's goal and result tables give.
     seat owns is not reached. A herd too large for its area may stand up to 2 points past its edge as its
     members step apart, and an area with no ground the herd can reach leaves it standing where it is. A
     save keeps the binding.
+42. **`limitSight`** shrinks the sight of every eye of its seat, or of every seat, its people,
+    buildings and vehicles alike, to at most `range` hexes, an eye that sees less keeping its own,
+    from the fog's next refresh until a later `limitSight` for the seat changes it; `normal` gives
+    each eye its own sight back. What else the seat explores at once, around where a shot lands or a
+    catch came from, is limited alike. The seat still sees what the eyes of allies sharing its vision
+    see, and `revealArea` and `revealAreaFor` still show their areas. Its people on foot spot and
+    attack enemies as far as before, unseen ones included, while archers on a ship's deck and war
+    machines aim only at what the seat sees, its people keep watch only for enemies it sees, and only
+    enemies it sees keep it from building near them. Under fog of war the ground out of the shrunken
+    sight falls back to explored; without fog of war ground once seen stays in sight, so there the
+    line only limits what the seat explores next; with fog off it does nothing. A save keeps the
+    limits. How often the fog refreshes is free to change.
 
 ### Computer seats
 

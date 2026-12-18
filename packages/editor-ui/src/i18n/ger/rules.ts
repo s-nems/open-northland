@@ -933,6 +933,10 @@ export const rules = {
         wholeMap: 'decke die ganze Karte für Spieler {seat} auf',
       },
       revealAreaFor: 'zeige Spieler {seat} das Gebiet {area} für {seconds}',
+      limitSight: {
+        seat: 'setze die Sichtweite von Spieler {seat} auf {range}',
+        every: 'setze die Sichtweite jedes Spielers auf {range}',
+      },
       sendAnimals:
         'schicke die Tiere der Gruppe {animals} in das Gebiet {area}; von da an streifen sie nur darin umher',
       endMap: 'beende die Karte',
@@ -1471,6 +1475,8 @@ export const rules = {
       minutesSeconds: '{minutes} Min. {seconds} s',
       limit: 'höchstens {count} ×',
       all: 'alle (höchstens 50) Tiere der Art',
+      sightRange: plural('höchstens {count} Hexfeld', 'höchstens {count} Hexfelder'),
+      normalSight: 'normal',
       rule: '#{number}',
       namedRule: '#{number} {name}',
       numbered: 'Nr. {number}',
@@ -1664,6 +1670,7 @@ export const rules = {
         teleportSeatFromArea: 'teleportieren Teleport',
         revealArea: 'enthüllen aufdecken erkunden Karte Nebel',
         revealAreaFor: 'zeigen enthüllen aufdecken erkunden Nebel kurz Moment',
+        limitSight: 'Sicht Sichtweite blind Blindheit Nebel Nacht sehen begrenzen',
         sendAnimals: 'Tier Tiere Herde schicken Weide grasen halten Leine',
         winMatch: 'Sieg gewonnen gewinnt Ende Spiel',
         loseMatch: 'Niederlage verloren verliert Ende Spiel',

@@ -458,6 +458,8 @@ export function slotText(
         return duration(value, context);
       case 'limit':
         return fill(context.vocabulary.values.limit, { count: value });
+      case 'sightRange':
+        return counted(value, context.vocabulary.values.sightRange, context);
       case 'density':
         return fill(context.vocabulary.values.density, { percent: value / WEATHER_DENSITY_STEP });
       case 'infoLine':
@@ -526,6 +528,8 @@ export function slotText(
       return groupText(value, context);
     case 'limit':
       return context.vocabulary.values.all;
+    case 'sightRange':
+      return context.vocabulary.values.normalSight;
     case 'buildingTrait':
       // A building's trait reads as its bit, which the sentence's reading names where the game knows it.
       return String(bitOfName(BUILDING_TRAITS, value) ?? value);

@@ -551,7 +551,7 @@ function fire(
     impact: { smokeTicks: weapon.impactSmokeTicks ?? null },
   });
   // Original behavior: the crew sees where its stone comes down.
-  exploreAround(ctx.fog, ownerOf(world, e), impact, SIEGE_SHOT_SIGHT_NODES);
+  exploreAround(world, ctx.fog, ownerOf(world, e), impact, SIEGE_SHOT_SIGHT_NODES);
   ctx.events.emit({
     kind: 'projectileLaunched',
     projectile: shot,

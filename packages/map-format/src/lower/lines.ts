@@ -43,6 +43,7 @@ import {
   type LineValue,
   linePick,
   NAMED_FORMS,
+  NORMAL_SIGHT,
   picksByKind,
   RESULT_FIELDS,
   RESULT_PICKS,
@@ -427,6 +428,10 @@ function lowerField(
       return;
     case 'limit':
       params[first] = value === 'all' ? NO_LIMIT : value;
+      return;
+    case 'sightRange':
+      // Normal sight is no limit, which says nothing of its own.
+      if (value !== NORMAL_SIGHT) params[first] = value;
       return;
     case 'weather':
       params[first] = value === 'snow';

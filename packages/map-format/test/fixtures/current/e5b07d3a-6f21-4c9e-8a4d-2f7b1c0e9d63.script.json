@@ -1208,6 +1208,11 @@
               "kind": "sendAnimals",
               "animals": null,
               "area": null
+            },
+            {
+              "kind": "limitSight",
+              "seat": null,
+              "range": null
             }
           ]
         }

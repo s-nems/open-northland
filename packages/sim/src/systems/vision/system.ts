@@ -14,6 +14,8 @@ import {
   Position,
   recordContact,
   Settler,
+  sightLimitOf,
+  sightLimitsOf,
   timedRevealsOf,
   UnderConstruction,
   Upgrading,
@@ -85,12 +87,13 @@ export const SIEGE_SHOT_SIGHT_NODES = 2;
 export const CATCH_SIGHT_NODES = 6;
 
 /**
- * Explore `radius` nodes around `at` for `player` at once, off the rebuild cadence. Under fog of war the
- * ground shows until the next rebuild lowers it to explored: under one cadence, and not at all when a
- * system ordered before vision explores on a rebuild tick. Nothing with fog off, in a mapless sim, or for
- * no player.
+ * Explore `radius` nodes around `at` for `player` at once, off the rebuild cadence, or no further than
+ * the player's sight limit as the world holds it now. Under fog of war the ground shows until the next
+ * rebuild lowers it to explored: under one cadence, and not at all when a system ordered before vision
+ * explores on a rebuild tick. Nothing with fog off, in a mapless sim, or for no player.
  */
 export function exploreAround(
+  world: World,
   fog: FogState | undefined,
   player: number | null | undefined,
   at: { readonly x: Fixed; readonly y: Fixed },
@@ -100,7 +103,9 @@ export function exploreAround(
   if (player === null || player === undefined || !isValidPlayer(player)) return;
   const n = nodeOfPosition(at.x, at.y);
   const { cx, cy } = cellOfNode(n.hx, n.hy);
-  if (fog.stampSight(player, cx, cy, radius)) fog.generation++;
+  const limit = sightLimitOf(world, player);
+  const reach = limit === null || limit > radius ? radius : limit;
+  if (fog.stampSight(player, cx, cy, reach)) fog.generation++;
 }
 
 /** The kinds an owned eye can be, in {@link visionRadiusOf}'s order: the passes walk these stores alone,
@@ -152,6 +157,7 @@ export const visionSystem: System = (world, ctx) => {
   // Regroup first, so a stance changed since the last rebuild joins or splits the masks before this
   // rebuild's downgrade and stamps: a member leaving an alliance stops seeing what the others see now.
   let changed = fog.setVisionGroups(alliedVisionGroups(world)) || modeChanged;
+  fog.takeSightLimits(sightLimitsOf(world));
 
   // Downgrade pass (fog of war): ground no eye covers falls back to explored, a script's revealed byte
   // excepted. Masks walk in ascending-group order, the order hashState mixes them in, and each scan
@@ -339,7 +345,8 @@ function verifyEyeMemo(world: World, { fog, content }: EyeMemoSubject): string[]
       eyes.add(e);
       const node = moverNode(world, e, world.get(e, Position));
       const { cx, cy } = cellOfNode(node.hx, node.hy);
-      if (!fog.holdsEyeStamp(e, world.get(e, Owner).player, cx, cy, radius)) {
+      const owner = world.get(e, Owner).player;
+      if (!fog.holdsEyeStamp(e, owner, cx, cy, fog.sightOf(owner, radius))) {
         violations.push(`fog: eye ${e} has no memo for its footprint, a change no feed reported`);
       }
     }
@@ -367,11 +374,13 @@ function isOwnedEyeKind(world: World, e: Entity): boolean {
   return false;
 }
 
-/** Stamp the sight of eye `e`, owned and positioned, `radius` nodes wide; whether a byte rose. */
+/** Stamp the sight of eye `e`, owned and positioned, `radius` nodes wide or as far as its owner's limit
+ *  lets it see; whether a byte rose. */
 function stampEyeOf(world: World, fog: FogState, e: Entity, radius: number): boolean {
   const node = heldMoverNode(world, e);
   const { cx, cy } = cellOfNode(node.hx, node.hy);
-  return fog.stampEye(e, world.get(e, Owner).player, cx, cy, radius);
+  const owner = world.get(e, Owner).player;
+  return fog.stampEye(e, owner, cx, cy, fog.sightOf(owner, radius));
 }
 
 function everyViewerMet(viewers: readonly ViewerBits[], owner: number): boolean {

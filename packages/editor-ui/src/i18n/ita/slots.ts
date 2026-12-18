@@ -41,6 +41,7 @@ export const slots = {
   gameSounds: 'Suoni del gioco',
   pieces: 'Musica del gioco',
   all: 'tutti',
+  normalSight: 'normale: ogni persona, edificio e veicolo vede fin dove vede di solito',
   newGroup: 'Nuovo gruppo',
   newGroups: {
     people: 'Nuovo gruppo di persone',
@@ -125,6 +126,8 @@ export const slots = {
   durationNote:
     "Quanto dura: minuti e secondi, per esempio 0:30, o i soli secondi (30). Parte da quando l'azione viene eseguita.",
   rangeNote: 'In esagoni, come li contano le regole e «Posizione». Da 0 a {max}.',
+  sightNote:
+    "Quanti esagoni al massimo vede ogni persona, edificio e veicolo del giocatore. Soldati e arcieri a piedi combattono alla stessa distanza di prima; gli arcieri sulle navi e le macchine da guerra tirano solo a ciò che il giocatore vede. Senza nebbia di guerra il terreno già visto resta visibile, quindi la riga rallenta solo l'esplorazione. Da 0 a {max}.",
   tintNote:
     'Ogni tinta moltiplica il suolo per il suo colore. «Senza tinta» toglie la tinta: il suolo torna al suo colore.',
   picks: {

@@ -279,6 +279,7 @@ const RESULT_SAMPLES: { [K in SupportedResult]: Extract<MissionResultOp, { opcod
   SetPlayerLootless: { opcode: 'SetPlayerLootless', player: 0, lootless: true },
   SetDarkness: { opcode: 'SetDarkness', darknessPct: 60 },
   ExploreAreaFor: { opcode: 'ExploreAreaFor', player: 0, point: POINT, range: 2, seconds: 5 },
+  LimitSight: { opcode: 'LimitSight', player: 0, range: 2 },
   FixCameraPosition: { opcode: 'FixCameraPosition', player: 0, point: POINT, seconds: 5 },
   UnfixCameraPosition: { opcode: 'UnfixCameraPosition', player: 0 },
   SendAnimals: { opcode: 'SendAnimals', objectId: 7, point: POINT, range: 3 },

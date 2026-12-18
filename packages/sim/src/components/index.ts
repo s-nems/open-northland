@@ -46,6 +46,7 @@ export * from './players/ownership.js';
 export * from './players/papers.js';
 export * from './players/placement.js';
 export * from './players/relations.js';
+export * from './players/sight-limits.js';
 export * from './players/statistics.js';
 export * from './players/technology.js';
 export * from './players/unlocks.js';

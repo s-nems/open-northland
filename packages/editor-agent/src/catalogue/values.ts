@@ -150,6 +150,7 @@ export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
   sourcedCount: `a whole number, 0 or more, or ${SOURCE_FORMS}; below zero counts as none`,
   atLeastOne: 'a whole number, 1 or more',
   limit: 'a whole number 1 or more, or "all"',
+  sightRange: 'the most hexes each eye of the seat sees, a whole number 0 or more, or "normal": each its own',
   weather: choices(LINE_CHOICES.weather),
   casualtyTally: `${choices(LINE_CHOICES.casualtyTally)}: the seat's people who died, its soldiers who died, or the people it killed`,
   casualtySince: `${choices(LINE_CHOICES.casualtySince)}: count from the match's start, or only since the rule was last switched on; absent is "start"`,

@@ -149,9 +149,11 @@ export type SlotPick =
       readonly content: 'vehicleType' | 'good' | 'equipment' | 'weapon' | 'houseType';
     }
   | NumberPick
-  // A limit also takes `all`.
+  // A limit also takes `all`, a sight `normal`.
   // A countdown is a time that runs for some.
-  | (Bounds & { readonly kind: 'size' | 'range' | 'time' | 'countdown' | 'duration' | 'limit' })
+  | (Bounds & {
+      readonly kind: 'size' | 'range' | 'time' | 'countdown' | 'duration' | 'limit' | 'sight';
+    })
   // A tint colour, the neutral one taking the tint off.
   | { readonly kind: 'tint' }
   // A weather density, stored in steps of `step` and typed as their count.
@@ -399,6 +401,8 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
       return number(FIRST_COUNT, INT32_MAX);
     case 'limit':
       return { kind: 'limit', min: FIRST_COUNT, max: INT32_MAX };
+    case 'sightRange':
+      return { kind: 'sight', min: 0, max: RANGE_MAX };
     case 'density':
       return { kind: 'density', min: 0, max: WEATHER_DENSITY_MAX, step: WEATHER_DENSITY_STEP };
     case 'landscapeSize':

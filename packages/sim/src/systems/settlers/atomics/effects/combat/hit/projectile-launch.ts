@@ -179,7 +179,7 @@ export function looseProjectile(world: World, ctx: SystemContext, shot: LooseSho
     impact: null,
   });
   // Original behavior: a shooter sees where its shot is aimed.
-  exploreAround(ctx.fog, shot.player, shot.aim, SHOT_SIGHT_NODES);
+  exploreAround(world, ctx.fog, shot.player, shot.aim, SHOT_SIGHT_NODES);
   ctx.events.emit({
     kind: 'projectileLaunched',
     projectile: p,

@@ -138,6 +138,8 @@ const PERCENT_REFUSAL = `counts in percent from ${HITPOINT_PERCENT_MIN} to ${HEA
 const FISH_LINE_SWARMS = 10;
 /** The most fish one line adds. */
 export const FISH_PER_LINE_MAX = FISH_LINE_SWARMS * MAX_FISH_PER_SWARM;
+/** The sight a seat's eyes see with when no line limits it: each its own. */
+export const NORMAL_SIGHT = 'normal';
 /** How a ring of markers looks. */
 const MARKER_STYLES = ['plain', 'magicCircle'] as const;
 export type MarkerStyle = (typeof MARKER_STYLES)[number];
@@ -223,6 +225,8 @@ export const LINE_VALUES = {
   movedPlace: z.union([PointId, AreaId]),
   /** Hexes. */
   range: Count,
+  /** The most hexes a seat's eyes see, or `normal`: each eye sees as far as its own sight. */
+  sightRange: z.union([Count, z.literal(NORMAL_SIGHT)]),
   seconds: Count,
   people: ReadGroup,
   vehicles: ReadGroup,
@@ -928,6 +932,7 @@ const OWN_RESULT_FIELDS = {
     OWN_AREA,
     { field: 'seconds', value: 'seconds', into: 'seconds' },
   ],
+  LimitSight: [OWN_EVERY_SEAT, { field: 'range', value: 'sightRange', into: 'range' }],
   ShowButton: [BUTTON, OWN_EVERY_SEAT],
   HideButton: [BUTTON, OWN_EVERY_SEAT],
   /** The reason the locked button gives in its hover, or none. */

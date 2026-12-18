@@ -66,6 +66,10 @@ houses' lamps should come up, and the day should come back in a soft fade.
 `?scene=timed-reveal` runs classic fog of war with your soldier in the west. After 5 seconds a map
 rule shows you a rival camp in the far east for 10 seconds: its soldiers should stand in plain sight,
 then the camp should turn to grey ground without them.
+`?scene=limited-sight` runs classic fog of war with your two soldiers and a neutral watchman to their
+east. After 5 seconds a map rule limits your sight to 2 hexes: only a small patch around each soldier
+should stay lit and the watchman should fade into grey ground. After 20 seconds a second rule gives
+the sight back and the watchman should show again.
 `?scene=camera-fix` holds your view on a rival camp in the east for a few seconds, then, a little later,
 on your soldier in the west until a third rule frees it. Each rule runs at a rule check, every three
 seconds. While a hold lasts, panning, edge scrolling, the arrow keys, zoom and minimap clicks should all leave the view where

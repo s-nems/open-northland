@@ -125,6 +125,7 @@ import { darknessScene } from './missions/darkness.js';
 import { defeatScene } from './missions/defeat.js';
 import { diplomacyScene } from './missions/diplomacy.js';
 import { highlightsScene } from './missions/highlights.js';
+import { limitedSightScene } from './missions/limited-sight.js';
 import { presentationScene } from './missions/presentation.js';
 import { terrainEditsScene } from './missions/terrain-edits.js';
 import { timedRevealScene } from './missions/timed-reveal.js';
@@ -339,6 +340,7 @@ export const SCENES: readonly SceneDefinition[] = [
   highlightsScene,
   darknessScene,
   timedRevealScene,
+  limitedSightScene,
   cameraFixScene,
   terrainEditsScene,
   technologyScene,
