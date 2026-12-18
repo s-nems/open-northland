@@ -12,7 +12,7 @@ import type { SessionHost } from '@open-northland/world/session/host';
 /** The host calls the statistics reads use. */
 export type StatisticsHost = Pick<
   SessionHost,
-  'playerLedger' | 'playerHistory' | 'playerDeathLog' | 'playerCombat' | 'playerScore'
+  'playerLedger' | 'playerHistory' | 'playerDeathLog' | 'playerCombat' | 'playerScore' | 'content'
 >;
 
 export interface StatisticsViewer {

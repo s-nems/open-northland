@@ -8,9 +8,11 @@ import { attachTipLayer, type TipChip } from '@open-northland/ui/parts/tip-layer
 import { centralWindowPlacer, createHudWindow } from '@open-northland/ui/window';
 import { gestureOf } from '../dom/residents-window.js';
 import type { ToolWindow } from '../tool-panel/window-shell.js';
+import type { StatisticsBuildings } from './buildings.js';
 import { createStatisticsHeader, homesOf, livePeople } from './header.js';
 import {
   DEFAULT_STATISTICS_RANGE,
+  maySeeStatistics,
   readSeatStatistics,
   type SeatStatistics,
   type StatisticsHost,
@@ -20,6 +22,7 @@ import {
   shownRange,
 } from './reads.js';
 import {
+  type SeatBuildings,
   STATISTICS_TABS,
   type StatisticsNaming,
   type StatisticsTab,
@@ -28,7 +31,7 @@ import {
   type StatisticsUpdate,
 } from './tab.js';
 import { createDeadTab } from './tabs/dead.js';
-import { createEconomyTab } from './tabs/economy.js';
+import { createEconomyTab } from './tabs/economy/tab.js';
 import { createMilitaryTab } from './tabs/military.js';
 import { createPeopleTab } from './tabs/people.js';
 import './statistics.css';
@@ -62,6 +65,8 @@ export interface StatisticsSeam {
   /** Select `ids`: `show` replaces the selection and shows a single one on the map; without it they
    *  join the selection. */
   readonly onSelect: (ids: readonly number[], show: boolean) => void;
+  /** Any seat's buildings; the window asks only for the seat it may show. */
+  readonly buildings: StatisticsBuildings;
 }
 
 export interface StatisticsWindowDeps {
@@ -165,8 +170,33 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
     { leftEdgeWidth: STATISTICS_WINDOW_W, height: STATISTICS_WINDOW_H },
   );
 
+  /** The seat the latest read is of, while the viewer may still see it. */
+  const shownSeat = (): number | null => {
+    const seat = latest?.seat;
+    return seat !== undefined && maySeeStatistics(seam.viewer(), seat) ? seat : null;
+  };
+  const NO_COUNTS: ReadonlyMap<number, number> = new Map();
+  const buildings: SeatBuildings = {
+    states: (types) => {
+      const seat = shownSeat();
+      return seat === null ? [] : seam.buildings.states(seat, types);
+    },
+    counts: (types) => {
+      const seat = shownSeat();
+      return seat === null ? NO_COUNTS : seam.buildings.counts(seat, types);
+    },
+    version: () => seam.buildings.version(),
+  };
+
   const tabDeps = {
     naming: deps.naming,
+    content: seam.host.content,
+    buildings,
+    tick: seam.tick,
+    peopleIn: (jobType: number): number => {
+      if (headerModel === null || shownSeat() === null) return 0;
+      return headerModel.jobs.reduce((sum, job) => (job.jobType === jobType ? sum + job.count : sum), 0);
+    },
     pickRange: (next: StatisticsRange) => {
       deps.cue('confirm');
       range = next;
@@ -301,6 +331,7 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
     refresh: () => {
       if (!window.isOpen()) return;
       placeWindow();
+      if (latest !== null) tabs[tabId].refresh?.();
       tips.refresh();
       readIfWanted();
     },

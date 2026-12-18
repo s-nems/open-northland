@@ -96,6 +96,16 @@ const UNLISTED_CATEGORY: SummaryCategoryId = 'other';
 /** Working stock and live herds are shown by their buildings, not as goods on the bar. */
 export const HIDDEN_GOODS: ReadonlySet<string> = new Set(['water', 'sheep', 'cattle']);
 const LISTED_GOODS: ReadonlySet<string> = new Set(SUMMARY_CATEGORIES.flatMap((c) => c.columns.flat()));
+const CATEGORY_BY_GOOD: ReadonlyMap<string, SummaryCategoryId> = new Map(
+  SUMMARY_CATEGORIES.flatMap((category) => category.columns.flat().map((goodId) => [goodId, category.id])),
+);
+
+/** The category a good is tallied under on the bar: a dish under its edible's, an unlisted good under
+ *  {@link UNLISTED_CATEGORY}. */
+export function categoryOfGood(goodId: string): SummaryCategoryId {
+  const shown = systems.EDIBLE_FORM_BY_DISH.get(goodId) ?? goodId;
+  return CATEGORY_BY_GOOD.get(shown) ?? UNLISTED_CATEGORY;
+}
 
 export interface SummaryPopulation {
   /** Grown people with the sim's `Female` marker, a woman in a trade included, and everyone else. A

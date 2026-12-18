@@ -153,6 +153,7 @@ import { vehicleHoverModel } from '../../hud/hover-card/vehicle.js';
 import { type RulesReadoutSource, rulesReadout } from '../../hud/match-rules/model.js';
 import { type MinimapHandle, mountMinimap } from '../../hud/minimap/index.js';
 import type { NetPanelSource } from '../../hud/network/model.js';
+import { snapshotBuildings } from '../../hud/statistics/buildings.js';
 import { seatArmy, seatStandings } from '../../hud/summary/standings.js';
 import { type MetSeat, NOTICE_GALLERY_DEBUG_FLAG } from '../../hud/tool-panel/messages/index.js';
 import { soundShownNote } from '../../hud/tool-panel/messages/sounds.js';
@@ -796,7 +797,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     let selectEntity: ((id: number) => void) | null = null;
     let unitSelection: Pick<
       UnitControls,
-      'select' | 'selectedIds' | 'selectionVersion' | 'ownWallsAt'
+      'select' | 'selectedIds' | 'selectionVersion' | 'ownWallsAt' | 'panelModelContext'
     > | null = null;
     const NO_SELECTION: ReadonlySet<number> = new Set();
     const meadGood = host.content.goods.find((good) => good.id === MEAD_GOOD_ID)?.typeId;
@@ -961,6 +962,11 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           const at = entityAnchor(host.snapshot(), only, deps.elevation);
           if (at !== null) jumpToWorld(at.x, at.y);
         },
+        buildings: snapshotBuildings(
+          () => host.snapshot(),
+          () => unitSelection?.panelModelContext,
+          answers.versions.unitPanel,
+        ),
       },
       diplomacy: {
         rows: diplomacyRows,

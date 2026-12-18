@@ -53,6 +53,7 @@ function mount(tabs?: Parameters<typeof createStatisticsWindow>[0]['tabs']): Mou
     playerDeathLog: (seat, from) => realHost.playerDeathLog(seat, from),
     playerCombat: (seat) => realHost.playerCombat(seat),
     playerScore: (seat, from) => realHost.playerScore(seat, from),
+    content: realHost.content,
   };
   const selections: [readonly number[], boolean][] = [];
   const seam: StatisticsSeam = {
@@ -63,6 +64,7 @@ function mount(tabs?: Parameters<typeof createStatisticsWindow>[0]['tabs']): Mou
     idle: () => IDLE_MEN,
     selection: () => new Set([SELECTED]),
     onSelect: (ids, show) => selections.push([ids, show]),
+    buildings: { states: () => [], counts: () => new Map(), version: () => 0 },
   };
   const plane = document.createElement('div');
   document.body.append(plane);

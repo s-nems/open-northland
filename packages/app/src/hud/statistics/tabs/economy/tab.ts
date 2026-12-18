@@ -1,0 +1,195 @@
+import type { ContentSet } from '@open-northland/data';
+import { messages } from '@open-northland/i18n';
+import { systems, TICKS_PER_SECOND } from '@open-northland/sim';
+import { STOCK_OVERVIEW_GLYPH } from '@open-northland/ui/icons';
+import { createCategoryTabs } from '@open-northland/ui/parts/category-tabs';
+import { element, setHidden, write } from '@open-northland/ui/parts/dom';
+import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';
+import { gestureOf } from '../../../dom/residents-window.js';
+import { SUMMARY_CATEGORIES, type SummaryCategoryId } from '../../../summary/model.js';
+import { createRangePicker } from '../../range-picker.js';
+import type { StatisticsTab, StatisticsTabFactory, StatisticsUpdate } from '../../tab.js';
+import { type EconomyIndex, economyIndex } from './chain.js';
+import { createGoodPanel } from './panel.js';
+import { type GoodRow, goodRow, goodRows, perMinute, rowsInCategory } from './rows.js';
+import { createGoodsTable } from './table.js';
+import './economy.css';
+
+/** Design px of a category tab's good icon. */
+const CATEGORY_ICON_PX = 20;
+/** Ticks between two reads of the producers' states while a good's panel is open. */
+const LIVE_READ_TICKS = TICKS_PER_SECOND;
+
+/** The filter's tabs: every good first, then the top bar's categories. */
+const CATEGORIES: readonly (SummaryCategoryId | null)[] = [null, ...SUMMARY_CATEGORIES.map((c) => c.id)];
+
+const indexes = new WeakMap<ContentSet, EconomyIndex>();
+function indexOf(content: ContentSet): EconomyIndex {
+  let index = indexes.get(content);
+  if (index === undefined) {
+    index = economyIndex(content, (jobType) => systems.jobGatherGoods({ content }, jobType));
+    indexes.set(content, index);
+  }
+  return index;
+}
+
+/** The economy section: the seat's goods with their stock and flow, and a selected good's detail. */
+export const createEconomyTab: StatisticsTabFactory = (deps): StatisticsTab => {
+  const copy = messages().hud.statisticsEconomy;
+  const root = element('div', 'on-stats-tab on-stats-economy');
+  const bar = element('div', 'on-stats-economy__bar');
+  const body = element('div', 'on-stats-economy__body');
+  const list = element('div', 'on-stats-economy__list');
+  const empty = element('p', 'on-stats-empty');
+  root.append(bar, body);
+
+  let category: SummaryCategoryId | null = null;
+  let selected: number | null = null;
+  let rows: readonly GoodRow[] = [];
+  let latest: StatisticsUpdate | null = null;
+  let liveAt = -1;
+  /** The answers' version the last live read saw, and whether its own answers may still land. */
+  let liveVersion = -1;
+  let awaitingAnswers = false;
+  const readLive = (tick: number, renewed: boolean): void => {
+    if (renewed) liveAt = tick;
+    awaitingAnswers = renewed;
+    liveVersion = deps.buildings.version();
+    panel.live();
+  };
+
+  const categoryTabs = createCategoryTabs(
+    [STOCK_OVERVIEW_GLYPH, ...SUMMARY_CATEGORIES.map(() => goodIconMarkup(CATEGORY_ICON_PX))],
+    copy.categories,
+    (index) => {
+      const next = CATEGORIES[index] ?? null;
+      if (next === category) return;
+      deps.cue('confirm');
+      category = next;
+      table.thaw();
+      draw();
+    },
+  );
+  categoryTabs.element.classList.add('on-stats-economy__categories');
+  const frames = categoryTabs.element.querySelectorAll<HTMLElement>('.on-good__frame');
+  for (const [index, spec] of SUMMARY_CATEGORIES.entries()) {
+    const frame = frames[index];
+    if (frame !== undefined) deps.naming.paintGood?.(frame, spec.icon, CATEGORY_ICON_PX);
+  }
+  const range = createRangePicker(deps.pickRange);
+  bar.append(categoryTabs.element, range.element);
+
+  const select = (goodType: number | null): void => {
+    selected = goodType;
+    table.select(goodType);
+    drawPanel();
+    deps.relayout();
+  };
+
+  const table = createGoodsTable({
+    ...(deps.naming.paintGood !== undefined ? { paintGood: deps.naming.paintGood } : {}),
+    onActivate: (row) => {
+      deps.cue('confirm');
+      select(selected === row.goodType ? null : row.goodType);
+    },
+  });
+  list.append(table.element, empty);
+
+  const panel = createGoodPanel({
+    naming: deps.naming,
+    index: indexOf(deps.content),
+    buildings: deps.buildings,
+    peopleIn: deps.peopleIn,
+    onPickGood: (goodType) => {
+      deps.cue('confirm');
+      const row = rows.find((r) => r.goodType === goodType);
+      if (row !== undefined && category !== null && row.category !== category) {
+        category = null;
+        draw();
+      }
+      select(goodType);
+    },
+    onBuilding: (id, event) => deps.select([id], gestureOf(event) === 'show'),
+    onClose: () => {
+      deps.cue('confirm');
+      select(null);
+    },
+  });
+  panel.element.hidden = true;
+  body.append(list, panel.element);
+
+  const drawPanel = (): void => {
+    const shown = latest !== null && selected !== null;
+    setHidden(panel.element, !shown);
+    if (latest === null || selected === null) return;
+    const { stats } = latest;
+    const rowOf = (goodType: number): GoodRow =>
+      rows.find((row) => row.goodType === goodType) ?? goodRow(stats, goodType, deps.naming);
+    const { ticks, produced, consumed } = stats.history;
+    const fromStart = stats.fromTick === 0;
+    const rate = (counter: readonly number[] | undefined): (number | null)[] =>
+      perMinute(ticks, counter ?? [], fromStart);
+    panel.update({
+      row: rowOf(selected),
+      rowOf,
+      ticks,
+      produced: rate(produced.get(selected)),
+      consumed: rate(consumed.get(selected)),
+      nowTick: latest.nowTick,
+      shown: latest.shown,
+    });
+    liveAt = deps.tick();
+    awaitingAnswers = true;
+    liveVersion = deps.buildings.version();
+  };
+
+  const draw = (): void => {
+    categoryTabs.update(
+      CATEGORIES.map((id) => ({
+        label: id === null ? copy.all : messages().hud.summary.categories[id],
+        empty: id !== null && !rows.some((row) => row.category === id),
+        marked: false,
+      })),
+      CATEGORIES.indexOf(category),
+    );
+    const shown = rowsInCategory(rows, category);
+    setHidden(table.element, shown.length === 0);
+    setHidden(empty, shown.length > 0);
+    write(empty, rows.length === 0 ? messages().hud.statisticsWindow.empty.economy : copy.emptyCategory);
+    table.update(shown);
+    table.select(selected);
+  };
+
+  return {
+    element: root,
+    update(update) {
+      latest = update;
+      rows = goodRows(update.stats, deps.naming);
+      range.update(update.shown, update.nowTick);
+      draw();
+      drawPanel();
+    },
+    show() {
+      table.thaw();
+    },
+    refresh() {
+      if (selected === null || latest === null) return;
+      const tick = deps.tick();
+      const due = tick - liveAt >= LIVE_READ_TICKS || tick < liveAt;
+      // A read asks for answers that land frames later; reading again then, or while paused, shows them.
+      const landed = deps.buildings.version() !== liveVersion && (awaitingAnswers || tick === liveAt);
+      if (due || landed) readLive(tick, due);
+    },
+    wantsWide: () => selected !== null && latest !== null,
+    onKey(event) {
+      if (event.key === 'Escape') {
+        if (selected === null) return false;
+        select(null);
+        return true;
+      }
+      if (event.target instanceof HTMLButtonElement) return false;
+      return table.onKey(event);
+    },
+    dispose: () => root.remove(),
+  };
+};

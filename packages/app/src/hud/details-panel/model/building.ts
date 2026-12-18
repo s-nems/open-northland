@@ -46,7 +46,7 @@ import {
 } from './building-materials.js';
 import { batchShare, type ProductionModel, productionModel } from './building-production.js';
 import { type BuildingStaffModel, buildingStaff, garrisonPosts, siteCrew } from './building-staff.js';
-import { type BuildingStatusModel, buildingStatus } from './building-status.js';
+import { type BuildingStatusInputs, type BuildingStatusModel, buildingStatus } from './building-status.js';
 import {
   type BuildingDef,
   contentTribeName,
@@ -583,45 +583,99 @@ function craftingNow(ctx: UnitPanelModelContext, ent: SnapshotEntity, tick: numb
   return best === null ? null : goodLabel(ctx, best.good);
 }
 
+/** A building's status strip with what it was read from: the strip's inputs and the posted worker's
+ *  diagnosis, for a view that words the status its own way. */
+export interface BuildingStatusRead {
+  readonly status: BuildingStatusModel;
+  readonly inputs: BuildingStatusInputs;
+  readonly work: SettlerWorkStatus | undefined;
+}
+
+interface BuildingFacts {
+  readonly def: BuildingDef | undefined;
+  readonly foreign: boolean;
+  readonly builtPct: number;
+  readonly site: boolean;
+  readonly construction: ConstructionModel | null;
+  readonly staff: BuildingStaffModel | null;
+}
+
+function buildingFacts(
+  ctx: UnitPanelModelContext,
+  snapshot: WorldSnapshot,
+  ent: SnapshotEntity,
+): BuildingFacts {
+  const b = (ent.components.Building ?? {}) as { buildingType?: unknown; built?: unknown };
+  const def = buildingDef(ctx, num(b.buildingType));
+  const seat = ctx.viewer === undefined ? null : pickableSeat(ctx.viewer);
+  const foreign = ownedByAnotherSeat(ownerPlayerOf(ent), seat);
+  return {
+    def,
+    foreign,
+    builtPct: pct(num(b.built)),
+    site: ent.components.UnderConstruction !== undefined,
+    construction: constructionModel(ctx, snapshot, def, ent),
+    staff: foreign ? null : buildingStaff(ctx, snapshot, def, ent),
+  };
+}
+
+function statusReadOf(
+  ctx: UnitPanelModelContext,
+  snapshot: WorldSnapshot,
+  ent: SnapshotEntity,
+  facts: BuildingFacts,
+): BuildingStatusRead {
+  const { def, foreign, site, construction, staff } = facts;
+  const shelterCapacity = def?.shelterCapacity ?? 0;
+  const sheltered = shelterClaimCount(snapshot, ent.id);
+  const work = foreign || site ? undefined : firstWorkerStatus(ctx, snapshot, ent.id);
+  const inputs: BuildingStatusInputs = {
+    site:
+      construction === null
+        ? null
+        : {
+            upgrade: ent.components.Upgrading !== undefined,
+            pct: facts.builtPct,
+            stall: foreign ? null : construction.status,
+          },
+    alarm: ent.components.DefenceMode !== undefined ? { sheltered, capacity: shelterCapacity } : null,
+    crafting: site ? null : craftingNow(ctx, ent, snapshot.tick),
+    seats: !site && staff?.kind === 'workers' && staff.count !== null ? staff.count.filled : null,
+    garrison: site ? null : garrisonPosts(ctx, snapshot, def, ent.id),
+    workDetail: work === undefined ? null : workStatusDetail(ctx, work),
+    families: def?.kind === 'home' && !site ? (homeFamiliesOf(snapshot, ent.id)?.length ?? 0) : null,
+    blessing: foreign || site ? null : templeBlessing(ent),
+  };
+  return { status: buildingStatus(inputs), inputs, work };
+}
+
+/** The status strip `ent`'s window shows, with what it was read from. */
+export function buildingStatusRead(
+  ctx: UnitPanelModelContext,
+  snapshot: WorldSnapshot,
+  ent: SnapshotEntity,
+): BuildingStatusRead {
+  return statusReadOf(ctx, snapshot, ent, buildingFacts(ctx, snapshot, ent));
+}
+
 export function buildingPanelModel(
   ctx: UnitPanelModelContext,
   snapshot: WorldSnapshot,
   ent: SnapshotEntity,
 ): BuildingPanelModel {
-  const b = (ent.components.Building ?? {}) as { buildingType?: unknown; built?: unknown; level?: unknown };
+  const b = (ent.components.Building ?? {}) as { buildingType?: unknown; level?: unknown };
   const rawType = num(b.buildingType);
-  const def = buildingDef(ctx, rawType);
+  const facts = buildingFacts(ctx, snapshot, ent);
+  const { def, foreign, builtPct, site, construction, staff } = facts;
   const tribeId = nationOf(ctx, ent);
   const owner = ownerPlayerOf(ent);
   const seat = ctx.viewer === undefined ? null : pickableSeat(ctx.viewer);
-  const foreign = ownedByAnotherSeat(owner, seat);
   // An ally's storehouse opened to the viewer shows its shelves, which the viewer's people use.
   const sharedWithViewer = foreign && seat !== null && (storeSharedWithOf(ent) & (1 << seat)) !== 0;
-  const builtPct = pct(num(b.built));
-  const site = ent.components.UnderConstruction !== undefined;
   const finished = !site && builtPct >= 100;
-  const upgrade = ent.components.Upgrading !== undefined;
-  const construction = constructionModel(ctx, snapshot, def, ent);
-  const shelterCapacity = def?.shelterCapacity ?? 0;
-  const sheltered = shelterClaimCount(snapshot, ent.id);
-  const alarm = ent.components.DefenceMode !== undefined ? { sheltered, capacity: shelterCapacity } : null;
-  const staff = foreign ? null : buildingStaff(ctx, snapshot, def, ent);
   const crew = foreign || !site ? null : siteCrew(ctx, snapshot, def, ent.id);
-  const seats = !site && staff?.kind === 'workers' && staff.count !== null ? staff.count.filled : null;
-  const work = foreign || site ? undefined : firstWorkerStatus(ctx, snapshot, ent.id);
   const health = healthOf(ent);
-  const kind = def?.kind;
-  const status = buildingStatus({
-    site:
-      construction === null ? null : { upgrade, pct: builtPct, stall: foreign ? null : construction.status },
-    alarm,
-    crafting: site ? null : craftingNow(ctx, ent, snapshot.tick),
-    seats,
-    garrison: site ? null : garrisonPosts(ctx, snapshot, def, ent.id),
-    workDetail: work === undefined ? null : workStatusDetail(ctx, work),
-    families: kind === 'home' && !site ? (homeFamiliesOf(snapshot, ent.id)?.length ?? 0) : null,
-    blessing: foreign || site ? null : templeBlessing(ent),
-  });
+  const { status } = statusReadOf(ctx, snapshot, ent, facts);
   const level = num(b.level) ?? 0;
   const { name, title, tier } = buildingTitleAndTier(ctx, ent);
   const stock = sharedWithViewer

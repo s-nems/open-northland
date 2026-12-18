@@ -1,5 +1,7 @@
 import type { UiCue } from '@open-northland/audio';
+import type { ContentSet } from '@open-northland/data';
 import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
+import type { LiveBuilding } from './buildings.js';
 import type { SeatStatistics, StatisticsRange } from './reads.js';
 
 /** The window's sections in tab order; keys 1 to 4 pick them. */
@@ -17,9 +19,23 @@ export interface StatisticsNaming {
   readonly paintGood?: GoodIconPainter;
 }
 
+/** The shown seat's buildings of some types, off the latest snapshot; none while the window may not
+ *  show that seat. */
+export interface SeatBuildings {
+  states(types: readonly number[]): readonly LiveBuilding[];
+  counts(types: readonly number[]): ReadonlyMap<number, number>;
+  version(): number;
+}
+
 /** What every tab is built with: the names, and the window's controls a tab may move. */
 export interface StatisticsTabDeps {
   readonly naming: StatisticsNaming;
+  readonly content: ContentSet;
+  readonly buildings: SeatBuildings;
+  /** The game tick of the latest snapshot. */
+  readonly tick: () => number;
+  /** The shown seat's people in a job, off the tick's HUD model. */
+  readonly peopleIn: (jobType: number) => number;
   /** Pick the range every tab shows; the window reads again and updates the tabs. */
   readonly pickRange: (range: StatisticsRange) => void;
   /** Lay the window out again after a change only the tab knows, such as a good panel opening. */
@@ -48,6 +64,8 @@ export interface StatisticsTab {
   /** The tab came into view, on a tab switch or the window opening: frozen row orders sort afresh. An
    *  update follows at once. */
   show?(): void;
+  /** Once a frame while the tab is shown: live figures the reads do not carry. */
+  refresh?(): void;
   /** The tab wants the wide layout now (a good's panel beside the list). */
   wantsWide?(): boolean;
   /** A key pressed in the window that the window does not take itself (arrows, Enter, Escape); true

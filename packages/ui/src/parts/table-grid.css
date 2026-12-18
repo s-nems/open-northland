@@ -103,3 +103,7 @@
 .on-hud .on-grid__pad {
   pointer-events: none;
 }
+.on-hud .on-grid__th[hidden],
+.on-hud .on-grid__td[hidden] {
+  display: none;
+}

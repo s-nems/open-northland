@@ -30,6 +30,9 @@ export interface GridColumn<R> {
   /** Writes a cell `text` cannot: an icon, a meter, a sparkline. Called on every update of a shown row,
    *  so it patches rather than rebuilds. */
   readonly render?: (row: R, cell: HTMLElement) => void;
+  /** Design px of the table's width under which the column is left out, so a narrow window keeps the
+   *  columns that matter most. */
+  readonly collapseBelow?: number;
 }
 
 export interface TableGridSpec<R, K extends string | number> {
@@ -80,7 +83,6 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
   root.setAttribute('role', 'grid');
   root.setAttribute('aria-label', spec.label);
   root.tabIndex = 0;
-  setStyleVar(root, '--grid-columns', spec.columns.map((column) => column.track).join(' '));
   const head = element('div', 'on-grid__head');
   head.setAttribute('role', 'row');
   const padTop = element('div', 'on-grid__pad');
@@ -96,6 +98,8 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
   let active = -1;
   const views = new Map<K, RowView<R>>();
   let attached: readonly K[] = [];
+  /** Per column, whether the table's width leaves it out. */
+  let collapsed: readonly boolean[] = [];
 
   const heads = spec.columns.map((column) => {
     const cell = element(column.compare === undefined ? 'span' : 'button', 'on-grid__th');
@@ -116,6 +120,20 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
     head.append(cell);
     return { column, cell };
   });
+
+  /** Leave out the columns the table's `width` has no room for; 0 is a width not measured yet. */
+  const fitColumns = (width: number): void => {
+    const next = spec.columns.map((column) => width > 0 && width < (column.collapseBelow ?? 0));
+    if (next.length === collapsed.length && next.every((out, index) => out === collapsed[index])) return;
+    collapsed = next;
+    const tracks = spec.columns.filter((_, index) => collapsed[index] !== true).map((column) => column.track);
+    setStyleVar(root, '--grid-columns', tracks.join(' '));
+    for (const [index, { cell }] of heads.entries()) cell.hidden = collapsed[index] === true;
+    for (const view of views.values()) hideCollapsed(view);
+  };
+  const hideCollapsed = (view: RowView<R>): void => {
+    for (const [index, cell] of view.cells.entries()) cell.hidden = collapsed[index] === true;
+  };
 
   const showSort = (): void => {
     for (const { column, cell } of heads) {
@@ -142,6 +160,7 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
       return cell;
     });
     const view: RowView<R> = { element: node, cells, row };
+    hideCollapsed(view);
     onPress(node, (event) => {
       const at = order?.indexOf(spec.keyOf(view.row)) ?? -1;
       if (at >= 0) setActive(at, false);
@@ -263,6 +282,10 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
     return false;
   };
 
+  fitColumns(0);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => fitColumns(root.clientWidth)).observe(root);
+  }
   root.addEventListener('scroll', () => attach());
   root.addEventListener('keydown', (event) => {
     if (event.target !== root || !onKey(event)) return;

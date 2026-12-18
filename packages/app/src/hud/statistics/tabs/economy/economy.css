@@ -1,0 +1,290 @@
+/* The economy section (tab.ts): the category strip and range over the goods table, and a selected
+   good's panel beside it in the wide window. Problems carry a glyph and weight, never colour alone. */
+.on-hud .on-stats-economy__bar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.on-hud .on-stats-economy__categories .on-tab--icon {
+  flex: 0 0 36px;
+}
+.on-hud .on-stats-economy__categories .on-tab--empty .on-good {
+  opacity: 0.45;
+}
+.on-hud .on-stats-economy__body {
+  flex: 1;
+  display: flex;
+  gap: 12px;
+  min-height: 0;
+}
+.on-hud .on-stats-economy__list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.on-hud .on-stats-economy__list > .on-grid {
+  flex: 1;
+}
+.on-hud .on-stats-economy__list > [hidden] {
+  display: none;
+}
+
+.on-hud .on-stats-lasts--none {
+  color: var(--ink-muted);
+}
+.on-hud .on-stats-lasts--low {
+  color: var(--paper-warn);
+  font-weight: 700;
+}
+.on-hud .on-stats-lasts--out {
+  color: var(--paper-error);
+  font-weight: 700;
+}
+.on-hud .on-stats-lasts__glyph,
+.on-hud .on-stats-good__alert,
+.on-hud .on-stats-chip__alert {
+  display: inline-flex;
+  line-height: 0;
+}
+.on-hud .on-stats-lasts__glyph[hidden],
+.on-hud .on-stats-good__alert[hidden],
+.on-hud .on-stats-chip__alert[hidden] {
+  display: none;
+}
+.on-hud .on-stats-lasts__glyph .on-glyph,
+.on-hud .on-stats-good__alert .on-glyph,
+.on-hud .on-stats-chip__alert .on-glyph,
+.on-hud .on-stats-bld__state .on-glyph {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.2;
+}
+
+/* The good's panel: a flat parchment column that scrolls on its own. */
+.on-hud .on-stats-good {
+  flex: 0 0 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: 10px 12px 12px;
+  overflow-y: auto;
+  border: 1px solid var(--parchment-lo);
+  border-radius: 3px;
+  background: var(--parchment-hi);
+  color: var(--ink);
+  font-size: 13px;
+  scrollbar-gutter: stable;
+}
+.on-hud .on-stats-good[hidden] {
+  display: none;
+}
+.on-hud .on-stats-good__head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.on-hud .on-stats-good__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.on-hud .on-stats-good__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font: 600 17px / 1.2 var(--font-title);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on-hud .on-stats-good__close {
+  flex-shrink: 0;
+}
+.on-hud .on-stats-good__line {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin: -4px 0 0;
+  color: var(--ink-muted);
+  font-feature-settings: var(--numeric-features);
+}
+.on-hud .on-stats-good__line--low {
+  color: var(--paper-warn);
+  font-weight: 700;
+}
+.on-hud .on-stats-good__line--out {
+  color: var(--paper-error);
+  font-weight: 700;
+}
+.on-hud .on-stats-good .on-chart {
+  margin: 0;
+}
+.on-hud .on-stats-good__section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.on-hud .on-stats-good__section[hidden] {
+  display: none;
+}
+.on-hud .on-stats-good__heading {
+  margin: 4px 0 0;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--parchment-lo);
+  color: var(--ink-muted);
+  font: 700 var(--table-head) / 1.2 var(--font-caps);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.on-hud .on-stats-good__heading:lang(zh) {
+  font-size: max(12px, var(--table-head));
+  letter-spacing: 0;
+  line-height: 1.45;
+}
+.on-hud .on-stats-good__rows {
+  display: flex;
+  flex-direction: column;
+}
+.on-hud .on-stats-good__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.on-hud .on-stats-good__none {
+  margin: 0;
+  color: var(--ink-muted);
+  font-style: italic;
+}
+
+/* A recipe link: the good's icon, name and stock; pressing it shows that good. */
+.on-hud .on-stats-chip {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  max-width: 100%;
+  min-height: 26px;
+  padding: 2px 8px 2px 4px;
+  border: 1px solid var(--parchment-lo);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--parchment) 55%, var(--parchment-hi));
+  color: var(--ink);
+  font: inherit;
+  cursor: var(--cursor-pointer, pointer);
+}
+.on-hud .on-stats-chip:hover {
+  border-color: var(--bronze-lo);
+  background: var(--parchment);
+}
+.on-hud .on-stats-chip:focus-visible {
+  outline: 2px solid var(--bronze-lo);
+  outline-offset: 1px;
+}
+.on-hud .on-stats-chip__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on-hud .on-stats-chip__stock {
+  color: var(--ink-muted);
+  font-feature-settings: var(--numeric-features);
+}
+.on-hud .on-stats-chip--out {
+  color: var(--paper-error);
+  font-weight: 700;
+}
+.on-hud .on-stats-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+/* A producing building, or a type's group of them: name left, one short state right. */
+.on-hud .on-stats-bld {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 26px;
+  padding: 2px 6px;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--parchment-lo) 55%, transparent);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: var(--cursor-pointer, pointer);
+}
+.on-hud .on-stats-bld:hover {
+  background: color-mix(in srgb, var(--parchment) 70%, transparent);
+}
+.on-hud .on-stats-bld:focus-visible {
+  outline: 1px dashed var(--ink-muted);
+  outline-offset: -2px;
+}
+.on-hud .on-stats-bld--member {
+  padding-left: 22px;
+}
+.on-hud .on-stats-bld--group > .on-glyph {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  transform: rotate(-90deg);
+  transition: transform 0.12s;
+}
+.on-hud .on-stats-bld--group[aria-expanded="true"] > .on-glyph {
+  transform: none;
+}
+.on-hud .on-stats-bld__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on-hud .on-stats-bld__state {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 3px;
+  align-items: center;
+  max-width: 60%;
+  overflow: hidden;
+  color: var(--ink-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on-hud .on-stats-bld--stopped .on-stats-bld__state {
+  color: var(--paper-error);
+  font-weight: 700;
+}
+.on-hud .on-stats-bld--site .on-stats-bld__state {
+  font-style: italic;
+}
+
+/* Where the good goes: the whole use per minute, then the seat's consuming buildings by count. */
+.on-hud .on-stats-use {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  margin: 0;
+  padding: 2px 6px;
+}
+.on-hud .on-stats-use__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on-hud .on-stats-use__value {
+  color: var(--ink-muted);
+  font-feature-settings: var(--numeric-features);
+}
+.on-hud .on-stats-use--total {
+  font-weight: 700;
+}
+.on-hud .on-stats-use--total .on-stats-use__value {
+  color: var(--ink);
+}
