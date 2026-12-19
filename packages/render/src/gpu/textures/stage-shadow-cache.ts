@@ -5,7 +5,8 @@ import { markMagnifiedTexture, markShadowTexture } from '../pixel-art/registry.j
 import { readable2dContext } from './drawable-resource.js';
 import { RecolouredPageSource } from './recoloured-pages.js';
 import { evictOldBakes, quantisedThreshold, type RevealBake } from './reveal-bakes.js';
-import { SHADOW_BLUR_PADDING, softenShadowAlpha } from './soft-shadow-cache.js';
+import { SHADOW_BLUR_PADDING } from './soft-shadow-cache.js';
+import { SoftStageCoverage } from './soft-stage-coverage.js';
 
 /** Bytes per texel of an indexed page box, and where its coverage sits. */
 const INDEX_COVERAGE_BYTES = 2;
@@ -14,6 +15,9 @@ const RGBA = 4;
 const ALPHA = 3;
 /** Keeps the softened bakes of a frame apart from its hard ones in one threshold map. */
 const SOFT_KEY = 1 << 9;
+/** Softened coverages kept between steps, least recently used out first: a few large sites rising at
+ *  once. A dropped one is rebuilt at the cost of one blur. */
+const SOFT_COVERAGE_BUDGET_BYTES = 4 * 1024 * 1024;
 
 /**
  * Construction-stage shadows at a build-progress threshold. A stage's shadow bob is an 8-bit frame of
@@ -25,6 +29,8 @@ const SOFT_KEY = 1 << 9;
  */
 export class StageShadowCache {
   private readonly bakes = new Map<AtlasFrame, Map<number, RevealBake>>();
+  private readonly coverages = new Map<AtlasFrame, SoftStageCoverage>();
+  private coverageBytes = 0;
 
   /** Null where the page holds no palette indices to read the thresholds from, or nothing can bake. */
   get(
@@ -47,7 +53,7 @@ export class StageShadowCache {
       cached.stamp = frameStamp;
       return cached.texture;
     }
-    const texture = bakeStageShadow(page, frame, q, soft);
+    const texture = soft ? this.bakeSoft(page, frame, q) : bakeHard(page, frame, q);
     if (texture === null) return null;
     byThreshold.set(key, { texture, stamp: frameStamp });
     evictOldBakes(byThreshold, frameStamp);
@@ -59,48 +65,70 @@ export class StageShadowCache {
       for (const bake of byThreshold.values()) bake.texture.destroy(true);
     }
     this.bakes.clear();
+    this.coverages.clear();
+    this.coverageBytes = 0;
   }
-}
 
-/** The frame's texels whose byte is `<= threshold` as shadow, on a canvas of its own. A soft bake grows
- *  by the blur's padding, placed by a negative trim as the soft silhouettes are. */
-function bakeStageShadow(
-  page: RecolouredPageSource,
-  frame: AtlasFrame,
-  threshold: number,
-  soft: boolean,
-): Texture | null {
-  if (frame.width <= 0 || frame.height <= 0) return null;
-  const pad = soft ? SHADOW_BLUR_PADDING : 0;
-  const width = frame.width + pad * 2;
-  const height = frame.height + pad * 2;
-  const ctx = readable2dContext(width, height);
-  if (ctx === null) return null;
-  const texels = page.readBox(frame.x, frame.y, frame.width, frame.height);
-  const image = ctx.createImageData(width, height);
-  for (let y = 0; y < frame.height; y++) {
-    for (let x = 0; x < frame.width; x++) {
-      const t = (y * frame.width + x) * INDEX_COVERAGE_BYTES;
-      if ((texels[t + COVERAGE_BYTE] ?? 0) === 0 || (texels[t] ?? 0) > threshold) continue;
-      image.data[((y + pad) * width + x + pad) * RGBA + ALPHA] = SHADOW_ALPHA;
-    }
-  }
-  if (soft) softenShadowAlpha(image.data, width, height);
-  ctx.putImageData(image, 0, 0);
-  if (!soft) {
+  /** The frame softened at `threshold`, grown by the blur's padding and placed by a negative trim as the
+   *  soft silhouettes are. */
+  private bakeSoft(page: RecolouredPageSource, frame: AtlasFrame, threshold: number): Texture | null {
+    if (frame.width <= 0 || frame.height <= 0) return null;
+    const coverage = this.coverageOf(page, frame);
+    const ctx = readable2dContext(coverage.width, coverage.height);
+    if (ctx === null) return null;
+    const image = ctx.createImageData(coverage.width, coverage.height);
+    coverage.write(threshold, image.data);
+    ctx.putImageData(image, 0, 0);
     const texture = new Texture({
-      source: new CanvasSource({ resource: ctx.canvas, scaleMode: page.scaleMode }),
+      source: new CanvasSource({ resource: ctx.canvas }),
+      frame: new Rectangle(0, 0, coverage.width, coverage.height),
+      orig: new Rectangle(0, 0, frame.width, frame.height),
+      trim: new Rectangle(-SHADOW_BLUR_PADDING, -SHADOW_BLUR_PADDING, coverage.width, coverage.height),
     });
-    markMagnifiedTexture(texture, page);
     markShadowTexture(texture);
     return texture;
   }
+
+  private coverageOf(page: RecolouredPageSource, frame: AtlasFrame): SoftStageCoverage {
+    let coverage = this.coverages.get(frame);
+    if (coverage !== undefined) {
+      this.coverages.delete(frame);
+      this.coverages.set(frame, coverage);
+      return coverage;
+    }
+    coverage = new SoftStageCoverage(
+      page.readBox(frame.x, frame.y, frame.width, frame.height),
+      frame.width,
+      frame.height,
+    );
+    this.coverages.set(frame, coverage);
+    this.coverageBytes += coverage.bytes;
+    for (const [kept, old] of this.coverages) {
+      if (this.coverageBytes <= SOFT_COVERAGE_BUDGET_BYTES || kept === frame) break;
+      this.coverages.delete(kept);
+      this.coverageBytes -= old.bytes;
+    }
+    return coverage;
+  }
+}
+
+/** The frame's texels whose byte is `<= threshold` as shadow, on a canvas of its own. */
+function bakeHard(page: RecolouredPageSource, frame: AtlasFrame, threshold: number): Texture | null {
+  if (frame.width <= 0 || frame.height <= 0) return null;
+  const ctx = readable2dContext(frame.width, frame.height);
+  if (ctx === null) return null;
+  const texels = page.readBox(frame.x, frame.y, frame.width, frame.height);
+  const image = ctx.createImageData(frame.width, frame.height);
+  for (let i = 0; i < frame.width * frame.height; i++) {
+    const t = i * INDEX_COVERAGE_BYTES;
+    if ((texels[t + COVERAGE_BYTE] ?? 0) === 0 || (texels[t] ?? 0) > threshold) continue;
+    image.data[i * RGBA + ALPHA] = SHADOW_ALPHA;
+  }
+  ctx.putImageData(image, 0, 0);
   const texture = new Texture({
-    source: new CanvasSource({ resource: ctx.canvas }),
-    frame: new Rectangle(0, 0, width, height),
-    orig: new Rectangle(0, 0, frame.width, frame.height),
-    trim: new Rectangle(-pad, -pad, width, height),
+    source: new CanvasSource({ resource: ctx.canvas, scaleMode: page.scaleMode }),
   });
+  markMagnifiedTexture(texture, page);
   markShadowTexture(texture);
   return texture;
 }
