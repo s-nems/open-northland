@@ -47,6 +47,10 @@ export interface ResultSummaryDeps {
   readonly observer?: boolean;
   /** The seat whose line is drawn as the viewer's own; null for a spectator. */
   readonly viewerSeat: () => number | null;
+  /** A seat's people now. */
+  readonly livePopulation?: (seat: number) => number;
+  /** The viewer watches that seat instead of playing it. */
+  readonly watching?: () => boolean;
   readonly tick: () => number;
   readonly outcome: (seat: number) => MatchOutcome;
   readonly ranking: () => readonly MatchRank[];
@@ -243,12 +247,13 @@ function createResultSummary(
       });
       const dashes = lineDashes(stats.map((entry) => ({ own: entry.seat === viewer })));
       const dashOf = new Map(stats.map((entry, index) => [entry.seat, dashes[index] ?? '']));
-      const lines = resultRows(resultSeats, deps.ranking(), nowTick).map((row) => ({
+      const lines = resultRows(resultSeats, deps.ranking(), nowTick, deps.livePopulation).map((row) => ({
         row,
         name: deps.seatName(row.seat),
         colour: deps.seatColour(row.seat),
         dash: dashOf.get(row.seat) ?? '',
         own: row.seat === viewer,
+        watched: deps.watching?.() === true,
         hidden: false,
       }));
       loaded = { seats: resultSeats, lines };

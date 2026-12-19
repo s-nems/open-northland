@@ -145,6 +145,25 @@ describe('result summary model', () => {
     expect([lost?.born, lost?.fallen, lost?.killed, lost?.built, lost?.razed]).toEqual([3, 7, 2, 4, 3]);
   });
 
+  it("counts a playing seat's people now in its peak, never a defeated seat's", () => {
+    const LIVE_PEOPLE = 12;
+    const playing = seatStatistics({ seat: 0, history: historyOf(TICKS, { adults: [5, 9, 7] }) });
+    const beaten = seatStatistics({ seat: 1, history: historyOf(TICKS, { adults: [5, 9, 7] }) });
+    const rows = resultRows(
+      [
+        { stats: playing, outcome: 'undecided', endTick: undefined },
+        { stats: beaten, outcome: 'defeat', endTick: MINUTE },
+      ],
+      [],
+      TICKS.at(-1) ?? 0,
+      () => LIVE_PEOPLE,
+    );
+    expect(rows.map((row) => [row.seat, row.populationMax])).toEqual([
+      [0, LIVE_PEOPLE],
+      [1, 5],
+    ]);
+  });
+
   it('leaves out the samples a late read brings after the time the summary names', () => {
     const player = seatStatistics({ seat: 0, history: historyOf(TICKS), score: score([5, 9, 7]) });
     const [row] = resultRows([{ stats: player, outcome: 'victory', endTick: undefined }], [], MINUTE);

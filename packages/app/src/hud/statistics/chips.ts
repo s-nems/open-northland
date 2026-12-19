@@ -14,7 +14,8 @@ import {
 export interface FilterChip<K extends string | number> {
   readonly key: K;
   readonly label: string;
-  readonly count: number;
+  /** Absent shows the words alone. */
+  readonly count?: number;
   /** Trusted glyph markup. */
   readonly glyph?: string;
   /** A seat's colour, 0xRRGGBB, as a swatch. */
@@ -66,7 +67,8 @@ export function createFilterChips<K extends string | number>(
       const shown = chips.map((chip) => {
         const view = viewOf(chip.key);
         write(view.label, chip.label);
-        write(view.count, formatNumber(chip.count));
+        write(view.count, chip.count === undefined ? '' : formatNumber(chip.count));
+        setHidden(view.count, chip.count === undefined);
         setAttribute(view.node, 'aria-pressed', String(chip.key === active));
         setTip(view.node, chip.tip ?? '');
         if (view.glyph !== chip.glyph) {

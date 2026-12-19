@@ -7,6 +7,7 @@ const FLOUR = 2;
 const WATER = 3;
 const BREAD = 4;
 const WOOD = 5;
+const FOOD = 6;
 const MILL = 20;
 const BAKERY = 21;
 const WELL = 22;
@@ -43,6 +44,7 @@ const index = economyIndex(
     ],
   },
   (jobType) => (jobType === WOODCUTTER || jobType === COLLECTOR ? [WOOD] : []),
+  { formOf: (goodType) => (goodType === BREAD ? FOOD : goodType), eaten: (goodType) => goodType === FOOD },
 );
 
 describe('economyIndex', () => {
@@ -61,6 +63,13 @@ describe('economyIndex', () => {
   it('names a gatherer posted at another kind of house by its job, not by the house', () => {
     expect(index.linksOf(WOOD).gatherers).toEqual([COLLECTOR]);
     expect(index.linksOf(BREAD).gatherers).toEqual([]);
+  });
+
+  it('names a dish maker among the makers of the food the dish becomes, which people eat', () => {
+    expect(index.linksOf(FOOD).producers).toEqual([BAKERY]);
+    expect(index.linksOf(BREAD).becomes).toBe(FOOD);
+    expect(index.linksOf(FOOD).becomes).toBeNull();
+    expect([index.linksOf(FOOD).eaten, index.linksOf(BREAD).eaten]).toEqual([true, false]);
   });
 
   it('names the houses that spend a good and whether buildings are raised with it', () => {

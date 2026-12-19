@@ -2,8 +2,11 @@ import { compareLabels, formatMessage, formatNumber, messages } from '@open-nort
 import { GLYPH } from '@open-northland/ui/icons';
 import { createTableGrid, type GridColumn, type TableGrid } from '@open-northland/ui/parts/table-grid';
 import type { GridSort } from '@open-northland/ui/parts/table-grid-model';
+import { writeMeter } from '../../meter.js';
+import { PERCENT } from '../../percent.js';
 import { BUTTON_TRACK, roundButtonCell } from '../../round-cell.js';
 import type { StatisticsNaming } from '../../tab.js';
+import { NO_FIGURE } from '../economy/format.js';
 import type { ArmyRow } from './army.js';
 import { kitLineName, writeKitCell } from './kit.js';
 import { type KitLine, kitLineExpanded, kitRowClass, lineKit } from './kit-groups.js';
@@ -12,7 +15,7 @@ export const DEFAULT_ARMY_SORT: GridSort = { column: 'alive', descending: true }
 
 /** Design px of a count column, the experience column, and the kit column's least width. */
 const COUNT_TRACK = '64px';
-const FIGHT_TRACK = '96px';
+const FIGHT_TRACK = '112px';
 const KIT_TRACK = 'minmax(160px, 1fr)';
 
 /** What a line counts: a group sums its armours. */
@@ -66,10 +69,18 @@ export interface ArmyTableDeps {
   readonly onExpand: (line: ArmyLine) => void;
 }
 
-const fightText = (fight: number | null): string =>
-  fight === null
-    ? '–'
-    : formatMessage(messages().hud.statisticsMilitary.fightPct, { percent: formatNumber(fight) });
+/** The experience cell: a meter to the full fight experience and the percent beside it. */
+function writeFight(fight: number | null, cell: HTMLElement): void {
+  if (fight === null) {
+    writeMeter(cell, null, NO_FIGURE);
+    return;
+  }
+  writeMeter(
+    cell,
+    fight / PERCENT,
+    formatMessage(messages().hud.statisticsMilitary.fightPct, { percent: formatNumber(fight) }),
+  );
+}
 
 export function createArmyTable(deps: ArmyTableDeps): TableGrid<ArmyLine, string> {
   const copy = messages().hud.statisticsMilitary;
@@ -107,9 +118,8 @@ export function createArmyTable(deps: ArmyTableDeps): TableGrid<ArmyLine, string
       label: copy.columns.fight,
       tip: copy.tips.fight,
       track: FIGHT_TRACK,
-      numeric: true,
       opensDescending: true,
-      text: ({ own }) => fightText(own.fight),
+      render: ({ own }, cell) => writeFight(own.fight, cell),
       compare: (a, b) => (a.group.fight ?? -1) - (b.group.fight ?? -1),
     },
     {

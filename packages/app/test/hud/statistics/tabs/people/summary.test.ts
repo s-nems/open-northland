@@ -28,10 +28,10 @@ function history(ticks: readonly number[], born: readonly number[]): PlayerHisto
 const ledger: Pick<PlayerLedger, 'settlersBorn' | 'humansDied'> = { settlersBorn: 9, humansDied: 4 };
 
 describe('grownOver', () => {
-  it('counts a range from its first sample, the whole game from zero, and the ledger before any sample', () => {
+  it("counts up to the ledger's count now: a range from its first sample, the whole game from zero", () => {
     const view = history([10 * MINUTE, 11 * MINUTE, 12 * MINUTE], [5, 6, 8]);
-    expect(grownOver({ fromTick: 9 * MINUTE, history: view, ledger }, 'settlersBorn')).toBe(3);
-    expect(grownOver({ fromTick: 0, history: view, ledger }, 'settlersBorn')).toBe(8);
+    expect(grownOver({ fromTick: 9 * MINUTE, history: view, ledger }, 'settlersBorn')).toBe(4);
+    expect(grownOver({ fromTick: 0, history: view, ledger }, 'settlersBorn')).toBe(9);
     expect(grownOver({ fromTick: 0, history: history([], []), ledger }, 'humansDied')).toBe(4);
   });
 });
@@ -62,7 +62,7 @@ describe('homeless', () => {
 });
 
 describe('composition', () => {
-  it('counts the grown men and women who do not fight, and the children with the girls among them', () => {
+  it('counts the grown men and women who do not fight, the children with the girls among them and the fighters', () => {
     const people = [
       seatPerson(1, { kind: 'worker' }),
       seatPerson(2, { kind: 'civilian' }),
@@ -72,6 +72,12 @@ describe('composition', () => {
       seatPerson(6, { kind: 'soldier' }),
       seatPerson(7, { kind: 'hero' }),
     ];
-    expect(composition(people)).toEqual({ men: [1, 2], women: [3], children: [4, 5], girls: 1 });
+    expect(composition(people)).toEqual({
+      men: [1, 2],
+      women: [3],
+      children: [4, 5],
+      girls: 1,
+      fighters: [6, 7],
+    });
   });
 });

@@ -13,6 +13,7 @@ import {
 } from '@open-northland/world/game/snapshot/index';
 import { residentKindOf } from '../tool-panel/residents/projection.js';
 import type { ResidentKind } from '../tool-panel/residents/rows.js';
+import { PERCENT } from './percent.js';
 
 /** A good in one of a person's equipment slots. */
 export interface HeldGood {
@@ -44,7 +45,6 @@ export interface StatisticsPeople {
 }
 
 const SINGLE_SLOTS = ['boots', 'tool', 'weapon', 'armor'] as const;
-const PERCENT = 100;
 
 function fightPctOf(ent: SnapshotEntity): number {
   const points = systems.personalFightPoints(settlerExperienceOf(ent.components));

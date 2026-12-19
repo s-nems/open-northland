@@ -41,7 +41,7 @@ export function birthsChartData(update: StatisticsUpdate): StatChartData {
   return {
     ticks: history.ticks,
     series: [
-      { id: 'born', label: copy.born, values: history.totals.settlersBorn },
+      { id: 'born', label: copy.born, values: history.totals.settlersBorn, tone: 'gain' },
       { id: 'died', label: copy.died, values: history.totals.humansDied, down: true },
     ],
     nowTick: update.nowTick,
@@ -69,7 +69,7 @@ export const createDeadTab: StatisticsTabFactory = (deps): StatisticsTab => {
   let chosen = false;
   /** The tab was shown and has not yet picked its table from the first posts it counts. */
   let opening = true;
-  const viewRow = element('div', 'on-stats-section-head on-stats-dead__head');
+  const viewRow = element('div', 'on-stats-section-head');
   const views = createSegmented<DeadView>(DEAD_VIEWS, copy.viewsLabel, (next) => {
     deps.cue('confirm');
     chosen = true;
@@ -83,7 +83,7 @@ export const createDeadTab: StatisticsTabFactory = (deps): StatisticsTab => {
     filter = next;
     drawLog();
   });
-  viewRow.append(views.element, causes.element);
+  viewRow.append(views.element);
 
   const vacatedTable = createVacatedTable(deps.seats, (line: VacatedLine) => {
     deps.cue('confirm');
@@ -115,7 +115,7 @@ export const createDeadTab: StatisticsTabFactory = (deps): StatisticsTab => {
   );
   logTable.element.classList.add('on-stats-dead__table');
 
-  root.append(births.head, births.chart, viewRow, vacatedTable.element, logTable.element);
+  root.append(births.head, births.chart, viewRow, causes.element, vacatedTable.element, logTable.element);
 
   let latest: StatisticsUpdate | null = null;
   let liveAt = -1;

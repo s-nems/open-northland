@@ -1,8 +1,10 @@
 import { compareLabels, formatMessage, formatNumber, messages } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
-import { element, setClass, setStyleVar, setTip, write } from '@open-northland/ui/parts/dom';
+import { element, setClass, setTip, write } from '@open-northland/ui/parts/dom';
 import { createTableGrid, type GridColumn, type TableGrid } from '@open-northland/ui/parts/table-grid';
 import type { GridSort } from '@open-northland/ui/parts/table-grid-model';
+import { writeMeter } from '../../meter.js';
+import { NO_FIGURE } from '../economy/format.js';
 import { type JobRow, vacantOf } from './jobs.js';
 
 export const DEFAULT_JOBS_SORT: GridSort = { column: 'vacant', descending: true };
@@ -20,20 +22,17 @@ const fillOf = (row: JobRow): number =>
     ? Number.NEGATIVE_INFINITY
     : row.posts.staffed / row.posts.total;
 
-/** The posts cell: a meter of the filled posts and "filled / offered" beside it. */
+/** The posts cell: a meter of the filled posts and "filled / offered" beside it; a dash for none. */
 function writePosts(row: JobRow, cell: HTMLElement): void {
-  let bar = cell.querySelector<HTMLElement>('.on-stats-posts__bar');
-  let figure = cell.querySelector<HTMLElement>('.on-stats-posts__figure');
-  if (bar === null || figure === null) {
-    bar = element('span', 'on-stats-posts__bar');
-    figure = element('span', 'on-stats-posts__figure');
-    cell.replaceChildren(bar, figure);
-  }
   const { posts } = row;
-  bar.hidden = posts === null;
-  write(figure, posts === null ? '' : `${formatNumber(posts.staffed)} / ${formatNumber(posts.total)}`);
-  const share = posts === null || posts.total === 0 ? 0 : posts.staffed / posts.total;
-  setStyleVar(bar, '--fill', `${Math.round(share * 100)}%`);
+  if (posts === null) writeMeter(cell, null, '');
+  else if (posts.total === 0) writeMeter(cell, null, NO_FIGURE);
+  else
+    writeMeter(
+      cell,
+      posts.staffed / posts.total,
+      `${formatNumber(posts.staffed)} / ${formatNumber(posts.total)}`,
+    );
 }
 
 function writeVacant(row: JobRow, cell: HTMLElement): void {

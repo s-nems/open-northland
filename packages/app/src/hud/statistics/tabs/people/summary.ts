@@ -4,8 +4,9 @@ import type { SeatPerson } from '../../seat-people.js';
 /** The people counters the summary line writes, alike in the history and the ledger. */
 type PeopleCount = 'settlersBorn' | 'humansDied';
 
-/** A cumulative history total's growth over the view: from the game's start when the view starts
- *  there, else from its first sample. Before the first sample, the ledger's count so far. */
+/** A count's growth over the view, up to now: the ledger's count less the history's total at the view's
+ *  first sample, or the whole count when the view starts with the game, as the summary and the other
+ *  tabs read it. */
 export function grownOver(
   stats: {
     readonly fromTick: number;
@@ -14,10 +15,9 @@ export function grownOver(
   },
   total: PeopleCount,
 ): number {
-  const series = stats.history.totals[total];
-  const last = series.at(-1);
-  if (last === undefined) return stats.ledger[total];
-  return last - (stats.fromTick === 0 ? 0 : (series[0] ?? 0));
+  const now = stats.ledger[total];
+  if (stats.fromTick === 0) return now;
+  return Math.max(0, now - (stats.history.totals[total][0] ?? 0));
 }
 
 /** The population chart's layers, bottom up, and its reference line: the people living in a home. */
@@ -44,19 +44,21 @@ export function homeless(people: readonly SeatPerson[]): number[] {
     .map((person) => person.id);
 }
 
-/** Who the seat's people are now, off the live people: the grown men and women who do not fight, and
- *  the children by sex. The history samples none of this, so the figures are live only. */
+/** Who the seat's people are now, off the live people: the grown men and women who do not fight, the
+ *  children by sex and the fighters. The history samples none of this, so the figures are live only. */
 export interface Composition {
   readonly men: readonly number[];
   readonly women: readonly number[];
   readonly children: readonly number[];
   readonly girls: number;
+  readonly fighters: readonly number[];
 }
 
 export function composition(people: readonly SeatPerson[]): Composition {
   const men: number[] = [];
   const women: number[] = [];
   const children: number[] = [];
+  const fighters: number[] = [];
   let girls = 0;
   for (const person of people) {
     switch (person.kind) {
@@ -73,8 +75,9 @@ export function composition(people: readonly SeatPerson[]): Composition {
         break;
       case 'soldier':
       case 'hero':
+        fighters.push(person.id);
         break;
     }
   }
-  return { men, women, children, girls };
+  return { men, women, children, girls, fighters };
 }

@@ -1,6 +1,7 @@
 import { formatNumber } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
 import {
+  button,
   colourHex,
   element,
   setChildren,
@@ -65,7 +66,7 @@ export interface StatChartSeries {
   /** A line's dash pattern in place of the one its place among the players gives it. */
   readonly dash?: string;
   /** Stack: a reference line's tone, gains in the good colour and losses in the problem one, instead of
-   *  the ink's dashes. */
+   *  the ink's dashes. Bars: up bars in the good colour for a gain. */
   readonly tone?: 'gain' | 'loss';
   /** Left out until the player presses its legend key, as a line on another scale than the rest. */
   readonly startsOff?: boolean;
@@ -136,7 +137,7 @@ const X_LABEL_BAND = 16;
 const TOP_ROOM = 8;
 const RIGHT_ROOM = 6;
 /** The result screen's room for the names at the lines' ends. */
-const END_LABEL_ROOM = 72;
+const END_LABEL_ROOM = 124;
 const X_LABEL_BASELINE = 12;
 /** Design px from an end of the x axis within which a label aligns to that end. */
 const X_LABEL_EDGE = 14;
@@ -207,6 +208,10 @@ export function createStatChart(spec: StatChartSpec): StatChart {
   /** The series the legend lists, and those of them switched on, which the plot draws. */
   let listed: readonly StatChartSeries[] = [];
   let drawn: readonly StatChartSeries[] = [];
+  /** Each stack layer's place among the listed layers, by id: its colour, whichever are switched off. */
+  let layerIndex = new Map<string, number>();
+  const swatchClass = (series: StatChartSeries): string =>
+    keySwatchClass(spec.kind, series, layerIndex.get(series.id) ?? 0);
   const toggled = (): boolean => legendMode === 'row' && listed.length > 1;
   const switchedOn = (series: StatChartSeries): boolean =>
     !toggled() || (toggles.get(series.id) ?? series.startsOff !== true);
@@ -347,7 +352,7 @@ export function createStatChart(spec: StatChartSpec): StatChart {
     for (const [index, layer] of layers.entries()) {
       const upper = tops[index] ?? [];
       const group = shape('g', {
-        class: `${seriesClass(layer)} on-chart__layer on-chart__layer--${index}`,
+        class: `${seriesClass(layer)} on-chart__layer on-chart__layer--${layerIndex.get(layer.id) ?? index}`,
         'data-series': layer.id,
       });
       for (const run of bandRuns(next.ticks, upper, below, window)) {
@@ -378,9 +383,9 @@ export function createStatChart(spec: StatChartSpec): StatChart {
 
   const drawBars = (series: readonly StatChartSeries[]): SVGElement[] =>
     series.map((s, index) => {
-      const group = shape('g', {
-        class: `${seriesClass(s)} on-chart__bars${s.down === true ? ' on-chart__bars--down' : ''}`,
-      });
+      const tone =
+        s.down === true ? ' on-chart__bars--down' : s.tone === 'gain' ? ' on-chart__bars--gain' : '';
+      const group = shape('g', { class: `${seriesClass(s)} on-chart__bars${tone}` });
       for (const bar of buckets[index] ?? []) {
         if (bar.value === null || bar.value === 0) continue;
         const x0 = xOf(bar.fromTick);
@@ -480,27 +485,53 @@ export function createStatChart(spec: StatChartSpec): StatChart {
     if (data !== null) draw(data);
   };
 
+  /** The legend's keys, by series id, kept while the listed series stay the same, so a pressed key keeps
+   *  its focus through the redraw its press makes. */
+  let keys = new Map<string, { readonly key: HTMLButtonElement; readonly swatch: HTMLElement }>();
+  let keysOf = '';
+
   const drawLegend = (): void => {
     setHidden(legend, !toggled());
     if (legendMode !== 'row') return;
-    const items = listed.map((s, index) => {
-      const item = element('li', '');
-      const key = element('button', 'on-chart__key');
-      key.setAttribute('type', 'button');
-      key.setAttribute('aria-pressed', String(switchedOn(s)));
-      const swatch = element('span', `on-chart__swatch${keySwatchClass(spec.kind, s, index)}`);
-      if (dashOf(s) !== '') swatch.dataset.dashed = 'true';
-      if (s.colour !== undefined) setColourVar(swatch, '--series', s.colour);
-      const name = element('span', '');
-      write(name, s.label);
-      key.append(swatch, name);
-      key.addEventListener('click', () => toggle(s));
-      key.addEventListener('pointerenter', () => setFocusSeries(switchedOn(s) ? s.id : null));
-      key.addEventListener('pointerleave', () => setFocusSeries(null));
-      item.append(key);
-      return item;
-    });
-    setChildren(legend, items);
+    const order = legendOrder(spec.kind, listed, (s) => s);
+    const ids = order.map((s) => s.id).join('\n');
+    if (ids !== keysOf) {
+      keysOf = ids;
+      keys = new Map();
+      setChildren(
+        legend,
+        order.map((s) => {
+          const item = element('li', '');
+          const key = button('on-chart__key');
+          const swatch = element('span', '');
+          const name = element('span', '');
+          key.append(swatch, name);
+          key.addEventListener('click', () => {
+            const current = listed.find((other) => other.id === s.id);
+            if (current !== undefined) toggle(current);
+          });
+          key.addEventListener('pointerenter', () => {
+            const current = listed.find((other) => other.id === s.id);
+            setFocusSeries(current !== undefined && switchedOn(current) ? s.id : null);
+          });
+          key.addEventListener('pointerleave', () => setFocusSeries(null));
+          keys.set(s.id, { key, swatch });
+          item.append(key);
+          return item;
+        }),
+      );
+    }
+    for (const s of order) {
+      const held = keys.get(s.id);
+      if (held === undefined) continue;
+      held.key.setAttribute('aria-pressed', String(switchedOn(s)));
+      held.swatch.className = `on-chart__swatch${swatchClass(s)}`;
+      if (dashOf(s) !== '') held.swatch.dataset.dashed = 'true';
+      else delete held.swatch.dataset.dashed;
+      if (s.colour !== undefined) setColourVar(held.swatch, '--series', s.colour);
+      const name = held.key.lastElementChild;
+      if (name instanceof HTMLElement) write(name, s.label);
+    }
   };
 
   const setFocusSeries = (id: string | null): void => {
@@ -562,19 +593,20 @@ export function createStatChart(spec: StatChartSpec): StatChart {
       );
     }
     const rows: HTMLElement[] = [head];
-    const series = drawn;
     const index = data.ticks.indexOf(stop.tick);
-    const entries = series.map((s, seriesIndex) => {
+    const entries = drawn.map((s, seriesIndex) => {
       const value =
         spec.kind === 'bars'
           ? (buckets[seriesIndex]?.[hovered]?.value ?? null)
           : (valuesUntil(data?.ticks ?? [], s.values, s.endTick)[index] ?? null);
-      return { s, seriesIndex, value };
+      return { s, value };
     });
     if (spec.readout?.byValue === true) entries.sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
-    for (const { s, seriesIndex, value } of entries) {
+    else if (spec.kind === 'stack')
+      entries.splice(0, entries.length, ...legendOrder('stack', entries, (e) => e.s));
+    for (const { s, value } of entries) {
       const row = element('span', 'on-chart__readout-row');
-      const swatch = element('i', `on-chart__swatch${keySwatchClass(spec.kind, s, seriesIndex)}`);
+      const swatch = element('i', `on-chart__swatch${swatchClass(s)}`);
       if (s.colour !== undefined) setColourVar(swatch, '--series', s.colour);
       if (dashOf(s) !== '') swatch.dataset.dashed = 'true';
       const label = element('span', 'on-chart__readout-name');
@@ -636,6 +668,7 @@ export function createStatChart(spec: StatChartSpec): StatChart {
     window = chartWindow(next.nowTick, next.rangeMinutes);
     listed = shownSeries(next.series);
     drawn = listed.filter(switchedOn);
+    layerIndex = new Map(listed.filter((s) => s.reference !== true).map((s, index) => [s.id, index]));
     const series = drawn;
     const hasSample = next.ticks.some((tick) => tick >= window.fromTick && tick <= window.toTick);
     const minutes = bucketMinutes(next.rangeMinutes, window);
@@ -687,12 +720,25 @@ function readoutCell(text: string, className: string): HTMLElement {
   return cell;
 }
 
+/** The order a legend and a readout list series in: a stack's layers from the top one down, as they lie,
+ *  its lines after them; any other chart as given. */
+function legendOrder<T>(kind: ChartKind, items: readonly T[], seriesOf: (item: T) => StatChartSeries): T[] {
+  if (kind !== 'stack') return [...items];
+  const layers = items.filter((item) => seriesOf(item).reference !== true);
+  return [...layers.reverse(), ...items.filter((item) => seriesOf(item).reference === true)];
+}
+
 function keySwatchClass(kind: ChartKind, series: StatChartSeries, index: number): string {
   if (kind === 'stack') {
     if (series.reference !== true) return ` on-chart__swatch--layer-${index}`;
     return ` on-chart__swatch--reference${series.tone === undefined ? '' : ` on-chart__swatch--${series.tone}`}`;
   }
-  if (kind === 'bars') return series.down === true ? ' on-chart__swatch--down' : ' on-chart__swatch--up';
+  if (kind === 'bars') {
+    if (series.down === true) return ' on-chart__swatch--down';
+    return series.tone === 'gain'
+      ? ' on-chart__swatch--up on-chart__swatch--gain-bar'
+      : ' on-chart__swatch--up';
+  }
   return series.colour === undefined ? '' : ' on-chart__swatch--player';
 }
 

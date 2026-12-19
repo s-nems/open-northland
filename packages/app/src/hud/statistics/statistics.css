@@ -31,6 +31,11 @@
   margin: 0 8px 0 12px;
   font-size: 13px;
 }
+/* With no seat chosen the figures hide, keeping their room so the close button stays put. */
+.on-hud .on-stats-head[hidden] {
+  display: flex;
+  visibility: hidden;
+}
 .on-hud .on-stats-head__item {
   display: inline-flex;
   gap: 5px;
@@ -141,6 +146,10 @@
 .on-hud .on-stats-empty[hidden] {
   display: none;
 }
+/* A spectator's seats under the window's empty state, to watch one. */
+.on-hud .on-stats-seats {
+  padding: 0 4px;
+}
 /* The range strip, and a tab's switch between its tables, on parchment: only the chosen option stands
    out, in ink; a range longer than the game is dotted and muted, never faded into a button that looks
    lit. */
@@ -246,6 +255,34 @@
   border: 1px solid color-mix(in srgb, var(--ink) 55%, transparent);
   border-radius: 2px;
   background: var(--seat);
+}
+
+/* A cell's meter (meter.ts): a share as a bar on the parchment, its figure beside it. */
+.on-hud .on-stats-meter {
+  position: relative;
+  flex: 1;
+  height: 8px;
+  min-width: 32px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--parchment-lo) 55%, transparent);
+}
+.on-hud .on-stats-meter::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--fill, 0%);
+  background: color-mix(in srgb, var(--ink) 62%, transparent);
+}
+.on-hud .on-stats-meter[hidden] {
+  display: none;
+}
+.on-hud .on-stats-meter__figure {
+  min-width: 52px;
+  margin-left: auto;
+  text-align: right;
+  white-space: nowrap;
 }
 
 /* A kit cell: the weapon's and the armour's icons, then the row's words cut to the cell. */
@@ -416,6 +453,10 @@
 }
 .on-hud .on-stats-go[hidden] {
   display: none;
+}
+/* The show-on-map pin (round-cell.ts) appears on the pointed or keyed row only. */
+.on-hud .on-grid__row:not(:hover, :focus-within, .on-grid__row--active) .on-stats-go--show {
+  visibility: hidden;
 }
 
 /* A weapon's group of kit rows (kit-groups.ts): bold while it opens onto armours, its button turned

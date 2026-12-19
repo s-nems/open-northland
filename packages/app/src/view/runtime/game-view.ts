@@ -59,6 +59,7 @@ import type {
 import {
   fogTileVisible,
   gpuAdapterName,
+  hudPeopleOf,
   mapObjectBounds,
   mapObjectPixelHit,
   projectNode,
@@ -112,6 +113,7 @@ import { DRAG_SCROLL_CLASS } from '@open-northland/world-view/camera/drag-captur
 import type { CameraController } from '@open-northland/world-view/camera/index';
 import {
   cameraCenteredOnWorld,
+  cameraWithWorldAt,
   clientToScreen as clientToScreenPx,
 } from '@open-northland/world-view/camera/index';
 import { holdWorldOnContextLoss } from '@open-northland/world-view/graphics/context-restore';
@@ -160,6 +162,7 @@ import { snapshotBuildings } from '../../hud/statistics/buildings.js';
 import { createDefeatLog } from '../../hud/statistics/result/defeats.js';
 import { resultSummarySource } from '../../hud/statistics/result/summary.js';
 import { snapshotPeople } from '../../hud/statistics/seat-people.js';
+import type { ScreenPoint } from '../../hud/statistics/window.js';
 import { seatArmy, seatStandings } from '../../hud/summary/standings.js';
 import { type MetSeat, NOTICE_GALLERY_DEBUG_FLAG } from '../../hud/tool-panel/messages/index.js';
 import { soundShownNote } from '../../hud/tool-panel/messages/sounds.js';
@@ -811,6 +814,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       'select' | 'selectedIds' | 'selectionVersion' | 'ownWallsAt' | 'panelModelContext'
     > | null = null;
     const NO_SELECTION: ReadonlySet<number> = new Set();
+    const NO_SEATS: readonly number[] = [];
     const meadGood = host.content.goods.find((good) => good.id === MEAD_GOOD_ID)?.typeId;
     // What each worker is set to make, read through the unit controls' panel context once they mount.
     let residentsProducts: ResidentsProjectionContext['products'];
@@ -980,12 +984,12 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
             .filter((row) => inGroup(row, 'civilians'))
             .map((row) => row.id),
         selection: () => unitSelection?.selectedIds() ?? NO_SELECTION,
-        onSelect: (ids, show) => {
+        onSelect: (ids, show, on) => {
           unitSelection?.select(ids);
           const [only] = ids;
           if (!show || ids.length !== 1 || only === undefined) return;
           const at = entityAnchor(host.snapshot(), only, deps.elevation);
-          if (at !== null) jumpToWorld(at.x, at.y);
+          if (at !== null) jumpToWorldAt(at.x, at.y, on);
         },
         buildings: snapshotBuildings(
           () => host.snapshot(),
@@ -996,15 +1000,25 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         seatName,
         seatColour,
         peaceEnd: (seat) => seatPeaceEndTickOf(host.snapshot(), seat),
-        centreOn: (at) => {
+        centreOn: (at, on) => {
           const point = projectNode(deps.elevation, at.hx, at.hy);
-          jumpToWorld(point.x, point.y);
+          jumpToWorldAt(point.x, point.y, on);
         },
         deadName: (entry) => recordedName({ jobs: host.content.jobs, mapText }, entry),
         result: {
           shown: () => verdict?.hasShown() === true,
           open: () => verdict?.reopen(),
         },
+        ...(switchableSeat === null
+          ? {}
+          : {
+              watchable: {
+                seats: () => (watching ? sightSeats : NO_SEATS),
+                watch: (seat: number) => {
+                  if (watching) switchableSeat.watch(seat);
+                },
+              },
+            }),
       },
       diplomacy: {
         rows: diplomacyRows,
@@ -1218,6 +1232,8 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       matchOver,
       observer: localWatcher,
       viewerSeat: () => (watching ? viewer.seat() : localPlayer),
+      watching: () => watching,
+      livePopulation: (seat) => hudPeopleOf(host.snapshot(), seat).population,
       tick: () => host.tick,
       outcome: (seat) => host.matchOutcome(seat),
       ranking: () => host.matchRanking(),
@@ -1435,6 +1451,15 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       clientToScreenPx(canvas, app.renderer.resolution, clientX, clientY);
     const jumpToWorld = (wx: number, wy: number, zoom = cameraCtl.camera().scale ?? 1): void => {
       cameraCtl.jumpTo(cameraCenteredOnWorld(wx, wy, zoom, app.screen.width, app.screen.height));
+    };
+    /** Bring a world point under `on` (client px), or to the screen's centre without one. */
+    const jumpToWorldAt = (wx: number, wy: number, on: ScreenPoint | null): void => {
+      if (on === null) {
+        jumpToWorld(wx, wy);
+        return;
+      }
+      const at = clientToScreen(on.x, on.y);
+      cameraCtl.jumpTo(cameraWithWorldAt(wx, wy, cameraCtl.camera().scale ?? 1, at.x, at.y));
     };
     // Mounted after the tool panel (draw order) and before the unit controls, so that a minimap click
     // never falls through to unit selection or a world order.

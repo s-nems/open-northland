@@ -193,17 +193,19 @@ export interface ResultSeat {
 }
 
 /** The table's rows, in the order of the match result. Samples after `nowTick`, the time the summary
- *  names, are left out, so a read that lands later never shows a figure from after it. */
+ *  names, are left out, so a read that lands later never shows a figure from after it. A seat still
+ *  playing counts its people now in its peak, which the minute samples may not have caught yet. */
 export function resultRows(
   seats: readonly ResultSeat[],
   ranking: readonly MatchRank[],
   nowTick: number,
+  livePopulation?: (seat: number) => number,
 ): ResultRow[] {
   const rows = seats.map(({ stats, outcome, endTick }) => {
     const until = Math.min(endTick ?? nowTick, nowTick);
     const final = finalSample(stats.score, until);
     const population = populationSeries(stats.history);
-    let populationMax = 0;
+    let populationMax = endTick === undefined ? (livePopulation?.(stats.seat) ?? 0) : 0;
     for (const [i, tick] of stats.history.ticks.entries()) {
       if (tick > until) break;
       populationMax = Math.max(populationMax, population[i] ?? 0);

@@ -38,7 +38,10 @@ const indexes = new WeakMap<ContentSet, EconomyIndex>();
 function indexOf(content: ContentSet): EconomyIndex {
   let index = indexes.get(content);
   if (index === undefined) {
-    index = economyIndex(content, (jobType) => systems.jobGatherGoods({ content }, jobType));
+    index = economyIndex(content, (jobType) => systems.jobGatherGoods({ content }, jobType), {
+      formOf: (goodType) => systems.edibleGoodFormOf(content, goodType),
+      eaten: (goodType) => systems.isFoodIn(content, goodType),
+    });
     indexes.set(content, index);
   }
   return index;
@@ -85,6 +88,8 @@ export const createEconomyTab: StatisticsTabFactory = (deps): StatisticsTab => {
     },
   );
   categoryTabs.element.classList.add('on-stats-economy__categories');
+  // The tabs are icons: the chosen one's name beside them.
+  const categoryName = element('span', 'on-stats-economy__category');
   const frames = categoryTabs.element.querySelectorAll<HTMLElement>('.on-good__frame');
   for (const [index, group] of GOODS_GROUPS.entries()) {
     const frame = frames[index];
@@ -92,9 +97,9 @@ export const createEconomyTab: StatisticsTabFactory = (deps): StatisticsTab => {
     if (frame !== undefined && icon !== undefined) deps.naming.paintGood?.(frame, icon, CATEGORY_ICON_PX);
   }
   const range = createRangePicker(deps.pickRange);
-  bar.append(categoryTabs.element, range.element);
+  bar.append(categoryTabs.element, categoryName, range.element);
 
-  const select = (goodType: number | null): void => {
+  const select = (goodType: number): void => {
     selected = goodType;
     table.select(goodType);
     drawPanel();
@@ -198,6 +203,7 @@ export const createEconomyTab: StatisticsTabFactory = (deps): StatisticsTab => {
       })),
       CATEGORIES.indexOf(category),
     );
+    write(categoryName, category === null ? copy.all : copy.groups[category]);
     const shown = rows.filter((row) => inCategory(row, category));
     drawFood();
     setHidden(table.element, shown.length === 0);

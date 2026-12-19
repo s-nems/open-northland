@@ -7,13 +7,6 @@
 .on-hud .on-stats-dead > [hidden] {
   display: none;
 }
-.on-hud .on-stats-dead__head {
-  flex-wrap: nowrap;
-  align-items: flex-start;
-}
-.on-hud .on-stats-dead__head > .on-segmented {
-  flex-shrink: 0;
-}
 .on-hud .on-stats-dead__table {
   flex: 1 1 auto;
   min-height: calc(var(--table-row) * 4);

@@ -141,4 +141,49 @@ describe('stat chart', () => {
     expect(drawnIds(chart)).toEqual(['born']);
     expect(drawnIds(draw())).toEqual(['born']);
   });
+
+  it('keeps each stack layer its colour while another is switched off, and lists the layers top down', () => {
+    const chart = createStatChart({ kind: 'stack', label: 'People', width: 300, height: 120 });
+    document.body.append(chart.element);
+    const data = {
+      ticks: TICKS,
+      series: [
+        { id: 'soldiers', label: 'Soldiers', values: [1, 1, 1] },
+        { id: 'men', label: 'Men', values: [2, 2, 2] },
+        { id: 'women', label: 'Women', values: [3, 3, 3] },
+      ],
+      nowTick: 3 * MINUTE + 1,
+      rangeMinutes: null,
+    };
+    chart.update(data);
+    const keys = (): HTMLButtonElement[] => [
+      ...chart.element.querySelectorAll<HTMLButtonElement>('.on-chart__key'),
+    ];
+    const layerOf = (id: string): string | undefined =>
+      chart.element
+        .querySelector(`[data-series="${id}"]`)
+        ?.getAttribute('class')
+        ?.match(/on-chart__layer--\d/)?.[0];
+    const swatchOf = (key: HTMLButtonElement | undefined): string | undefined =>
+      key?.querySelector('.on-chart__swatch')?.className.match(/on-chart__swatch--layer-\d/)?.[0];
+    expect(keys().map((key) => key.textContent)).toEqual(['Women', 'Men', 'Soldiers']);
+    expect([layerOf('women'), swatchOf(keys()[0])]).toEqual([
+      'on-chart__layer--2',
+      'on-chart__swatch--layer-2',
+    ]);
+
+    // The pressed key keeps the focus, so a second press switches the layer back on.
+    const soldiers = keys()[2];
+    soldiers?.focus();
+    soldiers?.click();
+    expect(document.activeElement).toBe(soldiers);
+    expect(layerOf('soldiers')).toBeUndefined();
+    expect([layerOf('women'), swatchOf(keys()[0])]).toEqual([
+      'on-chart__layer--2',
+      'on-chart__swatch--layer-2',
+    ]);
+    soldiers?.click();
+    expect(layerOf('soldiers')).toBe('on-chart__layer--0');
+    chart.dispose();
+  });
 });

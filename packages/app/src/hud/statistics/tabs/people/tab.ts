@@ -1,11 +1,11 @@
 import { compareLabels, formatMessage, formatNumber, messages } from '@open-northland/i18n';
 import { IDLE_JOB } from '@open-northland/sim';
 import { button, element, onPress, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { createSegmented } from '@open-northland/ui/parts/segmented';
 import { gestureOf } from '../../../dom/residents-window.js';
 import { createChartSection } from '../../chart-section.js';
 import { createScrollColumn } from '../../scroll-column.js';
 import type { SeatPerson } from '../../seat-people.js';
-import { sectionHead } from '../../section-head.js';
 import {
   LIVE_READ_TICKS,
   type StatisticsTab,
@@ -30,8 +30,13 @@ import './people.css';
 /** The population chart's share of the tab's height. */
 const CHART_SHARE = 0.34;
 
-/** The people section: who lives in the settlement now, the population over time with its births, deaths
- *  and homeless beside its title, then the trades with their posts and what the people carry. */
+/** The two tables the tab switches between under the chart. */
+type PeopleView = 'jobs' | 'gear';
+const PEOPLE_VIEWS: readonly PeopleView[] = ['jobs', 'gear'];
+
+/** The people section: who lives in the settlement now, the population over time with its births and
+ *  deaths beside its title, then one of two tables under a switch: the trades with their posts, or what
+ *  the people carry. */
 export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
   const copy = messages().hud.statisticsPeople;
   const windowCopy = messages().hud.statisticsWindow;
@@ -61,24 +66,34 @@ export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
   const men = figure(copy.men, true);
   const women = figure(copy.women, true);
   const children = figure(copy.children, true);
+  const fighters = figure(copy.fighters, true);
+  const homes = figure(copy.homeless, true);
   setTip(men.node, copy.menTip);
   setTip(women.node, copy.womenTip);
-  who.append(men.node, women.node, children.node);
+  setTip(fighters.node, copy.fightersTip);
+  setTip(homes.node, copy.homelessTip);
+  who.append(men.node, women.node, children.node, fighters.node, homes.node);
 
   const born = figure(copy.born, false);
   const died = figure(copy.died, true);
-  const homes = figure(copy.homeless, true);
   setTip(born.node, copy.bornTip);
   setTip(died.node, copy.diedTip);
-  setTip(homes.node, copy.homelessTip);
-  summary.append(born.node, died.node, homes.node);
+  summary.append(born.node, died.node);
 
+  let view: PeopleView = 'jobs';
+  const viewRow = element('div', 'on-stats-section-head');
+  const views = createSegmented<PeopleView>(PEOPLE_VIEWS, copy.viewsLabel, (next) => {
+    deps.cue('confirm');
+    view = next;
+    showView();
+  });
+  views.element.classList.add('on-segmented--auto', 'on-stats-switch');
+  viewRow.append(views.element);
   const lower = createScrollColumn('on-stats-people__lower');
-  const gearTitle = sectionHead(copy.gear).node;
   const empty = element('p', 'on-stats-empty');
   write(empty, windowCopy.empty.people);
   empty.hidden = true;
-  root.append(who, section.head, section.chart, lower.element, empty);
+  root.append(who, section.head, section.chart, viewRow, lower.element, empty);
 
   let latest: StatisticsUpdate | null = null;
   let people: readonly SeatPerson[] | null = null;
@@ -113,13 +128,28 @@ export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
     naming: deps.naming,
     onActivate: (line, event, lacking) => pick(lacking ? line.row.lacking : line.row.holders, event),
   });
-  lower.element.append(jobsTable.element, gearTitle, gearTable.element);
+  lower.element.append(jobsTable.element, gearTable.element);
+
+  /** The gear rows as last drawn, for the switch's words. */
+  let gearCount = 0;
+  const showView = (): void => {
+    views.update(
+      {
+        jobs: { label: copy.jobsTable },
+        gear: { label: copy.gear, enabled: gearCount > 0, tooltip: gearCount > 0 ? '' : copy.gearNone },
+      },
+      view,
+    );
+    setHidden(jobsTable.element, view !== 'jobs' || jobs.length === 0);
+    setHidden(gearTable.element, view !== 'gear');
+  };
 
   onPress(died.node, () => deps.showTab('dead'));
   onPress(homes.node, (event) => pick(homelessIds, event));
   onPress(men.node, (event) => pick(livingNow.men, event));
   onPress(women.node, (event) => pick(livingNow.women, event));
   onPress(children.node, (event) => pick(livingNow.children, event));
+  onPress(fighters.node, (event) => pick(livingNow.fighters, event));
 
   const tradeName = (key: number): string =>
     key === IDLE_JOB ? windowCopy.idle : (deps.naming.jobLabel(key) ?? `#${key}`);
@@ -185,6 +215,7 @@ export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
     write(men.value, formatNumber(livingNow.men.length));
     write(women.value, formatNumber(livingNow.women.length));
     write(children.value, formatNumber(livingNow.children.length));
+    write(fighters.value, formatNumber(livingNow.fighters.length));
     const girls = livingNow.girls;
     setTip(
       children.node,
@@ -204,9 +235,10 @@ export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
       name: itemName(row),
       who: whoText(row, tradeName),
     }));
-    setHidden(gearTitle, lines.length === 0);
-    setHidden(gearTable.element, lines.length === 0);
+    gearCount = lines.length;
+    if (gearCount === 0) view = 'jobs';
     gearTable.update(lines);
+    showView();
   };
 
   /** Read the seat's people and posts afresh: one walk over the people and the posted buildings. */
@@ -221,10 +253,11 @@ export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
     setHidden(empty, !nobody);
     setHidden(who, nobody);
     section.hide(nobody);
+    setHidden(viewRow, nobody);
     setHidden(lower.element, nobody);
-    setHidden(jobsTable.element, jobs.length === 0);
     jobsTable.update(jobs);
     drawGear();
+    showView();
     drawSummary();
   };
 
@@ -253,9 +286,7 @@ export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
       if (tick - liveAt >= LIVE_READ_TICKS || tick < liveAt) readLive();
     },
     onKey(event) {
-      const active = document.activeElement;
-      const table = active !== null && gearTable.element.contains(active) ? gearTable : jobsTable;
-      return table.onKey(event);
+      return (view === 'gear' ? gearTable : jobsTable).onKey(event);
     },
     dispose() {
       resize?.disconnect();

@@ -4,7 +4,7 @@ import { setTip } from '@open-northland/ui/parts/dom';
 import { createTableGrid, type GridColumn, type TableGrid } from '@open-northland/ui/parts/table-grid';
 import type { GridSort } from '@open-northland/ui/parts/table-grid-model';
 import { formatSimMinutes } from '../../../summary/model.js';
-import { BUTTON_TRACK, roundButtonCell } from '../../round-cell.js';
+import { BUTTON_TRACK, roundButtonCell, showOnMapCell } from '../../round-cell.js';
 import type { StatisticsTabDeps } from '../../tab.js';
 import { writeCause } from './cause.js';
 import { type DeathLine, type GroupLine, killerOf, type LogLine, leadOf, sharedKiller } from './log.js';
@@ -104,17 +104,18 @@ export function createLogTable(
       },
     },
     {
+      id: 'open',
+      label: '',
+      track: BUTTON_TRACK,
+      render: ({ line }, cell) => roundButtonCell(cell, GLYPH.down, copy.groupTip, line.kind !== 'group'),
+    },
+    {
       id: 'go',
       label: '',
       track: BUTTON_TRACK,
-      render: (view, cell) => {
-        const line = view.line;
-        if (line.kind === 'group') {
-          roundButtonCell(cell, GLYPH.down, copy.groupTip);
-          return;
-        }
-        const offMap = line.kind === 'note' || line.entry.at === undefined;
-        roundButtonCell(cell, GLYPH.center, copy.centre, offMap);
+      render: ({ line }, cell) => {
+        const offMap = line.kind !== 'death' || line.entry.at === undefined;
+        showOnMapCell(cell, copy.centre, offMap);
         if (line.kind === 'death' && offMap) setTip(cell, copy.offMap);
       },
     },

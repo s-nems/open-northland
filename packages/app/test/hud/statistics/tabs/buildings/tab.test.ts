@@ -87,8 +87,8 @@ describe('buildings tab', () => {
     rows(buildings.element)[0]?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(rows(buildings.element).map((row) => cells(row)[0])).toEqual([
       `building ${BAKERY}`,
-      'No. 1',
-      'No. 2',
+      'building 1',
+      'building 2',
     ]);
     // The weak one's bar stands in the problem tone, and its row warns.
     const weak = rows(buildings.element)[2];
@@ -105,8 +105,6 @@ describe('buildings tab', () => {
     const buildings = await mount(null);
     const grid = buildings.element.querySelector<HTMLElement>('.on-grid');
     expect(grid?.querySelector('.on-grid__head')).not.toBeNull();
-    expect(grid?.querySelector<HTMLElement>('.on-grid__empty')?.textContent).toBe(
-      'You have no buildings yet.',
-    );
+    expect(grid?.querySelector<HTMLElement>('.on-grid__empty')?.textContent).toBe('No buildings yet.');
   });
 });

@@ -8,7 +8,7 @@
   display: none;
 }
 
-/* A type that opens onto its buildings: bold, its round button turning while open; its buildings set in
+/* A type that opens onto its buildings: bold, its chevron turning while open; its buildings set in
    under it. */
 .on-hud .on-stats-bldg__group,
 .on-hud .on-stats-bldg__group--open {
@@ -22,6 +22,26 @@
 }
 .on-hud .on-stats-bldg__member > .on-grid__td:first-child {
   padding-left: 18px;
+}
+
+/* The count: the standing buildings, an upgrade's mark, the sites after a plus in the muted tone. */
+.on-hud .on-stats-bldg__table .on-grid__td:has(> .on-stats-bldg__count) {
+  gap: 3px;
+}
+.on-hud .on-stats-bldg__upgrade {
+  display: inline-flex;
+  color: var(--ink-muted);
+  line-height: 0;
+}
+.on-hud .on-stats-bldg__upgrade .on-glyph {
+  width: 13px;
+  height: 13px;
+}
+.on-hud .on-stats-bldg__sites {
+  color: var(--ink-muted);
+}
+.on-hud :is(.on-stats-bldg__upgrade, .on-stats-bldg__sites)[hidden] {
+  display: none;
 }
 
 /* A type's products as icons. */
@@ -54,11 +74,19 @@
 .on-hud .on-stats-bldg__bar--below::before {
   background: var(--paper-error);
 }
+.on-hud .on-stats-bldg__percent {
+  min-width: 34px;
+  text-align: right;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.on-hud .on-stats-bldg__table .on-grid__td:has(> .on-stats-bldg__bar) {
+  gap: 6px;
+}
 .on-hud .on-stats-bldg__young {
   color: var(--ink-muted);
   font-style: italic;
 }
-.on-hud :is(.on-stats-bldg__bar, .on-stats-bldg__young)[hidden] {
+.on-hud :is(.on-stats-bldg__bar, .on-stats-bldg__percent, .on-stats-bldg__young)[hidden] {
   display: none;
 }
 .on-hud .on-stats-bldg__warn {

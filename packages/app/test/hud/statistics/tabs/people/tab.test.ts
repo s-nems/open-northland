@@ -123,10 +123,10 @@ describe('people tab', () => {
       key.getAttribute('aria-pressed'),
     ]);
     expect(keys).toEqual([
-      ['Soldiers', 'true'],
-      ['Children', 'true'],
-      ['Men', 'true'],
       ['Women', 'true'],
+      ['Men', 'true'],
+      ['Children', 'true'],
+      ['Soldiers', 'true'],
       ['Living in homes', 'true'],
       ['Total born', 'false'],
       ['Total died', 'false'],
@@ -141,7 +141,7 @@ describe('people tab', () => {
     for (const trade of [BUILDER, COLLECTOR]) {
       const below = rowNamed(people.element, `job ${trade}`);
       expect(rows.indexOf(below)).toBeGreaterThanOrEqual(rule);
-      expect(below.querySelector<HTMLElement>('.on-stats-posts__bar')?.hidden).toBe(true);
+      expect(below.querySelector<HTMLElement>('.on-stats-meter')?.hidden).toBe(true);
     }
   });
 

@@ -132,7 +132,7 @@ export const createBuildingsTab: StatisticsTabFactory = (deps): StatisticsTab =>
     });
     table.update(views);
     const standing = groups.reduce((sum, group) => sum + group.standing, 0);
-    const sites = groups.reduce((sum, group) => sum + group.sites, 0);
+    const sites = groups.reduce((sum, group) => sum + group.sites + group.upgrading, 0);
     const marked = groups.reduce(
       (sum, group) => sum + [...group.warnings.values()].reduce((all, count) => all + count, 0),
       0,

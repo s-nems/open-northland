@@ -37,7 +37,6 @@
   min-height: 0;
 }
 .on-hud .on-result-summary__chart .on-chart__end-label {
-  max-width: 70px;
   font-weight: 600;
 }
 .on-hud .on-result-summary__chart .on-chart__end-label--at {
@@ -146,8 +145,8 @@
 .on-hud .on-result-bar {
   flex: none;
   display: flex;
-  width: 56px;
-  height: 8px;
+  width: 72px;
+  height: 11px;
 }
 .on-hud .on-result-bar__part {
   box-sizing: border-box;
@@ -160,7 +159,7 @@
   background: var(--text);
 }
 .on-hud .on-result-bar__part--economy {
-  background: repeating-linear-gradient(135deg, var(--text) 0 1.5px, transparent 1.5px 4px);
+  background: repeating-linear-gradient(135deg, var(--text) 0 2px, transparent 2px 5px);
 }
 .on-hud .on-result-bar__part--settlement {
   background: color-mix(in srgb, var(--muted) 35%, transparent);
@@ -180,8 +179,8 @@
   align-items: center;
 }
 .on-hud .on-result-summary__key .on-result-bar__part {
-  width: 16px;
-  height: 8px;
+  width: 24px;
+  height: 11px;
 }
 .on-hud .on-result-summary__saved {
   margin-right: auto;

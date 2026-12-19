@@ -13,6 +13,7 @@ import { centralWindowPlacer, createHudWindow } from '@open-northland/ui/window'
 import { gestureOf } from '../dom/residents-window.js';
 import type { ToolWindow } from '../tool-panel/window-shell.js';
 import type { StatisticsBuildings } from './buildings.js';
+import { createFilterChips } from './chips.js';
 import { createStatisticsHeader, homesOf, livePeople } from './header.js';
 import {
   DEFAULT_STATISTICS_RANGE,
@@ -59,6 +60,12 @@ export function statisticsWindowWidth(screen: ScreenSize): number {
 }
 /** Ms between two reads a death asks for, so a battle's deaths do not read every frame. */
 const DEATH_READ_GAP_MS = 1000;
+/** Ms between two live checks of the shown tab: its reads are paced in game ticks, which a fast game
+ *  passes every frame. */
+const TAB_REFRESH_MS = 250;
+/** Px of the strip left of the open window under which what a row shows on the map is centred on the
+ *  screen instead of in that strip. */
+const LEAST_FREE_STRIP_PX = 120;
 
 const TAB_FACTORIES: Readonly<Record<StatisticsTabId, StatisticsTabFactory>> = {
   economy: createEconomyTab,
@@ -81,9 +88,9 @@ export interface StatisticsSeam {
   readonly idle: () => readonly number[];
   /** The unit controls' selection. */
   readonly selection: () => ReadonlySet<number>;
-  /** Select `ids`: `show` replaces the selection and shows a single one on the map; without it they
-   *  join the selection. */
-  readonly onSelect: (ids: readonly number[], show: boolean) => void;
+  /** Select `ids`: `show` replaces the selection and shows a single one on the map, at `at` on the screen
+   *  (client px) or else centred; without it they join the selection. */
+  readonly onSelect: (ids: readonly number[], show: boolean, at: ScreenPoint | null) => void;
   /** Any seat's buildings; the window asks only for the seat it may show. */
   readonly buildings: StatisticsBuildings;
   /** Any seat's people; the window asks only for the seat it may show. */
@@ -94,13 +101,21 @@ export interface StatisticsSeam {
   readonly seatColour: (player: number) => number;
   /** The tick `seat`'s lobby peace ended or ends at; null for a seat outside one. */
   readonly peaceEnd: (seat: number) => number | null;
-  /** Centre the camera on a half-cell node. */
-  readonly centreOn: (at: HalfCellNode) => void;
+  /** Move the camera so a half-cell node lies at `on` on the screen (client px), or centre it. */
+  readonly centreOn: (at: HalfCellNode, on: ScreenPoint | null) => void;
   /** A dead person's name off his record. */
   readonly deadName: (entry: DeathLogEntry) => string;
   /** The match result, every player's summary in it, once it has been shown; absent in a game that
    *  keeps none. */
   readonly result?: { readonly shown: () => boolean; readonly open: () => void };
+  /** A spectator's seats to watch, and the switch to one; absent for a viewer who plays a seat. */
+  readonly watchable?: { readonly seats: () => readonly number[]; readonly watch: (seat: number) => void };
+}
+
+/** A point on the screen in client px. */
+export interface ScreenPoint {
+  readonly x: number;
+  readonly y: number;
 }
 
 export interface StatisticsWindowDeps {
@@ -173,8 +188,8 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
         return;
       }
       deps.cue('confirm');
-      if (gestureOf(event) === 'show') seam.onSelect(ids, true);
-      else seam.onSelect([...new Set([...seam.selection(), ...ids])], false);
+      if (gestureOf(event) === 'show') seam.onSelect(ids, true, mapFocus());
+      else seam.onSelect([...new Set([...seam.selection(), ...ids])], false, null);
     },
     onSoldiers: () => {
       deps.cue('confirm');
@@ -204,7 +219,13 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
   const sheet = element('div', 'on-parchment on-stats-sheet');
   const loading = element('p', 'on-stats-empty on-stats-loading');
   write(loading, copy.loading);
-  sheet.append(loading);
+  const seatPicker = createFilterChips<number>(copy.pickSeatLabel, (seat) => {
+    deps.cue('confirm');
+    seam.watchable?.watch(seat);
+  });
+  seatPicker.element.classList.add('on-stats-seats');
+  setHidden(seatPicker.element, true);
+  sheet.append(loading, seatPicker.element);
   window.body.append(strip, sheet);
 
   const placeWindow = centralWindowPlacer(window, deps.plane, statisticsWindowWidth, {
@@ -212,6 +233,19 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
     height: STATISTICS_WINDOW_H,
     top: STATISTICS_WINDOW_TOP,
   });
+
+  let tabRefreshedAt = Number.NEGATIVE_INFINITY;
+
+  /** Where on the screen what a row shows on the map should land: the middle of the strip left of the
+   *  window, clear of the selection panel on the right; null centres it, the strip being too narrow. */
+  const mapFocus = (): ScreenPoint | null => {
+    if (!window.isOpen()) return null;
+    const box = window.element.getBoundingClientRect();
+    const plane = deps.plane.getBoundingClientRect();
+    const strip = box.left - plane.left;
+    if (strip < LEAST_FREE_STRIP_PX) return null;
+    return { x: plane.left + strip / 2, y: plane.top + plane.height / 2 };
+  };
 
   /** The seat the latest read is of, while the viewer may still see it. */
   const shownSeat = (): number | null => {
@@ -275,14 +309,14 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
       range = next;
     },
     select: (ids: readonly number[], show: boolean) => {
-      seam.onSelect(show ? ids : [...new Set([...seam.selection(), ...ids])], show);
+      seam.onSelect(show ? ids : [...new Set([...seam.selection(), ...ids])], show, mapFocus());
     },
     seats: { name: seam.seatName, colour: seam.seatColour },
     peaceEnd: (): number | null => {
       const seat = shownSeat();
       return seat === null ? null : seam.peaceEnd(seat);
     },
-    centreOn: seam.centreOn,
+    centreOn: (at: HalfCellNode) => seam.centreOn(at, mapFocus()),
     deadName: seam.deadName,
     cue: deps.cue,
   };
@@ -358,6 +392,7 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
     latest = update.stats;
     latestUpdate = update;
     setHidden(loading, true);
+    setHidden(seatPicker.element, true);
     if (first) setHidden(tabs[tabId].element, false);
     for (const id of STATISTICS_TABS) tabs[id].update(update);
     header.update({ ...headerPeople, homes: homesOf(update.stats) });
@@ -377,7 +412,20 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
     for (const id of STATISTICS_TABS) setHidden(tabs[id].element, true);
     write(loading, seat === null ? copy.pickSeat : copy.loading);
     setHidden(loading, false);
+    writeSeatPicker();
+    setHidden(header.element, seat === null);
     writeSubtitle();
+  };
+
+  /** A spectator watching no seat picks one here, as in the top bar's list. */
+  const writeSeatPicker = (): void => {
+    const seats = shownViewerSeat === null ? (seam.watchable?.seats() ?? []) : [];
+    setHidden(seatPicker.element, seats.length === 0);
+    if (seats.length === 0) return;
+    seatPicker.update(
+      seats.map((seat) => ({ key: seat, label: seam.seatName(seat), colour: seam.seatColour(seat) })),
+      -1,
+    );
   };
 
   /** The read the window wants now, or null for a seat it may not read. */
@@ -484,7 +532,11 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
       followSeat();
       placeWindow();
       if (latest !== null) {
-        tabs[tabId].refresh?.();
+        const now = performance.now();
+        if (now - tabRefreshedAt >= TAB_REFRESH_MS) {
+          tabRefreshedAt = now;
+          tabs[tabId].refresh?.();
+        }
         writeAlerts();
       }
       setHidden(summary, seam.result?.shown() !== true);

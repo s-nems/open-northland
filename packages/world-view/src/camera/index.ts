@@ -9,6 +9,7 @@ export {
   cameraCenteredOnWorld,
   cameraFor,
   cameraForViewportResize,
+  cameraWithWorldAt,
 } from './frame.js';
 export {
   type CameraTuning,

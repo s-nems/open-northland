@@ -12,7 +12,7 @@ export const DEFAULT_RESULT_SORT: GridSort = { column: 'rank', descending: false
 /** Design px of the columns: the result's glyph, the points with their bar, the peak and each count. */
 const RANK_TRACK = '28px';
 const PLAYER_TRACK = 'minmax(150px, 1fr)';
-const POINTS_TRACK = '118px';
+const POINTS_TRACK = '134px';
 const PEAK_TRACK = '92px';
 const COUNT_TRACK = '76px';
 /** The result's glyph by the player's verdict. */
@@ -25,6 +25,8 @@ export interface ResultLine {
   readonly colour: number;
   readonly dash: string;
   readonly own: boolean;
+  /** The own line is a seat the viewer watches, not one it plays. */
+  readonly watched: boolean;
   readonly hidden: boolean;
 }
 
@@ -55,9 +57,12 @@ export function partsTip(points: ResultRow['points']): string {
   });
 }
 
-/** The player's name as the table and the snapshot write it: the viewer's own marked in words too. */
-export function lineName(line: Pick<ResultLine, 'name' | 'own'>): string {
-  return line.own ? formatMessage(messages().hud.matchSummary.you, { name: line.name }) : line.name;
+/** The player's name as the table and the snapshot write it: the viewer's own, or the watched seat, marked
+ *  in words too. */
+export function lineName(line: Pick<ResultLine, 'name' | 'own' | 'watched'>): string {
+  if (!line.own) return line.name;
+  const copy = messages().hud.matchSummary;
+  return formatMessage(line.watched ? copy.watched : copy.you, { name: line.name });
 }
 
 function playerCell(line: ResultLine, cell: HTMLElement): void {

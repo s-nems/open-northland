@@ -34,6 +34,24 @@ export function createVacatedTable(
   const copy = messages().hud.statisticsDead;
   const columns: GridColumn<VacatedLine>[] = [
     {
+      id: 'time',
+      label: copy.columns.time,
+      tip: copy.timeTip,
+      track: TIME_TRACK,
+      numeric: true,
+      opensDescending: true,
+      text: (line) => formatSimMinutes(newest(line)?.tick ?? 0),
+      compare: (a, b) => (newest(a)?.tick ?? 0) - (newest(b)?.tick ?? 0),
+    },
+    {
+      id: 'who',
+      label: copy.columns.who,
+      track: NAME_TRACK,
+      truncate: true,
+      text: (line) => line.who,
+      compare: (a, b) => compareLabels()(a.who, b.who),
+    },
+    {
       id: 'job',
       label: copy.columns.job,
       track: NAME_TRACK,
@@ -48,24 +66,6 @@ export function createVacatedTable(
       truncate: true,
       text: (line) => line.building,
       compare: (a, b) => compareLabels()(a.building, b.building),
-    },
-    {
-      id: 'who',
-      label: copy.columns.who,
-      track: NAME_TRACK,
-      truncate: true,
-      text: (line) => line.who,
-      compare: (a, b) => compareLabels()(a.who, b.who),
-    },
-    {
-      id: 'time',
-      label: copy.columns.time,
-      tip: copy.timeTip,
-      track: TIME_TRACK,
-      numeric: true,
-      opensDescending: true,
-      text: (line) => formatSimMinutes(newest(line)?.tick ?? 0),
-      compare: (a, b) => (newest(a)?.tick ?? 0) - (newest(b)?.tick ?? 0),
     },
     {
       id: 'cause',

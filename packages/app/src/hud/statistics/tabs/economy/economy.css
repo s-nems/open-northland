@@ -12,6 +12,15 @@
 .on-hud .on-stats-economy__categories .on-tab--empty .on-good {
   opacity: 0.45;
 }
+.on-hud .on-stats-economy__category {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .on-hud .on-stats-economy__body {
   flex: 1;
   display: flex;
@@ -65,7 +74,7 @@
 
 /* The good's panel: a flat parchment column that scrolls on its own, narrower in a narrow window. */
 .on-hud .on-stats-good {
-  flex: 0 0 clamp(240px, 36%, 300px);
+  flex: 0 0 clamp(210px, 31%, 300px);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -214,9 +223,11 @@
   font-weight: 700;
 }
 /* A producing building, or a type's group of them: name left, one short state right. */
+/* A row too narrow for the name and the state drops the state under the name, never cutting the name. */
 .on-hud .on-stats-bld {
   display: flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 0 6px;
   align-items: center;
   min-height: 26px;
   padding: 2px 6px;
@@ -249,8 +260,8 @@
   transform: none;
 }
 .on-hud .on-stats-bld__name {
-  flex: 1;
-  min-width: 0;
+  flex: 1 0 auto;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -260,7 +271,8 @@
   flex-shrink: 0;
   gap: 3px;
   align-items: center;
-  max-width: 60%;
+  max-width: 100%;
+  margin-left: auto;
   overflow: hidden;
   color: var(--ink-muted);
   font-size: 12px;

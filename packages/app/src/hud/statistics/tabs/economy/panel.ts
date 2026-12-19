@@ -133,6 +133,7 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
   const inputs = section(copy.madeFrom, 'chips');
   const outputs = section(copy.usedFor, 'chips');
   const producers = section(copy.producers, 'rows');
+  const becomes = section(copy.becomes, 'chips');
   const consumers = section(copy.consumers, 'rows');
   // Where the good comes from and goes to answers the panel's question; the recipe links come after.
   root.append(
@@ -143,6 +144,7 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
     flowCaption,
     flowChart.element,
     producers.root,
+    becomes.root,
     consumers.root,
     inputs.root,
     outputs.root,
@@ -206,6 +208,11 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
   };
 
   const writeChain = (view: GoodPanelView, goodLinks: GoodLinks): void => {
+    // A dish is stocked and eaten as the food it becomes, which counts what it makes and where it goes.
+    setHidden(becomes.root, goodLinks.becomes === null);
+    becomes.body.replaceChildren(
+      ...(goodLinks.becomes === null ? [] : [chip(view.rowOf(goodLinks.becomes))]),
+    );
     writeLinks('inputs', inputs.body, goodLinks.inputs, view);
     writeLinks('outputs', outputs.body, goodLinks.outputs, view);
     setHidden(inputs.root, goodLinks.inputs.length === 0);
@@ -214,10 +221,13 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
 
   const stateText = (state: BuildingState): string => {
     switch (state.kind) {
-      case 'missingInput':
-        return formatMessage(copy.states.missingInput, {
+      case 'missingInput': {
+        // With the good in store, the house waits for a carrier, not for the good to be made.
+        const stocked = (current?.rowOf(state.goodType).stock ?? 0) > 0;
+        return formatMessage(stocked ? copy.states.awaitingInput : copy.states.missingInput, {
           good: naming.goodLabel(state.goodType) ?? NO_FIGURE,
         });
+      }
       case 'stopped':
         return state.label;
       default:
@@ -244,7 +254,11 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
 
   const producerNodes = (live: readonly LiveBuilding[], rewrite: () => void): HTMLElement[] => {
     if (live.length === 0) return [];
-    const list = producerList(live, (type) => naming.buildingLabel(type) ?? `#${type}`);
+    const list = producerList(
+      live,
+      (type) => naming.buildingLabel(type) ?? `#${type}`,
+      (name, number) => formatMessage(copy.producerNumbered, { name, number: formatNumber(number) }),
+    );
     if (list.kind === 'rows') return list.rows.map((row) => buildingRow(row, false));
     const nodes: HTMLElement[] = [];
     for (const group of list.groups) {
@@ -327,11 +341,13 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
       .filter(({ count }) => count > 0)
       .sort((a, b) => b.count - a.count);
     const rate = view.row.flow === null ? NO_FIGURE : formatRate(view.row.flow.consumed);
-    const key = `${rate}|${goodLinks.buildsWith}|${owned.map(({ type, count }) => `${type}:${count}`).join(',')}`;
+    const key = `${rate}|${goodLinks.buildsWith}|${goodLinks.eaten}|${owned.map(({ type, count }) => `${type}:${count}`).join(',')}`;
     if (key === consumersKey) return;
     consumersKey = key;
+    // Food has no consuming house: the people eat it.
+    const total = goodLinks.eaten && owned.length === 0 ? copy.eaten : copy.usedTotal;
     consumers.body.replaceChildren(
-      figure(copy.usedTotal, formatMessage(copy.perMinute, { rate }), ' on-stats-use--total'),
+      figure(total, formatMessage(copy.perMinute, { rate }), ' on-stats-use--total'),
       ...owned.map(({ type, count }) => consumerRow(type, count)),
       ...(goodLinks.buildsWith ? [figure(copy.construction, '', '')] : []),
     );
@@ -388,6 +404,8 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
         rangeMinutes,
       });
       if (links !== null) writeChain(view, links);
+      // A new read brings new stock, which a waiting house's words follow.
+      producersKey = '';
       consumersKey = '';
       live();
     },

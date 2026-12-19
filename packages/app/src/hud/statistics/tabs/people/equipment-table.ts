@@ -1,9 +1,9 @@
 import { compareLabels, formatMessage, formatNumber, messages } from '@open-northland/i18n';
-import { GLYPH } from '@open-northland/ui/icons';
 import { element, setClass, setTip, write } from '@open-northland/ui/parts/dom';
 import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';
 import { createTableGrid, type GridColumn, type TableGrid } from '@open-northland/ui/parts/table-grid';
 import type { GridSort } from '@open-northland/ui/parts/table-grid-model';
+import { BUTTON_TRACK, showOnMapCell } from '../../round-cell.js';
 import type { StatisticsNaming } from '../../tab.js';
 import { NO_FIGURE } from '../economy/format.js';
 import { type GearRow, namedHolders } from './equipment.js';
@@ -118,16 +118,10 @@ export function createGearTable(deps: GearTableDeps): TableGrid<GearLine, string
     {
       id: 'select',
       label: '',
-      track: '22px',
+      track: BUTTON_TRACK,
       render: ({ row }, cell) => {
-        if (cell.firstChild === null) {
-          const round = element('span', 'on-round on-stats-gear__select', GLYPH.crosshair);
-          round.setAttribute('aria-hidden', 'true');
-          cell.append(round);
-        }
         const nobody = row.holders.length === 0;
-        cell.firstElementChild?.toggleAttribute('hidden', nobody);
-        setTip(cell, nobody ? '' : copy.selectHolders);
+        showOnMapCell(cell, copy.selectHolders, nobody);
       },
     },
   ];

@@ -5,7 +5,7 @@ export const PRODUCERS_LISTED_MOST = 6;
 
 export interface ProducerRow {
   readonly building: LiveBuilding;
-  /** "Bakery 2" among several of a type, "Bakery" for the only one. */
+  /** The type's name, with the building's number among several of its type (`numbered`). */
   readonly name: string;
 }
 
@@ -45,6 +45,7 @@ const byState = (a: ProducerRow, b: ProducerRow): number =>
 export function producerList(
   buildings: readonly LiveBuilding[],
   typeName: (type: number) => string,
+  numbered: (name: string, number: number) => string,
 ): ProducerList {
   const byType = new Map<number, LiveBuilding[]>();
   for (const building of buildings) {
@@ -56,7 +57,7 @@ export function producerList(
     const name = typeName(type);
     const rows = members.map((building, index) => ({
       building,
-      name: members.length > 1 ? `${name} ${index + 1}` : name,
+      name: members.length > 1 ? numbered(name, index + 1) : name,
     }));
     return {
       type,

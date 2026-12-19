@@ -8,9 +8,11 @@ import {
 } from '@open-northland/sim';
 import type { StatisticsRange } from '../../reads.js';
 
-/** Game minutes a finished building works before its output is judged against its siblings': a few
- *  production cycles, so a new building is not called weak. */
+/** Game minutes a building works after it last became standing before its output is judged against its
+ *  siblings': a few production cycles, so a new or just upgraded building is not called weak. */
 export const YOUNG_MINUTES = 10;
+/** Game minutes a span must reach before a rate is read over it, so one early unit is not a high rate. */
+export const RATE_LEAST_MINUTES = 1;
 /** A building making less than this share of its best judged sibling's rate falls clearly below it. */
 export const BELOW_BEST_SHARE = 0.6;
 /** Units the best sibling made over the range before any sibling is judged, so one unit's gap early in a
@@ -29,12 +31,12 @@ const KIND_ORDER: readonly string[] = [
 ];
 const UNLISTED_KINDS: ReadonlySet<string> = new Set([BUILDING_KIND.vehicle]);
 
-/** One good a building made over the range. */
+/** One good made over a span. */
 export interface GoodRate {
   readonly goodType: number;
   readonly units: number;
-  /** Units per minute over the building's span in the range. */
-  readonly rate: number;
+  /** Units per minute over the span; null while it is shorter than {@link RATE_LEAST_MINUTES}. */
+  readonly rate: number | null;
 }
 
 /** Why a building is marked: its idle hint, or a rate clearly below its siblings'. */
@@ -45,12 +47,14 @@ export interface BuildingMember {
   readonly stage: BuildingStage;
   readonly staffed: number;
   readonly posts: number;
-  /** Units per minute over the range, every good summed; null for a site or a building not yet finished
-   *  before now. */
+  /** It refills its own stock with no worker, so neither its staff nor its rate says how it works. */
+  readonly refills: boolean;
+  /** Units per minute since it last became standing, within the range, every good summed: how well it
+   *  works. Null for a site, an upgrade going up, or a span too short to read. */
   readonly rate: number | null;
   /** The most units made first. */
   readonly goods: readonly GoodRate[];
-  /** Finished under {@link YOUNG_MINUTES} ago: its rate stands, but it is not judged. */
+  /** Standing again under {@link YOUNG_MINUTES} ago: its rate stands, but it is not judged. */
   readonly young: boolean;
   /** Its rate as a share of the best judged sibling's, 0..1; null when nothing is compared. */
   readonly share: number | null;
@@ -61,17 +65,22 @@ export interface BuildingGroup {
   readonly type: number;
   /** The content's kind, such as `workplace`; null for a type the content does not know. */
   readonly kind: string | null;
-  /** Finished buildings, and sites and upgrades going up. */
+  /** Finished buildings, those being upgraded included: they still stand. */
   readonly standing: number;
+  readonly upgrading: number;
+  /** Sites never finished. */
   readonly sites: number;
-  /** Over the finished buildings: bound workers over posts, or for homes families over the families
-   *  they take. */
+  /** Over the finished buildings that need hands: bound workers over posts, or for homes families over
+   *  the families they take. */
   readonly staffed: number;
   readonly posts: number;
   readonly home: boolean;
+  /** Every finished building refills its own stock. */
+  readonly refills: boolean;
   /** Whether the type makes goods, by its content or by what its buildings made. */
   readonly produces: boolean;
-  /** Every finished member's rate summed; null while none has one. */
+  /** Units its buildings made in the range over the range's minutes, so the types' rates add up as the
+   *  economy's production does; null while the range is too short to read. */
   readonly rate: number | null;
   readonly goods: readonly GoodRate[];
   /** Finished first, then sites, each ascending by id. */
@@ -80,88 +89,91 @@ export interface BuildingGroup {
   readonly warnings: ReadonlyMap<BuildingWarning, number>;
 }
 
-/** The units a report made over the range and the ticks it made them in, or null for none. */
-function outputSpan(
-  report: BuildingReport,
-  view: PlayerBuildingsView,
-  range: StatisticsRange,
-): { readonly ticks: number; readonly units: (output: BuildingReport['output'][number]) => number } | null {
-  if (report.finishedTick === null || report.stage === 'site') return null;
-  if (range === null) {
-    return { ticks: view.tick - report.finishedTick, units: (output) => output.total };
-  }
+/** Where the range starts and which of the read's windows sums it; `at` is null for the whole game. Null
+ *  for a range the read has no window of. */
+interface RangeRead {
+  readonly fromTick: number;
+  readonly at: number | null;
+}
+
+function rangeRead(view: PlayerBuildingsView, range: StatisticsRange): RangeRead | null {
+  if (range === null) return { fromTick: 0, at: null };
   const at = view.windows.findIndex((window) => window.minutes === range);
   const window = view.windows[at];
-  if (window === undefined) return null;
-  return {
-    ticks: view.tick - Math.max(window.fromTick, report.finishedTick),
-    units: (output) => output.recent[at] ?? 0,
-  };
+  return window === undefined ? null : { fromTick: window.fromTick, at };
 }
 
-function goodRates(
-  report: BuildingReport,
-  view: PlayerBuildingsView,
-  range: StatisticsRange,
-): GoodRate[] | null {
-  const span = outputSpan(report, view, range);
-  if (span === null || span.ticks <= 0) return null;
-  const minutes = span.ticks / TICKS_PER_MINUTE;
-  return report.output
-    .map((output) => {
-      const units = span.units(output);
-      return { goodType: output.goodType, units, rate: units / minutes };
-    })
-    .filter((good) => good.units > 0)
+function perMinute(units: number, ticks: number): number | null {
+  return ticks < RATE_LEAST_MINUTES * TICKS_PER_MINUTE ? null : (units * TICKS_PER_MINUTE) / ticks;
+}
+
+type Output = BuildingReport['output'][number];
+
+/** Each good's units over `ticks` with its rate, the most made first; goods with no units left out. */
+function goodRates(units: ReadonlyMap<number, number>, ticks: number): GoodRate[] {
+  return [...units]
+    .filter(([, count]) => count > 0)
+    .map(([goodType, count]) => ({ goodType, units: count, rate: perMinute(count, ticks) }))
     .sort((a, b) => b.units - a.units || a.goodType - b.goodType);
 }
 
-function sumGoods(lists: readonly (readonly GoodRate[])[]): GoodRate[] {
-  const byGood = new Map<number, { units: number; rate: number }>();
-  for (const list of lists) {
-    for (const good of list) {
-      const sum = byGood.get(good.goodType) ?? { units: 0, rate: 0 };
-      byGood.set(good.goodType, { units: sum.units + good.units, rate: sum.rate + good.rate });
-    }
+function sumRates(goods: readonly GoodRate[]): number | null {
+  let sum = 0;
+  for (const good of goods) {
+    if (good.rate === null) return null;
+    sum += good.rate;
   }
-  return [...byGood]
-    .map(([goodType, sum]) => ({ goodType, ...sum }))
-    .sort((a, b) => b.units - a.units || a.goodType - b.goodType);
+  return sum;
+}
+
+/** What a finished building made since it last became standing, within the range, and over how long. */
+function memberOutput(report: BuildingReport, view: PlayerBuildingsView, read: RangeRead) {
+  if (report.stage !== 'standing' || report.standingSince === null) return null;
+  const ticks = view.tick - Math.max(read.fromTick, report.standingSince);
+  const units = new Map(
+    report.output.map((output: Output) => [
+      output.goodType,
+      read.at === null ? output.totalSinceStanding : (output.recentSinceStanding[read.at] ?? 0),
+    ]),
+  );
+  return goodRates(units, ticks);
 }
 
 const unitsOf = (goods: readonly GoodRate[]): number => goods.reduce((sum, good) => sum + good.units, 0);
 
-/** One type's members, judged against each other: a finished, not young workplace is below when its rate
- *  falls under {@link BELOW_BEST_SHARE} of the best one's and the best made {@link BELOW_LEAST_UNITS}. */
+/** One type's members, judged against each other: a finished, not young workplace that needs hands is
+ *  below when its rate falls under {@link BELOW_BEST_SHARE} of the best one's and the best made
+ *  {@link BELOW_LEAST_UNITS}. */
 function membersOf(
   reports: readonly BuildingReport[],
   view: PlayerBuildingsView,
-  range: StatisticsRange,
+  read: RangeRead | null,
 ): BuildingMember[] {
   const youngFrom = view.tick - YOUNG_MINUTES * TICKS_PER_MINUTE;
-  const read = reports.map((report) => {
-    const goods = goodRates(report, view, range);
-    const rate = goods === null ? null : goods.reduce((sum, good) => sum + good.rate, 0);
-    const young = report.finishedTick !== null && report.finishedTick > youngFrom;
-    const judged = rate !== null && !young && !report.home && report.stage === 'standing';
+  const members = reports.map((report) => {
+    const goods = read === null ? null : memberOutput(report, view, read);
+    const rate = goods === null ? null : sumRates(goods);
+    const young = report.standingSince !== null && report.standingSince > youngFrom;
+    const judged = rate !== null && !young && !report.home && !report.refills && report.stage === 'standing';
     return { report, goods: goods ?? [], rate, young, judged };
   });
-  const judged = read.filter((member) => member.judged);
-  const best = judged.reduce<(typeof read)[number] | null>(
+  const judged = members.filter((member) => member.judged);
+  const best = judged.reduce<(typeof members)[number] | null>(
     (top, member) => (top === null || (member.rate ?? 0) > (top.rate ?? 0) ? member : top),
     null,
   );
   const bestRate = best?.rate ?? 0;
   const compares = best !== null && bestRate > 0 && judged.length > 1;
   const weighs = compares && unitsOf(best.goods) >= BELOW_LEAST_UNITS;
-  return read.map(({ report, goods, rate, young, judged: isJudged }) => {
-    const share = compares && rate !== null && !young ? Math.min(1, rate / bestRate) : null;
-    const below = weighs && isJudged && share !== null && share < BELOW_BEST_SHARE;
+  return members.map(({ report, goods, rate, young, judged: isJudged }) => {
+    const share = compares && isJudged && rate !== null ? Math.min(1, rate / bestRate) : null;
+    const below = weighs && share !== null && share < BELOW_BEST_SHARE;
     return {
       id: report.entity,
       stage: report.stage,
       staffed: report.staffed,
       posts: report.posts,
+      refills: report.refills,
       rate,
       goods,
       young,
@@ -171,7 +183,22 @@ function membersOf(
   });
 }
 
-const stageRank = (stage: BuildingStage): number => (stage === 'standing' ? 0 : 1);
+/** What the type's buildings made in the range, over the range's whole span. */
+function groupOutput(reports: readonly BuildingReport[], view: PlayerBuildingsView, read: RangeRead | null) {
+  if (read === null) return { goods: [], rate: null };
+  const units = new Map<number, number>();
+  for (const report of reports) {
+    for (const output of report.output) {
+      const made = read.at === null ? output.total : (output.recent[read.at] ?? 0);
+      units.set(output.goodType, (units.get(output.goodType) ?? 0) + made);
+    }
+  }
+  const ticks = view.tick - read.fromTick;
+  const goods = goodRates(units, ticks);
+  return { goods, rate: goods.length === 0 ? perMinute(0, ticks) : sumRates(goods) };
+}
+
+const stageRank = (stage: BuildingStage): number => (stage === 'site' ? 1 : 0);
 
 /** The seat's buildings by type over the range, in the list's default order: by kind, production first,
  *  then by type. */
@@ -181,6 +208,7 @@ export function buildingGroups(
   content: Pick<ContentSet, 'buildings'>,
 ): BuildingGroup[] {
   const kinds = new Map(content.buildings.map((building) => [building.typeId, building]));
+  const read = rangeRead(view, range);
   const byType = new Map<number, BuildingReport[]>();
   for (const report of view.buildings) {
     const kind = kinds.get(report.buildingType)?.kind;
@@ -193,25 +221,27 @@ export function buildingGroups(
     const sorted = [...reports].sort(
       (a, b) => stageRank(a.stage) - stageRank(b.stage) || a.entity - b.entity,
     );
-    const members = membersOf(sorted, view, range);
+    const members = membersOf(sorted, view, read);
     const finished = sorted.filter((report) => report.stage === 'standing');
-    const rated = members.filter((member) => member.rate !== null);
+    const staffedOnes = finished.filter((report) => !report.refills);
     const warnings = new Map<BuildingWarning, number>();
     for (const member of members) {
       if (member.warning !== null) warnings.set(member.warning, (warnings.get(member.warning) ?? 0) + 1);
     }
     const def = kinds.get(type);
+    const sites = sorted.filter((report) => report.stage === 'site').length;
     return {
       type,
       kind: def?.kind ?? null,
-      standing: finished.length,
-      sites: sorted.length - finished.length,
-      staffed: finished.reduce((sum, report) => sum + report.staffed, 0),
-      posts: finished.reduce((sum, report) => sum + report.posts, 0),
+      standing: sorted.length - sites,
+      upgrading: sorted.filter((report) => report.stage === 'upgrading').length,
+      sites,
+      staffed: staffedOnes.reduce((sum, report) => sum + report.staffed, 0),
+      posts: staffedOnes.reduce((sum, report) => sum + report.posts, 0),
       home: sorted.some((report) => report.home) || def?.kind === BUILDING_KIND.home,
+      refills: finished.length > 0 && staffedOnes.length === 0,
       produces: (def?.produces.length ?? 0) > 0 || sorted.some((report) => report.output.length > 0),
-      rate: rated.length === 0 ? null : rated.reduce((sum, member) => sum + (member.rate ?? 0), 0),
-      goods: sumGoods(members.map((member) => member.goods)),
+      ...groupOutput(sorted, view, read),
       members,
       warnings,
     };

@@ -4,7 +4,8 @@ import { element, setHidden, setStyleVar, setTip, write } from '@open-northland/
 import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';
 import { createTableGrid, type GridColumn, type TableGrid } from '@open-northland/ui/parts/table-grid';
 import type { GridSort } from '@open-northland/ui/parts/table-grid-model';
-import { BUTTON_TRACK, roundButtonCell } from '../../round-cell.js';
+import { percentOf } from '../../percent.js';
+import { BUTTON_TRACK, roundButtonCell, showOnMapCell } from '../../round-cell.js';
 import type { StatisticsNaming } from '../../tab.js';
 import { formatRate, NO_FIGURE } from '../economy/format.js';
 import {
@@ -66,7 +67,10 @@ function goodsTip(naming: StatisticsNaming, goods: readonly GoodRate[]): string 
   const copy = messages().hud.statisticsBuildings;
   return goods
     .map((good) =>
-      formatMessage(copy.goodRate, { good: goodName(naming, good.goodType), rate: formatRate(good.rate) }),
+      formatMessage(copy.goodRate, {
+        good: goodName(naming, good.goodType),
+        rate: good.rate === null ? NO_FIGURE : formatRate(good.rate),
+      }),
     )
     .join('\n');
 }
@@ -89,23 +93,30 @@ function writeGoods(naming: StatisticsNaming, cell: HTMLElement, goods: readonly
   setTip(cell, goodsTip(naming, goods));
 }
 
-/** A building's rate against its best sibling's as a bar, or the word for one too young to judge. */
+/** A building's rate against its best sibling's as a bar with its percent, or the word for one too young
+ *  to judge. */
 function writeShare(cell: HTMLElement, line: BuildingLine): void {
   const copy = messages().hud.statisticsBuildings;
   let bar = cell.querySelector<HTMLElement>('.on-stats-bldg__bar');
+  let percent = cell.querySelector<HTMLElement>('.on-stats-bldg__percent');
   let word = cell.querySelector<HTMLElement>('.on-stats-bldg__young');
-  if (bar === null || word === null) {
+  if (bar === null || percent === null || word === null) {
     bar = element('span', 'on-stats-bldg__bar');
+    percent = element('span', 'on-stats-bldg__percent');
     word = element('span', 'on-stats-bldg__young');
     write(word, copy.young);
-    cell.replaceChildren(bar, word);
+    cell.replaceChildren(bar, percent, word);
   }
   const member = line.line === 'member' ? line.member : null;
-  const young = member?.young === true && member.stage === 'standing';
-  const share = member?.share ?? null;
+  const young = member?.young === true && member.stage === 'standing' && !member.refills;
+  const share = young ? null : (member?.share ?? null);
   setHidden(word, !young);
-  setHidden(bar, young || share === null);
-  if (share !== null) setStyleVar(bar, '--fill', `${Math.round(share * 100)}%`);
+  setHidden(bar, share === null);
+  setHidden(percent, share === null);
+  if (share !== null) {
+    setStyleVar(bar, '--fill', `${percentOf(share)}%`);
+    write(percent, `${formatNumber(percentOf(share))}%`);
+  }
   bar.classList.toggle('on-stats-bldg__bar--below', member?.warning === 'below');
   setTip(
     cell,
@@ -113,7 +124,7 @@ function writeShare(cell: HTMLElement, line: BuildingLine): void {
       ? formatMessage(copy.youngTip, { minutes: formatNumber(YOUNG_MINUTES) })
       : share === null
         ? ''
-        : formatMessage(copy.shareTip, { percent: formatNumber(Math.round(share * 100)) }),
+        : formatMessage(copy.shareTip, { percent: formatNumber(percentOf(share)) }),
   );
 }
 
@@ -128,26 +139,58 @@ function warningTip(line: BuildingLine): string {
     .join('\n');
 }
 
-function countText(line: BuildingLine): string {
+/** The count cell: a group's standing buildings, a mark while some are upgraded, and its sites after a
+ *  plus; a building's own stage word while it is no plain standing one. */
+function writeCount(line: BuildingLine, cell: HTMLElement): void {
   const copy = messages().hud.statisticsBuildings;
-  if (line.line === 'member') {
-    return line.member.stage === 'standing' ? '' : copy.stages[line.member.stage];
+  let value = cell.querySelector<HTMLElement>('.on-stats-bldg__count');
+  let upgrade = cell.querySelector<HTMLElement>('.on-stats-bldg__upgrade');
+  let sites = cell.querySelector<HTMLElement>('.on-stats-bldg__sites');
+  if (value === null || upgrade === null || sites === null) {
+    value = element('span', 'on-stats-bldg__count');
+    upgrade = element('span', 'on-stats-bldg__upgrade', GLYPH.upgrade);
+    sites = element('span', 'on-stats-bldg__sites');
+    cell.replaceChildren(value, upgrade, sites);
   }
-  const { standing, sites } = line.group;
-  return sites === 0 ? formatNumber(standing) : `${formatNumber(standing)}+${formatNumber(sites)}`;
+  if (line.line === 'member') {
+    const { stage } = line.member;
+    write(value, stage === 'standing' ? '' : copy.stages[stage]);
+    setHidden(upgrade, true);
+    setHidden(sites, true);
+    setTip(cell, '');
+    return;
+  }
+  const { standing, upgrading, sites: siteCount } = line.group;
+  write(value, formatNumber(standing));
+  setHidden(upgrade, upgrading === 0);
+  setHidden(sites, siteCount === 0);
+  write(sites, siteCount === 0 ? '' : `+${formatNumber(siteCount)}`);
+  const parts = [formatMessage(copy.countStanding, { count: formatNumber(standing) })];
+  if (upgrading > 0) parts.push(formatMessage(copy.countUpgrading, { count: formatNumber(upgrading) }));
+  if (siteCount > 0) parts.push(formatMessage(copy.countSites, { count: formatNumber(siteCount) }));
+  setTip(cell, parts.join('\n'));
 }
 
 function staffText(line: BuildingLine): string {
-  const { staffed, posts } =
-    line.line === 'member' ? line.member : { staffed: line.group.staffed, posts: line.group.posts };
-  if (line.line === 'member' && line.member.stage !== 'standing') return '';
+  if (line.line === 'member') {
+    const { member } = line;
+    if (member.stage !== 'standing') return '';
+    if (member.refills || member.posts === 0) return NO_FIGURE;
+    return `${formatNumber(member.staffed)}/${formatNumber(member.posts)}`;
+  }
+  const { staffed, posts } = line.group;
   return posts === 0 ? NO_FIGURE : `${formatNumber(staffed)}/${formatNumber(posts)}`;
+}
+
+function staffTip(line: BuildingLine): string {
+  const refills = line.line === 'member' ? line.member.refills : line.group.refills;
+  return refills ? messages().hud.statisticsBuildings.refillsTip : '';
 }
 
 function rateText(line: BuildingLine): string {
   if (!line.group.produces) return NO_FIGURE;
-  const rate = line.line === 'member' ? line.member.rate : line.group.rate;
   if (line.line === 'member' && line.member.stage !== 'standing') return '';
+  const rate = line.line === 'member' ? line.member.rate : line.group.rate;
   return rate === null ? NO_FIGURE : formatRate(rate);
 }
 
@@ -170,10 +213,10 @@ export function createBuildingsTable(deps: BuildingsTableDeps): TableGrid<Buildi
       id: 'count',
       label: copy.columns.count,
       tip: copy.tips.count,
-      track: '64px',
+      track: '72px',
       numeric: true,
       opensDescending: true,
-      text: (view) => countText(view.line),
+      render: (view, cell) => writeCount(view.line, cell),
       compare: byGroup((group) => group.standing + group.sites),
     },
     {
@@ -184,6 +227,7 @@ export function createBuildingsTable(deps: BuildingsTableDeps): TableGrid<Buildi
       numeric: true,
       opensDescending: true,
       text: (view) => staffText(view.line),
+      render: (view, cell) => setTip(cell, staffTip(view.line)),
       compare: byGroup((group) => (group.posts === 0 ? -1 : group.staffed / group.posts)),
     },
     {
@@ -217,7 +261,7 @@ export function createBuildingsTable(deps: BuildingsTableDeps): TableGrid<Buildi
       id: 'share',
       label: copy.columns.share,
       tip: copy.tips.share,
-      track: '84px',
+      track: '96px',
       render: (view, cell) => writeShare(cell, view.line),
     },
     {
@@ -239,16 +283,19 @@ export function createBuildingsTable(deps: BuildingsTableDeps): TableGrid<Buildi
       },
     },
     {
+      id: 'open',
+      label: '',
+      track: BUTTON_TRACK,
+      render: ({ line }, cell) =>
+        roundButtonCell(cell, GLYPH.down, copy.openGroup, line.line !== 'group' || !groupOpens(line.group)),
+    },
+    {
       id: 'go',
       label: '',
       track: BUTTON_TRACK,
       render: ({ line }, cell) => {
-        if (line.line === 'group' && groupOpens(line.group)) {
-          roundButtonCell(cell, GLYPH.down, copy.openGroup);
-          return;
-        }
         const single = line.line === 'member' || line.group.members.length === 1;
-        roundButtonCell(cell, GLYPH.center, copy.show, !single);
+        showOnMapCell(cell, copy.show, !single);
       },
     },
   ];

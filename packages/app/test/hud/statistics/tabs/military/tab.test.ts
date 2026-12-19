@@ -154,7 +154,7 @@ describe('military tab', () => {
     const army = military.element.querySelector<HTMLElement>('.on-grid');
     expect(army?.querySelector('.on-grid__head')).not.toBeNull();
     expect(army?.querySelector<HTMLElement>('.on-grid__empty')?.textContent).toBe(
-      'You have no army yet. Soldiers come from the barracks.',
+      'No army yet. Soldiers come from the barracks.',
     );
     expect(military.element.querySelector('.on-stats-mil__kills')?.hasAttribute('hidden')).toBe(true);
   });

@@ -4,31 +4,6 @@
   display: none;
 }
 
-/* A trade's posts: the filled share as a bar on the parchment, the count beside it. */
-.on-hud .on-stats-posts__bar {
-  position: relative;
-  flex: 1;
-  height: 8px;
-  min-width: 40px;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--parchment-lo) 55%, transparent);
-}
-.on-hud .on-stats-posts__bar::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--fill, 0%);
-  background: color-mix(in srgb, var(--ink) 62%, transparent);
-}
-.on-hud .on-stats-posts__bar[hidden] {
-  display: none;
-}
-.on-hud .on-stats-posts__figure {
-  min-width: 56px;
-  text-align: right;
-}
 .on-hud .on-stats-vacant {
   color: var(--paper-warn);
   font-weight: 700;
@@ -58,15 +33,4 @@
 }
 .on-hud .on-stats-lacks:hover {
   color: var(--paper-warn);
-}
-.on-hud .on-stats-gear__select {
-  width: 24px;
-  height: 24px;
-}
-.on-hud .on-stats-gear__select .on-glyph {
-  width: 11px;
-  height: 11px;
-}
-.on-hud .on-stats-gear__select[hidden] {
-  display: none;
 }

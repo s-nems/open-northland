@@ -45,6 +45,7 @@ let mounted: StatisticsWindow | null = null;
 function mount(
   tabs?: Parameters<typeof createStatisticsWindow>[0]['tabs'],
   result?: StatisticsSeam['result'],
+  seamPatch: Partial<StatisticsSeam> = {},
 ): Mounted {
   let reads = 0;
   let tick = 3 * TICKS_PER_MINUTE + 5;
@@ -77,6 +78,7 @@ function mount(
     centreOn: () => undefined,
     deadName: (entry) => `#${entry.settler}`,
     ...(result === undefined ? {} : { result }),
+    ...seamPatch,
   };
   const plane = document.createElement('div');
   document.body.append(plane);
@@ -241,6 +243,22 @@ describe('statistics window', () => {
     window.toggle();
     await settle();
     expect(plane.querySelector('.on-window')?.contains(document.activeElement)).toBe(true);
+  });
+
+  it("offers a spectator watching no seat the seats to watch, without any seat's figures", async () => {
+    const SEATS = [0, 1, 2];
+    const watched: number[] = [];
+    const { window, plane } = mount(undefined, undefined, {
+      viewer: () => ({ seat: null, matchOver: false }),
+      watchable: { seats: () => SEATS, watch: (seat) => watched.push(seat) },
+    });
+    window.toggle();
+    await settle();
+    const chips = [...plane.querySelectorAll<HTMLButtonElement>('.on-stats-seats .on-stats-chip')];
+    expect(chips.map((chip) => chip.textContent)).toEqual(['Seat 0', 'Seat 1', 'Seat 2']);
+    expect(plane.querySelector<HTMLElement>('.on-stats-head')?.hidden).toBe(true);
+    chips[1]?.click();
+    expect(watched).toEqual([1]);
   });
 
   it('offers the match summary only once it has been shown, and opens it over the window', async () => {

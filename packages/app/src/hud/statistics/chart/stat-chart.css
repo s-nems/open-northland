@@ -2,6 +2,11 @@
    and the line-end names. On parchment it draws in ink; on the result screen in the dark surface's
    tones. */
 .on-hud .on-chart {
+  /* A stack's layers, bottom up: muted hues apart from their neighbours, dark enough for the parchment. */
+  --chart-layer-0: #8a3d33;
+  --chart-layer-1: #b88a3c;
+  --chart-layer-2: #52708f;
+  --chart-layer-3: #c0808e;
   --chart-ink: var(--ink);
   --chart-axis: var(--ink-muted);
   --chart-grid: color-mix(in srgb, var(--ink) 14%, transparent);
@@ -77,17 +82,21 @@
   stroke: var(--chart-readout-bg);
   stroke-width: 1;
 }
-.on-hud .on-chart__layer--0 .on-chart__area {
-  fill-opacity: 0.75;
+.on-hud :is(.on-chart__layer--0 .on-chart__area, .on-chart__swatch--layer-0) {
+  --layer: var(--chart-layer-0);
 }
-.on-hud .on-chart__layer--1 .on-chart__area {
-  fill-opacity: 0.45;
+.on-hud :is(.on-chart__layer--1 .on-chart__area, .on-chart__swatch--layer-1) {
+  --layer: var(--chart-layer-1);
 }
-.on-hud .on-chart__layer--2 .on-chart__area {
-  fill-opacity: 0.3;
+.on-hud :is(.on-chart__layer--2 .on-chart__area, .on-chart__swatch--layer-2) {
+  --layer: var(--chart-layer-2);
 }
-.on-hud .on-chart__layer--3 .on-chart__area {
-  fill-opacity: 0.14;
+.on-hud :is(.on-chart__layer--3 .on-chart__area, .on-chart__swatch--layer-3) {
+  --layer: var(--chart-layer-3);
+}
+.on-hud .on-chart__layer .on-chart__area {
+  fill: var(--layer, var(--chart-ink));
+  fill-opacity: 0.78;
 }
 .on-hud .on-chart__reference .on-chart__line {
   stroke-dasharray: 5 3;
@@ -105,6 +114,10 @@
 .on-hud .on-chart__bar {
   fill: var(--chart-ink);
   fill-opacity: 0.75;
+}
+.on-hud .on-chart__bars--gain .on-chart__bar {
+  fill: var(--wax-ok);
+  fill-opacity: 0.85;
 }
 .on-hud .on-chart__bars--down .on-chart__bar {
   fill: var(--chart-down);
@@ -148,7 +161,7 @@
   left: var(--x);
   top: var(--y);
   translate: 6px -50%;
-  max-width: 68px;
+  max-width: 118px;
   overflow: hidden;
   color: var(--series, var(--chart-ink));
   font-size: 11px;
@@ -272,19 +285,9 @@
   height: 10px;
   background: var(--series, var(--chart-ink));
 }
-.on-hud .on-chart__swatch--layer-0 {
-  opacity: 0.75;
-}
-.on-hud .on-chart__swatch--layer-1 {
-  opacity: 0.45;
-}
-.on-hud .on-chart__swatch--layer-2 {
-  opacity: 0.3;
-}
-.on-hud .on-chart__swatch--layer-3 {
-  opacity: 0.14;
-  outline: 1px solid var(--chart-ink);
-  outline-offset: -1px;
+.on-hud .on-chart__swatch[class*="on-chart__swatch--layer-"] {
+  background: var(--layer, var(--chart-ink));
+  opacity: 0.78;
 }
 .on-hud .on-chart__swatch--reference,
 .on-hud .on-chart__swatch--player {
@@ -295,6 +298,9 @@
 }
 .on-hud .on-chart__swatch--player:not([data-dashed]) {
   border-top-style: solid;
+}
+.on-hud .on-chart__swatch--gain-bar {
+  background: var(--wax-ok);
 }
 .on-hud .on-chart__swatch--down {
   background: var(--chart-down);

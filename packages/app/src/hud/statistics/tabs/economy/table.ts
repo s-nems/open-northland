@@ -17,8 +17,8 @@ const TREND_LEAST_SPAN = 10;
  * the widths of the columns kept, their gaps and the rows' padding. A selected good's panel shows those
  * figures anyway.
  */
-const TREND_COLLAPSE_BELOW = 550;
-const FLOW_COLLAPSE_BELOW = 478;
+const TREND_COLLAPSE_BELOW = 496;
+const FLOW_COLLAPSE_BELOW = 424;
 
 export const DEFAULT_GOODS_SORT: GridSort = { column: 'lasts', descending: false };
 
@@ -50,7 +50,7 @@ export function createGoodsTable(deps: GoodsTableDeps): TableGrid<GoodRow, numbe
     {
       id: 'name',
       label: copy.columns.good,
-      track: 'minmax(120px, 1fr)',
+      track: 'minmax(80px, 1fr)',
       truncate: true,
       text: (row) => row.name,
       compare: (a, b) => a.name.localeCompare(b.name, currentLocale()),
@@ -59,7 +59,7 @@ export function createGoodsTable(deps: GoodsTableDeps): TableGrid<GoodRow, numbe
       id: 'stock',
       label: copy.columns.stock,
       tip: copy.tips.stock,
-      track: '48px',
+      track: '44px',
       numeric: true,
       opensDescending: true,
       text: (row) => (row.stock === null ? NO_FIGURE : formatNumber(row.stock)),
@@ -85,7 +85,7 @@ export function createGoodsTable(deps: GoodsTableDeps): TableGrid<GoodRow, numbe
       id: 'produced',
       label: copy.columns.produced,
       tip: copy.tips.produced,
-      track: '52px',
+      track: '50px',
       numeric: true,
       opensDescending: true,
       collapseBelow: FLOW_COLLAPSE_BELOW,
@@ -96,7 +96,7 @@ export function createGoodsTable(deps: GoodsTableDeps): TableGrid<GoodRow, numbe
       id: 'consumed',
       label: copy.columns.consumed,
       tip: copy.tips.consumed,
-      track: '52px',
+      track: '50px',
       numeric: true,
       opensDescending: true,
       collapseBelow: FLOW_COLLAPSE_BELOW,
@@ -107,7 +107,7 @@ export function createGoodsTable(deps: GoodsTableDeps): TableGrid<GoodRow, numbe
       id: 'balance',
       label: copy.columns.balance,
       tip: copy.tips.balance,
-      track: '56px',
+      track: '54px',
       numeric: true,
       text: (row) => (row.flow === null ? NO_FIGURE : formatBalance(row.flow.balance)),
       compare: byNumber((row) => row.flow?.balance),
@@ -116,7 +116,7 @@ export function createGoodsTable(deps: GoodsTableDeps): TableGrid<GoodRow, numbe
       id: 'lasts',
       label: copy.columns.lasts,
       tip: copy.tips.lasts,
-      track: '64px',
+      track: '60px',
       numeric: true,
       compare: compareLasts,
       render: (row, cell) => writeLasts(row, cell),

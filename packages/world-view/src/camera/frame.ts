@@ -32,7 +32,18 @@ export function cameraCenteredOnWorld(
   width: number,
   height: number,
 ): Camera {
-  return { offsetX: width / 2 - worldX * zoom, offsetY: height / 2 - worldY * zoom, scale: zoom };
+  return cameraWithWorldAt(worldX, worldY, zoom, width / 2, height / 2);
+}
+
+/** The camera at `zoom` that shows a world point at a screen point. */
+export function cameraWithWorldAt(
+  worldX: number,
+  worldY: number,
+  zoom: number,
+  screenX: number,
+  screenY: number,
+): Camera {
+  return { offsetX: screenX - worldX * zoom, offsetY: screenY - worldY * zoom, scale: zoom };
 }
 
 /** Reframe a resized viewport without moving the world point at its centre. */

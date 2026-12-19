@@ -84,7 +84,8 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
     onActivate: ({ line, own }: ArmyLine, event) => {
       const onButton =
         event.target instanceof Element && event.target.closest(`.${ROUND_CELL_CLASS}`) !== null;
-      if (line.line === 'group' && line.opens && onButton) {
+      // With nobody alive to select, the whole row opens the group to its dead.
+      if (line.line === 'group' && line.opens && (onButton || own.alive.length === 0)) {
         toggle(line.key);
         return;
       }
@@ -144,7 +145,8 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
     write(kills.count, formatNumber(total));
     // A section with nothing under it is left out, its zero count with it.
     setHidden(kills.node, all.length === 0);
-    setHidden(opponents.element, all.length === 0);
+    // One enemy is the whole list: nothing to filter.
+    setHidden(opponents.element, all.length <= 1);
     opponents.update(all, filter);
     setHidden(killsTable.element, rows.length === 0);
     killsTable.update(killLines(deps.naming, kitLines(kitGroups(rows), open)));
