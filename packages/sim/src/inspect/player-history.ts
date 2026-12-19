@@ -61,6 +61,18 @@ function lowerBound(ticks: Series, tick: number): number {
   return lo;
 }
 
+/** The tick of the latest sample taken at or before `tick`, 0 when there is none: where a view starts
+ *  that must hold a sample that old, since old samples lie minutes apart. */
+export function sampleTickAtOrBefore(world: World, tick: number): number {
+  let latest = 0;
+  for (const page of historyPages(world)) {
+    const index = lowerBound(page.ticks, tick + 1) - 1;
+    if (index < 0) break;
+    latest = page.ticks[index] ?? latest;
+  }
+  return latest;
+}
+
 /**
  * `player`'s samples taken from `fromTick` to `toTick`, both inclusive; a player never sampled reads
  * zero throughout. Headless: a bench script and the HUD read the same view.

@@ -11,13 +11,16 @@ export const HISTORY_SAMPLE_TICKS = TICKS_PER_MINUTE;
  * two pages merge into one.
  */
 export const HISTORY_PAGE_SAMPLES = 20;
-/** The newest sealed pages kept at one sample per interval: two hours, the longest fixed chart range. */
-export const HISTORY_FULL_RESOLUTION_PAGES = 6;
 /**
- * Sealed pages a history holds at most. One more and the pages behind the full-resolution ones merge in
- * pairs, oldest first, each pair into one page of every second sample. So a history never outgrows this
- * many pages and an open one, a merge still leaves a whole-game chart over two hundred points, and the
- * oldest samples lie twice as far apart after every merge.
+ * The newest sealed pages kept at one sample per interval: 140 samples, which hold the longest fixed
+ * chart range and the score's economy window before its first sample.
+ */
+export const HISTORY_FULL_RESOLUTION_PAGES = 7;
+/**
+ * Sealed pages a history holds at most. One more and two neighbours behind the full-resolution ones
+ * merge into one page of every second sample: the oldest two of the finest equally spaced ones. So the
+ * old samples lie evenly apart but for the newest few pages, the first sample of the game is kept for
+ * good, and a whole-game chart draws between 360 and 380 points however long the game runs.
  */
 export const HISTORY_MAX_PAGES = 18;
 
@@ -151,8 +154,8 @@ export interface PlayerSeries extends Record<HistoryKeyed, Map<number, Column>> 
 
 /**
  * A run of samples of every player on one shared time axis. A player or a key a page does not hold
- * reads zero over it. Counters are the ledger's cumulative values, so the sample a merge keeps, the
- * later of a pair, still holds everything counted up to its tick.
+ * reads zero over it. Counters are the ledger's cumulative values, so a sample a merge keeps still holds
+ * everything counted up to its tick.
  */
 export interface HistoryPage {
   /** The tick of each sample, ascending. */
@@ -333,9 +336,9 @@ export function joinPlayerSeries(slices: readonly PageSlice[], player: number): 
   return out;
 }
 
-/** The later sample of each pair of `column`. */
-function laterOfPairs(column: readonly number[]): Column {
-  return column.filter((_, i) => i % 2 === 1);
+/** The earlier sample of each pair of `column`, so the first one always stays. */
+function earlierOfPairs(column: readonly number[]): Column {
+  return column.filter((_, i) => i % 2 === 0);
 }
 
 function mapColumns(series: PlayerSeries, map: (column: Column) => Column): void {
@@ -362,15 +365,47 @@ function mergePages(page: HistoryPage, later: DeepReadonly<HistoryPage>): void {
   for (const player of [...page.players.keys(), ...later.players.keys()]) {
     if (players.has(player)) continue;
     const series = joinPlayerSeries(slices, player);
-    mapColumns(series, laterOfPairs);
+    mapColumns(series, earlierOfPairs);
     players.set(player, series);
   }
-  page.ticks = laterOfPairs([...page.ticks, ...later.ticks]);
+  page.ticks = earlierOfPairs([...page.ticks, ...later.ticks]);
   page.players = players;
 }
 
+/** Ticks from a page's first sample to its last. Sealed pages hold as many samples each, so the span
+ *  orders them by how far apart their samples lie. */
+function pageSpan(page: DeepReadonly<HistoryPage>): number {
+  return (page.ticks.at(-1) ?? 0) - (page.ticks[0] ?? 0);
+}
+
+/**
+ * The two neighbours of `pages`, oldest first, to merge next: the oldest pair of the finest equally
+ * spaced pages, so merged pages keep one spacing each. Without such a pair, the pair whose coarser page
+ * is the finest. Undefined for fewer than two pages.
+ */
+function nextMerge(world: World, pages: readonly Entity[]): readonly [Entity, Entity] | undefined {
+  let pair: readonly [Entity, Entity] | undefined;
+  let pairEven = false;
+  let pairSpan = Number.POSITIVE_INFINITY;
+  let earlier: Entity | undefined;
+  let earlierSpan = 0;
+  for (const page of pages) {
+    const span = pageSpan(world.get(page, SealedPages));
+    const even = span === earlierSpan;
+    const coarser = Math.max(earlierSpan, span);
+    if (earlier !== undefined && (even === pairEven ? coarser < pairSpan : even)) {
+      pair = [earlier, page];
+      pairEven = even;
+      pairSpan = coarser;
+    }
+    earlier = page;
+    earlierSpan = span;
+  }
+  return pair;
+}
+
 /** Seal the full open page and start an empty one for the same players; past {@link HISTORY_MAX_PAGES}
- *  the pages behind the full-resolution ones merge in pairs, an unpaired last one staying as it is. */
+ *  one pair of the pages behind the full-resolution ones merges, so a seal rewrites one old page. */
 function sealOpenPage(world: World): void {
   openPage.write(world, (page) => {
     world.add(world.create(), SealedPages, { ticks: page.ticks, players: page.players });
@@ -380,12 +415,11 @@ function sealOpenPage(world: World): void {
   });
   const sealed = world.canonicalQuery(SealedPages);
   if (sealed.length <= HISTORY_MAX_PAGES) return;
-  const old = sealed.slice(0, sealed.length - HISTORY_FULL_RESOLUTION_PAGES);
-  for (let i = 0; i + 1 < old.length; i += 2) {
-    const later = old[i + 1] as Entity;
-    mergePages(world.mut(old[i] as Entity, SealedPages), world.get(later, SealedPages));
-    world.destroy(later);
-  }
+  const pair = nextMerge(world, sealed.slice(0, sealed.length - HISTORY_FULL_RESOLUTION_PAGES));
+  if (pair === undefined) return;
+  const [earlier, later] = pair;
+  mergePages(world.mut(earlier, SealedPages), world.get(later, SealedPages));
+  world.destroy(later);
 }
 
 /**

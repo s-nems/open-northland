@@ -1,7 +1,7 @@
 import type { ContentSet } from '@open-northland/data';
 import { HISTORY_SAMPLE_TICKS } from '../../components/index.js';
 import type { World } from '../../ecs/world.js';
-import { type PlayerHistoryView, playerHistory } from '../player-history.js';
+import { type PlayerHistoryView, playerHistory, sampleTickAtOrBefore } from '../player-history.js';
 import {
   ADULT_POINTS,
   BUILDING_HITPOINTS_PER_POINT,
@@ -59,14 +59,21 @@ function militaryAt(weights: ScoreWeights, history: PlayerHistoryView, i: number
   return Math.floor(units / MILITARY_UNITS_PER_POINT) + Math.floor(hitpoints / BUILDING_HITPOINTS_PER_POINT);
 }
 
-/** `from` is the sample the window starts at, -1 for the game's start where every counter is zero. */
+/**
+ * What was produced from sample `from` to sample `i`, brought to the window's length when the two lie
+ * farther apart. `from` -1 is the game's start, where every counter is zero.
+ */
 function economyAt(weights: ScoreWeights, history: PlayerHistoryView, i: number, from: number): number {
   let labour = 0;
   for (const [good, produced] of history.produced) {
     const units = at(produced, i) - at(produced, from);
     if (units > 0) labour += units * weights.goodLabourPct(good);
   }
-  return Math.floor((labour * ECONOMY_UNIT_POINTS) / PERCENT);
+  const span = at(history.ticks, i) - at(history.ticks, from);
+  const points = labour * ECONOMY_UNIT_POINTS;
+  return Math.floor(
+    span > ECONOMY_WINDOW_TICKS ? (points * ECONOMY_WINDOW_TICKS) / (PERCENT * span) : points / PERCENT,
+  );
 }
 
 function settlementAt(weights: ScoreWeights, history: PlayerHistoryView, i: number): number {
@@ -87,21 +94,28 @@ function settlementAt(weights: ScoreWeights, history: PlayerHistoryView, i: numb
   );
 }
 
+/** The sample `i`'s economy window starts at: the latest one at least {@link ECONOMY_WINDOW_TICKS}
+ *  before it, -1 for a window that reaches the game's start, else the view's first sample. */
+function windowStart(ticks: readonly number[], i: number, latestOldEnough: number): number {
+  if (latestOldEnough >= 0) return latestOldEnough;
+  return at(ticks, i) <= ECONOMY_WINDOW_TICKS ? -1 : 0;
+}
+
 /**
  * The score of every sample of `history`. Never saved or hashed, and no part of the match's outcome; a
- * match's damage and hitpoint rules weigh nothing in it. The economy part of a sample reads the latest
- * sample at least {@link ECONOMY_WINDOW_TICKS} before it, or the game's start when the view holds none
- * that old, so a view that should score its first samples right reaches a window further back.
+ * match's damage and hitpoint rules weigh nothing in it. A view that starts after the game's start holds
+ * no sample old enough for its first ones, whose economy part then counts from the view's first sample
+ * and reads low, so a view that should score them right reaches a window further back.
  */
 export function scoreSeries(content: ContentSet, history: PlayerHistoryView): ScoreSample[] {
   const weights = scoreWeights(content);
   const samples: ScoreSample[] = [];
-  let from = -1;
+  let oldEnough = -1;
   for (let i = 0; i < history.ticks.length; i++) {
-    const tick = history.ticks[i] as number;
-    while (from + 1 < i && (history.ticks[from + 1] as number) <= tick - ECONOMY_WINDOW_TICKS) from++;
+    const tick = at(history.ticks, i);
+    while (oldEnough + 1 < i && at(history.ticks, oldEnough + 1) <= tick - ECONOMY_WINDOW_TICKS) oldEnough++;
     const military = militaryAt(weights, history, i);
-    const economy = economyAt(weights, history, i, from);
+    const economy = economyAt(weights, history, i, windowStart(history.ticks, i, oldEnough));
     const settlement = settlementAt(weights, history, i);
     samples.push({ tick, military, economy, settlement, total: military + economy + settlement });
   }
@@ -116,6 +130,7 @@ export function playerScore(
   fromTick = 0,
   toTick = Number.POSITIVE_INFINITY,
 ): ScoreSample[] {
-  const history = playerHistory(world, player, Math.max(0, fromTick - ECONOMY_WINDOW_TICKS), toTick);
+  const windowFrom = sampleTickAtOrBefore(world, fromTick - ECONOMY_WINDOW_TICKS);
+  const history = playerHistory(world, player, windowFrom, toTick);
   return scoreSeries(content, history).filter((sample) => sample.tick >= fromTick);
 }

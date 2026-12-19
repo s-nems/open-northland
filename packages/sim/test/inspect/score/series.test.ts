@@ -103,4 +103,24 @@ describe('match score', () => {
     const from = (MINUTES - 1) * HISTORY_SAMPLE_TICKS;
     expect(playerScore(world, content, PLAYER, from)).toEqual(whole.slice(-2));
   });
+
+  it('scores a range of a long game by the window before it, never as if the game began there', () => {
+    const content = scoredContent();
+    const world = new World();
+    // Long enough that the old samples lie farther apart than the economy window.
+    const minutes = 40 * 60;
+    for (let minute = 1; minute <= minutes; minute++) {
+      appendHistorySamples(world, minute * HISTORY_SAMPLE_TICKS, new Map([[PLAYER, sample(minute)]]));
+    }
+    const steady = ECONOMY_WINDOW_SAMPLES * PRODUCED_PER_MINUTE * ECONOMY_UNIT_POINTS;
+
+    const whole = scoreSeries(content, playerHistory(world, PLAYER));
+    expect(whole.slice(ECONOMY_WINDOW_SAMPLES).every((score) => score.economy === steady)).toBe(true);
+    // A range that starts among the merged samples, and one whose view holds no sample before it.
+    const merged = 10 * 60 * HISTORY_SAMPLE_TICKS;
+    expect(playerScore(world, content, PLAYER, merged)[0]?.economy).toBe(steady);
+    const unreached = scoreSeries(content, playerHistory(world, PLAYER, merged));
+    expect(unreached[0]?.economy).toBe(0);
+    expect(unreached.every((score) => score.economy <= steady)).toBe(true);
+  });
 });

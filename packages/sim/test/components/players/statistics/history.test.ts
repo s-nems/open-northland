@@ -53,12 +53,13 @@ describe('statistics history', () => {
     expect(playerHistory(world, LATE_PLAYER).totals.settlersBorn).toEqual([0, 5, 0]);
   });
 
-  it('seals full pages and, past the cap, merges the ones behind the full-resolution pages in pairs', () => {
+  it('past the cap merges one pair of old pages a seal, keeping every figure with its tick', () => {
     const world = new World();
     const taken = (HISTORY_MAX_PAGES + 1) * HISTORY_PAGE_SAMPLES;
     for (let sample = 1; sample <= taken; sample++) {
-      // Stone turns up on the last page only, so the pages before it hold no column for it.
-      const extra = new Map(sample > taken - HISTORY_PAGE_SAMPLES ? [[STONE, 1]] : []);
+      // Stone turns up on the second page only, so the page it merges into holds no column for it.
+      const onSecondPage = sample > HISTORY_PAGE_SAMPLES && sample <= 2 * HISTORY_PAGE_SAMPLES;
+      const extra = new Map(onSecondPage ? [[STONE, 1]] : []);
       appendHistorySamples(
         world,
         sample * HISTORY_SAMPLE_TICKS,
@@ -66,24 +67,43 @@ describe('statistics history', () => {
       );
     }
 
-    const oldPages = HISTORY_MAX_PAGES + 1 - HISTORY_FULL_RESOLUTION_PAGES;
-    const mergedPages = Math.ceil(oldPages / 2);
     // The sealed pages and the fresh open one.
-    expect(historyPages(world)).toHaveLength(mergedPages + HISTORY_FULL_RESOLUTION_PAGES + 1);
-
+    expect(historyPages(world)).toHaveLength(HISTORY_MAX_PAGES + 1);
     const view = playerHistory(world, PLAYER);
     const sampleNumbers = view.ticks.map((tick) => tick / HISTORY_SAMPLE_TICKS);
-    // The later of each pair survives, and an unpaired old page keeps every sample.
-    const pairedSamples = Math.floor(oldPages / 2) * 2 * HISTORY_PAGE_SAMPLES;
+    // The two oldest pages keep the earlier sample of each pair; the rest keep every sample.
+    const mergedSamples = 2 * HISTORY_PAGE_SAMPLES;
     const expected: number[] = [];
-    for (let sample = 2; sample <= pairedSamples; sample += 2) expected.push(sample);
-    for (let sample = pairedSamples + 1; sample <= taken; sample++) expected.push(sample);
+    for (let sample = 1; sample <= mergedSamples; sample += 2) expected.push(sample);
+    for (let sample = mergedSamples + 1; sample <= taken; sample++) expected.push(sample);
     expect(sampleNumbers).toEqual(expected);
-    // Every column stays aligned with the axis: each figure is still the one of its tick.
     expect(view.totals.settlersBorn).toEqual(sampleNumbers);
-    expect(view.stock.get(WOOD)).toEqual(sampleNumbers);
     expect(view.stock.get(STONE)).toEqual(
-      sampleNumbers.map((sample) => (sample > taken - HISTORY_PAGE_SAMPLES ? 1 : 0)),
+      sampleNumbers.map(
+        (sample) => (sample > HISTORY_PAGE_SAMPLES ? 1 : 0) * (sample <= mergedSamples ? 1 : 0),
+      ),
     );
+  });
+
+  it('spans a fifty-hour game from its first sample within the page cap', () => {
+    const world = new World();
+    const taken = 50 * 60;
+    for (let sample = 1; sample <= taken; sample++) {
+      appendHistorySamples(world, sample * HISTORY_SAMPLE_TICKS, new Map([[PLAYER, sampleOf(sample)]]));
+    }
+
+    expect(historyPages(world).length).toBeLessThanOrEqual(HISTORY_MAX_PAGES + 1);
+    const view = playerHistory(world, PLAYER);
+    const sampleNumbers = view.ticks.map((tick) => tick / HISTORY_SAMPLE_TICKS);
+    expect(sampleNumbers[0]).toBe(1);
+    expect(view.totals.settlersBorn).toEqual(sampleNumbers);
+    // The full-resolution pages hold every minute up to the last sample.
+    const minutely = HISTORY_FULL_RESOLUTION_PAGES * HISTORY_PAGE_SAMPLES;
+    expect(sampleNumbers.slice(-minutely)).toEqual(
+      Array.from({ length: minutely }, (_, i) => taken - minutely + 1 + i),
+    );
+    // Samples lie no closer together the older they are.
+    const gaps = sampleNumbers.slice(1).map((sample, i) => sample - (sampleNumbers[i] ?? 0));
+    expect(gaps).toEqual([...gaps].sort((a, b) => b - a));
   });
 });
