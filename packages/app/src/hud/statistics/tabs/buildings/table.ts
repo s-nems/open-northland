@@ -101,7 +101,7 @@ function writeShare(cell: HTMLElement, line: BuildingLine): void {
     cell.replaceChildren(bar, word);
   }
   const member = line.line === 'member' ? line.member : null;
-  const young = member !== null && member.young && member.stage === 'standing';
+  const young = member?.young === true && member.stage === 'standing';
   const share = member?.share ?? null;
   setHidden(word, !young);
   setHidden(bar, young || share === null);
