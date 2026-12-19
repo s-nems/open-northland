@@ -284,6 +284,7 @@ export const enGame = {
     matchWonTitle: 'Victory!',
     matchLostTitle: 'Defeat',
     matchFinishedTitle: 'Match finished',
+    matchPeekTitle: 'The match so far',
     matchFinishedDetail: 'The match has ended.',
     matchKicker: 'The fate of your tribe',
     matchTribesKicker: 'The fate of the tribes',
@@ -625,6 +626,7 @@ export const enGame = {
       speed: 'Speed ×{factor}',
       speedUnlimited: 'Unlimited speed',
       menu: 'Game menu',
+      matchSummary: "The match so far: every player's points and figures",
       close: 'Close',
     },
     signpostPanel: {

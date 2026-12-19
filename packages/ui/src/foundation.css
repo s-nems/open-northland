@@ -2063,6 +2063,14 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
 .on-hud .on-picker__button[aria-expanded="true"] .on-glyph {
   transform: rotate(180deg);
 }
+/* A spectator's look at the match summary, beside the picker it shares its frame with. */
+.on-hud .on-bar__summary {
+  padding: 2px 6px;
+}
+.on-hud .on-bar__summary .on-glyph {
+  width: 16px;
+  height: 16px;
+}
 /* Doubled class: the generic `.on-tip` rule below sets the same properties. */
 .on-hud .on-tip.on-picker__list {
   display: flex;

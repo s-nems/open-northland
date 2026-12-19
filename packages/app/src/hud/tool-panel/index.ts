@@ -199,6 +199,8 @@ export interface ToolPanelOptions {
     readonly standings: () => readonly SeatStanding[];
     /** A seat's army, read while its standing's breakdown is open. */
     readonly army: (player: number) => SeatArmy;
+    /** Opens the match's summary as it stands; given to a local spectator alone. */
+    readonly matchSummary?: () => void;
   };
   /** Submit a seat command into the sim. */
   readonly enqueue: (command: PlayerCommand) => void;
@@ -871,6 +873,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
               onWatch: opts.observer.onWatch,
               standings: opts.observer.standings,
               army: opts.observer.army,
+              matchSummary: opts.observer.matchSummary,
               bindings: opts.bindings,
             },
           }

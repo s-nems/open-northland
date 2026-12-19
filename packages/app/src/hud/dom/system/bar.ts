@@ -41,6 +41,8 @@ export interface ObserverBarDeps extends ObserverPickerDeps {
   readonly standings: () => readonly SeatStanding[];
   /** A seat's army over the snapshot shown; read only while its standing's breakdown is open. */
   readonly army: (player: number) => SeatArmy;
+  /** Opens the match's summary as it stands, for a local spectator; absent, the bar offers none. */
+  readonly matchSummary?: (() => void) | undefined;
 }
 
 export interface HudSystemBarDeps {
@@ -101,6 +103,16 @@ export function createHudSystemBar(plane: HTMLElement, deps: HudSystemBarDeps): 
           goodLabel: deps.summary.goodLabel,
         });
   const summary = createHudSummary(deps.summary);
+  const matchSummary = observer?.matchSummary;
+  const summaryButton = matchSummary === undefined ? null : document.createElement('button');
+  if (summaryButton !== null && matchSummary !== undefined) {
+    summaryButton.type = 'button';
+    summaryButton.className = 'on-bar__count on-picker__button on-bar__summary';
+    summaryButton.innerHTML = GLYPH.crown;
+    summaryButton.setAttribute('aria-label', copy.matchSummary);
+    setTip(summaryButton, copy.matchSummary);
+    summaryButton.addEventListener('click', matchSummary);
+  }
   const progress = deps.replay === undefined ? null : createReplayProgress(deps.replay.untilTick);
 
   // The peace's own framed cell: a glyph and the time left, its name and meaning in the label and tip.
@@ -176,6 +188,7 @@ export function createHudSystemBar(plane: HTMLElement, deps: HudSystemBarDeps): 
     bar.append(deps.lead);
   }
   if (picker !== null) bar.append(picker.element);
+  if (summaryButton !== null) bar.append(summaryButton);
   if (standings !== null) bar.append(standings.element);
   bar.append(
     summary.element,

@@ -279,6 +279,7 @@ export const chsGame = {
     matchWonTitle: '胜利！',
     matchLostTitle: '失败',
     matchFinishedTitle: '对局结束',
+    matchPeekTitle: '当前战况',
     matchFinishedDetail: '本局已经结束。',
     matchKicker: '你族人的命运',
     matchTribesKicker: '各族的命运',
@@ -601,6 +602,7 @@ export const chsGame = {
       speed: '速度 ×{factor}',
       speedUnlimited: '无限速度',
       menu: '游戏菜单',
+      matchSummary: '当前战况：所有玩家的分数与统计',
       close: '关闭',
     },
     signpostPanel: {

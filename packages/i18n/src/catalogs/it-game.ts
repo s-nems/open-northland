@@ -284,6 +284,7 @@ export const itGame = {
     matchWonTitle: 'Vittoria!',
     matchLostTitle: 'Sconfitta',
     matchFinishedTitle: 'Partita conclusa',
+    matchPeekTitle: 'La partita finora',
     matchFinishedDetail: 'La partita è terminata.',
     matchKicker: 'Il destino della tua tribù',
     matchTribesKicker: 'Il destino delle tribù',
@@ -627,6 +628,7 @@ export const itGame = {
       speed: 'Velocità ×{factor}',
       speedUnlimited: 'Velocità illimitata',
       menu: 'Menu di gioco',
+      matchSummary: 'La partita finora: punti e cifre di ogni giocatore',
       close: 'Chiudi',
     },
     signpostPanel: {

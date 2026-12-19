@@ -26,11 +26,12 @@ function playedSandbox() {
 const sim = playedSandbox();
 const host = inlineSessionHost(sim);
 
-function deps(matchOver: boolean, viewer: number | null): ResultSummaryDeps {
+function deps(matchOver: boolean, viewer: number | null, observer: boolean): ResultSummaryDeps {
   return {
     host,
     seats: () => [HUMAN_PLAYER, OTHER_SEAT],
     matchOver: () => matchOver,
+    observer,
     viewerSeat: () => viewer,
     tick: () => sim.tick,
     outcome: (seat) => (seat === HUMAN_PLAYER ? 'defeat' : 'undecided'),
@@ -45,7 +46,11 @@ function deps(matchOver: boolean, viewer: number | null): ResultSummaryDeps {
 
 let shown: MatchSummary | null = null;
 
-async function open(matchOver: boolean, viewer: number | null): Promise<MatchSummary | null> {
+async function open(
+  matchOver: boolean,
+  viewer: number | null,
+  observer = false,
+): Promise<MatchSummary | null> {
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -53,7 +58,7 @@ async function open(matchOver: boolean, viewer: number | null): Promise<MatchSum
       disconnect() {}
     },
   );
-  shown = resultSummarySource(deps(matchOver, viewer))({
+  shown = resultSummarySource(deps(matchOver, viewer, observer))({
     verdict: 'defeat',
     title: 'Defeat',
     surface: document.body,
@@ -88,6 +93,12 @@ describe('match result summary', () => {
 
   it('leaves a viewer without a seat the ranking alone until the match is over', async () => {
     expect(await open(false, null)).toBeNull();
+  });
+
+  it('shows a local spectator every seat while the match goes on', async () => {
+    const watched = await open(false, null, true);
+    expect(seatsListed(watched)).toEqual([HUMAN_PLAYER, OTHER_SEAT]);
+    expect(watched?.withRanking).toBe(false);
   });
 
   it('shows every seat once the match is over', async () => {

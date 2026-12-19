@@ -43,6 +43,8 @@ export interface ResultSummaryDeps {
   readonly seats: () => readonly number[];
   /** Whether every seat's figures may show; until then a seat sees only its own beside the ranking. */
   readonly matchOver: () => boolean;
+  /** A local spectator, who plays no seat and sees every seat's figures at any time. */
+  readonly observer?: boolean;
   /** The seat whose line is drawn as the viewer's own; null for a spectator. */
   readonly viewerSeat: () => number | null;
   readonly tick: () => number;
@@ -65,10 +67,10 @@ interface Loaded {
 
 /** The post-match summary: every player's line over the game and one table of their figures, read once
  *  each time the result window opens. While others still play, a seat's own line alone, and nothing for
- *  a viewer without one. */
+ *  a viewer without one, except a local spectator, who sees every seat's. */
 export function resultSummarySource(deps: ResultSummaryDeps): MatchSummarySource {
   return (open) => {
-    const over = deps.matchOver();
+    const over = deps.observer === true || deps.matchOver();
     const viewer = deps.viewerSeat();
     const seats = deps.seats().filter((seat) => over || seat === viewer);
     return seats.length === 0 ? null : createResultSummary(deps, seats, !over, open.title, open.surface);

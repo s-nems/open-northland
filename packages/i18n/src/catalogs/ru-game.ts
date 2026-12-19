@@ -307,6 +307,7 @@ export const ruGame = {
     matchWonTitle: 'Победа!',
     matchLostTitle: 'Поражение',
     matchFinishedTitle: 'Матч завершён',
+    matchPeekTitle: 'Ход игры',
     matchFinishedDetail: 'Игра завершена.',
     matchKicker: 'Судьба твоего племени',
     matchTribesKicker: 'Судьба племён',
@@ -656,6 +657,7 @@ export const ruGame = {
       speed: 'Скорость ×{factor}',
       speedUnlimited: 'Скорость без ограничений',
       menu: 'Игровое меню',
+      matchSummary: 'Ход игры: очки и показатели всех игроков',
       close: 'Закрыть',
     },
     signpostPanel: {

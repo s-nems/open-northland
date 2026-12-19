@@ -279,6 +279,7 @@ export const chtGame = {
     matchWonTitle: '勝利！',
     matchLostTitle: '失敗',
     matchFinishedTitle: '對戰結束',
+    matchPeekTitle: '當前戰況',
     matchFinishedDetail: '對戰已經結束。',
     matchKicker: '你族人的命運',
     matchTribesKicker: '各族的命運',
@@ -601,6 +602,7 @@ export const chtGame = {
       speed: '速度 ×{factor}',
       speedUnlimited: '無限速度',
       menu: '遊戲選單',
+      matchSummary: '當前戰況：所有玩家的分數與統計',
       close: '關閉',
     },
     signpostPanel: {

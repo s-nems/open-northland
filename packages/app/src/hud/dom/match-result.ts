@@ -89,6 +89,9 @@ export interface MatchResultOverlay {
   hasShown(): boolean;
   /** Show the last result again, as the statistics window's summary button does. */
   reopen(): void;
+  /** Show the match as it stands, with a way back alone: a spectator's look at any time. It decides,
+   *  records and offers nothing, and {@link reopen} never shows it again. */
+  peek(): void;
   /** Retain the result without showing it while any suspender holds it. */
   setSuspended(by: MatchResultSuspender, suspended: boolean): void;
   dispose(): void;
@@ -104,6 +107,14 @@ export function keepsPlayingAfterResult(
   if (sharedClock) return true;
   if (outcome === 'victory') return !scriptEndsVictory;
   return outcome === 'defeat';
+}
+
+/** A window shown: its verdict, whether the match is over for good, and whether it is a spectator's
+ *  look before any verdict. */
+interface Shown {
+  readonly verdict: MatchOutcome;
+  readonly terminal: boolean;
+  readonly peek: boolean;
 }
 
 function matchResultState() {
@@ -139,10 +150,10 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
   const state = matchResultState();
   let close: (() => void) | null = null;
   const suspenders = new Set<MatchResultSuspender>();
-  let current: { verdict: MatchOutcome; terminal: boolean } | null = null;
-  let lastShown: { verdict: MatchOutcome; terminal: boolean } | null = null;
+  let current: Shown | null = null;
+  let lastShown: Shown | null = null;
   // The result set aside while the load page is open; cleared when anything else replaces it.
-  let awayToLoad: { verdict: MatchOutcome; terminal: boolean } | null = null;
+  let awayToLoad: Shown | null = null;
   /** True from the moment the auto capture starts, so a re-shown result never starts a second one
    *  while the first recording is still assembling. */
   let autoStarted = false;
@@ -152,10 +163,10 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
     awayToLoad = null;
   };
 
-  const show = (verdict: MatchOutcome, terminal = false): void => {
+  const show = (verdict: MatchOutcome, terminal = false, peek = false): void => {
     hide();
-    current = { verdict, terminal };
-    lastShown = current;
+    current = { verdict, terminal, peek };
+    if (!peek) lastShown = current;
     if (suspenders.size > 0) return;
     deps.onOpen();
     const scope = new AbortController();
@@ -164,11 +175,13 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
     const won = verdict === 'victory';
     // A spectator watches, a shared game's seat or a recording's viewer alike.
     const watching = deps.sharedClock === true || deps.localPlayer === null;
-    const title = won
-      ? copy.matchWonTitle
-      : verdict === 'defeat'
-        ? copy.matchLostTitle
-        : copy.matchFinishedTitle;
+    const title = peek
+      ? copy.matchPeekTitle
+      : won
+        ? copy.matchWonTitle
+        : verdict === 'defeat'
+          ? copy.matchLostTitle
+          : copy.matchFinishedTitle;
     const previousFocus = document.activeElement;
     if (actions.pause) deps.pause();
     deps.setCameraSuspended(true);
@@ -249,7 +262,7 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
       });
       frame.body.append(list);
     }
-    if (watching) head.append(line('p', 'on-result__hint', copy.matchWatchHint));
+    if (watching && !peek) head.append(line('p', 'on-result__hint', copy.matchWatchHint));
     const confirm = createSystemConfirm(plane.element);
     const button = (label: string, glyph: string, click: () => void): HTMLButtonElement => {
       const el = document.createElement('button');
@@ -292,7 +305,7 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
     const row = line('div', 'on-result__actions', '');
     if (primary !== resume) row.append(primary);
     row.append(resume);
-    const playAgain = deps.playAgain;
+    const playAgain = peek ? undefined : deps.playAgain;
     if (playAgain !== undefined && verdict === 'defeat') {
       row.append(
         button(copy.playAgain, GLYPH.replay, () =>
@@ -303,11 +316,11 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
         ),
       );
     }
-    const onLoad = deps.onLoad;
+    const onLoad = peek ? undefined : deps.onLoad;
     if (onLoad !== undefined && verdict === 'defeat') {
       row.append(
         button(copy.loadGame, GLYPH.book, () => {
-          const away = { verdict, terminal };
+          const away = { verdict, terminal, peek };
           hide();
           awayToLoad = away;
           onLoad(() => {
@@ -321,11 +334,11 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
     // The match records itself once, at the first decisive result the window shows. A session that
     // keeps playing records again when its player leaves to the menu, into the same slot, so the
     // recording outlives the result the way the session does.
-    if (deps.recordReplay !== undefined && !autoStarted && verdict !== 'undecided') {
+    if (deps.recordReplay !== undefined && !autoStarted && verdict !== 'undecided' && !peek) {
       autoStarted = true;
       void deps.recordReplay();
     }
-    row.append(quit);
+    if (!peek) row.append(quit);
     if (summary !== null) row.append(...summary.actions);
     frame.body.append(row);
     const inert = new Map<HTMLElement, boolean>();
@@ -424,12 +437,16 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
     reopen(): void {
       if (close === null && lastShown !== null) show(lastShown.verdict, lastShown.terminal);
     },
+    peek(): void {
+      if (close === null) show('undecided', false, true);
+    },
     setSuspended(by, next): void {
       if (suspenders.has(by) === next) return;
       if (next) suspenders.add(by);
       else suspenders.delete(by);
       if (next) close?.();
-      else if (suspenders.size === 0 && current !== null) show(current.verdict, current.terminal);
+      else if (suspenders.size === 0 && current !== null)
+        show(current.verdict, current.terminal, current.peek);
     },
     dispose: hide,
   };

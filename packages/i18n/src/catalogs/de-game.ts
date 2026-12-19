@@ -310,6 +310,7 @@ export const deGame = {
     matchWonTitle: 'Sieg!',
     matchLostTitle: 'Niederlage',
     matchFinishedTitle: 'Partie beendet',
+    matchPeekTitle: 'Spielstand',
     matchFinishedDetail: 'Die Partie ist beendet.',
     matchKicker: 'Das Schicksal deines Stammes',
     matchTribesKicker: 'Das Schicksal der Stämme',
@@ -659,6 +660,7 @@ export const deGame = {
       speed: 'Geschwindigkeit ×{factor}',
       speedUnlimited: 'Unbegrenztes Tempo',
       menu: 'Spielmenü',
+      matchSummary: 'Spielstand: Punkte und Zahlen aller Spieler',
       close: 'Schließen',
     },
     signpostPanel: {

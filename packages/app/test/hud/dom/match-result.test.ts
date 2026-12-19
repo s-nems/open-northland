@@ -521,3 +521,24 @@ it('draws the summary in place of the ranking, its controls first in the actions
   h.overlay.finish('defeat');
   expect(opened).toHaveLength(3);
 });
+
+it('gives a spectator a look at the match as it stands, with a way back alone that reopen never repeats', () => {
+  const summary: MatchSummarySource = ({ title }) => {
+    const element = document.createElement('div');
+    element.className = 'test-summary';
+    element.textContent = title;
+    return { caption: '', element, actions: [], withRanking: false, fit: () => 0, dispose: () => undefined };
+  };
+  const recordReplay = vi.fn(async () => 'saved' as const);
+  const h = setup(false, () => [], { localPlayer: null, summary, recordReplay });
+  const copy = messages().hud;
+  h.overlay.peek();
+  expect(document.querySelector('.test-summary')?.textContent).toBe(copy.matchPeekTitle);
+  expect(h.body.buttons().map((button) => button.textContent)).toEqual([copy.matchWatch]);
+  expect(h.pause).toHaveBeenCalledTimes(1);
+  h.body.buttons()[0]?.click();
+  expect(h.overlay.isOpen()).toBe(false);
+  expect(h.resume).toHaveBeenCalledTimes(1);
+  expect(h.overlay.hasShown()).toBe(false);
+  expect(recordReplay).not.toHaveBeenCalled();
+});

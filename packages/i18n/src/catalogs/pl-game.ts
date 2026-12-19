@@ -281,6 +281,7 @@ export const plGame = {
     matchWonTitle: 'Zwycięstwo!',
     matchLostTitle: 'Przegrana',
     matchFinishedTitle: 'Rozgrywka zakończona',
+    matchPeekTitle: 'Stan rozgrywki',
     matchFinishedDetail: 'Rozgrywka dobiegła końca.',
     matchKicker: 'Losy twojego plemienia',
     matchTribesKicker: 'Losy plemion',
@@ -609,6 +610,7 @@ export const plGame = {
       speed: 'Tempo ×{factor}',
       speedUnlimited: 'Tempo bez limitu',
       menu: 'Menu gry',
+      matchSummary: 'Stan rozgrywki: punkty i statystyki wszystkich graczy',
       close: 'Zamknij',
     },
     signpostPanel: {

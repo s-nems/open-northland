@@ -1089,6 +1089,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
               },
               standings: () => standingsFor(host.snapshot()),
               army: (seat) => seatArmy(host.snapshot(), seat, host.content),
+              ...(deps.observer === true && !sharedClock ? { matchSummary: () => verdict?.peek() } : {}),
             },
           }
         : {}),
@@ -1210,10 +1211,12 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     // verdict to hear, and a local one sees the result when every seat has its verdict or the
     // recording it watches ends.
     const defeats = createDefeatLog();
+    const localWatcher = deps.observer === true && !sharedClock;
     const summary = resultSummarySource({
       host,
       seats: summarySeats,
       matchOver,
+      observer: localWatcher,
       viewerSeat: () => (watching ? viewer.seat() : localPlayer),
       tick: () => host.tick,
       outcome: (seat) => host.matchOutcome(seat),
@@ -1229,7 +1232,6 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       },
       mapName: deps.mapName ?? null,
     });
-    const localWatcher = deps.observer === true && !sharedClock;
     /** A local spectator's result: every seat has its verdict, or the watched recording reached its end.
      *  Asked once a tick until it fires, then never again. */
     let localWatchFinished = !localWatcher;
