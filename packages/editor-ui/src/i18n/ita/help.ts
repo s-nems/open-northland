@@ -99,7 +99,8 @@ export const help = {
     seats: "I giocatori si contano da 0, come nello script; nella sala d'attesa da {lobby}.",
     rules: "Il gioco controlla le regole attive ogni {seconds} s, dall'alto in basso.",
     once: 'Una regola scatta una volta. Scatta di nuovo quando qualcosa la riattiva: "{repeat}" o un\'altra regola.',
-    clock: "L'orologio di una regola conta da quando si attiva, non dall'inizio della partita.",
+    clock:
+      "L'orologio di una regola conta da quando si attiva, non dall'inizio della partita. Conta secondi di gioco, che a velocità di gioco ×1 sono secondi reali.",
     balance:
       'La forza di unità ed edifici e l’abilità del computer cambiano da una versione del gioco all’altra. Non tarare una mappa sulla forza esatta delle truppe.',
     films:

@@ -4,6 +4,7 @@ import {
   type FolderId,
   GOAL_FIELDS,
   type GroupId,
+  HALF_TIME_MIN_SECONDS,
   type LineField,
   type Place,
   RESULT_FIELDS,
@@ -156,7 +157,8 @@ export function replaceInRules(
 
 /** Times shifted, or why the script stayed as it was, and the rules that now repeat at another pace. */
 export type ShiftedTimes = ScriptEdit & {
-  /** `outOfRange`: a shifted time would fall before 0 or past the longest time a line holds. */
+  /** `outOfRange`: a shifted time would fall before 0 or past the longest time a line holds, or a random
+   *  time's fewest seconds to none. */
   readonly refused: 'outOfRange' | null;
   /** Repeating rules whose interval moved: the shift changed how often they fire, not only when. */
   readonly paceChanged: readonly RuleId[];
@@ -169,6 +171,29 @@ type TimedCondition = Extract<Condition, { readonly kind: 'timePassed' | 'random
 };
 const isTimed = (line: Condition): line is TimedCondition =>
   (line.kind === 'timePassed' || line.kind === 'randomTimePassed') && line.seconds !== null;
+
+/** The fewest seconds a random time of `line` draws, which a shift moves with its seconds; undefined for
+ *  a time that has none. */
+function leastOf(line: TimedCondition): number | undefined {
+  if (line.kind !== 'randomTimePassed') return undefined;
+  const least = line.minSeconds ?? HALF_TIME_MIN_SECONDS;
+  return least === HALF_TIME_MIN_SECONDS ? undefined : least;
+}
+
+/** How far a shift may take `line` earlier: its time to the start, or its fewest seconds to the least
+ *  one above none, below which the time would draw from half of its seconds instead. */
+function earlierRoom(line: TimedCondition): number {
+  const least = leastOf(line);
+  return least === undefined ? line.seconds : least - (HALF_TIME_MIN_SECONDS + 1);
+}
+
+/** `line` later by `by` seconds, its fewest seconds with it, so the span it draws from keeps its width. */
+function shiftedLine(line: TimedCondition, by: number): TimedCondition {
+  const seconds = line.seconds + by;
+  if (line.kind !== 'randomTimePassed') return { ...line, seconds };
+  const least = leastOf(line);
+  return least === undefined ? { ...line, seconds } : { ...line, seconds, minSeconds: least + by };
+}
 
 /** The indexes of the conditions of `rule` a shift moves: every time condition that holds a time, but
  *  the pause of a repeating rule, which paces the rule and marks no moment of the match. */
@@ -200,29 +225,32 @@ export interface ShiftPlan {
   readonly reach: { readonly earlier: ShiftLimit; readonly later: ShiftLimit } | null;
 }
 
-/** What shifting the times of rules `ids` moves: the earliest time may go back to the match's start,
- *  the latest up to the longest time a line holds. */
+/** What shifting the times of rules `ids` moves: the earliest time may go back to the match's start, a
+ *  random time's fewest seconds to 1, the latest time up to the longest time a line holds. */
 export function shiftPlan(script: ScriptDocument, ids: readonly RuleId[]): ShiftPlan {
   const chosen: ReadonlySet<RuleId> = new Set(ids);
   const rules = script.folders.flatMap((folder) => folder.rules.filter((rule) => chosen.has(rule.id)));
-  const times = rules.flatMap((rule) =>
+  const moved = rules.flatMap((rule) =>
     [...shiftedLines(rule)].flatMap((at) => {
       const line = rule.conditions[at];
-      return line !== undefined && isTimed(line) ? [{ rule: rule.id, at, seconds: line.seconds }] : [];
+      return line !== undefined && isTimed(line)
+        ? [{ time: { rule: rule.id, at, seconds: line.seconds }, room: earlierRoom(line) }]
+        : [];
     }),
   );
+  const times = moved.map(({ time }) => time);
   const paused = rules
     .filter((rule) => pausable(rule) && repeatTimes(rule).pause !== undefined)
     .map((rule) => rule.id);
-  const [first] = times;
+  const [first] = moved;
   if (first === undefined) return { times, paused, reach: null };
-  const earliest = times.reduce((low, time) => (time.seconds < low.seconds ? time : low), first);
-  const latest = times.reduce((high, time) => (time.seconds > high.seconds ? time : high), first);
+  const earliest = moved.reduce((low, each) => (each.room < low.room ? each : low), first);
+  const latest = times.reduce((high, time) => (time.seconds > high.seconds ? time : high), first.time);
   return {
     times,
     paused,
     reach: {
-      earlier: { most: earliest.seconds, by: earliest },
+      earlier: { most: earliest.room, by: earliest.time },
       later: { most: INT32_MAX - latest.seconds, by: latest },
     },
   };
@@ -242,8 +270,8 @@ export function shiftTimes(script: ScriptDocument, ids: readonly RuleId[], secon
     const { interval } = pausable(rule) ? repeatTimes(rule) : { interval: undefined };
     const conditions = rewritten(rule.conditions, (line, at) => {
       if (seconds === 0 || !moved.has(at) || !isTimed(line)) return line;
-      const shifted = { ...line, seconds: line.seconds + seconds };
-      if (!ConditionLine.safeParse(shifted).success) outOfRange = true;
+      const shifted = shiftedLine(line, seconds);
+      if (seconds < -earlierRoom(line) || !ConditionLine.safeParse(shifted).success) outOfRange = true;
       moves += 1;
       if (at === interval) paceChanged.push(rule.id);
       return shifted;

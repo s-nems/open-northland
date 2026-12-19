@@ -97,7 +97,8 @@ export const help = {
     seats: 'Graczy numeruje się od 0, jak w skrypcie; w poczekalni gry od {lobby}.',
     rules: 'Gra sprawdza włączone reguły co {seconds} s, od góry listy.',
     once: 'Reguła działa raz. Znowu zadziała, gdy coś ją włączy: „{repeat}” albo inna reguła.',
-    clock: 'Zegar reguły liczy od jej włączenia, nie od startu gry.',
+    clock:
+      'Zegar reguły liczy od jej włączenia, nie od startu gry. Liczy sekundy gry, które przy prędkości gry ×1 są zwykłymi sekundami.',
     balance:
       'Siła jednostek i budynków oraz to, jak dobrze gra komputer, zmieniają się między wersjami gry. Nie dostrajaj mapy do dokładnej siły wojsk.',
     films:

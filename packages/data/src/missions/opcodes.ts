@@ -556,6 +556,9 @@ export interface AddedGoalParams {
   readonly NumberOfHumansDied: SinceActivation;
   readonly SoldiersDied: SinceActivation;
   readonly NumberOfHumansKilled: SinceActivation;
+  /** With `minSeconds` the goal draws its span from that many seconds up to its own, both included,
+   *  in place of the original's draw from half of them. */
+  readonly RandomTimeGone: { readonly minSeconds?: number };
 }
 
 /** Where a number source counts: the whole map, or within `range` of `point`. */

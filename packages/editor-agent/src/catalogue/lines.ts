@@ -67,7 +67,7 @@ export const SEAT_OUT =
 const KIND_NOTES: { readonly [K in ConditionKind | ActionKind]?: string } = {
   spawnPeople: `Places at most ${MISSION_SPAWN_HUMANS} people per line.`,
   randomTimePassed:
-    'Draws whole seconds from half of seconds, rounded down, to just under seconds; under 2 seconds it holds at once.',
+    'Without minSeconds it draws whole seconds from half of seconds, rounded down, to just under seconds; under 2 seconds it holds at once. With minSeconds it draws from minSeconds to seconds, both included.',
   addTributeGoods: `A tribute asks at most ${MISSION_TRIBUTE_GOODS} goods; a further one does nothing.`,
   showPage:
     'Ends the rule pass once the rest of its rule\'s actions ran, whichever seat it names. To brief each player of a multiplayer map apart, write one showPage per seat, or one of seat "thisSeat" in a rule with seats.',
@@ -147,6 +147,7 @@ const EXAMPLE_SHARE_PCT = 10;
 const EXAMPLE_DARKNESS_PCT = 40;
 const EXAMPLE_RANGE = 6;
 const EXAMPLE_SECONDS = 600;
+const EXAMPLE_MIN_SECONDS = 120;
 const EXAMPLE_DENSITY = 800;
 const EXAMPLE_MARKER = 3;
 const EXAMPLE_INFO_LINE = 0;
@@ -238,6 +239,7 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
     movedPlace: 'p1',
     range: EXAMPLE_RANGE,
     seconds: EXAMPLE_SECONDS,
+    minSeconds: EXAMPLE_MIN_SECONDS,
     people: EXAMPLE_GROUPS.people,
     vehicles: EXAMPLE_GROUPS.vehicles,
     buildings: EXAMPLE_GROUPS.buildings,

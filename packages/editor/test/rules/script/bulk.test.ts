@@ -171,6 +171,17 @@ describe('bulk edits', () => {
     expect(edit.paceChanged).toEqual([]);
   });
 
+  it("moves a random time's fewest seconds with it, and no fewer than one second", () => {
+    const bounded = { kind: 'randomTimePassed', seconds: 120, minSeconds: 60 } as const;
+    const script = withRule(rulesScript(), 'r1', (rule) => ({ ...rule, conditions: [bounded] }));
+    expect(ruleOf(shiftTimes(script, ['r1'], 300).script, 'r1').conditions).toEqual([
+      { ...bounded, seconds: 420, minSeconds: 360 },
+    ]);
+    expect(shiftPlan(script, ['r1']).reach?.earlier.most).toBe(59);
+    expect(shiftTimes(script, ['r1'], -59).refused).toBeNull();
+    expect(shiftTimes(script, ['r1'], -60).refused).toBe('outOfRange');
+  });
+
   it('refuses a shift that takes a time before the start, leaving the script as it was', () => {
     const edit = shiftTimes(rulesScript(), ['r5'], -601);
     expect(edit.refused).toBe('outOfRange');

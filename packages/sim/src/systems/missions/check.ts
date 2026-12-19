@@ -159,7 +159,7 @@ function goalHolds(
     case 'TimeGone':
       return elapsed(pass, record, op.seconds);
     case 'RandomTimeGone':
-      return randomTimeGone(pass, record, goal, op.seconds);
+      return randomTimeGone(pass, record, goal, op);
     case 'IfMissionIsActive':
       return pass.records[op.missionIndex]?.active ?? false;
     case 'CheckMission':
@@ -304,23 +304,40 @@ function elapsed(pass: MissionPass, record: MissionRecord, seconds: number): boo
 /**
  * Holds once a drawn span has passed since activation: uniformly over `[h, 2h)` seconds for
  * `h = floor(n/2)`, which is `[n/2, n)` for an even `n` and one second short of it for an odd one,
- * the original's own integer arithmetic. The draw is
- * cached until the span elapses and cleared the moment it does, so a mission that the goal alone
+ * the original's own integer arithmetic; with our `minSeconds`, uniformly over `[minSeconds, n]`. The
+ * draw is cached until the span elapses and cleared the moment it does, so a mission that the goal alone
  * cannot fire draws a fresh span on every later check and consumes the shared generator as it goes -
  * the original clears its cache on the same edge and draws from the one game generator too. An `n`
- * under 2 leaves an empty range and holds at once without drawing, where the original divides by
- * zero.
+ * under 2 without `minSeconds` leaves an empty range and holds at once without drawing, where the
+ * original divides by zero.
  */
-function randomTimeGone(pass: MissionPass, record: MissionRecord, goal: number, seconds: number): boolean {
+function randomTimeGone(
+  pass: MissionPass,
+  record: MissionRecord,
+  goal: number,
+  { seconds, minSeconds }: Extract<MissionGoalOp, { opcode: 'RandomTimeGone' }>,
+): boolean {
   let drawn = record.randomSeconds[goal] ?? 0;
   if (drawn === 0) {
-    const half = Math.floor(seconds / 2);
-    drawn = half > 0 ? half + pass.ctx.rng.int(half) : 0;
+    drawn =
+      minSeconds === undefined
+        ? halfToWhole(pass, seconds)
+        : minSeconds + spanDraw(pass, seconds - minSeconds);
     record.randomSeconds[goal] = drawn;
   }
   if (!elapsed(pass, record, drawn)) return false;
   record.randomSeconds[goal] = 0;
   return true;
+}
+
+function halfToWhole(pass: MissionPass, seconds: number): number {
+  const half = Math.floor(seconds / 2);
+  return half > 0 ? half + pass.ctx.rng.int(half) : 0;
+}
+
+/** One draw of whole seconds over `[0, span]`; a span the map's bounds should have refused draws 0. */
+function spanDraw(pass: MissionPass, span: number): number {
+  return pass.ctx.rng.int(Math.max(span, 0) + 1);
 }
 
 /** Mission `index`'s stored goal flags judged by its own rule, with no re-evaluation: it stays true

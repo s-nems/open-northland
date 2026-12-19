@@ -332,6 +332,9 @@
       "folders.rules.conditions[kind=professionDiscovered].figure.weapon": "none",
       "folders.rules.conditions[kind=professionDiscovered].not": "none",
       "folders.rules.conditions[kind=questionAnswered].not": "none",
+      "folders.rules.conditions[kind=randomTimePassed].minSeconds": {
+        "value": 0
+      },
       "folders.rules.conditions[kind=randomTimePassed].not": "none",
       "folders.rules.conditions[kind=ruleActive].not": "none",
       "folders.rules.conditions[kind=ruleHolds].not": "none",
@@ -770,7 +773,7 @@
       "pointRevealed": ["seat: seat", "point: point"],
       "professionDiscovered": ["seat: seat", "figure: figure"],
       "questionAnswered": ["question: question", "answer: questionAnswer", "seat: seat"],
-      "randomTimePassed": ["seconds: seconds"],
+      "randomTimePassed": ["seconds: seconds", "minSeconds: minSeconds = 0"],
       "ruleActive": ["rule: rule"],
       "ruleHolds": ["rule: rule"],
       "ruleLastHeld": ["rule: rule"],

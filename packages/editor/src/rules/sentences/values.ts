@@ -463,6 +463,7 @@ export function slotText(
   if (typeof value === 'number') {
     switch (kind) {
       case 'seconds':
+      case 'minSeconds':
         return duration(value, context);
       case 'limit':
         return fill(context.vocabulary.values.limit, { count: value });

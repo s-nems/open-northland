@@ -629,6 +629,7 @@ export const rules = {
       secondNumber: 'secondo numero',
       countedSeat: 'di chi',
       seconds: 'tempo',
+      minSeconds: 'tempo minimo',
       signal: 'segnale',
       overlay: 'sovrapposizione',
       sound: 'suono',
@@ -878,8 +879,11 @@ export const rules = {
         'il giocatore {seat} ha almeno {count} persona con la professione {identity} che ha un luogo di lavoro',
         'il giocatore {seat} ha almeno {count} persone con la professione {identity} che hanno un luogo di lavoro',
       ),
-      randomTimePassed:
-        'è trascorso un tempo casuale (da {half} a poco meno di {seconds}) da quando questa regola è stata attivata',
+      randomTimePassed: {
+        half: 'è trascorso un tempo casuale (da {half} a poco meno di {seconds}[, almeno {minSeconds}]) da quando questa regola è stata attivata',
+        bounded:
+          'è trascorso un tempo casuale ([almeno {minSeconds}, ]al massimo {seconds}) da quando questa regola è stata attivata',
+      },
       ruleActive: 'la regola {rule} è attiva (attende le sue condizioni)',
       animalCount: {
         seat: plural(

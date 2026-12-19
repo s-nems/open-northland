@@ -555,6 +555,7 @@ export const rules = {
       secondNumber: '第二个数字',
       countedSeat: '属于谁',
       seconds: '时间',
+      minSeconds: '最短时间',
       signal: '信号',
       overlay: '叠加层',
       sound: '声音',
@@ -738,7 +739,10 @@ export const rules = {
       },
       tradedGoodsAmount: plural('玩家 {seat} 的商人已从玩家 {from} 处取得至少 {amount} 件物资'),
       workerCount: plural('玩家 {seat} 至少有 {count} 名职业为{identity}且有工作场所的人'),
-      randomTimePassed: '本规则启用后已过去一段随机时间（最短 {half}，最长不足 {seconds}）',
+      randomTimePassed: {
+        half: '本规则启用后已过去一段随机时间（最短 {half}，最长不足 {seconds}[，至少 {minSeconds}]）',
+        bounded: '本规则启用后已过去一段随机时间（[至少 {minSeconds}，]最多 {seconds}）',
+      },
       ruleActive: '规则 {rule} 已启用，正在等待其条件成立',
       animalCount: {
         seat: plural('玩家 {seat} 至少拥有 {count} 只{species}'),

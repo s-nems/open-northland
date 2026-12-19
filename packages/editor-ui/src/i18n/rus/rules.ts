@@ -657,6 +657,7 @@ export const rules = {
       secondNumber: 'второе число',
       countedSeat: 'чьи',
       seconds: 'время',
+      minSeconds: 'наименьшее время',
       signal: 'сигнал',
       overlay: 'наложение',
       sound: 'звук',
@@ -921,8 +922,11 @@ export const rules = {
         'у игрока {seat} не менее {count} человек с профессией {identity}, у которых есть рабочее место',
         'у игрока {seat} не менее {count} человек с профессией {identity}, у которых есть рабочее место',
       ),
-      randomTimePassed:
-        'с включения этого правила прошло случайное время (от {half} до чуть менее {seconds})',
+      randomTimePassed: {
+        half: 'с включения этого правила прошло случайное время (от {half} до чуть менее {seconds}[, не меньше {minSeconds}])',
+        bounded:
+          'с включения этого правила прошло случайное время ([не меньше {minSeconds}, ]не больше {seconds})',
+      },
       ruleActive: 'правило {rule} включено (ждёт своих условий)',
       animalCount: {
         seat: counts(

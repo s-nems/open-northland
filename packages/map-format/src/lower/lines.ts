@@ -38,6 +38,7 @@ import {
   type FieldHolder,
   GOAL_FIELDS,
   GOAL_PICKS,
+  HALF_TIME_MIN_SECONDS,
   type LineField,
   type LinePick,
   type LineValue,
@@ -394,6 +395,10 @@ function lowerField(
     case 'healthComparison':
       // At most is what the condition asked before it had a comparison, which says nothing of its own.
       if (value !== 'atMost') params[first] = value;
+      return;
+    case 'minSeconds':
+      // A time drawn from half its seconds is the original's draw, which says nothing of its own.
+      if (value !== HALF_TIME_MIN_SECONDS) params[first] = value;
       return;
     case 'share':
       // The whole group is every member, which draws nothing and says nothing of its own.

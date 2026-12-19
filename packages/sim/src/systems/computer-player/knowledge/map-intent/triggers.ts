@@ -192,8 +192,11 @@ function single(condition: TriggerCondition): Trigger {
   return { kind: 'conditional', match: 'all', conditions: [condition] };
 }
 
-/** `RandomTimeGone n` draws `n/2 + rand % (n/2)` whole seconds (`docs/formats/MISSIONS.md`). */
-function randomSpan(seconds: number): Delay {
+/** `RandomTimeGone n` draws `n/2 + rand % (n/2)` whole seconds, or with `minSeconds` from it up to `n`
+ *  (`docs/formats/MISSIONS.md`). */
+function randomSpan({ seconds, minSeconds }: Extract<MissionGoalOp, { opcode: 'RandomTimeGone' }>): Delay {
+  if (minSeconds !== undefined)
+    return { fromTicks: minSeconds * TICKS_PER_SECOND, toTicks: seconds * TICKS_PER_SECOND };
   const half = Math.trunc(seconds / 2);
   return { fromTicks: half * TICKS_PER_SECOND, toTicks: Math.max(half, 2 * half - 1) * TICKS_PER_SECOND };
 }
@@ -331,7 +334,7 @@ export class MissionTiming {
       case 'TimeGone':
         return { fromTicks: goal.seconds * TICKS_PER_SECOND, toTicks: goal.seconds * TICKS_PER_SECOND };
       case 'RandomTimeGone':
-        return randomSpan(goal.seconds);
+        return randomSpan(goal);
       case 'IsMissionDone':
       case 'CheckMission':
         return nest(this.fireOf(goal.missionIndex, depth + 1));

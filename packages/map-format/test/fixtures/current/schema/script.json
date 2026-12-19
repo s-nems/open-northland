@@ -2456,10 +2456,21 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "minSeconds": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/Count"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": ["kind", "seconds"],
-                        "additionalProperties": false
+                        "additionalProperties": false,
+                        "x-checks": ["is more than the seconds the time draws up to"]
                       },
                       {
                         "type": "object",

@@ -56,6 +56,17 @@ describe('mission fire timing', () => {
     });
   });
 
+  it('reads a random timer with its fewest seconds as the window from them to its seconds', () => {
+    const goal = { opcode: 'RandomTimeGone', seconds: 20, minSeconds: 5 } as const;
+    const t = timing([mission({ active: true, goals: [goal] })]);
+    expect(t.fireOf(0)).toEqual({
+      kind: 'window',
+      fromTick: 5 * TICKS_PER_SECOND,
+      toTick: 20 * TICKS_PER_SECOND,
+      repeats: false,
+    });
+  });
+
   it('marks a mission that re-activates itself through its chain as repeating', () => {
     const t = timing([
       mission({

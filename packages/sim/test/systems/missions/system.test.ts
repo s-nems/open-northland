@@ -492,6 +492,25 @@ describe('RandomTimeGone', () => {
     expect(new Set(fireTicks).size).toBeGreaterThan(1); // the draw actually varies with the seed
   });
 
+  it('with minSeconds draws once over [minSeconds, n] seconds, both ends included', () => {
+    const minSeconds = 10;
+    const seconds = minSeconds + 1;
+    const drawn = new Set<number | undefined>();
+    for (let seed = 1; seed <= 20; seed++) {
+      const sim = missionSim([mission({ goals: [{ opcode: 'RandomTimeGone', seconds, minSeconds }] })], seed);
+      sim.run(LOAD_PASS);
+      drawn.add(records(sim)[0]?.randomSeconds[0]);
+    }
+    expect([...drawn].sort()).toEqual([minSeconds, seconds]);
+
+    const exact = missionSim([
+      mission({ goals: [{ opcode: 'RandomTimeGone', seconds: minSeconds, minSeconds }] }),
+    ]);
+    const fired = runUntil(exact, 2000, (s) => records(s)[0]?.active === false);
+    expect(fired).toBeGreaterThanOrEqual(minSeconds * TICKS_PER_SECOND);
+    expect(fired).toBeLessThan(minSeconds * TICKS_PER_SECOND + MISSION_EVALUATION_TICKS + 1);
+  });
+
   it('fires at once for a span too short to draw from', () => {
     const sim = missionSim([mission({ goals: [{ opcode: 'RandomTimeGone', seconds: 1 }] })]);
     sim.run(LOAD_PASS);

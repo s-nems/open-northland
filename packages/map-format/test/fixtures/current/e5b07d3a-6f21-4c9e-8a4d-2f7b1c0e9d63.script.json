@@ -365,7 +365,8 @@
             },
             {
               "kind": "randomTimePassed",
-              "seconds": null
+              "seconds": null,
+              "minSeconds": null
             },
             {
               "kind": "ruleActive",

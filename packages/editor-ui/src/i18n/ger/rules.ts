@@ -626,6 +626,7 @@ export const rules = {
       secondNumber: 'zweite Zahl',
       countedSeat: 'wessen',
       seconds: 'Zeit',
+      minSeconds: 'kürzeste Zeit',
       signal: 'Signal',
       overlay: 'Overlay',
       sound: 'Geräusch',
@@ -874,8 +875,11 @@ export const rules = {
         'Spieler {seat} hat mindestens {count} Menschen mit dem Beruf {identity}, der einen Arbeitsplatz hat',
         'Spieler {seat} hat mindestens {count} Menschen mit dem Beruf {identity}, die einen Arbeitsplatz haben',
       ),
-      randomTimePassed:
-        'seit diese Regel eingeschaltet wurde, ist eine zufällige Zeit (von {half} bis knapp unter {seconds}) vergangen',
+      randomTimePassed: {
+        half: 'seit diese Regel eingeschaltet wurde, ist eine zufällige Zeit (von {half} bis knapp unter {seconds}[, mindestens {minSeconds}]) vergangen',
+        bounded:
+          'seit diese Regel eingeschaltet wurde, ist eine zufällige Zeit ([mindestens {minSeconds}, ]höchstens {seconds}) vergangen',
+      },
       ruleActive: 'Regel {rule} ist eingeschaltet (wartet auf ihre Bedingungen)',
       animalCount: {
         seat: plural(

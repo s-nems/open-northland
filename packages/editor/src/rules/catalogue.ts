@@ -16,6 +16,7 @@ import {
   type ConditionLine,
   GOAL_KINDS,
   type Group,
+  HALF_TIME_MIN_SECONDS,
   ignoredFields,
   LINE_CHOICES,
   type MarkerStyle,
@@ -390,9 +391,13 @@ export const GOAL_ROWS = {
   timePassed: { category: 'flow', aliases: ['time', 'timer', 'wait', 'delay'] },
   randomTimePassed: {
     category: 'flow',
-    aliases: ['random', 'time', 'timer'],
+    aliases: ['random', 'time', 'timer', 'minimum', 'least'],
+    optional: { minSeconds: HALF_TIME_MIN_SECONDS },
+    readings: reads(['half', 'bounded'] as const, (line: GoalOf<'randomTimePassed'>) =>
+      (line.minSeconds ?? HALF_TIME_MIN_SECONDS) === HALF_TIME_MIN_SECONDS ? 'half' : 'bounded',
+    ),
     figures: {
-      // The game draws from half the time, rounded down, up to the time.
+      // Without its fewest seconds the game draws from half the time, rounded down, up to the time.
       half: (line) => ({
         kind: 'time',
         field: 'seconds',

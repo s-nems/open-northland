@@ -32,7 +32,7 @@ move ("Places that move"), films and subtitles ("Assets") with the page's `film`
 `playVideo`, `removeObjectType`, `runRuleActions`, `revealAreaFor`, `limitSight`, `healPeopleInAreaBy`, `healPeople`,
 `damagePeople`, `killPeople`, `dressPeople`, `setPeopleBehaviorInArea`, `fixCamera`, `unfixCamera`
 and `sendAnimals` lines, `setAreaMarkers`' `fireCircle` style, rules for each seat with what each seat has one of ("Rules for each seat"), the
-counting info lines' `countedSeat`, `addToCounter`'s `operation`, `groupHealthAtMost`'s `comparison`, buttons ("Buttons") and questions ("Questions"), and routes: the
+counting info lines' `countedSeat`, `addToCounter`'s `operation`, `groupHealthAtMost`'s `comparison`, `randomTimePassed`'s `minSeconds`, buttons ("Buttons") and questions ("Questions"), and routes: the
 `route` place, a `sendGroup` line's `destination`, which takes a point or a route, with its `fromEnd`,
 `atEnd` and `peaceful`, and a `patrol` task's `route`. Its step bumps the headers, turns each patrol's
 `points` into a new route through those points' nodes, a patrol left with fewer than 2 points it can
@@ -861,6 +861,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `buildingTrait` | one building trait name or `bit<n>` | bit 0..31 |
 | `flag` | `true` or `false` | the flag |
 | `seconds`, `range`, `count` | 0..2147483647 | |
+| `minSeconds` | 0..2147483647, at most the line's `seconds`; 0 is no fewest | `minSeconds`, the number; nothing for 0 |
 | `atLeastOne` | 1..2147483647 ("Rule semantics" 15) | |
 | `integer` | 32-bit signed | |
 | `limit` | 1..2147483647 or `'all'` | `'all'` 0 |
@@ -931,6 +932,7 @@ Fields with a meaning their name does not give:
 | `counterIs`, `setCounter`, `addToCounter` | `value`, `amount` | what the counter is compared with or set to; what `operation` adds, takes away, multiplies or divides by, of either sign |
 | `addToCounter` | `operation` | what the line does with `amount`: adds it, takes it away, or multiplies or divides the counter by it; absent `'add'` ("Rule semantics" 19) |
 | `switchOnRandomRules` | `count` | how many of `rules` it switches on ("Rule semantics" 22) |
+| `randomTimePassed` | `minSeconds` | the fewest seconds the time draws, up to `seconds`; absent 0, a draw from half of `seconds` ("Rule semantics" 8) |
 | `set*Behavior`, `setStorySign`, `setAreaMarkers` | `active`, `placed` | state after the line; false removes |
 | `setAreaMarkers` | `step`, `style` | every which ring step takes a marker; plain markers, a magic circle or a ring of fire |
 | `damageBuildingsInArea` | `except`, `unit` | buildings group the damage spares; `amount` in points or percent ("Rule semantics" 24) |
@@ -976,7 +978,7 @@ Fields with a meaning their name does not give:
 behavior (`AddedField`, `ADDED_FIELDS` in `script/lines.ts`: `casualtyCount`'s `since`, default
 `'start'`; `damageBuildingsInArea`'s `unit`, default `'points'`; `playSound`'s and `showPage`'s
 `seat`, default `'every'`; the counting `showInfo*` lines' `countedSeat`, default `'own'`;
-`addToCounter`'s `operation`, default `'add'`; `groupHealthAtMost`'s `comparison`, default `'atMost'`; `sendGroup`'s `peaceful`, default `false`). An imported original line never holds it and reads as the default. The writer omits it at its default; `null` still means unfilled. An older line is byte for
+`addToCounter`'s `operation`, default `'add'`; `groupHealthAtMost`'s `comparison`, default `'atMost'`; `randomTimePassed`'s `minSeconds`, default 0; `sendGroup`'s `peaceful`, default `false`). An imported original line never holds it and reads as the default. The writer omits it at its default; `null` still means unfilled. An older line is byte for
 byte a line of the later version.
 
 ### Rule semantics
@@ -990,7 +992,7 @@ MISSIONS.md's goal and result tables give.
    second; saves keep it. A pass runs on that tick and whenever the clock is a multiple of 36 (every
    3 seconds), never otherwise.
 2. **Times.** `timePassed` of `n` seconds holds from clock activation + `12 × n`; its rule fires on the
-   next pass. From the start: clock 36 for 2 seconds, 72 for 3.
+   next pass. Every time of a line counts game seconds, which are real seconds at game speed ×1. From the start: clock 36 for 2 seconds, 72 for 3.
 3. **Order.** A pass visits rules in run order, reads each switch on arrival, and runs a rule's actions
    before visiting the next. A rule switched on by an earlier rule is judged in the same pass, by a
    later rule in the next.
@@ -1013,8 +1015,9 @@ MISSIONS.md's goal and result tables give.
    Switching on a rule already on restarts no time.
 8. **`randomTimePassed` of `n` seconds** draws whole seconds from `h` to `2h − 1`, `h = floor(n / 2)`,
    from the match's seeded generator and holds once they have passed since activation; `n` < 2 holds
-   at once. The draw stays until its time passes; the next judging draws anew. Which time a seed draws
-   is free to change.
+   at once. With `minSeconds` above 0 it draws whole seconds from `minSeconds` to `n`, both included.
+   The draw stays until its time passes; the next judging draws anew. Which time a seed draws is free
+   to change.
 9. **Reading other rules.** `ruleHolds` judges the named rule's conditions anew per probe, whatever its
    switch and with every judging effect, and holds when its `require` does; it never fires that rule.
    `ruleLastHeld` applies the named rule's `require` to its last judged conditions, so it stays true

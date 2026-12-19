@@ -96,7 +96,8 @@ export const help = {
     seats: 'Players are numbered from 0, as in the script; in the game lobby from {lobby}.',
     rules: 'The game checks enabled rules every {seconds} s, top of the list first.',
     once: 'A rule fires once. It fires again when something enables it: "{repeat}" or another rule.',
-    clock: "A rule's clock counts from when it was enabled, not from the start of the game.",
+    clock:
+      "A rule's clock counts from when it was enabled, not from the start of the game. It counts game seconds, which are real seconds at game speed ×1.",
     balance:
       'The strength of units and buildings and how well the computer plays change between releases of the game. Do not tune a map to exact army strength.',
     films:

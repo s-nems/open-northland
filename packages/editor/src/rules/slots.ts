@@ -327,6 +327,9 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
         return { kind: 'countdown', min: FIRST_COUNT, max: INT32_MAX };
       if (DURATION_KINDS.has(slot.line.kind)) return { kind: 'duration', min: FIRST_COUNT, max: INT32_MAX };
       return { kind: 'time', min: 0, max: INT32_MAX };
+    case 'minSeconds':
+      // No fewest seconds is the original's draw, which the sentence leaves out.
+      return { kind: 'time', min: FIRST_COUNT, max: INT32_MAX };
     case 'people':
     case 'vehicles':
     case 'buildings':

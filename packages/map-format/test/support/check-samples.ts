@@ -90,6 +90,7 @@ const films = (extra: number) => (meta: Json) => {
 const IDLE_BIT = bitOfName(PERSON_TRAITS, 'idle');
 /** What the reader says of a hit point line counting past the whole pool in percent. */
 const PERCENT_REFUSAL = `counts in percent from ${HITPOINT_PERCENT_MIN} to ${HEALTH_SHARE_MAX_PCT}`;
+const MIN_SECONDS_REFUSAL = 'is more than the seconds the time draws up to';
 /** What the reader says of a field the line's opcode does not read. */
 const IGNORED_REFUSAL = 'is not read by the opcode this line runs as';
 const TOP_BIT = MASK_BITS - 1;
@@ -533,6 +534,19 @@ export const CHECK_SAMPLES: readonly CheckSample[] = [
       refusedWith: amount > HEALTH_SHARE_MAX_PCT ? PERCENT_REFUSAL : null,
       edit: (script) => {
         at(ruleOf(script, 'repairBuildings'), 'actions', 1).amount = amount;
+      },
+    }),
+  ),
+  // A random time draws from its fewest seconds up to its seconds, which may be the same.
+  ...[0, 1].map(
+    (past): CheckSample => ({
+      check: MIN_SECONDS_REFUSAL,
+      map: EVERY_KIND,
+      document: 'script',
+      refusedWith: past > 0 ? MIN_SECONDS_REFUSAL : null,
+      edit: (script) => {
+        const line = at(ruleOf(script, 'randomTimePassed'), 'conditions', 1);
+        line.minSeconds = Number(line.seconds) + past;
       },
     }),
   ),

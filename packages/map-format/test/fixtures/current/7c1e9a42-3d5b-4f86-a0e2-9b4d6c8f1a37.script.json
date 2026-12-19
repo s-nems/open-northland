@@ -2479,6 +2479,11 @@
             {
               "kind": "randomTimePassed",
               "seconds": 30
+            },
+            {
+              "kind": "randomTimePassed",
+              "seconds": 90,
+              "minSeconds": 45
             }
           ],
           "actions": []
@@ -8028,6 +8033,12 @@
               "kind": "randomTimePassed",
               "not": true,
               "seconds": 30
+            },
+            {
+              "kind": "randomTimePassed",
+              "not": true,
+              "seconds": 90,
+              "minSeconds": 45
             },
             {
               "kind": "ruleActive",

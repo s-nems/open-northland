@@ -138,6 +138,10 @@ const PERCENT_UNIT: HitpointUnit = 'percent';
 export const HITPOINT_PERCENT_MIN = 1;
 /** What the reader says of a hit point quantity in percent outside its bounds. */
 const PERCENT_REFUSAL = `counts in percent from ${HITPOINT_PERCENT_MIN} to ${HEALTH_SHARE_MAX_PCT}`;
+/** What the reader says of a random time whose fewest seconds pass its most. */
+const MIN_SECONDS_REFUSAL = 'is more than the seconds the time draws up to';
+/** The fewest seconds of a random time that draws as the original does, from half its seconds. */
+export const HALF_TIME_MIN_SECONDS = 0;
 /** What refuses a field the line's opcode does not read. */
 const IGNORED_REFUSAL = 'is not read by the opcode this line runs as';
 /** Full swarms one fish line adds at most. Format design value. */
@@ -239,6 +243,9 @@ export const LINE_VALUES = {
   /** The most hexes a seat's eyes see, or `normal`: each eye sees as far as its own sight. */
   sightRange: z.union([Count, z.literal(NORMAL_SIGHT)]),
   seconds: Count,
+  /** The fewest seconds a random time draws, or {@link HALF_TIME_MIN_SECONDS}: it draws from half of
+   *  its seconds. */
+  minSeconds: Count,
   people: ReadGroup,
   vehicles: ReadGroup,
   buildings: ReadGroup,
@@ -1031,6 +1038,10 @@ const ADDED_FIELDS = {
   groupHealthAtMost: [
     { field: 'comparison', value: 'healthComparison', into: 'comparison', default: 'atMost' },
   ],
+  /** From half its seconds: the draw as the original makes it. */
+  randomTimePassed: [
+    { field: 'minSeconds', value: 'minSeconds', into: 'minSeconds', default: HALF_TIME_MIN_SECONDS },
+  ],
   /** The reader's own: the count as the original keeps it. */
   showInfoGoodsAmountInArea: [COUNTED_SEAT],
   showInfoBuildingCountInArea: [COUNTED_SEAT],
@@ -1812,20 +1823,23 @@ export function lineSchema(
     withinPercent(
       kind,
       list,
-      withoutIgnored(
+      withinSpan(
         list,
-        picks[kind] ?? [],
-        z.strictObject({
-          kind: z.literal(kind),
-          ...modifiers,
-          ...Object.fromEntries(
-            list.map((field) => {
-              if (field.optional === true) return [field.name, LINE_VALUES[field.value].optional()];
-              const value = LINE_VALUES[field.value].nullable();
-              return [field.name, 'default' in field ? value.optional() : value];
-            }),
-          ),
-        }),
+        withoutIgnored(
+          list,
+          picks[kind] ?? [],
+          z.strictObject({
+            kind: z.literal(kind),
+            ...modifiers,
+            ...Object.fromEntries(
+              list.map((field) => {
+                if (field.optional === true) return [field.name, LINE_VALUES[field.value].optional()];
+                const value = LINE_VALUES[field.value].nullable();
+                return [field.name, 'default' in field ? value.optional() : value];
+              }),
+            ),
+          }),
+        ),
       ),
     ),
   );
@@ -1920,6 +1934,24 @@ function withinPercent<Shape extends z.ZodObject>(
       );
     },
     { message: PERCENT_REFUSAL, path: [quantity] },
+  );
+}
+
+/** `shape`, refusing a line whose fewest seconds pass the seconds of its time; a time drawn from half
+ *  its seconds has no fewest. */
+function withinSpan<Shape extends z.ZodObject>(list: readonly LineField[], shape: Shape): Shape {
+  const least = list.find((field) => field.value === 'minSeconds');
+  const most = list.find((field) => field.value === TIME);
+  if (least === undefined) return shape;
+  if (most === undefined)
+    throw new Error('lines: a fewest seconds stands without the seconds it draws up to');
+  return shape.refine(
+    (line: Line) => {
+      const min = line[least.name];
+      const max = line[most.name];
+      return typeof min !== 'number' || typeof max !== 'number' || min <= max;
+    },
+    { message: MIN_SECONDS_REFUSAL, path: [least.name] },
   );
 }
 

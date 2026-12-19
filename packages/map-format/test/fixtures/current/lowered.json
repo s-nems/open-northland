@@ -4363,6 +4363,11 @@
                 {
                   "opcode": "RandomTimeGone",
                   "seconds": 30
+                },
+                {
+                  "minSeconds": 45,
+                  "opcode": "RandomTimeGone",
+                  "seconds": 90
                 }
               ],
               "other": [],
@@ -12131,6 +12136,12 @@
                   "negated": true,
                   "opcode": "RandomTimeGone",
                   "seconds": 30
+                },
+                {
+                  "minSeconds": 45,
+                  "negated": true,
+                  "opcode": "RandomTimeGone",
+                  "seconds": 90
                 },
                 {
                   "missionIndex": 0,

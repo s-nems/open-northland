@@ -304,7 +304,7 @@ goals, the near-point goals and the death tallies compare once after counting, s
 | 42 | `NumberOfGoodsTraded` | `tradedGoodsAmount` | 1, 2, 7 | the first player's traders have taken at least `amount` goods aboard out of the second player's houses under a trade agreement: one per unit of the agreement's take good, the goods handed over not counted (byte-level) | 3 |
 | 43 | `HumanAttachedToWorkHouse` | `workerCount` | 1, 4, 7 | at least `amount` humans of the player with the job are attached to a workplace | 17 |
 | 44 | `CheckNumberOfWildAnimals` | `animalCount` (`'wild'`) | 3, 7 | at least `amount` ownerless animals of the species (zero still needs a match) | 0 |
-| 45 | `RandomTimeGone` | `randomTimePassed` | 35 | a random `[n/2, n)` seconds have passed since activation | 28 |
+| 45 | `RandomTimeGone` | `randomTimePassed` | 35 | a random `[n/2, n)` seconds have passed since activation; our `minSeconds` draws from `[minSeconds, n]` | 28 |
 | 46 | `IfMissionIsActive` | `ruleActive` | 21 | mission `n` is active | 210 |
 | 47 | `NumberOfAnimals` | `animalCount` | 1, 3, 7 | the player owns at least `amount` animals of the species; implemented against living animal groups | 8 |
 | 48 | `NumberOfHumansKilled` | `casualtyCount` (`peopleKilled`) | 1, 7 | the player has killed at least `amount` humans (soldiers plus civilians) | 20 |
@@ -468,7 +468,9 @@ Parameters of our own on any goal: `negated` turns a known answer round and leav
 unknown, after the goal ran with all its judging effects. On `NumberOfHumansDied`, `SoldiersDied` and
 `NumberOfHumansKilled`, `sinceActivation` subtracts the tally the goal's mission held at its last
 activation, recorded then for those missions alone (`tallyBaselines` of the mission record); a mission
-never activated counts from the start. On `RemoveHPsOfHousesInArea` and `RemoveHPsOfHousesInAreaX`,
+never activated counts from the start. On `RandomTimeGone`, `minSeconds` draws the span uniformly
+over `[minSeconds, n]` seconds, both included, with one draw of the generator where the original
+draw makes its own, cached and cleared as that draw is. On `RemoveHPsOfHousesInArea` and `RemoveHPsOfHousesInAreaX`,
 `percent` takes that share of each house's full hit points, rounded up, instead of the points. On
 `SendHuman`, `peaceful` walks a fighter as a civilian walks, so nobody attacks what he meets on the
 way; the original's line carries no such parameter.

@@ -260,7 +260,10 @@ describe('line sentences', () => {
 
   it('fills the numbers a template names beside the fields', () => {
     expect(goal({ kind: 'randomTimePassed', seconds: 61 })).toBe(
-      'randomTimePassed seconds=1 min 1 s half=30 s',
+      'randomTimePassed seconds=1 min 1 s half=30 s (half)',
+    );
+    expect(goal({ kind: 'randomTimePassed', seconds: 61, minSeconds: 20 })).toBe(
+      'randomTimePassed seconds=1 min 1 s minSeconds=20 s half=30 s (bounded)',
     );
     expect(result({ kind: 'teleportPeople', people: 'gp200', point: 'p1' })).toBe(
       `teleportPeople people="Wave" point="Beach" most=${MISSION_TELEPORT_HUMANS} (many)`,

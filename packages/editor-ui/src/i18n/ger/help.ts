@@ -101,7 +101,8 @@ export const help = {
     seats: 'Spieler werden ab 0 gezählt, wie im Skript; in der Spiellobby ab {lobby}.',
     rules: 'Das Spiel prüft aktive Regeln alle {seconds} s, von oben nach unten.',
     once: 'Eine Regel löst einmal aus. Erneut, wenn etwas sie einschaltet: „{repeat}“ oder eine andere Regel.',
-    clock: 'Die Uhr einer Regel zählt ab ihrem Einschalten, nicht ab Spielbeginn.',
+    clock:
+      'Die Uhr einer Regel zählt ab ihrem Einschalten, nicht ab Spielbeginn. Sie zählt Spielsekunden, die bei Spieltempo ×1 echte Sekunden sind.',
     balance:
       'Die Stärke von Einheiten und Gebäuden und das Können des Computers ändern sich zwischen Spielversionen. Stimme eine Karte nicht auf die genaue Stärke der Truppen ab.',
     films:

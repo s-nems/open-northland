@@ -69,6 +69,7 @@ const EXAMPLE_VALUES = {
   movedPlace: POINT,
   range: 6,
   seconds: 600,
+  minSeconds: 120,
   people: GROUPS.people,
   vehicles: GROUPS.vehicles,
   buildings: GROUPS.buildings,
