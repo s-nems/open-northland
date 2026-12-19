@@ -173,9 +173,10 @@ const numberFormats = new Map<string, Intl.NumberFormat>();
 /** Whether a number shows its sign: a minus only, or a plus too on a change (zero stays bare). */
 export type NumberSign = 'auto' | 'exceptZero';
 
-/** The typographic minus a player reads, where `Intl` writes a hyphen. */
+/** The typographic minus a player reads, where `Intl` leads a negative number with a hyphen. Every
+ *  caller writes the result on screen; none parses it or puts it in a field. */
 const MINUS_SIGN = '\u2212';
-const HYPHEN_MINUS = /-/g;
+const LEADING_HYPHEN = /^-/;
 
 function cachedNumberFormat(key: string, make: () => Intl.NumberFormat): Intl.NumberFormat {
   let format = numberFormats.get(key);
@@ -206,7 +207,7 @@ export function formatNumber(
         signDisplay: sign,
       }),
   );
-  return format.format(value).replace(HYPHEN_MINUS, MINUS_SIGN);
+  return format.format(value).replace(LEADING_HYPHEN, MINUS_SIGN);
 }
 
 /** The units a duration is written in, largest first. */
