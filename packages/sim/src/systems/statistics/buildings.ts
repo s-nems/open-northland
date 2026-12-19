@@ -12,13 +12,15 @@ import type { DeepReadonly, Entity, World } from '../../ecs/world.js';
 import { ownedBuildings } from '../ai-shared/seat-roster.js';
 import type { SystemContext } from '../context.js';
 import { shelfBlockedOutputs } from '../economy/production/cycles.js';
+import { refillsOwnStock } from '../stores/index.js';
 import { buildingStaffing } from './census.js';
 
 /** A site going up, a finished building re-opened as a site for its next tier, or a finished one. */
 export type BuildingStage = 'site' | 'upgrading' | 'standing';
 
 /** Why a standing workplace makes nothing, when its state already says: no worker bound to any of its
- *  posts, or full shelves stopping every product it has the inputs for. */
+ *  posts of a house that needs one (a self-filling house refills without), or full shelves stopping
+ *  every product it has the inputs for. */
 export type BuildingIdleHint = 'unstaffed' | 'outputFull';
 
 /** One good a building produced. */
@@ -73,7 +75,7 @@ function idleHintOf(
   staffed: number,
   posts: number,
 ): BuildingIdleHint | null {
-  if (posts > 0 && staffed === 0) return 'unstaffed';
+  if (posts > 0 && staffed === 0 && !refillsOwnStock(world, ctx, e)) return 'unstaffed';
   return shelfBlockedOutputs(world, ctx, e).length > 0 ? 'outputFull' : null;
 }
 

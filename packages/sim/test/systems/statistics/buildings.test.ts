@@ -24,6 +24,7 @@ import {
   siteAt,
   WOOD,
 } from '../economy/production/producer-supply/support.js';
+import { utilityContent, WATER, WELL } from '../economy/production/utility-content.js';
 
 const PLAYER = 1;
 const MAP_WIDTH = 24;
@@ -37,6 +38,8 @@ const WOOD_HARVEST = 24;
 const TREE_WOOD = 4;
 /** Long enough for the posted collector to walk to the tree and fell it. */
 const FELLING_TICKS = 600;
+/** A few game seconds of a self-filling well's refill. */
+const REFILL_TICKS = 60;
 
 function owned(sim: Simulation, e: Entity): Entity {
   sim.world.add(e, Owner, { player: PLAYER });
@@ -90,6 +93,17 @@ describe('a seat’s buildings', () => {
     // The fixture's sawmill takes no materials, so its site finished during the run.
     expect(reportOf(sim, site).stage).toBe('standing');
     expect(reportOf(sim, site).finishedTick).toBeGreaterThan(0);
+  });
+
+  it('counts a self-filling house’s refill and calls it no unstaffed workplace', () => {
+    const sim = new Simulation({ seed: 3, content: utilityContent(), map: grassMap(MAP_WIDTH, MAP_HEIGHT) });
+    const well = owned(sim, buildingAt(sim, WELL, 1, 0));
+    sim.run(REFILL_TICKS);
+
+    const report = reportOf(sim, well);
+    expect(report).toMatchObject({ staffed: 0, idle: null });
+    expect(report.posts).toBeGreaterThan(0);
+    expect(report.output.map((good) => good.goodType)).toEqual([WATER]);
   });
 
   it('credits the units a posted gatherer fells to his workplace', () => {
