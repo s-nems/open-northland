@@ -111,6 +111,7 @@ export const negated = {
     ),
     wild: plural('dziko żyjących zwierząt gatunku {species} jest w obszarze {area} mniej niż {count}'),
   },
+  seatBuildingRevealed: 'gracz {seat} nie odkrył jeszcze żadnego budynku gracza {owner}',
   groupRevealed: {
     people: 'nikt z grupy {group} nie stoi na terenie odkrytym przez gracza {seat}',
     vehicles: 'żaden wehikuł z grupy {group} nie stoi na terenie odkrytym przez gracza {seat}',

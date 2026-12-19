@@ -10,6 +10,7 @@ import {
   animalsExploredHolds,
   housesExploredHolds,
   humansExploredHolds,
+  playerHouseSeenHolds,
   pointExploredHolds,
 } from './goals/explored.js';
 import {
@@ -203,6 +204,8 @@ function goalHolds(
       return groupCarriesEquipment(pass, op);
     case 'DefenceDied':
       return defenceDiedHolds(pass, op.player);
+    case 'PlayerHouseSeen':
+      return playerHouseSeenHolds(pass, op);
     case 'Population':
       return populationHolds(pass.world, op.player, op.amount);
     case 'NumberOfSoldiers':

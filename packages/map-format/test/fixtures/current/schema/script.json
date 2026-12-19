@@ -3302,6 +3302,41 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "seatBuildingRevealed"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.seat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "owner": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.seat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "seat", "owner"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "buttonPressed"
                           },
                           "not": {

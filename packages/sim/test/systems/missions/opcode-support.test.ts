@@ -46,6 +46,7 @@ const GOAL_SAMPLES: { [K in SupportedGoal]: Extract<MissionGoalOp, { opcode: K }
   HousesHealthAtMost: { opcode: 'HousesHealthAtMost', objectId: 7, healthPct: 50 },
   HumansCarryEquipment: { opcode: 'HumansCarryEquipment', humanId: 7, good: 18 },
   DefenceDied: { opcode: 'DefenceDied', player: 0 },
+  PlayerHouseSeen: { opcode: 'PlayerHouseSeen', player: 0, otherPlayer: 1 },
   TimeGone: { opcode: 'TimeGone', seconds: 1 },
   RandomTimeGone: { opcode: 'RandomTimeGone', seconds: 4 },
   IfMissionIsActive: { opcode: 'IfMissionIsActive', missionIndex: 0 },

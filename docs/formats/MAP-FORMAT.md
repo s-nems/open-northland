@@ -31,7 +31,7 @@ counter's `values` and `option`, numbers read from the map ("Numbers read from t
 move ("Places that move"), films and subtitles ("Assets") with the page's `film` block, the
 `playVideo`, `removeObjectType`, `runRuleActions`, `revealAreaFor`, `limitSight`, `healPeopleInAreaBy`, `healPeople`,
 `damagePeople`, `killPeople`, `dressPeople`, `setPeopleBehaviorInArea`, `fixCamera`, `unfixCamera`
-and `sendAnimals` lines, the `peopleCarryEquipment` and `seatDefenceless` conditions, `setAreaMarkers`' `fireCircle` style, rules for each seat with what each seat has one of ("Rules for each seat"), the
+and `sendAnimals` lines, the `peopleCarryEquipment`, `seatDefenceless` and `seatBuildingRevealed` conditions, `setAreaMarkers`' `fireCircle` style, rules for each seat with what each seat has one of ("Rules for each seat"), the
 counting info lines' `countedSeat`, `addToCounter`'s `operation`, `groupHealthAtMost`'s `comparison`, `randomTimePassed`'s `minSeconds`, buttons ("Buttons") and questions ("Questions"), and routes: the
 `route` place, a `sendGroup` line's `destination`, which takes a point or a route, with its `fromEnd`,
 `atEnd` and `peaceful`, and a `patrol` task's `route`. Its step bumps the headers, turns each patrol's
@@ -782,7 +782,7 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   a list of rules that names it, which holds `null` once it names none.
 - Every kind except `never`, `equipPeople`, `setPeopleMaxHitpoints`, `setPeopleScale`,
   `setPeopleFightExperience`, `counterIs`, `chance`, `groupHealthAtMost`, `peopleCarryEquipment`,
-  `seatDefenceless`, `setCounter`, `addToCounter`,
+  `seatDefenceless`, `seatBuildingRevealed`, `setCounter`, `addToCounter`,
   `showInfoCounter`, `showInfoCountdown`, `showNotice`, `highlightControl`, `highlightBuilding`,
   `highlightPeople`, `clearHighlights`, `switchOnRandomRules`, `runRuleActions`, `damagePeopleInArea`,
   `damagePeople`, `killPeople`, `dressPeople`, `healPeopleInAreaBy`, `healPeople`,
@@ -927,6 +927,7 @@ Fields with a meaning their name does not give:
 | Kind | Field | Holds |
 | --- | --- | --- |
 | `tradedGoodsAmount` | `seat`, `from` | seat whose traders took goods; seat they took them from |
+| `seatBuildingRevealed` | `seat`, `owner` | seat that discovers; seat whose buildings it discovers ("Rule semantics" 46) |
 | `setStance`, `stanceIs` | `from`, `to` | seat whose stance it is; seat it is toward |
 | `openTribute` | `from`, `to` | payer; payee |
 | `showPage` | `current`, `seat` | page becomes the one the book opens on; who is shown the page, absent `'every'` ("Rule semantics" 11) |
@@ -1279,6 +1280,10 @@ MISSIONS.md's goal and result tables give.
     (`canEnableDefenceMode`, read from `houses.ini`'s `logicCanEnableDefenceMode`: the headquarters,
     barracks and towers of the standard content). A foundation still rising to its first level is no
     such building yet; one being upgraded still stands as the building it was.
+46. **`seatBuildingRevealed`** holds while some building of `owner`, a construction site included,
+    stands on a point `seat` has explored, read as `groupRevealed` reads a building: explored ground is
+    enough, in sight or not, terrain known from the start counts as explored, and with fog off every
+    building stands on explored ground.
 
 ### Computer seats
 

@@ -712,6 +712,7 @@ export const rules = {
       a: 'gracz',
       b: 'drugi gracz',
       seer: 'gracz',
+      owner: 'właściciel budynków',
       seen: 'drugi gracz',
       music: 'muzyka',
       palettes: 'strój',
@@ -785,6 +786,7 @@ export const rules = {
         buildings: 'budynki z grupy {group} mają razem w zapasach co najmniej {amount} × {good}',
       },
       goodsAmount: 'gracz {seat} ma w zapasach co najmniej {amount} × {good}',
+      seatBuildingRevealed: 'gracz {seat} odkrył budynek gracza {owner}',
       pointRevealed: 'gracz {seat} odkrył już punkt {point}',
       groupRevealed: {
         people: 'ktoś z grupy {group} stoi na terenie odkrytym przez gracza {seat}',
@@ -1712,6 +1714,7 @@ export const rules = {
         seatDefeated:
           'pokonany zniszczony wyeliminowany przegrał przegrywa przegrana odpadł ginie zginął umiera umarł koniec',
         stanceIs: 'sojusz sojusznik wróg wrogi wojna pokój dyplomacja przyjaciel przyjazny',
+        seatBuildingRevealed: 'odkrył znalazł zobaczył wypatrzył wioska osada budynek zwiad',
         seatMet: 'kontakt napotkał zobaczył spotkał',
         inhabitantCount: 'ludność osadnicy mieszkańcy populacja',
         soldierCount: 'wojsko armia wojownik wojownicy żołnierze',

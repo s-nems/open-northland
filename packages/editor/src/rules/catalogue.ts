@@ -523,6 +523,10 @@ export const GOAL_ROWS = {
     readings: byGroup('group', EVERY_GROUP),
     aliases: ['explore', 'fog', 'seen', 'animal', 'vehicle', 'ship', 'house'],
   },
+  seatBuildingRevealed: {
+    category: 'places',
+    aliases: ['explore', 'fog', 'seen', 'found', 'discover', 'house', 'village', 'contact'],
+  },
   signpostInArea: { category: 'places', aliases: ['guide', 'signpost'] },
   peopleOnLand: { category: 'places', aliases: ['continent', 'island', 'land'] },
 
@@ -1207,6 +1211,7 @@ export const NEGATED_GOALS = [
   'civilianCountInArea',
   'animalCountInArea',
   'groupRevealed',
+  'seatBuildingRevealed',
   'peopleOnLand',
   'vehicleCount',
   'vehicleCountInArea',

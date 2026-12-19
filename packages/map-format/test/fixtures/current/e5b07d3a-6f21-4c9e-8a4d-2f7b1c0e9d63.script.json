@@ -335,6 +335,11 @@
               "seat": null
             },
             {
+              "kind": "seatBuildingRevealed",
+              "seat": null,
+              "owner": null
+            },
+            {
               "kind": "buttonPressed",
               "button": null,
               "seat": null

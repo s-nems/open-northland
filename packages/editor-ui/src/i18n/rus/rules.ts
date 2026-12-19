@@ -716,6 +716,7 @@ export const rules = {
       a: 'игрок',
       b: 'второй игрок',
       seer: 'игрок',
+      owner: 'владелец зданий',
       seen: 'второй игрок',
       music: 'музыка',
       palettes: 'одежда',
@@ -789,6 +790,7 @@ export const rules = {
         buildings: 'здания из группы {group} хранят в сумме не менее {amount} × {good}',
       },
       goodsAmount: 'у игрока {seat} в запасах не менее {amount} × {good}',
+      seatBuildingRevealed: 'игрок {seat} обнаружил здание игрока {owner}',
       pointRevealed: 'игрок {seat} уже разведал точку {point}',
       groupRevealed: {
         people: 'кто-нибудь из группы {group} стоит на местности, разведанной игроком {seat}',
@@ -1761,6 +1763,7 @@ export const rules = {
         seatDefenceless: 'оборона оборонительное башня башни казармы центр разрушено',
         seatDefeated: 'побеждён уничтожен выбыл проиграл погиб конец',
         stanceIs: 'союз союзник враг вражда война мир дипломатия друг',
+        seatBuildingRevealed: 'обнаружил нашёл увидел деревня поселение здание разведал',
         seatMet: 'контакт встретил увидел',
         inhabitantCount: 'население поселенцы жители',
         soldierCount: 'армия войско воины солдаты',

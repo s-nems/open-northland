@@ -95,6 +95,7 @@ export const negated = {
       'в области {area} живёт меньше {count} диких животных вида {species}',
     ),
   },
+  seatBuildingRevealed: 'игрок {seat} ещё не обнаружил ни одного здания игрока {owner}',
   groupRevealed: {
     people: 'никто из группы {group} не стоит на местности, разведанной игроком {seat}',
     vehicles: 'ни одна машина из группы {group} не стоит на местности, разведанной игроком {seat}',

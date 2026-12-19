@@ -794,6 +794,9 @@ const BUTTON = { field: 'button', value: 'button', into: 'button' } as const;
 const QUESTION = { field: 'question', value: 'question', into: 'question' } as const;
 const HEALTH_SHARE = { field: 'healthPct', value: 'healthShare', into: 'healthPct' } as const;
 const OWN_EVERY_SEAT = { field: 'seat', value: 'everySeat', into: 'player' } as const;
+const OWN_SEAT = { field: 'seat', value: 'seat', into: 'player' } as const;
+/** The seat whose buildings a condition between two seats looks for. */
+const BUILDINGS_OWNER = { field: 'owner', value: 'seat', into: 'otherPlayer' } as const;
 /** Whose units a counting info line counts; its reader's own lowers as nothing. */
 const COUNTED_SEAT = {
   field: 'countedSeat',
@@ -843,7 +846,8 @@ const OWN_GOAL_FIELDS = {
     { field: 'good', value: 'good', into: 'good' },
     { field: 'members', value: 'memberQuantifier', into: 'every', default: MEMBER_QUANTIFIERS[0] },
   ],
-  DefenceDied: [{ field: 'seat', value: 'seat', into: 'player' }],
+  DefenceDied: [OWN_SEAT],
+  PlayerHouseSeen: [OWN_SEAT, BUILDINGS_OWNER],
   ButtonPressed: [BUTTON, { field: 'seat', value: 'seat', into: 'player' }],
   QuestionAnswered: [
     QUESTION,

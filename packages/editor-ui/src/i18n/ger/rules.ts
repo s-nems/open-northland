@@ -685,6 +685,7 @@ export const rules = {
       a: 'Spieler',
       b: 'zweiter Spieler',
       seer: 'Spieler',
+      owner: 'Besitzer der Gebäude',
       seen: 'zweiter Spieler',
       music: 'Musik',
       palettes: 'Kleidung',
@@ -754,6 +755,7 @@ export const rules = {
         buildings: 'die Gebäude aus Gruppe {group} haben zusammen mindestens {amount} × {good} auf Lager',
       },
       goodsAmount: 'Spieler {seat} hat mindestens {amount} × {good} auf Lager',
+      seatBuildingRevealed: 'Spieler {seat} hat ein Gebäude von Spieler {owner} entdeckt',
       pointRevealed: 'Spieler {seat} hat Punkt {point} bereits erkundet',
       groupRevealed: {
         people: 'jemand aus Gruppe {group} steht auf Gelände, das Spieler {seat} erkundet hat',
@@ -1719,6 +1721,7 @@ export const rules = {
         seatDefenceless: 'Verteidigung Verteidigungsgebäude Turm Türme Kaserne Hauptquartier zerstört',
         seatDefeated: 'besiegt vernichtet eliminiert verloren ausgeschieden stirbt Ende',
         stanceIs: 'Bündnis Verbündeter Feind feindlich Krieg Frieden Diplomatie Freund',
+        seatBuildingRevealed: 'entdeckt gefunden gesehen Dorf Siedlung Gebäude erkundet',
         seatMet: 'Kontakt gefunden begegnet',
         inhabitantCount: 'Bevölkerung Siedler Einwohner',
         soldierCount: 'Armee Krieger Truppen Heer Soldaten',

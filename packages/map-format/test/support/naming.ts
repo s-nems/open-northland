@@ -133,7 +133,7 @@ const CAMEL_CASE = /^[a-z][A-Za-z0-9]*$/;
 /** Numbers whose unit the glossary fixes: a seat, a slot or row of a game table, an id or a version,
  *  a node (`hx`, `hy`), a hex (`range`), cells, bytes, lines and heads. */
 export const GLOSSARY_NUMBERS: ReadonlySet<string> = new Set([
-  ...['seat', 'a', 'b', 'from', 'to', 'attacker', 'victim', 'seer', 'seen', 'partner', 'raider'],
+  ...['seat', 'a', 'b', 'from', 'to', 'attacker', 'victim', 'seer', 'seen', 'partner', 'raider', 'owner'],
   ...['slot', 'condition', 'of', 'marker', 'infoLine', 'overlay', 'tint', 'sound', 'film', 'music', 'step'],
   ...['number', 'campaign', 'mission', 'revision', 'format', 'cell', 'level', 'stage', 'size'],
   ...['hx', 'hy', 'range', 'width', 'height', 'bytes', 'lines', 'ships', 'hitpoints', 'seconds'],

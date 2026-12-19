@@ -100,6 +100,7 @@ export const negated = {
       'fewer than {count} animals of the species {species} live wild in area {area}',
     ),
   },
+  seatBuildingRevealed: 'player {seat} has not discovered any building of player {owner} yet',
   groupRevealed: {
     people: 'nobody in group {group} stands on ground player {seat} has revealed',
     vehicles: 'no vehicle in group {group} stands on ground player {seat} has revealed',

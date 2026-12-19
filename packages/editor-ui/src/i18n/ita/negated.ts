@@ -101,6 +101,7 @@ export const negated = {
       "nell'area {area} vivono allo stato selvatico meno di {count} animali della specie {species}",
     ),
   },
+  seatBuildingRevealed: 'il giocatore {seat} non ha ancora scoperto nessun edificio del giocatore {owner}',
   groupRevealed: {
     people: 'nessuno del gruppo {group} si trova su terreno esplorato dal giocatore {seat}',
     vehicles: 'nessun veicolo del gruppo {group} si trova su terreno esplorato dal giocatore {seat}',

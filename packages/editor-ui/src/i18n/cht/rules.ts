@@ -615,6 +615,7 @@ export const rules = {
       a: '玩家',
       b: '第二個玩家',
       seer: '玩家',
+      owner: '建築所屬玩家',
       seen: '第二個玩家',
       music: '音樂',
       palettes: '服裝',
@@ -669,6 +670,7 @@ export const rules = {
         buildings: '群組 {group}的建築庫存中共有至少 {amount} × {good}',
       },
       goodsAmount: '玩家 {seat} 的庫存中至少有 {amount} × {good}',
+      seatBuildingRevealed: '玩家 {seat} 已發現玩家 {owner} 的建築',
       pointRevealed: '玩家 {seat} 已探索點 {point}',
       groupRevealed: {
         people: '群組 {group}中有人位於玩家 {seat} 已探索的地面上',
@@ -1467,6 +1469,7 @@ export const rules = {
         seatDefenceless: '防禦 防禦建築 箭塔 塔 兵營 大本營 摧毀',
         seatDefeated: '擊敗 戰敗 淘汰 消滅 出局 輸了',
         stanceIs: '聯盟 結盟 盟友 敵人 戰爭 和平 外交 朋友',
+        seatBuildingRevealed: '發現 找到 看到 村莊 定居點 建築 探索',
         seatMet: '接觸 遇見 看到',
         inhabitantCount: '人口 定居者 村民 居民',
         soldierCount: '軍隊 戰士 部隊 兵力 士兵',

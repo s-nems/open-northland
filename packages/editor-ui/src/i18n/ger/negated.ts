@@ -79,6 +79,7 @@ export const negated = {
       'im Gebiet {area} leben weniger als {count} Tiere der Art {species} in freier Wildbahn',
     ),
   },
+  seatBuildingRevealed: 'Spieler {seat} hat noch kein Gebäude von Spieler {owner} entdeckt',
   groupRevealed: {
     people: 'niemand aus Gruppe {group} steht auf Gelände, das Spieler {seat} erkundet hat',
     vehicles: 'kein Fahrzeug aus Gruppe {group} steht auf Gelände, das Spieler {seat} erkundet hat',

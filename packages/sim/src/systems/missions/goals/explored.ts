@@ -1,4 +1,6 @@
 import { isValidPlayer } from '../../../components/index.js';
+import type { Entity } from '../../../ecs/world.js';
+import { ownedBuildings } from '../../ai-shared/seat-roster.js';
 import { playerExploredNode } from '../../vision/gates.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionGoalOp } from '../script.js';
@@ -47,8 +49,25 @@ export function groupOnExploredPoint(
   id: number,
 ): boolean {
   if (!isValidPlayer(player)) return someMissionMember(pass.world, kind, id, () => true);
-  return someMissionMember(pass.world, kind, id, (e) => {
-    const at = missionPoint(pass.world, e);
-    return at !== undefined && playerExploredNode(pass.ctx.fog, player, at.hx, at.hy);
-  });
+  return someMissionMember(pass.world, kind, id, (e) => onExploredPoint(pass, player, e));
+}
+
+/** Our condition: some building of the second player, a construction site included, stands on a point
+ *  the first has explored, as a building of a group does for `FindHouses`; with fog off any building
+ *  holds. A slot the sim has no fog for discovers nothing and owns nothing. Stops at the first such
+ *  building on the owner's roster. */
+export function playerHouseSeenHolds(
+  pass: MissionPass,
+  op: Extract<MissionGoalOp, { opcode: 'PlayerHouseSeen' }>,
+): boolean {
+  if (!isValidPlayer(op.player)) return false;
+  for (const e of ownedBuildings(pass.world, op.otherPlayer)) {
+    if (onExploredPoint(pass, op.player, e)) return true;
+  }
+  return false;
+}
+
+function onExploredPoint(pass: MissionPass, player: number, e: Entity): boolean {
+  const at = missionPoint(pass.world, e);
+  return at !== undefined && playerExploredNode(pass.ctx.fog, player, at.hx, at.hy);
 }

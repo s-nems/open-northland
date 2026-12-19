@@ -130,7 +130,7 @@ export function fieldNote(kind: string, field: string): string | undefined {
 export const EXAMPLE_SEAT = 2;
 export const OTHER_SEAT = 0;
 /** Fields that name a second seat beside the line's first. */
-const SECOND_SEATS: ReadonlySet<string> = new Set(['to', 'b', 'seen', 'partner', 'victim']);
+const SECOND_SEATS: ReadonlySet<string> = new Set(['to', 'b', 'seen', 'partner', 'victim', 'owner']);
 /** The level an example level change names. */
 const EXAMPLE_LEVEL = 1;
 /** The separate map an example names. */

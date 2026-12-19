@@ -46,6 +46,7 @@ export const negated = {
     seat: plural('玩家 {seat} 在區域 {area} 內的{species}少於 {count} 隻'),
     wild: plural('區域 {area} 內野生的{species}少於 {count} 隻'),
   },
+  seatBuildingRevealed: '玩家 {seat} 尚未發現玩家 {owner} 的任何建築',
   groupRevealed: {
     people: '群組 {group}中沒有人位於玩家 {seat} 已探索的地面上',
     vehicles: '群組 {group}中沒有載具位於玩家 {seat} 已探索的地面上',

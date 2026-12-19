@@ -21,6 +21,7 @@ export const CONDITION_KINDS = {
   HousesHealthAtMost: 'groupHealthAtMost',
   HumansCarryEquipment: 'peopleCarryEquipment',
   DefenceDied: 'seatDefenceless',
+  PlayerHouseSeen: 'seatBuildingRevealed',
   PayTribute: 'tributePaid',
   ButtonPressed: 'buttonPressed',
   QuestionAnswered: 'questionAnswered',
