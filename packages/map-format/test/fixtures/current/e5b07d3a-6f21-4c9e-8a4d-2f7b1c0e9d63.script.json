@@ -331,6 +331,10 @@
               "members": null
             },
             {
+              "kind": "seatDefenceless",
+              "seat": null
+            },
+            {
               "kind": "buttonPressed",
               "button": null,
               "seat": null

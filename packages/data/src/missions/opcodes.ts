@@ -234,6 +234,8 @@ export interface OwnGoalArgs {
     readonly good: MissionNameRef;
     readonly every?: true;
   };
+  /** `player` owns no standing building whose type can raise defence mode. */
+  readonly DefenceDied: { readonly player: number };
   /** Met only in the judging `player`'s press of button `button`, by its place in the script's
    *  buttons, calls for. */
   readonly ButtonPressed: { readonly button: number; readonly player: number };
@@ -498,6 +500,7 @@ export const OWN_GOAL_NAMES = [
   'VehiclesHealthAtMost',
   'HousesHealthAtMost',
   'HumansCarryEquipment',
+  'DefenceDied',
   'ButtonPressed',
   'QuestionAnswered',
 ] as const satisfies readonly (keyof OwnGoalArgs)[];

@@ -843,6 +843,7 @@ const OWN_GOAL_FIELDS = {
     { field: 'good', value: 'good', into: 'good' },
     { field: 'members', value: 'memberQuantifier', into: 'every', default: MEMBER_QUANTIFIERS[0] },
   ],
+  DefenceDied: [{ field: 'seat', value: 'seat', into: 'player' }],
   ButtonPressed: [BUTTON, { field: 'seat', value: 'seat', into: 'player' }],
   QuestionAnswered: [
     QUESTION,

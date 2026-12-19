@@ -785,6 +785,8 @@ export const rules = {
         buildings: 'no building in group {group} is standing',
         animals: 'no animal in group {group} is alive',
       },
+      seatDefenceless:
+        'player {seat} has no defensive building left (one that can be put in defence mode: headquarters, barracks, towers)',
       seatDefeated: 'player {seat} is out',
       seatInArea: 'player {seat} has someone in area {area} (a person or a vehicle)',
       buildingOnLand:
@@ -1699,6 +1701,7 @@ export const rules = {
         peopleCarryEquipment:
           'equipped carries wears gear weapon armour armor potion amulet mead every someone',
         timePassed: 'after minutes minute time timer countdown later passed elapsed wait delay seconds',
+        seatDefenceless: 'defence defense defensive tower towers barracks headquarters destroyed razed',
         seatDefeated: 'defeated eliminated destroyed dies died lost loses out end',
         stanceIs: 'alliance ally enemy hostile war peace diplomacy friend friendly',
         seatMet: 'contact found met seen',

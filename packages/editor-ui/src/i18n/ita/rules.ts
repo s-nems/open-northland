@@ -800,6 +800,8 @@ export const rules = {
         buildings: 'non resta in piedi nessun edificio del gruppo {group}',
         animals: 'nessun animale del gruppo {group} è ancora vivo',
       },
+      seatDefenceless:
+        'il giocatore {seat} non ha più alcun edificio di difesa (uno che può attivare la modalità difensiva: quartier generale, caserma, torri)',
       seatDefeated: 'il giocatore {seat} è stato eliminato',
       seatInArea: "il giocatore {seat} ha qualcuno nell'area {area} (una persona oppure un veicolo)",
       buildingOnLand:
@@ -1729,6 +1731,7 @@ export const rules = {
         peopleCarryEquipment:
           'porta equipaggiato equipaggiamento arma armatura pozione amuleto idromele ognuno qualcuno',
         timePassed: 'dopo minuti minuto timer conto alla rovescia tempo trascorsi passati secondi attesa',
+        seatDefenceless: 'difesa difensivo torre torri caserma quartier generale distrutto',
         seatDefeated: 'sconfitto eliminato distrutto perso muore fuori fine',
         stanceIs: 'alleanza alleato nemico ostile guerra pace diplomazia amico',
         seatMet: 'contatto trovato incontrato',

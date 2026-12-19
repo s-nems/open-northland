@@ -6571,6 +6571,18 @@
           "actions": []
         },
         {
+          "id": "r248",
+          "label": "seatDefenceless",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "seatDefenceless",
+              "seat": 0
+            }
+          ],
+          "actions": []
+        },
+        {
           "id": "r166",
           "label": "playSound every sound",
           "require": "all",
@@ -8953,6 +8965,11 @@
               "group": "untaggedPeople",
               "good": "mead",
               "members": "every"
+            },
+            {
+              "kind": "seatDefenceless",
+              "not": true,
+              "seat": 0
             }
           ],
           "actions": []

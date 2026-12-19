@@ -7,6 +7,8 @@ export const negated = {
   ruleActive: 'правило {rule} выключено',
   ruleLastHeld: 'правило {rule} ещё не сработало',
   ruleHolds: 'условия правила {rule} сейчас не выполняются',
+  seatDefenceless:
+    'у игрока {seat} ещё есть оборонительное здание (такое, где можно включить режим обороны: центр, казармы, башни)',
   seatDefeated: 'игрок {seat} ещё в игре',
   inhabitantCount: plural('у игрока {seat} меньше {count} жителя', 'у игрока {seat} меньше {count} жителей'),
   soldierCount: plural('у игрока {seat} меньше {count} солдата', 'у игрока {seat} меньше {count} солдат'),

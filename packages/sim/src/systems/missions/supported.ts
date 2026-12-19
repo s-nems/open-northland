@@ -19,6 +19,7 @@ export const SUPPORTED_GOALS = [
   'VehiclesHealthAtMost',
   'HousesHealthAtMost',
   'HumansCarryEquipment',
+  'DefenceDied',
   'TimeGone',
   'RandomTimeGone',
   'IfMissionIsActive',

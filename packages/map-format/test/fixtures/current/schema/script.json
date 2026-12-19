@@ -3277,6 +3277,31 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "seatDefenceless"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.seat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "seat"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "buttonPressed"
                           },
                           "not": {

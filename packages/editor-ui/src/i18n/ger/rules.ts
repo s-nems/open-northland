@@ -797,6 +797,8 @@ export const rules = {
         buildings: 'aus Gruppe {group} steht kein Gebäude mehr',
         animals: 'in Gruppe {group} lebt kein Tier mehr',
       },
+      seatDefenceless:
+        'Spieler {seat} hat kein Verteidigungsgebäude mehr (eines mit Verteidigungsmodus: Hauptquartier, Kaserne, Türme)',
       seatDefeated: 'Spieler {seat} ist ausgeschieden',
       seatInArea: 'Spieler {seat} hat jemanden im Gebiet {area} (Mensch bzw. Fahrzeug)',
       buildingOnLand:
@@ -1714,6 +1716,7 @@ export const rules = {
         groupHealthAtMost: 'Lebenspunkte verwundet beschädigt Gesundheit hp weniger unter',
         peopleCarryEquipment: 'trägt ausgerüstet ausrüstung waffe rüstung trank amulett met jeder jemand',
         timePassed: 'nach Minuten Minute Zeit Timer Countdown später Zeitlimit vergangen Sekunden warten',
+        seatDefenceless: 'Verteidigung Verteidigungsgebäude Turm Türme Kaserne Hauptquartier zerstört',
         seatDefeated: 'besiegt vernichtet eliminiert verloren ausgeschieden stirbt Ende',
         stanceIs: 'Bündnis Verbündeter Feind feindlich Krieg Frieden Diplomatie Freund',
         seatMet: 'Kontakt gefunden begegnet',

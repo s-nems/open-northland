@@ -46,6 +46,7 @@ import {
   soldiersNearPoint,
 } from './goals/proximity.js';
 import {
+  defenceDiedHolds,
   diplomacyStateHolds,
   playerAttackedHolds,
   playerDiedHolds,
@@ -200,6 +201,8 @@ function goalHolds(
       return groupHealthAtMost(pass.world, 'house', op.objectId, op);
     case 'HumansCarryEquipment':
       return groupCarriesEquipment(pass, op);
+    case 'DefenceDied':
+      return defenceDiedHolds(pass, op.player);
     case 'Population':
       return populationHolds(pass.world, op.player, op.amount);
     case 'NumberOfSoldiers':

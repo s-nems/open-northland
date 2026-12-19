@@ -31,7 +31,7 @@ counter's `values` and `option`, numbers read from the map ("Numbers read from t
 move ("Places that move"), films and subtitles ("Assets") with the page's `film` block, the
 `playVideo`, `removeObjectType`, `runRuleActions`, `revealAreaFor`, `limitSight`, `healPeopleInAreaBy`, `healPeople`,
 `damagePeople`, `killPeople`, `dressPeople`, `setPeopleBehaviorInArea`, `fixCamera`, `unfixCamera`
-and `sendAnimals` lines, the `peopleCarryEquipment` condition, `setAreaMarkers`' `fireCircle` style, rules for each seat with what each seat has one of ("Rules for each seat"), the
+and `sendAnimals` lines, the `peopleCarryEquipment` and `seatDefenceless` conditions, `setAreaMarkers`' `fireCircle` style, rules for each seat with what each seat has one of ("Rules for each seat"), the
 counting info lines' `countedSeat`, `addToCounter`'s `operation`, `groupHealthAtMost`'s `comparison`, `randomTimePassed`'s `minSeconds`, buttons ("Buttons") and questions ("Questions"), and routes: the
 `route` place, a `sendGroup` line's `destination`, which takes a point or a route, with its `fromEnd`,
 `atEnd` and `peaceful`, and a `patrol` task's `route`. Its step bumps the headers, turns each patrol's
@@ -782,7 +782,7 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   a list of rules that names it, which holds `null` once it names none.
 - Every kind except `never`, `equipPeople`, `setPeopleMaxHitpoints`, `setPeopleScale`,
   `setPeopleFightExperience`, `counterIs`, `chance`, `groupHealthAtMost`, `peopleCarryEquipment`,
-  `setCounter`, `addToCounter`,
+  `seatDefenceless`, `setCounter`, `addToCounter`,
   `showInfoCounter`, `showInfoCountdown`, `showNotice`, `highlightControl`, `highlightBuilding`,
   `highlightPeople`, `clearHighlights`, `switchOnRandomRules`, `runRuleActions`, `damagePeopleInArea`,
   `damagePeople`, `killPeople`, `dressPeople`, `healPeopleInAreaBy`, `healPeople`,
@@ -1275,6 +1275,10 @@ MISSIONS.md's goal and result tables give.
     equipment: in the slot its equip category names, any misc place for mead, a draught or an amulet.
     With `members: 'every'` each living member must carry it. A group with no living member holds
     neither way, and nobody carries a good no slot takes. A person who wears nothing carries nothing.
+45. **`seatDefenceless`** holds while its seat owns no building whose type can be put in defence mode
+    (`canEnableDefenceMode`, read from `houses.ini`'s `logicCanEnableDefenceMode`: the headquarters,
+    barracks and towers of the standard content). A foundation still rising to its first level is no
+    such building yet; one being upgraded still stands as the building it was.
 
 ### Computer seats
 

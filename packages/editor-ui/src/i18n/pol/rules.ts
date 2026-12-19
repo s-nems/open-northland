@@ -816,6 +816,8 @@ export const rules = {
         buildings: 'nie stoi już żaden budynek z grupy {group}',
         animals: 'w grupie zwierząt {group} nie ma żywego zwierzęcia',
       },
+      seatDefenceless:
+        'gracz {seat} nie ma już żadnego budynku obronnego (takiego, w którym można bić na alarm: kwatera główna, koszary, wieże)',
       seatDefeated: 'gracz {seat} odpadł z gry',
       seatInArea: 'gracz {seat} ma kogoś w obszarze {area} (człowieka albo wehikuł)',
       buildingOnLand:
@@ -1706,6 +1708,7 @@ export const rules = {
         peopleCarryEquipment: 'ma nosi wyposażony ekwipunek broń zbroja mikstura amulet miód każdy ktoś',
         timePassed:
           'po czas minuta minuty minut minęło upłynęło upłyn odliczanie zegar później czekaj opóźnienie sekund',
+        seatDefenceless: 'obrona obronny obronne wieża wieże koszary kwatera zniszczone zburzone alarm',
         seatDefeated:
           'pokonany zniszczony wyeliminowany przegrał przegrywa przegrana odpadł ginie zginął umiera umarł koniec',
         stanceIs: 'sojusz sojusznik wróg wrogi wojna pokój dyplomacja przyjaciel przyjazny',

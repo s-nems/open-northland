@@ -183,7 +183,8 @@
     {"id":"r236","label":"killPeople","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"killPeople","people":"gp1","area":"a1"},{"kind":"killPeople","people":"untaggedPeople","area":"wholeMap"}]},
     {"id":"r245","label":"dressPeople","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"dressPeople","people":"gp1","palettes":["ghost"]},{"kind":"dressPeople","people":"untaggedPeople","palettes":[]}]},
     {"id":"r246","label":"limitSight","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"limitSight","seat":0,"range":2},{"kind":"limitSight","seat":"every","range":"normal"}]},
-    {"id":"r247","label":"peopleCarryEquipment","require":"any","conditions":[{"kind":"peopleCarryEquipment","group":"gp1","good":"mail"},{"kind":"peopleCarryEquipment","group":"untaggedPeople","good":"mead","members":"every"}],"actions":[]}
+    {"id":"r247","label":"peopleCarryEquipment","require":"any","conditions":[{"kind":"peopleCarryEquipment","group":"gp1","good":"mail"},{"kind":"peopleCarryEquipment","group":"untaggedPeople","good":"mead","members":"every"}],"actions":[]},
+    {"id":"r248","label":"seatDefenceless","require":"all","conditions":[{"kind":"seatDefenceless","seat":0}],"actions":[]}
   ],
   "unfilled": {
     "conditions": [
@@ -226,6 +227,7 @@
       {"kind":"chance","chancePct":null},
       {"kind":"groupHealthAtMost","group":null,"healthPct":null,"comparison":null},
       {"kind":"peopleCarryEquipment","group":null,"good":null,"members":null},
+      {"kind":"seatDefenceless","seat":null},
       {"kind":"buttonPressed","button":null,"seat":null},
       {"kind":"questionAnswered","question":null,"answer":null,"seat":null},
       {"kind":"seatAttacked","victim":null,"attacker":null},

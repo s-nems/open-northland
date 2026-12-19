@@ -539,6 +539,10 @@ export const GOAL_ROWS = {
   buildingCount: { category: 'buildings', ...COUNTED_GROUP, aliases: ['house', 'build'] },
   buildingCountInArea: { category: 'buildings', aliases: ['house', 'build'] },
   buildingOnLand: { category: 'buildings', aliases: ['house', 'continent', 'island'] },
+  seatDefenceless: {
+    category: 'buildings',
+    aliases: ['defence', 'defense', 'tower', 'barracks', 'headquarters', 'destroyed'],
+  },
 
   tributePaid: { category: 'goods', aliases: ['tribute', 'pay', 'trade'] },
   goodsAmountInArea: { category: 'goods', aliases: ['goods', 'deliver', 'bring'] },
@@ -1210,6 +1214,7 @@ export const NEGATED_GOALS = [
   'peopleAboard',
   'buildingCount',
   'buildingCountInArea',
+  'seatDefenceless',
   'tributePaid',
   'goodsAmountInArea',
   'goodsAmountInBuildingsInArea',

@@ -7,6 +7,8 @@ export const negated = {
   ruleActive: 'Regel {rule} ist ausgeschaltet',
   ruleLastHeld: 'Regel {rule} hat noch nicht ausgelöst',
   ruleHolds: 'die Bedingungen von Regel {rule} sind gerade nicht erfüllt',
+  seatDefenceless:
+    'Spieler {seat} hat noch ein Verteidigungsgebäude (eines mit Verteidigungsmodus: Hauptquartier, Kaserne, Türme)',
   seatDefeated: 'Spieler {seat} ist noch im Spiel',
   inhabitantCount: plural('Spieler {seat} hat weniger als {count} Einwohner'),
   soldierCount: plural('Spieler {seat} hat weniger als {count} Soldaten'),

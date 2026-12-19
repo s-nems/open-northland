@@ -7,6 +7,7 @@ export const negated = {
   ruleActive: '规则 {rule} 已停用',
   ruleLastHeld: '规则 {rule} 尚未触发',
   ruleHolds: '规则 {rule} 的条件此刻不成立',
+  seatDefenceless: '玩家 {seat} 仍有防御建筑（可开启防御模式的建筑：大本营、兵营、箭塔）',
   seatDefeated: '玩家 {seat} 仍在游戏中',
   inhabitantCount: plural('玩家 {seat} 的居民少于 {count} 名'),
   soldierCount: plural('玩家 {seat} 的士兵少于 {count} 名'),
