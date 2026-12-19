@@ -1894,7 +1894,6 @@ export const enGame = {
       unowned: 'Wild and neutral',
       razed: 'Buildings razed:',
       noArmy: 'You have no army yet. Soldiers come from the barracks.',
-      noFights: 'There have been no fights yet.',
       noFightsInRange: 'No fights in the chosen period.',
     },
     statisticsDead: {

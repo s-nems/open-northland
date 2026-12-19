@@ -1843,7 +1843,6 @@ export const chsGame = {
       unowned: '野生与中立',
       razed: '摧毁的建筑：',
       noArmy: '你还没有军队。士兵来自兵营。',
-      noFights: '还没有发生过战斗。',
       noFightsInRange: '所选时段内没有战斗。',
     },
     statisticsDead: {

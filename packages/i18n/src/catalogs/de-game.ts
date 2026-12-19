@@ -2017,7 +2017,6 @@ export const deGame = {
       unowned: 'Wild und neutral',
       razed: 'Zerstörte Gebäude:',
       noArmy: 'Du hast noch kein Heer. Soldaten kommen aus der Kaserne.',
-      noFights: 'Es gab noch keine Kämpfe.',
       noFightsInRange: 'Im gewählten Zeitraum gab es keine Kämpfe.',
     },
     statisticsDead: {

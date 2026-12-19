@@ -124,6 +124,7 @@ export function createArmyTable(deps: ArmyTableDeps): TableGrid<ArmyLine, string
     keyOf: ({ line }) => line.key,
     sort: DEFAULT_ARMY_SORT,
     sortsLive: true,
+    empty: copy.noArmy,
     inactive: ({ group }) => group.alive.length === 0,
     rowClass: ({ line, own }) => kitRowClass(line, own.alive.length === 0),
     onActivate: deps.onActivate,

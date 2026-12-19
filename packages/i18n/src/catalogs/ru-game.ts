@@ -2004,7 +2004,6 @@ export const ruGame = {
       unowned: 'Дикие и нейтральные',
       razed: 'Разрушено зданий:',
       noArmy: 'У вас ещё нет войска. Солдат обучает казарма.',
-      noFights: 'Боёв ещё не было.',
       noFightsInRange: 'За выбранный период боёв не было.',
     },
     statisticsDead: {

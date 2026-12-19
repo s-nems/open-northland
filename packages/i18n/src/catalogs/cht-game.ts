@@ -1844,7 +1844,6 @@ export const chtGame = {
       unowned: '野生與中立',
       razed: '摧毀的建築：',
       noArmy: '你還沒有軍隊。士兵來自兵營。',
-      noFights: '還沒有發生過戰鬥。',
       noFightsInRange: '所選時段內沒有戰鬥。',
     },
     statisticsDead: {

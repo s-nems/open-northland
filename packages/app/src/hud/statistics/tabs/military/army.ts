@@ -100,8 +100,3 @@ export function armySummary(
     razed,
   };
 }
-
-/** The seat never had an army: nobody fights for it now, none were enlisted and none fell. */
-export function noArmy(summary: ArmySummary): boolean {
-  return summary.now === 0 && summary.trained === 0 && summary.lost === 0;
-}

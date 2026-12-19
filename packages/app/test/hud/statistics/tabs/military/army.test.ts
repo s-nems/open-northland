@@ -1,11 +1,6 @@
 import { components } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import {
-  armyKindOf,
-  armyRows,
-  armySummary,
-  noArmy,
-} from '../../../../../src/hud/statistics/tabs/military/army.js';
+import { armyKindOf, armyRows, armySummary } from '../../../../../src/hud/statistics/tabs/military/army.js';
 import { combatSummary, noPeople, seatPerson } from '../../../../support/statistics.js';
 
 const SWORD = 40;
@@ -77,7 +72,5 @@ describe('army rows', () => {
     });
     const summary = armySummary(rows, combat, { soldiersDied: 6 });
     expect(summary).toEqual({ now: 2, trained: 9, lost: 6, killed: 7, razed: 3 });
-    expect(noArmy(summary)).toBe(false);
-    expect(noArmy(armySummary([], combatSummary(), { soldiersDied: 0 }))).toBe(true);
   });
 });

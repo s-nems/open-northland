@@ -79,15 +79,3 @@ export function razedTypes(combat: PlayerCombatSummary, filter: OpponentFilter):
     .map(([type, count]) => ({ type, count }))
     .sort((a, b) => b.count - a.count || a.type - b.type);
 }
-
-/** The seat has fought: it killed or lost someone, or razed or lost a building to an enemy. */
-export function hadFights(combat: PlayerCombatSummary): boolean {
-  const anyone = (people: PlayerCombatSummary['losses']): boolean =>
-    VICTIM_KINDS.some((kind) => [...people[kind].values()].some((count) => count > 0));
-  return (
-    anyone(combat.losses) ||
-    [...combat.kills.values()].some(anyone) ||
-    [...combat.buildingsRazed.values()].some((types) => types.size > 0) ||
-    combat.buildingsLost.size > 0
-  );
-}

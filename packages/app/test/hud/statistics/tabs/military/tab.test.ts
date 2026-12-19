@@ -136,15 +136,14 @@ describe('military tab', () => {
     expect(shown(crowded.element, '.on-stats-chips')).toBe(false);
   });
 
-  it('says apart that the seat has no army and that it has not fought', () => {
+  it('draws the empty fights chart and the army table saying the seat has no army yet', () => {
     const military = mount([], seatStatistics());
-    const notes = [...military.element.querySelectorAll<HTMLElement>('.on-stats-empty')]
-      .filter((note) => !note.hidden)
-      .map((note) => note.textContent);
-    expect(notes).toEqual([
-      'There have been no fights yet.',
+    expect(military.element.querySelector<HTMLElement>('.on-chart__plot')?.hidden).toBe(false);
+    const army = military.element.querySelector<HTMLElement>('.on-grid');
+    expect(army?.querySelector('.on-grid__head')).not.toBeNull();
+    expect(army?.querySelector<HTMLElement>('.on-grid__empty')?.textContent).toBe(
       'You have no army yet. Soldiers come from the barracks.',
-    ]);
+    );
     expect(military.element.querySelector('.on-stats-mil__kills')?.hasAttribute('hidden')).toBe(true);
   });
 });

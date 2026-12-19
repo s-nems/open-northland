@@ -13,9 +13,9 @@ import {
   type StatisticsTabFactory,
   type StatisticsUpdate,
 } from '../../tab.js';
-import { type ArmySummary, armyRows, armySummary, noArmy } from './army.js';
+import { type ArmySummary, armyRows, armySummary } from './army.js';
 import { type ArmyLine, armyLines, createArmyTable } from './army-table.js';
-import { ALL_OPPONENTS, hadFights, killRows, type OpponentFilter, opponentsOf, razedTypes } from './kills.js';
+import { ALL_OPPONENTS, killRows, type OpponentFilter, opponentsOf, razedTypes } from './kills.js';
 import { createKillsTable, killLines } from './kills-table.js';
 import { kitGroups, kitLines } from './kit-groups.js';
 import { createOpponentPicker } from './opponent-filter.js';
@@ -79,8 +79,6 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
   };
 
   const army = sectionHead(copy.army);
-  const noArmyNote = element('p', 'on-stats-empty');
-  write(noArmyNote, copy.noArmy);
   const armyTable = createArmyTable({
     naming: deps.naming,
     onActivate: ({ line, own }: ArmyLine, event) => {
@@ -102,8 +100,6 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
     share: FIGHTS_CHART_SHARE,
     pickRange: deps.pickRange,
   });
-  const noFightsNote = element('p', 'on-stats-empty');
-  write(noFightsNote, copy.noFights);
 
   const kills = sectionHead(copy.kills);
   let filter: OpponentFilter = ALL_OPPONENTS;
@@ -120,7 +116,7 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
   const razed = element('p', 'on-stats-mil__razed');
 
   body.append(army.node, armyTable.element, kills.node, opponents.element, killsTable.element, razed);
-  root.append(summary, fights.head, noFightsNote, fights.chart, noArmyNote, body);
+  root.append(summary, fights.head, fights.chart, body);
 
   let latest: StatisticsUpdate | null = null;
   let people: readonly SeatPerson[] = [];
@@ -133,17 +129,12 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
     const figuresNow: ArmySummary = armySummary(rows, combat, latest.stats.ledger);
     for (const id of SUMMARY_FIGURES) write(figures[id], formatNumber(figuresNow[id]));
     write(army.count, formatNumber(figuresNow.now));
-    const none = noArmy(figuresNow);
-    setHidden(noArmyNote, !none);
-    setHidden(army.node, none);
-    setHidden(armyTable.element, none || rows.length === 0);
     armyTable.update(armyLines(deps.naming, kitLines(kitGroups(rows), open)));
   };
 
   const drawKills = (): void => {
     if (latest === null) return;
     const { combat } = latest.stats;
-    const fought = hadFights(combat);
     const all = opponentsOf(combat);
     if (filter !== ALL_OPPONENTS && !all.some((opponent) => opponent.owner === filter))
       filter = ALL_OPPONENTS;
@@ -167,8 +158,6 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
           .join(' · '),
       ].join(' '),
     );
-    setHidden(noFightsNote, fought);
-    fights.hide(!fought);
   };
 
   const readLive = (): void => {

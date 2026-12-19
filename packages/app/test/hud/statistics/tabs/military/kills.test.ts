@@ -2,7 +2,6 @@ import { components } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
   ALL_OPPONENTS,
-  hadFights,
   killRows,
   opponentsOf,
   razedTypes,
@@ -56,13 +55,5 @@ describe('enemies killed', () => {
       { type: TOWER, count: 1 },
     ]);
     expect(razedTypes(combat, 1)).toEqual([{ type: FARM, count: 1 }]);
-  });
-
-  it('tells a seat that has fought from one that has not', () => {
-    expect(hadFights(combat)).toBe(true);
-    expect(hadFights(combatSummary())).toBe(false);
-    expect(hadFights(combatSummary({ losses: { ...noPeople(), soldier: new Map([[SWORD, 1]]) } }))).toBe(
-      true,
-    );
   });
 });

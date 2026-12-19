@@ -1909,7 +1909,6 @@ export const itGame = {
       unowned: 'Selvaggi e neutrali',
       razed: 'Edifici distrutti:',
       noArmy: 'Non hai ancora un esercito. I soldati escono dalla caserma.',
-      noFights: 'Non ci sono ancora stati combattimenti.',
       noFightsInRange: 'Nessuno scontro nel periodo scelto.',
     },
     statisticsDead: {

@@ -1863,7 +1863,6 @@ export const plGame = {
       unowned: 'Dzikie i neutralne',
       razed: 'Zburzone budynki:',
       noArmy: 'Nie masz jeszcze wojska. Żołnierzy szkolą koszary.',
-      noFights: 'Nie było jeszcze walk.',
       noFightsInRange: 'W wybranym okresie nie było walk.',
     },
     statisticsDead: {

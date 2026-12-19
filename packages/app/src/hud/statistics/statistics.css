@@ -437,3 +437,9 @@
 .on-hud .on-stats-kit-member--none {
   color: var(--ink-muted);
 }
+/* An armour row without armour keeps the icon's room, so its words line up with the armours'. */
+.on-hud :is(.on-stats-kit-member, .on-stats-kit-member--none) .on-stats-kit__icons[hidden] {
+  display: inline-flex;
+  width: 20px;
+  visibility: hidden;
+}
