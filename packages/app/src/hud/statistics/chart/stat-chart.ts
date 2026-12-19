@@ -8,14 +8,15 @@ import {
   setColourVar,
   setHidden,
   setStyleVar,
+  setTip,
   write,
 } from '@open-northland/ui/parts/dom';
 import { line, shape, text } from '@open-northland/ui/parts/svg';
 import { formatSimMinutes } from '../../summary/model.js';
 import {
   type Bucket,
-  bucketDeltas,
   bucketAt,
+  bucketDeltas,
   bucketMinutes,
   CHART_SERIES_LIMIT,
   type ChartKind,
@@ -408,33 +409,43 @@ export function createStatChart(spec: StatChartSpec): StatChart {
       return group;
     });
 
+  /** The marks over the plot by what each stands for, kept across draws so a mark under the cursor keeps
+   *  its tooltip. */
+  let marks = new Map<string, HTMLElement>();
+
   const markerNodes = (next: StatChartData, series: readonly StatChartSeries[]): HTMLElement[] => {
     const nodes: HTMLElement[] = [];
+    const kept = new Map<string, HTMLElement>();
+    const mark = (key: string, className: string, glyph: string, tip: string): HTMLElement => {
+      const node = marks.get(key) ?? element('span', className, glyph);
+      kept.set(key, node);
+      setTip(node, tip);
+      nodes.push(node);
+      return node;
+    };
     const place = (node: HTMLElement, x: number, y: number): void => {
       setStyleVar(node, '--x', `${(x / spec.width) * 100}%`);
       setStyleVar(node, '--y', `${(y / spec.height) * 100}%`);
     };
     for (const marker of next.markers ?? []) {
       if (marker.tick < window.fromTick || marker.tick > window.toTick) continue;
-      const node = element(
-        'span',
+      const node = mark(
+        `${marker.kind}:${marker.tick}`,
         `on-chart__marker on-chart__marker--${marker.kind}`,
         marker.kind === 'peace' ? GLYPH.peace : GLYPH.skull,
+        marker.label,
       );
-      node.title = marker.label;
       place(node, xOf(marker.tick), top);
-      nodes.push(node);
     }
     for (const s of series) {
       if (s.endTick === undefined || s.endTick < window.fromTick || s.endTick > window.toTick) continue;
       const at = lastSampleAtOrBefore(next.ticks, s.endTick);
       const value = at < 0 ? null : (s.values[at] ?? null);
       if (value === null) continue;
-      const node = element('span', 'on-chart__end', GLYPH.skull);
-      node.title = s.endLabel ?? s.label;
+      const node = mark(`end:${s.id}`, 'on-chart__end', GLYPH.skull, s.endLabel ?? s.label);
       place(node, xOf(next.ticks[at] ?? s.endTick), yOf(value));
-      nodes.push(node);
     }
+    marks = kept;
     if (legendMode === 'ends') {
       const all = series.flatMap((s) => {
         const values = valuesUntil(next.ticks, s.values, s.endTick);

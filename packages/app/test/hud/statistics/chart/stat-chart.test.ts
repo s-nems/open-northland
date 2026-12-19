@@ -186,4 +186,21 @@ describe('stat chart', () => {
     expect(layerOf('soldiers')).toBe('on-chart__layer--0');
     chart.dispose();
   });
+
+  it("keeps a marker's node across draws, its words on the tip layer's attribute", () => {
+    const chart = createStatChart({ kind: 'bars', label: 'Fights', width: 300, height: 120 });
+    const data = {
+      ticks: TICKS,
+      series: [{ id: 'kills', label: 'Killed', values: [0, 1, 2] }],
+      nowTick: 3 * MINUTE + 1,
+      rangeMinutes: null,
+      markers: [{ tick: 2 * MINUTE, kind: 'peace', label: 'End of the peace' }],
+    } as const;
+    chart.update(data);
+    const marker = chart.element.querySelector<HTMLElement>('.on-chart__marker');
+    expect(marker?.dataset.tip).toBe('End of the peace');
+    expect(marker?.title).toBe('');
+    chart.update({ ...data, nowTick: 3 * MINUTE + 2 });
+    expect(chart.element.querySelector('.on-chart__marker')).toBe(marker);
+  });
 });

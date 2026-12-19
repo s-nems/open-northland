@@ -322,6 +322,7 @@ export function stackTops(
 /** The sample nearest `tick`, which the hover readout snaps to; -1 without samples. */
 export function nearestSample(ticks: readonly number[], tick: number): number {
   let best = -1;
+  let bestGap = Number.POSITIVE_INFINITY;
   for (const [index, at] of ticks.entries()) {
     const gap = Math.abs(at - tick);
     if (gap < bestGap) {
@@ -332,7 +333,6 @@ export function nearestSample(ticks: readonly number[], tick: number): number {
   return best;
 }
 
-  let bestGap = Number.POSITIVE_INFINITY;
 /** The value span a sparkline scales to: its own lowest and highest value, widened about their middle
  *  to at least `minSpan`, so a flat line stays flat instead of filling the box with noise. */
 export function sparkSpan(values: readonly (number | null)[], minSpan: number): { min: number; max: number } {
