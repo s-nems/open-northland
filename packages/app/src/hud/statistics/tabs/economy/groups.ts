@@ -73,9 +73,16 @@ export function goodsGroups(content: ContentSet): GoodsGroups {
 
   /** A group's icon: of the goods that stand for it (the eaten ones for food, the weapons for arms, the
    *  lasting bonus gear for other), the one most recipes and building costs name, the lowest type on a
-   *  tie. */
+   *  tie. Arms first take the weapon of the shortest reach: a blade reads at icon size where a bow is a
+   *  thin line. */
   const uses = (good: GoodType): number =>
     (recipeUses.get(good.typeId) ?? 0) + (buildingUses.get(good.typeId) ?? 0);
+  const reach = new Map<number, number>();
+  for (const weapon of content.weapons) {
+    if (weapon.goodType === undefined) continue;
+    reach.set(weapon.goodType, Math.max(reach.get(weapon.goodType) ?? 0, weapon.maxRange));
+  }
+  const reachOf = (good: GoodType): number => reach.get(good.typeId) ?? Number.POSITIVE_INFINITY;
   const standsFor = (good: GoodType, group: GoodsGroup): boolean => {
     if (groups.get(good.typeId) !== group) return false;
     if (group === 'food') return edible.has(good.typeId);
@@ -83,17 +90,16 @@ export function goodsGroups(content: ContentSet): GoodsGroups {
     if (group === 'other') return good.equip?.category === 'misc' && !good.equip.wears;
     return true;
   };
+  const betterIcon = (good: GoodType, best: GoodType, group: GoodsGroup): boolean => {
+    if (group === 'arms' && reachOf(good) !== reachOf(best)) return reachOf(good) < reachOf(best);
+    if (uses(good) !== uses(best)) return uses(good) > uses(best);
+    return good.typeId < best.typeId;
+  };
   const iconOf = (group: GoodsGroup): string | undefined => {
     let best: GoodType | undefined;
     for (const good of content.goods) {
       if (!standsFor(good, group)) continue;
-      if (
-        best === undefined ||
-        uses(good) > uses(best) ||
-        (uses(good) === uses(best) && good.typeId < best.typeId)
-      ) {
-        best = good;
-      }
+      if (best === undefined || betterIcon(good, best, group)) best = good;
     }
     return best?.id;
   };

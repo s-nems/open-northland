@@ -1,4 +1,4 @@
-import { GoodType } from '@open-northland/data';
+import { GoodType, WeaponType } from '@open-northland/data';
 import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
 import { goodsGroups } from '../../../../../src/hud/statistics/tabs/economy/groups.js';
@@ -12,11 +12,15 @@ const WHEAT = 4;
 const FLOUR = 5;
 const FOOD = 6;
 const BREAD = 7;
-const SWORD = 8;
-const AMULET = 9;
-const COIN = 10;
-const TOOL = 11;
-const POT = 12;
+const BOW = 8;
+const SWORD = 9;
+const AMULET = 10;
+const COIN = 11;
+const TOOL = 12;
+const POT = 13;
+const BOW_REACH = 15;
+const SWORD_REACH = 1;
+const ARROWS = 1;
 
 const input = (goodType: number) => ({ goodType, amount: 1 });
 const onMap = { producedOnMap: true, producedInHouse: false, inputGood: true };
@@ -28,6 +32,7 @@ const goods = [
   GoodType.parse({ typeId: FLOUR, id: 'flour', productionInputs: [input(WHEAT)] }),
   GoodType.parse({ typeId: FOOD, id: 'food_simple' }),
   GoodType.parse({ typeId: BREAD, id: 'bread', productionInputs: [input(FLOUR)] }),
+  GoodType.parse({ typeId: BOW, id: 'bow', equip: { category: 'weapon' } }),
   GoodType.parse({
     typeId: SWORD,
     id: 'sword',
@@ -70,6 +75,10 @@ if (first === undefined || second === undefined || third === undefined) {
 const content = {
   ...sandbox,
   goods,
+  weapons: [
+    WeaponType.parse({ typeId: 1, id: 'bow', goodType: BOW, munitionType: ARROWS, maxRange: BOW_REACH }),
+    WeaponType.parse({ typeId: 2, id: 'sword', goodType: SWORD, maxRange: SWORD_REACH }),
+  ],
   buildings: [
     { ...first, construction: [input(WOOD), input(STONE), input(IRON)] },
     { ...second, construction: [input(WOOD), input(STONE)] },
@@ -86,13 +95,13 @@ describe('goods groups', () => {
     expect(by('food')).toEqual([WHEAT, FLOUR, FOOD, BREAD]);
     expect(by('building')).toEqual([WOOD, STONE]);
     expect(by('resources')).toEqual([IRON]);
-    expect(by('arms')).toEqual([SWORD]);
+    expect(by('arms')).toEqual([BOW, SWORD]);
     expect(by('other')).toEqual([AMULET, COIN, TOOL, POT]);
     expect(groups.edible(BREAD)).toBe(true);
     expect(groups.edible(FLOUR)).toBe(false);
   });
 
-  it('stands an eaten good, a weapon and the most used building good for their groups', () => {
+  it('stands an eaten good, the shortest-reach weapon and the most used building good for their groups', () => {
     expect(groups.icons).toEqual({
       food: 'food_simple',
       building: 'wood',
