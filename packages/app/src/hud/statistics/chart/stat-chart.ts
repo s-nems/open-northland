@@ -15,6 +15,7 @@ import { formatSimMinutes } from '../../summary/model.js';
 import {
   type Bucket,
   bucketDeltas,
+  bucketAt,
   bucketMinutes,
   CHART_SERIES_LIMIT,
   type ChartKind,
@@ -631,10 +632,13 @@ export function createStatChart(spec: StatChartSpec): StatChart {
     if (box.width <= 0) return;
     const x = ((clientX - box.left) / box.width) * spec.width;
     const tick = tickOfX(x);
-    hovered = nearestSample(
-      stops().map((stop) => stop.tick),
-      tick,
-    );
+    hovered =
+      spec.kind === 'bars'
+        ? bucketAt(buckets[0] ?? [], tick)
+        : nearestSample(
+            stops().map((stop) => stop.tick),
+            tick,
+          );
     showReadout();
   };
   plotBox.addEventListener('pointermove', (event) => hoverAt(event.clientX));

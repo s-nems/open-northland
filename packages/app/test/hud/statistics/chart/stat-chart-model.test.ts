@@ -1,6 +1,7 @@
 import { TICKS_PER_MINUTE } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
+  bucketAt,
   bucketDeltas,
   bucketMinutes,
   chartWindow,
@@ -137,6 +138,16 @@ describe('stat chart model', () => {
       [1, 2, 3],
       [11, null, 13],
     ]);
+  });
+
+  it('reads out the bar the cursor is on, either half of it, and the end bars outside them', () => {
+    const bars = [
+      { fromTick: 0, toTick: 60, value: 1 },
+      { fromTick: 60, toTick: 120, value: 2 },
+    ];
+    expect([10, 59, 60, 70, 119].map((tick) => bucketAt(bars, tick))).toEqual([0, 0, 1, 1, 1]);
+    expect(bucketAt(bars, 500)).toBe(1);
+    expect(bucketAt([], 10)).toBe(-1);
   });
 
   it('snaps the readout to the nearest sample', () => {

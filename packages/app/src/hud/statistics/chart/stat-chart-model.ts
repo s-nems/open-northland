@@ -210,6 +210,12 @@ export function bucketDeltas(
   return buckets;
 }
 
+/** The bar whose span holds `tick`, or the nearest one for a tick outside every bar; -1 without bars. */
+export function bucketAt(buckets: readonly Bucket[], tick: number): number {
+  const at = buckets.findIndex((bar) => tick < bar.toTick);
+  return at < 0 ? buckets.length - 1 : at;
+}
+
 export interface ChartPoint {
   readonly x: number;
   readonly y: number;
