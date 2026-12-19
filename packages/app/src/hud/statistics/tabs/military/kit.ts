@@ -3,6 +3,7 @@ import type { components } from '@open-northland/sim';
 import { element, setTip, write } from '@open-northland/ui/parts/dom';
 import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';
 import type { StatisticsNaming } from '../../tab.js';
+import type { KitLine, KitRow } from './kit-groups.js';
 
 /** The weapon and armor good a fighter holds, either absent. */
 export interface Kit {
@@ -56,4 +57,19 @@ export function writeKitCell(naming: StatisticsNaming, cell: HTMLElement, kit: K
   icons.hidden = goods.length === 0;
   write(words, name);
   setTip(words, name);
+}
+
+/** A folded table line's words: the armour alone under its group ("No armour" for none), a group of one
+ *  as its whole kit, a group of more as its weapon with the kind before it for anyone but a soldier. */
+export function kitLineName<R extends KitRow>(naming: StatisticsNaming, line: KitLine<R>): string {
+  const copy = messages().hud.statisticsMilitary;
+  if (line.line === 'member') {
+    const armor = line.row.armorGood;
+    return armor === undefined ? copy.noArmor : goodName(naming, armor);
+  }
+  const [only] = line.group.members;
+  if (!line.opens && only !== undefined) return kitName(naming, only.kind, only);
+  const weapon = line.group.weaponGood;
+  const words = weapon === undefined ? copy.noWeapon : goodName(naming, weapon);
+  return line.group.kind === 'soldier' ? words : [copy.kinds[line.group.kind], words].join(' · ');
 }

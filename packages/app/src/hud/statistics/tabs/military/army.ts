@@ -16,6 +16,8 @@ export interface ArmyRow extends Kit {
   readonly alive: readonly number[];
   /** Fighters of the kind and kit struck dead over the whole game. */
   readonly lost: number;
+  /** The alive fighters' fight experience summed, each a whole percent of its full. */
+  readonly fightSum: number;
 }
 
 /** The person's place in the army, or null for anyone who does not fight. */
@@ -37,12 +39,15 @@ function kitOf(person: SeatPerson): Kit {
  * people, the lost off the combat ledger, which keys both by the weapon and armor held at the moment.
  */
 export function armyRows(people: readonly SeatPerson[], losses: PlayerCombatSummary['losses']): ArmyRow[] {
-  const rows = new Map<string, { kind: ArmyKind; kit: number; alive: number[]; lost: number }>();
+  const rows = new Map<
+    string,
+    { kind: ArmyKind; kit: number; alive: number[]; lost: number; fightSum: number }
+  >();
   const rowOf = (kind: ArmyKind, kit: number) => {
     const key = `${kind}:${kit}`;
     let row = rows.get(key);
     if (row === undefined) {
-      row = { kind, kit, alive: [], lost: 0 };
+      row = { kind, kit, alive: [], lost: 0, fightSum: 0 };
       rows.set(key, row);
     }
     return row;
@@ -51,7 +56,9 @@ export function armyRows(people: readonly SeatPerson[], losses: PlayerCombatSumm
     const kind = armyKindOf(person);
     if (kind === null) continue;
     const kit = kitOf(person);
-    rowOf(kind, components.soldierKitKey(kit.weaponGood, kit.armorGood)).alive.push(person.id);
+    const row = rowOf(kind, components.soldierKitKey(kit.weaponGood, kit.armorGood));
+    row.alive.push(person.id);
+    row.fightSum += person.fightPct ?? 0;
   }
   for (const kind of ARMY_KINDS) {
     for (const [kit, count] of losses[kind]) if (count > 0) rowOf(kind, kit).lost += count;
@@ -64,6 +71,7 @@ export function armyRows(people: readonly SeatPerson[], losses: PlayerCombatSumm
       ...components.soldierKitOf(row.kit),
       alive: [...row.alive].sort((a, b) => a - b),
       lost: row.lost,
+      fightSum: row.fightSum,
     }));
 }
 

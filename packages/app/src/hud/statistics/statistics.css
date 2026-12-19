@@ -417,3 +417,23 @@
 .on-hud .on-stats-go[hidden] {
   display: none;
 }
+
+/* A weapon's group of kit rows (kit-groups.ts): bold while it opens onto armours, its button turned
+   while open; an armour set in under it, muted when nobody wears it now. */
+.on-hud .on-stats-kit-group,
+.on-hud .on-stats-kit-group--open {
+  font-weight: 700;
+}
+.on-hud .on-stats-kit-group--open .on-stats-go {
+  transform: rotate(180deg);
+}
+.on-hud .on-stats-kit-member,
+.on-hud .on-stats-kit-member--none {
+  background: color-mix(in srgb, var(--parchment) 35%, transparent);
+}
+.on-hud :is(.on-stats-kit-member, .on-stats-kit-member--none) > .on-grid__td:first-child {
+  padding-left: 14px;
+}
+.on-hud .on-stats-kit-member--none {
+  color: var(--ink-muted);
+}

@@ -21,11 +21,21 @@ const locale = currentLocale();
 const content = sandboxContent();
 const MINUTE = TICKS_PER_MINUTE;
 const SWORD = 40;
+const MAIL = 41;
 const SWORD_KIT = components.soldierKitKey(SWORD, undefined);
 const BARE = components.soldierKitKey(undefined, undefined);
 
-const swordsman = (id: number): SeatPerson =>
-  seatPerson(id, { kind: 'soldier', held: [{ goodType: SWORD, slot: 'weapon' }] });
+const swordsman = (id: number, fightPct = 0): SeatPerson =>
+  seatPerson(id, { kind: 'soldier', held: [{ goodType: SWORD, slot: 'weapon' }], fightPct });
+const mailedSwordsman = (id: number, fightPct: number): SeatPerson =>
+  seatPerson(id, {
+    kind: 'soldier',
+    held: [
+      { goodType: SWORD, slot: 'weapon' },
+      { goodType: MAIL, slot: 'armor' },
+    ],
+    fightPct,
+  });
 
 /** A war against `opponents` seats, each of whom lost one sworded soldier to the seat. */
 function warStats(opponents: number): SeatStatistics {
@@ -82,23 +92,32 @@ afterEach(() => {
 });
 
 describe('military tab', () => {
-  it('lists the army by kit and selects a row as the residents window does', () => {
-    const military = mount([swordsman(1), swordsman(2)], warStats(2));
+  it('lists the army by weapon with its mean experience, opens it onto armours and selects a row', () => {
+    const military = mount([swordsman(1, 20), mailedSwordsman(2, 40)], warStats(2));
     // The soldiers now stand in the window's head, not again here.
     const summary = military.element.querySelector('.on-stats-figures')?.textContent ?? '';
     expect(summary).not.toContain('Soldiers');
     expect(summary).toContain('Trained3');
     expect(summary).toContain('Lost1');
     const army = military.element.querySelector('.on-grid');
-    const rows = [...(army?.querySelectorAll<HTMLElement>('.on-grid__row') ?? [])];
-    // Kit, alive now, lost: the sworded two first, the unarmed one who fell muted under them.
-    expect(rows.map((row) => row.textContent)).toEqual([`good ${SWORD}20`, 'No weapon or armour01']);
-    expect(rows[1]?.classList.contains('on-grid__row--inactive')).toBe(true);
-    rows[0]?.dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }));
-    rows[0]?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const rows = (): HTMLElement[] => [...(army?.querySelectorAll<HTMLElement>('.on-grid__row') ?? [])];
+    // Kit, alive now, lost, experience: the sworded two first, the unarmed one who fell muted under them.
+    expect(rows().map((row) => row.textContent)).toEqual([`good ${SWORD}2030%`, 'No weapon or armour01–']);
+    expect(rows()[1]?.classList.contains('on-grid__row--inactive')).toBe(true);
+    rows()[0]?.dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }));
+    rows()[0]
+      ?.querySelector('.on-stats-go')
+      ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(rows().map((row) => row.textContent)).toEqual([
+      `good ${SWORD}2030%`,
+      'No armour1020%',
+      `good ${MAIL}1040%`,
+      'No weapon or armour01–',
+    ]);
+    rows()[2]?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(selections).toEqual([
       [[1, 2], false],
-      [[1, 2], true],
+      [[2], true],
     ]);
   });
 

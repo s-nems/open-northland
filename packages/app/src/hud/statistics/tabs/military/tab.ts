@@ -3,6 +3,7 @@ import { element, setHidden, setTip, write } from '@open-northland/ui/parts/dom'
 import { gestureOf } from '../../../dom/residents-window.js';
 import type { StatChartData } from '../../chart/stat-chart.js';
 import { createChartSection } from '../../chart-section.js';
+import { ROUND_CELL_CLASS } from '../../round-cell.js';
 import { createScrollColumn } from '../../scroll-column.js';
 import type { SeatPerson } from '../../seat-people.js';
 import { sectionHead } from '../../section-head.js';
@@ -13,10 +14,10 @@ import {
   type StatisticsUpdate,
 } from '../../tab.js';
 import { type ArmySummary, armyRows, armySummary, noArmy } from './army.js';
-import { type ArmyLine, createArmyTable } from './army-table.js';
+import { type ArmyLine, armyLines, createArmyTable } from './army-table.js';
 import { ALL_OPPONENTS, hadFights, killRows, type OpponentFilter, opponentsOf, razedTypes } from './kills.js';
-import { createKillsTable, type KillLine } from './kills-table.js';
-import { kitName } from './kit.js';
+import { createKillsTable, killLines } from './kills-table.js';
+import { kitGroups, kitLines } from './kit-groups.js';
 import { createOpponentPicker } from './opponent-filter.js';
 import './military.css';
 
@@ -45,8 +46,8 @@ export function fightsChartData(update: StatisticsUpdate, peaceEnd: number | nul
   };
 }
 
-/** The military section: the summary of the seat's war, its army by kit, the fights over time and the
- *  enemies it killed. */
+/** The military section: the summary of the seat's war, the fights over time, its army by weapon and
+ *  armour with their fight experience, and the enemies it killed. */
 export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => {
   const copy = messages().hud.statisticsMilitary;
   const root = element('div', 'on-stats-tab on-stats-mil');
@@ -68,15 +69,30 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
   const column = createScrollColumn('on-stats-mil__body');
   const body = column.element;
 
+  /** The weapon groups the player opened in either table, by key. */
+  const open = new Set<string>();
+  const toggle = (key: string): void => {
+    deps.cue('confirm');
+    if (!open.delete(key)) open.add(key);
+    drawArmy();
+    drawKills();
+  };
+
   const army = sectionHead(copy.army);
   const noArmyNote = element('p', 'on-stats-empty');
   write(noArmyNote, copy.noArmy);
   const armyTable = createArmyTable({
     naming: deps.naming,
-    onActivate: (line: ArmyLine, event) => {
-      if (line.row.alive.length === 0) return;
+    onActivate: ({ line, own }: ArmyLine, event) => {
+      const onButton =
+        event.target instanceof Element && event.target.closest(`.${ROUND_CELL_CLASS}`) !== null;
+      if (line.line === 'group' && line.opens && onButton) {
+        toggle(line.key);
+        return;
+      }
+      if (own.alive.length === 0) return;
       deps.cue('confirm');
-      deps.select(line.row.alive, !(event instanceof MouseEvent) || gestureOf(event) === 'show');
+      deps.select(own.alive, !(event instanceof MouseEvent) || gestureOf(event) === 'show');
     },
   });
 
@@ -97,7 +113,9 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
     killsTable.thaw();
     drawKills();
   });
-  const killsTable = createKillsTable(deps.naming);
+  const killsTable = createKillsTable(deps.naming, ({ line }) => {
+    if (line.line === 'group' && line.opens) toggle(line.key);
+  });
   killsTable.element.classList.add('on-stats-mil__kills');
   const razed = element('p', 'on-stats-mil__razed');
 
@@ -119,8 +137,7 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
     setHidden(noArmyNote, !none);
     setHidden(army.node, none);
     setHidden(armyTable.element, none || rows.length === 0);
-    const lines: ArmyLine[] = rows.map((row) => ({ row, name: kitName(deps.naming, row.kind, row) }));
-    armyTable.update(lines);
+    armyTable.update(armyLines(deps.naming, kitLines(kitGroups(rows), open)));
   };
 
   const drawKills = (): void => {
@@ -138,8 +155,7 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
     setHidden(opponents.element, all.length === 0);
     opponents.update(all, filter);
     setHidden(killsTable.element, rows.length === 0);
-    const lines: KillLine[] = rows.map((row) => ({ row, name: kitName(deps.naming, row.kind, row) }));
-    killsTable.update(lines);
+    killsTable.update(killLines(deps.naming, kitLines(kitGroups(rows), open)));
     const types = razedTypes(combat, filter);
     setHidden(razed, types.length === 0);
     write(

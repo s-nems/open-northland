@@ -11,7 +11,7 @@
 .on-hud .on-stats-opponents__select[hidden] {
   display: none;
 }
-/* The enemies killed lead nowhere: their rows take no pointer. */
-.on-hud .on-stats-mil__kills .on-grid__row {
+/* The enemies killed lead nowhere: only a group that opens takes the pointer. */
+.on-hud .on-stats-mil__kills .on-grid__row:not(.on-stats-kit-group, .on-stats-kit-group--open) {
   cursor: default;
 }
