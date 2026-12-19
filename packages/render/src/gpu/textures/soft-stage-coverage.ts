@@ -15,13 +15,15 @@ const ALPHA = 3;
 const THRESHOLD_LEVELS = 256;
 /** A kernel tap's weight in the 2D sums: the product of its two axis taps. */
 const KERNEL_DIVISOR = SHADOW_BLUR_KERNEL_SUM * SHADOW_BLUR_KERNEL_SUM;
+const KERNEL_TAPS = SHADOW_BLUR_KERNEL.length;
 
 /**
  * A construction-stage shadow's coverage softened as `softenShadowAlpha` softens a silhouette, at one
  * threshold at a time. The blur is linear, so moving to another threshold stamps the kernel of each
  * texel that appears in between, or takes it off for each that vanishes: a step costs its changed
- * texels, not a blur of the frame. Integer sums keep it equal to softening the hard bake, rounding
- * included.
+ * texels, not a blur of the frame. A step that would change more than a blur costs re-blurs instead,
+ * as when sites far apart in progress share the frame. Integer sums keep it equal to softening the
+ * hard bake, rounding included.
  */
 export class SoftStageCoverage {
   /** The padded size of the softened frame. */
@@ -67,12 +69,60 @@ export class SoftStageCoverage {
     return this.sums.byteLength + this.order.byteLength + this.starts.byteLength;
   }
 
+  /** The kernel taps {@link write} spends to reach `threshold`, the copy out included. */
+  costTo(threshold: number): number {
+    return Math.min(this.walkTaps(threshold), this.blurTaps(threshold)) + this.sums.length;
+  }
+
   /** Writes the softened coverage of the texels whose byte is `<= threshold` into the alpha of `rgba`,
    *  a padded frame of RGBA texels whose colour stays black. */
   write(threshold: number, rgba: Uint8ClampedArray): void {
+    if (this.walkTaps(threshold) > this.blurTaps(threshold)) this.blur(threshold);
     while (this.stamped < threshold) this.stampLevel(++this.stamped, 1);
     while (this.stamped > threshold) this.stampLevel(this.stamped--, -1);
     for (let i = 0; i < this.sums.length; i++) rgba[i * RGBA + ALPHA] = (this.sums[i] ?? 0) / KERNEL_DIVISOR;
+  }
+
+  /** The covered texels whose byte is `<= level`. */
+  private countUpTo(level: number): number {
+    return level < 0 ? 0 : (this.starts[Math.min(level, THRESHOLD_LEVELS - 1) + 1] ?? 0);
+  }
+
+  private walkTaps(threshold: number): number {
+    return Math.abs(this.countUpTo(threshold) - this.countUpTo(this.stamped)) * KERNEL_TAPS * KERNEL_TAPS;
+  }
+
+  /** A row pass over the stamped texels, then a column pass over the padded frame. */
+  private blurTaps(threshold: number): number {
+    return (this.countUpTo(threshold) + this.sums.length) * KERNEL_TAPS;
+  }
+
+  /** The sums of the texels whose byte is `<= threshold`, by the blur's two passes. */
+  private blur(threshold: number): void {
+    const rows = new Uint8Array(this.sums.length);
+    const end = this.countUpTo(threshold);
+    for (let o = 0; o < end; o++) {
+      const texel = this.order[o] ?? 0;
+      const x = (texel % this.frameWidth) + SHADOW_BLUR_PADDING;
+      const y = Math.floor(texel / this.frameWidth) + SHADOW_BLUR_PADDING;
+      const at = y * this.width + x;
+      for (let dx = -SHADOW_BLUR_RADIUS; dx <= SHADOW_BLUR_RADIUS; dx++) {
+        rows[at + dx] = (rows[at + dx] ?? 0) + (SHADOW_BLUR_KERNEL[dx + SHADOW_BLUR_RADIUS] ?? 0);
+      }
+    }
+    this.sums.fill(0);
+    for (let y = 0; y < this.height; y++) {
+      const row = y * this.width;
+      for (let dy = -SHADOW_BLUR_RADIUS; dy <= SHADOW_BLUR_RADIUS; dy++) {
+        if (y + dy < 0 || y + dy >= this.height) continue;
+        const weight = SHADOW_ALPHA * (SHADOW_BLUR_KERNEL[dy + SHADOW_BLUR_RADIUS] ?? 0);
+        const from = (y + dy) * this.width;
+        for (let x = 0; x < this.width; x++) {
+          this.sums[row + x] = (this.sums[row + x] ?? 0) + weight * (rows[from + x] ?? 0);
+        }
+      }
+    }
+    this.stamped = threshold;
   }
 
   private stampLevel(level: number, sign: 1 | -1): void {

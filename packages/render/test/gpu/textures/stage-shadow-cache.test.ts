@@ -75,6 +75,29 @@ describe('construction-stage shadows', () => {
     cache.clear();
   });
 
+  it('soften within a frame budget, drawn hard until a later frame softens them', () => {
+    captureBakes();
+    // Two wholly covered frames, either of which softens within one frame's budget but not both.
+    const SIDE = 400;
+    const wide = new RecolouredPageSource(
+      sparseIndexedSheet(new Uint8Array(SIDE * 2 * SIDE * 2).fill(COVERED), SIDE * 2, SIDE),
+    );
+    const left: AtlasFrame = { x: 0, y: 0, width: SIDE, height: SIDE, offsetX: 0, offsetY: 0 };
+    const right: AtlasFrame = { ...left, x: SIDE };
+    const cache = new StageShadowCache();
+    cache.beginFrame(true);
+    const first = cache.get(wide, left, 255, true, 1);
+    const standIn = cache.get(wide, right, 255, true, 1);
+    expect(first?.trim?.x).toBe(-SHADOW_BLUR_PADDING);
+    expect([cache.deferrals, cache.deferredBakes]).toEqual([1, true]);
+    expect(standIn).not.toBeNull();
+    expect(cache.get(wide, right, 255, false, 1)).toBe(standIn);
+    cache.beginFrame(true);
+    expect(cache.get(wide, right, 255, true, 2)?.trim?.x).toBe(-SHADOW_BLUR_PADDING);
+    expect(cache.deferredBakes).toBe(false);
+    cache.clear();
+  });
+
   it('draw nothing from a page without palette indices to read thresholds from', () => {
     captureBakes();
     expect(

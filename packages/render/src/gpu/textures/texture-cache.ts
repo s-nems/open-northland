@@ -121,7 +121,7 @@ export class TextureCache {
   /** Bake requests a spent budget has turned away so far. A bind that saw it grow drew a stand-in (a
    *  hard silhouette, a plain foot) and should ask again next frame. */
   get deferrals(): number {
-    return this.softShadows.deferrals + this.groundedFeet.deferrals;
+    return this.softShadows.deferrals + this.groundedFeet.deferrals + this.stageShadows.deferrals;
   }
 
   /** Opens a frame. The first frame bakes everything it shows, so a map opens with its soft shadows and
@@ -129,11 +129,13 @@ export class TextureCache {
    *  the revision, so the layers still holding hard silhouettes or plain feet rebind and the backlog
    *  drains a frame at a time. */
   beginFrame(): void {
-    if (this.softShadows.deferredBakes || this.groundedFeet.deferredBakes) this.retry++;
+    if (this.softShadows.deferredBakes || this.groundedFeet.deferredBakes || this.stageShadows.deferredBakes)
+      this.retry++;
     const budgeted = this.framesBegun > 0;
     this.framesBegun++;
     this.softShadows.beginFrame(budgeted);
     this.groundedFeet.beginFrame(budgeted);
+    this.stageShadows.beginFrame(budgeted);
   }
 
   /** Set before the first view of a recoloured frame is minted: every such view names this LUT. */

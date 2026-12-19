@@ -5,7 +5,7 @@ import { markMagnifiedTexture, markShadowTexture } from '../pixel-art/registry.j
 import { readable2dContext } from './drawable-resource.js';
 import { RecolouredPageSource } from './recoloured-pages.js';
 import { evictOldBakes, quantisedThreshold, type RevealBake } from './reveal-bakes.js';
-import { SHADOW_BLUR_PADDING } from './soft-shadow-cache.js';
+import { MAX_PIXELS_PER_FRAME, SHADOW_BLUR_KERNEL, SHADOW_BLUR_PADDING } from './soft-shadow-cache.js';
 import { SoftStageCoverage } from './soft-stage-coverage.js';
 
 /** Bytes per texel of an indexed page box, and where its coverage sits. */
@@ -18,6 +18,9 @@ const SOFT_KEY = 1 << 9;
 /** Softened coverages kept between steps, least recently used out first: a few large sites rising at
  *  once. A dropped one is rebuilt at the cost of one blur. */
 const SOFT_COVERAGE_BUDGET_BYTES = 4 * 1024 * 1024;
+/** Kernel taps one budgeted frame may soften: as many as the soft silhouettes' own ceiling, a row and a
+ *  column pass over its pixels. */
+const SOFT_TAPS_PER_FRAME = MAX_PIXELS_PER_FRAME * SHADOW_BLUR_KERNEL.length * 2;
 
 /**
  * Construction-stage shadows at a build-progress threshold. A stage's shadow bob is an 8-bit frame of
@@ -31,6 +34,23 @@ export class StageShadowCache {
   private readonly bakes = new Map<AtlasFrame, Map<number, RevealBake>>();
   private readonly coverages = new Map<AtlasFrame, SoftStageCoverage>();
   private coverageBytes = 0;
+  /** The per-frame ceiling binds only a frame its owner opens as budgeted, as the soft silhouettes'. */
+  private budgeted = false;
+  private frameTaps = 0;
+  private deferred = false;
+  /** Soft bakes a spent budget turned away, ever, each drawn hard meanwhile. */
+  deferrals = 0;
+
+  /** Whether the frame just drawn turned a soft bake away. */
+  get deferredBakes(): boolean {
+    return this.deferred;
+  }
+
+  beginFrame(budgeted: boolean): void {
+    this.budgeted = budgeted;
+    this.frameTaps = 0;
+    this.deferred = false;
+  }
 
   /** Null where the page holds no palette indices to read the thresholds from, or nothing can bake. */
   get(
@@ -40,7 +60,7 @@ export class StageShadowCache {
     soft: boolean,
     frameStamp: number,
   ): Texture | null {
-    if (!(page instanceof RecolouredPageSource)) return null;
+    if (!(page instanceof RecolouredPageSource) || frame.width <= 0 || frame.height <= 0) return null;
     const q = quantisedThreshold(threshold);
     const key = soft ? q + SOFT_KEY : q;
     let byThreshold = this.bakes.get(frame);
@@ -51,9 +71,23 @@ export class StageShadowCache {
     const cached = byThreshold.get(key);
     if (cached !== undefined) {
       cached.stamp = frameStamp;
+      if (!soft) cached.texture.source.scaleMode = page.scaleMode;
       return cached.texture;
     }
-    const texture = soft ? this.bakeSoft(page, frame, q) : bakeHard(page, frame, q);
+    let texture: Texture | null;
+    if (soft) {
+      const coverage = this.coverageOf(page, frame);
+      const taps = coverage.costTo(q);
+      if (this.budgeted && this.frameTaps > 0 && this.frameTaps + taps > SOFT_TAPS_PER_FRAME) {
+        this.deferred = true;
+        this.deferrals++;
+        return this.get(page, frame, threshold, false, frameStamp);
+      }
+      this.frameTaps += taps;
+      texture = bakeSoft(coverage, frame, q);
+    } else {
+      texture = bakeHard(page, frame, q);
+    }
     if (texture === null) return null;
     byThreshold.set(key, { texture, stamp: frameStamp });
     evictOldBakes(byThreshold, frameStamp);
@@ -67,26 +101,6 @@ export class StageShadowCache {
     this.bakes.clear();
     this.coverages.clear();
     this.coverageBytes = 0;
-  }
-
-  /** The frame softened at `threshold`, grown by the blur's padding and placed by a negative trim as the
-   *  soft silhouettes are. */
-  private bakeSoft(page: RecolouredPageSource, frame: AtlasFrame, threshold: number): Texture | null {
-    if (frame.width <= 0 || frame.height <= 0) return null;
-    const coverage = this.coverageOf(page, frame);
-    const ctx = readable2dContext(coverage.width, coverage.height);
-    if (ctx === null) return null;
-    const image = ctx.createImageData(coverage.width, coverage.height);
-    coverage.write(threshold, image.data);
-    ctx.putImageData(image, 0, 0);
-    const texture = new Texture({
-      source: new CanvasSource({ resource: ctx.canvas }),
-      frame: new Rectangle(0, 0, coverage.width, coverage.height),
-      orig: new Rectangle(0, 0, frame.width, frame.height),
-      trim: new Rectangle(-SHADOW_BLUR_PADDING, -SHADOW_BLUR_PADDING, coverage.width, coverage.height),
-    });
-    markShadowTexture(texture);
-    return texture;
   }
 
   private coverageOf(page: RecolouredPageSource, frame: AtlasFrame): SoftStageCoverage {
@@ -112,9 +126,26 @@ export class StageShadowCache {
   }
 }
 
+/** The frame softened at `threshold`, grown by the blur's padding and placed by a negative trim as the
+ *  soft silhouettes are. */
+function bakeSoft(coverage: SoftStageCoverage, frame: AtlasFrame, threshold: number): Texture | null {
+  const ctx = readable2dContext(coverage.width, coverage.height);
+  if (ctx === null) return null;
+  const image = ctx.createImageData(coverage.width, coverage.height);
+  coverage.write(threshold, image.data);
+  ctx.putImageData(image, 0, 0);
+  const texture = new Texture({
+    source: new CanvasSource({ resource: ctx.canvas }),
+    frame: new Rectangle(0, 0, coverage.width, coverage.height),
+    orig: new Rectangle(0, 0, frame.width, frame.height),
+    trim: new Rectangle(-SHADOW_BLUR_PADDING, -SHADOW_BLUR_PADDING, coverage.width, coverage.height),
+  });
+  markShadowTexture(texture);
+  return texture;
+}
+
 /** The frame's texels whose byte is `<= threshold` as shadow, on a canvas of its own. */
 function bakeHard(page: RecolouredPageSource, frame: AtlasFrame, threshold: number): Texture | null {
-  if (frame.width <= 0 || frame.height <= 0) return null;
   const ctx = readable2dContext(frame.width, frame.height);
   if (ctx === null) return null;
   const texels = page.readBox(frame.x, frame.y, frame.width, frame.height);

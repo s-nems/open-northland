@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { SHADOW_BLUR_PADDING, softenShadowAlpha } from '../../../src/gpu/textures/soft-shadow-cache.js';
 import { SoftStageCoverage } from '../../../src/gpu/textures/soft-stage-coverage.js';
 
-const WIDTH = 9;
-const HEIGHT = 6;
+// Large enough that a jump across most bytes re-blurs while a step of one byte stamps.
+const WIDTH = 40;
+const HEIGHT = 30;
 const RGBA = 4;
 const ALPHA = 3;
 const COVERED = 255;
@@ -35,7 +36,7 @@ function softenedHard(box: Uint8Array, threshold: number): number[] {
 }
 
 describe('a softened stage coverage', () => {
-  it('equals softening the hard bake at each threshold it steps to, down as well as up', () => {
+  it('equals softening the hard bake at each threshold it steps or jumps to, down as well as up', () => {
     const box = texels();
     const coverage = new SoftStageCoverage(box, WIDTH, HEIGHT);
     for (const threshold of [0, 60, 61, 200, 255, 120, 0]) {

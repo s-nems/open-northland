@@ -31,7 +31,7 @@ interface ShadowPage {
 /** Pixels one budgeted frame may bake. A bake is synchronous, so without a ceiling, switching the
  *  enhancement on over a settled town softens every visible caster inside that one frame. One frame of
  *  the largest allowed silhouette still fits, so a backlog always drains. */
-const MAX_PIXELS_PER_FRAME = MAX_FRAME_PIXELS;
+export const MAX_PIXELS_PER_FRAME = MAX_FRAME_PIXELS;
 
 /** Artistic approximation: a one-source-pixel Gaussian softens the existing black silhouette.
  * Padding isolates its edge from atlas neighbours; alpha is never amplified. */
