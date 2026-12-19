@@ -5,6 +5,7 @@ import {
   PickupClaim,
   recordBuildingOutput,
   recordGoods,
+  recordGoodsShared,
   Stockpile,
   setStockAmount,
 } from '../../../../../components/index.js';
@@ -53,6 +54,7 @@ export function pickupFromStore(
   const moved = cappedByStorageMinimum(world, ctx, from, goodType, Math.min(amount, have));
   if (moved <= 0) return;
   setAccessibleStockAmount(world, from, goodType, have - moved);
+  recordGoodsShared(world, ownerOf(world, from), ownerOf(world, settler), goodType, moved);
   addCarry(world, settler, carried, moved);
   reapEmptyLoosePile(world, from);
 }
@@ -73,6 +75,7 @@ export function pileupIntoStore(world: World, ctx: SystemContext, settler: Entit
   if (load === undefined || load.amount <= 0) return 0;
   const qualityMoved = depositHomeQuality(world, ctx, store, load.goodType, load.amount);
   if (qualityMoved > 0) {
+    recordGoodsShared(world, ownerOf(world, settler), ownerOf(world, store), load.goodType, qualityMoved);
     shrinkCarry(world, settler, load, qualityMoved);
     return qualityMoved;
   }
@@ -101,6 +104,7 @@ export function pileupIntoStore(world: World, ctx: SystemContext, settler: Entit
   const made = banked - have - moved;
   recordGoods(world, ownerOf(world, store), 'goodsProduced', slot.goodType, made);
   recordBuildingOutput(world, store, ctx.tick, slot.goodType, made);
+  recordGoodsShared(world, ownerOf(world, settler), ownerOf(world, store), slot.goodType, moved);
   shrinkCarry(world, settler, load, moved);
   return moved;
 }

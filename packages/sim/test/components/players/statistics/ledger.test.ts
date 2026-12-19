@@ -25,6 +25,7 @@ import {
 } from '../../../systems/economy/production/utility-content.js';
 
 const PLAYER = 3;
+const ALLY = 4;
 const MAP_WIDTH = 16;
 const STOCKED_WATER = 4;
 const CARRIED_WATER = 2;
@@ -32,8 +33,8 @@ const CARRIED_WATER = 2;
 const SHOES = 8;
 const BOOTS_SLOT = 0;
 
-function owned(sim: Simulation, e: Entity): Entity {
-  sim.world.add(e, Owner, { player: PLAYER });
+function owned(sim: Simulation, e: Entity, player = PLAYER): Entity {
+  sim.world.add(e, Owner, { player });
   return e;
 }
 
@@ -49,6 +50,33 @@ describe('player ledger', () => {
     expect(takeMealUnit(sim.world, ctxOf(sim), settler, from, WATER)).toBe(true);
 
     expect(playerLedger(sim.world, PLAYER).goodsConsumed).toEqual(new Map([[WATER, MEAL_UNITS]]));
+  });
+
+  it("counts what another player's settler takes out of a store or puts into it as shared by both", () => {
+    const sim = new Simulation({ seed: 1, content: utilityContent(), map: grassMap(MAP_WIDTH, 1) });
+    const stock: [number, number][] = [
+      [WATER, STOCKED_WATER],
+      [SHOES, 1],
+    ];
+    const store = owned(sim, buildingAt(sim, WAREHOUSE, 2, 0, stock));
+    const guest = owned(sim, settlerAt(sim, 2, 0, CARRIER), ALLY);
+
+    // Two units fetched and one of them brought back, a meal, and a pair of shoes put on.
+    pickupFromStore(sim.world, ctxOf(sim), guest, store, WATER, CARRIED_WATER);
+    sim.world.mut(guest, Carrying).amount = 1;
+    pileupIntoStore(sim.world, ctxOf(sim), guest, store);
+    expect(takeMealUnit(sim.world, ctxOf(sim), guest, store, WATER)).toBe(true);
+    equipFromStore(sim.world, ctxOf(sim), guest, store, SHOES, 'boots', BOOTS_SLOT);
+
+    const taken = new Map([
+      [WATER, CARRIED_WATER + MEAL_UNITS],
+      [SHOES, 1],
+    ]);
+    const returned = new Map([[WATER, 1]]);
+    expect(playerLedger(sim.world, PLAYER).goodsSharedOut).toEqual(taken);
+    expect(playerLedger(sim.world, ALLY).goodsSharedIn).toEqual(taken);
+    expect(playerLedger(sim.world, ALLY).goodsSharedOut).toEqual(returned);
+    expect(playerLedger(sim.world, PLAYER).goodsSharedIn).toEqual(returned);
   });
 
   it('counts no gear consumed while a unit is worn or taken off unused', () => {

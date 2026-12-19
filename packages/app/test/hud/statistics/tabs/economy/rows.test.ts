@@ -58,6 +58,8 @@ function ledger(produced: ReadonlyMap<number, number>, consumed: ReadonlyMap<num
     goodsConsumed: new Map(consumed),
     goodsTradedIn: new Map(),
     goodsTradedOut: new Map(),
+    goodsSharedIn: new Map(),
+    goodsSharedOut: new Map(),
   };
 }
 

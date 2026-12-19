@@ -21,8 +21,9 @@ export interface PlayerHistoryView {
   readonly ticks: Series;
   readonly totals: Readonly<Record<HistoryTotal, Series>>;
   /** Good type -> units held, units worn in equipment slots, and units counted produced and consumed
-   *  since the game began. Stock and worn together change by produced less consumed, but for trade, a
-   *  script's gifts and goods lost: a razed store, a fallen man's gear or a heap out of reach. */
+   *  since the game began. Stock and worn together change by produced less consumed, but for trade,
+   *  another player's shared store, a script's gifts and goods lost: a razed store, a fallen man's gear
+   *  or a heap out of reach. */
   readonly stock: ReadonlyMap<number, Series>;
   readonly worn: ReadonlyMap<number, Series>;
   readonly produced: ReadonlyMap<number, Series>;
@@ -108,7 +109,7 @@ export interface GoodRates {
   readonly minutes: number;
   readonly producedPerMinute: number;
   readonly consumedPerMinute: number;
-  /** Produced less consumed. Trade and gifts are no part of it. */
+  /** Produced less consumed. Trade, shared stores and gifts are no part of it. */
   readonly balancePerMinute: number;
   /** Units held at the window's end. */
   readonly stock: number;

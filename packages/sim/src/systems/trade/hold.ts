@@ -8,6 +8,7 @@ import {
   Position,
   Rider,
   recordGoods,
+  recordGoodsShared,
   recordGoodsTraded,
   setStockAmount,
   TradeRoute,
@@ -374,6 +375,7 @@ export function loadTraderHold(
   if (stock === undefined || cappedByStorageMinimum(world, ctx, from, goodType, have) <= 0) return;
   if (!liftIntoHold(world, ctx, trader, from, edibleGoodFormOf(ctx.content, goodType))) return;
   setAccessibleStockAmount(world, from, goodType, have - 1);
+  recordGoodsShared(world, ownerOf(world, from), ownerOf(world, trader), goodType, 1);
   reapEmptyLoosePile(world, from);
 }
 
@@ -468,5 +470,6 @@ export function unloadTraderHold(
   const have = stockOf(world, store, slot.goodType);
   if (have >= slot.capacity || moveThroughHold(world, ctx, trader, goodType, -1) !== -1) return;
   setStockAmount(world, store, slot.goodType, have + 1);
+  recordGoodsShared(world, ownerOf(world, trader), ownerOf(world, store), slot.goodType, 1);
   grantTradeExperience(world, ctx, trader);
 }

@@ -38,13 +38,25 @@ export interface PlayerLedger extends PlayerTally {
   goodsTradedIn: Map<number, number>;
   /** Units this player's traders handed over to such an agreement. */
   goodsTradedOut: Map<number, number>;
+  /** Units this player's people took out of another player's store, one its owner shares with them:
+   *  fetched, loaded, eaten or put on there. */
+  goodsSharedIn: Map<number, number>;
+  /** Units leaving this player's stock that way, and units its people put into another player's store. */
+  goodsSharedOut: Map<number, number>;
 }
 
 /** A counter of {@link PlayerLedger} that one event raises by one. */
 export type LedgerCount = 'settlersBorn' | 'buildingsFinished';
 
 /** The per-good flows of {@link PlayerLedger}. */
-export const GOODS_FLOWS = ['goodsProduced', 'goodsConsumed', 'goodsTradedIn', 'goodsTradedOut'] as const;
+export const GOODS_FLOWS = [
+  'goodsProduced',
+  'goodsConsumed',
+  'goodsTradedIn',
+  'goodsTradedOut',
+  'goodsSharedIn',
+  'goodsSharedOut',
+] as const;
 
 export type GoodsFlow = (typeof GOODS_FLOWS)[number];
 
@@ -70,6 +82,8 @@ function emptyLedger(): PlayerLedger {
     goodsConsumed: new Map(),
     goodsTradedIn: new Map(),
     goodsTradedOut: new Map(),
+    goodsSharedIn: new Map(),
+    goodsSharedOut: new Map(),
   };
 }
 
@@ -105,6 +119,8 @@ export function playerLedgerCopy(world: World, player: number): PlayerLedger {
     goodsConsumed: new Map(ledger.goodsConsumed),
     goodsTradedIn: new Map(ledger.goodsTradedIn),
     goodsTradedOut: new Map(ledger.goodsTradedOut),
+    goodsSharedIn: new Map(ledger.goodsSharedIn),
+    goodsSharedOut: new Map(ledger.goodsSharedOut),
   };
 }
 
@@ -151,6 +167,23 @@ export function recordGoods(
 ): void {
   if (amount <= 0) return;
   writeLedger(world, player, (ledger) => addTo(ledger[flow], goodType, amount));
+}
+
+/**
+ * Count `amount` units of `goodType` passing from `giver`'s stock to `taker`'s, as each side's shared
+ * flow: called where a unit leaves or enters a store in another player's hands. Nothing between a
+ * player's own, or with an unowned side.
+ */
+export function recordGoodsShared(
+  world: World,
+  giver: number | undefined,
+  taker: number | undefined,
+  goodType: number,
+  amount: number,
+): void {
+  if (giver === undefined || taker === undefined || giver === taker) return;
+  recordGoods(world, giver, 'goodsSharedOut', goodType, amount);
+  recordGoods(world, taker, 'goodsSharedIn', goodType, amount);
 }
 
 /** Units one equipment slot holds. */

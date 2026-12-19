@@ -1,4 +1,11 @@
-import { BerryBush, Carrying, ownerOf, Position, recordGoods } from '../../../../../components/index.js';
+import {
+  BerryBush,
+  Carrying,
+  ownerOf,
+  Position,
+  recordGoods,
+  recordGoodsShared,
+} from '../../../../../components/index.js';
 import { eventAt } from '../../../../../core/events.js';
 import type { Entity, World } from '../../../../../ecs/world.js';
 import type { SystemContext } from '../../../../context.js';
@@ -32,6 +39,7 @@ export function takeMealUnit(
     if (cappedByStorageMinimum(world, ctx, from, goodType, Math.min(MEAL_UNITS, have)) < MEAL_UNITS)
       return false;
     setAccessibleStockAmount(world, from, goodType, have - MEAL_UNITS);
+    recordGoodsShared(world, ownerOf(world, from), ownerOf(world, settler), goodType, MEAL_UNITS);
     reapEmptyLoosePile(world, from);
   }
   recordGoods(world, ownerOf(world, settler), 'goodsConsumed', goodType, MEAL_UNITS);

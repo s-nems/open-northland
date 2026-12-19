@@ -353,6 +353,10 @@ describe('a trader between its own houses', () => {
 
     expect(stockOf(sim, lent, WOOD)).toBe(0);
     expect(stockOf(sim, near, WOOD)).toBe(5);
+    // The wood changed players with no agreement: shared, not traded.
+    expect(sim.playerLedger(NEIGHBOUR).goodsSharedOut).toEqual(new Map([[WOOD, 5]]));
+    expect(sim.playerLedger(HUMAN).goodsSharedIn).toEqual(new Map([[WOOD, 5]]));
+    expect(sim.playerLedger(HUMAN).goodsTradedIn).toEqual(new Map());
 
     // Closed again, the storehouse trades on nothing: the trader drops the stop instead of waiting at it.
     sim.enqueue(

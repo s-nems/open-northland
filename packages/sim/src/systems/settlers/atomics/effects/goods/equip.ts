@@ -5,6 +5,7 @@ import {
   ownerOf,
   PickupClaim,
   recordGearDiscarded,
+  recordGoodsShared,
   wornSlot,
   writeEquipSlot,
 } from '../../../../../components/index.js';
@@ -59,6 +60,7 @@ export function equipFromStore(
     return;
   }
   setAccessibleStockAmount(world, from, goodType, have - EQUIP_FETCH_UNITS);
+  recordGoodsShared(world, ownerOf(world, from), ownerOf(world, settler), goodType, EQUIP_FETCH_UNITS);
   reapEmptyLoosePile(world, from);
   ensureEquipment(world, settler);
   const previous = wornSlot(world, settler, group, slot);

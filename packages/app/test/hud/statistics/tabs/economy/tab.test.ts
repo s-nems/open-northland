@@ -69,6 +69,8 @@ function stats(): SeatStatistics {
     goodsConsumed: new Map([[FLOUR, 9]]),
     goodsTradedIn: new Map(),
     goodsTradedOut: new Map(),
+    goodsSharedIn: new Map(),
+    goodsSharedOut: new Map(),
   };
   return {
     seat: 0,

@@ -65,6 +65,8 @@ export function seatStatistics(parts: Partial<SeatStatistics> = {}): SeatStatist
       goodsConsumed: new Map(),
       goodsTradedIn: new Map(),
       goodsTradedOut: new Map(),
+      goodsSharedIn: new Map(),
+      goodsSharedOut: new Map(),
     },
     history: historyOf([]),
     score: [],
