@@ -396,6 +396,10 @@ function lowerField(
       // At most is what the condition asked before it had a comparison, which says nothing of its own.
       if (value !== 'atMost') params[first] = value;
       return;
+    case 'memberQuantifier':
+      // Some member is what the condition asks unless it asks for every one.
+      if (value === 'every') params[first] = true;
+      return;
     case 'minSeconds':
       // A time drawn from half its seconds is the original's draw, which says nothing of its own.
       if (value !== HALF_TIME_MIN_SECONDS) params[first] = value;

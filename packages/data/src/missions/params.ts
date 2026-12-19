@@ -33,6 +33,9 @@ export type CounterOperation = (typeof COUNTER_OPERATIONS)[number];
  *  share, or below it, so below 100 is any damage. */
 export const HEALTH_COMPARISONS = ['atMost', 'below'] as const;
 export type HealthComparison = (typeof HEALTH_COMPARISONS)[number];
+/** Which living members of a group a condition asks about: some one of them, or every one. */
+export const MEMBER_QUANTIFIERS = ['some', 'every'] as const;
+export type MemberQuantifier = (typeof MEMBER_QUANTIFIERS)[number];
 
 /** The tokens one parameter reads, sliced out of a goal or result line in declaration order. */
 export type MissionTokens = readonly (string | undefined)[];

@@ -441,6 +441,14 @@ export const GOAL_ROWS = {
     aliases: ['job', 'workplace', 'worker'],
   },
   peopleHaveProfession: { category: 'people', aliases: ['job', 'profession'] },
+  peopleCarryEquipment: {
+    category: 'people',
+    readings: reads(
+      LINE_CHOICES.memberQuantifier,
+      (line: GoalOf<'peopleCarryEquipment'>) => line.members ?? LINE_CHOICES.memberQuantifier[0],
+    ),
+    aliases: ['equipped', 'carry', 'wears', 'gear', 'weapon', 'armor', 'armour', 'potion', 'amulet', 'mead'],
+  },
   groupGone: {
     category: 'people',
     readings: byGroup('group', EVERY_GROUP),

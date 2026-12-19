@@ -148,6 +148,9 @@ describe('line sentences', () => {
     expect(result({ kind: 'clearInfoLine', seat: 'every', infoLine: 4 })).toBe(
       'clearInfoLine seat=20 (every player) infoLine=5 (every)',
     );
+    const carried = { kind: 'peopleCarryEquipment', group: 'gp200', good: 'mead' } as const;
+    expect(goal(carried)).toBe('peopleCarryEquipment group="Wave" good=good:mead (some)');
+    expect(goal({ ...carried, members: 'every' })).toContain('(every)');
     const march = { kind: 'sendGroup', group: 'gp200', destination: 'rt1' } as const;
     const reading = (line: ActionLine) => result(line).split(' ').at(-1);
     expect(reading(march)).toBe('(peopleStay)');

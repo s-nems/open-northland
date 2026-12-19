@@ -325,6 +325,12 @@
               "comparison": null
             },
             {
+              "kind": "peopleCarryEquipment",
+              "group": null,
+              "good": null,
+              "members": null
+            },
+            {
               "kind": "buttonPressed",
               "button": null,
               "seat": null

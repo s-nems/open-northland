@@ -92,6 +92,7 @@ const EXAMPLE_VALUES = {
   counterComparison: 'atLeast',
   counterOperation: 'add',
   healthComparison: 'atMost',
+  memberQuantifier: 'some',
   chance: 25,
   healthShare: 50,
   share: 10,

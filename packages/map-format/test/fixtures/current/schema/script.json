@@ -3232,6 +3232,51 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "peopleCarryEquipment"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          },
+                          "group": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.people"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "good": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/Label"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "members": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.memberQuantifier"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "group", "good"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "buttonPressed"
                           },
                           "not": {
@@ -10963,6 +11008,10 @@
     "line.markerStyle": {
       "type": "string",
       "enum": ["plain", "magicCircle", "fireCircle"]
+    },
+    "line.memberQuantifier": {
+      "type": "string",
+      "enum": ["some", "every"]
     },
     "line.movedPlace": {
       "anyOf": [

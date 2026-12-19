@@ -227,6 +227,13 @@ export interface OwnGoalArgs {
   readonly HumansHealthAtMost: { readonly humanId: number } & HealthShare;
   readonly VehiclesHealthAtMost: { readonly vehicleId: number } & HealthShare;
   readonly HousesHealthAtMost: { readonly objectId: number } & HealthShare;
+  /** Some living member of group `humanId` carries `good` in a slot of his equipment, or with `every`
+   *  each living member does. */
+  readonly HumansCarryEquipment: {
+    readonly humanId: number;
+    readonly good: MissionNameRef;
+    readonly every?: true;
+  };
   /** Met only in the judging `player`'s press of button `button`, by its place in the script's
    *  buttons, calls for. */
   readonly ButtonPressed: { readonly button: number; readonly player: number };
@@ -490,6 +497,7 @@ export const OWN_GOAL_NAMES = [
   'HumansHealthAtMost',
   'VehiclesHealthAtMost',
   'HousesHealthAtMost',
+  'HumansCarryEquipment',
   'ButtonPressed',
   'QuestionAnswered',
 ] as const satisfies readonly (keyof OwnGoalArgs)[];

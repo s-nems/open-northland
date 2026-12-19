@@ -5,6 +5,7 @@ import { chestNearPoint } from './goals/chests.js';
 import { houseOnContinent, humanOnContinent } from './goals/continents.js';
 import { neededMatches } from './goals/count.js';
 import { chanceHolds, counterHolds } from './goals/counters.js';
+import { groupCarriesEquipment } from './goals/equipment.js';
 import {
   animalsExploredHolds,
   housesExploredHolds,
@@ -197,6 +198,8 @@ function goalHolds(
       return groupHealthAtMost(pass.world, 'vehicle', op.vehicleId, op);
     case 'HousesHealthAtMost':
       return groupHealthAtMost(pass.world, 'house', op.objectId, op);
+    case 'HumansCarryEquipment':
+      return groupCarriesEquipment(pass, op);
     case 'Population':
       return populationHolds(pass.world, op.player, op.amount);
     case 'NumberOfSoldiers':

@@ -110,8 +110,8 @@ describe('format defaults', () => {
       { seat: 1, conditions: [], tasks: [patrol, build] },
       { seat: 2, civilians: { cap: 50 }, conditions: [], tasks: [] },
     ];
-    // A casualty count, a health condition, a random time, a house damage, an equip line and a march, so
-    // the defaulted fields of their kinds are written.
+    // A casualty count, a health condition, a random time, a carried good, a house damage, an equip line
+    // and a march, so the defaulted fields of their kinds are written.
     const casualties = {
       id: 'r1',
       require: 'all',
@@ -119,6 +119,7 @@ describe('format defaults', () => {
         { kind: 'casualtyCount', seat: 0, count: 1, tally: 'peopleLost' },
         { kind: 'groupHealthAtMost', group: 'untaggedPeople', healthPct: 50 },
         { kind: 'randomTimePassed', seconds: 60 },
+        { kind: 'peopleCarryEquipment', group: 'untaggedPeople', good: 'axe' },
       ],
       actions: [
         { kind: 'damageBuildingsInArea', seat: 0, area: 'a1', amount: 100, except: 'none' },

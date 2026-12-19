@@ -62,6 +62,8 @@ export {
   HEALTH_COMPARISONS,
   type HealthComparison,
   KEEP_GROUP_NUMBER,
+  MEMBER_QUANTIFIERS,
+  type MemberQuantifier,
   MISSION_PARAMS,
   type MissionDiplomacyState,
   type MissionHouseName,

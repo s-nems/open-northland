@@ -94,6 +94,14 @@ describe('what a slot takes', () => {
     expect(slotPick(action(blankResult('placeObject')), 'object')).toEqual({ kind: 'landscape' });
   });
 
+  it('offers only equipment for the good a line gives or asks people to carry, and flips some to every', () => {
+    const equipment = { kind: 'content', content: 'equipment' };
+    expect(slotPick(action(blankResult('equipPeople')), 'good')).toEqual(equipment);
+    const carried = condition(blankGoal('peopleCarryEquipment'));
+    expect(slotPick(carried, 'good')).toEqual(equipment);
+    expect(flippedSlot(carried, 'members').line).toMatchObject({ members: 'every' });
+  });
+
   it('reads the place, group and seat kinds the field holds', () => {
     expect(slotPick(action(blankResult('revealArea')), 'area')).toEqual({
       kind: 'place',

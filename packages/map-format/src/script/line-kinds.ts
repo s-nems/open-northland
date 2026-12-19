@@ -19,6 +19,7 @@ export const CONDITION_KINDS = {
   HumansHealthAtMost: 'groupHealthAtMost',
   VehiclesHealthAtMost: 'groupHealthAtMost',
   HousesHealthAtMost: 'groupHealthAtMost',
+  HumansCarryEquipment: 'peopleCarryEquipment',
   PayTribute: 'tributePaid',
   ButtonPressed: 'buttonPressed',
   QuestionAnswered: 'questionAnswered',

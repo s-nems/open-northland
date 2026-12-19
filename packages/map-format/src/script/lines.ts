@@ -17,6 +17,7 @@ import {
   LOGIC_SOUND_NAMES,
   MAP_WEATHER_DENSITY_FULL,
   MAX_FISH_PER_SWARM,
+  MEMBER_QUANTIFIERS,
   MISSION_GOALS,
   MISSION_GUI_MARKERS,
   MISSION_INFO_LINES,
@@ -366,6 +367,7 @@ export const LINE_VALUES = {
   /** A share of a unit's full hit points, in percent. */
   healthShare: z.number().int().min(1).max(HEALTH_SHARE_MAX_PCT),
   healthComparison: z.enum(HEALTH_COMPARISONS),
+  memberQuantifier: z.enum(MEMBER_QUANTIFIERS),
   /** A share of a full effect, in percent (1..100). */
   effectShare: z.number().int().min(1).max(HEALTH_SHARE_MAX_PCT),
   /** The share of a group's members a line reaches, in percent, each member drawn alone; the whole
@@ -388,6 +390,7 @@ export const LINE_CHOICES = {
   counterComparison: COUNTER_COMPARISONS,
   counterOperation: COUNTER_OPERATIONS,
   healthComparison: HEALTH_COMPARISONS,
+  memberQuantifier: MEMBER_QUANTIFIERS,
   hitpointUnit: HITPOINT_UNITS,
   markerStyle: MARKER_STYLES,
   removalObjects: REMOVAL_OBJECTS,
@@ -835,6 +838,11 @@ const OWN_GOAL_FIELDS = {
   HumansHealthAtMost: [{ field: 'group', value: 'people', into: 'humanId' }, HEALTH_SHARE],
   VehiclesHealthAtMost: [{ field: 'group', value: 'vehicles', into: 'vehicleId' }, HEALTH_SHARE],
   HousesHealthAtMost: [{ field: 'group', value: 'buildings', into: 'objectId' }, HEALTH_SHARE],
+  HumansCarryEquipment: [
+    { field: 'group', value: 'people', into: 'humanId' },
+    { field: 'good', value: 'good', into: 'good' },
+    { field: 'members', value: 'memberQuantifier', into: 'every', default: MEMBER_QUANTIFIERS[0] },
+  ],
   ButtonPressed: [BUTTON, { field: 'seat', value: 'seat', into: 'player' }],
   QuestionAnswered: [
     QUESTION,

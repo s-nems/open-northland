@@ -653,6 +653,7 @@ export const rules = {
       value: 'Wert',
       comparison: 'Vergleich',
       operation: 'Rechenart',
+      members: 'Mitglieder',
       chancePct: 'Chance in Prozent',
       healthPct: 'Anteil der Lebenspunkte in Prozent',
       effect: 'Effekt',
@@ -923,6 +924,10 @@ export const rules = {
         ),
       },
       peopleHaveProfession: 'jemand aus Gruppe {people} hat den Beruf {identity}',
+      peopleCarryEquipment: {
+        some: 'jemand aus Gruppe {group} trägt {good}',
+        every: 'jeder aus Gruppe {group} trägt {good}',
+      },
       goodsAmountInVehiclesInArea:
         'die Fahrzeuge vom Typ {vehicleType} von Spieler {seat} im Gebiet {area} transportieren zusammen mindestens {amount} × {good}',
       objectAtPoint: 'am Punkt {point} steht ein Objekt',
@@ -1707,6 +1712,7 @@ export const rules = {
       goals: {
         always: 'immer sofort gleich',
         groupHealthAtMost: 'Lebenspunkte verwundet beschädigt Gesundheit hp weniger unter',
+        peopleCarryEquipment: 'trägt ausgerüstet ausrüstung waffe rüstung trank amulett met jeder jemand',
         timePassed: 'nach Minuten Minute Zeit Timer Countdown später Zeitlimit vergangen Sekunden warten',
         seatDefeated: 'besiegt vernichtet eliminiert verloren ausgeschieden stirbt Ende',
         stanceIs: 'Bündnis Verbündeter Feind feindlich Krieg Frieden Diplomatie Freund',

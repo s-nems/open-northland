@@ -59,8 +59,10 @@ import { goalRow, type RowView, resultRow } from './sentences/line.js';
 /** The ranges a line's own distance field offers, in hexes. An editor design value: a place's size
  *  takes the game's whole range instead. */
 export const RANGE_MAX = 2047;
-/** The good `equipPeople` gives, which a slot of a person's equipment takes. */
-const EQUIP_FIELD = { kind: 'equipPeople', field: 'good' } as const;
+/** The good `equipPeople` gives and `peopleCarryEquipment` asks for, which a slot of a person's
+ *  equipment takes. */
+const EQUIP_KINDS: ReadonlySet<string> = new Set(['equipPeople', 'peopleCarryEquipment']);
+const EQUIP_FIELD = 'good';
 /** The line whose goods are both weapons: the one it replaces and the one it gives. */
 const REARMING_KIND = 'replacePeopleWeapon';
 /** The time an info line counts down from, which runs for at least a second. */
@@ -286,7 +288,7 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
       return { kind: field.value };
     case 'good':
       if (slot.line.kind === REARMING_KIND) return { kind: 'content', content: 'weapon' };
-      return slot.line.kind === EQUIP_FIELD.kind && name === EQUIP_FIELD.field
+      return EQUIP_KINDS.has(slot.line.kind) && name === EQUIP_FIELD
         ? { kind: 'content', content: 'equipment' }
         : { kind: 'content', content: 'good' };
     case 'vehicleType':
@@ -433,6 +435,7 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'musicPlay':
     case 'hitpointUnit':
     case 'healthComparison':
+    case 'memberQuantifier':
       throw new Error(`rules: ${slot.line.kind} reads its ${field.value} ${name} in its words`);
   }
 }

@@ -680,6 +680,7 @@ export const rules = {
       value: 'wartość',
       comparison: 'porównanie',
       operation: 'działanie',
+      members: 'członkowie',
       chancePct: 'szansa w procentach',
       healthPct: 'część punktów zdrowia w procentach',
       effect: 'efekt',
@@ -950,6 +951,10 @@ export const rules = {
         wild: wildAnimals('w obszarze {area}'),
       },
       peopleHaveProfession: 'ktoś z grupy {people} ma zawód {identity}',
+      peopleCarryEquipment: {
+        some: 'ktoś z grupy {group} ma na sobie {good}',
+        every: 'każdy z grupy {group} ma na sobie {good}',
+      },
       goodsAmountInVehiclesInArea:
         'wehikuły typu {vehicleType} gracza {seat} w obszarze {area} wiozą razem co najmniej {amount} × {good}',
       objectAtPoint: 'w punkcie {point} stoi jakiś obiekt',
@@ -1698,6 +1703,7 @@ export const rules = {
       goals: {
         always: 'zawsze natychmiast od razu start',
         groupHealthAtMost: 'zdrowie ranny ranni uszkodzony hp punkty mniej poniżej',
+        peopleCarryEquipment: 'ma nosi wyposażony ekwipunek broń zbroja mikstura amulet miód każdy ktoś',
         timePassed:
           'po czas minuta minuty minut minęło upłynęło upłyn odliczanie zegar później czekaj opóźnienie sekund',
         seatDefeated:

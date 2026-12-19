@@ -649,6 +649,7 @@ export const rules = {
       value: 'value',
       comparison: 'comparison',
       operation: 'operation',
+      members: 'members',
       chancePct: 'chance in percent',
       healthPct: 'share of hit points in percent',
       effect: 'effect',
@@ -909,6 +910,10 @@ export const rules = {
         ),
       },
       peopleHaveProfession: 'someone in group {people} has the profession {identity}',
+      peopleCarryEquipment: {
+        some: 'someone in group {group} carries {good}',
+        every: 'everyone in group {group} carries {good}',
+      },
       goodsAmountInVehiclesInArea:
         'the vehicles of the type {vehicleType} of player {seat} in area {area} carry at least {amount} × {good} in total',
       objectAtPoint: 'an object stands at point {point}',
@@ -1691,6 +1696,8 @@ export const rules = {
       goals: {
         always: 'always immediately start',
         groupHealthAtMost: 'health wounded damaged hurt hp hitpoints below less',
+        peopleCarryEquipment:
+          'equipped carries wears gear weapon armour armor potion amulet mead every someone',
         timePassed: 'after minutes minute time timer countdown later passed elapsed wait delay seconds',
         seatDefeated: 'defeated eliminated destroyed dies died lost loses out end',
         stanceIs: 'alliance ally enemy hostile war peace diplomacy friend friendly',

@@ -583,6 +583,7 @@ export const rules = {
       value: '值',
       comparison: '比較方式',
       operation: '運算',
+      members: '成員',
       chancePct: '機率百分比',
       healthPct: '生命值百分比',
       effect: '效果',
@@ -763,6 +764,10 @@ export const rules = {
         wild: plural('區域 {area} 內至少有 {count} 隻野生的{species}'),
       },
       peopleHaveProfession: '群組 {people}中有人的職業是{identity}',
+      peopleCarryEquipment: {
+        some: '群組 {group}中有人攜帶{good}',
+        every: '群組 {group}的所有人都攜帶{good}',
+      },
       goodsAmountInVehiclesInArea:
         '玩家 {seat} 在區域 {area} 內類型為{vehicleType}的載具共載有至少 {amount} × {good}',
       objectAtPoint: '點 {point} 上有物件',
@@ -1456,6 +1461,7 @@ export const rules = {
       goals: {
         always: '總是 始終 立即 馬上',
         groupHealthAtMost: '生命值 受傷 損壞 血量 不足 低於',
+        peopleCarryEquipment: '攜帶 裝備 武器 盔甲 藥水 護符 蜂蜜酒 所有人 有人',
         timePassed: '分鐘 秒 計時 計時器 倒數計時 稍後 延時 時間 過去',
         seatDefeated: '擊敗 戰敗 淘汰 消滅 出局 輸了',
         stanceIs: '聯盟 結盟 盟友 敵人 戰爭 和平 外交 朋友',

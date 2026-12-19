@@ -6552,6 +6552,25 @@
           ]
         },
         {
+          "id": "r247",
+          "label": "peopleCarryEquipment",
+          "require": "any",
+          "conditions": [
+            {
+              "kind": "peopleCarryEquipment",
+              "group": "gp1",
+              "good": "mail"
+            },
+            {
+              "kind": "peopleCarryEquipment",
+              "group": "untaggedPeople",
+              "good": "mead",
+              "members": "every"
+            }
+          ],
+          "actions": []
+        },
+        {
           "id": "r166",
           "label": "playSound every sound",
           "require": "all",
@@ -8921,6 +8940,19 @@
             {
               "kind": "always",
               "not": true
+            },
+            {
+              "kind": "peopleCarryEquipment",
+              "not": true,
+              "group": "gp1",
+              "good": "mail"
+            },
+            {
+              "kind": "peopleCarryEquipment",
+              "not": true,
+              "group": "untaggedPeople",
+              "good": "mead",
+              "members": "every"
             }
           ],
           "actions": []

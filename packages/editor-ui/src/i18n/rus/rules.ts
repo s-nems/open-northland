@@ -684,6 +684,7 @@ export const rules = {
       value: 'значение',
       comparison: 'сравнение',
       operation: 'действие',
+      members: 'члены группы',
       chancePct: 'шанс в процентах',
       healthPct: 'доля очков здоровья в процентах',
       effect: 'эффект',
@@ -969,6 +970,10 @@ export const rules = {
         wild: wildAnimals('в области {area}'),
       },
       peopleHaveProfession: 'у кого-нибудь из группы {people} профессия {identity}',
+      peopleCarryEquipment: {
+        some: 'у кого-нибудь из группы {group} есть при себе {good}',
+        every: 'у каждого из группы {group} есть при себе {good}',
+      },
       goodsAmountInVehiclesInArea:
         'машины типа {vehicleType} игрока {seat} в области {area} везут в сумме не менее {amount} × {good}',
       objectAtPoint: 'в точке {point} стоит какой-то объект',
@@ -1749,6 +1754,7 @@ export const rules = {
       goals: {
         always: 'всегда сразу немедленно',
         groupHealthAtMost: 'здоровье ранен повреждён очки hp меньше ниже',
+        peopleCarryEquipment: 'носит снаряжён снаряжение оружие доспех зелье амулет мёд каждый кто-нибудь',
         timePassed: 'через минута минуты минут время таймер отсчёт позже прошло секунд ждать',
         seatDefeated: 'побеждён уничтожен выбыл проиграл погиб конец',
         stanceIs: 'союз союзник враг вражда война мир дипломатия друг',

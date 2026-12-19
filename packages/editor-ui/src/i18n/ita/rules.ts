@@ -656,6 +656,7 @@ export const rules = {
       value: 'valore',
       comparison: 'confronto',
       operation: 'operazione',
+      members: 'membri',
       chancePct: 'probabilità in percentuale',
       healthPct: 'quota dei punti di salute in percentuale',
       effect: 'effetto',
@@ -927,6 +928,10 @@ export const rules = {
         ),
       },
       peopleHaveProfession: 'qualcuno del gruppo {people} ha la professione {identity}',
+      peopleCarryEquipment: {
+        some: 'qualcuno del gruppo {group} porta {good}',
+        every: 'ognuno del gruppo {group} porta {good}',
+      },
       goodsAmountInVehiclesInArea:
         "i veicoli del tipo {vehicleType} del giocatore {seat} nell'area {area} trasportano in tutto almeno {amount} × {good}",
       objectAtPoint: "nel punto {point} c'è un oggetto",
@@ -1721,6 +1726,8 @@ export const rules = {
       goals: {
         always: 'sempre subito immediatamente',
         groupHealthAtMost: 'salute ferito danneggiato punti di salute hp meno sotto',
+        peopleCarryEquipment:
+          'porta equipaggiato equipaggiamento arma armatura pozione amuleto idromele ognuno qualcuno',
         timePassed: 'dopo minuti minuto timer conto alla rovescia tempo trascorsi passati secondi attesa',
         seatDefeated: 'sconfitto eliminato distrutto perso muore fuori fine',
         stanceIs: 'alleanza alleato nemico ostile guerra pace diplomazia amico',

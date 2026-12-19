@@ -31,7 +31,7 @@ counter's `values` and `option`, numbers read from the map ("Numbers read from t
 move ("Places that move"), films and subtitles ("Assets") with the page's `film` block, the
 `playVideo`, `removeObjectType`, `runRuleActions`, `revealAreaFor`, `limitSight`, `healPeopleInAreaBy`, `healPeople`,
 `damagePeople`, `killPeople`, `dressPeople`, `setPeopleBehaviorInArea`, `fixCamera`, `unfixCamera`
-and `sendAnimals` lines, `setAreaMarkers`' `fireCircle` style, rules for each seat with what each seat has one of ("Rules for each seat"), the
+and `sendAnimals` lines, the `peopleCarryEquipment` condition, `setAreaMarkers`' `fireCircle` style, rules for each seat with what each seat has one of ("Rules for each seat"), the
 counting info lines' `countedSeat`, `addToCounter`'s `operation`, `groupHealthAtMost`'s `comparison`, `randomTimePassed`'s `minSeconds`, buttons ("Buttons") and questions ("Questions"), and routes: the
 `route` place, a `sendGroup` line's `destination`, which takes a point or a route, with its `fromEnd`,
 `atEnd` and `peaceful`, and a `patrol` task's `route`. Its step bumps the headers, turns each patrol's
@@ -781,7 +781,8 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   button nulls the fields naming it, and a deleted counter leaves no `objectiveCounter`. A deleted rule leaves
   a list of rules that names it, which holds `null` once it names none.
 - Every kind except `never`, `equipPeople`, `setPeopleMaxHitpoints`, `setPeopleScale`,
-  `setPeopleFightExperience`, `counterIs`, `chance`, `groupHealthAtMost`, `setCounter`, `addToCounter`,
+  `setPeopleFightExperience`, `counterIs`, `chance`, `groupHealthAtMost`, `peopleCarryEquipment`,
+  `setCounter`, `addToCounter`,
   `showInfoCounter`, `showInfoCountdown`, `showNotice`, `highlightControl`, `highlightBuilding`,
   `highlightPeople`, `clearHighlights`, `switchOnRandomRules`, `runRuleActions`, `damagePeopleInArea`,
   `damagePeople`, `killPeople`, `dressPeople`, `healPeopleInAreaBy`, `healPeople`,
@@ -888,6 +889,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `chance` | 1..100 (`CHANCE_MAX_PCT`), percent | |
 | `healthShare` | 1..100 (`HEALTH_SHARE_MAX_PCT`), percent of a unit's full hit points | |
 | `healthComparison` | `'atMost' \| 'below'` | `comparison`, the name; nothing for `'atMost'` |
+| `memberQuantifier` | `'some' \| 'every'` | `every: true` for `'every'`; nothing for `'some'` |
 | `share` | 1..100 (`SHARE_WHOLE_PCT`), percent of a group's members, each drawn alone; 100 is the whole group | nothing for 100 |
 | `darkness` | 0..100 (`FULL_DARKNESS_PCT`), percent of the way from the map's own light to a full night | |
 | `hitpointUnit` | `'points' \| 'percent'`: hit points, or a share in percent of each target's full hit points; in `'percent'` the line's hit points field (`HITPOINT_QUANTITIES`) holds 1..100 (`HEALTH_SHARE_MAX_PCT`), in `'points'` its own value's bounds | `percent: true` for `'percent'`; nothing for `'points'` |
@@ -943,6 +945,7 @@ Fields with a meaning their name does not give:
 | `sendGroup` | `destination`, `fromEnd`, `atEnd`, `peaceful` | `destination` is the point the group goes to, or the route it marches along; along a route, `fromEnd` (absent `false`) starts from its last node and `atEnd` (absent `'stay'`) is what the group does at the last node it comes to ("Rule semantics" 43). A line whose `destination` names a point, or nothing yet, leaves both out and is refused with either set. With `peaceful` (absent `false`) the group only walks or drives and nobody attacks what he meets on the way; a vehicle sent to a point never attacks on the way, and its line lowers without it |
 | `setBuildingHitpoints`, `setVehicleHitpoints` | `value`, `unit` | hit points each member is set to, in points or percent of full |
 | `groupHealthAtMost` | `healthPct`, `comparison` | the share of full hit points the group's weakest living member is at most, or with `'below'` less than; absent `'atMost'` ("Rule semantics" 25) |
+| `peopleCarryEquipment` | `good`, `members` | the equipment good asked for; whether some living member carries it or every one, absent `'some'` ("Rule semantics" 44) |
 | `equipPeople` | `sharePct` | the chance each member who could take the good gets it ("Rule semantics" 30) |
 | `replacePeopleWeapon` | `weapon`, `newWeapon` | the weapon good a member fights with; the fresh one he takes up instead |
 | `setSeatLootless` | `lootless` | state after the line; false lets the seat's fallen drop their goods again |
@@ -1268,6 +1271,10 @@ MISSIONS.md's goal and result tables give.
       ship takes a route whose nodes lie on water. A vehicle nobody commands is refused its first leg
       with the goto's note and marches no further, and one carried aboard a ship is not sent.
     - Animals are not sent.
+44. **`peopleCarryEquipment`** holds while some living member of its people group carries `good` in his
+    equipment: in the slot its equip category names, any misc place for mead, a draught or an amulet.
+    With `members: 'every'` each living member must carry it. A group with no living member holds
+    neither way, and nobody carries a good no slot takes. A person who wears nothing carries nothing.
 
 ### Computer seats
 

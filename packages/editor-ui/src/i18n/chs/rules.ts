@@ -582,6 +582,7 @@ export const rules = {
       value: '值',
       comparison: '比较方式',
       operation: '运算',
+      members: '成员',
       chancePct: '概率百分比',
       healthPct: '生命值百分比',
       effect: '效果',
@@ -762,6 +763,10 @@ export const rules = {
         wild: plural('区域 {area} 内至少有 {count} 只野生的{species}'),
       },
       peopleHaveProfession: '群组 {people}中有人的职业是{identity}',
+      peopleCarryEquipment: {
+        some: '群组 {group}中有人携带{good}',
+        every: '群组 {group}的所有人都携带{good}',
+      },
       goodsAmountInVehiclesInArea:
         '玩家 {seat} 在区域 {area} 内类型为{vehicleType}的载具共载有至少 {amount} × {good}',
       objectAtPoint: '点 {point} 上有物体',
@@ -1455,6 +1460,7 @@ export const rules = {
       goals: {
         always: '总是 始终 立即 马上',
         groupHealthAtMost: '生命值 受伤 损坏 血量 不足 低于',
+        peopleCarryEquipment: '携带 装备 武器 盔甲 药水 护符 蜂蜜酒 所有人 有人',
         timePassed: '分钟 秒 计时 计时器 倒计时 稍后 延时 时间 过去',
         seatDefeated: '击败 战败 淘汰 消灭 出局 输了',
         stanceIs: '联盟 结盟 盟友 敌人 战争 和平 外交 朋友',

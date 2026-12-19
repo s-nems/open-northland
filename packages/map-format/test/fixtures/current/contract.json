@@ -313,6 +313,10 @@
       "folders.rules.conditions[kind=never].not": "none",
       "folders.rules.conditions[kind=objectAtPoint].not": "none",
       "folders.rules.conditions[kind=peopleAboard].not": "none",
+      "folders.rules.conditions[kind=peopleCarryEquipment].members": {
+        "value": "some"
+      },
+      "folders.rules.conditions[kind=peopleCarryEquipment].not": "none",
       "folders.rules.conditions[kind=peopleHaveProfession].identity.hero": "none",
       "folders.rules.conditions[kind=peopleHaveProfession].identity.sex": "none",
       "folders.rules.conditions[kind=peopleHaveProfession].identity.stage": "none",
@@ -767,6 +771,7 @@
       "never": [],
       "objectAtPoint": ["point: point"],
       "peopleAboard": ["people: people", "vehicles: vehicles"],
+      "peopleCarryEquipment": ["group: people", "good: good", "members: memberQuantifier = \"some\""],
       "peopleHaveProfession": ["people: people", "identity: identity"],
       "peopleOnLand": ["people: people", "point: point"],
       "personCount": ["seat: seat", "identity: identity", "count: atLeastOne", "into: newPeopleOrKeep"],

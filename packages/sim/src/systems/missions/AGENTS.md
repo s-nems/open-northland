@@ -144,7 +144,8 @@ without saying what it does to the RNG stream. Script counters live in `MissionS
 records; a `sinceActivation` casualty goal's baseline is recorded on activation, only for a mission
 that holds one, so neither costs a pass anything. A group health goal goes through `someMissionMember`
 and stops at the first member at or below its share; for id 0 that is the walk of the kind's store
-above, as for the other untagged-group goals. A number a line reads
+above, as for the other untagged-group goals. A carried-equipment goal does the same, and for every
+member makes two such stops: the first living member, then the first without the good. A number a line reads
 from the map (`live-lines.ts`) costs what the goal counting the same costs, once per judging or run,
 and a place that follows a group costs the id index's first member on the map; an untagged group may
 not be followed, as finding its first member would walk the kind. `lineNow` is the one reader, so no
