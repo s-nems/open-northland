@@ -128,6 +128,7 @@ export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
   counterOperation: `${choices(LINE_CHOICES.counterOperation)}: the line adds its amount to the counter, takes it away, multiplies the counter by it, or divides the counter by it rounding down; "add" when left out`,
   chance: `a chance in percent 1..${CHANCE_MAX_PCT}, drawn anew at each judging`,
   healthShare: `a share of a unit's full hit points in percent 1..${HEALTH_SHARE_MAX_PCT}`,
+  healthComparison: `${choices(LINE_CHOICES.healthComparison)}: a member has at most the share left, or less than it, so "below" ${HEALTH_SHARE_MAX_PCT} is any damage; "atMost" when left out`,
   share: `a share of a group in percent 1..${SHARE_WHOLE_PCT}: each member draws whether he is reached; ${SHARE_WHOLE_PCT}, the default, reaches every member and draws nothing`,
   darkness: `how far the whole world's light falls toward a full night, in percent 0..${FULL_DARKNESS_PCT}; 0 is the map's own light`,
   hitpointUnit: `${choices(LINE_CHOICES.hitpointUnit)}: hit points, or a share in percent of each target's full hit points, then 1..${HEALTH_SHARE_MAX_PCT}`,

@@ -118,6 +118,8 @@ const OUT_OF_REACH: Readonly<Record<string, string>> = {
     'a field at its default is left out, as a line written before the field',
   'script.folders.rules.actions[kind=addToCounter].operation = add':
     'a field at its default is left out, as a line written before the field',
+  'script.folders.rules.conditions[kind=groupHealthAtMost].comparison = atMost':
+    'a field at its default is left out, as a line written before the field',
   'script.folders.rules.actions[kind=sendGroup].atEnd = stay':
     'a field at its default is left out, as a line written before the field',
 };

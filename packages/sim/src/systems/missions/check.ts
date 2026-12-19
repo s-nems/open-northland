@@ -192,11 +192,11 @@ function goalHolds(
     case 'Chance':
       return chanceHolds(pass.ctx.rng, op.chancePct);
     case 'HumansHealthAtMost':
-      return groupHealthAtMost(pass.world, 'human', op.humanId, op.healthPct);
+      return groupHealthAtMost(pass.world, 'human', op.humanId, op);
     case 'VehiclesHealthAtMost':
-      return groupHealthAtMost(pass.world, 'vehicle', op.vehicleId, op.healthPct);
+      return groupHealthAtMost(pass.world, 'vehicle', op.vehicleId, op);
     case 'HousesHealthAtMost':
-      return groupHealthAtMost(pass.world, 'house', op.objectId, op.healthPct);
+      return groupHealthAtMost(pass.world, 'house', op.objectId, op);
     case 'Population':
       return populationHolds(pass.world, op.player, op.amount);
     case 'NumberOfSoldiers':

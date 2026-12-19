@@ -429,6 +429,7 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'casualtySince':
     case 'musicPlay':
     case 'hitpointUnit':
+    case 'healthComparison':
       throw new Error(`rules: ${slot.line.kind} reads its ${field.value} ${name} in its words`);
   }
 }

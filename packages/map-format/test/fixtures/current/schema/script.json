@@ -3201,6 +3201,16 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "comparison": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.healthComparison"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": ["kind", "group", "healthPct"],
@@ -10870,6 +10880,10 @@
     },
     "line.flag": {
       "type": "boolean"
+    },
+    "line.healthComparison": {
+      "type": "string",
+      "enum": ["atMost", "below"]
     },
     "line.hitpointUnit": {
       "type": "string",

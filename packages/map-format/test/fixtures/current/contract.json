@@ -301,6 +301,9 @@
       "folders.rules.conditions[kind=goodsAmountInVehiclesInArea].not": "none",
       "folders.rules.conditions[kind=goodsAmount].not": "none",
       "folders.rules.conditions[kind=groupGone].not": "none",
+      "folders.rules.conditions[kind=groupHealthAtMost].comparison": {
+        "value": "atMost"
+      },
       "folders.rules.conditions[kind=groupHealthAtMost].not": "none",
       "folders.rules.conditions[kind=groupInArea].not": "none",
       "folders.rules.conditions[kind=groupNear].not": "none",
@@ -752,7 +755,7 @@
       "goodsAmountInGroup": ["group: group", "good: good", "amount: count"],
       "goodsAmountInVehiclesInArea": ["seat: seat", "vehicleType: vehicleType", "good: good", "amount: count", "area: area"],
       "groupGone": ["group: group"],
-      "groupHealthAtMost": ["group: group", "healthPct: healthShare"],
+      "groupHealthAtMost": ["group: group", "healthPct: healthShare", "comparison: healthComparison = \"atMost\""],
       "groupInArea": ["group: group", "area: area"],
       "groupNear": ["group: group", "otherGroup: group", "range: range"],
       "groupRevealed": ["seat: seat", "group: group"],

@@ -143,6 +143,13 @@ function byGroup<const Field extends string, const Kinds extends readonly [Group
 
 const EVERY_GROUP = ['people', 'vehicles', 'buildings', 'animals'] as const;
 const MOVING_GROUPS = ['people', 'vehicles'] as const;
+const HEALTH_GROUPS = ['people', 'vehicles', 'buildings'] as const;
+/** How a health condition reads that asks for less than its share, by the kind of its group. */
+const BELOW_READINGS = {
+  people: 'peopleBelow',
+  vehicles: 'vehiclesBelow',
+  buildings: 'buildingsBelow',
+} as const;
 /** How a group near another reads, by the kind of each. */
 const NEAR_READINGS = {
   people: { people: 'peopleNearPeople', vehicles: 'peopleNearVehicles', buildings: 'peopleNearBuildings' },
@@ -436,8 +443,14 @@ export const GOAL_ROWS = {
   },
   groupHealthAtMost: {
     category: 'people',
-    readings: byGroup('group', ['people', 'vehicles', 'buildings']),
-    aliases: ['health', 'hitpoints', 'hp', 'wounded', 'damaged', 'hurt', 'vehicle', 'house'],
+    readings: reads(
+      [...HEALTH_GROUPS, ...HEALTH_GROUPS.map((group) => BELOW_READINGS[group])],
+      (line: GoalOf<'groupHealthAtMost'>, names) => {
+        const group = groupKindIn(HEALTH_GROUPS, line.group, names);
+        return line.comparison === 'below' ? BELOW_READINGS[group] : group;
+      },
+    ),
+    aliases: ['health', 'hitpoints', 'hp', 'wounded', 'damaged', 'hurt', 'vehicle', 'house', 'below', 'less'],
   },
   casualtyCount: {
     category: 'people',

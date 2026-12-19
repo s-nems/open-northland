@@ -809,6 +809,9 @@ export const rules = {
         people: 'someone of group {group} has at most {healthPct}% of their hit points left',
         vehicles: 'a vehicle of group {group} has at most {healthPct}% of its hit points left',
         buildings: 'a building of group {group} has at most {healthPct}% of its hit points left',
+        peopleBelow: 'someone of group {group} has less than {healthPct}% of their hit points left',
+        vehiclesBelow: 'a vehicle of group {group} has less than {healthPct}% of its hit points left',
+        buildingsBelow: 'a building of group {group} has less than {healthPct}% of its hit points left',
       },
       tributePaid: 'tribute {tribute} is paid',
       inhabitantCount: plural(
@@ -1683,7 +1686,7 @@ export const rules = {
       kindWords: 'condition conditions action actions goal goals result results',
       goals: {
         always: 'always immediately start',
-        groupHealthAtMost: 'health wounded damaged hurt hp hitpoints',
+        groupHealthAtMost: 'health wounded damaged hurt hp hitpoints below less',
         timePassed: 'after minutes minute time timer countdown later passed elapsed wait delay seconds',
         seatDefeated: 'defeated eliminated destroyed dies died lost loses out end',
         stanceIs: 'alliance ally enemy hostile war peace diplomacy friend friendly',

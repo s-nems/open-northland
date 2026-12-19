@@ -391,6 +391,10 @@ function lowerField(
       // Adding is what the line did before it had an operation, which says nothing of its own.
       if (value !== 'add') params[first] = value;
       return;
+    case 'healthComparison':
+      // At most is what the condition asked before it had a comparison, which says nothing of its own.
+      if (value !== 'atMost') params[first] = value;
+      return;
     case 'share':
       // The whole group is every member, which draws nothing and says nothing of its own.
       if (value !== SHARE_WHOLE_PCT) params[first] = value;

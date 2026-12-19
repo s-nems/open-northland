@@ -821,6 +821,9 @@ export const rules = {
         people: 'jemand aus Gruppe {group} hat höchstens {healthPct} % seiner Lebenspunkte',
         vehicles: 'ein Fahrzeug aus Gruppe {group} hat höchstens {healthPct} % seiner Lebenspunkte',
         buildings: 'ein Gebäude aus Gruppe {group} hat höchstens {healthPct} % seiner Lebenspunkte',
+        peopleBelow: 'jemand aus Gruppe {group} hat weniger als {healthPct} % seiner Lebenspunkte',
+        vehiclesBelow: 'ein Fahrzeug aus Gruppe {group} hat weniger als {healthPct} % seiner Lebenspunkte',
+        buildingsBelow: 'ein Gebäude aus Gruppe {group} hat weniger als {healthPct} % seiner Lebenspunkte',
       },
       tributePaid: 'Tribut {tribute} ist bezahlt',
       inhabitantCount: plural(
@@ -1699,7 +1702,7 @@ export const rules = {
       kindWords: 'Bedingung Bedingungen Aktion Aktionen Ziel Ziele Ergebnis Ergebnisse',
       goals: {
         always: 'immer sofort gleich',
-        groupHealthAtMost: 'Lebenspunkte verwundet beschädigt Gesundheit hp',
+        groupHealthAtMost: 'Lebenspunkte verwundet beschädigt Gesundheit hp weniger unter',
         timePassed: 'nach Minuten Minute Zeit Timer Countdown später Zeitlimit vergangen Sekunden warten',
         seatDefeated: 'besiegt vernichtet eliminiert verloren ausgeschieden stirbt Ende',
         stanceIs: 'Bündnis Verbündeter Feind feindlich Krieg Frieden Diplomatie Freund',

@@ -59,6 +59,8 @@ export {
   type CounterComparison,
   type CounterOperation,
   FULL_DARKNESS_PCT,
+  HEALTH_COMPARISONS,
+  type HealthComparison,
   KEEP_GROUP_NUMBER,
   MISSION_PARAMS,
   type MissionDiplomacyState,

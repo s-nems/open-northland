@@ -29,6 +29,10 @@ export type CounterComparison = (typeof COUNTER_COMPARISONS)[number];
  *  counter by it, or divides the counter by it. */
 export const COUNTER_OPERATIONS = ['add', 'subtract', 'multiply', 'divide'] as const;
 export type CounterOperation = (typeof COUNTER_OPERATIONS)[number];
+/** How a health condition compares a member's hit points with its share of the full pool: at most the
+ *  share, or below it, so below 100 is any damage. */
+export const HEALTH_COMPARISONS = ['atMost', 'below'] as const;
+export type HealthComparison = (typeof HEALTH_COMPARISONS)[number];
 
 /** The tokens one parameter reads, sliced out of a goal or result line in declaration order. */
 export type MissionTokens = readonly (string | undefined)[];

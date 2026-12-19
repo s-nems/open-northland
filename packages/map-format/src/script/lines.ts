@@ -10,6 +10,7 @@ import {
   Count,
   FightExperiencePoints,
   FULL_DARKNESS_PCT,
+  HEALTH_COMPARISONS,
   HOUSE_LANDSCAPE_OVERLAY_SLOTS,
   INFO_COUNT_ENEMIES,
   Int32,
@@ -357,6 +358,7 @@ export const LINE_VALUES = {
   chance: z.number().int().min(1).max(CHANCE_MAX_PCT),
   /** A share of a unit's full hit points, in percent. */
   healthShare: z.number().int().min(1).max(HEALTH_SHARE_MAX_PCT),
+  healthComparison: z.enum(HEALTH_COMPARISONS),
   /** A share of a full effect, in percent (1..100). */
   effectShare: z.number().int().min(1).max(HEALTH_SHARE_MAX_PCT),
   /** The share of a group's members a line reaches, in percent, each member drawn alone; the whole
@@ -378,6 +380,7 @@ export const LINE_CHOICES = {
   musicPlay: MUSIC_PLAYS,
   counterComparison: COUNTER_COMPARISONS,
   counterOperation: COUNTER_OPERATIONS,
+  healthComparison: HEALTH_COMPARISONS,
   hitpointUnit: HITPOINT_UNITS,
   markerStyle: MARKER_STYLES,
   removalObjects: REMOVAL_OBJECTS,
@@ -1024,6 +1027,10 @@ const ADDED_FIELDS = {
   damageBuildingsInArea: [{ ...HITPOINT_UNIT, default: 'points' }],
   /** Adding: what the line did before it had an operation. */
   addToCounter: [{ field: 'operation', value: 'counterOperation', into: 'operation', default: 'add' }],
+  /** At most: what the condition asked before it had a comparison. */
+  groupHealthAtMost: [
+    { field: 'comparison', value: 'healthComparison', into: 'comparison', default: 'atMost' },
+  ],
   /** The reader's own: the count as the original keeps it. */
   showInfoGoodsAmountInArea: [COUNTED_SEAT],
   showInfoBuildingCountInArea: [COUNTED_SEAT],

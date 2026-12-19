@@ -3,6 +3,7 @@ import type { MapMusic } from '../schema/maps/meta.js';
 import type {
   CounterComparison,
   CounterOperation,
+  HealthComparison,
   MissionArgs,
   MissionNameRef,
   MissionParamKind,
@@ -221,16 +222,24 @@ export interface OwnGoalArgs {
   };
   /** Met at a judging with a chance of `chancePct` in a hundred. */
   readonly Chance: { readonly chancePct: number };
-  /** Some living member of the group has at most `healthPct` percent of its full hit points. */
-  readonly HumansHealthAtMost: { readonly humanId: number; readonly healthPct: number };
-  readonly VehiclesHealthAtMost: { readonly vehicleId: number; readonly healthPct: number };
-  readonly HousesHealthAtMost: { readonly objectId: number; readonly healthPct: number };
+  /** Some living member of the group has at most `healthPct` percent of its full hit points, or with
+   *  `comparison` less than that. */
+  readonly HumansHealthAtMost: { readonly humanId: number } & HealthShare;
+  readonly VehiclesHealthAtMost: { readonly vehicleId: number } & HealthShare;
+  readonly HousesHealthAtMost: { readonly objectId: number } & HealthShare;
   /** Met only in the judging `player`'s press of button `button`, by its place in the script's
    *  buttons, calls for. */
   readonly ButtonPressed: { readonly button: number; readonly player: number };
   /** Met only in the judging `player`'s pick of answer `answer` to question `question`, both by their
    *  place in the script's lists, calls for. */
   readonly QuestionAnswered: { readonly question: number; readonly answer: number; readonly player: number };
+}
+
+/** The share of full hit points a health goal compares with; without `comparison` it holds at the share
+ *  too, as the goal did before it had one. */
+interface HealthShare {
+  readonly healthPct: number;
+  readonly comparison?: Exclude<HealthComparison, 'atMost'>;
 }
 
 /** A hit point amount of a line of ours: points, or with `percent` that share of each target's full

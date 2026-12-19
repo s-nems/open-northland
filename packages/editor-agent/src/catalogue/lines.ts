@@ -260,6 +260,7 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
     counterOperation: LINE_CHOICES.counterOperation[0],
     chance: EXAMPLE_CHANCE_PCT,
     healthShare: EXAMPLE_HEALTH_PCT,
+    healthComparison: LINE_CHOICES.healthComparison[0],
     share: EXAMPLE_SHARE_PCT,
     darkness: EXAMPLE_DARKNESS_PCT,
     hitpointUnit: LINE_CHOICES.hitpointUnit[0],

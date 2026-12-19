@@ -824,6 +824,9 @@ export const rules = {
         people: 'qualcuno del gruppo {group} ha al massimo il {healthPct}% dei suoi punti di salute',
         vehicles: 'un veicolo del gruppo {group} ha al massimo il {healthPct}% dei suoi punti di salute',
         buildings: 'un edificio del gruppo {group} ha al massimo il {healthPct}% dei suoi punti di salute',
+        peopleBelow: 'qualcuno del gruppo {group} ha meno del {healthPct}% dei suoi punti di salute',
+        vehiclesBelow: 'un veicolo del gruppo {group} ha meno del {healthPct}% dei suoi punti di salute',
+        buildingsBelow: 'un edificio del gruppo {group} ha meno del {healthPct}% dei suoi punti di salute',
       },
       tributePaid: 'il tributo {tribute} è stato pagato',
       inhabitantCount: plural(
@@ -1713,7 +1716,7 @@ export const rules = {
         'condizione condizioni azione azioni effetto effetti obiettivo obiettivi risultato risultati',
       goals: {
         always: 'sempre subito immediatamente',
-        groupHealthAtMost: 'salute ferito danneggiato punti di salute hp',
+        groupHealthAtMost: 'salute ferito danneggiato punti di salute hp meno sotto',
         timePassed: 'dopo minuti minuto timer conto alla rovescia tempo trascorsi passati secondi attesa',
         seatDefeated: 'sconfitto eliminato distrutto perso muore fuori fine',
         stanceIs: 'alleanza alleato nemico ostile guerra pace diplomazia amico',

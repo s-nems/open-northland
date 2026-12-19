@@ -321,7 +321,8 @@
             {
               "kind": "groupHealthAtMost",
               "group": null,
-              "healthPct": null
+              "healthPct": null,
+              "comparison": null
             },
             {
               "kind": "buttonPressed",

@@ -485,6 +485,7 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
     case 'namedGroup':
     case 'counterComparison':
     case 'counterOperation':
+    case 'healthComparison':
     case 'chance':
     case 'rules':
     case 'palettes':

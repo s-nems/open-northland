@@ -90,6 +90,7 @@ const EXAMPLE_VALUES = {
   counterValue: 3,
   counterComparison: 'atLeast',
   counterOperation: 'add',
+  healthComparison: 'atMost',
   chance: 25,
   healthShare: 50,
   share: 10,

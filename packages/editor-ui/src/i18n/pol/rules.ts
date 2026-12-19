@@ -842,6 +842,9 @@ export const rules = {
         people: 'ktoś z grupy {group} ma najwyżej {healthPct}% punktów zdrowia',
         vehicles: 'wehikuł z grupy {group} ma najwyżej {healthPct}% punktów zdrowia',
         buildings: 'budynek z grupy {group} ma najwyżej {healthPct}% punktów zdrowia',
+        peopleBelow: 'ktoś z grupy {group} ma mniej niż {healthPct}% punktów zdrowia',
+        vehiclesBelow: 'wehikuł z grupy {group} ma mniej niż {healthPct}% punktów zdrowia',
+        buildingsBelow: 'budynek z grupy {group} ma mniej niż {healthPct}% punktów zdrowia',
       },
       tributePaid: 'trybut {tribute} jest zapłacony',
       inhabitantCount: plural(
@@ -1689,7 +1692,7 @@ export const rules = {
       kindWords: 'warunek warunki warunku skutek skutki skutku akcja akcje cel cele wynik',
       goals: {
         always: 'zawsze natychmiast od razu start',
-        groupHealthAtMost: 'zdrowie ranny ranni uszkodzony hp punkty',
+        groupHealthAtMost: 'zdrowie ranny ranni uszkodzony hp punkty mniej poniżej',
         timePassed:
           'po czas minuta minuty minut minęło upłynęło upłyn odliczanie zegar później czekaj opóźnienie sekund',
         seatDefeated:

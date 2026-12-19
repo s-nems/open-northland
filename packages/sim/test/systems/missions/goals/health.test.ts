@@ -65,6 +65,24 @@ describe('groupHealthAtMost', () => {
     }
   });
 
+  it('below its share holds strictly under it, so below the whole pool means any damage', () => {
+    for (const [comparison, healthPct, pct, held] of [
+      ['atMost', WHOLE_PCT, WHOLE_PCT, true],
+      ['below', WHOLE_PCT, WHOLE_PCT, false],
+      ['below', WHOLE_PCT, WHOLE_PCT - 1, true],
+      ['below', HALF_PCT, HALF_PCT + 1, false],
+      ['below', HALF_PCT, HALF_PCT - 1, true],
+    ] as const) {
+      const goal = people(healthPct);
+      const world = sim(comparison === 'below' ? { ...goal, comparison } : goal);
+      spawn(world, { player: 0, job: SOLDIER, missionId: GROUP });
+      world.run(PLACED);
+      hurt(world, stamped(world, GROUP), pct);
+      runLoadPass(world);
+      expect([comparison, healthPct, pct, holds(world)]).toEqual([comparison, healthPct, pct, held]);
+    }
+  });
+
   it('does not hold for an empty or a dead group', () => {
     const empty = sim(people(HALF_PCT));
     runLoadPass(empty);

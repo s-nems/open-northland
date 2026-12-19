@@ -858,6 +858,9 @@ export const rules = {
         people: 'у кого-то из группы {group} осталось не больше {healthPct}% очков здоровья',
         vehicles: 'у машины из группы {group} осталось не больше {healthPct}% очков здоровья',
         buildings: 'у здания из группы {group} осталось не больше {healthPct}% очков здоровья',
+        peopleBelow: 'у кого-то из группы {group} осталось меньше {healthPct}% очков здоровья',
+        vehiclesBelow: 'у машины из группы {group} осталось меньше {healthPct}% очков здоровья',
+        buildingsBelow: 'у здания из группы {group} осталось меньше {healthPct}% очков здоровья',
       },
       tributePaid: 'дань {tribute} уплачена',
       inhabitantCount: plural(
@@ -1741,7 +1744,7 @@ export const rules = {
       kindWords: 'условие условия условий действие действия действий цель цели результат результаты',
       goals: {
         always: 'всегда сразу немедленно',
-        groupHealthAtMost: 'здоровье ранен повреждён очки hp',
+        groupHealthAtMost: 'здоровье ранен повреждён очки hp меньше ниже',
         timePassed: 'через минута минуты минут время таймер отсчёт позже прошло секунд ждать',
         seatDefeated: 'побеждён уничтожен выбыл проиграл погиб конец',
         stanceIs: 'союз союзник враг вражда война мир дипломатия друг',

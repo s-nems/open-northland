@@ -8705,6 +8705,18 @@
                   "healthPct": 25,
                   "objectId": 0,
                   "opcode": "HousesHealthAtMost"
+                },
+                {
+                  "comparison": "below",
+                  "healthPct": 100,
+                  "humanId": 1,
+                  "opcode": "HumansHealthAtMost"
+                },
+                {
+                  "comparison": "below",
+                  "healthPct": 50,
+                  "opcode": "VehiclesHealthAtMost",
+                  "vehicleId": 3
                 }
               ],
               "other": [],
@@ -13039,6 +13051,20 @@
                   "negated": true,
                   "objectId": 0,
                   "opcode": "HousesHealthAtMost"
+                },
+                {
+                  "comparison": "below",
+                  "healthPct": 100,
+                  "humanId": 1,
+                  "negated": true,
+                  "opcode": "HumansHealthAtMost"
+                },
+                {
+                  "comparison": "below",
+                  "healthPct": 50,
+                  "negated": true,
+                  "opcode": "VehiclesHealthAtMost",
+                  "vehicleId": 3
                 },
                 {
                   "negated": true,

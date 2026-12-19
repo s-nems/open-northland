@@ -32,7 +32,7 @@ move ("Places that move"), films and subtitles ("Assets") with the page's `film`
 `playVideo`, `removeObjectType`, `runRuleActions`, `revealAreaFor`, `limitSight`, `healPeopleInAreaBy`, `healPeople`,
 `damagePeople`, `killPeople`, `dressPeople`, `setPeopleBehaviorInArea`, `fixCamera`, `unfixCamera`
 and `sendAnimals` lines, `setAreaMarkers`' `fireCircle` style, rules for each seat with what each seat has one of ("Rules for each seat"), the
-counting info lines' `countedSeat`, `addToCounter`'s `operation`, buttons ("Buttons") and questions ("Questions"), and routes: the
+counting info lines' `countedSeat`, `addToCounter`'s `operation`, `groupHealthAtMost`'s `comparison`, buttons ("Buttons") and questions ("Questions"), and routes: the
 `route` place, a `sendGroup` line's `destination`, which takes a point or a route, with its `fromEnd`,
 `atEnd` and `peaceful`, and a `patrol` task's `route`. Its step bumps the headers, turns each patrol's
 `points` into a new route through those points' nodes, a patrol left with fewer than 2 points it can
@@ -886,6 +886,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `fightPoints` | points of a person's one fight counter, 0..100 (`FIGHT_EXPERIENCE_FULL`), or a number read from the map; a placed person's `fight` experience counts the same points | the number; 0 beside `live` |
 | `chance` | 1..100 (`CHANCE_MAX_PCT`), percent | |
 | `healthShare` | 1..100 (`HEALTH_SHARE_MAX_PCT`), percent of a unit's full hit points | |
+| `healthComparison` | `'atMost' \| 'below'` | `comparison`, the name; nothing for `'atMost'` |
 | `share` | 1..100 (`SHARE_WHOLE_PCT`), percent of a group's members, each drawn alone; 100 is the whole group | nothing for 100 |
 | `darkness` | 0..100 (`FULL_DARKNESS_PCT`), percent of the way from the map's own light to a full night | |
 | `hitpointUnit` | `'points' \| 'percent'`: hit points, or a share in percent of each target's full hit points; in `'percent'` the line's hit points field (`HITPOINT_QUANTITIES`) holds 1..100 (`HEALTH_SHARE_MAX_PCT`), in `'points'` its own value's bounds | `percent: true` for `'percent'`; nothing for `'points'` |
@@ -939,7 +940,7 @@ Fields with a meaning their name does not give:
 | `sendAnimals` | `area` | where the animals go, its centre, and how far they roam from it, its range ("Rule semantics" 41) |
 | `sendGroup` | `destination`, `fromEnd`, `atEnd`, `peaceful` | `destination` is the point the group goes to, or the route it marches along; along a route, `fromEnd` (absent `false`) starts from its last node and `atEnd` (absent `'stay'`) is what the group does at the last node it comes to ("Rule semantics" 43). A line whose `destination` names a point, or nothing yet, leaves both out and is refused with either set. With `peaceful` (absent `false`) the group only walks or drives and nobody attacks what he meets on the way; a vehicle sent to a point never attacks on the way, and its line lowers without it |
 | `setBuildingHitpoints`, `setVehicleHitpoints` | `value`, `unit` | hit points each member is set to, in points or percent of full |
-| `groupHealthAtMost` | `healthPct` | the share of full hit points the group's weakest living member is at most |
+| `groupHealthAtMost` | `healthPct`, `comparison` | the share of full hit points the group's weakest living member is at most, or with `'below'` less than; absent `'atMost'` ("Rule semantics" 25) |
 | `equipPeople` | `sharePct` | the chance each member who could take the good gets it ("Rule semantics" 30) |
 | `replacePeopleWeapon` | `weapon`, `newWeapon` | the weapon good a member fights with; the fresh one he takes up instead |
 | `setSeatLootless` | `lootless` | state after the line; false lets the seat's fallen drop their goods again |
@@ -975,7 +976,7 @@ Fields with a meaning their name does not give:
 behavior (`AddedField`, `ADDED_FIELDS` in `script/lines.ts`: `casualtyCount`'s `since`, default
 `'start'`; `damageBuildingsInArea`'s `unit`, default `'points'`; `playSound`'s and `showPage`'s
 `seat`, default `'every'`; the counting `showInfo*` lines' `countedSeat`, default `'own'`;
-`addToCounter`'s `operation`, default `'add'`; `sendGroup`'s `peaceful`, default `false`). An imported original line never holds it and reads as the default. The writer omits it at its default; `null` still means unfilled. An older line is byte for
+`addToCounter`'s `operation`, default `'add'`; `groupHealthAtMost`'s `comparison`, default `'atMost'`; `sendGroup`'s `peaceful`, default `false`). An imported original line never holds it and reads as the default. The writer omits it at its default; `null` still means unfilled. An older line is byte for
 byte a line of the later version.
 
 ### Rule semantics
@@ -1104,7 +1105,8 @@ MISSIONS.md's goal and result tables give.
     no pool below 1. `repairBuildings`, the set lines and `groupHealthAtMost` leave out a building still
     rising to its first level, whose hit points its build gives; an upgrade site counts.
 25. **`groupHealthAtMost`** holds while some living member of its group has at most `healthPct` percent
-    of its full hit points, which is its weakest member having so. An empty or wholly dead group does
+    of its full hit points, which is its weakest member having so; with `comparison: 'below'` less than
+    that, so below 100 holds for any member that has taken damage. An empty or wholly dead group does
     not hold (`groupGone` says that).
 26. **Fish.** `spawnFish` fills the swarms already within its area first, in the order they were made,
     each up to 30, then lays new swarms of up to 30 on the area's water nodes that hold none, nearest

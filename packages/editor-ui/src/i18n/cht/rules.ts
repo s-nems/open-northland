@@ -715,6 +715,9 @@ export const rules = {
         people: '群組 {group}中有人的生命值最多剩 {healthPct}%',
         vehicles: '群組 {group}中有載具的生命值最多剩 {healthPct}%',
         buildings: '群組 {group}中有建築的生命值最多剩 {healthPct}%',
+        peopleBelow: '群組 {group}中有人的生命值剩餘不足 {healthPct}%',
+        vehiclesBelow: '群組 {group}中有載具的生命值剩餘不足 {healthPct}%',
+        buildingsBelow: '群組 {group}中有建築的生命值剩餘不足 {healthPct}%',
       },
       tributePaid: '貢品 {tribute}已支付',
       inhabitantCount: plural('玩家 {seat} 至少有 {count} 名居民'),
@@ -1448,7 +1451,7 @@ export const rules = {
       kindWords: '條件 動作 行動 目標 結果 效果',
       goals: {
         always: '總是 始終 立即 馬上',
-        groupHealthAtMost: '生命值 受傷 損壞 血量',
+        groupHealthAtMost: '生命值 受傷 損壞 血量 不足 低於',
         timePassed: '分鐘 秒 計時 計時器 倒數計時 稍後 延時 時間 過去',
         seatDefeated: '擊敗 戰敗 淘汰 消滅 出局 輸了',
         stanceIs: '聯盟 結盟 盟友 敵人 戰爭 和平 外交 朋友',
