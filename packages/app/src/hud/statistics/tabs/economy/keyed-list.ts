@@ -23,7 +23,8 @@ export function createKeyedList(body: HTMLElement): KeyedList {
         const old = held.get(entry.key);
         const kept = old !== undefined && old.shows === entry.shows;
         const node = kept ? old.node : entry.build();
-        if (old?.node.contains(active) === true && active instanceof HTMLElement) focus = kept ? active : node;
+        if (old?.node.contains(active) === true && active instanceof HTMLElement)
+          focus = kept ? active : node;
         next.set(entry.key, { shows: entry.shows, node });
         nodes.push(node);
       }

@@ -203,11 +203,7 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
   };
 
   /** A list of links: the first few, then one press for the rest. */
-  const writeLinks = (
-    list: 'inputs' | 'outputs',
-    goods: readonly number[],
-    view: GoodPanelView,
-  ): void => {
+  const writeLinks = (list: 'inputs' | 'outputs', goods: readonly number[], view: GoodPanelView): void => {
     const whole = allLinks.has(list) || goods.length <= LINKS_SHOWN + 1;
     const shown = whole ? goods : goods.slice(0, LINKS_SHOWN);
     const nodes = shown.map((good) => chip(view.rowOf(good)));
@@ -331,7 +327,12 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
     const nodes = [
       ...producerNodes(live, () => writeProducers(goodLinks)),
       ...goodLinks.gatherers.map((job) =>
-        figure(`j${job}`, naming.jobLabel(job) ?? `#${job}`, `${COUNT_GLYPH}${formatNumber(deps.peopleIn(job))}`, ''),
+        figure(
+          `j${job}`,
+          naming.jobLabel(job) ?? `#${job}`,
+          `${COUNT_GLYPH}${formatNumber(deps.peopleIn(job))}`,
+          '',
+        ),
       ),
     ];
     if (nodes.length === 0) {

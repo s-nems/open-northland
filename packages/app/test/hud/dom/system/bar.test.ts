@@ -59,12 +59,12 @@ describe('the system bar', () => {
 
   it('takes Escape itself while its seat list is open, and no longer once it closed', () => {
     const bar = observerBar();
-    const escape = (): KeyboardEvent => new KeyboardEvent('keydown', { key: 'Escape', bubbles: true });
-    expect(bar.takesEscape(escape())).toBe(false);
+    const escapeKey = (): KeyboardEvent => new KeyboardEvent('keydown', { key: 'Escape', bubbles: true });
+    expect(bar.takesEscape(escapeKey())).toBe(false);
     document.querySelector<HTMLButtonElement>('.on-picker__button')?.click();
-    expect(bar.takesEscape(escape())).toBe(true);
-    document.body.dispatchEvent(escape());
-    expect(bar.takesEscape(escape())).toBe(false);
+    expect(bar.takesEscape(escapeKey())).toBe(true);
+    document.body.dispatchEvent(escapeKey());
+    expect(bar.takesEscape(escapeKey())).toBe(false);
   });
 
   it('shows the peace as its time left in its own cell, named for assistive tech, gone once it ends', () => {
