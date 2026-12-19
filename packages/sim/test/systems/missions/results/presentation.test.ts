@@ -234,7 +234,7 @@ describe('the one-shot display results', () => {
     const [ring, sparse, oddRing] = eventsAtLoadPass([
       { opcode: 'SetMapAreaMarker', point: POINT, range: 2, flag: true, index: 1 },
       { opcode: 'SetMapAreaMarkerMagic', point: POINT, range: 2, flag: false, index: 4 },
-      { opcode: 'SetMapAreaMarker', point: odd, range: 3, flag: true, index: 1 },
+      { opcode: 'SetMapAreaMarkerFire', point: odd, range: 3, flag: true, index: 1 },
     ]);
     expect(ring?.kind).toBe('missionAreaMarkers');
     if (
@@ -243,12 +243,13 @@ describe('the one-shot display results', () => {
       oddRing?.kind !== 'missionAreaMarkers'
     )
       return;
-    expect(ring.magic).toBe(false);
+    expect(ring.style).toBe('area');
     expect(ring.placed).toBe(true);
     // Twelve distinct points, every one exactly the range away under the goals' own metric.
     expect(ring.points).toHaveLength(12);
     expect(new Set(ring.points.map((p) => `${p.hx},${p.hy}`)).size).toBe(12);
     expect(ring.points.every((p) => hexDistance(p, POINT) === 2)).toBe(true);
+    expect(oddRing.style).toBe('fire');
     expect(oddRing.points).toHaveLength(18);
     expect(oddRing.points.every((p) => hexDistance(p, odd) === 3)).toBe(true);
     // The walk starts `range` steps north-west of the point and turns east first.
@@ -257,7 +258,7 @@ describe('the one-shot display results', () => {
       { hx: 20, hy: 18 },
       { hx: 21, hy: 18 },
     ]);
-    expect(sparse.magic).toBe(true);
+    expect(sparse.style).toBe('magic');
     expect(sparse.placed).toBe(false);
     // The step count restarts on every side, so a spacing beyond the side keeps the six corners.
     expect(sparse.points).toHaveLength(6);

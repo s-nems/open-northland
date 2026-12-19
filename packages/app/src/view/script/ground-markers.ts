@@ -4,19 +4,20 @@ import type { MapObjectSprite } from '@open-northland/render';
 import type { HalfCellNode, MissionPresentationView, SimEvent } from '@open-northland/sim';
 
 /**
- * The markers a map script stands on the ground: the area rings, their magic variant and the import
- * markers. Original behavior: each is a map object drawn with landscape art, sorted among the people
- * and houses. Here each joins the world's standing map objects, which sort by their point and hide on
- * unexplored ground.
+ * The markers a map script stands on the ground: the area rings, their magic and fire variants and the
+ * import markers. Original behavior: each is a map object drawn with landscape art, sorted among the
+ * people and houses. Here each joins the world's standing map objects, which sort by their point and
+ * hide on unexplored ground.
  */
 
-type GroundMarkerStyle = 'area' | 'magic' | 'import';
+type GroundMarkerStyle = MissionPresentationView['groundMarkers'][number]['style'];
 
-/** The landscape records each style draws at its point, bottom first (original behavior). The import
- *  marker's record is spelled `fx Marker` in the data. */
+/** The landscape records each style draws at its point, bottom first: the original's, but for the fire
+ *  ring of our own. The import marker's record is spelled `fx Marker` in the data. */
 const MARKER_LANDSCAPES: Readonly<Record<GroundMarkerStyle, readonly string[]>> = {
   area: ['player01 work extern 01'],
   magic: ['fx fire incense', 'fx fire small', 'fx star', 'fx fog waterfall'],
+  fire: ['fx fire'],
   import: ['fx Marker'],
 };
 /** How far (world px) the import marker hangs above its point; its depth stays at the point. */
@@ -101,7 +102,7 @@ export function createGroundMarkers(surface: GroundMarkerSurface, load: LoadMark
     apply(event) {
       switch (event.kind) {
         case 'missionAreaMarkers':
-          if (event.placed) place(event.magic ? 'magic' : 'area', event.points);
+          if (event.placed) place(event.style, event.points);
           else for (const point of event.points) take(pointKey(point));
           return;
         case 'missionImportMarker':

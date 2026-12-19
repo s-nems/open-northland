@@ -291,6 +291,13 @@ export interface OwnResultArgs {
   } & InPercent;
   /** Send every wild animal with id `objectId` into the circle of `range` around `point` and keep it there. */
   readonly SendAnimals: { readonly objectId: number; readonly point: MissionPoint; readonly range: number };
+  /** As `SetMapAreaMarker`, with a ring of fire on the ground in place of the work flags. */
+  readonly SetMapAreaMarkerFire: {
+    readonly point: MissionPoint;
+    readonly range: number;
+    readonly flag: boolean;
+    readonly index: number;
+  };
   /** Heal every living person of `player`, of every player for 20, within `range` of `point` by
    *  `amount`; with `beyondFull` past his full hit points up to the most a temple's blessing raises
    *  them to. */
@@ -498,6 +505,7 @@ export const OWN_RESULT_NAMES = [
   'FixCameraPosition',
   'UnfixCameraPosition',
   'SendAnimals',
+  'SetMapAreaMarkerFire',
 ] as const satisfies readonly (keyof OwnResultArgs)[];
 
 /** Parameters of our own on the original's casualty goals: with `sinceActivation` a goal counts only

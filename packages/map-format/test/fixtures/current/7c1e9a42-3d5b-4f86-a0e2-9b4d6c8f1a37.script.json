@@ -4539,6 +4539,13 @@
               "placed": true,
               "step": 1,
               "style": "magicCircle"
+            },
+            {
+              "kind": "setAreaMarkers",
+              "area": "a1",
+              "placed": false,
+              "step": 2,
+              "style": "fireCircle"
             }
           ]
         },

@@ -5,8 +5,8 @@ import { listRefusalOf } from '../bounded.js';
 import type { MapDocuments, MapScope } from '../files.js';
 import type { MapDocumentKind } from '../header.js';
 import { MetaDocument } from '../meta.js';
-import { MAX_SCRIPT_RULES, ScriptDocument, scriptRuleCount } from '../script/document.js';
-import { RESULT_PICKS } from '../script/lines.js';
+import { type Group, MAX_SCRIPT_RULES, ScriptDocument, scriptRuleCount } from '../script/document.js';
+import { type ActionLine, linePick, RESULT_PICKS } from '../script/lines.js';
 import { type DecodedTerrain, decodeTerrain } from '../terrain/decoded.js';
 import { TerrainDocument } from '../terrain/document.js';
 import { LaneError } from '../terrain/lanes.js';
@@ -178,7 +178,9 @@ const OWN_RESULTS: ReadonlySet<string> = new Set(OWN_RESULT_NAMES);
 
 /**
  * A converted original's converter writes no result of our own, and the content stage it
- * runs does not read rule lines: a file that says it is one and holds any is refused.
+ * runs does not read rule lines: a file that says it is one and holds any is refused. A line is ours
+ * when the result it runs as is; one no result runs, which lowering refuses, when every result of its
+ * kind is.
  */
 function editorOnlyRefusals(
   refusals: Findings<MapRefusal>,
@@ -186,10 +188,20 @@ function editorOnlyRefusals(
   subMap: SubMapId | null,
 ): void {
   const at: FindingDocument = { document: 'script', subMap };
+  const groupKinds: ReadonlyMap<string, Group['kind']> = new Map(
+    script.groups.map((group) => [group.id, group.kind]),
+  );
+  const ours = (line: ActionLine): boolean => {
+    const picks = RESULT_PICKS[line.kind];
+    const runs = linePick(picks, line, (id) => groupKinds.get(id));
+    return runs === undefined
+      ? picks.every((pick) => OWN_RESULTS.has(pick.opcode))
+      : OWN_RESULTS.has(runs.opcode);
+  };
   for (const [folderAt, folder] of script.folders.entries()) {
     for (const [ruleAt, rule] of folder.rules.entries()) {
       for (const [lineAt, line] of rule.actions.entries()) {
-        if (RESULT_PICKS[line.kind].some((pick) => OWN_RESULTS.has(pick.opcode)))
+        if (ours(line))
           refusals.push(
             refusal('shape.editorOnly', at, ['folders', folderAt, 'rules', ruleAt, 'actions', lineAt], {}),
           );

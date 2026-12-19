@@ -13,6 +13,8 @@ import type { Fixed } from './fixed.js';
  * trade's `needforjob` experience (`experience`).
  */
 export type WorkerRefusalReason = 'notOffered' | 'full' | 'locked' | 'experience';
+/** How a script's ring of area markers looks: work flags, the magic circle or a ring of fire. */
+export type AreaMarkerStyle = 'area' | 'magic' | 'fire';
 
 /**
  * One-shot things that happened during a tick, exposed read-only on the snapshot for render and audio.
@@ -664,10 +666,10 @@ export type SimEvent =
       readonly placed: boolean;
     }
   | {
-      /** A `SetMapAreaMarker` or its magic variant: markers of that style on `points` are placed or,
-       *  with `placed` false, taken away. */
+      /** A `SetMapAreaMarker` or one of its variants: markers of that style on `points` are placed
+       *  or, with `placed` false, taken away. */
       readonly kind: 'missionAreaMarkers';
-      readonly magic: boolean;
+      readonly style: AreaMarkerStyle;
       readonly points: readonly HalfCellNode[];
       readonly placed: boolean;
     }

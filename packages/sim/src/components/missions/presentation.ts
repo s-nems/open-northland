@@ -1,11 +1,11 @@
 import { MAP_WEATHER_DENSITY_FULL, type ScriptMusic, type UiControl } from '@open-northland/data';
-import type { ScriptCameraFix, ScriptCameraHold, SimEvent } from '../../core/events.js';
+import type { AreaMarkerStyle, ScriptCameraFix, ScriptCameraHold, SimEvent } from '../../core/events.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { defineWorldSingleton } from '../../ecs/world-singleton.js';
 import type { HalfCellNode } from '../../nav/halfcell.js';
 
 export interface GroundMissionMarker {
-  readonly style: 'area' | 'magic' | 'import';
+  readonly style: AreaMarkerStyle | 'import';
   readonly point: HalfCellNode;
 }
 export interface MissionWeatherRegion {
@@ -126,7 +126,7 @@ export function retainMissionPresentation(world: World, event: PersistentEvent):
       case 'missionAreaMarkers':
         for (const point of event.points) {
           if (event.placed) {
-            state.ground.set(pointKey(point), { style: event.magic ? 'magic' : 'area', point: { ...point } });
+            state.ground.set(pointKey(point), { style: event.style, point: { ...point } });
           } else state.ground.delete(pointKey(point));
         }
         break;

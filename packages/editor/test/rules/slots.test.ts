@@ -148,7 +148,11 @@ describe('what a slot takes', () => {
       field: 'tally',
       values: ['peopleLost', 'soldiersLost', 'peopleKilled'],
     });
-    expect(() => slotPick(action(blankResult('setAreaMarkers')), 'style')).toThrow('markerStyle');
+    expect(slotPick(action(blankResult('setAreaMarkers')), 'style')).toEqual({
+      kind: 'reading',
+      field: 'style',
+      values: ['plain', 'magicCircle', 'fireCircle'],
+    });
   });
 });
 
@@ -172,10 +176,10 @@ describe('a field the words of a line read', () => {
   });
 
   it('flips a choice of two to its other value, and refuses a choice of more', () => {
-    const plain = action(blankResult('setAreaMarkers'));
-    expect(plain.line).toMatchObject({ style: 'plain' });
-    expect(flippedSlot(plain, 'style').line).toMatchObject({ style: 'magicCircle' });
-    expect(() => flippedSlot(condition(blankGoal('casualtyCount')), 'tally')).toThrow('flips no tally');
+    const counted = condition(blankGoal('casualtyCount'));
+    expect(flippedSlot(counted, 'since').line).toMatchObject({ since: 'activation' });
+    expect(() => flippedSlot(counted, 'tally')).toThrow('flips no tally');
+    expect(() => flippedSlot(action(blankResult('setAreaMarkers')), 'style')).toThrow('flips no style');
   });
 
   it('bounds hit points in percent to a whole pool, and moves them into it when the unit flips to percent', () => {

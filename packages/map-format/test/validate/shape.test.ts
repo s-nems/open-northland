@@ -105,6 +105,12 @@ describe('shape stage', () => {
     ]);
     // A map made in the editor holds them.
     expect(refusalsOf(draft({ script: equipping }))).toEqual([]);
+    // A kind of the original's results and ours is the result its line runs as.
+    const ring = (style: string) => ({ kind: 'setAreaMarkers', area: 'a1', placed: true, step: 1, style });
+    const rings = scriptWithRules([rule('r1', [], ['plain', 'magicCircle', 'fireCircle'].map(ring))]);
+    expect(refusalsOf(draft({ meta: original, script: rings }))).toEqual([
+      'shape.editorOnly @ script folders.0.rules.0.actions.2',
+    ]);
   });
 
   it('refuses a lane of the wrong length or with a value past its bound, naming the lane', () => {

@@ -522,6 +522,7 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
       return;
     case 'SetMapAreaMarker':
     case 'SetMapAreaMarkerMagic':
+    case 'SetMapAreaMarkerFire':
       setScriptedAreaMarkers(pass, result);
       return;
     case 'SetWeather':

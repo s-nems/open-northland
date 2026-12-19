@@ -7,6 +7,7 @@ import { createGroundMarkers } from '../../../src/view/script/ground-markers.js'
 
 const AREA_FLAG = 'player01 work extern 01';
 const MAGIC_LAYERS = ['fx fire incense', 'fx fire small', 'fx star', 'fx fog waterfall'];
+const FIRE = 'fx fire';
 const IMPORT_MARKER = 'fx Marker';
 const IMPORT_RAISE = 60;
 const HILL_LIFT = 5;
@@ -78,26 +79,29 @@ function harness() {
 describe('createGroundMarkers', () => {
   it('stands a work flag among the standing objects on each ring point and takes it away again', async () => {
     const { markers, view, landAll } = harness();
-    markers.apply({ kind: 'missionAreaMarkers', points: [A, B], magic: false, placed: true });
+    markers.apply({ kind: 'missionAreaMarkers', points: [A, B], style: 'area', placed: true });
     await landAll();
     expect(view()).toEqual([
       { type: AREA_FLAG, hx: A.hx, lift: HILL_LIFT, decor: false },
       { type: AREA_FLAG, hx: B.hx, lift: HILL_LIFT, decor: false },
     ]);
-    markers.apply({ kind: 'missionAreaMarkers', points: [A], magic: false, placed: false });
+    markers.apply({ kind: 'missionAreaMarkers', points: [A], style: 'area', placed: false });
     expect(view().map((s) => s.hx)).toEqual([B.hx]);
   });
 
-  it('stacks the magic effects on one point and hangs the import marker above its point', async () => {
+  it('stacks the magic effects on one point, lights a fire on another and hangs the import marker above its point', async () => {
     const { markers, view, landAll } = harness();
-    markers.apply({ kind: 'missionAreaMarkers', points: [A], magic: true, placed: true });
+    const fire: HalfCellNode = { hx: 12, hy: 6 };
+    markers.apply({ kind: 'missionAreaMarkers', points: [A], style: 'magic', placed: true });
+    markers.apply({ kind: 'missionAreaMarkers', points: [fire], style: 'fire', placed: true });
     markers.apply({ kind: 'missionImportMarker', point: B, placed: true });
     await landAll();
-    expect(
+    const types = (hx: number): string[] =>
       view()
-        .filter((s) => s.hx === A.hx)
-        .map((s) => s.type),
-    ).toEqual(MAGIC_LAYERS);
+        .filter((s) => s.hx === hx)
+        .map((s) => s.type);
+    expect(types(A.hx)).toEqual(MAGIC_LAYERS);
+    expect(types(fire.hx)).toEqual([FIRE]);
     expect(view().filter((s) => s.hx === B.hx)).toEqual([
       { type: IMPORT_MARKER, hx: B.hx, lift: HILL_LIFT + IMPORT_RAISE, decor: false },
     ]);
@@ -105,9 +109,9 @@ describe('createGroundMarkers', () => {
 
   it('keeps one marker per point and never draws one taken away while its art loaded', async () => {
     const { markers, view, landAll } = harness();
-    markers.apply({ kind: 'missionAreaMarkers', points: [A], magic: false, placed: true });
+    markers.apply({ kind: 'missionAreaMarkers', points: [A], style: 'area', placed: true });
     await landAll();
-    markers.apply({ kind: 'missionAreaMarkers', points: [A], magic: true, placed: true });
+    markers.apply({ kind: 'missionAreaMarkers', points: [A], style: 'magic', placed: true });
     markers.apply({ kind: 'missionImportMarker', point: B, placed: true });
     markers.apply({ kind: 'missionImportMarker', point: B, placed: false });
     await landAll();

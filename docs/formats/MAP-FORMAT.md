@@ -31,9 +31,10 @@ apply. Version 2 adds `showPage`'s `seat`, a rule's `objectiveSeat`, `sharedCoun
 ("Places that move"), films and subtitles ("Assets") with the page's `film` block, the `playVideo`,
 `removeObjectType`, `runRuleActions`, `revealAreaFor`, `limitSight`, `healPeopleInAreaBy`,
 `healPeople`, `damagePeople`, `killPeople`, `dressPeople`, `setPeopleBehaviorInArea`, `fixCamera`,
-`unfixCamera` and `sendAnimals` lines, rules for each seat with what each seat has one of ("Rules for
-each seat"), the counting info lines' `countedSeat`, buttons ("Buttons") and questions ("Questions");
-its step changes the headers alone. The editor writes exactly what the game reads.
+`unfixCamera` and `sendAnimals` lines, `setAreaMarkers`' `fireCircle` style, rules for each seat with
+what each seat has one of ("Rules for each seat"), the counting info lines' `countedSeat`, buttons
+("Buttons") and questions ("Questions"); its step changes the headers alone. The editor writes exactly
+what the game reads.
 
 ## A minimal map
 
@@ -783,7 +784,7 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   `removeObjectType`, `revealAreaFor`, `limitSight`, `fixCamera`, `unfixCamera`, `buttonPressed`,
   `showButton`, `hideButton`, `lockButton`, `unlockButton`, `questionAnswered`, `askQuestion`,
   `closeQuestion` and `sendAnimals` stands for an original goal or result (`groupPeopleInArea` for
-  two).
+  two), `setAreaMarkers` but for its `fireCircle` style.
   `CloseMap` has no kind (`RESULTS_NOT_RUN`).
 - A condition of any kind may carry `not: true` after its kind (`CONDITION_MODIFIERS`, `contract.json`
   `lines.conditionModifiers`): it holds where its kind's answer fails ("Rule semantics" 18). Lowering
@@ -855,7 +856,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `casualtyTally` | `'peopleLost' \| 'soldiersLost' \| 'peopleKilled'` | picks the goal |
 | `casualtySince` | `'start' \| 'activation'` | `sinceActivation: true` for `'activation'`; nothing for `'start'` |
 | `musicPlay` | `'loop' \| 'once'` | `once: true` for `'once'`; nothing for `'loop'` |
-| `markerStyle` | `'plain' \| 'magicCircle'` | picks the result |
+| `markerStyle` | `'plain' \| 'magicCircle' \| 'fireCircle'` | picks the result |
 | `removalObjects` | `'all' \| 'blockers' \| 'waves' \| 'smoke' \| 'fogAndWaterfalls' \| 'fireAndSmoke'` | picks the result |
 | `density` | 0..10000 in steps of 100 (the game reads whole hundredths); 0 clears | divided by 100 |
 | `landscapeSize` | 0..255; 0 clears the point | |
@@ -917,7 +918,7 @@ Fields with a meaning their name does not give:
 | `counterIs`, `setCounter`, `addToCounter` | `value`, `amount` | what the counter is compared with or set to; what is added, of either sign |
 | `switchOnRandomRules` | `count` | how many of `rules` it switches on ("Rule semantics" 22) |
 | `set*Behavior`, `setStorySign`, `setAreaMarkers` | `active`, `placed` | state after the line; false removes |
-| `setAreaMarkers` | `step`, `style` | every which ring step takes a marker; plain markers or a magic circle |
+| `setAreaMarkers` | `step`, `style` | every which ring step takes a marker; plain markers, a magic circle or a ring of fire |
 | `damageBuildingsInArea` | `except`, `unit` | buildings group the damage spares; `amount` in points or percent ("Rule semantics" 24) |
 | `damagePeopleInArea`, `damagePeople`, `healPeopleInAreaBy`, `healPeople`, `repairBuildings` | `amount`, `unit` | hit points taken or given, in points or percent |
 | `healPeopleInAreaBy`, `healPeople` | `beyondFull` | whether the heal goes past full hit points ("Rule semantics" 24) |
@@ -1613,7 +1614,7 @@ The loader checks in this order and stops at the first refusing stage (`validate
 | 1. Size | every asset file within its type's cap; the map's and sub-maps' documents together at most 128 MiB (`MAX_MAP_DOCUMENT_BYTES`) |
 | 2. Version | a newer `format` in the meta document refuses as "made with release X" (`version.newer`) before stage 1, by the envelope alone; so does any newer document once parsed. Mixed formats: `version.mixed`. An older format is lifted by the migration chain; unliftable or a failing step: `version.unliftable`. `format` below 1 is a damaged file (`parse.unreadableHeader`) |
 | 3. Parse and header | every document present and valid JSON; `document` matches the file; one `map` everywhere; `subMap` exactly on listed sub-maps' files; more than 256 sub-maps refused before reading any. A room's copy holds the main map alone |
-| 4. Shape | strict schemas, types, bounds, enums, list lengths; lane tags, base64, lengths, value bounds; fish on the lattice; id prefixes; no repeated dictionary name. `origin.kind: 'original'` holds no action of ours such as `equipPeople` (`shape.editorOnly`) |
+| 4. Shape | strict schemas, types, bounds, enums, list lengths; lane tags, base64, lengths, value bounds; fish on the lattice; id prefixes; no repeated dictionary name. `origin.kind: 'original'` holds no action that runs as a result of ours, such as `equipPeople` or a `fireCircle` of `setAreaMarkers` (`shape.editorOnly`) |
 | 5. Identity | ids unique per scope; page labels, asset ids, seats unique, also in a rule's `seats` and a place's `seatNodes`; each member of `listing.types`, `lobby.hidden`, `allowed`, `switchedOff`, a `setParts` task's `parts` and a list of rules once; a computer seat's condition ids and slots unique (`signalRaised` taking its signal's slot); each pair's relation and relation flag once |
 | 6. References | every reference resolves in scope to the right kind; no rule line or computer seat field is `null`. A person, vehicle, ban or figure that names no `tribe` stands on a seat `seats` lists (`references.noSeatTribe`), and one that names a tribe names another than its seat's, a hero excepted (`references.ownTribeNamed`). A family, a home, a work place and a crew name persons, never a monster. No sub-map's `travelToMap` starts itself (`references.subMapStartsItself`) or reaches itself through others (`references.subMapCycle`). `'thisSeat'`, what each seat has one of and a rule for each seat are named only as "Rules for each seat" says |
 | 7. Content names | against the running pack, unless `origin.kind` is `original`: every name in a document and the terrain dictionary names a lane uses; missing names come with `meta.checkedAgainst.pack`, each refused once, at its first place. A building whose type and set exist is checked as one look: a type its set lacks (`contentNames.buildingNotInSet`), no variant where every look of the type in the set has one (`contentNames.buildingVariantRequired`), a variant the pair lacks (`contentNames.unknownBuildingVariant`), a stage past the look's last (`contentNames.buildingStageOutOfRange`) or above 0 on a look of one stage (`contentNames.buildingNotStaged`). A person or figure whose names exist is checked as one: a tribe that is a monster's or an animal's (`contentNames.notAPeople`), none named on a seat whose tribe is no people (`contentNames.noOwnPeople`), an identity his people has no job for or a weapon it fights as no class, and an identity or a banned profession no job plays (`contentNames.unofferedFigure`, once per identity). Also `equipment` against its rule (`contentNames.unfitEquipment`), a baby's or child's `hitpoints` or `scalePct` (`contentNames.unfitBody`), an `equipPeople` good no slot takes (`contentNames.notEquipment`), a `replacePeopleWeapon` good that is no weapon (`contentNames.notWeapon`), a `chests` entry or a `placeChest` line on an object the pack draws as no chest (`contentNames.notChest`). A converted original gets only its persons' `equipment`, `hitpoints`, `scalePct` checked. The rules of what a person may hold and be (`unfitEquipment`, `unfitBody`, `notEquipment`, `notWeapon`) are the game's; a holder of the names without them (the asset pipeline) leaves those checks out |

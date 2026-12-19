@@ -10859,7 +10859,7 @@
     },
     "line.markerStyle": {
       "type": "string",
-      "enum": ["plain", "magicCircle"]
+      "enum": ["plain", "magicCircle", "fireCircle"]
     },
     "line.movedPlace": {
       "anyOf": [

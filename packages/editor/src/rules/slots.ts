@@ -416,10 +416,10 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'casualtyTally':
     case 'removalObjects':
     case 'counterComparison':
+    case 'markerStyle':
       return { kind: 'reading', field: name, values: LINE_CHOICES[field.value] };
     case 'flag':
     case 'weather':
-    case 'markerStyle':
     case 'casualtySince':
     case 'musicPlay':
     case 'hitpointUnit':

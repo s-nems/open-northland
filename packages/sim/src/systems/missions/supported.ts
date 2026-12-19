@@ -212,6 +212,7 @@ export const SUPPORTED_RESULTS = [
   'SetImportLandscapeMarker',
   'SetMapAreaMarker',
   'SetMapAreaMarkerMagic',
+  'SetMapAreaMarkerFire',
   'SetWeather',
   'StartEarthQuake',
   'InfoClear',

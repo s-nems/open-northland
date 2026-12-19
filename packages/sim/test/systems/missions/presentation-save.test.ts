@@ -86,7 +86,7 @@ describe('persistent mission presentation', () => {
     });
     retainMissionPresentation(sim.world, {
       kind: 'missionAreaMarkers',
-      magic: false,
+      style: 'area',
       points: [POINT],
       placed: true,
     });
@@ -94,7 +94,7 @@ describe('persistent mission presentation', () => {
     expect(sim.missionPresentation().groundMarkers).toEqual([{ style: 'import', point: POINT }]);
     retainMissionPresentation(sim.world, {
       kind: 'missionAreaMarkers',
-      magic: true,
+      style: 'magic',
       points: [POINT],
       placed: false,
     });

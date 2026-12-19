@@ -195,6 +195,7 @@ export const ACTION_KINDS = {
   SetImportLandscapeMarker: 'setStorySign',
   SetMapAreaMarker: 'setAreaMarkers',
   SetMapAreaMarkerMagic: 'setAreaMarkers',
+  SetMapAreaMarkerFire: 'setAreaMarkers',
   InfoClear: 'clearInfoLine',
   InfoShowString: 'showInfoText',
   ShowInfoCounter: 'showInfoCounter',

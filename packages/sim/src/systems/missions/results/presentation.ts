@@ -13,7 +13,7 @@ import {
   retainMissionPresentation,
 } from '../../../components/missions/presentation.js';
 import { contentIndex } from '../../../core/content-index.js';
-import type { ScriptSound, SimEvent } from '../../../core/events.js';
+import type { AreaMarkerStyle, ScriptSound, SimEvent } from '../../../core/events.js';
 import { TICKS_PER_SECOND } from '../../../core/loop.js';
 import { type HalfCellNode, hexagonRing, hexagonRingOnLattice } from '../../../nav/halfcell.js';
 import type { MissionPass } from '../pass.js';
@@ -193,16 +193,23 @@ export function setScriptedImportMarker(
   emitPersistent(pass, { kind: 'missionImportMarker', point: { ...op.point }, placed: op.flag });
 }
 
+type AreaMarkerOpcode = 'SetMapAreaMarker' | 'SetMapAreaMarkerMagic' | 'SetMapAreaMarkerFire';
+const AREA_MARKER_STYLES: Readonly<Record<AreaMarkerOpcode, AreaMarkerStyle>> = {
+  SetMapAreaMarker: 'area',
+  SetMapAreaMarkerMagic: 'magic',
+  SetMapAreaMarkerFire: 'fire',
+};
+
 /** Place or take away area markers on the hexagon ring `range` points out from the point, one every
  *  `index` steps of the walk (reading). */
 export function setScriptedAreaMarkers(
   pass: MissionPass,
-  op: Extract<MissionResultOp, { opcode: 'SetMapAreaMarker' | 'SetMapAreaMarkerMagic' }>,
+  op: Extract<MissionResultOp, { opcode: AreaMarkerOpcode }>,
 ): void {
   const radius = Math.max(1, op.range);
   emitPersistent(pass, {
     kind: 'missionAreaMarkers',
-    magic: op.opcode === 'SetMapAreaMarkerMagic',
+    style: AREA_MARKER_STYLES[op.opcode],
     points: ringPoints(pass, op.point, radius, Math.max(1, op.index)),
     placed: op.flag,
   });

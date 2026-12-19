@@ -29,7 +29,6 @@ import {
   idNumber,
   type LineField,
   type LineWeather,
-  type MarkerStyle,
   type MaskTable,
   NEUTRAL_TINT_COLOUR,
   namesMask,
@@ -55,7 +54,7 @@ type SlotsOf<Line> = Line extends unknown
   ? {
       [Field in keyof Line]-?: Field extends 'kind' | BuildingPart
         ? never
-        : NonNullable<Line[Field]> extends boolean | LineWeather | MarkerStyle
+        : NonNullable<Line[Field]> extends boolean | LineWeather
           ? never
           : Field;
     }[keyof Line]

@@ -299,7 +299,7 @@ describe('createScriptPresentation', () => {
       { kind: 'missionSelectHuman', entity: HERO, select: true },
       { kind: 'missionSelectHuman', entity: HERO, select: false },
       { kind: 'missionGuiMarker', marker: 1, point: HERO_NODE, placed: true },
-      { kind: 'missionAreaMarkers', points: [HERO_NODE], magic: false, placed: true },
+      { kind: 'missionAreaMarkers', points: [HERO_NODE], style: 'area', placed: true },
       { kind: 'missionWeather', weather: 'snow', min: HERO_NODE, max: HERO_NODE, density: 100 },
       { kind: 'missionDarkness', darknessPct: 60 },
       { kind: 'missionEarthquake', seconds: 3 },

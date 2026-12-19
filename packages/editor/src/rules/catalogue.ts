@@ -15,6 +15,7 @@ import {
   GOAL_KINDS,
   type Group,
   LINE_CHOICES,
+  type MarkerStyle,
   type PERSON_TRAITS,
   RESULT_KINDS,
   SHARE_WHOLE_PCT,
@@ -282,6 +283,13 @@ const CASUALTY_READINGS = [
   ...Object.values(CASUALTY_SINCE_READINGS.start),
   ...Object.values(CASUALTY_SINCE_READINGS.activation),
 ] as const;
+
+/** How a ring of area markers reads by its style, placed and taken away. */
+const AREA_MARKER_READINGS = {
+  plain: { on: 'plainOn', off: 'plainOff' },
+  magicCircle: { on: 'magicOn', off: 'magicOff' },
+  fireCircle: { on: 'fireOn', off: 'fireOff' },
+} as const satisfies Readonly<Record<MarkerStyle, { readonly on: string; readonly off: string }>>;
 
 const SPAWN = ['spawn', 'create'];
 const UNLOCK = ['unlock', 'enable', 'allow', 'technology'];
@@ -913,14 +921,16 @@ export const RESULT_ROWS = {
   },
   setAreaMarkers: {
     category: 'messages',
-    readings: reads(['plainOn', 'plainOff', 'magicOn', 'magicOff'], (line: ResultOf<'setAreaMarkers'>) => {
-      const magic = line.style === 'magicCircle';
-      if (line.placed === false) return magic ? 'magicOff' : 'plainOff';
-      return magic ? 'magicOn' : 'plainOn';
-    }),
+    readings: reads(
+      Object.values(AREA_MARKER_READINGS).flatMap(({ on, off }) => [on, off]),
+      (line: ResultOf<'setAreaMarkers'>) => {
+        const { on, off } = AREA_MARKER_READINGS[line.style ?? 'plain'];
+        return line.placed === false ? off : on;
+      },
+    ),
     optional: { step: EVERY_MARKER },
     starts: { style: 'plain' },
-    aliases: ['marker', 'circle', 'magic'],
+    aliases: ['marker', 'circle', 'ring', 'magic', 'fire', 'flame'],
   },
   setStorySign: {
     category: 'messages',

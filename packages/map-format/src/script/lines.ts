@@ -141,7 +141,7 @@ export const FISH_PER_LINE_MAX = FISH_LINE_SWARMS * MAX_FISH_PER_SWARM;
 /** The sight a seat's eyes see with when no line limits it: each its own. */
 export const NORMAL_SIGHT = 'normal';
 /** How a ring of markers looks. */
-const MARKER_STYLES = ['plain', 'magicCircle'] as const;
+const MARKER_STYLES = ['plain', 'magicCircle', 'fireCircle'] as const;
 export type MarkerStyle = (typeof MARKER_STYLES)[number];
 /** The landscape objects a removal in an area takes: every object, or the objects of one kind. */
 const REMOVAL_OBJECTS = ['all', 'blockers', 'waves', 'smoke', 'fogAndWaterfalls', 'fireAndSmoke'] as const;
@@ -948,6 +948,7 @@ const OWN_RESULT_FIELDS = {
   UnfixCameraPosition: [OWN_EVERY_SEAT],
   /** The area's centre is where the animals go, its range how far they roam from it. */
   SendAnimals: [{ field: 'animals', value: 'animals', into: 'objectId' }, OWN_AREA],
+  SetMapAreaMarkerFire: [OWN_AREA, { ...PLACED, into: 'flag' }, { ...STEP, into: 'index' }],
 } as const satisfies Readonly<
   Record<Exclude<MissionResultName, NameOf<typeof MISSION_RESULTS>>, readonly OwnField[]>
 >;
@@ -1065,6 +1066,7 @@ const LINE_PICKS = {
     fields: [{ field: 'style', value: 'markerStyle' }],
     picks: [
       { opcode: 'SetMapAreaMarkerMagic', values: { style: 'magicCircle' } },
+      { opcode: 'SetMapAreaMarkerFire', values: { style: 'fireCircle' } },
       { opcode: 'SetMapAreaMarker', values: { style: 'plain' } },
     ],
   },

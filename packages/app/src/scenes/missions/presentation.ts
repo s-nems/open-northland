@@ -10,9 +10,10 @@ import type { SceneDefinition } from '../types.js';
  * names the hero after the scene's string table, plants a GUI marker, moves the camera to the ford,
  * plays a sound there, starts rain over it, shakes the ground and has the camera follow the hero. On
  * the second a follow-up mission opens page 501 without the replay flag, so the window's prev and next
- * buttons appear, rings the ford with magic markers and clears the first info line. The goal list shows the
- * three visible missions with their marks: the opening one done, the ford one open, the hall one
- * idle. The browser view pairs this with the mission window and the top-right info lines.
+ * buttons appear, rings the ford with magic markers inside a ring of fire and clears the first info
+ * line. The goal list shows the three visible missions with their marks: the opening one done, the ford
+ * one open, the hall one idle. The browser view pairs this with the mission window and the top-right
+ * info lines.
  */
 
 const MAP_W = 24;
@@ -41,8 +42,9 @@ const OTHER_SEAT = 1;
 const OTHER_SEAT_PAGE = 502;
 /** The follow-up fires on the second pass: past this many seconds from the load tick. */
 const FOLLOW_UP_SECONDS = 4;
-/** The magic ring's radius around the ford, and its every-step spacing. */
+/** The magic ring's radius around the ford, the fire ring's outside it, and their every-step spacing. */
 const RING_RANGE = 3;
+const FIRE_RING_RANGE = 5;
 const RING_SPACING = 1;
 
 /** The mission object id the hero carries, and the marker slot the script uses. */
@@ -105,6 +107,13 @@ const missions: MissionScript = {
       results: [
         { opcode: 'InfoClear', player: HUMAN_PLAYER, index: 0 },
         { opcode: 'SetMapAreaMarkerMagic', point: FORD, range: RING_RANGE, flag: true, index: RING_SPACING },
+        {
+          opcode: 'SetMapAreaMarkerFire',
+          point: FORD,
+          range: FIRE_RING_RANGE,
+          flag: true,
+          index: RING_SPACING,
+        },
         { opcode: 'PlayCutscene', cutscene: OTHER_SEAT_PAGE, replay: true, player: OTHER_SEAT },
         { opcode: 'PlayCutscene', cutscene: FOLLOW_UP_PAGE, replay: false },
       ],

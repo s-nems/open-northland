@@ -49,7 +49,12 @@ it('fires every display event on the load pass, the briefing last', () => {
   // it was.
   sim.run(2 * systems.MISSION_EVALUATION_TICKS - LOAD_PASS);
   const later = sim.events.current();
-  expect(later.map((e) => e.kind)).toEqual(['missionAreaMarkers', 'missionCutscene', 'missionCutscene']);
+  expect(later.map((e) => e.kind)).toEqual([
+    'missionAreaMarkers',
+    'missionAreaMarkers',
+    'missionCutscene',
+    'missionCutscene',
+  ]);
   expect(later.findLast((e) => e.kind === 'missionCutscene')).toEqual({
     kind: 'missionCutscene',
     mission: 2,

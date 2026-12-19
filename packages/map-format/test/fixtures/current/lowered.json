@@ -7032,6 +7032,16 @@
                     "hy": 8
                   },
                   "range": 3
+                },
+                {
+                  "flag": false,
+                  "index": 2,
+                  "opcode": "SetMapAreaMarkerFire",
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
                 }
               ],
               "successfullIf": 0,
