@@ -450,6 +450,9 @@ export function paintSnapshot(
   ctx.fillRect(0, 0, layout.width, layout.height);
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
+  // Measures with unrounded advances, as the text layer sets the words: a hinted measure runs wider
+  // and cuts a name short of its room.
+  ctx.textRendering = 'geometricPrecision';
   ctx.fillStyle = palette.title;
   ctx.font = font(FONT.title, fonts.title, 600);
   write(content.title, layout.margin, layout.titleY);

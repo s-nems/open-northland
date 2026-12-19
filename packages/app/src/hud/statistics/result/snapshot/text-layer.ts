@@ -1,3 +1,5 @@
+import { diag } from '@open-northland/platform/log';
+
 /** A run of words the snapshot sets over its canvas, in the canvas's state when it was written. */
 export interface SnapshotText {
   readonly text: string;
@@ -151,84 +153,192 @@ function dataUrl(url: string): Promise<string> {
   return made;
 }
 
-/** The `@font-face` rules the runs need, their files inlined: an SVG drawn as a picture loads nothing. */
-async function faceRules(texts: readonly SnapshotText[]): Promise<string> {
+/** The document's faces the runs are set in. */
+function usedFaces(texts: readonly SnapshotText[]): Set<Face> {
   const faces = documentFaces();
-  const wanted = new Set<Face>();
+  const used = new Set<Face>();
   for (const run of texts) {
     const weight = weightOf(run.font);
     const families = familiesOf(run.font);
     for (const char of run.text) {
       const point = char.codePointAt(0) ?? 0;
       for (const family of families) {
-        const covering = faces.filter(
-          (face) => face.family === family && face.ranges.some(([lo, hi]) => point >= lo && point <= hi),
-        );
+        const covering = faces.filter((face) => face.family === family && covers(face, point));
         const nearest = nearestFace(covering, weight);
         if (nearest === undefined) continue;
-        wanted.add(nearest);
+        used.add(nearest);
         break;
       }
     }
   }
-  const rules = await Promise.all(
-    [...wanted].map(async (face) => {
-      const range = face.ranges.map(([lo, hi]) => `U+${lo.toString(HEX)}-${hi.toString(HEX)}`).join(',');
-      return `@font-face{font-family:"${face.family}";font-style:${face.style};font-weight:${face.weights.join(' ')};src:url(${await dataUrl(face.url)}) format("woff2");unicode-range:${range}}`;
-    }),
-  );
-  return rules.join('');
+  return used;
+}
+
+function covers(face: Pick<Face, 'ranges'>, point: number): boolean {
+  return face.ranges.some(([lo, hi]) => point >= lo && point <= hi);
+}
+
+/** A character that leaves no mark, so no face can be told ready by it. */
+const INKLESS = /^[\p{White_Space}\p{Cc}\p{Cf}\p{Cs}\p{Cn}]$/u;
+
+/** A marking character within the face's ranges, one of the runs' when they hold any: a face may be
+ *  used for a space alone, and words wait for it all the same. '' when the ranges hold none. */
+export function probeChar(face: Pick<Face, 'ranges'>, texts: readonly Pick<SnapshotText, 'text'>[]): string {
+  for (const run of texts) {
+    for (const char of run.text) {
+      if (!INKLESS.test(char) && covers(face, char.codePointAt(0) ?? 0)) return char;
+    }
+  }
+  for (const [lo, hi] of face.ranges) {
+    for (let point = lo; point <= hi; point++) {
+      const char = String.fromCodePoint(point);
+      if (!INKLESS.test(char)) return char;
+    }
+  }
+  return '';
+}
+
+/** A face's `@font-face` rule with its file inlined: an SVG drawn as a picture loads nothing. */
+async function faceRule(face: Face): Promise<string> {
+  const range = face.ranges.map(([lo, hi]) => `U+${lo.toString(HEX)}-${hi.toString(HEX)}`).join(',');
+  return `@font-face{font-family:"${face.family}";font-style:${face.style};font-weight:${face.weights.join(' ')};src:url(${await dataUrl(face.url)}) format("woff2");unicode-range:${range}}`;
 }
 
 function textElement(run: SnapshotText): string {
   return `<text x="${run.x}" y="${run.y}" fill="${escapeXml(run.fill)}" text-anchor="${ANCHOR[run.align]}" style="font:${escapeXml(run.font)};${escapeXml(TEXT_FEATURES)}">${escapeXml(run.text)}</text>`;
 }
 
-/** Sets `texts` over the canvas through an SVG picture at `pixelRatio`, with the HUD's own faces. */
+/** CSS px of a probe's square cell, its character's size and baseline: room enough that a glyph of any
+ *  face marks its own cell, which clips it from the next. */
+const PROBE_CELL = 32;
+const PROBE_FONT_PX = 16;
+const PROBE_BASELINE = 22;
+/** The alpha bytes' stride in RGBA pixel data. */
+const RGBA = 4;
+
+interface Probe {
+  readonly face: Face;
+  readonly char: string;
+}
+
+/** One character per face in a row of cells at `top`, in that face alone: the picture leaves a cell
+ *  empty until it has read the face's file. */
+function probeElements(probes: readonly Probe[], top: number): string {
+  return probes
+    .map(({ face, char }, index) => {
+      const style = `font:${face.style} ${face.weights[0]} ${PROBE_FONT_PX}px &#34;${escapeXml(face.family)}&#34;`;
+      return `<svg x="${index * PROBE_CELL}" y="${top}" width="${PROBE_CELL}" height="${PROBE_CELL}"><text x="${PROBE_CELL / 2}" y="${PROBE_BASELINE}" text-anchor="middle" style="${style}">${escapeXml(char)}</text></svg>`;
+    })
+    .join('');
+}
+
+/** Whether each of the first `cells` squares of side `cell` in a row of `width` px holds a mark. */
+export function everyCellMarked(
+  pixels: Uint8ClampedArray,
+  width: number,
+  cell: number,
+  cells: number,
+): boolean {
+  for (let index = 0; index < cells; index++) {
+    let marked = false;
+    for (let y = 0; y < cell && !marked; y++) {
+      const row = (y * width + index * cell) * RGBA;
+      for (let x = 0; x < cell && !marked; x++) marked = (pixels[row + x * RGBA + RGBA - 1] ?? 0) > 0;
+    }
+    if (!marked) return false;
+  }
+  return true;
+}
+
+/** Ms between two looks at the picture's probes, and the longest the faces are waited for. */
+const FACE_LOOK_MS = 40;
+export const FACE_WAIT_MS = 8000;
+
+/** Asks `ready` every {@link FACE_LOOK_MS} until it says yes: false once {@link FACE_WAIT_MS} have
+ *  passed without one. A steady answer of no is never taken for ready. */
+export async function waitUntil(ready: () => boolean): Promise<boolean> {
+  const deadline = Date.now() + FACE_WAIT_MS;
+  while (!ready()) {
+    if (Date.now() >= deadline) return false;
+    await new Promise((resolve) => setTimeout(resolve, FACE_LOOK_MS));
+  }
+  return true;
+}
+
+/** Sets `texts` with the canvas's own text drawing, in whatever faces the document has loaded. */
+function drawCanvasText(ctx: CanvasRenderingContext2D, texts: readonly SnapshotText[]): void {
+  ctx.save();
+  ctx.textBaseline = 'alphabetic';
+  for (const run of texts) {
+    ctx.font = run.font;
+    ctx.fillStyle = run.fill;
+    ctx.textAlign = run.align;
+    ctx.fillText(run.text, run.x, run.y);
+  }
+  ctx.restore();
+}
+
+/**
+ * Sets `texts` over the canvas through an SVG picture at `pixelRatio`, with the HUD's own faces. The
+ * picture is drawn once every face it sets has marked its probe; past the wait the canvas sets the
+ * words itself, without the lining figures, so a picture is never saved with words missing.
+ */
 export async function drawTextLayer(
   ctx: CanvasRenderingContext2D,
   texts: readonly SnapshotText[],
   size: { readonly width: number; readonly height: number },
   pixelRatio: number,
 ): Promise<void> {
+  const used = usedFaces(texts);
+  const rules = await Promise.all([...used].map(faceRule));
+  const probes = [...used]
+    .map((face): Probe => ({ face, char: probeChar(face, texts) }))
+    .filter((probe) => probe.char !== '');
+  // The probes stand in one row under the picture, in a document as wide as they need.
+  const width = Math.max(size.width, probes.length * PROBE_CELL);
+  const height = size.height + PROBE_CELL;
   const svg =
-    `<svg xmlns="${SVG_NS}" width="${size.width * pixelRatio}" height="${size.height * pixelRatio}" viewBox="0 0 ${size.width} ${size.height}">` +
-    `<style>${await faceRules(texts)}${TEXT_STYLE}</style>${texts.map(textElement).join('')}</svg>`;
+    `<svg xmlns="${SVG_NS}" width="${width * pixelRatio}" height="${height * pixelRatio}" viewBox="0 0 ${width} ${height}">` +
+    `<style>${rules.join('')}${TEXT_STYLE}</style>${texts.map(textElement).join('')}` +
+    `${probeElements(probes, size.height)}</svg>`;
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   try {
     const picture = new Image();
     picture.src = url;
     await picture.decode();
-    await settled(picture, size);
-    ctx.drawImage(picture, 0, 0, size.width, size.height);
+    if (await waitUntil(probeLook(picture, probes.length, size.height * pixelRatio, pixelRatio))) {
+      const [w, h] = [size.width * pixelRatio, size.height * pixelRatio];
+      ctx.drawImage(picture, 0, 0, w, h, 0, 0, size.width, size.height);
+      return;
+    }
   } finally {
     URL.revokeObjectURL(url);
   }
+  diag.warn('hud', `the summary picture's faces were not ready in ${FACE_WAIT_MS} ms: canvas text used`);
+  drawCanvasText(ctx, texts);
 }
 
-/** Ms between two looks at a decoded picture, and the most looks before it is taken as it stands. */
-const SETTLE_MS = 60;
-const SETTLE_LOOKS = 12;
-/** The alpha bytes' stride in RGBA pixel data. */
-const RGBA = 4;
-
-/** Waits until two draws of `picture` a moment apart match: a decoded SVG picture may still set some of
- *  its words on the first draws while its faces load. */
-async function settled(picture: HTMLImageElement, size: { readonly width: number; readonly height: number }) {
-  const probe = document.createElement('canvas');
-  probe.width = size.width;
-  probe.height = size.height;
-  const ctx = probe.getContext('2d', { willReadFrequently: true });
-  if (ctx === null) return;
-  let last = -1;
-  for (let look = 0; look < SETTLE_LOOKS; look++) {
-    ctx.clearRect(0, 0, size.width, size.height);
-    ctx.drawImage(picture, 0, 0, size.width, size.height);
-    const pixels = ctx.getImageData(0, 0, size.width, size.height).data;
-    let ink = 0;
-    for (let i = RGBA - 1; i < pixels.length; i += RGBA) ink += pixels[i] ?? 0;
-    if (ink === last) return;
-    last = ink;
-    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
-  }
+/** A look at the probe row of `picture`, `top` picture px down: whether all `cells` probes are marked. */
+function probeLook(picture: HTMLImageElement, cells: number, top: number, pixelRatio: number): () => boolean {
+  const row = document.createElement('canvas');
+  row.width = Math.max(1, cells * PROBE_CELL);
+  row.height = PROBE_CELL;
+  const ctx = row.getContext('2d', { willReadFrequently: true });
+  if (ctx === null) throw new Error('no 2d canvas');
+  return () => {
+    if (cells === 0) return true;
+    ctx.clearRect(0, 0, row.width, row.height);
+    ctx.drawImage(
+      picture,
+      0,
+      top,
+      row.width * pixelRatio,
+      row.height * pixelRatio,
+      0,
+      0,
+      row.width,
+      row.height,
+    );
+    return everyCellMarked(ctx.getImageData(0, 0, row.width, row.height).data, row.width, PROBE_CELL, cells);
+  };
 }

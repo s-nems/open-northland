@@ -5,8 +5,13 @@ import type { StatChartData } from '../../chart/stat-chart.js';
 import { POINTS_PARTS } from '../model.js';
 import { lineName, outcomeText, peakText, type ResultLine } from '../table.js';
 import { SNAPSHOT_PIXEL_RATIO, snapshotLayout } from './layout.js';
-import { paintSnapshot, type SnapshotPalette, type SnapshotTableColumn } from './paint.js';
-import { drawTextLayer } from './text-layer.js';
+import {
+  paintSnapshot,
+  type SnapshotContent,
+  type SnapshotPalette,
+  type SnapshotTableColumn,
+} from './paint.js';
+import { drawTextLayer, type SnapshotText } from './text-layer.js';
 
 /** The file's name before the map and the time it was saved. */
 const FILE_PREFIX = 'open-northland';
@@ -84,6 +89,16 @@ export function withAlpha(colour: string, alpha: number): string {
     .padStart(2, '0')}`;
 }
 
+/** Paints of the summary at most: the first measures, each next one follows faces read for the last. */
+const MEASURE_PASSES = 3;
+
+/** Reads the document's faces the runs are set in that it has not read yet; false when it had them all. */
+async function readFaces(texts: readonly SnapshotText[]): Promise<boolean> {
+  const unread = texts.filter((run) => !document.fonts.check(run.font, run.text));
+  await Promise.all(unread.map((run) => document.fonts.load(run.font, run.text)));
+  return unread.length > 0;
+}
+
 const cssVar = (style: CSSStyleDeclaration, name: string): string => style.getPropertyValue(name).trim();
 
 /**
@@ -94,11 +109,6 @@ const cssVar = (style: CSSStyleDeclaration, name: string): string => style.getPr
 export async function saveSummarySnapshot(surface: HTMLElement, snapshot: SummarySnapshot): Promise<string> {
   const style = getComputedStyle(surface);
   const fonts = { body: cssVar(style, '--font-body'), title: cssVar(style, '--font-title') };
-  await Promise.all([
-    document.fonts.load(`600 30px ${fonts.title}`, snapshot.title),
-    document.fonts.load(`400 14px ${fonts.body}`),
-    document.fonts.load(`700 14px ${fonts.body}`),
-  ]);
   const palette: SnapshotPalette = {
     background: cssVar(style, '--deep'),
     text: cssVar(style, '--text'),
@@ -116,23 +126,23 @@ export async function saveSummarySnapshot(surface: HTMLElement, snapshot: Summar
   const ctx = canvas.getContext('2d');
   if (ctx === null) throw new Error('no 2d canvas');
   ctx.scale(SNAPSHOT_PIXEL_RATIO, SNAPSHOT_PIXEL_RATIO);
-  const texts = paintSnapshot(
-    ctx,
-    layout,
-    {
-      title: snapshot.title,
-      caption: snapshot.caption,
-      metric: snapshot.metric,
-      chart: snapshot.chart,
-      columns,
-      lines: snapshot.lines,
-      verdict: (line) => outcomeText(line.row),
-      parts: POINTS_PARTS.map((part) => ({ part, label: copy.parts[part] })),
-      credit: CREDIT,
-    },
-    palette,
-    fonts,
-  );
+  const content: SnapshotContent = {
+    title: snapshot.title,
+    caption: snapshot.caption,
+    metric: snapshot.metric,
+    chart: snapshot.chart,
+    columns,
+    lines: snapshot.lines,
+    verdict: (line) => outcomeText(line.row),
+    parts: POINTS_PARTS.map((part) => ({ part, label: copy.parts[part] })),
+    credit: CREDIT,
+  };
+  // The canvas measures words in a stand-in face while their own is unread, so a pass that had faces
+  // to read is painted again; a word cut shorter then may show a character of one more face.
+  let texts = paintSnapshot(ctx, layout, content, palette, fonts);
+  for (let pass = 1; pass < MEASURE_PASSES && (await readFaces(texts)); pass++) {
+    texts = paintSnapshot(ctx, layout, content, palette, fonts);
+  }
   await drawTextLayer(ctx, texts, layout, SNAPSHOT_PIXEL_RATIO);
   const blob = await new Promise<Blob>((resolve, reject) =>
     canvas.toBlob((made) => (made === null ? reject(new Error('no picture')) : resolve(made)), PNG_TYPE),
