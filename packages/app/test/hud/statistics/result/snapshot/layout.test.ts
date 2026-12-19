@@ -12,11 +12,15 @@ const COLUMNS = [
 ];
 
 describe('snapshot layout', () => {
-  it('fills the picture width with the columns, the player taking what the others leave', () => {
+  it('fills the table with the columns, the player taking what the others leave, clear of its edges', () => {
     const layout = snapshotLayout(3, COLUMNS);
+    const { table } = layout;
     const last = layout.columns.at(-1);
-    expect(layout.columns[0]?.x).toBe(layout.margin);
-    expect((last?.x ?? 0) + (last?.width ?? 0)).toBeCloseTo(SNAPSHOT_WIDTH - layout.margin);
+    expect([table.x, table.x + table.width]).toEqual([layout.margin, SNAPSHOT_WIDTH - layout.margin]);
+    const leftPad = (layout.columns[0]?.x ?? 0) - table.x;
+    const rightPad = table.x + table.width - ((last?.x ?? 0) + (last?.width ?? 0));
+    expect(leftPad).toBeGreaterThan(0);
+    expect(rightPad).toBeCloseTo(leftPad);
     expect(layout.columns[1]?.width).toBeGreaterThan(0);
   });
 

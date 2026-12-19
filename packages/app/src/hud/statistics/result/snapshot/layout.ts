@@ -16,6 +16,9 @@ const CREDIT_LINE = 16;
 export const SNAPSHOT_PIXEL_RATIO = 2;
 /** CSS px between two table columns. */
 const COLUMN_GAP = 10;
+/** CSS px from the table's edge, where its rules and the own row's band end, to the first and last
+ *  column's words, as the summary window's rows pad their cells. */
+const TABLE_EDGE_PAD = 8;
 
 export interface SnapshotColumnSpec {
   readonly id: string;
@@ -59,9 +62,9 @@ export function snapshotLayout(rows: number, columns: readonly SnapshotColumnSpe
   const inner = SNAPSHOT_WIDTH - 2 * MARGIN;
   const fixed = columns.reduce((sum, column) => sum + (column.width ?? 0), 0);
   const flexible = columns.filter((column) => column.width === null).length;
-  const spare = inner - fixed - COLUMN_GAP * Math.max(0, columns.length - 1);
+  const spare = inner - 2 * TABLE_EDGE_PAD - fixed - COLUMN_GAP * Math.max(0, columns.length - 1);
   const flexWidth = flexible === 0 ? 0 : Math.max(0, spare / flexible);
-  let x = MARGIN;
+  let x = MARGIN + TABLE_EDGE_PAD;
   const placed = columns.map((column) => {
     const width = column.width ?? flexWidth;
     const at = { ...column, x, width };
