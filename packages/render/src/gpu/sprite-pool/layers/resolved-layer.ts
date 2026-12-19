@@ -59,6 +59,10 @@ export interface ResolvedLayer {
    * test, since clicking the darkened ground beside a caster must not select it.
    */
   readonly shadow?: true;
+  /** A {@link shadow} whose frame's own palette indices are its build-time thresholds: a construction
+   *  stage's shadow, drawn through {@link reveal} and {@link revealWindow} like its stage, and not at all
+   *  where its page holds no indices. */
+  readonly timedShadow?: true;
   /**
    * A {@link shadow} layer drawn from the caster's own body frame rather than an authored silhouette
    * atlas: the binder projects it onto the ground instead of printing it upright. Drawn only while the

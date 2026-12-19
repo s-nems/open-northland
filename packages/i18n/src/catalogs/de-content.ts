@@ -936,6 +936,11 @@ export const deContent = {
       summary:
         'Ein Späher entfernt sich von drei Baustellen, zwei eigenen und einer des Rivalen. Unter dem Grau bleiben sie so, wie er sie zuletzt sah: Bauphase, Fundamenterde und Baustellenschild.',
     },
+    'construction-shadows': {
+      title: 'Schatten der Baustellen',
+      summary:
+        'Reihen von Baustellen, angehalten bei wachsendem Fortschritt, am Ende jeder Reihe das fertige Gebäude. Jede Bauphase wirft einen eigenen Schatten, der mit ihr wächst und im selben Ton in den Schatten des fertigen Gebäudes übergeht.',
+    },
     construction: {
       title: 'Gebäude errichten',
       summary:

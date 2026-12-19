@@ -31,31 +31,14 @@ import {
   recolourOf,
   registerRecolouredTexture,
 } from './recoloured-pages.js';
+import { evictOldBakes, FULL_THRESHOLD, quantisedThreshold, type RevealBake } from './reveal-bakes.js';
 import { SoftShadowCache } from './soft-shadow-cache.js';
+import { StageShadowCache } from './stage-shadow-cache.js';
 import { WrittenPageSource } from './written-page-source.js';
-
-/**
- * Threshold quantisation step for the per-pixel reveal bakes: the eased reveal walks 0-255 thresholds in
- * steps of this size, so one construction pass bakes at most 256/step textures over its lifetime.
- */
-const REVEAL_QUANT = 4;
-
-/**
- * Baked reveal textures retained per atlas frame - enough for a few same-type sites at different progress
- * on screen at once. A bake is a real pixel copy rather than a free sub-rect view, hence the tight cap;
- * progress only rises, so an evicted bake is not coming back.
- */
-const REVEAL_BAKES_PER_ATLAS_FRAME = 4;
 
 /** CPU and GPU bytes of the cached RGBA copies of recoloured frames ({@link TextureCache.colouredView}). */
 const COLOURED_COPY_BUDGET_BYTES = 16 * 1024 * 1024;
 const RGBA = 4;
-
-interface RevealBake {
-  readonly texture: Texture;
-  /** The pool frame this bake was last bound on - the eviction guard. */
-  stamp: number;
-}
 
 /**
  * A cache of one texture per atlas frame (a sub-rect view into a shared page source). Each frame belongs
@@ -78,6 +61,7 @@ export class TextureCache {
   private readonly groundedEnhanced = new BuildingTextureCache({ enhanced: true, rework: this.sinkFoot });
   private readonly groundedPlain = new BuildingTextureCache({ enhanced: false, rework: this.sinkFoot });
   private readonly softShadows = new SoftShadowCache();
+  private readonly stageShadows = new StageShadowCache();
   private readonly erasedFrames = new ErasedFrameCache();
   private useSoftShadows = false;
   private revision = 0;
@@ -245,6 +229,17 @@ export class TextureCache {
     this.shadowPages.add(source);
     markShadowTexture(texture);
     return texture;
+  }
+
+  /** A construction stage's shadow frame at a build-time threshold ({@link StageShadowCache}), soft while
+   *  soft shadows are on. `frameStamp` is the pool's frame counter, which the eviction guard reads. */
+  stageShadow(
+    source: TextureSource,
+    frame: AtlasFrame,
+    threshold: number,
+    frameStamp: number,
+  ): Texture | null {
+    return this.stageShadows.get(source, frame, threshold, this.useSoftShadows, frameStamp);
   }
 
   /**
@@ -459,7 +454,7 @@ export class TextureCache {
 
   /**
    * The frame with only its pixels whose baked build-time threshold is `<= threshold`, baked onto a
-   * canvas at a {@link REVEAL_QUANT}-quantised threshold. `frameStamp` is the pool's frame counter, which
+   * canvas at the {@link quantisedThreshold}. `frameStamp` is the pool's frame counter, which
    * the eviction guard reads. `null` (pixels not CPU-readable) sends the caller to the crop fallback.
    */
   revealed(
@@ -469,8 +464,8 @@ export class TextureCache {
     threshold: number,
     frameStamp: number,
   ): Texture | null {
-    const q = Math.min(255, Math.round(clamp(threshold, 0, 255) / REVEAL_QUANT) * REVEAL_QUANT);
-    if (q >= 255) return this.get(source, frame);
+    const q = quantisedThreshold(threshold);
+    if (q >= FULL_THRESHOLD) return this.get(source, frame);
     let byThreshold = this.revealCache.get(frame);
     if (byThreshold === undefined) {
       byThreshold = new Map();
@@ -484,17 +479,9 @@ export class TextureCache {
     }
     const texture = this.bakeReveal(source, frame, times, q);
     if (texture === null) return null;
-    const bake: RevealBake = { texture, stamp: frameStamp };
-    byThreshold.set(q, bake);
-    if (byThreshold.size > REVEAL_BAKES_PER_ATLAS_FRAME) {
-      for (const [key, old] of byThreshold) {
-        if (byThreshold.size <= REVEAL_BAKES_PER_ATLAS_FRAME) break;
-        if (old.stamp >= frameStamp) continue; // bound this frame - a live sprite may hold it
-        old.texture.destroy(true);
-        byThreshold.delete(key);
-      }
-    }
-    return bake.texture;
+    byThreshold.set(q, { texture, stamp: frameStamp });
+    evictOldBakes(byThreshold, frameStamp);
+    return texture;
   }
 
   /**
@@ -528,6 +515,7 @@ export class TextureCache {
     this.groundedPlain.clear();
     this.groundedFeet.clear();
     this.softShadows.clear();
+    this.stageShadows.clear();
     for (const tex of this.cache.values()) tex.destroy();
     this.cache.clear();
     for (const byRows of this.casts.values()) {

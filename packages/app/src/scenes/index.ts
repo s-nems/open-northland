@@ -54,6 +54,7 @@ import { weaponFacingsScene } from './combat/weapon-facings.js';
 import { buildingDamageScene, buildingDamageVariantsScene } from './construction/building-damage.js';
 import { buildingDemolitionScene } from './construction/building-demolition.js';
 import { constructionScene } from './construction/construction.js';
+import { constructionShadowsScene } from './construction/construction-shadows.js';
 import { farmConstructionScene } from './construction/farm-construction.js';
 import { fogSitesScene } from './construction/fog-sites.js';
 import { frankConstructionScene } from './construction/frank-construction.js';
@@ -243,6 +244,7 @@ export const SCENES: readonly SceneDefinition[] = [
   everydayGesturesScene,
   warehouseScene,
   constructionScene,
+  constructionShadowsScene,
   fogSitesScene,
   farmConstructionScene,
   upgradeScene,

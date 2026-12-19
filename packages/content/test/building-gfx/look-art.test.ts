@@ -92,6 +92,25 @@ describe('the art of one look', () => {
     });
   });
 
+  it("carries a stage's shadow bob and keeps a repeated line once, where it last stands", () => {
+    const shadowed = lookRows(
+      {
+        constructionLayers: [
+          layer(4, { stackIdx: 0, shadowBobId: 13, fromPct: 20 }),
+          layer(2, { stackIdx: 1, toPct: 50 }),
+          layer(4, { stackIdx: 2, shadowBobId: 13, fromPct: 20 }),
+        ],
+      },
+      source,
+    );
+    expect(bindLookArt(shadowed, source, lookPages(shadowed)).construction).toEqual([
+      [
+        { layer: VIKING4_HOUSE01, bob: 2, fromPct: 0, toPct: 50 },
+        { layer: VIKING4_HOUSE01, bob: 4, shadowBob: 13, fromPct: 20, toPct: 100 },
+      ],
+    ]);
+  });
+
   it('leaves out a skin whose page did not load rather than drawing a stranger frame id', () => {
     const art = bindLookArt(rows, source, new Set([VIKING4_HOUSE01]));
     expect(art.stages[0]?.bodies).toEqual([{ layer: VIKING4_HOUSE01, bob: 10 }]);

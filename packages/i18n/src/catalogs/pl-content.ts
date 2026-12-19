@@ -928,6 +928,11 @@ export const plContent = {
       summary:
         'Zwiadowca odchodzi od trzech placów budowy, dwóch naszych i jednego rywala. Pod szarą mgłą zostają takie, jakie widział ostatnio: etap budowy, ziemia pod fundamentem i chorągiewka.',
     },
+    'construction-shadows': {
+      title: 'Cienie placów budowy',
+      summary:
+        'Rzędy placów budowy zatrzymanych na coraz dalszym etapie, a na końcu każdego rzędu gotowy budynek. Każdy etap rzuca własny cień, który rośnie razem z nim i przechodzi w cień gotowego budynku w tym samym odcieniu.',
+    },
     construction: {
       title: 'Wznoszenie budynków',
       summary:

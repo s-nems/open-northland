@@ -2,6 +2,7 @@ import {
   type AtlasFrame,
   type BuildingDraw,
   type BuildTimeSheet,
+  type ConstructionDraw,
   frameHasBuildTimes,
   lookupFrame,
   type ResourceDraw,
@@ -18,6 +19,7 @@ import type { LayerBuffer, ResolvedLayer } from './resolved-layer.js';
  */
 const bodyRecords = new WeakMap<AtlasFrame, BodyRecord>();
 const shadowRecords = new WeakMap<AtlasFrame, ResolvedLayer>();
+const stageShadowRecords = new WeakMap<AtlasFrame, ResolvedLayer>();
 
 /** A body record and the time sheet of the layer it was made under, which with the frame decides whether
  *  the record carries build times: the same sheet needs no second look at the frame's time data. */
@@ -28,8 +30,8 @@ interface BodyRecord {
 
 /**
  * Append {@link layeredLayerFor}'s layer plus the body's cast shadow, ordered `[shadow, body]`; false
- * appends nothing and means the placeholder. The construction stack calls {@link layeredLayerFor}
- * directly instead: its stage shadows draw from the stack's own `shadowBobId` lane, not the body twin.
+ * appends nothing and means the placeholder. A construction stage's shadow is
+ * {@link stageShadowLayerFor}'s instead.
  */
 export function pushLayeredWithShadow(
   out: LayerBuffer,
@@ -163,6 +165,33 @@ export function shadowLayerFor(layer: SpriteLayer, bobId: number, scale: number)
   if (cached !== undefined && cached.source === shadow.source && cached.scale === scale) return cached;
   const record: ResolvedLayer = { source: shadow.source, frame, scale, boundsExempt: true, shadow: true };
   shadowRecords.set(frame, record);
+  return record;
+}
+
+/**
+ * A construction stage's shadow: its `shadowBob` on the stage's own page, read as thresholds
+ * ({@link ResolvedLayer.timedShadow}). The original draws it from an 8-bit bob only. The page's time
+ * sheet times only its double-byte frames, so a timed frame is not one; without a time sheet the two
+ * cannot be told apart and none draws.
+ */
+export function stageShadowLayerFor(sheet: SpriteSheet, draw: ConstructionDraw): ResolvedLayer | null {
+  if (draw.shadowBob === undefined) return null;
+  const layer = sourceLayerFor(sheet, 'building', draw);
+  if (layer?.times === undefined) return null;
+  const frame = lookupFrame(layer.atlas, draw.shadowBob);
+  if (frame === null || frameHasBuildTimes(layer.times, frame)) return null;
+  const scale = layeredScale(sheet, 'building', draw);
+  const cached = stageShadowRecords.get(frame);
+  if (cached !== undefined && cached.source === layer.source && cached.scale === scale) return cached;
+  const record: ResolvedLayer = {
+    source: layer.source,
+    frame,
+    scale,
+    boundsExempt: true,
+    shadow: true,
+    timedShadow: true,
+  };
+  stageShadowRecords.set(frame, record);
   return record;
 }
 

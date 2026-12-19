@@ -104,6 +104,15 @@ function lowestLevel<T extends { readonly level: number }>(rows: readonly T[]): 
   return rows.filter((row) => row.level === lowest);
 }
 
+/** A stack with a repeated line kept only where it last stands. The copy below draws the same opaque
+ *  stage under it, so only its shadow showed, darkening the ground once more per copy. */
+function withoutRepeats(rows: readonly ConstructionLayerRow[]): ConstructionLayerRow[] {
+  const drawKey = (row: ConstructionLayerRow): string =>
+    `${row.bobId} ${row.shadowBobId ?? ''} ${row.fromPct} ${row.toPct}`;
+  const last = new Map(rows.map((row, index) => [drawKey(row), index]));
+  return rows.filter((row, index) => last.get(drawKey(row)) === index);
+}
+
 /** The `[GfxHouse]` rows one look draws, before the pages they live on are known to be loaded. */
 export interface LookRows {
   /** Per stage, the body row of each skin. */
@@ -129,7 +138,7 @@ export function lookRows(ir: ContentIr | null, source: LookSource): LookRows {
   const bodies = ofRecord(ir?.buildingBobs);
   const layers = ofRecord(ir?.constructionLayers);
   const stack = (rows: readonly ConstructionLayerRow[]) =>
-    bySkin(rows).map((skin) => lowestLevel(skin).sort((a, b) => a.stackIdx - b.stackIdx));
+    bySkin(rows).map((skin) => withoutRepeats(lowestLevel(skin).sort((a, b) => a.stackIdx - b.stackIdx)));
   const overlayRefs = landscapeOverlayRefs(ir, tribeId, editName)[source.typeId] ?? {};
   return {
     stages: source.stageLevels.map((level) =>
@@ -178,10 +187,12 @@ function stackRefs(
   for (const row of rows) {
     const ref = bobRef(row, row.bobId, loaded);
     if (ref === undefined) return undefined;
+    const window = { fromPct: row.fromPct, toPct: row.toPct };
+    const shadow = row.shadowBobId === undefined ? {} : { shadowBob: row.shadowBobId };
     refs.push(
       typeof ref === 'number'
-        ? { bob: ref, fromPct: row.fromPct, toPct: row.toPct }
-        : { layer: ref.layer, bob: ref.bob, fromPct: row.fromPct, toPct: row.toPct },
+        ? { bob: ref, ...shadow, ...window }
+        : { layer: ref.layer, bob: ref.bob, ...shadow, ...window },
     );
   }
   return refs.length > 0 ? refs : undefined;

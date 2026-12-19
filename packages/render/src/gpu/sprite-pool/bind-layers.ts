@@ -296,20 +296,21 @@ export class LayerBinder {
       if (layer.glow !== undefined && !pe.paletted) continue;
       // Per-pixel reveal: a pixel appears once the eased progress, mapped into the stage's own
       // [fromPct,toPct] window, reaches its baked TimeMask threshold (the original's
-      // construction reveal). `null` - no time data or no bake - crops instead.
+      // construction reveal). `null` - no time data or no bake - crops instead, but a stage's shadow,
+      // whose page holds no colours for it, draws nothing.
+      const threshold =
+        layer.reveal !== undefined && displayReveal !== undefined && layer.revealWindow !== undefined
+          ? buildTimeThreshold(displayReveal, layer.revealWindow[0], layer.revealWindow[1])
+          : undefined;
       const revealTexture =
-        layer.reveal !== undefined &&
-        displayReveal !== undefined &&
-        layer.times !== undefined &&
-        layer.revealWindow !== undefined
-          ? this.textures.revealed(
-              layer.source,
-              layer.frame,
-              layer.times,
-              buildTimeThreshold(displayReveal, layer.revealWindow[0], layer.revealWindow[1]),
-              frameId,
-            )
-          : null;
+        threshold === undefined
+          ? null
+          : layer.timedShadow === true
+            ? this.textures.stageShadow(layer.source, layer.frame, threshold, frameId)
+            : layer.times !== undefined
+              ? this.textures.revealed(layer.source, layer.frame, layer.times, threshold, frameId)
+              : null;
+      if (layer.timedShadow === true && revealTexture === null) continue;
       const box = this.drawBox;
       layerDrawBox(box, layer, displayReveal, revealTexture !== null);
       const alpha = fadeAlpha(layer, displayReveal);

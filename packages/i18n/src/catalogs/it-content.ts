@@ -940,6 +940,11 @@ export const itContent = {
       summary:
         "Un esploratore si allontana da tre cantieri, due nostri e uno del rivale. Sotto il grigio restano come li ha visti l'ultima volta: lo stadio dei lavori, la terra delle fondamenta e il cartello.",
     },
+    'construction-shadows': {
+      title: 'Ombre dei cantieri',
+      summary:
+        "File di cantieri fermi a stadi sempre più avanzati, ognuna chiusa dall'edificio finito. Ogni stadio getta la propria ombra, che cresce con esso e lascia il posto all'ombra dell'edificio finito con la stessa tonalità.",
+    },
     construction: {
       title: 'Erigere edifici',
       summary:

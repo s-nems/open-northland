@@ -17,7 +17,7 @@ import {
 import { buildingLandscapeOverlays } from '../../../data/sprites/layered.js';
 import type { BuildingLandscapeOverlayRef } from '../../../data/sprites/layered-bindings.js';
 import type { SpriteSheet } from '../../textures/sprite-sheet.js';
-import { hasLoadedFamily, layeredLayerFor, pushGroundedBody } from './layered.js';
+import { hasLoadedFamily, layeredLayerFor, pushGroundedBody, stageShadowLayerFor } from './layered.js';
 import type { LayerBuffer, ResolvedLayer } from './resolved-layer.js';
 
 /** A scripted landscape overlay's resolved layer per frame bob, moved to the overlay's point. */
@@ -191,6 +191,10 @@ function boundsExemptLayerFor(of: ResolvedLayer): ResolvedLayer {
  * finished-building sprite is dropped from the crop rise rather than creeping up as a half-built
  * cottage. An upgrade stack, whose bobs are the next tier's finished body, therefore shows nothing until
  * a time-mask atlas exists.
+ *
+ * A whole stack ('all') first lays the shadows of its drawn stages, each revealed in its stage's window,
+ * under every stage (original behavior). A target stack's parts lay none: during an upgrade the original
+ * draws only the upgrade rows' shadows, and the old body keeps its own.
  */
 function pushRevealingStages(
   out: LayerBuffer,
@@ -203,16 +207,32 @@ function pushRevealingStages(
   if (typeof binding === 'number') return false;
   const finishedKeys = finishedBuildingBobKeys(binding);
   const reveal = clamp01((progressPct ?? 0) / 100);
+  if (part === 'all') {
+    for (const draw of stack) {
+      const shadow = stageShadowLayerFor(sheet, draw);
+      if (shadow !== null && drawsStage(layeredLayerFor(sheet, 'building', draw), draw, finishedKeys))
+        out.push({ ...shadow, reveal, revealWindow: [draw.fromPct, draw.toPct] });
+    }
+  }
   const before = out.length;
   for (const draw of stack) {
     if (part !== 'all' && finishedKeys.has(bobKey(draw)) !== (part === 'body')) continue;
     const resolved = layeredLayerFor(sheet, 'building', draw);
-    if (resolved === null) continue;
-    if (resolved.times !== undefined) {
-      out.push({ ...resolved, reveal, revealWindow: [draw.fromPct, draw.toPct] });
-    } else if (!finishedKeys.has(bobKey(draw))) {
-      out.push({ ...resolved, reveal });
-    }
+    if (resolved === null || !drawsStage(resolved, draw, finishedKeys)) continue;
+    out.push(
+      resolved.times !== undefined
+        ? { ...resolved, reveal, revealWindow: [draw.fromPct, draw.toPct] }
+        : { ...resolved, reveal },
+    );
   }
   return out.length > before;
+}
+
+/** Whether a stage draws: it reveals by its time sheet, or crop-rises as other than a finished body. */
+function drawsStage(
+  resolved: ResolvedLayer | null,
+  draw: ConstructionDraw,
+  finishedKeys: ReadonlySet<string>,
+): resolved is ResolvedLayer {
+  return resolved !== null && (resolved.times !== undefined || !finishedKeys.has(bobKey(draw)));
 }

@@ -903,6 +903,11 @@ export const chsContent = {
       summary:
         '侦察兵离开三处工地，其中两处是我们的，一处属于对手。在灰色迷雾下，它们保持侦察兵最后看到的样子：建造阶段、地基泥土和工地标牌。',
     },
+    'construction-shadows': {
+      title: '工地的影子',
+      summary:
+        '一排排停在不同进度的工地，每排末尾是建成的建筑。每个建造阶段投下自己的影子，影子随阶段升高而变长，并以同样的色调过渡为建成建筑的影子。',
+    },
     construction: {
       title: '建造建筑',
       summary:

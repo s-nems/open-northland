@@ -111,6 +111,8 @@ export interface ConstructionLayerRow {
   readonly bmd: string;
   readonly paletteName: string;
   readonly bobId: number;
+  /** The stage's shadow, a bob of the body's own `.bmd` (not of its shadow set). */
+  readonly shadowBobId?: number;
   readonly fromPct: number;
   readonly toPct: number;
   readonly editName?: string;

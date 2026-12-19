@@ -905,6 +905,11 @@ export const chtContent = {
       summary:
         '偵察兵離開三處工地，其中兩處是我們的，一處屬於對手。在灰色迷霧下，它們保持偵察兵最後看到的樣子：建造階段、地基泥土和工地標牌。',
     },
+    'construction-shadows': {
+      title: '工地的影子',
+      summary:
+        '一排排停在不同進度的工地，每排末尾是建成的建築。每個建造階段投下自己的影子，影子隨階段升高而變長，並以同樣的色調過渡為建成建築的影子。',
+    },
     construction: {
       title: '興建建築',
       summary:

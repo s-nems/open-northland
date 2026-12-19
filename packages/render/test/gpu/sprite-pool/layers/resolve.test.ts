@@ -4,6 +4,7 @@ import { FOOT_OVERLAY_STRIPS } from '../../../../src/gpu/ground-foot/index.js';
 import { resolvesWithoutClock } from '../../../../src/gpu/sprite-pool/layers/resolve.js';
 import {
   type BuildTimeSheet,
+  type ConstructionLayerRef,
   type DrawItem,
   type ResolvedLayer,
   resolveLayers,
@@ -366,6 +367,61 @@ describe('resolveLayers - construction reveal: per-pixel with time data, crop fa
     expect(layers.map((l) => [l.frame.x, l.reveal, l.revealWindow ?? null, l.times ?? null])).toEqual([
       [85, 0.3, null, null],
     ]);
+  });
+
+  describe("a stage's own shadow bob", () => {
+    const SHADOW_BOB = 40;
+    const scaffold = { layer: 'houses', bob: 85, fromPct: 0, toPct: 60 };
+    const body = { layer: 'houses', bob: 70, fromPct: 20, toPct: 100 };
+    const shadowed = [scaffold, { ...body, shadowBob: SHADOW_BOB }];
+    // The shadow bob's 8-bit frame is the one the time sheet leaves untimed.
+    const stageTimes: BuildTimeSheet = {
+      ...times,
+      values: times.values.map((value, i) => (i % 100 >= 40 && i % 100 < 50 ? 0 : value)),
+    };
+    const sheetFor = (stages: readonly ConstructionLayerRef[], sheetTimes: BuildTimeSheet | undefined) => {
+      const base = sheetWith(sheetTimes);
+      const houses = base.families?.houses;
+      return {
+        ...base,
+        bindings: {
+          ...base.bindings,
+          building: lookBinding(
+            { [HOUSE_LOOK]: { body: { layer: 'houses', bob: 70 }, construction: [[...stages]] } },
+            { default: 70 },
+          ),
+        },
+        families: {
+          houses: {
+            ...houses,
+            source,
+            atlas: { ...atlas, frames: new Map([...atlas.frames, frame(SHADOW_BOB)]) },
+          },
+        },
+      } satisfies SpriteSheet;
+    };
+
+    it("lies under every stage, revealed in its stage's window", () => {
+      const layers = drawnStages(resolveLayers(sheetFor(shadowed, stageTimes), site, 0));
+      expect(
+        layers.map((l) => [l.frame.x, l.timedShadow ?? false, l.boundsExempt ?? false, l.revealWindow]),
+      ).toEqual([
+        [SHADOW_BOB, true, true, [20, 100]],
+        [85, false, false, [0, 60]],
+        [70, false, false, [20, 100]],
+      ]);
+      expect(layers[0]?.reveal).toBe(0.3);
+    });
+
+    it('is not drawn from a timed frame, which is a body bob, nor where no time sheet tells them apart', () => {
+      const onBody = [scaffold, { ...body, shadowBob: scaffold.bob }];
+      // Without a time sheet only the scaffold draws, crop-rising.
+      const onScaffold = [{ ...scaffold, shadowBob: SHADOW_BOB }, body];
+      for (const sheet of [sheetFor(onBody, stageTimes), sheetFor(onScaffold, undefined)]) {
+        const layers = drawnStages(resolveLayers(sheet, site, 0));
+        expect(layers.some((l) => l.shadow === true)).toBe(false);
+      }
+    });
   });
 
   it("carries an upgrade's next-tier body for the outline alone, over the old body it keeps", () => {
@@ -769,7 +825,7 @@ describe('resolveLayers - cast shadows draw under the body from the atlas shadow
     expect(layers.map((l) => [l.frame.x, l.source === shadowSource])).toEqual([[85, false]]);
   });
 
-  it('keeps the construction stack shadow-less (stage shadows are the shadowBobId lane)', () => {
+  it("draws no twin silhouette under a site's stages, whose shadows are bobs of their own", () => {
     const site: DrawItem = { ...finished, builtPct: 30 };
     const layers = drawnStages(resolveLayers(sheet, site, 0));
     expect(layers.map((l) => [l.frame.x, l.source === shadowSource])).toEqual([[60, false]]);

@@ -77,6 +77,8 @@ export interface BuildingOverlayRef {
 export interface ConstructionLayerRef {
   readonly bob: number;
   readonly layer?: string;
+  /** The stage's shadow bob, on the stage's own page. */
+  readonly shadowBob?: number;
   readonly fromPct: number;
   readonly toPct: number;
 }

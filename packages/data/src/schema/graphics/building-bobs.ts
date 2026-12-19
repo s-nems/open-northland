@@ -55,7 +55,8 @@ export const BuildingConstructionLayer = BuildingBobBase.extend({
   stackIdx: z.number().int().nonnegative(),
   /** The atlas bob to draw while this layer is active. */
   bobId: z.number().int().nonnegative(),
-  /** The layer's shadow bob; the source's `-1` (none) becomes absent. */
+  /** The layer's shadow, a bob of the body's own `.bmd`, whose bytes are build-progress thresholds; the
+   *  original draws it only from an 8-bit bob. The source's `-1` (none) becomes absent. */
   shadowBobId: z.number().int().nonnegative().optional(),
   /** Build progress percent at which the layer appears (inclusive). */
   fromPct: z.number().int().min(0).max(100),

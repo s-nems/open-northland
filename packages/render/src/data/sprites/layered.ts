@@ -93,6 +93,8 @@ export function resolveBuildingDraw(binding: number | BuildingLookBinding, item:
 }
 
 export interface ConstructionDraw extends BuildingDraw {
+  /** The stage's shadow bob, on the stage's own page. */
+  readonly shadowBob?: number;
   readonly fromPct: number;
   readonly toPct: number;
 }
@@ -167,9 +169,11 @@ function constructionStack(art: LookArt | undefined, ref: number, pct: number): 
 
 /** The `exactOptionalPropertyTypes` split on `layer` that both stage resolvers share. */
 function stageDraw(l: ConstructionLayerRef): ConstructionDraw {
+  const window = { fromPct: l.fromPct, toPct: l.toPct };
+  const shadow = l.shadowBob === undefined ? {} : { shadowBob: l.shadowBob };
   return l.layer === undefined
-    ? { bob: l.bob, fromPct: l.fromPct, toPct: l.toPct }
-    : { bob: l.bob, layer: l.layer, fromPct: l.fromPct, toPct: l.toPct };
+    ? { bob: l.bob, ...shadow, ...window }
+    : { bob: l.bob, layer: l.layer, ...shadow, ...window };
 }
 
 /**

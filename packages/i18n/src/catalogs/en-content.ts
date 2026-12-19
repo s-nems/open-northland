@@ -930,6 +930,11 @@ export const enContent = {
       summary:
         "A scout walks away from three building sites, two of ours and a rival's. Under the grey they stay as it last saw them: the stage, the foundation earth and the sign.",
     },
+    'construction-shadows': {
+      title: 'Shadows of building sites',
+      summary:
+        "Rows of building sites held at rising progress, each ending in the finished building. Every stage casts a shadow of its own, which grows as the stage rises and gives way to the finished building's shadow in the same tone.",
+    },
     construction: {
       title: 'Raising buildings',
       summary:
