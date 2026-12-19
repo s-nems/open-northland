@@ -16,6 +16,7 @@ import { seatStatistics, tabDeps } from '../../../../support/statistics.js';
 const locale = currentLocale();
 const content = sandboxContent();
 const BAKERY = content.buildings.find((building) => building.id === 'work_bakery_00')?.typeId ?? -1;
+const STORE = content.buildings.find((building) => building.id === 'stock_00')?.typeId ?? -1;
 const BREAD = 19;
 const MINUTE = TICKS_PER_MINUTE;
 const NOW = 60 * MINUTE;
@@ -99,6 +100,27 @@ describe('buildings tab', () => {
     expect(buildings.onKey?.(new KeyboardEvent('keydown', { key: 'Home' }))).toBe(true);
     expect(buildings.onKey?.(new KeyboardEvent('keydown', { key: 'ArrowLeft' }))).toBe(true);
     expect(rows(buildings.element)).toHaveLength(1);
+  });
+
+  it('calls a fresh workplace new, never a building whose output is not judged', async () => {
+    const fresh = (entity: number, makes: boolean): BuildingReport => ({
+      ...bakery(entity, 6),
+      buildingType: makes ? BAKERY : STORE,
+      standingSince: NOW - MINUTE,
+      output: makes ? bakery(entity, 6).output : [],
+    });
+    const view: PlayerBuildingsView = {
+      player: 0,
+      tick: NOW,
+      windows: [10, 30, 60, 120].map((minutes) => ({ minutes, fromTick: NOW - minutes * MINUTE })),
+      buildings: [fresh(1, true), fresh(2, true), fresh(3, false), fresh(4, false)],
+    };
+    const buildings = await mount(view);
+    for (const row of rows(buildings.element)) row.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const marked = rows(buildings.element)
+      .filter((row) => row.querySelector<HTMLElement>('.on-stats-bldg__young')?.hidden === false)
+      .map((row) => cells(row)[0]);
+    expect(marked).toEqual(['building 1', 'building 2']);
   });
 
   it('keeps its head and table, saying the seat has no buildings yet', async () => {

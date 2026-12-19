@@ -94,7 +94,7 @@ function writeGoods(naming: StatisticsNaming, cell: HTMLElement, goods: readonly
 }
 
 /** A building's rate against its best sibling's as a bar with its percent, or the word for one too young
- *  to judge. */
+ *  to judge: only where a rate is judged at all, so never a home, a tower or a store. */
 function writeShare(cell: HTMLElement, line: BuildingLine): void {
   const copy = messages().hud.statisticsBuildings;
   let bar = cell.querySelector<HTMLElement>('.on-stats-bldg__bar');
@@ -108,7 +108,8 @@ function writeShare(cell: HTMLElement, line: BuildingLine): void {
     cell.replaceChildren(bar, percent, word);
   }
   const member = line.line === 'member' ? line.member : null;
-  const young = member?.young === true && member.stage === 'standing' && !member.refills;
+  const judgedType = line.group.produces && !line.group.home;
+  const young = judgedType && member?.young === true && member.stage === 'standing' && !member.refills;
   const share = young ? null : (member?.share ?? null);
   setHidden(word, !young);
   setHidden(bar, share === null);
