@@ -127,8 +127,8 @@ describe('people tab', () => {
       ['Men', 'true'],
       ['Women', 'true'],
       ['Living in homes', 'true'],
-      ['Born since the start', 'false'],
-      ['Died since the start', 'false'],
+      ['Total born', 'false'],
+      ['Total died', 'false'],
     ]);
   });
 
