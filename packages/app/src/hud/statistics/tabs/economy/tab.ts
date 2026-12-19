@@ -1,13 +1,18 @@
 import type { ContentSet } from '@open-northland/data';
 import { formatMessage, formatNumber, messages } from '@open-northland/i18n';
-import { systems, TICKS_PER_SECOND } from '@open-northland/sim';
+import { systems } from '@open-northland/sim';
 import { STOCK_OVERVIEW_GLYPH } from '@open-northland/ui/icons';
 import { createCategoryTabs } from '@open-northland/ui/parts/category-tabs';
 import { element, setClass, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';
 import { gestureOf } from '../../../dom/residents-window.js';
 import { createRangePicker } from '../../range-picker.js';
-import type { StatisticsTab, StatisticsTabFactory, StatisticsUpdate } from '../../tab.js';
+import {
+  LIVE_READ_TICKS,
+  type StatisticsTab,
+  type StatisticsTabFactory,
+  type StatisticsUpdate,
+} from '../../tab.js';
 import { type EconomyIndex, economyIndex } from './chain.js';
 import { formatBalance, lastsText, NO_FIGURE } from './format.js';
 import { GOODS_GROUPS, type GoodsGroup, type GoodsGroups, goodsGroups } from './groups.js';
@@ -18,8 +23,6 @@ import './economy.css';
 
 /** Design px of a category tab's good icon. */
 const CATEGORY_ICON_PX = 20;
-/** Ticks between two reads of the producers' states while a good's panel is open. */
-const LIVE_READ_TICKS = TICKS_PER_SECOND;
 
 /** The filter's tabs: every good first, then the groups. */
 const CATEGORIES: readonly (GoodsGroup | null)[] = [null, ...GOODS_GROUPS];

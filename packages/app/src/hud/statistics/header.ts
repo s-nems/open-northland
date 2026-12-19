@@ -44,7 +44,7 @@ export interface StatisticsHeader {
   update(figures: HeaderFigures): void;
 }
 
-/** The strip under the tabs: population, homes, idle men and soldiers, the last three pressable. */
+/** The strip in the window's title bar: population, homes, idle men and soldiers, the last three pressable. */
 export function createStatisticsHeader(actions: HeaderActions): StatisticsHeader {
   const copy = messages().hud.statisticsWindow;
   const root = element('div', 'on-stats-head');

@@ -79,8 +79,8 @@ export interface BuildingGroup {
   readonly refills: boolean;
   /** Whether the type makes goods, by its content or by what its buildings made. */
   readonly produces: boolean;
-  /** Units its buildings made in the range over the range's minutes, so the types' rates add up as the
-   *  economy's production does; null while the range is too short to read. */
+  /** Units its buildings made in the range per minute of the range; null while the range is too short to
+   *  read. The range ends at the read's tick, the economy's at its last sample, so the two differ a little. */
   readonly rate: number | null;
   readonly goods: readonly GoodRate[];
   /** Finished first, then sites, each ascending by id. */
