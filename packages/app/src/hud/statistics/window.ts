@@ -60,6 +60,8 @@ export function statisticsWindowWidth(screen: ScreenSize): number {
 }
 /** Ms between two reads a death asks for, so a battle's deaths do not read every frame. */
 const DEATH_READ_GAP_MS = 1000;
+/** Ms a failed read waits before it is asked again, so a host that keeps failing is not asked every frame. */
+const READ_RETRY_MS = 1000;
 /** Ms between two live checks of the shown tab: its reads are paced in game ticks, which a fast game
  *  passes every frame. */
 const TAB_REFRESH_MS = 250;
@@ -348,6 +350,8 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
   let falls = 0;
   let fallsRead = 0;
   let lastReadAt = Number.NEGATIVE_INFINITY;
+  /** The time (`performance.now`) a failed read may be asked again from. */
+  let retryFrom = Number.NEGATIVE_INFINITY;
 
   /** Keys reach the window, not the map, while its shown table holds the focus. */
   const focusShown = (): void => {
@@ -458,7 +462,7 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
   };
 
   const readIfWanted = (): void => {
-    if (reading || !window.isOpen()) return;
+    if (reading || !window.isOpen() || performance.now() < retryFrom) return;
     const want = wanted();
     if (want === null || want.key === readKey) return;
     reading = true;
@@ -468,11 +472,17 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
     const chosen = range;
     readSeatStatistics(seam.host, seam.viewer(), want.seat, want.shown, want.tick)
       .then((stats) => {
-        if (stats === null || stats.seat !== shownViewerSeat) return;
+        if (stats === null || stats.seat !== shownViewerSeat) {
+          // Nothing was drawn for this key, so the next frame asks again.
+          readKey = '';
+          return;
+        }
         apply({ stats, range: chosen, shown: want.shown, nowTick: want.tick });
       })
       .catch((error: unknown) => {
         diag.warn('hud', `statistics read: ${String(error)}`);
+        readKey = '';
+        retryFrom = performance.now() + READ_RETRY_MS;
       })
       .finally(() => {
         reading = false;
@@ -521,13 +531,15 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
     event.stopPropagation();
   });
 
+  const close = (): void => {
+    tips.hide();
+    window.close();
+  };
+
   return {
     isOpen: window.isOpen,
-    toggle: () => (window.isOpen() ? window.close() : open()),
-    close: () => {
-      tips.hide();
-      window.close();
-    },
+    toggle: () => (window.isOpen() ? close() : open()),
+    close,
     update: (model) => {
       lastModel = model;
       if (!window.isOpen() || model === headerModel) return;

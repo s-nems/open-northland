@@ -6,7 +6,7 @@ import type { HudModel } from '@open-northland/render';
 import { TICKS_PER_MINUTE } from '@open-northland/sim';
 import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { inlineSessionHost } from '@open-northland/world/session/index';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StatisticsHost } from '../../../src/hud/statistics/reads.js';
 import type { StatisticsTabFactory } from '../../../src/hud/statistics/tab.js';
 import {
@@ -23,6 +23,8 @@ const IDLE_MEN = [11, 12, 13];
 const SELECTED = 7;
 /** Frames a minute of play draws at a steady rate, each with a tick. */
 const FRAMES_IN_A_MINUTE = 120;
+/** Ms after which a failed read has been asked again. */
+const RETRY_AFTER_MS = 2000;
 
 function sandboxHost(): StatisticsHost {
   const scene = getScene('sandbox');
@@ -126,6 +128,7 @@ function tabButton(plane: HTMLElement, index: number): HTMLButtonElement {
 
 beforeEach(() => setActiveLocale('eng'));
 afterEach(() => {
+  vi.restoreAllMocks();
   mounted?.dispose();
   mounted = null;
   document.body.replaceChildren();
@@ -170,6 +173,32 @@ describe('statistics window', () => {
     window.refresh();
     await settle();
     expect(reads()).toBe(3);
+  });
+
+  it('asks again after a read that failed, a moment later', async () => {
+    let failing = true;
+    let now = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const { window, plane } = mount(undefined, undefined, {
+      host: {
+        ...realHost,
+        playerLedger: (seat) => {
+          const answer = failing ? Promise.reject(new Error('lost')) : realHost.playerLedger(seat);
+          failing = false;
+          return answer;
+        },
+      },
+    });
+    const loading = (): boolean => plane.querySelector<HTMLElement>('.on-stats-loading')?.hidden === false;
+    window.toggle();
+    await settle();
+    window.refresh();
+    await settle();
+    expect(loading()).toBe(true);
+    now = RETRY_AFTER_MS;
+    window.refresh();
+    await settle();
+    expect(loading()).toBe(false);
   });
 
   it('shows the loading line only until the first read lands', async () => {
@@ -262,23 +291,6 @@ describe('statistics window', () => {
     expect(watched).toEqual([1]);
   });
 
-  it('offers the match summary only once it has been shown, and opens it over the window', async () => {
-    let shown = false;
-    let opened = 0;
-    const { window, plane } = mount(undefined, { shown: () => shown, open: () => (opened += 1) });
-    const summary = (): HTMLButtonElement | null =>
-      plane.querySelector<HTMLButtonElement>('.on-stats-result');
-    window.toggle();
-    await settle();
-    expect(summary()?.hidden).toBe(true);
-    shown = true;
-    window.refresh();
-    expect(summary()?.hidden).toBe(false);
-    summary()?.click();
-    expect(opened).toBe(1);
-    expect(window.isOpen()).toBe(true);
-  });
-});
   it("shows a newly watched seat's people and buildings at once while the game stands still", async () => {
     const OTHER = HUMAN_PLAYER + 1;
     const PEOPLE = new Map([
@@ -318,3 +330,20 @@ describe('statistics window', () => {
     expect(reported.at(-1)).toBe(HUMAN_PLAYER);
   });
 
+  it('offers the match summary only once it has been shown, and opens it over the window', async () => {
+    let shown = false;
+    let opened = 0;
+    const { window, plane } = mount(undefined, { shown: () => shown, open: () => (opened += 1) });
+    const summary = (): HTMLButtonElement | null =>
+      plane.querySelector<HTMLButtonElement>('.on-stats-result');
+    window.toggle();
+    await settle();
+    expect(summary()?.hidden).toBe(true);
+    shown = true;
+    window.refresh();
+    expect(summary()?.hidden).toBe(false);
+    summary()?.click();
+    expect(opened).toBe(1);
+    expect(window.isOpen()).toBe(true);
+  });
+});
