@@ -68,7 +68,7 @@ describe('seat statistics table', () => {
       'wheat +4.0/-1.0 (stock 5), flour +3.0/-1.0 (stock 5), bread +2.0/-1.0 (stock 5)\n',
     );
     expect(text).toContain(
-      'seat 0 output per building per min since built, min/mean/max: ' +
+      'seat 0 output per building per min since standing, min/mean/max: ' +
         'work_bakery_00 3 (0.5/1.0/1.5, 1 unstaffed), work_farm_00 1 (unrated)',
     );
     expect(text).toContain('seat 0 war: died combat 2; killed soldier 3; razed -; lost -');

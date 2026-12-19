@@ -224,9 +224,9 @@ export interface SeatWar {
   readonly lost: Readonly<Record<string, number>>;
 }
 
-/** One producing building type of a seat at the run's end. A building's rate is every unit it produced,
- *  goods summed, per game minute since it was finished; one finished too lately to rate is left out of
- *  the rates. */
+/** One producing building type of a seat at the run's end. A building's rate is every unit it produced
+ *  since it last became standing, goods summed, per game minute of that time: an upgraded one counts its
+ *  current tier alone. One under upgrade or standing too short a time is left out of the rates. */
 export interface SeatBuildingOutput {
   readonly type: string;
   readonly standing: number;

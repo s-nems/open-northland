@@ -76,9 +76,10 @@ statistics window draws), enemy soldiers killed, enemy buildings razed, own buil
 dead. After the last table each seat gets its army by weapon and armor with mean fight points, its six
 most produced goods with produced and consumed per minute over the last 10 game minutes and the stock,
 each producing building type with its standing count and the lowest, mean and highest units a
-building made per game minute since it was finished (one finished under five minutes before the end is
-left out), with the ones left without a worker or stopped by a full shelf, and its dead by cause, kills
-by kind and buildings razed and lost by type. The JSON report's `players` field holds all of it per
+building made per game minute since it last became standing, so an upgraded building is rated on its
+current tier alone (one under upgrade, or standing under five minutes at the end, is left out), with
+the ones left without a worker or stopped by a full shelf, and its dead by cause, kills by kind and
+buildings razed and lost by type. The JSON report's `players` field holds all of it per
 checkpoint, every good and building type included.
 
 | Variable | Meaning |

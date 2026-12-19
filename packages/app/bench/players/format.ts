@@ -73,7 +73,7 @@ function buildingOutput(buildings: SeatBuildings): string {
     ].filter((flag) => flag !== '');
     return `${type.type} ${type.standing} (${[rate, ...flags].join(', ')})`;
   });
-  return `seat ${buildings.seat} output per building per min since built, min/mean/max: ${
+  return `seat ${buildings.seat} output per building per min since standing, min/mean/max: ${
     parts.length === 0 ? '-' : parts.join(', ')
   }`;
 }

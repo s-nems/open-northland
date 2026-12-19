@@ -143,12 +143,14 @@ function seatWar(world: World, names: Names, seat: number): SeatWar {
   };
 }
 
-/** Units per game minute since it was finished, every good summed, of a building standing long enough. */
+/** Units a standing building made per game minute since it last became standing, every good summed: its
+ *  current tier's output over that tier's time. Null for one under upgrade or standing too short a time. */
 function buildingRate(building: BuildingReport, tick: number): number | null {
-  const standing = tick - (building.finishedTick ?? tick);
+  if (building.stage !== 'standing' || building.standingSince === null) return null;
+  const standing = tick - building.standingSince;
   if (standing < RATED_AFTER_TICKS) return null;
   let units = 0;
-  for (const good of building.output) units += good.total;
+  for (const good of building.output) units += good.totalSinceStanding;
   return (units * TICKS_PER_MINUTE) / standing;
 }
 
