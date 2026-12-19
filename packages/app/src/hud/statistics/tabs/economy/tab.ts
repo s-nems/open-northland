@@ -67,7 +67,7 @@ export const createEconomyTab: StatisticsTabFactory = (deps): StatisticsTab => {
       deps.cue('confirm');
       category = next;
       table.thaw();
-      draw();
+      if (draw()) drawPanel();
     },
   );
   categoryTabs.element.classList.add('on-stats-economy__categories');
@@ -83,14 +83,14 @@ export const createEconomyTab: StatisticsTabFactory = (deps): StatisticsTab => {
     selected = goodType;
     table.select(goodType);
     drawPanel();
-    deps.relayout();
   };
 
   const table = createGoodsTable({
     ...(deps.naming.paintGood !== undefined ? { paintGood: deps.naming.paintGood } : {}),
     onActivate: (row) => {
+      if (row.goodType === selected) return;
       deps.cue('confirm');
-      select(selected === row.goodType ? null : row.goodType);
+      select(row.goodType);
     },
   });
   list.append(table.element, empty);
@@ -111,18 +111,19 @@ export const createEconomyTab: StatisticsTabFactory = (deps): StatisticsTab => {
       table.reveal(goodType);
     },
     onBuilding: (id, event) => deps.select([id], gestureOf(event) === 'show'),
-    onClose: () => {
-      deps.cue('confirm');
-      select(null);
-    },
     flat: copy.flowNone,
   });
-  panel.element.hidden = true;
-  body.append(list, panel.element);
+  // The panel's place stays taken while no good is chosen, so the list never changes its width.
+  const unchosen = element('aside', 'on-stats-good on-stats-good--empty');
+  const unchosenNote = element('p', 'on-stats-good__none');
+  write(unchosenNote, copy.noGoodChosen);
+  unchosen.append(unchosenNote);
+  body.append(list, panel.element, unchosen);
 
   const drawPanel = (): void => {
     const shown = latest !== null && selected !== null;
     setHidden(panel.element, !shown);
+    setHidden(unchosen, shown);
     if (latest === null || selected === null) return;
     const { stats } = latest;
     const rowOf = (goodType: number): GoodRow =>
@@ -146,7 +147,8 @@ export const createEconomyTab: StatisticsTabFactory = (deps): StatisticsTab => {
   };
 
   let revealSelected = false;
-  const draw = (): void => {
+  /** Draw the list; true when it chose another good for the panel, which the caller then draws. */
+  const draw = (): boolean => {
     categoryTabs.update(
       CATEGORIES.map((id) => ({
         label: id === null ? copy.all : messages().hud.summary.categories[id],
@@ -160,12 +162,17 @@ export const createEconomyTab: StatisticsTabFactory = (deps): StatisticsTab => {
     setHidden(empty, shown.length > 0);
     write(empty, rows.length === 0 ? messages().hud.statisticsWindow.empty.economy : copy.emptyCategory);
     table.update(shown);
+    // The panel always shows a good: the list's first while the chosen one is not listed.
+    const first = table.first();
+    const chose = first !== null && first !== selected && !shown.some((row) => row.goodType === selected);
+    if (chose) selected = first;
     table.select(selected);
-    // A tab shown again with a good's panel open lights and moves to its row.
+    // A tab shown again lights and moves to the chosen good's row.
     if (revealSelected && selected !== null && shown.length > 0) {
       revealSelected = false;
       table.reveal(selected);
     }
+    return chose;
   };
 
   const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => panel.fit());
@@ -192,15 +199,7 @@ export const createEconomyTab: StatisticsTabFactory = (deps): StatisticsTab => {
       const landed = deps.buildings.version() !== liveVersion && (awaitingAnswers || tick === liveAt);
       if (due || landed) readLive(tick, due);
     },
-    wantsWide: () => selected !== null && latest !== null,
-    onKey(event) {
-      if (event.key === 'Escape') {
-        if (selected === null) return false;
-        select(null);
-        return true;
-      }
-      return table.onKey(event);
-    },
+    onKey: (event) => table.onKey(event),
     dispose: () => {
       resize?.disconnect();
       root.remove();

@@ -74,6 +74,8 @@ export interface TableGrid<R, K extends string | number> {
   /** Move the keyboard's row to `key` and scroll it into view, as a link to the row does. */
   reveal(key: K): void;
   selected(): K | null;
+  /** The key of the row shown first, or null for an empty table. */
+  first(): K | null;
   /** Arrow, Home, End and Enter keys for the rows; true when the table took the key. */
   onKey(event: KeyboardEvent): boolean;
 }
@@ -389,6 +391,7 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
       }
     },
     selected: () => selected,
+    first: () => order?.[0] ?? null,
     reveal(key) {
       const at = order?.indexOf(key) ?? -1;
       if (at >= 0) setActive(at, true);

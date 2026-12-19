@@ -18,7 +18,6 @@ describe('stat chart', () => {
       label: 'Births and deaths',
       width: 300,
       height: 120,
-      empty: '',
     });
     chart.update({
       ticks: TICKS,
@@ -32,8 +31,21 @@ describe('stat chart', () => {
     expect(yLabels(chart.element)).toEqual(['0']);
   });
 
+  it('draws its empty axes before the first sample, even with a sentence for an all-zero range', () => {
+    const chart = createStatChart({ kind: 'stack', label: 'People', width: 300, height: 120, flat: 'Zeros' });
+    chart.update({
+      ticks: [],
+      series: [{ id: 'adults', label: 'Adults', values: [] }],
+      nowTick: 1,
+      rangeMinutes: null,
+    });
+    expect(chart.element.querySelector<HTMLElement>('.on-chart__plot')?.hidden).toBe(false);
+    expect(chart.element.querySelector<HTMLElement>('.on-chart__empty')?.hidden).toBe(true);
+    expect(chart.element.querySelector('.on-chart__axis')).not.toBeNull();
+  });
+
   it("keys a coloured line in the legend by the line's own colour", () => {
-    const chart = createStatChart({ kind: 'line', label: 'Flow', width: 300, height: 120, empty: '' });
+    const chart = createStatChart({ kind: 'line', label: 'Flow', width: 300, height: 120 });
     chart.update({
       ticks: TICKS,
       series: [
@@ -54,7 +66,6 @@ describe('stat chart', () => {
       label: 'Points',
       width: 300,
       height: 120,
-      empty: '',
       readout: { byValue: true, parts: { labels: ['A', 'B'], of: (id) => (id === 'low' ? [1, 1] : [5, 4]) } },
     });
     document.body.append(chart.element);
@@ -79,7 +90,7 @@ describe('stat chart', () => {
   });
 
   it('keeps each line its dash while another line is hidden', () => {
-    const chart = createStatChart({ kind: 'line', label: 'Lines', width: 300, height: 120, empty: '' });
+    const chart = createStatChart({ kind: 'line', label: 'Lines', width: 300, height: 120 });
     const series = (hidden: boolean) => [
       { id: 'a', label: 'A', values: [1, 2, 3], hidden },
       { id: 'b', label: 'B', values: [1, 2, 3] },

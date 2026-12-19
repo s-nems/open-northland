@@ -96,7 +96,6 @@ export function tabDeps(content: ContentSet, parts: Partial<StatisticsTabDeps> =
     people: () => [],
     showTab: () => undefined,
     pickRange: () => undefined,
-    relayout: () => undefined,
     select: () => undefined,
     seats: { name: (player) => `Seat ${player}`, colour: () => 0 },
     peaceEnd: () => null,

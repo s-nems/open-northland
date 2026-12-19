@@ -22,7 +22,6 @@ export function stubStatisticsWindow(): StatisticsWindowStub {
       models.push(model);
     },
     refresh: () => undefined,
-    escape: () => false,
     onDismiss: () => undefined,
     dispose: () => undefined,
   };

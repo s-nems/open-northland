@@ -93,10 +93,8 @@ export interface StatChartSpec {
   readonly variant?: 'parchment' | 'dark';
   /** One row under the chart, or names at the lines' ends (the result screen, beside its table). */
   readonly legend?: 'row' | 'ends' | 'none';
-  /** The one sentence shown instead of axes while there is no sample yet. */
-  readonly empty: string;
   /** The one sentence shown instead of axes while every value in the range is zero; absent, the chart
-   *  draws its zero line. */
+   *  draws its zero line. Before the first sample the chart draws its empty axes. */
   readonly flat?: string;
   /** A value as the axis and the readout write it; whole numbers by default. */
   readonly format?: (value: number) => string;
@@ -606,7 +604,7 @@ export function createStatChart(spec: StatChartSpec): StatChart {
           : [];
       const peak = hasSample ? peakOf(series, next) : 0;
       flat = peak === 0;
-      const sentence = !hasSample ? spec.empty : flat ? (spec.flat ?? null) : null;
+      const sentence = hasSample && flat ? (spec.flat ?? null) : null;
       setHidden(plotBox, sentence !== null);
       setHidden(empty, sentence === null);
       if (sentence !== null) {

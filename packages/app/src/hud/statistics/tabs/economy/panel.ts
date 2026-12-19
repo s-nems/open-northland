@@ -11,9 +11,11 @@ import { formatBalance, formatRate, lastsText, NO_FIGURE } from './format.js';
 import { isStopped, type ProducerRow, producerList } from './producers.js';
 import type { GoodRow } from './rows.js';
 
-/** Design px of the panel's charts: the panel's width less its padding; their heights, lower in a panel
- *  too short to show the buildings under them. */
-const CHART_W = 276;
+/** Design px of the panel's charts before it is laid out, and their heights, lower in a panel too short
+ *  to show the buildings under them. */
+const CHART_W = 256;
+/** Design px of the panel's padding and scrollbar gutter, which the charts leave free of its width. */
+const CHART_INSET_W = 34;
 const STOCK_CHART_H = 110;
 const FLOW_CHART_H = 100;
 const LOW_CHART_H = 80;
@@ -49,7 +51,6 @@ export interface GoodPanelDeps {
   readonly peopleIn: (jobType: number) => number;
   readonly onPickGood: (goodType: number) => void;
   readonly onBuilding: (id: number, event: MouseEvent) => void;
-  readonly onClose: () => void;
   /** The flow chart's sentence while nothing is made or used over the range. */
   readonly flat: string;
 }
@@ -59,7 +60,7 @@ export interface GoodPanel {
   update(view: GoodPanelView): void;
   /** Read the producers' states and the consumers' counts afresh. */
   live(): void;
-  /** Size the charts to the panel's height. */
+  /** Size the charts to the panel's width and height. */
   fit(): void;
 }
 
@@ -97,18 +98,13 @@ function goodIcon(paint: StatisticsNaming['paintGood'], goodId: string | undefin
  *  buildings that make and use it. */
 export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
   const copy = messages().hud.statisticsEconomy;
-  const waiting = messages().hud.statisticsWindow.chartWaiting;
   const { naming } = deps;
   const root = element('aside', 'on-stats-good');
 
   const head = element('header', 'on-stats-good__head');
   const headIcon = element('span', 'on-stats-good__icon');
   const title = element('h3', 'on-stats-good__title');
-  const close = button('on-round on-stats-good__close', GLYPH.close);
-  close.setAttribute('aria-label', copy.close);
-  setTip(close, copy.close);
-  close.addEventListener('click', () => deps.onClose());
-  head.append(headIcon, title, close);
+  head.append(headIcon, title);
   const line = element('p', 'on-stats-good__line');
   const lineGlyph = element('span', 'on-stats-good__alert', GLYPH.warning);
   const lineText = element('span', '');
@@ -117,7 +113,7 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
   const stockCaption = element('h4', 'on-stats-good__caption');
   write(stockCaption, copy.stockChart);
   const stockChart = createFittedChart(
-    { kind: 'line', label: copy.stockChart, legend: 'none', empty: waiting, flat: copy.stockNone },
+    { kind: 'line', label: copy.stockChart, legend: 'none', flat: copy.stockNone },
     CHART_W,
     STOCK_CHART_H,
   );
@@ -127,7 +123,6 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
     {
       kind: 'line',
       label: copy.flowChart,
-      empty: waiting,
       flat: deps.flat,
       format: (perMinute) => (Number.isInteger(perMinute) ? formatNumber(perMinute) : formatRate(perMinute)),
       integer: false,
@@ -398,9 +393,10 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
     },
     live,
     fit() {
+      const width = root.clientWidth > 0 ? root.clientWidth - CHART_INSET_W : CHART_W;
       const low = root.clientHeight > 0 && root.clientHeight < LOW_PANEL_BELOW;
-      stockChart.fit(CHART_W, low ? LOW_CHART_H : STOCK_CHART_H);
-      flowChart.fit(CHART_W, low ? LOW_CHART_H : FLOW_CHART_H);
+      stockChart.fit(width, low ? LOW_CHART_H : STOCK_CHART_H);
+      flowChart.fit(width, low ? LOW_CHART_H : FLOW_CHART_H);
     },
   };
 }

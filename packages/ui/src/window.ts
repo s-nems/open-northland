@@ -105,9 +105,6 @@ export type CentralWindowWidth = number | ((screen: ScreenSize, overlay: Rect | 
 export interface CentralPlacement {
   /** Centred vertically in the region, clear of nothing: a dialog rather than a tool window. */
   readonly centred?: boolean;
-  /** Design px: the left edge stays where a window this wide opens, so a wider width grows to the
-   *  right instead of shifting the content under the cursor; it never leaves the screen to do so. */
-  readonly leftEdgeWidth?: number;
   /** Design px: a fixed height, cut to the region's, instead of following the body. */
   readonly height?: number;
   /** Design px: the window's top, above the region's, for a tall window that needs the room. */
@@ -125,7 +122,7 @@ export function centralWindowPlacer(
   window: HudWindow,
   plane: HTMLElement,
   width: CentralWindowWidth,
-  { centred = false, leftEdgeWidth, height, top }: CentralPlacement = {},
+  { centred = false, height, top }: CentralPlacement = {},
 ): () => boolean {
   let placed = '';
   /** Placed by the observer since the owner last asked. */
@@ -135,18 +132,17 @@ export function centralWindowPlacer(
     const screen = planeSize(plane);
     const overlay = centred ? null : minimapReserve(plane);
     const drawn = typeof width === 'number' ? width : width(screen, overlay);
-    const region = centralWindowBox(screen, 1, leftEdgeWidth ?? drawn, overlay);
+    const region = centralWindowBox(screen, 1, drawn, overlay);
     const y = top === undefined ? region.y : Math.min(region.y, top);
     const box = { x: region.x, y, maxHeight: region.maxHeight + region.y - y };
-    const x = leftEdgeWidth === undefined ? box.x : Math.max(0, Math.min(box.x, screen.width - drawn));
-    const key = `${drawn},${x},${box.y},${box.maxHeight}`;
+    const key = `${drawn},${box.x},${box.y},${box.maxHeight}`;
     if (key === placed) return false;
     placed = key;
     if (typeof width !== 'number') window.element.style.width = `${drawn}px`;
     window.element.style.maxHeight = `${box.maxHeight}px`;
     if (height !== undefined) window.element.style.height = `${Math.min(height, box.maxHeight)}px`;
     const spare = centred ? Math.max(0, box.maxHeight - window.element.offsetHeight) : 0;
-    window.place(x, box.y + Math.round(spare / 2));
+    window.place(box.x, box.y + Math.round(spare / 2));
     return true;
   };
   const stop = onPlaneResize(plane, () => {

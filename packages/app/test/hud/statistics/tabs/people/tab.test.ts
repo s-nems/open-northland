@@ -62,7 +62,6 @@ function mount(people: readonly SeatPerson[]): StatisticsTab {
     people: () => people,
     showTab: (id) => shownTabs.push(id),
     pickRange: () => undefined,
-    relayout: () => undefined,
     select: (ids, show) => selections.push([ids, show]),
     seats: { name: (player) => `Seat ${player}`, colour: () => 0 },
     peaceEnd: () => null,

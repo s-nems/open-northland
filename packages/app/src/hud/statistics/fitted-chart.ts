@@ -5,7 +5,7 @@ import {
   type StatChartSpec,
 } from './chart/stat-chart.js';
 
-/** Design px of a chart's width before its tab is laid out: the sheet's inner width in the narrow window. */
+/** Design px of a chart's width before its tab is laid out. */
 export const SHEET_CHART_W = 632;
 
 /** A tab's chart drawn at the size its tab lays it out at: a new size draws it afresh from the last data. */

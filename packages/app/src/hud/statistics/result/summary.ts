@@ -189,7 +189,6 @@ function createResultSummary(
         label: formatMessage(copy.chartLabel, { metric: copy.metrics[metric] }),
         variant: 'dark',
         legend: 'ends',
-        empty: copy.empty,
         readout: {
           byValue: true,
           ...(metric === 'points'

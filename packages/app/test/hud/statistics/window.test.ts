@@ -8,7 +8,6 @@ import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { inlineSessionHost } from '@open-northland/world/session/index';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { StatisticsHost } from '../../../src/hud/statistics/reads.js';
-import type { StatisticsTabFactory } from '../../../src/hud/statistics/tab.js';
 import {
   createStatisticsWindow,
   type StatisticsSeam,
@@ -198,27 +197,14 @@ describe('statistics window', () => {
     expect(window.isOpen()).toBe(false);
   });
 
-  it("picks tabs by keys 1 to 4 and gives Escape to the shown tab before the window's close", async () => {
-    let panelOpen = true;
-    const collapsing: StatisticsTabFactory = () => ({
-      element: document.createElement('div'),
-      update: () => undefined,
-      onKey: (event) => {
-        if (event.key !== 'Escape' || !panelOpen) return false;
-        panelOpen = false;
-        return true;
-      },
-      dispose: () => undefined,
-    });
-    const { window, plane } = mount({ dead: collapsing });
+  it('picks tabs by keys 1 to 4', async () => {
+    const { window, plane } = mount();
     window.toggle();
     await settle();
     plane
       .querySelector('.on-window')
       ?.dispatchEvent(new KeyboardEvent('keydown', { key: '4', bubbles: true }));
     expect(tabButton(plane, 3).getAttribute('aria-selected')).toBe('true');
-    expect(window.escape()).toBe(true);
-    expect(window.escape()).toBe(false);
   });
 
   it('takes the keyboard focus when it opens, so its keys work without a click', async () => {

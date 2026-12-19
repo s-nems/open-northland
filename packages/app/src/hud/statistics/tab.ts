@@ -51,8 +51,6 @@ export interface StatisticsTabDeps {
   readonly showTab: (id: StatisticsTabId) => void;
   /** Pick the range every tab shows; the window reads again and updates the tabs. */
   readonly pickRange: (range: StatisticsRange) => void;
-  /** Lay the window out again after a change only the tab knows, such as a good panel opening. */
-  readonly relayout: () => void;
   /** Select people as the residents window does: `show` replaces the selection, shows a single one on
    *  the map and closes the window; without it the people join the selection and the window stays. */
   readonly select: (ids: readonly number[], show: boolean) => void;
@@ -90,13 +88,11 @@ export interface StatisticsTab {
   show?(): void;
   /** Once a frame while the tab is shown: live figures the reads do not carry. */
   refresh?(): void;
-  /** The tab wants the wide layout now (a good's panel beside the list). */
-  wantsWide?(): boolean;
   /** How many problems the tab's caption counts with a warning, such as posts the dead left free; read
    *  once a frame, so it answers from what the tab last drew. */
   alert?(): number;
-  /** A key pressed in the window that the window does not take itself (arrows, Enter, Escape); true
-   *  when the tab took it. Escape the tab does not take closes the window. */
+  /** A key pressed in the window that the window does not take itself (arrows, Enter); true when the
+   *  tab took it. Escape always closes the window. */
   onKey?(event: KeyboardEvent): boolean;
   dispose(): void;
 }

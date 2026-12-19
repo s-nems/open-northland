@@ -110,7 +110,6 @@ function mount(): StatisticsTab {
     people: () => [],
     showTab: () => undefined,
     pickRange: () => undefined,
-    relayout: () => undefined,
     select: (ids, show) => selections.push([ids, show]),
     seats: { name: (player) => `Seat ${player}`, colour: () => 0 },
     peaceEnd: () => null,
@@ -144,16 +143,18 @@ afterEach(() => {
 });
 
 describe('economy tab', () => {
-  it('lists the falling good first and opens its panel wide, Escape collapsing it before the window', () => {
+  it('lists the falling good first and shows it in the panel before any press, a press showing another', () => {
     const economy = mount();
     const names = [...economy.element.querySelectorAll('.on-grid__row')].map((r) => r.textContent ?? '');
     expect(names[0]).toContain('flour');
+    const title = (): string | null | undefined =>
+      economy.element.querySelector('.on-stats-good:not(.on-stats-good--empty) .on-stats-good__title')
+        ?.textContent;
+    expect(title()).toBe('flour');
     rowNamed(economy.element, 'bread').click();
-    expect(economy.wantsWide?.()).toBe(true);
-    expect(economy.element.querySelector<HTMLElement>('.on-stats-good')?.hidden).toBe(false);
-    expect(economy.onKey?.(new KeyboardEvent('keydown', { key: 'Escape' }))).toBe(true);
-    expect(economy.wantsWide?.()).toBe(false);
-    expect(economy.onKey?.(new KeyboardEvent('keydown', { key: 'Escape' }))).toBe(false);
+    expect(title()).toBe('bread');
+    rowNamed(economy.element, 'bread').click();
+    expect(title()).toBe('bread');
   });
 
   it('names a stopped producer and shows it on a plain press, adding it to the selection on Ctrl', () => {

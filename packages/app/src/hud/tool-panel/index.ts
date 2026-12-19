@@ -956,7 +956,6 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       const open = windows.openId();
       if (open === null) return false;
       if (open === 'knowledge' && windows.byId.knowledge.escape()) return true;
-      if (open === 'stats' && windows.byId.stats.escape()) return true;
       windows.byId[open].close();
       focusOwner?.(navEntryForWindow(open));
       return true;

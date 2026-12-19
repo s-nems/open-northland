@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { centralWindowPlacer, createHudWindow } from '../src/window.js';
 
 const SCREEN = { width: 1366, height: 768 };
-const NARROW = 680;
-const WIDE = 992;
-const TALL = 760;
+const WIDTH = 730;
+const TALL = 900;
+const TOP = 66;
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -13,21 +13,19 @@ afterEach(() => {
 });
 
 describe('central window placer', () => {
-  it('keeps the left edge of the narrow layout when the window widens, so it grows to the right', () => {
+  it('centres a fixed-height window on the screen, cut to the room between its top and the beam', () => {
     vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(SCREEN.width);
     vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(SCREEN.height);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return Number.parseFloat(this.style.height) || 0;
+    });
     const plane = document.createElement('div');
     document.body.append(plane);
-    const window = createHudWindow(plane, { title: 'Statistics', closeLabel: 'Close', width: NARROW });
+    const window = createHudWindow(plane, { title: 'Statistics', closeLabel: 'Close', width: WIDTH });
     window.open();
-    let width = NARROW;
-    const place = centralWindowPlacer(window, plane, () => width, { leftEdgeWidth: NARROW, height: TALL });
-    place();
-    const left = window.element.style.left;
-    width = WIDE;
-    place();
-    expect(window.element.style.left).toBe(left);
-    expect(window.element.style.width).toBe(`${WIDE}px`);
+    centralWindowPlacer(window, plane, () => WIDTH, { centred: true, height: TALL, top: TOP })();
+    expect(window.element.style.left).toBe(`${(SCREEN.width - WIDTH) / 2}px`);
+    expect(window.element.style.top).toBe(`${TOP}px`);
     expect(Number.parseFloat(window.element.style.height)).toBeLessThan(TALL);
   });
 });

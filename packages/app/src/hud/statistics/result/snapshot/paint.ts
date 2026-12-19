@@ -52,7 +52,6 @@ export interface SnapshotContent {
   readonly title: string;
   readonly caption: string;
   readonly metric: string;
-  readonly empty: string;
   readonly chart: StatChartData;
   readonly columns: readonly SnapshotTableColumn[];
   readonly lines: readonly ResultLine[];
@@ -181,13 +180,6 @@ function paintChart(
   const top = box.y + PLOT_TOP_ROOM;
   const bottom = box.y + box.height - X_LABEL_BAND;
   const window = chartWindow(data.nowTick, data.rangeMinutes);
-  if (data.ticks.length === 0) {
-    ctx.fillStyle = palette.muted;
-    ctx.font = font(FONT.label, fonts.body);
-    ctx.textAlign = 'center';
-    write(content.empty, box.x + box.width / 2, box.y + box.height / 2);
-    return;
-  }
   const dashes = lineDashes(data.series);
   const shown = data.series
     .map((series, index) => ({ series, dash: dashes[index] ?? '' }))

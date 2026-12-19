@@ -69,7 +69,7 @@ export const createDeadTab: StatisticsTabFactory = (deps): StatisticsTab => {
 
   const births = createChartSection({
     title: copy.births,
-    chart: { kind: 'bars', empty: windowCopy.chartWaiting, flat: windowCopy.chartFlat },
+    chart: { kind: 'bars', flat: windowCopy.chartFlat },
     share: CHART_SHARE,
     pickRange: deps.pickRange,
   });
@@ -226,7 +226,6 @@ export const createDeadTab: StatisticsTabFactory = (deps): StatisticsTab => {
     },
     alert: () => vacatedRows,
     onKey(event) {
-      if (event.key === 'Escape') return false;
       const active = document.activeElement;
       const table = active !== null && vacatedTable.element.contains(active) ? vacatedTable : logTable;
       return table.onKey(event);

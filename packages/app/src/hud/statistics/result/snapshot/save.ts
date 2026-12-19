@@ -129,7 +129,6 @@ export async function saveSummarySnapshot(surface: HTMLElement, snapshot: Summar
       title: snapshot.title,
       caption: snapshot.caption,
       metric: snapshot.metric,
-      empty: copy.empty,
       chart: snapshot.chart,
       columns,
       lines: snapshot.lines,

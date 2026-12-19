@@ -49,7 +49,6 @@ export function fightsChartData(update: StatisticsUpdate, peaceEnd: number | nul
  *  enemies it killed. */
 export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => {
   const copy = messages().hud.statisticsMilitary;
-  const windowCopy = messages().hud.statisticsWindow;
   const root = element('div', 'on-stats-tab on-stats-mil');
 
   const summary = element('p', 'on-stats-figures');
@@ -83,7 +82,7 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
 
   const fights = createChartSection({
     title: copy.fights,
-    chart: { kind: 'bars', empty: windowCopy.chartWaiting, flat: copy.noFightsInRange },
+    chart: { kind: 'bars', flat: copy.noFightsInRange },
     share: FIGHTS_CHART_SHARE,
     pickRange: deps.pickRange,
   });
@@ -187,7 +186,6 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
       if (tick - liveAt >= LIVE_READ_TICKS || tick < liveAt) readLive();
     },
     onKey(event) {
-      if (event.key === 'Escape') return false;
       const active = document.activeElement;
       const table = active !== null && killsTable.element.contains(active) ? killsTable : armyTable;
       return table.onKey(event);

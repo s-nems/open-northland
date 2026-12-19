@@ -32,7 +32,7 @@ export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
 
   const section = createChartSection({
     title: copy.populationChart,
-    chart: { kind: 'stack', empty: windowCopy.chartWaiting, flat: windowCopy.chartFlat },
+    chart: { kind: 'stack', flat: windowCopy.chartFlat },
     share: CHART_SHARE,
     pickRange: deps.pickRange,
   });
@@ -204,7 +204,6 @@ export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
       if (tick - liveAt >= LIVE_READ_TICKS || tick < liveAt) readLive();
     },
     onKey(event) {
-      if (event.key === 'Escape') return false;
       const active = document.activeElement;
       const table = active !== null && gearTable.element.contains(active) ? gearTable : jobsTable;
       return table.onKey(event);

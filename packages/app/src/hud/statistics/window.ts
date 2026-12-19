@@ -4,6 +4,8 @@ import { diag } from '@open-northland/platform/log';
 import type { HudModel } from '@open-northland/render';
 import type { DeathLogEntry, HalfCellNode } from '@open-northland/sim';
 import { GLYPH } from '@open-northland/ui/icons';
+import type { ScreenSize } from '@open-northland/ui/layout/nav-beam';
+import { SELECTION_PANEL_W } from '@open-northland/ui/layout/regions';
 import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { selectTextTab, type TextTab, textTab, textTabStrip } from '@open-northland/ui/parts/text-tabs';
 import { attachTipLayer, type TipChip } from '@open-northland/ui/parts/tip-layer';
@@ -39,14 +41,21 @@ import { createMilitaryTab } from './tabs/military/tab.js';
 import { createPeopleTab } from './tabs/people/tab.js';
 import './statistics.css';
 
-/** Design px: the window's width, the wide layout's (a 622 px list, a 12 px gap and a 300 px panel)
- *  and the height every tab shares, cut to the region's. */
-const STATISTICS_WINDOW_W = 680;
-const STATISTICS_WINDOW_WIDE_W = 992;
+/** Design px of the window's widest and narrowest width, and the height every tab shares, cut to the
+ *  region's. */
+const STATISTICS_WINDOW_MAX_W = 992;
+const STATISTICS_WINDOW_MIN_W = 640;
 const STATISTICS_WINDOW_H = 900;
 /** Design px of the window's top: higher than other central windows, still clear of the top bar, so
  *  its tables keep more rows on a short screen. */
 const STATISTICS_WINDOW_TOP = 66;
+
+/** The window's one width for a screen: centred, it leaves the selection panel's strip free on either
+ *  side, so what a row selects shows beside it; a narrow screen keeps a usable width over that strip. */
+export function statisticsWindowWidth(screen: ScreenSize): number {
+  const clear = screen.width - 2 * SELECTION_PANEL_W;
+  return Math.min(STATISTICS_WINDOW_MAX_W, screen.width, Math.max(STATISTICS_WINDOW_MIN_W, clear));
+}
 /** Ms between two reads a death asks for, so a battle's deaths do not read every frame. */
 const DEATH_READ_GAP_MS = 1000;
 
@@ -111,9 +120,6 @@ export interface StatisticsWindow extends ToolWindow {
   update(model: HudModel): void;
   /** Once a frame: place an open window and read again when a new sample, tab or range asks for it. */
   refresh(): void;
-  /** Escape's first rung: the shown tab's own step back (a good's panel collapses). False leaves the
-   *  press to close the window. */
-  escape(): boolean;
   onDismiss(listener: () => void): void;
   dispose(): void;
 }
@@ -129,7 +135,7 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
     subtitle: '',
     art: deps.art,
     closeLabel: messages().hud.shell.close,
-    width: STATISTICS_WINDOW_W,
+    width: STATISTICS_WINDOW_MAX_W,
     compact: true,
   });
   window.element.classList.add('on-window--statistics');
@@ -202,16 +208,11 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
   sheet.append(loading);
   window.body.append(strip, sheet);
 
-  const placeWindow = centralWindowPlacer(
-    window,
-    deps.plane,
-    (screen) =>
-      Math.min(
-        screen.width,
-        tabs[tabId].wantsWide?.() === true ? STATISTICS_WINDOW_WIDE_W : STATISTICS_WINDOW_W,
-      ),
-    { leftEdgeWidth: STATISTICS_WINDOW_W, height: STATISTICS_WINDOW_H, top: STATISTICS_WINDOW_TOP },
-  );
+  const placeWindow = centralWindowPlacer(window, deps.plane, statisticsWindowWidth, {
+    centred: true,
+    height: STATISTICS_WINDOW_H,
+    top: STATISTICS_WINDOW_TOP,
+  });
 
   /** The seat the latest read is of, while the viewer may still see it. */
   const shownSeat = (): number | null => {
@@ -266,9 +267,6 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
     pickRange: (next: StatisticsRange) => {
       deps.cue('confirm');
       range = next;
-    },
-    relayout: () => {
-      placeWindow();
     },
     select: (ids: readonly number[], show: boolean) => {
       if (show) window.close();
@@ -489,12 +487,6 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
       setHidden(summary, seam.result?.shown() !== true);
       tips.refresh();
       readIfWanted();
-    },
-    escape: () => {
-      if (!window.isOpen()) return false;
-      const taken = tabs[tabId].onKey?.(new KeyboardEvent('keydown', { key: 'Escape' })) === true;
-      if (taken) placeWindow();
-      return taken;
     },
     onDismiss: window.onDismiss,
     dispose: () => {
