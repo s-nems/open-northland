@@ -171,10 +171,8 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
         return;
       }
       deps.cue('confirm');
-      if (gestureOf(event) === 'show') {
-        window.close();
-        seam.onSelect(ids, true);
-      } else seam.onSelect([...new Set([...seam.selection(), ...ids])], false);
+      if (gestureOf(event) === 'show') seam.onSelect(ids, true);
+      else seam.onSelect([...new Set([...seam.selection(), ...ids])], false);
     },
     onSoldiers: () => {
       deps.cue('confirm');
@@ -197,7 +195,6 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
   summary.hidden = true;
   summary.addEventListener('click', () => {
     deps.cue('confirm');
-    window.close();
     seam.result?.open();
   });
   strip.append(summary);
@@ -269,7 +266,6 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
       range = next;
     },
     select: (ids: readonly number[], show: boolean) => {
-      if (show) window.close();
       seam.onSelect(show ? ids : [...new Set([...seam.selection(), ...ids])], show);
     },
     seats: { name: seam.seatName, colour: seam.seatColour },
@@ -277,10 +273,7 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
       const seat = shownSeat();
       return seat === null ? null : seam.peaceEnd(seat);
     },
-    centreOn: (at: HalfCellNode) => {
-      window.close();
-      seam.centreOn(at);
-    },
+    centreOn: seam.centreOn,
     deadName: seam.deadName,
     cue: deps.cue,
   };

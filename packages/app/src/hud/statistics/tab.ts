@@ -51,8 +51,8 @@ export interface StatisticsTabDeps {
   readonly showTab: (id: StatisticsTabId) => void;
   /** Pick the range every tab shows; the window reads again and updates the tabs. */
   readonly pickRange: (range: StatisticsRange) => void;
-  /** Select people as the residents window does: `show` replaces the selection, shows a single one on
-   *  the map and closes the window; without it the people join the selection and the window stays. */
+  /** Select people or a building as the residents window does: `show` replaces the selection and shows a
+   *  single one on the map; without it they join the selection. The window stays open either way. */
   readonly select: (ids: readonly number[], show: boolean) => void;
   /** Other seats as the HUD names and colours them, the colour 0xRRGGBB. */
   readonly seats: {
@@ -61,7 +61,7 @@ export interface StatisticsTabDeps {
   };
   /** The tick the shown seat's lobby peace ended or ends at; null without one. */
   readonly peaceEnd: () => number | null;
-  /** Close the window and centre the camera on a half-cell node, such as a place of death. */
+  /** Centre the camera on a half-cell node, such as a place of death; the window stays open. */
   readonly centreOn: (at: HalfCellNode) => void;
   /** A dead person's name off his record. */
   readonly deadName: (entry: DeathLogEntry) => string;

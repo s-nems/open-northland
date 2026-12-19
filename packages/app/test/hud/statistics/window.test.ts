@@ -8,6 +8,7 @@ import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { inlineSessionHost } from '@open-northland/world/session/index';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { StatisticsHost } from '../../../src/hud/statistics/reads.js';
+import type { StatisticsTabFactory } from '../../../src/hud/statistics/tab.js';
 import {
   createStatisticsWindow,
   type StatisticsSeam,
@@ -183,7 +184,7 @@ describe('statistics window', () => {
     expect(reads()).toBe(1);
   });
 
-  it('selects the idle men as the residents window does: plain replaces and closes, Ctrl adds', async () => {
+  it('selects the idle men as the residents window does: plain replaces, Ctrl adds, both keep it open', async () => {
     const { window, plane, selections } = mount();
     window.toggle();
     await settle();
@@ -194,7 +195,27 @@ describe('statistics window', () => {
     expect(window.isOpen()).toBe(true);
     idle.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(selections.at(-1)).toEqual([IDLE_MEN, true]);
-    expect(window.isOpen()).toBe(false);
+    expect(window.isOpen()).toBe(true);
+  });
+
+  it('stays open when a row shows a building, a person or a place on the map', async () => {
+    const showing: StatisticsTabFactory = (deps) => {
+      const element = document.createElement('div');
+      const press = document.createElement('button');
+      press.className = 'show-things';
+      press.addEventListener('click', () => {
+        deps.select([SELECTED], true);
+        deps.centreOn({ hx: 2, hy: 4 });
+      });
+      element.append(press);
+      return { element, update: () => undefined, dispose: () => undefined };
+    };
+    const { window, plane, selections } = mount({ economy: showing });
+    window.toggle();
+    await settle();
+    plane.querySelector<HTMLButtonElement>('.show-things')?.click();
+    expect(selections.at(-1)).toEqual([[SELECTED], true]);
+    expect(window.isOpen()).toBe(true);
   });
 
   it('picks tabs by keys 1 to 4', async () => {
@@ -214,7 +235,7 @@ describe('statistics window', () => {
     expect(plane.querySelector('.on-window')?.contains(document.activeElement)).toBe(true);
   });
 
-  it('offers the match summary only once it has been shown, and opens it in place of the window', async () => {
+  it('offers the match summary only once it has been shown, and opens it over the window', async () => {
     let shown = false;
     let opened = 0;
     const { window, plane } = mount(undefined, { shown: () => shown, open: () => (opened += 1) });
@@ -228,6 +249,6 @@ describe('statistics window', () => {
     expect(summary()?.hidden).toBe(false);
     summary()?.click();
     expect(opened).toBe(1);
-    expect(window.isOpen()).toBe(false);
+    expect(window.isOpen()).toBe(true);
   });
 });
