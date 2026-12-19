@@ -6,7 +6,7 @@ import type { NavEntryId } from '../../../src/hud/tool-panel/nav-effects.js';
 
 /**
  * The tool panel's canvas and key input over a fake canvas and window: which press plays which GUI
- * click, the Escape ladder (a held mode, then the open central window, then the unit controls' turn,
+ * click, the Escape ladder (an open bar list, a held mode, then the open central window, then the unit controls' turn,
  * then the game menu), the menu and window hotkeys and the F-row.
  */
 
@@ -65,7 +65,12 @@ class DialogButton {
   }
 }
 
-function mount(keyboardOwned?: () => boolean, escapeClaimed?: () => boolean, ctrlClickIsRightButton = false) {
+function mount(
+  keyboardOwned?: () => boolean,
+  escapeClaimed?: () => boolean,
+  ctrlClickIsRightButton = false,
+  escapeTakenAbove?: () => boolean,
+) {
   const canvas = new EventTarget() as unknown as HTMLCanvasElement;
   const cues: UiCue[] = [];
   let menuOpened = 0;
@@ -90,6 +95,7 @@ function mount(keyboardOwned?: () => boolean, escapeClaimed?: () => boolean, ctr
     },
     ...(keyboardOwned !== undefined ? { keyboardOwned } : {}),
     ...(escapeClaimed !== undefined ? { escapeClaimed } : {}),
+    ...(escapeTakenAbove !== undefined ? { escapeTakenAbove } : {}),
     openMenu: () => {
       menuOpened++;
     },
@@ -265,6 +271,29 @@ describe('tool panel Escape ladder', () => {
     expect(third.defaultPrevented).toBe(false); // nothing left for the shell: the unit controls' turn
     expect(cues).toEqual(['fail']);
     expect(menuOpened()).toBe(0);
+    input.dispose();
+  });
+
+  it('leaves the press to an open list of the top bar, then closes the window on the next', () => {
+    let listOpen = true;
+    const { input, arm, held, openWindow, closed, windowTarget } = mount(
+      undefined,
+      undefined,
+      false,
+      () => listOpen,
+    );
+    arm();
+    openWindow();
+    const first = key('Escape');
+    windowTarget.dispatchEvent(first);
+    expect(first.defaultPrevented).toBe(false); // the list's own listener closes it
+    expect(held.isActive()).toBe(true);
+    expect(closed).toEqual([]);
+
+    listOpen = false;
+    held.cancel();
+    windowTarget.dispatchEvent(key('Escape'));
+    expect(closed).toEqual([1]);
     input.dispose();
   });
 

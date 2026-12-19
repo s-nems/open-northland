@@ -969,6 +969,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       held,
       bindings: opts.bindings,
       closeWindow,
+      escapeTakenAbove: (event) => systemBar.takesEscape(event),
       ...(opts.modalOpen !== undefined ? { keyboardOwned: opts.modalOpen } : {}),
       ...(opts.escapeClaimed !== undefined ? { escapeClaimed: opts.escapeClaimed } : {}),
       openMenu: () => {

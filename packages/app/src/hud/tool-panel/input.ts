@@ -40,6 +40,9 @@ export interface ToolPanelInputDeps {
   readonly closeWindow: () => boolean;
   /** True while another surface owns the keyboard (the system menu); Escape is then its press. */
   readonly keyboardOwned?: () => boolean;
+  /** True while a surface drawn over the central window (an open list of the top bar) takes this Escape
+   *  itself: the press is then left to it, whatever is held or open underneath. */
+  readonly escapeTakenAbove?: (event: KeyboardEvent) => boolean;
   /** True while the unit controls would take an Escape themselves (a job list, an armed pick, a
    *  selection), the rungs of the cancel ladder below the shell's own. */
   readonly escapeClaimed?: () => boolean;
@@ -166,11 +169,12 @@ export function createToolPanelInput(deps: ToolPanelInputDeps): ToolPanelInput {
     for (const mode of held) mode.handleRelease?.();
   };
 
-  // Escape steps back one level per press: a held mode, then the open central window. It runs in the
-  // capture phase so the unit controls' own ladder (job list, armed order, selection) only sees a
-  // press the shell left alone, whichever listener registered first. Those two rungs outrank a DOM
-  // surface's own Escape too, so a pinned note or an open breakdown waits for the press after the
-  // window's. A text field, a modal dialog and the system menu keep their own keys.
+  // Escape steps back one level per press, the topmost thing first: an open list of the top bar, which
+  // closes itself, then a held mode, then the open central window. It runs in the capture phase so the
+  // unit controls' own ladder (job list, armed order, selection) only sees a press the shell left alone,
+  // whichever listener registered first. The held mode and the window outrank any other DOM surface's
+  // Escape, so a pinned note waits for the press after the window's. A text field, a modal dialog and
+  // the system menu keep their own keys.
   const modalOwned = (e: KeyboardEvent): boolean =>
     (e.target instanceof Element && e.target.closest('[aria-modal="true"]') !== null) ||
     deps.keyboardOwned?.() === true;
@@ -179,8 +183,8 @@ export function createToolPanelInput(deps: ToolPanelInputDeps): ToolPanelInput {
     e.preventDefault();
     e.stopImmediatePropagation();
   };
-  // Whether the unit controls would take the Escape now in flight, read before any bubble listener
-  // (theirs included) could act on it.
+  // Whether an open bar list or the unit controls take the Escape now in flight, read before any
+  // bubble listener (theirs included) could act on it.
   let escapeClaimed = false;
   const onKeyDown = (e: KeyboardEvent): void => {
     // The F-row is the game's while it runs, bound or not, under a dialog or in a field: the browser's
@@ -190,6 +194,8 @@ export function createToolPanelInput(deps: ToolPanelInputDeps): ToolPanelInput {
     if (e.code === 'Escape') {
       escapeClaimed = false;
       if (keyboardOwned(e)) return;
+      escapeClaimed = deps.escapeTakenAbove?.(e) === true;
+      if (escapeClaimed) return;
       if (anyHeld()) {
         deps.cue('fail');
         cancelOneRung();

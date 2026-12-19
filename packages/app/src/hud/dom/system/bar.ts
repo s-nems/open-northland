@@ -77,6 +77,9 @@ export interface HudSystemBar {
   /** Hang `node` just left of the bar, right-aligned to it on its vertical centre; null takes the hung
    *  node down. The bar owns the place, the caller the node. */
   setAside(node: HTMLElement | null): void;
+  /** Whether an open list of the bar (the seat picker, a breakdown under the keyboard) takes this Escape
+   *  itself, ahead of whatever lies under it. */
+  takesEscape(event: KeyboardEvent): boolean;
   dispose(): void;
 }
 
@@ -218,6 +221,8 @@ export function createHudSystemBar(plane: HTMLElement, deps: HudSystemBarDeps): 
   };
 
   return {
+    takesEscape: (event) =>
+      picker?.isOpen() === true || standings?.takesEscape(event) === true || summary.takesEscape(event),
     setSpeed: (next) => {
       control = next;
       showSpeed();

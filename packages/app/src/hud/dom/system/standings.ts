@@ -35,6 +35,8 @@ export interface ObserverStandings {
   update(standings: readonly SeatStanding[]): void;
   /** Hidden, the strip closes its breakdown. */
   setShown(shown: boolean): void;
+  /** Whether a breakdown is open with the keyboard on the strip, and so takes this Escape. */
+  takesEscape(event: KeyboardEvent): boolean;
   dispose(): void;
 }
 
@@ -301,6 +303,7 @@ export function createObserverStandings(deps: ObserverStandingsDeps): ObserverSt
   let colours = teamColourVersion();
   return {
     element: root,
+    takesEscape: (event) => open !== null && event.target instanceof Node && root.contains(event.target),
     update: (standings) => {
       if (teamColourVersion() !== colours) {
         colours = teamColourVersion();

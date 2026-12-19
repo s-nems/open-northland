@@ -28,6 +28,8 @@ export interface ObserverPicker {
   readonly element: HTMLElement;
   /** Show the viewer's current choice; the same choice twice costs nothing. */
   refresh(): void;
+  /** Whether the list is open, and so takes the next Escape. */
+  isOpen(): boolean;
   dispose(): void;
 }
 
@@ -187,7 +189,8 @@ export function createObserverPicker(deps: ObserverPickerDeps): ObserverPicker {
   };
 
   // Escape closes the open list from wherever focus sits, since a clicked button holds no focus in
-  // every browser; the tool panel's own Escape runs first, so an open window closes before the list.
+  // every browser. The list lies over the central window, so it closes first and the window on the
+  // next press: the tool panel's Escape leaves the press alone while `isOpen` says so.
   const onEscape = (event: KeyboardEvent): void => {
     if (event.key !== 'Escape') return;
     show(false);
@@ -214,6 +217,7 @@ export function createObserverPicker(deps: ObserverPickerDeps): ObserverPicker {
   let shownNick: string | undefined;
   return {
     element: root,
+    isOpen: () => !list.hidden,
     refresh: () => {
       root.hidden = deps.enabled?.() === false;
       const seat = watchedOf(deps.viewer);

@@ -27,6 +27,8 @@ export interface HudSummary {
   readonly element: HTMLElement;
   /** Show the model as it stands; the same model twice costs nothing. */
   update(model: HudModel): void;
+  /** Whether a breakdown is open with the keyboard on the counters, and so takes this Escape. */
+  takesEscape(event: KeyboardEvent): boolean;
   dispose(): void;
 }
 
@@ -209,6 +211,7 @@ export function createHudSummary(deps: HudSummaryDeps): HudSummary {
   let shown: HudModel | null = null;
   return {
     element,
+    takesEscape: (event) => open !== null && event.target instanceof Node && element.contains(event.target),
     update: (model) => {
       if (model === shown) return;
       shown = model;
