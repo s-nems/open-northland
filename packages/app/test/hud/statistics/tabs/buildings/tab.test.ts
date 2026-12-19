@@ -25,11 +25,21 @@ const bakery = (entity: number, units: number): BuildingReport => ({
   buildingType: BAKERY,
   stage: 'standing',
   finishedTick: 0,
+  standingSince: 0,
+  refills: false,
   staffed: 1,
   posts: 2,
   home: false,
   idle: null,
-  output: [{ goodType: BREAD, recent: [units, units, units, units], total: units }],
+  output: [
+    {
+      goodType: BREAD,
+      recent: [units, units, units, units],
+      total: units,
+      recentSinceStanding: [units, units, units, units],
+      totalSinceStanding: units,
+    },
+  ],
 });
 
 let tab: StatisticsTab | null = null;

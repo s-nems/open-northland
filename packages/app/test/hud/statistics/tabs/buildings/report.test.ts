@@ -32,13 +32,21 @@ const bakery = (entity: number, recent30: number, parts: Partial<BuildingReport>
   buildingType: BAKERY,
   stage: 'standing',
   finishedTick: 0,
+  standingSince: 0,
+  refills: false,
   staffed: 1,
   posts: 1,
   home: false,
   idle: null,
-  output: [{ goodType: BREAD, recent: [0, recent30, recent30, recent30], total: recent30 * 2 }],
+  output: [made(BREAD, recent30, recent30 * 2)],
   ...parts,
 });
+
+/** One good's output whose current tier made all of it. */
+function made(goodType: number, recent30: number, total: number) {
+  const recent = [0, recent30, recent30, recent30];
+  return { goodType, recent, total, recentSinceStanding: recent, totalSinceStanding: total };
+}
 
 const viewOf = (buildings: readonly BuildingReport[]): PlayerBuildingsView => ({
   player: 0,
@@ -116,10 +124,7 @@ describe('building groups', () => {
     const [group] = buildingGroups(
       viewOf([
         bakery(1, 0, {
-          output: [
-            { goodType: BREAD, recent: [0, 8, 8, 8], total: 8 },
-            { goodType: CANDY, recent: [0, 24, 24, 24], total: 24 },
-          ],
+          output: [made(BREAD, 8, 8), made(CANDY, 24, 24)],
         }),
       ]),
       30,

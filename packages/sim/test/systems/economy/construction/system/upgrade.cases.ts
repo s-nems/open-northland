@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Residence } from '../../../../../src/components/family.js';
 import {
   Building,
+  BuildingOutput,
   DefenceMode,
   Health,
   IdleStand,
@@ -181,6 +182,8 @@ describe('constructionSystem - manual upgrade lifecycle', () => {
     expect(sim.world.get(e, Building).buildingType).toBe(HOME_L1);
     expect(sim.world.get(e, Stockpile).amounts.get(STONE)).toBe(0); // spent into the upgrade
     expect(upgradedEvents(sim)).toEqual([{ kind: 'buildingUpgraded', entity: e, level: 1 }]);
+    // A house standing from the start stays finished at 0 and stands again from the upgrade's finish.
+    expect(sim.world.get(e, BuildingOutput)).toMatchObject({ finishedTick: 0, standingSince: sim.tick });
   });
 
   it('residents keep their Residence through the whole upgrade - occupants are not evicted from the books', () => {

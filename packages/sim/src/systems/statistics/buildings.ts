@@ -30,6 +30,10 @@ export interface BuildingGoodOutput {
   readonly recent: readonly number[];
   /** Units since the building's record began. */
   readonly total: number;
+  /** Units since it last became standing over each window, in the order of {@link recent}: its current
+   *  tier's alone. */
+  readonly recentSinceStanding: readonly number[];
+  readonly totalSinceStanding: number;
 }
 
 export interface BuildingReport {
@@ -38,6 +42,12 @@ export interface BuildingReport {
   readonly stage: BuildingStage;
   /** The tick it was first finished, 0 for one standing from the start; null for a site never finished. */
   readonly finishedTick: number | null;
+  /** The tick it last became standing, its latest upgrade's finish or else its finish; null for a site
+   *  never finished. */
+  readonly standingSince: number | null;
+  /** A self-filling house: it refills its own stock with no worker, so its output follows how much is
+   *  drawn from it. */
+  readonly refills: boolean;
   /** As the history's building-type census counts them: bound workers over posts, or for a finished home
    *  (`home`) families living in it over families it takes. */
   readonly staffed: number;
@@ -74,17 +84,27 @@ function idleHintOf(
   e: Entity,
   staffed: number,
   posts: number,
+  refills: boolean,
 ): BuildingIdleHint | null {
-  if (posts > 0 && staffed === 0 && !refillsOwnStock(world, ctx, e)) return 'unstaffed';
+  if (posts > 0 && staffed === 0 && !refills) return 'unstaffed';
   return shelfBlockedOutputs(world, ctx, e).length > 0 ? 'outputFull' : null;
 }
 
 function outputOf(record: DeepReadonly<BuildingOutputData>, tick: number): BuildingGoodOutput[] {
-  return record.goods.map((good) => ({
-    goodType: good.goodType,
-    recent: OUTPUT_WINDOW_MINUTES.map((minutes) => outputWithin(record, good, tick, minutes)),
-    total: good.total,
-  }));
+  return record.goods.map((good) => {
+    const recent = OUTPUT_WINDOW_MINUTES.map((minutes) => outputWithin(record, good, tick, minutes));
+    const totalSinceStanding = good.total - good.beforeStanding;
+    return {
+      goodType: good.goodType,
+      recent,
+      total: good.total,
+      // A window that starts by the standing tick holds all the current tier made; a later one only it.
+      recentSinceStanding: OUTPUT_WINDOW_MINUTES.map((minutes, at) =>
+        outputWindowStart(tick, minutes) <= record.standingSince ? totalSinceStanding : (recent[at] ?? 0),
+      ),
+      totalSinceStanding,
+    };
+  });
 }
 
 /**
@@ -104,15 +124,18 @@ export function playerBuildings(
     const stage = stageOf(world, e, building.built);
     const { staffed, posts, home } = buildingStaffing(world, ctx, e, building.buildingType, postsByType);
     const record = world.tryGet(e, BuildingOutput);
+    const refills = refillsOwnStock(world, ctx, e);
     buildings.push({
       entity: e,
       buildingType: building.buildingType,
       stage,
       finishedTick: stage === 'site' ? null : (record?.finishedTick ?? 0),
+      standingSince: stage === 'site' ? null : (record?.standingSince ?? 0),
+      refills,
       staffed,
       posts,
       home,
-      idle: stage === 'standing' && !home ? idleHintOf(world, ctx, e, staffed, posts) : null,
+      idle: stage === 'standing' && !home ? idleHintOf(world, ctx, e, staffed, posts, refills) : null,
       output: record === undefined ? [] : outputOf(record, tick),
     });
   }

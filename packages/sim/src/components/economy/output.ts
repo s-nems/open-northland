@@ -16,19 +16,23 @@ export interface GoodOutput {
   goodType: number;
   /** Units since the record began. */
   total: number;
+  /** Of {@link total}, the units made before the building last became standing: its earlier tiers'. */
+  beforeStanding: number;
   /** Units per bucket, at slot `bucket % OUTPUT_BUCKETS`; always {@link OUTPUT_BUCKETS} long. */
   recent: number[];
 }
 
 /**
  * What one building produced: every unit its own cycle, refill or stock event shelved, and every unit a
- * worker posted at it gathered off the map. Written only when the building produces, so a quiet building
- * costs nothing per tick. A building finished by construction, or placed finished during play, carries one
- * from that tick; one that stood from the start gains it with its first unit and counts as finished at
- * tick 0. An upgrade keeps the record.
+ * worker posted at it gathered off the map. Written only when the building produces or finishes, so a
+ * quiet building costs nothing per tick. A building finished by construction, or placed finished during
+ * play, carries one from that tick; one that stood from the start gains it with its first unit or its
+ * first upgrade and counts as finished at tick 0. An upgrade keeps the record and moves its standing tick.
  */
 export interface BuildingOutputData {
   finishedTick: number;
+  /** The tick it last became standing: its finish, or the finish of its latest upgrade. */
+  standingSince: number;
   /** The absolute bucket (`tick / OUTPUT_BUCKET_TICKS`, floored) of the last write. A read later than it
    *  skips the slots of the buckets since, which still hold what the ring wrapped over. */
   bucket: number;
@@ -46,12 +50,21 @@ function bucketOf(tick: number): number {
 }
 
 function newRecord(finishedTick: number, tick: number): BuildingOutputData {
-  return { finishedTick, bucket: bucketOf(tick), goods: [] };
+  return { finishedTick, standingSince: finishedTick, bucket: bucketOf(tick), goods: [] };
 }
 
-/** Start `building`'s record as finished at `tick`; an upgrade's finish keeps the record it has. */
+/** Start `building`'s record as finished at `tick`. */
 export function markBuildingFinished(world: World, building: Entity, tick: number): void {
   if (!world.has(building, BuildingOutput)) world.add(building, BuildingOutput, newRecord(tick, tick));
+}
+
+/** Mark `building` standing again at `tick`, its upgrade done: what it made so far counts as its earlier
+ *  tiers'. One without a record stood from the start. */
+export function markBuildingUpgraded(world: World, building: Entity, tick: number): void {
+  if (!world.has(building, BuildingOutput)) world.add(building, BuildingOutput, newRecord(0, tick));
+  const record = world.mut(building, BuildingOutput);
+  record.standingSince = tick;
+  for (const good of record.goods) good.beforeStanding = good.total;
 }
 
 /** Clear the slots of the buckets between the record's last one and `bucket`, and move it there. */
@@ -82,7 +95,7 @@ export function recordBuildingOutput(
   while (at < record.goods.length && (record.goods[at] as GoodOutput).goodType < goodType) at++;
   let good = record.goods[at];
   if (good === undefined || good.goodType !== goodType) {
-    good = { goodType, total: 0, recent: new Array<number>(OUTPUT_BUCKETS).fill(0) };
+    good = { goodType, total: 0, beforeStanding: 0, recent: new Array<number>(OUTPUT_BUCKETS).fill(0) };
     record.goods.splice(at, 0, good);
   }
   good.total += amount;

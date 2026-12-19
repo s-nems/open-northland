@@ -6,6 +6,7 @@ import {
   type GoodsLine,
   Health,
   markBuildingFinished,
+  markBuildingUpgraded,
   OwnPool,
   ownerOf,
   Palisade,
@@ -244,8 +245,12 @@ function finishBuilding(
   }
   world.mut(e, Building).built = ONE;
   world.remove(e, UnderConstruction);
-  markBuildingFinished(world, e, ctx.tick);
-  if (upgrading === undefined) recordLedgerCount(world, ownerOf(world, e), 'buildingsFinished');
+  if (upgrading === undefined) {
+    markBuildingFinished(world, e, ctx.tick);
+    recordLedgerCount(world, ownerOf(world, e), 'buildingsFinished');
+  } else {
+    markBuildingUpgraded(world, e, ctx.tick);
+  }
   fillHealth(world, e);
   if (adoptedTier) retargetHomeErrands(world, ctx, e, previousDoor);
   settleFootprint(world, ctx, e);
