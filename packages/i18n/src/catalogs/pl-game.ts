@@ -2014,7 +2014,7 @@ export const plGame = {
       chartFlat: 'W wybranym okresie same zera.',
       summary: 'Podsumowanie meczu',
       summaryTip: 'Statystyki wszystkich graczy z wyniku meczu.',
-      vacatedAlert: 'Posady zwolnione przez zmarłych: {count}',
+      vacatedAlert: 'Miejsca pracy zwolnione przez zmarłych: {count}',
       pickSeat: 'Wybierz gracza, by zobaczyć jego statystyki.',
       pickSeatLabel: 'Gracze',
     },

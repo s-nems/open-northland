@@ -2167,7 +2167,7 @@ export const deGame = {
       chartFlat: 'Im gewählten Zeitraum ist jeder Wert null.',
       summary: 'Spielauswertung',
       summaryTip: 'Die Statistik aller Spieler aus dem Spielergebnis.',
-      vacatedAlert: 'Von Toten frei gewordene Stellen: {count}',
+      vacatedAlert: 'Von Toten frei gewordene Arbeitsplätze: {count}',
       pickSeat: 'Wähle einen Spieler, um seine Statistik zu sehen.',
       pickSeatLabel: 'Spieler',
     },

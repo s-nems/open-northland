@@ -120,6 +120,31 @@ describe('dead tab', () => {
     expect(visible(dead.element, '[aria-label^="Vacated"] .on-grid__empty')).toBe(true);
   });
 
+  it('counts two dead of one building as two posts, on the caption as on the switch', () => {
+    const vacated = { workplace: HQ_ID as Entity, workplaceType: HEADQUARTERS };
+    const { tab: dead } = mount([death(MINUTE, vacated), death(2 * MINUTE, vacated)]);
+    expect(grid(dead.element, 'Vacated')).toHaveLength(1);
+    expect(dead.alert?.()).toBe(2);
+    expect(dead.element.querySelector('.on-stats-switch > button')?.textContent).toBe('Vacated posts: 2');
+  });
+
+  it('picks its table from the read made after it came into view, not from the one it held', () => {
+    const { tab: dead } = mount([death(MINUTE)]);
+    expect(visible(dead.element, '[aria-label^="All the dead"]')).toBe(true);
+    dead.show?.();
+    const deaths = [death(2 * MINUTE, { workplace: HQ_ID as Entity, workplaceType: HEADQUARTERS })];
+    dead.update({
+      stats: seatStatistics({
+        deaths,
+        combat: combatSummary({ deaths: { combat: 1, starvation: 0, drowned: 0, other: 0 } }),
+      }),
+      range: null,
+      shown: null,
+      nowTick: 10 * MINUTE,
+    });
+    expect(visible(dead.element, '[aria-label^="Vacated"]')).toBe(true);
+  });
+
   it('opens a minute of three deaths, centres on a place of death and closes on a note when cut', () => {
     const { tab: dead } = mount(
       [death(5 * MINUTE), death(5 * MINUTE + 1), death(5 * MINUTE + 2), death(MINUTE)],

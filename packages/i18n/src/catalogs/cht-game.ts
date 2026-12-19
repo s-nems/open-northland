@@ -1990,7 +1990,7 @@ export const chtGame = {
       chartFlat: '所選時段內數值全為零。',
       summary: '比賽總結',
       summaryTip: '比賽結果中所有玩家的統計。',
-      vacatedAlert: '死者空出的崗位：{count}',
+      vacatedAlert: '死者空出的工作崗位：{count}',
       pickSeat: '選擇一位玩家以查看其統計。',
       pickSeatLabel: '玩家',
     },

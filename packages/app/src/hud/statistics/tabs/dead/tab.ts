@@ -7,6 +7,7 @@ import { createChartSection } from '../../chart-section.js';
 import { createFilterChips, type FilterChip } from '../../chips.js';
 import {
   LIVE_READ_TICKS,
+  NEVER_READ,
   type StatisticsTab,
   type StatisticsTabFactory,
   type StatisticsUpdate,
@@ -67,8 +68,10 @@ export const createDeadTab: StatisticsTabFactory = (deps): StatisticsTab => {
   let view: DeadView = 'log';
   /** The player chose a table; until then the tab opens on the free posts while there are any. */
   let chosen = false;
-  /** The tab was shown and has not yet picked its table from the first posts it counts. */
+  /** The tab came into view and picks its table from the posts of the first read made since. */
   let opening = true;
+  /** The read the tab held when it came into view, older than what the window reads next. */
+  let heldAtShow: StatisticsUpdate | null = null;
   const viewRow = element('div', 'on-stats-section-head');
   const views = createSegmented<DeadView>(DEAD_VIEWS, copy.viewsLabel, (next) => {
     deps.cue('confirm');
@@ -118,9 +121,7 @@ export const createDeadTab: StatisticsTabFactory = (deps): StatisticsTab => {
   root.append(births.head, births.chart, viewRow, causes.element, vacatedTable.element, logTable.element);
 
   let latest: StatisticsUpdate | null = null;
-  let liveAt = -1;
-  /** The rows of posts the dead left free, as last drawn. */
-  let vacatedRows = 0;
+  let liveAt = NEVER_READ;
 
   const jobName = (jobType: number | null): string =>
     jobType === null ? '' : (deps.naming.jobLabel(jobType) ?? `#${jobType}`);
@@ -164,10 +165,8 @@ export const createDeadTab: StatisticsTabFactory = (deps): StatisticsTab => {
       };
     });
     vacant = posts.reduce((sum, post) => sum + post.dead.length, 0);
-    vacatedRows = posts.length;
     vacatedTable.update(lines);
-    if (opening && !chosen) showView(vacatedRows > 0 ? 'vacated' : 'log');
-    opening = false;
+    if (opening && !chosen) showView(vacant > 0 ? 'vacated' : 'log');
     drawViews();
   };
 
@@ -232,12 +231,14 @@ export const createDeadTab: StatisticsTabFactory = (deps): StatisticsTab => {
       latest = update;
       births.update(birthsChartData(update), update.shown, update.nowTick);
       drawAll();
+      if (update !== heldAtShow) opening = false;
     },
     show() {
       vacatedTable.thaw();
       logTable.thaw();
       liveAt = deps.tick();
       opening = true;
+      heldAtShow = latest;
       drawVacated();
     },
     refresh() {
@@ -246,7 +247,7 @@ export const createDeadTab: StatisticsTabFactory = (deps): StatisticsTab => {
       liveAt = tick;
       drawVacated();
     },
-    alert: () => vacatedRows,
+    alert: () => vacant,
     onKey: (event) => (view === 'vacated' ? vacatedTable : logTable).onKey(event),
     dispose() {
       resize?.disconnect();

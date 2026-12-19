@@ -2059,7 +2059,7 @@ export const itGame = {
       chartFlat: 'Nel periodo scelto ogni valore è zero.',
       summary: 'Riepilogo della partita',
       summaryTip: 'Le statistiche di tutti i giocatori dal risultato della partita.',
-      vacatedAlert: 'Posti lasciati liberi dai morti: {count}',
+      vacatedAlert: 'Posti di lavoro lasciati liberi dai morti: {count}',
       pickSeat: 'Scegli un giocatore per vederne le statistiche.',
       pickSeatLabel: 'Giocatori',
     },

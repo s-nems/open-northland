@@ -1989,7 +1989,7 @@ export const chsGame = {
       chartFlat: '所选时段内数值全为零。',
       summary: '比赛总结',
       summaryTip: '比赛结果中所有玩家的统计。',
-      vacatedAlert: '死者空出的岗位：{count}',
+      vacatedAlert: '死者空出的工作岗位：{count}',
       pickSeat: '选择一位玩家以查看其统计。',
       pickSeatLabel: '玩家',
     },
