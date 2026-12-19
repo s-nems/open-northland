@@ -133,6 +133,34 @@ describe('military tab', () => {
     expect(press('ArrowRight')).toBe(false);
   });
 
+  it('opens a weapon in the army table without opening the same weapon among the kills', () => {
+    const stats = seatStatistics({
+      combat: combatSummary({
+        kills: new Map([
+          [
+            1,
+            {
+              ...noPeople(),
+              soldier: new Map([
+                [SWORD_KIT, 1],
+                [components.soldierKitKey(SWORD, MAIL), 1],
+              ]),
+            },
+          ],
+        ]),
+      }),
+    });
+    const military = mount([swordsman(1), mailedSwordsman(2, 0)], stats);
+    const rowsOf = (selector: string): number =>
+      military.element.querySelectorAll(`${selector} .on-grid__row`).length;
+    expect(rowsOf('.on-stats-mil__kills')).toBe(1);
+    military.element
+      .querySelector('.on-grid .on-stats-go')
+      ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(rowsOf('.on-grid:not(.on-stats-mil__kills)')).toBe(3);
+    expect(rowsOf('.on-stats-mil__kills')).toBe(1);
+  });
+
   it('draws kills up and deaths down, and filters the kills by opponent chips up to four', () => {
     const military = mount([swordsman(1)], warStats(2));
     expect(military.element.querySelectorAll('.on-chart__bars .on-chart__bar').length).toBe(3);

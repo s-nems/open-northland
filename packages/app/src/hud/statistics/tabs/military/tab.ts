@@ -70,13 +70,13 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
   const column = createScrollColumn('on-stats-mil__body');
   const body = column.element;
 
-  /** The weapon groups the player opened in either table, by key. */
-  const open = new Set<string>();
-  const toggle = (key: string): void => {
+  /** The weapon groups the player opened, by key: each table its own, as both fold by the same keys. */
+  const openArmy = new Set<string>();
+  const openKills = new Set<string>();
+  const toggle = (open: Set<string>, key: string, draw: () => void): void => {
     deps.cue('confirm');
     if (!open.delete(key)) open.add(key);
-    drawArmy();
-    drawKills();
+    draw();
   };
 
   const army = sectionHead(copy.army);
@@ -87,14 +87,14 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
         event.target instanceof Element && event.target.closest(`.${ROUND_CELL_CLASS}`) !== null;
       // With nobody alive to select, the whole row opens the group to its dead.
       if (line.line === 'group' && line.opens && (onButton || own.alive.length === 0)) {
-        toggle(line.key);
+        toggle(openArmy, line.key, drawArmy);
         return;
       }
       if (own.alive.length === 0) return;
       deps.cue('confirm');
       deps.select(own.alive, !(event instanceof MouseEvent) || gestureOf(event) === 'show');
     },
-    onExpand: ({ line }) => toggle(line.key),
+    onExpand: ({ line }) => toggle(openArmy, line.key, drawArmy),
   });
 
   const fights = createChartSection({
@@ -113,7 +113,7 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
     drawKills();
   });
   const killsTable = createKillsTable(deps.naming, ({ line }) => {
-    if (line.line === 'group' && line.opens) toggle(line.key);
+    if (line.line === 'group' && line.opens) toggle(openKills, line.key, drawKills);
   });
   killsTable.element.classList.add('on-stats-mil__kills');
   const razed = element('p', 'on-stats-mil__razed');
@@ -132,7 +132,7 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
     const figuresNow: ArmySummary = armySummary(rows, combat, latest.stats.ledger);
     for (const id of SUMMARY_FIGURES) write(figures[id], formatNumber(figuresNow[id]));
     write(army.count, formatNumber(figuresNow.now));
-    armyTable.update(armyLines(deps.naming, kitLines(kitGroups(rows), open)));
+    armyTable.update(armyLines(deps.naming, kitLines(kitGroups(rows), openArmy)));
   };
 
   const drawKills = (): void => {
@@ -150,7 +150,7 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
     setHidden(opponents.element, all.length <= 1);
     opponents.update(all, filter);
     setHidden(killsTable.element, rows.length === 0);
-    killsTable.update(killLines(deps.naming, kitLines(kitGroups(rows), open)));
+    killsTable.update(killLines(deps.naming, kitLines(kitGroups(rows), openKills)));
     const types = razedTypes(combat, filter);
     setHidden(razed, types.length === 0);
     write(
