@@ -7,6 +7,8 @@ import {
   HISTORY_SAMPLE_TICKS,
   historyPages,
   type PlayerSample,
+  soldierKitKey,
+  soldierKitOf,
   zeroHistoryTotals,
 } from '../../../../src/components/index.js';
 import { World } from '../../../../src/ecs/world.js';
@@ -16,6 +18,8 @@ const PLAYER = 0;
 const LATE_PLAYER = 1;
 const WOOD = 1;
 const STONE = 2;
+/** Far past any id the content holds. */
+const LARGE_GOOD_ID = 50_000;
 
 /** A sample whose born counter and wood stock are `born`, with `extra` stock beside it. */
 function sampleOf(born: number, extra: ReadonlyMap<number, number> = new Map()): PlayerSample {
@@ -35,6 +39,17 @@ function sampleOf(born: number, extra: ReadonlyMap<number, number> = new Map()):
 }
 
 describe('statistics history', () => {
+  it('names a kit of any good ids and reads its goods back', () => {
+    for (const [weapon, armor] of [
+      [undefined, undefined],
+      [WOOD, undefined],
+      [undefined, STONE],
+      [STONE, LARGE_GOOD_ID],
+    ] as const) {
+      expect(soldierKitOf(soldierKitKey(weapon, armor))).toEqual({ weaponGood: weapon, armorGood: armor });
+    }
+  });
+
   it('zero-fills a player and a good that first appear at a later sample', () => {
     const world = new World();
     appendHistorySamples(world, HISTORY_SAMPLE_TICKS, new Map([[PLAYER, sampleOf(1)]]));

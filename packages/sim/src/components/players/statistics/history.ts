@@ -81,24 +81,26 @@ export interface SoldierKitCount {
   experience: number;
 }
 
-/** Exclusive bound of a kit key's armor part; content good ids sit far below it. */
-const KIT_ARMOR_SPAN = 1 << 10;
+/** Exclusive bound of each slot's part of a kit key: two parts fill the 52 bits a number holds exactly. */
+const KIT_SLOT_SPAN = 2 ** 26;
 /** The kit part of an empty slot; good `n` packs as `n + 1`. */
 const KIT_EMPTY_SLOT = 0;
+/** The highest part, which every good past the span packs as: no content holds such an id. */
+const KIT_LAST_SLOT = KIT_SLOT_SPAN - 1;
 
-/** One number naming the weapon and armor good a fighter holds, either absent. Throws for an armor good
- *  past the key's span, which would alias another kit. */
+function kitPart(good: number | undefined): number {
+  return good === undefined ? KIT_EMPTY_SLOT : Math.min(good + 1, KIT_LAST_SLOT);
+}
+
+/** One number naming the weapon and armor good a fighter holds, either absent. */
 export function soldierKitKey(weaponGood: number | undefined, armorGood: number | undefined): number {
-  const weapon = weaponGood === undefined ? KIT_EMPTY_SLOT : weaponGood + 1;
-  const armor = armorGood === undefined ? KIT_EMPTY_SLOT : armorGood + 1;
-  if (armor >= KIT_ARMOR_SPAN) throw new RangeError(`armor good ${armorGood} lies past a kit key's span`);
-  return weapon * KIT_ARMOR_SPAN + armor;
+  return kitPart(weaponGood) * KIT_SLOT_SPAN + kitPart(armorGood);
 }
 
 /** The goods a {@link soldierKitKey} names. */
 export function soldierKitOf(key: number): { weaponGood: number | undefined; armorGood: number | undefined } {
-  const weapon = Math.floor(key / KIT_ARMOR_SPAN);
-  const armor = key % KIT_ARMOR_SPAN;
+  const weapon = Math.floor(key / KIT_SLOT_SPAN);
+  const armor = key % KIT_SLOT_SPAN;
   return {
     weaponGood: weapon === KIT_EMPTY_SLOT ? undefined : weapon - 1,
     armorGood: armor === KIT_EMPTY_SLOT ? undefined : armor - 1,
