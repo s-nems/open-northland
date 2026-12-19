@@ -175,7 +175,10 @@ function counterAt(
   fromGameStart: boolean,
 ): number | null {
   let found: number | null = fromGameStart ? 0 : null;
-  for (let i = 0; i < ticks.length && (ticks[i] as number) <= tick; i++) found = values[i] ?? null;
+  for (const [index, at] of ticks.entries()) {
+    if (at > tick) break;
+    found = values[index] ?? null;
+  }
   return found;
 }
 
@@ -249,9 +252,10 @@ export function decimate(points: readonly ChartPoint[], widthPx: number): ChartP
   const kept: ChartPoint[] = [];
   let column: ChartPoint[] = [];
   const flush = (): void => {
-    if (column.length === 0) return;
-    let low = column[0] as ChartPoint;
-    let high = low;
+    const [head] = column;
+    if (head === undefined) return;
+    let low = head;
+    let high = head;
     for (const point of column) {
       if (point.y > low.y) low = point;
       if (point.y < high.y) high = point;
@@ -313,11 +317,16 @@ export function stackTops(
 export function nearestSample(ticks: readonly number[], tick: number): number {
   let best = -1;
   for (const [index, at] of ticks.entries()) {
-    if (best < 0 || Math.abs(at - tick) < Math.abs((ticks[best] as number) - tick)) best = index;
+    const gap = Math.abs(at - tick);
+    if (gap < bestGap) {
+      best = index;
+      bestGap = gap;
+    }
   }
   return best;
 }
 
+  let bestGap = Number.POSITIVE_INFINITY;
 /** The value span a sparkline scales to: its own lowest and highest value, widened about their middle
  *  to at least `minSpan`, so a flat line stays flat instead of filling the box with noise. */
 export function sparkSpan(values: readonly (number | null)[], minSpan: number): { min: number; max: number } {
@@ -367,16 +376,22 @@ export function lastValueIndex(values: readonly (number | null)[]): number {
  */
 export function spreadLabels(ys: readonly number[], gap: number, top: number, bottom: number): number[] {
   const order = ys.map((y, index) => ({ y, index })).sort((a, b) => a.y - b.y || a.index - b.index);
-  const placed = order.map((entry) => Math.min(Math.max(entry.y, top), bottom));
-  for (let i = 1; i < placed.length; i++) {
-    placed[i] = Math.max(placed[i] as number, (placed[i - 1] as number) + gap);
-  }
+  let above = Number.NEGATIVE_INFINITY;
+  const pushedDown = order.map((entry) => {
+    above = Math.max(Math.min(Math.max(entry.y, top), bottom), above + gap);
+    return above;
+  });
   // Pushed past the bottom: shift the tail back up, keeping the gaps.
-  for (let i = placed.length - 1; i >= 0; i--) {
-    const limit = i === placed.length - 1 ? bottom : (placed[i + 1] as number) - gap;
-    placed[i] = Math.min(placed[i] as number, limit);
-  }
-  const result = new Array<number>(ys.length);
-  for (const [at, entry] of order.entries()) result[entry.index] = placed[at] as number;
+  let limit = bottom;
+  const placed = pushedDown
+    .reverse()
+    .map((y) => {
+      const at = Math.min(y, limit);
+      limit = at - gap;
+      return at;
+    })
+    .reverse();
+  const result = ys.map(() => top);
+  for (const [at, entry] of order.entries()) result[entry.index] = placed[at] ?? top;
   return result;
 }
