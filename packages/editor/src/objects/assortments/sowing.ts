@@ -5,11 +5,12 @@ import type { ObjectSection } from '../tree.js';
 /**
  * The ground materials (`GfxPattern` edit groups, as a terrain's `materials.names` holds them) a part
  * grows on, grouped as an author paints them. Of the objects of each family on the pack's maps, the
- * share whose node touches the group: green trees, mushrooms, bushes and grass 87 to 99% meadow; the
- * snowy trees and bushes 95 to 99% snow or ice; palms 61% meadow and 30% desert sand; khaki rocks 65%
- * desert stone; grey rocks, iron and gold 96% mountain; clay 91% mud. No shipped map holds moss, heath,
- * tundra, dirty snow, red earth, cracked clay, pebbles or ash, so they join by look: moss, heath and
- * tundra as meadow, dirty snow as snow, the bare other four in no group.
+ * share whose node touches the group: green trees, mushrooms, bushes and grass 87 to 99% meadow, ferns
+ * and butterflies 96 to 97%; the snowy trees and bushes 95 to 99% snow or ice; palms 61% meadow and 30%
+ * desert sand; reeds 43% meadow and 23% mud, the rest by shallow water and swamp, which no group holds;
+ * khaki rocks 65% desert stone; grey rocks, iron and gold 96% mountain; clay 91% mud. No shipped map
+ * holds moss, heath, tundra, dirty snow, red earth, cracked clay, pebbles or ash, so they join by look:
+ * moss, heath and tundra as meadow, dirty snow as snow, the bare other four in no group.
  */
 export const GROUNDS = {
   meadow: ['meadow green', 'meadow dark', 'meadow MegaDark', 'moss 2x2', 'heath 2x2', 'tundra 2x2'],

@@ -141,6 +141,8 @@ const HABITATS: readonly Habitat[] = [
   },
   { families: ['grass', 'grass dark', 'grass megadark'], grounds: ['meadow'], tuning: null },
   { families: ['grass snow'], grounds: ['snow'], tuning: null },
+  { families: ['fern', 'fern dark', 'butterfly'], grounds: ['meadow'], tuning: null },
+  { families: ['schilf', 'schilf dark'], grounds: ['meadow', 'mud'], tuning: null },
   { families: ['herb mine'], grounds: ['meadow', 'desertStone'], tuning: HERBS },
   { families: ['herb', 'grass flower'], grounds: ['meadow'], tuning: HERBS },
   { families: ['stones grey', 'stones grey rest'], grounds: ['mountain'], tuning: ROCKS },

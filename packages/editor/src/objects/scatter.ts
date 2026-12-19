@@ -27,13 +27,13 @@ import {
   scopeOf,
 } from '../model/index.js';
 import { apartPoints } from './apart.js';
+import { groundDraws } from './assortments/ground-draws.js';
 import {
   DENSITY_FACTORS,
   GROUND_NAMES,
   GROUNDS,
   type GroundName,
   type HerdSowing,
-  type LandscapePart,
   type LandscapeSowing,
   type LevelDraw,
   type PartDraw,
@@ -288,7 +288,8 @@ type LandscapeSpot =
 
 const isRefusal = (spot: LandscapeSpot): spot is ScatterRefusal => 'reason' in spot;
 
-/** Reads what each node of a stamp offers a sowing of landscape objects. */
+/** Reads what each node of a stamp offers a sowing of landscape objects, and what the parts left on draw
+ *  on each ground. */
 function landscapeSpots(
   scope: MapScopeModel,
   content: ScatterContent,
@@ -299,7 +300,8 @@ function landscapeSpots(
   const grounds = materialGrounds(terrain);
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
   const partsOn = sowing.parts.filter((_, at) => options.parts.has(at));
-  const grows = new Set(partsOn.flatMap((part) => Object.keys(part.kinds) as GroundName[]));
+  const draws = groundDraws(partsOn, content.kinds, !options.onlyWhereItGrows);
+  const grows = new Set(GROUND_NAMES.filter((ground) => draws.on(ground).length > 0));
   const kindsOf = (nodes: readonly number[]) => groundKindsOf(terrain, content.grounds, nodes);
   /** What `node` offers, its ground kind read by `kindOf`. */
   const spotAt = (node: number, kindOf: (node: number) => number): LandscapeSpot => {
@@ -335,21 +337,7 @@ function landscapeSpots(
     }
     return { ground, blocked: taker };
   };
-  /** The parts left on that grow on `ground`; off the switch, every part left on where none does. */
-  const partsFor = (ground: GroundName | null): readonly LandscapePart[] => {
-    const growing = partsOn.filter((part) => ground !== null && (part.kinds[ground]?.length ?? 0) > 0);
-    return growing.length > 0 || options.onlyWhereItGrows ? growing : partsOn;
-  };
-  /** The graphics of `part` on `ground` the content has; off the switch where the part does not grow
-   *  there, those of its first ground. */
-  const kindsFor = (part: LandscapePart, ground: GroundName | null): LandscapeKind[] => {
-    const names = (ground === null ? undefined : part.kinds[ground]) ?? Object.values(part.kinds)[0] ?? [];
-    return names.flatMap((name) => {
-      const kind = content.kinds.get(name);
-      return kind === undefined || !(kind.ground.anywhere || kind.ground.land) ? [] : [kind];
-    });
-  };
-  return { kindsOf, spotAt, partsFor, kindsFor, nodeWidth };
+  return { kindsOf, spotAt, draws, nodeWidth };
 }
 
 /** Counts reasons and gives the most common. */
@@ -386,13 +374,13 @@ function spacingPx(sowing: HerdSowing | ShoalSowing, options: ScatterOptions): n
  * never where something stands, except a landscape object that „Zastępuj” lets take the node of another.
  * A sowing of landscape objects gives a node the chance a click gives it on every pass of the brush over
  * it, so going over a place again sows it denser, as clicking it again does. A free node takes something
- * with a chance of its share at the density, thinning out towards the
- * outline and gathered by a clump pattern the stroke's seed lays; with „Tylko tam, gdzie to rośnie” only
- * where every corner of the node's triangles lies on a ground its parts grow on and the slope is not too
- * steep, and always on land. A sowing of animals sows herds on the brush's nodes where an animal can
- * stand, a sowing of shoals shoals on its water, each one apart from the others at the density's spacing.
- * Every draw comes from `random`, so the same seed and the same stamps sow the same things. A stamp costs
- * the nodes it covers.
+ * with a chance of its share at the density, times the share of the parts' weight that grows on the
+ * node's ground, thinning out towards the outline and gathered by a clump pattern the stroke's seed lays;
+ * with „Tylko tam, gdzie to rośnie” only where every corner of the node's triangles lies on a ground its
+ * parts grow on and the slope is not too steep, and always on land. A sowing of animals sows herds on the
+ * brush's nodes where an animal can stand, a sowing of shoals shoals on its water, each one apart from the
+ * others at the density's spacing. Every draw comes from `random`, so the same seed and the same stamps
+ * sow the same things. A stamp costs the nodes it covers.
  */
 export function beginScatter(
   scope: MapScopeModel,
@@ -495,25 +483,19 @@ function sownLevel(
   return drawn?.level ?? kind.highest;
 }
 
-/** Draws one thing of the parts growing on a ground with its level: a part by weight, then a graphic of
- *  it on that ground, weighed where the part weighs its graphics, else any alike. Null where none of its
- *  graphics is in the content. */
+/** Draws one thing a sowing places on a ground with its level: a draw by weight, then a graphic of it
+ *  alike. Null where nothing of it stands there. */
 function drawing(
   spots: ReturnType<typeof landscapeSpots>,
   options: ScatterOptions,
   random: Random,
 ): (ground: GroundName | null) => { readonly kind: LandscapeKind; readonly level: number } | null {
   return (ground) => {
-    const part = weighted(spots.partsFor(ground), random);
-    if (part === undefined) return null;
-    const kinds = spots.kindsFor(part, ground);
-    const listed = part.draws?.filter((each) => kinds.some((kind) => kind.name === each.name)) ?? [];
-    const drawn = listed.length > 0 ? weighted(listed, random) : undefined;
-    const kind =
-      drawn === undefined
-        ? kinds[Math.floor(random() * kinds.length)]
-        : kinds.find((each) => each.name === drawn.name);
-    return kind === undefined ? null : { kind, level: sownLevel(kind, drawn, options, random) };
+    const drawn = weighted(spots.draws.on(ground), random);
+    const kind = drawn?.kinds[Math.floor(random() * drawn.kinds.length)];
+    return drawn === undefined || kind === undefined
+      ? null
+      : { kind, level: sownLevel(kind, drawn.draw, options, random) };
   };
 }
 
@@ -538,8 +520,7 @@ function landscapeStamper(
   let nearest: { readonly node: number; readonly ground: GroundName | null; readonly reach: number } | null =
     null;
   const draw = drawing(spots, options, random);
-  /** Sow one thing of the parts growing on `ground` on `node`; false where none of its graphics is in the
-   *  content. */
+  /** Sow on `node` one thing `ground` draws; false where nothing of the sowing stands there. */
   const sow = (node: number, ground: GroundName | null): boolean => {
     const drawn = draw(ground);
     if (drawn === null) return false;
@@ -554,9 +535,13 @@ function landscapeStamper(
     });
     return true;
   };
-  /** The chance node (`hx`, `hy`) takes a thing with the brush's centre `reach` of its radius away. */
-  const chanceAt = (hx: number, hy: number, reach: number): number =>
-    share * edgeWeight(reach) * (1 - sowing.clumping + 2 * sowing.clumping * clumpAt(seed, hx, hy));
+  /** The chance node (`hx`, `hy`) on `ground` takes a thing with the brush's centre `reach` of its radius
+   *  away: as thin as the share of the sowing that grows there. */
+  const chanceAt = (hx: number, hy: number, reach: number, ground: GroundName | null): number =>
+    share *
+    spots.draws.share(ground) *
+    edgeWeight(reach) *
+    (1 - sowing.clumping + 2 * sowing.clumping * clumpAt(seed, hx, hy));
   /** Sow `node`, or count it skipped where something stands, after which it takes nothing more in the
    *  stroke; the count it added. */
   const settle = (node: number, { ground, blocked }: Offer): number => {
@@ -575,7 +560,7 @@ function landscapeStamper(
     const spot = spots.spotAt(node, kindOf);
     let offer: Offer | null = null;
     if (isRefusal(spot)) refusals.add(spot);
-    else if (spots.partsFor(spot.ground).length === 0)
+    else if (spots.draws.on(spot.ground).length === 0)
       refusals.add({ reason: 'ground', ground: spot.ground });
     else {
       offer = { ground: spot.ground, blocked: spot.blocked };
@@ -612,7 +597,7 @@ function landscapeStamper(
         const hy = Math.floor(node / spots.nodeWidth);
         const reach = brushReach(at, hx, hy, options.size);
         const draw = passDraw(held, reach, random);
-        if (draw === null || draw >= chanceAt(hx, hy, reach)) continue;
+        if (draw === null || draw >= chanceAt(hx, hy, reach, held.ground)) continue;
         covered.delete(node);
         added += settle(node, held);
       }
@@ -750,13 +735,14 @@ export function scatterEstimate(
       refusals.add(spot);
       continue;
     }
-    if (spot.blocked !== null || spots.partsFor(spot.ground).length === 0) {
+    if (spot.blocked !== null || spots.draws.on(spot.ground).length === 0) {
       refusals.add(spot.blocked !== null ? { reason: 'taken' } : { reason: 'ground', ground: spot.ground });
       continue;
     }
     open++;
     expected +=
       share *
+      spots.draws.share(spot.ground) *
       edgeWeight(brushReach(at, node % spots.nodeWidth, Math.floor(node / spots.nodeWidth), options.size));
   }
   return open === 0
@@ -782,7 +768,7 @@ function nodeRandom(at: MapNode, seed: number): Random {
 
 /**
  * What one click of single placing of `sowing` puts on node `at` under draw `seed`, as a stroke would draw
- * it there: a landscape object of the parts left on that grow on the ground there, at its level; one
+ * it there: a landscape object of the parts left on as the ground there draws them, at its level; one
  * animal of a species drawn by weight; or a shoal. The same for the same node and seed, another for
  * another node. Why the node takes none of a landscape sowing's things; what stands on it is the
  * placement's to say. Its cost is the node's surroundings.

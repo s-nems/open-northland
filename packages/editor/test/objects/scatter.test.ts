@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
 import { IN_SET, type MapModel, NO_OBJECT } from '../../src/model/index.js';
 import { SHOALS } from '../../src/objects/assortments/ours.js';
-import { DENSITY, DENSITY_FACTORS } from '../../src/objects/assortments/sowing.js';
+import { DENSITY, DENSITY_FACTORS, GROUND_NAMES } from '../../src/objects/assortments/sowing.js';
 import {
   beginScatter,
   drawnAt,
@@ -225,6 +225,43 @@ describe('a stroke of „Rozsiej”', () => {
     const { kinds } = groundOf(model);
     expect(sown.filter(({ hx, hy }) => kinds[hy * NODES_ACROSS + hx] === GROUND_WATER)).toEqual([]);
     expect(sown.some(({ hx }) => hx > NODES_ACROSS / 2 + 2)).toBe(true);
+  });
+
+  it('sowing anywhere, sows its trees on the mountain beside a part that grows anywhere', () => {
+    const model = opened();
+    const sowing: LandscapeSowing = {
+      ...FOREST,
+      parts: [
+        { weight: 3, kinds: { meadow: ['beech 01'] }, draws: [{ name: 'beech 01', level: 3, weight: 1 }] },
+        { weight: 1, kinds: Object.fromEntries(GROUND_NAMES.map((ground) => [ground, [LONE.name]])) },
+      ],
+    };
+    const content = { ...contentOf(model), kinds: new Map([...KINDS, [LONE.name, LONE]]) };
+    const stroke = beginScatter(model.main, content, sowing, options({ onlyWhereItGrows: false }), seeded(3));
+    for (const at of EVERY_NODE) if (at.hx % STAMP_EVERY === 0 && at.hy % STAMP_EVERY === 0) stroke.stamp(at);
+    const onMountain = stroke.end().filter(({ hx }) => hx > NODES_ACROSS / 2 + 2);
+    expect(onMountain.some((thing) => thing.thing === 'landscape' && thing.kind.name === 'beech 01')).toBe(
+      true,
+    );
+  });
+
+  it('sows a ground where only part of a set grows as thinly as that part stands in it', () => {
+    const model = opened();
+    const sowing: LandscapeSowing = {
+      ...FOREST,
+      parts: [
+        { weight: 3, kinds: { meadow: ['beech 01'] } },
+        { weight: 1, kinds: Object.fromEntries(GROUND_NAMES.map((ground) => [ground, [LONE.name]])) },
+      ],
+    };
+    const content = { ...contentOf(model), kinds: new Map([...KINDS, [LONE.name, LONE]]) };
+    const estimate = (hx: number, anywhere: boolean) =>
+      scatterEstimate(model.main, content, sowing, options({ onlyWhereItGrows: !anywhere }), { hx, hy: 35 })
+        .count;
+    const meadow = estimate(12, false);
+    expect(estimate(30, false)).toBeGreaterThan(0);
+    expect(estimate(30, false)).toBeLessThan(meadow / 2);
+    expect(estimate(30, true)).toBe(meadow);
   });
 
   it('draws each plant’s growth with „Różny wiek”, and sows them full grown without it', () => {
@@ -586,7 +623,7 @@ describe('one kind alone', () => {
 });
 
 describe('one click of single placing of a set', () => {
-  it('draws a thing of the parts left on that grow on the ground there, the same for the same seed', () => {
+  it('draws a thing of the parts left on, the same for the same seed, growing there when only there', () => {
     const model = opened();
     const content = contentOf(model);
     const beeches = new Set(Object.values(FOREST.parts[0]?.kinds ?? {}).flat());
@@ -597,10 +634,14 @@ describe('one click of single placing of a set', () => {
     expect('thing' in drawn && drawn.thing === 'landscape' && drawn.level).toBe(3);
     const lake = { hx: ((LAKE.x0 + LAKE.x1) * HALF_CELLS_PER_CELL) / 2, hy: LAKE.y0 + LAKE.y1 };
     expect(drawnAt(model.main, content, FOREST, options(), lake, 7)).toEqual({ reason: 'water' });
-    expect(drawnAt(model.main, content, FOREST, options(), { hx: 34, hy: 30 }, 7)).toEqual({
+    const mountain = { hx: 34, hy: 30 };
+    expect(drawnAt(model.main, content, FOREST, options(), mountain, 7)).toEqual({
       reason: 'ground',
       ground: 'mountain',
     });
+    // Sowing anywhere, as single placing does, a forest's tree stands on the mountain too.
+    const anywhere = drawnAt(model.main, content, FOREST, options({ onlyWhereItGrows: false }), mountain, 7);
+    expect('thing' in anywhere && anywhere.thing === 'landscape' && KINDS.has(anywhere.kind.name)).toBe(true);
   });
 
   it('draws one animal of a species by its weight, and the shoal of the fishing ground', () => {
