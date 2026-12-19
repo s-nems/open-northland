@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   attachedRange,
   frozenOrder,
+  nestedOrder,
   nextSort,
   scrollToRow,
   sortedKeys,
@@ -55,6 +56,19 @@ describe('table grid model', () => {
     const sunk = (key: string): boolean => key === 'stone';
     expect(frozenOrder(frozen, resorted, sunk)).toEqual(['meat', 'wood', 'fish', 'stone']);
     expect(frozenOrder(null, resorted, sunk)).toEqual(resorted);
+  });
+
+  it('moves a row behind the row it stays under, a new one after the rows already there', () => {
+    const parents: Readonly<Record<string, string>> = { rye: 'bread', wheat: 'bread', pine: 'wood' };
+    const parentOf = (key: string): string | null => parents[key] ?? null;
+    expect(nestedOrder(['wood', 'rye', 'bread', 'pine', 'wheat'], parentOf)).toEqual([
+      'wood',
+      'pine',
+      'bread',
+      'rye',
+      'wheat',
+    ]);
+    expect(nestedOrder(['rye', 'wood'], parentOf)).toEqual(['rye', 'wood']);
   });
 
   it('steps the keyboard row within the list and enters it from either end', () => {

@@ -4,6 +4,7 @@ import {
   attachedRange,
   frozenOrder,
   type GridSort,
+  nestedOrder,
   nextSort,
   scrollToRow,
   sortedKeys,
@@ -49,6 +50,9 @@ export interface TableGridSpec<R, K extends string | number> {
   readonly below?: (row: R) => boolean;
   /** A class the row takes besides its own, such as a log's group of rows. */
   readonly rowClass?: (row: R) => string | null;
+  /** The key of the row a row stays right under whatever the order, such as a group's line over its
+   *  members; null for a row of its own. A member that appears joins its group, not the table's end. */
+  readonly under?: (row: R) => K | null;
   /** Sort the rows afresh on every update instead of freezing their order: a log whose rows never
    *  change, where a frozen order would only send each new row to the end. */
   readonly sortsLive?: boolean;
@@ -283,10 +287,18 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
     const column = spec.columns.find((c) => c.id === sort.column);
     const sorted = sortedKeys(rows, spec.keyOf, column?.compare, sort.descending, sinks);
     const activeKey = order?.[active];
-    order = frozenOrder(spec.sortsLive === true ? null : order, sorted, (key) => {
+    const frozen = frozenOrder(spec.sortsLive === true ? null : order, sorted, (key) => {
       const row = byKey.get(key);
       return row !== undefined && sinks(row);
     });
+    const { under } = spec;
+    order =
+      under === undefined
+        ? frozen
+        : nestedOrder(frozen, (key) => {
+            const row = byKey.get(key);
+            return row === undefined ? null : under(row);
+          });
     ruled =
       order.find((key) => {
         const row = byKey.get(key);

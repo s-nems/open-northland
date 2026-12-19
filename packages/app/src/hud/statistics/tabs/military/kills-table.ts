@@ -78,7 +78,7 @@ export function createKillsTable(
     columns,
     keyOf: ({ line }) => line.key,
     sort: DEFAULT_KILLS_SORT,
-    sortsLive: true,
+    under: ({ line }) => (line.line === 'member' ? line.group.key : null),
     inactive: ({ line }) => line.group.kind === 'civilian',
     rowClass: ({ line }) => kitRowClass(line),
     onActivate,

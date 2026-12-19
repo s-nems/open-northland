@@ -62,6 +62,25 @@ export function frozenOrder<K>(
   ];
 }
 
+/** `order` with every row that stays under another moved right behind it, the rows under one row in
+ *  the order they came; a row whose parent is not listed stays where it is among the top rows. */
+export function nestedOrder<K>(order: readonly K[], parentOf: (key: K) => K | null): K[] {
+  const present = new Set(order);
+  const under = new Map<K, K[]>();
+  const tops: K[] = [];
+  for (const key of order) {
+    const parent = parentOf(key);
+    if (parent === null || !present.has(parent)) {
+      tops.push(key);
+      continue;
+    }
+    const siblings = under.get(parent);
+    if (siblings === undefined) under.set(parent, [key]);
+    else siblings.push(key);
+  }
+  return tops.flatMap((key) => [key, ...(under.get(key) ?? [])]);
+}
+
 /** The row an arrow press moves to: one step, clamped to the list; from no row, the first or last. */
 export function stepRow(index: number, delta: number, count: number): number {
   if (count === 0) return -1;

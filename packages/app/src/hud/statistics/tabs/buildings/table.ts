@@ -12,6 +12,7 @@ import {
   type BuildingGroup,
   type BuildingLine,
   type GoodRate,
+  groupLineKey,
   groupOpens,
   kindRank,
   YOUNG_MINUTES,
@@ -305,7 +306,7 @@ export function createBuildingsTable(deps: BuildingsTableDeps): TableGrid<Buildi
     columns,
     keyOf: (view) => view.line.key,
     sort: DEFAULT_BUILDINGS_SORT,
-    sortsLive: true,
+    under: ({ line }) => (line.line === 'member' ? groupLineKey(line.group.type) : null),
     empty: copy.none,
     rowClass: ({ line }) => {
       if (line.line === 'member') return BUILDING_ROW_CLASS.member;

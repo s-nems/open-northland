@@ -273,12 +273,15 @@ export type BuildingLine =
       readonly ordinal: number;
     };
 
+/** The key of a type's group line. */
+export const groupLineKey = (type: number): string => `t${type}`;
+
 /** Each group's line, followed by its buildings' lines while its type is in `open` and it opens. */
 export function buildingLines(groups: readonly BuildingGroup[], open: ReadonlySet<number>): BuildingLine[] {
   const lines: BuildingLine[] = [];
   for (const group of groups) {
     const shown = groupOpens(group) && open.has(group.type);
-    lines.push({ line: 'group', key: `t${group.type}`, group, open: shown });
+    lines.push({ line: 'group', key: groupLineKey(group.type), group, open: shown });
     if (!shown) continue;
     for (const [index, member] of group.members.entries()) {
       lines.push({ line: 'member', key: `b${member.id}`, group, member, ordinal: index + 1 });
