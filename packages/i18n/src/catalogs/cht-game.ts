@@ -1748,6 +1748,12 @@ export const chtGame = {
       diedTip: '所選時段內的死亡人數。開啟「死者」。',
       homeless: '無家可歸',
       homelessTip: '目前沒有住房的成年人。點擊選取他們，Ctrl+點擊加入選取。',
+      men: '男人',
+      menTip: '不參加戰鬥的成年男人：工人和沒有職業的人。單擊選取他們，Ctrl+單擊將他們加入選取。',
+      women: '女人',
+      womenTip: '成年女人。單擊選取她們，Ctrl+單擊將她們加入選取。',
+      children: '孩子',
+      childrenTip: '男孩：{boys}，女孩：{girls}。單擊選取孩子們，Ctrl+單擊將他們加入選取。',
       jobsTable: '職業',
       columns: {
         job: '職業',

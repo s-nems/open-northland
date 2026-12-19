@@ -1747,6 +1747,12 @@ export const chsGame = {
       diedTip: '所选时段内的死亡人数。打开“死者”。',
       homeless: '无家可归',
       homelessTip: '目前没有住房的成年人。点击选中他们，Ctrl+点击加入选择。',
+      men: '男人',
+      menTip: '不参加战斗的成年男人：工人和没有职业的人。单击选中他们，Ctrl+单击将他们加入选择。',
+      women: '女人',
+      womenTip: '成年女人。单击选中她们，Ctrl+单击将她们加入选择。',
+      children: '孩子',
+      childrenTip: '男孩：{boys}，女孩：{girls}。单击选中孩子们，Ctrl+单击将他们加入选择。',
       jobsTable: '职业',
       columns: {
         job: '职业',

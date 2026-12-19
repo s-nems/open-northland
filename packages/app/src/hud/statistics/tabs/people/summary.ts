@@ -38,3 +38,38 @@ export function homeless(people: readonly SeatPerson[]): number[] {
     )
     .map((person) => person.id);
 }
+
+/** Who the seat's people are now, off the live people: the grown men and women who do not fight, and
+ *  the children by sex. The history samples none of this, so the figures are live only. */
+export interface Composition {
+  readonly men: readonly number[];
+  readonly women: readonly number[];
+  readonly children: readonly number[];
+  readonly girls: number;
+}
+
+export function composition(people: readonly SeatPerson[]): Composition {
+  const men: number[] = [];
+  const women: number[] = [];
+  const children: number[] = [];
+  let girls = 0;
+  for (const person of people) {
+    switch (person.kind) {
+      case 'worker':
+      case 'civilian':
+        men.push(person.id);
+        break;
+      case 'woman':
+        women.push(person.id);
+        break;
+      case 'child':
+        children.push(person.id);
+        if (person.female) girls += 1;
+        break;
+      case 'soldier':
+      case 'hero':
+        break;
+    }
+  }
+  return { men, women, children, girls };
+}

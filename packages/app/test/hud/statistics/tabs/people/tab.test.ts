@@ -28,6 +28,8 @@ const worker = (id: number, jobType: number): SeatPerson => ({
   kind: 'worker',
   jobType,
   monster: false,
+  female: false,
+  fightPct: null,
   housed: true,
   held: [],
 });
@@ -133,7 +135,9 @@ describe('people tab', () => {
 
   it('opens the dead from their count and says so when the seat has nobody', () => {
     const people = mount(CARRIERS);
-    const died = people.element.querySelectorAll<HTMLButtonElement>('button.on-stats-figure')[0];
+    const died = [...people.element.querySelectorAll<HTMLButtonElement>('button.on-stats-figure')].find(
+      (figure) => figure.textContent?.startsWith('Died'),
+    );
     died?.click();
     expect(shownTabs).toEqual(['dead']);
     tab?.dispose();

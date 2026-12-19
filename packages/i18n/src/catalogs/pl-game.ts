@@ -1764,6 +1764,14 @@ export const plGame = {
       diedTip: 'Zmarli w wybranym okresie. Otwiera dział Zmarli.',
       homeless: 'Bez domu',
       homelessTip: 'Dorośli bez domu teraz. Kliknięcie zaznacza ich, Ctrl+klik dodaje do zaznaczenia.',
+      men: 'Mężczyźni',
+      menTip:
+        'Dorośli mężczyźni, którzy nie walczą: robotnicy i ci bez zawodu. Kliknięcie zaznacza ich, Ctrl+klik dodaje do zaznaczenia.',
+      women: 'Kobiety',
+      womenTip: 'Dorosłe kobiety. Kliknięcie zaznacza je, Ctrl+klik dodaje do zaznaczenia.',
+      children: 'Dzieci',
+      childrenTip:
+        'Chłopcy: {boys}, dziewczynki: {girls}. Kliknięcie zaznacza dzieci, Ctrl+klik dodaje do zaznaczenia.',
       jobsTable: 'Zawody',
       columns: {
         job: 'Zawód',

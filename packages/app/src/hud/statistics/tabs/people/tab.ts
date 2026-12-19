@@ -1,4 +1,4 @@
-import { compareLabels, formatNumber, messages } from '@open-northland/i18n';
+import { compareLabels, formatMessage, formatNumber, messages } from '@open-northland/i18n';
 import { IDLE_JOB } from '@open-northland/sim';
 import { button, element, onPress, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { gestureOf } from '../../../dom/residents-window.js';
@@ -16,14 +16,14 @@ import { type GearRow, gearRows } from './equipment.js';
 import { createGearTable, type GearLine, whoText } from './equipment-table.js';
 import { type JobRow, jobRows, nextVacancy, peopleIndexOf } from './jobs.js';
 import { createJobsTable } from './jobs-table.js';
-import { grownOver, HOUSED_LINE, homeless, POPULATION_LAYERS } from './summary.js';
+import { composition, grownOver, HOUSED_LINE, homeless, POPULATION_LAYERS } from './summary.js';
 import './people.css';
 
 /** The population chart's share of the tab's height. */
 const CHART_SHARE = 0.34;
 
-/** The people section: the population over time with its births, deaths and homeless beside its title,
- *  then the trades with their posts and what the people carry. */
+/** The people section: who lives in the settlement now, the population over time with its births, deaths
+ *  and homeless beside its title, then the trades with their posts and what the people carry. */
 export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
   const copy = messages().hud.statisticsPeople;
   const windowCopy = messages().hud.statisticsWindow;
@@ -49,6 +49,14 @@ export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
     node.append(caption, value);
     return { node, value };
   };
+  const who = element('p', 'on-stats-figures');
+  const men = figure(copy.men, true);
+  const women = figure(copy.women, true);
+  const children = figure(copy.children, true);
+  setTip(men.node, copy.menTip);
+  setTip(women.node, copy.womenTip);
+  who.append(men.node, women.node, children.node);
+
   const born = figure(copy.born, false);
   const died = figure(copy.died, true);
   const homes = figure(copy.homeless, true);
@@ -62,12 +70,13 @@ export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
   const empty = element('p', 'on-stats-empty');
   write(empty, windowCopy.empty.people);
   empty.hidden = true;
-  root.append(section.head, section.chart, lower.element, empty);
+  root.append(who, section.head, section.chart, lower.element, empty);
 
   let latest: StatisticsUpdate | null = null;
   let people: readonly SeatPerson[] | null = null;
   let jobs: readonly JobRow[] = [];
   let homelessIds: readonly number[] = [];
+  let livingNow = composition([]);
   let liveAt = -1;
   /** The building each trade's free posts last showed, so the next press shows the one after it. */
   const lastVacancy = new Map<number, number>();
@@ -100,6 +109,9 @@ export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
 
   onPress(died.node, () => deps.showTab('dead'));
   onPress(homes.node, (event) => pick(homelessIds, event));
+  onPress(men.node, (event) => pick(livingNow.men, event));
+  onPress(women.node, (event) => pick(livingNow.women, event));
+  onPress(children.node, (event) => pick(livingNow.children, event));
 
   const tradeName = (key: number): string =>
     key === IDLE_JOB ? windowCopy.idle : (deps.naming.jobLabel(key) ?? `#${key}`);
@@ -146,6 +158,17 @@ export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
     }
     write(homes.value, formatNumber(homelessIds.length));
     setHidden(homes.node, people === null);
+    write(men.value, formatNumber(livingNow.men.length));
+    write(women.value, formatNumber(livingNow.women.length));
+    write(children.value, formatNumber(livingNow.children.length));
+    const girls = livingNow.girls;
+    setTip(
+      children.node,
+      formatMessage(copy.childrenTip, {
+        boys: formatNumber(livingNow.children.length - girls),
+        girls: formatNumber(girls),
+      }),
+    );
   };
 
   const drawGear = (): void => {
@@ -169,8 +192,10 @@ export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
     const staffing = deps.buildings.staffing(index.postedTypes);
     jobs = jobRows(index, people, staffing, tradeName, compareLabels());
     homelessIds = homeless(people);
+    livingNow = composition(people);
     const nobody = people.length === 0;
     setHidden(empty, !nobody);
+    setHidden(who, nobody);
     section.hide(nobody);
     setHidden(lower.element, nobody);
     setHidden(jobsTable.element, jobs.length === 0);

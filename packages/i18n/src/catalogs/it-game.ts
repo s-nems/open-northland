@@ -1809,6 +1809,14 @@ export const itGame = {
       homeless: 'Senza casa',
       homelessTip:
         'Adulti senza casa in questo momento. Il clic li seleziona, Ctrl+clic li aggiunge alla selezione.',
+      men: 'Uomini',
+      menTip:
+        'Uomini adulti che non combattono: lavoratori e chi non ha un mestiere. Un clic li seleziona, Ctrl+clic li aggiunge alla selezione.',
+      women: 'Donne',
+      womenTip: 'Donne adulte. Un clic le seleziona, Ctrl+clic le aggiunge alla selezione.',
+      children: 'Bambini',
+      childrenTip:
+        'Maschi: {boys}, femmine: {girls}. Un clic seleziona i bambini, Ctrl+clic li aggiunge alla selezione.',
       jobsTable: 'Mestieri',
       columns: {
         job: 'Mestiere',

@@ -1,7 +1,8 @@
 import { components, type PlayerHistoryView, type PlayerLedger, TICKS_PER_MINUTE } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import type { SeatPerson } from '../../../../../src/hud/statistics/seat-people.js';
-import { grownOver, homeless } from '../../../../../src/hud/statistics/tabs/people/summary.js';
+import { composition, grownOver, homeless } from '../../../../../src/hud/statistics/tabs/people/summary.js';
+import { seatPerson } from '../../../../support/statistics.js';
 
 const MINUTE = TICKS_PER_MINUTE;
 
@@ -42,6 +43,8 @@ describe('homeless', () => {
       kind,
       jobType: null,
       monster: false,
+      female: false,
+      fightPct: null,
       housed,
       held: [],
     });
@@ -55,5 +58,20 @@ describe('homeless', () => {
       at(7, 'child', false),
     ];
     expect(homeless(people)).toEqual([1, 2, 3]);
+  });
+});
+
+describe('composition', () => {
+  it('counts the grown men and women who do not fight, and the children with the girls among them', () => {
+    const people = [
+      seatPerson(1, { kind: 'worker' }),
+      seatPerson(2, { kind: 'civilian' }),
+      seatPerson(3, { kind: 'woman', female: true }),
+      seatPerson(4, { kind: 'child', female: true }),
+      seatPerson(5, { kind: 'child' }),
+      seatPerson(6, { kind: 'soldier' }),
+      seatPerson(7, { kind: 'hero' }),
+    ];
+    expect(composition(people)).toEqual({ men: [1, 2], women: [3], children: [4, 5], girls: 1 });
   });
 });

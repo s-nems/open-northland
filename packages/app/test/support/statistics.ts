@@ -76,7 +76,17 @@ export function seatStatistics(parts: Partial<SeatStatistics> = {}): SeatStatist
 
 /** A person of the seat with nothing held and a home. */
 export function seatPerson(id: number, parts: Partial<SeatPerson> = {}): SeatPerson {
-  return { id, kind: 'worker', monster: false, jobType: null, housed: true, held: [], ...parts };
+  return {
+    id,
+    kind: 'worker',
+    monster: false,
+    female: false,
+    jobType: null,
+    housed: true,
+    held: [],
+    fightPct: null,
+    ...parts,
+  };
 }
 
 /** A tab's deps over `content` with names made of ids, no buildings and no people but `parts`. */

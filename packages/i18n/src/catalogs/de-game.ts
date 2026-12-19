@@ -1917,6 +1917,14 @@ export const deGame = {
       homeless: 'Ohne Haus',
       homelessTip:
         'Erwachsene, die gerade kein Zuhause haben. Klick wählt sie aus, Strg+Klick fügt sie der Auswahl hinzu.',
+      men: 'Männer',
+      menTip:
+        'Erwachsene Männer, die nicht kämpfen: Arbeiter und Männer ohne Beruf. Ein Klick wählt sie aus, Strg+Klick fügt sie der Auswahl hinzu.',
+      women: 'Frauen',
+      womenTip: 'Erwachsene Frauen. Ein Klick wählt sie aus, Strg+Klick fügt sie der Auswahl hinzu.',
+      children: 'Kinder',
+      childrenTip:
+        'Jungen: {boys}, Mädchen: {girls}. Ein Klick wählt die Kinder aus, Strg+Klick fügt sie der Auswahl hinzu.',
       jobsTable: 'Berufe',
       columns: {
         job: 'Beruf',

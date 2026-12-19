@@ -1795,6 +1795,14 @@ export const enGame = {
       homeless: 'Homeless',
       homelessTip:
         'Adults without a home right now. Click selects them, Ctrl+click adds them to the selection.',
+      men: 'Men',
+      menTip:
+        'Grown men who do not fight: workers and those without a trade. A click selects them, Ctrl+click adds them to the selection.',
+      women: 'Women',
+      womenTip: 'Grown women. A click selects them, Ctrl+click adds them to the selection.',
+      children: 'Children',
+      childrenTip:
+        'Boys: {boys}, girls: {girls}. A click selects the children, Ctrl+click adds them to the selection.',
       jobsTable: 'Professions',
       columns: {
         job: 'Profession',
