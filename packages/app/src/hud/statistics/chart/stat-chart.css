@@ -84,11 +84,23 @@
   fill-opacity: 0.45;
 }
 .on-hud .on-chart__layer--2 .on-chart__area {
-  fill-opacity: 0.22;
+  fill-opacity: 0.3;
+}
+.on-hud .on-chart__layer--3 .on-chart__area {
+  fill-opacity: 0.14;
 }
 .on-hud .on-chart__reference .on-chart__line {
   stroke-dasharray: 5 3;
   stroke-width: 1.5;
+}
+/* A reference line's tone: gains solid in the good colour, losses dotted in the problem one. */
+.on-hud .on-chart__reference--gain .on-chart__line {
+  stroke: var(--wax-ok);
+  stroke-dasharray: none;
+}
+.on-hud .on-chart__reference--loss .on-chart__line {
+  stroke: var(--chart-down);
+  stroke-dasharray: 2 2;
 }
 .on-hud .on-chart__bar {
   fill: var(--chart-ink);
@@ -222,17 +234,36 @@
 .on-hud .on-chart__legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
-  margin: 4px 0 0 28px;
+  gap: 2px 8px;
+  margin: 4px 0 0 24px;
   padding: 0;
   list-style: none;
   color: var(--chart-ink);
   font-size: 12px;
 }
+/* A legend key switches its series on and off: an unpressed one is struck through and faded. */
 .on-hud .on-chart__key {
   display: flex;
   gap: 5px;
   align-items: center;
+  padding: 1px 4px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: var(--cursor-pointer, pointer);
+}
+.on-hud .on-chart__key:hover {
+  background: color-mix(in srgb, var(--chart-ink) 10%, transparent);
+}
+.on-hud .on-chart__key:focus-visible {
+  outline: 2px solid var(--chart-focus);
+  outline-offset: -1px;
+}
+.on-hud .on-chart__key[aria-pressed="false"] {
+  opacity: 0.5;
+  text-decoration: line-through;
 }
 .on-hud .on-chart__swatch {
   display: inline-block;
@@ -248,7 +279,10 @@
   opacity: 0.45;
 }
 .on-hud .on-chart__swatch--layer-2 {
-  opacity: 0.22;
+  opacity: 0.3;
+}
+.on-hud .on-chart__swatch--layer-3 {
+  opacity: 0.14;
   outline: 1px solid var(--chart-ink);
   outline-offset: -1px;
 }
@@ -264,6 +298,12 @@
 }
 .on-hud .on-chart__swatch--down {
   background: var(--chart-down);
+}
+.on-hud .on-chart__swatch--gain {
+  border-top: 2px solid var(--wax-ok);
+}
+.on-hud .on-chart__swatch--loss {
+  border-top: 2px dotted var(--chart-down);
 }
 .on-hud .on-spark {
   display: inline-block;

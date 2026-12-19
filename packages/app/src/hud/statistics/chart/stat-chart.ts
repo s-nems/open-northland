@@ -64,6 +64,11 @@ export interface StatChartSeries {
   readonly hidden?: boolean;
   /** A line's dash pattern in place of the one its place among the players gives it. */
   readonly dash?: string;
+  /** Stack: a reference line's tone, gains in the good colour and losses in the problem one, instead of
+   *  the ink's dashes. */
+  readonly tone?: 'gain' | 'loss';
+  /** Left out until the player presses its legend key, as a line on another scale than the rest. */
+  readonly startsOff?: boolean;
 }
 
 export interface StatChartMarker {
@@ -92,8 +97,12 @@ export interface StatChartSpec {
   readonly height: number;
   /** In-game parchment, or the result screen's dark surface. */
   readonly variant?: 'parchment' | 'dark';
-  /** One row under the chart, or names at the lines' ends (the result screen, beside its table). */
+  /** One row under the chart, or names at the lines' ends (the result screen, beside its table). A row of
+   *  two or more keys switches each series on and off. */
   readonly legend?: 'row' | 'ends' | 'none';
+  /** The series the player switched on (true) or off (false) at the legend, by id; absent keeps a series'
+   *  own default. The owner keeps the map, so a chart drawn afresh at a new size keeps the choices. */
+  readonly toggles?: Map<string, boolean>;
   /** The one sentence shown instead of axes while every value in the range is zero; absent, the chart
    *  draws its zero line. Before the first sample the chart draws its empty axes. */
   readonly flat?: string;
@@ -194,6 +203,13 @@ export function createStatChart(spec: StatChartSpec): StatChart {
   let hovered = -1;
   /** The series a legend entry is hovered on, which dims the rest. */
   let focusSeries: string | null = null;
+  const toggles = spec.toggles ?? new Map<string, boolean>();
+  /** The series the legend lists, and those of them switched on, which the plot draws. */
+  let listed: readonly StatChartSeries[] = [];
+  let drawn: readonly StatChartSeries[] = [];
+  const toggled = (): boolean => legendMode === 'row' && listed.length > 1;
+  const switchedOn = (series: StatChartSeries): boolean =>
+    !toggled() || (toggles.get(series.id) ?? series.startsOff !== true);
 
   const xOf = (tick: number): number => {
     const span = Math.max(1, window.toTick - window.fromTick);
@@ -219,8 +235,7 @@ export function createStatChart(spec: StatChartSpec): StatChart {
     const all = every.filter((s) => s.hidden !== true);
     if (spec.kind !== 'stack') return all.slice(0, limit);
     const layers = all.filter((s) => s.reference !== true).slice(0, limit);
-    const reference = all.find((s) => s.reference === true);
-    return reference === undefined ? layers : [...layers, reference];
+    return [...layers, ...all.filter((s) => s.reference === true)];
   };
 
   const peakOf = (series: readonly StatChartSeries[], next: StatChartData): number => {
@@ -237,8 +252,8 @@ export function createStatChart(spec: StatChartSpec): StatChart {
       );
       let peak = 0;
       for (const value of tops.at(-1) ?? []) peak = Math.max(peak, value ?? 0);
-      for (const value of series.find((s) => s.reference === true)?.values ?? []) {
-        peak = Math.max(peak, value ?? 0);
+      for (const reference of series.filter((s) => s.reference === true)) {
+        for (const value of reference.values) peak = Math.max(peak, value ?? 0);
       }
       return peak;
     }
@@ -345,11 +360,16 @@ export function createStatChart(spec: StatChartSpec): StatChart {
       shapes.push(group);
       below = upper;
     }
-    const reference = series.find((s) => s.reference === true);
-    if (reference !== undefined) {
-      const group = shape('g', { class: `${seriesClass(reference)} on-chart__reference` });
+    for (const reference of series.filter((s) => s.reference === true)) {
+      const tone = reference.tone === undefined ? '' : ` on-chart__reference--${reference.tone}`;
+      const group = shape('g', {
+        class: `${seriesClass(reference)} on-chart__reference${tone}`,
+        'data-series': reference.id,
+      });
       for (const run of runsOf(next, reference.values)) {
-        group.append(shape('path', { d: linePath(run, true), class: 'on-chart__line' }));
+        group.append(
+          shape('path', { d: linePath(run, steps || reference.step === true), class: 'on-chart__line' }),
+        );
       }
       shapes.push(group);
     }
@@ -452,19 +472,32 @@ export function createStatChart(spec: StatChartSpec): StatChart {
         line({ x: xOf(marker.tick), y: top }, { x: xOf(marker.tick), y: bottom }, 'on-chart__marker-line'),
       );
 
-  const drawLegend = (series: readonly StatChartSeries[]): void => {
-    setHidden(legend, legendMode !== 'row' || series.length < 2);
+  /** Switch a series on or off from its legend key; the last series drawn stays on. */
+  const toggle = (series: StatChartSeries): void => {
+    const on = switchedOn(series);
+    if (on && drawn.length <= 1) return;
+    toggles.set(series.id, !on);
+    if (data !== null) draw(data);
+  };
+
+  const drawLegend = (): void => {
+    setHidden(legend, !toggled());
     if (legendMode !== 'row') return;
-    const items = series.map((s, index) => {
-      const item = element('li', 'on-chart__key');
+    const items = listed.map((s, index) => {
+      const item = element('li', '');
+      const key = element('button', 'on-chart__key');
+      key.setAttribute('type', 'button');
+      key.setAttribute('aria-pressed', String(switchedOn(s)));
       const swatch = element('span', `on-chart__swatch${keySwatchClass(spec.kind, s, index)}`);
       if (dashOf(s) !== '') swatch.dataset.dashed = 'true';
       if (s.colour !== undefined) setColourVar(swatch, '--series', s.colour);
       const name = element('span', '');
       write(name, s.label);
-      item.append(swatch, name);
-      item.addEventListener('pointerenter', () => setFocusSeries(s.id));
-      item.addEventListener('pointerleave', () => setFocusSeries(null));
+      key.append(swatch, name);
+      key.addEventListener('click', () => toggle(s));
+      key.addEventListener('pointerenter', () => setFocusSeries(switchedOn(s) ? s.id : null));
+      key.addEventListener('pointerleave', () => setFocusSeries(null));
+      item.append(key);
       return item;
     });
     setChildren(legend, items);
@@ -529,7 +562,7 @@ export function createStatChart(spec: StatChartSpec): StatChart {
       );
     }
     const rows: HTMLElement[] = [head];
-    const series = shownSeries(data.series);
+    const series = drawn;
     const index = data.ticks.indexOf(stop.tick);
     const entries = series.map((s, seriesIndex) => {
       const value =
@@ -597,46 +630,52 @@ export function createStatChart(spec: StatChartSpec): StatChart {
     showReadout();
   });
 
+  const draw = (next: StatChartData): void => {
+    data = next;
+    dashes = new Map(lineDashes(next.series).map((dash, index) => [next.series[index]?.id ?? '', dash]));
+    window = chartWindow(next.nowTick, next.rangeMinutes);
+    listed = shownSeries(next.series);
+    drawn = listed.filter(switchedOn);
+    const series = drawn;
+    const hasSample = next.ticks.some((tick) => tick >= window.fromTick && tick <= window.toTick);
+    const minutes = bucketMinutes(next.rangeMinutes, window);
+    buckets =
+      spec.kind === 'bars' && hasSample
+        ? series.map((s) => bucketDeltas(next.ticks, s.values, window, minutes))
+        : [];
+    const peak = hasSample ? peakOf(series, next) : 0;
+    flat = peak === 0;
+    const sentence = hasSample && flat ? (spec.flat ?? null) : null;
+    setHidden(plotBox, sentence !== null);
+    setHidden(empty, sentence === null);
+    if (sentence !== null) {
+      write(empty, sentence);
+      // A series switched off may hold what the range lacks: its key stays, to switch it back on.
+      drawLegend();
+      setHidden(legend, drawn.length === listed.length);
+      hovered = -1;
+      return;
+    }
+    scale = yScale(peak, spec.integer ?? true);
+    const body =
+      spec.kind === 'line'
+        ? drawLines(next, series)
+        : spec.kind === 'stack'
+          ? drawStack(next, series)
+          : drawBars(series);
+    svg.replaceChildren(drawAxes(), ...markerLines(next), ...body);
+    setChildren(overlay, [cursor, readout, ...markerNodes(next, series)]);
+    drawLegend();
+    if (hovered >= stops().length) hovered = stops().length - 1;
+    showReadout();
+    const focused = focusSeries;
+    focusSeries = null;
+    setFocusSeries(focused);
+  };
+
   return {
     element: root,
-    update(next) {
-      data = next;
-      dashes = new Map(lineDashes(next.series).map((dash, index) => [next.series[index]?.id ?? '', dash]));
-      window = chartWindow(next.nowTick, next.rangeMinutes);
-      const series = shownSeries(next.series);
-      const hasSample = next.ticks.some((tick) => tick >= window.fromTick && tick <= window.toTick);
-      const minutes = bucketMinutes(next.rangeMinutes, window);
-      buckets =
-        spec.kind === 'bars' && hasSample
-          ? series.map((s) => bucketDeltas(next.ticks, s.values, window, minutes))
-          : [];
-      const peak = hasSample ? peakOf(series, next) : 0;
-      flat = peak === 0;
-      const sentence = hasSample && flat ? (spec.flat ?? null) : null;
-      setHidden(plotBox, sentence !== null);
-      setHidden(empty, sentence === null);
-      if (sentence !== null) {
-        write(empty, sentence);
-        setHidden(legend, true);
-        hovered = -1;
-        return;
-      }
-      scale = yScale(peak, spec.integer ?? true);
-      const body =
-        spec.kind === 'line'
-          ? drawLines(next, series)
-          : spec.kind === 'stack'
-            ? drawStack(next, series)
-            : drawBars(series);
-      svg.replaceChildren(drawAxes(), ...markerLines(next), ...body);
-      setChildren(overlay, [cursor, readout, ...markerNodes(next, series)]);
-      drawLegend(series);
-      if (hovered >= stops().length) hovered = stops().length - 1;
-      showReadout();
-      const focused = focusSeries;
-      focusSeries = null;
-      setFocusSeries(focused);
-    },
+    update: draw,
     focus: setFocusSeries,
     dispose: () => root.remove(),
   };
@@ -649,8 +688,10 @@ function readoutCell(text: string, className: string): HTMLElement {
 }
 
 function keySwatchClass(kind: ChartKind, series: StatChartSeries, index: number): string {
-  if (kind === 'stack')
-    return series.reference === true ? ' on-chart__swatch--reference' : ` on-chart__swatch--layer-${index}`;
+  if (kind === 'stack') {
+    if (series.reference !== true) return ` on-chart__swatch--layer-${index}`;
+    return ` on-chart__swatch--reference${series.tone === undefined ? '' : ` on-chart__swatch--${series.tone}`}`;
+  }
   if (kind === 'bars') return series.down === true ? ' on-chart__swatch--down' : ' on-chart__swatch--up';
   return series.colour === undefined ? '' : ' on-chart__swatch--player';
 }

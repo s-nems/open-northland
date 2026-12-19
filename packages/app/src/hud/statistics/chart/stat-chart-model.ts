@@ -9,7 +9,7 @@ export type ChartKind = 'line' | 'stack' | 'bars';
 
 /** Series a chart of each kind draws at most; more would not read apart. A stack also takes one
  *  reference line beside its layers. */
-export const CHART_SERIES_LIMIT: Readonly<Record<ChartKind, number>> = { line: 8, stack: 3, bars: 2 };
+export const CHART_SERIES_LIMIT: Readonly<Record<ChartKind, number>> = { line: 8, stack: 4, bars: 2 };
 
 /** The ticks a chart spans: the range back from now, never before the game's start. */
 export interface ChartWindow {

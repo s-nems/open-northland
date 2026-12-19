@@ -29,7 +29,8 @@ export function createFittedChart(
   let size = { width, height };
   let data: StatChartData | null = null;
   let focused: string | null = null;
-  const make = (): StatChart => createStatChart({ ...spec, ...size });
+  const toggles = new Map<string, boolean>();
+  const make = (): StatChart => createStatChart({ ...spec, ...size, toggles });
   let chart = make();
   host.append(chart.element);
   return {
