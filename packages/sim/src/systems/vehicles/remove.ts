@@ -16,6 +16,7 @@ import { type SpilledStock, scatterSpilledStock } from '../economy/goods-spill.j
 import { vehicleAnchor, vehicleFootprintNodes } from '../footprint/index.js';
 import { reap } from '../lifecycle/death.js';
 import { isShipVehicle } from '../readviews/vehicles.js';
+import type { DeathCircumstances } from '../statistics/casualties.js';
 import { landingOf, landPassenger, releaseCarried, releaseRider, setDownCarried } from './crew.js';
 import { dropHauler } from './hauling-cart.js';
 import { vehicleIndex } from './registry.js';
@@ -27,6 +28,8 @@ export const VEHICLE_CARGO_SPILL_RADIUS = 9;
 export const VEHICLE_RUIN_PERCENT = 51;
 const PERCENT = 100;
 
+type Sinking = NonNullable<DeathCircumstances['sinking']>;
+
 /** Why a vehicle leaves the map: its pool ran out, its seat died, or a script took it away. */
 export type VehicleRemovalCause = 'destroyed' | 'defeated' | 'script';
 
@@ -34,30 +37,43 @@ export type VehicleRemovalCause = 'destroyed' | 'defeated' | 'script';
  * Take a vehicle off the map (docs/formats/VEHICLES.md "Ships and docking"). Riders and carried vehicles
  * still on the map are merely detached where they stand. With the door on land, the riders aboard step
  * onto it and a carried vehicle aboard is set down there; with the door at sea, or none, the crew aboard
- * drowns and a carried vehicle aboard goes down with the ship. Deviation (owner's choice): the original
- * also frees every rider and carried vehicle still on the map when the door is not on land. A wrecked
- * cart or catapult draws ruins on {@link VEHICLE_RUIN_PERCENT} of its footprint through the seeded RNG,
- * and one destroyed in play also heaps its cargo around it; a script removal leaves neither and draws
- * nothing, and a ship leaves nothing. The event goes out before the destroy so the owner and position
- * are still readable.
+ * dies, drowned when a ship takes it down, and a carried vehicle aboard goes down with the ship.
+ * Deviation (owner's choice): the original also frees every rider and carried vehicle still on the map
+ * when the door is not on land. A wrecked cart or catapult draws ruins on {@link VEHICLE_RUIN_PERCENT} of
+ * its footprint through the seeded RNG, and one destroyed in play also heaps its cargo around it; a
+ * script removal leaves neither and draws nothing, and a ship leaves nothing. The event goes out before
+ * the destroy so the owner and position are still readable.
  */
 export function removeVehicle(world: World, ctx: SystemContext, e: Entity, cause: VehicleRemovalCause): void {
+  takeOffMap(world, ctx, e, cause, undefined);
+}
+
+/** {@link removeVehicle}; `goingDown` is the sinking of the ship that takes a carried vehicle with it. */
+function takeOffMap(
+  world: World,
+  ctx: SystemContext,
+  e: Entity,
+  cause: VehicleRemovalCause,
+  goingDown: Sinking | undefined,
+): void {
   const vehicle = world.tryGet(e, Vehicle);
   if (vehicle === undefined) return;
   const type = contentIndex(ctx.content).vehicles.get(vehicle.vehicleType);
   const anchor = vehicleAnchor(world, e);
   const door = landingOf(world, ctx, e);
   const landing = door !== null && isLand(ctx, door) ? door : null;
+  // A crew with no landing drowns only afloat: aboard a ship, or in a vehicle riding inside one.
+  const afloat = (type !== undefined && isShipVehicle(type)) || (vehicle.carrier !== null && anchor === null);
+  const sinking = goingDown ?? (afloat ? { sunkBy: world.tryGet(e, FatalBlow)?.player } : undefined);
 
   for (const seat of carriedVehicles(vehicle)) {
     if (!world.isAlive(seat.entity)) continue;
-    if (seat.inside && landing === null) removeVehicle(world, ctx, seat.entity, cause);
+    if (seat.inside && landing === null) takeOffMap(world, ctx, seat.entity, cause, sinking);
     else {
       if (seat.inside && landing !== null) setDownCarried(world, ctx, seat.entity, landing);
       releaseCarried(world, e, seat.entity);
     }
   }
-  const sinking = { sunkBy: world.tryGet(e, FatalBlow)?.player };
   for (const seat of vehiclePassengers(vehicle)) {
     if (!world.isAlive(seat.entity)) continue;
     if (seat.inside && landing === null) reap(world, ctx, seat.entity, sinking);

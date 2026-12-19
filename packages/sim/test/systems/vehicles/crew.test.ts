@@ -4,6 +4,7 @@ import {
   Building,
   Chat,
   Equipment,
+  FatalBlow,
   JobAssignment,
   NeedOrder,
   OrderQueue,
@@ -11,6 +12,7 @@ import {
   PlayerOrder,
   Position,
   Residence,
+  ResourceFootprint,
   Rider,
   Settler,
   StandIn,
@@ -33,6 +35,7 @@ import {
   nodeOfPosition,
   parseSaveGame,
   playerCommand,
+  playerDeathLog,
   positionOfNode,
   restoreSimulation,
   Simulation,
@@ -46,6 +49,7 @@ import {
   boardCrew,
   boardRider,
   createVehicle,
+  removeVehicle,
   stockVehicleGoods,
 } from '../../../src/systems/vehicles/index.js';
 import { type VehicleWorkFilter, vehiclesAtWork } from '../../../src/systems/vehicles/registry.js';
@@ -106,6 +110,8 @@ const LANDED_SPREAD_TICKS = 100;
 /** A second crew, and time enough for its walk from the west edge with the crowd to pass. */
 const NEXT_CREW = 8;
 const CROWD_BOARD_TICKS = 400;
+
+const LAND: readonly number[] = new Array<number>(MAP_CELLS * MAP_CELLS).fill(GRASS);
 
 /** The west grass, the east open water, at cell resolution. */
 function shoreMap(): TerrainMap {
@@ -1103,6 +1109,50 @@ describe('carried vehicles', () => {
     expect(s.world.get(ship, Vehicle).vehicles).toEqual([null]);
     expect(nodeOf(s, scout)).toEqual(s.world.get(ship, Vehicle).mooring); // set down on the ship's door
     expect(s.world.has(scout, Rider)).toBe(false);
+  });
+
+  it("logs a sunk ship's crew as drowned by whoever sank it, the crew of a cart it carried too", () => {
+    const s = sim();
+    const { ship, cart, scout } = loadedCart(s);
+    const sailor = spawnSettler(s, 10, 6);
+    if (!seatPassenger(s.world, ship, sailor)) throw new Error('no seat');
+    boardRider(s.world, sailor, ship);
+    s.enqueue(playerCommand(P0, { kind: 'loadIntoVehicle', vehicle: cart, carrier: ship }));
+    s.run(SAIL_TICKS);
+    s.world.mut(ship, Vehicle).moored = false;
+    s.world.add(ship, FatalBlow, { player: P1 });
+    removeVehicle(s.world, ctxOf(s), ship, 'destroyed');
+    const drowned = playerDeathLog(s.world, P0).map(({ settler, cause, killer }) => ({
+      settler,
+      cause,
+      killer,
+    }));
+    expect(drowned).toEqual([
+      { settler: scout, cause: 'drowned', killer: P1 },
+      { settler: sailor, cause: 'drowned', killer: P1 },
+    ]);
+  });
+
+  it('logs the crew of a wrecked cart with no node to step onto as no drowning', () => {
+    const s = sim(halfCellMapFromCells({ width: MAP_CELLS, height: MAP_CELLS, typeIds: LAND }));
+    const cart = spawn(s, HANDCART, 10, 6);
+    const scout = spawnSettler(s, 10, 6);
+    attach(s, scout, cart);
+    s.enqueue(playerCommand(P0, { kind: 'boardVehicle', entity: scout }));
+    boardOut(s, cart, scout);
+    // One body over every node of the map, so the cart's door finds no open node.
+    const walk: { dx: number; dy: number }[] = [];
+    for (let dy = 0; dy < 2 * MAP_CELLS; dy++) {
+      for (let dx = 0; dx < 2 * MAP_CELLS; dx++) walk.push({ dx, dy });
+    }
+    const body = s.world.create();
+    s.world.add(body, Position, positionOfNode(0, 0));
+    s.world.add(body, ResourceFootprint, { walk, build: [], work: [] });
+    s.world.add(cart, FatalBlow, { player: P1 });
+    removeVehicle(s.world, ctxOf(s), cart, 'destroyed');
+    expect(
+      playerDeathLog(s.world, P0).map(({ settler, cause, killer }) => ({ settler, cause, killer })),
+    ).toEqual([{ settler: scout, cause: 'other', killer: undefined }]);
   });
 
   it('a civilian may crew the ship but not the cart it rides', () => {
