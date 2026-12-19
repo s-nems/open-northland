@@ -1,6 +1,11 @@
 import type { UiCue } from '@open-northland/audio';
 import type { ContentSet } from '@open-northland/data';
-import { type DeathLogEntry, type HalfCellNode, TICKS_PER_SECOND } from '@open-northland/sim';
+import {
+  type DeathLogEntry,
+  type HalfCellNode,
+  type PlayerBuildingsView,
+  TICKS_PER_SECOND,
+} from '@open-northland/sim';
 import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
 import type { BuildingStaffing, LiveBuilding } from './buildings.js';
 import type { SeatStatistics, StatisticsRange } from './reads.js';
@@ -9,8 +14,8 @@ import type { SeatPerson } from './seat-people.js';
 /** Ticks between two reads of the seat's live people and posts while a tab shows them. */
 export const LIVE_READ_TICKS = TICKS_PER_SECOND;
 
-/** The window's sections in tab order; keys 1 to 4 pick them. */
-export const STATISTICS_TABS = ['economy', 'people', 'military', 'dead'] as const;
+/** The window's sections in tab order; keys 1 to 5 pick them. */
+export const STATISTICS_TABS = ['economy', 'buildings', 'people', 'military', 'dead'] as const;
 export type StatisticsTabId = (typeof STATISTICS_TABS)[number];
 
 /** The names a tab writes: content ids to the reader's words. Undefined for an id no catalog names. */
@@ -47,6 +52,9 @@ export interface StatisticsTabDeps {
   /** The shown seat's people, read afresh on every call: one walk over them, so a tab asks only while it
    *  shows them. None while the window may not show that seat. */
   readonly people: () => readonly SeatPerson[];
+  /** The shown seat's buildings with what each made, read afresh: one walk over its own buildings, so a
+   *  tab asks only while it shows them. Null while the window may not show that seat. */
+  readonly buildingsReport: () => Promise<PlayerBuildingsView | null>;
   /** Show another tab, such as the dead from a count of them. */
   readonly showTab: (id: StatisticsTabId) => void;
   /** Pick the range every tab shows; the window reads again and updates the tabs. */

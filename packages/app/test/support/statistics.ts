@@ -104,6 +104,7 @@ export function tabDeps(content: ContentSet, parts: Partial<StatisticsTabDeps> =
     peopleIn: () => 0,
     liveStock: () => new Map(),
     people: () => [],
+    buildingsReport: () => Promise.resolve(null),
     showTab: () => undefined,
     pickRange: () => undefined,
     select: () => undefined,

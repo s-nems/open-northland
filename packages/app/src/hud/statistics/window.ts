@@ -2,7 +2,7 @@ import type { UiCue } from '@open-northland/audio';
 import { formatMessage, formatNumber, messages } from '@open-northland/i18n';
 import { diag } from '@open-northland/platform/log';
 import type { HudModel } from '@open-northland/render';
-import type { DeathLogEntry, HalfCellNode } from '@open-northland/sim';
+import type { DeathLogEntry, HalfCellNode, PlayerBuildingsView } from '@open-northland/sim';
 import { GLYPH } from '@open-northland/ui/icons';
 import type { ScreenSize } from '@open-northland/ui/layout/nav-beam';
 import { SELECTION_PANEL_W } from '@open-northland/ui/layout/regions';
@@ -35,6 +35,7 @@ import {
   type StatisticsTabId,
   type StatisticsUpdate,
 } from './tab.js';
+import { createBuildingsTab } from './tabs/buildings/tab.js';
 import { createDeadTab } from './tabs/dead/tab.js';
 import { createEconomyTab } from './tabs/economy/tab.js';
 import { createMilitaryTab } from './tabs/military/tab.js';
@@ -61,6 +62,7 @@ const DEATH_READ_GAP_MS = 1000;
 
 const TAB_FACTORIES: Readonly<Record<StatisticsTabId, StatisticsTabFactory>> = {
   economy: createEconomyTab,
+  buildings: createBuildingsTab,
   people: createPeopleTab,
   military: createMilitaryTab,
   dead: createDeadTab,
@@ -114,7 +116,7 @@ export interface StatisticsWindowDeps {
   readonly tabs?: Partial<Record<StatisticsTabId, StatisticsTabFactory>>;
 }
 
-/** The statistics window: four sections of one seat's statistics over a header of live figures. */
+/** The statistics window: five sections of one seat's statistics over a header of live figures. */
 export interface StatisticsWindow extends ToolWindow {
   /** The tick's figures: the header's people, drawn only while the window is open. */
   update(model: HudModel): void;
@@ -257,6 +259,13 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
       const seat = shownSeat();
       return seat === null ? NO_PEOPLE : seam.people.people(seat);
     },
+    buildingsReport: async (): Promise<PlayerBuildingsView | null> => {
+      const seat = shownSeat();
+      if (seat === null) return null;
+      const view = await seam.host.playerBuildings(seat);
+      // The viewer may have switched seats while the read was in flight.
+      return shownSeat() === view.player ? view : null;
+    },
     showTab: (id: StatisticsTabId) => {
       deps.cue('confirm');
       showTab(id);
@@ -280,6 +289,7 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
   const build = (id: StatisticsTabId): StatisticsTab => (deps.tabs?.[id] ?? TAB_FACTORIES[id])(tabDeps);
   const tabs: Readonly<Record<StatisticsTabId, StatisticsTab>> = {
     economy: build('economy'),
+    buildings: build('buildings'),
     people: build('people'),
     military: build('military'),
     dead: build('dead'),

@@ -1,0 +1,75 @@
+/* The buildings section (tab.ts): the counts and the range over the table of types, which takes the rest
+   of the tab and scrolls on its own. */
+.on-hud .on-stats-bldg__table {
+  flex: 1 1 auto;
+  min-height: calc(var(--table-row) * 4);
+}
+.on-hud .on-stats-bldg .on-stats-figure[hidden] {
+  display: none;
+}
+
+/* A type that opens onto its buildings: bold, its round button turning while open; its buildings set in
+   under it. */
+.on-hud .on-stats-bldg__group,
+.on-hud .on-stats-bldg__group--open {
+  font-weight: 700;
+}
+.on-hud .on-stats-bldg__group--open .on-stats-go {
+  transform: rotate(180deg);
+}
+.on-hud .on-stats-bldg__member {
+  background: color-mix(in srgb, var(--parchment) 35%, transparent);
+}
+.on-hud .on-stats-bldg__member > .on-grid__td:first-child {
+  padding-left: 18px;
+}
+
+/* A type's products as icons. */
+.on-hud .on-stats-bldg__table .on-grid__td:has(> .on-stats-icon) {
+  gap: 2px;
+}
+
+/* A building's rate against its best sibling's: a bar, in the problem tone with a heavier edge when it
+   falls clearly below; a young building's word instead. */
+.on-hud .on-stats-bldg__bar {
+  position: relative;
+  flex: 1;
+  height: 8px;
+  min-width: 40px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--parchment-lo) 55%, transparent);
+}
+.on-hud .on-stats-bldg__bar::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--fill, 0%);
+  background: color-mix(in srgb, var(--ink) 62%, transparent);
+}
+.on-hud .on-stats-bldg__bar--below {
+  border: 2px solid var(--paper-error);
+}
+.on-hud .on-stats-bldg__bar--below::before {
+  background: var(--paper-error);
+}
+.on-hud .on-stats-bldg__young {
+  color: var(--ink-muted);
+  font-style: italic;
+}
+.on-hud :is(.on-stats-bldg__bar, .on-stats-bldg__young)[hidden] {
+  display: none;
+}
+.on-hud .on-stats-bldg__warn {
+  display: inline-flex;
+  color: var(--paper-warn);
+  line-height: 0;
+}
+.on-hud .on-stats-bldg__warn[hidden] {
+  display: none;
+}
+.on-hud .on-stats-bldg__warn .on-glyph {
+  width: 15px;
+  height: 15px;
+}

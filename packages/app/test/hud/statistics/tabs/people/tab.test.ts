@@ -65,6 +65,7 @@ function mount(people: readonly SeatPerson[]): StatisticsTab {
     peopleIn: () => 0,
     liveStock: () => new Map(),
     people: () => people,
+    buildingsReport: () => Promise.resolve(null),
     showTab: (id) => shownTabs.push(id),
     pickRange: () => undefined,
     select: (ids, show) => selections.push([ids, show]),

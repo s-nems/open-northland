@@ -57,6 +57,7 @@ function mount(
     playerDeathLog: (seat, from) => realHost.playerDeathLog(seat, from),
     playerCombat: (seat) => realHost.playerCombat(seat),
     playerScore: (seat, from) => realHost.playerScore(seat, from),
+    playerBuildings: (seat) => realHost.playerBuildings(seat),
     content: realHost.content,
   };
   const selections: [readonly number[], boolean][] = [];
@@ -225,14 +226,14 @@ describe('statistics window', () => {
     expect(window.isOpen()).toBe(true);
   });
 
-  it('picks tabs by keys 1 to 4', async () => {
+  it('picks tabs by keys 1 to 5', async () => {
     const { window, plane } = mount();
     window.toggle();
     await settle();
     plane
       .querySelector('.on-window')
-      ?.dispatchEvent(new KeyboardEvent('keydown', { key: '4', bubbles: true }));
-    expect(tabButton(plane, 3).getAttribute('aria-selected')).toBe('true');
+      ?.dispatchEvent(new KeyboardEvent('keydown', { key: '5', bubbles: true }));
+    expect(tabButton(plane, 4).getAttribute('aria-selected')).toBe('true');
   });
 
   it('takes the keyboard focus when it opens, so its keys work without a click', async () => {

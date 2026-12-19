@@ -108,6 +108,7 @@ function mount(): StatisticsTab {
     peopleIn: () => 0,
     liveStock: () => new Map(),
     people: () => [],
+    buildingsReport: () => Promise.resolve(null),
     showTab: () => undefined,
     pickRange: () => undefined,
     select: (ids, show) => selections.push([ids, show]),
