@@ -236,7 +236,7 @@ function leadsTo(runs: ReadonlyMap<RuleId, readonly RuleId[]>, from: RuleId, to:
 const undecidedBySelf = (rule: Rule): boolean =>
   rule.require === 'all' || rule.require === 'none' || rule.conditions.length === 1;
 
-/** The counters rules the game plays name, over every map: those an action sets or adds to, each by
+/** The counters rules the game plays name, over every map: those an action sets or changes, each by
  *  {@link keyOf}, and the shared ones a sub-map's rules or computer plans name. */
 interface CounterUses {
   readonly written: ReadonlySet<string>;

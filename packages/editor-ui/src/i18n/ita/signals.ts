@@ -19,7 +19,7 @@ export const signals = {
     },
     counter: {
       name: 'Contatore',
-      hint: 'Un numero intero che le regole impostano, aumentano, confrontano e mostrano.',
+      hint: 'Un numero intero che le regole impostano, cambiano, confrontano e mostrano.',
     },
   },
   asks: '{amount} × {good}',
@@ -38,7 +38,7 @@ export const signals = {
   signalLead:
     "Un segnale è un'indicazione per il computer di un giocatore. Quando una regola lo invia con l'azione «invia il segnale», nel piano di quel computer vale la condizione che aspetta questo numero, e il computer fa ciò che il piano vi collega.",
   counterLead:
-    'Un contatore conserva un numero intero per tutta la partita. Le regole lo impostano, vi aggiungono (anche numeri negativi), attendono che raggiunga un valore e lo mostrano in una riga informativa o nel testo di un obiettivo, al posto di %d.',
+    'Un contatore conserva un numero intero per tutta la partita. Le regole lo impostano, vi aggiungono o ne sottraggono, lo moltiplicano o lo dividono, attendono che raggiunga un valore e lo mostrano in una riga informativa o nel testo di un obiettivo, al posto di %d.',
   shared: 'Condiviso tra la mappa principale e le sottomappe',
   sharedNote:
     "Una sottomappa inizia con il valore che il contatore aveva entrando e, quando finisce, restituisce il proprio. Il valore iniziale vale una volta, all'avvio della mappa principale.",

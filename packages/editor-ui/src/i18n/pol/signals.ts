@@ -19,7 +19,7 @@ export const signals = {
     },
     counter: {
       name: 'Licznik',
-      hint: 'Liczba całkowita, którą reguły ustawiają, zwiększają, porównują i pokazują.',
+      hint: 'Liczba całkowita, którą reguły ustawiają, zmieniają, porównują i pokazują.',
     },
   },
   asks: '{amount} × {good}',
@@ -36,7 +36,7 @@ export const signals = {
   signalLead:
     'Sygnał to znak dla komputera gracza. Gdy reguła nada go skutkiem „nadaj sygnał”, w planie komputera tego gracza spełnia się warunek, który czeka na ten numer, a komputer robi to, co plan do niego przypisał.',
   counterLead:
-    'Licznik przechowuje liczbę całkowitą przez cały mecz. Reguły go ustawiają, dodają do niego (także liczby ujemne), czekają, aż osiągnie wartość, i pokazują go w wierszu informacji albo w tekście celu, w miejscu %d.',
+    'Licznik przechowuje liczbę całkowitą przez cały mecz. Reguły go ustawiają, dodają do niego, odejmują od niego, mnożą go i dzielą, czekają, aż osiągnie wartość, i pokazują go w wierszu informacji albo w tekście celu, w miejscu %d.',
   shared: 'Wspólny dla mapy głównej i podrzędnych',
   sharedNote:
     'Mapa podrzędna zaczyna z wartością, jaką licznik miał przy wejściu, a gdy się kończy, oddaje swoją. Wartość na początku działa raz, gdy startuje mapa główna.',

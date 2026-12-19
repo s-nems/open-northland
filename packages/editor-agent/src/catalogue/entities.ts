@@ -125,7 +125,7 @@ const ENTITIES: readonly EntityText[] = [
     name: 'counter',
     value: `{label?, start? = 0, values?: [{value, label}], option?: {title, choices: [{value, title}]}, shared? = false, ${PER_SEAT}}`,
     sentence:
-      'a counter: a whole number of the match that lines set, add to, compare and show; its id ct<n> is the next past the largest; with shared true it is sc<n>, one counter the main map and every sub-map read and write',
+      'a counter: a whole number of the match that lines set, change by an amount, compare and show; its id ct<n> is the next past the largest; with shared true it is sc<n>, one counter the main map and every sub-map read and write',
     example: { op: 'create', type: 'counter', as: '$waves', value: { label: 'Waves beaten', start: 0 } },
     notes: [
       'A patch takes label, start, values, option and perSeat. values names values the editor then offers by name ("sword" for 1); lines store the number.',

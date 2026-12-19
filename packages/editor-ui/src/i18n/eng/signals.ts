@@ -19,7 +19,7 @@ export const signals = {
     },
     counter: {
       name: 'Counter',
-      hint: 'A whole number the rules set, add to, compare and show.',
+      hint: 'A whole number the rules set, change, compare and show.',
     },
   },
   asks: '{amount} × {good}',
@@ -38,7 +38,7 @@ export const signals = {
   signalLead:
     'A signal is a sign for the computer of a player. When a rule sends it with the action "send signal", the condition of that computer plan that waits for this number holds, and the computer does what the plan ties to it.',
   counterLead:
-    'A counter holds a whole number for the whole match. Rules set it, add to it (the amount may be negative), wait until it reaches a value, and show it on an info line or in an objective text, where its %d stands.',
+    'A counter holds a whole number for the whole match. Rules set it, add to it, take away from it, multiply or divide it, wait until it reaches a value, and show it on an info line or in an objective text, where its %d stands.',
   shared: 'Shared by the main map and its sub-maps',
   sharedNote:
     'A sub-map starts with the value the counter had on entering it and hands its own back when it ends. The start value applies once, when the main map starts.',

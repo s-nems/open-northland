@@ -19,7 +19,7 @@ export const signals = {
     },
     counter: {
       name: 'Zähler',
-      hint: 'Eine ganze Zahl, die Regeln setzen, erhöhen, vergleichen und anzeigen.',
+      hint: 'Eine ganze Zahl, die Regeln setzen, ändern, vergleichen und anzeigen.',
     },
   },
   asks: '{amount} × {good}',
@@ -38,7 +38,7 @@ export const signals = {
   signalLead:
     'Ein Signal ist ein Zeichen für den Computer eines Spielers. Sendet eine Regel es mit der Aktion „sende Signal“, gilt im Plan dieses Computers die Bedingung, die auf diese Nummer wartet, und der Computer tut, was der Plan daran knüpft.',
   counterLead:
-    'Ein Zähler hält eine ganze Zahl für das ganze Spiel. Regeln setzen ihn, addieren zu ihm (auch negative Zahlen), warten, bis er einen Wert erreicht, und zeigen ihn in einer Infozeile oder im Text eines Ziels, an der Stelle von %d.',
+    'Ein Zähler hält eine ganze Zahl für das ganze Spiel. Regeln setzen ihn, addieren zu ihm, ziehen von ihm ab, multiplizieren oder teilen ihn, warten, bis er einen Wert erreicht, und zeigen ihn in einer Infozeile oder im Text eines Ziels, an der Stelle von %d.',
   shared: 'Gemeinsam für Hauptkarte und Unterkarten',
   sharedNote:
     'Eine Unterkarte beginnt mit dem Wert, den der Zähler beim Betreten hatte, und gibt am Ende ihren eigenen zurück. Der Startwert gilt einmal, wenn die Hauptkarte beginnt.',

@@ -1192,7 +1192,7 @@ export const rules = {
       addToCounter: {
         add: 'addiere {amount} zu Zähler {counter}',
         subtract: 'ziehe {amount} von Zähler {counter} ab',
-        multiply: 'multipliziere Zähler {counter} mit {amount}',
+        multiply: 'nimm Zähler {counter} mal {amount}',
         divide: 'teile Zähler {counter} durch {amount}, abgerundet',
       },
       switchOnRandomRules: plural(
