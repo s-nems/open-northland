@@ -380,6 +380,16 @@ it('waits for the open mission book, so a closing briefing reads before the verd
   expect(h.onContinue).toHaveBeenCalledOnce();
 });
 
+it('keeps a held result over a spectator look asked for while it waits', () => {
+  const h = setup(false);
+  h.overlay.setSuspended('missionBook', true);
+  h.overlay.onEvents([{ kind: 'playerWon', player: 0 }]);
+  h.overlay.peek();
+  h.overlay.setSuspended('missionBook', false);
+  expect(h.overlay.isOpen()).toBe(true);
+  expect(document.querySelector('.on-result')?.textContent).not.toContain(messages().hud.matchPeekTitle);
+});
+
 it('offers loading after a local defeat and returns to the result when the load page closes', () => {
   const loadPage: { back?: () => void } = {};
   const openLoad = (back: () => void): void => {

@@ -438,7 +438,8 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
       if (close === null && lastShown !== null) show(lastShown.verdict, lastShown.terminal);
     },
     peek(): void {
-      if (close === null) show('undecided', false, true);
+      // A held result waits for its own showing; a look would replace it.
+      if (close === null && suspenders.size === 0) show('undecided', false, true);
     },
     setSuspended(by, next): void {
       if (suspenders.has(by) === next) return;
