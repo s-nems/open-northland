@@ -1,5 +1,11 @@
 import { type Column, table } from '../report/table.js';
-import type { PlayerStatsReport, SeatBuildings, SeatCheckpoint, SeatWar } from '../report/types.js';
+import type {
+  PlayerStatsReport,
+  SeatBuildings,
+  SeatCheckpoint,
+  SeatExchange,
+  SeatWar,
+} from '../report/types.js';
 
 /** Goods per seat the end section names; the JSON holds every good. */
 const TOP_GOODS = 6;
@@ -81,6 +87,7 @@ function buildingOutput(buildings: SeatBuildings): string {
 function seatDetail(
   seat: SeatCheckpoint,
   war: SeatWar | undefined,
+  exchange: SeatExchange | undefined,
   buildings: SeatBuildings | undefined,
   windowMinutes: number,
 ): string[] {
@@ -98,6 +105,12 @@ function seatDetail(
     `seat ${seat.seat} goods per min over ${windowMinutes} min: ${goods.length === 0 ? '-' : goods.join(', ')}`,
   ];
   if (buildings !== undefined) lines.push(buildingOutput(buildings));
+  if (exchange !== undefined) {
+    lines.push(
+      `seat ${seat.seat} goods: traded in ${counts(exchange.tradedIn)}; traded out ${counts(exchange.tradedOut)}; ` +
+        `shared in ${counts(exchange.sharedIn)}; shared out ${counts(exchange.sharedOut)}`,
+    );
+  }
   if (war !== undefined) {
     lines.push(
       `seat ${seat.seat} war: died ${counts(war.deaths)}; killed ${counts(war.killed)}; ` +
@@ -107,8 +120,8 @@ function seatDetail(
   return lines;
 }
 
-/** One table per checkpoint, a row per seat, then each seat's army, top goods, building output and war at
- *  the end. */
+/** One table per checkpoint, a row per seat, then each seat's army, top goods, building output, goods
+ *  traded and shared, and war at the end. */
 export function formatPlayerStats(report: PlayerStatsReport): string[] {
   const lines: string[] = [];
   for (const checkpoint of report.checkpoints) {
@@ -128,6 +141,7 @@ export function formatPlayerStats(report: PlayerStatsReport): string[] {
         ...seatDetail(
           seat,
           report.war.find((war) => war.seat === seat.seat),
+          report.exchange.find((exchange) => exchange.seat === seat.seat),
           report.buildings.find((buildings) => buildings.seat === seat.seat),
           report.rateWindowMinutes,
         ),

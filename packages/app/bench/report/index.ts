@@ -42,6 +42,7 @@ export type {
   SeatBuildingOutput,
   SeatBuildings,
   SeatCheckpoint,
+  SeatExchange,
   SeatGoodStat,
   SeatWar,
   SlowTick,

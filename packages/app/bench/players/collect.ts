@@ -20,6 +20,7 @@ import type {
   SeatBuildingOutput,
   SeatBuildings,
   SeatCheckpoint,
+  SeatExchange,
   SeatGoodStat,
   SeatWar,
 } from '../report/index.js';
@@ -143,6 +144,17 @@ function seatWar(world: World, names: Names, seat: number): SeatWar {
   };
 }
 
+function seatExchange(sim: Simulation, names: Names, seat: number): SeatExchange {
+  const ledger = sim.playerLedger(seat);
+  return {
+    seat,
+    tradedIn: namedCounts(ledger.goodsTradedIn, names.good),
+    tradedOut: namedCounts(ledger.goodsTradedOut, names.good),
+    sharedIn: namedCounts(ledger.goodsSharedIn, names.good),
+    sharedOut: namedCounts(ledger.goodsSharedOut, names.good),
+  };
+}
+
 /** Units a standing building made per game minute since it last became standing, every good summed: its
  *  current tier's output over that tier's time. Null for one under upgrade or standing too short a time. */
 function buildingRate(building: BuildingReport, tick: number): number | null {
@@ -204,6 +216,7 @@ export function collectPlayerStats(
       { label: END_LABEL, seats: at(sim.tick) },
     ],
     war: seats.map((seat) => seatWar(sim.world, names, seat)),
+    exchange: seats.map((seat) => seatExchange(sim, names, seat)),
     buildings: seats.map((seat) => seatBuildings(sim, names, seat)),
   };
 }
@@ -213,8 +226,8 @@ function withPlainMaps(_key: string, value: unknown): unknown {
   return value instanceof Map ? Object.fromEntries(value) : value;
 }
 
-/** Write each seat's whole history, score per sample, death log and war to `<dir>/seat-<n>.json`;
- *  returns the paths. */
+/** Write each seat's whole history, score per sample, ledger, death log and war to
+ *  `<dir>/seat-<n>.json`; returns the paths. */
 export function dumpPlayerHistories(sim: Simulation, seats: readonly number[], dir: string): string[] {
   mkdirSync(dir, { recursive: true });
   return seats.map((seat) => {
@@ -224,6 +237,7 @@ export function dumpPlayerHistories(sim: Simulation, seats: readonly number[], d
       seat,
       history,
       score: scoreSeries(sim.content, history),
+      ledger: sim.playerLedger(seat),
       deaths: playerDeathLog(sim.world, seat),
       war: playerCombat(sim.world, seat),
     };

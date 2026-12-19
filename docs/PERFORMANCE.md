@@ -78,15 +78,17 @@ most produced goods with produced and consumed per minute over the last 10 game 
 each producing building type with its standing count and the lowest, mean and highest units a
 building made per game minute since it last became standing, so an upgraded building is rated on its
 current tier alone (one under upgrade, or standing under five minutes at the end, is left out), with
-the ones left without a worker or stopped by a full shelf, and its dead by cause, kills by kind and
-buildings razed and lost by type. The JSON report's `players` field holds all of it per
-checkpoint, every good and building type included.
+the ones left without a worker or stopped by a full shelf, the goods that changed players (units by
+good a trade agreement paid its traders and took from them, and units its people took out of and put
+into a store another player shares), and its dead by cause, kills by kind and buildings razed and lost
+by type. The JSON report's `players` field holds all of it per checkpoint, every good and building
+type included.
 
 | Variable | Meaning |
 | --- | --- |
 | `ON_BENCH_STATS=off` | Skip the statistics |
 | `ON_BENCH_STATS_MINUTES` | Game minutes to add a checkpoint at, e.g. `10,20,30`; the run's end always prints. A minute past the run's last tick is refused before the run |
-| `ON_BENCH_STATS_DUMP` | Directory each seat's whole history, score per sample, death log and war ledger are written to as `seat-<n>.json` |
+| `ON_BENCH_STATS_DUMP` | Directory each seat's whole history, score per sample, ledger of counters and goods flows, death log and war ledger are written to as `seat-<n>.json` |
 
 A sample reads each seat's stock off the incremental stock ledger the computer seats plan from. In a
 game with no computer seat the first sample creates it, and it follows every stock change from then on.

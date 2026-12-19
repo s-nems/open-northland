@@ -39,6 +39,9 @@ const REPORT: PlayerStatsReport = {
     { seat: 0, deaths: { combat: 2, starvation: 0 }, killed: { soldier: 3 }, razed: {}, lost: {} },
     { seat: 1, deaths: {}, killed: {}, razed: { work_farm_00: 1 }, lost: { home_level_00: 1 } },
   ],
+  exchange: [
+    { seat: 0, tradedIn: { coin: 4 }, tradedOut: { wood: 8 }, sharedIn: {}, sharedOut: { bread: 2 } },
+  ],
   buildings: [
     {
       seat: 0,
@@ -70,6 +73,9 @@ describe('seat statistics table', () => {
     expect(text).toContain(
       'seat 0 output per building per min since standing, min/mean/max: ' +
         'work_bakery_00 3 (0.5/1.0/1.5, 1 unstaffed), work_farm_00 1 (unrated)',
+    );
+    expect(text).toContain(
+      'seat 0 goods: traded in coin 4; traded out wood 8; shared in -; shared out bread 2',
     );
     expect(text).toContain('seat 0 war: died combat 2; killed soldier 3; razed -; lost -');
     expect(text).toContain('seat 1 war: died -; killed -; razed work_farm_00 1; lost home_level_00 1');

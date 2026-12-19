@@ -2,7 +2,7 @@
 
 /** The report layout the reader accepts; a layout change bumps it, and a report of any other version is
  *  refused rather than read. */
-export const BENCH_REPORT_VERSION = 12;
+export const BENCH_REPORT_VERSION = 13;
 
 /** One system's cost across a measured segment. `sharePct` is its share of the summed per-system
  *  time - the scale-invariant number a regression check can compare across machines. */
@@ -224,6 +224,17 @@ export interface SeatWar {
   readonly lost: Readonly<Record<string, number>>;
 }
 
+/** One seat's goods that changed players over the whole run, units by good: what trade agreements paid
+ *  its traders and took from them, and what its people took out of and put into a store another player
+ *  shares. A shared unit leaving the seat's own store counts as `sharedOut` too. */
+export interface SeatExchange {
+  readonly seat: number;
+  readonly tradedIn: Readonly<Record<string, number>>;
+  readonly tradedOut: Readonly<Record<string, number>>;
+  readonly sharedIn: Readonly<Record<string, number>>;
+  readonly sharedOut: Readonly<Record<string, number>>;
+}
+
 /** One producing building type of a seat at the run's end. A building's rate is every unit it produced
  *  since it last became standing, goods summed, per game minute of that time: an upgraded one counts its
  *  current tier alone. One under upgrade or standing too short a time is left out of the rates. */
@@ -252,6 +263,7 @@ export interface PlayerStatsReport {
     readonly seats: readonly SeatCheckpoint[];
   }[];
   readonly war: readonly SeatWar[];
+  readonly exchange: readonly SeatExchange[];
   /** At the run's end. */
   readonly buildings: readonly SeatBuildings[];
 }
