@@ -192,8 +192,8 @@ function boundsExemptLayerFor(of: ResolvedLayer): ResolvedLayer {
  * cottage. An upgrade stack, whose bobs are the next tier's finished body, therefore shows nothing until
  * a time-mask atlas exists.
  *
- * A whole stack ('all') first lays the shadows of its drawn stages, each revealed in its stage's window,
- * under every stage (original behavior). A target stack's parts lay none: during an upgrade the original
+ * A whole stack ('all') first lays the shadows of its drawn stages that have begun, each revealed in its
+ * stage's window, under every stage (original behavior). A target stack's parts lay none: during an upgrade the original
  * draws only the upgrade rows' shadows, and the old body keeps its own.
  */
 function pushRevealingStages(
@@ -209,6 +209,7 @@ function pushRevealingStages(
   const reveal = clamp01((progressPct ?? 0) / 100);
   if (part === 'all') {
     for (const draw of stack) {
+      if ((progressPct ?? 0) < draw.fromPct) continue;
       const shadow = stageShadowLayerFor(sheet, draw);
       if (shadow !== null && drawsStage(layeredLayerFor(sheet, 'building', draw), draw, finishedKeys))
         out.push({ ...shadow, reveal, revealWindow: [draw.fromPct, draw.toPct] });

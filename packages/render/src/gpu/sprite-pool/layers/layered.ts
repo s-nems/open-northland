@@ -9,6 +9,7 @@ import {
   type SpriteKind,
 } from '../../../data/sprites/index.js';
 import { FOOT_OVERLAY_STRIPS } from '../../ground-foot/index.js';
+import { RecolouredPageSource } from '../../textures/recoloured-pages.js';
 import type { SpriteLayer, SpriteSheet } from '../../textures/sprite-sheet.js';
 import type { LayerBuffer, ResolvedLayer } from './resolved-layer.js';
 
@@ -172,12 +173,12 @@ export function shadowLayerFor(layer: SpriteLayer, bobId: number, scale: number)
  * A construction stage's shadow: its `shadowBob` on the stage's own page, read as thresholds
  * ({@link ResolvedLayer.timedShadow}). The original draws it from an 8-bit bob only. The page's time
  * sheet times only its double-byte frames, so a timed frame is not one; without a time sheet the two
- * cannot be told apart and none draws.
+ * cannot be told apart and none draws. Nor does one from a page in colour, which keeps no thresholds.
  */
 export function stageShadowLayerFor(sheet: SpriteSheet, draw: ConstructionDraw): ResolvedLayer | null {
   if (draw.shadowBob === undefined) return null;
   const layer = sourceLayerFor(sheet, 'building', draw);
-  if (layer?.times === undefined) return null;
+  if (layer?.times === undefined || !(layer.source instanceof RecolouredPageSource)) return null;
   const frame = lookupFrame(layer.atlas, draw.shadowBob);
   if (frame === null || frameHasBuildTimes(layer.times, frame)) return null;
   const scale = layeredScale(sheet, 'building', draw);

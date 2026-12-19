@@ -1,7 +1,9 @@
+import { sparseIndexedSheet } from '@open-northland/formats/atlas/sparse-sheet';
 import type { TextureSource } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { FOOT_OVERLAY_STRIPS } from '../../../../src/gpu/ground-foot/index.js';
 import { resolvesWithoutClock } from '../../../../src/gpu/sprite-pool/layers/resolve.js';
+import { RecolouredPageSource } from '../../../../src/gpu/textures/recoloured-pages.js';
 import {
   type BuildTimeSheet,
   type ConstructionLayerRef,
@@ -379,7 +381,12 @@ describe('resolveLayers - construction reveal: per-pixel with time data, crop fa
       ...times,
       values: times.values.map((value, i) => (i % 100 >= 40 && i % 100 < 50 ? 0 : value)),
     };
-    const sheetFor = (stages: readonly ConstructionLayerRef[], sheetTimes: BuildTimeSheet | undefined) => {
+    const indexedPage = new RecolouredPageSource(sparseIndexedSheet(new Uint8Array(2), 1, 1));
+    const sheetFor = (
+      stages: readonly ConstructionLayerRef[],
+      sheetTimes: BuildTimeSheet | undefined,
+      page: TextureSource = indexedPage,
+    ) => {
       const base = sheetWith(sheetTimes);
       const houses = base.families?.houses;
       return {
@@ -394,7 +401,7 @@ describe('resolveLayers - construction reveal: per-pixel with time data, crop fa
         families: {
           houses: {
             ...houses,
-            source,
+            source: page,
             atlas: { ...atlas, frames: new Map([...atlas.frames, frame(SHADOW_BOB)]) },
           },
         },
@@ -413,11 +420,21 @@ describe('resolveLayers - construction reveal: per-pixel with time data, crop fa
       expect(layers[0]?.reveal).toBe(0.3);
     });
 
-    it('is not drawn from a timed frame, which is a body bob, nor where no time sheet tells them apart', () => {
+    it('waits for its stage to begin, though a site below every stage draws its lowest', () => {
+      const late = [{ ...body, shadowBob: SHADOW_BOB }];
+      const layers = drawnStages(resolveLayers(sheetFor(late, stageTimes), { ...site, builtPct: 10 }, 0));
+      expect(layers.map((l) => [l.frame.x, l.shadow ?? false])).toEqual([[70, false]]);
+    });
+
+    it('is not drawn from a timed frame, which is a body bob, nor where no time sheet or page in colour tells them apart', () => {
       const onBody = [scaffold, { ...body, shadowBob: scaffold.bob }];
       // Without a time sheet only the scaffold draws, crop-rising.
       const onScaffold = [{ ...scaffold, shadowBob: SHADOW_BOB }, body];
-      for (const sheet of [sheetFor(onBody, stageTimes), sheetFor(onScaffold, undefined)]) {
+      for (const sheet of [
+        sheetFor(onBody, stageTimes),
+        sheetFor(onScaffold, undefined),
+        sheetFor(shadowed, stageTimes, source),
+      ]) {
         const layers = drawnStages(resolveLayers(sheet, site, 0));
         expect(layers.some((l) => l.shadow === true)).toBe(false);
       }
