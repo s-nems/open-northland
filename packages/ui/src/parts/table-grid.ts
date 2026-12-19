@@ -186,9 +186,9 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
         if (column.icon === undefined) cell.removeAttribute('aria-label');
         else setAttribute(cell, 'aria-label', column.label);
       } else {
-        const name = column.tip ?? column.label;
+        // The name only: the tip, a sentence of its own, stays the head's description.
         const template = direction === 'descending' ? copy.sortedDescending : copy.sortedAscending;
-        setAttribute(cell, 'aria-label', formatMessage(template, { column: name }));
+        setAttribute(cell, 'aria-label', formatMessage(template, { column: column.label }));
       }
     }
   };
