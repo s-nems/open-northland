@@ -196,7 +196,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
       facts: [
         'Without fog of war whatever a seat has seen stays in sight, so there revealAreaFor reveals for good as revealArea does; with fog off neither does anything.',
         'Allies sharing vision see what either line shows the seat.',
-        'seatBuildingRevealed holds once a building of owner, a construction site included, stands on ground seat has explored, read as groupRevealed reads a building; unlike seatMet, a unit of owner wandering into sight does not make it hold. With fog off it holds while owner has any building, and where the terrain is known from the start every building of owner stands on explored ground.',
+        'seatBuildingRevealed holds once a building of owner, a construction site included, stands on ground the sight of seat has reached; unlike seatMet, a unit of owner wandering into sight does not make it hold. Unlike groupRevealed, terrain known from the start does not count, so it waits until seat actually sees a building. With fog off it holds while owner has any building.',
       ],
       terms: [
         'reveal',

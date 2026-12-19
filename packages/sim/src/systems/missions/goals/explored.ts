@@ -1,7 +1,7 @@
 import { isValidPlayer } from '../../../components/index.js';
 import type { Entity } from '../../../ecs/world.js';
 import { ownedBuildings } from '../../ai-shared/seat-roster.js';
-import { playerExploredNode } from '../../vision/gates.js';
+import { playerExploredNode, playerSawNode } from '../../vision/gates.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionGoalOp } from '../script.js';
 import { type MissionKind, missionPoint, someMissionMember } from '../targets.js';
@@ -53,7 +53,8 @@ export function groupOnExploredPoint(
 }
 
 /** Our condition: some building of the second player, a construction site included, stands on a point
- *  the first has explored, as a building of a group does for `FindHouses`; with fog off any building
+ *  the first player's own sight has reached. Unlike `FindHouses`, terrain a map shows from the start
+ *  discovers nothing, so the line waits for the seat to see the building; with fog off any building
  *  holds. A slot the sim has no fog for discovers nothing and owns nothing. Stops at the first such
  *  building on the owner's roster. */
 export function playerHouseSeenHolds(
@@ -62,7 +63,8 @@ export function playerHouseSeenHolds(
 ): boolean {
   if (!isValidPlayer(op.player)) return false;
   for (const e of ownedBuildings(pass.world, op.otherPlayer)) {
-    if (onExploredPoint(pass, op.player, e)) return true;
+    const at = missionPoint(pass.world, e);
+    if (at !== undefined && playerSawNode(pass.ctx.fog, op.player, at.hx, at.hy)) return true;
   }
   return false;
 }

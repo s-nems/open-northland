@@ -1283,9 +1283,9 @@ MISSIONS.md's goal and result tables give.
     barracks and towers of the standard content). A foundation still rising to its first level is no
     such building yet; one being upgraded still stands as the building it was.
 46. **`seatBuildingRevealed`** holds while some building of `owner`, a construction site included,
-    stands on a point `seat` has explored, read as `groupRevealed` reads a building: explored ground is
-    enough, in sight or not, terrain known from the start counts as explored, and with fog off every
-    building stands on explored ground.
+    stands on a point `seat`'s own sight has reached, in sight now or not. Unlike `groupRevealed`,
+    terrain known from the start reveals nothing until `seat`'s sight reaches the building; with fog
+    off every building is revealed.
 47. **`seatNearBuildings`** holds while a person or vehicle of `seat`, a passenger where his carrier
     stands, is within `range` hexes of a building of `owner`, a construction site included, measured to
     the building's own node as `groupNear` measures a building.

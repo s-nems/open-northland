@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Building, FOG_MODE } from '../../../../src/components/index.js';
+import { Building, FOG_MODE, type FogMode } from '../../../../src/components/index.js';
 import type { Simulation } from '../../../../src/index.js';
 import type { HalfCellNode } from '../../../../src/nav/halfcell.js';
 import type { MissionGoalOp } from '../../../../src/systems/missions/index.js';
@@ -9,6 +9,7 @@ import {
   HEADQUARTERS,
   holds,
   loadPassAfter,
+  PASS_TICKS,
   POINT,
   scriptedSim,
   spawn,
@@ -38,15 +39,22 @@ function houseAt(sim: Simulation, owner: number, at: HalfCellNode): void {
   });
 }
 
-/** The goal judged on the load pass, under fog of war or with fog off, the viewer's eye at `POINT`. */
-function judged(fog: boolean, houses: readonly { owner: number; at: HalfCellNode }[]): boolean {
+type Houses = readonly { owner: number; at: HalfCellNode }[];
+
+/** The world after the load pass under fog mode `mode`, the viewer's eye at `POINT`. */
+function loaded(mode: FogMode, houses: Houses): Simulation {
   const sim = scriptedSim([goalMission(seen)]);
-  if (fog) sim.enqueueSetup({ kind: 'setFogMode', mode: FOG_MODE.CLASSIC });
+  if (mode !== FOG_MODE.OFF) sim.enqueueSetup({ kind: 'setFogMode', mode });
   spawn(sim, { player: VIEWER });
   for (const { owner, at } of houses) houseAt(sim, owner, at);
   loadPassAfter(sim, FOG_SETTLED);
   expect(sim.world.canonicalQuery(Building)).toHaveLength(houses.length);
-  return holds(sim);
+  return sim;
+}
+
+/** The goal judged on the load pass, under fog of war or with fog off. */
+function judged(fog: boolean, houses: Houses): boolean {
+  return holds(loaded(fog ? FOG_MODE.CLASSIC : FOG_MODE.OFF, houses));
 }
 
 describe('PlayerHouseSeen', () => {
@@ -62,6 +70,15 @@ describe('PlayerHouseSeen', () => {
         { owner: OWNER, at: FAR_EAST },
       ]),
     ).toBe(false);
+  });
+
+  it("does not take terrain known from the start as seen, and holds once the viewer's sight reaches the building", () => {
+    expect(holds(loaded(FOG_MODE.RECON, [{ owner: OWNER, at: NEAR_EAST }]))).toBe(true);
+    const sim = loaded(FOG_MODE.RECON, [{ owner: OWNER, at: FAR_EAST }]);
+    expect(holds(sim)).toBe(false);
+    spawn(sim, { player: VIEWER, at: FAR_EAST });
+    sim.run(PASS_TICKS);
+    expect(holds(sim)).toBe(true);
   });
 
   it('holds with fog off for any building of the owner, and not for an owner with none', () => {
