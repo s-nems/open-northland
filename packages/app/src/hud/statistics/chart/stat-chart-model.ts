@@ -47,6 +47,20 @@ export function labelStepMinutes(rangeMinutes: number | null, window: ChartWindo
   return nearest(WHOLE_GAME_LABEL_STEPS, spanMinutes / LABELS_WANTED);
 }
 
+/** `stepMinutes` widened by a whole factor until two labels stand `minGapPx` apart on a plot `plotPx`
+ *  wide, so a narrow chart thins its labels instead of running them together. */
+export function spacedStepMinutes(
+  stepMinutes: number,
+  window: ChartWindow,
+  plotPx: number,
+  minGapPx: number,
+): number {
+  const spanMinutes = (window.toTick - window.fromTick) / TICKS_PER_MINUTE;
+  if (spanMinutes <= 0 || plotPx <= 0) return stepMinutes;
+  const gapPx = (stepMinutes / spanMinutes) * plotPx;
+  return stepMinutes * Math.max(1, Math.ceil(minGapPx / gapPx));
+}
+
 /** The ticks of the x labels: every whole multiple of `stepMinutes` inside the window. */
 export function xLabelTicks(window: ChartWindow, stepMinutes: number): number[] {
   const step = stepMinutes * TICKS_PER_MINUTE;

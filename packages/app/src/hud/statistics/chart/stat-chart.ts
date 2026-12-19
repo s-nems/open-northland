@@ -29,6 +29,7 @@ import {
   linePath,
   nearestSample,
   plotRuns,
+  spacedStepMinutes,
   sparkSpan,
   spreadLabels,
   stackTops,
@@ -130,6 +131,8 @@ const END_LABEL_ROOM = 72;
 const X_LABEL_BASELINE = 12;
 /** Design px from an end of the x axis within which a label aligns to that end. */
 const X_LABEL_EDGE = 14;
+/** Design px between two x labels' anchors at the least, room for a time and a gap. */
+const X_LABEL_MIN_GAP = 40;
 const Y_LABEL_NUDGE = 4;
 const Y_LABEL_GAP = 4;
 /** Design px between the centres of two names at the lines' ends. */
@@ -269,7 +272,12 @@ export function createStatChart(spec: StatChartSpec): StatChart {
     group.append(
       text({ x: left - Y_LABEL_GAP, y: base + Y_LABEL_NUDGE }, format(0), 'on-chart__ylabel', 'end'),
     );
-    const stepMinutes = labelStepMinutes(data?.rangeMinutes ?? null, window);
+    const stepMinutes = spacedStepMinutes(
+      labelStepMinutes(data?.rangeMinutes ?? null, window),
+      window,
+      right - left,
+      X_LABEL_MIN_GAP,
+    );
     for (const tick of xLabelTicks(window, stepMinutes)) {
       const x = xOf(tick);
       // A label at either end of the axis keeps inside the plot instead of running into the y labels.

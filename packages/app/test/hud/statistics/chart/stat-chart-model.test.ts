@@ -14,6 +14,7 @@ import {
   MAX_BARS,
   nearestSample,
   plotRuns,
+  spacedStepMinutes,
   sparkSpan,
   spreadLabels,
   stackTops,
@@ -39,6 +40,13 @@ describe('stat chart model', () => {
     expect(labelStepMinutes(null, chartWindow(minutes(400), null))).toBe(60);
     const labels = xLabelTicks(chartWindow(minutes(25), 10), 2);
     expect(labels).toEqual([16, 18, 20, 22, 24].map(minutes));
+  });
+
+  it('widens the label step by whole factors on a narrow plot, and keeps it where the labels have room', () => {
+    const window = chartWindow(minutes(30), null);
+    expect(spacedStepMinutes(5, window, 600, 40)).toBe(5);
+    expect(spacedStepMinutes(5, window, 200, 40)).toBe(10);
+    expect(spacedStepMinutes(5, chartWindow(0, null), 200, 40)).toBe(5);
   });
 
   it('tops the y axis at the lowest whole number of round steps over the peak, counts in whole steps', () => {
