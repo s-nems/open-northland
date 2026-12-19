@@ -23,8 +23,8 @@ export interface GoodOutput {
 }
 
 /**
- * What one building produced: every unit its own cycle, refill or stock event shelved, and every unit a
- * worker posted at it gathered off the map. Written only when the building produces or finishes, so a
+ * What one building produced: every unit its own cycle, refill or stock event shelved, every unit a
+ * worker posted at it gathered off the map, and the food a home's crockery adds to a delivery. Written only when the building produces or finishes, so a
  * quiet building costs nothing per tick. A building finished by construction, or placed finished during
  * play, carries one from that tick; one that stood from the start gains it with its first unit or its
  * first upgrade and counts as finished at tick 0. An upgrade keeps the record and moves its standing tick.

@@ -3,6 +3,7 @@ import {
   DeliveryFlag,
   ownerOf,
   PickupClaim,
+  recordBuildingOutput,
   recordGoods,
   Stockpile,
   setStockAmount,
@@ -97,7 +98,9 @@ export function pileupIntoStore(world: World, ctx: SystemContext, settler: Entit
     deposited += CROCKERY_BONUS_UNITS;
   const banked = Math.min(slot.capacity, have + deposited);
   setStockAmount(world, store, slot.goodType, banked);
-  recordGoods(world, ownerOf(world, store), 'goodsProduced', slot.goodType, banked - have - moved);
+  const made = banked - have - moved;
+  recordGoods(world, ownerOf(world, store), 'goodsProduced', slot.goodType, made);
+  recordBuildingOutput(world, store, ctx.tick, slot.goodType, made);
   shrinkCarry(world, settler, load, moved);
   return moved;
 }

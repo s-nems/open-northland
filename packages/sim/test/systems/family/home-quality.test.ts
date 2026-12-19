@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addPerson,
   Building,
+  BuildingOutput,
   Carrying,
   CurrentAtomic,
   Health,
@@ -218,6 +219,8 @@ describe('household quality goods', () => {
     expect(deliver(sim, carrier, home, FOOD)).toBe(1);
     expect(sim.world.get(home, Stockpile).amounts.get(FOOD)).toBe(2);
     expect(sim.world.get(home, HomeQuality).cooking).toBe(95);
+    // The added unit is the home's own output.
+    expect(sim.world.get(home, BuildingOutput).goods).toMatchObject([{ goodType: FOOD, total: 1 }]);
   });
 
   it('takes one extra family per stored piece of furniture while its owner allows it', () => {
