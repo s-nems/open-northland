@@ -50,6 +50,17 @@ function indexOf(content: ContentSet): EconomyIndex {
   return index;
 }
 
+/** `stock` with each dish's units moved onto the food it becomes: a dish at its maker is held as that
+ *  food, the good the history counts it under, never as a row of its own. */
+function asStockedForms(content: ContentSet, stock: ReadonlyMap<number, number>): Map<number, number> {
+  const forms = new Map<number, number>();
+  for (const [good, units] of stock) {
+    const form = systems.edibleGoodFormOf(content, good);
+    forms.set(form, (forms.get(form) ?? 0) + units);
+  }
+  return forms;
+}
+
 /** The economy section: the seat's goods with their stock and flow, and a selected good's detail. */
 export const createEconomyTab: StatisticsTabFactory = (deps): StatisticsTab => {
   const copy = messages().hud.statisticsEconomy;
@@ -233,7 +244,7 @@ export const createEconomyTab: StatisticsTabFactory = (deps): StatisticsTab => {
     element: root,
     update(update) {
       latest = update;
-      rows = goodRows(update.stats, deps.naming, deps.liveStock());
+      rows = goodRows(update.stats, deps.naming, asStockedForms(deps.content, deps.liveStock()));
       range.update(update.shown, update.nowTick);
       draw();
       drawPanel();

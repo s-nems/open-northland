@@ -88,7 +88,7 @@ let answersVersion = 0;
 let bakeryState: LiveBuilding['state'] = { kind: 'noWorker' };
 const selections: [readonly number[], boolean][] = [];
 
-function mount(): StatisticsTab {
+function mount(liveStock: ReadonlyMap<number, number> = new Map()): StatisticsTab {
   const made = createEconomyTab({
     naming: {
       jobLabel: () => undefined,
@@ -108,7 +108,7 @@ function mount(): StatisticsTab {
     },
     tick: () => 3 * MINUTE + 1,
     peopleIn: () => 0,
-    liveStock: () => new Map(),
+    liveStock: () => liveStock,
     people: () => [],
     buildingsReport: () => Promise.resolve(null),
     showTab: () => undefined,
@@ -158,6 +158,13 @@ describe('economy tab', () => {
     expect(title()).toBe('bread');
     rowNamed(economy.element, 'bread').click();
     expect(title()).toBe('bread');
+  });
+
+  it('lists a dish held at its maker as the food it becomes, never as a row of its own', () => {
+    const economy = mount(new Map([[typeOf('fish'), 2]]));
+    const names = [...economy.element.querySelectorAll('.on-grid__row')].map((r) => r.textContent ?? '');
+    expect(names.some((name) => name.includes('fish'))).toBe(false);
+    expect(names.some((name) => name.includes('food_simple'))).toBe(true);
   });
 
   it('names a stopped producer and shows it on a plain press, adding it to the selection on Ctrl', () => {
