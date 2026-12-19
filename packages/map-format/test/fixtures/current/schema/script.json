@@ -10560,6 +10560,69 @@
           "properties": {
             "kind": {
               "type": "string",
+              "const": "peopleLost"
+            },
+            "seat": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/line.seat"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": ["kind", "seat"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "soldiersLost"
+            },
+            "seat": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/line.seat"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": ["kind", "seat"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "peopleKilled"
+            },
+            "seat": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/line.seat"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": ["kind", "seat"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
               "const": "goods"
             },
             "seat": {

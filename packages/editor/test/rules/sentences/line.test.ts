@@ -273,6 +273,12 @@ describe('line sentences', () => {
     );
   });
 
+  it("reads a seat's casualty tally in place of a number, with no area beside it", () => {
+    expect(
+      result({ kind: 'setCounter', counter: 'ct1', value: { kind: 'peopleKilled', seat: 2 } }),
+    ).toContain('value=the people killed 2 (red)');
+  });
+
   it('reads a marker taken away without the point it has none of', () => {
     expect(result({ kind: 'setScreenMarker', marker: 3, point: 'p1' })).toBe(
       'setScreenMarker marker=3 point="Beach" (place)',

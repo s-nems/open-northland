@@ -10,18 +10,23 @@ export const GROUP_KINDS = ['people', 'vehicles', 'buildings', 'animals'] as con
 /** The area a source counts in: an area place, or the whole map. Unfilled while null. */
 const CountedArea = z.union([AreaId, z.literal('wholeMap')]).nullable();
 const ofSeat = { seat: RuleSeat.nullable(), area: CountedArea };
+const seatOnly = { seat: RuleSeat.nullable() };
 
 /**
  * A number a rule reads from the running map in place of one the author writes: the value of a counter,
- * what a seat has in an area, or the living members of a group. It is read once, as the line that holds
- * it is judged or run. Goods count those on the ground in the area and the own stock of the seat's
- * finished houses there; the seat `wild` has the wild animals.
+ * what a seat has in an area, a casualty tally of a seat since the match started, or the living members
+ * of a group. It is read once, as the line that holds it is judged or run. Goods count those on the
+ * ground in the area and the own stock of the seat's finished houses there; the seat `wild` has the wild
+ * animals.
  */
 export const NumberSource = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('counter'), counter: CounterRef.nullable() }),
   z.strictObject({ kind: z.literal('people'), ...ofSeat }),
   z.strictObject({ kind: z.literal('soldiers'), ...ofSeat }),
   z.strictObject({ kind: z.literal('civilians'), ...ofSeat }),
+  z.strictObject({ kind: z.literal('peopleLost'), ...seatOnly }),
+  z.strictObject({ kind: z.literal('soldiersLost'), ...seatOnly }),
+  z.strictObject({ kind: z.literal('peopleKilled'), ...seatOnly }),
   z.strictObject({ kind: z.literal('goods'), ...ofSeat, good: ContentName.nullable() }),
   z.strictObject({ kind: z.literal('buildings'), ...ofSeat, houseType: ContentName.nullable() }),
   z.strictObject({ kind: z.literal('vehicles'), ...ofSeat, vehicleType: ContentName.nullable() }),
@@ -49,6 +54,9 @@ export const NUMBER_SOURCE_FIELDS: Readonly<Record<NumberSourceKind, readonly Li
   people: [SEAT, AREA],
   soldiers: [SEAT, AREA],
   civilians: [SEAT, AREA],
+  peopleLost: [SEAT],
+  soldiersLost: [SEAT],
+  peopleKilled: [SEAT],
   goods: [SEAT, AREA, { name: 'good', value: 'good', into: ['good'] }],
   buildings: [SEAT, AREA, { name: 'houseType', value: 'houseType', into: ['houseType'] }],
   vehicles: [SEAT, AREA, { name: 'vehicleType', value: 'vehicleType', into: ['vehicleType'] }],

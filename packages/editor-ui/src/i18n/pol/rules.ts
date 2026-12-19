@@ -1526,6 +1526,21 @@ export const rules = {
         as: 'liczbę cywilów',
         reads: '{source} gracza {seat} ({area})',
       },
+      peopleLost: {
+        name: 'liczba poległych ludzi gracza',
+        as: 'liczbę poległych ludzi',
+        reads: '{source} gracza {seat} od startu mapy',
+      },
+      soldiersLost: {
+        name: 'liczba poległych żołnierzy gracza',
+        as: 'liczbę poległych żołnierzy',
+        reads: '{source} gracza {seat} od startu mapy',
+      },
+      peopleKilled: {
+        name: 'liczba ludzi zabitych przez gracza',
+        as: 'liczbę ludzi zabitych przez gracza',
+        reads: '{source} {seat} od startu mapy',
+      },
       goods: {
         name: 'ilość towaru gracza',
         as: 'ilość towaru',

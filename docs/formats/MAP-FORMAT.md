@@ -27,8 +27,8 @@ game reads anywhere (place, weather rectangle, page view) is a 32-bit integer.
 `MAP_FORMAT_VERSION` (`packages/map-format/src/version.ts`) is 2, shared by every document of a
 map and independent of `IR_VERSION`. Release 0.9.0 froze version 1; "Migration" and "Changing the
 format" apply. Version 2 adds `showPage`'s `seat`, a rule's `objectiveSeat`, `sharedCounters`, a
-counter's `values` and `option`, numbers read from the map ("Numbers read from the map"), places that
-move ("Places that move"), films and subtitles ("Assets") with the page's `film` block, the
+counter's `values` and `option`, numbers read from the map ("Numbers read from the map"), the casualty
+tallies among them, places that move ("Places that move"), films and subtitles ("Assets") with the page's `film` block, the
 `playVideo`, `removeObjectType`, `runRuleActions`, `revealAreaFor`, `limitSight`, `healPeopleInAreaBy`, `healPeople`,
 `damagePeople`, `killPeople`, `dressPeople`, `setPeopleBehaviorInArea`, `fixCamera`, `unfixCamera`
 and `sendAnimals` lines, the `peopleCarryEquipment`, `seatDefenceless`, `seatBuildingRevealed` and `seatNearBuildings` conditions, `setAreaMarkers`' `fireCircle` style, rules for each seat with what each seat has one of ("Rules for each seat"), the
@@ -908,6 +908,7 @@ number source in place of a number: `{ kind,
 | --- | --- | --- |
 | `counter` | `counter` | the counter's value |
 | `people`, `soldiers`, `civilians` | `seat`, `area` | the seat's living people there, as `showInfoPersonCountInArea`, `soldierCountInArea` and `civilianCountInArea` count them |
+| `peopleLost`, `soldiersLost`, `peopleKilled` | `seat` | the seat's casualty tally since the match started, as `casualtyCount` with that `tally` reads it |
 | `goods` | `seat`, `area`, `good` | units of the good there, as `goodsAmountInArea` counts them |
 | `buildings` | `seat`, `area`, `houseType` | finished houses of the type there |
 | `vehicles` | `seat`, `area`, `vehicleType` | vehicles of the type there |

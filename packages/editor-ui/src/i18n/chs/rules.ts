@@ -1287,6 +1287,21 @@ export const rules = {
       people: { name: '玩家的人数', as: '人数', reads: '玩家 {seat} 的{source}（{area}）' },
       soldiers: { name: '玩家的士兵数', as: '士兵数', reads: '玩家 {seat} 的{source}（{area}）' },
       civilians: { name: '玩家的平民数', as: '平民数', reads: '玩家 {seat} 的{source}（{area}）' },
+      peopleLost: {
+        name: '玩家的死亡人数',
+        as: '死亡人数',
+        reads: '玩家 {seat} 自地图开始以来的{source}',
+      },
+      soldiersLost: {
+        name: '玩家的阵亡士兵数',
+        as: '阵亡士兵数',
+        reads: '玩家 {seat} 自地图开始以来的{source}',
+      },
+      peopleKilled: {
+        name: '玩家杀死的人数',
+        as: '杀死的人数',
+        reads: '玩家 {seat} 自地图开始以来{source}',
+      },
       goods: { name: '玩家的货物数量', as: '数量', reads: '玩家 {seat} 的 {good} {source}（{area}）' },
       buildings: {
         name: '玩家的建筑数量',

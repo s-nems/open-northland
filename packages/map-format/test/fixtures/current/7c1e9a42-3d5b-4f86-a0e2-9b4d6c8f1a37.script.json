@@ -4773,6 +4773,33 @@
               "counter": "ct1",
               "comparison": "atLeast",
               "value": {
+                "kind": "peopleLost",
+                "seat": 0
+              }
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "soldiersLost",
+                "seat": 0
+              }
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "peopleKilled",
+                "seat": 0
+              }
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
                 "kind": "goods",
                 "seat": 0,
                 "area": "a1",
@@ -4941,6 +4968,54 @@
               "into": "none",
               "behavior": [],
               "count": {
+                "kind": "peopleLost",
+                "seat": 0
+              }
+            },
+            {
+              "kind": "spawnPeople",
+              "seat": 0,
+              "figure": {
+                "tribe": "marshfolk",
+                "profession": "hero",
+                "hero": "unarmed"
+              },
+              "point": "p1",
+              "into": "none",
+              "behavior": [],
+              "count": {
+                "kind": "soldiersLost",
+                "seat": 0
+              }
+            },
+            {
+              "kind": "spawnPeople",
+              "seat": 0,
+              "figure": {
+                "tribe": "marshfolk",
+                "profession": "hero",
+                "hero": "unarmed"
+              },
+              "point": "p1",
+              "into": "none",
+              "behavior": [],
+              "count": {
+                "kind": "peopleKilled",
+                "seat": 0
+              }
+            },
+            {
+              "kind": "spawnPeople",
+              "seat": 0,
+              "figure": {
+                "tribe": "marshfolk",
+                "profession": "hero",
+                "hero": "unarmed"
+              },
+              "point": "p1",
+              "into": "none",
+              "behavior": [],
+              "count": {
                 "kind": "goods",
                 "seat": 0,
                 "area": "a1",
@@ -5035,6 +5110,14 @@
               }
             },
             {
+              "kind": "addToCounter",
+              "counter": "ct2",
+              "amount": {
+                "kind": "peopleKilled",
+                "seat": 0
+              }
+            },
+            {
               "kind": "addGoodsInArea",
               "good": "axe",
               "amount": {
@@ -5084,6 +5167,30 @@
               "kind": "setPeopleMaxHitpoints",
               "people": "gp1",
               "hitpoints": {
+                "kind": "peopleLost",
+                "seat": 0
+              }
+            },
+            {
+              "kind": "setPeopleMaxHitpoints",
+              "people": "gp1",
+              "hitpoints": {
+                "kind": "soldiersLost",
+                "seat": 0
+              }
+            },
+            {
+              "kind": "setPeopleMaxHitpoints",
+              "people": "gp1",
+              "hitpoints": {
+                "kind": "peopleKilled",
+                "seat": 0
+              }
+            },
+            {
+              "kind": "setPeopleMaxHitpoints",
+              "people": "gp1",
+              "hitpoints": {
                 "kind": "goods",
                 "seat": 0,
                 "area": "a1",
@@ -5167,6 +5274,30 @@
               "kind": "setPeopleScale",
               "people": "gp1",
               "scalePct": {
+                "kind": "peopleLost",
+                "seat": 0
+              }
+            },
+            {
+              "kind": "setPeopleScale",
+              "people": "gp1",
+              "scalePct": {
+                "kind": "soldiersLost",
+                "seat": 0
+              }
+            },
+            {
+              "kind": "setPeopleScale",
+              "people": "gp1",
+              "scalePct": {
+                "kind": "peopleKilled",
+                "seat": 0
+              }
+            },
+            {
+              "kind": "setPeopleScale",
+              "people": "gp1",
+              "scalePct": {
                 "kind": "goods",
                 "seat": 0,
                 "area": "a1",
@@ -5244,6 +5375,30 @@
                 "kind": "civilians",
                 "seat": 0,
                 "area": "a1"
+              }
+            },
+            {
+              "kind": "setPeopleFightExperience",
+              "people": "gp1",
+              "fightPoints": {
+                "kind": "peopleLost",
+                "seat": 0
+              }
+            },
+            {
+              "kind": "setPeopleFightExperience",
+              "people": "gp1",
+              "fightPoints": {
+                "kind": "soldiersLost",
+                "seat": 0
+              }
+            },
+            {
+              "kind": "setPeopleFightExperience",
+              "people": "gp1",
+              "fightPoints": {
+                "kind": "peopleKilled",
+                "seat": 0
               }
             },
             {
@@ -8612,6 +8767,36 @@
                 "kind": "civilians",
                 "seat": 0,
                 "area": "a1"
+              }
+            },
+            {
+              "kind": "counterIs",
+              "not": true,
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "peopleLost",
+                "seat": 0
+              }
+            },
+            {
+              "kind": "counterIs",
+              "not": true,
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "soldiersLost",
+                "seat": 0
+              }
+            },
+            {
+              "kind": "counterIs",
+              "not": true,
+              "counter": "ct1",
+              "comparison": "atLeast",
+              "value": {
+                "kind": "peopleKilled",
+                "seat": 0
               }
             },
             {

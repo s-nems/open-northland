@@ -6,7 +6,9 @@ import type { MissionDefinition, MissionResultOp } from '../../../src/systems/mi
 import { missionObjects, SUCCESSFUL_IF } from '../../../src/systems/missions/index.js';
 import type { NumberSourceOp } from '../../../src/systems/missions/script.js';
 import { entityPoint } from '../../../src/systems/missions/targets.js';
+import { resolveCombatHit } from '../../../src/systems/settlers/atomics/effects/combat/hit/resolution.js';
 import { placing } from '../../fixtures/buildings.js';
+import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 import {
   enableMissions,
@@ -14,18 +16,24 @@ import {
   goalMission,
   HUT,
   houseContent,
+  kill,
   LOAD_PASS,
   MAP_NODES,
+  PASS_TICKS,
   POINT,
   roundTrip,
   SOLDIER,
   spawn,
+  stamped,
   VIKING,
   WILD,
   WOLF,
 } from './support.js';
 
 const OWNER = 2;
+const ENEMY = 3;
+/** More than any fixture person's hit points. */
+const LETHAL = { damage: 100000 };
 const GROUP = 61;
 const FAR = { hx: POINT.hx + 22, hy: POINT.hy };
 const NEAR = { player: OWNER, point: POINT, range: 10, wholeMap: false } as const;
@@ -82,6 +90,33 @@ describe('a number a line reads from the map', () => {
     });
     sim.run(LOAD_PASS);
     expect(missionCounters(sim.world)?.slice(1)).toEqual(sources.map(([, count]) => count));
+  });
+
+  it("is a seat's casualty tally since the match started, each seat its own", () => {
+    const tallies = (player: number): NumberSourceOp[] => [
+      { kind: 'peopleLost', player },
+      { kind: 'soldiersLost', player },
+      { kind: 'peopleKilled', player },
+    ];
+    const sources = [...tallies(OWNER), ...tallies(ENEMY)];
+    // Switching itself back on, the rule reads the tallies again every pass.
+    const rereads = firingMission([
+      ...sources.map((source, at) => reads(source, at)),
+      { opcode: 'ActivateMission', missionIndex: 0 },
+    ]);
+    const sim = counting(
+      [rereads],
+      sources.map(() => -1),
+    );
+    spawn(sim, { player: OWNER, missionId: 1 });
+    spawn(sim, { player: OWNER, job: SOLDIER, missionId: 2 });
+    spawn(sim, { player: ENEMY, missionId: 3, at: { hx: POINT.hx + 1, hy: POINT.hy } });
+    sim.run(LOAD_PASS + 1);
+    expect(missionCounters(sim.world)).toEqual([0, 0, 0, 0, 0, 0]);
+    kill(sim, stamped(sim, 2));
+    resolveCombatHit(sim.world, ctxOf(sim), stamped(sim, 3), stamped(sim, 1), LETHAL, [], 'melee');
+    sim.run(PASS_TICKS);
+    expect(missionCounters(sim.world)).toEqual([2, 1, 0, 0, 0, 1]);
   });
 
   it('is read as its line is judged or run, after the lines before it', () => {

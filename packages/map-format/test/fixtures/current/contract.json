@@ -816,7 +816,10 @@
       "goods": ["seat: seat", "area: areaOrWholeMap", "good: good"],
       "group": ["group: namedGroup"],
       "people": ["seat: seat", "area: areaOrWholeMap"],
+      "peopleKilled": ["seat: seat"],
+      "peopleLost": ["seat: seat"],
       "soldiers": ["seat: seat", "area: areaOrWholeMap"],
+      "soldiersLost": ["seat: seat"],
       "vehicles": ["seat: seat", "area: areaOrWholeMap", "vehicleType: vehicleType"]
     }
   },

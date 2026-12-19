@@ -1,6 +1,6 @@
 import { type PlayerTally, playerTally } from '../../../components/index.js';
 import type { DeepReadonly, World } from '../../../ecs/world.js';
-import type { MissionGoalOp } from '../script.js';
+import type { MissionGoalOp, NumberSourceOp } from '../script.js';
 
 /** The goals that read a player's casualty tally, and the tally each reads. */
 type CasualtyOp = Extract<
@@ -15,6 +15,23 @@ const TALLIES = {
 
 function isCasualtyOp(op: MissionGoalOp): op is CasualtyOp {
   return Object.hasOwn(TALLIES, op.opcode);
+}
+
+/** The number sources that read a seat's casualty tally, and the tally each reads. */
+type CasualtySource = Extract<NumberSourceOp, { kind: 'peopleLost' | 'soldiersLost' | 'peopleKilled' }>;
+const SOURCE_TALLIES = {
+  peopleLost: 'humansDied',
+  soldiersLost: 'soldiersDied',
+  peopleKilled: 'humansKilled',
+} as const satisfies Readonly<Record<CasualtySource['kind'], keyof DeepReadonly<PlayerTally>>>;
+
+export function isCasualtySource(source: NumberSourceOp): source is CasualtySource {
+  return Object.hasOwn(SOURCE_TALLIES, source.kind);
+}
+
+/** What casualty source `source` reads: its seat's tally since the match started. */
+export function sourcedCasualties(world: World, source: CasualtySource): number {
+  return playerTally(world, source.player)[SOURCE_TALLIES[source.kind]];
 }
 
 /** What casualty goal `op` reads of its player's tally now. */

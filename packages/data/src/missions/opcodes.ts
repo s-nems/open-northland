@@ -595,6 +595,7 @@ interface CountedIn extends PlacesNow {
 export type MissionNumberSource =
   | { readonly kind: 'counter'; readonly counter: number }
   | ({ readonly kind: 'people' | 'soldiers' | 'civilians' } & CountedIn)
+  | { readonly kind: 'peopleLost' | 'soldiersLost' | 'peopleKilled'; readonly player: number }
   | ({ readonly kind: 'goods'; readonly good: MissionNameRef } & CountedIn)
   | ({ readonly kind: 'buildings'; readonly houseType: MissionNameRef } & CountedIn)
   | ({ readonly kind: 'vehicles'; readonly vehicleType: MissionNameRef } & CountedIn)

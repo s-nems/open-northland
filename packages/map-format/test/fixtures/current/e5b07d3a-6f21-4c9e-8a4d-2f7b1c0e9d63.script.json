@@ -260,6 +260,33 @@
               "counter": "ct1",
               "comparison": "equal",
               "value": {
+                "kind": "peopleLost",
+                "seat": null
+              }
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "equal",
+              "value": {
+                "kind": "soldiersLost",
+                "seat": null
+              }
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "equal",
+              "value": {
+                "kind": "peopleKilled",
+                "seat": null
+              }
+            },
+            {
+              "kind": "counterIs",
+              "counter": "ct1",
+              "comparison": "equal",
+              "value": {
                 "kind": "goods",
                 "seat": null,
                 "area": null,

@@ -64,6 +64,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
         'A result past the 32-bit range stops at its end; dividing rounds down, and dividing by 0 leaves the counter as it was.',
         'Any condition may carry "not": true, which turns a known answer round and leaves an unknown one unknown; a negated timePassed paces no repeat.',
         'casualtyCount with "since": "activation" counts only the casualties since its rule was last switched on.',
+        'A number read from the map of kind peopleLost, soldiersLost or peopleKilled is the seat\'s casualty tally since the match started; for an exact reward for every 5 kills, one repeating rule sets a counter to peopleKilled and adds a counter of the kills already paid with "operation": "subtract", and another repeating rule, while that counter is at least 5, pays and adds 5 to the kills paid, where a repeating casualtyCount since activation drops the kills past its count.',
         'chance holds with chancePct in 100 at each judging, a ruleHolds probe included; switchOnRandomRules switches on count distinct listed rules drawn at random, every one when count is at least the list.',
       ],
       terms: [

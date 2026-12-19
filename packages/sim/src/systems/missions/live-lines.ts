@@ -1,4 +1,5 @@
 import { INT32_MAX, type MissionPlaceNow, type MissionPoint } from '@open-northland/data';
+import { isCasualtySource, sourcedCasualties } from './goals/casualties.js';
 import { countGoodsInArea } from './goals/goods.js';
 import {
   countAnimalsInArea,
@@ -99,6 +100,7 @@ function liveNumber(pass: MissionPass, source: NumberSourceOp): number {
   if (source.kind === 'counter') return pass.counters[source.counter] ?? 0;
   if (source.kind === 'group')
     return missionMembers(pass.world, GROUP_KINDS[source.groupKind], source.group).length;
+  if (isCasualtySource(source)) return sourcedCasualties(pass.world, source);
   const { world, ctx } = pass;
   const { player, point } = source;
   // No place of a map lies farther than any range reaches.

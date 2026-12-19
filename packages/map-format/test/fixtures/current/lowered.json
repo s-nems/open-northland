@@ -7343,6 +7343,42 @@
                   "counter": 0,
                   "live": {
                     "value": {
+                      "kind": "peopleLost",
+                      "player": 0
+                    }
+                  },
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "kind": "soldiersLost",
+                      "player": 0
+                    }
+                  },
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "kind": "peopleKilled",
+                      "player": 0
+                    }
+                  },
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
                       "good": {
                         "name": "axe",
                         "ref": "name"
@@ -7660,6 +7696,96 @@
                   },
                   "live": {
                     "amount": {
+                      "kind": "peopleLost",
+                      "player": 0
+                    }
+                  },
+                  "opcode": "SetHumanX",
+                  "pinned": true,
+                  "player": 0,
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "tribe": {
+                    "name": "marshfolk",
+                    "ref": "name"
+                  }
+                },
+                {
+                  "amount": 0,
+                  "behaviour": 0,
+                  "hero": {
+                    "name": "unarmed",
+                    "ref": "name"
+                  },
+                  "humanId": 0,
+                  "job": {
+                    "name": "hero_unarmed",
+                    "ref": "name"
+                  },
+                  "live": {
+                    "amount": {
+                      "kind": "soldiersLost",
+                      "player": 0
+                    }
+                  },
+                  "opcode": "SetHumanX",
+                  "pinned": true,
+                  "player": 0,
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "tribe": {
+                    "name": "marshfolk",
+                    "ref": "name"
+                  }
+                },
+                {
+                  "amount": 0,
+                  "behaviour": 0,
+                  "hero": {
+                    "name": "unarmed",
+                    "ref": "name"
+                  },
+                  "humanId": 0,
+                  "job": {
+                    "name": "hero_unarmed",
+                    "ref": "name"
+                  },
+                  "live": {
+                    "amount": {
+                      "kind": "peopleKilled",
+                      "player": 0
+                    }
+                  },
+                  "opcode": "SetHumanX",
+                  "pinned": true,
+                  "player": 0,
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "tribe": {
+                    "name": "marshfolk",
+                    "ref": "name"
+                  }
+                },
+                {
+                  "amount": 0,
+                  "behaviour": 0,
+                  "hero": {
+                    "name": "unarmed",
+                    "ref": "name"
+                  },
+                  "humanId": 0,
+                  "job": {
+                    "name": "hero_unarmed",
+                    "ref": "name"
+                  },
+                  "live": {
+                    "amount": {
                       "good": {
                         "name": "axe",
                         "ref": "name"
@@ -7867,6 +7993,17 @@
                 },
                 {
                   "amount": 0,
+                  "counter": 1,
+                  "live": {
+                    "amount": {
+                      "kind": "peopleKilled",
+                      "player": 0
+                    }
+                  },
+                  "opcode": "AddToCounter"
+                },
+                {
+                  "amount": 0,
                   "flag": true,
                   "good": {
                     "name": "axe",
@@ -7953,6 +8090,39 @@
                   "humanId": 1,
                   "live": {
                     "hitpoints": {
+                      "kind": "peopleLost",
+                      "player": 0
+                    }
+                  },
+                  "opcode": "SetHumansHitpoints"
+                },
+                {
+                  "hitpoints": 0,
+                  "humanId": 1,
+                  "live": {
+                    "hitpoints": {
+                      "kind": "soldiersLost",
+                      "player": 0
+                    }
+                  },
+                  "opcode": "SetHumansHitpoints"
+                },
+                {
+                  "hitpoints": 0,
+                  "humanId": 1,
+                  "live": {
+                    "hitpoints": {
+                      "kind": "peopleKilled",
+                      "player": 0
+                    }
+                  },
+                  "opcode": "SetHumansHitpoints"
+                },
+                {
+                  "hitpoints": 0,
+                  "humanId": 1,
+                  "live": {
+                    "hitpoints": {
                       "good": {
                         "name": "axe",
                         "ref": "name"
@@ -8110,6 +8280,39 @@
                   "humanId": 1,
                   "live": {
                     "scalePct": {
+                      "kind": "peopleLost",
+                      "player": 0
+                    }
+                  },
+                  "opcode": "SetHumansScale",
+                  "scalePct": 0
+                },
+                {
+                  "humanId": 1,
+                  "live": {
+                    "scalePct": {
+                      "kind": "soldiersLost",
+                      "player": 0
+                    }
+                  },
+                  "opcode": "SetHumansScale",
+                  "scalePct": 0
+                },
+                {
+                  "humanId": 1,
+                  "live": {
+                    "scalePct": {
+                      "kind": "peopleKilled",
+                      "player": 0
+                    }
+                  },
+                  "opcode": "SetHumansScale",
+                  "scalePct": 0
+                },
+                {
+                  "humanId": 1,
+                  "live": {
+                    "scalePct": {
                       "good": {
                         "name": "axe",
                         "ref": "name"
@@ -8260,6 +8463,39 @@
                       },
                       "range": 3,
                       "wholeMap": false
+                    }
+                  },
+                  "opcode": "SetHumansFightExperience"
+                },
+                {
+                  "fightPoints": 0,
+                  "humanId": 1,
+                  "live": {
+                    "fightPoints": {
+                      "kind": "peopleLost",
+                      "player": 0
+                    }
+                  },
+                  "opcode": "SetHumansFightExperience"
+                },
+                {
+                  "fightPoints": 0,
+                  "humanId": 1,
+                  "live": {
+                    "fightPoints": {
+                      "kind": "soldiersLost",
+                      "player": 0
+                    }
+                  },
+                  "opcode": "SetHumansFightExperience"
+                },
+                {
+                  "fightPoints": 0,
+                  "humanId": 1,
+                  "live": {
+                    "fightPoints": {
+                      "kind": "peopleKilled",
+                      "player": 0
                     }
                   },
                   "opcode": "SetHumansFightExperience"
@@ -12831,6 +13067,45 @@
                       },
                       "range": 3,
                       "wholeMap": false
+                    }
+                  },
+                  "negated": true,
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "kind": "peopleLost",
+                      "player": 0
+                    }
+                  },
+                  "negated": true,
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "kind": "soldiersLost",
+                      "player": 0
+                    }
+                  },
+                  "negated": true,
+                  "opcode": "CounterIs",
+                  "value": 0
+                },
+                {
+                  "comparison": "atLeast",
+                  "counter": 0,
+                  "live": {
+                    "value": {
+                      "kind": "peopleKilled",
+                      "player": 0
                     }
                   },
                   "negated": true,
