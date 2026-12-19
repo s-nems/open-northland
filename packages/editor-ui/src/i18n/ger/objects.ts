@@ -11,7 +11,7 @@ export const objects = {
     pointerKeys: 'Taste: {key}. Esc kehrt von jedem Werkzeug hierher zurück.',
     place: 'Setzen',
     placeTip:
-      'Setzt Objekte: einzeln, jedes genau dort, wo du klickst, oder mit dem Pinsel, der sie in einem Strich verstreut. Durch Ziehen setzt du Leute als ganzen Trupp, in Reihen, und eine Palisade als ganze Linie. Auch ein Klick auf eine Art im Katalog nimmt das Werkzeug, und Esc oder ein Rechtsklick legt es weg.',
+      'Setzt Objekte: einzeln, jedes genau dort, wo du klickst, oder mit dem Pinsel, der sie in einem Strich verstreut. Durch Ziehen setzt du Leute als ganzen Trupp, in Reihen, und eine Palisade als ganze Linie. Auch ein Klick auf eine Art im Katalog nimmt das Werkzeug, und Esc legt es weg. Die rechte Maustaste entfernt Objekte desselben Unterbereichs.',
     placeKeys: 'Tasten: {single} einzeln, {brush} mit dem Pinsel',
     erase: 'Radierer',
     eraseTip: 'Entfernt die Objekte unter dem Pinsel. Der Boden bleibt, wie er ist.',
@@ -1179,7 +1179,7 @@ export const objects = {
     untints: 'nimmt die Tönung von Objekten',
     pickTint: 'nimmt die Tönung des Objekts',
     pinsSample: 'zeigt die Tönungen auf diesem Objekt',
-    putsDownOrErases: 'Klick kehrt zum Zeiger zurück, Ziehen entfernt Objekte desselben Unterbereichs',
+    erasesSection: 'entfernt Objekte desselben Unterbereichs',
   },
   properties: {
     family: {

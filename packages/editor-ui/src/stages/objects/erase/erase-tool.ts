@@ -11,7 +11,7 @@ import {
 } from '@open-northland/editor/objects';
 import type { HeadquartersTest } from '@open-northland/editor/players';
 import type { Tile } from '@open-northland/world-view/picking';
-import { createBrushInput } from '../../../brush/brush-input.js';
+import { type ClientPoint, createBrushInput } from '../../../brush/brush-input.js';
 import { brushOutlineShape, type OutlineShape } from '../../../brush/outline.js';
 import { stampSpacing, stampsAlong } from '../../../brush/path.js';
 import type { EditorMessages } from '../../../i18n/index.js';
@@ -27,6 +27,14 @@ export interface EraserOptions {
   readonly size: number;
 }
 
+/** What the right button erases with under „Postaw”: the section of the chosen kind and the brush placing
+ *  sows with. */
+export interface OppositeEraser extends EraserOptions {
+  /** Whether a click takes the object drawn under the pointer, as placing singly aims at one, in place
+   *  of the brush's stamp round the node there. */
+  readonly aimsAtObject: boolean;
+}
+
 export interface EraseToolDeps {
   readonly words: EditorMessages;
   readonly model: MapModel;
@@ -39,11 +47,8 @@ export interface EraseToolDeps {
   readonly options: () => EraserOptions;
   /** Whether the stage is open with „Gumka” chosen, and nothing else holds the keys. */
   readonly erases: () => boolean;
-  /** What the right button erases with while „Postaw” holds the left: the section of the chosen kind
-   *  and the brush placing sows with; null while it erases nothing. */
-  readonly opposite: () => EraserOptions | null;
-  /** A right click without a drag under „Postaw”: the tool goes down for the pointer. */
-  readonly putDown: () => void;
+  /** What the right button erases with while „Postaw” holds the left; null while it erases nothing. */
+  readonly opposite: () => OppositeEraser | null;
   readonly toast: (text: string) => void;
   /** Whether a building of `house` is a headquarters, which a removal asks about. */
   readonly isHeadquarters: HeadquartersTest;
@@ -68,8 +73,8 @@ export interface EraseTool {
  * undo step, ground left as it is, after asking about the units a rule's group holds and the links and
  * offers that go with them. Esc and the right button take the marks back
  * and erase nothing. The brush stamps on the nodes the pointer passes, so a brush one cell wide takes
- * the object of one node. Under „Postaw” a drag of the right button erases the same way what the left
- * places, and a right click puts „Postaw” down.
+ * the object of one node. Under „Postaw” the right button erases the same way what the left places; a
+ * click of it placing singly takes the object drawn under the pointer, as the pipette picks it.
  */
 export function createEraseTool(deps: EraseToolDeps): EraseTool {
   const { model, scope, map } = deps;
@@ -93,6 +98,8 @@ export function createEraseTool(deps: EraseToolDeps): EraseTool {
     if (shown || outlined) map.outline(shown ? hovered : null, shapeOf());
     outlined = shown;
   };
+  const marksOf = (filter: ObjectFilter): EraserMarks =>
+    eraserMarks(scope, deps.kinds, filter, (node) => map.buildingOn(node));
   const erase = (marked: EraserMarks): void => {
     const step = (count: number) =>
       ({ name: { key: 'objects.steps.erase', params: { count } }, stage: 'objects' }) as const;
@@ -114,6 +121,21 @@ export function createEraseTool(deps: EraseToolDeps): EraseTool {
       count: marked.count,
     });
   };
+  /** A right click placing singly: the landscape object drawn under the pointer, or what stands on the
+   *  node there, of the chosen section. */
+  const eraseUnder = (client: ClientPoint): void => {
+    const options = deps.opposite();
+    if (options === null) return;
+    for (const at of [map.objectAt(client.x, client.y), map.nodeAt(client.x, client.y)]) {
+      if (at === null) continue;
+      const under = marksOf(options.filter);
+      under.mark(brushNodes(terrain, { hx: at.col, hy: at.row }, options.size));
+      if (under.count === 0) continue;
+      map.marks.erasing(under.where);
+      erase(under);
+      return;
+    }
+  };
   const input = createBrushInput({
     canvas: map.canvas,
     // The brush stamps on the nodes of the lattice, as the objects stand on them.
@@ -128,7 +150,7 @@ export function createEraseTool(deps: EraseToolDeps): EraseTool {
       const options = button === 'main' ? deps.options() : deps.opposite();
       if (options === null) return null;
       const { filter, size } = options;
-      const open = eraserMarks(scope, deps.kinds, filter, (node) => map.buildingOn(node));
+      const open = marksOf(filter);
       marks = open;
       // The brush's stamp spacing counted in nodes, half the way it counts in vertices, so a drag of a
       // brush one cell wide misses no node.
@@ -160,7 +182,8 @@ export function createEraseTool(deps: EraseToolDeps): EraseTool {
     stroking(state) {
       if (state === 'cancelled') deps.toast(words.eraser.cancelled);
     },
-    clickOf: (button) => (button === 'opposite' ? deps.putDown : null),
+    clickOf: (button) =>
+      button === 'opposite' && deps.opposite()?.aimsAtObject === true ? eraseUnder : null,
   });
   return {
     hover(node) {

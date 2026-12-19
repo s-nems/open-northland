@@ -177,7 +177,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   const tellMouse = (left: string, drag: ToolHint | null = null): void =>
     map.setMouse({
       left,
-      right: held === null ? words.mouse.putsDownOrErases : words.mouse.cancelsStroke,
+      right: held === null ? words.mouse.erasesSection : words.mouse.cancelsStroke,
       keys:
         run !== null
           ? runKeys

@@ -41,7 +41,9 @@ function brush(options: Options = {}) {
     },
     stroking: (state) => told.push(state),
     clickOf: (button) =>
-      button === 'opposite' && options.rightClicks === true ? () => void told.push('click') : null,
+      button === 'opposite' && options.rightClicks === true
+        ? (client) => void told.push(`click ${client.x},${client.y}`)
+        : null,
   });
   /** A pointer event with the left button held, unless `init` says which buttons are. */
   const pointer = (type: string, column: number, row: number, init: MouseEventInit = {}) =>
@@ -183,18 +185,18 @@ describe('the brush on the map', () => {
 
   it('answers a click of a button with a click of its own, and strokes from its press once it drags', () => {
     const { told, pointer } = brush({ opposite: true, rightClicks: true });
-    // Within the click's few px the press strokes nothing.
+    // Within the click's few px the press strokes nothing, and the click is where it was pressed.
     pointer('pointerdown', 2, 3, { button: 2, buttons: 2 });
     pointer('pointermove', 4, 3, { buttons: 2 });
     pointer('pointerup', 4, 3, { button: 2, buttons: 0 });
-    expect(told).toEqual(['click']);
+    expect(told).toEqual(['click 2,3']);
     told.length = 0;
     pointer('pointerdown', 2, 3, { button: 2, buttons: 2 });
     pointer('pointermove', 12, 3, { buttons: 2 });
     pointer('pointerup', 12, 3, { button: 2, buttons: 0 });
     expect(told.slice(0, 3)).toEqual(['begin opposite', 'began', 'stamp 2,3']);
     expect(told.slice(-3)).toEqual(['stamp 12,3', 'end', 'ended']);
-    expect(told).not.toContain('click');
+    expect(told.some((line) => line.startsWith('click'))).toBe(false);
   });
 
   it('stamps nothing while another button grabs the view, and goes on where the pointer then stands', () => {

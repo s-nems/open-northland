@@ -23,6 +23,7 @@ import {
   type ScriptDocument,
 } from '@open-northland/map-format';
 import { halfCellToScreen } from '@open-northland/render';
+import type { Tile } from '@open-northland/world-view/picking';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OBJECT_TYPES, openedFixture, SUB_MAP } from '../../../../editor/test/fixtures/map.js';
 import { JOB_OF } from '../../../../editor/test/fixtures/people.js';
@@ -205,6 +206,8 @@ async function openedStage(
     ghosts: [] as (string | null)[],
     tools: [] as (string | null)[],
     prepared: [] as number[],
+    /** The node of the landscape object the map draws under every client point; null for none. */
+    drawn: null as Tile | null,
   };
   const catalogue: readonly CatalogueEntry[] = [
     ...leading,
@@ -329,7 +332,7 @@ async function openedStage(
       unitOfEntity: () => null,
       units: { hover: () => {}, hold: () => {} },
       world: () => WORLD,
-      objectAt: () => null,
+      objectAt: () => seen.drawn,
       walkable: () => true,
       ownerColour: () => 0,
       spaceGrabs: () => false,
@@ -593,15 +596,16 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
-  it('erases with a right drag what „Postaw” places singly, its section, and puts the tool down on a right click', async () => {
+  it('erases with the right button what „Postaw” places singly, a click the object drawn under the pointer', async () => {
     const { stage, model, history, canvas, seen, pick } = await placingStage();
     const { lanes, names } = model.main.terrain;
     const at = EMPTY_AT;
     const node = nodeOf(at);
-    pick.picked(at, 0, { alt: false, clientX: at.col, clientY: at.row });
+    const place = (): void => pick.picked(at, 0, { alt: false, clientX: at.col, clientY: at.row });
+    place();
     expect(names.objects[lanes.objectType[node] ?? NO_OBJECT]).toBe('beech 01');
-    const right = (type: string, buttons: number, clientX = at.col) =>
-      canvas.dispatchEvent(new MouseEvent(type, { clientX, clientY: at.row, button: 2, buttons }));
+    const right = (type: string, buttons: number, clientX = at.col, clientY = at.row) =>
+      canvas.dispatchEvent(new MouseEvent(type, { clientX, clientY, button: 2, buttons }));
     // A drag past a click's few px, back to the node it was pressed on.
     right('pointerdown', 2);
     right('contextmenu', 2);
@@ -610,13 +614,19 @@ describe('the Objects stage', () => {
     right('pointerup', 0);
     expect(lanes.objectType[node]).toBe(NO_OBJECT);
     expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.erase', params: { count: 1 } });
-    expect(seen.released).toBe(false);
-    right('pointerdown', 2);
-    right('contextmenu', 2);
-    right('pointerup', 0);
-    expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.erase', params: { count: 1 } });
-    expect([seen.released, toolTile(stage.element, POINTER_TOOL)?.getAttribute('aria-pressed')]).toEqual([
-      true,
+    // A click a node above the tree's own, on its crown as the map draws it, takes the tree and keeps
+    // the tool.
+    place();
+    seen.drawn = at;
+    const crown = at.row - 1;
+    right('pointerdown', 2, at.col, crown);
+    right('contextmenu', 2, at.col, crown);
+    right('pointerup', 0, at.col, crown);
+    expect(lanes.objectType[node]).toBe(NO_OBJECT);
+    history.undo();
+    expect(names.objects[lanes.objectType[node] ?? NO_OBJECT]).toBe('beech 01');
+    expect([seen.released, toolTile(stage.element, PLACE_TOOL)?.getAttribute('aria-pressed')]).toEqual([
+      false,
       'true',
     ]);
     stage.dispose();

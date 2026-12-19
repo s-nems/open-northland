@@ -12,6 +12,12 @@ import type { Vertex } from './path.js';
  *  tool has one, as „Wysokość” lowers where it raises. */
 export type StrokeButton = 'main' | 'opposite';
 
+/** A point of the screen, in client px. */
+export interface ClientPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
 /** A stroke the pointer paints: its brush, and how its stamps follow a drag. */
 export interface OpenStroke {
   readonly stroke: Pick<BrushStroke, 'end' | 'cancel'>;
@@ -44,9 +50,9 @@ export interface BrushInputDeps {
   readonly begin: (button: StrokeButton) => OpenStroke | null;
   /** A stroke began, or ended: kept as one undo step, or `cancelled` and taken back. */
   readonly stroking: (state: 'began' | 'ended' | 'cancelled') => void;
-  /** What a click of `button` does, a press that comes up without a drag, in place of a stroke; null, or
-   *  omitted, where every press of it strokes. */
-  readonly clickOf?: (button: StrokeButton) => (() => void) | null;
+  /** What a click of `button` does, a press that comes up without a drag, in place of a stroke, given
+   *  the client point it was pressed on; null, or omitted, where every press of it strokes. */
+  readonly clickOf?: (button: StrokeButton) => ((client: ClientPoint) => void) | null;
 }
 
 export interface BrushInput {
@@ -74,7 +80,7 @@ export function createBrushInput(deps: BrushInputDeps): BrushInput {
         readonly other: number;
         last: Vertex;
         /** Where the pointer stands: on the screen, and the vertex last read under it. */
-        client: { readonly x: number; readonly y: number };
+        client: ClientPoint;
         at: Vertex;
         /** The middle button is held with the stroke's: the camera has the drag. */
         paused: boolean;
@@ -124,17 +130,12 @@ export function createBrushInput(deps: BrushInputDeps): BrushInput {
   let pressed: {
     readonly pointer: number;
     readonly button: StrokeButton;
-    readonly client: { readonly x: number; readonly y: number };
+    readonly client: ClientPoint;
     readonly at: Vertex;
-    readonly click: () => void;
+    readonly click: (client: ClientPoint) => void;
   } | null = null;
   /** Begin a stroke of `button` pressed at vertex `at`, the pointer on `client`, unless the tool refuses. */
-  const begin = (
-    button: StrokeButton,
-    pointer: number,
-    client: { readonly x: number; readonly y: number },
-    at: Vertex,
-  ): void => {
+  const begin = (button: StrokeButton, pointer: number, client: ClientPoint, at: Vertex): void => {
     const began = deps.begin(button);
     if (began === null) return;
     const timer =
@@ -257,7 +258,7 @@ export function createBrushInput(deps: BrushInputDeps): BrushInput {
     const press = pressed;
     if (press !== null && press.pointer === event.pointerId) {
       pressed = null;
-      if (event.button === (press.button === 'main' ? LEFT_BUTTON : RIGHT_BUTTON)) press.click();
+      if (event.button === (press.button === 'main' ? LEFT_BUTTON : RIGHT_BUTTON)) press.click(press.client);
       return;
     }
     const button = open?.held === LEFT_HELD ? LEFT_BUTTON : RIGHT_BUTTON;

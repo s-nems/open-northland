@@ -11,7 +11,7 @@ export const objects = {
     pointerKeys: 'Klawisz: {key}. Z każdego narzędzia wraca tu Esc.',
     place: 'Postaw',
     placeTip:
-      'Stawia obiekty: pojedynczo, każdy dokładnie tam, gdzie klikniesz, albo pędzlem, który rozsiewa je pociągnięciem. Ludzi przeciągnięciem stawiasz całym oddziałem, w szeregach, a palisadę całym ciągiem. Bierze go też kliknięcie rodzaju w katalogu, a Esc albo klik prawym przyciskiem odkłada.',
+      'Stawia obiekty: pojedynczo, każdy dokładnie tam, gdzie klikniesz, albo pędzlem, który rozsiewa je pociągnięciem. Ludzi przeciągnięciem stawiasz całym oddziałem, w szeregach, a palisadę całym ciągiem. Bierze go też kliknięcie rodzaju w katalogu, a Esc odkłada. Prawy przycisk usuwa obiekty z tej samej części katalogu.',
     placeKeys: 'Klawisze: {single} pojedynczo, {brush} pędzlem',
     erase: 'Gumka',
     eraseTip: 'Usuwa obiekty pod pędzlem. Podłoża nie rusza.',
@@ -1172,7 +1172,7 @@ export const objects = {
     untints: 'zdejmuje barwę z obiektów',
     pickTint: 'pobiera barwę obiektu',
     pinsSample: 'pokazuje barwy na tym obiekcie',
-    putsDownOrErases: 'klik wraca do wskaźnika, przeciągnięcie usuwa obiekty z tej samej części katalogu',
+    erasesSection: 'usuwa obiekty z tej samej części katalogu',
   },
   properties: {
     family: {

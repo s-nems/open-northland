@@ -223,7 +223,7 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
       map.ghost(null);
       map.setMouse({
         left: formatMessage(words.mouse.scatters, { set }),
-        right: words.mouse.putsDownOrErases,
+        right: words.mouse.erasesSection,
         keys: keys(),
       });
       return;
@@ -242,7 +242,7 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
       left: said.refused
         ? formatMessage(words.mouse.scatterRefused, { reason: said.text })
         : formatMessage(words.mouse.scatters, { set }),
-      right: words.mouse.putsDownOrErases,
+      right: words.mouse.erasesSection,
       keys: keys(),
     });
   };

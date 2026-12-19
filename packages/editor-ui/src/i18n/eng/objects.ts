@@ -9,7 +9,7 @@ export const objects = {
     pointerKeys: 'Key: {key}. Esc returns here from any tool.',
     place: 'Place',
     placeTip:
-      'Places objects: singly, each exactly where you click, or with the brush, which scatters them in a stroke. A drag lays people as a whole squad, in ranks, and a palisade as a whole run. A click on a kind in the catalogue takes it up too, and Esc or a right click puts it down.',
+      'Places objects: singly, each exactly where you click, or with the brush, which scatters them in a stroke. A drag lays people as a whole squad, in ranks, and a palisade as a whole run. A click on a kind in the catalogue takes it up too, and Esc puts it down. The right button removes objects of the same section.',
     placeKeys: 'Keys: {single} singly, {brush} with the brush',
     erase: 'Eraser',
     eraseTip: 'Removes the objects under the brush. Leaves the ground alone.',
@@ -1167,7 +1167,7 @@ export const objects = {
     untints: 'takes the tint off objects',
     pickTint: "takes the object's tint",
     pinsSample: 'shows the tints on this object',
-    putsDownOrErases: 'click returns to the pointer, drag removes objects of the same section',
+    erasesSection: 'removes objects of the same section',
   },
   properties: {
     family: {
