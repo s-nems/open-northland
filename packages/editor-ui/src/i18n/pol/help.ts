@@ -95,8 +95,9 @@ export const help = {
     mapsFolder:
       'Mapy z listy „{library}” leżą w folderze map. Otwiera go przycisk „{showFolder}” na tej liście. Gra wczytuje też pliki ZIP i foldery map, które tam położysz, a pliki JSON mapy możesz zmieniać w edytorze tekstu. Zmiany widać przy następnym otwarciu listy map.',
     seats: 'Graczy numeruje się od 0, jak w skrypcie; w poczekalni gry od {lobby}.',
-    rules: 'Gra sprawdza włączone reguły co {seconds} s, od góry listy.',
-    once: 'Reguła działa raz. Znowu zadziała, gdy coś ją włączy: „{repeat}” albo inna reguła.',
+    rules:
+      'Gra sprawdza włączone reguły co {seconds} s, od góry listy. Żeby zapytać, czy gracz nie ma już żołnierzy, zamień warunek „gracz … ma co najmniej 1 żołnierza” na przeciwny, „ma mniej niż 1 żołnierza”; bohaterowie nie są żołnierzami.',
+    once: 'Reguła działa raz. Znowu zadziała, gdy coś ją włączy: „{repeat}” albo inna reguła. Dokładna nagroda za każde 5 zabitych: jedna powtarzana reguła ustawia licznik na liczbę ludzi zabitych przez gracza i odejmuje licznik już opłaconych zabójstw, a druga, gdy ten licznik ma co najmniej 5, płaci i dodaje 5 do opłaconych.',
     clock:
       'Zegar reguły liczy od jej włączenia, nie od startu gry. Liczy sekundy gry, które przy prędkości gry ×1 są zwykłymi sekundami.',
     balance:

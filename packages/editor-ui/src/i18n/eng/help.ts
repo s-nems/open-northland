@@ -94,8 +94,9 @@ export const help = {
     mapsFolder:
       'The maps of "{library}" lie in the maps folder, which "{showFolder}" in "{library}" opens. The game also loads the ZIP files and map folders you put there, and you can change a map\'s JSON files in a text editor. Changes show the next time a map list opens.',
     seats: 'Players are numbered from 0, as in the script; in the game lobby from {lobby}.',
-    rules: 'The game checks enabled rules every {seconds} s, top of the list first.',
-    once: 'A rule fires once. It fires again when something enables it: "{repeat}" or another rule.',
+    rules:
+      'The game checks enabled rules every {seconds} s, top of the list first. To ask whether a player has no soldiers left, switch "player … has at least 1 soldier" to its opposite, "fewer than 1 soldier"; heroes are not soldiers.',
+    once: 'A rule fires once. It fires again when something enables it: "{repeat}" or another rule. For an exact reward for every 5 kills, one repeating rule sets a counter to the number of people a player has killed and takes away a counter of the kills already paid; another, while that counter is at least 5, pays and adds 5 to the kills paid.',
     clock:
       "A rule's clock counts from when it was enabled, not from the start of the game. It counts game seconds, which are real seconds at game speed ×1.",
     balance:

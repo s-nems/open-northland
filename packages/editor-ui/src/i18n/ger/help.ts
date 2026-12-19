@@ -99,8 +99,9 @@ export const help = {
     mapsFolder:
       'Die Karten aus „{library}“ liegen im Kartenordner, den „{showFolder}“ in „{library}“ öffnet. Das Spiel lädt auch ZIP-Dateien und Kartenordner, die du dort ablegst, und die JSON-Dateien einer Karte kannst du in einem Texteditor ändern. Änderungen erscheinen, wenn sich eine Kartenliste das nächste Mal öffnet.',
     seats: 'Spieler werden ab 0 gezählt, wie im Skript; in der Spiellobby ab {lobby}.',
-    rules: 'Das Spiel prüft aktive Regeln alle {seconds} s, von oben nach unten.',
-    once: 'Eine Regel löst einmal aus. Erneut, wenn etwas sie einschaltet: „{repeat}“ oder eine andere Regel.',
+    rules:
+      'Das Spiel prüft aktive Regeln alle {seconds} s, von oben nach unten. Ob ein Spieler keine Soldaten mehr hat, fragt „Spieler … hat mindestens 1 Soldaten“, auf das Gegenteil „weniger als 1 Soldaten“ umgeschaltet; Helden sind keine Soldaten.',
+    once: 'Eine Regel löst einmal aus. Erneut, wenn etwas sie einschaltet: „{repeat}“ oder eine andere Regel. Für eine genaue Belohnung je 5 Tötungen setzt eine wiederholte Regel einen Zähler auf die Anzahl der vom Spieler getöteten Menschen und zieht einen Zähler der schon bezahlten Tötungen ab; eine zweite zahlt, solange er mindestens 5 ist, und addiert 5 zu den bezahlten.',
     clock:
       'Die Uhr einer Regel zählt ab ihrem Einschalten, nicht ab Spielbeginn. Sie zählt Spielsekunden, die bei Spieltempo ×1 echte Sekunden sind.',
     balance:

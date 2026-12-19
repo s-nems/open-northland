@@ -97,8 +97,9 @@ export const help = {
     mapsFolder:
       'Le mappe di «{library}» stanno nella cartella delle mappe, che si apre con «{showFolder}» in «{library}». Il gioco carica anche i file ZIP e le cartelle di mappe che metti lì, e puoi modificare i file JSON di una mappa con un editor di testo. Le modifiche compaiono alla successiva apertura di un elenco di mappe.',
     seats: "I giocatori si contano da 0, come nello script; nella sala d'attesa da {lobby}.",
-    rules: "Il gioco controlla le regole attive ogni {seconds} s, dall'alto in basso.",
-    once: 'Una regola scatta una volta. Scatta di nuovo quando qualcosa la riattiva: "{repeat}" o un\'altra regola.',
+    rules:
+      'Il gioco controlla le regole attive ogni {seconds} s, dall\'alto in basso. Per chiedere se un giocatore non ha più soldati, inverti "il giocatore … ha almeno 1 soldato" nel suo contrario, "meno di 1 soldato"; gli eroi non sono soldati.',
+    once: 'Una regola scatta una volta. Scatta di nuovo quando qualcosa la riattiva: "{repeat}" o un\'altra regola. Per una ricompensa esatta ogni 5 uccisioni, una regola ripetuta imposta un contatore al numero di persone uccise da un giocatore e gli sottrae un contatore delle uccisioni già pagate; un\'altra, finché quel contatore è almeno 5, paga e aggiunge 5 alle uccisioni pagate.',
     clock:
       "L'orologio di una regola conta da quando si attiva, non dall'inizio della partita. Conta secondi di gioco, che a velocità di gioco ×1 sono secondi reali.",
     balance:
