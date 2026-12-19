@@ -97,6 +97,18 @@ On `boso_przez_swiat` with no computer seats (16 seats, 1200 settlers, 236 build
 (`computerPlayer` 0.009 -> 0.019 ms), inside the tick mean's run spread of -2.5%..+2.6%. Folding every
 seat's stock from scratch at the sample instead costs 4.5 to 6.8 ms on each sample tick.
 
+The sample walks each seat's people and buildings once a game minute. On `magiczny_las` with its six
+players as hard computer seats beside the map's reserved AI seat (seed 7, 302400 ticks from the start in 21
+windows of 20 game minutes, one `bench:map` run on an idle machine, trust clean) the `statistics` system
+costs 0.008 ms per tick over the run, 0.07% of the 11.1 ms tick mean, and tops 97 of the ticks over
+twice the median. A sample tick, taken as the system's mean less its median times 720, costs 0.4 ms
+over the first 20 minutes (678 settlers and 111 buildings at the window's end), 2.7 ms at 140 minutes
+(3430 and 500), 7.4 ms at 280 minutes (7670 and 292) and 13.9 ms at 420 minutes (14003 and 294), about
+a microsecond per person; the heaviest one took 17.5 ms in a window whose tick mean is 23.2 ms. One
+sample in twenty seals a history page, and from minute 380 that seal merges two old pages. The
+heaviest sample tick lies 3.8, 2.6 and 3.6 ms over the mean sample tick in the three windows with a
+merge and 2.7 and 1.5 ms over it in the two windows before, so the merge costs under about 2.5 ms.
+
 A game minute is 720 ticks. To watch the seats through the first half hour:
 
 ```bash
