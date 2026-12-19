@@ -11,6 +11,7 @@ import {
   Owner,
   PlayerOrder,
   Position,
+  playerCombatLedger,
   Residence,
   ResourceFootprint,
   Rider,
@@ -1133,14 +1134,8 @@ describe('carried vehicles', () => {
     ]);
   });
 
-  it('logs the crew of a wrecked cart with no node to step onto as no drowning', () => {
-    const s = sim(halfCellMapFromCells({ width: MAP_CELLS, height: MAP_CELLS, typeIds: LAND }));
-    const cart = spawn(s, HANDCART, 10, 6);
-    const scout = spawnSettler(s, 10, 6);
-    attach(s, scout, cart);
-    s.enqueue(playerCommand(P0, { kind: 'boardVehicle', entity: scout }));
-    boardOut(s, cart, scout);
-    // One body over every node of the map, so the cart's door finds no open node.
+  /** One body over every node of the map, so no door finds an open node. */
+  function boxIn(s: Simulation): void {
     const walk: { dx: number; dy: number }[] = [];
     for (let dy = 0; dy < 2 * MAP_CELLS; dy++) {
       for (let dx = 0; dx < 2 * MAP_CELLS; dx++) walk.push({ dx, dy });
@@ -1148,11 +1143,54 @@ describe('carried vehicles', () => {
     const body = s.world.create();
     s.world.add(body, Position, positionOfNode(0, 0));
     s.world.add(body, ResourceFootprint, { walk, build: [], work: [] });
+  }
+
+  function deathsOf(s: Simulation): { settler: Entity; cause: string; killer: number | undefined }[] {
+    return playerDeathLog(s.world, P0).map(({ settler, cause, killer }) => ({ settler, cause, killer }));
+  }
+
+  /** A cart with a scout aboard on an all-land map with no open node. */
+  function boxedInCart(): { s: Simulation; cart: Entity; scout: Entity } {
+    const s = sim(halfCellMapFromCells({ width: MAP_CELLS, height: MAP_CELLS, typeIds: LAND }));
+    const cart = spawn(s, HANDCART, 10, 6);
+    const scout = spawnSettler(s, 10, 6);
+    attach(s, scout, cart);
+    s.enqueue(playerCommand(P0, { kind: 'boardVehicle', entity: scout }));
+    boardOut(s, cart, scout);
+    boxIn(s);
+    return { s, cart, scout };
+  }
+
+  it('counts the crew of a cart wrecked by a blow, with no node to step onto, as killed by the wrecker', () => {
+    const { s, cart, scout } = boxedInCart();
     s.world.add(cart, FatalBlow, { player: P1 });
     removeVehicle(s.world, ctxOf(s), cart, 'destroyed');
-    expect(
-      playerDeathLog(s.world, P0).map(({ settler, cause, killer }) => ({ settler, cause, killer })),
-    ).toEqual([{ settler: scout, cause: 'other', killer: undefined }]);
+    expect(deathsOf(s)).toEqual([{ settler: scout, cause: 'combat', killer: P1 }]);
+    expect(playerCombatLedger(s.world, P0).lossesByKiller.get(P1)).toBe(1);
+    const wrecker = playerCombatLedger(s.world, P1);
+    expect(wrecker.kills.has(P0) || wrecker.friendlyKills.has(P0)).toBe(true);
+  });
+
+  it('logs the crew of a boxed-in cart removed with no blow as neither killed nor drowned', () => {
+    const { s, cart, scout } = boxedInCart();
+    removeVehicle(s.world, ctxOf(s), cart, 'script');
+    expect(deathsOf(s)).toEqual([{ settler: scout, cause: 'other', killer: undefined }]);
+    expect(playerCombatLedger(s.world, P0).lossesByKiller.size).toBe(0);
+  });
+
+  it('drowns no crew of a cart inside a ship moored on land, whichever of the two is removed', () => {
+    for (const wrecked of ['cart', 'ship'] as const) {
+      const s = sim();
+      const { ship, cart, scout } = loadedCart(s);
+      s.enqueue(playerCommand(P0, { kind: 'loadIntoVehicle', vehicle: cart, carrier: ship }));
+      s.run(SAIL_TICKS);
+      expect(s.world.get(ship, Vehicle).moored).toBe(true);
+      boxIn(s);
+      const target = wrecked === 'cart' ? cart : ship;
+      s.world.add(target, FatalBlow, { player: P1 });
+      removeVehicle(s.world, ctxOf(s), target, 'destroyed');
+      expect(deathsOf(s)).toEqual([{ settler: scout, cause: 'combat', killer: P1 }]);
+    }
   });
 
   it('a civilian may crew the ship but not the cart it rides', () => {
