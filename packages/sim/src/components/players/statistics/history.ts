@@ -20,7 +20,8 @@ export const HISTORY_FULL_RESOLUTION_PAGES = 7;
  * Sealed pages a history holds at most. One more and two neighbours behind the full-resolution ones
  * merge into one page of every second sample: the oldest two of the finest equally spaced ones. So the
  * old samples lie evenly apart but for the newest few pages, the first sample of the game is kept for
- * good, and a whole-game chart draws between 360 and 380 points however long the game runs.
+ * good, and a whole-game chart draws between 360 and 380 points however long the game runs. Past about
+ * 1350 hours of game no equally spaced pair is left: old spacing may turn uneven, the rest still holds.
  */
 export const HISTORY_MAX_PAGES = 18;
 
