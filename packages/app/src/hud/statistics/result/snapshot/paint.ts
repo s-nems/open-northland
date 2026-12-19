@@ -42,8 +42,6 @@ export interface SnapshotFonts {
 
 export interface SnapshotTableColumn extends SnapshotColumnSpec {
   readonly label: string;
-  /** Glyph markup drawn before the label. */
-  readonly icon?: string;
   /** The cell's words; the player and points columns draw more than words around them. */
   readonly text: (line: ResultLine) => string;
 }
@@ -378,10 +376,6 @@ function paintTable(
     const right = column.x + column.width;
     const anchor = column.align === 'right' ? right : column.x;
     ctx.fillStyle = palette.muted;
-    if (spec.icon !== undefined) {
-      const iconX = column.align === 'right' ? right - HEAD_ICON / 2 : column.x + HEAD_ICON / 2;
-      drawGlyph(ctx, spec.icon, iconX, table.y + HEAD_ICON / 2, HEAD_ICON, palette.muted);
-    }
     const lines = wrapText(ctx, spec.label, column.width, HEAD_LINES);
     ctx.textAlign = column.align === 'right' ? 'right' : 'left';
     for (const [index, text] of lines.entries()) {

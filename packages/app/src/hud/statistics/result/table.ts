@@ -120,14 +120,11 @@ function pointsCell(line: ResultLine, most: () => number, cell: HTMLElement): vo
 
 const count = (
   id: keyof ReturnType<typeof messages>['hud']['matchSummary']['columnsShort'],
-  label: string,
-  icon: string,
   value: (row: ResultRow) => number,
 ): GridColumn<ResultLine> => ({
   id,
-  label,
-  icon,
-  short: messages().hud.matchSummary.columnsShort[id],
+  label: messages().hud.matchSummary.columnsShort[id],
+  tip: messages().hud.matchSummary.columns[id],
   track: COUNT_TRACK,
   numeric: true,
   opensDescending: true,
@@ -178,12 +175,12 @@ export function createResultTable(
       text: (line) => peakText(line.row),
       compare: (a, b) => (a.row.peak?.value ?? 0) - (b.row.peak?.value ?? 0),
     },
-    count('populationMax', copy.columns.populationMax, GLYPH.people, (row) => row.populationMax),
-    count('born', copy.columns.born, GLYPH.cradle, (row) => row.born),
-    count('fallen', copy.columns.fallen, GLYPH.skull, (row) => row.fallen),
-    count('killed', copy.columns.killed, GLYPH.swords, (row) => row.killed),
-    count('built', copy.columns.built, GLYPH.house, (row) => row.built),
-    count('razed', copy.columns.razed, GLYPH.flame, (row) => row.razed),
+    count('populationMax', (row) => row.populationMax),
+    count('born', (row) => row.born),
+    count('fallen', (row) => row.fallen),
+    count('killed', (row) => row.killed),
+    count('built', (row) => row.built),
+    count('razed', (row) => row.razed),
   ];
   const grid = createTableGrid<ResultLine, number>({
     label: copy.tableLabel,

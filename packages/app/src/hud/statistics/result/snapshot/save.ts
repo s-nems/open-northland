@@ -1,7 +1,6 @@
 import { downloadFile } from '@open-northland/client-shell/diag/download';
 import { formatNumber, messages } from '@open-northland/i18n';
 import { safeFileStem } from '@open-northland/map-import/file-name';
-import { GLYPH } from '@open-northland/ui/icons';
 import type { StatChartData } from '../../chart/stat-chart.js';
 import { POINTS_PARTS } from '../model.js';
 import { lineName, outcomeText, peakText, type ResultLine } from '../table.js';
@@ -43,15 +42,10 @@ export function snapshotFileName(mapName: string | null, at: Date): string {
 
 function snapshotColumns(): SnapshotTableColumn[] {
   const copy = messages().hud.matchSummary.columns;
-  const count = (
-    id: string,
-    label: string,
-    icon: string,
-    value: (line: ResultLine) => number,
-  ): SnapshotTableColumn => ({
+  const short = messages().hud.matchSummary.columnsShort;
+  const count = (id: keyof typeof short, value: (line: ResultLine) => number): SnapshotTableColumn => ({
     id,
-    label,
-    icon,
+    label: short[id],
     width: COUNT_W,
     align: 'right',
     text: (line) => formatNumber(value(line)),
@@ -68,12 +62,12 @@ function snapshotColumns(): SnapshotTableColumn[] {
       text: (line) => (line.row.points === null ? '-' : formatNumber(line.row.points.total)),
     },
     { id: 'peak', label: copy.peak, width: PEAK_W, align: 'right', text: (line) => peakText(line.row) },
-    count('populationMax', copy.populationMax, GLYPH.people, (line) => line.row.populationMax),
-    count('born', copy.born, GLYPH.cradle, (line) => line.row.born),
-    count('fallen', copy.fallen, GLYPH.skull, (line) => line.row.fallen),
-    count('killed', copy.killed, GLYPH.swords, (line) => line.row.killed),
-    count('built', copy.built, GLYPH.house, (line) => line.row.built),
-    count('razed', copy.razed, GLYPH.flame, (line) => line.row.razed),
+    count('populationMax', (line) => line.row.populationMax),
+    count('born', (line) => line.row.born),
+    count('fallen', (line) => line.row.fallen),
+    count('killed', (line) => line.row.killed),
+    count('built', (line) => line.row.built),
+    count('razed', (line) => line.row.razed),
   ];
 }
 

@@ -70,20 +70,6 @@
 .on-hud .on-grid__th[aria-sort="descending"]::after {
   content: "\00A0\25BE";
 }
-/* An icon with a short word under it, both at the column's end. */
-.on-hud .on-grid__th--short {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  align-items: flex-end;
-  min-width: 0;
-}
-.on-hud .on-grid__th-short {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .on-hud .on-grid__th[aria-sort="ascending"],
 .on-hud .on-grid__th[aria-sort="descending"] {
   color: var(--ink);

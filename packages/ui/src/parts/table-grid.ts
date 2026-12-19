@@ -18,8 +18,6 @@ export interface GridColumn<R> {
   readonly tip?: string;
   /** Glyph markup the head shows in place of its words, which stay its accessible name. */
   readonly icon?: string;
-  /** A short word under the head's icon, where the table has room for one; the label stays its tip. */
-  readonly short?: string;
   /** The column's CSS grid track, such as `48px` or `minmax(120px, 1fr)`. */
   readonly track: string;
   /** Right aligned, with lining equal-width digits. */
@@ -141,12 +139,6 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
       cell.innerHTML = column.icon;
       cell.classList.add('on-grid__th--icon');
       cell.setAttribute('aria-label', column.label);
-      if (column.short !== undefined) {
-        const short = element('span', 'on-grid__th-short');
-        write(short, column.short);
-        cell.append(short);
-        cell.classList.add('on-grid__th--short');
-      }
     }
     const tip = column.tip ?? (column.icon === undefined ? undefined : column.label);
     if (tip !== undefined) setTip(cell, tip);
