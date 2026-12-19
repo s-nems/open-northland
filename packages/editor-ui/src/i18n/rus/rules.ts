@@ -356,6 +356,7 @@ export const rules = {
       shiftHeld: '{rule}: {time}',
       shiftMore: 'и ещё {count}',
       shiftTooEarly: '{rule} ждёт {time}: раньше можно сдвинуть не больше чем на {most}.',
+      shiftTooEarlyLeast: '{rule} ждёт не меньше {time}: раньше можно сдвинуть не больше чем на {most}.',
       shiftTooLate: '{rule} ждёт {time}: позже можно сдвинуть не больше чем на {most}.',
       shiftPace: plural(
         'Правило {rules} повторяется с этим промежутком, поэтому изменится и то, как часто оно срабатывает.',

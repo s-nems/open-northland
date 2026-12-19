@@ -39,10 +39,11 @@ function hurt(sim: Simulation, e: Entity, pct: number): void {
   sim.world.mut(e, Health).hitpoints = Math.floor((max * pct) / WHOLE_PCT);
 }
 
-const people = (healthPct: number): MissionGoalOp => ({
+const people = (healthPct: number, comparison: 'atMost' | 'below' = 'atMost'): MissionGoalOp => ({
   opcode: 'HumansHealthAtMost',
   humanId: GROUP,
   healthPct,
+  ...(comparison === 'below' ? { comparison } : {}),
 });
 
 describe('groupHealthAtMost', () => {
@@ -73,8 +74,7 @@ describe('groupHealthAtMost', () => {
       ['below', HALF_PCT, HALF_PCT + 1, false],
       ['below', HALF_PCT, HALF_PCT - 1, true],
     ] as const) {
-      const goal = people(healthPct);
-      const world = sim(comparison === 'below' ? { ...goal, comparison } : goal);
+      const world = sim(people(healthPct, comparison));
       spawn(world, { player: 0, job: SOLDIER, missionId: GROUP });
       world.run(PLACED);
       hurt(world, stamped(world, GROUP), pct);

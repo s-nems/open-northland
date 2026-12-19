@@ -177,7 +177,7 @@ describe('bulk edits', () => {
     expect(ruleOf(shiftTimes(script, ['r1'], 300).script, 'r1').conditions).toEqual([
       { ...bounded, seconds: 420, minSeconds: 360 },
     ]);
-    expect(shiftPlan(script, ['r1']).reach?.earlier.most).toBe(59);
+    expect(shiftPlan(script, ['r1']).reach?.earlier).toMatchObject({ most: 59, least: 60 });
     expect(shiftTimes(script, ['r1'], -59).refused).toBeNull();
     expect(shiftTimes(script, ['r1'], -60).refused).toBe('outOfRange');
   });

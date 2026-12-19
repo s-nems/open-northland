@@ -1,9 +1,9 @@
-import { Equipment, Health } from '../../../components/index.js';
+import { Equipment } from '../../../components/index.js';
 import { contentIndex } from '../../../core/content-index.js';
-import type { Entity, World } from '../../../ecs/world.js';
+import type { Entity } from '../../../ecs/world.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionGoalOp } from '../script.js';
-import { someMissionMember } from '../targets.js';
+import { isLiving, someMissionMember } from '../targets.js';
 
 type CarryGoal = Extract<MissionGoalOp, { opcode: 'HumansCarryEquipment' }>;
 
@@ -29,9 +29,4 @@ export function groupCarriesEquipment(pass: MissionPass, op: CarryGoal): boolean
     someMissionMember(world, 'human', op.humanId, (e) => isLiving(world, e)) &&
     !someMissionMember(world, 'human', op.humanId, (e) => isLiving(world, e) && !carries(e))
   );
-}
-
-/** A person whose life pool is not drained: one the reaper has yet to take is no member here. */
-function isLiving(world: World, e: Entity): boolean {
-  return (world.tryGet(e, Health)?.hitpoints ?? 0) > 0;
 }

@@ -55,6 +55,17 @@ describe('what a slot takes', () => {
     });
   });
 
+  it('bounds the fewest seconds of a random time by its seconds, and its seconds by the fewest', () => {
+    const random = (seconds: number | null, minSeconds: number): SlotLine =>
+      condition({ ...blankGoal('randomTimePassed'), seconds, minSeconds } as ConditionLine);
+    expect(slotPick(random(null, 0), 'minSeconds')).toEqual({ kind: 'time', min: 1, max: INT32_MAX });
+    expect(slotPick(random(300, 0), 'minSeconds')).toEqual({ kind: 'time', min: 1, max: 300 });
+    expect(slotPick(random(300, 0), 'seconds')).toEqual({ kind: 'time', min: 0, max: INT32_MAX });
+    expect(slotPick(random(300, 120), 'seconds')).toEqual({ kind: 'time', min: 120, max: INT32_MAX });
+    // A time of no seconds offers only the draw from half of it.
+    expect(slotPick(random(0, 0), 'minSeconds')).toEqual({ kind: 'time', min: 0, max: 0 });
+  });
+
   it('counts a condition from one and an action from zero', () => {
     expect(slotPick(condition(blankGoal('inhabitantCount')), 'count')).toMatchObject({
       kind: 'number',

@@ -249,6 +249,14 @@ function countsPercent(slot: SlotLine, name: string): boolean {
   return unit !== undefined && storedIn(slot.line, unit.name) === PERCENT;
 }
 
+/** The number the line of `slot` holds in its field of kind `value`, the other end of a random time's
+ *  span, which bounds this one; undefined while unfilled or absent. */
+function spanValue(slot: SlotLine, value: 'seconds' | 'minSeconds'): number | undefined {
+  const field = fieldsOf(slot).find((each) => each.value === value);
+  const stored = field === undefined ? undefined : storedIn(slot.line, field.name);
+  return typeof stored === 'number' ? stored : undefined;
+}
+
 /** What slot `name` of `slot` holds; an optional tribe beside the seat that names none the seat's. */
 export function slotValue(slot: SlotLine, name: string, names: LinePeople): unknown {
   const shown = shownSlot(fieldsOf(slot), name);
@@ -328,10 +336,13 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
       if (slot.line.kind === COUNTDOWN_FIELD.kind && name === COUNTDOWN_FIELD.field)
         return { kind: 'countdown', min: FIRST_COUNT, max: INT32_MAX };
       if (DURATION_KINDS.has(slot.line.kind)) return { kind: 'duration', min: FIRST_COUNT, max: INT32_MAX };
-      return { kind: 'time', min: 0, max: INT32_MAX };
-    case 'minSeconds':
-      // No fewest seconds is the original's draw, which the sentence leaves out.
-      return { kind: 'time', min: FIRST_COUNT, max: INT32_MAX };
+      return { kind: 'time', min: spanValue(slot, 'minSeconds') ?? 0, max: INT32_MAX };
+    case 'minSeconds': {
+      // No fewest seconds is the original's draw, which the sentence leaves out: a time of no seconds
+      // offers only that.
+      const most = spanValue(slot, 'seconds') ?? INT32_MAX;
+      return { kind: 'time', min: Math.min(FIRST_COUNT, most), max: most };
+    }
     case 'people':
     case 'vehicles':
     case 'buildings':

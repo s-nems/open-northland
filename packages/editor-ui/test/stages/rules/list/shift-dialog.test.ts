@@ -95,6 +95,30 @@ describe('„Przesuń czasy” over a bulk selection', () => {
     expect(rulesOf(model)[4]?.conditions[0]).toEqual({ kind: 'timePassed', seconds: 0 });
   });
 
+  it("names a random time's fewest seconds where they bound a shift earlier", async () => {
+    const base = rulesScript();
+    const script = ScriptDocument.parse({
+      ...base,
+      folders: base.folders.map((folder) => ({
+        ...folder,
+        rules: folder.rules.map((rule) =>
+          rule.id === 'r5'
+            ? { ...rule, conditions: [{ kind: 'randomTimePassed', seconds: 120, minSeconds: 60 }] }
+            : rule,
+        ),
+      })),
+    });
+    const { words } = await openRulesStage(script);
+    const bulk = words.rules.list.bulk;
+    click(ruleRow(5), { ctrlKey: true });
+    click(buttonNamed(bulk.more));
+    click(buttonNamed(bulk.shiftTimes));
+    click(buttonNamed(bulk.shiftEarlier));
+    expect(refusal()?.textContent).toBe(
+      '#5 czeka co najmniej 1:00: wcześniej da się przesunąć najwyżej o 0:59.',
+    );
+  });
+
   it('names the repeating rules whose interval it moves, and is unavailable while no time is selected', async () => {
     const base = rulesScript();
     const script = ScriptDocument.parse({

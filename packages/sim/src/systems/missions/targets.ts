@@ -100,6 +100,12 @@ export function missionGroupGone(world: World, kind: MissionKind, id: number): b
   return !someMissionMember(world, kind, id, () => true);
 }
 
+/** A unit whose life pool is not drained: one the reaper has yet to take is no member a line reads
+ *  or changes. */
+export function isLiving(world: World, e: Entity): boolean {
+  return (world.tryGet(e, Health)?.hitpoints ?? 0) > 0;
+}
+
 export function missionHumans(world: World, id: number): Entity[] {
   return missionMembers(world, 'human', id);
 }

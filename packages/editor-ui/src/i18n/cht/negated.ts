@@ -25,10 +25,10 @@ export const negated = {
   },
   casualtyCount: {
     peopleLost: plural('玩家 {seat} 至今死亡的人少於 {count} 人'),
-    soldiersLost: plural('玩家 {seat} 至今陣亡的士兵少於 {count} 名'),
+    soldiersLost: plural('玩家 {seat} 至今死亡的士兵少於 {count} 名'),
     peopleKilled: plural('玩家 {seat} 至今殺死的人少於 {count} 人'),
     peopleLostSinceOn: plural('自本規則啟用以來，玩家 {seat} 死亡的人少於 {count} 人'),
-    soldiersLostSinceOn: plural('自本規則啟用以來，玩家 {seat} 陣亡的士兵少於 {count} 名'),
+    soldiersLostSinceOn: plural('自本規則啟用以來，玩家 {seat} 死亡的士兵少於 {count} 名'),
     peopleKilledSinceOn: plural('自本規則啟用以來，玩家 {seat} 殺死的人少於 {count} 人'),
   },
   animalCount: {

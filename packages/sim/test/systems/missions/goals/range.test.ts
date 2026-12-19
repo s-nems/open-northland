@@ -393,6 +393,18 @@ describe('FindHousesByPlayersMM', () => {
     expect(nearHouse(apart, OWNER + 2)).toBe(false);
     expect(nearHouse(apart, OWNER + 1, OWNER + 2)).toBe(false);
   });
+
+  it('counts the seat’s vehicle, and a passenger where its vehicle stands', () => {
+    const aboard: MissionGoalOp = {
+      opcode: 'FindHousesByPlayersMM',
+      player: OWNER,
+      otherPlayer: OWNER + 1,
+      range: hexDistance(NEAR_POINT, POINT),
+    };
+    const house = (sim: Simulation): void => houseAt(sim, HUT_LARGE, NEAR_POINT, OWNER + 1);
+    expect(heldAboard(aboard, POINT, FAR, { before: house })).toBe(true);
+    expect(heldAboard(aboard, FAR, POINT, { before: house })).toBe(false);
+  });
 });
 
 describe('the head-count goals near a point', () => {

@@ -128,9 +128,11 @@ export function openShiftDialog(deps: ShiftDialogDeps): { close(): void } {
   /** Why a shift by `by` seconds is refused: the time that bounds it, and the most it may be. */
   const outOfReach = (by: number): string => {
     const limit = by < 0 ? plan.reach.earlier : plan.reach.later;
-    return formatMessage(by < 0 ? bulk.shiftTooEarly : bulk.shiftTooLate, {
+    const message =
+      by >= 0 ? bulk.shiftTooLate : limit.least === undefined ? bulk.shiftTooEarly : bulk.shiftTooEarlyLeast;
+    return formatMessage(message, {
       rule: deps.title(limit.by.rule),
-      time: clock(limit.by.seconds),
+      time: clock(limit.least ?? limit.by.seconds),
       most: clock(limit.most),
     });
   };

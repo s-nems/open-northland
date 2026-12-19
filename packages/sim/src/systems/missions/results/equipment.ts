@@ -2,7 +2,6 @@ import { type EquipCategory, MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   Equipment,
   ensureEquipment,
-  Health,
   hasMissionBehaviour,
   writeEquipSlot,
 } from '../../../components/index.js';
@@ -22,7 +21,7 @@ import { wieldWeaponGoodInPlace } from '../../settlers/atomics/effects/goods/wea
 import { chanceHolds } from '../goals/counters.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
-import { missionHumans } from '../targets.js';
+import { isLiving, missionHumans } from '../targets.js';
 
 /** The slot a weapon swap writes, which a hero's class keeps fixed. */
 const WEAPON_SLOT: EquipCategory = 'weapon';
@@ -93,11 +92,6 @@ export function replaceScriptedWeapon(
 function replaceWeapon(world: World, ctx: SystemContext, e: Entity, from: number, to: number): void {
   if (world.tryGet(e, Equipment)?.weapon?.goodType !== from || towerPostFor(world, ctx, e) !== null) return;
   wieldWeaponGoodInPlace(world, ctx, e, to);
-}
-
-/** A person whose life pool is not drained: one the reaper has yet to take holds nothing new. */
-function isLiving(world: World, e: Entity): boolean {
-  return (world.tryGet(e, Health)?.hitpoints ?? 0) > 0;
 }
 
 /** A person the map marks with the hero glow, as a map's chosen champion. */

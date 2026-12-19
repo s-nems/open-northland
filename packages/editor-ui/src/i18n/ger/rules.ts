@@ -333,6 +333,7 @@ export const rules = {
       shiftHeld: '{rule}: {time}',
       shiftMore: 'und {count} weitere',
       shiftTooEarly: '{rule} wartet auf {time}: Früher geht höchstens um {most}.',
+      shiftTooEarlyLeast: '{rule} wartet mindestens {time}: Früher geht höchstens um {most}.',
       shiftTooLate: '{rule} wartet auf {time}: Später geht höchstens um {most}.',
       shiftPace: plural(
         'Regel {rules} wiederholt sich in diesem Abstand, also ändert sich auch, wie oft sie greift.',
@@ -857,8 +858,8 @@ export const rules = {
           'mindestens {count} Menschen von Spieler {seat} sind bereits gestorben',
         ),
         soldiersLost: plural(
-          'mindestens {count} Soldat von Spieler {seat} ist bereits gefallen',
-          'mindestens {count} Soldaten von Spieler {seat} sind bereits gefallen',
+          'mindestens {count} Soldat von Spieler {seat} ist bereits gestorben',
+          'mindestens {count} Soldaten von Spieler {seat} sind bereits gestorben',
         ),
         peopleKilled: plural(
           'Spieler {seat} hat bereits mindestens {count} Menschen getötet',
@@ -869,8 +870,8 @@ export const rules = {
           'mindestens {count} Menschen von Spieler {seat} sind gestorben, seit diese Regel eingeschaltet wurde',
         ),
         soldiersLostSinceOn: plural(
-          'mindestens {count} Soldat von Spieler {seat} ist gefallen, seit diese Regel eingeschaltet wurde',
-          'mindestens {count} Soldaten von Spieler {seat} sind gefallen, seit diese Regel eingeschaltet wurde',
+          'mindestens {count} Soldat von Spieler {seat} ist gestorben, seit diese Regel eingeschaltet wurde',
+          'mindestens {count} Soldaten von Spieler {seat} sind gestorben, seit diese Regel eingeschaltet wurde',
         ),
         peopleKilledSinceOn: plural(
           'Spieler {seat} hat mindestens {count} Menschen getötet, seit diese Regel eingeschaltet wurde',
@@ -1541,8 +1542,8 @@ export const rules = {
         reads: '{source} von Spieler {seat} seit Kartenbeginn',
       },
       soldiersLost: {
-        name: 'Anzahl der gefallenen Soldaten eines Spielers',
-        as: 'die Anzahl der gefallenen Soldaten',
+        name: 'Anzahl der toten Soldaten eines Spielers',
+        as: 'die Anzahl der toten Soldaten',
         reads: '{source} von Spieler {seat} seit Kartenbeginn',
       },
       peopleKilled: {

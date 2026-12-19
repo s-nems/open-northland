@@ -334,6 +334,7 @@ export const rules = {
       shiftHeld: '{rule}: {time}',
       shiftMore: 'and {count} more',
       shiftTooEarly: '{rule} waits for {time}: it can move earlier by {most} at most.',
+      shiftTooEarlyLeast: '{rule} waits at least {time}: it can move earlier by {most} at most.',
       shiftTooLate: '{rule} waits for {time}: it can move later by {most} at most.',
       shiftPace: plural(
         'Rule {rules} repeats on this interval, so how often it fires changes too.',

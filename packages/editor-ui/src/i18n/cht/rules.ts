@@ -305,6 +305,7 @@ export const rules = {
       shiftHeld: '{rule}：{time}',
       shiftMore: '還有 {count} 個',
       shiftTooEarly: '{rule} 等待 {time}：最多只能提前 {most}。',
+      shiftTooEarlyLeast: '{rule} 至少等待 {time}：最多只能提前 {most}。',
       shiftTooLate: '{rule} 等待 {time}：最多只能推後 {most}。',
       shiftPace: plural('規則 {rules} 按這個時間重複，因此觸發的頻率也會改變。'),
       shiftPause: plural('規則 {rules} 的重複間隔保持不變。'),
@@ -737,10 +738,10 @@ export const rules = {
       goodProducible: '玩家 {seat} 能夠生產貨物：{good}[（民族：{tribe}）]',
       casualtyCount: {
         peopleLost: plural('玩家 {seat} 已有至少 {count} 人死亡'),
-        soldiersLost: plural('玩家 {seat} 已有至少 {count} 名士兵陣亡'),
+        soldiersLost: plural('玩家 {seat} 已有至少 {count} 名士兵死亡'),
         peopleKilled: plural('玩家 {seat} 已殺死至少 {count} 人'),
         peopleLostSinceOn: plural('自本規則啟用以來，玩家 {seat} 已有至少 {count} 人死亡'),
-        soldiersLostSinceOn: plural('自本規則啟用以來，玩家 {seat} 已有至少 {count} 名士兵陣亡'),
+        soldiersLostSinceOn: plural('自本規則啟用以來，玩家 {seat} 已有至少 {count} 名士兵死亡'),
         peopleKilledSinceOn: plural('自本規則啟用以來，玩家 {seat} 已殺死至少 {count} 人'),
       },
       tradedGoodsAmount: plural('玩家 {seat} 的商人已從玩家 {from} 處取得至少 {amount} 件貨物'),
@@ -1294,8 +1295,8 @@ export const rules = {
         reads: '玩家 {seat} 自地圖開始以來的{source}',
       },
       soldiersLost: {
-        name: '玩家的陣亡士兵數',
-        as: '陣亡士兵數',
+        name: '玩家的死亡士兵數',
+        as: '死亡士兵數',
         reads: '玩家 {seat} 自地圖開始以來的{source}',
       },
       peopleKilled: {

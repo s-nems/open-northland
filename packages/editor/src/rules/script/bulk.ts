@@ -211,10 +211,12 @@ export interface ShiftedTime {
   readonly seconds: number;
 }
 
-/** How far a shift may go one way, and the time that bounds it. */
+/** How far a shift may go one way, and the time that bounds it; `least` where a random time's fewest
+ *  seconds bound it rather than its time. */
 interface ShiftLimit {
   readonly most: number;
   readonly by: ShiftedTime;
+  readonly least?: number;
 }
 
 /** What a shift of some rules moves: their time conditions in run order, the repeating rules whose
@@ -234,7 +236,13 @@ export function shiftPlan(script: ScriptDocument, ids: readonly RuleId[]): Shift
     [...shiftedLines(rule)].flatMap((at) => {
       const line = rule.conditions[at];
       return line !== undefined && isTimed(line)
-        ? [{ time: { rule: rule.id, at, seconds: line.seconds }, room: earlierRoom(line) }]
+        ? [
+            {
+              time: { rule: rule.id, at, seconds: line.seconds },
+              room: earlierRoom(line),
+              least: leastOf(line),
+            },
+          ]
         : [];
     }),
   );
@@ -250,7 +258,11 @@ export function shiftPlan(script: ScriptDocument, ids: readonly RuleId[]): Shift
     times,
     paused,
     reach: {
-      earlier: { most: earliest.room, by: earliest.time },
+      earlier: {
+        most: earliest.room,
+        by: earliest.time,
+        ...(earliest.least === undefined ? {} : { least: earliest.least }),
+      },
       later: { most: INT32_MAX - latest.seconds, by: latest },
     },
   };

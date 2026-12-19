@@ -355,6 +355,7 @@ export const rules = {
       shiftHeld: '{rule}: {time}',
       shiftMore: 'i jeszcze {count}',
       shiftTooEarly: '{rule} czeka na {time}: wcześniej da się przesunąć najwyżej o {most}.',
+      shiftTooEarlyLeast: '{rule} czeka co najmniej {time}: wcześniej da się przesunąć najwyżej o {most}.',
       shiftTooLate: '{rule} czeka na {time}: później da się przesunąć najwyżej o {most}.',
       shiftPace: plural(
         'Reguła {rules} powtarza się co ten czas, więc zmieni się, jak często działa.',
@@ -960,8 +961,8 @@ export const rules = {
       },
       peopleHaveProfession: 'ktoś z grupy {people} ma zawód {identity}',
       peopleCarryEquipment: {
-        some: 'ktoś z grupy {group} ma na sobie {good}',
-        every: 'każdy z grupy {group} ma na sobie {good}',
+        some: 'ktoś z grupy {group} ma przy sobie {good}',
+        every: 'każdy z grupy {group} ma przy sobie {good}',
       },
       goodsAmountInVehiclesInArea:
         'wehikuły typu {vehicleType} gracza {seat} w obszarze {area} wiozą razem co najmniej {amount} × {good}',
@@ -1527,14 +1528,14 @@ export const rules = {
         reads: '{source} gracza {seat} ({area})',
       },
       peopleLost: {
-        name: 'liczba poległych ludzi gracza',
-        as: 'liczbę poległych ludzi',
-        reads: '{source} gracza {seat} od startu mapy',
+        name: 'liczba ludzi gracza, którzy zginęli',
+        as: 'liczbę ludzi',
+        reads: '{source} gracza {seat}, którzy zginęli od startu mapy',
       },
       soldiersLost: {
-        name: 'liczba poległych żołnierzy gracza',
-        as: 'liczbę poległych żołnierzy',
-        reads: '{source} gracza {seat} od startu mapy',
+        name: 'liczba żołnierzy gracza, którzy zginęli',
+        as: 'liczbę żołnierzy',
+        reads: '{source} gracza {seat}, którzy zginęli od startu mapy',
       },
       peopleKilled: {
         name: 'liczba ludzi zabitych przez gracza',
