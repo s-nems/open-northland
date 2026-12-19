@@ -60,6 +60,8 @@ export interface TableGridSpec<R, K extends string | number> {
   readonly onHover?: (row: R | null) => void;
   /** The sort changed by a head press, for the owner to remember. */
   readonly onSort?: (sort: GridSort) => void;
+  /** A quiet line under the head while the table has no rows, so an empty table still reads as one. */
+  readonly empty?: string;
 }
 
 /** A sortable table with a sticky head that scrolls on its own and attaches only the rows in view. */
@@ -106,7 +108,10 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
   head.setAttribute('role', 'row');
   const padTop = element('div', 'on-grid__pad');
   const padBottom = element('div', 'on-grid__pad');
-  root.append(head, padTop, padBottom);
+  const emptyNote = element('p', 'on-grid__empty');
+  write(emptyNote, spec.empty ?? '');
+  const tail = spec.empty === undefined ? [padBottom] : [padBottom, emptyNote];
+  root.append(head, padTop, ...tail);
 
   let sort = spec.sort;
   let rows: readonly R[] = [];
@@ -264,10 +269,11 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
     }
     padTop.style.height = `${Math.max(0, range.first) * ROW_PX}px`;
     padBottom.style.height = `${Math.max(0, keys.length - range.last - 1) * ROW_PX}px`;
+    emptyNote.hidden = keys.length > 0;
     const moved = shown.length !== attached.length || shown.some((key, index) => key !== attached[index]);
     if (moved) {
       const focused = document.activeElement;
-      root.replaceChildren(head, padTop, ...nodes, padBottom);
+      root.replaceChildren(head, padTop, ...nodes, ...tail);
       if (focused instanceof HTMLElement && root.contains(focused)) focused.focus({ preventScroll: true });
       attached = shown;
     }

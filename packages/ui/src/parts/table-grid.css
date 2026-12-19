@@ -32,6 +32,15 @@
   border-bottom: 1px solid var(--parchment-lo);
   background: var(--parchment-hi);
 }
+.on-hud .on-grid__empty {
+  margin: 0;
+  padding: 8px;
+  color: var(--ink-muted);
+  font-style: italic;
+}
+.on-hud .on-grid__empty[hidden] {
+  display: none;
+}
 .on-hud .on-grid__th {
   min-width: 0;
   padding: 0;

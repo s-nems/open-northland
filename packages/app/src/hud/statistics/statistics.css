@@ -141,13 +141,14 @@
 .on-hud .on-stats-empty[hidden] {
   display: none;
 }
-/* The range strip on parchment: only the chosen range stands out, in ink; a range longer than the game
-   is dotted and muted, never faded into a button that looks lit. */
-.on-hud .on-segmented.on-stats-range {
+/* The range strip, and a tab's switch between its tables, on parchment: only the chosen option stands
+   out, in ink; a range longer than the game is dotted and muted, never faded into a button that looks
+   lit. */
+.on-hud .on-segmented:is(.on-stats-range, .on-stats-switch) {
   border-color: var(--parchment-lo);
   background: transparent;
 }
-.on-hud .on-segmented.on-stats-range > button {
+.on-hud .on-segmented:is(.on-stats-range, .on-stats-switch) > button {
   min-width: 0;
   min-height: 24px;
   padding: 0 8px;
@@ -156,25 +157,25 @@
   color: var(--ink);
   box-shadow: none;
 }
-.on-hud .on-segmented.on-stats-range > button:last-child {
+.on-hud .on-segmented:is(.on-stats-range, .on-stats-switch) > button:last-child {
   min-width: 32px;
   border-right: 0;
 }
-.on-hud .on-segmented.on-stats-range > button:hover {
+.on-hud .on-segmented:is(.on-stats-range, .on-stats-switch) > button:hover {
   background: color-mix(in srgb, var(--parchment) 70%, transparent);
 }
-.on-hud .on-segmented.on-stats-range > button[aria-pressed="true"] {
+.on-hud .on-segmented:is(.on-stats-range, .on-stats-switch) > button[aria-pressed="true"] {
   background: var(--ink);
   color: var(--parchment-hi);
 }
-.on-hud .on-segmented.on-stats-range > button[aria-disabled="true"] {
+.on-hud .on-segmented:is(.on-stats-range, .on-stats-switch) > button[aria-disabled="true"] {
   color: var(--ink-muted);
   opacity: 1;
   filter: none;
   text-decoration: underline dotted;
   text-underline-offset: 3px;
 }
-.on-hud .on-segmented.on-stats-range > button:focus-visible {
+.on-hud .on-segmented:is(.on-stats-range, .on-stats-switch) > button:focus-visible {
   outline: 2px solid var(--bronze-lo);
   outline-offset: -2px;
 }
@@ -290,16 +291,8 @@
 .on-hud .on-stats-title__count:empty {
   display: none;
 }
-.on-hud .on-stats-title__count[hidden],
-.on-hud .on-stats-title__note[hidden] {
+.on-hud .on-stats-title__count[hidden] {
   display: none;
-}
-/* A sentence in a title's place of a figure, such as every post being staffed again. */
-.on-hud .on-stats-title__note {
-  color: var(--ink-muted);
-  font: italic 400 13px / 1.2 var(--font-body);
-  letter-spacing: 0;
-  text-transform: none;
 }
 .on-hud .on-stats-section-head {
   display: flex;
@@ -414,4 +407,13 @@
 }
 .on-hud .on-stats-scroll > .on-stats-title {
   margin-top: 4px;
+}
+
+/* A row's round button (round-cell.ts), turned while its group is open. */
+.on-hud .on-stats-go {
+  width: 24px;
+  height: 24px;
+}
+.on-hud .on-stats-go[hidden] {
+  display: none;
 }

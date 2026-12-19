@@ -4,10 +4,11 @@ import { setTip } from '@open-northland/ui/parts/dom';
 import { createTableGrid, type GridColumn, type TableGrid } from '@open-northland/ui/parts/table-grid';
 import type { GridSort } from '@open-northland/ui/parts/table-grid-model';
 import { formatSimMinutes } from '../../../summary/model.js';
+import { BUTTON_TRACK, roundButtonCell } from '../../round-cell.js';
 import type { StatisticsTabDeps } from '../../tab.js';
 import { writeCause } from './cause.js';
 import { type DeathLine, type GroupLine, killerOf, type LogLine, leadOf, sharedKiller } from './log.js';
-import { BUTTON_TRACK, CAUSE_TRACK, roundButtonCell, TIME_TRACK } from './vacated-table.js';
+import { CAUSE_TRACK, TIME_TRACK } from './vacated-table.js';
 
 export const DEFAULT_LOG_SORT: GridSort = { column: 'time', descending: true };
 
@@ -123,6 +124,7 @@ export function createLogTable(
     keyOf: (view) => view.line.key,
     sort: DEFAULT_LOG_SORT,
     sortsLive: true,
+    empty: messages().hud.statisticsWindow.empty.dead,
     below: (view) => view.line.kind === 'note',
     inactive: (view) => view.line.kind === 'note',
     rowClass: ({ line }) => {

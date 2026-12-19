@@ -1,10 +1,10 @@
 import { formatMessage, formatNumber, messages } from '@open-northland/i18n';
 import { components } from '@open-northland/sim';
-import { element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { element, setHidden } from '@open-northland/ui/parts/dom';
+import { createSegmented } from '@open-northland/ui/parts/segmented';
 import type { StatChartData } from '../../chart/stat-chart.js';
 import { createChartSection } from '../../chart-section.js';
 import { createFilterChips, type FilterChip } from '../../chips.js';
-import { sectionHead } from '../../section-head.js';
 import {
   LIVE_READ_TICKS,
   type StatisticsTab,
@@ -27,8 +27,12 @@ import { vacatedPosts } from './vacated.js';
 import { createVacatedTable, type VacatedLine } from './vacated-table.js';
 import './dead.css';
 
-/** The births and deaths chart's share of the tab's height: low, so the log keeps its rows. */
+/** The births and deaths chart's share of the tab's height: a strip, so the table under it keeps its rows. */
 const CHART_SHARE = 0.22;
+
+/** The two tables the tab switches between, each taking the room under the chart. */
+type DeadView = 'vacated' | 'log';
+const DEAD_VIEWS: readonly DeadView[] = ['vacated', 'log'];
 
 /** The births and deaths chart's data: births up, deaths down, each counter's growth per bar. */
 export function birthsChartData(update: StatisticsUpdate): StatChartData {
@@ -45,27 +49,13 @@ export function birthsChartData(update: StatisticsUpdate): StatChartData {
   };
 }
 
-/** The dead section: the posts the dead left free, births and deaths over time, and every death the
- *  log keeps, newest first. */
+/** The dead section: births and deaths over time, then one of two tables under a switch: the posts the
+ *  dead left free, or every death the log keeps, newest first. */
 export const createDeadTab: StatisticsTabFactory = (deps): StatisticsTab => {
   const copy = messages().hud.statisticsDead;
   const windowCopy = messages().hud.statisticsWindow;
   const index = peopleIndexOf(deps.content);
   const root = element('div', 'on-stats-tab on-stats-dead');
-
-  const nobody = element('p', 'on-stats-empty');
-  write(nobody, windowCopy.empty.dead);
-
-  const vacatedHead = sectionHead(copy.vacated);
-  setTip(vacatedHead.node, copy.vacatedTip);
-  const staffed = element('span', 'on-stats-title__note');
-  write(staffed, copy.allStaffed);
-  vacatedHead.node.append(staffed);
-  const vacatedTable = createVacatedTable(deps.seats, (line: VacatedLine) => {
-    deps.cue('confirm');
-    deps.select([line.post.building], true);
-  });
-  vacatedTable.element.classList.add('on-stats-dead__vacated');
 
   const births = createChartSection({
     title: copy.births,
@@ -74,14 +64,33 @@ export const createDeadTab: StatisticsTabFactory = (deps): StatisticsTab => {
     pickRange: deps.pickRange,
   });
 
-  const logHead = sectionHead(copy.log);
-  const logRow = element('div', 'on-stats-section-head');
+  let view: DeadView = 'log';
+  /** The player chose a table; until then the tab opens on the free posts while there are any. */
+  let chosen = false;
+  /** The tab was shown and has not yet picked its table from the first posts it counts. */
+  let opening = true;
+  const viewRow = element('div', 'on-stats-section-head on-stats-dead__head');
+  const views = createSegmented<DeadView>(DEAD_VIEWS, copy.viewsLabel, (next) => {
+    deps.cue('confirm');
+    chosen = true;
+    showView(next);
+  });
+  views.element.classList.add('on-segmented--auto', 'on-stats-switch');
+
   let filter: CauseFilter = ALL_CAUSES;
   const causes = createFilterChips<CauseFilter>(copy.causesLabel, (next) => {
     deps.cue('confirm');
     filter = next;
     drawLog();
   });
+  viewRow.append(views.element, causes.element);
+
+  const vacatedTable = createVacatedTable(deps.seats, (line: VacatedLine) => {
+    deps.cue('confirm');
+    deps.select([line.post.building], true);
+  });
+  vacatedTable.element.classList.add('on-stats-dead__table');
+
   /** The group rows the player opened, by key. */
   const open = new Set<string>();
   const logTable = createLogTable(deps.seats, ({ line }) => {
@@ -97,18 +106,9 @@ export const createDeadTab: StatisticsTabFactory = (deps): StatisticsTab => {
     deps.cue('confirm');
     deps.centreOn(at);
   });
-  logTable.element.classList.add('on-stats-dead__log');
-  logRow.append(logHead.node, causes.element);
+  logTable.element.classList.add('on-stats-dead__table');
 
-  root.append(
-    nobody,
-    vacatedHead.node,
-    vacatedTable.element,
-    births.head,
-    births.chart,
-    logRow,
-    logTable.element,
-  );
+  root.append(births.head, births.chart, viewRow, vacatedTable.element, logTable.element);
 
   let latest: StatisticsUpdate | null = null;
   let liveAt = -1;
@@ -117,6 +117,29 @@ export const createDeadTab: StatisticsTabFactory = (deps): StatisticsTab => {
 
   const jobName = (jobType: number | null): string =>
     jobType === null ? '' : (deps.naming.jobLabel(jobType) ?? `#${jobType}`);
+
+  /** The free posts and the dead as last counted, for the switch's words. */
+  let vacant = 0;
+  let deadCount = 0;
+  const drawViews = (): void => {
+    setHidden(causes.element, view !== 'log' || deadCount === 0);
+    views.update(
+      {
+        vacated: {
+          label: formatMessage(copy.viewVacated, { count: formatNumber(vacant) }),
+          tooltip: copy.vacatedTip,
+        },
+        log: { label: formatMessage(copy.viewLog, { count: formatNumber(deadCount) }) },
+      },
+      view,
+    );
+  };
+  const showView = (next: DeadView): void => {
+    view = next;
+    setHidden(vacatedTable.element, view !== 'vacated');
+    setHidden(logTable.element, view !== 'log');
+    drawViews();
+  };
 
   const drawVacated = (): void => {
     if (latest === null) return;
@@ -133,17 +156,12 @@ export const createDeadTab: StatisticsTabFactory = (deps): StatisticsTab => {
         who: rest.length === 0 ? name : formatMessage(copy.more, { name, count: formatNumber(rest.length) }),
       };
     });
-    const vacant = posts.reduce((sum, post) => sum + post.dead.length, 0);
+    vacant = posts.reduce((sum, post) => sum + post.dead.length, 0);
     vacatedRows = posts.length;
-    write(vacatedHead.count, formatNumber(vacant));
-    // Absent until someone with a workplace has died.
-    const none = deaths.every((entry) => entry.workplace === undefined);
-    for (const part of [vacatedHead.node, vacatedTable.element]) setHidden(part, none);
-    if (none) return;
-    setHidden(staffed, posts.length > 0);
-    setHidden(vacatedHead.count, posts.length === 0);
-    setHidden(vacatedTable.element, posts.length === 0);
     vacatedTable.update(lines);
+    if (opening && !chosen) showView(vacatedRows > 0 ? 'vacated' : 'log');
+    opening = false;
+    drawViews();
   };
 
   const viewOf = (line: LogLine, groupWords: Map<string, LogView>): LogView => {
@@ -168,7 +186,7 @@ export const createDeadTab: StatisticsTabFactory = (deps): StatisticsTab => {
     if (latest === null) return;
     const { deaths, combat } = latest.stats;
     const totals = combat.deaths;
-    write(logHead.count, formatNumber(deathTotal(totals)));
+    deadCount = deathTotal(totals);
     const chips: FilterChip<CauseFilter>[] = [
       { key: ALL_CAUSES, label: copy.allCauses, count: deathTotal(totals) },
       ...components.DEATH_CAUSES.filter((cause) => totals[cause] > 0).map((cause) => ({
@@ -181,23 +199,19 @@ export const createDeadTab: StatisticsTabFactory = (deps): StatisticsTab => {
     if (filter !== ALL_CAUSES && totals[filter] === 0) filter = ALL_CAUSES;
     causes.update(chips, filter);
     const groupWords = new Map<string, LogView>();
-    const views = logLines(deaths, filter, open, logTruncated(totals, deaths)).map((line) =>
+    const lines = logLines(deaths, filter, open, logTruncated(totals, deaths)).map((line) =>
       viewOf(line, groupWords),
     );
-    logTable.update(views);
+    logTable.update(lines);
+    drawViews();
   };
 
   const drawAll = (): void => {
-    if (latest === null) return;
-    const { stats } = latest;
-    const none = stats.deaths.length === 0 && deathTotal(stats.combat.deaths) === 0;
-    setHidden(nobody, !none);
-    for (const part of [logRow, logTable.element]) setHidden(part, none);
-    // Nothing died and nothing was born: the tab's one sentence says it all.
-    births.hide(none && stats.ledger.settlersBorn === 0);
     drawVacated();
     drawLog();
   };
+
+  showView(view);
 
   const fitChart = (): void => {
     births.fit(root.clientWidth, root.clientHeight);
@@ -216,6 +230,7 @@ export const createDeadTab: StatisticsTabFactory = (deps): StatisticsTab => {
       vacatedTable.thaw();
       logTable.thaw();
       liveAt = deps.tick();
+      opening = true;
       drawVacated();
     },
     refresh() {
@@ -225,11 +240,7 @@ export const createDeadTab: StatisticsTabFactory = (deps): StatisticsTab => {
       drawVacated();
     },
     alert: () => vacatedRows,
-    onKey(event) {
-      const active = document.activeElement;
-      const table = active !== null && vacatedTable.element.contains(active) ? vacatedTable : logTable;
-      return table.onKey(event);
-    },
+    onKey: (event) => (view === 'vacated' ? vacatedTable : logTable).onKey(event),
     dispose() {
       resize?.disconnect();
       births.dispose();

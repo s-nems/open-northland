@@ -77,9 +77,19 @@ function mount(deaths: readonly DeathLogEntry[], totals = deaths.length): Mounte
   };
 }
 
-const grid = (root: HTMLElement, name: string): HTMLElement[] => [
-  ...(root.querySelector(`.on-stats-dead__${name}`)?.querySelectorAll<HTMLElement>('.on-grid__row') ?? []),
-];
+/** The rows of the dead tab's table named by its accessible name's start. */
+const grid = (root: HTMLElement, name: string): HTMLElement[] => {
+  const table = [...root.querySelectorAll<HTMLElement>('.on-grid')].find((node) =>
+    node.getAttribute('aria-label')?.startsWith(name),
+  );
+  return [...(table?.querySelectorAll<HTMLElement>('.on-grid__row') ?? [])];
+};
+const switchTo = (root: HTMLElement, name: string): void => {
+  const option = [...root.querySelectorAll<HTMLButtonElement>('.on-stats-switch > button')].find((button) =>
+    button.textContent?.startsWith(name),
+  );
+  option?.click();
+};
 const visible = (root: HTMLElement, selector: string): boolean => {
   const node = root.querySelector<HTMLElement>(selector);
   return node !== null && !node.hidden;
@@ -96,17 +106,18 @@ afterEach(() => {
 });
 
 describe('dead tab', () => {
-  it('lists a post a death left free until someone takes it, and opens the building from it', () => {
+  it('opens on a post a death left free, lists it until someone takes it, and opens the building', () => {
     const { tab: dead, staff } = mount([
       death(MINUTE, { workplace: HQ_ID as Entity, workplaceType: HEADQUARTERS }),
     ]);
-    const [row] = grid(dead.element, 'vacated');
+    expect(visible(dead.element, '[aria-label^="Vacated"]')).toBe(true);
+    const [row] = grid(dead.element, 'Vacated');
     expect(row?.textContent).toContain('0:01');
     row?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(selections).toEqual([[[HQ_ID], true]]);
     staff(Array(10).fill(CARRIER));
-    expect(grid(dead.element, 'vacated')).toEqual([]);
-    expect(visible(dead.element, '.on-stats-title__note')).toBe(true);
+    expect(grid(dead.element, 'Vacated')).toEqual([]);
+    expect(visible(dead.element, '[aria-label^="Vacated"] .on-grid__empty')).toBe(true);
   });
 
   it('opens a minute of three deaths, centres on a place of death and closes on a note when cut', () => {
@@ -114,7 +125,8 @@ describe('dead tab', () => {
       [death(5 * MINUTE), death(5 * MINUTE + 1), death(5 * MINUTE + 2), death(MINUTE)],
       9,
     );
-    const rows = (): HTMLElement[] => grid(dead.element, 'log');
+    const rows = (): HTMLElement[] => grid(dead.element, 'All the dead');
+    expect(visible(dead.element, '[aria-label^="All the dead"]')).toBe(true);
     expect(rows().map((row) => row.className.includes('group'))).toEqual([true, false, false]);
     expect(rows().at(-1)?.textContent).toContain('Older deaths are no longer listed');
     rows()[0]?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -123,10 +135,13 @@ describe('dead tab', () => {
     expect(centred).toEqual([PLACE]);
   });
 
-  it('says nobody has died and leaves the vacated posts out', () => {
+  it('shows the empty log under its head when nobody has died, and the empty posts on a switch', () => {
     const { tab: dead } = mount([]);
-    expect(visible(dead.element, '.on-stats-empty')).toBe(true);
-    expect(visible(dead.element, '.on-stats-dead__vacated')).toBe(false);
-    expect(dead.element.querySelector('.on-stats-title__note')?.closest('[hidden]')).not.toBeNull();
+    expect(visible(dead.element, '[aria-label^="All the dead"]')).toBe(true);
+    expect(visible(dead.element, '[aria-label^="All the dead"] .on-grid__head')).toBe(true);
+    expect(visible(dead.element, '[aria-label^="All the dead"] .on-grid__empty')).toBe(true);
+    switchTo(dead.element, 'Vacated');
+    expect(visible(dead.element, '[aria-label^="All the dead"]')).toBe(false);
+    expect(visible(dead.element, '[aria-label^="Vacated"] .on-grid__empty')).toBe(true);
   });
 });

@@ -1,18 +1,20 @@
-/* The dead section (tab.ts): the posts the dead left free, the births and deaths chart, and the log of
-   the dead, whose table takes the rest of the tab and scrolls on its own. A very short window scrolls
-   the tab instead. */
+/* The dead section (tab.ts): the births and deaths strip, then the switch between the free posts and
+   the log of the dead, whose table takes the rest of the tab and scrolls on its own. A very short
+   window scrolls the tab instead. */
 .on-hud .on-stats-dead {
   overflow-y: auto;
 }
 .on-hud .on-stats-dead > [hidden] {
   display: none;
 }
-/* Three rows of free posts show at once; more scroll inside the table. */
-.on-hud .on-stats-dead__vacated {
-  flex-shrink: 0;
-  max-height: calc(var(--table-row) * 4);
+.on-hud .on-stats-dead__head {
+  flex-wrap: nowrap;
+  align-items: flex-start;
 }
-.on-hud .on-stats-dead__log {
+.on-hud .on-stats-dead__head > .on-segmented {
+  flex-shrink: 0;
+}
+.on-hud .on-stats-dead__table {
   flex: 1 1 auto;
   min-height: calc(var(--table-row) * 4);
 }
@@ -43,13 +45,6 @@
 .on-hud .on-stats-cause__seat[hidden] {
   display: none;
 }
-.on-hud .on-stats-dead__go {
-  width: 24px;
-  height: 24px;
-}
-.on-hud .on-stats-dead__go[hidden] {
-  display: none;
-}
 
 /* A group of one minute's deaths: bold, its round button turning while it is open; its members set in
    under it. */
@@ -57,7 +52,7 @@
 .on-hud .on-stats-dead__group-open {
   font-weight: 700;
 }
-.on-hud .on-stats-dead__group-open .on-stats-dead__go {
+.on-hud .on-stats-dead__group-open .on-stats-go {
   transform: rotate(180deg);
 }
 .on-hud .on-stats-dead__member {
