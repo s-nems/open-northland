@@ -1792,6 +1792,10 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
 .on-hud .on-bar--right {
   border-radius: 0 0 0 5px;
 }
+/* Over the central windows (z-index 1), so the bar's lists and tooltips open over a window under it. */
+.on-hud .on-bar {
+  z-index: 2;
+}
 /* A note hung on the bar's left edge, right-aligned to it on its vertical centre. */
 .on-hud .on-bar__aside {
   --aside-gap: 8px;
