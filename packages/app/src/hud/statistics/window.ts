@@ -393,7 +393,11 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
     latestUpdate = update;
     setHidden(loading, true);
     setHidden(seatPicker.element, true);
-    if (first) setHidden(tabs[tabId].element, false);
+    if (first) {
+      setHidden(tabs[tabId].element, false);
+      // The seat's live figures are readable only now, and a paused game would not ask again.
+      tabs[tabId].show?.();
+    }
     for (const id of STATISTICS_TABS) tabs[id].update(update);
     header.update({ ...headerPeople, homes: homesOf(update.stats) });
     writeSubtitle();
@@ -409,7 +413,10 @@ export function createStatisticsWindow(deps: StatisticsWindowDeps): StatisticsWi
     latestUpdate = null;
     readKey = '';
     generation += 1;
-    for (const id of STATISTICS_TABS) setHidden(tabs[id].element, true);
+    for (const id of STATISTICS_TABS) {
+      setHidden(tabs[id].element, true);
+      tabs[id].forget?.();
+    }
     write(loading, seat === null ? copy.pickSeat : copy.loading);
     setHidden(loading, false);
     writeSeatPicker();

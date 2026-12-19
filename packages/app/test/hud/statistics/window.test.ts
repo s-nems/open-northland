@@ -16,6 +16,7 @@ import {
   statisticsWindowWidth,
 } from '../../../src/hud/statistics/window.js';
 import { createSceneSim, getScene } from '../../../src/scenes/index.js';
+import { seatPerson } from '../../support/statistics.js';
 
 const locale = currentLocale();
 const IDLE_MEN = [11, 12, 13];
@@ -278,3 +279,42 @@ describe('statistics window', () => {
     expect(window.isOpen()).toBe(true);
   });
 });
+  it("shows a newly watched seat's people and buildings at once while the game stands still", async () => {
+    const OTHER = HUMAN_PLAYER + 1;
+    const PEOPLE = new Map([
+      [HUMAN_PLAYER, [seatPerson(1), seatPerson(2)]],
+      [OTHER, [seatPerson(3)]],
+    ]);
+    let seat = HUMAN_PLAYER;
+    const reported: number[] = [];
+    const { window, plane } = mount(undefined, undefined, {
+      viewer: () => ({ seat, matchOver: false }),
+      people: { people: (of) => PEOPLE.get(of) ?? [] },
+      host: {
+        ...realHost,
+        playerBuildings: (of) => {
+          reported.push(of);
+          return realHost.playerBuildings(of);
+        },
+      },
+    });
+    const men = (): string | null | undefined =>
+      plane.querySelector('.on-stats-people .on-stats-figures .on-stats-figure b')?.textContent;
+    window.toggle();
+    await settle();
+    tabButton(plane, 2).click();
+    expect(men()).toBe('2');
+
+    seat = OTHER;
+    window.refresh();
+    await settle();
+    expect(men()).toBe('1');
+
+    tabButton(plane, 1).click();
+    await settle();
+    seat = HUMAN_PLAYER;
+    window.refresh();
+    await settle();
+    expect(reported.at(-1)).toBe(HUMAN_PLAYER);
+  });
+

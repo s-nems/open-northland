@@ -8,6 +8,7 @@ import { createScrollColumn } from '../../scroll-column.js';
 import type { SeatPerson } from '../../seat-people.js';
 import {
   LIVE_READ_TICKS,
+  NEVER_READ,
   type StatisticsTab,
   type StatisticsTabFactory,
   type StatisticsUpdate,
@@ -100,7 +101,7 @@ export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
   let jobs: readonly JobRow[] = [];
   let homelessIds: readonly number[] = [];
   let livingNow = composition([]);
-  let liveAt = -1;
+  let liveAt = NEVER_READ;
   /** The building each trade's free posts last showed, so the next press shows the one after it. */
   const lastVacancy = new Map<number, number>();
 
@@ -284,6 +285,14 @@ export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
     refresh() {
       const tick = deps.tick();
       if (tick - liveAt >= LIVE_READ_TICKS || tick < liveAt) readLive();
+    },
+    forget() {
+      people = null;
+      jobs = [];
+      homelessIds = [];
+      livingNow = composition([]);
+      lastVacancy.clear();
+      liveAt = NEVER_READ;
     },
     onKey(event) {
       return (view === 'gear' ? gearTable : jobsTable).onKey(event);

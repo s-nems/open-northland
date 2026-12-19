@@ -9,6 +9,7 @@ import type { SeatPerson } from '../../seat-people.js';
 import { sectionHead } from '../../section-head.js';
 import {
   LIVE_READ_TICKS,
+  NEVER_READ,
   type StatisticsTab,
   type StatisticsTabFactory,
   type StatisticsUpdate,
@@ -122,7 +123,7 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
 
   let latest: StatisticsUpdate | null = null;
   let people: readonly SeatPerson[] = [];
-  let liveAt = -1;
+  let liveAt = NEVER_READ;
 
   const drawArmy = (): void => {
     if (latest === null) return;
@@ -192,6 +193,10 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
     refresh() {
       const tick = deps.tick();
       if (tick - liveAt >= LIVE_READ_TICKS || tick < liveAt) readLive();
+    },
+    forget() {
+      people = [];
+      liveAt = NEVER_READ;
     },
     onKey(event) {
       const active = document.activeElement;

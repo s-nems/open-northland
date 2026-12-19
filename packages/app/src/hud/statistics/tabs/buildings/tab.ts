@@ -8,6 +8,7 @@ import { createRangePicker } from '../../range-picker.js';
 import { sectionHead } from '../../section-head.js';
 import {
   LIVE_READ_TICKS,
+  NEVER_READ,
   type StatisticsNaming,
   type StatisticsTab,
   type StatisticsTabFactory,
@@ -114,8 +115,10 @@ export const createBuildingsTab: StatisticsTabFactory = (deps): StatisticsTab =>
 
   let latest: StatisticsUpdate | null = null;
   let view: PlayerBuildingsView | null = null;
-  let liveAt = -1;
+  let liveAt = NEVER_READ;
   let reading = false;
+  /** Bumped when the seat changes, so a read in flight for the last seat is dropped. */
+  let seatEpoch = 0;
 
   const draw = (): void => {
     if (latest === null) return;
@@ -148,15 +151,18 @@ export const createBuildingsTab: StatisticsTabFactory = (deps): StatisticsTab =>
     liveAt = deps.tick();
     if (reading) return;
     reading = true;
+    const epoch = seatEpoch;
     deps
       .buildingsReport()
       .then((next) => {
+        if (epoch !== seatEpoch) return;
         view = next;
         draw();
       })
       .catch((error: unknown) => diag.warn('hud', `statistics buildings read: ${String(error)}`))
       .finally(() => {
         reading = false;
+        if (epoch !== seatEpoch) liveAt = NEVER_READ;
       });
   };
 
@@ -173,6 +179,11 @@ export const createBuildingsTab: StatisticsTabFactory = (deps): StatisticsTab =>
     refresh() {
       const tick = deps.tick();
       if (tick - liveAt >= LIVE_READ_TICKS || tick < liveAt) readLive();
+    },
+    forget() {
+      seatEpoch += 1;
+      view = null;
+      liveAt = NEVER_READ;
     },
     onKey: (event) => table.onKey(event),
     dispose() {

@@ -13,6 +13,8 @@ import type { SeatPerson } from './seat-people.js';
 
 /** Ticks between two reads of the seat's live people and posts while a tab shows them. */
 export const LIVE_READ_TICKS = TICKS_PER_SECOND;
+/** The tick of a live read not made yet, so the next refresh reads. */
+export const NEVER_READ = Number.NEGATIVE_INFINITY;
 
 /** The window's sections in tab order; keys 1 to 5 pick them. */
 export const STATISTICS_TABS = ['economy', 'buildings', 'people', 'military', 'dead'] as const;
@@ -96,6 +98,9 @@ export interface StatisticsTab {
   show?(): void;
   /** Once a frame while the tab is shown: live figures the reads do not carry. */
   refresh?(): void;
+  /** The window turned to another seat: drop what was read live of the last one. `show` follows with the
+   *  new seat's first figures, whether or not the game moves. */
+  forget?(): void;
   /** How many problems the tab's caption counts with a warning, such as posts the dead left free; read
    *  once a frame, so it answers from what the tab last drew. */
   alert?(): number;
