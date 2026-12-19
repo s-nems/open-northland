@@ -1,20 +1,23 @@
 import { plural } from '../plural.js';
 
-/** The "Places" tab of the Rules stage: its points, areas and squares and a place's form. */
+/** The "Places" tab of the Rules stage: its points, areas, squares and routes and a place's form. */
 export const places = {
   intro: {
     title: 'Places',
-    text: 'Points, areas and squares are named places of the map that rules point at. Pick one from the list or add a new one: you point it out on the map and name it.',
+    text: 'Points, areas, squares and routes are named places of the map that rules point at. Pick one from the list or add a new one: you point it out on the map and name it.',
   },
   sections: {
     point: { title: 'Points', none: 'The map has no points yet.' },
     area: { title: 'Areas', none: 'The map has no areas yet.' },
     square: { title: 'Squares', none: 'The map has no squares yet.' },
+    route: { title: 'Routes', none: 'The map has no routes yet.' },
   },
   addTips: {
     point: 'Click the point’s place on the map, then name it.',
     area: 'Click the area’s centre on the map and drag to set its range, then name it.',
     square: 'Click the square’s centre on the map and drag to set its half side, then name it.',
+    route:
+      'Click the points of the route on the map one after another. Enter ends the drawing, then name it.',
   },
   addMenu: {
     point: {
@@ -29,10 +32,19 @@ export const places = {
       name: 'Square',
       hint: 'A square round a centre: a rule changes the weather in it.',
     },
+    route: {
+      name: 'Route',
+      hint: 'A line through points in order: a rule sends a group of people or vehicles along it, and a computer patrol walks it round.',
+    },
   },
-  unnamed: { point: 'Unnamed point', area: 'Unnamed area', square: 'Unnamed square' },
+  unnamed: {
+    point: 'Unnamed point',
+    area: 'Unnamed area',
+    square: 'Unnamed square',
+    route: 'Unnamed route',
+  },
   usedIn: { one: 'in rule {rule}', more: 'in rule {rule} and others' },
-  names: { point: 'Point name', area: 'Area name', square: 'Square name' },
+  names: { point: 'Point name', area: 'Area name', square: 'Square name', route: 'Route name' },
   offMap: '{where}, off the map',
   about: 'Only the author sees the name: it is what the rules’ sentences call this place.',
   leads: {
@@ -41,6 +53,8 @@ export const places = {
     area: 'An area is a centre and a range: every hex no farther from the centre than the range, its edge included. A rule checks who stands in it, or reveals it.',
     square:
       'A square is a centre and a half side: that many nodes from the centre each way. A rule changes the weather in it.',
+    route:
+      'A route is a line through points in order. A rule sends a group along it: each person walks from point to point, the game finding the way between them. A computer patrol walks it round and round.',
   },
   offMapWarning:
     'This place lies off the map, so the rules find nothing in it. Type its position or point it out on the map again.',
@@ -81,20 +95,46 @@ export const places = {
     off: 'Pick a group to let the place move with it.',
     taken: 'A rule moves this place or a computer plan uses it, so it cannot follow a group.',
   },
+  route: {
+    points: 'Points of the route',
+    count: plural('{count} point', '{count} points'),
+    point: 'Point {number}',
+    remove: 'Remove point {number}',
+    edit: 'Edit on the map',
+    editBanner: 'Edit route {name} on the map',
+    editTip:
+      'Drag a point to move it. Click a leg to put a point in there, or open ground to add one at the end. Alt with a click removes a point. Every change is one undo step.',
+    reverse: 'Reverse the direction',
+    reverseTip:
+      'The last point becomes the first. A rule that sends a group along the route from its end leads it the same way as before the other way round.',
+    offMapWarning: 'A point of this route lies off the map. Type its position or move it on the map.',
+  },
   usedBy: 'Rules that use it',
   unused: {
     point: 'No rule uses this point.',
     area: 'No rule uses this area.',
     square: 'No rule uses this square.',
+    route: 'No rule uses this route.',
   },
   computer: 'A computer plan uses it too: {seats}.',
   deleting: {
-    titles: { point: 'Delete point {name}?', area: 'Delete area {name}?', square: 'Delete square {name}?' },
-    confirms: { point: 'Delete point', area: 'Delete area', square: 'Delete square' },
+    titles: {
+      point: 'Delete point {name}?',
+      area: 'Delete area {name}?',
+      square: 'Delete square {name}?',
+      route: 'Delete route {name}?',
+    },
+    confirms: {
+      point: 'Delete point',
+      area: 'Delete area',
+      square: 'Delete square',
+      route: 'Delete route',
+    },
     deleted: {
       point: 'Deleted point {name}.',
       area: 'Deleted area {name}.',
       square: 'Deleted square {name}.',
+      route: 'Deleted route {name}.',
     },
     lines: plural('{count} line of the rules uses it.', '{count} lines of the rules use it.'),
     computer: 'The computer plan ({seats}) loses this place: its field stays empty.',

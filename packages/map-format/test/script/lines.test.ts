@@ -23,6 +23,7 @@ import {
   GOAL_KINDS,
   HEALTH_SHARE_MAX_PCT,
   HITPOINT_QUANTITIES,
+  ignoredFields,
   type LineField,
   type LinePick,
   type LineTableParts,
@@ -441,7 +442,7 @@ describe('a field added to a kind', () => {
     names: { ExploreArea: 'revealArea' },
     added: { revealArea: [{ field: 'lasting', value: 'flag', into: 'lasting', default: true }] },
   });
-  const schema = lineSchema(table.fields);
+  const schema = lineSchema(table.fields, table.picks);
   const before = { kind: 'revealArea', seat: 0, area: 'a1' };
 
   it('reads a line written before the field as one written with its default', () => {
@@ -607,6 +608,71 @@ describe('a kind that picks the opcode a line runs as', () => {
     expect(linePick(table.picks.near ?? [], { a: 'gv6', b: 'gp9' }, kindOf)).toBeUndefined();
   });
 
+  it('sends a group to a point or along a route by the place its line names, reads the ends of a march along a route alone, and peace but for vehicles sent to a point', () => {
+    const nodes = [
+      { hx: 1, hy: 2 },
+      { hx: 5, hy: 6 },
+    ];
+    const scope: LineScope = {
+      ...SCOPE,
+      places: new Map<string, Place>([...SCOPE.places, ['rt1', { id: 'rt1', kind: 'route', nodes }]]),
+    };
+    const send = (fields: object) => ({ kind: 'sendGroup', ...fields }) as ActionLine;
+    const lower = (fields: object) => lowerResult(scope, send(fields), 'line');
+    const point = { hx: 3, hy: 4 };
+    expect(lower({ group: 'gp5', destination: 'p1' })).toEqual({
+      opcode: 'SendHuman',
+      humanId: 5,
+      point,
+      peaceful: false,
+    });
+    expect(lower({ group: 'gp5', destination: 'p1', peaceful: true })).toMatchObject({ peaceful: true });
+    // A vehicle sent to a point attacks nothing on the way, peaceful or not.
+    expect(lower({ group: 'gv6', destination: 'p1', peaceful: true })).toEqual({
+      opcode: 'SendVehicle',
+      vehicleId: 6,
+      point,
+    });
+    expect(lower({ group: 'gp5', destination: 'rt1' })).toEqual({
+      opcode: 'SendHumanAlongRoute',
+      humanId: 5,
+      points: nodes,
+      reverse: false,
+      atEnd: 'stay',
+      peaceful: false,
+    });
+    expect(lower({ group: 'gv6', destination: 'rt1', fromEnd: true, atEnd: 'loop', peaceful: true })).toEqual(
+      {
+        opcode: 'SendVehicleAlongRoute',
+        vehicleId: 6,
+        points: nodes,
+        reverse: true,
+        atEnd: 'loop',
+        peaceful: true,
+      },
+    );
+    expect(RESULT_IMPORTS.SendVehicle.placeKinds).toEqual({ destination: 'point' });
+    expect(() => lower({ group: 'gp5', destination: null })).toThrow('emptyField at line.destination');
+    // A point, and a place nobody chose yet, read neither end: a line leaves both out.
+    const refused = (fields: object) => ActionLine.safeParse(send(fields)).error?.issues[0];
+    expect(refused({ group: 'gp5', destination: 'p1', atEnd: 'loop' })).toMatchObject({
+      path: ['atEnd'],
+      message: 'is not read by the opcode this line runs as',
+    });
+    expect(refused({ group: 'gp5', destination: null, fromEnd: true })?.path).toEqual(['fromEnd']);
+    expect(
+      ActionLine.parse(send({ group: 'gp5', destination: 'p1', fromEnd: false, atEnd: 'stay' })),
+    ).toEqual(send({ group: 'gp5', destination: 'p1' }));
+    expect(ignoredFields(send({ group: null, destination: 'p1' }))).toEqual(['fromEnd', 'atEnd']);
+    // A place nobody chose yet leaves whether the group goes peacefully, which both kinds read.
+    expect(ignoredFields(send({ group: null, destination: null, peaceful: true }))).toEqual([
+      'fromEnd',
+      'atEnd',
+    ]);
+    expect(ignoredFields(send({ group: null, destination: 'rt1' }))).toEqual([]);
+    expect(ignoredFields({ kind: 'switchOnRule', rule: null })).toEqual([]);
+  });
+
   it('widens the range of an opcode that falls short of the circle its line stores', () => {
     const table = lineTable([['Heal', 'point', 'range']], {
       ...NO_PARTS,
@@ -666,6 +732,13 @@ describe('a kind that picks the opcode a line runs as', () => {
     };
     expect(near({ overrides: { ...NEAR.overrides, ...written } })).toThrow(
       'near: a is read as no one kind of group',
+    );
+    const [all, land] = both;
+    expect(tint({ picks: [{ ...all, ignores: ['landOnly'] }, land] })).toThrow(
+      'tint: TintAll ignores landOnly, no unread field with a default',
+    );
+    expect(tint({ picks: [{ ...all, places: { area: 'route' } }, land] })).toThrow(
+      'tint: TintAll runs for area of a kind of place the field does not hold',
     );
   });
 
@@ -875,6 +948,8 @@ describe('lowering a typed line', () => {
         ...(MAKES_PEOPLE.has(row[0]) ? { pinned: true } : {}),
         // A sound or page line names no seat, which our seat field lowers as every seat.
         ...(row[0] === 'PlaySound' || row[0] === 'PlayCutscene' ? { player: NAMED_SEAT_PLAYER } : {}),
+        // The original's send is never peaceful.
+        ...(row[0] === 'SendHuman' ? { peaceful: false } : {}),
       });
       expect(lowered, row[0]).toEqual('houseName' in expected ? { ...expected, houseName: LOOK } : expected);
     }

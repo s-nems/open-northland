@@ -3,6 +3,7 @@ import { type MapScopeModel, scopeOf } from '@open-northland/editor/model';
 import type { Place, ScriptDocument } from '@open-northland/map-format';
 import { type Call, refusalLine } from '../call/index.js';
 import type { PlacementGround } from '../ports/index.js';
+import { routeNodesText } from '../reads/thing-rows.js';
 import { qualifiedId } from '../session/index.js';
 import { type FitContext, fitContext } from './fit.js';
 import { type ScopeLattice, scopeLattice } from './lattice.js';
@@ -50,7 +51,7 @@ export async function terrainView(call: Call): Promise<ViewAnswer> {
 export const nodeText = ({ hx, hy }: MapNode): string => `${hx},${hy}`;
 
 /** Whether `place` covers node `(hx, hy)`: a point its node, an area the hexes within its range, a
- *  square its range of nodes either way on both axes. */
+ *  square its range of nodes either way on both axes, a route its nodes alone. */
 export function placeCovers(place: Place, hx: number, hy: number): boolean {
   switch (place.kind) {
     case 'point':
@@ -59,14 +60,23 @@ export function placeCovers(place: Place, hx: number, hy: number): boolean {
       return hexDistanceBetween(place.hx, place.hy, hx, hy) <= place.range;
     case 'square':
       return Math.abs(place.hx - hx) <= place.range && Math.abs(place.hy - hy) <= place.range;
+    case 'route':
+      return place.nodes.some((node) => node.hx === hx && node.hy === hy);
   }
 }
 
-/** `p3 point "Harbour" at 20,30 range 4`. */
+/** The nodes `place` itself stands on: a route's in order, else its one node; the nodes of some seats
+ *  apart are left out. */
+export const ownNodes = (place: Place): readonly MapNode[] =>
+  place.kind === 'route' ? place.nodes : [place];
+
+/** `p3 point "Harbour" at 20,30 range 4`, `rt1 route through 20,30 -> 24,30`. */
 export function placeText(view: TerrainView, place: Place): string {
   const label = place.label === undefined ? '' : ` ${JSON.stringify(place.label)}`;
+  const named = `${view.qualified(place.id)} ${place.kind}${label}`;
+  if (place.kind === 'route') return `${named} through ${routeNodesText(place.nodes)}`;
   const range = place.kind === 'point' ? '' : ` range ${place.range}`;
-  return `${view.qualified(place.id)} ${place.kind}${label} at ${nodeText(place)}${range}`;
+  return `${named} at ${nodeText(place)}${range}`;
 }
 
 /** How far past its anchor a building's footprint may reach, in nodes either way: beyond the content's

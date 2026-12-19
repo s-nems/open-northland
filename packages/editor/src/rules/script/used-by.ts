@@ -2,6 +2,7 @@ import type { Seat } from '@open-northland/data';
 import {
   computerReferences,
   type GroupId,
+  isPointOrArea,
   type Place,
   type Rule,
   type RuleId,
@@ -232,7 +233,7 @@ export function outOfPlay(index: ScriptIndex, rule: Rule): boolean {
 
 /** The group `place` follows, as a use. */
 const placeUse = (place: Place): Held =>
-  place.kind === 'square' || place.follows === undefined
+  !isPointOrArea(place) || place.follows === undefined
     ? []
     : [[place.follows, { where: 'place', place: place.id }]];
 

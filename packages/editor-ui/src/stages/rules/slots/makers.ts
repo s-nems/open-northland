@@ -9,6 +9,7 @@ import {
   addQuestion,
   addSignal,
   addTribute,
+  firstNode,
   GAP,
   goalSentence,
   labelTaken,
@@ -138,6 +139,7 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
     dialog: (open) => {
       dialog = open;
     },
+    toast: deps.toast,
   };
   /** Why no new thing was made, in words; `full` says that every slot of its kind is taken. */
   const refusal = (refused: ThingRefusal | null, full?: string): string =>
@@ -260,15 +262,21 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
             scope.script.places.filter((each) => each.kind === place),
             (number) => formatMessage(slots.proposedPlaces[place], { number }),
           );
-          const made = (spot: NewPlace, name: string): void => {
+          const made = (spot: NewPlace, name: string, left: boolean): boolean => {
             const added = addPlace(scope.script, spot, name);
             if (added.id === null) {
               deps.toast(refusal(added.refused));
-              return;
+              return false;
             }
-            editing.put({ [target.field]: added.id }, added);
+            // A drawing left because an edit moved its line fills no other line that came to its index.
+            const standing =
+              deps.index.rule(target.rule)?.rule[target.list][target.index] === editing.slot.line;
+            if (!left || standing) editing.put({ [target.field]: added.id }, added);
+            else deps.commit(added);
             // A place made off the part of the map in view is brought into it.
-            deps.map.reveal(spot.hx, spot.hy);
+            const at = firstNode(spot);
+            deps.map.reveal(at.hx, at.hy);
+            return true;
           };
           const texts = {
             purpose: formatMessage(slots.banners.place, { slot: target.noun }),

@@ -45,7 +45,7 @@ export const planVocabulary = {
     attackSeat:
       '{condition}: greife Spieler {target} mit {min} bis {max} Soldaten an, Gewicht {weight}, Sammelpunkt {rally}, Soldatenmodus: {orders}',
     patrol:
-      '{condition}: patrouilliere durch die Punkte {points} mit {min} bis {max} Soldaten, Gewicht {weight}, Soldatenmodus: {orders}[, mit {pauseSeconds} Halt an jedem]',
+      '{condition}: patrouilliere entlang der Route {route} mit {min} bis {max} Soldaten, Gewicht {weight}, Soldatenmodus: {orders}[, mit {pauseSeconds} Halt an jedem Punkt]',
     build: '{condition}: baue {count} × {houseType} im Gebiet {area}',
     landing:
       '{condition}: lande mit {min} bis {max} Soldaten, Gewicht {weight}: Sammelpunkt {rally}[, an Bord: {vehicleType}], an Land am Punkt {landAt}, greife das Gebiet {area} an, Soldatenmodus: {orders}',
@@ -229,8 +229,6 @@ export const planWords = {
     nameLong: 'Ein Name hat höchstens {count} Zeichen.',
     combinedFull: 'Die Bedingung verknüpft schon {count} Bedingungen, so viele, wie das Spiel liest.',
     combinedLast: 'Eine Bedingung verknüpft mindestens eine Bedingung.',
-    pointsFull: 'Die Patrouille geht schon durch {count} Punkte, so viele, wie ein Plan fasst.',
-    pointsLast: 'Eine Patrouille geht durch mindestens {count} Punkte.',
     partsLast: 'Eine Aufgabe schaltet mindestens einen Teil des Computers.',
     past: 'Mehr als üblich (von {min} bis {max}). Noch einmal „Fertig“ speichert {value}.',
   },
@@ -275,7 +273,7 @@ export const planWords = {
     on: 'ein oder aus',
     rule: 'Regel',
     target: 'Spieler',
-    points: 'Punkt',
+    route: 'Route',
     pauseSeconds: 'Halt an jedem Punkt',
     landAt: 'Landepunkt',
     vehicleType: 'Schiff',
@@ -292,7 +290,6 @@ export const planWords = {
     never: 'nie erfüllt: Die Aufgabe startet nicht',
     combinedRemove: 'Von der Liste nehmen',
     combinedAdd: 'Noch eine Bedingung verknüpfen',
-    pointAdd: 'Noch einen Punkt an die Runde hängen',
     groupNone: 'Ohne Gruppe',
     addSignal: 'Neues Signal',
     nameAdd: 'Aufgabe benennen',

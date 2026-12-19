@@ -23,6 +23,7 @@ import {
   HEALTH_SHARE_MAX_PCT,
   HITPOINT_PERCENT_MIN,
   HITPOINT_QUANTITIES,
+  ignoredFields,
   LANDSCAPE_SIZE_MAX,
   LINE_CHOICES,
   LINE_TARGETS,
@@ -305,7 +306,10 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'point':
     case 'area':
     case 'square':
+    case 'route':
       return { kind: 'place', places: [field.value], named: null };
+    case 'pointOrRoute':
+      return { kind: 'place', places: ['point', 'route'], named: null };
     case 'movedPlace':
       return { kind: 'place', places: ['point', 'area'], named: null, refuses: 'fixed' };
     case 'pointOrClear':
@@ -418,6 +422,7 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'counterComparison':
     case 'markerStyle':
     case 'counterOperation':
+    case 'routeEnd':
       return { kind: 'reading', field: name, values: LINE_CHOICES[field.value] };
     case 'flag':
     case 'weather':
@@ -529,16 +534,19 @@ export function withStoredField<Slot extends SlotLine>(slot: Slot, name: string,
   return { ...slot, line: asWritten(slot.list, withFields(slot.line, { [name]: value })) } as Slot;
 }
 
-/** `line` of `list` as a document writes it: without an optional field that holds nothing and without
- *  a field that holds its default. */
+/** `line` of `list` as a document writes it: without an optional field that holds nothing, without a
+ *  field that holds its default and without a field its opcode does not read. */
 function asWritten(
   list: SlotLine['list'],
   line: Readonly<Record<string, unknown>>,
 ): Readonly<Record<string, unknown>> {
   const table: Readonly<Record<string, readonly LineField[] | undefined>> =
     list === 'conditions' ? GOAL_FIELDS : RESULT_FIELDS;
+  // The fields are those of a line of the list's table.
+  const unread = ignoredFields(line as ConditionLine | ActionLine);
   const left = new Set(
     (table[String(line.kind)] ?? []).flatMap((field) => {
+      if (unread.includes(field.name)) return line[field.name] === undefined ? [] : [field.name];
       const value = line[field.name];
       if (field.optional === true) return value === undefined ? [field.name] : [];
       if (!('default' in field)) return [];
@@ -551,12 +559,15 @@ function asWritten(
 }
 
 /** `slot` with field `name`, one a flip switches, flipped, and a number the flip narrowed the bounds
- *  of moved into them, as hit points switched to percent stop at a whole pool. A flip never changes a
- *  seat, so the tribe beside one stays. Throws for any other field. */
+ *  of moved into them, as hit points switched to percent stop at a whole pool. A field flipped to its
+ *  default is left out. A flip never changes a seat, so the tribe beside one stays. Throws for any
+ *  other field. */
 export function flippedSlot<Slot extends SlotLine>(slot: Slot, name: string): Slot {
   const field = fieldsOf(slot).find((each) => each.name === name);
   if (field === undefined || !flipsInWords(field))
     throw new Error(`rules: ${slot.line.kind} flips no ${name} in its words`);
+  if (ignoredFields(slot.line).includes(name))
+    throw new Error(`rules: this ${slot.line.kind} line does not read ${name}`);
   const flipped = withValues(slot, { [name]: flippedValue(field, storedIn(slot.line, field)) });
   const moved: Record<string, number> = {};
   for (const each of fieldsOf(flipped)) {
@@ -569,10 +580,10 @@ export function flippedSlot<Slot extends SlotLine>(slot: Slot, name: string): Sl
   return withValues(flipped, moved);
 }
 
-/** `slot` with its line's fields holding `values`, fields of the line's own kind. */
+/** `slot` with its line's fields holding `values`, fields of the line's own kind, as a document writes it. */
 function withValues<Slot extends SlotLine>(slot: Slot, values: Readonly<Record<string, unknown>>): Slot {
   // Only fields of the line's own kind change: it stays a line of its list.
-  return { ...slot, line: { ...slot.line, ...values } } as Slot;
+  return { ...slot, line: asWritten(slot.list, { ...slot.line, ...values }) } as Slot;
 }
 
 /** Whether two slots offer the same things: the same pick, of the same content or kind of place. */

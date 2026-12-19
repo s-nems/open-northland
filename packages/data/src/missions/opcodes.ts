@@ -304,6 +304,23 @@ export interface OwnResultArgs {
     readonly flag: boolean;
     readonly index: number;
   };
+  /** Send every human with id `humanId` through `points` in order, from the last back with `reverse`,
+   *  and at the end do `atEnd`; with `peaceful` nobody attacks what he meets on the way. */
+  readonly SendHumanAlongRoute: {
+    readonly humanId: number;
+    readonly points: readonly MissionPoint[];
+    readonly reverse: boolean;
+    readonly atEnd: RouteEnd;
+    readonly peaceful: boolean;
+  };
+  /** As `SendHumanAlongRoute`, for every vehicle with id `vehicleId`. */
+  readonly SendVehicleAlongRoute: {
+    readonly vehicleId: number;
+    readonly points: readonly MissionPoint[];
+    readonly reverse: boolean;
+    readonly atEnd: RouteEnd;
+    readonly peaceful: boolean;
+  };
   /** Heal every living person of `player`, of every player for 20, within `range` of `point` by
    *  `amount`; with `beyondFull` past his full hit points up to the most a temple's blessing raises
    *  them to. */
@@ -442,6 +459,11 @@ export interface OwnResultArgs {
   readonly CloseQuestion: { readonly question: number; readonly player: number };
 }
 
+/** What a person or a vehicle does at the last point of a route it was sent along: stand there, go on
+ *  to the first point and round again, or turn and take the route back, again and again. */
+export const ROUTE_ENDS = ['stay', 'loop', 'backAndForth'] as const;
+export type RouteEnd = (typeof ROUTE_ENDS)[number];
+
 /** Effects a mission rule may apply to living bodies. */
 export const SCRIPT_EFFECTS = ['frost'] as const;
 export type ScriptEffect = (typeof SCRIPT_EFFECTS)[number];
@@ -512,6 +534,8 @@ export const OWN_RESULT_NAMES = [
   'UnfixCameraPosition',
   'SendAnimals',
   'SetMapAreaMarkerFire',
+  'SendHumanAlongRoute',
+  'SendVehicleAlongRoute',
 ] as const satisfies readonly (keyof OwnResultArgs)[];
 
 /** Parameters of our own on the original's casualty goals: with `sinceActivation` a goal counts only
@@ -600,9 +624,11 @@ type InfoCounted = { readonly counted?: number | typeof INFO_COUNT_ENEMIES };
  *  damage line takes that share of each house's full hit points. A sound plays for `player` alone where
  *  it names one, alike everywhere without `point`, and the map's recording `recording`, by its place
  *  among the map's recordings, in place of the game's sound `sound`. A briefing page opens for `player`
- *  alone where it names one. */
+ *  alone where it names one. A send with `peaceful` walks its fighters too, so nobody attacks on the
+ *  way. */
 interface AddedResultParams {
   readonly PlayCutscene: { readonly player?: number };
+  readonly SendHuman: { readonly peaceful?: boolean };
   readonly InfoCountGoodsInArea: InfoCounted;
   readonly InfoCountHousesInArea: InfoCounted;
   readonly InfoCountHumenInArea: InfoCounted;

@@ -1,11 +1,11 @@
 import type { AiOrderOrigin } from '../../components/ai/order.js';
 import {
   Building,
-  dropVehicleOrderQueue,
   Health,
   Palisade,
   Position,
   Settler,
+  supersedeVehicleOrders,
   Vehicle,
   vehicleCommander,
 } from '../../components/index.js';
@@ -61,7 +61,7 @@ export function attackWithVehicle(
   const e = command.vehicle;
   const state = world.tryGet(e, Vehicle);
   if (state === undefined || state.carrier !== null || vehicleWeapon(ctx, state) === null) return;
-  dropVehicleOrderQueue(world, e);
+  supersedeVehicleOrders(world, e);
   if (vehicleCommander(state) === null) {
     refuseMove(world, ctx, e, 'noCommander');
     return;

@@ -45,7 +45,7 @@ export const planVocabulary = {
     attackSeat:
       '{condition}: attack player {target} with {min} to {max} soldiers, weight {weight}, gather at point {rally}, stance: {orders}',
     patrol:
-      '{condition}: patrol through points {points} with {min} to {max} soldiers, weight {weight}, stance: {orders}[, waiting {pauseSeconds} at each]',
+      '{condition}: patrol along route {route} with {min} to {max} soldiers, weight {weight}, stance: {orders}[, waiting {pauseSeconds} at each point]',
     build: '{condition}: build {count} × {houseType} in area {area}',
     landing:
       '{condition}: land with {min} to {max} soldiers, weight {weight}: gather at point {rally}[, aboard {vehicleType}], go ashore at point {landAt}, attack area {area}, stance: {orders}',
@@ -230,8 +230,6 @@ export const planWords = {
     nameLong: 'A name holds at most {count} characters.',
     combinedFull: 'The condition joins {count} conditions already, as many as the game reads.',
     combinedLast: 'A condition joins at least one condition.',
-    pointsFull: 'The patrol walks through {count} points already, as many as a plan holds.',
-    pointsLast: 'A patrol walks through at least {count} points.',
     partsLast: 'A task switches at least one part of the computer.',
     past: 'More than usual (from {min} to {max}). “Done” once more writes {value}.',
   },
@@ -276,7 +274,7 @@ export const planWords = {
     on: 'on or off',
     rule: 'rule',
     target: 'player',
-    points: 'point',
+    route: 'route',
     pauseSeconds: 'wait at each point',
     landAt: 'landing point',
     vehicleType: 'ship',
@@ -292,7 +290,6 @@ export const planWords = {
     never: 'never holds: the task does not run',
     combinedRemove: 'Take off the list',
     combinedAdd: 'Join one more condition',
-    pointAdd: 'Add one more point to the round',
     groupNone: 'No group',
     addSignal: 'New signal',
     nameAdd: 'Give this task a name',

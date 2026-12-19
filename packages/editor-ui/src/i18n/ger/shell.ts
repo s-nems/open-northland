@@ -163,6 +163,10 @@ export const shell = {
     title: 'Computerpläne auf der Karte',
     none: 'Kein Spieler hat einen Computerplan.',
   },
+  moves: {
+    name: 'Bewegungen aus dem Skript',
+    tip: 'Zeigt auf der Karte, wohin die Regeln Gruppen schicken: ein durchgezogener Pfeil ist ein Marsch, ein gestrichelter ein Sprung. Die Bewegungen der offenen Regel sind immer zu sehen, hervorgehoben. Klicke auf einen Pfeil, um seine Regel zu öffnen. Wo ein Marsch beginnt, ist aus dem Skript gelesen und kann in einer Partie anders sein',
+  },
   layersMore: '+{count}',
   layerTip: '{name}\n{tip}',
   layerKeyTip: '{name} ({key})\n{tip}',

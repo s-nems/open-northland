@@ -162,6 +162,10 @@ export const shell = {
     title: 'Piani del computer sulla mappa',
     none: 'Nessun giocatore ha un piano del computer.',
   },
+  moves: {
+    name: 'Movimenti dello script',
+    tip: 'Mostra sulla mappa dove le regole mandano i gruppi: una freccia continua è una marcia, una tratteggiata un salto. I movimenti della regola aperta si vedono sempre, evidenziati. Fai clic su una freccia per aprirne la regola. Il punto da cui parte una marcia è letto dallo script e in partita può essere diverso',
+  },
   layersMore: '+{count}',
   layerTip: '{name}\n{tip}',
   layerKeyTip: '{name} ({key})\n{tip}',

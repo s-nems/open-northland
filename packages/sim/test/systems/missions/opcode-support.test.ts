@@ -284,6 +284,22 @@ const RESULT_SAMPLES: { [K in SupportedResult]: Extract<MissionResultOp, { opcod
   UnfixCameraPosition: { opcode: 'UnfixCameraPosition', player: 0 },
   SendAnimals: { opcode: 'SendAnimals', objectId: 7, point: POINT, range: 3 },
   SetMapAreaMarkerFire: { opcode: 'SetMapAreaMarkerFire', point: POINT, range: 3, flag: true, index: 1 },
+  SendHumanAlongRoute: {
+    opcode: 'SendHumanAlongRoute',
+    humanId: 7,
+    points: [POINT, { hx: POINT.hx + 8, hy: POINT.hy }],
+    reverse: false,
+    atEnd: 'stay',
+    peaceful: false,
+  },
+  SendVehicleAlongRoute: {
+    opcode: 'SendVehicleAlongRoute',
+    vehicleId: 7,
+    points: [POINT, { hx: POINT.hx + 8, hy: POINT.hy }],
+    reverse: false,
+    atEnd: 'stay',
+    peaceful: false,
+  },
   DamageHumansInArea: { opcode: 'DamageHumansInArea', player: 0, point: POINT, range: 2, amount: 10 },
   HealHumansInAreaBy: {
     opcode: 'HealHumansInAreaBy',

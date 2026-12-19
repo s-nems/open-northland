@@ -221,7 +221,10 @@ describe('„Gotowe reguły”', () => {
     );
     expect(missing()).toBe('Brakuje: wojsko, gdzie się pojawia, dokąd idzie.');
     pickChoice('recipe.waves.troop.add', 'Łucznik', panel());
-    const picks = [...panel().querySelectorAll<HTMLButtonElement>('.editor-recipe__pick')];
+    // The route's pick waits hidden for „idzie trasą”.
+    const picks = [...panel().querySelectorAll<HTMLButtonElement>('.editor-recipe__pick')].filter(
+      (pick) => pick.closest('[hidden]') === null,
+    );
     for (const [at, pick] of picks.entries()) {
       click(pick);
       map.click(30 + at, 40);
@@ -243,6 +246,23 @@ describe('„Gotowe reguły”', () => {
       'Cel fal',
     ]);
     expect(rulesOf(model).at(-1)).toMatchObject({ label: 'Fala', repeat: true });
+  });
+
+  it('keep nothing of a route drawing the author left, and say nothing of it', async () => {
+    const { map, toasts } = await openRulesStage(rulesScript(), CHOICES);
+    click(card('waves'));
+    pickChoice('recipe.waves.marches', 'idzie trasą', panel());
+    const field = () => panel().querySelector('[data-key="recipe.waves.route"]');
+    const pick = field()
+      ?.closest('.editor-recipe__place')
+      ?.querySelector<HTMLButtonElement>('.editor-recipe__pick');
+    if (pick === null || pick === undefined) throw new Error('no route pick');
+    const before = field()?.textContent;
+    click(pick);
+    map.stroke({ col: 30, row: 40 });
+    map.stroke({ col: 34, row: 40 });
+    map.cancel();
+    expect([map.armed(), toasts, field()?.textContent]).toEqual([null, [], before]);
   });
 
   it('write an objective with its text, what it asks and its reward', async () => {

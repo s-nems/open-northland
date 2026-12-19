@@ -3,8 +3,10 @@ import {
   BUILD_DEFAULT_COUNT,
   type ComputerSeat,
   type ConditionRef,
+  type NodePlace,
   type Place,
 } from '@open-northland/map-format';
+import { placeSize } from '../../rules/script/places.js';
 
 /** When a task runs: always (a standing order), while a condition holds, or never (`inactive`, or under
  *  `'never'`). A conditional task whose condition is unfilled names none. */
@@ -78,7 +80,7 @@ export type PlanDrawing =
       readonly count: number;
     }
   | {
-      /** A patrol's round: its filled points in walking order. */
+      /** A patrol's round: the nodes of its route in walking order. */
       readonly kind: 'patrol';
       readonly task: number;
       readonly hold: TaskHold;
@@ -94,21 +96,21 @@ export function holdOf(task: AiTask): TaskHold {
   return condition === 'always' ? { kind: 'standing' } : { kind: 'conditional', condition };
 }
 
-function spotOf(place: Place): PlanSpot {
-  return { place: place.id, hx: place.hx, hy: place.hy, range: place.kind === 'point' ? 0 : place.range };
+function spotOf(place: NodePlace): PlanSpot {
+  return { place: place.id, hx: place.hx, hy: place.hy, range: placeSize(place) };
 }
 
 /**
  * What `plan` does on the map with the script's `places`: its idle soldiers' post, then each task that
  * stands on a place. A task whose place is unfilled or deleted, an attack without its target, and the
  * tasks that stand on no place (`setStance`, `disband`, `setParts`, `switchOnRule`) draw nothing; a
- * band that strikes a seat draws its rally point alone, a patrol the points of its round it names.
+ * band that strikes a seat draws its rally point alone, a patrol the nodes of its route.
  */
 export function planDrawings(plan: ComputerSeat, places: readonly Place[]): readonly PlanDrawing[] {
   const byId = new Map(places.map((place) => [place.id, place]));
   const spot = (id: Place['id'] | null | undefined): PlanSpot | null => {
     const place = id === null || id === undefined ? undefined : byId.get(id);
-    return place === undefined ? null : spotOf(place);
+    return place === undefined || place.kind === 'route' ? null : spotOf(place);
   };
   const drawings: PlanDrawing[] = [];
   const post = spot(plan.idleArea);
@@ -173,7 +175,11 @@ export function planDrawings(plan: ComputerSeat, places: readonly Place[]): read
         break;
       }
       case 'patrol': {
-        const points = row.points.flatMap((point) => spot(point) ?? []);
+        const route = row.route === null ? undefined : byId.get(row.route);
+        const points =
+          route?.kind === 'route'
+            ? route.nodes.map(({ hx, hy }): PlanSpot => ({ place: route.id, hx, hy, range: 0 }))
+            : [];
         if (points.length > 0)
           drawings.push({ kind: 'patrol', task, hold: holdOf(row), points, soldiers: row.soldiers });
         break;

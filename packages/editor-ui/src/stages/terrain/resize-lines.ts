@@ -1,7 +1,7 @@
 import type { CellSize, ResizeAnchor, ResizeFrame } from '@open-northland/editor/model';
 import { OBJECT_SECTIONS, type ObjectSection } from '@open-northland/editor/objects';
 import { type HeadquartersTest, headquartersOf } from '@open-northland/editor/players';
-import { scriptIndex } from '@open-northland/editor/rules';
+import { firstNode, scriptIndex } from '@open-northland/editor/rules';
 import type { ResizeLosses, ResizeStrays } from '@open-northland/editor/terrain';
 import { bcp47Tag, countText, formatMessage, formatNumber, type PluralForms } from '@open-northland/i18n';
 import type { Place, RuleId, ScriptDocument } from '@open-northland/map-format';
@@ -130,7 +130,7 @@ function placeLines(words: EditorMessages, script: ScriptDocument, places: Resiz
     formatMessage(lines.place[place.kind], {
       name:
         place.label === undefined
-          ? formatMessage(lines.unnamed, { x: place.hx, y: place.hy })
+          ? formatMessage(lines.unnamed, { x: firstNode(place).hx, y: firstNode(place).hy })
           : shownMapText(place.label),
     });
   const items = places.slice(0, LISTED_PLACES).flatMap(({ place, rules, planFields }) => {

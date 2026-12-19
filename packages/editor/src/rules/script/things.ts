@@ -10,6 +10,7 @@ import {
   numberedGroup,
   type Place,
   type PointId,
+  type RouteId,
   type ScriptDocument,
   type SignalId,
   type SquareId,
@@ -22,16 +23,22 @@ import { inserted, ruleEdit, storedLabel } from './rules.js';
 
 type Unnamed<Row> = Row extends unknown ? Omit<Row, 'id' | 'label'> : never;
 
-/** A place before it has an id and a name: its kind, its node and, for an area or a square, its size. */
+/** A place before it has an id and a name: its kind, its node and, for an area or a square, its size;
+ *  a route's nodes. */
 export type NewPlace = Unnamed<Place>;
 export type PlaceKind = Place['kind'];
 export type GroupKind = Group['kind'];
 
-const PLACE_PREFIX = { point: 'p', area: 'a', square: 'sq' } as const satisfies Record<PlaceKind, string>;
-const PLACE_STEP = { point: 'newPoint', area: 'newArea', square: 'newSquare' } as const satisfies Record<
+const PLACE_PREFIX = { point: 'p', area: 'a', square: 'sq', route: 'rt' } as const satisfies Record<
   PlaceKind,
-  RuleStep
+  string
 >;
+const PLACE_STEP = {
+  point: 'newPoint',
+  area: 'newArea',
+  square: 'newSquare',
+  route: 'newRoute',
+} as const satisfies Record<PlaceKind, RuleStep>;
 const FIRST_SLOT = 0;
 
 /** Why a new thing was not made, the script unchanged: every slot of a tribute or a signal is taken, its
@@ -138,7 +145,7 @@ export function addPlace(
   script: ScriptDocument,
   place: NewPlace,
   label: string | undefined,
-): NewThing<PointId | AreaId | SquareId> {
+): NewThing<PointId | AreaId | SquareId | RouteId> {
   const id = freePlaceId(script, place.kind);
   // The id takes the prefix of the place's own kind.
   const row = (free: string) => named({ id: free, ...place }, label) as Place;

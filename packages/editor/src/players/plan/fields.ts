@@ -16,7 +16,6 @@ import {
   FORCE_RATIO_MAX_PCT,
   FORMAT_AI_UNIT_LIMIT,
   PATROL_DEFAULT_PAUSE_SECONDS,
-  PATROL_POINTS_MIN,
   type SignalId,
   TOWER_ARCHERS_MAX,
 } from '@open-northland/map-format';
@@ -263,7 +262,7 @@ export function blankTask(kind: TaskKind, defaults: RowDefaults): PlanTask {
         weight: NEW_ROW.weight,
         condition: null,
         soldiers: soldiers.soldiers,
-        points: Array.from({ length: PATROL_POINTS_MIN }, () => null),
+        route: null,
         orders: 'attack',
       };
     case 'build':
@@ -295,7 +294,7 @@ export type PlanPick =
   | { readonly kind: 'condition' }
   | { readonly kind: 'of' }
   | { readonly kind: 'seat'; readonly others: boolean }
-  | { readonly kind: 'place'; readonly place: 'area' | 'point' }
+  | { readonly kind: 'place'; readonly place: 'area' | 'point' | 'route' }
   /** A building type, with `any` for a condition that counts any building. */
   | { readonly kind: 'houseType'; readonly any: boolean }
   | {
@@ -405,22 +404,12 @@ export function combinedIndex(field: string): number | null {
   return match?.[1] === undefined ? null : Number(match[1]);
 }
 
-/** The field of the `i`th point of a patrol's round. */
-export const patrolPointField = (at: number): string => `points.${at}`;
-/** The index a patrol's point field names, or null for another field. */
-export function patrolPointIndex(field: string): number | null {
-  const match = /^points\.(\d+)$/.exec(field);
-  return match?.[1] === undefined ? null : Number(match[1]);
-}
-
 /** What field `field` of `row` holds as its slot's popover reads it: one reference of a combined
- *  condition, one point of a patrol, a task's soldiers without a cap and a full tower crew as the number
- *  that says so, else the field. */
+ *  condition, a task's soldiers without a cap and a full tower crew as the number that says so, else
+ *  the field. */
 export function heldValue(row: PlanCondition | PlanTask, field: string): unknown {
   const joined = combinedIndex(field);
   if (joined !== null) return row.kind === 'combined' ? row.conditions[joined] : undefined;
-  const point = patrolPointIndex(field);
-  if (point !== null) return row.kind === 'patrol' ? row.points[point] : undefined;
   if (field === 'max' && 'soldiers' in row) return row.soldiers.max ?? NO_SOLDIER_CAP;
   if (field === ARCHERS_FIELD && row.kind === 'manTowers') return row.archers ?? FULL_CREW;
   return planValue(row, field);
@@ -435,6 +424,7 @@ const TIMES: ReadonlySet<string> = new Set([
 ]);
 const AREAS: ReadonlySet<string> = new Set(['area']);
 const POINTS: ReadonlySet<string> = new Set(['rally', 'point', 'landAt']);
+const ROUTES: ReadonlySet<string> = new Set(['route']);
 const SEATS: ReadonlySet<string> = new Set([
   'seat',
   'from',
@@ -462,19 +452,17 @@ const OPTIONAL_FIELDS: Readonly<Partial<Record<ConditionKind | TaskKind, string>
   manTowers: ARCHERS_FIELD,
 };
 
-/** A field a row holds, or may hold: an optional field, a task's bounds of soldiers, of which the cap
- *  is optional, and a patrol's points. */
+/** A field a row holds, or may hold: an optional field, and a task's bounds of soldiers, of which the
+ *  cap is optional. */
 const holdsField = (row: PlanCondition | PlanTask, field: string): boolean =>
-  field in row ||
-  OPTIONAL_FIELDS[row.kind] === field ||
-  isSoldierBound(row, field) ||
-  (row.kind === 'patrol' && patrolPointIndex(field) !== null);
+  field in row || OPTIONAL_FIELDS[row.kind] === field || isSoldierBound(row, field);
 
 export function planPick(row: PlanCondition | PlanTask, field: string): PlanPick | null {
   if (!holdsField(row, field) && combinedIndex(field) === null) return null;
   if (TIMES.has(field)) return { kind: 'time' };
   if (AREAS.has(field)) return { kind: 'place', place: 'area' };
-  if (POINTS.has(field) || patrolPointIndex(field) !== null) return { kind: 'place', place: 'point' };
+  if (POINTS.has(field)) return { kind: 'place', place: 'point' };
+  if (ROUTES.has(field)) return { kind: 'place', place: 'route' };
   if (SEATS.has(field)) return { kind: 'seat', others: OTHERS_SEAT.has(row.kind) && field === 'seat' };
   switch (field) {
     case 'condition':

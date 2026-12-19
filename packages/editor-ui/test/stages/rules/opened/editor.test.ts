@@ -345,9 +345,9 @@ describe('the opened rule', () => {
     click(ruleRow(5));
     // r5's last action sends everyone in no group to a point it lacks.
     const warnings = document.querySelector('.editor-rule__warnings')?.textContent;
-    expect(warnings).toContain(`${words.rules.opened.fill}skutek 3: punkt.`);
-    click(buttonNamed('punkt'));
-    expect(document.activeElement).toBe(control('actions:2:slot:point'));
+    expect(warnings).toContain(`${words.rules.opened.fill}skutek 3: dokąd.`);
+    click(buttonNamed('dokąd'));
+    expect(document.activeElement).toBe(control('actions:2:slot:destination'));
   });
 
   it('links the rules that switch it on or off, and opens one', async () => {

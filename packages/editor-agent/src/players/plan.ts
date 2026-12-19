@@ -45,7 +45,7 @@ export function planNames(plan: ComputerSeat, script: ScriptDocument): PlanNames
 }
 
 /** The fields whose slot names a thing of the scope, which a sentence follows with its id. */
-const ID_FIELDS: ReadonlySet<string> = new Set(['area', 'point', 'rally', 'into', 'signal']);
+const ID_FIELDS: ReadonlySet<string> = new Set(['area', 'point', 'rally', 'route', 'into', 'signal']);
 /** What a spawn task's `into` holds where its people join no group. */
 const NO_GROUP = 'none';
 

@@ -62,6 +62,7 @@ export const rules = {
     newPoint: '新建点',
     newArea: '新建区域',
     newSquare: '新建方形区域',
+    newRoute: '新建路线',
     newGroup: '新建群组',
     newTribute: '新建贡品',
     newSignal: '新建信号',
@@ -112,6 +113,12 @@ export const rules = {
     moveSquare: '移动方形区域',
     areaRange: '区域范围',
     squareHalf: '方形区域半边长',
+    routeNodeMoved: '移动路线上的点',
+    routeNodeAdded: '为路线添加点',
+    routeNodeRemoved: '删除路线上的点',
+    routeReversed: '反转路线',
+    routeRedrawn: '重新绘制路线',
+    marchChainMerged: '将行军合并为路线',
     emptyGroup: '清空群组',
     groupClothing: '群组服饰',
     openTribute: '开启贡品的规则',
@@ -263,6 +270,7 @@ export const rules = {
         point: '点',
         area: '区域',
         square: '方形区域',
+        route: '路线',
         group: '群组',
         tribute: '贡品',
         signal: '信号',
@@ -381,6 +389,22 @@ export const rules = {
     pauseTip: '这一行由编辑器写入：重复规则两次触发之间的间隔。',
     removeLine: '删除这一行',
     duplicateLine: '复制：在这一行正下方插入一份副本，数值相同',
+    marchChain: {
+      tool: '将行军合并为路线：后续规则会把这个群组从一个点派往下一个点',
+      title: '将行军合并为路线',
+      subtitle: '群组 {group}',
+      intro:
+        '后续规则会把这个群组从一个点派往下一个点。一条经过这些点的路线只用一行就能做到同样的事：群组的每个成员都记得自己要去的点，战斗后会回到路线上。',
+      step: '前往 {point}，规则 {rule}',
+      first: '这一行将变为“派群组沿路线行进”。',
+      goes: '这条规则只做这次行军，所以它会被删除。',
+      goesWaiting: '这条规则只做这次行军，所以它会连同它等待的条件一起被删除。',
+      waits:
+        '群组会一路不停地走完路线。两次行军之间的等待，例如等待某个时间或等待群组到达某个区域，会随包含它的规则一起删除。取消勾选某次行军，即可保留它的规则不变。',
+      confirm: '合并',
+      unconditioned: '这些规则原本等待一条已删除的规则，现在不再等待：{rules}。',
+      merged: plural('已合并为路线 {name}。{count} 条规则随其行军一起删除。'),
+    },
     duplicateTime: '重复规则只有一个时间，它决定规则的节奏，所以不能复制这一行。请直接修改它的时间。',
     duplicatedGroup: '副本得到了自己的群组 {group}，因此只有其中的人员会获得装备。',
     actions: '动作',
@@ -473,6 +497,7 @@ export const rules = {
       point: '点 {name}',
       area: '区域 {name}',
       square: '方形区域 {name}',
+      route: '路线 {name}',
       people: '群组 {name}',
       vehicles: '载具群组 {name}',
       buildings: '建筑群组 {name}',
@@ -534,6 +559,7 @@ export const rules = {
       overlay: '叠加层',
       sound: '声音',
       square: '方形区域',
+      atEnd: '到达终点后做什么',
       stance: '立场',
       step: '步长',
       text: '文本',
@@ -800,8 +826,54 @@ export const rules = {
       },
       transferEverything: '玩家 {to} 接管玩家 {from} 的一切',
       sendGroup: {
-        people: '派群组 {group}前往点 {point}（其战士会攻击沿途遇到的一切）',
-        vehicles: '派群组 {group}的载具前往点 {point}',
+        people: '派群组 {group}前往点 {destination}（其战士会攻击沿途遇到的一切）',
+        vehicles: '派群组 {group}的载具前往点 {destination}',
+        peopleNowhere: '派群组 {group}前往 {destination}（其战士会攻击沿途遇到的一切）',
+        vehiclesNowhere: '派群组 {group}的载具前往 {destination}',
+        peopleStay:
+          '派群组 {group}沿路线 {destination} 行进，到达终点后留在那里（其战士会攻击沿途遇到的一切）',
+        peopleLoop: '派群组 {group}沿路线 {destination} 循环行进（其战士会攻击沿途遇到的一切）',
+        peopleBackAndForth: '派群组 {group}沿路线 {destination} 往返行进（其战士会攻击沿途遇到的一切）',
+        peopleStayFromEnd:
+          '派群组 {group}从终点出发，沿路线 {destination} 反向行进，到达起点后留在那里（其战士会攻击沿途遇到的一切）',
+        peopleLoopFromEnd:
+          '派群组 {group}从终点出发，沿路线 {destination} 反向循环行进（其战士会攻击沿途遇到的一切）',
+        peopleBackAndForthFromEnd:
+          '派群组 {group}从终点出发，沿路线 {destination} 往返行进（其战士会攻击沿途遇到的一切）',
+        vehiclesStay:
+          '派群组 {group}的载具沿路线 {destination} 行进，到达终点后留在那里（攻城器械会攻击沿途遇到的一切）',
+        vehiclesLoop: '派群组 {group}的载具沿路线 {destination} 循环行进（攻城器械会攻击沿途遇到的一切）',
+        vehiclesBackAndForth:
+          '派群组 {group}的载具沿路线 {destination} 往返行进（攻城器械会攻击沿途遇到的一切）',
+        vehiclesStayFromEnd:
+          '派群组 {group}的载具从终点出发，沿路线 {destination} 反向行进，到达起点后留在那里（攻城器械会攻击沿途遇到的一切）',
+        vehiclesLoopFromEnd:
+          '派群组 {group}的载具从终点出发，沿路线 {destination} 反向循环行进（攻城器械会攻击沿途遇到的一切）',
+        vehiclesBackAndForthFromEnd:
+          '派群组 {group}的载具从终点出发，沿路线 {destination} 往返行进（攻城器械会攻击沿途遇到的一切）',
+        peoplePeaceful: '派群组 {group}前往点 {destination}（群组中无人会沿途攻击）',
+        peopleNowherePeaceful: '派群组 {group}前往 {destination}（群组中无人会沿途攻击）',
+        peopleStayPeaceful:
+          '派群组 {group}沿路线 {destination} 行进，到达终点后留在那里（群组中无人会沿途攻击）',
+        peopleLoopPeaceful: '派群组 {group}沿路线 {destination} 循环行进（群组中无人会沿途攻击）',
+        peopleBackAndForthPeaceful: '派群组 {group}沿路线 {destination} 往返行进（群组中无人会沿途攻击）',
+        peopleStayFromEndPeaceful:
+          '派群组 {group}从终点出发，沿路线 {destination} 反向行进，到达起点后留在那里（群组中无人会沿途攻击）',
+        peopleLoopFromEndPeaceful:
+          '派群组 {group}从终点出发，沿路线 {destination} 反向循环行进（群组中无人会沿途攻击）',
+        peopleBackAndForthFromEndPeaceful:
+          '派群组 {group}从终点出发，沿路线 {destination} 往返行进（群组中无人会沿途攻击）',
+        vehiclesStayPeaceful:
+          '派群组 {group}的载具沿路线 {destination} 行进，到达终点后留在那里（攻城器械不会沿途攻击）',
+        vehiclesLoopPeaceful: '派群组 {group}的载具沿路线 {destination} 循环行进（攻城器械不会沿途攻击）',
+        vehiclesBackAndForthPeaceful:
+          '派群组 {group}的载具沿路线 {destination} 往返行进（攻城器械不会沿途攻击）',
+        vehiclesStayFromEndPeaceful:
+          '派群组 {group}的载具从终点出发，沿路线 {destination} 反向行进，到达起点后留在那里（攻城器械不会沿途攻击）',
+        vehiclesLoopFromEndPeaceful:
+          '派群组 {group}的载具从终点出发，沿路线 {destination} 反向循环行进（攻城器械不会沿途攻击）',
+        vehiclesBackAndForthFromEndPeaceful:
+          '派群组 {group}的载具从终点出发，沿路线 {destination} 往返行进（攻城器械不会沿途攻击）',
       },
       dockVehicles: '群组 {vehicles}的船只在点 {point} 靠岸',
       playSound: {
@@ -1240,6 +1312,7 @@ export const rules = {
       point: '{x}, {y}',
       area: '{x}, {y}（范围 {range}）',
       square: '{x}, {y}（半边长 {range}）',
+      route: '从 {x}, {y} 到 {toX}, {toY}',
       hexes: plural('{count} 格'),
       minutes: '{minutes} 分钟',
       seconds: '{seconds} 秒',
@@ -1352,6 +1425,7 @@ export const rules = {
       point: '海滩',
       area: '山谷',
       square: '雪原',
+      route: '山口',
       people: '突袭队',
       vehicles: '袭击者的船队',
       buildings: '法兰克兵营',
@@ -1437,7 +1511,7 @@ export const rules = {
         showInfoSoldierCountInArea: '侦察 敌人 军队 计数器',
         showInfoPersonCountInArea: '侦察 敌人 人口 计数器',
         spawnPeople: '创建 生成 战士 军队 援军 士兵',
-        sendGroup: '行军 进攻 攻击 前往 派遣',
+        sendGroup: '行军 进攻 攻击 前往 派遣 路线 路径 路点 巡逻 循环 往返',
         teleportPeople: '传送 瞬移',
         teleportSeatFromArea: '传送 瞬移',
         revealArea: '揭开 迷雾 探明 视野',

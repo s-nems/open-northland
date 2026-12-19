@@ -1,8 +1,9 @@
+import type { MapNode } from '@open-northland/data';
 import type { Command } from '../core/commands/index.js';
 import { type DeepReadonly, defineComponent, type Entity, type World } from '../ecs/world.js';
 import type { HalfCellNode } from '../nav/halfcell.js';
 import type { AiOrderOrigin } from './ai/order.js';
-import { Position, WALK_DIRECTION, type WalkDirection } from './movement.js';
+import { Position, type RouteLegs, WALK_DIRECTION, type WalkDirection } from './movement.js';
 
 /** The tasks the original's vehicle window shows, in its numbering 0..6. */
 export const VEHICLE_TASKS = [
@@ -135,15 +136,36 @@ export const VehicleOrderQueue = defineComponent<{ orders: QueuedVehicleOrder[];
   'movement',
 );
 
+/** A vehicle's march along a route a map script sent it on ({@link RouteLegs}), each leg its goto to the
+ *  next point. Any other order to the vehicle ends it ({@link supersedeVehicleOrders}). */
+export const VehicleRouteMarch = defineComponent<RouteLegs>('VehicleRouteMarch', 'movement', {
+  simOnly: true,
+});
+
+/** The route a vehicle drove to its end on a march that stays there: a line that sends it along again
+ *  leaves it there. Any other order to the vehicle drops it. */
+export const VehicleRouteDriven = defineComponent<{ points: MapNode[] }>('VehicleRouteDriven', 'movement', {
+  simOnly: true,
+});
+
 /** Where `ship` lies moored, or null. */
 export function mooringOf(world: World, ship: Entity): DeepReadonly<HalfCellNode> | null {
   const state = world.tryGet(ship, Vehicle);
   return state?.moored === true ? state.mooring : null;
 }
 
-/** Drop the drives `e` queued behind its current order: every vehicle order that takes it at once does. */
+/** Drop the drives `e` queued behind its current order. */
 export function dropVehicleOrderQueue(world: World, e: Entity): void {
   world.remove(e, VehicleOrderQueue);
+}
+
+/** Drop every standing order that would drive `e` on later: its queued drives and its route march, with
+ *  the end of a route it drove. Every vehicle order that takes it at once does; a march's own leg order
+ *  puts the march back. */
+export function supersedeVehicleOrders(world: World, e: Entity): void {
+  dropVehicleOrderQueue(world, e);
+  world.remove(e, VehicleRouteMarch);
+  world.remove(e, VehicleRouteDriven);
 }
 
 /** A script's detach taken while the rider's ship lay at sea, carried out the moment the ship moors;

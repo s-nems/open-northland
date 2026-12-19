@@ -621,6 +621,7 @@ export const terrain = {
         point: 'point {name}',
         area: 'area {name}',
         square: 'square {name}',
+        route: 'route {name}',
       },
       unnamed: 'without a name at {x}, {y}',
       placeUnused: '{place}: no rule uses it',

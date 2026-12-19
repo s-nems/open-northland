@@ -1,4 +1,4 @@
-import type { AnimalFlag } from '@open-northland/data';
+import type { AnimalFlag, MapNode, RouteEnd } from '@open-northland/data';
 import type { Fixed } from '../core/fixed.js';
 import { defineComponent, type Entity, type World } from '../ecs/world.js';
 import { positionXOfNode, positionYOfNode } from '../nav/halfcell.js';
@@ -275,3 +275,21 @@ export const Obstructed = defineComponent<{
   x: Fixed;
   y: Fixed;
 }>('Obstructed', 'movement', { simOnly: true });
+
+/**
+ * Where a unit stands on a route a map script sent it along: it heads for `points[next]`, then the one
+ * `step` further, and at the last does `atEnd`; a `peaceful` march attacks nothing on the way. `from` is
+ * the node the leg under way was ordered from, null before the first; `blocked` says that leg found no
+ * way; `skipped` counts the points in a row it could not reach. Named addition: the original has no
+ * route.
+ */
+export interface RouteLegs {
+  points: MapNode[];
+  next: number;
+  step: 1 | -1;
+  atEnd: RouteEnd;
+  peaceful: boolean;
+  from: NodeId | null;
+  blocked: boolean;
+  skipped: number;
+}

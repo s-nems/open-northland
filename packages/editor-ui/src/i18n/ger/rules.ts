@@ -65,6 +65,7 @@ export const rules = {
     newPoint: 'neuer Punkt',
     newArea: 'neues Gebiet',
     newSquare: 'neues Quadrat',
+    newRoute: 'neue Route',
     newGroup: 'neue Gruppe',
     newTribute: 'neuer Tribut',
     newSignal: 'neues Signal',
@@ -115,6 +116,12 @@ export const rules = {
     moveSquare: 'Quadrat verschieben',
     areaRange: 'Reichweite des Gebiets',
     squareHalf: 'halbe Seite des Quadrats',
+    routeNodeMoved: 'Punkt einer Route verschieben',
+    routeNodeAdded: 'neuer Punkt einer Route',
+    routeNodeRemoved: 'Punkt einer Route entfernen',
+    routeReversed: 'Route umkehren',
+    routeRedrawn: 'Route neu zeichnen',
+    marchChainMerged: 'Märsche zu einer Route zusammenfassen',
     emptyGroup: 'Gruppe leeren',
     groupClothing: 'Kleidung einer Gruppe',
     openTribute: 'Eröffnungsregel eines Tributs',
@@ -284,6 +291,7 @@ export const rules = {
         point: 'Punkt',
         area: 'Gebiet',
         square: 'Quadrat',
+        route: 'Route',
         group: 'Gruppe',
         tribute: 'Tribut',
         signal: 'Signal',
@@ -433,6 +441,27 @@ export const rules = {
       'Diese Zeile hat der Editor geschrieben: der Abstand zwischen zwei Auslösungen der wiederholten Regel.',
     removeLine: 'Diese Zeile entfernen',
     duplicateLine: 'Duplizieren: eine Kopie dieser Zeile direkt darunter, mit denselben Werten',
+    marchChain: {
+      tool: 'Märsche zu einer Route zusammenfassen: Spätere Regeln schicken diese Gruppe von Punkt zu Punkt weiter',
+      title: 'Märsche zu einer Route zusammenfassen',
+      subtitle: 'Gruppe {group}',
+      intro:
+        'Spätere Regeln schicken diese Gruppe von Punkt zu Punkt weiter. Eine Route durch diese Punkte tut dasselbe mit einer Zeile: Jedes Mitglied der Gruppe merkt sich den Punkt, zu dem es unterwegs ist, und kehrt nach einem Kampf auf den Weg zurück.',
+      step: 'zu {point}, Regel {rule}',
+      first: 'Diese Zeile wird zu „schicke die Gruppe entlang der Route“.',
+      goes: 'Die Regel tut nichts außer diesem Marsch, also fällt sie weg.',
+      goesWaiting:
+        'Die Regel tut nichts außer diesem Marsch, also fällt sie weg, samt dem, worauf sie wartet.',
+      waits:
+        'Die Gruppe folgt der Route ohne Halt. Ein Warten zwischen zwei Märschen, etwa auf eine Zeit oder darauf, dass die Gruppe ein Gebiet erreicht, fällt mit der Regel weg, die es enthielt. Nimm den Haken bei einem Marsch weg, um seine Regel zu lassen, wie sie ist.',
+      confirm: 'Zusammenfassen',
+      unconditioned:
+        'Diese Regeln haben auf eine entfernte Regel gewartet und warten nun nicht mehr darauf: {rules}.',
+      merged: plural(
+        'Zur Route {name} zusammengefasst. {count} Regel ist mit ihrem Marsch weggefallen.',
+        'Zur Route {name} zusammengefasst. {count} Regeln sind mit ihren Märschen weggefallen.',
+      ),
+    },
     duplicateTime:
       'Eine wiederholte Regel hat nur eine Zeit, die ihren Takt vorgibt, deshalb lässt sich diese Zeile nicht duplizieren. Ändere stattdessen ihre Zeit.',
     duplicatedGroup:
@@ -533,6 +562,7 @@ export const rules = {
       point: 'Punkt {name}',
       area: 'Gebiet {name}',
       square: 'Quadrat {name}',
+      route: 'Route {name}',
       people: 'Gruppe {name}',
       vehicles: 'Fahrzeuggruppe {name}',
       buildings: 'Gebäudegruppe {name}',
@@ -600,6 +630,7 @@ export const rules = {
       overlay: 'Overlay',
       sound: 'Geräusch',
       square: 'Quadrat',
+      atEnd: 'was sie am Ende tun',
       stance: 'Verhältnis',
       step: 'Schritt',
       text: 'Text',
@@ -960,8 +991,63 @@ export const rules = {
       transferEverything: 'Spieler {to} übernimmt alles von Spieler {from}',
       sendGroup: {
         people:
-          'schicke Gruppe {group} zum Punkt {point} (ihre Kämpfer greifen unterwegs alles an, worauf sie treffen)',
-        vehicles: 'schicke die Fahrzeuge aus Gruppe {group} zum Punkt {point}',
+          'schicke Gruppe {group} zum Punkt {destination} (ihre Kämpfer greifen unterwegs alles an, worauf sie treffen)',
+        vehicles: 'schicke die Fahrzeuge aus Gruppe {group} zum Punkt {destination}',
+        peopleNowhere:
+          'schicke Gruppe {group} zu {destination} (ihre Kämpfer greifen unterwegs alles an, worauf sie treffen)',
+        vehiclesNowhere: 'schicke die Fahrzeuge aus Gruppe {group} zu {destination}',
+        peopleStay:
+          'schicke Gruppe {group} entlang der Route {destination}; sie bleibt am Ende (ihre Kämpfer greifen unterwegs alles an, worauf sie treffen)',
+        peopleLoop:
+          'schicke Gruppe {group} entlang der Route {destination}, immer im Kreis (ihre Kämpfer greifen unterwegs alles an, worauf sie treffen)',
+        peopleBackAndForth:
+          'schicke Gruppe {group} entlang der Route {destination}, hin und her (ihre Kämpfer greifen unterwegs alles an, worauf sie treffen)',
+        peopleStayFromEnd:
+          'schicke Gruppe {group} entlang der Route {destination} vom Ende aus; sie bleibt am Anfang (ihre Kämpfer greifen unterwegs alles an, worauf sie treffen)',
+        peopleLoopFromEnd:
+          'schicke Gruppe {group} entlang der Route {destination} vom Ende aus, immer im Kreis (ihre Kämpfer greifen unterwegs alles an, worauf sie treffen)',
+        peopleBackAndForthFromEnd:
+          'schicke Gruppe {group} entlang der Route {destination} vom Ende aus, hin und her (ihre Kämpfer greifen unterwegs alles an, worauf sie treffen)',
+        vehiclesStay:
+          'schicke die Fahrzeuge aus Gruppe {group} entlang der Route {destination}; sie bleiben am Ende (Belagerungsgeräte greifen unterwegs alles an, worauf sie treffen)',
+        vehiclesLoop:
+          'schicke die Fahrzeuge aus Gruppe {group} entlang der Route {destination}, immer im Kreis (Belagerungsgeräte greifen unterwegs alles an, worauf sie treffen)',
+        vehiclesBackAndForth:
+          'schicke die Fahrzeuge aus Gruppe {group} entlang der Route {destination}, hin und her (Belagerungsgeräte greifen unterwegs alles an, worauf sie treffen)',
+        vehiclesStayFromEnd:
+          'schicke die Fahrzeuge aus Gruppe {group} entlang der Route {destination} vom Ende aus; sie bleiben am Anfang (Belagerungsgeräte greifen unterwegs alles an, worauf sie treffen)',
+        vehiclesLoopFromEnd:
+          'schicke die Fahrzeuge aus Gruppe {group} entlang der Route {destination} vom Ende aus, immer im Kreis (Belagerungsgeräte greifen unterwegs alles an, worauf sie treffen)',
+        vehiclesBackAndForthFromEnd:
+          'schicke die Fahrzeuge aus Gruppe {group} entlang der Route {destination} vom Ende aus, hin und her (Belagerungsgeräte greifen unterwegs alles an, worauf sie treffen)',
+        peoplePeaceful:
+          'schicke Gruppe {group} zum Punkt {destination} (niemand aus der Gruppe greift unterwegs an)',
+        peopleNowherePeaceful:
+          'schicke Gruppe {group} zu {destination} (niemand aus der Gruppe greift unterwegs an)',
+        peopleStayPeaceful:
+          'schicke Gruppe {group} entlang der Route {destination}; sie bleibt am Ende (niemand aus der Gruppe greift unterwegs an)',
+        peopleLoopPeaceful:
+          'schicke Gruppe {group} entlang der Route {destination}, immer im Kreis (niemand aus der Gruppe greift unterwegs an)',
+        peopleBackAndForthPeaceful:
+          'schicke Gruppe {group} entlang der Route {destination}, hin und her (niemand aus der Gruppe greift unterwegs an)',
+        peopleStayFromEndPeaceful:
+          'schicke Gruppe {group} entlang der Route {destination} vom Ende aus; sie bleibt am Anfang (niemand aus der Gruppe greift unterwegs an)',
+        peopleLoopFromEndPeaceful:
+          'schicke Gruppe {group} entlang der Route {destination} vom Ende aus, immer im Kreis (niemand aus der Gruppe greift unterwegs an)',
+        peopleBackAndForthFromEndPeaceful:
+          'schicke Gruppe {group} entlang der Route {destination} vom Ende aus, hin und her (niemand aus der Gruppe greift unterwegs an)',
+        vehiclesStayPeaceful:
+          'schicke die Fahrzeuge aus Gruppe {group} entlang der Route {destination}; sie bleiben am Ende (Belagerungsgeräte greifen unterwegs nicht an)',
+        vehiclesLoopPeaceful:
+          'schicke die Fahrzeuge aus Gruppe {group} entlang der Route {destination}, immer im Kreis (Belagerungsgeräte greifen unterwegs nicht an)',
+        vehiclesBackAndForthPeaceful:
+          'schicke die Fahrzeuge aus Gruppe {group} entlang der Route {destination}, hin und her (Belagerungsgeräte greifen unterwegs nicht an)',
+        vehiclesStayFromEndPeaceful:
+          'schicke die Fahrzeuge aus Gruppe {group} entlang der Route {destination} vom Ende aus; sie bleiben am Anfang (Belagerungsgeräte greifen unterwegs nicht an)',
+        vehiclesLoopFromEndPeaceful:
+          'schicke die Fahrzeuge aus Gruppe {group} entlang der Route {destination} vom Ende aus, immer im Kreis (Belagerungsgeräte greifen unterwegs nicht an)',
+        vehiclesBackAndForthFromEndPeaceful:
+          'schicke die Fahrzeuge aus Gruppe {group} entlang der Route {destination} vom Ende aus, hin und her (Belagerungsgeräte greifen unterwegs nicht an)',
       },
       dockVehicles: 'die Schiffe aus Gruppe {vehicles} legen am Ufer beim Punkt {point} an',
       playSound: {
@@ -1478,6 +1564,7 @@ export const rules = {
       point: '{x}, {y}',
       area: '{x}, {y} (Reichweite {range})',
       square: '{x}, {y} (halbe Seitenlänge {range})',
+      route: 'von {x}, {y} bis {toX}, {toY}',
       hexes: plural('{count} Hexfeld', '{count} Hexfelder'),
       minutes: '{minutes} Min.',
       seconds: '{seconds} s',
@@ -1590,6 +1677,7 @@ export const rules = {
       point: 'Strand',
       area: 'Tal',
       square: 'Schneefeld',
+      route: 'Bergpass',
       people: 'Welle',
       vehicles: 'Schiffe der Angreifer',
       buildings: 'Fränkische Kaserne',
@@ -1676,7 +1764,8 @@ export const rules = {
         showInfoSoldierCountInArea: 'Aufklärung Spähen Feind Feinde Armee Zähler',
         showInfoPersonCountInArea: 'Aufklärung Spähen Feind Feinde Menschen Zähler',
         spawnPeople: 'erschaffen Krieger Armee Truppen Verstärkung Soldaten',
-        sendGroup: 'Marsch angreifen Angriff gehen schicken',
+        sendGroup:
+          'Marsch angreifen Angriff gehen schicken Route Weg Wegpunkte Patrouille Schleife Runde Kreis',
         teleportPeople: 'teleportieren Teleport',
         teleportSeatFromArea: 'teleportieren Teleport',
         revealArea: 'enthüllen aufdecken erkunden Karte Nebel',

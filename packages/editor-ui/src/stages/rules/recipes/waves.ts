@@ -25,7 +25,7 @@ import {
   numberField,
   type RecipeContext,
 } from './fields/form.js';
-import { liveChoice, placeField, placeMark } from './fields/place.js';
+import { liveChoice, placeField, placeMark, routeMark } from './fields/place.js';
 import { armedComputerSeat, seated, seatField } from './fields/seats.js';
 import type { RecipeView } from './view.js';
 
@@ -43,7 +43,11 @@ const LEAST_SECONDS = 1;
 const ENDLESS = 'endless';
 const COUNTED = 'counted';
 const MARCH = 'march';
+const ROUTE = 'route';
 const STAY = 'stay';
+/** What a wave does once it appeared. */
+type March = typeof MARCH | typeof ROUTE | typeof STAY;
+const MARCHES: readonly March[] = [MARCH, ROUTE, STAY];
 const PACES = ['time', 'died'] as const;
 
 interface Draft {
@@ -53,8 +57,9 @@ interface Draft {
   /** The goods each of a troop's men is given as he comes, by the troop's trade. */
   arming: Map<string, readonly string[]>;
   spawn: PlaceChoice<'point'> | null;
-  marches: boolean;
+  marches: March;
   target: PlaceChoice<'point'> | null;
+  route: PlaceChoice<'route'> | null;
   pace: WavePace;
   endless: boolean;
   waves: number;
@@ -75,8 +80,9 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
       troops: [],
       arming: new Map(),
       spawn: null,
-      marches: true,
+      marches: MARCH,
       target: null,
+      route: null,
       pace: 'time',
       endless: true,
       waves: DEFAULT_WAVES,
@@ -176,11 +182,12 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
     said.marches,
     () => [
       { id: MARCH, label: said.march },
+      { id: ROUTE, label: said.marchRoute },
       { id: STAY, label: said.stay },
     ],
-    () => (draft.marches ? MARCH : STAY),
+    () => draft.marches,
     (id) => {
-      draft.marches = id === MARCH;
+      draft.marches = MARCHES.find((each) => each === id) ?? draft.marches;
     },
   );
   const pace = choiceField(
@@ -202,6 +209,17 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
     read: () => draft.target,
     write: (choice) => {
       draft.target = choice;
+    },
+  });
+  const route = placeField(ctx, {
+    key: 'recipe.waves.route',
+    label: said.route,
+    kind: 'route',
+    recipe: own.names.waves,
+    proposed: said.routeProposed,
+    read: () => draft.route,
+    write: (choice) => {
+      draft.route = choice;
     },
   });
   const count = choiceField(
@@ -263,6 +281,7 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
     spawn.element,
     marches.element,
     target.element,
+    route.element,
     count.element,
     waves.element,
     first.element,
@@ -289,8 +308,10 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
         troops,
       ])
         control.show();
-      setHidden(target.element, !draft.marches);
-      if (draft.marches) target.show();
+      setHidden(target.element, draft.marches !== MARCH);
+      if (draft.marches === MARCH) target.show();
+      setHidden(route.element, draft.marches !== ROUTE);
+      if (draft.marches === ROUTE) route.show();
       setHidden(interval.element, draft.pace === 'died');
       showArming();
       setHidden(armingNote, draft.troops.length === 0);
@@ -304,15 +325,23 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
       if (attacker() === null || tribe() === null) parts.push(said.parts.attacker);
       if (draft.troops.length === 0 || crowded()) parts.push(said.parts.troops);
       if (liveChoice(ctx, draft.spawn) === null) parts.push(said.parts.spawn);
-      if (draft.marches && liveChoice(ctx, draft.target) === null) parts.push(said.parts.target);
+      if (draft.marches === MARCH && liveChoice(ctx, draft.target) === null) parts.push(said.parts.target);
+      if (draft.marches === ROUTE && liveChoice(ctx, draft.route) === null) parts.push(said.parts.route);
       return parts;
     },
     write() {
       const seat = attacker();
       const kind = tribe();
       const from = liveChoice(ctx, draft.spawn);
-      const to = draft.marches ? liveChoice(ctx, draft.target) : null;
-      if (seat === null || kind === null || from === null || (draft.marches && to === null))
+      const to = draft.marches === MARCH ? liveChoice(ctx, draft.target) : null;
+      const along = draft.marches === ROUTE ? liveChoice(ctx, draft.route) : null;
+      if (
+        seat === null ||
+        kind === null ||
+        from === null ||
+        (draft.marches === MARCH && to === null) ||
+        (draft.marches === ROUTE && along === null)
+      )
         throw new Error('rules: the attack waves recipe misses a field');
       return attackWaves(
         ctx.model,
@@ -326,6 +355,7 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
           }),
           spawn: from,
           target: to,
+          ...(along === null ? {} : { route: along }),
           group: { label: said.group, members: [] },
           // Endless waves that come first at their interval need no lead.
           first: draft.endless && draft.first === draft.interval ? draft.interval : draft.first,
@@ -349,7 +379,8 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
     places: () =>
       [
         placeMark(ctx, draft.spawn, said.spawnProposed),
-        draft.marches ? placeMark(ctx, draft.target, said.targetProposed) : null,
+        draft.marches === MARCH ? placeMark(ctx, draft.target, said.targetProposed) : null,
+        draft.marches === ROUTE ? routeMark(ctx, draft.route, said.routeProposed) : null,
       ].flatMap((mark) => (mark === null ? [] : [mark])),
     reset() {
       draft = blank();

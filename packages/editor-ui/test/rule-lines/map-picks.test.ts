@@ -52,6 +52,7 @@ describe('the map of the opened rule', () => {
     click(ruleRow(2));
     expect(map.marks()).toEqual({
       places: [{ kind: 'area', hx: 20, hy: 22, size: 5, label: 'Wioska', lit: false }],
+      routes: [],
       members: [{ hx: 2, hy: 2, round: true, colour: 0, label: 'Bjarni', lit: false }],
     });
   });

@@ -127,7 +127,7 @@ describe('apply_edits', () => {
       ops: [
         line({ conditions: [{ kind: 'groupInArea', group: 'gp200', area: 'a9' }] }),
         { op: 'patch', type: 'rule', id: 'r2', value: { require: 'most' } },
-        line({ actions: [{ kind: 'sendGroup', group: 'gp200', point: 'p1', speed: 3 }] }),
+        line({ actions: [{ kind: 'sendGroup', group: 'gp200', destination: 'p1', speed: 3 }] }),
       ],
     });
 
@@ -137,7 +137,7 @@ describe('apply_edits', () => {
       Nothing was applied. 3 problems in 3 ops.
       ops[0].value.conditions[0].area  unknownId  got "a9". Nearest places: a2, a1 "Wioska".
       ops[1].value.require  invalidValue  got "most". require takes how many conditions must hold: "all", "any", "half", "none".
-      ops[2].value.actions[0].speed  unknownKey  got key "speed". sendGroup takes: group, point."
+      ops[2].value.actions[0].speed  unknownKey  got key "speed". sendGroup takes: group, destination, fromEnd?, atEnd?, peaceful?."
     `);
     expect(map.model.main.script).toBe(before.script);
     expect(map.model.editor).toBe(before.editor);

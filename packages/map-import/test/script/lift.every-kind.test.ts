@@ -128,8 +128,10 @@ describe('every kind of the original, lifted and lowered', () => {
       const tint = TINTS.has(opcode) ? { amount: DUSK } : {};
       // A sound or page line names no seat, which our seat field lowers as every seat.
       const heard = opcode === 'PlaySound' || opcode === 'PlayCutscene' ? { player: NAMED_SEAT_PLAYER } : {};
+      // The original's send is never peaceful.
+      const sent = opcode === 'SendHuman' ? { peaceful: false } : {};
       expect(throughTheFormat(line)?.results, line).toEqual([
-        { ...decoded, ...unread, opcode, ...house, ...pinned, ...tint, ...heard },
+        { ...decoded, ...unread, opcode, ...house, ...pinned, ...tint, ...heard, ...sent },
       ]);
     }
   });

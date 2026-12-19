@@ -30,6 +30,7 @@ export const FOUND_KINDS = [
   'point',
   'area',
   'square',
+  'route',
   'group',
   'unit',
   'signal',
@@ -54,7 +55,7 @@ export interface Found {
   readonly kind: FoundKind;
   readonly seats: readonly (Seat | 'wild')[] | null;
   readonly node: Node | null;
-  /** A group's members' nodes, which `within` reads a group by. */
+  /** A group's members' nodes or a route's nodes, which `within` reads them by. */
   readonly memberNodes?: readonly Node[];
   /** What `label_like` searches, lower case: labels, names and the words of texts naming the thing. */
   readonly words: string;
@@ -122,6 +123,8 @@ function alsoIn(printed: readonly Language[], all: readonly Language[]): string 
 }
 
 const nodeText = ({ hx, hy }: Node): string => `${hx},${hy}`;
+/** `20,30 -> 24,30 -> 28,34`: the nodes a route leads through, in order. */
+export const routeNodesText = (nodes: readonly Node[]): string => nodes.map(nodeText).join(' -> ');
 const labelText = (label: string | undefined): string =>
   label === undefined ? '' : ` ${JSON.stringify(label)}`;
 
@@ -192,23 +195,29 @@ export function unitWhat(unit: Unit): string {
   }
 }
 
+/** `at 20,30 range 4, following gp2`, `through 20,30 -> 24,30 (2 nodes)`: where a place stands. */
+function placeWhere({ reading, scope }: ThingContext, place: Place): string {
+  if (place.kind === 'route') return `through ${routeNodesText(place.nodes)} (${place.nodes.length} nodes)`;
+  const whole = coversWholeMap(place, scope) ? ` (${WHOLE_MAP})` : '';
+  const range = place.kind === 'point' ? '' : ` range ${place.range}${whole}`;
+  const follows =
+    place.kind === 'square' || place.follows === undefined
+      ? ''
+      : `, following ${reading.qualified(place.follows)}`;
+  return `at ${nodeText(place)}${range}${follows}${perSeatText(place)}`;
+}
+
 export function places(context: ThingContext, list: readonly Place[]): Found[] {
   const { reading } = context;
   return list.map((place) => {
     const users = scriptUsers(reading.index, place.id);
-    const whole = coversWholeMap(place, context.scope) ? ` (${WHOLE_MAP})` : '';
-    const range = place.kind === 'point' ? '' : ` range ${place.range}${whole}`;
-    const follows =
-      place.kind === 'square' || place.follows === undefined
-        ? ''
-        : `, following ${reading.qualified(place.follows)}`;
     const row = () =>
-      `${reading.qualified(place.id)} ${place.kind}${labelText(place.label)} at ${nodeText(place)}${range}${follows}${perSeatText(place)}. ${usedByText(users, reading.qualified)}`;
+      `${reading.qualified(place.id)} ${place.kind}${labelText(place.label)} ${placeWhere(context, place)}. ${usedByText(users, reading.qualified)}`;
     return {
       id: place.id,
       kind: place.kind,
       seats: null,
-      node: place,
+      ...(place.kind === 'route' ? { node: null, memberNodes: place.nodes } : { node: place }),
       words: (place.label ?? '').toLowerCase(),
       users,
       members: 0,

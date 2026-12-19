@@ -47,6 +47,7 @@ import {
   exploreOrderSystem,
   orderQueueSystem,
   playerOrderSystem,
+  routeMarchSystem,
   signpostOrderSystem,
 } from './orders/index.js';
 import { gateControlSystem } from './palisades/gate-control.js';
@@ -66,6 +67,7 @@ import {
   vehicleBoardingSystem,
   vehicleMovementSystem,
   vehicleOrderQueueSystem,
+  vehicleRouteMarchSystem,
 } from './vehicles/index.js';
 import { shipboardNeedsSystem } from './vehicles/shipboard-needs.js';
 import { visionSystem } from './vision/index.js';
@@ -116,6 +118,8 @@ export const SYSTEM_ORDER: readonly ScheduledSystem[] = [
   { name: 'signpostOrder', system: signpostOrderSystem },
   // Beside the erect order and for the same reason: an arrived explore leg starts its next one at once.
   { name: 'exploreOrder', system: exploreOrderSystem },
+  // Beside the explore order and for the same reason: a march's next leg starts as the last one ends.
+  { name: 'routeMarch', system: routeMarchSystem },
   // Same slot as the erect order: an arrived chest order bends over the lid before the planner re-tasks.
   { name: 'chestOrder', system: chestOrderSystem },
   // After the order systems above retire an arrival or turn it into its errand, and before the planner
@@ -153,6 +157,9 @@ export const SYSTEM_ORDER: readonly ScheduledSystem[] = [
   // After the settlers' step, so a shoved settler's goal routes on the next pathfinding pass with the
   // vehicle's footprint already standing where it landed.
   { name: 'vehicleMovement', system: vehicleMovementSystem },
+  // Beside the queued drives and for the same reason: a march's next leg starts the tick the last one
+  // ends, before a stance scan could see the vehicle standing between them.
+  { name: 'vehicleRouteMarch', system: vehicleRouteMarchSystem },
   // After the drives advance and before combat, so a queued drive starts the tick the one ahead arrives and
   // no stance scan sees the vehicle standing idle between two legs.
   { name: 'vehicleOrderQueue', system: vehicleOrderQueueSystem },

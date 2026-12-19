@@ -268,8 +268,10 @@ export const recipes = {
     spawn: 'Where they appear',
     marches: 'What they do',
     march: 'march to a point',
+    marchRoute: 'march along a route',
     stay: 'stay where they appear',
     target: 'Where they go',
+    route: 'Which route they walk',
     count: 'Waves',
     endless: 'endless',
     numbered: 'a set number',
@@ -281,6 +283,7 @@ export const recipes = {
     next: 'The next every',
     spawnProposed: 'Wave entry',
     targetProposed: 'Target of the waves',
+    routeProposed: 'Route of the waves',
     group: 'Wave',
     wave: 'Wave',
     firstWave: 'First wave',
@@ -294,7 +297,13 @@ export const recipes = {
     armingNote:
       'Each man of this troop gets these items as soon as he comes, and the armed troop then marches in a group of its own. A weapon changes a soldier’s class, as in the game.',
     armedGroup: 'Wave: {job}',
-    parts: { attacker: 'who attacks', troops: 'troops', spawn: 'where they appear', target: 'where they go' },
+    parts: {
+      attacker: 'who attacks',
+      troops: 'troops',
+      spawn: 'where they appear',
+      target: 'where they go',
+      route: 'which route they walk',
+    },
   },
   reward: {
     title: 'Reward',

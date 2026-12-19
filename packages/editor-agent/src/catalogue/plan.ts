@@ -38,8 +38,6 @@ import {
   FORCE_RATIO_MAX_PCT,
   GROUP_ID_PREFIXES,
   type MapContentNames,
-  PATROL_POINTS_MAX,
-  PATROL_POINTS_MIN,
   TOWER_ARCHERS_MAX,
 } from '@open-northland/map-format';
 import type { z } from 'zod';
@@ -148,10 +146,7 @@ const PLAN_FIELDS: { readonly [field: string]: PlanField } = {
   on: { type: 'true|false' },
   rule: { type: 'rule', key: valueKey('rule') },
   target: SEAT,
-  points: {
-    type: `[point, ...] ${PATROL_POINTS_MIN}..${PATROL_POINTS_MAX} in walking order`,
-    key: valueKey('point'),
-  },
+  route: { type: 'route', key: valueKey('route') },
   pauseSeconds: SECONDS,
   landAt: { type: 'point', key: valueKey('point') },
   vehicleType: { type: 'vehicleType', key: valueKey('vehicleType') },
@@ -233,11 +228,11 @@ function addValue(row: PlanCondition | PlanTask): Readonly<Record<string, unknow
   if ('rally' in row && row.rally === null) out.rally = 'p1';
   if ('point' in row && row.point === null) out.point = 'p1';
   if ('landAt' in row && row.landAt === null) out.landAt = 'p1';
+  if ('route' in row && row.route === null) out.route = 'rt1';
   if ('condition' in row && row.condition === null) out.condition = ALWAYS_REF;
   if (row.kind === 'delayedChange' && row.of === null) out.of = EXAMPLE_NAME;
   if (row.kind === 'combined') out.conditions = row.conditions.map((ref) => ref ?? ALWAYS_REF);
   if (row.kind === 'switchOnRule' && row.rule === null) out.rule = EXAMPLE_RULE;
-  if (row.kind === 'patrol') out.points = EXAMPLE_ROUND;
   return out;
 }
 
@@ -252,8 +247,6 @@ const BLANK_ID: ConditionId = 'c1';
 const EXAMPLE_SIGNAL = 'sg2';
 const EXAMPLE_COUNTER = 'ct1';
 const EXAMPLE_RULE = 'r1';
-/** A round through the one point an example names, there and back. */
-const EXAMPLE_ROUND = ['p1', 'p1'];
 
 const PLAN_NAMES: PlanNames = {
   condition: () => undefined,
@@ -279,7 +272,7 @@ const TASK_RUNS: Readonly<Record<TaskKind, string>> = {
   landing:
     "Holds its soldiers while its condition holds: the band gathers at rally and boards one of the seat's ships moored empty on rally's land (of vehicleType; without it any ship that carries people), as many men as it seats, sails to the shore of its water nearest landAt, sets every man ashore and attacks area. Without such a ship it waits at rally. Once aboard the voyage goes on to its shore even if the condition stops holding; the ship stays there, so each landing takes another ship.",
   patrol:
-    'Holds its soldiers while its condition holds: the band walks to each of points in turn and from the last back to the first, fighting what it meets as orders tell it, and stands pauseSeconds at each point once it is there. The round goes on where it stopped when the condition holds again.',
+    "Holds its soldiers while its condition holds: the band walks route's nodes in order and from the last on to the first, round again, fighting what it meets as orders tell it, and stands pauseSeconds at each node once it is there. The round goes on where it stopped when the condition holds again.",
   manTowers:
     "While its condition holds, every finished tower of the seat keeps archers men (absent: every post) in peace too and once a raid is over, dealt over its posts one at a time in turn, none past a post's own count: 5 on a tower of two posts of 4 is 3 and 2. Of several holding, the largest wins. A post whose class the seat has no free archer of stays short.",
 };

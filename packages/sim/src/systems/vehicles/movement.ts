@@ -2,11 +2,11 @@ import { hexDistanceBetween, type VehicleType } from '@open-northland/data';
 import type { AiOrderOrigin } from '../../components/ai/order.js';
 import {
   Chat,
-  dropVehicleOrderQueue,
   NODE_PROGRESS_FULL,
   Owner,
   Position,
   Rider,
+  supersedeVehicleOrders,
   unseatPassenger,
   Vehicle,
   VehicleDrive,
@@ -992,7 +992,7 @@ function abandonDock(world: World, vehicle: Entity): void {
  * of any target). A siege vehicle's attack-move ordered while it shoots at a unit, house or vehicle
  * waits behind that fight (`VehicleMarch.behindFight`). Approximation: the original ignores an
  * off-continent target silently and raises `vehicleNoPath` only from its pathfinder. Returns whether a
- * drive, a held goal or a waiting march now stands.
+ * drive, a held goal or a waiting march now stands. A `silent` order is refused without its note.
  */
 export function moveVehicle(
   world: World,
@@ -1000,7 +1000,11 @@ export function moveVehicle(
   command: Extract<Command, { kind: 'moveVehicle' }>,
   orders?: VehicleOrderRoutes,
   origin?: AiOrderOrigin,
+  silent = false,
 ): boolean {
+  const refuse = (reason: Parameters<typeof refuseMove>[3]): void => {
+    if (!silent) refuseMove(world, ctx, command.vehicle, reason);
+  };
   const terrain = ctx.terrain;
   if (terrain === undefined) return false; // mapless sim: nothing to drive over
   const e = command.vehicle;
@@ -1009,14 +1013,14 @@ export function moveVehicle(
   if (state.carrier !== null && !leaveCarrier(world, ctx, { kind: 'leaveCarrier', vehicle: e })) return false;
   const anchor = vehicleAnchor(world, e);
   if (anchor === null) return false;
-  dropVehicleOrderQueue(world, e);
+  supersedeVehicleOrders(world, e);
   const type = contentIndex(ctx.content).vehicles.get(state.vehicleType);
   if (type !== undefined && awaitsDraughtAnimal(type, state)) {
-    refuseMove(world, ctx, e, 'noAnimal'); // before the commander gate: nobody can attach to such a cart
+    refuse('noAnimal'); // before the commander gate: nobody can attach to such a cart
     return false;
   }
   if (vehicleCommander(state) === null && pinnedTraderAshore(world, ctx, e) === null) {
-    refuseMove(world, ctx, e, 'noCommander');
+    refuse('noCommander');
     return false;
   }
   const marches = command.attackMove === true && type !== undefined && isSiegeVehicle(type);
@@ -1026,15 +1030,15 @@ export function moveVehicle(
   else dropAttack(world, e);
   const goal = snapVehicleTarget(world, ctx, terrain, e, { hx: command.x, hy: command.y });
   if (goal === null) {
-    refuseMove(world, ctx, e, 'noPath');
+    refuse('noPath');
     return false;
   }
   if (behindFight) {
     if (vehicleRouteTo(world, ctx, terrain, e, goal, orders) === null) {
-      refuseMove(world, ctx, e, 'noPath');
+      refuse('noPath');
       return false;
     }
-  } else if (!sendVehicleTo(world, ctx, terrain, e, goal, orders)) return false;
+  } else if (!sendVehicleTo(world, ctx, terrain, e, goal, orders, silent)) return false;
   if (marches) world.mut(e, Vehicle).march = { goal: nodeOf(terrain, goal), restUntil: 0, behindFight };
   recordAiOrder(world, e, origin);
   return true;
@@ -1060,12 +1064,13 @@ export function sendVehicleTo(
   vehicle: Entity,
   goal: NodeId,
   orders?: VehicleOrderRoutes,
+  silent = false,
 ): boolean {
   const trader = pinnedTraderAshore(world, ctx, vehicle);
   if (trader !== null || !crewInside(world.get(vehicle, Vehicle))) {
     const route = vehicleRouteTo(world, ctx, terrain, vehicle, goal, orders);
     if (route === null) {
-      refuseMove(world, ctx, vehicle, 'noPath');
+      if (!silent) refuseMove(world, ctx, vehicle, 'noPath');
       return false;
     }
     const live = world.mut(vehicle, Vehicle);
@@ -1082,7 +1087,7 @@ export function sendVehicleTo(
     return true;
   }
   if (!startVehicleDrive(world, ctx, terrain, vehicle, goal, orders)) {
-    refuseMove(world, ctx, vehicle, 'noPath');
+    if (!silent) refuseMove(world, ctx, vehicle, 'noPath');
     return false;
   }
   const live = world.mut(vehicle, Vehicle);
@@ -1154,7 +1159,7 @@ export function stopVehicle(world: World, command: Extract<Command, { kind: 'sto
   const state = world.tryGet(e, Vehicle);
   if (state === undefined) return;
   recordAiOrder(world, e);
-  dropVehicleOrderQueue(world, e);
+  supersedeVehicleOrders(world, e);
   const held = state.heldGoal !== null || state.task === 'waitsForHuman';
   dropAttack(world, e);
   const drive = world.tryGet(e, VehicleDrive);

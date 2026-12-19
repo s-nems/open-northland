@@ -1,10 +1,11 @@
-import type { Membership, PersonStage } from '@open-northland/data';
+import type { MapNode, Membership, PersonStage } from '@open-northland/data';
 import type { AtomicEffect } from '../core/atomic-effect.js';
 import type { Command } from '../core/commands/index.js';
 import { type Fixed, fx } from '../core/fixed.js';
 import { type DeepReadonly, defineComponent, type Entity, type World } from '../ecs/world.js';
 import type { NodeId } from '../nav/terrain/index.js';
 import type { AiOrderOrigin } from './ai/order.js';
+import type { RouteLegs } from './movement.js';
 import { actionPacePct, atomicActivity, FULL_PACE_PCT, pacedTicks } from './pace.js';
 
 declare const played: unique symbol;
@@ -438,6 +439,21 @@ export interface AttackMoveMarch {
   resume: boolean;
   blockedUntil: number;
 }
+
+/**
+ * A settler's march along a route a map script sent him on ({@link RouteLegs}). `stand` is his own place
+ * of the band at the last point of a march that stays there. Any other order that takes him ends it.
+ */
+export interface RouteMarchState extends RouteLegs {
+  stand?: MapNode | undefined;
+}
+export const RouteMarch = defineComponent<RouteMarchState>('RouteMarch', 'settlers', { simOnly: true });
+
+/** The route a settler walked to its end and still holds the end of: a line that sends him along it
+ *  again leaves him there. Any other order that takes him drops it. */
+export const RouteWalked = defineComponent<{ points: MapNode[]; stand: MapNode }>('RouteWalked', 'settlers', {
+  simOnly: true,
+});
 
 /** The order kinds a Shift-click may line up behind a settler's current order; each carries `queued`. */
 export const QUEUEABLE_ORDER_KINDS = [

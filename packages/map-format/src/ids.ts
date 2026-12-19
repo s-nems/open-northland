@@ -46,6 +46,8 @@ export const AreaId = numberedId('a');
 export type AreaId = z.infer<typeof AreaId>;
 export const SquareId = numberedId('sq');
 export type SquareId = z.infer<typeof SquareId>;
+export const RouteId = numberedId('rt');
+export type RouteId = z.infer<typeof RouteId>;
 /** `n` of a group id, never 0, which stands for no group, nor the number a count goal's `keep` lowers
  *  to. */
 const GROUP_NUMBER = `(?!${KEEP_GROUP_NUMBER}$)[1-9][0-9]{0,${ID_DIGITS - 1}}`;

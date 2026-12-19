@@ -65,6 +65,7 @@ export const rules = {
     newPoint: 'new point',
     newArea: 'new area',
     newSquare: 'new square',
+    newRoute: 'new route',
     newGroup: 'new group',
     newTribute: 'new tribute',
     newSignal: 'new signal',
@@ -115,6 +116,12 @@ export const rules = {
     moveSquare: 'moving a square',
     areaRange: 'range of an area',
     squareHalf: 'half side of a square',
+    routeNodeMoved: 'moving a point of a route',
+    routeNodeAdded: 'new point of a route',
+    routeNodeRemoved: 'removing a point of a route',
+    routeReversed: 'reversing a route',
+    routeRedrawn: 'drawing a route anew',
+    marchChainMerged: 'merging marches into a route',
     emptyGroup: 'emptying a group',
     groupClothing: 'clothing of a group',
     openTribute: 'opening rule of a tribute',
@@ -285,6 +292,7 @@ export const rules = {
         point: 'point',
         area: 'area',
         square: 'square',
+        route: 'route',
         group: 'group',
         tribute: 'tribute',
         signal: 'signal',
@@ -433,6 +441,25 @@ export const rules = {
     pauseTip: 'The editor wrote this line: the pause between two firings of the repeating rule.',
     removeLine: 'Remove this line',
     duplicateLine: 'Duplicate: a copy of this line right below it, with the same values',
+    marchChain: {
+      tool: 'Merge marches into a route: this group is sent on from point to point by later rules',
+      title: 'Merge marches into a route',
+      subtitle: 'Group {group}',
+      intro:
+        'Later rules send this group on from point to point. One route through those points does the same with one line: every member of the group remembers the point it heads for, and comes back to the way after a fight.',
+      step: 'to {point}, rule {rule}',
+      first: 'This line becomes “send the group along the route”.',
+      goes: 'The march is all this rule does, so the rule goes.',
+      goesWaiting: 'The march is all this rule does, so the rule goes, with what it waits for.',
+      waits:
+        'The group follows the route without a stop. A wait between two marches, such as a time or the group reaching an area, goes with the rule that held it. Untick a march to leave its rule as it is.',
+      confirm: 'Merge',
+      unconditioned: 'These rules waited for a rule that went and wait for it no more: {rules}.',
+      merged: plural(
+        'Merged into route {name}. {count} rule went with its march.',
+        'Merged into route {name}. {count} rules went with their marches.',
+      ),
+    },
     duplicateTime:
       'A repeating rule has one time that sets its pace, so this line has no copy. Change its time instead.',
     duplicatedGroup: 'The copy got a group of its own, {group}, so only its people get the equipment.',
@@ -532,6 +559,7 @@ export const rules = {
       point: 'point {name}',
       area: 'area {name}',
       square: 'square {name}',
+      route: 'route {name}',
       people: 'group {name}',
       vehicles: 'vehicle group {name}',
       buildings: 'building group {name}',
@@ -598,6 +626,7 @@ export const rules = {
       overlay: 'overlay',
       sound: 'sound',
       square: 'square',
+      atEnd: 'what they do at the end',
       stance: 'attitude',
       step: 'step',
       text: 'text',
@@ -945,8 +974,60 @@ export const rules = {
       },
       transferEverything: 'player {to} takes over everything of player {from}',
       sendGroup: {
-        people: 'send group {group} to point {point} (its fighters attack what they meet on the way)',
-        vehicles: 'send the vehicles of group {group} to point {point}',
+        people: 'send group {group} to point {destination} (its fighters attack what they meet on the way)',
+        vehicles: 'send the vehicles of group {group} to point {destination}',
+        peopleNowhere: 'send group {group} to {destination} (its fighters attack what they meet on the way)',
+        vehiclesNowhere: 'send the vehicles of group {group} to {destination}',
+        peopleStay:
+          'send group {group} along route {destination}; it stays at the end (its fighters attack what they meet on the way)',
+        peopleLoop:
+          'send group {group} along route {destination}, round and round (its fighters attack what they meet on the way)',
+        peopleBackAndForth:
+          'send group {group} along route {destination}, there and back again (its fighters attack what they meet on the way)',
+        peopleStayFromEnd:
+          'send group {group} along route {destination} from its end; it stays at the start (its fighters attack what they meet on the way)',
+        peopleLoopFromEnd:
+          'send group {group} along route {destination} from its end, round and round (its fighters attack what they meet on the way)',
+        peopleBackAndForthFromEnd:
+          'send group {group} along route {destination} from its end, there and back again (its fighters attack what they meet on the way)',
+        vehiclesStay:
+          'send the vehicles of group {group} along route {destination}; they stay at the end (siege engines attack what they meet on the way)',
+        vehiclesLoop:
+          'send the vehicles of group {group} along route {destination}, round and round (siege engines attack what they meet on the way)',
+        vehiclesBackAndForth:
+          'send the vehicles of group {group} along route {destination}, there and back again (siege engines attack what they meet on the way)',
+        vehiclesStayFromEnd:
+          'send the vehicles of group {group} along route {destination} from its end; they stay at the start (siege engines attack what they meet on the way)',
+        vehiclesLoopFromEnd:
+          'send the vehicles of group {group} along route {destination} from its end, round and round (siege engines attack what they meet on the way)',
+        vehiclesBackAndForthFromEnd:
+          'send the vehicles of group {group} along route {destination} from its end, there and back again (siege engines attack what they meet on the way)',
+        peoplePeaceful: 'send group {group} to point {destination} (nobody in it attacks on the way)',
+        peopleNowherePeaceful: 'send group {group} to {destination} (nobody in it attacks on the way)',
+        peopleStayPeaceful:
+          'send group {group} along route {destination}; it stays at the end (nobody in it attacks on the way)',
+        peopleLoopPeaceful:
+          'send group {group} along route {destination}, round and round (nobody in it attacks on the way)',
+        peopleBackAndForthPeaceful:
+          'send group {group} along route {destination}, there and back again (nobody in it attacks on the way)',
+        peopleStayFromEndPeaceful:
+          'send group {group} along route {destination} from its end; it stays at the start (nobody in it attacks on the way)',
+        peopleLoopFromEndPeaceful:
+          'send group {group} along route {destination} from its end, round and round (nobody in it attacks on the way)',
+        peopleBackAndForthFromEndPeaceful:
+          'send group {group} along route {destination} from its end, there and back again (nobody in it attacks on the way)',
+        vehiclesStayPeaceful:
+          'send the vehicles of group {group} along route {destination}; they stay at the end (siege engines do not attack on the way)',
+        vehiclesLoopPeaceful:
+          'send the vehicles of group {group} along route {destination}, round and round (siege engines do not attack on the way)',
+        vehiclesBackAndForthPeaceful:
+          'send the vehicles of group {group} along route {destination}, there and back again (siege engines do not attack on the way)',
+        vehiclesStayFromEndPeaceful:
+          'send the vehicles of group {group} along route {destination} from its end; they stay at the start (siege engines do not attack on the way)',
+        vehiclesLoopFromEndPeaceful:
+          'send the vehicles of group {group} along route {destination} from its end, round and round (siege engines do not attack on the way)',
+        vehiclesBackAndForthFromEndPeaceful:
+          'send the vehicles of group {group} along route {destination} from its end, there and back again (siege engines do not attack on the way)',
       },
       dockVehicles: 'the ships of group {vehicles} moor at the shore at point {point}',
       playSound: {
@@ -1467,6 +1548,7 @@ export const rules = {
       point: '{x}, {y}',
       area: '{x}, {y} (range {range})',
       square: '{x}, {y} (half side {range})',
+      route: 'from {x}, {y} to {toX}, {toY}',
       hexes: plural('{count} hex', '{count} hexes'),
       minutes: '{minutes} min',
       seconds: '{seconds} s',
@@ -1579,6 +1661,7 @@ export const rules = {
       point: 'Beach',
       area: 'Valley',
       square: 'Snowfield',
+      route: 'Mountain pass',
       people: 'Wave',
       vehicles: "Raiders' ships",
       buildings: 'Frankish barracks',
@@ -1664,7 +1747,7 @@ export const rules = {
         showInfoSoldierCountInArea: 'scout scouting enemy enemies army counter',
         showInfoPersonCountInArea: 'scout scouting enemy enemies people counter',
         spawnPeople: 'warriors army reinforcements soldiers spawn',
-        sendGroup: 'march attack go send',
+        sendGroup: 'march attack go send route path waypoints patrol loop round',
         teleportPeople: 'teleport',
         teleportSeatFromArea: 'teleport',
         revealArea: 'uncover reveal map fog',

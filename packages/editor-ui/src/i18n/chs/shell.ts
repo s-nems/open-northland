@@ -156,6 +156,10 @@ export const shell = {
     title: '地图上的电脑计划',
     none: '没有玩家有电脑计划。',
   },
+  moves: {
+    name: '脚本中的移动',
+    tip: '在地图上显示规则把群组派往何处：实线箭头是行军，虚线箭头是瞬移。当前打开的规则的移动始终显示，并会高亮。点击箭头可打开它的规则。行军的起点读自脚本，实际对局中可能不同',
+  },
   layersMore: '+{count}',
   layerTip: '{name}\n{tip}',
   layerKeyTip: '{name}（{key}）\n{tip}',

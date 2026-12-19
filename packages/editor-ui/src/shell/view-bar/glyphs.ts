@@ -43,6 +43,11 @@ export const LAYER_GLYPH: Readonly<Record<ViewLayerId, string>> = {
   ),
 };
 
+/** „Ruchy ze skryptu”: an arrow through two points. */
+export const MOVES_GLYPH = lineGlyph(
+  '<circle cx="4.5" cy="18.5" r="2"/><circle cx="11" cy="9" r="2"/><path d="M5.6 16.8 9.9 10.7M12.9 9.6 20.5 12M17 9.2l3.5 2.8-2.2 3.9"/>',
+);
+
 /** „Plany komputera”: an arrow into a dashed hex, a task's target. */
 export const PLANS_GLYPH = lineGlyph(
   '<path stroke-dasharray="2.4 1.8" d="M15 3.5 20.5 6.75v6.5L15 16.5 9.5 13.25v-6.5Z"/><path d="M2.5 21.5 10 14M6 14h4v4"/>',

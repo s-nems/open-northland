@@ -80,7 +80,7 @@ const KIND_NOTES: { readonly [K in ConditionKind | ActionKind]?: string } = {
   timePassed:
     'Counts from when its rule was switched on, so it is game time only in a rule active from the start. N seconds after the map starts: a rule with "active": true and timePassed N that nothing switches on again.',
   sendGroup:
-    'Soldiers of a people group march as on an attack order and fight the enemies they meet; see concepts "fighting".',
+    'destination names a point, where the group goes, or a route, whose nodes each member marches through in order on his own. People: soldiers march as on an attack order and fight the enemies they meet unless the line is peaceful (see concepts "fighting"), civilians walk; along a route a man a fight or a need takes off it walks back onto it. Vehicles along a route: each drives the legs on its own, a siege vehicle each leg as an attack-move, fighting what it meets unless the line is peaceful; ships take a route whose nodes lie on water. A route node no way leads to is passed by. A member already on this march keeps his place on it when the line runs again, and on a march that stays one who reached the end stays there, so a repeating rule or a new wave in the same group moves only the members it adds; any other order that takes a member (another send, a teleport, a player\'s order) ends his march. To march through several waypoints, draw a route (apply_edits type route) and send the group along it with one line, not a chain of rules with a point each.',
   groupGone: 'Holds while nothing of the group is left, also before anything joined it.',
   seatDefeated: SEAT_OUT,
   never: 'Holds on no check: a rule that requires all of its conditions, this one among them, never fires.',
@@ -93,6 +93,8 @@ const SCREEN = 'the seat whose screen shows the line ("every" for all).';
 /** Whose units a counting info line counts. */
 const COUNTED_UNITS =
   'whose units the line counts: absent "own", the seat that sees it; a seat; or "enemies", the sum over every seat at enemy stance with the one that sees it. It counts units that seat cannot see.';
+/** Where a field of a march along a route counts: a line sending to a point does not read it. */
+const ROUTE_ONLY = 'read only where destination names a route, left out with a point:';
 
 /** What a field means in a kind where its name alone does not say it. */
 const FIELD_NOTES: { readonly [K in ConditionKind | ActionKind]?: Readonly<Record<string, string>> } = {
@@ -101,6 +103,12 @@ const FIELD_NOTES: { readonly [K in ConditionKind | ActionKind]?: Readonly<Recor
   spawnBuilding: { seat: OWNER },
   spawnAnimal: { seat: 'the owner of the animal; "wild" for a wild one.' },
   transferGroup: { to: RECEIVER },
+  sendGroup: {
+    fromEnd: `${ROUTE_ONLY} true marches the route from its last node to its first.`,
+    atEnd: `${ROUTE_ONLY} what each member does at the node his march ends on.`,
+    peaceful:
+      'true: nobody in the group attacks on the way, soldiers only walk and siege vehicles only drive; absent, they attack what they meet. Vehicles sent to a point attack nothing on the way anyway, so there it changes nothing.',
+  },
   setSignal: { seat: "the seat whose plan's signalRaised conditions read it." },
   showPage: { seat: 'the seat shown the page, alone ("every" for all).' },
   clearInfoLine: { seat: SCREEN },
@@ -224,6 +232,9 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
     area: 'a1',
     areaOrWholeMap: 'a1',
     square: 'sq1',
+    route: 'rt1',
+    pointOrRoute: 'p1',
+    routeEnd: LINE_CHOICES.routeEnd[0],
     movedPlace: 'p1',
     range: EXAMPLE_RANGE,
     seconds: EXAMPLE_SECONDS,

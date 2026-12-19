@@ -101,6 +101,13 @@ export interface LineDeps {
     refused(line: LineView): string | null;
     run(line: LineView): void;
   };
+  /** A tool some lines of the list have beside their copy, as the one that merges a chain of marches. */
+  readonly lineTool?: {
+    readonly glyph: string;
+    readonly label: string;
+    shows(line: LineView): boolean;
+    run(line: LineView): void;
+  };
   /** The button beside a filled slot that names a place, or a group with members on the map, which
    *  moves the view there; a list without it shows none. */
   readonly showOnMap?: {
@@ -237,7 +244,14 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps, holder: Opti
   if (view.toggles.length > 0 || view.marks.length > 0) body.append(drawMeta(view, control, actions));
 
   const tools = element('span', 'editor-rule__tools');
-  const { duplicate } = deps;
+  const { duplicate, lineTool } = deps;
+  if (lineTool?.shows(view) === true) {
+    const tool = control('editor-rule__tool', 'tool', lineTool.glyph);
+    tool.setAttribute('aria-label', lineTool.label);
+    setTip(tool, lineTool.label);
+    tool.addEventListener('click', () => lineTool.run(view));
+    tools.append(tool);
+  }
   if (duplicate !== undefined) {
     const refused = duplicate.refused(view);
     const copy = control('editor-rule__tool', 'duplicate', SHELL_GLYPH.duplicate);
@@ -506,7 +520,9 @@ function lineSignature(view: LineView, place: LinePlace, deps: LineDeps): string
   const shows = slotFields(view.sentence).map((field) => (deps.showOnMap?.at(view, field) ?? null) !== null);
   const copy = deps.duplicate?.refused(view) ?? null;
   const fixed = deps.handle.fixed?.(view) ?? false;
+  const tool = deps.lineTool?.shows(view) ?? false;
   return JSON.stringify([
+    tool,
     list,
     index,
     place,

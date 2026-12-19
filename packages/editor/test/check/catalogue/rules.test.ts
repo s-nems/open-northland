@@ -1,4 +1,4 @@
-import { type ListingType, MAP_FORMAT_VERSION, ScriptDocument } from '@open-northland/map-format';
+import { type ListingType, MAP_FORMAT_VERSION, type Place, ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { mapChecks } from '../../../src/check/catalogue/index.js';
 import { createProblemChecker } from '../../../src/check/checker.js';
@@ -6,7 +6,7 @@ import { setEnding } from '../../../src/rules/script/ending.js';
 import { SUB_MAP } from '../../fixtures/map.js';
 import { playersScript, seatRow } from '../../fixtures/players.js';
 import { endingNames, openWithScript, rulesScript } from '../../fixtures/rules.js';
-import { checked, mapOf, UNKNOWN_LINKS } from '../../support/check-findings.js';
+import { checked, findingsOf, mapOf, UNKNOWN_LINKS } from '../../support/check-findings.js';
 
 /** A rule on at the start, or off there with `active: false`, which the format leaves out. */
 const rule = (id: string, { active = true, ...fields }: Record<string, unknown>) => ({
@@ -395,6 +395,17 @@ describe('the rule traps', () => {
         to: { kind: 'group', group: 'gp400' },
       },
     ]);
+    // A route is found at its first node.
+    const route = {
+      id: 'rt1',
+      kind: 'route',
+      nodes: [
+        { hx: 40, hy: 52 },
+        { hx: 60, hy: 52 },
+      ],
+    } satisfies Place;
+    const routed = findingsOf(mapOf({ ...script, places: [...script.places, route] }));
+    expect(routed.find((finding) => finding.check === 'rules.unusedPlace')?.node).toEqual({ hx: 40, hy: 52 });
   });
 });
 

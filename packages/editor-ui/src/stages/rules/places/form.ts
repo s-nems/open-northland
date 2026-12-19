@@ -20,6 +20,7 @@ import { formatMessage } from '@open-northland/i18n';
 import {
   GroupId,
   movedPlaces,
+  type NodePlace,
   type Place,
   type RuleId,
   type ScriptDocument,
@@ -74,17 +75,18 @@ export interface PlaceFormDeps {
 
 export interface PlaceForm {
   readonly element: HTMLElement;
-  show(place: Place): void;
+  show(place: NodePlace): void;
   focusName(): void;
   /** After an undo or redo took `was` to `place`: the keyboard on its name, or on the number that
    *  changed. */
-  focusChanged(was: Place | undefined, place: Place): void;
+  focusChanged(was: NodePlace | undefined, place: NodePlace): void;
   focusRule(rule: RuleId): boolean;
 }
 
 /** The choice of a place that follows no group. */
 const STANDS = 'none';
-const followed = (place: Place): string | undefined => (place.kind === 'square' ? undefined : place.follows);
+const followed = (place: NodePlace): string | undefined =>
+  place.kind === 'square' ? undefined : place.follows;
 
 /** Whether a place lies on the map's lattice. */
 export function onMap(place: { readonly hx: number; readonly hy: number }, nodes: NodeGrid): boolean {
@@ -104,7 +106,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
   const root = element('article', 'editor-thing editor-place');
   root.tabIndex = -1;
   root.setAttribute(HOME_ATTRIBUTE, '');
-  let shown: Place | null = null;
+  let shown: NodePlace | null = null;
 
   const head = createThingHead({
     deleteLabel: words.things.delete,
@@ -133,7 +135,8 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
     hy: { min: 0, max: nodes.height - 1 },
     size: PLACE_SIZE,
   };
-  const numberOf = (place: Place, spot: Spot): number => (spot === 'size' ? placeSize(place) : place[spot]);
+  const numberOf = (place: NodePlace, spot: Spot): number =>
+    spot === 'size' ? placeSize(place) : place[spot];
   const writeSpot = (change: Partial<Record<Spot, number>>): void => {
     if (shown === null) return;
     deps.marks.preview(null);
@@ -141,7 +144,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
     commitSpot(shown.id, { hx, hy, size });
   };
   /** Write place `id` at `spot`, and bring what it covers into view. */
-  const commitSpot = (id: Place['id'], spot: PlaceSpot): void => {
+  const commitSpot = (id: NodePlace['id'], spot: PlaceSpot): void => {
     deps.commit(setPlaceSpot(deps.script(), id, spot));
     const moved = deps.script().places.find((each) => each.id === id);
     if (moved !== undefined) deps.follow(moved);
@@ -150,7 +153,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
   const notes: HTMLElement[] = [];
   const numbers = (spot: Spot, label: string) => {
     const note = createNote(true);
-    const control = numberControl<Place>({
+    const control = numberControl<NodePlace>({
       key: `place.${spot}`,
       label,
       read: (place) => numberOf(place, spot),
@@ -214,7 +217,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
 
   /** The place as the fields hold it now, a field that holds no number the place's own; the size as the
    *  field keeps it. */
-  function typed(place: Place): PlaceSpot {
+  function typed(place: NodePlace): PlaceSpot {
     const read = (spot: Spot): number => {
       const text = inputs.get(spot)?.value ?? '';
       return typedNumber(text, false) ?? numberOf(place, spot);
@@ -265,7 +268,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
   }
 
   // ---------- the group it follows ----------
-  const follows = selectControl<Place>({
+  const follows = selectControl<NodePlace>({
     key: 'place.follows',
     label: own.follows.label,
     read: (place) => followed(place) ?? STANDS,

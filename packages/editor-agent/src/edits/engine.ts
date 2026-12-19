@@ -24,7 +24,7 @@ import { GROUP_HANDLER } from './groups.js';
 import type { Draft, EntityHandler, EntityType, HandlerDocuments, NewIds, Validation } from './handler.js';
 import { missionNotes } from './mission-notes.js';
 import { PAGE_HANDLER } from './pages/pages.js';
-import { AREA_HANDLER, POINT_HANDLER, SQUARE_HANDLER } from './places.js';
+import { AREA_HANDLER, POINT_HANDLER, ROUTE_HANDLER, SQUARE_HANDLER } from './places.js';
 import { ENDING_HANDLER } from './players/ending.js';
 import { MODE_HANDLER } from './players/mode.js';
 import { PLAN_HANDLER } from './players/plan/plan.js';
@@ -48,6 +48,7 @@ export const HANDLERS: { readonly [Type in EntityType]: EntityHandler } = {
   point: POINT_HANDLER,
   area: AREA_HANDLER,
   square: SQUARE_HANDLER,
+  route: ROUTE_HANDLER,
   group: GROUP_HANDLER,
   unit: UNIT_HANDLER,
   signal: SIGNAL_HANDLER,

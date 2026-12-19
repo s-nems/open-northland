@@ -237,6 +237,15 @@
       "folders.rules.actions[kind=playSound].seat": {
         "value": "every"
       },
+      "folders.rules.actions[kind=sendGroup].atEnd": {
+        "value": "stay"
+      },
+      "folders.rules.actions[kind=sendGroup].fromEnd": {
+        "value": false
+      },
+      "folders.rules.actions[kind=sendGroup].peaceful": {
+        "value": false
+      },
       "folders.rules.actions[kind=setPeopleBehaviorInArea].seconds": {
         "value": 0
       },
@@ -375,6 +384,7 @@
       "places[kind=point].label": "none",
       "places[kind=point].perSeat": "none",
       "places[kind=point].seatNodes": "none",
+      "places[kind=route].label": "none",
       "places[kind=square].label": "none",
       "questions": "none",
       "questions.answers.icon": "none",
@@ -620,7 +630,10 @@
       "runRuleActions": ["rule: rule"],
       "selectPerson": ["people: people"],
       "sendAnimals": ["animals: animals", "area: area"],
-      "sendGroup": ["group: group", "point: point"],
+      "sendGroup": [
+        "group: group", "destination: pointOrRoute", "fromEnd: flag = false",
+        "atEnd: routeEnd = \"stay\"", "peaceful: flag = false"
+      ],
       "setAreaMarkers": ["area: area", "placed: flag", "step: count", "style: markerStyle"],
       "setBuildBanInArea": ["area: area", "forbidden: flag"],
       "setBuildingBehavior": ["buildings: buildings", "trait: buildingTrait", "active: flag"],

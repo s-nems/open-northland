@@ -49,7 +49,7 @@ describe('rule ops', () => {
           { kind: 'bogusKind' },
           { kind: 'showInfoText', seat: 0, text: 't1' },
           { kind: 'sendGroup', group: 'gp200' },
-          { kind: 'sendGroup', group: 'gb300', point: 5 },
+          { kind: 'sendGroup', group: 'gb300', destination: 5 },
         ],
       },
     });
@@ -58,8 +58,8 @@ describe('rule ops', () => {
       'ops[0].value.require  invalidValue',
       'ops[0].value.actions[0].kind  unknownKind',
       'ops[0].value.actions[1].infoLine  missingField',
-      'ops[0].value.actions[2].point  missingField',
-      'ops[0].value.actions[3].point  invalidValue',
+      'ops[0].value.actions[2].destination  missingField',
+      'ops[0].value.actions[3].destination  invalidValue',
       'ops[0].value.actions[3].group  wrongKind',
     ])
       expect(reply.text).toContain(row);

@@ -48,9 +48,11 @@ import {
 import { optionalLabel } from '../../../rule-lines/sentence-view.js';
 import { refusalText } from '../../../rule-lines/thing-refusal.js';
 import { HOME_ATTRIBUTE } from '../form/fields.js';
+import { THING_GLYPH } from '../kind-glyphs.js';
 import { equipmentGroupLabel } from '../slots/equipment.js';
 import { type AboutDeps, createLinks, createObjectives, sectionHeading } from './about.js';
 import { createRuleHead, type HeadDeps, STATE_KEYS } from './head.js';
+import { startsMarchChain } from './march-chain.js';
 import { createRemarks, REQUIRE_FROM, type RemarksDeps } from './remarks.js';
 import { createRuleSeats } from './seats.js';
 import { createTravelCounters } from './travel-counters.js';
@@ -82,6 +84,8 @@ export interface RuleEditorDeps extends HeadDeps, AboutDeps, Pick<RemarksDeps, '
   readonly equipment: EquipmentLines;
   /** A passing note at the bottom of the window. */
   readonly toast: (text: string) => void;
+  /** „Scal marsze w trasę”: ask about merging the chain of marches action `line` of `rule` starts. */
+  readonly mergeMarches: (rule: RuleId, line: number) => void;
   /** Hears of the line of the drawn rule a drag carries, which the rule list may take, and of null
    *  once the drag ended. */
   readonly carry: (line: CarriedLine | null) => void;
@@ -315,6 +319,18 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
       const keys = [lineKey(line.list, line.index, OPTIONS_CONTROL)];
       const target = targetOf(line, KIND_FIELD, from, null, false, keys);
       if (target !== undefined) deps.openSlot({ ...target, noun: opened.families[line.family] });
+    },
+    lineTool: {
+      glyph: THING_GLYPH.route,
+      label: opened.marchChain.tool,
+      shows(line: LineView) {
+        const id = drawn?.id;
+        return id !== undefined && line.list === 'actions' && startsMarchChain(deps.script(), id, line.index);
+      },
+      run(line: LineView) {
+        const id = drawn?.id;
+        if (id !== undefined) deps.mergeMarches(id, line.index);
+      },
     },
     duplicate: {
       label: opened.duplicateLine,

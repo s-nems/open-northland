@@ -31,6 +31,7 @@ export type EntityType =
   | 'point'
   | 'area'
   | 'square'
+  | 'route'
   | 'group'
   | 'unit'
   | 'signal'

@@ -1,12 +1,13 @@
 import type { MapContent } from '@open-northland/editor/model';
-import type {
-  BriefingDocument,
-  FolderId,
-  Page,
-  Place,
-  ScriptDocument,
-  TextId,
-  TextsDocument,
+import {
+  type BriefingDocument,
+  type FolderId,
+  type Page,
+  type Place,
+  ROUTE_NODES_MIN,
+  type ScriptDocument,
+  type TextId,
+  type TextsDocument,
 } from '@open-northland/map-format';
 import { type Batch, type BatchName, isGroupKind } from '../batch.js';
 import { isRecord } from '../envelope.js';
@@ -50,6 +51,13 @@ export function stubbed(batch: Batch, named: ReadonlyMap<string, BatchName>): St
         };
         // A stand-in place takes the id the batch gives it.
         script = { ...script, places: [...script.places, place as Place] };
+        break;
+      }
+      case 'route': {
+        const nodes = Array.from({ length: ROUTE_NODES_MIN }, () => ({ hx: 0, hy: 0 }));
+        // A stand-in route takes the id the batch gives it, of the route prefix.
+        const route = { id, kind: 'route', nodes, ...own } as Place;
+        script = { ...script, places: [...script.places, route] };
         break;
       }
       case 'group': {

@@ -90,6 +90,8 @@ const films = (extra: number) => (meta: Json) => {
 const IDLE_BIT = bitOfName(PERSON_TRAITS, 'idle');
 /** What the reader says of a hit point line counting past the whole pool in percent. */
 const PERCENT_REFUSAL = `counts in percent from ${HITPOINT_PERCENT_MIN} to ${HEALTH_SHARE_MAX_PCT}`;
+/** What the reader says of a field the line's opcode does not read. */
+const IGNORED_REFUSAL = 'is not read by the opcode this line runs as';
 const TOP_BIT = MASK_BITS - 1;
 
 /** A bound the schema states, sampled on both sides: `set` writes `inside`, which the reader accepts,
@@ -507,6 +509,21 @@ export const CHECK_SAMPLES: readonly CheckSample[] = [
         at(script, 'computer', 0).civilians = civilians;
       },
     }),
+  ),
+  // A group sent to a point reads neither end of a march; the default is a field left out.
+  ...['fromEnd', 'atEnd'].flatMap((field) =>
+    [false, true].map(
+      (set): CheckSample => ({
+        check: IGNORED_REFUSAL,
+        map: EVERY_KIND,
+        document: 'script',
+        refusedWith: set ? IGNORED_REFUSAL : null,
+        edit: (script) => {
+          const values = field === 'fromEnd' ? [false, true] : ['stay', 'loop'];
+          at(ruleOf(script, 'sendGroup'), 'actions', 0)[field] = values[Number(set)];
+        },
+      }),
+    ),
   ),
   ...[HEALTH_SHARE_MAX_PCT, HEALTH_SHARE_MAX_PCT + 1].map(
     (amount): CheckSample => ({

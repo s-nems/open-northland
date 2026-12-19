@@ -2,12 +2,13 @@ import type { Seat, SubMapId } from '@open-northland/data';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, scopeOf } from '@open-northland/editor/model';
 import { groundTable, type ListingType, type Rule, type ScriptDocument } from '@open-northland/map-format';
+import type { Tile } from '@open-northland/world-view/picking';
 import { vi } from 'vitest';
 import { PEOPLE } from '../../../editor/test/fixtures/people.js';
 import { openWithScript, rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { type EditorMessages, loadEditorMessages } from '../../src/i18n/index.js';
 import type { NodeRange } from '../../src/layers/range.js';
-import type { MapMarks, PlaceMark } from '../../src/marks/layer.js';
+import type { MapMarks, PlaceMark, RouteMark } from '../../src/marks/layer.js';
 import type { RulesMap } from '../../src/marks/rule-marks.js';
 import type { ContentChoices } from '../../src/reading/choices.js';
 import type { ContentNames } from '../../src/reading/content-names.js';
@@ -113,7 +114,7 @@ export function stubRulesLayout(): void {
 /** A map that keeps what the stage last showed and armed, so a test can pick on it. */
 export interface FakeMap extends RulesMap {
   readonly marks: () => MapMarks | null;
-  readonly previewed: () => PlaceMark | null;
+  readonly previewed: () => PlaceMark | RouteMark | null;
   readonly revealed: () => readonly (readonly [number, number])[];
   /** Every box of nodes the stage asked the view to fit, in order. */
   readonly fitted: () => readonly NodeRange[];
@@ -124,6 +125,9 @@ export interface FakeMap extends RulesMap {
   /** How many times a view the stage kept was brought back. */
   readonly viewsBack: () => number;
   readonly armed: () => BannerPick | null;
+  /** A press on node `from`, the pointer moved to node `to` and released there, with Alt held or not:
+   *  the gesture a pick that follows the pointer reads. */
+  stroke(from: Tile, to?: Tile, alt?: boolean): void;
   /** A press on node `(col, row)` dragged `size` hexes, released, as the armed map takes it. */
   click(col: number, row: number, size?: number): void;
 }
@@ -131,7 +135,7 @@ export interface FakeMap extends RulesMap {
 /** Owners in their seat's number, so a mark's colour tells its owner. */
 export function fakeMap(): FakeMap {
   let marks: MapMarks | null = null;
-  let previewed: PlaceMark | null = null;
+  let previewed: PlaceMark | RouteMark | null = null;
   const revealed: (readonly [number, number])[] = [];
   const fitted: NodeRange[] = [];
   const placesShown: MapPlace[] = [];
@@ -191,6 +195,13 @@ export function fakeMap(): FakeMap {
       if (landing === null) throw new Error('the map is not armed');
       if (!landing.stays) armed = null;
       landing.picked({ col, row }, size, { alt: false, clientX: col, clientY: row });
+    },
+    stroke(from, to = from, alt = false) {
+      const landing = armed;
+      if (landing === null) throw new Error('the map is not armed');
+      landing.dragging?.(from, 0);
+      landing.hovering?.(to, false);
+      landing.picked(to, 0, { alt, clientX: to.col, clientY: to.row });
     },
   };
 }
@@ -299,6 +310,7 @@ export async function openRulesStage(
     words,
     model,
     scope: scopeOf(model, subMap),
+    moves: { light: () => undefined, at: () => null },
     history,
     content: STORED_NAMES,
     choices,

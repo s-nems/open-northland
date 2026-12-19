@@ -5,15 +5,14 @@ import {
   type PlanCondition,
   type PlanPick,
   type PlanTask,
-  patrolPointIndex,
   removeCombined,
-  removePatrolPoint,
   setSignal,
 } from '@open-northland/editor/players';
 import {
   addCounter,
   addPlace,
   addSignal,
+  firstNode,
   GAP,
   labelTaken,
   type NewPlace,
@@ -21,7 +20,7 @@ import {
   sentenceText,
 } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
-import { conditionRef, idNumber, PATROL_POINTS_MIN, type ScriptDocument } from '@open-northland/map-format';
+import { conditionRef, idNumber, type ScriptDocument } from '@open-northland/map-format';
 import { button, write } from '@open-northland/ui/parts/dom';
 import { type ChoiceEntry, choiceList } from '../../../../rule-lines/choice-list.js';
 import {
@@ -56,7 +55,7 @@ export interface Listing {
 export function pickNewPlace(
   deps: PlanSlotDeps,
   editing: PlanSlotEditing,
-  place: 'area' | 'point',
+  place: 'area' | 'point' | 'route',
   noun: string,
   sentence: string,
   made: (id: string, script: ScriptDocument) => void,
@@ -77,6 +76,7 @@ export function pickNewPlace(
         name,
       ),
     dialog: (open) => editing.dialog(open),
+    toast: deps.toast,
   };
   const proposed = freeLabel(
     scope.script.places.filter((each) => each.kind === place),
@@ -87,14 +87,18 @@ export function pickNewPlace(
     detail: formatMessage(slots.bannerTips[place], { sentence }),
     proposed,
   };
-  const named = (spot: NewPlace, name: string): void => {
+  const named = (spot: NewPlace, name: string, left: boolean): boolean => {
+    // A plan's row names only a place the author finished.
+    if (left) return false;
     const added = addPlace(scope.script, spot, name);
     if (added.id === null) {
       deps.toast(refusalText(words, added.refused ?? 'noFreeId'));
-      return;
+      return false;
     }
     made(added.id, added.script);
-    deps.map.reveal(spot.hx, spot.hy);
+    const at = firstNode(spot);
+    deps.map.reveal(at.hx, at.hy);
+    return true;
   };
   pickPlace(pickDeps, place, texts, named, back);
 }
@@ -177,7 +181,7 @@ export function slotListing(
   };
 
   /** „Wskaż na mapie nowy obszar”: the slot takes the place picked, named and made, in one step. */
-  function pickNew(place: 'area' | 'point'): HTMLButtonElement {
+  function pickNew(place: 'area' | 'point' | 'route'): HTMLButtonElement {
     const control = button('on-button on-button--primary');
     write(control, slots.picks[place]);
     control.addEventListener('click', () =>
@@ -295,17 +299,7 @@ export function slotListing(
     case 'place': {
       const places =
         slotChoices({ kind: 'place', places: [pick.place], named: null, refuses: 'moving' }, source()) ?? [];
-      const shown = { ...listing(places, held, { peeks: true }), buttons: [pickNew(pick.place)] };
-      // A patrol walking through more than the fewest points lets one go.
-      const point = patrolPointIndex(target.field);
-      if (row.kind !== 'patrol' || point === null || point >= row.points.length) return shown;
-      if (row.points.length <= PATROL_POINTS_MIN) return shown;
-      const remove = button('on-button');
-      write(remove, own.choices.combinedRemove);
-      remove.addEventListener('click', () =>
-        editing.edit(target, (plan) => removePatrolPoint(plan, target.index, point)),
-      );
-      return { ...shown, buttons: [...shown.buttons, remove] };
+      return { ...listing(places, held, { peeks: true }), buttons: [pickNew(pick.place)] };
     }
     case 'houseType': {
       // Any building is the absent house type, for a condition that counts any.

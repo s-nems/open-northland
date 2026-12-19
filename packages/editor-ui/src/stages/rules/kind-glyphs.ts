@@ -35,6 +35,10 @@ export const THING_GLYPH = {
   area: lineGlyph('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="1.5"/>'),
   /* A square round its centre. */
   square: lineGlyph('<rect x="4" y="4" width="16" height="16"/><circle cx="12" cy="12" r="1.5"/>'),
+  /* A line through three points. */
+  route: lineGlyph(
+    '<path d="M5 18 11 8l7 6"/><circle cx="5" cy="18" r="1.8"/><circle cx="11" cy="8" r="1.8"/><circle cx="18" cy="14" r="1.8"/>',
+  ),
   people: KIND_GLYPH.people,
   buildings: KIND_GLYPH.buildings,
   vehicles: KIND_GLYPH.vehicles,

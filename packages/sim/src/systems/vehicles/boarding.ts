@@ -1,10 +1,10 @@
 import {
   carriedVehicles,
-  dropVehicleOrderQueue,
   PathRequest,
   Position,
   Rider,
   StandIn,
+  supersedeVehicleOrders,
   Vehicle,
   VehicleDrive,
   vehicleCommander,
@@ -264,7 +264,7 @@ export function loadIntoVehicle(
   const state = world.tryGet(vehicle, Vehicle);
   const carrierState = world.tryGet(carrier, Vehicle);
   if (state === undefined || carrierState === undefined || vehicle === carrier) return false;
-  dropVehicleOrderQueue(world, vehicle);
+  supersedeVehicleOrders(world, vehicle);
   if (state.carrier === carrier) return true;
   if (state.hauler !== null || carrierState.hauler !== null) {
     // A carrier's hauling cart goes nowhere without it, and a trader's pinned ship keeps its slot.

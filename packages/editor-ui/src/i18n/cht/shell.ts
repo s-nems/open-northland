@@ -156,6 +156,10 @@ export const shell = {
     title: '地圖上的電腦計畫',
     none: '沒有玩家有電腦計畫。',
   },
+  moves: {
+    name: '腳本中的移動',
+    tip: '在地圖上顯示規則把群組派往何處：實線箭頭是行軍，虛線箭頭是瞬移。目前開啟的規則的移動始終顯示，並會高亮。點擊箭頭可開啟它的規則。行軍的起點讀自腳本，實際對局中可能不同',
+  },
   layersMore: '+{count}',
   layerTip: '{name}\n{tip}',
   layerKeyTip: '{name}（{key}）\n{tip}',

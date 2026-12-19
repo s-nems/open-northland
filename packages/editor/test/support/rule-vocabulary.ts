@@ -102,7 +102,7 @@ const PLAN_WORDS: PlanVocabulary = {
     attackSeat:
       '{condition}: attack player={target} min={min} max={max} weight={weight} rally={rally} stance={orders}',
     patrol:
-      '{condition}: patrol points={points} min={min} max={max} weight={weight} stance={orders}[ pause={pauseSeconds}]',
+      '{condition}: patrol route={route} min={min} max={max} weight={weight} stance={orders}[ pause={pauseSeconds}]',
     build: '{condition}: build count={count} type={houseType} area={area}',
     landing:
       '{condition}: land area={area} min={min} max={max} weight={weight} rally={rally}[ ship={vehicleType}] shore={landAt} stance={orders}',
@@ -224,6 +224,7 @@ export function testVocabulary(): RuleVocabulary {
       point: '{x}, {y}',
       area: '{x}, {y} (range {range})',
       square: '{x}, {y} (range {range})',
+      route: '{x}, {y} to {toX}, {toY}',
       hexes: { one: '{count} hex', few: '{count} hexes (few)', many: '{count} hexes' },
       minutes: '{minutes} min',
       seconds: '{seconds} s',
@@ -265,6 +266,7 @@ export function testVocabulary(): RuleVocabulary {
       'point',
       'area',
       'square',
+      'route',
       'people',
       'vehicles',
       'buildings',
@@ -301,7 +303,8 @@ export function polishPlural(count: number, forms: CountForms): string {
   return category === 'one' ? forms.one : category === 'few' ? forms.few : forms.many;
 }
 
-/** A small map: seat 2 red Viking, seat 3 yellow Frank; point p1 „Beach”, area a1 unnamed. */
+/** A small map: seat 2 red Viking, seat 3 yellow Frank; point p1 „Beach”, area a1, square sq1 and
+ *  route rt1 unnamed. */
 export function testNames(overrides: Partial<SentenceNames> = {}): SentenceNames {
   return {
     seatName: (seat) => ({ 2: 'red', 3: 'yellow' })[seat],
@@ -321,6 +324,15 @@ export function testNames(overrides: Partial<SentenceNames> = {}): SentenceNames
         p1: { id: 'p1', kind: 'point', hx: 64, hy: 40, label: 'Beach' },
         a1: { id: 'a1', kind: 'area', hx: 120, hy: 88, range: 3 },
         sq1: { id: 'sq1', kind: 'square', hx: 10, hy: 12, range: 1 },
+        rt1: {
+          id: 'rt1',
+          kind: 'route',
+          nodes: [
+            { hx: 4, hy: 6 },
+            { hx: 9, hy: 3 },
+            { hx: 30, hy: 22 },
+          ],
+        },
       })[id] as never,
     group: (id) =>
       ({

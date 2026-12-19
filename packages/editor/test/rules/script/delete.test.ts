@@ -1,4 +1,4 @@
-import { mapStageRefusals, type PointId, type ScriptDocument } from '@open-northland/map-format';
+import { mapStageRefusals, type ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { deleteFromScript, deleteRules } from '../../../src/rules/script/delete.js';
 import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
@@ -49,7 +49,7 @@ describe('deleting from the script', () => {
       params: {},
     });
     // r5 sends its people to a point nobody chose yet.
-    const unfilled = empty(['folders', 1, 'rules', 1, 'actions', 2, 'point']);
+    const unfilled = empty(['folders', 1, 'rules', 1, 'actions', 2, 'destination']);
     expect(refusals(rulesScript())).toEqual([{ stage: 'references', refusals: [unfilled], omitted: 0 }]);
     const cleared = refusals(deleteRules(rulesScript(), ['r2'], 'clear').script);
     expect(cleared).toEqual([
@@ -71,7 +71,11 @@ describe('deleting from the script', () => {
   it('deletes a place and empties every line and computer field that names it', () => {
     const edit = deleteFromScript(rulesScript(), 'p1');
     expect(edit.script.places.map((place) => place.id)).toEqual(['a1', 'a2', 'sq1']);
-    expect(ruleOf(edit.script, 'r3').actions[0]).toEqual({ kind: 'sendGroup', group: 'gp200', point: null });
+    expect(ruleOf(edit.script, 'r3').actions[0]).toEqual({
+      kind: 'sendGroup',
+      group: 'gp200',
+      destination: null,
+    });
     expect(edit.script.computer[0]?.tasks[1]).toMatchObject({ kind: 'spawnPeople', point: null });
     expect(edit.step.key).toBe('rules.steps.deletePlace');
     expect(edit.parts).toEqual(['rules', 'seats']);
@@ -80,36 +84,56 @@ describe('deleting from the script', () => {
     expect(canonicalScript(area.script)).toStrictEqual(area.script);
   });
 
-  it("takes a deleted point out of a patrol's round, leaving an unfilled one below two", () => {
+  it('deletes a route and empties the march along it and the patrol that walks it', () => {
     const script = rulesScript();
     const [plan] = script.computer;
     if (plan === undefined) throw new Error('fixture: no computer seat');
-    const round = (points: (PointId | null)[]): ScriptDocument => ({
-      ...script,
-      places: [...script.places, { id: 'p9', kind: 'point', hx: 9, hy: 9 }],
-      computer: [
-        {
-          ...plan,
-          tasks: [
-            {
-              kind: 'patrol',
-              weight: 1,
-              condition: 'always',
-              soldiers: { min: 1 },
-              points,
-              orders: 'attack',
-            },
-          ],
-        },
-      ],
+    const walked = withRule(
+      {
+        ...script,
+        places: [
+          ...script.places,
+          {
+            id: 'rt1',
+            kind: 'route',
+            nodes: [
+              { hx: 2, hy: 2 },
+              { hx: 8, hy: 6 },
+            ],
+          },
+        ],
+        computer: [
+          {
+            ...plan,
+            tasks: [
+              {
+                kind: 'patrol',
+                weight: 1,
+                condition: 'always',
+                soldiers: { min: 1 },
+                route: 'rt1',
+                orders: 'attack',
+              },
+            ],
+          },
+        ],
+      },
+      'r3',
+      (rule) => ({
+        ...rule,
+        // The ends of the march go with its route: a line that names none reads neither.
+        actions: [{ kind: 'sendGroup', group: 'gp200', destination: 'rt1', fromEnd: true, atEnd: 'loop' }],
+      }),
+    );
+    const edit = deleteFromScript(walked, 'rt1');
+    expect(edit.script.places.map((place) => place.id)).toEqual(['p1', 'a1', 'a2', 'sq1']);
+    expect(ruleOf(edit.script, 'r3').actions[0]).toEqual({
+      kind: 'sendGroup',
+      group: 'gp200',
+      destination: null,
     });
-    const patrolOf = (edited: ScriptDocument) => edited.computer[0]?.tasks[0];
-    expect(patrolOf(deleteFromScript(round(['p1', 'p9', 'p1']), 'p1').script)).toMatchObject({
-      points: ['p9', null],
-    });
-    expect(patrolOf(deleteFromScript(round(['p9', 'p1', 'p9']), 'p1').script)).toMatchObject({
-      points: ['p9', 'p9'],
-    });
+    expect(edit.script.computer[0]?.tasks[0]).toMatchObject({ kind: 'patrol', route: null });
+    expect(edit.step.key).toBe('rules.steps.deletePlace');
   });
 
   it('deletes a group, takes its units and created creatures out of it and empties its lines', () => {

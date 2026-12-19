@@ -603,6 +603,7 @@ export const terrain = {
         point: '點 {name}',
         area: '區域 {name}',
         square: '方形區域 {name}',
+        route: '路線 {name}',
       },
       unnamed: '未命名（{x}, {y}）',
       placeUnused: '{place}：沒有規則使用它',

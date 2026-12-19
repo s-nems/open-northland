@@ -15,6 +15,7 @@ import {
   type PageId,
   type Place,
   type PointId,
+  type RouteId,
   type Rule,
   type RuleId,
   type ScriptDocument,
@@ -57,6 +58,7 @@ interface PlaceIds {
   readonly point: PointId;
   readonly area: AreaId;
   readonly square: SquareId;
+  readonly route: RouteId;
 }
 
 /** A place of `Kind` a recipe names: one the script holds, or a new one it makes under `label`. */

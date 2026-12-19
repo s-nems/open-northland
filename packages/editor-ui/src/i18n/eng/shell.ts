@@ -162,6 +162,10 @@ export const shell = {
     title: 'Computer plans on the map',
     none: 'No player has a computer plan.',
   },
+  moves: {
+    name: 'Script movements',
+    tip: 'Draws on the map where the rules send groups: a solid arrow is a march, a dashed one a jump. The movements of the open rule always show, lit. Click an arrow to open its rule. Where a march starts is read from the script and may differ in a match',
+  },
   layersMore: '+{count}',
   layerTip: '{name}\n{tip}',
   layerKeyTip: '{name} ({key})\n{tip}',

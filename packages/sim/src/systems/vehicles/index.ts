@@ -63,6 +63,7 @@ export {
   VEHICLE_RUIN_PERCENT,
   type VehicleRemovalCause,
 } from './remove.js';
+export { vehicleRouteMarchSystem } from './route-march.js';
 export {
   addGoodsToVehicle,
   cargoHandHasWork,

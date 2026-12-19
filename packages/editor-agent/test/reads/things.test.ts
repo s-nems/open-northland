@@ -208,6 +208,40 @@ describe('find_things', () => {
     expect(named).toEqual(['main:a1', 'main:gp200', 'main:sg1', 'main:tr1', 'main:t1']);
   });
 
+  it('prints a route with its nodes in walking order, found within reach of any node and by the rule naming it', () => {
+    const base = rulesScript();
+    const route = {
+      id: 'rt1',
+      kind: 'route',
+      label: 'Droga',
+      nodes: [
+        { hx: 2, hy: 1 },
+        { hx: 40, hy: 30 },
+      ],
+    };
+    const march = { kind: 'sendGroup', group: 'gp200', destination: 'rt1' };
+    const folders = base.folders.map((folder) => ({
+      ...folder,
+      rules: folder.rules.map((rule) =>
+        rule.id === 'r1' ? { ...rule, actions: [...rule.actions, march] } : rule,
+      ),
+    }));
+    const script = ScriptDocument.parse({ ...base, places: [...base.places, route], folders });
+    const ports = agentPorts(agentMapPort(agentModel(script)));
+    const row = 'main:rt1 route "Droga" through 2,1 -> 40,30 (2 nodes). used by main:r1';
+
+    expect(rowsOf({ scope: 'main', kinds: ['route'] }, ports)).toEqual([row]);
+    expect(
+      rowsOf({ scope: 'main', kinds: ['route'], within: { node: '41,30', distance: 1 } }, ports),
+    ).toEqual([row]);
+    expect(
+      find({ scope: 'main', kinds: ['route'], within: { node: '20,15', distance: 3 } }, ports).text,
+    ).not.toContain('main:rt1');
+    expect(rowsOf({ scope: 'main', uses_of: 'main:r1' }, ports).map((each) => each.split(' ')[0])).toContain(
+      'main:rt1',
+    );
+  });
+
   it('finds what nothing names, a group with members left out', () => {
     expect(rowsOf({ scope: 's1', unused: true })).toEqual([
       's1:pg1 page "Strona 1" (editor page). used by nothing',

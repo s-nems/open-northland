@@ -331,6 +331,13 @@ function lowerField(
       params[second] = range;
       return;
     }
+    case 'route':
+    // A point in the field picks an opcode that reads it as one (`LINE_PICKS`).
+    case 'pointOrRoute': {
+      const { nodes } = placeOf(scope, String(value), 'route', where);
+      params[first] = nodes.map(({ hx, hy }) => ({ hx, hy }));
+      return;
+    }
     case 'people':
     case 'vehicles':
     case 'buildings':
@@ -512,6 +519,7 @@ function lowerField(
     case 'healthShare':
     case 'effectShare':
     case 'effect':
+    case 'routeEnd':
     case 'darkness':
     case 'fishCount':
     case 'uiControl':
@@ -614,7 +622,8 @@ function refusedPick(
   where: string,
 ): never {
   const picking = fields.filter(
-    (field) => picksByKind(field) || picks.some((pick) => field.name in pick.values),
+    (field) =>
+      picksByKind(field) || picks.some((pick) => field.name in pick.values || field.name in pick.placeKinds),
   );
   for (const field of picking) {
     const value = filled(line[field.name] ?? null, `${where}.${field.name}`);

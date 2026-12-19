@@ -60,7 +60,7 @@ describe('game stage findings', () => {
     expect(rowsOf(model, 'references.emptyField')).toEqual([
       fill('r2', 2, 1, 'to'),
       fill('r2', 2, 2, 'seat'),
-      fill('r5', 5, 3, 'point'),
+      fill('r5', 5, 3, 'destination'),
     ]);
   });
 

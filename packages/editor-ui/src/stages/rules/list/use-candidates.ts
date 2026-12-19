@@ -4,13 +4,14 @@ import { hasWords, searchWords } from '@open-northland/ui/parts/name-search';
 import type { MapNames } from '../../../reading/names.js';
 import { shownLabel } from '../../../reading/names.js';
 
-/** The kinds of thing whose users the list shows: „Które używają” offers seats, points, areas and
- *  groups, a thing's „Pokaż te reguły na liście” any of them. */
+/** The kinds of thing whose users the list shows: „Które używają” offers seats, points, areas, routes
+ *  and groups, a thing's „Pokaż te reguły na liście” any of them. */
 export type UseKind =
   | 'seat'
   | 'point'
   | 'area'
   | 'square'
+  | 'route'
   | 'group'
   | 'tribute'
   | 'signal'
@@ -28,7 +29,7 @@ export interface UseCandidate {
 /** Editor design value: the matches the field lists at once. */
 const MAX_USE_HITS = 7;
 
-/** The script's seats, points, areas and groups by name, a seat as running text names it and a thing
+/** The script's seats, points, areas, routes and groups by name, a seat as running text names it and a thing
  *  without a name as a sentence does, so two areas round one centre stay apart by their ranges. */
 export function useCandidates(
   script: ScriptDocument,

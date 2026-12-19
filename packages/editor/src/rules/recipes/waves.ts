@@ -40,9 +40,12 @@ export interface AttackWaves {
   /** The tribe the men are of; the attacker's own by default. */
   readonly tribe: string;
   readonly troops: readonly Troop[];
-  /** Where each wave appears, and the point it marches to; null where it stays where it appears. */
+  /** Where each wave appears, and the point it marches to; null where it stays where it appears or
+   *  walks a route. */
   readonly spawn: PlaceChoice<'point'>;
   readonly target: PlaceChoice<'point'> | null;
+  /** The route each wave walks to its end in place of a march to `target`. */
+  readonly route?: PlaceChoice<'route'>;
   /** The group the men of every troop without arming join, which the march sends. */
   readonly group: GroupChoice;
   readonly first: number;
@@ -66,8 +69,9 @@ interface WaveNames {
 
 /**
  * „Fale ataków”: each wave gives the attacker its men at the spawn point into the wave's group and sends
- * the group to the target where it has one, the corpus's 146 rules of time, create, send and re-arm; a
- * wave without a target stays where it appears, as 297 rules of the corpus do. Waves on time: endless
+ * the group to the target where it has one, the corpus's 146 rules of time, create, send and re-arm, or
+ * along the route where it has that; a wave with neither stays where it appears, as 297 rules of the
+ * corpus do. Waves on time: endless
  * waves are one repeating rule „Co {interval}”, led by a rule of the first wave that switches it on where
  * the first wave comes at another time; a set number is a chain of rules, each switching on the next.
  * Waves that come once the one before died: the first wave comes on time and switches on the rule that
@@ -91,9 +95,12 @@ export function attackWaves(
     throw new RangeError(`rules: a wave brings at most ${MISSION_SPAWN_HUMANS} men, not ${men}`);
   if (values.pace === 'time' && values.interval < MIN_WAVE_SECONDS)
     throw new RangeError(`rules: waves come at most every ${MIN_WAVE_SECONDS} s, not ${values.interval}`);
+  if (values.target !== null && values.route !== undefined)
+    throw new RangeError('rules: attack waves march to a point or along a route, not both');
   return writeRecipe(map, subMap, names.folder, (writer) => {
     const spawn = writer.place(values.spawn);
     const target = values.target === null ? undefined : writer.place(values.target);
+    const route = values.route === undefined ? undefined : writer.place(values.route);
     // The wave's group holds the men of no arming; a wave whose every troop is armed makes none.
     const unarmed = values.troops.some(({ arming = [] }) => arming.length === 0);
     const group = unarmed ? writer.group(values.group, 'people') : undefined;
@@ -105,7 +112,7 @@ export function attackWaves(
     const leads = endless && (died || values.first !== values.interval);
     const count = endless ? (leads ? 2 : 1) : values.waves;
     const ids = writer.ruleIds(count);
-    if (spawn === null || target === null || group === null || ids === null) return [];
+    if (spawn === null || target === null || route === null || group === null || ids === null) return [];
     const marching = new Set<GroupId>();
     const wave: ActionLine[] = values.troops.flatMap(({ job, amount, arming = [] }, at): ActionLine[] => {
       const people = groups[at];
@@ -124,9 +131,10 @@ export function attackWaves(
         ...arming.map((good): ActionLine => ({ kind: 'equipPeople', people, good })),
       ];
     });
-    if (target !== undefined)
+    const to = target ?? route;
+    if (to !== undefined)
       wave.push(
-        ...[...marching].map((people): ActionLine => ({ kind: 'sendGroup', group: people, point: target })),
+        ...[...marching].map((people): ActionLine => ({ kind: 'sendGroup', group: people, destination: to })),
       );
     /** What a wave after the first waits for: its time, or nobody of the wave's groups alive. */
     const waits = (seconds: number): ConditionLine[] =>

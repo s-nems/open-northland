@@ -2170,12 +2170,12 @@
                   "pauseTicks": 0,
                   "points": [
                     {
-                      "x": 4,
-                      "y": 4
+                      "x": 2,
+                      "y": 2
                     },
                     {
-                      "x": 4,
-                      "y": 4
+                      "x": 3,
+                      "y": 3
                     }
                   ],
                   "priority": 0,
@@ -2189,12 +2189,12 @@
                   "pauseTicks": 0,
                   "points": [
                     {
-                      "x": 4,
-                      "y": 4
+                      "x": 2,
+                      "y": 2
                     },
                     {
-                      "x": 4,
-                      "y": 4
+                      "x": 3,
+                      "y": 3
                     }
                   ],
                   "priority": 0,
@@ -2208,12 +2208,12 @@
                   "pauseTicks": 0,
                   "points": [
                     {
-                      "x": 4,
-                      "y": 4
+                      "x": 2,
+                      "y": 2
                     },
                     {
-                      "x": 4,
-                      "y": 4
+                      "x": 3,
+                      "y": 3
                     }
                   ],
                   "priority": 0,
@@ -2227,12 +2227,12 @@
                   "pauseTicks": 0,
                   "points": [
                     {
-                      "x": 4,
-                      "y": 4
+                      "x": 2,
+                      "y": 2
                     },
                     {
-                      "x": 4,
-                      "y": 4
+                      "x": 3,
+                      "y": 3
                     }
                   ],
                   "priority": 0,
@@ -2567,12 +2567,12 @@
                       "y": 4
                     },
                     {
-                      "x": 4,
-                      "y": 4
+                      "x": 8,
+                      "y": 8
                     },
                     {
-                      "x": 4,
-                      "y": 4
+                      "x": 6,
+                      "y": 6
                     }
                   ],
                   "priority": 2,
@@ -5238,6 +5238,16 @@
                 {
                   "humanId": 1,
                   "opcode": "SendHuman",
+                  "peaceful": false,
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "humanId": 1,
+                  "opcode": "SendHuman",
+                  "peaceful": true,
                   "point": {
                     "hx": 4,
                     "hy": 4
@@ -5249,6 +5259,82 @@
                     "hx": 4,
                     "hy": 4
                   },
+                  "vehicleId": 3
+                },
+                {
+                  "atEnd": "stay",
+                  "humanId": 1,
+                  "opcode": "SendHumanAlongRoute",
+                  "peaceful": false,
+                  "points": [
+                    {
+                      "hx": 4,
+                      "hy": 4
+                    },
+                    {
+                      "hx": 8,
+                      "hy": 8
+                    },
+                    {
+                      "hx": 6,
+                      "hy": 6
+                    }
+                  ],
+                  "reverse": false
+                },
+                {
+                  "atEnd": "loop",
+                  "humanId": 0,
+                  "opcode": "SendHumanAlongRoute",
+                  "peaceful": true,
+                  "points": [
+                    {
+                      "hx": 2,
+                      "hy": 2
+                    },
+                    {
+                      "hx": 3,
+                      "hy": 3
+                    }
+                  ],
+                  "reverse": true
+                },
+                {
+                  "atEnd": "backAndForth",
+                  "opcode": "SendVehicleAlongRoute",
+                  "peaceful": true,
+                  "points": [
+                    {
+                      "hx": 4,
+                      "hy": 4
+                    },
+                    {
+                      "hx": 8,
+                      "hy": 8
+                    },
+                    {
+                      "hx": 6,
+                      "hy": 6
+                    }
+                  ],
+                  "reverse": false,
+                  "vehicleId": 3
+                },
+                {
+                  "atEnd": "stay",
+                  "opcode": "SendVehicleAlongRoute",
+                  "peaceful": false,
+                  "points": [
+                    {
+                      "hx": 2,
+                      "hy": 2
+                    },
+                    {
+                      "hx": 3,
+                      "hy": 3
+                    }
+                  ],
+                  "reverse": false,
                   "vehicleId": 3
                 }
               ],
@@ -8298,7 +8384,7 @@
                     {
                       "kind": "moved",
                       "params": ["point"],
-                      "place": 6
+                      "place": 8
                     }
                   ],
                   "opcode": "FindPosByPlayersMapMoveable",
@@ -8316,13 +8402,13 @@
                   "group": 1,
                   "groupKind": "people",
                   "opcode": "MovePlace",
-                  "place": 6
+                  "place": 8
                 },
                 {
                   "group": 2,
                   "groupKind": "buildings",
                   "opcode": "MovePlace",
-                  "place": 5
+                  "place": 7
                 },
                 {
                   "at": [
@@ -12849,7 +12935,7 @@
                     {
                       "kind": "moved",
                       "params": ["point"],
-                      "place": 6
+                      "place": 8
                     }
                   ],
                   "negated": true,
@@ -13211,11 +13297,12 @@
                     {
                       "kind": "moved",
                       "params": ["point"],
-                      "place": 7
+                      "place": 9
                     }
                   ],
                   "humanId": 5,
                   "opcode": "SendHuman",
+                  "peaceful": false,
                   "point": {
                     "hx": 5,
                     "hy": 5
@@ -13225,7 +13312,7 @@
                   "group": 5,
                   "groupKind": "people",
                   "opcode": "MovePlace",
-                  "place": 7
+                  "place": 9
                 },
                 {
                   "missionIndex": 187,
@@ -13347,11 +13434,12 @@
                     {
                       "kind": "moved",
                       "params": ["point"],
-                      "place": 9
+                      "place": 11
                     }
                   ],
                   "humanId": 6,
                   "opcode": "SendHuman",
+                  "peaceful": false,
                   "point": {
                     "hx": 6,
                     "hy": 5
@@ -13361,7 +13449,7 @@
                   "group": 6,
                   "groupKind": "people",
                   "opcode": "MovePlace",
-                  "place": 9
+                  "place": 11
                 },
                 {
                   "missionIndex": 188,
@@ -13483,11 +13571,12 @@
                     {
                       "kind": "moved",
                       "params": ["point"],
-                      "place": 10
+                      "place": 12
                     }
                   ],
                   "humanId": 7,
                   "opcode": "SendHuman",
+                  "peaceful": false,
                   "point": {
                     "hx": 5,
                     "hy": 5
@@ -13497,7 +13586,7 @@
                   "group": 7,
                   "groupKind": "people",
                   "opcode": "MovePlace",
-                  "place": 10
+                  "place": 12
                 },
                 {
                   "missionIndex": 189,

@@ -1,7 +1,17 @@
 import { computerReferences } from './computer.js';
-import type { ScriptDocument } from './document.js';
+import type { Place, ScriptDocument } from './document.js';
 
 type ScriptPlaces = Pick<ScriptDocument, 'places' | 'folders'>;
+
+/** A point or an area: the places that may follow a group, be moved, and be one for each seat. */
+export type PointOrArea = Extract<Place, { readonly kind: 'point' | 'area' }>;
+export const isPointOrArea = (place: Place): place is PointOrArea =>
+  place.kind === 'point' || place.kind === 'area';
+/** The nodes `place` holds on the map: its own, each seat's, or the ones a route leads through. */
+export function placeNodes(place: Place): readonly { readonly hx: number; readonly hy: number }[] {
+  if (place.kind === 'route') return place.nodes;
+  return isPointOrArea(place) ? [place, ...(place.seatNodes ?? [])] : [place];
+}
 
 /** The places of `script` that stand where a group stands, by id. */
 export function followingPlaces({ places }: Pick<ScriptPlaces, 'places'>): ReadonlySet<string> {

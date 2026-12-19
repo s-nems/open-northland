@@ -11,7 +11,7 @@ import {
   type ThingLine,
 } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
-import type { Place, ScriptDocument } from '@open-northland/map-format';
+import { type Place, placeNodes, type ScriptDocument } from '@open-northland/map-format';
 import { element, setHidden } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../i18n/index.js';
 import type { NodeGrid } from '../../../layers/range.js';
@@ -27,9 +27,10 @@ import { THING_GLYPH } from '../kind-glyphs.js';
 import type { UseCandidate } from '../list/use-candidates.js';
 import type { ThingSection } from '../things/lists.js';
 import { createThingTab, listChange, type ThingTab } from '../things/tab.js';
-import { createPlaceForm, onMap } from './form.js';
+import { createPlaceForm, onMap, type PlaceForm, type PlaceFormDeps } from './form.js';
+import { createRouteForm, type RouteForm } from './route-form.js';
 
-const KINDS: readonly PlaceKind[] = ['point', 'area', 'square'];
+const KINDS: readonly PlaceKind[] = ['point', 'area', 'square', 'route'];
 
 export interface PlacesTabDeps {
   readonly words: EditorMessages;
@@ -63,7 +64,7 @@ export interface PlacesTabDeps {
 }
 
 /**
- * The „Miejsca” tab: the points, areas and squares of the main map, each list with its „Dodaj”, which
+ * The „Miejsca” tab: the points, areas, squares and routes of the main map, each list with its „Dodaj”, which
  * arms the map for the new place and names it in a dialog, and per row the name, where it lies and „14
  * reguł” or „bez reguł”; the chosen one's form beside them.
  */
@@ -102,7 +103,8 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
     return {
       name: shownLabel(place.label) ?? whereOf(place),
       detail:
-        ('follows' in place && place.follows !== undefined) || onMap(place, nodes)
+        ('follows' in place && place.follows !== undefined) ||
+        placeNodes(place).every((node) => onMap(node, nodes))
           ? detail
           : formatMessage(own.offMap, { where: detail }),
     };
@@ -117,7 +119,19 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
   return createThingTab<PlaceKind, Place>({ ...deps, script }, (actions) => {
     const detail = element('div', 'editor-thing-detail');
     const intro = noteCard(own.intro.title, own.intro.text);
-    const form = createPlaceForm({
+    const pickDeps: MapPickDeps = {
+      words: slots,
+      map: deps.map,
+      marks: deps.marks,
+      nodes,
+      scale: deps.scale,
+      taken: (kind, name) => labelTaken(actions.listed(kind), name),
+      dialog: (open) => {
+        naming = open;
+      },
+      toast: deps.toast,
+    };
+    const formDeps: PlaceFormDeps = {
       words: words.rules,
       shell: words.shell,
       reading,
@@ -139,24 +153,23 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
       name: nameOf,
       follow: deps.follow,
       label: (place) => shownLabel(place.label) ?? whereOf(place),
-    });
-    detail.append(intro, form.element);
-    const pickDeps: MapPickDeps = {
-      words: slots,
-      map: deps.map,
-      marks: deps.marks,
-      nodes,
-      scale: deps.scale,
-      taken: (kind, name) => labelTaken(actions.listed(kind), name),
-      dialog: (open) => {
-        naming = open;
-      },
     };
+    const form = createPlaceForm(formDeps);
+    const routeForm = createRouteForm({ ...formDeps, picks: pickDeps });
+    detail.append(intro, form.element, routeForm.element);
+    /** The form of the place shown: a route has one of its own. */
+    let routeShown = false;
+    const shownForm = (): PlaceForm | RouteForm => (routeShown ? routeForm : form);
 
     return {
       label: own.intro.title,
       kinds: KINDS,
-      sections: { point: section('point'), area: section('area'), square: section('square') },
+      sections: {
+        point: section('point'),
+        area: section('area'),
+        square: section('square'),
+        route: section('route'),
+      },
       sources: (of) => [of.places],
       kindOf: (place) => place.kind,
       row: rowOf,
@@ -176,15 +189,17 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
           pickDeps,
           kind,
           texts,
-          (spot, name) => {
+          (spot, name, left) => {
             const edit = addPlace(script(), spot, name);
             if (edit.id === null) {
               if (edit.refused !== null) note.say(refusalText(words, edit.refused));
-              return;
+              return false;
             }
             added = true;
             deps.commit(edit);
-            made(edit.id);
+            // A drawing left for another row keeps that row chosen and the keyboard where it went.
+            if (!left) made(edit.id);
+            return true;
           },
           () => {
             if (!added) back();
@@ -195,21 +210,33 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
       detail: {
         element: detail,
         show(place) {
+          routeShown = place?.kind === 'route';
           setHidden(intro, place !== null);
-          setHidden(form.element, place === null);
-          if (place !== null) form.show(place);
+          setHidden(form.element, place === null || routeShown);
+          setHidden(routeForm.element, !routeShown);
+          if (place === null) return;
+          if (place.kind === 'route') routeForm.show(place);
+          else form.show(place);
         },
-        focusName: () => form.focusName(),
-        focusOpened: () => form.focusName(),
+        focusName: () => shownForm().focusName(),
+        focusOpened: () => shownForm().focusName(),
         focusChanged(was, place) {
-          form.focusChanged(was, place);
+          if (place.kind === 'route') {
+            const before = was?.kind === 'route' ? was : undefined;
+            routeForm.focusChanged(before, place);
+            // An undo or redo that changed the route's points brings it into view.
+            if (before !== undefined && before.nodes !== place.nodes) deps.follow(place);
+            return;
+          }
+          const before = was?.kind === 'route' ? undefined : was;
+          form.focusChanged(before, place);
           // An undo or redo that moved the place or changed its size brings it into view.
           const moved =
-            was !== undefined &&
-            (was.hx !== place.hx || was.hy !== place.hy || placeSize(was) !== placeSize(place));
+            before !== undefined &&
+            (before.hx !== place.hx || before.hy !== place.hy || placeSize(before) !== placeSize(place));
           if (moved) deps.follow(place);
         },
-        focusRule: (rule) => form.focusRule(rule),
+        focusRule: (rule) => shownForm().focusRule(rule),
       },
       changed: (before, now) => (before.places === now.places ? null : listChange(before.places, now.places)),
       deleting(place) {

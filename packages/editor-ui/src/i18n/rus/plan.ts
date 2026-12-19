@@ -44,7 +44,7 @@ export const planVocabulary = {
     attackSeat:
       '{condition}: атакуй игрока {target} силами от {min} до {max} солдат, вес {weight}, сбор в точке {rally}, режим: {orders}',
     patrol:
-      '{condition}: патрулируй через точки {points} силами от {min} до {max} солдат, вес {weight}, режим: {orders}[, стоянка {pauseSeconds} в каждой]',
+      '{condition}: патрулируй по маршруту {route} силами от {min} до {max} солдат, вес {weight}, режим: {orders}[, стоянка {pauseSeconds} в каждой точке]',
     build: '{condition}: построй {count} × {houseType} в области {area}',
     landing:
       '{condition}: высадка силами от {min} до {max} солдат, вес {weight}: сбор в точке {rally}[, на корабле: {vehicleType}], высадка в точке {landAt}, атака на область {area}, режим: {orders}',
@@ -228,8 +228,6 @@ export const planWords = {
     nameLong: 'Имя: не больше {count} знаков.',
     combinedFull: 'Условие уже объединяет {count} условий: больше игра не читает.',
     combinedLast: 'Условие должно объединять хотя бы одно условие.',
-    pointsFull: 'Патруль уже проходит через {count} точек, столько, сколько вмещает план.',
-    pointsLast: 'Патруль проходит не менее чем через {count} точки.',
     partsLast: 'Задача переключает хотя бы одну часть компьютера.',
     past: 'Больше обычного (от {min} до {max}). «Готово» ещё раз запишет {value}.',
   },
@@ -274,7 +272,7 @@ export const planWords = {
     on: 'включает или выключает',
     rule: 'правило',
     target: 'игрок',
-    points: 'точка',
+    route: 'маршрут',
     pauseSeconds: 'стоянка в каждой точке',
     landAt: 'точка высадки',
     vehicleType: 'корабль',
@@ -290,7 +288,6 @@ export const planWords = {
     never: 'никогда не выполняется: задача не начнётся',
     combinedRemove: 'Убрать из списка',
     combinedAdd: 'Добавить ещё одно условие',
-    pointAdd: 'Добавить ещё одну точку маршрута',
     groupNone: 'Без группы',
     addSignal: 'Новый сигнал',
     nameAdd: 'Дать задаче имя',

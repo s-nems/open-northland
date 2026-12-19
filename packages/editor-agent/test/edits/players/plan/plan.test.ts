@@ -127,6 +127,40 @@ describe('apply_edits plan', () => {
     ]);
   });
 
+  it('walks a patrol round a route the batch draws, by its $name, and refuses another place there', async () => {
+    const ports = portsOf();
+    const reply = await apply(ports, [
+      { op: 'create', type: 'route', as: '$round', value: { nodes: ['0,0', '4,3', '5,1'] } },
+      {
+        op: 'add_task',
+        id: 2,
+        value: { kind: 'patrol', condition: 'always', route: '$round', pauseSeconds: 10 },
+      },
+    ]);
+    expect(reply.isError, reply.text).toBe(false);
+    expect(planOf(mapOf(ports).model.main.script, 2)?.tasks).toEqual([
+      {
+        kind: 'patrol',
+        weight: 10,
+        condition: 'always',
+        soldiers: { min: 1, max: 10 },
+        route: 'rt1',
+        orders: 'attack',
+        pauseSeconds: 10,
+      },
+    ]);
+    expect(reply.text.split('\n').filter((line) => line.trimStart().startsWith('+ tasks'))).toEqual([
+      '  + tasks[0] patrol: all match: patrol route=0, 0 to 5, 1 (rt1) min=1 max=10 weight=10 stance=attack pause=10 s',
+    ]);
+
+    const wrong = await apply(portsOf(), [
+      { op: 'add_task', id: 2, value: { kind: 'patrol', condition: 'always', route: 'a1' } },
+    ]);
+    expect(wrong.text.split('\n').slice(2)).toEqual([
+      'ops[0].value.route  wrongKind  got "a1", an area place; this takes a route place.',
+    ]);
+  });
+
   it('waits for a signal the same batch creates, by its $name, in a row op and in a replace', async () => {
     const ports = portsOf();
     const map = mapOf(ports);

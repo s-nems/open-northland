@@ -37,6 +37,17 @@ export interface PlaceMark {
   readonly lit: boolean;
 }
 
+/** A route drawn on the map: its nodes joined in walking order, each leg with an arrowhead, its name on
+ *  the first node. A lit one, which the author edits or picks now, numbers its nodes, and draws node
+ *  `held`, the one under the pointer or in hand, larger. */
+export interface RouteMark {
+  readonly kind: 'route';
+  readonly nodes: readonly { readonly hx: number; readonly hy: number }[];
+  readonly label: string;
+  readonly lit: boolean;
+  readonly held?: number | null;
+}
+
 /** A placed member of a group: round for a person or an animal, square for a building or a vehicle, in
  *  its owner's colour, the group's name on its first member. */
 export interface MemberMark {
@@ -52,10 +63,11 @@ export interface MemberMark {
  *  labelled with their names). */
 export interface MapMarks {
   readonly places: readonly PlaceMark[];
+  readonly routes: readonly RouteMark[];
   readonly members: readonly MemberMark[];
 }
 
-export const NO_MARKS: MapMarks = { places: [], members: [] };
+export const NO_MARKS: MapMarks = { places: [], routes: [], members: [] };
 
 /** The look of the marks, in screen px. Editor design values. */
 const LINE_HALF_PX = 1;
@@ -70,6 +82,13 @@ const OUTLINE_PX = 1.5;
 const LIT_OUTLINE_PX = 3;
 const HALF = 0.5;
 const SHARED_LABEL_GAP = ' · ';
+/** A route's node, the one in hand, and the arrowhead of a leg: its length and its half width over it. */
+const ROUTE_NODE_RADIUS_PX = 5;
+const HELD_NODE_RADIUS_PX = 8;
+const ROUTE_HEAD_PX = 9;
+const ROUTE_HEAD_SPREAD = 0.6;
+/** A leg shorter than this many arrowheads draws none, as the heads would cover it. */
+const HEADED_LEG_HEADS = 3;
 
 /** A node's diagonal neighbours across its diamond's edges, top-right first, in the corners' order. */
 const ACROSS: readonly (readonly [number, number])[] = [
@@ -107,8 +126,8 @@ export interface MarksLayer {
   readonly container: Container;
   /** The open rule's marks. */
   show(marks: MapMarks): void;
-  /** A place picked or typed now, drawn apart so it moves without the rest; null for none. */
-  preview(mark: PlaceMark | null): void;
+  /** A place picked, typed or drawn now, apart so it moves without the rest; null for none. */
+  preview(mark: PlaceMark | RouteMark | null): void;
   /** After the view moved: `view` is the world box the uncovered part of the screen shows, at `scale`. */
   frame(view: Viewport, scale: number): void;
   /** Whether the marks show: while they do not, nothing is drawn until they do again. */
@@ -152,7 +171,13 @@ export function createMarksLayer(cells: CellGrid, elevation: ElevationField): Ma
       update();
     },
     preview(mark) {
-      preview.set(mark === null ? NO_MARKS : { places: [mark], members: [] });
+      preview.set(
+        mark === null
+          ? NO_MARKS
+          : mark.kind === 'route'
+            ? { places: [], routes: [mark], members: [] }
+            : { places: [mark], routes: [], members: [] },
+      );
       update();
     },
     frame(next, scale) {
@@ -360,6 +385,48 @@ function createDrawing(
     }
   };
 
+  /**
+   * A route's legs, each a light line over an ink one with an arrowhead at its middle, and its nodes:
+   * the first under the route's name, the rest numbered while the route is lit. Drawn whole, whatever the
+   * view shows: a route holds few nodes.
+   */
+  const drawRoute = (route: RouteMark, scale: number): void => {
+    const edge = route.lit ? litLines : lines;
+    const half = (route.lit ? LIT_LINE_HALF_PX : LINE_HALF_PX) / scale;
+    const inkHalf = AREA_INK_HALF_PX / scale;
+    const head = ROUTE_HEAD_PX / scale;
+    const stroke = (x0: number, y0: number, x1: number, y1: number): void => {
+      lineQuad(ink, x0, y0, x1, y1, inkHalf);
+      lineQuad(edge, x0, y0, x1, y1, half);
+    };
+    const at = route.nodes.map(({ hx, hy }) => worldOf(hx, hy));
+    for (const [index, from] of at.entries()) {
+      const to = at[index + 1];
+      if (to === undefined) break;
+      stroke(from.x, from.y, to.x, to.y);
+      const length = Math.hypot(to.x - from.x, to.y - from.y);
+      if (length < HEADED_LEG_HEADS * head) continue;
+      const ux = (to.x - from.x) / length;
+      const uy = (to.y - from.y) / length;
+      const tipX = (from.x + to.x) * HALF + ux * head * HALF;
+      const tipY = (from.y + to.y) * HALF + uy * head * HALF;
+      const backX = tipX - ux * head;
+      const backY = tipY - uy * head;
+      const side = head * ROUTE_HEAD_SPREAD;
+      stroke(backX - uy * side, backY + ux * side, tipX, tipY);
+      stroke(backX + uy * side, backY - ux * side, tipX, tipY);
+    }
+    for (const [index, { hx, hy }] of route.nodes.entries()) {
+      const label = index === 0 ? route.label : route.lit ? String(index + 1) : null;
+      const held = route.held === index;
+      placeBadge(hx, hy, scale, label, route.lit)
+        .shape.clear()
+        .circle(0, 0, held ? HELD_NODE_RADIUS_PX : ROUTE_NODE_RADIUS_PX)
+        .fill(route.lit ? GOLD : PARCHMENT)
+        .stroke({ color: INK, width: held ? LIT_OUTLINE_PX : OUTLINE_PX });
+    }
+  };
+
   const wash = (range: NodeRange | null): void => {
     for (const mesh of washes) mesh.shape.clear();
     if (range !== null) {
@@ -393,6 +460,7 @@ function createDrawing(
         .fill(lit ? GOLD : PARCHMENT)
         .stroke({ color: INK, width: OUTLINE_PX });
     }
+    for (const route of marks.routes) drawRoute(route, scale);
     for (const member of range === null ? [] : membersIn(memberRows, range)) {
       placeDot(member, scale);
       if (member.label !== null)

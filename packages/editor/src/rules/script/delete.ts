@@ -1,7 +1,6 @@
 import type { Seat, SubMapId } from '@open-northland/data';
 import {
   type ActionLine,
-  type AreaId,
   type ButtonId,
   type ComputerSeat,
   type ConditionLine,
@@ -10,17 +9,16 @@ import {
   type FolderId,
   GOAL_FIELDS,
   type GroupId,
+  isPointOrArea,
   type LineField,
-  PATROL_POINTS_MIN,
   type PageId,
-  type PointId,
+  type Place,
   type QuestionId,
   RESULT_FIELDS,
   type Rule,
   type RuleId,
   type ScriptDocument,
   type SignalId,
-  type SquareId,
   storedIn,
   type TributeId,
 } from '@open-northland/map-format';
@@ -36,16 +34,7 @@ import { folderAt, removedAt, rewritten } from './rules.js';
 export type DeletedLines = 'clear' | 'remove';
 
 /** A thing of the script that lines name and that can be deleted on its own. */
-export type ScriptThing =
-  | PointId
-  | AreaId
-  | SquareId
-  | GroupId
-  | TributeId
-  | SignalId
-  | CounterRef
-  | ButtonId
-  | QuestionId;
+export type ScriptThing = Place['id'] | GroupId | TributeId | SignalId | CounterRef | ButtonId | QuestionId;
 
 /** Deleted rules, and the rules the deletion left without a condition. */
 type DeletedRules = ScriptEdit & {
@@ -140,7 +129,7 @@ export function deleteFromScript(script: ScriptDocument, id: ScriptThing): Scrip
  */
 export function withoutPlaces(
   script: ScriptDocument,
-  ids: ReadonlySet<PointId | AreaId | SquareId>,
+  ids: ReadonlySet<Place['id']>,
 ): Pick<ScriptEdit, 'script' | 'parts'> {
   const places = script.places.filter((place) => !ids.has(place.id));
   if (places.length === script.places.length) return { script, parts: [] };
@@ -215,7 +204,7 @@ function withoutSeatRuns(script: ScriptDocument, seat: Seat): ScriptDocument {
     return rules === folder.rules ? folder : { ...folder, rules };
   });
   const places = rewritten(script.places, (place) => {
-    if (place.kind === 'square' || place.seatNodes?.some((node) => node.seat === seat) !== true) return place;
+    if (!isPointOrArea(place) || place.seatNodes?.some((node) => node.seat === seat) !== true) return place;
     const { seatNodes, ...rest } = place;
     const left = seatNodes.filter((node) => node.seat !== seat);
     return left.length === 0 ? rest : { ...rest, seatNodes: left };
@@ -261,7 +250,7 @@ function clearReferences(
   });
   if (units !== script.units) parts.add('units');
   const places = rewritten(script.places, (place) => {
-    if (place.kind === 'square' || !isGone(place.follows, gone)) return place;
+    if (!isPointOrArea(place) || !isGone(place.follows, gone)) return place;
     // A place whose group goes stands on its own node again.
     const { follows: _, ...standing } = place;
     return standing;
@@ -302,30 +291,17 @@ const isGone = (referent: Referent | undefined, gone: ReadonlySet<Referent>): bo
   referent !== undefined && gone.has(referent);
 
 /** A computer seat with each place, counter or rule it names among `gone` emptied and a group among them
- *  put to none; a gone point leaves a patrol's round, which keeps an unfilled point while it walks
- *  through fewer than two. A condition waiting for a gone signal went before, with the signal
+ *  put to none. A condition waiting for a gone signal went before, with the signal
  *  (`withoutSignalWaits`). */
 function withoutComputerReferences(seat: ComputerSeat, gone: ReadonlySet<Referent>): ComputerSeat {
-  let next: unknown = withoutPatrolPoints(seat, gone);
-  for (const reference of computerReferences(next as ComputerSeat)) {
+  let next: unknown = seat;
+  for (const reference of computerReferences(seat)) {
     if (reference.names === 'condition' || reference.names === 'signal') continue;
     if (reference.value === null || !gone.has(reference.value)) continue;
     next = replacedAt(next, reference.path, reference.names === 'group' ? NO_GROUP : null);
   }
   // Only fields the format lets hold null or none changed.
   return next as ComputerSeat;
-}
-
-/** `seat` with every point among `gone` taken out of its patrols' rounds, each padded with unfilled
- *  points to the fewest a round holds. */
-function withoutPatrolPoints(seat: ComputerSeat, gone: ReadonlySet<Referent>): ComputerSeat {
-  const tasks = rewritten(seat.tasks, (task) => {
-    if (task.kind !== 'patrol' || !task.points.some((point) => isGone(point ?? undefined, gone))) return task;
-    const kept = task.points.filter((point) => !isGone(point ?? undefined, gone));
-    while (kept.length < PATROL_POINTS_MIN) kept.push(null);
-    return { ...task, points: kept };
-  });
-  return tasks === seat.tasks ? seat : { ...seat, tasks };
 }
 
 /** `root` with the value at `path` replaced; each object on the way is copied. */

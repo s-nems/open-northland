@@ -49,9 +49,9 @@ export function animalLair(
 ): RecipeEdit {
   return writeRecipe(map, subMap, names.folder, (writer) => {
     const point = writer.place(values.point);
-    const at = writer.script().places.find((place) => place.id === point);
+    const at = writer.script().places.find((place) => place.id === point && place.kind === 'point');
     const area =
-      at === undefined
+      at?.kind !== 'point'
         ? null
         : writer.place({
             place: { kind: 'area', hx: at.hx, hy: at.hy, range: values.range },

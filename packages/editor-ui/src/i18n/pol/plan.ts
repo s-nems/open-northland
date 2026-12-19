@@ -45,7 +45,7 @@ export const planVocabulary = {
     attackSeat:
       '{condition}: atakuj gracza {target}, od {min} do {max} żołnierzy, waga {weight}, zbiórka w punkcie {rally}, postawa: {orders}',
     patrol:
-      '{condition}: patroluj przez punkty {points}, od {min} do {max} żołnierzy, waga {weight}, postawa: {orders}[, postój {pauseSeconds} w każdym]',
+      '{condition}: patroluj trasą {route}, od {min} do {max} żołnierzy, waga {weight}, postawa: {orders}[, postój {pauseSeconds} w każdym punkcie]',
     build: '{condition}: zbuduj {count} × {houseType} w obszarze {area}',
     landing:
       '{condition}: desant, od {min} do {max} żołnierzy, waga {weight}: zbiórka w punkcie {rally}[, statkiem: {vehicleType}], lądowanie w punkcie {landAt}, atak na obszar {area}, postawa: {orders}',
@@ -229,8 +229,6 @@ export const planWords = {
     nameLong: 'Nazwa ma najwyżej {count} znaków.',
     combinedFull: 'Warunek łączy już {count} warunków, najwięcej, ile gra czyta.',
     combinedLast: 'Warunek łączy co najmniej jeden warunek.',
-    pointsFull: 'Patrol przechodzi już przez {count} punktów, najwięcej, ile mieści plan.',
-    pointsLast: 'Patrol przechodzi przez co najmniej {count} punkty.',
     partsLast: 'Zadanie przełącza co najmniej jedną część komputera.',
     past: 'Więcej niż zwykle (od {min} do {max}). „Gotowe” jeszcze raz zapisze {value}.',
   },
@@ -275,7 +273,7 @@ export const planWords = {
     on: 'włącza czy wyłącza',
     rule: 'reguła',
     target: 'gracz',
-    points: 'punkt',
+    route: 'trasa',
     pauseSeconds: 'postój w każdym punkcie',
     landAt: 'punkt lądowania',
     vehicleType: 'statek',
@@ -291,7 +289,6 @@ export const planWords = {
     never: 'nigdy niespełniony: zadanie nie rusza',
     combinedRemove: 'Usuń z listy',
     combinedAdd: 'Dołącz jeszcze jeden warunek',
-    pointAdd: 'Dodaj kolejny punkt do trasy',
     groupNone: 'Bez grupy',
     addSignal: 'Nowy sygnał',
     nameAdd: 'Nazwij to zadanie',

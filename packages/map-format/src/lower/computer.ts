@@ -295,11 +295,11 @@ function lowerTask(
       };
     case 'patrol': {
       const { min, max = MAP_AI_NO_CAP } = task.soldiers;
-      const points = task.points.map((point, at) => {
-        const path = `${where}.points.${at}`;
-        const { hx, hy } = placeOf(scope, filled(point, path), 'point', path);
-        return { x: hx, y: hy };
-      });
+      const path = `${where}.route`;
+      const points = placeOf(scope, filled(task.route, path), 'route', path).nodes.map(({ hx, hy }) => ({
+        x: hx,
+        y: hy,
+      }));
       return {
         kind: 'patrol',
         priority: priorityOf(task),

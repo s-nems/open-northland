@@ -122,7 +122,12 @@ export const slots = {
   sightNote:
     '玩家的每个人、建筑和载具最多能看到的格数。步行的士兵和弓箭手交战距离不变；船上的弓箭手和战争器械只向玩家看得见的目标射击。没有战争迷雾时，看过的地面会一直可见，此时这一行只会减慢探索。从 0 到 {max}。',
   tintNote: '每种着色都会把地面乘以它的颜色。“无色调”会去掉着色：地面恢复本来的颜色。',
-  picks: { point: '在地图上指定新点', area: '在地图上指定新区域', square: '在地图上指定新方形区域' },
+  picks: {
+    point: '在地图上指定新点',
+    area: '在地图上指定新区域',
+    square: '在地图上指定新方形区域',
+    route: '在地图上绘制新路线',
+  },
   banners: {
     place: '在地图上指定：{slot}',
     members: {
@@ -136,6 +141,7 @@ export const slots = {
     point: '指定一个点，用于：{sentence}',
     area: '点击区域中心并拖动以设置范围，用于：{sentence}',
     square: '点击方形区域中心并拖动以设置半边长，用于：{sentence}',
+    route: '依次点击路线上的各个点，用于：{sentence}。按 Enter 或点击最后一个点结束绘制。',
   },
   endPick: '完成',
   taken: '这个名称已经存在。',
@@ -146,11 +152,31 @@ export const slots = {
     point: '指定一个点',
     area: '指定区域中心，拖动设置范围',
     square: '指定方形区域中心，拖动设置半边长',
+    route: '为路线添加一个点',
     members: '加入群组',
   },
-  nameTitles: { point: '为点命名', area: '为区域命名', square: '为方形区域命名' },
-  proposedPlaces: { point: '点 {number}', area: '区域 {number}', square: '方形区域 {number}' },
-  adds: { point: '添加点', area: '添加区域', square: '添加方形区域' },
+  nameTitles: { point: '为点命名', area: '为区域命名', square: '为方形区域命名', route: '为路线命名' },
+  proposedPlaces: {
+    point: '点 {number}',
+    area: '区域 {number}',
+    square: '方形区域 {number}',
+    route: '路线 {number}',
+  },
+  adds: { point: '添加点', area: '添加区域', square: '添加方形区域', route: '添加路线' },
+  route: {
+    hover: {
+      first: '放下路线的第一个点',
+      add: '在路线末尾添加一个点',
+      node: '拖动可移动点 {number}，Alt + 点击可删除它',
+      leg: '在点 {from} 和点 {to} 之间插入一个点',
+      last: '点击结束路线，拖动可移动点 {number}',
+    },
+    full: '路线已有 {count} 个点，已达上限。',
+    short: '路线至少要有 {count} 个点。',
+    banner: '正在绘制路线：逐点点击，双击放下最后一个点',
+    finish: '完成路线',
+    kept: '路线“{name}”已保存。',
+  },
   fields: {
     x: 'x',
     y: 'y',

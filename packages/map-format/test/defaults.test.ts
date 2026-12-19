@@ -102,7 +102,7 @@ describe('format defaults', () => {
       weight: 1,
       condition: 'always',
       soldiers: { min: 1 },
-      points: ['p1', 'p1'],
+      route: 'rt1',
       orders: 'attack',
     };
     const build = { kind: 'build', condition: 'always', houseType: 'home', area: 'a1' };
@@ -110,8 +110,8 @@ describe('format defaults', () => {
       { seat: 1, conditions: [], tasks: [patrol, build] },
       { seat: 2, civilians: { cap: 50 }, conditions: [], tasks: [] },
     ];
-    // A casualty count, a house damage and an equip line, so the defaulted fields of their kinds are
-    // written.
+    // A casualty count, a house damage, an equip line and a march, so the defaulted fields of their
+    // kinds are written.
     const casualties = {
       id: 'r1',
       require: 'all',
@@ -120,6 +120,7 @@ describe('format defaults', () => {
         { kind: 'damageBuildingsInArea', seat: 0, area: 'a1', amount: 100, except: 'none' },
         { kind: 'equipPeople', people: 'untaggedPeople', good: 'axe' },
         { kind: 'setPeopleBehaviorInArea', seat: 0, area: 'a1', behavior: ['walksSlowly'], active: true },
+        { kind: 'sendGroup', group: 'untaggedPeople', destination: 'rt1' },
       ],
     };
     // A building and a line that puts one up, each at the first stage of its look.
@@ -147,6 +148,14 @@ describe('format defaults', () => {
     const places = [
       { id: 'a1', kind: 'area', hx: 2, hy: 2, range: 3 },
       { id: 'p1', kind: 'point', hx: 4, hy: 4 },
+      {
+        id: 'rt1',
+        kind: 'route',
+        nodes: [
+          { hx: 4, hy: 4 },
+          { hx: 2, hy: 2 },
+        ],
+      },
     ];
     const counters = [{ id: 'ct1', start: 0 }];
     const base = script({ computer, units, places, folders, counters });

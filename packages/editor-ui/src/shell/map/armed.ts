@@ -38,6 +38,8 @@ export interface BannerPick extends PickAnswers {
   readonly detail?: string;
   /** The banner's button, „Anuluj” unless the pick ends rather than cancels, as „Zakończ”. */
   readonly end?: string;
+  /** The banner's button runs this in place of cancelling the pick, which ends itself. */
+  readonly done?: () => void;
   /** What the left button does while the map is armed, for the status bar. */
   readonly mouse: string;
   /** Enter on the banner picks node `at`, the one at the middle of the view, as a click there would:
@@ -172,7 +174,10 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
     end();
     ending.cancelled();
   };
-  cancelButton.addEventListener('click', cancel);
+  cancelButton.addEventListener('click', () => {
+    if (pick !== null && pick.tool !== true && pick.done !== undefined) pick.done();
+    else cancel();
+  });
   // Enter on the banner picks the node at the middle of the view, where the pick takes it.
   banner.addEventListener('keydown', (event) => {
     const picking = pick;

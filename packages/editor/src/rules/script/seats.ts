@@ -37,11 +37,12 @@ export function setPerSeat(script: ScriptDocument, id: string, perSeat: boolean)
     if (rows === undefined) continue;
     const changed = rewritten([...rows], (row) => {
       if (row.id !== id || ('perSeat' in row && row.perSeat === true) === perSeat) return row;
-      if ('kind' in row && row.kind === 'square') throw new Error(`rules: square ${id} is one place`);
+      if ('kind' in row && (row.kind === 'square' || row.kind === 'route'))
+        throw new Error(`rules: ${row.kind} ${id} is one place`);
       if (perSeat && 'option' in row && row.option !== undefined)
         throw new Error(`rules: counter ${id} gives an option`);
       const { perSeat: _, seatNodes: __, ...one } = row as typeof row & { seatNodes?: unknown };
-      return (perSeat ? { ...row, perSeat: true } : one) as typeof row;
+      return (perSeat ? { ...row, perSeat: true as const } : one) as typeof row;
     });
     if (changed.some((row, at) => row !== rows[at])) next = { ...next, [list]: changed };
   }

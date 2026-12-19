@@ -45,7 +45,7 @@ import { UNIT_TYPE } from './units/value.js';
 export const APPLY_EDITS_NAME = 'apply_edits';
 
 /** The op types whose writes earn a note on the ground under them. */
-const PLACE_TYPES: ReadonlySet<unknown> = new Set(['point', 'area', 'square']);
+const PLACE_TYPES: ReadonlySet<unknown> = new Set(['point', 'area', 'square', 'route']);
 /** The op type whose writes earn a note on the continents its places lie on. */
 const PLAN_TYPE = 'plan';
 

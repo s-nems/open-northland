@@ -24,6 +24,8 @@ import {
   MAX_LABEL_CHARS,
   MAX_LIST_ENTRIES,
   type PageId,
+  ROUTE_NODES_MAX,
+  ROUTE_NODES_MIN,
   type Rule,
   type RuleId,
   type TributeId,
@@ -74,8 +76,11 @@ const PLACE_TAKES = {
   point: 'a point id "p<n>" or $name, or a new point {"node": "hx,hy", "label"?}',
   area: 'an area id "a<n>" or $name, or a new area {"node": "hx,hy", "range": hexes, "label"?}',
   square: 'a square id "sq<n>" or $name, or a new square {"node": "hx,hy", "range": hexes, "label"?}',
+  route: `a route id "rt<n>" or $name, or a new route {"nodes": ["hx,hy", ...] ${ROUTE_NODES_MIN} to ${ROUTE_NODES_MAX} in walking order, "label"?}`,
 } as const;
 type PlaceKind = keyof typeof PLACE_TAKES;
+
+const routeNodes = listOf(node, ROUTE_NODES_MIN, ROUTE_NODES_MAX);
 
 /** A place of `kind` the scope holds, or a new one under `named` unless it says its own label. */
 export function place<Kind extends PlaceKind>(kind: Kind, named: string): Reader<PlaceChoice<Kind>> {
@@ -86,6 +91,15 @@ export function place<Kind extends PlaceKind>(kind: Kind, named: string): Reader
       // A held place of `kind` carries that kind's id prefix.
       return id === undefined ? undefined : ({ held: id } as PlaceChoice<Kind>);
     }
+    if (kind === 'route')
+      return objectOf(raw, path, context, ['nodes', 'label'], (fields) => {
+        const nodes = fields.need('nodes', routeNodes);
+        const own = fields.maybe('label', label, named);
+        if (nodes === undefined || own === undefined) return undefined;
+        const made = { kind, nodes: nodes.map(({ hx, hy }) => ({ hx, hy })) };
+        // The new place is a route, the member of the union its choice takes.
+        return { place: made, label: own } as PlaceChoice<Kind>;
+      });
     const keys = kind === 'point' ? ['node', 'label'] : ['node', 'range', 'label'];
     return objectOf(raw, path, context, keys, (fields) => {
       const at = fields.need('node', node);

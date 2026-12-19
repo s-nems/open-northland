@@ -63,7 +63,7 @@ describe('„Fale ataków”', () => {
         actions: [
           { ...spawned, figure: { profession: 'soldier', weapon: 'sword_long' }, count: 8 },
           { ...spawned, figure: { profession: 'soldier', weapon: 'bow_long' }, count: 4 },
-          { kind: 'sendGroup', group: group?.id, point: 'p1' },
+          { kind: 'sendGroup', group: group?.id, destination: 'p1' },
         ],
       },
     ]);
@@ -145,11 +145,37 @@ describe('„Fale ataków”', () => {
     expect(rules.map((rule) => rule.actions.at(-1))).toEqual([
       { kind: 'switchOnRule', rule: rules[1]?.id },
       { kind: 'switchOnRule', rule: rules[2]?.id },
-      { kind: 'sendGroup', group: script.groups.at(-1)?.id, point: 'p1' },
+      { kind: 'sendGroup', group: script.groups.at(-1)?.id, destination: 'p1' },
     ]);
     expect(() => attackWaves(model, null, { ...WAVES, waves: MAX_WAVES + 1 }, NAMES, PEOPLE)).toThrow(
       RangeError,
     );
+  });
+
+  it('sends a wave along a new route in place of a march to a point, and refuses both at once', () => {
+    const { model } = openWithScript(rulesScript());
+    const route = {
+      place: {
+        kind: 'route' as const,
+        nodes: [
+          { hx: 50, hy: 60 },
+          { hx: 40, hy: 30 },
+        ],
+      },
+      label: 'Szlak',
+    };
+    const { script } = swapped(
+      model,
+      attackWaves(model, null, { ...WAVES, target: null, route }, NAMES, PEOPLE),
+    );
+    const made = script.places.at(-1);
+    expect(made).toMatchObject({ id: 'rt1', kind: 'route', label: 'Szlak' });
+    expect(script.folders.at(-1)?.rules[0]?.actions.at(-1)).toEqual({
+      kind: 'sendGroup',
+      group: script.groups.at(-1)?.id,
+      destination: 'rt1',
+    });
+    expect(() => attackWaves(model, null, { ...WAVES, route }, NAMES, PEOPLE)).toThrow(RangeError);
   });
 
   it('refuses a wave of more men than one brings, or waves closer than the map can hold', () => {

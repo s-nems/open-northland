@@ -4,6 +4,7 @@ import {
   type LineField,
   type MapContentNames,
   RESULT_FIELDS,
+  type Route,
   type ScriptDocument,
   storedIn,
 } from '@open-northland/map-format';
@@ -33,9 +34,21 @@ const NAMES: MapContentNames = {
   chests: [CHEST],
 };
 
-/** The fixture script with a group of every kind and a counter under the ids the examples name. */
+/** The route the examples name. */
+const ROUTE: Route = {
+  id: 'rt1',
+  kind: 'route',
+  nodes: [
+    { hx: 10, hy: 12 },
+    { hx: 20, hy: 22 },
+  ],
+};
+
+/** The fixture script with a group of every kind, a counter and a route under the ids the examples
+ *  name. */
 const script = (): ScriptDocument => ({
   ...rulesScript(),
+  places: [...rulesScript().places, ROUTE],
   counters: [{ id: 'ct1', start: 0 }],
   buttons: [{ id: 'bt1', text: 't1', icon: 'star' }],
   questions: [{ id: 'q1', title: 't1', answers: [{ text: 't1' }, { text: 't1' }] }],
@@ -137,21 +150,77 @@ describe('a line an agent writes', () => {
   it('reports every problem of a line, checking the fields whose form passed', () => {
     const batch = emptyBatch();
     const problems = checkLine(
-      { raw: { kind: 'sendGroup', group: 'gb1', point: 5 }, path: ['actions', 0], list: 'actions' },
+      { raw: { kind: 'sendGroup', group: 'gb1', destination: 5 }, path: ['actions', 0], list: 'actions' },
       batch,
     ).problems;
     expect(problems.map((each) => [each.path?.at(-1), each.code])).toEqual([
-      ['point', 'invalidValue'],
+      ['destination', 'invalidValue'],
       ['group', 'wrongKind'],
     ]);
+  });
+
+  it('sends people or vehicles along a route of the scope or one the batch creates, and reads the ends of a march only there', () => {
+    const created: BatchName = {
+      name: '$road',
+      type: 'route',
+      target: 'place',
+      kind: 'route',
+      id: 'rt2',
+      op: 0,
+    };
+    const gate: BatchName = { name: '$gate', type: 'point', target: 'place', kind: 'point', id: 'p2', op: 1 };
+    const batch = emptyBatch(
+      script(),
+      new Map([
+        [created.name, created],
+        [gate.name, gate],
+      ]),
+    );
+    const march = (destination: string, group = 'gp1') =>
+      checkLine(
+        {
+          raw: { kind: 'sendGroup', group, destination, atEnd: 'backAndForth' },
+          path: ['actions', 0],
+          list: 'actions',
+        },
+        batch,
+      );
+
+    expect(march('rt1').problems).toEqual([]);
+    expect(march('rt1', 'gv1').problems).toEqual([]);
+    expect(march('$road').line).toEqual({
+      kind: 'sendGroup',
+      group: 'gp1',
+      destination: 'rt2',
+      atEnd: 'backAndForth',
+    });
+    expect(march('$gate').problems).toEqual([
+      {
+        path: ['actions', 0, 'atEnd'],
+        code: 'invalidValue',
+        message:
+          'got "backAndForth", which this sendGroup line does not read. atEnd: read only where destination names a route, left out with a point: what each member does at the node his march ends on. Leave atEnd out or write "stay".',
+      },
+    ]);
+    expect(march('a1').problems.map((each) => [each.path?.at(-1), each.code])).toEqual([
+      ['destination', 'invalidValue'],
+    ]);
+    // A march turned to a point drops the end it held, which the agent did not write.
+    const previous = { kind: 'sendGroup', group: 'gp1', destination: 'rt1', atEnd: 'loop' } as const;
+    const written = { destination: 'p1' };
+    const turned = checkLine(
+      { raw: { ...previous, ...written }, path: ['set'], list: 'actions', previous, written },
+      batch,
+    );
+    expect(turned.line).toEqual({ kind: 'sendGroup', group: 'gp1', destination: 'p1' });
   });
 
   it('holds a group, and the untagged form of a kind, to the kinds its field takes', () => {
     const batch = emptyBatch();
     const check = (raw: object) => checkLine({ raw, path: ['actions', 0], list: 'actions' }, batch).problems;
-    expect(check({ kind: 'sendGroup', group: 'gv1', point: 'p1' })).toEqual([]);
-    expect(check({ kind: 'sendGroup', group: 'untaggedVehicles', point: 'p1' })).toEqual([]);
-    expect(check({ kind: 'sendGroup', group: 'untaggedBuildings', point: 'p1' })).toEqual([
+    expect(check({ kind: 'sendGroup', group: 'gv1', destination: 'p1' })).toEqual([]);
+    expect(check({ kind: 'sendGroup', group: 'untaggedVehicles', destination: 'p1' })).toEqual([]);
+    expect(check({ kind: 'sendGroup', group: 'untaggedBuildings', destination: 'p1' })).toEqual([
       {
         path: ['actions', 0, 'group'],
         code: 'wrongKind',

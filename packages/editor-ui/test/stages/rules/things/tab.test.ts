@@ -54,7 +54,7 @@ async function frame() {
       return {
         label: 'Lista',
         kinds: KINDS,
-        sections: { point: SECTION, area: SECTION, square: SECTION },
+        sections: { point: SECTION, area: SECTION, square: SECTION, route: SECTION },
         sources: (of) => [of.places],
         kindOf: (place) => place.kind,
         row: (place) => ({ name: place.label ?? place.id, detail: '' }),

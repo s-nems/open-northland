@@ -12,6 +12,8 @@ import {
   MealBreak,
   OrderQueue,
   Owner,
+  RouteMarch,
+  RouteWalked,
   Settler,
   SiteAssignment,
 } from '../../components/index.js';
@@ -68,6 +70,8 @@ export function supersedeStandingOrders(world: World, ctx: SystemContext, e: Ent
   callOffCoinDrill(world, ctx, e);
   world.remove(e, AiOrder);
   dropOrderQueue(world, e);
+  world.remove(e, RouteMarch);
+  world.remove(e, RouteWalked);
   world.remove(e, DeferredOrder);
   world.remove(e, ExploreOrder);
   endBuildMode(world, e);

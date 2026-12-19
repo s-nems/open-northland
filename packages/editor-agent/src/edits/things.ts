@@ -30,6 +30,7 @@ export type ThingType =
   | 'point'
   | 'area'
   | 'square'
+  | 'route'
   | 'group'
   | 'signal'
   | 'tribute'
@@ -45,6 +46,7 @@ export function rowsOf(script: ScriptDocument, type: ThingType): readonly ThingR
     case 'point':
     case 'area':
     case 'square':
+    case 'route':
       return script.places.filter((place) => place.kind === type);
     case 'group':
       return script.groups;
@@ -192,6 +194,7 @@ const THING_TYPES: readonly ThingType[] = [
   'point',
   'area',
   'square',
+  'route',
   'group',
   'signal',
   'tribute',
@@ -260,6 +263,7 @@ const ROOM_LIST: Readonly<Record<RoomType, RoomList>> = {
   point: 'places',
   area: 'places',
   square: 'places',
+  route: 'places',
   group: 'groups',
   signal: 'signals',
   tribute: 'tributes',

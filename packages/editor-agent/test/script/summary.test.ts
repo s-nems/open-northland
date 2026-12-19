@@ -76,9 +76,9 @@ describe('the rule summary', () => {
     expect(summaries(true)).toEqual([
       'main:r1 [on] "Odprawa": At start: showPage page="Strona 1" (main:pg1) seat=20 (every player) ("seat": "every") (off), then revealArea seat=0 area=the whole map (wholeMap), then switchOnRule rule=main:r2. Once.',
       'main:r2 [off]: When groupInArea group="Bjarni" (main:gp200) area="Wioska" (main:a1) (people): openTribute tribute=no. 1 (main:tr1) from=0 to=1 text="Witaj" (main:t1), then setSignal seat=1 signal="Atak" (main:sg1) (on), then switchOnRule rule=main:r3. Once.',
-      'main:r3 [off, repeat, pause 60s]: When seatDefeated seat=2, at most every 1 min: sendGroup group="Bjarni" (main:gp200) point="Plaża" (main:p1) (people), then switchOffRule rule=main:r2. Repeat.',
+      'main:r3 [off, repeat, pause 60s]: When seatDefeated seat=2, at most every 1 min: sendGroup group="Bjarni" (main:gp200) destination="Plaża" (main:p1) (people), then switchOffRule rule=main:r2. Repeat.',
       'main:r4 [on, visible, objective main:t1 "Witaj"]: When ruleLastHeld rule=main:r3: winMatch seat=0. Once.',
-      'main:r5 [on]: On switch: setWeather square=40, 42 (whole map) (main:sq1) density=50% ("density": 5000) (snow), then switchOnRule rule=main:r5, then sendGroup group=0 (untagged people) ("group": "untaggedPeople") point=… (people). Once.',
+      'main:r5 [on]: On switch: setWeather square=40, 42 (whole map) (main:sq1) density=50% ("density": 5000) (snow), then switchOnRule rule=main:r5, then sendGroup group=0 (untagged people) ("group": "untaggedPeople") destination=… (peopleNowhere). Once.',
       'main:r6 [on, repeat 300s] "Fala": Every 5 min, when seatDefeated seat=2: spawnPeople seat=1 figure=carrier point="Plaża" (main:p1) into=no. 201 (main:gp201) count=5 equipment=mail, then spawnBuilding seat=1 houseType=viking hq point="Plaża" (main:p1) into=no. 300 (main:gb300) (on), then travelToMap map="Jaskinia" (s1) (subMap). Repeat.',
       'main:r7 [off, skip]: When groupInArea group="Bjarni" (main:gp200) area=main:a9 (people): bothWays from=0 to=2 stance=enemy. Once.',
     ]);
@@ -160,6 +160,21 @@ describe('the rule summary', () => {
     const summary = ruleSummary(rule, ruleReading(agentPorts(), model, null));
     expect(summary).toContain('level=1 ("level": 0)');
     expect(summary).toMatch(/seat=\S+ \(every player\) \("seat": "every"\)/);
+  });
+
+  it('reads a peaceful march by its own sentence, and vehicles sent to a point as ever', () => {
+    const send = (group: 'gp200' | 'untaggedVehicles'): ActionLine => ({
+      kind: 'sendGroup',
+      group,
+      destination: 'p1',
+      peaceful: true,
+    });
+    const rule: Rule = { id: 'r8', require: 'all', conditions: [], actions: [send('gp200')] };
+    const reading = ruleReading(agentPorts(), agentModel(goldenScript(), { subMaps: false }), null);
+    expect(ruleSummary(rule, reading)).toContain('(p1) (peoplePeaceful)');
+    expect(ruleSummary({ ...rule, actions: [send('untaggedVehicles')] }, reading)).toContain(
+      '(p1) (vehicles)',
+    );
   });
 
   it('names a film a line plays by its label, else its kind and place among the files, then its id', () => {

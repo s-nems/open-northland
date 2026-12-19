@@ -1,6 +1,6 @@
 import { hexDistanceBetween, type MapNode, type SubMapId } from '@open-northland/data';
 import { type MapModel, scopeOf } from '@open-northland/editor/model';
-import type { PlaceKind } from '@open-northland/editor/rules';
+import type { NodePlace } from '@open-northland/map-format';
 import type { AgentPorts } from '../ports/index.js';
 import { nodeText, type PersonFit, personFit, personMiss } from '../terrain/index.js';
 import { candidatesNear } from './search.js';
@@ -23,6 +23,13 @@ const nearestText = (fit: PersonFit, at: MapNode): string => {
     : `Nearest node a person may stand on: ${nodeText(near)}.`;
 };
 
+/** What node `at` is to a person who may not stand there, null where he may. */
+function missText(fit: PersonFit, at: MapNode): string | null {
+  const miss = personMiss(fit, at);
+  if (miss === null) return null;
+  return miss === 'water' ? 'water' : miss === 'tooSteep' ? 'too steep to stand on' : 'blocked';
+}
+
 /**
  * The warning a place written at `at` earns, null for none: a point on water or on a node nobody may stand
  * on, an area or square with no node a person could stand on with nothing there. Authors put camera
@@ -31,15 +38,14 @@ const nearestText = (fit: PersonFit, at: MapNode): string => {
 export function placeNote(
   fit: PersonFit,
   id: string,
-  kind: PlaceKind,
+  kind: NodePlace['kind'],
   at: MapNode,
   range: number,
 ): string | null {
   const { start, bare } = fit.ground;
   if (kind === 'point') {
-    const miss = personMiss(fit, at);
-    if (miss === null) return null;
-    const what = miss === 'water' ? 'water' : miss === 'tooSteep' ? 'too steep to stand on' : 'blocked';
+    const what = missText(fit, at);
+    if (what === null) return null;
     return `${id} at ${nodeText(at)} is ${what}: what a rule sends or spawns there stands elsewhere. ${nearestText(fit, at)}`;
   }
   const covers = (hx: number, hy: number) =>
@@ -48,6 +54,18 @@ export function placeNote(
     for (let hx = Math.max(0, at.hx - range); hx <= Math.min(start.width - 1, at.hx + range); hx++)
       if (covers(hx, hy) && !start.water(hx, hy) && bare.walks(hx, hy)) return null;
   return `${id} (${nodeText(at)} range ${range}) holds no land a person could stand on. ${nearestText(fit, at)}`;
+}
+
+/** The warning node `index` of route `id`, written at `at`, earns where nobody may stand; null for
+ *  none. */
+export function routeNodeNote(fit: PersonFit, id: string, index: number, at: MapNode): string | null {
+  const what = missText(fit, at);
+  if (what === null) return null;
+  const passed =
+    what === 'water'
+      ? 'a march on land along the route may pass it by, a ship sails through it'
+      : 'a march along the route may pass it by';
+  return `${id} node ${index} at ${nodeText(at)} is ${what}: ${passed}. ${nearestText(fit, at)}`;
 }
 
 /** The placement a write's notes read; the units are indexed once a note asks for it. */

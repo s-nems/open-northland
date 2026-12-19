@@ -41,6 +41,8 @@ export interface MapOverlays {
   /** What the plans of the seats „Plany komputera” picks do, shown on the Reguły stage, but the plan
    *  `planTasks` draws. */
   readonly rulePlanTasks: PlanTaskMarks;
+  /** The movements the script orders, shown on the Reguły stage. */
+  readonly scriptMoves: PlanTaskMarks;
   readonly brushOutline: BrushOutline;
   readonly weatherOutline: WeatherOutline;
   readonly cellOutline: CellOutline;
@@ -74,6 +76,8 @@ export function createMapOverlays(deps: MapOverlaysDeps): MapOverlays {
   renderer.addViewMarks(planTasks.container);
   const rulePlanTasks = createPlanTaskMarks((hx, hy) => fit.worldOf(hx, hy));
   renderer.addViewMarks(rulePlanTasks.container);
+  const scriptMoves = createPlanTaskMarks((hx, hy) => fit.worldOf(hx, hy));
+  renderer.addViewMarks(scriptMoves.container);
   const marks = createMarksLayer(cells, elevation);
   renderer.addViewMarks(marks.container);
   const planMarks = createMarksLayer(cells, elevation);
@@ -110,6 +114,7 @@ export function createMapOverlays(deps: MapOverlaysDeps): MapOverlays {
     planMarks,
     planTasks,
     rulePlanTasks,
+    scriptMoves,
     brushOutline,
     weatherOutline,
     cellOutline,
@@ -130,6 +135,7 @@ export function createMapOverlays(deps: MapOverlaysDeps): MapOverlays {
       planMarks.setShown(planTied);
       planTasks.setShown(planTied);
       rulePlanTasks.setShown(rulesTied);
+      scriptMoves.setShown(stage === 'rules');
       startMarks.setShown(stage === 'players');
     },
     frame(shown, scale) {
@@ -137,6 +143,7 @@ export function createMapOverlays(deps: MapOverlaysDeps): MapOverlays {
       planMarks.frame(shown, scale);
       planTasks.frame(shown, scale);
       rulePlanTasks.frame(shown, scale);
+      scriptMoves.frame(shown, scale);
       ghost.frame(shown, scale);
       startMarks.frame(shown, scale);
       objectMarks.frame(shown, scale);
@@ -165,6 +172,7 @@ export function createMapOverlays(deps: MapOverlaysDeps): MapOverlays {
       planMarks.dispose();
       planTasks.dispose();
       rulePlanTasks.dispose();
+      scriptMoves.dispose();
       startMarks.dispose();
     },
   };

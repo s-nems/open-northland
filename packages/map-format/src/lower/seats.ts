@@ -9,7 +9,7 @@ import {
   type ScriptDocument,
   type SharedCounter,
 } from '../script/document.js';
-import { movedPlaces } from '../script/places.js';
+import { isPointOrArea, movedPlaces } from '../script/places.js';
 import { ownerSeats } from '../script/seats.js';
 import type { LineScope } from './lines.js';
 import { byId, ScriptNotLowered } from './refusal.js';
@@ -165,7 +165,7 @@ export function seatScopes(
   const ownedMoved: Owned<number> = new Map();
   let extraPlace = document.places.length;
   for (const [index, place] of document.places.entries()) {
-    if (place.kind === 'square' || place.perSeat !== true) {
+    if (!isPointOrArea(place) || place.perSeat !== true) {
       if (moved.has(place.id)) plainMoved.set(place.id, index);
       continue;
     }

@@ -15,6 +15,7 @@ import {
   CONDITION_MODIFIERS,
   ConditionLine,
   GOAL_FIELDS,
+  ignoredFields,
   LINE_TARGETS,
   type LineField,
   type LineValue,
@@ -25,6 +26,7 @@ import {
   type TextId,
   untaggedKind,
 } from '@open-northland/map-format';
+import { fieldNote } from '../catalogue/lines.js';
 import { optionalFields, templateContext } from '../catalogue/template.js';
 import { VALUE_TEXTS } from '../catalogue/values.js';
 import type { DisplayedContent } from '../ports/index.js';
@@ -78,14 +80,16 @@ const CONTENT: {
   landscape: { names: (names) => names.landscape, space: 'landscape' },
 };
 
-/** The place kind each place field takes. */
-const PLACE_KINDS: { readonly [V in LineValue]?: string } = {
+/** The place kinds each place field takes. */
+const PLACE_KINDS: { readonly [V in LineValue]?: string | readonly string[] } = {
   point: 'point',
   pointOrClear: 'point',
   pointOrAnywhere: 'point',
   area: 'area',
   areaOrWholeMap: 'area',
   square: 'square',
+  route: 'route',
+  pointOrRoute: ['point', 'route'],
 };
 
 /** The kinds of group a field takes: those a field of several kinds lists, or its target's one; none
@@ -298,6 +302,15 @@ function playedFileProblem(
   return fileProblem(file.id, file.kind, file.kind === 'film' ? path : [...path, 'recording'], batch);
 }
 
+/** Why field `field` of a line of `kind` holds `value` where the line, as its other fields stand, does not
+ *  read it: a march to a point reads neither end of a route. */
+function unreadProblem(kind: string, field: LineField, value: unknown, path: JsonPath): Problem {
+  const note = fieldNote(kind, field.name);
+  const why = note === undefined ? '' : ` ${field.name}: ${note}`;
+  const message = `got ${sent(value)}, which this ${kind} line does not read.${why} Leave ${field.name} out or write ${JSON.stringify(field.default)}.`;
+  return problem(path, 'invalidValue', message);
+}
+
 /** The fields holding a figure or an identity, whose parts name content. */
 const WHO_VALUES: ReadonlySet<LineValue> = new Set(['figure', 'identity']);
 
@@ -360,8 +373,9 @@ function misnamedFields(
  * every seat one the map lists, every content name one of the pack's, every file it plays one of the
  * map's of its kind and every referent a thing of the scope once the batch is applied. A text field may
  * hold the words inline, which write a record ({@link inlineText}). A value `previous` already holds
- * stays, as the check list reports it. Every problem is reported: a field refused for its form is not
- * checked further, the others are.
+ * stays, as the check list reports it, unless the line no longer reads its field. A field the line does
+ * not read as its other fields stand holds its default. Every problem is reported: a field refused for
+ * its form is not checked further, the others are.
  */
 export function checkLine(write: LineWrite, batch: Batch): LineCheck {
   const { raw, path, list, previous } = write;
@@ -453,14 +467,23 @@ export function checkLine(write: LineWrite, batch: Batch): LineCheck {
         problem([...path, NOT_KEY], 'invalidValue', `got ${sent(raw[NOT_KEY])}. not takes true or false.`),
       );
   }
+  // The fields are the kind's own, so `filled` is a line of the list's table in shape.
+  const unread = ignoredFields(filled as TypedLine);
+  // A value only `previous` held goes once its line stops reading it, as the editor drops it.
+  for (const name of unread) if ((write.written ?? raw)[name] === undefined) delete filled[name];
   const parsed = LISTS[list].schema.safeParse(filled);
   if (!parsed.success) {
     for (const issue of parsed.error.issues) {
       const field = fields.find((each) => each.name === issue.path[0]);
       if (field === undefined || reported.has(field.name)) continue;
+      const at = [...path, field.name];
+      // The format's own refinement refuses a field the line does not read holding another value
+      // than its default.
       refuse(
         field,
-        problem([...path, field.name], 'invalidValue', `got ${sent(raw[field.name])}. ${takesText(field)}.`),
+        issue.code === 'custom' && unread.includes(field.name)
+          ? unreadProblem(kind, field, raw[field.name], at)
+          : problem(at, 'invalidValue', `got ${sent(raw[field.name])}. ${takesText(field)}.`),
       );
     }
     if (problems.length === 0)

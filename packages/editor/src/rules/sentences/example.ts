@@ -26,6 +26,7 @@ type GroupKind = Group['kind'];
 const POINT = 'p1';
 const AREA = 'a1';
 const SQUARE = 'sq1';
+const ROUTE = 'rt1';
 /** The example's film, an asset id of the map's form. */
 const EXAMPLE_FILM = '0123456789abcdef';
 const GROUPS = {
@@ -62,6 +63,9 @@ const EXAMPLE_VALUES = {
   area: AREA,
   areaOrWholeMap: AREA,
   square: SQUARE,
+  route: ROUTE,
+  pointOrRoute: POINT,
+  routeEnd: 'stay',
   movedPlace: POINT,
   range: 6,
   seconds: 600,
@@ -184,6 +188,7 @@ function exampleNames(context: SentenceContext): SentenceNames {
       return { id: AREA, kind: 'area', ...at, range: EXAMPLE_VALUES.range, label: labels.area };
     if (id === SQUARE)
       return { id: SQUARE, kind: 'square', ...at, range: EXAMPLE_VALUES.range, label: labels.square };
+    if (id === ROUTE) return { id: ROUTE, kind: 'route', nodes: [at, at], label: labels.route };
     return undefined;
   };
   const group = (id: string): Group | undefined => {

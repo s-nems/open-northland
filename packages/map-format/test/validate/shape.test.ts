@@ -111,6 +111,20 @@ describe('shape stage', () => {
     expect(refusalsOf(draft({ meta: original, script: rings }))).toEqual([
       'shape.editorOnly @ script folders.0.rules.0.actions.2',
     ]);
+    // A kind the original has too is refused only where the line runs as a result of ours; the test's
+    // script holds no place, which the references stage says of each.
+    const editorOnly = 'shape.editorOnly @ script folders.0.rules.0.actions.0';
+    const sent = (destination: string | null) =>
+      refusalsOf(
+        draft({
+          meta: original,
+          script: scriptWithRules([
+            rule('r1', [], [{ kind: 'sendGroup', group: 'untaggedPeople', destination }]),
+          ]),
+        }),
+      );
+    for (const destination of ['p1', null]) expect(sent(destination)).not.toContain(editorOnly);
+    expect(sent('rt1')).toContain(editorOnly);
   });
 
   it('refuses a lane of the wrong length or with a value past its bound, naming the lane', () => {

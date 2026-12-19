@@ -33,6 +33,7 @@ import {
   PlacedScalePct,
   RESULTS_NOT_RUN,
   type ResultNotRun,
+  ROUTE_ENDS,
   type RowOf,
   SCRIPT_EFFECTS,
   Seat,
@@ -50,6 +51,7 @@ import {
   PageId,
   PointId,
   QuestionId,
+  RouteId,
   RuleId,
   SignalId,
   SquareId,
@@ -135,6 +137,8 @@ const PERCENT_UNIT: HitpointUnit = 'percent';
 export const HITPOINT_PERCENT_MIN = 1;
 /** What the reader says of a hit point quantity in percent outside its bounds. */
 const PERCENT_REFUSAL = `counts in percent from ${HITPOINT_PERCENT_MIN} to ${HEALTH_SHARE_MAX_PCT}`;
+/** What refuses a field the line's opcode does not read. */
+const IGNORED_REFUSAL = 'is not read by the opcode this line runs as';
 /** Full swarms one fish line adds at most. Format design value. */
 const FISH_LINE_SWARMS = 10;
 /** The most fish one line adds. */
@@ -223,6 +227,11 @@ export const LINE_VALUES = {
   /** An area, or `wholeMap`: the whole map, the one way a reveal covers everything. */
   areaOrWholeMap: z.union([AreaId, z.literal('wholeMap')]),
   square: SquareId,
+  route: RouteId,
+  /** Where a group is sent: to a point, or along a route. */
+  pointOrRoute: z.union([PointId, RouteId]),
+  /** What a group does at the end of the route it was sent along. */
+  routeEnd: z.enum(ROUTE_ENDS),
   movedPlace: z.union([PointId, AreaId]),
   /** Hexes. */
   range: Count,
@@ -372,6 +381,7 @@ export const LINE_CHOICES = {
   hitpointUnit: HITPOINT_UNITS,
   markerStyle: MARKER_STYLES,
   removalObjects: REMOVAL_OBJECTS,
+  routeEnd: ROUTE_ENDS,
 } as const satisfies Partial<Record<LineValue, readonly string[]>>;
 
 /** A kind of group a field names. */
@@ -402,6 +412,8 @@ export const LINE_TARGETS: Readonly<Partial<Record<LineValue, LineTarget>>> = {
   area: 'place',
   areaOrWholeMap: 'place',
   square: 'place',
+  route: 'place',
+  pointOrRoute: 'place',
   movedPlace: 'place',
   people: 'people',
   vehicles: 'vehicles',
@@ -539,6 +551,9 @@ const GROUP = {
   buildings: { field: 'group', value: 'buildings' },
   animals: { field: 'group', value: 'animals' },
 } as const;
+/** Where a group is sent, as the opcodes that send it to a point read it: the kind of place picks the
+ *  opcode. */
+const SENT_TO_POINT = { field: 'destination', value: 'point' } as const;
 /** The second group of a kind that reads two, where its opcode reads no second group of that kind. */
 const OTHER_GROUP = {
   people: { field: 'otherGroup', value: 'people' },
@@ -660,8 +675,8 @@ const LINE_OVERRIDES = {
   SetDiplomacy: SEAT_PAIR,
   ChangeHumanPlayerId: { humanId: GROUP.people, player: TO },
   ChangePlayerPlayerId: SEAT_PAIR,
-  SendHuman: { humanId: GROUP.people },
-  SendVehicle: { vehicleId: GROUP.vehicles },
+  SendHuman: { humanId: GROUP.people, point: SENT_TO_POINT },
+  SendVehicle: { vehicleId: GROUP.vehicles, point: SENT_TO_POINT },
   CreateTribute: SEAT_PAIR,
   AddGoodsToHouses: { objectId: GROUP.buildings, amount: SOURCED_AMOUNT },
   ChangeVehiclesPlayerId: { vehicleId: GROUP.vehicles, player: TO },
@@ -782,6 +797,20 @@ const HITPOINT_VALUE = { field: 'value', value: 'count', into: 'amount' } as con
 /** Whether a heal may raise a person past his full hit points, up to the most a temple's blessing does. */
 const BEYOND_FULL = { field: 'beyondFull', value: 'flag', into: 'beyondFull' } as const;
 const OWN_PEOPLE = { field: 'people', value: 'people', into: 'humanId' } as const;
+/** The fields of a march along a route after its group: the route, the end it starts from and what the
+ *  group does at the other. A line that names a point in the route's place runs an opcode that reads
+ *  neither of the last two. */
+const ALONG_ROUTE = [
+  { field: 'destination', value: 'pointOrRoute', into: 'points' },
+  { field: 'fromEnd', value: 'flag', into: 'reverse', default: false },
+  { field: 'atEnd', value: 'routeEnd', into: 'atEnd', default: ROUTE_ENDS[0] },
+] as const;
+/** The fields of a line that sends a group which only a march along a route reads. */
+const ROUTE_ONLY = ['fromEnd', 'atEnd'] as const;
+/** Whether a sent group only walks or drives, so nobody attacks what he meets on the way. */
+const PEACEFUL = { field: 'peaceful', value: 'flag', into: 'peaceful', default: false } as const;
+/** The kind of place a march along a route reads its field of a point or a route as. */
+const ALONG_ROUTE_ONLY = { destination: 'route' } as const;
 /** The bubble a highlight shows beside its control or over its people, or none. */
 const HIGHLIGHT_TEXT = { field: 'text', value: 'textOrNone', into: 'stringId' } as const;
 /** The fields of the goals and results of our own, which no row of the original's tables gives. */
@@ -952,6 +981,8 @@ const OWN_RESULT_FIELDS = {
   /** The area's centre is where the animals go, its range how far they roam from it. */
   SendAnimals: [{ field: 'animals', value: 'animals', into: 'objectId' }, OWN_AREA],
   SetMapAreaMarkerFire: [OWN_AREA, { ...PLACED, into: 'flag' }, { ...STEP, into: 'index' }],
+  SendHumanAlongRoute: [{ ...GROUP.people, into: 'humanId' }, ...ALONG_ROUTE],
+  SendVehicleAlongRoute: [{ ...GROUP.vehicles, into: 'vehicleId' }, ...ALONG_ROUTE],
 } as const satisfies Readonly<
   Record<Exclude<MissionResultName, NameOf<typeof MISSION_RESULTS>>, readonly OwnField[]>
 >;
@@ -999,6 +1030,8 @@ const ADDED_FIELDS = {
   showInfoPersonCountInArea: [COUNTED_SEAT],
   showInfoSoldierCountInArea: [COUNTED_SEAT],
   showInfoAnimalCountInArea: [COUNTED_SEAT],
+  /** Not peaceful: the group's fighters attack what they meet on the way. */
+  sendGroup: [PEACEFUL],
 } as const satisfies Readonly<Record<string, readonly AddedField[]>>;
 
 /** An opcode a kind may run as, tried in its order: what the stored fields it does not read must
@@ -1007,6 +1040,11 @@ interface PickRule<Opcode extends string = string> {
   readonly opcode: Opcode;
   readonly values?: Readonly<Record<string, unknown>>;
   readonly ringsShort?: number;
+  /** Stored fields with a default the opcode neither reads nor is picked by: a line it runs leaves
+   *  each out. */
+  readonly ignores?: readonly string[];
+  /** The one kind of place the opcode runs for in a field it reads as several, by field. */
+  readonly places?: Readonly<Record<string, PlaceValue>>;
 }
 
 /**
@@ -1118,7 +1156,18 @@ const LINE_PICKS = {
   goodsAmountInGroup: { stores: 'GoodsInHouses' },
   removeGroup: { stores: 'RemoveHumans' },
   transferGroup: { stores: 'ChangeHumanPlayerId' },
-  sendGroup: { stores: 'SendHuman' },
+  /** To a point the group goes as the original sends it; along a route it marches as "Rule semantics"
+   *  43 says, and a point reads neither end of a march. A vehicle sent to a point attacks nothing on
+   *  the way, so it reads no `peaceful`. */
+  sendGroup: {
+    stores: 'SendHumanAlongRoute',
+    picks: [
+      { opcode: 'SendHuman', ignores: ROUTE_ONLY },
+      { opcode: 'SendVehicle', ignores: [...ROUTE_ONLY, PEACEFUL.field] },
+      { opcode: 'SendHumanAlongRoute', places: ALONG_ROUTE_ONLY },
+      { opcode: 'SendVehicleAlongRoute', places: ALONG_ROUTE_ONLY },
+    ],
+  },
   addGoodsToGroup: { stores: 'AddGoodsToHouses' },
   /** The game runs both results alike; the alias reads its parameters in another order. */
   groupPeopleInArea: { stores: 'ChangeHumanObjectIdInArea', aliases: ['ChangeMissionIdOfHumanInRange'] },
@@ -1153,6 +1202,10 @@ export interface LinePick<Opcode extends string = string> {
   readonly values: Readonly<Record<string, unknown>>;
   /** The kind of group each field of several kinds names for the opcode to run. */
   readonly groupKinds: Readonly<Record<string, GroupKind>>;
+  /** The kind of place each field of several kinds names for the opcode to run. */
+  readonly placeKinds: Readonly<Record<string, PlaceValue>>;
+  /** The stored fields the opcode does not read, which a line it runs leaves out. */
+  readonly ignores?: readonly string[];
   /** The rings the opcode falls short of its range by: its one area field stores the circle it acts
    *  on, and the range it runs with is that many hexes larger. */
   readonly ringsShort?: number;
@@ -1275,6 +1328,24 @@ function storedField(kind: string, field: LineField, read: readonly (readonly Li
  *  kind by one. */
 export const picksByKind = (field: LineField): boolean => field.value === 'group';
 
+/** The kinds of place a field of several holds, by its value, each the value of a field of that one
+ *  kind: an opcode that reads the field as one of them runs the lines that name such a place. */
+const PLACE_UNIONS = { pointOrRoute: ['point', 'route'] } as const satisfies Partial<
+  Record<LineValue, readonly LineValue[]>
+>;
+type PlaceValue = (typeof PLACE_UNIONS)[keyof typeof PLACE_UNIONS][number];
+
+/** The kinds of place a field of `value` holds where it holds several, else undefined. */
+function placeUnion(value: LineValue): readonly PlaceValue[] | undefined {
+  const unions: Readonly<Partial<Record<LineValue, readonly PlaceValue[]>>> = PLACE_UNIONS;
+  return unions[value];
+}
+
+/** The kind of place `held` names among `kinds`, by the form of its id; undefined for no such place. */
+function placeKindOf(kinds: readonly PlaceValue[], held: unknown): PlaceValue | undefined {
+  return kinds.find((kind) => holds(kind, held));
+}
+
 /** One pick of a kind before it is checked against what the kind stores. */
 interface DraftPick extends PickRule {
   /** The fields of the opcode, a swap's under each other's names. */
@@ -1283,31 +1354,47 @@ interface DraftPick extends PickRule {
 
 /**
  * The pick `draft` of kind `kind`, whose stored fields are `stored` and whose added fields every pick
- * reads too. Throws for a field the kind does not store or stores as another value, a field it neither
- * reads nor gives a value it holds, a field of several kinds of group it does not read, and a ring
- * short of no single area.
+ * that does not ignore them reads too. Throws for a field the kind does not store or stores as another
+ * value, a field it neither reads nor gives a value it holds, a field of several kinds of group it does
+ * not read, and a ring short of no single area.
  */
 function pickOf(
   kind: string,
-  { opcode, read, values = {}, ringsShort }: DraftPick,
+  { opcode, read, values = {}, ringsShort, ignores = [], places = {} }: DraftPick,
   stored: readonly LineField[],
   added: readonly LineField[],
 ): LinePick {
-  const fields = [...read, ...added];
+  const fields = [...read, ...added.filter((field) => !ignores.includes(field.name))];
   const groupKinds: Record<string, GroupKind> = {};
+  const placeKinds: Record<string, PlaceValue> = {};
   for (const field of read) {
     const own = stored.find((each) => each.name === field.name);
     if (own === undefined)
       throw new Error(`${kind}: ${opcode} reads ${field.name}, which the kind does not store`);
     const reads = groupKindOf(field.value);
     if (!picksByKind(own)) {
-      if (own.value !== field.value)
+      const place = placeUnion(own.value)?.find((each) => each === field.value);
+      if (place !== undefined) placeKinds[field.name] = place;
+      else if (own.value !== field.value)
         throw new Error(`${kind}: ${opcode} reads ${field.name} as ${field.value}, stored as ${own.value}`);
     } else if (reads === undefined || own.groups?.includes(reads) !== true) {
       throw new Error(`${kind}: ${opcode} reads ${field.name} as no kind of group it stores`);
     } else groupKinds[field.name] = reads;
   }
-  const unread = stored.filter((own) => !fields.some((field) => field.name === own.name));
+  for (const [name, place] of Object.entries(places)) {
+    const own = stored.find((each) => each.name === name);
+    if (own === undefined || name in placeKinds || placeUnion(own.value)?.includes(place) !== true)
+      throw new Error(`${kind}: ${opcode} runs for ${name} of a kind of place the field does not hold`);
+    placeKinds[name] = place;
+  }
+  for (const name of ignores) {
+    const own = stored.find((each) => each.name === name);
+    if (own === undefined || !('default' in own) || fields.some((field) => field.name === name))
+      throw new Error(`${kind}: ${opcode} ignores ${name}, no unread field with a default`);
+  }
+  const unread = stored.filter(
+    (own) => !ignores.includes(own.name) && !fields.some((field) => field.name === own.name),
+  );
   const given = Object.keys(values);
   if (given.length !== unread.length || unread.some((own) => !given.includes(own.name)))
     throw new Error(
@@ -1323,7 +1410,15 @@ function pickOf(
     if (!Number.isInteger(ringsShort) || ringsShort < 1 || areas !== 1)
       throw new Error(`${kind}: ${opcode} falls short of the range of no one area`);
   }
-  return { opcode, fields, values, groupKinds, ...(ringsShort === undefined ? {} : { ringsShort }) };
+  return {
+    opcode,
+    fields,
+    values,
+    groupKinds,
+    placeKinds,
+    ...(ignores.length === 0 ? {} : { ignores }),
+    ...(ringsShort === undefined ? {} : { ringsShort }),
+  };
 }
 
 /** A value no pick names, standing for every value of a field outside the ones picks name. */
@@ -1342,7 +1437,8 @@ function pickedDomain(field: LineField, given: readonly unknown[]): readonly unk
 function picksLine(pick: LinePick, line: Readonly<Record<string, unknown>>): boolean {
   return (
     Object.entries(pick.values).every(([name, value]) => sameValue(line[name], value)) &&
-    Object.entries(pick.groupKinds).every(([name, kind]) => line[name] === kind)
+    Object.entries(pick.groupKinds).every(([name, kind]) => line[name] === kind) &&
+    Object.entries(pick.placeKinds).every(([name, kind]) => line[name] === kind)
   );
 }
 
@@ -1364,6 +1460,11 @@ function checkPicks(kind: string, stored: readonly LineField[], picks: readonly 
     ...stored.flatMap((field): [string, readonly unknown[]][] =>
       picksByKind(field) && field.groups !== undefined ? [[field.name, field.groups]] : [],
     ),
+    ...stored.flatMap((field): [string, readonly unknown[]][] => {
+      const places = placeUnion(field.value);
+      const told = picks.some((pick) => field.name in pick.placeKinds);
+      return places !== undefined && told ? [[field.name, places]] : [];
+    }),
   ];
   let lines: Readonly<Record<string, unknown>>[] = [{}];
   for (const [name, domain] of axes)
@@ -1503,7 +1604,7 @@ export function lineTable<Name extends string, Opcode extends string>(
     if (params.length !== written.length || !params.every((param) => written.includes(param)))
       throw new Error(`${name}: its fields are not the parameters of ${shared.runs}`);
     fields[name] = own;
-    picks[name] = [{ opcode: shared.runs, fields: own, values: {}, groupKinds: {} }];
+    picks[name] = [{ opcode: shared.runs, fields: own, values: {}, groupKinds: {}, placeKinds: {} }];
   }
   // Every opcode of the rows and of our own wrote the entries of its name.
   return { fields, picks, kinds, imports } as unknown as LineTable<Name, Opcode>;
@@ -1528,7 +1629,15 @@ export function linePick<Pick extends LinePick>(
   return picks.find(
     (pick) =>
       Object.entries(pick.values).every(([name, value]) => sameValue(line[name] ?? null, value)) &&
-      Object.keys(pick.groupKinds).every((name) => kinds(name) === pick.groupKinds[name]),
+      Object.keys(pick.groupKinds).every((name) => kinds(name) === pick.groupKinds[name]) &&
+      readsPlaces(pick, line),
+  );
+}
+
+/** Whether `line` names, in each field of several kinds of place, the kind `pick` reads it as. */
+function readsPlaces(pick: LinePick, line: Readonly<Record<string, unknown>>): boolean {
+  return Object.entries(pick.placeKinds).every(
+    ([name, kind]) => placeKindOf(Object.values(PLACE_UNIONS).flat(), line[name]) === kind,
   );
 }
 
@@ -1684,27 +1793,33 @@ type LineModifiers = Readonly<Record<string, z.ZodOptional>>;
  * The schema of the lines of one list: every kind a strict object of its fields, a field `null` while
  * unfilled, after its kind the list's `modifiers`. A field with a default may be absent, and a parsed
  * line leaves out a field that holds its default, so a line written before the field and one written
- * with the default are one text. An optional field holds its value or is absent.
+ * with the default are one text. An optional field holds its value or is absent, and a field the
+ * line's opcode does not read holds its default or is refused.
  */
 export function lineSchema(
   fields: Readonly<Record<string, readonly LineField[]>>,
+  picks: Readonly<Record<string, readonly LinePick[]>>,
   modifiers: LineModifiers = {},
 ) {
   const shapes = Object.entries(fields).map(([kind, list]) =>
     withinPercent(
       kind,
       list,
-      z.strictObject({
-        kind: z.literal(kind),
-        ...modifiers,
-        ...Object.fromEntries(
-          list.map((field) => {
-            if (field.optional === true) return [field.name, LINE_VALUES[field.value].optional()];
-            const value = LINE_VALUES[field.value].nullable();
-            return [field.name, 'default' in field ? value.optional() : value];
-          }),
-        ),
-      }),
+      withoutIgnored(
+        list,
+        picks[kind] ?? [],
+        z.strictObject({
+          kind: z.literal(kind),
+          ...modifiers,
+          ...Object.fromEntries(
+            list.map((field) => {
+              if (field.optional === true) return [field.name, LINE_VALUES[field.value].optional()];
+              const value = LINE_VALUES[field.value].nullable();
+              return [field.name, 'default' in field ? value.optional() : value];
+            }),
+          ),
+        }),
+      ),
     ),
   );
   const [first, ...others] = shapes;
@@ -1727,6 +1842,53 @@ export function lineSchema(
       ...Object.fromEntries(kept.map((field) => [field.name, line[field.name]])),
     };
   });
+}
+
+/** The opcodes of `picks` that may run `line`, by what the line alone tells: the kinds of group, which
+ *  only the document tells, rule none out, and a place still unfilled is of no kind. */
+function runningOf<Pick extends LinePick>(picks: readonly Pick[], line: Line): Pick[] {
+  return picks.filter(
+    (pick) =>
+      Object.entries(pick.values).every(([name, value]) => sameValue(line[name] ?? null, value)) &&
+      readsPlaces(pick, line),
+  );
+}
+
+/** The fields of `line` no opcode of `picks` that may run it reads, of those an opcode ignores. While
+ *  none may run it, as before its place is chosen, a field only the opcodes of one kind of place read
+ *  waits for a place of that kind. */
+function ignoredOf(picks: readonly LinePick[], line: Line): string[] {
+  const running = runningOf(picks, line);
+  const ignorable = [...new Set(picks.flatMap((pick) => pick.ignores ?? []))];
+  const ignores = (pick: LinePick, name: string): boolean => pick.ignores?.includes(name) === true;
+  if (running.length > 0) return ignorable.filter((name) => running.every((pick) => ignores(pick, name)));
+  return ignorable.filter((name) => {
+    const [first, ...others] = picks.filter((pick) => !ignores(pick, name));
+    return others.every((pick) => sameValue(pick.placeKinds, first?.placeKinds));
+  });
+}
+
+/** `shape`, the schema of the lines of fields `list` run by `picks`, refusing a field that holds
+ *  another value than its default on a line whose opcodes ignore it ({@link ignoredOf}). */
+function withoutIgnored<Shape extends z.ZodObject>(
+  list: readonly LineField[],
+  picks: readonly LinePick[],
+  shape: Shape,
+): Shape {
+  const ignored = list.filter((field) => picks.some((pick) => pick.ignores?.includes(field.name) === true));
+  let refined = shape;
+  for (const field of ignored) {
+    refined = refined.refine(
+      (line: Line) => {
+        const held = line[field.name];
+        return (
+          held === undefined || sameValue(held, field.default) || !ignoredOf(picks, line).includes(field.name)
+        );
+      },
+      { message: IGNORED_REFUSAL, path: [field.name] },
+    );
+  }
+  return refined;
 }
 
 /** `shape`, the schema of the lines of `kind`, refusing a hit point quantity in percent outside its
@@ -1763,11 +1925,14 @@ function sameValue(a: unknown, b: unknown): boolean {
 export const CONDITION_MODIFIERS = { not: z.literal(true).optional() } as const;
 
 // The tables drive the shapes, so each built schema is asserted into the union its table describes.
-export const ConditionLine = lineSchema(GOAL_FIELDS, CONDITION_MODIFIERS) as unknown as z.ZodType<
+export const ConditionLine = lineSchema(GOAL_FIELDS, GOAL_PICKS, CONDITION_MODIFIERS) as unknown as z.ZodType<
   ConditionLine,
   ConditionLine
 >;
-export const ActionLine = lineSchema(RESULT_FIELDS) as unknown as z.ZodType<ActionLine, ActionLine>;
+export const ActionLine = lineSchema(RESULT_FIELDS, RESULT_PICKS) as unknown as z.ZodType<
+  ActionLine,
+  ActionLine
+>;
 
 /** Whether a condition among `conditions` holds a time; a negated one waits for none. */
 export function holdsTime(conditions: readonly ConditionLine[]): boolean {
@@ -1799,6 +1964,25 @@ const FIELDS_OF_KIND: Readonly<Record<string, readonly LineField[] | undefined>>
   }
   return all;
 })();
+
+const PICKS_OF_KIND: Readonly<Record<string, readonly LinePick[] | undefined>> = {
+  ...GOAL_PICKS,
+  ...RESULT_PICKS,
+};
+
+/** The results that may run action `line` ({@link runningOf}); every result of its kind while none
+ *  may yet. */
+export function resultsOf(line: ActionLine): readonly MissionResultName[] {
+  const picks = RESULT_PICKS[line.kind];
+  const running = runningOf(picks, line);
+  return (running.length === 0 ? picks : running).map((pick) => pick.opcode);
+}
+
+/** The fields of `line` its opcode does not read, which a document leaves out: the ends of a march
+ *  for a group sent to a point. */
+export function ignoredFields(line: ConditionLine | ActionLine): readonly string[] {
+  return ignoredOf(PICKS_OF_KIND[line.kind] ?? [], line);
+}
 
 /** What holds typed fields: a line of a rule, or a number source in one of its fields. */
 export type FieldHolder = ConditionLine | ActionLine | NumberSource;

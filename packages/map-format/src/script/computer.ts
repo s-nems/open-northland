@@ -20,6 +20,7 @@ import {
   Label,
   PeopleGroupId,
   PointId,
+  RouteId,
   RuleId,
   SignalId,
   seatOr,
@@ -61,9 +62,6 @@ const switchOrder = (part: ComputerSwitch): number => ComputerSwitch.options.ind
 
 /** The largest share a `forceInArea` condition asks of the enemy soldiers, in percent: ten to one. */
 export const FORCE_RATIO_MAX_PCT = 1000;
-/** The fewest and the most points a patrol walks through. */
-export const PATROL_POINTS_MIN = 2;
-export const PATROL_POINTS_MAX = 16;
 /** How long a patrol stands at each point when it names no pause: it walks straight on. */
 export const PATROL_DEFAULT_PAUSE_SECONDS = 0;
 /** How many buildings a build task keeps standing when it names no count. */
@@ -79,6 +77,7 @@ export const TOWER_ARCHERS_MAX = 32;
 const AiRef = z.union([ConditionRef, z.enum(['always', 'never'])]).nullable();
 const AiArea = AreaId.nullable();
 const AiPoint = PointId.nullable();
+const AiRoute = RouteId.nullable();
 const label = Label.optional();
 /** A flag: written only as `true`, and absent for false. */
 const flag = z.literal(true).optional();
@@ -273,13 +272,13 @@ export const AiTask = z.discriminatedUnion('kind', [
     ...unweighted,
     archers: Count.min(1).max(TOWER_ARCHERS_MAX).optional(),
   }),
-  /** Walks a band through `points` in order and round again, standing `pauseSeconds` at each (absent,
-   *  none); an entry unfilled while null. */
+  /** Walks a band through the nodes of `route` in order and round again, standing `pauseSeconds` at
+   *  each (absent, none). */
   z.strictObject({
     kind: z.literal('patrol'),
     ...weighted,
     ...band,
-    points: z.array(AiPoint).min(PATROL_POINTS_MIN).max(PATROL_POINTS_MAX),
+    route: AiRoute,
     orders: z.enum(AI_ATTACK_ORDERS),
     pauseSeconds: PlanSeconds.optional(),
   }),
@@ -371,8 +370,7 @@ export function computerReferences(computer: ComputerSeat): ComputerReference[] 
     if ('area' in task) place(['tasks', index, 'area'], task.area);
     if ('rally' in task) place(['tasks', index, 'rally'], task.rally);
     if (task.kind === 'landing') place(['tasks', index, 'landAt'], task.landAt);
-    if (task.kind === 'patrol')
-      for (const [at, point] of task.points.entries()) place(['tasks', index, 'points', at], point);
+    if (task.kind === 'patrol') place(['tasks', index, 'route'], task.route);
     if (task.kind === 'switchOnRule')
       references.push({ path: ['tasks', index, 'rule'], names: 'rule', value: task.rule });
     if (task.kind !== 'spawnPeople') continue;

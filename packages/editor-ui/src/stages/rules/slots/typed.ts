@@ -1,4 +1,4 @@
-import type { Bounds, SlotLine, SlotPick } from '@open-northland/editor/rules';
+import { type Bounds, firstNode, type SlotLine, type SlotPick } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
 import { BUILDING_TRAITS, bitOfName, nameOfBit, storedIn } from '@open-northland/map-format';
 import { element, write } from '@open-northland/ui/parts/dom';
@@ -36,7 +36,8 @@ function ringOf(deps: TypedDeps, line: SlotLine, range: number | null): PlaceMar
       group === undefined
         ? undefined
         : deps.scope.script.units.find((unit) => 'group' in unit && unit.group === group.id);
-    const at = member ?? names.place(value);
+    const place = names.place(value);
+    const at = member ?? (place === undefined ? undefined : firstNode(place));
     if (at === undefined) continue;
     const { values } = deps.words.rules.vocabulary;
     const label = formatMessage(context.plural(range, values.hexes), { count: range });

@@ -45,7 +45,7 @@ export const planVocabulary = {
     attackSeat:
       '{condition}: attacca il giocatore {target} con tra {min} e {max} soldati, peso {weight}, raduno al punto {rally}, modalità soldato: {orders}',
     patrol:
-      '{condition}: pattuglia attraverso i punti {points} con tra {min} e {max} soldati, peso {weight}, modalità soldato: {orders}[, sosta di {pauseSeconds} a ogni punto]',
+      '{condition}: pattuglia lungo il percorso {route} con tra {min} e {max} soldati, peso {weight}, modalità soldato: {orders}[, sosta di {pauseSeconds} a ogni punto]',
     build: "{condition}: costruisci {count} × {houseType} nell'area {area}",
     landing:
       "{condition}: sbarco con tra {min} e {max} soldati, peso {weight}: raduno al punto {rally}[, a bordo di: {vehicleType}], approdo al punto {landAt}, attacco all'area {area}, modalità soldato: {orders}",
@@ -229,8 +229,6 @@ export const planWords = {
     nameLong: 'Un nome ha al massimo {count} caratteri.',
     combinedFull: 'La condizione unisce già {count} condizioni, quante il gioco ne legge.',
     combinedLast: 'Una condizione unisce almeno una condizione.',
-    pointsFull: 'La pattuglia passa già per {count} punti, quanti ne contiene un piano.',
-    pointsLast: 'Una pattuglia passa per almeno {count} punti.',
     partsLast: 'Un compito attiva o disattiva almeno una parte del computer.',
     past: 'Più del solito (da {min} a {max}). Premendo di nuovo «Fatto» si salva {value}.',
   },
@@ -275,7 +273,7 @@ export const planWords = {
     on: 'attiva o disattiva',
     rule: 'regola',
     target: 'giocatore',
-    points: 'punto',
+    route: 'percorso',
     pauseSeconds: 'sosta a ogni punto',
     landAt: 'punto di approdo',
     vehicleType: 'nave',
@@ -291,7 +289,6 @@ export const planWords = {
     never: 'mai soddisfatta: il compito non parte',
     combinedRemove: "Togli dall'elenco",
     combinedAdd: "Unisci un'altra condizione",
-    pointAdd: 'Aggiungi un altro punto al giro',
     groupNone: 'Senza gruppo',
     addSignal: 'Nuovo segnale',
     nameAdd: 'Dai un nome a questo compito',

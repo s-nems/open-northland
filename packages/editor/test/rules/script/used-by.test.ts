@@ -133,7 +133,7 @@ function randomEdit(
     { list: 'conditions', line: { kind: 'ruleLastHeld', rule: other } },
     { list: 'conditions', line: { kind: 'groupInArea', group: 'gp200', area: 'a1' } },
     { list: 'actions', line: { kind: 'switchOnRule', rule: other } },
-    { list: 'actions', line: { kind: 'sendGroup', group: 'gp200', point: 'p1' } },
+    { list: 'actions', line: { kind: 'sendGroup', group: 'gp200', destination: 'p1' } },
     { list: 'actions', line: { kind: 'setStance', from: 0, to: 2, stance: 'enemy' } },
   ];
   const list = draw(2) === 0 ? 'conditions' : 'actions';

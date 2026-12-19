@@ -4,7 +4,7 @@ import type { ObjectKind } from '../ports/index.js';
 import { unitWhat } from '../reads/thing-rows.js';
 import { type Block, blockAt, blockCounts } from './blocks.js';
 import { DEFAULT_DENSITY_HEXES, densest, densityField } from './density.js';
-import { type NodeState, nodeState, nodeText, placeText, type TerrainView } from './view.js';
+import { type NodeState, nodeState, nodeText, ownNodes, placeText, type TerrainView } from './view.js';
 
 /** The nodes a read covers: a box, or the hexes within a distance of a centre, cut to the map. */
 export interface Region {
@@ -175,7 +175,9 @@ export function areaText(view: TerrainView, region: Region): string {
     tally.set(what, (tally.get(what) ?? 0) + 1);
     unitsBySeat.set(seat, tally);
   }
-  const places = scope.script.places.filter((place) => region.contains(place.hx, place.hy));
+  const places = scope.script.places.filter((place) =>
+    ownNodes(place).some(({ hx, hy }) => region.contains(hx, hy)),
+  );
   const stateText = (Object.keys(states) as NodeState[])
     .filter((state) => states[state] > 0)
     .map((state) => {
@@ -210,7 +212,7 @@ export function areaText(view: TerrainView, region: Region): string {
     );
   const shownPlaces = places.slice(0, MAX_AREA_PLACES).map((place) => placeText(view, place));
   lines.push(
-    `places with their node here: ${shownPlaces.length === 0 ? 'none' : shownPlaces.join('; ')}${places.length > shownPlaces.length ? `; and ${places.length - shownPlaces.length} more (find_things within)` : ''}`,
+    `places with a node here: ${shownPlaces.length === 0 ? 'none' : shownPlaces.join('; ')}${places.length > shownPlaces.length ? `; and ${places.length - shownPlaces.length} more (find_things within)` : ''}`,
   );
   return lines.join('\n');
 }

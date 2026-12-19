@@ -24,9 +24,9 @@ describe('read_script', () => {
       "map "Dolina" | scope main | rev 0
       2 rules match.
       main:f1 "Start" (1 of 3 rules match)
-      main:r3 [off, repeat, pause 60s]: When seatDefeated seat=2, at most every 1 min: sendGroup group="Bjarni" (main:gp200) point="Plaża" (main:p1) (people), then switchOffRule rule=main:r2. Repeat.
-      etag fec320c0bae5
-      json {"id":"r3","folder":"f1","active":false,"visible":false,"skip":false,"require":"all","repeat":{"pause":60},"conditions":[{"kind":"seatDefeated","seat":2}],"actions":[{"kind":"sendGroup","group":"gp200","point":"p1"},{"kind":"switchOffRule","rule":"r2"}]}
+      main:r3 [off, repeat, pause 60s]: When seatDefeated seat=2, at most every 1 min: sendGroup group="Bjarni" (main:gp200) destination="Plaża" (main:p1) (people), then switchOffRule rule=main:r2. Repeat.
+      etag f36dcb3ebf51
+      json {"id":"r3","folder":"f1","active":false,"visible":false,"skip":false,"require":"all","repeat":{"pause":60},"conditions":[{"kind":"seatDefeated","seat":2}],"actions":[{"kind":"sendGroup","group":"gp200","destination":"p1"},{"kind":"switchOffRule","rule":"r2"}]}
       main:f2 "Koniec" (1 of 2 rules match)
       main:r4 [on, visible, objective main:t1 "Witaj"]: When ruleLastHeld rule=main:r3: winMatch seat=0. Once.
       etag c0d108b6e93a
@@ -165,7 +165,7 @@ describe('read_script', () => {
       id: 'r8',
       require: 'all',
       conditions: [],
-      actions: [{ kind: 'sendGroup', group: 'gp200', point: 'p1' }],
+      actions: [{ kind: 'sendGroup', group: 'gp200', destination: 'p1' }],
     };
     const ranked = ScriptDocument.parse({
       ...script,
@@ -315,7 +315,7 @@ describe('read_script', () => {
         { kind: 'timePassed', seconds: 60 },
       ],
       actions: [
-        { kind: 'sendGroup', group: 'gp200', point: 'p1' },
+        { kind: 'sendGroup', group: 'gp200', destination: 'p1' },
         { kind: 'switchOffRule', rule: 'r1' },
       ],
     };
@@ -335,18 +335,18 @@ describe('read_script', () => {
       'r7 "Kopia": label none->"Kopia", seat 2->1, r2->r1',
     ]);
     expect(
-      read({ similar_to: 'r3', fields: ['point', 'seat'] }, ports)
+      read({ similar_to: 'r3', fields: ['destination', 'seat'] }, ports)
         .text.split('\n')
         .slice(2),
     ).toEqual([
-      'Each rule with the point, seat of its lines, by index in its JSON.',
+      'Each rule with the destination, seat of its lines, by index in its JSON.',
       'f1 "Start" (1 of 3 rules match)',
-      'r3: conditions[0] seatDefeated seat 2; actions[0] sendGroup point p1',
+      'r3: conditions[0] seatDefeated seat 2; actions[0] sendGroup destination p1',
       'f2 "Koniec" (1 of 3 rules match)',
-      'r7 "Kopia": conditions[0] seatDefeated seat 1; actions[0] sendGroup point p1',
+      'r7 "Kopia": conditions[0] seatDefeated seat 1; actions[0] sendGroup destination p1',
     ]);
-    expect(read({ similar_to: 'r3', kinds: ['sendGroup'], fields: ['point'] }, ports).text).toContain(
-      'r7 "Kopia": actions[0] sendGroup point p1',
+    expect(read({ similar_to: 'r3', kinds: ['sendGroup'], fields: ['destination'] }, ports).text).toContain(
+      'r7 "Kopia": actions[0] sendGroup destination p1',
     );
     expect(read({ fields: ['pont'] }, ports).text).toContain(
       'unknownField  fields "pont" is no field of any line kind. Nearest: point',

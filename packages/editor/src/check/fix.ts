@@ -1,14 +1,5 @@
 import type { Language, Seat, SubMapId } from '@open-northland/data';
-import type {
-  AreaId,
-  GroupId,
-  PageId,
-  PointId,
-  RuleId,
-  SquareId,
-  TextId,
-  UnitId,
-} from '@open-northland/map-format';
+import type { GroupId, PageId, Place, RuleId, TextId, UnitId } from '@open-northland/map-format';
 import type { CatalogueText, StageId } from '../model/index.js';
 import type { ProblemSubject } from './subject.js';
 
@@ -26,7 +17,7 @@ export type FixPlace =
     }
   | { readonly kind: 'ending' }
   | { readonly kind: 'group'; readonly group: GroupId }
-  | { readonly kind: 'place'; readonly place: PointId | AreaId | SquareId }
+  | { readonly kind: 'place'; readonly place: Place['id'] }
   | { readonly kind: 'seat'; readonly seat: Seat }
   /** A field of the seat's computer plan, by its path in the plan. */
   | { readonly kind: 'plan'; readonly seat: Seat; readonly path: readonly (string | number)[] }

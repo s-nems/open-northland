@@ -187,7 +187,7 @@ describe('the Grupy tab', () => {
     expect(rulesOf(model).find((rule) => rule.id === 'r3')?.actions[0]).toEqual({
       kind: 'sendGroup',
       group: null,
-      point: 'p1',
+      destination: 'p1',
     });
     expect(history.nextUndo?.name.key).toBe('rules.steps.deleteGroup');
     history.undo();

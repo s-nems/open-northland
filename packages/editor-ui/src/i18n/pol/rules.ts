@@ -83,6 +83,7 @@ export const rules = {
     newPoint: 'nowy punkt',
     newArea: 'nowy obszar',
     newSquare: 'nowy kwadrat',
+    newRoute: 'nowa trasa',
     newGroup: 'nowa grupa',
     newTribute: 'nowy trybut',
     newSignal: 'nowy sygnał',
@@ -133,6 +134,12 @@ export const rules = {
     moveSquare: 'przesunięcie kwadratu',
     areaRange: 'zasięg obszaru',
     squareHalf: 'pół boku kwadratu',
+    routeNodeMoved: 'przesunięcie punktu trasy',
+    routeNodeAdded: 'nowy punkt trasy',
+    routeNodeRemoved: 'usunięcie punktu trasy',
+    routeReversed: 'odwrócenie trasy',
+    routeRedrawn: 'narysowanie trasy od nowa',
+    marchChainMerged: 'scalenie marszów w trasę',
     emptyGroup: 'usunięcie wszystkich z grupy',
     groupClothing: 'stroje grupy',
     openTribute: 'reguła otwierająca trybut',
@@ -304,6 +311,7 @@ export const rules = {
         point: 'punkt',
         area: 'obszar',
         square: 'kwadrat',
+        route: 'trasa',
         group: 'grupa',
         tribute: 'trybut',
         signal: 'sygnał',
@@ -464,6 +472,26 @@ export const rules = {
     pauseTip: 'Tę linię dopisał edytor: odstęp między kolejnymi działaniami powtarzanej reguły.',
     removeLine: 'Usuń tę linię',
     duplicateLine: 'Duplikuj: kopia tej linii tuż pod nią, z tymi samymi wartościami',
+    marchChain: {
+      tool: 'Scal marsze w trasę: dalsze reguły wysyłają tę grupę od punktu do punktu',
+      title: 'Scal marsze w trasę',
+      subtitle: 'Grupa {group}',
+      intro:
+        'Dalsze reguły wysyłają tę grupę od punktu do punktu. Jedna trasa przez te punkty robi to samo jednym wierszem: każdy w grupie pamięta, do którego punktu zmierza, i po walce wraca na trasę.',
+      step: 'do {point}, reguła {rule}',
+      first: 'Ten wiersz zmieni się w „wyślij grupę trasą”.',
+      goes: 'Ta reguła robi tylko ten marsz, więc zniknie.',
+      goesWaiting: 'Ta reguła robi tylko ten marsz, więc zniknie razem z tym, na co czeka.',
+      waits:
+        'Grupa pokona trasę bez postojów. Czekanie między marszami, na przykład na czas albo na dojście grupy do obszaru, zniknie razem z regułą, która je trzymała. Odznacz marsz, żeby zostawić jego regułę bez zmian.',
+      confirm: 'Scal',
+      unconditioned: 'Te reguły czekały na usuniętą regułę i już na nią nie czekają: {rules}.',
+      merged: plural(
+        'Scalono w trasę {name}. Razem z marszem zniknęła {count} reguła.',
+        'Scalono w trasę {name}. Razem z marszami zniknęły {count} reguły.',
+        'Scalono w trasę {name}. Razem z marszami zniknęło {count} reguł.',
+      ),
+    },
     duplicateTime:
       'Powtarzana reguła ma jeden czas, który wyznacza jej rytm, więc tej linii nie da się zduplikować. Zmień jej czas.',
     duplicatedGroup: 'Kopia dostała własną grupę {group}, więc wyposażenie dostaną tylko jej ludzie.',
@@ -561,6 +589,7 @@ export const rules = {
       point: 'punkt {name}',
       area: 'obszar {name}',
       square: 'kwadrat {name}',
+      route: 'trasa {name}',
       people: 'grupa {name}',
       vehicles: 'grupa wehikułów {name}',
       buildings: 'grupa budynków {name}',
@@ -628,6 +657,7 @@ export const rules = {
       overlay: 'nakładka',
       sound: 'dźwięk',
       square: 'kwadrat',
+      atEnd: 'co robią na końcu',
       stance: 'stosunek',
       step: 'krok',
       text: 'tekst',
@@ -984,8 +1014,61 @@ export const rules = {
       transferEverything: 'gracz {to} przejmuje wszystko, co ma gracz {from}',
       sendGroup: {
         people:
-          'wyślij grupę {group} do punktu {point} (jej wojownicy atakują po drodze wszystko, na co trafią)',
-        vehicles: 'wyślij wehikuły z grupy {group} do punktu {point}',
+          'wyślij grupę {group} do punktu {destination} (jej wojownicy atakują po drodze wszystko, na co trafią)',
+        vehicles: 'wyślij wehikuły z grupy {group} do punktu {destination}',
+        peopleNowhere:
+          'wyślij grupę {group} {destination} (jej wojownicy atakują po drodze wszystko, na co trafią)',
+        vehiclesNowhere: 'wyślij wehikuły z grupy {group} {destination}',
+        peopleStay:
+          'wyślij grupę {group} trasą {destination}; zostaje na końcu trasy (jej wojownicy atakują po drodze wszystko, na co trafią)',
+        peopleLoop:
+          'wyślij grupę {group} trasą {destination}, w kółko (jej wojownicy atakują po drodze wszystko, na co trafią)',
+        peopleBackAndForth:
+          'wyślij grupę {group} trasą {destination}, tam i z powrotem (jej wojownicy atakują po drodze wszystko, na co trafią)',
+        peopleStayFromEnd:
+          'wyślij grupę {group} trasą {destination} od końca; zostaje na początku trasy (jej wojownicy atakują po drodze wszystko, na co trafią)',
+        peopleLoopFromEnd:
+          'wyślij grupę {group} trasą {destination} od końca, w kółko (jej wojownicy atakują po drodze wszystko, na co trafią)',
+        peopleBackAndForthFromEnd:
+          'wyślij grupę {group} trasą {destination} od końca, tam i z powrotem (jej wojownicy atakują po drodze wszystko, na co trafią)',
+        vehiclesStay:
+          'wyślij wehikuły z grupy {group} trasą {destination}; zostają na końcu trasy (machiny oblężnicze atakują po drodze wszystko, na co trafią)',
+        vehiclesLoop:
+          'wyślij wehikuły z grupy {group} trasą {destination}, w kółko (machiny oblężnicze atakują po drodze wszystko, na co trafią)',
+        vehiclesBackAndForth:
+          'wyślij wehikuły z grupy {group} trasą {destination}, tam i z powrotem (machiny oblężnicze atakują po drodze wszystko, na co trafią)',
+        vehiclesStayFromEnd:
+          'wyślij wehikuły z grupy {group} trasą {destination} od końca; zostają na początku trasy (machiny oblężnicze atakują po drodze wszystko, na co trafią)',
+        vehiclesLoopFromEnd:
+          'wyślij wehikuły z grupy {group} trasą {destination} od końca, w kółko (machiny oblężnicze atakują po drodze wszystko, na co trafią)',
+        vehiclesBackAndForthFromEnd:
+          'wyślij wehikuły z grupy {group} trasą {destination} od końca, tam i z powrotem (machiny oblężnicze atakują po drodze wszystko, na co trafią)',
+        peoplePeaceful: 'wyślij grupę {group} do punktu {destination} (nikt z niej nie atakuje po drodze)',
+        peopleNowherePeaceful: 'wyślij grupę {group} {destination} (nikt z niej nie atakuje po drodze)',
+        peopleStayPeaceful:
+          'wyślij grupę {group} trasą {destination}; zostaje na końcu trasy (nikt z niej nie atakuje po drodze)',
+        peopleLoopPeaceful:
+          'wyślij grupę {group} trasą {destination}, w kółko (nikt z niej nie atakuje po drodze)',
+        peopleBackAndForthPeaceful:
+          'wyślij grupę {group} trasą {destination}, tam i z powrotem (nikt z niej nie atakuje po drodze)',
+        peopleStayFromEndPeaceful:
+          'wyślij grupę {group} trasą {destination} od końca; zostaje na początku trasy (nikt z niej nie atakuje po drodze)',
+        peopleLoopFromEndPeaceful:
+          'wyślij grupę {group} trasą {destination} od końca, w kółko (nikt z niej nie atakuje po drodze)',
+        peopleBackAndForthFromEndPeaceful:
+          'wyślij grupę {group} trasą {destination} od końca, tam i z powrotem (nikt z niej nie atakuje po drodze)',
+        vehiclesStayPeaceful:
+          'wyślij wehikuły z grupy {group} trasą {destination}; zostają na końcu trasy (machiny oblężnicze nie atakują po drodze)',
+        vehiclesLoopPeaceful:
+          'wyślij wehikuły z grupy {group} trasą {destination}, w kółko (machiny oblężnicze nie atakują po drodze)',
+        vehiclesBackAndForthPeaceful:
+          'wyślij wehikuły z grupy {group} trasą {destination}, tam i z powrotem (machiny oblężnicze nie atakują po drodze)',
+        vehiclesStayFromEndPeaceful:
+          'wyślij wehikuły z grupy {group} trasą {destination} od końca; zostają na początku trasy (machiny oblężnicze nie atakują po drodze)',
+        vehiclesLoopFromEndPeaceful:
+          'wyślij wehikuły z grupy {group} trasą {destination} od końca, w kółko (machiny oblężnicze nie atakują po drodze)',
+        vehiclesBackAndForthFromEndPeaceful:
+          'wyślij wehikuły z grupy {group} trasą {destination} od końca, tam i z powrotem (machiny oblężnicze nie atakują po drodze)',
       },
       dockVehicles: 'statki z grupy {vehicles} przybijają do brzegu w punkcie {point}',
       playSound: {
@@ -1471,6 +1554,7 @@ export const rules = {
       point: '{x}, {y}',
       area: '{x}, {y} (zasięg {range})',
       square: '{x}, {y} (pół boku {range})',
+      route: 'od {x}, {y} do {toX}, {toY}',
       hexes: plural('{count} hex', '{count} hexy', '{count} hexów'),
       minutes: '{minutes} min',
       seconds: '{seconds} s',
@@ -1583,6 +1667,7 @@ export const rules = {
       point: 'Plaża',
       area: 'Dolina',
       square: 'Śnieżne pole',
+      route: 'Przełęcz',
       people: 'Fala',
       vehicles: 'Statki najeźdźców',
       buildings: 'Koszary Franków',
@@ -1671,7 +1756,7 @@ export const rules = {
         showInfoSoldierCountInArea: 'zwiad wróg wrogowie wojsko licznik',
         showInfoPersonCountInArea: 'zwiad wróg wrogowie ludzie licznik',
         spawnPeople: 'stwórz wojownik wojownicy wojsko posiłki żołnierze pojaw',
-        sendGroup: 'marsz atak idź wyślij',
+        sendGroup: 'marsz atak idź wyślij poślij trasa droga punkty patrol pętla kółko',
         teleportPeople: 'teleport przenieś',
         teleportSeatFromArea: 'teleport przenieś',
         revealArea: 'odsłoń odkryj mgła zwiad',

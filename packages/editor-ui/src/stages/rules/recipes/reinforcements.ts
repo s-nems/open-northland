@@ -9,7 +9,7 @@ import {
 } from '@open-northland/data';
 import { groundKindAt } from '@open-northland/editor/objects';
 import { playsAsMultiplayer } from '@open-northland/editor/players';
-import { type PlaceChoice, reinforcements, type Troop } from '@open-northland/editor/rules';
+import { firstNode, type PlaceChoice, reinforcements, type Troop } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
 import { element, setHidden, write } from '@open-northland/ui/parts/dom';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
@@ -241,7 +241,9 @@ export function createReinforcementsForm(ctx: RecipeContext): RecipeView {
   const spot = (choice: PlaceChoice<'point'> | null): { hx: number; hy: number } | null => {
     const live = liveChoice(ctx, choice);
     if (live === null) return null;
-    return 'held' in live ? (ctx.reading.names.place(live.held) ?? null) : live.place;
+    if (!('held' in live)) return live.place;
+    const held = ctx.reading.names.place(live.held);
+    return held === undefined ? null : firstNode(held);
   };
   const groundAt = (hx: number, hy: number): number => {
     const { terrain } = ctx.scope;

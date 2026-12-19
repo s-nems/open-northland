@@ -14,6 +14,7 @@ export type ThingKind =
   | 'point'
   | 'area'
   | 'square'
+  | 'route'
   | 'group'
   | 'unit'
   | 'signal'
@@ -33,6 +34,7 @@ const READ_BY: { readonly [Kind in ThingKind]: string } = {
   point: 'find_things ids',
   area: 'find_things ids',
   square: 'find_things ids',
+  route: 'find_things ids',
   group: 'find_things ids',
   unit: 'find_things ids',
   signal: 'find_things ids',

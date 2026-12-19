@@ -1,8 +1,8 @@
 import { hexDistanceBetween, type VehicleType } from '@open-northland/data';
 import type { AiOrderOrigin } from '../../components/ai/order.js';
 import {
-  dropVehicleOrderQueue,
   Position,
+  supersedeVehicleOrders,
   Vehicle,
   VehicleDrive,
   vehicleCommander,
@@ -456,7 +456,7 @@ export function dockVehicle(
   if (state === undefined || anchor === null || state.carrier !== null) return false;
   const type = contentIndex(ctx.content).vehicles.get(state.vehicleType);
   if (type === undefined || !isShipVehicle(type)) return false;
-  dropVehicleOrderQueue(world, e);
+  supersedeVehicleOrders(world, e);
   const trader = pinnedTraderAshore(world, ctx, e);
   if (vehicleCommander(state) === null && trader === null) {
     refuseMove(world, ctx, e, 'noCommander');

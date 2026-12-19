@@ -24,17 +24,20 @@ game reads anywhere (place, weather rectangle, page view) is a 32-bit integer.
 
 ### Version
 
-`MAP_FORMAT_VERSION` (`packages/map-format/src/version.ts`) is 2, shared by every document of a map and
-independent of `IR_VERSION`. Release 0.9.0 froze version 1; "Migration" and "Changing the format"
-apply. Version 2 adds `showPage`'s `seat`, a rule's `objectiveSeat`, `sharedCounters`, a counter's
-`values` and `option`, numbers read from the map ("Numbers read from the map"), places that move
-("Places that move"), films and subtitles ("Assets") with the page's `film` block, the `playVideo`,
-`removeObjectType`, `runRuleActions`, `revealAreaFor`, `limitSight`, `healPeopleInAreaBy`,
-`healPeople`, `damagePeople`, `killPeople`, `dressPeople`, `setPeopleBehaviorInArea`, `fixCamera`,
-`unfixCamera` and `sendAnimals` lines, `setAreaMarkers`' `fireCircle` style, rules for each seat with
-what each seat has one of ("Rules for each seat"), the counting info lines' `countedSeat`,
-`addToCounter`'s `operation`, buttons ("Buttons") and questions ("Questions"); its step changes the
-headers alone. The editor writes exactly what the game reads.
+`MAP_FORMAT_VERSION` (`packages/map-format/src/version.ts`) is 2, shared by every document of a
+map and independent of `IR_VERSION`. Release 0.9.0 froze version 1; "Migration" and "Changing the
+format" apply. Version 2 adds `showPage`'s `seat`, a rule's `objectiveSeat`, `sharedCounters`, a
+counter's `values` and `option`, numbers read from the map ("Numbers read from the map"), places that
+move ("Places that move"), films and subtitles ("Assets") with the page's `film` block, the
+`playVideo`, `removeObjectType`, `runRuleActions`, `revealAreaFor`, `limitSight`, `healPeopleInAreaBy`, `healPeople`,
+`damagePeople`, `killPeople`, `dressPeople`, `setPeopleBehaviorInArea`, `fixCamera`, `unfixCamera`
+and `sendAnimals` lines, `setAreaMarkers`' `fireCircle` style, rules for each seat with what each seat has one of ("Rules for each seat"), the
+counting info lines' `countedSeat`, `addToCounter`'s `operation`, buttons ("Buttons") and questions ("Questions"), and routes: the
+`route` place, a `sendGroup` line's `destination`, which takes a point or a route, with its `fromEnd`,
+`atEnd` and `peaceful`, and a `patrol` task's `route`. Its step bumps the headers, turns each patrol's
+`points` into a new route through those points' nodes, a patrol left with fewer than 2 points it can
+find taking `route: null`, and stores the `point` of each `sendGroup` line as its `destination`. The
+editor writes exactly what the game reads.
 
 ## A minimal map
 
@@ -325,7 +328,7 @@ stage 4, which bounds a hostile document's cost. Bounds lie far past content map
 | `buttons` (`MISSION_BUTTONS`) | 256 | |
 | `questions` (`MISSION_QUESTIONS`) | 256 | 2..6 answers each |
 | a name dictionary; `transitions.names` | 65,536; 10,922 | 927 patterns |
-| `meta.assets`; `fish`; `victory`; a victory row's goods; a `combined` condition's conditions; a `patrol` task's points | 512; 500; 19; 8; 10; 16 | |
+| `meta.assets`; `fish`; `victory`; a victory row's goods; a `combined` condition's conditions; a route's nodes | 512; 500; 19; 8; 10; 64 | |
 | a language record | 16 | 7 |
 | every other list (`MAX_LIST_ENTRIES`) | 4,096 | 242 blocks on a page |
 
@@ -600,8 +603,10 @@ other seat a person may take).
 | `point` | `p<n>` | the node `hx`, `hy` |
 | `area` | `a<n>` | hexes within `range` (0..2147483647) of the node; 0 is the node alone |
 | `square` | `sq<n>` | the square of half-side `range` nodes along each axis round the node; only `setWeather` reads it |
+| `route` | `rt<n>` | the nodes `nodes` (2..64, each `hx`, `hy`) in walking order; a `sendGroup` line and a `patrol` task read it |
 
-Place coordinates are 32-bit integers; a node off the lattice warns. A point or an area may hold
+Place coordinates are 32-bit integers; a node off the lattice warns. A route holds its nodes inline
+and neither follows a group nor differs by seat. A point or an area may hold
 `follows` ("Places that move"), and `perSeat` with `seatNodes` ("Rules for each seat"). Rules and computer tasks name locations only through places. Pages and
 weather rectangles hold nodes inline.
 
@@ -784,7 +789,8 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   `removeObjectType`, `revealAreaFor`, `limitSight`, `fixCamera`, `unfixCamera`, `buttonPressed`,
   `showButton`, `hideButton`, `lockButton`, `unlockButton`, `questionAnswered`, `askQuestion`,
   `closeQuestion` and `sendAnimals` stands for an original goal or result (`groupPeopleInArea` for
-  two), `setAreaMarkers` but for its `fireCircle` style.
+  two), `setAreaMarkers` but for its `fireCircle` style, and `sendGroup` for one of ours where its
+  `destination` names a route.
   `CloseMap` has no kind (`RESULTS_NOT_RUN`).
 - A condition of any kind may carry `not: true` after its kind (`CONDITION_MODIFIERS`, `contract.json`
   `lines.conditionModifiers`): it holds where its kind's answer fails ("Rule semantics" 18). Lowering
@@ -825,6 +831,9 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `point`; `pointOrClear`; `pointOrAnywhere`; `pointOrEverywhere` | point id; or `'clear'` (removes a marker); or `'anywhere'` (a random free place); or `'everywhere'` (a sound with no place) | its node; `'anywhere'` picks the result that reads none; `'everywhere'` leaves the point out |
 | `area`; `areaOrWholeMap` | area id; or `'wholeMap'`, the whole map (for `revealArea`, the only way to reveal everything) | node and range |
 | `square` | square id | node and range |
+| `route` | route id | its nodes in order, as the points of the march |
+| `pointOrRoute` | point id or route id | a point's node, or a route's nodes in order; the kind of place picks the result |
+| `routeEnd` | `'stay'`, `'loop'` or `'backAndForth'` | itself |
 | `movedPlace` | id of a point or an area that follows no group | its index in `places` |
 | `people`, `vehicles`, `buildings`, `animals` | group id, or the untagged group of the kind: `'untaggedPeople'`, `'untaggedVehicles'`, `'untaggedBuildings'`, `'untaggedAnimals'` ("Rule semantics" 12) | group number; 0 |
 | `group` | group id, or untagged group, of a kind the field takes (`LineField.groups`) | group number; its kind picks the goal or result |
@@ -926,6 +935,7 @@ Fields with a meaning their name does not give:
 | `healPeopleInAreaBy`, `healPeople` | `beyondFull` | whether the heal goes past full hit points ("Rule semantics" 24) |
 | `setPeopleBehaviorInArea` | `seconds` | how long the behaviour holds; absent or 0 for good ("Rule semantics" 37) |
 | `sendAnimals` | `area` | where the animals go, its centre, and how far they roam from it, its range ("Rule semantics" 41) |
+| `sendGroup` | `destination`, `fromEnd`, `atEnd`, `peaceful` | `destination` is the point the group goes to, or the route it marches along; along a route, `fromEnd` (absent `false`) starts from its last node and `atEnd` (absent `'stay'`) is what the group does at the last node it comes to ("Rule semantics" 43). A line whose `destination` names a point, or nothing yet, leaves both out and is refused with either set. With `peaceful` (absent `false`) the group only walks or drives and nobody attacks what he meets on the way; a vehicle sent to a point never attacks on the way, and its line lowers without it |
 | `setBuildingHitpoints`, `setVehicleHitpoints` | `value`, `unit` | hit points each member is set to, in points or percent of full |
 | `groupHealthAtMost` | `healthPct` | the share of full hit points the group's weakest living member is at most |
 | `equipPeople` | `sharePct` | the chance each member who could take the good gets it ("Rule semantics" 30) |
@@ -963,7 +973,7 @@ Fields with a meaning their name does not give:
 behavior (`AddedField`, `ADDED_FIELDS` in `script/lines.ts`: `casualtyCount`'s `since`, default
 `'start'`; `damageBuildingsInArea`'s `unit`, default `'points'`; `playSound`'s and `showPage`'s
 `seat`, default `'every'`; the counting `showInfo*` lines' `countedSeat`, default `'own'`;
-`addToCounter`'s `operation`, default `'add'`). An imported original line never holds it and reads as the default. The writer omits it at its default; `null` still means unfilled. An older line is byte for
+`addToCounter`'s `operation`, default `'add'`; `sendGroup`'s `peaceful`, default `false`). An imported original line never holds it and reads as the default. The writer omits it at its default; `null` still means unfilled. An older line is byte for
 byte a line of the later version.
 
 ### Rule semantics
@@ -1229,6 +1239,28 @@ MISSIONS.md's goal and result tables give.
     sight falls back to explored; without fog of war ground once seen stays in sight, so there the
     line only limits what the seat explores next; with fog off it does nothing. A save keeps the
     limits. How often the fog refreshes is free to change.
+43. **`sendGroup` along a route** (`destination` names a route) sends each living person, or each vehicle, of
+    its group through the nodes of the route in order, or from the last to the first with `fromEnd`.
+    Each member marches on its own and remembers the node it goes to: it counts as there within 6
+    hexes of it and sets out for the next, the game finding the way between two nodes. A node no way
+    leads to is passed by, and a route with no node a member can reach ends its march. At the last
+    node, `stay` ends the march; `loop` goes on to the first node and round again; `backAndForth`
+    turns and takes the route back, again and again. The line run again leaves a member on the same
+    march (the same nodes in the same order, `atEnd` and `peaceful`) where it is and starts the
+    others, so a new wave into the group does not call the earlier one back; with `stay`, a member
+    that took the route to its end is not sent again. Any other order to a member ends its march, and
+    so does a teleport. A save keeps where each member is on the route.
+    - A person: a fighter attacks what he meets as on a `sendGroup` to a point and walks on to the
+      same node afterwards; so does anyone who fled or ate. With `peaceful` a fighter walks each leg as
+      a civilian does. With `stay` the group stands in formation round the last node as after a
+      `sendGroup` to a point, and a person something took off his place there walks back to it when
+      the line runs again. A person a ship is setting ashore walks to the first node he would walk to
+      and no farther.
+    - A vehicle drives each leg as on a `sendGroup` to a point; a siege vehicle drives it as an
+      attack-move, shooting at what it meets and driving on after, unless the line is `peaceful`. A
+      ship takes a route whose nodes lie on water. A vehicle nobody commands is refused its first leg
+      with the goto's note and marches no further, and one carried aboard a ship is not sent.
+    - Animals are not sent.
 
 ### Computer seats
 
@@ -1261,8 +1293,7 @@ and has no switch. A `setParts` task turns switches on or off during the match, 
   absent `houseType` as 0.
 - Unfilled or pointing at a deleted place, condition, counter or rule, a task's `condition`, `area`,
   `rally`, `point`, `landAt` or `rule`, a `combined` entry, a delay's `of`, a condition's `area` or `counter`, or
-  `idleArea` is `null`, refused at "References". A deleted point leaves a `patrol`'s `points`; a round
-  left with fewer than 2 keeps `null` entries up to 2, refused alike.
+  `idleArea` is `null`, refused at "References"; so is a `patrol`'s `route`.
 - A condition has an `id` `c<n>`, unique per seat; `n` is the slot the game addresses it by. `sticky:
   true` keeps it held once it held. A condition reference (`AiRef`) holds a condition's id, the signal
   a `signalRaised` condition of the seat waits for, `'always'` or `'never'`.
@@ -1299,7 +1330,7 @@ least `min` or none, at most `max` (absent no cap).
 | `defend` | keeps soldiers in `area` within bounds; none while `min` > 0 and no `max` (`players.defendWithoutCap` warns) |
 | `attack` | gathers soldiers at `rally` and attacks `area`; `orders` (`'none' \| 'attack' \| 'defend' \| 'ignore' \| 'flee'`) is what they are told |
 | `attackSeat` | gathers soldiers at `rally` and strikes `target`'s building nearest `rally` on `rally`'s land, the next once it falls, then `target`'s people there; `orders` as for `attack`. Takes nobody while the seat does not stand as an enemy to `target` or `target` has nothing left on that land |
-| `patrol` | walks soldiers through `points` (2..16) in order and from the last back to the first, standing `pauseSeconds` (absent 0) at each; `orders` as for `attack` |
+| `patrol` | walks soldiers through the nodes of `route` in order and from the last back to the first, standing `pauseSeconds` (absent 0) at each; `orders` as for `attack` |
 | `landing` | gathers soldiers at `rally`, sails them on one of the seat's ships moored empty on `rally`'s land (of `vehicleType`; absent, any that carries people) to the shore of its water nearest `landAt`, sets them ashore and attacks `area`; `orders` as for `attack` |
 | `spawnPeople` | places `count` of `figure` (at most 500, clause 14) at `point`, in the people group `into` or `'none'`; once with `once`, else again each time the plan judges its tasks while the condition holds: at map start and whenever one of the seat's conditions changes. A figure without a tribe is of the computer seat's people |
 | `build` | keeps `count` (1..20, absent 1) buildings of `houseType`'s upgrade line standing or going up inside `area`: orders a site for each one missing, which the seat's builders raise and its stores pay for, and one again for one razed |

@@ -36,6 +36,7 @@ import { openPicker, type Picker } from '../picker/picker.js';
 import { holdsEquipment } from '../slots/equipment.js';
 import { createSlotMenus } from '../slots/menu.js';
 import { type CarriedLine, createRuleEditor } from './editor.js';
+import { openMarchChainDialog } from './march-chain.js';
 
 /** The language the picker's search also matches, beside the author's. */
 const SEARCH_LOCALE = 'eng';
@@ -198,6 +199,20 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     openText: deps.openText,
     openThing: deps.openThing,
     toast: deps.toast,
+    mergeMarches: (rule, line) =>
+      openMarchChainDialog(
+        {
+          words,
+          reading,
+          script,
+          commit: deps.commit,
+          toast: deps.toast,
+          scale: deps.scale,
+          marks: deps.marks,
+        },
+        rule,
+        line,
+      ),
     equipment: {
       offer: (line) => equipmentOffer(model.meta, line, holds, reading.names),
       refused: {

@@ -10,7 +10,7 @@ import { hasEmptyField } from '@open-northland/editor/rules';
 import { type GroundRules, type RegionClipboard, roughnessExceptionAt } from '@open-northland/editor/terrain';
 import type { RgbaImage } from '@open-northland/formats/image';
 import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage, messages } from '@open-northland/i18n';
-import type { MetaDocument } from '@open-northland/map-format';
+import type { MetaDocument, RuleId } from '@open-northland/map-format';
 import { desktopMaps } from '@open-northland/platform/desktop-bridge';
 import type {
   Camera,
@@ -53,6 +53,7 @@ import { createOpenMapExport } from '../map-file/export.js';
 import type { MarksLayer } from '../marks/layer.js';
 import type { RulesMap } from '../marks/rule-marks.js';
 import { createRulePlans } from '../marks/rule-plans.js';
+import { createScriptMoves, type ScriptMoves } from '../marks/script-moves.js';
 import { createEditorSettings } from '../menu/settings.js';
 import type { ContentChoices } from '../reading/choices.js';
 import type { ContentNames } from '../reading/content-names.js';
@@ -536,7 +537,17 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     scale: () => root.currentScale(),
     language: currentLocale,
   });
+  // The view bar, which holds the movements' toggle, is made after the stage that lights them.
+  let scriptMoves: ScriptMoves | null = null;
+  let litRule: RuleId | null = null;
   const rules = createRulesStage({
+    moves: {
+      light(rule) {
+        litRule = rule;
+        scriptMoves?.light(rule);
+      },
+      at: (hx, hy) => scriptMoves?.at(hx, hy) ?? null,
+    },
     words,
     model: deps.model,
     scope: deps.scope,
@@ -1022,6 +1033,15 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     place: (control) => viewBar.addControl(control),
   });
   menus.register(planSeats.list, planSeats.control);
+  // „Ruchy ze skryptu”: where the rules send groups, drawn on the Reguły stage.
+  scriptMoves = createScriptMoves({
+    words: words.shell.moves,
+    model: deps.model,
+    scope: deps.scope,
+    layer: overlays.scriptMoves,
+    place: (control) => viewBar.addControl(control),
+  });
+  scriptMoves.light(litRule);
   top.library.addEventListener('click', showLibrary);
 
   function openStage(next: StageId): void {
@@ -1053,6 +1073,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     terrain.shown(next === 'terrain');
     overlays.showFor(next, flow);
     planSeats.setShown(next === 'rules');
+    scriptMoves?.setShown(next === 'rules');
     frame.setStage(next, panels.stretches(next));
     panels.show(next);
     if (next !== 'check') check.shown(false);
@@ -1374,6 +1395,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       terrain.dispose();
       stopMarkedLanes();
       planSeats.dispose();
+      scriptMoves?.dispose();
       rules.dispose();
       texts.dispose();
       objects.dispose();

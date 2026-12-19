@@ -3,6 +3,7 @@ import {
   type ConditionLine,
   type FieldHolder,
   GOAL_FIELDS,
+  ignoredFields,
   LINE_TARGETS,
   type LineField,
   NAMED_FORMS,
@@ -85,7 +86,8 @@ export function referentsIn(field: LineField, value: unknown): readonly Referent
 /**
  * `line` with each referent `replace` answers for holding that answer: another referent, or null for
  * none. A field of one referent then holds null, unfilled, also inside a source; a list leaves the referent out, and holds
- * null once it lists none. The same line when `replace` answers for none.
+ * null once it lists none, and a field the line's opcode no longer reads is left out, as the ends of a
+ * march whose route went. The same line when `replace` answers for none.
  */
 export function replaceReferents<Line extends FieldHolder>(
   line: Line,
@@ -108,8 +110,10 @@ export function replaceReferents<Line extends FieldHolder>(
     replaced ??= { ...line };
     replaced[field.name] = answer;
   }
-  // Each answer takes the place of a referent of its field's kind.
-  return (replaced ?? line) as Line;
+  if (replaced === undefined) return line;
+  // Each answer takes the place of a referent of its field's kind; a source is no line, and ignores none.
+  for (const name of ignoredFields(replaced as TypedLine)) delete replaced[name];
+  return replaced as Line;
 }
 
 function replacedOne(

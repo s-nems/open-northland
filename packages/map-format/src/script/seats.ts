@@ -35,6 +35,6 @@ export function ownerSeats(script: SeatSource): number[] {
     if (typeof unit.seat === 'number' && 'group' in unit && unit.group !== undefined && owned.has(unit.group))
       seats.add(unit.seat);
   for (const place of script.places)
-    if (place.kind !== 'square') for (const { seat } of place.seatNodes ?? []) seats.add(seat);
+    if ('seatNodes' in place) for (const { seat } of place.seatNodes ?? []) seats.add(seat);
   return [...seats].sort((a, b) => a - b);
 }

@@ -479,6 +479,9 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
     case 'questionAnswer':
     case 'counterValue':
     case 'movedPlace':
+    case 'route':
+    case 'pointOrRoute':
+    case 'routeEnd':
     case 'namedGroup':
     case 'counterComparison':
     case 'counterOperation':

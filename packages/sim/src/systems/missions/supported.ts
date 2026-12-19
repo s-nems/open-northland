@@ -191,6 +191,8 @@ export const SUPPORTED_RESULTS = [
   'ExploreAreaFor',
   'LimitSight',
   'SendAnimals',
+  'SendHumanAlongRoute',
+  'SendVehicleAlongRoute',
   'SetExternalFlag',
   'CreateTribute',
   'AddTributeGoods',

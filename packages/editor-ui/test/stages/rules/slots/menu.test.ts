@@ -6,6 +6,7 @@ import {
   CHEST_CONTENTS,
   maskNames,
   NEUTRAL_TINT_COLOUR,
+  type Route,
   tintColour,
 } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -81,6 +82,20 @@ function withActions(...added: readonly Record<string, unknown>[]) {
   return { ...script, folders: [{ ...start, rules: [{ ...r1, actions }, ...rest] }, end] };
 }
 
+/** `script` with route `rt1` „Droga” beside its places. */
+function withRoute(script = rulesScript()) {
+  const route: Route = {
+    id: 'rt1',
+    kind: 'route',
+    nodes: [
+      { hx: 2, hy: 2 },
+      { hx: 8, hy: 8 },
+    ],
+    label: 'Droga',
+  };
+  return { ...script, places: [...script.places, route] };
+}
+
 beforeEach(stubRulesLayout);
 afterEach(() => {
   vi.restoreAllMocks();
@@ -92,19 +107,131 @@ describe('a slot of the opened rule', () => {
   it('lists the points by name, fills the empty one picked as one undo step and keeps the keyboard there', async () => {
     const { model, history } = await openRulesStage();
     click(ruleRow(5));
-    click(control('actions:2:slot:point'));
+    click(control('actions:2:slot:destination'));
     expect(entries()).toEqual(['Plaża10, 12']);
     click(entry('Plaża'));
     expect(menu()).toBeNull();
     expect(rulesOf(model)[4]?.actions[2]).toEqual({
       kind: 'sendGroup',
       group: 'untaggedPeople',
-      point: 'p1',
+      destination: 'p1',
     });
     expect(history.nextUndo?.name.key).toBe('rules.steps.changeAction');
-    expect(document.activeElement).toBe(control('actions:2:slot:point'));
+    expect(document.activeElement).toBe(control('actions:2:slot:destination'));
     // A filled slot is named by what it is, not only by what it holds.
-    expect(control('actions:2:slot:point').getAttribute('aria-label')).toBe('punkt: „Plaża”');
+    expect(control('actions:2:slot:destination').getAttribute('aria-label')).toBe('dokąd: „Plaża”');
+  });
+
+  it("offers a march's points and routes under their kinds, and draws a new route from the slot in one step", async () => {
+    const { model, map, history } = await openRulesStage(withRoute());
+    click(ruleRow(5));
+    expect(control('actions:2:slot:destination').textContent).toBe('dokąd');
+    click(control('actions:2:slot:destination'));
+    expect(menu()?.querySelector('h3')?.textContent).toBe('Dokąd');
+    expect(entries()).toEqual(['Plaża10, 12', 'Drogaod 2, 2 do 8, 8']);
+    const headings = [...(menu()?.querySelectorAll('.editor-choices__section') ?? [])];
+    expect(headings.map((heading) => heading.textContent)).toEqual(['Punkty', 'Trasy']);
+    expect(buttonNamed('Wskaż na mapie nowy punkt')).toBeDefined();
+    click(buttonNamed('Narysuj na mapie nową trasę'));
+    expect(map.armed()?.purpose).toBe('Rysujesz trasę: klikaj kolejne punkty, dwuklik stawia ostatni');
+    map.stroke({ col: 0, row: 0 });
+    map.stroke({ col: 3, row: 0 });
+    // Another rule opened while the route is drawn: the drawing is kept, in the slot it was drawn for.
+    click(ruleRow(1));
+    expect(map.armed()).toBeNull();
+    expect(model.main.script.places.at(-1)).toMatchObject({ id: 'rt2', kind: 'route', label: 'Trasa 2' });
+    expect(rulesOf(model)[4]?.actions[2]).toEqual({
+      kind: 'sendGroup',
+      group: 'untaggedPeople',
+      destination: 'rt2',
+    });
+    history.undo();
+    expect(model.main.script.places.map((place) => place.id)).not.toContain('rt2');
+    expect(rulesOf(model)[4]?.actions[2]).toEqual({
+      kind: 'sendGroup',
+      group: 'untaggedPeople',
+      destination: null,
+    });
+  });
+
+  it('keeps a route drawn from a slot whose line moved meanwhile out of the line that came to its place', async () => {
+    const empty = { kind: 'sendGroup', group: 'untaggedPeople', destination: null };
+    const other = { kind: 'sendGroup', group: 'gp200', destination: 'p1' };
+    const { model, map, toasts } = await openRulesStage(withActions(empty, other));
+    click(ruleRow(1));
+    click(control('actions:3:slot:destination'));
+    click(buttonNamed('Narysuj na mapie nową trasę'));
+    map.stroke({ col: 0, row: 0 });
+    map.stroke({ col: 3, row: 0 });
+    // The first line goes while the route is drawn: the drawn-for line now stands one higher.
+    click(control('actions:0:remove'));
+    expect(map.armed()).toBeNull();
+    expect(model.main.script.places.at(-1)).toMatchObject({ kind: 'route', label: 'Trasa 1' });
+    expect(rulesOf(model)[0]?.actions.slice(2)).toEqual([empty, other]);
+    expect(toasts.at(-1)).toBe('Trasa „Trasa 1” została zapisana.');
+  });
+
+  it('offers a march peace wherever it goes, and what it does at the end and from which end only along a route', async () => {
+    const { model, history, stage } = await openRulesStage(
+      withRoute(withActions({ kind: 'sendGroup', group: 'gp200', destination: 'p1' })),
+    );
+    const march = () => rulesOf(model)[0]?.actions[3];
+    const walk = { kind: 'sendGroup', group: 'gp200', destination: 'p1' };
+    const peaceful = 'Zamień na: wyślij grupę „Bjarni” do punktu „Plaża” (nikt z niej nie atakuje po drodze)';
+    click(ruleRow(1));
+    expect(lineOptions('actions:3')).toEqual([peaceful]);
+    stage.openPopover()?.close();
+    // Each press is one step: the first writes the flag, the second leaves it out again.
+    pickOption('actions:3', /^Zamień na: /);
+    expect(march()).toEqual({ ...walk, peaceful: true });
+    pickOption('actions:3', /^Zamień na: /);
+    expect(march()).toEqual(walk);
+    history.undo();
+    expect(march()).toEqual({ ...walk, peaceful: true });
+    history.undo();
+    expect(march()).toEqual(walk);
+    click(control('actions:3:slot:destination'));
+    click(entry('Droga'));
+    expect(march()).toEqual({ kind: 'sendGroup', group: 'gp200', destination: 'rt1' });
+    expect(lineOptions('actions:3')).toEqual([
+      'co robią na końcu: inne brzmienie tego zdania',
+      expect.stringMatching(/^Zamień na: wyślij grupę „Bjarni” trasą „Droga” od końca; /),
+      'Zamień na: wyślij grupę „Bjarni” trasą „Droga”; zostaje na końcu trasy (nikt z niej nie atakuje po drodze)',
+    ]);
+    stage.openPopover()?.close();
+    pickOption('actions:3', 'co robią na końcu');
+    const loop = [...(menu()?.querySelectorAll<HTMLButtonElement>('.editor-choices__entry') ?? [])].find(
+      (each) => each.textContent?.includes('w kółko'),
+    );
+    click(loop as HTMLButtonElement);
+    pickOption('actions:3', /^Zamień na: .* od końca, /);
+    expect(march()).toEqual({
+      kind: 'sendGroup',
+      group: 'gp200',
+      destination: 'rt1',
+      fromEnd: true,
+      atEnd: 'loop',
+    });
+    // A point reads neither end of a march, so picking one drops both in the same step.
+    click(control('actions:3:slot:destination'));
+    click(entry('Plaża'));
+    expect(march()).toEqual(walk);
+    expect(lineOptions('actions:3')).toEqual([peaceful]);
+    stage.openPopover()?.close();
+    history.undo();
+    expect(march()).toEqual({
+      kind: 'sendGroup',
+      group: 'gp200',
+      destination: 'rt1',
+      fromEnd: true,
+      atEnd: 'loop',
+    });
+  });
+
+  it('offers vehicles sent to a point nothing to change, as they attack nothing on the way', async () => {
+    await openRulesStage(withActions({ kind: 'sendGroup', group: 'untaggedVehicles', destination: 'p1' }));
+    click(ruleRow(1));
+    expect(document.querySelector('[data-focus="actions:3:options"]')).toBeNull();
   });
 
   it('reads a number from the map in place of a typed one, then fills what it counts, and takes a named value', async () => {
@@ -148,7 +275,7 @@ describe('a slot of the opened rule', () => {
   it('lights on the map the place the pointer rests on in the list, and no longer once it left', async () => {
     const { map } = await openRulesStage();
     click(ruleRow(5));
-    click(control('actions:2:slot:point'));
+    click(control('actions:2:slot:destination'));
     const moves = map.revealed().length;
     entry('Plaża').dispatchEvent(new Event('pointerenter'));
     expect(map.previewed()).toEqual({ kind: 'point', hx: 10, hy: 12, size: 0, label: 'Plaża', lit: true });
@@ -162,7 +289,7 @@ describe('a slot of the opened rule', () => {
     vi.useFakeTimers();
     const { map, stage } = await openRulesStage();
     click(ruleRow(5));
-    click(control('actions:2:slot:point'));
+    click(control('actions:2:slot:destination'));
     const moves = map.revealed().length;
     entry('Plaża').focus();
     expect(map.previewed()?.label).toBe('Plaża');
@@ -174,7 +301,7 @@ describe('a slot of the opened rule', () => {
     stage.openPopover()?.close();
     expect([menu(), map.viewsBack()]).toEqual([null, 1]);
     // A choice keeps the view where the author looked.
-    click(control('actions:2:slot:point'));
+    click(control('actions:2:slot:destination'));
     entry('Plaża').focus();
     vi.advanceTimersByTime(400);
     click(entry('Plaża'));
@@ -200,9 +327,9 @@ describe('a slot of the opened rule', () => {
     const time = menu()?.querySelector('input');
     typeInto(time, time?.value ?? '');
     click(ruleRow(5));
-    click(control('actions:2:slot:point'));
+    click(control('actions:2:slot:destination'));
     click(entry('Plaża'));
-    click(control('actions:2:slot:point'));
+    click(control('actions:2:slot:destination'));
     click(entry('Plaża'));
     // One step in all: the point chosen first.
     expect(history.undo()?.name.key).toBe('rules.steps.changeAction');
@@ -236,7 +363,7 @@ describe('a slot of the opened rule', () => {
     expect(field?.value).toBe('Grupa 2');
     typeInto(field, 'Zwiad');
     expect(model.main.script.groups.at(-1)).toEqual({ id: 'gp201', kind: 'people', label: 'Zwiad' });
-    expect(rulesOf(model)[2]?.actions[0]).toEqual({ kind: 'sendGroup', group: 'gp201', point: 'p1' });
+    expect(rulesOf(model)[2]?.actions[0]).toEqual({ kind: 'sendGroup', group: 'gp201', destination: 'p1' });
     expect(history.nextUndo?.name.key).toBe('rules.steps.newGroup');
     history.undo();
     expect(model.main.script.groups.map((group) => group.id)).toEqual(['gp200', 'gb300']);

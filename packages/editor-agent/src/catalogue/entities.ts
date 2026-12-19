@@ -7,6 +7,7 @@ import {
 } from '@open-northland/data';
 import { CHECKS } from '@open-northland/editor/check';
 import { NEW_BUTTON_ICON } from '@open-northland/editor/rules';
+import { ROUTE_NODES_MAX, ROUTE_NODES_MIN } from '@open-northland/map-format';
 import { MAX_UNIT_COUNT } from '../edits/units/value.js';
 import { DEFAULT_MAX_DISTANCE, MAX_DISTANCE } from '../spots/index.js';
 import type { CatalogueEntry } from './entry.js';
@@ -71,6 +72,22 @@ const ENTITIES: readonly EntityText[] = [
     sentence: 'a place of the nodes up to range hexes to each side of node',
     example: { op: 'patch', type: 'square', id: 'sq2', value: { range: 6 } },
     notes: [PLACE_NOTE],
+  },
+  {
+    name: 'route',
+    value: `{nodes: ["hx,hy", ...] ${ROUTE_NODES_MIN}..${ROUTE_NODES_MAX} in walking order, label?}`,
+    sentence:
+      'a place of nodes in order that groups of people and of vehicles sent along it (sendGroup with the route in destination) and a patrol of a plan go through',
+    example: {
+      op: 'create',
+      type: 'route',
+      as: '$road',
+      value: { nodes: ['40,22', '52,30', '60,44'], label: 'Road' },
+    },
+    notes: [
+      'A patch\'s nodes is the whole list in its new order. Each node stays where it is written; take them from find_spots, for "person" or {"vehicle": type} (a ship\'s route lies on water), as a march passes by a node no way leads to.',
+    ],
+    terms: ['route', 'path', 'waypoint', 'waypoints', 'march', 'patrol', 'road'],
   },
   {
     name: 'group',

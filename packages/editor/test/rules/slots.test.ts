@@ -107,6 +107,11 @@ describe('what a slot takes', () => {
     });
     expect(slotPick(action(blankResult('dropChest')), 'point')).toMatchObject({ named: 'anywhere' });
     expect(slotPick(action(blankResult('setWeather')), 'square')).toMatchObject({ places: ['square'] });
+    expect(slotPick(action(blankResult('sendGroup')), 'destination')).toEqual({
+      kind: 'place',
+      places: ['point', 'route'],
+      named: null,
+    });
     expect(slotPick(condition(blankGoal('personCount')), 'into')).toEqual({
       kind: 'group',
       groups: ['people'],
@@ -154,6 +159,14 @@ describe('what a slot takes', () => {
       values: ['plain', 'magicCircle', 'fireCircle'],
     });
   });
+
+  it('offers what people do at the end of a route as the sentences the march reads with each', () => {
+    expect(slotPick(action(blankResult('sendGroup')), 'atEnd')).toEqual({
+      kind: 'reading',
+      field: 'atEnd',
+      values: ['stay', 'loop', 'backAndForth'],
+    });
+  });
 });
 
 describe('a field the words of a line read', () => {
@@ -196,6 +209,37 @@ describe('a field the words of a line read', () => {
 });
 
 describe('a slot edit', () => {
+  it('drops the ends of a march along a route once its line names a point, and flips neither there', () => {
+    const march = action({
+      kind: 'sendGroup',
+      group: 'gp200',
+      destination: 'rt1',
+      fromEnd: true,
+      atEnd: 'loop',
+    });
+    expect(filledSlot(march, { destination: 'rt2' }, names).line).toEqual({
+      ...march.line,
+      destination: 'rt2',
+    });
+    const walk = filledSlot(march, { destination: 'p1' }, names);
+    expect(walk.line).toEqual({ kind: 'sendGroup', group: 'gp200', destination: 'p1' });
+    expect(() => flippedSlot(walk, 'fromEnd')).toThrow('does not read fromEnd');
+    const again = filledSlot(walk, { destination: 'rt1' }, names);
+    expect(flippedSlot(again, 'fromEnd').line).toEqual({ ...again.line, fromEnd: true });
+  });
+
+  it('writes a march peaceful, and leaves the field out once flipped back to its default', () => {
+    const walk = action({ kind: 'sendGroup', group: 'gp200', destination: 'p1' });
+    const peaceful = flippedSlot(walk, 'peaceful');
+    expect(peaceful.line).toEqual({ ...walk.line, peaceful: true });
+    expect(flippedSlot(peaceful, 'peaceful').line).toEqual(walk.line);
+    const reversed = flippedSlot(
+      action({ kind: 'sendGroup', group: 'gp200', destination: 'rt1' }),
+      'fromEnd',
+    );
+    expect(flippedSlot(reversed, 'fromEnd').line).not.toHaveProperty('fromEnd');
+  });
+
   it("writes who a line makes whole, his people left out while it is the seat's own but a hero's", () => {
     const spawn = action(blankResult('spawnPeople'));
     const seated = filledSlot(spawn, { seat: 1, figure: { tribe: 'frank', profession: 'carrier' } }, names);

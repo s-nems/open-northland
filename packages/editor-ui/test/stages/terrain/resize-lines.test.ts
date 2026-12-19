@@ -102,7 +102,7 @@ describe('the lines of a resize', () => {
     const words = await loadEditorMessages('pol');
     const script = rulesScript();
     const [point] = script.places;
-    if (point === undefined) throw new Error('the fixture has places');
+    if (point?.kind !== 'point') throw new Error('the fixture starts with a point');
     const { label: _, ...unnamed } = point;
     const lines = lostLines(
       { words, script, sectionOf: () => 'plants', isHeadquarters: () => false },

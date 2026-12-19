@@ -206,6 +206,6 @@ function arrivedLines(values: Reinforcements, arrival: PointId, page: PageId | u
 /** A new area of {@link LANDING_REACH} round the arrival point `arrival`, named `label`. */
 function landingArea(writer: RecipeWriter, arrival: PointId, label: string): AreaId | null {
   const point = writer.script().places.find((place) => place.id === arrival);
-  if (point === undefined) return null;
+  if (point?.kind !== 'point') return null;
   return writer.place({ place: { kind: 'area', hx: point.hx, hy: point.hy, range: LANDING_REACH }, label });
 }

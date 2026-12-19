@@ -5,6 +5,8 @@ import {
   PlayerOrder,
   Position,
   Rider,
+  RouteMarch,
+  RouteWalked,
   VehicleDrive,
 } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
@@ -20,10 +22,12 @@ import { buildingDoorwayNodes } from '../../footprint/building-blocked-cache.js'
 import { standingPostGrid, unitWalkBlocks } from '../../movement/collision/standing-posts.js';
 import { formationSlotGroups, type Occupancy } from '../../orders/formation-slots.js';
 import { sendUnit } from '../../orders/movement.js';
+import { sameRoute, startRouteMarch } from '../../orders/route-march.js';
 import { isFighter } from '../../readviews/index.js';
 import { detachBeforeOrder, landingOf } from '../../vehicles/crew.js';
 import { stopVehicle } from '../../vehicles/movement.js';
 import type { MissionPass } from '../pass.js';
+import type { MissionResultOp } from '../script.js';
 import { missionHumans } from '../targets.js';
 
 /**
@@ -50,7 +54,7 @@ const FORMATION_HOLD_SLACK_NODES = 8;
  * Order every human with the id to the point: each to his own place around it, none nearer where the
  * band stood than the point, as a player's group order seats a band (avoiding standing fighters),
  * paired so neighbours stay neighbours; a fighter goes on an attack-move, so the band fights what it
- * meets, and a civilian walks. A man whose order already
+ * meets, and a civilian walks, as every man of a `peaceful` line does. A man whose order already
  * leads into the formation, or a fighter fighting within it, keeps it, so a repeating line neither
  * breaks off a fight nor reshuffles a walking band; a man the line adds takes a place nobody holds.
  * The places the pass's earlier lines handed out are held too, so a party sent in one line per man
@@ -58,30 +62,29 @@ const FORMATION_HOLD_SLACK_NODES = 8;
  * one of them on a plain walk to the one point. A man left without a place walks to the point, which
  * the walk order snaps to the nearest node he can stand on.
  */
-export function sendScriptedHumans(pass: MissionPass, id: number, point: HalfCellNode): void {
+export function sendScriptedHumans(
+  pass: MissionPass,
+  op: Extract<MissionResultOp, { opcode: 'SendHuman' }>,
+): void {
   const { world, ctx } = pass;
   const terrain = ctx.terrain;
-  const humans = missionHumans(world, id).filter((e) => {
-    const held = world.tryGet(e, Rider)?.leaving;
-    if (held !== undefined && held !== null && !world.has(e, Position)) {
-      world.mut(e, Rider).leaving = { to: { hx: point.hx, hy: point.hy } };
-      return false; // walks on from the shore once the ship moors
-    }
-    return riderMayWalk(world, ctx, e) && detachBeforeOrder(world, ctx, e) && world.has(e, Position);
-  });
+  const { point } = op;
+  const peaceful = op.peaceful === true;
+  const humans = walkersOf(pass, op.humanId, point);
   if (terrain === undefined || humans.length === 0) return;
   const fighter = (e: Entity): boolean => isFighter(world, ctx.content, e);
+  const attacks = (e: Entity): boolean => !peaceful && fighter(e);
   const military = humans.some(fighter);
   pass.walkGoals ??= new Set();
   const held = pass.walkGoals;
-  let places = formationPlaces(pass, terrain, humans, point, military, held);
+  let places = formationPlaces(pass, terrain, humans, point, military, peaceful, held);
   let reach = 0;
   for (const place of places.values()) reach = Math.max(reach, hexDistance(place, point));
   reach += FORMATION_HOLD_SLACK_NODES;
   const movers: Entity[] = [];
   let holders = 0;
   for (const e of humans) {
-    const goal = heldGoal(world, terrain, e, point, reach, fighter(e));
+    const goal = heldGoal(world, terrain, e, point, reach, fighter(e), attacks(e));
     if (goal === undefined) movers.push(e);
     else if (goal !== null) {
       held.add(goal);
@@ -89,16 +92,95 @@ export function sendScriptedHumans(pass: MissionPass, id: number, point: HalfCel
     }
   }
   if (movers.length === 0) return;
-  if (holders > 0) places = formationPlaces(pass, terrain, movers, point, military, held);
+  if (holders > 0) places = formationPlaces(pass, terrain, movers, point, military, peaceful, held);
   for (const e of movers) {
     const place = places.get(e) ?? point;
     held.add(terrain.nodeAt(place.hx, place.hy));
-    sendUnit(world, ctx, e, place.hx, place.hy, { attackMove: fighter(e) });
+    sendUnit(world, ctx, e, place.hx, place.hy, { attackMove: attacks(e) });
   }
 }
 
-/** The goal of the order by which `e` holds the formation within `reach` of `point`, null for a fighter
- *  fighting within it, or undefined when he holds nothing and takes a fresh order. */
+/** The humans with the id a walk line takes now. One a ship is setting ashore walks on to `point` from
+ *  the shore once it moors, and is left out. */
+function walkersOf(pass: MissionPass, id: number, point: HalfCellNode): Entity[] {
+  const { world, ctx } = pass;
+  return missionHumans(world, id).filter((e) => {
+    const held = world.tryGet(e, Rider)?.leaving;
+    if (held !== undefined && held !== null && !world.has(e, Position)) {
+      world.mut(e, Rider).leaving = { to: { hx: point.hx, hy: point.hy } };
+      return false;
+    }
+    return riderMayWalk(world, ctx, e) && detachBeforeOrder(world, ctx, e) && world.has(e, Position);
+  });
+}
+
+/**
+ * Send every human with the id along the line's route, as MAP-FORMAT.md "Rule semantics" 43 says: each
+ * marches on his own from its first point (`startRouteMarch`). A man already on this march keeps his
+ * place on it, and one who walked it to its end stays there, or walks back to his place there when
+ * something took him off it; so a repeating line, or one that sends a group a new wave joined, moves
+ * only the men it adds. A march that stays at the last point seats the band around it as
+ * {@link sendScriptedHumans} seats one around its point. A man a ship is setting ashore walks to the
+ * route's first point and marches no further.
+ */
+export function sendScriptedHumansAlongRoute(
+  pass: MissionPass,
+  op: Extract<MissionResultOp, { opcode: 'SendHumanAlongRoute' }>,
+): void {
+  const { world, ctx } = pass;
+  const terrain = ctx.terrain;
+  const points = op.reverse ? [...op.points].reverse() : op.points;
+  const first = points[0];
+  const end = points.at(-1);
+  if (terrain === undefined || first === undefined || end === undefined) return;
+  const humans = walkersOf(pass, op.humanId, first);
+  const { atEnd, peaceful } = op;
+  const marches = (e: Entity): boolean => {
+    const march = world.tryGet(e, RouteMarch);
+    return (
+      march !== undefined &&
+      march.atEnd === atEnd &&
+      march.peaceful === peaceful &&
+      sameRoute(march.points, points)
+    );
+  };
+  if (atEnd !== 'stay') {
+    for (const e of humans) if (!marches(e)) startRouteMarch(world, e, { points, atEnd, peaceful });
+    return;
+  }
+  pass.walkGoals ??= new Set();
+  const held = pass.walkGoals;
+  const movers: Entity[] = [];
+  for (const e of humans) {
+    const walked = world.tryGet(e, RouteWalked);
+    const stand = marches(e)
+      ? world.get(e, RouteMarch).stand
+      : walked !== undefined && sameRoute(walked.points, points)
+        ? walked.stand
+        : undefined;
+    if (stand === undefined) {
+      movers.push(e);
+      continue;
+    }
+    held.add(terrain.nodeAtClamped(stand.hx, stand.hy));
+    if (walked === undefined || world.has(e, Engagement)) continue;
+    const at = world.get(e, Position);
+    if (hexDistance(nodeOfPosition(at.x, at.y), stand) > FORMATION_HOLD_SLACK_NODES)
+      startRouteMarch(world, e, { points, atEnd, peaceful, stand, next: points.length - 1 });
+  }
+  if (movers.length === 0) return;
+  const military = movers.some((e) => isFighter(world, ctx.content, e));
+  const places = formationPlaces(pass, terrain, movers, end, military, peaceful, held);
+  for (const e of movers) {
+    const stand = places.get(e) ?? end;
+    held.add(terrain.nodeAtClamped(stand.hx, stand.hy));
+    startRouteMarch(world, e, { points, atEnd, peaceful, stand });
+  }
+}
+
+/** The goal of the order by which `e` holds the formation within `reach` of `point`, an attack-move
+ *  where he `attacks`, null for a fighter fighting within it, or undefined when he holds nothing and
+ *  takes a fresh order. */
 function heldGoal(
   world: World,
   terrain: TerrainGraph,
@@ -106,11 +188,12 @@ function heldGoal(
   point: HalfCellNode,
   reach: number,
   fighter: boolean,
+  attacks: boolean,
 ): NodeId | null | undefined {
   const within = (node: NodeId): boolean =>
     hexDistance({ hx: terrain.xOf(node), hy: terrain.yOf(node) }, point) <= reach;
   const order = world.tryGet(e, PlayerOrder);
-  if (order?.scripted === true && (order.attackMove !== undefined) === fighter) {
+  if (order?.scripted === true && (order.attackMove !== undefined) === attacks) {
     const goal = order.attackMove?.goal ?? order.pendingGoal ?? world.tryGet(e, MoveGoal)?.cell;
     return goal !== undefined && within(goal) ? goal : undefined;
   }
@@ -129,6 +212,7 @@ function formationPlaces(
   humans: readonly Entity[],
   point: HalfCellNode,
   military: boolean,
+  peaceful: boolean,
   held: ReadonlySet<NodeId>,
 ): Map<Entity, HalfCellNode> {
   const { world, ctx } = pass;
@@ -157,8 +241,9 @@ function formationPlaces(
     const taken = strangers(w, t, movers);
     return (node) => taken(node) || short(t.xOf(node), t.yOf(node));
   };
-  // A band with fighters attack-moves, so it takes slots past a wall as a player's attack-move does.
-  const order = military ? 'attackMove' : 'move';
+  // A band with fighters attack-moves, so it takes slots past a wall as a player's attack-move does; a
+  // peaceful one walks and keeps to its side.
+  const order = military && !peaceful ? 'attackMove' : 'move';
   for (const group of formationSlotGroups(
     world,
     ctx.content,

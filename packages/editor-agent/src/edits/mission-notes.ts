@@ -1,6 +1,13 @@
 import type { MapNode } from '@open-northland/data';
 import { shownControl } from '@open-northland/editor/players';
-import type { ActionLine, ConditionLine, Group, Rule, ScriptDocument } from '@open-northland/map-format';
+import type {
+  ActionLine,
+  ConditionLine,
+  Group,
+  Place,
+  Rule,
+  ScriptDocument,
+} from '@open-northland/map-format';
 import { nodeText } from '../terrain/index.js';
 import { type Batch, storedRules } from './batch.js';
 import type { Draft } from './handler.js';
@@ -15,7 +22,14 @@ const SPAWNS: ReadonlySet<string> = new Set(['spawnPeople', 'spawnVehicle', 'spa
 /** The action that gives the people it spawns for a seat a group, in its `into`. */
 const PEOPLE_SPAWN = 'spawnPeople';
 const VERDICTS: ReadonlySet<string> = new Set(['winMatch', 'loseMatch']);
-const SEND = 'sendGroup';
+/** The actions that march people, by the fields naming whom and where. */
+const MARCHES: Readonly<Record<string, { readonly who: string; readonly where: string }>> = {
+  sendGroup: { who: 'group', where: 'destination' },
+};
+/** The flag of a march whose people attack nothing on the way. */
+const PEACEFUL = 'peaceful';
+/** How a note says where people march, by the kind of place the march names. */
+const MARCH_WORDS: Readonly<Partial<Record<Place['kind'], string>>> = { point: 'to', route: 'along' };
 const GONE = 'groupGone';
 const ROOM = 'room';
 
@@ -64,7 +78,10 @@ function spawnOnUnitNotes(batch: Batch, draft: Draft, units: readonly Unit[]): s
     }
   const notes: string[] = [];
   for (const [id, rules] of spawners) {
-    const point = draft.script.places.find((place) => place.id === id && place.kind === 'point');
+    const point = draft.script.places.find(
+      (place): place is Extract<Place, { readonly kind: 'point' }> =>
+        place.id === id && place.kind === 'point',
+    );
     if (point === undefined) continue;
     const taken = units.find((unit) => unitNodes(unit, batch).some((node) => sameNode(node, point)));
     if (taken === undefined) continue;
@@ -118,18 +135,24 @@ function groupSeats(group: string, script: ScriptDocument): Set<number> {
   return seats;
 }
 
-/** People sent somewhere by a seat that can hold nobody as enemy: on the march a fighter fights only
- *  the seats his own seat holds as enemy, so he fights no seat's people or buildings. */
-function peacefulSendNotes(rule: Rule, script: ScriptDocument): string[] {
+/** People sent to fight their way by a seat that can hold nobody as enemy: on the march a fighter fights
+ *  only the seats his own seat holds as enemy, so he fights no seat's people or buildings. A peaceful
+ *  march means to fight nobody. */
+function enemylessSendNotes(rule: Rule, script: ScriptDocument): string[] {
   return rule.actions.flatMap((line) => {
-    const group = field(line, 'group');
-    const point = field(line, 'point');
-    if (line.kind !== SEND || !isGroupOf(script, group, 'people')) return [];
+    const march = MARCHES[line.kind];
+    const group = march === undefined ? undefined : field(line, march.who);
+    if (march === undefined || field(line, PEACEFUL) === true || !isGroupOf(script, group, 'people'))
+      return [];
+    const destination = field(line, march.where);
+    const kind = script.places.find((each) => each.id === destination)?.kind;
+    const words = kind === undefined ? undefined : MARCH_WORDS[kind];
+    const where = words === undefined ? '' : ` ${words} ${String(destination)}`;
     return [...groupSeats(group, script)]
       .filter((seat) => !canTurnHostile(script, seat))
       .map((seat) => {
         const other = script.seats.find((entry) => entry.seat !== seat)?.seat ?? seat;
-        return `${rule.id} sends ${group} (people of seat ${seat}) to ${String(point)}, but no stance, plan task or rule makes seat ${seat} an enemy of any seat. On the march people fight only seats their own seat holds as enemy, so ${group} attacks nobody there. Make one an enemy with ${enemyStanceOp(seat, other)} or a setStance line, if they should fight.`;
+        return `${rule.id} sends ${group} (people of seat ${seat})${where}, but no stance, plan task or rule makes seat ${seat} an enemy of any seat. On the march people fight only seats their own seat holds as enemy, so ${group} attacks nobody there. Make one an enemy with ${enemyStanceOp(seat, other)} or a setStance line, if they should fight.`;
       });
   });
 }
@@ -164,7 +187,7 @@ export function missionNotes(batch: Batch, draft: Draft): string[] {
     ...rules.flatMap((rule) => [
       ...emptyBuildingsNotes(rule, script),
       ...lobbySeatNotes(rule, batch, script),
-      ...peacefulSendNotes(rule, script),
+      ...enemylessSendNotes(rule, script),
     ]),
     ...verdictNotes(rules, draft),
   ];

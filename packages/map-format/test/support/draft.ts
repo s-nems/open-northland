@@ -99,7 +99,7 @@ const script = {
           weight: 1,
           condition: null,
           soldiers: { min: 0 },
-          points: [null, null],
+          route: null,
           orders: 'attack',
         },
         {

@@ -1,4 +1,4 @@
-import { MAP_PLAYER_SLOTS } from '@open-northland/data';
+import { MAP_PLAYER_SLOTS, type MapNode } from '@open-northland/data';
 import type { Place } from '@open-northland/map-format';
 import { unitWhat } from '../reads/thing-rows.js';
 import type { Region } from './area.js';
@@ -8,6 +8,7 @@ import {
   type NodeState,
   nodeState,
   nodeText,
+  ownNodes,
   placeText,
   type TerrainView,
 } from './view.js';
@@ -63,16 +64,19 @@ export function gridText(view: TerrainView, region: Region): string {
   const { nodeWidth } = view.lattice;
   const key = (hx: number, hy: number) => hy * nodeWidth + hx;
 
-  const places = view.scope.script.places.filter(
-    (place) =>
-      place.hx >= box.minHx && place.hx <= box.maxHx && place.hy >= box.minHy && place.hy <= box.maxHy,
-  );
+  const inBox = ({ hx, hy }: MapNode) =>
+    hx >= box.minHx && hx <= box.maxHx && hy >= box.minHy && hy <= box.maxHy;
+  const places = view.scope.script.places.flatMap((place) => {
+    const nodes = ownNodes(place).filter(inBox);
+    return nodes.length === 0 ? [] : [{ place, nodes }];
+  });
   const placeMarks = new Map<number, string>();
   const keyed: { readonly mark: string; readonly place: Place }[] = [];
-  for (const [at, place] of places.entries()) {
+  for (const [at, { place, nodes }] of places.entries()) {
     const mark = PLACE_MARKS[at] ?? MORE_PLACES;
     keyed.push({ mark, place });
-    if (!placeMarks.has(key(place.hx, place.hy))) placeMarks.set(key(place.hx, place.hy), mark);
+    for (const node of nodes)
+      if (!placeMarks.has(key(node.hx, node.hy))) placeMarks.set(key(node.hx, node.hy), mark);
   }
   // A node or block with units of several seats shows the lowest seat, a wild unit last.
   const unitRanks = new Map<number, number>();

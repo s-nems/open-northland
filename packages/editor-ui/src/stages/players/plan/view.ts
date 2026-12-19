@@ -235,7 +235,9 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
         reference.names === 'place' && reference.value !== null ? [reference.value] : [],
       ),
     );
+    // A patrol's route is drawn by its task's arrows.
     const places = ctx.scope.script.places
+      .filter((place) => place.kind !== 'route')
       .filter((place) => ids.has(place.id))
       .map((place) => ({
         kind: outlined.has(place.id) ? ('point' as const) : place.kind,

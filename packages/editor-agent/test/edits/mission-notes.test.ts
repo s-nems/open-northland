@@ -70,13 +70,24 @@ describe('apply_edits notes on a mission that cannot work', () => {
 
   it('notes people sent by a seat that holds nobody as enemy and that nothing turns hostile', async () => {
     const notes = await notesOf(portsOf(), [
-      rule({ actions: [{ kind: 'sendGroup', group: 'gp200', point: 'p1' }] }),
+      rule({ actions: [{ kind: 'sendGroup', group: 'gp200', destination: 'p1' }] }),
     ]);
     expect(notes).toMatchInlineSnapshot(`
       [
         "note: r6 sends gp200 (people of seat 0) to p1, but no stance, plan task or rule makes seat 0 an enemy of any seat. On the march people fight only seats their own seat holds as enemy, so gp200 attacks nobody there. Make one an enemy with {"op":"patch","type":"stance","id":"0->1","value":{"stance":"enemy"}} or a setStance line, if they should fight.",
       ]
     `);
+    const along = await notesOf(portsOf(), [
+      { op: 'create', type: 'route', as: '$road', value: { nodes: ['1,1', '4,2'] } },
+      rule({ actions: [{ kind: 'sendGroup', group: 'gp200', destination: '$road' }] }),
+    ]);
+    expect(along).toContainEqual(
+      expect.stringMatching(/^note: r6 sends gp200 \(people of seat 0\) along rt\d+, but no stance/u),
+    );
+    const peaceful = await notesOf(portsOf(), [
+      rule({ actions: [{ kind: 'sendGroup', group: 'gp200', destination: 'p1', peaceful: true }] }),
+    ]);
+    expect(peaceful).toEqual([]);
   });
 
   it('notes a spawn point a unit of the same batch stands on', async () => {

@@ -1,10 +1,16 @@
-import { heldPlace, madePlace, type PlaceChoice, type PlaceKind } from '@open-northland/editor/rules';
+import {
+  firstNode,
+  heldPlace,
+  madePlace,
+  type PlaceChoice,
+  type PlaceKind,
+} from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
 import type { Place } from '@open-northland/map-format';
 import { GLYPH } from '@open-northland/ui/icons';
 import { button, element, setTip } from '@open-northland/ui/parts/dom';
 import { createNote } from '../../../../controls/note.js';
-import type { PlaceMark } from '../../../../marks/layer.js';
+import type { PlaceMark, RouteMark } from '../../../../marks/layer.js';
 import { markPlace } from '../../../../marks/rule-marks.js';
 import { shownLabel } from '../../../../reading/names.js';
 import { placeWhere } from '../../../../rule-lines/entries.js';
@@ -17,10 +23,23 @@ import type { Draftless, FormControl, RecipeContext } from './form.js';
 export function placeMark(ctx: RecipeContext, choice: PlaceChoice | null, label: string): PlaceMark | null {
   if (choice === null) return null;
   const place = 'held' in choice ? ctx.reading.names.place(choice.held) : choice.place;
-  if (place === undefined) return null;
+  if (place === undefined || place.kind === 'route') return null;
   const size = place.kind === 'area' ? place.range : place.kind === 'square' ? place.range : 0;
   const name = 'held' in choice ? (ctx.reading.names.place(choice.held)?.label ?? label) : choice.label;
   return { kind: place.kind, hx: place.hx, hy: place.hy, size, label: name, lit: true };
+}
+
+/** The route the draft holds, as a mark the map draws while the form shows. */
+export function routeMark(
+  ctx: RecipeContext,
+  choice: PlaceChoice<'route'> | null,
+  label: string,
+): RouteMark | null {
+  if (choice === null) return null;
+  const held = 'held' in choice ? ctx.reading.names.place(choice.held) : undefined;
+  const nodes = 'held' in choice ? (held?.kind === 'route' ? held.nodes : null) : choice.place.nodes;
+  if (nodes === null) return null;
+  return { kind: 'route', nodes, label: 'held' in choice ? (held?.label ?? label) : choice.label, lit: true };
 }
 
 /**
@@ -99,11 +118,15 @@ export function placeField<Kind extends PlaceKind>(
       ctx.picks,
       options.kind,
       texts,
-      (place, label) => {
+      (place, label, left) => {
+        // The field only drafts a place, which a drawing the author left does not hold.
+        if (left) return false;
         const choice = madePlace(place, options.kind, label);
         if (choice !== null) options.write(choice);
-        ctx.map.reveal(place.hx, place.hy);
+        const at = firstNode(place);
+        ctx.map.reveal(at.hx, at.hy);
         ctx.changed();
+        return choice !== null;
       },
       () => pick.focus({ preventScroll: true }),
     );

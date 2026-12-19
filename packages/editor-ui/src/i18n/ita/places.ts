@@ -4,18 +4,21 @@ import { plural } from '../plural.js';
 export const places = {
   intro: {
     title: 'Luoghi',
-    text: "Punti, aree e quadrati sono luoghi della mappa con un nome, a cui le regole rimandano. Scegline uno dall'elenco o aggiungine uno nuovo: lo indichi sulla mappa e gli dai un nome.",
+    text: "Punti, aree, quadrati e percorsi sono luoghi della mappa con un nome, a cui le regole rimandano. Scegline uno dall'elenco o aggiungine uno nuovo: lo indichi sulla mappa e gli dai un nome.",
   },
   sections: {
     point: { title: 'Punti', none: 'La mappa non ha ancora punti.' },
     area: { title: 'Aree', none: 'La mappa non ha ancora aree.' },
     square: { title: 'Quadrati', none: 'La mappa non ha ancora quadrati.' },
+    route: { title: 'Percorsi', none: 'La mappa non ha ancora percorsi.' },
   },
   addTips: {
     point: 'Fai clic sulla mappa dove va il punto, poi gli dai un nome.',
     area: "Fai clic sulla mappa al centro dell'area e trascina per impostare il raggio, poi le dai un nome.",
     square:
       'Fai clic sulla mappa al centro del quadrato e trascina per impostare il mezzo lato, poi gli dai un nome.',
+    route:
+      "Fai clic sulla mappa sui punti del percorso, uno dopo l'altro. Invio termina il disegno, poi gli dai un nome.",
   },
   addMenu: {
     point: {
@@ -30,10 +33,24 @@ export const places = {
       name: 'Quadrato',
       hint: 'Un quadrato attorno a un centro: una regola vi cambia il meteo.',
     },
+    route: {
+      name: 'Percorso',
+      hint: 'Una linea che passa per dei punti in ordine: una regola vi manda un gruppo di persone o di veicoli, e una pattuglia del computer la ripercorre di continuo.',
+    },
   },
-  unnamed: { point: 'Punto senza nome', area: 'Area senza nome', square: 'Quadrato senza nome' },
+  unnamed: {
+    point: 'Punto senza nome',
+    area: 'Area senza nome',
+    square: 'Quadrato senza nome',
+    route: 'Percorso senza nome',
+  },
   usedIn: { one: 'nella regola {rule}', more: 'nella regola {rule} e in altre' },
-  names: { point: 'Nome del punto', area: "Nome dell'area", square: 'Nome del quadrato' },
+  names: {
+    point: 'Nome del punto',
+    area: "Nome dell'area",
+    square: 'Nome del quadrato',
+    route: 'Nome del percorso',
+  },
   offMap: '{where}, fuori dalla mappa',
   about: "Il nome lo vede solo l'autore: è così che le frasi delle regole chiamano questo luogo.",
   leads: {
@@ -42,6 +59,8 @@ export const places = {
     area: "Un'area è un centro e un raggio: ogni esagono che dista dal centro non più del raggio, bordo compreso. Una regola controlla chi vi si trova, oppure la rivela.",
     square:
       'Un quadrato è un centro e un mezzo lato: tanti nodi dal centro in ogni direzione. Una regola vi cambia il meteo.',
+    route:
+      "Un percorso è una linea che passa per dei punti in ordine. Una regola vi manda un gruppo: ognuno cammina da un punto all'altro, e la strada fra i punti la trova il gioco. Una pattuglia del computer lo ripercorre di continuo, giro dopo giro.",
   },
   offMapWarning:
     'Questo luogo è fuori dalla mappa, quindi le regole non vi trovano nulla. Scrivi la posizione o indicalo di nuovo sulla mappa.',
@@ -82,11 +101,27 @@ export const places = {
     off: 'Scegli un gruppo perché il luogo si muova con esso.',
     taken: 'Una regola sposta questo luogo o un piano del computer lo usa, quindi non può seguire un gruppo.',
   },
+  route: {
+    points: 'Punti del percorso',
+    count: plural('{count} punto', '{count} punti'),
+    point: 'Punto {number}',
+    remove: 'Rimuovi il punto {number}',
+    edit: 'Modifica sulla mappa',
+    editBanner: 'Modifica sulla mappa il percorso {name}',
+    editTip:
+      'Trascina un punto per spostarlo. Fai clic su un tratto per inserirvi un punto, o sul terreno libero per aggiungerne uno alla fine. Alt + clic toglie un punto. Ogni modifica si annulla con un solo passo.',
+    reverse: 'Inverti la direzione',
+    reverseTip:
+      "L'ultimo punto diventa il primo. Una regola che manda un gruppo lungo il percorso dalla fine lo guida sulla stessa strada di prima, ma nel verso opposto.",
+    offMapWarning:
+      'Un punto di questo percorso è fuori dalla mappa. Scrivi la sua posizione o spostalo sulla mappa.',
+  },
   usedBy: 'Usato dalle regole',
   unused: {
     point: 'Nessuna regola usa questo punto.',
     area: "Nessuna regola usa quest'area.",
     square: 'Nessuna regola usa questo quadrato.',
+    route: 'Nessuna regola usa questo percorso.',
   },
   computer: 'Lo usa anche un piano del computer: {seats}.',
   deleting: {
@@ -94,12 +129,19 @@ export const places = {
       point: 'Eliminare il punto {name}?',
       area: "Eliminare l'area {name}?",
       square: 'Eliminare il quadrato {name}?',
+      route: 'Eliminare il percorso {name}?',
     },
-    confirms: { point: 'Elimina il punto', area: "Elimina l'area", square: 'Elimina il quadrato' },
+    confirms: {
+      point: 'Elimina il punto',
+      area: "Elimina l'area",
+      square: 'Elimina il quadrato',
+      route: 'Elimina il percorso',
+    },
     deleted: {
       point: 'Punto {name} eliminato.',
       area: 'Area {name} eliminata.',
       square: 'Quadrato {name} eliminato.',
+      route: 'Percorso {name} eliminato.',
     },
     lines: plural('Lo usa {count} riga delle regole.', 'Lo usano {count} righe delle regole.'),
     computer: 'Il piano del computer ({seats}) perde questo luogo: il suo campo resterà vuoto.',

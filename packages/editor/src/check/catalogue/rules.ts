@@ -4,6 +4,7 @@ import {
   type ConditionLine,
   CounterRef,
   computerReferences,
+  isPointOrArea,
   type LineField,
   type LineValue,
   listedForMultiplayer,
@@ -21,6 +22,7 @@ import { identityOf } from '../../objects/played.js';
 import { NO_GROUP } from '../../rules/catalogue.js';
 import { isSharedCounter, listedCounters } from '../../rules/script/counters.js';
 import { readEnding } from '../../rules/script/ending.js';
+import { firstNode } from '../../rules/script/places.js';
 import { forEachTypedLine, referentsIn } from '../../rules/script/references.js';
 import { repeatTimes } from '../../rules/script/repeat.js';
 import { outOfPlay, type ScriptIndex } from '../../rules/script/used-by.js';
@@ -282,13 +284,13 @@ function counterUses(model: MapModel): CounterUses {
 
 /** Whether `place` moves, so its own node does not say where it stands. */
 const moves = (script: ScriptDocument, place: Place): boolean =>
-  (place.kind !== 'square' && place.follows !== undefined) || movedPlaces(script).has(place.id);
+  (isPointOrArea(place) && place.follows !== undefined) || movedPlaces(script).has(place.id);
 
 /** Whether point `to` lies within the range of area `from`, where the game moves nobody out of it. */
 function endsWithin(script: ScriptDocument, from: string | null, to: string | null): boolean {
   const area = script.places.find((place) => place.id === from);
   const point = script.places.find((place) => place.id === to);
-  if (area?.kind !== 'area' || point === undefined || moves(script, area) || moves(script, point))
+  if (area?.kind !== 'area' || point?.kind !== 'point' || moves(script, area) || moves(script, point))
     return false;
   return hexDistanceBetween(area.hx, area.hy, point.hx, point.hy) <= area.range;
 }
@@ -428,7 +430,7 @@ function unusedIn(model: MapModel, { subMap, script }: MapScopeModel, index: Scr
     const at = { kind: 'place', place: place.id } as const;
     findings.push({
       ...finding(model, 'rules.unusedPlace', subject, { key: 'rules.unusedPlace' }, at),
-      node: { hx: place.hx, hy: place.hy },
+      node: firstNode(place),
     });
   }
   const members = new Set(

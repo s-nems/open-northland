@@ -201,6 +201,19 @@ export {
   mainBuildingsFor,
 } from './script/main-building.js';
 export {
+  type ChainMerge,
+  type MarchChain,
+  type MarchStep,
+  marchChain,
+  mergeMarchChain,
+} from './script/march-chain.js';
+export {
+  type MoveNode,
+  type MoveOrigin,
+  type ScriptMovement,
+  scriptMovements,
+} from './script/movements.js';
+export {
   lineTransferRefused,
   moveActionRow,
   moveCondition,
@@ -227,6 +240,7 @@ export {
 } from './script/people.js';
 export {
   coversMap,
+  firstNode,
   PLACE_SIZE,
   type PlaceSpot,
   placeAtStart,
@@ -269,6 +283,17 @@ export {
   takesNoSecondTime,
   withPause,
 } from './script/repeat.js';
+export {
+  addRouteNode,
+  moveRouteNode,
+  type RouteEdit,
+  type RouteNode,
+  type RouteRefusal,
+  removeRouteNode,
+  reverseRoute,
+  routeOf,
+  setRouteNodes,
+} from './script/routes.js';
 export {
   hiddenBy,
   LINK_KINDS,

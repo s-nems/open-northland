@@ -11,7 +11,7 @@ import {
   storedIn,
   untaggedKind,
 } from '../script/lines.js';
-import { followingPlaces, movedPlaces } from '../script/places.js';
+import { followingPlaces, isPointOrArea, movedPlaces } from '../script/places.js';
 import { ownerSeats, perSeatIds, THIS_SEAT } from '../script/seats.js';
 import { blockTexts, type ConvertedBlock, type PageView } from '../texts/briefing.js';
 import {
@@ -125,7 +125,7 @@ export function referenceRefusals(
       if (group.kind === 'people') known(['groups', index, 'name'], group.name, ids.texts);
     }
     for (const [index, place] of script.places.entries()) {
-      if (place.kind !== 'square') known(['places', index, 'follows'], place.follows, ids.groups);
+      if (isPointOrArea(place)) known(['places', index, 'follows'], place.follows, ids.groups);
     }
     unitReferences(script, unit, (path, id, kind) =>
       ofKind(path, id, ids.groups, (found) => found === kind, kind),
@@ -360,8 +360,7 @@ function seatRefusals(
       refusals.push(refusal('references.seatRuleAmbiguous', at, path, { id }));
   };
   for (const [index, place] of script.places.entries())
-    if (place.kind !== 'square' && place.perSeat !== true)
-      outside(['places', index, 'follows'], place.follows);
+    if (isPointOrArea(place) && place.perSeat !== true) outside(['places', index, 'follows'], place.follows);
   for (const [index, unit] of script.units.entries())
     if (unit.kind !== 'signpost' && !(typeof unit.seat === 'number' && seats.has(unit.seat)))
       outside(['units', index, 'group'], unit.group);

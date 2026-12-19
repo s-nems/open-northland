@@ -626,6 +626,7 @@ export const terrain = {
         point: 'точка {name}',
         area: 'область {name}',
         square: 'квадрат {name}',
+        route: 'маршрут {name}',
       },
       unnamed: 'без названия, в гексе {x}, {y}',
       placeUnused: '{place}: не используется ни одним правилом',

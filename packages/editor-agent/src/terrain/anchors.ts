@@ -1,6 +1,7 @@
 import { type MapNode, SEAT_MAX, type Seat } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import { type HeadquartersTest, headquartersOf, unitsStart } from '@open-northland/editor/players';
+import { firstNode } from '@open-northland/editor/rules';
 import type { Place, ScriptDocument } from '@open-northland/map-format';
 import { z } from 'zod';
 import { type Call, refusalLine } from '../call/index.js';
@@ -50,7 +51,7 @@ export const ANCHOR_FORMS: ReadonlyMap<z.ZodType, Record<string, unknown>> = new
   [AnchorArg, { description: 'an anchor' }],
 ]);
 
-const PLACE_KINDS: ReadonlySet<ThingKind> = new Set(['point', 'area', 'square']);
+const PLACE_KINDS: ReadonlySet<ThingKind> = new Set(['point', 'area', 'square', 'route']);
 
 /** A seat's start: its headquarters, else the unit the game opens its view on. */
 export interface SeatStart {
@@ -72,8 +73,8 @@ export function seatStart(
 
 export interface Anchor {
   readonly node: Node;
-  /** How an answer names it: `node 20,30`, `p3 (point "Harbour" at 20,30)`, `seat 0's headquarters u3 at
-   *  118,79`. */
+  /** How an answer names it: `node 20,30`, `p3 (point "Harbour" at 20,30)`, `rt1 (route from its first
+   *  node 20,30)`, `seat 0's headquarters u3 at 118,79`. */
   readonly text: string;
   readonly place: Place | null;
   /** The building whose anchor it is, which a walk from it starts inside. */
@@ -220,15 +221,16 @@ function resolveSingle(context: AnchorContext, written: SingleWritten, path: str
   if (!found.ok) return { ok: false, refusal: found.refusals.join('\n') };
   const place = scope.script.places.find((each) => each.id === found.ids[0]);
   if (place === undefined) throw new Error(`terrain: place ${written} was found but is not stored`);
-  const node = { hx: place.hx, hy: place.hy };
+  const node = firstNode(place);
   if (!lattice.onMap(node.hx, node.hy)) return offMap(node);
-  const range = place.kind === 'point' ? '' : ` range ${place.range}`;
+  const range = 'range' in place ? ` range ${place.range}` : '';
+  const at = place.kind === 'route' ? 'from its first node' : 'at';
   const label = place.label === undefined ? '' : ` ${JSON.stringify(place.label)}`;
   return {
     ok: true,
     anchor: {
       node,
-      text: `${qualified(place.id)} (${place.kind}${label} at ${nodeText(node)}${range})`,
+      text: `${qualified(place.id)} (${place.kind}${label} ${at} ${nodeText(node)}${range})`,
       place,
       building: null,
     },

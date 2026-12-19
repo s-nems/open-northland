@@ -149,6 +149,16 @@ describe('SendHuman', () => {
     expect(sim.world.get(civilian, PlayerOrder).attackMove).toBeUndefined();
   });
 
+  it('walks a fighter too on a peaceful line', () => {
+    const sim = firingSim([{ opcode: 'SendHuman', humanId: GROUP, point: FAR, peaceful: true }]);
+    spawn(sim, { player: OWNER, missionId: GROUP, job: SOLDIER });
+    sim.run(LOAD_PASS);
+    const [soldier] = humansOf(sim, OWNER);
+    if (soldier === undefined) throw new Error('no settler');
+    expect(sim.world.get(soldier, PlayerOrder)).toMatchObject({ scripted: true });
+    expect(sim.world.get(soldier, PlayerOrder).attackMove).toBeUndefined();
+  });
+
   it('gives a stacked band a place each around the point', () => {
     const sim = firingSim([{ opcode: 'SendHuman', humanId: GROUP, point: FAR }]);
     for (let i = 0; i < BAND; i++) spawn(sim, { player: OWNER, missionId: GROUP, job: SOLDIER });

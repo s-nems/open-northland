@@ -1,5 +1,5 @@
 import type { RecipeEdit } from '@open-northland/editor/rules';
-import type { PlaceMark } from '../../../marks/layer.js';
+import type { PlaceMark, RouteMark } from '../../../marks/layer.js';
 
 /** The recipes the stage offers under each heading, the headings and the recipes in each by how many
  *  maps of the corpus write their rules. */
@@ -27,7 +27,7 @@ export interface RecipeView {
   /** The recipe written over the map's documents as they stand. */
   write(): RecipeEdit;
   /** The places the draft names, as the map draws them while the form shows. */
-  places(): readonly PlaceMark[];
+  places(): readonly (PlaceMark | RouteMark)[];
   /** Forget the draft, as after its rules were written. */
   reset(): void;
 }

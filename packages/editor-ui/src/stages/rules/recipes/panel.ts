@@ -5,7 +5,7 @@ import type { FolderId, RuleId } from '@open-northland/map-format';
 import { GLYPH } from '@open-northland/ui/icons';
 import { button, element, setDisabled, setHidden, write } from '@open-northland/ui/parts/dom';
 import { noteLine } from '../../../controls/note.js';
-import type { PlaceMark } from '../../../marks/layer.js';
+import type { PlaceMark, RouteMark } from '../../../marks/layer.js';
 import type { ContentNames } from '../../../reading/content-names.js';
 import { refusalText } from '../../../rule-lines/thing-refusal.js';
 import { createAttitudeForm } from './attitude.js';
@@ -80,7 +80,7 @@ export interface RecipePanel {
   /** The open recipe, which an armed pick of its form belongs to; null on the list. */
   readonly current: () => RecipeId | null;
   /** The places the open form names, as the map draws them. */
-  places(): readonly PlaceMark[];
+  places(): readonly (PlaceMark | RouteMark)[];
 }
 
 /**

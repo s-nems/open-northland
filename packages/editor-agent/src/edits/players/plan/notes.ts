@@ -2,7 +2,7 @@ import type { Seat } from '@open-northland/data';
 import { emptyPlanFields, planOf, stanceOf } from '@open-northland/editor/players';
 import { type ComputerSeat, NO_CONTINENT, type Place, type ScriptDocument } from '@open-northland/map-format';
 import { stanceId } from '../../../players/index.js';
-import { placeCovers, seatStart } from '../../../terrain/index.js';
+import { ownNodes, placeCovers, seatStart } from '../../../terrain/index.js';
 import type { Batch } from '../../batch.js';
 
 const ENEMY = 'enemy';
@@ -41,7 +41,7 @@ function buildingOwners(script: ScriptDocument, place: Place, seat: Seat): Set<S
 
 /** The fields of a row that name a place, with the places they name. */
 function placesOf(row: object, script: ScriptDocument): { readonly field: string; readonly place: Place }[] {
-  return ['area', 'rally', 'point'].flatMap((field) => {
+  return ['area', 'rally', 'point', 'route'].flatMap((field) => {
     const id: unknown = Reflect.get(row, field);
     const place = typeof id === 'string' ? script.places.find((each) => each.id === id) : undefined;
     return place === undefined ? [] : [{ field, place }];
@@ -97,11 +97,18 @@ export function planNotes(
     ];
     for (const { row, at } of rows)
       for (const { field, place } of placesOf(row, script)) {
-        const there = continent(place.hx, place.hy);
-        if (there !== NO_CONTINENT && there !== home)
-          notes.push(
-            `${at} ${field} ${place.id} lies on another continent than seat ${seat}'s start, and no walkable ground joins the two.`,
-          );
+        const away = ownNodes(place).flatMap(({ hx, hy }, index) => {
+          const there = continent(hx, hy);
+          return there !== NO_CONTINENT && there !== home ? [index] : [];
+        });
+        if (away.length === 0) continue;
+        const what =
+          place.kind !== 'route'
+            ? `${place.id} lies`
+            : `${place.id} ${away.length === 1 ? 'node' : 'nodes'} ${away.join(', ')} ${away.length === 1 ? 'lies' : 'lie'}`;
+        notes.push(
+          `${at} ${field} ${what} on another continent than seat ${seat}'s start, and no walkable ground joins the two.`,
+        );
       }
   }
   const empty = emptyPlanFields(plan).map((path) => path.join('.'));

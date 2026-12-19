@@ -55,6 +55,7 @@ import {
   moveUnitsInArea,
   sendScriptedAnimals,
   sendScriptedVehicles,
+  sendScriptedVehiclesAlongRoute,
   stopPlayerHumans,
   teleportScriptedHumans,
 } from './movement.js';
@@ -94,7 +95,7 @@ import {
   removeScriptedHouses,
   removeScriptedHumans,
 } from './remove.js';
-import { sendScriptedHumans } from './scripted-march.js';
+import { sendScriptedHumans, sendScriptedHumansAlongRoute } from './scripted-march.js';
 import { retribeHanded } from './seat-tribes.js';
 import { spawnScriptedAnimal, spawnScriptedHumans } from './spawn.js';
 import {
@@ -309,10 +310,16 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
       stampPlayerHumans(pass, result.player, result.humanId);
       return;
     case 'SendHuman':
-      sendScriptedHumans(pass, result.humanId, result.point);
+      sendScriptedHumans(pass, result);
+      return;
+    case 'SendHumanAlongRoute':
+      sendScriptedHumansAlongRoute(pass, result);
       return;
     case 'SendVehicle':
       sendScriptedVehicles(pass, result.vehicleId, result.point);
+      return;
+    case 'SendVehicleAlongRoute':
+      sendScriptedVehiclesAlongRoute(pass, result);
       return;
     case 'SendAnimals':
       sendScriptedAnimals(pass, result);

@@ -12,7 +12,8 @@ const SIZE = { width: 80, height: 70 } as const;
 
 /**
  * The rules script with a node in every place the format's script holds one, on a map of `SIZE`: its
- * four places, units of every kind with family, home, workplace and crew links, and three weather areas.
+ * four places, seat nodes of a point and an area each seat has one of, two routes, units of every kind
+ * with family, home, workplace and crew links, and three weather areas.
  */
 function everyNode(): ScriptDocument {
   const base = rulesScript();
@@ -51,10 +52,48 @@ function everyNode(): ScriptDocument {
       { kind: 'child', child: 'u1', mother: 'u3' },
     ],
     places: [
-      { id: 'p1', kind: 'point', hx: 10, hy: 12, label: 'Plaża' },
+      {
+        id: 'p1',
+        kind: 'point',
+        hx: 10,
+        hy: 12,
+        label: 'Plaża',
+        perSeat: true,
+        seatNodes: [
+          { seat: 1, hx: 20, hy: 14 },
+          { seat: 2, hx: 150, hy: 12 },
+        ],
+      },
       { id: 'a1', kind: 'area', hx: 130, hy: 22, range: 5, label: 'Wioska' },
-      { id: 'a2', kind: 'area', hx: 30, hy: 32, range: 8 },
+      {
+        id: 'a2',
+        kind: 'area',
+        hx: 30,
+        hy: 32,
+        range: 8,
+        perSeat: true,
+        seatNodes: [{ seat: 0, hx: 140, hy: 100 }],
+      },
       { id: 'sq1', kind: 'square', hx: 40, hy: 135, range: 6 },
+      {
+        id: 'rt1',
+        kind: 'route',
+        nodes: [
+          { hx: 4, hy: 8 },
+          { hx: 60, hy: 40 },
+          { hx: 150, hy: 40 },
+          { hx: 100, hy: 100 },
+        ],
+      },
+      {
+        id: 'rt2',
+        kind: 'route',
+        nodes: [
+          { hx: 10, hy: 130 },
+          { hx: 100, hy: 30 },
+          { hx: 140, hy: 90 },
+        ],
+      },
     ],
     start: {
       ...base.start,
@@ -72,6 +111,8 @@ describe('moved script', () => {
     const shapes = new Set(nodesIn(everyNode()).map(({ path, keys }) => `${pathOf(path)} ${keys.join(',')}`));
     expect([...shapes].sort()).toEqual([
       'places.# hx,hy',
+      'places.#.nodes.# hx,hy',
+      'places.#.seatNodes.# hx,hy',
       'start.weather.#.max hx,hy',
       'start.weather.#.min hx,hy',
       'units.# hx,hy',
@@ -152,11 +193,24 @@ describe('moved script', () => {
     expect(moved.units[0]).not.toHaveProperty('crews');
     expect(moved.families).toEqual([]);
 
+    // rt2 keeps one node, fewer than a route leads through.
     expect(lost.places.map(({ place, rules, planFields }) => [place.id, rules, planFields])).toEqual([
       ['a1', ['r2'], 0],
       ['sq1', ['r5'], 0],
+      ['rt2', [], 0],
     ]);
-    expect(moved.places.map((place) => place.id)).toEqual(['p1', 'a2']);
+    expect(moved.places.map((place) => place.id)).toEqual(['p1', 'a2', 'rt1']);
+    // A seat node cut off goes, its seat standing on the place's node; the last one takes the list.
+    expect(moved.places[0]).toMatchObject({ perSeat: true, seatNodes: [{ seat: 1, hx: 20, hy: 14 }] });
+    expect(moved.places[1]).toMatchObject({ perSeat: true });
+    expect(moved.places[1]).not.toHaveProperty('seatNodes');
+    expect(moved.places[2]).toMatchObject({
+      nodes: [
+        { hx: 4, hy: 8 },
+        { hx: 60, hy: 40 },
+        { hx: 100, hy: 100 },
+      ],
+    });
     const lines = moved.folders.flatMap((folder) => folder.rules.flatMap((rule) => rule.conditions));
     expect(lines).toContainEqual({ kind: 'groupInArea', group: 'gp200', area: null });
 
@@ -166,6 +220,24 @@ describe('moved script', () => {
       ['snow', { hx: 119, hy: 110 }],
     ]);
     expect(ScriptDocument.safeParse(moved).success).toBe(true);
+  });
+
+  it('moves on a route with nodes the old map did not hold, counted once as a stray', () => {
+    const base = everyNode();
+    const stray = {
+      id: 'rt3',
+      kind: 'route',
+      nodes: [
+        { hx: 170, hy: 10 },
+        { hx: 180, hy: 10 },
+        { hx: 5, hy: 5 },
+      ],
+    } as const;
+    const script = ScriptDocument.parse({ ...base, places: [...base.places, stray] });
+    const frame = resizeFrame(SIZE, { width: 60, height: 60, anchor: 'nw' });
+    const { script: moved, strayPlaces } = movedScript(script, SIZE, frame, nodeShift(frame));
+    expect(strayPlaces).toBe(1);
+    expect(moved.places.at(-1)).toEqual(stray);
   });
 
   it('takes the offers of a group of buildings the crop leaves without a building, and says how many', () => {

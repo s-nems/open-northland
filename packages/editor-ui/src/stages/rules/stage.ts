@@ -40,6 +40,7 @@ import { createTabRow } from '../../controls/tab-row.js';
 import type { ToastActions } from '../../controls/toast.js';
 import type { EditorMessages } from '../../i18n/index.js';
 import { createRuleMarks, guardPicks, type RulesMap, type TabMarks } from '../../marks/rule-marks.js';
+import type { ScriptMoves } from '../../marks/script-moves.js';
 import type { ContentChoices } from '../../reading/choices.js';
 import type { ContentNames } from '../../reading/content-names.js';
 import { shownLabel } from '../../reading/names.js';
@@ -115,6 +116,8 @@ export interface RulesStageDeps {
   readonly scale: () => number;
   /** The map the stage draws its marks on and picks places from. */
   readonly map: RulesMap;
+  /** The movements the script orders on the map: the open rule's are lit, and a click on one finds it. */
+  readonly moves: Pick<ScriptMoves, 'light' | 'at'>;
   /** The player of the game's sounds, which a sound slot's list plays through. */
   readonly sounds: GameSoundPlayer;
   /** Plays a film of the map in a window, which a film slot's list offers. */
@@ -168,7 +171,8 @@ export interface RulesStage {
   /** The rule open on the Reguły tab; null while another tab shows or no rule is open. */
   openedRule(): RuleId | null;
   /** A click on the map at node `(hx, hy)`: while „Przebieg” is open, a place's mark there narrows it to
-   *  the rules that name the place; whether the click landed on one. */
+   *  the rules that name the place; otherwise a drawn movement there opens its rule on the line that
+   *  orders it. Whether the click landed on either. */
   placeClicked(hx: number, hy: number): boolean;
   /** The stage's popover or dialog that is open, which takes the keys. */
   openPopover(): { close(): void } | undefined;
@@ -267,6 +271,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
             name,
           ),
         dialog: setDialog,
+        toast: (text) => deps.toast(text),
       },
       map,
       grounds: deps.grounds,
@@ -320,7 +325,13 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     reading,
     index,
     map,
-    marks,
+    marks: {
+      ...marks,
+      showRule(id) {
+        marks.showRule(id);
+        deps.moves.light(id);
+      },
+    },
     area: () => flowWindow.formArea() ?? right,
     sounds: deps.sounds,
     filmPreview: deps.filmPreview,
@@ -800,7 +811,12 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     },
     placeClicked(hx, hy) {
       const place = marks.placeAt(hx, hy);
-      return place !== null && flowWindow.filterPlace(place.id);
+      if (place !== null && flowWindow.filterPlace(place.id)) return true;
+      const move = deps.moves.at(hx, hy);
+      if (move === null) return false;
+      openLine({ rule: move.rule, list: 'actions', index: move.line, skipped: false });
+      drawTabs();
+      return true;
     },
     openPopover,
     openFlowPlan: (seat, opener) => flowWindow.openPlan(seat, opener),

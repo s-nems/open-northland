@@ -12,6 +12,7 @@ export * from './movement.js';
 export * from './needs.js';
 export * from './pending.js';
 export * from './queue.js';
+export { routeMarchSystem } from './route-march.js';
 export * from './signposts.js';
 export * from './training.js';
 export * from './work/index.js';

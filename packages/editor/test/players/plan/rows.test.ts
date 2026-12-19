@@ -1,21 +1,13 @@
 import { MAP_AI_CONDITION_SLOTS } from '@open-northland/data';
-import {
-  ComputerSeat,
-  type ConditionRef,
-  conditionRef,
-  MAX_LABEL_CHARS,
-  PATROL_POINTS_MAX,
-} from '@open-northland/map-format';
+import { ComputerSeat, type ConditionRef, conditionRef, MAX_LABEL_CHARS } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { type PlanPeople, planValue, type RowDefaults } from '../../../src/players/plan/fields.js';
+import { type PlanPeople, planPick, planValue, type RowDefaults } from '../../../src/players/plan/fields.js';
 import {
   addCombined,
   addCondition,
-  addPatrolPoint,
   addTask,
   removeCombined,
   removeCondition,
-  removePatrolPoint,
   removeTask,
   setCombinedRequire,
   setConditionField,
@@ -180,17 +172,13 @@ describe('a computer plan', () => {
     expect(removeCombined(one, 3, 0)).toEqual({ refused: 'combinedLast' });
   });
 
-  it("keeps a patrol's round between the fewest and the most points, a picked one filling its place", () => {
+  it('starts a patrol on no route, its route slot picking among the routes', () => {
     const patrol = changed(addTask(plan(), 'patrol', DEFAULTS));
-    expect(patrol.tasks[3]).toMatchObject({ kind: 'patrol', points: [null, null] });
-    expect(removePatrolPoint(patrol, 3, 0)).toEqual({ refused: 'pointsLast' });
-    const third = setTaskField(changed(addPatrolPoint(patrol, 3)), 3, 'points.2', 'p1', OF);
-    expect(third.tasks[3]).toMatchObject({ points: [null, null, 'p1'] });
-    expect(changed(removePatrolPoint(third, 3, 0)).tasks[3]).toMatchObject({ points: [null, 'p1'] });
-    let full = third;
-    while (full.tasks[3]?.kind === 'patrol' && full.tasks[3].points.length < PATROL_POINTS_MAX)
-      full = changed(addPatrolPoint(full, 3));
-    expect(addPatrolPoint(full, 3)).toEqual({ refused: 'pointsFull' });
+    const row = patrol.tasks[3];
+    expect(row).toMatchObject({ kind: 'patrol', route: null });
+    if (row === undefined) throw new Error('fixture: no new task');
+    expect(planPick(row, 'route')).toEqual({ kind: 'place', place: 'route' });
+    expect(setTaskField(patrol, 3, 'route', 'rt1', OF).tasks[3]).toMatchObject({ route: 'rt1' });
   });
 
   it('adds a task at the end and takes one away', () => {

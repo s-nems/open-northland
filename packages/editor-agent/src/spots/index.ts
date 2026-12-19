@@ -1,4 +1,11 @@
-export { NOTE_SEARCH_HEXES, nearestStanding, type PlaceCheck, placeCheck, placeNote } from './nearest.js';
+export {
+  NOTE_SEARCH_HEXES,
+  nearestStanding,
+  type PlaceCheck,
+  placeCheck,
+  placeNote,
+  routeNodeNote,
+} from './nearest.js';
 export {
   type Candidate,
   candidatesNear,

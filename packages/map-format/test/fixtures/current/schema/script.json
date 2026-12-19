@@ -632,6 +632,41 @@
             },
             "required": ["id", "kind", "hx", "hy", "range"],
             "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/RouteId"
+              },
+              "kind": {
+                "type": "string",
+                "const": "route"
+              },
+              "nodes": {
+                "minItems": 2,
+                "maxItems": 64,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "hx": {
+                      "$ref": "#/$defs/Int32"
+                    },
+                    "hy": {
+                      "$ref": "#/$defs/Int32"
+                    }
+                  },
+                  "required": ["hx", "hy"],
+                  "additionalProperties": false
+                }
+              },
+              "label": {
+                "$ref": "#/$defs/Label"
+              }
+            },
+            "required": ["id", "kind", "nodes"],
+            "additionalProperties": false
           }
         ]
       }
@@ -3920,19 +3955,40 @@
                               }
                             ]
                           },
-                          "point": {
+                          "destination": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/PointId"
+                                "$ref": "#/$defs/line.pointOrRoute"
                               },
                               {
                                 "type": "null"
                               }
                             ]
+                          },
+                          "fromEnd": {
+                            "type": ["boolean", "null"]
+                          },
+                          "atEnd": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.routeEnd"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "peaceful": {
+                            "type": ["boolean", "null"]
                           }
                         },
-                        "required": ["kind", "group", "point"],
-                        "additionalProperties": false
+                        "required": ["kind", "group", "destination"],
+                        "additionalProperties": false,
+                        "x-checks": [
+                          "is not read by the opcode this line runs as",
+                          "is not read by the opcode this line runs as",
+                          "is not read by the opcode this line runs as"
+                        ]
                       },
                       {
                         "type": "object",
@@ -9235,20 +9291,15 @@
                       "required": ["min"],
                       "additionalProperties": false
                     },
-                    "points": {
-                      "minItems": 2,
-                      "maxItems": 16,
-                      "type": "array",
-                      "items": {
-                        "anyOf": [
-                          {
-                            "$ref": "#/$defs/PointId"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      }
+                    "route": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/RouteId"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "orders": {
                       "type": "string",
@@ -9260,7 +9311,7 @@
                       "maximum": 360000
                     }
                   },
-                  "required": ["kind", "weight", "condition", "soldiers", "points", "orders"],
+                  "required": ["kind", "weight", "condition", "soldiers", "route", "orders"],
                   "additionalProperties": false
                 },
                 {
@@ -10527,6 +10578,10 @@
       "type": "string",
       "pattern": "^q(0|[1-9][0-9]{0,8})$"
     },
+    "RouteId": {
+      "type": "string",
+      "pattern": "^rt(0|[1-9][0-9]{0,8})$"
+    },
     "RuleId": {
       "type": "string",
       "pattern": "^r(0|[1-9][0-9]{0,8})$"
@@ -11048,6 +11103,16 @@
         }
       ]
     },
+    "line.pointOrRoute": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PointId"
+        },
+        {
+          "$ref": "#/$defs/RouteId"
+        }
+      ]
+    },
     "line.questionAnswer": {
       "type": "integer",
       "minimum": 1,
@@ -11056,6 +11121,10 @@
     "line.removalObjects": {
       "type": "string",
       "enum": ["all", "blockers", "waves", "smoke", "fogAndWaterfalls", "fireAndSmoke"]
+    },
+    "line.routeEnd": {
+      "type": "string",
+      "enum": ["stay", "loop", "backAndForth"]
     },
     "line.rules": {
       "minItems": 1,

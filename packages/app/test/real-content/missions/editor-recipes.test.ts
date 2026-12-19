@@ -883,7 +883,8 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
       const sim = await savedWorld((model, history) => {
         bare(model);
         const landing = model.main.script.places.find((place) => place.id === SEA.arrival);
-        arrival = { hx: landing?.hx ?? 0, hy: landing?.hy ?? 0 };
+        if (landing?.kind !== 'point') throw new Error('the arrival is a point of the map');
+        arrival = { hx: landing.hx, hy: landing.hy };
         const edit = reinforcements(
           model,
           null,

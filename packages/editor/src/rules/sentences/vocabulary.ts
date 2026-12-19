@@ -146,6 +146,8 @@ export interface RuleVocabulary {
     readonly point: string;
     readonly area: string;
     readonly square: string;
+    /** A route without a name, by its first node `{x}`, `{y}` and its last `{toX}`, `{toY}`. */
+    readonly route: string;
     readonly hexes: CountForms;
     /** A time of the game: whole minutes, seconds under a minute, or both. */
     readonly minutes: string;
@@ -206,6 +208,7 @@ export interface RuleVocabulary {
     readonly point: string;
     readonly area: string;
     readonly square: string;
+    readonly route: string;
     readonly people: string;
     readonly vehicles: string;
     readonly buildings: string;
@@ -273,7 +276,7 @@ export interface PlanVocabulary {
     readonly setParts: string;
     readonly switchOnRule: string;
     readonly attackSeat: string;
-    /** `{points}` reads the points in a list; `[...]` holds `{pauseSeconds}`. */
+    /** `[...]` holds `{pauseSeconds}`. */
     readonly patrol: string;
     readonly build: string;
     /** `[...]` holds `{vehicleType}`. */

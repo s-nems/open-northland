@@ -96,6 +96,10 @@ export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
   area: 'an area id "a<n>": the hexes within its range of its node',
   areaOrWholeMap: 'an area id "a<n>", or "wholeMap"',
   square: 'a square id "sq<n>"',
+  route: 'a route id "rt<n>": the nodes it leads through, in order',
+  pointOrRoute:
+    'a point id "p<n>", which the group goes to, or a route id "rt<n>", whose nodes it marches through in order',
+  routeEnd: `${choices(LINE_CHOICES.routeEnd)}: at the node his march ends on, a member takes his place round it, goes on to the node the march started from and round again, or turns and goes the route back, again and again; absent is "${LINE_CHOICES.routeEnd[0]}"`,
   movedPlace: 'a point id "p<n>" or an area id "a<n>" that follows no group',
   range: 'hexes, 0 or more',
   seconds: 'seconds of game time, 0 or more; a sentence shows 90 as "1 min 30 s"',

@@ -65,7 +65,7 @@ export function folderAt(script: ScriptDocument, id: FolderId): number {
 }
 
 /** `list` with `item` in place of the entry at `at`. */
-function replaced<Item>(list: readonly Item[], at: number, item: Item): Item[] {
+export function replaced<Item>(list: readonly Item[], at: number, item: Item): Item[] {
   return list.map((entry, index) => (index === at ? item : entry));
 }
 

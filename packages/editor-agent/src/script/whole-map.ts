@@ -12,14 +12,16 @@ const nodesOf = ({ terrain }: MapScopeModel) => ({
 });
 
 /**
- * Whether `place` covers every node of `scope` from wherever it stands. Converted maps store "the
- * whole map" as a range far past the edges (9001, 90000); a square's half side counts nodes each way,
- * an area's range hexes, which never exceed the lattice's width plus its height.
+ * Whether `place` covers every node of `scope` from wherever it stands; a point or a route never does.
+ * Converted maps store "the whole map" as a range far past the edges (9001, 90000); a square's half
+ * side counts nodes each way, an area's range hexes, which never exceed the lattice's width plus its
+ * height.
  */
 export function coversWholeMap(place: Place, scope: MapScopeModel): boolean {
   const { width, height } = nodesOf(scope);
   switch (place.kind) {
     case 'point':
+    case 'route':
       return false;
     case 'square':
       return place.range >= Math.max(width, height);

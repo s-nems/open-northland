@@ -1,14 +1,12 @@
 import type { MapScopeModel } from '@open-northland/editor/model';
 import {
   addCombined,
-  addPatrolPoint,
   combinedIndex,
   heldValue,
   type PlanChange,
   type PlanCondition,
   type PlanStep,
   type PlanTask,
-  patrolPointIndex,
   planPick,
   setConditionField,
   setTaskField,
@@ -158,12 +156,6 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
     (plan: ComputerSeat): PlanChange => {
       if (target.list === 'actions') {
         const of = deps.shown.people();
-        const point = patrolPointIndex(field);
-        const task = plan.tasks[target.index];
-        if (point !== null && task?.kind === 'patrol' && point === task.points.length) {
-          const grown = addPatrolPoint(plan, target.index);
-          return 'plan' in grown ? { plan: setTaskField(grown.plan, target.index, field, value, of) } : grown;
-        }
         return { plan: setTaskField(plan, target.index, field, value, of) };
       }
       const joined = combinedIndex(field);

@@ -165,6 +165,7 @@ export function createUnitPreview(deps: UnitPreviewDeps): UnitPreview {
     );
     marks.show({
       places: [],
+      routes: [],
       members: marked.map(
         (unit): MemberMark => ({
           hx: unit.hx,

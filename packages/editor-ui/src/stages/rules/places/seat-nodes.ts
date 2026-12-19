@@ -1,7 +1,13 @@
 import type { Seat } from '@open-northland/data';
 import { placeSize, type ScriptEdit, setSeatNode } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
-import { ownerSeats, type Place, type ScriptDocument } from '@open-northland/map-format';
+import {
+  isPointOrArea,
+  ownerSeats,
+  type Place,
+  type PointOrArea,
+  type ScriptDocument,
+} from '@open-northland/map-format';
 import { button, element, setHidden, write } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../i18n/index.js';
 import type { GuardedMap, RuleMarks } from '../../../marks/rule-marks.js';
@@ -9,9 +15,6 @@ import type { RuleReading } from '../../../reading/reading.js';
 import { previewOf } from '../../../rule-lines/map-picks.js';
 import { focusBack } from '../../../shell/map/armed.js';
 import { sectionHead } from '../things/section.js';
-
-/** A point or an area, which each seat may have one of. */
-type SeatPlace = Exclude<Place, { readonly kind: 'square' }>;
 
 export interface SeatNodesDeps {
   readonly words: EditorMessages['rules'];
@@ -40,7 +43,7 @@ export function createSeatNodes(deps: SeatNodesDeps): {
   root.append(sectionHead(own.title, null), rows);
 
   /** „Wskaż na mapie”: a click gives `seat` its own node of `place`. */
-  function pick(place: SeatPlace, seat: Seat, back: HTMLElement): void {
+  function pick(place: PointOrArea, seat: Seat, back: HTMLElement): void {
     const name = deps.reading.names.seatText(seat, 'oblique');
     const label = `${deps.label(place)} · ${deps.reading.names.seatText(seat)}`;
     deps.map.arm({
@@ -67,9 +70,9 @@ export function createSeatNodes(deps: SeatNodesDeps): {
   return {
     element: root,
     show(place) {
-      const each = place.kind !== 'square' && place.perSeat === true && place.follows === undefined;
+      const each = isPointOrArea(place) && place.perSeat === true && place.follows === undefined;
       setHidden(root, !each);
-      if (place.kind === 'square' || !each) return;
+      if (!isPointOrArea(place) || !each) return;
       const nodes = new Map((place.seatNodes ?? []).map((node) => [node.seat, node]));
       // Only a seat that has one of the place can stand apart: the seats of `ownerSeats`.
       const listed = ownerSeats(deps.script());

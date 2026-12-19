@@ -10,7 +10,6 @@ import {
   type PlanCondition,
   type PlanPeople,
   type PlanTask,
-  patrolPointField,
   planFlag,
   planPick,
   planValue,
@@ -28,7 +27,7 @@ import {
   type SentenceContext,
 } from '@open-northland/editor/rules';
 import { countText, formatMessage } from '@open-northland/i18n';
-import { type ComputerSeat, ConditionRef, conditionRef, PATROL_POINTS_MAX } from '@open-northland/map-format';
+import { type ComputerSeat, ConditionRef, conditionRef } from '@open-northland/map-format';
 import { GLYPH } from '@open-northland/ui/icons';
 import type { EditorMessages } from '../../../i18n/index.js';
 import type { LineMark, LineToggle, LineView } from '../../../rule-lines/lines.js';
@@ -251,11 +250,6 @@ export function taskViews(plan: ComputerSeat, reading: PlanReading): LineView[] 
   return plan.tasks.map((task, index): LineView => {
     const read = (shown: PlanTask) => planTaskSentence(withoutOptions(shown), plan.seat, context, names);
     const share = shares.get(index);
-    // A patrol walking through fewer points than a plan holds offers one more.
-    const morePoints =
-      task.kind === 'patrol' && task.points.length < PATROL_POINTS_MAX
-        ? [patrolPointField(task.points.length)]
-        : [];
     // A named task is led by its name; an unnamed one offers the name as a part to add.
     const named: Sentence =
       task.label === undefined
@@ -271,12 +265,9 @@ export function taskViews(plan: ComputerSeat, reading: PlanReading): LineView[] 
       pause: false,
       shortcut: null,
       flips: flipsOf(task, read),
-      unshown: [...(task.label === undefined ? [NAME_FIELD] : []), ...morePoints],
+      unshown: task.label === undefined ? [NAME_FIELD] : [],
       choices: [],
-      unshownLabels: {
-        [NAME_FIELD]: words.choices.nameAdd,
-        ...Object.fromEntries(morePoints.map((field) => [field, words.choices.pointAdd])),
-      },
+      unshownLabels: { [NAME_FIELD]: words.choices.nameAdd },
       toggles: togglesOf(task, words),
       marks:
         share === undefined

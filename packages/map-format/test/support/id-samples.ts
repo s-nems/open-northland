@@ -79,6 +79,7 @@ export const ID_SAMPLES: Readonly<Record<string, IdSamples>> = {
   PointId: numbered(ids.PointId, 'p'),
   AreaId: numbered(ids.AreaId, 'a'),
   SquareId: numbered(ids.SquareId, 'sq'),
+  RouteId: numbered(ids.RouteId, 'rt'),
   GroupId: {
     schema: ids.GroupId,
     accepted: ['gp1', 'gv7', 'ga3', `gb${'9'.repeat(MAX_DIGITS)}`],

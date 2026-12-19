@@ -4,6 +4,7 @@ import { listedForMultiplayer } from '../meta.js';
 import { computerSeats } from '../script/computer.js';
 import type { ScriptDocument } from '../script/document.js';
 import { holdsPress, holdsTime, SEAT_VALUES, storedIn } from '../script/lines.js';
+import { isPointOrArea, placeNodes } from '../script/places.js';
 import { perSeatIds, THIS_SEAT } from '../script/seats.js';
 import type { DecodedTerrain } from '../terrain/decoded.js';
 import { type ContentNameIndex, LAID_OBJECT } from './content.js';
@@ -156,9 +157,9 @@ function scriptWarnings(
   }
   for (const [row, place] of script.places.entries()) {
     // A place that follows a group never stands on its own node.
-    const follows = place.kind !== 'square' && place.follows !== undefined;
-    const nodes = place.kind === 'square' ? [] : (place.seatNodes ?? []);
-    if (!follows && [place, ...nodes].some(({ hx, hy }) => !mapHoldsNode(size, hx, hy))) {
+    const follows = isPointOrArea(place) && place.follows !== undefined;
+    const nodes = isPointOrArea(place) ? (place.seatNodes ?? []) : [];
+    if (!follows && placeNodes(place).some(({ hx, hy }) => !mapHoldsNode(size, hx, hy))) {
       warnings.push(warning('script.placeOffMap', at, ['places', row], { id: place.id }));
     }
     for (const [node, own] of nodes.entries()) seat(['places', row, 'seatNodes', node, 'seat'], own.seat);

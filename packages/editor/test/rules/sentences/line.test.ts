@@ -148,6 +148,26 @@ describe('line sentences', () => {
     expect(result({ kind: 'clearInfoLine', seat: 'every', infoLine: 4 })).toBe(
       'clearInfoLine seat=20 (every player) infoLine=5 (every)',
     );
+    const march = { kind: 'sendGroup', group: 'gp200', destination: 'rt1' } as const;
+    const reading = (line: ActionLine) => result(line).split(' ').at(-1);
+    expect(reading(march)).toBe('(peopleStay)');
+    expect(reading({ ...march, destination: 'p1' })).toBe('(people)');
+    expect(reading({ ...march, group: 'gv60', atEnd: 'loop' })).toBe('(vehiclesLoop)');
+    expect(
+      [
+        { atEnd: 'loop' },
+        { atEnd: 'backAndForth' },
+        { fromEnd: true },
+        { fromEnd: true, atEnd: 'loop' },
+        { fromEnd: true, atEnd: 'backAndForth' },
+      ].map((fields) => reading({ ...march, ...fields } as ActionLine)),
+    ).toEqual([
+      '(peopleLoop)',
+      '(peopleBackAndForth)',
+      '(peopleStayFromEnd)',
+      '(peopleLoopFromEnd)',
+      '(peopleBackAndForthFromEnd)',
+    ]);
   });
 
   it("names whose units a counting info line counts, and leaves out its reader's own", () => {
@@ -170,6 +190,9 @@ describe('line sentences', () => {
       'groupInArea group=no. 60 area=120, 88 (range 3 hexes (few)) (vehicles)',
     );
     expect(result({ kind: 'switchOnRule', rule: 'r2' })).toBe('switchOnRule rule=#7');
+    expect(result({ kind: 'sendGroup', group: 'gp200', destination: 'rt1' })).toContain(
+      'destination=4, 6 to 30, 22 (peopleStay)',
+    );
     expect(goal({ kind: 'groupInArea', group: 'untaggedPeople', area: 'a1' })).toBe(
       'groupInArea group=0 (untagged people) area=120, 88 (range 3 hexes (few)) (people)',
     );

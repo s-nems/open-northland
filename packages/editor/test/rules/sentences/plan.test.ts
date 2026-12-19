@@ -166,18 +166,19 @@ describe('plan sentences', () => {
     );
   });
 
-  it("read a patrol's round as its points in order, its pause and a landing's ship only while set, a build's count of none as one and a towers' crew of none as every post", () => {
+  it("read a patrol's route by its ends, its pause and a landing's ship only while set, a build's count of none as one and a towers' crew of none as every post", () => {
     const patrol: ComputerSeat['tasks'][number] = {
       kind: 'patrol',
       weight: 2,
       condition: 'always',
       soldiers: { min: 1 },
-      points: ['p1', null],
+      route: 'rt1',
       orders: 'attack',
     };
     expect(task(patrol)).toBe(
-      'all match: patrol points="Beach", … min=1 max=any weight=2 stance=game attack',
+      'all match: patrol route=4, 6 to 30, 22 min=1 max=any weight=2 stance=game attack',
     );
+    expect(task({ ...patrol, route: null })).toContain('patrol route=… ');
     expect(task({ ...patrol, pauseSeconds: 90 })).toMatch(/ pause=\S/);
     expect(task({ kind: 'build', condition: 'c4', houseType: 'hall', area: null })).toBe(
       'while "Gate": build count=1 type=houseType:hall area=…',

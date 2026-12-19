@@ -65,9 +65,8 @@ const PLACE_FIELDS: Readonly<Record<string, string>> = {
   rally: 'point',
   point: 'point',
   landAt: 'point',
+  route: 'route',
 };
-/** The points a patrol walks through. */
-const ROUND_FIELD = 'points';
 /** The people group a spawn task's people join, or `none`. */
 const INTO_FIELD = 'into';
 const NO_GROUP = 'none';
@@ -104,8 +103,15 @@ export function resolveRow(
     if (typeof written !== 'string' || (key === INTO_FIELD && written === NO_GROUP)) continue;
     const target = key === INTO_FIELD ? 'people' : key === SIGNAL_FIELD ? 'signal' : 'place';
     const resolved = scope.batch.resolve(written, target, [...path, key]);
-    if (resolved.ok) row[key] = resolved.id;
-    else problems.push(resolved.problem);
+    if (!resolved.ok) {
+      problems.push(resolved.problem);
+      continue;
+    }
+    row[key] = resolved.id;
+    // A place of another kind is named as such here, before the row's form refuses its id.
+    const kind = PLACE_FIELDS[key];
+    const found = kind === undefined ? null : scope.batch.missing(resolved.id, target, [...path, key], kind);
+    if (found?.code === 'wrongKind') problems.push(found);
   }
   for (const [key, target] of Object.entries(THING_FIELDS)) {
     const written = raw[key];
@@ -114,15 +120,6 @@ export function resolveRow(
     if (resolved.ok) row[key] = resolved.id;
     else problems.push(resolved.problem);
   }
-  // Of the rows only a patrol holds a list of places.
-  if (Array.isArray(raw[ROUND_FIELD]))
-    row[ROUND_FIELD] = raw[ROUND_FIELD].map((written: unknown, at) => {
-      if (typeof written !== 'string') return written;
-      const resolved = scope.batch.resolve(written, 'place', [...path, ROUND_FIELD, at]);
-      if (resolved.ok) return resolved.id;
-      problems.push(resolved.problem);
-      return written;
-    });
   return { row, problems };
 }
 
@@ -167,13 +164,6 @@ export function rowProblems(row: PlanCondition | PlanTask, path: JsonPath, batch
     const found = batch.missing(id, 'place', [...path, key], kind);
     if (found !== null) problems.push(found);
   }
-  const round = fields[ROUND_FIELD];
-  if (Array.isArray(round))
-    for (const [at, id] of round.entries()) {
-      if (typeof id !== 'string') continue;
-      const found = batch.missing(id, 'place', [...path, ROUND_FIELD, at], 'point');
-      if (found !== null) problems.push(found);
-    }
   const group = fields[INTO_FIELD];
   if (typeof group === 'string' && group !== NO_GROUP) {
     const found = batch.missing(group, 'people', [...path, INTO_FIELD], 'people');

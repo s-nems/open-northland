@@ -79,9 +79,8 @@ function wholeMapPlace<Kind extends 'square' | 'area'>(
     RANGE_MAX,
     kind === 'square' ? Math.max(size.width, size.height) : size.width + size.height + WHOLE_MAP_MARGIN,
   );
-  const sizeOf = (place: Place): number | null => (place.kind === 'point' ? null : place.range);
   const covers = (place: Place): boolean =>
-    place.kind === kind && place.hx === hx && place.hy === hy && sizeOf(place) === reach;
+    place.kind === kind && place.hx === hx && place.hy === hy && place.range === reach;
   const held = writer.script().places.find(covers);
   const choice: PlaceChoice =
     held !== undefined

@@ -26,6 +26,13 @@ describe('new things of the script', () => {
     expect(area.id).toBe('a3');
     expect(area.script.places.at(-1)).toEqual({ id: 'a3', kind: 'area', hx: 3, hy: 4, range: 10 });
     expect(addPlace(script, { kind: 'square', hx: 0, hy: 0, range: 2 }, undefined).id).toBe('sq2');
+    const nodes = [
+      { hx: 1, hy: 2 },
+      { hx: 5, hy: 6 },
+    ];
+    const route = addPlace(script, { kind: 'route', nodes }, 'Szlak');
+    expect(route.script.places.at(-1)).toEqual({ id: 'rt1', kind: 'route', nodes, label: 'Szlak' });
+    expect(route.step.key).toBe('rules.steps.newRoute');
   });
 
   it('gives a new group the next number of its kind, each kind numbering apart', () => {

@@ -1,12 +1,22 @@
 import { MISSION_TELEPORT_HUMANS } from '@open-northland/data';
-import { Person, Position, Resting, Settler } from '../../../components/index.js';
+import {
+  Person,
+  Position,
+  Resting,
+  Settler,
+  VehicleRouteDriven,
+  VehicleRouteMarch,
+} from '../../../components/index.js';
+import type { Entity } from '../../../ecs/world.js';
 import { type HalfCellNode, hexagonRing, hexDistance, nodeOfPosition } from '../../../nav/halfcell.js';
 import { dynamicBlockOverlay } from '../../footprint/index.js';
 import { isTravelling } from '../../movement/nav-state.js';
 import { sendUnit } from '../../orders/movement.js';
+import { sameRoute } from '../../orders/route-march.js';
 import { teleportCrowd } from '../../orders/teleport.js';
 import { dockVehicle } from '../../vehicles/dock.js';
 import { moveVehicle } from '../../vehicles/movement.js';
+import { startVehicleRouteMarch } from '../../vehicles/route-march.js';
 import { leashGroup } from '../../wildlife/scripted-range.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
@@ -26,6 +36,32 @@ export function sendScriptedVehicles(pass: MissionPass, id: number, point: HalfC
   const { world, ctx } = pass;
   for (const vehicle of missionVehicles(world, id)) {
     moveVehicle(world, ctx, { kind: 'moveVehicle', vehicle, x: point.hx, y: point.hy });
+  }
+}
+
+/**
+ * Send every vehicle with the id along the line's route, as {@link sendScriptedVehicles} sends one to a
+ * point: each drives on its own from the route's first point ({@link startVehicleRouteMarch}). A vehicle
+ * already on this march keeps its place on it, and one that drove a route that stays to its end is left
+ * there, so a repeating line, or one that sends a group a new vehicle joined, moves only those it adds. A
+ * vehicle aboard a ship is not sent.
+ */
+export function sendScriptedVehiclesAlongRoute(
+  pass: MissionPass,
+  op: Extract<MissionResultOp, { opcode: 'SendVehicleAlongRoute' }>,
+): void {
+  const { world } = pass;
+  const points = op.reverse ? [...op.points].reverse() : op.points;
+  const onRoute = (e: Entity): boolean => {
+    const march = world.tryGet(e, VehicleRouteMarch);
+    if (march !== undefined)
+      return march.atEnd === op.atEnd && march.peaceful === op.peaceful && sameRoute(march.points, points);
+    const driven = world.tryGet(e, VehicleRouteDriven);
+    return op.atEnd === 'stay' && driven !== undefined && sameRoute(driven.points, points);
+  };
+  for (const vehicle of missionVehicles(world, op.vehicleId)) {
+    if (!world.has(vehicle, Position) || onRoute(vehicle)) continue;
+    startVehicleRouteMarch(world, vehicle, points, op);
   }
 }
 

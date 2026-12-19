@@ -94,7 +94,11 @@ describe('bulk edits', () => {
   it('replaces a place or a group by one of its kind and refuses another kind', () => {
     const places = [...rulesScript().places, { id: 'p2', kind: 'point', hx: 1, hy: 1 } as const];
     const point = replaceInRules({ ...rulesScript(), places }, ['r3', 'r5'], 'p1', 'p2', PEOPLE);
-    expect(ruleOf(point.script, 'r3').actions[0]).toEqual({ kind: 'sendGroup', group: 'gp200', point: 'p2' });
+    expect(ruleOf(point.script, 'r3').actions[0]).toEqual({
+      kind: 'sendGroup',
+      group: 'gp200',
+      destination: 'p2',
+    });
     expect(point.script.computer).toEqual(rulesScript().computer);
     expect(point.step.key).toBe('rules.steps.replacePlace');
     const area = replaceInRules(rulesScript(), ['r2'], 'a1', 'a2', PEOPLE);

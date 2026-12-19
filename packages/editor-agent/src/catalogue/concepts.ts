@@ -379,7 +379,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
         'No line names a seat\'s building directly: to act at a seat\'s headquarters, create a point on a node find_spots gives near {"seat": n} and name it.',
       facts: [
         'find_spots near {"seat": n} searches from the seat\'s headquarters, else its first unit, and says which; get_map_overview prints each start.',
-        'Place fields take only a point, area or square id.',
+        'Place fields take only a point, area, square or route id, each of the kind its field names.',
         'A seat without a headquarters ("first unit" in get_map_overview) starts at that unit. A place stays on the node it was written at: nothing in the format follows a building, so a point at the start stays there if the player builds elsewhere.',
         'To make a seat lose when its headquarters falls: the recipe op defeatOnDeath with {"headquarters": n, "loser": n}. Without it the seat is out only once its people die out.',
         'apply_edits writes a headquarters as a unit of kind building, {"building": "headquarters"} at {"near": {"seat": n}} for the nearest spot that fits; a seat\'s last one goes, by delete or a seat patch, only with another created in the batch or "uses": "leave_empty".',
@@ -404,7 +404,8 @@ function concepts(checkSeconds: number): readonly Concept[] {
       sentence:
         'Units attack only units and buildings of a seat their own seat holds "enemy" toward, and not while a lobby peace binds the two.',
       facts: [
-        "Soldiers sendGroup sends march as on an attack order, and a plan's attack task marches its soldiers to a node; toward a neutral or friendly seat they fight nobody.",
+        "Soldiers sendGroup sends march as on an attack order unless the line is peaceful, which only walks them, and a plan's attack task marches its soldiers to a node; toward a neutral or friendly seat they fight nobody.",
+        "To march a group through several waypoints, draw a route (apply_edits type route) and send the group along it with one sendGroup line naming the route in destination, instead of a rule per leg with a point each: each member goes through its nodes in order, fighters and siege vehicles fighting what they meet on the way unless the line is peaceful, and atEnd says whether they stay, loop or go it back and forth. A plan's patrol task walks its band round a route.",
         'Write setStance {"from": their seat, "to": the target seat, "stance": "enemy"} first; a plan has a setStance task too. Stances are one way: each seat fights by its own stance.',
         'The stances at the start are apply_edits type stance, id "from->to", with mutual for both ways. The format has no teams: allies are friend both ways, enemies enemy.',
         "Seat 0's soldiers start no fight against seat 1 while 0 -> 1 is not enemy; the first blow seat 1 strikes makes 0 -> 1 enemy for good, and from then on 0 fights back. A computer seat neutral toward a seat that holds it enemy turns enemy on its own turn.",
@@ -421,6 +422,11 @@ function concepts(checkSeconds: number): readonly Concept[] {
         'neutral',
         'hostile',
         'sendGroup',
+        'peaceful',
+        'route',
+        'waypoint',
+        'march',
+        'patrol',
         'setStance',
         'locked',
         'hidden',

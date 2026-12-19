@@ -22,6 +22,7 @@ import {
 } from '@open-northland/editor/objects';
 import {
   doneAtStart,
+  firstNode,
   GAP,
   goalSentence,
   groupText,
@@ -238,6 +239,11 @@ export function placeWhere(place: Place, source: Pick<ChoiceSource, 'reading' | 
   const { values } = source.words.vocabulary;
   if ('follows' in place && place.follows !== undefined)
     return formatMessage(values.following, { group: groupText(place.follows, source.reading.context) });
+  if (place.kind === 'route') {
+    const from = firstNode(place);
+    const to = place.nodes.at(-1) ?? from;
+    return formatMessage(values.route, { x: from.hx, y: from.hy, toX: to.hx, toY: to.hy });
+  }
   const { plural } = source.reading.context;
   const hexes = (count: number) => formatMessage(plural(count, values.hexes), { count });
   const at = { x: place.hx, y: place.hy };
@@ -290,14 +296,16 @@ type GroupPick = Extract<SlotPick, { readonly kind: 'group' }>;
 
 const NO_PLACES: ReadonlySet<string> = new Set();
 
-/** The places of the kinds the slot takes, one it refuses with its reason, then the named form the slot takes in a place's stead. */
+/** The places of the kinds the slot takes, those of a slot of several kinds under a heading of each
+ *  kind, one it refuses with its reason, then the named form the slot takes in a place's stead. */
 function places(source: ChoiceSource, { places: kinds, named, refuses }: PlacePick): SlotChoice[] {
   const { slots } = source.words;
   const following = refuses === undefined ? NO_PLACES : followingPlaces(source.script);
   const moved = refuses === 'moving' ? movedPlaces(source.script) : NO_PLACES;
   const planned = refuses === 'fixed' ? plannedPlaces(source.script) : NO_PLACES;
-  const listed: SlotChoice[] = source.script.places
-    .filter((place) => kinds.includes(place.kind))
+  const sections = source.words.places.sections;
+  const listed: SlotChoice[] = kinds
+    .flatMap((kind) => source.script.places.filter((place) => place.kind === kind))
     .map((place) => {
       const where = placeWhere(place, source);
       const refused = following.has(place.id)
@@ -311,6 +319,7 @@ function places(source: ChoiceSource, { places: kinds, named, refuses }: PlacePi
         ...(place.label === undefined
           ? { label: where }
           : { label: shownMapText(place.label), detail: where }),
+        ...(kinds.length > 1 ? { section: sections[place.kind].title } : {}),
         value: place.id,
         ...(refused === undefined ? {} : { refused }),
       };

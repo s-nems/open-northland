@@ -43,6 +43,8 @@ export {
   type ParamsOf,
   RESULTS_NOT_RUN,
   type ResultNotRun,
+  ROUTE_ENDS,
+  type RouteEnd,
   type RowOf,
   SCRIPT_EFFECTS,
   type ScriptEffect,

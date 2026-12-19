@@ -18,6 +18,7 @@ type PartWord =
   | 'point'
   | 'area'
   | 'square'
+  | 'route'
   | 'group'
   | 'tribute'
   | 'text'
@@ -51,8 +52,10 @@ export function opsOf(edit: RecipeEdit, stub: Stub, prefix: string): JsonOp[] {
   }
   for (const place of added(stub.script.places, script.places)) {
     const value = {
-      node: `${place.hx},${place.hy}`,
-      ...(place.kind === 'point' ? {} : { range: place.range }),
+      ...(place.kind === 'route'
+        ? { nodes: place.nodes.map(({ hx, hy }) => `${hx},${hy}`) }
+        : { node: `${place.hx},${place.hy}` }),
+      ...('range' in place ? { range: place.range } : {}),
       ...(place.label === undefined ? {} : { label: place.label }),
     };
     ops.push({ op: 'create', type: place.kind, as: name(place.id, place.kind), value });

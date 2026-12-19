@@ -73,7 +73,7 @@ export function ruleReading(
 /** A place's text where it covers the whole scope: its label, or its node, and that it covers all. */
 export function wholeMapPlace(text: string, id: string, reading: RuleReading): string {
   const place = reading.context.names.place(id);
-  if (place === undefined || !reading.coversWholeMap(id)) return text;
+  if (place === undefined || place.kind === 'route' || !reading.coversWholeMap(id)) return text;
   return place.label === undefined ? `${place.hx}, ${place.hy} (${WHOLE_MAP})` : `${text} (${WHOLE_MAP})`;
 }
 

@@ -9,13 +9,14 @@ import {
   type ScriptEdit,
 } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
-import type { Group, ScriptDocument, Unit, UnitId } from '@open-northland/map-format';
+import type { Group, NodePlace, ScriptDocument, Unit, UnitId } from '@open-northland/map-format';
 import type { Tile } from '@open-northland/world-view/picking';
 import type { EditorMessages } from '../i18n/index.js';
 import type { NodeGrid } from '../layers/range.js';
 import type { PlaceMark } from '../marks/layer.js';
 import type { GuardedMap, RuleMarks } from '../marks/rule-marks.js';
 import { openNameDialog } from './name-dialog.js';
+import { pickRoute } from './route-picks.js';
 
 /** A plain click makes an area or a square of this many hexes; a drag sets its own. An editor design
  * value. */
@@ -23,8 +24,10 @@ export const CLICKED_SIZE = 10;
 /** A click puts into a group the nearest placement of its kind this many hexes away at most. An
  *  editor design value: a building's anchor lies under its middle, a little off its roof. */
 const MEMBER_REACH = 2;
+/** The kinds of place that stand on one node: a route is drawn, not picked with one press. */
+export type SpotKind = NodePlace['kind'];
 export const DRAGS = { point: null, area: 'range', square: 'half' } as const satisfies Record<
-  PlaceKind,
+  SpotKind,
   'range' | 'half' | null
 >;
 /** A new area or square covers at least the hexes round its centre: at 0 an area of `revealArea`
@@ -42,10 +45,12 @@ export interface MapPickDeps {
   readonly taken: (kind: PlaceKind, name: string) => boolean;
   /** The dialog a pick opened, or null once it closed. */
   readonly dialog: (open: { close(): void } | null) => void;
+  /** Say what a click on the map could not do. */
+  readonly toast: (text: string) => void;
 }
 
 /** A place where `at` is, of `size`, as its mark shows it while it is picked or typed. */
-export function previewOf(kind: PlaceKind, at: Tile, size: number, label: string): PlaceMark {
+export function previewOf(kind: SpotKind, at: Tile, size: number, label: string): PlaceMark {
   return { kind, hx: at.col, hy: at.row, size: kind === 'point' ? 0 : size, label, lit: true };
 }
 
@@ -71,16 +76,22 @@ export function memberAt(units: readonly Unit[], group: Group, at: Tile): UnitId
  * the banner `texts` gives; a click sets the centre and a drag the range or the half side,
  * a plain click giving {@link CLICKED_SIZE}, as Enter on the banner does at the middle of the view; then a
  * dialog names the place, its position and size typed again if need be and drawn as typed. The map stays armed while the dialog is open, and Esc there goes
- * back to the armed map. `made` makes the place; `ended` follows once the pick ended either way.
+ * back to the armed map. A route is drawn point by point instead ({@link pickRoute}). `made` makes the
+ * place and answers whether it kept it, `left` saying the author left a drawing unfinished; `ended`
+ * follows once the pick ended either way.
  */
 export function pickPlace(
   deps: MapPickDeps,
   kind: PlaceKind,
   texts: PlaceTexts,
-  made: (place: NewPlace, name: string) => void,
+  made: (place: NewPlace, name: string, left: boolean) => boolean,
   ended: () => void,
   keepsView = false,
 ): void {
+  if (kind === 'route') {
+    pickRoute(deps, texts, made, ended, keepsView);
+    return;
+  }
   const { words, marks } = deps;
   let naming = false;
   const name = (at: Tile, size: number): void => {
@@ -90,7 +101,7 @@ export function pickPlace(
       named: (place, label) => {
         // The pick is done before the place is made, which changes the script it was armed for.
         deps.map.release();
-        made(place, label);
+        made(place, label, false);
         ended();
       },
       left: () => {
@@ -131,7 +142,7 @@ export interface PlaceTexts {
 
 function nameNewPlace(
   deps: MapPickDeps,
-  kind: PlaceKind,
+  kind: SpotKind,
   at: Tile,
   size: number,
   proposed: string,

@@ -122,7 +122,12 @@ export const slots = {
   sightNote:
     '玩家的每個人、建築和載具最多能看到的格數。步行的士兵和弓箭手交戰距離不變；船上的弓箭手和戰爭器械只向玩家看得見的目標射擊。沒有戰爭迷霧時，看過的地面會一直可見，此時這一行只會減慢探索。從 0 到 {max}。',
   tintNote: '每種著色都會把地面乘以它的顏色。「無色調」會去掉著色：地面恢復本來的顏色。',
-  picks: { point: '在地圖上指定新點', area: '在地圖上指定新區域', square: '在地圖上指定新方形區域' },
+  picks: {
+    point: '在地圖上指定新點',
+    area: '在地圖上指定新區域',
+    square: '在地圖上指定新方形區域',
+    route: '在地圖上繪製新路線',
+  },
   banners: {
     place: '在地圖上指定：{slot}',
     members: {
@@ -136,6 +141,7 @@ export const slots = {
     point: '指定一個點，用於：{sentence}',
     area: '點擊區域中心並拖曳以設定範圍，用於：{sentence}',
     square: '點擊方形區域中心並拖曳以設定半邊長，用於：{sentence}',
+    route: '依次點擊路線上的各個點，用於：{sentence}。按 Enter 或點擊最後一個點結束繪製。',
   },
   endPick: '完成',
   taken: '這個名稱已經存在。',
@@ -146,11 +152,31 @@ export const slots = {
     point: '指定一個點',
     area: '指定區域中心，拖曳設定範圍',
     square: '指定方形區域中心，拖曳設定半邊長',
+    route: '為路線新增一個點',
     members: '加入群組',
   },
-  nameTitles: { point: '為點命名', area: '為區域命名', square: '為方形區域命名' },
-  proposedPlaces: { point: '點 {number}', area: '區域 {number}', square: '方形區域 {number}' },
-  adds: { point: '新增點', area: '新增區域', square: '新增方形區域' },
+  nameTitles: { point: '為點命名', area: '為區域命名', square: '為方形區域命名', route: '為路線命名' },
+  proposedPlaces: {
+    point: '點 {number}',
+    area: '區域 {number}',
+    square: '方形區域 {number}',
+    route: '路線 {number}',
+  },
+  adds: { point: '新增點', area: '新增區域', square: '新增方形區域', route: '新增路線' },
+  route: {
+    hover: {
+      first: '放下路線的第一個點',
+      add: '在路線末端新增一個點',
+      node: '拖曳可移動點 {number}，Alt + 點擊可刪除它',
+      leg: '在點 {from} 和點 {to} 之間插入一個點',
+      last: '點擊結束路線，拖曳可移動點 {number}',
+    },
+    full: '路線已有 {count} 個點，已達上限。',
+    short: '路線至少要有 {count} 個點。',
+    banner: '正在繪製路線：逐點點擊，按兩下放下最後一個點',
+    finish: '完成路線',
+    kept: '路線「{name}」已儲存。',
+  },
   fields: {
     x: 'x',
     y: 'y',

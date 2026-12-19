@@ -65,6 +65,7 @@ export const rules = {
     newPoint: 'nuovo punto',
     newArea: 'nuova area',
     newSquare: 'nuovo quadrato',
+    newRoute: 'nuovo percorso',
     newGroup: 'nuovo gruppo',
     newTribute: 'nuovo tributo',
     newSignal: 'nuovo segnale',
@@ -115,6 +116,12 @@ export const rules = {
     moveSquare: 'spostamento di un quadrato',
     areaRange: "raggio di un'area",
     squareHalf: 'mezzo lato di un quadrato',
+    routeNodeMoved: 'spostamento di un punto di un percorso',
+    routeNodeAdded: 'nuovo punto di un percorso',
+    routeNodeRemoved: 'rimozione di un punto di un percorso',
+    routeReversed: 'inversione di un percorso',
+    routeRedrawn: 'ridisegno di un percorso',
+    marchChainMerged: 'unione di marce in un percorso',
     emptyGroup: 'svuotamento di un gruppo',
     groupClothing: 'abiti di un gruppo',
     openTribute: 'regola che apre un tributo',
@@ -287,6 +294,7 @@ export const rules = {
         point: 'punto',
         area: 'area',
         square: 'quadrato',
+        route: 'percorso',
         group: 'gruppo',
         tribute: 'tributo',
         signal: 'segnale',
@@ -435,6 +443,25 @@ export const rules = {
     pauseTip: "Questa riga l'ha scritta l'editor: l'intervallo tra due scatti della regola ripetuta.",
     removeLine: 'Rimuovi questa riga',
     duplicateLine: 'Duplica: una copia di questa riga subito sotto, con gli stessi valori',
+    marchChain: {
+      tool: "Unisci le marce in un percorso: regole successive mandano avanti questo gruppo da un punto all'altro",
+      title: 'Unisci le marce in un percorso',
+      subtitle: 'Gruppo {group}',
+      intro:
+        "Regole successive mandano avanti questo gruppo da un punto all'altro. Un percorso attraverso quei punti fa lo stesso con una riga sola: ogni membro del gruppo ricorda il punto verso cui è diretto, e dopo uno scontro torna sulla strada.",
+      step: 'verso {point}, regola {rule}',
+      first: 'Questa riga diventa «manda il gruppo lungo il percorso».',
+      goes: 'La regola non fa altro che questa marcia, quindi sparisce.',
+      goesWaiting: 'La regola non fa altro che questa marcia, quindi sparisce, insieme a ciò che aspetta.',
+      waits:
+        "Il gruppo segue il percorso senza soste. Un'attesa tra due marce, come un tempo o il gruppo che raggiunge un'area, sparisce con la regola che la conteneva. Togli la spunta a una marcia per lasciare la sua regola com'è.",
+      confirm: 'Unisci',
+      unconditioned: 'Queste regole aspettavano una regola rimossa e non la aspettano più: {rules}.',
+      merged: plural(
+        'Marce unite nel percorso {name}. {count} regola è sparita con la sua marcia.',
+        'Marce unite nel percorso {name}. {count} regole sono sparite con le loro marce.',
+      ),
+    },
     duplicateTime:
       'Una regola ripetuta ha un solo tempo, che ne scandisce il ritmo, quindi questa riga non si può duplicare. Cambia invece il suo tempo.',
     duplicatedGroup:
@@ -538,6 +565,7 @@ export const rules = {
       point: 'punto {name}',
       area: 'area {name}',
       square: 'quadrato {name}',
+      route: 'percorso {name}',
       people: 'gruppo {name}',
       vehicles: 'gruppo di veicoli {name}',
       buildings: 'gruppo di edifici {name}',
@@ -605,6 +633,7 @@ export const rules = {
       overlay: 'sovrapposizione',
       sound: 'suono',
       square: 'quadrato',
+      atEnd: 'cosa fanno alla fine',
       stance: 'atteggiamento',
       step: 'passo',
       text: 'testo',
@@ -967,8 +996,63 @@ export const rules = {
       transferEverything: 'il giocatore {to} prende il controllo di tutto ciò che ha il giocatore {from}',
       sendGroup: {
         people:
-          'manda il gruppo {group} al punto {point} (i suoi combattenti attaccano tutto ciò che incontrano lungo la strada)',
-        vehicles: 'manda i veicoli del gruppo {group} al punto {point}',
+          'manda il gruppo {group} al punto {destination} (i suoi combattenti attaccano tutto ciò che incontrano lungo la strada)',
+        vehicles: 'manda i veicoli del gruppo {group} al punto {destination}',
+        peopleNowhere:
+          'manda il gruppo {group} a {destination} (i suoi combattenti attaccano tutto ciò che incontrano lungo la strada)',
+        vehiclesNowhere: 'manda i veicoli del gruppo {group} a {destination}',
+        peopleStay:
+          'manda il gruppo {group} lungo il percorso {destination}; resta alla fine del percorso (i suoi combattenti attaccano tutto ciò che incontrano lungo la strada)',
+        peopleLoop:
+          'manda il gruppo {group} lungo il percorso {destination}, a ciclo continuo (i suoi combattenti attaccano tutto ciò che incontrano lungo la strada)',
+        peopleBackAndForth:
+          'manda il gruppo {group} lungo il percorso {destination}, avanti e indietro (i suoi combattenti attaccano tutto ciò che incontrano lungo la strada)',
+        peopleStayFromEnd:
+          "manda il gruppo {group} lungo il percorso {destination} dalla fine; resta all'inizio del percorso (i suoi combattenti attaccano tutto ciò che incontrano lungo la strada)",
+        peopleLoopFromEnd:
+          'manda il gruppo {group} lungo il percorso {destination} dalla fine, a ciclo continuo (i suoi combattenti attaccano tutto ciò che incontrano lungo la strada)',
+        peopleBackAndForthFromEnd:
+          'manda il gruppo {group} lungo il percorso {destination} dalla fine, avanti e indietro (i suoi combattenti attaccano tutto ciò che incontrano lungo la strada)',
+        vehiclesStay:
+          "manda i veicoli del gruppo {group} lungo il percorso {destination}; restano alla fine del percorso (le macchine d'assedio attaccano tutto ciò che incontrano lungo la strada)",
+        vehiclesLoop:
+          "manda i veicoli del gruppo {group} lungo il percorso {destination}, a ciclo continuo (le macchine d'assedio attaccano tutto ciò che incontrano lungo la strada)",
+        vehiclesBackAndForth:
+          "manda i veicoli del gruppo {group} lungo il percorso {destination}, avanti e indietro (le macchine d'assedio attaccano tutto ciò che incontrano lungo la strada)",
+        vehiclesStayFromEnd:
+          "manda i veicoli del gruppo {group} lungo il percorso {destination} dalla fine; restano all'inizio del percorso (le macchine d'assedio attaccano tutto ciò che incontrano lungo la strada)",
+        vehiclesLoopFromEnd:
+          "manda i veicoli del gruppo {group} lungo il percorso {destination} dalla fine, a ciclo continuo (le macchine d'assedio attaccano tutto ciò che incontrano lungo la strada)",
+        vehiclesBackAndForthFromEnd:
+          "manda i veicoli del gruppo {group} lungo il percorso {destination} dalla fine, avanti e indietro (le macchine d'assedio attaccano tutto ciò che incontrano lungo la strada)",
+        peoplePeaceful:
+          'manda il gruppo {group} al punto {destination} (nessuno del gruppo attacca lungo la strada)',
+        peopleNowherePeaceful:
+          'manda il gruppo {group} a {destination} (nessuno del gruppo attacca lungo la strada)',
+        peopleStayPeaceful:
+          'manda il gruppo {group} lungo il percorso {destination}; resta alla fine del percorso (nessuno del gruppo attacca lungo la strada)',
+        peopleLoopPeaceful:
+          'manda il gruppo {group} lungo il percorso {destination}, a ciclo continuo (nessuno del gruppo attacca lungo la strada)',
+        peopleBackAndForthPeaceful:
+          'manda il gruppo {group} lungo il percorso {destination}, avanti e indietro (nessuno del gruppo attacca lungo la strada)',
+        peopleStayFromEndPeaceful:
+          "manda il gruppo {group} lungo il percorso {destination} dalla fine; resta all'inizio del percorso (nessuno del gruppo attacca lungo la strada)",
+        peopleLoopFromEndPeaceful:
+          'manda il gruppo {group} lungo il percorso {destination} dalla fine, a ciclo continuo (nessuno del gruppo attacca lungo la strada)',
+        peopleBackAndForthFromEndPeaceful:
+          'manda il gruppo {group} lungo il percorso {destination} dalla fine, avanti e indietro (nessuno del gruppo attacca lungo la strada)',
+        vehiclesStayPeaceful:
+          "manda i veicoli del gruppo {group} lungo il percorso {destination}; restano alla fine del percorso (le macchine d'assedio non attaccano lungo la strada)",
+        vehiclesLoopPeaceful:
+          "manda i veicoli del gruppo {group} lungo il percorso {destination}, a ciclo continuo (le macchine d'assedio non attaccano lungo la strada)",
+        vehiclesBackAndForthPeaceful:
+          "manda i veicoli del gruppo {group} lungo il percorso {destination}, avanti e indietro (le macchine d'assedio non attaccano lungo la strada)",
+        vehiclesStayFromEndPeaceful:
+          "manda i veicoli del gruppo {group} lungo il percorso {destination} dalla fine; restano all'inizio del percorso (le macchine d'assedio non attaccano lungo la strada)",
+        vehiclesLoopFromEndPeaceful:
+          "manda i veicoli del gruppo {group} lungo il percorso {destination} dalla fine, a ciclo continuo (le macchine d'assedio non attaccano lungo la strada)",
+        vehiclesBackAndForthFromEndPeaceful:
+          "manda i veicoli del gruppo {group} lungo il percorso {destination} dalla fine, avanti e indietro (le macchine d'assedio non attaccano lungo la strada)",
       },
       dockVehicles: 'le navi del gruppo {vehicles} attraccano alla riva nel punto {point}',
       playSound: {
@@ -1493,6 +1577,7 @@ export const rules = {
       point: '{x}, {y}',
       area: '{x}, {y} (raggio {range})',
       square: '{x}, {y} (semilato {range})',
+      route: 'da {x}, {y} a {toX}, {toY}',
       hexes: plural('{count} esagono', '{count} esagoni'),
       minutes: '{minutes} min',
       seconds: '{seconds} s',
@@ -1605,6 +1690,7 @@ export const rules = {
       point: 'Spiaggia',
       area: 'Valle',
       square: 'Campo innevato',
+      route: 'Passo di montagna',
       people: 'Ondata',
       vehicles: 'Navi dei predoni',
       buildings: 'Caserma dei Franchi',
@@ -1691,7 +1777,7 @@ export const rules = {
         showInfoSoldierCountInArea: 'ricognizione esplorazione nemico nemici esercito contatore',
         showInfoPersonCountInArea: 'ricognizione esplorazione nemico nemici persone contatore',
         spawnPeople: 'crea guerrieri esercito rinforzi soldati',
-        sendGroup: 'marcia attacco vai manda',
+        sendGroup: 'marcia attacco vai manda percorso strada tappe pattuglia giro ciclo',
         teleportPeople: 'teletrasporto',
         teleportSeatFromArea: 'teletrasporto',
         revealArea: 'scopri svela esplora nebbia',

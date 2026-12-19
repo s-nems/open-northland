@@ -7,7 +7,7 @@ const rule = (): Rule => ({
   label: 'Atak',
   require: 'all',
   conditions: [{ kind: 'timePassed', seconds: 60 }],
-  actions: [{ kind: 'sendGroup', group: 'gp1', point: 'p1' }],
+  actions: [{ kind: 'sendGroup', group: 'gp1', destination: 'p1' }],
   repeat: true,
 });
 
@@ -25,7 +25,7 @@ describe('the etag', () => {
       { ...rule(), label: 'Obrona' },
       once,
       { ...rule(), conditions: [{ kind: 'timePassed', seconds: 61 }] },
-      { ...rule(), actions: [{ kind: 'sendGroup', group: 'gp1', point: 'p2' }] },
+      { ...rule(), actions: [{ kind: 'sendGroup', group: 'gp1', destination: 'p2' }] },
       { ...rule(), conditions: [], actions: [] },
     ];
     for (const edited of edits) expect(etagOf(edited)).not.toBe(before);

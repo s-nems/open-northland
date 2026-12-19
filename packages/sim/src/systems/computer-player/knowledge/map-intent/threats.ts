@@ -7,7 +7,7 @@ import { type IntentPoint, type MissionTiming, slotTrigger, type Trigger } from 
 
 /**
  * Where a scripted attack comes from: a map-AI Attack task, fighters a mission spawns, a mission's
- * `SendHuman` walk, or its `MoveUnitsInArea` teleport. Fighters a map-AI program creates hold its
+ * `SendHuman` or `SendHumanAlongRoute` walk, or its `MoveUnitsInArea` teleport. Fighters a map-AI program creates hold its
  * default position until a task takes them, so they count only as an attack's waves.
  */
 export type ThreatSource = 'mapAiAttack' | 'missionSpawn' | 'missionSend' | 'missionMove';
@@ -170,17 +170,18 @@ function missionThreats(content: ContentSet, script: MissionScript, timing: Miss
     for (const result of timing.resultsOf(index)) {
       // A line at a place that moves says nothing of where it strikes until it runs.
       if (result.at !== undefined) continue;
-      if (result.opcode === 'SendHuman') {
+      const sentTo = sendTarget(result);
+      if (sentTo !== null && (result.opcode === 'SendHuman' || result.opcode === 'SendHumanAlongRoute')) {
         const own = groups.filter((g) => g.humanId === result.humanId);
         const sent = own.length > 0 ? own : (spawnsById.get(result.humanId) ?? []);
         const owners = [...new Set(sent.map((g) => g.player))].sort((a, b) => a - b);
         if (owners.length === 0)
-          push(missionThreat('missionSend', null, result.point, [], [], fire(), index), result.humanId);
+          push(missionThreat('missionSend', null, sentTo, [], [], fire(), index), result.humanId);
         for (const owner of owners) {
           const groups = sent.filter((g) => g.player === owner);
           const from = groups.map((g) => g.point);
           push(
-            missionThreat('missionSend', owner, result.point, unitsOf(groups), from, fire(), index),
+            missionThreat('missionSend', owner, sentTo, unitsOf(groups), from, fire(), index),
             result.humanId,
           );
         }
@@ -192,6 +193,14 @@ function missionThreats(content: ContentSet, script: MissionScript, timing: Miss
     }
   });
   return out;
+}
+
+/** Where a line that sends people walks them to: its point, or the last point its route leads to, the
+ *  first of a route walked from its end. Null for any other line. */
+function sendTarget(result: MissionResultOp): IntentPoint | null {
+  if (result.opcode === 'SendHuman') return result.point;
+  if (result.opcode !== 'SendHumanAlongRoute') return null;
+  return (result.reverse ? result.points[0] : result.points.at(-1)) ?? null;
 }
 
 function missionThreat(

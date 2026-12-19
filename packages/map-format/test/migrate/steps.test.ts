@@ -148,6 +148,87 @@ describe('the step to format 2', () => {
     expect(main).toEqual({ texts: { header: { ...header, format: 2 }, texts: 4 } });
     expect(subMaps.get('s1')).toEqual({ texts: { header: { ...header, format: 2 } } });
   });
+
+  it('gives a patrol a route through the nodes of the points it named, and none to a round left too short', () => {
+    const header = { document: 'script', format: 1, map: MAP };
+    const patrol = (points: unknown) => ({ kind: 'patrol', condition: 'always', points });
+    const script = {
+      header,
+      places: [
+        { id: 'p1', kind: 'point', hx: 1, hy: 2 },
+        { id: 'p2', kind: 'point', hx: 3, hy: 4 },
+        { id: 'rt4', kind: 'area', hx: 0, hy: 0, range: 1 },
+      ],
+      computer: [
+        { seat: 0, tasks: [patrol(['p1', 'p2', 'p1']), patrol(['p1', null, 'p9']), patrol('p1'), 7] },
+        null,
+      ],
+    };
+    const lifted = V2_STEP.lift({ main: { script }, subMaps: new Map() }).main.script;
+    expect(lifted).toEqual({
+      header: { ...header, format: 2 },
+      places: [
+        ...script.places,
+        {
+          id: 'rt5',
+          kind: 'route',
+          nodes: [
+            { hx: 1, hy: 2 },
+            { hx: 3, hy: 4 },
+            { hx: 1, hy: 2 },
+          ],
+        },
+      ],
+      computer: [
+        {
+          seat: 0,
+          tasks: [
+            { kind: 'patrol', condition: 'always', route: 'rt5' },
+            { kind: 'patrol', condition: 'always', route: null },
+            patrol('p1'),
+            7,
+          ],
+        },
+        null,
+      ],
+    });
+  });
+
+  it('sends a group to its point in the field that takes a point or a route, and renames no other point', () => {
+    const header = { document: 'script', format: 1, map: MAP };
+    const rule = (actions: unknown) => ({ id: 'r1', actions });
+    const script = {
+      header,
+      folders: [
+        {
+          rules: [
+            rule([
+              { kind: 'sendGroup', group: 'gp1', point: 'p1' },
+              { kind: 'sendGroup', group: null, point: null },
+              { kind: 'moveCamera', seat: 0, point: 'p1' },
+            ]),
+            rule({ kind: 'sendGroup', point: 7, destination: 'p2' }),
+          ],
+        },
+      ],
+    };
+    const lifted = V2_STEP.lift({ main: { script }, subMaps: new Map() }).main.script;
+    expect(lifted).toEqual({
+      header: { ...header, format: 2 },
+      folders: [
+        {
+          rules: [
+            rule([
+              { kind: 'sendGroup', group: 'gp1', destination: 'p1' },
+              { kind: 'sendGroup', group: null, destination: null },
+              { kind: 'moveCamera', seat: 0, point: 'p1' },
+            ]),
+            rule({ kind: 'sendGroup', point: 7, destination: 'p2' }),
+          ],
+        },
+      ],
+    });
+  });
 });
 
 describe('the documents a store serves of an older map', () => {

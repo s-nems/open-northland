@@ -1,6 +1,12 @@
 import type { SubMapId } from '@open-northland/data';
 import { HALF_CELLS_PER_CELL, mapHoldsNode } from '@open-northland/data';
-import type { Place, RuleId, ScriptDocument, Unit } from '@open-northland/map-format';
+import {
+  type Place,
+  ROUTE_NODES_MIN,
+  type RuleId,
+  type ScriptDocument,
+  type Unit,
+} from '@open-northland/map-format';
 import {
   type CellSize,
   type EditorDocument,
@@ -62,11 +68,31 @@ export function movedScript(
   // A place the old map did not hold already moves on, wherever it lands.
   const cutPlaces = new Set<Place['id']>();
   let strayPlaces = 0;
-  const places = script.places.map((place) => {
+  const places = script.places.map((place): Place => {
+    if (place.kind === 'route') {
+      // A route keeps the nodes the frame holds, and goes once fewer are left than a route leads through.
+      const nodes = place.nodes.flatMap(({ hx, hy }) => {
+        const at = shift(hx, hy);
+        return mapHoldsNode(from, hx, hy) && !mapHoldsNode(frame, at.hx, at.hy) ? [] : [at];
+      });
+      if (place.nodes.some(({ hx, hy }) => !mapHoldsNode(from, hx, hy))) strayPlaces++;
+      if (nodes.length >= ROUTE_NODES_MIN) return { ...place, nodes };
+      cutPlaces.add(place.id);
+      return place;
+    }
     const at = shift(place.hx, place.hy);
     if (!mapHoldsNode(from, place.hx, place.hy)) strayPlaces++;
     else if (!mapHoldsNode(frame, at.hx, at.hy)) cutPlaces.add(place.id);
-    return { ...place, ...at };
+    if (place.kind === 'square' || place.seatNodes === undefined) return { ...place, ...at };
+    // A seat's own node moves with the map; one the frame cuts off goes, and the seat stands on the
+    // place's node.
+    const seatNodes = place.seatNodes.flatMap((node) => {
+      const moved = shift(node.hx, node.hy);
+      const cut = mapHoldsNode(from, node.hx, node.hy) && !mapHoldsNode(frame, moved.hx, moved.hy);
+      return cut ? [] : [{ ...node, ...moved }];
+    });
+    const { seatNodes: _, ...one } = place;
+    return seatNodes.length === 0 ? { ...one, ...at } : { ...place, ...at, seatNodes };
   });
   const index = scriptIndex({ script });
   const placeLosses = script.places

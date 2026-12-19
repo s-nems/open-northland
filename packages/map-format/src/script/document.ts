@@ -46,6 +46,7 @@ import {
   PeopleGroupId,
   PointId,
   QuestionId,
+  RouteId,
   RuleId,
   SharedCounterId,
   SignalId,
@@ -187,8 +188,12 @@ const seatPlace = { perSeat, seatNodes: someSetOf(SeatNode, bySeat) };
 const SEAT_NODES_ALONE = 'holds a node for a seat, which only a place each seat has one of does';
 const nodesAreSeats = (place: { readonly perSeat?: true | undefined; readonly seatNodes?: unknown }) =>
   place.seatNodes === undefined || place.perSeat === true;
+/** The fewest and the most nodes a route leads through. */
+export const ROUTE_NODES_MIN = 2;
+export const ROUTE_NODES_MAX = 64;
 /** Every location a rule or a computer task names; `range` is hexes, a square's to each side. A place
- *  that follows a group stands where the group stands, whatever its own node. */
+ *  that follows a group stands where the group stands, whatever its own node. A route leads through
+ *  its `nodes` in order. */
 const Place = z.discriminatedUnion('kind', [
   z
     .strictObject({
@@ -212,6 +217,12 @@ const Place = z.discriminatedUnion('kind', [
     })
     .refine(nodesAreSeats, SEAT_NODES_ALONE),
   z.strictObject({ id: SquareId, kind: z.literal('square'), ...node, range: Count, label: Label.optional() }),
+  z.strictObject({
+    id: RouteId,
+    kind: z.literal('route'),
+    nodes: z.array(z.strictObject(node)).min(ROUTE_NODES_MIN).max(ROUTE_NODES_MAX),
+    label: Label.optional(),
+  }),
 ]);
 
 const Trade = z.strictObject({ give: Goods, take: Goods });
@@ -654,6 +665,9 @@ export type SharedCounter = z.infer<typeof SharedCounter>;
 export type Rule = z.infer<typeof Rule>;
 export type ObjectiveCountdown = NonNullable<Rule['objectiveCountdown']>;
 export type Place = z.infer<typeof Place>;
+export type Route = Extract<Place, { readonly kind: 'route' }>;
+/** A place that stands on one node: every kind but a route. */
+export type NodePlace = Exclude<Place, Route>;
 export type Group = z.infer<typeof Group>;
 export type Unit = z.infer<typeof Unit>;
 export type Person = Extract<Unit, { readonly kind: 'person' }>;

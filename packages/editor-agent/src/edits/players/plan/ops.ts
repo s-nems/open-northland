@@ -22,8 +22,6 @@ import {
   conditionRef,
   conditionSlot,
   idNumber,
-  PATROL_POINTS_MAX,
-  PATROL_POINTS_MIN,
   type SignalId,
 } from '@open-northland/map-format';
 import type { Batch } from '../../batch.js';
@@ -69,13 +67,6 @@ function refusalProblem(
     case 'combinedFull':
     case 'combinedLast':
       return problem(path, 'listFull', 'A combined condition joins one to ten conditions.');
-    case 'pointsFull':
-    case 'pointsLast':
-      return problem(
-        path,
-        'listFull',
-        `A patrol walks through ${PATROL_POINTS_MIN} to ${PATROL_POINTS_MAX} points.`,
-      );
   }
 }
 

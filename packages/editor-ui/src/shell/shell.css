@@ -1096,7 +1096,7 @@
   border-radius: 16px;
   font: 700 13px var(--font-body);
 }
-.on-hud :is(.editor-viewbar__more, .editor-viewbar__plans)[hidden] {
+.on-hud :is(.editor-viewbar__more, .editor-viewbar__plans, .editor-viewbar__moves)[hidden] {
   display: none;
 }
 /* The list of every layer by name: a row each, pressed in gold as the toggles are. */

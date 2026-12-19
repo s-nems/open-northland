@@ -6,6 +6,15 @@ const places: readonly Place[] = [
   { id: 'a1', kind: 'area', hx: 10, hy: 12, range: 4 },
   { id: 'a2', kind: 'area', hx: 40, hy: 30, range: 6 },
   { id: 'p1', kind: 'point', hx: 20, hy: 18 },
+  {
+    id: 'rt1',
+    kind: 'route',
+    nodes: [
+      { hx: 2, hy: 4 },
+      { hx: 14, hy: 4 },
+      { hx: 14, hy: 16 },
+    ],
+  },
 ];
 
 const soldiers = { min: 2, max: 4 };
@@ -50,7 +59,7 @@ describe('a computer plan on the map', () => {
           kind: 'patrol',
           weight: 1,
           condition: 'c5',
-          points: ['p1', null, 'p1'],
+          route: 'rt1',
           orders: 'attack',
           soldiers,
         },
@@ -103,8 +112,9 @@ describe('a computer plan on the map', () => {
         task: 6,
         hold: { kind: 'conditional', condition: 'c5' },
         points: [
-          { place: 'p1', hx: 20, hy: 18, range: 0 },
-          { place: 'p1', hx: 20, hy: 18, range: 0 },
+          { place: 'rt1', hx: 2, hy: 4, range: 0 },
+          { place: 'rt1', hx: 14, hy: 4, range: 0 },
+          { place: 'rt1', hx: 14, hy: 16, range: 0 },
         ],
         soldiers,
       },
@@ -152,6 +162,8 @@ describe('a computer plan on the map', () => {
       tasks: [
         { kind: 'defend', weight: 1, condition: 'always', area: null, soldiers },
         { kind: 'defend', weight: 1, condition: 'always', area: 'a99', soldiers },
+        { kind: 'patrol', weight: 1, condition: 'always', route: null, orders: 'attack', soldiers },
+        { kind: 'patrol', weight: 1, condition: 'always', route: 'rt9', orders: 'attack', soldiers },
         {
           kind: 'attack',
           weight: 1,
@@ -175,7 +187,7 @@ describe('a computer plan on the map', () => {
     expect(planDrawings(plan, places)).toEqual([
       {
         kind: 'attack',
-        task: 3,
+        task: 5,
         hold: { kind: 'standing' },
         rally: null,
         target: { place: 'a1', hx: 10, hy: 12, range: 4 },

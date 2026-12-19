@@ -355,7 +355,8 @@ export async function findSpots(ports: AgentPorts, session: AgentSession, args: 
   if (from !== null && !from.ok) refusals.push(from.refusal);
   const continent = given.same_continent_as === undefined ? null : continentOf(view, given.same_continent_as);
   if (continent !== null && !continent.ok) refusals.push(continent.refusal);
-  const avoid: { readonly node: MapNode; readonly distance: number; readonly text: string }[] = [];
+  const avoid: { readonly nodes: readonly MapNode[]; readonly distance: number; readonly text: string }[] =
+    [];
   const avoidedSquares: { readonly place: Place; readonly text: string }[] = [];
   const watched = watchedPlaces(view);
   const defended: { seats: Seat[] | 'others'; text: string }[] = [];
@@ -385,9 +386,16 @@ export async function findSpots(ports: AgentPorts, session: AgentSession, args: 
       avoidedSquares.push({ place, text: `${anchor.anchor.text} whole` });
       continue;
     }
+    // A route is avoided round each of its nodes.
+    if (place?.kind === 'route') {
+      const distance = each.distance ?? 0;
+      const text = `each node of ${anchor.anchor.text} by ${hexesWord(distance)}`;
+      avoid.push({ nodes: place.nodes, distance, text });
+      continue;
+    }
     const distance = each.distance ?? (place === null || place.kind === 'point' ? 0 : place.range);
     avoid.push({
-      node: anchor.anchor.node,
+      nodes: [anchor.anchor.node],
       distance,
       text: `${anchor.anchor.text} by ${hexesWord(distance)}`,
     });
@@ -430,7 +438,7 @@ export async function findSpots(ports: AgentPorts, session: AgentSession, args: 
     ...(minBodyNodes > 0
       ? { minBody: { nodes: minBodyNodes, bodyNodes: (label: number) => bodies.get(label)?.nodes ?? 0 } }
       : {}),
-    avoid,
+    avoid: avoid.flatMap(({ nodes, distance }) => nodes.map((node) => ({ node, distance }))),
     ...(avoidPlaces.length === 0 ? {} : { avoidPlaces }),
     ...(among === null ? {} : { among: { field: among.field, min: among.min } }),
   });

@@ -160,6 +160,39 @@
       "range": 1
     },
     {
+      "id": "rt1",
+      "kind": "route",
+      "nodes": [
+        {
+          "hx": 4,
+          "hy": 4
+        },
+        {
+          "hx": 8,
+          "hy": 8
+        },
+        {
+          "hx": 6,
+          "hy": 6
+        }
+      ],
+      "label": "Obchód"
+    },
+    {
+      "id": "rt2",
+      "kind": "route",
+      "nodes": [
+        {
+          "hx": 2,
+          "hy": 2
+        },
+        {
+          "hx": 3,
+          "hy": 3
+        }
+      ]
+    },
+    {
       "id": "p2",
       "kind": "point",
       "hx": 2,
@@ -3093,12 +3126,43 @@
             {
               "kind": "sendGroup",
               "group": "gp1",
-              "point": "p1"
+              "destination": "p1"
+            },
+            {
+              "kind": "sendGroup",
+              "group": "gp1",
+              "destination": "p1",
+              "peaceful": true
             },
             {
               "kind": "sendGroup",
               "group": "gv3",
-              "point": "p1"
+              "destination": "p1"
+            },
+            {
+              "kind": "sendGroup",
+              "group": "gp1",
+              "destination": "rt1"
+            },
+            {
+              "kind": "sendGroup",
+              "group": "untaggedPeople",
+              "destination": "rt2",
+              "fromEnd": true,
+              "atEnd": "loop",
+              "peaceful": true
+            },
+            {
+              "kind": "sendGroup",
+              "group": "gv3",
+              "destination": "rt1",
+              "atEnd": "backAndForth",
+              "peaceful": true
+            },
+            {
+              "kind": "sendGroup",
+              "group": "gv3",
+              "destination": "rt2"
             }
           ]
         },
@@ -8912,7 +8976,7 @@
             {
               "kind": "sendGroup",
               "group": "gp5",
-              "point": "p4"
+              "destination": "p4"
             },
             {
               "kind": "movePlace",
@@ -9124,10 +9188,7 @@
           "soldiers": {
             "min": 1
           },
-          "points": [
-            "p1",
-            "p1"
-          ],
+          "route": "rt2",
           "orders": "none"
         },
         {
@@ -9138,10 +9199,7 @@
           "soldiers": {
             "min": 1
           },
-          "points": [
-            "p1",
-            "p1"
-          ],
+          "route": "rt2",
           "orders": "defend"
         },
         {
@@ -9152,10 +9210,7 @@
           "soldiers": {
             "min": 1
           },
-          "points": [
-            "p1",
-            "p1"
-          ],
+          "route": "rt2",
           "orders": "ignore"
         },
         {
@@ -9166,10 +9221,7 @@
           "soldiers": {
             "min": 1
           },
-          "points": [
-            "p1",
-            "p1"
-          ],
+          "route": "rt2",
           "orders": "flee"
         },
         {
@@ -9489,11 +9541,7 @@
             "min": 3,
             "max": 6
           },
-          "points": [
-            "p1",
-            "p1",
-            "p1"
-          ],
+          "route": "rt1",
           "orders": "attack",
           "pauseSeconds": 30
         },

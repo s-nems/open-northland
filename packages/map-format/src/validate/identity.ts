@@ -3,6 +3,7 @@ import { MAX_REFUSED_ENTRIES } from '../bounded.js';
 import type { MapDocuments } from '../files.js';
 import { conditionRef, conditionSlot } from '../script/computer.js';
 import { storedIn } from '../script/lines.js';
+import { isPointOrArea } from '../script/places.js';
 import {
   type FindingDocument,
   type FindingPath,
@@ -141,7 +142,7 @@ export function identityRefusals(map: MapDocuments, scopes: readonly ValidatedSc
     );
     id(at, ['places'], script.places);
     for (const [index, place] of script.places.entries())
-      if (place.kind !== 'square') seat(at, ['places', index, 'seatNodes'], place.seatNodes ?? []);
+      if (isPointOrArea(place)) seat(at, ['places', index, 'seatNodes'], place.seatNodes ?? []);
     id(at, ['groups'], script.groups);
     id(at, ['signals'], script.signals);
     id(at, ['tributes'], script.tributes);

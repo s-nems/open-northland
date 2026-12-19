@@ -59,6 +59,7 @@ const USED_KINDS: ReadonlySet<ThingKind> = new Set([
   'point',
   'area',
   'square',
+  'route',
   'group',
   'signal',
   'tribute',

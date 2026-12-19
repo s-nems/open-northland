@@ -15,6 +15,7 @@ import {
   type StageId,
   scopeOf,
 } from '../model/index.js';
+import { firstNode } from '../rules/script/places.js';
 
 import type { Fix, FixPlace } from './fix.js';
 import type { ProblemSubject } from './subject.js';
@@ -178,7 +179,7 @@ function scriptPlace(
         subject: subject({ kind: 'id', id: place.id }),
         stage,
         to: { kind: 'place', place: place.id },
-        node: { hx: place.hx, hy: place.hy },
+        node: firstNode(place),
       };
     }
     case 'groups': {
@@ -237,7 +238,8 @@ function labelOf(script: ScriptDocument, to: FixPlace, fills: boolean): Catalogu
     case 'place': {
       const place: Place | undefined = byId(script.places).get(to.place);
       if (place?.label !== undefined) return text('namedPlace', { label: place.label });
-      return text('place', { x: place?.hx ?? 0, y: place?.hy ?? 0 });
+      const { hx, hy } = place === undefined ? { hx: 0, hy: 0 } : firstNode(place);
+      return text('place', { x: hx, y: hy });
     }
     case 'seat':
       return text('seat', { seat: to.seat });

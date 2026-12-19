@@ -92,7 +92,7 @@ export function rulesScript(): ScriptDocument {
               { kind: 'timePassed', seconds: 60 },
             ],
             actions: [
-              { kind: 'sendGroup', group: 'gp200', point: 'p1' },
+              { kind: 'sendGroup', group: 'gp200', destination: 'p1' },
               { kind: 'switchOffRule', rule: 'r2' },
             ],
             repeat: true,
@@ -120,7 +120,7 @@ export function rulesScript(): ScriptDocument {
             actions: [
               { kind: 'setWeather', square: 'sq1', weather: 'snow', density: 5000 },
               { kind: 'switchOnRule', rule: 'r5' },
-              { kind: 'sendGroup', group: 'untaggedPeople', point: null },
+              { kind: 'sendGroup', group: 'untaggedPeople', destination: null },
             ],
           },
         ],
@@ -254,7 +254,7 @@ export function largeScript(): ScriptDocument {
           count: 4,
         };
       case 3:
-        return { kind: 'sendGroup', group: group(k), point: place(k + 1) };
+        return { kind: 'sendGroup', group: group(k), destination: place(k + 1) };
       case 4:
         return { kind: 'openTribute', tribute: tribute(k), from: 0, to: 1, text: 't1' };
       case 5:

@@ -23,6 +23,7 @@ import {
   PickupClaim,
   PlayerOrder,
   Position,
+  RouteMarch,
   removeCurrentAtomic,
   Settler,
   Stranded,
@@ -321,10 +322,14 @@ export const playerOrderSystem: System = (world, ctx) => {
       }
       // A failed request is never retried, so the order must be dropped or the unit freezes on it forever.
       // A signpost errand is the original's build-guide task, whose failure is a plain task failure,
-      // never a lost note; an explore leg's goal is the sweep's own pick, which it steers around next.
+      // never a lost note; an explore leg's goal is the sweep's own pick, which it steers around next,
+      // and a route's point one its march passes by.
       const sweep = world.tryMut(e, ExploreOrder);
+      const routeMarch = world.tryMut(e, RouteMarch);
       if (sweep !== undefined) {
         if (sweep.leg !== null) sweep.leg.failed = true;
+      } else if (routeMarch !== undefined) {
+        routeMarch.blocked = true; // the march walks on to its next point
       } else if (!world.has(e, ErectSignpostOrder)) {
         markLostWay(world, ctx, e, request.goal);
       }

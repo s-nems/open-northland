@@ -450,6 +450,7 @@ const RECIPES = {
       troops: `troop list, at most ${MISSION_SPAWN_HUMANS} men a wave`,
       spawn: 'place (point), where each wave appears',
       'target?': 'place (point), where it marches; it stays where it appears where left out',
+      'route?': 'place (route), walked to its end in place of a march to target; never both',
       'group?': 'group of people the wave joins = a new one',
       first: 'seconds, when the first wave comes',
       pace: '"time"|"died": the next wave comes every interval, or once the wave before is dead',
@@ -481,6 +482,7 @@ const RECIPES = {
       const troops = troopsOf(fields, MISSION_SPAWN_HUMANS);
       const spawn = fields.need('spawn', place('point', labels.wave ?? ''));
       const target = fields.maybe('target', place('point', labels.wave ?? ''), null);
+      const route = fields.maybe('route', place('route', labels.wave ?? ''), null);
       const joins = fields.maybe('group', group('people', labels.group ?? ''), null);
       const first = fields.need('first', seconds);
       const pace = fields.need('pace', oneOf(['time', 'died'] as const));
@@ -495,9 +497,15 @@ const RECIPES = {
         fields.context.problems.push(problem([...fields.path, 'interval'], 'missingField', message));
         return undefined;
       }
+      if (target !== null && target !== undefined && route !== null && route !== undefined) {
+        const message = 'A wave marches to target or along route: leave one of them out.';
+        fields.context.problems.push(problem([...fields.path, 'route'], 'invalidValue', message));
+        return undefined;
+      }
       if (attacker === undefined || tribe === undefined || troops === undefined) return undefined;
       if (spawn === undefined || target === undefined || joins === undefined || first === undefined)
         return undefined;
+      if (route === undefined) return undefined;
       if (pace === undefined || interval === undefined || waves === undefined) return undefined;
       const values = {
         attacker,
@@ -505,6 +513,7 @@ const RECIPES = {
         troops,
         spawn,
         target,
+        ...(route === null ? {} : { route }),
         group: joins ?? { label: labels.group ?? '', members: [] },
         first,
         pace,

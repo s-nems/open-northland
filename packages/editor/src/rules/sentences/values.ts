@@ -283,6 +283,15 @@ export function placeText(id: string, context: SentenceContext): string {
   const { values } = context.vocabulary;
   if ('follows' in place && place.follows !== undefined)
     return fill(values.following, { group: groupText(place.follows, context) });
+  if (place.kind === 'route') {
+    const [first, last] = [place.nodes[0], place.nodes.at(-1)];
+    return fill(values.route, {
+      x: first?.hx ?? 0,
+      y: first?.hy ?? 0,
+      toX: last?.hx ?? 0,
+      toY: last?.hy ?? 0,
+    });
+  }
   const at = { x: place.hx, y: place.hy };
   switch (place.kind) {
     case 'point':
@@ -504,6 +513,8 @@ export function slotText(
     case 'pointOrAnywhere':
     case 'area':
     case 'square':
+    case 'route':
+    case 'pointOrRoute':
     case 'movedPlace':
       return placeText(value, context);
     case 'areaOrWholeMap':

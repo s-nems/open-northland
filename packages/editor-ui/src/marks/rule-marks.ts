@@ -1,5 +1,6 @@
 import { hexDistanceBetween, NAMED_SEAT_PLAYER } from '@open-northland/data';
 import {
+  firstNode,
   groupMembers,
   placeAtStart,
   placeSize,
@@ -10,7 +11,10 @@ import { formatMessage } from '@open-northland/i18n';
 import {
   type Group,
   idNumber,
+  isPointOrArea,
+  type NodePlace,
   type Place,
+  type Route,
   type RuleId,
   type ScriptDocument,
   type Unit,
@@ -23,15 +27,15 @@ import { shownLabel } from '../reading/names.js';
 import type { BannerPick, MapPick } from '../shell/map/armed.js';
 import { type MapPlace, nodePlace, placeAround, type ShowPlace } from '../shell/map/show-on-map.js';
 import { areaRuns, runsBox, squareRuns } from './coverage.js';
-import { type MapMarks, type MemberMark, NO_MARKS, type PlaceMark } from './layer.js';
+import { type MapMarks, type MemberMark, NO_MARKS, type PlaceMark, type RouteMark } from './layer.js';
 import type { PlanPreview } from './plan-marks.js';
 
 /** The map the Reguły stage draws its marks on and picks places and members from. */
 export interface RulesMap {
   /** Show `marks` in place of the ones shown before. */
   show(marks: MapMarks): void;
-  /** Draw `mark`, a place picked or typed now, apart from the others; null for none. */
-  preview(mark: PlaceMark | null): void;
+  /** Draw `mark`, a place picked, typed or drawn now, apart from the others; null for none. */
+  preview(mark: PlaceMark | RouteMark | null): void;
   /** Draw `plan`, one the author rests on elsewhere, in place of the plans picked; null for none. */
   previewPlan(plan: PlanPreview | null): void;
   /** Bring node `(hx, hy)` into view where the map does not show it. */
@@ -178,15 +182,28 @@ function coveredBox(spot: Spot, nodes: NodeGrid): NodeRange | null {
   return null;
 }
 
-const spotOf = (place: Place): Spot => ({
+const spotOf = (place: NodePlace): Spot => ({
   kind: place.kind,
   hx: place.hx,
   hy: place.hy,
   size: placeSize(place),
 });
 
-/** The nodes `place` covers on the map, or the nearest node of the map for one off it. */
+/** The box that holds the nodes of a route, each off the map at the nearest node of it. */
+function routeBox(route: Pick<Route, 'nodes'>, nodes: NodeGrid): NodeRange {
+  const boxes = route.nodes.map(({ hx, hy }) => nodeBox(hx, hy, nodes));
+  return {
+    x0: Math.min(...boxes.map((box) => box.x0)),
+    x1: Math.max(...boxes.map((box) => box.x1)),
+    y0: Math.min(...boxes.map((box) => box.y0)),
+    y1: Math.max(...boxes.map((box) => box.y1)),
+  };
+}
+
+/** The nodes `place` covers on the map, or the nearest node of the map for one off it; the nodes a
+ *  route leads through and all between them. */
 export function placeBox(place: Place, nodes: NodeGrid): NodeRange {
+  if (place.kind === 'route') return routeBox(place, nodes);
   return coveredBox(spotOf(place), nodes) ?? nodeBox(place.hx, place.hy, nodes);
 }
 
@@ -198,7 +215,10 @@ export function markPlace(spot: Spot, nodes: NodeGrid): MapPlace {
     : { kind: 'nodes', box: covered, centre: { hx: spot.hx, hy: spot.hy } };
 }
 
-export const mapPlaceOf = (place: Place, nodes: NodeGrid): MapPlace => markPlace(spotOf(place), nodes);
+export function mapPlaceOf(place: Place, nodes: NodeGrid): MapPlace {
+  if (place.kind !== 'route') return markPlace(spotOf(place), nodes);
+  return { kind: 'nodes', box: routeBox(place, nodes), centre: firstNode(place) };
+}
 
 /** How far from a place's centre, in hexes, a click on the map still lands on its mark, an editor
  *  design value: its diamond covers about one node either way. */
@@ -208,14 +228,29 @@ const MARK_REACH_HEXES = 1;
 const ROUND_KINDS: ReadonlySet<string> = new Set(['person', 'monster', 'animal']);
 
 /** A place as its mark shows it: its size, and its name or, without one, where it lies. */
-function placeMark(place: Place, label: string, lit: boolean): PlaceMark {
+function placeMark(place: NodePlace, label: string, lit: boolean): PlaceMark {
   return { kind: place.kind, hx: place.hx, hy: place.hy, size: placeSize(place), label, lit };
+}
+
+/** A place's mark, a route's among them. */
+function markOf(place: Place, label: string, lit: boolean): PlaceMark | RouteMark {
+  return place.kind === 'route'
+    ? { kind: 'route', nodes: place.nodes, label, lit }
+    : placeMark(place, label, lit);
+}
+
+/** `marks` as the map takes them: the routes apart from the places that stand on one node. */
+function sorted(marks: readonly (PlaceMark | RouteMark)[]): Pick<MapMarks, 'places' | 'routes'> {
+  return {
+    places: marks.filter((mark) => mark.kind !== 'route'),
+    routes: marks.filter((mark) => mark.kind === 'route'),
+  };
 }
 
 /** What the map shows in place of the open rule's places while another tab is open, or a recipe's form
  *  while no rule is: the places of the recipe's form, the place or the group chosen, or nothing. */
 export type TabMarks =
-  | { readonly kind: 'places'; readonly places: readonly PlaceMark[] }
+  | { readonly kind: 'places'; readonly places: readonly (PlaceMark | RouteMark)[] }
   | { readonly kind: 'place'; readonly place: Place }
   | { readonly kind: 'group'; readonly group: Group }
   | { readonly kind: 'none' };
@@ -244,8 +279,9 @@ export interface RuleMarks {
   /** Bring the first place or placed member rule `id` names into view, unless the view shows one of
    *  them already. */
   frameRule(id: RuleId): void;
-  /** Show `mark` lit beside them: a place being picked or typed, a range being typed; null for none. */
-  preview(mark: PlaceMark | null): void;
+  /** Show `mark` lit beside them: a place being picked or typed, a range being typed, a route being
+   *  drawn; null for none. */
+  preview(mark: PlaceMark | RouteMark | null): void;
   /** Light group `id`'s members while they are picked; null for none. */
   lightGroup(id: string | null): void;
   /** Light place or group `id`, which the author rests on in a list, apart from the rest; null, or an
@@ -320,10 +356,10 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
   const placeLabel = (place: Place): string => shownLabel(place.label) ?? deps.where(place);
   /** The marks of a chosen place: its own, and one on each node a seat has of its own in a place each
    *  seat has one of, named after the seat. */
-  const placeMarks = (place: Place): PlaceMark[] => {
+  const placeMarks = (place: Place): (PlaceMark | RouteMark)[] => {
     const label = placeLabel(place);
-    const own = placeMark(standing(place), label, true);
-    if (place.kind === 'square' || place.perSeat !== true || place.follows !== undefined) return [own];
+    const own = markOf(standing(place), label, true);
+    if (!isPointOrArea(place) || place.perSeat !== true || place.follows !== undefined) return [own];
     return [
       own,
       ...(place.seatNodes ?? []).map(({ seat, hx, hy }) =>
@@ -335,11 +371,11 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
   const tabMarks = (shown: TabMarks): MapMarks => {
     switch (shown.kind) {
       case 'places':
-        return shown.places.length === 0 ? NO_MARKS : { places: shown.places, members: [] };
+        return shown.places.length === 0 ? NO_MARKS : { ...sorted(shown.places), members: [] };
       case 'place':
-        return { places: placeMarks(shown.place), members: [] };
+        return { ...sorted(placeMarks(shown.place)), members: [] };
       case 'group':
-        return { places: [], members: members([shown.group], shown.group.id) };
+        return { places: [], routes: [], members: members([shown.group], shown.group.id) };
       case 'none':
         return NO_MARKS;
     }
@@ -372,7 +408,7 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
       return;
     }
     const shownRule = hovering ?? rule;
-    const places: PlaceMark[] = [];
+    const places: (PlaceMark | RouteMark)[] = [];
     const named: Place[] = [];
     const groups: Group[] = [];
     const things =
@@ -382,7 +418,7 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
     for (const thing of things) {
       if (thing.kind === 'group') groups.push(thing.group);
       else {
-        places.push(placeMark(standing(thing.place), placeLabel(thing.place), hovering !== null));
+        places.push(markOf(standing(thing.place), placeLabel(thing.place), hovering !== null));
         named.push(standing(thing.place));
       }
     }
@@ -391,7 +427,9 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
     const litGroup = lighting === null ? undefined : deps.names.group(lighting);
     if (litGroup !== undefined && !groups.includes(litGroup)) groups.push(litGroup);
     const shown = groups.length === 0 ? [] : members(groups, lighting);
-    deps.map.show(places.length === 0 && shown.length === 0 ? NO_MARKS : { places, members: shown });
+    deps.map.show(
+      places.length === 0 && shown.length === 0 ? NO_MARKS : { ...sorted(places), members: shown },
+    );
   };
 
   return {
@@ -406,9 +444,11 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
     placeAt(hx, hy) {
       let nearest: { readonly place: Place; readonly hexes: number } | null = null;
       for (const place of drawnPlaces) {
-        const hexes = hexDistanceBetween(place.hx, place.hy, hx, hy);
-        if (hexes <= MARK_REACH_HEXES && (nearest === null || hexes < nearest.hexes))
-          nearest = { place, hexes };
+        for (const node of place.kind === 'route' ? place.nodes : [place]) {
+          const hexes = hexDistanceBetween(node.hx, node.hy, hx, hy);
+          if (hexes <= MARK_REACH_HEXES && (nearest === null || hexes < nearest.hexes))
+            nearest = { place, hexes };
+        }
       }
       return nearest?.place ?? null;
     },
@@ -433,7 +473,7 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
     peek(id) {
       const place = id === null ? undefined : deps.names.place(id);
       const group = id === null ? undefined : deps.names.group(id);
-      deps.map.preview(place === undefined ? null : placeMark(standing(place), placeLabel(place), true));
+      deps.map.preview(place === undefined ? null : markOf(standing(place), placeLabel(place), true));
       peeked = group?.id ?? null;
       draw();
     },
@@ -441,7 +481,7 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
       const group = deps.names.group(id);
       const first = group === undefined ? undefined : membersOf(deps.script().units).get(group.id)?.[0];
       const place = deps.names.place(id);
-      const at = place === undefined ? first : standing(place);
+      const at = place === undefined ? first : firstNode(standing(place));
       if (at !== undefined) revealNode(deps.map, deps.nodes, at.hx, at.hy);
     },
     showTab(marks) {

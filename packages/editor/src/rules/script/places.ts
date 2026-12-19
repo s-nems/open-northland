@@ -1,5 +1,15 @@
 import { INT32_MAX } from '@open-northland/data';
-import type { AreaId, GroupId, Place, PointId, ScriptDocument, SquareId } from '@open-northland/map-format';
+import {
+  type AreaId,
+  type GroupId,
+  isPointOrArea,
+  type NodePlace,
+  type Place,
+  type PointId,
+  type Route,
+  type ScriptDocument,
+  type SquareId,
+} from '@open-northland/map-format';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
 import { rewritten, ruleEdit } from './rules.js';
 import type { PlaceKind } from './things.js';
@@ -13,17 +23,17 @@ export interface PlaceSpot {
 }
 
 const MOVE_STEP = { point: 'movePoint', area: 'moveArea', square: 'moveSquare' } as const satisfies Record<
-  PlaceKind,
+  NodePlace['kind'],
   RuleStep
 >;
 const SIZE_STEP = { area: 'areaRange', square: 'squareHalf' } as const satisfies Record<
-  Exclude<PlaceKind, 'point'>,
+  Exclude<PlaceKind, 'point' | 'route'>,
   RuleStep
 >;
 
-/** The size place `place` reaches, 0 for a point. */
+/** The size place `place` reaches, 0 for a point and for a route. */
 export function placeSize(place: Place): number {
-  return place.kind === 'point' ? 0 : place.range;
+  return 'range' in place ? place.range : 0;
 }
 
 /** An area's range or a square's half side as the game reads it, in hexes: 0 holds the centre alone,
@@ -45,9 +55,10 @@ export function wholeMapSize(nodes: Lattice): number {
   return nodes.width + nodes.height;
 }
 
-/** Whether area or square `place` reaches the whole map ({@link wholeMapSize}); a point never. */
+/** Whether area or square `place` reaches the whole map ({@link wholeMapSize}); a point or a route
+ *  never. */
 export function coversMap(place: Place, nodes: Lattice): boolean {
-  return place.kind !== 'point' && placeSize(place) >= wholeMapSize(nodes);
+  return 'range' in place && place.range >= wholeMapSize(nodes);
 }
 
 /**
@@ -62,7 +73,7 @@ export function setPlaceSpot(
 ): ScriptEdit {
   const at = script.places.findIndex((place) => place.id === id);
   const place = script.places[at];
-  if (place === undefined) throw new Error(`rules: the script has no place ${id}`);
+  if (place === undefined || place.kind === 'route') throw new Error(`rules: the script has no place ${id}`);
   const { hx, hy, size = placeSize(place) } = spot;
   if (![hx, hy, size].every(Number.isInteger) || size < 0)
     throw new RangeError(`rules: no place at ${hx}, ${hy} of size ${size}`);
@@ -82,7 +93,7 @@ export function setPlaceFollows(
   group: GroupId | null,
 ): ScriptEdit {
   const places = rewritten(script.places, (place) => {
-    if (place.kind === 'square' || place.id !== id || (place.follows ?? null) === group) return place;
+    if (!isPointOrArea(place) || place.id !== id || (place.follows ?? null) === group) return place;
     const { follows: _, ...standing } = place;
     return group === null ? standing : { ...place, follows: group };
   });
@@ -95,8 +106,19 @@ export function setPlaceFollows(
 
 /** `place` as it stands when the map starts: one that follows a group where the group's first placed
  *  member stands; on its own node while the group has none placed. */
-export function placeAtStart(place: Place, units: ScriptDocument['units']): Place {
-  if (place.kind === 'square' || place.follows === undefined) return place;
+export function placeAtStart<Kind extends Place>(place: Kind, units: ScriptDocument['units']): Kind {
+  if (!isPointOrArea(place) || place.follows === undefined) return place;
   const leader = units.find((unit) => 'group' in unit && unit.group === place.follows);
   return leader === undefined ? place : { ...place, hx: leader.hx, hy: leader.hy };
+}
+
+/** The node a place is found at: its own, or the first a route leads through. */
+export function firstNode(place: Pick<Route, 'kind' | 'nodes'> | Pick<NodePlace, 'kind' | 'hx' | 'hy'>): {
+  readonly hx: number;
+  readonly hy: number;
+} {
+  const node = place.kind === 'route' ? place.nodes[0] : place;
+  // The format holds a route to two nodes at least.
+  if (node === undefined) throw new RangeError('rules: a route holds no node');
+  return { hx: node.hx, hy: node.hy };
 }

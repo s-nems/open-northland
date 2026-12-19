@@ -88,6 +88,7 @@ const SHARED: Readonly<Record<string, z.ZodType>> = {
   PointId: ids.PointId,
   AreaId: ids.AreaId,
   SquareId: ids.SquareId,
+  RouteId: ids.RouteId,
   PeopleGroupId: ids.PeopleGroupId,
   VehicleGroupId: ids.VehicleGroupId,
   BuildingGroupId: ids.BuildingGroupId,

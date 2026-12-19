@@ -126,6 +126,7 @@ export {
   PeopleGroupId,
   PointId,
   QuestionId,
+  RouteId,
   RuleId,
   SharedCounterId,
   SignalId,
@@ -215,8 +216,6 @@ export {
   conditionSlot,
   FORCE_RATIO_MAX_PCT,
   PATROL_DEFAULT_PAUSE_SECONDS,
-  PATROL_POINTS_MAX,
-  PATROL_POINTS_MIN,
   TOWER_ARCHERS_MAX,
 } from './script/computer.js';
 export {
@@ -239,6 +238,7 @@ export {
   MAX_SCRIPT_RULES,
   type Monster,
   NO_OBJECTIVE,
+  type NodePlace,
   numberedGroup,
   type ObjectiveCountdown,
   PAPER_KIND_CODES,
@@ -250,6 +250,9 @@ export {
   type Question,
   type QuestionAnswer,
   RELATION_FLAG_ROW_KINDS,
+  ROUTE_NODES_MAX,
+  ROUTE_NODES_MIN,
+  type Route,
   RULE_REQUIREMENTS,
   type Rule,
   ScriptDocument,
@@ -286,6 +289,7 @@ export {
   HITPOINT_QUANTITIES,
   holdsPress,
   holdsTime,
+  ignoredFields,
   innerField,
   LANDSCAPE_SIZE_MAX,
   LINE_CHOICES,
@@ -337,7 +341,14 @@ export {
   type NumberSourceKind,
   numberSourceOf,
 } from './script/numbers.js';
-export { followingPlaces, movedPlaces, plannedPlaces } from './script/places.js';
+export {
+  followingPlaces,
+  isPointOrArea,
+  movedPlaces,
+  type PointOrArea,
+  placeNodes,
+  plannedPlaces,
+} from './script/places.js';
 export { ownerSeats, RuleSeat, THIS_SEAT } from './script/seats.js';
 export {
   type DecodedTerrain,

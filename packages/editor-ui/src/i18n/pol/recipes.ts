@@ -267,8 +267,10 @@ export const recipes = {
     spawn: 'Gdzie się pojawia',
     marches: 'Co robi',
     march: 'idzie do punktu',
+    marchRoute: 'idzie trasą',
     stay: 'zostaje tam, gdzie się pojawia',
     target: 'Dokąd idzie',
+    route: 'Którą trasą idzie',
     count: 'Fale',
     endless: 'bez końca',
     numbered: 'określona liczba',
@@ -280,6 +282,7 @@ export const recipes = {
     next: 'Kolejne co',
     spawnProposed: 'Wejście fal',
     targetProposed: 'Cel fal',
+    routeProposed: 'Trasa fal',
     group: 'Fala',
     wave: 'Fala',
     firstWave: 'Pierwsza fala',
@@ -293,7 +296,13 @@ export const recipes = {
     armingNote:
       'Każdy człowiek tego oddziału dostaje te przedmioty, gdy tylko się pojawi, a uzbrojony oddział idzie wtedy we własnej grupie. Broń zmienia klasę żołnierza, jak w grze.',
     armedGroup: 'Fala: {job}',
-    parts: { attacker: 'kto atakuje', troops: 'wojsko', spawn: 'gdzie się pojawia', target: 'dokąd idzie' },
+    parts: {
+      attacker: 'kto atakuje',
+      troops: 'wojsko',
+      spawn: 'gdzie się pojawia',
+      target: 'dokąd idzie',
+      route: 'którą trasą idzie',
+    },
   },
   reward: {
     title: 'Nagroda',

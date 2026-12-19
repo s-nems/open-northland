@@ -5,6 +5,8 @@ import {
   MISSION_TELEPORT_VEHICLES,
   OWN_GOAL_NAMES,
   OWN_RESULT_NAMES,
+  ROUTE_ENDS,
+  type RouteEnd,
 } from '@open-northland/data';
 import {
   type ActionLine,
@@ -14,6 +16,7 @@ import {
   type ConditionLine,
   GOAL_KINDS,
   type Group,
+  ignoredFields,
   LINE_CHOICES,
   type MarkerStyle,
   type PERSON_TRAITS,
@@ -22,6 +25,7 @@ import {
   storedIn,
   untaggedKind,
 } from '@open-northland/map-format';
+import { isRouteId } from './script/routes.js';
 import type { SentenceNames } from './sentences/values.js';
 
 // Editor design values: the categories, the common lists (basis: corpus use), the
@@ -237,6 +241,81 @@ const SEAT_FLAG_READINGS = {
   seat: { on: 'on', off: 'off' },
   every: { on: 'everyOn', off: 'everyOff' },
 } as const;
+
+/** A march along a route stays at its end at rest. */
+const STAYS_AT_END = 'stay';
+/** How a group sent along a route reads, by its kind, the end it starts from and what it does at the
+ *  other. */
+const ROUTE_READINGS = {
+  people: {
+    fromStart: { stay: 'peopleStay', loop: 'peopleLoop', backAndForth: 'peopleBackAndForth' },
+    fromEnd: {
+      stay: 'peopleStayFromEnd',
+      loop: 'peopleLoopFromEnd',
+      backAndForth: 'peopleBackAndForthFromEnd',
+    },
+  },
+  vehicles: {
+    fromStart: { stay: 'vehiclesStay', loop: 'vehiclesLoop', backAndForth: 'vehiclesBackAndForth' },
+    fromEnd: {
+      stay: 'vehiclesStayFromEnd',
+      loop: 'vehiclesLoopFromEnd',
+      backAndForth: 'vehiclesBackAndForthFromEnd',
+    },
+  },
+} as const satisfies Readonly<
+  Record<(typeof MOVING_GROUPS)[number], Readonly<Record<string, Readonly<Record<RouteEnd, string>>>>>
+>;
+/** How a group sent reads while nothing says where to: neither to a point nor along a route. */
+const UNSENT_READINGS = { people: 'peopleNowhere', vehicles: 'vehiclesNowhere' } as const satisfies Readonly<
+  Record<(typeof MOVING_GROUPS)[number], string>
+>;
+/** The readings of a group of kind `group` sent along a route: from its start, then from its end. */
+const alongRoute = (group: (typeof MOVING_GROUPS)[number]) =>
+  [ROUTE_READINGS[group].fromStart, ROUTE_READINGS[group].fromEnd].flatMap((byEnd) =>
+    ROUTE_ENDS.map((end) => byEnd[end]),
+  );
+/** The readings of a group sent whose fighters attack what they meet on the way unless it goes
+ *  peacefully: people wherever they go, vehicles only along a route, where siege engines attack. */
+const ATTACKING_READINGS = [
+  ...(['people', UNSENT_READINGS.people] as const),
+  ...MOVING_GROUPS.flatMap(alongRoute),
+];
+type AttackingReading = (typeof ATTACKING_READINGS)[number];
+const isAttacking = (reading: string): reading is AttackingReading =>
+  (ATTACKING_READINGS as readonly string[]).includes(reading);
+/** What the twin of an attacking reading for a group sent peacefully adds to its name. */
+const PEACEFUL_READING = 'Peaceful';
+const peacefully = <const Reading extends AttackingReading>(
+  reading: Reading,
+): `${Reading}${typeof PEACEFUL_READING}` => `${reading}${PEACEFUL_READING}`;
+/** Every reading of a group sent: to a point by its kind, with no destination yet, along a route, then
+ *  the peaceful twin of each attacking one. */
+const SEND_READINGS = [
+  ...MOVING_GROUPS,
+  ...MOVING_GROUPS.map((group) => UNSENT_READINGS[group]),
+  ...MOVING_GROUPS.flatMap(alongRoute),
+  ...ATTACKING_READINGS.map(peacefully),
+];
+/** The field of a line sending a group that keeps everyone in it from attacking on the way. */
+const PEACEFUL_FIELD = 'peaceful' satisfies FieldOf<ResultOf<'sendGroup'>>;
+
+/** How a group `line` sends reads, whether it goes peacefully aside. */
+function sentReading(line: ResultOf<'sendGroup'>, names: SentenceNames) {
+  const group = groupKindIn(MOVING_GROUPS, line.group, names);
+  if (line.destination === null) return UNSENT_READINGS[group];
+  if (!isRouteId(line.destination)) return group;
+  const start = line.fromEnd === true ? 'fromEnd' : 'fromStart';
+  return ROUTE_READINGS[group][start][line.atEnd ?? STAYS_AT_END];
+}
+
+/** The fields of `line` that change nothing: those its opcode does not read, and `peaceful` of a group
+ *  sent that attacks nothing on the way anyway, as vehicles sent to a point. */
+export function unreadFields(line: ConditionLine | ActionLine, names: SentenceNames): readonly string[] {
+  const unread = ignoredFields(line);
+  if (line.kind !== 'sendGroup' || isAttacking(sentReading(line, names))) return unread;
+  return [...unread, PEACEFUL_FIELD];
+}
 
 /** How a music line reads by its seat and how the music plays. */
 const MUSIC_PLAY_READINGS = {
@@ -645,8 +724,23 @@ export const RESULT_ROWS = {
 
   sendGroup: {
     category: 'places',
-    readings: byGroup('group', MOVING_GROUPS),
-    aliases: ['send', 'walk', 'march', 'attack', 'vehicle', 'ship'],
+    readings: reads(SEND_READINGS, (line: ResultOf<'sendGroup'>, names) => {
+      const reading = sentReading(line, names);
+      return line.peaceful === true && isAttacking(reading) ? peacefully(reading) : reading;
+    }),
+    aliases: [
+      'send',
+      'walk',
+      'march',
+      'attack',
+      'vehicle',
+      'ship',
+      'route',
+      'path',
+      'waypoint',
+      'patrol',
+      'loop',
+    ],
   },
   teleportPeople: {
     category: 'places',

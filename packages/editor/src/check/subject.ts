@@ -5,6 +5,7 @@ import type {
   GroupId,
   PageId,
   PointId,
+  RouteId,
   RuleId,
   SignalId,
   SquareId,
@@ -20,6 +21,7 @@ type SubjectId =
   | PointId
   | AreaId
   | SquareId
+  | RouteId
   | GroupId
   | UnitId
   | TributeId

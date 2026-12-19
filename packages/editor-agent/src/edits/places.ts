@@ -3,18 +3,29 @@ import { scopeOf } from '@open-northland/editor/model';
 import {
   addPlace,
   PLACE_SIZE,
-  type PlaceKind,
   placeSize,
   setPlaceFollows,
   setPlaceSpot,
+  setRouteNodes,
   setSeatNode,
 } from '@open-northland/editor/rules';
-import type { AreaId, GroupId, Place, PointId, SquareId } from '@open-northland/map-format';
+import {
+  type AreaId,
+  type GroupId,
+  isPointOrArea,
+  type NodePlace,
+  type PointId,
+  ROUTE_NODES_MAX,
+  ROUTE_NODES_MIN,
+  type Route,
+  type RouteId,
+  type SquareId,
+} from '@open-northland/map-format';
 import { z } from 'zod';
 import { type Node, NodeArg, nodeOf } from '../reads/args.js';
-import { perSeatText } from '../reads/thing-rows.js';
+import { perSeatText, routeNodesText } from '../reads/thing-rows.js';
 import { qualifiedId } from '../session/index.js';
-import { placeNote } from '../spots/index.js';
+import { placeNote, routeNodeNote } from '../spots/index.js';
 import { type Batch, GROUP_KINDS } from './batch.js';
 import { unknownKeys } from './envelope.js';
 import type { Draft, EntityHandler, OpHandler, Validation } from './handler.js';
@@ -38,7 +49,11 @@ import {
   writePerSeat,
 } from './things.js';
 
+/** A place that stands on one node: a point, an area or a square. */
+type NodeKind = NodePlace['kind'];
+
 const NODE = 'node';
+const NODES = 'nodes';
 const RANGE = 'range';
 const FOLLOWS = 'follows';
 const FOLLOWS_TEXT = 'a group id or the $name of a group this batch creates, or null for a place that stays';
@@ -47,23 +62,26 @@ const SEAT_NODES_TEXT =
   'the nodes the place of some seats stands on, each seat once: [{"seat": 1, "node": "hx,hy"}]; [] or null for none, every seat\'s place on node';
 const SEAT_NODES_ALONE = `${SEAT_NODES} stand only beside ${PER_SEAT} true: write "${PER_SEAT}": true with them.`;
 const SeatNodeArg = z.strictObject({ seat: Seat, node: z.unknown() });
-const PREFIXES: Readonly<Record<PlaceKind, string>> = { point: 'p', area: 'a', square: 'sq' };
-const RANGE_TEXTS: Readonly<Record<PlaceKind, string>> = {
+const PREFIXES: Readonly<Record<NodeKind, string>> = { point: 'p', area: 'a', square: 'sq' };
+const ROUTE_PREFIX = 'rt';
+const RANGE_TEXTS: Readonly<Record<NodeKind, string>> = {
   point: '',
   area: 'hexes from the node the area reaches, 0 or more',
   square: 'hexes from the node to each side of the square, 0 or more',
 };
 const NODE_TEXT = 'a node "hx,hy" of the map, as find_spots and the reads print it';
+const NODES_TEXT = `a list of ${ROUTE_NODES_MIN} to ${ROUTE_NODES_MAX} nodes "hx,hy" of the map in walking order, as find_spots and the reads print them`;
 const Size = z.number().int().min(PLACE_SIZE.min).max(PLACE_SIZE.max);
 
-const KEYS: Readonly<Record<PlaceKind, readonly string[]>> = {
+const KEYS: Readonly<Record<NodeKind | 'route', readonly string[]>> = {
   point: [NODE, FOLLOWS, PER_SEAT, SEAT_NODES, LABEL],
   area: [NODE, RANGE, FOLLOWS, PER_SEAT, SEAT_NODES, LABEL],
   square: [NODE, RANGE, LABEL],
+  route: [NODES, LABEL],
 };
-const keysOf = (kind: PlaceKind): readonly string[] => KEYS[kind];
+const keysOf = (kind: NodeKind | 'route'): readonly string[] => KEYS[kind];
 const keyHint =
-  (kind: PlaceKind) =>
+  (kind: NodeKind | 'route') =>
   (key: string): string =>
     key === 'kind'
       ? `The op's type is the place's kind; a place keeps its kind. `
@@ -73,7 +91,11 @@ const keyHint =
           ? `A ${kind} follows no group. `
           : key === PER_SEAT || key === SEAT_NODES
             ? `A ${kind} is one place for every seat. `
-            : '';
+            : key === NODE && kind === 'route'
+              ? `A route leads through ${NODES}, a list in walking order. `
+              : key === NODES
+                ? `A ${kind} stands on one ${NODE}. `
+                : '';
 
 const refused = (...problems: readonly Problem[]): Validation => ({ ok: false, problems });
 
@@ -82,7 +104,7 @@ const refused = (...problems: readonly Problem[]): Validation => ({ ok: false, p
 function noteGround(
   batch: Batch,
   draft: Draft,
-  kind: PlaceKind,
+  kind: NodeKind,
   id: string,
   node: Node,
   range: number,
@@ -166,7 +188,7 @@ function writeSeats(draft: Draft, id: string, write: PlaceWrite): readonly SeatN
   const { seatNodes } = write;
   if (seatNodes === undefined) return [];
   const place = draft.script.places.find((each) => each.id === id);
-  if (place === undefined || place.kind === 'square') return [];
+  if (place === undefined || !isPointOrArea(place)) return [];
   const held = place.seatNodes ?? [];
   const set = (seat: Seat, node: Node | null) => {
     draft.script = setSeatNode(draft.script, place.id, seat, node).script;
@@ -199,7 +221,7 @@ function follow(draft: Draft, id: string, follows: GroupId | null | undefined): 
 /** The place `value` writes, every key checked; `perSeatHeld` says whether the place a patch writes over
  *  is one for every seat. */
 function placeWrite(
-  kind: PlaceKind,
+  kind: NodeKind,
   value: Readonly<Record<string, unknown>>,
   path: JsonPath,
   batch: Batch,
@@ -266,7 +288,7 @@ function placeWrite(
   };
 }
 
-function placeCreate(kind: PlaceKind): OpHandler<'create'> {
+function placeCreate(kind: NodeKind): OpHandler<'create'> {
   return {
     validate(op, id, batch) {
       const path = valuePath(op.index);
@@ -297,7 +319,7 @@ function placeCreate(kind: PlaceKind): OpHandler<'create'> {
   };
 }
 
-function placePatch(kind: PlaceKind): OpHandler<'patch'> {
+function placePatch(kind: NodeKind): OpHandler<'patch'> {
   return {
     validate(op, id, batch) {
       const path = valuePath(op.index);
@@ -319,7 +341,7 @@ function placePatch(kind: PlaceKind): OpHandler<'patch'> {
         apply(draft) {
           const before = draft.script;
           const place = rowOf(before, kind, id);
-          if (place === undefined || !('hx' in place)) throw new Error(`apply_edits: no ${kind} ${id}`);
+          if (place === undefined || !isNodePlace(place)) throw new Error(`apply_edits: no ${kind} ${id}`);
           const moved =
             node === undefined && range === undefined
               ? before
@@ -347,16 +369,17 @@ function placePatch(kind: PlaceKind): OpHandler<'patch'> {
   };
 }
 
-const isPlace = (row: ThingRow): row is Place => 'hx' in row && 'kind' in row;
+const isNodePlace = (row: ThingRow): row is NodePlace => 'hx' in row && 'kind' in row;
+const isRoute = (row: ThingRow): row is Route => 'kind' in row && row.kind === 'route';
 
-function placeHandler(kind: PlaceKind): EntityHandler {
+function placeHandler(kind: NodeKind): EntityHandler {
   return thingHandler({
     type: kind,
     target: 'place',
     ids: { prefix: PREFIXES[kind] },
     named: () => ({ target: 'place', kind }),
     view(row) {
-      if (!isPlace(row)) return {};
+      if (!isNodePlace(row)) return {};
       return {
         [NODE]: `${row.hx},${row.hy}`,
         ...(row.kind === 'point' ? {} : { [RANGE]: row.range }),
@@ -369,7 +392,7 @@ function placeHandler(kind: PlaceKind): EntityHandler {
       };
     },
     describe(row) {
-      if (!isPlace(row)) return kind;
+      if (!isNodePlace(row)) return kind;
       const range = row.kind === 'point' ? '' : ` range ${row.range}`;
       const follows = row.kind === 'square' || row.follows === undefined ? '' : ` following ${row.follows}`;
       return `${kind}${labelText(row.label)} at ${row.hx},${row.hy}${range}${follows}${perSeatText(row)}`;
@@ -384,3 +407,160 @@ function placeHandler(kind: PlaceKind): EntityHandler {
 export const POINT_HANDLER = placeHandler('point');
 export const AREA_HANDLER = placeHandler('area');
 export const SQUARE_HANDLER = placeHandler('square');
+
+/** The nodes `written` lists for a route, each on the map and as many as a route takes; or why not. */
+function routeNodesIn(
+  written: unknown,
+  path: JsonPath,
+  batch: Batch,
+):
+  | { readonly ok: true; readonly nodes: readonly Node[] }
+  | { readonly ok: false; readonly problems: Problem[] } {
+  if (!Array.isArray(written)) {
+    const message = `got ${sent(written)}. ${NODES} takes ${NODES_TEXT}.`;
+    return { ok: false, problems: [problem(path, 'invalidValue', message)] };
+  }
+  const problems: Problem[] = [];
+  if (written.length < ROUTE_NODES_MIN || written.length > ROUTE_NODES_MAX)
+    problems.push(
+      problem(path, 'invalidValue', `got ${written.length} nodes. ${NODES} takes ${NODES_TEXT}.`),
+    );
+  const nodes: Node[] = [];
+  for (const [at, entry] of written.entries()) {
+    const node = nodeIn(entry, [...path, at], batch);
+    if ('code' in node) problems.push(node);
+    else nodes.push(node);
+  }
+  return problems.length > 0 ? { ok: false, problems } : { ok: true, nodes };
+}
+
+/** What a route's value writes: the whole list of its nodes, and its label. */
+interface RouteWrite {
+  readonly nodes?: readonly Node[];
+  readonly label: LabelWrite;
+}
+
+/** The route `value` writes, every key checked. */
+function routeWrite(
+  value: Readonly<Record<string, unknown>>,
+  path: JsonPath,
+  batch: Batch,
+  creating: boolean,
+): { readonly ok: true; readonly write: RouteWrite } | { readonly ok: false; readonly problems: Problem[] } {
+  const problems = unknownKeys(value, keysOf('route'), path, keyHint('route'));
+  let nodes: readonly Node[] | undefined;
+  if (value[NODES] !== undefined) {
+    const found = routeNodesIn(value[NODES], [...path, NODES], batch);
+    if (found.ok) nodes = found.nodes;
+    else problems.push(...found.problems);
+  } else if (creating)
+    problems.push(problem([...path, NODES], 'missingField', `${NODES} is needed: ${NODES_TEXT}.`));
+  const label = labelOf(value, path, !creating);
+  if (!label.ok) problems.push(...label.problems);
+  if (problems.length > 0 || !label.ok) return { ok: false, problems };
+  return { ok: true, write: { ...(nodes === undefined ? {} : { nodes }), label: label.write } };
+}
+
+/** Notes each of `nodes`, written as route `id`'s, that stands where nobody may, when the host gives the
+ *  ground; `held` the nodes the route stood on before, which earn no note again. */
+function noteRoute(
+  batch: Batch,
+  draft: Draft,
+  id: string,
+  nodes: readonly Node[],
+  held: readonly Node[] = [],
+): void {
+  if (batch.placing === null) return;
+  const name = qualifiedId(batch.map, batch.scope, id);
+  const fit = batch.placing.fit();
+  for (const [index, node] of nodes.entries()) {
+    if (held.some((each) => each.hx === node.hx && each.hy === node.hy)) continue;
+    const note = routeNodeNote(fit, name, index, node);
+    if (note !== null) draft.notes.push(note);
+  }
+}
+
+const sameNodes = (a: readonly Node[], b: readonly Node[]): boolean =>
+  a.length === b.length && a.every((node, at) => node.hx === b[at]?.hx && node.hy === b[at]?.hy);
+
+const routeCreate: OpHandler<'create'> = {
+  validate(op, id, batch) {
+    const path = valuePath(op.index);
+    const checked = routeWrite(op.value ?? {}, path, batch, true);
+    if (!checked.ok) return checked;
+    const room = roomProblem(batch, 'route', op.index);
+    if (room !== null) return refused(room);
+    const { nodes, label } = checked.write;
+    if (nodes === undefined) throw new Error('apply_edits: a checked new route has nodes');
+    claimLabel(batch, { type: 'route', kin: kinOf('route') }, id, label, op.index);
+    return {
+      ok: true,
+      apply(draft) {
+        const route = { kind: 'route', nodes: nodes.map(({ hx, hy }) => ({ hx, hy })) } as const;
+        const edit = addPlace(draft.script, route, undefined);
+        if (edit.id !== id) throw new Error(`apply_edits: route ${id} came out as ${edit.id}`);
+        draft.script = edit.script;
+        recordThing(draft, edit.parts, { type: 'route', id, change: 'created' });
+        noteRoute(batch, draft, id, nodes);
+      },
+    };
+  },
+};
+
+const routePatch: OpHandler<'patch'> = {
+  validate(op, id, batch) {
+    const path = valuePath(op.index);
+    const checked = routeWrite(op.value, path, batch, false);
+    if (!checked.ok) return checked;
+    if (Object.keys(op.value).length === 0)
+      return refused(
+        problem(path, 'missingField', `A patch of a route writes ${keysOf('route').join(', ')}.`),
+      );
+    const { nodes, label } = checked.write;
+    claimLabel(batch, { type: 'route', kin: kinOf('route') }, id, label, op.index);
+    // A place of type route carries a route id.
+    const routeId = id as RouteId;
+    return {
+      ok: true,
+      apply(draft) {
+        const before = draft.script;
+        const route = rowOf(before, 'route', id);
+        if (route === undefined || !isRoute(route)) throw new Error(`apply_edits: no route ${id}`);
+        if (nodes !== undefined && !sameNodes(nodes, route.nodes)) {
+          const edit = setRouteNodes(before, routeId, nodes);
+          if (edit.refused !== null)
+            throw new Error(`apply_edits: route ${id} refused its nodes: ${edit.refused}`);
+          draft.script = edit.script;
+          noteRoute(batch, draft, id, nodes, route.nodes);
+        }
+        const same = draft.script === before;
+        recordThing(draft, same ? [] : ['rules'], {
+          type: 'route',
+          id,
+          change: same ? 'unchanged' : 'patched',
+        });
+      },
+    };
+  },
+};
+
+/** Routes: made through nodes of the map in walking order, redrawn whole and renamed by patch. */
+export const ROUTE_HANDLER = thingHandler({
+  type: 'route',
+  target: 'place',
+  ids: { prefix: ROUTE_PREFIX },
+  named: () => ({ target: 'place', kind: 'route' }),
+  view(row) {
+    if (!isRoute(row)) return {};
+    return {
+      [NODES]: row.nodes.map(({ hx, hy }) => `${hx},${hy}`),
+      ...(row.label === undefined ? {} : { [LABEL]: row.label }),
+    };
+  },
+  describe(row) {
+    if (!isRoute(row)) return 'route';
+    return `route${labelText(row.label)} through ${routeNodesText(row.nodes)}`;
+  },
+  create: routeCreate,
+  patch: routePatch,
+});

@@ -12,7 +12,13 @@ import {
 } from '@open-northland/editor/rules';
 import { groupViewsGone, type TextEdit } from '@open-northland/editor/texts';
 import { bcp47Tag, countText, formatMessage } from '@open-northland/i18n';
-import { type Group, idNumber, type ScriptDocument, type Unit } from '@open-northland/map-format';
+import {
+  type Group,
+  idNumber,
+  isPointOrArea,
+  type ScriptDocument,
+  type Unit,
+} from '@open-northland/map-format';
 import { element, setHidden } from '@open-northland/ui/parts/dom';
 import type { EditorMessages } from '../../../i18n/index.js';
 import { type GuardedMap, membersByGroup, type RuleMarks } from '../../../marks/rule-marks.js';
@@ -90,7 +96,7 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
   const members = membersByGroup();
   const membersOf = (group: Group): readonly Unit[] => members(script().units).get(group.id) ?? NO_MEMBERS;
   const followersOf = (group: Group): string | null => {
-    const places = script().places.filter((place) => place.kind !== 'square' && place.follows === group.id);
+    const places = script().places.filter((place) => isPointOrArea(place) && place.follows === group.id);
     if (places.length === 0) return null;
     return places
       .map((place) => shownLabel(place.label) ?? words.rules.places.unnamed[place.kind])

@@ -78,6 +78,10 @@ const PLAY_CHANGES: Readonly<
       change: 'People a line or a computer task puts in a group wear its look',
       lowered: 'aae1b8eea52e8f32e9c6fad67640f310c0a9efedef3ba0eecb3cdbd1a94cc70e',
     },
+    {
+      change: 'A sendGroup line to a point lowers with its peaceful, false where the line names none',
+      lowered: '9be7af2ffb98e8bbeff706a228f637168db27803d7e0471ebe6fca8edbe0f8fe',
+    },
   ],
 };
 
@@ -113,6 +117,8 @@ const OUT_OF_REACH: Readonly<Record<string, string>> = {
   'script.folders.rules.actions[kind=showInfoGoodsAmountInArea].countedSeat = own':
     'a field at its default is left out, as a line written before the field',
   'script.folders.rules.actions[kind=addToCounter].operation = add':
+    'a field at its default is left out, as a line written before the field',
+  'script.folders.rules.actions[kind=sendGroup].atEnd = stay':
     'a field at its default is left out, as a line written before the field',
 };
 

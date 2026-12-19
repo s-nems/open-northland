@@ -6,6 +6,7 @@ import {
   Rider,
   restampMissionId,
   stampOwner,
+  supersedeVehicleOrders,
   Vehicle,
 } from '../../../components/index.js';
 import { contentIndex } from '../../../core/content-index.js';
@@ -247,7 +248,9 @@ function teleportVehicle(world: World, ctx: SystemContext, e: Entity, destinatio
   pos.y = at.y;
   endDrive(world, e);
   dropHeldGoal(world, e);
-  endMarch(world, e); // a march would drive the vehicle straight back from where the script set it
+  // A march or a standing order would drive the vehicle straight back from where the script set it.
+  endMarch(world, e);
+  supersedeVehicleOrders(world, e);
   const live = world.mut(e, Vehicle);
   live.moored = false;
   live.mooring = null;

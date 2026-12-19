@@ -53,7 +53,7 @@ export class ScriptRegistry {
   private readonly signals = new Map<number, Signal>();
   private readonly tributes = new Map<number, Tribute>();
   /** How many places of each kind there are, the number the next one's id continues from. */
-  private readonly placed = { point: 0, area: 0, square: 0 };
+  private readonly placed: Record<Place['kind'], number> = { point: 0, area: 0, square: 0, route: 0 };
 
   point(hx: number, hy: number): PointId {
     this.node(hx, hy);

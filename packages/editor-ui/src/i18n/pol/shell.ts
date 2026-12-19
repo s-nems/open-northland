@@ -161,6 +161,10 @@ export const shell = {
     title: 'Plany komputera na mapie',
     none: 'Żaden gracz nie ma planu komputera.',
   },
+  moves: {
+    name: 'Ruchy ze skryptu',
+    tip: 'Rysuje na mapie, dokąd reguły wysyłają grupy: ciągła strzałka to marsz, przerywana to przeskok. Ruchy otwartej reguły widać zawsze, podświetlone. Kliknij strzałkę, żeby otworzyć jej regułę. Początek marszu jest odczytany ze skryptu i w grze może być inny',
+  },
   layersMore: '+{count}',
   layerTip: '{name}\n{tip}',
   layerKeyTip: '{name} ({key})\n{tip}',

@@ -41,7 +41,7 @@ function everything(model: MapModel) {
         conditions: [{ kind: 'groupInArea', group: group, area: 'a1' }],
         actions: [
           { kind: 'showPage', page, current: false },
-          { kind: 'sendGroup', group: group, point },
+          { kind: 'sendGroup', group: group, destination: point },
           { kind: 'withdrawTribute', tribute },
         ],
         goal: text,
@@ -198,7 +198,7 @@ describe('a recipe', () => {
             label: 'Dziura',
             active: true,
             conditions: [],
-            actions: [{ kind: 'sendGroup', group: 'gp200', point: null }],
+            actions: [{ kind: 'sendGroup', group: 'gp200', destination: null }],
           },
         ];
       }),

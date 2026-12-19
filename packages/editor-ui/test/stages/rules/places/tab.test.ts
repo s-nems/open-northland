@@ -56,7 +56,9 @@ const row = (name: string) => {
   return found as HTMLButtonElement;
 };
 const form = () => {
-  const found = document.querySelector<HTMLElement>('.editor-thing-detail:not([hidden]) > .editor-place');
+  const found = document.querySelector<HTMLElement>(
+    '.editor-thing-detail:not([hidden]) > .editor-place:not(.editor-route)',
+  );
   if (found === null) throw new Error('no place form shown');
   return found;
 };
@@ -140,6 +142,169 @@ describe('the Miejsca tab', () => {
     history.redo();
     stage.travelled();
     expect([document.activeElement, nameField().value]).toEqual([nameField(), 'Obszar 3']);
+  });
+
+  it('draws a route click by click, a drag moving a point, and names it as one undo step', async () => {
+    const { model, history, map } = await openTab();
+    addThing('Trasa');
+    expect(map.armed()?.purpose).toBe('Rysujesz trasę: klikaj kolejne punkty, dwuklik stawia ostatni');
+    expect(map.armed()?.end).toBe('Zakończ trasę');
+    map.stroke({ col: 0, row: 0 });
+    // One point is no route yet: Enter says so and the drawing goes on.
+    map.armed()?.enter?.({ col: 0, row: 0 });
+    expect(dialogInput()).toBeNull();
+    map.stroke({ col: 3, row: 0 });
+    map.stroke({ col: 5, row: 3 });
+    // A press on the second point dragged down moves it.
+    map.stroke({ col: 3, row: 0 }, { col: 3, row: 2 });
+    expect(map.previewed()).toMatchObject({
+      kind: 'route',
+      nodes: [
+        { hx: 0, hy: 0 },
+        { hx: 3, hy: 2 },
+        { hx: 5, hy: 3 },
+      ],
+    });
+    map.armed()?.enter?.({ col: 0, row: 0 });
+    expect(dialogInput()?.value).toBe('Trasa 1');
+    click(dialogButton('Dodaj trasę'));
+    expect(model.main.script.places.at(-1)).toEqual({
+      id: 'rt1',
+      kind: 'route',
+      nodes: [
+        { hx: 0, hy: 0 },
+        { hx: 3, hy: 2 },
+        { hx: 5, hy: 3 },
+      ],
+      label: 'Trasa 1',
+    });
+    expect(history.nextUndo?.name.key).toBe('rules.steps.newRoute');
+    expect(map.armed()).toBeNull();
+    expect(row('Trasa 1').getAttribute('aria-current')).toBe('true');
+  });
+
+  it('ends a drawing on a click on its last point or on its button, and keeps one the author leaves', async () => {
+    const { model, history, map, toasts } = await openTab();
+    const routes = () => model.main.script.places.filter((place) => place.kind === 'route');
+    addThing('Trasa');
+    map.stroke({ col: 0, row: 0 });
+    // The button of a drawing too short to be a route leaves it, with nothing made.
+    map.armed()?.done?.();
+    expect([map.armed(), routes()]).toEqual([null, []]);
+
+    addThing('Trasa');
+    map.stroke({ col: 0, row: 0 });
+    map.stroke({ col: 4, row: 0 });
+    // The second click of a double click lands on the point the first put down.
+    map.stroke({ col: 4, row: 0 });
+    expect(dialogInput()?.value).toBe('Trasa 1');
+    click(dialogButton('Dodaj trasę'));
+    expect(routes().map((route) => route.label)).toEqual(['Trasa 1']);
+
+    addThing('Trasa');
+    map.stroke({ col: 0, row: 2 });
+    map.stroke({ col: 4, row: 2 });
+    map.armed()?.done?.();
+    expect(dialogInput()?.value).toBe('Trasa 2');
+    // Esc on the map with the dialog open: the drawing is kept under the name proposed.
+    map.cancel();
+    expect(dialogInput()).toBeNull();
+    expect(routes().at(-1)).toMatchObject({
+      label: 'Trasa 2',
+      nodes: [
+        { hx: 0, hy: 2 },
+        { hx: 4, hy: 2 },
+      ],
+    });
+    expect(toasts.at(-1)).toBe('Trasa „Trasa 2” została zapisana.');
+    history.undo();
+    expect(routes().map((route) => route.label)).toEqual(['Trasa 1']);
+  });
+
+  it('keeps a drawing left for another one under a name of its own, and the second one under the next', async () => {
+    const { model, map, toasts } = await openTab();
+    const routes = () => model.main.script.places.filter((place) => place.kind === 'route');
+    addThing('Trasa');
+    map.stroke({ col: 0, row: 0 });
+    map.stroke({ col: 4, row: 0 });
+    // Both drawings were offered the same name, the first not kept yet when the second began.
+    addThing('Trasa');
+    map.stroke({ col: 0, row: 2 });
+    map.stroke({ col: 4, row: 2 });
+    map.cancel();
+    expect(routes().map((route) => route.label)).toEqual(['Trasa 1', 'Trasa 2']);
+    expect(toasts.slice(-2)).toEqual([
+      'Trasa „Trasa 1” została zapisana.',
+      'Trasa „Trasa 2” została zapisana.',
+    ]);
+  });
+
+  it('keeps a drawing left for another row with that row chosen and the keyboard on it', async () => {
+    const { model, map } = await openTab();
+    addThing('Trasa');
+    map.stroke({ col: 0, row: 0 });
+    map.stroke({ col: 4, row: 0 });
+    row('Wioska').focus();
+    click(row('Wioska'));
+    map.cancel();
+    expect(model.main.script.places.at(-1)).toMatchObject({ kind: 'route', label: 'Trasa 1' });
+    expect([row('Wioska').getAttribute('aria-current'), nameField().value]).toEqual(['true', 'Wioska']);
+    expect(document.activeElement).toBe(row('Wioska'));
+  });
+
+  it('edits a route on the map, each gesture one step, and reverses it from its form', async () => {
+    const script = placed();
+    const routed = ScriptSchema.parse({
+      ...script,
+      places: [
+        ...script.places,
+        {
+          id: 'rt1',
+          kind: 'route',
+          nodes: [
+            { hx: 0, hy: 0 },
+            { hx: 5, hy: 0 },
+          ],
+          label: 'Szlak',
+        },
+      ],
+    });
+    const { model, history, map } = await openTab(routed);
+    const nodes = () => {
+      const route = model.main.script.places.find((place) => place.id === 'rt1');
+      return route?.kind === 'route' ? route.nodes.map(({ hx, hy }) => [hx, hy]) : null;
+    };
+    click(row('Szlak'));
+    click(buttonNamed('Edytuj na mapie'));
+    expect(map.armed()?.purpose).toBe('Edytuj na mapie trasę „Szlak”');
+    // A press on the leg puts a point in, dragged to where it is let go.
+    map.stroke({ col: 2, row: 0 }, { col: 2, row: 3 });
+    expect([nodes(), history.nextUndo?.name.key]).toEqual([
+      [
+        [0, 0],
+        [2, 3],
+        [5, 0],
+      ],
+      'rules.steps.routeNodeAdded',
+    ]);
+    // Open ground adds a point at the end, and Alt with a click takes one away.
+    map.stroke({ col: 5, row: 3 });
+    map.stroke({ col: 2, row: 3 }, { col: 2, row: 3 }, true);
+    expect(nodes()).toEqual([
+      [0, 0],
+      [5, 0],
+      [5, 3],
+    ]);
+    expect(history.nextUndo?.name.key).toBe('rules.steps.routeNodeRemoved');
+    // The map stays armed through its own steps, until the author ends the edit.
+    expect(map.armed()?.stays).toBe(true);
+    map.cancel();
+    click(buttonNamed('Odwróć kierunek'));
+    expect(nodes()).toEqual([
+      [5, 3],
+      [5, 0],
+      [0, 0],
+    ]);
   });
 
   it('lets an area follow a group, its own node then neither shown nor typed, and refuses one a rule moves', async () => {
@@ -403,7 +568,7 @@ describe('the Miejsca tab', () => {
     expect([document.activeElement, map.viewsBack()]).toEqual([link, viewsBack + 1]);
     showTab('Reguły');
     const slot = [...document.querySelectorAll<HTMLElement>('[data-focus]')].find(
-      (each) => each.dataset.focus === 'actions:0:slot:point',
+      (each) => each.dataset.focus === 'actions:0:slot:destination',
     );
     click(slot as Element);
     click(buttonNamed('Pokaż w zakładce Miejsca'));

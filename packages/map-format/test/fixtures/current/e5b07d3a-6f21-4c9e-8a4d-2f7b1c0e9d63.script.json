@@ -575,7 +575,15 @@
             {
               "kind": "sendGroup",
               "group": null,
-              "point": null
+              "destination": null
+            },
+            {
+              "kind": "sendGroup",
+              "group": null,
+              "destination": "rt1",
+              "fromEnd": null,
+              "atEnd": null,
+              "peaceful": null
             },
             {
               "kind": "dockVehicles",
@@ -1342,10 +1350,7 @@
           "soldiers": {
             "min": 0
           },
-          "points": [
-            null,
-            null
-          ],
+          "route": null,
           "orders": "attack"
         },
         {
