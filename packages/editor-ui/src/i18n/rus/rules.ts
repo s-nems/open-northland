@@ -880,6 +880,10 @@ export const rules = {
         'человек либо машина игрока {seat} находится не дальше',
         'от кого-нибудь из группы {people}',
       ),
+      seatNearBuildings: hexes(
+        'человек либо машина игрока {seat} находится не дальше',
+        'от здания игрока {owner}',
+      ),
       seatAttacked: 'игрок {attacker} уже ранил кого-то из людей игрока {victim}',
       buttonPressed: 'игрок {seat} нажимает кнопку {button}',
       questionAnswered: 'игрок {seat} выбирает вариант {answer} решения {question}',
@@ -1764,6 +1768,7 @@ export const rules = {
         seatDefeated: 'побеждён уничтожен выбыл проиграл погиб конец',
         stanceIs: 'союз союзник враг вражда война мир дипломатия друг',
         seatBuildingRevealed: 'обнаружил нашёл увидел деревня поселение здание разведал',
+        seatNearBuildings: 'рядом близко дошёл деревня поселение вошёл здание расстояние',
         seatMet: 'контакт встретил увидел',
         inhabitantCount: 'население поселенцы жители',
         soldierCount: 'армия войско воины солдаты',

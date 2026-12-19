@@ -861,6 +861,10 @@ export const rules = {
       seatMet: 'gracz {seer} spotkał już gracza {seen}',
       peopleAboard: 'wszyscy z grupy {people} są na pokładzie wehikułu z grupy {vehicles}',
       seatNearPeople: hexes('człowiek albo wehikuł gracza {seat} jest najwyżej', 'od kogoś z grupy {people}'),
+      seatNearBuildings: hexes(
+        'człowiek albo wehikuł gracza {seat} jest najwyżej',
+        'od budynku gracza {owner}',
+      ),
       seatAttacked: 'gracz {attacker} zranił już kogoś z ludzi gracza {victim}',
       buttonPressed: 'gracz {seat} klika przycisk {button}',
       questionAnswered: 'gracz {seat} wybiera opcję {answer} wyboru {question}',
@@ -1715,6 +1719,7 @@ export const rules = {
           'pokonany zniszczony wyeliminowany przegrał przegrywa przegrana odpadł ginie zginął umiera umarł koniec',
         stanceIs: 'sojusz sojusznik wróg wrogi wojna pokój dyplomacja przyjaciel przyjazny',
         seatBuildingRevealed: 'odkrył znalazł zobaczył wypatrzył wioska osada budynek zwiad',
+        seatNearBuildings: 'blisko obok dotarł wioska osada wszedł budynek odległość',
         seatMet: 'kontakt napotkał zobaczył spotkał',
         inhabitantCount: 'ludność osadnicy mieszkańcy populacja',
         soldierCount: 'wojsko armia wojownik wojownicy żołnierze',

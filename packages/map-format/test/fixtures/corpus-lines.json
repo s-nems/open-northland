@@ -185,7 +185,8 @@
     {"id":"r246","label":"limitSight","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"limitSight","seat":0,"range":2},{"kind":"limitSight","seat":"every","range":"normal"}]},
     {"id":"r247","label":"peopleCarryEquipment","require":"any","conditions":[{"kind":"peopleCarryEquipment","group":"gp1","good":"mail"},{"kind":"peopleCarryEquipment","group":"untaggedPeople","good":"mead","members":"every"}],"actions":[]},
     {"id":"r248","label":"seatDefenceless","require":"all","conditions":[{"kind":"seatDefenceless","seat":0}],"actions":[]},
-    {"id":"r249","label":"seatBuildingRevealed","require":"all","conditions":[{"kind":"seatBuildingRevealed","seat":0,"owner":1}],"actions":[]}
+    {"id":"r249","label":"seatBuildingRevealed","require":"all","conditions":[{"kind":"seatBuildingRevealed","seat":0,"owner":1}],"actions":[]},
+    {"id":"r250","label":"seatNearBuildings","require":"all","conditions":[{"kind":"seatNearBuildings","seat":0,"owner":1,"range":6}],"actions":[]}
   ],
   "unfilled": {
     "conditions": [
@@ -230,6 +231,7 @@
       {"kind":"peopleCarryEquipment","group":null,"good":null,"members":null},
       {"kind":"seatDefenceless","seat":null},
       {"kind":"seatBuildingRevealed","seat":null,"owner":null},
+      {"kind":"seatNearBuildings","seat":null,"owner":null,"range":null},
       {"kind":"buttonPressed","button":null,"seat":null},
       {"kind":"questionAnswered","question":null,"answer":null,"seat":null},
       {"kind":"seatAttacked","victim":null,"attacker":null},

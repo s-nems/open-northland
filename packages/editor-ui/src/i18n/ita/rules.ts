@@ -845,6 +845,10 @@ export const rules = {
         'una persona oppure un veicolo del giocatore {seat} è a non più di',
         'da qualcuno del gruppo {people}',
       ),
+      seatNearBuildings: hexes(
+        'una persona oppure un veicolo del giocatore {seat} è a non più di',
+        'da un edificio del giocatore {owner}',
+      ),
       seatAttacked: 'il giocatore {attacker} ha già ferito qualcuno del giocatore {victim}',
       buttonPressed: 'il giocatore {seat} clicca il pulsante {button}',
       questionAnswered: "il giocatore {seat} sceglie l'opzione {answer} della scelta {question}",
@@ -1737,6 +1741,7 @@ export const rules = {
         seatDefeated: 'sconfitto eliminato distrutto perso muore fuori fine',
         stanceIs: 'alleanza alleato nemico ostile guerra pace diplomazia amico',
         seatBuildingRevealed: 'scoperto trovato visto villaggio insediamento edificio esplorato',
+        seatNearBuildings: 'vicino raggiunto villaggio insediamento entra edificio distanza',
         seatMet: 'contatto trovato incontrato',
         inhabitantCount: 'popolazione coloni abitanti',
         soldierCount: 'esercito guerrieri truppe soldati',

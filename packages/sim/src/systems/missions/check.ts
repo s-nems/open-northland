@@ -43,6 +43,7 @@ import {
   humansNearHumans,
   humansNearPoint,
   playerNearHumans,
+  playerNearPlayerHouses,
   playerNearPoint,
   soldiersNearPoint,
 } from './goals/proximity.js';
@@ -206,6 +207,8 @@ function goalHolds(
       return defenceDiedHolds(pass, op.player);
     case 'PlayerHouseSeen':
       return playerHouseSeenHolds(pass, op);
+    case 'FindHousesByPlayersMM':
+      return playerNearPlayerHouses(pass.world, op);
     case 'Population':
       return populationHolds(pass.world, op.player, op.amount);
     case 'NumberOfSoldiers':

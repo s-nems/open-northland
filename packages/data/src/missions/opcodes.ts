@@ -238,6 +238,12 @@ export interface OwnGoalArgs {
   readonly DefenceDied: { readonly player: number };
   /** Some building of `otherPlayer` stands on a point `player` has explored. */
   readonly PlayerHouseSeen: { readonly player: number; readonly otherPlayer: number };
+  /** A human or vehicle of `player` stands within `range` of a building of `otherPlayer`. */
+  readonly FindHousesByPlayersMM: {
+    readonly player: number;
+    readonly otherPlayer: number;
+    readonly range: number;
+  };
   /** Met only in the judging `player`'s press of button `button`, by its place in the script's
    *  buttons, calls for. */
   readonly ButtonPressed: { readonly button: number; readonly player: number };
@@ -504,6 +510,7 @@ export const OWN_GOAL_NAMES = [
   'HumansCarryEquipment',
   'DefenceDied',
   'PlayerHouseSeen',
+  'FindHousesByPlayersMM',
   'ButtonPressed',
   'QuestionAnswered',
 ] as const satisfies readonly (keyof OwnGoalArgs)[];

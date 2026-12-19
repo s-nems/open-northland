@@ -9933,6 +9933,23 @@
             },
             {
               "active": false,
+              "debugName": "seatNearBuildings",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "FindHousesByPlayersMM",
+                  "otherPlayer": 1,
+                  "player": 0,
+                  "range": 6
+                }
+              ],
+              "other": [],
+              "results": [],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
               "debugName": "playSound every sound",
               "descriptionStringId": -1,
               "goals": [
@@ -13310,6 +13327,13 @@
                   "opcode": "PlayerHouseSeen",
                   "otherPlayer": 1,
                   "player": 0
+                },
+                {
+                  "negated": true,
+                  "opcode": "FindHousesByPlayersMM",
+                  "otherPlayer": 1,
+                  "player": 0,
+                  "range": 6
                 }
               ],
               "other": [],
@@ -13374,7 +13398,7 @@
                   "slot": 1
                 },
                 {
-                  "missionIndex": 190,
+                  "missionIndex": 191,
                   "opcode": "IfMissionIsActive"
                 }
               ],
@@ -13443,11 +13467,11 @@
                   "place": 9
                 },
                 {
-                  "missionIndex": 190,
+                  "missionIndex": 191,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 190,
+                  "missionIndex": 191,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -13511,7 +13535,7 @@
                   "slot": 2
                 },
                 {
-                  "missionIndex": 191,
+                  "missionIndex": 192,
                   "opcode": "IfMissionIsActive"
                 }
               ],
@@ -13580,11 +13604,11 @@
                   "place": 11
                 },
                 {
-                  "missionIndex": 191,
+                  "missionIndex": 192,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 191,
+                  "missionIndex": 192,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -13648,7 +13672,7 @@
                   "slot": 3
                 },
                 {
-                  "missionIndex": 192,
+                  "missionIndex": 193,
                   "opcode": "IfMissionIsActive"
                 }
               ],
@@ -13717,11 +13741,11 @@
                   "place": 12
                 },
                 {
-                  "missionIndex": 192,
+                  "missionIndex": 193,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 192,
+                  "missionIndex": 193,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -13740,10 +13764,6 @@
               "other": [],
               "results": [
                 {
-                  "missionIndex": 190,
-                  "opcode": "ActivateMission"
-                },
-                {
                   "missionIndex": 191,
                   "opcode": "ActivateMission"
                 },
@@ -13752,8 +13772,12 @@
                   "opcode": "ActivateMission"
                 },
                 {
+                  "missionIndex": 193,
+                  "opcode": "ActivateMission"
+                },
+                {
                   "count": 1,
-                  "missionIndexes": [1, 190, 191, 192],
+                  "missionIndexes": [1, 191, 192, 193],
                   "opcode": "ActivateRandomMissions"
                 }
               ],

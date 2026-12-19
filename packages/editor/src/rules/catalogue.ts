@@ -509,6 +509,11 @@ export const GOAL_ROWS = {
     aliases: ['near', 'meet', 'distance', 'house', 'vehicle'],
   },
   seatNearPeople: { category: 'places', counted: 'range', aliases: ['near', 'distance'] },
+  seatNearBuildings: {
+    category: 'places',
+    counted: 'range',
+    aliases: ['near', 'distance', 'house', 'village', 'reach', 'enter'],
+  },
   soldierCountInArea: { category: 'places', counted: 'count', aliases: ['army', 'warriors'] },
   civilianCountInArea: { category: 'places', counted: 'count', aliases: ['civilians', 'settlers'] },
   animalCountInArea: {

@@ -7,7 +7,7 @@ import {
   Rider,
 } from '../../../../src/components/index.js';
 import type { Simulation } from '../../../../src/index.js';
-import { positionOfNode } from '../../../../src/nav/halfcell.js';
+import { hexDistance, positionOfNode } from '../../../../src/nav/halfcell.js';
 import type { MissionGoalOp } from '../../../../src/systems/missions/index.js';
 import { SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
 import { boardRider, createVehicle } from '../../../../src/systems/vehicles/index.js';
@@ -364,6 +364,34 @@ describe('FindHousesByHumans', () => {
       });
     expect(heldAboard(goal, POINT, FAR, { before: house })).toBe(true);
     expect(heldAboard(goal, FAR, POINT, { before: house })).toBe(false);
+  });
+});
+
+describe('FindHousesByPlayersMM', () => {
+  /** The hexes between the unit at `NEAR_POINT` and the house at `POINT`: the goal's range boundary. */
+  const apart = hexDistance(NEAR_POINT, POINT);
+  const goal = (range: number): MissionGoalOp => ({
+    opcode: 'FindHousesByPlayersMM',
+    player: OWNER + 1,
+    otherPlayer: OWNER,
+    range,
+  });
+
+  function nearHouse(range: number, unitSeat: number, houseOwner = OWNER): boolean {
+    const sim = goalSim(goal(range), houseContent());
+    houseAt(sim, HUT_LARGE, POINT, houseOwner);
+    spawn(sim, { player: unitSeat, at: NEAR_POINT });
+    return judged(sim);
+  }
+
+  it('holds with a unit of the seat as far from a building of the owner as the range, not one hex more', () => {
+    expect(nearHouse(apart, OWNER + 1)).toBe(true);
+    expect(nearHouse(apart - 1, OWNER + 1)).toBe(false);
+  });
+
+  it('counts neither another seat’s unit nor a building of a seat other than the owner', () => {
+    expect(nearHouse(apart, OWNER + 2)).toBe(false);
+    expect(nearHouse(apart, OWNER + 1, OWNER + 2)).toBe(false);
   });
 });
 

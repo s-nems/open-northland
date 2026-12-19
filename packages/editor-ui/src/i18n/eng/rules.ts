@@ -827,6 +827,10 @@ export const rules = {
       seatMet: 'player {seer} has met player {seen}',
       peopleAboard: 'everyone in group {people} is aboard a vehicle of group {vehicles}',
       seatNearPeople: hexes('a person or vehicle of player {seat} is within', 'of someone in group {people}'),
+      seatNearBuildings: hexes(
+        'a person or vehicle of player {seat} is within',
+        'of a building of player {owner}',
+      ),
       seatAttacked: 'player {attacker} has hurt someone of player {victim}',
       buttonPressed: 'player {seat} presses button {button}',
       questionAnswered: 'player {seat} picks option {answer} of choice {question}',
@@ -1707,6 +1711,7 @@ export const rules = {
         seatDefeated: 'defeated eliminated destroyed dies died lost loses out end',
         stanceIs: 'alliance ally enemy hostile war peace diplomacy friend friendly',
         seatBuildingRevealed: 'discovered found seen spotted village settlement building explored',
+        seatNearBuildings: 'near close reach reached village settlement enter arrive building distance',
         seatMet: 'contact found met seen',
         inhabitantCount: 'population settlers inhabitants',
         soldierCount: 'army warriors troops soldiers',

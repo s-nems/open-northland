@@ -512,6 +512,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
         'buildingCount and buildingCountInArea take a houseType and count finished buildings of exactly that type: to count every level, write one condition per level under require "any", or count the highest level asked for.',
         'A building stands as a look of a building set: houseType, set, variant where the set has several looks of the type, and stage from 0 (search_catalogue in "house"); a unit and spawnBuilding name all four, houseType is what a building is.',
         'seatDefenceless holds while the seat owns no building that can be put in defence mode (headquarters, barracks and towers in the standard content); a foundation still rising does not count, a building being upgraded does. With a soldierCount of 1 marked "not": true beside it, a rule sees a seat lose its army and its defences without waiting for its last civilian.',
+        "seatNearBuildings holds while a person or vehicle of seat stands within range hexes of a building of owner, a construction site included, measured to the building's own node as groupNear measures; it tells a seat has reached another's village.",
       ],
       terms: [
         'upgrade',
@@ -527,6 +528,8 @@ function concepts(checkSeconds: number): readonly Concept[] {
         'seatDefenceless',
         'defence',
         'tower',
+        'seatNearBuildings',
+        'near',
       ],
     },
     {

@@ -117,6 +117,20 @@ export function playerNearHumans(
   return false;
 }
 
+/** Our condition: a human or vehicle of the player, a passenger where its carrier stands, is within
+ *  `range` of a building of the other player, a construction site included, measured to the
+ *  building's own point as `FindHousesByHumans` measures. The owner's buildings are indexed and the
+ *  player's units walked to the first match. */
+export function playerNearPlayerHouses(
+  world: World,
+  op: Extract<MissionGoalOp, { opcode: 'FindHousesByPlayersMM' }>,
+): boolean {
+  const near = nearAny(world, ownedBuildings(world, op.otherPlayer), op.range);
+  if (near === undefined) return false;
+  for (const e of playerMoveables(world, op.player)) if (near(e)) return true;
+  return false;
+}
+
 function* playerMoveables(world: World, player: number): Generator<Entity> {
   yield* peopleOwnedBy(world, player);
   if (isValidPlayer(player)) yield* vehicleIndex(world).ownedBy(player);

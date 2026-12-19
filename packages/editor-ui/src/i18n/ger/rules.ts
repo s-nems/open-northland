@@ -842,6 +842,10 @@ export const rules = {
         'ein Mensch bzw. Fahrzeug von Spieler {seat} ist höchstens',
         'von jemandem aus Gruppe {people} entfernt',
       ),
+      seatNearBuildings: hexes(
+        'ein Mensch bzw. Fahrzeug von Spieler {seat} ist höchstens',
+        'von einem Gebäude von Spieler {owner} entfernt',
+      ),
       seatAttacked: 'Spieler {attacker} hat bereits jemanden von Spieler {victim} verletzt',
       buttonPressed: 'Spieler {seat} klickt auf Schaltfläche {button}',
       questionAnswered: 'Spieler {seat} wählt Option {answer} der Entscheidung {question}',
@@ -1722,6 +1726,7 @@ export const rules = {
         seatDefeated: 'besiegt vernichtet eliminiert verloren ausgeschieden stirbt Ende',
         stanceIs: 'Bündnis Verbündeter Feind feindlich Krieg Frieden Diplomatie Freund',
         seatBuildingRevealed: 'entdeckt gefunden gesehen Dorf Siedlung Gebäude erkundet',
+        seatNearBuildings: 'nahe erreicht Dorf Siedlung betritt Gebäude Entfernung',
         seatMet: 'Kontakt gefunden begegnet',
         inhabitantCount: 'Bevölkerung Siedler Einwohner',
         soldierCount: 'Armee Krieger Truppen Heer Soldaten',

@@ -848,6 +848,7 @@ const OWN_GOAL_FIELDS = {
   ],
   DefenceDied: [OWN_SEAT],
   PlayerHouseSeen: [OWN_SEAT, BUILDINGS_OWNER],
+  FindHousesByPlayersMM: [OWN_SEAT, BUILDINGS_OWNER, { field: 'range', value: 'range', into: 'range' }],
   ButtonPressed: [BUTTON, { field: 'seat', value: 'seat', into: 'player' }],
   QuestionAnswered: [
     QUESTION,

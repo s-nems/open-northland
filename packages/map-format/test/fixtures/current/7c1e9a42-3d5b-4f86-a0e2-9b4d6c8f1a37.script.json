@@ -6596,6 +6596,20 @@
           "actions": []
         },
         {
+          "id": "r250",
+          "label": "seatNearBuildings",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "seatNearBuildings",
+              "seat": 0,
+              "owner": 1,
+              "range": 6
+            }
+          ],
+          "actions": []
+        },
+        {
           "id": "r166",
           "label": "playSound every sound",
           "require": "all",
@@ -8989,6 +9003,13 @@
               "not": true,
               "seat": 0,
               "owner": 1
+            },
+            {
+              "kind": "seatNearBuildings",
+              "not": true,
+              "seat": 0,
+              "owner": 1,
+              "range": 6
             }
           ],
           "actions": []

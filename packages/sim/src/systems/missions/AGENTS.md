@@ -132,7 +132,8 @@ given an id, nearly the whole kind. A human or house lookup walks that kind's st
 like the counting goals, and a test of existence stops at the first match; the vehicle index keys its
 untagged vehicles, and the untagged animals keep a list of their own, as the settler store they share
 holds every human. A goal between two groups (`missionGroupsNear`) indexes the named side and walks
-the untagged one to its first match, never collecting it. An index of the untagged humans or houses
+the untagged one to its first match, never collecting it. A goal between one seat's units and
+another seat's buildings indexes the buildings, which stand still, and walks the units. An index of the untagged humans or houses
 would hold nearly the same set and only add upkeep on every spawn and stamp. A goal that only counts
 what a player has
 standing walks the population once per check and allocates nothing; keep it that way rather than

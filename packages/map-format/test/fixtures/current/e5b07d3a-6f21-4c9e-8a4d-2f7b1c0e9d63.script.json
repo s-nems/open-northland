@@ -340,6 +340,12 @@
               "owner": null
             },
             {
+              "kind": "seatNearBuildings",
+              "seat": null,
+              "owner": null,
+              "range": null
+            },
+            {
               "kind": "buttonPressed",
               "button": null,
               "seat": null
