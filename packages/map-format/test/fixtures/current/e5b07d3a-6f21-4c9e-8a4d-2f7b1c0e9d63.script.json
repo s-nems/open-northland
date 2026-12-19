@@ -986,7 +986,8 @@
             {
               "kind": "addToCounter",
               "counter": null,
-              "amount": null
+              "amount": null,
+              "operation": null
             },
             {
               "kind": "showInfoCounter",

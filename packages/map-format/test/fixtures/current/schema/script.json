@@ -6491,6 +6491,16 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "operation": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.counterOperation"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": ["kind", "counter", "amount"],
@@ -10679,6 +10689,10 @@
     "line.counterComparison": {
       "type": "string",
       "enum": ["atLeast", "atMost", "equal"]
+    },
+    "line.counterOperation": {
+      "type": "string",
+      "enum": ["add", "subtract", "multiply", "divide"]
     },
     "line.counterValue": {
       "anyOf": [

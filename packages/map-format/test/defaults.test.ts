@@ -130,6 +130,8 @@ describe('format defaults', () => {
     const music = { kind: 'playMusic', seat: 0, music: 'mapMusic' };
     const sound = { kind: 'playSound', sound: 'hammerWood', point: 'p1' };
     const page = { kind: 'showPage', page: 'pg1', current: false };
+    // A counter line, so what it does with its amount is written.
+    const counted = { kind: 'addToCounter', counter: 'ct1', amount: 2 };
     // A line of each counting info kind, so whose units it counts is written.
     const shown = { seat: 0, infoLine: 1, text: 't1', area: 'a1', secondNumber: 0 };
     const counts = [
@@ -140,13 +142,14 @@ describe('format defaults', () => {
       { kind: 'showInfoAnimalCountInArea', ...shown, species: 'elk' },
     ];
     const folders = [
-      { id: 'f1', rules: [casualties, rule('r2', [], [spawn, music, sound, page, ...counts])] },
+      { id: 'f1', rules: [casualties, rule('r2', [], [spawn, music, sound, page, counted, ...counts])] },
     ];
     const places = [
       { id: 'a1', kind: 'area', hx: 2, hy: 2, range: 3 },
       { id: 'p1', kind: 'point', hx: 4, hy: 4 },
     ];
-    const base = script({ computer, units, places, folders });
+    const counters = [{ id: 'ct1', start: 0 }];
+    const base = script({ computer, units, places, folders, counters });
     let absent: unknown = base;
     let written: unknown = base;
     for (const [path, named] of Object.entries(SCRIPT_DEFAULTS)) {

@@ -465,7 +465,14 @@ export const RESULT_ROWS = {
   },
   runRuleActions: { category: 'flow', aliases: ['mission', 'run', 'call', 'execute', 'reuse', 'procedure'] },
   setCounter: { category: 'flow', aliases: ['counter', 'variable', 'set', 'score', 'reset'] },
-  addToCounter: { category: 'flow', aliases: ['counter', 'variable', 'add', 'increment', 'score'] },
+  addToCounter: {
+    category: 'flow',
+    readings: reads(
+      LINE_CHOICES.counterOperation,
+      (line: ResultOf<'addToCounter'>) => line.operation ?? 'add',
+    ),
+    aliases: ['counter', 'variable', 'add', 'increment', 'subtract', 'multiply', 'divide', 'score'],
+  },
   movePlace: { category: 'flow', aliases: ['place', 'position', 'remember', 'coordinates', 'where'] },
   nothing: { category: 'flow', aliases: ['nothing', 'empty'] },
 

@@ -620,6 +620,7 @@ export const rules = {
       counter: 'Zähler',
       value: 'Wert',
       comparison: 'Vergleich',
+      operation: 'Rechenart',
       chancePct: 'Chance in Prozent',
       healthPct: 'Anteil der Lebenspunkte in Prozent',
       effect: 'Effekt',
@@ -1188,7 +1189,12 @@ export const rules = {
       setPeopleFightExperience: 'setze die Kampferfahrung der Gruppe {people} auf {fightPoints} Punkte',
       setCounter: 'setze Zähler {counter} auf {value}',
       movePlace: 'verlege den Ort {place} dorthin, wo Gruppe {group} jetzt steht',
-      addToCounter: 'addiere {amount} zu Zähler {counter} (eine negative Zahl zieht ab)',
+      addToCounter: {
+        add: 'addiere {amount} zu Zähler {counter}',
+        subtract: 'ziehe {amount} von Zähler {counter} ab',
+        multiply: 'multipliziere Zähler {counter} mit {amount}',
+        divide: 'teile Zähler {counter} durch {amount}, abgerundet',
+      },
       switchOnRandomRules: plural(
         'schalte {count} unter diesen zufällig gewählte Regel ein: {rules}',
         'schalte {count} unter diesen zufällig gewählte Regeln ein: {rules}',
@@ -1663,7 +1669,8 @@ export const rules = {
         setPeopleFightExperience: 'Kampferfahrung Erfahrung Kampf Veteran Training xp',
         setCounter: 'Zähler Variable Punkte zurücksetzen setzen',
         movePlace: 'Ort Position Koordinaten merken wo verlegen',
-        addToCounter: 'Zähler Variable Punkte erhöhen verringern zählen',
+        addToCounter:
+          'Zähler Variable Punkte erhöhen verringern zählen abziehen multiplizieren teilen mal Hälfte',
         switchOnRandomRules: 'zufällig Zufall Ereignis auslosen wählen',
         showInfoCounter: 'Zähler Punkte Meldung Bildschirm',
         showInfoSoldierCountInArea: 'Aufklärung Spähen Feind Feinde Armee Zähler',

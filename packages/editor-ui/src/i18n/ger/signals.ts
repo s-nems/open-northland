@@ -90,7 +90,7 @@ export const signals = {
   signalRoles: { sends: 'Senden das Signal', withdraws: 'Widerrufen das Signal' },
   counterRoles: {
     sets: 'Setzen ihn',
-    adds: 'Addieren zu ihm',
+    changes: 'Ändern ihn',
     compares: 'Warten auf seinen Wert',
     shows: 'Zeigen ihn',
     reads: 'Lesen eine Zahl daraus',

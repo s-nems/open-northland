@@ -83,7 +83,7 @@ export const signals = {
   signalRoles: { sends: '發出它', withdraws: '撤回它' },
   counterRoles: {
     sets: '設定它',
-    adds: '給它加數',
+    changes: '改變它的值',
     compares: '等待它的值',
     shows: '顯示它',
     reads: '從中讀取數值',

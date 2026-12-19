@@ -5381,6 +5381,27 @@
               "kind": "addToCounter",
               "counter": "ct2",
               "amount": -3
+            },
+            {
+              "kind": "addToCounter",
+              "counter": "ct1",
+              "amount": {
+                "kind": "counter",
+                "counter": "ct2"
+              },
+              "operation": "subtract"
+            },
+            {
+              "kind": "addToCounter",
+              "counter": "ct2",
+              "amount": 3,
+              "operation": "multiply"
+            },
+            {
+              "kind": "addToCounter",
+              "counter": "ct2",
+              "amount": 2,
+              "operation": "divide"
             }
           ]
         },

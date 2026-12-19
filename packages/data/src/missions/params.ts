@@ -25,6 +25,10 @@ export const ANIMAL_AGE_JOBS: Readonly<Record<AnimalAge, string>> = {
 /** How a counter condition compares a counter with its value: at least, at most, or exactly it. */
 export const COUNTER_COMPARISONS = ['atLeast', 'atMost', 'equal'] as const;
 export type CounterComparison = (typeof COUNTER_COMPARISONS)[number];
+/** What a counter line does with its amount: adds it to the counter, takes it away, multiplies the
+ *  counter by it, or divides the counter by it. */
+export const COUNTER_OPERATIONS = ['add', 'subtract', 'multiply', 'divide'] as const;
+export type CounterOperation = (typeof COUNTER_OPERATIONS)[number];
 
 /** The tokens one parameter reads, sliced out of a goal or result line in declaration order. */
 export type MissionTokens = readonly (string | undefined)[];

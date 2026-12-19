@@ -112,6 +112,8 @@ const OUT_OF_REACH: Readonly<Record<string, string>> = {
     'a field at its default is left out, as a line written before the field',
   'script.folders.rules.actions[kind=showInfoGoodsAmountInArea].countedSeat = own':
     'a field at its default is left out, as a line written before the field',
+  'script.folders.rules.actions[kind=addToCounter].operation = add':
+    'a field at its default is left out, as a line written before the field',
 };
 
 const SCOPE_WRITERS: { readonly [Kind in SubMapDocumentKind]: (scope: MapScope) => string } = {

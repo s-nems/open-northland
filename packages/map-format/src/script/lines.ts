@@ -5,6 +5,7 @@ import {
   CAMPAIGN_FILM_SLOTS,
   ChestType,
   COUNTER_COMPARISONS,
+  COUNTER_OPERATIONS,
   ContentName,
   Count,
   FightExperiencePoints,
@@ -249,9 +250,10 @@ export const LINE_VALUES = {
   /** Rules a line draws among, each once ("Validation" stage 5). */
   rules: z.array(RuleId).min(1),
   counter: CounterRef,
-  /** A counter's value, or what a line sets or adds to one: either sign, or read from the map. */
+  /** A counter's value, or what a line sets one to or changes one by: either sign, or read from the map. */
   counterValue: SourcedInt,
   counterComparison: z.enum(COUNTER_COMPARISONS),
+  counterOperation: z.enum(COUNTER_OPERATIONS),
   text: TextId,
   /** A text, or `none`: the line shows no such text. */
   textOrNone: z.union([TextId, z.literal('none')]),
@@ -366,6 +368,7 @@ export const LINE_CHOICES = {
   casualtySince: CASUALTY_SINCE,
   musicPlay: MUSIC_PLAYS,
   counterComparison: COUNTER_COMPARISONS,
+  counterOperation: COUNTER_OPERATIONS,
   hitpointUnit: HITPOINT_UNITS,
   markerStyle: MARKER_STYLES,
   removalObjects: REMOVAL_OBJECTS,
@@ -988,6 +991,8 @@ const ADDED_FIELDS = {
   casualtyCount: [{ field: 'since', value: 'casualtySince', into: 'sinceActivation', default: 'start' }],
   /** In points: the hit points as the original takes them. */
   damageBuildingsInArea: [{ ...HITPOINT_UNIT, default: 'points' }],
+  /** Adding: what the line did before it had an operation. */
+  addToCounter: [{ field: 'operation', value: 'counterOperation', into: 'operation', default: 'add' }],
   /** The reader's own: the count as the original keeps it. */
   showInfoGoodsAmountInArea: [COUNTED_SEAT],
   showInfoBuildingCountInArea: [COUNTED_SEAT],

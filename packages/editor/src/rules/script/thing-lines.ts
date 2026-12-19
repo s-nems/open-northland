@@ -144,16 +144,16 @@ export function questionLines(
   return lines;
 }
 
-/** What a rule's line does with a counter: sets it, adds to it, compares it, shows it, or reads a number
- *  of its own from it. */
-export type CounterRole = 'sets' | 'adds' | 'compares' | 'shows' | 'reads';
-export const COUNTER_ROLES: readonly CounterRole[] = ['sets', 'adds', 'compares', 'shows', 'reads'];
+/** What a rule's line does with a counter: sets it, changes it by an amount, compares it, shows it, or
+ *  reads a number of its own from it. */
+export type CounterRole = 'sets' | 'changes' | 'compares' | 'shows' | 'reads';
+export const COUNTER_ROLES: readonly CounterRole[] = ['sets', 'changes', 'compares', 'shows', 'reads'];
 /** The field of a line about a counter that names it; any other field reads it as a number. */
 const COUNTER_FIELD = 'counter';
 
 const COUNTER_OPS: Readonly<Record<string, CounterRole>> = {
   setCounter: 'sets',
-  addToCounter: 'adds',
+  addToCounter: 'changes',
   counterIs: 'compares',
   showInfoCounter: 'shows',
 };

@@ -121,6 +121,7 @@ export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
     'a counter id "ct<n>" of the script\'s counters, or "sc<n>" of the shared counters the main map declares and every sub-map reads and writes',
   counterValue: `a whole number of either sign, 32-bit, or ${SOURCE_FORMS}`,
   counterComparison: `${choices(LINE_CHOICES.counterComparison)}: the counter is at least, at most or exactly the value`,
+  counterOperation: `${choices(LINE_CHOICES.counterOperation)}: the line adds its amount to the counter, takes it away, multiplies the counter by it, or divides the counter by it rounding down; "add" when left out`,
   chance: `a chance in percent 1..${CHANCE_MAX_PCT}, drawn anew at each judging`,
   healthShare: `a share of a unit's full hit points in percent 1..${HEALTH_SHARE_MAX_PCT}`,
   share: `a share of a group in percent 1..${SHARE_WHOLE_PCT}: each member draws whether he is reached; ${SHARE_WHOLE_PCT}, the default, reaches every member and draws nothing`,

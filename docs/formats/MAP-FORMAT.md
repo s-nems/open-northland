@@ -32,9 +32,9 @@ apply. Version 2 adds `showPage`'s `seat`, a rule's `objectiveSeat`, `sharedCoun
 `removeObjectType`, `runRuleActions`, `revealAreaFor`, `limitSight`, `healPeopleInAreaBy`,
 `healPeople`, `damagePeople`, `killPeople`, `dressPeople`, `setPeopleBehaviorInArea`, `fixCamera`,
 `unfixCamera` and `sendAnimals` lines, `setAreaMarkers`' `fireCircle` style, rules for each seat with
-what each seat has one of ("Rules for each seat"), the counting info lines' `countedSeat`, buttons
-("Buttons") and questions ("Questions"); its step changes the headers alone. The editor writes exactly
-what the game reads.
+what each seat has one of ("Rules for each seat"), the counting info lines' `countedSeat`,
+`addToCounter`'s `operation`, buttons ("Buttons") and questions ("Questions"); its step changes the
+headers alone. The editor writes exactly what the game reads.
 
 ## A minimal map
 
@@ -842,6 +842,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `counterValue` | 32-bit signed, or a number read from the map ("Numbers read from the map") | the number; 0 beside `live` |
 | `sourcedCount` | a `count`, or a number read from the map, which counts as none below 0 | the number; 0 beside `live` |
 | `counterComparison` | `'atLeast' \| 'atMost' \| 'equal'` | the name |
+| `counterOperation` | `'add' \| 'subtract' \| 'multiply' \| 'divide'` | `operation`, the name; nothing for `'add'` |
 | `map`; `separateMap` | sub-map id or `{ campaign, mission }`; only the pair, 32-bit integers, `campaign` never 2147483647 | "World build" |
 | `stance` | `'friend' \| 'neutral' \| 'enemy'` | the state |
 | `personTraits`, `animalTraits`, `chestContents` | name list, possibly empty ("Masks") | the mask |
@@ -915,7 +916,8 @@ Fields with a meaning their name does not give:
 | `openTribute` | `from`, `to` | payer; payee |
 | `showPage` | `current`, `seat` | page becomes the one the book opens on; who is shown the page, absent `'every'` ("Rule semantics" 11) |
 | `casualtyCount` | `tally`, `since` | people of the seat who died, its soldiers who died, or people it killed; counted from the start or since the rule's last switch on ("Rule semantics" 20) |
-| `counterIs`, `setCounter`, `addToCounter` | `value`, `amount` | what the counter is compared with or set to; what is added, of either sign |
+| `counterIs`, `setCounter`, `addToCounter` | `value`, `amount` | what the counter is compared with or set to; what `operation` adds, takes away, multiplies or divides by, of either sign |
+| `addToCounter` | `operation` | what the line does with `amount`: adds it, takes it away, or multiplies or divides the counter by it; absent `'add'` ("Rule semantics" 19) |
 | `switchOnRandomRules` | `count` | how many of `rules` it switches on ("Rule semantics" 22) |
 | `set*Behavior`, `setStorySign`, `setAreaMarkers` | `active`, `placed` | state after the line; false removes |
 | `setAreaMarkers` | `step`, `style` | every which ring step takes a marker; plain markers, a magic circle or a ring of fire |
@@ -960,7 +962,8 @@ Fields with a meaning their name does not give:
 **Adding to a kind.** A field a later version adds is optional, with a default reproducing the old
 behavior (`AddedField`, `ADDED_FIELDS` in `script/lines.ts`: `casualtyCount`'s `since`, default
 `'start'`; `damageBuildingsInArea`'s `unit`, default `'points'`; `playSound`'s and `showPage`'s
-`seat`, default `'every'`; the counting `showInfo*` lines' `countedSeat`, default `'own'`). An imported original line never holds it and reads as the default. The writer omits it at its default; `null` still means unfilled. An older line is byte for
+`seat`, default `'every'`; the counting `showInfo*` lines' `countedSeat`, default `'own'`;
+`addToCounter`'s `operation`, default `'add'`). An imported original line never holds it and reads as the default. The writer omits it at its default; `null` still means unfilled. An older line is byte for
 byte a line of the later version.
 
 ### Rule semantics
@@ -1049,8 +1052,10 @@ MISSIONS.md's goal and result tables give.
     count puts what it counts into its group, `randomTimePassed` and `chance` draw. A negated
     `timePassed` is no time condition: it is neither interval nor pause.
 19. **Counters** start at `start` when the script loads and are saved with the game. `setCounter` sets
-    one, `addToCounter` adds to it and stops at the 32-bit ends instead of wrapping, `counterIs` compares
-    it. A rule later in a pass reads what an earlier one wrote (clause 3). A shared counter starts at
+    one, `addToCounter` adds `amount` to it, takes it away, or multiplies or divides it by `amount` as its
+    `operation` says, `counterIs` compares it. A quotient rounds down, toward the lower whole number, and
+    dividing by 0 leaves the counter as it was. A result past the 32-bit ends stops at them instead of
+    wrapping. A rule later in a pass reads what an earlier one wrote (clause 3). A shared counter starts at
     `start` when the main map loads. A sub-map starts with the value it holds at the end of the pass
     that travels there, whatever line of that pass wrote it, and hands its value back when it returns:
     the map it returns to reads it from its next pass on. This holds at every depth, also through a

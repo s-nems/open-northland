@@ -8492,6 +8492,30 @@
                   "amount": -3,
                   "counter": 1,
                   "opcode": "AddToCounter"
+                },
+                {
+                  "amount": 0,
+                  "counter": 0,
+                  "live": {
+                    "amount": {
+                      "counter": 1,
+                      "kind": "counter"
+                    }
+                  },
+                  "opcode": "AddToCounter",
+                  "operation": "subtract"
+                },
+                {
+                  "amount": 3,
+                  "counter": 1,
+                  "opcode": "AddToCounter",
+                  "operation": "multiply"
+                },
+                {
+                  "amount": 2,
+                  "counter": 1,
+                  "opcode": "AddToCounter",
+                  "operation": "divide"
                 }
               ],
               "successfullIf": 0,

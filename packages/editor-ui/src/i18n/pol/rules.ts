@@ -648,6 +648,7 @@ export const rules = {
       counter: 'licznik',
       value: 'wartość',
       comparison: 'porównanie',
+      operation: 'działanie',
       chancePct: 'szansa w procentach',
       healthPct: 'część punktów zdrowia w procentach',
       effect: 'efekt',
@@ -1182,7 +1183,12 @@ export const rules = {
       setPeopleFightExperience: 'ustaw ludziom z grupy {people} doświadczenie w walce na {fightPoints} pkt',
       setCounter: 'ustaw licznik {counter} na {value}',
       movePlace: 'przenieś miejsce {place} tam, gdzie stoi teraz grupa {group}',
-      addToCounter: 'dodaj {amount} do licznika {counter} (liczba ujemna odejmuje)',
+      addToCounter: {
+        add: 'dodaj {amount} do licznika {counter}',
+        subtract: 'odejmij {amount} od licznika {counter}',
+        multiply: 'pomnóż licznik {counter} przez {amount}',
+        divide: 'podziel licznik {counter} przez {amount}, zaokrąglając w dół',
+      },
       switchOnRandomRules: plural(
         'włącz {count} losowo wybraną regułę spośród: {rules}',
         'włącz {count} losowo wybrane reguły spośród: {rules}',
@@ -1658,7 +1664,8 @@ export const rules = {
         setPeopleFightExperience: 'doświadczenie walka weteran trening wprawa xp',
         setCounter: 'licznik zmienna wynik wyzeruj ustaw',
         movePlace: 'miejsce pozycja współrzędne zapamiętaj gdzie przesuń przenieś',
-        addToCounter: 'licznik zmienna wynik zwiększ zmniejsz dodaj odejmij policz',
+        addToCounter:
+          'licznik zmienna wynik zwiększ zmniejsz dodaj odejmij policz pomnóż podziel razy połowa',
         switchOnRandomRules: 'losowo los zdarzenie wylosuj wybierz',
         showInfoCounter: 'licznik wynik komunikat napis na ekranie',
         showInfoSoldierCountInArea: 'zwiad wróg wrogowie wojsko licznik',

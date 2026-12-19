@@ -246,6 +246,7 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
     counter: 'ct1',
     counterValue: EXAMPLE_COUNT,
     counterComparison: LINE_CHOICES.counterComparison[0],
+    counterOperation: LINE_CHOICES.counterOperation[0],
     chance: EXAMPLE_CHANCE_PCT,
     healthShare: EXAMPLE_HEALTH_PCT,
     share: EXAMPLE_SHARE_PCT,

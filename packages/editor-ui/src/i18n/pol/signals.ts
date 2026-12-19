@@ -85,7 +85,7 @@ export const signals = {
   signalRoles: { sends: 'Nadają go', withdraws: 'Cofają go' },
   counterRoles: {
     sets: 'Ustawiają',
-    adds: 'Dodają',
+    changes: 'Zmieniają',
     compares: 'Czekają na wartość',
     shows: 'Pokazują',
     reads: 'Czytają z niego liczbę',

@@ -380,6 +380,10 @@ function lowerField(
       // Points are the original's hit points, which say nothing of their own.
       if (value === 'percent') params[first] = true;
       return;
+    case 'counterOperation':
+      // Adding is what the line did before it had an operation, which says nothing of its own.
+      if (value !== 'add') params[first] = value;
+      return;
     case 'share':
       // The whole group is every member, which draws nothing and says nothing of its own.
       if (value !== SHARE_WHOLE_PCT) params[first] = value;

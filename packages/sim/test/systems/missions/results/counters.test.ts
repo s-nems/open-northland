@@ -53,6 +53,24 @@ describe('the counter results', () => {
     expect(missionCounters(sim.world)).toEqual([-2, INT32_MAX, INT32_MIN]);
   });
 
+  it('take away, multiply, divide rounding down, and leave a counter divided by zero', () => {
+    const sim = countingSim(
+      [
+        { opcode: 'AddToCounter', counter: 0, amount: 4, operation: 'subtract' },
+        { opcode: 'AddToCounter', counter: 1, amount: 2, operation: 'divide' },
+        { opcode: 'AddToCounter', counter: 2, amount: 2, operation: 'divide' },
+        { opcode: 'AddToCounter', counter: 3, amount: 0, operation: 'divide' },
+        { opcode: 'AddToCounter', counter: 4, amount: INT32_MAX, operation: 'multiply' },
+        { opcode: 'AddToCounter', counter: 5, amount: -1, operation: 'divide' },
+        { opcode: 'AddToCounter', counter: 6, amount: -5, operation: 'multiply' },
+      ],
+      [10, 7, -7, 5, 3, INT32_MIN, 0],
+    );
+    sim.run(LOAD_PASS);
+    // Zero times a negative number is zero, never the negative zero a save would not keep.
+    expect(missionCounters(sim.world)).toEqual([6, 3, -4, 5, INT32_MAX, INT32_MAX, 0]);
+  });
+
   it('report a counter the script lacks as the map being wrong', () => {
     const sim = countingSim([{ opcode: 'SetCounter', counter: 3, value: 1 }], [0]);
     sim.run(LOAD_PASS);

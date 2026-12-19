@@ -212,6 +212,9 @@
       "counters.perSeat": "none",
       "counters.values": "none",
       "folders.label": "none",
+      "folders.rules.actions[kind=addToCounter].operation": {
+        "value": "add"
+      },
       "folders.rules.actions[kind=allowProfession].figure.hero": "none",
       "folders.rules.actions[kind=allowProfession].figure.sex": "none",
       "folders.rules.actions[kind=allowProfession].figure.stage": "none",
@@ -543,7 +546,7 @@
       "addGoodsInArea": ["good: good", "amount: sourcedCount", "area: area", "housesFirst: flag", "seat: seat"],
       "addGoodsToGroup": ["group: group", "good: good", "amount: sourcedCount"],
       "addGoodsToStock": ["seat: seat", "good: good", "amount: sourcedCount"],
-      "addToCounter": ["counter: counter", "amount: counterValue"],
+      "addToCounter": ["counter: counter", "amount: counterValue", "operation: counterOperation = \"add\""],
       "addTributeGoods": ["tribute: tribute", "good: good", "amount: count"],
       "allowGood": ["seat: seat", "tribe: tribe", "good: good"],
       "allowHouseType": ["seat: seat", "tribe: tribe", "houseType: houseType"],

@@ -58,10 +58,10 @@ function concepts(checkSeconds: number): readonly Concept[] {
     {
       name: 'counters',
       sentence:
-        'A counter ("ct<n>", in the script\'s counters with its start value; apply_edits creates one as type counter) holds a whole number for the match: setCounter sets it, addToCounter adds either sign, counterIs compares it, showInfoCounter prints it on an info line, and a rule\'s objectiveCounter prints it at the first %d of its objective text.',
+        'A counter ("ct<n>", in the script\'s counters with its start value; apply_edits creates one as type counter) holds a whole number for the match: setCounter sets it, addToCounter adds an amount of either sign or with "operation" takes it away, multiplies or divides by it, counterIs compares it, showInfoCounter prints it on an info line, and a rule\'s objectiveCounter prints it at the first %d of its objective text.',
       facts: [
         'A shared counter ("sc<n>") is how a main map and its sub-maps tell each other things: entering a sub-map copies its value in, ending the sub-map copies it back.',
-        'A sum past the 32-bit range stops at its end.',
+        'A result past the 32-bit range stops at its end; dividing rounds down, and dividing by 0 leaves the counter as it was.',
         'Any condition may carry "not": true, which turns a known answer round and leaves an unknown one unknown; a negated timePassed paces no repeat.',
         'casualtyCount with "since": "activation" counts only the casualties since its rule was last switched on.',
         'chance holds with chancePct in 100 at each judging, a ruleHolds probe included; switchOnRandomRules switches on count distinct listed rules drawn at random, every one when count is at least the list.',

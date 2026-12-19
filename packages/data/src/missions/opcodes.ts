@@ -2,6 +2,7 @@ import type { PersonStage } from '../catalog/person-identities.js';
 import type { MapMusic } from '../schema/maps/meta.js';
 import type {
   CounterComparison,
+  CounterOperation,
   MissionArgs,
   MissionNameRef,
   MissionParamKind,
@@ -251,7 +252,12 @@ export interface OwnResultArgs {
   readonly SetHumansFrostBlows: { readonly humanId: number; readonly active: boolean };
   readonly SetHumansFightExperience: { readonly humanId: number; readonly fightPoints: number };
   readonly SetCounter: { readonly counter: number; readonly value: number };
-  readonly AddToCounter: { readonly counter: number; readonly amount: number };
+  /** Without `operation` the amount is added, as the line did before it had one. */
+  readonly AddToCounter: {
+    readonly counter: number;
+    readonly amount: number;
+    readonly operation?: Exclude<CounterOperation, 'add'>;
+  };
   /** Place `place`, by its index in the script's places, stands where the group stands from now on. */
   readonly MovePlace: {
     readonly place: number;
