@@ -69,6 +69,14 @@ export class SoftStageCoverage {
     return this.sums.byteLength + this.order.byteLength + this.starts.byteLength;
   }
 
+  /** At most what building a frame's coverage and its first {@link write} spend, in the units of
+   *  {@link costTo}: before the frame's thresholds are read. */
+  static firstCost(frameWidth: number, frameHeight: number): number {
+    const texels = frameWidth * frameHeight;
+    const padded = (frameWidth + SHADOW_BLUR_PADDING * 2) * (frameHeight + SHADOW_BLUR_PADDING * 2);
+    return texels * 2 + (texels + padded) * KERNEL_TAPS + padded;
+  }
+
   /** The kernel taps {@link write} spends to reach `threshold`, the copy out included. */
   costTo(threshold: number): number {
     return Math.min(this.walkTaps(threshold), this.blurTaps(threshold)) + this.sums.length;

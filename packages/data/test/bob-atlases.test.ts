@@ -97,10 +97,12 @@ describe('the served atlas document', () => {
     expect(bobAtlasManifest(set, '__proto__')).toBeUndefined();
   });
 
-  it('rejects a stem naming no geometry or a palette without its encoding', () => {
+  it('rejects a stem naming no geometry, a palette without its encoding or a picture beside colours', () => {
     const stray = { ...set, stems: { ...set.stems, lost: { geometry: 2, image: 'x.webp' } } };
     expect(BobAtlasSet.safeParse(stray).success).toBe(false);
     const bare = { ...set, stems: { lone: { geometry: 0, image: 'x.png', palette: 'AAAA' } } };
     expect(BobAtlasSet.safeParse(bare).success).toBe(false);
+    const pictured = { ...set, stems: { lone: { geometry: 0, image: 'x.webp', picture: 'p.webp' } } };
+    expect(BobAtlasSet.safeParse(pictured).success).toBe(false);
   });
 });

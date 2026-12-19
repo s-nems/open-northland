@@ -76,15 +76,15 @@ export class StageShadowCache {
     }
     let texture: Texture | null;
     if (soft) {
-      const coverage = this.coverageOf(page, frame);
-      const taps = coverage.costTo(q);
+      const taps =
+        this.coverages.get(frame)?.costTo(q) ?? SoftStageCoverage.firstCost(frame.width, frame.height);
       if (this.budgeted && this.frameTaps > 0 && this.frameTaps + taps > SOFT_TAPS_PER_FRAME) {
         this.deferred = true;
         this.deferrals++;
         return this.get(page, frame, threshold, false, frameStamp);
       }
       this.frameTaps += taps;
-      texture = bakeSoft(coverage, frame, q);
+      texture = bakeSoft(this.coverageOf(page, frame), frame, q);
     } else {
       texture = bakeHard(page, frame, q);
     }

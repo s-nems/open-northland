@@ -1344,7 +1344,7 @@ export class SpritePool {
     return this.buildingDamage.capture(
       ref,
       sprites.filter((_, i) => pe.pickExempt[i] !== true),
-      // By slot: a bind skips a layer it cannot bake, such as a stage shadow, so slots run ahead of layers.
+      // By slot: a bind skips the layers it does not draw, such as a stage shadow it cannot bake.
       (sprite) => pe.slotLayers[sprites.indexOf(sprite)],
     );
   }

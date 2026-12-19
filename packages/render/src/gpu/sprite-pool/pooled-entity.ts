@@ -90,8 +90,8 @@ export interface PlainPooledEntity extends PooledEntityBase {
    *  as it does a cast shadow and a foot's ground cover. A paletted character keeps its shadow on a sprite
    *  of its own. */
   readonly pickExempt: boolean[];
-  /** Parallel to {@link PlainPooledEntity.sprites}: the layer each slot last bound, emptied when a marker
-   *  or the placeholder draws in the layers' place. */
+  /** Parallel to {@link PlainPooledEntity.sprites}: the resolved layer each slot last bound, before any
+   *  erasure, emptied when a marker or the placeholder draws in the layers' place. */
   readonly slotLayers: ResolvedLayer[];
 }
 

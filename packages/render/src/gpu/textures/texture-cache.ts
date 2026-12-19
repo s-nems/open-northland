@@ -129,8 +129,8 @@ export class TextureCache {
    *  the revision, so the layers still holding hard silhouettes or plain feet rebind and the backlog
    *  drains a frame at a time. */
   beginFrame(): void {
-    if (this.softShadows.deferredBakes || this.groundedFeet.deferredBakes || this.stageShadows.deferredBakes)
-      this.retry++;
+    // A deferred stage shadow is a building's, which the sprite pool retries itself through `deferrals`.
+    if (this.softShadows.deferredBakes || this.groundedFeet.deferredBakes) this.retry++;
     const budgeted = this.framesBegun > 0;
     this.framesBegun++;
     this.softShadows.beginFrame(budgeted);

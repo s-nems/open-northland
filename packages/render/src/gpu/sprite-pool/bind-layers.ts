@@ -345,7 +345,7 @@ export class LayerBinder {
         const spr = this.plainSlot(pe, spriteSlot);
         if (!spr.visible) spr.visible = true;
         const shown = pe.slotLayers[spriteSlot];
-        pe.slotLayers[spriteSlot] = layer;
+        pe.slotLayers[spriteSlot] = resolved;
         if (
           inputsHold &&
           layer.movedFrom !== undefined &&
