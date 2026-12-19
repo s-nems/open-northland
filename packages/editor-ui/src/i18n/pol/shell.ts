@@ -76,6 +76,10 @@ export const shell = {
     circle: 'Koło',
     square: 'Kwadrat',
   },
+  toolCard: {
+    below: 'Niżej: {groups}',
+    more: 'Więcej ustawień niżej',
+  },
   splitter: 'Szerokość panelu',
   splitterTip:
     'Przeciągnij, aby zmienić szerokość panelu. Strzałki też ją zmieniają, a dwuklik albo Enter przywraca domyślną',

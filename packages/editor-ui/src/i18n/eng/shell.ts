@@ -77,6 +77,10 @@ export const shell = {
     circle: 'Circle',
     square: 'Square',
   },
+  toolCard: {
+    below: 'Below: {groups}',
+    more: 'More settings below',
+  },
   splitter: 'Panel width',
   splitterTip:
     'Drag to change the width of the panel. The arrow keys change it too, and a double click or Enter puts the default back',

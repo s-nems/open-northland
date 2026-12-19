@@ -78,6 +78,10 @@ export const shell = {
     circle: 'Kreis',
     square: 'Quadrat',
   },
+  toolCard: {
+    below: 'Weiter unten: {groups}',
+    more: 'Weitere Einstellungen weiter unten',
+  },
   splitter: 'Breite des Panels',
   splitterTip:
     'Ziehen, um die Breite des Panels zu ändern. Die Pfeiltasten ändern sie auch, ein Doppelklick oder Enter stellt die Standardbreite wieder her',

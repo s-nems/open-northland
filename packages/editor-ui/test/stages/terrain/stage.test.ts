@@ -255,6 +255,14 @@ async function stage(tool: ToolId = 'ground') {
 }
 
 beforeEach(() => {
+  // jsdom lays nothing out, so no card ever resizes.
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe(): void {}
+      disconnect(): void {}
+    },
+  );
   HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
     this.open = true;
   };
@@ -266,6 +274,7 @@ beforeEach(() => {
 afterEach(() => {
   for (const view of opened.splice(0)) view.dispose();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
 

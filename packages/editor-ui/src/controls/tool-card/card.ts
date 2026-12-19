@@ -1,4 +1,7 @@
-import { element, setHidden, write } from '@open-northland/ui/parts/dom';
+import { bcp47Tag, formatMessage } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
+import { button, element, setHidden, write } from '@open-northland/ui/parts/dom';
+import type { EditorMessages } from '../../i18n/index.js';
 import './tool-card.css';
 
 /** One group of a card: its parts under a quiet caption, or without one with null. */
@@ -20,6 +23,8 @@ export interface CardHead {
 /**
  * The settings of what a stage has armed: a head that names it, then groups in the order they were given,
  * the same in every stage. A group shows while one of its parts does, and the card while a group does.
+ * Where the card has less room than its groups take, a line under them names the groups below its edge
+ * and scrolls to them.
  */
 export interface ToolCard<Id extends string> {
   readonly element: HTMLElement;
@@ -36,7 +41,27 @@ export interface ToolCard<Id extends string> {
   lay(): void;
 }
 
-export function createToolCard<Id extends string>(groups: readonly CardGroupSpec<Id>[]): ToolCard<Id> {
+/** What can take the keyboard in a group. */
+const CONTROLS = 'button, input, select, textarea, [tabindex]';
+
+/** The controls of `box` shown and reached by Tab, in order. */
+const controlsOf = (box: HTMLElement): HTMLElement[] =>
+  [...box.querySelectorAll<HTMLElement>(CONTROLS)].filter(
+    (control) => control.tabIndex >= 0 && control.closest('[hidden]') === null,
+  );
+
+/** The stage a card stands in: its lifetime, which stops the card's observers, and how it takes the
+ *  keyboard back. */
+export interface CardStage {
+  readonly signal: AbortSignal;
+  readonly keyboardBack: () => void;
+}
+
+export function createToolCard<Id extends string>(
+  groups: readonly CardGroupSpec<Id>[],
+  words: EditorMessages['shell']['toolCard'],
+  { signal, keyboardBack }: CardStage,
+): ToolCard<Id> {
   const root = element('section', 'editor-toolcard');
   const head = element('header', 'editor-toolcard__head');
   const art = element('span', 'editor-toolcard__art');
@@ -69,7 +94,58 @@ export function createToolCard<Id extends string>(groups: readonly CardGroupSpec
     else group.box.setAttribute('aria-label', text);
   };
   for (const group of groups) captioned(group.id, group.caption);
-  root.append(head, body);
+  const below = button('editor-toolcard__below');
+  const belowText = element('span', 'editor-toolcard__below-text');
+  below.append(element('span', 'editor-toolcard__below-glyph', GLYPH.down), belowText);
+  below.hidden = true;
+  root.append(head, body, below);
+  const listed = new Intl.ListFormat(bcp47Tag(), { type: 'conjunction' });
+  /** The groups shown that reach past the body's lower edge, and those of them whose caption it hides. */
+  let beyond: readonly (typeof laid)[number][] = [];
+  let named: readonly (typeof laid)[number][] = [];
+  const markBelow = (): void => {
+    // Read first: a layout read after the line hides lets the browser take the keyboard from it.
+    const held = document.activeElement === below;
+    const edge = body.scrollTop + body.clientHeight;
+    beyond = laid.filter(({ box }) => !box.hidden && box.offsetTop + box.offsetHeight > edge + 1);
+    named = beyond.filter(
+      ({ box, caption }) => !caption.hidden && box.offsetTop + caption.offsetHeight > edge,
+    );
+    setHidden(below, body.hidden === true || beyond.length === 0);
+    const captions = named.map(({ caption }) => caption.textContent ?? '');
+    write(
+      belowText,
+      captions.length === 0 ? words.more : formatMessage(words.below, { groups: listed.format(captions) }),
+    );
+    // A line that hides while it holds the keyboard hands it to the last control of the groups shown,
+    // else to the stage.
+    if (held && below.hidden) {
+      const shown = laid.filter(({ box }) => !box.hidden).flatMap(({ box }) => controlsOf(box));
+      const last = shown.at(-1);
+      if (last === undefined) keyboardBack();
+      else last.focus({ preventScroll: true });
+    }
+  };
+  // The first group the line names, else the first the edge cuts, comes into view whole where it fits and
+  // from its top where not, its first control taking the keyboard; a view further where that moves nothing.
+  below.addEventListener('click', () => {
+    const [target] = named.length > 0 ? named : beyond;
+    if (target === undefined) return;
+    const { box } = target;
+    const top = Math.min(box.offsetTop, box.offsetTop + box.offsetHeight - body.clientHeight);
+    if (top <= body.scrollTop + 1) {
+      body.scrollTop += body.clientHeight;
+      return;
+    }
+    body.scrollTop = top;
+    controlsOf(box)[0]?.focus({ preventScroll: true });
+  });
+  body.addEventListener('scroll', markBelow, { passive: true, signal });
+  // The body's room and each group's rows change as the card resizes and its parts show or hide.
+  const resized = new ResizeObserver(markBelow);
+  resized.observe(body);
+  for (const { box } of laid) resized.observe(box);
+  signal.addEventListener('abort', () => resized.disconnect(), { once: true });
   return {
     element: root,
     art,

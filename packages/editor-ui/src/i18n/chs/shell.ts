@@ -74,6 +74,10 @@ export const shell = {
     circle: '圆形',
     square: '方形',
   },
+  toolCard: {
+    below: '下方：{groups}',
+    more: '下方还有更多设置',
+  },
   splitter: '面板宽度',
   splitterTip: '拖动以改变面板宽度。方向键也可以改变，双击或按 Enter 恢复默认宽度',
   panelStretch: '把面板拉满整个窗口',

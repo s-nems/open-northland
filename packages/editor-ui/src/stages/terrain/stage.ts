@@ -417,16 +417,20 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   ];
   const rows = [...sections, ...brushRows, ...limits];
   // The tool's own choices, then its brush, then where the brush may act: the order every stage keeps.
-  const card = createToolCard([
-    {
-      id: 'own',
-      caption: null,
-      parts: sections.map((section) => section.node),
-      fills: [palette.element, tints.element],
-    },
-    { id: 'brush', caption: words.card.brush, parts: brushRows.map((row) => row.node) },
-    { id: 'where', caption: words.card.where, parts: limits.map((row) => row.node) },
-  ]);
+  const card = createToolCard(
+    [
+      {
+        id: 'own',
+        caption: null,
+        parts: sections.map((section) => section.node),
+        fills: [palette.element, tints.element],
+      },
+      { id: 'brush', caption: words.card.brush, parts: brushRows.map((row) => row.node) },
+      { id: 'where', caption: words.card.where, parts: limits.map((row) => row.node) },
+    ],
+    deps.words.shell.toolCard,
+    { signal: lifetime.signal, keyboardBack: () => root.focus({ preventScroll: true }) },
+  );
   card.aside.append(sampler);
   root.append(tools.element, card.element);
 

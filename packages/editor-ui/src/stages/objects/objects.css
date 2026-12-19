@@ -337,8 +337,18 @@
    catalogue's least, where its rows scroll under its head. Alone, for „Gumka” and „Barwa”, it takes the
    block. */
 .on-hud .editor-toolcard.editor-objects__card {
+  --editor-objects-card-least: 96px;
   flex: 0 1 var(--editor-objects-card-height, auto);
-  min-height: 96px;
+  min-height: var(--editor-objects-card-least);
+}
+/* The line naming the groups past the card's edge takes room of its own, which the card adds to its least
+   so its body keeps its own. */
+.on-hud .editor-toolcard.editor-objects__card:has(> .editor-toolcard__below:not([hidden])) {
+  min-height: calc(
+    var(--editor-objects-card-least) +
+    var(--editor-toolcard-line) +
+    var(--editor-toolcard-gap)
+  );
 }
 .on-hud .editor-toolcard.editor-objects__card[data-alone] {
   flex: 1 1 auto;

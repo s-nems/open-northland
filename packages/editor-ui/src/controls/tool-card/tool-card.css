@@ -5,9 +5,11 @@
 .on-hud .editor-toolcard {
   --editor-caption: 118px;
   --editor-inspector-caption: var(--editor-caption);
+  --editor-toolcard-gap: 8px;
+  --editor-toolcard-line: 26px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--editor-toolcard-gap);
   min-height: 0;
 }
 .on-hud .editor-toolcard[hidden],
@@ -74,8 +76,10 @@
 .on-hud .editor-toolcard__aside:not(:has(> :not([hidden]))) {
   display: none;
 }
-/* The groups scroll under the head where the card has less room than they take. */
+/* The groups scroll under the head where the card has less room than they take; their offsets count from
+   its top (card.ts). */
 .on-hud .editor-toolcard__body {
+  position: relative;
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -98,6 +102,52 @@
    what that part asks for at least. */
 .on-hud .editor-toolcard__group:has(> [data-fills]:not([hidden])) {
   flex: 1 1 auto;
+}
+/* Under groups that reach past the card's lower edge: the line naming them, a shade over the rows the edge
+   cuts across the card's gap. */
+.on-hud .editor-toolcard__below {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  height: var(--editor-toolcard-line);
+  padding: 4px 0 0;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--bronze) 45%, transparent);
+  background: none;
+  color: var(--bronze-hi);
+  font: 700 13px var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.on-hud .editor-toolcard__below[hidden] {
+  display: none;
+}
+.on-hud .editor-toolcard__below::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 calc(100% + var(--editor-toolcard-gap));
+  height: 18px;
+  background: linear-gradient(transparent, #000c);
+  pointer-events: none;
+}
+.on-hud .editor-toolcard__below:is(:hover, :focus-visible) {
+  color: var(--text-hi);
+}
+.on-hud .editor-toolcard__below-glyph {
+  display: grid;
+  flex-shrink: 0;
+}
+.on-hud .editor-toolcard__below-glyph .on-glyph {
+  width: 16px;
+  height: 16px;
+}
+.on-hud .editor-toolcard__below-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 /* A group's caption, a hairline running from it to the card's edge. */
 .on-hud .editor-toolcard__caption {

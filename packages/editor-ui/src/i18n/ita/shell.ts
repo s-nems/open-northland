@@ -77,6 +77,10 @@ export const shell = {
     circle: 'Cerchio',
     square: 'Quadrato',
   },
+  toolCard: {
+    below: 'Più in basso: {groups}',
+    more: 'Altre impostazioni più in basso',
+  },
   splitter: 'Larghezza del pannello',
   splitterTip:
     'Trascina per cambiare la larghezza del pannello. Anche i tasti freccia la cambiano, e un doppio clic o Invio ripristina quella predefinita',

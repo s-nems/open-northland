@@ -716,29 +716,33 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     },
   });
   const selectTool = selectBlock.tool;
-  const card = createToolCard<CardGroup>([
-    { id: 'owner', caption: null, parts: [options.owner] },
-    {
-      id: 'properties',
-      caption: words.card.properties,
-      fills: [tintOptions.element],
-      parts: [
-        options.element,
-        placingLook.element,
-        placingKit.element,
-        scatter.parts.mixedAges,
-        eraseOptions.filter,
-        tintOptions.element,
-      ],
-    },
-    {
-      id: 'placing',
-      caption: words.card.placing,
-      parts: [modes.element, brushRows.size, scatter.parts.density, scatter.parts.mix],
-    },
-    { id: 'where', caption: words.card.where, parts: [replace.row, scatter.parts.onlyWhere] },
-    { id: 'notes', caption: null, parts: [eraseOptions.note, tintOptions.note] },
-  ]);
+  const card = createToolCard<CardGroup>(
+    [
+      { id: 'owner', caption: null, parts: [options.owner] },
+      {
+        id: 'properties',
+        caption: words.card.properties,
+        fills: [tintOptions.element],
+        parts: [
+          options.element,
+          placingLook.element,
+          placingKit.element,
+          scatter.parts.mixedAges,
+          eraseOptions.filter,
+          tintOptions.element,
+        ],
+      },
+      {
+        id: 'placing',
+        caption: words.card.placing,
+        parts: [modes.element, brushRows.size, scatter.parts.density, scatter.parts.mix],
+      },
+      { id: 'where', caption: words.card.where, parts: [replace.row, scatter.parts.onlyWhere] },
+      { id: 'notes', caption: null, parts: [eraseOptions.note, tintOptions.note] },
+    ],
+    deps.words.shell.toolCard,
+    { signal: lifetime.signal, keyboardBack: () => root.focus({ preventScroll: true }) },
+  );
   card.element.classList.add('editor-objects__card');
   card.under.append(variants.element);
   block.append(
