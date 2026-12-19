@@ -8,6 +8,7 @@ import type { StatisticsRange } from '../../reads.js';
 import type { SeatBuildings, StatisticsNaming } from '../../tab.js';
 import type { EconomyIndex, GoodLinks } from './chain.js';
 import { formatBalance, formatRate, lastsText, NO_FIGURE } from './format.js';
+import { createKeyedList, type KeyedNode } from './keyed-list.js';
 import { isStopped, type ProducerRow, producerList } from './producers.js';
 import type { GoodRow } from './rows.js';
 
@@ -77,14 +78,20 @@ function section(
 }
 
 /** A named figure on one line: a use's rate, a consuming house's or a gathering job's count. */
-function figure(label: string, value: string, extra: string): HTMLElement {
-  const node = element('p', `on-stats-use${extra}`);
-  const name = element('span', 'on-stats-use__name');
-  write(name, label);
-  const amount = element('span', 'on-stats-use__value');
-  write(amount, value);
-  node.append(name, amount);
-  return node;
+function figure(key: string, label: string, value: string, extra: string): KeyedNode {
+  return {
+    key,
+    shows: [label, value].join('|'),
+    build: () => {
+      const node = element('p', `on-stats-use${extra}`);
+      const name = element('span', 'on-stats-use__name');
+      write(name, label);
+      const amount = element('span', 'on-stats-use__value');
+      write(amount, value);
+      node.append(name, amount);
+      return node;
+    },
+  };
 }
 
 function goodIcon(paint: StatisticsNaming['paintGood'], goodId: string | undefined, px: number): HTMLElement {
@@ -135,6 +142,13 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
   const producers = section(copy.producers, 'rows');
   const becomes = section(copy.becomes, 'chips');
   const consumers = section(copy.consumers, 'rows');
+  const lists = {
+    inputs: createKeyedList(inputs.body),
+    outputs: createKeyedList(outputs.body),
+    producers: createKeyedList(producers.body),
+    becomes: createKeyedList(becomes.body),
+    consumers: createKeyedList(consumers.body),
+  };
   // Where the good comes from and goes to answers the panel's question; the recipe links come after.
   root.append(
     head,
@@ -155,14 +169,17 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
   let current: GoodPanelView | null = null;
   /** Building types the player opened to list each building. */
   const expanded = new Set<number>();
-  let producersKey = '';
-  let consumersKey = '';
   /** The link lists the player opened past their first few. */
   const allLinks = new Set<'inputs' | 'outputs'>();
   /** The building each consuming type showed last, so the next press shows the one after it. */
   const lastConsumer = new Map<number, number>();
 
-  const chip = (row: GoodRow): HTMLElement => {
+  const chip = (row: GoodRow): KeyedNode => ({
+    key: `g${row.goodType}`,
+    shows: [row.name, row.goodId, row.stock, row.alert, row.flow?.balance].join('|'),
+    build: () => buildChip(row),
+  });
+  const buildChip = (row: GoodRow): HTMLElement => {
     const node = button('on-stats-link');
     const glyph = element('span', 'on-stats-link__alert', GLYPH.warning);
     glyph.hidden = row.alert !== 'out';
@@ -188,7 +205,6 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
   /** A list of links: the first few, then one press for the rest. */
   const writeLinks = (
     list: 'inputs' | 'outputs',
-    body: HTMLElement,
     goods: readonly number[],
     view: GoodPanelView,
   ): void => {
@@ -196,25 +212,30 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
     const shown = whole ? goods : goods.slice(0, LINKS_SHOWN);
     const nodes = shown.map((good) => chip(view.rowOf(good)));
     if (!whole) {
-      const more = button('on-stats-link on-stats-link--more');
-      write(more, formatMessage(copy.moreLinks, { count: formatNumber(goods.length - shown.length) }));
-      more.addEventListener('click', () => {
-        allLinks.add(list);
-        writeLinks(list, body, goods, view);
+      const words = formatMessage(copy.moreLinks, { count: formatNumber(goods.length - shown.length) });
+      nodes.push({
+        key: 'more',
+        shows: words,
+        build: () => {
+          const more = button('on-stats-link on-stats-link--more');
+          write(more, words);
+          more.addEventListener('click', () => {
+            allLinks.add(list);
+            writeLinks(list, goods, view);
+          });
+          return more;
+        },
       });
-      nodes.push(more);
     }
-    body.replaceChildren(...nodes);
+    lists[list].write(nodes);
   };
 
   const writeChain = (view: GoodPanelView, goodLinks: GoodLinks): void => {
     // A dish is stocked and eaten as the food it becomes, which counts what it makes and where it goes.
     setHidden(becomes.root, goodLinks.becomes === null);
-    becomes.body.replaceChildren(
-      ...(goodLinks.becomes === null ? [] : [chip(view.rowOf(goodLinks.becomes))]),
-    );
-    writeLinks('inputs', inputs.body, goodLinks.inputs, view);
-    writeLinks('outputs', outputs.body, goodLinks.outputs, view);
+    lists.becomes.write(goodLinks.becomes === null ? [] : [chip(view.rowOf(goodLinks.becomes))]);
+    writeLinks('inputs', goodLinks.inputs, view);
+    writeLinks('outputs', goodLinks.outputs, view);
     setHidden(inputs.root, goodLinks.inputs.length === 0);
     setHidden(outputs.root, goodLinks.outputs.length === 0);
   };
@@ -235,24 +256,31 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
     }
   };
 
-  const buildingRow = (row: ProducerRow, member: boolean): HTMLElement => {
+  const buildingRow = (row: ProducerRow, member: boolean): KeyedNode => {
     const { building } = row;
     const stopped = isStopped(building.state);
-    const node = button(`on-stats-bld${member ? ' on-stats-bld--member' : ''}`);
-    const name = element('span', 'on-stats-bld__name');
-    write(name, row.name);
-    const state = element('span', 'on-stats-bld__state');
-    if (stopped) state.innerHTML = GLYPH.warning;
-    state.append(stateText(building.state));
-    setClass(node, 'on-stats-bld--stopped', stopped);
-    setClass(node, 'on-stats-bld--site', building.state.kind === 'site');
-    node.append(name, state);
-    setTip(node, `${building.status}. ${copy.buildingTip}`);
-    onPress(node, (event) => deps.onBuilding(building.id, event));
-    return node;
+    const words = stateText(building.state);
+    return {
+      key: `b${building.id}`,
+      shows: [member, row.name, building.state.kind, words, building.status].join('|'),
+      build: () => {
+        const node = button(`on-stats-bld${member ? ' on-stats-bld--member' : ''}`);
+        const name = element('span', 'on-stats-bld__name');
+        write(name, row.name);
+        const state = element('span', 'on-stats-bld__state');
+        if (stopped) state.innerHTML = GLYPH.warning;
+        state.append(words);
+        setClass(node, 'on-stats-bld--stopped', stopped);
+        setClass(node, 'on-stats-bld--site', building.state.kind === 'site');
+        node.append(name, state);
+        setTip(node, `${building.status}. ${copy.buildingTip}`);
+        onPress(node, (event) => deps.onBuilding(building.id, event));
+        return node;
+      },
+    };
   };
 
-  const producerNodes = (live: readonly LiveBuilding[], rewrite: () => void): HTMLElement[] => {
+  const producerNodes = (live: readonly LiveBuilding[], rewrite: () => void): KeyedNode[] => {
     if (live.length === 0) return [];
     const list = producerList(
       live,
@@ -260,7 +288,7 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
       (name, number) => formatMessage(copy.producerNumbered, { name, number: formatNumber(number) }),
     );
     if (list.kind === 'rows') return list.rows.map((row) => buildingRow(row, false));
-    const nodes: HTMLElement[] = [];
+    const nodes: KeyedNode[] = [];
     for (const group of list.groups) {
       const [only] = group.rows;
       if (group.rows.length === 1 && only !== undefined) {
@@ -269,69 +297,85 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
       }
       const open = expanded.has(group.type);
       const stopped = group.rows.some((row) => isStopped(row.building.state));
-      const node = button('on-stats-bld on-stats-bld--group', GLYPH.down);
-      node.setAttribute('aria-expanded', String(open));
-      const name = element('span', 'on-stats-bld__name');
-      write(name, group.name);
-      const state = element('span', 'on-stats-bld__state');
-      if (stopped) state.innerHTML = GLYPH.warning;
-      state.append(formatMessage(copy.groupWorking, { working: group.working, total: group.rows.length }));
-      setClass(node, 'on-stats-bld--stopped', stopped);
-      node.append(name, state);
-      setTip(node, copy.expand);
-      node.addEventListener('click', () => {
-        if (open) expanded.delete(group.type);
-        else expanded.add(group.type);
-        rewrite();
+      const words = formatMessage(copy.groupWorking, { working: group.working, total: group.rows.length });
+      nodes.push({
+        key: `t${group.type}`,
+        shows: [open, group.name, words, stopped].join('|'),
+        build: () => {
+          const node = button('on-stats-bld on-stats-bld--group', GLYPH.down);
+          node.setAttribute('aria-expanded', String(open));
+          const name = element('span', 'on-stats-bld__name');
+          write(name, group.name);
+          const state = element('span', 'on-stats-bld__state');
+          if (stopped) state.innerHTML = GLYPH.warning;
+          state.append(words);
+          setClass(node, 'on-stats-bld--stopped', stopped);
+          node.append(name, state);
+          setTip(node, copy.expand);
+          node.addEventListener('click', () => {
+            if (open) expanded.delete(group.type);
+            else expanded.add(group.type);
+            rewrite();
+          });
+          return node;
+        },
       });
-      nodes.push(node);
       if (open) nodes.push(...group.rows.map((row) => buildingRow(row, true)));
     }
     return nodes;
   };
 
   /** The houses that make the good with their states, then the jobs that gather it elsewhere. */
-  const writeProducers = (goodLinks: GoodLinks, force: boolean): void => {
+  const writeProducers = (goodLinks: GoodLinks): void => {
     const live = deps.buildings.states(goodLinks.producers);
-    const people = goodLinks.gatherers.map((job) => ({ job, count: deps.peopleIn(job) }));
-    const key = `${[...expanded].join(',')}|${live.map(liveKey).join(';')}|${people.map((p) => p.count).join(',')}`;
-    if (key === producersKey && !force) return;
-    producersKey = key;
     const nodes = [
-      ...producerNodes(live, () => writeProducers(goodLinks, true)),
-      ...people.map(({ job, count }) =>
-        figure(naming.jobLabel(job) ?? `#${job}`, `${COUNT_GLYPH}${formatNumber(count)}`, ''),
+      ...producerNodes(live, () => writeProducers(goodLinks)),
+      ...goodLinks.gatherers.map((job) =>
+        figure(`j${job}`, naming.jobLabel(job) ?? `#${job}`, `${COUNT_GLYPH}${formatNumber(deps.peopleIn(job))}`, ''),
       ),
     ];
     if (nodes.length === 0) {
-      const none = element('p', 'on-stats-good__none');
-      write(none, copy.producersNone);
-      nodes.push(none);
+      nodes.push({
+        key: 'none',
+        shows: '',
+        build: () => {
+          const none = element('p', 'on-stats-good__none');
+          write(none, copy.producersNone);
+          return none;
+        },
+      });
     }
-    producers.body.replaceChildren(...nodes);
+    lists.producers.write(nodes);
   };
 
   /** A consuming building type's row: a press shows its next building, as a producer's row shows its own. */
-  const consumerRow = (type: number, count: number): HTMLElement => {
-    const node = button('on-stats-bld');
-    const name = element('span', 'on-stats-bld__name');
-    write(name, naming.buildingLabel(type) ?? `#${type}`);
-    const amount = element('span', 'on-stats-bld__state');
-    write(amount, `${COUNT_GLYPH}${formatNumber(count)}`);
-    node.append(name, amount);
-    setTip(node, count > 1 ? copy.consumerTipMany : copy.buildingTip);
-    onPress(node, (event) => {
-      const ids = deps.buildings
-        .states([type])
-        .map((building) => building.id)
-        .sort((a, b) => a - b);
-      const last = lastConsumer.get(type);
-      const next = ids.find((id) => last !== undefined && id > last) ?? ids[0];
-      if (next === undefined) return;
-      lastConsumer.set(type, next);
-      deps.onBuilding(next, event);
-    });
-    return node;
+  const consumerRow = (type: number, count: number): KeyedNode => {
+    const label = naming.buildingLabel(type) ?? `#${type}`;
+    return {
+      key: `t${type}`,
+      shows: [label, count].join('|'),
+      build: () => {
+        const node = button('on-stats-bld');
+        const name = element('span', 'on-stats-bld__name');
+        write(name, label);
+        const amount = element('span', 'on-stats-bld__state');
+        write(amount, `${COUNT_GLYPH}${formatNumber(count)}`);
+        node.append(name, amount);
+        setTip(node, count > 1 ? copy.consumerTipMany : copy.buildingTip);
+        onPress(node, (event) => {
+          const ids = deps.buildings
+            .states([type])
+            .map((building) => building.id)
+            .sort((a, b) => a - b);
+          const last = lastConsumer.get(type);
+          const next = ids.find((id) => last !== undefined && id > last) ?? ids[0];
+          if (next === undefined) return;
+          lastConsumer.set(type, next);
+          deps.onBuilding(next, event);
+        });
+        return node;
+      },
+    };
   };
 
   const writeConsumers = (view: GoodPanelView, goodLinks: GoodLinks): void => {
@@ -341,21 +385,18 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
       .filter(({ count }) => count > 0)
       .sort((a, b) => b.count - a.count);
     const rate = view.row.flow === null ? NO_FIGURE : formatRate(view.row.flow.consumed);
-    const key = `${rate}|${goodLinks.buildsWith}|${goodLinks.eaten}|${owned.map(({ type, count }) => `${type}:${count}`).join(',')}`;
-    if (key === consumersKey) return;
-    consumersKey = key;
     // Food has no consuming house: the people eat it.
     const total = goodLinks.eaten && owned.length === 0 ? copy.eaten : copy.usedTotal;
-    consumers.body.replaceChildren(
-      figure(total, formatMessage(copy.perMinute, { rate }), ' on-stats-use--total'),
+    lists.consumers.write([
+      figure('total', total, formatMessage(copy.perMinute, { rate }), ' on-stats-use--total'),
       ...owned.map(({ type, count }) => consumerRow(type, count)),
-      ...(goodLinks.buildsWith ? [figure(copy.construction, '', '')] : []),
-    );
+      ...(goodLinks.buildsWith ? [figure('construction', copy.construction, '', '')] : []),
+    ]);
   };
 
   const live = (): void => {
     if (current === null || links === null) return;
-    writeProducers(links, false);
+    writeProducers(links);
     writeConsumers(current, links);
   };
 
@@ -371,8 +412,6 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
         expanded.clear();
         allLinks.clear();
         lastConsumer.clear();
-        producersKey = '';
-        consumersKey = '';
       }
       write(title, row.name);
       setTip(title, row.name);
@@ -404,9 +443,6 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
         rangeMinutes,
       });
       if (links !== null) writeChain(view, links);
-      // A new read brings new stock, which a waiting house's words follow.
-      producersKey = '';
-      consumersKey = '';
       live();
     },
     live,
@@ -417,10 +453,4 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
       flowChart.fit(width, low ? LOW_CHART_H : FLOW_CHART_H);
     },
   };
-}
-
-function liveKey(building: LiveBuilding): string {
-  const { state } = building;
-  const detail = state.kind === 'missingInput' ? state.goodType : state.kind === 'stopped' ? state.label : '';
-  return `${building.id}:${state.kind}:${detail}:${building.status}`;
 }
