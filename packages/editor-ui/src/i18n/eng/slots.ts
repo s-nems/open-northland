@@ -40,7 +40,7 @@ export const slots = {
   gameSounds: 'Sounds of the game',
   pieces: 'Music of the game',
   all: 'all of them',
-  normalSight: 'normal: each person, building and vehicle sees as far as its own',
+  normalSight: 'normal sight, no limit',
   newGroup: 'New group',
   /** A new group of a slot that takes several kinds of group, by the kind it makes. */
   newGroups: {

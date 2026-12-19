@@ -198,7 +198,7 @@ describe('the entries of a slot list', () => {
   it('adds the named form of player 20 only where the field takes it', async () => {
     const from = await source();
     const every = slotChoices({ kind: 'seat', form: 'every' }, from);
-    expect(every?.at(-1)).toEqual({ label: '20 (wszyscy gracze)', value: 'every' });
+    expect(every?.at(-1)).toEqual({ label: '20 (wszyscy gracze)', value: 'every', word: true });
     expect(slotChoices({ kind: 'seat', form: null }, from)).toHaveLength(3);
   });
 
@@ -241,8 +241,8 @@ describe('the entries of a slot list', () => {
       from,
     );
     expect(listed?.slice(-2)).toEqual([
-      { label: 'usuń z ich grup', value: 'none' },
-      { label: 'tylko policz, grupy bez zmian', value: 'keep' },
+      { label: 'usuń z ich grup', value: 'none', word: true },
+      { label: 'tylko policz, grupy bez zmian', value: 'keep', word: true },
     ]);
   });
 

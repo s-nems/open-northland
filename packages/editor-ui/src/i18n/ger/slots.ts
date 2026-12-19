@@ -41,7 +41,7 @@ export const slots = {
   gameSounds: 'Geräusche des Spiels',
   pieces: 'Musik des Spiels',
   all: 'alle',
-  normalSight: 'normal: jede Person, jedes Gebäude und jedes Fahrzeug sieht so weit wie sonst',
+  normalSight: 'normale Sicht, ohne Begrenzung',
   newGroup: 'Neue Gruppe',
   newGroups: {
     people: 'Neue Menschengruppe',

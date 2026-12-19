@@ -74,6 +74,17 @@
 .on-hud .editor-choices__entry:hover {
   background: #fff1;
 }
+/* A word the slot takes in its things' stead stands as a button, as it may be all the list holds. */
+.on-hud .editor-choices__entry--word {
+  border-color: var(--wood-lo);
+  background: linear-gradient(var(--wood-hi), var(--wood-lo));
+  box-shadow:
+    inset 0 1px #fff3,
+    0 1px 2px #000a;
+}
+.on-hud .editor-choices__entry--word:hover {
+  background: linear-gradient(var(--wood-hi), var(--wood));
+}
 .on-hud .editor-choices__entry small {
   margin-left: auto;
   color: var(--muted);

@@ -41,7 +41,7 @@ export const slots = {
   gameSounds: '游戏音效',
   pieces: '游戏音乐',
   all: '全部',
-  normalSight: '正常：每个人、建筑和载具都按各自的视野观察',
+  normalSight: '正常视野，不设限制',
   newGroup: '新建群组',
   newGroups: {
     people: '新建人员群组',

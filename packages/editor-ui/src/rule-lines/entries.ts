@@ -73,6 +73,9 @@ export interface SlotChoice {
   readonly with?: Readonly<Record<string, unknown>>;
   /** The building the entry stands for, whose picture the list shows. */
   readonly house?: BuildingHouse;
+  /** A word the slot takes in its things' stead, as every seat, the whole map or normal sight: drawn
+   *  as a button, since it may be all the list holds. */
+  readonly word?: true;
 }
 
 /** What a slot's list reads: the shown scope's script and its index, its pages, the map's sub-maps
@@ -262,14 +265,14 @@ function seats(source: ChoiceSource, form: 'wild' | 'every' | 'counted' | null):
   });
   const own: SlotChoice[] =
     source.forEachSeat === true
-      ? [{ label: words.slots.thisSeat, detail: words.slots.thisSeatDetail, value: THIS_SEAT }]
+      ? [{ label: words.slots.thisSeat, detail: words.slots.thisSeatDetail, value: THIS_SEAT, word: true }]
       : [];
   if (form === null) return [...own, ...seated];
   if (form === 'counted') {
     const { slots } = words;
     return [
-      { label: slots.countedOwn, detail: slots.countedOwnDetail, value: COUNTED_OWN },
-      { label: slots.countedEnemies, detail: slots.countedEnemiesDetail, value: COUNTED_ENEMIES },
+      { label: slots.countedOwn, detail: slots.countedOwnDetail, value: COUNTED_OWN, word: true },
+      { label: slots.countedEnemies, detail: slots.countedEnemiesDetail, value: COUNTED_ENEMIES, word: true },
       ...own,
       ...seated,
     ];
@@ -278,7 +281,7 @@ function seats(source: ChoiceSource, form: 'wild' | 'every' | 'counted' | null):
   return [
     ...own,
     ...seated,
-    { label: formatMessage(values.seat, { number: NAMED_SEAT_PLAYER, name }), value: form },
+    { label: formatMessage(values.seat, { number: NAMED_SEAT_PLAYER, name }), value: form, word: true },
   ];
 }
 
@@ -319,7 +322,7 @@ function places(source: ChoiceSource, { places: kinds, named, refuses }: PlacePi
     anywhere: slots.anywhere,
     everywhere: slots.everywhere,
   }[named];
-  return [...listed, { label, value: named }];
+  return [...listed, { label, value: named, word: true }];
 }
 
 /** The map's recordings, each by the name a rule's sentence reads it by. */
@@ -372,11 +375,14 @@ function groups(source: ChoiceSource, { groups: kinds, keep, noGroup, untagged }
         label: slots[UNTAGGED_GROUPS[kind]],
         detail: slots.untaggedNote,
         value: UNTAGGED_GROUPS[kind],
+        word: true as const,
       }))
     : [];
   // A count that may keep its matches' groups takes them out of their groups at none.
-  const none = noGroup === null ? [] : [{ label: keep ? slots.leaveGroups : slots.noGroup, value: noGroup }];
-  return [...listed, ...unnumbered, ...none, ...(keep ? [{ label: slots.keep, value: 'keep' }] : [])];
+  const none: SlotChoice[] =
+    noGroup === null ? [] : [{ label: keep ? slots.leaveGroups : slots.noGroup, value: noGroup, word: true }];
+  const kept: SlotChoice[] = keep ? [{ label: slots.keep, value: 'keep', word: true }] : [];
+  return [...listed, ...unnumbered, ...none, ...kept];
 }
 
 /** The looks of the building set of the tribe `seat` plays and of the sets every nation shares, every
@@ -515,9 +521,9 @@ export function slotChoices(
     case 'group':
       return groups(source, pick);
     case 'limit':
-      return [{ label: slots.all, value: 'all' }];
+      return [{ label: slots.all, value: 'all', word: true }];
     case 'sight':
-      return [{ label: slots.normalSight, value: NORMAL_SIGHT }];
+      return [{ label: slots.normalSight, value: NORMAL_SIGHT, word: true }];
     case 'reading':
       return slot === null ? null : readings(source, slot, pick.field, pick.values);
     case 'rule': {
@@ -597,7 +603,7 @@ export function slotChoices(
     case 'music':
       // The map's own music first, then its recordings, then the original's pieces by name.
       return [
-        { label: words.vocabulary.values.mapMusic, value: 'mapMusic' },
+        { label: words.vocabulary.values.mapMusic, value: 'mapMusic', word: true },
         ...recordingChoices(source).map((choice) => ({
           ...choice,
           section: slots.recordings,

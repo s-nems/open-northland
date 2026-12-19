@@ -139,6 +139,7 @@ export function slotListing(
       ...(entry.detail === undefined ? {} : { detail: entry.detail }),
       ...(entry.swatch === undefined ? {} : { swatch: entry.swatch }),
       ...(entry.section === undefined ? {} : { section: entry.section }),
+      ...(entry.word === undefined ? {} : { word: entry.word }),
       chosen: sameSlotValue(entry.value, held),
       pick: () => (options.pick ?? ((value: unknown) => editing.put(target, value)))(entry.value),
     }));
@@ -157,8 +158,8 @@ export function slotListing(
     const names = deps.shown.names();
     const fixed: SlotChoice[] = withFixed
       ? [
-          { label: vocabulary.plan.values.always, detail: own.choices.always, value: 'always' },
-          { label: vocabulary.plan.values.never, detail: own.choices.never, value: 'never' },
+          { label: vocabulary.plan.values.always, detail: own.choices.always, value: 'always', word: true },
+          { label: vocabulary.plan.values.never, detail: own.choices.never, value: 'never', word: true },
         ]
       : [];
     const others = plan.conditions.flatMap((row, at) => {
@@ -286,7 +287,9 @@ export function slotListing(
       return listing(conditionEntries(false), held, { wide: true });
     case 'seat': {
       const seats = slotChoices({ kind: 'seat', form: null }, source()) ?? [];
-      const others = pick.others ? [{ label: vocabulary.plan.values.otherPlayer, value: 'others' }] : [];
+      const others: SlotChoice[] = pick.others
+        ? [{ label: vocabulary.plan.values.otherPlayer, value: 'others', word: true }]
+        : [];
       return listing([...others, ...seats], held, { wide: true });
     }
     case 'place': {
@@ -306,7 +309,7 @@ export function slotListing(
     }
     case 'houseType': {
       // Any building is the absent house type, for a condition that counts any.
-      const any = { label: vocabulary.plan.values.anyHouse, value: undefined };
+      const any: SlotChoice = { label: vocabulary.plan.values.anyHouse, value: undefined, word: true };
       const types = slotChoices({ kind: 'content', content: 'houseType' }, source()) ?? [];
       return listing(pick.any ? [any, ...types] : types, held);
     }
@@ -314,7 +317,7 @@ export function slotListing(
       return listing(figureChoices(source(), deps.shown.people().seatTribe), held);
     case 'vehicleType': {
       // Any ship is the absent vehicle type; a landing takes only a vehicle that carries people.
-      const any = { label: vocabulary.plan.values.anyShip, value: undefined };
+      const any: SlotChoice = { label: vocabulary.plan.values.anyShip, value: undefined, word: true };
       const ships = new Set(deps.choices.ships.map((ship) => ship.slug));
       const types = (slotChoices({ kind: 'content', content: 'vehicleType' }, source()) ?? []).filter(
         (choice) => typeof choice.value === 'string' && ships.has(choice.value),

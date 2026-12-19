@@ -338,6 +338,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
         ...(entry.detail === undefined ? {} : { detail: entry.detail }),
         ...(entry.swatch === undefined ? {} : { swatch: entry.swatch }),
         ...(entry.refused === undefined ? {} : { refused: entry.refused }),
+        ...(entry.word === undefined ? {} : { word: entry.word }),
         ...(house === undefined
           ? {}
           : { picture: (image: HTMLImageElement) => deps.housePicture(image, house, CHOICE_ART_PX) }),

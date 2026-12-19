@@ -27,6 +27,8 @@ export interface ChoiceEntry {
   /** Paints the entry's picture into `image`; false where it has none. */
   readonly picture?: (image: HTMLImageElement) => boolean;
   readonly chosen: boolean;
+  /** A word in the list's things' stead, drawn as a button. */
+  readonly word?: boolean;
   readonly pick: () => void;
   readonly beside?: () => HTMLElement;
 }
@@ -78,6 +80,7 @@ export function choiceList(
     made.set(at, { item, row });
     if (entry === undefined) return { item, row };
     setAttribute(row, 'aria-pressed', String(entry.chosen));
+    if (entry.word === true) row.classList.add('editor-choices__entry--word');
     if (entry.swatch !== undefined) {
       const swatch = element('i', 'editor-choices__swatch');
       setStyleVar(swatch, '--editor-seat', entry.swatch);
