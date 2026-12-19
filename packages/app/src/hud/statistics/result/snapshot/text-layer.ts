@@ -101,9 +101,31 @@ function documentFaces(): Face[] {
 }
 
 /** The weight distance CSS font matching goes by, near enough for the faces a page bundles. */
-function weightGap(face: Face, weight: number): number {
+function weightGap(face: Pick<Face, 'weights'>, weight: number): number {
   const [lo, hi] = face.weights;
   return weight < lo ? lo - weight : weight > hi ? weight - hi : 0;
+}
+
+/** Weights above this take the heavier of two equally near faces, as CSS font matching does, so the
+ *  picture sets the face the canvas measured with. */
+const HEAVIER_ABOVE_WEIGHT = 500;
+
+/** The face of `faces` whose weights lie nearest `weight`; undefined for none. */
+export function nearestFace<F extends Pick<Face, 'weights'>>(
+  faces: readonly F[],
+  weight: number,
+): F | undefined {
+  let best: F | undefined;
+  for (const face of faces) {
+    if (best === undefined) {
+      best = face;
+      continue;
+    }
+    const nearer = weightGap(face, weight) - weightGap(best, weight);
+    const heavier = weight > HEAVIER_ABOVE_WEIGHT && face.weights[0] > best.weights[0];
+    if (nearer < 0 || (nearer === 0 && heavier)) best = face;
+  }
+  return best;
 }
 
 function dataUrl(url: string): Promise<string> {
@@ -142,10 +164,8 @@ async function faceRules(texts: readonly SnapshotText[]): Promise<string> {
         const covering = faces.filter(
           (face) => face.family === family && face.ranges.some(([lo, hi]) => point >= lo && point <= hi),
         );
-        if (covering.length === 0) continue;
-        const nearest = covering.reduce((best, face) =>
-          weightGap(face, weight) < weightGap(best, weight) ? face : best,
-        );
+        const nearest = nearestFace(covering, weight);
+        if (nearest === undefined) continue;
         wanted.add(nearest);
         break;
       }
