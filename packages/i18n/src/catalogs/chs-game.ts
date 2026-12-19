@@ -1740,8 +1740,11 @@ export const chsGame = {
       layers: {
         soldiers: '士兵',
         children: '儿童',
-        adults: '成年平民',
+        adultMen: '男性',
+        adultWomen: '女性',
         housed: '住在住房中',
+        bornTotal: '开局以来出生',
+        diedTotal: '开局以来死亡',
       },
       born: '出生',
       bornTip: '所选时段内出生的孩子。',

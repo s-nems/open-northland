@@ -1909,8 +1909,11 @@ export const deGame = {
       layers: {
         soldiers: 'Soldaten',
         children: 'Kinder',
-        adults: 'Erwachsene Zivilisten',
+        adultMen: 'Männer',
+        adultWomen: 'Frauen',
         housed: 'Wohnen in Häusern',
+        bornTotal: 'Geboren seit Spielbeginn',
+        diedTotal: 'Gestorben seit Spielbeginn',
       },
       born: 'Geboren',
       bornTip: 'Im gewählten Zeitraum geborene Kinder.',

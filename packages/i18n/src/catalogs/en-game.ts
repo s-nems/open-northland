@@ -1787,8 +1787,11 @@ export const enGame = {
       layers: {
         soldiers: 'Soldiers',
         children: 'Children',
-        adults: 'Adult civilians',
+        adultMen: 'Men',
+        adultWomen: 'Women',
         housed: 'Living in homes',
+        bornTotal: 'Born since the start',
+        diedTotal: 'Died since the start',
       },
       born: 'Born',
       bornTip: 'Children born in the chosen period.',

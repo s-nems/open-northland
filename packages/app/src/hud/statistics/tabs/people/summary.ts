@@ -24,9 +24,14 @@ export function grownOver(
 export const POPULATION_LAYERS = [
   'soldiers',
   'children',
-  'adults',
+  'adultMen',
+  'adultWomen',
 ] as const satisfies readonly components.HistoryTotal[];
 export const HOUSED_LINE: components.HistoryTotal = 'housedPeople';
+/** The chart's running totals of births and deaths since the game's start: lines over the layers that
+ *  start switched off, as a long game's totals outgrow the population and would flatten its layers. */
+export const BORN_LINE: components.HistoryTotal = 'settlersBorn';
+export const DIED_LINE: components.HistoryTotal = 'humansDied';
 
 /** The grown people without a home, as the residents window's "no home" filter lists them: soldiers and
  *  heroes live in none. */

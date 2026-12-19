@@ -1898,8 +1898,11 @@ export const ruGame = {
       layers: {
         soldiers: 'Солдаты',
         children: 'Дети',
-        adults: 'Взрослые мирные',
+        adultMen: 'Мужчины',
+        adultWomen: 'Женщины',
         housed: 'Живут в домах',
+        bornTotal: 'Родилось с начала игры',
+        diedTotal: 'Умерло с начала игры',
       },
       born: 'Родилось',
       bornTip: 'Дети, родившиеся за выбранный период.',

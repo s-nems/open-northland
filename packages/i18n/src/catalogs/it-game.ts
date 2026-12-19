@@ -1801,8 +1801,11 @@ export const itGame = {
       layers: {
         soldiers: 'Soldati',
         children: 'Bambini',
-        adults: 'Civili adulti',
+        adultMen: 'Uomini',
+        adultWomen: 'Donne',
         housed: 'Con una casa',
+        bornTotal: "Nati dall'inizio",
+        diedTotal: "Morti dall'inizio",
       },
       born: 'Nati',
       bornTip: 'Bambini nati nel periodo scelto.',

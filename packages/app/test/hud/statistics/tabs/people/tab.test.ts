@@ -1,14 +1,17 @@
 // @vitest-environment jsdom
 
 import { currentLocale, setActiveLocale } from '@open-northland/i18n';
+import { TICKS_PER_MINUTE } from '@open-northland/sim';
 import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { BuildingStaffing } from '../../../../../src/hud/statistics/buildings.js';
 import type { SeatPerson } from '../../../../../src/hud/statistics/seat-people.js';
 import type { StatisticsTab, StatisticsTabId } from '../../../../../src/hud/statistics/tab.js';
 import { createPeopleTab } from '../../../../../src/hud/statistics/tabs/people/tab.js';
+import { historyOf, seatStatistics } from '../../../../support/statistics.js';
 
 const locale = currentLocale();
+const MINUTE = TICKS_PER_MINUTE;
 const content = sandboxContent();
 const typeOf = (rows: readonly { readonly typeId: number; readonly id: string }[], id: string): number => {
   const found = rows.find((r) => r.id === id);
@@ -97,6 +100,38 @@ afterEach(() => {
 });
 
 describe('people tab', () => {
+  it('layers the men and the women apart and keys the running births and deaths switched off', () => {
+    const people = mount(CARRIERS);
+    const ticks = [MINUTE, 2 * MINUTE];
+    people.update({
+      stats: seatStatistics({
+        history: historyOf(ticks, {
+          adultMen: [2, 3],
+          adultWomen: [1, 2],
+          housedPeople: [3, 5],
+          settlersBorn: [0, 1],
+          humansDied: [0, 0],
+        }),
+      }),
+      range: null,
+      shown: null,
+      nowTick: 2 * MINUTE + 1,
+    });
+    const keys = [...people.element.querySelectorAll<HTMLButtonElement>('.on-chart__key')].map((key) => [
+      key.textContent,
+      key.getAttribute('aria-pressed'),
+    ]);
+    expect(keys).toEqual([
+      ['Soldiers', 'true'],
+      ['Children', 'true'],
+      ['Men', 'true'],
+      ['Women', 'true'],
+      ['Living in homes', 'true'],
+      ['Born since the start', 'false'],
+      ['Died since the start', 'false'],
+    ]);
+  });
+
   it('keeps the trades no building employs or that gather from a flag under a rule, without a meter', () => {
     const people = mount([...CARRIERS, worker(3, BUILDER), worker(4, COLLECTOR)]);
     const rows = rowsOf(people.element);

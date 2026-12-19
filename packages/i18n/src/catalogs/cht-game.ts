@@ -1741,8 +1741,11 @@ export const chtGame = {
       layers: {
         soldiers: '士兵',
         children: '兒童',
-        adults: '成年平民',
+        adultMen: '男性',
+        adultWomen: '女性',
         housed: '住在住房中',
+        bornTotal: '開局以來出生',
+        diedTotal: '開局以來死亡',
       },
       born: '出生',
       bornTip: '所選時段內出生的孩子。',

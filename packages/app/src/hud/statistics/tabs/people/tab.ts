@@ -16,7 +16,15 @@ import { type GearRow, gearRows } from './equipment.js';
 import { createGearTable, type GearLine, whoText } from './equipment-table.js';
 import { type JobRow, jobRows, nextVacancy, peopleIndexOf } from './jobs.js';
 import { createJobsTable } from './jobs-table.js';
-import { composition, grownOver, HOUSED_LINE, homeless, POPULATION_LAYERS } from './summary.js';
+import {
+  BORN_LINE,
+  composition,
+  DIED_LINE,
+  grownOver,
+  HOUSED_LINE,
+  homeless,
+  POPULATION_LAYERS,
+} from './summary.js';
 import './people.css';
 
 /** The population chart's share of the tab's height. */
@@ -141,6 +149,22 @@ export const createPeopleTab: StatisticsTabFactory = (deps): StatisticsTab => {
             values: history.totals[HOUSED_LINE],
             reference: true,
             step: true,
+          },
+          {
+            id: BORN_LINE,
+            label: copy.layers.bornTotal,
+            values: history.totals[BORN_LINE],
+            reference: true,
+            tone: 'gain',
+            startsOff: true,
+          },
+          {
+            id: DIED_LINE,
+            label: copy.layers.diedTotal,
+            values: history.totals[DIED_LINE],
+            reference: true,
+            tone: 'loss',
+            startsOff: true,
           },
         ],
         nowTick: latest.nowTick,

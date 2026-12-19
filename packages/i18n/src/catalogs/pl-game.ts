@@ -1757,8 +1757,11 @@ export const plGame = {
       layers: {
         soldiers: 'Żołnierze',
         children: 'Dzieci',
-        adults: 'Dorośli cywile',
+        adultMen: 'Mężczyźni',
+        adultWomen: 'Kobiety',
         housed: 'Mieszkający w domach',
+        bornTotal: 'Urodzeni od początku gry',
+        diedTotal: 'Zmarli od początku gry',
       },
       born: 'Urodzeni',
       bornTip: 'Dzieci urodzone w wybranym okresie.',
