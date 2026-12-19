@@ -94,6 +94,7 @@ export const HOST_REQUESTS = [
   'playerDeathLog',
   'playerCombat',
   'playerScore',
+  'playerBuildings',
   'landscapeEdits',
   'exportSave',
   'commandLog',

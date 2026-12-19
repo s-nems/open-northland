@@ -6,6 +6,7 @@ import {
   Frost,
   ownerOf,
   recordGoods,
+  recordWorkerOutput,
   spendProductionCount,
 } from '../../../../components/index.js';
 import { assertNever } from '../../../../core/brand.js';
@@ -89,6 +90,7 @@ export function applyEffect(
         grantWorkExperience(world, ctx, settler, effect.goodType, 1);
         spendProductionCount(world, settler, effect.goodType, units);
         recordGoods(world, ownerOf(world, settler), 'goodsProduced', effect.goodType, units);
+        recordWorkerOutput(world, settler, ctx.tick, effect.goodType, units);
       }
       return units;
     }

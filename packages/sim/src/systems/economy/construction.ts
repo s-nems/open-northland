@@ -5,6 +5,7 @@ import {
   consumeGoods,
   type GoodsLine,
   Health,
+  markBuildingFinished,
   OwnPool,
   ownerOf,
   Palisade,
@@ -243,6 +244,7 @@ function finishBuilding(
   }
   world.mut(e, Building).built = ONE;
   world.remove(e, UnderConstruction);
+  markBuildingFinished(world, e, ctx.tick);
   if (upgrading === undefined) recordLedgerCount(world, ownerOf(world, e), 'buildingsFinished');
   fillHealth(world, e);
   if (adoptedTier) retargetHomeErrands(world, ctx, e, previousDoor);

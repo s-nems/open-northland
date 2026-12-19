@@ -37,6 +37,7 @@ import type {
   PalisadeGateProbeResult,
   Paper,
   PlacementAsk,
+  PlayerBuildingsView,
   PlayerCombatSummary,
   PlayerHistoryView,
   PlayerLedger,
@@ -283,6 +284,9 @@ export interface SessionHost {
   playerCombat(player: number): Promise<PlayerCombatSummary>;
   /** The score at each history sample between two ticks inclusive. */
   playerScore(player: number, fromTick?: number, toTick?: number): Promise<readonly ScoreSample[]>;
+  /** Every building of the seat now, sites included, with its staffing and what it produced. Costs the
+   *  seat's buildings: read it while a view shows it, at a slow cadence. */
+  playerBuildings(player: number): Promise<PlayerBuildingsView>;
   landscapeEdits(): Promise<LandscapeEditView>;
   /** The world alone; a session driver's capture adds the accepted future input. */
   exportSave(options?: ExportSaveOptions): Promise<SaveGame>;

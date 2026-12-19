@@ -7,6 +7,7 @@ import {
   Production,
   type ProductionCycle,
   pacedTicks,
+  recordBuildingOutput,
   recordGoods,
   STANDARD_RULE_FACTOR,
   Stockpile,
@@ -264,6 +265,7 @@ export function depositCycleOutput(
   if (livestockTribeOfGood(ctx.content, cycle.goodType) !== null) {
     if (birthHerdAnimal(world, ctx, building, cycle.goodType) !== null) {
       recordGoods(world, ownerOf(world, building), 'goodsProduced', cycle.goodType, 1);
+      recordBuildingOutput(world, building, ctx.tick, cycle.goodType, 1);
       ctx.events.emit({ kind: 'goodProduced', building, goodType: cycle.goodType, amount: 1 });
     }
     return;
@@ -275,6 +277,7 @@ export function depositCycleOutput(
     const have = stock.get(output.goodType) ?? 0;
     setStockAmount(world, building, output.goodType, have + output.amount);
     recordGoods(world, owner, 'goodsProduced', output.goodType, output.amount);
+    recordBuildingOutput(world, building, ctx.tick, output.goodType, output.amount);
     ctx.events.emit({
       kind: 'goodProduced',
       building,

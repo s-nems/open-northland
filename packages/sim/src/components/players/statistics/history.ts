@@ -25,6 +25,9 @@ export const HISTORY_MAX_PAGES = 18;
 export const HISTORY_TOTALS = [
   /** Grown people who are no fighters. */
   'adults',
+  /** `adults` split by sex; a woman who fights counts among the soldiers, as a man does. */
+  'adultMen',
+  'adultWomen',
   'children',
   /** Soldiers, heroes and fighting monsters. */
   'soldiers',

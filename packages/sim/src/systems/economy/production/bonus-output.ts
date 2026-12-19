@@ -3,6 +3,7 @@ import {
   ownerOf,
   ProductionBonus,
   type ProductionCycle,
+  recordBuildingOutput,
   recordGoods,
   Stockpile,
   setStockAmount,
@@ -117,6 +118,7 @@ function creditBonus(
     const have = world.get(building, Stockpile).amounts.get(goodType) ?? 0;
     setStockAmount(world, building, goodType, have + whole);
     recordGoods(world, ownerOf(world, building), 'goodsProduced', goodType, whole);
+    recordBuildingOutput(world, building, ctx.tick, goodType, whole);
     ctx.events.emit({ kind: 'goodProduced', building, goodType, amount: whole });
   }
   const bonus = world.tryMut(building, ProductionBonus);

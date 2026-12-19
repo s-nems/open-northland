@@ -1,6 +1,7 @@
 import {
   Building,
   ownerOf,
+  recordBuildingOutput,
   recordGoods,
   Stockpile,
   setStockAmount,
@@ -32,6 +33,7 @@ export const selfFillingStockSystem: System = (world, ctx) => {
       if (have >= stockCapacity(world, ctx, e, good)) continue;
       setStockAmount(world, e, good, have + 1);
       recordGoods(world, ownerOf(world, e), 'goodsProduced', good, 1);
+      recordBuildingOutput(world, e, ctx.tick, good, 1);
     }
   }
 };

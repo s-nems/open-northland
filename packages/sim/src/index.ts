@@ -392,6 +392,15 @@ export type { EquipPickEntry, EquipSelectionPick, MilitaryMode } from './systems
 export type { WorkStatus } from './systems/readviews/work-status.js';
 export type { SignpostProbe } from './systems/signposts/index.js';
 export type { SignpostReachPost, SignpostReachView } from './systems/signposts/reach.js';
+export {
+  type BuildingGoodOutput,
+  type BuildingIdleHint,
+  type BuildingReport,
+  type BuildingStage,
+  type OutputWindow,
+  type PlayerBuildingsView,
+  playerBuildings,
+} from './systems/statistics/buildings.js';
 export { heapReach } from './systems/stores/seat-stock.js';
 export type { TradeOffer, TraderShipState, TraderView, TradeStopView } from './systems/trade/index.js';
 export { HULL_GAP_NODES } from './systems/vehicles/dock.js';

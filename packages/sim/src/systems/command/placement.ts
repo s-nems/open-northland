@@ -5,6 +5,7 @@ import {
   DefenceMode,
   Health,
   JobAssignment,
+  markBuildingFinished,
   OwnPool,
   ownerOf,
   type Paper,
@@ -279,6 +280,8 @@ export function assembleBuilding(
     }
   }
   if (!underConstruction) {
+    // A house standing from the start needs no record before it produces: it counts as finished at 0.
+    if (ctx.tick > 0) markBuildingFinished(world, e, ctx.tick);
     // Authored starting stock is unclamped and not limited to the type's declared slots (Walhalla authors
     // 1000 iron into a 45-capacity barn). Approximation: additive-vs-replace is unobserved in the
     // original, and the verb is "add goods".

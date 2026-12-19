@@ -127,7 +127,7 @@ describe('session worker host', () => {
     });
   }
 
-  it('carries detailed idle reasons over the worker host without changing the simulation', async () => {
+  it('carries idle reasons and a seat’s buildings over the worker host without changing the simulation', async () => {
     const session = await startTestSession(bundle.path, { kind: 'scene', id: idleWorkScene.id });
     try {
       await pumpWhile(session, session.host.run(idleWorkScene.runTicks));
@@ -148,6 +148,9 @@ describe('session worker host', () => {
           { required: 1, available: 0, missing: 1 },
         ],
       });
+      const buildings = await session.host.playerBuildings(HUMAN_PLAYER);
+      expect(buildings.buildings.length).toBeGreaterThan(0);
+      expect(buildings).toEqual(direct.playerBuildings(HUMAN_PLAYER));
       expect(await session.host.hashState()).toEqual(before);
     } finally {
       session.dispose();

@@ -138,6 +138,7 @@ export function inlineSessionHost(sim: Simulation, options: InlineSessionHostOpt
     playerDeathLog: (player, fromTick) => Promise.resolve(sim.playerDeathLog(player, fromTick)),
     playerCombat: (player) => Promise.resolve(sim.playerCombat(player)),
     playerScore: (player, fromTick, toTick) => Promise.resolve(sim.playerScore(player, fromTick, toTick)),
+    playerBuildings: (player) => Promise.resolve(sim.playerBuildings(player)),
     landscapeEdits: () => Promise.resolve(sim.landscapeEdits()),
     exportSave: (options?: ExportSaveOptions) => Promise.resolve(exportSaveGame(sim, options)),
 

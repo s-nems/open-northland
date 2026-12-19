@@ -167,7 +167,7 @@ The hygiene suite enforces the import and nondeterminism boundary. Normal change
 | `lifecycle`, `family`, `social`, `progression`, `equipment`, `assistant` | needs, ageing and death; households; gossip; experience and unlocks; gear; builder assistant |
 | `spawn`, `livestock`, `wildlife`, `chests` | entity creation; farm animals; wild animals; chests |
 | `missions`, `match` | map scripts and goals; match goals, standing and teardown |
-| `statistics` | the per-minute sample of each player's statistics; what a death counts and logs |
+| `statistics` | the per-minute sample of each player's statistics; what a death counts and logs; the read of a seat's buildings with their output |
 | `computer-player`, `map-ai`, `ai-shared` | see AI ownership below |
 | `readviews` | content read views shared across systems; `people/` reads what a settler plays and is |
 

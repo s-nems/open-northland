@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   Age,
   ensureEquipment,
+  Female,
   HISTORY_SAMPLE_TICKS,
   Owner,
   soldierKitKey,
@@ -65,16 +66,20 @@ function settlement(): Simulation {
   owned(sim, settlerAt(sim, 8, 0, SOLDIER));
   const child = owned(sim, settlerAt(sim, 9, 0, CIVILIAN));
   sim.world.add(child, Age, { ticks: 0, asOf: null, stage: 'baby' });
+  const woman = owned(sim, settlerAt(sim, 10, 0, CIVILIAN));
+  sim.world.add(woman, Female, { female: true });
   return sim;
 }
 
 describe('statistics sampling', () => {
-  it('counts a seat by stage of life, trade, building type, kit, stock and worn gear', () => {
+  it('counts a seat by stage of life, sex, trade, building type, kit, stock and worn gear', () => {
     const sim = settlement();
     const sample = playerSample(sim.world, ctxOf(sim), PLAYER, TECHNOLOGIES);
 
     expect(sample.totals).toMatchObject({
-      adults: 2,
+      adults: 3,
+      adultMen: 2,
+      adultWomen: 1,
       idleAdults: 1,
       children: 1,
       soldiers: 1,

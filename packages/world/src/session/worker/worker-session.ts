@@ -632,6 +632,7 @@ class WorkerClient<E> {
       playerDeathLog: (...args) => this.ask('playerDeathLog', args),
       playerCombat: (...args) => this.ask('playerCombat', args),
       playerScore: (...args) => this.ask('playerScore', args),
+      playerBuildings: (...args) => this.ask('playerBuildings', args),
       landscapeEdits: (...args) => this.ask('landscapeEdits', args),
       exportSave: (...args) => this.ask('exportSave', args),
       commandLog: (...args) => this.ask('commandLog', args),

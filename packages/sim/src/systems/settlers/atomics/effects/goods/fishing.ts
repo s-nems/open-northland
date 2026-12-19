@@ -7,6 +7,7 @@ import {
   Position,
   paceAtomic,
   recordGoods,
+  recordWorkerOutput,
   spendProductionCount,
 } from '../../../../../components/index.js';
 import type { Entity, World } from '../../../../../ecs/world.js';
@@ -75,6 +76,7 @@ export function advanceFishingAtomic(
     const catchGood = edibleGoodFormOf(ctx.content, effect.goodType);
     world.add(fisher, Carrying, { goodType: catchGood, amount: CATCH_UNITS });
     recordGoods(world, ownerOf(world, fisher), 'goodsProduced', catchGood, CATCH_UNITS);
+    recordWorkerOutput(world, fisher, ctx.tick, catchGood, CATCH_UNITS);
     grantWorkExperience(world, ctx, fisher, effect.goodType, 1);
     spendProductionCount(world, fisher, effect.goodType, CATCH_UNITS);
     // Original behavior: a catch explores around the swarm it came from.

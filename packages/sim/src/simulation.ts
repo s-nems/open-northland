@@ -187,6 +187,7 @@ import {
   signpostReachKey,
   signpostReachView,
 } from './systems/signposts/reach.js';
+import { type PlayerBuildingsView, playerBuildings } from './systems/statistics/buildings.js';
 import {
   canAttachTradeHouse,
   canPinTradeShip,
@@ -889,6 +890,11 @@ export class Simulation {
   /** `player`'s sampled history between two ticks, inclusive. */
   playerHistory(player: number, fromTick?: number, toTick?: number): PlayerHistoryView {
     return playerHistory(this.world, player, fromTick, toTick);
+  }
+
+  /** `player`'s buildings now, sites included, with what each produced over the recent windows. */
+  playerBuildings(player: number): PlayerBuildingsView {
+    return playerBuildings(this.world, this.context(), player, this.currentTick);
   }
 
   /** `player`'s dead from `fromTick` on, oldest first. */
