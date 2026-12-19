@@ -202,7 +202,8 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
     return node;
   };
 
-  /** A list of links: the first few, then one press for the rest. */
+  /** A list of links: the first few, then one press for the rest. A list keeps a node whose content
+   *  stayed across goods, so a handler reads the good shown at the press, never the one it was built for. */
   const writeLinks = (list: 'inputs' | 'outputs', goods: readonly number[], view: GoodPanelView): void => {
     const whole = allLinks.has(list) || goods.length <= LINKS_SHOWN + 1;
     const shown = whole ? goods : goods.slice(0, LINKS_SHOWN);
@@ -217,7 +218,7 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
           write(more, words);
           more.addEventListener('click', () => {
             allLinks.add(list);
-            writeLinks(list, goods, view);
+            if (current !== null && links !== null) writeLinks(list, links[list], current);
           });
           return more;
         },
@@ -276,7 +277,7 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
     };
   };
 
-  const producerNodes = (live: readonly LiveBuilding[], rewrite: () => void): KeyedNode[] => {
+  const producerNodes = (live: readonly LiveBuilding[]): KeyedNode[] => {
     if (live.length === 0) return [];
     const list = producerList(
       live,
@@ -309,9 +310,8 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
           node.append(name, state);
           setTip(node, copy.expand);
           node.addEventListener('click', () => {
-            if (open) expanded.delete(group.type);
-            else expanded.add(group.type);
-            rewrite();
+            if (!expanded.delete(group.type)) expanded.add(group.type);
+            if (links !== null) writeProducers(links);
           });
           return node;
         },
@@ -325,7 +325,7 @@ export function createGoodPanel(deps: GoodPanelDeps): GoodPanel {
   const writeProducers = (goodLinks: GoodLinks): void => {
     const live = deps.buildings.states(goodLinks.producers);
     const nodes = [
-      ...producerNodes(live, () => writeProducers(goodLinks)),
+      ...producerNodes(live),
       ...goodLinks.gatherers.map((job) =>
         figure(
           `j${job}`,
