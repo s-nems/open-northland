@@ -196,4 +196,20 @@ describe('economy tab', () => {
     expect(economy.element.querySelector('.on-stats-good__title')?.textContent).toBe('flour');
     expect(economy.element.querySelector('.on-grid__row--active')?.textContent).toContain('flour');
   });
+
+  it('keeps a chain link to a good the seat never held through the next read', () => {
+    const economy = mount();
+    const title = (): string | null | undefined =>
+      economy.element.querySelector('.on-stats-good:not(.on-stats-good--empty) .on-stats-good__title')
+        ?.textContent;
+    const unlisted = [...economy.element.querySelectorAll<HTMLElement>('.on-stats-link')].find(
+      (chip) => !chip.textContent?.includes('bread'),
+    );
+    if (unlisted === undefined) throw new Error('flour is milled from a good the seat does not hold');
+    unlisted.click();
+    const picked = title();
+    expect(picked).not.toBe('flour');
+    economy.update({ stats: stats(), range: null, shown: null, nowTick: 3 * MINUTE + 1 });
+    expect(title()).toBe(picked);
+  });
 });

@@ -58,8 +58,8 @@ export const createEconomyTab: StatisticsTabFactory = (deps): StatisticsTab => {
   root.append(bar, body);
 
   const groups = groupsOf(deps.content);
-  const inCategory = (row: GoodRow, group: GoodsGroup | null): boolean =>
-    group === null || groups.groupOf(row.goodType) === group;
+  const inCategory = (goodType: number, group: GoodsGroup | null): boolean =>
+    group === null || groups.groupOf(goodType) === group;
   let category: GoodsGroup | null = null;
   let selected: number | null = null;
   let rows: readonly GoodRow[] = [];
@@ -131,8 +131,7 @@ export const createEconomyTab: StatisticsTabFactory = (deps): StatisticsTab => {
     peopleIn: deps.peopleIn,
     onPickGood: (goodType) => {
       deps.cue('confirm');
-      const row = rows.find((r) => r.goodType === goodType);
-      if (row !== undefined && !inCategory(row, category)) {
+      if (!inCategory(goodType, category)) {
         category = null;
         draw();
       }
@@ -198,21 +197,22 @@ export const createEconomyTab: StatisticsTabFactory = (deps): StatisticsTab => {
     categoryTabs.update(
       CATEGORIES.map((id) => ({
         label: id === null ? copy.all : copy.groups[id],
-        empty: id !== null && !rows.some((row) => inCategory(row, id)),
+        empty: id !== null && !rows.some((row) => inCategory(row.goodType, id)),
         marked: false,
       })),
       CATEGORIES.indexOf(category),
     );
     write(categoryName, category === null ? copy.all : copy.groups[category]);
-    const shown = rows.filter((row) => inCategory(row, category));
+    const shown = rows.filter((row) => inCategory(row.goodType, category));
     drawFood();
     setHidden(table.element, shown.length === 0);
     setHidden(empty, shown.length > 0);
     write(empty, rows.length === 0 ? messages().hud.statisticsWindow.empty.economy : copy.emptyCategory);
     table.update(shown);
-    // The panel always shows a good: the list's first while the chosen one is not listed.
+    // The panel always shows a good: the list's first while none is chosen or the category leaves the
+    // chosen one out. A chain link's good the seat never held stays, though no row lists it.
     const first = table.first();
-    const chose = first !== null && first !== selected && !shown.some((row) => row.goodType === selected);
+    const chose = first !== null && (selected === null || !inCategory(selected, category));
     if (chose) selected = first;
     table.select(selected);
     // A tab shown again lights and moves to the chosen good's row.
@@ -246,6 +246,9 @@ export const createEconomyTab: StatisticsTabFactory = (deps): StatisticsTab => {
       // A read asks for answers that land frames later; reading again then, or while paused, shows them.
       const landed = deps.buildings.version() !== liveVersion && (awaitingAnswers || tick === liveAt);
       if (due || landed) readLive(tick, due);
+    },
+    forget() {
+      selected = null;
     },
     onKey: (event) => table.onKey(event),
     dispose: () => {
