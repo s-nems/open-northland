@@ -8,6 +8,7 @@ import {
   IdleStand,
   JobAssignment,
   Owner,
+  OwnPool,
   Resting,
   Stockpile,
   setMapPermission,
@@ -337,7 +338,7 @@ describe('constructionSystem - manual upgrade lifecycle', () => {
     expect(sim.world.get(home, Stockpile).amounts.get(STONE)).toBe(2); // inventory untouched
   });
 
-  it("raises the life pool to the target tier's own for the building's tribe", () => {
+  it("raises the life pool to the target tier's own for the building's tribe, over one the map gave it", () => {
     const SARACEN = 4;
     const L1_HITPOINTS = 400;
     const SARACEN_L1_HITPOINTS = 350;
@@ -361,6 +362,7 @@ describe('constructionSystem - manual upgrade lifecycle', () => {
     const e = placeBuiltHome(sim, HOME_L0, 0, { [STONE]: 2 });
     retribeHouse(sim.content, sim.world.mut(e, Building), SARACEN);
     sim.world.add(e, Health, { hitpoints: 100, max: 100 });
+    sim.world.add(e, OwnPool, { hitpoints: 100 });
     sim.enqueueSetup({ kind: 'upgradeBuilding', building: e });
     sim.step();
     sim.world.mut(e, UnderConstruction).labor = ONE;
@@ -368,6 +370,7 @@ describe('constructionSystem - manual upgrade lifecycle', () => {
 
     expect(sim.world.get(e, Building).buildingType).toBe(HOME_L1);
     expect(sim.world.get(e, Health).max).toBe(SARACEN_L1_HITPOINTS);
+    expect(sim.world.has(e, OwnPool)).toBe(false);
   });
 
   it("keeps the house's variant where the next tier has it, else takes that tier's default look", () => {

@@ -1097,6 +1097,11 @@ export const objects = {
     conditionRefused: 'Od {least} do {most} procent.',
     buildingConditionTip:
       'Ile zdrowia ma budynek na starcie gry, w procentach, jak w panelu gry. Poniżej {smoke}% dymi, a poniżej {flameLeast} do {flameMost}% (zależnie od budynku) płonie. Budowniczowie właściciela go naprawią.',
+    buildingHitpoints: 'Punkty życia',
+    buildingHitpointsTip:
+      'Ile punktów życia ma budynek w pełni, zamiast tylu, ile daje jego typ. Do tylu go naprawiają. Rozbudowa daje mu pulę nowego poziomu. Puste pole: tyle, ile ma jego typ.',
+    buildingHitpointsOfType: 'jak jego typ',
+    buildingHitpointsResetTip: 'Wraca do puli jego typu u każdego z zaznaczonych.',
     wildAnimal: 'dzikie',
     wildAnimalTip: 'Dzikie: nie należy do żadnego gracza.',
     ownedLivestock:
@@ -1605,6 +1610,7 @@ export const objects = {
     ownerAnimals: 'Właściciel zwierząt',
     conditionWalls: 'Zdrowie palisady (%)',
     conditionBuildings: 'Zdrowie budynków (%)',
+    hitpointsBuildings: 'Punkty życia budynków',
     crewSet:
       'W zaznaczeniu jest załoga wehikułu. Gra sadza w wehikule tylko ludzi jego właściciela: po zmianie właściciela osoba innego gracza opuści załogę.',
     kinds: {
@@ -1708,6 +1714,7 @@ export const objects = {
     owners: 'właściciel obiektów ({count})',
     condition: 'zdrowie palisady ({count})',
     buildingCondition: 'zdrowie budynków ({count})',
+    buildingHitpoints: 'punkty życia budynków ({count})',
     infinite: 'nieskończone złoża ({count})',
     object: 'zmiana: {kind}',
     fish: 'ryby w ławicy ({count})',

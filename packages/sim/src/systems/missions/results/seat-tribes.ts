@@ -1,5 +1,13 @@
 import { type BuildingFootprint, sameFootprintCells as sameCellsOf } from '@open-northland/data';
-import { Building, ownerOf, Person, Settler, setSettlerTribe, Vehicle } from '../../../components/index.js';
+import {
+  Building,
+  OwnPool,
+  ownerOf,
+  Person,
+  Settler,
+  setSettlerTribe,
+  Vehicle,
+} from '../../../components/index.js';
 import { lookById, retribedLook } from '../../../core/content-index/looks.js';
 import { contentIndex, levelOfStage, stageOfLevel } from '../../../core/content-index.js';
 import type { Entity, World } from '../../../ecs/world.js';
@@ -97,6 +105,8 @@ function retribe(
   const stage = stageOfLevel(index, look, house.level);
   house.look = chosen.id;
   house.level = levelOfStage(index, chosen, stage);
+  // A pool the map gave the house is its own, whatever its people.
+  if (world.has(e, OwnPool)) return true;
   const previous = ruledBuildingPool(world, look.hitpoints);
   const next = ruledBuildingPool(world, chosen.hitpoints);
   if (previous !== undefined && next !== undefined) resizeUnitHealth(world, e, previous, next);

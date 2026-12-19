@@ -45,6 +45,7 @@ function copiedUnit(
       ...record,
       ...(unit.stock === undefined ? {} : { stock: unit.stock }),
       ...(unit.conditionPct === undefined ? {} : { conditionPct: unit.conditionPct }),
+      ...(unit.hitpoints === undefined ? {} : { hitpoints: unit.hitpoints }),
     };
   }
   if (unit.kind === 'monster') {

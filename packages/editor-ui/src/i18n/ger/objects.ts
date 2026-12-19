@@ -1103,6 +1103,11 @@ export const objects = {
     conditionRefused: 'Von {least} bis {most} Prozent.',
     buildingConditionTip:
       'Die Gesundheit des Gebäudes bei Spielbeginn in Prozent, wie das Panel des Spiels sie zeigt. Unter {smoke}% raucht es, und unter {flameLeast} bis {flameMost}% (je nach Gebäude) brennt es. Die Bauarbeiter seines Besitzers reparieren es.',
+    buildingHitpoints: 'Lebenspunkte',
+    buildingHitpointsTip:
+      'Wie viele Lebenspunkte das Gebäude unbeschädigt hat, anstelle dessen, was sein Typ gibt. Bis dahin wird es repariert. Ein Ausbau gibt ihm die Punkte der neuen Stufe. Leer: so viele, wie sein Typ hat.',
+    buildingHitpointsOfType: 'wie sein Typ',
+    buildingHitpointsResetTip: 'Zurück zu den Punkten seines Typs, für jedes ausgewählte.',
     wildAnimal: 'wild',
     wildAnimalTip: 'Wild: Es gehört keinem Spieler.',
     ownedLivestock:
@@ -1628,6 +1633,7 @@ export const objects = {
     ownerAnimals: 'Besitzer der Tiere',
     conditionWalls: 'Gesundheit der Palisade (%)',
     conditionBuildings: 'Gesundheit der Gebäude (%)',
+    hitpointsBuildings: 'Lebenspunkte der Gebäude',
     crewSet:
       'In der Auswahl ist die Besatzung eines Fahrzeugs. Das Spiel setzt in ein Fahrzeug nur Menschen seines Besitzers: nach einem Besitzerwechsel verlässt ein Mensch eines anderen Spielers die Besatzung.',
     kinds: {
@@ -1734,6 +1740,7 @@ export const objects = {
     owners: 'Besitzer von Objekten ({count})',
     condition: 'Gesundheit der Palisade ({count})',
     buildingCondition: 'Gesundheit der Gebäude ({count})',
+    buildingHitpoints: 'Lebenspunkte der Gebäude ({count})',
     infinite: 'unendliche Vorkommen ({count})',
     object: 'Änderung: {kind}',
     fish: 'Fische eines Schwarms ({count})',

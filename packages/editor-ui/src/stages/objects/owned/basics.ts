@@ -30,7 +30,7 @@ import { createOwnerChips } from '../inspector/owner-chips.js';
 import { type InspectorNotes, inspectorRow, type Section } from '../inspector/parts.js';
 import { positionRow } from '../inspector/position-row.js';
 import type { OwnerChoice } from '../options/options.js';
-import { buildingConditionRow } from './condition.js';
+import { buildingHealthRows } from './condition.js';
 import { droppedBy, gathersList, type IdentityHolder, identityLists, weaponList } from './identity-lists.js';
 import { LOOK_KEYS, type LookRowsDeps, lookRows } from './look-rows.js';
 import type { OwnedPlacing } from './placing.js';
@@ -64,7 +64,7 @@ export interface BasicsDeps extends LookRowsDeps {
    *  they did not hold, show until the world has them. */
   readonly commit: (
     next: ScriptDocument,
-    step: 'label' | 'owner' | 'set' | 'look' | 'stage' | 'condition' | 'job' | 'gathers',
+    step: 'label' | 'owner' | 'set' | 'look' | 'stage' | 'condition' | 'hitpoints' | 'job' | 'gathers',
     unit: OwnedUnit,
     placed?: readonly Unit[],
   ) => void;
@@ -184,15 +184,15 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
     return [setRow, ...rows];
   }
 
-  function conditionRow(unit: Extract<OwnedUnit, { kind: 'building' }>): HTMLElement[] {
-    const row = buildingConditionRow(
+  function healthRows(unit: Extract<OwnedUnit, { kind: 'building' }>): HTMLElement[] {
+    const { options } = deps.words.objects;
+    return buildingHealthRows(
       deps,
       [unit],
-      deps.words.objects.options.condition,
+      { hitpoints: options.buildingHitpoints, condition: options.condition },
       () => scope.script,
-      (next) => deps.commit(next, 'condition', unit),
+      (next, step) => deps.commit(next, step, unit),
     );
-    return row === null ? [] : [row];
   }
 
   /**
@@ -248,7 +248,7 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
     rows: [
       labelRow(unit),
       ownerRow(unit),
-      ...(unit.kind === 'building' ? [...lookRowsOf(unit), ...conditionRow(unit)] : []),
+      ...(unit.kind === 'building' ? [...lookRowsOf(unit), ...healthRows(unit)] : []),
       ...(unit.kind === 'person' ? [...identityRows(unit), ...gathersRow(unit)] : []),
       ...(unit.kind === 'monster' ? [speciesRow(unit)] : []),
       positionRow({

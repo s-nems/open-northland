@@ -367,6 +367,8 @@ export const Unit = z.discriminatedUnion('kind', [
     stock: someOf(Goods),
     /** The share of its hit points it starts with, in percent; absent for full. */
     conditionPct: PlacedConditionPct.optional(),
+    /** Its own pool of hit points in place of its type's, until an upgrade gives it the new tier's. */
+    hitpoints: PlacedHitpoints.optional(),
   }),
   Person,
   /** A monster of a species: it joins a `people` group and takes a person's behavior, and has no

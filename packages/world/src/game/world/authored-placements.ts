@@ -45,6 +45,8 @@ export type AuthoredPlacement =
       missionId?: number;
       /** The share of its hit points it starts with, in percent; absent for full. */
       conditionPct?: number;
+      /** Its own pool of hit points; absent for its type's. */
+      hitpoints?: number;
     }
   | {
       kind: 'human';
@@ -196,6 +198,7 @@ export function resolveAuthoredPlacements(
       ...(goods.length > 0 ? { goods } : {}),
       ...(b.missionId !== undefined ? { missionId: b.missionId } : {}),
       ...(b.conditionPct !== undefined ? { conditionPct: b.conditionPct } : {}),
+      ...(b.hitpoints !== undefined ? { hitpoints: b.hitpoints } : {}),
     });
   }
   // A `setvehicle` runs for an occupied seat only: the original's loader gates it on the seat with no

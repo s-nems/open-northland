@@ -192,6 +192,7 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'units[kind=building].variant': 'none',
   'units[kind=building].stage': { value: FIRST_BUILDING_STAGE },
   'units[kind=building].conditionPct': 'none',
+  'units[kind=building].hitpoints': 'standard',
   ...absent('units', ['person', 'monster', 'animal'], 'behavior'),
   ...ownPeople('units', ['person', 'vehicle']),
   ...absent('units', ['person'], ...IDENTITY_FIELDS),

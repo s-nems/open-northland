@@ -12,7 +12,12 @@ export {
   type PartWord,
   type Sowing,
 } from './assortments/sowing.js';
-export { setBuildingCondition, sharedBuildingCondition } from './building-fields.js';
+export {
+  setBuildingCondition,
+  setBuildingHitpoints,
+  sharedBuildingCondition,
+  sharedBuildingHitpoints,
+} from './building-fields.js';
 export {
   atHouseStage,
   type BuildingHouse,

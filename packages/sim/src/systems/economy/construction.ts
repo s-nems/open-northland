@@ -5,6 +5,7 @@ import {
   consumeGoods,
   type GoodsLine,
   Health,
+  OwnPool,
   ownerOf,
   Palisade,
   PalisadeBlocking,
@@ -225,6 +226,8 @@ function finishBuilding(
       b.look = raisedLook.id;
       b.level += raised;
       clearUpgradeGround(world, ctx, e, target.typeId);
+      // The new tier's pool replaces any the map gave the house.
+      world.remove(e, OwnPool);
       const health = world.tryMut(e, Health);
       const max = ruledBuildingPool(world, houseHitpointsOf(ctx.content, b));
       if (health !== undefined && max !== undefined) health.max = max;

@@ -1013,6 +1013,11 @@ export const objects = {
     conditionRefused: '从 {least}% 到 {most}%。',
     buildingConditionTip:
       '游戏开始时建筑的耐久，以百分比计，与游戏面板中显示的相同。低于 {smoke}% 时冒烟，低于 {flameLeast}% 到 {flameMost}%（因建筑而异）时起火。所有者的建筑工人会修理它。',
+    buildingHitpoints: '耐久值',
+    buildingHitpointsTip:
+      '建筑完好时的耐久值，取代其类型给出的数值。修理时最多恢复到这个值。升级后改用新等级的数值。留空：与其类型相同。',
+    buildingHitpointsOfType: '同其类型',
+    buildingHitpointsResetTip: '为每个选中的建筑恢复其类型的数值。',
     wildAnimal: '野生',
     wildAnimalTip: '野生：不属于任何玩家。',
     ownedLivestock:
@@ -1506,6 +1511,7 @@ export const objects = {
     ownerAnimals: '动物的所有者',
     conditionWalls: '木栅栏耐久（%）',
     conditionBuildings: '建筑耐久（%）',
+    hitpointsBuildings: '建筑耐久值',
     crewSet:
       '选中的内容里有载具的乘员。游戏只让载具所有者的人乘坐载具：更换所有者后，其他玩家的人会离开载具。',
     kinds: {
@@ -1604,6 +1610,7 @@ export const objects = {
     owners: '物体的所有者（{count}）',
     condition: '木栅栏耐久（{count}）',
     buildingCondition: '建筑耐久（{count}）',
+    buildingHitpoints: '建筑耐久值（{count}）',
     infinite: '无限矿脉（{count}）',
     object: '修改：{kind}',
     fish: '鱼群中的鱼（{count}）',

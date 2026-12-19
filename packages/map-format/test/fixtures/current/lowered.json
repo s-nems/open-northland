@@ -270,6 +270,7 @@
                   "name": "flint"
                 }
               ],
+              "hitpoints": 9000,
               "houseType": "hall",
               "hx": 4,
               "hy": 4,

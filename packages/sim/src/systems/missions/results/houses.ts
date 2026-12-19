@@ -3,6 +3,7 @@ import {
   Building,
   HouseLandscapeOverlays,
   MAX_BUILDING_LEVEL,
+  OwnPool,
   ownerOf,
   Position,
 } from '../../../components/index.js';
@@ -127,6 +128,9 @@ function rebuildAtLevel(
   const anchor = world.get(e, Position);
   const { hx, hy } = nodeOfPosition(anchor.x, anchor.y);
   const owner = ownerOf(world, e);
+  // The map's pool stays while the house keeps its type: another type takes its own, as an upgrade does.
+  const hitpoints =
+    look.typeId === world.get(e, Building).buildingType ? world.tryGet(e, OwnPool)?.hitpoints : undefined;
   // A larger body takes the walls and roads under it, as a finished upgrade does.
   clearUpgradeGround(world, ctx, e, look.typeId);
   removeBuildingSilently(world, ctx, e);
@@ -138,6 +142,7 @@ function rebuildAtLevel(
     underConstruction: false,
     stockFill: 'empty',
     stage,
+    hitpoints,
   });
 }
 

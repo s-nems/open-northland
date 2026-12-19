@@ -59,6 +59,8 @@ export const TerrainEntities = z.strictObject({
         /** The share of its hit points it starts with, which no `StaticObjects` verb writes: only a map
          *  made in the editor carries it. */
         conditionPct: PlacedConditionPct.optional(),
+        /** Its own pool of hit points in place of its type's, which no `StaticObjects` verb writes either. */
+        hitpoints: PlacedHitpoints.optional(),
       }),
     )
     .default([]),

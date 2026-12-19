@@ -8,21 +8,17 @@ import {
 import { type OwnedUnit, type SharedField, setBody, sharedBody } from '@open-northland/editor/objects';
 import { formatMessage } from '@open-northland/i18n';
 import type { PersonBodyField, ScriptDocument } from '@open-northland/map-format';
-import { button, setTip, write } from '@open-northland/ui/parts/dom';
-import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
-import { createOptionalNumberField } from '../../../controls/number-field.js';
 import type { EditorMessages } from '../../../i18n/index.js';
 import type { PlayerChoices } from '../../../units/choices.js';
 import { playedPairs } from '../../../units/played.js';
-import { inspectorLine, inspectorRow } from '../inspector/parts.js';
+import { ownNumberRow } from '../inspector/own-number.js';
 
 /** A unit with a body and a behaviour of its own: a person or a monster. */
 export type Figure = Extract<OwnedUnit, { kind: 'person' | 'monster' }>;
 
 /** The keys of the block's controls, which the keyboard finds again once they are drawn anew. */
 const KEYS = { hitpoints: 'unit.hitpoints', scalePct: 'unit.scale' } as const;
-const RESET_KEY = 'reset';
 
 export interface BodyBlockDeps {
   readonly words: EditorMessages;
@@ -86,31 +82,19 @@ function bodyField(
   placeholder: string,
   bounds: { readonly least: number; readonly most: number; readonly refusal: string },
 ): HTMLElement {
-  const { least, most } = bounds;
-  const number = createOptionalNumberField(
+  const { least, most, refusal } = bounds;
+  return ownNumberRow({
     caption,
     tip,
-    { least, most },
-    formatMessage(bounds.refusal, { least, most }),
-    (value) => holder.set(field, value ?? undefined),
-  );
-  number.input.setAttribute(KEY_ATTRIBUTE, KEYS[field]);
-  // A value typed for people of the map is an edit, which waits for the field's commit.
-  if (!holder.placing) delete number.input.dataset.toolSetting;
-  const held = holder.held(field);
-  if (held.kind === 'mixed') number.show(null, own.mixed);
-  else number.show(held.value ?? null, placeholder);
-  const line = inspectorLine(number.input);
-  // Emptying a field that shows „różne” changes nothing, so the people's own comes back by this button.
-  if (held.kind === 'mixed' || held.value !== undefined) {
-    const reset = button('on-button');
-    write(reset, own.reset);
-    setTip(reset, own.resetTip);
-    reset.setAttribute(KEY_ATTRIBUTE, `${KEYS[field]}.${RESET_KEY}`);
-    reset.addEventListener('click', () => holder.set(field, undefined));
-    line.append(reset);
-  }
-  return inspectorRow(caption, [line, number.note]);
+    bounds: { least, most },
+    refusal,
+    key: KEYS[field],
+    held: holder.held(field),
+    fallback: placeholder,
+    words: own,
+    editsMap: !holder.placing,
+    set: (value) => holder.set(field, value),
+  });
 }
 
 type BodyWords = EditorMessages['objects']['properties']['body'];

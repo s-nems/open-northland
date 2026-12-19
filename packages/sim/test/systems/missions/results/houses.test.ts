@@ -4,6 +4,7 @@ import {
   Building,
   Health,
   MissionObjectId,
+  OwnPool,
   Position,
   Stockpile,
   UnderConstruction,
@@ -13,7 +14,7 @@ import { ONE, type Simulation } from '../../../../src/index.js';
 import { nodeOfPosition } from '../../../../src/nav/halfcell.js';
 import type { MissionResultOp } from '../../../../src/systems/missions/index.js';
 import { missionObjects } from '../../../../src/systems/missions/index.js';
-import { houseRef } from '../../../fixtures/buildings.js';
+import { houseRef, placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { firingSim, HUT, HUT_LARGE, houseContent, LOAD_PASS, POINT, VIKING } from '../support.js';
 
@@ -25,6 +26,8 @@ const WONDER = 40;
 const WONDER_TOP = 2;
 
 const WONDER_SECOND_STAGE = 1;
+/** The pool a map gives its house in place of its type's. */
+const OWN_POOL = 5000;
 
 function setHouse(content: ContentSet, typeId: number, built = true, stage = 0): MissionResultOp {
   return {
@@ -86,6 +89,27 @@ function oneStageWonderContent(): ContentSet {
       { ...wonder, variant: 'full' },
     ],
   });
+}
+
+/** A world whose map stands a house of `typeId` with the script's id and a pool of its own, on which
+ *  `results` fire. */
+function ownPoolHouseSim(
+  content: ContentSet,
+  typeId: number,
+  results: readonly MissionResultOp[],
+): Simulation {
+  const sim = firingSim(results, content);
+  sim.enqueueSetup({
+    kind: 'placeBuilding',
+    ...placing(content, typeId, VIKING),
+    x: POINT.hx,
+    y: POINT.hy,
+    force: true,
+    missionId: ID,
+    hitpoints: OWN_POOL,
+  });
+  sim.run(LOAD_PASS);
+  return sim;
 }
 
 function house(sim: Simulation): Entity {
@@ -158,6 +182,19 @@ describe('SetHouseExtensionLevel', () => {
     const e = house(sim);
     expect(sim.world.has(e, UnderConstruction)).toBe(false);
     expect(sim.world.get(e, Building)).toMatchObject({ buildingType: HUT, level: 0, built: ONE });
+  });
+
+  it("keeps the map's pool of the house only while the house keeps its type", () => {
+    const raised = ownPoolHouseSim(houseContent(), HUT, [extend(1)]);
+    const e = house(raised);
+    expect(raised.world.get(e, Building).buildingType).toBe(HUT_LARGE);
+    expect(raised.world.has(e, OwnPool)).toBe(false);
+    expect(raised.world.get(e, Health)).toEqual({ hitpoints: 300, max: 300 });
+
+    const wonder = ownPoolHouseSim(wonderContent(), WONDER, [extend(WONDER_TOP)]);
+    const w = house(wonder);
+    expect(wonder.world.get(w, Building)).toMatchObject({ buildingType: WONDER, level: WONDER_TOP });
+    expect(wonder.world.get(w, Health)).toEqual({ hitpoints: OWN_POOL, max: OWN_POOL });
   });
 
   it('walks back down the chain', () => {

@@ -35,7 +35,7 @@ import {
 } from '../inspector/parts.js';
 import type { OwnerChoice } from '../options/options.js';
 import type { Figure } from '../owned/body.js';
-import type { Building } from '../owned/condition.js';
+import type { Building, BuildingHealthCaptions } from '../owned/condition.js';
 import { animalBehaviourSection } from './animal-behaviour.js';
 import { animalOwnerSection } from './animal-owner.js';
 import { cssColour, SECTION_COLOUR } from './colours.js';
@@ -74,8 +74,9 @@ export interface SelectionSummaryDeps {
   readonly herds: ReadonlyMap<string, HerdEntry>;
   /** The sections of the selected people, each edit of which changes all of them at once. */
   readonly people: (people: readonly Figure[]) => readonly SectionView[];
-  /** The condition of the selected buildings under a caption, an edit of which changes all of them. */
-  readonly buildings: (buildings: readonly Building[], caption: string) => HTMLElement | null;
+  /** The pool and condition rows of the selected buildings under `captions`, an edit of which changes all
+   *  of them. */
+  readonly buildings: (buildings: readonly Building[], captions: BuildingHealthCaptions) => HTMLElement[];
   readonly links: RuleLinks;
   /** Which sections the author folded. */
   readonly folds: SectionFolds;
@@ -281,22 +282,27 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
     }
     return inspectorRow(own.ownerAll, parts);
   };
-  /** „Zdrowie (%)” of the buildings of `set`, captioned as theirs where other things are selected too. */
-  const buildingsRow = (set: ObjectSet, count: number): HTMLElement | null => {
+  /** „Punkty życia” and „Zdrowie (%)” of the buildings of `set`, captioned as theirs where other things
+   *  are selected too. */
+  const buildingsRows = (set: ObjectSet, count: number): HTMLElement[] => {
     const buildings = scope.script.units.filter(
       (unit): unit is Building => unit.kind === 'building' && set.units.has(unit.id),
     );
-    const caption = buildings.length === count ? words.objects.options.condition : own.conditionBuildings;
-    return deps.buildings(buildings, caption);
+    const { options } = words.objects;
+    const alone = buildings.length === count;
+    return deps.buildings(buildings, {
+      hitpoints: alone ? options.buildingHitpoints : own.hitpointsBuildings,
+      condition: alone ? options.condition : own.conditionBuildings,
+    });
   };
-  /** „Podstawy”: the owner of them all, the condition of the walls and of the buildings, and `animals`,
-   *  the animals' section's rows; null where none is offered. */
+  /** „Podstawy”: the owner of them all, the condition of the walls, the pool and condition of the
+   *  buildings, and `animals`, the animals' section's rows; null where none is offered. */
   const basicsSection = (set: ObjectSet, count: number, animals: SectionView | null): SectionView | null => {
     const rows = [
       ownerRow(set),
       infiniteRow(set),
       conditionRow(set, count),
-      buildingsRow(set, count),
+      ...buildingsRows(set, count),
       ...(animals?.rows ?? []),
     ].filter((row): row is HTMLElement => row !== null);
     return rows.length === 0 ? null : { id: 'basics', title: words.objects.properties.basics, rows };

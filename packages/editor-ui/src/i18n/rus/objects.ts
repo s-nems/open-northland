@@ -1095,6 +1095,11 @@ export const objects = {
     conditionRefused: 'От {least} до {most} процентов.',
     buildingConditionTip:
       'Сколько здоровья у здания в начале игры, в процентах, как в панели игры. Ниже {smoke}% оно дымит, а ниже {flameLeast}-{flameMost}% (зависит от здания) горит. Строители владельца его починят.',
+    buildingHitpoints: 'Очки здоровья',
+    buildingHitpointsTip:
+      'Сколько очков здоровья у целого здания вместо того, что даёт его тип. До этого числа его и чинят. Улучшение даёт ему очки нового уровня. Пустое поле: столько же, сколько у его типа.',
+    buildingHitpointsOfType: 'как у его типа',
+    buildingHitpointsResetTip: 'Возвращает каждому из выделенных очки его типа.',
     wildAnimal: 'дикие',
     wildAnimalTip: 'Дикое: не принадлежит ни одному игроку.',
     ownedLivestock:
@@ -1609,6 +1614,7 @@ export const objects = {
     ownerAnimals: 'Владелец животных',
     conditionWalls: 'Здоровье частокола (%)',
     conditionBuildings: 'Здоровье зданий (%)',
+    hitpointsBuildings: 'Очки здоровья зданий',
     crewSet:
       'В выделении есть экипаж машины. Игра сажает в машину только людей её владельца: после смены владельца человек другого игрока покинет экипаж.',
     kinds: {
@@ -1709,6 +1715,7 @@ export const objects = {
     owners: 'владелец объектов ({count})',
     condition: 'здоровье частокола ({count})',
     buildingCondition: 'здоровье зданий ({count})',
+    buildingHitpoints: 'очки здоровья зданий ({count})',
     infinite: 'бесконечные месторождения ({count})',
     object: 'изменение: {kind}',
     fish: 'рыба в косяке ({count})',

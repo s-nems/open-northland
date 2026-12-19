@@ -1092,6 +1092,11 @@ export const objects = {
     conditionRefused: 'From {least} to {most} percent.',
     buildingConditionTip:
       "The building's health when the game starts, in percent, as the game's panel shows it. Below {smoke}% it smokes, and below {flameLeast} to {flameMost}% (it varies by building) it burns. Its owner's builders mend it.",
+    buildingHitpoints: 'Hit points',
+    buildingHitpointsTip:
+      "How many hit points the building has when whole, in place of what its type gives. It is mended up to them. An upgrade gives it the new level's pool. Empty: as many as its type has.",
+    buildingHitpointsOfType: 'as its type',
+    buildingHitpointsResetTip: "Back to its type's pool, for each of the selected.",
     wildAnimal: 'wild',
     wildAnimalTip: 'Wild: it belongs to no player.',
     ownedLivestock:
@@ -1604,6 +1609,7 @@ export const objects = {
     ownerAnimals: 'Owner of the animals',
     conditionWalls: 'Palisade health (%)',
     conditionBuildings: 'Building health (%)',
+    hitpointsBuildings: 'Building hit points',
     crewSet:
       'The selection holds a vehicle crew. The game seats in a vehicle only people of its owner: after an owner change a person of another player leaves the crew.',
     kinds: {
@@ -1707,6 +1713,7 @@ export const objects = {
     owners: 'owner of objects ({count})',
     condition: 'palisade health ({count})',
     buildingCondition: 'building health ({count})',
+    buildingHitpoints: 'building hit points ({count})',
     infinite: 'infinite deposits ({count})',
     object: 'change: {kind}',
     fish: 'fish of a shoal ({count})',

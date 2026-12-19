@@ -1111,6 +1111,11 @@ export const objects = {
     conditionRefused: 'Da {least} a {most} per cento.',
     buildingConditionTip:
       "La salute dell'edificio all'inizio della partita, in percentuale, come nel pannello del gioco. Sotto il {smoke}% fuma, e sotto una soglia tra il {flameLeast} e il {flameMost}% (dipende dall'edificio) brucia. I costruttori del proprietario lo riparano.",
+    buildingHitpoints: 'Punti di salute',
+    buildingHitpointsTip:
+      "Quanti punti di salute ha l'edificio integro, al posto di quelli del suo tipo. Viene riparato fino a questo valore. Un miglioramento gli dà i punti del nuovo livello. Campo vuoto: quanti ne ha il suo tipo.",
+    buildingHitpointsOfType: 'come il suo tipo',
+    buildingHitpointsResetTip: 'Torna ai punti del suo tipo, per ognuno dei selezionati.',
     wildAnimal: 'selvatico',
     wildAnimalTip: 'Selvatico: non appartiene a nessun giocatore.',
     ownedLivestock:
@@ -1631,6 +1636,7 @@ export const objects = {
     ownerAnimals: 'Proprietario degli animali',
     conditionWalls: 'Salute della palizzata (%)',
     conditionBuildings: 'Salute degli edifici (%)',
+    hitpointsBuildings: 'Punti di salute degli edifici',
     crewSet:
       "Nella selezione c'è l'equipaggio di un veicolo. Il gioco fa salire su un veicolo solo persone del suo proprietario: dopo un cambio di proprietario una persona di un altro giocatore lascia l'equipaggio.",
     kinds: {
@@ -1735,6 +1741,7 @@ export const objects = {
     owners: 'proprietario di oggetti ({count})',
     condition: 'salute della palizzata ({count})',
     buildingCondition: 'salute degli edifici ({count})',
+    buildingHitpoints: 'punti di salute degli edifici ({count})',
     infinite: 'giacimenti infiniti ({count})',
     object: 'modifica: {kind}',
     fish: 'pesci di un banco ({count})',

@@ -97,6 +97,7 @@ export function lowerUnits(
           ...missionId(unit, `${where}.group`),
           ...goods(unit.stock),
           ...(unit.conditionPct === undefined ? {} : { conditionPct: unit.conditionPct }),
+          ...(unit.hitpoints === undefined ? {} : { hitpoints: unit.hitpoints }),
         });
         break;
       }

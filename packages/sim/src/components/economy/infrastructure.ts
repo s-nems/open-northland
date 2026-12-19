@@ -106,6 +106,13 @@ export const Upgrading = defineComponent<{
   seeded: Map<number, number>;
 }>('Upgrading', 'economy');
 
+/** A building whose map gave it a pool of its own in place of its type's: a change of nation keeps that
+ *  pool, and an upgrade takes it off with the new tier's. */
+export const OwnPool = defineComponent<{
+  /** The pool the map gave, before the building rule sizes it. */
+  hitpoints: number;
+}>('OwnPool', 'economy', { simOnly: true });
+
 /**
  * A {@link Building}, wall or ship a blow or a script has taken hitpoints off, carried until its Health is
  * whole again. `lastHitTick` is the tick the latest damage landed, so the builder drive can wait out an

@@ -377,6 +377,7 @@ const COMMAND_PAYLOAD: { readonly [K in Command['kind']]: PayloadSpec<Extract<Co
       initialGoods: { arrayOf: { fields: { required: { good: 'integer', amount: 'integer' } } } },
       stage: 'count',
       conditionPct: 'integer',
+      hitpoints: { least: PLACED_HITPOINTS_MIN, most: PLACED_HITPOINTS_MAX },
       paper: PAPER,
     },
   },

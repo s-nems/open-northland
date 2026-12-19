@@ -27,7 +27,7 @@ import type { ThingOn } from '../replacing.js';
 import type { ObjectsContent } from '../stage.js';
 import { behaviourRows, behavioursOn, peopleBehaviour } from './behaviour.js';
 import { bodyBlock, type Figure, peopleBody } from './body.js';
-import { type Building, buildingConditionRow } from './condition.js';
+import { type Building, type BuildingHealthCaptions, buildingHealthRows } from './condition.js';
 import { createCrew } from './crew.js';
 import { equipmentBlock, peopleHolder } from './equipment.js';
 import { ownedOn } from './hit.js';
@@ -49,9 +49,9 @@ export interface OwnedUnits {
   /** „Cechy” and „Wyposażenie” of the selected `people`, the monsters among them holding no goods, each
    *  edit one undo step for all of them. */
   peopleSections(people: readonly Figure[]): SectionView[];
-  /** The condition of the selected `buildings` under `caption`, an edit one undo step for all of them;
-   *  null for none. */
-  buildingsCondition(buildings: readonly Building[], caption: string): HTMLElement | null;
+  /** The own pool and the condition of the selected `buildings` under `captions`, an edit one undo step
+   *  for all of them; none for no building. */
+  buildingsHealth(buildings: readonly Building[], captions: BuildingHealthCaptions): HTMLElement[];
   /** Paints the game's picture of `unit` into `image`; false where it has none. */
   picture(image: HTMLImageElement, unit: OwnedUnit): boolean;
   /** What Alt + click takes of the unit on node `(hx, hy)`: its kind, slug, people, owner and a person's
@@ -362,18 +362,22 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
             ]),
       ];
     },
-    buildingsCondition: (buildings, caption) =>
-      buildingConditionRow(
+    buildingsHealth: (buildings, captions) =>
+      buildingHealthRows(
         { words: deps.words, choices },
         buildings,
-        caption,
+        captions,
         () => scope.script,
-        (next) =>
+        (next, step) =>
           commitUnitsEdit(
             model,
             deps.history,
             scope,
-            { key: 'objects.steps.buildingCondition', params: { count: buildings.length } },
+            {
+              key:
+                step === 'hitpoints' ? 'objects.steps.buildingHitpoints' : 'objects.steps.buildingCondition',
+              params: { count: buildings.length },
+            },
             next,
           ),
       ),

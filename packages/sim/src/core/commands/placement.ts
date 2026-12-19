@@ -166,6 +166,9 @@ interface AuthoredPlaceBuildingFields {
   /** A map's condition for the house: the share of its hit points a finished one starts with, in
    *  percent; ignored for an `underConstruction` site. */
   readonly conditionPct?: number;
+  /** A map's own pool for the house in place of its type's, before the building rule sizes it; ignored
+   *  for a type that has no hit points. */
+  readonly hitpoints?: number;
 }
 
 /** A `placeBuilding` a seat issues: the authored-setup options are unrepresentable. */

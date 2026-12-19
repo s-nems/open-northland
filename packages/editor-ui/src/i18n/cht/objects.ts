@@ -1013,6 +1013,11 @@ export const objects = {
     conditionRefused: '從 {least}% 到 {most}%。',
     buildingConditionTip:
       '遊戲開始時建築的耐久，以百分比計，與遊戲面板中顯示的相同。低於 {smoke}% 時冒煙，低於 {flameLeast}% 到 {flameMost}%（因建築而異）時起火。擁有者的建築工人會修理它。',
+    buildingHitpoints: '耐久值',
+    buildingHitpointsTip:
+      '建築完好時的耐久值，取代其類型給出的數值。修理時最多恢復到這個值。升級後改用新等級的數值。留空：與其類型相同。',
+    buildingHitpointsOfType: '同其類型',
+    buildingHitpointsResetTip: '為每個選取的建築恢復其類型的數值。',
     wildAnimal: '野生',
     wildAnimalTip: '野生：不屬於任何玩家。',
     ownedLivestock:
@@ -1506,6 +1511,7 @@ export const objects = {
     ownerAnimals: '動物的擁有者',
     conditionWalls: '木柵欄耐久（%）',
     conditionBuildings: '建築耐久（%）',
+    hitpointsBuildings: '建築耐久值',
     crewSet:
       '選取的內容裡有載具的乘員。遊戲只讓載具擁有者的人乘坐載具：更換擁有者後，其他玩家的人會離開載具。',
     kinds: {
@@ -1604,6 +1610,7 @@ export const objects = {
     owners: '物件的擁有者（{count}）',
     condition: '木柵欄耐久（{count}）',
     buildingCondition: '建築耐久（{count}）',
+    buildingHitpoints: '建築耐久值（{count}）',
     infinite: '無限礦脈（{count}）',
     object: '修改：{kind}',
     fish: '魚群中的魚（{count}）',

@@ -5,6 +5,7 @@ import {
   DefenceMode,
   Health,
   JobAssignment,
+  OwnPool,
   ownerOf,
   type Paper,
   PLACING_PAPER_KINDS,
@@ -157,6 +158,7 @@ export function placeBuilding(
     initialGoods: command.initialGoods,
     stage: command.stage,
     conditionPct: command.conditionPct,
+    hitpoints: command.hitpoints,
   });
 }
 
@@ -222,6 +224,9 @@ export interface BuildingSpec {
   readonly stage?: number | undefined;
   /** The share of its hit points a finished building starts with, in percent; absent for full. */
   readonly conditionPct?: number | undefined;
+  /** The building's own pool in place of its type's, before the building rule sizes it; absent for the
+   *  type's, and ignored for a type without hit points. */
+  readonly hitpoints?: number | undefined;
 }
 
 /** The hit points a finished building of pool `max` starts with at condition `pct`: at least one, at
@@ -254,7 +259,9 @@ export function assembleBuilding(
   const level = levelOfStage(index, look, spec.stage);
   world.add(e, Building, { buildingType: look.typeId, look: look.id, built, level });
   const amounts = new Map<number, number>();
-  const hitpoints = ruledBuildingPool(world, look.hitpoints);
+  const ownPool = look.hitpoints === undefined ? undefined : spec.hitpoints;
+  const hitpoints = ruledBuildingPool(world, ownPool ?? look.hitpoints);
+  if (ownPool !== undefined) world.add(e, OwnPool, { hitpoints: ownPool });
   if (underConstruction) {
     // The ConstructionSystem ramps Health up as the site rises; it starts at 1 so a foundation is never a
     // 0-HP corpse the CleanupSystem reaps.

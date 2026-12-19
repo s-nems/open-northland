@@ -831,6 +831,7 @@ describe('lowerScript, units', () => {
           group: 'gb31',
           stock: [{ good: 'wood', amount: 30 }],
           conditionPct: 40,
+          hitpoints: 9000,
         },
         {
           id: 'u2',
@@ -921,6 +922,7 @@ describe('lowerScript, units', () => {
           missionId: 31,
           goods: [{ name: 'wood', count: 30 }],
           conditionPct: 40,
+          hitpoints: 9000,
         },
         { houseType: 'farm', set: 'viking', stage: 0, player: 0, hx: 14, hy: 12 },
       ],

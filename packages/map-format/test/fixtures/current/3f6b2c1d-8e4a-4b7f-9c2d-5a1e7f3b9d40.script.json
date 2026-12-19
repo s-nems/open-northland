@@ -1028,7 +1028,8 @@
           "amount": 5
         }
       ],
-      "conditionPct": 40
+      "conditionPct": 40,
+      "hitpoints": 9000
     },
     {
       "id": "u2",

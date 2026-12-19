@@ -186,7 +186,8 @@ function hasAuthoredOptions(
     command.initialGoods !== undefined ||
     command.missionId !== undefined ||
     command.stage !== undefined ||
-    command.conditionPct !== undefined
+    command.conditionPct !== undefined ||
+    command.hitpoints !== undefined
   );
 }
 

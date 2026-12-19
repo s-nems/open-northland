@@ -162,6 +162,37 @@ function tribeOf(sim: Simulation, id: number): number | undefined {
   return building === undefined ? undefined : nationOf(sim.content, building);
 }
 
+/** A placed viking hut, of the map's own pool `hitpoints` where given, that a rule hands to the seat
+ *  playing the saracens once the load pass runs. */
+function handedHut(hitpoints?: number): { readonly sim: Simulation; readonly house: Entity } {
+  const sim = new Simulation({
+    seed: 1,
+    content: variantContent(0),
+    map: grassNodeMap(MAP_NODES, MAP_NODES),
+    missions: {
+      missions: [
+        firingMission([{ opcode: 'ChangeHousesPlayerId', objectId: HOUSE_ID, player: PERSON_SEAT }]),
+      ],
+      seatTribes: [SEAT],
+    },
+  });
+  sim.enqueueSetup({
+    kind: 'placeBuilding',
+    ...placing(sim.content, HUT, VIKING),
+    x: POINT.hx,
+    y: POINT.hy,
+    owner: STAGING_SEAT,
+    underConstruction: false,
+    force: true,
+    missionId: HOUSE_ID,
+    ...(hitpoints === undefined ? {} : { hitpoints }),
+  });
+  sim.step();
+  const house = missionObjects(sim.world, HOUSE_ID)[0];
+  if (house === undefined) throw new Error('the hut was not placed');
+  return { sim, house };
+}
+
 const corrections = (sim: Simulation) =>
   sim.events.current().filter((event) => event.kind === 'missionSeatTribeCorrected');
 
@@ -215,30 +246,7 @@ describe('the handover safety net', () => {
   });
 
   it("rescales a damaged house to its health fraction of the chosen people's hit points", () => {
-    const sim = new Simulation({
-      seed: 1,
-      content: variantContent(0),
-      map: grassNodeMap(MAP_NODES, MAP_NODES),
-      missions: {
-        missions: [
-          firingMission([{ opcode: 'ChangeHousesPlayerId', objectId: HOUSE_ID, player: PERSON_SEAT }]),
-        ],
-        seatTribes: [SEAT],
-      },
-    });
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HUT, VIKING),
-      x: POINT.hx,
-      y: POINT.hy,
-      owner: STAGING_SEAT,
-      underConstruction: false,
-      force: true,
-      missionId: HOUSE_ID,
-    });
-    sim.step();
-    const house = missionObjects(sim.world, HOUSE_ID)[0];
-    if (house === undefined) throw new Error('the hut was not placed');
+    const { sim, house } = handedHut();
     expect(sim.world.get(house, Health).max).toBe(VIKING_HUT_HITPOINTS);
     sim.world.mut(house, Health).hitpoints = DAMAGED_HUT_HITPOINTS;
     runLoadPass(sim);
@@ -247,6 +255,14 @@ describe('the handover safety net', () => {
       hitpoints: (DAMAGED_HUT_HITPOINTS * SARACEN_HUT_HITPOINTS) / VIKING_HUT_HITPOINTS,
       max: SARACEN_HUT_HITPOINTS,
     });
+  });
+
+  it('keeps the pool the map gave a handed house', () => {
+    const OWN_POOL = 777;
+    const { sim, house } = handedHut(OWN_POOL);
+    runLoadPass(sim);
+    expect(tribeOf(sim, HOUSE_ID)).toBe(SARACEN);
+    expect(sim.world.get(house, Health)).toEqual({ hitpoints: OWN_POOL, max: OWN_POOL });
   });
 
   it("stands a handed house at its type's rung where the chosen look lacks its stage", () => {
