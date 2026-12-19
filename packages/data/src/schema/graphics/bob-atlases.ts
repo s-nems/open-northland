@@ -33,6 +33,8 @@ export const BobAtlasStem = z.strictObject({
   imageEncoding: z.literal('index-coverage-png').exactOptional(),
   /** The `'build-time'` bake's time sheet, placed like `image`. */
   buildImage: z.string().min(1).exactOptional(),
+  /** The same frames in colour, placed like `image`: the sheet a DOM picture shows a paletted stem from. */
+  picture: z.string().min(1).exactOptional(),
 });
 export type BobAtlasStem = z.infer<typeof BobAtlasStem>;
 
@@ -52,6 +54,13 @@ export const BobAtlasSet = z
           code: 'custom',
           path: ['stems', stem],
           message: 'palette and imageEncoding go together',
+        });
+      }
+      if (entry.picture !== undefined && entry.palette === undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['stems', stem, 'picture'],
+          message: 'a sheet in colour is its own picture',
         });
       }
     }

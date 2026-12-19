@@ -23,14 +23,14 @@ const serveContentFetch: typeof fetch = (input) => {
   );
 };
 
-function manifestOf(stem: string): { readonly palette?: string } | null {
+function manifestOf(stem: string): { readonly palette?: string; readonly picture?: string } | null {
   return servedAtlasManifest(stem) ?? null;
 }
 
 /**
  * Every stem the DOM shows as an `<img>` or a CSS background (the goods' icons, the tribe emblems) is
- * served as an RGBA sheet: such a picture reads the pixels as they are, so a paletted sheet would show
- * palette indices. The pipeline derives those stems from the IR (`domPictureStems`); this checks that
+ * served as an RGBA sheet, or as a paletted one beside its RGBA picture: such a picture reads the pixels
+ * as they are, so a paletted sheet would show palette indices. The pipeline derives those stems from the IR (`domPictureStems`); this checks that
  * derivation against the app's own joins.
  */
 describe.runIf(hasRealIr())('DOM picture sheets on real content', () => {
@@ -60,6 +60,10 @@ describe.runIf(hasRealIr())('DOM picture sheets on real content', () => {
 
     const served = [...stems].filter((stem) => manifestOf(stem) !== null);
     expect(served.length).toBeGreaterThan(0);
-    expect(served.filter((stem) => manifestOf(stem)?.palette !== undefined)).toEqual([]);
+    const indicesOnly = (stem: string): boolean => {
+      const manifest = manifestOf(stem);
+      return manifest?.palette !== undefined && manifest.picture === undefined;
+    };
+    expect(served.filter(indicesOnly)).toEqual([]);
   });
 });

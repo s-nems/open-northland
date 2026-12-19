@@ -24,6 +24,8 @@ export interface AtlasSheetRef {
   readonly palette?: string;
   /** How a paletted `image` is stored. */
   readonly imageEncoding?: AtlasImageEncoding;
+  /** A paletted `image`'s frames in colour, for a DOM picture. */
+  readonly picture?: string;
 }
 
 /** The part of a `Worker` the client uses, so a test can stand in for the thread. */
@@ -250,10 +252,11 @@ export async function loadAtlasSheet(
 
 /**
  * The URL a DOM picture (an `<img>`, a CSS background) shows a stem's sheet from, or null for a
- * paletted sheet, whose pixels are palette indices: the pipeline serves the sheets the DOM reads in
- * colour.
+ * paletted sheet without its `picture`, whose pixels are palette indices: the pipeline serves the
+ * sheets the DOM reads in colour.
  */
 export function pictureSheetUrl(sheet: AtlasSheetRef): string | null {
+  if (sheet.picture !== undefined) return contentUrl(atlasImagePath(sheet.picture));
   if (sheet.palette !== undefined) {
     if (!warnedPictures.has(sheet.image)) {
       warnedPictures.add(sheet.image);

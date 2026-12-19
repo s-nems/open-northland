@@ -75,6 +75,8 @@ async function writeAtlasImage(outDir: string, image: RgbaImage, paletted = fals
 export interface PalettedBobAtlas {
   readonly indexed: BobAtlas;
   readonly palette: Uint8Array;
+  /** The stem's frames in colour for the app's DOM, packed like `indexed`. */
+  readonly picture?: BobAtlas;
 }
 
 /**
@@ -126,6 +128,14 @@ export class BobAtlasCatalog {
     const image = await writeAtlasImage(this.outDir, packed.image, paletted);
     const buildImage =
       packed.timeImage === undefined ? undefined : await writeAtlasImage(this.outDir, packed.timeImage);
+    const geometry = encodeAtlasGeometry(packed.manifest);
+    const picture = paletted && atlas.picture !== undefined ? atlas.picture : undefined;
+    if (
+      picture !== undefined &&
+      JSON.stringify(encodeAtlasGeometry(picture.manifest)) !== JSON.stringify(geometry)
+    ) {
+      throw new Error(`atlas: ${stem} picture is not placed like its indexed sheet`);
+    }
     const sheet = {
       image,
       ...(paletted
@@ -135,9 +145,10 @@ export class BobAtlasCatalog {
           }
         : {}),
       ...(buildImage === undefined ? {} : { buildImage }),
+      ...(picture === undefined ? {} : { picture: await writeAtlasImage(this.outDir, picture.image) }),
     };
     const kept: CatalogStem = {
-      served: { sheet, geometry: encodeAtlasGeometry(packed.manifest) },
+      served: { sheet, geometry },
       layout: layout ?? (paletted ? 'paletted' : layoutByName(stem)),
     };
     this.#stems.set(stem, kept);

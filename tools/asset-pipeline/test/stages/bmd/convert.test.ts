@@ -621,4 +621,40 @@ describe('convertBmdTree build-time bake', () => {
     const ruins = await readServedManifest(atlases, 'house.ruins01');
     expect([ruins.image, ruins.buildImage]).toEqual([manifest.image, manifest.buildImage]);
   });
+
+  it('serves a claimed .bmd indexed in one colouring too, beside its colours for a stem the DOM shows', async () => {
+    await mkdir(join(out, 'Data', 'Pal'), { recursive: true });
+    await mkdir(join(out, 'Data', 'Bobs'), { recursive: true });
+    await writeFile(join(out, 'Data', 'Pal', 'House01.pcx'), samplePcx().bytes);
+    await writeFile(join(out, 'Data', 'Bobs', 'House.bmd'), sampleBmdBytes());
+    await writeFile(join(out, 'Data', 'Bobs', 'Hall.bmd'), sampleBmdBytes());
+    const binding = (bmd: string): BmdPaletteBinding => ({
+      bmd,
+      shadowBmd: undefined,
+      paletteName: 'house01',
+      tribeId: undefined,
+      jobId: undefined,
+    });
+    const claimed = ['data/bobs/house.bmd', 'data/bobs/hall.bmd'];
+    await convertBmdTree(
+      {
+        bindings: claimed.map(binding),
+        palettes: [{ name: 'house01', gfxFile: 'data/pal/house01.pcx' }],
+        buildTimeBmds: new Set(claimed),
+        coverageBobs: new Map(),
+      },
+      atlases,
+      await indexSourceAssets({ data: out }),
+      new Set(['hall.house01']),
+      [],
+    );
+
+    const house = await readServedManifest(atlases, 'house.house01');
+    const hall = await readServedManifest(atlases, 'hall.house01');
+    expect([house.imageEncoding, house.picture]).toEqual(['index-coverage-png', undefined]);
+    expect(hall.imageEncoding).toBe('index-coverage-png');
+    // The picture shows what the indexed sheet draws through the stem's palette.
+    const picture = await decodeAtlasImage(await readFile(join(out, BOBS_DIR, hall.picture ?? '')));
+    expect(picture).toEqual(await readServedSheet(atlases, 'hall.house01'));
+  });
 });
