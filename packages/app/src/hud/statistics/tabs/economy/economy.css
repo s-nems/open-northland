@@ -65,7 +65,7 @@
 
 /* The good's panel: a flat parchment column that scrolls on its own, narrower in a narrow window. */
 .on-hud .on-stats-good {
-  flex: 0 0 clamp(250px, 36%, 300px);
+  flex: 0 0 clamp(240px, 36%, 300px);
   display: flex;
   flex-direction: column;
   gap: 8px;

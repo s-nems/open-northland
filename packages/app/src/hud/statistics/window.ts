@@ -44,7 +44,7 @@ import './statistics.css';
 /** Design px of the window's widest and narrowest width, and the height every tab shares, cut to the
  *  region's. */
 const STATISTICS_WINDOW_MAX_W = 992;
-const STATISTICS_WINDOW_MIN_W = 640;
+const STATISTICS_WINDOW_MIN_W = 720;
 const STATISTICS_WINDOW_H = 900;
 /** Design px of the window's top: higher than other central windows, still clear of the top bar, so
  *  its tables keep more rows on a short screen. */

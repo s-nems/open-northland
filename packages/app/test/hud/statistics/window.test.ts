@@ -13,6 +13,7 @@ import {
   createStatisticsWindow,
   type StatisticsSeam,
   type StatisticsWindow,
+  statisticsWindowWidth,
 } from '../../../src/hud/statistics/window.js';
 import { createSceneSim, getScene } from '../../../src/scenes/index.js';
 
@@ -128,6 +129,12 @@ afterEach(() => {
 });
 
 describe('statistics window', () => {
+  it('takes one width per screen: clear of the selection panel on either side, never under its least', () => {
+    expect(statisticsWindowWidth({ width: 1366, height: 768 })).toBe(730);
+    expect(statisticsWindowWidth({ width: 1920, height: 1080 })).toBe(992);
+    expect(statisticsWindowWidth({ width: 910, height: 512 })).toBe(720);
+  });
+
   it('reads on open, on a new sample and on a tab switch, never per tick or while shut', async () => {
     const { window, plane, reads, setTick } = mount();
     window.toggle();
