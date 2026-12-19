@@ -1681,6 +1681,16 @@ export const chsGame = {
       table: '货物',
       categories: '货物类别',
       all: '全部货物',
+      groups: {
+        food: '食物',
+        building: '建筑材料',
+        resources: '原料',
+        arms: '武器与护甲',
+        other: '装备及其他',
+      },
+      foodTotal: '全部食物',
+      foodTotalTip: '人们所吃的一切合计：库存、每分钟收支以及能维持多久。',
+      foodBalance: '收支 {balance}/分',
       columns: {
         good: '货物',
         stock: '库存',

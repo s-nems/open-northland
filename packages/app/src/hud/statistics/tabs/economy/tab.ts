@@ -1,17 +1,18 @@
 import type { ContentSet } from '@open-northland/data';
-import { messages } from '@open-northland/i18n';
+import { formatMessage, formatNumber, messages } from '@open-northland/i18n';
 import { systems, TICKS_PER_SECOND } from '@open-northland/sim';
 import { STOCK_OVERVIEW_GLYPH } from '@open-northland/ui/icons';
 import { createCategoryTabs } from '@open-northland/ui/parts/category-tabs';
-import { element, setHidden, write } from '@open-northland/ui/parts/dom';
+import { element, setClass, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';
 import { gestureOf } from '../../../dom/residents-window.js';
-import { SUMMARY_CATEGORIES, type SummaryCategoryId } from '../../../summary/model.js';
 import { createRangePicker } from '../../range-picker.js';
 import type { StatisticsTab, StatisticsTabFactory, StatisticsUpdate } from '../../tab.js';
 import { type EconomyIndex, economyIndex } from './chain.js';
+import { formatBalance, lastsText, NO_FIGURE } from './format.js';
+import { GOODS_GROUPS, type GoodsGroup, type GoodsGroups, goodsGroups } from './groups.js';
 import { createGoodPanel } from './panel.js';
-import { type GoodRow, goodRow, goodRows, perMinute, rowsInCategory } from './rows.js';
+import { foodTotal, type GoodRow, goodRow, goodRows, perMinute } from './rows.js';
 import { createGoodsTable } from './table.js';
 import './economy.css';
 
@@ -20,8 +21,18 @@ const CATEGORY_ICON_PX = 20;
 /** Ticks between two reads of the producers' states while a good's panel is open. */
 const LIVE_READ_TICKS = TICKS_PER_SECOND;
 
-/** The filter's tabs: every good first, then the top bar's categories. */
-const CATEGORIES: readonly (SummaryCategoryId | null)[] = [null, ...SUMMARY_CATEGORIES.map((c) => c.id)];
+/** The filter's tabs: every good first, then the groups. */
+const CATEGORIES: readonly (GoodsGroup | null)[] = [null, ...GOODS_GROUPS];
+
+const groupsByContent = new WeakMap<ContentSet, GoodsGroups>();
+function groupsOf(content: ContentSet): GoodsGroups {
+  let groups = groupsByContent.get(content);
+  if (groups === undefined) {
+    groups = goodsGroups(content);
+    groupsByContent.set(content, groups);
+  }
+  return groups;
+}
 
 const indexes = new WeakMap<ContentSet, EconomyIndex>();
 function indexOf(content: ContentSet): EconomyIndex {
@@ -43,7 +54,10 @@ export const createEconomyTab: StatisticsTabFactory = (deps): StatisticsTab => {
   const empty = element('p', 'on-stats-empty');
   root.append(bar, body);
 
-  let category: SummaryCategoryId | null = null;
+  const groups = groupsOf(deps.content);
+  const inCategory = (row: GoodRow, group: GoodsGroup | null): boolean =>
+    group === null || groups.groupOf(row.goodType) === group;
+  let category: GoodsGroup | null = null;
   let selected: number | null = null;
   let rows: readonly GoodRow[] = [];
   let latest: StatisticsUpdate | null = null;
@@ -59,7 +73,7 @@ export const createEconomyTab: StatisticsTabFactory = (deps): StatisticsTab => {
   };
 
   const categoryTabs = createCategoryTabs(
-    [STOCK_OVERVIEW_GLYPH, ...SUMMARY_CATEGORIES.map(() => goodIconMarkup(CATEGORY_ICON_PX))],
+    [STOCK_OVERVIEW_GLYPH, ...GOODS_GROUPS.map(() => goodIconMarkup(CATEGORY_ICON_PX))],
     copy.categories,
     (index) => {
       const next = CATEGORIES[index] ?? null;
@@ -72,9 +86,10 @@ export const createEconomyTab: StatisticsTabFactory = (deps): StatisticsTab => {
   );
   categoryTabs.element.classList.add('on-stats-economy__categories');
   const frames = categoryTabs.element.querySelectorAll<HTMLElement>('.on-good__frame');
-  for (const [index, spec] of SUMMARY_CATEGORIES.entries()) {
+  for (const [index, group] of GOODS_GROUPS.entries()) {
     const frame = frames[index];
-    if (frame !== undefined) deps.naming.paintGood?.(frame, spec.icon, CATEGORY_ICON_PX);
+    const icon = groups.icons[group];
+    if (frame !== undefined && icon !== undefined) deps.naming.paintGood?.(frame, icon, CATEGORY_ICON_PX);
   }
   const range = createRangePicker(deps.pickRange);
   bar.append(categoryTabs.element, range.element);
@@ -93,7 +108,16 @@ export const createEconomyTab: StatisticsTabFactory = (deps): StatisticsTab => {
       select(row.goodType);
     },
   });
-  list.append(table.element, empty);
+  // The food group's sum over every good eaten, read as one good.
+  const food = element('p', 'on-stats-figures on-stats-economy__food');
+  const foodName = element('b', 'on-stats-economy__food-name');
+  write(foodName, copy.foodTotal);
+  const foodStock = element('span', '');
+  const foodBalance = element('span', '');
+  const foodLasts = element('span', 'on-stats-economy__food-lasts');
+  food.append(foodName, foodStock, foodBalance, foodLasts);
+  setTip(food, copy.foodTotalTip);
+  list.append(food, table.element, empty);
 
   const panel = createGoodPanel({
     naming: deps.naming,
@@ -103,7 +127,7 @@ export const createEconomyTab: StatisticsTabFactory = (deps): StatisticsTab => {
     onPickGood: (goodType) => {
       deps.cue('confirm');
       const row = rows.find((r) => r.goodType === goodType);
-      if (row !== undefined && category !== null && row.category !== category) {
+      if (row !== undefined && !inCategory(row, category)) {
         category = null;
         draw();
       }
@@ -146,18 +170,36 @@ export const createEconomyTab: StatisticsTabFactory = (deps): StatisticsTab => {
     liveVersion = deps.buildings.version();
   };
 
+  const drawFood = (): void => {
+    setHidden(food, category !== 'food' || latest === null);
+    if (category !== 'food' || latest === null) return;
+    const total = foodTotal(rows, groups.edible, latest.stats.history.ticks.length);
+    write(foodStock, formatMessage(copy.stock, { stock: formatNumber(total.stock ?? 0) }));
+    write(
+      foodBalance,
+      formatMessage(copy.foodBalance, {
+        balance: total.flow === null ? NO_FIGURE : formatBalance(total.flow.balance),
+      }),
+    );
+    setHidden(foodLasts, total.lasts.kind !== 'falls');
+    write(foodLasts, formatMessage(copy.lasts, { time: lastsText(total.lasts, total.stock) }));
+    setClass(foodLasts, 'on-stats-lasts--out', total.alert === 'out');
+    setClass(foodLasts, 'on-stats-lasts--low', total.alert === 'low');
+  };
+
   let revealSelected = false;
   /** Draw the list; true when it chose another good for the panel, which the caller then draws. */
   const draw = (): boolean => {
     categoryTabs.update(
       CATEGORIES.map((id) => ({
-        label: id === null ? copy.all : messages().hud.summary.categories[id],
-        empty: id !== null && !rows.some((row) => row.category === id),
+        label: id === null ? copy.all : copy.groups[id],
+        empty: id !== null && !rows.some((row) => inCategory(row, id)),
         marked: false,
       })),
       CATEGORIES.indexOf(category),
     );
-    const shown = rowsInCategory(rows, category);
+    const shown = rows.filter((row) => inCategory(row, category));
+    drawFood();
     setHidden(table.element, shown.length === 0);
     setHidden(empty, shown.length > 0);
     write(empty, rows.length === 0 ? messages().hud.statisticsWindow.empty.economy : copy.emptyCategory);

@@ -1,5 +1,4 @@
 import { type GoodRates, goodRates, type PlayerHistoryView, TICKS_PER_MINUTE } from '@open-northland/sim';
-import { categoryOfGood, type SummaryCategoryId } from '../../../summary/model.js';
 import type { SeatStatistics } from '../../reads.js';
 import type { StatisticsNaming } from '../../tab.js';
 
@@ -31,7 +30,6 @@ export interface GoodRow {
   /** The content id its icon is painted by, undefined for a type the catalog does not know. */
   readonly goodId: string | undefined;
   readonly name: string;
-  readonly category: SummaryCategoryId;
   /** Units held at the last sample; null before the first sample. */
   readonly stock: number | null;
   /** Units held at each sample of the range. */
@@ -117,7 +115,6 @@ export function goodRow(
     goodType,
     goodId,
     name: naming.goodLabel(goodType) ?? goodId ?? `#${goodType}`,
-    category: categoryOfGood(goodId ?? ''),
     // Before the first sample the live stock stands in, so a good held from the start shows at once.
     stock: samples === 0 ? (live.get(goodType) ?? null) : (stock?.at(-1) ?? 0),
     trend: stock ?? history.ticks.map(() => 0),
@@ -155,7 +152,39 @@ export function compareLasts(a: GoodRow, b: GoodRow): number {
   return (a.flow?.balance ?? 0) - (b.flow?.balance ?? 0);
 }
 
-/** The rows a category shows: every row for `null`, the whole list. */
-export function rowsInCategory(rows: readonly GoodRow[], category: SummaryCategoryId | null): GoodRow[] {
-  return category === null ? [...rows] : rows.filter((row) => row.category === category);
+/** The edible goods summed: their stock now and over the range, and their flow. */
+export interface FoodTotal {
+  readonly stock: number | null;
+  readonly flow: GoodFlow | null;
+  readonly lasts: GoodLasts;
+  readonly alert: GoodAlert;
+}
+
+/** `rows`' sum over the goods `edible` keeps, read as one good: how long the food lasts at the
+ *  balance of every food together. */
+export function foodTotal(
+  rows: readonly GoodRow[],
+  edible: (goodType: number) => boolean,
+  samples: number,
+): FoodTotal {
+  const eaten = rows.filter((row) => edible(row.goodType));
+  const stock = eaten.some((row) => row.stock !== null)
+    ? eaten.reduce((sum, row) => sum + (row.stock ?? 0), 0)
+    : null;
+  const flows = eaten.flatMap((row) => (row.flow === null ? [] : [row.flow]));
+  const flow =
+    flows.length === 0
+      ? null
+      : {
+          produced: flows.reduce((sum, f) => sum + f.produced, 0),
+          consumed: flows.reduce((sum, f) => sum + f.consumed, 0),
+          balance: flows.reduce((sum, f) => sum + f.balance, 0),
+        };
+  const lasts: GoodLasts =
+    flow === null || samples < LASTS_LEAST_SAMPLES
+      ? { kind: 'early' }
+      : flow.balance < 0
+        ? { kind: 'falls', minutes: (stock ?? 0) / -flow.balance }
+        : { kind: 'steady' };
+  return { stock, flow, lasts, alert: alertOf(lasts) };
 }

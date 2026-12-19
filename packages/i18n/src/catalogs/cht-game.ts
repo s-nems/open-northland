@@ -1682,6 +1682,16 @@ export const chtGame = {
       table: '貨物',
       categories: '貨物類別',
       all: '全部貨物',
+      groups: {
+        food: '食物',
+        building: '建築材料',
+        resources: '原料',
+        arms: '武器與護甲',
+        other: '裝備及其他',
+      },
+      foodTotal: '全部食物',
+      foodTotalTip: '人們所吃的一切合計：庫存、每分鐘收支以及能維持多久。',
+      foodBalance: '收支 {balance}/分',
       columns: {
         good: '貨物',
         stock: '庫存',

@@ -1849,6 +1849,17 @@ export const deGame = {
       table: 'Waren',
       categories: 'Warengruppen',
       all: 'Alle Waren',
+      groups: {
+        food: 'Nahrung',
+        building: 'Baumaterialien',
+        resources: 'Rohstoffe',
+        arms: 'Waffen und Rüstungen',
+        other: 'Ausrüstung und Sonstiges',
+      },
+      foodTotal: 'Alle Nahrung',
+      foodTotalTip:
+        'Alles, was die Leute essen, zusammengezählt: Vorrat, Bilanz pro Minute und wie lange er reicht.',
+      foodBalance: 'Bilanz {balance} /Min',
       columns: {
         good: 'Ware',
         stock: 'Vorrat',

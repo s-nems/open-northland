@@ -1727,6 +1727,17 @@ export const enGame = {
       table: 'Goods',
       categories: 'Goods categories',
       all: 'All goods',
+      groups: {
+        food: 'Food',
+        building: 'Building materials',
+        resources: 'Raw materials',
+        arms: 'Weapons and armour',
+        other: 'Equipment and other',
+      },
+      foodTotal: 'All food',
+      foodTotalTip:
+        'Everything people eat, counted together: stock, balance per minute and how long it lasts.',
+      foodBalance: 'balance {balance} /min',
       columns: {
         good: 'Good',
         stock: 'Stock',

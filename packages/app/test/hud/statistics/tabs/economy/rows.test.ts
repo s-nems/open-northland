@@ -156,7 +156,6 @@ describe('goodRows', () => {
     expect(row(BREAD)?.flow).toEqual({ produced: 2, consumed: 3, balance: -1 });
     expect(row(BREAD)?.lasts).toEqual({ kind: 'falls', minutes: 6 });
     expect(row(BREAD)?.alert).toBe('out');
-    expect(row(BREAD)?.category).toBe('food');
   });
 
   it('mutes a good nothing made or used over the range', () => {
@@ -179,7 +178,6 @@ describe('compareLasts', () => {
     goodType,
     goodId: undefined,
     name: '',
-    category: 'other',
     stock: 1,
     trend: [],
     flow: { produced: 0, consumed: 0, balance },

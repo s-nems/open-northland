@@ -1838,6 +1838,16 @@ export const ruGame = {
       table: 'Товары',
       categories: 'Группы товаров',
       all: 'Все товары',
+      groups: {
+        food: 'Еда',
+        building: 'Стройматериалы',
+        resources: 'Сырьё',
+        arms: 'Оружие и доспехи',
+        other: 'Снаряжение и прочее',
+      },
+      foodTotal: 'Вся еда',
+      foodTotalTip: 'Всё, что едят люди, вместе: запас, баланс в минуту и на сколько хватит.',
+      foodBalance: 'баланс {balance} /мин',
       columns: {
         good: 'Товар',
         stock: 'Запас',

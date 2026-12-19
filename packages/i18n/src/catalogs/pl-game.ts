@@ -1697,6 +1697,17 @@ export const plGame = {
       table: 'Towary',
       categories: 'Kategorie towarów',
       all: 'Wszystkie towary',
+      groups: {
+        food: 'Żywność',
+        building: 'Materiały budowlane',
+        resources: 'Surowce',
+        arms: 'Broń i zbroje',
+        other: 'Wyposażenie i inne',
+      },
+      foodTotal: 'Całe jedzenie',
+      foodTotalTip:
+        'Wszystko, co ludzie jedzą, liczone razem: zapas, bilans na minutę i na jak długo starczy.',
+      foodBalance: 'bilans {balance} /min',
       columns: {
         good: 'Towar',
         stock: 'Zapas',

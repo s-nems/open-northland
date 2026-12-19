@@ -299,3 +299,12 @@
 .on-hud .on-stats-use--total .on-stats-use__value {
   color: var(--ink);
 }
+
+/* The food group's sum over every good eaten, a line over its table. */
+.on-hud .on-stats-economy__food {
+  margin: 0 0 4px;
+}
+.on-hud .on-stats-economy__food[hidden],
+.on-hud .on-stats-economy__food > [hidden] {
+  display: none;
+}

@@ -1741,6 +1741,17 @@ export const itGame = {
       table: 'Merci',
       categories: 'Categorie di merci',
       all: 'Tutte le merci',
+      groups: {
+        food: 'Cibo',
+        building: 'Materiali da costruzione',
+        resources: 'Materie prime',
+        arms: 'Armi e armature',
+        other: 'Equipaggiamento e altro',
+      },
+      foodTotal: 'Tutto il cibo',
+      foodTotalTip:
+        'Tutto ciò che la gente mangia, contato insieme: scorta, bilancio al minuto e quanto dura.',
+      foodBalance: 'bilancio {balance} /min',
       columns: {
         good: 'Merce',
         stock: 'Scorta',
