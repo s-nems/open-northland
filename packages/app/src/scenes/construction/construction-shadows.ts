@@ -22,7 +22,7 @@ import type { SceneDefinition } from '../types.js';
  * Rows of building sites held at rising progress, each ending in the finished building: a stage's
  * shadow grows with the stage and gives way to the finished silhouette in the same tone. The egyptian
  * armory and the saracen bakery repeat their stage line in the source, which darkens the ground only
- * once.
+ * once. The saracen home shares its bob set's colouring with the headquarters a menu shows.
  */
 
 const ROWS = [
@@ -30,6 +30,7 @@ const ROWS = [
   { tribe: VIKING, type: BUILDING_HOME_00 },
   { tribe: EGYPTIAN, type: BUILDING_ARMORY },
   { tribe: SARACEN, type: BUILDING_BAKERY },
+  { tribe: SARACEN, type: BUILDING_HOME_00 },
 ] as const;
 /** The progress each held site stands at, left to right; the finished building follows. */
 const HELD_PCT = [20, 45, 70, 95] as const;
