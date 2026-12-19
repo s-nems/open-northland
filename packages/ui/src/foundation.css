@@ -2067,9 +2067,12 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
 .on-hud .on-picker__button[aria-expanded="true"] .on-glyph {
   transform: rotate(180deg);
 }
-/* A spectator's look at the match summary, beside the picker it shares its frame with. */
+/* A spectator's look at the match summary, beside the picker it shares its frame with: a square
+   as tall as the picker, its glyph centred. */
 .on-hud .on-bar__summary {
-  padding: 2px 6px;
+  justify-content: center;
+  min-width: 30px;
+  padding: 0;
 }
 .on-hud .on-bar__summary .on-glyph {
   width: 16px;

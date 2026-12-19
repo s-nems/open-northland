@@ -45,7 +45,7 @@ export const GLYPH = {
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M6 3v18M6 4h12l-3 4.5 3 4.5H6M4 21h4"/></svg>',
   /* A crown: a match won. */
   crown:
-    '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M4 18h16M5 18 3.5 8l5 4L12 5l3.5 7 5-4L19 18"/></svg>',
+    '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M4 18.5h16M5 18.5 3.5 8.5l5 4L12 5.5l3.5 7 5-4L19 18.5"/></svg>',
   /* A line over an axis: a chart shown or put away. */
   chart:
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M4 4v16h16M7 15l4-5 3 3 5-6"/></svg>',
