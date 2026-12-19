@@ -92,12 +92,12 @@ describe('construction-stage shadows', () => {
     // The turned-away frame read its texels for its hard bake only, not for a softened coverage.
     expect(reads).toHaveBeenCalledTimes(2);
     expect(first?.trim?.x).toBe(-SHADOW_BLUR_PADDING);
-    expect([cache.deferrals, cache.deferredBakes]).toEqual([1, true]);
+    expect(cache.deferrals).toBe(1);
     expect(standIn).not.toBeNull();
     expect(cache.get(wide, right, 255, false, 1)).toBe(standIn);
     cache.beginFrame(true);
     expect(cache.get(wide, right, 255, true, 2)?.trim?.x).toBe(-SHADOW_BLUR_PADDING);
-    expect(cache.deferredBakes).toBe(false);
+    expect(cache.deferrals).toBe(1);
     cache.clear();
   });
 

@@ -37,19 +37,12 @@ export class StageShadowCache {
   /** The per-frame ceiling binds only a frame its owner opens as budgeted, as the soft silhouettes'. */
   private budgeted = false;
   private frameTaps = 0;
-  private deferred = false;
   /** Soft bakes a spent budget turned away, ever, each drawn hard meanwhile. */
   deferrals = 0;
-
-  /** Whether the frame just drawn turned a soft bake away. */
-  get deferredBakes(): boolean {
-    return this.deferred;
-  }
 
   beginFrame(budgeted: boolean): void {
     this.budgeted = budgeted;
     this.frameTaps = 0;
-    this.deferred = false;
   }
 
   /** Null where the page holds no palette indices to read the thresholds from, or nothing can bake. */
@@ -79,7 +72,6 @@ export class StageShadowCache {
       const taps =
         this.coverages.get(frame)?.costTo(q) ?? SoftStageCoverage.firstCost(frame.width, frame.height);
       if (this.budgeted && this.frameTaps > 0 && this.frameTaps + taps > SOFT_TAPS_PER_FRAME) {
-        this.deferred = true;
         this.deferrals++;
         return this.get(page, frame, threshold, false, frameStamp);
       }

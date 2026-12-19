@@ -60,9 +60,9 @@ const SITE_OUTLINE_ALPHA = 0.22;
 
 /**
  * Append a vehicle yard site's vehicle, rising from the bottom with its build progress like a stage
- * without a time sheet; false when `item` is no such site. Like the other construction stages it casts
- * no shadow. The whole vehicle also stands translucent behind its built part, so the site shows what is
- * being built from its first tick (our choice).
+ * without a time sheet; false when `item` is no such site. It stands in for the yard house's own stages,
+ * so their stage shadows do not draw either. The whole vehicle also stands translucent behind its built
+ * part, so the site shows what is being built from its first tick (our choice).
  */
 export function pushVehicleYardSiteLayers(out: LayerBuffer, sheet: SpriteSheet, item: DrawItem): boolean {
   const draw = vehicleYardSiteDraw(sheet, item);

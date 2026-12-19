@@ -1,15 +1,18 @@
-import { type Entity, ONE } from '@open-northland/sim';
+import { sparseIndexedSheet } from '@open-northland/formats/atlas/sparse-sheet';
+import { type Entity, fx, ONE } from '@open-northland/sim';
 import { Container, Mesh, Sprite, Texture, TextureSource } from 'pixi.js';
 import { afterEach, expect, it, vi } from 'vitest';
 import { COLLAPSE_LIFETIME_TICKS, COLLAPSE_TICKS } from '../../../src/data/effects/collapse.js';
 import type { ElevationField } from '../../../src/data/terrain/index.js';
+import { BuildingDamage } from '../../../src/gpu/building-damage/building-damage.js';
 import { CollapseLayer } from '../../../src/gpu/demolition/collapse-layer.js';
 import { OutlineSprite, SelectionSprite } from '../../../src/gpu/selection/sprite-effect.js';
 import { type PoolFrame, SpritePool } from '../../../src/gpu/sprite-pool/index.js';
 import * as drawable from '../../../src/gpu/textures/drawable-resource.js';
+import { RecolouredPageSource } from '../../../src/gpu/textures/recoloured-pages.js';
 import type { SpriteSheet } from '../../../src/gpu/textures/sprite-sheet.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
-import { entity, snapshotOf } from '../../support/fixtures.js';
+import { entity, lookBinding, snapshotOf } from '../../support/fixtures.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
 
 useHeadlessShaderContext();
@@ -202,6 +205,74 @@ it('resolves a culled building collapse without reading the textures its last bi
     pool.destroy();
     textures.clear();
     source.destroy();
+    layer.destroy({ children: true });
+  }
+});
+
+it('hands each collapsing body the layer its slot bound, past a stage shadow the bind could not bake', () => {
+  mockCanvas();
+  // The stage shadow's own size, which no canvas can be had for here, so its bind draws nothing.
+  const SHADOW_W = 7;
+  const SHADOW_H = 5;
+  const canvasFor = vi.mocked(drawable.readable2dContext).getMockImplementation();
+  vi.mocked(drawable.readable2dContext).mockImplementation((width, height) =>
+    width === SHADOW_W && height === SHADOW_H ? null : (canvasFor?.(width, height) ?? null),
+  );
+  const page = new RecolouredPageSource(
+    sparseIndexedSheet(new Uint8Array(SIZE * SIZE * 2).fill(255), SIZE, SIZE),
+  );
+  const BODY_BOB = 1;
+  const SHADOW_BOB = 2;
+  const bodyFrame = { x: 0, y: 0, width: SIZE, height: SIZE / 2, offsetX: -SIZE / 2, offsetY: -SIZE };
+  const shadowFrame = { x: 0, y: SIZE / 2, width: SHADOW_W, height: SHADOW_H, offsetX: 0, offsetY: 0 };
+  // The body's half of the time sheet is timed; the shadow's 8-bit frame below it is not.
+  const values = new Uint8Array(SIZE * SIZE);
+  values.fill(1, 0, (SIZE * SIZE) / 2);
+  const houses = {
+    source: page,
+    atlas: {
+      width: SIZE,
+      height: SIZE,
+      frames: new Map([
+        [BODY_BOB, bodyFrame],
+        [SHADOW_BOB, shadowFrame],
+      ]),
+    },
+    times: { width: SIZE, height: SIZE, values },
+  };
+  const stage = { layer: 'houses', bob: BODY_BOB, shadowBob: SHADOW_BOB, fromPct: 0, toPct: 100 };
+  const sheet: SpriteSheet = {
+    source: page,
+    atlas: { width: 0, height: 0, frames: new Map() },
+    bindings: {
+      settler: 1,
+      resource: 1,
+      building: lookBinding(
+        { 1: { body: { layer: 'houses', bob: BODY_BOB }, construction: [[stage]] } },
+        { default: 1 },
+      ),
+    },
+    families: { houses },
+  };
+  const layer = new Container();
+  const textures = new TextureCache();
+  const pool = new SpritePool(layer, textures, sheet, undefined, undefined, undefined);
+  const site = entity(REF, 0, 0, {
+    Building: { buildingType: 1, look: 1, built: fx.fromFloat(0.5), level: 0 },
+    UnderConstruction: { labor: 0 },
+    Health: { hitpoints: 1000, max: 1000 },
+  });
+  try {
+    pool.reconcile({ ...frame(1000, 1), snapshot: snapshotOf([site], 1) });
+    const capture = vi.spyOn(BuildingDamage.prototype, 'capture');
+    pool.captureBuildingDamage(REF);
+    const [, sprites, layerOf] = capture.mock.calls[0] ?? [];
+    // The site's outline and its stage, each read from the layer it drew: none takes the shadow's.
+    expect(sprites?.map((sprite) => layerOf?.(sprite)?.frame)).toEqual([bodyFrame, bodyFrame]);
+  } finally {
+    pool.destroy();
+    textures.clear();
+    page.destroy();
     layer.destroy({ children: true });
   }
 });

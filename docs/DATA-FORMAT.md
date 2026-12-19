@@ -29,6 +29,9 @@ content/
                           share an indexed sheet, each carrying its base64 `palette` and the sheet's
                           `imageEncoding`, `index-coverage-png`: a grey + alpha PNG with the palette
                           index in grey and coverage in alpha, which the app decodes in JavaScript.
+                          A house's bob set is indexed in one colouring too, since its construction
+                          stage shadows are palette indices read as build thresholds; such a stem the
+                          menus show also names its frames in colour as `picture`.
                           Every other sheet is lossless WebP, or PNG when it has graded alpha, since a
                           browser premultiplies a decoded WebP with its own rounding; a <stem>.indexed
                           one is opaque, palette index in red, coverage in green, blue 0, except a

@@ -67,10 +67,10 @@ async function writeAtlasImage(outDir: string, image: RgbaImage, paletted = fals
 }
 
 /**
- * One recolour of a bob set that other recolours share: the indexed atlas
- * (`packIndexedBobAtlas`, with the alpha options the RGB bake would take) and this stem's palette. It
- * is served as the shared indexed sheet (an `index-coverage-png`) plus the palette, which the app draws
- * the sheet through, so the bob set's recolours cost one sheet.
+ * One recolour of an indexed bob set: the indexed atlas (`packIndexedBobAtlas`, with the alpha options
+ * the RGB bake would take) and this stem's palette. It is served as the indexed sheet (an
+ * `index-coverage-png`) plus the palette, which the app draws the sheet through, so the bob set's
+ * recolours cost one sheet. A stem the DOM shows carries its frames in colour beside as `picture`.
  */
 export interface PalettedBobAtlas {
   readonly indexed: BobAtlas;
@@ -109,7 +109,8 @@ export class BobAtlasCatalog {
 
   /**
    * Writes a packed bob atlas's sheet, and a `'build-time'` bake's time sheet, and keeps the stem's
-   * manifest naming them. A {@link PalettedBobAtlas} writes its indexed sheet and keeps the palette. A
+   * manifest naming them. A {@link PalettedBobAtlas} writes its indexed sheet, keeps the palette and
+   * writes its `picture`, which must be placed like the indexed sheet. A
    * stem written again takes the later atlas, as its file did. `layout` defaults to the one the app
    * picks by the stem's name.
    */

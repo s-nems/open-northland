@@ -83,6 +83,7 @@ export function pushBuildingLayers(
   const stack = resolveConstructionDraws(sheet.bindings.building, item);
   if (stack !== null) {
     pushOutlineOnly(out, sheet, draw);
+    pushStageShadows(out, sheet, stack, item.builtPct);
     if (pushRevealingStages(out, sheet, stack, item.builtPct, 'all')) return true;
   }
   // An unloaded family falls through to the default building layer - deliberately unlike the
@@ -191,10 +192,6 @@ function boundsExemptLayerFor(of: ResolvedLayer): ResolvedLayer {
  * finished-building sprite is dropped from the crop rise rather than creeping up as a half-built
  * cottage. An upgrade stack, whose bobs are the next tier's finished body, therefore shows nothing until
  * a time-mask atlas exists.
- *
- * A whole stack ('all') first lays the shadows of its drawn stages that have begun, each revealed in its
- * stage's window, under every stage (original behavior). A target stack's parts lay none: during an upgrade the original
- * draws only the upgrade rows' shadows, and the old body keeps its own.
  */
 function pushRevealingStages(
   out: LayerBuffer,
@@ -207,14 +204,6 @@ function pushRevealingStages(
   if (typeof binding === 'number') return false;
   const finishedKeys = finishedBuildingBobKeys(binding);
   const reveal = clamp01((progressPct ?? 0) / 100);
-  if (part === 'all') {
-    for (const draw of stack) {
-      if ((progressPct ?? 0) < draw.fromPct) continue;
-      const shadow = stageShadowLayerFor(sheet, draw);
-      if (shadow !== null && drawsStage(layeredLayerFor(sheet, 'building', draw), draw, finishedKeys))
-        out.push({ ...shadow, reveal, revealWindow: [draw.fromPct, draw.toPct] });
-    }
-  }
   const before = out.length;
   for (const draw of stack) {
     if (part !== 'all' && finishedKeys.has(bobKey(draw)) !== (part === 'body')) continue;
@@ -227,6 +216,29 @@ function pushRevealingStages(
     );
   }
   return out.length > before;
+}
+
+/**
+ * Append the shadows of a site's begun stages that draw, each revealed in its stage's window, to lie
+ * under every stage (original behavior). An upgrade lays none: no upgrade row in the data names a stage
+ * shadow, and the old body keeps its own.
+ */
+function pushStageShadows(
+  out: LayerBuffer,
+  sheet: SpriteSheet,
+  stack: readonly ConstructionDraw[],
+  progressPct: number | undefined,
+): void {
+  const binding = sheet.bindings.building;
+  if (typeof binding === 'number') return;
+  const finishedKeys = finishedBuildingBobKeys(binding);
+  const reveal = clamp01((progressPct ?? 0) / 100);
+  for (const draw of stack) {
+    if ((progressPct ?? 0) < draw.fromPct) continue;
+    const shadow = stageShadowLayerFor(sheet, draw);
+    if (shadow !== null && drawsStage(layeredLayerFor(sheet, 'building', draw), draw, finishedKeys))
+      out.push({ ...shadow, reveal, revealWindow: [draw.fromPct, draw.toPct] });
+  }
 }
 
 /** Whether a stage draws: it reveals by its time sheet, or crop-rises as other than a finished body. */
