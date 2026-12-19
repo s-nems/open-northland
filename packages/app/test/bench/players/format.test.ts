@@ -6,7 +6,15 @@ function seat(seatId: number, tick: number, total: number): SeatCheckpoint {
   return {
     seat: seatId,
     tick,
-    totals: { adults: 12, children: 3, idleAdults: 1, soldiers: 4, housedFamilies: 2, housingFamilies: 3 },
+    totals: {
+      adults: 12,
+      adultWomen: 5,
+      children: 3,
+      idleAdults: 1,
+      soldiers: 4,
+      housedFamilies: 2,
+      housingFamilies: 3,
+    },
     score: { military: 40, economy: 25, settlement: total - 65, total },
     soldiers: [{ weapon: 'sword_short', armor: 'none', soldiers: 4, meanFightPoints: 2 }],
     buildings: [{ type: 'work_farm_00', standing: 1, staffed: 1, posts: 1 }],
@@ -31,17 +39,37 @@ const REPORT: PlayerStatsReport = {
     { seat: 0, deaths: { combat: 2, starvation: 0 }, killed: { soldier: 3 }, razed: {}, lost: {} },
     { seat: 1, deaths: {}, killed: {}, razed: { work_farm_00: 1 }, lost: { home_level_00: 1 } },
   ],
+  buildings: [
+    {
+      seat: 0,
+      types: [
+        {
+          type: 'work_bakery_00',
+          standing: 3,
+          unstaffed: 1,
+          outputFull: 0,
+          rated: 2,
+          perMinute: { min: 0.5, mean: 1, max: 1.5 },
+        },
+        { type: 'work_farm_00', standing: 1, unstaffed: 0, outputFull: 0, rated: 0, perMinute: null },
+      ],
+    },
+  ],
 };
 
 describe('seat statistics table', () => {
-  it('prints a row per seat per checkpoint, then each seat at the end', () => {
+  it('prints a row per seat per checkpoint, then each seat at the end with its building output', () => {
     const text = formatPlayerStats(REPORT).join('\n');
     expect(text).toContain('player statistics at 10 min (sample tick 7200)');
-    expect(text).toMatch(/\n {4}1 {6}12 {5}3 {5}1 {9}4 {7}2\/3 .* 610 /);
+    expect(text).toMatch(/\n {4}1 {6}12 {6}5 {5}3 {5}1 {9}4 {7}2\/3 .* 610 /);
     expect(text).toContain('seat 0 army: 4 sword_short/none (xp 2)');
     // The six most produced goods, the seventh left to the JSON.
     expect(text).toContain(
       'wheat +4.0/-1.0 (stock 5), flour +3.0/-1.0 (stock 5), bread +2.0/-1.0 (stock 5)\n',
+    );
+    expect(text).toContain(
+      'seat 0 output per building per min since built, min/mean/max: ' +
+        'work_bakery_00 3 (0.5/1.0/1.5, 1 unstaffed), work_farm_00 1 (unrated)',
     );
     expect(text).toContain('seat 0 war: died combat 2; killed soldier 3; razed -; lost -');
     expect(text).toContain('seat 1 war: died -; killed -; razed work_farm_00 1; lost home_level_00 1');

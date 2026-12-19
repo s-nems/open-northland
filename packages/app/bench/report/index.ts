@@ -39,6 +39,8 @@ export type {
   BenchWorld,
   GcStat,
   PlayerStatsReport,
+  SeatBuildingOutput,
+  SeatBuildings,
   SeatCheckpoint,
   SeatGoodStat,
   SeatWar,

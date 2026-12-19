@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ContentSet } from '@open-northland/data';
 import {
+  type BuildingReport,
   components,
   ECONOMY_WINDOW_TICKS,
   goodRates,
@@ -14,9 +15,18 @@ import {
   TICKS_PER_MINUTE,
   type World,
 } from '@open-northland/sim';
-import type { PlayerStatsReport, SeatCheckpoint, SeatGoodStat, SeatWar } from '../report/index.js';
+import type {
+  PlayerStatsReport,
+  SeatBuildingOutput,
+  SeatBuildings,
+  SeatCheckpoint,
+  SeatGoodStat,
+  SeatWar,
+} from '../report/index.js';
 
-const { HISTORY_TOTALS } = components;
+const { HISTORY_TOTALS, OUTPUT_BUCKET_MINUTES } = components;
+/** A building standing a shorter time has too few units for a rate: one bucket of its recent output. */
+const RATED_AFTER_TICKS = OUTPUT_BUCKET_MINUTES * TICKS_PER_MINUTE;
 
 /** The label a checkpoint at the run's end prints under. */
 const END_LABEL = 'end';
@@ -133,6 +143,46 @@ function seatWar(world: World, names: Names, seat: number): SeatWar {
   };
 }
 
+/** Units per game minute since it was finished, every good summed, of a building standing long enough. */
+function buildingRate(building: BuildingReport, tick: number): number | null {
+  const standing = tick - (building.finishedTick ?? tick);
+  if (standing < RATED_AFTER_TICKS) return null;
+  let units = 0;
+  for (const good of building.output) units += good.total;
+  return (units * TICKS_PER_MINUTE) / standing;
+}
+
+function seatBuildings(sim: Simulation, names: Names, seat: number): SeatBuildings {
+  const byType = new Map<number, BuildingReport[]>();
+  for (const building of sim.playerBuildings(seat).buildings) {
+    if (building.stage === 'site') continue;
+    const held = byType.get(building.buildingType);
+    if (held === undefined) byType.set(building.buildingType, [building]);
+    else held.push(building);
+  }
+  const types: SeatBuildingOutput[] = [];
+  for (const [type, buildings] of [...byType].sort(([a], [b]) => a - b)) {
+    if (buildings.every((building) => building.output.length === 0)) continue;
+    const rates = buildings.flatMap((building) => buildingRate(building, sim.tick) ?? []);
+    types.push({
+      type: names.building(type),
+      standing: buildings.length,
+      unstaffed: buildings.filter((building) => building.idle === 'unstaffed').length,
+      outputFull: buildings.filter((building) => building.idle === 'outputFull').length,
+      rated: rates.length,
+      perMinute:
+        rates.length === 0
+          ? null
+          : {
+              min: Math.min(...rates),
+              mean: rates.reduce((sum, rate) => sum + rate, 0) / rates.length,
+              max: Math.max(...rates),
+            },
+    });
+  }
+  return { seat, types };
+}
+
 /**
  * `seats`' statistics at each of `minutes` (game minutes, ascending) and at the sim's current tick, read
  * off the history the sim samples once a game minute. Read after the measured run, so it times nothing.
@@ -152,6 +202,7 @@ export function collectPlayerStats(
       { label: END_LABEL, seats: at(sim.tick) },
     ],
     war: seats.map((seat) => seatWar(sim.world, names, seat)),
+    buildings: seats.map((seat) => seatBuildings(sim, names, seat)),
   };
 }
 

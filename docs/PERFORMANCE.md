@@ -70,13 +70,16 @@ the ten slowest ticks. Rank occasional work by its mean: a system's median can b
 
 After the measured ticks `bench:map` reads every computer seat's statistics off the history the sim
 samples once a game minute, so collecting them costs no measured tick. The report ends with one table
-per checkpoint, a row per seat: adults, children, idle men, soldiers, housed families over family
-places, buildings, technologies, the score (`mil` + `eco` + `set`, the parts the statistics window
-draws), enemy soldiers killed, enemy buildings razed, own buildings lost and own dead. After the last
-table each seat gets its army by weapon and armor with mean fight points, its six most produced goods
-with produced and consumed per minute over the last 10 game minutes and the stock, and its dead by
-cause, kills by kind and buildings razed and lost by type. The JSON report's `players` field holds
-all of it per checkpoint, every good and building type included.
+per checkpoint, a row per seat: adults, the women among them, children, idle men, soldiers, housed
+families over family places, buildings, technologies, the score (`mil` + `eco` + `set`, the parts the
+statistics window draws), enemy soldiers killed, enemy buildings razed, own buildings lost and own
+dead. After the last table each seat gets its army by weapon and armor with mean fight points, its six
+most produced goods with produced and consumed per minute over the last 10 game minutes and the stock,
+each producing building type with its standing count and the lowest, mean and highest units a
+building made per game minute since it was finished (one finished under five minutes before the end is
+left out), with the ones left without a worker or stopped by a full shelf, and its dead by cause, kills
+by kind and buildings razed and lost by type. The JSON report's `players` field holds all of it per
+checkpoint, every good and building type included.
 
 | Variable | Meaning |
 | --- | --- |

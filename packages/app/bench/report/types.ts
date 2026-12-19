@@ -2,7 +2,7 @@
 
 /** The report layout the reader accepts; a layout change bumps it, and a report of any other version is
  *  refused rather than read. */
-export const BENCH_REPORT_VERSION = 11;
+export const BENCH_REPORT_VERSION = 12;
 
 /** One system's cost across a measured segment. `sharePct` is its share of the summed per-system
  *  time - the scale-invariant number a regression check can compare across machines. */
@@ -224,6 +224,25 @@ export interface SeatWar {
   readonly lost: Readonly<Record<string, number>>;
 }
 
+/** One producing building type of a seat at the run's end. A building's rate is every unit it produced,
+ *  goods summed, per game minute since it was finished; one finished too lately to rate is left out of
+ *  the rates. */
+export interface SeatBuildingOutput {
+  readonly type: string;
+  readonly standing: number;
+  /** Standing buildings with posts and no worker bound, and ones stopped by a full shelf. */
+  readonly unstaffed: number;
+  readonly outputFull: number;
+  readonly rated: number;
+  readonly perMinute: { readonly min: number; readonly mean: number; readonly max: number } | null;
+}
+
+export interface SeatBuildings {
+  readonly seat: number;
+  /** Every building type that produced anything, by type id. */
+  readonly types: readonly SeatBuildingOutput[];
+}
+
 export interface PlayerStatsReport {
   /** The game minutes per-minute rates and the economy score look back over. */
   readonly rateWindowMinutes: number;
@@ -233,4 +252,6 @@ export interface PlayerStatsReport {
     readonly seats: readonly SeatCheckpoint[];
   }[];
   readonly war: readonly SeatWar[];
+  /** At the run's end. */
+  readonly buildings: readonly SeatBuildings[];
 }

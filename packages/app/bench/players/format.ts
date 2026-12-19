@@ -1,5 +1,5 @@
 import { type Column, table } from '../report/table.js';
-import type { PlayerStatsReport, SeatCheckpoint, SeatWar } from '../report/types.js';
+import type { PlayerStatsReport, SeatBuildings, SeatCheckpoint, SeatWar } from '../report/types.js';
 
 /** Goods per seat the end section names; the JSON holds every good. */
 const TOP_GOODS = 6;
@@ -7,6 +7,7 @@ const TOP_GOODS = 6;
 const CHECKPOINT_COLUMNS: readonly Column[] = [
   { header: 'seat', width: 5 },
   { header: 'adults', width: 8 },
+  { header: 'women', width: 7 },
   { header: 'kids', width: 6 },
   { header: 'idle', width: 6 },
   { header: 'soldiers', width: 10 },
@@ -31,6 +32,7 @@ function checkpointRow(seat: SeatCheckpoint): readonly string[] {
   return [
     `${seat.seat}`,
     total(seat, 'adults'),
+    total(seat, 'adultWomen'),
     total(seat, 'children'),
     total(seat, 'idleAdults'),
     total(seat, 'soldiers'),
@@ -59,7 +61,29 @@ function counts(record: Readonly<Record<string, number>>): string {
   return parts.length === 0 ? '-' : parts.join(', ');
 }
 
-function seatDetail(seat: SeatCheckpoint, war: SeatWar | undefined, windowMinutes: number): string[] {
+function buildingOutput(buildings: SeatBuildings): string {
+  const parts = buildings.types.map((type) => {
+    const rate =
+      type.perMinute === null
+        ? 'unrated'
+        : [type.perMinute.min, type.perMinute.mean, type.perMinute.max].map(perMinute).join('/');
+    const flags = [
+      type.unstaffed > 0 ? `${type.unstaffed} unstaffed` : '',
+      type.outputFull > 0 ? `${type.outputFull} full` : '',
+    ].filter((flag) => flag !== '');
+    return `${type.type} ${type.standing} (${[rate, ...flags].join(', ')})`;
+  });
+  return `seat ${buildings.seat} output per building per min since built, min/mean/max: ${
+    parts.length === 0 ? '-' : parts.join(', ')
+  }`;
+}
+
+function seatDetail(
+  seat: SeatCheckpoint,
+  war: SeatWar | undefined,
+  buildings: SeatBuildings | undefined,
+  windowMinutes: number,
+): string[] {
   const army = seat.soldiers.map(
     (kit) => `${kit.soldiers} ${kit.weapon}/${kit.armor} (xp ${kit.meanFightPoints})`,
   );
@@ -73,6 +97,7 @@ function seatDetail(seat: SeatCheckpoint, war: SeatWar | undefined, windowMinute
     `seat ${seat.seat} army: ${army.length === 0 ? '-' : army.join(', ')}`,
     `seat ${seat.seat} goods per min over ${windowMinutes} min: ${goods.length === 0 ? '-' : goods.join(', ')}`,
   ];
+  if (buildings !== undefined) lines.push(buildingOutput(buildings));
   if (war !== undefined) {
     lines.push(
       `seat ${seat.seat} war: died ${counts(war.deaths)}; killed ${counts(war.killed)}; ` +
@@ -82,7 +107,8 @@ function seatDetail(seat: SeatCheckpoint, war: SeatWar | undefined, windowMinute
   return lines;
 }
 
-/** One table per checkpoint, a row per seat, then each seat's army, top goods and war at the end. */
+/** One table per checkpoint, a row per seat, then each seat's army, top goods, building output and war at
+ *  the end. */
 export function formatPlayerStats(report: PlayerStatsReport): string[] {
   const lines: string[] = [];
   for (const checkpoint of report.checkpoints) {
@@ -102,6 +128,7 @@ export function formatPlayerStats(report: PlayerStatsReport): string[] {
         ...seatDetail(
           seat,
           report.war.find((war) => war.seat === seat.seat),
+          report.buildings.find((buildings) => buildings.seat === seat.seat),
           report.rateWindowMinutes,
         ),
       );
