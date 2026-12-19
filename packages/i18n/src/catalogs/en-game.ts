@@ -2026,7 +2026,6 @@ export const enGame = {
       population: 'Population',
       homes: 'Families housed',
       homesTip: 'Families living in homes / how many families the homes take. Opens People.',
-      homesFull: 'Every home is full: new families have nowhere to live. Opens People.',
       idle: 'No trade',
       idleTip:
         'Grown men without a trade, not the workers with nothing to do. Click selects them, Ctrl+click adds them to the selection.',

@@ -1996,7 +1996,6 @@ export const plGame = {
       population: 'Ludność',
       homes: 'Rodziny w domach',
       homesTip: 'Rodziny mieszkające w domach / ile rodzin pomieszczą domy. Otwiera dział Ludzie.',
-      homesFull: 'Wszystkie domy są pełne: nowe rodziny nie mają gdzie zamieszkać. Otwiera dział Ludzie.',
       idle: 'Bez zawodu',
       idleTip:
         'Dorośli mężczyźni bez zawodu, nie robotnicy, którzy nie mają nic do roboty. Kliknięcie zaznacza ich, Ctrl+klik dodaje do zaznaczenia.',

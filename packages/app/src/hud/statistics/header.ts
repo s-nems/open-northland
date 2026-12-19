@@ -1,7 +1,6 @@
 import { formatNumber, messages } from '@open-northland/i18n';
 import type { HudModel } from '@open-northland/render';
-import { GLYPH } from '@open-northland/ui/icons';
-import { button, element, onPress, setClass, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { button, element, onPress, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { summaryPopulation } from '../summary/model.js';
 import type { SeatStatistics } from './reads.js';
 
@@ -33,11 +32,6 @@ export function homesOf(stats: SeatStatistics): HomesFigure | null {
   return housed === undefined || capacity === undefined ? null : { housed, capacity };
 }
 
-/** Every family place taken: the next family has nowhere to move. */
-export function homesFull(homes: HomesFigure): boolean {
-  return homes.capacity > 0 && homes.housed >= homes.capacity;
-}
-
 export interface HeaderActions {
   /** The idle figure was pressed; the event tells the residents window's gesture. */
   readonly onIdle: (event: MouseEvent) => void;
@@ -57,16 +51,14 @@ export function createStatisticsHeader(actions: HeaderActions): StatisticsHeader
   const figure = (
     label: string,
     pressable: boolean,
-  ): { readonly node: HTMLElement; readonly value: HTMLElement; readonly warn: HTMLElement } => {
+  ): { readonly node: HTMLElement; readonly value: HTMLElement } => {
     const node = pressable ? button('on-stats-head__item') : element('span', 'on-stats-head__item');
     const caption = element('span', 'on-stats-head__label');
     write(caption, label);
-    const warn = element('span', 'on-stats-head__warn', GLYPH.warning);
-    warn.hidden = true;
     const value = element('b', 'on-stats-head__value');
-    node.append(caption, warn, value);
+    node.append(caption, value);
     root.append(node);
-    return { node, value, warn };
+    return { node, value };
   };
   const population = figure(copy.population, false);
   const homes = figure(copy.homes, true);
@@ -74,6 +66,7 @@ export function createStatisticsHeader(actions: HeaderActions): StatisticsHeader
   const soldiers = figure(copy.soldiers, true);
   setTip(idle.node, copy.idleTip);
   setTip(soldiers.node, copy.soldiersTip);
+  setTip(homes.node, copy.homesTip);
   onPress(idle.node, actions.onIdle);
   homes.node.addEventListener('click', actions.onHomes);
   soldiers.node.addEventListener('click', actions.onSoldiers);
@@ -86,11 +79,7 @@ export function createStatisticsHeader(actions: HeaderActions): StatisticsHeader
       write(soldiers.value, formatNumber(figures.soldiers));
       setHidden(homes.node, figures.homes === null);
       if (figures.homes === null) return;
-      const full = homesFull(figures.homes);
       write(homes.value, `${formatNumber(figures.homes.housed)} / ${formatNumber(figures.homes.capacity)}`);
-      setHidden(homes.warn, !full);
-      setClass(homes.node, 'on-stats-head__item--problem', full);
-      setTip(homes.node, full ? copy.homesFull : copy.homesTip);
     },
   };
 }

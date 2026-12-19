@@ -53,24 +53,11 @@
   background: color-mix(in srgb, var(--wood-hi) 45%, transparent);
   color: var(--text-hi);
 }
-.on-hud .on-stats-head__item[hidden],
-.on-hud .on-stats-head__warn[hidden] {
+.on-hud .on-stats-head__item[hidden] {
   display: none;
 }
 .on-hud .on-stats-head__value {
   color: var(--text-hi);
-}
-.on-hud .on-stats-head__item--problem .on-stats-head__value {
-  color: var(--warning);
-}
-.on-hud .on-stats-head__warn {
-  align-self: center;
-  color: var(--warning);
-  line-height: 0;
-}
-.on-hud .on-stats-head__warn .on-glyph {
-  width: 15px;
-  height: 15px;
 }
 .on-hud .on-window--statistics .on-tab {
   padding-block: 6px;

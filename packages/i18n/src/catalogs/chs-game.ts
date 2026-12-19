@@ -1972,7 +1972,6 @@ export const chsGame = {
       population: '人口',
       homes: '住房家庭',
       homesTip: '住在住房中的家庭 / 住房可容纳的家庭数。打开“人口”。',
-      homesFull: '所有住房都已住满：新家庭无处居住。打开“人口”。',
       idle: '无业',
       idleTip: '没有职业的成年男子，不是无事可做的工人。点击选中他们，Ctrl+点击加入选择。',
       soldiers: '士兵',

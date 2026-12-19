@@ -1973,7 +1973,6 @@ export const chtGame = {
       population: '人口',
       homes: '住房家庭',
       homesTip: '住在住房中的家庭 / 住房可容納的家庭數。開啟「人口」。',
-      homesFull: '所有住房都已住滿：新家庭無處居住。開啟「人口」。',
       idle: '無業',
       idleTip: '沒有職業的成年男子，不是無事可做的工人。點擊選取他們，Ctrl+點擊加入選取。',
       soldiers: '士兵',

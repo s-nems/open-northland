@@ -2149,7 +2149,6 @@ export const deGame = {
       population: 'Bevölkerung',
       homes: 'Familien in Häusern',
       homesTip: 'Familien in Wohnhäusern / so viele Familien fassen die Häuser. Öffnet Bevölkerung.',
-      homesFull: 'Alle Wohnhäuser sind voll: neue Familien finden keine Bleibe. Öffnet Bevölkerung.',
       idle: 'Ohne Beruf',
       idleTip:
         'Erwachsene Männer ohne Beruf, nicht die Arbeiter, die nichts zu tun haben. Ein Klick wählt sie aus, Strg+Klick fügt sie der Auswahl hinzu.',

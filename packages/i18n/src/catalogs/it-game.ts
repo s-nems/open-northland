@@ -2041,7 +2041,6 @@ export const itGame = {
       population: 'Popolazione',
       homes: 'Famiglie in casa',
       homesTip: 'Famiglie che abitano nelle case / quante famiglie possono ospitare. Apre Popolazione.',
-      homesFull: 'Tutte le case sono piene: le nuove famiglie non hanno dove abitare. Apre Popolazione.',
       idle: 'Senza mestiere',
       idleTip:
         'Uomini adulti senza mestiere, non i lavoratori che non hanno niente da fare. Un clic li seleziona, Ctrl+clic li aggiunge alla selezione.',
