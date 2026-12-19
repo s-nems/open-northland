@@ -74,8 +74,8 @@ export interface SelectionSummaryDeps {
   readonly herds: ReadonlyMap<string, HerdEntry>;
   /** The sections of the selected people, each edit of which changes all of them at once. */
   readonly people: (people: readonly Figure[]) => readonly SectionView[];
-  /** The pool and condition rows of the selected buildings under `captions`, an edit of which changes all
-   *  of them. */
+  /** The pool, condition and upgrade rows of the selected buildings under `captions`, an edit of which
+   *  changes all of them. */
   readonly buildings: (buildings: readonly Building[], captions: BuildingHealthCaptions) => HTMLElement[];
   readonly links: RuleLinks;
   /** Which sections the author folded. */
@@ -282,8 +282,8 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
     }
     return inspectorRow(own.ownerAll, parts);
   };
-  /** „Punkty życia” and „Zdrowie (%)” of the buildings of `set`, captioned as theirs where other things
-   *  are selected too. */
+  /** „Punkty życia”, „Zdrowie (%)” and „Bez rozbudowy” of the buildings of `set`, the first two captioned
+   *  as theirs where other things are selected too. */
   const buildingsRows = (set: ObjectSet, count: number): HTMLElement[] => {
     const buildings = scope.script.units.filter(
       (unit): unit is Building => unit.kind === 'building' && set.units.has(unit.id),
@@ -295,8 +295,8 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
       condition: alone ? options.condition : own.conditionBuildings,
     });
   };
-  /** „Podstawy”: the owner of them all, the condition of the walls, the pool and condition of the
-   *  buildings, and `animals`, the animals' section's rows; null where none is offered. */
+  /** „Podstawy”: the owner of them all, the condition of the walls, the pool, condition and tier hold of
+   *  the buildings, and `animals`, the animals' section's rows; null where none is offered. */
   const basicsSection = (set: ObjectSet, count: number, animals: SectionView | null): SectionView | null => {
     const rows = [
       ownerRow(set),

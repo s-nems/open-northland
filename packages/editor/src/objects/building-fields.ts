@@ -76,3 +76,22 @@ export function setBuildingHitpoints(
     return hitpoints === undefined ? rest : { ...rest, hitpoints };
   });
 }
+
+/** Whether every one of `buildings` is held to its tier, or that they differ; null for none. */
+export function sharedBuildingNoUpgrade(buildings: readonly Building[]): SharedField<boolean> | null {
+  return sharedOf(buildings, (building) => building.noUpgrade === true);
+}
+
+/** `script` with each building of `ids` held to its tier, or let rise with `held` false, which the format
+ *  leaves out; the very script where none changes. */
+export function setBuildingNoUpgrade(
+  script: ScriptDocument,
+  ids: ReadonlySet<UnitId>,
+  held: boolean,
+): ScriptDocument {
+  return editBuildings(script, ids, (unit) => {
+    if ((unit.noUpgrade === true) === held) return unit;
+    const { noUpgrade: _, ...rest } = unit;
+    return held ? { ...rest, noUpgrade: true } : rest;
+  });
+}

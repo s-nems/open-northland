@@ -8,6 +8,7 @@ import {
   Position,
   Stockpile,
   UnderConstruction,
+  UpgradeLocked,
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { ONE, type Simulation } from '../../../../src/index.js';
@@ -91,13 +92,9 @@ function oneStageWonderContent(): ContentSet {
   });
 }
 
-/** A world whose map stands a house of `typeId` with the script's id and a pool of its own, on which
- *  `results` fire. */
-function ownPoolHouseSim(
-  content: ContentSet,
-  typeId: number,
-  results: readonly MissionResultOp[],
-): Simulation {
+/** A world whose map stands a house of `typeId` with the script's id, held to its tier with a pool of its
+ *  own, on which `results` fire. */
+function heldHouseSim(content: ContentSet, typeId: number, results: readonly MissionResultOp[]): Simulation {
   const sim = firingSim(results, content);
   sim.enqueueSetup({
     kind: 'placeBuilding',
@@ -107,6 +104,7 @@ function ownPoolHouseSim(
     force: true,
     missionId: ID,
     hitpoints: OWN_POOL,
+    noUpgrade: true,
   });
   sim.run(LOAD_PASS);
   return sim;
@@ -184,16 +182,18 @@ describe('SetHouseExtensionLevel', () => {
     expect(sim.world.get(e, Building)).toMatchObject({ buildingType: HUT, level: 0, built: ONE });
   });
 
-  it("keeps the map's pool of the house only while the house keeps its type", () => {
-    const raised = ownPoolHouseSim(houseContent(), HUT, [extend(1)]);
+  it("keeps the map's hold on the house, and its own pool only while the house keeps its type", () => {
+    const raised = heldHouseSim(houseContent(), HUT, [extend(1)]);
     const e = house(raised);
     expect(raised.world.get(e, Building).buildingType).toBe(HUT_LARGE);
+    expect(raised.world.has(e, UpgradeLocked)).toBe(true);
     expect(raised.world.has(e, OwnPool)).toBe(false);
     expect(raised.world.get(e, Health)).toEqual({ hitpoints: 300, max: 300 });
 
-    const wonder = ownPoolHouseSim(wonderContent(), WONDER, [extend(WONDER_TOP)]);
+    const wonder = heldHouseSim(wonderContent(), WONDER, [extend(WONDER_TOP)]);
     const w = house(wonder);
     expect(wonder.world.get(w, Building)).toMatchObject({ buildingType: WONDER, level: WONDER_TOP });
+    expect(wonder.world.has(w, UpgradeLocked)).toBe(true);
     expect(wonder.world.get(w, Health)).toEqual({ hitpoints: OWN_POOL, max: OWN_POOL });
   });
 

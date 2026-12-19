@@ -147,6 +147,7 @@ const mainScript = {
       ],
       conditionPct: 40,
       hitpoints: 9000,
+      noUpgrade: true,
     },
     { id: 'u2', kind: 'building', hx: 12, hy: 4, seat: 1, houseType: 'lodge', set: 'fjord' },
     {

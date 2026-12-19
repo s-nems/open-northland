@@ -61,6 +61,8 @@ export const TerrainEntities = z.strictObject({
         conditionPct: PlacedConditionPct.optional(),
         /** Its own pool of hit points in place of its type's, which no `StaticObjects` verb writes either. */
         hitpoints: PlacedHitpoints.optional(),
+        /** It never rises to a higher tier, which no `StaticObjects` verb writes either. */
+        noUpgrade: z.literal(true).optional(),
       }),
     )
     .default([]),

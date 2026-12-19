@@ -378,6 +378,7 @@ const COMMAND_PAYLOAD: { readonly [K in Command['kind']]: PayloadSpec<Extract<Co
       stage: 'count',
       conditionPct: 'integer',
       hitpoints: { least: PLACED_HITPOINTS_MIN, most: PLACED_HITPOINTS_MAX },
+      noUpgrade: 'boolean',
       paper: PAPER,
     },
   },

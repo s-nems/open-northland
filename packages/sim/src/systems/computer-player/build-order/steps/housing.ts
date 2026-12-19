@@ -5,6 +5,7 @@ import {
   Female,
   type GoodsLine,
   UnderConstruction,
+  UpgradeLocked,
   Upgrading,
 } from '../../../../components/index.js';
 import { contentIndex } from '../../../../core/content-index.js';
@@ -157,6 +158,7 @@ function herdingUpgradeLeft(
       isBuilt(world, e) &&
       !world.has(e, UnderConstruction) &&
       !world.has(e, Upgrading) &&
+      !world.has(e, UpgradeLocked) &&
       !ceiling.capped.has(building.buildingType) &&
       houseBuildEnabled(world, ctx, player, houseNationOf(ctx.content, building), ceiling.cap)
     );
@@ -480,7 +482,12 @@ export function housingPick(
   const asked = new Set<number>();
   for (const home of homes) {
     const building = world.get(home, Building);
-    if (!isBuilt(world, home) || world.has(home, UnderConstruction) || asked.has(building.buildingType))
+    if (
+      !isBuilt(world, home) ||
+      world.has(home, UnderConstruction) ||
+      world.has(home, UpgradeLocked) ||
+      asked.has(building.buildingType)
+    )
       continue;
     asked.add(building.buildingType);
     const from = index.buildings.get(building.buildingType);

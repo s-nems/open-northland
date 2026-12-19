@@ -47,6 +47,8 @@ export type AuthoredPlacement =
       conditionPct?: number;
       /** Its own pool of hit points; absent for its type's. */
       hitpoints?: number;
+      /** It never rises to a higher tier. */
+      noUpgrade?: true;
     }
   | {
       kind: 'human';
@@ -199,6 +201,7 @@ export function resolveAuthoredPlacements(
       ...(b.missionId !== undefined ? { missionId: b.missionId } : {}),
       ...(b.conditionPct !== undefined ? { conditionPct: b.conditionPct } : {}),
       ...(b.hitpoints !== undefined ? { hitpoints: b.hitpoints } : {}),
+      ...(b.noUpgrade !== undefined ? { noUpgrade: b.noUpgrade } : {}),
     });
   }
   // A `setvehicle` runs for an occupied seat only: the original's loader gates it on the seat with no

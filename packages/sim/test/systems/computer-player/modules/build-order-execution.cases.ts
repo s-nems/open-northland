@@ -713,6 +713,37 @@ describe('build-order module (houseBuild)', () => {
     });
   });
 
+  it('passes over a building its map holds to its tier, so the steps behind it and waiting on it act', () => {
+    const sim = aiSim();
+    placeHq(sim);
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, BAKERY_TYPE, VIKING),
+      x: HQ_X + 8,
+      y: HQ_Y,
+      owner: SEAT,
+      noUpgrade: true,
+    });
+    sim.step();
+    // The held bakery never stands upper, so a wait on the upper one lets its step go.
+    const order = buildOrderModule(
+      oneLine([
+        { kind: 'upgrade', building: 'work_bakery_01', count: 1 },
+        {
+          kind: 'place',
+          building: 'work_brewery',
+          count: 1,
+          holdUntil: { kind: 'built', building: 'work_bakery_01' },
+        },
+      ]),
+    );
+    const next = [...order.run(sim.world, ctxOf(sim), SEAT)][0];
+    expect(typedPlacement(AI_CONTENT, next)).toMatchObject({
+      kind: 'placeBuilding',
+      buildingType: BREWERY_TYPE,
+    });
+  });
+
   it('upgrades two buildings side by side, each in-flight upgrade meeting its share of the entry', () => {
     const FIRST_BAKERY = { x: HQ_X + 8, y: HQ_Y };
     const SECOND_BAKERY = { x: HQ_X + 24, y: HQ_Y + 8 };

@@ -369,6 +369,8 @@ export const Unit = z.discriminatedUnion('kind', [
     conditionPct: PlacedConditionPct.optional(),
     /** Its own pool of hit points in place of its type's, until an upgrade gives it the new tier's. */
     hitpoints: PlacedHitpoints.optional(),
+    /** It never rises to a higher tier: neither its owner nor a computer seat upgrades it. */
+    noUpgrade: z.literal(true).optional(),
   }),
   Person,
   /** A monster of a species: it joins a `people` group and takes a person's behavior, and has no

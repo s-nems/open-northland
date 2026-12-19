@@ -1055,6 +1055,7 @@ export const chsGame = {
       upgradeTo: '升级到{level}级',
       upgradeToCost: '升级到{level}级 · {cost}',
       upgradeUnfinished: '建筑完工后才能升级',
+      upgradeLocked: '此建筑无法升级',
       hireTooltip: '谁可以成为{job}',
       hireNone: '这座建筑不雇用任何人',
       knowledgeTooltip: '知识：{name}',

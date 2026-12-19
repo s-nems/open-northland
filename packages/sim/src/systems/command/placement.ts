@@ -17,6 +17,7 @@ import {
   stockpileEntries,
   takePaper,
   UnderConstruction,
+  UpgradeLocked,
   Upgrading,
 } from '../../components/index.js';
 import type { Command } from '../../core/commands/index.js';
@@ -159,6 +160,7 @@ export function placeBuilding(
     stage: command.stage,
     conditionPct: command.conditionPct,
     hitpoints: command.hitpoints,
+    noUpgrade: command.noUpgrade,
   });
 }
 
@@ -227,6 +229,8 @@ export interface BuildingSpec {
   /** The building's own pool in place of its type's, before the building rule sizes it; absent for the
    *  type's, and ignored for a type without hit points. */
   readonly hitpoints?: number | undefined;
+  /** It never rises to a higher tier. */
+  readonly noUpgrade?: boolean | undefined;
 }
 
 /** The hit points a finished building of pool `max` starts with at condition `pct`: at least one, at
@@ -262,6 +266,7 @@ export function assembleBuilding(
   const ownPool = look.hitpoints === undefined ? undefined : spec.hitpoints;
   const hitpoints = ruledBuildingPool(world, ownPool ?? look.hitpoints);
   if (ownPool !== undefined) world.add(e, OwnPool, { hitpoints: ownPool });
+  if (spec.noUpgrade === true) world.add(e, UpgradeLocked, {});
   if (underConstruction) {
     // The ConstructionSystem ramps Health up as the site rises; it starts at 1 so a foundation is never a
     // 0-HP corpse the CleanupSystem reaps.
@@ -329,7 +334,7 @@ export function upgradeBuilding(
 ): void {
   const building = world.tryGet(command.building, Building);
   if (building === undefined || building.built < ONE) return;
-  if (world.has(command.building, UnderConstruction)) return;
+  if (world.has(command.building, UnderConstruction) || world.has(command.building, UpgradeLocked)) return;
   const index = contentIndex(ctx.content);
   const target = command.target ?? index.buildings.get(building.buildingType)?.upgradeTarget;
   // Undefined for a top level, a target off the chain or below it, or malformed content.

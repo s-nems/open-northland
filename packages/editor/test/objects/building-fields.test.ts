@@ -4,8 +4,10 @@ import { describe, expect, it } from 'vitest';
 import {
   setBuildingCondition,
   setBuildingHitpoints,
+  setBuildingNoUpgrade,
   sharedBuildingCondition,
   sharedBuildingHitpoints,
+  sharedBuildingNoUpgrade,
 } from '../../src/objects/building-fields.js';
 import { playersScript } from '../fixtures/players.js';
 
@@ -56,5 +58,18 @@ describe("a building's own pool", () => {
     expect(setBuildingHitpoints(strong, new Set(['u1'] as const), FORTRESS)).toBe(strong);
     expect(setBuildingHitpoints(strong, new Set(['u1'] as const), undefined).units).toEqual([HOME, other]);
     expect(sharedBuildingHitpoints([HOME, other])).toEqual({ kind: 'same', value: undefined });
+  });
+});
+
+describe("a building's hold on its tier", () => {
+  it('is written for the buildings named and left out when lifted, the very script where nothing changes', () => {
+    const other: Building = { ...HOME, id: 'u2', hx: 8 };
+    const script = { ...playersScript(), units: [HOME, other] };
+    const held = setBuildingNoUpgrade(script, new Set(['u1'] as const), true);
+    expect(held.units).toEqual([{ ...HOME, noUpgrade: true }, other]);
+    const buildings = held.units.filter((unit): unit is Building => unit.kind === 'building');
+    expect(sharedBuildingNoUpgrade(buildings)).toEqual({ kind: 'mixed' });
+    expect(setBuildingNoUpgrade(held, new Set(['u1'] as const), true)).toBe(held);
+    expect(setBuildingNoUpgrade(held, new Set(['u1'] as const), false).units).toEqual([HOME, other]);
   });
 });

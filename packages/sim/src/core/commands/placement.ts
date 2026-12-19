@@ -169,6 +169,8 @@ interface AuthoredPlaceBuildingFields {
   /** A map's own pool for the house in place of its type's, before the building rule sizes it; ignored
    *  for a type that has no hit points. */
   readonly hitpoints?: number;
+  /** A map's house that never rises to a higher tier: an `upgradeBuilding` of it is refused. */
+  readonly noUpgrade?: boolean;
 }
 
 /** A `placeBuilding` a seat issues: the authored-setup options are unrepresentable. */
@@ -219,8 +221,9 @@ export interface DropGoodCommand {
 /**
  * Begin upgrading a built building into a higher tier of its chain: it re-opens as a construction site
  * at the raised tiers' own `construction` costs, keeping its occupants' job and residence bindings, and
- * completion adopts the target tier. Skipped for a building that is dead, still unbuilt or already a
- * site, for a target not above it on its chain, or when a tier up to the target is not tech-unlocked.
+ * completion adopts the target tier. Skipped for a building that is dead, still unbuilt, already a site
+ * or held to its tier by its map, for a target not above it on its chain, or when a tier up to the
+ * target is not tech-unlocked.
  */
 export interface UpgradeBuildingCommand {
   readonly kind: 'upgradeBuilding';

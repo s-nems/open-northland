@@ -5,6 +5,7 @@ import {
   playerPlacementTribes,
   StalledPlacements,
   UnderConstruction,
+  UpgradeLocked,
   Upgrading,
 } from '../../../../components/index.js';
 import { contentIndex } from '../../../../core/content-index.js';
@@ -285,8 +286,9 @@ function makesGood(type: BuildingType, goodType: number): boolean {
 
 /**
  * Whether the seat may yet have a building of `typeId`'s tier: it owns one at or below that tier on its
- * chain, or a step of `order` other than `held` that places such a tier is not skipped. A hold on a
- * building only a skipped step would raise, like a druid behind a dry mushroom map, then lets its step act.
+ * chain, one its map holds to its tier only at it, or a step of `order` other than `held` that places such
+ * a tier is not skipped. A hold on a building only a skipped step would raise, like a druid behind a dry
+ * mushroom map, then lets its step act.
  */
 function orderMayRaise(
   world: World,
@@ -302,7 +304,11 @@ function orderMayRaise(
     const type = building === undefined ? undefined : index.buildings.get(building);
     return type !== undefined && countedTiers(ctx.content, type, undefined).has(typeId);
   };
-  if (owned.some((e) => reaches(world.get(e, Building).buildingType))) return true;
+  const ownedReaches = (e: Entity): boolean => {
+    const building = world.get(e, Building).buildingType;
+    return world.has(e, UpgradeLocked) ? building === typeId : reaches(building);
+  };
+  if (owned.some(ownedReaches)) return true;
   for (const line of order.lines) {
     const lineStatus = statuses.get(line.id);
     for (const [step, entry] of line.steps.entries()) {

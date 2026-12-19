@@ -1056,6 +1056,7 @@ export const chtGame = {
       upgradeTo: '升級到{level}級',
       upgradeToCost: '升級到{level}級 · {cost}',
       upgradeUnfinished: '建築落成後才能升級',
+      upgradeLocked: '此建築無法升級',
       hireTooltip: '誰可以成為：{job}',
       hireNone: '這座建築不僱用任何人',
       knowledgeTooltip: '知識：{name}',

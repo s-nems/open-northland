@@ -13,7 +13,7 @@ import {
 /** The pure authored-entity join: a decoded map's `map.cif` StaticObjects → sim placements. */
 
 describe('resolveAuthoredPlacements', () => {
-  it('keeps the first resolved house at an anchor without importing a duplicate owner or stock, and its condition and own pool', () => {
+  it('keeps the first resolved house at an anchor without importing a duplicate owner or stock, and its condition, own pool and hold on its tier', () => {
     const first = { ...BARRACKS, player: 1, hx: 8, hy: 4, missionId: 70 };
     const { placements, skipped } = resolveAuthoredPlacements(
       {
@@ -21,7 +21,7 @@ describe('resolveAuthoredPlacements', () => {
           { ...first, ...UNKNOWN_HOUSE },
           { ...first, goods: [{ name: 'wheat', count: 3 }] },
           { ...first, player: 2, missionId: 71, goods: [{ name: 'wheat', count: 99 }] },
-          { ...first, player: 2, hx: 2, hy: 2, conditionPct: 40, hitpoints: 9000 },
+          { ...first, player: 2, hx: 2, hy: 2, conditionPct: 40, hitpoints: 9000, noUpgrade: true },
         ],
         humans: [],
         animals: [],
@@ -55,6 +55,7 @@ describe('resolveAuthoredPlacements', () => {
         missionId: 70,
         conditionPct: 40,
         hitpoints: 9000,
+        noUpgrade: true,
       },
     ]);
   });

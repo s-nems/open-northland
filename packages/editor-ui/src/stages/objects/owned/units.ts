@@ -38,6 +38,7 @@ import { createPeopleLinks, type PeopleLinks } from './people-links.js';
 import { createOwnedPlacing, type OwnedPlacing } from './placing.js';
 import { takenKit } from './placing-kit.js';
 import { createOwnedProperties, type OwnedProperties, type OwnedPropertiesDeps } from './properties.js';
+import { buildingUpgradeLockRow } from './upgrade-lock.js';
 
 /** The buildings, people, monsters, vehicles and signposts of the Obiekty stage. */
 export interface OwnedUnits {
@@ -49,9 +50,9 @@ export interface OwnedUnits {
   /** „Cechy” and „Wyposażenie” of the selected `people`, the monsters among them holding no goods, each
    *  edit one undo step for all of them. */
   peopleSections(people: readonly Figure[]): SectionView[];
-  /** The own pool and the condition of the selected `buildings` under `captions`, an edit one undo step
-   *  for all of them; none for no building. */
-  buildingsHealth(buildings: readonly Building[], captions: BuildingHealthCaptions): HTMLElement[];
+  /** The own pool, the condition and the hold on their tier of the selected `buildings`, the first two
+   *  under `captions`, an edit one undo step for all of them; none for no building. */
+  buildingsRows(buildings: readonly Building[], captions: BuildingHealthCaptions): HTMLElement[];
   /** Paints the game's picture of `unit` into `image`; false where it has none. */
   picture(image: HTMLImageElement, unit: OwnedUnit): boolean;
   /** What Alt + click takes of the unit on node `(hx, hy)`: its kind, slug, people, owner and a person's
@@ -362,25 +363,30 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
             ]),
       ];
     },
-    buildingsHealth: (buildings, captions) =>
-      buildingHealthRows(
-        { words: deps.words, choices },
-        buildings,
-        captions,
-        () => scope.script,
-        (next, step) =>
-          commitUnitsEdit(
-            model,
-            deps.history,
-            scope,
-            {
-              key:
-                step === 'hitpoints' ? 'objects.steps.buildingHitpoints' : 'objects.steps.buildingCondition',
-              params: { count: buildings.length },
-            },
-            next,
-          ),
-      ),
+    buildingsRows(buildings, captions) {
+      const commit = (
+        next: ScriptDocument,
+        step: 'buildingHitpoints' | 'buildingCondition' | 'buildingNoUpgrade',
+      ) =>
+        commitUnitsEdit(
+          model,
+          deps.history,
+          scope,
+          { key: `objects.steps.${step}`, params: { count: buildings.length } },
+          next,
+        );
+      const rowsDeps = { words: deps.words, choices };
+      const script = () => scope.script;
+      const lock = buildingUpgradeLockRow(rowsDeps, buildings, script, (next) =>
+        commit(next, 'buildingNoUpgrade'),
+      );
+      return [
+        ...buildingHealthRows(rowsDeps, buildings, captions, script, (next, step) =>
+          commit(next, step === 'hitpoints' ? 'buildingHitpoints' : 'buildingCondition'),
+        ),
+        ...(lock === null ? [] : [lock]),
+      ];
+    },
     takenAt(hx, hy) {
       const unit = ownedOn(scope, map, hx, hy);
       if (unit === null) return null;

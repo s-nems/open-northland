@@ -1,5 +1,5 @@
 import type { BuildingType } from '@open-northland/data';
-import { Building, UnderConstruction, Upgrading } from '../../../../components/index.js';
+import { Building, UnderConstruction, UpgradeLocked, Upgrading } from '../../../../components/index.js';
 import { type ContentIndex, contentIndex } from '../../../../core/content-index.js';
 import { ONE } from '../../../../core/fixed.js';
 import type { Entity, World } from '../../../../ecs/world.js';
@@ -269,9 +269,9 @@ export function lineStatuses(
   return heldCollectors.size === 0 ? statuses : Object.assign(statuses, { heldCollectors });
 }
 
-/** Whether the seat owns no building `accept` takes, built or a site, below `target` on its chain: an
- *  upgrade step asking for more of the tier than the seat has buildings of the chain has nothing left to
- *  lift. */
+/** Whether the seat owns no building `accept` takes, built or a site, below `target` on its chain that its
+ *  map lets rise: an upgrade step asking for more of the tier than the seat has buildings of the chain has
+ *  nothing left to lift. */
 export function nothingToUpgrade(
   world: World,
   index: ContentIndex,
@@ -280,7 +280,7 @@ export function nothingToUpgrade(
   accept?: (e: Entity) => boolean,
 ): boolean {
   for (const e of owned) {
-    if (accept !== undefined && !accept(e)) continue;
+    if ((accept !== undefined && !accept(e)) || world.has(e, UpgradeLocked)) continue;
     const type = index.buildings.get(world.get(e, Building).buildingType);
     if (type !== undefined && upgradesInto(index, type, target)) return false;
   }
@@ -288,8 +288,8 @@ export function nothingToUpgrade(
 }
 
 /** The lowest-id built building `accept` takes that the seat can upgrade toward `target`; a site,
- *  including an in-flight upgrade, has `built < ONE` and is skipped. `owned` is canonical ascending, so the
- *  first hit is deterministic. */
+ *  including an in-flight upgrade, has `built < ONE` and is skipped, and so is one its map holds to its
+ *  tier. `owned` is canonical ascending, so the first hit is deterministic. */
 export function upgradeCandidate(
   world: World,
   index: ContentIndex,
@@ -301,7 +301,7 @@ export function upgradeCandidate(
     const e = owned[i] as Entity;
     if (accept !== undefined && !accept(e)) continue;
     const building = world.get(e, Building);
-    if (building.built < ONE || world.has(e, UnderConstruction)) continue;
+    if (building.built < ONE || world.has(e, UnderConstruction) || world.has(e, UpgradeLocked)) continue;
     const type = index.buildings.get(building.buildingType);
     if (type !== undefined && upgradesInto(index, type, target)) return e;
   }

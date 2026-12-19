@@ -3,6 +3,7 @@ import {
   Building,
   playerPlacementTribes,
   UnderConstruction,
+  UpgradeLocked,
   Upgrading,
 } from '../../../../components/index.js';
 import { upgradedLook } from '../../../../core/content-index/looks.js';
@@ -444,7 +445,13 @@ export function towerToUpgrade(
   let bestGain = 0;
   for (const e of owned) {
     const building = world.get(e, Building);
-    if (building.built < ONE || world.has(e, UnderConstruction) || world.has(e, Upgrading)) continue;
+    if (
+      building.built < ONE ||
+      world.has(e, UnderConstruction) ||
+      world.has(e, Upgrading) ||
+      world.has(e, UpgradeLocked)
+    )
+      continue;
     const type = index.buildings.get(building.buildingType);
     if (type?.upgradeTarget !== upper.typeId || !TOWER_CONTENT_IDS.includes(type.id)) continue;
     const node = anchorNodeOf(world, e);

@@ -1156,6 +1156,7 @@ export const ruGame = {
       upgradeTo: 'Улучшить до уровня {level}',
       upgradeToCost: 'Улучшить до уровня {level} · {cost}',
       upgradeUnfinished: 'Улучшение доступно после завершения строительства',
+      upgradeLocked: 'Это здание нельзя улучшить',
       hireTooltip: 'Кто может работать по профессии: {job}',
       hireNone: 'В этом здании нет рабочих мест',
       knowledgeTooltip: 'Знания: {name}',

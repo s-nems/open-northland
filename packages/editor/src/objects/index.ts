@@ -15,8 +15,10 @@ export {
 export {
   setBuildingCondition,
   setBuildingHitpoints,
+  setBuildingNoUpgrade,
   sharedBuildingCondition,
   sharedBuildingHitpoints,
+  sharedBuildingNoUpgrade,
 } from './building-fields.js';
 export {
   atHouseStage,

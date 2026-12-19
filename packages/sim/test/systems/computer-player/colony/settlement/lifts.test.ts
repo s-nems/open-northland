@@ -1,7 +1,13 @@
 import type { ContentSet } from '@open-northland/data';
 import { parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { aiControlEntity, Building, ComputerColony, Stockpile } from '../../../../../src/components/index.js';
+import {
+  aiControlEntity,
+  Building,
+  ComputerColony,
+  Stockpile,
+  UpgradeLocked,
+} from '../../../../../src/components/index.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
 import type { Simulation } from '../../../../../src/index.js';
 import { liftColony, liftStore } from '../../../../../src/systems/computer-player/colony/settlement/lifts.js';
@@ -172,6 +178,15 @@ describe('a colony lift', () => {
       { kind: 'upgradeBuilding', building: bakery, target: BAKERY_TOP_TYPE },
     ]);
     expect(lift(sim, [store, tower])).toEqual([
+      { kind: 'upgradeBuilding', building: tower, target: TOWER_TYPE },
+    ]);
+  });
+
+  it('passes over a workshop its map holds to its tier and lifts the tower beside it', () => {
+    const { sim, store, bakery } = colonyWithBakery(LIFT_WOOD, towerContent());
+    sim.world.add(bakery, UpgradeLocked, {});
+    const tower = placed(sim, TOWER_BASE_TYPE, COLONY_TOWER);
+    expect(lift(sim, [store, bakery, tower])).toEqual([
       { kind: 'upgradeBuilding', building: tower, target: TOWER_TYPE },
     ]);
   });

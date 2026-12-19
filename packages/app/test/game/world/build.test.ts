@@ -75,7 +75,7 @@ it("places a person of his seat's people, and one the map pins to his people as 
   expect(people.map((e) => sim.world.get(e, components.Settler).membership)).toEqual(['seat', undefined]);
 });
 
-it("starts a placed building at the map's condition, marked for its owner's builders to mend, and another full of its own pool", () => {
+it("starts a placed building at the map's condition, marked for its owner's builders to mend, and another full of its own pool, held to its tier", () => {
   const hurt = cellAnchorNode(3, 3);
   const whole = cellAnchorNode(9, 9);
   const sim = createSceneWorld({
@@ -91,7 +91,15 @@ it("starts a placed building at the map's condition, marked for its owner's buil
           owner: HUMAN_PLAYER,
           conditionPct: CONDITION,
         },
-        { kind: 'building', ...home(s), x: whole.hx, y: whole.hy, owner: HUMAN_PLAYER, hitpoints: OWN_POOL },
+        {
+          kind: 'building',
+          ...home(s),
+          x: whole.hx,
+          y: whole.hy,
+          owner: HUMAN_PLAYER,
+          hitpoints: OWN_POOL,
+          noUpgrade: true,
+        },
       ]),
   });
   sim.step();
@@ -105,4 +113,5 @@ it("starts a placed building at the map's condition, marked for its owner's buil
   ]);
   expect(health[1]?.max).toBe(OWN_POOL);
   expect(homes.map((e) => sim.world.has(e, components.Damaged))).toEqual([true, false]);
+  expect(homes.map((e) => sim.world.has(e, components.UpgradeLocked))).toEqual([false, true]);
 });

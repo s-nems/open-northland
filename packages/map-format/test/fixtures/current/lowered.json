@@ -275,6 +275,7 @@
               "hx": 4,
               "hy": 4,
               "missionId": 31,
+              "noUpgrade": true,
               "player": 0,
               "set": "fjord",
               "stage": 1,

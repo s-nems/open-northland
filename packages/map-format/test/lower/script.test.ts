@@ -832,6 +832,7 @@ describe('lowerScript, units', () => {
           stock: [{ good: 'wood', amount: 30 }],
           conditionPct: 40,
           hitpoints: 9000,
+          noUpgrade: true,
         },
         {
           id: 'u2',
@@ -923,6 +924,7 @@ describe('lowerScript, units', () => {
           goods: [{ name: 'wood', count: 30 }],
           conditionPct: 40,
           hitpoints: 9000,
+          noUpgrade: true,
         },
         { houseType: 'farm', set: 'viking', stage: 0, player: 0, hx: 14, hy: 12 },
       ],

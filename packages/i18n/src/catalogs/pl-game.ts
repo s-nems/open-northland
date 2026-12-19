@@ -1066,6 +1066,7 @@ export const plGame = {
       upgradeTo: 'Rozbuduj do poziomu {level}',
       upgradeToCost: 'Rozbuduj do poziomu {level} · {cost}',
       upgradeUnfinished: 'Rozbudowa po ukończeniu budowy',
+      upgradeLocked: 'Tego budynku nie da się rozbudować',
       hireTooltip: 'Kto może zostać: {job}',
       hireNone: 'Ten budynek nikogo nie zatrudnia',
       knowledgeTooltip: 'Wiedza: {name}',

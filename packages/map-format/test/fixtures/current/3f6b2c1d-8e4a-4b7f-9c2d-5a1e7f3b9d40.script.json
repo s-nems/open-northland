@@ -1029,7 +1029,8 @@
         }
       ],
       "conditionPct": 40,
-      "hitpoints": 9000
+      "hitpoints": 9000,
+      "noUpgrade": true
     },
     {
       "id": "u2",

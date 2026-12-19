@@ -1,5 +1,5 @@
 import type { BuildingType } from '@open-northland/data';
-import { Building, Stockpile, UnderConstruction } from '../../components/index.js';
+import { Building, Stockpile, UnderConstruction, UpgradeLocked } from '../../components/index.js';
 import type { PlayerCommand } from '../../core/commands/index.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
@@ -42,15 +42,15 @@ export function topEnabledTier(
   return enabledTiersAbove(world, ctx, seat, tribe, type).at(-1) ?? type;
 }
 
-/** The highest tier above the built `building` that its owner `seat` has enabled, or undefined: none, or
- *  the building is a site or upgrading. */
+/** The highest tier above the built `building` that its owner `seat` has enabled, or undefined: none, the
+ *  building is a site or upgrading, or its map holds it to its tier. */
 export function liftTarget(
   world: World,
   ctx: SystemContext,
   seat: number,
   building: Entity,
 ): BuildingType | undefined {
-  if (world.has(building, UnderConstruction)) return undefined;
+  if (world.has(building, UnderConstruction) || world.has(building, UpgradeLocked)) return undefined;
   const house = world.get(building, Building);
   const type = contentIndex(ctx.content).buildings.get(house.buildingType);
   return type === undefined

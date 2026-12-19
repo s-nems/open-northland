@@ -1086,6 +1086,7 @@ export const enGame = {
       upgradeTo: 'Upgrade to level {level}',
       upgradeToCost: 'Upgrade to level {level} · {cost}',
       upgradeUnfinished: 'Upgrade once the building stands',
+      upgradeLocked: 'This building cannot be upgraded',
       hireTooltip: 'Who could become: {job}',
       hireNone: 'This building employs nobody',
       knowledgeTooltip: 'Knowledge: {name}',

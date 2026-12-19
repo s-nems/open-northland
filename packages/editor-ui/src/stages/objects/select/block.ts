@@ -55,7 +55,7 @@ export interface SelectBlockDeps {
   /** The stage's buildings, people, vehicles and signposts: their names, trials and properties. */
   readonly owned: Pick<
     OwnedUnits,
-    'names' | 'placing' | 'properties' | 'peopleLinks' | 'peopleSections' | 'buildingsHealth'
+    'names' | 'placing' | 'properties' | 'peopleLinks' | 'peopleSections' | 'buildingsRows'
   >;
   /** Which sections of the inspector the author folded. */
   readonly folds: SectionFolds;
@@ -205,7 +205,7 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
     owners: deps.owners,
     herds,
     people: owned.peopleSections,
-    buildings: owned.buildingsHealth,
+    buildings: owned.buildingsRows,
     links,
     folds: deps.folds,
     narrow: (section) => tool.select(ofSection(scope, deps.kinds, tool.selected(), section)),

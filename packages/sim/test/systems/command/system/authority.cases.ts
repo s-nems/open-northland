@@ -362,6 +362,7 @@ describe('CommandSystem - command authority', () => {
     expect(seat({ ...placement, stage: 1 })).toBeUndefined();
     expect(seat({ ...placement, conditionPct: 30 })).toBeUndefined();
     expect(seat({ ...placement, hitpoints: 9000 })).toBeUndefined();
+    expect(seat({ ...placement, noUpgrade: true })).toBeUndefined();
     expect(
       authorizedCommand(
         sim.world,

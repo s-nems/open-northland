@@ -118,6 +118,8 @@ export interface PlayerChoices {
   /** The hit points a building of `house` has in full, as the game gives its type for the record's
    *  people; undefined for a house the content lacks or a type without any. */
   hitpoints(house: BuildingHouse): number | undefined;
+  /** Whether a building of `house` has a higher tier to rise to; false for a house the content lacks. */
+  upgrades(house: BuildingHouse): boolean;
   /** The ground a building of `house` takes with its anchor at `at`, as the game's placement reads its
    *  footprint; null for one without a footprint. */
   footprint(house: BuildingHouse, at: MapNode): BuildingGround | null;
@@ -533,6 +535,10 @@ export function playerChoices(
     hitpoints(house) {
       const type = houseType(house);
       return type === undefined ? undefined : content.buildingLooks[type.look]?.hitpoints;
+    },
+    upgrades(house) {
+      const type = houseType(house);
+      return type !== undefined && buildings.get(type.typeId)?.upgradeTarget !== undefined;
     },
     houseWater(house) {
       const type = houseType(house);

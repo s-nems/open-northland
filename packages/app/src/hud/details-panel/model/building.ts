@@ -484,7 +484,14 @@ function upgradeLevels(
   const tribe = nationOf(ctx, ent);
   const own = shownLevel(ent);
   const costFactor = customRulesIn(snapshot).buildingCostFactor;
-  let refusal: SeatControl = finished ? true : messages().hud.buildingPanel.upgradeUnfinished;
+  const copy = messages().hud.buildingPanel;
+  // A house its map holds to its tier offers its tiers with the reason none can be ordered.
+  let refusal: SeatControl =
+    ent.components.UpgradeLocked !== undefined
+      ? copy.upgradeLocked
+      : finished
+        ? true
+        : copy.upgradeUnfinished;
   return tiersAbove(ctx, def).map((typeId, i) => {
     if (refusal === true && tribe !== undefined)
       refusal = ctx.technologyReason?.(snapshot, 'house', typeId, tribe, ownerPlayerOf(ent)) ?? true;

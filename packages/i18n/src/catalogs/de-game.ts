@@ -1164,6 +1164,7 @@ export const deGame = {
       upgradeTo: 'Auf Stufe {level} ausbauen',
       upgradeToCost: 'Auf Stufe {level} ausbauen · {cost}',
       upgradeUnfinished: 'Ausbau erst nach Fertigstellung möglich',
+      upgradeLocked: 'Dieses Gebäude lässt sich nicht ausbauen',
       hireTooltip: 'Wer diesen Beruf ergreifen kann: {job}',
       hireNone: 'In diesem Gebäude gibt es keine Arbeitsplätze',
       knowledgeTooltip: 'Wissen: {name}',

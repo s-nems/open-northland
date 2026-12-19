@@ -1,5 +1,5 @@
 import { BUILDING_KIND, type BuildingType } from '@open-northland/data';
-import { Building, UnderConstruction, Upgrading } from '../../../../components/index.js';
+import { Building, UnderConstruction, UpgradeLocked, Upgrading } from '../../../../components/index.js';
 import type { PlayerCommand } from '../../../../core/commands/index.js';
 import { contentIndex } from '../../../../core/content-index.js';
 import type { Entity } from '../../../../ecs/world.js';
@@ -38,12 +38,12 @@ function workshopTarget(env: ColonyEnv, type: BuildingType): BuildingType | unde
 /**
  * The colony's next lift (owner ruling: its workshops stand at the levels of home's build plan, its towers
  * go up to the upper tier over time, its homes to the top). Its workshops first, as their output is what
- * the colony is for, then its towers, then its homes. One at a time, each within its kind's site budget so a
- * home or tower waiting holds back no workshop, and only while no raider was seen lately: an upgrading
- * building stands closed, an upgrading tower shoots no one. The upgrade bill must already lie in the
- * colony's stores, which the trader's building floor fills, and home's sites may lack no good of it past
- * what home's stores hold (owner ruling: home's lack wins), so a lift never draws materials home's own
- * building waits on.
+ * the colony is for, then its towers, then its homes, never one its map holds to its tier. One at a time,
+ * each within its kind's site budget so a home or tower waiting holds back no workshop, and only while no
+ * raider was seen lately: an upgrading building stands closed, an upgrading tower shoots no one. The
+ * upgrade bill must already lie in the colony's stores, which the trader's building floor fills, and home's
+ * sites may lack no good of it past what home's stores hold (owner ruling: home's lack wins), so a lift
+ * never draws materials home's own building waits on.
  */
 export function liftColony(env: ColonyEnv, colony: ColonyView, read: FoundingRead): PlayerCommand[] {
   const { world, ctx, seat } = env;
@@ -55,7 +55,7 @@ export function liftColony(env: ColonyEnv, colony: ColonyView, read: FoundingRea
   const towers: Lift[] = [];
   const homes: Lift[] = [];
   for (const building of read.buildings) {
-    if (!isBuilt(world, building)) continue;
+    if (!isBuilt(world, building) || world.has(building, UpgradeLocked)) continue;
     const type = index.buildings.get(world.get(building, Building).buildingType);
     if (type === undefined || !siteFree(type.id, open)) continue;
     if (chainStepOf(type.id) !== undefined) {

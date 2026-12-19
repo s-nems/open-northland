@@ -197,7 +197,7 @@ describe('constructionSystem - manual upgrade lifecycle', () => {
     expect(sim.world.get(resident, Residence).home).toBe(e); // and after completion
   });
 
-  it('skips a top-tier home, an unbuilt site, and a double-upgrade - recoverable no-ops', () => {
+  it('skips a top-tier home, an unbuilt site, a double-upgrade and a home its map holds - recoverable no-ops', () => {
     const sim = new Simulation({ seed: 1, content: levelChainContent() });
     // Top tier: no upgradeTarget - nothing to rise into.
     const top = placeBuiltHome(sim, HOME_L2, 2, { [STONE]: 9 });
@@ -216,6 +216,19 @@ describe('constructionSystem - manual upgrade lifecycle', () => {
     const home = placeBuiltHome(sim, HOME_L0, 0, { [STONE]: 1 });
     sim.enqueueSetup({ kind: 'upgradeBuilding', building: home });
     sim.enqueueSetup({ kind: 'upgradeBuilding', building: home });
+    // A home its map holds to its tier.
+    const type = sim.content.buildings.find((candidate) => candidate.typeId === HOME_L0);
+    if (type === undefined) throw new Error('the chain has no base home');
+    const held = assembleBuilding(sim.world, ctxOf(sim), type, lookBuiltBy(sim.content, HOME_L0, VIKING), {
+      owner: 0,
+      missionId: undefined,
+      x: 0,
+      y: 0,
+      underConstruction: false,
+      stockFill: 'empty',
+      noUpgrade: true,
+    });
+    sim.enqueueSetup({ kind: 'upgradeBuilding', building: held });
     const writes = sim.world.watchChanges([], [Building]);
     sim.step();
 
@@ -223,6 +236,7 @@ describe('constructionSystem - manual upgrade lifecycle', () => {
     expect(sim.world.has(top, Upgrading)).toBe(false);
     expect(sim.world.get(top, Stockpile).amounts.get(STONE)).toBe(9); // inventory untouched
     expect(sim.world.has(site, Upgrading)).toBe(false);
+    expect(sim.world.has(held, Upgrading)).toBe(false);
     // The double-upgrade opened ONE site; its stone seeded the hold exactly once.
     expect(sim.world.get(home, Upgrading).savedStock.get(STONE) ?? 0).toBe(0);
     expect(sim.world.get(home, Stockpile).amounts.get(STONE)).toBe(1);

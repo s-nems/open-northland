@@ -688,6 +688,18 @@ describe('selection details panel model', () => {
     expect(top.orders?.upgrade).toBeNull();
   });
 
+  it('refuses Upgrade, every tier with it, on a home its map holds to its tier', () => {
+    const held = buildUnitPanelModel(
+      snapshotOf([buildingEntity(1, BUILDING_HOME_00, { components: { UpgradeLocked: {} } })], 1),
+      new Set([1]),
+      sandboxCtx(),
+    );
+    if (held.kind !== 'building') throw new Error('expected a building panel');
+    const locked = messages().hud.buildingPanel.upgradeLocked;
+    expect(held.orders?.upgrade?.control).toBe(locked);
+    expect(held.orders?.upgrade?.further.map((tier) => tier.control)).toEqual([locked, locked, locked]);
+  });
+
   it('offers Upgrade on a built chained home and Cancel in its place on a running upgrade site', () => {
     const built = buildUnitPanelModel(
       snapshotOf([buildingEntity(1, BUILDING_HOME_00)], 1),

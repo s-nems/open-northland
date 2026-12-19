@@ -51,6 +51,7 @@ export type UnitStep =
   | 'look'
   | 'stage'
   | 'condition'
+  | 'noUpgrade'
   | 'job'
   | 'stock'
   | 'offer'

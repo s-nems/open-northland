@@ -1098,6 +1098,7 @@ export const itGame = {
       upgradeTo: 'Migliora al livello {level}',
       upgradeToCost: 'Migliora al livello {level} · {cost}',
       upgradeUnfinished: "Migliora quando l'edificio è finito",
+      upgradeLocked: 'Questo edificio non può essere migliorato',
       hireTooltip: 'Chi potrebbe diventare: {job}',
       hireNone: 'Questo edificio non impiega nessuno',
       knowledgeTooltip: 'Sapere: {name}',

@@ -34,6 +34,7 @@ import { buildingHealthRows } from './condition.js';
 import { droppedBy, gathersList, type IdentityHolder, identityLists, weaponList } from './identity-lists.js';
 import { LOOK_KEYS, type LookRowsDeps, lookRows } from './look-rows.js';
 import type { OwnedPlacing } from './placing.js';
+import { buildingUpgradeLockRow } from './upgrade-lock.js';
 
 type Unit = ScriptDocument['units'][number];
 type Person = Extract<OwnedUnit, { kind: 'person' }>;
@@ -64,7 +65,17 @@ export interface BasicsDeps extends LookRowsDeps {
    *  they did not hold, show until the world has them. */
   readonly commit: (
     next: ScriptDocument,
-    step: 'label' | 'owner' | 'set' | 'look' | 'stage' | 'condition' | 'hitpoints' | 'job' | 'gathers',
+    step:
+      | 'label'
+      | 'owner'
+      | 'set'
+      | 'look'
+      | 'stage'
+      | 'condition'
+      | 'hitpoints'
+      | 'noUpgrade'
+      | 'job'
+      | 'gathers',
     unit: OwnedUnit,
     placed?: readonly Unit[],
   ) => void;
@@ -184,15 +195,21 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
     return [setRow, ...rows];
   }
 
-  function healthRows(unit: Extract<OwnedUnit, { kind: 'building' }>): HTMLElement[] {
+  /** „Punkty życia”, „Zdrowie (%)” and „Bez rozbudowy” of a building. */
+  function buildingRows(unit: Extract<OwnedUnit, { kind: 'building' }>): HTMLElement[] {
     const { options } = deps.words.objects;
-    return buildingHealthRows(
-      deps,
-      [unit],
-      { hitpoints: options.buildingHitpoints, condition: options.condition },
-      () => scope.script,
-      (next, step) => deps.commit(next, step, unit),
-    );
+    const script = () => scope.script;
+    const lock = buildingUpgradeLockRow(deps, [unit], script, (next) => deps.commit(next, 'noUpgrade', unit));
+    return [
+      ...buildingHealthRows(
+        deps,
+        [unit],
+        { hitpoints: options.buildingHitpoints, condition: options.condition },
+        script,
+        (next, step) => deps.commit(next, step, unit),
+      ),
+      ...(lock === null ? [] : [lock]),
+    ];
   }
 
   /**
@@ -248,7 +265,7 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
     rows: [
       labelRow(unit),
       ownerRow(unit),
-      ...(unit.kind === 'building' ? [...lookRowsOf(unit), ...healthRows(unit)] : []),
+      ...(unit.kind === 'building' ? [...lookRowsOf(unit), ...buildingRows(unit)] : []),
       ...(unit.kind === 'person' ? [...identityRows(unit), ...gathersRow(unit)] : []),
       ...(unit.kind === 'monster' ? [speciesRow(unit)] : []),
       positionRow({
