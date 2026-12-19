@@ -61,6 +61,11 @@ export function kitLines<R extends KitRow>(
   return lines;
 }
 
+/** Whether a group line that opens is open; null for a line that opens nothing. */
+export function kitLineExpanded<R extends KitRow>(line: KitLine<R>): boolean | null {
+  return line.line === 'group' && line.opens ? line.open : null;
+}
+
 /** The goods a line shows: an armour alone under its group, a group of one whole, the bare weapon for a
  *  group of more. */
 export function lineKit<R extends KitRow>(line: KitLine<R>): Kit {

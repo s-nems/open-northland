@@ -6,7 +6,7 @@ import { BUTTON_TRACK, roundButtonCell } from '../../round-cell.js';
 import type { StatisticsNaming } from '../../tab.js';
 import type { ArmyRow } from './army.js';
 import { kitLineName, writeKitCell } from './kit.js';
-import { type KitLine, kitRowClass, lineKit } from './kit-groups.js';
+import { type KitLine, kitLineExpanded, kitRowClass, lineKit } from './kit-groups.js';
 
 export const DEFAULT_ARMY_SORT: GridSort = { column: 'alive', descending: true };
 
@@ -62,6 +62,8 @@ export interface ArmyTableDeps {
   readonly naming: StatisticsNaming;
   /** A row was pressed or Enter was pressed on it. */
   readonly onActivate: (line: ArmyLine, event: MouseEvent | KeyboardEvent) => void;
+  /** A group line's armours were opened or shut from the keyboard. */
+  readonly onExpand: (line: ArmyLine) => void;
 }
 
 const fightText = (fight: number | null): string =>
@@ -128,5 +130,7 @@ export function createArmyTable(deps: ArmyTableDeps): TableGrid<ArmyLine, string
     inactive: ({ group }) => group.alive.length === 0,
     rowClass: ({ line, own }) => kitRowClass(line, own.alive.length === 0),
     onActivate: deps.onActivate,
+    expanded: ({ line }) => kitLineExpanded(line),
+    onExpand: deps.onExpand,
   });
 }

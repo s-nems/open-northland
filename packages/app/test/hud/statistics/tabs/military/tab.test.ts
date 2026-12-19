@@ -119,6 +119,18 @@ describe('military tab', () => {
       [[1, 2], false],
       [[2], true],
     ]);
+    // The keyboard shuts and opens the group too: Left on the group's row, then Right.
+    const press = (key: string): boolean => military.onKey?.(new KeyboardEvent('keydown', { key })) === true;
+    expect(press('Home')).toBe(true);
+    expect(rows()[0]?.getAttribute('aria-expanded')).toBe('true');
+    expect(press('ArrowLeft')).toBe(true);
+    expect(rows()).toHaveLength(2);
+    expect(rows()[0]?.getAttribute('aria-expanded')).toBe('false');
+    expect(press('ArrowRight')).toBe(true);
+    expect(rows()).toHaveLength(4);
+    // A row that opens nothing leaves the arrows to the window.
+    expect(press('End')).toBe(true);
+    expect(press('ArrowRight')).toBe(false);
   });
 
   it('draws kills up and deaths down, and filters the kills by opponent chips up to four', () => {

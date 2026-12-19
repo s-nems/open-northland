@@ -6,7 +6,7 @@ import { BUTTON_TRACK, roundButtonCell } from '../../round-cell.js';
 import type { StatisticsNaming } from '../../tab.js';
 import type { KillRow } from './kills.js';
 import { kitLineName, writeKitCell } from './kit.js';
-import { type KitLine, kitRowClass, lineKit } from './kit-groups.js';
+import { type KitLine, kitLineExpanded, kitRowClass, lineKit } from './kit-groups.js';
 
 export const DEFAULT_KILLS_SORT: GridSort = { column: 'killed', descending: true };
 
@@ -82,5 +82,7 @@ export function createKillsTable(
     inactive: ({ line }) => line.group.kind === 'civilian',
     rowClass: ({ line }) => kitRowClass(line),
     onActivate,
+    expanded: ({ line }) => kitLineExpanded(line),
+    onExpand: onActivate,
   });
 }

@@ -56,6 +56,10 @@ export interface TableGridSpec<R, K extends string | number> {
   readonly sortsLive?: boolean;
   /** A row was pressed or Enter was pressed on it. */
   readonly onActivate?: (row: R, event: MouseEvent | KeyboardEvent) => void;
+  /** Whether a row that opens onto others is open now; null for a row that opens nothing. The Right and
+   *  Left arrows open and shut the keyboard's row through {@link onExpand}. */
+  readonly expanded?: (row: R) => boolean | null;
+  readonly onExpand?: (row: R, open: boolean) => void;
   /** The pointer came onto a row, or left the rows (null). */
   readonly onHover?: (row: R | null) => void;
   /** The sort changed by a head press, for the owner to remember. */
@@ -237,6 +241,9 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
     setClass(view.element, 'on-grid__row--ruled', key === ruled);
     setAttribute(view.element, 'aria-selected', String(key === selected));
     setClass(view.element, 'on-grid__row--active', order?.[active] === key);
+    const expanded = spec.expanded?.(row) ?? null;
+    if (expanded === null) view.element.removeAttribute('aria-expanded');
+    else setAttribute(view.element, 'aria-expanded', String(expanded));
   };
 
   const viewPx = (): number => root.clientHeight;
@@ -349,14 +356,18 @@ export function createTableGrid<R, K extends string | number>(spec: TableGridSpe
       setActive(count === 0 ? -1 : event.key === 'Home' ? 0 : count - 1, true);
       return true;
     }
+    const key = order?.[active];
+    const row = key === undefined ? undefined : byKey.get(key);
+    if (row === undefined) return false;
     if (event.key === 'Enter') {
-      const key = order?.[active];
-      const row = key === undefined ? undefined : byKey.get(key);
-      if (row === undefined) return false;
       spec.onActivate?.(row, event);
       return true;
     }
-    return false;
+    const open = event.key === 'ArrowRight' ? true : event.key === 'ArrowLeft' ? false : null;
+    const expanded = spec.expanded?.(row) ?? null;
+    if (open === null || expanded === null) return false;
+    if (open !== expanded) spec.onExpand?.(row, open);
+    return true;
   };
 
   fitColumns(0);

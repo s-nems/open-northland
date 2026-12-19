@@ -55,6 +55,7 @@ const tickOf = (line: Listed): number => (line.kind === 'group' ? line.tick : li
 export function createLogTable(
   seats: StatisticsTabDeps['seats'],
   onActivate: (view: LogView, event: MouseEvent | KeyboardEvent) => void,
+  onExpand: (view: LogView) => void,
 ): TableGrid<LogView, string> {
   const copy = messages().hud.statisticsDead;
   const columns: GridColumn<LogView>[] = [
@@ -133,5 +134,7 @@ export function createLogTable(
       return line.group === null ? null : LOG_ROW_CLASS.member;
     },
     onActivate,
+    expanded: ({ line }) => (line.kind === 'group' ? line.open : null),
+    onExpand,
   });
 }

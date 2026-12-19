@@ -93,19 +93,26 @@ export const createDeadTab: StatisticsTabFactory = (deps): StatisticsTab => {
 
   /** The group rows the player opened, by key. */
   const open = new Set<string>();
-  const logTable = createLogTable(deps.seats, ({ line }) => {
-    if (line.kind === 'note') return;
-    if (line.kind === 'group') {
-      deps.cue('confirm');
-      if (!open.delete(line.key)) open.add(line.key);
-      drawLog();
-      return;
-    }
-    const at = line.entry.at;
-    if (at === undefined) return;
+  const toggleGroup = (key: string): void => {
     deps.cue('confirm');
-    deps.centreOn(at);
-  });
+    if (!open.delete(key)) open.add(key);
+    drawLog();
+  };
+  const logTable = createLogTable(
+    deps.seats,
+    ({ line }) => {
+      if (line.kind === 'note') return;
+      if (line.kind === 'group') {
+        toggleGroup(line.key);
+        return;
+      }
+      const at = line.entry.at;
+      if (at === undefined) return;
+      deps.cue('confirm');
+      deps.centreOn(at);
+    },
+    ({ line }) => toggleGroup(line.key),
+  );
   logTable.element.classList.add('on-stats-dead__table');
 
   root.append(births.head, births.chart, viewRow, vacatedTable.element, logTable.element);

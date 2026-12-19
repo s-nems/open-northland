@@ -92,6 +92,7 @@ export const createMilitaryTab: StatisticsTabFactory = (deps): StatisticsTab => 
       deps.cue('confirm');
       deps.select(own.alive, !(event instanceof MouseEvent) || gestureOf(event) === 'show');
     },
+    onExpand: ({ line }) => toggle(line.key),
   });
 
   const fights = createChartSection({
