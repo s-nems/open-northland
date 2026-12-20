@@ -152,6 +152,8 @@ function fieldText(field: string, rendering: PlanRendering): string | null {
     case 'of':
       return refText(value as ConditionRef, { names, words });
     case 'seconds':
+    case 'minSeconds':
+    case 'maxSeconds':
     case 'delaySeconds':
     case 'onSeconds':
     case 'offSeconds':

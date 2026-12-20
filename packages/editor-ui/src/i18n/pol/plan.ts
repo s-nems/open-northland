@@ -5,6 +5,7 @@ export const planVocabulary = {
   conditions: {
     always: 'zawsze',
     timeSinceStart: 'od startu mapy minęło {seconds}',
+    randomTimeSinceStart: 'od startu mapy minął losowy czas: od {minSeconds} do {maxSeconds}',
     timerCycle:
       'najpierw przez {delaySeconds} niespełniony, potem na zmianę: przez {onSeconds} spełniony, przez {offSeconds} nie',
     combined: '{require}: {conditions}',
@@ -184,6 +185,7 @@ export const planWords = {
       someoneInArea: 'Ktoś w obszarze',
       buildingInArea: 'Budynek w obszarze',
       timeSinceStart: 'Czas od startu',
+      randomTimeSinceStart: 'Losowy czas od startu',
       timerCycle: 'Zegar',
       delayedChange: 'Czas od zmiany warunku',
       signalRaised: 'Sygnał z reguł',
@@ -257,6 +259,8 @@ export const planWords = {
     max: 'najwięcej żołnierzy (0: bez limitu)',
     weight: 'waga',
     seconds: 'czas',
+    minSeconds: 'najkrótszy czas',
+    maxSeconds: 'najdłuższy czas',
     delaySeconds: 'czas',
     onSeconds: 'czas',
     offSeconds: 'czas',

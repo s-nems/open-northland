@@ -2484,6 +2484,18 @@
                   "sticky": true,
                   "x": 8,
                   "y": 8
+                },
+                {
+                  "kind": "onRandomTime",
+                  "maxTicks": 720,
+                  "minTicks": 360,
+                  "slot": 27
+                },
+                {
+                  "kind": "onRandomTime",
+                  "maxTicks": 360,
+                  "minTicks": 360,
+                  "slot": 28
                 }
               ],
               "disabledComputerModules": [],

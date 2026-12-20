@@ -398,6 +398,14 @@ export const MapAiCondition = z.discriminatedUnion('kind', [
     range: z.number().int().nonnegative(),
     ownPct: z.number().int().positive(),
   }),
+  /** Holds from a tick drawn once, uniformly from `minTicks` to `maxTicks` after the map's start, both
+   *  included, and stays held. */
+  z.strictObject({
+    kind: z.literal('onRandomTime'),
+    slot,
+    minTicks: z.number().int().nonnegative(),
+    maxTicks: z.number().int().nonnegative(),
+  }),
 ]);
 export type MapAiCondition = z.infer<typeof MapAiCondition>;
 

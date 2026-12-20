@@ -55,6 +55,7 @@ const IDENTITY_CONDITIONS = ['personCount', 'workerCount', 'peopleHaveProfession
 const IDENTIFIED_CONDITIONS = [
   'always',
   'timeSinceStart',
+  'randomTimeSinceStart',
   'combined',
   'delayedChange',
   'stanceIs',

@@ -144,6 +144,7 @@
       "computer.conditions[kind=goodsAmount].sticky": "none",
       "computer.conditions[kind=inhabitantCount].label": "none",
       "computer.conditions[kind=inhabitantCount].sticky": "none",
+      "computer.conditions[kind=randomTimeSinceStart].label": "none",
       "computer.conditions[kind=seatAttacked].label": "none",
       "computer.conditions[kind=seatDiedOut].label": "none",
       "computer.conditions[kind=seatMet].label": "none",

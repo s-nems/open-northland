@@ -247,6 +247,7 @@ export interface PlanVocabulary {
   readonly conditions: {
     readonly always: string;
     readonly timeSinceStart: string;
+    readonly randomTimeSinceStart: string;
     readonly timerCycle: string;
     readonly combined: string;
     readonly delayedChange: { readonly activation: string; readonly deactivation: string };

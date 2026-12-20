@@ -5,6 +5,7 @@ export const planVocabulary = {
   conditions: {
     always: 'всегда',
     timeSinceStart: 'с начала карты прошло {seconds}',
+    randomTimeSinceStart: 'с начала карты прошло случайное время: от {minSeconds} до {maxSeconds}',
     timerCycle:
       'сначала {delaySeconds} не выполняется, затем попеременно: {onSeconds} выполняется, {offSeconds} нет',
     combined: '{require}: {conditions}',
@@ -183,6 +184,7 @@ export const planWords = {
       someoneInArea: 'Кто-то в области',
       buildingInArea: 'Здание в области',
       timeSinceStart: 'Время от старта',
+      randomTimeSinceStart: 'Случайное время от старта',
       timerCycle: 'Таймер',
       delayedChange: 'Время от смены условия',
       signalRaised: 'Сигнал от правил',
@@ -256,6 +258,8 @@ export const planWords = {
     max: 'максимум солдат (0: без предела)',
     weight: 'вес',
     seconds: 'время',
+    minSeconds: 'наименьшее время',
+    maxSeconds: 'наибольшее время',
     delaySeconds: 'время',
     onSeconds: 'время',
     offSeconds: 'время',

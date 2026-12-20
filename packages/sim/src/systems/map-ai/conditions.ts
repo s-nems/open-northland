@@ -119,6 +119,7 @@ function isSticky(def: MapAiCondition): boolean {
   switch (def.kind) {
     case 'true':
     case 'onTime':
+    case 'onRandomTime':
     case 'onPlayerDead':
     case 'onPlayerAttacked':
       return true;
@@ -140,7 +141,8 @@ function setCondition(record: MapAiConditionRecord, sticky: boolean, value: bool
   return true;
 }
 
-/** The slot's verdict now, or undefined for a kind that leaves the slot as it is this turn. */
+/** The slot's verdict now, or undefined for a kind that leaves the slot as it is this turn. A random
+ *  time draws its tick from the seeded generator on its first judging and keeps it in its record. */
 function judge(
   world: World,
   ctx: SystemContext,
@@ -202,6 +204,12 @@ function judge(
       return counterHolds(missionCounters(world)[def.counter], def.comparison, def.value);
     case 'onForceInRange':
       return forceInRange(world, ctx, seat, def);
+    case 'onRandomTime': {
+      const record = records[def.slot];
+      if (record == null) return undefined;
+      record.drawnTick ??= def.minTicks + ctx.rng.int(Math.max(def.maxTicks - def.minTicks, 0) + 1);
+      return ctx.tick >= record.drawnTick;
+    }
   }
 }
 

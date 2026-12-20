@@ -458,6 +458,8 @@ function resolveCondition(
       return ALWAYS;
     case 'onTime':
       return { kind: 'atTick', tick: condition.ticks, repeats: false };
+    case 'onRandomTime':
+      return timedOf({ fromTicks: condition.minTicks, toTicks: condition.maxTicks }, false);
     case 'onTimer':
       return { kind: 'atTick', tick: condition.delayTicks, repeats: true };
     case 'onExternal':

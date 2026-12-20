@@ -251,6 +251,7 @@ const PLAN_EXPECTED: PlanExpected = {
   conditions: {
     always: [],
     timeSinceStart: ['seconds'],
+    randomTimeSinceStart: ['minSeconds', 'maxSeconds'],
     timerCycle: ['delaySeconds', 'onSeconds', 'offSeconds'],
     combined: ['require', 'conditions'],
     delayedChange: ['delaySeconds', 'of'],

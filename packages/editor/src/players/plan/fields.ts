@@ -41,6 +41,7 @@ export const CONDITION_KINDS: readonly ConditionKind[] = [
   'goodsAmount',
   'counterIs',
   'timeSinceStart',
+  'randomTimeSinceStart',
   'timerCycle',
   'delayedChange',
   'signalRaised',
@@ -104,7 +105,7 @@ export const PLAN_BOUNDS = {
 const STORED_BOUNDS: Bounds = { min: 0, max: INT32_MAX };
 const INT32_BOUNDS: Bounds = { min: INT32_MIN, max: INT32_MAX };
 /** What the format stores in a time of the plan, in seconds. */
-export const PLAN_SECONDS: Bounds = { min: 0, max: MAX_SCHEDULE_SECONDS };
+const PLAN_SECONDS: Bounds = { min: 0, max: MAX_SCHEDULE_SECONDS };
 /** The soldiers field of a task that sets no cap, which the format stores as the absent field. */
 export const NO_SOLDIER_CAP = 0;
 /** The archers of a tower crew that fills every post, which the format stores as the absent field. */
@@ -136,11 +137,13 @@ export interface PlanPeople {
 /** The field of a task that makes people that names who it makes. */
 export const FIGURE_FIELD = 'figure';
 
-/** A new row's numbers, editor design values: a wait of ten minutes, a minute's timer and delay, ten
- *  soldiers counted, a weight of ten, one to ten soldiers on a task, one person made, fifty goods,
- *  twenty people, ten casualties, a counter at one, as many soldiers as the enemy has. */
+/** A new row's numbers, editor design values: a wait of ten minutes, a random wait of five to ten
+ *  minutes, a minute's timer and delay, ten soldiers counted, a weight of ten, one to ten soldiers on a
+ *  task, one person made, fifty goods, twenty people, ten casualties, a counter at one, as many soldiers
+ *  as the enemy has. */
 const NEW_ROW = {
   waitSeconds: 600,
+  fewestWaitSeconds: 300,
   minuteSeconds: 60,
   soldiers: 10,
   weight: 10,
@@ -171,6 +174,8 @@ export function blankCondition(
       return { id, kind };
     case 'timeSinceStart':
       return { id, kind, seconds: NEW_ROW.waitSeconds };
+    case 'randomTimeSinceStart':
+      return { id, kind, minSeconds: NEW_ROW.fewestWaitSeconds, maxSeconds: NEW_ROW.waitSeconds };
     case 'timerCycle':
       return {
         id,
@@ -315,7 +320,7 @@ export type PlanPick =
         | 'vehicleType';
     }
   | { readonly kind: 'number'; readonly offered: Bounds; readonly stored: Bounds }
-  | { readonly kind: 'time' };
+  | { readonly kind: 'time'; readonly bounds: Bounds };
 
 /** The field of a `signalRaised` condition that names the signal it waits for. */
 export const SIGNAL_FIELD = 'signal';
@@ -330,6 +335,7 @@ export const ON_DEACTIVATION_FIELD = 'onDeactivation';
 const ROW_FLAGS: Readonly<Record<ConditionKind | TaskKind, readonly string[]>> = {
   always: [],
   timeSinceStart: [],
+  randomTimeSinceStart: [],
   timerCycle: [],
   combined: ['sticky'],
   delayedChange: ['sticky', ON_DEACTIVATION_FIELD],
@@ -417,6 +423,8 @@ export function heldValue(row: PlanCondition | PlanTask, field: string): unknown
 
 const TIMES: ReadonlySet<string> = new Set([
   'seconds',
+  'minSeconds',
+  'maxSeconds',
   'delaySeconds',
   'onSeconds',
   'offSeconds',
@@ -442,6 +450,14 @@ const OTHERS_SEAT: ReadonlySet<string> = new Set<ConditionKind>(['someoneInArea'
 
 const number = (offered: Bounds, stored = STORED_BOUNDS): PlanPick => ({ kind: 'number', offered, stored });
 
+/** The seconds field `field` of `row` takes: a random time's fewest at most its most, and its most at
+ *  least its fewest; any other time what the format stores. */
+function timeBounds(row: PlanCondition | PlanTask, field: string): Bounds {
+  if (row.kind !== 'randomTimeSinceStart') return PLAN_SECONDS;
+  if (field === 'minSeconds') return { min: PLAN_SECONDS.min, max: row.maxSeconds };
+  return field === 'maxSeconds' ? { min: row.minSeconds, max: PLAN_SECONDS.max } : PLAN_SECONDS;
+}
+
 /** The optional fields of a row that a control edits: a building condition's house type, a patrol's
  *  pause, a build's count, a landing's ship, the towers' crew. */
 const OPTIONAL_FIELDS: Readonly<Partial<Record<ConditionKind | TaskKind, string>>> = {
@@ -459,7 +475,7 @@ const holdsField = (row: PlanCondition | PlanTask, field: string): boolean =>
 
 export function planPick(row: PlanCondition | PlanTask, field: string): PlanPick | null {
   if (!holdsField(row, field) && combinedIndex(field) === null) return null;
-  if (TIMES.has(field)) return { kind: 'time' };
+  if (TIMES.has(field)) return { kind: 'time', bounds: timeBounds(row, field) };
   if (AREAS.has(field)) return { kind: 'place', place: 'area' };
   if (POINTS.has(field)) return { kind: 'place', place: 'point' };
   if (ROUTES.has(field)) return { kind: 'place', place: 'route' };

@@ -52,6 +52,15 @@ const ruleOf = (script: Json, kind: string): Json => {
   if (!isJson(rule)) throw new Error(`Every Kind has no rule of ${kind}`);
   return rule;
 };
+/** The first condition of `kind` in the plan of Every Kind's second computer seat. */
+const planConditionOf = (script: Json, kind: string): Json => {
+  const conditions = at(script, 'computer', 1).conditions;
+  const row = Array.isArray(conditions)
+    ? conditions.find((each) => isJson(each) && each.kind === kind)
+    : undefined;
+  if (!isJson(row)) throw new Error(`Every Kind's plan has no condition of ${kind}`);
+  return row;
+};
 const FULL_SIZE_PCT = 100;
 const PICTURE_BYTES = ASSET_MAX_BYTES['image/png'];
 /** Pictures at their cap that fill the assets' cap exactly. */
@@ -91,6 +100,7 @@ const IDLE_BIT = bitOfName(PERSON_TRAITS, 'idle');
 /** What the reader says of a hit point line counting past the whole pool in percent. */
 const PERCENT_REFUSAL = `counts in percent from ${HITPOINT_PERCENT_MIN} to ${HEALTH_SHARE_MAX_PCT}`;
 const MIN_SECONDS_REFUSAL = 'is more than the seconds the time draws up to';
+const PLAN_MIN_SECONDS_REFUSAL = '`minSeconds` is more than `maxSeconds`';
 /** What the reader says of a field the line's opcode does not read. */
 const IGNORED_REFUSAL = 'is not read by the opcode this line runs as';
 const TOP_BIT = MASK_BITS - 1;
@@ -547,6 +557,19 @@ export const CHECK_SAMPLES: readonly CheckSample[] = [
       edit: (script) => {
         const line = at(ruleOf(script, 'randomTimePassed'), 'conditions', 1);
         line.minSeconds = Number(line.seconds) + past;
+      },
+    }),
+  ),
+  // A plan's random time draws from its fewest seconds up to its most, which may be the same.
+  ...[0, 1].map(
+    (past): CheckSample => ({
+      check: PLAN_MIN_SECONDS_REFUSAL,
+      map: EVERY_KIND,
+      document: 'script',
+      refusedWith: past > 0 ? PLAN_MIN_SECONDS_REFUSAL : null,
+      edit: (script) => {
+        const row = planConditionOf(script, 'randomTimeSinceStart');
+        row.minSeconds = Number(row.maxSeconds) + past;
       },
     }),
   ),

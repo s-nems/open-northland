@@ -132,6 +132,20 @@ describe('map-AI slot triggers', () => {
     expect(slotTrigger(program, 1, null)).toEqual({ kind: 'atTick', tick: 7200, repeats: false });
   });
 
+  it('reads a random time as the window it draws from', () => {
+    const program = seat([
+      { kind: 'onRandomTime', slot: 0, minTicks: 3600, maxTicks: 7200 },
+      { kind: 'onRandomTime', slot: 1, minTicks: 3600, maxTicks: 3600 },
+    ]);
+    expect(slotTrigger(program, 0, null)).toEqual({
+      kind: 'window',
+      fromTick: 3600,
+      toTick: 7200,
+      repeats: false,
+    });
+    expect(slotTrigger(program, 1, null)).toEqual({ kind: 'atTick', tick: 3600, repeats: false });
+  });
+
   it('combines OnConditions slots and negates the first under mode 3', () => {
     const creature: MapAiCondition = {
       kind: 'onCreatureInRange',

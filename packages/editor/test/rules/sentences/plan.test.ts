@@ -87,6 +87,9 @@ describe('plan sentences', () => {
     expect(condition({ id: 'c1', kind: 'timerCycle', delaySeconds: 0, onSeconds: 60, offSeconds: 533 })).toBe(
       'timer delay=0 s on=1 min off=8 min 53 s',
     );
+    expect(condition({ id: 'c1', kind: 'randomTimeSinceStart', minSeconds: 300, maxSeconds: 600 })).toBe(
+      'random time from=5 min to=10 min',
+    );
     expect(condition({ id: 'c1', kind: 'seatDiedOut', seat: 6 })).toBe('dead player=6');
     expect(
       task({

@@ -83,6 +83,13 @@ function lowerCondition(
       return { kind: 'true', slot };
     case 'timeSinceStart':
       return { kind: 'onTime', slot, ticks: ticks(condition.seconds) };
+    case 'randomTimeSinceStart':
+      return {
+        kind: 'onRandomTime',
+        slot,
+        minTicks: ticks(condition.minSeconds),
+        maxTicks: ticks(condition.maxSeconds),
+      };
     case 'combined':
       return {
         kind: 'onConditions',

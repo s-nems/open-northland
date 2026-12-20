@@ -1,4 +1,4 @@
-import { MAP_AI_CONDITION_SLOTS } from '@open-northland/data';
+import { MAP_AI_CONDITION_SLOTS, MAX_SCHEDULE_SECONDS } from '@open-northland/data';
 import { ComputerSeat, type ConditionRef, conditionRef, MAX_LABEL_CHARS } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { type PlanPeople, planPick, planValue, type RowDefaults } from '../../../src/players/plan/fields.js';
@@ -170,6 +170,23 @@ describe('a computer plan', () => {
     expect(changed(addCombined(plan(), 3)).conditions[3]).toMatchObject({ conditions: ['sg3', 'c5', null] });
     const one = changed(removeCombined(plan(), 3, 0));
     expect(removeCombined(one, 3, 0)).toEqual({ refused: 'combinedLast' });
+  });
+
+  it('bounds the fewest seconds of a random time by its most, and its most by its fewest', () => {
+    const random = changed(addCondition(plan(), 'randomTimeSinceStart', DEFAULTS));
+    const at = random.conditions.length - 1;
+    const row = random.conditions[at];
+    if (row === undefined) throw new Error('fixture: no new condition');
+    expect(row).toMatchObject({ kind: 'randomTimeSinceStart', minSeconds: 300, maxSeconds: 600 });
+    expect(planPick(row, 'minSeconds')).toEqual({ kind: 'time', bounds: { min: 0, max: 600 } });
+    expect(planPick(row, 'maxSeconds')).toEqual({
+      kind: 'time',
+      bounds: { min: 300, max: MAX_SCHEDULE_SECONDS },
+    });
+    expect(setConditionField(random, at, 'minSeconds', 600).conditions[at]).toMatchObject({
+      minSeconds: 600,
+    });
+    expect(() => setConditionField(random, at, 'minSeconds', 601)).toThrow();
   });
 
   it('starts a patrol on no route, its route slot picking among the routes', () => {

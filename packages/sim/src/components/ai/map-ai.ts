@@ -17,6 +17,9 @@ export interface MapAiConditionRecord {
   activatedTick: number;
   /** Tick of the last active-to-inactive change, or {@link MAP_AI_TICK_NEVER}. */
   deactivatedTick: number;
+  /** The tick an `onRandomTime` slot holds from, drawn on its first judging; absent before that and
+   *  for every other kind. */
+  drawnTick?: number | undefined;
 }
 
 /** One task's live state, indexed like the script's task list. */

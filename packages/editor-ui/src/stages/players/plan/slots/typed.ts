@@ -1,7 +1,6 @@
 import { COUNTER_COMPARISONS, Stance } from '@open-northland/data';
 import {
   heldValue,
-  PLAN_SECONDS,
   type PlanCondition,
   type PlanPick,
   type PlanTask,
@@ -114,18 +113,19 @@ function numberField(
   return [field.element, past.element];
 }
 
-/** A time in minutes and seconds, which the field stores in seconds. */
+/** A time in minutes and seconds within the bounds of its field, which the field stores in seconds. */
 function timeField(
   deps: TypedDeps,
   editing: PlanSlotEditing,
   target: PlanSlotTarget,
   held: unknown,
+  pick: Extract<PlanPick, { kind: 'time' }>,
 ): HTMLElement {
   const slots = deps.words.rules.slots;
   const field = typedValue({
     label: target.noun,
     value: typeof held === 'number' ? held : null,
-    ...PLAN_SECONDS,
+    ...pick.bounds,
     clock: true,
     words: slots.typed,
     hint: slots.timeNote,
@@ -220,7 +220,7 @@ export function typedContent(
     case 'number':
       return numberField(deps, editing, target, held, pick);
     case 'time':
-      return [timeField(deps, editing, target, held)];
+      return [timeField(deps, editing, target, held, pick)];
     case 'tally':
       return [words(CASUALTY_TALLIES.map((value) => ({ label: vocabulary.plan.tallies[value], value })))];
     case 'comparison':

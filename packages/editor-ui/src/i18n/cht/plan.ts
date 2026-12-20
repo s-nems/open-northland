@@ -5,6 +5,7 @@ export const planVocabulary = {
   conditions: {
     always: '始終',
     timeSinceStart: '地圖開始後已過 {seconds}',
+    randomTimeSinceStart: '地圖開始後已過一段隨機時間：{minSeconds} 至 {maxSeconds}',
     timerCycle: '先在 {delaySeconds}內不滿足，之後交替：{onSeconds}內滿足，{offSeconds}內不滿足',
     combined: '{require}：{conditions}',
     delayedChange: {
@@ -181,6 +182,7 @@ export const planWords = {
       someoneInArea: '區域內有人',
       buildingInArea: '區域內有建築',
       timeSinceStart: '開局後的時間',
+      randomTimeSinceStart: '開局後的隨機時間',
       timerCycle: '計時器',
       delayedChange: '條件改變後的時間',
       signalRaised: '來自規則的訊號',
@@ -254,6 +256,8 @@ export const planWords = {
     max: '最多士兵（0：不限）',
     weight: '權重',
     seconds: '時間',
+    minSeconds: '最短時間',
+    maxSeconds: '最長時間',
     delaySeconds: '時間',
     onSeconds: '時間',
     offSeconds: '時間',

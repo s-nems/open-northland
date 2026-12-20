@@ -366,6 +366,7 @@ function liftCondition(
     case 'onCasualties':
     case 'onCounter':
     case 'onForceInRange':
+    case 'onRandomTime':
       // Conditions of the format's own: no `AI_SetCondition_*` line of an original decodes to one.
       throw new Unstorable('unknownOpcode');
   }

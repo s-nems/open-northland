@@ -45,6 +45,8 @@ export const AI_ANY_HOUSE_TYPE = 0;
 /** `not` reads exactly one condition and `either` exactly two. */
 const NOT_CONDITIONS = 1;
 const EITHER_CONDITIONS = 2;
+/** What the reader says of a random time whose fewest seconds pass its most. */
+const RANDOM_TIME_REFUSAL = '`minSeconds` is more than `maxSeconds`';
 
 /** The parts of a seat's computer player a plan may switch off, each the promise MAP-FORMAT.md
  *  "Computer seats" states for it. */
@@ -91,6 +93,19 @@ const identified = { id: ConditionId, label };
 export const AiCondition = z.discriminatedUnion('kind', [
   z.strictObject({ ...identified, kind: z.literal('always') }),
   z.strictObject({ ...identified, kind: z.literal('timeSinceStart'), seconds: PlanSeconds }),
+  /** Holds from a time drawn once, uniformly from `minSeconds` to `maxSeconds` after map start, both
+   *  included; always sticky. */
+  z
+    .strictObject({
+      ...identified,
+      kind: z.literal('randomTimeSinceStart'),
+      minSeconds: PlanSeconds,
+      maxSeconds: PlanSeconds,
+    })
+    .refine((line) => line.minSeconds <= line.maxSeconds, {
+      message: RANDOM_TIME_REFUSAL,
+      path: ['minSeconds'],
+    }),
   z
     .strictObject({
       ...identified,

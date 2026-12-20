@@ -9777,6 +9777,19 @@
           "sticky": true,
           "area": "a1",
           "atLeastPct": 1
+        },
+        {
+          "id": "c27",
+          "label": "Losowo",
+          "kind": "randomTimeSinceStart",
+          "minSeconds": 30,
+          "maxSeconds": 60
+        },
+        {
+          "id": "c28",
+          "kind": "randomTimeSinceStart",
+          "minSeconds": 30,
+          "maxSeconds": 30
         }
       ],
       "tasks": [

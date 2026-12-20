@@ -31,7 +31,7 @@ counter's `values` and `option`, numbers read from the map ("Numbers read from t
 tallies among them, places that move ("Places that move"), films and subtitles ("Assets") with the page's `film` block, the
 `playVideo`, `removeObjectType`, `runRuleActions`, `revealAreaFor`, `limitSight`, `healPeopleInAreaBy`, `healPeople`,
 `damagePeople`, `killPeople`, `dressPeople`, `setPeopleBehaviorInArea`, `fixCamera`, `unfixCamera`
-and `sendAnimals` lines, the `peopleCarryEquipment`, `seatDefenceless`, `seatBuildingRevealed` and `seatNearBuildings` conditions, `setAreaMarkers`' `fireCircle` style, rules for each seat with what each seat has one of ("Rules for each seat"), the
+and `sendAnimals` lines, the `peopleCarryEquipment`, `seatDefenceless`, `seatBuildingRevealed` and `seatNearBuildings` conditions, the plan condition `randomTimeSinceStart`, `setAreaMarkers`' `fireCircle` style, rules for each seat with what each seat has one of ("Rules for each seat"), the
 counting info lines' `countedSeat`, `addToCounter`'s `operation`, `groupHealthAtMost`'s `comparison`, `randomTimePassed`'s `minSeconds`, buttons ("Buttons") and questions ("Questions"), and routes: the
 `route` place, a `sendGroup` line's `destination`, which takes a point or a route, with its `fromEnd`,
 `atEnd` and `peaceful`, and a `patrol` task's `route`. Its step bumps the headers, turns each patrol's
@@ -1325,8 +1325,8 @@ and has no switch. A `setParts` task turns switches on or off during the match, 
 - A condition has an `id` `c<n>`, unique per seat; `n` is the slot the game addresses it by. `sticky:
   true` keeps it held once it held. A condition reference (`AiRef`) holds a condition's id, the signal
   a `signalRaised` condition of the seat waits for, `'always'` or `'never'`.
-- Always sticky: `always`, `timeSinceStart`, `seatDiedOut`, `seatAttacked` (the attacked-by mark
-  never clears). Never: `signalRaised`, `timerCycle`.
+- Always sticky: `always`, `timeSinceStart`, `randomTimeSinceStart`, `seatDiedOut`, `seatAttacked`
+  (the attacked-by mark never clears). Never: `signalRaised`, `timerCycle`.
 - A kind named like a rule kind names its fields alike. `always`, `stanceIs`, `seatAttacked`,
   `goodsAmount`, `inhabitantCount` (`count` ≥ 1) and `counterIs` read as the rule kinds do;
   `seatMet`, `soldierCount` and `casualtyCount` read differently (below); the `spawnPeople` and
@@ -1338,6 +1338,7 @@ Conditions whose meaning the names do not give:
 | `kind` | Holds |
 | --- | --- |
 | `timerCycle` | after `delaySeconds`, alternately for `onSeconds`, then not for `offSeconds` |
+| `randomTimeSinceStart` | from a time after map start drawn once, uniformly from `minSeconds` to `maxSeconds`, both included; `minSeconds` is at most `maxSeconds` |
 | `combined` | `require` over `conditions` (AiRef): `all`, `any`, `not` the one, `either` exactly one of two. `not` takes 1 condition, `either` 2, others 1..10 |
 | `delayedChange` | `delaySeconds` after condition `of` last turned on (off with `onDeactivation`); never before a change |
 | `someoneInArea`, `buildingInArea` | while a person or building (of `houseType`, absent for all) of `seat` stands in `area`, of any other seat for `'others'`; filtered by `enemiesOnly`, `soldiersOnly`, `finishedOnly` |

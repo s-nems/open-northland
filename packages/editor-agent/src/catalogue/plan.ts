@@ -98,6 +98,8 @@ const PLAN_FIELDS: { readonly [field: string]: PlanField } = {
   id: { type: 'id', key: ID_KEY },
   label: { type: 'string' },
   seconds: SECONDS,
+  minSeconds: SECONDS,
+  maxSeconds: SECONDS,
   delaySeconds: SECONDS,
   onSeconds: SECONDS,
   offSeconds: SECONDS,
@@ -292,6 +294,10 @@ function rowNotes(row: PlanCondition | PlanTask): string[] {
     ];
   if (row.kind === 'seatAttacked') return ['Once a blow of the attacker hurt the victim it stays true.'];
   if (row.kind === 'casualtyCount') return ["Counts from the map's start."];
+  if (row.kind === 'randomTimeSinceStart')
+    return [
+      "Draws its moment once, uniformly from minSeconds to maxSeconds after the map's start, both included, and holds from then on; minSeconds is at most maxSeconds.",
+    ];
   if (row.kind === 'delayedChange')
     return [
       `of names a condition of the plan: its id, or the "as" $name an earlier add_condition of the batch gives.`,

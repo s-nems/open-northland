@@ -443,6 +443,26 @@ describe('ai program conditions - the kinds of the format’s own', () => {
     expect([0, 1, 2].map((s) => active(records, s))).toEqual([true, true, false]);
   });
 
+  it('OnRandomTime draws its tick once from the seeded generator, both bounds included, and holds from it on', () => {
+    const sim = aiSim();
+    const defs: MapAiCondition[] = [
+      { kind: 'onRandomTime', slot: 0, minTicks: 100, maxTicks: 200 },
+      { kind: 'onRandomTime', slot: 1, minTicks: 50, maxTicks: 50 },
+    ];
+    const records = judge(sim, defs);
+    const drawn = records[0]?.drawnTick;
+    if (drawn === undefined) throw new Error('the random time drew no tick');
+    const twin = new Rng(1);
+    expect(drawn).toBe(100 + twin.int(101));
+    expect(records[1]?.drawnTick).toBe(50 + twin.int(1));
+    expect([0, 1].map((s) => active(records, s))).toEqual([false, false]);
+    judge(sim, defs, drawn - 1, 1, records);
+    expect(active(records, 0)).toBe(false);
+    judge(sim, defs, drawn, 2, records);
+    expect([0, 1].map((s) => active(records, s))).toEqual([true, true]);
+    expect(records[0]?.drawnTick).toBe(drawn);
+  });
+
   it('OnForceInRange weighs the seat’s soldiers in the range against its enemies’ soldiers there', () => {
     const sim = aiSim();
     const force = (slot: number, ownPct: number): MapAiCondition => ({

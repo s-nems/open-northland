@@ -5,6 +5,8 @@ export const planVocabulary = {
   conditions: {
     always: 'sempre',
     timeSinceStart: "dall'inizio della mappa sono trascorsi {seconds}",
+    randomTimeSinceStart:
+      "dall'inizio della mappa è trascorso un tempo casuale: da {minSeconds} a {maxSeconds}",
     timerCycle:
       'prima non soddisfatta per {delaySeconds}, poi a turno: soddisfatta per {onSeconds}, non soddisfatta per {offSeconds}',
     combined: '{require}: {conditions}',
@@ -184,6 +186,7 @@ export const planWords = {
       someoneInArea: "Qualcuno in un'area",
       buildingInArea: "Edificio in un'area",
       timeSinceStart: "Tempo dall'inizio",
+      randomTimeSinceStart: "Tempo casuale dall'inizio",
       timerCycle: 'Temporizzatore',
       delayedChange: 'Tempo dal cambio di una condizione',
       signalRaised: 'Segnale dalle regole',
@@ -257,6 +260,8 @@ export const planWords = {
     max: 'massimo di soldati (0: senza limite)',
     weight: 'peso',
     seconds: 'tempo',
+    minSeconds: 'tempo minimo',
+    maxSeconds: 'tempo massimo',
     delaySeconds: 'tempo',
     onSeconds: 'tempo',
     offSeconds: 'tempo',

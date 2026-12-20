@@ -106,7 +106,6 @@ export {
   lastsWhileHeld,
   ON_DEACTIVATION_FIELD,
   PLAN_BOUNDS,
-  PLAN_SECONDS,
   type PlanCondition,
   type PlanPeople,
   type PlanPick,

@@ -378,6 +378,14 @@ const script = {
         },
         { id: 'c25', kind: 'counterIs', counter: 'ct1', comparison: 'equal', value: 0 },
         { id: 'c26', kind: 'forceInArea', sticky: true, area: 'a1', atLeastPct: 1 },
+        {
+          id: 'c27',
+          label: 'Losowo',
+          kind: 'randomTimeSinceStart',
+          minSeconds: SAMPLE_SECONDS,
+          maxSeconds: 2 * SAMPLE_SECONDS,
+        },
+        { id: 'c28', kind: 'randomTimeSinceStart', minSeconds: SAMPLE_SECONDS, maxSeconds: SAMPLE_SECONDS },
       ],
       tasks: [
         { kind: 'setParts', label: 'Pobudka', condition: 'c13', parts: ['military', 'houseBuild'], on: true },

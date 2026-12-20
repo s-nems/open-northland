@@ -8414,6 +8414,34 @@
                     },
                     "kind": {
                       "type": "string",
+                      "const": "randomTimeSinceStart"
+                    },
+                    "minSeconds": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 360000
+                    },
+                    "maxSeconds": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 360000
+                    }
+                  },
+                  "required": ["id", "kind", "minSeconds", "maxSeconds"],
+                  "additionalProperties": false,
+                  "x-checks": ["`minSeconds` is more than `maxSeconds`"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "$ref": "#/$defs/ConditionId"
+                    },
+                    "label": {
+                      "$ref": "#/$defs/Label"
+                    },
+                    "kind": {
+                      "type": "string",
                       "const": "combined"
                     },
                     "sticky": {

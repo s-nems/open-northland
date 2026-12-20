@@ -64,6 +64,7 @@ const PLAN_WORDS: PlanVocabulary = {
   conditions: {
     always: 'always',
     timeSinceStart: 'time seconds={seconds}',
+    randomTimeSinceStart: 'random time from={minSeconds} to={maxSeconds}',
     timerCycle: 'timer delay={delaySeconds} on={onSeconds} off={offSeconds}',
     combined: '{require}: {conditions}',
     delayedChange: {
