@@ -7,12 +7,14 @@ import {
   Health,
   Owner,
   Palisade,
+  PalisadeBlocking,
   PathFollow,
   PlayerOrder,
   Position,
   SettlerProgress,
   Stance,
   setDiplomacyStance,
+  WallFoundation,
 } from '../../../src/components/index.js';
 import {
   type Entity,
@@ -1036,7 +1038,12 @@ describe('an attack-move against a sealed palisade', () => {
     sim.world.mut(first, Health).hitpoints = 0;
     for (let tick = 0; tick < 900 && squad.some((r) => nodeRow(sim, r).hy <= WALL_ROW); tick++) sim.step();
     for (const raider of squad) expect(nodeRow(sim, raider).hy).toBeGreaterThan(WALL_ROW);
-    expect([...sim.world.query(Palisade)]).toHaveLength(walls - 1);
+    const after = [...sim.world.query(Palisade)];
+    expect(after).toHaveLength(walls);
+    const foundation = after.find((e) => sim.world.has(e, WallFoundation));
+    expect(foundation).toBeDefined();
+    expect(foundation).not.toBe(first);
+    expect(sim.world.has(foundation as Entity, PalisadeBlocking)).toBe(false);
   });
 
   it('spreads a squad along the line, one breaker to each free node on the near side', () => {

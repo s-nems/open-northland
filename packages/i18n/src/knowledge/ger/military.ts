@@ -658,6 +658,7 @@ export const MILITARY: ArticleGroup = {
             'Kampferfahrung verstärkt Schläge gegen Palisaden nicht.',
             'Ein Soldat greift eine Palisade nicht von selbst an. Er schlägt sie auf Befehl oder wenn sie ihm den Weg zum Feind versperrt.',
             'Fällt ein Abschnitt, gehen die Soldaten durch die Bresche und lassen die Nachbarabschnitte stehen.',
+            'Eine zerstörte Palisade oder ein zerstörtes Tor hinterlässt dem Besitzer ein Fundament. Bauarbeiter bauen es erst wieder auf, wenn kein Feind des Besitzers innerhalb von {{wall.foundationEnemyNear}} Hexfeldern ist; das Fundament entsteht auch dann, wenn Feinde in der Nähe sind.',
           ],
         },
         {

@@ -119,23 +119,25 @@ export function createPalisadePanel(deps: {
       const progress = formatMessage(hud.constructionProgress, { percent: model.builtPct });
       write(
         state,
-        model.roadSite
-          ? (model.siteStatus ?? progress)
-          : gate
-            ? model.gateOpen
-              ? copy.passageOpen
-              : copy.passageClosed
-            : model.underConstruction
-              ? progress
-              : model.stone
-                ? copy.stoneFinished
-                : copy.finished,
+        model.foundation
+          ? copy.foundation
+          : model.roadSite
+            ? (model.siteStatus ?? progress)
+            : gate
+              ? model.gateOpen
+                ? copy.passageOpen
+                : copy.passageClosed
+              : model.underConstruction
+                ? progress
+                : model.stone
+                  ? copy.stoneFinished
+                  : copy.finished,
       );
       setHidden(health.element, model.health === null);
       if (model.health !== null) health.update({ ...model.health, tooltip: model.health.hover });
-      setHidden(section.element, !gate);
-      setHidden(controls, !gate);
-      if (gate && model.gateMode !== null) {
+      setHidden(section.element, !gate || model.foundation);
+      setHidden(controls, !gate || model.foundation);
+      if (gate && !model.foundation && model.gateMode !== null) {
         section.update(copy.mode);
         const enabled = !model.foreign && !model.underConstruction;
         const auto = model.gateMode === 'automatic';
@@ -148,8 +150,9 @@ export function createPalisadePanel(deps: {
         setTip(automatic.element, copy.automaticTip);
         automatic.update(auto, enabled);
       }
-      const status =
-        gate && model.underConstruction
+      const status = model.foundation
+        ? copy.foundationHint
+        : gate && model.underConstruction
           ? progress
           : model.gateMode === 'closed' && model.gateOpen === true
             ? copy.waiting
@@ -158,11 +161,13 @@ export function createPalisadePanel(deps: {
       setHidden(hint, status === '');
       const removeLabel = model.roadSite
         ? hud.cancelRoadSite
-        : gate
-          ? hud.demolishGate
-          : model.stone
-            ? hud.demolishStoneWall
-            : hud.demolishPalisade;
+        : model.foundation
+          ? hud.cancelFoundation
+          : gate
+            ? hud.demolishGate
+            : model.stone
+              ? hud.demolishStoneWall
+              : hud.demolishPalisade;
       setAttribute(remove, 'aria-label', removeLabel);
       setTip(remove, removeLabel);
       setHidden(remove, model.foreign);

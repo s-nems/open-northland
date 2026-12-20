@@ -20,6 +20,7 @@ import { evictResidentsOf } from '../family/households.js';
 import { retryFailedRoutes } from '../landscape/routes.js';
 import { dropRallyPoint } from '../orders/rally-point.js';
 import { releaseWallBreaches } from '../palisades/breach.js';
+import { replacePalisadeWithFoundation } from '../palisades/foundation.js';
 import { removePalisade } from '../palisades/index.js';
 import { razeSalvageOf } from '../stores/index.js';
 import { removeVehicle } from '../vehicles/remove.js';
@@ -58,8 +59,9 @@ export const cleanupSystem: System = (world, ctx) => {
         recordBuildingRazed(world, ownerOf(world, e), world.get(e, Building).buildingType, razer);
       }
       razeBuilding(world, ctx, e);
-    } else if (world.has(e, Palisade)) razePalisade(world, ctx, e);
-    else if (world.has(e, Vehicle)) removeVehicle(world, ctx, e, 'destroyed');
+    } else if (world.has(e, Palisade)) {
+      if (!replacePalisadeWithFoundation(world, ctx, e)) razePalisade(world, ctx, e);
+    } else if (world.has(e, Vehicle)) removeVehicle(world, ctx, e, 'destroyed');
     else reap(world, ctx, e);
   }
   const watch = watches.get(world);
