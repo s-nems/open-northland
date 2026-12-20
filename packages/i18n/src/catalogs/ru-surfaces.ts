@@ -645,6 +645,8 @@ export const ruSurfaces = {
         speedCycle: 'Скорость игры ×1 / ×2 / ×3',
         loadGame: 'Загрузить игру',
         saveGame: 'Сохранить игру',
+        quickLoad: 'Быстрая загрузка',
+        quickSave: 'Быстрое сохранение',
         jumpToStore: 'Перейти к Центру, затем к складам',
         assignWorkplace: 'Назначить место работы',
         assignHome: 'Назначить жилище',
@@ -947,6 +949,9 @@ export const ruSurfaces = {
     replayOtherVersion: 'Записано в версии {version}',
 
     autosave: 'Автосохранение',
+    quicksave: 'Быстрое сохранение',
+    quickSaved: 'Игра быстро сохранена.',
+    noQuicksave: 'Быстрого сохранения пока нет.',
     autosaveOff: 'Выключено',
     autosaveEvery: '{n} мин',
     autosaveHint:

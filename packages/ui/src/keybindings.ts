@@ -73,6 +73,8 @@ export const KEYBINDING_ACTIONS = [
   'gameMenu',
   'loadGame',
   'saveGame',
+  'quickLoad',
+  'quickSave',
   'mission',
   'construction',
   'residents',
@@ -183,6 +185,9 @@ export const DEFAULT_KEY_BINDINGS: KeyBindings = {
   gameMenu: 'Escape',
   loadGame: 'F3',
   saveGame: 'F4',
+  // Ours, on the two F-row keys the others leave free.
+  quickLoad: 'F9',
+  quickSave: 'F10',
   mission: 'F1',
   construction: 'KeyB',
   residents: 'F2',

@@ -8,13 +8,14 @@ import {
   type ExportSaveOptions,
   exportSaveGame,
   parseSaveGame,
+  restoreSimulation,
   SAVE_FORMAT_VERSION,
   type SaveGame,
   type Simulation,
   serializeSaveGame,
   TICKS_PER_SECOND,
 } from '@open-northland/sim';
-import { runDemoWorld } from '@open-northland/world/game/world/index';
+import { demoWorldBase, runDemoWorld } from '@open-northland/world/game/world/index';
 import { inlineSessionHost } from '@open-northland/world/session/index';
 import {
   compressSaveText,
@@ -37,6 +38,7 @@ import {
   type LiveWorldIdentity,
   saveLoadSession,
 } from '../../../../src/view/runtime/save-load/index.js';
+import { createQuickSave } from '../../../../src/view/runtime/save-load/quick-save.js';
 import { browserReplayStore, type ReplayStore } from '../../../../src/view/runtime/save-load/replay-store.js';
 import {
   restoredControlGroups,
@@ -567,6 +569,30 @@ describe('saveLoadSession recording of the session a load replaces', () => {
 });
 
 describe('saveLoadSession slot load and export', () => {
+  it('stages a quicksave back as the world it captured when quickload follows play', async () => {
+    const sim = demoSim();
+    const h = harness(sim);
+    const quick = createQuickSave({
+      session: h.session,
+      confirm: () => Promise.resolve(true),
+      report: () => {},
+    });
+    await quick.save();
+    const captured = sim.hashState();
+    sim.run(TICKS_PER_SECOND);
+    expect(sim.hashState()).not.toBe(captured);
+    await quick.load();
+    const [staged] = h.staged;
+    if (staged === undefined) throw new Error('quickload staged nothing');
+    const restored = restoreSimulation(parseSaveGame(JSON.parse(await decodeSaveText(staged))), {
+      content: sim.content,
+      map: demoWorldBase({}).terrain,
+      mapRulesFingerprint: MAP_RULES,
+    });
+    expect(restored.hashState()).toBe(captured);
+    expect(h.reloads()).toBe(1);
+  });
+
   it('stages a stored slot byte-identically and reloads', async () => {
     const sim = demoSim();
     const h = harness(sim);

@@ -1,4 +1,5 @@
 import { autosaveNumber } from '@open-northland/client-shell/runtime/save-load/autosave-slots';
+import { QUICKSAVE_SLOT } from '@open-northland/client-shell/runtime/save-load/quicksave-slot';
 import { TICKS_PER_SECOND } from '@open-northland/sim';
 
 /** Pure formatting and naming rules shared by the in-game save panels and the menu's load screen. */
@@ -72,6 +73,7 @@ const SAVE_FILE_SUFFIXES = ['.json.gz', '.json', '.gz'] as const;
 export function displayNameOf(file: string): string {
   const auto = autosaveNumber(file);
   if (auto !== null) return `Autosave ${auto}`;
+  if (file === QUICKSAVE_SLOT) return 'Quicksave';
   for (const suffix of SAVE_FILE_SUFFIXES) {
     if (file.length > suffix.length && file.endsWith(suffix)) return file.slice(0, -suffix.length);
   }

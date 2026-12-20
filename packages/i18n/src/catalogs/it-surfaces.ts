@@ -658,6 +658,8 @@ export const itSurfaces = {
         speedCycle: 'Velocità di gioco ×1 / ×2 / ×3',
         loadGame: 'Carica partita',
         saveGame: 'Salva partita',
+        quickLoad: 'Caricamento rapido',
+        quickSave: 'Salvataggio rapido',
         jumpToStore: 'Vai al quartier generale, poi ai magazzini',
         assignWorkplace: 'Assegna il luogo di lavoro',
         assignHome: 'Assegna la casa',
@@ -966,6 +968,9 @@ export const itSurfaces = {
     replayOtherVersion: 'Registrato su {version}',
 
     autosave: 'Salvataggio automatico',
+    quicksave: 'Salvataggio rapido',
+    quickSaved: 'Salvataggio rapido eseguito.',
+    noQuicksave: 'Nessun salvataggio rapido.',
     autosaveOff: 'Disattivato',
     autosaveEvery: '{n} min',
     autosaveHint:

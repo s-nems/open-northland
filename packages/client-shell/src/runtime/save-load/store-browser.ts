@@ -3,6 +3,7 @@ import { messages } from '@open-northland/i18n';
 import { completed, openDb } from '@open-northland/platform/idb';
 import { isSaveBytes, type SaveBytes } from '@open-northland/world/session/save-files/codec';
 import { autosaveNumber } from './autosave-slots.js';
+import { QUICKSAVE_SLOT } from './quicksave-slot.js';
 import { newestFirst, type SaveSlotInfo, type SaveSlotMeta, type SaveStore } from './store.js';
 
 const DB_NAME = 'open-northland-saves';
@@ -44,7 +45,12 @@ export function browserSaveStore(): SaveStore {
       keys.result.forEach((key, i) => {
         if (typeof key !== 'string') return;
         const auto = autosaveNumber(key);
-        const name = auto === null ? key : `${messages().saveList.autosave} ${auto}`;
+        const name =
+          key === QUICKSAVE_SLOT
+            ? messages().saveList.quicksave
+            : auto === null
+              ? key
+              : `${messages().saveList.autosave} ${auto}`;
         slots.push({ id: key, name, ...storedMetaOf(values.result[i]) });
       });
       return newestFirst(slots);
