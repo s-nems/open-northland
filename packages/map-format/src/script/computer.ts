@@ -226,6 +226,17 @@ export const AiCondition = z.discriminatedUnion('kind', [
   }),
   /** Holds while `seat` owns no building that can be put in defence mode, as the rule kind reads it. */
   z.strictObject({ ...identified, kind: z.literal('seatDefenceless'), sticky: flag, seat: Seat }),
+  /** Holds while a person or vehicle of a seat `seat` stands as an enemy to is within `range` hexes of a
+   *  building of `seat`, as the rule kind `seatNearBuildings` measures; only fighters with
+   *  `soldiersOnly`. */
+  z.strictObject({
+    ...identified,
+    kind: z.literal('enemyNearBuildings'),
+    sticky: flag,
+    seat: Seat,
+    range: Count,
+    soldiersOnly: flag,
+  }),
 ]);
 
 /** A task's share beside the other tasks; `inactive` keeps the task from ever running. */

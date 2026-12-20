@@ -269,6 +269,7 @@ const PLAN_EXPECTED: PlanExpected = {
     counterIs: ['counter', 'comparison', 'value'],
     forceInArea: ['area', 'atLeastPct'],
     seatDefenceless: ['seat'],
+    enemyNearBuildings: ['range', 'seat'],
   },
   tasks: {
     defend: SOLDIERS,

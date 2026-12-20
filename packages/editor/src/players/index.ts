@@ -114,6 +114,7 @@ export {
   planPick,
   planValue,
   type RowDefaults,
+  rangeTakesEdge,
   SIGNAL_FIELD,
   TASK_KINDS,
   type TaskKind,

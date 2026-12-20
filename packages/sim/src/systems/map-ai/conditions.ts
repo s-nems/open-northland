@@ -10,6 +10,7 @@ import {
   diplomacyStance,
   hasMetContact,
   MAP_AI_TICK_NEVER,
+  MAX_PLAYERS,
   type MapAiConditionRecord,
   missionCounters,
   missionStateExists,
@@ -26,6 +27,7 @@ import type { SystemContext } from '../context.js';
 import { counterHolds } from '../missions/goals/counters.js';
 import { goodsGlobalHolds } from '../missions/goals/goods.js';
 import { populationHolds } from '../missions/goals/population.js';
+import { playerMoveables, unitsNearBuildings } from '../missions/goals/proximity.js';
 import { defenceDiedHolds } from '../missions/goals/standing.js';
 import { isFighter } from '../readviews/index.js';
 
@@ -109,9 +111,15 @@ export function recheckConditions(
 }
 
 function recheckTurns(def: MapAiCondition): number {
-  return def.kind === 'onCreatureInRange' || def.kind === 'onHouseInRange' || def.kind === 'onForceInRange'
-    ? RANGE_SCAN_TURNS
-    : 1;
+  switch (def.kind) {
+    case 'onCreatureInRange':
+    case 'onHouseInRange':
+    case 'onForceInRange':
+    case 'onEnemyNearBuildings':
+      return RANGE_SCAN_TURNS;
+    default:
+      return 1;
+  }
 }
 
 /** A sticky slot never falls back once it has held: the line's flag, fixed on for the kinds that carry
@@ -207,6 +215,8 @@ function judge(
       return forceInRange(world, ctx, seat, def);
     case 'onDefenceless':
       return defenceDiedHolds(world, ctx, def.player);
+    case 'onEnemyNearBuildings':
+      return unitsNearBuildings(world, def.player, def.range, enemyUnits(world, ctx, def));
     case 'onRandomTime': {
       const record = records[def.slot];
       if (record == null) return undefined;
@@ -302,6 +312,20 @@ function forceInRange(
     else enemies++;
   }
   return own * WHOLE_PCT >= enemies * def.ownPct;
+}
+
+/** The people and vehicles of every seat `def.player` stands as an enemy to, only the fighters with
+ *  `soldiersOnly`, walked lazily so the check stops at the first in range. */
+function* enemyUnits(
+  world: World,
+  ctx: SystemContext,
+  def: Extract<MapAiCondition, { kind: 'onEnemyNearBuildings' }>,
+): Generator<Entity> {
+  for (let player = 0; player < MAX_PLAYERS; player++) {
+    if (player === def.player || diplomacyStance(world, def.player, player) !== 'enemy') continue;
+    if (!def.soldiersOnly) yield* playerMoveables(world, player);
+    else for (const e of ownedSettlers(world, player)) if (isFighter(world, ctx.content, e)) yield e;
+  }
 }
 
 function inRange(world: World, e: Entity, hx: number, hy: number, range: number): boolean {

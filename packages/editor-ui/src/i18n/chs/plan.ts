@@ -32,6 +32,7 @@ export const planVocabulary = {
     counterIs: '计数器 {counter} 的值{comparison} {value}',
     forceInArea: '在区域 {area} 内，这名玩家的士兵至少是那里敌方士兵的 {atLeastPct}%',
     seatDefenceless: '玩家 {seat} 已没有任何防御建筑',
+    enemyNearBuildings: '敌人与玩家 {seat} 的某座建筑相距不超过 {range} 格',
   },
   tasks: {
     defend: '{condition}：用 {min} 到 {max} 名士兵防守区域 {area}，权重 {weight}',
@@ -177,6 +178,7 @@ export const planWords = {
     unusedTip: '计划中没有任何一行使用它。',
     usedBy: '{user}使用它。转到那里。',
     seldom: '游戏每 {seconds} 秒检查一次这个条件。范围不包括其边缘。',
+    seldomEdge: '游戏每 {seconds} 秒检查一次这个条件。范围包括其边缘。',
     noSignal: '地图中没有这个条件所等待的信号。请选择一个信号。',
     kinds: {
       soldierCount: '玩家的士兵',
@@ -198,6 +200,7 @@ export const planWords = {
       counterIs: '计数器',
       forceInArea: '区域内的兵力',
       seatDefenceless: '玩家已无防御建筑',
+      enemyNearBuildings: '敌人靠近玩家建筑',
       always: '始终',
     },
   },
@@ -272,6 +275,7 @@ export const planWords = {
     value: '值',
     counter: '计数器',
     atLeastPct: '百分比',
+    range: '格数',
     parts: '部分',
     on: '开启或关闭',
     rule: '规则',

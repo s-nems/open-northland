@@ -91,6 +91,7 @@ const PLAN_WORDS: PlanVocabulary = {
     counterIs: 'counter={counter} {comparison} value={value}',
     forceInArea: 'force area={area} pct={atLeastPct}',
     seatDefenceless: 'defenceless player={seat}',
+    enemyNearBuildings: 'enemy near player={seat} range={range}',
   },
   tasks: {
     defend: '{condition}: defend area={area} min={min} max={max} weight={weight}',

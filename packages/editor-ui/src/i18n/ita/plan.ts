@@ -35,6 +35,7 @@ export const planVocabulary = {
     forceInArea:
       "nell'area {area} questo giocatore ha almeno il {atLeastPct}% dei soldati che i nemici hanno lì",
     seatDefenceless: 'il giocatore {seat} non ha più alcun edificio di difesa',
+    enemyNearBuildings: 'un nemico è a non più di {range} esagoni da un edificio del giocatore {seat}',
   },
   tasks: {
     defend: "{condition}: difendi l'area {area} con tra {min} e {max} soldati, peso {weight}",
@@ -181,6 +182,7 @@ export const planWords = {
     unusedTip: 'Nessuna riga del piano la usa.',
     usedBy: 'La usa {user}. Vai lì.',
     seldom: 'Il gioco verifica questa condizione ogni {seconds} s. Il raggio non comprende il suo bordo.',
+    seldomEdge: 'Il gioco verifica questa condizione ogni {seconds} s. Il raggio comprende il suo bordo.',
     noSignal: 'La mappa non ha il segnale che questa condizione aspetta. Scegli un segnale.',
     kinds: {
       soldierCount: 'Soldati di un giocatore',
@@ -202,6 +204,7 @@ export const planWords = {
       counterIs: 'Contatore',
       forceInArea: "Forza in un'area",
       seatDefenceless: 'Giocatore senza edifici di difesa',
+      enemyNearBuildings: 'Nemico vicino agli edifici di un giocatore',
       always: 'Sempre',
     },
   },
@@ -276,6 +279,7 @@ export const planWords = {
     value: 'valore',
     counter: 'contatore',
     atLeastPct: 'quota in percentuale',
+    range: 'quanti esagoni',
     parts: 'parti',
     on: 'attiva o disattiva',
     rule: 'regola',

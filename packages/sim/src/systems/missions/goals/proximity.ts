@@ -117,21 +117,33 @@ export function playerNearHumans(
   return false;
 }
 
-/** Our condition: a human or vehicle of the player, a passenger where its carrier stands, is within
- *  `range` of a building of the other player, a construction site included, measured to the
- *  building's own point as `FindHousesByHumans` measures. The owner's buildings are indexed and the
- *  player's units walked to the first match. */
+/** Our condition: a human or vehicle of the player is within `range` of a building of the other
+ *  player, as {@link unitsNearBuildings} measures. */
 export function playerNearPlayerHouses(
   world: World,
   op: Extract<MissionGoalOp, { opcode: 'FindHousesByPlayersMM' }>,
 ): boolean {
-  const near = nearAny(world, ownedBuildings(world, op.otherPlayer), op.range);
+  return unitsNearBuildings(world, op.otherPlayer, op.range, playerMoveables(world, op.player));
+}
+
+/** Whether one of `units`, a passenger where its carrier stands, is within `range` of a building of
+ *  `owner`, a construction site included, measured to the building's own point as `FindHousesByHumans`
+ *  measures. The owner's buildings are indexed and `units` walked to the first match, so a lazy walk
+ *  stops there. */
+export function unitsNearBuildings(
+  world: World,
+  owner: number,
+  range: number,
+  units: Iterable<Entity>,
+): boolean {
+  const near = nearAny(world, ownedBuildings(world, owner), range);
   if (near === undefined) return false;
-  for (const e of playerMoveables(world, op.player)) if (near(e)) return true;
+  for (const e of units) if (near(e)) return true;
   return false;
 }
 
-function* playerMoveables(world: World, player: number): Generator<Entity> {
+/** The player's people, then its vehicles. */
+export function* playerMoveables(world: World, player: number): Generator<Entity> {
   yield* peopleOwnedBy(world, player);
   if (isValidPlayer(player)) yield* vehicleIndex(world).ownedBy(player);
 }

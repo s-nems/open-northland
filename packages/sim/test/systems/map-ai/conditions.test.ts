@@ -469,6 +469,33 @@ describe('ai program conditions - the kinds of the format’s own', () => {
     expect(active(judge(sim, defs), 0)).toBe(false);
   });
 
+  it('OnEnemyNearBuildings holds while an enemy of the seat stands within the range of its buildings', () => {
+    const sim = aiSim();
+    const near = (slot: number, soldiersOnly: boolean): MapAiCondition => ({
+      kind: 'onEnemyNearBuildings',
+      slot,
+      sticky: false,
+      player: SEAT,
+      range: 8,
+      soldiersOnly,
+    });
+    const defs = [near(0, false), near(1, true)];
+    setDiplomacyStance(sim.world, SEAT, FOE, 'enemy');
+    setDiplomacyStance(sim.world, SEAT, FRIEND, 'friend');
+    place(sim, POINT, SEAT);
+    // Only what does not count: the seat's own soldier, a friend's soldier, an enemy past the range.
+    spawn(sim, { x: POINT.x + 6, y: POINT.y }, SPEARMAN, SEAT);
+    spawn(sim, { x: POINT.x - 6, y: POINT.y }, SPEARMAN, FRIEND);
+    spawn(sim, { x: POINT.x + 20, y: POINT.y }, SPEARMAN, FOE);
+    expect([0, 1].map((s) => active(judge(sim, defs), s))).toEqual([false, false]);
+    spawn(sim, { x: POINT.x, y: POINT.y + 6 }, CIVILIST, FOE);
+    expect([0, 1].map((s) => active(judge(sim, defs), s))).toEqual([true, false]);
+    spawn(sim, { x: POINT.x, y: POINT.y - 6 }, SPEARMAN, FOE);
+    expect([0, 1].map((s) => active(judge(sim, defs), s))).toEqual([true, true]);
+    // Judged on the range scans' turns alone.
+    expect([0, 1].map((s) => active(judge(sim, defs, 100, 3), s))).toEqual([false, false]);
+  });
+
   it('OnRandomTime draws its tick once from the seeded generator, both bounds included, and holds from it on', () => {
     const sim = aiSim();
     const defs: MapAiCondition[] = [

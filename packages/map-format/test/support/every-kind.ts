@@ -388,6 +388,8 @@ const script = {
         { id: 'c28', kind: 'randomTimeSinceStart', minSeconds: SAMPLE_SECONDS, maxSeconds: SAMPLE_SECONDS },
         { id: 'c29', label: 'Bez obrony', kind: 'seatDefenceless', sticky: true, seat: 0 },
         { id: 'c30', kind: 'seatDefenceless', seat: 2 },
+        { id: 'c31', label: 'Najazd', kind: 'enemyNearBuildings', sticky: true, seat: 2, range: 12 },
+        { id: 'c32', kind: 'enemyNearBuildings', seat: 0, range: 0, soldiersOnly: true },
       ],
       tasks: [
         { kind: 'setParts', label: 'Pobudka', condition: 'c13', parts: ['military', 'houseBuild'], on: true },

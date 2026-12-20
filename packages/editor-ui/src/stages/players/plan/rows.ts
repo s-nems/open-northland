@@ -13,6 +13,7 @@ import {
   planFlag,
   planPick,
   planValue,
+  rangeTakesEdge,
   refUsers,
   soldierShares,
   withPlanField,
@@ -200,7 +201,10 @@ export function conditionViews(plan: ComputerSeat, reading: PlanReading, links: 
               key: 'seldom',
               text: '',
               glyph: SHELL_GLYPH.info,
-              tip: formatMessage(words.conditions.seldom, { seconds: reading.seldomSeconds }),
+              tip: formatMessage(
+                rangeTakesEdge(row.kind) ? words.conditions.seldomEdge : words.conditions.seldom,
+                { seconds: reading.seldomSeconds },
+              ),
               tone: 'quiet' as const,
             },
           ]

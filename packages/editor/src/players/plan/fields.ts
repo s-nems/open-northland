@@ -19,7 +19,7 @@ import {
   type SignalId,
   TOWER_ARCHERS_MAX,
 } from '@open-northland/map-format';
-import type { Bounds } from '../../rules/slots.js';
+import { type Bounds, RANGE_MAX } from '../../rules/slots.js';
 
 export type PlanCondition = ComputerSeat['conditions'][number];
 export type PlanTask = ComputerSeat['tasks'][number];
@@ -33,6 +33,7 @@ export type PlanRef = PlanTask['condition'];
 export const CONDITION_KINDS: readonly ConditionKind[] = [
   'soldierCount',
   'someoneInArea',
+  'enemyNearBuildings',
   'buildingInArea',
   'seatDefenceless',
   'forceInArea',
@@ -84,8 +85,16 @@ const EACH_TIME: ReadonlySet<TaskKind> = new Set(['setParts', 'switchOnRule']);
 export const actsEachTime = (kind: TaskKind): boolean => EACH_TIME.has(kind);
 
 /** The conditions the game judges on every tenth turn of the seat, which the plan says. */
-const RANGE_KINDS: ReadonlySet<ConditionKind> = new Set(['someoneInArea', 'buildingInArea', 'forceInArea']);
+const RANGE_KINDS: ReadonlySet<ConditionKind> = new Set([
+  'someoneInArea',
+  'buildingInArea',
+  'forceInArea',
+  'enemyNearBuildings',
+]);
 export const judgedSeldom = (kind: ConditionKind): boolean => RANGE_KINDS.has(kind);
+/** Whether the range of a seldom judged condition takes in its edge, as the rule goals measure, where
+ *  an area's leaves it out. */
+export const rangeTakesEdge = (kind: ConditionKind): boolean => kind === 'enemyNearBuildings';
 
 /** The numbers the plan's fields offer, editor design values within the format's
  *  wider bounds; a stored value past them stays and a typed one is taken on a second confirm. */
@@ -99,6 +108,7 @@ export const PLAN_BOUNDS = {
   casualties: { min: 0, max: 9999 },
   counter: { min: -9999, max: 9999 },
   ratio: { min: 1, max: FORCE_RATIO_MAX_PCT },
+  range: { min: 0, max: RANGE_MAX },
   built: { min: 1, max: BUILD_COUNT_MAX },
   archers: { min: 0, max: TOWER_ARCHERS_MAX },
 } as const satisfies Record<string, Bounds>;
@@ -141,7 +151,7 @@ export const FIGURE_FIELD = 'figure';
 /** A new row's numbers, editor design values: a wait of ten minutes, a random wait of five to ten
  *  minutes, a minute's timer and delay, ten soldiers counted, a weight of ten, one to ten soldiers on a
  *  task, one person made, fifty goods, twenty people, ten casualties, a counter at one, as many soldiers
- *  as the enemy has. */
+ *  as the enemy has, an enemy within twenty hexes. */
 const NEW_ROW = {
   waitSeconds: 600,
   fewestWaitSeconds: 300,
@@ -156,6 +166,7 @@ const NEW_ROW = {
   casualties: 10,
   counterValue: 1,
   ratioPct: 100,
+  nearRange: 20,
 } as const;
 /**
  * A new condition of `kind` named `id`: a place and a combined reference unfilled, a seat the plan's
@@ -217,6 +228,8 @@ export function blankCondition(
       return { id, kind, area: null, atLeastPct: NEW_ROW.ratioPct };
     case 'seatDefenceless':
       return { id, kind, seat: other };
+    case 'enemyNearBuildings':
+      return { id, kind, seat, range: NEW_ROW.nearRange };
   }
 }
 
@@ -356,6 +369,7 @@ const ROW_FLAGS: Readonly<Record<ConditionKind | TaskKind, readonly string[]>> =
   counterIs: ['sticky'],
   forceInArea: ['sticky'],
   seatDefenceless: ['sticky'],
+  enemyNearBuildings: ['sticky', 'soldiersOnly'],
   defend: [INACTIVE_FIELD],
   attack: [INACTIVE_FIELD],
   spawnPeople: [INACTIVE_FIELD, 'once'],
@@ -520,6 +534,8 @@ export function planPick(row: PlanCondition | PlanTask, field: string): PlanPick
       return number(PLAN_BOUNDS.counter, INT32_BOUNDS);
     case 'atLeastPct':
       return number(PLAN_BOUNDS.ratio, PLAN_BOUNDS.ratio);
+    case 'range':
+      return number(PLAN_BOUNDS.range);
     case ARCHERS_FIELD:
       return number(PLAN_BOUNDS.archers, PLAN_BOUNDS.archers);
     case 'good':

@@ -8986,6 +8986,37 @@
                   },
                   "required": ["id", "kind", "seat"],
                   "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "$ref": "#/$defs/ConditionId"
+                    },
+                    "label": {
+                      "$ref": "#/$defs/Label"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "const": "enemyNearBuildings"
+                    },
+                    "sticky": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "seat": {
+                      "$ref": "#/$defs/Seat"
+                    },
+                    "range": {
+                      "$ref": "#/$defs/Count"
+                    },
+                    "soldiersOnly": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": ["id", "kind", "seat", "range"],
+                  "additionalProperties": false
                 }
               ]
             },

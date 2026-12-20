@@ -2508,6 +2508,22 @@
                   "player": 2,
                   "slot": 30,
                   "sticky": false
+                },
+                {
+                  "kind": "onEnemyNearBuildings",
+                  "player": 2,
+                  "range": 12,
+                  "slot": 31,
+                  "soldiersOnly": false,
+                  "sticky": true
+                },
+                {
+                  "kind": "onEnemyNearBuildings",
+                  "player": 0,
+                  "range": 0,
+                  "slot": 32,
+                  "soldiersOnly": true,
+                  "sticky": false
                 }
               ],
               "disabledComputerModules": [],

@@ -200,6 +200,15 @@ function lowerCondition(
       };
     case 'seatDefenceless':
       return { kind: 'onDefenceless', slot, sticky, player: condition.seat };
+    case 'enemyNearBuildings':
+      return {
+        kind: 'onEnemyNearBuildings',
+        slot,
+        sticky,
+        player: condition.seat,
+        range: condition.range,
+        soldiersOnly: condition.soldiersOnly === true,
+      };
   }
 }
 

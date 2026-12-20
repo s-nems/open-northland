@@ -144,6 +144,7 @@ const PLAN_FIELDS: { readonly [field: string]: PlanField } = {
   comparison: { type: 'counterComparison', key: valueKey('counterComparison') },
   value: { type: 'counterValue', key: valueKey('counterValue') },
   atLeastPct: { type: `1..${FORCE_RATIO_MAX_PCT}` },
+  range: { type: 'range', key: valueKey('range') },
   parts: { type: `[${quoted(ComputerSwitch.options)}, ...] each once, at least one` },
   on: { type: 'true|false' },
   rule: { type: 'rule', key: valueKey('rule') },
@@ -295,6 +296,11 @@ function rowNotes(row: PlanCondition | PlanTask): string[] {
   if (row.kind === 'seatDefenceless')
     return [
       'Holds while seat owns no building that can be put in defence mode (headquarters, barracks and towers in the standard content); a foundation still rising does not count, a building being upgraded does.',
+    ];
+  if (row.kind === 'enemyNearBuildings')
+    return [
+      "Holds while a person or vehicle of a seat that seat holds as an enemy, a passenger where his carrier stands, is within range hexes of a building of seat, a construction site included, measured to the building's own node as the rule kind seatNearBuildings measures; with soldiersOnly only fighters and heroes count.",
+      'The game judges it as seldom as the area conditions.',
     ];
   if (row.kind === 'seatAttacked') return ['Once a blow of the attacker hurt the victim it stays true.'];
   if (row.kind === 'casualtyCount') return ["Counts from the map's start."];

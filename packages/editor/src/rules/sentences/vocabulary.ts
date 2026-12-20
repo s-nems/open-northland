@@ -267,6 +267,7 @@ export interface PlanVocabulary {
     readonly counterIs: string;
     readonly forceInArea: string;
     readonly seatDefenceless: string;
+    readonly enemyNearBuildings: string;
   };
   readonly tasks: {
     readonly defend: string;

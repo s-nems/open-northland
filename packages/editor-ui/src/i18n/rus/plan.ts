@@ -33,6 +33,7 @@ export const planVocabulary = {
     counterIs: 'значение счётчика {counter} {comparison} {value}',
     forceInArea: 'в области {area} у этого игрока не менее {atLeastPct}% от числа солдат его врагов там',
     seatDefenceless: 'у игрока {seat} не осталось ни одного оборонительного здания',
+    enemyNearBuildings: 'враг находится не дальше {range} гексов от здания игрока {seat}',
   },
   tasks: {
     defend: '{condition}: защищай область {area} силами от {min} до {max} солдат, вес {weight}',
@@ -179,6 +180,7 @@ export const planWords = {
     unusedTip: 'Его не использует ни одна строка плана.',
     usedBy: 'Используется: {user}. Перейти туда.',
     seldom: 'Игра проверяет это условие раз в {seconds} с. Край области в зону не входит.',
+    seldomEdge: 'Игра проверяет это условие раз в {seconds} с. Край зоны в неё входит.',
     noSignal: 'На карте нет сигнала, которого ждёт это условие. Выберите сигнал.',
     kinds: {
       soldierCount: 'Солдаты игрока',
@@ -200,6 +202,7 @@ export const planWords = {
       counterIs: 'Счётчик',
       forceInArea: 'Перевес в области',
       seatDefenceless: 'Игрок без оборонительных зданий',
+      enemyNearBuildings: 'Враг у зданий игрока',
       always: 'Всегда',
     },
   },
@@ -274,6 +277,7 @@ export const planWords = {
     value: 'значение',
     counter: 'счётчик',
     atLeastPct: 'доля в процентах',
+    range: 'сколько гексов',
     parts: 'части',
     on: 'включает или выключает',
     rule: 'правило',

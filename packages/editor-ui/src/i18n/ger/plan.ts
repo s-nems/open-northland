@@ -35,6 +35,8 @@ export const planVocabulary = {
     forceInArea:
       'im Gebiet {area} hat dieser Spieler mindestens {atLeastPct}% so viele Soldaten wie seine Feinde dort',
     seatDefenceless: 'Spieler {seat} hat kein Verteidigungsgebäude mehr',
+    enemyNearBuildings:
+      'ein Feind ist höchstens {range} Hexfelder von einem Gebäude von Spieler {seat} entfernt',
   },
   tasks: {
     defend: '{condition}: verteidige das Gebiet {area} mit {min} bis {max} Soldaten, Gewicht {weight}',
@@ -181,6 +183,7 @@ export const planWords = {
     unusedTip: 'Keine Zeile des Plans verwendet sie.',
     usedBy: 'Verwendet von {user}. Dorthin gehen.',
     seldom: 'Das Spiel prüft diese Bedingung alle {seconds} s. Die Reichweite schließt ihren Rand nicht ein.',
+    seldomEdge: 'Das Spiel prüft diese Bedingung alle {seconds} s. Die Reichweite schließt ihren Rand ein.',
     noSignal: 'Die Karte hat kein Signal, auf das diese Bedingung wartet. Wähle ein Signal.',
     kinds: {
       soldierCount: 'Soldaten eines Spielers',
@@ -202,6 +205,7 @@ export const planWords = {
       counterIs: 'Zähler',
       forceInArea: 'Stärke in einem Gebiet',
       seatDefenceless: 'Spieler ohne Verteidigungsgebäude',
+      enemyNearBuildings: 'Feind bei den Gebäuden eines Spielers',
       always: 'Immer',
     },
   },
@@ -276,6 +280,7 @@ export const planWords = {
     value: 'Wert',
     counter: 'Zähler',
     atLeastPct: 'Anteil in Prozent',
+    range: 'wie viele Hexfelder',
     parts: 'Teile',
     on: 'ein oder aus',
     rule: 'Regel',

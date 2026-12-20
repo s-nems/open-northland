@@ -34,6 +34,7 @@ export const planVocabulary = {
     forceInArea:
       'w obszarze {area} ten gracz ma co najmniej {atLeastPct}% tylu żołnierzy, ilu mają tam wrogowie',
     seatDefenceless: 'gracz {seat} nie ma już żadnego budynku obronnego',
+    enemyNearBuildings: 'wróg jest najwyżej {range} hexów od budynku gracza {seat}',
   },
   tasks: {
     defend: '{condition}: broń obszaru {area}, od {min} do {max} żołnierzy, waga {weight}',
@@ -180,6 +181,7 @@ export const planWords = {
     unusedTip: 'Nie używa go żaden wiersz planu.',
     usedBy: 'Używa go {user}. Przejdź tam.',
     seldom: 'Gra sprawdza ten warunek co {seconds} s. Zasięg nie obejmuje swojego brzegu.',
+    seldomEdge: 'Gra sprawdza ten warunek co {seconds} s. Zasięg obejmuje swój brzeg.',
     noSignal: 'Mapa nie ma sygnału, na który czeka ten warunek. Wybierz sygnał.',
     kinds: {
       soldierCount: 'Żołnierze gracza',
@@ -201,6 +203,7 @@ export const planWords = {
       counterIs: 'Licznik',
       forceInArea: 'Przewaga w obszarze',
       seatDefenceless: 'Gracz bez budynków obronnych',
+      enemyNearBuildings: 'Wróg przy budynkach gracza',
       always: 'Zawsze',
     },
   },
@@ -275,6 +278,7 @@ export const planWords = {
     value: 'wartość',
     counter: 'licznik',
     atLeastPct: 'udział w procentach',
+    range: 'ile hexów',
     parts: 'części',
     on: 'włącza czy wyłącza',
     rule: 'reguła',

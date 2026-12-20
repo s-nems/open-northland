@@ -408,6 +408,16 @@ export const MapAiCondition = z.discriminatedUnion('kind', [
   }),
   /** `player` owns no standing building whose type can raise defence mode, as `DefenceDied` reads it. */
   z.strictObject({ kind: z.literal('onDefenceless'), slot, sticky: z.boolean(), player: z.number().int() }),
+  /** A person or vehicle of a seat `player` stands as an enemy to is within `range` of a building of
+   *  `player`, as `FindHousesByPlayersMM` measures; only fighters with `soldiersOnly`. */
+  z.strictObject({
+    kind: z.literal('onEnemyNearBuildings'),
+    slot,
+    sticky: z.boolean(),
+    player: z.number().int(),
+    range: z.number().int().nonnegative(),
+    soldiersOnly: z.boolean(),
+  }),
 ]);
 export type MapAiCondition = z.infer<typeof MapAiCondition>;
 

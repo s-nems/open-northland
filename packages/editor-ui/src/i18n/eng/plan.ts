@@ -34,6 +34,7 @@ export const planVocabulary = {
     forceInArea:
       'in area {area} this player has at least {atLeastPct}% as many soldiers as its enemies there',
     seatDefenceless: 'player {seat} has no defensive building left',
+    enemyNearBuildings: 'an enemy is within {range} hexes of a building of player {seat}',
   },
   tasks: {
     defend: '{condition}: defend area {area} with {min} to {max} soldiers, weight {weight}',
@@ -181,6 +182,7 @@ export const planWords = {
     unusedTip: 'No line of the plan uses it.',
     usedBy: 'Used by {user}. Go there.',
     seldom: 'The game checks this condition every {seconds} s. The range leaves out its edge.',
+    seldomEdge: 'The game checks this condition every {seconds} s. The range takes in its edge.',
     noSignal: 'The map has no signal this condition waits for. Pick a signal.',
     kinds: {
       soldierCount: 'Soldiers of a player',
@@ -202,6 +204,7 @@ export const planWords = {
       counterIs: 'A counter',
       forceInArea: 'Strength in an area',
       seatDefenceless: 'A player has no defensive building left',
+      enemyNearBuildings: "An enemy near a player's buildings",
       always: 'Always',
     },
   },
@@ -276,6 +279,7 @@ export const planWords = {
     value: 'value',
     counter: 'counter',
     atLeastPct: 'share in percent',
+    range: 'how many hexes',
     parts: 'parts',
     on: 'on or off',
     rule: 'rule',

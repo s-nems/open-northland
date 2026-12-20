@@ -72,6 +72,7 @@ const IDENTIFIED_CONDITIONS = [
   'counterIs',
   'forceInArea',
   'seatDefenceless',
+  'enemyNearBuildings',
 ];
 const STICKY_CONDITIONS = [
   'combined',
@@ -87,6 +88,7 @@ const STICKY_CONDITIONS = [
   'counterIs',
   'forceInArea',
   'seatDefenceless',
+  'enemyNearBuildings',
 ];
 /** The tasks that take a band of soldiers, each with a weight. */
 const BAND_TASKS = ['defend', 'attack', 'attackSeat', 'patrol', 'landing'];
@@ -173,7 +175,7 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   ...absent('computer.conditions', STICKY_CONDITIONS, 'sticky'),
   'computer.conditions[kind=delayedChange].onDeactivation': 'none',
   ...absent('computer.conditions', ['someoneInArea', 'buildingInArea'], 'enemiesOnly'),
-  'computer.conditions[kind=someoneInArea].soldiersOnly': 'none',
+  ...absent('computer.conditions', ['someoneInArea', 'enemyNearBuildings'], 'soldiersOnly'),
   'computer.conditions[kind=buildingInArea].finishedOnly': 'none',
   'computer.conditions[kind=buildingInArea].houseType': 'none',
   'computer.conditions[kind=signalRaised].raisedAtStart': 'none',

@@ -368,6 +368,7 @@ function liftCondition(
     case 'onForceInRange':
     case 'onRandomTime':
     case 'onDefenceless':
+    case 'onEnemyNearBuildings':
       // Conditions of the format's own: no `AI_SetCondition_*` line of an original decodes to one.
       throw new Unstorable('unknownOpcode');
   }
