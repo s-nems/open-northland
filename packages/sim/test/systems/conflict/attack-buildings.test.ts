@@ -1,4 +1,4 @@
-import { type ContentSet, hexDistanceBetween, parseContentSet } from '@open-northland/data';
+import { type ContentSet, HOUSE_BEHAVIOUR, hexDistanceBetween, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   AttackOrder,
@@ -15,6 +15,7 @@ import {
   Position,
   Stance,
   Stockpile,
+  setHouseBehaviour,
   UnderConstruction,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
@@ -362,6 +363,20 @@ describe('warriors attack enemy buildings', () => {
 
     expect(sim.world.get(tower, Health).hitpoints).toBeLessThan(sim.world.get(tower, Health).max); // struck
     expect(sim.world.get(home, Health).hitpoints).toBe(sim.world.get(home, Health).max); // spared
+  });
+
+  it('passes over a house a map script made indestructible for one it can raze, yet swings at it on an order', () => {
+    const sim = new Simulation({ seed: 1, content: siegeContent(), map: grass(8, 1) });
+    const soldier = warriorAt(sim, 0, 0, P1);
+    const tower = buildingAt(sim, 1, 0, TOWER, P2); // the tier the soldier would take first
+    const home = buildingAt(sim, 3, 0, HOME, P2);
+    setHouseBehaviour(sim.world, tower, HOUSE_BEHAVIOUR.INDESTRUCTIBLE, true);
+    combatSystem(sim.world, ctxOf(sim));
+    expect(sim.world.get(soldier, Engagement).target).toBe(home);
+
+    sim.enqueueSetup({ kind: 'attackUnit', entity: soldier, target: tower });
+    sim.step();
+    expect(sim.world.get(soldier, AttackOrder).target).toBe(tower);
   });
 
   it.each([
