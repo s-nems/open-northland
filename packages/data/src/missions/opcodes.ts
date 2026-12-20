@@ -236,7 +236,7 @@ export interface OwnGoalArgs {
   };
   /** `player` owns no standing building whose type can raise defence mode. */
   readonly DefenceDied: { readonly player: number };
-  /** Some building of `otherPlayer` stands on a point `player` has explored. */
+  /** Some building of `otherPlayer` stands on a point the own sight of `player` has reached. */
   readonly PlayerHouseSeen: { readonly player: number; readonly otherPlayer: number };
   /** A human or vehicle of `player` stands within `range` of a building of `otherPlayer`. */
   readonly FindHousesByPlayersMM: {

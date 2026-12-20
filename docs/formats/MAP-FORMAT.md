@@ -1411,7 +1411,8 @@ condition and task above, read in game time, and on:
   the towers go back to the game's own crew.
 - On a seat reserved for the map's computer ("Seats and the lobby"), `disabled` runs neither the plan
   nor the computer player; `planOnly` runs the plan alone.
-- A condition is noticed within 5 seconds of game time, an area condition within a minute.
+- A condition is noticed within 5 seconds of game time, an area condition and `enemyNearBuildings`
+  within a minute.
   `seatDiedOut` never holds within the map's first minute.
 - `setParts` and `switchOnRule` act once per off-to-on change of their condition, at the check that
   notices it; a condition that holds from the start acts at the first check, and a `switchOnRule` whose
