@@ -16,8 +16,8 @@ needs confirmation on the running game.
 - `DockVehicle`: establish the fallback when no same-component open point exists within nine rings.
   This implementation retains the authored point in that case; it is not confirmed original behavior.
 - `MissionFailed`: establish whether and which orders the named player can still issue. The dead flag
-  stays clear and commands remain accepted here. Keep this separate from the HUD treatment of refused
-  orders in [defeated-seat-orders-are-silent](../app/defeated-seat-orders-are-silent.md).
+  stays clear and commands remain accepted here; the HUD refuses orders only by the dead flag
+  (`seatOrdersRefused`).
 
 ## Verify
 

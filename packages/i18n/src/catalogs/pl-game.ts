@@ -294,6 +294,8 @@ export const plGame = {
     matchGoalInhabitants: 'Mieszkańcy',
     matchGoalSoldiers: 'Żołnierze',
     matchWatch: 'Obserwuj dalej',
+    ordersRefusedDefeated: 'Twoje plemię zostało pokonane: twoi ludzie nie przyjmują już rozkazów.',
+    ordersRefusedWatching: 'Obserwujesz grę i nie wydajesz rozkazów.',
     returnToMenu: 'Wróć do menu',
     quitConfirm: 'Opuścić grę i wrócić do menu głównego? Niezapisany postęp przepadnie.',
     quitConfirmYes: 'Opuść grę',

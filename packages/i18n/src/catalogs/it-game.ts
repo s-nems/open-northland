@@ -297,6 +297,8 @@ export const itGame = {
     matchGoalInhabitants: 'Abitanti',
     matchGoalSoldiers: 'Soldati',
     matchWatch: 'Continua a osservare',
+    ordersRefusedDefeated: 'La tua tribù è stata sconfitta: la tua gente non accetta più ordini.',
+    ordersRefusedWatching: 'Stai osservando la partita e non impartisci ordini.',
     returnToMenu: 'Torna al menu',
     quitConfirm:
       'Abbandonare la partita e tornare al menu principale? I progressi non salvati andranno persi.',

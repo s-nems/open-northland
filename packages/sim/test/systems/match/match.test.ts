@@ -321,10 +321,12 @@ describe('matchSystem - death and victory over the declared participants', () =>
     sim.enqueue(order);
     sim.step();
     expect(sim.world.tryGet(survivor, Stance)).toBeUndefined();
+    expect(sim.seatOrdersRefused(P1)).toBe(true);
     sim.enqueue(adminCommand({ kind: 'continueMatch', player: P1 }));
     sim.enqueue(order);
     sim.step();
     expect(sim.world.get(survivor, Stance).mode).toBe(0);
+    expect(sim.seatOrdersRefused(P1)).toBe(false);
     expect(sim.matchOutcome(P1)).toBe('defeat');
     expect(sim.matchOutcome(P0)).toBe('victory');
     expect(

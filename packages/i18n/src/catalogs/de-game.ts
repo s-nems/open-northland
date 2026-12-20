@@ -323,6 +323,8 @@ export const deGame = {
     matchGoalInhabitants: 'Einwohner',
     matchGoalSoldiers: 'Soldaten',
     matchWatch: 'Weiter zuschauen',
+    ordersRefusedDefeated: 'Dein Stamm wurde besiegt: Deine Leute nehmen keine Befehle mehr an.',
+    ordersRefusedWatching: 'Du schaust dem Spiel zu und erteilst keine Befehle.',
     returnToMenu: 'Zurück zum Menü',
     quitConfirm:
       'Das Spiel verlassen und ins Hauptmenü zurückkehren? Nicht gespeicherter Fortschritt geht verloren.',

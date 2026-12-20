@@ -720,8 +720,15 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     // the sim on every mousemove.
     const pointerAt = trackCanvasPointer(canvas, lifetime.signal);
 
-    // A spectator drops every HUD command here. Setup commands enqueue on the world's builder.
-    const readOnly = (): boolean => watching;
+    // A spectator, and a seat the sim refuses as a defeated one, drop every HUD command here. Setup
+    // commands enqueue on the world's builder.
+    const readOnly = (): boolean => watching || host.seatOrdersRefused(localPlayer);
+    /** Why the HUD issues no orders, which its standing line says; null while it does. */
+    const ordersRefusal = (): string | null => {
+      const copy = messages().hud;
+      if (deps.observer !== true && host.seatOrdersRefused(localPlayer)) return copy.ordersRefusedDefeated;
+      return watching ? copy.ordersRefusedWatching : null;
+    };
     // A watcher keeps the seat it follows.
     const startWatching = (): void => {
       watching = true;
@@ -742,7 +749,10 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       saveLoad,
     });
     const issueCommand = (command: PlayerCommand): void => {
-      if (readOnly()) return;
+      if (readOnly()) {
+        uiCue('fail');
+        return;
+      }
       driver.submit(playerCommand(localPlayer, command));
       // The ordered settlers answer at once, as in the original, whatever the sim then makes of the order.
       const answer = orderAnswerOf(command);
@@ -2041,6 +2051,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           notices.frame();
           scriptButtons.frame(snapshot.tick);
           scriptQuestions.frame();
+          toolPanel.controller.setOrdersRefused(ordersRefusal());
           scriptTints.frame(snapshot.tick);
           netOverlays?.refresh();
           // A spectator's seat switch or a rebinding changes what the ping button says.

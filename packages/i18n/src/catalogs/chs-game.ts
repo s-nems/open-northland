@@ -292,6 +292,8 @@ export const chsGame = {
     matchGoalInhabitants: '居民',
     matchGoalSoldiers: '士兵',
     matchWatch: '继续观看',
+    ordersRefusedDefeated: '你的部族已被击败：你的族人不再接受命令。',
+    ordersRefusedWatching: '你正在观看游戏，无法下达命令。',
     returnToMenu: '返回菜单',
     quitConfirm: '离开游戏并返回主菜单？未保存的进度将会丢失。',
     quitConfirmYes: '离开游戏',

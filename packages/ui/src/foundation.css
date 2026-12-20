@@ -2807,7 +2807,8 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
 .on-hud .on-action[aria-pressed="true"] {
   color: #fff4d5;
 }
-.on-hud .on-action:disabled {
+.on-hud .on-action:disabled,
+.on-hud .on-action[aria-disabled="true"] {
   opacity: 0.38;
   cursor: var(--cursor-not-allowed, not-allowed);
 }
@@ -10358,6 +10359,26 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   font-size: 16px;
   line-height: 1.4;
   text-shadow: 0 1px 2px #000000cc;
+}
+.on-hud .on-refusal-line {
+  position: absolute;
+  /* Below the top bar and the status line a relayed game hangs beside it. */
+  top: 60px;
+  left: 50%;
+  width: max-content;
+  max-width: min(640px, 70%);
+  margin: 0;
+  padding: 4px 28px 6px;
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+  color: var(--bronze-hi);
+  font: 600 15px / 1.35 var(--font-body);
+  text-shadow: 0 1px 2px #000000cc;
+  background: radial-gradient(ellipse at center, #182521cc 0%, #18252199 55%, #18252100 100%);
+}
+.on-hud .on-refusal-line[hidden] {
+  display: none;
 }
 @keyframes on-centre-notice-life {
   0% {

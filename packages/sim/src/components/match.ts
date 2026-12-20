@@ -123,6 +123,12 @@ export function isContinuingMatch(world: World, player: number): boolean {
   return isValidPlayer(player) && (matchContinuation.read(world).players & playerBit(player)) !== 0;
 }
 
+/** Whether every order of `seat` is refused: it died in the match, and only a trusted local
+ *  continuation gives a dead seat its orders back. */
+export function seatOrdersRefused(world: World, seat: number): boolean {
+  return isPlayerDead(world, seat) && !isContinuingMatch(world, seat);
+}
+
 export function playerBit(player: number): number {
   return 1 << player;
 }

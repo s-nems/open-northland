@@ -283,6 +283,24 @@ describe('placement controller', () => {
     expect(cancels).toEqual([plan, null]);
   });
 
+  it("refuses the seat's placements with the fail cue while its orders are refused, and still holds the admin tool's", () => {
+    let refused = true;
+    const { placement, cues } = mount(() => ({ col: 4, row: 2 }), undefined, undefined, undefined, {
+      refused: () => refused,
+    });
+    placement.enter(joinery());
+    placement.enterRoad();
+    placement.enterPalisade(3, 'wall');
+    expect(placement.isActive()).toBe(false);
+    expect(cues).toEqual(['fail', 'fail', 'fail']);
+    placement.enterRoad({ owner: 0, tribe: VIKING });
+    expect(placement.activeStanding()).toBe(true);
+    placement.cancel();
+    refused = false;
+    placement.enter(joinery());
+    expect(placement.activeBuilding()).not.toBeNull();
+  });
+
   it('places a construction site at an accepted tile and EXITS build mode (one click = one foundation)', () => {
     const { placement, commands } = mount(() => ({ col: 4, row: 2 }));
     expect(placement.handleClick(10, 10)).toBe(false); // not active yet → not consumed

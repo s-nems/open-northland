@@ -292,6 +292,8 @@ export const chtGame = {
     matchGoalInhabitants: '居民',
     matchGoalSoldiers: '士兵',
     matchWatch: '繼續觀看',
+    ordersRefusedDefeated: '你的部族已被擊敗：你的族人不再接受命令。',
+    ordersRefusedWatching: '你正在觀看遊戲，不能下達命令。',
     returnToMenu: '返回選單',
     quitConfirm: '要離開遊戲並返回主選單嗎？未儲存的進度將會遺失。',
     quitConfirmYes: '離開遊戲',

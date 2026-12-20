@@ -297,6 +297,8 @@ export const enGame = {
     matchGoalInhabitants: 'Inhabitants',
     matchGoalSoldiers: 'Soldiers',
     matchWatch: 'Keep watching',
+    ordersRefusedDefeated: 'Your tribe was defeated: your people take no more orders.',
+    ordersRefusedWatching: 'You are watching the game and give no orders.',
     returnToMenu: 'Return to menu',
     quitConfirm: 'Leave the game and return to the main menu? Unsaved progress will be lost.',
     quitConfirmYes: 'Leave game',
