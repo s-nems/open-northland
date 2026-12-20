@@ -9790,6 +9790,18 @@
           "kind": "randomTimeSinceStart",
           "minSeconds": 30,
           "maxSeconds": 30
+        },
+        {
+          "id": "c29",
+          "label": "Bez obrony",
+          "kind": "seatDefenceless",
+          "sticky": true,
+          "seat": 0
+        },
+        {
+          "id": "c30",
+          "kind": "seatDefenceless",
+          "seat": 2
         }
       ],
       "tasks": [

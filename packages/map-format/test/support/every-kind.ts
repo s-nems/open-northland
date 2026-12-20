@@ -386,6 +386,8 @@ const script = {
           maxSeconds: 2 * SAMPLE_SECONDS,
         },
         { id: 'c28', kind: 'randomTimeSinceStart', minSeconds: SAMPLE_SECONDS, maxSeconds: SAMPLE_SECONDS },
+        { id: 'c29', label: 'Bez obrony', kind: 'seatDefenceless', sticky: true, seat: 0 },
+        { id: 'c30', kind: 'seatDefenceless', seat: 2 },
       ],
       tasks: [
         { kind: 'setParts', label: 'Pobudka', condition: 'c13', parts: ['military', 'houseBuild'], on: true },

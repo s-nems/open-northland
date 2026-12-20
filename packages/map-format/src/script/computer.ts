@@ -224,6 +224,8 @@ export const AiCondition = z.discriminatedUnion('kind', [
     area: AiArea,
     atLeastPct: z.number().int().min(1).max(FORCE_RATIO_MAX_PCT),
   }),
+  /** Holds while `seat` owns no building that can be put in defence mode, as the rule kind reads it. */
+  z.strictObject({ ...identified, kind: z.literal('seatDefenceless'), sticky: flag, seat: Seat }),
 ]);
 
 /** A task's share beside the other tasks; `inactive` keeps the task from ever running. */

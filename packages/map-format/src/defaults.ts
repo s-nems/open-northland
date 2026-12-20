@@ -71,6 +71,7 @@ const IDENTIFIED_CONDITIONS = [
   'casualtyCount',
   'counterIs',
   'forceInArea',
+  'seatDefenceless',
 ];
 const STICKY_CONDITIONS = [
   'combined',
@@ -85,6 +86,7 @@ const STICKY_CONDITIONS = [
   'casualtyCount',
   'counterIs',
   'forceInArea',
+  'seatDefenceless',
 ];
 /** The tasks that take a band of soldiers, each with a weight. */
 const BAND_TASKS = ['defend', 'attack', 'attackSeat', 'patrol', 'landing'];

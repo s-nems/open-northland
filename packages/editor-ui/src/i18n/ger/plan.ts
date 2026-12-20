@@ -34,6 +34,7 @@ export const planVocabulary = {
     counterIs: 'Zähler {counter} steht auf {comparison} {value}',
     forceInArea:
       'im Gebiet {area} hat dieser Spieler mindestens {atLeastPct}% so viele Soldaten wie seine Feinde dort',
+    seatDefenceless: 'Spieler {seat} hat kein Verteidigungsgebäude mehr',
   },
   tasks: {
     defend: '{condition}: verteidige das Gebiet {area} mit {min} bis {max} Soldaten, Gewicht {weight}',
@@ -200,6 +201,7 @@ export const planWords = {
       casualtyCount: 'Verluste eines Spielers',
       counterIs: 'Zähler',
       forceInArea: 'Stärke in einem Gebiet',
+      seatDefenceless: 'Spieler ohne Verteidigungsgebäude',
       always: 'Immer',
     },
   },

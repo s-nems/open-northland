@@ -2496,6 +2496,18 @@
                   "maxTicks": 360,
                   "minTicks": 360,
                   "slot": 28
+                },
+                {
+                  "kind": "onDefenceless",
+                  "player": 0,
+                  "slot": 29,
+                  "sticky": true
+                },
+                {
+                  "kind": "onDefenceless",
+                  "player": 2,
+                  "slot": 30,
+                  "sticky": false
                 }
               ],
               "disabledComputerModules": [],

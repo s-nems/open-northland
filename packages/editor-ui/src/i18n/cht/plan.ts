@@ -31,6 +31,7 @@ export const planVocabulary = {
     casualtyCount: '玩家 {seat} 自地圖開始以來{tally}：至少 {count}',
     counterIs: '計數器 {counter} 的值{comparison} {value}',
     forceInArea: '在區域 {area} 內，這名玩家的士兵至少是那裡敵方士兵的 {atLeastPct}%',
+    seatDefenceless: '玩家 {seat} 已沒有任何防禦建築',
   },
   tasks: {
     defend: '{condition}：用 {min} 到 {max} 名士兵防守區域 {area}，權重 {weight}',
@@ -196,6 +197,7 @@ export const planWords = {
       casualtyCount: '玩家的傷亡',
       counterIs: '計數器',
       forceInArea: '區域內的兵力',
+      seatDefenceless: '玩家已無防禦建築',
       always: '始終',
     },
   },

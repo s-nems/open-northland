@@ -31,7 +31,7 @@ counter's `values` and `option`, numbers read from the map ("Numbers read from t
 tallies among them, places that move ("Places that move"), films and subtitles ("Assets") with the page's `film` block, the
 `playVideo`, `removeObjectType`, `runRuleActions`, `revealAreaFor`, `limitSight`, `healPeopleInAreaBy`, `healPeople`,
 `damagePeople`, `killPeople`, `dressPeople`, `setPeopleBehaviorInArea`, `fixCamera`, `unfixCamera`
-and `sendAnimals` lines, the `peopleCarryEquipment`, `seatDefenceless`, `seatBuildingRevealed` and `seatNearBuildings` conditions, the plan condition `randomTimeSinceStart`, `setAreaMarkers`' `fireCircle` style, rules for each seat with what each seat has one of ("Rules for each seat"), the
+and `sendAnimals` lines, the `peopleCarryEquipment`, `seatDefenceless`, `seatBuildingRevealed` and `seatNearBuildings` conditions, the plan conditions `randomTimeSinceStart` and `seatDefenceless`, `setAreaMarkers`' `fireCircle` style, rules for each seat with what each seat has one of ("Rules for each seat"), the
 counting info lines' `countedSeat`, `addToCounter`'s `operation`, `groupHealthAtMost`'s `comparison`, `randomTimePassed`'s `minSeconds`, buttons ("Buttons") and questions ("Questions"), and routes: the
 `route` place, a `sendGroup` line's `destination`, which takes a point or a route, with its `fromEnd`,
 `atEnd` and `peaceful`, and a `patrol` task's `route`. Its step bumps the headers, turns each patrol's
@@ -1328,9 +1328,9 @@ and has no switch. A `setParts` task turns switches on or off during the match, 
 - Always sticky: `always`, `timeSinceStart`, `randomTimeSinceStart`, `seatDiedOut`, `seatAttacked`
   (the attacked-by mark never clears). Never: `signalRaised`, `timerCycle`.
 - A kind named like a rule kind names its fields alike. `always`, `stanceIs`, `seatAttacked`,
-  `goodsAmount`, `inhabitantCount` (`count` ≥ 1) and `counterIs` read as the rule kinds do;
-  `seatMet`, `soldierCount` and `casualtyCount` read differently (below); the `spawnPeople` and
-  `setStance` tasks act for the plan's own seat, `spawnPeople` placing people with no `behavior`.
+  `goodsAmount`, `inhabitantCount` (`count` ≥ 1), `counterIs` and `seatDefenceless` read as the rule
+  kinds do; `seatMet`, `soldierCount` and `casualtyCount` read differently (below); the `spawnPeople`
+  and `setStance` tasks act for the plan's own seat, `spawnPeople` placing people with no `behavior`.
   `timeSinceStart` counts from map start.
 
 Conditions whose meaning the names do not give:

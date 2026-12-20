@@ -8962,6 +8962,30 @@
                   },
                   "required": ["id", "kind", "area", "atLeastPct"],
                   "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "$ref": "#/$defs/ConditionId"
+                    },
+                    "label": {
+                      "$ref": "#/$defs/Label"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "const": "seatDefenceless"
+                    },
+                    "sticky": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "seat": {
+                      "$ref": "#/$defs/Seat"
+                    }
+                  },
+                  "required": ["id", "kind", "seat"],
+                  "additionalProperties": false
                 }
               ]
             },

@@ -26,6 +26,7 @@ import type { SystemContext } from '../context.js';
 import { counterHolds } from '../missions/goals/counters.js';
 import { goodsGlobalHolds } from '../missions/goals/goods.js';
 import { populationHolds } from '../missions/goals/population.js';
+import { defenceDiedHolds } from '../missions/goals/standing.js';
 import { isFighter } from '../readviews/index.js';
 
 // The condition slots of one seat's program, as the original's scripted AI handler reads them
@@ -204,6 +205,8 @@ function judge(
       return counterHolds(missionCounters(world)[def.counter], def.comparison, def.value);
     case 'onForceInRange':
       return forceInRange(world, ctx, seat, def);
+    case 'onDefenceless':
+      return defenceDiedHolds(world, ctx, def.player);
     case 'onRandomTime': {
       const record = records[def.slot];
       if (record == null) return undefined;

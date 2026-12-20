@@ -521,6 +521,7 @@ function resolveCondition(
     case 'onNumberOfSoldiers':
       return single({ kind: 'soldierCount', player: condition.player, count: condition.count });
     case 'onForceInRange':
+    case 'onDefenceless':
     case 'onPlayerAttacked':
     case 'onGoods':
     case 'onPopulation':

@@ -8,6 +8,7 @@ import {
 import { contentIndex } from '../../../core/content-index.js';
 import type { World } from '../../../ecs/world.js';
 import { ownedBuildings } from '../../ai-shared/seat-roster.js';
+import type { ContentContext } from '../../context.js';
 import { playerHasMet } from '../../vision/gates.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionGoalOp } from '../script.js';
@@ -21,9 +22,8 @@ export function playerDiedHolds(world: World, player: number): boolean {
 /** Our condition: the player owns no building whose type can raise defence mode, a foundation still
  *  rising to its first level being none yet; an upgrade site still stands as the building it raises.
  *  Stops at the first such building on the player's roster. */
-export function defenceDiedHolds(pass: MissionPass, player: number): boolean {
-  const { world } = pass;
-  const buildings = contentIndex(pass.ctx.content).buildings;
+export function defenceDiedHolds(world: World, ctx: ContentContext, player: number): boolean {
+  const buildings = contentIndex(ctx.content).buildings;
   for (const e of ownedBuildings(world, player)) {
     if (risingFoundation(world, e)) continue;
     if (buildings.get(world.get(e, Building).buildingType)?.canEnableDefenceMode === true) return false;

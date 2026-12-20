@@ -266,6 +266,7 @@ export interface PlanVocabulary {
     /** `{comparison}` reads a word of `comparisons`. */
     readonly counterIs: string;
     readonly forceInArea: string;
+    readonly seatDefenceless: string;
   };
   readonly tasks: {
     readonly defend: string;

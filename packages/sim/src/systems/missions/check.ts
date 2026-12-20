@@ -204,7 +204,7 @@ function goalHolds(
     case 'HumansCarryEquipment':
       return groupCarriesEquipment(pass, op);
     case 'DefenceDied':
-      return defenceDiedHolds(pass, op.player);
+      return defenceDiedHolds(pass.world, pass.ctx, op.player);
     case 'PlayerHouseSeen':
       return playerHouseSeenHolds(pass, op);
     case 'FindHousesByPlayersMM':

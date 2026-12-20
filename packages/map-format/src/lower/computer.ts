@@ -198,6 +198,8 @@ function lowerCondition(
         ...areaOf(scope, condition.area, `${where}.area`),
         ownPct: condition.atLeastPct,
       };
+    case 'seatDefenceless':
+      return { kind: 'onDefenceless', slot, sticky, player: condition.seat };
   }
 }
 

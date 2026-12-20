@@ -268,6 +268,7 @@ const PLAN_EXPECTED: PlanExpected = {
     casualtyCount: ['seat', 'tally', 'count'],
     counterIs: ['counter', 'comparison', 'value'],
     forceInArea: ['area', 'atLeastPct'],
+    seatDefenceless: ['seat'],
   },
   tasks: {
     defend: SOLDIERS,

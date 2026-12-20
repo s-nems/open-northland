@@ -1,4 +1,4 @@
-import { MAP_AI_TICKS_PER_SECOND, type MapAiCondition } from '@open-northland/data';
+import { MAP_AI_TICKS_PER_SECOND, type MapAiCondition, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -27,6 +27,7 @@ import {
 import { ANY_PLAYER, CONDITION_ALWAYS, CONDITION_NEVER } from '../../../src/systems/map-ai/index.js';
 import { aiContent } from '../../fixtures/ai-content.js';
 import { placing } from '../../fixtures/buildings.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
 /** Every condition kind of a seat's program, judged the way the original judges it. */
@@ -44,8 +45,8 @@ const WOOD = 1;
 const MAP = 64;
 const POINT = { x: 30, y: 30 };
 
-function aiSim(): Simulation {
-  return new Simulation({ seed: 1, content: aiContent(), map: grassNodeMap(MAP, MAP) });
+function aiSim(content = aiContent()): Simulation {
+  return new Simulation({ seed: 1, content, map: grassNodeMap(MAP, MAP) });
 }
 
 function ctxAt(sim: Simulation, tick: number): SystemContext {
@@ -441,6 +442,31 @@ describe('ai program conditions - the kinds of the format’s own', () => {
     createMissionState(sim.world, 0, [], [-2, 4]);
     records = judge(sim, defs, 100, 1, records);
     expect([0, 1, 2].map((s) => active(records, s))).toEqual([true, true, false]);
+  });
+
+  it('OnDefenceless holds while the seat owns no standing building that can raise defence mode', () => {
+    // The home stands in for a tower: a type that can raise defence mode, whose site stays one.
+    const base = aiContent();
+    const sim = aiSim(
+      parseContentSet(
+        withLooks({
+          ...base,
+          buildings: base.buildings.map((b) =>
+            b.typeId === HOME_TYPE ? { ...b, canEnableDefenceMode: true } : b,
+          ),
+        }),
+      ),
+    );
+    const defs: MapAiCondition[] = [
+      { kind: 'onDefenceless', slot: 0, sticky: false, player: SEAT },
+      { kind: 'onDefenceless', slot: 1, sticky: false, player: FOE },
+    ];
+    place(sim, POINT, SEAT);
+    place(sim, { x: POINT.x + 12, y: POINT.y }, FOE, HOME_TYPE);
+    place(sim, { x: POINT.x - 12, y: POINT.y }, SEAT, HOME_TYPE, true);
+    expect([0, 1].map((s) => active(judge(sim, defs), s))).toEqual([true, false]);
+    place(sim, { x: POINT.x, y: POINT.y + 12 }, SEAT, HOME_TYPE);
+    expect(active(judge(sim, defs), 0)).toBe(false);
   });
 
   it('OnRandomTime draws its tick once from the seeded generator, both bounds included, and holds from it on', () => {

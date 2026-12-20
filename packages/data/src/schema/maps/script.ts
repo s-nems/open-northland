@@ -406,6 +406,8 @@ export const MapAiCondition = z.discriminatedUnion('kind', [
     minTicks: z.number().int().nonnegative(),
     maxTicks: z.number().int().nonnegative(),
   }),
+  /** `player` owns no standing building whose type can raise defence mode, as `DefenceDied` reads it. */
+  z.strictObject({ kind: z.literal('onDefenceless'), slot, sticky: z.boolean(), player: z.number().int() }),
 ]);
 export type MapAiCondition = z.infer<typeof MapAiCondition>;
 

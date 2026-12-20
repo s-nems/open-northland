@@ -292,6 +292,10 @@ function rowNotes(row: PlanCondition | PlanTask): string[] {
       "Holds while the plan's own soldiers in the area number at least atLeastPct percent of the soldiers there of the seats it holds as enemies; with no enemy soldier there it holds.",
       'The game judges area conditions less often than others.',
     ];
+  if (row.kind === 'seatDefenceless')
+    return [
+      'Holds while seat owns no building that can be put in defence mode (headquarters, barracks and towers in the standard content); a foundation still rising does not count, a building being upgraded does.',
+    ];
   if (row.kind === 'seatAttacked') return ['Once a blow of the attacker hurt the victim it stays true.'];
   if (row.kind === 'casualtyCount') return ["Counts from the map's start."];
   if (row.kind === 'randomTimeSinceStart')

@@ -34,6 +34,7 @@ export const CONDITION_KINDS: readonly ConditionKind[] = [
   'soldierCount',
   'someoneInArea',
   'buildingInArea',
+  'seatDefenceless',
   'forceInArea',
   'seatAttacked',
   'casualtyCount',
@@ -214,6 +215,8 @@ export function blankCondition(
       return { id, kind, counter: defaults.counter, comparison: 'atLeast', value: NEW_ROW.counterValue };
     case 'forceInArea':
       return { id, kind, area: null, atLeastPct: NEW_ROW.ratioPct };
+    case 'seatDefenceless':
+      return { id, kind, seat: other };
   }
 }
 
@@ -352,6 +355,7 @@ const ROW_FLAGS: Readonly<Record<ConditionKind | TaskKind, readonly string[]>> =
   casualtyCount: ['sticky'],
   counterIs: ['sticky'],
   forceInArea: ['sticky'],
+  seatDefenceless: ['sticky'],
   defend: [INACTIVE_FIELD],
   attack: [INACTIVE_FIELD],
   spawnPeople: [INACTIVE_FIELD, 'once'],

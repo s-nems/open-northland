@@ -32,6 +32,7 @@ export const planVocabulary = {
     casualtyCount: 'игрок {seat} с начала карты {tally}: не менее {count}',
     counterIs: 'значение счётчика {counter} {comparison} {value}',
     forceInArea: 'в области {area} у этого игрока не менее {atLeastPct}% от числа солдат его врагов там',
+    seatDefenceless: 'у игрока {seat} не осталось ни одного оборонительного здания',
   },
   tasks: {
     defend: '{condition}: защищай область {area} силами от {min} до {max} солдат, вес {weight}',
@@ -198,6 +199,7 @@ export const planWords = {
       casualtyCount: 'Потери игрока',
       counterIs: 'Счётчик',
       forceInArea: 'Перевес в области',
+      seatDefenceless: 'Игрок без оборонительных зданий',
       always: 'Всегда',
     },
   },

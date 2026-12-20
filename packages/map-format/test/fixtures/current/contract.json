@@ -146,6 +146,8 @@
       "computer.conditions[kind=inhabitantCount].sticky": "none",
       "computer.conditions[kind=randomTimeSinceStart].label": "none",
       "computer.conditions[kind=seatAttacked].label": "none",
+      "computer.conditions[kind=seatDefenceless].label": "none",
+      "computer.conditions[kind=seatDefenceless].sticky": "none",
       "computer.conditions[kind=seatDiedOut].label": "none",
       "computer.conditions[kind=seatMet].label": "none",
       "computer.conditions[kind=seatMet].sticky": "none",
