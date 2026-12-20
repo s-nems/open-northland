@@ -100,6 +100,8 @@ export function recheckConditions(
       const record = records[slot];
       if (def == null || record == null) continue;
       if (turn !== 0 && turn % recheckTurns(def) !== 0) continue;
+      // A sticky slot that holds can no longer change, so its scan is spared.
+      if (record.active && isSticky(def)) continue;
       const verdict = judge(world, ctx, seat, def, records);
       if (verdict === undefined) continue;
       if (setCondition(record, isSticky(def), verdict, ctx.tick)) changed = true;
