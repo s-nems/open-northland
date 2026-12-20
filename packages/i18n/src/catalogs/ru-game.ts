@@ -320,6 +320,8 @@ export const ruGame = {
     matchGoalInhabitants: 'Жители',
     matchGoalSoldiers: 'Солдаты',
     matchWatch: 'Продолжить наблюдение',
+    ordersRefusedDefeated: 'Ваше племя побеждено: ваши люди больше не выполняют приказов.',
+    ordersRefusedWatching: 'Вы наблюдаете за игрой и не отдаёте приказов.',
     returnToMenu: 'Вернуться в меню',
     quitConfirm: 'Покинуть игру и вернуться в главное меню? Несохранённый прогресс будет потерян.',
     quitConfirmYes: 'Покинуть игру',

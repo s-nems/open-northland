@@ -576,6 +576,7 @@ class WorkerClient<E> {
       needsEnabled: () => facts().needsEnabled,
       fogMode: () => facts().fogMode,
       matchOutcome: (player) => facts().matchOutcomes[player] ?? 'undecided',
+      seatOrdersRefused: (seat) => facts().ordersRefused[seat] ?? false,
       matchRanking: () => facts().matchRanking,
       missionStatus: () => facts().missionStatus,
 

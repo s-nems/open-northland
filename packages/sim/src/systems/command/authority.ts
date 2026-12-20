@@ -1,6 +1,6 @@
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { AiControl, aiControlEntity, colonyRuns, computerModuleRuns } from '../../components/ai/control.js';
-import { isContinuingMatch, isPlayerDead } from '../../components/match.js';
+import { seatOrdersRefused } from '../../components/match.js';
 import { hasMissionBehaviour } from '../../components/missions/behaviour.js';
 import { isValidPlayer, ownerOf, ownersCompatible } from '../../components/players/ownership.js';
 import { playerPlacementTribes } from '../../components/players/placement.js';
@@ -119,8 +119,7 @@ function seatMayIssue(
   mapAi: boolean,
 ): boolean {
   if (COMMAND_ISSUER[command.kind] !== 'seat') return false;
-  // Only a trusted local continuation restores a defeated seat's orders.
-  if (isPlayerDead(world, seat) && !isContinuingMatch(world, seat)) return false;
+  if (seatOrdersRefused(world, seat)) return false;
   if (command.kind === 'placeBuilding' || command.kind === 'placePalisade') {
     if (hasAuthoredOptions(command, mapAi)) return false;
   }

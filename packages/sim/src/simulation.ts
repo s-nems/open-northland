@@ -49,6 +49,7 @@ import {
   playerPaperSlots,
   professionProgressionEnabled,
   Settler,
+  seatOrdersRefused,
   Vehicle,
 } from './components/index.js';
 import { type MatchRulesView, matchRulesView } from './components/match.js';
@@ -843,6 +844,11 @@ export class Simulation {
   /** `player`'s standing in the match the MatchSystem drives; `undecided` for a non-participant too. */
   matchOutcome(player: number): MatchOutcome {
     return matchOutcome(this.world, player);
+  }
+
+  /** Whether every order of `seat` is refused, as a defeated seat's are. */
+  seatOrdersRefused(seat: number): boolean {
+    return seatOrdersRefused(this.world, seat);
   }
 
   /** A goal table's ranking, winners first; empty under any other rule. */

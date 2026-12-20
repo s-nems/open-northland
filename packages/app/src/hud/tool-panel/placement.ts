@@ -209,6 +209,9 @@ export interface PlacementDeps {
   readonly onCancel?: (paper: Paper | null) => void;
   /** A building, wall, gate or road was taken up for placement. */
   readonly onHold?: () => void;
+  /** True while the sim refuses the seat's orders: the seat's own placements then refuse to start, the
+   *  admin tool's still hold. */
+  readonly refused?: () => boolean;
 }
 
 /** Placement mode: pick a building in the window, then one left-click on buildable ground places and
@@ -525,7 +528,15 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
     else spec.showStrip();
   };
 
+  /** Whether the seat may not take up a placement now, which the GUI cue then says. */
+  const refuses = (standing: boolean): boolean => {
+    if (standing || deps.refused?.() !== true) return false;
+    ctx.cue('fail');
+    return true;
+  };
+
   const enter = (pick: BuildingPick): void => {
+    if (refuses(pick.standing !== undefined)) return;
     deps.onHold?.();
     building = pick;
     palisade = null;
@@ -539,6 +550,7 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
   };
 
   const enterPalisade = (gfxIndex: number, mode: PalisadePlacementMode, side?: PlacementSide): void => {
+    if (refuses(mode === 'standingWall')) return;
     deps.onHold?.();
     building = null;
     const held = side ?? { owner: deps.owner, tribe: deps.tribe };
@@ -549,6 +561,7 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
   };
 
   const enterRoad = (standing?: PlacementSide): void => {
+    if (refuses(standing !== undefined)) return;
     deps.onHold?.();
     building = null;
     palisade = null;

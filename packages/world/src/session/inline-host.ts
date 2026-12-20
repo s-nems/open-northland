@@ -72,6 +72,7 @@ export function inlineSessionHost(sim: Simulation, options: InlineSessionHostOpt
     needsEnabled: () => sim.needsEnabled(),
     fogMode: () => sim.fogMode(),
     matchOutcome: (player) => sim.matchOutcome(player),
+    seatOrdersRefused: (seat) => sim.seatOrdersRefused(seat),
     matchRanking: () => sim.matchRanking(),
     missionStatus: () => sim.missionStatus(),
 

@@ -16,6 +16,9 @@ export interface HudNav<Id extends string> {
   setMarked(id: Id, marked: boolean, label: string): void;
   /** The entry's tip: its label and `key`, the binding that toggles it; null (unbound) leaves the label. */
   setKey(id: Id, key: string | null): void;
+  /** Show the entry unavailable, `reason` its tip; null makes it available again. A press still reaches
+   *  `onActivate`, which refuses it. */
+  setUnavailable(id: Id, reason: string | null): void;
   focus(id: Id): void;
   /** The entry's button, for a script highlight to mark. */
   button(id: Id): HTMLElement | undefined;
@@ -52,6 +55,15 @@ export function createHudNav<Id extends string>(
   const labels = new Map(entries.map((entry) => [entry.id, entry.label]));
   let active: Id | null = null;
   const marks = new Map<Id, HTMLElement>();
+  const keys = new Map<Id, string>();
+  const reasons = new Map<Id, string>();
+  const showTip = (id: Id): void => {
+    const button = buttons.get(id);
+    const label = labels.get(id);
+    if (button === undefined || label === undefined) return;
+    const key = keys.get(id);
+    setTip(button, reasons.get(id) ?? (key === undefined ? label : `${label} · ${key}`));
+  };
   return {
     setActive: (id) => {
       if (id === active) return;
@@ -74,10 +86,16 @@ export function createHudNav<Id extends string>(
       marks.set(id, seal);
     },
     setKey: (id, key) => {
-      const button = buttons.get(id);
-      const label = labels.get(id);
-      if (button === undefined || label === undefined) return;
-      setTip(button, key === null ? label : `${label} · ${key}`);
+      if (key === null) keys.delete(id);
+      else keys.set(id, key);
+      showTip(id);
+    },
+    setUnavailable: (id, reason) => {
+      if ((reasons.get(id) ?? null) === reason) return;
+      if (reason === null) reasons.delete(id);
+      else reasons.set(id, reason);
+      buttons.get(id)?.setAttribute('aria-disabled', String(reason !== null));
+      showTip(id);
     },
     focus: (id) => buttons.get(id)?.focus(),
     button: (id) => buttons.get(id),

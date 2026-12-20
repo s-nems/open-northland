@@ -97,6 +97,7 @@ import {
   type NavEntryId,
   navEntryForWindow,
 } from './nav-effects.js';
+import { createOrdersRefusal } from './orders-refusal.js';
 import type { PapersSeam } from './paper-cards.js';
 import {
   type BuildingPick,
@@ -404,6 +405,9 @@ export interface ToolPanelController {
   /** Per-frame hook: the tick's model feeds the summary bar and the windows that show its figures, and
    *  the lobby peace's deadline (null for none) the bar's countdown. */
   update(model: HudModel, peaceHoldsUntil: number | null): void;
+  /** Per-frame hook: why the seat's orders are refused, null while they are accepted. While refused, a
+   *  standing line says why, and the construction window and every placement refuse to open. */
+  setOrdersRefused(reason: string | null): void;
   /** The world views the open mission book shows this frame; read after {@link update}. */
   mapViews(): readonly MapViewFrame[];
   /** Per-frame hook for the notification column: this frame's unfiltered sim events, the snapshot
@@ -534,6 +538,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       strip,
       // The brush and a placement share the strip and the canvas: holding one drops the other.
       onHold: () => wallBrush.cancel(),
+      refused: () => refusal.reason() !== null,
       labelByType,
       enqueue,
       screenToTile: opts.screenToTile,
@@ -830,11 +835,31 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       framed = { views, key, frames };
       return frames;
     };
-    const nav = createHudNav(plane, shellCopy.navLabel, navEntries(), (id) => {
+    /** A tool key takes up its placement and confirms once it is held; a refused seat's fails instead. */
+    const holdTool = (enter: () => void): void => {
+      enter();
+      if (placement.isActive()) ctx.cue('confirm');
+    };
+    /** A beam press or its key; the construction window stays shut while the seat's orders are refused. */
+    const pressNav = (id: NavEntryId): void => {
+      if (id === 'build' && refusal.reason() !== null) {
+        ctx.cue('fail');
+        return;
+      }
       ctx.cue('confirm');
       applyNavEntry(surfaces, id);
-    });
+    };
+    const nav = createHudNav(plane, shellCopy.navLabel, navEntries(), pressNav);
     domParts.push(nav);
+    const refusal = createOrdersRefusal({
+      plane,
+      nav,
+      dropHeld: () => {
+        cancelHeld();
+        windows.byId.menu.close();
+      },
+    });
+    domParts.push(refusal);
     for (const id of NAV_ENTRY_IDS) {
       const button = nav.button(id);
       if (button === undefined) continue;
@@ -977,9 +1002,8 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
         opts.onSystemMenu?.();
       },
       toggleNav: (id) => {
-        ctx.cue('confirm');
         nav.focus(id);
-        applyNavEntry(surfaces, id);
+        pressNav(id);
       },
       togglePause: () => {
         speed.togglePause();
@@ -1016,26 +1040,17 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       toggleDiplomacyMap,
       ...(roadOffered
         ? {
-            roadTool: () => {
-              ctx.cue('confirm');
-              placement.enterRoad();
-            },
+            roadTool: () => holdTool(() => placement.enterRoad()),
           }
         : {}),
       ...(wallRow !== null
         ? {
-            palisadeTool: () => {
-              ctx.cue('confirm');
-              placement.enterPalisade(wallRow, 'wall');
-            },
+            palisadeTool: () => holdTool(() => placement.enterPalisade(wallRow, 'wall')),
           }
         : {}),
       ...(gateRow !== null
         ? {
-            gateTool: () => {
-              ctx.cue('confirm');
-              placement.enterPalisade(gateRow, 'gate');
-            },
+            gateTool: () => holdTool(() => placement.enterPalisade(gateRow, 'gate')),
           }
         : {}),
       cue: ctx.cue,
@@ -1140,6 +1155,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
         nav.setActive(open === null ? null : navEntryForWindow(open));
         nav.setMarked('mission', windows.mission.unread(), messages().hud.missionBook.beamMark);
       },
+      setOrdersRefused: (reason) => refusal.set(reason),
       mapViews: () => bookFrames(windows.mission.views()),
       presentMessages: (snapshot, events, departed, alpha) =>
         messageCenter.present(snapshot, events, departed, alpha),

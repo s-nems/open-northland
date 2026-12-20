@@ -126,6 +126,7 @@ describe('world facts', () => {
     expect(idle.assistants).toBe(first.assistants);
     expect(idle.stances).toBe(first.stances);
     expect(idle.matchOutcomes).toBe(first.matchOutcomes);
+    expect(idle.ordersRefused).toBe(first.ordersRefused);
     expect(idle.missionStatus).toBe(first.missionStatus);
     const moves = !first.assistants[1]?.movesFlags;
     sim.enqueueSetup({ kind: 'setAssistantMoveFlags', player: 1, enabled: moves });
