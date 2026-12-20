@@ -988,7 +988,11 @@ A reading of the original's trade agreements and trader work, which the goal `Nu
 - This build registers the rows through the `addTradeAgreement` setup command
   (`components/trade.ts`), resolves the house by its mission object id at use, refuses a house of a
   human seat (a match participant without the `AiControl` marker) when a match is set up, and runs
-  the trader through the planner's trade rung (`systems/trade/`). Owner's choices: the trader works
+  the trader through the planner's trade rung (`systems/trade/`). Owner's ruling: at every house
+  carrying a map agreement the agreement itself pays the take goods and takes the give goods, whatever
+  the house stores, banking the give goods on its shelf while it has room (a mission may count them)
+  and dropping them otherwise; the original pays out of the house's stock, which the computer seat's
+  handler refills. Owner's choices: the trader works
   the route on foot, a unit in its hands a trip, or with a hauling cart (VEHICLES.md "Hauling cart"),
   where the original's trader idles without a commanded cart; a hold too small for a whole exchange
   carries it over several trips, where the original waits for room; a stop the trader cannot reach is
