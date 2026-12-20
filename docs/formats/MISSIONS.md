@@ -612,10 +612,11 @@ Corpus masks: `sethuman` mostly 0, then 272507, 8315, 64; `SetPlayerBehaviourFla
 131200, 16384, 8192; `SetHumanBehaviourFlag` mostly 32, 512, 33, 128, 8.
 
 Houses keep their own mask; only bit 0 has a known effect: an indestructible house ignores weapon hits and
-script damage (reading). `SetHouseBehaviourFlag` takes a bit index, not a mask. The animal behaviour
-value is the animal's own mask, kept whole and passed to its young: 1 its work centre never moves,
-2 it never breeds, 4 it stays within 5 map points of its stay point, 8 a blow takes none of its
-hitpoints (original behavior).
+script damage (reading). No fighter picks one on its own and no computer player marches on one, while a
+player's or a script's order still takes one on (approximation: the original's choice is not observed).
+`SetHouseBehaviourFlag` takes a bit index, not a mask. The animal behaviour value is the animal's own
+mask, kept whole and passed to its young: 1 its work centre never moves, 2 it never breeds, 4 it stays
+within 5 map points of its stay point, 8 a blow takes none of its hitpoints (original behavior).
 
 ## Player state the goals read
 

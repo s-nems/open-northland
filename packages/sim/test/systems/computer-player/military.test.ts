@@ -1,3 +1,4 @@
+import { HOUSE_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   AiControl,
@@ -19,6 +20,7 @@ import {
   Settler,
   Stance,
   setDiplomacyStance,
+  setHouseBehaviour,
   TrainingOrder,
   WaveMarch,
 } from '../../../src/components/index.js';
@@ -1063,6 +1065,19 @@ describe('military module - the objective', () => {
     sim.world.destroy(store);
     const [villager] = spawn(sim, 1, { x: 70, y: 40 }, CIVILIST, FOE);
     expect(targetOf(sim)).toBe(villager);
+  });
+
+  it('marches past a house a map script made indestructible to one it can raze', () => {
+    const sim = aiSim();
+    place(sim, BARRACKS_TYPE, BARRACKS);
+    place(sim, HQ_TYPE, FOE_HQ, FOE);
+    place(sim, STOCK_TYPE, { x: 80, y: 30 }, FOE);
+    const seat = buildingOfType(sim, HQ_TYPE, FOE);
+    setHouseBehaviour(sim.world, seat, HOUSE_BEHAVIOUR.INDESTRUCTIBLE, true);
+
+    expect(targetOf(sim)).toBe(buildingOfType(sim, STOCK_TYPE, FOE));
+    setHouseBehaviour(sim.world, seat, HOUSE_BEHAVIOUR.INDESTRUCTIBLE, false);
+    expect(targetOf(sim)).toBe(seat);
   });
 
   it('ignores an enemy it cannot walk to', () => {
