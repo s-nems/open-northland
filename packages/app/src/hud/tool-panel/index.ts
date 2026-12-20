@@ -281,6 +281,9 @@ export interface ToolPanelOptions {
   /** Open the game menu on its load or save page; load is absent where the session cannot swap worlds. */
   readonly onLoadGame?: () => void;
   readonly onSaveGame?: () => void;
+  /** The quicksave and quickload keys; quickload is absent where loading is. */
+  readonly onQuickLoad?: () => void;
+  readonly onQuickSave?: () => void;
   /** The HUD-toggle hotkey was pressed. */
   readonly onToggleHud?: () => void;
   readonly onToggleReveal?: () => void;
@@ -1003,6 +1006,8 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
             },
           }
         : {}),
+      ...(opts.onQuickLoad !== undefined ? { quickLoad: opts.onQuickLoad } : {}),
+      ...(opts.onQuickSave !== undefined ? { quickSave: opts.onQuickSave } : {}),
       toggleHud: () => opts.onToggleHud?.(),
       toggleReveal: () => opts.onToggleReveal?.(),
       ...(network !== undefined

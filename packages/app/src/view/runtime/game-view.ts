@@ -248,6 +248,7 @@ import {
   savedView,
 } from './save-load/index.js';
 import { otherWorldLoader } from './save-load/other-world.js';
+import { mountQuickSave } from './save-load/quick-save.js';
 import { worldScreenshot, worldThumbnail } from './save-load/thumbnail.js';
 import { noteRestartOnLeave } from './settings-restart.js';
 import {
@@ -456,6 +457,7 @@ export interface GameViewHandle {
 }
 
 const PAUSE_HOLDER_MENU = 'menu';
+const PAUSE_HOLDER_QUICKLOAD = 'quickload';
 const PAUSE_HOLDER_MISSION = 'mission';
 const PAUSE_HOLDER_QUESTION = 'question';
 const PAUSE_HOLDER_VERDICT = 'verdict';
@@ -859,6 +861,12 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     // The DOM plane the redesigned HUD regions mount on; it scales with the Pixi parts.
     const hudDom = mountHudDomRoot(uiscale);
     cleanup.push(() => hudDom.dispose());
+    const quickSave = mountQuickSave(hudDom.element, {
+      ...saveLoad,
+      forcePause: () => pauseHolds.hold(PAUSE_HOLDER_QUICKLOAD),
+      releaseForcedPause: () => pauseHolds.release(PAUSE_HOLDER_QUICKLOAD),
+    });
+    cleanup.push(() => quickSave.dispose());
     // The script's highlights: the HUD parts mark their controls here, the script presentation shows them.
     const dragScrolling = (): boolean => document.body.classList.contains(DRAG_SCROLL_CLASS);
     const highlights = createHighlightOverlay({ scale: () => hudDom.currentScale(), dragScrolling });
@@ -1118,6 +1126,8 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       onSystemMenu: () => systemMenu?.toggle(),
       onSaveGame: () => systemMenu?.openPage('save'),
       ...(sharedClock ? {} : { onLoadGame: () => systemMenu?.openPage('load') }),
+      onQuickSave: () => void quickSave.save(),
+      ...(sharedClock ? {} : { onQuickLoad: () => void quickSave.load() }),
       onToggleHud: () => toggleHud?.(),
       onToggleReveal: () => {
         revealOn = !revealOn;

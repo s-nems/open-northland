@@ -591,6 +591,8 @@ export const chsSurfaces = {
         speedCycle: '游戏速度 ×1 / ×2 / ×3',
         loadGame: '载入游戏',
         saveGame: '保存游戏',
+        quickLoad: '快速读档',
+        quickSave: '快速存档',
         jumpToStore: '前往大本营，然后依次前往各仓库',
         assignWorkplace: '分配工作场所',
         assignHome: '分配住所',
@@ -884,6 +886,9 @@ export const chsSurfaces = {
     replayOtherVersion: '录制于 {version}',
 
     autosave: '自动存档',
+    quicksave: '快速存档',
+    quickSaved: '已快速存档。',
+    noQuicksave: '还没有快速存档。',
     autosaveOff: '关闭',
     autosaveEvery: '{n} 分钟',
     autosaveHint: '按游戏时间计算；暂停时停止倒计时。该设置会保留到之后的游戏，包括多人游戏。',

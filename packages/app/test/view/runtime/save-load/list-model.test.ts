@@ -1,3 +1,4 @@
+import { QUICKSAVE_SLOT } from '@open-northland/client-shell/runtime/save-load/quicksave-slot';
 import { describe, expect, it } from 'vitest';
 import {
   autoSaveName,
@@ -69,6 +70,10 @@ describe('save file suffixes', () => {
     expect(displayNameOf('przed atakiem.json.gz')).toBe('przed atakiem');
     expect(displayNameOf('foreign.json')).toBe('foreign');
     expect(displayNameOf('plain')).toBe('plain');
+  });
+
+  it("names the reserved quicksave slot's file without its slash", () => {
+    expect(displayNameOf(QUICKSAVE_SLOT)).toBe('Quicksave');
   });
 });
 

@@ -50,6 +50,8 @@ export interface ToolPanelInputDeps {
   /** Open the game menu straight on its load or save page; absent where the session offers none. */
   readonly openLoad?: () => void;
   readonly openSave?: () => void;
+  readonly quickLoad?: () => void;
+  readonly quickSave?: () => void;
   /** Toggle a beam entry's window, as a press on the beam does. */
   readonly toggleNav: (id: NavEntryId) => void;
   readonly togglePause: () => void;
@@ -242,6 +244,8 @@ export function createToolPanelInput(deps: ToolPanelInputDeps): ToolPanelInput {
       ['gateTool', deps.gateTool],
       ['loadGame', deps.openLoad],
       ['saveGame', deps.openSave],
+      ['quickLoad', deps.quickLoad],
+      ['quickSave', deps.quickSave],
       ['network', deps.toggleNetwork],
       ['diplomacyMap', deps.toggleDiplomacyMap],
       ['revealToggle', deps.toggleReveal],

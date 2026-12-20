@@ -614,6 +614,8 @@ export const enSurfaces = {
         speedCycle: 'Game speed ×1 / ×2 / ×3',
         loadGame: 'Load game',
         saveGame: 'Save game',
+        quickLoad: 'Quickload',
+        quickSave: 'Quicksave',
         jumpToStore: 'Go to headquarters, then the warehouses',
         assignWorkplace: 'Assign work place',
         assignHome: 'Assign home',
@@ -917,6 +919,9 @@ export const enSurfaces = {
     replayOtherVersion: 'Recorded on {version}',
 
     autosave: 'Autosave',
+    quicksave: 'Quicksave',
+    quickSaved: 'Quicksaved.',
+    noQuicksave: 'No quicksave yet.',
     autosaveOff: 'Off',
     autosaveEvery: '{n} min',
     autosaveHint:

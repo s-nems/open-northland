@@ -657,6 +657,8 @@ export const deSurfaces = {
         speedCycle: 'Spieltempo ×1 / ×2 / ×3',
         loadGame: 'Spiel laden',
         saveGame: 'Spiel speichern',
+        quickLoad: 'Schnellladen',
+        quickSave: 'Schnellspeichern',
         jumpToStore: 'Zum Hauptquartier, dann zu den Lagerhäusern springen',
         assignWorkplace: 'Arbeitsplatz zuweisen',
         assignHome: 'Wohnhaus zuweisen',
@@ -965,6 +967,9 @@ export const deSurfaces = {
     replayOtherVersion: 'Aufgenommen mit {version}',
 
     autosave: 'Autospeichern',
+    quicksave: 'Schnellspeicherstand',
+    quickSaved: 'Schnell gespeichert.',
+    noQuicksave: 'Noch kein Schnellspeicherstand.',
     autosaveOff: 'Aus',
     autosaveEvery: '{n} Min.',
     autosaveHint:

@@ -610,6 +610,8 @@ export const plSurfaces = {
         speedCycle: 'Prędkość gry ×1 / ×2 / ×3',
         loadGame: 'Wczytaj grę',
         saveGame: 'Zapisz grę',
+        quickLoad: 'Szybkie wczytanie',
+        quickSave: 'Szybki zapis',
         jumpToStore: 'Przejdź do kwatery głównej, potem do magazynów',
         assignWorkplace: 'Przydziel miejsce pracy',
         assignHome: 'Przydziel dom',
@@ -912,6 +914,9 @@ export const plSurfaces = {
     replayOtherVersion: 'Nagranie z wersji {version}',
 
     autosave: 'Autozapis',
+    quicksave: 'Szybki zapis',
+    quickSaved: 'Zapisano szybko.',
+    noQuicksave: 'Brak szybkiego zapisu.',
     autosaveOff: 'Wyłączony',
     autosaveEvery: '{n} min',
     autosaveHint:

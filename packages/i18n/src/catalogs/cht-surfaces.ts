@@ -591,6 +591,8 @@ export const chtSurfaces = {
         speedCycle: '遊戲速度 ×1 / ×2 / ×3',
         loadGame: '載入遊戲',
         saveGame: '儲存遊戲',
+        quickLoad: '快速讀檔',
+        quickSave: '快速存檔',
         jumpToStore: '前往大本營，接著前往各倉庫',
         assignWorkplace: '指派工作地點',
         assignHome: '指派住所',
@@ -885,6 +887,9 @@ export const chtSurfaces = {
     replayOtherVersion: '錄製於 {version}',
 
     autosave: '自動存檔',
+    quicksave: '快速存檔',
+    quickSaved: '已快速存檔。',
+    noQuicksave: '還沒有快速存檔。',
     autosaveOff: '關閉',
     autosaveEvery: '{n} 分鐘',
     autosaveHint: '以遊戲時間計算；暫停時倒數會停止。此設定會套用到之後的遊戲，包括多人遊戲。',
