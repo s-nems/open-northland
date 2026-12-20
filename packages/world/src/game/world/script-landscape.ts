@@ -7,9 +7,9 @@ import {
 } from '@open-northland/content/map/collision';
 import {
   gateCounterpartName,
-  OPEN_GATE_LOGIC_ID,
   playerWallRows,
   scaledWallRules,
+  wallConstructionBill,
   wallStrengthScales,
 } from '@open-northland/content/map/palisade-rows';
 import { forEachPlacement } from '@open-northland/content/map/placements';
@@ -24,6 +24,7 @@ import {
   fullStateBlockAreaCells,
   type NodeBox,
   PLACEMENT_STRIDE,
+  STONE_WALL_PIECES,
   type TerrainMapFile,
 } from '@open-northland/data';
 import {
@@ -75,7 +76,8 @@ export function scriptLandscapeTypes(ir: ContentIr): ScriptLandscapeType[] {
   const bushByName = berryBushRecordByName(ir);
   const wallByType = playerWallRows(ir);
   const wallScales = wallStrengthScales(ir);
-  const woodGoodType = ir.goods?.find((good) => good.id === 'wood')?.typeId;
+  const goodTypeOf = new Map((ir.goods ?? []).map((good) => [good.id, good.typeId]));
+  const pieceByName = new Map(STONE_WALL_PIECES.map((piece) => [piece.name, piece]));
   const gfxByName = new Map(
     (ir.landscapeGfx ?? []).flatMap((row) =>
       row.editName === undefined ? [] : [[row.editName, row.index] as const],
@@ -95,9 +97,13 @@ export function scriptLandscapeTypes(ir: ContentIr): ScriptLandscapeType[] {
     const bush = g.editName === undefined ? undefined : bushByName.get(g.editName);
     const goodId = g.editName === undefined ? undefined : groundGoodByName.get(g.editName);
     const wall = wallByType.get(g.logicType);
-    const counterpartName =
-      wall === undefined ? undefined : gateCounterpartName(wall.logicId, g.editName ?? '');
+    const counterpartName = wall === undefined ? undefined : gateCounterpartName(wall, g.editName ?? '');
     const wallScale = wallScales.get(g.index) ?? 1;
+    // An open gate joins where its closed state does.
+    const piece =
+      wall === undefined
+        ? undefined
+        : pieceByName.get(wall.role === 'gateOpen' ? (counterpartName ?? '') : (g.editName ?? ''));
     const counterpartGfxIndex = counterpartName === undefined ? undefined : gfxByName.get(counterpartName);
     let resource: ScriptLandscapeType['resource'];
     if (gatherer !== undefined && ref !== undefined) {
@@ -138,10 +144,14 @@ export function scriptLandscapeTypes(ir: ContentIr): ScriptLandscapeType[] {
         : {
             wall: {
               ...scaledWallRules(wall, wallScale),
-              construction: woodGoodType === undefined ? [] : [{ goodType: woodGoodType, amount: 1 }],
+              construction: wallConstructionBill(wall).flatMap(({ goodId, amount }) => {
+                const goodType = goodTypeOf.get(goodId);
+                return goodType === undefined ? [] : [{ goodType, amount }];
+              }),
               ...(counterpartGfxIndex === undefined
                 ? {}
-                : { gate: { open: wall.logicId === OPEN_GATE_LOGIC_ID, counterpartGfxIndex } }),
+                : { gate: { open: wall.role === 'gateOpen', counterpartGfxIndex } }),
+              ...(piece === undefined ? {} : { joints: piece.joints }),
             },
           }),
     };

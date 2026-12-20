@@ -267,6 +267,14 @@ function pushPalisadeLayers(out: LayerBuffer, sheet: SpriteSheet, item: DrawItem
   if (item.palisadeSite === 'claimed') return pushStockpileLayers(out, sheet, item, tick);
   const binding = sheet.bindings.palisade;
   if (binding === undefined) return false;
+  if (item.palisadeSite === 'piece') {
+    PALISADE_POST.reset();
+    if (!pushGroundedBody(PALISADE_POST, sheet, 'palisade', resolvePalisadeDraw(binding, item, item.player)))
+      return false;
+    // The site casts no shadow: nothing stands there yet.
+    for (const layer of PALISADE_POST.finish()) if (layer.shadow !== true) out.push(sitePieceLayer(layer));
+    return true;
+  }
   PALISADE_SHADOWS.reset();
   PALISADE_BODIES.reset();
   if (!appendPalisadePost(sheet, binding, item, null, item.player)) return false;
@@ -299,6 +307,20 @@ function appendPalisadePost(
     (layer.shadow === true ? PALISADE_SHADOWS : PALISADE_BODIES).push(placed);
   }
   return true;
+}
+
+/** How solid the site of a wall piece draws. Tuned by eye: plain to tell from a standing piece, solid
+ *  enough to read against grass. */
+const SITE_PIECE_ALPHA = 0.45;
+const sitePieceLayers = new WeakMap<ResolvedLayer, ResolvedLayer>();
+
+function sitePieceLayer(layer: ResolvedLayer): ResolvedLayer {
+  let record = sitePieceLayers.get(layer);
+  if (record === undefined) {
+    record = { ...layer, alpha: SITE_PIECE_ALPHA };
+    sitePieceLayers.set(layer, record);
+  }
+  return record;
 }
 
 function shiftedLayer(layer: ResolvedLayer, post: PalisadePostDraw): ResolvedLayer {

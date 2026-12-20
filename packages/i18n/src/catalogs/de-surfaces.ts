@@ -661,6 +661,8 @@ export const deSurfaces = {
         assignWorkplace: 'Arbeitsplatz zuweisen',
         assignHome: 'Wohnhaus zuweisen',
         gateTool: 'Torwerkzeug',
+        stoneWallTool: 'Steinmauer-Werkzeug',
+        turnWallPiece: 'Steinmauer: nächstes Stück',
         upgradeBuilding: 'Ausgewähltes Gebäude ausbauen',
         prioritizeSite: 'Priorität der gewählten Baustelle setzen oder aufheben',
         defenceOn: 'Verteidigungsmodus in allen Gebäuden einschalten',

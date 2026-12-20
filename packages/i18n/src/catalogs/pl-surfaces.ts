@@ -614,6 +614,8 @@ export const plSurfaces = {
         assignWorkplace: 'Przydziel miejsce pracy',
         assignHome: 'Przydziel dom',
         gateTool: 'Narzędzie bramy',
+        stoneWallTool: 'Narzędzie muru kamiennego',
+        turnWallPiece: 'Mur kamienny: następny kawałek',
         upgradeBuilding: 'Rozbuduj zaznaczony budynek',
         prioritizeSite: 'Włącz lub wyłącz priorytet zaznaczonego placu budowy',
         defenceOn: 'Włącz tryb obrony we wszystkich budynkach',

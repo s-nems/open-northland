@@ -9,12 +9,23 @@ import {
   type LineTool,
   type LitNodes,
 } from '@open-northland/world-view/placement/line-tool';
+import {
+  type KitPiece,
+  type LaidPiece,
+  nextPiece,
+  type OpenJoint,
+  openJoints,
+  type PiecePlan,
+  pieceAfter,
+  planPiece,
+} from '@open-northland/world-view/placement/wall-pieces';
 import type { PlacementStrip } from '../dom/placement-strip.js';
 import type { PanelContext } from './context.js';
 import { createRoadCancelLine } from './road-cancel.js';
 
-/** `standingWall` is the admin tool's wall line: it lays finished walls through the trusted channel. */
-export type PalisadePlacementMode = 'wall' | 'gate' | 'standingWall';
+/** `standingWall` is the admin tool's wall line: it lays finished walls through the trusted channel.
+ *  `piece` is the stone wall tool, which lays one piece of its kit a click. */
+export type PalisadePlacementMode = 'wall' | 'gate' | 'standingWall' | 'piece';
 
 /**
  * Original behavior: a wall line accepts twenty moves after its starting marker, and its pathfinder
@@ -38,7 +49,8 @@ export interface PalisadeGateProbeView {
   readonly span: readonly { readonly hx: number; readonly hy: number }[];
 }
 
-/** The gate the gate tool would cut in: its orientation row at the span's centre node. */
+/** The gate the gate tool would cut in: its orientation row at the span's centre node. The stone wall
+ *  tool's held piece draws the same way, at the node it would be laid on. */
 export interface GatePreview {
   readonly col: number;
   readonly row: number;
@@ -153,6 +165,18 @@ export interface RoadPreview {
   readonly anchored: boolean;
 }
 
+/** A piece ordered in this hold that the world may not show yet. */
+interface OrderedPiece extends LaidPiece {
+  /** `performance.now()` at the order. */
+  readonly orderedAt: number;
+}
+
+/** How long an ordered piece counts as laid without the world showing it: past the input delay of a
+ *  networked game, short enough that a refused piece frees its joint while the tool is still held. */
+const ORDER_GRACE_MS = 3000;
+
+const NO_PIECES: readonly LaidPiece[] = [];
+
 export interface PlacementDeps {
   readonly ctx: PanelContext;
   /** The strip that names the held building while placing. */
@@ -190,6 +214,12 @@ export interface PlacementDeps {
   readonly roadAnswersKey?: () => string;
   /** The seat's own road site on a node, which an Alt line cancels; absent, it cancels none. */
   readonly ownRoadSiteAt?: (col: number, row: number) => number | null;
+  /** The stone wall kit in the tool's order; absent or empty, the game offers no such tool. */
+  readonly wallKit?: readonly KitPiece[];
+  /** `owner`'s wall pieces standing or ordered, which the held piece joins. */
+  readonly wallPiecesOf?: (owner: number) => readonly LaidPiece[];
+  /** The label of the key that turns the held wall piece, for the strip; null unbound. */
+  readonly rotateKey?: () => string | null;
   /** The label of the key that lets a wall or road line over upgrade ground, for the strip; null unbound. */
   readonly upgradeGroundKey?: () => string | null;
   /** The admin channel the admin tool's finished walls, roads and buildings commit through; absent, those
@@ -234,7 +264,11 @@ export interface PlacementController {
   /** Hold a building for placement; its paper rides the placement command and buys it finished. */
   enter(pick: BuildingPick): void;
   /** Hold a wall or gate row; `owner` and `tribe` override the seat's for an admin standing-wall line. */
-  enterPalisade(gfxIndex: number, mode: PalisadePlacementMode, side?: PlacementSide): void;
+  enterPalisade(gfxIndex: number, mode: Exclude<PalisadePlacementMode, 'piece'>, side?: PlacementSide): void;
+  /** Hold the stone wall tool: one piece of the kit a click, each joined to the wall's open end. */
+  enterWallPieces(): void;
+  /** Turn the held wall piece into the next one that fits where it hangs; false outside that tool. */
+  rotate(): boolean;
   /** Hold the road tool: a line of road sites, one per node, for the seat; with `standing`, the admin
    *  tool's line of finished road for that side. */
   enterRoad(standing?: PlacementSide): void;
@@ -290,6 +324,20 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
     readonly line: LineTool;
   } | null = null;
   let road: (RoadHold & { readonly line: LineTool }) | null = null;
+  /** The stone wall tool: the kit index held, and the pieces this hold ordered, which the next one joins
+   *  before the sim shows them. */
+  let pieces: { held: number; readonly side: PlacementSide; ordered: OrderedPiece[] } | null = null;
+  /** The open ends last derived, and the laid and ordered lists they were derived from. */
+  let ends: {
+    laid: readonly LaidPiece[];
+    ordered: readonly OrderedPiece[];
+    open: OpenJoint[];
+    /** When the oldest waiting order runs out, on the `performance.now()` clock. */
+    until: number;
+  } | null = null;
+  const kit = deps.wallKit ?? [];
+  /** The node the piece ghost was last asked for, which the rotate key turns the piece on. */
+  let pieceTile: LineNode | null = null;
 
   /** The line tool's strip with the upgrade-ground switch's state and key. */
   const withUpgradeGround = (shown: { label: string; hint: string }): { label: string; hint: string } => {
@@ -338,10 +386,76 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
     strip.show(palisade.mode === 'gate' ? { label, hint } : withUpgradeGround({ label, hint }));
   };
 
+  const showPieceStrip = (): void => {
+    if (pieces === null) return;
+    const { construction, stoneWall } = messages().hud;
+    const key = deps.rotateKey?.() ?? null;
+    const shape = kit[pieces.held]?.shape ?? 'straight';
+    const hint =
+      key === null
+        ? construction.placeWallPieceHint
+        : `${construction.placeWallPieceHint}, ${formatMessage(construction.turnWallPieceHint, { key })}`;
+    strip.show({ label: `${stoneWall}: ${construction.wallPiece[shape]}`, hint });
+  };
+
+  /** The held piece at `tile`: on the open end near it, or on the node itself with Shift held. */
+  const piecePlan = (tile: LineNode): PiecePlan | null => {
+    if (pieces === null) return null;
+    const laid = deps.wallPiecesOf?.(pieces.side.owner) ?? NO_PIECES;
+    const now = performance.now();
+    if (ends === null || ends.laid !== laid || ends.ordered !== pieces.ordered || now >= ends.until) {
+      const at = (piece: LaidPiece): string => `${piece.col},${piece.row}`;
+      const standing = new Set(laid.map(at));
+      // An order leaves the list once the world shows its piece, or once the sim had time to refuse it.
+      const waiting = pieces.ordered.filter(
+        (order) => !standing.has(at(order)) && now - order.orderedAt < ORDER_GRACE_MS,
+      );
+      if (waiting.length !== pieces.ordered.length) pieces.ordered = waiting;
+      ends = {
+        laid,
+        ordered: pieces.ordered,
+        open: openJoints([...laid, ...pieces.ordered]),
+        until: Math.min(
+          Number.POSITIVE_INFINITY,
+          ...waiting.map((order) => order.orderedAt + ORDER_GRACE_MS),
+        ),
+      };
+    }
+    return planPiece(kit, pieces.held, ends.open, tile.col, tile.row, shiftHeld);
+  };
+
+  const pieceFits = (plan: PiecePlan, owner: number): boolean =>
+    deps.canPlacePalisadeAt?.(plan.piece.gfxIndex, owner, plan.col, plan.row) === true;
+
+  const layPiece = (plan: PiecePlan | null): void => {
+    const held = pieces;
+    if (held === null || plan === null || !pieceFits(plan, held.side.owner)) {
+      ctx.cue('fail');
+      return;
+    }
+    deps.enqueue({
+      kind: 'placePalisade',
+      gfxIndex: plan.piece.gfxIndex,
+      x: plan.col,
+      y: plan.row,
+      ...held.side,
+      underConstruction: true,
+    });
+    held.ordered = [
+      ...held.ordered,
+      { col: plan.col, row: plan.row, joints: plan.piece.joints, orderedAt: performance.now() },
+    ];
+    held.held = pieceAfter(kit, plan.index);
+    ctx.cue('confirm');
+    showPieceStrip();
+  };
+
   const exitPlacement = (): void => {
     building = null;
     chained = false;
     palisade = null;
+    pieces = null;
+    pieceTile = null;
     road = null;
     overUpgradeGround = false;
     roadCancel.stepBack();
@@ -456,12 +570,16 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
   let disposed = false;
   const decideLater = <T>(answer: Promise<T>, then: (value: T) => void): void => {
     deciding = true;
-    const armed = { building, palisade, road };
+    const armed = { building, palisade, road, pieces };
     // A host that fails to answer is reported where the answer is cached; the click then places nothing.
     void answer
       .then(
         (value) => {
-          const unchanged = building === armed.building && palisade === armed.palisade && road === armed.road;
+          const unchanged =
+            building === armed.building &&
+            palisade === armed.palisade &&
+            road === armed.road &&
+            pieces === armed.pieces;
           if (!disposed && unchanged) then(value);
         },
         () => undefined,
@@ -540,6 +658,7 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
     deps.onHold?.();
     building = pick;
     palisade = null;
+    pieces = null;
     road = null;
     const copy = messages().hud.construction;
     const name = deps.labelByType.get(pick.typeId) ?? `#${pick.typeId}`;
@@ -549,15 +668,32 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
     });
   };
 
-  const enterPalisade = (gfxIndex: number, mode: PalisadePlacementMode, side?: PlacementSide): void => {
+  const enterPalisade = (
+    gfxIndex: number,
+    mode: Exclude<PalisadePlacementMode, 'piece'>,
+    side?: PlacementSide,
+  ): void => {
     if (refuses(mode === 'standingWall')) return;
     deps.onHold?.();
     building = null;
     const held = side ?? { owner: deps.owner, tribe: deps.tribe };
     road = null;
+    pieces = null;
     overUpgradeGround = false;
     palisade = { gfxIndex, mode, side: held, line: wallLine(gfxIndex, mode === 'standingWall', held) };
     showPalisadeStrip();
+  };
+
+  const enterWallPieces = (): void => {
+    if (kit.length === 0) return;
+    if (refuses(false)) return;
+    deps.onHold?.();
+    building = null;
+    palisade = null;
+    road = null;
+    overUpgradeGround = false;
+    pieces = { held: 0, side: { owner: deps.owner, tribe: deps.tribe }, ordered: [] };
+    showPieceStrip();
   };
 
   const enterRoad = (standing?: PlacementSide): void => {
@@ -565,6 +701,7 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
     deps.onHold?.();
     building = null;
     palisade = null;
+    pieces = null;
     const hold: RoadHold = {
       side: standing ?? { owner: deps.owner, tribe: deps.tribe },
       standing: standing !== undefined,
@@ -576,19 +713,28 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
   };
 
   return {
-    isActive: () => building !== null || palisade !== null || road !== null,
+    isActive: () => building !== null || palisade !== null || road !== null || pieces !== null,
     activeBuilding: () => building,
-    activePalisade: () => palisade?.gfxIndex ?? null,
-    activePalisadeMode: () => palisade?.mode ?? null,
-    activePalisadeOwner: () => palisade?.side.owner ?? null,
+    activePalisade: () =>
+      palisade?.gfxIndex ?? (pieces === null ? null : (kit[pieces.held]?.gfxIndex ?? null)),
+    activePalisadeMode: () => palisade?.mode ?? (pieces === null ? null : 'piece'),
+    activePalisadeOwner: () => palisade?.side.owner ?? pieces?.side.owner ?? null,
     activeRoadOwner: () => road?.side.owner ?? null,
     activeStanding: () =>
       building?.standing !== undefined || road?.standing === true || palisade?.mode === 'standingWall',
     enter,
     enterPalisade,
+    enterWallPieces,
+    rotate: (): boolean => {
+      if (pieces === null) return false;
+      const plan = pieceTile === null ? null : piecePlan(pieceTile);
+      pieces.held = nextPiece(kit, plan?.index ?? pieces.held, plan?.joint?.joint ?? null);
+      showPieceStrip();
+      return true;
+    },
     enterRoad,
     cancel: (): void => {
-      if (building === null && palisade === null && road === null) return;
+      if (building === null && palisade === null && road === null && pieces === null) return;
       const cancelled = building;
       exitPlacement();
       if (cancelled !== null && cancelled.standing === undefined) deps.onCancel?.(cancelled.paper);
@@ -621,11 +767,23 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
       showRoadStrip();
     },
     handleClick: (clientX, clientY, mods): boolean => {
-      if (building === null && palisade === null && road === null) return false;
+      if (building === null && palisade === null && road === null && pieces === null) return false;
       if (deciding) return true;
       const tile = deps.screenToTile(clientX, clientY);
       const asks = deps.clickAsks;
       const keep = mods?.keep === true;
+      if (pieces !== null) {
+        if (tile === null) return true;
+        const plan = piecePlan(tile);
+        if (asks === undefined || plan === null) layPiece(plan);
+        else {
+          // The answers around the piece as of now, so one ordered a moment ago already counts.
+          const ready = asks.palisadeLineReady(plan.piece.gfxIndex, pieces.side.owner, plan, 0);
+          // The piece asked about is the one laid, whatever the hand holds by then.
+          decideLater(ready, () => layPiece(plan));
+        }
+        return true;
+      }
       if (road !== null && erase) {
         clickCancel(road.line, tile);
         return true;
@@ -692,8 +850,16 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
         anchored: from !== null,
       };
     },
-    gatePreview: (tile): GatePreview | null =>
-      tile === null || palisade?.mode !== 'gate' ? null : gateAt(tile),
+    gatePreview: (tile): GatePreview | null => {
+      if (pieces !== null) {
+        pieceTile = tile;
+        const plan = tile === null ? null : piecePlan(tile);
+        if (plan === null) return null;
+        const ok = pieceFits(plan, pieces.side.owner);
+        return { col: plan.col, row: plan.row, gfxIndex: plan.piece.gfxIndex, ok };
+      }
+      return tile === null || palisade?.mode !== 'gate' ? null : gateAt(tile);
+    },
     activeLine: () => {
       // A cancel line washes nothing: every node takes it.
       if (road !== null) return erase ? null : road.line.active();

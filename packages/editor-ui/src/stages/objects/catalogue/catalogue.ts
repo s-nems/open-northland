@@ -2,12 +2,7 @@ import { ANIMAL_PALETTE_BY_TRIBE } from '@open-northland/content/catalog/animal-
 import type { UiString } from '@open-northland/content/gui/gfx';
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { chestName, creatureName, goodLabel, resourceName } from '@open-northland/content/labels';
-import {
-  CLOSED_GATE_LOGIC_ID,
-  OPEN_GATE_LOGIC_ID,
-  playerWallRows,
-  WALL_LOGIC_ID,
-} from '@open-northland/content/map/palisade-rows';
+import { type PlayerWallRow, playerWallRows, WALL_LOGIC_ID } from '@open-northland/content/map/palisade-rows';
 import {
   chestKindByLogicType,
   groundGoodByObjectName,
@@ -150,10 +145,10 @@ export function objectCatalogue(
     (graphic) => walls.get(graphic.logicType)?.logicId === WALL_LOGIC_ID,
   );
   const builtFamily = builtPost?.editName === undefined ? null : familyOf(builtPost.editName);
-  const wallPlace = (name: string, logicId: string): WallPlace =>
-    logicId === CLOSED_GATE_LOGIC_ID
+  const wallPlace = (name: string, wall: PlayerWallRow): WallPlace =>
+    wall.role === 'gateClosed'
       ? 'closed'
-      : logicId === OPEN_GATE_LOGIC_ID
+      : wall.role === 'gateOpen'
         ? 'open'
         : name === builtPost?.editName
           ? 'built'
@@ -172,9 +167,15 @@ export function objectCatalogue(
       chest !== undefined
         ? chestName(uiString, chest)
         : wall !== undefined
-          ? wall.logicId === WALL_LOGIC_ID
-            ? hud.palisade
-            : hud.gate
+          ? wall.material === 'stone'
+            ? wall.role === 'wall'
+              ? hud.stoneWall
+              : wall.role === 'gateOpen'
+                ? hud.stoneGateOpen
+                : hud.stoneGate
+            : wall.role === 'wall'
+              ? hud.palisade
+              : hud.gate
           : pile !== undefined
             ? goodLabel(content, pile)
             : harvest !== undefined
@@ -196,8 +197,8 @@ export function objectCatalogue(
                   : { kind: 'size' };
     const bodyCells = fullStateBlockAreaCells(graphic?.walkBlockAreas).length;
     return {
-      wall: wall === undefined ? null : wallPlace(kind.name, wall.logicId),
-      axis: wall !== undefined && wall.logicId !== WALL_LOGIC_ID ? gateAxis(graphic?.walkBlockAreas) : null,
+      wall: wall === undefined ? null : wallPlace(kind.name, wall),
+      axis: wall !== undefined && wall.role !== 'wall' ? gateAxis(graphic?.walkBlockAreas) : null,
       // A graphic without a picture or a body is nothing in the game, whatever its family.
       unseen: (graphic?.frames ?? []).length === 0 && bodyCells === 0,
       kind,

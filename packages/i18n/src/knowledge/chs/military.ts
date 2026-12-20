@@ -636,17 +636,43 @@ export const MILITARY: ArticleGroup = {
           ],
         },
         {
-          h: '防御墙',
+          h: '石墙',
         },
         {
-          p: '[[building:defence_wall|防御墙]]是普通建筑，伤害看“建筑”列。士兵对待它和木栅栏一样。',
+          table: {
+            head: ['部件', '生命值', '每次敲击修复', '成本'],
+            rows: [
+              [
+                '直段或拐角',
+                '{{stoneWall.wallHp}}',
+                '{{stoneWall.wallRepair}}',
+                '[[good:stone|毛石]] ×{{stoneWall.wallStone}}',
+              ],
+              [
+                '大门',
+                '{{stoneWall.gateHp}}',
+                '{{stoneWall.gateRepair}}',
+                '[[good:stone|毛石]] ×{{stoneWall.gateStone}}, [[good:iron|铁矿]] ×{{stoneWall.gateIron}}',
+              ],
+            ],
+            num: [1, 2],
+          },
+        },
+        {
+          list: [
+            '石墙要一段一段地砌：两个方向的直段、四种拐角和大门。下一段会自动接到城墙空着的一端。',
+            '石墙大门是单独的一段，开关方式和栅门一样。',
+            '石墙和木栅栏一样受伤，伤害看“建筑”列，士兵对待它的方式也一样。',
+            '地图上作为建筑摆放的防御墙仍是建筑。地图上的地牢墙是布景，无法拆毁。',
+          ],
         },
       ],
       see: [
         'article:damage',
         'article:catapult',
         'article:construction',
-        'building:defence_wall',
+        'good:stone',
+        'good:iron',
         'good:wood',
       ],
     },

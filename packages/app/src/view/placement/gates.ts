@@ -116,8 +116,9 @@ export function createPlacementGates(
   fogGates: FogGates,
   localPlayer: number,
 ): PlacementGates {
+  // A gate that is a piece of its own is ordered whole, never cut into a run of posts.
   const closedGates = host.landscapeTypes
-    .filter((type) => type.wall?.gate?.open === false)
+    .filter((type) => type.wall?.gate?.open === false && type.wall.joints === undefined)
     .map((type) => type.typeId);
   const tick = (): number => host.tick;
   const grids = createLastAnswerCache<NodeGridAnswer | null>({ tick, same: sameGridAnswer });

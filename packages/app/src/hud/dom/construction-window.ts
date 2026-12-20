@@ -55,6 +55,7 @@ const TOOL_GLYPH: Readonly<Record<ConstructionTool, string>> = {
   road: GLYPH.road,
   palisade: GLYPH.palisade,
   gate: GLYPH.gate,
+  stoneWall: GLYPH.stoneWall,
   wallDemolish: GLYPH.demolish,
 };
 /** The name a map script highlights a quick-row tool by; the wall brush takes none. */

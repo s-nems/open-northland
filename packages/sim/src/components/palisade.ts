@@ -20,6 +20,9 @@ export const Palisade = defineComponent<{
    * shows from then on. */
   reservation: null | { builder: Entity };
   gate: null | { open: boolean; counterpartGfxIndex: number };
+  /** A piece laid on its own and joined end to end (`ScriptLandscapeType.wall.joints`); absent for a
+   *  post of a line and the gate cut into one. */
+  piece?: true | undefined;
 }>('Palisade', 'economy');
 
 /** A completed wall's source-authored walk cells participate in routing. An unfinished marker reserves

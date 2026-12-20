@@ -151,6 +151,8 @@ export interface PalisadePanelModel {
   readonly builtPct: number;
   readonly gateOpen: boolean | null;
   readonly gateMode: 'open' | 'closed' | 'automatic' | null;
+  /** A piece of the stone wall, which the panel names apart from a palisade. */
+  readonly stone: boolean;
   readonly foreign: boolean;
   readonly underConstruction: boolean;
   /** A road site shares the wall site's panel: a title, its {@link siteStatus} and the button that
@@ -175,7 +177,9 @@ function only(list: readonly SnapshotEntity[]): SnapshotEntity | undefined {
 }
 
 function palisadePanelModel(ent: SnapshotEntity, ctx: UnitPanelModelContext): PalisadePanelModel {
-  const palisade = ent.components.Palisade as { built?: unknown; gate?: unknown } | undefined;
+  const palisade = ent.components.Palisade as
+    | { built?: unknown; gate?: unknown; piece?: unknown }
+    | undefined;
   const gate = palisade?.gate as { open?: unknown } | null | undefined;
   return {
     kind: 'palisade',
@@ -187,6 +191,7 @@ function palisadePanelModel(ent: SnapshotEntity, ctx: UnitPanelModelContext): Pa
       (gate == null ? null : gate.open ? 'open' : 'closed'),
     foreign: (ent.components.Owner as { player: number } | undefined)?.player !== ctx.viewer?.seat(),
     gateOpen: gate === undefined || gate === null ? null : gate.open === true,
+    stone: palisade?.piece === true,
     underConstruction: ent.components.UnderConstruction !== undefined,
     roadSite: false,
     siteStatus: null,
@@ -231,6 +236,7 @@ function roadSitePanelModel(ctx: UnitPanelModelContext, ent: SnapshotEntity): Pa
     gateMode: null,
     foreign: false,
     underConstruction: true,
+    stone: false,
     roadSite: true,
     siteStatus: roadSiteStatus(ctx, ent),
   };

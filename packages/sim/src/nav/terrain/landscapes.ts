@@ -1,4 +1,4 @@
-import type { FootprintCell, LandscapeBlockArea } from '@open-northland/data';
+import type { FootprintCell, LandscapeBlockArea, WallJoint } from '@open-northland/data';
 import type { BerryBushStage } from '../../components/economy/resources.js';
 
 export type LandscapeRemovalGroup = 'blocker' | 'fx1' | 'fx2' | 'smoke' | 'wave';
@@ -70,6 +70,9 @@ export interface ScriptLandscapeType {
     readonly repairPerStrike: number;
     readonly construction: readonly { readonly goodType: number; readonly amount: number }[];
     readonly gate?: { readonly open: boolean; readonly counterpartGfxIndex: number };
+    /** Where a piece laid one at a time meets the next; absent for a post of a line. An open gate
+     *  carries its closed state's. */
+    readonly joints?: readonly WallJoint[];
   };
 }
 

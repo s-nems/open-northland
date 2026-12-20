@@ -1,6 +1,6 @@
 import type { UiCue } from '@open-northland/audio';
 import { buildingLabel } from '@open-northland/content/labels';
-import type { ContentSet } from '@open-northland/data';
+import type { ContentSet, WallJoint } from '@open-northland/data';
 import { bcp47Tag, compareLabels, currentLocale, type Locale } from '@open-northland/i18n';
 import type { SessionClock } from '@open-northland/lockstep';
 import type { Camera, ElevationField, MapViewTarget, SpriteSheet } from '@open-northland/render';
@@ -20,6 +20,7 @@ import type { SessionHost } from '@open-northland/world/session/index';
 import type { CameraGestures } from '@open-northland/world-view/camera/camera-gestures';
 import { screenScale } from '@open-northland/world-view/camera/index';
 import { clientToTile, type Tile } from '@open-northland/world-view/picking';
+import type { KitPiece, LaidPiece } from '@open-northland/world-view/placement/wall-pieces';
 import type { PresentationPack } from '@open-northland/world-view/presentation-pack';
 import type { Application } from 'pixi.js';
 import type { AssistantSource } from '../hud/dom/assistant-window/index.js';
@@ -104,6 +105,8 @@ export interface GameToolPanelDeps {
   /** The placement rules a click asks the sim as it lands. */
   readonly placementClickAsks: PlacementClickAsks;
   readonly palisadeTools: PalisadeTools;
+  /** `owner`'s wall pieces standing or ordered, which the stone wall tool's held piece joins. */
+  readonly wallPiecesOf: (owner: number) => readonly LaidPiece[];
   /** A placement click outside these bounds is rejected, never clamped to the border. */
   readonly mapSize: { readonly width: number; readonly height: number };
   /** Terrain-height field, so a click on a lifted hill resolves to the tile drawn there. */
@@ -300,12 +303,36 @@ export function houseLooksFromContent(content: ContentSet): HouseLookSource {
   };
 }
 
-/** The quick row's wall-line tool and axis-detecting gate-conversion tool, from the map catalog. */
+/** The quick row's wall-line tool, axis-detecting gate-conversion tool and stone wall kit, from the map
+ *  catalog. A piece of the kit is neither the line's post nor the gate cut into it. */
 export function palisadeToolsOf(host: Pick<SessionHost, 'landscapeTypes'>): PalisadeTools {
   const types = host.landscapeTypes;
-  const wall = types.find((type) => type.wall !== undefined && type.wall.gate === undefined);
-  const gate = types.find((type) => type.wall?.gate?.open === false);
-  return { wall: wall?.typeId ?? null, gate: gate?.typeId ?? null };
+  const posts = types.filter((type) => type.wall !== undefined && type.wall.joints === undefined);
+  const wall = posts.find((type) => type.wall?.gate === undefined);
+  const gate = posts.find((type) => type.wall?.gate?.open === false);
+  const kit = types.flatMap((type): KitPiece[] => {
+    const joints = type.wall?.joints;
+    if (joints === undefined || type.wall?.gate?.open === true) return [];
+    const shape =
+      type.wall?.gate !== undefined
+        ? 'gate'
+        : joints.every((j) => j.line === joints[0]?.line)
+          ? 'straight'
+          : 'corner';
+    return [{ gfxIndex: type.typeId, joints, shape }];
+  });
+  return { wall: wall?.typeId ?? null, gate: gate?.typeId ?? null, kit };
+}
+
+/** The joints of every wall piece record, an open gate's included, by graphics row. */
+export function wallJointsOf(
+  host: Pick<SessionHost, 'landscapeTypes'>,
+): ReadonlyMap<number, readonly WallJoint[]> {
+  return new Map(
+    host.landscapeTypes.flatMap((type) =>
+      type.wall?.joints === undefined ? [] : [[type.typeId, type.wall.joints]],
+    ),
+  );
 }
 
 export async function mountGameToolPanel(deps: GameToolPanelDeps): Promise<GameToolPanelHandle> {
@@ -374,6 +401,7 @@ export async function mountGameToolPanel(deps: GameToolPanelDeps): Promise<GameT
     ownWallsAt: deps.ownWallsAt,
     placementClickAsks: deps.placementClickAsks,
     palisadeTools: deps.palisadeTools,
+    wallPiecesOf: deps.wallPiecesOf,
     onSpeedChange: deps.onSpeed,
     ...(deps.devSpeeds !== undefined ? { devSpeeds: deps.devSpeeds } : {}),
     ...(deps.replay !== undefined ? { replay: deps.replay } : {}),

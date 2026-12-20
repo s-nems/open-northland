@@ -595,6 +595,8 @@ export const chsSurfaces = {
         assignWorkplace: '分配工作场所',
         assignHome: '分配住所',
         gateTool: '栅门工具',
+        stoneWallTool: '石墙工具',
+        turnWallPiece: '石墙：下一种墙段',
         upgradeBuilding: '升级选中的建筑',
         prioritizeSite: '开启或关闭选中工地的优先建造',
         defenceOn: '所有建筑开启防御模式',

@@ -43,6 +43,7 @@ import type {
   LinePreviewNode,
   LitNodes,
 } from '@open-northland/world-view/placement/line-tool';
+import type { KitPiece, LaidPiece } from '@open-northland/world-view/placement/wall-pieces';
 import type { PresentationPack } from '@open-northland/world-view/presentation-pack';
 import { type AssistantSource, createAssistantWindow } from '../dom/assistant-window/index.js';
 import type { BuildingPanelWindows } from '../dom/building-panel/actions.js';
@@ -137,6 +138,8 @@ export interface KnowledgeSource {
 export interface PalisadeTools {
   readonly wall: number | null;
   readonly gate: number | null;
+  /** The stone wall kit in the tool's order; empty when the map catalog has none. */
+  readonly kit: readonly KitPiece[];
 }
 
 export interface ToolPanelOptions {
@@ -263,6 +266,8 @@ export interface ToolPanelOptions {
   /** The wall and closed-gate graphics rows the quick row's palisade and gate tools place; a missing
    *  row leaves its button disabled. */
   readonly palisadeTools?: PalisadeTools;
+  /** `owner`'s wall pieces standing or ordered, which the stone wall tool's held piece joins. */
+  readonly wallPiecesOf?: (owner: number) => readonly LaidPiece[];
   readonly onSpeedChange: (spec: GameSpeedStateSpec, cause: GameSpeedChangeCause) => void;
   /** The system bar's dev-only tempos (`HudSystemBarDeps.devSpeeds`). */
   readonly devSpeeds?: boolean;
@@ -465,6 +470,13 @@ function palisadeToolHint(key: string | null): string {
   return key === null ? label : `${label} (${key})`;
 }
 
+/** The stone wall button's tooltip: its key, when bound, and what a piece is made of. */
+function stoneWallToolHint(key: string | null): string {
+  const copy = messages().hud;
+  const label = key === null ? copy.stoneWall : `${copy.stoneWall} (${key})`;
+  return `${label}: ${copy.construction.stoneWallHint}`;
+}
+
 const assetsByLanguage = new Map<string, Promise<ToolPanelAssets>>();
 
 function loadToolPanelAssets(lang: string): Promise<ToolPanelAssets> {
@@ -558,6 +570,12 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
         const binding = opts.bindings.upgradeGround;
         return binding === null ? null : keyDisplayLabel(binding);
       },
+      wallKit: opts.palisadeTools?.kit ?? [],
+      ...(opts.wallPiecesOf !== undefined ? { wallPiecesOf: opts.wallPiecesOf } : {}),
+      rotateKey: () => {
+        const binding = opts.bindings.turnWallPiece;
+        return binding === null ? null : keyDisplayLabel(binding);
+      },
       tribe: opts.tribe,
       owner: opts.owner,
       // A pick hid the window for the placement; its cancel brings it back where it was, and a place-any
@@ -577,13 +595,16 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
     const roadOffered = opts.canPlaceRoadAt !== undefined;
     const wallRow = palisadeToolRow('palisade');
     const gateRow = palisadeToolRow('gate');
+    const stoneWallOffered = (opts.palisadeTools?.kit.length ?? 0) > 0;
     const toolOffered = (tool: ConstructionTool): boolean =>
       tool === 'road'
         ? roadOffered
         : tool === 'wallDemolish'
           ? ownWallsAt !== undefined
-          : palisadeToolRow(tool) !== null;
-    const keyLabel = (action: 'roadTool' | 'palisadeTool'): string | null => {
+          : tool === 'stoneWall'
+            ? stoneWallOffered
+            : palisadeToolRow(tool) !== null;
+    const keyLabel = (action: 'roadTool' | 'palisadeTool' | 'stoneWallTool'): string | null => {
       const binding = opts.bindings[action];
       return binding === null ? null : keyDisplayLabel(binding);
     };
@@ -702,6 +723,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
           toolHints: {
             road: roadToolHint(keyLabel('roadTool')),
             palisade: palisadeToolHint(keyLabel('palisadeTool')),
+            stoneWall: stoneWallToolHint(keyLabel('stoneWallTool')),
             wallDemolish: messages().hud.construction.wallDemolishTip,
           },
           onPickTool: (tool) => {
@@ -712,6 +734,10 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
             if (tool === 'wallDemolish') {
               placement.cancel();
               wallBrush.enter();
+              return;
+            }
+            if (tool === 'stoneWall') {
+              placement.enterWallPieces();
               return;
             }
             const gfxIndex = palisadeToolRow(tool);
@@ -1051,6 +1077,14 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       ...(gateRow !== null
         ? {
             gateTool: () => holdTool(() => placement.enterPalisade(gateRow, 'gate')),
+          }
+        : {}),
+      ...(stoneWallOffered
+        ? {
+            stoneWallTool: () => {
+              ctx.cue('confirm');
+              placement.enterWallPieces();
+            },
           }
         : {}),
       cue: ctx.cue,

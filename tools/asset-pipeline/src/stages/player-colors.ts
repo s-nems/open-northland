@@ -1,5 +1,11 @@
 import { readFile } from 'node:fs/promises';
-import type { BobSequenceSet, LandscapeGfx, LandscapeType } from '@open-northland/data';
+import {
+  type BobSequenceSet,
+  type LandscapeGfx,
+  type LandscapeType,
+  wallFamilyOf,
+  wallTakesOwnerPalette,
+} from '@open-northland/data';
 import { packIndexedBobAtlas } from '@open-northland/formats/atlas/index';
 import { type Bmd, decodeBmd } from '@open-northland/formats/bmd/index';
 import { type BmdPaletteBinding, normalizeAssetPath } from '@open-northland/formats/ini';
@@ -35,13 +41,21 @@ const GUIDEPOST_BMD = 'data/engine2d/bin/bobs/ls_guidepost.bmd';
  * The bobs the original draws through their owner's full `playerNN.pcx` palette: the guidepost, and every
  * landscape record whose logic row is `playeridallowed` (the walls and gates). Original behavior: an owned
  * landscape object takes its owner's palette in place of its own `GfxPalette`, so a wall's lashings
- * (indices 16-31, the player ramp) show the owner's colour.
+ * (indices 16-31, the player ramp) show the owner's colour. A wall family that keeps its own palette
+ * ({@link wallTakesOwnerPalette}) stays out.
  */
 export function ownerPaletteBmds(ir: {
-  readonly landscape: readonly Pick<LandscapeType, 'typeId' | 'playerIdAllowed'>[];
+  readonly landscape: readonly Pick<LandscapeType, 'typeId' | 'playerIdAllowed' | 'id'>[];
   readonly landscapeGfx: readonly Pick<LandscapeGfx, 'logicType' | 'bmd'>[];
 }): string[] {
-  const owned = new Set(ir.landscape.filter((row) => row.playerIdAllowed).map((row) => row.typeId));
+  const owned = new Set(
+    ir.landscape
+      .filter((row) => {
+        const wall = wallFamilyOf(row.id);
+        return row.playerIdAllowed && (wall === undefined || wallTakesOwnerPalette(wall));
+      })
+      .map((row) => row.typeId),
+  );
   const bmds = new Set([GUIDEPOST_BMD]);
   for (const record of ir.landscapeGfx) {
     if (owned.has(record.logicType) && record.bmd !== undefined) bmds.add(normalizeAssetPath(record.bmd));

@@ -661,17 +661,43 @@ export const MILITARY: ArticleGroup = {
           ],
         },
         {
-          h: 'Mauer',
+          h: 'Steinmauer',
         },
         {
-          p: 'Die [[building:defence_wall|Mauer]] ist ein normales Gebäude und bekommt Schaden aus der Spalte Gebäude. Ein Soldat behandelt sie wie eine Palisade.',
+          table: {
+            head: ['Element', 'Gesundheit', 'Reparatur je Arbeitsschlag', 'Kosten'],
+            rows: [
+              [
+                'Mauerstück oder Ecke',
+                '{{stoneWall.wallHp}}',
+                '{{stoneWall.wallRepair}}',
+                '[[good:stone|Bruchstein]] ×{{stoneWall.wallStone}}',
+              ],
+              [
+                'Tor',
+                '{{stoneWall.gateHp}}',
+                '{{stoneWall.gateRepair}}',
+                '[[good:stone|Bruchstein]] ×{{stoneWall.gateStone}}, [[good:iron|Eisen]] ×{{stoneWall.gateIron}}',
+              ],
+            ],
+            num: [1, 2],
+          },
+        },
+        {
+          list: [
+            'Eine Steinmauer setzt du Stück für Stück: ein gerades Stück in zwei Richtungen, vier Ecken und ein Tor. Das nächste Stück schließt von selbst am offenen Ende der Mauer an.',
+            'Das Tor ist ein eigenes Stück. Es öffnet und schließt wie ein Palisadentor.',
+            'Eine Steinmauer bekommt Schaden wie eine Palisade, aus der Spalte Gebäude, und ein Soldat behandelt sie genauso.',
+            'Eine Mauer, die eine Karte als Gebäude hinstellt, bleibt ein Gebäude. Die Kerkermauern auf Karten sind Kulisse und lassen sich nicht einreißen.',
+          ],
         },
       ],
       see: [
         'article:damage',
         'article:catapult',
         'article:construction',
-        'building:defence_wall',
+        'good:stone',
+        'good:iron',
         'good:wood',
       ],
     },

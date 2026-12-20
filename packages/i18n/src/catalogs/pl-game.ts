@@ -169,8 +169,12 @@ export const plGame = {
     demolishSignpost: 'Wyburz ten drogowskaz',
     palisade: 'Palisada',
     gate: 'Brama palisady',
+    stoneWall: 'Mur kamienny',
+    stoneGate: 'Brama muru',
+    stoneGateOpen: 'Brama muru, otwarta',
     palisadePanel: {
       finished: 'Ukończona',
+      stoneFinished: 'Ukończony',
       mode: 'Tryb bramy',
       open: 'Otwórz',
       close: 'Zamknij',
@@ -182,6 +186,7 @@ export const plGame = {
       waiting: 'Czeka, aż przejście będzie wolne.',
     },
     demolishPalisade: 'Wyburz palisadę',
+    demolishStoneWall: 'Wyburz mur',
     roadSite: 'Plac pod drogę',
     cancelRoadSite: 'Anuluj drogę',
     roadSiteNeeds: 'Potrzeba: {good} {have}/{need}',
@@ -540,6 +545,7 @@ export const plGame = {
       road: 'Droga',
       palisade: 'Palisada',
       gate: 'Brama',
+      stoneWall: 'Mur kamienny',
       wallDemolish: 'Burzenie palisad',
       wallDemolishTip: 'Burz palisady i bramy: przytrzymaj lewy przycisk i przeciągnij. Drogi zostają.',
       notInThisVersion: 'Niedostępne w tej wersji gry',
@@ -577,6 +583,12 @@ export const plGame = {
       placeWallLineHint:
         'lewy przycisk stawia palisadę, z Ctrl/Cmd ciągnie dalej, Shift trzyma prostą, prawy anuluje linię',
       placeGateHint: 'wskaż prosty odcinek pięciu gotowych segmentów palisady',
+      stoneWallHint:
+        'mur z kamienia stawiany kawałek po kawałku: odcinki proste, narożniki i bramy. Twardszy od palisady.',
+      placeWallPieceHint:
+        'kliknięcie stawia kawałek, przy murze sam przykleja się do wolnego końca, Shift stawia osobno',
+      turnWallPieceHint: '{key} zmienia kawałek na następny',
+      wallPiece: { straight: 'odcinek', corner: 'narożnik', gate: 'brama' },
       wallDemolishHint:
         'przytrzymaj lewy przycisk i przeciągnij po swoich palisadach i bramach, drogi zostają',
       roadHint:

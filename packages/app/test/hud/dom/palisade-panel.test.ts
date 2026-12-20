@@ -101,6 +101,7 @@ it('withdraws a road site instead of demolishing it, and hides for any other sel
     builtPct: 0,
     gateOpen: null,
     gateMode: null,
+    stone: false,
     foreign: false,
     underConstruction: true,
     roadSite: true,

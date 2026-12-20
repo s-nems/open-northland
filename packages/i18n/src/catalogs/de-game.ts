@@ -192,8 +192,12 @@ export const deGame = {
     demolishSignpost: 'Diesen Wegweiser abreißen',
     palisade: 'Palisade',
     gate: 'Tor',
+    stoneWall: 'Steinmauer',
+    stoneGate: 'Mauertor',
+    stoneGateOpen: 'Mauertor, offen',
     palisadePanel: {
       finished: 'Fertig',
+      stoneFinished: 'Fertig',
       mode: 'Tormodus',
       open: 'Öffnen',
       close: 'Schließen',
@@ -205,6 +209,7 @@ export const deGame = {
       waiting: 'Warten, bis der Durchgang frei ist.',
     },
     demolishPalisade: 'Palisade abreißen',
+    demolishStoneWall: 'Mauer abreißen',
     roadSite: 'Straßenbaustelle',
     cancelRoadSite: 'Straßenbau abbrechen',
     roadSiteNeeds: 'Benötigt: {good} · {have}/{need}',
@@ -588,6 +593,7 @@ export const deGame = {
       road: 'Straße',
       palisade: 'Palisade',
       gate: 'Tor',
+      stoneWall: 'Steinmauer',
       wallDemolish: 'Palisaden abreißen',
       wallDemolishTip: 'Palisaden und Tore abreißen: linke Maustaste halten und ziehen. Straßen bleiben.',
       notInThisVersion: 'In dieser Spielversion nicht verfügbar',
@@ -626,6 +632,12 @@ export const deGame = {
       placeWallLineHint:
         'Linksklick legt die Palisade fest, mit Ctrl/Cmd ziehst du sie weiter, Shift hält sie gerade, Rechtsklick verwirft die Linie',
       placeGateHint: 'Zeige auf einen geraden Abschnitt aus fünf fertigen Palisadenteilen',
+      stoneWallHint:
+        'eine Mauer aus Stein, Stück für Stück gesetzt: gerade Stücke, Ecken und Tore. Härter als eine Palisade.',
+      placeWallPieceHint:
+        'Klick setzt das Stück, an einer Mauer schließt es am offenen Ende an, mit Umschalt steht es frei',
+      turnWallPieceHint: '{key} wechselt zum nächsten Stück',
+      wallPiece: { straight: 'Mauerstück', corner: 'Ecke', gate: 'Tor' },
       wallDemolishHint: 'halte die linke Maustaste und ziehe über deine Palisaden und Tore, Straßen bleiben',
       roadHint:
         'Siedler gehen auf Straßen schneller. Ein Bruchstein pflastert ein Feld und die angrenzenden geplanten Straßenfelder.',

@@ -129,6 +129,7 @@ import { minimapFeatureOfGoodTypes } from '@open-northland/world-view/minimap/li
 import { minimapPlayerColour } from '@open-northland/world-view/minimap/palette';
 import { nodeBounds } from '@open-northland/world-view/picking';
 import { makeGhostPlotAt } from '@open-northland/world-view/placement/ghost-plot';
+import type { LaidPiece } from '@open-northland/world-view/placement/wall-pieces';
 import { mountScriptTints } from '@open-northland/world-view/script/tints';
 import { createWeatherFeed } from '@open-northland/world-view/weather-feed';
 import { type Application, Container } from 'pixi.js';
@@ -186,6 +187,7 @@ import {
   menuEntriesFromContent,
   mountGameToolPanel,
   palisadeToolsOf,
+  wallJointsOf,
 } from '../game-tool-panel.js';
 import { type NetSignalSource, pingColour } from '../map-ping/pings.js';
 import { createMapPingSession } from '../map-ping/session.js';
@@ -233,6 +235,7 @@ import { createKnowledgeSource } from './knowledge-source.js';
 import { createMissionTexts } from './mission-texts.js';
 import { orderAnswerOf } from './order-answer.js';
 import { ownRoadSiteAt } from './own-road-sites.js';
+import { ownWallPieces } from './own-wall-pieces.js';
 import { createPauseHolds } from './pause-holds.js';
 import { mountPerfReadout } from './perf-readout.js';
 import { createPlaytest } from './playtest.js';
@@ -674,6 +677,15 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
 
     const placementGates = createPlacementGates(host, fogGates, localPlayer);
     cleanup.push(() => placementGates.dispose());
+    const wallJoints = wallJointsOf(host);
+    // Read once per snapshot and seat: the stone wall tool asks on every frame it is held.
+    let wallPieces: { snapshot: WorldSnapshot; owner: number; pieces: readonly LaidPiece[] } | null = null;
+    const wallPiecesFor = (snapshot: WorldSnapshot, owner: number): readonly LaidPiece[] => {
+      if (wallPieces?.snapshot !== snapshot || wallPieces.owner !== owner) {
+        wallPieces = { snapshot, owner, pieces: ownWallPieces(snapshot, owner, wallJoints) };
+      }
+      return wallPieces.pieces;
+    };
     const {
       canPlaceAt,
       canPlaceSignpostAt,
@@ -1066,6 +1078,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       ownWallsAt: (points) => unitSelection?.ownWallsAt(points) ?? [],
       placementClickAsks: placementGates,
       palisadeTools: palisadeToolsOf(host),
+      wallPiecesOf: (owner) => wallPiecesFor(host.snapshot(), owner),
       mapSize: deps.mapSize,
       ...(deps.elevation !== undefined ? { elevation: deps.elevation } : {}),
       buildings: menuEntriesFromContent(

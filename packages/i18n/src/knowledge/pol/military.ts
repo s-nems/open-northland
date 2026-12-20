@@ -659,17 +659,43 @@ export const MILITARY: ArticleGroup = {
           ],
         },
         {
-          h: 'Mur obronny',
+          h: 'Mur kamienny',
         },
         {
-          p: '[[building:defence_wall|Mur obronny]] to zwykły budynek i dostaje obrażenia z kolumny Budynek. Żołnierz traktuje go jak palisadę.',
+          table: {
+            head: ['Element', 'Zdrowie', 'Naprawa za uderzenie', 'Koszt'],
+            rows: [
+              [
+                'Odcinek lub narożnik',
+                '{{stoneWall.wallHp}}',
+                '{{stoneWall.wallRepair}}',
+                '[[good:stone|Kamień]] ×{{stoneWall.wallStone}}',
+              ],
+              [
+                'Brama',
+                '{{stoneWall.gateHp}}',
+                '{{stoneWall.gateRepair}}',
+                '[[good:stone|Kamień]] ×{{stoneWall.gateStone}}, [[good:iron|Żelazo]] ×{{stoneWall.gateIron}}',
+              ],
+            ],
+            num: [1, 2],
+          },
+        },
+        {
+          list: [
+            'Mur kamienny stawiasz kawałek po kawałku: odcinek prosty w dwóch kierunkach, cztery narożniki i bramę. Następny kawałek sam przykleja się do wolnego końca muru.',
+            'Brama muru to osobny kawałek. Otwierasz i zamykasz ją tak samo jak bramę palisady.',
+            'Mur kamienny dostaje obrażenia jak palisada, z kolumny Budynek, i żołnierz traktuje go tak samo.',
+            'Mur obronny postawiony na mapie jako budynek zostaje budynkiem. Ściany lochów na mapach są dekoracją i nie da się ich zburzyć.',
+          ],
         },
       ],
       see: [
         'article:damage',
         'article:catapult',
         'article:construction',
-        'building:defence_wall',
+        'good:stone',
+        'good:iron',
         'good:wood',
       ],
     },

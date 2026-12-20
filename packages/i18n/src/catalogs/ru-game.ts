@@ -192,8 +192,12 @@ export const ruGame = {
     demolishSignpost: 'Снести этот знак',
     palisade: 'Частокол',
     gate: 'Ворота частокола',
+    stoneWall: 'Каменная стена',
+    stoneGate: 'Ворота стены',
+    stoneGateOpen: 'Ворота стены, открытые',
     palisadePanel: {
       finished: 'Готов',
+      stoneFinished: 'Готова',
       mode: 'Режим ворот',
       open: 'Открыть',
       close: 'Закрыть',
@@ -205,6 +209,7 @@ export const ruGame = {
       waiting: 'Ожидание освобождения прохода.',
     },
     demolishPalisade: 'Снести частокол',
+    demolishStoneWall: 'Снести стену',
     roadSite: 'Строящаяся дорога',
     cancelRoadSite: 'Отменить строительство дороги',
     roadSiteNeeds: 'Требуется: {good} · {have}/{need}',
@@ -586,6 +591,7 @@ export const ruGame = {
       road: 'Дорога',
       palisade: 'Частокол',
       gate: 'Ворота',
+      stoneWall: 'Каменная стена',
       wallDemolish: 'Снос стен',
       wallDemolishTip: 'Снос стен и ворот: зажмите левую кнопку и проведите. Дороги останутся.',
       notInThisVersion: 'Недоступно в этой версии игры',
@@ -623,6 +629,12 @@ export const ruGame = {
       placeWallLineHint:
         'Левый щелчок размещает стену, Ctrl/Cmd позволяет продолжить её, Shift делает линию прямой, правый щелчок отменяет линию',
       placeGateHint: 'Укажите прямой участок из пяти готовых секций стены',
+      stoneWallHint:
+        'стена из камня, которую ставят по частям: прямые участки, углы и ворота. Прочнее частокола.',
+      placeWallPieceHint:
+        'щелчок ставит часть, рядом со стеной она примыкает к свободному концу, с Shift ставится отдельно',
+      turnWallPieceHint: '{key} меняет часть на следующую',
+      wallPiece: { straight: 'участок', corner: 'угол', gate: 'ворота' },
       wallDemolishHint: 'зажмите левую кнопку и проведите по своим стенам и воротам, дороги останутся',
       roadHint:
         'По дорогам поселенцы ходят быстрее. Одна единица булыжника расходуется на мощение участка и соседних запланированных участков.',

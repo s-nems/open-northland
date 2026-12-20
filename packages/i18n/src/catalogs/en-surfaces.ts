@@ -618,6 +618,8 @@ export const enSurfaces = {
         assignWorkplace: 'Assign work place',
         assignHome: 'Assign home',
         gateTool: 'Gate tool',
+        stoneWallTool: 'Stone wall tool',
+        turnWallPiece: 'Stone wall: next piece',
         upgradeBuilding: 'Upgrade the selected building',
         prioritizeSite: 'Give or take away priority on the selected building site',
         defenceOn: 'Defence mode on in every building',

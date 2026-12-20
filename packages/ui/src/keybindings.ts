@@ -98,6 +98,8 @@ export const KEYBINDING_ACTIONS = [
   'palisadeTool',
   'upgradeGround',
   'gateTool',
+  'stoneWallTool',
+  'turnWallPiece',
   'upgradeBuilding',
   'prioritizeSite',
   'defenceOn',
@@ -209,6 +211,9 @@ export const DEFAULT_KEY_BINDINGS: KeyBindings = {
   // toggles rather than taking a held modifier.
   upgradeGround: 'KeyG',
   gateTool: 'Shift+KeyD',
+  stoneWallTool: 'KeyK',
+  // Answers only while a wall piece is held, where it outranks the shown building's Upgrade on R.
+  turnWallPiece: 'KeyR',
   upgradeBuilding: 'KeyR',
   prioritizeSite: 'KeyU',
   defenceOn: 'KeyV',
@@ -254,13 +259,17 @@ export function isSpectatorAction(action: KeybindingAction): action is Spectator
 
 /**
  * Whether two actions may not hold the same chord. A spectator's keys answer only while it watches,
- * where its control groups give way to them, so the two may share one; every other pair conflicts.
+ * where its control groups give way to them, so the two may share one. The turn key answers only while
+ * a wall piece is held, where no building is shown to upgrade, so those two may share one as well; every
+ * other pair conflicts.
  */
 export function bindingsConflict(a: KeybindingAction, b: KeybindingAction): boolean {
   const spectatorBesideGroup =
     (isSpectatorAction(a) && CONTROL_GROUP_BINDING_SET.has(b)) ||
     (isSpectatorAction(b) && CONTROL_GROUP_BINDING_SET.has(a));
-  return !spectatorBesideGroup;
+  const turnBesideUpgrade =
+    (a === 'turnWallPiece' && b === 'upgradeBuilding') || (b === 'turnWallPiece' && a === 'upgradeBuilding');
+  return !spectatorBesideGroup && !turnBesideUpgrade;
 }
 
 export function controlGroupBinding(action: ControlGroupBindingAction): {

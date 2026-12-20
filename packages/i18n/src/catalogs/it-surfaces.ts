@@ -662,6 +662,8 @@ export const itSurfaces = {
         assignWorkplace: 'Assegna il luogo di lavoro',
         assignHome: 'Assegna la casa',
         gateTool: 'Strumento cancello',
+        stoneWallTool: 'Strumento muro di pietra',
+        turnWallPiece: 'Muro di pietra: pezzo successivo',
         upgradeBuilding: "Migliora l'edificio selezionato",
         prioritizeSite: 'Dai o togli la priorità al cantiere selezionato',
         defenceOn: 'Modalità difensiva attiva in ogni edificio',

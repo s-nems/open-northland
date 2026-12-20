@@ -132,8 +132,8 @@ function seatMayIssue(
     if (command.force !== undefined || command.laid !== undefined) return false;
     if (!playerPlacementTribes(world, seat)?.includes(command.tribe)) return false;
   }
-  // A seat cuts a gate into its own finished run; only a map stands one on open ground, and the map AI
-  // where the seat's gate stood.
+  // A seat cuts a gate into its own finished run of posts; only a map stands one on open ground, and the
+  // map AI where the seat's gate stood. A gate that is a piece of its own is ordered shut like any piece.
   if (
     command.kind === 'placePalisade' &&
     !mapAi &&
@@ -160,7 +160,8 @@ function seatMayIssue(
 }
 
 function isGateRow(terrain: TerrainGraph, gfxIndex: number): boolean {
-  return palisadeType(terrain, gfxIndex)?.wall?.gate !== undefined;
+  const wall = palisadeType(terrain, gfxIndex)?.wall;
+  return wall?.gate !== undefined && (wall.joints === undefined || wall.gate.open);
 }
 
 /** Only trusted origins may place finished buildings or supply authored placement options. The map AI
