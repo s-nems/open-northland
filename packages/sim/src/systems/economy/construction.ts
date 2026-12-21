@@ -423,7 +423,7 @@ interface LaborStep {
 function laborStepOf(world: World, ctx: SystemContext, site: Entity): LaborStep {
   // A wall segment rises in a single strike once its wood is in, and a road site once its stone is. Project
   // rule, approximation: the readable data gives no count, and the build-road clip is as long as the
-  // build-wall one.
+  // build-wall one. A stone wall piece is a crew site and takes a building's steps.
   if (isSoloSite(world, site)) return SINGLE_STRIKE;
   const split = buildingCostFactor(world);
   const totalSteps = (constructionTotalUnits(world, ctx, site) / split) * STEPS_PER_UNIT;

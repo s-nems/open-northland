@@ -687,7 +687,9 @@ export const MILITARY: ArticleGroup = {
         },
         {
           list: [
-            'You lay a stone wall piece by piece: a straight piece along either of two lines, four corners and a gate. The next piece joins the open end of the wall by itself.',
+            'You lay a stone wall piece by piece: a straight piece along either of two lines, four corners and a gate. Pick the piece in the row under the tool strip or with the turn key. The next piece joins the open end of the wall by itself.',
+            'Where a piece would end beside another end of the wall without meeting it, the tool shows the few pieces that close the wall and lays them in one click.',
+            'Builders raise a wall like a building: several work on one piece at once, and a piece takes as much work as it costs.',
             'The gate is a piece of its own. It opens and closes like a stockade gate.',
             'A stone wall takes damage like a stockade, from the Building column, and a soldier treats it the same way.',
             'A Defence wall that a map stands as a building stays a building. The dungeon walls on maps are scenery and cannot be torn down.',

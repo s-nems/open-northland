@@ -74,4 +74,20 @@ describe('wall pieces', () => {
     // The straight piece held after the corner gives way to the vertical one at the corner's free end.
     expect(planPiece(KIT, H, open, 48, 20)).toMatchObject({ index: V, col: 49, row: 18 });
   });
+
+  it('close a wall into an end its next piece would miss', () => {
+    // An end two corners shifted off the line the first piece runs on, a straight piece and a little
+    // more ahead of it: no straight piece meets it, a run through two more corners does.
+    const shifted = laid(H, 53, 34);
+    const open = openJoints([FIRST, shifted]);
+    const plan = planPiece(KIT, H, open, 46, 24, false, [FIRST, shifted]);
+    const run = plan?.closing ?? [];
+    expect(run.map((piece) => piece.index)).toEqual([H, CORNER_4, at('stone_wall_corner_02')]);
+    expect(
+      openJoints([FIRST, shifted, ...run.map((piece) => laid(piece.index, piece.col, piece.row))]),
+    ).toEqual([
+      expect.objectContaining({ piece: FIRST, joint: expect.objectContaining({ toward: -1 }) }),
+      expect.objectContaining({ piece: shifted, joint: expect.objectContaining({ toward: 1 }) }),
+    ]);
+  });
 });

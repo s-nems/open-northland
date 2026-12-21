@@ -51,12 +51,14 @@ export type PlacementGhost =
     }
   | { readonly kind: 'signpost'; readonly col: number; readonly row: number; readonly player: number }
   | {
-      /** A gate cut into a wall run, drawn as the gate itself at its centre node; `ok` false tints it red. */
+      /** A gate cut into a wall run, drawn as the gate itself at its centre node; `ok` false tints it red.
+       *  The stone wall tool's held piece draws the same way, with `more` the pieces a click lays after it. */
       readonly kind: 'gate';
       readonly col: number;
       readonly row: number;
       readonly gfxIndex: number;
       readonly ok: boolean;
+      readonly more?: readonly GhostPiece[];
     }
   | {
       /** A planned line of stakes, or a gate span; `anchored` marks the first node as the line's start. */
@@ -73,6 +75,13 @@ export type PlacementGhost =
   /** The berths a dock click would moor its ships at: a mooring post on each shore point, a line to the
    *  ripples where its hull lies. */
   | { readonly kind: 'berths'; readonly berths: readonly BerthMark[] };
+
+/** A wall piece drawn beside a gate ghost, by its anchor node. */
+export interface GhostPiece {
+  readonly col: number;
+  readonly row: number;
+  readonly gfxIndex: number;
+}
 
 /** One ship's berth: the shore point (`col`, `row`) its door opens on and the water node its hull lies
  *  on, both half-cell nodes. */
@@ -109,7 +118,10 @@ function ghostKey(ghost: SpriteGhost): string {
     case 'signpost':
       return `s:${ghost.player}`;
     case 'gate':
-      return `g:${ghost.gfxIndex}:${ghost.ok}`;
+      // The pieces after the held one stand off its node, so they rebuild as it moves.
+      return ghost.more === undefined
+        ? `g:${ghost.gfxIndex}:${ghost.ok}`
+        : `g:${ghost.gfxIndex}:${ghost.ok}@${ghost.col},${ghost.row}${ghost.more.map((piece) => `:${piece.gfxIndex}@${piece.col},${piece.row}`).join('')}`;
     case 'flag':
       return `f:${ghost.player}`;
     default: {
@@ -307,7 +319,7 @@ export class PlacementGhostLayer {
     const key = ghostKey(ghost);
     if (this.builtForKey !== key) {
       this.builtForKey = key;
-      this.rebuild(ghost);
+      this.rebuild(ghost, elevation);
     }
     const p = halfCellToScreen(ghost.col, ghost.row);
     const lift = terrainLiftAtNode(elevation, ghost.col, ghost.row);
@@ -460,13 +472,34 @@ export class PlacementGhostLayer {
     }
   }
 
-  private rebuild(ghost: SpriteGhost): void {
+  private rebuild(ghost: SpriteGhost, elevation: ElevationField): void {
     for (const child of this.container.removeChildren()) child.destroy();
-    const item = ghostItem(ghost);
+    this.addSprites(ghost, ghostItem(ghost), 0, 0);
+    if (ghost.kind !== 'gate' || ghost.more === undefined) return;
+    // The pieces after the held one sit where they will stand, off the container's anchor.
+    const at = (col: number, row: number) => {
+      const p = halfCellToScreen(col, row);
+      return { x: p.x, y: p.y - terrainLiftAtNode(elevation, col, row) };
+    };
+    const anchor = at(ghost.col, ghost.row);
+    for (const piece of ghost.more) {
+      const p = at(piece.col, piece.row);
+      this.addSprites(
+        ghost,
+        ghostItem({ ...ghost, gfxIndex: piece.gfxIndex }),
+        p.x - anchor.x,
+        p.y - anchor.y,
+      );
+    }
+  }
+
+  /** Add `item`'s ghost sprites to the container, moved by `(dx, dy)` screen px. */
+  private addSprites(ghost: SpriteGhost, item: DrawItem, dx: number, dy: number): void {
     const layers = resolveLayers(this.sheet, item, 0);
     if (layers === null) {
       const g = new Graphics();
       g.poly([0, -TILE_HALF_H, TILE_HALF_W, 0, 0, TILE_HALF_H, -TILE_HALF_W, 0]).fill(PLACEHOLDER_COLOR);
+      g.position.set(dx, dy);
       this.container.addChild(g);
       return;
     }
@@ -479,6 +512,8 @@ export class PlacementGhostLayer {
       if (ghost.kind === 'building' && ghost.warn === true) sprite.tint = BUILDING_WARN_TINT;
       if (ghost.kind === 'building' && ghost.refused === true) sprite.tint = BUILDING_REFUSED_TINT;
       if (ghost.kind === 'gate' && !ghost.ok) sprite.tint = STRING_BLOCKED;
+      sprite.x += dx;
+      sprite.y += dy;
       this.container.addChild(sprite);
     }
   }

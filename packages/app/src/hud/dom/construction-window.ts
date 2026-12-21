@@ -234,10 +234,12 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
   // The quick row: search, the available line and gate tools, nations and papers.
   const quick = document.createElement('div');
   quick.className = 'on-toolrow';
+  // The tools show their glyphs alone and tell their names in the tooltip; Papers keeps its label, so
+  // it is found at a glance.
   for (const tool of CONSTRUCTION_TOOLS) {
-    const control = button('on-button', `${TOOL_GLYPH[tool]}<span></span>`);
-    const text = control.querySelector('span');
-    if (text !== null) text.textContent = copy[tool];
+    const control = button('on-button on-button--glyph', TOOL_GLYPH[tool]);
+    control.setAttribute('aria-label', copy[tool]);
+    control.title = copy[tool];
     if (deps.tools.includes(tool)) {
       const hint = deps.toolHints?.[tool];
       if (hint !== undefined) control.title = hint;
@@ -248,7 +250,7 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
       });
     } else {
       control.disabled = true;
-      control.title = copy.notInThisVersion;
+      control.title = `${copy[tool]}: ${copy.notInThisVersion}`;
     }
     const name = TOOL_CONTROLS[tool];
     if (name !== undefined) unmarks.push(deps.highlights.mark({ kind: 'control', control: name }, control));

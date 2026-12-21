@@ -224,6 +224,16 @@ describe('PlacementGhostLayer', () => {
     const refused = layer.container.children[0];
     if (!(refused instanceof Sprite)) throw new Error('expected a sprite');
     expect(refused.tint).not.toBe(0xffffff);
+
+    // A run that closes a wall draws each piece after the held one where it will stand.
+    layer.set(
+      { kind: 'gate', col: 4, row: 6, gfxIndex: GATE, ok: true, more: [{ col: 8, row: 6, gfxIndex: GATE }] },
+      FLAT,
+    );
+    const [held, next] = layer.container.children;
+    if (!(held instanceof Sprite) || !(next instanceof Sprite)) throw new Error('expected two sprites');
+    expect(next.x - held.x).toBe((8 - 4) * 34);
+    expect(next.y).toBe(held.y);
   });
 
   it("tints a warned building's body and rebuilds the plain one without the warning", () => {

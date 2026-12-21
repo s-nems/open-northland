@@ -55,6 +55,13 @@ export function stockCapacity(world: World, ctx: ContentContext, store: Entity, 
     // A slot holds at least one batch however dear the production cost makes it.
     return slot > 0 ? Math.max(room, batchInputFloor(world, ctx.content, type.typeId, goodType)) : room;
   }
+  if (world.has(store, Palisade) || world.has(store, RoadSite)) {
+    // A wall or road site takes its bill, and a bill may name more than one good.
+    for (const line of constructionBillOf(world, ctx, store)) {
+      if (line.goodType === goodType) return line.amount;
+    }
+    return 0;
+  }
   const stock = world.tryGet(store, Stockpile);
   if (stock !== undefined && world.has(store, Position)) {
     // Deliberately broader than isYardHeap: the ground clamp applies to every building-less pile,
@@ -103,6 +110,11 @@ export function slottedGoods(world: World, ctx: ContentContext, store: Entity): 
     }
     const slots = index.stockSlotCapacityByBuilding.get(type.typeId);
     return slots === undefined ? NO_GOODS : positiveSlotGoods(slots);
+  }
+  if (world.has(store, Palisade) || world.has(store, RoadSite)) {
+    return constructionBillOf(world, ctx, store)
+      .filter((line) => line.amount > 0)
+      .map((line) => line.goodType);
   }
   const stock = world.tryGet(store, Stockpile);
   if (stock !== undefined && world.has(store, Position)) {

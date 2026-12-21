@@ -69,6 +69,7 @@ import type { ClientRect } from '../dom/portrait-hole.js';
 import { createResidentsWindow } from '../dom/residents-window.js';
 import { createHudSystemBar, type SpeedBarLook } from '../dom/system/bar.js';
 import type { CentralWindows } from '../dom/trade-window/window.js';
+import { createWallPiecePalette } from '../dom/wall-piece-palette.js';
 import { FigureFrames } from '../figures/figure-frames.js';
 import { LiveFigures } from '../figures/live-figures.js';
 import type { HudControls } from '../highlights.js';
@@ -545,6 +546,12 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       demolish: (wall) => enqueue({ kind: 'demolishPalisade', palisade: wall as Entity }),
       cue: ctx.cue,
     });
+    const wallKit = opts.palisadeTools?.kit ?? [];
+    const piecePalette = createWallPiecePalette(plane, wallKit, (index) => {
+      ctx.cue('confirm');
+      placement.holdPiece(index);
+    });
+    domParts.push(piecePalette);
     const placement = createPlacementController({
       ctx,
       strip,
@@ -570,7 +577,8 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
         const binding = opts.bindings.upgradeGround;
         return binding === null ? null : keyDisplayLabel(binding);
       },
-      wallKit: opts.palisadeTools?.kit ?? [],
+      wallKit,
+      onPieceHeld: (index) => piecePalette.show(index),
       ...(opts.wallPiecesOf !== undefined ? { wallPiecesOf: opts.wallPiecesOf } : {}),
       rotateKey: () => {
         const binding = opts.bindings.turnWallPiece;

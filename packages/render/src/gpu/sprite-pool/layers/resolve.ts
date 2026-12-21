@@ -1,3 +1,4 @@
+import { clamp01 } from '../../../data/math.js';
 import type { DrawItem, PalisadePostDraw, ShotShape } from '../../../data/scene/index.js';
 import {
   DECOR_BINDING_KEY,
@@ -271,8 +272,17 @@ function pushPalisadeLayers(out: LayerBuffer, sheet: SpriteSheet, item: DrawItem
     PALISADE_POST.reset();
     if (!pushGroundedBody(PALISADE_POST, sheet, 'palisade', resolvePalisadeDraw(binding, item, item.player)))
       return false;
-    // The site casts no shadow: nothing stands there yet.
-    for (const layer of PALISADE_POST.finish()) if (layer.shadow !== true) out.push(sitePieceLayer(layer));
+    // The site casts no shadow, and rises from the bottom with its build progress like a house stage
+    // without a time sheet, the whole piece standing faint behind it so the plan reads from its first tick.
+    // Its ground contact waits for the finished piece too: a grounded body binds its whole frame, which
+    // the bottom-up crop would only shift.
+    const reveal = clamp01((item.builtPct ?? 0) / PERCENT);
+    for (const layer of PALISADE_POST.finish()) {
+      if (layer.shadow === true || layer.groundFoot === 'shade' || layer.groundFoot === 'cover') continue;
+      const site = sitePieceLayers(layer);
+      out.push(site.outline);
+      out.push({ ...site.body, reveal });
+    }
     return true;
   }
   PALISADE_SHADOWS.reset();
@@ -309,16 +319,19 @@ function appendPalisadePost(
   return true;
 }
 
-/** How solid the site of a wall piece draws. Tuned by eye: plain to tell from a standing piece, solid
- *  enough to read against grass. */
-const SITE_PIECE_ALPHA = 0.45;
-const sitePieceLayers = new WeakMap<ResolvedLayer, ResolvedLayer>();
+/** How solid the whole piece stands behind the built part of its site. Tuned by eye: faint enough to
+ *  tell the rising stone from the plan, solid enough to read against grass. */
+const SITE_OUTLINE_ALPHA = 0.4;
+const PERCENT = 100;
+const siteLayers = new WeakMap<ResolvedLayer, { body: ResolvedLayer; outline: ResolvedLayer }>();
 
-function sitePieceLayer(layer: ResolvedLayer): ResolvedLayer {
-  let record = sitePieceLayers.get(layer);
+/** A piece layer as its site draws it: the body without its ground contact, and that body faint. */
+function sitePieceLayers(layer: ResolvedLayer): { body: ResolvedLayer; outline: ResolvedLayer } {
+  let record = siteLayers.get(layer);
   if (record === undefined) {
-    record = { ...layer, alpha: SITE_PIECE_ALPHA };
-    sitePieceLayers.set(layer, record);
+    const { groundFoot: _foot, footStrip: _strip, ...body } = layer;
+    record = { body, outline: { ...body, alpha: SITE_OUTLINE_ALPHA } };
+    siteLayers.set(layer, record);
   }
   return record;
 }

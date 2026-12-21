@@ -3,13 +3,20 @@ import { ONE } from '../../core/fixed.js';
 import type { Entity, World } from '../../ecs/world.js';
 
 // A one-builder site - a wall segment or a road site - carries an exclusive builder claim; an ordinary
-// building keeps its multi-builder crew.
+// building and a stone wall piece keep their multi-builder crew.
 
 type Claim = null | { builder: Entity };
 
 /** Whether `site` takes one builder at a time. */
 export function isSoloSite(world: World, site: Entity): boolean {
-  return world.has(site, Palisade) || world.has(site, RoadSite);
+  const wall = world.tryGet(site, Palisade);
+  return wall !== undefined ? wall.piece !== true : world.has(site, RoadSite);
+}
+
+/** Whether `site` is a stone wall piece, which is raised and mended like a building: a crew hammers it
+ *  through a building's steps with the house clip. Project rule. */
+export function isBuiltLikeHouse(world: World, site: Entity): boolean {
+  return world.tryGet(site, Palisade)?.piece === true;
 }
 
 function rawClaimOf(world: World, site: Entity): Claim | undefined {
