@@ -161,13 +161,12 @@ export function scaledWallRules(
 }
 
 /**
- * Project rule: every stone piece holds this many of its row's pools, whatever its line or shape. Counted
- * by blocked cells, a piece of the steeper line would hold barely half the pool of one on the level line,
- * though both close the same stretch of wall. With the stone wall row's valency of 150 a piece holds
- * 225,000 hitpoints, over twice the six or seven posts a palisade needs along it, and with the gate
- * row's 100 a stone gate holds 150,000, three palisade gates.
+ * Project rule: every stone piece holds this many of its row's pools, whatever its line or shape. A breach
+ * takes one fallen piece as it takes one fallen post, so with the stone wall row's valency of 150 a piece
+ * holds 90,000 hitpoints, six posts, and with the gate row's 100 a stone gate holds 60,000, two palisade
+ * gates. Both stay under a barracks or a headquarters.
  */
-export const STONE_PIECE_STRENGTH = 15;
+export const STONE_PIECE_STRENGTH = 6;
 
 /** The strength scale of every player wall graphic by gfx index: {@link wallStrengthScale} for wood,
  *  where an open gate reads its closed pair, and {@link STONE_PIECE_STRENGTH} for stone. */
