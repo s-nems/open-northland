@@ -39,8 +39,8 @@ const straight = (line: WallLine): WallJoint[] => {
 };
 
 /**
- * The stone wall kit, in the order the build tool steps through it. Each corner's joints are measured on
- * the same maps as the offsets at which a `cross_wall` record meets the straight walls of both lines.
+ * The stone wall kit. Each corner's joints are measured on the same maps as the offsets at which a
+ * `cross_wall` record meets the straight walls of both lines.
  */
 export const STONE_WALL_PIECES: readonly WallPiece[] = [
   { name: 'stone_wall_h', shape: 'straight', joints: straight('h') },

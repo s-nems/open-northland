@@ -524,6 +524,42 @@ describe('placement controller', () => {
     expect(strip.shown?.label).toContain(messages().hud.construction.wallPiece.straight);
   });
 
+  it('closes a wall in one click only while every piece of the run may stand', () => {
+    const kit = STONE_WALL_PIECES.map((piece, index) => ({
+      gfxIndex: STONE_KIT_FIRST_ROW + index,
+      joints: piece.joints,
+      shape: piece.shape,
+    }));
+    const kitIndex = (name: string): number => STONE_WALL_PIECES.findIndex((piece) => piece.name === name);
+    const straight = kitIndex('stone_wall_h');
+    const joints = kit[straight]?.joints ?? [];
+    // An end two corners shifted off the first piece's line, which a run through two more corners closes.
+    const laid = [
+      { col: 40, row: 20, joints },
+      { col: 53, row: 34, joints },
+    ];
+    const closingCorner = STONE_KIT_FIRST_ROW + kitIndex('stone_wall_corner_04');
+    let blocked = false;
+    const tile = { col: 46, row: 24 };
+    const { placement, commands } = mount(
+      () => tile,
+      undefined,
+      (gfxIndex) => !(blocked && gfxIndex === closingCorner),
+      undefined,
+      { wallKit: kit, wallPiecesOf: () => laid, palisadeAnswersKey: () => String(blocked) },
+    );
+    placement.enterWallPieces();
+    expect(placement.gatePreview(tile)?.more).toHaveLength(2);
+
+    // A corner of the run cannot stand: the held piece goes alone.
+    blocked = true;
+    const alone = placement.gatePreview(tile);
+    expect(alone).toMatchObject({ gfxIndex: STONE_KIT_FIRST_ROW + straight, ok: true });
+    expect(alone?.more).toBeUndefined();
+    placement.handleClick(10, 10);
+    expect(commands).toHaveLength(1);
+  });
+
   it('stops joining an ordered stone wall piece the world never showed', () => {
     vi.useFakeTimers({ toFake: ['performance'] });
     try {

@@ -2,10 +2,8 @@ import { messages } from '@open-northland/i18n';
 import { TILE_HALF_H, TILE_HALF_W } from '@open-northland/render';
 import { setTip } from '@open-northland/ui/parts/dom';
 import { attachTipLayer, type TipChip } from '@open-northland/ui/parts/tip-layer';
-import type { KitPiece } from '@open-northland/world-view/placement/wall-pieces';
+import { JOINT_UNITS, type KitPiece } from '@open-northland/world-view/placement/wall-pieces';
 
-/** Joint units per half-cell node along a row and per map row down, as the joints count them. */
-const JOINT_UNITS = 4;
 /** The icon's half extent in its own units, and the world px it spans: a straight piece ends 95 px out. */
 const ICON_HALF = 12;
 const ICON_REACH_PX = 100;

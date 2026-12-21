@@ -39,7 +39,7 @@ describe('wall pieces', () => {
     expect(planPiece(KIT, H, open, 42, 21)).toMatchObject({ index: H, ...EAST });
     // Far from every end the piece lies under the cursor, as it does with snapping off.
     expect(planPiece(KIT, H, open, 80, 60)).toMatchObject({ col: 80, row: 60, joint: null });
-    expect(planPiece(KIT, H, open, 42, 21, true)).toMatchObject({ col: 42, row: 21, joint: null });
+    expect(planPiece(KIT, H, open, 42, 21, { free: true })).toMatchObject({ col: 42, row: 21, joint: null });
   });
 
   it('close an end once a piece continues it', () => {
@@ -80,7 +80,7 @@ describe('wall pieces', () => {
     // more ahead of it: no straight piece meets it, a run through two more corners does.
     const shifted = laid(H, 53, 34);
     const open = openJoints([FIRST, shifted]);
-    const plan = planPiece(KIT, H, open, 46, 24, false, [FIRST, shifted]);
+    const plan = planPiece(KIT, H, open, 46, 24, { laid: [FIRST, shifted] });
     const run = plan?.closing ?? [];
     expect(run.map((piece) => piece.index)).toEqual([H, CORNER_4, at('stone_wall_corner_02')]);
     expect(
@@ -88,6 +88,14 @@ describe('wall pieces', () => {
     ).toEqual([
       expect.objectContaining({ piece: FIRST, joint: expect.objectContaining({ toward: -1 }) }),
       expect.objectContaining({ piece: shifted, joint: expect.objectContaining({ toward: 1 }) }),
+    ]);
+
+    // A held gate leads a run that starts with it.
+    const gated = planPiece(KIT, GATE_H, open, 46, 24, { laid: [FIRST, shifted] });
+    expect(gated?.closing?.map((piece) => piece.index)).toEqual([
+      GATE_H,
+      CORNER_4,
+      at('stone_wall_corner_02'),
     ]);
   });
 });

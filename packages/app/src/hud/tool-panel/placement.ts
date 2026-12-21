@@ -312,6 +312,14 @@ export interface PlacementController {
   dispose(): void;
 }
 
+interface OpenEnds {
+  laid: readonly LaidPiece[];
+  ordered: readonly OrderedPiece[];
+  open: OpenJoint[];
+  /** When the oldest waiting order runs out, on the `performance.now()` clock. */
+  until: number;
+}
+
 export function createPlacementController(deps: PlacementDeps): PlacementController {
   const { ctx, strip } = deps;
 
@@ -335,16 +343,16 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
    *  before the sim shows them. */
   let pieces: { held: number; readonly side: PlacementSide; ordered: OrderedPiece[] } | null = null;
   /** The open ends last derived, and the laid and ordered lists they were derived from. */
-  let ends: {
-    laid: readonly LaidPiece[];
-    ordered: readonly OrderedPiece[];
-    open: OpenJoint[];
-    /** When the oldest waiting order runs out, on the `performance.now()` clock. */
-    until: number;
-  } | null = null;
+  let ends: OpenEnds | null = null;
   const kit = deps.wallKit ?? [];
   /** The node the piece ghost was last asked for, which the rotate key turns the piece on. */
   let pieceTile: LineNode | null = null;
+  /** The plan last made and what it was made from, so a cursor resting on a node plans once. */
+  let planned: {
+    readonly key: string;
+    readonly ends: OpenEnds;
+    readonly plan: PiecePlan | null;
+  } | null = null;
 
   /** The line tool's strip with the upgrade-ground switch's state and key. */
   const withUpgradeGround = (shown: { label: string; hint: string }): { label: string; hint: string } => {
@@ -438,20 +446,30 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
         ),
       };
     }
-    return planPiece(kit, pieces.held, ends.open, tile.col, tile.row, shiftHeld, [
-      ...laid,
-      ...pieces.ordered,
-    ]);
+    const owner = pieces.side.owner;
+    const key = `${tile.col},${tile.row},${pieces.held},${shiftHeld},${deps.palisadeAnswersKey?.() ?? ''}`;
+    if (planned?.key === key && planned.ends === ends) return planned.plan;
+    const plan = { free: shiftHeld, laid: [...laid, ...pieces.ordered] };
+    const closed = planPiece(kit, pieces.held, ends.open, tile.col, tile.row, plan);
+    // A run that cannot stand whole gives way to the held piece alone.
+    const chosen =
+      closed?.closing !== undefined && !planFits(closed, owner)
+        ? planPiece(kit, pieces.held, ends.open, tile.col, tile.row, { ...plan, close: false })
+        : closed;
+    planned = { key, ends, plan: chosen };
+    return chosen;
   };
 
-  const pieceFits = (plan: PiecePlan, owner: number): boolean =>
-    deps.canPlacePalisadeAt?.(plan.piece.gfxIndex, owner, plan.col, plan.row) === true;
+  /** Whether every piece `plan` lays may stand where it goes. */
+  const planFits = (plan: PiecePlan, owner: number): boolean =>
+    (plan.closing ?? [plan]).every(
+      (piece) => deps.canPlacePalisadeAt?.(piece.piece.gfxIndex, owner, piece.col, piece.row) === true,
+    );
 
-  /** Lay `plan`'s piece, or the whole run that closes the wall; each joins the one before, so only the
-   *  first is asked about here and the sim judges the rest as they stand. */
+  /** Lay `plan`'s piece, or the whole run that closes the wall once each piece of it may stand. */
   const layPiece = (plan: PiecePlan | null): void => {
     const held = pieces;
-    if (held === null || plan === null || !pieceFits(plan, held.side.owner)) {
+    if (held === null || plan === null || !planFits(plan, held.side.owner)) {
       ctx.cue('fail');
       return;
     }
@@ -482,6 +500,7 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
     palisade = null;
     pieces = null;
     pieceTile = null;
+    planned = null;
     tellHeld();
     road = null;
     overUpgradeGround = false;
@@ -890,7 +909,7 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
         pieceTile = tile;
         const plan = tile === null ? null : piecePlan(tile);
         if (plan === null) return null;
-        const ok = pieceFits(plan, pieces.side.owner);
+        const ok = planFits(plan, pieces.side.owner);
         const more = plan.closing
           ?.slice(1)
           .map((piece) => ({ col: piece.col, row: piece.row, gfxIndex: piece.piece.gfxIndex }));

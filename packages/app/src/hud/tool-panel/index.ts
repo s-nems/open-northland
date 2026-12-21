@@ -1090,10 +1090,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
         : {}),
       ...(stoneWallOffered
         ? {
-            stoneWallTool: () => {
-              ctx.cue('confirm');
-              placement.enterWallPieces();
-            },
+            stoneWallTool: () => holdTool(() => placement.enterWallPieces()),
           }
         : {}),
       cue: ctx.cue,

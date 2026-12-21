@@ -43,14 +43,14 @@ export interface PiecePlan extends PlannedPiece {
 
 /** Joint units per half-cell node along a row, and per map row down: a joint counts quarter nodes and
  *  half rows of the half-cell lattice, which has two rows to a map row. */
-const JOINT_UNITS = 4;
+export const JOINT_UNITS = 4;
 /** World px of one joint unit along a row and down. */
 const Q_PX = TILE_HALF_W / JOINT_UNITS;
 const R_PX = TILE_HALF_H / JOINT_UNITS;
 
 /**
  * How far from the cursor, in world px (screen px at full zoom), an open end still takes the held piece.
- * A little over the longest piece (187 px), so the cursor may rest anywhere over the place the next piece
+ * A little over the longest piece (about 195 px), so the cursor may rest anywhere over the place the next piece
  * will take, and the piece after a laid one hangs on its far end while the cursor still rests on the click.
  */
 export const JOINT_SNAP_PX = 220;
@@ -118,11 +118,16 @@ interface RunEnd {
   readonly toward: 1 | -1;
 }
 
-/** Each kit piece that meets `end`, at its anchor, with the end it leaves open. */
-function stepsFrom(kit: readonly KitPiece[], end: RunEnd): { placed: PlannedPiece; next: RunEnd }[] {
+/** Each kit piece that meets `end`, at its anchor, with the end it leaves open: gates left out, or only
+ *  the piece `only` when given, a gate included. */
+function stepsFrom(
+  kit: readonly KitPiece[],
+  end: RunEnd,
+  only?: number,
+): { placed: PlannedPiece; next: RunEnd }[] {
   const steps: { placed: PlannedPiece; next: RunEnd }[] = [];
   kit.forEach((piece, index) => {
-    if (piece.shape === 'gate') return;
+    if (only === undefined ? piece.shape === 'gate' : index !== only) return;
     for (const own of piece.joints) {
       if (own.line !== end.line || own.toward === end.toward) continue;
       const node = nodeOfWallJointOrigin(end.q - own.q, end.r - own.r);
@@ -141,16 +146,24 @@ function stepsFrom(kit: readonly KitPiece[], end: RunEnd): { placed: PlannedPiec
 }
 
 /**
- * The shortest run of kit pieces, gates left out, from open end `from` into open end `to`, none crowding a
- * laid piece or another of the run; null when none of {@link MAX_CLOSING_PIECES} or fewer does.
+ * The shortest run of kit pieces, gates left out after its first, from open end `from` into open end `to`,
+ * none crowding a laid piece or another of the run; with `lead`, a run that starts with that piece. Null
+ * when none of {@link MAX_CLOSING_PIECES} or fewer does.
  */
 export function closingRun(
   kit: readonly KitPiece[],
   laid: readonly LaidPiece[],
   from: OpenJoint,
   to: OpenJoint,
+  lead?: number,
 ): PlannedPiece[] | null {
-  const anchors = laid.map((piece) => wallJointOrigin(piece.col, piece.row));
+  // Only a piece within a run's reach of `from` can crowd one of the run.
+  const reachSq = (MAX_CLOSING_PIECES * JOINT_SNAP_PX + CROWDED_PX) ** 2;
+  const anchors: { q: number; r: number }[] = [];
+  for (const piece of laid) {
+    const at = wallJointOrigin(piece.col, piece.row);
+    if (pxSq(at.q - from.q, at.r - from.r) < reachSq) anchors.push(at);
+  }
   const crowds = (placed: PlannedPiece, run: readonly PlannedPiece[]): boolean => {
     const at = wallJointOrigin(placed.col, placed.row);
     const near = (other: { q: number; r: number }) => pxSq(other.q - at.q, other.r - at.r) < CROWDED_PX ** 2;
@@ -165,7 +178,7 @@ export function closingRun(
   for (let length = 1; length <= MAX_CLOSING_PIECES; length++) {
     const longer: typeof runs = [];
     for (const { end, run } of runs) {
-      for (const { placed, next } of stepsFrom(kit, end)) {
+      for (const { placed, next } of stepsFrom(kit, end, length === 1 ? lead : undefined)) {
         if (crowds(placed, run)) continue;
         const extended = [...run, placed];
         if (closes(next)) return extended;
@@ -187,11 +200,20 @@ export function fittingPieces(kit: readonly KitPiece[], joint: WallJoint): numbe
   );
 }
 
+/** How {@link planPiece} places: `free` on the cursor's node whatever the ends; `close` into a near end,
+ *  judged against the pieces `laid`. */
+export interface PlanOptions {
+  readonly free?: boolean;
+  readonly close?: boolean;
+  readonly laid?: readonly LaidPiece[];
+}
+
 /**
  * Where the piece held as `held` goes with the cursor on `(col, row)`. Near an open end it meets that
  * end: the held piece when it fits there, else the first that does, which is the straight piece of the
- * end's line. When that piece would end beside another open end without meeting it, the plan closes the
- * wall into that end ({@link PiecePlan}). Away from every end, or with `free`, it lies on the cursor's node.
+ * end's line. With `close`, when that piece would end beside another open end without meeting it, the plan
+ * closes the wall into that end ({@link PiecePlan}). Away from every end, or `free`, it lies on the
+ * cursor's node.
  */
 export function planPiece(
   kit: readonly KitPiece[],
@@ -199,8 +221,7 @@ export function planPiece(
   open: readonly OpenJoint[],
   col: number,
   row: number,
-  free = false,
-  laid: readonly LaidPiece[] = [],
+  { free = false, close = true, laid = [] }: PlanOptions = {},
 ): PiecePlan | null {
   const own = kit[held];
   if (own === undefined) return null;
@@ -214,7 +235,7 @@ export function planPiece(
       meets === undefined ? undefined : joinedAnchor(joint.piece.col, joint.piece.row, joint.joint, meets);
     if (index !== undefined && piece !== undefined && anchor !== undefined && meets !== undefined) {
       const plan = { index, piece, col: anchor.hx, row: anchor.hy, joint };
-      return closedInto(kit, laid, open, plan, meets) ?? plan;
+      return (close ? closedInto(kit, laid, open, plan, meets) : undefined) ?? plan;
     }
   }
   return { index: held, piece: own, col, row, joint: null };
@@ -251,7 +272,9 @@ function closedInto(
     }
   }
   if (nearest === undefined) return undefined;
-  const run = closingRun(kit, laid, plan.joint, nearest);
+  // The held piece leads the run when one starting with it closes the wall.
+  const run =
+    closingRun(kit, laid, plan.joint, nearest, plan.index) ?? closingRun(kit, laid, plan.joint, nearest);
   const first = run?.[0];
   return run === null || first === undefined ? undefined : { ...first, joint: plan.joint, closing: run };
 }

@@ -678,11 +678,12 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     const placementGates = createPlacementGates(host, fogGates, localPlayer);
     cleanup.push(() => placementGates.dispose());
     const wallJoints = wallJointsOf(host);
-    // Read once per snapshot and seat: the stone wall tool asks on every frame it is held.
-    let wallPieces: { snapshot: WorldSnapshot; owner: number; pieces: readonly LaidPiece[] } | null = null;
+    // Read once per wall layout and seat: the stone wall tool asks on every frame it is held.
+    let wallPieces: { layout: string; owner: number; pieces: readonly LaidPiece[] } | null = null;
     const wallPiecesFor = (snapshot: WorldSnapshot, owner: number): readonly LaidPiece[] => {
-      if (wallPieces?.snapshot !== snapshot || wallPieces.owner !== owner) {
-        wallPieces = { snapshot, owner, pieces: ownWallPieces(snapshot, owner, wallJoints) };
+      const layout = host.palisadeLayoutVersion();
+      if (wallPieces?.layout !== layout || wallPieces.owner !== owner) {
+        wallPieces = { layout, owner, pieces: ownWallPieces(snapshot, owner, wallJoints) };
       }
       return wallPieces.pieces;
     };

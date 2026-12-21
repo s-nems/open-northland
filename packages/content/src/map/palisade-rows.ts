@@ -2,7 +2,6 @@ import {
   fullStateBlockAreaCells,
   type LandscapeBlockArea,
   type WallFamily,
-  type WallMaterial,
   wallFamilyOf,
 } from '@open-northland/data';
 import type { ContentIr, LandscapeTypeRow } from '../ir/rows.js';
@@ -115,11 +114,6 @@ const STONE_WALL_STONE = 4;
 const STONE_GATE_STONE = 2;
 const STONE_GATE_IRON = 2;
 
-/** The materials of the player wall rows the content holds. */
-export function wallMaterials(ir: ContentIr | null): ReadonlySet<WallMaterial> {
-  return new Set([...playerWallRows(ir).values()].map((wall) => wall.material));
-}
-
 /**
  * Project rule: a one-cell post holds one and a half of its row's pools. Measured in this engine: archers
  * all shoot the first wall on their route, so a one-pool post held them well under half as long as a gate.
@@ -164,7 +158,7 @@ export function scaledWallRules(
  * Project rule: every stone piece holds this many of its row's pools, whatever its line or shape. A breach
  * takes one fallen piece as it takes one fallen post, so with the stone wall row's valency of 150 a piece
  * holds 90,000 hitpoints, six posts, and with the gate row's 100 a stone gate holds 60,000, two palisade
- * gates. Both stay under a barracks or a headquarters.
+ * gates. Neither holds more than a barracks or a headquarters.
  */
 export const STONE_PIECE_STRENGTH = 6;
 
