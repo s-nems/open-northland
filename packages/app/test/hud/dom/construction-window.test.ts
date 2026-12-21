@@ -39,6 +39,7 @@ afterEach(() => {
 
 function windowDeps(plane: HTMLElement, entries: readonly MenuBuildingEntry[]): ConstructionWindowDeps {
   return {
+    tooltip: { show: () => undefined, hide: () => undefined },
     plane,
     highlights: { mark: () => () => undefined },
     entries,

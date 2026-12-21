@@ -1,5 +1,7 @@
 import { messages } from '@open-northland/i18n';
 import { TILE_HALF_H, TILE_HALF_W } from '@open-northland/render';
+import { setTip } from '@open-northland/ui/parts/dom';
+import { attachTipLayer, type TipChip } from '@open-northland/ui/parts/tip-layer';
 import type { KitPiece } from '@open-northland/world-view/placement/wall-pieces';
 
 /** Joint units per half-cell node along a row and per map row down, as the joints count them. */
@@ -57,6 +59,7 @@ export interface WallPiecePalette {
 export function createWallPiecePalette(
   mount: (row: HTMLElement) => void,
   kit: readonly KitPiece[],
+  tooltip: TipChip,
   onPick: (index: number) => void,
 ): WallPiecePalette {
   const copy = messages().hud;
@@ -70,8 +73,8 @@ export function createWallPiecePalette(
     button.type = 'button';
     button.className = 'on-piece-palette__piece';
     const name = copy.construction.wallPiece[piece.shape];
-    button.title = name;
     button.setAttribute('aria-label', name);
+    setTip(button, name);
     button.setAttribute('aria-pressed', 'false');
     button.innerHTML = wallPieceIcon(piece);
     // A press on the palette must not reach the map under it as a placement click.
@@ -83,10 +86,12 @@ export function createWallPiecePalette(
     element.append(button);
     return button;
   });
+  const tips = attachTipLayer(element, tooltip);
   mount(element);
   return {
     show: (held) => {
       if (held === null) {
+        tips.hide();
         element.hidden = true;
         return;
       }
@@ -95,6 +100,9 @@ export function createWallPiecePalette(
       });
       element.hidden = false;
     },
-    dispose: () => element.remove(),
+    dispose: () => {
+      tips.dispose();
+      element.remove();
+    },
   };
 }

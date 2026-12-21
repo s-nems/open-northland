@@ -5,11 +5,12 @@ import { formatMessage, messages, tribeName } from '@open-northland/i18n';
 import type { HudModel } from '@open-northland/render';
 import type { Paper } from '@open-northland/sim';
 import { GLYPH, paintedIcon } from '@open-northland/ui/icons';
-import { escapeHtml } from '@open-northland/ui/parts/dom';
+import { escapeHtml, setTip } from '@open-northland/ui/parts/dom';
 import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';
 import { hasWords, searchWords } from '@open-northland/ui/parts/name-search';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { selectTextTab, type TextTab, textTab, textTabStrip } from '@open-northland/ui/parts/text-tabs';
+import { attachTipLayer, type TipChip } from '@open-northland/ui/parts/tip-layer';
 import { PICTURE_SLOT } from '@open-northland/ui/static-picture';
 import { centralWindowPlacer, createHudWindow } from '@open-northland/ui/window';
 import type { BuildingThumbs } from '@open-northland/world-view/art/building-thumb';
@@ -97,6 +98,8 @@ export interface ConstructionWindowDeps {
   readonly onPick: (house: HouseLook) => void;
   /** The quick-row tools this game offers; the others show disabled. */
   readonly tools: readonly ConstructionTool[];
+  /** The chip the window's tooltips show in. */
+  readonly tooltip: TipChip;
   /** A quick-row tool's tooltip, where it has one. */
   readonly toolHints?: Partial<Readonly<Record<ConstructionTool, string>>>;
   /** A quick-row tool was pressed; the window has already hidden for its placement. */
@@ -223,6 +226,7 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
   });
   window.element.classList.add('on-window--construction');
   window.body.classList.add('on-window__body--column');
+  const tips = attachTipLayer(window.element, deps.tooltip);
   let disposed = false;
   let state: ConstructionWindowState = {
     ...INITIAL_CONSTRUCTION_STATE,
@@ -239,10 +243,8 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
   for (const tool of CONSTRUCTION_TOOLS) {
     const control = button('on-button on-button--glyph', TOOL_GLYPH[tool]);
     control.setAttribute('aria-label', copy[tool]);
-    control.title = copy[tool];
     if (deps.tools.includes(tool)) {
-      const hint = deps.toolHints?.[tool];
-      if (hint !== undefined) control.title = hint;
+      setTip(control, deps.toolHints?.[tool] ?? copy[tool]);
       control.addEventListener('click', () => {
         deps.cue('confirm');
         suspend();
@@ -250,7 +252,7 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
       });
     } else {
       control.disabled = true;
-      control.title = `${copy[tool]}: ${copy.notInThisVersion}`;
+      setTip(control, `${copy[tool]}: ${copy.notInThisVersion}`);
     }
     const name = TOOL_CONTROLS[tool];
     if (name !== undefined) unmarks.push(deps.highlights.mark({ kind: 'control', control: name }, control));
@@ -260,7 +262,7 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
     'on-button on-button--accent',
     `${GLYPH.papers}<span></span><span class="on-count"></span>`,
   );
-  papers.title = copy.papersHint;
+  setTip(papers, copy.papersHint);
   const papersLabel = papers.querySelector('span');
   const papersCount = papers.querySelector('.on-count');
   if (papersLabel === null || !(papersCount instanceof HTMLElement))
@@ -301,7 +303,7 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
     const name = tribeName(tribe);
     const control = button('on-view__button on-nation', PICTURE_SLOT);
     control.setAttribute('aria-label', name);
-    control.title = formatMessage(copy.nationHint, { tribe: name });
+    setTip(control, formatMessage(copy.nationHint, { tribe: name }));
     const emblem = control.querySelector('img');
     if (emblem !== null && !paintType(emblem, deps.emblemType, NATION_ART_PX, tribe)) {
       emblem.outerHTML = `<span class="on-nation__initial" aria-hidden="true"></span>`;
@@ -397,7 +399,7 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
   for (const view of CATALOGUE_VIEWS) {
     const control = button('on-view__button', VIEW_GLYPH[view]);
     control.setAttribute('aria-pressed', 'false');
-    control.title = view === 'grid' ? copy.gridView : copy.listView;
+    setTip(control, view === 'grid' ? copy.gridView : copy.listView);
     control.addEventListener('click', () => {
       deps.cue('confirm');
       showView(view);
@@ -485,7 +487,7 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
       throw new Error('construction: card markup');
     }
     if (!paintType(thumb, entry.typeId, THUMB_BOX_PX, tribe)) thumb.outerHTML = GLYPH.house;
-    help.title = copy.helpHint;
+    setTip(help, copy.helpHint);
     const slots = [...element.querySelectorAll('.on-cost__slot')].flatMap((slot, index) => {
       const line = entry.cost[index];
       if (!(slot instanceof HTMLElement) || line === undefined) return [];
@@ -558,7 +560,7 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
     });
     const help = element.querySelector('.on-bcard__help');
     if (help instanceof HTMLButtonElement && house !== null) {
-      help.title = copy.helpHint;
+      setTip(help, copy.helpHint);
       help.addEventListener('click', () => {
         deps.cue('confirm');
         deps.onHelp(house);
@@ -775,9 +777,12 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
         slot.short = line.short;
         slot.have = line.have;
         const name = deps.goodLabel(line.goodType);
-        slot.element.title = line.short
-          ? formatMessage(copy.costShort, { name, have: line.have, amount: line.amount })
-          : formatMessage(copy.costLine, { name, amount: line.amount });
+        setTip(
+          slot.element,
+          line.short
+            ? formatMessage(copy.costShort, { name, have: line.have, amount: line.amount })
+            : formatMessage(copy.costLine, { name, amount: line.amount }),
+        );
         slot.element.classList.toggle('on-cost__slot--short', line.short);
       }
     }
@@ -847,11 +852,13 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
   // takes the window's place, and the placement's cancel then leaves it away (one window at a time).
   const close = (): void => {
     state = { ...state, suspended: false };
+    tips.hide();
     window.close();
   };
   const suspend = (): void => {
     if (!window.isOpen()) return;
     state = { ...state, suspended: true };
+    tips.hide();
     window.close();
   };
   const resume = (): void => {
@@ -876,7 +883,10 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
     isOpen: window.isOpen,
     toggle: () => (window.isOpen() ? close() : open()),
     close,
-    place: placeWindow,
+    place: () => {
+      placeWindow();
+      tips.refresh();
+    },
     update: (next) => {
       model = next;
       if (window.isOpen()) present();
@@ -888,6 +898,7 @@ export function createConstructionWindow(deps: ConstructionWindowDeps): Construc
       disposed = true;
       for (const unmark of unmarks) unmark();
       for (const card of cards.values()) card.unmark();
+      tips.dispose();
       window.dispose();
     },
   };

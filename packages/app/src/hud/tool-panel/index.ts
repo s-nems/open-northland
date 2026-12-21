@@ -547,7 +547,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       cue: ctx.cue,
     });
     const wallKit = opts.palisadeTools?.kit ?? [];
-    const piecePalette = createWallPiecePalette(strip.attach, wallKit, (index) => {
+    const piecePalette = createWallPiecePalette(strip.attach, wallKit, opts.assistant.tooltip, (index) => {
       ctx.cue('confirm');
       placement.holdPiece(index);
     });
@@ -711,6 +711,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       constructionWindow: (seam) => {
         const window = createConstructionWindow({
           plane,
+          tooltip: opts.assistant.tooltip,
           highlights: opts.highlights,
           entries: seam.entries,
           thumbs,
