@@ -530,7 +530,13 @@ const COMMAND_PAYLOAD: { readonly [K in Command['kind']]: PayloadSpec<Extract<Co
   },
   spawnAnimalHerd: {
     required: { tribe: 'integer', ...NODE },
-    optional: { count: 'integer', missionId: 'integer', owner: 'integer', flags: 'integer' },
+    optional: {
+      count: 'integer',
+      missionId: 'integer',
+      owner: 'integer',
+      flags: 'integer',
+      holdsPlace: 'boolean',
+    },
   },
   spawnSettler: {
     required: { ...NODE, tribe: 'integer' },

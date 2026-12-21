@@ -1626,6 +1626,10 @@ export const objects = {
           label: 'Bleibt in der Nähe',
           tip: 'Es bleibt innerhalb von 5 Kartenpunkten um seinen Ort, egal welcher Tierart.',
         },
+        holdsPlace: {
+          label: 'Hält seine Stellung',
+          tip: 'Es steht genau auf seinem Punkt und verlässt ihn nur zum Kämpfen oder Fliehen, danach kehrt es zurück. Es schließt sich keiner Herde an und bekommt keine Jungen.',
+        },
         neverBreeds: {
           label: 'Herde vermehrt sich nicht',
           tip: 'Die Herde bekommt nie Junge. Das Spiel liest das beim Leittier der Herde: Stelle es für die ganze Herde ein.',

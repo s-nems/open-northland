@@ -186,6 +186,7 @@ export const ACTION_KINDS = {
   ExploreAreaFor: 'revealAreaFor',
   LimitSight: 'limitSight',
   SendAnimals: 'sendAnimals',
+  SetAnimalsHoldPlace: 'setAnimalsHoldPlace',
   SendHumanAlongRoute: 'sendGroup',
   SendVehicleAlongRoute: 'sendGroup',
   SetVertexColor: 'tintArea',

@@ -1,7 +1,12 @@
 import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
-import { commitUnitsEdit, setAnimalTrait, sharedAnimalTrait } from '@open-northland/editor/objects';
-import type { AnimalTrait, ScriptDocument } from '@open-northland/map-format';
+import {
+  type AnimalSwitch,
+  commitUnitsEdit,
+  setAnimalTrait,
+  sharedAnimalTrait,
+} from '@open-northland/editor/objects';
+import type { ScriptDocument } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../i18n/index.js';
 import { behaviourView, type SectionView, switchGroups } from '../inspector/parts.js';
 import { behaviourSwitch } from '../owned/behaviour.js';
@@ -11,13 +16,13 @@ type FlagId = keyof EditorMessages['objects']['select']['animalFlags']['items'];
 
 type GroupId = keyof EditorMessages['objects']['select']['animalFlags']['groups'];
 
-/** The traits of an animal the game honours, in the groups and the order the section lists them, each
+/** The traits and flags of an animal the game honours, in the groups and the order the section lists them, each
  *  under its own words. A trait that is not listed stays as the map wrote it. */
 const ANIMAL_TRAIT_GROUPS: readonly {
   readonly id: GroupId;
-  readonly items: readonly (FlagId & AnimalTrait)[];
+  readonly items: readonly (FlagId & AnimalSwitch)[];
 }[] = [
-  { id: 'place', items: ['fixedPlace', 'staysClose'] },
+  { id: 'place', items: ['fixedPlace', 'staysClose', 'holdsPlace'] },
   { id: 'life', items: ['neverBreeds', 'takesNoDamage'] },
 ];
 /** The key of the switches, which the keyboard finds again once they are drawn anew. */
@@ -43,7 +48,7 @@ export function animalBehaviourSection(
   return (animals) => {
     if (animals.length === 0) return null;
     const ids = new Set(animals.map((animal) => animal.id));
-    const set = (trait: AnimalTrait, on: boolean): void =>
+    const set = (trait: AnimalSwitch, on: boolean): void =>
       commitUnitsEdit(
         deps.model,
         deps.history,
@@ -51,7 +56,11 @@ export function animalBehaviourSection(
         { key: 'objects.steps.animalBehaviour', params: { count: animals.length } },
         setAnimalTrait(scope.script, ids, trait, on),
       );
-    const traits = ANIMAL_TRAIT_GROUPS.flatMap((group) => group.items);
+    // Only a wild animal holds its place, so the switch leaves a selection holding one a seat owns.
+    const offered = (trait: AnimalSwitch): boolean =>
+      trait !== 'holdsPlace' || animals.every((animal) => animal.seat === 'wild');
+    const groups = ANIMAL_TRAIT_GROUPS.map((group) => ({ ...group, items: group.items.filter(offered) }));
+    const traits = groups.flatMap((group) => group.items);
     const on = traits.filter((trait) => {
       const held = sharedAnimalTrait(animals, trait);
       return held.kind === 'mixed' || held.value;
@@ -60,7 +69,7 @@ export function animalBehaviourSection(
       own.title,
       on,
       switchGroups(
-        ANIMAL_TRAIT_GROUPS.map((group) => ({
+        groups.map((group) => ({
           title: own.groups[group.id],
           switches: group.items.map((trait) =>
             behaviourSwitch(

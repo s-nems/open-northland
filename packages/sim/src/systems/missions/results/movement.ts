@@ -17,7 +17,7 @@ import { teleportCrowd } from '../../orders/teleport.js';
 import { dockVehicle } from '../../vehicles/dock.js';
 import { moveVehicle } from '../../vehicles/movement.js';
 import { startVehicleRouteMarch } from '../../vehicles/route-march.js';
-import { leashGroup } from '../../wildlife/scripted-range.js';
+import { holdGroupPlaces, leashGroup } from '../../wildlife/scripted-range.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
 import { missionAnimals, missionHumans, missionVehicles, ownedBy, withinRange } from '../targets.js';
@@ -73,6 +73,11 @@ export function sendScriptedAnimals(
   const terrain = pass.ctx.terrain;
   if (terrain === undefined) return;
   leashGroup(pass.world, pass.ctx, terrain, missionAnimals(pass.world, op.objectId), op.point, op.range);
+}
+
+/** Make every wild animal with the id hold its place, or let it roam again, as {@link holdGroupPlaces} does. */
+export function holdScriptedAnimals(pass: MissionPass, id: number, on: boolean): void {
+  holdGroupPlaces(pass.world, pass.ctx, missionAnimals(pass.world, id), on);
 }
 
 /** Original behavior: a blocked script dock point first snaps to an open point on the same

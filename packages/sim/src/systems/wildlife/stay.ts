@@ -1,15 +1,27 @@
-import { Health, MoveGoal, Settler, StayPoint, WildHabitat, YoungAnimal } from '../../components/index.js';
+import {
+  Health,
+  HoldsPlace,
+  MoveGoal,
+  Settler,
+  StayPoint,
+  WildHabitat,
+  YoungAnimal,
+} from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
+import { hexRingHx, hexRingHy, hexRingLength } from '../../nav/halfcell.js';
 import type { NodeId, Traversal } from '../../nav/terrain/index.js';
 import { angryAnimal } from '../conflict/targeting.js';
 import type { SystemContext } from '../context.js';
+import { buildingDoorwayNodes } from '../footprint/index.js';
+import { SIDESTEP_REACH_NODES } from '../movement/animal-wander.js';
 import { herdLeaderOf, leadItself } from '../movement/herd-leader.js';
 import { followSpot } from '../movement/herding.js';
 import { insideLeash, leashOf } from '../movement/leash.js';
 import { isTravelling } from '../movement/nav-state.js';
+import { SPACING_PROBES } from '../movement/spacing.js';
 import { settlerMovementNode, settlerTraversal } from '../movement/traversal.js';
 import { herdParams, settlerIdentity } from '../readviews/index.js';
-import { hexNodeDistance } from '../spatial/metric.js';
+import { hexNodeDistance, manhattan } from '../spatial/metric.js';
 import { animalClipTicks, EAT_ATOMIC, idleClipTicks } from './clips.js';
 import {
   birthRangeOf,
@@ -34,6 +46,9 @@ const GO_AWAY_ODDS = 5;
 /** How near its graze point a leader must end its leg for the leg to count as reached. Approximation:
  *  a walk that ends in a crowd stops beside the point rather than on it. */
 const GRAZE_ARRIVAL_SLACK = 2;
+/** How far a holder standing on ground it may not keep looks for open ground. Approximation: a doorway
+ *  passage is a few map points long. */
+const OPEN_GROUND_REACH = 8;
 
 /** One pass's shared walk state: the ground every target is tested against and the spots followers took. */
 export interface StayPass extends WalkGround {
@@ -51,6 +66,8 @@ export interface StayPass extends WalkGround {
  * otherwise idles. Under a script's leash the leash takes the place of both ranges, an animal outside it
  * walks back before it eats, a follower outside it rejoins its leader too, and no walk the decision starts
  * ends outside it.
+ *
+ * An animal that holds its place decides as {@link holdStay} says.
  */
 export function stayDecision(world: World, pass: StayPass, e: Entity): void {
   const { ctx, terrain } = pass;
@@ -61,6 +78,10 @@ export function stayDecision(world: World, pass: StayPass, e: Entity): void {
   }
   const here = settlerMovementNode(world, terrain, e);
   const traversal = settlerTraversal(world, e);
+  if (world.has(e, HoldsPlace)) {
+    holdStay(world, pass, e, here, traversal);
+    return;
+  }
   const leader = herdLeaderOf(world, e);
   const reached = world.get(e, WildHabitat).nextPoint;
   if (reached !== undefined) {
@@ -113,10 +134,15 @@ function hostileAdult(world: World, ctx: SystemContext, e: Entity): boolean {
  * stands. Original behavior: a leader that dropped its target at the leash walks home at once.
  * Approximation: the original's angry animal also follows its leader and grazes its range; here it stands
  * inside its range until the anger lapses, so the fight search, which skips walkers, keeps running. Answers
- * whether it decided; a provoked young one, or one whose anger lapsed, waits as before.
+ * whether it decided; a provoked young one, or one whose anger lapsed, waits as before. A hostile adult
+ * that holds its place decides as {@link holdStay} says, so it walks back to its point at once.
  */
 export function angryStay(world: World, pass: StayPass, e: Entity): boolean {
   if (!hostileAdult(world, pass.ctx, e)) return false;
+  if (world.has(e, HoldsPlace)) {
+    holdStay(world, pass, e, settlerMovementNode(world, pass.terrain, e), settlerTraversal(world, e));
+    return true;
+  }
   world.mut(e, WildHabitat).food -= HOSTILE_FOOD_COST;
   const herd = herdParams(pass.ctx.content, world.get(e, Settler).tribe);
   const stay = world.tryGet(e, StayPoint)?.cell;
@@ -140,7 +166,7 @@ function eat(
   range: number,
   traversal: Traversal,
 ): void {
-  const { ctx, terrain } = pass;
+  const { terrain } = pass;
   if (!isGrass(terrain, here)) {
     const grass = grassNear(pass, here, range, traversal, leashOf(world, e));
     if (grass !== null) walkTo(world, pass, e, here, grass);
@@ -148,6 +174,12 @@ function eat(
     else idle(world, pass, e);
     return;
   }
+  feed(world, pass, e, leader);
+}
+
+/** `e` eats the grass under it; the meal comes out of its `leader`'s food. */
+function feed(world: World, pass: StayPass, e: Entity, leader: Entity): void {
+  const { ctx } = pass;
   const meal = MEAL_MIN + ctx.rng.int(MEAL_SPREAD);
   const habitat = world.mut(e, WildHabitat);
   habitat.fedUntil += meal;
@@ -159,6 +191,90 @@ function eat(
     healed.hitpoints = Math.min(healed.max, healed.hitpoints + Math.floor(meal / MEAL_HEAL_DIVISOR));
   }
   if (world.has(leader, WildHabitat)) world.mut(leader, WildHabitat).food -= meal;
+}
+
+/**
+ * The stay decision of an animal that holds its place: off its point it walks back, on it a hungry animal
+ * eats the grass under it (a hostile adult eats nothing) and otherwise it idles. It walks nowhere else.
+ * Beside its point, where a sidestep leaves it, it waits while another animal stands there, and takes the
+ * spot it stands on as its point when that animal holds its own place there. Holders waiting off one point
+ * take turns by id, so holders placed together part once and stay apart. A point no animal may stand on
+ * moves to where the animal stands, after it walks off ground it may not keep, such as a doorway.
+ */
+function holdStay(world: World, pass: StayPass, e: Entity, here: NodeId, traversal: Traversal): void {
+  const { ctx, terrain } = pass;
+  const doorways = buildingDoorwayNodes(world, ctx, terrain);
+  const standable = (node: NodeId): boolean =>
+    terrain.traversable(node, traversal) && !pass.blocked.has(node) && !doorways.has(node);
+  let point = world.get(e, HoldsPlace).point;
+  if (here !== point || !standable(here)) {
+    if (!standable(here)) {
+      const ground = openGroundBeside(pass, here, standable);
+      if (ground === null) idle(world, pass, e);
+      else walkTo(world, pass, e, here, ground);
+      return;
+    }
+    const open = standable(point);
+    const neighbour = open ? neighbourAt(world, pass, e, point) : 'none';
+    const beside = manhattan(terrain, here, point) <= SIDESTEP_REACH_NODES;
+    if (open && (neighbour === 'none' || !beside)) {
+      walkTo(world, pass, e, here, point);
+      return;
+    }
+    if (neighbour === 'roaming' || pass.fields.keeperAt(here) !== e) {
+      idle(world, pass, e);
+      return;
+    }
+    world.mut(e, HoldsPlace).point = here;
+    point = here;
+  }
+  if (world.get(e, StayPoint).cell !== point) world.mut(e, StayPoint).cell = point;
+  const hungry = world.get(e, WildHabitat).fedUntil - ctx.tick < 1;
+  if (hungry && traversal === 'land' && isGrass(terrain, here) && !hostileAdult(world, ctx, e)) {
+    feed(world, pass, e, e);
+  } else {
+    idle(world, pass, e);
+  }
+}
+
+/** Who stands within the stander spacing of `point` besides `e`: no one, an animal holding its own place
+ *  there, or one `e` waits for. A holder waiting off its own point is in the way of a holder with a higher
+ *  id only, so of two waiting the lower walks in first. */
+function neighbourAt(world: World, pass: StayPass, e: Entity, point: NodeId): 'none' | 'holding' | 'roaming' {
+  const { terrain, fields } = pass;
+  const x = terrain.xOf(point);
+  const y = terrain.yOf(point);
+  let found: 'none' | 'holding' = 'none';
+  for (const [dx, dy] of SPACING_PROBES) {
+    if (!terrain.inBounds(x + dx, y + dy)) continue;
+    const node = terrain.nodeAt(x + dx, y + dy);
+    const keeper = fields.keeperAt(node);
+    if (keeper === undefined || keeper === e) continue;
+    const held = world.tryGet(keeper, HoldsPlace)?.point;
+    if (held === node) found = 'holding';
+    else if (held === undefined || keeper < e) return 'roaming';
+  }
+  return found;
+}
+
+/** The nearest node to `here`, ring by ring out to {@link OPEN_GROUND_REACH}, on its island that is
+ *  `standable` and clear of every standing animal's field; null when none is. */
+function openGroundBeside(pass: StayPass, here: NodeId, standable: (node: NodeId) => boolean): NodeId | null {
+  const { terrain } = pass;
+  const island = terrain.componentOf(here);
+  const x = terrain.xOf(here);
+  const y = terrain.yOf(here);
+  for (let r = 1; r <= OPEN_GROUND_REACH; r++) {
+    for (let i = 0; i < hexRingLength(r); i++) {
+      const hx = hexRingHx(x, y, r, i);
+      const hy = hexRingHy(y, r, i);
+      if (!terrain.inBounds(hx, hy)) continue;
+      const node = terrain.nodeAt(hx, hy);
+      if (!standable(node) || terrain.componentOf(node) !== island) continue;
+      if (pass.fields.keeperNear(node) === undefined) return node;
+    }
+  }
+  return null;
 }
 
 function followerStays(

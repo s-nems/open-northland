@@ -1603,6 +1603,10 @@ export const objects = {
           label: 'Nie odchodzi daleko',
           tip: 'Zostaje w promieniu 5 pól od swojego miejsca, jakikolwiek jest jego gatunek.',
         },
+        holdsPlace: {
+          label: 'Trzyma pozycję',
+          tip: 'Stoi dokładnie na swoim punkcie i schodzi z niego tylko, by walczyć lub uciec, a potem wraca. Nie dołącza do stada i nie ma młodych.',
+        },
         neverBreeds: {
           label: 'Stado się nie rozmnaża',
           tip: 'Stado nigdy nie ma młodych. Gra czyta to u przywódcy stada: ustaw to całemu stadu.',

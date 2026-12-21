@@ -1073,6 +1073,10 @@ export const rules = {
         on: '让群组 {people}拥有寒霜攻击',
         off: '取消群组 {people}的寒霜攻击',
       },
+      setAnimalsHoldPlace: {
+        on: '让群组 {animals} 的动物坚守原位',
+        off: '让群组 {animals} 的动物重新自由活动',
+      },
       setPeopleFightExperience: '将群组 {people}的战斗经验设为 {fightPoints} 点',
       setCounter: '将计数器 {counter} 设为 {value}',
       movePlace: '将地点 {place} 移到群组 {group} 当前所在之处',
@@ -1538,6 +1542,7 @@ export const rules = {
         setPeopleMaxHitpoints: '生命值 生命 血量 hp',
         setPeopleScale: '大小 身高 体型 缩放 巨人',
         setPeopleFrostBlows: '霜 冰 冻结 寒冷 攻击',
+        setAnimalsHoldPlace: '动物 坚守 原位 站立 守卫 位置',
         setPeopleFightExperience: '经验 战斗 老兵 训练 xp',
         setCounter: '计数器 变量 分数 重置 设置',
         movePlace: '地点 位置 坐标 记住 哪里 移动',

@@ -1629,6 +1629,10 @@ export const objects = {
           label: 'Non si allontana',
           tip: 'Resta entro 5 caselle dal suo luogo, qualunque sia la sua specie.',
         },
+        holdsPlace: {
+          label: 'Mantiene la posizione',
+          tip: 'Sta esattamente sul suo punto e lo lascia solo per combattere o fuggire, poi ci ritorna. Non si unisce a nessun branco e non ha piccoli.',
+        },
         neverBreeds: {
           label: 'Il branco non si riproduce',
           tip: 'Il branco non ha mai piccoli. Il gioco lo legge sul capobranco: impostalo per tutto il branco.',

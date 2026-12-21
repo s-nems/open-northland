@@ -1340,6 +1340,10 @@ export const rules = {
         on: 'дай людям из группы {people} ледяные удары',
         off: 'забери у людей из группы {people} ледяные удары',
       },
+      setAnimalsHoldPlace: {
+        on: 'пусть животные группы {animals} держат свои позиции',
+        off: 'пусть животные группы {animals} снова бродят свободно',
+      },
       setPeopleFightExperience: 'установи людям из группы {people} боевой опыт {fightPoints} очк.',
       setCounter: 'установи счётчик {counter} в {value}',
       movePlace: 'перенеси место {place} туда, где сейчас стоит группа {group}',
@@ -1836,6 +1840,7 @@ export const rules = {
         setPeopleMaxHitpoints: 'здоровье жизнь очки hp живучесть',
         setPeopleScale: 'размер рост масштаб великан карлик',
         setPeopleFrostBlows: 'мороз лёд заморозка холод удары',
+        setAnimalsHoldPlace: 'животное животные держать позиция стоять охранять место',
         setPeopleFightExperience: 'опыт боевой бой ветеран тренировка xp',
         setCounter: 'счётчик переменная очки сбрось установи',
         movePlace: 'место позиция координаты запомни где перенеси',

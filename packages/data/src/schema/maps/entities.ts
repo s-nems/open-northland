@@ -159,6 +159,8 @@ export const TerrainEntities = z.strictObject({
         missionId: MissionObjectId,
         /** The verb's last column, the animal's flags word, verbatim; the sim reads its bits. */
         behaviour: z.number().int().nonnegative().optional(),
+        /** It stands on its own point; only a map made in the editor carries it. */
+        holdsPlace: z.literal(true).optional(),
       }),
     )
     .default([]),

@@ -124,6 +124,7 @@ export type AuthoredPlacement =
       missionId?: number;
       /** The `setanimal` flags word, absent when 0. */
       flags?: number;
+      holdsPlace?: true;
     };
 
 /**
@@ -344,6 +345,7 @@ export function resolveAuthoredPlacements(
       ...(components.isValidPlayer(a.player) ? { owner: a.player } : {}),
       ...(a.missionId !== undefined ? { missionId: a.missionId } : {}),
       ...(a.behaviour !== undefined && a.behaviour !== 0 ? { flags: a.behaviour } : {}),
+      ...(a.holdsPlace === true ? { holdsPlace: true as const } : {}),
     });
   }
   for (const guide of entities.guides ?? []) {

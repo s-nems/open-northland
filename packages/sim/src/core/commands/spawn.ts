@@ -164,6 +164,8 @@ export type SpawnCommand =
       readonly owner?: number;
       /** The `setanimal` flags word stamped on every member as `AnimalFlags`; omit (or 0) for none. */
       readonly flags?: number;
+      /** Every member stands on its own point as {@link HoldsPlace} says. */
+      readonly holdsPlace?: boolean;
     }
   | {
       /** Wed the woman placed on `woman` to the man placed on `man` at once, with no wedding walk (a

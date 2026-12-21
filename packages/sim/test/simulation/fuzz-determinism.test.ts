@@ -722,6 +722,7 @@ function nextCommand(rng: Rng, content: ContentSet): Command {
         x,
         y,
         ...(rng.int(3) === 0 ? { count: pick(rng, [0, 1, 2, -5] as const) } : {}),
+        ...(rng.int(4) === 0 ? { holdsPlace: true } : {}),
       };
     case 3:
       // A cart, a ship or an unknown type: the accept path stands a vehicle whose hold, crew slots and

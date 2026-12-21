@@ -400,6 +400,8 @@ export const Unit = z.discriminatedUnion('kind', [
     species: ContentName,
     group: GroupId.optional(),
     behavior: AnimalBehavior,
+    /** It stands on its own point, alone, and leaves it only to fight or flee. */
+    holdsPlace: flag,
   }),
   z.strictObject({
     id: UnitId,

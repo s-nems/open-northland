@@ -810,6 +810,11 @@ export const RESULT_ROWS = {
     category: 'places',
     aliases: ['send', 'animal', 'herd', 'pasture', 'graze', 'leash', 'roam'],
   },
+  setAnimalsHoldPlace: {
+    category: 'people',
+    readings: byFlag('active'),
+    aliases: ['animal', 'hold', 'stay', 'stand', 'guard', 'place', 'position'],
+  },
 
   spawnVehicle: {
     category: 'vehicles',

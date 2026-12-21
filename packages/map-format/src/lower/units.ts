@@ -208,6 +208,7 @@ export function lowerUnits(
           hy,
           ...missionId(unit, `${where}.group`),
           ...(unit.behavior === undefined ? {} : { behaviour: namesMask(ANIMAL_TRAITS, unit.behavior) }),
+          ...(unit.holdsPlace === true ? { holdsPlace: true as const } : {}),
         });
         break;
       case 'signpost':

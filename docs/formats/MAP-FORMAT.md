@@ -30,8 +30,8 @@ format" apply. Version 2 adds `showPage`'s `seat`, a rule's `objectiveSeat`, `sh
 counter's `values` and `option`, numbers read from the map ("Numbers read from the map"), the casualty
 tallies among them, places that move ("Places that move"), films and subtitles ("Assets") with the page's `film` block, the
 `playVideo`, `removeObjectType`, `runRuleActions`, `revealAreaFor`, `limitSight`, `healPeopleInAreaBy`, `healPeople`,
-`damagePeople`, `killPeople`, `dressPeople`, `setPeopleBehaviorInArea`, `fixCamera`, `unfixCamera`
-and `sendAnimals` lines, the `peopleCarryEquipment`, `seatDefenceless`, `seatBuildingRevealed` and `seatNearBuildings` conditions, the plan conditions `randomTimeSinceStart`, `seatDefenceless` and `enemyNearBuildings`, `setAreaMarkers`' `fireCircle` style, rules for each seat with what each seat has one of ("Rules for each seat"), the
+`damagePeople`, `killPeople`, `dressPeople`, `setPeopleBehaviorInArea`, `fixCamera`, `unfixCamera`,
+`sendAnimals` and `setAnimalsHoldPlace` lines, an animal's `holdsPlace`, the `peopleCarryEquipment`, `seatDefenceless`, `seatBuildingRevealed` and `seatNearBuildings` conditions, the plan conditions `randomTimeSinceStart`, `seatDefenceless` and `enemyNearBuildings`, `setAreaMarkers`' `fireCircle` style, rules for each seat with what each seat has one of ("Rules for each seat"), the
 counting info lines' `countedSeat`, `addToCounter`'s `operation`, `groupHealthAtMost`'s `comparison`, `randomTimePassed`'s `minSeconds`, buttons ("Buttons") and questions ("Questions"), and routes: the
 `route` place, a `sendGroup` line's `destination`, which takes a point or a route, with its `fromEnd`,
 `atEnd` and `peaceful`, and a `patrol` task's `route`. Its step bumps the headers, turns each patrol's
@@ -271,7 +271,7 @@ lane width.
 - Keys in schema order. Absent optional fields are left out, never `null`. `null` marks only an
   unfilled rule line or computer seat field ("Typed lines").
 - Flags outside rule lines are written only as `true`, named for the exception (`active`, `visible`,
-  `repeat`, `skip`, `neverDies`, `planOnly`, `sticky`, `once`, `frostBlows`), as is a condition's `not`; `false` is
+  `repeat`, `skip`, `neverDies`, `planOnly`, `sticky`, `once`, `frostBlows`, `holdsPlace`), as is a condition's `not`; `false` is
   refused. A rule line `flag` takes both values.
 - Required lists are always written. Optional lists refused empty: `lobby.hidden`, `switchedOff`,
   `counters`, `sharedCounters`, a counter's `values`, a group's `palettes` and `trades`, a unit's `stock`, `experience` and `behavior`, and
@@ -659,6 +659,7 @@ map), `seat` and the kind's fields (schema: `script/document.ts`). `Goods` is `{
 | `frostBlows` | person, monster | none | `true`: his damaging blows and shots chill what they hit ("Rule semantics" 32) |
 | `seat` | animal | required | a seat, or `'wild'` |
 | `species` | animal | required | animal tribe slug; also a tribe without a living record (butterflies), drawn and never simulated |
+| `holdsPlace` | animal | none | `true`: a wild animal stands on its own point; ignored on one a seat owns ("Rule semantics" 48) |
 
 - `hitpoints` and `scalePct` on a baby or a child (`mayTakeOwnBody`) refuse the map
   (`contentNames.unfitBody`). Bounds are shared with `opennorthland.json` `people`
@@ -792,7 +793,7 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   `setDarkness`, `applyEffectInArea`, `applyEffectToPeople`, `setPeopleFrostBlows`, `playVideo`,
   `removeObjectType`, `revealAreaFor`, `limitSight`, `fixCamera`, `unfixCamera`, `buttonPressed`,
   `showButton`, `hideButton`, `lockButton`, `unlockButton`, `questionAnswered`, `askQuestion`,
-  `closeQuestion` and `sendAnimals` stands for an original goal or result (`groupPeopleInArea` for
+  `closeQuestion`, `sendAnimals` and `setAnimalsHoldPlace` stands for an original goal or result (`groupPeopleInArea` for
   two), `setAreaMarkers` but for its `fireCircle` style, and `sendGroup` for one of ours where its
   `destination` names a route.
   `CloseMap` has no kind (`RESULTS_NOT_RUN`).
@@ -946,6 +947,7 @@ Fields with a meaning their name does not give:
 | `healPeopleInAreaBy`, `healPeople` | `beyondFull` | whether the heal goes past full hit points ("Rule semantics" 24) |
 | `setPeopleBehaviorInArea` | `seconds` | how long the behaviour holds; absent or 0 for good ("Rule semantics" 37) |
 | `sendAnimals` | `area` | where the animals go, its centre, and how far they roam from it, its range ("Rule semantics" 41) |
+| `setAnimalsHoldPlace` | `active` | state after the line; false lets the animals roam again ("Rule semantics" 48) |
 | `sendGroup` | `destination`, `fromEnd`, `atEnd`, `peaceful` | `destination` is the point the group goes to, or the route it marches along; along a route, `fromEnd` (absent `false`) starts from its last node and `atEnd` (absent `'stay'`) is what the group does at the last node it comes to ("Rule semantics" 43). A line whose `destination` names a point, or nothing yet, leaves both out and is refused with either set. With `peaceful` (absent `false`) the group only walks or drives and nobody attacks what he meets on the way; a vehicle sent to a point never attacks on the way, and its line lowers without it |
 | `setBuildingHitpoints`, `setVehicleHitpoints` | `value`, `unit` | hit points each member is set to, in points or percent of full |
 | `groupHealthAtMost` | `healthPct`, `comparison` | the share of full hit points the group's weakest living member is at most, or with `'below'` less than; absent `'atMost'` ("Rule semantics" 25) |
@@ -1290,6 +1292,17 @@ MISSIONS.md's goal and result tables give.
 47. **`seatNearBuildings`** holds while a person or vehicle of `seat`, a passenger where his carrier
     stands, is within `range` hexes of a building of `owner`, a construction site included, measured to
     the building's own node as `groupNear` measures a building.
+48. **A held place.** A wild animal placed with `holdsPlace`, or given it by `setAnimalsHoldPlace`, stands
+    on its own point: where it was placed or where its range was when the line ran, moved by a later
+    `sendAnimals` to that area's centre. It eats the grass under it and walks nowhere else; a fight or a
+    flight may carry it off, and it walks straight back. It joins no herd and leads none, so it bears no
+    young. Holders placed together part once: one beside its point where another holder holds its own
+    place keeps the spot it stepped aside to, and of holders waiting beside one point the earliest placed
+    walks in first. A point has eight such spots around it, so of more than nine holders on one point the
+    rest stand stacked on it. A point no animal may stand on, such as one a building, a doorway or a tree covers,
+    moves to where the animal stands once it stands on ground it may keep. `setAnimalsHoldPlace` with
+    `false` lets each animal of its group roam again and look for a herd. An animal a seat owns never
+    holds its place: the field is ignored on it, and the line does not reach it. A save keeps it.
 
 ### Computer seats
 

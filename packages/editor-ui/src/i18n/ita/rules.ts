@@ -1304,6 +1304,10 @@ export const rules = {
         on: 'dai al gruppo {people} i colpi di gelo',
         off: 'togli al gruppo {people} i colpi di gelo',
       },
+      setAnimalsHoldPlace: {
+        on: 'fai mantenere la posizione agli animali del gruppo {animals}',
+        off: 'lascia di nuovo vagare gli animali del gruppo {animals}',
+      },
       setPeopleFightExperience:
         "imposta l'esperienza in combattimento del gruppo {people} a {fightPoints} punti",
       setCounter: 'imposta il contatore {counter} a {value}',
@@ -1809,6 +1813,7 @@ export const rules = {
         setPeopleMaxHitpoints: 'salute vita punti hp resistenza',
         setPeopleScale: 'dimensione altezza statura scala gigante nano',
         setPeopleFrostBlows: 'gelo ghiaccio congelare freddo colpi',
+        setAnimalsHoldPlace: 'animale animali mantieni posizione fermo resta guardia posto',
         setPeopleFightExperience: 'esperienza combattimento veterano addestramento xp',
         setCounter: 'contatore variabile punteggio azzera imposta',
         movePlace: 'luogo posizione coordinate ricorda dove sposta',

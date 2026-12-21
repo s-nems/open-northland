@@ -1,4 +1,4 @@
-import { WildHabitat } from '../../components/index.js';
+import { HoldsPlace, WildHabitat } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import { hexNodeDistance } from '../spatial/metric.js';
@@ -16,8 +16,10 @@ export function leashOf(world: World, e: Entity): Leash | undefined {
 }
 
 /** Whether `a` and `b` are bound alike: neither bound, or both to one birth point and range. A herd
- *  holds only animals bound alike, since a follower tied elsewhere could never reach its leader. */
+ *  holds only animals bound alike, since a follower tied elsewhere could never reach its leader. An animal
+ *  that holds its position is bound to its own point alone. */
 export function sameLeash(world: World, a: Entity, b: Entity): boolean {
+  if (a !== b && (world.has(a, HoldsPlace) || world.has(b, HoldsPlace))) return false;
   const first = world.tryGet(a, WildHabitat);
   const second = world.tryGet(b, WildHabitat);
   if (first?.leash !== second?.leash) return false;

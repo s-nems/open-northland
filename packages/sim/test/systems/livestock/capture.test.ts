@@ -3,6 +3,7 @@ import {
   DraughtAnimal,
   FarmAnimal,
   HerdMember,
+  HoldsPlace,
   MoveGoal,
   Owner,
   Position,
@@ -67,6 +68,20 @@ describe('livestock capture - a scout claims the catchable animals it passes', (
 
     expect(sim.world.tryGet(cow, Owner)?.player).toBe(P0);
     expect(sim.world.has(cow, HerdMember)).toBe(false);
+  });
+
+  it('takes a held place from a claimed wild cow, which only a wild animal keeps', () => {
+    const sim = livestockSim();
+    scoutAt(sim, 10, 10, P0);
+    const cow = cowAt(sim, 11, 10);
+    const terrain = sim.terrain;
+    if (terrain === undefined) throw new Error('the fixture needs a map');
+    sim.world.add(cow, HoldsPlace, { point: terrain.nodeAt(11, 10) });
+
+    livestockCaptureSystem(sim.world, ctxOf(sim));
+
+    expect(sim.world.tryGet(cow, Owner)?.player).toBe(P0);
+    expect(sim.world.has(cow, HoldsPlace)).toBe(false);
   });
 
   it('reaches two map points out, but no farther', () => {

@@ -1602,6 +1602,10 @@ export const objects = {
           label: 'Stays close',
           tip: 'It stays within 5 map points of its place, whatever its species.',
         },
+        holdsPlace: {
+          label: 'Holds its position',
+          tip: 'It stands on its exact point and leaves it only to fight or flee, then walks back. It joins no herd and has no young.',
+        },
         neverBreeds: {
           label: 'The herd does not breed',
           tip: 'The herd never has young. The game reads this on the herd’s leader: set it on the whole herd.',

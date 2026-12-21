@@ -3,9 +3,11 @@ import {
   AnimalFlags,
   addWildlife,
   Health,
+  HoldsPlace,
   isValidPlayer,
   Livestock,
   MoveStepPeriod,
+  Owner,
   Position,
   Settler,
   StayPoint,
@@ -122,6 +124,10 @@ export function spawnAnimalHerd(
     stampOwner(world, e, command.owner);
     stampAnimalFlags(world, e, command.flags ?? 0);
     settleWildRange(world, ctx, e, claimed);
+    const birth = world.tryGet(e, WildHabitat)?.birth;
+    if (command.holdsPlace === true && !world.has(e, Owner) && birth !== undefined) {
+      world.add(e, HoldsPlace, { point: birth });
+    }
   }
 }
 

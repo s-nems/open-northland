@@ -5,6 +5,7 @@ import {
   Damaged,
   Health,
   HerdMember,
+  HoldsPlace,
   MissionObjectId,
   Owner,
   ownerOf,
@@ -443,6 +444,62 @@ describe('SendAnimals', () => {
   it('leaves a herd a seat owns where it ranges', () => {
     const { sim, herd } = sentHerd(OWNER);
     expect(herd.map((e) => sim.world.get(e, WildHabitat).leash)).toEqual(herd.map(() => undefined));
+  });
+});
+
+describe('SetAnimalsHoldPlace', () => {
+  const HERD = 4;
+  /** Long enough for parted animals to stop and a released one to find a herd. */
+  const SETTLE_TICKS = 200;
+
+  function herdUnder(active: boolean, holding: boolean, owner?: number): { sim: Simulation; herd: Entity[] } {
+    const sim = scriptedSim(
+      [firingMission([{ opcode: 'SetAnimalsHoldPlace', objectId: GROUP, active }])],
+      wildContent(),
+    );
+    sim.enqueueSetup({
+      kind: 'spawnAnimalHerd',
+      tribe: STAG,
+      x: POINT.hx,
+      y: POINT.hy,
+      count: HERD,
+      missionId: GROUP,
+      holdsPlace: holding,
+      ...(owner === undefined ? {} : { owner }),
+    });
+    sim.step();
+    const herd = [...sim.world.query(MissionObjectId)].filter(
+      (e) => sim.world.get(e, MissionObjectId).id === GROUP,
+    );
+    return { sim, herd };
+  }
+
+  const leaders = (sim: Simulation, herd: readonly Entity[]): (Entity | undefined)[] =>
+    herd.map((e) => sim.world.tryGet(e, HerdMember)?.leader);
+
+  it('parts a wild herd into animals that each hold their place and lead only themselves', () => {
+    const { sim, herd } = herdUnder(true, false);
+    expect(new Set(leaders(sim, herd)).size).toBeLessThan(HERD); // a herd before the line
+    runLoadPass(sim);
+    sim.run(SETTLE_TICKS);
+    expect(herd.map((e) => sim.world.has(e, HoldsPlace))).toEqual(herd.map(() => true));
+    expect(leaders(sim, herd)).toEqual(herd);
+  });
+
+  it('lets holding animals roam again, and they gather into a herd', () => {
+    const { sim, herd } = herdUnder(false, true);
+    expect(leaders(sim, herd)).toEqual(herd);
+    runLoadPass(sim);
+    sim.run(SETTLE_TICKS);
+    expect(herd.some((e) => sim.world.has(e, HoldsPlace))).toBe(false);
+    expect(new Set(leaders(sim, herd)).size).toBeLessThan(HERD);
+  });
+
+  it('leaves a herd a seat owns as it is', () => {
+    const { sim, herd } = herdUnder(true, false, OWNER);
+    runLoadPass(sim);
+    sim.run(SETTLE_TICKS);
+    expect(herd.some((e) => sim.world.has(e, HoldsPlace))).toBe(false);
   });
 });
 

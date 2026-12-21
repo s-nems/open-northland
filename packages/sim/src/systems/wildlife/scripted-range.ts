@@ -1,4 +1,12 @@
-import { Anger, Frightened, HerdMember, Owner, StayPoint, WildHabitat } from '../../components/index.js';
+import {
+  Anger,
+  Frightened,
+  HerdMember,
+  HoldsPlace,
+  Owner,
+  StayPoint,
+  WildHabitat,
+} from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { HalfCellNode } from '../../nav/halfcell.js';
 import type { TerrainGraph } from '../../nav/terrain/index.js';
@@ -12,11 +20,8 @@ import { stopAtNextNode } from '../movement/nav-state.js';
  *  at least 3. */
 export const LEASH_FLOOR_POINTS = 3;
 
-/**
- * Keep the wild animals `members` within `range` map points of `point` from now on, as {@link leashAnimal}
- * binds each. A herd holds only animals bound alike, so a member whose leader the line left bound otherwise,
- * and a follower of a member it left bound otherwise, leaves that herd and looks for one anew.
- */
+/** Keep the wild animals `members` within `range` map points of `point` from now on, as {@link leashAnimal}
+ *  binds each, parting the herds the line leaves bound unlike. */
 export function leashGroup(
   world: World,
   ctx: SystemContext,
@@ -26,6 +31,38 @@ export function leashGroup(
   range: number,
 ): void {
   for (const e of members) leashAnimal(world, ctx, terrain, e, point, range);
+  partUnlikeHerds(world, members);
+}
+
+/**
+ * Make the wild animals `members` hold their places from now on, or with `on` false let them roam again.
+ * Each one that starts to hold stops at its next map point and decides at once; one that stops looks for a
+ * herd anew. A herd holds no animal that holds its place, so each leaves its herd and its followers part.
+ * An animal a seat owns or claimed is left as it is.
+ */
+export function holdGroupPlaces(
+  world: World,
+  ctx: SystemContext,
+  members: readonly Entity[],
+  on: boolean,
+): void {
+  for (const e of members) {
+    if (!world.has(e, WildHabitat) || world.has(e, Owner) || world.has(e, HoldsPlace) === on) continue;
+    if (on) {
+      world.add(e, HoldsPlace, { point: world.get(e, WildHabitat).birth });
+      world.mut(e, WildHabitat).nextStayAt = ctx.tick;
+      if (!world.has(e, Frightened) && !world.has(e, Anger)) stopAtNextNode(world, e);
+    } else {
+      world.remove(e, HoldsPlace);
+      if (world.has(e, HerdMember)) world.remove(e, HerdMember);
+    }
+  }
+  partUnlikeHerds(world, members);
+}
+
+/** A herd holds only animals bound alike: a member of `members` whose leader is bound otherwise, and a
+ *  follower bound otherwise than its leader among them, leaves that herd and looks for one anew. */
+function partUnlikeHerds(world: World, members: readonly Entity[]): void {
   const roster = herdRoster(world);
   roster.update();
   const parted: Entity[] = [];
@@ -42,8 +79,8 @@ export function leashGroup(
 
 /**
  * Keep the wild animal `e` within `range` map points of `point` from now on, and never less than
- * {@link LEASH_FLOOR_POINTS}: its birth, stay and work-center points move there, the range bounds its roaming
- * in place of its species' own, and it decides again at once. A walk is cut at its next map point; a fight or
+ * {@link LEASH_FLOOR_POINTS}: its birth, stay and work-center points, and a held place, move there, the
+ * range bounds its roaming in place of its species' own, and it decides again at once. A walk is cut at its next map point; a fight or
  * a flight runs on, and the animal comes back after. An animal already bound so, and one a seat owns or
  * claimed, is left as it is.
  */
@@ -68,5 +105,6 @@ function leashAnimal(
   bound.nextPoint = undefined;
   bound.nextStayAt = ctx.tick;
   if (world.get(e, StayPoint).cell !== anchor) world.mut(e, StayPoint).cell = anchor;
+  if (world.has(e, HoldsPlace)) world.mut(e, HoldsPlace).point = anchor;
   if (!world.has(e, Frightened) && !world.has(e, Anger)) stopAtNextNode(world, e);
 }

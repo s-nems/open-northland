@@ -221,6 +221,7 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'units[kind=monster].hitpoints': 'standard',
   'units[kind=monster].scalePct': 'none',
   'units[kind=monster].frostBlows': 'none',
+  'units[kind=animal].holdsPlace': 'none',
 };
 
 /** The meta document's optional fields. */

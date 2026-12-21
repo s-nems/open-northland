@@ -287,6 +287,7 @@ const RESULT_SAMPLES: { [K in SupportedResult]: Extract<MissionResultOp, { opcod
   FixCameraPosition: { opcode: 'FixCameraPosition', player: 0, point: POINT, seconds: 5 },
   UnfixCameraPosition: { opcode: 'UnfixCameraPosition', player: 0 },
   SendAnimals: { opcode: 'SendAnimals', objectId: 7, point: POINT, range: 3 },
+  SetAnimalsHoldPlace: { opcode: 'SetAnimalsHoldPlace', objectId: 7, active: true },
   SetMapAreaMarkerFire: { opcode: 'SetMapAreaMarkerFire', point: POINT, range: 3, flag: true, index: 1 },
   SendHumanAlongRoute: {
     opcode: 'SendHumanAlongRoute',
