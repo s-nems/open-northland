@@ -4,6 +4,7 @@ import {
   addPerson,
   Building,
   CurrentAtomic,
+  GateControl,
   Health,
   Owner,
   Palisade,
@@ -211,7 +212,7 @@ describe('wall pieces', () => {
     expect(sim.world.get(store, Stockpile).amounts.get(STONE)).toBe(STORE_STONE - PIECE_STONE);
   });
 
-  it('are raised by a crew swinging the house clip, from a bill of two goods', () => {
+  it('are raised by a crew swinging the house clip, from a bill of two goods, a gate opening by itself', () => {
     const sim = world();
     storeAt(sim, 6);
     const crew = [builderAt(sim, 10), builderAt(sim, 12)];
@@ -227,5 +228,6 @@ describe('wall pieces', () => {
     }
     expect(sim.world.has(site, PalisadeBlocking)).toBe(true);
     expect([...hammered].sort()).toEqual(crew);
+    expect(sim.world.get(site, GateControl).mode).toBe('automatic');
   });
 });

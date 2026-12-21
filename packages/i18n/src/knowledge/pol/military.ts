@@ -683,10 +683,10 @@ export const MILITARY: ArticleGroup = {
         },
         {
           list: [
-            'Mur kamienny stawiasz kawałek po kawałku: odcinek prosty w dwóch kierunkach, cztery narożniki i bramę. Kawałek wybierasz w palecie pod paskiem narzędzia albo klawiszem obrotu. Następny kawałek sam przykleja się do wolnego końca muru.',
+            'Mur kamienny stawiasz kawałek po kawałku: odcinek prosty w dwóch kierunkach, cztery narożniki i bramę. Kawałek wybierasz w rzędzie ikon na pasku narzędzia albo klawiszem obrotu. Następny kawałek sam przykleja się do wolnego końca muru.',
             'Gdy kawałek skończyłby się obok drugiego końca muru, a nie trafił w niego, narzędzie pokazuje kilka kawałków, które domykają mur, i stawia je jednym kliknięciem.',
             'Budowniczowie wznoszą mur jak budynek: przy jednym kawałku pracuje ich kilku naraz, a pracy jest tyle, ile kawałek kosztuje.',
-            'Brama muru to osobny kawałek. Otwierasz i zamykasz ją tak samo jak bramę palisady.',
+            'Brama muru to osobny kawałek. Otwierasz i zamykasz ją tak samo jak bramę palisady. Zbudowana brama od razu działa w trybie automatycznym.',
             'Mur kamienny dostaje obrażenia jak palisada, z kolumny Budynek, i żołnierz traktuje go tak samo.',
             'Mur obronny postawiony na mapie jako budynek zostaje budynkiem. Ściany lochów na mapach są dekoracją i nie da się ich zburzyć.',
           ],

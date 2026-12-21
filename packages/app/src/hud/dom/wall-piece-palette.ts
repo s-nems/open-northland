@@ -1,10 +1,7 @@
 import { messages } from '@open-northland/i18n';
 import { TILE_HALF_H, TILE_HALF_W } from '@open-northland/render';
-import { WINDOW_REGION_TOP } from '@open-northland/ui/layout/regions';
 import type { KitPiece } from '@open-northland/world-view/placement/wall-pieces';
 
-/** Design px between the placement strip's top and the palette's, below the strip. */
-const BELOW_STRIP_PX = 44;
 /** Joint units per half-cell node along a row and per map row down, as the joints count them. */
 const JOINT_UNITS = 4;
 /** The icon's half extent in its own units, and the world px it spans: a straight piece ends 95 px out. */
@@ -13,7 +10,7 @@ const ICON_REACH_PX = 100;
 /** Of the line between a gate's ends, the middle part its doors take. */
 const GATE_GAP = 0.36;
 /** A gate post's radius, in icon units. */
-const POST_RADIUS = 2.2;
+const POST_RADIUS = 1.8;
 /** Icon coordinates keep one decimal. */
 const DECIMALS = 10;
 
@@ -49,7 +46,7 @@ export function wallPieceIcon(piece: KitPiece): string {
   return `<svg class="on-piece-palette__icon" viewBox="${box}" aria-hidden="true">${marks}</svg>`;
 }
 
-/** The row of the stone wall kit under the placement strip while the tool is held: a press holds that
+/** The row of the stone wall kit inside the placement strip while the tool is held: a press holds that
  *  piece, and the held one stays lit as the turn key or a laid corner changes it. */
 export interface WallPiecePalette {
   /** Light kit index `held`, or hide the row for null. */
@@ -58,7 +55,7 @@ export interface WallPiecePalette {
 }
 
 export function createWallPiecePalette(
-  plane: HTMLElement,
+  mount: (row: HTMLElement) => void,
   kit: readonly KitPiece[],
   onPick: (index: number) => void,
 ): WallPiecePalette {
@@ -68,7 +65,6 @@ export function createWallPiecePalette(
   element.setAttribute('role', 'toolbar');
   element.setAttribute('aria-label', copy.stoneWall);
   element.hidden = true;
-  element.style.top = `${WINDOW_REGION_TOP + BELOW_STRIP_PX}px`;
   const buttons = kit.map((piece, index) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -87,7 +83,7 @@ export function createWallPiecePalette(
     element.append(button);
     return button;
   });
-  plane.append(element);
+  mount(element);
   return {
     show: (held) => {
       if (held === null) {

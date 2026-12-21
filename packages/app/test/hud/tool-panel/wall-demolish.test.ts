@@ -25,6 +25,7 @@ function mount() {
     clear: () => {
       shown = null;
     },
+    attach: () => undefined,
     dispose: () => undefined,
   };
   const demolished: number[] = [];

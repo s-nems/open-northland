@@ -10,6 +10,7 @@ export function stubPlacementStrip(): PlacementStrip & { shown: PlacementStripVi
     clear: (): void => {
       strip.shown = null;
     },
+    attach: (): void => undefined,
     dispose: (): void => undefined,
   };
   return strip;

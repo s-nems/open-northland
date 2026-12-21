@@ -3,6 +3,7 @@ import {
   Building,
   buildingCostFactor,
   consumeGoods,
+  GateControl,
   type GoodsLine,
   Health,
   markBuildingFinished,
@@ -180,12 +181,16 @@ function builtProgress(world: World, ctx: SystemContext, e: Entity, labor: Fixed
   return labor < delivered ? labor : delivered;
 }
 
-/** Raise a wall site: it starts blocking and settles the ground it closes. */
+/** Raise a wall site: it starts blocking and settles the ground it closes. A stone wall gate opens for
+ *  its own side by itself from the start (owner ruling). */
 function finishWall(world: World, ctx: SystemContext, e: Entity): void {
   retireCompletedSiteErrands(world, ctx, e);
   const wall = world.mut(e, Palisade);
   wall.built = ONE;
   wall.reservation = null;
+  if (wall.piece === true && wall.gate !== null && !world.has(e, GateControl)) {
+    world.add(e, GateControl, { mode: 'automatic' });
+  }
   world.remove(e, UnderConstruction);
   world.add(e, PalisadeBlocking, {});
   if (ctx.terrain !== undefined) settleClosedWall(world, ctx, ctx.terrain, e);
