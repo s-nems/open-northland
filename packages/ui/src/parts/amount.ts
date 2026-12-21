@@ -1,5 +1,9 @@
-/** Whole units as integers, a banked fraction with one decimal. */
+/** What an unbounded amount, a store's capacity without a limit, reads as. */
+const UNBOUNDED_TEXT = '∞';
+
+/** Whole units as integers, a banked fraction with one decimal, an unbounded one as ∞. */
 export function amountText(amount: number): string {
+  if (amount === Number.POSITIVE_INFINITY) return UNBOUNDED_TEXT;
   return Number.isInteger(amount) ? String(amount) : amount.toFixed(1);
 }
 

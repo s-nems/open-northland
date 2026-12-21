@@ -49,6 +49,8 @@ export type AuthoredPlacement =
       hitpoints?: number;
       /** It never rises to a higher tier. */
       noUpgrade?: true;
+      /** Its stock has no ceiling per good it takes. */
+      noStockLimit?: true;
     }
   | {
       kind: 'human';
@@ -202,6 +204,7 @@ export function resolveAuthoredPlacements(
       ...(b.conditionPct !== undefined ? { conditionPct: b.conditionPct } : {}),
       ...(b.hitpoints !== undefined ? { hitpoints: b.hitpoints } : {}),
       ...(b.noUpgrade !== undefined ? { noUpgrade: b.noUpgrade } : {}),
+      ...(b.noStockLimit !== undefined ? { noStockLimit: b.noStockLimit } : {}),
     });
   }
   // A `setvehicle` runs for an occupied seat only: the original's loader gates it on the seat with no

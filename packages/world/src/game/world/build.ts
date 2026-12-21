@@ -186,6 +186,7 @@ export function enqueuePlacements(sim: Simulation, placements: readonly Authored
         ...(p.conditionPct !== undefined ? { conditionPct: p.conditionPct } : {}),
         ...(p.hitpoints !== undefined ? { hitpoints: p.hitpoints } : {}),
         ...(p.noUpgrade !== undefined ? { noUpgrade: p.noUpgrade } : {}),
+        ...(p.noStockLimit !== undefined ? { noStockLimit: p.noStockLimit } : {}),
       });
     } else {
       // A soldier's weapon is among the map's own goods, beside the other slots.

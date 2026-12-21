@@ -52,6 +52,7 @@ export type UnitStep =
   | 'stage'
   | 'condition'
   | 'noUpgrade'
+  | 'noStockLimit'
   | 'job'
   | 'stock'
   | 'offer'

@@ -21,7 +21,16 @@ describe('resolveAuthoredPlacements', () => {
           { ...first, ...UNKNOWN_HOUSE },
           { ...first, goods: [{ name: 'wheat', count: 3 }] },
           { ...first, player: 2, missionId: 71, goods: [{ name: 'wheat', count: 99 }] },
-          { ...first, player: 2, hx: 2, hy: 2, conditionPct: 40, hitpoints: 9000, noUpgrade: true },
+          {
+            ...first,
+            player: 2,
+            hx: 2,
+            hy: 2,
+            conditionPct: 40,
+            hitpoints: 9000,
+            noUpgrade: true,
+            noStockLimit: true,
+          },
         ],
         humans: [],
         animals: [],
@@ -56,6 +65,7 @@ describe('resolveAuthoredPlacements', () => {
         conditionPct: 40,
         hitpoints: 9000,
         noUpgrade: true,
+        noStockLimit: true,
       },
     ]);
   });

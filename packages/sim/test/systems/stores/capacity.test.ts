@@ -9,7 +9,7 @@ import {
 } from '../../../src/components/index.js';
 import { Simulation } from '../../../src/index.js';
 import { StoreSinks } from '../../../src/systems/settlers/targets/stores/sinks.js';
-import { stockCapacity } from '../../../src/systems/stores/index.js';
+import { slottedGoods, stockCapacity, UNLIMITED_STOCK_CAPACITY } from '../../../src/systems/stores/index.js';
 import { placing } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import {
@@ -96,6 +96,34 @@ describe('the storage capacity rule', () => {
     );
     if (hq === undefined) throw new Error('the headquarters stands');
     expect(sim.world.get(hq, Stockpile).amounts.get(WOOD)).toBe(FACTOR * HEADQUARTERS_WOOD_SLOT);
+  });
+});
+
+describe('a store its map leaves without a stock limit', () => {
+  it('fills each good it takes to the unlimited ceiling, still refuses the rest, and starts full at its slots', () => {
+    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 1) });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HEADQUARTERS, VIKING),
+      x: 4,
+      y: 0,
+      force: true,
+      fillStock: true,
+      noStockLimit: true,
+    });
+    sim.step();
+    const [hq] = [...sim.world.query(Building)].filter(
+      (e) => sim.world.get(e, Building).buildingType === HEADQUARTERS,
+    );
+    if (hq === undefined) throw new Error('the headquarters stands');
+    const ctx = ctxOf(sim);
+    expect(sim.world.get(hq, Stockpile).amounts.get(WOOD)).toBe(HEADQUARTERS_WOOD_SLOT);
+    expect(stockCapacity(sim.world, ctx, hq, WOOD)).toBe(UNLIMITED_STOCK_CAPACITY);
+    const taken = new Set(slottedGoods(sim.world, ctx, hq));
+    const refused = sim.content.goods.find((good) => !taken.has(good.typeId));
+    if (refused === undefined) throw new Error('the headquarters refuses some good');
+    expect(stockCapacity(sim.world, ctx, hq, refused.typeId)).toBe(0);
+    expect(StoreSinks.of(sim.world, ctx).sinks(WOOD, false).has(hq)).toBe(true);
   });
 });
 

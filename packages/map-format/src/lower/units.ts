@@ -99,6 +99,7 @@ export function lowerUnits(
           ...(unit.conditionPct === undefined ? {} : { conditionPct: unit.conditionPct }),
           ...(unit.hitpoints === undefined ? {} : { hitpoints: unit.hitpoints }),
           ...(unit.noUpgrade === undefined ? {} : { noUpgrade: unit.noUpgrade }),
+          ...(unit.noStockLimit === undefined ? {} : { noStockLimit: unit.noStockLimit }),
         });
         break;
       }

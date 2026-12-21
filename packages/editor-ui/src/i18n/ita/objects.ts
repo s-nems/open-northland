@@ -1118,6 +1118,9 @@ export const objects = {
     buildingHitpointsResetTip: 'Torna ai punti del suo tipo, per ognuno dei selezionati.',
     noUpgrade: 'Nessun miglioramento',
     noUpgradeTip: "L'edificio resta al suo livello: né il proprietario né il computer lo migliorano.",
+    noStockLimit: 'Nessun limite di capienza',
+    noStockLimitTip:
+      "Ogni merce che l'edificio conserva vi entra senza limite; accetta comunque solo le sue merci.",
     wildAnimal: 'selvatico',
     wildAnimalTip: 'Selvatico: non appartiene a nessun giocatore.',
     ownedLivestock:
@@ -1569,6 +1572,7 @@ export const objects = {
       look: 'aspetto: {kind}',
       condition: 'salute: {kind}',
       noUpgrade: 'miglioramento: {kind}',
+      noStockLimit: 'limite di capienza: {kind}',
       job: 'professione: {kind}',
       stock: 'scorte: {kind}',
       offer: 'offerta commerciale: {kind}',
@@ -1746,6 +1750,7 @@ export const objects = {
     buildingCondition: 'salute degli edifici ({count})',
     buildingHitpoints: 'punti di salute degli edifici ({count})',
     buildingNoUpgrade: 'miglioramento degli edifici ({count})',
+    buildingNoStockLimit: 'limiti di capienza degli edifici ({count})',
     infinite: 'giacimenti infiniti ({count})',
     object: 'modifica: {kind}',
     fish: 'pesci di un banco ({count})',

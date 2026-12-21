@@ -643,6 +643,7 @@ map), `seat` and the kind's fields (schema: `script/document.ts`). `Goods` is `{
 | `conditionPct` | building | none: full | 1..99: starts at `floor(pool × conditionPct / 100)` hit points (at least 1), marked damaged, smoking and burning by that share; ignored by a finished vehicle house |
 | `hitpoints` | building | standard: its type's | 1..1000000, its own pool in place of its type's, which the building hitpoint rule sizes; a change of its people keeps it, an upgrade or a script line that sets another type gives it that type's. Ignored by a type without hit points and by a finished vehicle house |
 | `noUpgrade` | building | none | `true`: it stays at its tier; neither its owner nor a computer seat upgrades it, and its panel says why. A script line that sets its level still does, and it stays held there |
+| `noStockLimit` | building | none | `true`: each good its type stores fills to 100000 instead of its slot; it takes no other good. It stays through an upgrade; its `stock` lines are not clamped |
 | `profession`, `hero`, `stage`, `sex` | person | `profession` required | who he is ("Content names") |
 | `tribe` | person, vehicle | own people | the people of another tribe than the seat's; a hero always holds it. A vehicle's is the tribe whose look it is drawn in |
 | `noPeople` | person | none | `true`: no identity, `tribe`, equipment, home or work; placed idle in tribe 0, drawn nowhere, counted as an adult man of his seat, as the original places a nameless `sethuman` ([MISSIONS.md](MISSIONS.md)) |

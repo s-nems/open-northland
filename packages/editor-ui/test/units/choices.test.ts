@@ -185,6 +185,50 @@ describe('playerChoices', () => {
     expect(choices.stockSlots({ houseType: 'martian house', set: 'viking' })).toBeUndefined();
   });
 
+  it('lets a storehouse, the barracks or a tower that stores goods go without a stock limit, no other', () => {
+    const base = sandboxContent();
+    const headquarters = base.buildings.find((row) => row.id === 'headquarters');
+    if (headquarters === undefined) throw new Error('the sandbox lacks a headquarters');
+    // The sandbox barracks stores nothing; the game's holds the soldiers' kit.
+    const buildings = base.buildings.map((row) =>
+      row.id === 'barracks' ? { ...row, stock: headquarters.stock.slice(0, 1) } : row,
+    );
+    const ids = ['headquarters', 'barracks', 'school', 'tower_00', 'tower_01', 'work_mill_00'];
+    const typeOf = (id: string) => {
+      const building = buildings.find((row) => row.id === id);
+      if (building === undefined) throw new Error(`the sandbox lacks ${id}`);
+      return building.typeId;
+    };
+    const choices = playerChoices(
+      {
+        ...base,
+        buildings,
+        buildingBobs: ids.map((id, bobId) => ({
+          tribeId: VIKING,
+          typeId: typeOf(id),
+          level: 0,
+          bmd: 'data/engine2d/bin/bobs/ls_houses_viking.bmd',
+          paletteName: 'house01',
+          editName: id,
+          bobId,
+        })),
+        buildingSets: [{ id: 'viking', nation: VIKING }],
+        buildingLooks: ids.map((id) => ({
+          set: 'viking',
+          typeId: typeOf(id),
+          record: { tribeId: VIKING, editName: id },
+          stageLevels: [0],
+        })),
+      },
+      names,
+    );
+    expect(ids.filter((id) => choices.unlimitedStock({ houseType: id, set: 'viking' }))).toEqual([
+      'headquarters',
+      'barracks',
+      'tower_00',
+    ]);
+  });
+
   it('puts a building up at its first stage and a wonder finished, at its last', () => {
     const base = sandboxContent();
     const home = base.buildings.find((row) => row.id === 'home_level_00');

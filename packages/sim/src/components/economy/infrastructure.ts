@@ -116,6 +116,9 @@ export const OwnPool = defineComponent<{
 /** A building its map holds to its tier: no order, its owner's or a computer seat's, upgrades it. */
 export const UpgradeLocked = defineComponent<Record<string, never>>('UpgradeLocked', 'economy');
 
+/** A building its map leaves without a stock ceiling: each good it takes fills to `UNLIMITED_STOCK_CAPACITY`. */
+export const UnlimitedStock = defineComponent<Record<string, never>>('UnlimitedStock', 'economy');
+
 /**
  * A {@link Building}, wall or ship a blow or a script has taken hitpoints off, carried until its Health is
  * whole again. `lastHitTick` is the tick the latest damage landed, so the builder drive can wait out an

@@ -13,12 +13,13 @@ export {
   type Sowing,
 } from './assortments/sowing.js';
 export {
+  type BuildingFlag,
   setBuildingCondition,
+  setBuildingFlag,
   setBuildingHitpoints,
-  setBuildingNoUpgrade,
   sharedBuildingCondition,
+  sharedBuildingFlag,
   sharedBuildingHitpoints,
-  sharedBuildingNoUpgrade,
 } from './building-fields.js';
 export {
   atHouseStage,

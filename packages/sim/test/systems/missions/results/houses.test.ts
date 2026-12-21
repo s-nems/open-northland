@@ -8,6 +8,7 @@ import {
   Position,
   Stockpile,
   UnderConstruction,
+  UnlimitedStock,
   UpgradeLocked,
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
@@ -105,6 +106,7 @@ function heldHouseSim(content: ContentSet, typeId: number, results: readonly Mis
     missionId: ID,
     hitpoints: OWN_POOL,
     noUpgrade: true,
+    noStockLimit: true,
   });
   sim.run(LOAD_PASS);
   return sim;
@@ -182,11 +184,12 @@ describe('SetHouseExtensionLevel', () => {
     expect(sim.world.get(e, Building)).toMatchObject({ buildingType: HUT, level: 0, built: ONE });
   });
 
-  it("keeps the map's hold on the house, and its own pool only while the house keeps its type", () => {
+  it("keeps the map's hold and stock limit on the house, and its own pool only while the house keeps its type", () => {
     const raised = heldHouseSim(houseContent(), HUT, [extend(1)]);
     const e = house(raised);
     expect(raised.world.get(e, Building).buildingType).toBe(HUT_LARGE);
     expect(raised.world.has(e, UpgradeLocked)).toBe(true);
+    expect(raised.world.has(e, UnlimitedStock)).toBe(true);
     expect(raised.world.has(e, OwnPool)).toBe(false);
     expect(raised.world.get(e, Health)).toEqual({ hitpoints: 300, max: 300 });
 

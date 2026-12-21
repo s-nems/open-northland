@@ -99,6 +99,7 @@ it("starts a placed building at the map's condition, marked for its owner's buil
           owner: HUMAN_PLAYER,
           hitpoints: OWN_POOL,
           noUpgrade: true,
+          noStockLimit: true,
         },
       ]),
   });
@@ -114,4 +115,5 @@ it("starts a placed building at the map's condition, marked for its owner's buil
   expect(health[1]?.max).toBe(OWN_POOL);
   expect(homes.map((e) => sim.world.has(e, components.Damaged))).toEqual([true, false]);
   expect(homes.map((e) => sim.world.has(e, components.UpgradeLocked))).toEqual([false, true]);
+  expect(homes.map((e) => sim.world.has(e, components.UnlimitedStock))).toEqual([false, true]);
 });

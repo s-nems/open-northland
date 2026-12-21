@@ -63,6 +63,8 @@ export const TerrainEntities = z.strictObject({
         hitpoints: PlacedHitpoints.optional(),
         /** It never rises to a higher tier, which no `StaticObjects` verb writes either. */
         noUpgrade: z.literal(true).optional(),
+        /** Its stock has no ceiling per good it takes, which no `StaticObjects` verb writes either. */
+        noStockLimit: z.literal(true).optional(),
       }),
     )
     .default([]),

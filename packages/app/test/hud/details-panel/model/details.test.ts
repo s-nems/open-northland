@@ -1238,6 +1238,17 @@ describe('selection details panel model', () => {
     ).toEqual([{ goodType: GOOD_WHEAT, amount: 3, capacity: 25 }]);
   });
 
+  it('reads a store its map leaves without a stock limit as unbounded', () => {
+    const snapshot = snapshotOf([
+      buildingEntity(1, BUILDING_FARM, {
+        components: { Stockpile: { amounts: [[GOOD_WHEAT, 3]] }, UnlimitedStock: {} },
+      }),
+    ]);
+    const model = buildUnitPanelModel(snapshot, new Set([1]), sandboxCtx());
+    if (model.kind !== 'building') throw new Error('expected a building panel');
+    expect(model.stock.map((r) => r.capacity)).toEqual([Number.POSITIVE_INFINITY]);
+  });
+
   it('counts ripe map fields within a farm plot in its production panel', () => {
     const mapField = (id: number, tileX: number, tileY: number) => ({
       id,

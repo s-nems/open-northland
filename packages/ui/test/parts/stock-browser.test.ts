@@ -43,6 +43,7 @@ describe('stock browser', () => {
   it('writes whole units bare and a banked fraction with one decimal', () => {
     expect(amountText(12)).toBe('12');
     expect(amountText(7.3)).toBe('7.3');
+    expect(amountText(Number.POSITIVE_INFINITY)).toBe('∞');
   });
 
   it('counts each tab’s kinds in stock and dots a tab holding a marked good', () => {

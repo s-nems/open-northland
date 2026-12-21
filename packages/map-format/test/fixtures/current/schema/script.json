@@ -9813,6 +9813,10 @@
               "noUpgrade": {
                 "type": "boolean",
                 "const": true
+              },
+              "noStockLimit": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": ["id", "kind", "hx", "hy", "seat", "houseType", "set"],

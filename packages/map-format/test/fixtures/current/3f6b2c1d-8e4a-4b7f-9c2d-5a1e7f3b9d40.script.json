@@ -1030,7 +1030,8 @@
       ],
       "conditionPct": 40,
       "hitpoints": 9000,
-      "noUpgrade": true
+      "noUpgrade": true,
+      "noStockLimit": true
     },
     {
       "id": "u2",

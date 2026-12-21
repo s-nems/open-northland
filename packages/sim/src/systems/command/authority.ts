@@ -187,7 +187,8 @@ function hasAuthoredOptions(
     command.stage !== undefined ||
     command.conditionPct !== undefined ||
     command.hitpoints !== undefined ||
-    command.noUpgrade !== undefined
+    command.noUpgrade !== undefined ||
+    command.noStockLimit !== undefined
   );
 }
 

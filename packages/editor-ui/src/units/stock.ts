@@ -1,15 +1,29 @@
 import { formatMessage } from '@open-northland/i18n';
+import type { ScriptDocument } from '@open-northland/map-format';
+import { systems } from '@open-northland/sim';
 import { GLYPH } from '@open-northland/ui/icons';
 import { button, element, setTip, write } from '@open-northland/ui/parts/dom';
 import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
 import { KEY_ATTRIBUTE } from '../controls/control-key.js';
 import { createStepper, type StepperRange } from '../controls/stepper.js';
 import type { EditorMessages } from '../i18n/index.js';
+import type { PlayerChoices } from './choices.js';
 import { countedLabel, type ListChoice, listAdder, listHead, listRow } from './list.js';
 
 /** The goods a stock holds of one kind where the content names no slots for its building, and the step
  *  of every stock's stepper. Editor design values. */
 const STOCK: StepperRange = { max: 999, step: 5 };
+
+/** The goods `building` stores, each with what its slot holds, as much as the game takes where its map
+ *  leaves it without a stock limit; undefined for a house the content lacks. */
+export function buildingShelves(
+  choices: Pick<PlayerChoices, 'stockSlots'>,
+  building: Extract<ScriptDocument['units'][number], { readonly kind: 'building' }>,
+): ReadonlyMap<string, number> | undefined {
+  const slots = choices.stockSlots(building);
+  if (slots === undefined || building.noStockLimit !== true) return slots;
+  return new Map([...slots.keys()].map((good) => [good, systems.UNLIMITED_STOCK_CAPACITY]));
+}
 
 /** A building's stock as a list shows and edits it. */
 export interface StockListSpec {

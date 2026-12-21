@@ -18,6 +18,7 @@ import {
   stockpileEntries,
   takePaper,
   UnderConstruction,
+  UnlimitedStock,
   UpgradeLocked,
   Upgrading,
 } from '../../components/index.js';
@@ -162,6 +163,7 @@ export function placeBuilding(
     conditionPct: command.conditionPct,
     hitpoints: command.hitpoints,
     noUpgrade: command.noUpgrade,
+    noStockLimit: command.noStockLimit,
   });
 }
 
@@ -232,6 +234,8 @@ export interface BuildingSpec {
   readonly hitpoints?: number | undefined;
   /** It never rises to a higher tier. */
   readonly noUpgrade?: boolean | undefined;
+  /** No stock ceiling for the goods its type takes. */
+  readonly noStockLimit?: boolean | undefined;
 }
 
 /** The hit points a finished building of pool `max` starts with at condition `pct`: at least one, at
@@ -279,6 +283,8 @@ export function assembleBuilding(
         amounts.set(slot.goodType, stockCapacity(world, ctx, e, slot.goodType));
     }
   }
+  // After the fill, so a full start fills to the type's own slots.
+  if (spec.noStockLimit === true) world.add(e, UnlimitedStock, {});
   if (!underConstruction) {
     // A house standing from the start needs no record before it produces: it counts as finished at 0.
     if (ctx.tick > 0) markBuildingFinished(world, e, ctx.tick);

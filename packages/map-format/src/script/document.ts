@@ -371,6 +371,8 @@ export const Unit = z.discriminatedUnion('kind', [
     hitpoints: PlacedHitpoints.optional(),
     /** It never rises to a higher tier: neither its owner nor a computer seat upgrades it. */
     noUpgrade: z.literal(true).optional(),
+    /** Its stock has no ceiling per good it takes; the goods it takes stay its type's. */
+    noStockLimit: z.literal(true).optional(),
   }),
   Person,
   /** A monster of a species: it joins a `people` group and takes a person's behavior, and has no

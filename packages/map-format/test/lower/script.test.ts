@@ -833,6 +833,7 @@ describe('lowerScript, units', () => {
           conditionPct: 40,
           hitpoints: 9000,
           noUpgrade: true,
+          noStockLimit: true,
         },
         {
           id: 'u2',
@@ -925,6 +926,7 @@ describe('lowerScript, units', () => {
           conditionPct: 40,
           hitpoints: 9000,
           noUpgrade: true,
+          noStockLimit: true,
         },
         { houseType: 'farm', set: 'viking', stage: 0, player: 0, hx: 14, hy: 12 },
       ],

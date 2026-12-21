@@ -206,7 +206,7 @@ describe('storage-full notes over real runs', () => {
     expect(storageFull).toEqual([]);
   });
 
-  it('speaks for both bakeries once no store takes bread, and retires once the headquarters has room', () => {
+  it('speaks for both bakeries once no store takes bread, and retires once the headquarters has room or no limit', () => {
     const { scene, headquarters } = fullHeadquarters(false, BAKERIES_AT.length);
     const sim = createSceneSim(scene);
     sim.run(2);
@@ -225,6 +225,10 @@ describe('storage-full notes over real runs', () => {
     }
     expect(blocked.raised).toEqual([]);
     expect(blocked.standing).toEqual([]);
+    // A store its map leaves without a stock limit is never full.
+    sim.world.add(headquarters() as Entity, components.UnlimitedStock, {});
+    expect(watch.run(1).storageFull).toEqual([]);
+    sim.world.remove(headquarters() as Entity, components.UnlimitedStock);
     sim.world.mut(headquarters() as Entity, components.Stockpile).amounts.set(storedBread(sim), 0);
     expect(watch.run(1).storageFull).toEqual([]);
   });

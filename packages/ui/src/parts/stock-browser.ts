@@ -261,7 +261,7 @@ export function createStockBrowser(
       const view = views.get(row.goodType);
       if (view === undefined) continue;
       write(view.name, row.label);
-      write(view.amount, `${amountText(row.amount)} / ${row.capacity}`);
+      write(view.amount, `${amountText(row.amount)} / ${amountText(row.capacity)}`);
       setStyleVar(view.meter, '--value', meterFill(row.amount, row.capacity));
       setClass(view.item, 'on-stock-row--out', row.amount <= 0);
       setClass(view.item, 'on-stock-row--lit', row.action?.pressed === true);

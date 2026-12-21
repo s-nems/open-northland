@@ -1102,6 +1102,9 @@ export const objects = {
     buildingHitpointsResetTip: 'Возвращает каждому из выделенных очки его типа.',
     noUpgrade: 'Без улучшения',
     noUpgradeTip: 'Здание остаётся на своём уровне: его не улучшит ни владелец, ни компьютер.',
+    noStockLimit: 'Без лимита вместимости',
+    noStockLimitTip:
+      'Каждый товар, который хранит здание, помещается в него без лимита; оно по-прежнему принимает только свои товары.',
     wildAnimal: 'дикие',
     wildAnimalTip: 'Дикое: не принадлежит ни одному игроку.',
     ownedLivestock:
@@ -1548,6 +1551,7 @@ export const objects = {
       look: 'вид: {kind}',
       condition: 'здоровье: {kind}',
       noUpgrade: 'улучшение: {kind}',
+      noStockLimit: 'лимит вместимости: {kind}',
       job: 'профессия: {kind}',
       stock: 'запасы: {kind}',
       offer: 'торговое предложение: {kind}',
@@ -1720,6 +1724,7 @@ export const objects = {
     buildingCondition: 'здоровье зданий ({count})',
     buildingHitpoints: 'очки здоровья зданий ({count})',
     buildingNoUpgrade: 'улучшение зданий ({count})',
+    buildingNoStockLimit: 'лимиты вместимости зданий ({count})',
     infinite: 'бесконечные месторождения ({count})',
     object: 'изменение: {kind}',
     fish: 'рыба в косяке ({count})',

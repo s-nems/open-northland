@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
+import { systems } from '@open-northland/sim';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { type EditorMessages, loadEditorMessages } from '../../src/i18n/index.js';
-import { stockList } from '../../src/units/stock.js';
+import { buildingShelves, stockList } from '../../src/units/stock.js';
 import { openList } from '../support/dropdown.js';
 
 /** A smithy of the fixture: it stores iron up to its slot and tools up to theirs, never bricks. */
@@ -102,6 +103,26 @@ describe('a building stock list', () => {
     expect(asked).toEqual([
       { good: 'tool_iron', count: TOOL_SLOT, said: '' },
       { good: 'brick', count: 0, said: '' },
+    ]);
+  });
+});
+
+describe("a building's shelves", () => {
+  it('hold what the game takes of each good it stores where its map leaves it without a stock limit', () => {
+    const choices = { stockSlots: () => SMITHY };
+    const smithy = {
+      id: 'u1',
+      kind: 'building',
+      hx: 4,
+      hy: 4,
+      seat: 0,
+      houseType: 'smithy',
+      set: 'viking',
+    } as const;
+    expect(buildingShelves(choices, smithy)).toBe(SMITHY);
+    expect([...(buildingShelves(choices, { ...smithy, noStockLimit: true }) ?? [])]).toEqual([
+      ['iron', systems.UNLIMITED_STOCK_CAPACITY],
+      ['tool_iron', systems.UNLIMITED_STOCK_CAPACITY],
     ]);
   });
 });

@@ -437,6 +437,7 @@
       "units[kind=building].group": "none",
       "units[kind=building].hitpoints": "standard",
       "units[kind=building].label": "none",
+      "units[kind=building].noStockLimit": "none",
       "units[kind=building].noUpgrade": "none",
       "units[kind=building].stage": {
         "value": 0

@@ -92,6 +92,7 @@ export const CHOICES: PlayerChoices = {
   stockSlots: ({ houseType }) => (houseType === HQ ? new Map([['wood', HQ_WOOD_SLOT]]) : undefined),
   hitpoints: () => undefined,
   upgrades: () => false,
+  unlimitedStock: () => false,
   footprint: (_house, at) => ({ kept: [at], walls: [at], grass: [] }),
   houseWater: () => null,
   // The headquarters employs three carriers; a carrier may take a home and a workplace, a woman a home.

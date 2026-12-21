@@ -16,6 +16,7 @@ import {
   ownerPlayerOf,
   type SnapshotEntity,
   siteCrewOf,
+  storageCapacityFactorOf,
   supplyRunsTo,
 } from '@open-northland/world/game/snapshot/index';
 import { goodCategoryTab } from '../../good-categories.js';
@@ -106,15 +107,27 @@ function bonusTenths(productionBonus: unknown): Map<number, number> {
   return out;
 }
 
+/** What each declared slot of `ent` is multiplied by: unbounded for a store its map leaves without a stock
+ *  limit, which the panel shows as such, else its type's share of the room-wide storage factor. */
+export function shelfFactorOf(
+  def: BuildingDef | undefined,
+  snapshot: WorldSnapshot,
+  ent: SnapshotEntity | undefined,
+): number {
+  if (ent?.components.UnlimitedStock !== undefined) return Number.POSITIVE_INFINITY;
+  return def === undefined ? 1 : systems.slotCapacityFactor(def, storageCapacityFactorOf(snapshot));
+}
+
 /**
  * The Storage rows: every good the building can store (its `def.stock` slots) with its current amount, 0
  * when empty, matching the original window, which lists a store's accepted goods rather than whatever it
  * happens to hold. Rows keep the declared slot order so a store's rows never swap places mid-work.
+ * `shelfFactor` is {@link shelfFactorOf} the building.
  */
 export function stockRows(
   ctx: BuildingStockContext,
   def: BuildingDef | undefined,
-  storageFactor: number,
+  shelfFactor: number,
   stockpile: unknown,
   productionBonus?: unknown,
 ): StockRow[] {
@@ -127,7 +140,6 @@ export function stockRows(
       ctx.livestockTribeOfGood?.(slot.goodType) == null &&
       goodDef(ctx, slot.goodType)?.vehicleHouse === undefined,
   );
-  const factor = def === undefined ? 1 : systems.slotCapacityFactor(def, storageFactor);
   return slots.map((slot) => {
     const good = goodDef(ctx, slot.goodType);
     const goodId = good?.id;
@@ -142,7 +154,7 @@ export function stockRows(
         ((live.get(slot.goodType) ?? 0) * systems.OUTPUT_TENTHS_PER_UNIT + (tenths.get(slot.goodType) ?? 0)) /
         systems.OUTPUT_TENTHS_PER_UNIT,
       category: goodCategoryTab(goodId),
-      capacity: slot.capacity * factor,
+      capacity: slot.capacity * shelfFactor,
       input: slot.input,
       ...(goodId !== undefined ? { goodId } : {}),
       ...(effect !== '' ? { effect } : {}),

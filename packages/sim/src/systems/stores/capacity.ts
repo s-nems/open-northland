@@ -8,6 +8,7 @@ import {
   RoadSite,
   Stockpile,
   storageCapacityFactor,
+  UnlimitedStock,
 } from '../../components/index.js';
 import { contentIndex } from '../../core/content-index.js';
 import { ONE } from '../../core/fixed.js';
@@ -27,6 +28,10 @@ const UNCAPPED_CAPACITY = Number.MAX_SAFE_INTEGER;
  */
 export const MAX_GROUND_STACK = 5;
 
+/** The per-good ceiling of a finished building its map leaves without a stock limit: finite, so sums of
+ *  room and authored fills stay exact, and far past what a map's economy moves. */
+export const UNLIMITED_STOCK_CAPACITY = 100_000;
+
 /**
  * The total per-good ceiling of a store's stockpile, not the room left: callers subtract what is on hand.
  * A vehicle is no `Stockpile` store; its hold is `VehicleStock`, served by the vehicle systems.
@@ -45,6 +50,7 @@ export function stockCapacity(world: World, ctx: ContentContext, store: Entity, 
       return 0;
     }
     const slot = contentIndex(ctx.content).stockSlotCapacityByBuilding.get(type.typeId)?.get(goodType) ?? 0;
+    if (slot > 0 && world.has(store, UnlimitedStock)) return UNLIMITED_STOCK_CAPACITY;
     const room = slot * slotCapacityFactor(type, storageCapacityFactor(world));
     // A slot holds at least one batch however dear the production cost makes it.
     return slot > 0 ? Math.max(room, batchInputFloor(world, ctx.content, type.typeId, goodType)) : room;
