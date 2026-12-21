@@ -87,6 +87,13 @@ describe('a building stock list', () => {
     expect(rowOf('iron')?.classList.contains('editor-players__item--misfit')).toBe(false);
   });
 
+  it('takes any good out in one press', () => {
+    const asked = openStock([{ good: 'iron', amount: IRON_SLOT - 2 }]);
+    expect(rowOf('iron')?.classList.contains('editor-players__item--misfit')).toBe(false);
+    click(control('unit.stock.iron.remove'));
+    expect(asked).toEqual([{ good: 'iron', count: 0, said: '' }]);
+  });
+
   it('keeps a good the building cannot hold, marked, counted down only and removable', () => {
     const asked = openStock([
       { good: 'brick', amount: 30 },
