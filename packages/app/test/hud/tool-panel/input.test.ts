@@ -457,10 +457,10 @@ describe('tool panel Escape ladder', () => {
     ]) {
       windowTarget.dispatchEvent(press);
     }
-    expect(ran).toEqual(['load', 'save', 'quickload', 'quicksave', 'speed', 'wall', 'gate']);
+    expect(ran).toEqual(['load', 'save', 'quicksave', 'quickload', 'speed', 'wall', 'gate']);
     owned = true;
     windowTarget.dispatchEvent(key('F4'));
-    windowTarget.dispatchEvent(key('F10'));
+    windowTarget.dispatchEvent(key('F9'));
     expect(ran).toHaveLength(7);
     input.dispose();
   });
