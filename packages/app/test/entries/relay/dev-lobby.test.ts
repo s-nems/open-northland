@@ -77,6 +77,18 @@ describe('devLobbyAction', () => {
     expect(devLobbyAction(room({}), 'Ania', { players: 2 })).toEqual({ kind: 'claimSeat', player: 1 });
   });
 
+  it('sits in an open seat the map bars from idling when no idle seat is left', () => {
+    const barred = room({}).seats.map((seat) => ({
+      ...seat,
+      mode: 'absent' as const,
+      offers: ['absent' as const],
+    }));
+    expect(devLobbyAction(room({ seats: barred }), 'Ania', { players: 2 })).toEqual({
+      kind: 'claimSeat',
+      player: 0,
+    });
+  });
+
   it('gets ready once seated', () => {
     const seated = room({
       seats: [

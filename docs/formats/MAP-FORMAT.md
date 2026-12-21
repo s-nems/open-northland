@@ -542,8 +542,10 @@ optional `name` and `shortName` (text ids) and `neverDies: true` (never counts a
 of the 24 `PLAYER_COLOR_NAMES`, the original's ten first (`blue` .. `black`).
 
 The lobby table sets up the seats of a multiplayer map (`listing.types`, "Meta document"): `offers`
-(`{ seat, allowed }[]`, a set by seat, `allowed` in the order `human`, `computer`, `none`), optional
-`hidden` (seats the lobby and map card leave out) and `fixedColors: true`.
+(`{ seat, allowed, noIdle? }[]`, a set by seat, `allowed` in the order `human`, `computer`, `none`),
+optional `hidden` (seats the lobby and map card leave out) and `fixedColors: true`. `noIdle: true` bars
+an untaken seat from idling; it is ignored on a hidden seat and on a row that does not offer `human`,
+or offers neither `computer` nor `none`.
 
 The lobby reads `control` and the seat's `offers` row (`mapSlotEligibility`,
 `packages/data/src/map-lobby.ts`):
@@ -553,7 +555,8 @@ The lobby reads `control` and the seat's `offers` row (`mapSlotEligibility`,
 | a person may take it | not closed and the row offers `human`; or no row and `control: 'human'` |
 | the machine is allowed | the row offers `computer`, or there is no row |
 | reserved for the map's computer („AI mapy”) | no person may take it, not closed, machine allowed. The engine's computer player plays it, plus its `computer` plan if any |
-| an untaken person's seat is computer-played („Komputer”) | `control: 'computer'` and machine allowed. Else it idles; only the single-player lobby of a multiplayer map fills it with the computer when the machine is allowed |
+| an untaken person's seat may idle („Bezczynny”) | the row does not bar it (`noIdle`) |
+| an untaken person's seat is computer-played („Komputer”) | `control: 'computer'` and machine allowed, or idling barred and machine allowed. Else it idles, or is absent („Brak”) where idling is barred; only the single-player lobby of a multiplayer map fills it with the computer when the machine is allowed |
 
 The editor's control choices:
 
@@ -565,6 +568,10 @@ The editor's control choices:
 | AI mapy | both | as „Komputer”, plus a `computer` entry | „AI mapy” (the plan and the engine's player) |
 | Wybiera pokój | Potyczka | `control: 'computer'`, offers `['human', 'computer', 'none']` | a person's seat; „Komputer” when untaken; „Brak” on the room's choice |
 | Zamknięte | both | `control: 'none'` | absent |
+
+Under „Wybiera pokój” the switches „Może nim grać komputer” and „Może wypaść z meczu” drop `computer`
+and `none` from the row, and „Może stać bezczynnie” switched off writes `noIdle: true` while either of
+them is on.
 
 A `computer` entry stays with a seat whatever its control, and the editor shows it. On a seat not
 reserved for the map's computer, its conditions and tasks run whenever the computer plays the seat (a

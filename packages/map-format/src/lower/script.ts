@@ -151,9 +151,10 @@ function lowerRoster(
   if (multiplayer === true) {
     const { offers = [], hidden = [], fixedColors } = document.lobby ?? {};
     rows.multiplayer = {
-      slotOptions: offers.map(({ seat, allowed }) => ({
+      slotOptions: offers.map(({ seat, allowed, noIdle }) => ({
         player: seat,
         allowed: allowed.map((control) => SEAT_PLAYER_TYPES[control]),
+        ...(noIdle === true ? { noIdle } : {}),
       })),
       hiddenSlots: [...hidden],
       ...(fixedColors === true ? { fixedColors: true } : {}),

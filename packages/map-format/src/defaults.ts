@@ -103,6 +103,7 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'seats.shortName': 'none',
   'seats.neverDies': 'none',
   lobby: 'none',
+  'lobby.offers.noIdle': 'none',
   'lobby.hidden': 'none',
   'lobby.fixedColors': 'none',
   'victory[kind=inhabitants].soldiers': 'none',

@@ -132,13 +132,14 @@ const SeatEntry = z.strictObject({
   neverDies: flag,
 });
 
-/** The `[multiplayer]` table: the controls the lobby offers per seat, the seats it hides, whether the
- *  authored colors are fixed. */
+/** The `[multiplayer]` table: the controls the lobby offers per seat, whether a seat nobody takes may
+ *  stand idle, the seats it hides, whether the authored colors are fixed. */
 const Lobby = z.strictObject({
   offers: setOf(
     z.strictObject({
       seat: Seat,
       allowed: setOf(SeatControl, (control) => SeatControl.options.indexOf(control)),
+      noIdle: flag,
     }),
     bySeat,
   ),

@@ -80,6 +80,10 @@
                   "enum": ["human", "computer", "none"]
                 },
                 "maxItems": 4096
+              },
+              "noIdle": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": ["seat", "allowed"],

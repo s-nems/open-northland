@@ -112,7 +112,9 @@ export const players = {
       computerNote: '大廳中：「{computer}」。',
       empty: '可以不參加對局',
       emptyNote: '大廳中：「{absent}」：它的單位和建築不進入對局。',
-      idle: '也總是可以無人操控而原地不動：「{idle}」。',
+      idle: '可以閒置',
+      idleNote: '大廳中：「{idle}」：無人操控，它的單位和建築留在對局中。',
+      idleKept: '在不能由電腦操控也不能不參加對局時保持開啟。',
     },
     who: {
       all: '真人、電腦或無人',

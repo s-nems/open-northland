@@ -36,7 +36,7 @@ const mainScript = {
   lobby: {
     offers: [
       { seat: 2, allowed: ['computer'] },
-      { seat: 1, allowed: ['computer', 'human'] },
+      { seat: 1, allowed: ['computer', 'human'], noIdle: true },
     ],
     hidden: [2],
     fixedColors: true,

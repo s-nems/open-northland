@@ -1255,6 +1255,7 @@
             "slotOptions": [
               {
                 "allowed": ["human", "ai"],
+                "noIdle": true,
                 "player": 1
               },
               {

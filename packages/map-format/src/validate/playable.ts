@@ -10,7 +10,8 @@ type SeatEntry = ScriptDocument['seats'][number];
 function personMayTake(script: ScriptDocument, row: SeatEntry): boolean {
   const offer = script.lobby?.offers.find((candidate) => candidate.seat === row.seat);
   const allowed = offer?.allowed.map((control) => SEAT_PLAYER_TYPES[control]);
-  return mapSlotEligibility(SEAT_PLAYER_TYPES[row.control], allowed).claimable;
+  return mapSlotEligibility(SEAT_PLAYER_TYPES[row.control], allowed === undefined ? undefined : { allowed })
+    .claimable;
 }
 
 /** The seat an action makes a unit for or hands units over to; null for any other action. */

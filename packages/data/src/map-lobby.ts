@@ -9,14 +9,29 @@ import {
 } from './schema/maps/script.js';
 
 /** What a seat's `playeroption` row, or its absence, lets the lobby do with it. */
+export interface MapSlotEligibility {
+  readonly claimable: boolean;
+  readonly aiAllowed: boolean;
+  readonly noneAllowed: boolean;
+  /** A seat a person may take and nobody takes may stand idle: always, unless its row bars it
+   *  (`noIdle`) and offers the computer or sitting out instead. */
+  readonly idleAllowed: boolean;
+}
+
+/** What `type` and its `playeroption` row, or its absence, let the lobby do with a seat. */
 export function mapSlotEligibility(
   type: MapPlayerSlot['type'],
-  allowed: MapMultiplayerSlot['allowed'] | undefined,
-): Pick<MapsIndexPlayerSlot, 'claimable' | 'aiAllowed' | 'noneAllowed'> {
+  row: Pick<MapMultiplayerSlot, 'allowed' | 'noIdle'> | undefined,
+): MapSlotEligibility {
+  const allowed = row?.allowed;
+  const claimable = type !== 'none' && (allowed === undefined ? type === 'human' : allowed.includes('human'));
+  const aiAllowed = allowed === undefined || allowed.includes('ai');
+  const noneAllowed = allowed === undefined || allowed.includes('none');
   return {
-    claimable: type !== 'none' && (allowed === undefined ? type === 'human' : allowed.includes('human')),
-    aiAllowed: allowed === undefined || allowed.includes('ai'),
-    noneAllowed: allowed === undefined || allowed.includes('none'),
+    claimable,
+    aiAllowed,
+    noneAllowed,
+    idleAllowed: row?.noIdle !== true || !claimable || !(aiAllowed || noneAllowed),
   };
 }
 
@@ -24,14 +39,17 @@ export function mapSlotEligibility(
 export function mapLobbySlots(script: MapScriptRows): MapsIndexPlayerSlot[] {
   const table = script.multiplayer;
   return script.players.map((slot) => {
-    const allowed = table?.slotOptions.find((row) => row.player === slot.player)?.allowed;
-    const eligibility = mapSlotEligibility(slot.type, allowed);
+    const row = table?.slotOptions.find((option) => option.player === slot.player);
+    const eligibility = mapSlotEligibility(slot.type, row);
+    const hidden = table?.hiddenSlots.includes(slot.player) ?? false;
     return {
       ...slot,
       claimable: eligibility.claimable,
-      hidden: table?.hiddenSlots.includes(slot.player) ?? false,
+      hidden,
       aiAllowed: eligibility.aiAllowed,
       noneAllowed: eligibility.noneAllowed,
+      // Nobody takes a hidden seat, so it plays as authored and never reads `noIdle`.
+      ...(eligibility.idleAllowed || hidden ? {} : { noIdle: true as const }),
       hasComputerControl: mapAllowsComputerControl(script.ai?.find((row) => row.player === slot.player)),
     };
   });

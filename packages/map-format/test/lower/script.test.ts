@@ -503,7 +503,11 @@ describe('lowerScript, roster', () => {
         { kind: 'hidden', a: 0, b: 2 },
         { kind: 'detailsHidden', a: 0, b: 2 },
       ],
-      lobby: { offers: [{ seat: 2, allowed: ['human', 'computer'] }], hidden: [2], fixedColors: true },
+      lobby: {
+        offers: [{ seat: 2, allowed: ['human', 'computer'], noIdle: true }],
+        hidden: [2],
+        fixedColors: true,
+      },
       victory: [
         { kind: 'goods', goods: [{ good: 'stone', amount: 50 }] },
         { kind: 'inhabitants', count: 30 },
@@ -546,7 +550,7 @@ describe('lowerScript, roster', () => {
       { kind: 'hideDetails', a: 0, b: 2 },
     ]);
     expect(roster.multiplayer).toEqual({
-      slotOptions: [{ player: 2, allowed: ['human', 'ai'] }],
+      slotOptions: [{ player: 2, allowed: ['human', 'ai'], noIdle: true }],
       hiddenSlots: [2],
       fixedColors: true,
       other: [],

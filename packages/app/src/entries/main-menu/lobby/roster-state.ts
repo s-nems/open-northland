@@ -46,20 +46,23 @@ function localVacantMode(slot: MapPlayerSlot, multiplayer: boolean): VacantMode 
 /** What the lobby lets a person claim, which is what the session then plays. */
 export type SeatChoice = LocalSeat;
 
-/** Reserved AI follows the map; selectable AI defaults to Computer, human seats to Idle. */
+/** Reserved AI follows the map; selectable AI defaults to Computer, human seats to Idle, and a seat the
+ *  map bars from idling to Computer where allowed, else to absent. */
 export function authoredVacantMode(slot: MapPlayerSlot): VacantMode {
   if (slot.type === 'none') return 'absent';
   if (isReservedMapAiSeat(slot)) return 'map-ai';
-  return slot.type === 'ai' && slot.aiAllowed ? 'computer' : 'idle';
+  if ((slot.type === 'ai' || slot.noIdle === true) && slot.aiAllowed) return 'computer';
+  return slot.noIdle === true ? 'absent' : 'idle';
 }
 
-/** The vacant modes the map's `playeroption` row offers the seat, in the lobby's order. Idle is
- *  always there: it is a person's seat nobody took. The map's own computer seat keeps its mode. */
+/** The vacant modes the map's `playeroption` row offers the seat, in the lobby's order. Idle is there
+ *  unless the map bars it: it is a person's seat nobody took. The map's own computer seat keeps its
+ *  mode. */
 export function vacantOffers(slot: MapPlayerSlot): VacantMode[] {
   if (!slot.claimable) return [authoredVacantMode(slot)];
   return [
     ...(slot.aiAllowed ? ['computer' as const] : []),
-    'idle',
+    ...(slot.noIdle === true ? [] : ['idle' as const]),
     ...(slot.noneAllowed ? ['absent' as const] : []),
   ];
 }

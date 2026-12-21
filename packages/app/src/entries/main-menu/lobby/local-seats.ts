@@ -76,11 +76,12 @@ export function localSeatElements(
       absent: lobby.vacantAbsent,
     };
     const choices = vacantOffers(row.slot).map((id) => ({ id, label: labels[id] }));
-    if (choices.length === 1) {
-      // The map permits neither AI nor absence: a vacant seat stays idle.
+    const [only] = choices;
+    if (choices.length === 1 && only !== undefined) {
+      // The map offers a vacant seat one mode alone: idle, or absent where it bars idling.
       const cell = document.createElement('div');
       cell.className = 'main-menu__lobby-locked';
-      cell.textContent = lobby.vacantIdle;
+      cell.textContent = only.label;
       return cell;
     }
     const control = seatModeControl(

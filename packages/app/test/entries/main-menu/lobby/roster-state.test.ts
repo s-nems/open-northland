@@ -1,6 +1,7 @@
 import { MAP_TYPE } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
+  authoredVacantMode,
   claimSeat,
   computerSeats,
   hasClaimableSeat,
@@ -88,6 +89,11 @@ describe('roster state', () => {
     expect(vacantOffers({ ...seat, aiAllowed: false, noneAllowed: true })).toEqual(['idle', 'absent']);
     expect(vacantOffers({ ...seat, aiAllowed: true, noneAllowed: false })).toEqual(['computer', 'idle']);
     expect(vacantOffers({ ...seat, aiAllowed: false, noneAllowed: false })).toEqual(['idle']);
+    const noIdle = { ...seat, noIdle: true } as const;
+    expect(vacantOffers({ ...noIdle, aiAllowed: false, noneAllowed: true })).toEqual(['absent']);
+    expect(authoredVacantMode({ ...noIdle, aiAllowed: false, noneAllowed: true })).toBe('absent');
+    expect(vacantOffers({ ...noIdle, aiAllowed: true, noneAllowed: true })).toEqual(['computer', 'absent']);
+    expect(authoredVacantMode({ ...noIdle, aiAllowed: true, noneAllowed: true })).toBe('computer');
     const computer = { ...seat, type: 'ai', claimable: false, aiAllowed: true, noneAllowed: true } as const;
     expect(vacantOffers(computer)).toEqual(['map-ai']);
   });

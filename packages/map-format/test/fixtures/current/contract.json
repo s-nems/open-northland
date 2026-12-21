@@ -395,6 +395,7 @@
       "lobby": "none",
       "lobby.fixedColors": "none",
       "lobby.hidden": "none",
+      "lobby.offers.noIdle": "none",
       "places[kind=area].follows": "none",
       "places[kind=area].label": "none",
       "places[kind=area].perSeat": "none",

@@ -62,6 +62,19 @@ describe('saved multiplayer roster', () => {
     ]);
     expect(savedRoster(save)?.roster[0]?.nick).toBe('Ania');
   });
+  it('hands a saved person’s seat the map bars from idling to the computer, else lets it idle', () => {
+    const barred = (offers: RoomSeatSetup['offers']): RoomSeatSetup[] => [
+      { player: 0, mode: 'computer', claimable: true, offers, color: 0 },
+      ...authored.slice(1),
+    ];
+    expect(restoreSavedSeats(save, barred(['computer', 'absent']))[0]).toMatchObject({ mode: 'computer' });
+    // The saved world already holds the seat's units, so it idles rather than leaving the match.
+    expect(restoreSavedSeats(save, barred(['absent']))[0]).toMatchObject({
+      mode: 'idle',
+      offers: ['absent', 'idle'],
+    });
+  });
+
   it('retains single-player reserved Map AI, Computer and Idle modes instead of resetting them to the map defaults', () => {
     const single = { ...save, header: { ...save.header, session: null } };
     const seats = [

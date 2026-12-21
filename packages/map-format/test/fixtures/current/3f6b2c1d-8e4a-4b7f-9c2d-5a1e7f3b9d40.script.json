@@ -40,7 +40,8 @@
         "allowed": [
           "human",
           "computer"
-        ]
+        ],
+        "noIdle": true
       },
       {
         "seat": 2,
