@@ -41,6 +41,8 @@ finds a map by its name. The hex part is the identity: the alias may repeat betw
 must repeat the file's `map` field. Copies of one `map.dat` can ship different text (tribe variants
 of one map, a renamed tutorial): a copy with another alias takes its own plain name; a further overlay
 of the same language, `map.dat` and alias adds the first 12 hex digits of its `basis.digest`.
+A map the data pack ships from a fixed copy (`docs/DATA-PACK.md`, "Fixed copies of shipped maps") takes
+its overlays for its title alone; the copy carries the rest of its text, fixed in the map editor.
 
 ## Rules
 

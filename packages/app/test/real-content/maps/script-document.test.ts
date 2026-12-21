@@ -52,16 +52,16 @@ import {
   servedScript,
   servedTextDocuments,
 } from './served-documents.js';
-import { convertedStems } from './source-files.js';
+import { convertedStems, replacedMapIds } from './source-files.js';
 
 /**
  * Every v1 script document the content serves, over the same run's IR. The counts are those of the
- * converted corpus: 226 maps, 7,931 rules, 48,988 lines and repeats. The terrain corpus test holds what needs a
+ * converted corpus: 225 maps, 7,914 rules, 48,892 lines and repeats. The terrain corpus test holds what needs a
  * map's decoded terrain: the format's stages and the save in the editor.
  */
 
 /** The goal and result lines the corpus's sources hold, and the actions of them the import leaves out. */
-const SOURCE_LINES = 49_020;
+const SOURCE_LINES = 48_924;
 const DROPPED_ACTIONS = 32;
 
 /** Reading and lowering every map; a hang guard sized for a contended machine. */
@@ -138,7 +138,7 @@ const UNIT_LOSSES = ['unitNotPlayed'] as const;
 
 /** The people the corpus's documents name: those of a tribe (units, spawn lines, lines that allow or
  *  discover, computer tasks) and those of whatever people (counting lines, bans). */
-const NAMED_PEOPLE = { figures: 46_605, identities: 96 };
+const NAMED_PEOPLE = { figures: 46_487, identities: 96 };
 
 /** The fields a figure holds in one order, so two that name the same are one text. */
 const figureText = (figure: Figure): string =>
@@ -180,7 +180,8 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))(
       'resolve only the source lines of four reasons, each as the import names it',
       () => {
         const reports = scriptLiftReports();
-        expect([...reports.keys()]).toEqual(maps.map((map) => map.id));
+        const replaced = replacedMapIds();
+        expect([...reports.keys()].filter((id) => !replaced.has(id))).toEqual(maps.map((map) => map.id));
         expect(total(reports, 'untypedLines')).toEqual({
           unknownOpcode: 34,
           playerNotASeat: 12,
@@ -431,7 +432,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))(
 
 /** The corpus's computer plans: seats, their conditions and tasks, and the fields their sentences show
  *  as slots, each written back. */
-const PLAN_ROWS = { seats: 774, conditions: 1385, tasks: 2557, fields: 16_533 };
+const PLAN_ROWS = { seats: 772, conditions: 1385, tasks: 2546, fields: 16_478 };
 /** The separator rules of the corpus, each opening a folder, and the documents they stand in: the 8th
  *  Wonder campaign's maps 3-1, 3-3 with its three sub-maps, and 3-4. */
 const SEPARATORS = 30;
@@ -448,7 +449,7 @@ const SHORTCUT_PAIRS: Tally = { bothWays: 194, unlockHouse: 6, unlockJob: 6 };
  *  `multiplayer_001_ressourcen`) end by a goal row of several goods, which the editor reads and writes
  *  as its goods ending. */
 const ENDING_READINGS: Tally = {
-  'scenario ownRules current': 158,
+  'scenario ownRules current': 157,
   'skirmish eliminate current': 25,
   'skirmish goods current': 9,
   'skirmish ownRules current': 34,

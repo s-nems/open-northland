@@ -35,7 +35,7 @@ const SHOWN_REFUSALS = 5;
 
 /** A map the pack carries in the map format, checked against this run's content and ready to serve. */
 export interface FormatMap {
-  /** Its file in the base tree, `maps/format/<id>.zip`. */
+  /** Its file in the base tree, such as `maps/format/<id>.zip`. */
   readonly source: string;
   /** Its documents, assets and minimap, as `mapFiles` writes them under `maps/`. */
   readonly served: ServedMapParts;
@@ -61,48 +61,96 @@ export function formatMapNames(ir: ContentSet): MapContentNames {
   return mapContentNames(ir, null);
 }
 
-/** Why a map the pack carries in the format does not ship, with its file. */
-class FormatMapRefused extends Error {}
+/** Why a map zip of the pack does not ship, with its file. */
+export class PackMapRefused extends Error {}
+
+/** A map zip of the pack, read and checked against this run's content. */
+export interface CheckedPackMap {
+  /** Its file in the base tree. */
+  readonly source: string;
+  /** The map id its file names and documents name. */
+  readonly mapId: string;
+  readonly map: MapDocuments;
+  readonly assets: MapFiles['assets'];
+  readonly minimap: Uint8Array | undefined;
+}
+
+/**
+ * Reads every map zip under the base folder `dir`, in path order, through `read`. Fails the run naming
+ * every file that does not ship and why, under `failure`.
+ */
+export async function readPackMaps<Read>(
+  roots: SourceRoots,
+  dir: string,
+  failure: string,
+  read: (rel: string, bytes: Uint8Array) => Promise<Read>,
+): Promise<Read[]> {
+  const found = await collectSourceFiles(roots, (rel) => rel.startsWith(`${dir}/`));
+  const maps: Read[] = [];
+  const problems: string[] = [];
+  for (const { rel, path } of found) {
+    try {
+      maps.push(await read(rel, await readFile(path)));
+    } catch (error) {
+      if (!(error instanceof PackMapRefused)) throw error;
+      problems.push(error.message);
+    }
+  }
+  if (problems.length > 0) throw new Error(`${failure}:\n  ${problems.join('\n  ')}`);
+  return maps;
+}
 
 /**
  * Reads every map the pack carries in the map format, in path order: each `maps/format/<id>.zip`, a
  * zip as the map editor exports it, checked by the format's own validation against `content` and
  * listed as a converted map is. Fails the run naming every file that does not ship and why.
  */
-export async function readFormatMaps(roots: SourceRoots, content: FormatMapContent): Promise<FormatMap[]> {
-  const folder = `${DATA_FORMAT_MAPS_DIR}/`;
-  const found = await collectSourceFiles(roots, (rel) => rel.startsWith(folder));
-  const maps: FormatMap[] = [];
-  const problems: string[] = [];
-  for (const { rel, path } of found) {
-    try {
-      maps.push(await readFormatMap(rel, await readFile(path), content));
-    } catch (error) {
-      if (!(error instanceof FormatMapRefused)) throw error;
-      problems.push(error.message);
-    }
-  }
-  if (problems.length > 0)
-    throw new Error(`maps the data pack carries in the map format do not ship:\n  ${problems.join('\n  ')}`);
-  return maps;
+export function readFormatMaps(roots: SourceRoots, content: FormatMapContent): Promise<FormatMap[]> {
+  return readPackMaps(
+    roots,
+    DATA_FORMAT_MAPS_DIR,
+    'maps the data pack carries in the map format do not ship',
+    async (rel, bytes) => {
+      const checked = await checkPackMap(DATA_FORMAT_MAPS_DIR, rel, bytes, content, (mapId, refuse) => {
+        if (basename(rel) !== `${mapId}${ZIP_EXTENSION}`)
+          refuse(`holds map ${mapId}, so it is named ${mapId}${ZIP_EXTENSION}`);
+        // The game shows a shipped map in place of an installed map of the same id: under an editor
+        // map's id it would hide its author's own copy.
+        if (isEditorMapId(mapId))
+          refuse(`map ${mapId} has an editor map's id; a map the game ships needs a slug`);
+      });
+      return shippedPackMap(checked, checked.map, content.lowering);
+    },
+  );
 }
 
-/** The map of the zip at base-relative `rel`. Throws `FormatMapRefused` naming the file and why. */
-async function readFormatMap(rel: string, bytes: Uint8Array, content: FormatMapContent): Promise<FormatMap> {
-  const refuse = (problem: string): never => {
-    throw new FormatMapRefused(`${rel}: ${problem}`);
+/** A refusal of the pack's file `rel`, naming it. */
+export function refuserOf(rel: string): (problem: string) => never {
+  return (problem) => {
+    throw new PackMapRefused(`${rel}: ${problem}`);
   };
-  const name = rel.slice(DATA_FORMAT_MAPS_DIR.length + 1);
+}
+
+/**
+ * The map of the zip at base-relative `rel` under the base folder `dir`, checked against `content`:
+ * `named` refuses a zip by the map id its files name before its documents are read. Throws
+ * `PackMapRefused` naming the file and why.
+ */
+export async function checkPackMap(
+  dir: string,
+  rel: string,
+  bytes: Uint8Array,
+  content: FormatMapContent,
+  named: (mapId: string, refuse: (problem: string) => never) => void,
+): Promise<CheckedPackMap> {
+  const refuse = refuserOf(rel);
+  const name = rel.slice(dir.length + 1);
   if (name.includes('/') || !name.endsWith(ZIP_EXTENSION))
     refuse(`no map zip; the folder holds one map editor export, <map id>${ZIP_EXTENSION}, per map`);
   const zip = await readMapZip(bytes);
   if (!zip.ok) return refuse(`not read as a map's zip (${zip.refusal})`);
   const { mapId } = zip;
-  if (basename(rel) !== `${mapId}${ZIP_EXTENSION}`)
-    refuse(`holds map ${mapId}, so it is named ${mapId}${ZIP_EXTENSION}`);
-  // The game shows a shipped map in place of an installed map of the same id: under an editor map's
-  // id it would hide its author's own copy.
-  if (isEditorMapId(mapId)) refuse(`map ${mapId} has an editor map's id; a map the game ships needs a slug`);
+  named(mapId, refuse);
 
   const files: MapFiles = { copy: 'whole', ...storedMapOf(zip.texts), assets: zip.assets };
   const checked = validateMap(files, content.names);
@@ -115,15 +163,7 @@ async function readFormatMap(rel: string, bytes: Uint8Array, content: FormatMapC
   if (checked.warnings.length > 0)
     reportNote(`${rel} loads with warnings: ${warningCounts(checked.warnings)}`);
 
-  const lowered = <Lowered>(what: string, lower: () => Lowered): Lowered => {
-    try {
-      return lower();
-    } catch (error) {
-      if (!(error instanceof ScriptNotLowered)) throw error;
-      return refuse(`map ${mapId}'s ${what} does not lower over this pack: ${error.message}`);
-    }
-  };
-  // The row lowers the main script; each sub-map's is lowered as the game lowers it when it starts.
+  // Each sub-map's script is lowered as the game lowers it when it starts; the main one with the row.
   const subMapIds = map.meta.subMaps.map((subMap) => subMap.id);
   for (const [id, { script, texts }] of map.subMaps) {
     const options = {
@@ -134,23 +174,39 @@ async function readFormatMap(rel: string, bytes: Uint8Array, content: FormatMapC
       multiplayer: false,
       sharedCounters: map.main.script.sharedCounters ?? [],
     };
-    lowered(`sub-map ${id} script`, () => lowerScript(script, content.lowering, options));
+    lowered(rel, mapId, `sub-map ${id} script`, () => lowerScript(script, content.lowering, options));
   }
   const minimap = await minimapOf(rel, map, content);
-  const served = servedParts(mapId, map, zip.assets, minimap);
+  return { source: rel, mapId, map, assets: zip.assets, minimap };
+}
+
+/** `lower()`, a script that does not lower over this pack refusing `rel`. */
+function lowered<Lowered>(rel: string, mapId: string, what: string, lower: () => Lowered): Lowered {
+  try {
+    return lower();
+  } catch (error) {
+    if (!(error instanceof ScriptNotLowered)) throw error;
+    return refuserOf(rel)(`map ${mapId}'s ${what} does not lower over this pack: ${error.message}`);
+  }
+}
+
+/** The checked `pack` map served as `map`, documents its file may have renamed, with its row. */
+export function shippedPackMap(pack: CheckedPackMap, map: MapDocuments, lowering: LoweringRows): FormatMap {
+  const mapId = map.meta.header.map;
+  const served = servedParts(mapId, map, pack.assets, pack.minimap);
   const { main } = map;
-  const index = lowered('script', () =>
+  const index = lowered(pack.source, mapId, 'script', () =>
     mapsIndexEntry({
-      provenance: { kind: 'mod', folder: rel },
+      provenance: { kind: 'mod', folder: pack.source },
       terrain: main.terrain,
       script: main.script,
       documents: served.documents,
       subMaps: [...map.subMaps].map(([id, scope]) => ({ id, ...scope })),
-      content: content.lowering,
-      minimap: minimap !== undefined,
+      content: lowering,
+      minimap: pack.minimap !== undefined,
     }),
   );
-  return { source: rel, served, index };
+  return { source: pack.source, served, index };
 }
 
 /**
@@ -223,7 +279,7 @@ function servedParts(
 
 /** A refused stage as the run log names it: each shown reason with its document and the path to the
  *  value within it. */
-function refusalText({ stage, refusals, omitted }: StageRefusals): string {
+export function refusalText({ stage, refusals, omitted }: StageRefusals): string {
   const shown = refusals.slice(0, SHOWN_REFUSALS).map(findingText);
   const more = refusals.length - shown.length + omitted;
   return `is refused at the ${stage} stage: ${shown.join('; ')}${more > 0 ? `; and ${more} more` : ''}`;

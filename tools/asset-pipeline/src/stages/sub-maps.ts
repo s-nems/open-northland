@@ -7,7 +7,7 @@ import {
 } from '@open-northland/map-import';
 import { reportNote } from '../report.js';
 import { type ConvertedCampaign, isCampaignStage } from './campaigns.js';
-import { writeMapTree } from './maps/index.js';
+import { type MapReplacement, replaceShippedMaps, type ShippedMap, writeMapTree } from './maps/index.js';
 
 /**
  * Joins the shipped maps' sub-mission targets into the maps that start them. A pair resolves among
@@ -36,16 +36,25 @@ function joinShippedSubMaps(
   });
 }
 
-/** Joins the shipped sub-maps and writes every shipped map into `<outDir>/maps/`: the converted ones,
- *  base maps first, then the maps the pack carries in the format, which join nothing. */
+/** The converted maps joined as they ship, and every map as `maps/` serves it: those a replacement
+ *  names from their fixed copies. */
+export interface ShippedMaps extends JoinedSubMaps {
+  readonly served: readonly ShippedMap[];
+}
+
+/** Joins the shipped sub-maps, serves each map a replacement names from its fixed copy and writes
+ *  every shipped map into `<outDir>/maps/`: the converted ones, base maps first, then the maps the
+ *  pack carries in the format, which join nothing. */
 export async function writeShippedMaps(
   outDir: string,
   base: readonly ConvertedMap[],
   campaigns: readonly ConvertedCampaign[],
   formatMaps: readonly ServedMapParts[],
   tables: ConversionTables,
-): Promise<JoinedSubMaps> {
+  replacements: readonly MapReplacement[] = [],
+): Promise<ShippedMaps> {
   const shipped = joinShippedSubMaps(base, campaigns, tables);
-  await writeMapTree(outDir, [...shipped.maps, ...formatMaps]);
-  return shipped;
+  const served = replaceShippedMaps(shipped.maps, new Set(shipped.joined.keys()), replacements);
+  await writeMapTree(outDir, [...served, ...formatMaps]);
+  return { ...shipped, served };
 }

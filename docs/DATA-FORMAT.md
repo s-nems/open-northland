@@ -171,7 +171,7 @@ IR fields. Keep that mapping small, testable, and supported by source evidence f
 
 A map's `maps-index.json` row carries its `provenance { kind, folder }`: `kind` is `user` for a
 `UserMaps` folder, `mod` for the pack's own maps (`maps/community/`, `extras/` and the maps in the map
-format under `maps/format/`), `catalog` for a map installed from the catalogue, and `unknown` for
+format under `maps/format/` and `maps/replacements/`), `catalog` for a map installed from the catalogue, and `unknown` for
 anything else, a loose `Data/maps` folder included; `folder` is the map's folder relative to its
 source root, or the zip of a map in the map format, never an installation path. Only `mod`,
 `user` and `catalog` maps may be sent to another player, so a row without provenance counts as

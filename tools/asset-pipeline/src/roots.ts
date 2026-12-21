@@ -16,6 +16,8 @@ export const DATA_SOUNDS_DIR = 'Data/engine2d/bin/sounds';
 export const DATA_ATTACK_ALERTS_DIR = 'attack-alerts';
 /** The pack's maps in the map format, one zip of the map editor's export per map. */
 export const DATA_FORMAT_MAPS_DIR = 'maps/format';
+/** The pack's fixed copies of shipped maps, one zip of the map editor's export per map it replaces. */
+export const DATA_MAP_REPLACEMENTS_DIR = 'maps/replacements';
 
 /** The base source tree under the validated data pack root. */
 export interface SourceRoots {

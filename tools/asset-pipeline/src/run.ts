@@ -33,10 +33,12 @@ import {
 } from './stages/listings.js';
 import {
   assertFormatMapIdsFree,
+  assertReplacedOriginalsUncorrected,
   assertStaticVerbsKnown,
   convertMapDatTree,
   formatMapNames,
   readFormatMaps,
+  readMapReplacements,
   summarizeConversion,
   summarizeMapOverlays,
 } from './stages/maps/index.js';
@@ -211,13 +213,18 @@ async function convert(args: Args): Promise<void> {
   console.log(`[pipeline] map conversion view -> ${viewFile}`);
   const tables = conversionTables(view);
   // Read before the conversions, so a broken one fails the run early.
-  const formatMaps = await readFormatMaps(roots, {
+  const packMapContent = {
     names: formatMapNames(ir),
     lowering: tables.lowering,
     grounds: groundTable({ patterns: ir.gfxPatterns, triangleTypes: ir.trianglePatternTypes }),
     minimap: synthesizeMinimap,
-  });
-  console.log(`[pipeline] map format: ${formatMaps.length} map(s) the pack carries in the map format`);
+  };
+  const formatMaps = await readFormatMaps(roots, packMapContent);
+  const replacements = await readMapReplacements(roots, packMapContent);
+  console.log(
+    `[pipeline] map format: ${formatMaps.length} map(s) the pack carries in the map format, ` +
+      `${replacements.length} fixed copy(ies) of shipped maps`,
+  );
   const baseMaps = await convertMapDatTree(roots, tables, synthesizeMinimap);
   const terrains = baseMaps.map(summarizeConversion);
   const totalCells = terrains.reduce((sum, t) => sum + t.width * t.height, 0);
@@ -245,24 +252,25 @@ async function convert(args: Args): Promise<void> {
     ...terrains,
     ...campaignMaps.flatMap((campaign) => campaign.maps.map(summarizeConversion)),
   ];
-  assertFormatMapIdsFree(
-    formatMaps,
-    new Map(
-      [...baseMaps, ...campaignMaps.flatMap((campaign) => campaign.maps)].map((map) => [map.id, map.folder]),
-    ),
-  );
+  const convertedMaps = [...baseMaps, ...campaignMaps.flatMap((campaign) => campaign.maps)];
+  assertFormatMapIdsFree(formatMaps, new Map(convertedMaps.map((map) => [map.id, map.folder])));
   const shipped = await writeShippedMaps(
     args.out,
     baseMaps,
     campaignMaps,
     formatMaps.map((map) => map.served),
     tables,
+    replacements,
   );
+  assertReplacedOriginalsUncorrected(replacements, convertedMaps, shipped.joined, {
+    corrections: corrections.list,
+    mapStrings: mapStringCorrections.list,
+  });
   const campaignIndex = await writeCampaignIndex(roots, pack.root, args.out, campaignMaps, shipped.joined);
   console.log(
     `[pipeline] campaigns: ${campaignIndex.campaigns.length} campaign(s), ` +
       `${converted.length - terrains.length} map(s) into ${join(args.out, CAMPAIGNS_DIR)}; ` +
-      `${shipped.maps.length + formatMaps.length} map(s) into ${join(args.out, MAPS_DIR)}, ` +
+      `${shipped.served.length + formatMaps.length} map(s) into ${join(args.out, MAPS_DIR)}, ` +
       `${shipped.joined.size} joined as sub-maps`,
   );
 
@@ -277,7 +285,7 @@ async function convert(args: Args): Promise<void> {
   // Last, so the bobs listing sees every sheet the stages above wrote.
   await writeListings(
     args.out,
-    [...shipped.maps.map((map) => map.index), ...formatMaps.map((map) => map.index)],
+    [...shipped.served.map((map) => map.index), ...formatMaps.map((map) => map.index)],
     campaignIndex,
   );
   console.log(

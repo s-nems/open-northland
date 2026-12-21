@@ -42,6 +42,10 @@ format rewrites `current/` with `npx tsx packages/map-format/test/support/write.
   length there and in MAP-FORMAT.md.
 - `validate/` never throws and reads content only through `content/names.ts`.
 - `lower/` refuses with `ScriptNotLowered` (a reason and a path), never a raw error.
+- The data pack ships maps in this format (`maps/format/`, `maps/replacements/`, `docs/DATA-PACK.md`),
+  and no step lifts a document of the unreleased format. A change that one of them no longer passes,
+  which `npm run test:pipeline` shows, rewrites those zips to the changed format and rebuilds the pack
+  in the same change. A released format's steps lift them like any map.
 
 ## Map-facing names
 

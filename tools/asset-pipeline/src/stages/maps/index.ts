@@ -14,3 +14,10 @@ export {
 } from './format-maps.js';
 export { decodeMapTree, mapCifToInfo } from './info.js';
 export { mapOverlaySource, summarizeMapOverlays } from './overlays.js';
+export {
+  assertReplacedOriginalsUncorrected,
+  type MapReplacement,
+  readMapReplacements,
+  replaceShippedMaps,
+  type ShippedMap,
+} from './replacements.js';
