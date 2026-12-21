@@ -61,8 +61,10 @@ save rules. The root [`AGENTS.md`](../../AGENTS.md) applies. Paths below are rel
   reports the two copies `diverged`.
 - „Moje mapy” (`library/`) lists from store records alone and reads of a map's files only its
   picture, once its card is scrolled into view (`library/card-pictures.ts`). It writes at the displayed
-  revision so two windows cannot silently undo each other. On desktop there is no bin: „Usuń” sends
-  the map folder to the system trash after confirmation, and the view exposes opening `mapsFolder`.
+  revision so two windows cannot silently undo each other. On desktop „Usuń” sends the map folder to
+  the system trash after confirmation; where the system's trash refuses it (as the Flatpak portal
+  does with folders) the map goes into the library's bin, which then shows and restores it as in the
+  browser, and the view exposes opening `mapsFolder`.
 - Every map list asks the desktop shell to scan its maps folder first (`scannedMapsFolder`). A
   zip-held map offers „Zagraj” (`playInPlace`) and „Edytuj” (which unpacks first). The editor never
   opens a zip-held map directly (`editorOpening`): editing URLs (including „Otwórz w edytorze”)
@@ -76,8 +78,9 @@ save rules. The root [`AGENTS.md`](../../AGENTS.md) applies. Paths below are rel
   (`identity.version`), with no branches, merges or diffs. It is stored by map id outside the map
   store: in IndexedDB (`versions`, `version-files`, lifted via `VERSION_RECORD_STEPS`) on the web,
   and as zip files inside the map's folder on desktop. Map serving and web storage budgets ignore
-  versions. Versions follow their map into the bin or system trash and leave only when the map
-  leaves the store; pruning (`prunedVersions`) removes automatic versions only.
+  versions. Versions follow their map into the bin or system trash (or the shell's own trash) and
+  leave only when the map leaves the store; pruning (`prunedVersions`) removes automatic versions
+  only.
 - The first save of a session that overwrites a stored map backs up the prior stored state as an
   automatic version first (reporting failure without blocking the save). „Zapisz wersję”
   (`nameVersion`) is a save with label and description, never an undo step. Reusing an existing

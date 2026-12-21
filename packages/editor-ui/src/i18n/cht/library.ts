@@ -84,7 +84,6 @@ export const library = {
     keptChanged: '在此期間於另一個視窗中變更的地圖保持現狀。',
     failed: '無法變更地圖清單。清單顯示的是已儲存的地圖。',
     trashed: '地圖「{name}」已移到系統資源回收筒。',
-    notTrashed: '系統資源回收筒沒有接收這張地圖，它留在了原處。',
     unpackFull: '磁碟空間不足，無法解壓 ZIP 檔案。檔案留在原處。',
     unpackFailed: '無法解壓 ZIP 檔案。檔案留在原處。',
   },
@@ -110,7 +109,7 @@ export const library = {
   },
   removeToTrash: {
     title: '刪除地圖「{name}」？',
-    body: '該地圖會移到系統資源回收筒。',
+    body: '該地圖會移到資源回收筒。',
     confirm: '刪除',
   },
   removeMissing: {

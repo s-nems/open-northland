@@ -92,7 +92,6 @@ export const library = {
     failed:
       "Non è stato possibile cambiare l'elenco delle mappe. L'elenco mostra le mappe come sono salvate.",
     trashed: 'La mappa «{name}» è nel cestino del sistema.',
-    notTrashed: "Il cestino del sistema non ha accettato la mappa, che è rimasta dov'era.",
     unpackFull: "Spazio su disco insufficiente per estrarre il file ZIP. Il file è rimasto dov'era.",
     unpackFailed: "Non è stato possibile estrarre il file ZIP. Il file è rimasto dov'era.",
   },
@@ -119,7 +118,7 @@ export const library = {
   },
   removeToTrash: {
     title: 'Eliminare la mappa «{name}»?',
-    body: 'La mappa finisce nel cestino del sistema.',
+    body: 'La mappa finisce nel cestino.',
     confirm: 'Elimina',
   },
   removeMissing: {

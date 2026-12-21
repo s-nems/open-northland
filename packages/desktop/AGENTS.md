@@ -107,16 +107,19 @@ content over the `app://` protocol. The root [`AGENTS.md`](../../AGENTS.md) appl
   - Folder names sanitize the title (<= 60 UTF-16 units, case/Unicode-folded ` (2)` suffix, shortened
     so the longest file/version path fits Windows' 259-character limit; overly deep roots refuse).
     Created exclusively; shell-named folders adopt new titles on editor close (ignoring case-only
-    edits; user-renamed folders keep their name; refused renames retry next close). Deletion moves
-    the folder and versions via `shell.trashItem` (`notTrashed` on refusal, `changed` if gone; no
-    in-app bin).
+    edits; user-renamed folders keep their name; refused renames retry next close). A removal from
+    the list tries `shell.trashItem`; in a Flatpak (`/.flatpak-info` or `FLATPAK_ID`) or on refusal
+    it answers `notTrashed` and leaves the folder, so the page keeps the map in its own bin
+    (`editor.binnedAt` in the record). A map emptied from that bin and a removed version go to the
+    system trash, or to the profile's `trash/` folder where the system refuses it or the app runs in
+    a Flatpak (`src/maps/trash.ts`); `changed` if the map's place no longer holds it.
   - `src/maps/versions.ts` stores `<title> <label>.zip` in `Versions/` and `<local time> <reason>.zip`
     in `Versions/Auto/` on the maps-folder queue (folder-backed maps only, ` (2)` on collision, never
-    overwriting, removed via system trash, ignored when serving maps).
+    overwriting, removed via system trash or profile `trash/`, ignored when serving maps).
 - **Profile writes, faults, ownership and paths:**
   - The shell writes only window state, `original-game.json`, `editor-agent.json`, `installed-maps/`,
-    `Maps/` + `maps-folder.json`, and `faults/` inside its profile, plus user-chosen save-dialog
-    targets outside it (exported map zip, `.mcpb`).
+    `Maps/` + `maps-folder.json`, `faults/` and `trash/` inside its profile, plus user-chosen
+    save-dialog targets outside it (exported map zip, `.mcpb`).
   - `src/faults/` writes renderer crashes/hangs, GPU deaths and main errors as home-redacted JSON
     files in `faults/` (newest 20 kept until cleared). One crash reloads the start page; a second
     within a minute prompts restart or quit.

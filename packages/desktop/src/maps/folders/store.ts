@@ -41,8 +41,9 @@ import type { MapsFolderListing, MapsFolderProblem } from './problems.js';
 import { emptyScanMemory, scanMapsFolder } from './scan.js';
 import { zipBytes, zipMapFiles } from './zip-entry.js';
 
-/** What a commit of author's maps answers: `notTrashed` when the system's trash refused a map's folder,
- *  which then stays where it lay. */
+/** What a commit of author's maps answers: `notTrashed` when the system's trash refused a map's folder
+ *  (or a Flatpak's trash portal takes no folders), which then stays where it lay for the page to keep
+ *  in its own bin. */
 export type AuthorMapCommit = 'committed' | 'full' | 'changed' | 'notTrashed';
 
 /** How unpacking a map's zip into a folder ended: `changed` when the zip holds no longer what the list
@@ -51,6 +52,13 @@ export type ZipUnpack = 'unpacked' | 'changed' | 'full';
 
 /** A map the store holds deeper than any folder of its fits within the path limit. */
 export class MapsFolderTooDeep extends Error {}
+
+/** Whether `record` names a map the author moved into the app's bin. */
+function inAppBin(record: Record<string, unknown>): boolean {
+  const editor = record.editor;
+  if (typeof editor !== 'object' || editor === null) return false;
+  return typeof (editor as Record<string, unknown>).binnedAt === 'number';
+}
 
 /** The title in the map's own language the meta document among `files` gives; null without one. */
 function titleOfWrite(files: Iterable<readonly [MapFileSuffix, Uint8Array]>): string | null {
@@ -76,7 +84,9 @@ function titleOfWrite(files: Iterable<readonly [MapFileSuffix, Uint8Array]>): st
 export function createAuthorMapStore(
   root: string,
   cachePath: string,
-  trash: (path: string) => Promise<void>,
+  /** Moves a map's folder away; `fromBin` says the map already left the list for the app's bin, so a
+   *  shell may keep it in the profile's own trash where the system refuses it. A refusal rejects. */
+  trash: (path: string, fromBin: boolean) => Promise<void>,
   disk: MapDisk = nodeMapDisk,
   log: (message: string) => void = (message) => console.warn(message),
 ) {
@@ -421,7 +431,9 @@ export function createAuthorMapStore(
         try {
           for (const entry of dropping) {
             if ((await presentEntry(pathOf(entry))) !== null)
-              await trash(pathOf(entry)).catch(() => Promise.reject(new TrashRefused()));
+              await trash(pathOf(entry), inAppBin(entry.record)).catch(() =>
+                Promise.reject(new TrashRefused()),
+              );
             maps.delete(String(entry.record.mapId));
             dirty = true;
           }

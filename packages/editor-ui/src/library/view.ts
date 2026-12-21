@@ -248,7 +248,6 @@ export function createLibrary(deps: LibraryDeps): Library {
       return { each, press };
     });
     const binToggle = button('on-button editor-library__bin');
-    setHidden(binToggle, deps.mapsFolder !== null);
     setTip(binToggle, formatMessage(own.binTip, { days: BIN_KEEPS_DAYS }));
     binToggle.addEventListener('click', () => {
       binShown = !binShown;
@@ -279,6 +278,8 @@ export function createLibrary(deps: LibraryDeps): Library {
     for (const { each, press } of orderButtons) press.setAttribute('aria-pressed', String(each === order));
     const binned = shelf?.bin ?? [];
     write(binToggle, formatMessage(own.binToggle, { count: binned.length }));
+    // A desktop without maps in the app's bin keeps its bin hidden, as the system's trash takes them.
+    setHidden(binToggle, deps.mapsFolder !== null && binned.length === 0 && !binShown);
     binToggle.setAttribute('aria-pressed', String(binShown));
     setHidden(binHead, !binShown);
     setHidden(empty, binned.length === 0);

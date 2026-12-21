@@ -94,7 +94,6 @@ export const library = {
     failed:
       'Die Kartenliste ließ sich nicht ändern. Die Liste zeigt die Karten so, wie sie gespeichert sind.',
     trashed: 'Die Karte „{name}“ liegt im Papierkorb des Systems.',
-    notTrashed: 'Der Papierkorb des Systems hat die Karte nicht angenommen, sie bleibt, wo sie war.',
     unpackFull:
       'Zu wenig Platz auf dem Datenträger, um die ZIP-Datei zu entpacken. Die Datei bleibt, wo sie war.',
     unpackFailed: 'Die ZIP-Datei ließ sich nicht entpacken. Die Datei bleibt, wo sie war.',
@@ -122,7 +121,7 @@ export const library = {
   },
   removeToTrash: {
     title: 'Karte „{name}“ entfernen?',
-    body: 'Die Karte kommt in den Papierkorb des Systems.',
+    body: 'Die Karte kommt in den Papierkorb.',
     confirm: 'Entfernen',
   },
   removeMissing: {

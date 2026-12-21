@@ -91,7 +91,6 @@ export const library = {
     keptChanged: 'Maps changed in another window in the meantime stayed where they are now.',
     failed: 'The map list could not be changed. The list shows the maps as they are saved.',
     trashed: 'The map "{name}" is in the system trash.',
-    notTrashed: 'The system trash did not take the map, so it stayed where it was.',
     unpackFull: 'Not enough disk space to unpack the ZIP file. The file stayed where it was.',
     unpackFailed: 'Could not unpack the ZIP file. The file stayed where it was.',
   },
@@ -117,7 +116,7 @@ export const library = {
   },
   removeToTrash: {
     title: 'Remove the map "{name}"?',
-    body: 'The map goes to the system trash.',
+    body: 'The map goes to the trash.',
     confirm: 'Remove',
   },
   removeMissing: {

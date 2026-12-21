@@ -92,14 +92,14 @@ export const versions = {
   },
   remove: {
     title: 'Delete "{version}"?',
-    trash: 'The version goes to the system trash.',
+    trash: 'The version goes to the trash.',
     permanent: 'The version is deleted for good. This cannot be undone.',
     confirm: 'Delete',
   },
   toast: {
     named: 'Saved the version "{version}".',
     replaced: 'Replaced the version "{version}" with the current state.',
-    replacedTrash: 'Replaced the version "{version}". The old one went to the system trash.',
+    replacedTrash: 'Replaced the version "{version}". The old one went to the trash.',
     removed: 'Deleted the version "{version}".',
     trashed: 'Moved the version "{version}" to the trash.',
     removeFailed: 'The version could not be deleted.',

@@ -2,6 +2,7 @@
 import { File as NodeFile } from 'node:buffer';
 import type { LocalImportOptions } from '@open-northland/content/local-import/client';
 import type { LocalImportRequest } from '@open-northland/content/local-import/protocol';
+import { MapNotTrashedError } from '@open-northland/content/map-source/installed';
 import { type MapsFolderListing, NO_MAPS_FOLDER } from '@open-northland/content/map-source/maps-folder';
 import { createInstalledMapStore, type InstalledMapStore } from '@open-northland/content/map-source/store';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
@@ -214,7 +215,7 @@ describe('„Moje mapy”', () => {
     expect((await store.list()).every((record) => record.editor?.binnedAt === null)).toBe(true);
   });
 
-  it('on the desktop sends a map to the system trash after asking, offers its folder and no bin', async () => {
+  it('on the desktop sends a map to the system trash after asking, offers its folder and hides an empty bin', async () => {
     let shown = 0;
     const { library, store } = await twoMaps(() => ({
       mapsFolder: {
@@ -230,13 +231,43 @@ describe('„Moje mapy”', () => {
     expect(shown).toBe(1);
     press(cardOf(OTHER_ID), 'Usuń');
     const question = [...document.querySelectorAll('dialog')].at(-1);
-    expect(question?.textContent).toContain('Mapa trafi do kosza systemowego.');
+    expect(question?.textContent).toContain('Mapa trafi do kosza.');
     press(question, 'Usuń');
     await vi.waitFor(() => expect(cards()).toHaveLength(1));
     expect((await store.list()).map((record) => record.mapId)).toEqual([COPY_ID]);
     expect(document.querySelector('.editor-library .editor-toast')?.textContent).toContain(
       'w koszu systemowym',
     );
+  });
+
+  it('on the desktop keeps a map the system trash refuses in the bin, with a way back', async () => {
+    const { library, store } = await twoMaps((store) => ({
+      mapsFolder: {
+        show: async () => undefined,
+        scan: async () => NO_MAPS_FOLDER,
+        unpack: async () => 'changed',
+      },
+      store: () => ({
+        ...store,
+        remove: async () => {
+          throw new MapNotTrashedError();
+        },
+      }),
+    }));
+    library.show();
+    await vi.waitFor(() => expect(cards()).toHaveLength(2));
+    press(cardOf(OTHER_ID), 'Usuń');
+    press([...document.querySelectorAll('dialog')].at(-1), 'Usuń');
+    await vi.waitFor(() => expect(cards()).toHaveLength(1));
+    expect((await store.list()).find((record) => record.mapId === OTHER_ID)?.editor?.binnedAt).toBe(NOW);
+    const toast = document.querySelector('.editor-library .editor-toast');
+    expect(toast?.textContent).toContain(`jest w koszu. Kosz trzyma mapy ${BIN_KEEPS_DAYS} dni.`);
+    const binToggle = document.querySelector<HTMLButtonElement>('.editor-library__bin');
+    expect(binToggle?.hasAttribute('hidden')).toBe(false);
+    expect(binToggle?.textContent).toBe('Kosz (1)');
+    press(toast ?? undefined, 'Przywróć');
+    await vi.waitFor(() => expect(cards()).toHaveLength(2));
+    expect((await store.list()).find((record) => record.mapId === OTHER_ID)?.editor?.binnedAt).toBeNull();
   });
 
   it('offers „Edytuj” for a map played from a zip, which unpacks and opens it, and „Zagraj”, which plays it in place, and lists the folder entries it cannot use', async () => {

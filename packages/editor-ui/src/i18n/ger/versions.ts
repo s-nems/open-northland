@@ -95,14 +95,14 @@ export const versions = {
   },
   remove: {
     title: '„{version}“ löschen?',
-    trash: 'Die Version kommt in den Papierkorb des Systems.',
+    trash: 'Die Version kommt in den Papierkorb.',
     permanent: 'Die Version wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.',
     confirm: 'Löschen',
   },
   toast: {
     named: 'Version „{version}“ gespeichert.',
     replaced: 'Version „{version}“ durch den aktuellen Stand ersetzt.',
-    replacedTrash: 'Version „{version}“ ersetzt. Die alte liegt im Papierkorb des Systems.',
+    replacedTrash: 'Version „{version}“ ersetzt. Die alte liegt im Papierkorb.',
     removed: 'Version „{version}“ gelöscht.',
     trashed: 'Version „{version}“ in den Papierkorb verschoben.',
     removeFailed: 'Die Version konnte nicht gelöscht werden.',
