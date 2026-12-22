@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { _electron, type ConsoleMessage, type ElectronApplication } from 'playwright';
+import { BROWSER_ARGS } from '../../app/test-e2e/settings.js';
 import { CURSOR_CONFINE_ENV } from '../src/cursor/confine.js';
 import { LOOPBACK_ADDRESS } from '../src/editor-agent/http.js';
 import { API_URL_ENV, initialGameUrl, SITE_URL_ENV } from '../src/protocol/routing.js';
@@ -46,7 +47,7 @@ export function launchShell(
   const inherited: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) if (value !== undefined) inherited[key] = value;
   return _electron.launch({
-    args: [packageRoot, `--user-data-dir=${profile}`, '--mute-audio'],
+    args: [packageRoot, `--user-data-dir=${profile}`, ...BROWSER_ARGS],
     // A test window never takes the cursor of whoever shares the machine, whatever the caller's shell set.
     env: {
       ...inherited,

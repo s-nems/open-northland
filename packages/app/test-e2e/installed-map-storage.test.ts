@@ -7,6 +7,7 @@ import { type Browser, type BrowserContext, chromium } from 'playwright';
 import type { ViteDevServer } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { servedPackageFile, startAppDevServer } from './dev-server.js';
+import { BROWSER_ARGS } from './settings.js';
 
 /** The web map store's writes against Chromium's own IndexedDB, over the app's dev server: what a fake
  *  IndexedDB cannot show, a real transaction's durability, its event order and a browser's quota. */
@@ -32,7 +33,7 @@ let origin = '';
 
 beforeAll(async () => {
   ({ server, origin } = await startAppDevServer());
-  browser = await chromium.launch({ channel: 'chromium', args: ['--mute-audio'] });
+  browser = await chromium.launch({ channel: 'chromium', args: BROWSER_ARGS });
 });
 
 afterAll(async () => {

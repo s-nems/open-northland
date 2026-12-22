@@ -142,6 +142,8 @@ advances the network and relay by the real time each turn took.
 `npm run test:gate` runs the files under `packages/app/test-e2e/` in headless Chromium, each over a Vite
 dev server of its own on a free port. It needs `npx playwright install chromium`, and the files that copy
 a content map skip without it. CI does not run it.
+`ON_E2E_BROWSER_ARGS` adds launch arguments a machine needs to draw on its graphics card, here and in
+`npm run test:desktop`.
 
 | File | Checks | Needs |
 | --- | --- | --- |
