@@ -1,19 +1,17 @@
 import { MIN_START_GAP_HEXES } from '@open-northland/editor/players';
-import { Container, Graphics, Text } from 'pixi.js';
+import { Container, Graphics } from 'pixi.js';
 import {
-  drawLabelPlate,
   GOLD,
   INK,
   LABEL_BACK,
-  LABEL_FONT,
   LABEL_PAD_X_PX,
   LABEL_PAD_Y_PX,
-  LABEL_PX,
   LIGHT,
   PARCHMENT,
 } from '../layers/map-label.js';
 import { seatInk } from '../shell/seat-ink.js';
 import { dashedOutline, hexagonCorners, type NodeWorld, type WorldBox } from './hexagon.js';
+import { createLabelPool } from './label-pool.js';
 
 /** A start on the map, the Players stage's own mark: its node, its player's colour and
  *  number, its name; a closed player's is hollow. The selected one shows the ground it covers. */
@@ -78,10 +76,8 @@ const GHOST_LABEL_OFFSET_PX = 18;
 const GHOST_LABEL_MARGIN_PX = 8;
 /** A start's name shows from this zoom; the selected start's and the ghost's always. */
 const LABEL_FROM_ZOOM = 0.6;
-const HALF = 0.5;
-/** A label's text is drawn white and coloured by its tint; the blocker's rings and the cross have a
- *  white halo under their colour. */
-const TINTED_FILL = 0xffffff;
+const LABEL_PLATE = { fill: LABEL_BACK, edge: null } as const;
+/** The white under the colour of the blocker's rings and the cross. */
 const HALO = 0xffffff;
 
 export interface StartMarks {
@@ -104,55 +100,12 @@ export interface StartMarks {
 export function createStartMarks(world: NodeWorld, covers: () => readonly WorldBox[]): StartMarks {
   const container = new Container();
   const shapes = new Graphics();
-  const labels = new Container();
-  container.addChild(shapes, labels);
-  // Canvas text, not a bitmap font: the bitmap font every editor label shares lost the space after a
-  // digit in these names. A start's labels are few.
-  const pool: { readonly box: Container; readonly back: Graphics; readonly text: Text }[] = [];
-  let used = 0;
+  const labels = createLabelPool();
+  container.addChild(shapes, labels.container);
   let starts: readonly StartMark[] = [];
   let shown: StartGhost | null = null;
   let scale = 1;
   let view: WorldBox | null = null;
-
-  /** A label centred on `(x, y)`; its size on screen. */
-  const label = (
-    x: number,
-    y: number,
-    words: string,
-    fill: number,
-    back: boolean,
-  ): { readonly width: number; readonly height: number; readonly box: Container } => {
-    let made = pool[used];
-    if (made === undefined) {
-      const text = new Text({
-        text: '',
-        style: { fontFamily: LABEL_FONT, fontSize: LABEL_PX, fontWeight: 'bold', fill: TINTED_FILL },
-      });
-      text.anchor.set(HALF);
-      made = { box: new Container(), back: new Graphics(), text };
-      made.box.addChild(made.back, made.text);
-      labels.addChild(made.box);
-      pool.push(made);
-    }
-    used += 1;
-    made.box.visible = true;
-    made.box.position.set(x, y);
-    made.box.scale.set(1 / scale);
-    made.text.text = words;
-    made.text.tint = fill;
-    made.back.clear();
-    if (back) {
-      const { width, height } = made.text;
-      drawLabelPlate(
-        made.back,
-        { left: -width * HALF, top: -height * HALF, width, height },
-        LABEL_BACK,
-        null,
-      );
-    }
-    return { width: made.text.width, height: made.text.height, box: made.box };
-  };
 
   const outline = (points: readonly number[], colour: number, width: number, dash: boolean): void => {
     const line = (graphics: Graphics) =>
@@ -163,8 +116,7 @@ export function createStartMarks(world: NodeWorld, covers: () => readonly WorldB
 
   const draw = (): void => {
     shapes.clear();
-    for (const each of pool) each.box.visible = false;
-    used = 0;
+    labels.clear();
     for (const start of starts) {
       const at = world(start.hx, start.hy);
       if (start.selected && !start.closed) {
@@ -191,7 +143,14 @@ export function createStartMarks(world: NodeWorld, covers: () => readonly WorldB
             width: (start.selected ? SELECTED_OUTLINE_PX : OUTLINE_PX) / scale,
           });
       }
-      label(at.x, at.y, String(start.seat), start.closed ? PARCHMENT : seatInk(start.colour), false);
+      labels.place(
+        at.x,
+        at.y,
+        String(start.seat),
+        scale,
+        start.closed ? PARCHMENT : seatInk(start.colour),
+        null,
+      );
       // The selected start's name stands under its ground, clear of the people round the headquarters.
       const under = start.selected
         ? Math.max(
@@ -201,7 +160,7 @@ export function createStartMarks(world: NodeWorld, covers: () => readonly WorldB
           )
         : at.y;
       if (start.selected || scale >= LABEL_FROM_ZOOM)
-        label(at.x, under + START_LABEL_GAP_PX / scale, start.label, LIGHT, true);
+        labels.place(at.x, under + START_LABEL_GAP_PX / scale, start.label, scale, LIGHT, LABEL_PLATE);
     }
     if (shown !== null) {
       // The gap every other start keeps, so the boundary is seen while the start is placed.
@@ -245,7 +204,7 @@ export function createStartMarks(world: NodeWorld, covers: () => readonly WorldB
         }
       }
       // Beside the pointer, wholly inside the view at every zoom, above the other marks.
-      const made = label(at.x, at.y, shown.label, refused ? REFUSED_TEXT : LIGHT, true);
+      const made = labels.place(at.x, at.y, shown.label, scale, refused ? REFUSED_TEXT : LIGHT, LABEL_PLATE);
       const halfW = (made.width / 2 + LABEL_PAD_X_PX) / scale;
       const halfH = (made.height / 2 + LABEL_PAD_Y_PX) / scale;
       let x = at.x + GHOST_LABEL_OFFSET_PX / scale + halfW;
@@ -265,7 +224,7 @@ export function createStartMarks(world: NodeWorld, covers: () => readonly WorldB
         y = Math.min(Math.max(y, view.minY + halfH + margin), view.maxY - halfH - margin);
       }
       made.box.position.set(x, y);
-      labels.setChildIndex(made.box, labels.children.length - 1);
+      labels.container.setChildIndex(made.box, labels.container.children.length - 1);
     }
   };
 
