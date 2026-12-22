@@ -13,9 +13,9 @@ import {
 } from '../../components/index.js';
 import { eventAt } from '../../core/events.js';
 import type { ChangeFeed, Entity, World } from '../../ecs/world.js';
-import { unbindWorkersOf } from '../command/placement.js';
 import type { System, SystemContext } from '../context.js';
 import { razedStockOf, scatterSpilledStock, spilledStockOf } from '../economy/goods-spill.js';
+import { unbindWorkersOf } from '../economy/jobs/index.js';
 import { evictResidentsOf } from '../family/households.js';
 import { retryFailedRoutes } from '../landscape/routes.js';
 import { dropRallyPoint } from '../orders/rally-point.js';

@@ -59,6 +59,7 @@ import { destroyFieldsUnderBuilding } from './fields.js';
 import { evictLooseGoodsFromFootprint } from './goods-evict.js';
 import { scatterSpilledStock, spilledStockOf } from './goods-spill.js';
 import { destroyInertDecorInReserved } from './inert-decor.js';
+import { unbindWorkersOf } from './jobs/index.js';
 import { clearRepairedDamage } from './repair.js';
 import { dropLapsedClaim, holdsSiteClaim, isSoloSite } from './site-claim.js';
 import { destroySaplingsInReserved } from './tree-growth.js';
@@ -308,6 +309,7 @@ function launchVehicle(world: World, ctx: SystemContext, site: Entity): void {
   const spill = spilledStockOf(world, site);
   const crewLands = landsStoodOn(world, ctx, siteCrew(world, site));
   // The yard spends its rotation turn when its drive releases the worker's SiteAssignment.
+  unbindWorkersOf(world, ctx, site);
   world.destroy(site);
   scatterSpilledStock(world, ctx, spill);
   createVehicle(
