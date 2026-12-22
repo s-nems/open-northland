@@ -110,14 +110,9 @@ export const LIGHT_LOOKS: Readonly<Record<LightKind, LightLook>> = {
   },
 };
 
-/**
- * How much of the night a light-bearer's own figure keeps lit, tuned by eye: a settler or vehicle shows
- * part of its daylight colours, a house its lower walls more, fading toward the roof. Shares of the lit
- * mask, scaled by the night and, for a house, by {@link lightOn}: its walls hold steady while its pool
- * flickers, so a flicker repacks no quads.
- */
+/** How much of the night a settler's or a vehicle's own figure keeps lit, tuned by eye: the share of the lit
+ *  mask that shows part of its daylight colours. */
 export const BEARER_GLOW = 0.65;
-export const HOUSE_GLOW = 0.9;
 /** Approximation tuned by eye: a house's light comes on once the night passes a level drawn per house
  *  below this, and takes {@link LIGHT_UP_RAMP} of the night's level to reach full. */
 const LIGHT_UP_SPREAD = 0.5;

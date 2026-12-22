@@ -8,7 +8,7 @@ import type { PlainPooledEntity } from './pooled-entity.js';
 
 /** A share is drawn in steps of this, so a fade repacks an opening's quad only when it shows. */
 const SHARE_STEPS = 64;
-/** The packed `aNight` of a texel the night leaves in its own colour. */
+/** The lit mask share of a texel the night leaves in its own colour. */
 const FULLY_LIT = 1;
 
 interface LitBody {

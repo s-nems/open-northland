@@ -4,7 +4,7 @@ import { BloodCoats } from '../../data/effects/blood-coats.js';
 import { marksGround } from '../../data/effects/footfall.js';
 import { frostMelts, packedFrost } from '../../data/effects/frost.js';
 import type { GhostSource } from '../../data/fog/index.js';
-import { BEARER_GLOW, HOUSE_GLOW, type LightSiteList, lightOn } from '../../data/lighting/light-sites.js';
+import { BEARER_GLOW, type LightSiteList, lightOn } from '../../data/lighting/light-sites.js';
 import {
   type Camera,
   cameraScreenX,
@@ -416,7 +416,7 @@ export class SpritePool {
         if (item === undefined || item.ghost === true || item.portraitOnly === true) continue;
         if (item.kind === 'settler' || item.kind === 'vehicle') {
           if (item.player !== undefined && !drawnIndoors(item))
-            this.nightBearers.mark(pe, level * BEARER_GLOW, false);
+            this.nightBearers.mark(pe, level * BEARER_GLOW);
         } else if (item.kind === 'building' && item.builtPct === undefined) {
           this.lightHouse(pe, item, level, out);
         }
@@ -435,7 +435,6 @@ export class SpritePool {
     if (lights === undefined) return;
     const on = lightOn('building', item.ref, level);
     if (on <= 0) return;
-    this.nightBearers.mark(pe, on * HOUSE_GLOW, true);
     this.litOpenings.show(pe, lights, on);
     const { x, y } = pe.container.position;
     const scale = pe.container.scale.x;

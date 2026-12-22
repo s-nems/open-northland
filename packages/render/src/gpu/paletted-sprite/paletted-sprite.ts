@@ -129,7 +129,7 @@ export class PalettedSprite extends Mesh<MeshGeometry, Shader> {
     this.vars.update();
   }
 
-  /** The night's lit mask share over the mesh, 0 unlit (see `world-batch/shader.ts`'s `aNight`). */
+  /** The night's lit mask share over the mesh, 0 unlit (`lighting/night-mask.ts`). */
   set nightLit(share: number) {
     const u = this.vars.uniforms.uNight;
     if (u[0] === share) return;
