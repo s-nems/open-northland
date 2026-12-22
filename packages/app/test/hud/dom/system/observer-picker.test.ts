@@ -1,5 +1,10 @@
 // @vitest-environment jsdom
 
+import { patchStoredSettings } from '@open-northland/client-shell/settings/store';
+import {
+  TEAM_COLOR_STRENGTH_MAX,
+  TEAM_COLOR_STRENGTH_MIN,
+} from '@open-northland/content/catalog/player-color';
 import { messages } from '@open-northland/i18n';
 import { DEFAULT_KEY_BINDINGS } from '@open-northland/ui/keybindings';
 import {
@@ -54,5 +59,22 @@ describe('observer picker', () => {
     expect(picked).toEqual([FIRST_SEAT]);
     expect([button.title, button.querySelector('b')?.textContent]).toEqual(['', 'Duchy 1']);
     expect(options[2]?.getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('follows the team-colour strength on the button and in the list', () => {
+    const coloursOf = ({ picker }: ReturnType<typeof mount>): string[] =>
+      [...picker.element.querySelectorAll<HTMLElement>('.on-seat__swatch')].map((s) => s.style.background);
+    const running = mount();
+    running.viewer.watch(FIRST_SEAT);
+    running.picker.refresh();
+    const before = coloursOf(running);
+    patchStoredSettings({ teamColorStrength: TEAM_COLOR_STRENGTH_MAX });
+    onTestFinished(() => void patchStoredSettings({ teamColorStrength: TEAM_COLOR_STRENGTH_MIN }));
+    running.picker.refresh();
+    const opened = mount();
+    opened.viewer.watch(FIRST_SEAT);
+    opened.picker.refresh();
+    expect(coloursOf(opened)).not.toEqual(before);
+    expect(coloursOf(running)).toEqual(coloursOf(opened));
   });
 });

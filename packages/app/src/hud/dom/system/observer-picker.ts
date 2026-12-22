@@ -1,4 +1,4 @@
-import { teamSwatchHex } from '@open-northland/client-shell/accessibility/team-colour';
+import { teamColourVersion, teamSwatchHex } from '@open-northland/client-shell/accessibility/team-colour';
 import { messages } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
 import { type KeyBindings, keyDisplayLabel } from '@open-northland/ui/keybindings';
@@ -138,6 +138,7 @@ export function createObserverPicker(deps: ObserverPickerDeps): ObserverPicker {
   const entries = new Map<WatchTarget, HTMLButtonElement>();
   const entryKeys = new Map<WatchTarget, HTMLElement>();
   const seatNames = new Map<number, HTMLElement>();
+  const seatSwatches = new Map<number, HTMLElement>();
   const entry = (seat: WatchTarget, parent: HTMLElement): void => {
     const option = document.createElement('button');
     option.type = 'button';
@@ -150,7 +151,9 @@ export function createObserverPicker(deps: ObserverPickerDeps): ObserverPicker {
       name.className = 'on-seat__name';
       name.textContent = labelOf(seat);
       seatNames.set(seat, name);
-      option.append(swatch(colourOf(seat)), name);
+      const colour = swatch(colourOf(seat));
+      seatSwatches.set(seat, colour);
+      option.append(colour, name);
     } else {
       option.classList.add('on-seat--mode');
       option.title = labelOf(seat);
@@ -215,12 +218,18 @@ export function createObserverPicker(deps: ObserverPickerDeps): ObserverPicker {
 
   let shown: WatchTarget | undefined;
   let shownNick: string | undefined;
+  let colours = teamColourVersion();
   return {
     element: root,
     isOpen: () => !list.hidden,
     refresh: () => {
       root.hidden = deps.enabled?.() === false;
       const seat = watchedOf(deps.viewer);
+      if (teamColourVersion() !== colours) {
+        colours = teamColourVersion();
+        for (const [player, mark] of seatSwatches) mark.style.background = colourOf(player);
+        chosenSwatch.style.background = colourOf(seat);
+      }
       const watchesSeat = typeof seat === 'number';
       const nick = watchesSeat ? deps.nickOf?.(seat) : undefined;
       if (seat === shown && nick === shownNick) return;
