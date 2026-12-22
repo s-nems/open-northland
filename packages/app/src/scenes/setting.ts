@@ -9,9 +9,14 @@ import {
   systems,
 } from '@open-northland/sim';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
-import { PALISADE_WALL_GFX_INDEX } from '@open-northland/world/game/sandbox/index';
+import {
+  assignmentPriority,
+  buildingDef,
+  PALISADE_WALL_GFX_INDEX,
+} from '@open-northland/world/game/sandbox/index';
 
-/** The setting several scenes share: their water, their standing walls and where the view opens. */
+/** The setting several scenes share: their water, their standing walls, their first posts and where the
+ *  view opens. */
 
 /** A cell map of open ground with water on every cell `isWater` names. */
 export function groundWithWater(
@@ -54,4 +59,11 @@ export function standPalisade(
   const wall = systems.createPalisade(sim.world, type, at);
   if (wall === null) throw new Error(`no wall ${gfxIndex} fits at ${hx},${hy}`);
   return wall;
+}
+
+/** Hire `settler` into `building` from the first tick, into the posts and in the order the player's right
+ *  click offers them. */
+export function hire(sim: Simulation, settler: Entity, building: Entity, buildingType: number): void {
+  const jobPriority = assignmentPriority(buildingDef(sim, buildingType)?.workers);
+  sim.enqueueSetup({ kind: 'assignWorker', entity: settler, building, jobPriority });
 }

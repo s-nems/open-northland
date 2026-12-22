@@ -5,7 +5,6 @@ import type { Entity, Simulation } from '@open-northland/sim';
 import { components, ONE, PRODUCTION_UNLIMITED, productionCountOf, systems } from '@open-northland/sim';
 import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
-  assignmentPriority,
   buildingDef,
   placeBuiltSandboxBuilding,
   placeSandboxBuilding,
@@ -13,6 +12,7 @@ import {
   workerRoleOf,
 } from '@open-northland/world/game/sandbox/index';
 import { goodBySlug } from '../sandbox-queries.js';
+import { hire } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
 const MAP_W = 30;
@@ -36,12 +36,6 @@ const { Building, CompletedCycles, JobAssignment, ProductionCounters, Settler } 
 
 const POTTERY_TYPE = resolveVikingBuilding('work_pottery_00').typeId;
 const UPGRADED_POTTERY_TYPE = resolveVikingBuilding('work_pottery_01').typeId;
-
-/** Hire `settler` into `building` as its craftsman, as the player's right-click does. */
-function hire(sim: Simulation, settler: Entity, building: Entity, buildingType: number): void {
-  const jobPriority = assignmentPriority(buildingDef(sim, buildingType)?.workers);
-  sim.enqueueSetup({ kind: 'assignWorker', entity: settler, building, jobPriority });
-}
 
 function build(sim: Simulation): void {
   placeSandboxBuilding(sim, BUILDING_HEADQUARTERS, HQ.x, HQ.y, HUMAN_PLAYER, { fillStock: true });

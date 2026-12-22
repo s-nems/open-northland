@@ -8,19 +8,17 @@ import {
   nodeOfPosition,
   playerCommand,
   type Simulation,
-  systems,
 } from '@open-northland/sim';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   ARMED,
   placeBuiltSandboxBuilding,
   spawnSandboxSettlerDirect,
-  spawnSettlerDirect,
-  spawnVehicleDirect,
 } from '@open-northland/world/game/sandbox/index';
-import { enemyBuildings, labelledSceneSettler, labelSceneSettler } from '../sandbox-queries.js';
+import { enemyBuildings, labelledSceneSettler, labelSceneSettler, ownVehicles } from '../sandbox-queries.js';
 import { openingCamera } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
+import { crewedCatapult } from './fleet.js';
 
 /**
  * What a catapult shoots first: a crewed catapult in its attack stance has an archer inside its band and
@@ -32,11 +30,8 @@ import type { SceneDefinition } from '../types.js';
 const MAP_W = 26;
 const MAP_H = 20;
 
-const CATAPULT_AT = { x: 6, y: 10 } as const;
 /** The commander stands beside the catapult, off its footprint. */
-const COMMANDER_AT = { x: 3, y: 10 } as const;
-/** A commander this practised never scatters, so every stone lands on its mark. */
-const MASTER_CATAPULT_SKILL = 100;
+const POST = { catapult: { x: 6, y: 10 }, commander: { x: 3, y: 10 } } as const;
 /** A hull the swordsmen cannot break inside the run, so the catapult is still standing to check. */
 const TOUGH_HULL_HITPOINTS = 1_000_000;
 /** East, just past the far reach but inside the reach a military target draws the catapult from. */
@@ -57,17 +52,12 @@ const RUN_TICKS = 450;
 /** Between the catapult and the tower, so the browser opens on the whole exchange. */
 const CAMERA_AT = { hx: 26, hy: 20 } as const;
 
-const { Health, Position, SettlerProgress } = components;
+const { Health, Position } = components;
 
 function build(sim: Simulation): void {
-  const catapult = spawnVehicleDirect(sim, VEHICLE_CATAPULT, CATAPULT_AT.x, CATAPULT_AT.y);
+  const catapult = crewedCatapult(sim, POST);
   sim.world.mut(catapult, Health).hitpoints = TOUGH_HULL_HITPOINTS;
   sim.world.mut(catapult, Health).max = TOUGH_HULL_HITPOINTS;
-  const commander = spawnSettlerDirect(sim, ARMED.shortSword, COMMANDER_AT.x, COMMANDER_AT.y);
-  sim.world
-    .mut(commander, SettlerProgress)
-    .experience.set(systems.FIGHT_EXPERIENCE_TYPE.CATAPULT, MASTER_CATAPULT_SKILL);
-  sim.enqueue(playerCommand(HUMAN_PLAYER, { kind: 'attachToVehicle', entity: commander, vehicle: catapult }));
   sim.enqueue(playerCommand(HUMAN_PLAYER, { kind: 'setVehicleStance', vehicle: catapult, stance: 'attack' }));
   const tower = placeBuiltSandboxBuilding(sim, ENEMY_TOWER[0], ENEMY_TOWER[1], ENEMY_TOWER[2], ENEMY_PLAYER);
   sim.world.mut(tower, Health).hitpoints = TOWER_HITPOINTS;
@@ -89,7 +79,7 @@ function build(sim: Simulation): void {
 }
 
 function ownCatapult(sim: Simulation): Entity | undefined {
-  return sim.vehiclesOf(HUMAN_PLAYER).find((v) => v.vehicleType === VEHICLE_CATAPULT)?.entity;
+  return ownVehicles(sim, VEHICLE_CATAPULT)[0]?.entity;
 }
 
 export const vehicleCatapultTargetsScene: SceneDefinition = {
@@ -108,7 +98,7 @@ export const vehicleCatapultTargetsScene: SceneDefinition = {
         const at = e === undefined ? undefined : sim.world.tryGet(e, Position);
         if (at === undefined) return false;
         const node = nodeOfPosition(at.x, at.y);
-        const start = cellAnchorNode(CATAPULT_AT.x, CATAPULT_AT.y);
+        const start = cellAnchorNode(POST.catapult.x, POST.catapult.y);
         const tower = cellAnchorNode(ENEMY_TOWER[1], ENEMY_TOWER[2]);
         const toTower = (p: { hx: number; hy: number }) => hexDistanceBetween(p.hx, p.hy, tower.hx, tower.hy);
         return toTower(node) < toTower(start);

@@ -8,15 +8,15 @@ import { JOB_CARRIER } from '@open-northland/content/catalog/jobs';
 import { components, type Entity, playerCommand, type Simulation } from '@open-northland/sim';
 import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
-  assignmentPriority,
-  buildingDef,
   dropSandboxGood,
   placeBuiltSandboxBuilding,
   spawnSettlerDirect,
   spawnVehicleDirect,
 } from '@open-northland/world/game/sandbox/index';
 import { goodBySlug, storedInBuildings } from '../sandbox-queries.js';
+import { hire } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
+import { ORDER_SEQUENCE } from './fleet.js';
 
 /**
  * Two porters of a warehouse and their hauling carts (`HaulingCart`): each is handed a cart standing a
@@ -49,8 +49,6 @@ export const SLEEP_ORDER_TICK = 300;
 /** Ticks after the sleep order by which the cart stands parked and the porter is off to bed; it takes
  *  the cart up again after tick 550 on seed 11. */
 export const PARKED_CHECK_TICKS = 100;
-/** Claims positions no session transport hands out for that tick. */
-const ATTACH_SEQUENCE = 1_000_000;
 /** Headroom over the measured run: seed 11 has both carts taken by tick 120 and the piles cleared, a
  *  clip a unit each way and the sleep included, by tick 1600. */
 const RUN_TICKS = 2_400;
@@ -67,8 +65,7 @@ function porterWithCart(
 ): Entity {
   const cart = spawnVehicleDirect(sim, type, at.x, at.y);
   const porter = spawnSettlerDirect(sim, JOB_CARRIER, at.x + PORTER_OFFSET_X, at.y, HUMAN_PLAYER);
-  const jobPriority = assignmentPriority(buildingDef(sim, BUILDING_WAREHOUSE_00)?.workers);
-  sim.enqueueSetup({ kind: 'assignWorker', entity: porter, building: warehouse, jobPriority });
+  hire(sim, porter, warehouse, BUILDING_WAREHOUSE_00);
   sim.enqueueAt(
     playerCommand(HUMAN_PLAYER, { kind: 'attachToVehicle', entity: porter, vehicle: cart }),
     ATTACH_TICK,
@@ -83,12 +80,12 @@ function build(sim: Simulation): void {
   for (const pile of WOOD_PILES) dropSandboxGood(sim, wood, pile.x, pile.y, PILE_UNITS);
   // The runtime turns progression off only after the build, too late for the tick-0 posting.
   sim.enqueueSetup({ kind: 'setProfessionProgression', enabled: false });
-  const sleeper = porterWithCart(sim, warehouse, VEHICLE_HANDCART, HANDCART, ATTACH_SEQUENCE);
-  porterWithCart(sim, warehouse, VEHICLE_OXCART, OXCART, ATTACH_SEQUENCE + 1);
+  const sleeper = porterWithCart(sim, warehouse, VEHICLE_HANDCART, HANDCART, ORDER_SEQUENCE);
+  porterWithCart(sim, warehouse, VEHICLE_OXCART, OXCART, ORDER_SEQUENCE + 1);
   sim.enqueueAt(
     playerCommand(HUMAN_PLAYER, { kind: 'orderNeed', entity: sleeper, need: 'fatigue' }),
     SLEEP_ORDER_TICK,
-    ATTACH_SEQUENCE,
+    ORDER_SEQUENCE,
   );
 }
 

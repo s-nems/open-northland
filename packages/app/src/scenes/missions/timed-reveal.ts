@@ -9,6 +9,7 @@ import {
 } from '@open-northland/sim';
 import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { ARMED, spawnSettlerDirect } from '@open-northland/world/game/sandbox/index';
+import { humanFogAt } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -40,13 +41,6 @@ function build(sim: Simulation): void {
   spawnSettlerDirect(sim, ARMED.shortSword, HUMAN_AT.x, HUMAN_AT.y, HUMAN_PLAYER);
   for (const at of [CAMP_AT, ...CAMP_GUARDS])
     spawnSettlerDirect(sim, ARMED.shortSword, at.x, at.y, RIVAL_PLAYER);
-}
-
-/** The human seat's raw fog state at visual cell (x, y). */
-function humanFogAt(sim: Simulation, at: { readonly x: number; readonly y: number }): number | undefined {
-  const node = cellAnchorNode(at.x, at.y);
-  const cell = systems.cellOfNode(node.hx, node.hy);
-  return sim.fog?.stateAt(HUMAN_PLAYER, cell.cx, cell.cy);
 }
 
 export const timedRevealScene: SceneDefinition = {

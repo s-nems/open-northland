@@ -20,6 +20,7 @@ import {
   spawnSettlerDirect,
   spawnVehicleDirect,
 } from '@open-northland/world/game/sandbox/index';
+import { ownVehicles } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 import { sceneTrader } from './trade.js';
 import { EAST_HOUSE_AT, TRADE_SEA_ZOOM, tradeSeaTerrain, WEST_SHIP_X } from './trade-sea.js';
@@ -106,7 +107,7 @@ export const tradeSeaSharedStopScene: SceneDefinition = {
     {
       label: 'both ships lie moored at the east shore together',
       predicate: (sim) => {
-        const ships = sim.vehiclesOf(HUMAN_PLAYER).filter((v) => v.vehicleType === VEHICLE_SHIP_SMALL);
+        const ships = ownVehicles(sim, VEHICLE_SHIP_SMALL);
         return (
           ships.length === ROUTES.length &&
           ships.every(({ entity }) => {

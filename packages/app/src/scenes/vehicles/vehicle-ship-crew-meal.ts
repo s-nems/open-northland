@@ -7,7 +7,7 @@ import {
   spawnSandboxSettlerDirect,
   spawnVehicleDirect,
 } from '@open-northland/world/game/sandbox/index';
-import { goodBySlug } from '../sandbox-queries.js';
+import { goodBySlug, ownVehicles } from '../sandbox-queries.js';
 import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
@@ -56,7 +56,7 @@ function build(sim: Simulation): void {
 }
 
 function crew(sim: Simulation): Entity[] {
-  const ship = sim.vehiclesOf(HUMAN_PLAYER).find((v) => v.vehicleType === VEHICLE_SHIP_SMALL);
+  const [ship] = ownVehicles(sim, VEHICLE_SHIP_SMALL);
   return ship === undefined ? [] : ship.passengers.map((seat) => seat.entity);
 }
 

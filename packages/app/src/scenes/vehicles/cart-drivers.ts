@@ -21,6 +21,7 @@ import {
 import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { placeSandboxSite, spawnVehicleDirect } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
+import { ORDER_SEQUENCE } from './fleet.js';
 
 const { Building, HaulingCart, Health, Position, Settler, Stockpile, UnderConstruction, WALK_DIRECTION } =
   components;
@@ -44,11 +45,9 @@ const MAP_H = MARGIN_Y * 2 + SPACING_Y * CIVILIZATIONS.length;
 const DRIVE_ORDER_TICK = 6;
 /** Ticks before the pull orders, so each trader has walked to its cart's door and taken it up. */
 const PULL_ORDER_TICK = 60;
-/** Claims positions no session transport hands out for that tick. */
-const DRIVE_SEQUENCE = 1_000_000;
 
 function build(sim: Simulation): void {
-  let sequence = DRIVE_SEQUENCE;
+  let sequence = ORDER_SEQUENCE;
   for (const [row, tribe] of CIVILIZATIONS.entries()) {
     const y = MARGIN_Y + row * SPACING_Y;
     const yard = placeSandboxSite(sim, BUILDING_CATAPULT_YARD, YARD_X, y, HUMAN_PLAYER, { tribe });

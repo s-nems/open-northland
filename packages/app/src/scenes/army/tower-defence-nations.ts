@@ -17,6 +17,7 @@ import {
   placeBuiltSandboxBuilding,
   spawnSandboxSettler,
 } from '@open-northland/world/game/sandbox/index';
+import { alarmedTowers, garrisonOf } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 
 /** The headless twin's sandbox content arms only the viking towers; the browser's extracted content arms
@@ -53,7 +54,7 @@ const TOWERS: readonly TowerSpot[] = [
 const CROWD_ROW = 5;
 const CROWD_JOBS = [JOB_CIVILIST, CIVILIAN.woman] as const;
 
-const { Building, DefenceMode, Health, Owner, Resting, Sheltering } = components;
+const { Building, Health, Owner } = components;
 
 function build(sim: Simulation): void {
   const target = placeBuiltSandboxBuilding(
@@ -77,24 +78,6 @@ function build(sim: Simulation): void {
     // Raised at build, so the browser view plays the run to cover from tick 0.
     sim.enqueueSetup({ kind: 'setDefenceMode', building: tower, enabled: true });
   }
-}
-
-function alarmedTowers(sim: Simulation): Entity[] {
-  const towers: Entity[] = [];
-  for (const e of sim.world.query(Building, DefenceMode)) {
-    if (sim.world.tryGet(e, Owner)?.player === HUMAN_PLAYER) towers.push(e);
-  }
-  return towers;
-}
-
-/** Counts a settler only once it has arrived, not while it still walks to its claimed shelter. */
-function garrisonOf(sim: Simulation, tower: Entity): number {
-  let inside = 0;
-  for (const e of sim.world.query(Sheltering)) {
-    if (sim.world.get(e, Sheltering).shelter === tower && sim.world.tryGet(e, Resting)?.at === tower)
-      inside++;
-  }
-  return inside;
 }
 
 /** The garrison `tower`'s type takes, read by its content id as the catalog keys it. */
@@ -125,7 +108,8 @@ export const towerDefenceNationsScene: SceneDefinition = {
       predicate: (sim) => {
         const towers = alarmedTowers(sim);
         return (
-          towers.length === TOWERS.length && towers.every((t) => garrisonOf(sim, t) === capacityOf(sim, t))
+          towers.length === TOWERS.length &&
+          towers.every((t) => garrisonOf(sim, t).length === capacityOf(sim, t))
         );
       },
     },

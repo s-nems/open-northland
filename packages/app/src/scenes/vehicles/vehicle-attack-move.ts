@@ -5,12 +5,12 @@ import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   ARMED,
   placeBuiltSandboxBuilding,
-  spawnSettlerDirect,
   spawnVehicleDirect,
 } from '@open-northland/world/game/sandbox/index';
-import { enemyBuildings } from '../sandbox-queries.js';
+import { enemyBuildings, ownVehicles } from '../sandbox-queries.js';
 import { openingCamera } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
+import { type CatapultPost, ORDER_SEQUENCE, sendAboard } from './fleet.js';
 
 /**
  * The catapults' attack-move (docs/formats/VEHICLES.md "Catapult"): two crewed catapults, holding in
@@ -23,9 +23,9 @@ const MAP_W = 36;
 const MAP_H = 20;
 
 /** Cell positions: the catapults at the west edge, each commander beside its vehicle. */
-const COLUMN: readonly { readonly catapult: [number, number]; readonly commander: [number, number] }[] = [
-  { catapult: [3, 7], commander: [1, 7] },
-  { catapult: [3, 12], commander: [1, 12] },
+const COLUMN: readonly CatapultPost[] = [
+  { catapult: { x: 3, y: 7 }, commander: { x: 1, y: 7 } },
+  { catapult: { x: 3, y: 12 }, commander: { x: 1, y: 12 } },
 ];
 /** Half-cell goals 54 nodes east, apart so neither takes the other's. */
 const GOALS: readonly { readonly hx: number; readonly hy: number }[] = [
@@ -39,8 +39,6 @@ const ENEMY_HUTS: readonly [string, number, number][] = [
 ];
 /** Tick 1: the order is held while the commanders walk to their doors, then the march starts. */
 const MARCH_ORDER_TICK = 1;
-/** Claims a position no session transport hands out for that tick. */
-const ORDER_SEQUENCE = 1_000_000;
 const RUN_TICKS = 2400;
 /** Mid-route, so the browser opens on the column and the first hut. */
 const CAMERA_AT = { hx: 34, hy: 20 } as const;
@@ -48,12 +46,9 @@ const CAMERA_AT = { hx: 34, hy: 20 } as const;
 const { Vehicle } = components;
 
 function build(sim: Simulation): void {
-  COLUMN.forEach(({ catapult: [cx, cy], commander: [mx, my] }, i) => {
-    const catapult = spawnVehicleDirect(sim, VEHICLE_CATAPULT, cx, cy);
-    const commander = spawnSettlerDirect(sim, ARMED.shortSword, mx, my);
-    sim.enqueue(
-      playerCommand(HUMAN_PLAYER, { kind: 'attachToVehicle', entity: commander, vehicle: catapult }),
-    );
+  COLUMN.forEach((post, i) => {
+    const catapult = spawnVehicleDirect(sim, VEHICLE_CATAPULT, post.catapult.x, post.catapult.y);
+    sendAboard(sim, catapult, ARMED.shortSword, post.commander);
     const goal = GOALS[i];
     if (goal === undefined) return;
     sim.enqueueAt(
@@ -87,7 +82,7 @@ export const vehicleAttackMoveScene: SceneDefinition = {
     {
       label: 'each catapult drove on and ended its march on its goal',
       predicate: (sim) => {
-        const catapults = sim.vehiclesOf(HUMAN_PLAYER).filter((v) => v.vehicleType === VEHICLE_CATAPULT);
+        const catapults = ownVehicles(sim, VEHICLE_CATAPULT);
         return (
           catapults.length === GOALS.length &&
           catapults.every(

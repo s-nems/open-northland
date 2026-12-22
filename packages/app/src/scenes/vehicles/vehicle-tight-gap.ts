@@ -20,11 +20,11 @@ import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import {
   placeBuiltSandboxBuildingAtNode,
   resourceSpecFor,
-  spawnSettlerDirect,
   spawnVehicleDirect,
 } from '@open-northland/world/game/sandbox/index';
 import { openingCamera, standPalisade } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
+import { ORDER_SEQUENCE, sendAboard } from './fleet.js';
 
 /**
  * Where a catapult squeezes through and where only a cart does (docs/formats/VEHICLES.md "Movement"): a
@@ -58,8 +58,6 @@ const FOREST_ROW_STEP = 2;
 const ARRIVAL_SLACK = 4;
 /** The commanders board first; the orders wait for them. */
 const DRIVE_ORDER_TICK = 6;
-/** Claims positions no session transport hands out for that tick. */
-const ORDER_SEQUENCE = 1_000_000;
 const RUN_TICKS = 1_600;
 /** The commander stands a tile behind its vehicle, off the disc its first leg enters. */
 const COMMANDER_ROW_OFFSET = 1;
@@ -237,8 +235,7 @@ function build(sim: Simulation): void {
     const vehicle = spawnVehicleDirect(sim, drive.type, from.x, from.y);
     const job = drive.type === VEHICLE_CATAPULT ? JOB_SOLDIER : JOB_CARRIER;
     const behind = drive.southward ? -COMMANDER_ROW_OFFSET : COMMANDER_ROW_OFFSET;
-    const commander = spawnSettlerDirect(sim, job, from.x, from.y + behind);
-    sim.enqueue(playerCommand(HUMAN_PLAYER, { kind: 'attachToVehicle', entity: commander, vehicle }));
+    sendAboard(sim, vehicle, job, { x: from.x, y: from.y + behind });
     const toTile = driveTile(lane, drive, 'to');
     const to = cellAnchorNode(toTile.x, toTile.y);
     sim.enqueueAt(

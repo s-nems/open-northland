@@ -8,18 +8,13 @@ import {
   nodeOfPosition,
   playerCommand,
   type Simulation,
-  type VehicleView,
 } from '@open-northland/sim';
 import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
-import {
-  ARMED,
-  type SandboxPerson,
-  spawnSettlerDirect,
-  spawnVehicleDirect,
-} from '@open-northland/world/game/sandbox/index';
-import { smallShipDoorDistance } from '../sandbox-queries.js';
+import { ARMED, type SandboxPerson, spawnVehicleDirect } from '@open-northland/world/game/sandbox/index';
+import { ownVehicles, smallShipMooredAt } from '../sandbox-queries.js';
 import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
+import { ORDER_SEQUENCE, sendAboard } from './fleet.js';
 
 /**
  * A war party crosses a strait: a small ship lies moored at the west island's shore, three soldiers
@@ -53,8 +48,6 @@ const LANDING = { x: STRAIT_TO, y: 8 } as const;
  *  which this seed finishes by tick 202). */
 const DOCK_ORDER_TICK = 4;
 const UNLOAD_TICK = 260;
-/** Claims a position no session transport hands out for that tick. */
-const ORDER_SEQUENCE = 1_000_000;
 /** Ticks after the unload for the landed men's walk of a few nodes off the landing. */
 const STEP_OFF_TICKS = 40;
 /** The landed men stand within this many nodes of the landing point. */
@@ -66,10 +59,7 @@ function build(sim: Simulation): void {
   const ship = spawnVehicleDirect(sim, VEHICLE_SHIP_SMALL, SHIP_AT.x, SHIP_AT.y, {
     facing: WALK_DIRECTION.E,
   });
-  for (const member of PARTY_AT) {
-    const entity = spawnSettlerDirect(sim, member.who, member.x, member.y, HUMAN_PLAYER);
-    sim.enqueue(playerCommand(HUMAN_PLAYER, { kind: 'attachToVehicle', entity, vehicle: ship }));
-  }
+  for (const member of PARTY_AT) sendAboard(sim, ship, member.who, member);
   const landing = cellAnchorNode(LANDING.x, LANDING.y);
   sim.enqueueAt(
     playerCommand(HUMAN_PLAYER, { kind: 'dockVehicle', vehicle: ship, x: landing.hx, y: landing.hy }),
@@ -81,10 +71,6 @@ function build(sim: Simulation): void {
     UNLOAD_TICK,
     ORDER_SEQUENCE,
   );
-}
-
-function theShip(sim: Simulation): VehicleView | undefined {
-  return sim.vehiclesOf(HUMAN_PLAYER).find((v) => v.vehicleType === VEHICLE_SHIP_SMALL);
 }
 
 /** The nodes the soldiers stand on off the ship. */
@@ -125,18 +111,12 @@ export const vehicleShipsScene: SceneDefinition = {
   checks: [
     {
       label: 'the ship lies moored at the east shore with the landing point as its door',
-      predicate: (sim) => {
-        const ship = theShip(sim);
-        const landing = cellAnchorNode(LANDING.x, LANDING.y);
-        if (ship === undefined || !ship.moored || ship.at === null) return false;
-        return (
-          hexDistanceBetween(ship.at.hx, ship.at.hy, landing.hx, landing.hy) === smallShipDoorDistance(sim)
-        );
-      },
+      predicate: (sim) => smallShipMooredAt(sim, LANDING),
     },
     {
       label: 'the party crossed the strait and stands on the east island, off the ship',
-      predicate: (sim) => partyLanded(sim) && theShip(sim)?.passengers.length === 0,
+      predicate: (sim) =>
+        partyLanded(sim) && ownVehicles(sim, VEHICLE_SHIP_SMALL)[0]?.passengers.length === 0,
     },
     {
       label: 'the landed party spreads out, no two men on one node or side by side',

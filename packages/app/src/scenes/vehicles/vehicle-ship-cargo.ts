@@ -2,14 +2,11 @@ import { VEHICLE_SHIP_SMALL } from '@open-northland/content/catalog/ids/index';
 import { JOB_CARRIER, JOB_SMITH, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import { components, playerCommand, type Simulation } from '@open-northland/sim';
 import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
-import {
-  dropSandboxGood,
-  spawnSettlerDirect,
-  spawnVehicleDirect,
-} from '@open-northland/world/game/sandbox/index';
-import { goodBySlug } from '../sandbox-queries.js';
+import { dropSandboxGood, spawnVehicleDirect } from '@open-northland/world/game/sandbox/index';
+import { goodBySlug, ownVehicles } from '../sandbox-queries.js';
 import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
+import { sendAboard } from './fleet.js';
 
 /**
  * A moored ship loads wood with its crew (docs/formats/VEHICLES.md "Cargo"): a carrier commands it, a
@@ -47,10 +44,7 @@ function build(sim: Simulation): void {
   const ship = spawnVehicleDirect(sim, VEHICLE_SHIP_SMALL, SHIP_AT.x, SHIP_AT.y, {
     facing: WALK_DIRECTION.W,
   });
-  for (const member of CREW) {
-    const entity = spawnSettlerDirect(sim, member.job, member.x, member.y, HUMAN_PLAYER);
-    sim.enqueue(playerCommand(HUMAN_PLAYER, { kind: 'attachToVehicle', entity, vehicle: ship }));
-  }
+  for (const member of CREW) sendAboard(sim, ship, member.job, member);
   sim.enqueue(
     playerCommand(HUMAN_PLAYER, {
       kind: 'setVehicleWanted',
@@ -59,10 +53,6 @@ function build(sim: Simulation): void {
       amount: WANTED_WOOD,
     }),
   );
-}
-
-function theShip(sim: Simulation): ReturnType<Simulation['vehiclesOf']>[number] | undefined {
-  return sim.vehiclesOf(HUMAN_PLAYER).find((v) => v.vehicleType === VEHICLE_SHIP_SMALL);
 }
 
 export const vehicleShipCargoScene: SceneDefinition = {
@@ -78,14 +68,14 @@ export const vehicleShipCargoScene: SceneDefinition = {
       label: 'the ship holds the wood its player asked for',
       predicate: (sim) => {
         const wood = goodBySlug(sim, 'wood');
-        const line = theShip(sim)?.stock.find((l) => l.good === wood);
+        const line = ownVehicles(sim, VEHICLE_SHIP_SMALL)[0]?.stock.find((l) => l.good === wood);
         return line !== undefined && line.current === WANTED_WOOD;
       },
     },
     {
       label: 'the whole crew still rides the ship, the soldier inside it',
       predicate: (sim) => {
-        const ship = theShip(sim);
+        const [ship] = ownVehicles(sim, VEHICLE_SHIP_SMALL);
         const soldier = ship?.passengers.find(
           (seat) => sim.world.tryGet(seat.entity, components.Settler)?.jobType === JOB_SOLDIER,
         );

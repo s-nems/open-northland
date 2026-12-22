@@ -7,13 +7,10 @@ import {
 import { JOB_CARRIER } from '@open-northland/content/catalog/jobs';
 import { cellAnchorNode, type Entity, playerCommand, type Simulation, systems } from '@open-northland/sim';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
-import {
-  dropSandboxGood,
-  spawnSettlerDirect,
-  spawnVehicleDirect,
-} from '@open-northland/world/game/sandbox/index';
-import { goodBySlug, storedInBuildings } from '../sandbox-queries.js';
+import { dropSandboxGood, spawnVehicleDirect } from '@open-northland/world/game/sandbox/index';
+import { goodBySlug, ownVehicles, storedInBuildings } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
+import { sendAboard } from './fleet.js';
 
 /**
  * Two carts and their carriers (docs/formats/VEHICLES.md "Cargo"): a handcart whose player asks for wood,
@@ -46,8 +43,7 @@ const RUN_TICKS = 1_300;
 /** A cart at `at` with a carrier spawned one cell behind it and attached as its crew. */
 function crewedCart(sim: Simulation, type: number, at: { readonly x: number; readonly y: number }): Entity {
   const cart = spawnVehicleDirect(sim, type, at.x, at.y);
-  const carrier = spawnSettlerDirect(sim, JOB_CARRIER, at.x + CARRIER_OFFSET_X, at.y, HUMAN_PLAYER);
-  sim.enqueue(playerCommand(HUMAN_PLAYER, { kind: 'attachToVehicle', entity: carrier, vehicle: cart }));
+  sendAboard(sim, cart, JOB_CARRIER, { x: at.x + CARRIER_OFFSET_X, y: at.y });
   return cart;
 }
 
@@ -79,10 +75,6 @@ function build(sim: Simulation): void {
   sim.enqueue(playerCommand(HUMAN_PLAYER, { kind: 'clearVehicleWanted', vehicle: oxcart }));
 }
 
-function cartOfType(sim: Simulation, type: number): ReturnType<Simulation['vehiclesOf']>[number] | undefined {
-  return sim.vehiclesOf(HUMAN_PLAYER).find((v) => v.vehicleType === type);
-}
-
 export const vehicleCargoScene: SceneDefinition = {
   id: 'vehicle-cargo',
   seed: 17,
@@ -96,7 +88,7 @@ export const vehicleCargoScene: SceneDefinition = {
       label: 'the handcart holds the wood its player asked for, booked unit by unit',
       predicate: (sim) => {
         const wood = goodBySlug(sim, 'wood');
-        const cart = cartOfType(sim, VEHICLE_HANDCART);
+        const [cart] = ownVehicles(sim, VEHICLE_HANDCART);
         const line = cart?.stock.find((l) => l.good === wood);
         return line !== undefined && line.current === WANTED_WOOD && line.reserved === WANTED_WOOD;
       },
@@ -104,7 +96,7 @@ export const vehicleCargoScene: SceneDefinition = {
     {
       label: 'the ox cart was emptied into the warehouse',
       predicate: (sim) =>
-        cartOfType(sim, VEHICLE_OXCART)?.load === 0 &&
+        ownVehicles(sim, VEHICLE_OXCART)[0]?.load === 0 &&
         storedInBuildings(sim, goodBySlug(sim, 'stone')) === LOADED_STONE,
     },
     {

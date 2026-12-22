@@ -1,23 +1,12 @@
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { VEHICLE_CATAPULT } from '@open-northland/content/catalog/ids/index';
-import {
-  cellAnchorNode,
-  components,
-  type Entity,
-  playerCommand,
-  type Simulation,
-  systems,
-} from '@open-northland/sim';
+import { cellAnchorNode, components, type Entity, playerCommand, type Simulation } from '@open-northland/sim';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
-import {
-  ARMED,
-  spawnSandboxSettlerDirect,
-  spawnSettlerDirect,
-  spawnVehicleDirect,
-} from '@open-northland/world/game/sandbox/index';
-import { enemyLivingSettlers, goodBySlug } from '../sandbox-queries.js';
+import { ARMED, spawnSandboxSettlerDirect } from '@open-northland/world/game/sandbox/index';
+import { enemyLivingSettlers, goodBySlug, ownVehicles } from '../sandbox-queries.js';
 import { openingCamera } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
+import { crewedCatapult } from './fleet.js';
 
 /**
  * A catapult against archers: a crewed catapult holds its ground while three enemy longbowmen in chain
@@ -28,11 +17,8 @@ import type { SceneDefinition } from '../types.js';
 const MAP_W = 40;
 const MAP_H = 20;
 
-const CATAPULT_AT = { x: 8, y: 10 } as const;
 /** The commander stands beside the catapult, off its footprint. */
-const COMMANDER_AT = { x: 5, y: 10 } as const;
-/** A commander this practised never scatters, so every stone lands on its mark. */
-const MASTER_CATAPULT_SKILL = 100;
+const POST = { catapult: { x: 8, y: 10 }, commander: { x: 5, y: 10 } } as const;
 /** About 40 map points east, past every band, two cells apart so one stone strikes one archer. */
 const ENEMY_ARCHERS: readonly [number, number][] = [
   [28, 8],
@@ -52,16 +38,11 @@ const CHAIN_MAIL = 'armor_chain';
 const { Health } = components;
 
 function build(sim: Simulation): void {
-  const catapult = spawnVehicleDirect(sim, VEHICLE_CATAPULT, CATAPULT_AT.x, CATAPULT_AT.y);
-  const commander = spawnSettlerDirect(sim, ARMED.shortSword, COMMANDER_AT.x, COMMANDER_AT.y);
-  sim.world
-    .mut(commander, components.SettlerProgress)
-    .experience.set(systems.FIGHT_EXPERIENCE_TYPE.CATAPULT, MASTER_CATAPULT_SKILL);
-  sim.enqueue(playerCommand(HUMAN_PLAYER, { kind: 'attachToVehicle', entity: commander, vehicle: catapult }));
+  const catapult = crewedCatapult(sim, POST);
   sim.enqueue(
     playerCommand(HUMAN_PLAYER, { kind: 'setVehicleStance', vehicle: catapult, stance: 'defence' }),
   );
-  const target = cellAnchorNode(CATAPULT_AT.x, CATAPULT_AT.y);
+  const target = cellAnchorNode(POST.catapult.x, POST.catapult.y);
   for (const [x, y] of ENEMY_ARCHERS) {
     const archer = spawnSandboxSettlerDirect(sim, ARMED.longBow, x, y, ENEMY_PLAYER, {
       equipment: { armor: { goodType: goodBySlug(sim, CHAIN_MAIL) } },
@@ -73,7 +54,7 @@ function build(sim: Simulation): void {
 }
 
 function ownCatapult(sim: Simulation): Entity | undefined {
-  return sim.vehiclesOf(HUMAN_PLAYER).find((v) => v.vehicleType === VEHICLE_CATAPULT)?.entity;
+  return ownVehicles(sim, VEHICLE_CATAPULT)[0]?.entity;
 }
 
 export const vehicleCatapultArchersScene: SceneDefinition = {

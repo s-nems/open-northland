@@ -23,9 +23,10 @@ import {
   spawnSettlerDirect,
   spawnVehicleDirect,
 } from '@open-northland/world/game/sandbox/index';
-import { goodBySlug } from '../sandbox-queries.js';
+import { goodBySlug, ownVehicles } from '../sandbox-queries.js';
 import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
+import { ORDER_SEQUENCE, sendAboard } from './fleet.js';
 
 /**
  * Every vehicle type standing on a shore for two tribes, turned to a few facings, one cart loaded, the
@@ -77,8 +78,6 @@ const FRANK_ROW: readonly Spawn[] = [
  *  while the browser watches (the scene entry runs tick 1 before its frame loop collects events). */
 const WRECK_AT = { x: 6, y: 6 } as const;
 const WRECK_TICK = 12;
-/** Claims a position no session transport hands out for that tick. */
-const WRECK_SEQUENCE = 1_000_000;
 /** The carrier who crews the viking handcart, posted nowhere: attached at once, the cart's goto holds
  *  until it boards. */
 const DRIVER_AT = { x: 3, y: 4 } as const;
@@ -120,7 +119,7 @@ function build(sim: Simulation): void {
   }
   if (catapult !== undefined) sim.world.mut(catapult, Vehicle).task = 'attacks';
   const wreck = spawnVehicleDirect(sim, VEHICLE_CATAPULT, WRECK_AT.x, WRECK_AT.y);
-  sim.enqueueAt(adminCommand({ kind: 'debugKill', target: wreck }), WRECK_TICK, WRECK_SEQUENCE);
+  sim.enqueueAt(adminCommand({ kind: 'debugKill', target: wreck }), WRECK_TICK, ORDER_SEQUENCE);
   const driver = spawnSettlerDirect(sim, JOB_CARRIER, DRIVER_AT.x, DRIVER_AT.y, HUMAN_PLAYER);
   if (handcart !== undefined) {
     sim.enqueue(playerCommand(HUMAN_PLAYER, { kind: 'attachToVehicle', entity: driver, vehicle: handcart }));
@@ -131,13 +130,10 @@ function build(sim: Simulation): void {
   }
   const ship = vikings.find((e) => sim.world.get(e, Vehicle).vehicleType === VEHICLE_SHIP_SMALL);
   if (ship !== undefined) {
-    for (const member of PARTY_AT) {
-      const entity = spawnSettlerDirect(sim, member.who, member.x, member.y, HUMAN_PLAYER);
-      sim.enqueue(playerCommand(HUMAN_PLAYER, { kind: 'attachToVehicle', entity, vehicle: ship }));
-    }
+    for (const member of PARTY_AT) sendAboard(sim, ship, member.who, member);
   }
-  spawnDriver(sim, VEHICLE_OXCART, JOB_CARRIER, CART_DRIVE, WRECK_SEQUENCE + 1);
-  spawnDriver(sim, VEHICLE_CATAPULT, JOB_SOLDIER, CATAPULT_DRIVE, WRECK_SEQUENCE + 2);
+  spawnDriver(sim, VEHICLE_OXCART, JOB_CARRIER, CART_DRIVE, ORDER_SEQUENCE + 1);
+  spawnDriver(sim, VEHICLE_CATAPULT, JOB_SOLDIER, CATAPULT_DRIVE, ORDER_SEQUENCE + 2);
 }
 
 /** A vehicle at `drive.from`, facing east, its commander attached beside it and ordered to `drive.to`
@@ -150,8 +146,7 @@ function spawnDriver(
   sequence: number,
 ): void {
   const vehicle = spawnVehicleDirect(sim, type, drive.from.x, drive.from.y, { facing: WALK_DIRECTION.E });
-  const commander = spawnSettlerDirect(sim, commanderJob, drive.from.x + COMMANDER_OFFSET_X, drive.from.y);
-  sim.enqueue(playerCommand(HUMAN_PLAYER, { kind: 'attachToVehicle', entity: commander, vehicle }));
+  sendAboard(sim, vehicle, commanderJob, { x: drive.from.x + COMMANDER_OFFSET_X, y: drive.from.y });
   const goal = cellAnchorNode(drive.to.x, drive.to.y);
   sim.enqueueAt(
     playerCommand(HUMAN_PLAYER, { kind: 'moveVehicle', vehicle, x: goal.hx, y: goal.hy }),
@@ -162,15 +157,16 @@ function spawnDriver(
 
 /** Whether every rider of the local player's one vehicle of `type` is inside it. */
 function crewAboard(sim: Simulation, type: number): boolean {
-  const views = sim.vehiclesOf(HUMAN_PLAYER).filter((v) => v.vehicleType === type);
-  return views.some((v) => v.passengers.length > 0 && v.passengers.every((seat) => seat.inside));
+  return ownVehicles(sim, type).some(
+    (v) => v.passengers.length > 0 && v.passengers.every((seat) => seat.inside),
+  );
 }
 
 /** How far east of its spawn the driver of `type` stands, in half-cell columns: the one vehicle of that
  *  type the local player has on the drive's row, which a straight eastward route never leaves. */
 function drivenColumns(sim: Simulation, type: number, drive: Drive): number {
   const start = cellAnchorNode(drive.from.x, drive.from.y);
-  const driver = sim.vehiclesOf(HUMAN_PLAYER).find((v) => v.vehicleType === type && v.at?.hy === start.hy);
+  const driver = ownVehicles(sim, type).find((v) => v.at?.hy === start.hy);
   const at = driver?.at;
   return at === undefined || at === null ? 0 : at.hx - start.hx;
 }
@@ -218,7 +214,7 @@ export const vehiclesScene: SceneDefinition = {
     {
       label: 'the carrier boarded the handcart and drove it off, leaving the map',
       predicate: (sim) => {
-        const cart = sim.vehiclesOf(HUMAN_PLAYER).find((v) => v.vehicleType === VEHICLE_HANDCART);
+        const [cart] = ownVehicles(sim, VEHICLE_HANDCART);
         const rider = cart?.passengers[0];
         return (
           crewAboard(sim, VEHICLE_HANDCART) &&
@@ -231,7 +227,7 @@ export const vehiclesScene: SceneDefinition = {
     {
       label: 'the war party is aboard the small ship',
       predicate: (sim) => {
-        const ship = sim.vehiclesOf(HUMAN_PLAYER).find((v) => v.vehicleType === VEHICLE_SHIP_SMALL);
+        const [ship] = ownVehicles(sim, VEHICLE_SHIP_SMALL);
         return (
           ship !== undefined &&
           ship.passengers.length === PARTY_AT.length &&

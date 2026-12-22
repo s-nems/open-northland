@@ -8,7 +8,7 @@ import type { Simulation } from '@open-northland/sim';
 import { cellAnchorNode, components, systems } from '@open-northland/sim';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import { placeBuiltSandboxBuilding, spawnWorkersAtDoor } from '@open-northland/world/game/sandbox/index';
-import { goodBySlug } from '../sandbox-queries.js';
+import { goodBySlug, ownVehicles } from '../sandbox-queries.js';
 import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
@@ -72,12 +72,11 @@ export const vehicleShipyardScene: SceneDefinition = {
   checks: [
     {
       label: 'the joinery launched a small ship, lying moored on the water',
-      predicate: (sim) =>
-        sim.vehiclesOf(HUMAN_PLAYER).some((v) => v.vehicleType === VEHICLE_SHIP_SMALL && v.moored),
+      predicate: (sim) => ownVehicles(sim, VEHICLE_SHIP_SMALL).some((v) => v.moored),
     },
     {
       label: 'the joinery launched a catapult on the land',
-      predicate: (sim) => sim.vehiclesOf(HUMAN_PLAYER).some((v) => v.vehicleType === VEHICLE_CATAPULT),
+      predicate: (sim) => ownVehicles(sim, VEHICLE_CATAPULT).length > 0,
     },
     {
       label: 'no vehicle was ever shelved as a ware',

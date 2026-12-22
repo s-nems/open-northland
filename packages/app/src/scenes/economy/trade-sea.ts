@@ -18,7 +18,7 @@ import {
   spawnSettlerDirect,
   spawnVehicleDirect,
 } from '@open-northland/world/game/sandbox/index';
-import { goodBySlug } from '../sandbox-queries.js';
+import { goodBySlug, ownVehicles } from '../sandbox-queries.js';
 import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 import { sceneTrader } from './trade.js';
@@ -108,7 +108,7 @@ export function handcartHold(sim: Simulation): number {
 
 /** The small ship the scene spawned. */
 export function tradeSeaShip(sim: Simulation): Entity | undefined {
-  return sim.vehiclesOf(HUMAN_PLAYER).find((v) => v.vehicleType === VEHICLE_SHIP_SMALL)?.entity;
+  return ownVehicles(sim, VEHICLE_SHIP_SMALL)[0]?.entity;
 }
 
 /** The wood in the route's stop at `slot`. */

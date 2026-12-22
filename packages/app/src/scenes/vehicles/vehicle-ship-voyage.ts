@@ -1,18 +1,11 @@
 import { VEHICLE_SHIP_SMALL } from '@open-northland/content/catalog/ids/index';
-import { JOB_CARRIER } from '@open-northland/content/catalog/jobs';
-import { hexDistanceBetween } from '@open-northland/data';
-import {
-  cellAnchorNode,
-  components,
-  playerCommand,
-  type Simulation,
-  type VehicleView,
-} from '@open-northland/sim';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { cellAnchorNode, components, playerCommand, type Simulation } from '@open-northland/sim';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { spawnVehicleDirect } from '@open-northland/world/game/sandbox/index';
-import { smallShipDoorDistance } from '../sandbox-queries.js';
+import { smallShipMooredAt } from '../sandbox-queries.js';
 import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
+import { ORDER_SEQUENCE, seatCommander } from './fleet.js';
 
 /**
  * A crewed ship at the north end of a long channel is ordered to dock at the west shore at its south
@@ -35,8 +28,6 @@ const LANDING = { x: SHORE_X - 1, y: 64 } as const;
  *  the swing round the island, ends by tick 1000 on this seed. */
 const DOCK_ORDER_TICK = 4;
 const RUN_TICKS = 1100;
-/** Claims a position no session transport hands out for that tick. */
-const ORDER_SEQUENCE = 1_000_000;
 
 const { WALK_DIRECTION } = components;
 
@@ -50,26 +41,13 @@ function build(sim: Simulation): void {
   const vehicle = spawnVehicleDirect(sim, VEHICLE_SHIP_SMALL, SHIP_AT.x, SHIP_AT.y, {
     facing: WALK_DIRECTION.S,
   });
-  const at = cellAnchorNode(SHIP_AT.x, SHIP_AT.y);
-  sim.enqueueSetup({
-    kind: 'spawnSettler',
-    jobType: JOB_CARRIER,
-    tribe: PRIMARY_TRIBE,
-    owner: HUMAN_PLAYER,
-    x: at.hx,
-    y: at.hy,
-    vehicle: { x: at.hx, y: at.hy, inside: true },
-  });
+  seatCommander(sim, SHIP_AT);
   const landing = cellAnchorNode(LANDING.x, LANDING.y);
   sim.enqueueAt(
     playerCommand(HUMAN_PLAYER, { kind: 'dockVehicle', vehicle, x: landing.hx, y: landing.hy }),
     DOCK_ORDER_TICK,
     ORDER_SEQUENCE,
   );
-}
-
-function theShip(sim: Simulation): VehicleView | undefined {
-  return sim.vehiclesOf(HUMAN_PLAYER).find((v) => v.vehicleType === VEHICLE_SHIP_SMALL);
 }
 
 export const vehicleShipVoyageScene: SceneDefinition = {
@@ -82,14 +60,7 @@ export const vehicleShipVoyageScene: SceneDefinition = {
   checks: [
     {
       label: 'the ship sailed the length of the channel and lies moored at the far shore point',
-      predicate: (sim) => {
-        const ship = theShip(sim);
-        const landing = cellAnchorNode(LANDING.x, LANDING.y);
-        if (ship === undefined || !ship.moored || ship.at === null) return false;
-        return (
-          hexDistanceBetween(ship.at.hx, ship.at.hy, landing.hx, landing.hy) === smallShipDoorDistance(sim)
-        );
-      },
+      predicate: (sim) => smallShipMooredAt(sim, LANDING),
     },
   ],
 };

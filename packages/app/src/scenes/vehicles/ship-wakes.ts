@@ -1,10 +1,10 @@
 import { VEHICLE_SHIP_BIG, VEHICLE_SHIP_SMALL } from '@open-northland/content/catalog/ids/index';
-import { JOB_CARRIER } from '@open-northland/content/catalog/jobs';
 import { cellAnchorNode, components, playerCommand, type Simulation } from '@open-northland/sim';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { spawnVehicleDirect } from '@open-northland/world/game/sandbox/index';
 import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
+import { ORDER_SEQUENCE, seatCommander } from './fleet.js';
 
 /**
  * Both ship hulls at rest on open water, one of each per drawn heading, and two crewed big ships under
@@ -32,23 +32,12 @@ const DIAGONAL: Voyage = { from: { x: 34, y: 40 }, to: { x: 54, y: 22 } };
 const VOYAGES = [ALONG_ROW, DIAGONAL];
 /** The orders follow the crews' spawn aboard. */
 const ORDER_TICK = 4;
-/** Claims positions no session transport hands out for that tick. */
-const ORDER_SEQUENCE = 1_000_000;
 
 /** A big ship at `voyage.from` with a carrier seated aboard as its commander, ordered to `voyage.to`. */
 function sail(sim: Simulation, voyage: Voyage, sequence: number): void {
   const vehicle = spawnVehicleDirect(sim, VEHICLE_SHIP_BIG, voyage.from.x, voyage.from.y);
-  const from = cellAnchorNode(voyage.from.x, voyage.from.y);
   const to = cellAnchorNode(voyage.to.x, voyage.to.y);
-  sim.enqueueSetup({
-    kind: 'spawnSettler',
-    jobType: JOB_CARRIER,
-    tribe: PRIMARY_TRIBE,
-    owner: HUMAN_PLAYER,
-    x: from.hx,
-    y: from.hy,
-    vehicle: { x: from.hx, y: from.hy, inside: true },
-  });
+  seatCommander(sim, voyage.from);
   sim.enqueueAt(
     playerCommand(HUMAN_PLAYER, { kind: 'moveVehicle', vehicle, x: to.hx, y: to.hy }),
     ORDER_TICK,

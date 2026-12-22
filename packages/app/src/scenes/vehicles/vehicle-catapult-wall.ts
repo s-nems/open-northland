@@ -1,25 +1,17 @@
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { VEHICLE_CATAPULT } from '@open-northland/content/catalog/ids/index';
 import { hexDistanceBetween } from '@open-northland/data';
-import {
-  components,
-  type Entity,
-  playerCommand,
-  type Simulation,
-  systems,
-  type VehicleView,
-} from '@open-northland/sim';
+import { components, playerCommand, type Simulation, type VehicleView } from '@open-northland/sim';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
-  ARMED,
   CATAPULT_MAX_RANGE,
   CATAPULT_MIN_RANGE,
   placeBuiltSandboxBuilding,
-  spawnSettlerDirect,
-  spawnVehicleDirect,
 } from '@open-northland/world/game/sandbox/index';
+import { ownVehicles } from '../sandbox-queries.js';
 import { openingCamera, standPalisade } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
+import { type CatapultPost, crewedCatapult, ORDER_SEQUENCE } from './fleet.js';
 
 /**
  * A catapult shells a spot over its own wall: two crewed catapults stand behind the player's palisade
@@ -35,9 +27,9 @@ const MAP_H = 18;
 /** The half-cell column the palisade fills from the north edge to the south. */
 const WALL_HX = 24;
 /** Cell positions: each catapult with its commander two cells west. */
-const BATTERY: readonly { readonly catapult: [number, number]; readonly commander: [number, number] }[] = [
-  { catapult: [5, 7], commander: [3, 7] },
-  { catapult: [5, 11], commander: [3, 11] },
+const BATTERY: readonly CatapultPost[] = [
+  { catapult: { x: 5, y: 7 }, commander: { x: 3, y: 7 } },
+  { catapult: { x: 5, y: 11 }, commander: { x: 3, y: 11 } },
 ];
 /** The first catapult's ordered spot: past the wall and 30 nodes east, beyond the far reach. */
 const ORDERED_SPOT = { hx: 41, hy: 14 } as const;
@@ -46,35 +38,16 @@ const ORDERED_SPOT = { hx: 41, hy: 14 } as const;
 const ENEMY_HUT: readonly [string, number, number] = ['home_level_00', 20, 11];
 /** After both commanders have walked to their doors and stepped in. */
 const ATTACK_ORDER_TICK = 40;
-/** Claims a position no session transport hands out for that tick. */
-const ORDER_SEQUENCE = 1_000_000;
-/** A commander this practised never scatters, so no stone comes down on the own wall. */
-const MASTER_CATAPULT_SKILL = 100;
 const RUN_TICKS = 1500;
 /** Over the wall, between the battery and the hut. */
 const CAMERA_AT = { hx: 26, hy: 18 } as const;
 
-const { Palisade, SettlerProgress } = components;
+const { Palisade } = components;
 
 function build(sim: Simulation): void {
   for (let hy = 0; hy < 2 * MAP_H; hy++) standPalisade(sim, WALL_HX, hy);
-  const catapults: Entity[] = [];
-  for (const {
-    catapult: [cx, cy],
-    commander: [mx, my],
-  } of BATTERY) {
-    const catapult = spawnVehicleDirect(sim, VEHICLE_CATAPULT, cx, cy);
-    const commander = spawnSettlerDirect(sim, ARMED.shortSword, mx, my);
-    sim.world
-      .mut(commander, SettlerProgress)
-      .experience.set(systems.FIGHT_EXPERIENCE_TYPE.CATAPULT, MASTER_CATAPULT_SKILL);
-    sim.enqueue(
-      playerCommand(HUMAN_PLAYER, { kind: 'attachToVehicle', entity: commander, vehicle: catapult }),
-    );
-    catapults.push(catapult);
-  }
+  const [shelling] = BATTERY.map((post) => crewedCatapult(sim, post));
   placeBuiltSandboxBuilding(sim, ENEMY_HUT[0], ENEMY_HUT[1], ENEMY_HUT[2], ENEMY_PLAYER);
-  const [shelling] = catapults;
   if (shelling === undefined) throw new Error('vehicle-catapult-wall: no catapult');
   sim.enqueueAt(
     playerCommand(HUMAN_PLAYER, {
@@ -88,7 +61,7 @@ function build(sim: Simulation): void {
 }
 
 function shellingCatapult(sim: Simulation): VehicleView | undefined {
-  return sim.vehiclesOf(HUMAN_PLAYER).find((v) => v.vehicleType === VEHICLE_CATAPULT);
+  return ownVehicles(sim, VEHICLE_CATAPULT)[0];
 }
 
 export const vehicleCatapultWallScene: SceneDefinition = {
@@ -117,7 +90,7 @@ export const vehicleCatapultWallScene: SceneDefinition = {
     },
     {
       label: 'the waiting catapult has nothing in its hold band',
-      predicate: (sim) => sim.vehiclesOf(HUMAN_PLAYER)[1]?.attackTarget === null,
+      predicate: (sim) => ownVehicles(sim, VEHICLE_CATAPULT)[1]?.attackTarget === null,
     },
     {
       label: 'no stone came down on the own wall',

@@ -1,10 +1,10 @@
 import { VEHICLE_SHIP_BIG, VEHICLE_SHIP_SMALL } from '@open-northland/content/catalog/ids/index';
-import { JOB_CARRIER } from '@open-northland/content/catalog/jobs';
-import { cellAnchorNode, type Simulation } from '@open-northland/sim';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import type { Simulation } from '@open-northland/sim';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { spawnVehicleDirect } from '@open-northland/world/game/sandbox/index';
 import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
+import { seatCommander } from './fleet.js';
 
 /**
  * A crewed fleet lies idle off a ragged coast with a bay and a cape, and an islet across a strait south
@@ -40,18 +40,9 @@ function isWater(x: number, y: number): boolean {
 }
 
 function build(sim: Simulation): void {
-  for (const { type, x, y } of FLEET) {
-    spawnVehicleDirect(sim, type, x, y);
-    const at = cellAnchorNode(x, y);
-    sim.enqueueSetup({
-      kind: 'spawnSettler',
-      jobType: JOB_CARRIER,
-      tribe: PRIMARY_TRIBE,
-      owner: HUMAN_PLAYER,
-      x: at.hx,
-      y: at.hy,
-      vehicle: { x: at.hx, y: at.hy, inside: true },
-    });
+  for (const ship of FLEET) {
+    spawnVehicleDirect(sim, ship.type, ship.x, ship.y);
+    seatCommander(sim, ship);
   }
 }
 

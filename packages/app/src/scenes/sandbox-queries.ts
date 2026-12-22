@@ -1,11 +1,13 @@
 import { VEHICLE_SHIP_SMALL } from '@open-northland/content/catalog/ids/index';
-import type { ContentSet } from '@open-northland/data';
+import { type ContentSet, hexDistanceBetween } from '@open-northland/data';
 import {
+  cellAnchorNode,
   components,
   type Entity,
   nodeOfPosition,
   type Simulation,
   systems,
+  type VehicleView,
   type WorldSnapshot,
 } from '@open-northland/sim';
 import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
@@ -17,7 +19,18 @@ import {
   settlerTribeOf,
 } from '@open-northland/world/game/snapshot/base';
 
-const { Building, GroundDrop, Health, Owner, Position, Settler, Stockpile } = components;
+const {
+  Building,
+  DefenceMode,
+  GroundDrop,
+  Health,
+  Owner,
+  Position,
+  Resting,
+  Settler,
+  Sheltering,
+  Stockpile,
+} = components;
 
 /** Read-only queries for scene checks: they read a scene-owned sim after its headless run, never live
  *  render glue. */
@@ -129,6 +142,36 @@ export function enemyBuildings(sim: Simulation): Entity[] {
   return out;
 }
 
+/** The human player's buildings with their defence raised. */
+export function alarmedTowers(sim: Simulation): Entity[] {
+  const towers: Entity[] = [];
+  for (const e of sim.world.query(Building, DefenceMode)) {
+    if (sim.world.tryGet(e, Owner)?.player === HUMAN_PLAYER) towers.push(e);
+  }
+  return towers;
+}
+
+/** The settlers inside `tower`; one still walking to the shelter it claimed is not. */
+export function garrisonOf(sim: Simulation, tower: Entity): Entity[] {
+  const inside: Entity[] = [];
+  for (const e of sim.world.query(Settler, Sheltering)) {
+    if (sim.world.get(e, Sheltering).shelter === tower && sim.world.tryGet(e, Resting)?.at === tower) {
+      inside.push(e);
+    }
+  }
+  return inside;
+}
+
+/** The human seat's raw fog state at a cell. */
+export function humanFogAt(
+  sim: Simulation,
+  at: { readonly x: number; readonly y: number },
+): number | undefined {
+  const node = cellAnchorNode(at.x, at.y);
+  const cell = systems.cellOfNode(node.hx, node.hy);
+  return sim.fog?.stateAt(HUMAN_PLAYER, cell.cx, cell.cy);
+}
+
 /** Every settler of `tribe`, a species for animals. */
 export function settlersOfTribe(sim: Simulation, tribe: number): Entity[] {
   const members: Entity[] = [];
@@ -154,7 +197,19 @@ export function buildingStock(sim: Simulation, buildingType: number, slug: strin
   return sim.world.get(building, Stockpile).amounts.get(goodBySlug(sim, slug)) ?? 0;
 }
 
-/** The small ship's door distance, the ring the mooring lies on. */
-export function smallShipDoorDistance(sim: Simulation): number | undefined {
-  return sim.content.vehicles.find((t) => t.typeId === VEHICLE_SHIP_SMALL)?.passengerVector?.distance;
+/** The human player's vehicles of `vehicleType`, ascending by entity id. */
+export function ownVehicles(sim: Simulation, vehicleType: number): VehicleView[] {
+  return sim.vehiclesOf(HUMAN_PLAYER).filter((vehicle) => vehicle.vehicleType === vehicleType);
+}
+
+/** Whether the human player's small ship lies moored with its door on the shore cell `landing`. */
+export function smallShipMooredAt(
+  sim: Simulation,
+  landing: { readonly x: number; readonly y: number },
+): boolean {
+  const [ship] = ownVehicles(sim, VEHICLE_SHIP_SMALL);
+  if (ship === undefined || !ship.moored || ship.at === null) return false;
+  const shore = cellAnchorNode(landing.x, landing.y);
+  const type = sim.content.vehicles.find((t) => t.typeId === VEHICLE_SHIP_SMALL);
+  return hexDistanceBetween(ship.at.hx, ship.at.hy, shore.hx, shore.hy) === type?.passengerVector?.distance;
 }

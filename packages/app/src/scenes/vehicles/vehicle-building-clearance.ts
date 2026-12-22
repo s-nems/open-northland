@@ -18,6 +18,7 @@ import {
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import { spawnVehicleDirect } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
+import { ORDER_SEQUENCE } from './fleet.js';
 
 const { Building, Position } = components;
 const PLOTS = [
@@ -26,7 +27,6 @@ const PLOTS = [
   { x: 38, y: 12, type: VEHICLE_CATAPULT },
 ];
 const PLACE_TICK = 80;
-const ORDER_SEQUENCE = 1_000_000;
 // Synthetic headless footprint; the browser's decoded building supplies its actual shape.
 const BODY = [
   { dx: 0, dy: 0 },

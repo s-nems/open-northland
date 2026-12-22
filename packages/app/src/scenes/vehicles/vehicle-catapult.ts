@@ -1,6 +1,6 @@
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { GATHERERS, VEHICLE_CATAPULT } from '@open-northland/content/catalog/ids/index';
-import { components, type Entity, playerCommand, type Simulation, systems } from '@open-northland/sim';
+import { components, type Entity, playerCommand, type Simulation } from '@open-northland/sim';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   ARMED,
@@ -8,12 +8,11 @@ import {
   placeResourceNode,
   type SoldierSpawn,
   spawnSandboxSettler,
-  spawnSettlerDirect,
-  spawnVehicleDirect,
 } from '@open-northland/world/game/sandbox/index';
-import { enemyBuildings } from '../sandbox-queries.js';
+import { enemyBuildings, ownVehicles } from '../sandbox-queries.js';
 import { openingCamera } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
+import { crewedCatapult, ORDER_SEQUENCE } from './fleet.js';
 
 /**
  * The catapult's fight (docs/formats/VEHICLES.md "Catapult"): a swordsman boards a viking catapult and
@@ -27,9 +26,8 @@ import type { SceneDefinition } from '../types.js';
 const MAP_W = 24;
 const MAP_H = 18;
 
-const CATAPULT_AT = { x: 5, y: 9 } as const;
 /** The commander stands beside the catapult, off its footprint. */
-const COMMANDER_AT = { x: 3, y: 9 } as const;
+const POST = { catapult: { x: 5, y: 9 }, commander: { x: 3, y: 9 } } as const;
 /** Catapult hits the commander has landed: enough stones fly true to raze the hut, whose clean-room
  *  body is its one door node, inside the run, while the rest still scatter around the picket. */
 const COMMANDER_CATAPULT_HITS = 30;
@@ -54,23 +52,16 @@ const ENEMY_PICKET: readonly [SoldierSpawn, number, number][] = [
 const PICKET_HITPOINTS = 100_000;
 /** After the commander has walked to the door and stepped in. */
 const ATTACK_ORDER_TICK = 40;
-/** Claims a position no session transport hands out for that tick. */
-const ORDER_SEQUENCE = 1_000_000;
 /** The hut has fallen and the picket is under fire. Measured: every check holds from about tick 820 to
  *  1510. */
 const RUN_TICKS = 1100;
 /** Between the catapult and the hut, so the browser opens on the whole exchange. */
 const CAMERA_AT = { hx: 20, hy: 19 } as const;
 
-const { Felling, Health, Owner, SettlerProgress, Vehicle } = components;
+const { Felling, Health, Owner, Vehicle } = components;
 
 function build(sim: Simulation): void {
-  const catapult = spawnVehicleDirect(sim, VEHICLE_CATAPULT, CATAPULT_AT.x, CATAPULT_AT.y);
-  const commander = spawnSettlerDirect(sim, ARMED.shortSword, COMMANDER_AT.x, COMMANDER_AT.y);
-  sim.world
-    .mut(commander, SettlerProgress)
-    .experience.set(systems.FIGHT_EXPERIENCE_TYPE.CATAPULT, COMMANDER_CATAPULT_HITS);
-  sim.enqueue(playerCommand(HUMAN_PLAYER, { kind: 'attachToVehicle', entity: commander, vehicle: catapult }));
+  const catapult = crewedCatapult(sim, POST, COMMANDER_CATAPULT_HITS);
   const hut = placeBuiltSandboxBuilding(sim, ENEMY_HUT[0], ENEMY_HUT[1], ENEMY_HUT[2], ENEMY_PLAYER);
   const wood = GATHERERS.find((g) => g.id === 'wood');
   if (wood === undefined) throw new Error('vehicle-catapult: no wood gatherer spec');
@@ -95,7 +86,7 @@ function build(sim: Simulation): void {
 }
 
 function ownCatapult(sim: Simulation): Entity | undefined {
-  return sim.vehiclesOf(HUMAN_PLAYER).find((v) => v.vehicleType === VEHICLE_CATAPULT)?.entity;
+  return ownVehicles(sim, VEHICLE_CATAPULT)[0]?.entity;
 }
 
 export const vehicleCatapultScene: SceneDefinition = {
