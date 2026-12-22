@@ -92,7 +92,7 @@ describe('units of a seat', () => {
       conditions,
       actions: [],
     });
-    const houses = (player: number, buildings: string) => ({
+    const houses = (player: number | 'thisSeat', buildings: string) => ({
       kind: 'buildingCount',
       seat: player,
       houseType: 'house',
@@ -108,10 +108,12 @@ describe('units of a seat', () => {
             rule('r2', [houses(1, 'none')]),
             rule('r3', [houses(0, 'gb1')]),
             rule('r4', [{ kind: 'groupInArea', group: 'untaggedPeople', area: 'a1' }]),
+            { ...rule('r5', [houses('thisSeat', 'none')]), seats: [0, 1] },
+            { ...rule('r6', [houses('thisSeat', 'none')]), seats: [1] },
           ],
         },
       ],
     });
-    expect(untaggedCounters(script, 0)).toEqual(['r1', 'r4']);
+    expect(untaggedCounters(script, 0)).toEqual(['r1', 'r4', 'r5']);
   });
 });

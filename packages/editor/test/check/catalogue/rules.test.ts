@@ -348,9 +348,9 @@ describe('the rule traps', () => {
       },
       { id: 'u3', kind: 'person', hx: 6, hy: 2, seat: 0, profession: 'carrier', group: 'gp200' },
     ];
-    const buildings = (houseType: string, into: string) => ({
+    const buildings = (houseType: string, into: string, seat: number | 'thisSeat' = 0) => ({
       kind: 'buildingCount',
-      seat: 0,
+      seat,
       houseType,
       count: 1,
       into,
@@ -367,10 +367,17 @@ describe('the rule traps', () => {
             { kind: 'personCount', seat: 1, identity: { profession: 'carrier' }, count: 1, into: 'none' },
           ],
         }),
+        rule('r2', { seats: [0, 1], conditions: [buildings('farm', 'none', 'thisSeat')] }),
+        rule('r3', { seats: [1], conditions: [buildings('farm', 'none', 'thisSeat')] }),
       ],
       { groups, units },
     ).filter((row) => row.check === 'rules.countUngroups');
-    expect(rows.map((row) => row.to?.kind === 'rule' && row.to.line?.index)).toEqual([0, 3, 4]);
+    expect(rows.map((row) => row.to?.kind === 'rule' && [row.to.rule, row.to.line?.index])).toEqual([
+      ['r1', 0],
+      ['r1', 3],
+      ['r1', 4],
+      ['r2', 0],
+    ]);
   });
 
   it('names places and groups nothing uses, a computer plan counting, and a group of placed units not', () => {

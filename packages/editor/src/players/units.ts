@@ -11,6 +11,7 @@ import { freeId, type IdRefusal } from '../model/index.js';
 import { houseOf } from '../objects/building-house.js';
 import { storedLinks } from '../objects/links.js';
 import { SEAT_FIELD } from '../rules/catalogue.js';
+import { seatsHeld } from '../rules/script/seats.js';
 import { type PlacedShape, placeShapes, type StandingUnit, type StartGround } from './placing.js';
 import { withoutUnits } from './unit-removal.js';
 
@@ -128,8 +129,8 @@ const NO_GROUP_FORMS: ReadonlySet<unknown> = new Set(['none', ...Object.values(U
 
 /**
  * The rules with a condition that counts or finds the units of `seat` no group holds: a group field set
- * to an untagged group or `none` on a line for that seat or for no player at all. A start's units are such
- * units, so a start's edit changes what those rules count.
+ * to an untagged group or `none` on a line for that seat, its own in a rule that runs for each seat, or
+ * for no player at all. A start's units are such units, so a start's edit changes what those rules count.
  */
 export function untaggedCounters(script: ScriptDocument, seat: Unit['seat']): RuleId[] {
   return script.folders.flatMap((folder) =>
@@ -139,7 +140,7 @@ export function untaggedCounters(script: ScriptDocument, seat: Unit['seat']): Ru
           const fields = GOAL_FIELDS[line.kind];
           if (!fields.some((field) => NO_GROUP_FORMS.has(storedIn(line, field)))) return false;
           if (!fields.some((field) => field.name === SEAT_FIELD)) return true;
-          return storedIn(line, SEAT_FIELD) === seat;
+          return seatsHeld(rule, storedIn(line, SEAT_FIELD)).includes(seat);
         }),
       )
       .map((rule) => rule.id),

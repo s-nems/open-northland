@@ -25,6 +25,7 @@ import { readEnding } from '../../rules/script/ending.js';
 import { firstNode } from '../../rules/script/places.js';
 import { forEachTypedLine, referentsIn } from '../../rules/script/references.js';
 import { repeatTimes } from '../../rules/script/repeat.js';
+import { seatsHeld } from '../../rules/script/seats.js';
 import { outOfPlay, type ScriptIndex } from '../../rules/script/used-by.js';
 import type { Check, Finding } from '../checker.js';
 import { finding, MAP_SUBJECT, scopeSubject, scopesOf } from './finding.js';
@@ -183,7 +184,7 @@ function trapsIn(
       if (line.kind === 'openTribute' && line.tribute !== null && !priced(rule, at, line.tribute, pricing))
         atLine('rules.tributeWithoutGoods');
       if (line.kind === 'setSignal' && !heard(script, line.seat, line.signal)) atLine('rules.signalUnheard');
-      if (takesFromGroups(line, grouped)) atLine('rules.countUngroups');
+      if (takesFromGroups(rule, line, grouped)) atLine('rules.countUngroups');
       if (line.kind === 'ruleHolds' && line.rule === rule.id && undecidedBySelf(rule))
         atLine('rules.readsItself');
       if (line.kind === 'runRuleActions' && line.rule !== null && leadsTo(runs, line.rule, rule.id))
@@ -389,20 +390,23 @@ function groupedUnitKeys(units: readonly Unit[]): ReadonlySet<string> {
   return keys;
 }
 
-/** Whether `line` counts and takes out of every group what a placed unit of its seat in a group is,
- *  the units' keys `grouped` ({@link groupedUnitKeys}). */
-function takesFromGroups(line: ConditionLine | ActionLine, grouped: ReadonlySet<string>): boolean {
+/** Whether `line` of `rule` counts and takes out of every group what a placed unit of its seat in a
+ *  group is, the units' keys `grouped` ({@link groupedUnitKeys}). */
+function takesFromGroups(
+  rule: Rule,
+  line: ConditionLine | ActionLine,
+  grouped: ReadonlySet<string>,
+): boolean {
+  if (!('into' in line) || line.into !== NO_GROUP) return false;
+  const placed = (kind: CountedKind, seat: number | string | null, type: string | null): boolean =>
+    seatsHeld(rule, seat).some((each) => grouped.has(countedKey(kind, each, type)));
   switch (line.kind) {
     case 'personCount':
-      return (
-        line.into === NO_GROUP &&
-        line.identity !== null &&
-        grouped.has(countedKey('person', line.seat, identityType(line.identity)))
-      );
+      return line.identity !== null && placed('person', line.seat, identityType(line.identity));
     case 'vehicleCount':
-      return line.into === NO_GROUP && grouped.has(countedKey('vehicle', line.seat, line.vehicleType));
+      return placed('vehicle', line.seat, line.vehicleType);
     case 'buildingCount':
-      return line.into === NO_GROUP && grouped.has(countedKey('building', line.seat, line.houseType));
+      return placed('building', line.seat, line.houseType);
     default:
       return false;
   }
