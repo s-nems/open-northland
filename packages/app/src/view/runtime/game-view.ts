@@ -87,13 +87,7 @@ import {
   seatPeaceEndTickOf,
 } from '@open-northland/world/game/snapshot/index';
 import { technologyName, vehicleLabel } from '@open-northland/world/game/technology';
-import {
-  fixedViewerSeat,
-  PLAYERS_SIGHT,
-  pickableSeat,
-  switchableViewerSeat,
-  type ViewerSeat,
-} from '@open-northland/world/game/viewer-seat';
+import { pickableSeat } from '@open-northland/world/game/viewer-seat';
 import type { OffThreadTickCost, SessionHost } from '@open-northland/world/session/index';
 import type { AmbientWeather } from '@open-northland/world-view/ambient-weather';
 import { createGoodIconPainter } from '@open-northland/world-view/art/good-art';
@@ -128,7 +122,6 @@ import { createCampaignRuntime } from '../../campaign/runtime.js';
 import { installSessionInstruments } from '../../diag/instruments.js';
 import { createProductSelectionCache } from '../../hud/details-panel/model/settler-work.js';
 import { createDiplomacyMap, type DiplomacyMap } from '../../hud/diplomacy-map/index.js';
-import type { DiplomacyPanelRow } from '../../hud/dom/diplomacy-window/model.js';
 import { createHoverCard } from '../../hud/dom/hover-card.js';
 import {
   createMatchResultOverlay,
@@ -152,7 +145,7 @@ import { resultSummarySource } from '../../hud/statistics/result/summary.js';
 import { snapshotPeople } from '../../hud/statistics/seat-people.js';
 import type { ScreenPoint } from '../../hud/statistics/window.js';
 import { seatArmy, seatStandings } from '../../hud/summary/standings.js';
-import { type MetSeat, NOTICE_GALLERY_DEBUG_FLAG } from '../../hud/tool-panel/messages/index.js';
+import { NOTICE_GALLERY_DEBUG_FLAG } from '../../hud/tool-panel/messages/index.js';
 import { soundShownNote } from '../../hud/tool-panel/messages/sounds.js';
 import { storageLayoutOf } from '../../hud/tool-panel/messages/storage-full.js';
 import {
@@ -185,14 +178,10 @@ import { createPlacementGates } from '../placement/gates.js';
 import {
   amuletArcColours,
   createFogGates,
-  diplomacyMapNations,
-  diplomacyMetSeats,
-  diplomacyPanelRows,
   draughtGlowColours,
   entityAnchor,
   memoBySnapshot,
   messageTargetAnchor,
-  storeSharingPartners,
   templeAuraRadius,
   windTrailGoods,
 } from '../projections/index.js';
@@ -242,9 +231,10 @@ import { mountQuickSave } from './save-load/quick-save.js';
 import { type CaptureReplayFile, createSessionRecording } from './save-load/recording.js';
 import { browserReplayStore } from './save-load/replay-store.js';
 import { worldScreenshot, worldThumbnail } from './save-load/thumbnail.js';
+import { createSeatDiplomacy } from './seat/diplomacy.js';
+import { createLocalSeat } from './seat/local-seat.js';
 import { noteRestartOnLeave } from './settings-restart.js';
 import { createSubMissions, type PrepareSubMission, type RestartSubMission } from './sub-missions.js';
-import { rememberedFog, viewerFog } from './viewer-fog.js';
 import { createWorldEventHandler } from './world/events.js';
 import { createWorldExit } from './world/exit.js';
 import { createWorldTeardown } from './world/teardown.js';
@@ -465,16 +455,14 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
   installPetNames(deps.petNames ?? petNamesOf());
   const { app, canvas, params, renderer, host, driver, cameraCtl } = deps;
   const localPlayer = deps.localPlayer ?? HUMAN_PLAYER;
-  // Shared players start on their own seat and may switch to observation after a result.
-  let watching = deps.observer === true;
-  const switchableSeat =
-    deps.observerSeats === undefined ? null : switchableViewerSeat(watching ? PLAYERS_SIGHT : localPlayer);
-  const viewer: ViewerSeat = switchableSeat ?? fixedViewerSeat(localPlayer);
-  /** The seat a read needing one answers for; watching the whole map reads as the fallback seat. */
-  const viewerPlayer = (): number => viewer.seat() ?? localPlayer;
-  const sightSeats = (deps.observerSeats ?? []).map((entry) => entry.player);
-  const fogViewOf = viewerFog(host, viewer, sightSeats, deps.mapSize);
-  const rememberedFogOf = rememberedFog(host, sightSeats, () => watching);
+  const localSeat = createLocalSeat({
+    host,
+    player: localPlayer,
+    observer: deps.observer === true,
+    observerSeats: deps.observerSeats,
+    mapSize: deps.mapSize,
+  });
+  const { viewer, viewerPlayer, sightSeats, switchable: switchableSeat, watching, readOnly } = localSeat;
   const seatTribeOf = deps.seatTribeOf ?? ((): number => PRIMARY_TRIBE);
   const sharedClock = deps.sharedClock === true;
   // A relay refuses a tempo past its cap, so a shared clock keeps the original's three.
@@ -689,7 +677,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
             source: deps.netSignals,
             bindings: keyBindings,
             canvas,
-            seat: () => (watching ? null : localPlayer),
+            seat: () => (watching() ? null : localPlayer),
             roster: deps.rosterPlayers ?? [],
             stance: (from, to) => host.diplomacyStance(from, to),
             nodes: nodeBounds(deps.mapSize),
@@ -707,20 +695,6 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     // the sim on every mousemove.
     const pointerAt = trackCanvasPointer(canvas, lifetime.signal);
 
-    // A spectator, and a seat the sim refuses as a defeated one, drop every HUD command here. Setup
-    // commands enqueue on the world's builder.
-    const readOnly = (): boolean => watching || host.seatOrdersRefused(localPlayer);
-    /** Why the HUD issues no orders, which its standing line says; null while it does. */
-    const ordersRefusal = (): string | null => {
-      const copy = messages().hud;
-      if (deps.observer !== true && host.seatOrdersRefused(localPlayer)) return copy.ordersRefusedDefeated;
-      return watching ? copy.ordersRefusedWatching : null;
-    };
-    // A watcher keeps the seat it follows.
-    const startWatching = (): void => {
-      watching = true;
-      switchableSeat?.watch(PLAYERS_SIGHT);
-    };
     // A trusted command has no wire: a shared session drops it rather than hand it to the relay, and
     // a playback refuses it whole: its recording alone decides what applies, and a submitted one
     // would crash the session's clock.
@@ -751,7 +725,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     cleanup.push(() => answers.dispose());
     // A delivered page must follow restored chapters even before the first cached answer lands.
     await answers.askMissionBriefing();
-    const { diplomacyView, buildAvailability } = answers;
+    const { buildAvailability } = answers;
     const nationEmblemType = emblemBuildingType(host.content.buildings);
     const goodIdByType = new Map(host.content.goods.map((good) => [good.typeId, good.id]));
     const mapText = deps.mapText ?? ((): undefined => undefined);
@@ -769,40 +743,18 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     });
     cleanup.push(missionTexts.dispose);
     const mission = missionTexts.mission;
-    const diplomacyRows = (): readonly DiplomacyPanelRow[] =>
-      diplomacyPanelRows(diplomacyView, {
-        localPlayer: viewerPlayer(),
-        rosterPlayers: deps.rosterPlayers ?? [],
-        observer: viewer.wholeMap(),
-        goodLabelOf: (goodType) => goodLabelByType.get(goodType),
-        goodIdOf: (goodType) => goodIdByType.get(goodType),
-        ...(deps.mapText !== undefined ? { mapText: deps.mapText } : {}),
-        tribeOf: seatTribeOf,
-        canPay: !readOnly(),
-        canDeclare: !readOnly(),
-        ...(deps.relationFlags !== undefined ? { relationFlags: deps.relationFlags } : {}),
-        ...(deps.seatNameOf !== undefined ? { seatNameOf: deps.seatNameOf } : {}),
-        ...(deps.playerColourOf !== undefined ? { playerColourOf: deps.playerColourOf } : {}),
-      });
-    const metSeats = (): readonly MetSeat[] =>
-      diplomacyMetSeats(diplomacyView, {
-        localPlayer: viewerPlayer(),
-        rosterPlayers: deps.rosterPlayers ?? [],
-        observer: viewer.wholeMap(),
-        ...(deps.relationFlags !== undefined ? { relationFlags: deps.relationFlags } : {}),
-      });
-    const sharingPartners = memoBySnapshot(
-      () =>
-        storeSharingPartners(diplomacyView, {
-          localPlayer: viewerPlayer(),
-          rosterPlayers: deps.rosterPlayers ?? [],
-          observer: viewer.wholeMap(),
-          ...(deps.relationFlags !== undefined ? { relationFlags: deps.relationFlags } : {}),
-          ...(deps.seatNameOf !== undefined ? { seatNameOf: deps.seatNameOf } : {}),
-          ...(deps.playerColourOf !== undefined ? { playerColourOf: deps.playerColourOf } : {}),
-        }),
-      () => viewer.version(),
-    );
+    const diplomacy = createSeatDiplomacy({
+      view: answers.diplomacyView,
+      seat: localSeat,
+      rosterPlayers: deps.rosterPlayers,
+      relationFlags: deps.relationFlags,
+      seatNameOf: deps.seatNameOf,
+      playerColourOf: deps.playerColourOf,
+      tribeOf: seatTribeOf,
+      goodLabelOf: (goodType) => goodLabelByType.get(goodType),
+      goodIdOf: (goodType) => goodIdByType.get(goodType),
+      mapText,
+    });
     // The unit controls mount after the panel and the minimap, so a note's Select and a minimap order
     // reach them through these slots.
     let selectEntity: ((id: number) => void) | null = null;
@@ -979,7 +931,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         tick: () => host.snapshot().tick,
         watchedName: () => {
           const seat = viewer.seat();
-          if (seat === null || (!watching && deps.replayPlayback !== true)) return null;
+          if (seat === null || (!watching() && deps.replayPlayback !== true)) return null;
           return seatName(seat);
         },
         idle: () =>
@@ -1016,15 +968,15 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           ? {}
           : {
               watchable: {
-                seats: () => (watching ? sightSeats : NO_SEATS),
+                seats: () => (watching() ? sightSeats : NO_SEATS),
                 watch: (seat: number) => {
-                  if (watching) switchableSeat.watch(seat);
+                  if (watching()) switchableSeat.watch(seat);
                 },
               },
             }),
       },
       diplomacy: {
-        rows: diplomacyRows,
+        rows: diplomacy.rows,
         tick: () => host.tick,
         viewer: viewer.seat,
         ...createDiplomacyActions({
@@ -1044,8 +996,8 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         toggle: () => diplomacyMap?.toggle(),
       },
       onDiplomacyHold: holdPause(PAUSE_HOLDER_DIPLOMACY),
-      metSeats,
-      fogView: fogViewOf,
+      metSeats: diplomacy.metSeats,
+      fogView: localSeat.fogView,
       canPlaceAt,
       canPlacePalisadeAt,
       palisadeBuiltAt,
@@ -1101,9 +1053,9 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
             observer: {
               seats: deps.observerSeats,
               ...(deps.seatedNickOf === undefined ? {} : { nickOf: deps.seatedNickOf }),
-              enabled: () => watching,
+              enabled: watching,
               onWatch: (seat) => {
-                if (watching) switchableSeat.watch(seat);
+                if (watching()) switchableSeat.watch(seat);
               },
               standings: () => standingsFor(host.snapshot()),
               army: (seat) => seatArmy(host.snapshot(), seat, host.content),
@@ -1112,7 +1064,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           }
         : {}),
       onSpeed: (spec, cause) => {
-        if (!sharedClock || !watching) applyGameSpeed(driver, spec, cause);
+        if (!sharedClock || !watching()) applyGameSpeed(driver, spec, cause);
       },
       ...(deps.replayUntilTick !== undefined ? { replay: { untilTick: deps.replayUntilTick } } : {}),
       devSpeeds,
@@ -1237,8 +1189,8 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       seats: summarySeats,
       matchOver,
       observer: localWatcher,
-      viewerSeat: () => (watching ? viewer.seat() : localPlayer),
-      watching: () => watching,
+      viewerSeat: () => (watching() ? viewer.seat() : localPlayer),
+      watching,
       livePopulation: (seat) => hudPeopleOf(host.snapshot(), seat).population,
       tick: () => host.tick,
       outcome: (seat) => host.matchOutcome(seat),
@@ -1285,13 +1237,13 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       ...(recording.available
         ? { recordReplay: () => recording.save().then((outcome) => outcome.kind) }
         : {}),
-      ...(sharedClock ? { holdsSeat: () => !watching } : {}),
+      ...(sharedClock ? { holdsSeat: () => !watching() } : {}),
       summary,
       onContinue: () => {
         if (localWatcher) return;
         if (!sharedClock) issueTrusted({ kind: 'continueMatch', player: localPlayer });
-        else if (!watching) {
-          startWatching();
+        else if (!watching()) {
+          localSeat.startWatching();
           deps.onWatchAfterResult?.();
         }
       },
@@ -1301,9 +1253,9 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         ? createSeatSurrender({
             player: localPlayer,
             outcome: () => host.matchOutcome(localPlayer),
-            watching: () => watching,
+            watching,
             submit: issueCommand,
-            watch: startWatching,
+            watch: localSeat.startWatching,
             release: () => deps.onWatchAfterResult?.(),
           })
         : null;
@@ -1383,7 +1335,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       verdict: (events) => {
         defeats.onEvents(events, host.tick);
         surrender?.onEvents(events);
-        if (deps.observer !== true && !watching) verdict?.onEvents(events);
+        if (deps.observer !== true && !watching()) verdict?.onEvents(events);
       },
       presentation: (events) => {
         presentation?.onEvents(events);
@@ -1528,18 +1480,9 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     showDiplomacyMapKey();
     const mountedDiplomacyMap = createDiplomacyMap({
       minimap: mountedMinimap,
-      nations: () =>
-        diplomacyMapNations(diplomacyView, {
-          localPlayer: viewerPlayer(),
-          rosterPlayers: deps.rosterPlayers ?? [],
-          observer: viewer.wholeMap(),
-          tribeOf: seatTribeOf,
-          ...(deps.relationFlags !== undefined ? { relationFlags: deps.relationFlags } : {}),
-          ...(deps.seatNameOf !== undefined ? { seatNameOf: deps.seatNameOf } : {}),
-          ...(deps.playerColourOf !== undefined ? { playerColourOf: deps.playerColourOf } : {}),
-        }),
+      nations: diplomacy.nations,
       snapshot: () => host.snapshot(),
-      fog: fogViewOf,
+      fog: localSeat.fogView,
       memory: deps.renderer.fogMemory,
       paintEmblem: toolPanel.controller.paintNationEmblem,
       uiScale: hudDom.currentScale,
@@ -1606,7 +1549,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       centerOn: jumpToWorld,
       drawnItems: () => renderer.drawnItems(),
       resourceVisible: (tileX, tileY) => {
-        const fog = fogViewOf();
+        const fog = localSeat.fogView();
         return fog === null || fogTileVisible(fog, tileX, tileY);
       },
       doorBadges: () => pickableDoorBadges?.() ?? [],
@@ -1669,7 +1612,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       },
       workStatus: answers.workStatus,
       diplomacyStance: (owner) => host.diplomacyStance(viewerPlayer(), owner),
-      storeSharingPartners: () => sharingPartners(host.snapshot()),
+      storeSharingPartners: () => diplomacy.sharingPartners(host.snapshot()),
       ...(deps.seatNameOf !== undefined ? { seatNameOf: deps.seatNameOf } : {}),
     });
     controlGroupMembers = controls.controlGroupMembers;
@@ -1885,7 +1828,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     switchableSeat?.onSwitch(() => {
       uiCue('confirm');
       // The gates follow at once, so a click before the next frame reads the new seat's fog.
-      fogGates.setFrame(fogViewOf());
+      fogGates.setFrame(localSeat.fogView());
       controls.select([]);
     });
     if (switchableSeat !== null) {
@@ -1893,7 +1836,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         installSpectatorKeys({
           bindings: keyBindings,
           seats: sightSeats,
-          active: () => watching && !modalOpen(),
+          active: () => watching() && !modalOpen(),
           watch: (target) => switchableSeat.watch(target),
         }),
       );
@@ -2044,7 +1987,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           notices.frame();
           scriptButtons.frame(snapshot.tick);
           scriptQuestions.frame();
-          toolPanel.controller.setOrdersRefused(ordersRefusal());
+          toolPanel.controller.setOrdersRefused(localSeat.ordersRefusal());
           scriptTints.frame(snapshot.tick);
           netOverlays?.refresh();
           // A spectator's seat switch or a rebinding changes what the ping button says.
@@ -2052,7 +1995,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           followLink?.();
           // Read per frame over the seats alone: a person leaving decides it as a verdict does.
           if (verdict !== null && deps.playersDecided?.() === true)
-            verdict.playersDecided(watching ? 'undecided' : host.matchOutcome(localPlayer));
+            verdict.playersDecided(watching() ? 'undecided' : host.matchOutcome(localPlayer));
           if (verdict !== null && localWatchEnded(snapshot.tick)) verdict.finish('undecided');
           deps.onFrame?.(snapshot);
         },
@@ -2060,10 +2003,10 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       suspended: () => subMissions.isPending() || campaign?.isPending() === true || films.holding(),
       fpsLimit: liveSettings.settings.current().fpsLimit,
       withScriptSounds: scriptSounds.heard,
-      fogView: fogViewOf,
-      rememberedFog: rememberedFogOf,
+      fogView: localSeat.fogView,
+      rememberedFog: localSeat.rememberedFog,
       viewer,
-      onMatchEnd: () => verdict?.finish(watching ? 'undecided' : host.matchOutcome(localPlayer)),
+      onMatchEnd: () => verdict?.finish(watching() ? 'undecided' : host.matchOutcome(localPlayer)),
       isDisposed: () => destroyed,
       ...(deps.onFirstFrameShown === undefined ? {} : { onFirstFrameShown: deps.onFirstFrameShown }),
       driver,
