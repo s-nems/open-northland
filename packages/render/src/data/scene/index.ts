@@ -9,7 +9,7 @@ export {
   type LiveRefs,
   type SpriteScene,
 } from './build/sprite-scene.js';
-export type { ChimneyLookup, ChimneyPoint, ChimneySmokeKind } from './chimney-smoke.js';
+export type { ChimneyLookup, ChimneyPoint } from './chimney-smoke.js';
 export {
   drawPassDepth,
   drawPassOf,
@@ -29,13 +29,12 @@ export type {
 } from './draw-item.js';
 export { type HolyFireBinding, type HolyFireLookup, holyFireOverlays } from './holy-fire.js';
 export type { InHouseProgramLookup } from './in-house.js';
-export { type PalisadeLayout, palisadeLayoutOf } from './palisades/connections.js';
+export { palisadeLayoutOf } from './palisades/connections.js';
 export { palisadeColumnShiftX } from './palisades/stagger.js';
 export {
   BOW_LAUNCH_HEIGHT_PX,
   COVER_LAUNCH_HEIGHT_PX,
   PROJECTILE_ARC_PEAK_FRACTION,
-  PROJECTILE_ARC_PEAK_MAX_PX,
   SHOT_STRIKE_HEIGHT_PX,
 } from './projectiles/arc.js';
 export {
@@ -46,23 +45,14 @@ export {
   shooterShotShape,
 } from './projectiles/launch.js';
 export {
-  readSiegeShot,
   type ShotPath,
-  type ShotPose,
   type SiegeShot,
   shotGroundLift,
   shotPath,
   shotPoseAt,
 } from './projectiles/shot-flight.js';
 export { type RoadChanges, RoadShardTracker } from './road-shards.js';
-export {
-  indoorHouseOf,
-  isIndoorSettler,
-  type RoadShardView,
-  roadRevisionOf,
-  roadShardOf,
-  siegeShotsOf,
-} from './snapshot-index.js';
+export { indoorHouseOf, isIndoorSettler, siegeShotsOf } from './snapshot-index.js';
 export {
   depositVisualLevel,
   type PersonJobOf,

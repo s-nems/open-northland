@@ -5,7 +5,6 @@ export { type CellShift, type ModelChange, touchesScope } from './changes.js';
 export {
   defaultEditorDocument,
   EDITOR_FORMAT,
-  EDITOR_FORMAT_STEPS,
   EditorDocument,
   type EditorDocumentDrop,
   type EditorFormatStep,
@@ -36,16 +35,7 @@ export {
 } from './map-model.js';
 export type { CatalogueText } from './message.js';
 export type { ModelPart } from './parts.js';
-export {
-  changed,
-  changesOf,
-  editedRefs,
-  type LaneBoxes,
-  type PostedChange,
-  postedMap,
-  type TakenBoxes,
-  trackLaneBoxes,
-} from './posted.js';
+export { changed, changesOf, editedRefs, type PostedChange, postedMap, trackLaneBoxes } from './posted.js';
 export {
   COLUMN_STEP,
   cellsBetween,

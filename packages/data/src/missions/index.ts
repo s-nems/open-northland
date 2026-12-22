@@ -12,7 +12,7 @@ export {
   MISSION_TELEPORT_HUMANS,
   MISSION_TELEPORT_VEHICLES,
 } from './caps.js';
-export type { MissionDecodeWarning, MissionWarn } from './decode.js';
+export type { MissionDecodeWarning } from './decode.js';
 export { decodeOriginalGoal, decodeOriginalResult } from './decode.js';
 export {
   ANIMAL_FLAG,
@@ -29,14 +29,12 @@ export {
   MISSION_RESULTS,
   type MissionGoal,
   type MissionGoalName,
-  type MissionGroupKindName,
   type MissionNumberSource,
   type MissionPlaceNow,
   type MissionResult,
   type MissionResultName,
   type NameOf,
   type OpcodeRow,
-  type OriginalGoal,
   type OriginalResult,
   type ParamsOf,
   RESULTS_NOT_RUN,
@@ -55,15 +53,11 @@ export {
   COUNTER_COMPARISONS,
   COUNTER_OPERATIONS,
   type CounterComparison,
-  type CounterOperation,
   FULL_DARKNESS_PCT,
   HEALTH_COMPARISONS,
-  type HealthComparison,
   KEEP_GROUP_NUMBER,
   MEMBER_QUANTIFIERS,
   MISSION_PARAMS,
-  type MissionDiplomacyState,
-  type MissionHouseName,
   type MissionLookRef,
   type MissionNameRef,
   type MissionParamKind,
@@ -76,7 +70,6 @@ export {
   MISSION_QUESTION_MIN_ANSWERS,
   MISSION_QUESTIONS,
   type MissionQuestion,
-  type MissionQuestionAnswer,
 } from './questions.js';
 export {
   MISSION_GUI_MARKERS,

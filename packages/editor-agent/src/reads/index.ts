@@ -6,8 +6,6 @@ import { GetProblemsArgs, getProblems } from './problems.js';
 import { ReadScriptArgs, readScript, SCRIPT_FORMS } from './script.js';
 import { FindThingsArgs, findThings, THINGS_FORMS } from './things.js';
 
-export { type Compass, type Continent, continentsOf } from './continents.js';
-export { FOUND_KINDS, type FoundKind, MAX_UNIT_ROWS, TEXT_ROW_CHARS } from './things.js';
 export { findThings, getMapOverview, getProblems, MAX_CATALOGUE_LIMIT, readScript, searchCatalogueTool };
 
 /** The longest description a client takes. */

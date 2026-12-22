@@ -12,7 +12,6 @@ export {
   cameraWithWorldAt,
 } from './frame.js';
 export {
-  type CameraTuning,
   clampCameraToBounds,
   DEBUG_MIN_ZOOM,
   DEFAULT_CAMERA_TUNING,
@@ -24,12 +23,8 @@ export {
   MAP_EDGE_MARGIN,
   MAP_TOP_MARGIN,
   MAX_ZOOM,
-  type MapReach,
   MIN_ZOOM,
   NO_VIEW_INSETS,
-  nearestZoomLevel,
-  panCamera,
-  stepZoomLevel,
   stepZoomToward,
   type ViewInsets,
   type ZoomRange,

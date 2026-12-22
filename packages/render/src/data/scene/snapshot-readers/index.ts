@@ -1,6 +1,6 @@
 export { readPlacedPosition, readPosition } from '../../snapshot/index.js';
 export { classify } from './classify.js';
-export { facingFromScreenHeading, facingTowardTile, readFacing } from './facing.js';
+export { facingTowardTile, readFacing } from './facing.js';
 export {
   readProjectileAim,
   readProjectileCover,
@@ -25,7 +25,6 @@ export {
   readUpgradePct,
   readUpgradeTypeId,
 } from './static-readers.js';
-export { readStockpile } from './stockpile-readers.js';
 export {
   type CraftPerformance,
   type PersonJobOf,
@@ -54,7 +53,6 @@ export {
   readScriptedLook,
   readSettlerTribe,
   readShelfPerformance,
-  readSpecies,
   readSpriteState,
   readStoreExchangeRef,
   readsStun,
@@ -66,6 +64,5 @@ export {
   readVehicleDriver,
   readVehicleDriving,
   readVehicleFields,
-  readVehicleStaticFields,
   vehicleDrawTile,
 } from './vehicle-readers.js';

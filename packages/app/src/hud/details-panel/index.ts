@@ -3,16 +3,9 @@
 export type {
   EquipSlotRef,
   SettlerPanelModel,
-  StockRow,
   UnitPanelModel,
   UnitPanelModelContext,
-  VehicleOrder,
-  VehiclePanelModel,
 } from './model/index.js';
-export {
-  buildUnitPanelModel,
-  equipmentRows,
-  remainingPct,
-} from './model/index.js';
+export { buildUnitPanelModel, remainingPct } from './model/index.js';
 export type { PortraitBox, UnitPanel } from './panel.js';
 export { createUnitPanel } from './panel.js';

@@ -85,7 +85,7 @@ import type { UnitControls, UnitControlsOptions } from './types.js';
 import { createUnitTargets } from './unit-targets.js';
 import { createWorkAreaOverlay } from './work-area.js';
 
-export type { UnitControls, UnitControlsOptions } from './types.js';
+export type { UnitControls } from './types.js';
 
 import { buildingLabelsFromContent } from '@open-northland/content/labels';
 

@@ -6,9 +6,9 @@ import { browserSaveDownload, pickSaveFile } from './file-access.js';
 import { storePendingLoad } from './pending-store.js';
 
 export { type StagedSession, takeStagedSession } from './boot.js';
-export type { GameSaveOutcome, LoadOutcome, SaveLoadSession, SaveOutcome } from './controller.js';
+export type { GameSaveOutcome, LoadOutcome, SaveLoadSession } from './controller.js';
 export { saveLoadSession } from './controller.js';
-export { evaluateSaveFile, type LiveWorldIdentity, type SaveRejection } from './evaluate.js';
+export { evaluateSaveFile, type LiveWorldIdentity } from './evaluate.js';
 export { restoredControlGroups, type SavedView, savedView } from './view-state.js';
 
 export interface SaveLoadSessionOptions

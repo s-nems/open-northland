@@ -5,17 +5,16 @@ export {
   sharedAnimalOwner,
   sharedAnimalTrait,
 } from './animal-fields.js';
-export { type ApartNodes, apartNodes, heldSpacingCells } from './apart.js';
+export { apartNodes, heldSpacingCells } from './apart.js';
 export { type Assortment, assortmentKey } from './assortments/assortment.js';
 export { kindGrounds, kindSowing } from './assortments/habitat.js';
-export { herdSowing, OWN_SOWINGS, type OwnId, ownAssortments } from './assortments/ours.js';
+export { herdSowing, OWN_SOWINGS, ownAssortments } from './assortments/ours.js';
 export { type LandscapeGroupRow, listedLevels, packAssortments } from './assortments/pack.js';
 export {
   DENSITY,
   type LandscapePart,
   type LandscapeSowing,
   type LevelDraw,
-  type PartWord,
   type Sowing,
 } from './assortments/sowing.js';
 export {
@@ -30,7 +29,6 @@ export {
 export {
   atHouseStage,
   type BuildingHouse,
-  contentHouses,
   houseKey,
   houseOf,
   houseStage,
@@ -84,7 +82,6 @@ export { placeShoal, SHOAL_FISH, type ShoalRefusal, shoalRefusal } from './fish.
 export { type FreeNodes, freeNodes } from './free.js';
 export { HERD_SIZE, type HerdRefusal, herdNodes, herdRefusal, placeAnimals, unitNodes } from './herd.js';
 export {
-  type CivilianForm,
   type IdentityOffers,
   type IdentityPick,
   identityOffers,
@@ -238,7 +235,7 @@ export {
   type SetThing,
   type StandWhy,
 } from './set-edit.js';
-export { beginObjectTintStroke, type ObjectTintStroke } from './tint.js';
+export { beginObjectTintStroke } from './tint.js';
 export {
   departmentOf,
   filterTakes,
@@ -254,7 +251,6 @@ export {
 export {
   jobAs,
   type PeopleChange,
-  type PeopleRules,
   type PeopleTrades,
   setIdentity,
   setPeople,

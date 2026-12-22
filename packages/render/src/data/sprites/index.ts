@@ -82,7 +82,6 @@ export {
   resolveVehicleDraw,
   resolveVehicleYardSiteDraw,
   VEHICLE_ATTACK_TICKS,
-  type VehicleAfloat,
   type VehicleDraw,
   vehicleAfloat,
   vehicleLookFor,

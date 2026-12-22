@@ -13,7 +13,7 @@ import { roomSeats } from './seats.js';
 import { roomSettings } from './settings.js';
 import type { NetworkRoomDeps } from './types.js';
 
-export type { NetworkRoomCopy, NetworkRoomDeps } from './types.js';
+export type { NetworkRoomDeps } from './types.js';
 
 import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 

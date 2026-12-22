@@ -62,8 +62,7 @@ import { tradeRefusedNote } from './trade-refused.js';
 import type { NoticeFilter, PendingMessage, UserMessage } from './types.js';
 import type { WorkshopSeam } from './workshop-stalls.js';
 
-export type { AssistantReminderSeam } from './assistant-reminders.js';
-export type { MessageFeedState, ShownNote } from './feed.js';
+export type { ShownNote } from './feed.js';
 export type { MetSeat } from './from-diplomacy.js';
 export { NOTICE_GALLERY_DEBUG_FLAG, type NoticeGallery } from './gallery.js';
 export type { SiteSeam } from './site-shortages.js';

@@ -1,6 +1,5 @@
 export type {
   AgentPorts,
-  BareGround,
   ContentPort,
   DisplayedContent,
   GoodAmount,

@@ -24,13 +24,6 @@ export {
   type NarrationCue,
   type NarrationRate,
   type NarrationState,
-  type NarrationStatus,
 } from './narration.js';
 export { CLICK_FREE_RAMP_S } from './ramps.js';
-export {
-  DECODED_BYTES_PER_SAMPLE,
-  DEFAULT_SOUND_QUALITY,
-  decodedBytes,
-  type PreloadSample,
-  type SamplePreloadReport,
-} from './sample-cache.js';
+export { DECODED_BYTES_PER_SAMPLE, type PreloadSample } from './sample-cache.js';

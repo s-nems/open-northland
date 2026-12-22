@@ -29,7 +29,7 @@ import type { BriefingVoicePlayer } from './voice-row.js';
 export type { BriefingViewTarget } from '@open-northland/data';
 export type { MissionHumanLookup } from '@open-northland/world-view/mission-book/user-icons';
 export type { BookFilms, BookView, MissionBookTranslation } from './book-window.js';
-export type { BriefingVoicePlayer, BriefingVoiceState } from './voice-row.js';
+export type { BriefingVoicePlayer } from './voice-row.js';
 
 import type { CameraGestures } from '@open-northland/world-view/camera/camera-gestures';
 

@@ -8,7 +8,6 @@ export {
 export { kickVotesNeeded } from './kick-vote.js';
 export * from './limits.js';
 export type {
-  BlobType,
   BlobUpload,
   CatalogMapAnnouncement,
   ChatLine,
@@ -28,7 +27,6 @@ export type {
   RelayWireEnvelope,
   ResponsivenessMode,
   ResponsivenessState,
-  RoomMapOrigin,
   RoomMapVersion,
   RoomMemberView,
   RoomSeatSetup,
@@ -44,7 +42,6 @@ export type {
   WaitReason,
   WireCommand,
   WireDigest,
-  WireEnvelope,
   WireFrame,
 } from './messages.js';
 export { DESCRIPTOR_WORLD, withFlag } from './messages.js';

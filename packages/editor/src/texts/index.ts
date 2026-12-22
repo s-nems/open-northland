@@ -7,12 +7,7 @@ export {
   setTextLook,
   type TextLook,
 } from './blocks.js';
-export {
-  type ConvertedMark,
-  type ConvertedRow,
-  convertedView,
-  type ParagraphCell,
-} from './converted-view.js';
+export { type ConvertedMark, convertedView, type ParagraphCell } from './converted-view.js';
 export {
   commitTextEdit,
   dropText,
@@ -71,6 +66,6 @@ export {
   swapRows,
   writeParagraphs,
 } from './sheet.js';
-export { changedText, type TextChange, type TextDocuments, textDocuments } from './text-changes.js';
+export { changedText, type TextChange, textDocuments } from './text-changes.js';
 export { type QuestionField, type TextUse, textUses } from './uses.js';
 export { groupViewsGone, setBlockView, soleView } from './views.js';

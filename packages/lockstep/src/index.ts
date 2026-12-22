@@ -1,17 +1,10 @@
-export {
-  LockstepDriver,
-  type LockstepDriverOptions,
-  type SessionClock,
-  type SessionDriver,
-} from './driver.js';
+export { LockstepDriver, type SessionClock, type SessionDriver } from './driver.js';
 export { LOOPBACK_DELAY_TICKS, LoopbackTransport } from './loopback.js';
-export { ReplayDriver, type ReplayDriverOptions, ReplayTransport } from './replay.js';
+export { ReplayDriver, ReplayTransport } from './replay.js';
 export {
   BUILDING_COST_FACTORS,
-  type BuildingCostFactor,
   CHILD_FOOD_CHOICES,
   CHILD_GROWTH_PERCENTS,
-  type ChildGrowthPercent,
   CUSTOM_RULE_CHOICES,
   CUSTOM_RULE_NAMES,
   CUSTOM_RULE_SIM_FIELDS,
@@ -20,17 +13,14 @@ export {
   customRulesFrom,
   customRulesPatch,
   LEARNING_SLOWDOWN_FACTORS,
-  type LearningSlowdownFactor,
   offersCustomRule,
   PERCENT_RULE_RANGES,
   POPULATION_LIMIT_RANGE,
   PRODUCTION_COST_FACTORS,
-  type ProductionCostFactor,
   RULE_PERCENT_STEP,
   STANDARD_CHILD_FOOD_UNITS,
   STANDARD_CUSTOM_RULES,
   WORK_SLOWDOWN_FACTORS,
-  type WorkSlowdownFactor,
 } from './session/custom-rules.js';
 export {
   absentSeatsOf,
@@ -54,7 +44,6 @@ export {
   parseGameSession,
   RESOURCE_YIELD_FACTORS,
   type ResourceYieldFactor,
-  SEAT_MODES,
   type SeatMode,
   type SessionRules,
   type SessionSeat,
@@ -82,6 +71,5 @@ export {
   MAX_ROSTER_NICK_LENGTH,
   parseSavedSessionMetadata,
   type SavedSessionMetadata,
-  type SavedSessionSeat,
 } from './session/saved-session.js';
 export type { SessionTransport, TickCommand, TickFrame } from './transport.js';

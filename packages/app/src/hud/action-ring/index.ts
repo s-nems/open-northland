@@ -11,8 +11,6 @@ export {
   actionRingScale,
   BOTTOM_ARM,
   hitTestActionRing,
-  INNER_LEFT_ARM,
-  LEFT_ARM,
   layoutActionRing,
   type PlacedActionCommand,
   RIGHT_ARM,

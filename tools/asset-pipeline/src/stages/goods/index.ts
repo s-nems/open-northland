@@ -9,7 +9,6 @@ import { readShippedSourceFile } from '../source-files.js';
 import { buildGoodIcons, GOODS_ATLAS_STEM, type GoodIcon, loadGoods } from './icons.js';
 import { loadGoodsPalette, loadPaletteAliases } from './palettes.js';
 
-export type { GoodIcon } from './icons.js';
 export { resolveGoodIcons } from './icons.js';
 
 /**

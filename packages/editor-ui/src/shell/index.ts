@@ -116,8 +116,6 @@ import { createTopMenus } from './top/menus.js';
 import { createStageTabs } from './top/stage-tabs.js';
 import './shell.css';
 
-export type { CursorPosition } from './status/position.js';
-
 import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
 
 /** The node lanes the layers of the map's objects draw, beside the shoals. */

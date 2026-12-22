@@ -16,21 +16,12 @@ export {
   SFX_BURST,
   SFX_STARTS_PER_S,
 } from './data/arbitration/arbiter.js';
-export {
-  GAIN_JITTER_DB,
-  NO_REPEAT_FREE_CHOICES,
-  type OneShotPlayback,
-  POOL_INSTANCE_CAP,
-  POOL_RETRIGGER_S,
-  RATE_JITTER,
-  WORLD_VOICE_CAP,
-} from './data/arbitration/one-shot-ledger.js';
+export { POOL_INSTANCE_CAP, WORLD_VOICE_CAP } from './data/arbitration/one-shot-ledger.js';
 export {
   copySoundStats,
   type LaneCounts,
   type SoundStatsView,
   STAT_LANES,
-  type StatLane,
   zeroLanes,
 } from './data/arbitration/sound-stats.js';
 export {
@@ -40,25 +31,16 @@ export {
   buildSoundIndex,
   DEFAULT_AUTHORED_VOLUME,
   type HeroFigure,
-  MURMUR_MIN_TALK_WAVS,
-  type MurmurGroups,
-  type MurmurPools,
   type SoundIndex,
   staticGroupsByLogicSoundType,
 } from './data/bank/bank.js';
 export { defaultBindings } from './data/bank/bindings.js';
-export {
-  PINNED_PRELOAD_TIERS,
-  type PreloadEntry,
-  type PreloadTier,
-  preloadPlan,
-} from './data/bank/preload-plan.js';
+export { preloadPlan } from './data/bank/preload-plan.js';
 // Pure decision layer (headless-testable; no Web Audio / DOM). The event→sound MusicType/group
 // constants (JINGLE_*, GROUP_*) are intentionally not re-exported: they are implementation detail of
 // `defaultBindings`, which is the surface a consumer overrides.
 export {
   ALERT_DUCK_DB,
-  type AlertKind,
   ATTACK_ALERT_GAIN,
   ATTACK_ALERT_INTERVAL_S,
   ATTACK_ALERT_MIN_GAP_S,
@@ -69,28 +51,23 @@ export {
   type NoticeVoice,
 } from './data/cues/alerts.js';
 export { type AuditionRole, auditionBed, auditionShot } from './data/cues/audition.js';
-export { BUS_PREVIEWS, type BusPreview, busPreviewShot } from './data/cues/bus-preview.js';
+export { BUS_PREVIEWS, busPreviewShot } from './data/cues/bus-preview.js';
 export {
   NOTICE_CUE_INTERVAL_S,
   NOTIFICATION_SOUNDS,
   type NotificationCue,
-  type NotificationSound,
   notificationShot,
   SHIP_BELL_FILE,
   UI_CUE_FILES,
-  UI_CUE_GAIN,
   type UiCue,
   uiCueShot,
 } from './data/cues/ui-cues.js';
 export {
-  AMBIENT_MAX_GAIN,
   AmbientBedMemory,
   ANIMAL_ROLL_RANGE,
   ANSWER_LAYERS,
   ANSWER_MAX_PAN,
-  type AnswerLayer,
   BED_SWAP_HOLD_S,
-  BED_SWAP_LEAD,
   directAudio,
   GENERIC_ROLL_RANGE,
   HOUSE_CRASH_MIN_BUILT,
@@ -118,12 +95,10 @@ export {
   MAX_LANDSCAPE_ROLLS_PER_FRAME,
 } from './data/director/object-ambience.js';
 export {
-  ANSWER_MUSIC_DUCK_DB,
   clampVolume,
   DEFAULT_VOLUMES,
   type MixerVolumes,
   oneShotBus,
-  SOUND_BUSES,
   type SoundBus,
   VOICE_MUSIC_DUCK_DB,
   VOLUME_CHANNELS,
@@ -140,25 +115,16 @@ export {
   CALM_RETURN_MAX_WAIT_S,
   CUE_GAP_S,
   choosePlaylistMusic,
-  cueLoops,
-  cuePlaySeconds,
   cultureOfStem,
-  cultureOfTribe,
   culturePools,
   DEFAULT_MUSIC_SOURCE,
   INTERLUDE_FADE_IN_S,
   MAP_PASSES,
   MENU_MUSIC_TIMING,
-  type MissionMood,
   MUSIC_SOURCES,
   MUSIC_VARIANTS,
   type MusicCue,
-  type MusicCulture,
-  type MusicIntensity,
-  MusicInterlude,
   type MusicManifest,
-  type MusicManifestRead,
-  type MusicMoodInput,
   type MusicMoodState,
   MusicPlaylist,
   type MusicPools,
@@ -166,10 +132,7 @@ export {
   type MusicSequence,
   type MusicSource,
   type MusicStanding,
-  type MusicTiming,
   type MusicTrack,
-  type MusicTransition,
-  type MusicVariants,
   mapVariantsFor,
   musicIntensity,
   nextMusicMood,
@@ -177,52 +140,29 @@ export {
   ownCalmStem,
   ownTenseStem,
   type PlaylistMood,
-  type PlaylistMusic,
   parseMusicManifest,
   parseMusicSource,
-  passBoundaryAfter,
   TENSE_ENTER_THREAT,
   TENSE_EXIT_THREAT,
   TENSE_FADE_IN_S,
   TENSE_PASSES,
   THREAT_HALF_LIFE_TICKS,
-  type ThemeMood,
   trackRotation,
   WEALTHY_POPULATION,
 } from './data/music/index.js';
 export {
   FAR_ZOOM_SCALE,
-  muffleCutoffHz,
   NEAR_ZOOM_SCALE,
-  PERSPECTIVE_CURVES,
-  type PerspectiveCurve,
-  type PerspectiveLayer,
   perspectiveGain,
-  SHOT_LAYERS,
   type ShotLayer,
   shotLayer,
-  shotPerspectiveLayer,
   zoomDistance,
 } from './data/perspective.js';
-export {
-  computeSpatial,
-  EDGE_GAIN,
-  MAX_PAN,
-  OFFSCREEN_FADE_SHARE,
-  type ScreenOffset,
-  type Spatial,
-  screenOffset,
-} from './data/spatial.js';
+export { computeSpatial, EDGE_GAIN, MAX_PAN, OFFSCREEN_FADE_SHARE, screenOffset } from './data/spatial.js';
 export type {
-  AmbientLoop,
-  AudioFrame,
   AudioTerrain,
-  ChatterInput,
   DirectorInput,
   EventSound,
-  LandscapeInput,
-  Lane,
-  NoticeVoiceSound,
   OneShot,
   OrderAnswer,
   SoundBindings,
@@ -231,20 +171,11 @@ export type {
 } from './data/types.js';
 export {
   DEFAULT_UNIT_RESPONSES,
-  gateResponse,
   parseUnitResponses,
-  type ResponseKind,
   responseSpeaks,
   UNIT_RESPONSE_MODES,
   type UnitResponses,
 } from './data/unit-responses.js';
-// Weather soundscape: every level and band is a named approximation in its module (the original has
-// no weather sound); this is the mix decision and the knob a caller most likely retunes.
-export {
-  type WeatherMix,
-  type WeatherSoundInput,
-  weatherMix,
-} from './data/weather/mix.js';
 export {
   AMBIENT_FADE_S,
   type AudioEngineOptions,
@@ -254,7 +185,6 @@ export {
   CLOSE_GRACE_S,
   DECODED_BYTES_PER_SAMPLE,
   DEFAULT_MUSIC_BASE_URL,
-  DEFAULT_SOUND_QUALITY,
   DEFAULT_SOUNDS_BASE_URL,
   isNarrationRate,
   type MapRecordingLoader,
@@ -268,23 +198,14 @@ export {
   type NarrationCue,
   type NarrationRate,
   type NarrationState,
-  type NarrationStatus,
   PERSPECTIVE_RAMP_S,
   type PreloadSample,
-  type SamplePreloadReport,
-  type SoundPreloadReport,
   VOICE_DUCK_DIP_S,
   VOICE_DUCK_RELEASE_S,
   WebAudioEngine,
 } from './web/engine/index.js';
 // Impure Web Audio sink (browser-only). The default-tuning constants stay exported as the documented
 // knobs behind the options; the platform function types are the injectable test seams.
-export type { ContextFactory, FetchBytes, RandomFn, WallClock } from './web/platform.js';
+export type { ContextFactory } from './web/platform.js';
 export { webAudioContextFactory } from './web/platform.js';
-export {
-  type MusicMap,
-  type RecordingMusic,
-  SoundDriver,
-  type SoundDriverOptions,
-  type SoundFrameInput,
-} from './web/sound-driver.js';
+export { type MusicMap, SoundDriver } from './web/sound-driver.js';

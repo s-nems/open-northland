@@ -26,7 +26,7 @@ export {
   SIGN_STEP,
   signRowAt,
 } from './building-signs/sign-gfx.js';
-export { type DeflectionFrame, DeflectionLayer } from './deflection-layer.js';
+export { DeflectionLayer } from './deflection-layer.js';
 export { DraughtGlowLayer } from './draught-glow-layer.js';
 export { CombatEffectsLayer } from './effects-layer.js';
 export {
@@ -37,7 +37,7 @@ export {
 } from './experience-star-layer.js';
 export { FogLayer, type FogWashMask } from './fog-layer.js';
 export { type GeometryDebugCell, type GeometryDebugItem, GeometryDebugLayer } from './geometry-debug.js';
-export { type GroupNumberFrame, GroupNumberLayer } from './group-number-layer.js';
+export { GroupNumberLayer } from './group-number-layer.js';
 export { type LifeHeart, LifeHeartLayer } from './heart-layer.js';
 export { type HudFrame, HudLayer, type HudStyle } from './hud-layer.js';
 export { type ImportMarkerGfx, ImportMarkerLayer } from './import-marker-layer.js';
@@ -52,7 +52,7 @@ export {
 } from './order-marker-layer.js';
 export { type RallyBanner, RallyBannerLayer } from './rally-banner-layer.js';
 export { ShipWakeLayer } from './ship-wake-layer.js';
-export { type ShotFrame, ShotLayer } from './shot-layer.js';
+export { ShotLayer } from './shot-layer.js';
 export { StunStarLayer } from './stun-star-layer.js';
-export { type TempleGlowFrame, TempleGlowLayer } from './temple-glow-layer.js';
+export { TempleGlowLayer } from './temple-glow-layer.js';
 export { WindTrailLayer } from './wind-trail-layer.js';

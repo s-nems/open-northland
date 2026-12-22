@@ -5,9 +5,6 @@ export {
   MAIN_SCOPE,
   qualifiedId,
   resolveScope,
-  type ScopeAnswer,
-  type ScopeRefusal,
-  type ScopeRefusalCode,
   scopeName,
   scopeNames,
   splitQualified,
@@ -17,11 +14,7 @@ export {
   type AgentSession,
   type CallStart,
   createAgentSession,
-  type EditKind,
-  type LayerStep,
   type MapMemory,
-  type OpenMap,
-  type PlayerEdit,
   type SeenDocuments,
 } from './session.js';
 export { type StepStates, stepStands } from './steps.js';

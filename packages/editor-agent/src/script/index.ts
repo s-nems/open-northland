@@ -1,17 +1,13 @@
 export {
-  type ActionRowSpan,
-  type AgentRepeat,
   type AgentRule,
   agentLineIndex,
   agentLines,
   foldedFirst,
   foldedRepeat,
   foldRule,
-  type RuleView,
 } from './agent-rule.js';
 export { ETAG_LENGTH, etagOf } from './etag.js';
-export { fileName, mapFile, playedFile } from './files.js';
-export { agentNames, englishPlural } from './names.js';
+export { mapFile, playedFile } from './files.js';
 export { everyRule, rulesOf, type ScopedRule } from './scopes.js';
 export {
   lineSentenceText,
@@ -22,15 +18,7 @@ export {
   ruleSummary,
   wholeMapPlace,
 } from './summary.js';
-export { type Openings, type RuleTrigger, ruleTrigger, triggerText } from './trigger.js';
-export {
-  type ReadBack,
-  type ReadBackCode,
-  type Unfolded,
-  type UnfoldRefusal,
-  type UnfoldRefusalCode,
-  unfoldRule,
-  type WrittenRule,
-} from './unfold.js';
+export { type RuleTrigger, ruleTrigger, triggerText } from './trigger.js';
+export { type ReadBack, type UnfoldRefusalCode, unfoldRule, type WrittenRule } from './unfold.js';
 export { agentVocabulary, unnamedBitsText } from './vocabulary.js';
 export { boxCoversWholeMap, coversWholeMap, WHOLE_MAP } from './whole-map.js';

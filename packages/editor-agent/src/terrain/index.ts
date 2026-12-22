@@ -4,25 +4,16 @@ export {
   AnchorArg,
   type AnchorWritten,
   resolveAnchor,
-  type SeatStart,
   seatStart,
 } from './anchors.js';
-export { BLOCK_WORDS, type Block, blockAt, blockCounts, type NamedBlock } from './blocks.js';
-export {
-  DEFAULT_DENSITY_HEXES,
-  type DensityField,
-  densest,
-  densityField,
-  MAX_DENSITY_HEXES,
-} from './density.js';
+export { BLOCK_WORDS, type Block, blockCounts, type NamedBlock } from './blocks.js';
+export { DEFAULT_DENSITY_HEXES, type DensityField, densityField, MAX_DENSITY_HEXES } from './density.js';
 export {
   ANY_SEAT,
-  type BuildingSearch,
   buildingFit,
   buildingSearch,
   type FitContext,
   type Fitting,
-  fitContext,
   MISS_WORDS,
   MISSES,
   type Miss,
@@ -31,10 +22,8 @@ export {
   type PersonFit,
   personFit,
   personMiss,
-  type Side,
 } from './fit.js';
-export { GRID_COLUMNS, GRID_LABEL_EVERY, GRID_ROWS } from './grid.js';
-export { type KindName, objectAt, type ScopeLattice, scopeLattice } from './lattice.js';
+export { objectAt, type ScopeLattice, scopeLattice } from './lattice.js';
 export { MAX_AROUND, READ_TERRAIN, ReadTerrainArgs } from './tool.js';
 export { nodeText, ownNodes, placeCovers, type TerrainView, terrainView } from './view.js';
-export { buildingGoal, type Reach, reachOf } from './walk.js';
+export { type Reach, reachOf } from './walk.js';
