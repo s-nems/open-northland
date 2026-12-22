@@ -2,6 +2,7 @@ import { isFieldKey } from '@open-northland/ui/hotkeys';
 import type { Tile } from '@open-northland/world-view/picking';
 import { LEFT_BUTTON, LEFT_HELD, RIGHT_HELD } from '../controls/pointer-buttons.js';
 import { listenOnAndOff } from './brush-input.js';
+import { joinRightPress } from './joined-right.js';
 
 const ESCAPE_KEY = 'Escape';
 
@@ -73,6 +74,7 @@ export function createSelectInput(deps: SelectInputDeps): SelectInput {
 
   /** Where a released drop lands at its click. */
   let dropAt: Tile | null = null;
+  const rightTaken = joinRightPress(canvas, signal);
 
   const end = (keep: boolean): void => {
     const ending = drag;
@@ -116,6 +118,7 @@ export function createSelectInput(deps: SelectInputDeps): SelectInput {
       if (drag.pointer !== event.pointerId) return;
       if ((event.buttons & RIGHT_HELD) !== 0) {
         const dragging = drag.does !== 'drop';
+        rightTaken();
         end(false);
         deps.back(dragging);
         return;

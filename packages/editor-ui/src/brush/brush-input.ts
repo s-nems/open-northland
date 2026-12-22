@@ -6,6 +6,7 @@ import {
   RIGHT_BUTTON,
   RIGHT_HELD,
 } from '../controls/pointer-buttons.js';
+import { joinRightPress } from './joined-right.js';
 import type { Vertex } from './path.js';
 
 /** The button a stroke paints with: the left does the tool's own work, the right its opposite where the
@@ -126,6 +127,7 @@ export function createBrushInput(deps: BrushInputDeps): BrushInput {
     }
   };
 
+  const rightTaken = joinRightPress(canvas, signal);
   /** A press of a button with a click of its own, until it comes up as that click or a drag strokes. */
   let pressed: {
     readonly pointer: number;
@@ -218,6 +220,7 @@ export function createBrushInput(deps: BrushInputDeps): BrushInput {
     (event) => {
       if (open === null || open.pointer !== event.pointerId) return;
       if ((event.buttons & open.other) !== 0) {
+        if (open.other === RIGHT_HELD) rightTaken();
         end(null, true);
         return;
       }

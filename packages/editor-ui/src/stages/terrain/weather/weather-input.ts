@@ -1,6 +1,7 @@
 import { isFieldKey } from '@open-northland/ui/hotkeys';
 import type { Tile } from '@open-northland/world-view/picking';
 import { listenOnAndOff } from '../../../brush/brush-input.js';
+import { joinRightPress } from '../../../brush/joined-right.js';
 import { LEFT_BUTTON, LEFT_HELD, RIGHT_HELD } from '../../../controls/pointer-buttons.js';
 import type { NodeRect } from '../weather-outline.js';
 
@@ -123,6 +124,7 @@ export function createWeatherInput(deps: WeatherInputDeps): WeatherInput {
     released: boolean;
   } | null = null;
   let cursor = '';
+  const rightTaken = joinRightPress(canvas, signal);
 
   const end = (keep: boolean): void => {
     const ending = drag;
@@ -178,6 +180,7 @@ export function createWeatherInput(deps: WeatherInputDeps): WeatherInput {
       }
       if (drag.pointer !== event.pointerId) return;
       if ((event.buttons & RIGHT_HELD) !== 0) {
+        rightTaken();
         end(false);
         deps.cancelled();
         return;
