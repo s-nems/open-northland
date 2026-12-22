@@ -1,4 +1,10 @@
-import { Building, diplomacyStance, Health, ownerOf } from '../../../../../components/index.js';
+import {
+  Building,
+  diplomacyStance,
+  Health,
+  isIndestructible,
+  ownerOf,
+} from '../../../../../components/index.js';
 import { contentIndex } from '../../../../../core/content-index.js';
 import type { Entity, World } from '../../../../../ecs/world.js';
 import { type HalfCellNode, nodeManhattan } from '../../../../../nav/halfcell.js';
@@ -37,6 +43,8 @@ export interface BelievedTarget {
   readonly at: HalfCellNode;
   readonly approach: NodeId;
   readonly postedPoints: number;
+  /** A map script made it indestructible: it may shoot a landing, but none strikes it. */
+  readonly indestructible: boolean;
 }
 
 /** Whether a building of `buildingType` shoots a landing: a tower, or a type its owner's people shelter in
@@ -79,6 +87,7 @@ function believedTargets(env: BeliefEnv, only: number | null): Map<number, Belie
       at,
       approach,
       postedPoints: posted.get(e) ?? 0,
+      indestructible: isIndestructible(world, e),
     });
   }
   for (const b of remembered) {
@@ -92,6 +101,7 @@ function believedTargets(env: BeliefEnv, only: number | null): Map<number, Belie
       at: { hx: b.hx, hy: b.hy },
       approach,
       postedPoints: b.postedPoints,
+      indestructible: isIndestructible(world, b.entity),
     });
   }
   return byLand;
@@ -164,7 +174,7 @@ const STORM_RANK: Readonly<Record<BuildingCombatClass, number>> = { hq: 0, tower
  * no other tower or shelter covers (it falls fast and is the war aim), else the enemy building nearest
  * `from` that lies clear of every believed tower's and shelter's reach ({@link underFire}), the lower id
  * on a tie. A `storm` strikes covered ground too: the headquarters, else the nearest tower, else the
- * nearest building. Null once none is left. Authored: observed on arabskie_wyspy_wolna_gra_mieszana,
+ * nearest building. An indestructible one is never struck. Null once none is left. Authored: observed on arabskie_wyspy_wolna_gra_mieszana,
  * waves sent on a headquarters beside a large tower lost most of their dead near it while it fell, so only
  * a landing that clearly outweighs the cover storms it (`aim.ts`).
  */
@@ -179,6 +189,7 @@ export function landingObjective(
   let bestRank = 0;
   let bestDistance = 0;
   for (const t of targets) {
+    if (t.indestructible) continue;
     const tier = buildingCombatClass(ctx, t.buildingType);
     const hq = tier === 'hq';
     let rank: number;

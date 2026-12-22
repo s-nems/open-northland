@@ -1,4 +1,11 @@
-import { Building, fightsPlayer, Health, MAX_PLAYERS, Vehicle } from '../../../../components/index.js';
+import {
+  Building,
+  fightsPlayer,
+  Health,
+  isIndestructible,
+  MAX_PLAYERS,
+  Vehicle,
+} from '../../../../components/index.js';
 import type { PlayerCommand } from '../../../../core/commands/index.js';
 import { TICKS_PER_SECOND } from '../../../../core/loop.js';
 import type { Entity, World } from '../../../../ecs/world.js';
@@ -81,8 +88,9 @@ function catapultOnNearest(
     : { kind: 'attackWithVehicle', vehicle, target: { kind: 'entity', entity: tower } };
 }
 
-/** The towers near `objective` the seat sees and a catapult may drive up to, ascending id; a tower on
- *  another continent is left to the assault, one remembered out of sight until the wave sees it. */
+/** The towers near `objective` the seat sees and a catapult may drive up to, ascending id, but for the
+ *  {@link isIndestructible} ones; a tower on another continent is left to the assault, one remembered out
+ *  of sight until the wave sees it. */
 function siegeableTowers(
   world: World,
   ctx: SystemContext,
@@ -96,7 +104,7 @@ function siegeableTowers(
     ctx,
     terrain,
     believedTowersNear(world, ctx, terrain, player, objective)
-      .filter(({ seen }) => seen)
+      .filter(({ entity, seen }) => seen && !isIndestructible(world, entity))
       .map(({ entity }) => entity),
     catapults,
   );

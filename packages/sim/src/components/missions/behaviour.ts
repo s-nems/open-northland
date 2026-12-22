@@ -1,3 +1,4 @@
+import { HOUSE_BEHAVIOUR } from '@open-northland/data';
 import { type Component, defineComponent, type Entity, type World } from '../../ecs/world.js';
 
 /**
@@ -36,6 +37,13 @@ export function hasMissionBehaviour(world: World, e: Entity, bits: number): bool
 
 export function hasHouseBehaviour(world: World, e: Entity, bits: number): boolean {
   return ((world.tryGet(e, HouseBehaviour)?.flags ?? 0) & bits) !== 0;
+}
+
+/** Whether a map script made house `e` indestructible, so no blow ever razes it. Only an order takes one
+ *  on: whoever picks a target by itself passes over it. The script is the map's, which every seat knows,
+ *  so a house remembered out of sight is judged by it too. */
+export function isIndestructible(world: World, e: Entity): boolean {
+  return hasHouseBehaviour(world, e, HOUSE_BEHAVIOUR.INDESTRUCTIBLE);
 }
 
 /** Set or clear `mask` on a human. An emptied mask drops the component, so a script that gives a bit

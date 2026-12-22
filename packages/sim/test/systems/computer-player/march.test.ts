@@ -1,6 +1,14 @@
-import { type ContentSet, parseContentSet } from '@open-northland/data';
+import { type ContentSet, HOUSE_BEHAVIOUR, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { Building, Owner, Position, Settler, Vehicle, WaveMarch } from '../../../src/components/index.js';
+import {
+  Building,
+  Owner,
+  Position,
+  Settler,
+  setHouseBehaviour,
+  Vehicle,
+  WaveMarch,
+} from '../../../src/components/index.js';
 import { CommandQueue } from '../../../src/core/command-queue.js';
 import type { Command, PlayerCommand } from '../../../src/core/commands/index.js';
 import { PersonalNames } from '../../../src/core/personal-names.js';
@@ -408,6 +416,12 @@ describe('military module - the catapults at the objective', () => {
     sim.world.destroy(tower);
     const assault = run(sim);
     expect(drives(assault).map((c) => [c.vehicle, c.attackMove])).toEqual(catapults.map((v) => [v, true]));
+  });
+
+  it('drives the catapults past a tower a map script made indestructible', () => {
+    const { sim, catapults, tower } = sentInBeside();
+    setHouseBehaviour(sim.world, tower, HOUSE_BEHAVIOUR.INDESTRUCTIBLE, true);
+    expect(drives(run(sim)).map((c) => c.vehicle)).toEqual(catapults);
   });
 
   it('gives the towers up for the objective once the siege has lasted too long', () => {
