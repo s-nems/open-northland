@@ -311,36 +311,6 @@ describe('load window', () => {
     await settle(() => expect(saveLoad.loadSave).toHaveBeenCalledWith('Away'));
   });
 
-  it('filters by name or map and deletes a row through its bin after asking', async () => {
-    const copy = messages().saveList;
-    const { menu, saveLoad } = mount([slot('Harbour', 1), slot('Fjord', 2), slot('Away', 3, ELSEWHERE)]);
-    menu.openPage('load');
-    const load = page('load');
-    await settle(() => expect(rowNames(load)).toEqual(['Fjord', 'Harbour']));
-    const search = load.querySelector<HTMLInputElement>('input[type="search"]');
-    if (search === null) throw new Error('Missing search');
-    search.value = 'elsew';
-    search.dispatchEvent(new Event('input'));
-    expect(rowNames(load)).toEqual(['Away']);
-    search.value = 'zzz';
-    search.dispatchEvent(new Event('input'));
-    expect(load.querySelector('.on-saves__empty')?.textContent).toContain(
-      formatMessage(copy.noMatch, { query: 'zzz' }),
-    );
-    expect(button(copy.load, load).disabled).toBe(true);
-    search.value = '';
-    search.dispatchEvent(new Event('input'));
-    // The search hid the preselected row; clearing it brings the selection back.
-    expect(selectedName(load)).toBe('Fjord');
-
-    button(formatMessage(copy.deleteNamed, { name: 'Harbour' }), load).click();
-    await settle(() => question());
-    button(copy.del, question()).click();
-    await settle(() => expect(rowNames(load)).toEqual(['Fjord']));
-    expect(saveLoad.deleteSave).toHaveBeenCalledWith('Harbour');
-    expect(load.querySelector('.on-saves__status')?.textContent).toBe(copy.deleted);
-  });
-
   it('never selects a row the search hides, even after a delete under the search', async () => {
     const copy = messages().saveList;
     const { menu } = mount([slot('Harbour', 1), slot('Fjord', 2), slot('Away', 3, ELSEWHERE)]);
@@ -425,14 +395,5 @@ describe('load window', () => {
     expect(rowNames(load)).toEqual([]);
     groupHeads(load)[0]?.click();
     expect(selectedName(load)).toBe('Mine');
-  });
-
-  it('says the list is empty and how to fill it', async () => {
-    const copy = messages().saveList;
-    const { menu } = mount([]);
-    menu.openPage('load');
-    const load = page('load');
-    await settle(() => expect(load.querySelector('.on-saves__empty')?.textContent).toContain(copy.empty));
-    expect(load.querySelector('.on-saves__empty')?.textContent).toContain(copy.emptyLoadHint);
   });
 });

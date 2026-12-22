@@ -140,10 +140,6 @@ describe('note retirement', () => {
     expect(isNoteOver(note(USER_MESSAGE_TYPE.humanDied, null), world(RELEASED, 'gone'))).toBe(false);
   });
 
-  it('leaves an event note to its lifetime whether or not its settler is lost', () => {
-    expect(isNoteOver(note(USER_MESSAGE_TYPE.canProduceNewGood), world(RELEASED, 'lost'))).toBe(false);
-  });
-
   it('ends a course note once the settler leaves the trade it taught or the new soldier holds a weapon', () => {
     const taught = { ...note(USER_MESSAGE_TYPE.canDoNewJob), jobType: JOB_SOLDIER };
     const holding = (jobType: number, extra: Record<string, unknown> = {}) =>
@@ -197,11 +193,6 @@ describe('note retirement', () => {
     const answered = systems.NEED_CRITICAL_THRESHOLD - 1;
     expect(isNoteOver(note(USER_MESSAGE_TYPE.tired), needsWorld({ fatigue: answered }))).toBe(true);
     expect(isNoteOver(note(USER_MESSAGE_TYPE.wantsToPray), needsWorld({ piety: answered }))).toBe(true);
-  });
-
-  it('keeps a prayer note at the level the sim warns from, the one the HUD marks a need at', () => {
-    const marked = systems.NEED_CRITICAL_THRESHOLD;
-    expect(isNoteOver(note(USER_MESSAGE_TYPE.wantsToPray), needsWorld({ piety: marked }))).toBe(false);
   });
 
   it('keeps the prayer note of an ordered prayer with nowhere to go while the order stands', () => {

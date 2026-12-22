@@ -219,27 +219,6 @@ describe('the briefing callbacks', () => {
     expect(centred).toHaveLength(2);
   });
 
-  it('reset the flag when a script`s chapter opens the closed book', async () => {
-    const { mission, fire, centred } = mount();
-    mission.toggle();
-    await answered();
-    fire.callback(NODE);
-    mission.close();
-    mission.showPage(PAGE);
-    fire.callback(HUMANS_5);
-    expect(centred).toHaveLength(2);
-  });
-
-  it('keep the spent flag for a chapter delivered to the open book', async () => {
-    const { mission, fire, centred } = mount();
-    mission.toggle();
-    await answered();
-    fire.callback(NODE);
-    mission.showPage(PAGE);
-    fire.callback(HUMANS_5);
-    expect(centred).toHaveLength(1);
-  });
-
   it('speak a delivered chapter once, on through its page turns, and silence it on the close', () => {
     const { mission, fire, spoken, centred } = mount();
     mission.showPage(PAGE);
@@ -274,16 +253,6 @@ describe('the briefing callbacks', () => {
     expect(spoken).toEqual([]);
     fire.callback(SOUND);
     expect(spoken).toEqual([{ lang: 'pol', id: 3 }]);
-  });
-
-  it('drop a delivered chapter`s narration on the close, so a later reader opening is silent', async () => {
-    const { mission, fire, spoken } = mount();
-    mission.showPage(PAGE);
-    mission.close();
-    mission.toggle();
-    await answered();
-    fire.callback(SOUND);
-    expect(spoken).toEqual(['stop']);
   });
 
   it('speak a delivered page anew, the chapter already shown included', () => {

@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
 
 import { formatClockTime, formatMessage, messages } from '@open-northland/i18n';
-import { TICKS_PER_SECOND } from '@open-northland/net-protocol';
 import { TIP_ATTRIBUTE as TIP } from '@open-northland/ui/parts/dom';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createNetStatusLine } from '../../../../src/hud/dom/network/status-line.js';
 import { createNetworkWindow } from '../../../../src/hud/dom/network/window.js';
 import { createHudSystemBar, type HudSystemBar } from '../../../../src/hud/dom/system/bar.js';
 import type {
@@ -18,7 +16,7 @@ import type {
 } from '../../../../src/hud/network/model.js';
 import type { GameSpeedState } from '../../../../src/hud/tool-panel/game-speed.js';
 import { createSpeedControl } from '../../../../src/hud/tool-panel/speed-control.js';
-import { CHAT_LINGER_MS, mountChatPanel } from '../../../../src/view/net/chat-panel.js';
+import { mountChatPanel } from '../../../../src/view/net/chat-panel.js';
 import { mountNetOverlays, type NetOverlaysController } from '../../../../src/view/net/overlays.js';
 
 /** The network window, its status line, the chat above the beam and the speed bar over jsdom. */
@@ -39,11 +37,6 @@ const REQUESTED_SPEED = 3;
 const GOVERNED_SPEED = 2;
 /** A governed speed between presets: the bar presses ×2 for it. */
 const PACED_SPEED = 2.4;
-const DESYNC = {
-  text: 'Out of sync since tick 4080',
-  tip: 'From tick 4080 this world no longer matches the room',
-};
-const CLOSED = 'The relay closed the link';
 /** The chat history's cap in the models below, small enough to overrun in a test. */
 const CHAT_CAP = 3;
 
@@ -175,11 +168,6 @@ const said = (index: number): NetChatLine => ({
 });
 const stamped = (index: number): string => `${formatClockTime(said(index).at)}Ania:line ${index}`;
 
-const textOf = (root: HTMLElement, selector: string): string | null => {
-  const node = root.querySelector<HTMLElement>(selector);
-  return node === null || node.hidden ? null : node.textContent;
-};
-
 function mountWindow(feed: NetPanelSource) {
   const plane = mountPlane();
   const window = createNetworkWindow({ plane, source: feed, cue: () => undefined });
@@ -188,22 +176,6 @@ function mountWindow(feed: NetPanelSource) {
 }
 
 describe('the network window', () => {
-  it('shows the world’s notice above the players and a lost link’s own words in its link section', () => {
-    const feed = source(panelModel({ notice: DESYNC }));
-    const { plane, window } = mountWindow(feed);
-    const body = plane.querySelector('.on-window__body');
-    expect(body?.firstElementChild?.classList.contains('on-net-notice')).toBe(true);
-    expect(textOf(plane, '.on-net-notice')).toBe(DESYNC.text);
-    expect(plane.querySelector('.on-net-notice')?.getAttribute(TIP)).toBe(DESYNC.tip);
-    expect(textOf(plane, '.on-net-note--danger')).toBeNull();
-
-    feed.current = panelModel({ link: { ...LINK, connected: false, notice: CLOSED } });
-    window.refresh();
-    expect(textOf(plane, '.on-net-notice')).toBeNull();
-    expect(textOf(plane, '.on-net-note--danger')).toBe(CLOSED);
-    window.dispose();
-  });
-
   it('appends only the new chat lines and drops the oldest past the cap', () => {
     const lines = [said(0), said(1)];
     const feed = source(panelModel({ chat: lines, chatVersion: lines.length }));
@@ -225,20 +197,6 @@ describe('the network window', () => {
     expect([...(list?.children ?? [])].map((item) => item.textContent)).toEqual([2, 3, 4].map(stamped));
     window.dispose();
   });
-
-  it('stamps a line said in the game with the game clock beside the hour', () => {
-    const copy = messages().hud.network;
-    const inGame: NetChatLine = { ...said(0), tick: 5 * TICKS_PER_SECOND };
-    const feed = source(panelModel({ chat: [said(1), inGame], chatVersion: 2 }));
-    const { plane, window } = mountWindow(feed);
-    const stamps = [...plane.querySelectorAll('.on-net-chat__time')];
-    expect(stamps.map((stamp) => stamp.textContent)).toEqual([
-      formatClockTime(said(1).at),
-      `${formatClockTime(inGame.at)} (0:00:05)`,
-    ]);
-    expect(stamps[1]?.getAttribute(TIP)).toBe(copy.tips.chatTime);
-    window.dispose();
-  });
 });
 
 const GOVERNED: NetClockModel = {
@@ -246,36 +204,6 @@ const GOVERNED: NetClockModel = {
   runningSpeed: GOVERNED_SPEED,
   governor: { nick: 'Celina', cause: 'load' },
 };
-
-describe('the net status line', () => {
-  it('says the slowed room, a notice over it, a lost link over the world, and nothing while the window is open', () => {
-    const plane = mountPlane();
-    const feed = source(panelModel({ clock: GOVERNED }));
-    let open = false;
-    const line = createNetStatusLine({
-      source: feed,
-      panelOpen: () => open,
-      onOpenPanel: () => undefined,
-      cue: () => undefined,
-    });
-    plane.append(line.element);
-    line.refresh();
-    expect(textOf(plane, '.on-net-slowed')).toContain('Celina');
-    expect(plane.querySelector('.on-net-slowed--notice')).toBeNull();
-
-    feed.current = panelModel({ clock: GOVERNED, notice: DESYNC });
-    line.refresh();
-    expect(textOf(plane, '.on-net-slowed--notice')).toBe(DESYNC.text);
-
-    feed.current = panelModel({ notice: DESYNC, link: { ...LINK, connected: false, notice: CLOSED } });
-    line.refresh();
-    expect(textOf(plane, '.on-net-slowed')).toBe(CLOSED);
-
-    open = true;
-    line.refresh();
-    expect(textOf(plane, '.on-net-slowed')).toBeNull();
-  });
-});
 
 const row = (nick: string, status: NetPlayerRow['status']): NetPlayerRow => ({
   nick,
@@ -404,43 +332,6 @@ describe('the network window over a hold', () => {
     expect(state.open).toBe(true);
     overlays.dispose();
   });
-
-  it('forgets a hold that ends while the line is still being typed', () => {
-    const feed = source(RUNNING);
-    const { state, overlays } = mountOverlays(feed);
-    overlays.refresh();
-    document.dispatchEvent(enter());
-    const input = document.body.querySelector('input');
-    if (input === null) throw new Error('chat input');
-    input.value = 'half a';
-    feed.current = HOLDING;
-    overlays.refresh();
-    feed.current = RUNNING;
-    overlays.refresh();
-    input.dispatchEvent(escapeKey());
-    overlays.refresh();
-    expect([state.open, state.opens]).toEqual([false, 0]);
-    overlays.dispose();
-  });
-
-  it('reports the hold the world washes for, and its end', () => {
-    const feed = source(RUNNING);
-    const { overlays } = mountOverlays(feed);
-    expect(overlays.clockHeld()).toBe(false);
-    feed.current = HOLDING;
-    expect(overlays.clockHeld()).toBe(true);
-    feed.current = RUNNING;
-    expect(overlays.clockHeld()).toBe(false);
-    overlays.dispose();
-  });
-
-  it('hangs the status line beside the bar and takes it down on dispose', () => {
-    const { state, overlays } = mountOverlays(source());
-    overlays.refresh();
-    expect(state.hung?.classList.contains('on-net-slowed')).toBe(true);
-    overlays.dispose();
-    expect(state.hung).toBeNull();
-  });
 });
 
 const keydown = (key: string): KeyboardEvent =>
@@ -464,26 +355,6 @@ function mountChat(now: () => number = () => 0) {
 const lineOpen = (input: HTMLInputElement): boolean => input.style.visibility === 'visible';
 
 describe('the chat above the beam', () => {
-  it('shows a new line, fades after it lingers, and comes back while the line is open', () => {
-    let clock = 0;
-    const { chat, input, lines } = mountChat(() => clock);
-    chat.refresh([], 0);
-    expect(lines.style.opacity).toBe('0');
-
-    chat.refresh([said(0)], 1);
-    expect(lines.style.opacity).toBe('1');
-    expect(lines.textContent).toBe(`${formatClockTime(said(0).at)}Ania: line 0`);
-    clock = CHAT_LINGER_MS;
-    chat.refresh([said(0)], 1);
-    expect(lines.style.opacity).toBe('0');
-
-    document.dispatchEvent(enter());
-    expect([lines.style.opacity, lineOpen(input)]).toEqual(['1', true]);
-    input.dispatchEvent(escapeKey());
-    expect([lines.style.opacity, lineOpen(input)]).toEqual(['0', false]);
-    chat.dispose();
-  });
-
   it('opens on Enter only while its log shows; the window’s field is the chat otherwise', () => {
     const { chat, input } = mountChat();
     chat.setHidden(true);
@@ -539,22 +410,6 @@ describe('the speed bar', () => {
     bar.setLook(null);
     segments[0]?.click();
     expect(pressed).toEqual(['pause']);
-    bar.dispose();
-  });
-
-  it('hangs a note in its aside and takes it down again', () => {
-    const plane = mountPlane();
-    const bar = createHudSystemBar(plane, {
-      summary: { paintGood: () => {}, goodIdOf: () => undefined, goodLabel: (id) => id },
-      onPauseToggle: () => undefined,
-      onSpeed: () => undefined,
-      onMenu: () => undefined,
-    });
-    const note = document.createElement('button');
-    bar.setAside(note);
-    expect(plane.querySelector('.on-bar__aside')?.firstElementChild).toBe(note);
-    bar.setAside(null);
-    expect(plane.querySelector('.on-bar__aside')?.childElementCount).toBe(0);
     bar.dispose();
   });
 

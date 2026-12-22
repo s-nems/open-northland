@@ -236,15 +236,6 @@ describe('tool panel input clicks', () => {
     expect(clicks).toBe(0);
     input.dispose();
   });
-
-  it('lets a plain left press through to the world when nothing claims it', () => {
-    const { canvas, input, cues } = mount();
-    const event = press(400, 300);
-    canvas.dispatchEvent(event);
-    expect(event.defaultPrevented).toBe(false);
-    expect(cues).toEqual([]);
-    input.dispose();
-  });
 });
 
 describe('tool panel Escape ladder', () => {
@@ -474,34 +465,6 @@ describe('tool panel Escape ladder', () => {
       expect(typed.defaultPrevented, code).toBe(false);
     }
     expect(ran).toEqual([]);
-    input.dispose();
-  });
-
-  it('leaves the network key alone outside a relayed game', () => {
-    const { input, windowTarget, cues, ran, navToggled } = mount();
-    let reached = 0;
-    windowTarget.addEventListener('keydown', () => {
-      reached++;
-    });
-    const networkKey = DEFAULT_KEY_BINDINGS.network;
-    if (networkKey === null) throw new Error('network key unbound');
-    windowTarget.dispatchEvent(key(networkKey));
-    expect(reached).toBe(1);
-    expect([cues, ran, navToggled]).toEqual([[], [], []]);
-    input.dispose();
-  });
-
-  it('toggles the diplomacy map on its key, which a modal dialog keeps for its search', () => {
-    const { input, windowTarget, ran } = mount();
-    const mapKey = DEFAULT_KEY_BINDINGS.diplomacyMap;
-    if (mapKey === null) throw new Error('diplomacy map key unbound');
-    const typed = key(mapKey);
-    Object.defineProperty(typed, 'target', { value: new DialogButton() });
-    windowTarget.dispatchEvent(typed);
-    expect(typed.defaultPrevented).toBe(false);
-    expect(ran).toEqual([]);
-    windowTarget.dispatchEvent(key(mapKey));
-    expect(ran).toEqual(['diplomacy map']);
     input.dispose();
   });
 

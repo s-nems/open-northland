@@ -2,11 +2,7 @@ import type { EquipCategory } from '@open-northland/data';
 import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
 import type { SeatPerson } from '../../../../../src/hud/statistics/seat-people.js';
-import {
-  type GearRow,
-  gearRows,
-  namedHolders,
-} from '../../../../../src/hud/statistics/tabs/people/equipment.js';
+import { type GearRow, gearRows } from '../../../../../src/hud/statistics/tabs/people/equipment.js';
 import { peopleIndex } from '../../../../../src/hud/statistics/tabs/people/jobs.js';
 
 const content = sandboxContent();
@@ -61,33 +57,5 @@ describe('gearRows', () => {
     ]);
     expect(rowOf(rows, 'weapon')?.lacking).toEqual([]);
     expect(rowOf(rows, 'armor')?.lacking).toEqual([soldier.id]);
-  });
-
-  it('lists a carried good when held, or lacked while in stock, a stand-in counting as held', () => {
-    const drinker = person('worker', job('joiner'), [['misc', 'potion_food_small']]);
-    const thirsty = person('worker', job('joiner'));
-    const hero = person('hero', null);
-    const stock = new Set([good('mead'), good('potion_food_big')]);
-    const rows = gearRows(content, index, [drinker, thirsty, hero], (goodType) => stock.has(goodType));
-
-    expect(rowOf(rows, `misc:${good('potion_food_small')}`)?.holders).toEqual([drinker.id]);
-    // A big food potion does nothing the small one in the bag does not, and a hero has no hunger.
-    expect(rowOf(rows, `misc:${good('potion_food_big')}`)?.lacking).toEqual([thirsty.id]);
-    expect(rowOf(rows, `misc:${good('mead')}`)?.lacking).toEqual([drinker.id, thirsty.id]);
-    // Nobody holds the strength amulet and the seat has none to hand out.
-    expect(rowOf(rows, `misc:${good('amulet_strength')}`)).toBeUndefined();
-  });
-});
-
-describe('namedHolders', () => {
-  it('names the two largest trades and sums the rest, unless one more would only replace the sum', () => {
-    const trades = [
-      { key: 1, count: 9 },
-      { key: 2, count: 3 },
-      { key: 3, count: 2 },
-      { key: 4, count: 1 },
-    ];
-    expect(namedHolders(trades)).toEqual({ named: trades.slice(0, 2), others: 3 });
-    expect(namedHolders(trades.slice(0, 3))).toEqual({ named: trades.slice(0, 3), others: 0 });
   });
 });

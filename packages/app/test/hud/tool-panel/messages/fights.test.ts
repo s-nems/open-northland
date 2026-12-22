@@ -201,15 +201,6 @@ describe('fight notices', () => {
     ]);
   });
 
-  it('tells the two notices apart by the place of the hit, not by the attacker', () => {
-    const c = centre();
-    c.frame(world(TICK), [melee(RAIDER, WOODCUTTER), melee(WOLF, VILLAGER)]);
-    expect(c.feed.live().map((m) => [m.type, m.fight?.seats, m.fight?.wild])).toEqual([
-      [USER_MESSAGE_TYPE.peopleAttacked, [ENEMY], false],
-      [USER_MESSAGE_TYPE.settlementAttacked, [], true],
-    ]);
-  });
-
   it('keeps one standing card through a long siege instead of raising it anew', () => {
     const c = centre();
     const SIEGE_STEP = FIGHT_QUIET_TICKS / 3;

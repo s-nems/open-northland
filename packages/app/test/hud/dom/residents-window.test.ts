@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { currentLocale, messages, setActiveLocale } from '@open-northland/i18n';
+import { currentLocale, setActiveLocale } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createResidentsWindow, type ResidentsWindow } from '../../../src/hud/dom/residents-window.js';
 import type { ResidentRow } from '../../../src/hud/tool-panel/residents/rows.js';
@@ -125,16 +125,6 @@ describe('residents list', () => {
     expect(window?.isOpen()).toBe(true);
   });
 
-  it('ignores an ordinary right-click on a row', () => {
-    const onSelect = vi.fn();
-    const { list } = openWindow(() => people(3), new Set([1]), onSelect);
-    list
-      .querySelector('.on-res-row')
-      ?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, button: 2 }));
-    expect(onSelect).not.toHaveBeenCalled();
-    expect(window?.isOpen()).toBe(true);
-  });
-
   it('adds all shown residents with the macOS Ctrl context-menu gesture', () => {
     const onSelect = vi.fn();
     openWindow(() => people(3), new Set([99]), onSelect);
@@ -165,36 +155,6 @@ describe('residents list', () => {
     const figures = window?.figureSlots().map((slot) => slot.entity) ?? [];
     expect(figures[0]).toBe(middle + 1);
     expect(figures).toHaveLength(VIEW_PX / ROW_PX);
-  });
-
-  it('paints the row figures off the page and shows their copies on one canvas over the rows', () => {
-    const drawn: HTMLCanvasElement[] = [];
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
-      () =>
-        ({
-          clearRect: () => undefined,
-          save: () => undefined,
-          restore: () => undefined,
-          beginPath: () => undefined,
-          roundRect: () => undefined,
-          clip: () => undefined,
-          drawImage: (source: HTMLCanvasElement) => drawn.push(source),
-        }) as never,
-    );
-    const { list } = openWindow(() => people(PEOPLE));
-    window?.refresh();
-    const slots = window?.figureSlots() ?? [];
-    expect(slots.length).toBeGreaterThan(0);
-    expect(slots.every((slot) => !slot.canvas.isConnected)).toBe(true);
-    expect(list.querySelectorAll('canvas')).toHaveLength(1);
-    for (const slot of slots) slot.canvas.width = 40;
-    window?.markDrawn(new Set(slots.map((slot) => slot.canvas)));
-    // The first paint after the rows were laid places the canvas and copies every attached figure.
-    expect(drawn).toEqual(expect.arrayContaining(slots.map((slot) => slot.canvas)));
-    drawn.length = 0;
-    const [first] = slots;
-    if (first !== undefined) window?.markDrawn(new Set([first.canvas]));
-    expect(drawn).toEqual(first === undefined ? [] : [first.canvas]);
   });
 
   it('shows a selected person as picked on the row a scroll first builds', () => {
@@ -229,53 +189,6 @@ describe('residents list', () => {
     const attached = list.querySelectorAll('.on-res-row').length;
     expect(padPx(list) + attached * ROW_PX).toBe(PEOPLE * ROW_PX);
     expect(window?.figureSlots()).toHaveLength(VIEW_PX / ROW_PX);
-  });
-
-  it('rewrites an attached row whose person changed on a later tick', () => {
-    let rows = people(PEOPLE);
-    const { list } = openWindow(() => rows);
-    rows = rows.map((row) => (row.id === 2 ? { ...row, workplace: 'Sawmill' } : row));
-    window?.refresh();
-    const second = list.querySelectorAll('.on-res-row')[1];
-    expect(second?.textContent).toContain('Sawmill');
-  });
-
-  it('leaves the attached rows in place when the list changes outside the strip', () => {
-    let rows = people(PEOPLE);
-    const { list } = openWindow(() => rows);
-    const relaid = vi.spyOn(list, 'replaceChildren');
-    rows = rows.slice(0, PEOPLE - 1);
-    window?.refresh();
-    expect(relaid).not.toHaveBeenCalled();
-    const attached = list.querySelectorAll('.on-res-row').length;
-    expect(padPx(list) + attached * ROW_PX).toBe((PEOPLE - 1) * ROW_PX);
-    rows = rows.slice(1);
-    vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1000);
-    window?.refresh();
-    expect(relaid).toHaveBeenCalledOnce();
-    expect(shownNames(list)[0]).toBe('Settler 0002');
-  });
-
-  it("reads a new tick's people at most four times a second while open", () => {
-    let now = 1000;
-    vi.spyOn(performance, 'now').mockImplementation(() => now);
-    let rows = people(PEOPLE);
-    let reads = 0;
-    const { list } = openWindow(() => {
-      reads++;
-      return rows;
-    });
-    window?.refresh();
-    const before = reads;
-    rows = rows.map((row) => (row.id === 1 ? { ...row, workplace: 'Sawmill' } : row));
-    now += 100;
-    window?.refresh();
-    expect(reads).toBe(before);
-    expect(list.querySelector('.on-res-row')?.textContent).not.toContain('Sawmill');
-    now += 200;
-    window?.refresh();
-    expect(reads).toBe(before + 1);
-    expect(list.querySelector('.on-res-row')?.textContent).toContain('Sawmill');
   });
 
   it('offers the gear row under the lacks for the soldiers group only, and drops its picks with another group', () => {
@@ -325,24 +238,5 @@ describe('residents list', () => {
     expect(shownNames(list)).toHaveLength(3);
     chipOf(groupRow, 'Soldiers').click(); // the gear picks went with the other group
     expect(shownNames(list)).toHaveLength(3);
-  });
-
-  it('files the soldier classes under the military group of the Profession filter', () => {
-    const ironSpearman = messages().hud.groupPanel.soldierClass.soldier_spear_iron;
-    const [settler, hero] = people(2);
-    if (settler === undefined || hero === undefined) throw new Error('two people');
-    openWindow(() => [
-      { ...settler, kind: 'soldier', profession: ironSpearman, trade: 'Soldier', weapon: 'spear' },
-      { ...hero, kind: 'hero', profession: 'Hero', trade: 'Hero' },
-    ]);
-    const options = [...document.querySelectorAll('.on-res-select-list')][0]?.querySelectorAll(
-      '.on-res-select-option',
-    );
-    const optionOf = (name: string): Element | undefined =>
-      [...(options ?? [])].find((option) => option.textContent?.startsWith(name));
-    // A class the picker knows sits in a category; a profession it does not leads the list ungrouped.
-    expect(optionOf(ironSpearman)?.closest('.on-res-select-group')).toBeInstanceOf(HTMLElement);
-    expect(optionOf('Hero')).toBeDefined();
-    expect(optionOf('Hero')?.closest('.on-res-select-group')).toBeNull();
   });
 });

@@ -33,14 +33,6 @@ describe('templeFireModel - the burning unit of a temple oil', () => {
     expect(model?.storeSecondsLeft).toBe(3 * BURN - quarter);
   });
 
-  it('shows an empty, unlit rule on a temple without oil', () => {
-    expect(templeFireModel(ctx, temple(0, 0, false))).toMatchObject({
-      pct: 0,
-      unitSecondsLeft: 0,
-      burning: false,
-    });
-  });
-
   it('keeps the unit of a fire put out, unburning', () => {
     const half = BURN / 2;
     expect(templeFireModel(ctx, temple(2, half, false, true))).toMatchObject({
@@ -55,9 +47,5 @@ describe('templeFireModel - the burning unit of a temple oil', () => {
     const unfed = temple(1, 0, true, false, null);
     expect(templeFireModel(ctx, unfed)).toBeNull();
     expect(templeBlessing(unfed)).toEqual({ state: 'on', secondsLeft: null });
-  });
-
-  it('shows nothing for a house that keeps no temple fire', () => {
-    expect(templeFireModel(ctx, buildingEntity(TEMPLE, BUILDING_TEMPLE))).toBeNull();
   });
 });

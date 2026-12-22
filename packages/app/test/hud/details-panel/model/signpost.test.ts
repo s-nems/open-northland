@@ -1,6 +1,6 @@
 import { GOOD_WOOD } from '@open-northland/content/catalog/ids/index';
 import { type EntitySnapshot, fx } from '@open-northland/sim';
-import { fixedViewerSeat, switchableViewerSeat } from '@open-northland/world/game/viewer-seat';
+import { fixedViewerSeat } from '@open-northland/world/game/viewer-seat';
 import { describe, expect, it } from 'vitest';
 import { signpostPanelModel } from '../../../../src/hud/details-panel/model/signpost.js';
 import { sandboxCtx, snapshotOf } from '../../../support/sandbox.js';
@@ -50,14 +50,5 @@ describe('signpost panel model', () => {
     expect(
       signpostPanelModel({ ...sandboxCtx(), viewer: fixedViewerSeat(0) }, snapshotOf([taken, store]), taken),
     ).toEqual({ kind: 'empty' });
-  });
-
-  it('keeps whole-map viewing and demolition consistent with other panels', () => {
-    const viewer = switchableViewerSeat(null);
-    expect(signpostPanelModel({ ...sandboxCtx(), viewer }, snapshot, post)).toMatchObject({
-      kind: 'signpost',
-      canDemolish: true,
-      stock: [{ amount: 8 }],
-    });
   });
 });

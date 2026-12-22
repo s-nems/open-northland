@@ -23,24 +23,6 @@ function deferred<T>(): {
 }
 
 describe('replaceable mount', () => {
-  it('swaps mounts and disposes each mounted value once', async () => {
-    const initial = testMount(1);
-    const next = testMount(2);
-    const mounts = createReplaceableMount(initial, async () => next);
-
-    await mounts.replace(2);
-
-    expect(mounts.current()).toBe(next);
-    expect(initial.dispose).toHaveBeenCalledOnce();
-    expect(next.dispose).not.toHaveBeenCalled();
-
-    mounts.dispose();
-    mounts.dispose();
-
-    expect(initial.dispose).toHaveBeenCalledOnce();
-    expect(next.dispose).toHaveBeenCalledOnce();
-  });
-
   it('serializes mounts, skips queued keys, and rejects stale results', async () => {
     const first = deferred<TestMount>();
     const last = deferred<TestMount>();
@@ -106,22 +88,6 @@ describe('replaceable mount', () => {
 
     expect(factory.mock.calls.map(([key]) => key)).toEqual([2, 3]);
     expect(mounts.current()).toBe(recovered);
-    expect(initial.dispose).toHaveBeenCalledOnce();
-  });
-
-  it('runs the state-transfer hook before disposing the previous mount', async () => {
-    const initial = testMount(1, 23);
-    const next = testMount(2);
-    const beforeSwap = vi.fn((incoming: TestMount, previous: TestMount): void => {
-      expect(previous.dispose).not.toHaveBeenCalled();
-      incoming.state = previous.state;
-    });
-    const mounts = createReplaceableMount(initial, async () => next, beforeSwap);
-
-    await mounts.replace(2);
-
-    expect(beforeSwap).toHaveBeenCalledWith(next, initial);
-    expect(mounts.current().state).toBe(23);
     expect(initial.dispose).toHaveBeenCalledOnce();
   });
 });

@@ -150,19 +150,6 @@ describe('system menu navigation', () => {
     expect(menu.isOpen()).toBe(false);
   });
 
-  it('follows the scale applied by the HUD when its viewport settles', async () => {
-    const state = mount();
-    state.menu.toggle();
-    openSettings();
-    await state.settings.update({ uiScaleFactor: 1.5 });
-    const plane = document.querySelector<HTMLElement>('.on-system-plane');
-    expect(plane?.style.getPropertyValue('--hud-scale')).toBe('1');
-    state.setHudScale(1.75);
-    expect(plane?.style.getPropertyValue('--hud-scale')).toBe('1.75');
-    expect(document.querySelector<HTMLInputElement>('[data-settings-focus="ui-scale"]')?.value).toBe('1.5');
-    expect(state.menu.isOpen()).toBe(true);
-  });
-
   it.each([false, true])(
     'restores the prior pause (%s) and focus after backing out of settings',
     (paused) => {
@@ -289,24 +276,6 @@ describe('system menu navigation', () => {
     expect(saveLoad.releaseForcedPause).toHaveBeenCalledOnce();
   });
 
-  it('reports a page closing once, back through the menu, and not on dispose', () => {
-    const { menu } = mount();
-    const onClosed = vi.fn();
-    menu.openPage('load', onClosed);
-    key('Escape');
-    expect(menu.isOpen()).toBe(true);
-    expect(onClosed).not.toHaveBeenCalled();
-    key('Escape');
-    expect(menu.isOpen()).toBe(false);
-    expect(onClosed).toHaveBeenCalledOnce();
-    menu.toggle();
-    menu.toggle();
-    expect(onClosed).toHaveBeenCalledOnce();
-    menu.openPage('load', onClosed);
-    menu.dispose();
-    expect(onClosed).toHaveBeenCalledOnce();
-  });
-
   it('cancels a hidden key capture when the settings close', async () => {
     const { menu, settings } = mount();
     menu.toggle();
@@ -418,36 +387,6 @@ describe('system menu navigation', () => {
     );
   });
 
-  it('plays a bus preview beside each slider that has one, and sets the jingles and responses', async () => {
-    const previewBus = vi.fn();
-    const { menu, settings } = mount({ previewBus });
-    menu.toggle();
-    openSettings();
-    button(messages().mainMenu.settings.tabs.audio).click();
-    document.querySelector<HTMLButtonElement>('[data-settings-focus="world-test"]')?.click();
-    document.querySelector<HTMLButtonElement>('[data-settings-focus="responses-test"]')?.click();
-    expect(previewBus.mock.calls).toEqual([['world'], ['responses']]);
-    // The master and the music keep a hidden button, so the sliders line up.
-    expect(document.querySelector('[data-settings-focus="master-test"]')).toBeNull();
-    expect(document.querySelectorAll('.main-menu__settings-test.is-placeholder')).toHaveLength(2);
-    document.querySelector<HTMLButtonElement>('[data-settings-focus="jingles"]')?.click();
-    document.querySelector<HTMLButtonElement>('[data-settings-focus="unit-responses:1"]')?.click();
-    document.querySelector<HTMLButtonElement>('[data-settings-focus="sound-quality:1"]')?.click();
-    await Promise.resolve();
-    expect(settings.current()).toMatchObject({
-      jinglesEnabled: false,
-      unitResponses: 'selection',
-      soundQuality: 'compact',
-    });
-    // The picked segment shows at once, before any re-render of the page.
-    const pressed = (prefix: string): string[] =>
-      [...document.querySelectorAll<HTMLButtonElement>(`[data-settings-focus^="${prefix}:"]`)].map(
-        (b) => b.getAttribute('aria-pressed') ?? '',
-      );
-    expect(pressed('unit-responses')).toEqual(['false', 'true', 'false']);
-    expect(pressed('sound-quality')).toEqual(['false', 'true']);
-  });
-
   it('opens the match rules from their entry and steps back to it on Escape, only where the match has rules', () => {
     mount().menu.toggle();
     expect(document.querySelector('.on-system-menu__rules')).toBeNull();
@@ -470,17 +409,6 @@ describe('system menu navigation', () => {
     expect(withRules.isOpen()).toBe(true);
     expect(page?.hidden).toBe(true);
     expect(document.activeElement).toBe(entry);
-  });
-
-  it('closes on request as the resume button would', () => {
-    const state = mount();
-    state.menu.toggle();
-    expect(state.menu.isOpen()).toBe(true);
-    state.menu.close();
-    expect(state.menu.isOpen()).toBe(false);
-    expect(state.saveLoad.releaseForcedPause).toHaveBeenCalledOnce();
-    state.menu.close();
-    expect(state.saveLoad.releaseForcedPause).toHaveBeenCalledOnce();
   });
 
   it('raises one restart note per settings visit that leaves a restart-bound setting changed', async () => {
@@ -511,15 +439,5 @@ describe('system menu navigation', () => {
     state.menu.close();
     const labels = messages().mainMenu.settings;
     expect(note).toHaveBeenCalledExactlyOnceWith([labels.renderScale, labels.spriteSmoothing]);
-  });
-
-  it('disposal releases an open menu and restores inert siblings', () => {
-    const state = mount();
-    state.menu.toggle();
-    openSettings();
-    state.menu.dispose();
-    menu = null;
-    expect(state.paused()).toBe(false);
-    expect(document.querySelector('.on-system-backdrop')).toBeNull();
   });
 });

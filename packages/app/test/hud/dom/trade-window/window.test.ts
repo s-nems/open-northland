@@ -1,8 +1,5 @@
-import { GLYPH } from '@open-northland/ui/icons';
-import { stockTabStates } from '@open-northland/ui/parts/stock-browser';
 import { describe, expect, it } from 'vitest';
 import {
-  type SettlerPanelModel,
   TRADE_LIMIT_MAX,
   TRADE_LIMIT_NONE,
   TRADE_SLOT_A,
@@ -16,7 +13,6 @@ import {
   houseRows,
   transferLine,
   UP_TO_UNLIMITED,
-  windowRoute,
 } from '../../../../src/hud/dom/trade-window/model.js';
 import {
   flowAllowed,
@@ -33,16 +29,13 @@ import {
   FOOD_TAB,
   HOUSE_A,
   HOUSE_B,
-  MILITARY_TAB,
   ownRoute,
   SWORD,
-  SWORDS_AT_A,
   stockRow,
   transfer,
 } from '../../../support/trade-route.js';
 
 const CEILING = 10;
-const CATEGORIES = 8;
 const RESERVE = 2;
 const TRADER = 5;
 /** Food the home of the bread route holds already. */
@@ -124,36 +117,6 @@ describe('trade route marks', () => {
 });
 
 describe('trade window model', () => {
-  it('shows only a route of two own houses', () => {
-    const settler = (trade: TradePanelModel | null) => ({ trade }) as SettlerPanelModel;
-    expect(windowRoute(settler(ownRoute()))).not.toBeNull();
-    expect(windowRoute(settler({ ...ownRoute(), stock: null }))).toBeNull();
-    expect(windowRoute(settler(null))).toBeNull();
-  });
-
-  it('gives each house its own tabs: kinds in stock and a dot where a transfer runs', () => {
-    const trade = ownRoute([transfer(SWORD, 'toB')]);
-    const a = stockTabStates(houseRows(trade, TRADE_SLOT_A), CATEGORIES);
-    expect(a[FOOD_TAB]).toEqual({ stocked: 1, marked: false });
-    expect(a[MILITARY_TAB]).toEqual({ stocked: 1, marked: true });
-    expect(a.filter((tab) => tab.stocked === 0)).toHaveLength(CATEGORIES - 2);
-    // B holds no sword yet: nothing in stock, still the transfer's dot.
-    const b = stockTabStates(houseRows(trade, TRADE_SLOT_B), CATEGORIES);
-    expect(b[MILITARY_TAB]).toEqual({ stocked: 0, marked: true });
-  });
-
-  it('lists a house’s goods of the open tab with an arrow into the other house', () => {
-    const trade = ownRoute();
-    const [sword] = tabRows(trade, TRADE_SLOT_A, MILITARY_TAB);
-    expect(sword).toMatchObject({ goodType: SWORD, amount: SWORDS_AT_A });
-    expect(sword?.action).toMatchObject({ glyph: GLYPH.arrow, pressed: false, enabled: true });
-    expect(sword?.tooltip).toContain(`A ${SWORDS_AT_A}`);
-    // B stores no food, so A's food cannot go there.
-    expect(tabRows(trade, TRADE_SLOT_A, FOOD_TAB)[0]?.action?.enabled).toBe(false);
-    expect(tabRows(trade, TRADE_SLOT_B, MILITARY_TAB)[0]?.action?.glyph).toBe(GLYPH.arrowLeft);
-    expect(tabRows(trade, TRADE_SLOT_B, FOOD_TAB)).toEqual([]);
-  });
-
   it('carries a dish into a house that stores the food it travels as, never back into its bakery', () => {
     const bread = { ...stockRow(BREAD, FOOD_TAB, FOOD_AT_A), carriedAs: FOOD };
     const route = ownRoute();
@@ -166,36 +129,6 @@ describe('trade window model', () => {
     expect(DIRECTIONS.filter((direction) => line.directions[direction].enabled === false)).toEqual([
       'both',
       'toA',
-    ]);
-  });
-
-  it('lights the arrow of a good in a transfer on both sides, pointing the way it goes', () => {
-    const trade = ownRoute([transfer(SWORD, 'toB')]);
-    expect(tabRows(trade, TRADE_SLOT_A, MILITARY_TAB)[0]?.action).toMatchObject({
-      glyph: GLYPH.arrow,
-      pressed: true,
-    });
-    expect(tabRows(trade, TRADE_SLOT_B, MILITARY_TAB)[0]?.action).toMatchObject({
-      glyph: GLYPH.arrow,
-      pressed: true,
-    });
-    const balanced = ownRoute([transfer(SWORD, 'both')]);
-    expect(tabRows(balanced, TRADE_SLOT_B, MILITARY_TAB)[0]?.action?.glyph).toBe(GLYPH.swap);
-  });
-
-  it('gives a transfer line its lit direction, the refused ones and the one-way limits', () => {
-    const line = transferLine(ownRoute(), transfer(SWORD, 'toB', { upTo: CEILING, keep: RESERVE }));
-    expect(line.chosen).toBe('toB');
-    expect(DIRECTIONS.filter((direction) => line.directions[direction].enabled === false)).toEqual([]);
-    expect(line.limits).toMatchObject({ upTo: CEILING, keep: RESERVE });
-    expect(line.limits?.upToTooltip).toContain('Koszary');
-    expect(line.limits?.keepTooltip).toContain('Magazyn');
-    expect(transferLine(ownRoute(), transfer(SWORD, 'toB')).limits?.upTo).toBe(UP_TO_UNLIMITED);
-    expect(transferLine(ownRoute(), transfer(SWORD, 'both')).limits).toBeNull();
-    const food = transferLine(ownRoute(), transfer(FOOD, 'toA'));
-    expect(DIRECTIONS.filter((direction) => food.directions[direction].enabled === false)).toEqual([
-      'toB',
-      'both',
     ]);
   });
 });

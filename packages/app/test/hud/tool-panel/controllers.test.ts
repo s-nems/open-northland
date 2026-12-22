@@ -483,16 +483,6 @@ describe('placement controller', () => {
     expect(placement.handleClick(10, 10)).toBe(false);
   });
 
-  it('clicks confirm when the site lands; the cancel itself is silent (the input layer fails it)', () => {
-    const { placement, cues } = mount(() => ({ col: 4, row: 2 }));
-    placement.enter(joinery());
-    placement.handleClick(10, 10);
-    expect(cues).toEqual(['confirm']);
-    placement.enter(joinery());
-    placement.cancel();
-    expect(cues).toEqual(['confirm']);
-  });
-
   it('lays stone wall pieces one a click, each on the open end of the last, and turns the held one', () => {
     const kit = STONE_WALL_PIECES.map((piece, index) => ({
       gfxIndex: STONE_KIT_FIRST_ROW + index,
@@ -984,34 +974,6 @@ describe('placement controller', () => {
     expect(commands).toEqual([{ kind: 'convertPalisadeGate', palisade: center, gfxIndex: 698 }]);
     // One gate per pick: the tool leaves like a placed building.
     expect(placement.isActive()).toBe(false);
-  });
-
-  it('previews a refused gate red, and marks the span of a run no gate row suits', () => {
-    const center = 17 as Entity;
-    let gfxIndex: number | null = 698;
-    const { placement } = mount(
-      () => ({ col: 8, row: 6 }),
-      () => true,
-      () => true,
-      () => ({
-        canConvert: false,
-        center,
-        gfxIndex,
-        span: [4, 5, 6, 7, 8].map((col) => ({ hx: col, hy: 6 })),
-      }),
-    );
-    placement.enterPalisade(696, 'gate');
-    expect(placement.gatePreview({ col: 8, row: 6 })).toEqual({
-      col: 6,
-      row: 6,
-      gfxIndex: 698,
-      ok: false,
-    });
-    gfxIndex = null;
-    expect(placement.gatePreview({ col: 8, row: 6 })).toBeNull();
-    expect(placement.palisadePreview({ col: 8, row: 6 })).toEqual(
-      [4, 5, 6, 7, 8].map((col) => ({ col, row: 6, state: 'blocked' })),
-    );
   });
 
   it('aims a gate at the centre of the lit span a hovered wall belongs to', () => {

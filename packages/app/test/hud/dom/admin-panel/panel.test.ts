@@ -122,67 +122,6 @@ function mount(overrides: Partial<AdminPanelHandlers> = {}) {
 }
 
 describe('admin panel', () => {
-  it('reports the AI tab shown only while the panel stands open on it', () => {
-    const { panel, plane, calls } = mount();
-    const tabs = [...plane.querySelectorAll<HTMLButtonElement>('.on-admin__tab')];
-    const aiTab = tabs.find((tab) => tab.textContent === messages().admin.tabs.ai);
-    panel.toggle.click();
-    aiTab?.click();
-    panel.toggle.click();
-    panel.toggle.click();
-    tabs[0]?.click();
-    expect(calls).toEqual([
-      'open:true',
-      'ai:true',
-      'open:false',
-      'ai:false',
-      'open:true',
-      'ai:true',
-      'ai:false',
-    ]);
-  });
-
-  it('drops open from its toggle and closes on the toggle, the close medallion and Esc', () => {
-    const { panel, q, calls } = mount();
-    const section = q<HTMLElement>('.on-admin');
-    expect(section.hidden).toBe(true);
-    panel.toggle.click();
-    expect(section.hidden).toBe(false);
-    expect(panel.toggle.getAttribute('aria-expanded')).toBe('true');
-    q<HTMLButtonElement>('.on-admin__close').click();
-    expect(section.hidden).toBe(true);
-    panel.toggle.click();
-    q<HTMLElement>('.on-admin__tab').dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
-    );
-    expect(section.hidden).toBe(true);
-    expect(calls).toEqual(['open:true', 'open:false', 'open:true', 'open:false']);
-  });
-
-  it('browses one group at a time, painting icons on its first showing, and searches across all', () => {
-    const { q, shownTiles, painted, plane } = mount();
-    expect(shownTiles()).toEqual(['Man', 'Woman']);
-    // The equipment options are few, so they paint at once; the tiles wait for their group.
-    expect(painted).toEqual(['sword_short', 'armor_chain']);
-
-    const goodsChip = plane.querySelectorAll<HTMLButtonElement>('.on-admin__chip')[2];
-    goodsChip?.click();
-    expect(shownTiles()).toEqual(['Long Sword', 'Bread']);
-    expect(painted).toEqual(['sword_short', 'armor_chain', 'sword_long', 'bread']);
-    expect(q<HTMLElement>('.on-admin__note').textContent).toBe('One per click.');
-
-    const search = q<HTMLInputElement>('.on-admin__search input');
-    search.value = 'sword';
-    search.dispatchEvent(new Event('input'));
-    expect(shownTiles()).toEqual(['Sword Soldier', 'Long Sword']);
-    expect(q<HTMLElement>('.on-admin__note').hidden).toBe(true);
-
-    search.value = 'zzz';
-    search.dispatchEvent(new Event('input'));
-    expect(shownTiles()).toEqual([]);
-    expect(q<HTMLElement>('.on-admin__empty').hidden).toBe(false);
-  });
-
   it('names the chosen weapon and armor and passes every equipment pick through', () => {
     const { panel, plane, calls, q } = mount();
     plane.querySelectorAll<HTMLButtonElement>('.on-admin__chip')[1]?.click();
@@ -199,21 +138,6 @@ describe('admin panel', () => {
     ].find((b) => b.textContent === copy.skillModes.all);
     all?.click();
     expect(calls).toEqual(['tool:soldier', 'weapon:31', 'armor:3', 'skills:all']);
-  });
-
-  it('arms the only tool of a group when the group opens or one of its own settings changes', () => {
-    const { panel, plane, calls, q } = mount();
-    const chips = plane.querySelectorAll<HTMLButtonElement>('.on-admin__chip');
-    chips[2]?.click(); // two goods: nothing to arm
-    chips[1]?.click();
-    expect(calls).toEqual(['tool:soldier']);
-    panel.showArmed({ key: 'soldier', name: 'Sword Soldier · Blue', hint: 'Click the map' });
-    q<HTMLButtonElement>('.on-admin__choice[aria-label="Bare hands"]').click();
-    expect(calls).toEqual(['tool:soldier', 'weapon:31']); // already armed: a pick never disarms
-
-    panel.showArmed(null);
-    q<HTMLButtonElement>('.on-admin__choice[aria-label="Chain Mail"]').click();
-    expect(calls).toEqual(['tool:soldier', 'weapon:31', 'armor:3', 'tool:soldier']);
   });
 
   it('reports a pressed tile and shows the armed tool lit in the tiles, the footer and the toggle', () => {

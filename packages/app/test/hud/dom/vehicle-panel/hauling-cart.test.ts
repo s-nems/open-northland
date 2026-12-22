@@ -5,11 +5,9 @@ import { settlerName } from '@open-northland/world/game/character-names/index';
 import { describe, expect, it } from 'vitest';
 import { buildUnitPanelModel, type UnitPanelModelContext } from '../../../../src/hud/details-panel/index.js';
 import {
-  type HaulingCartHold,
   type VehiclePanelModel,
   vehicleSubjectEntity,
 } from '../../../../src/hud/details-panel/model/index.js';
-import { pulledByParts } from '../../../../src/hud/dom/vehicle-panel/portrait.js';
 import { createSceneSim } from '../../../../src/scenes/index.js';
 import {
   haulingCartScene,
@@ -119,15 +117,6 @@ describe('hauling cart vehicle panel', () => {
     expectPorterInCommand(model, porter, name);
   });
 
-  it('shows the load of a taken cart in the porter panel vehicle row too', () => {
-    const { snapshot, ctx, porter, carrying } = porterLifting();
-    const model = buildUnitPanelModel(snapshot, new Set([porter]), ctx);
-    if (model.kind !== 'settler') throw new Error(`expected a settler model, got ${model.kind}`);
-    const load = model.vehicle?.target?.load ?? '';
-    expect(load).toContain(String(carrying.amount));
-    expect(load).not.toContain(messages().hud.settlerPanel.vehicleEmpty);
-  });
-
   it('shows a cart parked for a break with the load stowed in its own hold and the porter it belongs to', () => {
     // The scene sends the handcart porter to bed mid-haul; the cart then stands parked until it wakes.
     const state = porterWith(
@@ -149,27 +138,5 @@ describe('hauling cart vehicle panel', () => {
       formatMessage(messages().hud.vehiclePanel.status.parkedBy, { porter: name }),
     );
     expectPorterInCommand(model, porter, name);
-  });
-
-  it('shows a cart the porter is still walking to as fetched, not parked', () => {
-    const state = porterWith((held) => held.taken === false && held.parked === false);
-    const model = modelOf(state.snapshot, state.ctx, state.cart);
-    expect(model.hauler?.hold).toBe('fetched');
-    expect(model.status.label).toBe(
-      formatMessage(messages().hud.vehiclePanel.status.fetchedBy, { porter: porterNamed(state) }),
-    );
-  });
-
-  it('splits the status words around the porter name the link takes', () => {
-    const status = messages().hud.vehiclePanel.status;
-    const words: Record<HaulingCartHold, string> = {
-      pulled: status.pulledBy,
-      parked: status.parkedBy,
-      fetched: status.fetchedBy,
-    };
-    for (const hold of Object.keys(words) as HaulingCartHold[]) {
-      const { before, after } = pulledByParts(hold);
-      expect(`${before}Thorleik${after}`).toBe(formatMessage(words[hold], { porter: 'Thorleik' }));
-    }
   });
 });

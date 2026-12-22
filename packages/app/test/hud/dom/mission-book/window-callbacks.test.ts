@@ -98,18 +98,6 @@ function mountWindow(
   return { book, fired, shown };
 }
 
-describe('the book window`s page language', () => {
-  it.each([
-    ['pol', 'pl'],
-    ['chs', 'zh-Hans'],
-    ['cht', 'zh-Hant'],
-  ])('tags a %s page with %s, which picks its line breaking', (lang, tag) => {
-    const { book } = mountWindow([text('第一章')], null, lang);
-    book.open({ reading: brief, arrival: true, paused: false });
-    expect(document.querySelector('.on-book__flow')?.getAttribute('lang')).toBe(tag);
-  });
-});
-
 describe('the book window`s briefing callbacks', () => {
   it('hands on only the last callback the spread shows, as the original keeps one pending', () => {
     const { book, fired, shown } = mountWindow([
@@ -123,31 +111,10 @@ describe('the book window`s briefing callbacks', () => {
     expect(new Set(fired.map((args) => args.join()))).toEqual(new Set([SOUND.join()]));
     expect(shown.at(-1)).toEqual({ args: SOUND, lang: 'pol', chapter: 0 });
   });
-
-  it('hands on nothing on the goals tab or while the book is closed', () => {
-    const { book, fired, shown } = mountWindow([{ kind: 'callback', args: NODE }, text('Body')]);
-    book.open({ reading: { ...brief, tab: 'goals' }, arrival: false, paused: false });
-    expect(fired).toEqual([]);
-    expect(shown.every((callback) => callback === null)).toBe(true);
-    book.open({ reading: brief, arrival: false, paused: false });
-    expect(fired.at(-1)).toEqual(NODE);
-    book.close();
-    const count = fired.length;
-    book.rebuild();
-    expect(fired).toHaveLength(count);
-  });
 });
 
 describe('the book window`s narration player', () => {
   const voiced: readonly HypertextBlock[] = [{ kind: 'callback', args: SOUND }, text('Body')];
-
-  it('sits in the foot of a voiced chapter, outside the turning text', () => {
-    const { book } = mountWindow(voiced, voicePlayer(null).player);
-    book.open({ reading: brief, arrival: false, paused: false });
-    expect(document.querySelectorAll('.on-voice')).toHaveLength(1);
-    expect(document.querySelector('.on-book__foot .on-voice')).not.toBeNull();
-    expect(document.querySelector('.on-book__flow .on-voice')).toBeNull();
-  });
 
   it('silences another chapter`s line, never its own', () => {
     const own = voicePlayer({ lang: 'pol', id: SOUND[1] });

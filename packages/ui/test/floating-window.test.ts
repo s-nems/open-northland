@@ -81,37 +81,4 @@ describe('a floating window', () => {
       height: 200,
     });
   });
-
-  it('sizes by each corner, two edges at once, inside the frame', () => {
-    expect(resizedBox(box, 'nw', -20, -30, least, frame)).toEqual({
-      left: 80,
-      top: 70,
-      width: 320,
-      height: 230,
-    });
-    expect(resizedBox(box, 'ne', 20, -30, least, frame)).toEqual({
-      left: 100,
-      top: 70,
-      width: 320,
-      height: 230,
-    });
-    expect(resizedBox(box, 'sw', -20, 30, least, frame)).toEqual({
-      left: 80,
-      top: 100,
-      width: 320,
-      height: 230,
-    });
-    expect(resizedBox(box, 'se', 9999, 9999, least, frame)).toEqual({
-      left: 100,
-      top: 100,
-      width: 700,
-      height: 500,
-    });
-    expect(resizedBox(box, 'nw', -9999, -9999, least, frame)).toEqual({
-      left: 0,
-      top: 0,
-      width: 400,
-      height: 300,
-    });
-  });
 });

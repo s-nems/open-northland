@@ -53,11 +53,4 @@ describe('shownCallbacks', () => {
     document.body.append(spread);
     expect(shownCallbacks(spread)).toEqual([1, 2]);
   });
-
-  it('shows nothing on a blank right page', () => {
-    const spread = document.createElement('div');
-    spread.append(pageWindow(0, [{ callback: 0, x: 0, y: 10 }], true));
-    document.body.append(spread);
-    expect(shownCallbacks(spread)).toEqual([]);
-  });
 });

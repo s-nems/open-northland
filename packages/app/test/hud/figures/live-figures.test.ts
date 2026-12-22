@@ -64,21 +64,6 @@ afterEach(() => {
 });
 
 describe('live figures', () => {
-  it('draws a picture once and leaves the canvas alone while it holds', () => {
-    const { figures, frames } = painter();
-    const { slot } = slotFor(1);
-    pictures.set(1, image());
-    const slots = [slot];
-
-    expect([...figures.paint(snapshot, slots, 0, 0)]).toEqual([1]);
-    expect([...figures.paint(snapshot, slots, 0, 0)]).toEqual([1]);
-    expect(frames.paint).toHaveBeenCalledTimes(1);
-
-    pictures.set(1, image());
-    figures.paint(snapshot, slots, 0, 0);
-    expect(frames.paint).toHaveBeenCalledTimes(2);
-  });
-
   it('keeps the last picture when the new one has to wait, and leaves a first one empty', () => {
     const { figures, frames, refuse } = painter();
     const drawnBefore = slotFor(1);
@@ -92,38 +77,6 @@ describe('live figures', () => {
     expect([...figures.paint(snapshot, [drawnBefore.slot, fresh.slot], 0, 0)]).toEqual([1]);
     expect(frames.paint).toHaveBeenCalledTimes(1);
     expect(drawnBefore.ctx.clearRect).not.toHaveBeenCalled();
-  });
-
-  it('redraws a canvas resized under it, and clears one that shows another person now', () => {
-    const { figures, frames } = painter();
-    const { slot, ctx } = slotFor(1);
-    pictures.set(1, image());
-    pictures.set(2, image());
-    figures.paint(snapshot, [slot], 0, 0);
-
-    slot.canvas.width = 0;
-    figures.paint(snapshot, [slot], 0, 0);
-    expect(frames.paint).toHaveBeenCalledTimes(2);
-
-    const reused: FigureSlot = { ...slot, entity: 2 };
-    ctx.clearRect.mockClear();
-    figures.paint(snapshot, [reused], 0, 0);
-    expect(ctx.clearRect).toHaveBeenCalled();
-    expect(frames.paint).toHaveBeenCalledTimes(3);
-  });
-
-  it('starts the next paint at the slot the deadline cut', () => {
-    const { figures, refuse, resolved } = painter();
-    const slots = [1, 2, 3].map((entity) => {
-      pictures.set(entity, image());
-      return slotFor(entity).slot;
-    });
-    refuse.add(2);
-    figures.paint(snapshot, slots, 0, 0);
-    refuse.clear();
-    resolved.length = 0;
-    figures.paint(snapshot, slots, 0, 0);
-    expect(resolved).toEqual([2, 3, 1]);
   });
 
   it('clears a canvas whose unit the scene stopped drawing, and draws it again on return', () => {

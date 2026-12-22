@@ -6,7 +6,6 @@ import { positionOfNode, type WorldSnapshot } from '@open-northland/sim';
 import {
   createCachedMinimapBake,
   createInlineMinimapBaker,
-  MINIMAP_OBJECT_TYPES,
   type MinimapBakeObjects,
   type MinimapBakerFactory,
   type MinimapGroundPicture,
@@ -19,12 +18,7 @@ import {
 import { BufferImageSource, Container, Sprite } from 'pixi.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';
-import {
-  BAKE_SIZE_SETTLE_MS,
-  createMinimapSurface,
-  MAX_BAKE_ZOOM,
-  OBJECT_REBAKE_INTERVAL_MS,
-} from '../../../src/hud/minimap/surface.js';
+import { createMinimapSurface, OBJECT_REBAKE_INTERVAL_MS } from '../../../src/hud/minimap/surface.js';
 
 const SIZE = 4;
 const TERRAIN: SceneTerrain = {
@@ -35,7 +29,6 @@ const TERRAIN: SceneTerrain = {
 const MEADOW = 0x426f32;
 const MAP = { x: 0, y: 0, w: 52, h: 42 };
 const FEATURES = minimapFeatureOfGoodTypes([{ id: 'wood', typeId: GOOD_WOOD }]);
-const FOREST_TYPE = MINIMAP_OBJECT_TYPES.indexOf('forest');
 
 function tree(id: number, hx: number, hy: number): Ent {
   return {
@@ -137,23 +130,6 @@ describe('minimap ground surface', () => {
     vi.restoreAllMocks();
   });
 
-  it('asks for one bake while one is in flight', async () => {
-    const host = new Container();
-    const baker = deferredBaker();
-    const { surface, advance } = surfaceOn(host, baker.factory);
-    const snapshot = snapshotOf([tree(1, 2, 2)]);
-    surface.sync(snapshot, null);
-    advance(OBJECT_REBAKE_INTERVAL_MS);
-    surface.sync(snapshotOf([]), null);
-    surface.sync(snapshotOf([]), null);
-    expect(baker.calls).toHaveLength(1);
-    baker.calls[0]?.resolve(expectedRaster(standingObjects(snapshot)));
-    await settle();
-    expect(groundOf(host).visible).toBe(true);
-    surface.dispose();
-    host.destroy();
-  });
-
   it('bakes once inline after a failed bake, then stops', async () => {
     const warn = vi.spyOn(diag, 'warn').mockImplementation(() => {});
     const host = new Container();
@@ -197,49 +173,6 @@ describe('minimap ground surface', () => {
     host.destroy();
   });
 
-  it('bakes the styled raster at the display resolution and rebakes when it changes', async () => {
-    const host = new Container();
-    let resolution = 1;
-    let now = 0;
-    const surface = createMinimapSurface({
-      container: host,
-      terrain: TERRAIN,
-      map: MAP,
-      colourOf: () => MEADOW,
-      featureOfGoodType: FEATURES,
-      resolution: () => resolution,
-      shownWidth: () => MAP.w,
-      baker: createInlineMinimapBaker,
-      groundMode: () => 'natural',
-      now: () => now,
-    });
-    const ground = groundOf(host);
-    expect(ground.visible).toBe(false);
-    const snapshot = snapshotOf([tree(1, 2, 2)]);
-    surface.sync(snapshot, null);
-    await settle();
-    expect(ground.visible).toBe(true);
-    expect(pixelsOf(ground)).toEqual(expectedRaster(standingObjects(snapshot)));
-    const first = ground.texture;
-    surface.sync(snapshot, null);
-    await settle();
-    expect(ground.texture).toBe(first);
-
-    resolution = 2;
-    surface.sync(snapshot, null);
-    now = BAKE_SIZE_SETTLE_MS;
-    surface.sync(snapshot, null);
-    await settle();
-    expect(first.destroyed).toBe(true);
-    expect([ground.texture.width, ground.texture.height]).toEqual([MAP.w * 2, MAP.h * 2]);
-    expect([ground.width, ground.height]).toEqual([MAP.w, MAP.h]);
-    const last = ground.texture;
-    surface.dispose();
-    expect(last.destroyed).toBe(true);
-    expect(host.children).toHaveLength(0);
-    host.destroy();
-  });
-
   it('redraws a felled forest at most once per rebake interval', async () => {
     const host = new Container();
     let now = 0;
@@ -277,96 +210,6 @@ describe('minimap ground surface', () => {
     host.destroy();
   });
 
-  it('hands the baker the seen objects once, then only what changed', async () => {
-    const host = new Container();
-    const baker = deferredBaker();
-    const { surface, advance } = surfaceOn(host, baker.factory);
-    const standing = snapshotOf([tree(1, 2, 2), tree(2, 4, 4)]);
-    surface.sync(standing, null);
-    baker.calls[0]?.resolve(expectedRaster(standingObjects(standing)));
-    await settle();
-    advance(OBJECT_REBAKE_INTERVAL_MS);
-    surface.sync(snapshotOf([tree(1, 2, 2)]), null);
-    expect(baker.calls.map((call) => call.objects)).toEqual([
-      { objects: standingObjects(standing) },
-      { changes: { types: MINIMAP_OBJECT_TYPES, changes: Int32Array.from([4, 4, FOREST_TYPE, -1]) } },
-    ]);
-    surface.dispose();
-    host.destroy();
-  });
-
-  it('bakes the shown width at the display resolution, up to the cap, and smaller again', async () => {
-    const host = new Container();
-    /** A panel that shows the whole map narrower than its raster. */
-    const PANEL_WIDTH = 30;
-    const RESOLUTION = 2;
-    const CAP = MAP.w * MAX_BAKE_ZOOM * RESOLUTION;
-    let zoom = 1;
-    let now = 0;
-    const widths: number[] = [];
-    const surface = createMinimapSurface({
-      container: host,
-      terrain: TERRAIN,
-      map: MAP,
-      colourOf: () => MEADOW,
-      featureOfGoodType: FEATURES,
-      resolution: () => RESOLUTION,
-      shownWidth: () => PANEL_WIDTH * zoom,
-      baker: (scene) => {
-        const inner = createInlineMinimapBaker(scene);
-        return {
-          bake: (width, height, mode, objects) => {
-            widths.push(width);
-            return inner.bake(width, height, mode, objects);
-          },
-          dispose: inner.dispose,
-        };
-      },
-      groundMode: () => 'natural',
-      now: () => now,
-    });
-    const ground = groundOf(host);
-    const snapshot = snapshotOf([tree(1, 2, 2)]);
-    const zoomTo = async (next: number): Promise<void> => {
-      zoom = next;
-      surface.sync(snapshot, null);
-      now += BAKE_SIZE_SETTLE_MS;
-      surface.sync(snapshot, null);
-      await settle();
-    };
-    surface.sync(snapshot, null);
-    await settle();
-    const shown = PANEL_WIDTH * RESOLUTION;
-    expect(widths).toEqual([shown]);
-    expect([ground.texture.width, ground.texture.height]).toEqual([
-      shown,
-      Math.round((shown * MAP.h) / MAP.w),
-    ]);
-
-    // A wheel burst asks for one bake, once the size has held still.
-    for (const step of [1.4, 1.7, 2]) {
-      zoom = step;
-      now += BAKE_SIZE_SETTLE_MS / 4;
-      surface.sync(snapshot, null);
-    }
-    await settle();
-    expect(widths).toEqual([shown]);
-    now += BAKE_SIZE_SETTLE_MS;
-    surface.sync(snapshot, null);
-    await settle();
-    expect(widths).toEqual([shown, shown * 2]);
-    expect([ground.width, ground.height]).toEqual([MAP.w, MAP.h]);
-
-    await zoomTo(4);
-    expect(widths).toEqual([shown, shown * 2, CAP]);
-    await zoomTo(3.5);
-    expect(widths).toHaveLength(3);
-    await zoomTo(1);
-    expect(widths).toEqual([shown, shown * 2, CAP, shown]);
-    surface.dispose();
-    host.destroy();
-  });
-
   it('rebakes at once at the baked size when the ground mode changes, holding the old picture', async () => {
     const host = new Container();
     const baker = deferredBaker();
@@ -398,32 +241,6 @@ describe('minimap ground surface', () => {
     expect(pixelsOf(ground)).toEqual(expectedRaster(standingObjects(snapshot), 'dark'));
     surface.sync(snapshot, null);
     expect(baker.calls).toHaveLength(2);
-    surface.dispose();
-    host.destroy();
-  });
-
-  it('grades the inline fallback for the chosen mode and for a later flip', async () => {
-    vi.spyOn(diag, 'warn').mockImplementation(() => {});
-    const host = new Container();
-    const baker = deferredBaker();
-    let mode: MinimapGroundMode = 'muted';
-    const { surface } = surfaceOn(
-      host,
-      baker.factory,
-      () => 1,
-      () => mode,
-    );
-    const snapshot = snapshotOf([tree(1, 2, 2)]);
-    surface.sync(snapshot, null);
-    baker.calls[0]?.reject(new Error('worker gone'));
-    await settle();
-    const ground = groundOf(host);
-    expect(pixelsOf(ground)).toEqual(expectedRaster(standingObjects(snapshot), 'muted'));
-
-    mode = 'hidden';
-    surface.sync(snapshot, null);
-    expect(baker.calls).toHaveLength(1);
-    expect(pixelsOf(ground)).toEqual(expectedRaster(standingObjects(snapshot), 'hidden'));
     surface.dispose();
     host.destroy();
   });

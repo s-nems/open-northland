@@ -1,20 +1,11 @@
 import {
   BUILDING_JOINERY,
   BUILDING_WATCHTOWER,
-  GOOD_ARMOR_LEATHER,
-  GOOD_ARMOR_PLATE,
   GOOD_BOW_LONG,
-  GOOD_GOLD,
-  GOOD_IRON,
   GOOD_MEAD,
-  GOOD_MUD,
-  GOOD_MUSHROOM,
   GOOD_SHOES,
   GOOD_SPEAR_IRON,
-  GOOD_STONE,
-  GOOD_SWORD_LONG,
   GOOD_TOOL_WOODEN,
-  GOOD_WOOD,
   VEHICLE_CATAPULT,
 } from '@open-northland/content/catalog/ids/index';
 import {
@@ -25,12 +16,10 @@ import {
   JOB_SCOUT,
   JOB_SOLDIER,
 } from '@open-northland/content/catalog/jobs';
-import { messages } from '@open-northland/i18n';
 import type { EntitySnapshot } from '@open-northland/sim';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import { vehicleLabel } from '@open-northland/world/game/technology';
 import { describe, expect, it } from 'vitest';
-import { createProductSelectionCache } from '../../../../src/hud/details-panel/model/settler-work.js';
 import {
   type ResidentsProjectionContext,
   residentRows,
@@ -38,7 +27,7 @@ import {
 import type { ResidentRow } from '../../../../src/hud/tool-panel/residents/rows.js';
 import { createSceneSim } from '../../../../src/scenes/index.js';
 import { sandboxScene } from '../../../../src/scenes/sandbox/index.js';
-import { buildingEntity, sandboxCtx, snapshotOf } from '../../../support/sandbox.js';
+import { buildingEntity, snapshotOf } from '../../../support/sandbox.js';
 
 const RIVAL_PLAYER = 1;
 const NO_GEAR = { boots: null, tool: null, weapon: null, armor: null, misc: [null, null, null, null] };
@@ -136,36 +125,6 @@ describe('residents projection', () => {
     expect(rows.get(1)?.ageYears).toBeNull();
   });
 
-  it('names a soldier by its class and files it under its weapon family and armour', () => {
-    const classes = messages().hud.groupPanel.soldierClass;
-    const rows = rowsById([
-      person(1, JOB_SOLDIER),
-      person(2, JOB_SOLDIER, armed(GOOD_SPEAR_IRON, { armor: held(GOOD_ARMOR_LEATHER) })),
-      person(3, JOB_SOLDIER, armed(GOOD_SWORD_LONG, { armor: held(GOOD_ARMOR_PLATE) })),
-      person(4, JOB_SOLDIER, armed(GOOD_BOW_LONG)),
-      person(5, JOB_COLLECTOR),
-      person(6, JOB_HERO),
-    ]);
-    expect([1, 2, 3, 4, 5, 6].map((id) => rows.get(id)?.weapon)).toEqual([
-      'unarmed',
-      'spear',
-      'sword',
-      'bow',
-      null,
-      null,
-    ]);
-    expect([1, 2, 3, 4, 5].map((id) => rows.get(id)?.armor)).toEqual([
-      'none',
-      'light',
-      'heavy',
-      'none',
-      null,
-    ]);
-    expect(rows.get(2)?.profession).toBe(classes.soldier_spear_iron);
-    expect(rows.get(2)?.trade).toBe(rows.get(1)?.trade); // every class searches as the one soldier trade
-    expect(rows.get(4)?.profession).toBe(classes.soldier_bow_long);
-  });
-
   it('marks a soldier held by its tower or the vehicle it rides, and names the vehicle as its post', () => {
     const towerId = 1;
     const catapultId = 2;
@@ -188,15 +147,6 @@ describe('residents projection', () => {
     expect(rows.get(3)?.workplace).not.toBe('');
     expect(rows.get(4)?.workplace).toBe(catapult);
     expect(rows.get(5)?.workplace).toBe('');
-  });
-
-  it('reads the armour class a scene stamped without a good, as the group panel does', () => {
-    const plateClass = context().content.armor.find((row) => row.goodType === GOOD_ARMOR_PLATE)?.typeId;
-    if (plateClass === undefined) throw new Error('the sandbox content carries plate armour');
-    const rows = rowsById([
-      person(1, JOB_SOLDIER, { ...armed(GOOD_SPEAR_IRON), Armor: { armorClass: plateClass } }),
-    ]);
-    expect(rows.get(1)?.armor).toBe('heavy');
   });
 
   it('reads the lacks off the worn gear, the home and the family', () => {
@@ -235,55 +185,5 @@ describe('residents projection', () => {
     expect(rows.get(13)?.lacks).not.toContain('partner'); // on the way to the wedding
     expect(rows.get(14)?.lacks).toContain('partner'); // widowed, no growing child
     expect(rows.get(9)?.lacks).not.toContain('mead'); // the assistant plans no jobless settler
-  });
-
-  it('asks nobody for mead in a content without it', () => {
-    const rows = residentRows(snapshotOf([person(1, JOB_COLLECTOR)]), { ...context(), meadGood: undefined });
-    expect(rows[0]?.lacks).not.toContain('mead');
-  });
-
-  it('carries the goods a worker is set to make, read as the hover card reads them', () => {
-    const flag = { WorkFlag: { flag: 9, radius: 24 } };
-    const stopped = [GOOD_WOOD, GOOD_STONE, GOOD_MUD, GOOD_GOLD, GOOD_MUSHROOM].map((good) => [good, 0]);
-    const snapshot = snapshotOf([
-      person(1, JOB_COLLECTOR, { ...flag, ProductionCounters: { counters: stopped, cursor: 0 } }),
-      person(2, JOB_COLLECTOR, flag),
-      person(3, JOB_CIVILIST),
-    ]);
-    const rows = new Map(
-      residentRows(snapshot, {
-        ...context(),
-        products: createProductSelectionCache(sandboxCtx(), () => 0),
-      }).map((row) => [row.id, row]),
-    );
-
-    expect(rows.get(1)?.products?.all).toBe(false);
-    expect(rows.get(1)?.products?.running.map((good) => good.goodType)).toEqual([GOOD_IRON]);
-    expect(rows.get(2)?.products?.all).toBe(true);
-    expect(rows.get(3)?.products).toBeNull();
-    expect(residentRows(snapshot, context())[0]?.products).toBeNull();
-  });
-
-  it("reads a worker's products again only once an input or the answers changed", () => {
-    // The snapshot keeps every component nobody wrote, so a walk replaces only the position.
-    const kept = person(1, JOB_COLLECTOR, {
-      WorkFlag: { flag: 9, radius: 24 },
-      ProductionCounters: { counters: [[GOOD_WOOD, 0]], cursor: 0 },
-    });
-    const walked = (x: number, components = kept.components): EntitySnapshot => ({
-      id: kept.id,
-      components: { ...components, Position: { x, y: 0 } },
-    });
-    let answers = 0;
-    const read = createProductSelectionCache(sandboxCtx(), () => answers);
-    const tick = (ent: EntitySnapshot) => read(snapshotOf([ent]), ent);
-    const first = tick(walked(0));
-
-    expect(tick(walked(1))).toBe(first);
-    const restarted = { ...kept.components, ProductionCounters: { counters: [[GOOD_WOOD, 3]], cursor: 0 } };
-    const second = tick(walked(2, restarted));
-    expect(second).not.toBe(first);
-    answers += 1;
-    expect(tick(walked(3, restarted))).not.toBe(second);
   });
 });

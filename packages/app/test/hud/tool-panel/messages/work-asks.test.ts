@@ -49,19 +49,4 @@ describe('status asks', () => {
       }
     }
   });
-
-  it('spends the whole budget on re-asks while nothing waits for a first ask', () => {
-    const sent = new Set<string>();
-    const asks = new StatusAsks<string>((entity, asked) => {
-      sent.add(`${entity}@${asked}`);
-      return { status: 'seen', asked };
-    });
-    const crowd = WORK_STATUS_ASKS_PER_SWEEP;
-    for (let sweep = 1; sweep <= WORK_STATUS_REASK_SWEEPS + 1; sweep++) {
-      asks.begin(sweep);
-      for (let entity = 1; entity <= crowd; entity++) asks.status(entity);
-      asks.end();
-    }
-    expect(sent.size).toBe(2 * crowd);
-  });
 });

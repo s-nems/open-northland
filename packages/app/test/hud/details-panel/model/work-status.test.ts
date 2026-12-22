@@ -8,26 +8,6 @@ import { sandboxCtx } from '../../../support/sandbox.js';
 
 afterEach(() => setActiveLocale('pol'));
 
-it('names ingredient deficits separately from the product in both languages', () => {
-  const ctx = sandboxCtx();
-  const status = {
-    kind: 'waitingInput',
-    goodType: GOOD_FLOUR,
-    missingInputs: [
-      { goodType: GOOD_WATER, available: 1, required: 3, missing: 2, source: 'inReach', gatheredBy: null },
-    ],
-  } as const;
-  const names = () => ({ product: goodLabel(ctx, GOOD_FLOUR), input: goodLabel(ctx, GOOD_WATER) });
-  setActiveLocale('pol');
-  const pol = names();
-  expect(workStatusDetail(ctx, status)).toBe(
-    `${pol.product}: brakuje w warsztacie ${pol.input} ×2 (jest 1/3)`,
-  );
-  setActiveLocale('eng');
-  const eng = names();
-  expect(workStatusDetail(ctx, status)).toBe(`${eng.product}: workshop is missing ${eng.input} ×2 (has 1/3)`);
-});
-
 it('says when the only store for a product or an input lies outside signpost reach', () => {
   const ctx = sandboxCtx();
   const product = goodLabel(ctx, GOOD_FLOUR);

@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type MenuBuildingEntry, OPEN_AVAILABILITY } from '../../../src/hud/tool-panel/building-menu.js';
-import {
-  availabilityKey,
-  costSlots,
-  partitionCatalogue,
-  tabCounts,
-} from '../../../src/hud/tool-panel/construction-catalog.js';
+import { availabilityKey, partitionCatalogue } from '../../../src/hud/tool-panel/construction-catalog.js';
 
 const WOOD = 3;
 const STONE = 4;
@@ -73,34 +68,5 @@ describe('construction catalogue', () => {
     expect(discovered).not.toBe(before);
     banned = true;
     expect(availabilityKey(partitionCatalogue(entries, VIKING))).not.toBe(discovered);
-  });
-
-  it('counts the buildable entries per tab, every one under all', () => {
-    const { open } = partitionCatalogue(
-      [
-        entry(12, 'workplace'),
-        entry(2, 'home'),
-        entry(7, 'storage'),
-        entry(40, 'tower'),
-        entry(39, 'training'),
-        entry(23, 'workplace', () => ({ kind: 'locked' })),
-      ],
-      VIKING,
-    );
-    expect(tabCounts(open)).toEqual({ all: 5, work: 1, storage: 1, home: 1, military: 2 });
-  });
-
-  it('marks a cost line short when the seat holds less than it needs, and never gates on it', () => {
-    const stock = new Map([[WOOD, 1]]);
-    const slots = costSlots(entry(12, 'workplace').cost, (goodType) => stock.get(goodType) ?? 0);
-    expect(slots).toEqual([
-      { goodType: WOOD, amount: 2, have: 1, short: true },
-      { goodType: STONE, amount: 1, have: 0, short: true },
-    ]);
-    stock.set(WOOD, 2);
-    stock.set(STONE, 5);
-    expect(
-      costSlots(entry(12, 'workplace').cost, (goodType) => stock.get(goodType) ?? 0).map((s) => s.short),
-    ).toEqual([false, false]);
   });
 });

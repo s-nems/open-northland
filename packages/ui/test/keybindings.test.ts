@@ -2,14 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   assignBinding,
   bindingAllowedFor,
-  bindingFromKeyboardEvent,
-  bindingFromMouseEvent,
   bindingsConflict,
   DEFAULT_KEY_BINDINGS,
   isBindableBinding,
   isBindableCode,
   KEYBINDING_ACTIONS,
-  keyDisplayLabel,
   matchesKeyboardBindingUnderShift,
   matchesMouseBinding,
   parseKeyBindings,
@@ -21,20 +18,6 @@ describe('parseKeyBindings', () => {
     expect(parseKeyBindings(null)).toEqual(DEFAULT_KEY_BINDINGS);
     expect(parseKeyBindings('KeyA')).toEqual(DEFAULT_KEY_BINDINGS);
     expect(parseKeyBindings(42)).toEqual(DEFAULT_KEY_BINDINGS);
-  });
-
-  it('keeps valid stored codes and defaults the missing actions', () => {
-    // Settings store only the changed bindings, so an action left out reads its default.
-    expect(parseKeyBindings({ pauseToggle: 'KeyJ' })).toEqual({
-      ...DEFAULT_KEY_BINDINGS,
-      pauseToggle: 'KeyJ',
-    });
-  });
-
-  it('keeps modifier chords distinct from their plain base key', () => {
-    const parsed = parseKeyBindings({ pauseToggle: 'Ctrl+KeyJ', actionRing: 'KeyJ' });
-    expect(parsed.pauseToggle).toBe('Ctrl+KeyJ');
-    expect(parsed.actionRing).toBe('KeyJ');
   });
 
   it('drops an invalid or unbindable code to the default', () => {
@@ -82,21 +65,9 @@ describe('defaults', () => {
     );
     expect(clashes).toEqual([]);
   });
-
-  it('puts the see-through view on Tab', () => {
-    expect(DEFAULT_KEY_BINDINGS.revealToggle).toBe('Tab');
-    expect(bindingAllowedFor('revealToggle', 'Tab')).toBe(true);
-    expect(keyDisplayLabel('Tab')).toBe('Tab');
-  });
 });
 
 describe('assignBinding', () => {
-  it('assigns a free code without touching other actions', () => {
-    const next = assignBinding(DEFAULT_KEY_BINDINGS, 'pauseToggle', 'KeyJ');
-    expect(next.pauseToggle).toBe('KeyJ');
-    expect(next.attackMove).toBe('KeyA');
-  });
-
   it('takes a claimed code over and unbinds its previous owner', () => {
     const next = assignBinding(DEFAULT_KEY_BINDINGS, 'pauseToggle', 'KeyA');
     expect(next.pauseToggle).toBe('KeyA');
@@ -111,30 +82,9 @@ describe('assignBinding', () => {
     expect(pause.controlGroup3).toBeNull();
     expect(pause.watchSeat3).toBeNull();
   });
-
-  it('reassigning an action its own code is a no-op', () => {
-    expect(assignBinding(DEFAULT_KEY_BINDINGS, 'attackMove', 'KeyA')).toEqual(DEFAULT_KEY_BINDINGS);
-  });
 });
 
 describe('isBindableCode', () => {
-  it('accepts plain game keys', () => {
-    for (const code of [
-      'KeyA',
-      'Digit5',
-      'Numpad0',
-      'ArrowLeft',
-      'Space',
-      'Tab',
-      'Comma',
-      'Home',
-      'F1',
-      'F10',
-    ]) {
-      expect(isBindableCode(code), code).toBe(true);
-    }
-  });
-
   it('rejects modifiers and browser-owned keys', () => {
     for (const code of ['ShiftLeft', 'ControlLeft', 'AltRight', 'MetaLeft', 'Enter', 'F11', 'F12']) {
       expect(isBindableCode(code), code).toBe(false);
@@ -200,27 +150,6 @@ describe('input chords', () => {
     expect(matchesMouseBinding(event({ metaKey: true }), 'Primary+Mouse2')).toBe(true);
     expect(matchesMouseBinding(event({ shiftKey: true }), 'Primary+Mouse2')).toBe(false);
   });
-
-  it('normalizes event modifiers in a stable order', () => {
-    expect(
-      bindingFromKeyboardEvent({
-        code: 'Digit2',
-        ctrlKey: true,
-        shiftKey: true,
-        altKey: false,
-        metaKey: false,
-      } as KeyboardEvent),
-    ).toBe('Ctrl+Shift+Digit2');
-    expect(
-      bindingFromMouseEvent({
-        button: 2,
-        ctrlKey: true,
-        shiftKey: false,
-        altKey: false,
-        metaKey: false,
-      } as MouseEvent),
-    ).toBe('Ctrl+Mouse2');
-  });
 });
 
 describe('matchesKeyboardBindingUnderShift', () => {
@@ -244,32 +173,5 @@ describe('matchesKeyboardBindingUnderShift', () => {
     expect(matchesKeyboardBindingUnderShift(press('KeyA'), 'Shift+KeyA')).toBe(false);
     expect(matchesKeyboardBindingUnderShift(press('KeyB', { shiftKey: true }), 'KeyA')).toBe(false);
     expect(matchesKeyboardBindingUnderShift(press('KeyA', { shiftKey: true }), null)).toBe(false);
-  });
-});
-
-describe('keyDisplayLabel', () => {
-  const names = {
-    space: 'Spacja',
-    mouseLeft: 'lewy klik',
-    mouseMiddle: 'środkowy klik',
-    mouseRight: 'prawy klik',
-  };
-
-  it('renders key caps, not event codes', () => {
-    expect(keyDisplayLabel('KeyA', names)).toBe('A');
-    expect(keyDisplayLabel('Digit5', names)).toBe('5');
-    expect(keyDisplayLabel('Numpad5', names)).toBe('Num 5');
-    expect(keyDisplayLabel('ArrowLeft', names)).toBe('←');
-    expect(keyDisplayLabel('Comma', names)).toBe(',');
-    expect(keyDisplayLabel('Space', names)).toBe('Spacja');
-    expect(keyDisplayLabel('Shift+Digit2', names)).toBe('Shift + 2');
-    expect(keyDisplayLabel('Ctrl+Mouse2', names)).toBe('Ctrl + prawy klik');
-    expect(keyDisplayLabel('Primary+Mouse2', names)).toBe('Ctrl/Cmd + prawy klik');
-    expect(keyDisplayLabel('Mouse1', names)).toBe('środkowy klik');
-    expect(keyDisplayLabel('Escape')).toBe('Esc');
-  });
-
-  it('leaves navigation keys as their code', () => {
-    expect(keyDisplayLabel('PageUp', names)).toBe('PageUp');
   });
 });

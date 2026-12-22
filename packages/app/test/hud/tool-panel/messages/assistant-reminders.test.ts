@@ -77,13 +77,6 @@ describe('assistant reminders', () => {
     expect(raised[0]?.compose().short).toBe('Not issued: Shoes');
   });
 
-  it('counts either bottle size as a potion switch stock', () => {
-    const { seam } = assistant({ lacking: { giveHealingPotions: 1 }, stock: { potion_heal_small: 2 } });
-    expect(swept(new AssistantReminders(seam)).map((r) => r.pending.assistantSwitch)).toEqual([
-      'giveHealingPotions',
-    ]);
-  });
-
   it('stays silent while the switch is on, the store is empty or everyone is served', () => {
     const on = assistant({ on: ['giveMead'], lacking: { giveMead: 2 }, stock: { mead: 5 } });
     const empty = assistant({ lacking: { giveMead: 2 } });

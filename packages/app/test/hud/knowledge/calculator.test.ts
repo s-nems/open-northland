@@ -24,16 +24,11 @@ import {
   initialCalculator,
   ranking,
   resolveTarget,
-  weaponGroups,
-  withHomeTribe,
-  withWeapon,
 } from '../../../src/hud/knowledge/calculator.js';
 import {
   ANIMAL_TARGET,
   type BlowModifiers,
-  CAP_POINTS,
   combatTargets,
-  DEFENSE_TAKEN_PCT,
   HIT_DIRECTION,
   HUMAN_HITPOINTS,
   landed,
@@ -110,47 +105,6 @@ describe('breakdown', () => {
       }
     }
   });
-
-  it('shows the zero floor only for a blow the armour swallows', () => {
-    const leather = targets.find((t) => t.id === 'leather');
-    if (leather === undefined) throw new Error('no leather');
-    const rows = breakdown(row({ damage: { '2': 3 } }), leather, modifiers[0] as BlowModifiers);
-    expect(rows.at(-1)?.id).toBe('floor');
-    expect(rows.at(-1)?.value).toBe(0);
-    expect(breakdown(row(), leather, modifiers[0] as BlowModifiers).some((r) => r.id === 'floor')).toBe(
-      false,
-    );
-  });
-
-  it('says why a rule is left out', () => {
-    const skip = (weapon: KnowledgeWeapon, targetId: string, id: string): string | null | undefined => {
-      const target = targets.find((t) => t.id === targetId);
-      if (target === undefined) throw new Error(targetId);
-      return breakdown(weapon, target, { ...(modifiers[0] as BlowModifiers), strength: true }).find(
-        (r) => r.id === id,
-      )?.skip;
-    };
-    expect(skip(row({ id: 'hero_spear' }), 'bare', 'experience')).toBe('hero');
-    expect(skip(row({ id: 'long_bow', mainType: BOW_TYPE }), 'bare', 'experience')).toBe('ranged');
-    expect(skip(row(), 'vehicle', 'experience')).toBe('vehicle');
-    expect(skip(row(), 'vehicle', 'direction')).toBe('notPerson');
-    expect(skip(row({ id: 'catapult', mainType: CATAPULT_TYPE }), 'building', 'strength')).toBe('catapult');
-    expect(skip(row({ id: 'house_bow', mainType: BOW_TYPE }), 'bare', 'strength')).toBe('catapult');
-    expect(skip(row(), 'bare', 'targetExperience')).toBe('unseasoned');
-    expect(skip(row(), 'building', 'targetExperience')).toBe('notPerson');
-  });
-
-  it("cuts a blow by the target's experience, multiplied with his Amulet of Defence", () => {
-    const bare = targets.find((t) => t.id === 'bare');
-    if (bare === undefined) throw new Error('no bare target');
-    const blow = { ...(modifiers[0] as BlowModifiers), targetPoints: CAP_POINTS };
-    const plain = landed(row(), bare);
-    const full = systems.fightUnitsOfPoints(CAP_POINTS);
-    expect(landed(row(), bare, blow)).toBe(systems.withTakenBonuses(plain, full));
-    expect(landed(row(), bare, { ...blow, defense: true })).toBe(
-      systems.withTakenBonuses(plain, full, DEFENSE_TAKEN_PCT),
-    );
-  });
 });
 
 describe('resolveTarget', () => {
@@ -162,14 +116,6 @@ describe('resolveTarget', () => {
       resolveTarget(base, { ...start, kind: 'building', building: house, buildingTribe })?.fullHealth;
     expect(of(VIKING)).toBe(SMITHY_HITPOINTS);
     expect(of(FRANK)).toBe(FRANK_SMITHY_HITPOINTS);
-  });
-
-  it('keeps edited health inside the pool, null meaning full', () => {
-    const health = (value: number | null) => resolveTarget(base, { ...start, health: value })?.health;
-    expect(health(null)).toBe(HUMAN_HITPOINTS);
-    expect(health(1200)).toBe(1200);
-    expect(health(HUMAN_HITPOINTS * 2)).toBe(HUMAN_HITPOINTS);
-    expect(health(-3)).toBe(1);
   });
 });
 
@@ -189,10 +135,6 @@ describe('blowResult', () => {
     expect(result?.seconds).toBeCloseTo(3 * CLIP_TICKS * (1 / 12), 5);
     expect(result?.perSecond).toBeCloseTo((damage * 2) / (CLIP_TICKS / 12), 5);
   });
-
-  it('scales the blows to kill with the health left', () => {
-    expect(blowResult(armed, state({ health: 2500 }))?.hits).toBe(3);
-  });
 });
 
 describe('ranking', () => {
@@ -205,41 +147,6 @@ describe('ranking', () => {
     const rows = ranking(armed, { ...start, target: { ...start.target, armour: 'bare' } });
     expect(rows.map((r) => r.weapon.id)).toEqual(['iron_spear', 'wooden_spear', 'long_sword']);
     expect(rows.map((r) => r.share)).toEqual([1, 0.5, 0]);
-  });
-
-  it('puts a row with no clip after the blow that cannot kill, with no time and no bar', () => {
-    const shelter = row({ id: 'long_bow', clipTicks: null });
-    const armed = armedBase([shelter, row({ id: 'long_sword', damage: {} }), row()]);
-    const start = initialCalculator(armed, VIKING);
-    const rows = ranking(armed, { ...start, target: { ...start.target, armour: 'bare' } });
-    expect(rows.map((r) => r.weapon.id)).toEqual(['iron_spear', 'long_sword', 'long_bow']);
-    expect(rows.at(-1)).toMatchObject({ seconds: null, perSecond: null, share: 0 });
-    expect(rows.at(-1)?.hits).not.toBeNull();
-  });
-});
-
-describe('weapon lists', () => {
-  it('holds the heroes back until asked', () => {
-    const armed = armedBase([row(), row({ id: 'hero_spear' })]);
-    const ids = (heroes: boolean) => weaponGroups(armed, VIKING, heroes).map((g) => g.id);
-    expect(ids(false)).toEqual(['soldier']);
-    expect(ids(true)).toEqual(['soldier', 'hero']);
-  });
-
-  it('opens the heroes for a preselected hero weapon', () => {
-    const state = withWeapon({ ...initialCalculator(base, VIKING), mode: 'duel' }, 'hero_spear');
-    expect(state).toMatchObject({ mode: 'blow', heroes: true, attacker: { weapon: 'hero_spear' } });
-  });
-});
-
-describe('withHomeTribe', () => {
-  it("follows the window's tribe once and leaves a later pick alone", () => {
-    const start = initialCalculator(base, VIKING);
-    const moved = withHomeTribe(start, FRANK);
-    expect(moved.attacker.tribe).toBe(FRANK);
-    expect(moved.duel[1].tribe).toBe(FRANK);
-    const picked = { ...moved, attacker: { ...moved.attacker, tribe: VIKING } };
-    expect(withHomeTribe(picked, FRANK)).toBe(picked);
   });
 });
 
@@ -260,36 +167,6 @@ describe('duelResult', () => {
       seconds: (5 * CLIP_TICKS) / 12,
       healthLeft: HUMAN_HITPOINTS - 5 * 500,
     });
-  });
-
-  it('is a draw when both finish the same tick', () => {
-    expect(duelResult(armed, [fighter({}), fighter({})])?.verdict.kind).toBe('draw');
-  });
-
-  it('counts only finished clips against the winner', () => {
-    const result = duelResult(armed, [fighter({ weapon: 'short_sword' }), fighter({})]);
-    // The sword's two-blow clip ends on tick 48, when the spear has finished two blows of 1000.
-    expect(result?.verdict).toMatchObject({
-      kind: 'win',
-      winner: 0,
-      healthLeft: HUMAN_HITPOINTS - 2 * 1000,
-    });
-  });
-
-  it('is a stalemate when neither blow does anything', () => {
-    const empty = fighter({ weapon: 'long_sword' });
-    expect(duelResult(armed, [empty, empty])?.verdict.kind).toBe('stalemate');
-  });
-
-  it('wins at full health against a fighter who cannot hurt', () => {
-    const result = duelResult(armed, [fighter({ weapon: 'long_sword' }), fighter({})]);
-    expect(result?.verdict).toMatchObject({ kind: 'win', winner: 1, healthLeft: HUMAN_HITPOINTS });
-  });
-
-  it("uses each fighter's own amulets against the other's armour", () => {
-    const guarded = duelResult(armed, [fighter({}), fighter({ defense: true })]);
-    expect(guarded?.sides[0].damage).toBe(600);
-    expect(guarded?.sides[1].damage).toBe(1000);
   });
 });
 

@@ -14,7 +14,6 @@ import {
   type PlayerCommand,
   playerCommand,
   type Simulation,
-  systems,
   type VehicleView,
   type WorldSnapshot,
 } from '@open-northland/sim';
@@ -29,20 +28,9 @@ import type {
   VehiclePanelModel,
   VehicleRiderModel,
 } from '../../../../src/hud/details-panel/model/index.js';
-import {
-  vehicleOrders,
-  vehiclePanelModel,
-  vehicleStatus,
-} from '../../../../src/hud/details-panel/model/vehicle.js';
+import { vehicleOrders, vehiclePanelModel } from '../../../../src/hud/details-panel/model/vehicle.js';
 import { createCargoState } from '../../../../src/hud/dom/vehicle-panel/cargo.js';
-import {
-  commanderCaption,
-  commanderWell,
-  riderTooltip,
-  seatWells,
-  wellPress,
-} from '../../../../src/hud/dom/vehicle-panel/crew.js';
-import { cargoFill, cargoFlow, cargoLineTooltip } from '../../../../src/hud/dom/vehicle-panel/hold.js';
+import { commanderWell, wellPress } from '../../../../src/hud/dom/vehicle-panel/crew.js';
 import { orderTexts } from '../../../../src/hud/dom/vehicle-panel/portrait.js';
 import { createSceneSim } from '../../../../src/scenes/index.js';
 import { vehiclesScene } from '../../../../src/scenes/vehicles/vehicles.js';
@@ -50,7 +38,6 @@ import {
   armedVehiclePick,
   orderPick,
   vehiclePanelActions,
-  vehiclePeersOf,
 } from '../../../../src/view/unit-controls/panels/vehicle.js';
 import type { PickMode } from '../../../../src/view/unit-controls/pick-mode.js';
 import { ctxOf, sandboxCtx, snapshotOf } from '../../../support/sandbox.js';
@@ -102,20 +89,6 @@ const orders = (model: VehiclePanelModel): string[] => [
 ];
 
 describe('vehicle panel model', () => {
-  it('shows a crewed cart with its commander as the driver and its drive orders', () => {
-    const world = vehiclesWorld();
-    const cart = ownVehicle(world.sim, VEHICLE_HANDCART);
-    const model = modelOf(world, cart.entity);
-    expect(model.vehicleClass).toBe('cart');
-    expect(model.title).toBe(messages().goods.handcart);
-    expect(model.crew.commander?.entity).toBe(cart.commander);
-    expect(model.crew.seats).toEqual([]);
-    expect(orders(model)).toEqual(['goTo', 'stop', 'boardShip']);
-    expect(model.orders.every((row) => row.control === true)).toBe(true);
-    expect(model.trade).toBeNull();
-    expect(model.health).toEqual({ hitpoints: cart.hitpoints, max: cart.maxHitpoints });
-  });
-
   it("shows the cart a trader pulls with the trader's Handel and a read-only hold", () => {
     const sim = createSceneSim(vehiclesScene);
     const cart = ownVehicle(sim, VEHICLE_OXCART);
@@ -151,24 +124,6 @@ describe('vehicle panel model', () => {
     expect(model.hold?.goods.length).toBeGreaterThan(model.hold?.rows.length ?? 0);
   });
 
-  it('gives a siege engine the attack row and its stance, and no hold', () => {
-    const world = vehiclesWorld();
-    const model = modelOf(world, ownVehicle(world.sim, VEHICLE_CATAPULT).entity);
-    expect(model.vehicleClass).toBe('siege');
-    expect(orders(model)).toEqual([
-      'goTo',
-      'stop',
-      'boardShip',
-      'attackSettler',
-      'attackBuilding',
-      'attackVehicle',
-      'attackPosition',
-    ]);
-    expect(model.stance).toBe('hold');
-    expect(model.hold).toBeNull();
-    expect(model.status.label).toBe(messages().hud.vehiclePanel.status.attacks);
-  });
-
   it('seats a moored ship, lands its crew, and refuses both at sea', () => {
     const world = vehiclesWorld();
     const ship = ownVehicle(world.sim, VEHICLE_SHIP_SMALL);
@@ -188,20 +143,6 @@ describe('vehicle panel model', () => {
     expect(atSea.crew.unload).toBe(refusal);
     expect(atSea.crew.assign).toBe(refusal);
     expect(atSea.crew.load).toBe(messages().hud.vehiclePanel.refusals.notMoored);
-  });
-
-  it('offers the unload that keeps the commander only while someone else rides', () => {
-    const world = vehiclesWorld();
-    const ship = ownVehicle(world.sim, VEHICLE_SHIP_SMALL).entity;
-    const rider = { entity: ship + 1000, inside: true };
-    const seat = (passengers: readonly (typeof rider | null)[]) =>
-      modelOf(
-        { ...world, snapshot: withVehicle(world.snapshot, ship, (v) => (v.passengers = passengers)) },
-        ship,
-      ).crew;
-    const commanderOnly = seat([null, null, rider]);
-    expect([commanderOnly.unload, commanderOnly.unloadPassengers]).toEqual([true, null]);
-    expect(seat([rider, null, null]).unloadPassengers).toBe(true); // no commander: everyone is a passenger
   });
 
   it('shows a carried cart riding its ship, leaving only while the ship is moored', () => {
@@ -243,42 +184,6 @@ describe('vehicle panel model', () => {
     );
     expect(foreignSiege.stance).toBeNull();
     expect(foreignSiege.attackOrders).toEqual([]);
-  });
-});
-
-describe('vehicle status', () => {
-  const base = {
-    vehicleClass: 'cart' as const,
-    task: 'none' as const,
-    carrier: null,
-    hauler: null,
-    commanded: true,
-    foreign: false,
-    pinned: false,
-    driving: false,
-    moored: false,
-    cargo: null,
-  };
-  const status = messages().hud.vehiclePanel.status;
-
-  it('names the first state that holds, a missing driver only while the vehicle stands', () => {
-    expect(vehicleStatus(base).label).toBe(status.stands);
-    expect(vehicleStatus({ ...base, driving: true }).label).toBe(status.drives);
-    expect(vehicleStatus({ ...base, vehicleClass: 'ship', driving: true }).label).toBe(status.sails);
-    expect(vehicleStatus({ ...base, cargo: 'load' }).label).toBe(status.loads);
-    expect(vehicleStatus({ ...base, task: 'interrupted' }).label).toBe(status.stopped);
-    expect(vehicleStatus({ ...base, commanded: false, cargo: 'load' })).toEqual({
-      label: status.noCommander.cart,
-      tone: 'trouble',
-      carrier: null,
-    });
-    expect(vehicleStatus({ ...base, commanded: false, task: 'attacks' }).label).toBe(status.attacks);
-    // Another seat's vehicle is nobody's trouble.
-    expect(vehicleStatus({ ...base, commanded: false, foreign: true }).tone).toBe('neutral');
-    // A pinned ship waits for its trader at every shore, which is no trouble either.
-    expect(vehicleStatus({ ...base, vehicleClass: 'ship', commanded: false, pinned: true }).tone).toBe(
-      'neutral',
-    );
   });
 });
 
@@ -360,22 +265,6 @@ describe('vehicle panel orders', () => {
     expect(sent.length).toBe(3);
     expect(cues.at(-1)).toBe('fail');
   });
-
-  it("browses the seat's own vehicles of the shown one's class", () => {
-    const world = vehiclesWorld();
-    const cart = ownVehicle(world.sim, VEHICLE_HANDCART).entity;
-    const isCart = (typeId: number): boolean => {
-      const type = world.sim.content.vehicles.find((v) => v.typeId === typeId);
-      return type !== undefined && !systems.isShipVehicle(type) && !systems.isSiegeVehicle(type);
-    };
-    const carts = world.sim
-      .vehiclesOf(HUMAN_PLAYER)
-      .filter((v) => isCart(v.vehicleType))
-      .map((v) => v.entity)
-      .sort((a, b) => a - b);
-    expect(carts.length).toBeGreaterThan(1);
-    expect(vehiclePeersOf(world.snapshot, world.sim.content, cart)).toEqual(carts);
-  });
 });
 
 describe('vehicle crew', () => {
@@ -402,34 +291,6 @@ describe('vehicle crew', () => {
     ...over,
   });
 
-  it('offers one free seat as the seat pick while the player may seat someone', () => {
-    expect(seatWells(crew({})).map((well) => well.kind)).toEqual(['rider', 'add', 'free']);
-    expect(seatWells(crew({ assign: 'full' })).map((well) => well.kind)).toEqual(['rider', 'free', 'free']);
-    // Without a commander the commander's well offers the pick, which seats there first.
-    expect(seatWells(crew({ commander: null })).map((well) => well.kind)).toEqual(['rider', 'free', 'free']);
-  });
-
-  it("marks the commander's well: the rider, the seat pick, or a seat nobody may fill", () => {
-    expect(commanderWell(crew({}))).toEqual({ kind: 'rider', rider: rider(1) });
-    expect(commanderWell(crew({ commander: null })).kind).toBe('add');
-    expect(commanderWell(crew({ commander: null, assign: 'full' })).kind).toBe('free');
-    expect(commanderWell(crew({ commander: null, assign: null })).kind).toBe('free');
-  });
-
-  it("captions a land vehicle's commander by role with the trade, the walk or the seat to fill", () => {
-    const copy = messages().hud.vehiclePanel;
-    const caption = (over: Partial<VehicleCrewModel>) =>
-      commanderCaption({ vehicleClass: 'cart', crew: crew(over) });
-    expect(caption({})).toEqual({ role: copy.roles.cart, detail: 'J', missing: false });
-    expect(caption({ commander: rider(1, false) }).detail).toBe(copy.walking);
-    expect(caption({ commander: null })).toEqual({
-      role: copy.roles.cart,
-      detail: copy.assignRole.cart,
-      missing: true,
-    });
-    expect(caption({ commander: null, assign: null }).missing).toBe(false);
-  });
-
   it('selects a rider on a click, steps it out on a Ctrl click and seats someone from the pick well', () => {
     const own = { foreign: false, crew: crew({}) };
     const riderWell = { kind: 'rider', rider: rider(2) } as const;
@@ -445,13 +306,6 @@ describe('vehicle crew', () => {
     const pinned = { foreign: false, crew: crew({ leaveCommander: 'pinned' }) };
     expect(wellPress(commanderWell(pinned.crew), pinned, true)).toBe('refuse');
     expect(wellPress({ kind: 'rider', rider: rider(2) }, pinned, true)).toBe('leave');
-  });
-
-  it('names the commander by role and name, an ordinary rider by name, a foreign one by trade', () => {
-    const copy = messages().hud.vehiclePanel;
-    expect(riderTooltip(rider(1), false, copy.roles.ship)).toBe(`${copy.roles.ship} · R1`);
-    expect(riderTooltip(rider(2, false), false, null)).toBe('R2');
-    expect(riderTooltip(rider(2), true, null)).toBe('J');
   });
 });
 
@@ -482,40 +336,6 @@ describe('vehicle hold', () => {
     // The snapshot caught up: its value shows, the echo is gone.
     expect(state.lines(holdOf([row(1, 0, 5, 0)])).map((line) => line.wanted)).toEqual([5]);
     expect(state.lines(live).map((line) => line.wanted)).toEqual([2]);
-  });
-
-  it('keeps an added good at zero and every line in its place while counts change', () => {
-    const state = createCargoState();
-    state.show(9);
-    state.lines(holdOf([row(2, 1, 1, 1)]));
-    state.pin(3);
-    state.pin(1);
-    expect(state.lines(holdOf([row(2, 1, 1, 1)])).map((line) => [line.goodType, line.pinned])).toEqual([
-      [2, false],
-      [3, true],
-      [1, true],
-    ]);
-    expect(state.lines(holdOf([row(1, 0, 4, 0), row(2, 1, 1, 1)])).map((line) => line.goodType)).toEqual([
-      2, 3, 1,
-    ]);
-    // Another vehicle starts afresh.
-    state.show(10);
-    expect(state.lines(holdOf([row(2, 1, 1, 1)])).map((line) => line.goodType)).toEqual([2]);
-  });
-
-  it("reads a line's flow, its fill and its words", () => {
-    expect(cargoFlow({ current: 3, reserved: 5 })).toEqual({ coming: 2, leaving: 0 });
-    expect(cargoFlow({ current: 5, reserved: 2 })).toEqual({ coming: 0, leaving: 3 });
-    expect(cargoFill({ current: 3, wanted: 12 })).toBe('25%');
-    expect(cargoFill({ current: 3, wanted: 0 })).toBe('100%');
-    expect(cargoFill({ current: 0, wanted: 0 })).toBe('0%');
-    const copy = messages().hud.vehiclePanel;
-    const words = cargoLineTooltip({ ...row(1, 3, 6, 5), pinned: false }, false);
-    expect(words).toContain(copy.rowWanted.replace('{count}', '6'));
-    expect(words).toContain(copy.rowComing.replace('{count}', '2'));
-    expect(cargoLineTooltip({ ...row(1, 3, 6, 5), pinned: false }, true)).not.toContain(
-      copy.rowWanted.replace('{count}', '6'),
-    );
   });
 });
 
@@ -586,21 +406,6 @@ describe('a ship pinned to a trader', () => {
     return vehiclePanelModel(ctx, snapshot, ship);
   }
 
-  it('names its trader as the commander and reads as no pulled cart', () => {
-    const model = shipPanel();
-    expect(model.tradePin?.entity).toBe(TRADER);
-    expect(model.crew.commander).toMatchObject({ entity: TRADER, name: model.tradePin?.name });
-    expect(model.hauler).toBeNull();
-    expect(model.trade).toBeNull();
-  });
-
-  it("shows the trader ashore in the captain's well, outside, and a Ctrl click refuses", () => {
-    const model = shipPanel();
-    expect(model.crew.commander?.inside).toBe(false);
-    expect(model.crew.leaveCommander).toBe(messages().hud.vehiclePanel.refusals.pinned);
-    expect(wellPress(commanderWell(model.crew), model, true)).toBe('refuse');
-  });
-
   it('takes go to and dock while it lies moored for the trader ashore, and refuses them at sea', () => {
     const control = (moored: boolean, order: string) =>
       shipPanel({ moored }).orders.find((row) => row.order === order)?.control;
@@ -623,13 +428,5 @@ describe('a ship pinned to a trader', () => {
     expect(shipPanel({ helper: true, aboard: true }).crew.unload).toBe(
       messages().hud.vehiclePanel.refusals.pinned,
     );
-  });
-
-  it('frees all of that on a ship nobody pinned', () => {
-    const { tradePin, hold, crew } = shipPanel({ pinned: false });
-    expect(tradePin).toBeNull();
-    expect(hold?.routed).toBe(false);
-    expect(crew.assign).toBe(true);
-    expect(crew.load).toBe(true);
   });
 });

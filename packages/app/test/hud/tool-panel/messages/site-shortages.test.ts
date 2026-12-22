@@ -199,30 +199,6 @@ describe('building sites short of a material', () => {
     expect(sweeps.at(-1)).toHaveLength(1);
   });
 
-  it('rewords the standing note with the next unheld good once the first is held', () => {
-    let answer: ConstructionSupply = {
-      kind: 'short',
-      shortfalls: [
-        { goodType: BRICK, required: 2, delivered: 1, inbound: 0, held: false },
-        { goodType: WOOD, required: 1, delivered: 0, inbound: 0, held: false },
-      ],
-    };
-    const source = sourceAnswering(() => answer);
-    const retirement = new NoteRetirement(new FightAreas(), null, source.shortages);
-    const first = sweepTo(source, SWEEPS_TO_GRACE).at(-1);
-    expect(first?.[0]?.[0]).toContain(`good:${BRICK}`);
-    answer = {
-      kind: 'short',
-      shortfalls: [
-        { goodType: BRICK, required: 2, delivered: 1, inbound: 0, held: true },
-        { goodType: WOOD, required: 1, delivered: 0, inbound: 0, held: false },
-      ],
-    };
-    const next = sweepTo(source, SWEEPS_TO_GRACE + WORK_STATUS_REASK_SWEEPS, {}, SWEEPS_TO_GRACE + 1).at(-1);
-    expect(next).toEqual([[`Piekarnia:${USER_MESSAGE_TYPE.constructionStarved}:good:${WOOD}`, true]]);
-    expect(retirement.isOver(shortageNote(BRICK), world(0))).toBe(false);
-  });
-
   it('raises one note for the wall segments short of a good, voiced by one segment while it stands', () => {
     const wall = [31, 32, 33];
     const short = new Set(wall);

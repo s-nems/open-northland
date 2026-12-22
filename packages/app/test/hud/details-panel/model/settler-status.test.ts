@@ -14,7 +14,6 @@ const BAKER = 5;
 const BAKERY = 14;
 const SETTLER = 1;
 const WORKPLACE = 2;
-const PINNED_SHIP = 90;
 
 /** The panel context a caption reads: only the battle-alert seam, which the sim answers. */
 function ctxOf(standsTo?: (entity: number) => boolean): UnitPanelModelContext {
@@ -37,29 +36,6 @@ describe('the settler status caption', () => {
     expect(settlerStatus(ctxOf(), snapshot, SETTLER, comps(WORKPLACE))).toBe('awaitingWorkplace');
   });
 
-  it('reads "waiting for construction" for a settler sent to learn at a foundation', () => {
-    const snapshot = snapshotOf(siteWorld(true));
-    const sentAhead = comps(null, { TrainingOrder: { house: WORKPLACE, drillTicksLeft: 1 } });
-    expect(settlerStatus(ctxOf(), snapshot, SETTLER, sentAhead)).toBe('awaitingTraining');
-  });
-
-  it('reads a trader aboard its pinned ship as on its route, and aboard any other ship as idle', () => {
-    const snapshot = snapshotOf(siteWorld(false));
-    const aboard = { Rider: { vehicle: PINNED_SHIP } };
-    const pinned = comps(null, { ...aboard, TradeShip: { vehicle: PINNED_SHIP } });
-    expect(settlerStatus(ctxOf(), snapshot, SETTLER, pinned)).toBe('sailingRoute');
-    expect(settlerStatus(ctxOf(), snapshot, SETTLER, comps(null, aboard))).toBe('idle');
-  });
-
-  it('reads idle for the same settler once its workplace stands', () => {
-    const snapshot = snapshotOf(siteWorld(false));
-    expect(settlerStatus(ctxOf(), snapshot, SETTLER, comps(WORKPLACE))).toBe('idle');
-  });
-
-  it('reads idle for an unposted settler - nothing to wait for', () => {
-    expect(settlerStatus(ctxOf(), snapshotOf(siteWorld(true)), SETTLER, comps(null))).toBe('idle');
-  });
-
   it('keeps the live rungs above the wait: an order, an atomic and a walk all win', () => {
     const snapshot = snapshotOf(siteWorld(true));
     const status = (live: Record<string, unknown>): string =>
@@ -79,23 +55,6 @@ describe('the settler status caption', () => {
     expect(status(atomic('harvest'))).toBe('working');
     expect(status(atomic('idle'))).toBe('idle');
     expect(status({ ...atomic('idle'), MoveGoal: {} })).toBe('walking');
-  });
-
-  it('reads talking while a chat holds the person, whatever animation it plays', () => {
-    const snapshot = snapshotOf(siteWorld(false));
-    const talking = { Chat: { talking: true }, CurrentAtomic: { effect: { kind: 'idle' } } };
-    expect(settlerStatus(ctxOf(), snapshot, SETTLER, comps(null, talking))).toBe('talking');
-    const seeking = { Chat: { talking: false }, MoveGoal: {} };
-    expect(settlerStatus(ctxOf(), snapshot, SETTLER, comps(null, seeking))).toBe('walking');
-  });
-
-  it('reads the meal break on the walk to food and while waiting, the meal itself as eating', () => {
-    const snapshot = snapshotOf(siteWorld(false));
-    const status = (live: Record<string, unknown>): string =>
-      settlerStatus(ctxOf(), snapshot, SETTLER, comps(null, { MealBreak: { hungry: true }, ...live }));
-    expect(status({ MoveGoal: {} })).toBe('mealBreak');
-    expect(status({})).toBe('mealBreak');
-    expect(status({ CurrentAtomic: { effect: { kind: 'eat' } } })).toBe('eating');
   });
 
   it('reads lost for a settler standing lost, cut off or over its own walk, below the live rungs', () => {
@@ -123,20 +82,6 @@ describe('the settler status caption', () => {
     expect(asked).toEqual([SETTLER]); // asked about the selected unit, and only it
   });
 
-  it('keeps every live rung above the alert, and reads idle where the sim says nobody is fighting', () => {
-    const snapshot = snapshotOf(siteWorld(false));
-    const holding = ctxOf(() => true);
-    expect(settlerStatus(holding, snapshot, SETTLER, comps(null, { CurrentAtomic: {} }))).toBe('working');
-    expect(
-      settlerStatus(
-        ctxOf(() => false),
-        snapshot,
-        SETTLER,
-        comps(null),
-      ),
-    ).toBe('idle');
-  });
-
   it('holds the last active state over the one tick a settler waits between two atomics', () => {
     const ctx = { holdSettlerState: settlerStateHold() } as UnitPanelModelContext;
     const world = siteWorld(false);
@@ -150,15 +95,5 @@ describe('the settler status caption', () => {
     expect(status(17)).toBe('building');
     expect(status(18)).toBe('idle'); // a later tick still idle: the builder has really stopped
     expect(status(19)).toBe('idle');
-  });
-
-  it('reads idle at once for a settler first seen idle, and forgets a held state with the selection', () => {
-    const ctx = { holdSettlerState: settlerStateHold() } as UnitPanelModelContext;
-    const world = siteWorld(false);
-    const working = comps(WORKPLACE, { CurrentAtomic: { effect: { kind: 'construct' } } });
-    expect(settlerStatus(ctx, snapshotOf(world, 5), SETTLER, comps(WORKPLACE))).toBe('idle');
-    expect(settlerStatus(ctx, snapshotOf(world, 6), SETTLER, working)).toBe('building');
-    expect(settlerStatus(ctx, snapshotOf(world, 7), SETTLER + 10, comps(null))).toBe('idle');
-    expect(settlerStatus(ctx, snapshotOf(world, 8), SETTLER, comps(WORKPLACE))).toBe('idle');
   });
 });

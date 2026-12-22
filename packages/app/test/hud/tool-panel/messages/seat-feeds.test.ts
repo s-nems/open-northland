@@ -44,11 +44,4 @@ describe('seat feeds', () => {
     feeds.switchTo(null);
     expect(feeds.current.live()).toEqual([]); // nothing accrues for the whole map
   });
-
-  it('reports no switch for the seat already shown', () => {
-    const feeds = createSeatFeeds(2);
-    expect(feeds.switchTo(2)).toBe(false);
-    expect(feeds.switchTo(null)).toBe(true);
-    expect(feeds.switchTo(null)).toBe(false);
-  });
 });

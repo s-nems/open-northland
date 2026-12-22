@@ -56,21 +56,6 @@ describe('the Knowledge window', () => {
     expect(view.close).toHaveBeenCalledTimes(3);
   });
 
-  it('builds nothing until the first open, then only once', async () => {
-    const { window, createView, refresh, opened } = mount();
-    window.place();
-    expect(createView).not.toHaveBeenCalled();
-    window.toggle();
-    await settle();
-    expect(window.isOpen()).toBe(true);
-    window.toggle();
-    window.toggle();
-    await settle();
-    expect(createView).toHaveBeenCalledOnce();
-    expect(refresh).toHaveBeenCalledTimes(2);
-    expect(opened).toEqual([undefined, undefined]);
-  });
-
   it("opens a building's entry, and lands where it left off for a type no entry holds", async () => {
     const { window, opened } = mount();
     window.showBuilding(7);

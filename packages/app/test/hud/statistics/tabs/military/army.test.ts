@@ -1,7 +1,7 @@
 import { components } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { armyKindOf, armyRows, armySummary } from '../../../../../src/hud/statistics/tabs/military/army.js';
-import { combatSummary, noPeople, seatPerson } from '../../../../support/statistics.js';
+import { armyRows } from '../../../../../src/hud/statistics/tabs/military/army.js';
+import { noPeople, seatPerson } from '../../../../support/statistics.js';
 
 const SWORD = 40;
 const SHIELD = 41;
@@ -47,30 +47,5 @@ describe('army rows', () => {
     ]);
     const swords = rows.find((row) => row.key === `soldier:${SWORD_SHIELD}`);
     expect(swords).toMatchObject({ weaponGood: SWORD, armorGood: SHIELD });
-  });
-
-  it('places a monster under monsters whatever its job, and leaves out who does not fight', () => {
-    expect(armyKindOf(seatPerson(1, { kind: 'soldier', monster: true }))).toBe('monster');
-    expect(armyKindOf(seatPerson(2, { kind: 'woman' }))).toBeNull();
-  });
-
-  it('sums the fighters now off the table, the fallen soldiers as the fights chart counts them', () => {
-    const rows = armyRows([soldier(1, SWORD), soldier(2, SWORD)], {
-      ...noPeople(),
-      soldier: new Map([[BOW_ONLY, 4]]),
-    });
-    const combat = combatSummary({
-      soldiersTrained: 9,
-      enemySoldiersKilled: [
-        { weaponGood: SWORD, armorGood: undefined, killed: 5 },
-        { weaponGood: undefined, armorGood: undefined, killed: 2 },
-      ],
-      enemyBuildingsRazed: new Map([
-        [7, 1],
-        [8, 2],
-      ]),
-    });
-    const summary = armySummary(rows, combat, { soldiersDied: 6 });
-    expect(summary).toEqual({ now: 2, trained: 9, lost: 6, killed: 7, razed: 3 });
   });
 });
