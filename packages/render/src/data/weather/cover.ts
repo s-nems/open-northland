@@ -77,13 +77,6 @@ function writeEquilibrium(out: MutableTargets, rain: number, snow: number, sand:
   out.dust = response(sand, SAND_SATURATING_AMOUNT) * (1 - wet);
 }
 
-/** The cover a sector settles at under steady `rain`, `snow` and `sand` field amounts (0..1). */
-export function coverEquilibrium(rain: number, snow: number, sand: number): CoverTargets {
-  const out = { wet: 0, snow: 0, dust: 0 };
-  writeEquilibrium(out, rain, snow, sand);
-  return out;
-}
-
 /** The share of its gap a cover closes in `dt` under time constant `seconds`. */
 function blend(dt: number, seconds: number): number {
   return 1 - Math.exp(-dt / seconds);

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { JINGLE_DUCK_FULL_DB } from '../../../src/data/bank/bindings.js';
 import {
   CALM_RETURN_MAX_WAIT_S,
   DEFAULT_VOLUMES,
   MENU_MUSIC_TIMING,
-  MUSIC_DUCK_GAIN,
   MUSIC_DUCK_RAMP_S,
   MUSIC_SWITCH_TIMING,
   type MusicCue,
@@ -395,12 +395,13 @@ describe('WebAudioEngine jingle duck', () => {
     const { duck } = mixerGraph(ctx);
     engine.apply(DUCKED_FRAME);
     await flush(); // the duck lands with the wav, once its load resolves
+    const ducked = 10 ** (JINGLE_DUCK_FULL_DB / 20);
     // No later frame is needed: a hidden tab that draws nothing still gets its music back.
     expect(duck.gain.events).toEqual([
       { kind: 'cancel', value: 1, time: 0 },
       { kind: 'set', value: 1, time: 0 },
-      { kind: 'ramp', value: MUSIC_DUCK_GAIN, time: MUSIC_DUCK_RAMP_S },
-      { kind: 'set', value: MUSIC_DUCK_GAIN, time: JINGLE_HOLD_S },
+      { kind: 'ramp', value: ducked, time: MUSIC_DUCK_RAMP_S },
+      { kind: 'set', value: ducked, time: JINGLE_HOLD_S },
       { kind: 'ramp', value: 1, time: JINGLE_HOLD_S + MUSIC_DUCK_RAMP_S },
     ]);
   });

@@ -2,13 +2,13 @@ import { sparseIndexedSheet } from '@open-northland/formats/atlas/sparse-sheet';
 import { describe, expect, it } from 'vitest';
 import {
   alphaMaskOf,
-  buildAlphaMask,
   lazyAlphaMask,
   MASK_BAND_ROWS,
   maskSolidAt,
   SOLID_ALPHA_MIN,
 } from '../../../../src/gpu/sprite-pool/picking/alpha-mask.js';
 import { RecolouredPageSource } from '../../../../src/gpu/textures/recoloured-pages.js';
+import { pixelMask } from '../../../support/alpha-mask.js';
 
 /**
  * `alphaMaskOf` needs a real 2d context and returns null without one, leaving the picker on its box hit,
@@ -24,9 +24,9 @@ function rgbaWithAlpha(width: number, height: number, alphas: readonly number[])
   return rgba;
 }
 
-describe('buildAlphaMask / maskSolidAt', () => {
+describe('maskSolidAt', () => {
   it('marks a texel solid exactly when alpha >= SOLID_ALPHA_MIN', () => {
-    const mask = buildAlphaMask(rgbaWithAlpha(2, 2, [0, SOLID_ALPHA_MIN - 1, SOLID_ALPHA_MIN, 255]), 2, 2);
+    const mask = pixelMask(rgbaWithAlpha(2, 2, [0, SOLID_ALPHA_MIN - 1, SOLID_ALPHA_MIN, 255]), 2, 2);
     expect(maskSolidAt(mask, 0, 0)).toBe(false); // fully transparent
     expect(maskSolidAt(mask, 1, 0)).toBe(false); // soft shadow, below the threshold
     expect(maskSolidAt(mask, 0, 1)).toBe(true); // exactly at the threshold
@@ -37,7 +37,7 @@ describe('buildAlphaMask / maskSolidAt', () => {
     const GREEN = 1;
     // Index 9 uncovered, then index 0 covered: the layout's red is never coverage.
     const rgba = Uint8Array.from([9, 0, 0, 255, 0, 255, 0, 255]);
-    const mask = buildAlphaMask(rgba, 2, 1, GREEN);
+    const mask = pixelMask(rgba, 2, 1, GREEN);
     expect(maskSolidAt(mask, 0, 0)).toBe(false);
     expect(maskSolidAt(mask, 1, 0)).toBe(true);
   });
@@ -53,11 +53,13 @@ describe('lazyAlphaMask', () => {
   const rowsOf = (y0: number, rows: number): Uint8Array =>
     rgba.subarray(y0 * width * 4, (y0 + rows) * width * 4);
 
-  it('answers every texel as the whole-page mask does', () => {
-    const whole = buildAlphaMask(rgba, width, height);
+  it('answers every texel of every band by its own alpha', () => {
     const lazy = lazyAlphaMask(width, height, { channel: ALPHA, stride: 4 }, rowsOf);
     for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) expect(maskSolidAt(lazy, x, y)).toBe(maskSolidAt(whole, x, y));
+      for (let x = 0; x < width; x++) {
+        const alpha = rgba[(y * width + x) * 4 + ALPHA] ?? 0;
+        expect(maskSolidAt(lazy, x, y)).toBe(alpha >= SOLID_ALPHA_MIN);
+      }
     }
   });
 });

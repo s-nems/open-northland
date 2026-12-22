@@ -11,6 +11,7 @@ import { createPooled } from '../../../src/gpu/sprite-pool/pooled-entity.js';
 import * as drawable from '../../../src/gpu/textures/drawable-resource.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
 import { WrittenPageSource } from '../../../src/gpu/textures/written-page-source.js';
+import { pixelMask } from '../../support/alpha-mask.js';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -135,7 +136,7 @@ describe('building sampling bind', () => {
     expect(pe.selectionEllipse).toEqual({ cx: 0, cy: 2, rx: 8, ry: 4 });
     const rgba = new Uint8ClampedArray(14 * 16 * 4);
     rgba[(2 * 14 + 2) * 4 + 3] = 255;
-    vi.spyOn(alphaMask, 'alphaMaskOf').mockReturnValue(alphaMask.buildAlphaMask(rgba, 14, 16));
+    vi.spyOn(alphaMask, 'alphaMaskOf').mockReturnValue(pixelMask(rgba, 14, 16));
     expect(pixelHit(pe, 1, -10, -18)).toBe(true);
     expect(pixelHit(pe, 1, -8, -18)).toBe(false);
     binder.bind(pe, item, [layer], { ...frame, enhancedSampling: false }, 2);

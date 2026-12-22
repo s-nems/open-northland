@@ -163,8 +163,6 @@ const MONO_CHANNELS = 1;
  *  the same wait a close gives its fade, since a layout flip is not scheduled on the audio clock. */
 export const MONO_SWAP_DELAY_S = CLOSE_GRACE_S;
 
-/** The music's gain under a jingle that names no depth of its own ({@link OneShot.jingleDuckDb}). */
-export const MUSIC_DUCK_GAIN = 10 ** (JINGLE_DUCK_FULL_DB / 20);
 /** The duck's fade time each way in the original: 300 ms, exponential because the original ramps the
  *  audiopath volume linearly in dB. */
 export const MUSIC_DUCK_RAMP_S = 0.3;

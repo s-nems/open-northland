@@ -259,7 +259,6 @@ export {
   isNarrationRate,
   type MapRecordingLoader,
   MONO_SWAP_DELAY_S,
-  MUSIC_DUCK_GAIN,
   MUSIC_DUCK_RAMP_S,
   MUSIC_STOP_FADE_S,
   MUSIC_SWITCH_TIMING,

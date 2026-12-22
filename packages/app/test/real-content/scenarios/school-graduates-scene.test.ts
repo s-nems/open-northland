@@ -1,12 +1,11 @@
 import { JOB_BAKER, JOB_SMITH, JOB_TAILOR } from '@open-northland/content/catalog/jobs';
-import { components, type Simulation } from '@open-northland/sim';
+import { components, type Simulation, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { createSceneSim } from '../../../src/scenes/index.js';
 import {
   CAKE_GOOD,
   graduateJoiners,
   LEATHER_ARMOR_GOOD,
-  methodPupil,
   PLATE_ARMOR_GOOD,
   schoolGraduatesScene,
 } from '../../../src/scenes/settlers/school-graduates.js';
@@ -26,7 +25,9 @@ function graduatedScene(): Promise<Simulation> {
 
 /** The `jobType` graduate works at a `buildingId` and makes `good` alone of its products. */
 function expectStartsOn(sim: Simulation, jobType: number, buildingId: string, good: string): void {
-  const pupil = methodPupil(sim, jobType);
+  const pupil = [...sim.world.query(components.Settler)].find(
+    (e) => systems.playedJobOf(sim.world, sim.content, e) === jobType,
+  );
   if (pupil === undefined) throw new Error(`no settler of job ${jobType} in the scene`);
   const workplace = sim.world.get(pupil, components.JobAssignment).workplace;
   const building = sim.content.buildings.find(

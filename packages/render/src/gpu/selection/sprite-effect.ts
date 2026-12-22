@@ -130,12 +130,3 @@ export class SelectionGraphics extends Graphics {
     this.onViewUpdate();
   }
 }
-
-/** The outline quad an element draws, or null for any other element. */
-export function outlineOf(sprite: object | null): OutlineSprite | null {
-  return sprite instanceof OutlineSprite ? sprite : null;
-}
-
-export function spriteBloodEffect(sprite: object | null): number {
-  return sprite instanceof SelectionSprite ? sprite.bloodEffect : 0;
-}

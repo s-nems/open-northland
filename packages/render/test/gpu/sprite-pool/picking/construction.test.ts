@@ -7,6 +7,7 @@ import * as alphaMask from '../../../../src/gpu/sprite-pool/picking/alpha-mask.j
 import { pixelHit, siteFlagHit } from '../../../../src/gpu/sprite-pool/picking/pick.js';
 import { createPooled } from '../../../../src/gpu/sprite-pool/pooled-entity.js';
 import { TextureCache } from '../../../../src/gpu/textures/texture-cache.js';
+import { pixelMask } from '../../../support/alpha-mask.js';
 import { drawItem } from '../../../support/fixtures.js';
 
 const FRAME: AtlasFrame = { x: 2, y: 2, width: 8, height: 8, offsetX: -4, offsetY: -8 };
@@ -26,7 +27,7 @@ function fixture() {
   pe.motion.drawY = 200;
   const layer: ResolvedLayer = { source: page, frame: FRAME, scale: 2, reveal: 0.5 };
   const pixels = new Uint8Array(16 * 16 * 4).fill(255);
-  vi.spyOn(alphaMask, 'alphaMaskOf').mockReturnValue(alphaMask.buildAlphaMask(pixels, 16, 16));
+  vi.spyOn(alphaMask, 'alphaMaskOf').mockReturnValue(pixelMask(pixels, 16, 16));
   cleanup.push(() => {
     pe.container.destroy({ children: true });
     cache.clear();
@@ -90,8 +91,8 @@ describe('construction pixel picking', () => {
       cleanup.push(() => revealed.destroy(true));
       const pixels = new Uint8Array(8 * 8 * 4);
       pixels[(1 * 8 + 4) * 4 + 3] = 255;
-      const revealedMask = alphaMask.buildAlphaMask(pixels, 8, 8);
-      const solid = alphaMask.buildAlphaMask(new Uint8Array(16 * 16 * 4).fill(255), 16, 16);
+      const revealedMask = pixelMask(pixels, 8, 8);
+      const solid = pixelMask(new Uint8Array(16 * 16 * 4).fill(255), 16, 16);
       vi.spyOn(alphaMask, 'alphaMaskOf').mockImplementation((source) =>
         source === page ? solid : source === revealedSource ? revealedMask : null,
       );

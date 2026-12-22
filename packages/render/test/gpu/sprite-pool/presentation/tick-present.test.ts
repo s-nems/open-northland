@@ -3,7 +3,6 @@ import { Container, Sprite, Texture } from 'pixi.js';
 import { describe, expect, it, vi } from 'vitest';
 import type { DrawItem } from '../../../../src/data/scene/index.js';
 import type { DirectionalAnim } from '../../../../src/data/sprites/settler-bindings.js';
-import { spriteBloodEffect } from '../../../../src/gpu/selection/sprite-effect.js';
 import { type PoolFrame, SpritePool } from '../../../../src/gpu/sprite-pool/index.js';
 import {
   createPresentationTrack,
@@ -11,6 +10,7 @@ import {
 } from '../../../../src/gpu/sprite-pool/presentation/present-item.js';
 import type { SettlerCharacter, SpriteSheet } from '../../../../src/gpu/textures/sprite-sheet.js';
 import { TextureCache } from '../../../../src/gpu/textures/texture-cache.js';
+import { bloodOf } from '../../../support/blood.js';
 import { entity, lookBinding, snapshotOf } from '../../../support/fixtures.js';
 
 /** A settler presented again in the same tick repeats its last resolve while nothing it reads moved. */
@@ -250,7 +250,7 @@ describe('SpritePool - a frame between ticks', () => {
     const { layer, pool } = countingPool();
     pool.reconcile(frameAt(0.25));
     const sprites = (layer.children[0] as Container | undefined)?.children ?? [];
-    expect(sprites.some((sprite) => spriteBloodEffect(sprite) > 0)).toBe(false);
+    expect(sprites.some((sprite) => bloodOf(sprite) > 0)).toBe(false);
     pool.ingestBlood(
       [
         {
@@ -265,6 +265,6 @@ describe('SpritePool - a frame between ticks', () => {
       TICK,
     );
     pool.reconcile(frameAt(0.5));
-    expect(sprites.some((sprite) => spriteBloodEffect(sprite) > 0)).toBe(true);
+    expect(sprites.some((sprite) => bloodOf(sprite) > 0)).toBe(true);
   });
 });

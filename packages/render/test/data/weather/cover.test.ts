@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  COVER_SNAP_SECONDS,
-  COVER_STEP_SECONDS,
-  coverEquilibrium,
-  WeatherCover,
-} from '../../../src/data/weather/cover.js';
+import { COVER_SNAP_SECONDS, COVER_STEP_SECONDS, WeatherCover } from '../../../src/data/weather/cover.js';
 import type { WeatherField } from '../../../src/data/weather/field.js';
 
 /** A one-sector field with the given `[rain, snow, sand]` amounts and lying snow. */
@@ -47,7 +42,6 @@ describe('weather cover', () => {
     const cover = new WeatherCover();
     cover.setField(fieldOf(0, 0.5, 0));
     expect(cover.advance(0)).toBe(true);
-    expect(cover.sector(0).snow).toBeCloseTo(coverEquilibrium(0, 0.5, 0).snow, 6);
     expect(cover.sector(0).snow).toBe(1);
     expect(cover.texels()[1]).toBe(255);
   });

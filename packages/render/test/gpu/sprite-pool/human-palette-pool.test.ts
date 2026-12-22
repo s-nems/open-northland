@@ -4,11 +4,11 @@ import { describe, expect, it } from 'vitest';
 import type { Viewport } from '../../../src/data/projection/index.js';
 import type { ElevationField } from '../../../src/data/terrain/index.js';
 import { PalettedQuad } from '../../../src/gpu/paletted-sprite/index.js';
-import { spriteBloodEffect } from '../../../src/gpu/selection/sprite-effect.js';
 import { type PoolFrame, SpritePool } from '../../../src/gpu/sprite-pool/index.js';
 import { HumanPaletteLut } from '../../../src/gpu/textures/human-palette-lut.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
 import type { SpriteAtlas, SpriteSheet } from '../../../src/index.js';
+import { bloodOf } from '../../support/blood.js';
 import { entity, snapshotOf } from '../../support/fixtures.js';
 import { syntheticHumanLut } from '../../support/human-palettes.js';
 
@@ -146,7 +146,7 @@ it('keeps blood on visible bodies across culling and clears even detached fighte
     .flatMap((c) => c.children)
     .filter((c) => c instanceof PalettedQuad && !c.glow);
   expect(bodies).toHaveLength(2);
-  expect(bodies.map(spriteBloodEffect)).toEqual([0, 0]);
+  expect(bodies.map(bloodOf)).toEqual([0, 0]);
   pool.ingestBlood(
     [
       {
@@ -162,16 +162,16 @@ it('keeps blood on visible bodies across culling and clears even detached fighte
     1,
   );
   pool.reconcile({ ...frame, tick: 2 });
-  expect(bodies.every((b) => spriteBloodEffect(b) > 0)).toBe(true);
+  expect(bodies.every((b) => bloodOf(b) > 0)).toBe(true);
   pool.reconcile({ ...frame, tick: 3, viewport: EAST_ONLY });
   pool.reconcile({ ...frame, tick: 120 });
-  expect(bodies.every((b) => spriteBloodEffect(b) > 0)).toBe(true);
+  expect(bodies.every((b) => bloodOf(b) > 0)).toBe(true);
   pool.reconcile({ ...frame, tick: 121, viewport: EAST_ONLY });
   pool.setBloodEnabled(false);
-  expect(bodies.map(spriteBloodEffect)).toEqual([0, 0]);
+  expect(bodies.map(bloodOf)).toEqual([0, 0]);
   pool.setBloodEnabled(true);
   pool.reconcile({ ...frame, tick: 122 });
-  expect(bodies.map(spriteBloodEffect)).toEqual([0, 0]);
+  expect(bodies.map(bloodOf)).toEqual([0, 0]);
   pool.destroy();
   lut.source.destroy();
 });
