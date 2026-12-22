@@ -6,11 +6,11 @@
  * The stylesheet gives it the game's look; the inline styles keep it on screen and readable if the
  * stylesheet never arrived.
  */
-import { REPORT_LIMITS, type ReportTrigger, type ReportUpload } from '@open-northland/data';
+import { REPORT_LIMITS, type ReportTrigger } from '@open-northland/data';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '@open-northland/i18n';
 import { isBrave } from '@open-northland/platform/browser-support';
 import { servedByBrowser } from '@open-northland/platform/host';
-import { diag } from '@open-northland/platform/log';
+import { attachmentList } from './attachment-list.js';
 import {
   type AttachmentKind,
   hasWords,
@@ -20,7 +20,8 @@ import {
   uploadList,
 } from './case.js';
 import './dialog.css';
-import { reportUrl } from './send.js';
+import { element } from './element.js';
+import { reportPreview } from './preview.js';
 
 /** Above the HUD's windows (2000), its verdict (2500) and the campaign's movies (10000). */
 const DIALOG_Z_INDEX = '10100';
@@ -49,14 +50,6 @@ export function isReportDialog(element: Element): boolean {
   return element.matches(REPORT_DIALOG_SELECTOR);
 }
 
-const KIB = 1024;
-const MIB = KIB * KIB;
-/** The preview shows this many commands of a long log and counts the rest. */
-const PREVIEW_COMMANDS = 20;
-/** A preview longer than this is cut; the download holds everything. */
-const PREVIEW_MAX_CHARS = 300_000;
-const PREVIEW_DEBOUNCE_MS = 300;
-const ATTACHMENT_ORDER: readonly AttachmentKind[] = ['commands', 'settings', 'screenshot', 'save'];
 const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), textarea:not(:disabled), summary, a[href]';
 /** Problems whose explanation already says they happened before this start. */
 const SAID_EARLIER: ReadonlySet<ReportTrigger> = new Set(['renderer-gone']);
@@ -90,57 +83,6 @@ export interface ReportDialog {
   /** The game stopped for good: the dialog says so and offers a reload. */
   stopped(): void;
   close(): void;
-}
-
-function formatSize(bytes: number): string {
-  const copy = messages().bugReport;
-  const tag = bcp47Tag();
-  if (bytes < MIB) {
-    const size = new Intl.NumberFormat(tag, { maximumFractionDigits: 0 }).format(
-      Math.max(1, Math.ceil(bytes / KIB)),
-    );
-    return formatMessage(copy.sizeKb, { size });
-  }
-  const size = new Intl.NumberFormat(tag, { maximumFractionDigits: 1 }).format(bytes / MIB);
-  return formatMessage(copy.sizeMb, { size });
-}
-
-/** Base64 bytes and long command logs shown by size, so the preview stays readable. */
-function previewReplacer(_key: string, value: unknown): unknown {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return value;
-  const record = value as Record<string, unknown>;
-  const out: Record<string, unknown> = { ...record };
-  if (typeof record.data === 'string' && ('type' in record || 'name' in record)) {
-    out.data = `[${formatSize((record.data.length * 3) / 4)} of base64 data, not shown]`;
-  }
-  if (Array.isArray(record.commands) && record.commands.length > PREVIEW_COMMANDS) {
-    out.commands = [
-      ...record.commands.slice(0, PREVIEW_COMMANDS),
-      `[${record.commands.length - PREVIEW_COMMANDS} more commands, not shown]`,
-    ];
-  }
-  return out;
-}
-
-function previewText(uploads: readonly ReportUpload[], api: string): string {
-  const text = uploads
-    .map(
-      (upload) =>
-        `POST ${reportUrl(api, upload.part, upload.id)}\n${JSON.stringify(upload, previewReplacer, 2)}`,
-    )
-    .join('\n\n');
-  return text.length <= PREVIEW_MAX_CHARS ? text : `${text.slice(0, PREVIEW_MAX_CHARS)}\n…`;
-}
-
-function element<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className: string,
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
 }
 
 let nextDialogId = 0;
@@ -216,24 +158,8 @@ export function openReportDialog(opts: ReportDialogOptions, api: string): Report
   contact.placeholder = copy.contactPlaceholder;
   const contactHint = element('p', 'on-report__hint', copy.contactHint);
 
-  const files = element('fieldset', 'on-report__files');
-  files.append(element('legend', 'on-report__legend', copy.attachments));
-  const boxes = new Map<
-    AttachmentKind,
-    { row: HTMLElement; box: HTMLInputElement; size: HTMLElement; note: HTMLElement }
-  >();
-  for (const kind of ATTACHMENT_ORDER) {
-    const row = element('label', 'on-report__file');
-    const box = element('input', 'on-report__check');
-    box.type = 'checkbox';
-    const size = element('span', 'on-report__size');
-    const note = element('span', 'on-report__note');
-    row.append(box, element('span', 'on-report__file-name', copy.attachment[kind]), size, note);
-    row.hidden = true;
-    files.append(row);
-    boxes.set(kind, { row, box, size, note });
-  }
-
+  const attachments = attachmentList(kase, opts.defaults);
+  const files = attachments.root;
   const heldRow = element('label', 'on-report__file');
   const heldBox = element('input', 'on-report__check');
   heldBox.type = 'checkbox';
@@ -246,10 +172,21 @@ export function openReportDialog(opts: ReportDialogOptions, api: string): Report
   /** The held reports Send took along, for the preview after it. */
   let heldSent: readonly ReportCase[] = [];
 
-  const preview = element('details', 'on-report__preview');
-  const summary = element('summary', 'on-report__summary', copy.preview);
-  const pre = element('pre', 'on-report__json');
-  preview.append(summary, pre);
+  const preview = reportPreview(
+    {
+      sent: () =>
+        kase.submitted ? [...kase.handedOver, ...heldSent.flatMap((other) => other.handedOver)] : null,
+      pending: async () => {
+        const uploads = await kase.compose(input());
+        const others = heldBox.checked && !heldRow.hidden ? held : [];
+        const light = others
+          .map((other) => other.lightUpload())
+          .filter((upload): upload is NonNullable<typeof upload> => upload !== null);
+        return [...uploadList(uploads), ...light];
+      },
+    },
+    api,
+  );
 
   const privacy = element('p', 'on-report__privacy', copy.privacy);
   const actions = element('footer', 'on-report__actions');
@@ -276,7 +213,7 @@ export function openReportDialog(opts: ReportDialogOptions, api: string): Report
     contact,
     contactHint,
     files,
-    preview,
+    preview.root,
   );
   root.append(head, intro);
   // The desktop shell ships its own browser, so only the web app has one to suggest.
@@ -295,12 +232,7 @@ export function openReportDialog(opts: ReportDialogOptions, api: string): Report
   const input = (): PlayerInput => ({
     comment: text.value,
     contact: contact.value,
-    include: Object.fromEntries(
-      ATTACHMENT_ORDER.map((kind) => {
-        const entry = boxes.get(kind);
-        return [kind, entry !== undefined && !entry.row.hidden && entry.box.checked];
-      }),
-    ) as Record<AttachmentKind, boolean>,
+    include: attachments.included(),
   });
 
   const statusText = (): string => {
@@ -317,44 +249,6 @@ export function openReportDialog(opts: ReportDialogOptions, api: string): Report
         return `${formatMessage(copy.status.sent, { number })} ${copy.additionsHint}`;
       default:
         return copy.status[kase.delivery];
-    }
-  };
-
-  const paintFiles = (): void => {
-    const offers = kase.offers;
-    const fixed = kase.firstPartOut();
-    const want = input().include;
-    for (const kind of ATTACHMENT_ORDER) {
-      const entry = boxes.get(kind);
-      if (entry === undefined) continue;
-      let bytes: number | null = null;
-      let note = '';
-      let locked = false;
-      if (kind === 'commands') {
-        bytes = kase.commands?.bytes ?? null;
-        if (fixed) {
-          // The first part carries them, or no later part can.
-          if (!kase.carriedCommands()) bytes = null;
-          locked = true;
-          if (kase.delivery === 'sent') note = copy.included;
-        } else if (kase.commands !== null && !kase.commands.slice.whole) note = copy.shortened;
-      } else if (kind === 'settings') {
-        bytes = offers?.settings.bytes ?? null;
-      } else if (kind === 'screenshot') {
-        bytes = offers?.screenshot?.bytes ?? null;
-      } else {
-        bytes = offers?.save?.bytes ?? null;
-        note = copy.large;
-      }
-      if (bytes !== null && entry.row.hidden) entry.box.checked = opts.defaults(kind);
-      entry.row.hidden = bytes === null;
-      if (bytes === null) continue;
-      entry.size.textContent = formatSize(bytes);
-      if (locked) entry.box.checked = true;
-      const heavy = kind === 'screenshot' || kind === 'save';
-      const over = heavy && !entry.box.checked && !kase.fitsAddendum({ ...want, [kind]: true });
-      entry.box.disabled = locked || over || kase.submitted;
-      entry.note.textContent = over ? copy.overCap : note;
     }
   };
 
@@ -375,45 +269,15 @@ export function openReportDialog(opts: ReportDialogOptions, api: string): Report
     download.disabled = kase.delivery === 'preparing';
     text.readOnly = kase.submitted;
     contact.readOnly = kase.submitted;
-    paintFiles();
-    if (preview.open) schedulePreview();
+    attachments.paint();
+    preview.refresh();
   };
 
-  let previewTimer: ReturnType<typeof setTimeout> | null = null;
-  const schedulePreview = (): void => {
-    if (previewTimer !== null) clearTimeout(previewTimer);
-    // After Send the preview shows what went out.
-    if (kase.submitted) {
-      pre.textContent = previewText(
-        [...kase.handedOver, ...heldSent.flatMap((other) => other.handedOver)],
-        api,
-      );
-      return;
-    }
-    previewTimer = setTimeout(() => {
-      previewTimer = null;
-      void kase.compose(input()).then(
-        (uploads) => {
-          const others = heldBox.checked && !heldRow.hidden ? held : [];
-          const light = others
-            .map((other) => other.lightUpload())
-            .filter((upload): upload is NonNullable<typeof upload> => upload !== null);
-          pre.textContent = previewText([...uploadList(uploads), ...light], api);
-        },
-        (error: unknown) => diag.warn('report', 'preview failed', error),
-      );
-    }, PREVIEW_DEBOUNCE_MS);
-  };
-  preview.addEventListener('toggle', () => {
-    if (preview.open) schedulePreview();
-  });
   text.addEventListener('input', () => {
     textError.hidden = true;
-    if (preview.open) schedulePreview();
+    preview.refresh();
   });
-  contact.addEventListener('input', () => {
-    if (preview.open) schedulePreview();
-  });
+  contact.addEventListener('input', preview.refresh);
   files.addEventListener('change', paint);
 
   let closed = false;
@@ -422,7 +286,7 @@ export function openReportDialog(opts: ReportDialogOptions, api: string): Report
     if (closed) return;
     closed = true;
     unsubscribe();
-    if (previewTimer !== null) clearTimeout(previewTimer);
+    preview.dispose();
     // Read before the removal, which leaves the focus on the body.
     const focused = root.contains(document.activeElement);
     (shade ?? root).remove();
@@ -492,7 +356,7 @@ export function openReportDialog(opts: ReportDialogOptions, api: string): Report
       heldName.textContent = formatMessage(pluralForm(held.length, copy.alsoSendHeld, bcp47Tag()), {
         count: held.length,
       });
-      if (preview.open) schedulePreview();
+      preview.refresh();
     },
     focus() {
       (manual ? text : root).focus();
