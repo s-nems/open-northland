@@ -18,6 +18,7 @@ import { isStaleCodeError } from '@open-northland/platform/foreign-error';
 import { diag } from '@open-northland/platform/log';
 import { type EntryRunner, type Route, routeFor } from './routes.js';
 
+let handingOver = false;
 let cursorsInstalled = false;
 let colorBlindInstalled = false;
 let cursorConfineInstalled = false;
@@ -124,15 +125,24 @@ export async function runEntry(
  * Hands this document to another entry rather than navigating to it: a navigation ends the browser's
  * fullscreen grant, and only a fresh user gesture inside the next document could take it back. The
  * URL changes with the handover, so a load that fails first leaves the caller's screen and URL
- * untouched. The navigation guard owns what going back does afterwards.
+ * untouched. The navigation guard owns what going back does afterwards. A second press while the entry
+ * downloads is dropped: two entries would mount over each other.
  */
 export function swapToEntry(
   search: string,
   teardown: () => void,
   run: (params: URLSearchParams, onLoaded: () => void) => Promise<void> = runEntry,
 ): Promise<void> {
+  if (handingOver) return Promise.resolve();
+  handingOver = true;
+  let loading = true;
+  const settled = (): void => {
+    if (loading) handingOver = false;
+    loading = false;
+  };
   return run(new URLSearchParams(search), () => {
+    settled();
     pushEntryUrl(search);
     teardown();
-  });
+  }).finally(settled);
 }
