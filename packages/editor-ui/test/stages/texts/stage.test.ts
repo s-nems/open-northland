@@ -275,6 +275,20 @@ describe('the Texts stage', () => {
     expect(model.main.texts.texts.t4?.ita).toBe('Franchi');
   });
 
+  it('offers a language to add no more once a redo added it under the open list', async () => {
+    const { history } = await open();
+    const offered = () =>
+      [...document.querySelectorAll('.editor-texts__addchoice')].map((choice) => choice.textContent);
+    click(buttonNamed('Dodaj język'));
+    click(buttonNamed('Deutsch'));
+    history.undo();
+    click(buttonNamed('Dodaj język'));
+    expect(offered()).toContain('Deutsch');
+    history.redo();
+    expect(offered()).not.toContain('Deutsch');
+    expect(document.activeElement?.contains(document.querySelector('.editor-texts__addlist'))).toBe(true);
+  });
+
   it('undoes a removed language with its texts, then its translation, then the language itself', async () => {
     const { model, history } = await open();
     const chips = () =>

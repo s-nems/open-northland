@@ -233,6 +233,11 @@ export function createLanguageBar(
     const note = noteLine(bar.addNote);
     return [heading, list, note];
   };
+  /** Fill open popover `popover` anew, the keyboard back on it where it stood inside. */
+  const refill = (popover: Popover, nodes: readonly HTMLElement[]): void => {
+    if (popover.body.contains(document.activeElement)) popover.body.focus();
+    popover.body.replaceChildren(...nodes);
+  };
   add.addEventListener('click', () => {
     if (isDisabled(add)) return;
     pickPopover?.close();
@@ -246,6 +251,7 @@ export function createLanguageBar(
     openPopover: () =>
       addPopover?.open === true ? addPopover : pickPopover?.open === true ? pickPopover : undefined,
     show(view) {
+      const offered = shown?.free ?? [];
       shown = view;
       write(requiredName, names[view.required]);
       setTip(required, `${bar.requiredTip} ${fallbackText(view.required)}`);
@@ -289,10 +295,12 @@ export function createLanguageBar(
         setHidden(pickMark, true);
         setTip(pick, bar.besideOn);
       }
-      if (hasOptional && pickPopover?.open === true) {
-        pickPopover.body.replaceChildren(...fillPick(view));
-      }
+      if (hasOptional && pickPopover?.open === true) refill(pickPopover, fillPick(view));
       const full = view.free.length === 0;
+      if (addPopover?.open === true && offered.join() !== view.free.join()) {
+        if (full) addPopover.close();
+        else refill(addPopover, fillAdd(view.free));
+      }
       setDisabled(add, full);
       setTip(add, full ? bar.allAdded : bar.add);
     },
