@@ -340,13 +340,16 @@ export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
     }
   }
 
-  /** Runs `work` with the other buttons held; whatever it says goes in a toast. */
+  /** Runs `work` with the other buttons held; whatever it says goes in a toast, and so does a store that
+   *  did not read. */
   async function running(work: () => Promise<string | null>): Promise<void> {
     if (busy) return;
     busy = true;
     try {
       const said = await work();
       if (said !== null) toast(said);
+    } catch {
+      toast(own.unavailable);
     } finally {
       busy = false;
     }

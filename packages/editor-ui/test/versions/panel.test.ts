@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 /** The editor's panel over a map holding `OLD_40`, with the versions each save made. */
-function panelOf() {
+function panelOf(more: Partial<MapVersions> = {}) {
   const saves: { readonly name: VersionName; readonly replace: boolean }[] = [];
   const versions: MapVersions = {
     list: async () => [OLD_40],
@@ -44,6 +44,7 @@ function panelOf() {
     exportFile: async () => ({ kind: 'missing' }),
     remove: async () => 'removed',
     listen: () => () => undefined,
+    ...more,
   };
   const panel = createVersionsPanel({
     words,
@@ -101,6 +102,24 @@ describe('saving a version in the editor', () => {
     ]);
     expect(described.value).toBe('');
   });
+});
+
+it('says a version could not be read when the store fails, and answers the next press', async () => {
+  const exportFile = vi
+    .fn<MapVersions['exportFile']>()
+    .mockRejectedValue(new Error('the database is closing'));
+  panelOf({ exportFile });
+  const download = await vi.waitFor(() => {
+    const found = document.querySelector<HTMLButtonElement>(
+      `.editor-version [aria-label="${words.versions.action.download}"]`,
+    );
+    if (found === null) throw new Error('no version is listed yet');
+    return found;
+  });
+  download.click();
+  await vi.waitFor(() => expect(document.body.textContent).toContain(words.versions.unavailable));
+  download.click();
+  expect(exportFile).toHaveBeenCalledTimes(2);
 });
 
 describe('undoing a restore', () => {
