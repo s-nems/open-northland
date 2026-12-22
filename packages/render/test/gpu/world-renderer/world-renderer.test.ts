@@ -232,6 +232,29 @@ describe('WorldRenderer scene graph', () => {
     renderer.dispose();
   });
 
+  it('draws the control-group numbers only while they are shown', () => {
+    const app = stubApp();
+    const renderer = new WorldRenderer(app);
+    const SETTLER = 1;
+    const frame = {
+      snapshot: snapshotOf([entity(SETTLER, 3, 4, { Settler: {}, Owner: { player: 0 } })]),
+      camera: { offsetX: 0, offsetY: 0, scale: 1 },
+      groupNumbers: new Map([[SETTLER, ['1']]]),
+    };
+    const world = worldLayerOf(app) as Container;
+    const labels = world.children[SLOTS.indexOf('groupNumbers')] as Container;
+
+    renderer.update(frame);
+    expect(labels.children).toHaveLength(0);
+    renderer.setGroupNumbersShown(true);
+    renderer.update(frame);
+    expect(labels.children).toHaveLength(1);
+    renderer.setGroupNumbersShown(false);
+    renderer.update(frame);
+    expect(labels.children).toHaveLength(0);
+    renderer.dispose();
+  });
+
   it('moves a site whose building leaves sight from the live foundation layer to the remembered one', () => {
     const app = stubApp();
     const renderer = new WorldRenderer(app);

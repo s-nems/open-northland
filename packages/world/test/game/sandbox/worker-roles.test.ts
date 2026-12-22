@@ -45,6 +45,11 @@ const WAREHOUSE_SLOTS = [
   { jobType: REAL_JOB.hunter, count: 3 },
 ];
 
+const FARM_SLOTS = [
+  { jobType: REAL_JOB.farmer, count: 4 },
+  { jobType: REAL_JOB.carrier, count: 1 },
+];
+
 describe('workerRoleOf classifies the raw real trades', () => {
   it('recognizes the outdoor gatherers by their raw ids (not only the rebased sandbox ids)', () => {
     expect(workerRoleOf(REAL_JOB.collector)).toBe('gatherer');
@@ -70,6 +75,10 @@ describe('assignmentPriority over real building slots', () => {
 describe('assignmentPriorityFor keeps the settler`s current trade', () => {
   it('a plain/idle settler on a warehouse becomes a carrier, not a hunter', () => {
     expect(assignmentPriorityFor(undefined, WAREHOUSE_SLOTS)).toEqual([REAL_JOB.carrier]);
+  });
+
+  it('a carrier on a farm stays a carrier - its offered trade is promoted ahead of the farmer', () => {
+    expect(assignmentPriorityFor(REAL_JOB.carrier, FARM_SLOTS)).toEqual([REAL_JOB.carrier, REAL_JOB.farmer]);
   });
 
   it('a soldier sent to the headquarters or a storehouse gets no slot, whatever his class', () => {

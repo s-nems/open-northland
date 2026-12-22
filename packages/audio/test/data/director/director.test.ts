@@ -493,6 +493,30 @@ describe('directAudio screen-gated jingles', () => {
     expect(direct([{ kind: 'buildingFinished', entity: entity(7) }]).oneShots).toHaveLength(0);
   });
 
+  it('rings the birth jingle for an own on-screen newborn but not for an unowned animal', () => {
+    const born = direct([{ kind: 'settlerBorn', entity: entity(3) }], { localPlayer: LOCAL });
+    expect(born.oneShots).toHaveLength(1);
+    expect(born.oneShots[0]?.files).toEqual(['jingles/jingles_birth.wav']);
+    const wild = direct([{ kind: 'settlerBorn', entity: entity(9) }], { localPlayer: LOCAL });
+    expect(wild.oneShots).toHaveLength(0);
+  });
+
+  it("rings the marriage jingle for the local player's own on-screen wedding only", () => {
+    const at = { hx: 11, hy: 10 };
+    const wedding = (player: number | null, where = at): SimEvent => ({
+      kind: 'settlersMarried',
+      a: entity(3),
+      b: entity(12),
+      player,
+      at: where,
+    });
+    const ours = direct([wedding(LOCAL)], { localPlayer: LOCAL });
+    expect(ours.oneShots.map((s) => s.files)).toEqual([['jingles/jingles_marriage.wav']]);
+    expect(direct([wedding(1)], { localPlayer: LOCAL }).oneShots).toHaveLength(0);
+    expect(direct([wedding(null)], { localPlayer: LOCAL }).oneShots).toHaveLength(0);
+    expect(direct([wedding(LOCAL, { hx: 400, hy: 400 })], { localPlayer: LOCAL }).oneShots).toHaveLength(0);
+  });
+
   it('keeps the defence alarm ringing map-wide, off screen included', () => {
     const events: readonly SimEvent[] = [{ kind: 'defenceAlarmRaised', entity: entity(7), player: LOCAL }];
     const frame = directAudio({

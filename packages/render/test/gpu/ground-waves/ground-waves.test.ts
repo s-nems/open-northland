@@ -113,6 +113,19 @@ describe('GroundWaveLayer', () => {
     expect(render).toHaveBeenCalledTimes(1);
   });
 
+  it('hands the drawn target back to Pixi after the copy, so its framebuffer cache stays true', () => {
+    const ground = new Container();
+    const layer = new GroundWaveLayer(fakeRenderer().renderer, ground);
+    layer.set([wave()]);
+    layer.update(WIDE, CAMERA, SCREEN, SCREEN, 0, true);
+    // An upscaled world draws into a texture of its own, not the canvas.
+    const frame = { frame: true };
+    const target = fakeTarget(true, undefined, { framebuffer: frame });
+    liftNode(ground).render(target.renderer);
+    expect(target.bindFramebuffer).toHaveBeenLastCalledWith(3, frame);
+    expect(target.pixiBind).toHaveBeenCalledWith(frame);
+  });
+
   it('copies and lifts in target pixels at the world resolution', () => {
     const { renderer, render } = fakeRenderer();
     const ground = new Container();

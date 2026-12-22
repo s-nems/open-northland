@@ -74,6 +74,20 @@ describe('buildScene - settler facing derivation', () => {
     expect(scene.find((d) => d.kind === 'settler' && d.ref === 1)?.facing).toBe(4); // faces E, not W
   });
 
+  it('a harvester (atomic 24) likewise faces the node it works, overriding a stale path heading', () => {
+    // The woodcutter's lingering path points west, away from the tree, so target facing has to win or
+    // the axe swings beside the trunk.
+    const chopper = entity(1, 1, 1, {
+      Settler: { tribe: 0 },
+      CurrentAtomic: { atomicId: 24, targetEntity: 2, targetTile: null },
+      AtomicClock: { pendingElapsed: 3 },
+      PathFollow: { towardX: 0 * ONE, towardY: 1 * ONE }, // west → block 1
+    });
+    const target = entity(2, 2, 1, { Resource: { goodType: 1, remaining: 3 } });
+    const scene = buildScene(snapshotOf([chopper, target]), FLAT_3x2);
+    expect(scene.find((d) => d.kind === 'settler' && d.ref === 1)?.facing).toBe(4); // faces E, into the tree
+  });
+
   it.each([36, 37, 38])('a fisher action (atomic %i) faces its fish swarm in the water', (atomicId) => {
     const fisher = entity(1, 1, 1, {
       Settler: { tribe: 0 },
@@ -96,6 +110,20 @@ describe('buildScene - settler facing derivation', () => {
     const well = entity(2, 2, 1, { Building: { buildingType: 10, built: ONE } });
     const scene = buildScene(snapshotOf([worker, well]), FLAT_3x2);
     expect(scene.find((d) => d.kind === 'settler' && d.ref === 1)?.facing).toBe(4);
+  });
+
+  it('a builder (atomic 39) faces the construction site from either side', () => {
+    // The builder stands east of the site with a stale path still pointing east. Action 39 has authored
+    // per-direction hammer lists, so the facing selects real frames.
+    const builder = entity(1, 2, 1, {
+      Settler: { tribe: 0 },
+      CurrentAtomic: { atomicId: 39, targetEntity: 2, targetTile: null },
+      AtomicClock: { pendingElapsed: 3 },
+      PathFollow: { towardX: 3 * ONE, towardY: 1 * ONE },
+    });
+    const site = entity(2, 1, 1, { Building: { buildingType: 1, built: 0 } });
+    const scene = buildScene(snapshotOf([builder, site]), FLAT_3x2);
+    expect(scene.find((d) => d.kind === 'settler' && d.ref === 1)?.facing).toBe(1); // W, into the site
   });
 
   it('a builder hammering a wall segment (atomic 42) faces the segment', () => {

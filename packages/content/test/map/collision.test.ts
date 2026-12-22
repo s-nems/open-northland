@@ -10,6 +10,7 @@ import { buildTerrainGraph } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
   NAV_LANDSCAPE_TYPES,
+  TERRAIN_BARREN,
   TERRAIN_BLOCKED,
   TERRAIN_IMPASSABLE,
   TERRAIN_MARGIN,
@@ -242,6 +243,11 @@ describe('buildCollisionTerrain', () => {
     expect(at(8, 0)).toBe(TERRAIN_MARGIN); // snow cell (4,0), triangle A
   });
 
+  it('classes walk+build ground with no biocanplanton (sand) as barren - open to all but the plough', () => {
+    expect(at(2, 6)).toBe(TERRAIN_BARREN); // sand cell (1,3), triangle A - the whole cell rejects sowing
+    expect(at(3, 7)).toBe(TERRAIN_BARREN);
+  });
+
   it("stamps a placed object's full-state walk body as blocked and its build ring as margin", () => {
     expect(at(4, 6)).toBe(TERRAIN_BLOCKED); // the trunk at its anchor node (walk-block wins over its own build ring)
     expect(at(6, 6)).toBe(TERRAIN_OPEN); // the lower-state row's node (anchor+2) - collapsed away
@@ -370,6 +376,13 @@ describe('buildCollisionTerrain', () => {
       graph.componentOf(graph.nodeAt(x + PAD_DX, y + PAD_DY));
     expect(componentAt(0, CORRIDOR_NODE_Y)).toBeGreaterThanOrEqual(0);
     expect(componentAt(g.width - 2 * PAD_DX - 1, CORRIDOR_NODE_Y)).toBe(componentAt(0, CORRIDOR_NODE_Y));
+  });
+
+  it('preserves the cell elevation lane for simulation height rules', () => {
+    const elevation = [0, 3, 8, 11];
+    const grounds = groundTable({ patterns: IR.gfxPatterns, triangleTypes: IR.trianglePatternTypes });
+    const raised = lowerTerrain(decodedTerrain(2, 2, { elevation: Uint8Array.from(elevation) }), grounds);
+    expect(buildCollisionTerrain(raised, IR).elevation).toEqual(Uint8Array.from(elevation));
   });
 
   it('patches the collision of an edited box to what the edited map builds', () => {

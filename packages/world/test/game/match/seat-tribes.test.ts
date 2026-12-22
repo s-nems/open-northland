@@ -1,6 +1,12 @@
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { type GameSession, NO_RULE_OVERRIDES, type SessionSeat } from '@open-northland/lockstep';
-import { components, type Entity, exportSaveGame } from '@open-northland/sim';
+import {
+  components,
+  type Entity,
+  exportSaveGame,
+  type MissionResultOp,
+  type MissionScript,
+} from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { authoredMapFile } from '../../../../content/test/support/world-maps.js';
 import { nationOf } from '../../../../sim/test/fixtures/buildings.js';
@@ -8,6 +14,7 @@ import { seatFlows } from '../../../src/game/match/seat-flows.js';
 import {
   type SeatedPerson,
   type SeatTribeRows,
+  seatedMissions,
   seatTribeRemap,
   sessionMapScript,
 } from '../../../src/game/match/seat-tribes.js';
@@ -28,6 +35,14 @@ const WOLVES = 20;
 const BARRACKS = 30;
 const SHIP = 45;
 const BUILDER = 7;
+
+/** The job a hero line names, and the hero beside it. */
+const HERO_JOB = 42;
+
+const BJARNI = 1;
+
+/** A vehicle type id; the remap reads only the line's seat and people. */
+const SHIP_VEHICLE = 1;
 /** Ticks run on each side of the save before the two worlds are compared. */
 const RESTORE_TICKS = 40;
 
@@ -182,6 +197,88 @@ describe('seatTribeRemap', () => {
     expect(withSaracenShift(1).building(staging, VIKING_BARRACKS)).toBe(VIKING_BARRACKS);
     expect(withSaracenShift(1).building(own, VIKING_BARRACKS)).toBe(SARACEN_BARRACKS);
   });
+
+  it('spawns what reaches the seat as the chosen people, and carries the seat for the handover net', () => {
+    const point = { hx: 0, hy: 0 };
+    const human = (player: number, tribe: number, humanId = 0): MissionResultOp => ({
+      opcode: 'SetHuman',
+      player,
+      tribe,
+      job: BUILDER,
+      point,
+      humanId,
+      behaviour: 0,
+    });
+    const house = (look: number): MissionResultOp => ({
+      opcode: 'SetHouse',
+      player: 0,
+      houseName: { look, stage: 0 },
+      level: 0,
+      built: true,
+      point,
+      objectId: 0,
+    });
+    const script: MissionScript = {
+      missions: [
+        {
+          successfullIf: 0,
+          active: true,
+          visible: false,
+          goals: [],
+          results: [
+            { opcode: 'AllowJob', player: 0, tribe: VIKING, job: BUILDER },
+            { opcode: 'AllowJob', player: 2, tribe: FRANK, job: BUILDER },
+            house(VIKING_BARRACKS),
+            house(VIKING_SHIP),
+            human(0, VIKING),
+            {
+              opcode: 'SetHumanX',
+              player: 0,
+              tribe: VIKING,
+              job: HERO_JOB,
+              hero: BJARNI,
+              pinned: true,
+              point,
+              humanId: 0,
+              behaviour: 0,
+              amount: 1,
+            },
+            human(3, VIKING),
+            human(3, FRANK),
+            human(4, VIKING, 9),
+            human(4, VIKING),
+            {
+              opcode: 'SetVehicle',
+              player: 3,
+              tribe: VIKING,
+              vehicleType: SHIP_VEHICLE,
+              point,
+              vehicleId: 0,
+              withCaptain: false,
+            },
+          ],
+        },
+      ],
+    };
+    const seated = seatedMissions(script, remap);
+    const results = seated.missions[0]?.results ?? [];
+    expect(results.map((op) => ('houseName' in op ? op.houseName : 'tribe' in op ? op.tribe : null))).toEqual(
+      [
+        SARACEN,
+        FRANK,
+        { look: SARACEN_BARRACKS, stage: 0 },
+        { look: VIKING_SHIP, stage: 0 },
+        SARACEN,
+        VIKING,
+        SARACEN,
+        FRANK,
+        SARACEN,
+        VIKING,
+        SARACEN,
+      ],
+    );
+    expect(seated.seatTribes).toEqual([{ player: 0, authored: VIKING, chosen: SARACEN }]);
+  });
 });
 
 describe('a session with a changed seat', () => {
@@ -192,6 +289,19 @@ describe('a session with a changed seat', () => {
     localSeat: 0,
     rules: NO_RULE_OVERRIDES,
     speed: 1,
+  });
+
+  it('seats the roster and moves its permission rows', () => {
+    const script = loweredScript({
+      ...roster,
+      permissions: [
+        { player: 0, tribe: VIKING, kind: 'house', typeId: BARRACKS, allowed: false },
+        { player: 2, tribe: FRANK, kind: 'house', typeId: BARRACKS, allowed: false },
+      ],
+    });
+    const seated = sessionMapScript(session([seat(0, SARACEN), seat(2)]), script, rows);
+    expect(seated.script?.players.map((p) => p.tribeId)).toEqual([SARACEN, WERESNAKE, FRANK]);
+    expect(seated.script?.permissions?.map((row) => row.tribe)).toEqual([SARACEN, FRANK]);
   });
 
   it("raises the seat's scripted creatures as its chosen civilization", () => {

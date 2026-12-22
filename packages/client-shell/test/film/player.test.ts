@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { DEFAULT_VOLUMES } from '@open-northland/audio';
+import { DEFAULT_VOLUMES, volumeGain } from '@open-northland/audio';
 import { messages } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FilmSource } from '../../src/film/media.js';
 import { type FilmEnd, type FilmSpec, playFilm } from '../../src/film/player.js';
-import type { FilmSoundSource } from '../../src/film/sound.js';
+import type { FilmSoundSource, FilmSoundState } from '../../src/film/sound.js';
 import type { FilmSubtitles } from '../../src/film/subtitles.js';
 
 /** Checks a settling promise at once, not at the 50 ms default. */
@@ -15,15 +15,30 @@ const SOUND = '/films/eng/intro.webm';
 const TRACKS: FilmSource = { kind: 'tracks', picture: PICTURE, sound: SOUND };
 const FILE: FilmSource = { kind: 'file', url: 'blob:film' };
 
-const soundSettings: FilmSoundSource = {
-  current: () => ({
+function soundSettings(initial: Partial<FilmSoundState> = {}) {
+  let settings: FilmSoundState = {
     soundEnabled: true,
     volumes: DEFAULT_VOLUMES,
     soundInBackground: false,
     pageInBackground: false,
-  }),
-  onChange: () => undefined,
-};
+    ...initial,
+  };
+  const listeners = new Set<() => void>();
+  const source: FilmSoundSource = {
+    current: () => settings,
+    onChange(listener, signal) {
+      listeners.add(listener);
+      signal.addEventListener('abort', () => listeners.delete(listener));
+    },
+  };
+  return {
+    source,
+    change(patch: Partial<FilmSoundState>) {
+      settings = { ...settings, ...patch };
+      for (const listener of listeners) listener();
+    },
+  };
+}
 
 function silencer() {
   const state = { taken: 0, given: 0 };
@@ -45,7 +60,7 @@ function play(spec: Partial<FilmSpec> = {}): Promise<FilmEnd> {
     source: TRACKS,
     host: { kind: 'hud', plane },
     size: 'full',
-    sound: soundSettings,
+    sound: soundSettings().source,
     ...spec,
   });
 }
@@ -233,6 +248,17 @@ describe('a film', () => {
     expect(film().querySelector('[role="status"]')?.textContent).toBe(messages().film.failed);
     controlButtons().skip.click();
     expect(await done).toBe('failed');
+  });
+
+  it('follows the master volume and sound off, live', () => {
+    const sound = soundSettings({ volumes: { ...DEFAULT_VOLUMES, master: 50 } });
+    void play({ source: FILE, sound: sound.source });
+    const { video } = media();
+    expect(video.volume).toBeCloseTo(volumeGain(50));
+    sound.change({ volumes: { ...DEFAULT_VOLUMES, master: 100, ui: 0, music: 0 } });
+    expect(video.volume).toBe(1);
+    sound.change({ soundEnabled: false });
+    expect(video.muted).toBe(true);
   });
 });
 

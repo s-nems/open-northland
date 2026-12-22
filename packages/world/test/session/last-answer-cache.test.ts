@@ -120,6 +120,34 @@ describe('last-answer cache', () => {
     }
   });
 
+  it('asks a per-tick read that failed again once the tick moves past the failed ask', async () => {
+    let asks = 0;
+    let fails = true;
+    const ask = (): Promise<string> => {
+      asks++;
+      return fails ? Promise.reject(new Error('the host is gone')) : Promise.resolve('back');
+    };
+    let tick = 0;
+    const cache = createLastAnswerCache<string>({ tick: () => tick });
+    const warn = vi.spyOn(diag, 'warn').mockImplementation(() => undefined);
+    try {
+      cache.read('k', ask, '', true);
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(cache.read('k', ask, '', true)).toBeUndefined();
+      expect(asks).toBe(1);
+      tick = 1;
+      fails = false;
+      cache.read('k', ask, '', true);
+      expect(asks).toBe(2);
+      await Promise.resolve();
+      expect(cache.read('k', ask, '', true)).toBe('back');
+      expect(warn).toHaveBeenCalledTimes(1);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it('settles once the asks in flight land, and drops what lands after disposal', async () => {
     const host = deferredHost();
     const cache = createLastAnswerCache<string>({ tick: () => 0 });

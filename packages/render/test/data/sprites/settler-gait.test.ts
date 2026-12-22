@@ -22,6 +22,11 @@ describe('resolveSpriteBobId - engaged (aggressive) gait override', () => {
     ); // AGGR_WALK
     expect(resolveSpriteBobId(settlerItem('moving', { facing: 0 }), bindings, 3)).toBe(1000 + 3); // relaxed WALK
   });
+
+  it('engaged idle plays the aggressive ready stance (facing-locked strip)', () => {
+    expect(resolveSpriteBobId(settlerItem('idle', { facing: 0, engaged: true }), bindings, 5)).toBe(3000 + 5); // AGGR_WAIT (dirs 1)
+    expect(resolveSpriteBobId(settlerItem('idle', { facing: 0 }), bindings, 5)).toBe(1000); // STAND (frames:1)
+  });
 });
 
 describe('resolveSpriteBobId - carrying (loaded-gait) override', () => {

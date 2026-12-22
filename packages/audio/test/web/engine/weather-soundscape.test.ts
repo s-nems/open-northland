@@ -60,6 +60,21 @@ describe('WeatherSoundscape', () => {
     expect(ctx.sources.every((s) => s.stoppedAt !== null)).toBe(true);
   });
 
+  it('leaks no nodes across repeated weather switch toggles', () => {
+    const { ctx, scape } = soundscape();
+    const from = ctx.created.length;
+    for (let round = 0; round < 5; round++) {
+      scape.setEnabled(true);
+      scape.update(rain, round);
+      expect(scape.active).toBe(true);
+      scape.setEnabled(false);
+      expect(scape.active).toBe(false);
+      expect(live(ctx, from)).toEqual([]);
+    }
+    scape.update(rain, 10);
+    expect(scape.active).toBe(false); // off stays off
+  });
+
   it('plays one thunder per strike after its distance delay, and releases the voice', () => {
     const { ctx, scape } = soundscape();
     const storm = (strikes: LightningStrike[]): WeatherConditions => ({ ...rain, storm: 1, strikes });
@@ -97,5 +112,14 @@ describe('WebAudioEngine weather', () => {
     const from = limiter - 1; // the weather bus trim gain feeds its limiter
     engine.setEnabled(false);
     expect(live(ctx, from)).toEqual([]);
+  });
+
+  it('keeps the weather switch set before the context exists', async () => {
+    const ctx = new FakeContext();
+    const engine = new WebAudioEngine({ createContext: () => ctx as unknown as AudioContext });
+    engine.setWeatherEnabled(false);
+    await engine.resume();
+    engine.applyWeather(conditions({ amounts: { ...DRY, rain: 0.3 } }), 0);
+    expect(ctx.sources).toHaveLength(0);
   });
 });

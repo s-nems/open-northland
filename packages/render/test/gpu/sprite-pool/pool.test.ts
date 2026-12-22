@@ -333,6 +333,22 @@ describe('SpritePool - details-panel portrait subject visibility', () => {
     expect(subjectContainer.visible).toBe(false);
   });
 
+  it('un-hides the subject when the portrait closes (next reconcile restores its visibility)', () => {
+    const layer = new Container();
+    const pool = new SpritePool(layer, new TextureCache(), undefined);
+    const onScreen = building(1, 0, 0);
+    const subject = settler(2, 0, 20);
+
+    pool.reconcile({ ...poolFrame(snapshotOf([onScreen, subject]), FRAMES_FIRST), portraitRef: 2 });
+    const subjectContainer = hiddenSubject(layer);
+
+    // Without a portraitRef the subject is culled again, but reconcile restores the forced-hidden
+    // visibility first, so it never stays invisible when it scrolls back.
+    pool.reconcile(poolFrame(snapshotOf([onScreen, subject]), FRAMES_FIRST));
+    expect(subjectContainer.visible).toBe(true);
+    expect(layer.children.every((c) => c.visible)).toBe(true);
+  });
+
   it('solos an indoor subject: siblings hide during its render only, then restore exactly', () => {
     const layer = new Container();
     const pool = new SpritePool(layer, new TextureCache(), undefined);

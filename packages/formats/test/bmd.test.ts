@@ -61,6 +61,16 @@ describe('decodeBmd / encodeBmd', () => {
     expect([...decoded.lineControl]).toEqual([...original.lineControl]);
   });
 
+  it('preserves negative rectangle offsets (signed i32 fields)', () => {
+    const original = sampleBmd(1);
+    const withNeg: Bmd = {
+      ...original,
+      bobs: [bob({ type: 9, area: { x: -2, y: -1, width: 6, height: 5 }, misc: 0 })],
+    };
+    const decoded = decodeBmd(encodeBmd(withNeg));
+    expect(decoded.bobs[0]?.area).toEqual({ x: -2, y: -1, width: 6, height: 5 });
+  });
+
   it('decodes a hand-built header (pins the 0x3F4 root + field order)', () => {
     // id 0x3F4, ver 0, firstBobId 5, bobCount 0, then four zero counters.
     const buf = new Uint8Array(36);

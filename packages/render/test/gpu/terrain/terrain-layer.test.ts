@@ -429,6 +429,20 @@ describe('TerrainLayer.updateRegion', () => {
     vertexUploads.mockRestore();
   });
 
+  it("frees the page views of the blocks it re-meshes, so a page's listeners do not pile up", () => {
+    const lanes = lanesOf({ lake: true, lost: true });
+    const region = fullSet(lanes);
+    const listeners = (): number[] => [...pages.values()].map((page) => page.listenerCount('resize'));
+    const settled = listeners();
+    const box = { minCol: 5, maxCol: 8, minRow: 5, maxRow: 8 };
+    for (const pattern of [MEADOW_DARK, DEEP, MEADOW, LOST]) {
+      paint(lanes, box, pattern);
+      region.updateRegion(box, 'ground');
+      showAll(region);
+    }
+    expect(listeners()).toEqual(settled);
+  });
+
   it('leaves no listener on the pages it drew once the map is gone', () => {
     const listeners = (): number[] =>
       [...pages.values()].map((page) => page.listenerCount('change') + page.listenerCount('resize'));

@@ -6,6 +6,7 @@ import {
   buildCollisionTerrain,
   isBridgeRecord,
 } from '@open-northland/content/map/collision';
+import { mapChestSpawns } from '@open-northland/content/map/resources';
 import {
   footprintCellDx,
   fullStateBlockAreaCells,
@@ -14,16 +15,22 @@ import {
   type LandscapeBlockArea,
   type TerrainMapFile,
 } from '@open-northland/data';
-import { buildTerrainGraph, components, findPath, type NodeId } from '@open-northland/sim';
+import { buildTerrainGraph, components, findPath, type NodeId, systems } from '@open-northland/sim';
 import { newWorldSim } from '@open-northland/world/game/world/build';
 import { describe, expect, it } from 'vitest';
-import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
+import { hasRealIr, loadContentUnderTest, mapIds, rawIrUnderTest, servedTerrain } from '../helpers.js';
 import { realMapPath } from '../real-map-world.js';
+
+/** A hang guard for reading every map, with room for a loaded machine. */
+const MAP_PARSE_TIMEOUT_MS = 180_000;
+
+const WOODEN_CHEST_LOGIC_TYPE = 85;
+const MAGICAL_CHEST_LOGIC_TYPE = 86;
 
 /**
  * The walking ground our collision join makes of a decoded map: what the format's own checks cannot see
- * (`map-start-check.test.ts` reads every map whole and resolves each name it carries). The rules run on
- * the maps that show them, not on the corpus.
+ * (`map-start-check.test.ts` reads every map whole and resolves each name it carries). The ground
+ * rules run on the maps that show them, not on the corpus.
  */
 
 /** A map of islands joined by bridges of both kinds. */
@@ -37,6 +44,11 @@ const CROSSING = { object: 'bridge small 01', hx: 224, hy: 71 } as const;
 /** How far past a deck's end to look for its bank, in half-cell rows. Deep enough to clear the
  *  abutment's own build margin, shallow enough to stay on the near shore. */
 const BANK_SEARCH_ROWS = 16;
+
+/** Every map, read as it is walked: the decoded corpus does not fit a test worker's heap at once. */
+function* parsedMaps(): Generator<readonly [string, TerrainMapFile]> {
+  for (const id of mapIds()) yield [id, servedTerrain(id)];
+}
 
 /** The deck nodes on `grid` of every bridge the map places. */
 function bridgeDecks(
@@ -66,6 +78,35 @@ function bridgeDecks(
 }
 
 describe.runIf(hasRealIr() && existsSync(realMapPath(BRIDGE_MAP)))('the ground of a decoded map', () => {
+  it(
+    'the chest join finds both chest records, and every map authors a known type on every chest',
+    () => {
+      // The sim opens a chest empty when its authored type is not in the contents table, so a gap there
+      // turns a treasure into nothing with no symptom. The table's empty rows hold the types maps author
+      // on chests their scripts pay for: mod maps author 13, original campaign maps 100
+      // (wonder-campaign_03_02 adds stone and coin once `ChestNearPos` sees the chest opened).
+      const ir = rawIrUnderTest() as ContentIr;
+      const chestRecords = (ir.landscapeGfx ?? []).filter(
+        (g) => g.logicType === WOODEN_CHEST_LOGIC_TYPE || g.logicType === MAGICAL_CHEST_LOGIC_TYPE,
+      );
+      expect(chestRecords.map((g) => g.editName).sort()).toEqual(['chest magical', 'chest wooden']);
+      let chests = 0;
+      const unknown = new Set<number>();
+      for (const [, map] of parsedMaps()) {
+        for (const chest of mapChestSpawns(map.objects, ir)) {
+          chests++;
+          if (!systems.CHEST_CONTENTS.has(chest.contents)) unknown.add(chest.contents);
+        }
+      }
+      expect(chests).toBeGreaterThan(0);
+      expect(
+        [...unknown].sort((a, b) => a - b),
+        'chest types the table does not know',
+      ).toEqual([]);
+    },
+    MAP_PARSE_TIMEOUT_MS,
+  );
+
   it('carries a decoded fish table through terrain assembly into persistent sim entities', async () => {
     const authored = servedTerrain(BRIDGE_MAP);
     const { merge } = await loadContentUnderTest();

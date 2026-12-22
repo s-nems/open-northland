@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeBrightnessField } from '../../../src/data/terrain/index.js';
+import { padLaneRows } from '../../../src/gpu/terrain/index.js';
 
 describe('makeBrightnessField.brightnessAt', () => {
   // 3×2 grid, row-major: row0 = [0, 127, 254], row1 = [127, 127, 127].
@@ -15,5 +16,15 @@ describe('makeBrightnessField.brightnessAt', () => {
   it('clamps to the map edge (a sample past an edge repeats the boundary cell)', () => {
     expect(field.brightnessAt(-1, 0)).toBe(field.brightnessAt(0, 0));
     expect(field.brightnessAt(5, 1)).toBe(field.brightnessAt(2, 1));
+  });
+});
+
+describe('padLaneRows - the R8 upload alignment padding', () => {
+  it('pads each row to the alignment by replicating the last column (clamp-preserving)', () => {
+    // Each row gains one replica of its last value: an unpadded upload shears under WebGL's default
+    // UNPACK_ALIGNMENT of 4 (observation).
+    const { data, paddedWidth } = padLaneRows([1, 2, 3, 4, 5, 6], 3, 2, 4);
+    expect(paddedWidth).toBe(4);
+    expect([...data]).toEqual([1, 2, 3, 3, 4, 5, 6, 6]);
   });
 });

@@ -1,6 +1,6 @@
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { diag } from '@open-northland/platform/log';
-import { halfCellMapFromCells, Simulation } from '@open-northland/sim';
+import { components, halfCellMapFromCells, Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
   applySessionRuleOverrides,
@@ -77,10 +77,23 @@ describe('the on/off session rules', () => {
     expect(launch('needs=on').needsEnabled()).toBe(true);
   });
 
+  it('carries ?alliedvision= to the running sim', () => {
+    expect(sessionRuleOverrides(new URLSearchParams('')).alliedVision).toBeNull();
+    expect(components.alliedVisionEnabled(launch('alliedvision=on').world)).toBe(true);
+    expect(components.alliedVisionEnabled(launch('alliedvision=off').world)).toBe(false);
+    expect(launch('').world.lowestEntityWith(components.AlliedVisionRules)).toBeNull();
+  });
+
   it('reads ?peace= as one of the offered lengths, anything else as no peace', () => {
     expect(sessionRuleOverrides(new URLSearchParams('peace=45')).peace).toBe(45);
     expect(sessionRuleOverrides(new URLSearchParams('peace=50')).peace).toBeNull();
     expect(sessionRuleOverrides(new URLSearchParams('')).peace).toBeNull();
+  });
+
+  it('carries ?storage= to the running sim as one of the offered factors', () => {
+    expect(components.storageCapacityFactor(launch('storage=3').world)).toBe(3);
+    expect(sessionRuleOverrides(new URLSearchParams('storage=4')).storageCapacity).toBeNull();
+    expect(launch('').world.lowestEntityWith(components.StorageRules)).toBeNull();
   });
 });
 

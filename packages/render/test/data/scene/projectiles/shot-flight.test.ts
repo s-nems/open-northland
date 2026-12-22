@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { tileToScreen } from '../../../../src/data/projection/index.js';
 import { type SiegeShot, shotPath, shotPoseAt } from '../../../../src/data/scene/index.js';
 import { headingValency } from '../../../../src/data/sprites/index.js';
+import { type ElevationField, makeElevationField } from '../../../../src/data/terrain/index.js';
 
 /** A catapult's stone east over 16 map points at weapon speed 3: `16 * 8 / 3` ticks, the tick before its
  *  land tick spent on the aim. */
@@ -36,6 +37,25 @@ describe('the drawn lob', () => {
     expect(mid.lift).toBeCloseTo(path.peak);
     expect(shotPoseAt(path, far, SIXTEEN_POINT_FLIGHT_TICKS / 4).lift).toBeLessThan(mid.lift);
     expect(path.peak).toBeGreaterThan(shotPath(near, undefined).peak);
+  });
+
+  it('rides from the ground height at the catapult to that at the landing, and clears a hill between', () => {
+    const width = 16;
+    const height = 8;
+    const heights = new Array<number>(width * height).fill(0);
+    const hill: ElevationField = makeElevationField(
+      heights.map((_, i) => (i % width === 6 ? 250 : i % width >= 9 ? 40 : 0)),
+      width,
+      height,
+    );
+    const flight = shot();
+    const path = shotPath(flight, hill);
+    expect(path.fromLift).toBe(0);
+    expect(path.toLift).toBeGreaterThan(0);
+    expect(shotPoseAt(path, flight, SIXTEEN_POINT_FLIGHT_TICKS).lift).toBeCloseTo(path.toLift);
+    // Over the ridge the stone stays above the ground under it.
+    const overRidge = shotPoseAt(path, flight, SIXTEEN_POINT_FLIGHT_TICKS / 2);
+    expect(overRidge.lift).toBeGreaterThan(hill.liftAt(6, 4));
   });
 });
 
