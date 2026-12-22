@@ -103,9 +103,7 @@ export const mapAiSystem: System = (world, ctx) => {
   const defaultPosition = autonomous ? null : program.defaultPosition;
   const commands = [...voyages, ...catapults.commands];
   if (recheck || turn % 2 === 0) {
-    commands.push(
-      ...assignSoldiers(world, defs, groups, program.soldiers, program.groups, defaultPosition),
-    );
+    commands.push(...assignSoldiers(world, defs, groups, program.soldiers, program.groups, defaultPosition));
   }
   const claims = mapAiSoldierClaims(world, seat);
   const reassigned = new Set(
