@@ -40,7 +40,7 @@ const RESISTANCE_VALUES = 2 ** 8;
 
 /** The integer factor a land route step onto ground of `resistance` is weighed by. */
 function routeFactorOf(resistance: number): number {
-  return resistance < MIN_ROUTE_RESISTANCE ? MIN_ROUTE_RESISTANCE : resistance;
+  return Math.max(resistance, MIN_ROUTE_RESISTANCE);
 }
 
 /** Each route factor's weight as a Fixed, so a reader turns the byte lane into a weight by lookup. */

@@ -76,7 +76,7 @@ export function needLevel(needs: SettlerNeedsView, need: NeedKind, drainedThroug
   const stored = needs[need];
   if (drainedThrough <= needs.asOf || !drains(needs.drain, need)) return stored;
   const risen = fx.add(stored, riseBetween(needs, needs.asOf, drainedThrough));
-  return risen > ONE ? ONE : risen;
+  return fx.min(risen, ONE);
 }
 
 /** All four bars at `drainedThrough`, for a reader that shows them together. */

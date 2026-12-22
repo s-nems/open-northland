@@ -531,7 +531,7 @@ export class SeedWalks {
       walkLowerBound(terrain.xOf(seed), terrain.yOf(seed), toward.hx, toward.hy),
       reachSlack(reach),
     );
-    return this.ranksWithin(least > ZERO ? least : ZERO);
+    return this.ranksWithin(fx.max(least, ZERO));
   }
 
   /** {@link WalkFlood.costFloor} of the flood, or no floor above zero before it runs. */
@@ -601,7 +601,7 @@ export class SeedWalks {
 function reachSlack(reach: number): Fixed {
   const across = doubledColumnDistance(2 * reach, 0);
   const along = doubledColumnDistance(reach & 1, reach);
-  return across > along ? across : along;
+  return fx.max(across, along);
 }
 
 /** A {@link SeedWalks} seed's walks toward nodes whose every cost lies past what its budget proves:
@@ -657,7 +657,7 @@ class DirectedWalk implements WalkDistances {
     // Consistency: a walk to `node` leaves through a frontier node, so it costs at least the least aim
     // less what the bound still owes from `node`.
     const floor = fx.sub(least, this.aim(node));
-    return floor > ZERO ? floor : ZERO;
+    return fx.max(floor, ZERO);
   }
 
   costTo(node: NodeId): Fixed | undefined {
@@ -715,7 +715,7 @@ class DirectedWalk implements WalkDistances {
       walkLowerBound(toward.hx, toward.hy, terrain.xOf(node), terrain.yOf(node)),
       this.slack,
     );
-    return bound > ZERO ? bound : ZERO;
+    return fx.max(bound, ZERO);
   }
 }
 

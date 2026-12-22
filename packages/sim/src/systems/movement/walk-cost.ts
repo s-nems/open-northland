@@ -50,7 +50,7 @@ export function walkStepTicks(roughness: number, m: WalkStepModifiers): number {
   if (m.walksFast) cost -= SCRIPT_FAST_TICKS;
   cost += cartDragTicks(cost, m.cartSpeedLossPercent);
   cost = pacedTicks(cost, m.pacePct);
-  return cost < MIN_STEP_TICKS ? MIN_STEP_TICKS : cost;
+  return Math.max(cost, MIN_STEP_TICKS);
 }
 
 /** The per-step state {@link walkStepTicks} paces by, read once when the step starts. */
