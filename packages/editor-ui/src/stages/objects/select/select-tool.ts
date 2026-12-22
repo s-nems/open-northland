@@ -387,25 +387,21 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
     if (left !== '') deps.toast(left);
     setSelection(edit.landed);
   };
-  /** Moves `set` by `by` as `edit` plans it, asking first where a rule's group holds a unit of it; the
-   *  question's answer plans the move again from the map as it stands then, and says why where it
-   *  refuses now. */
+  /** Moves `set` by `by` as `edit` plans it, asking first where a rule's group holds a unit of it; an
+   *  answer that moves only a part of `set` is planned on its own, and says why where it refuses. */
   const moveAsking = (set: ObjectSet, by: StepShift, edit: SetEdit, refuse: (text: string) => void): void => {
     asking = true;
     askAboutGroups({
       words: deps.words,
+      model,
       scope,
-      language: model.meta.language,
       objects: set,
       count: setSize(set),
       action: 'move',
       isHeadquarters: deps.isHeadquarters,
       scale: map.scale(),
       confirmed(chosen) {
-        const fresh =
-          chosen === set && model.generation === edit.generation
-            ? edit
-            : plan({ kind: 'move', set: chosen, by });
+        const fresh = chosen === set ? edit : plan({ kind: 'move', set: chosen, by });
         if (typeof fresh === 'string') refuse(fresh);
         else commit(fresh);
       },
@@ -566,8 +562,8 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
     asking = true;
     askAboutGroups({
       words: deps.words,
+      model,
       scope,
-      language: model.meta.language,
       objects: selection,
       count,
       action: 'remove',

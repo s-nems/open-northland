@@ -271,6 +271,24 @@ describe('the „Pliki” tab', () => {
     expect(toasts.at(-1)).toBe('Usunięto 1 nieużywany plik.');
   });
 
+  it('closes the question about a file once an upload lands under it, and removes the file when asked anew', async () => {
+    const { model, answers } = await open();
+    click(tabNamed('Pliki'));
+    let land = (_: UploadOutcome): void => {};
+    answers.set('a.jpg', new Promise((resolve) => (land = resolve)));
+    drop(new File([new Uint8Array(1)], 'a.jpg', { type: 'image/jpeg' }));
+    click(rowButton('Wstęp: obraz', 'Usuń'));
+    expect(document.querySelector('dialog')).not.toBeNull();
+    land(picture(10, 10, { width: 10, height: 10 }));
+    await settled();
+    expect(document.querySelector('dialog')).toBeNull();
+    const listed = () => model.meta.assets.map((asset) => asset.id);
+    expect([names().includes('a'), listed().includes(PICTURE)]).toEqual([true, true]);
+    click(rowButton('Wstęp: obraz', 'Usuń'));
+    click(buttonNamed('Usuń plik'));
+    expect(listed()).not.toContain(PICTURE);
+  });
+
   it('says in the row that a file whose bytes the session lacks is missing, and offers no preview of it', async () => {
     await open();
     click(tabNamed('Pliki'));

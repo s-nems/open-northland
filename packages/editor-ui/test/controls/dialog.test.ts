@@ -57,6 +57,29 @@ describe('a dialog closing', () => {
     expect(closed).toHaveBeenCalledOnce();
     expect(document.querySelector('dialog')).toBeNull();
   });
+
+  it('closes unanswered once the map it tells about changes, and hears no change after', () => {
+    const listeners = new Set<() => void>();
+    const closed = vi.fn();
+    const run = vi.fn();
+    openEditorDialog({
+      title: 'Usunąć regułę?',
+      width: 400,
+      scale: 1,
+      about: {
+        listen(listener) {
+          const heard = () => listener({ kind: 'document' } as Parameters<typeof listener>[0]);
+          listeners.add(heard);
+          return () => listeners.delete(heard);
+        },
+      },
+      closed,
+      actions: { cancel: 'Anuluj', primary: { label: 'Usuń', run } },
+    });
+    for (const heard of listeners) heard();
+    expect([closed.mock.calls.length, run.mock.calls.length, listeners.size]).toEqual([1, 0, 0]);
+    expect(document.querySelector('dialog')).toBeNull();
+  });
 });
 
 describe('a click beside the window', () => {

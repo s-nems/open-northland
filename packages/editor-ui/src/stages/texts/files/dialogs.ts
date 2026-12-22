@@ -1,3 +1,4 @@
+import type { MapModel } from '@open-northland/editor/model';
 import { formatMessage } from '@open-northland/i18n';
 import { element } from '@open-northland/ui/parts/dom';
 import { type EditorDialog, openEditorDialog } from '../../../controls/dialog.js';
@@ -17,6 +18,7 @@ export function openFileDialog(deps: {
   readonly name: string;
   /** The places that use the file, joined. */
   readonly uses: string;
+  readonly model: MapModel;
   readonly scale: number;
   readonly confirm: () => void;
   readonly closed: () => void;
@@ -26,6 +28,7 @@ export function openFileDialog(deps: {
     title: formatMessage(words.title, { name: deps.name }),
     width: REMOVE_WIDTH,
     scale: deps.scale,
+    about: deps.model,
     closed: deps.closed,
     actions: {
       cancel: words.cancel,

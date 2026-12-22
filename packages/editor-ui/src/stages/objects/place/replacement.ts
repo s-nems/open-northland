@@ -47,8 +47,8 @@ export function askingReplacement(deps: AskingReplacementDeps): (replacement: Re
     const seat = unit?.kind === 'building' && deps.isHeadquarters(unit) ? unit.seat : null;
     askAboutGroups({
       words: deps.words,
+      model,
       scope,
-      language: model.meta.language,
       objects: cleared,
       count: cleared.nodes.size + cleared.shoals.size + cleared.units.size,
       action: 'remove',

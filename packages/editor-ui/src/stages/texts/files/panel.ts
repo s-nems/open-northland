@@ -600,6 +600,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       words: own.removeDialog,
       name: row.name,
       uses: row.uses.map((use) => useText(use, context())).join(deps.shell.listJoiner),
+      model,
       scale: deps.scale(),
       confirm: run,
       closed,

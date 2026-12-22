@@ -431,12 +431,10 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
       words,
       edit,
       action,
+      model,
       scale: deps.scale(),
       confirmed() {
-        // The map may have changed under the question, an undo too: plan it again from the map now.
-        const fresh = model.generation === edit.generation ? edit : plan(request);
-        if (fresh === null) return;
-        commit(fresh);
+        commit(edit);
         landed();
       },
       closed: () => {

@@ -365,6 +365,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       label: row.page.label,
       rules: row.uses.map(naming.useText),
       localeTag: deps.localeTag,
+      model,
       scale: deps.scale(),
       confirm: run,
       closed: () => {

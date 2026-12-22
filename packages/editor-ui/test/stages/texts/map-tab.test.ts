@@ -46,13 +46,13 @@ describe('a text field on „Mapa”', () => {
       '.editor-texts__single input',
     ) as HTMLInputElement;
     const stored = author.value;
-    const escape = (isComposing: boolean) =>
+    const pressEscape = (isComposing: boolean) =>
       author.dispatchEvent(
         new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, isComposing }),
       );
     author.value = `${stored}ab`;
-    expect([escape(true), author.value]).toEqual([true, `${stored}ab`]);
-    expect([escape(false), author.value]).toEqual([false, stored]);
+    expect([pressEscape(true), author.value]).toEqual([true, `${stored}ab`]);
+    expect([pressEscape(false), author.value]).toEqual([false, stored]);
     expect(model.generation).toBe(0);
   });
 });

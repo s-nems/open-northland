@@ -193,10 +193,8 @@ export function createRegionFills(deps: RegionFillsDeps): RegionFills {
       subtitle: areaText(box),
       width: DIALOG_WIDTH,
       scale: deps.scale(),
-      closed: () => {
-        stopListening();
-        deps.asking(false);
-      },
+      about: model,
+      closed: () => deps.asking(false),
       actions: {
         cancel: own.cancel,
         primary: {
@@ -209,7 +207,6 @@ export function createRegionFills(deps: RegionFillsDeps): RegionFills {
       },
     });
     deps.asking(true);
-    const stopListening = model.listen(() => dialog.close());
     const line = element('p', 'editor-fill__count');
     line.setAttribute('role', 'status');
     const stranded = element('p', 'editor-fill__stranded');

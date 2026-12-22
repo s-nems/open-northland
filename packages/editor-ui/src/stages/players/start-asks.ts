@@ -3,7 +3,7 @@ import { isFigure } from '@open-northland/editor/objects';
 import { type Start, untaggedCounters } from '@open-northland/editor/players';
 import { bcp47Tag, countText } from '@open-northland/i18n';
 import { element } from '@open-northland/ui/parts/dom';
-import { type AskingDialog, openEditorDialog } from '../../controls/dialog.js';
+import { openEditorDialog } from '../../controls/dialog.js';
 import { noteLine } from '../../controls/note.js';
 import { type PlayersContext, ruleLink } from './context.js';
 import type { PlayersView } from './view.js';
@@ -23,12 +23,13 @@ export interface Ask {
 }
 
 /** Ask before an edit that replaces what the author placed; „Anuluj” has the keyboard first. */
-export function askFirst(ctx: PlayersContext, scale: number, ask: Ask): AskingDialog {
+export function askFirst(ctx: PlayersContext, scale: number, ask: Ask): void {
   const dialog = openEditorDialog({
     title: ask.title,
     ...(ask.subtitle === undefined ? {} : { subtitle: ask.subtitle }),
     width: ASK_WIDTH,
     scale,
+    about: ctx.model,
     closed: ask.back,
     actions: {
       cancel: ctx.words.players.start.askKeep,
@@ -38,7 +39,6 @@ export function askFirst(ctx: PlayersContext, scale: number, ask: Ask): AskingDi
     },
   });
   dialog.body.append(...ask.lines);
-  return dialog;
 }
 
 /** „3 budynki” and „19 osób”: the start's buildings beside its headquarters and its people. */

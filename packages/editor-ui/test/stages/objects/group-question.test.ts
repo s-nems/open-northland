@@ -13,7 +13,7 @@ afterEach(() => {
 
 /** The fixture with a deer of group `g1` and a deer of no group; with `ruled`, a rule waits for the
  *  group's animals to die. */
-function scopeWithHerd(ruled = false, label = 'Stado króla') {
+function mapWithHerd(ruled = false, label = 'Stado króla') {
   const model = openMapModel(openedFixture().map);
   const { script } = model.main;
   const deer = (id: `u${number}`, group?: `ga${number}`) =>
@@ -52,7 +52,7 @@ function scopeWithHerd(ruled = false, label = 'Stado króla') {
     },
     ['units'],
   );
-  return model.main;
+  return { model, scope: model.main };
 }
 
 /** The fixture's headquarters: house `hq` at any level. */
@@ -68,8 +68,7 @@ describe('the question before erasing animals of a group', () => {
     let closed = 0;
     askAboutGroups({
       words,
-      scope: scopeWithHerd(),
-      language: 'pol',
+      ...mapWithHerd(),
       objects: erased,
       action: 'remove',
       isHeadquarters,
@@ -96,10 +95,11 @@ describe('the question before erasing animals of a group', () => {
   it('erases at once what holds no animal of a group', async () => {
     const words = await loadEditorMessages('pol');
     const calls: number[] = [];
+    const model = openMapModel(openedFixture().map);
     askAboutGroups({
       words,
-      scope: openMapModel(openedFixture().map).main,
-      language: 'pol',
+      model,
+      scope: model.main,
       objects: { ...erased, units: new Set() },
       action: 'remove',
       isHeadquarters,
@@ -141,8 +141,8 @@ describe('the question before erasing animals of a group', () => {
     const calls: string[][] = [];
     askAboutGroups({
       words,
+      model,
       scope: model.main,
-      language: 'pol',
       objects: { nodes: new Set(), shoals: new Set(), units: new Set(['u9']) },
       action: 'remove',
       isHeadquarters,
@@ -168,8 +168,7 @@ describe('the question before erasing animals of a group', () => {
     const calls: string[][] = [];
     askAboutGroups({
       words,
-      scope: scopeWithHerd(true),
-      language: 'pol',
+      ...mapWithHerd(true),
       objects: erased,
       count: 3,
       action: 'move',
@@ -217,7 +216,7 @@ describe('the question before removing a headquarters', () => {
       },
       ['units'],
     );
-    return model.main;
+    return { model, scope: model.main };
   }
   const removing = (units: readonly `u${number}`[]) => ({
     nodes: new Set<number>(),
@@ -231,8 +230,7 @@ describe('the question before removing a headquarters', () => {
     let closed = 0;
     askAboutGroups({
       words,
-      scope: scopeWithStart(),
-      language: 'pol',
+      ...scopeWithStart(),
       objects: removing(['u8', 'u9']),
       action: 'remove',
       isHeadquarters,
@@ -259,8 +257,7 @@ describe('the question before removing a headquarters', () => {
     const calls: string[][] = [];
     askAboutGroups({
       words,
-      scope: scopeWithStart(),
-      language: 'pol',
+      ...scopeWithStart(),
       objects: removing(['u8']),
       action: 'remove',
       whole: true,

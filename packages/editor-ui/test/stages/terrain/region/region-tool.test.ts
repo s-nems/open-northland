@@ -189,7 +189,7 @@ describe('„Zaznacz” of the Terrain stage', () => {
     expect(clipboard.held?.region).toEqual(copied);
   });
 
-  it('plans a paste again when the map changed under its question', async () => {
+  it('closes a paste’s question when the map changes under it, the paste still armed', async () => {
     const { key, pointer, click, history, stepName, model } = await openTerrainStage();
     key('s');
     pointer('pointerdown', 8, 8);
@@ -203,15 +203,17 @@ describe('„Zaznacz” of the Terrain stage', () => {
     // Over the fixture's person on node (4, 2) the paste asks first; an undo lands meanwhile.
     pointer('pointermove', 2, 2, { buttons: 0 });
     click(2, 2);
-    const primary = document.querySelector<HTMLButtonElement>('dialog .on-button--primary');
-    expect(primary).not.toBeNull();
+    const primary = () => document.querySelector<HTMLButtonElement>('dialog .on-button--primary');
+    const person = () =>
+      model.main.script.units.some((unit) => unit.hx === 4 && unit.hy === 2 && unit.id === 'u2');
+    expect(primary()).not.toBeNull();
     history.undo();
-    expect(history.nextUndo).toBeNull();
-    primary?.click();
-    expect(stepName()).toBe('wklejenie fragmentu (3 x 3)');
-    expect(model.main.script.units.some((unit) => unit.hx === 4 && unit.hy === 2 && unit.id === 'u2')).toBe(
-      false,
-    );
+    expect([primary(), history.nextUndo, person()]).toEqual([null, null, true]);
+    // The next click asks again, and its answer pastes.
+    pointer('pointermove', 2, 2, { buttons: 0 });
+    click(2, 2);
+    primary()?.click();
+    expect([stepName(), person()]).toEqual(['wklejenie fragmentu (3 x 3)', false]);
   });
 
   it('keeps the clipboard when a cut is cancelled at its question', async () => {

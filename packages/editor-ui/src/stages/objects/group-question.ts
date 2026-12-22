@@ -1,5 +1,5 @@
-import type { Language, Seat } from '@open-northland/data';
-import type { MapScopeModel } from '@open-northland/editor/model';
+import type { Seat } from '@open-northland/data';
+import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import { erasedGroups } from '@open-northland/editor/objects';
 import {
   type HeadquartersTest,
@@ -27,9 +27,8 @@ interface HoldsUnits {
 
 export interface GroupQuestionDeps<Objects extends HoldsUnits> {
   readonly words: EditorMessages;
+  readonly model: MapModel;
   readonly scope: MapScopeModel;
-  /** The language the map's player names are written in. */
-  readonly language: Language;
   readonly objects: Objects;
   /** How many objects `objects` holds. */
   readonly count: number;
@@ -55,7 +54,7 @@ export interface GroupQuestionDeps<Objects extends HoldsUnits> {
  *  such a loss it goes ahead at once. */
 export function askAboutGroups<Objects extends HoldsUnits>(deps: GroupQuestionDeps<Objects>): void {
   const { scope, objects } = deps;
-  const names = { script: scope.script, texts: scope.texts, language: deps.language };
+  const names = { script: scope.script, texts: scope.texts, language: deps.model.meta.language };
   const removing = deps.action === 'remove';
   const groups = erasedGroups(scope, objects);
   const links = removing ? removalEffects(scope.script, objects.units).links : 0;
@@ -157,6 +156,7 @@ export function askAboutGroups<Objects extends HoldsUnits>(deps: GroupQuestionDe
     ...(named ? { subtitle: words.subtitle } : {}),
     width: DIALOG_WIDTH,
     scale: deps.scale,
+    about: deps.model,
     closed: deps.closed,
     actions: {
       cancel: words.cancel,

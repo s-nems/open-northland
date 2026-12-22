@@ -36,7 +36,7 @@ describe('a field of a stored text', () => {
     const reached = vi.fn();
     document.body.addEventListener('keydown', reached);
     /** Esc in the field; whether it went on to the page unanswered. */
-    const escape = (isComposing = false): boolean => {
+    const pressEscape = (isComposing = false): boolean => {
       reached.mockClear();
       const key = new KeyboardEvent('keydown', {
         key: 'Escape',
@@ -46,10 +46,10 @@ describe('a field of a stored text', () => {
       });
       return field.dispatchEvent(key) && reached.mock.calls.length === 1;
     };
-    expect(escape()).toBe(true);
+    expect(pressEscape()).toBe(true);
     field.value = 'Fiord W';
-    expect([escape(true), field.value]).toEqual([true, 'Fiord W']);
-    expect([escape(), field.value]).toEqual([false, 'Fiord']);
+    expect([pressEscape(true), field.value]).toEqual([true, 'Fiord W']);
+    expect([pressEscape(), field.value]).toEqual([false, 'Fiord']);
     document.body.removeEventListener('keydown', reached);
   });
 });

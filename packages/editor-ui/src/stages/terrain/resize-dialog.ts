@@ -73,10 +73,9 @@ export function openResizeDialog(deps: ResizeDialogDeps): { close(): void } {
     subtitle: formatMessage(own.subtitle, { ...current }),
     width: DIALOG_WIDTH,
     scale: deps.scale,
-    closed: () => {
-      stopListening();
-      deps.closed();
-    },
+    // The list tells the map as it stands.
+    about: model,
+    closed: deps.closed,
     actions: {
       cancel: own.cancel,
       primary: {
@@ -97,8 +96,6 @@ export function openResizeDialog(deps: ResizeDialogDeps): { close(): void } {
     },
   });
   const { primary } = dialog;
-  // The list tells the map as it stands; any change of it, an undo too, makes it stale.
-  const stopListening = model.listen(() => dialog.close());
 
   const field = (label: string, value: number) => {
     const wrap = element('label', 'editor-resize__field');
