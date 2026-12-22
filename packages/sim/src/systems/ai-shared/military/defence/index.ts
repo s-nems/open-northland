@@ -2,29 +2,11 @@
 // here are approximations.
 
 export { alarmOrders } from './alarm.js';
-export {
-  assessSeatThreat,
-  DEFEND_DANGER_THRESHOLD,
-  desperateZones,
-  type Intruder,
-  isDesperate,
-  type SeatThreat,
-  soldiersWanted,
-  unitDanger,
-  type ZoneThreat,
-} from './danger.js';
+export { isDesperate, unitDanger, type ZoneThreat } from './danger.js';
 export { enlistOrders } from './enlist.js';
 export {
-  type IntruderAnswer,
-  type IntruderAnswers,
-  intruderAnswers,
-  type ScoutChase,
-} from './intruder-answers.js';
-export {
-  disbandMilitia,
   MILITIA_HOLD_TICKS,
   MILITIA_PER_ZONE_MAX,
-  musterMilitia,
   SCOUT_CHASE_HOLD_TICKS,
   SCOUT_CHASERS_PER_SCOUT,
 } from './militia.js';
@@ -44,7 +26,6 @@ export {
   enemyFire,
   enemyPosts,
   raidOnTheSettlement,
-  type Shooter,
   seatRaiders,
   seatVehicleThreats,
   THREAT_STAND_DOWN_MARGIN_NODES,

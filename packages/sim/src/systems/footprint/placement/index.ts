@@ -11,7 +11,7 @@ export {
   type PlacementProbe,
   placementProbe,
 } from './building.js';
-export { SITE_REACH_RADIUS_NODES, type SiteReach, siteReachFor } from './site-reach.js';
+export { SITE_REACH_RADIUS_NODES, siteReachFor } from './site-reach.js';
 export {
   findVehicleSite,
   isShipHouse,
@@ -19,7 +19,6 @@ export {
   SHIP_SITE_RINGS,
   shipSiteWorkCells,
   VEHICLE_SITE_RINGS,
-  type VehicleSiteVerdict,
   vehicleSiteRings,
   vehicleSiteWorkPoint,
 } from './vehicle-site.js';

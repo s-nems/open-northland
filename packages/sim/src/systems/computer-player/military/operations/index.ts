@@ -24,13 +24,7 @@ import { type OperationEnv, type OperationHandler, UNDRAWN_READY_AT } from './li
 import { raidHandler } from './raid.js';
 import { seaScoutHandler } from './sea-scout.js';
 
-export {
-  enter,
-  NEVER_READY,
-  type Opened,
-  type OperationEnv,
-  type OperationHandler,
-} from './lifecycle.js';
+export type { OperationEnv } from './lifecycle.js';
 
 type Handlers = { readonly [K in OperationKind]: OperationHandler<Extract<Operation, { kind: K }>> };
 

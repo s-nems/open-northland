@@ -36,21 +36,10 @@ import { nextLivestockCatch } from './livestock-catch.js';
 import { nextSignpostTarget } from './signpost-coverage.js';
 import { nextStaleZoneTarget } from './stale-zones.js';
 
-export { druidChestOrder, nextScoutChest } from './chests.js';
-export {
-  enemyFighterNear,
-  type ScoutDanger,
-  scoutDanger,
-  seatHasSoldier,
-} from './danger.js';
-export { type LivestockCatch, nextLivestockCatch, SCOUT_CATCH_RADIUS_NODES } from './livestock-catch.js';
-export {
-  type LostZones,
-  SCOUT_LOSS_MEMORY_TICKS,
-  SCOUT_TURN_BACK_MEMORY_TICKS,
-  scoutLostZones,
-  scoutTurnedBackZones,
-} from './lost-zones.js';
+export { nextScoutChest } from './chests.js';
+export { type ScoutDanger, scoutDanger } from './danger.js';
+export { nextLivestockCatch, SCOUT_CATCH_RADIUS_NODES } from './livestock-catch.js';
+export { SCOUT_LOSS_MEMORY_TICKS, SCOUT_TURN_BACK_MEMORY_TICKS } from './lost-zones.js';
 export {
   nextSignpostTarget,
   SIGNPOST_LATTICE_SPACING_NODES,
