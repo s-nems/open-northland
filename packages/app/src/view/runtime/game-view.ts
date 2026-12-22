@@ -93,11 +93,6 @@ import type { AmbientWeather } from '@open-northland/world-view/ambient-weather'
 import { createGoodIconPainter } from '@open-northland/world-view/art/good-art';
 import { DRAG_SCROLL_CLASS } from '@open-northland/world-view/camera/drag-capture';
 import type { CameraController } from '@open-northland/world-view/camera/index';
-import {
-  cameraCenteredOnWorld,
-  cameraWithWorldAt,
-  clientToScreen as clientToScreenPx,
-} from '@open-northland/world-view/camera/index';
 import { holdWorldOnContextLoss } from '@open-northland/world-view/graphics/context-restore';
 import {
   detailModeOf,
@@ -111,7 +106,6 @@ import { minimapFeatureOfGoodTypes } from '@open-northland/world-view/minimap/li
 import { minimapPlayerColour } from '@open-northland/world-view/minimap/palette';
 import { nodeBounds } from '@open-northland/world-view/picking';
 import { makeGhostPlotAt } from '@open-northland/world-view/placement/ghost-plot';
-import type { LaidPiece } from '@open-northland/world-view/placement/wall-pieces';
 import { mountScriptTints } from '@open-northland/world-view/script/tints';
 import { createWeatherFeed } from '@open-northland/world-view/weather-feed';
 import { type Application, Container } from 'pixi.js';
@@ -179,7 +173,6 @@ import {
   amuletArcColours,
   createFogGates,
   draughtGlowColours,
-  entityAnchor,
   memoBySnapshot,
   messageTargetAnchor,
   templeAuraRadius,
@@ -211,7 +204,7 @@ import { createKnowledgeSource } from './knowledge-source.js';
 import { createMissionTexts } from './mission-texts.js';
 import { orderAnswerOf } from './order-answer.js';
 import { ownRoadSiteAt } from './own-road-sites.js';
-import { ownWallPieces } from './own-wall-pieces.js';
+import { createWallPieces } from './own-wall-pieces.js';
 import { createPauseHolds } from './pause-holds.js';
 import { mountPerfReadout } from './perf-readout.js';
 import { createPlaytest } from './playtest.js';
@@ -235,6 +228,7 @@ import { createSeatDiplomacy } from './seat/diplomacy.js';
 import { createLocalSeat } from './seat/local-seat.js';
 import { noteRestartOnLeave } from './settings-restart.js';
 import { createSubMissions, type PrepareSubMission, type RestartSubMission } from './sub-missions.js';
+import { createViewJumps } from './view-jumps.js';
 import { createWorldEventHandler } from './world/events.js';
 import { createWorldExit } from './world/exit.js';
 import { createWorldTeardown } from './world/teardown.js';
@@ -542,6 +536,13 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     );
     cleanup.push(() => setUpdateContinuation(null));
   }
+  const jumps = createViewJumps({
+    app,
+    canvas,
+    cameraCtl,
+    elevation: deps.elevation,
+    snapshot: () => host.snapshot(),
+  });
   // Each overlay that holds the sim paused holds under its own key, so none can release another's.
   const pauseHolds = createPauseHolds(saveLoad, !sharedClock);
   const holdPause =
@@ -639,16 +640,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
 
     const placementGates = createPlacementGates(host, fogGates, localPlayer);
     cleanup.push(() => placementGates.dispose());
-    const wallJoints = wallJointsOf(host);
-    // Read once per wall layout and seat: the stone wall tool asks on every frame it is held.
-    let wallPieces: { layout: string; owner: number; pieces: readonly LaidPiece[] } | null = null;
-    const wallPiecesFor = (snapshot: WorldSnapshot, owner: number): readonly LaidPiece[] => {
-      const layout = host.palisadeLayoutVersion();
-      if (wallPieces?.layout !== layout || wallPieces.owner !== owner) {
-        wallPieces = { layout, owner, pieces: ownWallPieces(snapshot, owner, wallJoints) };
-      }
-      return wallPieces.pieces;
-    };
+    const wallPiecesOf = createWallPieces(host, wallJointsOf(host));
     const {
       canPlaceAt,
       canPlaceSignpostAt,
@@ -762,6 +754,12 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       UnitControls,
       'select' | 'selectedIds' | 'selectionVersion' | 'ownWallsAt' | 'panelModelContext'
     > | null = null;
+    /** Selects what a window's list names, bringing a single one into view when `show` asks for it. */
+    const selectListed = (ids: readonly number[], show: boolean, on: ScreenPoint | null = null): void => {
+      unitSelection?.select(ids);
+      const [only] = ids;
+      if (show && ids.length === 1 && only !== undefined) jumps.toEntity(only, on);
+    };
     const NO_SELECTION: ReadonlySet<number> = new Set();
     const NO_SEATS: readonly number[] = [];
     const meadGood = host.content.goods.find((good) => good.id === MEAD_GOOD_ID)?.typeId;
@@ -917,13 +915,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           ids: () => unitSelection?.selectedIds() ?? NO_SELECTION,
           version: () => unitSelection?.selectionVersion() ?? 0,
         },
-        onSelect: (ids, show) => {
-          unitSelection?.select(ids);
-          const [only] = ids;
-          if (!show || ids.length !== 1 || only === undefined) return;
-          const at = entityAnchor(host.snapshot(), only, deps.elevation);
-          if (at !== null) jumpToWorld(at.x, at.y);
-        },
+        onSelect: selectListed,
       },
       statistics: {
         host,
@@ -939,13 +931,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
             .filter((row) => inGroup(row, 'civilians'))
             .map((row) => row.id),
         selection: () => unitSelection?.selectedIds() ?? NO_SELECTION,
-        onSelect: (ids, show, on) => {
-          unitSelection?.select(ids);
-          const [only] = ids;
-          if (!show || ids.length !== 1 || only === undefined) return;
-          const at = entityAnchor(host.snapshot(), only, deps.elevation);
-          if (at !== null) jumpToWorldAt(at.x, at.y, on);
-        },
+        onSelect: selectListed,
         buildings: snapshotBuildings(
           () => host.snapshot(),
           () => unitSelection?.panelModelContext,
@@ -955,10 +941,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         seatName,
         seatColour,
         peaceEnd: (seat) => seatPeaceEndTickOf(host.snapshot(), seat),
-        centreOn: (at, on) => {
-          const point = projectNode(deps.elevation, at.hx, at.hy);
-          jumpToWorldAt(point.x, point.y, on);
-        },
+        centreOn: jumps.toNode,
         deadName: (entry) => recordedName({ jobs: host.content.jobs, mapText }, entry),
         result: {
           shown: () => verdict?.hasShown() === true,
@@ -1011,7 +994,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       ownWallsAt: (points) => unitSelection?.ownWallsAt(points) ?? [],
       placementClickAsks: placementGates,
       palisadeTools: palisadeToolsOf(host),
-      wallPiecesOf: (owner) => wallPiecesFor(host.snapshot(), owner),
+      wallPiecesOf,
       mapSize: deps.mapSize,
       ...(deps.elevation !== undefined ? { elevation: deps.elevation } : {}),
       buildings: menuEntriesFromContent(
@@ -1100,17 +1083,14 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       },
       pauseStopsClock: !sharedClock,
       onShowOnMap: (target) => {
-        const at =
-          target.kind === 'node'
-            ? projectNode(deps.elevation, target.hx, target.hy)
-            : entityAnchor(host.snapshot(), target.ref, deps.elevation);
-        if (at !== null) jumpToWorld(at.x, at.y);
+        if (target.kind === 'node') jumps.toNode(target);
+        else jumps.toEntity(target.ref);
       },
       onCentreView: (target) => {
         // A briefing moves the view the way its script does: a glide, never a cut.
         const centreOn = (hx: number, hy: number): void => {
           const at = projectNode(deps.elevation, hx, hy);
-          if (presentation === null) jumpToWorld(at.x, at.y);
+          if (presentation === null) jumps.toWorld(at.x, at.y);
           else presentation.glideTo(at.x, at.y);
         };
         if (target.kind === 'node') centreOn(target.hx, target.hy);
@@ -1123,7 +1103,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       ...(deps.playerColourOf !== undefined ? { playerColourOf: deps.playerColourOf } : {}),
       onSelectMessageTarget: (target) => {
         const at = messageTargetAnchor(host.snapshot(), target, deps.elevation);
-        if (at !== null) jumpToWorld(at.x, at.y);
+        if (at !== null) jumps.toWorld(at.x, at.y);
         if (target.entity !== null) selectEntity?.(target.entity);
       },
       onAttackShown: (at) => minimap?.ping(at),
@@ -1407,21 +1387,6 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       });
     };
 
-    // Injected rather than imported: `hud/` never imports `view/`.
-    const clientToScreen = (clientX: number, clientY: number): { x: number; y: number } =>
-      clientToScreenPx(canvas, app.renderer.resolution, clientX, clientY);
-    const jumpToWorld = (wx: number, wy: number, zoom = cameraCtl.camera().scale ?? 1): void => {
-      cameraCtl.jumpTo(cameraCenteredOnWorld(wx, wy, zoom, app.screen.width, app.screen.height));
-    };
-    /** Bring a world point under `on` (client px), or to the screen's centre without one. */
-    const jumpToWorldAt = (wx: number, wy: number, on: ScreenPoint | null): void => {
-      if (on === null) {
-        jumpToWorld(wx, wy);
-        return;
-      }
-      const at = clientToScreen(on.x, on.y);
-      cameraCtl.jumpTo(cameraWithWorldAt(wx, wy, cameraCtl.camera().scale ?? 1, at.x, at.y));
-    };
     // Mounted after the tool panel (draw order) and before the unit controls, so that a minimap click
     // never falls through to unit selection or a world order.
     const mapOverlayState: MapOverlayControls = { active: null };
@@ -1460,11 +1425,11 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       uiscale,
       frame: storedSettings.minimapFrame,
       camera: () => cameraCtl.camera(),
-      onJump: jumpToWorld,
+      onJump: jumps.toWorld,
       // The overview has its own canvas, so a held mode's right press does not stop on the game canvas.
       onOrder: (worldX, worldY, event) =>
         toolPanel.controller.callOffHeld(event) || (overviewPress?.(worldX, worldY, event) ?? false),
-      toScreenPx: clientToScreen,
+      toScreenPx: jumps.clientToScreen,
       onOverviewButton: toolPanel.controller.toggleDiplomacyMap,
       ...(mapPing === undefined ? {} : { onSignalButton: () => toggleMapPing?.() }),
     });
@@ -1546,7 +1511,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       enqueue: issueCommand,
       readOnly,
       ...(host.missions !== undefined ? { missions: host.missions } : {}),
-      centerOn: jumpToWorld,
+      centerOn: jumps.toWorld,
       drawnItems: () => renderer.drawnItems(),
       resourceVisible: (tileX, tileY) => {
         const fog = localSeat.fogView();
@@ -1673,7 +1638,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       seat: viewer.seat,
       toolPanel,
       controls,
-      centerOn: jumpToWorld,
+      centerOn: jumps.toWorld,
       screen: () => app.screen,
       // A camera drag takes the canvas out of hit-testing; the HUD it pans under stays where it was.
       worldShowsAt: (x, y) => dragScrolling() || document.elementFromPoint(x, y) === app.canvas,
@@ -1741,7 +1706,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       cameraCtl,
       ...(deps.elevation !== undefined ? { elevation: deps.elevation } : {}),
       geometryOf: buildingGeometry,
-      clientToScreen,
+      clientToScreen: jumps.clientToScreen,
       boundsOf,
       pixelHitOf,
       clientToTile: (x, y) => toolPanel.clientToTile(x, y),
@@ -1800,7 +1765,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     const worldHover = createWorldHover({
       renderer,
       camera: () => cameraCtl.camera(),
-      clientToScreen,
+      clientToScreen: jumps.clientToScreen,
       card: hoverCard,
       buildingModel: (snapshot, entityId) => buildingHoverModel(snapshot, entityId, hoverContext),
       settlerModel: (snapshot, entityId) => settlerHoverModel(snapshot, entityId, settlerHoverContext),
