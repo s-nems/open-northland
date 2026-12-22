@@ -276,6 +276,11 @@ export interface MenuSettings {
   readonly rulePresets: RulePresets;
 }
 
+/** The settings that are switched on or off. */
+export type SwitchSetting = {
+  [K in keyof MenuSettings]: MenuSettings[K] extends boolean ? K : never;
+}[keyof MenuSettings];
+
 /** The map editor's minimap sizes, smallest first. */
 export const EDITOR_MINIMAP_SIZES = ['s', 'm', 'l'] as const;
 export type EditorMinimapSize = (typeof EDITOR_MINIMAP_SIZES)[number];
@@ -487,6 +492,20 @@ function parseMenuNews(value: unknown): MenuNewsColumns {
   return { news: parseMenuNewsColumn(record.news), versions: parseMenuNewsColumn(record.versions) };
 }
 
+/** Every switch as `record` holds it; a missing or deformed one keeps its default. */
+function parseSwitches(
+  record: Readonly<Record<string, unknown>>,
+  defaults: MenuSettings,
+): Pick<MenuSettings, SwitchSetting> {
+  const switches: Record<string, boolean> = {};
+  for (const [key, standard] of Object.entries(defaults) as [string, unknown][]) {
+    if (typeof standard !== 'boolean') continue;
+    const stored = record[key];
+    switches[key] = typeof stored === 'boolean' ? stored : standard;
+  }
+  return switches as Pick<MenuSettings, SwitchSetting>;
+}
+
 /** Parse a stored settings blob; a missing or deformed field falls back to its default. */
 export function parseStoredSettings(raw: string | null): MenuSettings {
   const defaults = defaultSettings();
@@ -500,52 +519,22 @@ export function parseStoredSettings(raw: string | null): MenuSettings {
   if (typeof data !== 'object' || data === null) return defaults;
   const record = data as Record<string, unknown>;
   return {
+    ...parseSwitches(record, defaults),
     autosaveEveryMinutes:
       AUTOSAVE_MINUTES.find((minutes) => minutes === record.autosaveEveryMinutes) ?? DEFAULT_AUTOSAVE_MINUTES,
     autosaveCount: AUTOSAVE_COUNTS.find((count) => count === record.autosaveCount) ?? DEFAULT_AUTOSAVE_COUNT,
-    editorAutosave:
-      typeof record.editorAutosave === 'boolean' ? record.editorAutosave : defaults.editorAutosave,
     editorMinimapSize:
       EDITOR_MINIMAP_SIZES.find((size) => size === record.editorMinimapSize) ?? defaults.editorMinimapSize,
     editorMinimapFilters: parseMinimapFilters(record.editorMinimapFilters, EDITOR_MINIMAP_FILTERS),
-    editorWheelSizes:
-      typeof record.editorWheelSizes === 'boolean' ? record.editorWheelSizes : defaults.editorWheelSizes,
     displayMode: record.displayMode === 'fullscreen' ? 'fullscreen' : 'window',
     renderScale: clampRenderScale(record.renderScale),
     backingDensity: parseBackingDensitySetting(record.backingDensity) ?? 'auto',
     uiScaleFactor: clampFactor(record.uiScaleFactor),
-    postFxEnabled: typeof record.postFxEnabled === 'boolean' ? record.postFxEnabled : defaults.postFxEnabled,
-    spriteSmoothing:
-      typeof record.spriteSmoothing === 'boolean' ? record.spriteSmoothing : defaults.spriteSmoothing,
-    enhancedSampling:
-      typeof record.enhancedSampling === 'boolean' ? record.enhancedSampling : defaults.enhancedSampling,
     pixelArtScaler: parsePixelArtScaler(record.pixelArtScaler) ?? defaults.pixelArtScaler,
-    softShadows: typeof record.softShadows === 'boolean' ? record.softShadows : defaults.softShadows,
-    enhancedWater: typeof record.enhancedWater === 'boolean' ? record.enhancedWater : defaults.enhancedWater,
-    environmentMotion:
-      typeof record.environmentMotion === 'boolean' ? record.environmentMotion : defaults.environmentMotion,
-    groundedBuildings:
-      typeof record.groundedBuildings === 'boolean' ? record.groundedBuildings : defaults.groundedBuildings,
-    buildingDamage:
-      typeof record.buildingDamage === 'boolean' ? record.buildingDamage : defaults.buildingDamage,
-    distantDetail: typeof record.distantDetail === 'boolean' ? record.distantDetail : defaults.distantDetail,
-    weather: typeof record.weather === 'boolean' ? record.weather : defaults.weather,
-    dayNight: typeof record.dayNight === 'boolean' ? record.dayNight : defaults.dayNight,
-    occlusionFill: typeof record.occlusionFill === 'boolean' ? record.occlusionFill : defaults.occlusionFill,
-    occlusionOutline:
-      typeof record.occlusionOutline === 'boolean' ? record.occlusionOutline : defaults.occlusionOutline,
-    blood: typeof record.blood === 'boolean' ? record.blood : defaults.blood,
-    bonesFade: typeof record.bonesFade === 'boolean' ? record.bonesFade : defaults.bonesFade,
-    equipmentEffects:
-      typeof record.equipmentEffects === 'boolean' ? record.equipmentEffects : defaults.equipmentEffects,
     fpsLimit: parseFpsLimit(record.fpsLimit),
-    fpsCounter: typeof record.fpsCounter === 'boolean' ? record.fpsCounter : defaults.fpsCounter,
     cursorTheme: parseCursorTheme(record.cursorTheme),
     cursorSize: parseCursorSize(record.cursorSize),
     selectionStyle: parseSelectionStyle(record.selectionStyle),
-    hoverOutline: typeof record.hoverOutline === 'boolean' ? record.hoverOutline : defaults.hoverOutline,
-    cursorHints: typeof record.cursorHints === 'boolean' ? record.cursorHints : defaults.cursorHints,
-    groupNumbers: typeof record.groupNumbers === 'boolean' ? record.groupNumbers : defaults.groupNumbers,
     teamColorStrength: clampTeamColorStrength(record.teamColorStrength),
     colorBlindFilter:
       COLOR_BLIND_FILTERS.find((filter) => filter === record.colorBlindFilter) ?? defaults.colorBlindFilter,
@@ -553,28 +542,12 @@ export function parseStoredSettings(raw: string | null): MenuSettings {
     minimapFilters: parseMinimapFilters(record.minimapFilters),
     minimapSize: parseMinimapSize(record.minimapSize),
     constructionView: parseCatalogueView(record.constructionView),
-    soundEnabled: typeof record.soundEnabled === 'boolean' ? record.soundEnabled : defaults.soundEnabled,
     volumes: parseVolumes(record.volumes),
-    soundInBackground:
-      typeof record.soundInBackground === 'boolean' ? record.soundInBackground : defaults.soundInBackground,
-    monoSound: typeof record.monoSound === 'boolean' ? record.monoSound : defaults.monoSound,
-    jinglesEnabled:
-      typeof record.jinglesEnabled === 'boolean' ? record.jinglesEnabled : defaults.jinglesEnabled,
-    noticeNewSoldier:
-      typeof record.noticeNewSoldier === 'boolean' ? record.noticeNewSoldier : defaults.noticeNewSoldier,
-    noticeAdultMan:
-      typeof record.noticeAdultMan === 'boolean' ? record.noticeAdultMan : defaults.noticeAdultMan,
-    noticeAdultWoman:
-      typeof record.noticeAdultWoman === 'boolean' ? record.noticeAdultWoman : defaults.noticeAdultWoman,
     unitResponses: parseUnitResponses(record.unitResponses),
     musicSource: parseMusicSource(record.musicSource),
     narrationRate: isNarrationRate(record.narrationRate) ? record.narrationRate : defaults.narrationRate,
     soundQuality: SOUND_QUALITIES.find((quality) => quality === record.soundQuality) ?? defaults.soundQuality,
     language: isLocale(record.language) ? record.language : defaults.language,
-    mapTextTranslation:
-      typeof record.mapTextTranslation === 'boolean'
-        ? record.mapTextTranslation
-        : defaults.mapTextTranslation,
     missionBookLanguage:
       record.missionBookLanguage === 'original' ||
       record.missionBookLanguage === 'auto' ||
@@ -584,22 +557,11 @@ export function parseStoredSettings(raw: string | null): MenuSettings {
     keyboardScrollSpeed: clampScrollSpeed(record.keyboardScrollSpeed),
     edgeScrollSpeed: clampScrollSpeed(record.edgeScrollSpeed),
     dragScrollSpeed: clampScrollSpeed(record.dragScrollSpeed),
-    edgeScrollEnabled:
-      typeof record.edgeScrollEnabled === 'boolean' ? record.edgeScrollEnabled : defaults.edgeScrollEnabled,
     cursorConfine: CURSOR_CONFINES.find((mode) => mode === record.cursorConfine) ?? defaults.cursorConfine,
-    invertDragScroll:
-      typeof record.invertDragScroll === 'boolean' ? record.invertDragScroll : defaults.invertDragScroll,
-    integerScaling:
-      typeof record.integerScaling === 'boolean' ? record.integerScaling : defaults.integerScaling,
     keyBindings: parseKeyBindings(record.changedKeyBindings),
     netNick: optionalText(record.netNick),
     netFlag: optionalText(record.netFlag),
     netCustomRelayUrl: optionalText(record.netCustomRelayUrl),
-    debugToolsEnabled:
-      typeof record.debugToolsEnabled === 'boolean' ? record.debugToolsEnabled : defaults.debugToolsEnabled,
-    autoErrorReports:
-      typeof record.autoErrorReports === 'boolean' ? record.autoErrorReports : defaults.autoErrorReports,
-    originalGameVerified: record.originalGameVerified === true,
     originalGameLabel: optionalText(record.originalGameLabel),
     originalGameFolder: optionalText(record.originalGameFolder),
     menuNews: parseMenuNews(record.menuNews),
