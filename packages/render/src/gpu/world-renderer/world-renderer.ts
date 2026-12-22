@@ -760,7 +760,8 @@ export class WorldRenderer {
     this.syncRoads(snapshot);
     this.cullGround(vp);
     // Game seconds, so a pause freezes the weather with the world.
-    const gameSeconds = (tick + alpha) / TICKS_PER_SECOND;
+    const renderTime = tick + alpha;
+    const gameSeconds = renderTime / TICKS_PER_SECOND;
     const waterSeconds = this.waterClock.advance(gameSeconds, frame.selectionTime, this.paused);
     this.terrain.animate(waterSeconds);
     const screenW = this.app.screen.width;
@@ -790,15 +791,11 @@ export class WorldRenderer {
     // An inset draws the world round its subject, wherever that stands, so it could show a member the
     // main view only holds off screen.
     this.mapObjects.setHoldSlack(this.portrait.shown ? 0 : TALL_HOLD_SLACK_PX / (camera.scale ?? 1));
-    this.mapObjects.update(
-      vp,
-      tick,
-      this.fog.cellStateAt,
-      fogFrame.fogEpoch,
-      tick + alpha,
-      this.wind,
-      this.enhancements.occlusionFill || this.enhancements.occlusionOutline || frame.fadeOccluders === true,
-    );
+    const collectOccluders =
+      this.enhancements.occlusionFill || this.enhancements.occlusionOutline || frame.fadeOccluders === true;
+    const { cellStateAt } = this.fog;
+    const { fogEpoch } = fogFrame;
+    this.mapObjects.update(vp, tick, cellStateAt, fogEpoch, renderTime, this.wind, collectOccluders);
     const decorFade = frame.fadeOccluders === true ? OCCLUDER_FADE_ALPHA : undefined;
     this.mapObjects.setDecorFade(decorFade);
     const portrait = this.portrait.subjects();
@@ -863,7 +860,7 @@ export class WorldRenderer {
       drawn: this.pool,
       elevation: this.elevation,
       viewport: vp,
-      renderTime: tick + alpha,
+      renderTime,
       screenViewport: weatherView.viewport,
       fogVisible: fogFrame.fogVisible,
       fogExplored: this.fog.exploredGate,
@@ -952,15 +949,15 @@ export class WorldRenderer {
         cullTo: (cam, iw, ih) => {
           const viewVp = cameraViewport(cam, iw, ih, SPRITE_CULL_MARGIN + this.elevation.maxLift);
           this.cullGround(cameraViewport(cam, iw, ih, this.elevation.maxLift));
-          // The map objects keep the main view's tier: a second detail would rebind every one of
+          // The map objects keep the main view's tier, clock and wind: another would rebind every one of
           // them twice a frame while a view is open.
-          this.mapObjects.update(viewVp, tick);
+          this.mapObjects.update(viewVp, tick, undefined, undefined, renderTime, this.wind);
           this.mapObjects.setDecorFade(undefined);
           this.fog.container.visible = false;
         },
         restore: () => {
           this.cullGround(vp);
-          this.mapObjects.update(vp, tick, this.fog.cellStateAt, fogFrame.fogEpoch);
+          this.mapObjects.update(vp, tick, cellStateAt, fogEpoch, renderTime, this.wind, collectOccluders);
           this.mapObjects.setDecorFade(decorFade);
           this.fog.container.visible = true;
         },

@@ -291,6 +291,52 @@ describe('WorldRenderer scene graph', () => {
     renderer.dispose();
   });
 
+  it("draws a swaying tree in a window's map view in the pose the main view gave it", () => {
+    const app = stubApp();
+    const renderer = new WorldRenderer(app);
+    renderer.setGraphicsEnhancements({ ...BASELINE_ENHANCEMENTS, environmentMotion: true });
+    const frame = { offsetX: 0, offsetY: -10, width: 8, height: 10, x: 0, y: 0 };
+    renderer.setMapObjects([
+      {
+        x: 100,
+        y: 100,
+        source: new BufferImageSource({ resource: new Uint8Array(8 * 10 * 4), width: 8, height: 10 }),
+        frames: [frame],
+        scale: 1,
+        decor: false,
+        phase: 0,
+        sway: 0.2,
+      },
+    ]);
+    const leans: number[] = [];
+    const record = (): void => {
+      leans.push(spritesUnder(app.stage).find((sprite) => sprite.skew.x !== 0)?.skew.x ?? 0);
+    };
+    app.render = record;
+    app.renderer.render = record;
+    renderer.setMapViews([
+      {
+        box: { x: 0, y: 0, w: 200, h: 200 },
+        clip: { x: 0, y: 0, w: 200, h: 200 },
+        target: { kind: 'node', hx: 3, hy: 5 },
+        focusX: 100,
+        focusY: 100,
+        scale: 1,
+      },
+    ]);
+    renderer.update({
+      snapshot: snapshotOf([]),
+      camera: { offsetX: 0, offsetY: 0, scale: 1 },
+      tick: 10,
+      alpha: 0.5,
+    });
+    const [main, ...view] = leans;
+    expect(main).not.toBe(0);
+    expect(view).toEqual(view.map(() => main));
+    expect(view).not.toHaveLength(0);
+    renderer.dispose();
+  });
+
   it('drops the whole graph on dispose', () => {
     const app = stubApp();
     const renderer = new WorldRenderer(app);
