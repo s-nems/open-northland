@@ -13,7 +13,7 @@ function heldGrows() {
       new Promise<void>((resolve) => {
         waiting.set(tribe, resolve);
       }),
-    growLooks: async () => false,
+    growLooks: async () => {},
     finish(tribe: number) {
       waiting.get(tribe)?.();
     },
@@ -32,10 +32,9 @@ describe("the view's art of the peoples", () => {
           grown.push(tribe);
           if (tribe === SARACEN && saracenFails) throw new Error('no pages');
         },
-        growLooks: async () => false,
+        growLooks: async () => {},
       },
       [VIKING],
-      () => {},
     );
     await Promise.all([art.ready([VIKING, FRANK]), art.ready([FRANK])]);
     // A people whose art fails still lets the world show, and is tried at the next ask.
@@ -49,10 +48,7 @@ describe("the view's art of the peoples", () => {
   it('shows the newest world only, once its art is ready, and none after the view is gone', async () => {
     const grows = heldGrows();
     const shown: string[] = [];
-    const gate = createWorldGate(
-      createTribeArt(grows, [VIKING], () => {}),
-      (world: string) => shown.push(world),
-    );
+    const gate = createWorldGate(createTribeArt(grows, [VIKING]), (world: string) => shown.push(world));
     gate.arrive('with franks', [VIKING, FRANK], []);
     gate.arrive('later', [VIKING], []);
     await settled();
@@ -69,7 +65,7 @@ describe("the view's art of the peoples", () => {
 
   it('keeps a world that fails to show from escaping as an unhandled rejection', async () => {
     const gate = createWorldGate(
-      createTribeArt({ grow: async () => {}, growLooks: async () => false }, [VIKING], () => {}),
+      createTribeArt({ grow: async () => {}, growLooks: async () => {} }, [VIKING]),
       () => {
         throw new Error('the view is gone');
       },

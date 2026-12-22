@@ -22,10 +22,11 @@ export function syntheticSpriteSheet(): SpriteSheet {
 }
 
 /**
- * Load decoded world sprites for normal map and scene play. A checkout without decoded content falls back
- * to the reproducible hand-authored markers.
+ * Load decoded world sprites for normal map and scene play, as a sheet a civilization can join while it
+ * draws. A checkout without decoded content falls back to the reproducible hand-authored markers, which
+ * none can join.
  */
-export async function resolveSpriteSheet(
+export async function resolveGrowingSpriteSheet(
   /** The goods of the content set the sim will run - keys the per-good carry looks. The ids are
    *  content-relative, so only the entry that builds the sim knows them. */
   goods: readonly GoodRef[] = [],
@@ -34,16 +35,6 @@ export async function resolveSpriteSheet(
   /** Tribes that need settler looks only. */
   extraCharacterTribes?: readonly number[],
   /** The building looks the world draws. */
-  looks?: WorldLooks,
-): Promise<SpriteSheet> {
-  return (await resolveGrowingSpriteSheet(goods, tribes, extraCharacterTribes, looks)).sheet;
-}
-
-/** {@link resolveSpriteSheet} a civilization can join while it draws; the synthetic markers take none. */
-export async function resolveGrowingSpriteSheet(
-  goods: readonly GoodRef[] = [],
-  tribes?: WorldTribes,
-  extraCharacterTribes?: readonly number[],
   looks?: WorldLooks,
 ): Promise<GrowingSpriteSheet> {
   try {
@@ -57,6 +48,6 @@ export async function resolveGrowingSpriteSheet(
     );
     // Without content no job folds: each settler draws as his trade.
     const sheet = { ...syntheticSpriteSheet(), playedJobOf: playedJobLookup(null) };
-    return { sheet, grow: async () => {}, growLooks: async () => false };
+    return { sheet, grow: async () => {}, growLooks: async () => {} };
   }
 }

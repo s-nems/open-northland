@@ -192,11 +192,7 @@ export async function renderSceneMode(canvas: HTMLCanvasElement, params: URLSear
   const playerColourOf =
     playerColours === undefined ? undefined : (player: number) => playerColours[player] ?? player;
   const renderer = await createWorldRenderer(app, params, sheet, playerColourOf);
-  const lookGrowth = bindLookGrowth(
-    art,
-    () => host.snapshot(),
-    () => renderer.sheetGrew(),
-  );
+  const lookGrowth = bindLookGrowth(art, () => host.snapshot());
   renderer.setTerrain(terrainGrid, terrain);
   // A presentation pack's own ground has no per-cell colours for a building's foot to take on.
   const groundColours =
@@ -264,7 +260,7 @@ export async function renderSceneMode(canvas: HTMLCanvasElement, params: URLSear
     initialViewport,
     renderer,
     sheet,
-    showLook: (look) => showLooks(art, [look], () => renderer.sheetGrew()),
+    showLook: (look) => showLooks(art, [look]),
     onEvents: lookGrowth,
     // A presentation pack's trees have no falling clips of their own.
     ...(pack === null && ir !== null ? { fellingClips: await loadFellingClips(ir, sim.content.goods) } : {}),

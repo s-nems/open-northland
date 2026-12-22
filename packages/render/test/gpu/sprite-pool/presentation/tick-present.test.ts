@@ -92,6 +92,23 @@ describe('presentItem - a repeat within one tick', () => {
   });
 });
 
+it('presents a figure in the look of its people once the sheet took it, in the same tick', () => {
+  const FRANK = 2;
+  const frankBody = { ...body, atlas: { ...body.atlas, width: FRAMES * 2 } };
+  const growth = { revision: 0 };
+  const base = sheetWith().characters;
+  if (base === undefined) throw new Error('the sheet has no characters');
+  const byTribe: Record<number, NonNullable<SpriteSheet['characters']>> = {};
+  const sheet: SpriteSheet = { ...sheetWith(), characters: { ...base, byTribe }, growth };
+  const frank: DrawItem = { ...idler, tribe: FRANK };
+  const track = createPresentationTrack('settler');
+  const widthDrawn = () => presentItem(track, frank, TICK, 1, sheet)?.at(-1)?.atlasW;
+  expect(widthDrawn()).toBe(FRAMES);
+  byTribe[FRANK] = { default: { ...base.default, body: frankBody }, byJob: {} };
+  growth.revision++;
+  expect(widthDrawn()).toBe(FRAMES * 2);
+});
+
 describe('presentItem - a standing building within one tick', () => {
   const MILL = 13;
   const MILL_LOOK = 6;

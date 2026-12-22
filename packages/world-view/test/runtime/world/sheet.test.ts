@@ -14,24 +14,14 @@ const house = (id: number, look: number): Ent => ({
   components: { Building: { buildingType: 1, look } },
 });
 const snapshot = snapshotOf([house(5, PLACED_LOOK), house(6, UPGRADED_LOOK), house(8, PLACED_LOOK)]);
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-it('loads the look of each house placed or upgraded, and redraws only when the sheet took one it lacked', async () => {
+it('loads the look of each house placed or upgraded', () => {
   const asked: number[][] = [];
-  let fresh = true;
   const growLooks: GrowingSpriteSheet['growLooks'] = async (looks) => {
     asked.push([...looks]);
-    const bound = fresh;
-    fresh = false;
-    return bound;
   };
   const sheet = { grow: async () => {}, growLooks } as unknown as GrowingSpriteSheet;
-  let grew = 0;
-  const onEvents = bindLookGrowth(
-    sheet,
-    () => snapshot,
-    () => grew++,
-  );
+  const onEvents = bindLookGrowth(sheet, () => snapshot);
   const events = [
     { kind: 'buildingPlaced', entity: 5 },
     { kind: 'buildingUpgraded', entity: 6 },
@@ -39,13 +29,7 @@ it('loads the look of each house placed or upgraded, and redraws only when the s
   ] as unknown as SimEvent[];
   onEvents(events);
   onEvents([]);
-  onEvents(events);
-  await settle();
-  expect(asked).toEqual([
-    [PLACED_LOOK, UPGRADED_LOOK],
-    [PLACED_LOOK, UPGRADED_LOOK],
-  ]);
-  expect(grew).toBe(1);
+  expect(asked).toEqual([[PLACED_LOOK, UPGRADED_LOOK]]);
 });
 
 it("folds the people of a presentation pack's sheet through the content when the sheet folds none", async () => {

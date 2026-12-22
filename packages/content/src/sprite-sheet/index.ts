@@ -2,4 +2,4 @@
 
 export type { WorldLooks } from './buildings.js';
 export { type GrowingSpriteSheet, loadHumanSpriteSheet } from './human-sheet.js';
-export { resolveGrowingSpriteSheet, resolveSpriteSheet, syntheticSpriteSheet } from './resolve.js';
+export { resolveGrowingSpriteSheet, syntheticSpriteSheet } from './resolve.js';

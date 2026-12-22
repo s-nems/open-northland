@@ -167,18 +167,7 @@ export async function buildMapScene(
         ? undefined
         : { content, load: worldLooks(content, tribes, authoredLooks(opened?.entities, ir)) };
     const growing = await loadWorldSpriteSheet(pack, ir, goods, params, tribes, looks);
-    let renderer: WorldRenderer | null = null;
-    const art = createTribeArt(
-      {
-        async grow(tribe) {
-          await growing.grow(tribe);
-          renderer?.sheetGrew();
-        },
-        growLooks: (wanted) => growing.growLooks(wanted),
-      },
-      tribes,
-      () => renderer?.sheetGrew(),
-    );
+    const art = createTribeArt(growing, tribes);
     gate = createWorldGate(art, ({ world, request, documents }) =>
       drawn?.show(world, request, documents.script),
     );
@@ -196,7 +185,7 @@ export async function buildMapScene(
     strings.catch(() => undefined);
     // The renderer, the ground and the objects are made while the worker builds the first world.
     const scriptNow = () => (drawn === null ? (opened?.script ?? null) : drawn.shown().script);
-    renderer = await createWorldRenderer(app, params, growing.sheet, (player) =>
+    const renderer = await createWorldRenderer(app, params, growing.sheet, (player) =>
       playerColour(scriptNow(), player),
     );
     const ground = createGroundScene(terrain, mapGroundTable(ir));

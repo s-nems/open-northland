@@ -4,7 +4,6 @@ import {
   type BuildingDraw,
   bobKey,
   type ConstructionDraw,
-  finishedBuildingBobKeys,
   raisesUpgradeRows,
   resolveBuildingDoorDraw,
   resolveBuildingDraw,
@@ -17,6 +16,7 @@ import {
 import { buildingLandscapeOverlays } from '../../../data/sprites/layered.js';
 import type { BuildingLandscapeOverlayRef } from '../../../data/sprites/layered-bindings.js';
 import type { SpriteSheet } from '../../textures/sprite-sheet.js';
+import { buildingArtOf } from './building-art.js';
 import { hasLoadedFamily, layeredLayerFor, pushGroundedBody, stageShadowLayerFor } from './layered.js';
 import type { LayerBuffer, ResolvedLayer } from './resolved-layer.js';
 
@@ -52,7 +52,7 @@ export function damageScaffoldLayers(
   const binding = sheet.bindings.building;
   const stack = resolveConstructionDraws(binding, { ...item, builtPct: 99 });
   if (stack === null) return [];
-  const finished = finishedBuildingBobKeys(binding);
+  const finished = buildingArtOf(sheet).finishedKeys;
   const layers: ResolvedLayer[] = [];
   for (const draw of stack) {
     if (finished.has(bobKey(draw))) continue;
@@ -200,9 +200,7 @@ function pushRevealingStages(
   progressPct: number | undefined,
   part: StagePart,
 ): boolean {
-  const binding = sheet.bindings.building;
-  if (typeof binding === 'number') return false;
-  const finishedKeys = finishedBuildingBobKeys(binding);
+  const { finishedKeys } = buildingArtOf(sheet);
   const reveal = clamp01((progressPct ?? 0) / 100);
   const before = out.length;
   for (const draw of stack) {
@@ -229,9 +227,7 @@ function pushStageShadows(
   stack: readonly ConstructionDraw[],
   progressPct: number | undefined,
 ): void {
-  const binding = sheet.bindings.building;
-  if (typeof binding === 'number') return;
-  const finishedKeys = finishedBuildingBobKeys(binding);
+  const { finishedKeys } = buildingArtOf(sheet);
   const reveal = clamp01((progressPct ?? 0) / 100);
   for (const draw of stack) {
     if ((progressPct ?? 0) < draw.fromPct) continue;

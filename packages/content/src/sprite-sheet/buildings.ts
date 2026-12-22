@@ -27,11 +27,9 @@ export interface BuildingSheet {
   readonly families: Record<string, SpriteLayer>;
   /** The record each look draws from, by look row. */
   readonly sources: readonly (LookSource | undefined)[];
-  /** Load the pages of the `looks` not drawn yet and bind their art in {@link binding}; resolves with the
-   *  pages it loaded, which the sheet's families take, and whether it bound a look it had not. */
-  grow(
-    looks: Iterable<number>,
-  ): Promise<{ readonly pages: Record<string, SpriteLayer>; readonly bound: boolean }>;
+  /** Load the pages of the `looks` not drawn yet into {@link families}, then bind their art in
+   *  {@link binding}; resolves with whether it bound a look it had not. */
+  grow(looks: Iterable<number>): Promise<boolean>;
 }
 
 /**
@@ -78,41 +76,26 @@ export async function loadBuildingSheet(
     }
     return load;
   };
-  /** Each look's binding, in flight or done. */
-  const binds = new Map<number, Promise<void>>();
-  const bind = (look: number): Promise<void> => {
-    let done = binds.get(look);
-    if (done === undefined) {
-      const source = sources[look];
-      const rows: LookRows | undefined = source === undefined ? undefined : lookRows(ir, source);
-      done =
-        source === undefined || rows === undefined
-          ? Promise.resolve()
-          : Promise.all([...lookPages(rows)].map(loadPage)).then(
-              () => {
-                byLook[look] = bindLookArt(rows, source, new Set(Object.keys(families)));
-              },
-              (err: unknown) => {
-                binds.delete(look);
-                throw err;
-              },
-            );
-      binds.set(look, done);
-    }
-    return done;
-  };
   const grow: BuildingSheet['grow'] = async (looks) => {
-    const before = new Set(Object.keys(families));
     // A house draws the look it rises into while it upgrades, so the line above each look comes along.
     const wanted = new Set<number>();
     for (const look of looks) {
       wanted.add(look);
       for (const upgraded of Object.values(sources[look]?.upgrades ?? {})) wanted.add(upgraded);
     }
-    const fresh = [...wanted].filter((look) => !binds.has(look));
-    await Promise.all([...wanted].map(bind));
-    const pages = Object.fromEntries(Object.entries(families).filter(([layer]) => !before.has(layer)));
-    return { pages, bound: fresh.some((look) => byLook[look] !== undefined) };
+    const lacking: { readonly look: number; readonly source: LookSource; readonly rows: LookRows }[] = [];
+    for (const look of wanted) {
+      const source = byLook[look] === undefined ? sources[look] : undefined;
+      const rows = source === undefined ? undefined : lookRows(ir, source);
+      if (source !== undefined && rows !== undefined) lacking.push({ look, source, rows });
+    }
+    await Promise.all(lacking.flatMap(({ rows }) => [...lookPages(rows)].map(loadPage)));
+    // Bound in one step once every page is in, so no frame between draws a look whose page the sheet
+    // lacks. An ask running beside this one may have bound a look first.
+    const unbound = lacking.filter(({ look }) => byLook[look] === undefined);
+    const loaded = new Set(Object.keys(families));
+    for (const { look, source, rows } of unbound) byLook[look] = bindLookArt(rows, source, loaded);
+    return unbound.length > 0;
   };
   await grow(world?.load ?? []);
   return { binding, families, sources, grow };

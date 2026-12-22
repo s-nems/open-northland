@@ -6,14 +6,10 @@ import {
   type SpriteKind,
 } from '../../../data/sprites/index.js';
 import type { WindSway } from '../../../data/weather/climate.js';
-import type { SettlerCharacter, SpriteSheet } from '../../textures/sprite-sheet.js';
+import { type SettlerCharacter, type SpriteSheet, sheetRevision } from '../../textures/sprite-sheet.js';
+import { buildingArtOf } from '../layers/building-art.js';
 import { cartDriveLook } from '../layers/cart-drive.js';
-import {
-  buildingsStepOnWholeTicks,
-  characterGaitRate,
-  characterStepsOnWholeTicks,
-  settlerCharacterOf,
-} from '../layers/character.js';
+import { characterGaitRate, characterStepsOnWholeTicks, settlerCharacterOf } from '../layers/character.js';
 import { resolveLayersInto } from '../layers/resolve.js';
 import { LayerBuffer, type ResolvedLayer } from '../layers/resolved-layer.js';
 import {
@@ -61,6 +57,7 @@ export interface PresentationTrack {
 interface PresentedLook {
   item: DrawItem | undefined;
   characters: SpriteSheet['characters'];
+  sheetRevision: number;
   char: SettlerCharacter | undefined;
 }
 
@@ -75,6 +72,7 @@ interface TickPresent {
   item: DrawItem | undefined;
   tick: number;
   sheet: SpriteSheet | undefined;
+  sheetRevision: number;
   environmentMotion: boolean;
   /** The whole tick of an animation clock that carried the frame alpha; NaN for one that did not. */
   clockStep: number;
@@ -96,11 +94,12 @@ export function createPresentationTrack(kind: SpriteKind): PresentationTrack {
     clocks: { animation: 0, gait: 0 },
     interpolation: { source: undefined, pose: undefined },
     anchor: { item: undefined, x: 0, y: 0, lift: 0 },
-    look: { item: undefined, characters: undefined, char: undefined },
+    look: { item: undefined, characters: undefined, sheetRevision: 0, char: undefined },
     tickPresent: {
       item: undefined,
       tick: -1,
       sheet: undefined,
+      sheetRevision: 0,
       environmentMotion: false,
       clockStep: Number.NaN,
       layers: null,
@@ -154,7 +153,7 @@ function standsThroughTick(
 ): boolean {
   if (!WHOLE_TICK_KINDS.has(track.kind) || item.hpFrac !== undefined || !atRest(track.motion)) return false;
   if (!FLAGS_STEP_ON_WHOLE_TICKS) return false;
-  return track.kind !== 'building' || sheet === undefined || buildingsStepOnWholeTicks(sheet);
+  return track.kind !== 'building' || sheet === undefined || buildingArtOf(sheet).stepsOnWholeTicks;
 }
 
 /**
@@ -249,6 +248,7 @@ export function presentItem(
   last.item = repeatable ? item : undefined;
   last.tick = tick;
   last.sheet = sheet;
+  last.sheetRevision = sheetRevision(sheet);
   last.environmentMotion = environmentMotion;
   last.clockStep = readsAlpha ? Math.floor(tick + clamp01(frameAlpha)) : Number.NaN;
   last.layers = layers;
@@ -287,13 +287,6 @@ export function presentAtRest(
   );
 }
 
-/** The sheet `track` presented from took more art in place: its next present resolves its layers anew
- *  rather than repeating the last one's or the look it picked. */
-export function forgetPresent(track: PresentationTrack): void {
-  track.tickPresent.item = undefined;
-  track.look.item = undefined;
-}
-
 /** Whether a present of `item` would repeat the track's last one (see {@link TickPresent}) and return
  *  its layers unchanged. */
 export function repeatsInTick(
@@ -310,6 +303,7 @@ export function repeatsInTick(
     last.tick === tick &&
     track.motion.tick === tick &&
     last.sheet === sheet &&
+    last.sheetRevision === sheetRevision(sheet) &&
     last.environmentMotion === environmentMotion &&
     (Number.isNaN(last.clockStep) || last.clockStep === Math.floor(tick + clamp01(frameAlpha)))
   );
@@ -333,6 +327,7 @@ export function repeatWithinTick(
     last.tick !== tick ||
     track.motion.tick !== tick ||
     last.sheet !== sheet ||
+    last.sheetRevision !== sheetRevision(sheet) ||
     last.environmentMotion !== environmentMotion
   )
     return 'moves';
@@ -341,9 +336,11 @@ export function repeatWithinTick(
 
 function lookOf(track: PresentationTrack, sheet: SpriteSheet | undefined, item: DrawItem) {
   const look = track.look;
-  if (look.item !== item || look.characters !== sheet?.characters) {
+  const revision = sheetRevision(sheet);
+  if (look.item !== item || look.characters !== sheet?.characters || look.sheetRevision !== revision) {
     look.item = item;
     look.characters = sheet?.characters;
+    look.sheetRevision = revision;
     look.char = settlerCharacterOf(sheet?.characters, item);
   }
   return look.char;

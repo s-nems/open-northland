@@ -146,9 +146,8 @@ export interface GrowingSpriteSheet {
   readonly sheet: WorldSpriteSheet;
   /** Load `tribe`'s settler looks into {@link sheet}; resolves once they draw. */
   grow(tribe: number): Promise<void>;
-  /** Load the art of the `looks` {@link sheet} does not draw yet; resolves once they draw, with whether
-   *  it took any it lacked. */
-  growLooks(looks: Iterable<number>): Promise<boolean>;
+  /** Load the art of the `looks` {@link sheet} does not draw yet; resolves once they draw. */
+  growLooks(looks: Iterable<number>): Promise<void>;
 }
 
 /** {@link loadHumanSpriteSheet} with the tables of its characters and buildings kept open to
@@ -271,7 +270,9 @@ export async function loadGrowingHumanSpriteSheet(
           },
         }
       : {};
+  const growth = { revision: 0 };
   const sheet: WorldSpriteSheet = {
+    growth,
     source: body.source,
     atlas: body.atlas,
     bindings: {
@@ -325,12 +326,12 @@ export async function loadGrowingHumanSpriteSheet(
   return {
     sheet,
     async grow(tribe) {
-      await humanCharacters?.grow(tribe);
+      if ((await humanCharacters?.grow(tribe)) === true) growth.revision++;
     },
     async growLooks(looks) {
-      const { pages, bound } = await buildings.grow(looks);
-      Object.assign(families, pages);
-      return bound;
+      if (!(await buildings.grow(looks))) return;
+      Object.assign(families, buildings.families);
+      growth.revision++;
     },
   };
 }

@@ -5,7 +5,7 @@ import { type PalisadeLayout, planShiftX } from '../../data/scene/palisades/conn
 import { type ElevationField, terrainLiftAtNode } from '../../data/terrain/index.js';
 import { mintRangeRing } from '../selection/range-ring.js';
 import { resolveLayers } from '../sprite-pool/index.js';
-import type { SpriteSheet } from '../textures/sprite-sheet.js';
+import { type SpriteSheet, sheetRevision } from '../textures/sprite-sheet.js';
 import type { TextureCache } from '../textures/texture-cache.js';
 import { addBerthMarks } from './berth-marks.js';
 import { type GhostPlot, mintGhostPlot } from './ghost-plot.js';
@@ -218,6 +218,8 @@ export class PlacementGhostLayer {
   private plot: { ground: Container; key: string; elevation: ElevationField } | null = null;
   private rangeRing: { g: Mesh; radiusNodes: number; kind: 'defence' | 'blessing' } | null = null;
   private builtForKey: string | null = null;
+  /** The sheet's revision the ghost was built from: a grown sheet may now have its look's art. */
+  private builtForRevision = 0;
   /** The line plan and wall layout the memoized `lineShifts` were worked out for. The app hands a new
    *  node list every frame, so the plan compares by value. */
   private readonly shiftsFor: {
@@ -240,11 +242,6 @@ export class PlacementGhostLayer {
     this.groundContainer.addChild(this.plotContainer, this.rangeContainer);
   }
 
-  /** The sheet took more art: the next {@link set} draws its ghost again, which may now have its look's. */
-  sheetGrew(): void {
-    this.builtForKey = null;
-  }
-
   /** `walls` is the scene's palisade layout, which a line plan staggers with. */
   set(ghost: PlacementGhost | null, elevation: ElevationField, walls?: PalisadeLayout): void {
     this.setRange(ghost, elevation);
@@ -252,6 +249,11 @@ export class PlacementGhostLayer {
     if (ghost === null) {
       this.container.visible = false;
       return;
+    }
+    const revision = sheetRevision(this.sheet);
+    if (this.builtForRevision !== revision) {
+      this.builtForRevision = revision;
+      this.builtForKey = null;
     }
     if (ghost.kind === 'line') {
       const planned = this.shiftsFor;

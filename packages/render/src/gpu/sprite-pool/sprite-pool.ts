@@ -27,7 +27,6 @@ import {
   type SpriteScene,
 } from '../../data/scene/index.js';
 import {
-  buildingArtGrew,
   DEFAULT_FACING,
   resolveBuildingDraw,
   vehicleAfloat,
@@ -52,7 +51,7 @@ import {
   targetMarkBreath,
 } from '../selection/style.js';
 import type { ErasedRegion } from '../textures/erased-frame-cache.js';
-import type { SpriteSheet } from '../textures/sprite-sheet.js';
+import { type SpriteSheet, sheetRevision } from '../textures/sprite-sheet.js';
 import type { TextureCache } from '../textures/texture-cache.js';
 import type { ShadowStyle } from '../world-batch/shadow-style.js';
 import { DepthSortedLayer, drawLayerOf } from '../world-renderer/depth-sorted-layer.js';
@@ -88,12 +87,7 @@ import {
 import { PortraitSubject } from './portrait-subject.js';
 import { atRest, SNAP_DISTANCE } from './presentation/motion.js';
 import { presentEntity } from './presentation/present-entity.js';
-import {
-  forgetPresent,
-  presentAtRest,
-  repeatsInTick,
-  repeatWithinTick,
-} from './presentation/present-item.js';
+import { presentAtRest, repeatsInTick, repeatWithinTick } from './presentation/present-item.js';
 import { loopStepOf } from './presentation/presentation.js';
 import { reconcileSprites } from './reconcile.js';
 import { SpriteSceneCache } from './scene-cache.js';
@@ -500,6 +494,8 @@ export class SpritePool {
   private readonly epoch = new FrameEpoch();
   /** What each kind can draw around its anchor; a kind absent here is culled by the scene's box alone. */
   private reaches: KindReaches;
+  /** The sheet's revision {@link reaches} and the overlay lists were read at. */
+  private artRevision: number;
   /** Whether this pass culls by the same boxes as the last one: the screen's alone, the camera, screen
    *  and cast shear unchanged. */
   private cullsStand = false;
@@ -579,24 +575,12 @@ export class SpritePool {
     this.portrait = new PortraitSubject(spriteLayer);
     this.binder = new LayerBinder(textures, sheet, stakes, roads);
     this.reaches = kindReaches(sheet);
+    this.artRevision = sheetRevision(sheet);
     this.sinkings = new ShipSinkLayer(
       spriteLayer,
       (ref) => this.captureSinkingHull(ref),
       () => this.buildingDamage.effectArt(),
     );
-  }
-
-  /** The sheet took more looks or pages: measure what each kind can draw again, once, cull the next pass
-   *  whole by the new reaches, and bind every drawn entity again. */
-  sheetGrew(): void {
-    const building = this.sheet?.bindings.building;
-    if (building !== undefined && typeof building !== 'number') buildingArtGrew(building);
-    this.reaches = kindReaches(this.sheet);
-    this.cullScreenOnly = false;
-    // A house drawn with the default body before its look's art came presents and binds again, though
-    // its item holds. A grown sheet is rare, so the one walk over the pool costs nothing per frame.
-    this.epoch.sheetGrew();
-    for (const pe of this.pool.values()) forgetPresent(pe);
   }
 
   /** The snapshots drawn from the next pass on are of another world, built anew, where an id may name
@@ -614,7 +598,8 @@ export class SpritePool {
     [this.framed, this.framing] = [this.framing, this.framed];
     this.framing.length = 0;
     const scene = this.sceneFor(frame);
-    this.epoch.advance(frame, this.textures.textureRevision);
+    const artRevision = sheetRevision(this.sheet);
+    this.epoch.advance(frame, this.textures.textureRevision, artRevision);
     this.snapResolution = frame.snapResolution;
     this.reviseShadowedSubject(frame);
     this.restlessOccluders.length = 0;
@@ -635,8 +620,15 @@ export class SpritePool {
     // A kept bind placed its paletted layers for the camera it was bound under. Re-placed before the
     // visits, so a selection outline copies where its body draws under this camera.
     if (this.epoch.viewMoved) this.placePaletted(frame.camera, frame.screenW, frame.screenH);
+    const grew = artRevision !== this.artRevision;
+    if (grew) {
+      this.artRevision = artRevision;
+      this.reaches = kindReaches(this.sheet);
+      // What the last pass kept by the old reaches is tested again.
+      this.cullScreenOnly = false;
+    }
     // The cached build of an unchanged scene: last frame's entities, damage and ships all still hold.
-    const repeated = scene.items === this.lastItems;
+    const repeated = scene.items === this.lastItems && !grew;
     if (!repeated) this.collectOverlays(scene.items);
     this.moving.length = 0;
     this.movingRefs.clear();

@@ -203,7 +203,7 @@ export async function presentMapWorld(
       : null;
   if (restoredMemory !== null) {
     renderer.restoreFogMemory(restoredMemory);
-    showLooks(world.sheet, rememberedLooks(renderer.fogMemory), () => renderer.sheetGrew());
+    showLooks(world.sheet, rememberedLooks(renderer.fogMemory));
   }
   const staticLayer =
     staticObjects !== undefined && loaded !== null && simHeld !== null
@@ -305,11 +305,7 @@ export async function presentMapWorld(
   const missionVoices = mapBriefingVoices(world.briefing, mapFiles);
   const mapFilms = mapFilmFiles(meta?.assets ?? [], mapFiles);
   // A house raised as a look the boot did not load (a wonder a seat starts) brings its art then.
-  const lookGrowth = bindLookGrowth(
-    world.sheet,
-    () => host.snapshot(),
-    () => renderer.sheetGrew(),
-  );
+  const lookGrowth = bindLookGrowth(world.sheet, () => host.snapshot());
   const release = (): void => {
     pictures.dispose();
     assetPictures.dispose();
@@ -331,7 +327,7 @@ export async function presentMapWorld(
     initialViewport,
     renderer,
     sheet: world.sheet.sheet,
-    showLook: (look) => showLooks(world.sheet, [look], () => renderer.sheetGrew()),
+    showLook: (look) => showLooks(world.sheet, [look]),
     ...(fellingClips === undefined ? {} : { fellingClips }),
     ...(loadObjects !== undefined ? { loadMarkerObjects: loadObjects } : {}),
     host,
