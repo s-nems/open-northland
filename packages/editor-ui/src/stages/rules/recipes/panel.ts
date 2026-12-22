@@ -74,8 +74,8 @@ export interface RecipePanelDeps {
 /** „Gotowe reguły” in the right column while no rule is open. */
 export interface RecipePanel {
   readonly element: HTMLElement;
-  /** Show the list, or recipe `recipe`'s form, the keyboard on it where `focus`. */
-  open(recipe: RecipeId | null, focus?: boolean): void;
+  /** Show the list, or recipe `recipe`'s form, the keyboard on it. */
+  open(recipe: RecipeId | null): void;
   /** Read the map again: the open form's lists, preview and button follow it. */
   show(): void;
   /** The open recipe, which an armed pick of its form belongs to; null on the list. */
@@ -122,7 +122,7 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
       const note = element('span', '');
       write(note, own.notes[id]);
       card.append(recipePicture(id), name, note);
-      card.addEventListener('click', () => open(id, true));
+      card.addEventListener('click', () => open(id));
       row.append(card);
     }
     cards.append(heading, row);
@@ -135,7 +135,7 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
   const name = element('h3', 'editor-recipe__title');
   const back = button('on-button');
   write(back, own.back);
-  back.addEventListener('click', () => open(null, true));
+  back.addEventListener('click', () => open(null));
   head.append(name, back);
   const note = element('p', 'editor-note');
   // Before the author fills anything: the form writes ordinary rules once, and never opens on them again.
@@ -202,7 +202,7 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
   function hasPlayers(): boolean {
     return scope.script.seats.filter((row) => row.control !== 'none').length >= MIN_PLAYERS;
   }
-  function open(next: RecipeId | null, focus = false): void {
+  function open(next: RecipeId | null): void {
     recipe = next;
     const view = recipe === null ? undefined : viewOf(recipe);
     setHidden(list, view !== undefined);
@@ -220,7 +220,6 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
       fields.replaceChildren(view.element);
     }
     refresh();
-    if (!focus) return;
     if (view === undefined) cards.querySelector<HTMLElement>('button')?.focus();
     else if (view.players && !hasPlayers()) openPlayers.focus();
     else focusFirst(view);

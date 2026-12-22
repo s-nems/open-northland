@@ -94,7 +94,7 @@ export function createButtonForm(ctx: RecipeContext): RecipeView {
     names: ctx.words.rules.buttons.icons,
     pick: (icon) => {
       draft.icon = icon;
-      icons.show(icon, true);
+      icons.show(icon);
       ctx.changed();
     },
   });
@@ -170,7 +170,7 @@ export function createButtonForm(ctx: RecipeContext): RecipeView {
     show() {
       for (const control of [playerField, trigger, text, hint, pinned, reward, repeat, cooldown, cost])
         control.show();
-      icons.show(draft.icon, true);
+      icons.show(draft.icon);
       // A button that gives once goes at its press, so it waits for no next one.
       setHidden(cooldown.element, !draft.repeat);
     },

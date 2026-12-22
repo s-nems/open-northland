@@ -86,7 +86,6 @@ export function followCorridor(
   stats: SearchStats,
   maxHopNodes: number,
   exit: CorridorEntry,
-  traversal: Traversal = 'land',
 ): NodeId[] | null {
   const lattice = corridorLattice(graph, corridor);
   const met = onto.at(-1);
@@ -94,7 +93,7 @@ export function followCorridor(
   if (at === undefined) return null;
   const last = nearestStop(graph, lattice, corridor, goal, at, blocked);
   if (last === undefined || manhattanNodes(graph, last.node, goal) > maxHopNodes) return null;
-  const off = wayOff(graph, last.node, goal, blocked, stats, traversal, exit);
+  const off = wayOff(graph, last.node, goal, blocked, stats, 'land', exit);
   if (off === null) return null;
   // The corridor stretch runs from the node after the meeting up to the last one, which opens `off`;
   // with the last one at the meeting, `off` repeats that one node and the loop cut drops it.

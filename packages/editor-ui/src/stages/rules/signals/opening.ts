@@ -155,7 +155,7 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
   write(goodsCaption, formatMessage(own.goods, { count: MISSION_TRIBUTE_GOODS }));
   const goodsBody = element('tbody', '');
   const goodsTable = element('table', 'editor-form__table');
-  const amountHeading = rangedLabel(form, own.amount, amounts, false);
+  const amountHeading = rangedLabel(form, own.amount, amounts);
   goodsTable.append(tableHead([{ label: own.good }, { label: amountHeading }]), goodsBody);
   const pick = dropdownControl<string>({
     label: form.goods.add,

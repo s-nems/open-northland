@@ -3,7 +3,6 @@ import type { Bounds } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
 import { element, write } from '@open-northland/ui/parts/dom';
 import type { DropdownChoice } from '@open-northland/ui/parts/dropdown';
-import { clockText } from '../../../controls/clock.js';
 import type { EditorMessages } from '../../../i18n/index.js';
 import { type ContentChoice, repeatedNames } from '../../../reading/choices.js';
 import type { TypedTexts } from './fields.js';
@@ -12,7 +11,6 @@ import type { TypedTexts } from './fields.js';
 type FormWords = EditorMessages['rules']['form'];
 
 /** The shortest step of match time; a time field whose least is this says no least. */
-const SECOND = 1;
 
 /** What a number field says of a value it cut or could not read. */
 export function typedTexts(form: FormWords, kind: 'number' | 'time'): TypedTexts {
@@ -20,11 +18,8 @@ export function typedTexts(form: FormWords, kind: 'number' | 'time'): TypedTexts
 }
 
 /** A label with the bounds the author has to keep: up to the most, or from the least and up to the
- *  most; a time, and a number whose most is only the format's whole-number cap, show only a least
- *  above nothing. */
-export function rangedLabel(form: FormWords, label: string, { min, max }: Bounds, clock: boolean): string {
-  const { ranges } = form;
-  if (clock) return min > SECOND ? formatMessage(ranges.from, { label, min: clockText(min) }) : label;
+ *  most; a number whose most is only the format's whole-number cap shows only a least above nothing. */
+export function rangedLabel({ ranges }: FormWords, label: string, { min, max }: Bounds): string {
   if (max >= INT32_MAX) return min > 0 ? formatMessage(ranges.from, { label, min }) : label;
   return formatMessage(min === 0 ? ranges.to : ranges.between, { label, min, max });
 }

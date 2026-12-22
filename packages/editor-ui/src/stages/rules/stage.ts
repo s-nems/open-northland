@@ -693,7 +693,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     recipesClosed = false;
     tab = 'rules';
     render();
-    recipes.open(recipe, true);
+    recipes.open(recipe);
   }
   /** „Gotowe reguły” pressed while they show: the rule open before them opens again, or with none the
    *  right column says nothing is open. */

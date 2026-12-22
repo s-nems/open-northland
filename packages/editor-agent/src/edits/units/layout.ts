@@ -202,7 +202,7 @@ export function standOn(
   const layout = layoutOf(batch, placing);
   const unit: OwnedUnit = { ...standing.unit, hx: at.hx, hy: at.hy };
   const miss = missAt(layout.context, standing.fitting, at);
-  const refusal = miss === 'edge' ? null : ownedRefusal(unit, null, layout.context.owned);
+  const refusal = miss === 'edge' ? null : ownedRefusal(unit, layout.context.owned);
   if (miss === null && refusal === null) {
     layout.placed.push(unit);
     return null;

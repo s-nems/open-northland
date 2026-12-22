@@ -260,7 +260,7 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
     if ('refusal' in scoped) return scoped;
     if (deps.scope.script.units.length >= MAX_LONG_LIST_ENTRIES)
       return { refusal: changeRefusal({ refused: 'unitsFull' }, false), by: null };
-    const refused = ownedRefusal(placed, null, scoped.scope);
+    const refused = ownedRefusal(placed, scoped.scope);
     if (refused === null) return null;
     const by = refused.by === undefined ? null : ({ kind: 'unit', id: refused.by.id } as const);
     return { refusal: changeRefusal(refused, unit.kind === 'building'), by };

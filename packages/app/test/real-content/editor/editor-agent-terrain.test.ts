@@ -195,7 +195,7 @@ describe.runIf(hasRealIr())('the terrain tools on converted maps', () => {
       };
       const shipAt = ({ hx, hy }: MapNode) =>
         ({ id: 'u0', kind: 'vehicle', hx, hy, seat: SEAT, tribe: '', vehicleType: vehicle }) as const;
-      expect(ships.filter((spot) => ownedRefusal(shipAt(spot), null, owned) !== null)).toEqual([]);
+      expect(ships.filter((spot) => ownedRefusal(shipAt(spot), owned) !== null)).toEqual([]);
       const [first] = ships;
       if (first === undefined) throw new Error('no ship spot');
       const node = `${first.hx},${first.hy}`;

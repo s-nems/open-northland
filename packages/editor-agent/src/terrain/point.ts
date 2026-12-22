@@ -19,7 +19,7 @@ const unitText = (view: TerrainView, unit: Unit): string =>
 /** What blocks `probe` on `at`: the unit the editor's placement names, else a unit standing there, the
  *  building whose ground it is, or the landscape object anchored there. */
 function blocker(view: TerrainView, at: MapNode, probe: OwnedUnit, owned = view.fit.owned): string {
-  const by = ownedRefusal(probe, null, owned)?.by;
+  const by = ownedRefusal(probe, owned)?.by;
   if (by !== undefined) return `blocked by ${unitText(view, by)}`;
   const standing = view.scope.script.units.find((unit) => unit.hx === at.hx && unit.hy === at.hy);
   if (standing !== undefined) return `blocked by ${unitText(view, standing)}`;

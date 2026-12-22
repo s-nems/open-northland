@@ -281,7 +281,7 @@ export function createQuestionForm(deps: QuestionFormDeps): QuestionForm {
       picking = number;
       picture.setAttribute('aria-expanded', 'true');
       line.after(picker.element);
-      picker.show(shown?.answers[number - 1]?.icon ?? null, true);
+      picker.show(shown?.answers[number - 1]?.icon ?? null);
       setHidden(picker.element, false);
       picker.focus();
     });
@@ -401,7 +401,7 @@ export function createQuestionForm(deps: QuestionFormDeps): QuestionForm {
         );
       }
       if (picking !== null && picking > count) closePictures();
-      if (picking !== null) picker.show(question.answers[picking - 1]?.icon ?? null, true);
+      if (picking !== null) picker.show(question.answers[picking - 1]?.icon ?? null);
       const full = count >= MISSION_QUESTION_MAX_ANSWERS;
       addAnswer.disabled = full;
       setTip(addAnswer, full ? formatMessage(own.answersFull, { count: MISSION_QUESTION_MAX_ANSWERS }) : '');

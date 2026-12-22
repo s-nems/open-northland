@@ -156,12 +156,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
       setHidden(note.element, true);
       preview();
     });
-    const shownField = field(
-      rangedLabel(form, label, bounds[spot], false),
-      control.element,
-      form.units.hexes,
-      note,
-    );
+    const shownField = field(rangedLabel(form, label, bounds[spot]), control.element, form.units.hexes, note);
     return { control, element: shownField.element, label: shownField.label };
   };
   const x = numbers('hx', words.slots.fields.x);
@@ -340,7 +335,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
         const label = own.sizes[kind];
         size.control.show(place, true);
         size.control.input.setAttribute('aria-label', label);
-        write(size.label, rangedLabel(form, label, bounds.size, false));
+        write(size.label, rangedLabel(form, label, bounds.size));
       }
       const covers = coversMap(place, nodes);
       setHidden(size.element, kind === 'point' || covers);

@@ -228,7 +228,7 @@ export function createButtonForm(deps: ButtonFormDeps): ButtonForm {
       });
       caption.show(button, true);
       hint.show(button, true);
-      icons.show(button.icon, true);
+      icons.show(button.icon);
       shownAtStart.show(button, true);
       pinned.show(button, true);
       once.show(button, true);
