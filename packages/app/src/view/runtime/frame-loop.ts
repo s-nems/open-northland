@@ -39,6 +39,7 @@ import { createForeignFlags } from '../foreign-flags.js';
 import type { GameToolPanelHandle } from '../game-tool-panel.js';
 import { createFellingPresenter } from '../map-objects/felling-presenter.js';
 import { placementCursor } from '../placement/cursor.js';
+import { isPlacing } from '../placement/held.js';
 import {
   type FogGates,
   type GeometryDebugOverlay,
@@ -460,12 +461,7 @@ export function startFrameLoop(loop: FrameLoopDeps): RafLoop {
       'placement',
       wallDemolish !== null
         ? wallDemolishPointer(wallDemolish)
-        : placementPointer(
-            toolPanel.controller.placementBuilding() !== null ||
-              toolPanel.controller.palisadeGfxIndex() !== null ||
-              toolPanel.controller.roadActive(),
-            cursor.ghost,
-          ),
+        : placementPointer(isPlacing(toolPanel.controller), cursor.ghost),
     );
     // Before `renderer.update`, so the panel a rebuild bakes and the portrait inset painted over it both
     // show this frame's state.

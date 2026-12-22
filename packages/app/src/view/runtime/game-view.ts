@@ -131,6 +131,7 @@ import { createMapPingSession } from '../map-ping/session.js';
 import type { NetReadout } from '../net/readout.js';
 import { createSeatSurrender } from '../net/surrender.js';
 import { createPlacementGates } from '../placement/gates.js';
+import { isPlacing } from '../placement/held.js';
 import {
   amuletArcColours,
   createFogGates,
@@ -1396,11 +1397,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       tradeHouseAttachAnswer: answers.tradeHouseAttachAnswer,
       vehicleAttachAnswer: answers.vehicleAttachAnswer,
       tradeShipPinAnswer: answers.tradeShipPinAnswer,
-      hintSuppressed: () =>
-        hudHidden ||
-        toolPanel.controller.placementBuilding() !== null ||
-        toolPanel.controller.palisadeGfxIndex() !== null ||
-        toolPanel.controller.roadActive(),
+      hintSuppressed: () => hudHidden || isPlacing(toolPanel.controller),
       cursorHints: storedSettings.cursorHints,
       askAttachToVehicle: answers.askAttachToVehicle,
       askMooring: placementGates.askMooring,
@@ -1609,9 +1606,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       pointer: pointerAt,
       suppressed: (clientX, clientY) =>
         hudHidden ||
-        toolPanel.controller.placementBuilding() !== null ||
-        toolPanel.controller.palisadeGfxIndex() !== null ||
-        toolPanel.controller.roadActive() ||
+        isPlacing(toolPanel.controller) ||
         toolPanel.claimPointer() ||
         controls.claimsPointer(clientX, clientY),
     });
