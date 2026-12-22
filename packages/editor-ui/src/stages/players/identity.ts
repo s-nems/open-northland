@@ -100,7 +100,7 @@ export function createIdentity(
   const own = ctx.words.players;
   const lobby = messages().mainMenu.lobby;
   const root = element('section', 'editor-players__identity');
-  const undo = { label: ctx.words.shell.undo, run: () => ctx.undo() };
+  const undo = { label: ctx.words.shell.undo, run: () => ctx.undo(), undoesStep: true } as const;
   /** The type each player had when it was closed this session, which „Otwórz gracza” gives back. */
   const beforeClosing = new Map<Seat, ReopenedType>();
   let shown: Seat | null = null;

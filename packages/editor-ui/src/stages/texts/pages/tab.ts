@@ -354,6 +354,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       deps.toast(formatMessage(own.deleted, { label: shownMapText(row.page.label) }), {
         label: words.shell.undo,
         run: deps.undo,
+        undoesStep: true,
       });
     };
     if (row.uses.length === 0) {

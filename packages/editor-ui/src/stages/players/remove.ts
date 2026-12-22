@@ -65,7 +65,7 @@ export function removeSeat(
       run: ctx.openUnfilled,
     };
     ctx.toast(formatMessage(own.done, { player }), [
-      { label: ctx.words.shell.undo, run: () => ctx.undo() },
+      { label: ctx.words.shell.undo, run: () => ctx.undo(), undoesStep: true },
       ...(count > 0 ? [toFill] : []),
     ]);
     events.done();

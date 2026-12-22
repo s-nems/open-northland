@@ -180,7 +180,7 @@ export function createSubMapActions(deps: SubMapActionsDeps): SubMapActions {
     }
     const here = emptied.filter((rule) => rule.subMap === deps.shown).length;
     deps.toast(done, [
-      { label: words.shell.undo, run: deps.undo },
+      { label: words.shell.undo, run: deps.undo, undoesStep: true },
       ...(here === 0
         ? []
         : [{ label: formatMessage(words.players.unfilled.link, { count: here }), run: deps.showUnfilled }]),

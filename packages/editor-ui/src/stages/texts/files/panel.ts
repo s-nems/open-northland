@@ -308,6 +308,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
         deps.toast(countText(own.toasts.removedUnused, count, deps.localeTag), {
           label: deps.shell.undo,
           run: () => history.undo(),
+          undoesStep: true,
         });
       }
       tab.focusRowAt(0);

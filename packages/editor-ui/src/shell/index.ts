@@ -813,7 +813,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   });
   frame.view.append(viewBar.legend, minimap.element);
   showMinimapWorld();
-  const toasts = createToasts(frame.element);
+  const toasts = createToasts(frame.element, () => history.state);
   const hold = createEditorHold([frame.element, deps.canvas]);
   const pointerHeld = watchHeldPointer(window, lifetime.signal);
 
@@ -1115,7 +1115,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       run: () => links.showUnfilled(stage, () => undefined),
     };
     toasts.show(notice.text, [
-      ...(notice.undo ? [{ label: shell.undo, run: () => travel('undo') }] : []),
+      ...(notice.undo ? [{ label: shell.undo, run: () => travel('undo'), undoesStep: true as const }] : []),
       ...(unfilled > 0 ? [toFill] : []),
     ]);
   };
@@ -1211,6 +1211,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         shownUndo = history.nextUndo;
         shownRedo = history.nextRedo;
         status.setHistory(stepName(shownUndo), stepName(shownRedo));
+        toasts.stepped();
         // Every change of the map is a step, so the rows are read again after one.
         showProblems();
       }

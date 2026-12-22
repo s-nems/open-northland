@@ -168,7 +168,7 @@ export function createRuleTexts(deps: RuleTextsDeps): RuleTexts {
       const at = listed.indexOf(row);
       deps.commit(dropText(model, place.subMap, place.text), null);
       relistAndDraw();
-      deps.toast(table.dropped, { label: words.shell.undo, run: () => deps.undo() });
+      deps.toast(table.dropped, { label: words.shell.undo, run: () => deps.undo(), undoesStep: true });
       const next = listed[Math.min(at, listed.length - 1)];
       if (next === undefined) unusedButton.focus();
       else tableView.focus({ key: next.key, slot: 0 });

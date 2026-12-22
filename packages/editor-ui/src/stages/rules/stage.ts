@@ -219,7 +219,8 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     dialog = open;
   };
   /** A passing note of a step, with „Cofnij”, which takes the step back. */
-  const toastUndo = (text: string): void => deps.toast(text, { label: words.shell.undo, run: deps.undo });
+  const toastUndo = (text: string): void =>
+    deps.toast(text, { label: words.shell.undo, run: deps.undo, undoesStep: true });
 
   const script = (): ScriptDocument => scope.script;
   const rules = (): Rule[] => script().folders.flatMap((folder) => folder.rules);

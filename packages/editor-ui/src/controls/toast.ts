@@ -13,6 +13,8 @@ const CLEARANCE_PX = 8;
 export interface ToastAction {
   readonly label: string;
   readonly run: () => void;
+  /** It undoes the map's newest step, the one the toast tells of, so it leaves once that is another. */
+  readonly undoesStep?: true;
 }
 /** One action of a toast, or several in their order. */
 export type ToastActions = ToastAction | readonly ToastAction[];
@@ -22,6 +24,8 @@ export type ToastActions = ToastAction | readonly ToastAction[];
 export interface Toasts {
   /** Shows a toast; the function returned takes it down while it still shows. */
   show(text: string, actions?: ToastActions): () => void;
+  /** The map's history moved: an action that would undo another step than the toast's leaves it. */
+  stepped(): void;
   /** Scrolls the box `target` scrolls in so the target stands above the toast showing now, where
    *  the toast covers it. */
   keepClear(target: Element): void;
@@ -37,16 +41,26 @@ function scrollingBox(target: Element): HTMLElement | null {
   return null;
 }
 
-export function createToasts(parent: HTMLElement): Toasts {
+/** The toasts of `parent`; `state` names the state the open map's history stands at, for toasts that
+ *  tell of its steps. */
+export function createToasts(parent: HTMLElement, state?: () => object): Toasts {
   const area = element('div', 'editor-toasts');
   area.setAttribute('role', 'status');
   area.setAttribute('aria-live', 'polite');
   parent.append(area);
   let timer: ReturnType<typeof setTimeout> | null = null;
+  /** The controls of the toast showing that undo a step, and the state the history stood at with it. */
+  let undoing: { readonly controls: readonly HTMLElement[]; readonly at: object | undefined } | null = null;
   const clear = (): void => {
     if (timer !== null) clearTimeout(timer);
     timer = null;
+    undoing = null;
     area.replaceChildren();
+  };
+  const stepped = (): void => {
+    if (undoing === null || undoing.at === state?.()) return;
+    for (const control of undoing.controls) control.remove();
+    undoing = null;
   };
   return {
     show(text, actions) {
@@ -57,21 +71,28 @@ export function createToasts(parent: HTMLElement): Toasts {
       toast.append(words);
       const listed: readonly ToastAction[] =
         actions === undefined ? [] : 'run' in actions ? [actions] : actions;
+      const controls: HTMLElement[] = [];
       for (const action of listed) {
         const control = button('editor-toast__action');
         write(control, action.label);
         control.addEventListener('click', () => {
+          // A step made since the last look at the history takes the press's control away first.
+          stepped();
+          if (!control.isConnected) return;
           clear();
           action.run();
         });
+        if (action.undoesStep === true) controls.push(control);
         toast.append(control);
       }
+      undoing = { controls, at: state?.() };
       area.append(toast);
       timer = setTimeout(clear, listed.length === 0 ? TOAST_MS : ACTION_TOAST_MS);
       return () => {
         if (toast.isConnected) clear();
       };
     },
+    stepped,
     keepClear(target) {
       const toast = area.firstElementChild;
       if (toast === null) return;
