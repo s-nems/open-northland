@@ -428,6 +428,7 @@ async function replaceHeld(
   try {
     kept = await makeVersion(versions, record.mapId, await store.servedFiles(record), BEFORE_IMPORT, now);
   } catch (error) {
+    if (error instanceof InstalledMapChangedError) throw error;
     kept = { kind: 'failed', message: error instanceof Error ? error.message : String(error) };
   }
   if (kept.kind !== 'made') return refuse({ kind: 'notKept', put: kept });

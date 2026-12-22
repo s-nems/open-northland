@@ -1,6 +1,7 @@
 import { mapFilePath } from '@open-northland/content/map-source/files';
 import {
   holdsEditorDocument,
+  InstalledMapChangedError,
   type InstalledMapRecord,
   inBin,
   MapStorageFullError,
@@ -63,7 +64,7 @@ function buffersOf(value: unknown, found: Set<ArrayBufferLike> = new Set()): Set
  * Serves the library's work off the page's thread: it opens a library map, reading its documents and
  * files through the store and checking them as the editor opens a map, so the page takes the decoded
  * lanes by transfer; it copies one („Powiel”), storing it as a new editor map under the copy's
- * identity through the store's `install`; it writes one to a zip, and the stored files of a map whose
+ * identity through the store's `installNew`; it writes one to a zip, and the stored files of a map whose
  * record the build does not read as they are; it reads a zip in, asking first about a map it holds
  * under the zip's id; and it restores a version of a map as its working copy.
  * Requests run one after another; a refused copy or file leaves the library as it was.
@@ -172,7 +173,7 @@ async function copy(session: Session, order: CopyOrder, deps: LibraryServerDeps)
     release: order.copy.made.release,
   });
   try {
-    await store.install(copied.mapId, [{ record: copied, files }]);
+    await store.installNew(copied.mapId, [{ record: copied, files }]);
   } catch (error) {
     throw error instanceof MapStorageFullError
       ? new CopyRefused({ kind: 'full', where: fullOf, needs: copied.size })
@@ -196,17 +197,18 @@ async function previewOf(
   return shownMapPicture(preview.type, bytes) ? { type: preview.type, bytes } : null;
 }
 
-function failureOf(error: unknown): CopyFailure {
-  if (error instanceof CopyRefused) return error.failure;
-  return { kind: 'failed', message: error instanceof Error ? error.message : String(error) };
-}
+/** Why a request failed that no refusal of its own explains: another window wrote the map since the
+ *  request read it, or the store failed. */
+const storeFailure = (error: unknown) =>
+  error instanceof InstalledMapChangedError
+    ? ({ kind: 'changed' } as const)
+    : ({ kind: 'failed', message: error instanceof Error ? error.message : String(error) } as const);
 
-function restoreFailureOf(error: unknown): RestoreFailure {
-  if (error instanceof RestoreRefused) return error.failure;
-  return { kind: 'failed', message: error instanceof Error ? error.message : String(error) };
-}
+const failureOf = (error: unknown): CopyFailure =>
+  error instanceof CopyRefused ? error.failure : storeFailure(error);
 
-function importFailureOf(error: unknown): ImportFailure {
-  if (error instanceof ImportRefused) return error.failure;
-  return { kind: 'failed', message: error instanceof Error ? error.message : String(error) };
-}
+const restoreFailureOf = (error: unknown): RestoreFailure =>
+  error instanceof RestoreRefused ? error.failure : storeFailure(error);
+
+const importFailureOf = (error: unknown): ImportFailure =>
+  error instanceof ImportRefused ? error.failure : storeFailure(error);
