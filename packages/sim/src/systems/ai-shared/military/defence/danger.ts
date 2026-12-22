@@ -1,6 +1,5 @@
 import { hexDistanceBetween } from '@open-northland/data';
 import {
-  Armor,
   Building,
   DefenceMode,
   fightsPlayer,
@@ -12,6 +11,7 @@ import {
   type SeatOffender,
   Settler,
   Vehicle,
+  wearsArmor,
 } from '../../../../components/index.js';
 import type { DeepReadonly, Entity, World } from '../../../../ecs/world.js';
 import type { TerrainGraph } from '../../../../nav/terrain/index.js';
@@ -126,7 +126,7 @@ export function unitDanger(world: World, ctx: SystemContext, e: Entity): number 
   // Approximation: the original adds a further WEAPON_DANGER for one weapon kind this content carries none of.
   return (
     SOLDIER_DANGER +
-    (world.has(e, Armor) ? ARMOUR_DANGER : 0) +
+    (wearsArmor(world, e) ? ARMOUR_DANGER : 0) +
     (fighterWeaponClass(world, ctx, e) !== null ? WEAPON_DANGER : 0)
   );
 }

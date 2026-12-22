@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { Armor, Settler } from '../../../../../src/components/index.js';
+import { ensureEquipment, Settler, writeEquipSlot } from '../../../../../src/components/index.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
-import { Simulation } from '../../../../../src/index.js';
+import { fx, Simulation } from '../../../../../src/index.js';
 import {
   isDesperate,
   unitDanger,
@@ -16,7 +16,8 @@ const FOE = 3;
 const CIVILIST = 6;
 const BARE_SOLDIER = 31;
 const SPEARMAN = 32;
-const ARMOUR_CLASS = 1;
+/** Any good in the armour slot is armour worn. */
+const ARMOUR_GOOD = 1;
 /** Where the enemies wait while the town is set up, out of every soldier's sight. */
 const FAR_OFF = { x: 120, y: 90 };
 
@@ -38,7 +39,8 @@ describe('computer defence - danger', () => {
     const s = sim();
     const ctx = ctxOf(s);
     const armoured = spawn(s, SPEARMAN, FOE);
-    s.world.add(armoured, Armor, { armorClass: ARMOUR_CLASS });
+    ensureEquipment(s.world, armoured);
+    writeEquipSlot(s.world, armoured, 'armor', 0, { goodType: ARMOUR_GOOD, degreeOfUse: fx.fromInt(0) });
 
     expect(unitDanger(s.world, ctx, spawn(s, CIVILIST, FOE))).toBe(1);
     expect(unitDanger(s.world, ctx, spawn(s, BARE_SOLDIER, FOE))).toBe(10);
