@@ -38,27 +38,14 @@ import { busiestTickSpans, tickSpikes } from './spike-profile.js';
 import { benchOutDir, type ProfileKind, storeProfile } from './store.js';
 
 /**
- * The function-level CPU profile of the same real-map world `npm run bench:map` measures -
- * `npm run bench:profile`. The per-system table says which system got slower; V8's sampler says
- * which function inside it burns the time. Both views cover the same ticks here, so they can be
- * read against each other. `ON_BENCH_PROFILE=alloc` samples allocations instead of CPU: which
- * function makes the garbage the window's GC columns pay for. CPU mode also breaks the
- * `ON_BENCH_SPIKE_TICKS` longest-running ticks down by function (see `spike-profile.ts`). Both print
- * each system's cost with its heaviest functions; `ON_BENCH_PROFILE_SYSTEM` narrows the tables to one
- * system's subtree and `ON_BENCH_PROFILE_FOCUS` splits one function's cost by its callers (see
- * `profile-attribution.ts`). `ON_BENCH_PROFILE=calls` counts every call instead (see `call-counts.ts`).
+ * The function-level profile of the same real-map world `npm run bench:map` measures -
+ * `npm run bench:profile` (docs/PERFORMANCE.md "Profiles"). The per-system table says which system got
+ * slower; V8's sampler says which function inside it burns the time, over the same ticks.
  *
- * The `ON_BENCH_MARCH_*` knobs (see `march-order.ts`) profile a group attack-move; start the profile
- * at the order with `ON_BENCH_WARMUP` so the march fills the sampled ticks.
- *
- * Pair it with `ON_BENCH_CHECKPOINT`/`ON_BENCH_SKIP` (see `map-world.ts`) to profile late-game ticks
- * without rebuilding the settlement for every attempt; `ON_BENCH_CHECKPOINT` may name a mark file a
- * `bench:map` run wrote. It takes no `ON_BENCH_CHECKPOINTS`: a checkpoint written inside the profiled
- * ticks would be profiled with them.
- *
- * Two caveats the numbers carry: sampling and the per-system instrument's own clock reads are inside
- * the profile, so absolute times run above an uninstrumented tick; and the report is printed, not
- * stored, so a profiled run can never become a `bench:compare` baseline.
+ * It takes no `ON_BENCH_CHECKPOINTS`: a checkpoint written inside the profiled ticks would be profiled
+ * with them. Sampling and the per-system instrument's own clock reads are inside the profile, so absolute
+ * times run above an uninstrumented tick; and the report is printed, not stored, so a profiled run can
+ * never become a `bench:compare` baseline.
  */
 
 /** Long enough to sample a hotspot, short enough to keep the `.cpuprofile` openable in DevTools. */

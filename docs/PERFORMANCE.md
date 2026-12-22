@@ -131,6 +131,7 @@ hook `runHooked`) with its five heaviest self functions.
 | Variable | Effect |
 | --- | --- |
 | `ON_BENCH_PROFILE_SYSTEM=planner` | Narrow the self, total and file tables to one system's subtree; the system function's name, with or without its `System` ending |
+| `ON_BENCH_ALLOC_INTERVAL` | Bytes between allocation samples; default 4096. Widen it for a run that allocates tens of gigabytes, whose profile is otherwise too large to write |
 | `ON_BENCH_MIRROR=take` | Take each tick's snapshot delta as the app's worker does, so state kept only while snapshots are taken (walk legs) is profiled; `on` also applies it in the process |
 | `ON_BENCH_PROFILE_FOCUS=get@component-store` | Split one function's total over the whole profile by its direct callers, by the caller that asks for it and by system. The part after `@` matches the source path. The asking caller is the first frame up the stack that spends under half of its own total in the focused function, so wrappers like `tryGet` or `cellOf` are passed through; the system frame ends the walk |
 
@@ -208,7 +209,7 @@ are insufficient; different write order can still cause a network desync.
 | --- | --- |
 | `ON_BENCH_TICKS` | Default 3000 |
 | `ON_BENCH_PARITY_POINTS` | Evenly spaced restore points; default 12; also checks important link/AI ticks |
-| `ON_BENCH_PARITY_AT` | Extra absolute restore ticks |
+| `ON_BENCH_PARITY_AT` | Extra absolute restore ticks; one past the run's last tick is refused |
 | `ON_BENCH_PARITY_FRESH=on` | Compare two fresh worlds instead |
 
 A failure names the tick and, within 16 ticks after restore, the first differing digest component/entity.

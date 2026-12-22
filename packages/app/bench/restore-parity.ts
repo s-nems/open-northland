@@ -169,7 +169,14 @@ async function main(): Promise<void> {
   const count = intEnv('ON_BENCH_PARITY_POINTS', DEFAULT_POINTS, 1);
   const points = new Set<number>();
   for (let i = 1; i <= count; i++) points.add(start + Math.floor((i * ticks) / (count + 1)));
-  for (const tick of intListEnv('ON_BENCH_PARITY_AT', start + 1)) points.add(tick);
+  const listed = intListEnv('ON_BENCH_PARITY_AT', start + 1);
+  // A restore point the run never reaches would be skipped and the run still called clean.
+  const past = listed.filter((tick) => tick > start + ticks);
+  if (past.length > 0)
+    throw new Error(
+      `ON_BENCH_PARITY_AT tick(s) ${past.join(', ')} lie past the run's last, ${start + ticks}`,
+    );
+  for (const tick of listed) points.add(tick);
   // Heavy ticks of the second half, restored at and just before: a link pass, an AI decision, a planner
   // burst. The marks are chosen while stepping, so only ticks after their discovery can be saved.
   const half = start + ticks / 2;
