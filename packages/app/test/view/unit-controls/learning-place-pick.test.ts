@@ -66,7 +66,7 @@ function harness(
   shiftPress: () => ReturnType<ReturnType<typeof createPickModeController>['handleMouseDown']>;
   armed: () => boolean;
   lit: () => readonly TargetMark[] | null;
-  hint: () => PlanHint | null;
+  hint: (shift?: boolean) => PlanHint | null;
   issued: Command[];
   schools: number[][];
 } {
@@ -112,9 +112,9 @@ function harness(
       pickMode.arm({ kind: 'learning-place', units });
       return pickMode.highlight();
     },
-    hint: () => {
+    hint: (shift = false) => {
       pickMode.arm({ kind: 'learning-place', units });
-      return pickHint(world, pickMode.aimAt(0, 0, 'none'));
+      return pickHint(world, pickMode.aimAt(0, 0, 'none', shift));
     },
     issued,
     schools,
@@ -148,6 +148,13 @@ it('coin-drills a soldier at a standing barracks with a coin, lit and named as t
   expect(hint()).toMatchObject({ tone: 'action', action: 'coinDrill' });
   bare();
   expect(issued).toEqual([{ kind: 'orderCoinDrill', entity: PUPIL, house: BARRACKS }]);
+});
+
+it('refuses a Shift press on a barracks that only coin-drills, since the drill is never queued', () => {
+  const { hint, shiftPress, issued } = harness(BARRACKS, worldOf(true, JOB_SOLDIER));
+  expect(hint(true)).toMatchObject({ tone: 'refusal', refusal: 'cannotTrainHere' });
+  expect(shiftPress()).toBe('missed');
+  expect(issued).toEqual([]);
 });
 
 it('names the press by the larger part of a mixed selection: the coin drill once more soldiers drill than enlist', () => {

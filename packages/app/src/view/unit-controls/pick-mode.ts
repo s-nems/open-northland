@@ -400,9 +400,9 @@ export interface PickModeController {
   highlight(): readonly TargetMark[] | null;
   /** The judged target a press at the client point would name, with its verdict; null off every one. */
   aimedAt(clientX: number, clientY: number): TargetMark | null;
-  /** What a left press at the client point would do, a dock landing whom `landing` names. Null while
-   *  nothing is armed or where the press names no target. */
-  aimAt(clientX: number, clientY: number, landing: DockLanding): PickAim | null;
+  /** What a left press at the client point would do, a dock landing whom `landing` names and a Shift
+   *  press `queued`. Null while nothing is armed or where the press names no target. */
+  aimAt(clientX: number, clientY: number, landing: DockLanding, queued?: boolean): PickAim | null;
   /** Bumped by every arm and cancel. */
   version(): number;
 }
@@ -475,17 +475,19 @@ export function createPickModeController(deps: PickModeDeps): PickModeController
       schoolPick.assignableAt(deps.snapshot(), building, settler, buildingsByType),
     );
 
-  /** Whether a press on `building` coin-drills more of `settlers` than it enlists, so the drill names it. */
-  const drillsMoreThanEnlists = (building: number, settlers: readonly number[]): boolean => {
+  /** How many of `settlers` a press on the barracks `building` coin-drills and how many it enlists. The
+   *  coin drill is never queued. */
+  const barracksTakes = (building: number, settlers: readonly number[], queued: boolean) => {
     const snapshot = deps.snapshot();
-    const drillers = coinDrillersAt(deps.content, snapshot, building, settlers, buildingsByType).length;
-    if (drillers === 0) return false;
+    const drillers = queued
+      ? 0
+      : coinDrillersAt(deps.content, snapshot, building, settlers, buildingsByType).length;
     const recruits = settlers.filter(
       (settler) =>
         !isFighterSettler(deps.content, snapshot, settler) &&
         drillPick.assignableAt(snapshot, building, settler, buildingsByType),
-    );
-    return drillers > recruits.length;
+    ).length;
+    return { drillers, recruits };
   };
 
   /** A `queued` press lines a site or a drill up behind each settler's current order. */
@@ -905,7 +907,7 @@ export function createPickModeController(deps: PickModeDeps): PickModeController
   const strikeAim = (target: number | null, creature = false): PickAim | null =>
     target === null ? null : { kind: 'strike', target, creature };
 
-  const aimAt = (clientX: number, clientY: number, landing: DockLanding): PickAim | null => {
+  const aimAt = (clientX: number, clientY: number, landing: DockLanding, queued = false): PickAim | null => {
     const mode = pickMode;
     if (mode === null) return null;
     const world = deps.toWorld(clientX, clientY);
@@ -932,10 +934,13 @@ export function createPickModeController(deps: PickModeDeps): PickModeController
             return { kind: 'building', pick, building, fits: false, school: false, coinDrill: false };
           return mode.kind === 'workplace-or-flag' ? { kind: 'workArea' } : null;
         }
-        const school = pick === 'learning-place' && learnersAt(judged.target, mode.units).length > 0;
-        const coinDrill =
-          pick === 'learning-place' && !school && drillsMoreThanEnlists(judged.target, mode.units);
-        return { kind: 'building', pick, building: judged.target, fits: judged.fits, school, coinDrill };
+        const aimed = { kind: 'building', pick, building: judged.target } as const;
+        if (pick !== 'learning-place')
+          return { ...aimed, fits: judged.fits, school: false, coinDrill: false };
+        if (learnersAt(judged.target, mode.units).length > 0)
+          return { ...aimed, fits: judged.fits, school: true, coinDrill: false };
+        const { drillers, recruits } = barracksTakes(judged.target, mode.units, queued);
+        return { ...aimed, fits: drillers + recruits > 0, school: false, coinDrill: drillers > recruits };
       }
       case 'destination':
         return { kind: 'walk' };

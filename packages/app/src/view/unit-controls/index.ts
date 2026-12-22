@@ -491,7 +491,7 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
   ): PlanHint | null => {
     if (readOnly()) return null;
     if (pickMode.isArmed())
-      return pickHint(opts.snapshot(), pickMode.aimAt(clientX, clientY, dockLandingOf(mods)));
+      return pickHint(opts.snapshot(), pickMode.aimAt(clientX, clientY, dockLandingOf(mods), mods.shiftKey));
     if (selection.ids().size === 0) return null;
     const workFlag = matchesMouseBinding({ ...mods, button: RIGHT_BUTTON }, opts.bindings.workFlagOrder);
     return planHint(
