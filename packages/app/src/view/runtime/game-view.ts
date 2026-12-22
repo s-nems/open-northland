@@ -22,7 +22,7 @@ import {
 import type { MapFilmFiles } from '@open-northland/content/map-source/films';
 import type { FellingClips } from '@open-northland/content/object-gfx/felling-clips';
 import type { Campaign, MapText } from '@open-northland/data';
-import { BUILDING_KIND, FULL_DARKNESS_PCT, jobCanPray, type MapRelationFlag } from '@open-northland/data';
+import { FULL_DARKNESS_PCT, type MapRelationFlag } from '@open-northland/data';
 import { currentLocale, formatMessage, mapTextLanguage, messages } from '@open-northland/i18n';
 import {
   type DayNightMode,
@@ -162,6 +162,7 @@ import { createKnowledgeSource } from './knowledge-source.js';
 import { createMatchProgress } from './match/progress.js';
 import { createMissionTexts } from './mission-texts.js';
 import { mountNetScreens, type NetScreens } from './net-screens.js';
+import { noticeContentOf } from './notice-content.js';
 import { ownRoadSiteAt } from './own-road-sites.js';
 import { createWallPieces } from './own-wall-pieces.js';
 import { createPauseHolds } from './pause-holds.js';
@@ -748,9 +749,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     cleanup.push(() => highlights.dispose());
     // The system bar's debug corner: the frame-rate counter and the debug tools' toggle stand here.
     const barLead = document.createElement('div');
-    const vehicleSiteTypes = new Set(
-      host.content.buildings.filter((b) => b.kind === BUILDING_KIND.vehicle).map((b) => b.typeId),
-    );
+    const noticeContent = noticeContentOf(host.content);
     const modalOpen = (): boolean =>
       systemMenu?.isOpen() === true || netScreens?.linkLost() === true || verdict?.isOpen() === true;
     // A restored save can ask for its pending campaign film while the view still mounts; a film's
@@ -1044,21 +1043,14 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       ...(hasDebugFlag(params, NOTICE_GALLERY_DEBUG_FLAG)
         ? { noticeGallery: { goodType: goodLabelByType.keys().next().value ?? null } }
         : {}),
-      prayerNeeds: new Set(
-        host.content.jobs
-          .filter(
-            (job) =>
-              systems.jobNeedsReligion(host.content, job.typeId) && jobCanPray(host.content.jobs, job.typeId),
-          )
-          .map((job) => job.typeId),
-      ),
+      prayerNeeds: noticeContent.prayerNeeds,
       workshops: {
-        types: host.content.buildings.filter((b) => b.recipes.length > 0).map((b) => b.typeId),
+        types: noticeContent.workshopTypes,
         workStatus: answers.noticeWorkStatus,
         storage: storageLayoutOf(host.content),
       },
       sites: { supply: answers.noticeConstructionSupply },
-      isVehicleSite: (typeId) => vehicleSiteTypes.has(typeId),
+      isVehicleSite: noticeContent.isVehicleSite,
       onUiCue: uiCue,
       ...(deps.netPanel !== undefined ? { network: deps.netPanel } : {}),
     });
