@@ -52,12 +52,9 @@ import {
   projectNode,
 } from '@open-northland/render';
 import {
-  adminCommand,
-  type Command,
   type Entity,
   type Paper,
   type PlayerCommand,
-  playerCommand,
   type SaveGame,
   type ScriptMusicChoice,
   type SimEvent,
@@ -195,7 +192,6 @@ import { createKnowledgeSource } from './knowledge-source.js';
 import { createMatchProgress } from './match/progress.js';
 import { createMissionTexts } from './mission-texts.js';
 import { mountNetScreens, type NetScreens } from './net-screens.js';
-import { orderAnswerOf } from './order-answer.js';
 import { ownRoadSiteAt } from './own-road-sites.js';
 import { createWallPieces } from './own-wall-pieces.js';
 import { createPauseHolds } from './pause-holds.js';
@@ -220,6 +216,7 @@ import { worldScreenshot, worldThumbnail } from './save-load/thumbnail.js';
 import { mountScriptHud } from './script-hud.js';
 import { createSeatDiplomacy } from './seat/diplomacy.js';
 import { createLocalSeat } from './seat/local-seat.js';
+import { createSeatOrders } from './seat/orders.js';
 import { noteRestartOnLeave } from './settings-restart.js';
 import { createSubMissions, type PrepareSubMission, type RestartSubMission } from './sub-missions.js';
 import { createViewJumps } from './view-jumps.js';
@@ -681,31 +678,21 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     // the sim on every mousemove.
     const pointerAt = trackCanvasPointer(canvas, lifetime.signal);
 
-    // A trusted command has no wire: a shared session drops it rather than hand it to the relay, and
-    // a playback refuses it whole: its recording alone decides what applies, and a submitted one
-    // would crash the session's clock.
-    const issueTrusted = (command: Command): void => {
-      if (!sharedClock && deps.replayPlayback !== true) driver.submit(adminCommand(command));
-    };
+    const orders = createSeatOrders({
+      driver,
+      seat: localSeat,
+      sharedClock,
+      replayPlayback: deps.replayPlayback === true,
+      sound: soundDriver,
+    });
     const playtest = createPlaytest({
       params,
       sharedClock,
       readOnly: () => readOnly() || lifetime.signal.aborted,
       tick: () => host.tick,
-      submit: issueTrusted,
+      submit: orders.trusted,
       saveLoad,
     });
-    const issueCommand = (command: PlayerCommand): void => {
-      if (readOnly()) {
-        uiCue('fail');
-        return;
-      }
-      driver.submit(playerCommand(localPlayer, command));
-      // The ordered settlers answer at once, as in the original, whatever the sim then makes of the order.
-      const answer = orderAnswerOf(command);
-      if (answer !== null) soundDriver?.respond(answer);
-    };
-
     const goodLabelByType = goodLabelsFromContent(host.content);
     const answers = createHostAnswers(host, seatTribeOf, viewer.seat);
     cleanup.push(() => answers.dispose());
@@ -872,13 +859,13 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       barLead,
       camera: () => cameraCtl.camera(),
       cameraGestures: cameraCtl.gestures,
-      enqueue: issueCommand,
-      ...(sharedClock ? {} : { enqueueTrusted: issueTrusted }),
+      enqueue: orders.player,
+      ...(sharedClock ? {} : { enqueueTrusted: orders.trusted }),
       assistant: {
-        counters: assistantCountersSeam(host, viewer.seat, issueCommand, !readOnly()),
-        switches: assistantGrantsSeam(host, host.content, viewer.seat, issueCommand, !readOnly()),
-        weapons: assistantWeaponSeam(host, viewer.seat, issueCommand, !readOnly()),
-        armor: assistantArmorSeam(host, viewer.seat, issueCommand, !readOnly()),
+        counters: assistantCountersSeam(host, viewer.seat, orders.player, !readOnly()),
+        switches: assistantGrantsSeam(host, host.content, viewer.seat, orders.player, !readOnly()),
+        weapons: assistantWeaponSeam(host, viewer.seat, orders.player, !readOnly()),
+        armor: assistantArmorSeam(host, viewer.seat, orders.player, !readOnly()),
         bookings: () => assistantBookingsFor(host.snapshot()),
         shortages: () => assistantShortagesOf(host.snapshot(), host.content, viewer.seat()),
         access: () => (viewer.seat() === null ? 'noSeat' : readOnly() ? 'watching' : 'control'),
@@ -958,7 +945,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           wholeMap: viewer.wholeMap,
           roster: deps.rosterPlayers ?? [],
           flags: deps.relationFlags ?? [],
-          submit: issueCommand,
+          submit: orders.player,
         }),
       },
       diplomacyMap: {
@@ -1197,7 +1184,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       summary,
       onContinue: () => {
         if (localWatcher) return;
-        if (!sharedClock) issueTrusted({ kind: 'continueMatch', player: localPlayer });
+        if (!sharedClock) orders.trusted({ kind: 'continueMatch', player: localPlayer });
         else if (!watching()) {
           localSeat.startWatching();
           deps.onWatchAfterResult?.();
@@ -1210,7 +1197,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
             player: localPlayer,
             outcome: () => host.matchOutcome(localPlayer),
             watching,
-            submit: issueCommand,
+            submit: orders.player,
             watch: localSeat.startWatching,
             release: () => deps.onWatchAfterResult?.(),
           })
@@ -1233,7 +1220,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       mapText,
       goodLabel: (goodType) => goodLabelByType.get(goodType),
       pictureUrl: deps.assetPictureUrl ?? (() => null),
-      submit: issueCommand,
+      submit: orders.player,
       bindings: keyBindings,
       hold: holdPause(PAUSE_HOLDER_QUESTION),
       cue: uiCue,
@@ -1439,7 +1426,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       content: host.content,
       mapText,
       ...(deps.playerColourOf !== undefined ? { playerColourOf: deps.playerColourOf } : {}),
-      enqueue: issueCommand,
+      enqueue: orders.player,
       readOnly,
       ...(host.missions !== undefined ? { missions: host.missions } : {}),
       centerOn: jumps.toWorld,
@@ -1632,7 +1619,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       allowWorldEdits: !sharedClock,
       // The debug tools are a dev channel rather than part of the seat's HUD, so a read-only spectator
       // still pokes with it.
-      enqueue: issueTrusted,
+      enqueue: orders.trusted,
       renderer,
       cameraCtl,
       ...(deps.elevation !== undefined ? { elevation: deps.elevation } : {}),
@@ -1947,7 +1934,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     return {
       destroy,
       lifetime: lifetime.signal,
-      issue: issueCommand,
+      issue: orders.player,
       soundStats: () => soundDriver?.stats ?? null,
       viewState,
       presentation: presentationMemory,
