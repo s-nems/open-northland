@@ -1,0 +1,179 @@
+import type { UiCue } from '@open-northland/audio';
+import type { ElevationField } from '@open-northland/render';
+import type { ClickHits } from '../click-hits.js';
+import type { UnitOrderController } from '../orders/controller.js';
+import type { VehicleOrderController } from '../orders/vehicle.js';
+import type { PointHitTargets, UnitTargets } from '../unit-targets.js';
+import {
+  type RightClickContext,
+  type RightClickHit,
+  type RightClickMods,
+  rightClickHitAt,
+  rightClickMods,
+} from './context.js';
+import {
+  type BoardOrOrdersPlan,
+  type RightClickInput,
+  type RightClickOrders,
+  resolveBoardOrOrders,
+  resolveRightClick,
+  resolveRightClickOrders,
+} from './press.js';
+import { resolveVehicleRightClick } from './vehicles.js';
+
+interface WorldPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** A right press as it landed. A fallback that runs once the sim's answer arrives resolves the press
+ *  again at its world point for its selection, however far the camera or the selection moved meanwhile. */
+interface Press {
+  readonly event: MouseEvent;
+  readonly world: WorldPoint;
+  readonly selected: ReadonlySet<number>;
+  readonly mods: RightClickMods;
+}
+
+export interface RightClickDeps {
+  readonly context: () => RightClickContext;
+  readonly selected: () => ReadonlySet<number>;
+  readonly targets: Pick<UnitTargets, 'ownedSettlersIn'> & PointHitTargets;
+  readonly elevation?: ElevationField | undefined;
+  readonly clickHits: Pick<ClickHits, 'doorMarkerAt' | 'settlerProxyAt'>;
+  /** The order controllers read {@link RightClickController.selected}, so they are built after this one
+   *  and read as a press lands. */
+  readonly orders: () => Pick<
+    UnitOrderController,
+    'issueWorkFlagAt' | 'issueRallyPoint' | 'issueSettlerPlan' | 'issueRiderPlan'
+  >;
+  readonly vehicleOrders: () => Pick<
+    VehicleOrderController,
+    'issueShipPin' | 'issueAttachPlan' | 'issueVehiclePlan'
+  >;
+  readonly onOrderLimit: () => void;
+  /** Selects the settler a marker stands for and opens its ring at the press. */
+  readonly openSettler: (settler: number, event: MouseEvent) => void;
+  readonly cue: (cue: UiCue) => void;
+}
+
+export interface RightClickController {
+  /** Whom the order controllers command: the selection, or a press's own while its fallback runs. */
+  selected(): ReadonlySet<number>;
+  /** What a right press at `world` resolves from, for the selection as it stands: the press executes the
+   *  plan and the label beside the cursor names it. `hit` is what `world` lies on. */
+  inputAt(world: WorldPoint, hit: RightClickHit, mods: RightClickMods, workFlag: boolean): RightClickInput;
+  /** Resolves and issues a right press on the world view. `workFlag` tells the work-flag chord. */
+  press(event: MouseEvent, world: WorldPoint, workFlag: boolean): void;
+}
+
+export function createRightClickController(deps: RightClickDeps): RightClickController {
+  /** While a fallback runs, the order controllers read its press's selection. */
+  let replaying: Press | null = null;
+  const replayed =
+    (press: Press, run: () => unknown): (() => void) =>
+    () => {
+      const outer = replaying;
+      replaying = press;
+      try {
+        run();
+      } finally {
+        replaying = outer;
+      }
+    };
+
+  /** What the frame now drawn shows at the press's world point, for its selection: read as the press
+   *  lands, and again as a fallback runs. */
+  const pressInput = ({ world, selected, mods }: Omit<Press, 'event'>, hit = hitAt(world)) => ({
+    hit,
+    selected,
+    settlers: deps.targets.ownedSettlersIn(selected),
+    mods,
+  });
+  const hitAt = (world: WorldPoint): RightClickHit => rightClickHitAt(deps.targets, world, deps.elevation);
+
+  const markerSettlerAt = (world: WorldPoint): number | null => {
+    const proxy = deps.clickHits.settlerProxyAt(world.x, world.y);
+    return proxy === null || proxy.covered ? null : proxy.ref;
+  };
+
+  const inputAt = (
+    world: WorldPoint,
+    hit: RightClickHit,
+    mods: RightClickMods,
+    workFlag: boolean,
+  ): RightClickInput => ({
+    ...pressInput({ world, selected: deps.selected(), mods }, hit),
+    doorMarker: deps.clickHits.doorMarkerAt(world.x, world.y),
+    markerSettler: markerSettlerAt(world),
+    workFlag,
+  });
+
+  /** Settlers and vehicles selected together both take the click. */
+  const issueOrders = (plan: RightClickOrders, press: Press): boolean => {
+    const vehicleOrders = deps.vehicleOrders();
+    const { queued } = press.mods;
+    const driveInstead = (): boolean => {
+      const { selected, hit, mods } = pressInput(press);
+      return vehicleOrders.issueVehiclePlan(
+        resolveVehicleRightClick(deps.context(), selected, hit, mods),
+        queued,
+      );
+    };
+    const settlersTook = deps.orders().issueSettlerPlan(plan.settlers, press.event);
+    // A trader riding its cart takes a house onto its route instead of driving the cart there.
+    const vehiclesTook =
+      deps.orders().issueRiderPlan(plan.riders, replayed(press, driveInstead)) ||
+      vehicleOrders.issueVehiclePlan(plan.vehicles, queued);
+    return settlersTook || vehiclesTook;
+  };
+
+  /** Settlers the vehicle under the cursor refuses take the usual right-click once it answered. */
+  const issueBoardOrOrders = (plan: BoardOrOrdersPlan, press: Press): boolean => {
+    if (plan.kind === 'orders') return issueOrders(plan, press);
+    const usual = (): boolean =>
+      issueOrders(resolveRightClickOrders(deps.context(), pressInput(press), plan.onBuilding), press);
+    return (
+      deps.vehicleOrders().issueAttachPlan(plan.attach, press.mods.queued, replayed(press, usual)) || usual()
+    );
+  };
+
+  /** The click executes the plan it resolved, so a hover reading the same plan names what it does. */
+  const press = (event: MouseEvent, world: WorldPoint, workFlag: boolean): void => {
+    const mods = rightClickMods(event);
+    const input = inputAt(world, hitAt(world), mods, workFlag);
+    const landed: Press = { event, world, selected: new Set(input.selected), mods };
+    const plan = resolveRightClick(deps.context(), input);
+    const confirm = (): void => deps.cue('confirm');
+    switch (plan.kind) {
+      case 'workFlag':
+        if (deps.orders().issueWorkFlagAt(plan.tile, plan.goodType, plan.units)) confirm();
+        return;
+      case 'markerSettler':
+        deps.openSettler(plan.settler, event);
+        confirm();
+        return;
+      case 'rallyPoint':
+        deps.orders().issueRallyPoint(plan.building, plan.tile);
+        confirm();
+        return;
+      case 'orderLimit':
+        deps.onOrderLimit();
+        return;
+      case 'pinShip': {
+        // The pin waits on the sim with no cue yet: the sim's answer or the click it hands on plays one.
+        const refused = replayed(landed, () => {
+          const fallback = resolveBoardOrOrders(deps.context(), pressInput(landed), plan.onBuilding);
+          if (issueBoardOrOrders(fallback, landed)) confirm();
+        });
+        deps.vehicleOrders().issueShipPin(plan.pin, confirm, refused);
+        return;
+      }
+      case 'attach':
+      case 'orders':
+        if (issueBoardOrOrders(plan, landed)) confirm();
+    }
+  };
+
+  return { selected: () => replaying?.selected ?? deps.selected(), inputAt, press };
+}
