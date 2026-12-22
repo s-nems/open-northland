@@ -22,7 +22,7 @@ import { element, setAttribute, write } from '@open-northland/ui/parts/dom';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { openEditorDialog } from '../../../controls/dialog.js';
 import { noteLine } from '../../../controls/note.js';
-import type { EditorMessages } from '../../../i18n/index.js';
+import { type EditorMessages, joinSentences } from '../../../i18n/index.js';
 import type { RuleMarks } from '../../../marks/rule-marks.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import { refusalText } from '../../../rule-lines/thing-refusal.js';
@@ -106,18 +106,18 @@ export function openMarchChainDialog(deps: MarchChainDeps, rule: RuleId, line: n
             return;
           }
           deps.commit(merged);
+          const said = formatMessage(reading.context.plural(merged.removed.length, own.merged), {
+            name: nameOf(),
+            count: merged.removed.length,
+          });
+          const waited = merged.unconditioned.map((id) => reading.title(id)).join(words.shell.listJoiner);
+          // One toast shows at a time, so both facts stand in one.
           deps.toast(
-            formatMessage(reading.context.plural(merged.removed.length, own.merged), {
-              name: nameOf(),
-              count: merged.removed.length,
-            }),
+            joinSentences(words.shell, [
+              said,
+              waited === '' ? '' : formatMessage(own.unconditioned, { rules: waited }),
+            ]),
           );
-          if (merged.unconditioned.length > 0)
-            deps.toast(
-              formatMessage(own.unconditioned, {
-                rules: merged.unconditioned.map((id) => reading.title(id)).join(', '),
-              }),
-            );
         },
       },
     },
