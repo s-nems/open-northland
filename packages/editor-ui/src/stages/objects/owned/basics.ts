@@ -21,7 +21,7 @@ import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
-import { writeStored } from '../../../controls/stored-text.js';
+import { takeBackOnEscape, writeStored } from '../../../controls/stored-text.js';
 import type { EditorMessages } from '../../../i18n/index.js';
 import type { ShowPlace } from '../../../shell/map/show-on-map.js';
 import type { PlayerChoices } from '../../../units/choices.js';
@@ -118,13 +118,7 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
         notes.tell(KEYS.label, formatMessage(nameLong, { count: MAX_LABEL_CHARS }));
       }
     });
-    field.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape' || field.value === held) return;
-      event.stopPropagation();
-      event.preventDefault();
-      writeStored(field, held);
-      field.select();
-    });
+    takeBackOnEscape(field, () => held);
     return inspectorRow(own.label, [field, notes.said(KEYS.label)]);
   }
 

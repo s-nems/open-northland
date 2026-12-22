@@ -19,7 +19,7 @@ import { createExplanation } from '../../../controls/explanation.js';
 import { createFlash } from '../../../controls/flash.js';
 import { iconButton, REMOVING } from '../../../controls/icon-button.js';
 import { noteLine } from '../../../controls/note.js';
-import { showStored, writeStored } from '../../../controls/stored-text.js';
+import { showStored, takeBackOnEscape, writeStored } from '../../../controls/stored-text.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 import type { PosterWait } from '../../../uploads/film/jobs.js';
 import {
@@ -465,14 +465,9 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
     };
     nameInput.addEventListener('change', commitName);
     nameInput.addEventListener('keydown', (event) => {
-      if (event.isComposing) return;
-      if (event.key === 'Enter') commitName();
-      if (event.key !== 'Escape' || nameInput.value === held.row.label) return;
-      event.preventDefault();
-      event.stopPropagation();
-      writeStored(nameInput, held.row.label);
-      nameInput.select();
+      if (event.key === 'Enter' && !event.isComposing) commitName();
     });
+    takeBackOnEscape(nameInput, () => held.row.label);
     return held;
   }
 

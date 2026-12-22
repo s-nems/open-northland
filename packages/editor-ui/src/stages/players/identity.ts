@@ -28,7 +28,7 @@ import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { createColourPick } from '../../controls/colour-palette.js';
 import { KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import { createNote, noteLine } from '../../controls/note.js';
-import { showStored, writeStored } from '../../controls/stored-text.js';
+import { showStored, takeBackOnEscape, writeStored } from '../../controls/stored-text.js';
 import { joinSentences } from '../../i18n/index.js';
 import { type SeatColor, seatChipOf, seatColourName, seatNaming, seatText } from '../../shell/seat-ink.js';
 import { contentName, controlName } from '../../units/names.js';
@@ -121,13 +121,7 @@ export function createIdentity(
     if (refused === null) setHidden(nameNote.element, true);
     else nameNote.say(refused);
   });
-  name.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || name.value === name.defaultValue) return;
-    event.stopPropagation();
-    event.preventDefault();
-    writeStored(name, name.defaultValue);
-    name.select();
-  });
+  takeBackOnEscape(name, () => name.defaultValue);
 
   const colour = createColourPick<SeatColor>(frame, own.identity.colour, (picked) => {
     const script = ctx.scope.script;
@@ -294,6 +288,8 @@ export function createIdentity(
     },
     show(view, entry) {
       const { seat } = entry;
+      // What was typed or refused for the player shown before is not this one's.
+      const another = shown !== seat;
       shown = seat;
       const reads = shownControl(view.script, view.kind, entry);
       const colourName = seatColourName(entry.color);
@@ -302,7 +298,10 @@ export function createIdentity(
       name.setAttribute('aria-label', formatMessage(own.row.nameLabel, { seat }));
       const typed = typedName(view, entry);
       name.defaultValue = typed;
-      showStored(name, typed);
+      if (another) {
+        writeStored(name, typed);
+        setHidden(nameNote.element, true);
+      } else showStored(name, typed);
       name.placeholder = formatMessage(own.row.namePlaceholder, { colour: colourName });
 
       const colourNames = messages().animation.playerColors;

@@ -39,6 +39,24 @@ function pickMode(label: string): void {
   click(option);
 }
 
+describe('a text field on „Mapa”', () => {
+  it('leaves the Esc of an input method alone and takes the typing back on the next one', async () => {
+    const { model } = await openMap();
+    const author = document.querySelector<HTMLInputElement>(
+      '.editor-texts__single input',
+    ) as HTMLInputElement;
+    const stored = author.value;
+    const escape = (isComposing: boolean) =>
+      author.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, isComposing }),
+      );
+    author.value = `${stored}ab`;
+    expect([escape(true), author.value]).toEqual([true, `${stored}ab`]);
+    expect([escape(false), author.value]).toEqual([false, stored]);
+    expect(model.generation).toBe(0);
+  });
+});
+
 describe('the mode on „Mapa”', () => {
   it('makes the map a mode of the picked map, named as the map is titled, in one undo step', async () => {
     const { model, history } = await openMap(false);

@@ -40,7 +40,7 @@ export function textField<Field extends Control>(
     count();
   });
   control.addEventListener('keydown', (event) => {
-    if (!(event instanceof KeyboardEvent) || event.key !== 'Escape') return;
+    if (!(event instanceof KeyboardEvent) || event.key !== 'Escape' || event.isComposing) return;
     // A field holding nothing typed is left: for `leave` where it is given, else by the shell.
     if (!typedOver(control)) {
       if (leave === undefined) return;

@@ -321,7 +321,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
   // Esc and, from a control that keeps no arrows to itself, the left arrow go back to the list.
   const keyboardInSide = keyboardFocusWithin(side);
   side.addEventListener('keydown', (event) => {
-    if (event.defaultPrevented || !(event.target instanceof HTMLElement)) return;
+    if (event.defaultPrevented || event.isComposing || !(event.target instanceof HTMLElement)) return;
     if (event.target.closest('dialog') !== null) return;
     const back =
       event.key === BACK_KEY

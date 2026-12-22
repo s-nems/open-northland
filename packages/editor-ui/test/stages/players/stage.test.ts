@@ -345,6 +345,20 @@ describe('the Players stage', () => {
     expect(model.main.script.relationFlags).toEqual([{ a: 2, b: 3, kind: 'locked' }]);
   });
 
+  it('a name refused as the author goes to another player is not said under that player', async () => {
+    await openPlayersStage({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')] }, 'skirmish');
+    selectSeat(0);
+    const name = control('seat.0.name') as HTMLInputElement;
+    name.focus();
+    name.value = '   ';
+    // The press on the other row takes the keyboard out of the field, which commits it, then selects.
+    name.dispatchEvent(new Event('change'));
+    control('seat.1.number')?.focus();
+    selectSeat(1);
+    const note = document.querySelector<HTMLElement>('.editor-players__identity .editor-fieldnote');
+    expect([control('seat.1.name'), note?.hidden]).toEqual([name, true]);
+  });
+
   it('a name is trimmed, spaces alone are refused beside the field, and a tribe change says the bans moved', async () => {
     const bans = [{ seat: 0, kind: 'profession', profession: 'smith' }];
     await openPlayersStage(

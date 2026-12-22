@@ -33,7 +33,7 @@ import { type DropdownEntry, dropdownControl } from '@open-northland/ui/parts/dr
 import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
-import { writeStored } from '../../../controls/stored-text.js';
+import { takeBackOnEscape, writeStored } from '../../../controls/stored-text.js';
 import { type EditorMessages, joinSentences } from '../../../i18n/index.js';
 import { shownMapText } from '../../../shell/map-text.js';
 import type { NamedSlug, PlayerChoices } from '../../../units/choices.js';
@@ -162,13 +162,7 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
       if (!removed)
         commit(person, setPersonName(deps.model, scope.subMap, person.id, field.value, madeHere()));
     });
-    field.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape' || field.value === written) return;
-      event.stopPropagation();
-      event.preventDefault();
-      writeStored(field, written);
-      field.select();
-    });
+    takeBackOnEscape(field, () => written);
     const parts: HTMLElement[] = [field];
     if (name.kind === 'named') {
       const drop = removeButton(own.removeName, own.removeNameTip, KEYS.remove, () => {
