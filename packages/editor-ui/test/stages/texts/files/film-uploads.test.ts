@@ -17,8 +17,6 @@ import {
   tabNamed,
 } from '../../../support/texts-stage.js';
 
-const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
-
 /** A film's answer the test settles when it likes. */
 function later() {
   let settle = (_: FilmOutcome) => {};
@@ -77,15 +75,13 @@ describe('a film in „Pliki”', () => {
     const { model, history, toasts, films } = await openFiles({ 'intro.mp4': slow.answer });
     const before = model.meta.assets.length;
     drop(mp4('intro.mp4'));
-    await settled();
     const job = document.querySelector('[data-film]');
     expect(job?.textContent).toContain('Czeka na konwersję…');
     films.progress('intro.mp4', 'encode', 0.42);
     expect(job?.textContent).toContain('Konwertuję… 42 %');
     expect(job?.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('42');
     slow.settle(film(5000));
-    await settled();
-    expect(document.querySelector('[data-film]')).toBeNull();
+    await vi.waitFor(() => expect(document.querySelector('[data-film]')).toBeNull());
     expect(model.meta.assets).toHaveLength(before + 2);
     // The poster stands on its film's row, not on one of its own.
     expect(rows()).toHaveLength(before + 1);
@@ -105,46 +101,50 @@ describe('a film in „Pliki”', () => {
     click(tabNamed('Pliki'));
     const before = first.model.meta.assets.length;
     drop(mp4('intro.mp4'), mp4('bez-kadru.mp4'));
-    await settled();
+    await vi.waitFor(() => expect(jobs.waiting).toHaveLength(1));
     // The view goes, as opening a sub-map takes it, and the film finishes before the next one shows.
     first.stage.dispose();
     document.body.replaceChildren();
     slow.settle(film(5000));
-    await settled();
+    await vi.waitFor(() => expect(jobs.converting).toHaveLength(0));
     await openTextsStage(undefined, fakeUploads().converter, undefined, undefined, jobs, first);
     click(tabNamed('Pliki'));
-    await settled();
-    expect(first.model.meta.assets).toHaveLength(before + 2);
+    await vi.waitFor(() => expect(first.model.meta.assets).toHaveLength(before + 2));
     expect(rowOf('intro')).toBeDefined();
     expect(document.querySelector('[data-poster]')?.textContent).toContain('bez-kadru.mp4');
   });
 
   it('stops at „Anuluj”: the conversion hears it and nothing enters', async () => {
     const slow = later();
-    const { model, films } = await openFiles({ 'intro.mp4': slow.answer });
+    const { model, films } = await openFiles({
+      'intro.mp4': slow.answer,
+      'finał.mp4': slow.answer.then(() => film(6000)),
+    });
     const before = model.meta.assets.length;
     drop(mp4('intro.mp4'));
-    await settled();
     click(within(document.querySelector('[data-film]'), 'Anuluj'));
     expect(films.cancelled).toEqual(['intro.mp4']);
     expect(document.querySelector('[data-film]')).toBeNull();
+    // A film that converts after it enters alone.
+    drop(mp4('finał.mp4'));
     slow.settle(film(5000));
-    await settled();
-    expect(model.meta.assets).toHaveLength(before);
+    await vi.waitFor(() => expect(model.meta.assets.length).toBeGreaterThan(before));
+    expect(rowOf('finał')).toBeDefined();
+    expect(model.meta.assets).toHaveLength(before + 2);
   });
 
   it('asks for a picture to show before the film when no still could be taken', async () => {
     const { model, pictures } = await openFiles({ 'intro.mp4': Promise.resolve(film(5000, 'noPoster')) });
     const before = model.meta.assets.length;
     drop(mp4('intro.mp4'));
-    await settled();
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-poster]')?.textContent).toContain('nie umie wyjąć kadru'),
+    );
     expect(model.meta.assets).toHaveLength(before);
-    expect(document.querySelector('[data-poster]')?.textContent).toContain('nie umie wyjąć kadru');
     pictures.answers.set('kadr.png', Promise.resolve(picture(64, 36, { width: 64, height: 36 })));
     click(within(document.querySelector('[data-poster]'), 'Wybierz obraz'));
     choose(picker('poster'), new File([new Uint8Array(4)], 'kadr.png', { type: 'image/png' }));
-    await settled();
-    expect(document.querySelector('[data-poster]')).toBeNull();
+    await vi.waitFor(() => expect(document.querySelector('[data-poster]')).toBeNull());
     const added = model.meta.assets.find((asset) => asset.type === 'video/webm');
     expect(added?.type === 'video/webm' && model.meta.assets.some((asset) => asset.id === added.poster)).toBe(
       true,
@@ -154,21 +154,18 @@ describe('a film in „Pliki”', () => {
   it('gives a film subtitles on its row, replaces and removes them, each one step', async () => {
     const { model, history } = await openFiles({ 'intro.mp4': Promise.resolve(film(5000)) });
     drop(mp4('intro.mp4'));
-    await settled();
     const line = () => document.querySelector('.editor-files__subtitles li');
-    expect(line()?.textContent).toContain('brak');
+    await vi.waitFor(() => expect(line()?.textContent).toContain('brak'));
     click(within(line(), 'Dodaj napisy'));
     choose(
       picker('subtitles'),
       new File([new TextEncoder().encode('1\n00:00:01,000 --> 00:00:02,500\nWitaj, wodzu!\n')], 'intro.srt'),
     );
-    await settled();
-    await settled();
     const held = () => {
       const added = model.meta.assets.find((asset) => asset.type === 'video/webm');
       return added?.type === 'video/webm' ? added.subtitles : undefined;
     };
-    expect(held()?.pol).toBeDefined();
+    await vi.waitFor(() => expect(held()?.pol).toBeDefined());
     expect(line()?.textContent).toContain('intro');
     expect(history.nextUndo?.name.key).toBe('texts.steps.filmSubtitles');
     click(within(line(), 'Usuń'));
@@ -179,16 +176,15 @@ describe('a film in „Pliki”', () => {
   it('refuses subtitles past the upload cap from their size, without reading the file', async () => {
     const { model } = await openFiles({ 'intro.mp4': Promise.resolve(film(5000)) });
     drop(mp4('intro.mp4'));
-    await settled();
     const line = () => document.querySelector('.editor-files__subtitles li');
+    await vi.waitFor(() => expect(line()).not.toBeNull());
     click(within(line(), 'Dodaj napisy'));
     const huge = new File(['1'], 'huge.srt');
     Object.defineProperty(huge, 'size', { value: MAX_SUBTITLES_UPLOAD_BYTES + 1 });
     const read = vi.spyOn(huge, 'arrayBuffer');
     choose(picker('subtitles'), huge);
-    await settled();
-    expect(read).not.toHaveBeenCalled();
     expect(errors().join(' ')).toContain('huge.srt');
+    expect(read).not.toHaveBeenCalled();
     expect(model.meta.assets.some((asset) => asset.type === 'text/vtt')).toBe(false);
   });
 
@@ -224,11 +220,9 @@ describe('a film in „Pliki”', () => {
         aim: { page: { id: 'pg99', label: 'x', layout: [] }, held: null },
       });
     slow.settle(film(5000));
-    await settled();
-    expect(model.meta.assets.some((asset) => asset.type === 'video/webm')).toBe(true);
+    await vi.waitFor(() => expect(model.meta.assets.some((asset) => asset.type === 'video/webm')).toBe(true));
     expect(toasts.at(-1)).toContain('Strony, dla której był, już nie ma');
     refused.settle({ kind: 'refused', refusal: { kind: 'undecodable', track: 'picture', codec: 'hevc' } });
-    await settled();
-    expect(errors().join(' ')).toContain('telefon.mov');
+    await vi.waitFor(() => expect(errors().join(' ')).toContain('telefon.mov'));
   });
 });
