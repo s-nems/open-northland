@@ -1,7 +1,7 @@
 import { TICKS_PER_SECOND } from '@open-northland/sim';
 import { leadTickLimit } from '@open-northland/world/session/worker/serve';
 import type { WorkerSession } from '@open-northland/world/session/worker/worker-session';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { bundleTestWorker, startTestSession } from '../../support/session-worker/start-worker.js';
 import type { TestWorldBoot } from '../../support/session-worker/test-world.js';
 
@@ -17,7 +17,7 @@ const DISPLAY_FRAME_MS = 1000 / 60;
 const SLOW_FRAME_MS = 120;
 const FAST_SPEED = 30;
 const SLOW_FRAMES_SPEED = 10;
-/** Frames before a measurement, so the clock has started and the first frame interval is reported. */
+/** Frames between the first batch and a measurement, so the worker has heard the real frame interval. */
 const WARM_UP_FRAMES = 10;
 const MEASURED_FRAMES = 60;
 const SLOW_MEASURED_FRAMES = 12;
@@ -67,6 +67,20 @@ async function playFrames(
   return frames;
 }
 
+/** Draws until the worker's clock runs, however late a loaded machine starts it, and settles its lead. */
+async function warmUp(session: WorkerSession<null>, frameMs: number): Promise<FrameRecord[]> {
+  const frames: FrameRecord[] = [];
+  await vi.waitFor(
+    async () => {
+      const [frame] = await playFrames(session, frameMs, 1);
+      if (frame !== undefined) frames.push(frame);
+      expect(frame?.batches, 'batches in a frame').toBeGreaterThan(0);
+    },
+    { interval: 1 },
+  );
+  return [...frames, ...(await playFrames(session, frameMs, WARM_UP_FRAMES))];
+}
+
 const total = (frames: readonly FrameRecord[], of: (frame: FrameRecord) => number): number =>
   frames.reduce((sum, frame) => sum + of(frame), 0);
 
@@ -105,12 +119,12 @@ describe('worker pacing', () => {
   it('leads the drawn tick by two frames at most at x30 and 60 frames a second, one batch a frame', async () => {
     const session = await startTestSession(bundle.path, SANDBOX, { speed: FAST_SPEED, paused: false });
     try {
-      const warmUp = await playFrames(session, DISPLAY_FRAME_MS, WARM_UP_FRAMES);
+      const warm = await warmUp(session, DISPLAY_FRAME_MS);
       const frames = await playFrames(session, DISPLAY_FRAME_MS, MEASURED_FRAMES);
       // The lead a batch reports was stepped under the limit of an earlier frame's interval.
-      const limit = leadTickLimit(FAST_SPEED, longestFrameMs([...warmUp, ...frames]));
+      const limit = leadTickLimit(FAST_SPEED, longestFrameMs([...warm, ...frames]));
       expect(Math.max(...frames.map((frame) => frame.leadTicks))).toBeLessThanOrEqual(limit);
-      expect(Math.max(...frames.map((frame) => frame.batches))).toBe(1);
+      expect(Math.max(...[...warm, ...frames].map((frame) => frame.batches))).toBe(1);
       expect(await ticksShownAfter(session, DISPLAY_FRAME_MS, pause(session))).toBeLessThanOrEqual(limit);
     } finally {
       session.dispose();
@@ -120,9 +134,9 @@ describe('worker pacing', () => {
   it('keeps the requested speed under slow frames without banking ticks past a pause', async () => {
     const session = await startTestSession(bundle.path, SANDBOX, { speed: SLOW_FRAMES_SPEED, paused: false });
     try {
-      const warmUp = await playFrames(session, SLOW_FRAME_MS, WARM_UP_FRAMES);
+      const warm = await warmUp(session, SLOW_FRAME_MS);
       const frames = await playFrames(session, SLOW_FRAME_MS, SLOW_MEASURED_FRAMES);
-      const limit = leadTickLimit(SLOW_FRAMES_SPEED, longestFrameMs([...warmUp, ...frames]));
+      const limit = leadTickLimit(SLOW_FRAMES_SPEED, longestFrameMs([...warm, ...frames]));
       expect(Math.max(...frames.map((frame) => frame.leadTicks))).toBeLessThanOrEqual(limit);
       // Against what the worker's own steps allow, which a loaded machine cuts below the request.
       const stepsAllow =
@@ -139,10 +153,10 @@ describe('worker pacing', () => {
   it('delivers the lower speed once the ticks stepped before a speed-down have shown', async () => {
     const session = await startTestSession(bundle.path, SANDBOX, { speed: FAST_SPEED, paused: false });
     try {
-      const warmUp = await playFrames(session, DISPLAY_FRAME_MS, WARM_UP_FRAMES);
+      const warm = await warmUp(session, DISPLAY_FRAME_MS);
       const slowDown = () => session.driver.setSpeed(1);
       expect(await ticksShownAfter(session, DISPLAY_FRAME_MS, slowDown)).toBeLessThanOrEqual(
-        leadTickLimit(FAST_SPEED, longestFrameMs(warmUp)),
+        leadTickLimit(FAST_SPEED, longestFrameMs(warm)),
       );
       const frames = await playFrames(session, DISPLAY_FRAME_MS, MEASURED_FRAMES);
       const seconds = total(frames, (frame) => frame.elapsedMs) / 1000;
@@ -162,7 +176,7 @@ describe('worker pacing', () => {
       { speed: SLOW_STEP_SPEED, paused: false },
     );
     try {
-      await playFrames(session, DISPLAY_FRAME_MS, WARM_UP_FRAMES);
+      await warmUp(session, DISPLAY_FRAME_MS);
       const frames = await playFrames(session, DISPLAY_FRAME_MS, SLOW_STEP_FRAMES);
       // Timed by the worker's own step times, so a loaded machine slowing the steps does not count.
       const busy = total(frames, (frame) => frame.simMs) / total(frames, (frame) => frame.elapsedMs);
