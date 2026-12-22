@@ -50,6 +50,7 @@ describe('pairedStateFrames - body/shadow frames stay index-aligned across 0×0 
 
 /** The loader of placement lists over stub atlases: what it keeps of a type from one list to the next. */
 const TREES_STEM = 'ls_trees.tree01';
+const FIRE_STEM = 'ls_trees.fire';
 const frameAt = (x: number): AtlasFrame => ({ x, y: 0, width: 4, height: 4, offsetX: 0, offsetY: 0 });
 const FRAMES = new Map<number, AtlasFrame>([1, 2].map((bob) => [bob, frameAt(bob)]));
 /** Each load of the trees' atlas, by the shadow stem asked with it. */
@@ -62,7 +63,7 @@ vi.mock('../../src/ir/load.js', async () => {
   return {
     MissingAtlasError,
     loadLayer: (stem: string, shadowStem?: string): Promise<SpriteLayer> => {
-      if (stem !== TREES_STEM) return Promise.reject(new MissingAtlasError(stem));
+      if (stem !== TREES_STEM && stem !== FIRE_STEM) return Promise.reject(new MissingAtlasError(stem));
       const atlas = { width: 64, height: 4, frames: FRAMES };
       return Promise.resolve({
         source: {} as TextureSource,
@@ -122,6 +123,36 @@ describe('mapObjectLoader over stub atlases', () => {
       entry === undefined || !render.isDecorRow(entry) ? entry : render.spriteOfRow(entry),
     );
     expect(drawn).toEqual(Array.from(entries, (_, at) => byPlacement.get(at)));
+  });
+
+  it('puts out only the flames of a torch stand that a placed fire already burns in', async () => {
+    const flame = (x: number) => ({
+      kind: 'fire' as const,
+      outline: [x - 4, -80, x + 4, -80, x + 4, -72, x - 4, -72],
+    });
+    const LEFT = -100;
+    const RIGHT = 100;
+    const ir: ContentIr = {
+      landscapeGfx: [row(1, 'stand', 1), row(2, 'fx fire', 2, { paletteName: 'fire' })],
+      nightLights: [
+        { bmd: 'data/engine2d/bin/bobs/ls_trees.bmd', bobId: 1, openings: [flame(LEFT), flame(RIGHT)] },
+      ],
+    };
+    const lightOf = async (...fires: number[]) => {
+      const placements = [20, 40, 0, ...fires.flatMap((hx) => [hx, 36, 1])];
+      const { byPlacement } = await mapObjectLoader(ir)({ types: ['stand', 'fx fire'], placements });
+      return byPlacement.get(0)?.light;
+    };
+    // Four half-cell rows over the stand's foot, three columns to a side: the height and the place of a basket.
+    const [IN_LEFT, IN_RIGHT, ELSEWHERE] = [17, 23, 40];
+    const kept = async (...fires: number[]) => {
+      const light = await lightOf(...fires);
+      return light === undefined || light === 'fire' ? light : light.sources.map(({ x }) => x);
+    };
+    expect(await kept()).toEqual([LEFT, RIGHT]);
+    expect(await kept(ELSEWHERE)).toEqual([LEFT, RIGHT]);
+    expect(await kept(IN_LEFT)).toEqual([RIGHT]);
+    expect(await kept(IN_LEFT, IN_RIGHT)).toBeUndefined();
   });
 
   it('draws a tinted placement in its colour, a neutral one untinted', async () => {
