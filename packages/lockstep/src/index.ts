@@ -75,12 +75,14 @@ export {
   parseInitialSaveIdentity,
 } from './session/initial-save.js';
 export {
+  MAP_OPTION_COUNTER,
   MAX_MAP_OPTION_CHOICES,
   type MapOptionChoices,
   parseMapOptionChoices,
 } from './session/map-options.js';
 export {
   createSavedSessionMetadata,
+  MAX_ROSTER_NICK_LENGTH,
   parseSavedSessionMetadata,
   type SavedSessionMetadata,
   type SavedSessionSeat,
