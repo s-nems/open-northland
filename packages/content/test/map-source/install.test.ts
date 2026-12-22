@@ -12,6 +12,7 @@ import {
   TerrainDocument,
 } from '@open-northland/map-format';
 import { describe, expect, it, vi } from 'vitest';
+import { CATALOG_REQUEST_TIMEOUT_MS } from '../../src/map-source/api.js';
 import {
   apiBase,
   apiBaseUrl,
@@ -55,6 +56,33 @@ function streamed(size: number): Response {
         }
         controller.enqueue(left >= CHUNK ? chunk : chunk.subarray(0, left));
         left -= CHUNK;
+      },
+    }),
+  );
+}
+
+/** `bytes` in `parts` chunks, each `gapMs` after the one before, that fail with `signal`; without
+ *  `ends` the last one never comes. */
+function paced(
+  bytes: Uint8Array,
+  { parts, gapMs, ends, signal }: { parts: number; gapMs: number; ends: boolean; signal: AbortSignal },
+): Response {
+  const size = Math.ceil(bytes.length / parts);
+  let sent = 0;
+  return new Response(
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        signal.addEventListener('abort', () => controller.error(signal.reason), { once: true });
+      },
+      async pull(controller) {
+        const last = sent === parts - 1;
+        await new Promise<void>((resolve) => {
+          if (!last || ends) setTimeout(resolve, gapMs);
+        });
+        if (signal.aborted) return;
+        controller.enqueue(new Uint8Array(bytes.subarray(sent * size, (sent + 1) * size)));
+        sent++;
+        if (last) controller.close();
       },
     }),
   );
@@ -200,6 +228,50 @@ describe('installing a catalogue entry', () => {
     expect(records.size).toBe(0);
     await installChecked(entry, { api: API, store: target, fetchImpl: catalogServer([entry]) });
     expect([...records.keys()]).toEqual(['cn-a']);
+  });
+
+  it.each([
+    { link: 'slow but steady', ends: true },
+    { link: 'silent', ends: false },
+  ])('ends a download by its silence, not by its length: $link', async ({ ends }) => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    // A deadline over the whole download would run on this clock too.
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      const deadline = new AbortController();
+      setTimeout(() => deadline.abort(new Error('deadline')), ms);
+      return deadline.signal;
+    });
+    try {
+      const PARTS = 4;
+      const gapMs = CATALOG_REQUEST_TIMEOUT_MS / 2;
+      const entry = catalogEntry('cn-slow');
+      const { store: target, records } = store();
+      const server = catalogServer([entry], {
+        'cn-slow.meta.json': metaDocument('cn-slow', { assets: [recordingAsset] }),
+      });
+      const installed = installChecked(entry, {
+        api: API,
+        store: target,
+        fetchImpl: async (input, init) =>
+          String(input).endsWith('.ogg') && init?.signal
+            ? paced(RECORDING, { parts: PARTS, gapMs, ends, signal: init.signal })
+            : server(input, init),
+      });
+      let outcome: unknown;
+      installed.then(
+        () => (outcome = 'installed'),
+        (error: unknown) => (outcome = error),
+      );
+      // Twice the longest a run of this body can take.
+      for (let step = 0; step < 4 * PARTS && outcome === undefined; step++)
+        await vi.advanceTimersByTimeAsync(gapMs);
+      if (ends) expect(outcome).toBe('installed');
+      else expect(outcome).toBeInstanceOf(CatalogInstallError);
+      expect(records.size).toBe(ends ? 1 : 0);
+    } finally {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    }
   });
 
   it('does not commit an install cancelled after the final download', async () => {

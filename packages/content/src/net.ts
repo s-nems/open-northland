@@ -88,8 +88,13 @@ export async function readImageData(image: Blob, options?: ImageBitmapOptions): 
 /**
  * The bytes of `response`'s body, or null once they pass `cap`: a declared length past it is refused
  * unread, and the read stops at the first chunk past it. A response without a body holds no bytes.
+ * `onChunk` hears every chunk that arrived.
  */
-export async function readBodyCapped(response: Response, cap: number): Promise<Uint8Array | null> {
+export async function readBodyCapped(
+  response: Response,
+  cap: number,
+  onChunk?: () => void,
+): Promise<Uint8Array | null> {
   if (Number(response.headers.get('content-length')) > cap) return null;
   if (response.body === null) return new Uint8Array(0);
   const reader = response.body.getReader();
@@ -99,6 +104,7 @@ export async function readBodyCapped(response: Response, cap: number): Promise<U
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
+      onChunk?.();
       total += value.byteLength;
       if (total > cap) return null;
       chunks.push(value);
