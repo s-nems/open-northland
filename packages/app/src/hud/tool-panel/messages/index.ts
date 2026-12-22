@@ -389,7 +389,7 @@ export function createMessageCenter(deps: MessageCenterDeps): MessageCenter {
   const showColumn = (): void => column.setShown(feeds.seat !== null || feeds.current.displayed().length > 0);
   showColumn();
   // The sources start over with the seat, since the idle streaks and the met seats they remember are
-  // the last seat's.
+  // the last seat's; so do the names and the open stack, since every feed counts its note ids from one.
   const switchSeat = (seat: number | null): void => {
     if (!feeds.switchTo(seat)) return;
     snapshotSource = snapshotSourceOf(seat);
@@ -403,6 +403,8 @@ export function createMessageCenter(deps: MessageCenterDeps): MessageCenter {
       deps.prayerNeeds,
       snapshotSource?.assistantSwitches,
     );
+    openKey = null;
+    subjectNames.clear();
     previous = null;
     renderedVersion = -1;
   };
