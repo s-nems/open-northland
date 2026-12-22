@@ -167,8 +167,6 @@ Ground kinds cannot name materials: none covers `plaster`, `lava` or void, and o
 
 A boundary triangle has an overlay in the map or the rule's answer. "Pooled" is over all maps; the
 other columns are per map.
-`packages/app/test/real-content/maps/terrain-document.test.ts` asserts the two land-boundary totals
-(98.62%, 99.45%) and the pattern total.
 
 | What | Pooled | Min | 10th percentile | Median | Worst maps |
 | --- | --- | --- | --- | --- | --- |

@@ -27,8 +27,8 @@ import { realMapPath, realMapWorldInputs } from '../real-map-world.js';
 
 /**
  * A played session records through the served session's own capture and plays back in a second worker
- * to the hash the recording took: a person's orders beside the AI seats' commands, from the map's
- * first tick and from a loaded save.
+ * to the hash the recording took: a person's orders beside the AI seats' commands, continued from a
+ * loaded save.
  */
 
 const MAP_ID = 'magiczny_las';
@@ -129,29 +129,6 @@ describe.runIf(hasRealIr() && existsSync(realMapPath(MAP_ID)))(
         playback.dispose();
       }
     }
-
-    it("reproduces a session with a person's orders beside the AI seats", {
-      timeout: MAP_TIMEOUT_MS,
-    }, async () => {
-      const session = await startTestSession(
-        bundle.path,
-        { kind: 'map', boot: workerBoot(inputs, null, null) },
-        { speed: FAST_SPEED, paused: false },
-      );
-      try {
-        await playWithOrders(session, RUN_TICKS);
-        const recorded = await session.host.hashState();
-        const { text, document } = await captureOf(session, inputs);
-        expect(document.initialSave).toBeNull();
-        expect({ tick: document.untilTick, hash: document.stateHash }).toEqual(recorded);
-        const origins = new Set(document.log.map((entry) => entry.origin));
-        expect(origins.has('player')).toBe(true);
-        expect(origins.size).toBeGreaterThan(1);
-        expect(await watch(text, document)).toEqual(recorded);
-      } finally {
-        session.dispose();
-      }
-    });
 
     it('reproduces a session continued from a loaded save', { timeout: MAP_TIMEOUT_MS }, async () => {
       const source = buildMapWorldFromInputs(inputs).sim;

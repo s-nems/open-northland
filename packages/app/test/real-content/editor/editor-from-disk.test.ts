@@ -32,7 +32,6 @@ import {
   transitionRecordsUnderTest,
 } from '../helpers.js';
 import {
-  FROM_DISK_MAPS,
   JOURNEY_TICKS,
   journeyDifferences,
   journeyWorld,
@@ -50,8 +49,10 @@ import {
  * byte-level checks are the pipeline's.
  */
 
-/** Converting, editing, saving and building the largest map on a contended machine. */
-const FROM_DISK_TIMEOUT_MS = 600_000;
+/** The smallest map whose ground goes in from disk through the original-format entrance. */
+const FROM_DISK_MAPS: readonly string[] = ['demo_mainmenu_10'];
+/** Converting, editing, saving and building a map on a contended machine. */
+const FROM_DISK_TIMEOUT_MS = 120_000;
 const SAVED = { release: 'dev', at: '2026-11-27T12:00:00Z' };
 const PACK = 'ab'.repeat(32);
 

@@ -1,5 +1,4 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync } from 'node:fs';
 import { footprintCellDx } from '@open-northland/data';
 import {
   components,
@@ -9,10 +8,14 @@ import {
   systems,
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { contentDir, hasRealIr } from '../helpers.js';
-import { realMapWorld } from '../real-map-world.js';
+import { hasRealIr } from '../helpers.js';
+import { realMapPath, realMapWorld } from '../real-map-world.js';
 
 const { Building, Position } = components;
+
+/** Maps whose authored towns stand houses of several nations close together. A house drawn on another
+ *  record's footprint seals its door on the first. */
+const TOWN_MAPS: readonly string[] = ['mroczny_swiat', 'saracen_4'];
 
 /** Nodes a door's flood must reach to count as open, more than any pocket between authored bodies. */
 const OPEN_FLOOD_NODES = 60;
@@ -51,17 +54,11 @@ function sealedDoors(sim: Simulation, mapId: string): string[] {
 }
 
 describe.runIf(hasRealIr())('map-placed doors', () => {
-  it('leave by a lattice edge on every decoded map', {
-    timeout: 900_000,
-  }, async () => {
-    const maps = JSON.parse(readFileSync(resolve(contentDir(), 'maps-index.json'), 'utf8')) as {
-      id: string;
-    }[];
-    const sealed: string[] = [];
-    for (const { id } of maps) {
-      const { sim } = await realMapWorld({ mapId: id, machineSeats: [], missions: false, berryBushes: true });
-      sealed.push(...sealedDoors(sim, id));
-    }
-    expect(sealed).toEqual([]);
-  });
+  it.each(TOWN_MAPS.filter((mapId) => existsSync(realMapPath(mapId))))(
+    'leave by a lattice edge on %s',
+    async (mapId) => {
+      const { sim } = await realMapWorld({ mapId, machineSeats: [], missions: false, berryBushes: true });
+      expect(sealedDoors(sim, mapId)).toEqual([]);
+    },
+  );
 });

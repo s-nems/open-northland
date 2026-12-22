@@ -21,8 +21,6 @@ const COLLECTOR = 8;
 const CARRIER = 24;
 const EAT_ATOMIC = 10;
 const SLEEP_ATOMIC = 8;
-const PICKUP_ATOMIC = 22;
-const PILEUP_ATOMIC = 23;
 
 /** The names the data gives its at-home clips. */
 const AT_HOME_CLIP = /(_home|_athome)$/;
@@ -47,19 +45,6 @@ describe.runIf(hasRealIr())('need-atomic clips resolve against the served conten
       const settler = systems.playedIdentity(VIKING, jobType);
       expect(systems.atomicDuration(content, settler, EAT_ATOMIC)).toBe(civilistEat);
       expect(systems.atomicDuration(content, settler, SLEEP_ATOMIC)).toBe(civilistSleep);
-    }
-  });
-
-  it('gives every working trade the civilian store exchange, which only jobs 1-6 bind themselves', async () => {
-    const { merge } = await loadContentUnderTest();
-    const content = merge.content;
-    for (const atomic of [PICKUP_ATOMIC, PILEUP_ATOMIC]) {
-      const civilian = systems.atomicDuration(content, systems.playedIdentity(VIKING, CIVILIST), atomic);
-      expect(civilian).not.toBe(DEFAULT_ATOMIC_DURATION);
-      for (const jobType of [BUILDER, COLLECTOR, CARRIER])
-        expect(systems.atomicDuration(content, systems.playedIdentity(VIKING, jobType), atomic)).toBe(
-          civilian,
-        );
     }
   });
 

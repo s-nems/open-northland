@@ -49,7 +49,7 @@ import { checkoutRoot } from '../support/checkout-root.js';
 
 /**
  * Shared plumbing for the manual real-content suite (`npm run test:content` / `test:pipeline` -
- * docs/TESTING.md "Real-content test modes"). The suite validates whatever content directory
+ * docs/TEST-TOOLS.md "Real-content test modes"). The suite validates whatever content directory
  * `ON_CONTENT_DIR` points at (a fresh pipeline output under `test:pipeline`), defaulting to the
  * checkout's gitignored `content/`; every describe gates on {@link hasRealIr} so plain `npm test`
  * still skips cleanly on a bare checkout.

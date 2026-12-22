@@ -109,7 +109,7 @@ and the map stores. Its maps, edits and tick count live in
 
 | Run | Test file under `packages/app/` | Needs |
 | --- | --- | --- |
-| `test:content` | `test/real-content/editor/editor-corpus.test.ts`: every content map takes each edit kind and reads back with exactly those edits; five maps then build and run | local content |
+| `test:content` | `test/real-content/editor/editor-corpus.test.ts`: three content maps take each edit kind and read back with exactly those edits; one then builds and runs | local content |
 | `test:content` | `test/real-content/editor/editor-from-disk.test.ts`: the same through the original-format entrance, from `map.dat` files written in code; no original file is read | local content |
 | `test:gate`, `test:desktop` | `test-e2e/editor-journey/`, in the browser and in the shell: also a folder in the old game's format read in from the first screen, every stage opened, a raised stroke and a placed tree that show on the map and undo, a resize and a new sub-map that redraw the view, and the question before „Nowa mapa” leaves unsaved changes; any console error fails it | `piracka_utopia_1_0`; the gate run skips without it |
 
@@ -124,7 +124,6 @@ Paths are under `packages/app/test/`.
 | --- | --- |
 | `session/worker/*.test.ts` | Run the worker host under Node's `worker_threads`. Node runs the worker as plain JavaScript, so the tests first bundle it and the workspace packages from source with esbuild. Four acceptance scenes reach the same state in the worker as inline, and the runtime's side sees every tick the worker stepped. |
 | `session/worker/idle-poll.test.ts` | In process: a worker waiting for relay frames polls at its idle period instead of spinning. |
-| `real-content/session/session-worker-checkpoint.test.ts` | In `test:content`, the parity check on a late six-AI `magiczny_las` checkpoint under player orders. The checkpoint is a local `bench-out/` file, so the test skips where it was never written. `ON_WORKER_CHECKPOINT` selects a freshly generated late-game save (absolute or relative to the checkout); a selected file that is missing, malformed or in another save format fails the test instead of skipping it. |
 | `net/net-worker-*.test.ts` | The page's `NetworkConnection` against the worker's `serveRelay` in process over a scripted relay link: lobby, a hosted world, relay frames, the link's lifecycle and the answers a closed worker still owes. |
 | `net/relayed-worlds.test.ts` | A world the client dropped before its entry hosted it. |
 | `net/relay-slow-display.test.ts` | Draws the runtime's frames 2 s apart: the relay governs the room to the drawn rate and releases it once the frames recover, and the mirror saw every tick. |

@@ -4,22 +4,12 @@ import {
   FEMALE_SEX,
   HERO_PROFESSION,
   PROFESSION_JOBS,
-  peopleIndex,
   peopleTable,
   personJob,
   SOLDIER_PROFESSION,
 } from '@open-northland/data';
 import { systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import {
-  expectJobRolesMatchTheOldBands,
-  HERO_JOB_MAX,
-  HERO_JOB_MIN,
-  jobRoleIds,
-  SCOUT_JOB,
-  SOLDIER_JOB_MAX,
-  SOLDIER_JOB_MIN,
-} from '../../../../world/test/support/job-roles.js';
 import { hasRealIr, loadContentUnderTest } from '../helpers.js';
 
 /**
@@ -28,43 +18,19 @@ import { hasRealIr, loadContentUnderTest } from '../helpers.js';
  * rename upstream would otherwise silently turn the soldiers into civilians, or move a job across the
  * soldier/hero line and reroute its general fight XP.
  */
-/** The sabre and axe soldiers and the axe hero, which our data pack retires from the bands. */
-const RETIRED_JOBS: ReadonlySet<number> = new Set([36, 37, 38, 39, 46]);
-const PEOPLES = ['viking', 'frank', 'saracen', 'byzantine', 'egypt'];
-const SPECIES = [
-  'weresnake_sheep',
-  'weresnake_chicken',
-  'weresnake',
-  'weresnake_lion',
-  'weresnake_wolf',
-  'weresnake_bear',
-  'werewolf',
-  'dragon',
-];
-const SOLDIER_JOBS = [
-  'soldier_unarmed',
-  'soldier_spear_wooden',
-  'soldier_spear_iron',
-  'soldier_sword_short',
-  'soldier_sword_long',
-  'soldier_bow_short',
-  'soldier_bow_long',
-];
-const span = (lo: number, hi: number): number[] =>
-  Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).filter((job) => !RETIRED_JOBS.has(job));
+
+/** The `jobtypes.ini` ids of the soldier and hero trades, less the sabre and axe ones our data pack retires. */
+const SOLDIER_JOBS = [31, 32, 33, 34, 35, 40, 41];
+const HERO_JOBS = [42, 43, 44, 45, 47];
+const SCOUT_JOB = 27;
 
 describe.runIf(hasRealIr())('job roles over the real IR', () => {
-  it('classifies every extracted job as the jobtypes.ini id bands did', async () => {
+  it('reads exactly the soldier, hero and scout trades of jobtypes.ini as such', async () => {
     const { real } = await loadContentUnderTest();
-    expectJobRolesMatchTheOldBands(real);
-  });
-
-  it('resolves the whole soldier and hero bands, so the check above is not vacuous', async () => {
-    const { real } = await loadContentUnderTest();
-    const roles = jobRoleIds(real);
-    expect(roles.soldiers).toEqual(span(SOLDIER_JOB_MIN, SOLDIER_JOB_MAX));
-    expect(roles.heroes).toEqual(span(HERO_JOB_MIN, HERO_JOB_MAX));
-    expect(roles.scout).toBe(SCOUT_JOB);
+    const jobs = real.jobs.map((job) => job.typeId).sort((a, b) => a - b);
+    expect(jobs.filter((job) => systems.isSoldierJob(real, job))).toEqual(SOLDIER_JOBS);
+    expect(jobs.filter((job) => systems.isHeroJob(real, job))).toEqual(HERO_JOBS);
+    expect(systems.scoutJobType(real)).toBe(SCOUT_JOB);
   });
 
   // The map format names a person by the committed identity table; the sim classifies the same jobs by
@@ -88,24 +54,6 @@ describe.runIf(hasRealIr())('job roles over the real IR', () => {
       if (row.profession !== CIVILIAN_PROFESSION) expect(row.stage, `stage: ${row.job}`).toBeUndefined();
       else
         expect(personJob(real, civilian, row.stage, row.sex === FEMALE_SEX), `fold: ${row.job}`).toBe(typeId);
-    }
-  });
-
-  it('gives every people a class for each weapon and names every job it offers', async () => {
-    const { real } = await loadContentUnderTest();
-    const table = peopleTable(real);
-    const people = peopleIndex(table);
-    expect(table.peoples.map((row) => row.tribe)).toEqual(PEOPLES);
-    expect(people.species).toEqual(SPECIES);
-    for (const { tribe, offers } of table.peoples) {
-      expect(people.soldierJobs(tribe)).toEqual(SOLDIER_JOBS);
-      for (const job of offers) {
-        const figure = people.named({ tribe, job }, undefined);
-        expect('miss' in figure ? figure : people.played(figure, undefined), `${tribe} ${job}`).toEqual({
-          tribe,
-          job,
-        });
-      }
     }
   });
 

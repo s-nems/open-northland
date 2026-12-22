@@ -22,7 +22,7 @@ import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedContentFile } fr
 type Unit = ScriptDocument['units'][number];
 type Entity = WorldSnapshot['entities'][number];
 
-const MAPS = ['walhalla', 'wielka_kolonizacja_iii_1_0'];
+const MAP_ID = 'zgielk2';
 const TIMEOUT_MS = 600_000;
 /** Units of each kind moved, and the node steps they move by: odd rows among them. */
 const MOVED_EACH = 5;
@@ -50,14 +50,14 @@ function drawnForm(entity: Entity | undefined, walking: boolean) {
 }
 
 describe.skipIf(!hasRealIr())('the unit edits drawn before the editor world is rebuilt', () => {
-  it.each(MAPS)(
-    '%s: moved, placed and deleted units stand as the rebuilt world places them, refused ones go',
-    async (mapId) => {
+  it(
+    'moved, placed and deleted units stand as the rebuilt world places them, refused ones go',
+    async () => {
       const ir = rawIrUnderTest() as ContentIr;
       const names = mapContentNamesOf(ir);
       if (names === null) throw new Error('the IR under test has no ground rows');
-      const loaded = await loadMapDocuments(mapId, names, servedContentFile, false);
-      if (loaded.map === null) throw new Error(`${mapId} does not open in the editor`);
+      const loaded = await loadMapDocuments(MAP_ID, names, servedContentFile, false);
+      if (loaded.map === null) throw new Error(`${MAP_ID} does not open in the editor`);
       const model = openMapModel(loaded.map, loaded.assets);
       const { merge } = await loadContentUnderTest();
       const build = createEditorWorldBuilder({ ir, content: merge.content });

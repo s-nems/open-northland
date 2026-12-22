@@ -41,8 +41,8 @@ import { realLoweredScript, realMapPath, realMapScript } from '../real-map-world
 /**
  * A relayed match's recording plays back through the single-player world builder: the relayed
  * builder stands the recording world up, the playback builder the watched one, and both must meet on
- * one state. Covered from the room's first tick and for a room resumed from a save, whose seat
- * changes are applied at adoption, outside the builder.
+ * one state. Covered for a room one client left for a snapshot midway, and for a room resumed from a
+ * save, whose seat changes are applied at adoption, outside the builder.
  */
 
 const MAP_ID = 'magiczny_las';
@@ -145,7 +145,7 @@ function orderOf(seat: number, value: number) {
 describe.runIf(hasRealIr() && existsSync(realMapPath(MAP_ID)))('a relayed match plays back', () => {
   /** Two people play a room to `RUN_TICKS` and each plays its own recording back. `diverge` pushes
    *  the second client off its state there, so it carries on from the first one's snapshot. */
-  async function playRoomAndWatch(diverge: number | null): Promise<HeadlessClient[]> {
+  async function playRoomAndWatch(diverge: number): Promise<HeadlessClient[]> {
     const bootOf = await mapBoot();
     const clock = new VirtualClock();
     const relay = new Relay({ now: clock.now });
@@ -228,17 +228,11 @@ describe.runIf(hasRealIr() && existsSync(realMapPath(MAP_ID)))('a relayed match 
     return clients;
   }
 
-  it('reproduces a room played over the relay by two people beside the AI seats', {
+  it('reproduces a room of two people for the one who stayed and the one who came back from a snapshot', {
     timeout: TIMEOUT_MS,
   }, async () => {
-    const clients = await playRoomAndWatch(null);
-    for (const client of clients) expect(client.restoredFrom, client.nick).toEqual([]);
-  });
-
-  it('reproduces the rest of a room for a client that came back from a snapshot', {
-    timeout: TIMEOUT_MS,
-  }, async () => {
-    const [, restored] = await playRoomAndWatch(DIVERGE_AT_TICK);
+    const [steady, restored] = await playRoomAndWatch(DIVERGE_AT_TICK);
+    expect(steady?.restoredFrom).toEqual([]);
     expect(restored?.restoredFrom).toHaveLength(1);
   });
 

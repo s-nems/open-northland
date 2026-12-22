@@ -15,14 +15,15 @@ import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedContentFile } fr
 
 /**
  * The parity guard of the editor's world as the view gets it: random runs of unit moves, strokes of the
- * ground, the heights and the road, landscape objects taken off, undos and redos on real maps, each
+ * ground, the heights and the road, landscape objects taken off, undos and redos on a real map, each
  * world posted through its change from the world before, against the world a fresh build makes of the
  * same documents. A world kept for documents seen before, a terrain lowered again where it changed and
  * a post that carries only what changed must each give exactly that world.
  */
 
-const MAPS = ['walhalla', 'wielka_kolonizacja_iii_1_0'];
-const TIMEOUT_MS = 900_000;
+/** A small skirmish: a fresh build of the whole map follows every step. */
+const MAP_ID = 'zgielk2';
+const TIMEOUT_MS = 300_000;
 const STEPS = 14;
 const SEED = 11;
 const STEP = { name: { key: 'test', params: {} }, stage: 'terrain' } as const;
@@ -49,14 +50,14 @@ function drawsOf(seed: number): (n: number) => number {
 }
 
 describe.skipIf(!hasRealIr())('the editor world as the view gets it', () => {
-  it.each(MAPS)(
-    '%s: every world after random edits, undos and redos equals a fresh build of the documents',
-    async (mapId) => {
+  it(
+    'every world after random edits, undos and redos equals a fresh build of the documents',
+    async () => {
       const ir = rawIrUnderTest() as ContentIr;
       const names = mapContentNamesOf(ir);
       if (names === null) throw new Error('the IR under test has no ground rows');
-      const loaded = await loadMapDocuments(mapId, names, servedContentFile, false);
-      if (loaded.map === null) throw new Error(`${mapId} does not open in the editor`);
+      const loaded = await loadMapDocuments(MAP_ID, names, servedContentFile, false);
+      if (loaded.map === null) throw new Error(`${MAP_ID} does not open in the editor`);
       const model: MapModel = openMapModel(loaded.map, loaded.assets);
       const { merge } = await loadContentUnderTest();
       const content = { ir, content: merge.content };

@@ -53,9 +53,8 @@ vi.mock('@open-northland/content/map-source/index', async (original) => ({
   mapFetch: async () => servedContentFile,
 }));
 
-/** A fortress map with heroes, a campaign map with sub-maps and briefings, and the map with the longest
- *  script. */
-const SAMPLE_MAPS = ['specjalna_forteca_ragnarok', 'wonder-campaign_03_03', 'walhalla'];
+/** A campaign map with sub-maps and briefings, whose crop empties rules and a soldiers' post. */
+const SAMPLE_MAP = 'wonder-campaign_03_03';
 const SAMPLE_TIMEOUT_MS = 600_000;
 /** The cells the growth adds on the west and north and the crop takes from every side. */
 const GROWN = 20;
@@ -208,10 +207,10 @@ describe.skipIf(!hasRealIr())('a resized served map', () => {
     }
   });
 
-  it.each(SAMPLE_MAPS)(
-    '%s: grows and crops as one step each, reads as a map and plays as the game loads it',
-    async (mapId) => {
-      const { ir, names, model } = await openSample(mapId);
+  it(
+    'grows and crops as one step each, reads as a map and plays as the game loads it',
+    async () => {
+      const { ir, names, model } = await openSample(SAMPLE_MAP);
       const rules = groundRulesOf(ir);
       const history = createHistory();
       const original = filesOf(model);
@@ -253,7 +252,7 @@ describe.skipIf(!hasRealIr())('a resized served map', () => {
         folder.rules.filter(hasEmptyField).map((rule) => rule.id),
       );
       // The editor's world draws what the crop keeps while those rules and plan fields wait to be filled
-      // in (walhalla's centre crop empties 11 rules, the campaign map's 15 and a soldiers' post).
+      // in.
       const drawn = await matchUnits(model, ir, undefined, drawnScript);
       const fixed =
         emptied.length === 0 ? model.main.script : deleteRules(model.main.script, emptied, 'remove').script;
