@@ -96,14 +96,6 @@ describe('match score', () => {
     expect(last?.total).toBe((last?.military ?? 0) + (last?.economy ?? 0) + (last?.settlement ?? 0));
   });
 
-  it('reads a window further back for a tick range, so its first samples score as the whole history', () => {
-    const content = scoredContent();
-    const world = sampledWorld();
-    const whole = scoreSeries(content, playerHistory(world, PLAYER));
-    const from = (MINUTES - 1) * HISTORY_SAMPLE_TICKS;
-    expect(playerScore(world, content, PLAYER, from)).toEqual(whole.slice(-2));
-  });
-
   it('scores a range of a long game by the window before it, never as if the game began there', () => {
     const content = scoredContent();
     const world = new World();

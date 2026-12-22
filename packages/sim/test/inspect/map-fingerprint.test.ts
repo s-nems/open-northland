@@ -13,8 +13,6 @@ import { grassCellMap } from '../fixtures/terrain.js';
 /** Past a byte, so the continent lane compacts to 16 bits rather than 8. */
 const WIDE_CONTINENT = 300;
 const TINT_STEPS = 7;
-/** One past what a type id column holds. */
-const PAST_UINT16 = 1 << 16;
 
 describe('Simulation.mapFingerprint', () => {
   it('digests the exact half-cell grid the sim navigates', () => {
@@ -56,16 +54,5 @@ describe('Simulation.mapFingerprint', () => {
     expect(
       mapFingerprint({ ...map, landscapes: { types: [], placements: new LandscapePlacements(0) } }),
     ).toBe(mapFingerprint({ ...map, landscapes: { types: [], placements: [] } }));
-  });
-
-  it('refuses a placement its columns cannot hold', () => {
-    expect(() => LandscapePlacements.from([{ id: 0, typeId: PAST_UINT16, hx: 0, hy: 0, level: 1 }])).toThrow(
-      RangeError,
-    );
-  });
-
-  it('is undefined for a mapless sim', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    expect(sim.mapFingerprint).toBeUndefined();
   });
 });

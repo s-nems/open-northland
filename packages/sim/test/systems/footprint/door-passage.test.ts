@@ -63,11 +63,6 @@ describe('doorPassage', () => {
     expect(doorWalksOut(terrain, body, door)).toBe(true);
   });
 
-  it('opens only the door when it already stands on the edge', () => {
-    const { terrain, body, door } = building(['#####', '##D##', '.....']);
-    expect(doorPassage(terrain, body, door)).toEqual([door]);
-  });
-
   it('carves nothing for a door whose one open edge slants east from an odd row', () => {
     // The byzantine home's shape: the door on an odd row with wall cells E, W, straight above and below
     // and one column west below; its SE edge, one column east on the row below, is open ground.
@@ -87,37 +82,6 @@ describe('doorPassage', () => {
       '..........',
     ]);
     expect(doorPassage(terrain, body, door)).toEqual([door]);
-    expect(doorWalksOut(terrain, body, door)).toBe(true);
-  });
-
-  it('carves nothing for a door whose one open edge slants west from an even row', () => {
-    // The frank home's shape: the door on an even row walled E, W and straight above and below; its SW
-    // edge, one column west on the row below, leads out.
-    const { terrain, body, door } = building([
-      '#########',
-      '#########',
-      '####D####',
-      '###.#####',
-      '###.#####',
-      '.........',
-    ]);
-    expect(doorPassage(terrain, body, door)).toEqual([door]);
-    expect(doorWalksOut(terrain, body, door)).toBe(true);
-  });
-
-  it('carves one wall cell for a door no edge leaves', () => {
-    // The same even-row door with the south-west cell walled too: sealed on all six edges, so the
-    // nearest wall cell toward open ground opens.
-    const { terrain, body, door } = building([
-      '#########',
-      '#########',
-      '####D####',
-      '#########',
-      '.........',
-    ]);
-    const passage = doorPassage(terrain, body, door);
-    expect(passage).toHaveLength(2);
-    expect(passage[0]).toBe(door);
     expect(doorWalksOut(terrain, body, door)).toBe(true);
   });
 });

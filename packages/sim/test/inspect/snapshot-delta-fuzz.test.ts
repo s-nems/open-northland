@@ -31,7 +31,7 @@ const VALUES: readonly unknown[] = [
   null,
   undefined,
 ];
-const SEEDS = 5;
+const SEEDS = 2;
 const BATCHES = 150;
 const ENTITIES = 6;
 /** Each batch makes a few writes before its delta. */

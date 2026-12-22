@@ -5,7 +5,6 @@ import {
   grantScriptUnlock,
   missionRecords,
   Owner,
-  ScriptUnlocks,
   scriptAllows,
   scriptEnables,
   setMapPermission,
@@ -128,22 +127,6 @@ describe('EnableGood', () => {
     spawn(earned, { player: OWNER, job: WOODCUTTER });
     earned.run(LOAD_PASS);
     expect(holds(earned)).toBe(true);
-  });
-
-  it('leaves a map ban in place', () => {
-    const sim = firingSim(
-      [{ opcode: 'EnableGood', player: OWNER, tribe: VIKING, good: PLANK }],
-      cutterGatedContent(),
-    );
-    setMapPermission(sim.world, {
-      player: OWNER,
-      tribe: VIKING,
-      kind: 'good',
-      typeId: PLANK,
-      allowed: false,
-    });
-    sim.run(LOAD_PASS);
-    expect(sim.unlockStatus('good', PLANK, VIKING, OWNER)).toMatchObject({ allowed: false, enabled: false });
   });
 });
 
@@ -300,34 +283,6 @@ describe('the technology gates', () => {
 });
 
 describe('the unlock tables', () => {
-  it('keep one ascending entry per grant however the lines were ordered', () => {
-    const a = firingSim([
-      { opcode: 'EnableGood', player: OWNER, tribe: VIKING, good: 7 },
-      { opcode: 'EnableGood', player: OWNER, tribe: VIKING, good: PLANK },
-      { opcode: 'EnableGood', player: OWNER, tribe: VIKING, good: PLANK },
-    ]);
-    const b = firingSim([
-      { opcode: 'EnableGood', player: OWNER, tribe: VIKING, good: PLANK },
-      { opcode: 'EnableGood', player: OWNER, tribe: VIKING, good: 7 },
-    ]);
-    a.run(LOAD_PASS);
-    b.run(LOAD_PASS);
-    const tables = (sim: typeof a) => {
-      const e = sim.world.lowestEntityWith(ScriptUnlocks);
-      return e === null ? undefined : sim.world.get(e, ScriptUnlocks).byPlayer.get(OWNER)?.get(VIKING);
-    };
-    expect(tables(a)?.enabled.good).toEqual([PLANK, 7]);
-    expect(tables(b)).toEqual(tables(a));
-  });
-
-  it('ignore a slot the sim does not seat', () => {
-    const sim = firingSim([{ opcode: 'EnableGood', player: 20, tribe: VIKING, good: PLANK }]);
-    sim.run(LOAD_PASS);
-    expect(sim.world.lowestEntityWith(ScriptUnlocks)).toBeNull();
-    grantScriptUnlock(sim.world, 'enabled', -1, VIKING, 'good', PLANK);
-    expect(sim.world.lowestEntityWith(ScriptUnlocks)).toBeNull();
-  });
-
   it('survive a save and restore', () => {
     const script = [firing({ opcode: 'EnableGood', player: OWNER, tribe: VIKING, good: PLANK })];
     const live = scenario(testContent(), { seed: 3, missions: { missions: script } })

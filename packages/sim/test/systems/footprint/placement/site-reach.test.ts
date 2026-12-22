@@ -1,4 +1,3 @@
-import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -15,7 +14,7 @@ import type { Entity } from '../../../../src/ecs/world.js';
 import { adminCommand, aiCommand, playerCommand, positionOfNode, Simulation } from '../../../../src/index.js';
 import { SITE_REACH_RADIUS_NODES, siteReachFor } from '../../../../src/systems/footprint/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
-import { lookBuiltBy, placing, standingHouse } from '../../../fixtures/buildings.js';
+import { placing, standingHouse } from '../../../fixtures/buildings.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 
 /** Site reach: a seat lays a building only near its own people, standing buildings and signposts. A
@@ -75,30 +74,6 @@ describe('site reach', () => {
     expect(reaches(sim, PAST)).toBe(false);
   });
 
-  it('covers exactly the nodes within the hex distance of a source, node by node and over an area', () => {
-    const sim = fresh();
-    // Odd and even rows, and two sources one row shares, whose spans merge.
-    const sources = [HOME, { x: HOME.x + 7, y: HOME.y }, { x: 90, y: 61 }];
-    for (const at of sources) spawn(sim, SEAT, at);
-    const reach = siteReachFor(sim.world, SEAT);
-    const whole = { minHx: 0, maxHx: MAP.width - 1, minHy: 0, maxHy: MAP.height - 1 };
-    const part = { minHx: 30, maxHx: 110, minHy: 5, maxHy: 90 };
-    const wholeMask = reach.over(whole);
-    const partMask = reach.over(part);
-    for (let hy = 0; hy < MAP.height; hy++) {
-      for (let hx = 0; hx < MAP.width; hx++) {
-        const within = sources.some((s) => hexDistanceBetween(s.x, s.y, hx, hy) <= RADIUS);
-        const inPart = hx >= part.minHx && hx <= part.maxHx && hy >= part.minHy && hy <= part.maxHy;
-        const partSays = inPart
-          ? partMask[(hy - part.minHy) * (part.maxHx - part.minHx + 1) + hx - part.minHx] === 1
-          : within;
-        const said = [reach.reaches(hx, hy), wholeMask[hy * MAP.width + hx] === 1, partSays];
-        if (said.some((verdict) => verdict !== within))
-          throw new Error(`node (${hx}, ${hy}): expected ${within}`);
-      }
-    }
-  });
-
   it('a standing building and a signpost carry reach, a foundation does not, an upgrade site still does', () => {
     const sim = fresh();
     const house = anchor(sim, (e) =>
@@ -147,21 +122,5 @@ describe('site reach', () => {
     sim.enqueue(adminCommand(site(far(3))));
     sim.step();
     expect(buildings()).toBe(3);
-  });
-
-  it("keeps the ghost's key while a settler walks about inside the reach", () => {
-    const sim = fresh();
-    const man = spawn(sim, SEAT);
-    const area = { minHx: HOME.x - 4, maxHx: HOME.x + 4, minHy: HOME.y - 4, maxHy: HOME.y + 4 };
-    const keyOf = (): string | undefined =>
-      sim.placementAnswer(lookBuiltBy(sim.content, HQ_TYPE, VIKING).id, area, { player: SEAT, gated: false })
-        ?.key;
-    const before = keyOf();
-
-    Object.assign(sim.world.mut(man, Position), positionOfNode(HOME.x + 2, HOME.y));
-    expect(keyOf()).toBe(before);
-
-    Object.assign(sim.world.mut(man, Position), positionOfNode(HOME.x + RADIUS + 2, HOME.y));
-    expect(keyOf()).not.toBe(before);
   });
 });

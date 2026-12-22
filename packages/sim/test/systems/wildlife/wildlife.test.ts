@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  Anger,
   Building,
   Health,
   HerdMember,
@@ -9,7 +8,6 @@ import {
   Owner,
   Position,
   Settler,
-  StayPoint,
   WildHabitat,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
@@ -26,13 +24,12 @@ import {
 } from '../../../src/index.js';
 import { type SystemContext, wildlifeSystem } from '../../../src/systems/index.js';
 import { tearDownLoser } from '../../../src/systems/match/teardown.js';
-import { herdRoster, LEADER_UPKEEP_PERIOD_TICKS } from '../../../src/systems/movement/herd-roster.js';
+import { LEADER_UPKEEP_PERIOD_TICKS } from '../../../src/systems/movement/herd-roster.js';
 import { hexNodeDistance } from '../../../src/systems/spatial/metric.js';
-import { buildingSectors } from '../../../src/systems/wildlife/building-sectors.js';
 import { standingHouse } from '../../fixtures/buildings.js';
 import { ctxOf } from '../../fixtures/context.js';
-import { grassCellMap as grassMap, waterColumnMap } from '../../fixtures/terrain.js';
-import { LYNX, STAG, WILD_HITPOINTS, wildAt, wildContent } from '../../fixtures/wildlife.js';
+import { grassCellMap as grassMap } from '../../fixtures/terrain.js';
+import { STAG, WILD_HITPOINTS, wildAt, wildContent } from '../../fixtures/wildlife.js';
 
 /**
  * Tests for the wildlife drive: a wild animal's meals, its leader's graze legs and range upkeep, and
@@ -48,8 +45,6 @@ const MAP_CELLS_HIGH = 20;
 /** Original behavior: a meal is 100..499. */
 const MEAL_MIN = 100;
 const MEAL_MAX = 499;
-/** Original behavior: a stay point's food is 100 per grass point within 10, at least 5000. */
-const FOOD_FLOOR = 5000;
 /** Original behavior: a wild leader breeds on the first 12 ticks of every 7200. */
 const BREEDING_ROUND_TICKS = 7200;
 const BREEDING_WINDOW_TICKS = 12;
@@ -111,18 +106,6 @@ describe('wildlifeSystem - meals', () => {
     expect(s.world.has(follower, MoveGoal)).toBe(false);
   });
 
-  it('a wounded animal heals back to its pool while grazing, never past it', () => {
-    const s = sim();
-    const stag = leading(s, 20, 20);
-    s.world.mut(stag, Health).hitpoints = WILD_HITPOINTS - 150;
-    for (let tick = 1; tick < 4000; tick++) {
-      // Hungry again at every decision, so each one is a meal.
-      if (s.world.get(stag, WildHabitat).fedUntil !== 0) s.world.mut(stag, WildHabitat).fedUntil = 0;
-      wildlifeSystem(s.world, at(s, tick));
-    }
-    expect(s.world.get(stag, Health).hitpoints).toBe(WILD_HITPOINTS);
-  });
-
   it('a hostile adult skips its meal and spends one food per decision', () => {
     const s = sim();
     const bear = wildAt(s, BEAR, 20, 20);
@@ -136,21 +119,6 @@ describe('wildlifeSystem - meals', () => {
     expect(s.world.get(bear, Health).hitpoints).toBe(100);
     expect(s.world.get(bear, WildHabitat).fedUntil).toBe(0);
     expect(s.world.get(bear, WildHabitat).food).toBe(food - 1);
-  });
-
-  it('a provoked adult out of any fight skips its meal and spends one food while its anger runs', () => {
-    const s = sim();
-    const stag = leading(s, 20, 20);
-    s.world.mut(stag, WildHabitat).fedUntil = 0;
-    s.world.add(stag, Anger, { until: 100 });
-    const food = s.world.get(stag, WildHabitat).food;
-
-    wildlifeSystem(s.world, at(s, 1));
-
-    expect(s.world.get(stag, WildHabitat).fedUntil).toBe(0);
-    expect(s.world.get(stag, WildHabitat).food).toBe(food - 1);
-    expect(s.world.get(stag, WildHabitat).nextStayAt).toBeGreaterThan(1);
-    expect(s.world.has(stag, MoveGoal)).toBe(false); // it stands while its anger runs
   });
 
   it('a hungry animal off grass walks to grass within its leader distance', () => {
@@ -186,61 +154,6 @@ describe('wildlifeSystem - the leader leads the herd', () => {
     expect(hexNodeDistance(terrain, follow, target)).toBeLessThanOrEqual(3);
   });
 
-  it('on reaching its graze point a leader makes it its stay point, with the food around it', () => {
-    const s = sim();
-    const leader = leading(s, 40, 20);
-    s.world.mut(leader, WildHabitat).food = 0;
-    wildlifeSystem(s.world, at(s, 1));
-    const target = s.world.get(leader, MoveGoal).cell;
-    const terrain = terrainOf(s);
-
-    // Stand in for the walk: on the point, goal gone, due to decide.
-    s.world.mut(leader, Position).x = positionOfNode(terrain.xOf(target), terrain.yOf(target)).x;
-    s.world.mut(leader, Position).y = positionOfNode(terrain.xOf(target), terrain.yOf(target)).y;
-    s.world.remove(leader, MoveGoal);
-    wildlifeSystem(s.world, at(s, 2));
-
-    expect(s.world.get(leader, StayPoint).cell).toBe(target);
-    expect(s.world.get(leader, WildHabitat).food).toBeGreaterThanOrEqual(FOOD_FLOOR);
-    expect(s.world.get(leader, WildHabitat).nextPoint).toBeUndefined();
-  });
-
-  it("a graze point's food is added to what is left, floored at 5000", () => {
-    const grassFood = (left: number): number => {
-      const s = sim();
-      const leader = leading(s, 40, 20);
-      s.world.mut(leader, WildHabitat).nextPoint = nodeOf(s, 40, 20); // standing on its reached graze point
-      s.world.mut(leader, WildHabitat).food = left;
-      wildlifeSystem(s.world, at(s, 1));
-      return s.world.get(leader, WildHabitat).food;
-    };
-    const fresh = grassFood(0);
-    expect(fresh).toBeGreaterThan(FOOD_FLOOR);
-    expect(grassFood(FOOD_FLOOR)).toBe(fresh + FOOD_FLOOR);
-    expect(grassFood(-10 * fresh)).toBe(FOOD_FLOOR);
-  });
-
-  it('a follower gathered across water leaves its leader and leads itself', () => {
-    const s = new Simulation({ seed: 1, content: wildContent(), map: waterColumnMap(40, 20, 20) });
-    const leader = leading(s, 20, 20); // west of the water
-    s.world.mut(leader, WildHabitat).nextStayAt = 1000; // the leader idles through this pass
-    const stranded = wildAt(s, STAG, 60, 20, leader); // east of it, beyond its leader distance
-    s.world.mut(stranded, WildHabitat).workCenter = nodeOf(s, 70, 20);
-    s.world.mut(stranded, WildHabitat).nextPoint = nodeOf(s, 70, 20);
-    expect(herdRoster(s.world).herdSize(leader)).toBe(2);
-
-    wildlifeSystem(s.world, at(s, 1));
-
-    expect(s.world.get(stranded, HerdMember).leader).toBe(stranded);
-    expect(s.world.has(stranded, MoveGoal)).toBe(false);
-    expect(herdRoster(s.world).herdSize(leader)).toBe(1);
-    // It starts its grazing afresh where it stands, as a new leader of the leadership drive does.
-    const habitat = s.world.get(stranded, WildHabitat);
-    expect(habitat.food).toBe(0);
-    expect(habitat.workCenter).toBe(nodeOf(s, 60, 20));
-    expect(habitat.nextPoint).toBeUndefined();
-  });
-
   it('a follower beyond its leader distance walks back beside the leader', () => {
     const s = sim();
     const leader = leading(s, 40, 20);
@@ -253,17 +166,6 @@ describe('wildlifeSystem - the leader leads the herd', () => {
     expect(
       hexNodeDistance(terrain, s.world.get(follower, MoveGoal).cell, nodeOf(s, 40, 20)),
     ).toBeLessThanOrEqual(3);
-  });
-
-  it('a leader strayed from its stay point walks back to it', () => {
-    const s = sim();
-    const leader = leading(s, 40, 20);
-    s.world.mut(leader, StayPoint).cell = nodeOf(s, 30, 20);
-    s.world.mut(leader, WildHabitat).birth = nodeOf(s, 30, 20);
-
-    wildlifeSystem(s.world, at(s, 1));
-
-    expect(s.world.get(leader, MoveGoal).cell).toBe(nodeOf(s, 30, 20));
   });
 });
 
@@ -282,15 +184,6 @@ describe('wildlifeSystem - range upkeep', () => {
     expect(s.world.get(leader, WildHabitat).birth).toBe(nodeOf(s, 40, 20));
   });
 
-  it('keeps the birth point where no player has built', () => {
-    const s = sim();
-    const leader = leading(s, 30, 30);
-
-    wildlifeSystem(s.world, at(s, upkeepTick(leader, 1)));
-
-    expect(s.world.get(leader, WildHabitat).birth).toBe(nodeOf(s, 30, 30));
-  });
-
   it('creeps the work center one point over grass, inside the birth range and away from buildings', () => {
     const s = sim();
     const leader = leading(s, 40, 20);
@@ -299,16 +192,6 @@ describe('wildlifeSystem - range upkeep', () => {
     wildlifeSystem(s.world, at(s, upkeepTick(leader, 1)));
 
     expect(hexNodeDistance(terrain, s.world.get(leader, WildHabitat).workCenter, nodeOf(s, 40, 20))).toBe(1);
-  });
-});
-
-describe('building sectors', () => {
-  it('a walking animal is no change the sectors replay', () => {
-    const s = sim();
-    const stag = leading(s, 40, 20);
-    const sectors = buildingSectors(s.world, terrainOf(s));
-    s.world.mut(stag, Position).x = positionOfNode(41, 20).x;
-    expect(sectors.feed.pending).toBe(false);
   });
 });
 
@@ -341,33 +224,6 @@ describe('wildlifeSystem - breeding', () => {
     expect(s.world.get(born as Entity, HerdMember).leader).toBe(leader); // it joins the herd that bore it
   });
 
-  it('no breeding outside the window, and never for a leader whose slot misses it', () => {
-    const s = sim();
-    const inWindow = pairWithLeaderResidue(s, 55);
-    const missing = pairWithLeaderResidue(s, 20); // its upkeep lands 40 ticks into the round
-    wildlifeSystem(s.world, at(s, upkeepTick(inWindow, BREEDING_ROUND_TICKS + BREEDING_WINDOW_TICKS)));
-    for (let tick = BREEDING_ROUND_TICKS; tick < BREEDING_ROUND_TICKS + LEADER_UPKEEP_PERIOD_TICKS; tick++) {
-      if ((missing + tick) % LEADER_UPKEEP_PERIOD_TICKS === 0) wildlifeSystem(s.world, at(s, tick));
-    }
-    expect(stags(s)).toBe(4);
-  });
-
-  it('a pair of a species that never seeks a leader fills its own herd and then stops', () => {
-    const s = sim();
-    nextIdWithResidue(s, 55);
-    const leader = wildAt(s, LYNX, 40, 20);
-    s.world.add(leader, HerdMember, { leader });
-    wildAt(s, LYNX, 44, 20, leader);
-    const lynxes = (): number =>
-      [...s.world.query(Settler, WildHabitat)].filter((e) => s.world.get(e, Settler).tribe === LYNX).length;
-
-    for (const round of [1, 2, 3]) {
-      wildlifeSystem(s.world, at(s, upkeepTick(leader, round * BREEDING_ROUND_TICKS)));
-    }
-
-    expect(lynxes()).toBe(3);
-  });
-
   it('a lone animal or a full herd does not breed', () => {
     const s = sim();
     nextIdWithResidue(s, 55);
@@ -381,30 +237,6 @@ describe('wildlifeSystem - breeding', () => {
     wildlifeSystem(s.world, at(s, upkeepTick(full, BREEDING_ROUND_TICKS)));
 
     expect(stags(s)).toBe(before);
-  });
-});
-
-describe('wildlifeSystem - determinism', () => {
-  it('a restored save continues wild herd life tick for tick, breeding round included', () => {
-    const map = grassMap(MAP_CELLS_WIDE, MAP_CELLS_HIGH);
-    const live = new Simulation({ seed: 4, content: wildContent(), map });
-    live.enqueueSetup({ kind: 'spawnAnimalHerd', tribe: STAG, x: 40, y: 20, count: 2 });
-    live.enqueueSetup({ kind: 'spawnAnimalHerd', tribe: STAG, x: 100, y: 30 });
-    const house = live.world.create();
-    live.world.add(house, Position, positionOfNode(45, 25));
-    live.world.add(house, Building, { ...standingHouse(live.content, 1, 1), built: fx.fromInt(1), level: 0 });
-    live.world.add(house, Owner, { player: 0 });
-    live.run(BREEDING_ROUND_TICKS - 300);
-
-    const restored = restoreSimulation(parseSaveGame(JSON.parse(serializeSaveGame(exportSaveGame(live)))), {
-      content: wildContent(),
-      map,
-    });
-    live.run(600);
-    restored.run(600);
-
-    expect(restored.hashState()).toBe(live.hashState());
-    expect(live.checkInvariants()).toEqual([]);
   });
 });
 

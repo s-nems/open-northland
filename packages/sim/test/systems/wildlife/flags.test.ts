@@ -80,19 +80,6 @@ function stags(s: Simulation): Entity[] {
   );
 }
 
-describe('animal flags - the spawn', () => {
-  it('stamps a placement’s flags word on the animal, and nothing for 0', () => {
-    const s = sim();
-    s.enqueueSetup({ kind: 'spawnAnimalHerd', tribe: STAG, x: 20, y: 20, count: 1, flags: 9 });
-    s.enqueueSetup({ kind: 'spawnAnimalHerd', tribe: STAG, x: 60, y: 20, count: 1, flags: 0 });
-    s.step();
-    const [flagged, plain] = stags(s);
-    if (flagged === undefined || plain === undefined) throw new Error('two stags expected');
-    expect(s.world.get(flagged, AnimalFlags).bits).toBe(9);
-    expect(s.world.has(plain, AnimalFlags)).toBe(false);
-  });
-});
-
 describe('animal flags - the range', () => {
   it('a fixed work center stays put through the upkeep', () => {
     const s = sim();

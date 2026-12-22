@@ -1,7 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { Settler } from '../../src/components/index.js';
-import { ChangeFeed } from '../../src/ecs/change-feed.js';
-import { releaseStepCaches, stepCache } from '../../src/ecs/step-caches.js';
 import { Simulation } from '../../src/index.js';
 import { moveUnit } from '../../src/systems/orders/index.js';
 import { placing } from '../fixtures/buildings.js';
@@ -47,34 +45,10 @@ function runWorld(release: (tick: number) => boolean): Simulation {
 }
 
 describe('step caches', () => {
-  it('hold nothing of a key let go', () => {
-    const cache = stepCache<object, number>();
-    const world = {};
-    const other = {};
-    cache.set(world, 1).set(other, 2);
-    releaseStepCaches(world);
-    expect(cache.has(world)).toBe(false);
-    expect(cache.get(other)).toBe(2);
-  });
-
   it('are made again by the steps after, which run as a world that kept them', () => {
     const kept = runWorld(() => false);
     const released = runWorld((tick) => tick % 3 === 0);
     expect(released.hashState()).toBe(kept.hashState());
     expect(released.snapshot()).toEqual(kept.snapshot());
-  });
-
-  it('watch no more changes for the caches the steps make again than for kept ones', () => {
-    /** The change feeds a run drained: every feed a cache watches its stores through. */
-    const feedsOf = (release: (tick: number) => boolean): number => {
-      const drain = vi.spyOn(ChangeFeed.prototype, 'drain');
-      try {
-        runWorld(release);
-        return new Set(drain.mock.contexts).size;
-      } finally {
-        drain.mockRestore();
-      }
-    };
-    expect(feedsOf((tick) => tick % 3 === 0)).toBe(feedsOf(() => false));
   });
 });

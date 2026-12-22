@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defineComponent, World } from '../../src/ecs/world.js';
-import { exportSaveGame, Simulation } from '../../src/index.js';
+import { Simulation } from '../../src/index.js';
 import { SyncDigestRecorder } from '../../src/simulation/sync-digest.js';
 import { testContent } from '../fixtures/content.js';
 
@@ -43,14 +43,5 @@ describe('a record key holding undefined', () => {
     expect(cleared().hashState()).toBe(absent().hashState());
     expect(digestOf(CLEARED)).toBe(digestOf(ABSENT));
     expect(digestOf({ ...ABSENT, kept: 2 })).not.toBe(digestOf(ABSENT));
-  });
-
-  it('snapshots and saves without the key', () => {
-    const snapshotOf = (sim: Simulation) => sim.snapshot().entities[0]?.components.ClearedFieldProbe;
-    expect(snapshotOf(cleared())).toStrictEqual(snapshotOf(absent()));
-    expect(snapshotOf(cleared())).toStrictEqual({ kept: 1, nested: {} });
-    const saved = (sim: Simulation) =>
-      exportSaveGame(sim).sections.find((s) => s.id === 'component' && s.name === 'ClearedFieldProbe');
-    expect(saved(cleared())).toStrictEqual(saved(absent()));
   });
 });

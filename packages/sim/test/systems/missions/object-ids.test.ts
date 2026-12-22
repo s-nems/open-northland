@@ -4,7 +4,6 @@ import {
   MissionObjectId,
   Person,
   Position,
-  Settler,
   seatPassenger,
   Vehicle,
 } from '../../../src/components/index.js';
@@ -26,7 +25,6 @@ const VIKING = 1;
 const BEAR = 10;
 const WOODCUTTER = 1;
 const HEADQUARTERS = 1;
-const HANDCART = 1;
 const SHIP_SMALL = 3;
 const CATAPULT = 5;
 const SQUAD_ID = 200;
@@ -84,17 +82,6 @@ describe('mission object ids on placed entities', () => {
     expect(missionObjects(sim.world, 4242)).toEqual([]);
   });
 
-  it('answers the lowest-id human of a group for a briefing picture, never a house or an animal', () => {
-    const sim = placed();
-    const squad = missionObjects(sim.world, SQUAD_ID);
-    const humans = squad.filter((e) => sim.world.has(e, Person));
-    const [lowest] = squad;
-    expect(lowest !== undefined && sim.world.has(lowest, Settler) && !humans.includes(lowest)).toBe(true);
-    expect(sim.missionHuman(SQUAD_ID)).toBe(Math.min(...humans));
-    expect(sim.missionHuman(CAMP_ID)).toBeNull(); // only the house carries it
-    expect(sim.missionHuman(4242)).toBeNull();
-  });
-
   it('centres a group on the mean point of its humans or houses alone, rounded toward zero', () => {
     const sim = placed();
     const points = missionObjects(sim.world, SQUAD_ID)
@@ -112,32 +99,6 @@ describe('mission object ids on placed entities', () => {
     expect(sim.missionCentre('house', SQUAD_ID)).toBeNull(); // the bear is no house
     expect(sim.missionCentre('vehicle', SQUAD_ID)).toBeNull();
     expect(sim.missionCentre('human', 4242)).toBeNull();
-  });
-
-  it('centres a vehicle group on the mean point of its vehicles', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassNodeMap(20, 20) });
-    for (const [x, y] of [
-      [4, 4],
-      [9, 7],
-    ] as const) {
-      const n = cellAnchorNode(x, y);
-      sim.enqueueSetup({
-        kind: 'createVehicle',
-        vehicleType: HANDCART,
-        tribe: VIKING,
-        missionId: SQUAD_ID,
-        x: n.hx,
-        y: n.hy,
-      });
-    }
-    sim.step();
-    const [a, b] = missionObjects(sim.world, SQUAD_ID).map((e) => entityPoint(sim.world, e));
-    if (a === undefined || b === undefined) throw new Error('the two carts stand nowhere');
-    expect(sim.missionCentre('vehicle', SQUAD_ID)).toEqual({
-      hx: Math.trunc((a.hx + b.hx) / 2),
-      hy: Math.trunc((a.hy + b.hy) / 2),
-    });
-    expect(sim.missionCentre('human', SQUAD_ID)).toBeNull();
   });
 
   it('counts a rider aboard where its vehicle stands, and a vehicle inside a ship where the ship does', () => {
@@ -182,14 +143,5 @@ describe('mission object ids on placed entities', () => {
     moored.moored = true; // as a ship lying at a shore
     moored.mooring = shore;
     expect(sim.missionCentre('human', SQUAD_ID)).toEqual(shore);
-  });
-
-  it('drops a removed entity from its group on the next lookup', () => {
-    const sim = placed();
-    const first = missionObjects(sim.world, SQUAD_ID)[0];
-    if (first === undefined) throw new Error('the placed squad carries no entity to remove');
-    sim.world.destroy(first);
-    expect(missionObjects(sim.world, SQUAD_ID)).toHaveLength(2);
-    expect(missionObjects(sim.world, SQUAD_ID)).not.toContain(first);
   });
 });

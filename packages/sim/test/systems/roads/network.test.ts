@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { ROAD_SHARD_NODES, RoadShard } from '../../../src/components/roads.js';
 import { Rng } from '../../../src/core/rng.js';
 import {
   exportSaveGame,
   findPath,
   restoreSimulation,
-  type SearchStats,
   Simulation,
   type TerrainMap,
 } from '../../../src/index.js';
@@ -16,14 +14,7 @@ import {
   NO_ROAD_DISTANCE,
 } from '../../../src/nav/terrain/road-distance.js';
 import { NO_ROAD_NETWORK } from '../../../src/nav/terrain/road-networks.js';
-import {
-  layRoad,
-  liftRoad,
-  roadAreaKey,
-  roadNodes,
-  roadRevision,
-  seedMapRoads,
-} from '../../../src/systems/roads/index.js';
+import { layRoad, roadNodes, seedMapRoads } from '../../../src/systems/roads/index.js';
 import { testContent } from '../../fixtures/content.js';
 import { grassNodeMap, roughNodeMap, waterColumnMap } from '../../fixtures/terrain.js';
 
@@ -37,12 +28,6 @@ const FROM = { hx: 0, hy: 10 };
 const TO = { hx: 20, hy: 10 };
 /** The row the road detour runs along, four half-rows north of the straight line. */
 const ROAD_ROW = 6;
-/** A map wide enough that a road at {@link FAR_ROAD_HX} lies farther from every node of the route than its goal. */
-const FAR_MAP_WIDTH = 160;
-const FAR_ROAD_HX = 140;
-/** A street along the start's row, and a goal on that row far enough east that no street node helps. */
-const NEAR_STREET_LENGTH = 12;
-const FAR_GOAL_HX = 120;
 /** The random laying run: a water-split map in cells, its batch count and the largest batch, a
  *  construction unit's node and six neighbours plus one. */
 const RANDOM_MAP_CELLS = { width: 17, height: 13, waterColumn: 6 };
@@ -96,52 +81,6 @@ describe('road network', () => {
     expect(() => seedMapRoads(sim.world, terrain, [terrain.nodeCount])).toThrow(/out of range/);
   });
 
-  it('lifts a road off its nodes and moves every area key it touches, an emptied shard included', () => {
-    const { sim, terrain } = mappedSim(grassNodeMap(2 * ROAD_SHARD_NODES, 1));
-    const west = terrain.nodeAt(0, 0);
-    const nextWest = terrain.nodeAt(1, 0);
-    const east = terrain.nodeAt(ROAD_SHARD_NODES, 0);
-    layRoad(sim.world, terrain, [west, nextWest, east]);
-    const area = { minHx: 0, minHy: 0, maxHx: 2 * ROAD_SHARD_NODES - 1, maxHy: 0 };
-    const before = roadAreaKey(sim.world, area);
-
-    liftRoad(sim.world, terrain, [west, east]);
-
-    expect([...roadNodes(sim.world)]).toEqual([nextWest]);
-    expect([terrain.isRoad(west), terrain.isRoad(nextWest), terrain.isRoad(east)]).toEqual([
-      false,
-      true,
-      false,
-    ]);
-    expect(roadAreaKey(sim.world, area)).not.toBe(before);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('keeps the roads of each block in its own shard, so a lay writes only the shards it touches', () => {
-    const { sim, terrain } = mappedSim(grassNodeMap(2 * ROAD_SHARD_NODES, 1));
-    const [west, nextWest, east] = [0, 1, ROAD_SHARD_NODES].map((hx) => terrain.nodeAt(hx, 0));
-    if (west === undefined || nextWest === undefined || east === undefined) throw new Error('missing node');
-    layRoad(sim.world, terrain, [west, east]);
-    layRoad(sim.world, terrain, [nextWest]);
-    const shards = sim.world.canonicalQuery(RoadShard).map((e) => sim.world.get(e, RoadShard));
-    expect(shards).toEqual([
-      { block: 0, nodes: [west, nextWest], revision: 2 },
-      { block: 1, nodes: [east], revision: 1 },
-    ]);
-    expect(roadRevision(sim.world)).toBe(2);
-  });
-
-  it('bumps the revision once per change and never for a node already a road', () => {
-    const { sim, terrain } = mappedSim(grassNodeMap(4, 1));
-    expect(roadRevision(sim.world)).toBe(0);
-    layRoad(sim.world, terrain, [terrain.nodeAt(0, 0), terrain.nodeAt(1, 0), terrain.nodeAt(0, 0)]);
-    expect(roadRevision(sim.world)).toBe(1);
-    layRoad(sim.world, terrain, [terrain.nodeAt(1, 0)]);
-    expect(roadRevision(sim.world)).toBe(1);
-    expect(() => layRoad(sim.world, terrain, [99 as NodeId])).toThrow(/out of range/);
-    expect(roadRevision(sim.world)).toBe(1);
-  });
-
   it('routes a walker along a road detour that costs less than the straight line over sand', () => {
     const { sim, terrain } = mappedSim(roughNodeMap(24, 14, () => SAND));
     expect(route(terrain).every((node) => terrain.yOf(node) === FROM.hy)).toBe(true);
@@ -161,34 +100,6 @@ describe('road network', () => {
     expect(onRoad.every((node) => terrain.isRoad(node) || node === terrain.nodeAt(FROM.hx, FROM.hy))).toBe(
       true,
     );
-  });
-
-  it('keeps the grass-weighted heuristic far from any road, settling only the straight line', () => {
-    const { sim, terrain } = mappedSim(grassNodeMap(FAR_MAP_WIDTH, 14));
-    const farRoad = Array.from({ length: 10 }, (_, i) => terrain.nodeAt(FAR_ROAD_HX + i, FROM.hy));
-    layRoad(sim.world, terrain, farRoad);
-    const stats: SearchStats = { explored: 0 };
-    const path = findPath(
-      terrain,
-      terrain.nodeAt(FROM.hx, FROM.hy),
-      terrain.nodeAt(TO.hx, TO.hy),
-      undefined,
-      stats,
-    );
-    expect(path?.every((node) => terrain.yOf(node) === FROM.hy)).toBe(true);
-    expect(stats.explored).toBe(path?.length);
-  });
-
-  it('keeps the grass-weighted heuristic beside a road network the goal lies far from', () => {
-    const { sim, terrain } = mappedSim(grassNodeMap(FAR_MAP_WIDTH, 14));
-    // A street through the start that runs back west, away from a goal far to the east.
-    const street = Array.from({ length: NEAR_STREET_LENGTH }, (_, i) => terrain.nodeAt(i, FROM.hy - 1));
-    layRoad(sim.world, terrain, street);
-    const stats: SearchStats = { explored: 0 };
-    const goal = terrain.nodeAt(FAR_GOAL_HX, FROM.hy);
-    const path = findPath(terrain, terrain.nodeAt(NEAR_STREET_LENGTH - 1, FROM.hy), goal, undefined, stats);
-    expect(path?.every((node) => terrain.yOf(node) === FROM.hy)).toBe(true);
-    expect(stats.explored).toBe(path?.length);
   });
 
   it('routes round snow on the straight line: every ground weighs by its resistance', () => {

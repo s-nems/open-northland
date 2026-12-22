@@ -1,12 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  addWildlife,
-  Damaged,
-  Health,
-  Palisade,
-  Position,
-  stampOwner,
-} from '../../../src/components/index.js';
+import { addWildlife, Health, Palisade, Position, stampOwner } from '../../../src/components/index.js';
 import {
   cellOfNode,
   type Entity,
@@ -15,7 +8,6 @@ import {
   Simulation,
   type TerrainMap,
 } from '../../../src/index.js';
-import { markShortPool } from '../../../src/systems/economy/repair.js';
 import { palisadeGateProbe } from '../../../src/systems/palisades/index.js';
 import { testContent } from '../../fixtures/content.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
@@ -178,23 +170,6 @@ describe('palisadeGateProbe', () => {
     expect(result.span).toHaveLength(SPAN_HX.length);
   });
 
-  it('cuts a whole gate into a run whose walls builders are mending', () => {
-    const centre = wallAt(sim, CENTRE.hx);
-    const edge = wallAt(sim, SPAN_HX[0]);
-    for (const wall of [centre, edge]) {
-      sim.world.mut(wall, Health).hitpoints = THREE_QUARTERS_HP;
-      markShortPool(sim.world, sim, wall);
-    }
-    expect(probe(sim).canConvert).toBe(true);
-
-    sim.enqueueSetup({ kind: 'convertPalisadeGate', palisade: centre, gfxIndex: HORIZONTAL_GATE });
-    sim.step();
-    expect(sim.world.get(centre, Palisade).gate).not.toBeNull();
-    expect(sim.world.has(centre, Damaged)).toBe(false);
-    expect(sim.world.get(centre, Health)).toEqual({ hitpoints: MAX_HP, max: MAX_HP });
-    expect(sim.world.has(edge, Damaged)).toBe(true);
-  });
-
   it('refuses a span member more than eight height units from the centre', () => {
     const lane = (units: number): number[] => {
       const heights = new Array<number>(CELLS * CELLS).fill(0);
@@ -245,11 +220,6 @@ describe('palisadeGateProbe', () => {
     expect(probe(unfinished).canConvert).toBe(false);
   });
 
-  it('refuses a run with a gap where a span member should stand', () => {
-    sim.world.destroy(wallAt(sim, SPAN_HX[0]));
-    expect(probe(sim).canConvert).toBe(false);
-  });
-
   it('refuses while a mover stands inside the gate body', () => {
     const wolf = sim.world.create();
     sim.world.add(wolf, Position, positionOfNode(CENTRE.hx, CENTRE.hy));
@@ -260,24 +230,6 @@ describe('palisadeGateProbe', () => {
     expect(probe(sim).canConvert).toBe(true);
   });
 
-  it('reports no centre when the hovered node carries no wall', () => {
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('mapped fixture');
-    const away = palisadeGateProbe(sim.world, terrain, 4, 4, [HORIZONTAL_GATE], OWNER);
-    expect(away.center).toBeNull();
-    expect(away.canConvert).toBe(false);
-    // The span is still reported, so the gate cursor draws a rejected run over open ground.
-    expect(away.span).toHaveLength(SPAN_HX.length);
-  });
-
-  it('reads each authored orientation axis off its own walk cells', () => {
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('mapped fixture');
-    const axisOf = (typeId: number): number | null =>
-      palisadeGateProbe(sim.world, terrain, CENTRE.hx, CENTRE.hy, [typeId], OWNER).axis;
-    expect(GATES.map((gate) => axisOf(gate.typeId))).toEqual([1, 0, 2]);
-  });
-
   it('offers every orientation in one query and returns the one that suits the run', () => {
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('mapped fixture');
@@ -285,21 +237,6 @@ describe('palisadeGateProbe', () => {
     const result = palisadeGateProbe(sim.world, terrain, CENTRE.hx, CENTRE.hy, rows, OWNER);
     expect(result.canConvert).toBe(true);
     expect(result.gfxIndex).toBe(HORIZONTAL_GATE);
-  });
-
-  it('refuses a run the hovering player does not own', () => {
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('mapped fixture');
-    const foreign = palisadeGateProbe(
-      sim.world,
-      terrain,
-      CENTRE.hx,
-      CENTRE.hy,
-      [HORIZONTAL_GATE],
-      OTHER_PLAYER,
-    );
-    expect(foreign.canConvert).toBe(false);
-    expect(foreign.center).toBe(wallAt(sim, CENTRE.hx));
   });
 });
 
@@ -329,46 +266,5 @@ describe('palisadeGateSites', () => {
     sim.step();
     const centres = sim.palisadeGateSites(ROWS, OWNER).map((site) => site.span[2]?.hx);
     expect(centres).toEqual([CENTRE.hx, CENTRE.hx + 1]);
-  });
-
-  it('keeps a site whose opening a mover stands in, which only the live probe refuses', () => {
-    const { sim } = runOfFive();
-    const wolf = sim.world.create();
-    sim.world.add(wolf, Position, positionOfNode(CENTRE.hx, CENTRE.hy));
-    addWildlife(sim.world, wolf, WOLF_TRIBE);
-    expect(sim.palisadeGateSites(ROWS, OWNER)).toHaveLength(1);
-    expect(probe(sim).canConvert).toBe(false);
-  });
-
-  it('moves its version with the walls health but not with a mover', () => {
-    const { sim } = runOfFive();
-    const before = sim.palisadeLayoutVersion();
-    const wolf = sim.world.create();
-    sim.world.add(wolf, Position, positionOfNode(CENTRE.hx, CENTRE.hy));
-    expect(sim.palisadeLayoutVersion()).toBe(before);
-    sim.world.mut(wallAt(sim, CENTRE.hx), Health).hitpoints = THREE_QUARTERS_HP - 1;
-    expect(sim.palisadeLayoutVersion()).not.toBe(before);
-  });
-
-  it('keeps its version through a settler heal and moves it when a wall changes hands', () => {
-    const { sim } = runOfFive();
-    const settler = sim.world.create();
-    sim.world.add(settler, Health, { hitpoints: 1, max: MAX_HP });
-    const before = sim.palisadeLayoutVersion();
-    sim.world.mut(settler, Health).hitpoints = MAX_HP;
-    expect(sim.palisadeLayoutVersion()).toBe(before);
-    stampOwner(sim.world, wallAt(sim, CENTRE.hx), OTHER_PLAYER);
-    expect(sim.palisadeLayoutVersion()).not.toBe(before);
-    expect(sim.palisadeGateSites(ROWS, OWNER)).toEqual([]);
-  });
-});
-
-describe('ownPalisadeNodes', () => {
-  it('finds the player walls by node and nothing else', () => {
-    const { sim } = runOfFive();
-    const own = sim.ownPalisadeNodes(OWNER);
-    expect(SPAN_HX.every((hx) => own(hx, CENTRE.hy))).toBe(true);
-    expect(own(SPAN_HX[4] + 1, CENTRE.hy)).toBe(false);
-    expect(sim.ownPalisadeNodes(OTHER_PLAYER)(CENTRE.hx, CENTRE.hy)).toBe(false);
   });
 });

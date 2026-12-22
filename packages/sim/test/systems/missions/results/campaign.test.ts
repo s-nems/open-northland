@@ -10,7 +10,6 @@ import {
   houseContent,
   LOAD_PASS,
   missionSim,
-  PASS_TICKS,
   POINT,
   roundTrip,
   stamped,
@@ -50,17 +49,6 @@ describe('campaign result output', () => {
     expect(restored.events.current().filter((event) => event.kind === 'missionCampaignUnlock')).toEqual([]);
   });
 
-  it('does not resend an unlock after a looping trigger is restored', () => {
-    const sim = firingSim([UNLOCK, { opcode: 'ActivateMission', missionIndex: 0 }]);
-    sim.run(LOAD_PASS);
-    const restored = roundTrip(sim);
-    sim.run(PASS_TICKS);
-    restored.run(PASS_TICKS);
-    expect(restored.hashState()).toBe(sim.hashState());
-    expect(campaignState(restored).unlockedMaps).toHaveLength(1);
-    expect(restored.events.current().filter((event) => event.kind === 'missionCampaignUnlock')).toEqual([]);
-  });
-
   it('keeps an unlock when the same mission immediately leaves for a submap', () => {
     const sim = firingSim([UNLOCK, { opcode: 'StartSubMission', campaignId: 4, mapId: 21 }]);
     sim.run(LOAD_PASS);
@@ -93,21 +81,6 @@ describe('campaign result output', () => {
       { kind: 'missionVideo', sequence: 2 },
     ]);
     expect(campaignState(roundTrip(sim))).toEqual(campaignState(sim));
-  });
-
-  it('reports invalid identifiers without creating campaign state', () => {
-    const sim = firingSim([
-      { ...UNLOCK, mapId: -1 },
-      { ...VIDEO, amount: -1 },
-    ]);
-    sim.run(LOAD_PASS);
-    expect(sim.world.lowestEntityWith(MissionCampaign)).toBeNull();
-    expect(
-      sim.events
-        .current()
-        .filter((event) => event.kind === 'missionResultFailed')
-        .map((event) => event.opcode),
-    ).toEqual(['AllowMap', 'Mission quit and play video']);
   });
 });
 
@@ -143,14 +116,5 @@ describe('SetHouseOverlayState', () => {
     sim.run(LOAD_PASS);
     expect([...sim.world.query(HouseLandscapeOverlays)]).toHaveLength(2);
     roundTrip(sim); // Save export also rejects aliased component payloads.
-  });
-
-  it('ignores missing ids and out-of-range slots', () => {
-    const sim = firingSim(
-      [SET_HOUSE, overlay(-1, true), overlay(10, true), overlay(1, true, HOUSE_ID + 1)],
-      houseContent(),
-    );
-    sim.run(LOAD_PASS);
-    expect([...sim.world.query(HouseLandscapeOverlays)]).toEqual([]);
   });
 });

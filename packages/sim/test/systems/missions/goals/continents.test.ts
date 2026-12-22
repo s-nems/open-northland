@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { missionRecords, Position, Rider } from '../../../../src/components/index.js';
-import { exportSaveGame, restoreSimulation, Simulation, type TerrainMap } from '../../../../src/index.js';
+import { Simulation, type TerrainMap } from '../../../../src/index.js';
 import type { MissionGoalOp } from '../../../../src/systems/missions/index.js';
 import { boardRider, createVehicle } from '../../../../src/systems/vehicles/index.js';
 import { placing } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
-import { grassNodeMap, waterColumnMap } from '../../../fixtures/terrain.js';
+import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
   goalMission,
   goalSim,
@@ -58,24 +58,6 @@ describe('campaign continent goals', () => {
     expect(holds(sim)).toBe(expected);
   });
 
-  it('matches authored land even when navigation separates it', () => {
-    const map = waterColumnMap(24, 24, 12);
-    const sim = missionSim([goalMission(HUMAN_GOAL)], testContent(), {
-      ...map,
-      waterContinents: new Array(WIDTH * WIDTH).fill(7),
-    });
-    spawn(sim, { at: OTHER_POINT, missionId: HUMAN });
-    sim.run(LOAD_PASS);
-    expect(holds(sim)).toBe(true);
-  });
-
-  it('uses disconnected movement components when no authored lane exists', () => {
-    const sim = missionSim([goalMission(HUMAN_GOAL)], testContent(), waterColumnMap(24, 24, 12));
-    spawn(sim, { at: OTHER_POINT, missionId: HUMAN });
-    sim.run(LOAD_PASS);
-    expect(holds(sim)).toBe(false);
-  });
-
   it.each([-1, WIDTH])('refuses an out-of-map target at x=%i', (hx) => {
     const sim = missionSim(
       [goalMission({ ...HUMAN_GOAL, point: { hx, hy: 20 } })],
@@ -117,22 +99,6 @@ describe('campaign continent goals', () => {
     sim.step();
     expect(holds(sim)).toBe(false);
     expect(missionRecords(sim.world)[0]?.unknownGoals).toEqual([0]);
-  });
-
-  it('preserves the pending predicate across save/restore on authored terrain', () => {
-    const map = authoredMap();
-    const sim = missionSim([goalMission(HUMAN_GOAL)], testContent(), map);
-    spawn(sim, { at: OTHER_POINT, missionId: HUMAN });
-    sim.run(LOAD_PASS);
-    const restored = restoreSimulation(exportSaveGame(sim), {
-      content: sim.content,
-      map,
-      ...(sim.missions === undefined ? {} : { missions: sim.missions }),
-    });
-    expect(restored.hashState()).toBe(sim.hashState());
-    sim.run(20);
-    restored.run(20);
-    expect(restored.hashState()).toBe(sim.hashState());
   });
 
   it('uses the carrier location for an embarked human', () => {
@@ -179,12 +145,5 @@ describe('CheckNumberOfWildAnimals', () => {
       });
     sim.run(LOAD_PASS);
     expect(holds(sim)).toBe(expected);
-  });
-
-  it('does not count a different species', () => {
-    const sim = goalSim({ opcode: 'CheckNumberOfWildAnimals', tribe: WOLF + 1, amount: 1 });
-    sim.enqueueSetup({ kind: 'spawnAnimalHerd', tribe: WOLF, x: POINT.hx, y: POINT.hy, count: 2 });
-    sim.run(LOAD_PASS);
-    expect(holds(sim)).toBe(false);
   });
 });

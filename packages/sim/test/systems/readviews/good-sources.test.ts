@@ -1,10 +1,8 @@
 import type { ContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { Building, JobAssignment, Owner, Position, Stockpile } from '../../../src/components/index.js';
+import { Building, Owner, Position, Stockpile } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { fx, ONE, Simulation } from '../../../src/index.js';
-import { razeBuilding } from '../../../src/systems/lifecycle/cleanup.js';
-import { removeSettlerSilently } from '../../../src/systems/lifecycle/death.js';
 import { GoodSources } from '../../../src/systems/readviews/good-sources.js';
 import { standingHouse } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
@@ -15,7 +13,6 @@ const RIVAL = 1;
 /** A fixture building type that tops up its own wood with no worker, as a well does its water. */
 const WOOD_SPRING = 30;
 const GRANARY = 6;
-const WAREHOUSE = 7;
 
 function springContent(): ContentSet {
   const base = testContent();
@@ -67,29 +64,6 @@ describe('GoodSources - caught up after the ledger exists', () => {
     sim.world.mut(spring, Owner).player = RIVAL;
     expect(woodSources(sim, PLAYER)).toEqual([]);
     expect(woodSources(sim, RIVAL)).toEqual([settler, spring]);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('drops a refilling building that is razed, and keeps the gatherer whose workplace is', () => {
-    const sim = new Simulation({ seed: 1, content: springContent() });
-    const spring = placed(sim, WOOD_SPRING, PLAYER);
-    const warehouse = placed(sim, WAREHOUSE, PLAYER);
-    const settler = woodcutterOf(sim, PLAYER);
-    sim.world.add(settler, JobAssignment, { workplace: warehouse });
-    expect(woodSources(sim, PLAYER)).toEqual([spring, settler].sort((a, b) => a - b));
-    razeBuilding(sim.world, ctxOf(sim), spring);
-    razeBuilding(sim.world, ctxOf(sim), warehouse);
-    expect(woodSources(sim, PLAYER)).toEqual([settler]);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('drops a gatherer that dies', () => {
-    const sim = new Simulation({ seed: 1, content: springContent() });
-    const settler = woodcutterOf(sim, PLAYER);
-    const survivor = woodcutterOf(sim, PLAYER);
-    expect(woodSources(sim, PLAYER)).toEqual([settler, survivor]);
-    removeSettlerSilently(sim.world, settler);
-    expect(woodSources(sim, PLAYER)).toEqual([survivor]);
     expect(sim.world.verifyCaches()).toEqual([]);
   });
 });

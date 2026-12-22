@@ -28,7 +28,7 @@ const MAP_H = 32;
 export const HQ = { x: 12, y: 15 };
 /** The land under the headquarters' whole zone, and the strip running east of it. */
 export const HQ_LAND = { x0: 9, x1: 16, y0: 12, y1: 18 };
-export const STRIP = { x0: 16, y0: 13, y1: 17 };
+const STRIP = { x0: 16, y0: 13, y1: 17 };
 /** A strip east end that fits one barracks and one home side by side, not the barracks beside two homes. */
 export const BARRACKS_AND_HOME_END = 36;
 /** A strip east end with room for more homes than a seat with no room ever raises. */

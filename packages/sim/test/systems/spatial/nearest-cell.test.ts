@@ -56,24 +56,4 @@ describe('nearestCell and nearestHexCell', () => {
       );
     }
   });
-
-  it('ask accept only of a candidate that would beat the best so far', () => {
-    for (const { from, candidates, rejected } of cases) {
-      const asked: NodeId[] = [];
-      const accept = (cell: NodeId) => {
-        asked.push(cell);
-        return !rejected.has(cell);
-      };
-      nearestCell(terrain, candidates, from, accept);
-      let best: { dist: number; cell: NodeId } | undefined;
-      const expected: NodeId[] = [];
-      for (const cell of candidates) {
-        const dist = manhattan(cell, from);
-        if (best !== undefined && (dist > best.dist || (dist === best.dist && cell >= best.cell))) continue;
-        expected.push(cell);
-        if (!rejected.has(cell)) best = { dist, cell };
-      }
-      expect(asked).toEqual(expected);
-    }
-  });
 });

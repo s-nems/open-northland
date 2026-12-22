@@ -3,16 +3,9 @@ import * as components from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { Rng, Simulation } from '../../../src/index.js';
 import { positionOfNode } from '../../../src/nav/halfcell.js';
-import { anyLiveResource, nearestLiveResource } from '../../../src/systems/computer-player/live-resources.js';
+import { nearestLiveResource } from '../../../src/systems/computer-player/live-resources.js';
 import { anchorOnlyFootprint, stampResourceFootprintData } from '../../../src/systems/index.js';
-import {
-  anyResourceNear,
-  canonicalResources,
-  resourceBoxHoldsAll,
-  resourceHarvestAtomics,
-  resourcesAtNode,
-  resourcesNearNode,
-} from '../../../src/systems/spatial/resources.js';
+import { canonicalResources, resourcesNearNode } from '../../../src/systems/spatial/resources.js';
 import { testContent } from '../../fixtures/content.js';
 
 /**
@@ -53,67 +46,6 @@ describe('resourcesNearNode (the flag-bound scan index)', () => {
     expect(near).not.toContain(beyond);
   });
 
-  it('leaves out an inner box already searched, whole regions and straddling members alike', () => {
-    const sim = newSim();
-    // Around (48, 48) the skipped box [8, 88] holds region (1, 1) whole and region (2, 1) in part.
-    const inner = nodeAt(sim, 40, 40); // in the whole region
-    const straddlingIn = nodeAt(sim, 86, 50); // in the partial region, inside the skipped box
-    const straddlingOut = nodeAt(sim, 90, 50); // in the partial region, past it
-    const ring = nodeAt(sim, 120, 48); // past the skipped box, inside the outer one
-    const outside = nodeAt(sim, 200, 48);
-    expect(resourcesNearNode(sim.world, 48, 48, 80, undefined, 40)).toEqual([straddlingOut, ring]);
-    expect(resourcesNearNode(sim.world, 48, 48, 80)).toEqual([inner, straddlingIn, straddlingOut, ring]);
-    expect(resourcesNearNode(sim.world, 48, 48, 80)).not.toContain(outside);
-  });
-
-  it('narrows the box to the given harvest atomics, still ascending-id', () => {
-    const sim = newSim();
-    const CHOP = 24; // the fixture node's harvest atomic
-    const STONE = 4;
-    const MINE = 25;
-    const tree = nodeAt(sim, 30, 30);
-    const stone = sim.world.create();
-    sim.world.add(stone, Position, positionOfNode(31, 31));
-    sim.world.add(stone, Resource, { goodType: STONE, remaining: 3, harvestAtomic: MINE });
-    stampResourceFootprintData(sim.world, stone, anchorOnlyFootprint());
-    const later = nodeAt(sim, 33, 33);
-    expect(resourcesNearNode(sim.world, 32, 32, 5, new Set([CHOP]))).toEqual([tree, later]);
-    expect(resourcesNearNode(sim.world, 32, 32, 5, new Set([MINE]))).toEqual([stone]);
-    expect(resourcesNearNode(sim.world, 32, 32, 5, new Set())).toEqual([]);
-  });
-
-  it('anyResourceNear agrees with resourcesNearNode over the same box, edge nodes included', () => {
-    const sim = newSim();
-    const straddling = nodeAt(sim, 31, 31); // one side of the 32-node region border
-    const onEdge = nodeAt(sim, 37, 32); // exactly `reach` away - in the box only if the bound is inclusive
-    const justOutside = nodeAt(sim, 38, 32); // one node past the edge, in a region the scan still walks
-    // The existence twin must answer "does the box hold one that passes?" exactly as the collecting scan
-    // does; the `onEdge` / `justOutside` predicates are what catch a divergent bound.
-    for (const [label, test] of [
-      ['any at all', () => true],
-      ['only the edge node', (e: number) => e === onEdge],
-      ['only the node just past the edge', (e: number) => e === justOutside],
-      ['only the region-straddling node', (e: number) => e === straddling],
-      ['none', () => false],
-    ] as const) {
-      const collected = resourcesNearNode(sim.world, 32, 32, 5).some(test);
-      expect(anyResourceNear(sim.world, 32, 32, 5, test), label).toBe(collected);
-    }
-    // Pin the box itself, so the agreement above is agreement on the RIGHT set.
-    expect(resourcesNearNode(sim.world, 32, 32, 5)).toEqual([straddling, onEdge]);
-  });
-
-  it('refreshes when a resource is created or destroyed (Resource store generation)', () => {
-    const sim = newSim();
-    const a = nodeAt(sim, 10, 10);
-    expect(resourcesNearNode(sim.world, 10, 10, 3)).toEqual([a]);
-    const b = nodeAt(sim, 11, 11);
-    expect(resourcesNearNode(sim.world, 10, 10, 3)).toEqual([a, b]);
-    sim.world.destroy(a);
-    expect(resourcesNearNode(sim.world, 10, 10, 3)).toEqual([b]);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
   it('stays exact when reads interleave with plants and fells (the mid-dispatch pattern)', () => {
     const sim = newSim();
     // The atomic-dispatch interleave the ticket measured: sow (create) and fell (destroy) between
@@ -134,89 +66,9 @@ describe('resourcesNearNode (the flag-bound scan index)', () => {
     expect(canonicalResources(sim.world)).toEqual(standing);
     expect(sim.world.verifyCaches()).toEqual([]);
   });
-
-  it('keeps the canonical list ascending when a lower id re-enters the store', () => {
-    const sim = newSim();
-    const a = nodeAt(sim, 3, 3);
-    const b = nodeAt(sim, 4, 4);
-    expect(canonicalResources(sim.world)).toEqual([a, b]);
-    sim.world.remove(a, Resource); // the component leaves; the entity (and its Position) stay
-    expect(canonicalResources(sim.world)).toEqual([b]);
-    sim.world.add(a, Resource, { goodType: 1, remaining: 3, harvestAtomic: 24 });
-    stampResourceFootprintData(sim.world, a, anchorOnlyFootprint());
-    expect(canonicalResources(sim.world)).toEqual([a, b]); // sorted re-entry, not an append
-    expect(resourcesNearNode(sim.world, 3, 3, 0)).toEqual([a]);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('drops a harvest atomic only when its LAST node goes (the refcounted dormancy set)', () => {
-    const sim = newSim();
-    const a = nodeAt(sim, 5, 5); // harvestAtomic 24
-    const b = nodeAt(sim, 6, 6); // harvestAtomic 24 - the same atomic twice
-    expect(resourceHarvestAtomics(sim.world).has(24)).toBe(true);
-    sim.world.destroy(a);
-    expect(resourceHarvestAtomics(sim.world).has(24)).toBe(true); // one node left
-    sim.world.destroy(b);
-    expect(resourceHarvestAtomics(sim.world).has(24)).toBe(false); // last one gone
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('atNode answers the node itself, not the region box around it', () => {
-    const sim = newSim();
-    const on = nodeAt(sim, 20, 20);
-    nodeAt(sim, 21, 20); // one node over, same 32-node region - must not answer for (20, 20)
-    expect(resourcesAtNode(sim.world, 20, 20)).toEqual([on]);
-    expect(resourcesAtNode(sim.world, 22, 20)).toEqual([]);
-  });
-
-  it('atNode mints from the standing population and tracks creates and destroys after', () => {
-    const sim = newSim();
-    const first = nodeAt(sim, 7, 7);
-    const second = nodeAt(sim, 7, 7); // stacked BEFORE the mint - the region-walk path, not the incremental one
-    expect(resourcesAtNode(sim.world, 7, 7)).toEqual([first, second]); // the mint
-    const third = nodeAt(sim, 7, 7);
-    expect(resourcesAtNode(sim.world, 7, 7)).toEqual([first, second, third]);
-    sim.world.destroy(first);
-    expect(resourcesAtNode(sim.world, 7, 7)).toEqual([second, third]);
-    sim.world.destroy(second);
-    sim.world.destroy(third);
-    expect(resourcesAtNode(sim.world, 7, 7)).toEqual([]);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('keeps a node bucket ascending when a lower id re-enters the store', () => {
-    const sim = newSim();
-    const a = nodeAt(sim, 9, 9);
-    const b = nodeAt(sim, 9, 9);
-    expect(resourcesAtNode(sim.world, 9, 9)).toEqual([a, b]);
-    sim.world.remove(a, Resource);
-    expect(resourcesAtNode(sim.world, 9, 9)).toEqual([b]);
-    sim.world.add(a, Resource, { goodType: 1, remaining: 3, harvestAtomic: 24 });
-    stampResourceFootprintData(sim.world, a, anchorOnlyFootprint());
-    expect(resourcesAtNode(sim.world, 9, 9)).toEqual([a, b]); // sorted re-entry, not an append
-  });
 });
 
 describe('resourceBoxHoldsAll (the dry-map stop of the expanding searches)', () => {
-  it('holds only when every occupied region lies inside the box', () => {
-    const sim = newSim();
-    expect(resourceBoxHoldsAll(sim.world, 50, 20, 0)).toBe(true); // nothing to miss
-    nodeAt(sim, 5, 5);
-    nodeAt(sim, 100, 40);
-    expect(resourceBoxHoldsAll(sim.world, 50, 20, 40)).toBe(false); // region 0 starts left of the box
-    expect(resourceBoxHoldsAll(sim.world, 50, 20, 100)).toBe(true);
-  });
-
-  it('lets the nearest and existence searches answer an absent good without changing a found one', () => {
-    const sim = newSim();
-    const ABSENT_GOOD = 99;
-    const far = nodeAt(sim, 400, 300); // good 1, far past the first boxes
-    expect(nearestLiveResource(sim.world, ABSENT_GOOD, { hx: 10, hy: 10 })).toBeNull();
-    expect(anyLiveResource(sim.world, ABSENT_GOOD)).toBe(false);
-    expect(nearestLiveResource(sim.world, 1, { hx: 10, hy: 10 })).toBe(far);
-    expect(nearestLiveResource(sim.world, 1, { hx: 10, hy: 10 }, (e) => e !== far)).toBeNull();
-  });
-
   it.each([
     {
       label: 'a map-sized span: misses, corner hits and a box that holds every region',

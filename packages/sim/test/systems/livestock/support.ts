@@ -192,7 +192,7 @@ export function livestockContent(): ContentSet {
   );
 }
 
-export function livestockMap(): ReturnType<typeof grassCellMap> {
+function livestockMap(): ReturnType<typeof grassCellMap> {
   return grassCellMap(32, 32);
 }
 

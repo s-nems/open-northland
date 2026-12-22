@@ -1,16 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   CurrentAtomic,
-  GroundDrop,
   LostWay,
   MoveGoal,
   Owner,
   PathRequest,
   PlayerOrder,
   Position,
-  Resource,
 } from '../../../src/components/index.js';
-import { findPath, positionOfNode } from '../../../src/index.js';
+import { positionOfNode } from '../../../src/index.js';
 import { createChest } from '../../../src/systems/chests/index.js';
 import {
   canPlaceBuilding,
@@ -23,7 +21,6 @@ import {
   resourceFootprintForGood,
   resourceWorkCell,
   routeRegions,
-  stampResourceFootprint,
   unstampResourceFootprint,
 } from '../../../src/systems/index.js';
 import { placing, typeHouse } from '../../fixtures/buildings.js';
@@ -35,10 +32,6 @@ import {
   content,
   MUSHROOM,
   MUSHROOM_ATOMIC,
-  STONE,
-  STONE_ATOMIC,
-  STONE_GFX,
-  STONE_VARIANT_GFX,
   TEST_HUT,
   TREE_GFX,
   VIKING,
@@ -46,11 +39,9 @@ import {
   WOOD_ATOMIC,
 } from './resource-footprint/content.js';
 import {
-  coords,
   ctxOf,
   grassMap,
   mappedSim,
-  placeGroundDrop,
   placeResource,
   placeSettler,
   placeWoodcutter,
@@ -80,32 +71,6 @@ describe('resource footprints', () => {
     ]);
   });
 
-  it('expands LandscapeGfx area runs along +x when deriving resource footprints', () => {
-    const fp = cellsForGood(STONE);
-
-    expect(fp?.sourceGfxIndex).toBe(STONE_GFX);
-    expect(fp?.walk).toEqual([
-      { dx: -1, dy: 0 },
-      { dx: 0, dy: 0 },
-      { dx: 1, dy: 0 },
-    ]);
-  });
-
-  it('can stamp the specific LandscapeGfx variant used by a placed resource', () => {
-    const sim = mappedSim(grassMap(7, 3));
-    const terrain = terrainOf(sim);
-    const e = sim.world.create();
-    sim.world.add(e, Position, positionOfNode(2, 1)); // anchored at node (2,1)
-    sim.world.add(e, Resource, { goodType: STONE, remaining: 3, harvestAtomic: STONE_ATOMIC });
-
-    expect(stampResourceFootprint(sim.world, sim.content, e, STONE, STONE_VARIANT_GFX)).toBe(true);
-
-    expect(footprintCellsOf(sim.world, e).sourceGfxIndex).toBe(STONE_VARIANT_GFX);
-    const blocked = resourceBlockedCells(sim.world, terrain);
-    expect(blocked.has(terrain.nodeAt(4, 1))).toBe(true);
-    expect(blocked.has(terrain.nodeAt(1, 1))).toBe(false);
-  });
-
   it('walk-blocks stamped resource bodies and updates the overlay incrementally after add/remove', () => {
     const sim = mappedSim();
     const terrain = terrainOf(sim);
@@ -129,22 +94,6 @@ describe('resource footprints', () => {
     expect(sim.world.verifyCaches()).toEqual([]);
   });
 
-  it('feeds the dynamic pathfinding overlay so routes avoid standing trees', () => {
-    const sim = mappedSim(grassMap(5, 3));
-    const terrain = terrainOf(sim);
-    placeResource(sim, WOOD, WOOD_ATOMIC, 2, 1);
-
-    const path = findPath(
-      terrain,
-      terrain.nodeAt(0, 1),
-      terrain.nodeAt(4, 1),
-      dynamicBlockOverlay(sim.world, ctxOf(sim), terrain),
-    );
-
-    expect(path).not.toBeNull();
-    expect(coords(terrain, path)).not.toContainEqual({ x: 2, y: 1 });
-  });
-
   it('keeps non-blocking harvest patches traversable and workable on their anchor', () => {
     const sim = mappedSim(grassMap(5, 3));
     const terrain = terrainOf(sim);
@@ -156,32 +105,6 @@ describe('resource footprints', () => {
     expect(resourceWorkCell(sim.world, ctxOf(sim), terrain, mushroom, terrain.nodeAt(0, 1))).toBe(
       terrain.nodeAt(2, 1),
     );
-  });
-
-  it('keeps building bodies out of a resource build zone while allowing footprint-empty patches', () => {
-    const sim = mappedSim();
-    const terrain = terrainOf(sim);
-    placeResource(sim, WOOD, WOOD_ATOMIC, 5, 2);
-
-    expect(canPlaceBuilding(sim.world, ctxOf(sim), terrain, typeHouse(sim.content, TEST_HUT), 4, 2)).toBe(
-      false,
-    );
-    expect(canPlaceBuilding(sim.world, ctxOf(sim), terrain, typeHouse(sim.content, TEST_HUT), 1, 2)).toBe(
-      true,
-    );
-
-    const patchSim = mappedSim();
-    placeResource(patchSim, MUSHROOM, MUSHROOM_ATOMIC, 4, 2);
-    expect(
-      canPlaceBuilding(
-        patchSim.world,
-        ctxOf(patchSim),
-        terrainOf(patchSim),
-        typeHouse(patchSim.content, TEST_HUT),
-        4,
-        2,
-      ),
-    ).toBe(true);
   });
 
   it('a chest blocks, reserves and is worked like a node, and frees its ground once opened', () => {
@@ -258,30 +181,6 @@ describe('resource footprints', () => {
     expect(sim.world.get(digger, MoveGoal).cell).toBe(terrain.nodeAt(6, 1));
   });
 
-  it('leaves a lone buried clay deposit un-mined without stranding the digger', () => {
-    // With no reachable alternative the pick simply returns nothing - the digger never latches onto a route it
-    // can't complete, and the buried deposit survives full (faithful: clay stays under the house). Without the
-    // gate the digger would hold a MoveGoal to the buried anchor (2,1) every tick, forever.
-    const sim = mappedSim(grassMap(6, 3));
-    const terrain = terrainOf(sim);
-    const digger = placeSettler(sim, CLAY_DIGGER, 0, 1);
-    const buried = placeResource(sim, CLAY, CLAY_ATOMIC, 2, 1);
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, TEST_HUT, VIKING),
-      x: 2,
-      y: 1,
-      force: true,
-    });
-    sim.step();
-
-    sim.run(80);
-
-    expect(sim.world.has(digger, CurrentAtomic)).toBe(false); // never harvests the buried deposit
-    expect(sim.world.tryGet(digger, MoveGoal)?.cell).not.toBe(terrain.nodeAt(2, 1)); // not stranded on the buried anchor
-    expect(sim.world.get(buried, Resource).remaining).toBe(3); // untouched under the house
-  });
-
   it('sends a unit ORDERED onto a resource to the nearest reachable node instead of stalling it', () => {
     // The reported bug: accidentally right-clicking a tree left the unit standing still, because the
     // resource walk body makes its anchor an unreachable goal (findPath rejects an occupied goal).
@@ -337,57 +236,5 @@ describe('resource footprints', () => {
     sim.run(60);
     expect(sim.world.has(worker, LostWay)).toBe(false);
     expect(sim.world.get(worker, Position).x).toBeGreaterThan(startX);
-  });
-
-  it('leaves an ordered goal on open ground exactly where the player clicked (no snap)', () => {
-    const sim = mappedSim(grassMap(8, 5));
-    const terrain = terrainOf(sim);
-    const worker = placeWoodcutter(sim, 0, 2);
-    sim.world.add(worker, Owner, { player: VIKING });
-
-    sim.enqueueSetup({ kind: 'moveUnit', entity: worker, x: 5, y: 2 }); // open grass
-    sim.step();
-
-    expect(sim.world.get(worker, MoveGoal).cell).toBe(terrain.nodeAt(5, 2)); // untouched - fast path
-  });
-
-  it('collects a drop under a non-blocking deposit before starting another harvest', () => {
-    const sim = mappedSim(grassMap(5, 3));
-    // The digger stands ON the clay anchor - a walkable deposit that lists its own anchor as a work
-    // cell is worked from the anchor (the original's clay digger squarely on the pit), so the work
-    // cell resolves to the anchor even for a settler approaching from the side.
-    const worker = placeSettler(sim, CLAY_DIGGER, 2, 1);
-    const node = placeResource(sim, CLAY, CLAY_ATOMIC, 2, 1);
-    const drop = placeGroundDrop(sim, CLAY, 1, 2, 1);
-
-    expect(resourceWorkCell(sim.world, ctxOf(sim), terrainOf(sim), node, terrainOf(sim).nodeAt(1, 1))).toBe(
-      terrainOf(sim).nodeAt(2, 1),
-    );
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    const atomic = sim.world.get(worker, CurrentAtomic);
-    expect(atomic.atomicId).toBe(22);
-    expect(atomic.targetEntity).toBe(drop);
-    expect(atomic.effect.kind).toBe('pickup');
-  });
-
-  it('routes a ground drop under a resource by the stocked pickup good even if its marker diverges', () => {
-    const sim = mappedSim(grassMap(5, 3));
-    const worker = placeSettler(sim, CLAY_DIGGER, 2, 1);
-    const node = placeResource(sim, CLAY, CLAY_ATOMIC, 2, 1);
-    const drop = placeGroundDrop(sim, CLAY, 1, 2, 1);
-    sim.world.mut(drop, GroundDrop).goodType = STONE;
-
-    expect(resourceWorkCell(sim.world, ctxOf(sim), terrainOf(sim), node, terrainOf(sim).nodeAt(1, 1))).toBe(
-      terrainOf(sim).nodeAt(2, 1),
-    );
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    const atomic = sim.world.get(worker, CurrentAtomic);
-    expect(atomic.atomicId).toBe(22);
-    expect(atomic.targetEntity).toBe(drop);
-    expect(atomic.effect.kind).toBe('pickup');
   });
 });

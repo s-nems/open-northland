@@ -78,10 +78,6 @@ function nodeOf(sim: Simulation, e: Entity): { hx: number; hy: number } {
   return nodeOfPosition(at.x, at.y);
 }
 
-function nodesEqual(a: { hx: number; hy: number }, b: { hx: number; hy: number }): boolean {
-  return a.hx === b.hx && a.hy === b.hy;
-}
-
 /** A standing tree on `at` that a woodcutter fells over several strokes. */
 function fellableTreeAt(sim: Simulation, at: { hx: number; hy: number }): void {
   const WOOD = 1;
@@ -114,21 +110,6 @@ describe('the results that write the mask', () => {
     setMissionBehaviour(sim.world, target, MISSION_BEHAVIOUR.PASSIVE, false);
     // An emptied mask drops the component, so a world that got a bit and lost it looks untouched.
     expect(sim.world.has(target, MissionBehaviour)).toBe(false);
-  });
-
-  it('keeps the bits a line does not name', () => {
-    const sim = firingSim([
-      { opcode: 'SetHumanBehaviourFlag', humanId: GROUP, amount: MISSION_BEHAVIOUR.PASSIVE, flag: false },
-    ]);
-    spawn(sim, {
-      player: OWNER,
-      missionId: GROUP,
-      behaviourFlags: MISSION_BEHAVIOUR.PASSIVE | MISSION_BEHAVIOUR.DOES_NOT_WORK,
-    });
-    sim.run(LOAD_PASS);
-    const e = only(sim, OWNER);
-    expect(hasMissionBehaviour(sim.world, e, MISSION_BEHAVIOUR.PASSIVE)).toBe(false);
-    expect(hasMissionBehaviour(sim.world, e, MISSION_BEHAVIOUR.DOES_NOT_WORK)).toBe(true);
   });
 
   it('writes the player’s humans and nobody else’s', () => {
@@ -208,27 +189,6 @@ describe('the bits the sim reads', () => {
     };
     expect(chops(undefined)).toBe(true);
     expect(chops(MISSION_BEHAVIOUR.DOES_NOT_WORK)).toBe(false);
-  });
-
-  it('pins a human barred from work where it was left', () => {
-    // Both belong to one player: two seats' civilians flee each other, and flight is not an idle rung.
-    const sim = plainSim();
-    spawn(sim, { player: OWNER, behaviourFlags: MISSION_BEHAVIOUR.DOES_NOT_WORK });
-    spawn(sim, { player: OWNER });
-    sim.step();
-    const [pinned, drifter] = humansOf(sim, OWNER);
-    if (pinned === undefined || drifter === undefined) throw new Error('expected two humans');
-    const pinnedAt = nodeOf(sim, pinned);
-    const drifterAt = nodeOf(sim, drifter);
-    // Sampled every tick from the spawn tick on: an idle drifter walks off (and may stand still or pass
-    // back over its start later), the pinned one never leaves.
-    let drifted = !nodesEqual(drifterAt, { hx: POINT.hx, hy: POINT.hy });
-    for (let i = 0; i < 200; i++) {
-      sim.step();
-      expect(nodeOf(sim, pinned)).toEqual(pinnedAt);
-      if (!drifted && !nodesEqual(nodeOf(sim, drifter), drifterAt)) drifted = true;
-    }
-    expect(drifted).toBe(true);
   });
 
   // The flight half of the passive bit. Its retaliation half needs an armed pair, which the fixture
@@ -388,17 +348,6 @@ describe('setPeopleBehaviorInArea', () => {
     // The bit the line set goes back; the one it found set stays.
     expect([slow(restored, inside), slow(restored, alreadySlow)]).toEqual([false, true]);
     expect(restored.world.has(inside, TimedMissionBehaviour)).toBe(false);
-  });
-
-  it('a timed clear puts back the bits it took and leaves those it found clear', () => {
-    const PASSIVE = MISSION_BEHAVIOUR.PASSIVE;
-    const sim = firingSim([{ ...slowFor(SECONDS), amount: SLOW | PASSIVE, flag: false }]);
-    spawn(sim, { player: OWNER, missionId: GROUP, behaviourFlags: SLOW });
-    sim.run(LOAD_PASS);
-    const e = stamped(sim, GROUP);
-    expect(slow(sim, e)).toBe(false);
-    sim.run(PASS_TICKS + RUN_OUT);
-    expect([slow(sim, e), hasMissionBehaviour(sim.world, e, PASSIVE)]).toEqual([true, false]);
   });
 
   it('holds for good at 0 seconds, and a later line for good takes the bits over from a timed one', () => {

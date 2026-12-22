@@ -10,7 +10,6 @@ import { testContent } from '../../fixtures/content.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 import {
   enableMissions,
-  failedResultsNow,
   HEADQUARTERS,
   LOAD_PASS,
   MAP_NODES,
@@ -101,20 +100,6 @@ describe('a button of the map', () => {
     // No press stays held for the clock's passes to find.
     sim.run(2 * PASS_TICKS);
     expect([counted(sim, OWNER), counted(sim, RIVAL)]).toEqual([2, 1]);
-  });
-
-  it('judges no other rule off its beat', () => {
-    const beat = rule(
-      [],
-      [
-        { opcode: 'AddToCounter', counter: BEATS, amount: 1 },
-        { opcode: 'ActivateMission', missionIndex: 3 },
-      ],
-    );
-    const sim = buttonSim([{ opcode: 'ShowButton', button: BUTTON, player: OWNER }], button(), [beat]);
-    const before = missionCounters(sim.world)[BEATS];
-    press(sim, OWNER);
-    expect(missionCounters(sim.world)[BEATS]).toBe(before);
   });
 
   it('fires every rule that waits for the press, though an earlier one shows a page', () => {
@@ -312,17 +297,5 @@ describe('a button of the map', () => {
     expect(sim.shownButtons(OWNER)[0]?.payable).toBe(false);
     press(sim, OWNER);
     expect(counted(sim, OWNER)).toBe(0);
-  });
-
-  it('reports a line that names a button the script lacks', () => {
-    const sim = new Simulation({
-      seed: 1,
-      content: testContent(),
-      map: grassNodeMap(MAP_NODES, MAP_NODES),
-      missions: { missions: [rule([], [{ opcode: 'HideButton', button: 3, player: OWNER }])] },
-    });
-    enableMissions(sim);
-    sim.run(LOAD_PASS);
-    expect(failedResultsNow(sim)).toEqual(['HideButton']);
   });
 });

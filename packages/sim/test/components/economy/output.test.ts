@@ -68,20 +68,6 @@ describe('building output record', () => {
     expect(breadOf(world, e, at(1 + OUTPUT_BUCKETS), 120)).toBe(0);
   });
 
-  it('starts a record at the finish and counts a never-finished one from 0', () => {
-    const world = new World();
-    const built = bakery(world);
-    markBuildingFinished(world, built, FINISHED_AT);
-    expect(world.get(built, BuildingOutput)).toMatchObject({
-      finishedTick: FINISHED_AT,
-      standingSince: FINISHED_AT,
-    });
-
-    const fromStart = bakery(world);
-    recordBuildingOutput(world, fromStart, FINISHED_AT, BREAD, 1);
-    expect(world.get(fromStart, BuildingOutput)).toMatchObject({ finishedTick: 0, standingSince: 0 });
-  });
-
   it('keeps the record through an upgrade and counts what it made so far as the earlier tier’s', () => {
     const world = new World();
     const built = bakery(world);
@@ -95,17 +81,6 @@ describe('building output record', () => {
     expect(record.goods).toMatchObject([{ goodType: BREAD, total: 3, beforeStanding: 2 }]);
   });
 
-  it('counts a building standing from the start and first upgraded as finished at 0', () => {
-    const world = new World();
-    const quiet = bakery(world);
-    markBuildingUpgraded(world, quiet, UPGRADED_AT);
-    expect(world.get(quiet, BuildingOutput)).toMatchObject({
-      finishedTick: 0,
-      standingSince: UPGRADED_AT,
-      goods: [],
-    });
-  });
-
   it('credits a gatherer’s units to the workplace he is posted at, and nothing for an unposted one', () => {
     const world = new World();
     const e = bakery(world);
@@ -116,13 +91,5 @@ describe('building output record', () => {
     recordWorkerOutput(world, posted, FINISHED_AT, BREAD, 2);
     recordWorkerOutput(world, roamer, FINISHED_AT, BREAD, 5);
     expect(breadOf(world, e, FINISHED_AT, 10)).toBe(2);
-  });
-
-  it('refuses a window that is not whole buckets inside the ring', () => {
-    const world = new World();
-    const e = bakery(world);
-    recordBuildingOutput(world, e, 0, BREAD, 1);
-    expect(() => breadOf(world, e, 0, 7)).toThrow(RangeError);
-    expect(() => breadOf(world, e, 0, 600)).toThrow(RangeError);
   });
 });

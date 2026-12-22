@@ -294,7 +294,3 @@ export function roadAt(sim: Simulation, hx: number, hy: number): boolean {
   const node = terrain.nodeAt(hx, hy);
   return [...roadNodes(sim.world)].includes(node);
 }
-
-export function roadMapOf(): TerrainMap {
-  return { ...grassNodeMap(MAP_WIDTH, MAP_HEIGHT), landscapes: { types: [WALL], placements: [] } };
-}

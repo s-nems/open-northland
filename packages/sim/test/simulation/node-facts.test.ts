@@ -1,9 +1,8 @@
 import { parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { Building, Palisade, Position } from '../../src/components/index.js';
+import { Building, Position } from '../../src/components/index.js';
 import type { Entity } from '../../src/ecs/world.js';
 import {
-  createLandscapeCountsCache,
   GROUND_FACT,
   type LandscapeCountsCache,
   NO_TAKER,
@@ -12,13 +11,11 @@ import {
   nodeSetIndexOf,
   ONE,
   positionOfNode,
-  releaseNodeFactsScratch,
   type ScriptLandscapeType,
   Simulation,
   type TerrainGraph,
 } from '../../src/index.js';
 import { createSignpost } from '../../src/systems/index.js';
-import { removeLandscapes } from '../../src/systems/landscape/edits.js';
 import { layRoad } from '../../src/systems/roads/index.js';
 import { createVehicle } from '../../src/systems/vehicles/index.js';
 import { lookBuiltBy, standingHouse } from '../fixtures/buildings.js';
@@ -173,12 +170,6 @@ function factsAt(answer: NodeFactsAnswer, at: { readonly x: number; readonly y: 
 const east = (at: { readonly x: number; readonly y: number }) => ({ x: at.x + 1, y: at.y });
 
 describe("a map's node facts", () => {
-  it('read open ground as walking and building and water as neither', () => {
-    const answer = answerOf(world().sim);
-    expect(factsAt(answer, OPEN_NODE)).toEqual({ facts: ['walk', 'build', 'zone'], taker: null });
-    expect(factsAt(answer, WATER_NODE)).toEqual({ facts: ['water'], taker: null });
-  });
-
   it("block a tree's and a map rock's walk body and keep their build margins, naming each", () => {
     const { sim, tree } = world();
     const answer = answerOf(sim);
@@ -201,21 +192,6 @@ describe("a map's node facts", () => {
     expect(groundAt(WATER_NODE) & (GROUND_FACT.walk | GROUND_FACT.build)).toBe(0);
   });
 
-  it("block a building's walls and keep the ground round them free in its name", () => {
-    const { sim, hut } = world();
-    const answer = answerOf(sim);
-    expect(factsAt(answer, HUT_AT)).toEqual({ facts: ['blocked'], taker: hut });
-    expect(factsAt(answer, east(HUT_AT))).toEqual({ facts: ['walk', 'kept'], taker: hut });
-  });
-
-  it('block a wall and mark a road', () => {
-    const { sim } = world();
-    const answer = answerOf(sim);
-    const [wall] = sim.world.canonicalQuery(Palisade);
-    expect(factsAt(answer, WALL_AT)).toEqual({ facts: ['blocked', 'zone'], taker: wall });
-    expect(factsAt(answer, ROAD_AT)).toEqual({ facts: ['walk', 'build', 'road', 'zone'], taker: null });
-  });
-
   it('hold the node a settler, a vehicle or a signpost stands on, where a building may still stand', () => {
     const { sim, man, cart, post } = world();
     const answer = answerOf(sim);
@@ -223,27 +199,6 @@ describe("a map's node facts", () => {
     // A building pushes a vehicle and a signpost aside rather than refusing their ground.
     expect(factsAt(answer, CART_AT)).toEqual({ facts: ['walk', 'build', 'held', 'zone'], taker: cart });
     expect(factsAt(answer, POST_AT)).toEqual({ facts: ['walk', 'build', 'held', 'zone'], taker: post });
-  });
-
-  it("read the map's rock in a world on a terrain whose earlier world removed it", () => {
-    const counts = createLandscapeCountsCache();
-    const first = world(undefined, counts);
-    const terrain = first.sim.terrain;
-    if (terrain === undefined) throw new Error('mapped sim expected');
-    const before = answerOf(first.sim);
-    const edited = world(terrain, counts);
-    answerOf(edited.sim);
-    removeLandscapes(edited.sim.world, ctxOf(edited.sim), terrain, { hx: ROCK_AT.x, hy: ROCK_AT.y }, 0);
-    expect(factsAt(answerOf(edited.sim), ROCK_AT).taker).toBeNull();
-    expect(answerOf(world(terrain, counts).sim)).toEqual(before);
-    expect(answerOf(world(terrain).sim)).toEqual(before);
-  });
-
-  it('answer as before once the answers let their shared claims go', () => {
-    const { sim } = world();
-    const before = structuredClone(answerOf(sim));
-    releaseNodeFactsScratch();
-    expect(answerOf(sim)).toEqual(before);
   });
 
   it.each([

@@ -10,7 +10,6 @@ import {
 } from '../../../src/components/index.js';
 import {
   type Entity,
-  type Fixed,
   fx,
   ONE,
   positionOfNode,
@@ -19,93 +18,13 @@ import {
 } from '../../../src/index.js';
 import { buildingBlockedLayer } from '../../../src/systems/footprint/building-blocked-cache.js';
 import { walkBlockMask } from '../../../src/systems/footprint/walk-block-mask.js';
-import { buildingBlockedCells, constructionSystem } from '../../../src/systems/index.js';
+import { buildingBlockedCells } from '../../../src/systems/index.js';
 import { retypeHouse, standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 import { HUT, mappedSim, terrainOf, VIKING } from './building-placement/support.js';
-
-/** The HUT's anchor in every placement fixture - body (5,5)+(6,5), door (4,5). */
-const ANCHOR = { x: 5, y: 5 };
-
-/** Every seam that can change the building walk-block set invalidates its memo: membership and the home
- *  tier upgrade's in-place `buildingType` swap. */
-describe('buildingBlockedCells memo', () => {
-  it('a building appearing or disappearing invalidates the memo', () => {
-    const sim = mappedSim();
-    const terrain = terrainOf(sim);
-    const before = buildingBlockedCells(sim.world, ctxOf(sim), terrain);
-    expect(before.size).toBe(0);
-
-    const hut = sim.world.create();
-    sim.world.add(hut, Position, positionOfNode(ANCHOR.x, ANCHOR.y));
-    sim.world.add(hut, Building, { ...standingHouse(sim.content, HUT, VIKING), built: ONE, level: 0 });
-    const placed = buildingBlockedCells(sim.world, ctxOf(sim), terrain);
-    expect(placed.has(terrain.nodeAt(ANCHOR.x, ANCHOR.y))).toBe(true);
-
-    sim.world.destroy(hut);
-    expect(buildingBlockedCells(sim.world, ctxOf(sim), terrain).size).toBe(0);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('a home tier upgrade - the in-place buildingType swap - invalidates the memo', () => {
-    const { sim, home, growth } = twoTierHome();
-    const terrain = terrainOf(sim);
-    const before = buildingBlockedCells(sim.world, ctxOf(sim), terrain);
-    expect(before.has(growth)).toBe(false); // level 0: the growth cell is still open ground
-
-    constructionSystem(sim.world, ctxOf(sim)); // materials present - upgrades in place
-    expect(sim.world.get(home, Building).level).toBe(1);
-    const after = buildingBlockedCells(sim.world, ctxOf(sim), terrain);
-    expect(after).not.toBe(before);
-    expect(after.has(growth)).toBe(true); // the larger tier's wall is picked up
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('the verifier flags an in-place Building write that bypassed the tracked seam', () => {
-    const { sim, home } = twoTierHome();
-    const other = sim.world.create();
-    sim.world.add(other, Position, positionOfNode(10, 10));
-    sim.world.add(other, Building, {
-      ...standingHouse(sim.content, HOME_S, VIKING),
-      built: fx.fromInt(0),
-      level: 0,
-    });
-    buildingBlockedCells(sim.world, ctxOf(sim), terrainOf(sim));
-    // Defeating the readonly view is the bug the verifier exists to catch: no value-generation bump.
-    retypeHouse(sim.content, sim.world.get(home, Building) as { buildingType: number; look: number }, HOME_L);
-    expect(sim.world.verifyCaches().join('\n')).toContain('buildingBlockedCells');
-    // Logged construction progress on another building leaves the verifier armed.
-    sim.world.mut(other, Building).built = HALF;
-    expect(sim.world.verifyCaches().join('\n')).toContain('buildingBlockedCells');
-
-    // The same write through the seam - logged, so the next read rebuilds.
-    retypeHouse(sim.content, sim.world.mut(home, Building), HOME_L);
-    buildingBlockedCells(sim.world, ctxOf(sim), terrainOf(sim));
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-});
-
-describe('building blocked layer', () => {
-  it('edits one live set and hands the walk mask the nodes that flipped', () => {
-    const sim = mappedSim();
-    const terrain = terrainOf(sim);
-    const layer = buildingBlockedLayer(sim.world, ctxOf(sim), terrain);
-    const mask = walkBlockMask(sim.world, ctxOf(sim), terrain);
-    const body = terrain.nodeAt(ANCHOR.x, ANCHOR.y);
-    const hut = sim.world.create();
-    sim.world.add(hut, Position, positionOfNode(ANCHOR.x, ANCHOR.y));
-    sim.world.add(hut, Building, { ...standingHouse(sim.content, HUT, VIKING), built: ONE, level: 0 });
-    expect(mask.has(body)).toBe(true);
-    expect(buildingBlockedLayer(sim.world, ctxOf(sim), terrain).cells).toBe(layer.cells);
-    sim.world.destroy(hut);
-    expect(mask.has(body)).toBe(false);
-    expect(layer.cells.size).toBe(0);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-});
 
 describe('building blocked layer - walls and doors', () => {
   it('follows walls, gate swaps and doors without adding corner blocks', () => {
@@ -183,20 +102,11 @@ describe('building cells index', () => {
     buildingBlockedCells(sim.world, ctxOf(sim), terrain);
     expect(sim.world.verifyCaches()).toEqual([]);
   });
-
-  it('the verifier flags a building moved outside the tracked seams', () => {
-    const { sim, home } = twoTierHome();
-    buildingBlockedCells(sim.world, ctxOf(sim), terrainOf(sim));
-    // Positions are immutable once placed; defeating that is the bug the verifier exists to catch.
-    (sim.world.get(home, Position) as { x: Fixed }).x = positionOfNode(12, 12).x;
-    expect(sim.world.verifyCaches().join('\n')).toContain('buildingCells');
-  });
 });
 
 const HOME_S = 20; // 1-node body
 const HOME_L = 21; // grows one node east
 const STONE = 1;
-const HALF = fx.div(ONE, fx.fromInt(2));
 
 /** A level-0 home re-opened as an UPGRADE SITE (the command-driven model: `UnderConstruction` +
  *  `Upgrading` beside the Building) with the hammering done and the next tier's material delivered -

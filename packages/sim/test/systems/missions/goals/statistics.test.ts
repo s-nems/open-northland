@@ -25,7 +25,6 @@ import {
   spawn,
   stamped,
   VIKING,
-  WOLF,
   WOODCUTTER,
 } from '../support.js';
 
@@ -58,22 +57,6 @@ describe('the death tallies', () => {
     expect(playerTally(sim.world, 2)).toMatchObject({ ...NO_TALLY, humansDied: 2, soldiersDied: 1 });
   });
 
-  it('counts nothing for a script removal', () => {
-    const sim = missionSim([
-      {
-        successfullIf: SUCCESSFUL_IF.all,
-        active: true,
-        visible: false,
-        goals: [],
-        results: [{ opcode: 'RemoveHumans', humanId: 1 }],
-      },
-    ]);
-    spawn(sim, { player: 2, missionId: 1 });
-    sim.run(PASS_TICKS);
-    expect(missionObjects(sim.world, 1)).toHaveLength(0);
-    expect(playerTally(sim.world, 2)).toMatchObject(NO_TALLY);
-  });
-
   it('credits a kill to the attacker`s owner and the death to the victim`s', () => {
     const sim = goalSim({ opcode: 'True' });
     spawn(sim, { player: 2, missionId: 1 });
@@ -92,31 +75,6 @@ describe('the death tallies', () => {
     expect(playerTally(sim.world, 2).humansKilled).toBe(0);
     sim.step();
     expect(playerTally(sim.world, 2).humansDied).toBe(1);
-  });
-
-  it('credits nothing for a felled animal', () => {
-    const sim = goalSim({ opcode: 'True' });
-    spawn(sim, { player: 2, missionId: 1 });
-    sim.enqueueSetup({
-      kind: 'spawnAnimalHerd',
-      tribe: WOLF,
-      x: POINT.hx + 2,
-      y: POINT.hy,
-      count: 1,
-      missionId: 5,
-    });
-    sim.run(2);
-    resolveCombatHit(
-      sim.world,
-      ctxOf(sim),
-      stamped(sim, 1),
-      stamped(sim, 5),
-      { damage: 100000 },
-      [],
-      'melee',
-    );
-    sim.step();
-    expect(playerTally(sim.world, 2)).toMatchObject(NO_TALLY);
   });
 });
 

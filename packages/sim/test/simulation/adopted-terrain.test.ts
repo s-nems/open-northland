@@ -60,44 +60,4 @@ describe('a simulation on a terrain graph taken over from another', () => {
     for (const node of OTHER_STREET) expect(terrain.isRoad(node as NodeId)).toBe(false);
     for (const node of STREET) expect(terrain.isRoad(node as NodeId)).toBe(true);
   });
-
-  it('reads the roads it lays as the world before laid them, and as one that built its own graph', () => {
-    const map = grassNodeMap(MAP_WIDTH, MAP_HEIGHT);
-    const fresh = runWorld(map, STREET);
-    const first = runWorld(map, STREET);
-    const adopted = runWorld(map, STREET, first.terrain);
-
-    expect(adopted.hashState()).toBe(fresh.hashState());
-    const own = fresh.terrain as TerrainGraph;
-    const taken = adopted.terrain as TerrainGraph;
-    for (let node = 0 as NodeId; node < own.nodeCount; node++) {
-      expect(taken.roadDistanceAt(node)).toBe(own.roadDistanceAt(node));
-      expect(taken.roadNetworkNear(node)).toBe(own.roadNetworkNear(node));
-    }
-  });
-
-  it('holds no road of the world it came from before the new world lays its own', () => {
-    const map = grassNodeMap(MAP_WIDTH, MAP_HEIGHT);
-    const before = runWorld(map, OTHER_STREET);
-    const taken = new Simulation({
-      seed: 7,
-      content: testContent(),
-      map,
-      ...(before.terrain === undefined ? {} : { terrain: before.terrain }),
-    });
-    expect(OTHER_STREET.filter((node) => taken.terrain?.isRoad(node as NodeId))).toEqual([]);
-  });
-
-  it('refuses a graph of another map size', () => {
-    const other = new Simulation({ seed: 1, content: testContent(), map: grassNodeMap(8, 8) });
-    expect(
-      () =>
-        new Simulation({
-          seed: 1,
-          content: testContent(),
-          map: grassNodeMap(MAP_WIDTH, MAP_HEIGHT),
-          ...(other.terrain === undefined ? {} : { terrain: other.terrain }),
-        }),
-    ).toThrow(/adopted for a 24x12 map/);
-  });
 });

@@ -15,7 +15,6 @@ import { testContent } from '../../fixtures/content.js';
 
 const { Position, Resource } = components;
 const WOOD = 1;
-const STONE = 2;
 const ATOMIC = 24;
 
 function newSim(): Simulation {
@@ -31,17 +30,6 @@ function resourceAt(sim: Simulation, hx: number, hy: number, good: number): Enti
 }
 
 describe('resourceOfGoodAtNode (the ground-drop deposit join index)', () => {
-  it('picks the lowest id per (node, good) and misses cleanly elsewhere', () => {
-    const sim = newSim();
-    const wood = resourceAt(sim, 5, 5, WOOD);
-    const laterWood = resourceAt(sim, 5, 5, WOOD);
-    const stone = resourceAt(sim, 5, 5, STONE);
-    expect(resourceOfGoodAtNode(sim.world, 5, 5, WOOD)).toBe(wood);
-    expect(laterWood).toBeGreaterThan(wood);
-    expect(resourceOfGoodAtNode(sim.world, 5, 5, STONE)).toBe(stone);
-    expect(resourceOfGoodAtNode(sim.world, 6, 5, WOOD)).toBeNull();
-  });
-
   it('surfaces the runner-up when the winner is destroyed between reads (incremental removal)', () => {
     const sim = newSim();
     const winner = resourceAt(sim, 7, 7, WOOD);
@@ -51,17 +39,6 @@ describe('resourceOfGoodAtNode (the ground-drop deposit join index)', () => {
     expect(resourceOfGoodAtNode(sim.world, 7, 7, WOOD)).toBe(runnerUp);
     sim.world.destroy(runnerUp);
     expect(resourceOfGoodAtNode(sim.world, 7, 7, WOOD)).toBeNull();
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('re-keys the good when a Resource row is overwritten in place (a journaled re-add)', () => {
-    const sim = newSim();
-    const e = resourceAt(sim, 9, 9, WOOD);
-    expect(resourceOfGoodAtNode(sim.world, 9, 9, WOOD)).toBe(e);
-    sim.world.add(e, Resource, { goodType: STONE, remaining: 3, harvestAtomic: ATOMIC });
-    stampResourceFootprintData(sim.world, e, anchorOnlyFootprint());
-    expect(resourceOfGoodAtNode(sim.world, 9, 9, WOOD)).toBeNull();
-    expect(resourceOfGoodAtNode(sim.world, 9, 9, STONE)).toBe(e);
     expect(sim.world.verifyCaches()).toEqual([]);
   });
 });

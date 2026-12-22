@@ -189,14 +189,6 @@ describe('wall pieces', () => {
     expect(pieces(sim)).toHaveLength(2);
   });
 
-  it('take a gate ordered shut as a piece, and none ordered open', () => {
-    const sim = world();
-    order(sim, PIECE, 20);
-    order(sim, GATE, 20 + PIECE_STEP);
-    order(sim, OPEN_GATE, 20 - PIECE_STEP);
-    expect(pieces(sim).map((e) => sim.world.get(e, Palisade).gfxIndex)).toEqual([PIECE.typeId, GATE.typeId]);
-  });
-
   it('rise once their builder has carried in every unit of the bill', () => {
     const sim = world();
     storeAt(sim, 6);

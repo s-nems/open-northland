@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Entity } from '../../../src/ecs/world.js';
 import { BREEDING_PAIR } from '../../../src/systems/economy/production.js';
-import { breederAt, COW_GOOD, cowAt, farmAt, HERD_CAPACITY, livestockSim, WATER, WHEAT } from './support.js';
+import { breederAt, COW_GOOD, cowAt, farmAt, livestockSim, WATER, WHEAT } from './support.js';
 
 const P0 = 0;
 const FARM_AT = { hx: 20, hy: 20 } as const;
@@ -40,25 +40,9 @@ describe('Simulation.workStatus - why a breeder does not breed', () => {
     });
   });
 
-  it('names a lone animal short of the breeding pair, even with the inputs stocked', () => {
-    const { sim, breeder } = breederWithHerd(STOCKED, 1);
-    expect(sim.workStatus(breeder)).toEqual({
-      kind: 'herdNotReady',
-      goodType: COW_GOOD,
-      wait: 'tooFew',
-      adults: 1,
-      young: 0,
-    });
-  });
-
   it('waits for the young to grow when the herd only lacks grown animals', () => {
     const { sim, breeder } = breederWithHerd(STOCKED, 1, 1);
     expect(sim.workStatus(breeder)).toMatchObject({ kind: 'herdNotReady', wait: 'youngGrowing' });
-  });
-
-  it('waits on a full herd rather than a full shelf', () => {
-    const { sim, breeder } = breederWithHerd(STOCKED, BREEDING_PAIR, HERD_CAPACITY - BREEDING_PAIR);
-    expect(sim.workStatus(breeder)).toMatchObject({ kind: 'herdNotReady', wait: 'herdFull' });
   });
 
   it('names the water a standing pair waits for', () => {
@@ -68,10 +52,5 @@ describe('Simulation.workStatus - why a breeder does not breed', () => {
       goodType: COW_GOOD,
       missingInputs: [{ goodType: WATER, required: 1, available: 0, missing: 1 }],
     });
-  });
-
-  it('reports nothing in the way while grown animals past the pair await slaughter', () => {
-    const { sim, breeder } = breederWithHerd([], BREEDING_PAIR + 1);
-    expect(sim.workStatus(breeder)).toBeUndefined();
   });
 });

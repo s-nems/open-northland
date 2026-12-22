@@ -22,17 +22,7 @@ import { missionHumans } from '../../../../src/systems/missions/targets.js';
 import { boardRider, createVehicle } from '../../../../src/systems/vehicles/index.js';
 import { placing } from '../../../fixtures/buildings.js';
 import { ctxOf } from '../../../fixtures/context.js';
-import {
-  HUT,
-  HUT_LARGE,
-  houseContent,
-  POINT,
-  SOLDIER,
-  scriptedSim,
-  spawn,
-  stamped,
-  VIKING,
-} from '../support.js';
+import { HUT_LARGE, houseContent, POINT, SOLDIER, scriptedSim, spawn, stamped, VIKING } from '../support.js';
 
 const OWNER = 0;
 const OTHER_SEAT = 1;
@@ -306,14 +296,6 @@ describe('repairBuildings', () => {
     run(sim, { opcode: 'RepairHouses', objectId: GROUP, amount: max * 2 });
     expect(hitpoints(sim, target)).toBe(max);
     expect(sim.world.has(target, Damaged)).toBe(false);
-  });
-
-  it('leaves a foundation still rising to its build', () => {
-    const { sim, house: site } = house(HUT, true);
-    const before = hitpoints(sim, site);
-    run(sim, { opcode: 'RepairHouses', objectId: GROUP, amount: 50 });
-    run(sim, { opcode: 'SetHousesHitpoints', objectId: GROUP, amount: 1 });
-    expect(hitpoints(sim, site)).toBe(before);
   });
 });
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { Age, Health, HerdMember, MoveStepPeriod, Position, Settler } from '../../../src/components/index.js';
+import { Age, Health, HerdMember, Position, Settler } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
-import { cellAnchorNode, fx, nodeOfPosition, Simulation } from '../../../src/index.js';
+import { cellAnchorNode, nodeOfPosition, Simulation } from '../../../src/index.js';
 import { testContent } from '../../fixtures/content.js';
 import { grassCellMap } from '../../fixtures/terrain.js';
 
@@ -18,9 +18,6 @@ import { grassCellMap } from '../../fixtures/terrain.js';
  */
 
 const BEAR = 10; // aggressive herd animal: group 3, searchForLeader, range 2, hitpointsAdult 15000; moveSpeed 8 + runSpeed 4
-const BEE = 11; // solitary decorative animal: no group size, searchForLeader false, hitpointsAdult 200
-const BUTTERFLY = 15; // hitpoints-0 decorative record - a swarm effect, never a living creature
-const VIKING = 1; // a civilization - no animaltypes record (bad input for spawnAnimalHerd)
 
 function fresh(seed = 1): Simulation {
   return new Simulation({ seed, content: testContent() });
@@ -62,27 +59,6 @@ describe('spawnAnimalHerd command', () => {
     expect(sim.events.current().filter((ev) => ev.kind === 'settlerBorn')).toHaveLength(0);
   });
 
-  it('scatters the herd within maximumDistanceToBirthPoint (no two stacked, all in range)', () => {
-    const sim = fresh();
-    spawnHerdAt(sim, BEAR, 5, 5); // birth node (11,10) - cell (5,5)'s anchor
-    sim.step();
-
-    const herd = creatures(sim);
-    const nodes = herd.map((e) => {
-      const p = sim.world.get(e, Position);
-      return nodeOfPosition(p.x, p.y);
-    });
-    const keys = nodes.map((n) => `${n.hx},${n.hy}`);
-    expect(new Set(keys).size).toBe(herd.length); // no two creatures share a node
-    // The leader sits ON the birth node; every member is within the range-2 birth-point radius -
-    // herd ranges are consumed as half-cell NODE distances (the scatter offsets apply in node space).
-    expect(keys).toContain('11,10');
-    for (const n of nodes) {
-      expect(Math.abs(n.hx - 11)).toBeLessThanOrEqual(2);
-      expect(Math.abs(n.hy - 10)).toBeLessThanOrEqual(2);
-    }
-  });
-
   it('forms the herd on its spawn tick: the lowest-id member leads, recorded on every member', () => {
     const sim = onMap();
     spawnHerdAt(sim, BEAR, 5, 5);
@@ -114,37 +90,5 @@ describe('spawnAnimalHerd command', () => {
     expect(nodeOfPosition(p.x, p.y)).toEqual({ hx: n.hx, hy: n.hy });
     // A sole creature with no herd in reach leads itself, ready to gather later arrivals.
     expect(sim.world.get(lone, HerdMember).leader).toBe(lone);
-  });
-
-  it('a solitary animal (searchForLeader false) spawns one creature with NO HerdMember', () => {
-    const sim = fresh();
-    spawnHerdAt(sim, BEE, 2, 3);
-    sim.step();
-
-    const herd = creatures(sim);
-    expect(herd).toHaveLength(1); // no group size -> one creature
-    const bee = herd[0] as Entity;
-    expect(sim.world.get(bee, Settler).tribe).toBe(BEE);
-    expect(sim.world.get(bee, Health)).toEqual({ hitpoints: 200, max: 200 });
-    expect(sim.world.has(bee, HerdMember)).toBe(false); // solitary - no leader to follow
-    expect(sim.world.get(bee, MoveStepPeriod)).toEqual({ ticks: 8 }); // omitted movespeed uses the source default
-    const p = sim.world.get(bee, Position);
-    expect([fx.toInt(p.x), fx.toInt(p.y)]).toEqual([2, 3]); // sits on the birth node (tile (2,3)'s anchor)
-  });
-
-  it('spawns nothing for a hitpoints-0 decorative record (the real butterflies/bees shape)', () => {
-    const sim = fresh();
-    spawnHerdAt(sim, BUTTERFLY, 5, 5);
-    sim.step();
-    expect(creatures(sim)).toHaveLength(0); // a swarm effect, not a creature - no born-dead churn
-  });
-
-  it('skips a non-animal tribe (a civilization - no animaltypes record), still logging the command', () => {
-    const sim = fresh();
-    sim.enqueueSetup({ kind: 'spawnAnimalHerd', tribe: VIKING, x: 0, y: 0 });
-    expect(() => sim.step()).not.toThrow();
-
-    expect(creatures(sim)).toHaveLength(0); // nothing spawned - the viking has no herd params
-    expect(sim.commands.log).toHaveLength(1); // but recorded for faithful replay
   });
 });

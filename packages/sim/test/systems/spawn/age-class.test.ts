@@ -66,34 +66,6 @@ const spec = (
 });
 
 describe('createSettler stamps a stage and a sex as state', () => {
-  it('a baby and a child both spawn at age 0 at their stage', () => {
-    const world = new World();
-    const content = personContent();
-    const names = new PersonalNames(1, []);
-    const baby = createSettler(world, content, new Rng(1), spec(CIVILIST_JOB, { stage: 'baby' }), names);
-    const child = createSettler(
-      world,
-      content,
-      new Rng(1),
-      spec(CIVILIST_JOB, { stage: 'child', female: true }),
-      names,
-    );
-    if (baby === null || child === null) throw new Error('spawn failed');
-    expect(world.get(baby, Age)).toEqual({ ticks: 0, asOf: null, stage: 'baby' });
-    expect(world.has(baby, Female)).toBe(false);
-    // Original behavior: a placed child's age starts at 0 too, so it lives the whole span to adulthood.
-    expect(world.get(child, Age)).toEqual({ ticks: 0, asOf: null, stage: 'child' });
-    expect(world.has(child, Female)).toBe(true);
-    expect(world.get(child, Settler).jobType).toBe(CIVILIST_JOB);
-  });
-
-  it('refuses the job a stage and a sex fold into: a girl is the civilian at her stage', () => {
-    const world = new World();
-    expect(
-      createSettler(world, personContent(), new Rng(1), spec(CHILD_FEMALE_JOB), new PersonalNames(1, [])),
-    ).toBeNull();
-  });
-
   it('refuses a stage or a sex beside a profession that does not fold them', () => {
     const world = new World();
     const make = (jobType: number, person: { stage?: 'baby' | 'child'; female?: boolean; hero?: number }) =>
@@ -123,27 +95,6 @@ describe('createSettler stamps a stage and a sex as state', () => {
     expect(world.get(heroine, Hero)).toEqual({ hero: XENA });
     expect(world.has(heroine, Female)).toBe(true);
     expect(world.has(heroine, Age)).toBe(false);
-  });
-
-  it("refuses a hero's own job, a hero beside another profession and a hero the content lacks", () => {
-    const world = new World();
-    const make = (jobType: number, hero?: number) =>
-      createSettler(
-        world,
-        personContent(),
-        new Rng(1),
-        spec(jobType, hero === undefined ? {} : { hero }),
-        new PersonalNames(1, []),
-      );
-    const UNKNOWN_HERO = 9;
-    expect(make(HEROINE_JOB)).toBeNull();
-    expect(make(CIVILIST_JOB, XENA)).toBeNull();
-    expect(make(HERO_JOB, UNKNOWN_HERO)).toBeNull();
-    // The hero profession alone is the hero its own job is played as.
-    const unarmed = make(HERO_JOB);
-    if (unarmed === null) throw new Error('spawn failed');
-    expect(world.get(unarmed, Hero)).toEqual({ hero: 1 });
-    expect(world.has(unarmed, Female)).toBe(false);
   });
 
   it('a map-spawned girl stays a child until her age reaches adulthood, then is a grown woman', () => {

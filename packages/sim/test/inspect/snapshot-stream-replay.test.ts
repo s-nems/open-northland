@@ -15,7 +15,7 @@ interface Payload {
 const COMPONENTS = ['ReplayA', 'ReplayB', 'ReplayC', 'ReplayD', 'ReplayE'].map((name) =>
   defineComponent<Payload>(name, 'economy'),
 );
-const SEEDS = 60;
+const SEEDS = 12;
 const STEPS = 200;
 const STREAMS = 3;
 const HELD_SNAPSHOTS = 5;

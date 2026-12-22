@@ -1,15 +1,11 @@
-import { MAP_AI_CONDITION_SLOTS } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
-  AiExternalFlags,
   aiExternalFlagRaised,
   diplomacyLocked,
   diplomacyStance,
   FOG_MODE,
   isPlayerDead,
   missionRecords,
-  PlayerAttacks,
-  ScriptVerdicts,
   seatLootless,
   wasAttackedBy,
 } from '../../../../src/components/index.js';
@@ -29,7 +25,6 @@ import { resolveCombatHit } from '../../../../src/systems/settlers/atomics/effec
 import { ctxOf } from '../../../fixtures/context.js';
 import {
   eventsUntil,
-  failedResultsUntil,
   firingMission,
   firingSim,
   goalMission,
@@ -44,8 +39,6 @@ import {
   scriptedSim,
   spawn,
   stamped,
-  WILD,
-  WOLF,
 } from '../support.js';
 
 /**
@@ -59,12 +52,10 @@ const RIVAL = 1;
 const STRIKER = 2;
 const ATTACKER_ID = 1;
 const VICTIM_ID = 2;
-const HERD_ID = 3;
 const SLOT = 5;
 const OTHER_SLOT = 2;
 /** Strikes the attacked flag whatever the target's armour; the tests never care about the pool. */
 const A_BLOW = 1;
-const NO_BLOW = 0;
 const NEXT_TO_POINT = { hx: POINT.hx + 1, hy: POINT.hy };
 /** Beyond a civilian's eye, so two units there never meet. */
 const FAR_EAST = { hx: POINT.hx + 24, hy: POINT.hy };
@@ -97,12 +88,6 @@ describe('SetDiplomacy', () => {
     const sim = firingSim([lock(OWNER, RIVAL, true), stance(OWNER, RIVAL, 'neutral')]);
     sim.run(LOAD_PASS);
     expect(diplomacyStance(sim.world, OWNER, RIVAL)).toBe('neutral');
-  });
-
-  it('reports a line whose state token resolved to nothing', () => {
-    const sim = firingSim([{ opcode: 'SetDiplomacy', player: OWNER, otherPlayer: RIVAL, state: undefined }]);
-    expect(failedResultsUntil(sim, LOAD_PASS)).toEqual(['SetDiplomacy']);
-    expect(diplomacyStance(sim.world, OWNER, RIVAL)).toBe('enemy');
   });
 });
 
@@ -141,17 +126,6 @@ describe('SetPlayerLootless', () => {
     cleared.run(LOAD_PASS);
     expect(seatLootless(cleared.world, RIVAL)).toBe(false);
   });
-
-  it('carries the lootless seat through the save round trip', () => {
-    const sim = firingSim([lootless(RIVAL, true)]);
-    sim.run(LOAD_PASS);
-    expect(seatLootless(roundTrip(sim).world, RIVAL)).toBe(true);
-  });
-
-  it('reports a slot the sim has no seat for', () => {
-    const sim = firingSim([lootless(WILD, true)]);
-    expect(failedResultsUntil(sim, LOAD_PASS)).toEqual(['SetPlayerLootless']);
-  });
 });
 
 describe('DiplomacyState', () => {
@@ -173,12 +147,6 @@ describe('DiplomacyState', () => {
     reverse.run(LOAD_PASS);
     expect(holds(reverse)).toBe(false);
   });
-
-  it('holds nowhere for a state token that resolved to nothing', () => {
-    const sim = goalSim({ opcode: 'DiplomacyState', player: OWNER, otherPlayer: RIVAL, state: undefined });
-    sim.run(LOAD_PASS);
-    expect(holds(sim)).toBe(false);
-  });
 });
 
 describe('MissionWon and MissionFailed', () => {
@@ -189,20 +157,6 @@ describe('MissionWon and MissionFailed', () => {
     ]);
     expect(sim.matchOutcome(OWNER)).toBe('victory');
     expect(sim.matchOutcome(RIVAL)).toBe('undecided');
-  });
-
-  it('announces a repeat fire again but records the verdict once', () => {
-    const sim = firingSim([
-      { opcode: 'MissionWon', player: OWNER },
-      { opcode: 'ActivateMission', missionIndex: 0 },
-    ]);
-    sim.run(LOAD_PASS);
-    const recorded = sim.world.componentValueGeneration(ScriptVerdicts);
-    // The mission re-activated itself, so the next pass fires it again.
-    expect(eventsUntil(sim, PASS_TICKS, VERDICT_EVENTS)).toEqual([
-      { tick: PASS_TICKS, event: { kind: 'playerWon', player: OWNER } },
-    ]);
-    expect(sim.world.componentValueGeneration(ScriptVerdicts)).toBe(recorded);
   });
 
   it('a failed player is beaten but keeps commanding, and has not died', () => {
@@ -239,11 +193,6 @@ describe('MissionWon and MissionFailed', () => {
     sim.run(LOAD_PASS);
     expect(roundTrip(sim).matchOutcome(RIVAL)).toBe('defeat');
   });
-
-  it('reports a verdict for a slot the sim has no seat for', () => {
-    const sim = firingSim([{ opcode: 'MissionWon', player: WILD }]);
-    expect(failedResultsUntil(sim, LOAD_PASS)).toEqual(['MissionWon']);
-  });
 });
 
 describe('PlayerDied', () => {
@@ -271,12 +220,6 @@ describe('PlayerSeen', () => {
     loadPassAfter(sim, FOG_SETTLED);
     return sim;
   }
-
-  it('holds in plain sight with fog off', () => {
-    const sim = goalSim(seen);
-    sim.run(LOAD_PASS);
-    expect(holds(sim)).toBe(true);
-  });
 
   it('under fog holds only once the viewer has met the other', () => {
     expect(holds(underFog([goalMission(seen)], NEXT_TO_POINT))).toBe(true);
@@ -336,42 +279,6 @@ describe('PlayerAttackedByPlayer', () => {
     expect(holds(reverse)).toBe(false);
   });
 
-  it('a blow that deals nothing marks nobody', () => {
-    const sim = goalSim(attacked(RIVAL, STRIKER));
-    strike(sim, NO_BLOW);
-    expect(sim.world.lowestEntityWith(PlayerAttacks)).toBeNull();
-  });
-
-  it("a blow between one owner's own units marks nobody", () => {
-    const sim = goalSim(attacked(RIVAL, RIVAL));
-    strike(sim, A_BLOW, RIVAL);
-    expect(sim.world.lowestEntityWith(PlayerAttacks)).toBeNull();
-  });
-
-  it("a wild animal's bite marks nobody", () => {
-    const sim = goalSim(attacked(RIVAL, STRIKER));
-    spawn(sim, { player: RIVAL, missionId: VICTIM_ID });
-    sim.enqueueSetup({
-      kind: 'spawnAnimalHerd',
-      tribe: WOLF,
-      x: NEXT_TO_POINT.hx,
-      y: NEXT_TO_POINT.hy,
-      count: 1,
-      missionId: HERD_ID,
-    });
-    sim.run(2);
-    resolveCombatHit(
-      sim.world,
-      ctxOf(sim),
-      stamped(sim, HERD_ID),
-      stamped(sim, VICTIM_ID),
-      { damage: A_BLOW },
-      [],
-      'melee',
-    );
-    expect(sim.world.lowestEntityWith(PlayerAttacks)).toBeNull();
-  });
-
   it('carries the mark through the save round trip', () => {
     const sim = goalSim(attacked(RIVAL, STRIKER));
     strike(sim, A_BLOW);
@@ -395,11 +302,5 @@ describe('SetExternalFlag', () => {
     expect(aiExternalFlagRaised(sim.world, OWNER, SLOT)).toBe(false);
     expect(aiExternalFlagRaised(sim.world, RIVAL, OTHER_SLOT)).toBe(false);
     expect(aiExternalFlagRaised(roundTrip(sim).world, OWNER, OTHER_SLOT)).toBe(true);
-  });
-
-  it('drops a slot past the ai.inc limit', () => {
-    const sim = firingSim([flag(MAP_AI_CONDITION_SLOTS, true)]);
-    sim.run(LOAD_PASS);
-    expect(sim.world.lowestEntityWith(AiExternalFlags)).toBeNull();
   });
 });

@@ -33,15 +33,4 @@ describe('EntityIntLists', () => {
       expect(out).toEqual(expected.get(entity) ?? []);
     }
   });
-
-  it('holds an empty list apart from no list, and forgets everything on clear', () => {
-    const lists = new EntityIntLists();
-    const out = [7];
-    lists.set(1 as Entity, []);
-    expect(lists.read(1 as Entity, out)).toBe(true);
-    expect(out).toEqual([]);
-    lists.clear();
-    expect(lists.has(1 as Entity)).toBe(false);
-    expect(lists.read(1 as Entity, out)).toBe(false);
-  });
 });

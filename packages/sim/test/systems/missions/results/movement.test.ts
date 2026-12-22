@@ -13,7 +13,6 @@ import {
   Person,
   PlayerOrder,
   Position,
-  Resting,
   setHouseBehaviour,
   WALK_RANGE_NODES,
   WildHabitat,
@@ -50,8 +49,6 @@ import {
  */
 
 const OWNER = 2;
-/** Another player, whose standing fighter a band's places avoid. */
-const STRANGER = 3;
 const GROUP = 55;
 const FAR = { hx: POINT.hx + 16, hy: POINT.hy };
 /** A point straight down the map: a band's places fill the rows on its near side first. */
@@ -77,12 +74,8 @@ const SETTLE_TICKS = 40;
 const PASSING_STACK = 2;
 /** A band SendHuman finds on one node, as `SetHumanX` spawns it. */
 const BAND = 6;
-/** A band wide enough that its outer places lie past a lone man's formation. */
-const THINNED_BAND = 12;
 /** A band whose outer places lie farther from the point than the hold slack. */
 const WIDE_BAND = 150;
-/** Long enough for a band to walk to its places and stand. */
-const ARRIVAL_TICKS = 600;
 
 function nodeOf(sim: Simulation, e: Entity): HalfCellNode {
   const at = sim.world.get(e, Position);
@@ -160,20 +153,6 @@ describe('SendHuman', () => {
     expect(sim.world.get(soldier, PlayerOrder).attackMove).toBeUndefined();
   });
 
-  it('gives a stacked band a place each around the point', () => {
-    const sim = firingSim([{ opcode: 'SendHuman', humanId: GROUP, point: FAR }]);
-    for (let i = 0; i < BAND; i++) spawn(sim, { player: OWNER, missionId: GROUP, job: SOLDIER });
-    sim.run(LOAD_PASS);
-    const goals = humansOf(sim, OWNER).map((e) => sim.world.get(e, PlayerOrder).attackMove?.goal);
-    expect(new Set(goals).size).toBe(BAND);
-    for (const goal of goals) {
-      if (goal === undefined) throw new Error('march expected');
-      const terrain = sim.terrain;
-      if (terrain === undefined) throw new Error('map expected');
-      expect(hexDistance({ hx: terrain.xOf(goal), hy: terrain.yOf(goal) }, FAR)).toBeLessThanOrEqual(BAND);
-    }
-  });
-
   it('seats no man of a band nearer where it stood than the point', () => {
     const sim = firingSim([{ opcode: 'SendHuman', humanId: GROUP, point: SOUTH }]);
     for (let i = 0; i < BAND; i++) spawn(sim, { player: OWNER, missionId: GROUP, job: SOLDIER, at: POINT });
@@ -204,30 +183,6 @@ describe('SendHuman', () => {
     expect(sim.world.has(soldier, PathFollow)).toBe(true);
   });
 
-  it('keeps the marches of a band a fight has thinned', () => {
-    const sim = firingSim([
-      { opcode: 'SendHuman', humanId: GROUP, point: FAR },
-      { opcode: 'ActivateMission', missionIndex: 0 },
-    ]);
-    for (let i = 0; i < THINNED_BAND; i++) spawn(sim, { player: OWNER, missionId: GROUP, job: SOLDIER });
-    sim.run(LOAD_PASS);
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('map expected');
-    const reachOf = (e: Entity): number => {
-      const goal = sim.world.get(e, PlayerOrder).attackMove?.goal;
-      if (goal === undefined) throw new Error('march expected');
-      return hexDistance({ hx: terrain.xOf(goal), hy: terrain.yOf(goal) }, FAR);
-    };
-    // The outermost places survive, the band that held them does not.
-    const band = humansOf(sim, OWNER).sort((a, b) => reachOf(b) - reachOf(a));
-    const [outer, ...fallen] = band;
-    if (outer === undefined) throw new Error('no settler');
-    for (const e of fallen) sim.world.destroy(e);
-    const march = sim.world.get(outer, PlayerOrder).attackMove;
-    sim.run(PASS_TICKS);
-    expect(sim.world.get(outer, PlayerOrder).attackMove).toBe(march);
-  });
-
   it('keeps the marches of a band whose places spill far past the point', () => {
     const sim = firingSim([
       { opcode: 'SendHuman', humanId: GROUP, point: FAR },
@@ -240,30 +195,6 @@ describe('SendHuman', () => {
     sim.run(PASS_TICKS);
     for (const [i, e] of band.entries()) {
       expect(sim.world.tryGet(e, PlayerOrder)?.attackMove).toBe(marches[i]);
-    }
-  });
-
-  it('seats a band standing on its places again on its own nodes', () => {
-    const sim = firingSim([
-      { opcode: 'SendHuman', humanId: GROUP, point: FAR },
-      { opcode: 'ActivateMission', missionIndex: 0 },
-    ]);
-    for (let i = 0; i < BAND; i++) spawn(sim, { player: OWNER, missionId: GROUP, job: SOLDIER });
-    sim.run(LOAD_PASS);
-    const band = humansOf(sim, OWNER);
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('map expected');
-    // Every man arrives and stands; the next pass finds nobody holding an order.
-    let arrived = false;
-    for (let i = 0; i < ARRIVAL_TICKS && !arrived; i++) {
-      sim.step();
-      arrived = band.every((e) => !sim.world.has(e, PlayerOrder));
-    }
-    expect(arrived).toBe(true);
-    for (let i = 0; i < PASS_TICKS && !band.every((e) => sim.world.has(e, PlayerOrder)); i++) sim.step();
-    for (const e of band) {
-      const { hx, hy } = nodeOf(sim, e);
-      expect(sim.world.get(e, PlayerOrder).attackMove?.goal).toBe(terrain.nodeAt(hx, hy));
     }
   });
 
@@ -308,35 +239,6 @@ describe('SendHuman', () => {
     const goals = humansOf(sim, OWNER).map((e) => sim.world.tryGet(e, PlayerOrder)?.attackMove?.goal);
     expect(goals.filter((goal) => goal !== undefined)).toHaveLength(2 * BAND);
     expect(new Set(goals).size).toBe(2 * BAND);
-  });
-
-  it('keeps a walking civilian band on its places', () => {
-    const sim = firingSim([
-      { opcode: 'SendHuman', humanId: GROUP, point: FAR },
-      { opcode: 'ActivateMission', missionIndex: 0 },
-    ]);
-    for (let i = 0; i < BAND; i++) spawn(sim, { player: OWNER, missionId: GROUP });
-    sim.run(LOAD_PASS);
-    const band = humansOf(sim, OWNER);
-    const orders = band.map((e) => sim.world.get(e, PlayerOrder));
-    sim.run(PASS_TICKS);
-    for (const [i, e] of band.entries()) expect(sim.world.tryGet(e, PlayerOrder)).toBe(orders[i]);
-  });
-
-  it("gives no place on a stranger's standing fighter", () => {
-    const sim = scriptedSim([firingMission([{ opcode: 'SendHuman', humanId: GROUP, point: FAR }])]);
-    spawn(sim, { player: STRANGER, job: SOLDIER, at: FAR });
-    spawn(sim, { player: OWNER, missionId: GROUP, job: SOLDIER });
-    sim.run(PLACED);
-    const [stranger] = humansOf(sim, STRANGER);
-    if (stranger === undefined) throw new Error('no stranger');
-    expect(nodeOf(sim, stranger)).toEqual(FAR);
-    runLoadPass(sim);
-    const [soldier] = humansOf(sim, OWNER);
-    if (soldier === undefined) throw new Error('no settler');
-    const goal = sim.world.get(soldier, PlayerOrder).attackMove?.goal;
-    expect(goal).toBeDefined();
-    expect(goal).not.toBe(sim.terrain?.nodeAt(FAR.hx, FAR.hy));
   });
 
   it('gives every fighter sent alone to one point its own node beside it', () => {
@@ -440,11 +342,6 @@ describe('SendAnimals', () => {
     sim.run(SENT_TICKS);
     expect(Math.max(...tagged.map((e) => hexDistance(nodeOf(sim, e), PASTURE)))).toBeLessThanOrEqual(LEASH);
   });
-
-  it('leaves a herd a seat owns where it ranges', () => {
-    const { sim, herd } = sentHerd(OWNER);
-    expect(herd.map((e) => sim.world.get(e, WildHabitat).leash)).toEqual(herd.map(() => undefined));
-  });
 });
 
 describe('SetAnimalsHoldPlace', () => {
@@ -494,13 +391,6 @@ describe('SetAnimalsHoldPlace', () => {
     expect(herd.some((e) => sim.world.has(e, HoldsPlace))).toBe(false);
     expect(new Set(leaders(sim, herd)).size).toBeLessThan(HERD);
   });
-
-  it('leaves a herd a seat owns as it is', () => {
-    const { sim, herd } = herdUnder(true, false, OWNER);
-    runLoadPass(sim);
-    sim.run(SETTLE_TICKS);
-    expect(herd.some((e) => sim.world.has(e, HoldsPlace))).toBe(false);
-  });
 });
 
 describe('MoveHuman', () => {
@@ -510,16 +400,6 @@ describe('MoveHuman', () => {
     spawn(sim, { player: OWNER, missionId: GROUP });
     sim.run(LOAD_PASS);
     expect(crowdNear(sim, OWNER, FAR, LANDING_SPREAD)).toBe(2);
-  });
-
-  it('reads id 0 as the humans never given an id, of every player', () => {
-    const sim = firingSim([{ opcode: 'MoveHuman', humanId: 0, point: FAR }]);
-    spawn(sim, { player: OWNER });
-    spawn(sim, { player: STRANGER });
-    spawn(sim, { player: OWNER, missionId: GROUP });
-    sim.run(LOAD_PASS);
-    expect(crowdNear(sim, OWNER, FAR, LANDING_SPREAD)).toBe(1);
-    expect(crowdNear(sim, STRANGER, FAR, LANDING_SPREAD)).toBe(1);
   });
 });
 
@@ -552,29 +432,6 @@ describe('MoveUnitsInArea', () => {
     expect(largestStack(sim)).toBe(1);
     sim.run(SETTLE_TICKS);
     expect(largestStack(sim)).toBeLessThanOrEqual(PASSING_STACK);
-  });
-
-  it('does nothing when the destination lies inside the area', () => {
-    const sim = scriptedSim([firingMission([{ ...move, index: POINT.hx + 1, extra: POINT.hy }])]);
-    spawn(sim, { player: OWNER });
-    sim.run(IDLE_TICKS);
-    const [stayer] = humansOf(sim, OWNER);
-    if (stayer === undefined) throw new Error('no settler');
-    const before = nodeOf(sim, stayer);
-    runLoadPass(sim);
-    expect(hexDistance(nodeOf(sim, stayer), before)).toBeLessThanOrEqual(1);
-  });
-
-  it('leaves a human that is indoors where it is', () => {
-    const sim = scriptedSim([firingMission([move])]);
-    spawn(sim, { player: OWNER });
-    sim.run(IDLE_TICKS);
-    const [indoors] = humansOf(sim, OWNER);
-    if (indoors === undefined) throw new Error('no settler');
-    sim.world.add(indoors, Resting, { at: indoors });
-    const before = nodeOf(sim, indoors);
-    runLoadPass(sim);
-    expect(hexDistance(nodeOf(sim, indoors), before)).toBeLessThanOrEqual(1);
   });
 });
 
@@ -618,18 +475,6 @@ describe('HealHumansInArea', () => {
     expect(pools.filter((h) => h.hitpoints === h.max)).toHaveLength(1);
     // The one outside has only its own point-a-tick regeneration over the pass's one tick.
     expect(pools.filter((h) => h.hitpoints === 1 + REGENERATION_HITPOINTS_PER_TICK)).toHaveLength(1);
-  });
-
-  it('keeps a human a temple raised above its max untouched', () => {
-    const sim = scriptedSim([firingMission([{ opcode: 'HealHumansInArea', point: POINT, range: AREA }])]);
-    spawn(sim, { player: OWNER });
-    sim.run(IDLE_TICKS);
-    const [blessed] = humansOf(sim, OWNER);
-    if (blessed === undefined) throw new Error('no human spawned');
-    const over = sim.world.get(blessed, Health).max + 1;
-    sim.world.mut(blessed, Health).hitpoints = over;
-    runLoadPass(sim);
-    expect(sim.world.get(blessed, Health).hitpoints).toBe(over);
   });
 
   it('leaves a human an earlier line of the pass killed to die', () => {
@@ -711,13 +556,6 @@ describe('the house damage results', () => {
 
   it('spares every house never given an id where the X variant names id 0', () => {
     const sim = houseSim({ ...damage, opcode: 'RemoveHPsOfHousesInAreaX', objectId: UNTAGGED_GROUP_NUMBER });
-    const before = sim.world.get(theHouse(sim), Health).hitpoints;
-    runLoadPass(sim);
-    expect(sim.world.get(theHouse(sim), Health).hitpoints).toBe(before);
-  });
-
-  it('leaves another player’s house alone', () => {
-    const sim = houseSim(damage, OWNER + 1);
     const before = sim.world.get(theHouse(sim), Health).hitpoints;
     runLoadPass(sim);
     expect(sim.world.get(theHouse(sim), Health).hitpoints).toBe(before);

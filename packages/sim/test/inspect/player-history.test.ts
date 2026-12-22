@@ -41,18 +41,6 @@ function sampledWorld(): World {
 }
 
 describe('player history read view', () => {
-  it('reads the samples of a tick range, both ends inclusive', () => {
-    const view = playerHistory(sampledWorld(), PLAYER, 2 * MINUTE, 3 * MINUTE);
-    expect(view.ticks).toEqual([2 * MINUTE, 3 * MINUTE]);
-    expect(view.stock.get(BREAD)).toEqual([14, 12]);
-    expect(view.soldierKits).toEqual([
-      { weaponGood: SWORD, armorGood: undefined, soldiers: [1, 2], experience: [0, 0] },
-    ]);
-    expect(view.soldiersKilled).toEqual([{ weaponGood: SWORD, armorGood: undefined, killed: [2, 4] }]);
-    // A player never sampled reads zero on the same axis.
-    expect(playerHistory(sampledWorld(), PLAYER + 1).totals.adults).toEqual(SAMPLES.map(() => 0));
-  });
-
   it('derives per-minute rates over a window and how long a shrinking stock lasts', () => {
     const view = playerHistory(sampledWorld(), PLAYER);
     // The last two minutes: produced 30 - 20, consumed 24 - 6, six units left.

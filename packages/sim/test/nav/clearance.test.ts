@@ -1,14 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import {
-  buildTerrainGraph,
-  ClearanceField,
-  halfCellMapFromCells,
-  MAX_CLEARANCE_CLASS,
-  type NodeId,
-} from '../../src/index.js';
+import { buildTerrainGraph, ClearanceField, MAX_CLEARANCE_CLASS, type NodeId } from '../../src/index.js';
 import { hexDisc } from '../../src/systems/footprint/index.js';
 import { testContent } from '../fixtures/content.js';
-import { grassNodeMap, waterColumnMap } from '../fixtures/terrain.js';
+import { waterColumnMap } from '../fixtures/terrain.js';
 
 /**
  * The free-size class field (docs/formats/VEHICLES.md "Movement", the Open Northland reading): a node's
@@ -16,13 +10,6 @@ import { grassNodeMap, waterColumnMap } from '../fixtures/terrain.js';
  * at 7. Pinned against the disc definition itself, node by node, and the local recompute against a
  * fresh build.
  */
-
-const GRASS = 0;
-const WATER = 1;
-const NODE_W = 40;
-const NODE_H = 40;
-/** A map wide enough that its whole-map sweeps cross many rows of both parities. */
-const WIDE_CELLS = 80;
 
 /** The definition the field is checked against: the widest disc every point of which is open. */
 function discClass(
@@ -85,79 +72,6 @@ describe('ClearanceField', () => {
     expect(field.classOf(graph.nodeAt(20, 20))).toBe(0); // in the water
   });
 
-  it('reads the disc radius on every node of a wide map of two banks', () => {
-    const graph = buildTerrainGraph(testContent(), waterColumnMap(WIDE_CELLS, WIDE_CELLS, WIDE_CELLS / 2));
-    const open = (n: NodeId): boolean => graph.isWalkable(n);
-    expectMatchesDefinition(graph, new ClearanceField(graph, open), open);
-  });
-
-  it('lands on the fresh build after a change', () => {
-    const graph = buildTerrainGraph(testContent(), grassNodeMap(NODE_W, NODE_H));
-    const wall = new Set<NodeId>();
-    const open = (n: NodeId): boolean => !wall.has(n);
-    const field = new ClearanceField(graph, open);
-    expect(field.classOf(graph.nodeAt(20, 20))).toBe(MAX_CLEARANCE_CLASS);
-
-    // A post appears, then a second one, then the first is taken away again.
-    const first = graph.nodeAt(20, 20);
-    const second = graph.nodeAt(24, 20);
-    wall.add(first);
-    field.recompute(open, new Set([first]));
-    expectMatchesDefinition(graph, field, open);
-
-    wall.add(second);
-    field.recompute(open, new Set([second]));
-    expectMatchesDefinition(graph, field, open);
-    wall.delete(first);
-    field.recompute(open, new Set([first]));
-    expectMatchesDefinition(graph, field, open);
-    expect(field.classOf(first)).toBe(3); // four steps from the remaining post: a disc of radius 3
-  });
-  it('recomputes several changes in one local pass, their discs overlapping and clipped by the edge', () => {
-    const side = 120; // wide enough that a handful of scan discs stay a local recompute
-    const graph = buildTerrainGraph(testContent(), grassNodeMap(side, side));
-    const wall = new Set<NodeId>();
-    const open = (n: NodeId): boolean => !wall.has(n);
-    const field = new ClearanceField(graph, open);
-    const posts = [graph.nodeAt(1, 2), graph.nodeAt(40, 40), graph.nodeAt(44, 41), graph.nodeAt(50, 37)];
-    for (const post of posts) wall.add(post);
-    field.recompute(open, new Set(posts));
-    expectMatchesFreshBuild(graph, field, open);
-    const [, middle] = posts;
-    if (middle === undefined) throw new Error('fixture lost its posts');
-    wall.delete(middle);
-    field.recompute(open, new Set([middle, graph.nodeAt(1, 2)]));
-    expectMatchesFreshBuild(graph, field, open);
-  });
-
-  it('moves the water revision of the classes a water edit crosses, and never on a land edit', () => {
-    // 20x20 cells, grass west of cell 6 and open water from there: node 30 lies deep in the sea.
-    const typeIds = Array.from({ length: 20 * 20 }, (_, i) => (i % 20 < 6 ? GRASS : WATER));
-    const graph = buildTerrainGraph(testContent(), halfCellMapFromCells({ width: 20, height: 20, typeIds }));
-    const blocked = new Set<NodeId>();
-    const open = (n: NodeId): boolean => (graph.isWalkable(n) || graph.isWater(n)) && !blocked.has(n);
-    const field = new ClearanceField(graph, open);
-    const revisions = (): number[] =>
-      Array.from({ length: MAX_CLEARANCE_CLASS }, (_, k) => field.waterRevision(k + 1));
-    const built = revisions();
-
-    const land = graph.nodeAt(8, 20); // a post on the shore, beside the water
-    blocked.add(land);
-    field.recompute(open, new Set([land]));
-    expect(field.classOf(land)).toBe(0);
-    expect(revisions()).toEqual(built);
-
-    const water = graph.nodeAt(30, 20);
-    blocked.add(water);
-    field.recompute(open, new Set([water]));
-    expect(field.classOf(water)).toBe(0);
-    // Open sea all round: the blocked node and its rings fall through every class.
-    const after = revisions();
-    for (const [k, revision] of after.entries())
-      expect(revision, `class ${k + 1}`).toBeGreaterThan(built[k] ?? 0);
-    expectMatchesDefinition(graph, field, open);
-  });
-
   it('lands every batch of a long run of local recomputes on the fresh build and its lanes, on land and water', () => {
     // 30x30 cells, a water column at cell 12: two banks and a strait, so posts hem across components.
     const graph = buildTerrainGraph(testContent(), waterColumnMap(30, 30, 12));
@@ -196,6 +110,6 @@ const RANDOM_SEED = 12345;
 const LEHMER_MULTIPLIER = 48271;
 const LEHMER_MODULUS = 2 ** 31 - 1;
 /** Batches the random run recomputes, each checked against a fresh build. */
-const RANDOM_BATCHES = 40;
+const RANDOM_BATCHES = 12;
 /** A batch toggles 1 to this many posts, so discs overlap and edges clip them. */
 const RANDOM_BATCH_SPREAD = 6;

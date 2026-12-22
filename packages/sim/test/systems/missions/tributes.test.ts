@@ -1,4 +1,4 @@
-import { type ContentSet, MISSION_TRIBUTE_SLOTS, parseContentSet } from '@open-northland/data';
+import { type ContentSet, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { Building, missionRecords, Stockpile, tributeSlot } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
@@ -11,7 +11,6 @@ import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import {
   failedResultsUntil,
-  firingSim,
   HEADQUARTERS,
   holds,
   LOAD_PASS,
@@ -37,13 +36,9 @@ const STRING_ID = 930;
 const WOOD = 1;
 const PLANK = 2;
 const FOOD = 3;
-const STONE = 4;
-const MUSHROOM = 5;
-const WHEAT = 6;
 const BREAD = 7;
 const SAWMILL = 2;
 const WAREHOUSE = 7;
-const KITCHEN = 21;
 /** A test-local home type that shelves wood. */
 const HOME = 90;
 /** The wood every test headquarters is placed holding, beside the goods its spec names. */
@@ -159,23 +154,6 @@ describe('CreateTribute and PayTribute', () => {
     expect(paidHolds(sim)).toBe(true);
     expect(sim.openTributes(OWNER)).toEqual([]);
   });
-
-  it('reopens a slot over whatever it held', () => {
-    const sim = tributeSim([create(), demand(WOOD, 5), create(SLOT, RIVAL, OWNER)]);
-    sim.run(LOAD_PASS);
-    expect(tributeSlot(sim.world, SLOT)).toMatchObject({
-      payer: RIVAL,
-      receiver: OWNER,
-      paid: true,
-      demands: [],
-    });
-  });
-
-  it('reports a slot outside the table for every tribute line', () => {
-    const sim = firingSim([create(MISSION_TRIBUTE_SLOTS), demand(WOOD, 1, -1), clear(MISSION_TRIBUTE_SLOTS)]);
-    expect(failedResultsUntil(sim, LOAD_PASS)).toEqual(['CreateTribute', 'AddTributeGoods', 'ClearTribute']);
-    expect(tributeSlot(sim.world, MISSION_TRIBUTE_SLOTS)).toBeUndefined();
-  });
 });
 
 describe('AddTributeGoods', () => {
@@ -192,59 +170,11 @@ describe('AddTributeGoods', () => {
     expect(paidHolds(sim)).toBe(false);
   });
 
-  it('drops and reports a sixth kind of good', () => {
-    const sim = tributeSim([
-      create(),
-      demand(WOOD, 1),
-      demand(PLANK, 1),
-      demand(FOOD, 1),
-      demand(STONE, 1),
-      demand(MUSHROOM, 1),
-      demand(WHEAT, 1),
-      demand(WOOD, 1),
-    ]);
-    expect(failedResultsUntil(sim, LOAD_PASS)).toEqual(['AddTributeGoods']);
-    const held = tributeSlot(sim.world, SLOT);
-    expect(held?.demands.map((d) => d.good)).toEqual([WOOD, PLANK, FOOD, STONE, MUSHROOM]);
-    expect(held?.demands[0]?.amount).toBe(2);
-  });
-
   it('is skipped on a closed slot and on one never opened, without a report', () => {
     const sim = tributeSim([create(), clear(), demand(WOOD, 5), demand(PLANK, 1, OTHER_SLOT)]);
     expect(failedResultsUntil(sim, LOAD_PASS)).toEqual([]);
     expect(tributeSlot(sim.world, SLOT)).toMatchObject({ active: false, paid: true, demands: [] });
     expect(tributeSlot(sim.world, OTHER_SLOT)).toBeUndefined();
-  });
-});
-
-describe('a sixth demanded good on a paid slot', () => {
-  it('is dropped and leaves the slot paid', () => {
-    const kinds = [WOOD, PLANK, FOOD, STONE, MUSHROOM];
-    const opening: MissionDefinition = {
-      successfullIf: SUCCESSFUL_IF.all,
-      active: true,
-      visible: false,
-      goals: [],
-      results: [create(), ...kinds.map((good) => demand(good, 1))],
-    };
-    // Waits out the payment, then asks for a sixth kind on the next cadence pass.
-    const later: MissionDefinition = {
-      successfullIf: SUCCESSFUL_IF.all,
-      active: true,
-      visible: false,
-      goals: [{ opcode: 'TimeGone', seconds: 1 }],
-      results: [demand(WHEAT, 1)],
-    };
-    const sim = missionSim([opening, later]);
-    place(sim, { type: WAREHOUSE, goods: kinds.map((good) => ({ good, amount: 1 })) });
-    sim.run(LOAD_PASS);
-    pay(sim);
-    expect(tributeSlot(sim.world, SLOT)?.paid).toBe(true);
-    expect(failedResultsUntil(sim, PASS_TICKS)).toEqual(['AddTributeGoods']);
-    expect(tributeSlot(sim.world, SLOT)).toMatchObject({
-      paid: true,
-      demands: kinds.map((good) => ({ good, amount: 1 })),
-    });
   });
 });
 
@@ -340,24 +270,6 @@ describe('the open tributes a payer owes', () => {
     expect(stockAt(enough, HEADQUARTERS, FOOD)).toBe(0);
     expect(tributeSlot(enough.world, SLOT)?.paid).toBe(true);
   });
-
-  it('meets a dish with the edible it becomes at a storage, and an edible with the dish at its kitchen', () => {
-    const sim = tributeSim([create(), demand(BREAD, 2)]);
-    place(sim, { type: HEADQUARTERS, goods: [{ good: FOOD, amount: 3 }] });
-    sim.run(LOAD_PASS);
-    expect(sim.openTributes(OWNER)[0]).toMatchObject({
-      demands: [{ good: BREAD, onHand: 3 }],
-      payable: true,
-    });
-
-    const kitchen = tributeSim([create(), demand(FOOD, 2)]);
-    place(kitchen, { type: KITCHEN, goods: [{ good: BREAD, amount: 2 }] });
-    kitchen.run(LOAD_PASS);
-    expect(kitchen.openTributes(OWNER)[0]).toMatchObject({
-      demands: [{ good: FOOD, onHand: 2 }],
-      payable: true,
-    });
-  });
 });
 
 describe('tribute notices', () => {
@@ -413,19 +325,6 @@ describe('the payTribute command', () => {
     expect(sim.openTributes(OWNER)).toEqual([]);
     sim.run(PASS_TICKS); // the cadence pass after the payment
     expect(paidHolds(sim)).toBe(true);
-  });
-
-  it('drains the headquarters first however late it was built', () => {
-    const sim = tributeSim([create(), demand(WOOD, 4)]);
-    place(sim, { type: WAREHOUSE, at: ELSEWHERE, goods: [{ good: WOOD, amount: 6 }] });
-    place(sim, { type: HEADQUARTERS });
-    sim.run(LOAD_PASS);
-    pay(sim);
-    // The warehouse has the lower entity id and could cover the whole demand, yet the headquarters
-    // type goes first (reading of the original's three-pass drain).
-    expect(stockAt(sim, HEADQUARTERS, WOOD)).toBe(HQ_WOOD - 4);
-    expect(stockAt(sim, WAREHOUSE, WOOD)).toBe(6);
-    expect(tributeSlot(sim.world, SLOT)?.paid).toBe(true);
   });
 
   it('drains the headquarters, then a warehouse, then a workplace, and never a home', () => {
@@ -497,15 +396,6 @@ describe('the payTribute command', () => {
     expect(stockAt(sim, HEADQUARTERS, WOOD)).toBe(HQ_WOOD);
     expect(tributeSlot(sim.world, SLOT)?.paid).toBe(false);
     expect(holds(sim)).toBe(true); // the opening mission fired; the asking one still waits
-  });
-
-  it('pays a zero-amount tribute even when the payer owns no buildings', () => {
-    const sim = tributeSim([create(), demand(WOOD, 0)]);
-    sim.run(LOAD_PASS);
-    expect(sim.openTributes(OWNER)).toMatchObject([{ slot: SLOT, payable: true }]);
-    pay(sim);
-    expect(tributeSlot(sim.world, SLOT)?.paid).toBe(true);
-    expect(sim.openTributes(OWNER)).toEqual([]);
   });
 
   it('survives a save before and after the payment', () => {

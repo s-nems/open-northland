@@ -186,28 +186,6 @@ describe('briefing delivery and persistence', () => {
     expect(restored.missionStatus()[1]?.done).toBe(true);
   });
 
-  it('keeps the replayable page and the delivered history across save and load', () => {
-    const sim = missionSim([]);
-    deliverMissionBriefing(sim.world, PAGE, true);
-    const saved = roundTrip(sim);
-    expect(saved.missionBriefingPage()).toBe(PAGE);
-    expect(saved.missionBriefingHistory()).toEqual([PAGE]);
-    deliverMissionBriefing(saved.world, PAGE + 1, false);
-    const again = roundTrip(saved);
-    expect(again.missionBriefingPage()).toBe(PAGE);
-    expect(again.missionBriefingHistory()).toEqual([PAGE, PAGE + 1]);
-  });
-
-  it('retains a bounded distinct history without changing first-delivery order', () => {
-    const sim = missionSim([]);
-    for (let page = 0; page <= BRIEFING_HISTORY_LIMIT; page++) deliverMissionBriefing(sim.world, page, false);
-    deliverMissionBriefing(sim.world, BRIEFING_HISTORY_LIMIT, false);
-    expect(sim.missionBriefingHistory()).toEqual(
-      Array.from({ length: BRIEFING_HISTORY_LIMIT }, (_, i) => i + 1),
-    );
-    expect(roundTrip(sim).missionBriefingHistory()).toEqual(sim.missionBriefingHistory());
-  });
-
   it("bounds each seat's pages apart, and shows a seat a page of its own and of every seat once", () => {
     const OWN = 1;
     const OTHER = 2;

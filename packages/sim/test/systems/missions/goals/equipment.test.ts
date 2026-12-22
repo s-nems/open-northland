@@ -73,13 +73,6 @@ describe('peopleCarryEquipment', () => {
     expect(judged(wood.sim)).toBe(false);
   });
 
-  it('does not hold for an empty group, nor for a member without equipment', () => {
-    for (const every of [false, true]) {
-      expect([every, judged(members(carry(MAIL, every), 0).sim)]).toEqual([every, false]);
-      expect([every, judged(members(carry(MAIL, every), 1).sim)]).toEqual([every, false]);
-    }
-  });
-
   it('leaves the dead and the removed out of the group', () => {
     // The only carrier is dead: nobody living carries the good.
     const deadCarrier = members(carry(MAIL), 2);

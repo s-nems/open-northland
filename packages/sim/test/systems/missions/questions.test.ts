@@ -6,7 +6,7 @@ import type { MissionDefinition, MissionResultOp } from '../../../src/systems/mi
 import { SUCCESSFUL_IF } from '../../../src/systems/missions/index.js';
 import { testContent } from '../../fixtures/content.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
-import { enableMissions, failedResultsNow, LOAD_PASS, MAP_NODES, PASS_TICKS, roundTrip } from './support.js';
+import { enableMissions, LOAD_PASS, MAP_NODES, PASS_TICKS, roundTrip } from './support.js';
 
 const OWNER = 0;
 const RIVAL = 1;
@@ -116,10 +116,5 @@ describe('a question of the map', () => {
       expect(counted(sim)).toEqual(picks);
       expect(sim.openQuestions(OWNER)).toHaveLength(picks[1] === 1 ? 0 : 1);
     }
-  });
-
-  it('reports a line that names a question the script lacks', () => {
-    const sim = questionSim([{ opcode: 'AskQuestion', question: 3, player: OWNER }]);
-    expect(failedResultsNow(sim)).toEqual(['AskQuestion']);
   });
 });

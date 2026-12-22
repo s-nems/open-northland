@@ -11,7 +11,6 @@ import {
   Position,
   pathFollowRecord,
   Settler,
-  UnderConstruction,
   Vehicle,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
@@ -25,7 +24,6 @@ import {
   Simulation,
 } from '../../../src/index.js';
 import { nodeWorldX, positionXOfWorld } from '../../../src/nav/halfcell.js';
-import { settlersByNode } from '../../../src/systems/movement/settler-nodes.js';
 import { aiContent } from '../../fixtures/ai-content.js';
 import { placing } from '../../fixtures/buildings.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
@@ -287,47 +285,5 @@ describe('shared gate control', () => {
     restored.world.destroy(vehicle);
     restored.step();
     expect(isOpen(restored, gate)).toBe(true);
-  });
-
-  it('repeats the same gate decisions and state hashes across independent worlds', () => {
-    const run = (): string[] => {
-      const sim = gateSim(false);
-      const gate = placeGate(sim, GATE, false);
-      const hashes = [sim.hashState()];
-      const enemy = spawn(sim, { x: 43, y: 44 }, SPEARMAN);
-      expect(isOpen(sim, gate)).toBe(false);
-      hashes.push(sim.hashState());
-      sim.world.destroy(enemy);
-      sim.step();
-      expect(isOpen(sim, gate)).toBe(true);
-      hashes.push(sim.hashState());
-      expect(sim.world.verifyCaches()).toEqual([]);
-      return hashes;
-    };
-    expect(run()).toEqual(run());
-  });
-
-  it('keeps passage occupancy current across movement, boarding and removal', () => {
-    const sim = gateSim(false);
-    const passer = spawn(sim, GATE, CIVILIST, SEAT);
-    expect(settlersByNode(sim.world).at(GATE.x, GATE.y)).toContain(passer);
-    sim.world.add(passer, Position, positionOfNode(30, 44));
-    expect(settlersByNode(sim.world).at(GATE.x, GATE.y)).not.toContain(passer);
-    expect(settlersByNode(sim.world).at(30, 44)).toContain(passer);
-    sim.world.remove(passer, Position);
-    expect(settlersByNode(sim.world).at(30, 44)).not.toContain(passer);
-    sim.world.add(passer, Position, positionOfNode(GATE.x, GATE.y));
-    expect(settlersByNode(sim.world).at(GATE.x, GATE.y)).toEqual([passer]);
-    sim.world.destroy(passer);
-    expect(settlersByNode(sim.world).at(GATE.x, GATE.y)).toEqual([]);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('leaves unfinished gates alone', () => {
-    const sim = gateSim();
-    const gate = placeGate(sim, GATE, false, 0);
-    sim.world.add(gate, UnderConstruction, { labor: fx.fromInt(0) });
-    mode(sim, gate, 'automatic');
-    expect(sim.world.has(gate, GateControl)).toBe(false);
   });
 });

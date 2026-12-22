@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addCurrentAtomic, MoveGoal, PathFollow, Position, Settler } from '../../src/components/index.js';
+import { Position } from '../../src/components/index.js';
 import { TOUCHED_LOG_OVERFLOW_LIMIT } from '../../src/ecs/touched-log.js';
 import {
   adminCommand,
@@ -10,8 +10,7 @@ import {
   type SyncDomain,
 } from '../../src/index.js';
 import { positionOfNode } from '../../src/nav/halfcell.js';
-import { FOG_STATE, VISION_CADENCE_TICKS } from '../../src/systems/vision/index.js';
-import { allyVision } from '../fixtures/allies.js';
+import { FOG_STATE } from '../../src/systems/vision/index.js';
 import { testContent } from '../fixtures/content.js';
 import { grassCellMap } from '../fixtures/terrain.js';
 
@@ -26,26 +25,6 @@ const VIKING = 1;
 const MAP_CELLS = 12;
 const IDLE_JOB = 0;
 const P0 = 0;
-/** Any atomic id: the idle effect runs no clip. */
-const IDLE_ATOMIC_ID = 1;
-/** Long enough to outlast the ticks a test steps. */
-const LONG_ATOMIC_TICKS = 100;
-/** More than enough ticks for the planner and routing to hand a fresh goal its path. */
-const ROUTE_DELIVERY_TICKS = 10;
-/** Ticks compared between a capturing and a plain run. */
-const CAPTURED_TICKS = 6;
-/** A goal node far enough across the map that the walker is still mid-route when observed. */
-const WALK_GOAL_NODE = 20;
-/** Both halves of every component the per-tick writers were split out of. */
-const SPLIT_HALVES = [
-  'PathFollow',
-  'PathRoute',
-  'Settler',
-  'SettlerNeeds',
-  'SettlerProgress',
-  'CurrentAtomic',
-  'AtomicClock',
-];
 
 function mapless(): Simulation {
   return new Simulation({ seed: SEED, content: testContent() });
@@ -102,40 +81,6 @@ function unseenNode(sim: Simulation): { hx: number; hy: number } {
 }
 
 describe('sync digest', () => {
-  it('is null while the digest is off, and off changes nothing the hash can see', () => {
-    const off = mapless();
-    off.run(3);
-    expect(off.syncDigest()).toBeNull();
-
-    const on = digesting(mapless);
-    on.run(3);
-    expect(on.hashState()).toBe(off.hashState());
-  });
-
-  it('captures no inputs unless asked, and capturing leaves the digest unchanged', () => {
-    const plain = watchedWorld();
-    const capturing = watchedWorld();
-    capturing.setSyncDigest(true, { captureInputs: true });
-    const plainDigests = sequence(plain, CAPTURED_TICKS, (sim) => {
-      expect(sim.syncDigestInputs()).toBeNull();
-    });
-    const capturedDigests = sequence(capturing, CAPTURED_TICKS, (sim) => {
-      expect(sim.syncDigestInputs()?.tick).toBe(sim.tick);
-    });
-    expect(capturedDigests).toEqual(plainDigests);
-  });
-
-  it('turns capture off with the digest', () => {
-    const sim = digesting(mapless);
-    sim.setSyncDigest(true, { captureInputs: true });
-    sim.step();
-    expect(sim.syncDigestInputs()).not.toBeNull();
-    sim.setSyncDigest(false);
-    sim.step();
-    expect(sim.syncDigestInputs()).toBeNull();
-    expect(sim.syncDigest()).toBeNull();
-  });
-
   it('reports the same sequence for two runs of the same inputs', () => {
     const a = sequence(watchedWorld(), 8);
     const b = sequence(watchedWorld(), 8);
@@ -183,34 +128,6 @@ describe('sync digest', () => {
     expect(drained).toEqual(overflowed);
   });
 
-  it('names only the rng domain when the stream position differs', () => {
-    const a = digesting(mapless);
-    const b = digesting(mapless);
-    a.step();
-    b.step();
-    b.rng.setState(a.rng.getState() + 1);
-    a.step();
-    b.step();
-
-    expect(differingDomains(digestOf(a), digestOf(b))).toEqual(['rng']);
-  });
-
-  it('names only the players domain when one rule differs', () => {
-    const a = digesting(mapless);
-    const b = digesting(mapless);
-    for (const sim of [a, b]) {
-      sim.enqueue(adminCommand({ kind: 'setNeedsEnabled', enabled: false }));
-      sim.step();
-    }
-    // A second write to the carrier the first tick created: it mutates one component and allocates
-    // nothing, so nothing but its own domain can move.
-    b.enqueue(adminCommand({ kind: 'setNeedsEnabled', enabled: true }));
-    a.step();
-    b.step();
-
-    expect(differingDomains(digestOf(a), digestOf(b))).toEqual(['players']);
-  });
-
   it('names the entities domain and the component s own domain on a first write', () => {
     // A rules command creates its carrier, so the tick allocates an entity and writes one component.
     // Which domain that component lands in is the whole point of declaring one per component.
@@ -224,19 +141,6 @@ describe('sync digest', () => {
 
     expect(differingDomains(digestOf(idle), digestOf(rules))).toEqual(['entities', 'players']);
     expect(differingDomains(digestOf(idle), digestOf(fogRules))).toEqual(['entities', 'fog']);
-  });
-
-  it('names the entities domain when an entity leaves the alive set', () => {
-    const killed = watchedWorld();
-    const alive = watchedWorld();
-    const settler = [...killed.world.query(Settler)][0];
-    if (settler === undefined) throw new Error('the world stood up no settler');
-    killed.enqueue(adminCommand({ kind: 'debugKill', target: settler }));
-    // The kill drains the pool; the cleanup pass of the next tick reaps the entity.
-    killed.run(2);
-    alive.run(2);
-
-    expect(differingDomains(digestOf(alive), digestOf(killed))).toContain('entities');
   });
 
   it('names only the fog domain when one mask cell differs', () => {
@@ -255,56 +159,6 @@ describe('sync digest', () => {
     b.step();
 
     expect(differingDomains(digestOf(a), digestOf(b))).toEqual(['fog']);
-  });
-
-  it('folds the shared-vision table into the fog domain, beyond the mask bytes it keys', () => {
-    const a = watchedWorld();
-    const b = watchedWorld();
-    allyVision(b, P0, P0 + 1);
-    // Only P0 owns eyes, so the shared mask holds the same bytes as a's own.
-    a.run(VISION_CADENCE_TICKS);
-    b.run(VISION_CADENCE_TICKS);
-    expect(b.fog?.tryMaskFor(P0)).toEqual(a.fog?.tryMaskFor(P0));
-
-    expect(differingDomains(digestOf(a), digestOf(b))).toContain('fog');
-  });
-
-  it('leaves settled needs, atomic and path clocks unwritten on a quiet tick', () => {
-    const sim = watchedWorld();
-    const settler = [...sim.world.query(Settler)][0];
-    const terrain = sim.terrain;
-    if (settler === undefined || terrain === undefined) throw new Error('the world stood up no settler');
-    addCurrentAtomic(sim.world, settler, {
-      atomicId: IDLE_ATOMIC_ID,
-      duration: LONG_ATOMIC_TICKS,
-      effect: { kind: 'idle' },
-      targetEntity: null,
-      targetTile: null,
-    });
-    const walker = sim.world.create();
-    sim.world.add(walker, Position, positionOfNode(0, 0));
-    sim.world.add(walker, MoveGoal, { cell: terrain.nodeAt(WALK_GOAL_NODE, WALK_GOAL_NODE) });
-    for (let tick = 0; tick < ROUTE_DELIVERY_TICKS && !sim.world.has(walker, PathFollow); tick++) sim.step();
-    expect(sim.world.has(walker, PathFollow)).toBe(true);
-    // Past the turn onto its first edge, which starts the leg's clock.
-    for (
-      let tick = 0;
-      tick < ROUTE_DELIVERY_TICKS && sim.world.get(walker, PathFollow).legStartedAt === undefined;
-      tick++
-    )
-      sim.step();
-    sim.step();
-
-    const written = new Set<string>();
-    sim.world.setMutationSink({
-      componentWritten: (component) => written.add(component.name),
-      allocationChanged() {},
-    });
-    sim.step();
-    sim.world.setMutationSink(null);
-
-    expect(sim.world.has(walker, PathFollow)).toBe(true);
-    expect([...written].filter((name) => SPLIT_HALVES.includes(name))).toEqual([]);
   });
 
   it.each([

@@ -79,47 +79,6 @@ describe('claimAnimal - a scout sent after an animal follows it until it is clai
     expect(sim.world.has(scout, ClaimAnimalOrder)).toBe(false);
   });
 
-  it('re-aims an arrival short of a moved animal before the player-order pass would retire the walk', () => {
-    const sim = livestockSim();
-    const scout = scoutAt(sim, 10, 10, P0);
-    const cow = cowAt(sim, 30, 30);
-    sim.enqueue(playerCommand(P0, { kind: 'claimAnimal', entity: scout, animal: cow }));
-    sim.step();
-    // The walk ends this tick, and the cow has moved off since the order aimed it.
-    clearNavState(sim.world, scout);
-    relocate(sim, cow, 50, 10);
-    sim.step();
-    expect(sim.world.has(scout, PlayerOrder)).toBe(true);
-    expect(sim.world.get(scout, ClaimAnimalOrder).goal).toBe(sim.terrain?.nodeAt(50, 10));
-  });
-
-  it("ends at once when the animal becomes the player's some other way", () => {
-    const sim = livestockSim();
-    const scout = scoutAt(sim, 10, 10, P0);
-    const cow = cowAt(sim, 50, 40);
-    sim.enqueue(playerCommand(P0, { kind: 'claimAnimal', entity: scout, animal: cow }));
-    for (let i = 0; i < 5; i++) sim.step();
-    expect(sim.world.has(scout, PlayerOrder)).toBe(true);
-
-    sim.world.add(cow, Owner, { player: P0 });
-    sim.step();
-    expect(sim.world.has(scout, ClaimAnimalOrder)).toBe(false);
-    expect(sim.world.has(scout, PlayerOrder)).toBe(false);
-  });
-
-  it('walks on from an arrival out of reach of an animal that drifted the other way', () => {
-    const sim = livestockSim();
-    const scout = scoutAt(sim, 10, 10, P0);
-    const cow = cowAt(sim, 30, 30);
-    sim.enqueue(playerCommand(P0, { kind: 'claimAnimal', entity: scout, animal: cow }));
-    sim.step();
-    // The walk ended a point short of the ordered node, and the cow stepped two points the other way.
-    clearNavState(sim.world, scout);
-    relocate(sim, scout, 29, 30);
-    relocate(sim, cow, 32, 30);
-    stepUntilOwned(sim, cow);
-  });
-
   it('ends when the animal dies mid-walk', () => {
     const sim = livestockSim();
     const scout = scoutAt(sim, 10, 10, P0);

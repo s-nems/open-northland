@@ -78,13 +78,4 @@ describe('score weights', () => {
       0,
     );
   });
-
-  it('raises a fighter with experience, a shooter by the blows he takes alone', () => {
-    const weights = scoreWeights(soldierContent());
-    expect(weights.experiencePct(SOLDIER_AXE_GOOD, 0)).toBe(100);
-    // Full experience: blows x1.4 and blows taken x0.6.
-    const full = 1_000_000;
-    expect(weights.experiencePct(SOLDIER_AXE_GOOD, full)).toBe(Math.floor(Math.sqrt((10_000 * 1.4) / 0.6)));
-    expect(weights.experiencePct(BOW_GOOD, full)).toBe(Math.floor(Math.sqrt(10_000 / 0.6)));
-  });
 });

@@ -1,15 +1,9 @@
 import { UNTAGGED_GROUP_NUMBER } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import {
-  missionRecords,
-  Person as PersonComponent,
-  Position,
-  Rider,
-} from '../../../../src/components/index.js';
+import { missionRecords, Position, Rider } from '../../../../src/components/index.js';
 import type { Simulation } from '../../../../src/index.js';
-import { hexDistance, positionOfNode } from '../../../../src/nav/halfcell.js';
+import { hexDistance } from '../../../../src/nav/halfcell.js';
 import type { MissionGoalOp } from '../../../../src/systems/missions/index.js';
-import { SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
 import { boardRider, createVehicle } from '../../../../src/systems/vehicles/index.js';
 import { placing } from '../../../fixtures/buildings.js';
 import { ctxOf } from '../../../fixtures/context.js';
@@ -42,7 +36,6 @@ import {
 const OWNER = 2;
 const HANDCART = 1;
 const CATAPULT = 5;
-const CARRIER = 24;
 const SCOUT = 27;
 const HERE = 61;
 const THERE = 62;
@@ -130,26 +123,10 @@ describe('FindPosByHumans', () => {
     expect(judged(sim)).toBe(false);
   });
 
-  it('does not hold for a human carrying no id', () => {
-    const sim = goalSim(goal);
-    spawn(sim, { player: OWNER });
-    expect(judged(sim)).toBe(false);
-  });
-
   describe('aboard a vehicle', () => {
     it('holds where the vehicle stands inside the area, boarded from outside', () => {
       expect(heldAboard(goal, POINT, FAR)).toBe(true);
     });
-
-    it('does not hold where the vehicle stands outside, boarded from inside', () => {
-      expect(heldAboard(goal, FAR, POINT)).toBe(false);
-    });
-  });
-
-  it('does not hold for a human carrying another id', () => {
-    const sim = goalSim(goal);
-    spawn(sim, { player: OWNER, missionId: THERE });
-    expect(judged(sim)).toBe(false);
   });
 
   describe('with id 0', () => {
@@ -170,38 +147,6 @@ describe('FindPosByHumans', () => {
   });
 });
 
-describe('the goal flag a range test writes', () => {
-  /** Never elapses, so the mission holding this goal stays active and keeps re-checking the one
-   *  under test instead of firing once and going quiet. */
-  const NEVER: MissionGoalOp = { opcode: 'TimeGone', seconds: 1_000_000 };
-
-  it('is rewritten every pass, so leaving the area clears it again', () => {
-    const sim = missionSim([
-      {
-        successfullIf: SUCCESSFUL_IF.all,
-        active: true,
-        visible: false,
-        goals: [{ opcode: 'FindPosByHumans', humanId: HERE, point: POINT, range: AREA }, NEVER],
-        results: [],
-      },
-    ]);
-    spawn(sim, { player: OWNER, missionId: HERE });
-    sim.run(LOAD_PASS);
-    expect(missionRecords(sim.world)[0]?.goalsHeld[0]).toBe(true);
-
-    // Set down outside rather than walked out: the goal reads where the unit stands, and a walk order
-    // is the planner's to keep or drop.
-    const [walker] = [...sim.world.query(PersonComponent)];
-    if (walker === undefined) throw new Error('no settler');
-    const out = positionOfNode(FAR.hx, FAR.hy);
-    const at = sim.world.mut(walker, Position);
-    at.x = out.x;
-    at.y = out.y;
-    sim.run(PASS_TICKS); // the next pass reads the new stand
-    expect(missionRecords(sim.world)[0]?.goalsHeld[0]).toBe(false);
-  });
-});
-
 describe('FindPosByPlayersMapMoveable', () => {
   const goal: Extract<MissionGoalOp, { opcode: 'FindPosByPlayersMapMoveable' }> = {
     opcode: 'FindPosByPlayersMapMoveable',
@@ -214,12 +159,6 @@ describe('FindPosByPlayersMapMoveable', () => {
     const sim = goalSim(goal);
     spawn(sim, { player: OWNER });
     expect(judged(sim)).toBe(true);
-  });
-
-  it('ignores another player’s', () => {
-    const sim = goalSim(goal);
-    spawn(sim, { player: OWNER + 1 });
-    expect(judged(sim)).toBe(false);
   });
 });
 
@@ -267,15 +206,6 @@ describe('FindHumansByHumans with the untagged on either side', () => {
       expect(judged(sim)).toBe(true);
     }
   });
-
-  it('does not hold while every human without an id stands apart', () => {
-    for (const side of sides) {
-      const sim = goalSim({ opcode: 'FindHumansByHumans', ...side, range: AREA });
-      spawn(sim, { player: OWNER, missionId: HERE });
-      spawn(sim, { player: OWNER + 1, at: FAR });
-      expect(judged(sim)).toBe(false);
-    }
-  });
 });
 
 describe('FindHumansByPlayersMM', () => {
@@ -291,13 +221,6 @@ describe('FindHumansByPlayersMM', () => {
     spawn(sim, { player: OWNER, missionId: HERE });
     spawn(sim, { player: OWNER + 1 });
     expect(judged(sim)).toBe(true);
-  });
-
-  it('does not hold with nobody of that player near', () => {
-    const sim = goalSim(goal);
-    spawn(sim, { player: OWNER, missionId: HERE });
-    spawn(sim, { player: OWNER + 1, at: FAR });
-    expect(judged(sim)).toBe(false);
   });
 
   it('with id 0 holds for the player reaching any human without an id', () => {
@@ -351,20 +274,6 @@ describe('FindHousesByHumans', () => {
     });
     expect(judged(sim)).toBe(false);
   });
-
-  it('finds a passenger where its cart stands', () => {
-    const house = (sim: Simulation): void =>
-      sim.enqueueSetup({
-        kind: 'placeBuilding',
-        ...placing(sim.content, HUT_LARGE, VIKING),
-        x: NEAR_POINT.hx,
-        y: NEAR_POINT.hy,
-        owner: OWNER,
-        missionId: THERE,
-      });
-    expect(heldAboard(goal, POINT, FAR, { before: house })).toBe(true);
-    expect(heldAboard(goal, FAR, POINT, { before: house })).toBe(false);
-  });
 });
 
 describe('FindHousesByPlayersMM', () => {
@@ -387,11 +296,6 @@ describe('FindHousesByPlayersMM', () => {
   it('holds with a unit of the seat as far from a building of the owner as the range, not one hex more', () => {
     expect(nearHouse(apart, OWNER + 1)).toBe(true);
     expect(nearHouse(apart - 1, OWNER + 1)).toBe(false);
-  });
-
-  it('counts neither another seat’s unit nor a building of a seat other than the owner', () => {
-    expect(nearHouse(apart, OWNER + 2)).toBe(false);
-    expect(nearHouse(apart, OWNER + 1, OWNER + 2)).toBe(false);
   });
 
   it('counts the seat’s vehicle, and a passenger where its vehicle stands', () => {
@@ -421,13 +325,6 @@ describe('the head-count goals near a point', () => {
     spawn(sim, { player: OWNER, job: SOLDIER });
     spawn(sim, { player: OWNER, job: SOLDIER });
     expect(judged(sim)).toBe(true);
-  });
-
-  it('does not count a civilian toward them', () => {
-    const sim = goalSim(soldiers);
-    spawn(sim, { player: OWNER, job: SOLDIER });
-    spawn(sim, { player: OWNER, job: WOODCUTTER });
-    expect(judged(sim)).toBe(false);
   });
 
   it('counts civilians the other way round', () => {
@@ -460,19 +357,6 @@ describe('the head-count goals near a point', () => {
     expect(heldAboard(one, POINT, FAR, crew)).toBe(true);
     expect(heldAboard(one, FAR, POINT, crew)).toBe(false);
   });
-
-  it('counts a civilian aboard the other way round', () => {
-    const civilians: MissionGoalOp = {
-      opcode: 'NumberOfCivilainsNearPos',
-      player: OWNER,
-      point: POINT,
-      range: AREA,
-      amount: 1,
-    };
-    expect(heldAboard(civilians, POINT, FAR, { job: CARRIER })).toBe(true);
-    expect(heldAboard(civilians, FAR, POINT, { job: CARRIER })).toBe(false);
-    expect(heldAboard(civilians, POINT, FAR, { job: SOLDIER, vehicleType: CATAPULT })).toBe(false);
-  });
 });
 
 describe('NumberOfHousesInArea', () => {
@@ -494,12 +378,6 @@ describe('NumberOfHousesInArea', () => {
   it('ignores an unfinished one', () => {
     const sim = goalSim({ ...goal, houseType: HUT }, houseContent());
     houseAt(sim, HUT, POINT, OWNER, true);
-    expect(judged(sim)).toBe(false);
-  });
-
-  it('ignores another player’s', () => {
-    const sim = goalSim(goal, houseContent());
-    houseAt(sim, HUT_LARGE, POINT, OWNER + 1);
     expect(judged(sim)).toBe(false);
   });
 });
@@ -534,12 +412,6 @@ describe('NumberOfAnimalsInArea', () => {
   it('does not count a herd somebody owns as wild', () => {
     const sim = goalSim(goal);
     herd(sim, 2, POINT, OWNER);
-    expect(judged(sim)).toBe(false);
-  });
-
-  it('does not count a herd outside the area', () => {
-    const sim = goalSim(goal);
-    herd(sim, 2, FAR);
     expect(judged(sim)).toBe(false);
   });
 

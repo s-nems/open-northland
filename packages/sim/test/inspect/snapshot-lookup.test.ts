@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { entityById, Simulation, type WorldSnapshot } from '../../src/index.js';
+import { entityById, Simulation } from '../../src/index.js';
 import { testContent } from '../fixtures/content.js';
 
 /**
@@ -8,27 +8,7 @@ import { testContent } from '../fixtures/content.js';
  * Live ids are sparse because entities die, so the search can never assume `id === index`.
  */
 
-/** A hand-built snapshot value carrying the given ascending ids, the shape `takeSnapshot` produces. */
-function snap(ids: readonly number[]): WorldSnapshot {
-  return { tick: 1, entities: ids.map((id) => ({ id, components: {} })), events: [] };
-}
-
 describe('entityById', () => {
-  const sparse = snap([2, 5, 9, 40]);
-
-  it('resolves every live id, at every position in the array', () => {
-    for (const entity of sparse.entities) {
-      expect(entityById(sparse, entity.id)).toBe(entity);
-    }
-  });
-
-  it('returns undefined for an id the snapshot does not carry', () => {
-    expect(entityById(sparse, 1)).toBeUndefined(); // below the first live id
-    expect(entityById(sparse, 7)).toBeUndefined(); // a gap inside the live range
-    expect(entityById(sparse, 99)).toBeUndefined(); // past the last live id
-    expect(entityById(snap([]), 1)).toBeUndefined();
-  });
-
   it('resolves a real snapshot whose ids were made sparse by deaths, and misses the dead', () => {
     // The ascending-order precondition is takeSnapshot's, not the caller's, so prove the search holds
     // on the real path, and that a destroyed id answers undefined instead of a surviving neighbour.

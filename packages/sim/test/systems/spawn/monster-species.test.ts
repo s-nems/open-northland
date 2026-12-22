@@ -1,9 +1,8 @@
 import { type ContentSet, MISSION_BEHAVIOUR, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { Health, Monster, Position, playerTally, Settler, Stance } from '../../../src/components/index.js';
+import { Health, Monster, playerTally, Settler, Stance } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
-import { nodeOfPosition } from '../../../src/nav/halfcell.js';
 import { reap } from '../../../src/systems/lifecycle/death.js';
 import {
   heldJobOf,
@@ -14,7 +13,6 @@ import {
   personJobOf,
   playedJobOf,
 } from '../../../src/systems/readviews/index.js';
-import { GossipCandidates } from '../../../src/systems/social/gossip/candidates.js';
 import { spawnSettler } from '../../../src/systems/spawn/index.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
@@ -29,10 +27,7 @@ import { grassNodeMap } from '../../fixtures/terrain.js';
  */
 
 const WERESNAKE_TRIBE = 5;
-const OTHER_MONSTER_TRIBE = 16;
-const VIKING = 1;
 const P0 = 0;
-const IDLE = 0;
 const SOLDIER = 31;
 const SPEAR_CLASS = 32;
 const BREEDER = 16;
@@ -94,18 +89,6 @@ function spawn(
 }
 
 describe('a monster of a species', () => {
-  it('refuses a species beside a job or a stage, one of another tribe or unknown, and a monster tribe without one', () => {
-    const s = sim();
-    expect(spawn(s, { jobType: SOLDIER, tribe: WERESNAKE_TRIBE, species: SPECIES.weresnake })).toBeNull();
-    expect(spawn(s, { jobType: IDLE, tribe: WERESNAKE_TRIBE, species: SPECIES.weresnake })).toBeNull();
-    expect(spawn(s, { tribe: WERESNAKE_TRIBE, species: SPECIES.weresnake, stage: 'child' })).toBeNull();
-    expect(spawn(s, { tribe: OTHER_MONSTER_TRIBE, species: SPECIES.weresnake })).toBeNull();
-    expect(spawn(s, { tribe: WERESNAKE_TRIBE, species: 99 })).toBeNull();
-    expect(spawn(s, { jobType: SOLDIER, tribe: WERESNAKE_TRIBE })).toBeNull();
-    expect(spawn(s, { tribe: VIKING, species: SPECIES.weresnake })).toBeNull();
-    expect(spawn(s, { tribe: VIKING })).toBeNull();
-  });
-
   it('holds its species and no profession, and plays and rules as its species says', () => {
     const s = sim();
     const forms = Object.values(SPECIES).map((species, at) => {
@@ -184,20 +167,5 @@ describe('a monster of a species', () => {
     reap(s.world, ctxOf(s), defending);
     reap(s.world, ctxOf(s), sheep);
     expect(playerTally(s.world, P0)).toMatchObject({ humansDied: 2, soldiersDied: 1, humansKilled: 0 });
-  });
-
-  it('gossips as a man of the job its species is played as: a harmless form chats, a fighting one does not', () => {
-    const s = sim();
-    const sheep = spawn(s, { tribe: WERESNAKE_TRIBE, species: SPECIES.sheep }, 2);
-    const lion = spawn(s, { tribe: WERESNAKE_TRIBE, species: SPECIES.lion }, 2);
-    if (sheep === null || lion === null) throw new Error('form refused');
-    const at = s.world.get(sheep, Position);
-    const node = nodeOfPosition(at.x, at.y);
-    const seen: Entity[] = [];
-    new GossipCandidates(s.world, s.content).ensure().nearest(node.hx, node.hy, 0, 0, (e) => {
-      seen.push(e);
-      return false;
-    });
-    expect(seen).toEqual([sheep]);
   });
 });

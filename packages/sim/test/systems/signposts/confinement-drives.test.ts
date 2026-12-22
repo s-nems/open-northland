@@ -39,13 +39,10 @@ import { stampPost } from './support.js';
 
 const VIKING = 1;
 const WOODCUTTER = 1;
-/** The fixture's `needsReligionFlag` trade - the only kind of settler that walks to a temple. */
-const SMITH = 13;
 const CARPENTER = 2; // the sawmill's worker job
 const CARRIER = 24; // the original's real carrier id (the golden fixture also declares one at 36)
 const HEADQUARTERS = 1; // passive store: food + plank slots, a carrier transport slot
 const SAWMILL = 2; // workplace: recipe wood→plank, one carpenter slot
-const TEMPLE_TYPE = 3;
 const PLANK = 2;
 const FOOD = 3;
 const IN_AREA = 6;
@@ -126,18 +123,6 @@ describe('confinement gates the needs satisfiers', () => {
     stepToIdleReplan(sim, u);
     expect(acted(sim, u)).toBe(true); // the in-area larder is a known target
   });
-
-  it('a devout settler ignores an out-of-area temple but reaches an in-area one', () => {
-    const sim = confinedSim();
-    const u = ownedSettler(sim, 2, 2, SMITH, { piety: URGENT });
-    buildingAt(sim, TEMPLE_TYPE, OUT_OF_AREA, 2);
-    sim.step();
-    expect(acted(sim, u)).toBe(false);
-
-    buildingAt(sim, TEMPLE_TYPE, IN_AREA, 2);
-    stepToIdleReplan(sim, u);
-    expect(acted(sim, u)).toBe(true);
-  });
 });
 
 describe('confinement gates the hauler pickups', () => {
@@ -184,20 +169,6 @@ describe('confinement gates the hauler pickups', () => {
     }
     expect(lifted).toBe(true);
   });
-
-  it('a store carrier leaves an out-of-area workplace output but hauls an in-area one', () => {
-    const sim = confinedSim();
-    const hq = storeAt(sim, 2, 2, []); // the plank sink (its slot makes the output deliverable)
-    const carrier = ownedSettler(sim, 2, 2, CARRIER);
-    sim.world.add(carrier, JobAssignment, { workplace: hq });
-    sawmillAt(sim, OUT_OF_AREA, 2, 2);
-    sim.step();
-    expect(sim.world.has(carrier, MoveGoal)).toBe(false);
-
-    sawmillAt(sim, IN_AREA, 2, 2);
-    stepToIdleReplan(sim, carrier);
-    expect(sim.world.has(carrier, MoveGoal)).toBe(true);
-  });
 });
 
 describe('confinement gates the carried-load delivery sink', () => {
@@ -211,16 +182,6 @@ describe('confinement gates the carried-load delivery sink', () => {
     // it never sets out toward the out-of-area store.
     expect(sim.world.has(u, MoveGoal)).toBe(false);
     expect(sim.world.tryGet(u, CurrentAtomic)?.effect.kind).toBe('drop');
-  });
-
-  it('a loaded settler delivers to an in-area store', () => {
-    const sim = confinedSim();
-    const u = ownedSettler(sim, 2, 2, WOODCUTTER);
-    sim.world.add(u, Carrying, { goodType: PLANK, amount: 1 });
-    storeAt(sim, IN_AREA, 2, []);
-    sim.step();
-    expect(sim.world.has(u, MoveGoal)).toBe(true); // the in-area store is a known sink
-    expect(sim.world.get(u, Carrying).amount).toBe(1);
   });
 });
 

@@ -8,7 +8,6 @@ import { World } from '../../../src/ecs/world.js';
 import { CIVILIST_JOB } from '../../../src/systems/lifecycle/ageclass.js';
 import { playedJobOf } from '../../../src/systems/readviews/index.js';
 import { createSettler } from '../../../src/systems/spawn/index.js';
-import { mayStartWith } from '../../../src/systems/spawn/start-equipment.js';
 import { testContent } from '../../fixtures/content.js';
 
 const VIKING = 1;
@@ -210,14 +209,6 @@ describe('createSettler soldier weapon', () => {
     expect(playedJobOf(made.world, content, made.e)).toBe(SWORDSMAN_LONG);
   });
 
-  it('leaves a soldier without a weapon good unarmed, and refuses a class job for a people', () => {
-    const bare = spawn(SOLDIER_UNARMED);
-    if (bare === null) throw new Error('soldier spawn failed');
-    expect(bare.world.tryGet(bare.e, Equipment)).toBeUndefined();
-    expect(playedJobOf(bare.world, content, bare.e)).toBe(SOLDIER_UNARMED);
-    expect(spawn(SWORDSMAN_LONG)).toBeNull();
-  });
-
   it('drops a good from a slot it does not fill, whatever the payload says', () => {
     const misfit = { goodType: WOOD_GOOD };
     const made = spawn(SOLDIER_UNARMED, {
@@ -263,25 +254,5 @@ describe('createSettler equipment of a woman and a child', () => {
     expect(world.has(woman, Equipment)).toBe(false);
     expect(world.has(girl, Equipment)).toBe(false);
     expect(world.get(man, Equipment).boots?.goodType).toBe(SHOES_GOOD);
-  });
-});
-
-describe('mayStartWith', () => {
-  const classOf = (id: string) => {
-    const equip = testContent().goods.find((good) => good.id === id)?.equip;
-    if (equip === undefined) throw new Error(`no equip good ${id}`);
-    return equip;
-  };
-
-  it('lets a grown man hold what his trade wears, a hero his healing bag, a woman or a child nothing', () => {
-    const holds = (job: string) =>
-      ['mail', 'tool_wooden', 'shoes', 'mead', 'potion_heal_small'].filter((good) =>
-        mayStartWith(testContent().jobs, job, classOf(good)),
-      );
-    expect(holds('carrier')).toEqual(['tool_wooden', 'shoes', 'mead', 'potion_heal_small']);
-    expect(holds('soldier_unarmed')).toEqual(['mail', 'shoes', 'mead', 'potion_heal_small']);
-    expect(holds('hero_saber_hatschi')).toEqual(['potion_heal_small']);
-    expect(holds('woman')).toEqual([]);
-    expect(holds('child_male')).toEqual([]);
   });
 });

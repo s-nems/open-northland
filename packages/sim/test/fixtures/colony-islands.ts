@@ -311,7 +311,7 @@ export function colonyIslands(): TerrainMap {
 
 /** {@link colonyIslands} grown east past a second strait, with a channel along the south side joining the
  *  two, so one sea reaches all three islands. */
-export function threeIslands(): TerrainMap {
+function threeIslands(): TerrainMap {
   const { width, height } = FAR_CELLS;
   const typeIds = new Array<number>(width * height).fill(GRASS);
   for (let row = 0; row < height; row++) {

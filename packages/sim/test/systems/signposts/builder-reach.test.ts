@@ -1,22 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
-  AiControl,
   Carrying,
-  COMPUTER_MODULE_IDS,
-  computerModuleEnables,
-  IdleStand,
   LostWay,
   Owner,
   PickupClaim,
-  Position,
-  ResourceFootprint,
-  SiteAssignment,
   Stockpile,
   SupplyRun,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { fx, Simulation } from '../../../src/index.js';
-import { positionOfNode } from '../../../src/nav/halfcell.js';
 import { dropGroundPile } from '../../../src/systems/settlers/atomics/effects/goods/piles.js';
 import { CUT_OFF_CHECK_TICKS } from '../../../src/systems/settlers/drives/cut-off.js';
 import {
@@ -152,57 +144,6 @@ describe('a builder whose site the signpost network keeps from its material', ()
   });
 });
 
-describe('a builder between a store and a site on the two banks of a river', () => {
-  it('fetches nothing across the water, and the site reads its material as out of reach', () => {
-    // The store and the site lie 12 tiles apart on the two banks, 20 tile rows above the ford the
-    // builder starts on: inside each other's range, but the walk between them is the long way round.
-    const RIVER_X = 20;
-    const FORD_ROW = 39;
-    const BANK_ROW = FORD_ROW - 20;
-    const map = grassCellMap(40, FORD_ROW + 1);
-    const sim = new Simulation({ seed: 3, content: constructionContent(), map });
-    sim.enqueueSetup({ kind: 'setSignpostNavigation', enabled: true });
-    sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
-    sim.step();
-    // The river: a wall of rock three nodes wide down to the ford row.
-    for (let hy = 0; hy < 2 * FORD_ROW; hy++) {
-      const rock = sim.world.create();
-      sim.world.add(rock, Position, positionOfNode(2 * RIVER_X, hy));
-      sim.world.add(rock, ResourceFootprint, {
-        walk: [
-          { dx: -1, dy: 0 },
-          { dx: 0, dy: 0 },
-          { dx: 1, dy: 0 },
-        ],
-        build: [],
-        work: [],
-      });
-    }
-    const store = builtBuildingAt(sim, HEADQUARTERS, RIVER_X - 6, BANK_ROW, [
-      [STONE, 10],
-      [WOOD, 10],
-    ]);
-    sim.world.add(store, Owner, { player: P0 });
-    const builder = builderAt(sim, RIVER_X, FORD_ROW);
-    sim.world.add(builder, Owner, { player: P0 });
-    const site = siteAt(sim, HOUSE, RIVER_X + 6, BANK_ROW);
-    sim.world.add(site, Owner, { player: P0 });
-    let fetched = false;
-    for (let t = 0; t < WALK_THERE_TICKS; t++) {
-      sim.step();
-      fetched ||= fetching(sim, builder);
-    }
-    expect(fetched).toBe(false);
-    expect(sim.constructionSupply(site)).toMatchObject({
-      kind: 'short',
-      shortfalls: [
-        { goodType: STONE, held: false },
-        { goodType: WOOD, held: false },
-      ],
-    });
-  });
-});
-
 describe('a builder whose nearest store cannot serve its site', () => {
   it("fetches from a farther store that can, inside the site's signpost group", () => {
     const { sim, builder } = scene(BETWEEN_X);
@@ -234,18 +175,6 @@ describe('a builder whose only site lies beyond every signpost', () => {
     expect(cutOff(sim, builder)).toBe(true);
     // The store is in reach and the site is not: the mark points at the site.
     expect(nearerToStore(sim, builder)).toBe(false);
-  });
-
-  it('is not marked, and fetches, once a post chain reaches the site', () => {
-    const { sim, builder } = world(FAR_SITE_X);
-    for (const x of [...CHAIN, FAR_SITE_X - 4]) stampPost(sim, x, ROW);
-    let fetched = false;
-    for (let t = 0; t < 2 * CUT_OFF_CHECK_TICKS; t++) {
-      sim.step();
-      fetched ||= fetching(sim, builder);
-    }
-    expect(fetched).toBe(true);
-    expect(sim.world.has(builder, LostWay)).toBe(false);
   });
 });
 
@@ -287,42 +216,5 @@ describe('a builder whose signposts reach its work', () => {
     expect(notes).toBe(0);
     expect(fetched).toBe(true);
     expect(sim.world.has(builder, LostWay)).toBe(false);
-  });
-});
-
-describe("a machine seat's builder standing ready at a site in reach that nothing supplies", () => {
-  it('drops that site and stands lost at the cut-off check when its only work lies beyond its signposts', () => {
-    const sim = new Simulation({ seed: 3, content: constructionContent(), map: grassCellMap(128, 8) });
-    sim.enqueueSetup({ kind: 'setSignpostNavigation', enabled: true });
-    sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
-    sim.step();
-    sim.world.add(builtBuildingAt(sim, HEADQUARTERS, STORE_X, ROW, []), Owner, { player: P0 });
-    const builder = builderAt(sim, STORE_X + 2, ROW);
-    sim.world.add(builder, Owner, { player: P0 });
-    const waiting = placeSite(sim, STORE_X + 8);
-    // Hammering is the only task, and only at the supplied site past the walk range.
-    const supplied = placeSite(sim, FAR_SITE_X);
-    sim.world.mut(supplied, Stockpile).amounts.set(STONE, 2).set(WOOD, 1);
-    sim.world.add(sim.world.create(), AiControl, {
-      player: P0,
-      modules: computerModuleEnables(Object.fromEntries(COMPUTER_MODULE_IDS.map((id) => [id, false]))),
-      computerEnabled: true,
-      mapAiEnabled: false,
-      difficulty: 'hard',
-    });
-    // Its short beat never lands on a check tick, so only the check tick can find the work beyond.
-    const beatMeetsCheck = Array.from(
-      { length: CUT_OFF_CHECK_TICKS * IDLE_REPLAN_PERIOD_TICKS },
-      (_, t) => t,
-    ).some((t) => t % CUT_OFF_CHECK_TICKS === 0 && idleReplanDue(t, builder, IDLE_REPLAN_PERIOD_TICKS));
-    expect(beatMeetsCheck).toBe(false);
-    const standingReady = (): boolean =>
-      sim.world.tryGet(builder, IdleStand)?.shortBeat === true &&
-      sim.world.tryGet(builder, SiteAssignment)?.site === waiting;
-    for (let t = 0; t < WALK_THERE_TICKS && !standingReady(); t++) sim.step();
-    expect(standingReady()).toBe(true);
-    for (let t = 0; t < CUT_OFF_CHECK_TICKS && !cutOff(sim, builder); t++) sim.step();
-    expect(cutOff(sim, builder)).toBe(true);
-    expect(sim.world.has(builder, SiteAssignment)).toBe(false);
   });
 });

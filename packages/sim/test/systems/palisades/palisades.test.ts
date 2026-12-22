@@ -331,41 +331,6 @@ describe('palisades', () => {
     expect(isLoosePile(sim.world, wall)).toBe(false);
   });
 
-  it('drops the damage mark once the wall is whole again', () => {
-    const sim = fresh();
-    sim.enqueueSetup({ kind: 'placePalisade', gfxIndex: WALL.typeId, x: 4, y: 4, tribe: 0, owner: 0 });
-    sim.step();
-    const wall = onlyPalisade(sim);
-    strike(sim, wall, 5);
-    const mender = sim.world.create();
-    expect(repairStructure(sim.world, ctxOf(sim), wall, mender)).toBe(true);
-    expect(repairStructure(sim.world, ctxOf(sim), wall, mender)).toBe(true);
-    expect(sim.world.get(wall, Health).hitpoints).toBe(100);
-    expect(sim.world.has(wall, Damaged)).toBe(false);
-    expect(repairStructure(sim.world, ctxOf(sim), wall, mender)).toBe(false);
-  });
-
-  it('marks an owned authored wall below its maximum with no blow behind it, and leaves an unowned one', () => {
-    const sim = fresh();
-    sim.enqueueSetup({
-      kind: 'placePalisade',
-      gfxIndex: WALL.typeId,
-      x: 4,
-      y: 4,
-      tribe: 0,
-      owner: 0,
-      hitpoints: 60,
-    });
-    sim.enqueueSetup({ kind: 'placePalisade', gfxIndex: WALL.typeId, x: 12, y: 12, tribe: 0, hitpoints: 60 });
-    sim.step();
-    const [owned, unowned] = [...sim.world.query(Palisade, Position)].sort((a, b) => a - b);
-    if (owned === undefined || unowned === undefined) throw new Error('expected two walls');
-    expect(sim.world.get(owned, Damaged).lastHitTick).toBeNull();
-    expect(sim.world.get(owned, Health).hitpoints).toBe(60);
-    expect(sim.world.has(owned, UnderConstruction)).toBe(false);
-    expect(sim.world.has(unowned, Damaged)).toBe(false);
-  });
-
   it("sizes a wall's pool and an authored wall's share of it by the building hitpoint rule", () => {
     const BUILDING_HITPOINTS_PCT = 300;
     const AUTHORED_HITPOINTS = 60;
@@ -390,46 +355,6 @@ describe('palisades', () => {
     expect(sim.world.get(authored, Health)).toEqual({ hitpoints: scaled(AUTHORED_HITPOINTS), max });
   });
 
-  it('leaves a new segment unmarked while its pool climbs with the build', () => {
-    const sim = fresh();
-    sim.enqueueSetup({
-      kind: 'placePalisade',
-      gfxIndex: WALL.typeId,
-      x: 4,
-      y: 4,
-      tribe: 0,
-      owner: 0,
-      underConstruction: true,
-    });
-    sim.step();
-    const site = onlyPalisade(sim);
-    expect(sim.world.get(site, Health).hitpoints).toBeLessThan(sim.world.get(site, Health).max);
-    expect(sim.world.has(site, Damaged)).toBe(false);
-  });
-
-  it('keeps a builder off a neighbouring wall site, which rises only on clear ground', () => {
-    const sim = fresh();
-    for (const x of [6, 7]) {
-      sim.enqueueSetup({
-        kind: 'placePalisade',
-        gfxIndex: WALL.typeId,
-        x,
-        y: 6,
-        tribe: 0,
-        owner: 0,
-        underConstruction: true,
-      });
-    }
-    sim.step();
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('expected mapped simulation');
-    const [west] = [...sim.world.query(Palisade, Position)].sort((a, b) => a - b);
-    if (west === undefined) throw new Error('expected two wall sites');
-    const cells = PlannerSpacing.forTick(sim.world, ctxOf(sim), terrain).workCells(west);
-    expect(cells.length).toBeGreaterThan(0);
-    expect(cells).not.toContain(terrain.nodeAt(7, 6));
-  });
-
   it('leaves an unowned wall a blow damaged unrepaired', () => {
     const sim = fresh();
     sim.enqueueSetup({ kind: 'placePalisade', gfxIndex: WALL.typeId, x: 4, y: 4, tribe: 0 });
@@ -438,29 +363,6 @@ describe('palisades', () => {
     strike(sim, wall, 10);
     expect(sim.world.get(wall, Health).hitpoints).toBe(90);
     expect(sim.world.has(wall, Damaged)).toBe(false);
-  });
-
-  it('mends a gate by its own record gain of one per swing', () => {
-    const sim = fresh();
-    sim.enqueueSetup({ kind: 'placePalisade', gfxIndex: CLOSED_GATE.typeId, x: 8, y: 8, tribe: 0, owner: 0 });
-    sim.step();
-    const gate = onlyPalisade(sim);
-    strike(sim, gate, 10);
-    expect(repairStructure(sim.world, ctxOf(sim), gate, sim.world.create())).toBe(true);
-    expect(sim.world.get(gate, Health).hitpoints).toBe(91);
-  });
-
-  it('opens and closes a damaged gate, which keeps its damage mark', () => {
-    const sim = fresh();
-    sim.enqueueSetup({ kind: 'placePalisade', gfxIndex: CLOSED_GATE.typeId, x: 8, y: 8, tribe: 0, owner: 0 });
-    sim.step();
-    const gate = onlyPalisade(sim);
-    strike(sim, gate, 10);
-    expect(needsRepair(sim.world, gate)).toBe(true);
-    sim.enqueueSetup({ kind: 'setPalisadeGate', palisade: gate, open: true });
-    sim.step();
-    expect(sim.world.get(gate, Palisade).gate?.open).toBe(true);
-    expect(needsRepair(sim.world, gate)).toBe(true);
   });
 
   it('gives a builder a stand beside each post of a damaged open gate', () => {

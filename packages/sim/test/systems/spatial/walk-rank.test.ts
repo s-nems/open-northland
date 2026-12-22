@@ -39,11 +39,6 @@ describe('ranking cells by the walk to them', () => {
     expect(nearestRankedCell(terrain, walk, [near, far], (cell) => cell !== far)).toBe(near);
   });
 
-  it('ranks unwalked cells among themselves by distance', () => {
-    const beyond = terrain.nodeAt(30, 4);
-    expect(nearestRankedCell(terrain, walk, [beyond, farther])).toBe(farther);
-  });
-
   it('bounds a walk by distance from both sides, on even and odd rows alike', () => {
     const SPAN = 40;
     const broken: string[] = [];

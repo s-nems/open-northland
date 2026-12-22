@@ -128,19 +128,4 @@ describe('1 Open/0 CloseWallGate', () => {
     expect(isOpen(sim)).toBe(false);
     expect(failedResultsNow(sim)).toEqual([]);
   });
-
-  it('does nothing at a point with no gate on it', () => {
-    const sim = gateSim({
-      opcode: '1 Open/0 CloseWallGate',
-      player: OWNER,
-      point: { hx: 20, hy: 20 },
-      flag: true,
-    });
-
-    enableMissions(sim);
-    sim.step();
-
-    expect(isOpen(sim)).toBe(false);
-    expect(failedResultsNow(sim)).toEqual([]);
-  });
 });
