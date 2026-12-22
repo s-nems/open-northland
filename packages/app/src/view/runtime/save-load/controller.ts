@@ -11,12 +11,17 @@ import {
   saveFileOf,
 } from '@open-northland/world/session/save-files/codec';
 import type { WorldExit } from '../world/exit.js';
+import { answerWithin } from './answer-within.js';
 import { evaluateSaveFile, type SaveRejection } from './evaluate.js';
 import { browserSaveDownload, type PickedSaveFile, pickedSaveOf } from './file-access.js';
 import { displayNameOf } from './list-model.js';
 import { relaunchSearch } from './relaunch.js';
 import type { SavedView } from './view-state.js';
 import { worldTokenOf } from './world-names.js';
+
+/** How long a way out waits for the running world's save, which a stalled sim never delivers. A guess
+ *  well above what a large world takes: giving up early would refuse a sound game its reload. */
+export const LEAVING_CAPTURE_LIMIT_MS = 10_000;
 
 export type SaveOutcome = { kind: 'saved' } | { kind: 'failed' };
 /** A save of the running game, refused while the world holds back events a save would lose. */
@@ -83,7 +88,7 @@ export interface SaveLoadSession {
   /** Write the running game into the named slot, overwriting a same-named save. */
   saveGame(name: string): Promise<GameSaveOutcome>;
   /** Leave the running game for this page's next boot to pick up where it stands; no slot is written.
-   *  Rejects while another way out is under way, and when the game cannot be staged. */
+   *  Rejects while another way out is under way, and when the game cannot be staged or does not answer. */
   stageForReload(): Promise<void>;
   loadSave(id: string): Promise<LoadOutcome>;
   loadFromFile(): Promise<LoadOutcome>;
@@ -254,7 +259,7 @@ export function saveLoadSession(deps: SaveLoadDeps): SaveLoadSession {
       const leaving = deps.exit.leave(
         () => undefined,
         async () => {
-          const { bytes } = await captureRunning();
+          const { bytes } = await answerWithin(captureRunning(), LEAVING_CAPTURE_LIMIT_MS);
           await deps.stagePending(bytes, running);
         },
       );

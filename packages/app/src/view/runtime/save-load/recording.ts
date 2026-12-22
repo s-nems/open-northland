@@ -8,6 +8,7 @@ import {
   replaySlotKeyOf,
   replaySlotNameOf,
 } from '@open-northland/world/session/save-files/replay';
+import { answerWithin } from './answer-within.js';
 import type { SaveOutcome } from './controller.js';
 import type { ReplayStore } from './replay-store.js';
 
@@ -85,12 +86,11 @@ export function createSessionRecording(deps: {
     available: true,
     save,
     async onLeave() {
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const waited = new Promise<void>((resolve) => {
-        timer = setTimeout(resolve, RECORD_ON_LEAVE_TIMEOUT_MS);
-      });
-      await Promise.race([save(), waited]);
-      clearTimeout(timer);
+      try {
+        await answerWithin(save(), RECORD_ON_LEAVE_TIMEOUT_MS);
+      } catch (err) {
+        diag.warn('save', `the session is left without its last replay capture: ${String(err)}`);
+      }
     },
   };
 }

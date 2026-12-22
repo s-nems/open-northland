@@ -522,6 +522,33 @@ describe('saveLoadSession as a way out of its world', () => {
     await expect(h.session.stageForReload()).rejects.toThrow('already being left');
   });
 
+  it('gives a reload up when the session does not answer, leaving a late answer unstaged', async () => {
+    const sim = demoSim();
+    const save = exportSaveGame(sim, { mapId: WORLD_TOKEN });
+    let answerLate: ((save: SaveGame) => void) | undefined;
+    const h = harness(sim, {
+      captureSave: () =>
+        answerLate !== undefined
+          ? save
+          : new Promise((resolve) => {
+              answerLate = resolve;
+            }),
+    });
+    const refused = vi.fn();
+    vi.useFakeTimers();
+    try {
+      h.session.stageForReload().catch(refused);
+      await vi.runAllTimersAsync();
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(refused).toHaveBeenCalled();
+    answerLate?.(save);
+    // The ways out are free again: the next reload goes through, and stages its own answer alone.
+    await h.session.stageForReload();
+    expect(h.staged).toHaveLength(1);
+  });
+
   it('leaves nothing staged behind a load pressed while another way out is under way', async () => {
     const sim = demoSim();
     const exit = worldExit();
