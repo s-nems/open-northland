@@ -113,6 +113,19 @@ describe('gui stage', () => {
     expect(lut.height).toBe(14); // one row per palette
   });
 
+  it('keeps LUT rows stable (neutral fill) when a palette carrier is missing, and reports it', async () => {
+    await rm(join(game, 'Data', 'gui', 'palettes', 'frame.pcx'));
+    const { result: res, report } = await collectReport(() => convertGuiPaletteLut({ data: game }, out));
+    expect(res.names).toHaveLength(14); // row count unchanged despite the missing carrier
+    expect(report.missing).toEqual([
+      {
+        stage: 'gui',
+        subject: 'palette frame',
+        reason: expect.stringMatching(/^unreadable .*; using neutral row$/),
+      },
+    ]);
+  });
+
   it('emits an indexed + preview atlas (with manifest) per bob sheet under the /bobs tree', async () => {
     const { byName } = await convertGuiPaletteLut({ data: game }, out);
     const bobAtlases = new BobAtlasCatalog(out);

@@ -1,8 +1,8 @@
 import { mkdir, rm, symlink, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DATA_PACK_VERSION } from '../../../scripts/data-pack.mjs';
-import { assertOutStaysInCheckout } from '../src/args.js';
+import { assertOutStaysInCheckout, parseArgs, resolveArgs } from '../src/args.js';
 import { resolveDataPack } from '../src/roots.js';
 import { makeTempDir } from './support/game-tree.js';
 
@@ -68,5 +68,33 @@ describe('assertOutStaysInCheckout', () => {
     expect(() => assertOutStaysInCheckout(join(worktree, 'content'), worktree)).toThrow(/symlink/);
     // Naming the foreign directory directly (no indirection) stays a supported invocation.
     expect(() => assertOutStaysInCheckout(primary, worktree)).not.toThrow();
+  });
+});
+
+describe('parseArgs', () => {
+  it('reads --data-root/--out and defaults out to content', () => {
+    expect(parseArgs(['--data-root', 'm', '--out', 'o'])).toEqual({ dataRoot: 'm', out: 'o' });
+    expect(parseArgs(['--data-root', 'm'])).toEqual({ dataRoot: 'm', out: 'content' });
+    expect(parseArgs(['--data-root', 'm', '--script-report', 'r.json'])).toEqual({
+      dataRoot: 'm',
+      out: 'content',
+      scriptReport: 'r.json',
+    });
+  });
+});
+
+describe('resolveArgs', () => {
+  // The bug this guards: npm runs the workspace `start` script with cwd=tools/asset-pipeline/, so a
+  // relative `--data-root ../data-pack` must resolve against INIT_CWD (repo root), not cwd.
+  // Expected values are resolved from the PARENT dir (not composed as resolve(baseDir, arg) like the
+  // implementation), so they independently prove the `..` collapsed against baseDir. `resolve()` in
+  // the expectations keeps the test platform-agnostic (Windows adds a drive letter + backslashes).
+  it('resolves a relative data-root and out against baseDir', () => {
+    expect(
+      resolveArgs({ dataRoot: '../packs/data-pack', out: 'content' }, resolve('/home/u/open-northland')),
+    ).toEqual({
+      dataRoot: resolve('/home/u/packs/data-pack'),
+      out: resolve('/home/u/open-northland/content'),
+    });
   });
 });
