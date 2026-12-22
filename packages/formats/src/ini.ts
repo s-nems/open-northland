@@ -24,7 +24,6 @@ export {
   extractRawFrameGaits,
   extractVehicleGraphicsBindings,
   paletteAliasMap,
-  type RampAlias,
   rampAliasMap,
 } from './ini/bindings/index.js';
 export {
@@ -67,7 +66,6 @@ export {
   decodeDisplayText,
   extractStringnNames,
   extractStringTable,
-  type StringnNames,
 } from './ini/string-tables.js';
 export { extractPatternPointTypes, extractPatterns, extractPatternTransitions } from './ini/terrain.js';
 export {

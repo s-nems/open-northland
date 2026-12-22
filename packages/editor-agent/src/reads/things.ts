@@ -30,8 +30,6 @@ import {
   unitWhat,
 } from './thing-rows.js';
 
-export { FOUND_KINDS, type FoundKind, TEXT_ROW_CHARS } from './thing-rows.js';
-
 const SEAT_FORMS = 'a seat is a number from 0, or "wild" for wild animals';
 const BLOCKS_FORMS = 'blocks are a list of block indexes, [145], or a range, {"from": 140, "to": 150}';
 const SeatFilter = z.union([z.number().int().min(0), z.literal('wild')], { error: SEAT_FORMS });

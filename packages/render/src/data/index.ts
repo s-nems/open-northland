@@ -15,7 +15,6 @@ export { gradeLuma, nightLevel, shownGrade } from './lighting/grade.js';
 export { type LightGrade, NEUTRAL_GRADE } from './lighting/types.js';
 export { clamp01, easeInQuad, easeOutCubic, lerp } from './math.js';
 export {
-  buildMinimapCellField,
   type MinimapCellFieldChange,
   type MinimapCellFieldState,
   minimapCellFieldState,
@@ -42,20 +41,9 @@ export {
   averagePatternColour,
   cellColourResolver,
   cellColoursFromGround,
-  dominantGroupColour,
-  MINIMAP_CELL_UNRESOLVED,
   mapPreviewSize,
-  type TerrainCells,
-  terrainWorldBounds,
-  type WorldBounds,
-  writeCellColoursInBox,
 } from './minimap/map-preview.js';
-export {
-  MINIMAP_DEPOSIT_KINDS,
-  type MinimapDepositKind,
-  type MinimapScene,
-  minimapScene,
-} from './minimap/scene.js';
+export { MINIMAP_DEPOSIT_KINDS, type MinimapScene, minimapScene } from './minimap/scene.js';
 export {
   changedMinimapTilesOf,
   MINIMAP_TILE_PX,
@@ -64,7 +52,6 @@ export {
 } from './minimap/style.js';
 export {
   aabbIntersects,
-  type Box,
   type Camera,
   cameraViewport,
   halfCellToScreen,
@@ -79,20 +66,9 @@ export {
 export { anchorTileBox } from './scene/build/entity-source.js';
 export { collectRebuiltPositioned } from './scene/build/scene-feeds.js';
 export type { ImportMarkerExemption } from './scene/import-markers.js';
-export {
-  indoorHouseOf,
-  isIndoorSettler,
-  type RoadShardView,
-  roadRevisionOf,
-  roadShardOf,
-} from './scene/snapshot-index.js';
-export { type PlayedJobOf, readEquipmentWeaponGood, readPlayedJob } from './scene/snapshot-readers/index.js';
-export {
-  type SceneGround,
-  type SceneRoadKinds,
-  type SceneTerrain,
-  terrainMapToScene,
-} from './scene/terrain-scene.js';
+export { isIndoorSettler, type RoadShardView, roadShardOf } from './scene/snapshot-index.js';
+export { type PlayedJobOf, readPlayedJob } from './scene/snapshot-readers/index.js';
+export { type SceneGround, type SceneTerrain, terrainMapToScene } from './scene/terrain-scene.js';
 export {
   linkedPosts,
   type OverlayPost,
@@ -114,8 +90,8 @@ export { type ElevationField, projectTile } from './terrain/elevation.js';
 export { ROAD_GROUND_PATTERN, roadKindsIn } from './terrain/road-overlay.js';
 export { cellNode, type NodeXY, nodeLift, triangleANodes, triangleBNodes } from './terrain/tessellation.js';
 export { ALL_CORNERS, mixBits, PAIR_BY_CORNERS } from './terrain/transition-pairs.js';
-export { patternSrcRect, type SrcRect, texturePageKey } from './terrain/uv.js';
-export { paintsWater, type WaterCellFractions, waterCellFractions } from './terrain/water.js';
+export { patternSrcRect, texturePageKey } from './terrain/uv.js';
+export { paintsWater } from './terrain/water.js';
 export {
   AMBIENT_LEVEL_AMOUNTS,
   AMBIENT_NO_WEATHER,
@@ -126,11 +102,6 @@ export {
   winterWeather,
 } from './weather/ambient.js';
 export { THUNDER_MAX_DELAY_SECONDS, thunderDelaySeconds } from './weather/climate.js';
-export {
-  buildWeatherField,
-  WEATHER_SECTOR_NODES,
-  type WeatherField,
-  weatherAmountAt,
-} from './weather/field.js';
+export { WEATHER_SECTOR_NODES, weatherAmountAt } from './weather/field.js';
 export type { LightningStrike, WeatherConditions, WeatherKind, WeatherRegionInput } from './weather/types.js';
 export { WEATHER_DENSITY_FULL, WEATHER_KINDS } from './weather/types.js';

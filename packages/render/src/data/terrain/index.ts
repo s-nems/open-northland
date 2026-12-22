@@ -2,8 +2,7 @@
  *  headlessly. */
 
 export { type BrightnessField, makeBrightnessField, scaleColour } from './brightness.js';
-export { type CellBox, growBox, joinedBox } from './cell-box.js';
-export { clampedCellAt, makeCellSampler } from './cell-field.js';
+export { type CellBox, growBox } from './cell-box.js';
 export { appendedNames } from './dictionary.js';
 export {
   type EditableElevationField,
@@ -23,9 +22,6 @@ export {
   halfTrianglesA,
   halfTrianglesB,
   ROAD_GROUND_PATTERN,
-  type RoadPaint,
-  type RoadVariant,
-  roadKindsIn,
   roadPaintOf,
   roadTransitionsOf,
   roadVariant,
@@ -42,25 +38,16 @@ export {
   triangleANodes,
   triangleBNodes,
 } from './tessellation.js';
-export {
-  type CellTexture,
-  patternSrcRect,
-  rectTriangleUVs,
-  type SrcRect,
-  texturePageKey,
-  triangleUVs,
-} from './uv.js';
+export { type CellTexture, patternSrcRect, rectTriangleUVs, texturePageKey, triangleUVs } from './uv.js';
 export {
   landWaterCode,
   NO_WATER,
   paintsWater,
   SHORE_VALUES,
   WATER_CODE,
-  type WaterCellFn,
   type WaterCellFractions,
   type WaterField,
   WaterGrid,
-  type WaterNodeFn,
   waterCellFractions,
   waterCode,
   waterSurfaceAt,

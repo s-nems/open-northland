@@ -3,8 +3,6 @@ import { RECIPE_DEFS, RECIPE_NAMES, RECIPE_OP, type RecipeType } from '../edits/
 import type { CatalogueEntry } from './entry.js';
 import { valueKey } from './values.js';
 
-export { RECIPE_NAMES, type RecipeName } from '../edits/recipes/table.js';
-
 const recipeKey = (type: RecipeType | 'op'): string => `recipe:${type}`;
 
 const LIGHTS = Object.keys(LIGHT_MOODS)

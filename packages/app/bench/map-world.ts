@@ -123,7 +123,7 @@ function queryOf(raw: string): string {
  * entry does not read, such as `lang`, are ignored. Only the defaults differ from the browser's: fog
  * {@link BENCH_FOG} and seed {@link DEFAULT_SEED} when the search names none.
  */
-function benchSession(search: URLSearchParams): BenchSession {
+export function benchSession(search: URLSearchParams): BenchSession {
   const params = new URLSearchParams(search);
   const mapId = mapIdParam(params);
   if (mapId === null || mapId === '') throw new Error(`the session '?${search}' names no map`);
