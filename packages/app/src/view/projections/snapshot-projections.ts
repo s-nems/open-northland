@@ -164,6 +164,11 @@ export function createSnapshotProjections(
     if (seat !== null) signpostReach?.(seat);
     return viewer.version() + (inventoryVersion?.() ?? 0);
   };
+  /** The marks over ground the viewer sees. */
+  const inSight = <T extends { readonly x: number; readonly y: number }>(marks: T[]): T[] => {
+    const fog = fogGates.current();
+    return fog === null ? marks : marks.filter(({ x, y }) => fogTileVisible(fog, x / ONE, y / ONE));
+  };
   const hudModelFor = memoBySnapshot((snapshot: WorldSnapshot) => {
     const seat = viewer.seat();
     if (seat === null) return emptyHud(snapshot.tick);
@@ -174,20 +179,19 @@ export function createSnapshotProjections(
     viewport?: Viewport,
   ) => ReturnType<typeof computeLifeHearts>) =>
     memoByScreen(
-      (snapshot, box) => {
-        const list = computeLifeHearts(
-          snapshot,
-          {
-            isLivestockTribe: hearts.isLivestockTribe,
-            playerColourOf: hearts.playerColourOf,
-            selected: hearts.selection?.ids(),
-            viewer: viewer.seat(),
-          },
-          box,
-        );
-        const fog = fogGates.current();
-        return fog === null ? list : list.filter((h) => fogTileVisible(fog, h.x / ONE, h.y / ONE));
-      },
+      (snapshot, box) =>
+        inSight(
+          computeLifeHearts(
+            snapshot,
+            {
+              isLivestockTribe: hearts.isLivestockTribe,
+              playerColourOf: hearts.playerColourOf,
+              selected: hearts.selection?.ids(),
+              viewer: viewer.seat(),
+            },
+            box,
+          ),
+        ),
       () => hearts.selection?.version() ?? 0,
     );
   // The hearts key on the selection; a seat switch or a team-colour change, rare beside a pick,
@@ -199,34 +203,22 @@ export function createSnapshotProjections(
   const experienceStarsFor = memoByScreen(
     (snapshot, box) => {
       if (starRules === undefined) return [];
-      const stars = computeExperienceStars(
-        snapshot,
-        { ...starRules, viewer: viewer.seat(), selected: hearts.selection?.ids() },
-        box,
-      );
-      const fog = fogGates.current();
-      return fog === null ? stars : stars.filter((s) => fogTileVisible(fog, s.x / ONE, s.y / ONE));
+      const inputs = { ...starRules, viewer: viewer.seat(), selected: hearts.selection?.ids() };
+      return inSight(computeExperienceStars(snapshot, inputs, box));
     },
     () => viewer.version() + (hearts.selection?.version() ?? 0),
   );
   let notedSettlers: ReadonlySet<number> = new Set();
   let notedVersion = 0;
   const settlerBubbles = memoByScreen(
-    (snapshot, box) => {
-      const bubbles = computeSettlerBubbles(snapshot, pickableSeat(viewer), notedSettlers, box);
-      const fog = fogGates.current();
-      return fog === null ? bubbles : bubbles.filter((b) => fogTileVisible(fog, b.x / ONE, b.y / ONE));
-    },
+    (snapshot, box) => inSight(computeSettlerBubbles(snapshot, pickableSeat(viewer), notedSettlers, box)),
     () => viewerVersion() + notedVersion,
   );
   const doorBadges: DoorBadgeCache = { held: new Map() };
-  const doorBadgesFor = memoByScreen((snapshot, box) => {
-    const badges = computeDoorBadges(snapshot, buildingInfoOf, roleOf, box, doorBadges);
-    const fog = fogGates.current();
-    return fog === null
-      ? badges
-      : badges.filter((badge) => fogTileVisible(fog, badge.x / ONE, badge.y / ONE));
-  }, viewerVersion);
+  const doorBadgesFor = memoByScreen(
+    (snapshot, box) => inSight(computeDoorBadges(snapshot, buildingInfoOf, roleOf, box, doorBadges)),
+    viewerVersion,
+  );
   let openDoors: ReadonlySet<number> = new Set();
   const openDoorsFor = memoByScreen(
     (snapshot, box) => {

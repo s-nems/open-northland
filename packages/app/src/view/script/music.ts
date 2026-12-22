@@ -13,9 +13,9 @@ export interface MapSoundtrack {
   readonly load: MapRecordingLoader | null;
 }
 
-/** What music a rule plays once sounds as: what the map lists, a piece, or the map's recording; null
- *  where that is none, or a recording the map lacks. */
-function onceMusic(soundtrack: MapSoundtrack, music: ScriptMusic): MusicMap['music'] {
+/** What `music` a rule names sounds as: what the map lists, a piece, or the map's recording; null where
+ *  that is none, or a recording the map lacks. */
+function namedMusic(soundtrack: MapSoundtrack, music: ScriptMusic): MusicMap['music'] {
   switch (music.kind) {
     case 'listed':
       return soundtrack.listed;
@@ -48,18 +48,9 @@ export function heardMusic(
   const choice =
     (seat === null ? undefined : choices.find((each) => each.seat === seat)) ??
     choices.find((each) => each.seat === null);
-  if (choice === undefined) return listed;
-  const { music } = choice;
-  switch (music.kind) {
-    case 'listed':
-      return listed;
-    case 'piece':
-      return { music: music.music, chosen: true };
-    case 'recording': {
-      const recording = soundtrack.recordings[music.recording];
-      return recording === undefined ? listed : { music: { recording }, chosen: true };
-    }
-  }
+  if (choice === undefined || choice.music.kind === 'listed') return listed;
+  const music = namedMusic(soundtrack, choice.music);
+  return music === null ? listed : { music, chosen: true };
 }
 
 /** The script's music on `driver`, over what `soundtrack` lists. */
@@ -73,7 +64,7 @@ export function createScriptMusic(
       driver.setMapMusic(heard.music, heard.chosen);
     },
     musicOnce(music: ScriptMusic): void {
-      const once = onceMusic(soundtrack, music);
+      const once = namedMusic(soundtrack, music);
       if (once !== null) driver.playMusicOnce(once);
     },
   };
