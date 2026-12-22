@@ -398,7 +398,7 @@ export class PagePrescaler {
       this.renderer.render({ container: quad, target, clear: row === 0, clearColor: TRANSPARENT });
     } finally {
       quad.destroy();
-      geometry.destroy();
+      geometry.destroy(true);
       shader.destroy();
     }
   }

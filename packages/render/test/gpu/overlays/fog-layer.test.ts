@@ -1,5 +1,5 @@
 import { FOG_STATE } from '@open-northland/sim';
-import { BindGroup } from 'pixi.js';
+import { BindGroup, Mesh } from 'pixi.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FogLayer } from '../../../src/gpu/overlays/fog-layer.js';
 import { fogViewOf } from '../../support/fixtures.js';
@@ -47,5 +47,18 @@ describe('FogLayer', () => {
     layer.destroy();
     expect(source?.destroyed).toBe(false);
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('draws no wash where the viewer sees every cell, and frees the lattice a moved band replaced', () => {
+    const layer = new FogLayer();
+    const [wash] = layer.container.children;
+    if (!(wash instanceof Mesh)) throw new Error('the wash is no mesh');
+    layer.update({ ...VIEW, stateAt: () => FOG_STATE.VISIBLE }, SMALL_VIEWPORT);
+    expect(wash.visible).toBe(false);
+
+    const replaced = wash.geometry.buffers;
+    layer.update({ ...VIEW, generation: 2 }, WIDE_VIEWPORT);
+    expect(wash.visible).toBe(true);
+    expect(replaced.map((buffer) => buffer.destroyed)).toEqual(replaced.map(() => true));
   });
 });

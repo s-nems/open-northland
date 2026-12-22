@@ -8,7 +8,7 @@ import { type Container, Mesh } from 'pixi.js';
 export function destroyMeshChildren(container: Container): void {
   for (const child of container.children) {
     if (child instanceof Mesh) {
-      child.geometry.destroy();
+      child.geometry.destroy(true);
       child.shader?.destroy();
     }
   }

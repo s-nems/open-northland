@@ -165,7 +165,7 @@ export class FogLayer {
         uvs,
         indices,
       });
-      previous.destroy();
+      previous.destroy(true);
       this.geometryKey = geometryKey;
     } else {
       this.mesh.geometry.uvs = uvs;
@@ -181,7 +181,9 @@ export class FogLayer {
     mask.bandH = bandH;
     mask.texW = this.texW;
     mask.texH = this.texH;
-    this.mesh.visible = true;
+    // Nothing hidden, nothing to draw: Pixi draws a small mesh left without triangles with the triangles
+    // its batch held before.
+    this.mesh.visible = indices.length > 0;
     // Marked only now: a failed alloc above retries next frame instead of skipping on a stale signature.
     this.key = key;
   }

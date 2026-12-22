@@ -65,7 +65,7 @@ export function mintRangeRing(radiusNodes: number, metric: RangeMetric, kind: Ra
   const ring = new Mesh({ geometry, texture: Texture.WHITE });
   ring.tint = RANGE_RING_COLOR[kind];
   ring.alpha = RANGE_RING_ALPHA;
-  ring.once('destroyed', () => geometry.destroy());
+  ring.once('destroyed', () => geometry.destroy(true));
   return ring;
 }
 
