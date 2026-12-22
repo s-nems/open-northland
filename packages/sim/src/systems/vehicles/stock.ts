@@ -149,6 +149,12 @@ function holdOf(world: World, vehicle: Entity, content: ContentSet, goodType: nu
   return good === null ? null : { type, good, stock };
 }
 
+/** The units of `delta` a count of `have` takes: nothing of a cut below zero, and an addition up to `room`. */
+function unitsMoved(have: number, delta: number, room: number): number {
+  if (have + delta < 0) return 0;
+  return delta > 0 ? Math.min(delta, Math.max(0, room)) : delta;
+}
+
 /**
  * Add `delta` units of `goodType` to the hold: the good is aliased, a negative
  * result is refused, the addition is clamped to the free budget, and a vehicle with no cargo hand
@@ -165,9 +171,7 @@ export function modifyVehicleStock(
   const hold = holdOf(world, vehicle, content, goodType);
   if (hold === null) return 0;
   const have = hold.stock.lines.get(hold.good)?.current ?? 0;
-  if (have + delta < 0) return 0;
-  const room = vehicleLineCap(hold.type) - vehicleLoad(hold.stock);
-  const moved = delta > 0 ? Math.min(delta, Math.max(0, room)) : delta;
+  const moved = unitsMoved(have, delta, vehicleLineCap(hold.type) - vehicleLoad(hold.stock));
   if (moved === 0) return 0;
   const line = lineOf(world.mut(vehicle, VehicleStock), hold.good);
   line.current = have + moved;
@@ -190,9 +194,7 @@ export function modifyVehicleReserved(
   const hold = holdOf(world, vehicle, content, goodType);
   if (hold === null) return 0;
   const have = hold.stock.lines.get(hold.good)?.reserved ?? 0;
-  if (have + delta < 0) return 0;
-  const room = vehicleLineCap(hold.type) - vehicleReservedLoad(hold.stock);
-  const moved = delta > 0 ? Math.min(delta, Math.max(0, room)) : delta;
+  const moved = unitsMoved(have, delta, vehicleLineCap(hold.type) - vehicleReservedLoad(hold.stock));
   if (moved === 0) return 0;
   lineOf(world.mut(vehicle, VehicleStock), hold.good).reserved = have + moved;
   return moved;
@@ -216,9 +218,7 @@ export function tradeVehicleStock(
   const hold = holdOf(world, vehicle, content, goodType);
   if (hold === null) return 0;
   const have = hold.stock.lines.get(hold.good)?.current ?? 0;
-  if (have + delta < 0) return 0;
-  const room = vehicleLineCap(hold.type) - vehicleLoad(hold.stock);
-  const moved = delta > 0 ? Math.min(delta, Math.max(0, room)) : delta;
+  const moved = unitsMoved(have, delta, vehicleLineCap(hold.type) - vehicleLoad(hold.stock));
   if (moved === 0) return 0;
   const bookingRoom = vehicleLineCap(hold.type) - vehicleReservedLoad(hold.stock);
   const line = lineOf(world.mut(vehicle, VehicleStock), hold.good);
