@@ -16,9 +16,10 @@ import {
   Stockpile,
   setSignpostNavigation,
   WALK_RANGE_NODES,
+  WallFoundation,
 } from '../../../src/components/index.js';
 import { CommandQueue } from '../../../src/core/command-queue.js';
-import { aiCommand, type Command, type PlayerCommand } from '../../../src/core/commands/index.js';
+import type { Command } from '../../../src/core/commands/index.js';
 import { PersonalNames } from '../../../src/core/personal-names.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { EventBuffer, Rng, type ScriptLandscapeType, Simulation } from '../../../src/index.js';
@@ -26,7 +27,6 @@ import type { TerrainGraph } from '../../../src/nav/terrain/index.js';
 import { AI_HANDLER_ROUND_TICKS } from '../../../src/systems/ai-shared/cadence.js';
 import { seatRaiders } from '../../../src/systems/ai-shared/military/defence/threat.js';
 import { planSettlementDefence } from '../../../src/systems/ai-shared/military/settlement-defence.js';
-import { ownedSettlers } from '../../../src/systems/ai-shared/seat-roster.js';
 import {
   MAP_AI_DEFENCE_REACH_POINTS,
   MAP_AI_PEACE_ARCHERS_PER_CLASS,
@@ -49,7 +49,6 @@ import {
   TOWN_REPAIR_BUILDERS,
   townStaffingOrders,
 } from '../../../src/systems/map-ai/town.js';
-import { wallList, wallRebuildOrders } from '../../../src/systems/map-ai/walls.js';
 import { aiContent } from '../../fixtures/ai-content.js';
 import { nationOf, placedType, placing, typedPlacement } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
@@ -640,115 +639,18 @@ describe('ai program town - rebuilding', () => {
     ]);
   });
 
-  /** A wall and an open gate of the seat, remembered and then razed, with a civilian beside them. */
-  function razedWalls(sim: Simulation): ReturnType<typeof wallList> {
-    sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: SEAT, tribes: [VIKING] });
-    const gate = { x: HOME.x + 12, y: HOME.y };
-    for (const command of [wallAt(WALL_ROW, HOME), wallAt(OPEN_GATE_ROW, gate)]) {
-      sim.enqueueSetup({ ...command, underConstruction: false });
-    }
-    spawn(sim, 1, { x: HOME.x, y: HOME.y + 8 }, CIVILIST);
-    const walls = wallList(sim.world, ctxOf(sim), terrainOf(sim), SEAT, { hx: HQ.x, hy: HQ.y });
-    for (const e of [...sim.world.query(Palisade)]) sim.world.destroy(e);
-    return walls;
-  }
-
-  function wallRebuilds(sim: Simulation, walls: ReturnType<typeof wallList>): PlayerCommand[] {
-    const ctx = ctxOf(sim);
-    const raiders = seatRaiders(sim.world, ctx, terrainOf(sim), SEAT);
-    return wallRebuildOrders(sim.world, ctx, terrainOf(sim), SEAT, walls, raiders);
-  }
-
-  it('raises a lost wall and gate again where they stood, the gate shut', () => {
+  it('leaves a razed wall of the map seat as a foundation, not a fresh wall order', () => {
     const sim = townSim();
-    const walls = razedWalls(sim);
-    const orders = wallRebuilds(sim, walls);
-    expect(orders).toEqual([
-      { ...wallAt(WALL_ROW, HOME), underConstruction: true },
-      { ...wallAt(SHUT_GATE_ROW, { x: HOME.x + 12, y: HOME.y }), underConstruction: true },
-    ]);
-    for (const command of orders) sim.enqueue(aiCommand(SEAT, command, 'map-ai'));
-    sim.step();
-    const raised = [...sim.world.query(Palisade)].map((e) => sim.world.get(e, Palisade).gfxIndex);
-    expect(raised).toEqual([WALL_ROW, SHUT_GATE_ROW]);
-    expect(wallRebuilds(sim, walls)).toEqual([]);
-  });
-
-  /** A segment with a gate whose post the map stood on the segment's node, both remembered. */
-  function gateOverSegment(sim: Simulation): {
-    walls: ReturnType<typeof wallList>;
-    gateAt: { x: number; y: number };
-  } {
-    const gateAt = { x: HOME.x + 2, y: HOME.y };
     sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: SEAT, tribes: [VIKING] });
     sim.enqueueSetup({ ...wallAt(WALL_ROW, HOME), underConstruction: false });
-    sim.enqueueSetup({ ...wallAt(SHUT_GATE_ROW, gateAt), underConstruction: false, force: true });
-    spawn(sim, 1, { x: HOME.x, y: HOME.y + 8 }, CIVILIST);
-    return { walls: wallList(sim.world, ctxOf(sim), terrainOf(sim), SEAT, { hx: HQ.x, hy: HQ.y }), gateAt };
-  }
-
-  function destroyGate(sim: Simulation): void {
-    const gate = [...sim.world.query(Palisade)].find((e) => sim.world.get(e, Palisade).gate !== null);
-    if (gate === undefined) throw new Error('setup: the gate was refused');
-    sim.world.destroy(gate);
-  }
-
-  it('raises a gate again across the segment the map stood its post on, never under a house built since', () => {
-    const sim = townSim();
-    const { walls, gateAt } = gateOverSegment(sim);
-    destroyGate(sim);
-    const orders = wallRebuilds(sim, walls);
-    expect(orders).toEqual([
-      {
-        ...wallAt(SHUT_GATE_ROW, gateAt),
-        underConstruction: true,
-        waivedGround: [{ x: HOME.x, y: HOME.y, obstacle: 0, walls: 1 }],
-      },
-    ]);
-    for (const command of orders) sim.enqueue(aiCommand(SEAT, command, 'map-ai'));
     sim.step();
-    expect(wallRebuilds(sim, walls)).toEqual([]);
-
-    destroyGate(sim);
-    place(sim, HOME_TYPE, gateAt);
-    expect(wallRebuilds(sim, walls)).toEqual([]);
-  });
-
-  it('keeps a gate out of a passage a wall took since, though the segment under its post is gone', () => {
-    const sim = townSim();
-    const { walls } = gateOverSegment(sim);
-    for (const e of [...sim.world.query(Palisade)]) sim.world.destroy(e);
-    sim.enqueueSetup({ ...wallAt(WALL_ROW, { x: HOME.x + 3, y: HOME.y }), underConstruction: false });
+    const [wall] = [...sim.world.query(Palisade)];
+    if (wall === undefined) throw new Error('setup: the wall was refused');
+    sim.world.mut(wall, Health).hitpoints = 0;
     sim.step();
-    expect(wallRebuilds(sim, walls).map((c) => (c.kind === 'placePalisade' ? c.gfxIndex : null))).toEqual([
-      WALL_ROW,
-    ]);
-  });
-
-  it('drops a wall site whose ground a house took after the order', () => {
-    const sim = townSim();
-    const walls = razedWalls(sim);
-    const orders = wallRebuilds(sim, walls);
-    place(sim, HOME_TYPE, HOME);
-    for (const command of orders) sim.enqueue(aiCommand(SEAT, command, 'map-ai'));
-    sim.step();
-    const raised = [...sim.world.query(Palisade)].map((e) => sim.world.get(e, Palisade).gfxIndex);
-    expect(raised).toEqual([SHUT_GATE_ROW]);
-  });
-
-  it('raises no wall with an enemy fighter near it', () => {
-    const sim = townSim();
-    const walls = razedWalls(sim);
-    spawn(sim, 1, { x: HOME.x + REBUILD_NEAR_POINTS / 2, y: HOME.y }, SPEARMAN, FOE);
-    expect(wallRebuilds(sim, walls)).toEqual([]);
-  });
-
-  it('raises no wall none of the seat’s people stands near', () => {
-    const sim = townSim();
-    const walls = razedWalls(sim);
-    for (const e of ownedSettlers(sim.world, SEAT)) sim.world.destroy(e);
-    spawn(sim, 1, { x: HOME.x + REBUILD_NEAR_POINTS * 2, y: HOME.y }, CIVILIST);
-    expect(wallRebuilds(sim, walls)).toEqual([]);
+    const walls = [...sim.world.query(Palisade)];
+    expect(walls).toHaveLength(1);
+    expect(sim.world.has(walls[0] as Entity, WallFoundation)).toBe(true);
   });
 
   it('remembers the seat’s buildings on its first turn and staffs its town on the handler’s round', () => {

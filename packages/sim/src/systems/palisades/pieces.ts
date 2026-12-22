@@ -1,6 +1,5 @@
 import { footprintCellDx, joinedAnchor } from '@open-northland/data';
 import { ownerOf, Palisade, Position } from '../../components/index.js';
-import type { PalisadeGroundWaiver } from '../../core/commands/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { nodeOfPosition } from '../../nav/halfcell.js';
 import type { ScriptLandscapeType, TerrainGraph } from '../../nav/terrain/index.js';
@@ -10,6 +9,14 @@ import { canonicalById, NodeBuckets } from '../spatial/nodes.js';
 /** A wall laid one piece at a time, joined end to end, rather than a post of a line. */
 export function isWallPiece(type: ScriptLandscapeType | undefined): boolean {
   return type?.wall?.joints !== undefined;
+}
+
+/** What one body node of a wall piece may stand over when it joins another piece of its owner. */
+interface JoinedWallAllowance {
+  readonly x: number;
+  readonly y: number;
+  readonly obstacle: number;
+  readonly walls: number;
 }
 
 const piecesOf = new WeakMap<TerrainGraph, readonly ScriptLandscapeType[]>();
@@ -35,7 +42,7 @@ export function joinedPieceAllowance(
   terrain: TerrainGraph,
   type: ScriptLandscapeType,
   owner: number | undefined,
-): (x: number, y: number) => ((slot: number) => PalisadeGroundWaiver | undefined) | undefined {
+): (x: number, y: number) => ((slot: number) => JoinedWallAllowance | undefined) | undefined {
   const joints = type.wall?.joints;
   if (joints === undefined) return () => undefined;
   let byNode: NodeBuckets | undefined;

@@ -1,8 +1,9 @@
-import { parseContentSet } from '@open-northland/data';
+import { parseContentSet, type WallJoint } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   addPerson,
   Building,
+  GateControl,
   Health,
   Owner,
   Palisade,
@@ -91,6 +92,49 @@ const OPEN_GATE: ScriptLandscapeType = {
   wall: { ...GATE_WALL, gate: { open: true, counterpartGfxIndex: 696 } },
 };
 
+const PIECE_JOINTS: readonly WallJoint[] = [
+  { q: -6, r: 0, line: 'h', toward: -1 },
+  { q: 6, r: 0, line: 'h', toward: 1 },
+];
+const STONE_WALL_RECORD = {
+  maxHitpoints: 400,
+  repairPerStrike: 4,
+  construction: [{ goodType: STONE, amount: 2 }],
+};
+const STONE_PIECE: ScriptLandscapeType = {
+  typeId: 901,
+  walk: [
+    { dx: -2, dy: 0 },
+    { dx: -1, dy: 0 },
+    { dx: 0, dy: 0 },
+    { dx: 1, dy: 0 },
+    { dx: 2, dy: 0 },
+  ],
+  build: [],
+  groups: [],
+  wall: { ...STONE_WALL_RECORD, joints: PIECE_JOINTS },
+};
+const STONE_GATE_WALL = { ...STONE_WALL_RECORD, joints: PIECE_JOINTS };
+const STONE_GATE_CLOSED: ScriptLandscapeType = {
+  typeId: 902,
+  walk: [
+    { dx: -2, dy: 0 },
+    { dx: -1, dy: 0 },
+    { dx: 0, dy: 0 },
+    { dx: 1, dy: 0 },
+    { dx: 2, dy: 0 },
+  ],
+  build: [],
+  groups: [],
+  wall: { ...STONE_GATE_WALL, gate: { open: false, counterpartGfxIndex: 903 } },
+};
+const STONE_GATE_OPEN: ScriptLandscapeType = {
+  ...STONE_GATE_CLOSED,
+  typeId: 903,
+  walk: GATE_POSTS,
+  wall: { ...STONE_GATE_WALL, gate: { open: true, counterpartGfxIndex: 902 } },
+};
+
 function builderContent() {
   return parseContentSet(
     withLooks({
@@ -130,7 +174,10 @@ function builderContent() {
 function foundationSim() {
   const map = {
     ...grassNodeMap(MAP_WIDTH, MAP_HEIGHT),
-    landscapes: { types: [WALL, CLOSED_GATE, OPEN_GATE], placements: [] },
+    landscapes: {
+      types: [WALL, CLOSED_GATE, OPEN_GATE, STONE_PIECE, STONE_GATE_CLOSED, STONE_GATE_OPEN],
+      placements: [],
+    },
   };
   const sim = new Simulation({ seed: 7, content: builderContent(), map });
   return { sim, map };
@@ -229,6 +276,20 @@ function strikeOnce(sim: Simulation, site: Entity): Entity {
   expect(claimSite(sim.world, site, claimant)).toBe(true);
   expect(advanceConstructionLabor(sim.world, ctxOf(sim), site, claimant)).toBe(true);
   return claimant;
+}
+
+/** Hammer a stone piece foundation to full labor, as its house-like crew would, and return the swings. */
+function raiseStoneFoundation(sim: Simulation, site: Entity): number {
+  setStockAmount(sim.world, site, STONE, 10);
+  const claimant = sim.world.create();
+  sim.world.add(claimant, SiteAssignment, { site, pinned: false });
+  expect(claimSite(sim.world, site, claimant)).toBe(true);
+  let swings = 0;
+  for (; swings < 1000 && sim.world.get(site, UnderConstruction).labor < ONE; swings++) {
+    expect(advanceConstructionLabor(sim.world, ctxOf(sim), site, claimant)).toBe(true);
+  }
+  expect(sim.world.get(site, UnderConstruction).labor).toBe(ONE);
+  return swings;
 }
 
 describe('destroyed palisades and gates leave foundations', () => {
@@ -394,6 +455,81 @@ describe('destroyed palisades and gates leave foundations', () => {
     expect(sim.world.has(foundation, PalisadeBlocking)).toBe(true);
     expect(sim.world.get(foundation, Palisade).gate?.open).toBe(false);
     expect(sim.world.get(foundation, Palisade).gfxIndex).toBe(CLOSED_GATE.typeId);
+  });
+
+  it('keeps a stone piece a piece in its foundation and raises it like a house', () => {
+    const { sim } = foundationSim();
+    buildingAt(sim, STORE, 4);
+    const wall = placeWall(sim, 24, STONE_PIECE.typeId);
+    expect(sim.world.get(wall, Palisade).piece).toBe(true);
+
+    sim.world.mut(wall, Health).hitpoints = 0;
+    sim.step();
+
+    const foundation = foundationAt(sim, 24);
+    expect(sim.world.get(foundation, Palisade)).toMatchObject({
+      gfxIndex: STONE_PIECE.typeId,
+      piece: true,
+      built: ZERO,
+      gate: null,
+    });
+    const swings = raiseStoneFoundation(sim, foundation);
+    expect(swings).toBeGreaterThan(1);
+    constructionSystem(sim.world, ctxOf(sim));
+    expect(sim.world.has(foundation, UnderConstruction)).toBe(false);
+    expect(sim.world.has(foundation, PalisadeBlocking)).toBe(true);
+    expect(sim.world.get(foundation, Palisade).piece).toBe(true);
+    expect(sim.world.get(foundation, Health).hitpoints).toBe(STONE_WALL_RECORD.maxHitpoints);
+  });
+
+  it('keeps a stone gate automatic once its foundation is rebuilt', () => {
+    const { sim } = foundationSim();
+    buildingAt(sim, STORE, 4);
+    const gate = placeWall(sim, 30, STONE_GATE_CLOSED.typeId);
+    expect(sim.world.get(gate, Palisade).piece).toBe(true);
+    expect(sim.world.has(gate, GateControl)).toBe(false);
+
+    sim.world.mut(gate, Health).hitpoints = 0;
+    sim.step();
+
+    const foundation = foundationAt(sim, 30);
+    expect(sim.world.get(foundation, Palisade)).toMatchObject({
+      gfxIndex: STONE_GATE_CLOSED.typeId,
+      piece: true,
+      gate: { open: false, counterpartGfxIndex: STONE_GATE_OPEN.typeId },
+    });
+    raiseStoneFoundation(sim, foundation);
+    constructionSystem(sim.world, ctxOf(sim));
+    expect(sim.world.has(foundation, UnderConstruction)).toBe(false);
+    expect(sim.world.has(foundation, PalisadeBlocking)).toBe(true);
+    expect(sim.world.get(foundation, Palisade).piece).toBe(true);
+    expect(sim.world.get(foundation, GateControl)).toEqual({ mode: 'automatic' });
+  });
+
+  it('keeps an automatic gate mode across its foundation and resumes opening when rebuilt', () => {
+    const { sim } = foundationSim();
+    buildingAt(sim, STORE, 4);
+    const gate = placeWall(sim, 30, CLOSED_GATE.typeId);
+    sim.world.add(gate, GateControl, { mode: 'automatic' });
+    const enemy = enemyAt(sim, 34);
+
+    sim.world.mut(gate, Health).hitpoints = 0;
+    sim.step();
+
+    const foundation = foundationAt(sim, 30);
+    expect(sim.world.get(foundation, GateControl)).toEqual({ mode: 'automatic' });
+    strikeOnce(sim, foundation);
+    constructionSystem(sim.world, ctxOf(sim));
+    expect(sim.world.has(foundation, UnderConstruction)).toBe(true);
+
+    sim.world.destroy(enemy);
+    constructionSystem(sim.world, ctxOf(sim));
+    expect(sim.world.has(foundation, UnderConstruction)).toBe(false);
+    expect(sim.world.get(foundation, Palisade).gate?.open).toBe(false);
+    expect(sim.world.get(foundation, GateControl)).toEqual({ mode: 'automatic' });
+
+    sim.step();
+    expect(sim.world.get(foundation, Palisade).gate?.open).toBe(true);
   });
 
   it('leaves nothing for an unfinished site, a destroyed foundation, a neutral wall or a player demolition', () => {

@@ -547,7 +547,7 @@ export class Simulation {
    *  mapless sim. */
   palisadeProbe(gfxIndex: number, player?: number): PlacementProbe | null {
     if (this.terrain === undefined) return null;
-    const probe = palisadePlacementProbe(this.world, this.content, this.terrain, gfxIndex, false, [], player);
+    const probe = palisadePlacementProbe(this.world, this.content, this.terrain, gfxIndex, false, player);
     const peace = peaceGroundFor(this.world, player);
     if (probe === null || peace === null) return probe;
     return { canPlace: (x, y) => probe.canPlace(x, y) && !peace.bars(x, y) };
