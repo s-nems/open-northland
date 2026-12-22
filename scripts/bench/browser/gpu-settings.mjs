@@ -5,6 +5,7 @@ import {
   benchBrowserInfo,
   cameraAt,
   checkpointSession,
+  collectPageErrors,
   DEVICE_SCALE,
   densestBuildings,
   nearestCoast,
@@ -220,10 +221,7 @@ try {
   browser = await openBenchBrowser();
   metadata.browser = benchBrowserInfo(browser);
   page = await openBenchPage(browser);
-  page.on('pageerror', (e) => metadata.errors.push(e.message));
-  page.on('console', (m) => {
-    if (m.type() === 'error') metadata.errors.push(m.text());
-  });
+  collectPageErrors(page, metadata.errors);
   await page.goto(options.origin.origin);
   let town = null;
   for (const session of options.sessions) {

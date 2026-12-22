@@ -6,6 +6,7 @@ import {
   benchBrowserInfo,
   cameraAt,
   checkpointSession,
+  collectPageErrors,
   DEVICE_SCALE,
   densestBuildings,
   loadGateNote,
@@ -133,10 +134,7 @@ try {
   const system = await browserSession.send('SystemInfo.getInfo');
   page = await openBenchPage(browser);
   const errors = metadata.errors;
-  page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text());
-  });
+  collectPageErrors(page, errors);
   await page.goto(url.origin);
   if (metadata.cpuThrottle !== null) await throttleCpu(page, metadata.cpuThrottle);
   const simWorker = workerProfile ? await simWorkerChannel(page) : null;
