@@ -72,13 +72,11 @@ function routeGestures(
       const hit = over === null ? null : hitAt(over);
       return { nodes, index: hit?.kind === 'node' ? hit.index : null };
     }
-    const { index, fresh } = grab;
-    return {
-      nodes: fresh
-        ? [...nodes.slice(0, index), over, ...nodes.slice(index)]
-        : nodes.map((each, at) => (at === index ? (over ?? each) : each)),
-      index,
-    };
+    const { index, fresh, pressed } = grab;
+    if (fresh) return { nodes: [...nodes.slice(0, index), over, ...nodes.slice(index)], index };
+    // A press may land beside the node it takes, which stays until the pointer leaves that spot.
+    const moved = sameSpot(over, pressed) ? undefined : over;
+    return { nodes: nodes.map((each, at) => (at === index ? (moved ?? each) : each)), index };
   };
   const draw = (): void => {
     const { nodes, index } = held();
@@ -124,7 +122,7 @@ function routeGestures(
       else if (clicked && press.alt) refuse(route.removed(taken.index));
       else if (clicked && taken.index === route.nodes().length - 1 && route.finished !== undefined)
         route.finished();
-      else route.moved(taken.index, to);
+      else if (!clicked) route.moved(taken.index, to);
       draw();
     },
     hovering(at, offMap) {
