@@ -31,7 +31,7 @@ export interface StageKeysDeps {
   readonly mode: () => PlaceMode;
   readonly chooseTool: (id: ToolId) => void;
   /** The pointer's selection and clipboard. */
-  readonly selection: Pick<SelectTool, 'selected' | 'copy' | 'paste' | 'remove' | 'selectAll'>;
+  readonly selection: Pick<SelectTool, 'selected' | 'copy' | 'cut' | 'paste' | 'remove' | 'selectAll'>;
   readonly sized: () => boolean;
   readonly resizeBrush: (direction: 1 | -1) => void;
   readonly stepVariant: (by: 1 | -1) => void;
@@ -49,7 +49,9 @@ export function listenStageKeys(deps: StageKeysDeps, signal: AbortSignal): void 
   window.addEventListener(
     'keydown',
     (event) => {
-      if (!deps.listens() || event.altKey || isFieldKey(event)) return;
+      if (!deps.listens() || event.isComposing || event.altKey || isFieldKey(event)) return;
+      // A question of the stage keeps its keys: Delete on its buttons asks no second one.
+      if (event.target instanceof Element && event.target.closest('dialog') !== null) return;
       const tool = deps.tool();
       if (event.ctrlKey || event.metaKey) {
         const letter = letterOf(event);
@@ -63,9 +65,8 @@ export function listenStageKeys(deps: StageKeysDeps, signal: AbortSignal): void 
           else selection.selectAll();
         } else if (tool !== 'pointer') return;
         else if (command === 'copy') selection.copy();
-        else if (command === 'cut') {
-          if (selection.copy()) selection.remove();
-        } else if (selection.copy()) selection.paste();
+        else if (command === 'cut') selection.cut();
+        else if (selection.copy()) selection.paste();
         return;
       }
       const step = brushStepOf(event);
