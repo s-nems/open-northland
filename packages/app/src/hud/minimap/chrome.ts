@@ -81,6 +81,8 @@ export interface MinimapChrome {
   setOverviewKey(key: string | null): void;
   setSignal(state: MinimapSignalState): void;
   focusOverviewButton(): void;
+  /** Shut the open filter drawer; false when it was shut. */
+  closeFilters(): boolean;
   /** Where a view drawn over the framed map mounts, inside the frame's stacking order. */
   readonly root: HTMLElement;
   dispose(): void;
@@ -502,6 +504,11 @@ export function createMinimapChrome(
       setTip(signalButton, state.armed ? `${tip}\n${copy.signalArmed}` : tip);
     },
     focusOverviewButton: () => overviewButton?.focus({ preventScroll: true }),
+    closeFilters: () => {
+      if (!filtersOpen()) return false;
+      showFilters(false, true);
+      return true;
+    },
     dispose: () => {
       showFilters(false);
       document.removeEventListener('pointerdown', onOutsidePress, true);
