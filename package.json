@@ -55,7 +55,6 @@
     "brand": "npm run generate --workspace @open-northland/brand",
     "check:docs": "node scripts/check-docs.mjs",
     "diag": "node scripts/dev/diag-bundle.mjs",
-    "missions:coverage": "tsc --build && node scripts/content/mission-coverage.mjs",
     "mission:script": "node scripts/content/mission-script.mjs",
     "map:convert": "node scripts/content/convert-map.mjs",
     "tickets:list": "node scripts/list-tickets.mjs",

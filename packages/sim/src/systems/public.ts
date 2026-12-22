@@ -223,14 +223,12 @@ export {
   type MatchGoalProgress,
 } from './match/index.js';
 export { PEACE_KEEP_OUT_RADIUS_NODES, PEACE_NOTICE_MINUTES } from './match/peace.js';
-// The mission engine's cadence, the opcodes it runs, and the ids a world's placements carry: the
-// coverage report and the real-content suite read these from outside the package.
+// The mission engine's cadence and the ids a world's placements carry: the real-content suite reads
+// these from outside the package.
 export {
   MISSION_EVALUATION_TICKS,
   missionObjectIds,
   missionObjects,
-  SUPPORTED_GOALS,
-  SUPPORTED_RESULTS,
 } from './missions/index.js';
 export { LEADER_UPKEEP_PERIOD_TICKS } from './movement/herd-roster.js';
 export {

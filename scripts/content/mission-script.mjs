@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // A readable dump of one generated map's mission script: every mission with its decoded goals and
-// results, the opcodes this build cannot run marked, goal texts and briefing pages in one language.
+// results, goal texts and briefing pages in one language.
 // It reads the generated documents only, the script as the game lowers it, so it shows what the game
 // runs, corrections included.
 //
@@ -11,14 +11,6 @@
 import { resolve } from 'node:path';
 import { contentDir } from './dir.mjs';
 import { loweredScript, servedDocument } from './lowered-script.mjs';
-
-let systems;
-try {
-  ({ systems } = await import('../../packages/sim/dist/index.js'));
-} catch (err) {
-  console.error(`mission-script needs the workspace built (npx tsc --build): ${String(err)}`);
-  process.exit(1);
-}
 
 const args = process.argv.slice(2);
 const flag = (name) => {
@@ -54,7 +46,6 @@ const briefing = Object.fromEntries(
     .map((page) => [page.id.slice('pg'.length), page.converted[lang]]),
 );
 
-const supported = { goal: new Set(systems.SUPPORTED_GOALS), result: new Set(systems.SUPPORTED_RESULTS) };
 const SUCCESSFUL_IF = { 0: 'all', 1: 'any', 2: 'half', 3: 'none' };
 
 const text = (id) => (id === undefined || id < 0 ? undefined : strings[`t${id}`]?.[lang]);
@@ -71,14 +62,13 @@ function formatArg(key, value) {
   return `${key}=${String(value)}`;
 }
 
-function formatLine(phase, op) {
+function formatLine(op) {
   const { opcode, ...rest } = op;
   const parts = Object.entries(rest).map(([key, value]) => formatArg(key, value));
-  const mark = supported[phase].has(opcode) ? '' : ' [UNSUPPORTED in this build]';
   let note = '';
   if (opcode === 'PlayCutscene') note = quoted(pageTitle(op.cutscene));
   if (opcode === 'SetHumanName') note = quoted(text(op.stringId));
-  return `${opcode} ${parts.join(' ')}${note}${mark}`;
+  return `${opcode} ${parts.join(' ')}${note}`;
 }
 
 function pageTitle(page) {
@@ -142,9 +132,9 @@ script.missions.forEach((mission, index) => {
   console.log(`\n### ${index} ${mission.debugName ?? ''}  ${state}${rule}`.trimEnd());
   const description = text(mission.descriptionStringId);
   if (description !== undefined) console.log(`  goal text: "${description}"`);
-  for (const line of mission.goals ?? []) console.log(`  goal   ${formatLine('goal', line)}`);
+  for (const line of mission.goals ?? []) console.log(`  goal   ${formatLine(line)}`);
   for (const line of mission.results ?? []) {
-    console.log(`  result ${formatLine('result', line)}`);
+    console.log(`  result ${formatLine(line)}`);
     if (line.opcode === 'PlayCutscene') openedPages.add(line.cutscene);
   }
   for (const line of mission.other ?? []) console.log(`  other  ${line.key} ${line.values.join(' ')}`);

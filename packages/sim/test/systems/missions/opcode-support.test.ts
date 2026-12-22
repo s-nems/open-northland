@@ -9,24 +9,20 @@ import {
 import { describe, expect, it } from 'vitest';
 import { Simulation } from '../../../src/index.js';
 import type { MissionGoalOp, MissionResultOp } from '../../../src/systems/missions/index.js';
-import { SUCCESSFUL_IF, SUPPORTED_GOALS, SUPPORTED_RESULTS } from '../../../src/systems/missions/index.js';
+import { SUCCESSFUL_IF } from '../../../src/systems/missions/index.js';
 import { houseRef } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 import { LOAD_PASS } from './support.js';
 
-/**
- * The published support lists against the evaluators themselves: the coverage report reads the lists,
- * so a name that drifts out of the switch would report coverage the sim does not have.
- */
-
-type SupportedGoal = (typeof SUPPORTED_GOALS)[number];
-type SupportedResult = (typeof SUPPORTED_RESULTS)[number];
+type Samples<Op extends { readonly opcode: string }> = {
+  readonly [K in Op['opcode']]: Extract<Op, { opcode: K }>;
+};
 
 const POINT = { hx: 4, hy: 4 };
 
-/** One well-formed line per listed opcode; the mapped type is what forces an entry for each. */
-const GOAL_SAMPLES: { [K in SupportedGoal]: Extract<MissionGoalOp, { opcode: K }> } = {
+/** One well-formed line per goal a script may hold. */
+const GOAL_SAMPLES: Samples<MissionGoalOp> = {
   HumanIsOnContinent: { opcode: 'HumanIsOnContinent', humanId: 7, point: POINT },
   BuildHouseOnContinent: { opcode: 'BuildHouseOnContinent', player: 0, houseType: 1, point: POINT },
   CheckNumberOfWildAnimals: { opcode: 'CheckNumberOfWildAnimals', tribe: 9, amount: 1 },
@@ -167,7 +163,7 @@ const GOAL_SAMPLES: { [K in SupportedGoal]: Extract<MissionGoalOp, { opcode: K }
   },
 };
 
-const RESULT_SAMPLES: { [K in SupportedResult]: Extract<MissionResultOp, { opcode: K }> } = {
+const RESULT_SAMPLES: Samples<MissionResultOp> = {
   AllowMap: { opcode: 'AllowMap', campaignId: 0, mapId: 1 },
   'Mission quit and play video': { opcode: 'Mission quit and play video', amount: 0 },
   SetHouseOverlayState: { opcode: 'SetHouseOverlayState', objectId: 7, extra: 0, flag: true },
@@ -528,24 +524,30 @@ function reportedOpcodes(goals: MissionGoalOp[], results: MissionResultOp[]): st
   return sim.events.current().flatMap((e) => (e.kind === 'missionUnsupported' ? [e.opcode] : []));
 }
 
-describe('the published opcode support lists', () => {
-  it('names every opcode the evaluators actually run', () => {
-    for (const opcode of SUPPORTED_GOALS) {
-      expect(`${opcode}: ${reportedOpcodes([GOAL_SAMPLES[opcode]], []).join()}`).toBe(`${opcode}: `);
-    }
-    for (const opcode of SUPPORTED_RESULTS) {
-      expect(`${opcode}: ${reportedOpcodes([], [RESULT_SAMPLES[opcode]]).join()}`).toBe(`${opcode}: `);
-    }
+/** What is wrong with each opcode of `names`: no sample line above, or one the sim reports unsupported. */
+function problemsOf<Op>(
+  names: readonly string[],
+  samples: Readonly<Record<string, Op>>,
+  reported: (sample: Op) => readonly string[],
+): string[] {
+  return names.flatMap((name) => {
+    const sample = samples[name];
+    if (sample === undefined) return [`${name}: no sample line in this test`];
+    return reported(sample).length > 0 ? [`${name}: reported as unsupported`] : [];
   });
+}
 
-  it('lists every goal and result a script may hold, so the lists are the whole of it', () => {
+describe('the opcodes the data package declares', () => {
+  it('runs every goal and result a script may hold', () => {
     const notRun: readonly string[] = RESULTS_NOT_RUN;
     const goals = [...MISSION_GOALS.map(([name]) => name), ...OWN_GOAL_NAMES];
     const results = [
       ...MISSION_RESULTS.map(([name]) => name).filter((name) => !notRun.includes(name)),
       ...OWN_RESULT_NAMES,
     ];
-    expect([...SUPPORTED_GOALS].sort()).toEqual(goals.sort());
-    expect([...SUPPORTED_RESULTS].sort()).toEqual(results.sort());
+    expect([
+      ...problemsOf<MissionGoalOp>(goals, GOAL_SAMPLES, (goal) => reportedOpcodes([goal], [])),
+      ...problemsOf<MissionResultOp>(results, RESULT_SAMPLES, (result) => reportedOpcodes([], [result])),
+    ]).toEqual([]);
   });
 });

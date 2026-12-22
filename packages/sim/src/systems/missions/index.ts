@@ -19,7 +19,6 @@ export {
   SUCCESSFUL_IF,
 } from './script.js';
 export { type MissionStatus, missionStatus } from './status.js';
-export { SUPPORTED_GOALS, SUPPORTED_RESULTS } from './supported.js';
 export { MISSION_EVALUATION_TICKS, missionSystem } from './system.js';
 export { type MissionGroupKind, missionCentre, missionHumans } from './targets.js';
 export { type OpenTribute, openTributes } from './tributes.js';
