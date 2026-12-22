@@ -66,6 +66,7 @@ export interface AuditReport {
 /** The files the contract keeps at the translations root beside the language folders. */
 const ROOT_FILES: ReadonlySet<string> = new Set([
   'AGENTS.md',
+  'CLAUDE.md',
   'SOURCES.md',
   'glossary.csv',
   'glossary-project.csv',

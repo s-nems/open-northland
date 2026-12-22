@@ -5,7 +5,7 @@ they run: most of them belong to the nightly run and the release check, not to a
 
 ## Cross-engine determinism
 
-The proofs above run in one Node process. Lockstep multiplayer needs the same state from every
+The determinism tests of `npm test` run in one Node process. Lockstep multiplayer needs the same state from every
 JavaScript engine that ships the game, so `test:engines` boots the app in each engine, pauses the
 session, steps the sim through the `window.__opennorthland` handle the performance probes use (its
 `host.run` and `host.hashState` answer Promises, which the probe awaits), and compares the state-hash

@@ -7,16 +7,27 @@ const TEST_FILE = /\.test\.ts$/;
 const SOURCE = /^((?:packages|tools)\/[^/]+)\/src\/(.+)\.tsx?$/;
 const CODE = /\.[cm]?[jt]sx?$/;
 const REAL_CONTENT = 'packages/app/test/real-content/';
+/** Browser and Electron tests, which need a build and a runner of their own. */
+const END_TO_END = /\/test-e2e\//;
 const IMPORT = /(?:from|import|import\()\s*['"]([^'"]+)['"]/g;
 const WORKSPACE = /^@open-northland\/([^/]+)\/(.+)$/;
 
 /** Files whose change can break any test: only the whole suite covers them. */
-const EVERYTHING = [/^vitest\.config\.ts$/, /^package-lock\.json$/, /^tsconfig[^/]*\.json$/];
+const EVERYTHING = [
+  /^vitest\.config\.ts$/,
+  /^package-lock\.json$/,
+  /^tsconfig[^/]*\.json$/,
+  // The setup files every app test runs through.
+  /^packages\/app\/test\/support\/(clean-worker|dom-shims|fixed-locale|silence-diag)\.ts$/,
+];
+/** What decides whether a map in the map format passes: the format and the tables of `data` it is checked by. */
+const MAP_FORMAT =
+  /^packages\/(map-format\/(src|test\/fixtures)|data\/src\/(schema\/maps|map-folder|missions|script-lines))\//;
 
-/** Tests that guard a contract of a whole package, run for any change to its sources. */
+/** Tests that guard a contract of a whole package, run for any change to what they cover. */
 const CONTRACTS = [
   {
-    of: /^packages\/(sim|lockstep|map-format)\/src\//,
+    of: /^packages\/((sim|lockstep|map-format)\/src|sim\/test\/fixtures|data\/src\/ground-lattice)/,
     tests: [
       'packages/sim/test/core/hygiene.test.ts',
       'packages/sim/test/simulation/fuzz-determinism.test.ts',
@@ -24,12 +35,17 @@ const CONTRACTS = [
       'packages/sim/test/save/fixture.test.ts',
     ],
   },
-  { of: /^packages\/(map-format|map-import)\/src\//, under: 'packages/map-format/test/' },
+  {
+    // Everything that writes a world before its first tick, scanned file by file.
+    of: /^packages\/(app\/src\/scenes|content\/src\/(catalog|gui|map)|world\/src\/(game|session))\//,
+    tests: ['packages/app/test/world-setup-hygiene.test.ts'],
+  },
+  { of: MAP_FORMAT, under: 'packages/map-format/test/' },
+  { of: /^packages\/map-import\/src\//, under: 'packages/map-format/test/' },
+  { of: /^packages\/editor\/test\/fixtures\//, under: 'packages/editor/test/' },
+  // Its tests stand flat and import the package's index, so no path leads from a table to its test.
+  { of: /^packages\/data\/src\//, under: 'packages/data/test/' },
 ];
-/** Changes that can make a map the data pack ships in the map format stop passing. */
-const MAP_FORMAT = /^packages\/map-format\/src\//;
-const DOCS = /\.md$/;
-const SCRIPT = /^scripts\/(.+)\.mjs$/;
 
 /** The repository files an import in `file` may name, or none for a package's bare entry. */
 function targetsOf(file, specifier) {
@@ -49,25 +65,24 @@ function targetsOf(file, specifier) {
  * files and `read` returns one's text.
  */
 export function checksFor(changed, files, read) {
-  if (changed.some((path) => EVERYTHING.some((rule) => rule.test(path)))) return { everything: true };
-  const tests = files.filter((path) => TEST_FILE.test(path));
+  const tests = files.filter((path) => TEST_FILE.test(path) && !END_TO_END.test(path));
   const present = new Set(files);
-  const chosen = new Set(changed.filter((path) => TEST_FILE.test(path) && present.has(path)));
+  const chosen = new Set(tests.filter((path) => changed.includes(path)));
   const add = (matches) => {
     for (const path of tests) if (matches(path)) chosen.add(path);
   };
 
   for (const path of changed) {
+    for (const { of, tests: named, under } of CONTRACTS) {
+      if (!of.test(path)) continue;
+      add((test) => named?.includes(test) || (under !== undefined && test.startsWith(under)));
+    }
     const source = SOURCE.exec(path);
     if (source === null) continue;
     const [, root, module] = source;
     const folder = dirname(module);
     add((test) => test === `${root}/test/${module}.test.ts` || test.startsWith(`${root}/test/${module}/`));
     if (folder !== '.') add((test) => dirname(test) === `${root}/test/${folder}`);
-    for (const { of, tests: named, under } of CONTRACTS) {
-      if (!of.test(path)) continue;
-      add((test) => named?.includes(test) || (under !== undefined && test.startsWith(under)));
-    }
   }
 
   const code = new Set(changed.filter((path) => CODE.test(path) && !TEST_FILE.test(path)));
@@ -79,22 +94,17 @@ export function checksFor(changed, files, read) {
     });
   }
 
-  const scriptTests = new Set();
-  for (const path of changed) {
-    const script = SCRIPT.exec(path);
-    if (script === null) continue;
-    const test = script[1].startsWith('test/') ? path : `scripts/test/${script[1]}.test.mjs`;
-    if (present.has(test) && test.endsWith('.test.mjs')) scriptTests.add(test);
-  }
   const sorted = [...chosen].sort();
   return {
-    everything: false,
+    /** Only the whole suite covers the change; the other checks still name what it leaves out. */
+    everything: changed.some((path) => EVERYTHING.some((rule) => rule.test(path))),
     tests: sorted.filter((path) => !path.startsWith(REAL_CONTENT)),
     // A real-content test runs for its own change only: the nightly run holds the rest.
     contentTests: sorted.filter((path) => path.startsWith(REAL_CONTENT) && changed.includes(path)),
-    scriptTests: [...scriptTests].sort(),
-    packMaps: changed.some((path) => MAP_FORMAT.test(path)),
-    docs: changed.some((path) => DOCS.test(path)),
+    endToEnd: changed.filter((path) => END_TO_END.test(path) && TEST_FILE.test(path) && present.has(path)),
+    scripts: changed.some((path) => path.startsWith('scripts/')),
+    translations: changed.some((path) => path.startsWith('translations/')),
+    packMaps: changed.some((path) => MAP_FORMAT.test(path) && path.includes('/src/')),
     code: changed.some((path) => CODE.test(path) || path.endsWith('.json')),
   };
 }

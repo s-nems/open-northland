@@ -43,8 +43,8 @@ Root `scripts/` holds the Node tools behind the npm commands:
 - `browser/`: the shared Chromium session, input helpers and original-game gate.
 - `content/`: build, locate and inspect generated content (`build-content.mjs`, `convert-map.mjs`,
   mission tools).
-- `test-modes/`: the runners behind `npm run test:content`, `test:pipeline`, `test:engines`,
-  `test:boot` and `test:shaders`.
+- `test-modes/`: the runners behind `npm run test:changed`, `test:nightly`, `test:content`,
+  `test:pipeline`, `test:engines`, `test:boot` and `test:shaders`.
 - `net-lab/`: the multiplayer browser lab and the chaos proxy.
 - `dev/`: `ports.sh`, `reset.sh` and the diagnostic bundle tool.
 - `report/`: `symbolicate.mjs`, which maps a bug report's stacks through a build's hidden source
@@ -170,7 +170,7 @@ npm run test:engines
 fresh conversion into a temporary directory and validates the result. It reads the unpacked data pack at
 `ON_DATA_ROOT`, `.cache/data/unpacked` by default.
 `test:engines` boots the app in Electron and the Playwright browsers and compares their state hashes
-with Node (see `TESTING.md`).
+with Node (see [TEST-TOOLS.md](TEST-TOOLS.md#cross-engine-determinism)).
 
 `npm run missions:coverage` builds the workspace and reports static opcode coverage of the content's
 `[MissionData]` scripts, per opcode and (with `--per-map`) per map. Unknown names count as missing

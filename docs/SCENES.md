@@ -45,7 +45,7 @@ jobs, buildings, controls, and sound bindings belong in the sandbox catalog, not
    scene, so Vitest spreads the runs over workers. `registry.test.ts` counts the files in the domain
    folders and fails until it exists.
 4. Add its title and summary to both locale catalogs.
-5. Run `npm test -- scenes`.
+5. Run the new test file and `packages/app/test/scenes/registry.test.ts`.
 6. Open `http://localhost:5173/?scene=<id>` and perform the human checks named by the ticket.
 
 Keep instructions out of the game view. Put durable assertions in tests and short review notes in the

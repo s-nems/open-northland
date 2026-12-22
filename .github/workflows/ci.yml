@@ -53,7 +53,8 @@ jobs:
         part:
           - npm run test:scripts && npm run typecheck
           - npx vitest run --project=app
-          - npx vitest run --project=core
+          # The API's tests start its compiled workers.
+          - npx tsc --build && npx vitest run --project=core
           - npm run test:slow
     name: ${{ matrix.part }}
     steps:

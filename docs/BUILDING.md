@@ -49,7 +49,7 @@ content hash, so a chunk the two builds share still maps and any other frame sta
 
 ## Release checks
 
-Run on the release commit before tagging. See [TESTING.md](TESTING.md) for prerequisites.
+Run on the release commit before tagging. See [TEST-TOOLS.md](TEST-TOOLS.md) for prerequisites.
 
 1. `npm test`, including the shader cost budget.
 2. Windows shader compilation: `npm run test:shaders` on Windows, or dispatch CI with `shaders` enabled.

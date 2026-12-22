@@ -65,7 +65,8 @@ Sim commands, footprints and navigation use the half-cell lattice (`2W x 2H`, ce
 - Add a helper, wrapper or layer when a second caller needs it. Delete dead code and what your change made
   redundant; leave unrelated code alone.
 - Comment only what the code cannot say: a unit, an invariant, a reason, a source. One to three lines about
-  the present, without dates, authors, tickets or history.
+  the present, without dates, authors, tickets or history. Format layouts, byte evidence and license
+  notices may be longer and keep their dates and doubts.
 - Never name other games in the repository.
 - A change to a mechanic, number or recipe the player sees also updates what it contradicts in the in-game
   Knowledge window: `packages/i18n/src/knowledge/` in every language, and the pack help text

@@ -17,10 +17,11 @@ Focused runs do not typecheck. After changing types that tests use, run `npm run
 npm run test:changed
 ```
 
-Run it once, on the finished change. It lints and typechecks, and runs the tests that belong to the files
-changed since the branch left `main`: those at the same path under `test/`, those that import a changed
-module, and the determinism and format contracts when the simulation or the map format changed.
-`-- --list` shows the selection. When it passes, the change is checked:
+Run it once, on the finished change. It lints, typechecks, checks docs links and tracked files, and runs
+the tests that belong to the files changed since the branch left `main`: those at the same path under
+`test/`, those that import a changed module, and the determinism and format contracts when the simulation or
+the map format changed. `-- --list` shows the selection; slow and browser tests it leaves out are named at the
+end. When it passes, the change is checked:
 
 - Do not add `npm test` or a suite from the table below. CI, the nightly run and the release check own
   them, and a defect only they can see is fixed forward the next day.
@@ -40,7 +41,7 @@ Some changes need one more look, and only at the part that changed:
 | Browser storage, the menu's gate, the editor journey | The matching file of `packages/app/test-e2e` |
 | The web image (`deploy/web`) | `npm run web:image`, then `node deploy/web/smoke-image.mjs` |
 
-A change to the map format checks the maps the data pack ships in that format
+A change to the map format, or to the tables of `packages/data` it is checked by, checks the maps the data pack ships in that format
 (`npm run check:pack-maps`, seconds). Original maps are converted again by every content build; the nightly
 run sweeps all of them and lists the ones that broke. An added optional field or line kind cannot break
 an existing map, so it needs no sweep.

@@ -85,29 +85,41 @@ const commit = execFileSync('git', ['log', '-1', '--format=%h %s'], {
   encoding: 'utf8',
 }).trim();
 const started = new Date().toISOString();
-const results = [];
-for (const suite of SUITES) {
-  if (skip.includes(suite.name) || (only.length > 0 && !only.includes(suite.name))) continue;
-  results.push(await run(suite));
+const planned = SUITES.filter(
+  ({ name }) => !skip.includes(name) && (only.length === 0 || only.includes(name)),
+);
+
+/** Written after every suite, so a run the machine cuts short still tells what it found. */
+function writeSummary(results) {
+  const failed = results.filter(({ passed }) => !passed);
+  const missing = planned.slice(results.length).map(({ name }) => name);
+  const summary = { commit, started, complete: missing.length === 0, results };
+  writeFileSync(join(out, 'summary.json'), `${JSON.stringify(summary, null, 2)}\n`);
+  const report = [
+    `# Nightly run: ${failed.length > 0 ? `${failed.length} red` : missing.length > 0 ? 'unfinished' : 'green'}`,
+    '',
+    `${commit}, started ${started}`,
+    ...(missing.length > 0 ? ['', `Not run: ${missing.join(', ')}`] : []),
+    '',
+    '| Suite | Result | Minutes |',
+    '| --- | --- | --- |',
+    ...results.map(({ name, passed, minutes }) => `| ${name} | ${passed ? 'ok' : 'FAIL'} | ${minutes} |`),
+    ...failed.flatMap(({ name, failures }) => [
+      '',
+      `## ${name}`,
+      '',
+      ...failures.slice(0, SHOWN_FAILURES).map((title) => `- ${title}`),
+      ...(failures.length > SHOWN_FAILURES ? [`- and ${failures.length - SHOWN_FAILURES} more`] : []),
+      ...(failures.length === 0 ? [`See ${name}.log.`] : []),
+    ]),
+  ];
+  writeFileSync(join(out, 'summary.md'), `${report.join('\n')}\n`);
 }
-const failed = results.filter(({ passed }) => !passed);
-writeFileSync(join(out, 'summary.json'), `${JSON.stringify({ commit, started, results }, null, 2)}\n`);
-const report = [
-  `# Nightly run: ${failed.length === 0 ? 'green' : `${failed.length} red`}`,
-  '',
-  `${commit}, started ${started}`,
-  '',
-  '| Suite | Result | Minutes |',
-  '| --- | --- | --- |',
-  ...results.map(({ name, passed, minutes }) => `| ${name} | ${passed ? 'ok' : 'FAIL'} | ${minutes} |`),
-  ...failed.flatMap(({ name, failures }) => [
-    '',
-    `## ${name}`,
-    '',
-    ...failures.slice(0, SHOWN_FAILURES).map((title) => `- ${title}`),
-    ...(failures.length > SHOWN_FAILURES ? [`- and ${failures.length - SHOWN_FAILURES} more`] : []),
-    ...(failures.length === 0 ? [`See ${name}.log.`] : []),
-  ]),
-];
-writeFileSync(join(out, 'summary.md'), `${report.join('\n')}\n`);
-process.exit(failed.length === 0 ? 0 : 1);
+
+const results = [];
+writeSummary(results);
+for (const suite of planned) {
+  results.push(await run(suite));
+  writeSummary(results);
+}
+process.exit(results.every(({ passed }) => passed) ? 0 : 1);
