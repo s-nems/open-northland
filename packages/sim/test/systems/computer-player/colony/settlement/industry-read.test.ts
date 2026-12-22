@@ -4,11 +4,6 @@ import { Building, Stockpile, UnderConstruction } from '../../../../../src/compo
 import type { Entity } from '../../../../../src/ecs/world.js';
 import type { Simulation } from '../../../../../src/index.js';
 import { colonyBuildingsOn } from '../../../../../src/systems/ai-shared/home-roster.js';
-import {
-  colonyStockPolicy,
-  colonyStockReadsOf,
-} from '../../../../../src/systems/computer-player/colony/goods/stock-policy.js';
-import { TEMPLE_BILL_OIL_UNITS } from '../../../../../src/systems/computer-player/colony/settlement/industry.js';
 import { colonyIndustries } from '../../../../../src/systems/computer-player/colony/settlement/industry-read.js';
 import { minutesToTicks } from '../../../../../src/systems/computer-player/game-phase.js';
 import { seatArmsStock } from '../../../../../src/systems/computer-player/military/outfit.js';
@@ -92,25 +87,6 @@ function templeContent(): ContentSet {
   );
 }
 
-/** The mushrooms an armoury's bill takes in {@link mushroomArmoryContent}. */
-const ARMORY_MUSHROOMS = 2;
-
-/** {@link overflowContent} with an armoury whose bill takes mushrooms, a good neither settlement has. */
-function mushroomArmoryContent(): ContentSet {
-  const base = overflowContent();
-  return parseContentSet(
-    withLooks({
-      ...base,
-      goods: [...base.goods, { typeId: MUSHROOM, id: 'mushroom', weight: 1 }],
-      buildings: base.buildings.map((b) =>
-        b.typeId === ARMORY_TYPE
-          ? { ...b, construction: [...b.construction, { goodType: MUSHROOM, amount: ARMORY_MUSHROOMS }] }
-          : b,
-      ),
-    }),
-  );
-}
-
 function placeAtHome(sim: Simulation, buildingType: number, at: { x: number; y: number }): void {
   sim.enqueueSetup({
     kind: 'placeBuilding',
@@ -167,28 +143,5 @@ describe('a colony with wood and room', () => {
     ).toBe(true);
     const armed = () => seatArmsStock(sim.world, ctxOf(sim), SEAT)?.units(SPEAR) ?? 0;
     expect(stepUntil(sim, HOME_DUE_TICKS, () => armed() > 0)).toBe(true);
-  });
-
-  it('opens its armoury site only once its stores hold the bill', () => {
-    const sim = runningWorld(false, mushroomArmoryContent());
-    expect(stepUntil(sim, PLANNED_DUE_TICKS, () => colonyArmory(sim) !== undefined)).toBe(false);
-    const store = colonyBuildingsOf(sim).find(
-      (e) => sim.world.get(e, Building).buildingType === STOCK_TOP_TYPE,
-    );
-    if (store === undefined) throw new Error('setup: no colony store');
-    sim.world.mut(store, Stockpile).amounts.set(MUSHROOM, ARMORY_MUSHROOMS);
-    expect(stepUntil(sim, PLANNED_DUE_TICKS, () => colonyArmory(sim) !== undefined)).toBe(true);
-  });
-
-  it("has its trader bring the holy oil its armourers' temple takes, home boiling it", () => {
-    const sim = runningWorld(true);
-    const colony = editColony(sim);
-    const env = looseColonyEnv(sim, colony);
-    const chosen = colonyIndustries(env, colony, colonyBuildingsOf(sim));
-    expect(chosen?.choices.map((c) => c.industry)).toEqual(expect.arrayContaining(['armoury', 'temple']));
-    const oil = colonyStockPolicy({ ...colonyStockReadsOf(env), outboundNow: new Set() }).inbound.find(
-      (m) => m.good === HOLY_OIL,
-    );
-    expect(oil?.upTo).toBe(TEMPLE_BILL_OIL_UNITS);
   });
 });

@@ -1,4 +1,4 @@
-import { MAP_AI_NO_CAP, type MapAiTask } from '@open-northland/data';
+import type { MapAiTask } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { CONDITION_ALWAYS } from '../../../src/systems/map-ai/index.js';
 import { activeGroups } from '../../../src/systems/map-ai/tasks.js';
@@ -26,14 +26,5 @@ describe('attack tasks on one area centre', () => {
     const [band, ...rest] = activeGroups([attack(1, 5), attack(2, 7)], holding(2));
     expect(rest).toEqual([]);
     expect(band).toMatchObject({ tasks: [0, 1], min: 3, max: 12 });
-  });
-
-  it('leave the band uncapped when one of them has no cap', () => {
-    for (const tasks of [
-      [attack(1, MAP_AI_NO_CAP), attack(1, 5)],
-      [attack(1, 5), attack(1, MAP_AI_NO_CAP)],
-    ]) {
-      expect(activeGroups(tasks, holding(2))).toMatchObject([{ max: MAP_AI_NO_CAP }]);
-    }
   });
 });

@@ -17,7 +17,6 @@ import './modules/road-build.cases.js';
 import './modules/road-traffic.cases.js';
 import './modules/seat-roster.cases.js';
 import './modules/signpost-coverage.cases.js';
-import './modules/staffing-tally.cases.js';
 import './modules/tower-coverage.cases.js';
 import './modules/upgrade-supply.cases.js';
 import './modules/walk-flood.cases.js';

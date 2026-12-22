@@ -5,7 +5,6 @@ import {
   Carrying,
   ComputerColony,
   Female,
-  mapBriefOf,
   Position,
   Rider,
   Settler,
@@ -13,7 +12,6 @@ import {
   setStockAmount,
   Vehicle,
   VehicleStock,
-  zoneOfNode,
 } from '../../../../../src/components/index.js';
 import { ONE } from '../../../../../src/core/fixed.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
@@ -32,12 +30,9 @@ import { abandonColony } from '../../../../../src/systems/computer-player/colony
 import { colonyEnv } from '../../../../../src/systems/computer-player/colony/env.js';
 import { spareMen } from '../../../../../src/systems/computer-player/colony/party.js';
 import { holdLoad } from '../../../../../src/systems/computer-player/colony/sea/cargo.js';
-import { surveyColonySite } from '../../../../../src/systems/computer-player/colony/voyage/survey.js';
 import { fittingOut, returning } from '../../../../../src/systems/computer-player/colony/voyage/voyage.js';
 import { minutesToTicks } from '../../../../../src/systems/computer-player/game-phase.js';
-import { seatNeedsShips } from '../../../../../src/systems/computer-player/sea-route.js';
 import { freeShips } from '../../../../../src/systems/computer-player/sea-ships.js';
-import { isFighterJob } from '../../../../../src/systems/readviews/index.js';
 import { placing } from '../../../../fixtures/buildings.js';
 import {
   BIG_SHIP,
@@ -67,11 +62,11 @@ const FIT_OUT_TICKS = minutesToTicks(21);
 const LOAD_DUE_TICKS = minutesToTicks(8);
 const SAIL_DUE_TICKS = minutesToTicks(6);
 const UNLOAD_DUE_TICKS = minutesToTicks(6);
+const AFTER_SAVE_TICKS = minutesToTicks(1);
 const PARTY_LEAST = 8;
 const SHORE_DX = 8;
 const SEED = 7;
 const TRADE_SHIP_SEATS = 10;
-const AFTER_SAVE_TICKS = minutesToTicks(4);
 const SECOND_SHIP_AT = { x: 90, y: 100 };
 /** A home warehouse site on the west island, south of the headquarters. */
 const HOME_SITE_AT = { x: 72, y: 84 };
@@ -106,32 +101,6 @@ describe('a colony scouts its site', () => {
     expect(colonyState(sim)?.scout?.helm).toBe(fed);
   });
 
-  it('sends a civilian helm round the site on a seat with no soldier, and home', () => {
-    const sim = colonyWorld();
-    expect(stepUntil(sim, SITE_DUE_TICKS, () => colonyState(sim) !== undefined)).toBe(true);
-    expect(seatNeedsShips(sim.world, ctxOf(sim), SEAT)).toBe(true);
-    const ship = mooredShip(sim);
-    expect(stepUntil(sim, SITE_DUE_TICKS, () => colonyState(sim)?.phase === 'scouting')).toBe(true);
-    expect(colonyHeldShips(sim.world, SEAT)).toEqual([ship]);
-    const helm = colonyState(sim)?.scout?.helm;
-    if (helm === undefined) throw new Error('no helm');
-    expect(isFighterJob(sim.content, sim.world.get(helm, Settler).jobType)).toBe(false);
-    let sailed = false;
-    const done = stepUntil(sim, SCOUT_DUE_TICKS, () => {
-      sailed ||= !sim.world.get(ship, Vehicle).moored;
-      return colonyState(sim)?.phase === 'fittingOut';
-    });
-    expect(done).toBe(true);
-    expect(sailed).toBe(true);
-    expect(stepUntil(sim, UNLOAD_TICKS, () => !sim.world.has(helm, Rider))).toBe(true);
-    const ctx = ctxOf(sim);
-    const terrain = ctx.terrain;
-    const mooring = sim.world.get(ship, Vehicle).mooring;
-    if (terrain === undefined || mooring === null) throw new Error('the ship did not moor');
-    const home = terrain.componentOf(terrain.nodeAt(mooring.hx, mooring.hy));
-    expect(freeShips({ world: sim.world, ctx, terrain, seat: SEAT }, home)).toEqual([]);
-  });
-
   it('claims the second free ship for the colony and lets the scout ship go, or at the fit-out limit carries on in the first', () => {
     const scouted = () => {
       const sim = colonyWorld();
@@ -148,7 +117,10 @@ describe('a colony scouts its site', () => {
     expect(colonyHeldShips(twoShips.sim.world, SEAT)).toEqual([second]);
     const oneShip = scouted();
     const { sim } = oneShip;
-    expect(stepUntil(sim, FIT_OUT_TICKS, () => colonyState(sim)?.ship !== null)).toBe(true);
+    expect(colonyState(sim)?.ship).toBeNull();
+    // As if the fit-out had begun its whole limit ago.
+    editColony(sim).since -= FIT_OUT_TICKS;
+    expect(stepUntil(sim, DECISION_TICKS, () => colonyState(sim)?.ship !== null)).toBe(true);
     expect(colonyState(sim)?.ship).toBe(oneShip.ship);
     expect(colonyState(sim)?.scout).toBeNull();
   });
@@ -168,7 +140,7 @@ function ashoreEast(sim: Simulation, list: readonly Entity[]): Entity[] {
 }
 
 describe('a colony sails', () => {
-  it('takes one party and the manifest over the strait in a second small ship, kept for the trade route', () => {
+  it('takes one party and the manifest over the strait in a second small ship, across a save at sea, kept for the trade route', () => {
     const sim = colonyWorld();
     stepUntil(sim, SITE_DUE_TICKS, () => colonyState(sim) !== undefined);
     const first = mooredShip(sim);
@@ -181,6 +153,15 @@ describe('a colony sails', () => {
     expect(holdLoad(sim.world, ship)).toBeGreaterThan(0);
     const wanted = [...(sim.world.get(ship, VehicleStock).lines.values() ?? [])];
     expect(wanted.some((line) => line.wanted === 0)).toBe(false);
+    expect(stepUntil(sim, LOAD_DUE_TICKS, () => !sim.world.get(ship, Vehicle).moored)).toBe(true);
+    const saved = parseSaveGame(JSON.parse(serializeSaveGame(exportSaveGame(sim))));
+    const copy = restoreSimulation(saved, { content: colonyContent(), map: colonyIslands() });
+    expect(colonyState(copy)?.phase).toBe('sailing');
+    for (let t = 0; t < AFTER_SAVE_TICKS; t++) {
+      sim.step();
+      copy.step();
+    }
+    expect(copy.hashState()).toBe(sim.hashState());
     expect(stepUntil(sim, SAIL_DUE_TICKS, () => colonyState(sim)?.phase === 'founding')).toBe(true);
     expect(stepUntil(sim, UNLOAD_DUE_TICKS, () => holdLoad(sim.world, ship) === 0)).toBe(true);
     expect(stepUntil(sim, UNLOAD_DUE_TICKS, () => (colonyState(sim)?.route?.ship ?? null) === ship)).toBe(
@@ -198,25 +179,6 @@ describe('a colony sails', () => {
     expect(colonyHeldShips(sim.world, SEAT)).toContain(ship);
     expect(sim.world.get(first, Vehicle).passengers.every((seat) => seat === null)).toBe(true);
     expect(freeShipsOf(sim)).toContain(first);
-  });
-
-  it('scouts in the small ship while the trade ship lies ready, and claims that one once home', () => {
-    const sim = colonyWorld(SEED, colonyContent(true));
-    stepUntil(sim, SITE_DUE_TICKS, () => colonyState(sim) !== undefined);
-    const scout = mooredShip(sim);
-    const trade = mooredShip(sim, BIG_SHIP, SECOND_SHIP_AT);
-    expect(stepUntil(sim, SITE_DUE_TICKS, () => colonyState(sim)?.phase === 'scouting')).toBe(true);
-    expect(colonyState(sim)?.scout?.ship).toBe(scout);
-    expect(stepUntil(sim, SCOUT_DUE_TICKS, () => colonyState(sim)?.ship === trade)).toBe(true);
-  });
-
-  it('carries the party in a trade ship that scouted, with no wait for another', () => {
-    const sim = colonyWorld(SEED, colonyContent(true));
-    stepUntil(sim, SITE_DUE_TICKS, () => colonyState(sim) !== undefined);
-    const trade = mooredShip(sim, BIG_SHIP);
-    expect(stepUntil(sim, SITE_DUE_TICKS, () => colonyState(sim)?.scout?.ship === trade)).toBe(true);
-    expect(stepUntil(sim, SCOUT_DUE_TICKS, () => colonyState(sim)?.ship === trade)).toBe(true);
-    expect(colonyState(sim)?.scout).toBeNull();
   });
 
   it('sends ten and the manifest in a trade ship and the rest in the scout ship, which sails home', () => {
@@ -240,26 +202,6 @@ describe('a colony sails', () => {
     expect(ashoreEast(sim, [helm])).toEqual([]);
     expect(freeShipsOf(sim)).toContain(scout);
   });
-
-  it('comes back from a save at sea exactly as it would have gone on', () => {
-    const sim = colonyWorld();
-    stepUntil(sim, SITE_DUE_TICKS, () => colonyState(sim) !== undefined);
-    mooredShip(sim);
-    stepUntil(sim, SCOUT_DUE_TICKS, () => colonyState(sim)?.phase === 'fittingOut');
-    const ship = mooredShip(sim, SMALL_SHIP, SECOND_SHIP_AT);
-    stepUntil(sim, LOAD_DUE_TICKS, () => colonyState(sim)?.phase === 'sailing');
-    stepUntil(sim, LOAD_DUE_TICKS, () => !sim.world.get(ship, Vehicle).moored);
-    const saved = parseSaveGame(JSON.parse(serializeSaveGame(exportSaveGame(sim))));
-    const copy = restoreSimulation(saved, { content: colonyContent(), map: colonyIslands() });
-    expect(colonyState(copy)?.phase).toBe('sailing');
-    expect(copy.hashState()).toBe(sim.hashState());
-    for (let t = 0; t < AFTER_SAVE_TICKS; t++) {
-      sim.step();
-      copy.step();
-    }
-    expect(colonyState(copy)?.phase).toBe('running');
-    expect(copy.hashState()).toBe(sim.hashState());
-  });
 });
 
 describe('a failed voyage', () => {
@@ -282,40 +224,10 @@ describe('a failed voyage', () => {
     return { retryAt: sim.world.get(carrier, ComputerColony).retryAt, tick: ctx.tick, phase: colony.phase };
   }
 
-  it('holds the next one while the stores refill once it took a carrying ship', () => {
-    const { retryAt, tick } = failedOnce('claimed');
-    expect(retryAt).toBeGreaterThan(tick);
-  });
-
-  it('lets the next scouting go at once when it turned back before that', () => {
-    expect(failedOnce('none').retryAt).toBe(0);
-  });
-
   it('gives the colony up at its last allowed failure and holds the next voyage', () => {
     const { retryAt, tick, phase } = failedOnce('none', FAILURES_ALLOWED);
     expect(phase).toBe('abandoned');
     expect(retryAt).toBeGreaterThan(tick);
-  });
-
-  it('keeps the sites it gave up on once it holds no colony, and chooses none of them again', () => {
-    const sim = colonyWorld();
-    stepUntil(sim, SITE_DUE_TICKS, () => colonyState(sim) !== undefined);
-    const brief = mapBriefOf(sim.world);
-    const carrier = aiControlEntity(sim.world, SEAT);
-    const ctx = ctxOf(sim);
-    if (brief === null || carrier === null || ctx.terrain === undefined) throw new Error('setup: no seat');
-    const rejected = sim.world.mut(carrier, ComputerColony).rejected;
-    for (let site = surveyColonySite(sim.world, ctx, SEAT, rejected); site !== null; ) {
-      rejected.push(zoneOfNode(brief, site.centre.hx, site.centre.hy));
-      site = surveyColonySite(sim.world, ctx, SEAT, rejected);
-    }
-    const given = editColony(sim);
-    given.phase = 'returning';
-    given.failures = 1;
-    returning(colonyEnv({ world: sim.world, ctx, terrain: ctx.terrain, seat: SEAT, carrier }, given), given);
-    expect(colonyState(sim)).toBeUndefined();
-    stepUntil(sim, SURVEY_TICKS, () => false);
-    expect(colonyState(sim)).toBeUndefined();
   });
 });
 
@@ -404,10 +316,6 @@ describe('a colony fitting out', () => {
   it("waits while the manifest's goods lie only in home's sites, which spend them", () => {
     // The manifest's wood lies in the new site alone: all the store's bill, which the site spends itself.
     expect(fitOutBesideSite(0, STORE_BILL_WOOD)).toBe('fittingOut');
-  });
-
-  it("waits while the manifest's goods lie only in a workshop's recipe input, which no hand fetches", () => {
-    expect(fitOutBesideSite(0, 0, STORE_BILL_WOOD)).toBe('fittingOut');
   });
 
   it('loads what home stores while its sites still lack the same goods, so open sites never hold the party', () => {

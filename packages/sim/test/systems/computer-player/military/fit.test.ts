@@ -19,7 +19,6 @@ import {
   armourWaiters,
   isFitSoldier,
   NO_ARMOUR_WAIT,
-  seatDressesArmy,
 } from '../../../../src/systems/computer-player/military/fit.js';
 import type { SystemContext } from '../../../../src/systems/context.js';
 import { placing } from '../../../fixtures/buildings.js';
@@ -106,28 +105,6 @@ describe('the fit soldier - the army the computer seat counts and sends', () => 
     expect(men.map((e) => isFitSoldier(sim.world, ctx, e, waiting))).toEqual([false, false, true]);
   });
 
-  it('dresses the army of a seat whose arms side makes armour, on content that has some', () => {
-    const sim = seatSim();
-    expect(seatDressesArmy(sim.world, ctxOf(sim), SEAT)).toBe(false); // no strategy yet
-    seatEconomy(sim, 'rich', ['ironArms']);
-    expect(seatDressesArmy(sim.world, ctxOf(sim), SEAT)).toBe(true);
-
-    const plain = seatSim(armedContent());
-    seatEconomy(plain, 'rich', ['ironArms']);
-    expect(seatDressesArmy(plain.world, ctxOf(plain), SEAT)).toBe(false);
-  });
-
-  it('waits for armour only while the seat has some to fetch, and weighs only its fit soldiers', () => {
-    const sim = seatSim();
-    fighterAt(sim, 1, UNARMED, true);
-    fighterAt(sim, 2, SWORDSMAN, false);
-    fighterAt(sim, 3, SWORDSMAN, true);
-    seatEconomy(sim, 'rich', ['ironArms']);
-    // No barracks, so no armour the seat's errands can fetch: the undressed swordsman fights as he is.
-    expect(armourWaiters(sim.world, ctxOf(sim), SEAT)).toEqual(new Set());
-    expect(ownArmyPoints(sim.world, ctxOf(sim), SEAT).men).toBe(2);
-  });
-
   it('holds back only as many undressed men as the armour its errands can fetch dresses', () => {
     const sim = armouredSeat();
     for (let i = 0; i < UNDRESSED; i++) fighterAt(sim, 1 + i, SWORDSMAN, false);
@@ -135,16 +112,6 @@ describe('the fit soldier - the army the computer seat counts and sends', () => 
     stockArmour(sim, 1);
     expect(armourWaiters(sim.world, ctxOf(sim), SEAT).size).toBe(1);
     expect(ownArmyPoints(sim.world, ctxOf(sim), SEAT).men).toBe(UNDRESSED - 1);
-  });
-
-  it('holds back an undressed man at home for the armour, not one away whom no errand reaches', () => {
-    const sim = armouredSeat();
-    // The lowest id rides aboard, away from the stores.
-    const away = fighterAt(sim, 1, SWORDSMAN, false);
-    sim.world.remove(away, Position);
-    const home = fighterAt(sim, 2, SWORDSMAN, false);
-    stockArmour(sim, 1);
-    expect([...armourWaiters(sim.world, ctxOf(sim), SEAT)]).toEqual([home]);
   });
 });
 

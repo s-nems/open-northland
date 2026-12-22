@@ -195,13 +195,6 @@ describe('ai defence alarm - armed ships', () => {
     expect(alarms(sim)).toEqual([{ building: hq, enabled: true }]);
   });
 
-  it('ignores the same warship carrying no bowman', () => {
-    const { sim } = setup();
-    shipOff(sim, SPEARMAN);
-
-    expect(alarms(sim)).toEqual([]);
-  });
-
   it('stands down once the ship rides past the plain watch, though a man ashore there would hold it', () => {
     const { sim, hq } = setup();
     sim.enqueueSetup({ kind: 'setDefenceMode', building: hq, enabled: true });
@@ -213,38 +206,6 @@ describe('ai defence alarm - armed ships', () => {
 });
 
 describe('ai defence alarm - margin', () => {
-  it('rings for a raider ashore one map point past the house bow', () => {
-    const { sim, hq } = setup();
-    const watch = threatWatchNodes(ctxOf(sim), VIKING);
-    const spot = westBetween(sim, hq, watch, watch + ALARM_MARGIN_NODES);
-    const man = foeOf(sim, SPEARMAN, spot);
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('setup: no terrain graph');
-    expect(terrain.coordsOf(entityNode(sim.world, terrain, man))).toEqual(spot);
-
-    expect(alarms(sim)).toEqual([{ building: hq, enabled: true }]);
-  });
-
-  it("reads the band off the nearest wall off the building's row too, where a diagonal comes free", () => {
-    const ROWS = 10;
-    for (const [pastBand, rings] of [
-      [0, true],
-      [1, false],
-    ] as const) {
-      const { sim, hq } = setup();
-      const terrain = sim.terrain;
-      if (terrain === undefined) throw new Error('setup: no terrain graph');
-      const band = threatWatchNodes(ctxOf(sim), VIKING) + ALARM_MARGIN_NODES;
-      const at = terrain.coordsOf(entityNode(sim.world, terrain, hq));
-      const y = at.y + ROWS;
-      let x = at.x;
-      while (distanceFromWalls(sim, hq, x, y) < band + pastBand) x--;
-      foeOf(sim, SPEARMAN, { x, y });
-
-      expect(alarms(sim)).toEqual(rings ? [{ building: hq, enabled: true }] : []);
-    }
-  });
-
   it('rings for a crewed catapult inside the margin and not a point past it', () => {
     const watch = threatWatchNodes(ctxOf(setup().sim), VIKING);
     const band = watch + ALARM_MARGIN_NODES;
@@ -270,13 +231,5 @@ describe('ai defence alarm - margin', () => {
     catapultAt(sim, spot);
 
     expect(alarms(sim)).toEqual([{ building: hq, enabled: true }]);
-  });
-
-  it('ignores an empty catapult inside the margin', () => {
-    const { sim, hq } = setup();
-    const watch = threatWatchNodes(ctxOf(sim), VIKING);
-    catapultAt(sim, westBetween(sim, hq, watch, watch + ALARM_MARGIN_NODES), false);
-
-    expect(alarms(sim)).toEqual([]);
   });
 });

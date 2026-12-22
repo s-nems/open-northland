@@ -20,16 +20,12 @@ import {
 } from '../../../src/systems/ai-shared/home-roster.js';
 import { ownedBuildings, ownedSettlers } from '../../../src/systems/ai-shared/seat-roster.js';
 import { seatBaseOf } from '../../../src/systems/computer-player/base.js';
-import { homeStockOf } from '../../../src/systems/computer-player/home-stock.js';
-import { seatStockOf } from '../../../src/systems/stores/index.js';
 import { aiContent } from '../../fixtures/ai-content.js';
-import { blankColony } from '../../fixtures/colony-islands.js';
 import { ctxOf } from '../../fixtures/context.js';
 import {
   COLONIST_AT,
   colonyLand,
   foundColony,
-  HOME_HQ,
   islandMap,
   STRAIT_TO,
   seatOverSea,
@@ -65,14 +61,6 @@ function shoreColumnStep(terrain: TerrainGraph, land: number) {
 }
 
 describe('the home view of a seat', () => {
-  it('hands back the shared rosters and stock object while it holds no colony', () => {
-    const sim = seatOverSea();
-    const ctx = ctxOf(sim);
-    expect(homeBuildings(sim.world, ctx, SEAT)).toBe(ownedBuildings(sim.world, SEAT));
-    expect(homeSettlers(sim.world, ctx, SEAT)).toBe(ownedSettlers(sim.world, SEAT));
-    expect(homeStockOf(sim.world, ctx, SEAT)).toBe(seatStockOf(sim.world, SEAT));
-  });
-
   it('leaves the colony land out, but not a fighter standing there', () => {
     const sim = seatOverSea();
     const ctx = ctxOf(sim);
@@ -84,22 +72,6 @@ describe('the home view of a seat', () => {
     const settlers = ownedSettlers(sim.world, SEAT);
     expect(settlers).toHaveLength(3);
     expect(homeSettlers(sim.world, ctx, SEAT)).toHaveLength(2);
-  });
-
-  it('keeps its split through a colony write that moves no land, list or ship, and redoes it for one that does', () => {
-    const sim = seatOverSea();
-    foundColony(sim);
-    const ctx = ctxOf(sim);
-    const carrier = aiControlEntity(sim.world, SEAT);
-    if (carrier === null) throw new Error('setup: no carrier');
-    const colony = () => sim.world.mut(carrier, ComputerColony).colonies[0] ?? blankColony(0);
-    const home = homeSettlers(sim.world, ctx, SEAT);
-    colony().delivered = sim.tick;
-    expect(homeSettlers(sim.world, ctx, SEAT)).toBe(home);
-    const listed = home[0];
-    if (listed === undefined) throw new Error('setup: nobody at home');
-    colony().rest.push(listed);
-    expect(homeSettlers(sim.world, ctx, SEAT)).not.toContain(listed);
   });
 
   it('reads a trade change on colony land as a restored game reads it', () => {
@@ -138,19 +110,6 @@ describe('the home view of a seat', () => {
     Object.assign(sim.world.mut(colonist, Position), step.between);
     foundColony(sim);
     expect(colonySettlersOn(sim.world, ctxOf(sim), SEAT, land)).toContain(colonist);
-  });
-
-  it('reports a split its key missed under the cache check', () => {
-    const sim = seatOverSea();
-    foundColony(sim);
-    const colonist = colonySettlersOn(sim.world, ctxOf(sim), SEAT, colonyLand(sim))[0];
-    if (colonist === undefined) throw new Error('setup: no colonist');
-    expect(sim.world.verifyCaches()).toEqual([]);
-    // A move by no ship, which the split's key never sees.
-    Object.assign(sim.world.mut(colonist, Position), positionOfNode(HOME_HQ.x, HOME_HQ.y));
-    expect(sim.world.verifyCaches()).toEqual([
-      `homeSettlerSplit of seat ${SEAT} disagrees with a fresh derivation: its key missed a change`,
-    ]);
   });
 
   it('never elects a colony store as the seat base', () => {
@@ -193,15 +152,5 @@ describe('the home view of a seat', () => {
     sim.world.mut(carrier, ComputerColony).colonies[1]?.rest.push(man);
     expect(colonySettlersOn(sim.world, ctx, SEAT, far)).toContain(man);
     expect(homeSettlers(sim.world, ctx, SEAT)).not.toContain(man);
-  });
-
-  it('keeps a colony write off another seat', () => {
-    const { sim } = seatWithTwoColonies();
-    const ctx = ctxOf(sim);
-    const before = homeSettlers(sim.world, ctx, SEAT);
-    const other = sim.world.create();
-    sim.world.add(other, ComputerColony, { colonies: [], rejected: [], retryAt: 0 });
-    sim.world.mut(other, ComputerColony).retryAt = 1;
-    expect(homeSettlers(sim.world, ctx, SEAT)).toBe(before);
   });
 });

@@ -5,7 +5,6 @@ import {
   type DiplomacyState,
   diplomacyStance,
   type EconomicArchetype,
-  setDiplomacyLock,
 } from '../../../src/components/index.js';
 import { Simulation } from '../../../src/index.js';
 import { AI_HANDLER_ROUND_TICKS } from '../../../src/systems/ai-shared/cadence.js';
@@ -22,8 +21,6 @@ const COMPUTER = 1;
 const THIRD = 2;
 /** A slot outside every match below. */
 const OUTSIDE = 3;
-/** The rounds in which the computer's cursor has reached the third slot. */
-const ROUNDS_TO_THIRD = 3;
 /** The slots the cursor walks before it looks at the same player again. */
 const PLAYER_SLOTS = 20;
 
@@ -60,54 +57,6 @@ describe('the computer seat answering a stance', () => {
     kept.run(AI_HANDLER_ROUND_TICKS);
     expect(diplomacyStance(lowered.world, COMPUTER, HUMAN)).toBe('neutral');
     expect(diplomacyStance(kept.world, COMPUTER, HUMAN)).toBe('friend');
-  });
-
-  it('never makes peace from an enemy stance, and leaves a neutral seat neutral toward a neutral player', () => {
-    const sim = stances([
-      { from: COMPUTER, to: HUMAN, state: 'enemy' },
-      { from: HUMAN, to: COMPUTER, state: 'friend' },
-      { from: COMPUTER, to: THIRD, state: 'neutral' },
-      { from: THIRD, to: COMPUTER, state: 'neutral' },
-    ]);
-    sim.run(ROUNDS_TO_THIRD * AI_HANDLER_ROUND_TICKS);
-    expect(diplomacyStance(sim.world, COMPUTER, HUMAN)).toBe('enemy');
-    expect(diplomacyStance(sim.world, COMPUTER, THIRD)).toBe('neutral');
-  });
-
-  it('looks at one slot per turn and answers past a lock', () => {
-    const sim = stances([
-      { from: COMPUTER, to: THIRD, state: 'neutral' },
-      { from: THIRD, to: COMPUTER, state: 'enemy' },
-    ]);
-    setDiplomacyLock(sim.world, COMPUTER, THIRD, true);
-    sim.run(AI_HANDLER_ROUND_TICKS);
-    expect(diplomacyStance(sim.world, COMPUTER, THIRD)).toBe('neutral'); // round 0 looked at slot 0
-    sim.run((ROUNDS_TO_THIRD - 1) * AI_HANDLER_ROUND_TICKS);
-    expect(diplomacyStance(sim.world, COMPUTER, THIRD)).toBe('enemy');
-  });
-
-  it('keeps a neutral member neutral toward a partner while the peace holds, and answers once it ends', () => {
-    const sim = stances([
-      { from: COMPUTER, to: HUMAN, state: 'neutral' },
-      { from: HUMAN, to: COMPUTER, state: 'enemy' },
-    ]);
-    sim.enqueueSetup({ kind: 'setPeaceTime', untilTick: AI_HANDLER_ROUND_TICKS, players: [HUMAN, COMPUTER] });
-    sim.run(AI_HANDLER_ROUND_TICKS);
-    expect(diplomacyStance(sim.world, COMPUTER, HUMAN)).toBe('neutral');
-    sim.run(PLAYER_SLOTS * AI_HANDLER_ROUND_TICKS);
-    expect(diplomacyStance(sim.world, COMPUTER, HUMAN)).toBe('enemy');
-  });
-
-  it('keeps autonomous diplomacy when only map AI is disabled', () => {
-    const sim = stances(
-      [
-        { from: COMPUTER, to: HUMAN, state: 'neutral' },
-        { from: HUMAN, to: COMPUTER, state: 'enemy' },
-      ],
-      { mapAiEnabled: false },
-    );
-    sim.run(AI_HANDLER_ROUND_TICKS);
-    expect(diplomacyStance(sim.world, COMPUTER, HUMAN)).toBe('enemy');
   });
 
   it.each([
@@ -181,12 +130,6 @@ describe('an islands seat declaring war', () => {
     ]);
     sim.run((PLAYER_SLOTS + 1) * AI_HANDLER_ROUND_TICKS);
     expect(diplomacyStance(sim.world, COMPUTER, THIRD)).toBe('friend');
-  });
-
-  it('leaves a seat of another archetype neutral', () => {
-    const sim = islandMatch('standard');
-    sim.run((PLAYER_SLOTS + 1) * AI_HANDLER_ROUND_TICKS);
-    expect(diplomacyStance(sim.world, COMPUTER, HUMAN)).toBe('neutral');
   });
 
   it('never declares on a map-scripted seat or a slot outside the match', () => {

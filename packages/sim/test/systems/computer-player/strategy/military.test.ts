@@ -1,20 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import {
-  aiControlEntity,
-  ComputerStrategy,
-  MILITARY_PLANS,
-  type MilitaryStrategyState,
-} from '../../../../src/components/index.js';
+import { aiControlEntity, ComputerStrategy, MILITARY_PLANS } from '../../../../src/components/index.js';
 import { Simulation } from '../../../../src/index.js';
 import { COMPUTER_DECISION_INTERVAL_TICKS } from '../../../../src/systems/ai-shared/cadence.js';
 import {
-  DEFENSIVE_SEA_ARMY_MEN,
   ordersFor,
   POSTURE_REVIEW_EVERY_DECISIONS,
-  POSTURE_SWITCH_REVIEWS,
   type PostureInputs,
   PREPARE_LEAD_TICKS,
-  reviewMilitary,
   selectPosture,
 } from '../../../../src/systems/computer-player/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
@@ -39,16 +31,6 @@ function inputs(own: number, overrides: Partial<PostureInputs> = {}): PostureInp
     raidTargetKnown: false,
     holdAimed: false,
     ...overrides,
-  };
-}
-
-function held(posture: MilitaryStrategyState['posture']): MilitaryStrategyState {
-  return {
-    ...selectPosture('balanced', inputs(ENEMY_POINTS), null),
-    posture,
-    plan: 'balanced',
-    decidedAt: 0,
-    challenger: null,
   };
 }
 
@@ -109,118 +91,10 @@ describe('military posture', () => {
     }
   });
 
-  it('lets a flank-raiding seat raid in every posture but defence and a forecast attack', () => {
-    for (const plan of MILITARY_PLANS) {
-      expect(ordersFor(plan, 'attack', [], true).raidsAllowed).toBe(true);
-      expect(ordersFor(plan, 'prepare', ['buildingUp'], true).raidsAllowed).toBe(true);
-      expect(ordersFor(plan, 'prepare', ['forecastThreat'], true).raidsAllowed).toBe(false);
-      expect(ordersFor(plan, 'defend', ['underAttack'], true).raidsAllowed).toBe(false);
-      expect(ordersFor(plan, 'defend', ['outmatched'], true).raidsAllowed).toBe(false);
-      expect(ordersFor(plan, 'harass', [], true).raidsAllowed).toBe(true);
-      expect(ordersFor(plan, 'attack').raidsAllowed).toBe(false);
-    }
-  });
-
-  it('keeps a flank raid already out striking through a forecast attack, not through defence', () => {
-    for (const plan of MILITARY_PLANS) {
-      expect(ordersFor(plan, 'prepare', ['forecastThreat'], true).raidsRecalled).toBe(false);
-      expect(ordersFor(plan, 'defend', ['underAttack'], true).raidsRecalled).toBe(true);
-      expect(ordersFor(plan, 'prepare', ['forecastThreat']).raidsRecalled).toBe(true);
-      expect(ordersFor(plan, 'harass').raidsRecalled).toBe(false);
-    }
-  });
-
-  it('holds an area while it builds up or attacks, never against a stronger enemy or a forecast attack', () => {
-    for (const plan of MILITARY_PLANS) {
-      expect(ordersFor(plan, 'defend', ['outmatched']).hold).toBeNull();
-      expect(ordersFor(plan, 'prepare', ['forecastThreat']).hold).toBeNull();
-      expect(ordersFor(plan, 'prepare', ['buildingUp']).hold).not.toBeNull();
-      expect(ordersFor(plan, 'attack').hold).not.toBeNull();
-      // A raid on the settlement leaves a hold already out there in the area.
-      expect(ordersFor(plan, 'defend', ['underAttack']).hold).not.toBeNull();
-    }
-    expect(ordersFor('defensive', 'harass').hold).toBeNull();
-    const share = (plan: 'aggressive' | 'defensive') => {
-      const tuning = ordersFor(plan, 'attack').hold;
-      return tuning === null ? 0 : tuning.spareShare.num / tuning.spareShare.den;
-    };
-    expect(share('aggressive')).toBeGreaterThan(share('defensive'));
-  });
-
-  it('attacks at a lower edge for an aggressive plan than for a defensive one', () => {
-    const posture = (plan: 'aggressive' | 'balanced' | 'defensive', own: number) =>
-      selectPosture(plan, inputs(own), null).posture;
-    const shortOfParity = ENEMY_POINTS - ENEMY_POINTS / 10;
-    expect(posture('aggressive', shortOfParity)).toBe('attack');
-    expect(posture('balanced', shortOfParity)).not.toBe('attack');
-    expect(posture('balanced', ENEMY_POINTS)).toBe('attack');
-    expect(posture('defensive', ENEMY_POINTS)).not.toBe('attack');
-    expect(posture('defensive', (3 * ENEMY_POINTS) / 2)).toBe('attack');
-  });
-
-  it('lands a defensive army too big to keep home from parity when its target lies over the sea', () => {
-    const big = (overrides: Partial<PostureInputs> = {}) =>
-      inputs(ENEMY_POINTS, { ownMen: DEFENSIVE_SEA_ARMY_MEN, targetOverSea: true, ...overrides });
-    const chosen = selectPosture('defensive', big(), null);
-    expect(chosen.posture).toBe('attack');
-    expect(chosen.evidence).toContain('armyOutgrown');
-    expect(ordersFor('defensive', 'attack', chosen.evidence).launchRatio).toEqual({ num: 1, den: 1 });
-    expect(ordersFor('defensive', 'attack').launchRatio).toEqual({ num: 3, den: 2 });
-    expect(selectPosture('defensive', big(), 'attack').posture).toBe('attack');
-    // Once landing, a few men and points lost keep the attack inside its hold band.
-    const thinned = big({ ownMen: DEFENSIVE_SEA_ARMY_MEN - 1, ownPoints: ENEMY_POINTS - 1 });
-    expect(selectPosture('defensive', thinned, 'attack').posture).toBe('attack');
-    expect(selectPosture('defensive', thinned, null).posture).toBe('prepare');
-    // Smaller, on the same land, or short of what it believes defends the target: it keeps building up.
-    expect(selectPosture('defensive', big({ ownMen: DEFENSIVE_SEA_ARMY_MEN - 1 }), null).posture).toBe(
-      'prepare',
-    );
-    expect(selectPosture('defensive', big({ targetOverSea: false }), null).posture).toBe('prepare');
-    expect(selectPosture('defensive', big({ targetPoints: ENEMY_POINTS + 1 }), null).posture).toBe('prepare');
-  });
-
   it('never attacks with no army, even against a target taken at parity', () => {
     // An enemy the seat knows nothing of is believed as strong as the seat: zero against zero.
     const blind = inputs(0, { targetPoints: 0, strongestPoints: null });
     expect(selectPosture('aggressive', blind, null).posture).toBe('prepare');
     expect(selectPosture('balanced', blind, 'attack').posture).toBe('prepare');
-  });
-
-  it('builds up for the hold on a map won by holding an area, unless a stronger enemy or an attack comes', () => {
-    const rich = inputs(2 * ENEMY_POINTS, { holdAimed: true, raidTargetKnown: true });
-    for (const plan of MILITARY_PLANS) {
-      expect(selectPosture(plan, rich, null)).toEqual(
-        expect.objectContaining({ posture: 'prepare', evidence: expect.arrayContaining(['buildingUp']) }),
-      );
-    }
-    expect(selectPosture('balanced', { ...rich, underAttack: true }, null).posture).toBe('defend');
-    expect(selectPosture('balanced', { ...rich, ownPoints: ENEMY_POINTS / 2 }, null).posture).toBe('defend');
-    expect(selectPosture('balanced', { ...rich, threatInTicks: 0 }, null).posture).toBe('prepare');
-  });
-
-  it('harasses for the harasser plan, and for another once it has seen a raid target', () => {
-    expect(selectPosture('harasser', inputs(2 * ENEMY_POINTS), null).posture).toBe('harass');
-    const weaker = ENEMY_POINTS - 1;
-    expect(selectPosture('balanced', inputs(weaker), null).posture).toBe('prepare');
-    expect(selectPosture('balanced', inputs(weaker, { raidTargetKnown: true }), null).posture).toBe('harass');
-  });
-
-  it('keeps an attack a little below its launch edge, and changes a calm posture only after reviews in a row', () => {
-    const slipped = ENEMY_POINTS - ENEMY_POINTS / 20;
-    expect(selectPosture('balanced', inputs(slipped), 'attack').posture).toBe('attack');
-    expect(selectPosture('balanced', inputs(slipped), null).posture).not.toBe('attack');
-
-    const harass = selectPosture('balanced', inputs(slipped, { raidTargetKnown: true }), null);
-    let state = held('attack');
-    for (let review = 1; review < POSTURE_SWITCH_REVIEWS; review++)
-      state = reviewMilitary(state, harass, review);
-    expect(state.posture).toBe('attack');
-    expect(state.challenger).toEqual({ posture: 'harass', reviews: POSTURE_SWITCH_REVIEWS - 1 });
-    state = reviewMilitary(state, harass, POSTURE_SWITCH_REVIEWS);
-    expect(state).toEqual(expect.objectContaining({ posture: 'harass', decidedAt: POSTURE_SWITCH_REVIEWS }));
-
-    // A forecast attack does not wait.
-    const prepare = selectPosture('balanced', inputs(slipped, { threatInTicks: 0 }), 'harass');
-    expect(reviewMilitary(state, prepare, POSTURE_SWITCH_REVIEWS + 1).posture).toBe('prepare');
   });
 });

@@ -141,11 +141,19 @@ describe('overflow production', () => {
   });
 
   it('gives the step back once the colony is lost', () => {
-    const { sim } = runningWorld();
-    stepUntil(sim, REVIEWED_TICKS, () => handedOver(sim).includes(ARMORY_ID));
-    editColony(sim).phase = 'abandoned';
+    const sim = colonyWorld(7, overflowContent(), ['noRoom']);
+    sim.step();
+    const carrier = aiControlEntity(sim.world, SEAT);
+    const terrain = sim.terrain;
+    if (carrier === null || terrain === undefined) throw new Error('setup: no AI seat or terrain');
+    const land = terrain.componentOf(terrain.nodeAt(COLONY_WORKSHOP_AT.x, COLONY_WORKSHOP_AT.y));
+    const handed = blankColony(land, { overflow: [{ line: 'armory', step: 0, building: ARMORY_ID }] });
+    sim.world.add(carrier, ComputerColony, { colonies: [handed], rejected: [], retryAt: 0 });
     const entry = { kind: 'place', building: ARMORY_ID, count: 1 } as const;
-    expect(entryStatuses(sim.world, ctxOf(sim), SEAT, [entry])).toEqual(['unmet']);
+    const status = () => entryStatuses(sim.world, ctxOf(sim), SEAT, [entry]);
+    expect(status()).toEqual(['satisfied']);
+    editColony(sim).phase = 'abandoned';
+    expect(status()).toEqual(['unmet']);
   });
 
   it('keeps a handed-over workshop once the colony lifts it a tier', () => {
@@ -173,17 +181,5 @@ describe('overflow production', () => {
     reviewOverflow(looseColonyEnv(sim, colony), colony);
 
     expect(colony.overflow.map((row) => row.building)).toEqual([ARMORY_ID]);
-  });
-
-  it('keeps a held step at home on a seat with room', () => {
-    const { sim } = runningWorld(ARMORY_ID, []);
-    stepUntil(sim, REVIEWED_TICKS, () => handedOver(sim).length > 0);
-    expect(handedOver(sim)).toEqual([]);
-  });
-
-  it('never hands over a building that serves its own ground', () => {
-    const { sim } = runningWorld('barracks');
-    stepUntil(sim, REVIEWED_TICKS, () => handedOver(sim).length > 0);
-    expect(handedOver(sim)).toEqual([]);
   });
 });

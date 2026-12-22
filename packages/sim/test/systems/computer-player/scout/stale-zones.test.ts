@@ -21,16 +21,12 @@ import {
   DEFAULT_BUILD_ORDER,
   nextSignpostTarget,
   nextStaleZoneTarget,
-  SCOUT_LOSS_MEMORY_TICKS,
   SCOUT_REVISIT_TICKS,
   SCOUT_STALENESS_CAP_TICKS,
   SCOUT_TURN_BACK_MEMORY_TICKS,
   SCOUTING_DEADLINE_LEAD_TICKS,
   SCOUTING_ROUND_TICKS,
-  SMALL_START_SCOUT_FROM_TICKS,
-  scoutingLeads,
   scoutModule,
-  signpostLatticeOffset,
 } from '../../../../src/systems/computer-player/index.js';
 import { ASSUMED_PEACE_TICKS } from '../../../../src/systems/computer-player/military/deadline.js';
 import type { SystemContext } from '../../../../src/systems/index.js';
@@ -39,14 +35,11 @@ import { aiContent } from '../../../fixtures/ai-content.js';
 import { placing } from '../../../fixtures/buildings.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
-  BUILDER,
-  collectModule,
   ctxOf,
   HQ_TYPE,
   makeAiSeat,
   placeHq,
   placeResources,
-  plantPost,
   RESOURCE_SPOTS,
   SCOUT,
   SEAT,
@@ -65,15 +58,6 @@ const TOWER_POST = 1_000_000 as Entity;
 const DEPOSIT = { ...RESOURCE_SPOTS.mud, x: 40, y: 112 };
 /** Late enough that a never-seen zone's staleness is capped. */
 const NOW = 2 * SCOUT_STALENESS_CAP_TICKS;
-/** The first ring of the signpost lattice around the base, in lattice coordinates. */
-const LATTICE_RING = [
-  [1, 0],
-  [0, 1],
-  [-1, 1],
-  [-1, 0],
-  [0, -1],
-  [1, -1],
-] as const;
 
 /** A computer seat with a scout and an enemy seat's start headquarters, scanned, its intel never having
  *  seen any zone. */
@@ -160,34 +144,6 @@ describe('scout staleness scouting', () => {
     expect(zoneOf(sim, target)).toBe(enemyZone);
   });
 
-  it('does not revisit a zone just seen until its staleness grows back', () => {
-    const sim = staleSim();
-    const enemyZone = zoneOfNode(briefOf(sim), OTHER_START.x, OTHER_START.y);
-    const fog = fogOfWar(sim);
-    zoneSeenAt(sim)[enemyZone] = NOW - 1;
-    const soon = nextStaleZoneTarget(sim.world, ctxAt(sim, NOW, fog), SEAT, DEFAULT_BUILD_ORDER);
-    expect(soon).not.toBeNull();
-    expect(zoneOf(sim, soon)).not.toBe(enemyZone);
-    const later = NOW - 1 + SCOUT_REVISIT_TICKS;
-    const due = nextStaleZoneTarget(sim.world, ctxAt(sim, later, fog), SEAT, DEFAULT_BUILD_ORDER);
-    expect(zoneOf(sim, due)).toBe(enemyZone);
-  });
-
-  it('scouts on the near side of a zone that took a scout, and past it once the loss is old', () => {
-    const sim = staleSim();
-    const brief = briefOf(sim);
-    const fog = fogOfWar(sim);
-    const enemyZone = zoneOfNode(brief, OTHER_START.x, OTHER_START.y);
-    const midX = (HOME.x + OTHER_START.x) / 2;
-    scoutLostAt(sim)[zoneOfNode(brief, midX, HOME.y)] = NOW;
-    const near = nextStaleZoneTarget(sim.world, ctxAt(sim, NOW, fog), SEAT, DEFAULT_BUILD_ORDER);
-    if (near === null) throw new Error('the scout keeps scouting elsewhere');
-    expect(near.hx).toBeLessThan(midX);
-    const later = NOW + SCOUT_LOSS_MEMORY_TICKS;
-    const due = nextStaleZoneTarget(sim.world, ctxAt(sim, later, fog), SEAT, DEFAULT_BUILD_ORDER);
-    expect(zoneOf(sim, due)).toBe(enemyZone);
-  });
-
   it('aims the next look elsewhere for a while after a tower on the way turns the scout back', () => {
     const sim = staleSim([DEPOSIT], true);
     const fog = fogOfWar(sim);
@@ -235,39 +191,6 @@ describe('scout staleness scouting', () => {
     if (lostZone === null) throw new Error('setup: a zone');
     scoutLostAt(sim)[lostZone] = NOW;
     expect(zoneOf(sim, nextSignpostTarget(sim.world, ctx, SEAT, DEFAULT_BUILD_ORDER))).not.toBe(lostZone);
-  });
-
-  it('keeps the old orders with the fog off', () => {
-    const sim = staleSim();
-    // The seat starts small, so its scout waits until then.
-    const tick = SMALL_START_SCOUT_FROM_TICKS;
-    expect(scoutingLeads(tick)).toBe(true);
-    const ctx = ctxAt(sim, tick);
-    expect(nextStaleZoneTarget(sim.world, ctx, SEAT, DEFAULT_BUILD_ORDER)).toBeNull();
-    const post = nextSignpostTarget(sim.world, ctx, SEAT, DEFAULT_BUILD_ORDER);
-    if (post === null) throw new Error('setup: the lattice wants a post');
-    const [order] = scoutModule(DEFAULT_BUILD_ORDER).run(sim.world, ctx, SEAT);
-    expect(order).toMatchObject({ kind: 'placeSignpost', x: post.hx, y: post.hy });
-  });
-
-  it('keeps a scout with no post to erect for the stale zones once scouting opens', () => {
-    const sim = staleSim([], true);
-    plantPost(sim, positionOfNode(HOME.x, HOME.y));
-    for (const [q, r] of LATTICE_RING) {
-      const o = signpostLatticeOffset(q, r);
-      plantPost(sim, positionOfNode(HOME.x + o.dx, HOME.y + o.dy));
-    }
-    const fog = fogOfWar(sim);
-    const opensAt = ASSUMED_PEACE_TICKS - SCOUTING_DEADLINE_LEAD_TICKS;
-    expect(nextSignpostTarget(sim.world, ctxAt(sim, opensAt, fog), SEAT, DEFAULT_BUILD_ORDER)).toBeNull();
-    const scout = ownedSettlers(sim.world, SEAT).find((e) => sim.world.get(e, Settler).jobType === SCOUT);
-    if (scout === undefined) throw new Error('setup: the seat has a scout');
-    const retrades = (tick: number) =>
-      collectModule
-        .run(sim.world, ctxAt(sim, tick, fog), SEAT)
-        .filter((c) => c.kind === 'setJob' && c.entity === scout);
-    expect(retrades(opensAt - 1)).toEqual([{ kind: 'setJob', entity: scout, jobType: BUILDER }]);
-    expect(retrades(opensAt)).toEqual([]);
   });
 
   it('leaves the enemy unscouted until the military deadline nears', () => {

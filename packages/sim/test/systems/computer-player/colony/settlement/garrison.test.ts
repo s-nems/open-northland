@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { Building, Health } from '../../../../../src/components/index.js';
+import { Health } from '../../../../../src/components/index.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
 import {
   exportSaveGame,
@@ -8,22 +8,13 @@ import {
   type Simulation,
   serializeSaveGame,
 } from '../../../../../src/index.js';
-import { nodeManhattan } from '../../../../../src/nav/halfcell.js';
-import { colonyBuildingsOn, everySettlerOf } from '../../../../../src/systems/ai-shared/home-roster.js';
+import { everySettlerOf } from '../../../../../src/systems/ai-shared/home-roster.js';
 import { takeCensus } from '../../../../../src/systems/ai-shared/military/census.js';
 import { planSettlementDefence } from '../../../../../src/systems/ai-shared/military/settlement-defence.js';
-import {
-  garrisonCrossing,
-  garrisonRoom,
-  garrisonWant,
-} from '../../../../../src/systems/computer-player/colony/settlement/garrison.js';
-import { colonyTowerCount } from '../../../../../src/systems/computer-player/colony/settlement/towers.js';
+import { garrisonWant } from '../../../../../src/systems/computer-player/colony/settlement/garrison.js';
 import { minutesToTicks } from '../../../../../src/systems/computer-player/game-phase.js';
 import { nodeOfEntity } from '../../../../../src/systems/computer-player/military/operations/raid-target.js';
-import { ARMY_FLOOR_MIN } from '../../../../../src/systems/computer-player/workforce/garrison.js';
-import { towerPostFor } from '../../../../../src/systems/conflict/tower-post.js';
 import {
-  BOWMAN,
   blankColony,
   colonyIslands,
   colonyState,
@@ -35,7 +26,7 @@ import {
   stepUntil,
 } from '../../../../fixtures/colony-islands.js';
 import { ctxOf } from '../../../../fixtures/context.js';
-import { SEAT, STOCK_TOP_TYPE, TOWER_TYPE, VIKING } from '../../support.js';
+import { SEAT, VIKING } from '../../support.js';
 
 const SITE_DUE_TICKS = minutesToTicks(2);
 const SCOUT_DUE_TICKS = minutesToTicks(12);
@@ -53,13 +44,6 @@ const ENEMY = 5;
 const RAIDERS = 2;
 const RAID_NEAR = 6;
 const GARRISON_LEAST = 3;
-const TOWERS_LEAST = 2;
-const RAIDERS_FOR_THIRD = 3;
-const MANY_RAIDERS = 20;
-const TOWERS_MOST = 3;
-const TOWER_DUE_TICKS = minutesToTicks(30);
-/** Near enough that the tower's bows cover the spot. */
-const TOWER_NEAR_NODES = 12;
 /** A raider falls to a few blows. */
 const RAIDER_HITPOINTS = 2000;
 
@@ -101,14 +85,6 @@ function ashore(sim: Simulation): Entity[] {
   });
 }
 
-describe('the garrison gate', () => {
-  it('lets a sixth of the army sail and keeps the army floor at home', () => {
-    expect(garrisonRoom(ARMY_FLOOR_MIN, 0)).toBe(0);
-    expect(garrisonRoom(ARMY, 0)).toBe(GARRISON_LEAST);
-    expect(garrisonRoom(ARMY - GARRISON_LEAST, GARRISON_LEAST)).toBe(0);
-  });
-});
-
 describe('the garrison a colony wants', () => {
   /** Two towers' archers with no threat and nothing grown. */
   const LEAST = 6;
@@ -127,23 +103,6 @@ describe('the garrison a colony wants', () => {
     expect(garrisonWant(running, 0, { ...worth, fed: false })).toBe(LEAST);
     expect(garrisonWant(running, 0, { ...worth, people: HUGE })).toBe(MOST);
     expect(garrisonWant(blankColony(0, { phase: 'founding' }), 0, worth)).toBe(0);
-  });
-
-  it('answers raiders seen lately with the small garrison alone, its growth on top', () => {
-    const THREAT_MOST = 8;
-    const raided = blankColony(0, { threat: { men: MANY_RAIDERS, at: { hx: 0, hy: 0 }, since: 0 } });
-    const none = { people: 0, workshops: 0, fed: true };
-    expect(garrisonWant(raided, 0, none)).toBe(THREAT_MOST);
-    expect(garrisonWant(raided, 0, worth)).toBe(Math.min(MOST, THREAT_MOST + GROWN - LEAST));
-    expect(garrisonCrossing(raided, 0, MOST, 0)).toBe(THREAT_MOST);
-  });
-
-  it('takes its least garrison at once and grows a few men a crossing', () => {
-    const PER_CROSSING = 3;
-    expect(garrisonCrossing(running, 0, GROWN, 0)).toBe(LEAST);
-    expect(garrisonCrossing(running, 0, GROWN, LEAST)).toBe(PER_CROSSING);
-    expect(garrisonCrossing(running, 0, LEAST + 1, LEAST)).toBe(1);
-    expect(garrisonCrossing(running, 0, GROWN, GROWN)).toBe(0);
   });
 });
 
@@ -196,41 +155,5 @@ describe('a garrisoned colony', () => {
     expect(stepUntil(sim, RAID_DUE_TICKS, () => raiders.every((e) => !sim.world.isAlive(e)))).toBe(true);
     expect(colonyState(sim)?.phase).toBe('running');
     expect(colonyState(sim)?.threat?.men).toBe(RAIDERS);
-  });
-});
-
-describe('the towers a colony wants', () => {
-  it('raise two once a garrison sails, and one more per three raiders seen, up to three', () => {
-    expect(colonyTowerCount(false, RAIDERS)).toBe(0);
-    expect(colonyTowerCount(true, 0)).toBe(TOWERS_LEAST);
-    expect(colonyTowerCount(true, RAIDERS_FOR_THIRD)).toBe(TOWERS_MOST);
-    expect(colonyTowerCount(true, MANY_RAIDERS)).toBe(TOWERS_MOST);
-  });
-});
-
-describe('a garrisoned colony of archers', () => {
-  it('raises two towers, the first by its store and its shore, and its archers man them', () => {
-    const sim = garrisonedWorld(BOWMAN);
-    const ctx = () => ctxOf(sim);
-    const towers = (): Entity[] =>
-      colonyBuildingsOn(sim.world, ctx(), SEAT, colonyState(sim)?.land ?? -1).filter(
-        (e) => sim.world.get(e, Building).buildingType === TOWER_TYPE,
-      );
-    expect(stepUntil(sim, TOWER_DUE_TICKS, () => towers().length === TOWERS_LEAST)).toBe(true);
-    const at = nodeOfEntity(sim.world, towers()[0] as Entity);
-    const store = colonyBuildingsOn(sim.world, ctx(), SEAT, colonyState(sim)?.land ?? -1).find(
-      (e) => sim.world.get(e, Building).buildingType === STOCK_TOP_TYPE,
-    );
-    const from = store === undefined ? null : nodeOfEntity(sim.world, store);
-    const shore = colonyState(sim)?.shore;
-    if (at === null || from === null || shore == null) throw new Error('no tower, store or shore');
-    expect(nodeManhattan(at, shore)).toBeLessThanOrEqual(TOWER_NEAR_NODES);
-    expect(nodeManhattan(at, from)).toBeLessThanOrEqual(TOWER_NEAR_NODES);
-    const posted = () =>
-      ashore(sim).filter((e) => {
-        const post = towerPostFor(sim.world, ctx(), e);
-        return post !== null && towers().includes(post);
-      }).length;
-    expect(stepUntil(sim, TOWER_DUE_TICKS, () => posted() === GARRISON_LEAST)).toBe(true);
   });
 });

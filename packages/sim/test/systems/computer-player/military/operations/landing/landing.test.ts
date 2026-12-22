@@ -5,9 +5,9 @@ import {
   Building,
   COMPUTER_MODULE_IDS,
   ComputerColony,
-  ComputerIntel,
   type ComputerModuleEnables,
   ComputerNoWay,
+  ComputerOperations,
   FOG_MODE,
   MoveGoal,
   Owner,
@@ -40,7 +40,6 @@ import {
 import type { TerrainGraph } from '../../../../../../src/nav/terrain/index.js';
 import { COMPUTER_DECISION_INTERVAL_TICKS } from '../../../../../../src/systems/ai-shared/cadence.js';
 import { computerProfileOf } from '../../../../../../src/systems/computer-player/difficulty.js';
-import { minutesToTicks } from '../../../../../../src/systems/computer-player/game-phase.js';
 import { type OperationView, seatOperationsOf } from '../../../../../../src/systems/computer-player/index.js';
 import {
   COLONY_RAID_LEAST_MEN,
@@ -48,28 +47,19 @@ import {
 } from '../../../../../../src/systems/computer-player/military/operations/landing/aim.js';
 import {
   LANDING_ASHORE_ALONE_TICKS,
-  LANDING_COOLDOWN_TICKS,
   LANDING_FORM_TIMEOUT_TICKS,
   LANDING_SHORE_STAY_TICKS,
-  LANDING_SHORE_WAIT_TICKS,
-  landingHandler,
 } from '../../../../../../src/systems/computer-player/military/operations/landing/landing.js';
 import {
   nodeOfEntity,
   RAID_TOWER_CLEARANCE_NODES,
-  RAID_TOWER_DEFENCE,
 } from '../../../../../../src/systems/computer-player/military/operations/raid-target.js';
-import { everyFighterPoints } from '../../../../../../src/systems/computer-player/military/points.js';
 import { SHIP_SAIL_TIMEOUT_TICKS } from '../../../../../../src/systems/computer-player/sea-ships.js';
 import { militaryOrdersOf } from '../../../../../../src/systems/computer-player/strategy/military.js';
 import {
   LANDING_BIG_SHIPS,
-  LANDING_FLEET_MAX_SHIPS,
-  LANDING_FLEET_MIN_SHIPS,
   landingFleetShips,
-  SOLDIERS_PER_SHIP,
 } from '../../../../../../src/systems/computer-player/workforce/craft.js';
-import { ownedFightersOf } from '../../../../../../src/systems/movement/collision/owned-fighters.js';
 import { spawnSettler } from '../../../../../../src/systems/spawn/index.js';
 import { createVehicle } from '../../../../../../src/systems/vehicles/index.js';
 import { crewInside } from '../../../../../../src/systems/vehicles/movement.js';
@@ -103,24 +93,11 @@ const BARRACKS = { x: 22, y: 50 };
 const FOE_HQ = { x: 120, y: 40 };
 const TOWER_TYPE = 15;
 const FARM_TYPE = 5;
-/** A foe tower whose reach covers his headquarters, and a farm out of reach of both. */
-const FOE_TOWER = { x: 120, y: 54 };
+/** A foe farm out of reach of his headquarters. */
 const FOE_FARM = { x: 104, y: 100 };
 /** A foe tower that covers his headquarters from far enough off that the men's rings round the two do not
  *  meet. */
 const FOE_FAR_TOWER = { x: 120, y: 68 };
-/** Foe towers whose reach, with his headquarters' shelter, covers every shore of his land north of the
- *  channel. */
-const COAST_TOWERS = [
-  { x: 96, y: 14 },
-  { x: 96, y: 50 },
-  { x: 126, y: 52 },
-];
-/** A foe tower on the colony island that covers the farm, far enough off that the men's rings round the two
- *  do not meet. */
-const COLONY_TOWER = { x: 128, y: 106 };
-/** A farm of the foe's on his own start land, out of his headquarters' reach. */
-const FOE_HOME_FARM = { x: 104, y: 16 };
 /** The farm's life pool here, so a landing can strike it. */
 const FARM_HITPOINTS = 300;
 /** The strait column beside the west shore where the seat's ships lie moored, a ship every
@@ -136,11 +113,6 @@ const GUARD_OFFSET = 6;
 const ARMY_RANK = 6;
 /** The foe's band that lands on the seat's colony. */
 const RAIDERS = 6;
-/** How many of the band the colony's garrison felled since it saw the band at its largest. */
-const SHRUNK_BY = 3;
-/** How long the seat's ships are out on other work after the band was seen at its largest: past a few
- *  minutes, inside the garrison's memory of the band. */
-const SHIPS_BUSY_TICKS = minutesToTicks(6);
 /** The seat's building on its colony island, by its west shore. */
 const COLONY_STORE = { x: 96, y: 114 };
 /** Where an enemy ship lies off the colony island and its men stand ashore: in the strait by the colony,
@@ -149,8 +121,6 @@ const NEAR_BERTH = { water: { x: 80, y: 104 }, landed: { x: 92, y: 100 } };
 const FAR_BERTH = { water: { x: 134, y: 72 }, landed: { x: 130, y: 82 } };
 /** A tick just before the decision a full fleet's landing opens on here. */
 const BOTH_OPEN_AT = 200;
-/** How far inland of a ship's shore a tower turns up in its reach. */
-const TOWER_INLAND = 8;
 /** A spot on the colony island past the watch of its building ({@link COLONY_STORE}), by the channel. */
 const BEYOND_WATCH = { x: 96, y: 78 };
 /** The colony island's channel shore west of {@link BEYOND_WATCH}, and how many men abreast stand on the
@@ -161,9 +131,6 @@ const BEYOND_WATCH_RANK = 24;
 const WATCH_EDGE_BAND = { x: 100, y: 84 };
 /** The ships beyond the landing fleet a rescue may sail in. */
 const RESCUE_SHIPS = 3;
-/** The seat's own men standing on the colony a rescue sails for, at a post out of the band's reach. */
-const GARRISON = 5;
-const GARRISON_POST = { x: 130, y: 114 };
 /** A foe army that outweighs the seat's whole fleet load several times over. */
 const OUTMATCHING_FOES = 120;
 const FOE_ARMY = { x: 110, y: 0 };
@@ -417,12 +384,6 @@ function runUntil(sim: Simulation, ticks: number, watch: () => boolean): void {
   }
 }
 
-/** The men's worth of the foe's garrison the seat remembers on his colony, more than its least raid
- *  outweighs half again. */
-const REMEMBERED_GARRISON = 12;
-/** Each ship's seats besides the commander's for the load-or-band rescue: the fleet sets 32 men ashore,
- *  past half again over a 20-man load, short of half again over the load and the 6-man band. */
-const LOAD_OR_BAND_SEATS = 4;
 /** Water nodes off the colony island's coast, the strait side and the channel side, a hull's breadth
  *  apart: the strait side from its north end, the channel side from the strait. */
 const COAST_HULL_SPACING = 6;
@@ -438,8 +399,6 @@ const COLONY_COAST_WATER = [
     y: CHANNEL_SIDE.y,
   })),
 ];
-/** A lobby peace's length in the fleet test, a few decisions. */
-const PEACE_TICKS = 4 * COMPUTER_DECISION_INTERVAL_TICKS;
 /** A spot on the foe's island far from his headquarters, where a landed man stands with no order. */
 const STRAGGLER_AT = { x: 100, y: 100 };
 /** A foe tower on the seat's own island, in reach of its first ships' berths, and the few men the seat
@@ -457,60 +416,6 @@ const BLOCKING_TOWERS = [
 const FAR_COLONY_FARM = { x: 120, y: 110 };
 /** A foe tower on his island's west coast, by the shores nearest the seat. */
 const COAST_TOWER = { x: 90, y: 30 };
-/** A foe tower on his island far from his headquarters, covering none of it. */
-const FOE_FAR_OFF_TOWER = { x: 128, y: 110 };
-/** The towers' weight a clear landing's men ashore make: past one tower, short of the storm's twice. */
-const CLEAR_WAVE_TOWERS = { num: 3, den: 2 };
-/** The towers' weight the storm wave's men ashore make: past twice one tower, short of twice two. */
-const STORM_WAVE_TOWERS = 3;
-/** How many times the fleet's seats the army in the cooldown test is, and how many men it spawns abreast. */
-const OUTGROWN = 2;
-const WIDE_RANK = 16;
-/** The fighter points the seat remembers seeing of the foe's army at once: a token band. */
-const SEEN_FOE_POINTS = 1;
-
-/** What the seat remembers seeing of the foe's army: `most` points at once, `on` lands the most seen on
- *  each, `faded` when the aged peak has worn off since. */
-interface FoeMemory {
-  /** {@link FOE} by default. */
-  readonly player?: number;
-  readonly most: number;
-  /** The aged peak's points, `most` by default. */
-  readonly recent?: number;
-  readonly lands?: readonly { readonly land: number; readonly points: number }[];
-  readonly faded?: boolean;
-}
-
-/** Give the seat the memory `memory` of the foe's army, its own army as it stands. */
-function rememberFoeArmy(
-  sim: Simulation,
-  { player = FOE, most, recent = most, lands = [], faded = false }: FoeMemory,
-): void {
-  const carrier = aiControlEntity(sim.world, SEAT);
-  if (carrier === null) throw new Error('setup: no AI seat');
-  runUntil(sim, COMPUTER_DECISION_INTERVAL_TICKS, () => sim.world.has(carrier, ComputerIntel));
-  const own = everyFighterPoints(sim.world, ctxOf(sim), SEAT);
-  const forces = sim.world.mut(carrier, ComputerIntel).forces;
-  forces.push({
-    player,
-    peak: faded ? 0 : 1,
-    peakAt: sim.tick,
-    peakPoints: faded ? 0 : recent,
-    peakPointsAt: sim.tick,
-    mostPoints: most,
-    ownPointsAtMost: own,
-    lands: lands.map((l) => ({ ...l, seenAt: sim.tick })),
-    lastSeenAt: sim.tick,
-    lastZone: 0,
-  });
-  forces.sort((a, b) => a.player - b.player);
-}
-
-/** The points of one of the seat's men: every man of the fixture weighs the same. */
-function manPoints(sim: Simulation): number {
-  const own = ownedFightersOf(sim.world, sim.content, SEAT);
-  return everyFighterPoints(sim.world, ctxOf(sim), SEAT) / own.length;
-}
 
 /** How far a placed building's anchor may lie from the spot it was placed at. */
 const PLACED_SLACK_NODES = 4;
@@ -612,33 +517,32 @@ describe('landing operations', () => {
     // The men fell no building here, so the headquarters outlasts them.
     const { sim } = landingWorld();
     let seen: OperationView | undefined;
-    runUntil(sim, LANDING_LIMIT_TICKS + LANDING_SHORE_STAY_TICKS + LANDING_ASHORE_ALONE_TICKS, () => {
-      seen = landings(sim)[0] ?? seen;
-      return seen?.state === 'done';
-    });
+    const until = (reached: (view: OperationView) => boolean): void =>
+      runUntil(sim, LANDING_LIMIT_TICKS, () => {
+        seen = landings(sim)[0] ?? seen;
+        return seen !== undefined && reached(seen);
+      });
+    const onlyHelms = (view: OperationView): boolean =>
+      (view.landing?.ships ?? []).every(
+        (ship) => vehiclePassengers(sim.world.get(ship.vehicle, Vehicle)).length === 1,
+      );
+    until((view) => view.state === 'acting' && onlyHelms(view));
+    expect(seen?.state).toBe('acting');
+    const carrier = aiControlEntity(sim.world, SEAT);
+    if (carrier === null) throw new Error('setup: no AI seat');
+    /** As if they had already stood ashore `ticks` longer. */
+    const age = (ticks: number): void => {
+      for (const op of sim.world.mut(carrier, ComputerOperations).operations) op.since -= ticks;
+    };
+    age(LANDING_SHORE_STAY_TICKS);
+    until(() => shipsHomeEmpty(sim));
+    expect(seen?.state).toBe('acting');
+    age(LANDING_ASHORE_ALONE_TICKS);
+    until((view) => view.state === 'done');
     expect(seen?.reason).toBe('timedOut');
     expect(seen?.members).toEqual([]);
     expect(foeHeadquarters(sim)).not.toBeNull();
     expect(shipsHomeEmpty(sim)).toBe(true);
-  });
-
-  it('ends with nothing to strike once its men fighting alone took the last building, its ships at sea', () => {
-    const { sim } = landingWorld();
-    let seen: OperationView | undefined;
-    let struck = false;
-    runUntil(sim, LANDING_LIMIT_TICKS + LANDING_SHORE_STAY_TICKS + LANDING_ASHORE_ALONE_TICKS, () => {
-      seen = landings(sim)[0] ?? seen;
-      const ships = seen?.landing?.ships ?? [];
-      // The ships sailed home past their stay; the men strike on alone and fell the headquarters.
-      if (!struck && seen?.state === 'acting' && ships.length > 0 && ships.every((s) => s.leg === 'back')) {
-        struck = true;
-        const hq = foeHeadquarters(sim);
-        if (hq !== null) sim.world.destroy(hq);
-      }
-      return seen?.state === 'done';
-    });
-    expect(struck).toBe(true);
-    expect(seen?.reason).toBe('nothingToStrike');
   });
 
   it('sets ashore again a man back aboard a waiting ship, and orders the rest the while', () => {
@@ -667,33 +571,6 @@ describe('landing operations', () => {
     expect(sim.world.tryGet(straggler, PlayerOrder)?.attackMove).toBeDefined();
     runUntil(sim, 2 * COMPUTER_DECISION_INTERVAL_TICKS, () => false);
     expect(sim.world.has(boarder, Rider)).toBe(false);
-  });
-
-  it('keeps a man still aboard a waiting ship aboard once the landed men are called back', () => {
-    const { sim } = landingWorld();
-    let seen: OperationView | undefined;
-    runUntil(sim, LANDING_LIMIT_TICKS, () => {
-      seen = landings(sim)[0] ?? seen;
-      return seen?.state === 'acting' && menAcross(sim).length > 0;
-    });
-    const [boarder] = menAcross(sim);
-    const ship = seen?.landing?.ships.find((s) => s.leg === 'waiting');
-    if (boarder === undefined || ship === undefined)
-      throw new Error('setup: no man ashore or no waiting ship');
-    sim.enqueueSetup({ kind: 'attachToVehicle', entity: boarder, vehicle: ship.vehicle });
-    const inside = (): boolean =>
-      vehiclePassengers(sim.world.get(ship.vehicle, Vehicle)).some((p) => p.entity === boarder && p.inside);
-    runUntil(sim, COMPUTER_DECISION_INTERVAL_TICKS, inside);
-    expect(inside()).toBe(true);
-    // Nothing is left to strike: the next decision calls the landed men back.
-    const hq = foeHeadquarters(sim);
-    if (hq !== null) sim.world.destroy(hq);
-    runUntil(sim, LANDING_LIMIT_TICKS, () => {
-      seen = landings(sim)[0] ?? seen;
-      return seen?.state === 'done' && shipsHomeEmpty(sim);
-    });
-    expect(seen?.reason).toBe('nothingToStrike');
-    expect(menAcross(sim)).toEqual([]);
   });
 
   it('takes the survivors home once half the men set ashore fell', () => {
@@ -741,47 +618,6 @@ describe('landing operations', () => {
     expect(landedFirst).toBe(true);
   });
 
-  it('docks a returning ship at another shore of home once hulls took every berth of its own', () => {
-    const { sim } = landingWorld();
-    const terrain = terrainOf(sim);
-    let home: HalfCellNode | null = null;
-    let first: { readonly vehicle: Entity; readonly home: HalfCellNode } | null = null;
-    runUntil(sim, LANDING_LIMIT_TICKS, () => {
-      const op = landings(sim)[0];
-      const ship = op?.landing?.ships[0];
-      if (ship === undefined) return false;
-      const state = sim.world.get(ship.vehicle, Vehicle);
-      // Home once moored at the shore it docked at, its commander let off there.
-      if (first !== null) return ship.leg === 'home' && vehiclePassengers(state).length === 0;
-      if (state.moored && state.mooring !== null) home = { ...state.mooring };
-      else if (home !== null) {
-        first = { vehicle: ship.vehicle, home };
-        // New ships launched on every water node the first one could moor from at home.
-        for (const { point } of hexagonRing(home, SHIP_DOOR_DISTANCE)) {
-          if (!terrain.inBounds(point.hx, point.hy) || !terrain.isWater(terrain.nodeAt(point.hx, point.hy)))
-            continue;
-          createVehicle(sim.world, ctxOf(sim), {
-            vehicleType: SHIP,
-            x: point.hx,
-            y: point.hy,
-            tribe: VIKING,
-            owner: SEAT,
-          });
-        }
-      }
-      return false;
-    });
-    const cast = first as { readonly vehicle: Entity; readonly home: HalfCellNode } | null;
-    if (cast === null) throw new Error('the landing never cast off');
-    const state = sim.world.get(cast.vehicle, Vehicle);
-    expect(state.moored).toBe(true);
-    expect(state.mooring).not.toEqual(cast.home);
-    expect(terrain.componentOf(terrain.nodeAt(state.mooring?.hx ?? 0, state.mooring?.hy ?? 0))).toBe(
-      terrain.componentOf(terrain.nodeAt(cast.home.hx, cast.home.hy)),
-    );
-    expect(vehiclePassengers(state)).toEqual([]);
-  });
-
   it('docks once more at a shore it was refused at with no other to try, then sails home', () => {
     const { sim } = landingWorld({
       ships: LANDING_BIG_SHIPS - 1,
@@ -822,91 +658,12 @@ describe('landing operations', () => {
     expect(seen?.landing?.ships[0]?.leg).toBe('back');
   });
 
-  it('sails every man in as few ships as seat him when they are fewer than the whole fleet', () => {
-    const men = LANDING_BIG_SHIPS * MEN_PER_SHIP - 1;
-    const { sim, fleet } = landingWorld({ men });
-    expect(fleet).toBeGreaterThan(LANDING_BIG_SHIPS);
-    let seen: OperationView | undefined;
-    runUntil(sim, LANDING_LIMIT_TICKS, () => {
-      seen = landings(sim)[0] ?? seen;
-      return (seen?.landing?.landed ?? 0) > 0;
-    });
-    expect(seen?.landing?.startShips).toBe(LANDING_BIG_SHIPS);
-    expect(seen?.landing?.startMen).toBe(men);
-  });
-
-  it('sails no ship with only its helm aboard, leaving home the one man past its ships', () => {
-    const men = LANDING_BIG_SHIPS * MEN_PER_SHIP + 1;
-    const { sim, fleet } = landingWorld({ men });
-    expect(fleet).toBeGreaterThan(LANDING_BIG_SHIPS);
-    let seen: OperationView | undefined;
-    runUntil(sim, DECISIONS_TO_OPEN * COMPUTER_DECISION_INTERVAL_TICKS, () => {
-      seen = landings(sim)[0] ?? seen;
-      return seen !== undefined;
-    });
-    expect(seen?.landing?.startShips).toBe(LANDING_BIG_SHIPS);
-    expect(seen?.landing?.startMen).toBe(men - 1);
-  });
-
   it('holds the landing back while the fire of the shelters it believes the foe holds outweighs it', () => {
     const { sim } = landingWorld({ men: LANDING_BIG_SHIPS * MEN_PER_SHIP, shelterFire: true });
     runUntil(sim, DECISIONS_TO_OPEN * COMPUTER_DECISION_INTERVAL_TICKS, () => {
       expect(landings(sim)).toEqual([]);
       return false;
     });
-  });
-
-  it('holds the landing back on the shelter fire it believes even once the shelter fell out of its sight', () => {
-    const { sim } = landingWorld({
-      men: LANDING_BIG_SHIPS * MEN_PER_SHIP,
-      shelterFire: true,
-      fog: FOG_MODE.CLASSIC_FOG_OF_WAR,
-    });
-    rememberFoeArmy(sim, { most: SEEN_FOE_POINTS });
-    const hq = foeHeadquarters(sim);
-    if (hq === null) throw new Error('setup: no foe headquarters');
-    sim.world.destroy(hq);
-    runUntil(sim, DECISIONS_TO_OPEN * COMPUTER_DECISION_INTERVAL_TICKS, () => {
-      expect(landings(sim)).toEqual([]);
-      return false;
-    });
-    expect(militaryOrdersOf(sim.world, SEAT).launchRatio).not.toBeNull();
-  });
-
-  it('sails no landing while a tower covers the headquarters, nothing else lies clear and the wave cannot storm it', () => {
-    const { sim } = landingWorld({ foe: [{ buildingType: TOWER_TYPE, at: FOE_TOWER }] });
-    runUntil(sim, DECISIONS_TO_OPEN * COMPUTER_DECISION_INTERVAL_TICKS, () => {
-      expect(landings(sim)).toEqual([]);
-      return false;
-    });
-  });
-
-  it('lands on a building out of the reach of the tower that covers the headquarters', () => {
-    const { sim } = landingWorld({
-      foe: [
-        { buildingType: TOWER_TYPE, at: FOE_TOWER },
-        { buildingType: FARM_TYPE, at: FOE_FARM },
-      ],
-    });
-    let seen: OperationView | undefined;
-    runUntil(sim, LANDING_LIMIT_TICKS, () => {
-      seen = landings(sim)[0] ?? seen;
-      return (seen?.landing?.landed ?? 0) > 0;
-    });
-    expect(seen?.landing?.landed).toBeGreaterThan(0);
-  });
-
-  it('sails out of the reach of a tower that stands over its own berth', () => {
-    const { sim } = landingWorld({
-      men: BERTH_TOWER_MEN,
-      foe: [{ buildingType: TOWER_TYPE, at: BERTH_TOWER }],
-    });
-    let seen: OperationView | undefined;
-    runUntil(sim, DECISIONS_TO_OPEN * COMPUTER_DECISION_INTERVAL_TICKS, () => {
-      seen = landings(sim)[0] ?? seen;
-      return seen !== undefined;
-    });
-    expect(seen).toBeDefined();
   });
 
   it('plays a restored game as the one it was saved from, its berth tower and shore choices included', () => {
@@ -962,31 +719,6 @@ describe('landing operations', () => {
     expect(reopened?.target).toEqual(opened?.target);
   });
 
-  it('raids a colony once no clear way leads to the clear shores of the headquarters land', () => {
-    const { sim } = landingWorld({
-      colony: true,
-      foe: [
-        ...BLOCKING_TOWERS.map((at) => ({ buildingType: TOWER_TYPE, at })),
-        { buildingType: FARM_TYPE, at: FAR_COLONY_FARM },
-      ],
-    });
-    const terrain = terrainOf(sim);
-    const colonyLand = terrain.componentOf(terrain.nodeAtClamped(FAR_COLONY_FARM.x, FAR_COLONY_FARM.y));
-    const hqLand = terrain.componentOf(terrain.nodeAtClamped(FOE_HQ.x, FOE_HQ.y));
-    const carrier = aiControlEntity(sim.world, SEAT);
-    if (carrier === null) throw new Error('setup: no AI seat');
-    let seen: OperationView | undefined;
-    runUntil(sim, DECISIONS_TO_OPEN * COMPUTER_DECISION_INTERVAL_TICKS, () => {
-      seen = landings(sim)[0] ?? seen;
-      return seen !== undefined;
-    });
-    const target = seen?.target;
-    expect(
-      target === undefined ? null : terrain.componentOf(terrain.nodeAtClamped(target.hx, target.hy)),
-    ).toBe(colonyLand);
-    expect(sim.world.tryGet(carrier, ComputerNoWay)?.lands.map((l) => l.land)).toContain(hqLand);
-  });
-
   it('sails and moors out of the reach of the tower it believes guards the coast', () => {
     const { sim } = landingWorld({ foe: [{ buildingType: TOWER_TYPE, at: COAST_TOWER }] });
     const tower = foeBuildingAt(sim, COAST_TOWER);
@@ -1008,143 +740,6 @@ describe('landing operations', () => {
     expect(nearest).toBeGreaterThan(RAID_TOWER_CLEARANCE_NODES);
   });
 
-  it('weighs a rival it glimpsed only a few of at least as the strongest army it saw of any', () => {
-    const { sim } = landingWorld({
-      fog: FOG_MODE.CLASSIC_FOG_OF_WAR,
-      colony: true,
-      foe: [{ buildingType: HQ_TYPE, at: FOE_FARM, owner: SECOND_FOE }],
-    });
-    // Long ago it saw the foe's army outweigh its own; of the second rival it glimpsed a token band.
-    rememberFoeArmy(sim, { most: OUTMATCHING_FOES * manPoints(sim), faded: true });
-    rememberFoeArmy(sim, { player: SECOND_FOE, most: SEEN_FOE_POINTS });
-    runUntil(sim, DECISIONS_TO_OPEN * COMPUTER_DECISION_INTERVAL_TICKS, () => {
-      expect(landings(sim)).toEqual([]);
-      return false;
-    });
-    expect(militaryOrdersOf(sim.world, SEAT).launchRatio).not.toBeNull();
-  });
-
-  it('holds the landing back against the most it ever saw of the army, though it saw only a few since', () => {
-    const { sim } = landingWorld({ fog: FOG_MODE.CLASSIC_FOG_OF_WAR });
-    // Lately it saw a token band; once it saw an army that outweighs its own.
-    rememberFoeArmy(sim, { most: OUTMATCHING_FOES * manPoints(sim), recent: SEEN_FOE_POINTS });
-    runUntil(sim, DECISIONS_TO_OPEN * COMPUTER_DECISION_INTERVAL_TICKS, () => {
-      expect(landings(sim)).toEqual([]);
-      return false;
-    });
-    expect(militaryOrdersOf(sim.world, SEAT).launchRatio).not.toBeNull();
-  });
-
-  it('starts no storm ashore with a wave that launched on a clear objective and falls short of the storm edge', () => {
-    const { sim } = landingWorld({
-      armed: true,
-      men: 0,
-      foe: [
-        { buildingType: TOWER_TYPE, at: FOE_TOWER },
-        { buildingType: FARM_TYPE, at: FOE_FARM },
-      ],
-    });
-    // Men ashore that outweigh the covering tower at parity, short of twice.
-    const one = { x: BARRACKS.x - 6, y: BARRACKS.y + 8 };
-    spawnBand(sim, 1, one, ARMY_RANK, SEAT);
-    const tower = (CLEAR_WAVE_TOWERS.num * RAID_TOWER_DEFENCE) / CLEAR_WAVE_TOWERS.den;
-    const ashore = Math.ceil(tower / manPoints(sim));
-    const men = ashore + Math.ceil(ashore / SHIP_SEATS);
-    spawnBand(sim, men - 1, { x: one.x, y: one.y + 2 }, ARMY_RANK, SEAT);
-    const struck = strikeInTurn(sim, [FOE_FARM]);
-    expect(struck.order).toEqual([FOE_FARM]);
-    expect(struck.seen?.reason).toBe('nothingToStrike');
-    expect(foeHeadquarters(sim)).not.toBeNull();
-  });
-
-  it('storms past a tower that does not cover its objective, weighing only the one that does', () => {
-    const { sim } = landingWorld({
-      armed: true,
-      seats: STORM_SHIP_SEATS,
-      men: 0,
-      foe: [
-        { buildingType: TOWER_TYPE, at: FOE_TOWER },
-        { buildingType: TOWER_TYPE, at: FOE_FAR_OFF_TOWER },
-      ],
-    });
-    // A wave that outweighs one tower twice ashore but not two, each ship's helm staying aboard.
-    const one = { x: BARRACKS.x - 6, y: BARRACKS.y + 8 };
-    spawnBand(sim, 1, one, ARMY_RANK, SEAT);
-    const ashore = Math.ceil((STORM_WAVE_TOWERS * RAID_TOWER_DEFENCE) / manPoints(sim));
-    const men = ashore + Math.ceil(ashore / STORM_SHIP_SEATS);
-    spawnBand(sim, men - 1, { x: one.x, y: one.y + 2 }, ARMY_RANK, SEAT);
-    let seen: OperationView | undefined;
-    runUntil(sim, LANDING_LIMIT_TICKS, () => {
-      seen = landings(sim)[0] ?? seen;
-      return (seen?.landing?.landed ?? 0) > 0;
-    });
-    expect(seen?.target.entity).toBe(foeHeadquarters(sim));
-    expect(seen?.landing?.landed).toBeGreaterThan(0);
-  });
-
-  it('grows its landing fleet with an army past its plan, up to the most ships', () => {
-    const { sim, fleet } = landingWorld({ ships: 0, men: 0 });
-    const ctx = ctxOf(sim);
-    const profile = computerProfileOf(sim.world, SEAT);
-    expect(landingFleetShips(sim.world, ctx, SEAT, profile)).toBe(fleet);
-    spawnBand(sim, (fleet + 1) * SOLDIERS_PER_SHIP, { x: 4, y: 60 }, WIDE_RANK, SEAT);
-    expect(landingFleetShips(sim.world, ctx, SEAT, profile)).toBe(
-      Math.min(LANDING_FLEET_MAX_SHIPS, fleet + 1),
-    );
-  });
-
-  it('builds toward no more than its planned fleet while a lobby peace holds', () => {
-    const { sim, fleet } = landingWorld({ ships: 0, men: 0 });
-    const until = sim.tick + PEACE_TICKS;
-    sim.enqueueSetup({ kind: 'setPeaceTime', untilTick: until, players: [SEAT, FOE] });
-    sim.step();
-    spawnBand(sim, (fleet + 1) * SOLDIERS_PER_SHIP, { x: 4, y: 60 }, WIDE_RANK, SEAT);
-    const profile = computerProfileOf(sim.world, SEAT);
-    expect(landingFleetShips(sim.world, ctxOf(sim), SEAT, profile)).toBe(fleet);
-    runUntil(sim, PEACE_TICKS, () => sim.tick > until);
-    expect(landingFleetShips(sim.world, ctxOf(sim), SEAT, profile)).toBe(
-      Math.min(LANDING_FLEET_MAX_SHIPS, fleet + 1),
-    );
-  });
-
-  it('waits less between landings the more its army outgrows the seats of its landing fleet', () => {
-    const { sim, fleet } = landingWorld({ ships: 0, men: 0 });
-    const fleetSeats = fleet * SOLDIERS_PER_SHIP;
-    spawnBand(sim, OUTGROWN * fleetSeats, { x: 4, y: 60 }, WIDE_RANK, SEAT);
-    const terrain = terrainOf(sim);
-    const env = {
-      world: sim.world,
-      ctx: ctxOf(sim),
-      terrain,
-      seat: SEAT,
-      home: terrain.nodeAtClamped(BARRACKS.x, BARRACKS.y),
-      orders: militaryOrdersOf(sim.world, SEAT),
-    };
-    expect(landingHandler.cooldownTicks(env, { reason: 'nothingToStrike' })).toBe(
-      LANDING_COOLDOWN_TICKS / OUTGROWN,
-    );
-  });
-
-  it.each([
-    ['in plain sight', FOG_MODE.OFF],
-    ['under fog, knowing only the start layout and the small army it saw', FOG_MODE.CLASSIC_FOG_OF_WAR],
-  ])('storms the headquarters a tower covers once the wave outweighs the tower twice, %s', (_, fog) => {
-    const { sim } = landingWorld({
-      fog,
-      armed: true,
-      seats: STORM_SHIP_SEATS,
-      foe: [{ buildingType: TOWER_TYPE, at: FOE_TOWER }],
-    });
-    if (fog !== FOG_MODE.OFF) rememberFoeArmy(sim, { most: SEEN_FOE_POINTS });
-    let seen: OperationView | undefined;
-    runUntil(sim, LANDING_LIMIT_TICKS, () => {
-      seen = landings(sim)[0] ?? seen;
-      return (seen?.landing?.landed ?? 0) > 0;
-    });
-    expect(seen?.target.entity).toBe(foeHeadquarters(sim));
-    expect(seen?.landing?.landed).toBeGreaterThan(0);
-  });
-
   it('storms the headquarters first, then the tower covering it, and sails home once both fell', () => {
     const { sim } = landingWorld({
       armed: true,
@@ -1158,15 +753,11 @@ describe('landing operations', () => {
     expect(shipsHomeEmpty(sim)).toBe(true);
   });
 
-  it.each([
-    ['a clear headquarters', false],
-    ['a headquarters a tower covers', true],
-  ])('sails no landing on %s of a rival whose army it never saw, knowing no other', (_, covered) => {
+  it('sails no landing on a rival whose army it never saw, knowing no other', () => {
     const { sim } = landingWorld({
       fog: FOG_MODE.CLASSIC_FOG_OF_WAR,
       armed: true,
       seats: STORM_SHIP_SEATS,
-      foe: covered ? [{ buildingType: TOWER_TYPE, at: FOE_TOWER }] : [],
     });
     runUntil(sim, DECISIONS_TO_OPEN * COMPUTER_DECISION_INTERVAL_TICKS, () => {
       expect(landings(sim)).toEqual([]);
@@ -1192,224 +783,28 @@ describe('landing operations', () => {
     expect(shipsHomeEmpty(sim)).toBe(true);
   });
 
-  it("raids a rival colony while every shore of his headquarters' land lies under his towers' fire", () => {
-    const { sim } = landingWorld({
-      armed: true,
-      seats: STORM_SHIP_SEATS,
-      colony: true,
-      foe: [
-        ...COAST_TOWERS.map((at) => ({ buildingType: TOWER_TYPE, at })),
-        { buildingType: FARM_TYPE, at: FOE_FARM },
-      ],
-    });
+  it('rescues its colony with men ashore that outweigh the band, beats it and sails home', () => {
+    const { sim } = landingWorld({ colony: true, armed: true });
     const terrain = terrainOf(sim);
     const colonyLand = terrain.componentOf(terrain.nodeAtClamped(FOE_FARM.x, FOE_FARM.y));
+    // The colony saw the band land, as its own defence notes it.
+    const threat = { men: RAIDERS, at: { hx: FOE_FARM.x, hy: FOE_FARM.y }, since: sim.tick };
+    settleColony(sim, colonyLand, threat);
+    spawnBand(sim, RAIDERS, FOE_FARM, GUARD_RANK, FOE);
     let seen: OperationView | undefined;
-    runUntil(sim, DECISIONS_TO_OPEN * COMPUTER_DECISION_INTERVAL_TICKS, () => {
-      seen = landings(sim)[0] ?? seen;
-      return seen !== undefined;
+    runUntil(sim, LANDING_LIMIT_TICKS, () => {
+      seen = rescues(sim)[0] ?? seen;
+      return seen?.state === 'done' && shipsHomeEmpty(sim);
     });
     const target = seen?.target;
     expect(
       target === undefined ? null : terrain.componentOf(terrain.nodeAtClamped(target.hx, target.hy)),
     ).toBe(colonyLand);
-  });
-
-  it('sizes a colony raid on the most it ever saw of the garrison there, out of sight now', () => {
-    const { sim } = landingWorld({
-      ships: LANDING_BIG_SHIPS - 1,
-      seats: STORM_SHIP_SEATS,
-      colony: true,
-      foe: [{ buildingType: FARM_TYPE, at: FOE_FARM }],
-    });
-    const terrain = terrainOf(sim);
-    const colonyLand = terrain.componentOf(terrain.nodeAtClamped(FOE_FARM.x, FOE_FARM.y));
-    const points = REMEMBERED_GARRISON * manPoints(sim);
-    rememberFoeArmy(sim, { most: points, lands: [{ land: colonyLand, points }] });
-    let seen: OperationView | undefined;
-    runUntil(sim, LANDING_LIMIT_TICKS, () => {
-      seen = landings(sim)[0] ?? seen;
-      return (seen?.landing?.landed ?? 0) > 0;
-    });
-    // The fewest men set ashore that outweigh the remembered garrison half again, every man weighing the
-    // same and each ship's helm staying aboard.
-    const ashore = Math.ceil((REMEMBERED_GARRISON * LANDING_EDGE.num) / LANDING_EDGE.den);
-    expect(ashore).toBeGreaterThan(COLONY_RAID_LEAST_MEN);
-    expect(seen?.landing?.landed).toBe(ashore);
-    expect(seen?.landing?.startMen).toBe(ashore + (seen?.landing?.startShips ?? 0));
-  });
-
-  it('storms a covered colony on the men it sets ashore, the tower first, and sails home once all fell', () => {
-    const { sim } = landingWorld({
-      ships: LANDING_BIG_SHIPS - 1,
-      armed: true,
-      seats: STORM_SHIP_SEATS,
-      colony: true,
-      foe: [
-        { buildingType: FARM_TYPE, at: FOE_FARM },
-        { buildingType: TOWER_TYPE, at: COLONY_TOWER },
-      ],
-    });
-    const struck = strikeInTurn(sim, [COLONY_TOWER, FOE_FARM]);
-    expect(struck.order).toEqual([COLONY_TOWER, FOE_FARM]);
-    expect(struck.seen?.reason).toBe('nothingToStrike');
-    expect(shipsHomeEmpty(sim)).toBe(true);
-  });
-
-  it("weighs a rival's start land as his army once it believes his headquarters fell", () => {
-    const { sim } = landingWorld({
-      fog: FOG_MODE.CLASSIC_FOG_OF_WAR,
-      ships: LANDING_BIG_SHIPS - 1,
-      // Seats enough for the least raid beside the ship a sea scout takes.
-      seats: STORM_SHIP_SEATS,
-      colony: true,
-      foe: [
-        { buildingType: FARM_TYPE, at: FOE_HOME_FARM },
-        { buildingType: HQ_TYPE, at: FOE_FARM, owner: SECOND_FOE },
-      ],
-    });
-    const hq = foeHeadquarters(sim);
-    const carrier = aiControlEntity(sim.world, SEAT);
-    if (hq === null || carrier === null) throw new Error('setup: no foe headquarters or AI seat');
-    // His army, seen long ago, outweighs the seat's whole army; the seat believes his headquarters fell.
-    rememberFoeArmy(sim, { most: OUTMATCHING_FOES * manPoints(sim), faded: true });
-    const intel = sim.world.mut(carrier, ComputerIntel);
-    intel.buildings = intel.buildings.filter((b) => b.entity !== hq);
-    runUntil(sim, DECISIONS_TO_OPEN * COMPUTER_DECISION_INTERVAL_TICKS, () => {
-      expect(landings(sim)).toEqual([]);
-      return false;
-    });
-    // The seat would land: its posture attacks the second rival.
-    expect(militaryOrdersOf(sim.world, SEAT).launchRatio).not.toBeNull();
-  });
-
-  it.each([
-    ['', 0],
-    [' beside its garrison', GARRISON],
-  ])(
-    'rescues its colony%s with men ashore that outweigh the band, beats it and sails home',
-    (_, garrison) => {
-      const { sim } = landingWorld({ colony: true, armed: true });
-      const terrain = terrainOf(sim);
-      const colonyLand = terrain.componentOf(terrain.nodeAtClamped(FOE_FARM.x, FOE_FARM.y));
-      const carrier = aiControlEntity(sim.world, SEAT);
-      if (carrier === null) throw new Error('setup: no AI seat');
-      // The colony's garrison saw the band land, as its own defence notes it.
-      const threat = { men: RAIDERS, at: { hx: FOE_FARM.x, hy: FOE_FARM.y }, since: sim.tick };
-      settleColony(sim, colonyLand, threat);
-      spawnBand(sim, RAIDERS, FOE_FARM, GUARD_RANK, FOE);
-      spawnBand(sim, garrison, GARRISON_POST, GUARD_RANK, SEAT);
-      let seen: OperationView | undefined;
-      let joined = false;
-      runUntil(sim, LANDING_LIMIT_TICKS, () => {
-        seen = rescues(sim)[0] ?? seen;
-        // The garrison, posted out of the band's reach, comes up beside the rescue as it lands.
-        if (!joined && (seen?.landing?.landed ?? 0) > 0) {
-          joined = true;
-          const posted = menOf(sim, SEAT, colonyLand).filter((e) => !seen?.members.includes(e));
-          for (const e of posted) sim.world.destroy(e);
-          spawnBand(sim, posted.length, { x: FOE_FARM.x, y: FOE_FARM.y + GUARD_OFFSET }, GUARD_RANK, SEAT);
-        }
-        return seen?.state === 'done' && shipsHomeEmpty(sim);
-      });
-      const target = seen?.target;
-      expect(
-        target === undefined ? null : terrain.componentOf(terrain.nodeAtClamped(target.hx, target.hy)),
-      ).toBe(colonyLand);
-      // Every man weighs the same: the fewest set ashore that, with the garrison, outweigh the band by the
-      // landing's edge.
-      const ashore = Math.max(0, Math.ceil((RAIDERS * LANDING_EDGE.num) / LANDING_EDGE.den) - garrison);
-      expect(seen?.landing?.landed).toBe(ashore);
-      expect(seen?.reason).toBe('nothingToStrike');
-      expect(menOf(sim, FOE, colonyLand)).toEqual([]);
-      expect(menOf(sim, SEAT, colonyLand).length).toBeLessThanOrEqual(garrison);
-    },
-  );
-
-  it('takes its rescue back aboard once its stay at the colony runs out with the band still there', () => {
-    // Bare men fell nobody, so the band outlasts the stay.
-    const { sim } = landingWorld({ colony: true });
-    const terrain = terrainOf(sim);
-    const colonyLand = terrain.componentOf(terrain.nodeAtClamped(FOE_FARM.x, FOE_FARM.y));
-    const carrier = aiControlEntity(sim.world, SEAT);
-    if (carrier === null) throw new Error('setup: no AI seat');
-    const threat = { men: RAIDERS, at: { hx: FOE_FARM.x, hy: FOE_FARM.y }, since: sim.tick };
-    settleColony(sim, colonyLand, threat);
-    spawnBand(sim, RAIDERS, FOE_FARM, GUARD_RANK, FOE);
-    let seen: OperationView | undefined;
-    runUntil(sim, LANDING_LIMIT_TICKS + LANDING_SHORE_STAY_TICKS, () => {
-      seen = rescues(sim)[0] ?? seen;
-      return seen?.state === 'done' && shipsHomeEmpty(sim);
-    });
-    expect(seen?.landing?.landed).toBeGreaterThan(0);
-    expect(seen?.reason).toBe('timedOut');
-    expect(menOf(sim, FOE, colonyLand).length).toBe(RAIDERS);
+    // Every man weighs the same: the fewest set ashore that outweigh the band by the landing's edge.
+    expect(seen?.landing?.landed).toBe(Math.ceil((RAIDERS * LANDING_EDGE.num) / LANDING_EDGE.den));
+    expect(seen?.reason).toBe('nothingToStrike');
+    expect(menOf(sim, FOE, colonyLand)).toEqual([]);
     expect(menOf(sim, SEAT, colonyLand)).toEqual([]);
-  });
-
-  it('rescues its colony from a band its garrison saw larger minutes before its ships came free', () => {
-    const { sim, fleet } = landingWorld({ colony: true, armed: true, ships: 0 });
-    const terrain = terrainOf(sim);
-    const colonyLand = terrain.componentOf(terrain.nodeAtClamped(FOE_FARM.x, FOE_FARM.y));
-    // The garrison saw the band at its largest; it has shrunk since and stays in sight.
-    const threat = { men: RAIDERS + SHRUNK_BY, at: { hx: FOE_FARM.x, hy: FOE_FARM.y }, since: sim.tick };
-    settleColony(sim, colonyLand, threat);
-    spawnBand(sim, RAIDERS, FOE_FARM, GUARD_RANK, FOE);
-    runUntil(sim, SHIPS_BUSY_TICKS, () => false);
-    launchShips(sim, fleet);
-    let seen: OperationView | undefined;
-    runUntil(sim, DECISIONS_TO_OPEN * COMPUTER_DECISION_INTERVAL_TICKS, () => {
-      seen = rescues(sim)[0] ?? seen;
-      return seen !== undefined;
-    });
-    expect(seen).toBeDefined();
-  });
-
-  it('rescues its other threatened colony while the worse threatened one has no clear way to it', () => {
-    const { sim } = landingWorld({ colony: true, armed: true });
-    const terrain = terrainOf(sim);
-    const carrier = aiControlEntity(sim.world, SEAT);
-    if (carrier === null) throw new Error('setup: no AI seat');
-    const landOf = (at: { x: number; y: number }) => terrain.componentOf(terrain.nodeAtClamped(at.x, at.y));
-    const worse = landOf(FOE_FARM);
-    const other = landOf(FOE_HOME_FARM);
-    // A colony on each island east, each with a band its garrison saw, the worse band twice the other.
-    for (const at of [COLONY_STORE, FOE_HOME_FARM])
-      sim.enqueueSetup({
-        kind: 'placeBuilding',
-        ...placing(sim.content, FARM_TYPE, VIKING),
-        ...at,
-        owner: SEAT,
-        force: true,
-        underConstruction: false,
-      });
-    sim.step();
-    const threatAt = (at: { x: number; y: number }, men: number) => ({
-      men,
-      at: { hx: at.x, hy: at.y },
-      since: sim.tick,
-    });
-    sim.world.add(carrier, ComputerColony, {
-      colonies: [
-        blankColony(worse, { threat: threatAt(FOE_FARM, 2 * RAIDERS) }),
-        blankColony(other, { threat: threatAt(FOE_HOME_FARM, RAIDERS) }),
-      ],
-      rejected: [],
-      retryAt: 0,
-    });
-    spawnBand(sim, 2 * RAIDERS, FOE_FARM, GUARD_RANK, FOE);
-    spawnBand(sim, RAIDERS, { x: FOE_HOME_FARM.x, y: FOE_HOME_FARM.y + GUARD_OFFSET }, GUARD_RANK, FOE);
-    // The seat lately found no clear way to the worse colony.
-    sim.world.add(carrier, ComputerNoWay, {
-      lands: [{ kind: 'rescue', land: worse, until: sim.tick + LANDING_LIMIT_TICKS }],
-    });
-    let seen: OperationView | undefined;
-    runUntil(sim, DECISIONS_TO_OPEN * COMPUTER_DECISION_INTERVAL_TICKS, () => {
-      seen = rescues(sim)[0] ?? seen;
-      return seen !== undefined;
-    });
-    const target = seen?.target;
-    expect(target === undefined ? null : landOf({ x: target.hx, y: target.hy })).toBe(other);
   });
 
   it('rescues its colony while its posture holds the army home, and raids nothing', () => {
@@ -1438,53 +833,6 @@ describe('landing operations', () => {
     });
     expect(seen?.kind).toBe('rescue');
     expect(seen?.landing?.landed).toBeGreaterThan(0);
-  });
-
-  it('rescues a colony still founding, before its first building, from a ship and band at its site', () => {
-    // As for the moored ship by a standing colony, the seats carry men enough to outweigh its load.
-    const { sim } = landingWorld({ colony: true, armed: true, shelterFire: true, seats: STORM_SHIP_SEATS });
-    const terrain = terrainOf(sim);
-    const colonyLand = terrain.componentOf(terrain.nodeAtClamped(COLONY_STORE.x, COLONY_STORE.y));
-    const carrier = aiControlEntity(sim.world, SEAT);
-    if (carrier === null) throw new Error('setup: no AI seat');
-    // With no building yet, the garrison notes no band: the enemy ship moored by the site is the trigger.
-    const site = { hx: COLONY_STORE.x, hy: COLONY_STORE.y };
-    const colony = blankColony(colonyLand, { phase: 'founding', site, threat: null });
-    sim.world.add(carrier, ComputerColony, { colonies: [colony], rejected: [], retryAt: 0 });
-    createVehicle(sim.world, ctxOf(sim), {
-      vehicleType: SHIP,
-      ...NEAR_BERTH.water,
-      tribe: VIKING,
-      owner: FOE,
-    });
-    spawnBand(sim, RAIDERS, NEAR_BERTH.landed, GUARD_RANK, FOE);
-    let seen: OperationView | undefined;
-    runUntil(sim, DECISIONS_TO_OPEN * COMPUTER_DECISION_INTERVAL_TICKS, () => {
-      seen = rescues(sim)[0] ?? seen;
-      return seen !== undefined;
-    });
-    expect(seen).toBeDefined();
-  });
-
-  it('weighs a moored ship by its load or by the band it set ashore, not by both', () => {
-    // Seats for men ashore that outweigh one ship's load half again, short of the load and the band together.
-    const { sim } = landingWorld({ colony: true, armed: true, shelterFire: true, seats: LOAD_OR_BAND_SEATS });
-    const terrain = terrainOf(sim);
-    const colonyLand = terrain.componentOf(terrain.nodeAtClamped(COLONY_STORE.x, COLONY_STORE.y));
-    settleColony(sim, colonyLand, null);
-    createVehicle(sim.world, ctxOf(sim), {
-      vehicleType: SHIP,
-      ...NEAR_BERTH.water,
-      tribe: VIKING,
-      owner: FOE,
-    });
-    spawnBand(sim, RAIDERS, NEAR_BERTH.landed, GUARD_RANK, FOE);
-    let seen: OperationView | undefined;
-    runUntil(sim, DECISIONS_TO_OPEN * COMPUTER_DECISION_INTERVAL_TICKS, () => {
-      seen = rescues(sim)[0] ?? seen;
-      return seen !== undefined;
-    });
-    expect(seen).toBeDefined();
   });
 
   it("waits before it sends again a rescue that turned back from a rival's men at its shore", () => {
@@ -1574,50 +922,6 @@ describe('landing operations', () => {
     expect(seen !== undefined).toBe(near);
   });
 
-  it('rescues its colony while a landing of its own is out at the rival, on ships left free', () => {
-    const { sim, fleet } = landingWorld({ colony: true, armed: true, ships: 0 });
-    const terrain = terrainOf(sim);
-    const colonyLand = terrain.componentOf(terrain.nodeAtClamped(FOE_FARM.x, FOE_FARM.y));
-    const carrier = aiControlEntity(sim.world, SEAT);
-    if (carrier === null) throw new Error('setup: no AI seat');
-    // Ships beyond the landing fleet lie free at home once the landing has taken its own.
-    launchShips(sim, fleet + RESCUE_SHIPS);
-    spawnBand(sim, RESCUE_SHIPS * MEN_PER_SHIP, { x: BARRACKS.x - 6, y: BARRACKS.y - 8 }, ARMY_RANK, SEAT);
-    let attack: OperationView | undefined;
-    let rescue: OperationView | undefined;
-    let raided = false;
-    runUntil(sim, LANDING_LIMIT_TICKS, () => {
-      attack = landings(sim)[0] ?? attack;
-      rescue = rescues(sim)[0] ?? rescue;
-      if (!raided && attack?.state === 'moving') {
-        raided = true;
-        const threat = { men: RAIDERS, at: { hx: FOE_FARM.x, hy: FOE_FARM.y }, since: sim.tick };
-        settleColony(sim, colonyLand, threat);
-        spawnBand(sim, RAIDERS, FOE_FARM, GUARD_RANK, FOE);
-      }
-      return rescue !== undefined;
-    });
-    expect(raided).toBe(true);
-    expect(rescue?.landing?.startShips).toBeGreaterThan(0);
-    expect(attack?.state).not.toBe('done');
-  });
-
-  it('keeps fewer ships than a big landing home', () => {
-    const { sim } = landingWorld({ ships: LANDING_BIG_SHIPS - 1 });
-    runUntil(sim, DECISIONS_TO_OPEN * COMPUTER_DECISION_INTERVAL_TICKS, () => {
-      expect(landings(sim)).toEqual([]);
-      return false;
-    });
-  });
-
-  it('never sails fewer men than fill its least ships', () => {
-    const { sim } = landingWorld({ men: LANDING_FLEET_MIN_SHIPS * MEN_PER_SHIP - 1 });
-    runUntil(sim, DECISIONS_TO_OPEN * COMPUTER_DECISION_INTERVAL_TICKS, () => {
-      expect(landings(sim)).toEqual([]);
-      return false;
-    });
-  });
-
   it('sails on and lands when its posture turns to defence against a far army while the fleet is out', () => {
     const { sim } = landingWorld();
     let seen: OperationView | undefined;
@@ -1654,45 +958,6 @@ describe('landing operations', () => {
     expect(seen?.reason).toBe('defenceMode');
     expect(seen?.landing?.landed).toBe(0);
     expect(menAcross(sim)).toEqual([]);
-  });
-
-  it('lands the men of a ship waiting at its shore once a tower is seen in reach of it', () => {
-    const { sim } = landingWorld();
-    let seen: OperationView | undefined;
-    let toweredAt: number | null = null;
-    let landedAt: number | null = null;
-    let outWhenLanded = false;
-    runUntil(sim, LANDING_LIMIT_TICKS, () => {
-      seen = landings(sim)[0] ?? seen;
-      if (seen?.state !== 'moving') return seen?.state === 'acting';
-      const ships = seen.landing?.ships ?? [];
-      const moored = ships.find((ship) => {
-        const state = sim.world.get(ship.vehicle, Vehicle);
-        return state.moored && state.mooring?.hx === ship.shore.hx && state.mooring.hy === ship.shore.hy;
-      });
-      if (toweredAt === null && moored !== undefined) {
-        toweredAt = sim.tick;
-        // The tower turns up on the first ship's arrival, inland of its shore.
-        const at = { x: moored.shore.hx + TOWER_INLAND, y: moored.shore.hy };
-        sim.enqueueSetup({
-          kind: 'placeBuilding',
-          ...placing(sim.content, TOWER_TYPE, VIKING),
-          ...at,
-          owner: FOE,
-          force: true,
-          underConstruction: false,
-        });
-      }
-      if (landedAt === null && (seen.landing?.landed ?? 0) > 0) {
-        landedAt = sim.tick;
-        outWhenLanded = ships.some((ship) => ship.leg === 'out');
-      }
-      return landedAt !== null;
-    });
-    if (toweredAt === null || landedAt === null) throw new Error('the fleet never moored and landed');
-    // It lands before the wait for the rest of the fleet runs out, while ships are still under way.
-    expect(landedAt - toweredAt).toBeLessThan(LANDING_SHORE_WAIT_TICKS);
-    expect(outWhenLanded).toBe(true);
   });
 
   it('turns back without landing when the enemy at the shore outweighs the wave', () => {

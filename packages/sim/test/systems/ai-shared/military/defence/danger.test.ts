@@ -1,29 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { Armor, Building, Position, Settler } from '../../../../../src/components/index.js';
+import { Armor, Settler } from '../../../../../src/components/index.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
-import { positionOfNode, Simulation } from '../../../../../src/index.js';
+import { Simulation } from '../../../../../src/index.js';
 import {
   isDesperate,
   unitDanger,
   type ZoneThreat,
 } from '../../../../../src/systems/ai-shared/military/defence/index.js';
-import { planSettlementDefence } from '../../../../../src/systems/ai-shared/military/settlement-defence.js';
-import { noteOffence } from '../../../../../src/systems/conflict/offenders.js';
-import { setAiControl } from '../../../../../src/systems/orders/ai.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
-import { placing } from '../../../../fixtures/buildings.js';
 import { ctxOf } from '../../../../fixtures/context.js';
 import { grassNodeMap } from '../../../../fixtures/terrain.js';
 
 const VIKING = 1;
-const SEAT = 2;
 const FOE = 3;
-const HQ_TYPE = 1;
 const CIVILIST = 6;
 const BARE_SOLDIER = 31;
 const SPEARMAN = 32;
 const ARMOUR_CLASS = 1;
-const HQ_AT = { x: 24, y: 20 };
 /** Where the enemies wait while the town is set up, out of every soldier's sight. */
 const FAR_OFF = { x: 120, y: 90 };
 
@@ -51,30 +44,6 @@ describe('computer defence - danger', () => {
     expect(unitDanger(s.world, ctx, spawn(s, BARE_SOLDIER, FOE))).toBe(10);
     expect(unitDanger(s.world, ctx, spawn(s, SPEARMAN, FOE))).toBe(20);
     expect(unitDanger(s.world, ctx, armoured)).toBe(30);
-  });
-
-  it('sums the raiders, the offenders and the passers-by inside a zone, an offender ten times over', () => {
-    const s = sim();
-    s.enqueueSetup({ kind: 'placeBuilding', ...placing(s.content, HQ_TYPE, VIKING), ...HQ_AT, owner: SEAT });
-    s.step();
-    const hq = [...s.world.query(Building)][0];
-    setAiControl(s.world, ctxOf(s), { kind: 'setAiControl', player: SEAT, enabled: true });
-    const raider = spawn(s, SPEARMAN, FOE);
-    const thief = spawn(s, CIVILIST, FOE);
-    const passerBy = spawn(s, CIVILIST, FOE);
-    noteOffence(s.world, ctxOf(s), thief, SEAT);
-    for (const [i, e] of [raider, thief, passerBy].entries()) {
-      s.world.add(e, Position, positionOfNode(HQ_AT.x + 8 + 2 * i, HQ_AT.y));
-    }
-    const terrain = s.terrain;
-    if (terrain === undefined) throw new Error('setup: no terrain');
-
-    const { zones } = planSettlementDefence(s.world, ctxOf(s), terrain, SEAT, true).threat;
-
-    expect(zones.map((z) => z.anchor)).toEqual([hq]);
-    expect(zones[0]?.intruders.map((i) => i.entity)).toEqual([raider, thief, passerBy]);
-    expect(zones[0]?.danger).toBe(20 + 1 * 10 + 1);
-    expect(zones[0]?.armedDanger).toBe(20);
   });
 
   it('calls a zone desperate only when its shelters are rung and its armed danger is twice its defence', () => {

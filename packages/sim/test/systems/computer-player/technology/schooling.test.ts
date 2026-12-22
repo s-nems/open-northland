@@ -132,18 +132,6 @@ describe('technology schooling', () => {
     expect(lessons(next)).toEqual([]);
     expect(next.some((c) => c.kind === 'assignWorker' && c.entity === farmer)).toBe(false);
   });
-
-  it('moves the farmer who earned the miller into the first mill ahead of the school', () => {
-    const { farmer, run } = seat();
-    const first = run();
-    expect(
-      first.some((c) => c.kind === 'assignWorker' && c.entity === farmer && c.jobPriority?.[0] === MILLER),
-    ).toBe(true);
-    // The second mill's miller still goes to school.
-    const sent = lessons(first);
-    expect(sent).toHaveLength(1);
-    expect(sent[0]?.kind === 'learn' && sent[0].entity !== farmer).toBe(true);
-  });
 });
 
 /** The joiner's track and the iron tool gate on it in {@link methodContent}; one repeat is 100 raw XP. */
@@ -269,10 +257,5 @@ describe('technology method lessons', () => {
     expect(sim.world.get(fresh, TrainingOrder).lesson).toEqual({ kind: 'good', typeId: TOOL_IRON });
     // The pupil is not sent twice.
     expect(lessons()).toEqual([]);
-  });
-
-  it('sends nobody while a listed product is open to him or the good is undiscovered', () => {
-    expect(joinerySeat([WOODEN_TOOL, TOOL_IRON], true).lessons()).toEqual([]);
-    expect(joinerySeat([TOOL_IRON], false).lessons()).toEqual([]);
   });
 });

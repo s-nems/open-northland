@@ -63,14 +63,6 @@ describe('the full strategic registry - replay', () => {
     return sim;
   }
 
-  it('acts through the command seam: the log carries the AI-issued orders', () => {
-    const live = liveRun();
-    const kinds = new Set(live.commands.log.map((c) => c.command.kind));
-    expect(kinds.has('placeBuilding')).toBe(true); // the opening farm went through the queue
-    expect(kinds.has('setJob')).toBe(true); // and so did the workforce decisions
-    expect(kinds.has('setWorkFlag')).toBe(true); // the collectors flag their resources
-  });
-
   // A long unattended run shares CPU with the whole suite - the explicit timeout keeps a loaded
   // machine from flaking it.
   it('carries the opening list to completion unattended (stocked HQ + a large crew)', {

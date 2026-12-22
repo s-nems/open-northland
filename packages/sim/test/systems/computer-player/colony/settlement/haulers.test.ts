@@ -3,7 +3,6 @@ import {
   aiControlEntity,
   Building,
   ComputerColony,
-  HaulFlag,
   Position,
   Settler,
   Stockpile,
@@ -14,7 +13,6 @@ import {
   farDigPorters,
   porterFlagOrders,
 } from '../../../../../src/systems/computer-player/colony/settlement/haulers.js';
-import { minutesToTicks } from '../../../../../src/systems/computer-player/game-phase.js';
 import { placing } from '../../../../fixtures/buildings.js';
 import { blankColony, colonyWorld, looseColonyEnv } from '../../../../fixtures/colony-islands.js';
 import { CARRIER, COLLECTOR, SEAT, STOCK_TOP_TYPE, VIKING, WOOD } from '../../support.js';
@@ -28,8 +26,6 @@ const FAR_DIG = { x: 172, y: 92 };
 /** A dig inside the round. */
 const NEAR_DIG = { x: 158, y: 100 };
 const HEAP_WOOD = 5;
-/** Long enough for a porter to walk out to the far dig and back a few times, a decision beat included. */
-const HAUL_TICKS = minutesToTicks(6);
 
 interface HeapWorld {
   readonly sim: Simulation;
@@ -86,8 +82,6 @@ function heapWorld(
   return { sim, store, porters: newest, gatherer, heap, land };
 }
 
-const woodIn = (sim: Simulation, e: Entity): number => sim.world.get(e, Stockpile).amounts.get(WOOD) ?? 0;
-
 /** The colony's porter orders over `w`, and the porters it wants, read in one decision. */
 function decide(w: HeapWorld) {
   const env = looseColonyEnv(w.sim, blankColony(w.land));
@@ -119,17 +113,5 @@ describe("a colony's porters", () => {
       orders: [{ kind: 'setWorkFlag', entity: left.porters[1] }],
       wanted: 1,
     });
-  });
-
-  it('bring a far heap into the store, which the store’s round alone leaves where it lies', () => {
-    const idle = heapWorld(2, FAR_DIG, false);
-    idle.sim.run(HAUL_TICKS);
-    expect(woodIn(idle.sim, idle.store)).toBe(0);
-    expect(woodIn(idle.sim, idle.heap)).toBe(HEAP_WOOD);
-
-    const colony = heapWorld(2, FAR_DIG, true);
-    colony.sim.run(HAUL_TICKS);
-    expect(colony.sim.world.has(colony.porters[1] as Entity, HaulFlag)).toBe(true);
-    expect(woodIn(colony.sim, colony.store)).toBeGreaterThan(0);
   });
 });

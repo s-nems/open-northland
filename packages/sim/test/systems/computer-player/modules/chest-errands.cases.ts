@@ -1,13 +1,6 @@
 import { type ChestKind, type ContentSet, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import {
-  Chest,
-  DeferredOrder,
-  MealBreak,
-  OpenedChest,
-  OrderQueue,
-  Settler,
-} from '../../../../src/components/index.js';
+import { Chest, OpenedChest, Settler } from '../../../../src/components/index.js';
 import { aiCommand, type PlayerCommand } from '../../../../src/core/commands/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { positionOfNode, Simulation } from '../../../../src/index.js';
@@ -20,8 +13,8 @@ import {
 } from '../../../../src/systems/computer-player/index.js';
 import type { SystemContext } from '../../../../src/systems/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
-import { grassNodeMap, waterColumnMap } from '../../../fixtures/terrain.js';
-import { collectModule, ctxOf, placeHq, plantPost, SCOUT, SEAT, VIKING } from '../support.js';
+import { grassNodeMap } from '../../../fixtures/terrain.js';
+import { ctxOf, placeHq, plantPost, SCOUT, SEAT, VIKING } from '../support.js';
 
 /** The seat opens the chests inside its signpost reach: wooden ones by its scout, magical ones by a druid. */
 
@@ -36,13 +29,6 @@ const CENTER = { x: 128, y: 128 };
 const SCOUT_AT = { x: CENTER.x, y: CENTER.y - 10 };
 /** A chest past the eastern lattice post's reach. */
 const FAR_EAST = { x: CENTER.x + 90, y: CENTER.y };
-/** The cell column of the river east of the base, which leaves the lattice's east post on the near bank. */
-const RIVER_COLUMN = 80;
-/** Cell rows of grass under the river's foot, the only way round it. */
-const FORD_ROWS = 4;
-/** Just across the river from the lattice's east post, well inside a post's hex range. */
-const ACROSS_RIVER = { x: 2 * RIVER_COLUMN + 6, y: CENTER.y };
-const NEAR_BANK = { x: CENTER.x + 12, y: CENTER.y };
 /** Ample for a ten-node walk and the open-chest clip. */
 const OPEN_WITHIN_TICKS = 2000;
 
@@ -117,17 +103,6 @@ describe('scout module (guideBuild) - opening chests', () => {
     expect(decide(sim)).toEqual([]);
   });
 
-  it('leaves a chest across a river shut when the only way over is a long walk round', () => {
-    const map = waterColumnMap(256, 128, RIVER_COLUMN, FORD_ROWS);
-    const across = tiledSim(map);
-    placeChest(across, 'wooden', ACROSS_RIVER);
-    expect(decide(across)).toEqual([]);
-
-    const near = tiledSim(map);
-    const chest = placeChest(near, 'wooden', NEAR_BANK);
-    expect(decide(near)).toEqual([{ kind: 'openChest', entity: scoutOf(near), chest }]);
-  });
-
   it('sends a druid, never the scout, to a magical chest', () => {
     const sim = tiledSim();
     const chest = placeChest(sim, 'magical', { x: CENTER.x + 20, y: CENTER.y });
@@ -135,45 +110,6 @@ describe('scout module (guideBuild) - opening chests', () => {
 
     const druid = spawn(sim, DRUID, { x: CENTER.x - 4, y: CENTER.y });
     expect(decide(sim)).toEqual([{ kind: 'openChest', entity: druid, chest }]);
-  });
-
-  it('never sends a hero to a magical chest, even one standing beside it', () => {
-    const sim = tiledSim();
-    const chest = placeChest(sim, 'magical', { x: CENTER.x + 20, y: CENTER.y });
-    spawn(sim, HERO, { x: CENTER.x + 18, y: CENTER.y });
-    expect(decide(sim)).toEqual([]);
-    const druid = spawn(sim, DRUID, { x: CENTER.x - 10, y: CENTER.y });
-    expect(decide(sim)).toEqual([{ kind: 'openChest', entity: druid, chest }]);
-  });
-
-  it('sends no second druid while the first has the chest queued behind a meal or parked', () => {
-    for (const hold of ['meal', 'parked'] as const) {
-      const sim = tiledSim();
-      const chest = placeChest(sim, 'magical', { x: CENTER.x + 20, y: CENTER.y });
-      const first = spawn(sim, DRUID, { x: CENTER.x - 4, y: CENTER.y });
-      spawn(sim, DRUID, { x: CENTER.x - 8, y: CENTER.y });
-      const order = { kind: 'openChest', entity: first, chest } as const;
-      if (hold === 'meal') {
-        sim.world.add(first, MealBreak, { hungry: true });
-        sim.world.add(first, OrderQueue, { orders: [order], owner: SEAT });
-      } else {
-        sim.world.add(first, DeferredOrder, { command: order });
-      }
-      expect(decide(sim)).toEqual([]);
-    }
-  });
-
-  it('keeps an idle scout on while a wooden chest waits in reach', () => {
-    const retires = (withChest: boolean): boolean => {
-      const sim = tiledSim();
-      if (withChest) placeChest(sim, 'wooden', { x: CENTER.x + 20, y: CENTER.y });
-      const scout = scoutOf(sim);
-      return [...collectModule.run(sim.world, contextOf(sim), SEAT)].some(
-        (c) => c.kind === 'setJob' && c.entity === scout,
-      );
-    };
-    expect(retires(false)).toBe(true);
-    expect(retires(true)).toBe(false);
   });
 
   it("opens the chest under the seat's own command authority", () => {

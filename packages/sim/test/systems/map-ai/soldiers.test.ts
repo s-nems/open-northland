@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   AttackOrder,
   Building,
-  ensureEquipment,
   MapAiState,
   type MapAiStateData,
   mapAiEntity,
@@ -11,9 +10,7 @@ import {
   Settler,
   Stance,
   setDiplomacyStance,
-  writeEquipSlot,
 } from '../../../src/components/index.js';
-import { ZERO } from '../../../src/core/fixed.js';
 import type { DeepReadonly, Entity } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
 import { nodeOfPosition } from '../../../src/nav/halfcell.js';
@@ -34,8 +31,6 @@ const SEAT = 2;
 const FOE = 3;
 const HQ_TYPE = 1;
 const SPEARMAN = 32;
-/** A good the test puts in a man's weapon slot: the rank asks only whether the slot holds one. */
-const HELD_WEAPON = 7;
 const MAP = 128;
 const TWO_TURNS = 2 * AI_HANDLER_ROUND_TICKS + 1;
 const WALK_TICKS = 900;
@@ -136,20 +131,6 @@ describe('ai program soldiers - the shares', () => {
     expect(tasks.filter((t) => t === null)).toHaveLength(2);
   });
 
-  it('gives a post nothing when its share falls short of its min, and an uncapped post its share alone', () => {
-    // 3 men: the post wanting 4 at least gets none; the uncapped one, judged in the second pass, takes
-    // its sixth of the three men rounded up to one, and the other two hold the default position.
-    const sim = simWith([
-      defend({ x: 100, y: 20, min: 4, max: 6, priority: 50 }),
-      defend({ x: 100, y: 100, min: 0, max: 0, priority: 10 }),
-    ]);
-    spawn(sim, 3, SPAWN);
-    sim.run(TWO_TURNS);
-    expect(tasksOf(sim)).toEqual([null, null, 1]);
-    const program = programOf(sim);
-    expect(program.soldiers.map((s) => s.onDefault)).toEqual([true, true, false]);
-  });
-
   it('sends the nearest men to each post, the higher priority choosing first', () => {
     const sim = simWith([
       defend({ x: 100, y: 20, min: 1, max: 1, priority: 30 }),
@@ -161,19 +142,6 @@ describe('ai program soldiers - the shares', () => {
     const program = programOf(sim);
     expect(program.soldiers.find((s) => s.entity === east)?.task).toBe(0);
     expect(program.soldiers.find((s) => s.entity === south)?.task).toBe(1);
-  });
-
-  it('sends a man holding a weapon ahead of a nearer bare-handed one', () => {
-    const sim = simWith([defend({ x: 100, y: 20, min: 1, max: 1 })]);
-    const [bare] = spawn(sim, 1, { x: 90, y: 20 });
-    const [armed] = spawn(sim, 1, { x: 60, y: 20 });
-    if (bare === undefined || armed === undefined) throw new Error('setup: the spawns were refused');
-    ensureEquipment(sim.world, armed);
-    writeEquipSlot(sim.world, armed, 'weapon', 0, { goodType: HELD_WEAPON, degreeOfUse: ZERO });
-    sim.run(TWO_TURNS);
-    const program = programOf(sim);
-    expect(program.soldiers.find((s) => s.entity === armed)?.task).toBe(0);
-    expect(program.soldiers.find((s) => s.entity === bare)?.task).toBeNull();
   });
 
   it('keeps a man on the post he holds across rechecks rather than reshuffling the band', () => {

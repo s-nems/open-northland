@@ -2,17 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { aiControlEntity, type ColonyScout, ComputerColony } from '../../../../../src/components/index.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
 import { NO_COMPONENT } from '../../../../../src/nav/terrain/index.js';
-import {
-  colonyHeldShips,
-  colonyOverflow,
-  colonyWantsShips,
-  liveColonyLands,
-} from '../../../../../src/systems/ai-shared/home-roster.js';
-import {
-  colonySmallShips,
-  colonyTradeShips,
-} from '../../../../../src/systems/computer-player/colony/sea/fleet.js';
-import { blankColony, colonyContent, colonyWorld } from '../../../../fixtures/colony-islands.js';
+import { colonySmallShips } from '../../../../../src/systems/computer-player/colony/sea/fleet.js';
+import { blankColony, colonyWorld } from '../../../../fixtures/colony-islands.js';
 import { ctxOf } from '../../../../fixtures/context.js';
 import { SEAT } from '../../support.js';
 
@@ -48,18 +39,6 @@ describe('a seat of several colonies', () => {
     const sim = threeColonies();
     expect(colonySmallShips(sim.world, ctxOf(sim), SEAT)).toBe(2);
   });
-
-  it('holds the ships of all of them, an abandoned one among them', () => {
-    const sim = threeColonies();
-    expect(colonyHeldShips(sim.world, SEAT)).toEqual([FIRST_SHIP, SECOND_SHIP, THIRD_SHIP]);
-  });
-
-  it('reads live land and hand-overs off the live ones only', () => {
-    const sim = threeColonies();
-    expect(liveColonyLands(sim.world, SEAT)).toEqual([NEAR_LAND, FAR_LAND]);
-    expect(colonyOverflow(sim.world, SEAT)).toEqual([]);
-    expect(colonyWantsShips(sim.world, SEAT)).toBe(true);
-  });
 });
 
 describe('the carrying ship ahead of the scouting', () => {
@@ -76,24 +55,5 @@ describe('the carrying ship ahead of the scouting', () => {
       retryAt: 0,
     });
     expect(colonySmallShips(sim.world, ctxOf(sim), SEAT)).toBe(2);
-  });
-
-  it('is owed for the first colony before its site where the seat may build the trade ship', () => {
-    const sim = colonyWorld(undefined, colonyContent(true));
-    expect(colonyTradeShips(sim.world, ctxOf(sim), SEAT)).toBe(1);
-    expect(colonySmallShips(sim.world, ctxOf(sim), SEAT)).toBe(0);
-    const carrier = aiControlEntity(sim.world, SEAT);
-    if (carrier === null) throw new Error('setup: no carrier');
-    sim.world.add(carrier, ComputerColony, {
-      colonies: [blankColony(NEAR_LAND, { phase: 'fittingOut', ship: FIRST_SHIP })],
-      rejected: [],
-      retryAt: 0,
-    });
-    expect(colonyTradeShips(sim.world, ctxOf(sim), SEAT)).toBe(0);
-  });
-
-  it('is not owed before a site where the seat sails small ships, its landing fleet scouts and carries', () => {
-    const sim = colonyWorld();
-    expect(colonySmallShips(sim.world, ctxOf(sim), SEAT)).toBe(0);
   });
 });

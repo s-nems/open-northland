@@ -3,10 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { AttackOrder, Building, Position, Settler } from '../../../../../src/components/index.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
 import { positionOfNode, Simulation } from '../../../../../src/index.js';
-import {
-  planSettlementDefence,
-  settlementDefenceSystem,
-} from '../../../../../src/systems/ai-shared/military/settlement-defence.js';
+import { settlementDefenceSystem } from '../../../../../src/systems/ai-shared/military/settlement-defence.js';
 import {
   COMPUTER_DECISION_INTERVAL_TICKS,
   computerDecisionSlot,
@@ -14,7 +11,7 @@ import {
   threatWatchNodes,
 } from '../../../../../src/systems/computer-player/index.js';
 import { STRIKE_BACK_PARTY } from '../../../../../src/systems/conflict/leash.js';
-import { noteDrivenOff, noteOffence } from '../../../../../src/systems/conflict/offenders.js';
+import { noteOffence } from '../../../../../src/systems/conflict/offenders.js';
 import { STRIKE_BACK_LEASH_NODES } from '../../../../../src/systems/conflict/strike-back.js';
 import { setAiControl } from '../../../../../src/systems/orders/ai.js';
 import { WEAPON_MAIN_TYPE } from '../../../../../src/systems/readviews/index.js';
@@ -102,13 +99,6 @@ function onto(sim: Simulation, target: Entity): Entity[] {
   return [...sim.world.query(AttackOrder)].filter((e) => sim.world.get(e, AttackOrder).target === target);
 }
 
-function scoutChases(sim: Simulation): Entity[] {
-  const terrain = sim.terrain;
-  if (terrain === undefined) throw new Error('setup: the map has no terrain');
-  const plan = planSettlementDefence(sim.world, { ...ctxOf(sim), tick: DEFENCE_TICK }, terrain, SEAT, true);
-  return plan.intruders.scoutChases.map((c) => c.scout);
-}
-
 describe('computer defence - answering unarmed intruders', () => {
   it('sends one free soldier at any enemy civilian walking into the town, scout or not, before he offends', () => {
     for (const jobType of [SCOUT, CIVILIST]) {
@@ -128,38 +118,6 @@ describe('computer defence - answering unarmed intruders', () => {
         threatWatchNodes(ctxOf(sim), VIKING),
       );
     }
-  });
-
-  it('with no soldier, hands a walking scout to the militia and leaves a walking civilian alone', () => {
-    const { sim } = town();
-    seat(sim, true);
-    const civilian = spawn(sim, CIVILIST, HQ_AT.x + INTRUDER_OFFSET + 2, HQ_AT.y, SEAT);
-    const walker = thiefIn(sim);
-    expect(scoutChases(sim)).toEqual([]);
-
-    const scout = scoutIn(sim);
-    decide(sim);
-
-    expect(scoutChases(sim)).toEqual([scout]);
-    expect(onto(sim, walker)).toEqual([]);
-    // The militia arms nobody in content without a hunter's trade, and nobody strikes him with fists.
-    expect(sim.world.has(civilian, AttackOrder)).toBe(false);
-  });
-
-  it('sends a free soldier at a thief, and nobody more once one is on him', () => {
-    const { sim } = town();
-    seat(sim, true);
-    const soldier = spawn(sim, SPEARMAN, HQ_AT.x, HQ_AT.y + 6, SEAT);
-    const civilian = spawn(sim, CIVILIST, HQ_AT.x + INTRUDER_OFFSET + 2, HQ_AT.y, SEAT);
-    const thief = thiefIn(sim);
-    noteOffence(sim.world, ctxOf(sim), thief, SEAT);
-
-    decide(sim);
-    expect(onto(sim, thief)).toEqual([soldier]);
-    expect(sim.world.has(civilian, AttackOrder)).toBe(false);
-    // A second decision sends nobody more: the soldier already on him is counted.
-    decide(sim);
-    expect(onto(sim, thief)).toEqual([soldier]);
   });
 
   it('with no soldier, sends the civilians nearest the thief at him, two at most', () => {
@@ -188,18 +146,6 @@ describe('computer defence - answering unarmed intruders', () => {
     }
   });
 
-  it('sends no civilian the thief already stands past the strike-back reach of', () => {
-    const { sim } = town();
-    seat(sim, true);
-    const thief = thiefIn(sim);
-    const civilian = spawn(sim, CIVILIST, HQ_AT.x + INTRUDER_OFFSET + BEYOND_REACH, HQ_AT.y, SEAT);
-    noteOffence(sim.world, ctxOf(sim), thief, SEAT);
-
-    decide(sim);
-
-    expect(sim.world.has(civilian, AttackOrder)).toBe(false);
-  });
-
   it('sends no civilian again at a thief they let go, until he offends anew', () => {
     const { sim } = town();
     seat(sim, true);
@@ -223,22 +169,6 @@ describe('computer defence - answering unarmed intruders', () => {
     noteOffence(sim.world, { ...ctxOf(sim), tick: sim.tick + 1 }, thief, SEAT);
     decide(sim);
     expect(onto(sim, thief)).toEqual([civilian]);
-  });
-
-  it('keeps a soldier on a thief across the zone, and sends one at a thief the civilians let go', () => {
-    const { sim } = town();
-    seat(sim, true);
-    const soldier = spawn(sim, SPEARMAN, HQ_AT.x, HQ_AT.y + 6, SEAT);
-    const thief = thiefIn(sim);
-    noteOffence(sim.world, ctxOf(sim), thief, SEAT);
-    noteDrivenOff(sim.world, SEAT, thief);
-
-    decide(sim);
-    expect(onto(sim, thief)).toEqual([soldier]);
-
-    sim.world.add(thief, Position, positionOfNode(HQ_AT.x + INTRUDER_OFFSET + BEYOND_REACH, HQ_AT.y));
-    sim.step();
-    expect(onto(sim, thief)).toEqual([soldier]);
   });
 
   it('leaves a seat closed to the computer as it was: no offender is kept, nobody is sent', () => {

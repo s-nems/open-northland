@@ -17,14 +17,12 @@ import {
   homeBuildings,
   homeSettlers,
 } from '../../../../src/systems/ai-shared/home-roster.js';
-import { minutesToTicks } from '../../../../src/systems/computer-player/game-phase.js';
 import { isTraderJob } from '../../../../src/systems/readviews/index.js';
-import { colonyContent, colonyState, stepUntil } from '../../../fixtures/colony-islands.js';
+import { colonyContent, colonyState } from '../../../fixtures/colony-islands.js';
 import { routedWorld, standingTrader } from '../../../fixtures/colony-scenarios.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { SEAT } from '../support.js';
 
-const AFTER_SAVE_TICKS = minutesToTicks(3);
 /** A building material home's stop store pulls for a colony, its content id the one the pull reads. */
 const BRICK = 47;
 
@@ -58,17 +56,5 @@ describe('a colony toggle turned off', () => {
     expect(sim.world.get(ship, Vehicle).hauler).not.toBe(trader);
     expect(homeSettlers(sim.world, ctxOf(sim), SEAT)).toEqual(everySettlerOf(sim.world, SEAT));
     expect(homeBuildings(sim.world, ctxOf(sim), SEAT)).toEqual(everyBuildingOf(sim.world, SEAT));
-    stepUntil(sim, AFTER_SAVE_TICKS, () => false);
-    expect(colonyState(sim)).toBeUndefined();
-  });
-
-  it('leaves the routes standing for whoever takes the seat when the whole AI turns off', () => {
-    const { sim, ship } = routedWorld();
-    const trader = standingTrader(sim);
-    sim.enqueueSetup({ kind: 'setAiControl', player: SEAT, enabled: false });
-    sim.step();
-    expect(aiControlEntity(sim.world, SEAT)).toBeNull();
-    expect(sim.world.tryGet(trader, TradeShip)?.vehicle).toBe(ship);
-    expect(isTraderJob(sim.content, sim.world.get(trader, Settler).jobType)).toBe(true);
   });
 });

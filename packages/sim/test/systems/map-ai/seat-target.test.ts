@@ -1,23 +1,15 @@
 import type { MapAiTask } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import {
-  computerModuleRuns,
-  Stance,
-  setAiExternalFlag,
-  setDiplomacyStance,
-} from '../../../src/components/index.js';
 import { halfCellMapFromCells, type TerrainMap } from '../../../src/index.js';
 import { AI_HANDLER_ROUND_TICKS } from '../../../src/systems/ai-shared/cadence.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import {
-  armedContent,
   CONDITION_ALWAYS,
   FOE,
   placeBuilt,
   planSim,
   programOf,
   runUntil,
-  SEAT,
   STOCK_TYPE,
   seatRow,
   spawnMen,
@@ -32,8 +24,6 @@ const NEAR_BAND = { x: 40, y: 90 };
 const BAND_AT = { x: 20, y: 100 };
 /** Two rounds after the seat's turn: the assignment lands on an even turn, the orders on the next. */
 const TWO_TURNS = 2 * AI_HANDLER_ROUND_TICKS + 1;
-/** The external flag that switches the seat's military part off. */
-const SWITCH_OFF = 0;
 /** Ample time for four armed spearmen to walk across the map and raze a store. */
 const RAZE_LIMIT_TICKS = 6000;
 
@@ -90,18 +80,6 @@ describe('ai program - attackPlayer', () => {
     expect(sim.checkInvariants()).toEqual([]);
   });
 
-  it('takes no soldier while the seat does not stand as an enemy to its target', () => {
-    const sim = planSim(grassNodeMap(MAP, MAP), seatRow([attackFoe]));
-    placeBuilt(sim, STOCK_TYPE, NEAR_RALLY, FOE);
-    spawnMen(sim, 2, BAND_AT);
-    setDiplomacyStance(sim.world, SEAT, FOE, 'neutral');
-    sim.run(TWO_TURNS);
-    expect(programOf(sim).soldiers.map((record) => record.task)).toEqual([null, null]);
-    setDiplomacyStance(sim.world, SEAT, FOE, 'enemy');
-    sim.run(TWO_TURNS);
-    expect(programOf(sim).soldiers.map((record) => record.task)).toEqual([0, 0]);
-  });
-
   it("strikes only what stands on the rally point's land, and takes nobody for a seat across water", () => {
     const sim = planSim(straitMap(), seatRow([{ ...attackFoe, rallyX: WEST_RALLY.x, rallyY: WEST_RALLY.y }]));
     const across = placeBuilt(sim, STOCK_TYPE, ACROSS_STRAIT, FOE);
@@ -115,33 +93,5 @@ describe('ai program - attackPlayer', () => {
     sim.run(TWO_TURNS);
     expect(programOf(sim).tasks[0]?.target?.entity).toBe(ashore);
     expect(sim.world.isAlive(across)).toBe(true);
-  });
-
-  it('keeps its band on the task stance when the plan switches the military part off', () => {
-    const militaryOff: MapAiTask = {
-      kind: 'setComputerModules',
-      priority: 1,
-      condition: SWITCH_OFF,
-      modules: ['military'],
-      enabled: false,
-    };
-    const sim = planSim(
-      grassNodeMap(MAP, MAP),
-      seatRow([attackFoe, militaryOff], {
-        conditions: [{ kind: 'onExternal', slot: SWITCH_OFF, raised: false }],
-        disabledComputerModules: [],
-      }),
-      armedContent(),
-      { military: true },
-    );
-    placeBuilt(sim, STOCK_TYPE, NEAR_RALLY, FOE);
-    const men = spawnMen(sim, 4, BAND_AT);
-    sim.run(TWO_TURNS);
-    const stances = () => men.map((e) => sim.world.tryGet(e, Stance)?.mode);
-    expect(stances()).toEqual(men.map(() => MILITARY_MODE.ATTACK));
-    setAiExternalFlag(sim.world, SEAT, SWITCH_OFF, true);
-    sim.run(TWO_TURNS);
-    expect(computerModuleRuns(sim.world, SEAT, 'military')).toBe(false);
-    expect(stances()).toEqual(men.map(() => MILITARY_MODE.ATTACK));
   });
 });

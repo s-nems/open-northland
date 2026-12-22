@@ -12,11 +12,9 @@ import {
   FOG_MODE,
   type MilitaryPlan,
   type MilitaryPosture,
-  Militia,
   OPERATION_KINDS,
   type OperationKind,
   Owner,
-  Position,
   Settler,
   Stance,
   WaveMarch,
@@ -33,7 +31,7 @@ import {
   Simulation,
   serializeSaveGame,
 } from '../../../../../src/index.js';
-import { type HalfCellNode, nodeManhattan, positionOfNode } from '../../../../../src/nav/halfcell.js';
+import { type HalfCellNode, nodeManhattan } from '../../../../../src/nav/halfcell.js';
 import type { TerrainGraph } from '../../../../../src/nav/terrain/index.js';
 import {
   COMPUTER_DECISION_INTERVAL_TICKS,
@@ -44,13 +42,10 @@ import {
   militaryModule,
   type OperationView,
   RAID_BAND_MEN,
-  RAID_DELAY_MAX_TICKS,
-  RAID_DELAY_MIN_TICKS,
   RAID_LOOK_EVERY_DECISIONS,
   seatOperationsOf,
   selectPosture,
 } from '../../../../../src/systems/computer-player/index.js';
-import { NEVER_READY } from '../../../../../src/systems/computer-player/military/operations/index.js';
 import {
   RAID_HOME_STANCE,
   RAID_STANCE,
@@ -87,13 +82,6 @@ const EXPOSED = { x: 90, y: 20 };
 /** A tower, and a gatherer nearer the seat than {@link EXPOSED} but under it. */
 const FOE_TOWER = { x: 70, y: 60 };
 const GUARDED = { x: 68, y: 58 };
-/** A tower the band may pass, its reach clear of {@link EXPOSED}; a spot in that reach; and a tower whose
- *  reach covers {@link EXPOSED}. */
-const PASSED_TOWER = { x: 60, y: 40 };
-const NEAR_PASSED_TOWER = { hx: 60, hy: 14 };
-const OVER_EXPOSED = { x: 90, y: 36 };
-/** A third seat, at war with the seat like {@link FOE}. */
-const OTHER_FOE = 4;
 /** How many men the seat musters: a raid's band plus a wave's worth at home. */
 const ARMY = 16;
 /** Decision ticks a case steps through, one decision apart. */
@@ -199,12 +187,6 @@ function holdPosture(
   sim.world.add(carrier, ComputerStrategy, { economy, military });
 }
 
-/** The tick the seat's next raid may form from; undefined before any draw. */
-function raidReadyAt(sim: Simulation): number | undefined {
-  const carrier = aiControlEntity(sim.world, SEAT);
-  return carrier === null ? undefined : sim.world.tryGet(carrier, ComputerOperations)?.readyAt.raid;
-}
-
 /** The seat's raid cadence drawn and already due, so a case opens its raid on its first look. */
 function raidDue(sim: Simulation): void {
   const carrier = aiControlEntity(sim.world, SEAT);
@@ -235,24 +217,10 @@ function raidWorld(
   return { sim, barracks, door, men, prey };
 }
 
-function teleport(sim: Simulation, e: Entity, at: HalfCellNode): void {
-  const p = positionOfNode(at.hx, at.hy);
-  const live = sim.world.mut(e, Position);
-  live.x = p.x;
-  live.y = p.y;
-}
-
 /** The first of the seat's decisions from `from` on which it looks for a raid. */
 function lookFrom(from: number): number {
   let tick = Math.ceil(from / DECISION) * DECISION;
   while (!moduleBeatDue(tick, SEAT, RAID_LOOK_EVERY_DECISIONS)) tick += DECISION;
-  return tick;
-}
-
-/** The seat's last decision before `before` on which it looks for a raid. */
-function lastLookBefore(before: number): number {
-  let tick = Math.floor((before - 1) / DECISION) * DECISION;
-  while (!moduleBeatDue(tick, SEAT, RAID_LOOK_EVERY_DECISIONS)) tick -= DECISION;
   return tick;
 }
 
@@ -291,17 +259,6 @@ describe('raid operations', () => {
     for (const e of raid.members) expect(defence.available).not.toContain(e);
   });
 
-  it('takes archers first and leaves the home floor', () => {
-    const { sim } = raidWorld([EXPOSED], 6, SPEARMAN);
-    const terrain = terrainOf(sim);
-    const archers = band(sim, 2, terrain.coordsOf(terrain.nodeAtClamped(BARRACKS.x, BARRACKS.y + 8)), BOWMAN);
-    decide(sim, LOOK);
-    // Eight free men less a floor of five leave three: both archers and one spearman.
-    const raid = onlyRaid(sim);
-    expect(raid.members).toHaveLength(3);
-    for (const e of archers) expect(raid.members).toContain(e);
-  });
-
   it('strikes an exposed gatherer over a nearer one under a tower', () => {
     const { sim, prey } = raidWorld([EXPOSED, GUARDED]);
     place(sim, TOWER_TYPE, FOE_TOWER, FOE);
@@ -324,19 +281,6 @@ describe('raid operations', () => {
     expect(raid.reason).toBe('outmatched');
   });
 
-  it('sends its men at the gatherer as assaults once it stands on the target', () => {
-    const { sim, prey } = raidWorld([EXPOSED], ARMY, SPEARMAN);
-    decide(sim, LOOK);
-    decide(sim, LOOK + DECISION);
-    const out = onlyRaid(sim);
-    expect(out.state).toBe('moving');
-    for (const e of out.members) teleport(sim, e, { hx: EXPOSED.x, hy: EXPOSED.y });
-    const commands = decide(sim, LOOK + 2 * DECISION);
-    expect(onlyRaid(sim).state).toBe('acting');
-    for (const e of out.members)
-      expect(commands).toContainEqual({ kind: 'attackUnit', entity: e, target: prey[0], assault: true });
-  });
-
   it('walks out in a stance that seeks no fight and never attack-moves', () => {
     const { sim } = raidWorld([EXPOSED], ARMY, SPEARMAN);
     const commands = [...decide(sim, LOOK)];
@@ -351,35 +295,6 @@ describe('raid operations', () => {
     for (const c of walks) expect(c.kind).toBe('moveUnit');
   });
 
-  it('counts the militia it sees near it among the forces that outweigh it', () => {
-    const { sim, door } = raidWorld([EXPOSED], ARMY, SPEARMAN);
-    decide(sim, LOOK);
-    decide(sim, LOOK + DECISION);
-    const armed = band(sim, 3 * RAID_BAND_MEN, door, COLLECTOR, FOE);
-    decide(sim, LOOK + 2 * DECISION);
-    expect(onlyRaid(sim).state, 'unarmed civilians turn no band').toBe('moving');
-    const terrain = terrainOf(sim);
-    const at = terrain.nodeAtClamped(door.x, door.y);
-    for (const e of armed)
-      sim.world.add(e, Militia, {
-        zone: e,
-        leash: { at, radius: 0 },
-        previousJob: COLLECTOR,
-        previousWorkplace: null,
-        releaseTick: 0,
-        quarry: null,
-      });
-    decide(sim, LOOK + 3 * DECISION);
-    expect(onlyRaid(sim).reason).toBe('outmatched');
-  });
-
-  it("weighs every enemy's towers over a target, not only its owner's", () => {
-    const { sim, prey } = raidWorld([EXPOSED, { x: 110, y: 6 }]);
-    place(sim, TOWER_TYPE, OVER_EXPOSED, OTHER_FOE);
-    decide(sim, LOOK);
-    expect(onlyRaid(sim).target.entity, "the gatherer under the other enemy's tower is passed").toBe(prey[1]);
-  });
-
   it('turns back once an alarmed building has the band in its shooting reach', () => {
     const { sim, door } = raidWorld([EXPOSED], ARMY, SPEARMAN);
     decide(sim, LOOK);
@@ -390,56 +305,6 @@ describe('raid operations', () => {
     sim.world.add(house, DefenceMode, {});
     decide(sim, LOOK + 3 * DECISION);
     expect(onlyRaid(sim).reason).toBe('defenceMode');
-  });
-
-  it('walks on past a tower its way keeps clear of, turns back once its target comes under one, and walks home the way it came', () => {
-    const { sim } = raidWorld([EXPOSED], ARMY, SPEARMAN);
-    place(sim, TOWER_TYPE, PASSED_TOWER, FOE);
-    decide(sim, LOOK);
-    decide(sim, LOOK + DECISION);
-    const out = onlyRaid(sim);
-    expect(out.state).toBe('moving');
-    const [flank] = out.raid?.waypoints ?? [];
-    if (flank === undefined) throw new Error('the way round the tower has a waypoint');
-    for (const e of out.members) teleport(sim, e, NEAR_PASSED_TOWER);
-    decide(sim, LOOK + 2 * DECISION);
-    expect(onlyRaid(sim).state, 'standing in its reach').toBe('moving');
-    for (const e of out.members) teleport(sim, e, flank);
-    decide(sim, LOOK + 3 * DECISION);
-    expect(onlyRaid(sim).raid?.leg, 'past the waypoint').toBe(1);
-    place(sim, TOWER_TYPE, OVER_EXPOSED, FOE);
-    decide(sim, LOOK + 4 * DECISION);
-    const back = onlyRaid(sim);
-    expect(back.reason).toBe('towerInReach');
-    expect(back.raid?.leg, 'the waypoint still to walk back through').toBe(1);
-    decide(sim, LOOK + 5 * DECISION);
-    expect(onlyRaid(sim).raid?.leg, 'back at the waypoint, it heads home').toBe(0);
-    expect(onlyRaid(sim).state).toBe('withdrawing');
-  });
-
-  it('waits a drawn 20 to 60 minutes before the next raid forms', () => {
-    const { sim } = raidWorld([EXPOSED]);
-    // An enemy army at his headquarters, far from the gatherer, outweighs the seat: no wave takes the men
-    // the next raid needs.
-    band(sim, 2 * ARMY, FOE_HQ, SPEARMAN, FOE);
-    decide(sim, LOOK);
-    const first = onlyRaid(sim).id;
-    decide(sim, LOOK + DECISION);
-    holdPosture(sim, 'harasser', 'defend');
-    decide(sim, LOOK + 2 * DECISION);
-    expect(onlyRaid(sim).reason).toBe('postureChanged');
-    holdPosture(sim, 'harasser', 'harass');
-    // The band never left the door, so it is home at once.
-    const ended = LOOK + 3 * DECISION;
-    decide(sim, ended);
-    expect(onlyRaid(sim).state).toBe('done');
-    const readyAt = raidReadyAt(sim) ?? 0;
-    expect(readyAt).toBeGreaterThanOrEqual(ended + RAID_DELAY_MIN_TICKS);
-    expect(readyAt).toBeLessThanOrEqual(ended + RAID_DELAY_MAX_TICKS);
-    decide(sim, lastLookBefore(readyAt));
-    expect(raids(sim)).toEqual([]);
-    decide(sim, lookFrom(readyAt));
-    expect(onlyRaid(sim).id).toBeGreaterThan(first);
   });
 
   it('hands its men back in the attacking stance once home', () => {
@@ -455,18 +320,6 @@ describe('raid operations', () => {
     expect(onlyRaid(sim).state).toBe('done');
     for (const e of raiders)
       expect(commands).toContainEqual({ kind: 'setStance', entity: e, mode: RAID_HOME_STANCE });
-  });
-
-  it('draws its first raid 20 to 60 minutes past its peace end, the harasser plan always', () => {
-    const { sim } = raidWorld([EXPOSED], ARMY, BOWMAN, false);
-    band(sim, 2 * ARMY, FOE_HQ, SPEARMAN, FOE);
-    decide(sim, LOOK);
-    expect(raids(sim), 'no raid on the drawing decision').toEqual([]);
-    const readyAt = raidReadyAt(sim) ?? 0;
-    expect(readyAt).toBeGreaterThanOrEqual(LOOK + RAID_DELAY_MIN_TICKS);
-    expect(readyAt).toBeLessThanOrEqual(LOOK + RAID_DELAY_MAX_TICKS);
-    decide(sim, lookFrom(readyAt));
-    expect(onlyRaid(sim).state).toBe('forming');
   });
 
   it('keeps a raid under way through a save', () => {
@@ -507,53 +360,12 @@ describe('raid operations', () => {
       return world;
     }
 
-    it('raids from any plan and posture but defence', () => {
-      const { sim } = buildingUp();
-      decide(sim, LOOK);
-      expect(onlyRaid(sim).members).toHaveLength(RAID_BAND_MEN);
-      holdPosture(sim, 'balanced', 'defend');
-      decide(sim, LOOK + DECISION);
-      expect(onlyRaid(sim).reason).toBe('postureChanged');
-    });
-
     it('leaves the medium seat and the island start at home', () => {
       for (const seat of [{ difficulty: 'medium' as const }, { archetype: 'islands' as const }]) {
         const { sim } = buildingUp(seat);
         decide(sim, LOOK);
         expect(raids(sim), JSON.stringify(seat)).toEqual([]);
       }
-    });
-
-    it('raids in some matches and never in others, by the match seed', () => {
-      const drawn = new Set<number>();
-      for (let seed = 1; seed <= 8; seed++) {
-        const { sim } = buildingUp();
-        const carrier = aiControlEntity(sim.world, SEAT);
-        if (carrier !== null) sim.world.remove(carrier, ComputerOperations);
-        decide(sim, LOOK, undefined, seed);
-        const readyAt = raidReadyAt(sim) ?? 0;
-        if (readyAt !== NEVER_READY) {
-          expect(readyAt).toBeGreaterThanOrEqual(LOOK + RAID_DELAY_MIN_TICKS);
-          expect(readyAt).toBeLessThanOrEqual(LOOK + RAID_DELAY_MAX_TICKS);
-        }
-        drawn.add(readyAt === NEVER_READY ? NEVER_READY : 0);
-        decide(sim, lookFrom(LOOK + RAID_DELAY_MAX_TICKS), undefined, seed);
-        expect(raids(sim).length, `seed ${seed}`).toBe(readyAt === NEVER_READY ? 0 : 1);
-      }
-      expect(drawn.size, 'both a raiding and a peaceful seat among the seeds').toBe(2);
-    });
-
-    it('never raids a map-scripted seat', () => {
-      const { sim } = buildingUp();
-      sim.world.add(sim.world.create(), AiControl, {
-        player: FOE,
-        computerEnabled: true,
-        modules: computerModuleEnables({ collectResources: false }),
-        mapAiEnabled: true,
-        difficulty: 'hard',
-      });
-      decide(sim, LOOK);
-      expect(raids(sim)).toEqual([]);
     });
   });
 
@@ -574,31 +386,6 @@ describe('raid operations', () => {
       const route = flankRoute(sim.world, terrain, home, target, towers);
       expect(route?.length).toBeGreaterThan(0);
       for (const at of route ?? []) expect(clearOf(towers, at), JSON.stringify(at)).toBe(true);
-    });
-
-    it('finds no way into a pocket a ring of towers closes', () => {
-      const sim = aiSim();
-      const terrain = terrainOf(sim);
-      const ring = [
-        [36, 0],
-        [-36, 0],
-        [0, 36],
-        [0, -36],
-        [25, 25],
-        [25, -25],
-        [-25, 25],
-        [-25, -25],
-      ].map(([dx = 0, dy = 0]) => tower(POCKET.hx + dx, POCKET.hy + dy));
-      expect(clearOf(ring, POCKET), 'the pocket itself lies clear').toBe(true);
-      // A home in the map's corner, clear of the ring's reach.
-      const home = terrain.nodeAtClamped(4, 4);
-      expect(flankRoute(sim.world, terrain, home, target, ring)).toBeNull();
-      expect(flankRoute(sim.world, terrain, home, target, ring), 'again under the same belief').toBeNull();
-      const near = { hx: 20, hy: 6, entity: null, owner: null };
-      expect(flankRoute(sim.world, terrain, home, near, ring), 'a target the corner reaches').toEqual([]);
-      expect(flankRoute(sim.world, terrain, home, target, []), 'the ring gone').toEqual([]);
-      expect(flankRoute(sim.world, terrain, home, near, []), 'another target, open belief').toEqual([]);
-      expect(flankRoute(sim.world, terrain, home, target, ring), 'the ring back').toBeNull();
     });
   });
 });

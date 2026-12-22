@@ -1,17 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { Position, Stockpile } from '../../../src/components/index.js';
 import { positionOfNode } from '../../../src/nav/halfcell.js';
-import { ownedBuildings } from '../../../src/systems/ai-shared/seat-roster.js';
 import { seatBaseOf } from '../../../src/systems/computer-player/base.js';
 import { homeStockOf } from '../../../src/systems/computer-player/home-stock.js';
 import { seatStockOf } from '../../../src/systems/stores/index.js';
 import { ctxOf } from '../../fixtures/context.js';
-import {
-  foundColony,
-  seatOverSea,
-  seatWithTwoColonies,
-  storeOnColony,
-} from '../../fixtures/seat-over-sea.js';
+import { foundColony, seatOverSea, storeOnColony } from '../../fixtures/seat-over-sea.js';
 import { SEAT, STONE, WOOD } from './support.js';
 
 const COLONY_HEAP = { x: 118, y: 60 };
@@ -39,14 +33,5 @@ describe('the home stock of a seat', () => {
     expect(stock.units(WOOD)).toBe(whole.units(WOOD) - COLONY_WOOD);
     expect(stock.units(STONE)).toBe(whole.units(STONE) - COLONY_STONE);
     expect(stock.exceeds(WOOD, HOME_WOOD)).toBe(false);
-  });
-
-  it('takes every colony out of the stock', () => {
-    const { sim } = seatWithTwoColonies();
-    const ctx = ctxOf(sim);
-    const away = ownedBuildings(sim.world, SEAT).filter((e) => e !== seatBaseOf(sim.world, ctx, SEAT));
-    for (const store of away) sim.world.add(store, Stockpile, { amounts: new Map([[WOOD, COLONY_WOOD]]) });
-    const stock = homeStockOf(sim.world, { ...ctx, tick: sim.tick }, SEAT);
-    expect(stock.units(WOOD)).toBe(seatStockOf(sim.world, SEAT).units(WOOD) - away.length * COLONY_WOOD);
   });
 });

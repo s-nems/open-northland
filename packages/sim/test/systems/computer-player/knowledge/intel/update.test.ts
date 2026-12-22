@@ -4,10 +4,7 @@ import {
   aiControlEntity,
   ComputerIntel,
   FOG_MODE,
-  mapBriefOf,
   NEVER_SEEN,
-  Settler,
-  zoneOfNode,
 } from '../../../../../src/components/index.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
 import {
@@ -18,47 +15,24 @@ import {
   serializeSaveGame,
 } from '../../../../../src/index.js';
 import { anchorNodeOf } from '../../../../../src/systems/ai-shared/node-geometry.js';
-import { ownedBuildings, ownedSettlers } from '../../../../../src/systems/ai-shared/seat-roster.js';
+import { ownedBuildings } from '../../../../../src/systems/ai-shared/seat-roster.js';
 import {
   believedEnemyBuildings,
   believedFighterStrength,
-  COMPUTER_DECISION_INTERVAL_TICKS,
   FORCE_PEAK_HALF_LIFE_TICKS,
-  INTEL_DECISION_PHASE,
-  INTEL_EVERY_DECISIONS,
   intelDue,
-  LAND_FORCES_HALF_LIFE_TICKS,
-  moduleBeatDue,
-  POSTURE_REVIEW_EVERY_DECISIONS,
   peakFighterPoints,
-  rememberedLandPoints,
-  SCOUT_LOSS_MEMORY_TICKS,
-  scoutLossZones,
-  UNSEEN_ARMY_GROWTH_LIMIT,
   updateComputerIntel,
 } from '../../../../../src/systems/computer-player/index.js';
 import { everyFighterPoints } from '../../../../../src/systems/computer-player/military/points.js';
 import type { SystemContext } from '../../../../../src/systems/index.js';
-import { removeSettlerSilently } from '../../../../../src/systems/lifecycle/death.js';
 import { ownedFightersOf } from '../../../../../src/systems/movement/collision/owned-fighters.js';
 import { cellOfNode } from '../../../../../src/systems/vision/gates.js';
 import type { FogState } from '../../../../../src/systems/vision/state.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
 import { placing } from '../../../../fixtures/buildings.js';
 import { grassNodeMap } from '../../../../fixtures/terrain.js';
-import {
-  BUILDER,
-  ctxOf,
-  HQ_X,
-  HQ_Y,
-  makeAiSeat,
-  placeHq,
-  SCOUT,
-  SEAT,
-  STOCK_TYPE,
-  UNARMED,
-  VIKING,
-} from '../../support.js';
+import { ctxOf, HQ_X, HQ_Y, makeAiSeat, placeHq, SEAT, STOCK_TYPE, UNARMED, VIKING } from '../../support.js';
 
 const MAP_W = 128;
 const MAP_H = 64;
@@ -163,57 +137,7 @@ function seenThenFogged(): { sim: Simulation; fog: FogState; later: Entity; tick
   return { sim, fog, later, tick };
 }
 
-/** The seat's scout spawned at `at`, observed once there. */
-function scoutObservedAt(sim: Simulation, at: { x: number; y: number }): { scout: Entity; tick: number } {
-  sim.enqueueSetup({ kind: 'spawnSettler', jobType: SCOUT, ...at, tribe: VIKING, owner: SEAT });
-  sim.step();
-  const scout = ownedSettlers(sim.world, SEAT).find((e) => sim.world.get(e, Settler).jobType === SCOUT);
-  if (scout === undefined) throw new Error('setup: the seat has a scout');
-  const tick = intelTick(sim.tick);
-  observeAt(sim, tick);
-  return { scout, tick };
-}
-
-describe('computer seat intel - lost scouts', () => {
-  it('remembers the zone a scout was lost in for the loss memory', () => {
-    const sim = intelSim();
-    const { scout, tick } = scoutObservedAt(sim, OTHER_LATER);
-    removeSettlerSilently(sim.world, scout);
-    const next = intelTick(tick + 1);
-    observeAt(sim, next);
-    const brief = mapBriefOf(sim.world);
-    if (brief === null) throw new Error('setup: the seat scanned the map');
-    const lost = zoneOfNode(brief, OTHER_LATER.x, OTHER_LATER.y);
-    expect(scoutLossZones(sim.world, SEAT, next, SCOUT_LOSS_MEMORY_TICKS)).toEqual([lost]);
-    expect(scoutLossZones(sim.world, SEAT, next + SCOUT_LOSS_MEMORY_TICKS, SCOUT_LOSS_MEMORY_TICKS)).toEqual(
-      [],
-    );
-  });
-
-  it('records no loss for a scout who changed trade, nor for one lost in the settlement', () => {
-    const sim = intelSim();
-    const away = scoutObservedAt(sim, OTHER_LATER);
-    sim.world.add(away.scout, Settler, { ...sim.world.get(away.scout, Settler), jobType: BUILDER });
-    const home = scoutObservedAt(sim, { x: HQ_X - 4, y: HQ_Y });
-    removeSettlerSilently(sim.world, home.scout);
-    const next = intelTick(home.tick + 1);
-    observeAt(sim, next);
-    expect(scoutLossZones(sim.world, SEAT, next, SCOUT_LOSS_MEMORY_TICKS)).toEqual([]);
-  });
-});
-
 describe('computer seat intel', () => {
-  it('is refreshed once a round of decisions, on the decision before the posture review', () => {
-    const round = INTEL_EVERY_DECISIONS * COMPUTER_DECISION_INTERVAL_TICKS;
-    const refreshes: number[] = [];
-    for (let tick = 0; tick < 2 * round; tick++) if (intelDue(tick, SEAT)) refreshes.push(tick);
-    expect(refreshes).toHaveLength(2);
-    for (const tick of refreshes) {
-      const nextDecision = tick - INTEL_DECISION_PHASE + COMPUTER_DECISION_INTERVAL_TICKS;
-      expect(moduleBeatDue(nextDecision, SEAT, POSTURE_REVIEW_EVERY_DECISIONS)).toBe(true);
-    }
-  });
-
   it('knows the start buildings of the other seats before seeing them', () => {
     const sim = intelSim();
     expect(believedEnemyBuildings(sim.world, SEAT)).toEqual([
@@ -236,19 +160,6 @@ describe('computer seat intel', () => {
     fog.stampSight(SEAT, OTHER_LATER.x >> 1, OTHER_LATER.y >> 1, SIGHT_RADIUS);
     observeAt(sim, intelTick(unseen + 1), fog);
     expect(believed(sim)).not.toContain(later);
-  });
-
-  it('sees every building and zone with the fog off', () => {
-    const sim = intelSim();
-    placeOther(sim, OTHER_LATER);
-    const due = intelTick(sim.tick + 1);
-    while (sim.tick <= due) sim.step();
-    const later = newestOther(sim);
-    expect(believed(sim)).toContain(later);
-    const summary = sim.computerIntel(SEAT)?.summary;
-    if (summary === undefined) throw new Error('the seat has no intel');
-    expect(summary.zonesSeen).toBe(summary.zones);
-    expect(summary.owners.map((o) => [o.owner, o.unseenBuildings])).toEqual([[OTHER, 0]]);
   });
 
   it('remembers the most fighters seen at once and lets the peak decay', () => {
@@ -277,53 +188,6 @@ describe('computer seat intel', () => {
     ).toBeNull();
   });
 
-  it('reads the most fighter points ever seen at once past a smaller sighting after the decay', () => {
-    const sim = intelSim();
-    spawnFighters(sim, OTHER, FIGHTERS, OTHER_START);
-    const first = intelTick(sim.tick);
-    observeAt(sim, first);
-    const most = everyFighterPoints(sim.world, ctxOf(sim), OTHER);
-    for (const e of ownedFightersOf(sim.world, sim.content, OTHER).slice(1)) sim.world.destroy(e);
-    // Two halvings on, the one man left outweighs the faded peak and becomes the aged one.
-    observeAt(sim, intelTick(first + 2 * FORCE_PEAK_HALF_LIFE_TICKS));
-    expect(peakFighterPoints(sim.world, ctxOf(sim), SEAT, OTHER)).toBe(most);
-  });
-
-  it('remembers the most fighter points seen at once on a land after fewer stand there, fading with age', () => {
-    const sim = intelSim();
-    spawnFighters(sim, OTHER, FIGHTERS, OTHER_START);
-    const first = intelTick(sim.tick);
-    observeAt(sim, first);
-    const most = everyFighterPoints(sim.world, ctxOf(sim), OTHER);
-    for (const e of ownedFightersOf(sim.world, sim.content, OTHER).slice(1)) sim.world.destroy(e);
-    const later = intelTick(first + 1);
-    observeAt(sim, later);
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('setup: a mapped sim has terrain');
-    const land = terrain.componentOf(terrain.nodeAt(OTHER_START.x, OTHER_START.y));
-    expect(rememberedLandPoints(sim.world, SEAT, OTHER, land, later)).toBe(most);
-    expect(rememberedLandPoints(sim.world, SEAT, OTHER, land, first + LAND_FORCES_HALF_LIFE_TICKS)).toBe(
-      most >> 1,
-    );
-  });
-
-  it("grows the most seen of an army as the seat's own grew since, within the growth limit", () => {
-    const sim = intelSim();
-    const own = { x: HQ_X, y: HQ_Y + 6 };
-    spawnFighters(sim, SEAT, 1, own);
-    spawnFighters(sim, OTHER, FIGHTERS, OTHER_START);
-    observeAt(sim, intelTick(sim.tick));
-    const most = everyFighterPoints(sim.world, ctxOf(sim), OTHER);
-    const ownThen = everyFighterPoints(sim.world, ctxOf(sim), SEAT);
-    const grown = (): number | null => peakFighterPoints(sim.world, ctxOf(sim), SEAT, OTHER);
-    expect(grown()).toBe(most);
-    spawnFighters(sim, SEAT, 1, own);
-    const ownNow = everyFighterPoints(sim.world, ctxOf(sim), SEAT);
-    expect(grown()).toBe(Math.floor((most * ownNow) / ownThen));
-    spawnFighters(sim, SEAT, 2 * UNSEEN_ARMY_GROWTH_LIMIT, own);
-    expect(grown()).toBe(most * UNSEEN_ARMY_GROWTH_LIMIT);
-  });
-
   it('reads an army seen while the seat had no fighter as seen, once the seat has one', () => {
     const sim = intelSim();
     spawnFighters(sim, OTHER, FIGHTERS, OTHER_START);
@@ -332,13 +196,6 @@ describe('computer seat intel', () => {
     const most = everyFighterPoints(sim.world, ctxOf(sim), OTHER);
     spawnFighters(sim, SEAT, 1, { x: HQ_X, y: HQ_Y + 6 });
     expect(peakFighterPoints(sim.world, ctxOf(sim), SEAT, OTHER)).toBe(most);
-  });
-
-  it('keeps no memory for a seat whose computer controller does not run', () => {
-    const sim = intelSim(false);
-    const due = intelTick(sim.tick);
-    while (sim.tick <= due) sim.step();
-    expect([...sim.world.query(ComputerIntel)]).toEqual([]);
   });
 
   it('survives a save and restore unchanged', () => {

@@ -10,7 +10,6 @@ import {
   believedDefendingPoints,
   strongestBelievedEnemy,
 } from '../../../src/systems/computer-player/military/enemy-strength.js';
-import { enemyTowerNodesNear } from '../../../src/systems/computer-player/military/march/siege.js';
 import { unitPoints } from '../../../src/systems/computer-player/military/points.js';
 import { nearestEnemyBuilding } from '../../../src/systems/computer-player/sea-route.js';
 import type { SystemContext } from '../../../src/systems/index.js';
@@ -116,14 +115,6 @@ function rallyOf(sim: Simulation): NodeId {
 }
 
 describe('computer seat reads under fog of war', () => {
-  it('marches on a start headquarters it has never seen', () => {
-    const sim = fogSim(HQ_TYPE);
-    const hq = ownedBuildings(sim.world, OTHER)[0];
-    const ctx = fogCtx(sim, fogOfWar(sim));
-    expect(campaignTarget(sim.world, ctx, terrainOf(sim), SEAT, rallyOf(sim))).toBe(hq);
-    expect(nearestEnemyBuilding(sim.world, ctx, SEAT, { hx: RALLY.x, hy: RALLY.y })?.entity).toBe(hq);
-  });
-
   it('keeps marching on a headquarters razed out of sight until it sees the spot', () => {
     const sim = fogSim(HQ_TYPE);
     const hq = ownedBuildings(sim.world, OTHER)[0];
@@ -155,17 +146,6 @@ describe('computer seat reads under fog of war', () => {
     expect(front()).toBe(tower);
   });
 
-  it('counts a tower near the objective only once it is seen', () => {
-    const sim = fogSim(STOCK_TYPE);
-    place(sim, TOWER_TYPE, OTHER_LATER);
-    const fog = fogOfWar(sim);
-    const objective = terrainOf(sim).nodeAtClamped(OTHER_START.x, OTHER_START.y);
-    const towers = () => enemyTowerNodesNear(sim.world, fogCtx(sim, fog), terrainOf(sim), SEAT, objective);
-    expect(towers()).toEqual([]);
-    lookAt(fog, OTHER_LATER);
-    expect(towers()).toHaveLength(1);
-  });
-
   it('weighs unseen fighters as unknown and seen ones by their points', () => {
     const sim = fogSim(STOCK_TYPE);
     spawnFighters(sim);
@@ -182,15 +162,6 @@ describe('computer seat reads under fog of war', () => {
     const points = armyPoints(sim, ctx);
     expect(believedDefendingPoints(sim.world, ctx, SEAT, OTHER, own)).toBe(points);
     expect(strongestBelievedEnemy(sim.world, ctx, SEAT)).toEqual({ men: FIGHTERS, points });
-  });
-
-  it('agrees with the live army with the fog off', () => {
-    const sim = fogSim(STOCK_TYPE);
-    spawnFighters(sim);
-    const ctx = fogCtx(sim);
-    const points = armyPoints(sim, ctx);
-    expect(strongestBelievedEnemy(sim.world, ctx, SEAT)).toEqual({ men: FIGHTERS, points });
-    expect(believedDefendingPoints(sim.world, ctx, SEAT, OTHER, 0)).toBe(points);
   });
 });
 

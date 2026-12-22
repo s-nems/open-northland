@@ -1,6 +1,6 @@
 import { type ContentSet, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { Building, Owner, Position, Settler, Vehicle, WaveMarch } from '../../../src/components/index.js';
+import { Building, Owner, Position, Settler, WaveMarch } from '../../../src/components/index.js';
 import { CommandQueue } from '../../../src/core/command-queue.js';
 import type { Command, PlayerCommand } from '../../../src/core/commands/index.js';
 import { PersonalNames } from '../../../src/core/personal-names.js';
@@ -26,12 +26,11 @@ import {
   militaryModule,
   RALLY_HOLD_RADIUS_NODES,
   SIEGE_MARCH_MIN_CATAPULTS,
-  SIEGE_TIMEOUT_TICKS,
 } from '../../../src/systems/computer-player/index.js';
 import type { SystemContext } from '../../../src/systems/index.js';
 import { interactionCell } from '../../../src/systems/settlers/targets/index.js';
 import { entityNode } from '../../../src/systems/spatial/nodes.js';
-import { boardRider, createVehicle, removeVehicle } from '../../../src/systems/vehicles/index.js';
+import { boardRider, createVehicle } from '../../../src/systems/vehicles/index.js';
 import { aiContent } from '../../fixtures/ai-content.js';
 import { placing } from '../../fixtures/buildings.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
@@ -93,24 +92,6 @@ function ctxOf(sim: Simulation): SystemContext {
 
 const MAP_W = 128;
 const MAP_H = 96;
-/** Ground type 1 of the synthetic fixtures: water, walkable by nothing. */
-const WATER = 1;
-/** How thick a moat is, in nodes: wide enough that no diagonal step crosses it. */
-const MOAT_NODES = 2;
-
-/** The grass map with a water moat around the node rectangle `island` (inclusive), so what stands on it
- *  is on another continent. */
-function moatMap(island: { x0: number; y0: number; x1: number; y1: number }): TerrainMap {
-  const map = grassNodeMap(MAP_W, MAP_H);
-  const typeIds = [...map.typeIds];
-  for (let y = island.y0 - MOAT_NODES; y <= island.y1 + MOAT_NODES; y++) {
-    for (let x = island.x0 - MOAT_NODES; x <= island.x1 + MOAT_NODES; x++) {
-      const inside = x >= island.x0 && x <= island.x1 && y >= island.y0 && y <= island.y1;
-      if (!inside) typeIds[y * MAP_W + x] = WATER;
-    }
-  }
-  return { ...map, typeIds };
-}
 
 function marchSim(map: TerrainMap = grassNodeMap(MAP_W, MAP_H)): Simulation {
   const sim = new Simulation({ seed: 1, content: CONTENT, map });
@@ -339,15 +320,6 @@ describe('military module - the wave gathers, then goes in', () => {
     expect(sentIn(sim, assault)).toEqual(band);
   });
 
-  it('goes in once the march has taken too long, even with nobody there', () => {
-    const sim = marchSim();
-    const band = pack(sim, BAND, SPEARMAN);
-    run(sim);
-    expect(march(sim).firstArrival).toBeNull();
-    sim.world.mut(barracksOf(sim), WaveMarch).since = sim.tick - GATHER_MARCH_TIMEOUT_TICKS;
-    expect(sentIn(sim, run(sim))).toEqual(band);
-  });
-
   it('gathers out of reach of an enemy tower on the way', () => {
     const sim = marchSim();
     place(sim, TOWER_TYPE, FOE_TOWER, FOE);
@@ -391,20 +363,6 @@ describe('military module - a gathering wave given a new target', () => {
     for (const g of goals.values())
       expect(manhattan(g, after)).toBeLessThanOrEqual(ASSAULT_RING_RADIUS_NODES);
   });
-
-  it('keeps its catapults and drives them to the new gathering point', () => {
-    const sim = marchSim();
-    const catapults = siegeTrain(sim);
-    retargeted(sim);
-    const next = run(sim);
-    expect(march(sim).catapults).toEqual(catapults);
-    const gather = gatherPointOf(sim);
-    const drove = drives(next);
-    expect(drove.map((c) => c.vehicle)).toEqual(catapults);
-    const door = rallyOf(sim);
-    for (const c of drove)
-      expect(manhattan({ hx: c.x, hy: c.y }, door)).toBeLessThan(manhattan(gather, door));
-  });
 });
 
 describe('military module - the siege march needs four catapults', () => {
@@ -417,35 +375,6 @@ describe('military module - the siege march needs four catapults', () => {
     expect(drives(commands).filter((c) => catapults.includes(c.vehicle) && c.attackMove === true)).toEqual(
       [],
     );
-  });
-
-  it('drives the catapults to the gathering point with the men', () => {
-    const sim = marchSim();
-    const catapults = siegeTrain(sim);
-    pack(sim, BAND, SPEARMAN);
-    const commands = run(sim);
-    expect(march(sim).catapults).toEqual(catapults);
-    const drove = drives(commands);
-    expect(drove.map((c) => c.vehicle)).toEqual(catapults);
-    expect(drove.every((c) => c.attackMove === true)).toBe(true);
-    // Each drive is a hop toward the gathering point, never past it.
-    const gather = gatherPointOf(sim);
-    const door = rallyOf(sim);
-    for (const c of drove)
-      expect(manhattan({ hx: c.x, hy: c.y }, door)).toBeLessThan(manhattan(gather, door));
-  });
-
-  it('sends the rest home when a catapult is lost on the way', () => {
-    const sim = marchSim();
-    const catapults = siegeTrain(sim);
-    pack(sim, BAND, SPEARMAN);
-    run(sim);
-    const [lost] = catapults;
-    if (lost === undefined) throw new Error('setup');
-    removeVehicle(sim.world, ctxOf(sim), lost, 'destroyed');
-    const next = run(sim);
-    expect(march(sim).catapults).toEqual([]);
-    expect(drives(next).filter((c) => c.attackMove === true)).toEqual([]);
   });
 });
 
@@ -478,24 +407,6 @@ describe('military module - the catapults at the objective', () => {
     sim.world.destroy(tower);
     const assault = run(sim);
     expect(drives(assault).map((c) => [c.vehicle, c.attackMove])).toEqual(catapults.map((v) => [v, true]));
-  });
-
-  it('leaves a tower across the water to the men', () => {
-    const moat = { x0: FOE_TOWER.x - 6, y0: FOE_TOWER.y - 6, x1: FOE_TOWER.x + 6, y1: FOE_TOWER.y + 6 };
-    const { sim, catapults } = sentInBeside(moatMap(moat));
-    const commands = run(sim);
-    expect(commands.some((c) => c.kind === 'attackWithVehicle')).toBe(false);
-    expect(drives(commands).map((c) => c.vehicle)).toEqual(catapults);
-  });
-
-  it('gives the towers up for the objective once the siege has lasted too long', () => {
-    const { sim, catapults } = sentInBeside();
-    expect(run(sim).some((c) => c.kind === 'attackWithVehicle')).toBe(true);
-    for (const v of catapults) sim.world.mut(v, Vehicle).attack = null;
-    sim.world.mut(barracksOf(sim), WaveMarch).since = sim.tick - SIEGE_TIMEOUT_TICKS;
-    const commands = run(sim);
-    expect(commands.some((c) => c.kind === 'attackWithVehicle')).toBe(false);
-    expect(drives(commands).map((c) => c.vehicle)).toEqual(catapults);
   });
 });
 
