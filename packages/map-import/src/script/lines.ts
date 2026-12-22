@@ -15,24 +15,22 @@ import {
 } from '@open-northland/data';
 import {
   ActionLine,
-  ANIMAL_TRAITS,
   BUILDING_TRAITS,
-  CHEST_CONTENTS,
   ConditionLine,
   FIRST_BUILDING_STAGE,
   GOAL_IMPORTS,
   GOAL_KINDS,
   LANDSCAPE_SIZE_MAX,
+  LINE_MASKS,
+  LINE_TARGETS,
   LINE_VALUES,
   type LineField,
   type LinePick,
   type LineValue,
   MASK_BITS,
-  type MaskTable,
-  NORMAL_SIGHT,
   nameOfBit,
+  type OriginalLineValue,
   PageId,
-  PERSON_TRAITS,
   RESULT_IMPORTS,
   RESULT_KINDS,
   type RuleId,
@@ -49,13 +47,6 @@ import type { NameTable, ScriptNames } from './names.js';
 import type { ScriptRegistry } from './registry.js';
 import { type ChangeKind, type LiftTally, type ResolvedLine, Unstorable } from './report.js';
 import { campaignNumber, isInt32, isSeat, namesOfMask } from './values.js';
-
-/** The table each mask of a line names its bits by. */
-const MASK_TABLES = {
-  personTraits: PERSON_TRAITS,
-  animalTraits: ANIMAL_TRAITS,
-  chestContents: CHEST_CONTENTS,
-} as const satisfies Readonly<Record<string, MaskTable>>;
 
 /** The spawn results, whose settler takes the tribe and trade an authored placement of it does. */
 const SPAWN_OPCODES: ReadonlySet<string> = new Set(['SetHuman', 'SetHumanX']);
@@ -121,12 +112,6 @@ const AMOUNT_PARAM = 'amount';
 const FIND_POS = 'FindPos';
 /** The players the original keeps an explored map of, 0..15: for any other a point counts as explored at once. */
 const EXPLORING_PLAYERS = 16;
-/** The fields of a count whose group may be `keep`. */
-const KEEPS_GROUPS: ReadonlySet<LineValue> = new Set([
-  'newPeopleOrKeep',
-  'newVehiclesOrKeep',
-  'newBuildingsOrKeep',
-]);
 /** The kind of an end with a film, and of the end without one. */
 const END_WITH_FILM = 'endMapWithFilm';
 const END = 'endMap';
@@ -205,30 +190,11 @@ const NAME_TABLES = {
   houseType: 'houseType',
 } as const satisfies Partial<Record<LineValue, keyof ScriptNames>>;
 
-type GroupKind = 'people' | 'vehicles' | 'buildings' | 'animals';
-/** The kind of group each group field of one kind holds. */
-const GROUP_KINDS = {
-  people: 'people',
-  vehicles: 'vehicles',
-  buildings: 'buildings',
-  animals: 'animals',
-  newPeople: 'people',
-  newPeopleOrKeep: 'people',
-  newVehicles: 'vehicles',
-  newVehiclesOrKeep: 'vehicles',
-  newBuildings: 'buildings',
-  newBuildingsOrKeep: 'buildings',
-  newAnimals: 'animals',
-  buildingsOrNone: 'buildings',
-} as const satisfies Partial<Record<LineValue, GroupKind>>;
-/** The group fields of a line that reads a group, rather than one that gives what it makes a group. */
-const READS_GROUP: ReadonlySet<LineValue> = new Set([
-  'people',
-  'vehicles',
-  'buildings',
-  'animals',
-  'buildingsOrNone',
-]);
+/** The group a count that leaves its matches in their groups gives. */
+const KEEP = 'keep';
+
+/** Whether a field of `value` may hold `held`. */
+const holds = (value: LineValue, held: unknown): boolean => LINE_VALUES[value].safeParse(held).success;
 
 /** `figure` without its weapon. */
 function unarmedFigure(figure: unknown): unknown {
@@ -331,30 +297,23 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
     case 'newAnimals':
     case 'buildingsOrNone': {
       const number = numberOf(value);
-      const kind = GROUP_KINDS[field.value];
+      const kind = LINE_TARGETS[field.value];
       // A line that reads a group reads number 0 as every unit of its kind never given one; a line that
       // makes, counts or renumbers gives none.
       if (number === UNTAGGED_GROUP_NUMBER) {
-        if (READS_GROUP.has(field.value)) return UNTAGGED_GROUPS[kind];
+        const untagged = UNTAGGED_GROUPS[kind];
+        if (holds(field.value, untagged)) return untagged;
         draft.changes.push('namedForm');
         return 'none';
       }
       // The people count leaves its matches' groups at this number. The vehicle and building counts
       // stamp it, which no group id holds: stored as `keep` by approximation (`keptGroups`).
-      if (KEEPS_GROUPS.has(field.value) && number === KEEP_GROUP_NUMBER) {
+      if (number === KEEP_GROUP_NUMBER && holds(field.value, KEEP)) {
         if (field.value !== 'newPeopleOrKeep') draft.changes.push('keptGroups');
-        return 'keep';
+        return KEEP;
       }
       return registry.group(kind, number);
     }
-    case 'group':
-      // A pick reads one kind of group (`lineTable`).
-      throw new Error(`script lift: a pick reads ${field.name} as several kinds of group`);
-    case 'casualtyTally':
-    case 'markerStyle':
-    case 'removalObjects':
-      // The pick of the opcode gives these (`LinePick.values`).
-      throw new Error(`script lift: a pick reads ${field.name}, which only picks the opcode`);
     case 'rule': {
       const index = numberOf(value);
       if (!Number.isInteger(index) || index < 0 || index >= context.rules)
@@ -402,14 +361,6 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
     }
     case 'weather':
       return value === true ? 'snow' : 'rain';
-    case 'casualtySince':
-      // An original tally counts from the start.
-      return value === true ? 'activation' : 'start';
-    case 'hitpointUnit':
-      // An original line takes hit points.
-      return value === true ? 'percent' : 'points';
-    case 'musicPlay':
-      return value === true ? 'once' : 'loop';
     case 'density':
       // Original behavior: a line gives hundredths of the full density, clamped to it and below 0 to
       // none.
@@ -433,9 +384,9 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
     case 'chestContents': {
       // The game reads a mask's bits, which a negative number holds as its unsigned twin does.
       const mask = numberOf(value);
-      if (mask >= 0 || !isInt32(mask)) return namesOfMask(MASK_TABLES[field.value], mask);
+      if (mask >= 0 || !isInt32(mask)) return namesOfMask(LINE_MASKS[field.value], mask);
       draft.changes.push('unsignedMask');
-      return namesOfMask(MASK_TABLES[field.value], mask >>> 0);
+      return namesOfMask(LINE_MASKS[field.value], mask >>> 0);
     }
     case 'buildingTrait': {
       const bit = numberOf(value);
@@ -458,47 +409,7 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
       return tintColour(colour);
     }
     case 'overlay':
-    // Only lines of our own hold a person's body or fight experience, a counter, a chance, a list of
-    // rules, a health share, a group's share, a darkness, an optional text, fish, an interface control,
-    // music or a film of the map, or whose units an info line counts, which no original script spells.
-    case 'personHitpoints':
-    case 'countedSeat':
-    case 'uiControl':
-    case 'effect':
-    case 'effectShare':
-    case 'healthShare':
-    case 'share':
-    case 'darkness':
-    case 'textOrNone':
-    case 'fishCount':
-    case 'personScale':
-    case 'fightPoints':
-    case 'counter':
-    case 'button':
-    case 'question':
-    case 'questionAnswer':
-    case 'counterValue':
-    case 'movedPlace':
-    case 'route':
-    case 'pointOrRoute':
-    case 'routeEnd':
-    case 'namedGroup':
-    case 'counterComparison':
-    case 'counterOperation':
-    case 'healthComparison':
-    case 'memberQuantifier':
-    case 'minSeconds':
-    case 'chance':
-    case 'rules':
-    case 'palettes':
-    case 'music':
-    case 'mapFilm':
-      if (!LINE_VALUES[field.value].safeParse(value).success) throw new Unstorable('valueOutOfRange');
-      return value;
-    case 'sightRange':
-      // A line without a range gives the seat its own sight back.
-      if (value === undefined) return NORMAL_SIGHT;
-      if (!LINE_VALUES.sightRange.safeParse(value).success) throw new Unstorable('valueOutOfRange');
+      if (!holds(field.value, value)) throw new Unstorable('valueOutOfRange');
       return value;
     case 'sound': {
       const sound = logicSoundName(numberOf(value));
@@ -512,14 +423,10 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
       if (job !== ANIMAL_AGE_JOBS.adult) draft.changes.push('grownAnimal');
       return 'adult';
     }
-    case 'chestType': {
-      const contents = nameOfChestType(numberOf(value));
-      if (contents === undefined) throw new Unstorable('valueOutOfRange');
-      return contents;
-    }
     default: {
-      const unstored: never = field.value;
-      throw new Error(`script lift: no reading for ${String(unstored)}`);
+      // Only a field of ours holds one of these, which no line of the original stores.
+      const own: Exclude<LineValue, OriginalLineValue> = field.value;
+      throw new Error(`script lift: ${field.name} holds ${own}, which no original line does`);
     }
   }
 }
@@ -589,7 +496,7 @@ function typedLine(context: LineContext, draft: LineDraft, line: MapScriptLine):
   const unarmed = UNARMED_FIGURE_LINES.has(String(stored.kind));
   for (const field of pick.fields) {
     // A field of ours added to the original's line, which the original never holds, reads as its default.
-    if (field.added === true && field.into.every((name) => read[name] === undefined)) continue;
+    if (field.added === true) continue;
     const value = storedValue(context, draft, field, read);
     // An optional field that holds nothing is left out.
     if (value === undefined) continue;

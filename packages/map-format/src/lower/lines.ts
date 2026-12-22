@@ -39,6 +39,7 @@ import {
   GOAL_FIELDS,
   GOAL_PICKS,
   HALF_TIME_MIN_SECONDS,
+  LINE_MASKS,
   type LineField,
   type LinePick,
   type LineValue,
@@ -54,15 +55,7 @@ import {
   untaggedKind,
   WEATHER_DENSITY_STEP,
 } from '../script/lines.js';
-import {
-  ANIMAL_TRAITS,
-  BUILDING_TRAITS,
-  bitOfName,
-  CHEST_CONTENTS,
-  type MaskTable,
-  namesMask,
-  PERSON_TRAITS,
-} from '../script/masks.js';
+import { BUILDING_TRAITS, bitOfName, namesMask } from '../script/masks.js';
 import { NUMBER_SOURCE_FIELDS, type NumberSource, numberSourceOf } from '../script/numbers.js';
 import { THIS_SEAT } from '../script/seats.js';
 import { type TintColour, tintValue } from '../tint.js';
@@ -212,13 +205,6 @@ function scriptMusic(scope: LineScope, value: ScriptMusicValue, where: string): 
 }
 
 const nameRef = (name: unknown): MissionNameRef => ({ ref: 'name', name: String(name) });
-
-/** The table each list of names of a mask's bits is read by. */
-const MASK_TABLES = {
-  personTraits: PERSON_TRAITS,
-  animalTraits: ANIMAL_TRAITS,
-  chestContents: CHEST_CONTENTS,
-} as const satisfies Readonly<Record<string, MaskTable>>;
 
 /** `figure`, a person's, without his people: the identity a ban and a paper name. */
 function figureIdentity(figure: Exclude<Figure, { readonly species: string }>): PersonIdentity {
@@ -469,7 +455,7 @@ function lowerField(
     case 'personTraits':
     case 'animalTraits':
     case 'chestContents':
-      params[first] = namesMask(MASK_TABLES[field.value], value as readonly string[]);
+      params[first] = namesMask(LINE_MASKS[field.value], value as readonly string[]);
       return;
     case 'buildingTrait':
       params[first] = bitOfName(BUILDING_TRAITS, String(value));

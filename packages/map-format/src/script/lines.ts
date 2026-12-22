@@ -71,6 +71,7 @@ import {
   ANIMAL_TRAITS,
   BUILDING_TRAITS,
   CHEST_CONTENTS,
+  type MaskTable,
   maskName,
   maskNameList,
   PERSON_TRAITS,
@@ -397,6 +398,13 @@ export const LINE_CHOICES = {
   routeEnd: ROUTE_ENDS,
 } as const satisfies Partial<Record<LineValue, readonly string[]>>;
 
+/** The table a list of names of a mask's bits is read by. */
+export const LINE_MASKS = {
+  personTraits: PERSON_TRAITS,
+  animalTraits: ANIMAL_TRAITS,
+  chestContents: CHEST_CONTENTS,
+} as const satisfies Partial<Record<LineValue, MaskTable>>;
+
 /** A kind of group a field names. */
 type GroupKind = Group['kind'];
 
@@ -417,7 +425,29 @@ export type LineTarget =
   | 'signal'
   | 'subMap';
 
-export const LINE_TARGETS: Readonly<Partial<Record<LineValue, LineTarget>>> = {
+/** The ids a line names a thing of its map by. */
+type NamedId =
+  | PointId
+  | AreaId
+  | SquareId
+  | RouteId
+  | GroupId
+  | RuleId
+  | CounterRef
+  | TextId
+  | PageId
+  | TributeId
+  | ButtonId
+  | QuestionId
+  | SignalId
+  | SubMapId;
+type Entry<T> = T extends readonly (infer Item)[] ? Item : T;
+/** The values that hold such an id, alone or in a list. */
+type NamingValue = {
+  [Value in LineValue]: Extract<Entry<Stored<Value>>, NamedId> extends never ? never : Value;
+}[LineValue];
+
+const TARGETS = {
   point: 'place',
   pointOrClear: 'place',
   pointOrAnywhere: 'place',
@@ -453,7 +483,12 @@ export const LINE_TARGETS: Readonly<Partial<Record<LineValue, LineTarget>>> = {
   question: 'question',
   signal: 'signal',
   map: 'subMap',
-};
+} as const satisfies Readonly<Record<NamingValue, LineTarget>>;
+/** What the fields of each value name; the other values name nothing by id. */
+export const LINE_TARGETS: typeof TARGETS & {
+  readonly [Value in Exclude<LineValue, NamingValue>]?: undefined;
+} = TARGETS;
+
 /** The values a reference field holds in place of an id. */
 export const NAMED_FORMS: ReadonlySet<unknown> = new Set([
   ...GROUP_KINDS.map((kind) => UNTAGGED_GROUPS[kind]),
@@ -771,6 +806,16 @@ const LINE_OVERRIDES = {
   /** `everywhere` plays the sound with no place, alike wherever the view stands. */
   PlaySound: { point: { field: 'point', value: 'pointOrEverywhere' } },
 } as const satisfies Overrides;
+
+type ValuesOf<Specs> = Specs extends FieldSpec
+  ? Specs['value']
+  : Specs extends readonly (infer Spec)[]
+    ? ValuesOf<Spec>
+    : Specs extends object
+      ? ValuesOf<Specs[keyof Specs]>
+      : never;
+/** What the fields of the original's rows hold: the values its lines are imported into. */
+export type OriginalLineValue = ValuesOf<typeof KIND_FIELDS | typeof PAIR_FIELDS | typeof LINE_OVERRIDES>;
 
 /** The kind the document names each goal and result by, named by the format's own scheme. */
 const KIND_NAMES = { ...CONDITION_KINDS, ...ACTION_KINDS } as const;
