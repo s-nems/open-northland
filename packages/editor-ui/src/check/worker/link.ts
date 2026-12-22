@@ -30,7 +30,7 @@ export interface GameStageCheck {
 
 /** How long the map rests after a check before its worker ends, letting its copy of the map go: an
  *  editor design value. The next check starts a worker with the map as it stands. */
-export const CHECK_WORKER_REST_MS = 60_000;
+const CHECK_WORKER_REST_MS = 60_000;
 
 /**
  * The game's stages and the checks of the ground over `model` against `content`, off the page's

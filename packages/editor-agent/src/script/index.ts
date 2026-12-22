@@ -11,7 +11,7 @@ export {
 } from './agent-rule.js';
 export { ETAG_LENGTH, etagOf } from './etag.js';
 export { fileName, mapFile, playedFile } from './files.js';
-export { agentNames, englishPlural, SENTENCE_TEXT_CHARS } from './names.js';
+export { agentNames, englishPlural } from './names.js';
 export { everyRule, rulesOf, type ScopedRule } from './scopes.js';
 export {
   lineSentenceText,
@@ -32,5 +32,5 @@ export {
   unfoldRule,
   type WrittenRule,
 } from './unfold.js';
-export { agentVocabulary, UNNAMED_BITS_NOTE, unnamedBitsText } from './vocabulary.js';
+export { agentVocabulary, unnamedBitsText } from './vocabulary.js';
 export { boxCoversWholeMap, coversWholeMap, WHOLE_MAP } from './whole-map.js';

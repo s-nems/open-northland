@@ -38,7 +38,7 @@ import { nearestWords } from '../words/index.js';
 import { coveringText, type WatchedPlace, watchedPlaces } from './covering.js';
 import { MAX_SEARCH_HEXES, type SpotSearch, searchSpots } from './search.js';
 
-export const FIND_SPOTS_NAME = 'find_spots';
+const FIND_SPOTS_NAME = 'find_spots';
 
 /** How far a search looks by default and at most, how many spots it gives by default and at most, the
  *  largest area it fits and the most places it avoids. Agent design values but the widest search, which
@@ -47,8 +47,8 @@ export const DEFAULT_MAX_DISTANCE = 30;
 export const MAX_DISTANCE = MAX_SEARCH_HEXES;
 export const DEFAULT_SPOT_COUNT = 5;
 export const MAX_SPOT_COUNT = 30;
-export const MAX_AREA_RANGE = 20;
-export const MAX_AVOIDED = 20;
+const MAX_AREA_RANGE = 20;
+const MAX_AVOIDED = 20;
 /** The share of the nodes round a spot that anchor the objects `among` asks for, by default. An agent
  *  design value: a tree anchors one node and keeps its neighbours, so a dense wood reaches about 25%. */
 export const DEFAULT_MIN_DENSITY = 0.2;
@@ -102,7 +102,7 @@ const SPOT_FORMS: ReadonlyMap<z.ZodType, Record<string, unknown>> = new Map([
   [Among, { type: 'object', description: '{"objects": "tree" or another kind, "min_density"?, "within"?}' }],
 ]);
 
-export const FindSpotsArgs = z.strictObject({
+const FindSpotsArgs = z.strictObject({
   scope: z.string().optional(),
   for: SpotFor,
   near: AnchorArg,
@@ -118,7 +118,7 @@ export const FindSpotsArgs = z.strictObject({
 });
 type Args = z.infer<typeof FindSpotsArgs>;
 
-export const FIND_SPOTS_DESCRIPTION = [
+const FIND_SPOTS_DESCRIPTION = [
   "The only source of nodes to write: call it for every node a place, unit, spawn or target takes. It gives legal nodes nearest an anchor, by the editor's own placement.",
   'for: "person", "point", {"building": type}, {"vehicle": type} or {"area": range}; near: a node, place or body id, {"seat": n} or {"between": [a, b]}.',
   'Example: {"for": {"building": "headquarters", "seat": 1}, "near": {"seat": 1}, "count": 3, "reachable_from": {"seat": 0}}',
@@ -330,7 +330,7 @@ function spotRows(
 }
 
 /** `find_spots`: the legal nodes nearest an anchor for what must fit there, or why there are none. */
-export async function findSpots(ports: AgentPorts, session: AgentSession, args: unknown): Promise<ToolReply> {
+async function findSpots(ports: AgentPorts, session: AgentSession, args: unknown): Promise<ToolReply> {
   const parsed = parseArgs(FindSpotsArgs, args, ['spots', 'anchors']);
   if (!parsed.ok) return refusedOnMap(ports, session, parsed.reply.text);
   const opened = openCall(ports, session, parsed.args.scope, 'read');

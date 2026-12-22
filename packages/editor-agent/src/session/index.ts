@@ -1,4 +1,4 @@
-export { briefHeader, headerLine, MAX_NAMED_EDITS } from './header.js';
+export { briefHeader, headerLine } from './header.js';
 export {
   bareId,
   type IdAnswer,
@@ -19,7 +19,6 @@ export {
   createAgentSession,
   type EditKind,
   type LayerStep,
-  MAX_REMEMBERED_STEPS,
   type MapMemory,
   type OpenMap,
   type PlayerEdit,

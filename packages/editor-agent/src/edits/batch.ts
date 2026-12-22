@@ -163,7 +163,7 @@ const TARGET_NOUNS: Readonly<Record<RefTarget, readonly [string, string]>> = {
   subMap: ['sub-map', 'sub-maps'],
   folder: ['folder', 'folders'],
 };
-export function targetNoun(target: RefTarget, many = false): string {
+function targetNoun(target: RefTarget, many = false): string {
   const [one, more] = TARGET_NOUNS[target];
   return many ? more : one;
 }

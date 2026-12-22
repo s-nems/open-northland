@@ -7,10 +7,10 @@ import { candidatesNear } from './search.js';
 
 /** How far from a written place the note on it looks for a node a person may stand on. An agent design
  *  value: the rings the editor searches round a unit for a free node. */
-export const NOTE_SEARCH_HEXES = 16;
+const NOTE_SEARCH_HEXES = 16;
 
 /** The nearest node to `at` a person may stand on, within `maxDistance` hexes; null where none is. */
-export function nearestStanding(fit: PersonFit, at: MapNode, maxDistance: number): MapNode | null {
+function nearestStanding(fit: PersonFit, at: MapNode, maxDistance: number): MapNode | null {
   const { width, height } = fit.ground.start;
   const nodes = candidatesNear(at, maxDistance, width, height);
   return nodes.find((node) => personMiss(fit, node) === null) ?? null;

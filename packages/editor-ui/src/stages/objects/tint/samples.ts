@@ -49,7 +49,7 @@ export interface ObjectTintSamples {
 }
 
 /** The landscape kinds of a census the content knows, the commonest first, each at its highest level. */
-export function sampleKinds(
+function sampleKinds(
   census: readonly { readonly kind: CensusKind; readonly count: number }[],
   kinds: ReadonlyMap<string, LandscapeKind>,
 ): readonly MapKind[] {
@@ -63,7 +63,7 @@ export function sampleKinds(
 }
 
 /** The sample of `sprite`'s first frame, null when it has nothing to draw or shows no pixel. */
-export function objectSampleArt(sprite: MapObjectSprite | null): ObjectSampleArt | null {
+function objectSampleArt(sprite: MapObjectSprite | null): ObjectSampleArt | null {
   const frame = sprite?.frames[0];
   const drawable = sprite === null || frame === undefined ? null : drawableFrame(sprite.source, frame);
   if (sprite === null || frame === undefined || drawable === null) return null;
@@ -93,7 +93,7 @@ export function objectSampleArt(sprite: MapObjectSprite | null): ObjectSampleArt
 }
 
 /** The mean `0xRRGGBB` of the pixels at least half seen, null for none. */
-export function meanColour(data: Uint8ClampedArray): number | null {
+function meanColour(data: Uint8ClampedArray): number | null {
   let red = 0;
   let green = 0;
   let blue = 0;

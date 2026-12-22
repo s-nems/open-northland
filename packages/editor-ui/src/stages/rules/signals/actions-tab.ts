@@ -7,7 +7,7 @@ import type { ThingTab } from '../things/tab.js';
 import './actions.css';
 
 /** The parts of the „Akcje” tab, in the order its switch offers them. */
-export const ACTIONS_PARTS = ['buttons', 'questions'] as const;
+const ACTIONS_PARTS = ['buttons', 'questions'] as const;
 export type ActionsPart = (typeof ACTIONS_PARTS)[number];
 
 /** The lists of the „Akcje” tab, one per part. */

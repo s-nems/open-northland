@@ -2,9 +2,9 @@ import type { ToolReply } from '../call/index.js';
 
 /** Characters a token of English text and ids takes on average. An agent design value, rounded down
  *  so the budget errs short. */
-export const CHARS_PER_TOKEN = 4;
+const CHARS_PER_TOKEN = 4;
 /** The tokens a response is cut at by default. An agent design value. */
-export const DEFAULT_RESPONSE_TOKENS = 6000;
+const DEFAULT_RESPONSE_TOKENS = 6000;
 export const DEFAULT_RESPONSE_CHARS = DEFAULT_RESPONSE_TOKENS * CHARS_PER_TOKEN;
 /** The most characters any response holds, whatever a single row needs. An agent design value. */
 export const HARD_CAP_CHARS = 45_000;

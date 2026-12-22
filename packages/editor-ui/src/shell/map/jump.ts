@@ -1,7 +1,7 @@
 import { CLICK_TOLERANCE_PX, LEFT_BUTTON, LEFT_HELD } from '../../controls/pointer-buttons.js';
 
 /** A thing drawn smaller than this on the screen is never a target of the jump. In px. */
-export const JUMP_TARGET_PX = 12;
+const JUMP_TARGET_PX = 12;
 
 export interface MapJumpDeps<Thing> {
   readonly canvas: HTMLCanvasElement;

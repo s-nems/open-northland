@@ -103,7 +103,7 @@ function cueText(text: string): string {
 
 /** `cues` as the WebVTT the map stores, and how many cues it keeps: the header, then each cue with a
  *  later end than start as its times and plain lines, nothing else. */
-export function storedSubtitles(cues: readonly SubtitleCue[]): {
+function storedSubtitles(cues: readonly SubtitleCue[]): {
   readonly text: string;
   readonly cues: number;
 } {

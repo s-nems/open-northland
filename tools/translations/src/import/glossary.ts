@@ -18,7 +18,7 @@ const GLOSSARY_COLUMNS = [
 const CHINESE_COLUMNS = ['chs', 'cht'] as const;
 
 /** Splits RFC 4180 CSV: quoted fields may hold commas, quotes (doubled) and line ends. */
-export function parseCsv(text: string): string[][] {
+function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = '';

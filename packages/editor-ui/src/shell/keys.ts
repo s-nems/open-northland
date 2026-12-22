@@ -43,7 +43,7 @@ export const GRID_LETTER = 'g';
 export const FIRST_STAGE_DIGIT = 1;
 export const LAST_STAGE_DIGIT = 6;
 /** The shell's keys that reach it from anywhere. */
-export const HELP_KEY = 'F1';
+const HELP_KEY = 'F1';
 export const PLAY_KEY = 'F5';
 export const PROBLEM_KEY = 'F4';
 export const ESCAPE_KEY = 'Escape';

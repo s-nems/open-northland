@@ -29,13 +29,13 @@ import type { Draft, LineChange, Touch, TouchChange } from './handler.js';
 
 /** The most written entities a result shows with their sentence or line; the rest are listed by id.
  *  An agent design value. */
-export const MAX_SUMMARIES = 40;
+const MAX_SUMMARIES = 40;
 /** The most ids one line of a result lists before it counts the rest. An agent design value. */
-export const MAX_LISTED_IDS = 20;
+const MAX_LISTED_IDS = 20;
 /** The most check findings a result lists each way. An agent design value. */
-export const MAX_DELTA_ROWS = 20;
+const MAX_DELTA_ROWS = 20;
 /** The most notes a result prints before it counts the rest. An agent design value. */
-export const MAX_NOTES = 30;
+const MAX_NOTES = 30;
 /** Room a result leaves for the header above it within the hard cap. An agent design value: a header
  *  names at most a bounded number of player edits. */
 const HEADER_ROOM = 2000;
@@ -511,7 +511,7 @@ const ID_IN_NOTE = /\b(?:[a-z]\w*:)?[a-z]{1,2}\d+\b/g;
 
 /** `notes` with those alike but for the ids they name folded into the first, followed by `(likewise
  *  r7, r8)` naming the ids that told the others apart, as refusal rows fold. */
-export function foldedNotes(notes: readonly string[]): string[] {
+function foldedNotes(notes: readonly string[]): string[] {
   const byShape = new Map<string, { readonly first: string; readonly ids: string[][] }>();
   for (const note of notes) {
     const shape = note.replace(ID_IN_NOTE, '#');

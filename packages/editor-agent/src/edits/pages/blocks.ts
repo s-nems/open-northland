@@ -14,7 +14,7 @@ const LINE_END = /\r\n?/gu;
 const EMPTY_LINE_WITHIN = /\n[^\S\n]*\n/u;
 
 /** The fields of a layout block that name a text, which a write may fill with words. */
-export const TEXT_FIELDS = ['text', 'speaker'] as const;
+const TEXT_FIELDS = ['text', 'speaker'] as const;
 export type TextField = (typeof TEXT_FIELDS)[number];
 
 /** The value at `path` within `value`, for a refusal to quote. */

@@ -120,11 +120,7 @@ export function figureOfPair(
 
 /** The figure of people `tribe` a line or a task takes before its trade is picked: a grown man, or the
  *  monster of a monster's tribe. */
-export function firstFigure(
-  tribe: string,
-  seatTribe: string | undefined,
-  people: PeopleIndex,
-): Figure | undefined {
+function firstFigure(tribe: string, seatTribe: string | undefined, people: PeopleIndex): Figure | undefined {
   if (people.isPeople(tribe)) return figureOf({ profession: CIVILIAN_PROFESSION }, tribe, seatTribe);
   const species = speciesOf(tribe, people);
   return species === undefined ? undefined : { species };

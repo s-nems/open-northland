@@ -26,7 +26,7 @@ const TINT_COLUMNS = 10;
 export const FALLBACK_SAMPLE = 0x6f9a48;
 /** The samples the row offers at most, and how far apart in colour (the length between two `0xRRGGBB`
  *  points, per channel 0..255) two must stand to both be offered. Editor design values. */
-export const OFFERED_SAMPLES = 8;
+const OFFERED_SAMPLES = 8;
 const SAMPLE_COLOUR_DISTANCE = 48;
 const CHANNEL_MAX = 255;
 
@@ -35,7 +35,7 @@ const CHANNEL_MAX = 255;
  * taken before it, up to {@link OFFERED_SAMPLES}. `pinned` is always among them, the last one giving way.
  * A candidate whose colour is not read yet is not offered.
  */
-export function distinctSamples(
+function distinctSamples(
   candidates: readonly string[],
   colourOf: (key: string) => number | undefined,
   pinned: string,

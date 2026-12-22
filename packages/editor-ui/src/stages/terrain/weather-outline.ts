@@ -53,7 +53,7 @@ const overlaps = (a: LabelBox, b: LabelBox): boolean =>
 
 /** `box`, moved down past each of `placed` it would cover, so no label hides another where frames share
  *  a corner or the view's edge holds both names. Each step clears one more placed box. */
-export function stackedLabel(box: LabelBox, placed: readonly LabelBox[]): LabelBox {
+function stackedLabel(box: LabelBox, placed: readonly LabelBox[]): LabelBox {
   let moved = box;
   for (let step = 0; step < placed.length; step++) {
     const under = placed.find((other) => overlaps(moved, other));

@@ -56,8 +56,8 @@ export interface AgentActivity {
 }
 
 /** The most calls the log keeps, and the longest note it keeps of one. Agent panel design values. */
-export const MAX_LOGGED_CALLS = 50;
-export const MAX_LOGGED_NOTE = 160;
+const MAX_LOGGED_CALLS = 50;
+const MAX_LOGGED_NOTE = 160;
 /** The longest tool name the log keeps: a client may send any name, which the tools then refuse. */
 const MAX_LOGGED_TOOL = 64;
 

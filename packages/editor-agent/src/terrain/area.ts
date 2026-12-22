@@ -19,10 +19,10 @@ export interface Region {
 
 /** How many continents, kinds of object, buildings and places an area read names; the rest are
  *  counted. Agent design values. */
-export const MAX_AREA_CONTINENTS = 8;
-export const MAX_AREA_OBJECT_KINDS = 8;
-export const MAX_AREA_BUILDINGS = 20;
-export const MAX_AREA_PLACES = 30;
+const MAX_AREA_CONTINENTS = 8;
+const MAX_AREA_OBJECT_KINDS = 8;
+const MAX_AREA_BUILDINGS = 20;
+const MAX_AREA_PLACES = 30;
 /** How many kinds of unit one seat's count names. An agent design value. */
 const MAX_UNIT_KINDS = 6;
 

@@ -44,7 +44,7 @@ export interface TintEffect {
   readonly angle: number;
 }
 
-export function tintEffect(colour: number): TintEffect {
+function tintEffect(colour: number): TintEffect {
   const [r, g, b] = tintMultipliers(colour).map((multiplier) => multiplier - 1) as [number, number, number];
   const mean = (r + g + b) / 3;
   const most = Math.max(r, g, b);

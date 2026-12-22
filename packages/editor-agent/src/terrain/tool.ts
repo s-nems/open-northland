@@ -11,7 +11,7 @@ import { gridText } from './grid.js';
 import { pointText } from './point.js';
 import { nodeText, terrainView } from './view.js';
 
-export const READ_TERRAIN_NAME = 'read_terrain';
+const READ_TERRAIN_NAME = 'read_terrain';
 
 /** The widest around a read takes, in hexes: a grid of it still shows each block of a few nodes. */
 export const MAX_AROUND = 120;
@@ -24,7 +24,7 @@ export const ReadTerrainArgs = z.strictObject({
   grid: z.boolean().optional(),
 });
 
-export const READ_TERRAIN_DESCRIPTION = [
+const READ_TERRAIN_DESCRIPTION = [
   "Shows one scope's ground, read-only: a node or an area, who stands there and where a person, building or ship may stand. Look before writing near a place, or see why a node is refused. Pass one of at, box or around.",
   'Example: {"around": {"near": {"seat": 0}, "distance": 12}, "grid": true}',
   'What each prints: search_catalogue concept "terrain"; near is an anchor (concept "anchors").',
@@ -33,11 +33,7 @@ export const READ_TERRAIN_DESCRIPTION = [
 const WHERE = 'pass exactly one of at, box or around.';
 
 /** `read_terrain`: one node in full, or an area's counts and, on request, its character map. */
-export async function readTerrain(
-  ports: AgentPorts,
-  session: AgentSession,
-  args: unknown,
-): Promise<ToolReply> {
+async function readTerrain(ports: AgentPorts, session: AgentSession, args: unknown): Promise<ToolReply> {
   const parsed = parseArgs(ReadTerrainArgs, args, ['terrain', 'anchors']);
   if (!parsed.ok) return refusedOnMap(ports, session, parsed.reply.text);
   const { scope, at, box, around, grid } = parsed.args;

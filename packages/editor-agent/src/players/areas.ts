@@ -6,8 +6,8 @@ import { placeCovers } from '../terrain/index.js';
 
 /** How many seats an area's contents name, and how many jobs of one seat; the rest are counted. Agent
  *  design values. */
-export const MAX_AREA_SEATS = 3;
-export const MAX_AREA_JOBS = 3;
+const MAX_AREA_SEATS = 3;
+const MAX_AREA_JOBS = 3;
 
 const ENEMY = 'enemy';
 
@@ -49,7 +49,7 @@ function seatHolds(seat: Seat | 'wild', units: readonly Unit[], isHeadquarters: 
 
 /** `area a3 holds at the start seat 1: headquarters u47, 12 living (...); seat 2: ...`, or that it holds
  *  nothing; null for a task without a filled area. */
-export function areaHoldsText(
+function areaHoldsText(
   script: ScriptDocument,
   area: string | null,
   isHeadquarters: HeadquartersTest,
@@ -98,7 +98,7 @@ const oneMaker = (makers: readonly string[]): boolean => makers.length === 1 && 
 
 /** For an attack on an area, each seat with units in it that the plan's seat does not hold as enemy at
  *  the start, and what makes it one later, if anything does. */
-export function attackStanceText(
+function attackStanceText(
   script: ScriptDocument,
   plan: ComputerSeat,
   task: Extract<AiTask, { readonly kind: 'attack' }>,

@@ -9,7 +9,7 @@ import { showStored, writeStored } from '../../../controls/stored-text.js';
 import type { EditorMessages } from '../../../i18n/index.js';
 
 /** The focus key of the switch that gives each player one of a thing. */
-export const PER_SEAT_KEY = 'thing.perSeat';
+const PER_SEAT_KEY = 'thing.perSeat';
 
 /** What the head of a thing's form names and does. */
 export interface ThingHeadDeps {

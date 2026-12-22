@@ -28,7 +28,7 @@ export function namesUnchanged(identity: Identity, name: VersionName): boolean {
 const TRAILING_NUMBER = /^(.*?)(\d+)$/su;
 
 /** The label the editor suggests for a map never given one. */
-export const FIRST_VERSION_LABEL = '1.0';
+const FIRST_VERSION_LABEL = '1.0';
 
 /** Whether `a` and `b` are one version's label: equal once trimmed, as the editor trims a label it
  *  saves, and case kept, as the map format keeps it. A version with no label has none. */

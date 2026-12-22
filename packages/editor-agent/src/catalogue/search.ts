@@ -18,15 +18,10 @@ export const DEFAULT_LISTING_LIMIT = 120;
 
 /** The sections of names the game holds a short, fixed list of: a query none of them matches lists them
  *  all, so the agent learns the game has no such thing. */
-export const CLOSED_SECTIONS: ReadonlySet<CatalogueSection> = new Set([
-  'good',
-  'tribe',
-  'job',
-  'vehicleType',
-]);
+const CLOSED_SECTIONS: ReadonlySet<CatalogueSection> = new Set(['good', 'tribe', 'job', 'vehicleType']);
 /** The most characters a closed section's names take in an answer that found none of them. An agent
  *  design value: every good, tribe, job or vehicle type of the data pack fits. */
-export const CLOSED_LISTING_CHARS = 4000;
+const CLOSED_LISTING_CHARS = 4000;
 
 /** What a query word found weighs: in the name, among the terms, in the sentence. */
 const NAME_WEIGHT = 3;

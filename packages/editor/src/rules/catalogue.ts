@@ -1276,7 +1276,7 @@ export type Shortcut = keyof typeof SHORTCUT_ROWS;
  * kinds in the order its chooser does, the head first, which stands for the family wherever a shelf
  * holds it.
  */
-export const GOAL_FAMILIES = {
+const GOAL_FAMILIES = {
   headCount: [
     'inhabitantCount',
     'soldierCount',
@@ -1305,7 +1305,7 @@ export const GOAL_FAMILIES = {
 } as const satisfies Readonly<Record<string, readonly ConditionKind[]>>;
 
 /** As {@link GOAL_FAMILIES}, for actions. */
-export const RESULT_FAMILIES = {
+const RESULT_FAMILIES = {
   spawn: ['spawnPeople', 'spawnVehicle', 'spawnBuilding', 'spawnAnimal', 'placeObject', 'placeChest'],
   transfer: ['transferGroup', 'transferEverything', 'transferEverythingInArea', 'transferAnimalsInArea'],
   allow: ['allowHouseType', 'allowProfession', 'allowGood'],

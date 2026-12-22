@@ -18,9 +18,6 @@ export const CATALOGUE_SECTIONS = [
 ] as const;
 export type CatalogueSection = (typeof CATALOGUE_SECTIONS)[number];
 
-const SECTIONS: ReadonlySet<string> = new Set(CATALOGUE_SECTIONS);
-export const isCatalogueSection = (name: string): name is CatalogueSection => SECTIONS.has(name);
-
 /** One thing the agent can look up: a line kind, a plan row, a recipe, a content name, a trait, a
  *  concept or a type apply_edits writes. */
 export interface CatalogueEntry {

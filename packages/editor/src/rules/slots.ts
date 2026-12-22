@@ -96,7 +96,7 @@ export const flipsInWords = (field: LineField): boolean =>
 
 /** What a field a flip switches holds once flipped from `stored`; an unfilled one reads as its first
  *  value does, a flag on. */
-export function flippedValue(field: LineField, stored: unknown): unknown {
+function flippedValue(field: LineField, stored: unknown): unknown {
   const [first, second] = choicesOf(field) ?? [];
   if (first === undefined) return stored === false;
   return stored === second ? first : second;

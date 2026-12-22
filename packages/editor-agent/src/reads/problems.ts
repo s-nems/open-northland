@@ -26,9 +26,9 @@ export const GetProblemsArgs = z.strictObject({
 });
 
 /** How many findings of one row are listed; the rest are counted. An agent design value. */
-export const MAX_FINDINGS_PER_ROW = 10;
+const MAX_FINDINGS_PER_ROW = 10;
 /** How many texts a missing-translation fix names; the rest are counted. An agent design value. */
-export const MAX_NAMED_TEXTS = 10;
+const MAX_NAMED_TEXTS = 10;
 const NARROW = 'narrow with scope';
 const INDEX_NOTE = 'Indexes count from 0, as in the JSON you write.';
 

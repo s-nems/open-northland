@@ -32,7 +32,7 @@ export const PLAN_METRICS: Readonly<Record<FlowLevel, PlanMetrics>> = {
 };
 
 /** The condition rows a full card lists before it folds the rest behind „+N”, an editor design value. */
-export const PLAN_ROWS_SHOWN = 6;
+const PLAN_ROWS_SHOWN = 6;
 
 /** The most lines a full card gives the tasks under one heading, its standing tasks or a row, an editor
  *  design value: past it the last of them is „+N”, which reaches the tasks it hides. */

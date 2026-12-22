@@ -9,7 +9,6 @@ export {
   terrainEncodings,
 } from './save-documents.js';
 export {
-  FIRST_VERSION_LABEL,
   nextVersionLabel,
   restoredIdentity,
   sameVersionLabel,

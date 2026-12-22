@@ -5,7 +5,7 @@ import { qualifiedId, scopeName } from './scope.js';
 import type { CallStart, EditKind, PlayerEdit } from './session.js';
 
 /** The most player edits a header names; the rest are counted. An agent design value. */
-export const MAX_NAMED_EDITS = 20;
+const MAX_NAMED_EDITS = 20;
 
 const EDIT_MARKS: Readonly<Record<EditKind, string>> = {
   changed: '',

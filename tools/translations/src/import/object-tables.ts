@@ -53,7 +53,7 @@ function normalizeName(text: string): string {
  * Whether our German name is the one their German table garbles: that table's cp1252 bytes were read
  * as GBK, so an umlaut and the byte after it became one Han character (a lone lead byte, one character).
  */
-export function sameGermanName(ours: string, garbled: string): boolean {
+function sameGermanName(ours: string, garbled: string): boolean {
   const pattern = [...normalizeName(garbled)]
     .map((c) => ((c.codePointAt(0) ?? 0) > LATIN1_LAST ? '[\\s\\S]{1,2}' : c.replace(REGEX_SPECIAL, '\\$&')))
     .join('');

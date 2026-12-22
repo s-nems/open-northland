@@ -62,7 +62,7 @@ export interface PlanMarkWords {
 }
 
 /** A condition's name on a badge is cut to this many characters. An editor design value. */
-export const BADGE_MAX_CHARS = 18;
+const BADGE_MAX_CHARS = 18;
 
 /** A task's soldier bounds as its label shows them: „2-4”, or „2+” without a cap. */
 function boundsText(words: PlanMarkWords, soldiers: SoldierBounds): string {

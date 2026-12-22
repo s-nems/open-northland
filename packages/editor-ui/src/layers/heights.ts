@@ -45,7 +45,7 @@ export interface RampFit {
 
 /** The fit of `range`: the land's middle height takes the ramp's middle colour, so land crowded at one
  *  end of the range still runs most of the ramp, bent no more than `BEND_LIMIT` either way. */
-export function rampFit(range: HeightRange): RampFit {
+function rampFit(range: HeightRange): RampFit {
   const span = range.high - range.low;
   const middle = span > 0 ? (range.middle - range.low) / span : HALF;
   // Land all at one end bends the ramp as far as it goes towards that end.
@@ -56,13 +56,7 @@ export function rampFit(range: HeightRange): RampFit {
 /** Where a lattice vertex of `height`, its cell `water` part water, samples the wash: along the ramp as
  *  `fit` lays it, at an end past the range, in its middle on land of one height; on the land's row, the
  *  clear row or between them. */
-export function writeHeightUv(
-  height: number,
-  water: number,
-  fit: RampFit,
-  uvs: Float32Array,
-  at: number,
-): void {
+function writeHeightUv(height: number, water: number, fit: RampFit, uvs: Float32Array, at: number): void {
   const t = fit.span > 0 ? Math.min(1, Math.max(0, (height - fit.low) / fit.span)) ** fit.exponent : HALF;
   uvs[at] = (t * (RAMP_TEXELS - 1) + HALF) / RAMP_TEXELS;
   uvs[at + 1] = LAND_V + water * (WATER_V - LAND_V);

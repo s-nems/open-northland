@@ -8,7 +8,7 @@ const UNNAMED_CLOSE = '';
 const UNNAMED_MARKED = new RegExp(`${UNNAMED_OPEN}(\\d+)${UNNAMED_CLOSE}`, 'g');
 
 /** What the format knows of a bit it names no trait for. */
-export const UNNAMED_BITS_NOTE = 'no trait name: the game keeps it as written, what it does is not known';
+const UNNAMED_BITS_NOTE = 'no trait name: the game keeps it as written, what it does is not known';
 
 /** `label: {field}` in a template, whose label a sentence writes as the field's JSON key where the two
  *  differ only by British spelling (`behaviour: {behavior}`). */

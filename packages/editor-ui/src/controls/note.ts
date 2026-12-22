@@ -8,7 +8,7 @@ export function noteLine(text: string, className = 'editor-note'): HTMLElement {
 }
 
 /** The class of every note of a form, which a new edit clears. */
-export const NOTE_CLASS = 'editor-fieldnote';
+const NOTE_CLASS = 'editor-fieldnote';
 
 /** A line beside a control that says what the map refused, or how a typed value was taken. */
 export interface Note {

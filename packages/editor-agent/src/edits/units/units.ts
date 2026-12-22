@@ -11,14 +11,14 @@ import { COUNT, countIn, KIND } from './value.js';
 
 type Unit = ScriptDocument['units'][number];
 
-export const UNIT_PREFIX = 'u';
+const UNIT_PREFIX = 'u';
 
 const unitIn = (script: ScriptDocument, id: string): Unit | undefined =>
   script.units.find((unit) => unit.id === id);
 
 /** `soldier sword_short of seat 1`, `headquarters of set viking of seat 0`, `wolf wild`: what a unit is
  *  and whose, its people named where they are not its seat's. */
-export function unitWords(unit: Unit, script: ScriptDocument): string {
+function unitWords(unit: Unit, script: ScriptDocument): string {
   const owner = unit.seat === 'wild' ? 'wild' : `of seat ${unit.seat}`;
   const seatTribe = script.seats.find((entry) => entry.seat === unit.seat)?.tribe;
   const people = (tribe: string | undefined) =>

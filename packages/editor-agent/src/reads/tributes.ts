@@ -8,10 +8,10 @@ type TributeRole = (typeof TRIBUTE_ROLES)[number];
 
 /** How many texts, prices, rules of one price and paying rules a tribute's row names; the rest are
  *  counted. Agent design values: the full detail names every one. */
-export const MAX_TRIBUTE_TEXTS = 3;
-export const MAX_TRIBUTE_PRICES = 5;
-export const MAX_PRICE_RULES = 3;
-export const MAX_PAYING_RULES = 5;
+const MAX_TRIBUTE_TEXTS = 3;
+const MAX_TRIBUTE_PRICES = 5;
+const MAX_PRICE_RULES = 3;
+const MAX_PAYING_RULES = 5;
 /** The characters of a tribute's text a row quotes. */
 const TRIBUTE_TEXT_CHARS = 60;
 /** What a price is shown as while a rule adds goods with a field left unfilled. */

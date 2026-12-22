@@ -71,7 +71,7 @@ export function conditionNames(batch: Batch): Map<string, NamedCondition> {
 const PLANNED_CONTROLS: ReadonlySet<string> = new Set(['computer', 'mapAi']);
 
 /** Whether the editor's Players stage offers `seat` a plan. */
-export function offersPlan(
+function offersPlan(
   script: ScriptDocument,
   seat: Seat,
 ): { readonly offered: boolean; readonly control: string } {

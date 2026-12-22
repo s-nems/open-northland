@@ -42,7 +42,7 @@ import { dropEditorWorldPrestart, prestartEditorWorld } from './world/index.js';
 const MISSING_FILES_SHOWN = 4;
 
 /** The missing files as the notice names them: the first few, then how many more. */
-export function missingFilesText(missing: readonly string[], words: EditorMessages): string {
+function missingFilesText(missing: readonly string[], words: EditorMessages): string {
   const shown = missing.slice(0, MISSING_FILES_SHOWN).join(words.shell.listJoiner);
   const more = missing.length - MISSING_FILES_SHOWN;
   const files = more > 0 ? `${shown} ${formatMessage(words.shell.mapFilesMore, { count: more })}` : shown;

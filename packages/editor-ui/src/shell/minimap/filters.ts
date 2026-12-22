@@ -12,7 +12,7 @@ import { type GridLines, rovingGrid } from '../../controls/grid.js';
 import { createPopover, type Popover } from '../../controls/popover.js';
 
 /** The game's marker layers the editor's world has: no unit is selected on its minimap. */
-export const EDITOR_MINIMAP_LAYERS: readonly MinimapLayer[] = MINIMAP_LAYERS.filter(
+const EDITOR_MINIMAP_LAYERS: readonly MinimapLayer[] = MINIMAP_LAYERS.filter(
   (layer) => layer !== 'selection',
 );
 

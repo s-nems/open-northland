@@ -26,7 +26,7 @@ import {
 } from './rule-filters.js';
 import { differenceText, sameShape } from './similar.js';
 
-export const DETAILS = ['labels', 'summary', 'full', 'flow'] as const;
+const DETAILS = ['labels', 'summary', 'full', 'flow'] as const;
 export type Detail = (typeof DETAILS)[number];
 
 /** More matching rules than this answer as labels unless `detail` or `ids` says otherwise. An agent

@@ -18,12 +18,9 @@ export {
   taskRow,
 } from './plan.js';
 export {
-  CONTROL_MEANINGS,
   controlsText,
   PLAN_NEEDS_CONTROL,
   READ_PLAYERS,
-  READ_PLAYERS_NAME,
-  ReadPlayersArgs,
   readPlayers,
 } from './read.js';
 export { roomSeatsText, seatTitle } from './seats.js';
