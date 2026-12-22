@@ -3,7 +3,7 @@ import {
   withEditorReturn,
   withoutEditorReturn,
 } from '@open-northland/client-shell/address/editor-address';
-import type { SwapEntry } from '@open-northland/client-shell/runtime/entry-exit';
+import type { EnterEntry, SwapEntry } from '@open-northland/client-shell/runtime/entry-exit';
 import { MapChangedSinceSave } from '@open-northland/client-shell/runtime/save-load/map-rules';
 import { messages } from '@open-northland/i18n';
 import { diag } from '@open-northland/platform/log';
@@ -28,11 +28,17 @@ import { relaunchSearch } from './save-load/relaunch.js';
 import type { SavedView } from './save-load/view-state.js';
 import type { WorldExit } from './world/exit.js';
 
+/** The search a replay leaves for, its start staged; `restage` stages that start again. */
+interface ReplayStart {
+  readonly search: string;
+  readonly restage?: () => Promise<void>;
+}
+
 export interface ReplayPlan {
   readonly scope: ReplayOffer['scope'];
-  /** The search the replay leaves for, staging its start first. Read when the player asks, since the
-   *  settings page rewrites `params` in play. */
-  readonly prepare: () => Promise<string>;
+  /** Stages the replay's start. Read when the player asks, since the settings page rewrites `params`
+   *  in play. */
+  readonly prepare: () => Promise<ReplayStart>;
 }
 
 /** The sub-mission this page plays as it starts, its parent kept as the entry froze it. */
@@ -48,7 +54,8 @@ export function replayPlan(
   parent: SaveGame | undefined,
   restart: RestartSubMission | undefined,
 ): ReplayPlan | null {
-  if (parent === undefined) return { scope: 'thisMap', prepare: async () => replaySearch(params) };
+  if (parent === undefined)
+    return { scope: 'thisMap', prepare: async () => ({ search: replaySearch(params) }) };
   if (restart === undefined) return null;
   return {
     scope: 'subMission',
@@ -56,14 +63,16 @@ export function replayPlan(
       const target = await restart();
       const search = relaunchSearch(target.header);
       if (search === null) throw new Error('Sub-mission has no map identity');
-      await storePendingLoad(await compressSaveText(serializeSaveGame(target)), true);
-      return formatSearch(keepingWayBack(new URLSearchParams(search), params));
+      const bytes = await compressSaveText(serializeSaveGame(target));
+      const restage = (): Promise<void> => storePendingLoad(bytes, true);
+      await restage();
+      return { search: formatSearch(keepingWayBack(new URLSearchParams(search), params)), restage };
     },
   };
 }
 
 /** Stage `plan` and leave for it, staying in this world with a warning when its start fails. */
-export function startReplay(plan: ReplayPlan, exit: WorldExit, enter: (search: string) => void): void {
+export function startReplay(plan: ReplayPlan, exit: WorldExit, enter: EnterEntry): void {
   exit
     .leave(
       () =>
@@ -71,7 +80,7 @@ export function startReplay(plan: ReplayPlan, exit: WorldExit, enter: (search: s
           await clearPendingLoad().catch(() => undefined);
           throw err;
         }),
-      async (search) => enter(search),
+      async ({ search, restage }) => enter(search, restage),
     )
     ?.catch((err: unknown) => diag.warn('missions', `replay failed: ${String(err)}`));
 }

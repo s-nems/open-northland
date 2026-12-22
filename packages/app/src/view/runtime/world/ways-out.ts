@@ -1,4 +1,5 @@
 import { editorReturnEntry, editorReturnOf } from '@open-northland/client-shell/address/editor-address';
+import type { EnterEntry } from '@open-northland/client-shell/runtime/entry-exit';
 import { targetSearch } from '@open-northland/client-shell/target-search';
 import type { Campaign } from '@open-northland/data';
 import { diag } from '@open-northland/platform/log';
@@ -26,7 +27,7 @@ export function createWaysOut(deps: {
   readonly parentSave: SaveGame | undefined;
   readonly restartSubMission: RestartSubMission | undefined;
   /** Hands the document to the entry a search names; it always gets there. */
-  readonly enter: (search: string) => void;
+  readonly enter: EnterEntry;
   /** A relayed session's own way to the menu, taken once the view is gone; absent, the menu is an entry
    *  like any other. */
   readonly onReturnToMenu: (() => void) | undefined;

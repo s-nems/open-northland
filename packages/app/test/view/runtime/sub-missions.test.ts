@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { createEntryExit } from '@open-northland/client-shell/runtime/entry-exit';
 import { MapChangedSinceSave } from '@open-northland/client-shell/runtime/save-load/map-rules';
 import { messages } from '@open-northland/i18n';
 import {
@@ -48,7 +49,7 @@ describe('replayPlan', () => {
     const plan = replayPlan(params, undefined, undefined);
     params.set('lang', 'eng');
     expect(plan?.scope).toBe('thisMap');
-    expect(await plan?.prepare()).toBe('?map=saga&player=1&lang=eng');
+    expect((await plan?.prepare())?.search).toBe('?map=saga&player=1&lang=eng');
   });
 
   it('offers no replay of a sub-mission it cannot restart', () => {
@@ -65,12 +66,12 @@ describe('a match started from the editor', () => {
     expect(keepingWayBack(new URLSearchParams('map=cave&subMap=s1'), params).toString()).toBe(
       `map=cave&subMap=s1&${back}`,
     );
-    expect(await replayPlan(params, undefined, undefined)?.prepare()).toBe(`?map=isle&${back}`);
+    expect((await replayPlan(params, undefined, undefined)?.prepare())?.search).toBe(`?map=isle&${back}`);
     const main = save({ mapId: 'saga', entry: savedEntry(new URLSearchParams(`map=saga&seed=42&${back}`)) });
     const restarted = save({ mapId: 'isle', entry: '?map=isle', parent: main });
     const plan = replayPlan(params, main, async () => restarted);
     expect(plan?.scope).toBe('subMission');
-    expect(await plan?.prepare()).toBe(`?map=isle&${back}`);
+    expect((await plan?.prepare())?.search).toBe(`?map=isle&${back}`);
     expect(pending.storePendingLoad).toHaveBeenCalledOnce();
   });
 
@@ -93,13 +94,33 @@ describe('startReplay', () => {
       exit,
       enter,
     );
-    const plan = { scope: 'thisMap', prepare: async () => '?map=saga' } as const;
+    const plan = { scope: 'thisMap', prepare: async () => ({ search: '?map=saga' }) } as const;
     startReplay(plan, exit, enter);
     await vi.waitFor(() => {
       startReplay(plan, exit, enter);
       expect(left).toEqual(['?map=saga']);
     }, POLL);
     expect(pending.clearPendingLoad).toHaveBeenCalledOnce();
+  });
+
+  it('stages a sub-mission again, its parent with it, when its entry fails once the world is gone', async () => {
+    const trace: string[] = [];
+    vi.mocked(pending.storePendingLoad).mockImplementation(async () => void trace.push('stage'));
+    const main = save({ mapId: 'saga', entry: '?map=saga' });
+    const restarted = save({ mapId: 'isle', entry: '?map=isle', parent: main });
+    const plan = replayPlan(new URLSearchParams('map=isle'), main, async () => restarted);
+    if (plan === null) throw new Error('no replay');
+    const enter = createEntryExit({
+      teardown: () => trace.push('teardown'),
+      swap: async (_search, teardown) => {
+        teardown();
+        throw new Error('the art did not load');
+      },
+      navigate: (search) => trace.push(`navigate ${search}`),
+    });
+    startReplay(plan, worldExit(), enter);
+    await vi.waitFor(() => expect(trace.at(-1)).toBe('navigate ?map=isle'), POLL);
+    expect(trace).toEqual(['stage', 'teardown', 'stage', 'navigate ?map=isle']);
   });
 });
 
