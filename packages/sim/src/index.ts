@@ -200,6 +200,7 @@ export {
   type SnapshotDiff,
 } from './inspect/snapshot-diff.js';
 export {
+  bucketedWhere,
   collectPositioned,
   countedBy,
   EntityGroups,
