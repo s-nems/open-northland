@@ -14,13 +14,11 @@ import type { HypertextBook } from '@open-northland/data';
 import { messages, professionLabel } from '@open-northland/i18n';
 import type { HudModel, MapViewFrame, MapViewTarget, SpriteSheet, TargetMark } from '@open-northland/render';
 import type {
-  Command,
   Entity,
   EntitySnapshot,
   FogView,
   HalfCellNode,
   Paper,
-  PlayerCommand,
   SimEvent,
   WorldSnapshot,
 } from '@open-northland/sim';
@@ -43,7 +41,7 @@ import type {
   LinePreviewNode,
   LitNodes,
 } from '@open-northland/world-view/placement/line-tool';
-import type { KitPiece, LaidPiece } from '@open-northland/world-view/placement/wall-pieces';
+import type { KitPiece } from '@open-northland/world-view/placement/wall-pieces';
 import type { PresentationPack } from '@open-northland/world-view/presentation-pack';
 import { type AssistantSource, createAssistantWindow } from '../dom/assistant-window/index.js';
 import type { BuildingPanelWindows } from '../dom/building-panel/actions.js';
@@ -103,14 +101,13 @@ import { createOrdersRefusal } from './orders-refusal.js';
 import type { PapersSeam } from './paper-cards.js';
 import {
   type BuildingPick,
-  type CanPlaceAt,
   createPlacementController,
   type GatePreview,
   type GateSites,
   type HouseLookSource,
-  type PalisadeGateProbeView,
   type PalisadePlacementMode,
   type PlacementClickAsks,
+  type PlacementSeams,
   type RoadPreview,
   type StandingStructure,
 } from './placement.js';
@@ -143,7 +140,7 @@ export interface PalisadeTools {
   readonly kit: readonly KitPiece[];
 }
 
-export interface ToolPanelOptions {
+export interface ToolPanelOptions extends PlacementSeams {
   readonly settlerName: (entity: SnapshotEntity) => string;
   readonly canvas: HTMLCanvasElement;
   /** Where the beam and the construction window mark the controls a script may highlight. */
@@ -174,9 +171,6 @@ export interface ToolPanelOptions {
   readonly lang: string;
   /** Resolved player key bindings; the input layer reads the pause key from it. */
   readonly bindings: KeyBindings;
-  /** The seat's own tribe: the construction window's default nation, and the one roads and walls lay
-   *  for. */
-  readonly tribe: number;
   /** The nations the seat may build houses of, its own first; the construction window reads it a tick. */
   readonly buildTribes: () => readonly number[];
   /** The looks the construction window offers and the admin tool stands. */
@@ -189,8 +183,6 @@ export interface ToolPanelOptions {
   readonly onConstructionViewChange: (view: CatalogueView) => void;
   /** The building whose body stands for a nation on the construction window's switch. */
   readonly nationEmblemType?: number;
-  /** The player slot a placed building is owned by. */
-  readonly owner: number;
   /** Whose notes the column shows. */
   readonly viewer: ViewerSeat;
   /** A spectator's seat picker on the system bar: the seats it may watch and where its choice goes. */
@@ -207,11 +199,6 @@ export interface ToolPanelOptions {
     /** Opens the match's summary as it stands; given to a local spectator alone. */
     readonly matchSummary?: () => void;
   };
-  /** Submit a seat command into the sim. */
-  readonly enqueue: (command: PlayerCommand) => void;
-  /** The admin channel, for the debug tools' finished walls, roads and buildings; absent where world
-   *  edits are off. */
-  readonly enqueueTrusted?: (command: Command) => void;
   /** The assistant window's live state, commands and tooltip chip. */
   readonly assistant: AssistantSource;
   /** The construction window's papers seam (reads the sim's papers list, named for display). */
@@ -237,38 +224,13 @@ export interface ToolPanelOptions {
   readonly fogView: () => FogView | null;
   /** A seat's roster name, which the diplomacy rows withhold for the viewer's own and unmet seats. */
   readonly seatNameOf?: (player: number) => string | undefined;
-  /** Convert a client (CSS) point to a map tile, or `null` off the map - the placement target. */
-  readonly screenToTile: (clientX: number, clientY: number) => { col: number; row: number } | null;
-  /** The sim's live placement rule (`SessionHost.placementProbe`), which gates the placement click. */
-  readonly canPlaceAt: CanPlaceAt;
-  readonly canPlacePalisadeAt?: (
-    gfxIndex: number,
-    owner: number,
-    col: number,
-    row: number,
-    overUpgradeGround?: boolean,
-  ) => boolean;
-  readonly palisadeBuiltAt?: (owner: number, col: number, row: number) => boolean;
-  readonly palisadeAnswersKey?: () => string;
-  readonly palisadeGateProbe?: (col: number, row: number) => PalisadeGateProbeView | null;
-  readonly palisadeGateSites?: () => GateSites;
-  /** Where a road site may be ordered; absent, the road tool stays disabled. */
-  readonly canPlaceRoadAt?: (col: number, row: number, overUpgradeGround?: boolean) => boolean;
-  /** Whether a road or a road site already lies on a node. */
-  readonly roadBuiltAt?: (col: number, row: number) => boolean;
-  readonly roadAnswersKey?: () => string;
-  /** The seat's own road site on a node, which the road tool's Alt line cancels. */
-  readonly ownRoadSiteAt?: (col: number, row: number) => number | null;
-  /** The seat's own wall or gate drawn on top under each client point, which the wall brush tears down;
-   *  absent, its button stays disabled. */
-  readonly ownWallsAt?: (points: readonly ClientPoint[]) => readonly (number | null)[];
+  /** The seat's own wall or gate drawn on top under each client point, which the wall brush tears down. */
+  readonly ownWallsAt: (points: readonly ClientPoint[]) => readonly (number | null)[];
   /** The placement rules a click asks the sim as it lands. */
-  readonly placementClickAsks?: PlacementClickAsks;
+  readonly placementClickAsks: PlacementClickAsks;
   /** The wall and closed-gate graphics rows the quick row's palisade and gate tools place; a missing
    *  row leaves its button disabled. */
-  readonly palisadeTools?: PalisadeTools;
-  /** `owner`'s wall pieces standing or ordered, which the stone wall tool's held piece joins. */
-  readonly wallPiecesOf?: (owner: number) => readonly LaidPiece[];
+  readonly palisadeTools: PalisadeTools;
   readonly onSpeedChange: (spec: GameSpeedStateSpec, cause: GameSpeedChangeCause) => void;
   /** The system bar's dev-only tempos (`HudSystemBarDeps.devSpeeds`). */
   readonly devSpeeds?: boolean;
@@ -542,53 +504,43 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       });
     const strip = createPlacementStrip(plane);
     domParts.push(strip);
-    const { ownWallsAt } = opts;
+    const { palisadeTools } = opts;
     const wallBrush = createWallDemolishBrush({
       strip,
-      wallsAt: (points) => ownWallsAt?.(points) ?? [],
+      wallsAt: opts.ownWallsAt,
       demolish: (wall) => enqueue({ kind: 'demolishPalisade', palisade: wall as Entity }),
       cue: ctx.cue,
     });
-    const wallKit = opts.palisadeTools?.kit ?? [];
-    const piecePalette = createWallPiecePalette(strip.attach, wallKit, opts.assistant.tooltip, (index) => {
-      ctx.cue('confirm');
-      placement.holdPiece(index);
-    });
+    const piecePalette = createWallPiecePalette(
+      strip.attach,
+      palisadeTools.kit,
+      opts.assistant.tooltip,
+      (index) => {
+        ctx.cue('confirm');
+        placement.holdPiece(index);
+      },
+    );
     domParts.push(piecePalette);
     const placement = createPlacementController({
+      // The seams come with the panel's own options.
+      ...opts,
       ctx,
       strip,
       // The brush and a placement share the strip and the canvas: holding one drops the other.
       onHold: () => wallBrush.cancel(),
       refused: () => refusal.reason() !== null,
       labelByType,
-      enqueue,
-      screenToTile: opts.screenToTile,
-      canPlaceAt: opts.canPlaceAt,
-      ...(opts.canPlacePalisadeAt !== undefined ? { canPlacePalisadeAt: opts.canPlacePalisadeAt } : {}),
-      ...(opts.palisadeBuiltAt !== undefined ? { palisadeBuiltAt: opts.palisadeBuiltAt } : {}),
-      ...(opts.palisadeAnswersKey !== undefined ? { palisadeAnswersKey: opts.palisadeAnswersKey } : {}),
-      ...(opts.palisadeGateProbe !== undefined ? { palisadeGateProbe: opts.palisadeGateProbe } : {}),
-      ...(opts.palisadeGateSites !== undefined ? { palisadeGateSites: opts.palisadeGateSites } : {}),
-      ...(opts.canPlaceRoadAt !== undefined ? { canPlaceRoadAt: opts.canPlaceRoadAt } : {}),
-      ...(opts.roadBuiltAt !== undefined ? { roadBuiltAt: opts.roadBuiltAt } : {}),
-      ...(opts.roadAnswersKey !== undefined ? { roadAnswersKey: opts.roadAnswersKey } : {}),
-      ...(opts.ownRoadSiteAt !== undefined ? { ownRoadSiteAt: opts.ownRoadSiteAt } : {}),
-      ...(opts.placementClickAsks !== undefined ? { clickAsks: opts.placementClickAsks } : {}),
-      ...(opts.enqueueTrusted !== undefined ? { enqueueTrusted: opts.enqueueTrusted } : {}),
+      clickAsks: opts.placementClickAsks,
       upgradeGroundKey: () => {
         const binding = opts.bindings.upgradeGround;
         return binding === null ? null : keyDisplayLabel(binding);
       },
-      wallKit,
+      wallKit: palisadeTools.kit,
       onPieceHeld: (index) => piecePalette.show(index),
-      ...(opts.wallPiecesOf !== undefined ? { wallPiecesOf: opts.wallPiecesOf } : {}),
       rotateKey: () => {
         const binding = opts.bindings.turnWallPiece;
         return binding === null ? null : keyDisplayLabel(binding);
       },
-      tribe: opts.tribe,
-      owner: opts.owner,
       // A pick hid the window for the placement; its cancel brings it back where it was, and a place-any
       // plan back into the hand it was picked with, so the next pick still spends it.
       onCancel: (paper) => {
@@ -597,24 +549,15 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       },
     });
     const heldPaper = createHeldPaperController(ctx, strip);
-    const palisadeToolRow = (tool: ConstructionTool): number | null =>
-      tool === 'palisade'
-        ? (opts.palisadeTools?.wall ?? null)
-        : tool === 'gate'
-          ? (opts.palisadeTools?.gate ?? null)
-          : null;
-    const roadOffered = opts.canPlaceRoadAt !== undefined;
-    const wallRow = palisadeToolRow('palisade');
-    const gateRow = palisadeToolRow('gate');
-    const stoneWallOffered = (opts.palisadeTools?.kit.length ?? 0) > 0;
-    const toolOffered = (tool: ConstructionTool): boolean =>
-      tool === 'road'
-        ? roadOffered
-        : tool === 'wallDemolish'
-          ? ownWallsAt !== undefined
-          : tool === 'stoneWall'
-            ? stoneWallOffered
-            : palisadeToolRow(tool) !== null;
+    const { wall: wallRow, gate: gateRow } = palisadeTools;
+    const stoneWallOffered = palisadeTools.kit.length > 0;
+    const toolOffered: Readonly<Record<ConstructionTool, boolean>> = {
+      road: true,
+      palisade: wallRow !== null,
+      gate: gateRow !== null,
+      stoneWall: stoneWallOffered,
+      wallDemolish: true,
+    };
     const keyLabel = (action: 'roadTool' | 'palisadeTool' | 'stoneWallTool'): string | null => {
       const binding = opts.bindings[action];
       return binding === null ? null : keyDisplayLabel(binding);
@@ -731,7 +674,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
           answersVersion: opts.constructionAnswersVersion,
           ...(opts.nationEmblemType !== undefined ? { emblemType: opts.nationEmblemType } : {}),
           onPick: seam.onPick,
-          tools: CONSTRUCTION_TOOLS.filter(toolOffered),
+          tools: CONSTRUCTION_TOOLS.filter((tool) => toolOffered[tool]),
           toolHints: {
             road: roadToolHint(keyLabel('roadTool')),
             palisade: palisadeToolHint(keyLabel('palisadeTool')),
@@ -739,21 +682,24 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
             wallDemolish: messages().hud.construction.wallDemolishTip,
           },
           onPickTool: (tool) => {
-            if (tool === 'road') {
-              placement.enterRoad();
-              return;
+            switch (tool) {
+              case 'road':
+                placement.enterRoad();
+                return;
+              case 'palisade':
+                if (wallRow !== null) placement.enterPalisade(wallRow, 'wall');
+                return;
+              case 'gate':
+                if (gateRow !== null) placement.enterPalisade(gateRow, 'gate');
+                return;
+              case 'stoneWall':
+                placement.enterWallPieces();
+                return;
+              case 'wallDemolish':
+                placement.cancel();
+                wallBrush.enter();
+                return;
             }
-            if (tool === 'wallDemolish') {
-              placement.cancel();
-              wallBrush.enter();
-              return;
-            }
-            if (tool === 'stoneWall') {
-              placement.enterWallPieces();
-              return;
-            }
-            const gfxIndex = palisadeToolRow(tool);
-            if (gfxIndex !== null) placement.enterPalisade(gfxIndex, tool === 'gate' ? 'gate' : 'wall');
           },
           onPickPaper: seam.onPickPaper,
           onHelp: seam.onHelp,
@@ -1078,11 +1024,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
           }
         : {}),
       toggleDiplomacyMap,
-      ...(roadOffered
-        ? {
-            roadTool: () => holdTool(() => placement.enterRoad()),
-          }
-        : {}),
+      roadTool: () => holdTool(() => placement.enterRoad()),
       ...(wallRow !== null
         ? {
             palisadeTool: () => holdTool(() => placement.enterPalisade(wallRow, 'wall')),
@@ -1155,14 +1097,11 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       enterStanding: (structure, owner, tribe): boolean => {
         if (opts.enqueueTrusted === undefined) return false;
         switch (structure.kind) {
-          case 'wall': {
-            const gfxIndex = opts.palisadeTools?.wall ?? null;
-            if (gfxIndex === null) return false;
-            placement.enterPalisade(gfxIndex, 'standingWall', { owner, tribe });
+          case 'wall':
+            if (wallRow === null) return false;
+            placement.enterPalisade(wallRow, 'standingWall', { owner, tribe });
             return true;
-          }
           case 'road':
-            if (!roadOffered) return false;
             placement.enterRoad({ owner, tribe });
             return true;
           case 'building': {

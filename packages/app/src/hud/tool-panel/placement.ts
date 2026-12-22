@@ -178,16 +178,13 @@ interface OrderedPiece extends LaidPiece {
  *  networked game, short enough that a refused piece frees its joint while the tool is still held. */
 const ORDER_GRACE_MS = 3000;
 
-const NO_PIECES: readonly LaidPiece[] = [];
-
-export interface PlacementDeps {
-  readonly ctx: PanelContext;
-  /** The strip that names the held building while placing. */
-  readonly strip: PlacementStrip;
-  /** typeId → display label for the strip. */
-  readonly labelByType: ReadonlyMap<number, string>;
-  /** Submit the `placeBuilding` command (the one-way seam). */
+/** What the placement tools ask of the session, and where their orders go. */
+export interface PlacementSeams {
+  /** Submit a seat command (the one-way seam). */
   readonly enqueue: (command: PlayerCommand) => void;
+  /** The admin channel the admin tool's finished walls, roads and buildings commit through; absent where
+   *  world edits are off, and those tools then lay nothing. */
+  readonly enqueueTrusted?: (command: Command) => void;
   /** Convert a client (CSS) point to a map tile, or `null` off the map - the placement target. */
   readonly screenToTile: (clientX: number, clientY: number) => { col: number; row: number } | null;
   /** The sim's live placement rule for the held look at a tile (`SessionHost.placementProbe`);
@@ -195,7 +192,7 @@ export interface PlacementDeps {
   readonly canPlaceAt: CanPlaceAt;
   /** Where a wall segment may stand; with `overUpgradeGround`, on ground a building keeps for its
    *  upgrade too. */
-  readonly canPlacePalisadeAt?: (
+  readonly canPlacePalisadeAt: (
     gfxIndex: number,
     owner: number,
     col: number,
@@ -203,40 +200,44 @@ export interface PlacementDeps {
     overUpgradeGround?: boolean,
   ) => boolean;
   /** Whether `owner`'s wall, gate or wall site already stands on a node. */
-  readonly palisadeBuiltAt?: (owner: number, col: number, row: number) => boolean;
+  readonly palisadeBuiltAt: (owner: number, col: number, row: number) => boolean;
   /** Changes whenever the two rules above may answer differently. */
-  readonly palisadeAnswersKey?: () => string;
-  readonly palisadeGateProbe?: (col: number, row: number) => PalisadeGateProbeView | null;
-  readonly palisadeGateSites?: () => GateSites;
-  /** Where a road site may be ordered, upgrade ground too with `overUpgradeGround`; absent, the road tool
-   *  refuses every node. */
-  readonly canPlaceRoadAt?: (col: number, row: number, overUpgradeGround?: boolean) => boolean;
+  readonly palisadeAnswersKey: () => string;
+  readonly palisadeGateProbe: (col: number, row: number) => PalisadeGateProbeView | null;
+  readonly palisadeGateSites: () => GateSites;
+  /** Where a road site may be ordered, upgrade ground too with `overUpgradeGround`. */
+  readonly canPlaceRoadAt: (col: number, row: number, overUpgradeGround?: boolean) => boolean;
   /** Whether a road or a road site already lies on a node, which a road line passes without ordering. */
-  readonly roadBuiltAt?: (col: number, row: number) => boolean;
+  readonly roadBuiltAt: (col: number, row: number) => boolean;
   /** Changes whenever the two road rules above may answer differently. */
-  readonly roadAnswersKey?: () => string;
-  /** The seat's own road site on a node, which an Alt line cancels; absent, it cancels none. */
-  readonly ownRoadSiteAt?: (col: number, row: number) => number | null;
-  /** The stone wall kit in the tool's order; absent or empty, the game offers no such tool. */
-  readonly wallKit?: readonly KitPiece[];
+  readonly roadAnswersKey: () => string;
+  /** The seat's own road site on a node, which an Alt line cancels. */
+  readonly ownRoadSiteAt: (col: number, row: number) => number | null;
   /** `owner`'s wall pieces standing or ordered, which the held piece joins. */
-  readonly wallPiecesOf?: (owner: number) => readonly LaidPiece[];
+  readonly wallPiecesOf: (owner: number) => readonly LaidPiece[];
+  /** The seat's own tribe, which roads and walls lay for; a building takes its pick's. */
+  readonly tribe: number;
+  /** The player a placed building, road or wall belongs to. */
+  readonly owner: number;
+}
+
+export interface PlacementDeps extends PlacementSeams {
+  readonly ctx: PanelContext;
+  /** The strip that names the held building while placing. */
+  readonly strip: PlacementStrip;
+  /** typeId → display label for the strip. */
+  readonly labelByType: ReadonlyMap<number, string>;
+  /** The stone wall kit in the tool's order; empty, the game offers no such tool. */
+  readonly wallKit: readonly KitPiece[];
   /** The label of the key that turns the held wall piece, for the strip; null unbound. */
   readonly rotateKey?: () => string | null;
   /** The kit index the stone wall tool holds changed; null once the tool is put down. */
   readonly onPieceHeld?: (index: number | null) => void;
   /** The label of the key that lets a wall or road line over upgrade ground, for the strip; null unbound. */
   readonly upgradeGroundKey?: () => string | null;
-  /** The admin channel the admin tool's finished walls, roads and buildings commit through; absent, those
-   *  tools lay nothing. */
-  readonly enqueueTrusted?: (command: Command) => void;
   /** The rules a click decides on, asked of the sim as it lands; absent, a click decides on the
    *  synchronous rules above. */
   readonly clickAsks?: PlacementClickAsks;
-  /** The seat's own tribe, which roads and walls lay for; a building takes its pick's. */
-  readonly tribe: number;
-  /** The player a placed building, road or wall belongs to. */
-  readonly owner: number;
   /** A building placement was called off (Esc, the right button, a beam entry) with nothing placed, or
    *  ended by letting Shift go after a run of placed ones; `paper` is the unspent plan it was to pay
    *  with, for the owner to take back into hand. A wall or gate tool is called off without it: the
@@ -344,7 +345,7 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
   let pieces: { held: number; readonly side: PlacementSide; ordered: OrderedPiece[] } | null = null;
   /** The open ends last derived, and the laid and ordered lists they were derived from. */
   let ends: OpenEnds | null = null;
-  const kit = deps.wallKit ?? [];
+  const kit = deps.wallKit;
   /** The node the piece ghost was last asked for, which the rotate key turns the piece on. */
   let pieceTile: LineNode | null = null;
   /** The plan last made and what it was made from, so a cursor resting on a node plans once. */
@@ -426,7 +427,7 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
   /** The held piece at `tile`: on the open end near it, or on the node itself with Shift held. */
   const piecePlan = (tile: LineNode): PiecePlan | null => {
     if (pieces === null) return null;
-    const laid = deps.wallPiecesOf?.(pieces.side.owner) ?? NO_PIECES;
+    const laid = deps.wallPiecesOf(pieces.side.owner);
     const now = performance.now();
     if (ends === null || ends.laid !== laid || ends.ordered !== pieces.ordered || now >= ends.until) {
       const at = (piece: LaidPiece): string => `${piece.col},${piece.row}`;
@@ -447,7 +448,7 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
       };
     }
     const owner = pieces.side.owner;
-    const key = `${tile.col},${tile.row},${pieces.held},${shiftHeld},${deps.palisadeAnswersKey?.() ?? ''}`;
+    const key = `${tile.col},${tile.row},${pieces.held},${shiftHeld},${deps.palisadeAnswersKey()}`;
     if (planned?.key === key && planned.ends === ends) return planned.plan;
     const plan = { free: shiftHeld, laid: [...laid, ...pieces.ordered] };
     const closed = planPiece(kit, pieces.held, ends.open, tile.col, tile.row, plan);
@@ -462,8 +463,8 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
 
   /** Whether every piece `plan` lays may stand where it goes. */
   const planFits = (plan: PiecePlan, owner: number): boolean =>
-    (plan.closing ?? [plan]).every(
-      (piece) => deps.canPlacePalisadeAt?.(piece.piece.gfxIndex, owner, piece.col, piece.row) === true,
+    (plan.closing ?? [plan]).every((piece) =>
+      deps.canPlacePalisadeAt(piece.piece.gfxIndex, owner, piece.col, piece.row),
     );
 
   /** Lay `plan`'s piece, or the whole run that closes the wall once each piece of it may stand. */
@@ -518,9 +519,9 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
       tool: `palisade:${gfxIndex}`,
       maxEdges: PALISADE_LINE_MAX_EDGES,
       canPlace: (node) =>
-        deps.canPlacePalisadeAt?.(gfxIndex, side.owner, node.col, node.row, overUpgradeGround) === true,
-      built: (node) => deps.palisadeBuiltAt?.(side.owner, node.col, node.row) === true,
-      answersKey: () => `${deps.palisadeAnswersKey?.() ?? ''}:${overUpgradeGround}`,
+        deps.canPlacePalisadeAt(gfxIndex, side.owner, node.col, node.row, overUpgradeGround),
+      built: (node) => deps.palisadeBuiltAt(side.owner, node.col, node.row),
+      answersKey: () => `${deps.palisadeAnswersKey()}:${overUpgradeGround}`,
       commit: (nodes) => {
         for (const node of nodes) {
           const place = {
@@ -542,9 +543,9 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
     createLineTool({
       tool: 'road',
       maxEdges: ROAD_LINE_MAX_EDGES,
-      canPlace: (node) => deps.canPlaceRoadAt?.(node.col, node.row, overUpgradeGround) === true,
-      built: (node) => deps.roadBuiltAt?.(node.col, node.row) === true,
-      answersKey: () => `${deps.roadAnswersKey?.() ?? ''}:${overUpgradeGround}`,
+      canPlace: (node) => deps.canPlaceRoadAt(node.col, node.row, overUpgradeGround),
+      built: (node) => deps.roadBuiltAt(node.col, node.row),
+      answersKey: () => `${deps.roadAnswersKey()}:${overUpgradeGround}`,
       commit: (nodes) => {
         for (const node of nodes) {
           const place = {
@@ -563,7 +564,7 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
 
   const roadCancel = createRoadCancelLine({
     maxEdges: ROAD_LINE_MAX_EDGES,
-    siteAt: (col, row) => deps.ownRoadSiteAt?.(col, row) ?? null,
+    siteAt: deps.ownRoadSiteAt,
     cancel: (sites) => {
       for (const site of sites) deps.enqueue({ kind: 'cancelRoadSite', roadSite: site as Entity });
       ctx.cue('confirm');
@@ -585,8 +586,8 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
   /** A node on a lit span stands for that span's centre, so a gate cuts in wherever its run is pointed at;
    *  the live probe there still decides, as a settler may have stepped into the opening since. */
   const gateProbeAt = (tile: LineNode): PalisadeGateProbeView | null => {
-    const at = deps.palisadeGateSites?.().centerFor(tile.col, tile.row) ?? tile;
-    return deps.palisadeGateProbe?.(at.col, at.row) ?? null;
+    const at = deps.palisadeGateSites().centerFor(tile.col, tile.row) ?? tile;
+    return deps.palisadeGateProbe(at.col, at.row);
   };
 
   /** A span with a gate row previews that gate at its centre; one without shows its refused span. Bare
@@ -923,7 +924,7 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
       const line = road?.line ?? (palisade !== null && palisade.mode !== 'gate' ? palisade.line : null);
       return line !== null && line.active() === null ? line.starts() : null;
     },
-    gateSites: () => (palisade?.mode === 'gate' ? (deps.palisadeGateSites?.() ?? null) : null),
+    gateSites: () => (palisade?.mode === 'gate' ? deps.palisadeGateSites() : null),
     dispose: (): void => {
       disposed = true;
     },

@@ -28,6 +28,7 @@ import { stubDiplomacyMap } from '../../support/tool-panel-stubs/diplomacy-map.j
 import { stubDiplomacyWindow } from '../../support/tool-panel-stubs/diplomacy-window.js';
 import { stubKnowledgeWindow } from '../../support/tool-panel-stubs/knowledge-window.js';
 import { stubMissionBook } from '../../support/tool-panel-stubs/mission-book.js';
+import { OPEN_GROUND } from '../../support/tool-panel-stubs/placement-seams.js';
 import { stubPlacementStrip } from '../../support/tool-panel-stubs/placement-strip.js';
 import { stubResidentsWindow } from '../../support/tool-panel-stubs/residents-window.js';
 import { stubStatisticsWindow } from '../../support/tool-panel-stubs/statistics-window.js';
@@ -207,9 +208,11 @@ describe('placement controller', () => {
     const strip = stubPlacementStrip();
     const cancels: (Paper | null)[] = [];
     const placement = createPlacementController({
+      ...OPEN_GROUND,
       ctx,
       strip,
       labelByType: new Map([[23, 'Joinery']]),
+      wallKit: [],
       enqueue: (c) => commands.push(c),
       screenToTile,
       canPlaceAt,
