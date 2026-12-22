@@ -86,6 +86,21 @@ describe('assistantGrantsSeam', () => {
     ).toBe(true);
   });
 
+  it('writes a potion switch as one grant per bottle size, the big one first', () => {
+    const sent: Command[] = [];
+    const seam = assistantGrantsSeam(
+      simGranting([]),
+      CONTENT,
+      () => 1,
+      (c) => sent.push(c),
+    );
+    expect(seam.set('giveHealingPotions', true)).toBe(true);
+    expect(sent).toEqual([
+      { kind: 'setAssistantGrant', player: 1, goodType: HEAL_BIG, enabled: true },
+      { kind: 'setAssistantGrant', player: 1, goodType: HEAL_SMALL, enabled: true },
+    ]);
+  });
+
   it('reads a group as receiving a switch while none of its goods is withheld from it, and writes the groups per good', () => {
     const sent: Command[] = [];
     const withheld = { civilians: [DEFENSE_AMULET, HEAL_SMALL], workers: [DEFENSE_AMULET], soldiers: [MEAD] };
@@ -124,5 +139,20 @@ describe('assistantGrantsSeam', () => {
     expect(seam.read().postGraduates).toBe(true);
     expect(seam.set('postGraduates', false)).toBe(true);
     expect(sent).toEqual([{ kind: 'setAssistantPostGraduates', player: 1, enabled: false }]);
+  });
+
+  it('a read-only session rejects every write', () => {
+    const sent: Command[] = [];
+    const seam = assistantGrantsSeam(
+      simGranting([]),
+      CONTENT,
+      () => 0,
+      (c) => sent.push(c),
+      false,
+    );
+    expect(seam.set('giveBoots', true)).toBe(false);
+    expect(seam.set('moveFlags', true)).toBe(false);
+    expect(seam.setAudience('giveMead', ['soldiers'])).toBe(false);
+    expect(sent).toEqual([]);
   });
 });

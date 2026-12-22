@@ -468,6 +468,20 @@ describe('tool panel Escape ladder', () => {
     input.dispose();
   });
 
+  it('toggles the diplomacy map on its key, which a modal dialog keeps for its search', () => {
+    const { input, windowTarget, ran } = mount();
+    const mapKey = DEFAULT_KEY_BINDINGS.diplomacyMap;
+    if (mapKey === null) throw new Error('diplomacy map key unbound');
+    const typed = key(mapKey);
+    Object.defineProperty(typed, 'target', { value: new DialogButton() });
+    windowTarget.dispatchEvent(typed);
+    expect(typed.defaultPrevented).toBe(false);
+    expect(ran).toEqual([]);
+    windowTarget.dispatchEvent(key(mapKey));
+    expect(ran).toEqual(['diplomacy map']);
+    input.dispose();
+  });
+
   it('toggles the see-through view once per press, keeps a held key from the browser and leaves a modal dialog its own', () => {
     const { input, windowTarget, ran } = mount();
     const revealKey = DEFAULT_KEY_BINDINGS.revealToggle;

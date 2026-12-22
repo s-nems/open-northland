@@ -119,6 +119,49 @@ describe('multiplayer entry', () => {
     expect(client.claimSeat).toHaveBeenCalledWith(0);
   });
 
+  it('offers the creator a move for every member, seated or observing', () => {
+    const { room, client } = mount();
+    const view = lobby();
+    const [host] = view.members;
+    const [open] = view.seats;
+    if (host === undefined || open === undefined) throw new Error('lobby fixture lost its member or seat');
+    const seated: RoomView = {
+      ...view,
+      seats: [
+        { ...open, nick: 'Bjorn', ready: true },
+        { ...open, player: 1, color: 1 },
+      ],
+      members: [host, { ...host, nick: 'Bjorn', seat: 0 }],
+    };
+    room.update(seated, true);
+    const moves = [...room.element.querySelectorAll<HTMLElement>('.network-room__move')];
+    const visible = moves.filter((move) => !move.hidden);
+    expect(visible).toHaveLength(2);
+    // jsdom lacks the popover API the menu opens with.
+    const proto = HTMLElement.prototype as Partial<Pick<HTMLElement, 'showPopover' | 'hidePopover'>>;
+    proto.showPopover = () => {};
+    proto.hidePopover = () => {};
+    onTestFinished(() => {
+      delete proto.showPopover;
+      delete proto.hidePopover;
+    });
+    const pick = (move: HTMLElement | undefined, label: string): void => {
+      move?.querySelector('button')?.click();
+      const found = [...(move?.querySelectorAll('button') ?? [])].find((button) =>
+        button.textContent?.startsWith(label),
+      );
+      if (found === undefined) throw new Error(`Missing option: ${label}`);
+      found.click();
+    };
+    const seatTwo = `${messages().networkRoom.seat} 2`;
+    pick(visible[0], seatTwo);
+    expect(client.moveMember).toHaveBeenCalledWith('Bjorn', 1);
+    pick(visible[1], seatTwo);
+    expect(client.moveMember).toHaveBeenCalledWith('Astrid', 1);
+    room.update({ ...seated, creator: 'Bjorn' }, true);
+    expect(moves.filter((move) => !move.hidden)).toHaveLength(0);
+  });
+
   it('bans another member only on a second press inside the confirm window, and only for the creator', () => {
     vi.useFakeTimers();
     onTestFinished(() => {
@@ -329,6 +372,34 @@ describe('room guidance and chat', () => {
     const view = lobby();
     room.update({ ...view, settings: { ...view.settings, kickedSeatMode: 'computer' } }, true);
     expect(client.setSettings).toHaveBeenCalledWith(expect.objectContaining({ kickedSeatMode: 'idle' }));
+  });
+
+  it('guides the host from seat selection through readiness, then handles a lost link', () => {
+    const { room, client, button } = mount();
+    const copy = messages().networkRoom;
+    const view = lobby();
+    const hint = (): string | null | undefined =>
+      room.element.querySelector('.network-room__actions p')?.textContent;
+    room.update(view, true);
+    expect(hint()).toBe(messages().mainMenu.lobby.observerDetail);
+    expect(button(copy.becomeReady).disabled).toBe(true);
+    button(copy.takeSeat).click();
+    expect(client.claimSeat).toHaveBeenCalledWith(0);
+    const seated: RoomView = {
+      ...view,
+      seats: view.seats.map((seat) => ({ ...seat, mode: 'human', nick: 'Astrid' })),
+      members: view.members.map((member) => ({ ...member, seat: 0 })),
+    };
+    room.update(seated, true);
+    expect(hint()).toBe(copy.readyHint);
+    button(copy.becomeReady).click();
+    expect(client.setReady).toHaveBeenCalledWith(true);
+    room.update({ ...seated, seats: seated.seats.map((seat) => ({ ...seat, ready: true })) }, true);
+    expect(hint()).toBe(copy.hostHint);
+    expect(button(copy.start).disabled).toBe(false);
+    room.update(seated, false);
+    expect(hint()).toBe(copy.reconnecting);
+    expect(button(copy.start).disabled).toBe(true);
   });
 
   it('sends a trimmed message and preserves the reader position on incoming chat', () => {

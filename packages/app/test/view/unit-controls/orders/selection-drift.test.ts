@@ -190,6 +190,20 @@ describe('unit orders against a selection that moves under them', () => {
     expect(issued).toEqual([{ kind: 'moveUnit', entity: SCOUT.id, x: target.at.hx, y: target.at.hy }]);
   });
 
+  it('strikes an enemy vehicle from the action-ring attack mode, queued under Shift', () => {
+    const target = { id: 51, at: OPEN_GROUND };
+    const p = halfCellToScreen(target.at.hx, target.at.hy);
+    const { orders, issued } = harness([SCOUT.id], {
+      enemies: () => [{ ref: target.id, x: p.x, y: p.y, kind: 'vehicle' }],
+    });
+
+    expect(orders.issueAttackTarget(clickOn(target.at), 'vehicle', undefined, true)).toBe(true);
+    expect(issued).toEqual([{ kind: 'attackUnit', entity: SCOUT.id, target: target.id, queued: true }]);
+    issued.length = 0;
+    expect(orders.issueAttackTarget(clickOn(target.at), 'settler')).toBe(false);
+    expect(issued).toEqual([]);
+  });
+
   it('plants a work flag for the units selected now', () => {
     const { selection, orders, issued } = harness();
 
@@ -254,6 +268,24 @@ describe('unit orders against a selection that moves under them', () => {
       },
       { kind: 'moveUnit', entity: GUARD.id, x: resource.at.hx, y: resource.at.hy },
     ]);
+  });
+
+  it('switches a flagless collector to the good of a right-clicked resource', () => {
+    const { rightClick, issued, goodType, resource } = collectorOnResource(false);
+
+    expect(rightClick(clickOn(resource.at))).toBe(true);
+
+    // The settler who gathers nothing walks there as before.
+    expect(issued).toEqual([
+      { kind: 'setGatherGood', entity: SCOUT.id, goodType },
+      { kind: 'moveUnit', entity: GUARD.id, x: resource.at.hx, y: resource.at.hy },
+    ]);
+
+    // A gathered good is a standing setting: with Shift everyone walks there queued instead.
+    issued.length = 0;
+    expect(rightClick({ ...clickOn(resource.at), shiftKey: true } as MouseEvent)).toBe(true);
+    expect(issued.map((command) => command.kind)).toEqual(['moveUnitGroup']);
+    expect(issued[0]).toHaveProperty('queued', true);
   });
 
   it('moves the work flag and changes the gatherer filter on Ctrl+right-click over a resource', () => {

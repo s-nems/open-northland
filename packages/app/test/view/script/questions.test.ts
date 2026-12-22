@@ -6,6 +6,8 @@ import { mountScriptQuestions, type ScriptQuestions } from '../../../src/view/sc
 
 const SEAT = 2;
 const DRUID = 4;
+
+const ELDER = 5;
 const ASKED_TICK = 30;
 const TEXTS: Readonly<Record<number, string>> = {
   1: 'The druid',
@@ -25,6 +27,15 @@ const druid: OpenQuestion = {
     { stringId: 3, icon: 'sword' },
     { stringId: 4, icon: null },
   ],
+};
+
+const elder: OpenQuestion = {
+  question: ELDER,
+  askedTick: ASKED_TICK,
+  titleStringId: 5,
+  textStringId: null,
+  picture: null,
+  answers: [{ stringId: 3, icon: null }],
 };
 
 let mounted: ScriptQuestions | null = null;
@@ -121,6 +132,35 @@ describe('the questions a map asks the viewer', () => {
     await view.tell([{ ...druid, askedTick: ASKED_TICK + 1 }]);
     expect(view.window()?.hidden).toBe(false);
     expect(view.submitted).toHaveLength(1);
+  });
+
+  it('puts the next waiting question up after an answer, and none after one put off', async () => {
+    const view = await mount([druid, elder]);
+    expect(view.title()).toBe('The druid');
+    view.later();
+    await view.frame();
+    expect(view.window()?.hidden).toBe(true);
+    view.pending()?.click();
+    await view.frame();
+    view.answer(1)?.click();
+    await view.frame();
+    expect(view.window()?.hidden).toBe(false);
+    expect(view.title()).toBe('The elder');
+    expect(view.submitted).toEqual([{ kind: 'answerQuestion', player: SEAT, question: DRUID, answer: 1 }]);
+  });
+
+  it('leaves the keyboard in a field being typed into when a rule asks, and takes it when the player opens', async () => {
+    const view = await mount([]);
+    const chat = document.body.appendChild(document.createElement('input'));
+    chat.focus();
+    await view.tell([druid]);
+    expect(view.window()?.hidden).toBe(false);
+    expect(document.activeElement).toBe(chat);
+    view.later();
+    await view.frame();
+    view.pending()?.click();
+    await view.frame();
+    expect(document.activeElement).toBe(view.answer(0));
   });
 
   it('neither opens nor holds a question for a viewer who gives no orders, whose mark shows it greyed', async () => {

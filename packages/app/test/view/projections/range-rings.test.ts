@@ -4,6 +4,7 @@ import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
 import { type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';
 import { rangeRingsOf } from '../../../src/view/projections/index.js';
+import { createWorkAreaOverlay } from '../../../src/view/unit-controls/work-area.js';
 
 /** The ground circles a selection shows: where its workers work, and where a defence-capable building shoots. */
 
@@ -135,5 +136,18 @@ describe('rangeRingsOf', () => {
       HaulFlag: { flag: FLAG, radius: FLAG_RADIUS },
     });
     expect(rangeRingsOf(content, snapshotOf([flagged, building(store.typeId)]), [TOWER])).toEqual([]);
+  });
+});
+
+describe('createWorkAreaOverlay', () => {
+  it('keeps the shown settlers, hides them on a second toggle and bumps its version on each', () => {
+    const overlay = createWorkAreaOverlay();
+    overlay.toggle([1, 2]);
+    expect([...overlay.ids()]).toEqual([1, 2]);
+    const shown = overlay.version();
+
+    overlay.toggle([1, 2]);
+    expect(overlay.ids().size).toBe(0);
+    expect(overlay.version()).toBeGreaterThan(shown);
   });
 });

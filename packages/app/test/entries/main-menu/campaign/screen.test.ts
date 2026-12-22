@@ -131,6 +131,14 @@ describe('campaign tab', () => {
     expect(started()).toBe('ct1:5');
   });
 
+  it('does not launch while a question is open', async () => {
+    const { root, launch } = await mount();
+    q<HTMLButtonElement>(root, '.campaign-screen__skip').click();
+    q<HTMLButtonElement>(root, '.campaign-screen__start').click();
+    expect(launch).not.toHaveBeenCalled();
+    confirmButtons()[0]?.click();
+  });
+
   it('unlocks the next mission on a skip, completes the campaign past the last, then hides the skip', async () => {
     const { root } = await mount();
     q<HTMLButtonElement>(root, '.campaign-screen__skip').click();

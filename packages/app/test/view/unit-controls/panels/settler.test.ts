@@ -73,6 +73,16 @@ describe('the settler panel’s orders', () => {
     expect(renamed).toEqual([]);
     expect(cues).toEqual(['fail', 'fail']);
   });
+
+  it('gives a need row the ring’s order, so the ring’s gate decides', () => {
+    const { actions, rings } = harness();
+    actions.orderNeed(OWN, 'piety', false);
+    actions.orderNeed(OWN, 'fatigue', true);
+    expect(rings).toEqual([
+      ['pray', [OWN]],
+      ['sleep', [OWN], true],
+    ]);
+  });
 });
 
 describe('the Handel section', () => {

@@ -83,12 +83,40 @@ describe('issueRingCommand', () => {
     expect(h.issued).toEqual([]);
   });
 
+  it('arms the selection-wide picks for the settlers the order was allowed for', () => {
+    const h = harness();
+    issueRingCommand('goTo', [4, 9], h);
+    issueRingCommand('attackBuilding', [4, 9], h);
+    issueRingCommand('attackAnimal', [4, 9], h);
+    issueRingCommand('attackPosition', [4], h);
+    expect(h.armed).toEqual([
+      { kind: 'destination', units: [4, 9] },
+      { kind: 'attack-building', units: [4, 9] },
+      { kind: 'attack-animal', units: [4, 9] },
+      { kind: 'attack-move', units: [4], vehicles: [CATAPULT] },
+    ]);
+  });
+
   it('orders nobody once the gate shut on every settler', () => {
     const h = harness();
     issueRingCommand('marry', [], h);
     issueRingCommand('assignHome', [], h);
     expect(h.issued).toEqual([]);
     expect(h.armed).toEqual([]);
+  });
+
+  it('orders each of the four needs by the bar it answers', () => {
+    const h = harness();
+    issueRingCommand('eat', [4], h);
+    issueRingCommand('sleep', [4], h);
+    issueRingCommand('talk', [4], h);
+    issueRingCommand('pray', [4], h);
+    expect(h.issued).toEqual([
+      { kind: 'orderNeed', entity: 4, need: 'hunger' },
+      { kind: 'orderNeed', entity: 4, need: 'fatigue' },
+      { kind: 'orderNeed', entity: 4, need: 'enjoyment' },
+      { kind: 'orderNeed', entity: 4, need: 'piety' },
+    ]);
   });
 
   it("queues a Shift-pressed need or sweep behind each settler's current order", () => {
@@ -101,5 +129,14 @@ describe('issueRingCommand', () => {
       { kind: 'orderNeed', entity: 4, need: 'hunger', queued: true },
       { kind: 'explore', entity: 4, queued: true },
     ]);
+  });
+
+  it('routes the two view-only orders to their own seams', () => {
+    const h = harness();
+    issueRingCommand('changeEquipment', [4, 9], h);
+    issueRingCommand('showWorkArea', [4], h);
+    expect(h.equipmentFor).toEqual([[4, 9]]);
+    expect(h.workAreaFor).toEqual([[4]]);
+    expect(h.issued).toEqual([]);
   });
 });

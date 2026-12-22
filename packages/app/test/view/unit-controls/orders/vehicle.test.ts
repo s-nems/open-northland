@@ -608,6 +608,18 @@ describe('vehicle picks', () => {
     expect(overview.issued.map((command) => command.kind)).toEqual(['dockVehicle', 'unloadPeople']);
   });
 
+  it('lands everyone behind the dock on an Alt press of the dock pick, Ctrl held or not', () => {
+    for (const modifier of [{ altKey: true }, { altKey: true, ctrlKey: true }]) {
+      const { issued, pickMode } = harness([SHIP], ALL_UNDER);
+      pickMode.arm({ kind: 'vehicle-dock', vehicles: [SHIP] });
+      expect(pickMode.handleMouseDown({ ...leftClick, ...modifier } as MouseEvent)).toBe('ordered');
+      expect(issued).toEqual([
+        { kind: 'dockVehicle', vehicle: SHIP, x: 3, y: 3 },
+        { kind: 'unloadPeople', vehicle: SHIP, queued: true, mooring: { x: 3, y: 3 } },
+      ]);
+    }
+  });
+
   it('names the ship of an armed dock pick, and drops a dock click on a spot the mooring rule rejects', async () => {
     const { issued, pickMode, marked } = harness([SHIP], { canMoorAt: () => false });
     expect(pickMode.dockVehicle()).toBeNull();
@@ -653,6 +665,12 @@ describe('vehicle picks', () => {
       outcomes: ['set'],
     });
     expect(await pinning(false)).toEqual({ issued: [], flashed: [], outcomes: ['refused'] });
+  });
+
+  it('lets a pinned ship go at once, without asking', () => {
+    const h = harness([OWN_SETTLER], { canPinTradeShip: () => false });
+    expect(pinOutcomes(h.controller, true)).toEqual(['set']);
+    expect(h.issued).toEqual([{ kind: 'setTradeShip', entity: OWN_SETTLER, ship: null }]);
   });
 
   it("seats the own settler a vehicle panel's pick clicks, and drives an own cart onto a ship's deck", async () => {

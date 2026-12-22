@@ -198,6 +198,48 @@ describe('createScriptPresentation', () => {
     expect(calls).toHaveLength(7);
   });
 
+  it("shows the watched seat's highlights beside every seat's, again for another seat and after a highlight result", async () => {
+    let seat: number | null = 0;
+    const saved: MissionPresentationView = {
+      guiMarkers: [],
+      groundMarkers: [],
+      weather: [],
+      darknessPct: 0,
+      cameraHolds: [],
+      highlights: [
+        { seat: 0, target: { kind: 'control', control: 'buildMenu' }, text: 7 },
+        { seat: 1, target: { kind: 'control', control: 'knowledge' } },
+        { seat: null, target: { kind: 'building', houseType: 3 } },
+        { seat: 1, target: { kind: 'people', humanId: 4, entities: [HERO as Entity] } },
+      ],
+      music: [],
+    };
+    const { calls, followed, presentation, savedNext } = harness([], saved, () => seat);
+    const shown = () => calls.filter((call) => call.startsWith('highlights:'));
+    await landed();
+    expect(shown()).toEqual(['highlights:buildMenu=Held: %d of %d,3=null']);
+
+    seat = 1;
+    presentation.frame(snapshotAt(0), CAMERA, 0);
+    expect(shown().at(-1)).toBe('highlights:knowledge=null,3=null,people:4=null');
+    // The GUI markers follow the humans of the seat's people highlight.
+    expect(followed.at(-1)).toEqual([HERO]);
+
+    // The sim dropped seat 1's own; one batch of highlight events reads the list once.
+    savedNext({ ...saved, highlights: saved.highlights.filter((each) => each.seat !== 1) });
+    presentation.onEvents([
+      { kind: 'missionHighlightsCleared', seat: 1 },
+      { kind: 'missionHighlight', seat: 1, target: { kind: 'control', control: 'relations' }, text: null },
+    ]);
+    await landed();
+    expect(shown().slice(2)).toEqual(['highlights:3=null']);
+    expect(followed.at(-1)).toEqual([]);
+
+    seat = null;
+    presentation.frame(snapshotAt(0), CAMERA, 0);
+    expect(shown().at(-1)).toBe('highlights:buildMenu=Held: %d of %d,3=null');
+  });
+
   it("hands over the script's music on restore, after a music result and for another seat", async () => {
     let seat: number | null = 0;
     const { calls, presentation, savedNext } = harness([], undefined, () => seat);
@@ -224,6 +266,17 @@ describe('createScriptPresentation', () => {
     expect(heard().at(-1)).toBe('music:1:1=piece');
     presentation.frame(snapshotAt(0), CAMERA, 0);
     expect(heard()).toHaveLength(3);
+  });
+
+  it("plays a rule's music once for the viewer's seat and every seat, not another seat's", () => {
+    const { calls, presentation } = harness([], undefined, () => 0);
+    const piece = { kind: 'piece', music: 'cultureViking' } as const;
+    presentation.onEvents([
+      { kind: 'missionMusicOnce', seat: 1, music: piece },
+      { kind: 'missionMusicOnce', seat: 0, music: piece },
+      { kind: 'missionMusicOnce', seat: null, music: { kind: 'listed' } },
+    ]);
+    expect(calls.filter((call) => call.startsWith('once:'))).toEqual(['once:piece', 'once:listed']);
   });
 
   it('opens a page for the viewer`s seat or every seat, and leaves another seat`s closed', () => {

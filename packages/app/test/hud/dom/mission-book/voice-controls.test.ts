@@ -7,6 +7,8 @@ import {
   type BriefingVoicePlayer,
   type BriefingVoiceState,
   createVoiceRows,
+  VOICE_KEY_STEP_S,
+  VOICE_PAGE_STEP_S,
   type VoiceRows,
 } from '../../../../src/hud/dom/mission-book/voice-row.js';
 
@@ -150,6 +152,33 @@ describe('the narration player row', () => {
     expect(space.defaultPrevented).toBe(true);
     expect(player.toggle).toHaveBeenCalledTimes(2);
     expect(cues).toEqual(['confirm', 'confirm']);
+  });
+
+  it('moves the line by the arrows and the page keys, and to either end by Home and End', () => {
+    const { player, bar, reset } = mount();
+    const seeks: [string, number][] = [
+      ['ArrowLeft', POSITION_S - VOICE_KEY_STEP_S],
+      ['ArrowRight', POSITION_S + VOICE_KEY_STEP_S],
+      ['PageDown', POSITION_S - VOICE_PAGE_STEP_S],
+      ['PageUp', POSITION_S + VOICE_PAGE_STEP_S],
+      ['Home', 0],
+      ['End', DURATION_S],
+    ];
+    for (const [name, atS] of seeks) {
+      reset();
+      expect(key(bar(), name).defaultPrevented).toBe(true);
+      expect(player.seek).toHaveBeenLastCalledWith(VOICE, atS);
+    }
+    expect(key(bar(), 'a').defaultPrevented).toBe(false);
+  });
+
+  it('seeks where a drag across the bar ends', () => {
+    const { player, bar } = mount();
+    pointer(bar(), 'pointerdown', BAR.x);
+    pointer(bar(), 'pointermove', BAR.x + BAR.width / 2);
+    expect(player.seek).not.toHaveBeenCalled();
+    pointer(bar(), 'pointerup', BAR.x + BAR.width / 2);
+    expect(player.seek).toHaveBeenCalledWith(VOICE, DURATION_S / 2);
   });
 
   it('drops a drag the row`s replacement, the book`s close or a lost capture ends, and paints on', () => {

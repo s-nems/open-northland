@@ -89,6 +89,14 @@ function mount(overrides: Partial<KeyboardOrdersDeps> = {}) {
 }
 
 describe('keyboard orders', () => {
+  it('step from the headquarters through the warehouses while the camera stays, and restart after a pan', () => {
+    const { handle, centred, pan } = mount();
+    for (let i = 0; i < 3; i++) expect(handle(key('KeyH'))).toBe(true);
+    pan();
+    handle(key('KeyH'));
+    expect(centred).toEqual([2, 1, 2, 2]);
+  });
+
   it('give a builder its building site before any work place', () => {
     const { handle, ringOrders } = mount();
     handle(key('KeyQ'));
@@ -99,6 +107,24 @@ describe('keyboard orders', () => {
     const { handle, ringOrders } = mount();
     expect(handle(key('KeyQ', true))).toBe(true);
     expect(ringOrders).toEqual(['assignBuildingSite']);
+  });
+
+  it('fall back to the work place for anyone the building site refuses', () => {
+    const asked: ActionOrderId[] = [];
+    const { handle } = mount({
+      ringOrder: (id) => {
+        asked.push(id);
+        return false;
+      },
+    });
+    handle(key('KeyQ'));
+    expect(asked).toEqual(['assignBuildingSite', 'assignWorkPlace']);
+  });
+
+  it('open the equipment window through the ring order, so the key gates as the ring button does', () => {
+    const { handle, ringOrders } = mount();
+    expect(handle(key('KeyI'))).toBe(true);
+    expect(ringOrders).toEqual(['changeEquipment']);
   });
 
   it('raise the defence in every building that has one, and fail a press with nothing to change', () => {

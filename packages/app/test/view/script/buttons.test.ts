@@ -123,4 +123,20 @@ describe("the buttons a map shows the viewer's seat", () => {
     view.control(GIFT)?.click();
     expect(view.submitted).toEqual([{ kind: 'pressButton', player: SEAT, button: GIFT }]);
   });
+
+  it('presses nothing by key while a window owns the keyboard', async () => {
+    const view = await mount([shown(GIFT, { pinned: true })], true, true);
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'F1', shiftKey: true }));
+    expect(view.submitted).toEqual([]);
+  });
+
+  it('keeps the pinned ones as a row of pictures and presses them by their keys', async () => {
+    const view = await mount([shown(CALL), shown(GIFT, { pinned: true })]);
+    document.querySelector<HTMLElement>('.on-acts [data-fold]')?.click();
+    expect(view.control(CALL)).toBeNull();
+    expect(view.control(GIFT)?.getAttribute('aria-label')).toBe('Call');
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'F1', shiftKey: true }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'F2', shiftKey: true }));
+    expect(view.submitted).toEqual([{ kind: 'pressButton', player: SEAT, button: GIFT }]);
+  });
 });

@@ -49,6 +49,17 @@ const wall = (components: EntitySnapshot['components']): EntitySnapshot => ({
   components: { Owner: { player: VIEWER }, Health: { hitpoints: 60, max: 100 }, ...components },
 });
 
+it('shows a finished wall segment with its health and demolishes it', () => {
+  const h = setup();
+  h.panel.update(panelModelOf(wall({ Palisade: { built: ONE, gate: null } })));
+  expect(h.plane.textContent).toContain(hud.palisade);
+  expect(h.text('.on-palisade-panel__state')).toBe(hud.palisadePanel.finished);
+  expect(h.shown('.on-palisade-panel__controls')).toBe(false);
+  expect(h.remove().getAttribute('aria-label')).toBe(hud.demolishPalisade);
+  h.remove().click();
+  expect(h.deps.demolish).toHaveBeenCalledWith(5);
+});
+
 it("offers no demolition on another seat's wall", () => {
   const h = setup();
   h.panel.update(panelModelOf(wall({ Palisade: { built: ONE, gate: null }, Owner: { player: OTHER_SEAT } })));

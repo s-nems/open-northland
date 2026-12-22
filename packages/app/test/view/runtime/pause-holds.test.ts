@@ -19,6 +19,20 @@ describe('createPauseHolds', () => {
     expect(calls).toEqual(['force', 'release']);
   });
 
+  it('reports a hold while any owner keeps one', () => {
+    const holds = createPauseHolds(
+      { forcePause: () => undefined, releaseForcedPause: () => undefined },
+      true,
+    );
+    expect(holds.isHeld()).toBe(false);
+    holds.hold('verdict');
+    holds.hold('menu');
+    holds.release('verdict');
+    expect(holds.isHeld()).toBe(true);
+    holds.release('menu');
+    expect(holds.isHeld()).toBe(false);
+  });
+
   it('never refuses a press over a shared clock, which its holds do not stop', () => {
     const holds = createPauseHolds(
       { forcePause: () => undefined, releaseForcedPause: () => undefined },

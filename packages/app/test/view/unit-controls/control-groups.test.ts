@@ -36,6 +36,18 @@ describe('controlGroupCommand', () => {
       })?.action,
     ).toBe('controlGroup1');
   });
+
+  it('uses independently rebound recall, replace, and steal chords', () => {
+    const bindings = {
+      ...DEFAULT_KEY_BINDINGS,
+      controlGroup1: 'KeyR',
+      controlGroup1Replace: 'Shift+KeyR',
+      controlGroup1Add: 'Ctrl+KeyG',
+    };
+    expect(controlGroupCommand(press({ code: 'KeyR' }), bindings)?.mode).toBe('recall');
+    expect(controlGroupCommand(press({ code: 'KeyR', shiftKey: true }), bindings)?.mode).toBe('replace');
+    expect(controlGroupCommand(press({ code: 'KeyG', ctrlKey: true }), bindings)?.mode).toBe('add');
+  });
 });
 
 describe('control groups', () => {
@@ -90,6 +102,14 @@ describe('control groups', () => {
 
     expect(groups.recall('controlGroup1', () => true, isUnit)).toEqual([BARRACKS]);
     expect(groups.recall('controlGroup2', () => true, isUnit)).toEqual([1, 3]);
+  });
+
+  it('forgets invalid members and leaves selection unchanged when none remain', () => {
+    const groups = createControlGroups();
+    groups.replace('controlGroup1', [1, 2]);
+    expect(groups.recall('controlGroup1', (id) => id === 2, ALL_UNITS)).toEqual([2]);
+    expect(groups.recall('controlGroup1', () => false, ALL_UNITS)).toBeNull();
+    expect(groups.recall('controlGroup1', () => true, ALL_UNITS)).toBeNull();
   });
 
   it('hands its non-empty groups out for a save and starts from saved ones', () => {

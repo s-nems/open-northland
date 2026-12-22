@@ -292,6 +292,10 @@ describe('a right press', () => {
     });
   });
 
+  it("plants the lone selected barracks' rally flag on the ground the press names", () => {
+    expect(press([OWN_BARRACKS])).toEqual({ kind: 'rallyPoint', building: OWN_BARRACKS, tile: TILE });
+  });
+
   it('keeps the ground rally for the barracks alone: a person, a mixed, foreign or building selection goes as before', () => {
     expect(press([OWN_BARRACKS], { ownSettler: COLLECTOR })).toMatchObject({ kind: 'orders' });
     expect(press([OWN_BARRACKS, COLLECTOR]).kind).not.toBe('rallyPoint');

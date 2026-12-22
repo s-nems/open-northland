@@ -108,6 +108,11 @@ describe('selection keys', () => {
     expect(effect('nextCivilian', [5])?.ids).toEqual([15]);
   });
 
+  it('take the unmarried woman without a home for the single-woman key', () => {
+    expect(effect('nextSingleWoman')?.ids).toEqual([11]);
+    expect(effect('nextSingleWoman', [11])?.ids).toEqual([11]);
+  });
+
   it('select or add every own soldier and select every hero, whole map', () => {
     expect(effect('selectSoldiers')).toEqual({ ids: [6, 9], add: false });
     expect(effect('addSoldiers', [2])).toEqual({ ids: [6, 9], add: true });
@@ -118,6 +123,12 @@ describe('selection keys', () => {
     expect(effect('nextBuilder', [17])).toEqual({ ids: [20], add: false });
     expect(effect('addNextBuilder', [17])).toEqual({ ids: [20], add: true });
     expect(effect('selectBuilders', [6])).toEqual({ ids: [17, 20], add: false });
+  });
+
+  it('narrow the selection to its heroes or soldiers, and change nothing when it already is', () => {
+    expect(effect('keepHeroes', [2, 6, 7])).toEqual({ ids: [7], add: false });
+    expect(effect('keepSoldiers', [2, 6, 7])).toEqual({ ids: [6], add: false });
+    expect(effect('keepSoldiers', [6, 9])).toBeNull();
   });
 });
 
@@ -147,6 +158,12 @@ describe('global defence orders', () => {
   it('raise the mode on every own finished defence building still without it', () => {
     expect(globalDefenceOrders(snapshot, content, HUMAN_PLAYER, true)).toEqual([
       { kind: 'setDefenceMode', building: 1, enabled: true },
+    ]);
+  });
+
+  it('lower it only where it is up', () => {
+    expect(globalDefenceOrders(snapshot, content, HUMAN_PLAYER, false)).toEqual([
+      { kind: 'setDefenceMode', building: 2, enabled: false },
     ]);
   });
 });

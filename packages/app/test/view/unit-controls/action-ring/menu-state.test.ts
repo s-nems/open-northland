@@ -6,6 +6,7 @@ import {
   JOB_FISHER,
   JOB_HERO,
   JOB_HUNTER,
+  JOB_SCOUT,
   JOB_SOLDIER,
 } from '@open-northland/content/catalog/jobs';
 import type { ContentSet } from '@open-northland/data';
@@ -243,6 +244,30 @@ describe('allowedActions - one settler', () => {
     );
   });
 
+  it('offers a soldier the regeneration toggle that flips the state it is in', () => {
+    const allowing = allowedActions(content, snapshotOf([settler(1, JOB_SOLDIER)]), [1]);
+    expect(allowing.has('prohibitRegeneration')).toBe(true);
+    expect(allowing.has('allowRegeneration')).toBe(false);
+    const held = allowedActions(
+      content,
+      snapshotOf([settler(1, JOB_SOLDIER, { noRegeneration: true })]),
+      [1],
+    );
+    expect(held.has('allowRegeneration')).toBe(true);
+    expect(held.has('prohibitRegeneration')).toBe(false);
+  });
+
+  it('swaps the work area for the building site on a builder and adds the scout orders on a scout', () => {
+    const builder = allowedActions(content, snapshotOf([settler(1, JOB_BUILDER)]), [1]);
+    expect(builder.has('assignBuildingSite')).toBe(true);
+    expect(builder.has('assignWorkArea')).toBe(false);
+    expect(builder.has('showWorkArea')).toBe(false);
+    const scout = allowedActions(content, snapshotOf([settler(1, JOB_SCOUT)]), [1]);
+    expect(scout.has('erectSignpost')).toBe(true);
+    expect(scout.has('explore')).toBe(true);
+    expect(scout.has('assignBuildingSite')).toBe(false);
+  });
+
   it('offers a soldier the attack position and every mode but the one it holds', () => {
     const snapshot = snapshotOf([settler(1, JOB_SOLDIER, { stance: systems.MILITARY_MODE.ATTACK })]);
     const set = allowedActions(content, snapshot, [1]);
@@ -280,6 +305,16 @@ describe('allowedActions - family orders', () => {
       settler(3, JOB_CIVILIST, { child: true }),
     ]);
     expect(allowedActions(content, raising, [1]).has('haveGirl')).toBe(false);
+  });
+
+  it('offers a homeless wife no child, as the sim would block the order', () => {
+    const homeless = snapshotOf([
+      settler(1, JOB_CIVILIST, { female: true, spouse: 2 }),
+      settler(2, JOB_COLLECTOR, { spouse: 1 }),
+    ]);
+    const wife = allowedActions(content, homeless, [1]);
+    expect(wife.has('haveBoy')).toBe(false);
+    expect(wife.has('haveGirl')).toBe(false);
   });
 });
 

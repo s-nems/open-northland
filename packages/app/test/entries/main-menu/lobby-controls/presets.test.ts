@@ -5,7 +5,7 @@ import { formatMessage, messages } from '@open-northland/i18n';
 import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
 import { initialLobbyOptions, type LobbyOptions } from '../../../../src/entries/main-menu/lobby/model.js';
 import { lobbyOptionsCard } from '../../../../src/entries/main-menu/lobby/options-card.js';
-import { updateSettings } from '../../../../src/entries/main-menu/settings/state.js';
+import { menuSettings, updateSettings } from '../../../../src/entries/main-menu/settings/state.js';
 import { stripChoice, windowButton } from '../../../support/rules-window.js';
 
 describe('presetBar', () => {
@@ -40,6 +40,32 @@ describe('presetBar', () => {
     windowButton(kept)?.click();
     expect([held.custom.buildingCost, held.storageCapacity]).toEqual([3, 5]);
     expect(changes).toHaveLength(1);
+    document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
+  });
+
+  it('empties a kept preset from its editor, the slot offering a save again with the focus on it', () => {
+    const held = initialLobbyOptions(new URLSearchParams(), false);
+    const card = lobbyOptionsCard(held, false).element;
+    document.body.append(card);
+    onTestFinished(() => card.remove());
+    const { presets, custom } = messages().mainMenu.lobby;
+    card.querySelector<HTMLButtonElement>('.main-menu__advanced-entry')?.click();
+    const remove = (): HTMLButtonElement | undefined => windowButton(presets.remove);
+    document.querySelector<HTMLButtonElement>('.main-menu__preset.is-empty')?.click();
+    // An empty slot has nothing to delete.
+    expect(remove()?.hidden).toBe(true);
+    document.querySelector<HTMLInputElement>('.main-menu__preset-name')?.form?.requestSubmit();
+    stripChoice(custom.buildingCost.label, formatMessage(custom.buildingCost.factor, { factor: 2 }))?.click();
+    document.querySelector<HTMLButtonElement>('[data-preset-edit="0"]')?.click();
+    expect(remove()?.hidden).toBe(false);
+    remove()?.click();
+    expect(menuSettings().rulePresets.slots[0]).toBeNull();
+    expect(document.querySelector('.main-menu__preset-editor:not([hidden])')).toBeNull();
+    const slot = document.querySelector<HTMLButtonElement>('[data-preset="0"]');
+    expect(slot?.classList.contains('is-empty')).toBe(true);
+    expect(document.activeElement).toBe(slot);
+    // The rules stay as they were.
+    expect(held.custom.buildingCost).toBe(2);
     document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
   });
 
