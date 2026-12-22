@@ -39,9 +39,9 @@ import { isLiveFighter, unitPoints } from '../points.js';
 
 /** What a gatherer the seat sees is worth to a raid, in fighter points (authored): about four short
  *  swordsmen, so a lone tower's believed garrison outweighs it. */
-export const RAID_GATHERER_VALUE = 100;
+const RAID_GATHERER_VALUE = 100;
 /** What a remembered economy building is worth, its gatherers unseen (authored): below a seen gatherer. */
-export const RAID_ECONOMY_BUILDING_VALUE = 60;
+const RAID_ECONOMY_BUILDING_VALUE = 60;
 /** What a tower counts as on top of its believed garrison (authored): more than any target is worth, so a
  *  target in a tower's reach never wins. */
 export const RAID_TOWER_DEFENCE = 1000;
@@ -53,15 +53,15 @@ export const RAID_TOWER_CLEARANCE_NODES = 30;
 export const RAID_DEFENCE_RADIUS_NODES = 20;
 /** Half-cell nodes of trip that cost one point of a target's score (authored): a 200-node trip costs half
  *  a gatherer. */
-export const RAID_NODES_PER_POINT = 4;
+const RAID_NODES_PER_POINT = 4;
 /** The side of one square of the raid route search, in half-cell nodes (authored): a quarter of a tower's
  *  reach, fine enough to find the gaps between towers, coarse enough to search a whole map per raid. */
-export const RAID_ROUTE_CELL_NODES = 8;
+const RAID_ROUTE_CELL_NODES = 8;
 /** How near the target owner's start the route search makes every step dearer, in half-cell nodes
  *  (authored): the core of a base, so a band without towers in its way still comes in from the side. */
-export const RAID_BASE_BERTH_NODES = 40;
+const RAID_BASE_BERTH_NODES = 40;
 /** How many times a step inside {@link RAID_BASE_BERTH_NODES} costs (authored). */
-export const RAID_BASE_BERTH_COST = 3;
+const RAID_BASE_BERTH_COST = 3;
 /** Route search step costs: a straight and a diagonal step between squares, near 1 : sqrt 2. */
 const STRAIGHT_STEP = 2;
 const DIAGONAL_STEP = 3;
@@ -323,7 +323,7 @@ export function isGatherer(world: World, ctx: SystemContext, e: Entity): boolean
 const economyTypesByContent = new WeakMap<ContentSet, ReadonlySet<number>>();
 
 /** Whether `buildingType` employs a gatherer and is neither headquarters nor a tower or wall. */
-export function isEconomyBuilding(ctx: SystemContext, buildingType: number): boolean {
+function isEconomyBuilding(ctx: SystemContext, buildingType: number): boolean {
   let types = economyTypesByContent.get(ctx.content);
   if (types === undefined) {
     const found = new Set<number>();

@@ -86,11 +86,7 @@ const UNREACHED = -1;
  * lattice's step metric and a shortest step path stays inside the box its two ends span, so clipping the
  * sweep to the box and the map loses no node.
  */
-export function bandGeometry(
-  terrain: TerrainGraph,
-  body: readonly NodeId[],
-  band: WeaponBand,
-): readonly NodeId[] {
+function bandGeometry(terrain: TerrainGraph, body: readonly NodeId[], band: WeaponBand): readonly NodeId[] {
   if (body.length === 0) return [];
   let minX = Number.POSITIVE_INFINITY;
   let maxX = Number.NEGATIVE_INFINITY;

@@ -65,7 +65,7 @@ export interface ExtraPostsStep {
  * itself room for its late-game buildings. A seat that digs its room out holds its {@link DIGGING_BY_ARCHETYPE}
  * posts earlier. Clay and mushrooms block nothing and gain none.
  */
-export const EXTRA_GATHERERS_BY_GOOD_ID: Readonly<Record<string, readonly ExtraPostsStep[]>> = {
+const EXTRA_GATHERERS_BY_GOOD_ID: Readonly<Record<string, readonly ExtraPostsStep[]>> = {
   wood: [
     { fromTick: MID_GAME_FROM_TICKS, posts: 3 },
     { fromTick: LATE_GAME_FROM_TICKS, posts: 4 },
@@ -94,7 +94,7 @@ export interface DiggingShare {
  * has room and digs only by the schedule, since its extra wood piled up on magiczny_las). The cramped
  * share is the schedule's first step, the standard one smaller (authored). Islands seats are left out.
  */
-export const DIGGING_BY_ARCHETYPE: Readonly<Partial<Record<EconomicArchetype, DiggingShare>>> = {
+const DIGGING_BY_ARCHETYPE: Readonly<Partial<Record<EconomicArchetype, DiggingShare>>> = {
   cramped: { fromTick: 0, posts: { wood: 3, stone: 2 }, whateverStock: true },
   standard: { fromTick: BUILDING_GOODS_GROW_FROM_TICKS, posts: { wood: 2, stone: 1 }, whateverStock: false },
 };
@@ -133,7 +133,7 @@ export const CLEARING_GOOD_IDS: readonly string[] = ['wood', 'stone'];
 
 /** The scheduled extra posts of `goodId` at `tick`: its last step reached, else none, at least the
  *  `digging` share's posts of the good once that share's clock is reached. */
-export function extraGatherers(goodId: string, tick: number, digging: DiggingShare | null = null): number {
+function extraGatherers(goodId: string, tick: number, digging: DiggingShare | null = null): number {
   let posts = 0;
   for (const step of EXTRA_GATHERERS_BY_GOOD_ID[goodId] ?? []) {
     if (tick >= step.fromTick) posts = step.posts;
@@ -143,14 +143,14 @@ export function extraGatherers(goodId: string, tick: number, digging: DiggingSha
 }
 
 /** The shortage posts one site's drain justifies until {@link BUILDING_GOODS_FOLLOW_SITES_FROM_TICKS}. */
-export const OPENING_SITE_SHORTAGE_POSTS = 1;
+const OPENING_SITE_SHORTAGE_POSTS = 1;
 
 /** The shortage posts the construction sites alone justify for a {@link COLLECTOR_TARGET_BY_GOOD_ID} good
  *  (authored): none before {@link BUILDING_GOODS_GROW_FROM_TICKS}, when a workshop consuming the good is
  *  the only thing that adds one, {@link OPENING_SITE_SHORTAGE_POSTS} until
  *  {@link BUILDING_GOODS_FOLLOW_SITES_FROM_TICKS}, then one per site the clock lets draw the good at once
  *  ({@link sitePace}). */
-export function siteShortagePosts(profile: ComputerProfile, tick: number): number {
+function siteShortagePosts(profile: ComputerProfile, tick: number): number {
   if (tick < BUILDING_GOODS_GROW_FROM_TICKS) return 0;
   if (tick < BUILDING_GOODS_FOLLOW_SITES_FROM_TICKS) return OPENING_SITE_SHORTAGE_POSTS;
   return sitePace(profile, tick).sites;
@@ -159,7 +159,7 @@ export function siteShortagePosts(profile: ComputerProfile, tick: number): numbe
 /** The shortage posts the paving good gains while the seat has road sites pending (authored): a road
  *  crew draws stone on top of the building sites, and without this post the stone fell to a few units
  *  in a six-seat run with a full road backlog. */
-export const ROAD_SITE_SHORTAGE_POSTS = 1;
+const ROAD_SITE_SHORTAGE_POSTS = 1;
 
 /** How many settlers before the roads start the seat digs stone for them (authored): ten, a few minutes
  *  of a growing seat, so the first road sites find their stone in store. */
@@ -167,7 +167,7 @@ const ROAD_STONE_LEAD_SETTLERS = 10;
 
 /** The stone posts the coming roads add (owner ruling: the roads take much stone, so the seat puts more
  *  men on it ahead of them). */
-export const ROAD_STONE_POSTS = 1;
+const ROAD_STONE_POSTS = 1;
 
 /**
  * The road stone posts the seat keeps this decision: {@link ROAD_STONE_POSTS} once it counts
@@ -205,20 +205,20 @@ export const DEFAULT_COLLECTOR_TARGET = 1;
 /** A good with no fixed target gets one gatherer more per this many planned operators of the seat's built
  *  workshops consuming it (authored): the pottery tier planning two potters brings a second clay gatherer,
  *  and two smithies' four smiths two iron gatherers over the entry's one. */
-export const OPERATORS_PER_EXTRA_GATHERER = 2;
+const OPERATORS_PER_EXTRA_GATHERER = 2;
 
 export { GENERIC_COLLECTOR_TARGET } from '../../../ai-shared/workforce/pool.js';
 
 /** While a placement finds no spot, one extra collect-anything gatherer per this many civilians clears
  *  ground near the base, at least one and at most {@link MAX_CLEARING_COLLECTORS} (authored). */
 export const CIVILIANS_PER_CLEARING_COLLECTOR = 5;
-export const MAX_CLEARING_COLLECTORS = 10;
+const MAX_CLEARING_COLLECTORS = 10;
 
 /** How far the seat's farthest home may stand from its base before collect-anything gatherers start
  *  clearing room to build, and how many nodes further each next one is called for, in lattice Manhattan
  *  nodes (authored). */
-export const CLEAR_GROUND_FROM_NODES = 24;
-export const NODES_PER_CLEARING_GATHERER = 8;
+const CLEAR_GROUND_FROM_NODES = 24;
+const NODES_PER_CLEARING_GATHERER = 8;
 
 /** The extra gatherers a stalled placement calls for, or 0 while the build order places freely or is
  *  switched off. The count follows the seat's `civilians` each decision, so it grows with the settlement
@@ -271,7 +271,7 @@ export function farGroundExtras(
  * gatherer, a qualified spare or a stone or clay veteran, one per decision, and the
  * {@link SHORTAGE_BUILDER_FLOOR} still keeps the builders. The shortage posts stay best-effort.
  */
-export const FED_AHEAD_GOOD_IDS_BY_SIDE: Readonly<Partial<Record<EconomicSide, readonly string[]>>> = {
+const FED_AHEAD_GOOD_IDS_BY_SIDE: Readonly<Partial<Record<EconomicSide, readonly string[]>>> = {
   ironArms: ['iron'],
 };
 

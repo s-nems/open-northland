@@ -30,7 +30,7 @@ export type StaffingTier = 'food' | 'min' | 'target' | 'surplus';
  *  population and weapons). Authored: observed on battle_for_the_four_hills_multiplayer, small seats whose
  *  builders, gatherers, potter and mason came first left the farm, the animal farm and the bakery without
  *  a hand for long stretches, their stores empty of food and the homes closed. */
-export const FOOD_CHAIN_FIRST_HANDS = 1;
+const FOOD_CHAIN_FIRST_HANDS = 1;
 
 /** The reserve's floor while a build-order placement finds no spot (authored): every man the open sites
  *  do not call for ({@link stalledBuilderLimit}) fells and digs the room the placement waits for. */

@@ -26,25 +26,9 @@ export function anchorCentroid(world: World, entities: readonly Entity[]): HalfC
 }
 
 /**
- * `from` pushed `push` nodes further away from `origin` along the straight `origin → from` ray.
- * Integer-trunc ray projection (the `searchCentre` idiom): plain `/` on integer operands is
- * IEEE-exact-rounded, hence byte-identical across engines. Coincident points have no direction -
- * `from` is returned as-is.
- */
-export function outwardNode(origin: HalfCellNode, from: HalfCellNode, push: number): HalfCellNode {
-  const dx = from.hx - origin.hx;
-  const dy = from.hy - origin.hy;
-  const dist = Math.abs(dx) + Math.abs(dy);
-  if (dist === 0) return from;
-  return {
-    hx: from.hx + Math.trunc((dx * push) / dist),
-    hy: from.hy + Math.trunc((dy * push) / dist),
-  };
-}
-
-/**
  * The node `push` nodes from `from` along the straight ray to `target`, `target` itself once that is nearer.
- * Integer-trunc ray projection as in {@link outwardNode}, byte-identical across engines.
+ * Integer-trunc ray projection: plain `/` on integer operands is IEEE-exact-rounded, hence
+ * byte-identical across engines.
  */
 export function towardNode(from: HalfCellNode, target: HalfCellNode, push: number): HalfCellNode {
   const dx = target.hx - from.hx;

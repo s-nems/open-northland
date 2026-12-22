@@ -61,7 +61,7 @@ const SHORE_GRASS_DIVISOR = 8;
 /** How far from its landing shore a colony's first warehouse may stand, in Manhattan nodes (owner ruling:
  *  fairly close, so the trader's helpers and the unloading walk little): the reach of a hold's hands, who
  *  carry cargo into a warehouse only that near the door. */
-export const STORE_SHORE_NODES = VEHICLE_CARGO_SEARCH_RADIUS;
+const STORE_SHORE_NODES = VEHICLE_CARGO_SEARCH_RADIUS;
 
 const AHEAD_OF_LANDING: FarGround = { ahead: true };
 

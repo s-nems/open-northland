@@ -293,7 +293,7 @@ function stopOrders(
 }
 
 /** Orders that bring `house`'s marks to `wanted`: one per mark added, cleared or limited anew. */
-export function markOrders(
+function markOrders(
   trader: Entity,
   house: Entity,
   held: readonly DeepReadonly<TradeImportMark>[],
@@ -319,7 +319,7 @@ export function markOrders(
  * kept reserve is raised by `homeGround`: else heaps by the flags and the shore would let the colony's
  * marks empty home's stores below the reserve.
  */
-export function routeMarks(
+function routeMarks(
   policy: ColonyStockPolicy,
   homeGround: (good: number) => number,
 ): {
@@ -485,7 +485,7 @@ export function runRoute(env: ColonyEnv): PlayerCommand[] {
 /** The units the marks still ask to move that the giving side spares: of each mark at the colony, what the
  *  colony lacks of its `upTo` past what home holds above its `keep`; of each mark at home, what the colony
  *  holds above its `keep`. */
-export function routeBacklog(
+function routeBacklog(
   atColony: readonly DeepReadonly<TradeImportMark>[],
   atHome: readonly DeepReadonly<TradeImportMark>[],
   colonyHeld: (good: number) => number,
@@ -500,7 +500,7 @@ export function routeBacklog(
 
 /** Whether a route measurably cannot keep up: it unloaded within the last round, so its ship is at work,
  *  and still the marks ask more than its hold carries in one trip. */
-export function routeBehind(backlog: number, hold: number, delivered: number | null, tick: number): boolean {
+function routeBehind(backlog: number, hold: number, delivered: number | null, tick: number): boolean {
   return backlog > hold && delivered !== null && tick - delivered <= ROUTE_ROUND_TICKS;
 }
 

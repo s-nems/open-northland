@@ -78,7 +78,7 @@ export function isLoaderRider(world: World, content: ContentSet, rider: Entity):
  * Whether a grown man's trade loads and unloads a vehicle he rides: every trade but the soldier's,
  * hero's, scout's and druid's (owner's choice; the original loads with its carriers only).
  */
-export function isLoaderJob(content: ContentSet, jobType: number | null): boolean {
+function isLoaderJob(content: ContentSet, jobType: number | null): boolean {
   const job = jobType === null ? undefined : contentIndex(content).jobs.get(jobType);
   if (job === undefined) return false;
   const role = jobRoleOfId(job.id);

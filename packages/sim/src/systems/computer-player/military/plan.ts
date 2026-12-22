@@ -20,7 +20,7 @@ export interface WaveBand {
 export const OPENING_WAVE: WaveBand = { min: WAVE_MIN_SOLDIERS, max: 10 };
 
 /** The late-game assault the band grows into (authored). */
-export const LATE_WAVE: WaveBand = { min: 50, max: 100 };
+const LATE_WAVE: WaveBand = { min: 50, max: 100 };
 
 /** The army a hard seat never holds past (authored): from this many live fighters the door sends the
  *  band it has, whatever size the wave was drawn to and whatever the odds, so a seat whose build order
@@ -34,7 +34,7 @@ const SECONDS_PER_HOUR = 3600;
 /** Game time over which the band grows linearly from {@link OPENING_WAVE} to {@link LATE_WAVE}, counted
  *  from the end of the peace, then holds (authored). Three hours of game time is one hour of play at
  *  triple speed. */
-export const WAVE_RAMP_TICKS = 3 * SECONDS_PER_HOUR * TICKS_PER_SECOND;
+const WAVE_RAMP_TICKS = 3 * SECONDS_PER_HOUR * TICKS_PER_SECOND;
 
 /** The wave band `sincePeace` ticks after the peace ended. */
 export function waveBandAt(sincePeace: number): WaveBand {

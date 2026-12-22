@@ -25,7 +25,7 @@ import { driveCatapult } from './orders.js';
 // approximation.
 
 /** How far around the objective an enemy tower is part of the siege. */
-export const SIEGE_TOWER_RADIUS_NODES = 40;
+const SIEGE_TOWER_RADIUS_NODES = 40;
 
 /** How long the catapults stay on the towers before they go in on the objective whatever towers still
  *  stand: a tower no catapult can find a firing spot for would otherwise hold them forever. */

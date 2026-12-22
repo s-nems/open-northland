@@ -56,24 +56,24 @@ import { believedLand, believedLands, type FireSource, landingObjective, underFi
 // Every figure below is authored unless it says otherwise.
 
 /** How long after a landing ends before the next one forms, for an army its landing fleet seats. */
-export const LANDING_COOLDOWN_TICKS = minutesToTicks(5);
+const LANDING_COOLDOWN_TICKS = minutesToTicks(5);
 /** The shortest such pause, for an army far bigger than its fleet seats (`cooldownTicks`). */
-export const LANDING_QUICK_COOLDOWN_TICKS = minutesToTicks(1);
+const LANDING_QUICK_COOLDOWN_TICKS = minutesToTicks(1);
 /** The most a landing waits for its men to walk to their ships and board. */
 export const LANDING_FORM_TIMEOUT_TICKS = minutesToTicks(4);
 /** The most the first ship moored at its shore keeps its men aboard waiting for the rest of the fleet,
  *  so the wave lands together. Authored: on arabskie_wyspy_wolna_gra_mieszana a wave whose ships cast
  *  off one by one landed in parts a minute or more apart, and the first men ashore fell alone. */
-export const LANDING_SHORE_WAIT_TICKS = minutesToTicks(1);
+const LANDING_SHORE_WAIT_TICKS = minutesToTicks(1);
 /** How long past {@link SHIP_SAIL_TIMEOUT_TICKS} a ship still at sea keeps its landing open on its way
  *  home before the landing lets it go with its crew aboard. */
-export const LANDING_STRANDED_GRACE_TICKS = SHIP_SAIL_TIMEOUT_TICKS;
+const LANDING_STRANDED_GRACE_TICKS = SHIP_SAIL_TIMEOUT_TICKS;
 /** The share of its ships, in percent, a landing may lose before setting anyone ashore and still sail on. */
-export const LANDING_SHIP_LOSS_PCT = 50;
+const LANDING_SHIP_LOSS_PCT = 50;
 /** The share of the men set ashore, in percent, a landing may lose before the survivors board the waiting
  *  ships and sail home. Authored: observed on arabskie_wyspy_wolna_gra_mieszana, the waves that lost half
  *  their landed men lost nearly all the rest within a minute or two, to tower and shelter fire. */
-export const LANDING_RETREAT_LOSS_PCT = 50;
+const LANDING_RETREAT_LOSS_PCT = 50;
 /** The most the ships lie at the shore to take the landed men back; past it they sail home and the men
  *  fight on alone. */
 export const LANDING_SHORE_STAY_TICKS = SHIP_SAIL_TIMEOUT_TICKS;
@@ -82,7 +82,7 @@ export const LANDING_SHORE_STAY_TICKS = SHIP_SAIL_TIMEOUT_TICKS;
 export const LANDING_ASHORE_ALONE_TICKS = SHIP_SAIL_TIMEOUT_TICKS;
 /** The most the waiting ships wait for the men called back to walk aboard before they sail without the
  *  rest. */
-export const LANDING_REEMBARK_TICKS = minutesToTicks(2);
+const LANDING_REEMBARK_TICKS = minutesToTicks(2);
 
 const PERCENT = 100;
 
@@ -853,7 +853,7 @@ export const landingHandler: OperationHandler<LandingOperation> = {
 /** How long after a rescue turned back from the enemy at its shore before the next one forms (authored):
  *  its sizing weighs the band inside the colony's watch, not the rival's men by the shore beyond it, so a
  *  rescue sent again at once would sail into the same men and turn back again. */
-export const RESCUE_OUTMATCHED_COOLDOWN_TICKS = minutesToTicks(5);
+const RESCUE_OUTMATCHED_COOLDOWN_TICKS = minutesToTicks(5);
 
 /** A rescue opens again on the decision after one ends, sized afresh on what the seat sees, unless it
  *  turned back outmatched ({@link RESCUE_OUTMATCHED_COOLDOWN_TICKS}). */

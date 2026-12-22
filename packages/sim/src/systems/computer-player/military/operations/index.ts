@@ -52,7 +52,7 @@ function emptyState(): ComputerOperationsState {
   return { nextId: FIRST_ID, operations: [], readyAt };
 }
 
-export function operationsOf(world: World, seat: number): DeepReadonly<ComputerOperationsState> | null {
+function operationsOf(world: World, seat: number): DeepReadonly<ComputerOperationsState> | null {
   const carrier = aiControlEntity(world, seat);
   return carrier === null ? null : (world.tryGet(carrier, ComputerOperations) ?? null);
 }

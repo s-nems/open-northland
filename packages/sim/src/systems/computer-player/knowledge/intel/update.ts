@@ -34,17 +34,17 @@ import { everyFighterPoints, isLiveFighter, unitPoints } from '../../military/po
 
 /** Ticks after a seat's decision slot its intel is updated (authored): off the seat's own workforce and
  *  build order phases, one phase before its military decision reads it. */
-export const INTEL_DECISION_PHASE = 4;
+const INTEL_DECISION_PHASE = 4;
 
 /** Every how many of a seat's decisions its intel is refreshed (authored, a performance trade): 15 s at
  *  the 5 s beat. The refresh costs every fighter in the seat's sight, and what it keeps ages over minutes:
  *  a peak of fighters halves in two, a zone is looked at again after several. The settlement defence and
  *  the scout's danger read the seat's sight directly. */
-export const INTEL_EVERY_DECISIONS = 3;
+const INTEL_EVERY_DECISIONS = 3;
 
 /** The intel's beat (authored): the decision before the posture review's, the reader that weighs the
  *  believed armies on the same {@link INTEL_EVERY_DECISIONS}-decision round. */
-export const INTEL_BEAT = INTEL_EVERY_DECISIONS - 1;
+const INTEL_BEAT = INTEL_EVERY_DECISIONS - 1;
 
 /**
  * Update each running computer seat's memory of the others from its own sight: create it, seeded with the

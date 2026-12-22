@@ -57,7 +57,7 @@ const GROWTH_PER_CROSSING = 3;
 const FIGHTERS_PER_GARRISON_MAN = 6;
 /** How long a band seen about the colony keeps its garrison and towers raised after it was last seen
  *  (authored: long enough for a beaten band to come back, untuned: no colony was raided in the probes). */
-export const THREAT_MEMORY_TICKS = minutesToTicks(30);
+const THREAT_MEMORY_TICKS = minutesToTicks(30);
 /** How far from the colony's store, in Manhattan nodes, an idle garrison man walks back (authored: inside a
  *  tower's reach of the store). */
 const STATION_NODES = 12;
@@ -92,7 +92,7 @@ export function garrisonWant(colony: ColonyView, tick: number, worth: ColonyWort
 
 /** The garrison men a crossing takes when `held` of `want` stand: all it lacks of its least garrison and its
  *  threat ({@link THREAT_MOST} at most), else up to {@link GROWTH_PER_CROSSING}. */
-export function garrisonCrossing(colony: ColonyView, tick: number, want: number, held: number): number {
+function garrisonCrossing(colony: ColonyView, tick: number, want: number, held: number): number {
   const urgent = Math.min(THREAT_MOST, GARRISON_LEAST + recentThreat(colony, tick)) - held;
   return Math.max(0, Math.min(want - held, Math.max(urgent, GROWTH_PER_CROSSING)));
 }
@@ -120,7 +120,7 @@ function worthOf(env: ColonyEnv, colony: ColonyView): ColonyWorth {
 }
 
 /** The colony's garrison men alive and standing on its land. */
-export function garrisonAshore(env: ColonyEnv, colony: ColonyView): Entity[] {
+function garrisonAshore(env: ColonyEnv, colony: ColonyView): Entity[] {
   const { world, ctx } = env;
   return colony.garrison.filter(
     (e) => world.isAlive(e) && !world.has(e, Rider) && standsOn(world, ctx, e, colony.land),
@@ -146,7 +146,7 @@ function homeFighters(env: ColonyEnv): { readonly army: number; readonly free: r
  * {@link FIGHTERS_PER_GARRISON_MAN} of the army at home and in them, and home keeps {@link ARMY_FLOOR_MIN}
  * men. The army floor counts a garrison man as its own, so the drill does not replace him with a civilian.
  */
-export function garrisonRoom(army: number, held: number): number {
+function garrisonRoom(army: number, held: number): number {
   const share = Math.floor((army + held) / FIGHTERS_PER_GARRISON_MAN) - held;
   return Math.max(0, Math.min(share, army - ARMY_FLOOR_MIN));
 }

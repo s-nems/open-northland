@@ -33,7 +33,7 @@ function packedNodeKey(x: number, y: number): number {
  *  up to the maximum, so a small or short-lived index stays small. Two nodes whose `y` differs by the
  *  maximum share a slot at every size. */
 const OCCUPANCY_MIN_SLOTS = 1 << 6;
-export const OCCUPANCY_MAX_SLOTS = 1 << 14;
+const OCCUPANCY_MAX_SLOTS = 1 << 14;
 const OCCUPANCY_LOAD = 4;
 /** Odd multiplier spreading neighbouring columns across the filter. */
 const OCCUPANCY_X_MULTIPLIER = 0x9e3779b1;

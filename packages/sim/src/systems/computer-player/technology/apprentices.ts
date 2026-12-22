@@ -31,7 +31,7 @@ import {
 /** How many unmet steps of each line, from its first, the seat earns the discoveries of ahead of time
  *  (authored): the line's own lookahead and one step more, so a step's trade is mostly earned by the
  *  time its line reaches it. */
-export const APPRENTICE_LOOKAHEAD_STEPS = 4;
+const APPRENTICE_LOOKAHEAD_STEPS = 4;
 
 const NO_APPRENTICES: ReadonlySet<Entity> = new Set();
 

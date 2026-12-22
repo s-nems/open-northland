@@ -92,7 +92,7 @@ export const PARTY_FROM_CIVILIANS = Math.max(
 );
 
 /** Who sails from `civilians`, or none while the seat cannot spare a party. */
-export function partyFor(civilians: number): { readonly men: number; readonly women: number } | null {
+function partyFor(civilians: number): { readonly men: number; readonly women: number } | null {
   const size = Math.min(
     PARTY_MOST,
     Math.floor(civilians / CIVILIANS_PER_COLONIST),

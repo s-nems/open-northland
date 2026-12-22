@@ -20,7 +20,7 @@ import { resourcesNearNode } from '../spatial/resources.js';
 import { decorInReservedZone } from './reserved-decor.js';
 
 /** Original behavior: a woodcutter fells, and a siege stone topples, only a tree above valency 2. */
-export const FELLABLE_TREE_LEVEL = 3;
+const FELLABLE_TREE_LEVEL = 3;
 
 /** Ticks between two growth steps of one tree: one landscape growth period. */
 export const TREE_GROWTH_PERIOD_TICKS = LANDSCAPE_GROWTH_PERIOD_TICKS;

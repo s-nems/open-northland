@@ -6,7 +6,7 @@ import { NO_READMITTED, type NodeId, STEP_ROWS, StepGate, type TerrainGraph } fr
  * Nodes per cluster side. Authored: the block size of the walk-block flip stamps, so a cluster's
  * staleness check reads one stamp block.
  */
-export const CLUSTER_SIZE = 16;
+const CLUSTER_SIZE = 16;
 
 /** Region ids a cluster owns: its regions are numbered from 1, and 0 is no region. */
 export const REGIONS_PER_CLUSTER = 256;

@@ -34,12 +34,12 @@ import {
 /** The least a landing outweighs what the seat believes defends its target when no building there lies
  *  clear of the towers and shelters ({@link stormDefence}). Authored: twice, so a wave that loses half its
  *  men to the towers on the way in still holds its edge. */
-export const LANDING_STORM_EDGE: Share = { num: 2, den: 1 };
+const LANDING_STORM_EDGE: Share = { num: 2, den: 1 };
 
 /** The least the men of a storm keep outweighing what defends their objective to storm on: half
  *  {@link LANDING_STORM_EDGE}, the losses on the way in its margin allows for. A wave that launched on a
  *  clear objective needs the whole edge to begin a storm ashore. */
-export const LANDING_STORM_HOLD_EDGE: Share = { num: 1, den: 1 };
+const LANDING_STORM_HOLD_EDGE: Share = { num: 1, den: 1 };
 
 /** The least a landing outweighs the believed defence of a target clear of every tower, and a rescue the
  *  band it sails for. Authored: observed on arabskie_wyspy_wolna_gra_mieszana, a landing at parity with a

@@ -8,7 +8,6 @@ export {
   desperateZones,
   type Intruder,
   isDesperate,
-  OFFENDER_DANGER_MULTIPLIER,
   type SeatThreat,
   soldiersWanted,
   unitDanger,
@@ -16,7 +15,6 @@ export {
 } from './danger.js';
 export { enlistOrders } from './enlist.js';
 export {
-  INTRUDER_SQUAD_MAX,
   type IntruderAnswer,
   type IntruderAnswers,
   intruderAnswers,
@@ -25,13 +23,10 @@ export {
 export {
   disbandMilitia,
   MILITIA_HOLD_TICKS,
-  MILITIA_PEOPLE_SHARE,
-  MILITIA_PER_SEAT_MAX,
   MILITIA_PER_ZONE_MAX,
   musterMilitia,
   SCOUT_CHASE_HOLD_TICKS,
   SCOUT_CHASERS_PER_SCOUT,
-  SCOUT_CHASERS_PER_SEAT_MAX,
 } from './militia.js';
 export {
   MAP_AI_DEFENCE_REACH_POINTS,

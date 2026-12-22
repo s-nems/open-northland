@@ -86,8 +86,8 @@ export const REPLANT_RETRY_EVERY_CHECKS = 5;
  *  only every {@link HOPELESS_REPLANT_RETRY_EVERY_CHECKS} of his checks (authored): a post that keeps
  *  missing rarely gains a patch within seconds, and each miss paid the full search. 60 s at the base
  *  clock, a multiple of the first retry phase. */
-export const REPLANT_MISSES_BEFORE_SLOW_RETRY = 3;
-export const HOPELESS_REPLANT_RETRY_EVERY_CHECKS = 15;
+const REPLANT_MISSES_BEFORE_SLOW_RETRY = 3;
+const HOPELESS_REPLANT_RETRY_EVERY_CHECKS = 15;
 
 export const flagFollowSystem: System = (world, ctx) => {
   const terrain = ctx.terrain;
@@ -247,7 +247,7 @@ const workReaches = new WeakMap<ResourceFootprintCells, readonly [number, number
 
 /** The farthest of `footprint`'s work cells and the lattice neighbours from an anchor on row `ay`. Exported for
  *  its row-parity test, which no public path isolates: the reach only pre-filters a limit's search. */
-export function workReachOf(footprint: ResourceFootprintCells, ay: number): number {
+function workReachOf(footprint: ResourceFootprintCells, ay: number): number {
   let reaches = workReaches.get(footprint);
   if (reaches === undefined) {
     reaches = [workReachOnRow(footprint, EVEN_ROW), workReachOnRow(footprint, ODD_ROW)];

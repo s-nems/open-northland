@@ -10,7 +10,7 @@ import { type ZoneGrid, zoneOfNode } from './ground.js';
 
 /** The goods the brief sums deposits of: the ones the computer player already plans by stable content
  *  id. A good the content set lacks is left out. */
-export const BRIEF_GOOD_IDS: readonly string[] = ['wood', 'stone', 'mud', 'iron', 'gold', 'mushroom'];
+const BRIEF_GOOD_IDS: readonly string[] = ['wood', 'stone', 'mud', 'iron', 'gold', 'mushroom'];
 
 export interface DepositLayers {
   readonly goods: string[];
@@ -20,7 +20,7 @@ export interface DepositLayers {
 
 /** Finite unit weight an infinite deposit contributes to the brief, above every abundance threshold
  *  even when divided across seats, without introducing `Infinity` into integer planning arithmetic. */
-export const INFINITE_DEPOSIT_BRIEF_UNITS = 10_000;
+const INFINITE_DEPOSIT_BRIEF_UNITS = 10_000;
 
 /** Every standing resource's `remaining` summed into its zone and good, and every fish swarm's count
  *  into its shore's zone. */

@@ -8,7 +8,7 @@ import { landscapeTypes } from '../landscape/view.js';
 import { canonicalById, NodeBuckets } from '../spatial/nodes.js';
 
 /** A wall laid one piece at a time, joined end to end, rather than a post of a line. */
-export function isWallPiece(type: ScriptLandscapeType | undefined): boolean {
+function isWallPiece(type: ScriptLandscapeType | undefined): boolean {
   return type?.wall?.joints !== undefined;
 }
 

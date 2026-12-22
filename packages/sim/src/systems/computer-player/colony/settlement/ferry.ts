@@ -66,7 +66,7 @@ function ridersOf(world: World, ship: Entity): Entity[] {
 }
 
 /** The colony's people `ship` may seat: its jobs leave out children, who stay. */
-export function survivorsFor(env: ColonyEnv, ship: Entity): Entity[] {
+function survivorsFor(env: ColonyEnv, ship: Entity): Entity[] {
   const { world, ctx } = env;
   const state = world.tryGet(ship, Vehicle);
   const type = state === undefined ? undefined : contentIndex(ctx.content).vehicles.get(state.vehicleType);

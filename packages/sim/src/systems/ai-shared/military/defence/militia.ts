@@ -49,16 +49,16 @@ import type { ScoutChase } from './intruder-answers.js';
 /** The most civilians one desperate zone arms. */
 export const MILITIA_PER_ZONE_MAX = 4;
 /** The most civilians one seat holds armed at a time. */
-export const MILITIA_PER_SEAT_MAX = 8;
+const MILITIA_PER_SEAT_MAX = 8;
 /** At most one in this many of the seat's people is armed, so the economy keeps running. */
-export const MILITIA_PEOPLE_SHARE = 4;
+const MILITIA_PEOPLE_SHARE = 4;
 /** How long (ticks) a militiaman stays armed after his zone was last desperate: the original's defence
  *  hold after the last blow. */
 export const MILITIA_HOLD_TICKS = 360;
 
 /** The most civilians one enemy scout draws, and one seat holds armed against scouts at a time. */
 export const SCOUT_CHASERS_PER_SCOUT = 2;
-export const SCOUT_CHASERS_PER_SEAT_MAX = 4;
+const SCOUT_CHASERS_PER_SEAT_MAX = 4;
 /** How long (ticks) a scout chaser stays armed after his scout last stood inside his leash: two of the
  *  seat's decisions. With the leash reaching past the band a scout draws chasers inside, a scout pacing the
  *  zone's rim keeps the same men armed rather than arming new ones. */

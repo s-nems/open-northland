@@ -48,7 +48,7 @@ export interface StandingPostGrid {
 }
 
 /** The node {@link StandingPostGrid.collectAround} reports for a post standing off the lattice. */
-export const OFF_LATTICE_NODE = -1;
+const OFF_LATTICE_NODE = -1;
 
 /** Nodes per side of the block {@link StandingPostGrid.collectAround} reads: the node and its neighbours. */
 const BLOCK_SIDE = 3;

@@ -247,7 +247,7 @@ function deriveSettlementDefence(
 /** The fewest enemy fighters seen about a settlement that make a big attack (authored): a computer raid
  *  band's size. A scripted wave comes into sight a few men at a time, so anything from a raid band up is
  *  read as the wave's head, and a lone scout or a pair of wolves is chased as anywhere else. */
-export const BIG_ATTACK_FIGHTERS = 4;
+const BIG_ATTACK_FIGHTERS = 4;
 
 /** Whether a computer seat's last posture review found its strongest enemy clearly stronger: such a seat
  *  fights under its towers ({@link coveredCore}), and its army waits at its base while it launches no wave. */

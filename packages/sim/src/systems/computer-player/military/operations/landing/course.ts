@@ -125,7 +125,7 @@ function shoresOf(
 
 /** How long a land a landing or rescue found no clear way to waits before it is judged again (authored): two
  *  game minutes, so the other lands get their turn and a changed fire is seen soon. */
-export const NO_WAY_RECHECK_TICKS = minutesToTicks(2);
+const NO_WAY_RECHECK_TICKS = minutesToTicks(2);
 
 /** Whether the seat's `kind` found no clear way to `land` within {@link NO_WAY_RECHECK_TICKS}. */
 export function noWayTo(env: OperationEnv, kind: SeaLanding['kind'], land: number): boolean {

@@ -11,7 +11,7 @@ import { anyNeedPressing } from '../../settlers/drives/needs.js';
  * How often (ticks) a hungry or tired hunter looks up from its prey while the planner finds nothing to
  * answer the need with. Pure pacing, no source basis.
  */
-export const HUNT_NEED_BREAK_TICKS = 5 * TICKS_PER_SECOND;
+const HUNT_NEED_BREAK_TICKS = 5 * TICKS_PER_SECOND;
 
 /**
  * Whether a self-committed hunter with a pressing need stands this tick instead of shooting or chasing, so

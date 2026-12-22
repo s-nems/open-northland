@@ -18,7 +18,7 @@ import {
 } from './danger.js';
 
 /** The most soldiers a computer seat sends at one unarmed intruder. Approximation. */
-export const INTRUDER_SQUAD_MAX = 2;
+const INTRUDER_SQUAD_MAX = 2;
 
 /** How the seat answers one unarmed enemy inside its settlement: the free soldiers it sends, leashed to
  *  his zone, or, with none to send at an offender, the civilians near him it asks to strike back (nearest

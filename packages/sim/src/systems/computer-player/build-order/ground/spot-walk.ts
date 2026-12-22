@@ -11,11 +11,11 @@ import { WalkFlood, walkLowerBound, walkSeedNear } from '../../walk-distance.js'
  *  {@link SPOT_WALK_SLACK_TILES} (authored). Observed on ciezka_wspolpraca: every building on the base's
  *  side of the river walked within twice its line and a tile from the base door, and those raised across
  *  it far more: close as the crow flies, half the map round the river on foot. */
-export const SPOT_WALK_LINE_RATIO = 2;
+const SPOT_WALK_LINE_RATIO = 2;
 
 /** The detour a spot near the base may take on top of {@link SPOT_WALK_LINE_RATIO}, in tiles (authored):
  *  round a pond or a grove beside the door, where the line is too short for the ratio alone. */
-export const SPOT_WALK_SLACK_TILES = 8;
+const SPOT_WALK_SLACK_TILES = 8;
 
 const SLACK: Fixed = fx.fromInt(SPOT_WALK_SLACK_TILES);
 

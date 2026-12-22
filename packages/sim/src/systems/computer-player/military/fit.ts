@@ -75,7 +75,7 @@ function waitsForArmour(world: World, ctx: SystemContext, e: Entity): boolean {
 
 /** Whether `player`'s strategy dresses its army: the content has armour and the seat picked an arms side
  *  that dresses its men in it. */
-export function seatDressesArmy(world: World, ctx: SystemContext, player: number): boolean {
+function seatDressesArmy(world: World, ctx: SystemContext, player: number): boolean {
   if (armorGoodsByProtection(ctx.content).length === 0) return false;
   return ARMOURED_SIDES.some((side) => seatHasSide(world, player, side));
 }

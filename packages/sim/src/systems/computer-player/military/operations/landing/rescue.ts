@@ -40,7 +40,7 @@ import { believedLand } from './target.js';
 // on the colony and sail home once none is left. Every figure is authored.
 
 /** The fewest men a rescue sails with. */
-export const RESCUE_LEAST_MEN = 5;
+const RESCUE_LEAST_MEN = 5;
 
 /** An enemy fighter the seat sees inside a colony's watch. */
 interface ColonyThreatSeen {

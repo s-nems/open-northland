@@ -197,7 +197,7 @@ function weaponRoom(
 /** The part of the builder reserve the army floor never reclaims (authored, from skirmish observation): a
  *  third, so the seat's sites keep a crew while the spare men past it drill; with half kept a small seat
  *  never drafted. */
-export const ARMY_FLOOR_BUILDER_CORE: Share = { num: 1, den: 3 };
+const ARMY_FLOOR_BUILDER_CORE: Share = { num: 1, den: 3 };
 
 /** The builder reserve's men past its core of `cap`, the last claimed first: the fresh men it was about to
  *  turn builders ahead of the builders it kept. The core is {@link ARMY_FLOOR_BUILDER_CORE} of the cap, or
@@ -439,7 +439,7 @@ export const WEAPON_VETO_STOCK_MARGIN = 3;
 
 /** Below this stock of a class's best weapon a standing veto on its weaker ones is lifted (authored): the
  *  last one gone, so the class is armed with what the seat has rather than not at all. */
-export const WEAPON_VETO_LIFT_STOCK = 1;
+const WEAPON_VETO_LIFT_STOCK = 1;
 
 /**
  * The AI arms its recruits only with each class's best weapon (authored): short swords, wooden spears and

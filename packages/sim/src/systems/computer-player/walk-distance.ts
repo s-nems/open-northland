@@ -441,7 +441,7 @@ const certainBelowByBudget = new Map<number, Fixed>();
  * lattice from an odd row is the even row's mirror image, so one origin (on an even row) settles the
  * same cost sequence for both.
  */
-export function budgetCertainBelow(budget: number): Fixed {
+function budgetCertainBelow(budget: number): Fixed {
   const known = certainBelowByBudget.get(budget);
   if (known !== undefined) return known;
   const frontier = new WalkFrontier<number>();

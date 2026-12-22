@@ -39,8 +39,6 @@ import { nextStaleZoneTarget } from './stale-zones.js';
 export { druidChestOrder, nextScoutChest } from './chests.js';
 export {
   enemyFighterNear,
-  SCOUT_FIGHTER_CLEARANCE_NODES,
-  SCOUT_FIRE_CLEARANCE_NODES,
   type ScoutDanger,
   scoutDanger,
   seatHasSoldier,
@@ -61,14 +59,13 @@ export {
 } from './signpost-coverage.js';
 export {
   nextStaleZoneTarget,
-  SCOUT_IMPORTANCE,
   SCOUT_REVISIT_TICKS,
   SCOUT_STALENESS_CAP_TICKS,
 } from './stale-zones.js';
 
 /** How long the opening lasts for the scout (authored): six game minutes, while the settlement's first
  *  lattice rings and corridors go up and its gatherers wait on them. */
-export const SCOUT_OPENING_TICKS = 6 * 60 * TICKS_PER_SECOND;
+const SCOUT_OPENING_TICKS = 6 * 60 * TICKS_PER_SECOND;
 /** After the opening the scout's duties take turns in rounds of this length (authored, untuned): two game
  *  minutes. */
 export const SCOUTING_ROUND_TICKS = 2 * 60 * TICKS_PER_SECOND;
@@ -79,13 +76,13 @@ export const SCOUTING_DEADLINE_LEAD_TICKS = 5 * 60 * TICKS_PER_SECOND;
 
 /** Owner ruling: on a map of few start men the scout starts at game minute 15; before it the man is
  *  worth more as a builder. */
-export const SMALL_START_SCOUT_FROM_TICKS = minutesToTicks(15);
+const SMALL_START_SCOUT_FROM_TICKS = minutesToTicks(15);
 
 /** Owner ruling: a seat starts small under this many adult men, heroes not counted (soldiers are, since
  *  the seat turns its start soldiers into civilians). battle_for_the_four_hills_multiplayer seats start
  *  with 7, ciezka_wspolpraca's with 9, specjalna_forteca's and its Ragnarök mode's with 10, the other
  *  measured maps' with 11-13. */
-export const SMALL_START_MEN = 10;
+const SMALL_START_MEN = 10;
 
 /** Whether `player`'s seat holds off its scout at `ctx.tick` (owner ruling): before
  *  {@link SMALL_START_SCOUT_FROM_TICKS} while fewer than {@link SMALL_START_MEN} of the men who stood at the
@@ -116,12 +113,12 @@ export function scoutingOpen(world: World, ctx: SystemContext, player: number): 
 
 /** How far (hex nodes) from the base door a scout with nothing left to do still stands at home
  *  (authored): his 30-node sight, so one who looked at a far zone walks back instead of idling there. */
-export const SCOUT_HOME_RADIUS_NODES = 30;
+const SCOUT_HOME_RADIUS_NODES = 30;
 
 /** Whether scouting leads the scout's duties at `tick`: every other round after the opening. A trip only
  *  starts on a decision, so a round decides which duty the next free scout takes up, not how long he
  *  keeps at it. */
-export function scoutingLeads(tick: number): boolean {
+function scoutingLeads(tick: number): boolean {
   return tick >= SCOUT_OPENING_TICKS && Math.floor(tick / SCOUTING_ROUND_TICKS) % 2 === 1;
 }
 

@@ -6,7 +6,7 @@ import { softColliderSettler } from './bodies.js';
 
 /** How an entity takes part in body collision: not at all, as a soft collider, or as a firm one. */
 export const NOT_A_COLLIDER = 0;
-export const SOFT_COLLIDER = 1;
+const SOFT_COLLIDER = 1;
 export const FIRM_COLLIDER = 2;
 type ColliderKind = typeof NOT_A_COLLIDER | typeof SOFT_COLLIDER | typeof FIRM_COLLIDER;
 

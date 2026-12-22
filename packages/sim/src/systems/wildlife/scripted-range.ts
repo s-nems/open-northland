@@ -18,7 +18,7 @@ import { stopAtNextNode } from '../movement/nav-state.js';
 /** The narrowest leash, in map points. A stacked animal steps up to 2 points aside to clear its neighbour;
  *  a narrower leash would call it straight back and the two would alternate. The content's own ranges are
  *  at least 3. */
-export const LEASH_FLOOR_POINTS = 3;
+const LEASH_FLOOR_POINTS = 3;
 
 /** Keep the wild animals `members` within `range` map points of `point` from now on, as {@link leashAnimal}
  *  binds each, parting the herds the line leaves bound unlike. */

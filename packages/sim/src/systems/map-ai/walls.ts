@@ -22,7 +22,7 @@ import { entityNode } from '../spatial/nodes.js';
 import { REBUILD_NEAR_POINTS } from './rebuild.js';
 
 /** Wall sites the handler raises a pass at most. Original behavior. */
-export const WALL_REBUILD_PASS_LIMIT = 10;
+const WALL_REBUILD_PASS_LIMIT = 10;
 
 /**
  * The seat's walls and gates as its first handler turn finds them, nearest `centre` first, ties by

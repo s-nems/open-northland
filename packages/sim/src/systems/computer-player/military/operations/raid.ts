@@ -58,34 +58,34 @@ const SECONDS_PER_MINUTE = 60;
 
 /** The band a raid takes, and the fewest it sets out with. */
 export const RAID_BAND_MEN = 4;
-export const RAID_MIN_MEN = 3;
+const RAID_MIN_MEN = 3;
 /** The free men a raid always leaves at the barracks door: the smallest wave. */
-export const RAID_HOME_FLOOR_MEN = WAVE_MIN_SOLDIERS;
+const RAID_HOME_FLOOR_MEN = WAVE_MIN_SOLDIERS;
 /** The shortest and longest wait for a seat's next raid, from its peace end for the first and from the
  *  end of the last for every other, drawn anew each time from the seeded roll (owner ruling: raids are a
  *  rare distraction, one or two a game). */
-export const RAID_DELAY_MIN_TICKS = 20 * SECONDS_PER_MINUTE * TICKS_PER_SECOND;
-export const RAID_DELAY_MAX_TICKS = 60 * SECONDS_PER_MINUTE * TICKS_PER_SECOND;
+const RAID_DELAY_MIN_TICKS = 20 * SECONDS_PER_MINUTE * TICKS_PER_SECOND;
+const RAID_DELAY_MAX_TICKS = 60 * SECONDS_PER_MINUTE * TICKS_PER_SECOND;
 /** The chance, in percent, that a seat whose plan is not the harasser's raids at all in a match, drawn
  *  once at its peace end (owner ruling: some seats never raid, the harasser plan always does; the even
  *  chance is authored). */
-export const RAID_SEAT_CHANCE_PCT = 50;
+const RAID_SEAT_CHANCE_PCT = 50;
 /** How near the door, and then each waypoint or home, the band counts as gathered there. */
-export const RAID_GATHER_RADIUS_NODES = 10;
+const RAID_GATHER_RADIUS_NODES = 10;
 /** The most a raid waits for its band at the door, walks one leg, strikes, or walks home. */
-export const RAID_FORM_TIMEOUT_TICKS = 30 * TICKS_PER_SECOND;
-export const RAID_LEG_TIMEOUT_TICKS = 2 * SECONDS_PER_MINUTE * TICKS_PER_SECOND;
-export const RAID_STRIKE_TIMEOUT_TICKS = 3 * SECONDS_PER_MINUTE * TICKS_PER_SECOND;
-export const RAID_WITHDRAW_TIMEOUT_TICKS = 3 * SECONDS_PER_MINUTE * TICKS_PER_SECOND;
+const RAID_FORM_TIMEOUT_TICKS = 30 * TICKS_PER_SECOND;
+const RAID_LEG_TIMEOUT_TICKS = 2 * SECONDS_PER_MINUTE * TICKS_PER_SECOND;
+const RAID_STRIKE_TIMEOUT_TICKS = 3 * SECONDS_PER_MINUTE * TICKS_PER_SECOND;
+const RAID_WITHDRAW_TIMEOUT_TICKS = 3 * SECONDS_PER_MINUTE * TICKS_PER_SECOND;
 /** How far around its target a raid looks for people to strike. */
-export const RAID_STRIKE_RADIUS_NODES = 24;
+const RAID_STRIKE_RADIUS_NODES = 24;
 /** How long a raid at its target waits for someone to strike before it goes home. */
-export const RAID_IDLE_TICKS = 30 * TICKS_PER_SECOND;
+const RAID_IDLE_TICKS = 30 * TICKS_PER_SECOND;
 /** Every how many of the seat's decisions it looks for a raid to open (authored): a raid is never
  *  urgent, and the target scan reads the enemies' people. */
 export const RAID_LOOK_EVERY_DECISIONS = 3;
 /** The share of its men, in percent, a raid may lose before it turns back. */
-export const RAID_LOSS_PCT = 50;
+const RAID_LOSS_PCT = 50;
 
 const PERCENT = 100;
 

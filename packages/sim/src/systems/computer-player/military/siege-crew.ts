@@ -27,7 +27,7 @@ import { continentOf } from './march/geometry.js';
 
 /** The band around a barracks or tower door (Manhattan half-cell nodes) a catapult parks in: off the
  *  door and its approach, still inside the settlement. */
-export const PARK_RING_MIN_NODES = 6;
+const PARK_RING_MIN_NODES = 6;
 export const PARK_RING_MAX_NODES = 16;
 
 /** How far apart (Manhattan half-cell nodes) two parked catapults stand: three cells, so their bodies
@@ -230,7 +230,7 @@ function raidOrders(
  * Once no raid stands (`raid` false), a catapult still on an attack-move, sent at a raid or come home from
  * a wave, is parked too.
  */
-export function parkingOrders(
+function parkingOrders(
   world: World,
   ctx: SystemContext,
   terrain: TerrainGraph,

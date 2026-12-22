@@ -45,13 +45,11 @@ export {
 } from './coin-drill.js';
 export {
   GATHER_MARCH_TIMEOUT_TICKS,
-  GATHER_QUORUM_PERCENT,
   GATHER_STANDOFF_NODES,
   GATHER_TOWER_CLEARANCE_HEX,
   GATHER_WAIT_TICKS,
   SIEGE_MARCH_MIN_CATAPULTS,
   SIEGE_TIMEOUT_TICKS,
-  SIEGE_TOWER_RADIUS_NODES,
 } from './march/index.js';
 export {
   ASSAULT_RING_RADIUS_NODES,
@@ -65,27 +63,20 @@ export {
 } from './operations/index.js';
 export {
   RAID_BAND_MEN,
-  RAID_DELAY_MAX_TICKS,
-  RAID_DELAY_MIN_TICKS,
   RAID_LOOK_EVERY_DECISIONS,
-  RAID_SEAT_CHANCE_PCT,
 } from './operations/raid.js';
 export { SOLDIER_OUTFIT_GOOD_IDS } from './outfit.js';
 export {
   ARMY_CAP_SOLDIERS,
-  LATE_WAVE,
   OPENING_WAVE,
   WAVE_GATHER_TICKS,
-  WAVE_RAMP_TICKS,
   waveBandAt,
 } from './plan.js';
 export {
   type CrewedCatapult,
   crewedCatapults,
   PARK_RING_MAX_NODES,
-  PARK_RING_MIN_NODES,
   PARK_SPACING_NODES,
-  parkingOrders,
 } from './siege-crew.js';
 
 /** Autonomous campaign and siege crews consume only the force left after authored assignments and

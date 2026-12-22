@@ -29,7 +29,7 @@ export {
   GATHER_STANDOFF_NODES,
   GATHER_TOWER_CLEARANCE_HEX,
 } from './route.js';
-export { SIEGE_TIMEOUT_TICKS, SIEGE_TOWER_RADIUS_NODES } from './siege.js';
+export { SIEGE_TIMEOUT_TICKS } from './siege.js';
 
 // A launched wave walks to a gathering point short of the enemy base, waits there until most of it has
 // arrived, then goes in on its objective as one group attack-move. Owner ruling: attacks must not crawl;
@@ -41,7 +41,7 @@ export { SIEGE_TIMEOUT_TICKS, SIEGE_TOWER_RADIUS_NODES } from './siege.js';
 export const SIEGE_MARCH_MIN_CATAPULTS = 4;
 
 /** The share of the wave's men (percent) that has to stand at the gathering point before it goes in. */
-export const GATHER_QUORUM_PERCENT = 75;
+const GATHER_QUORUM_PERCENT = 75;
 
 /** How long the wave waits at the gathering point for its stragglers, from its first man's arrival. */
 export const GATHER_WAIT_TICKS = 45 * TICKS_PER_SECOND;

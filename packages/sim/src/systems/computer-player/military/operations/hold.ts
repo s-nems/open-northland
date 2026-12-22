@@ -31,24 +31,24 @@ import { nodeOfEntity } from './raid-target.js';
 const SECONDS_PER_MINUTE = 60;
 
 /** The fewest men a hold sets out with or keeps before it turns back. */
-export const HOLD_MIN_MEN = 4;
+const HOLD_MIN_MEN = 4;
 /** The free men a hold always leaves at the barracks door: the smallest wave. */
 export const HOLD_HOME_FLOOR_MEN = WAVE_MIN_SOLDIERS;
 /** A band sets out, and reinforces, until its points reach this share of the defence believed at the
  *  area: clearly stronger than what holds it. */
-export const HOLD_EDGE: Share = { num: 5, den: 4 };
+const HOLD_EDGE: Share = { num: 5, den: 4 };
 /** A band turns back once the believed defence reaches this share of its points, reinforced as far as the
  *  army allows: clearly outmatched. */
-export const HOLD_OUTMATCHED: Share = { num: 3, den: 2 };
+const HOLD_OUTMATCHED: Share = { num: 3, den: 2 };
 /** The share of all the men it sent, in percent, a hold may lose before it turns back. */
-export const HOLD_LOSS_PCT = 60;
+const HOLD_LOSS_PCT = 60;
 /** How long after a hold ends before the next one forms: a retry once the enemy has moved on. */
-export const HOLD_RETRY_TICKS = 5 * SECONDS_PER_MINUTE * TICKS_PER_SECOND;
+const HOLD_RETRY_TICKS = 5 * SECONDS_PER_MINUTE * TICKS_PER_SECOND;
 /** How near the door the band counts as gathered, and the most it waits there. */
-export const HOLD_GATHER_RADIUS_NODES = 10;
-export const HOLD_FORM_TIMEOUT_TICKS = 30 * TICKS_PER_SECOND;
+const HOLD_GATHER_RADIUS_NODES = 10;
+const HOLD_FORM_TIMEOUT_TICKS = 30 * TICKS_PER_SECOND;
 /** The most a band walks to its area, or home, before it counts as arrived: a large map's crossing. */
-export const HOLD_MARCH_TIMEOUT_TICKS = 6 * SECONDS_PER_MINUTE * TICKS_PER_SECOND;
+const HOLD_MARCH_TIMEOUT_TICKS = 6 * SECONDS_PER_MINUTE * TICKS_PER_SECOND;
 /** Every how many of the seat's decisions it looks for a hold to open: the read counts the enemies'
  *  fighters. */
 export const HOLD_LOOK_EVERY_DECISIONS = 3;

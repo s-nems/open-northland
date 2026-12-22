@@ -45,23 +45,23 @@ import { gaugeDistanceWithin, wallGaugeOf } from './walls.js';
 // ring sums: one zone per building an enemy stands inside the watch band of.
 
 /** Danger of an enemy civilian. Original behavior. */
-export const CIVILIAN_DANGER = 1;
+const CIVILIAN_DANGER = 1;
 /** Danger of an enemy soldier or hero, and what each piece of his gear adds. Original behavior. */
-export const SOLDIER_DANGER = 10;
-export const ARMOUR_DANGER = 10;
-export const WEAPON_DANGER = 10;
+const SOLDIER_DANGER = 10;
+const ARMOUR_DANGER = 10;
+const WEAPON_DANGER = 10;
 /** Danger of an enemy vehicle, and of one a commander drives. Original behavior. */
-export const VEHICLE_DANGER = 10;
-export const COMMANDED_VEHICLE_DANGER = 50;
+const VEHICLE_DANGER = 10;
+const COMMANDED_VEHICLE_DANGER = 50;
 
 /** What a manned tower and a standing shelter inside a zone add to its defence: the original's danger
  *  values for a tower and a house, read here as the protection they give. Approximation. */
-export const TOWER_DEFENCE = 40;
-export const SHELTER_DEFENCE = 5;
+const TOWER_DEFENCE = 40;
+const SHELTER_DEFENCE = 5;
 
 /** How many times its plain danger an enemy civilian who struck or robbed the seat weighs; a soldier or
  *  vehicle already weighs his own. Approximation: an offending civilian then weighs a soldier. */
-export const OFFENDER_DANGER_MULTIPLIER = 10;
+const OFFENDER_DANGER_MULTIPLIER = 10;
 
 /** The zone danger from which the seat answers. Original behavior for its defend task. */
 export const DEFEND_DANGER_THRESHOLD = 6;
@@ -70,7 +70,7 @@ const SOLDIERS_WANTED_ROUNDING = 5;
 
 /** How many times its defence a zone's armed danger must pass to count as desperate: forces roughly a
  *  match for the seat's leave its civilians at work. Approximation. */
-export const DESPERATE_DANGER_RATIO = 2;
+const DESPERATE_DANGER_RATIO = 2;
 
 /** One enemy unit inside the settlement, where he stands and what he weighs. */
 export interface Intruder {
