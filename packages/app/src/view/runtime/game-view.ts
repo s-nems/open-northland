@@ -66,7 +66,6 @@ import { displayViewOf, uiScaleFor } from '@open-northland/ui/layout/ui-scale';
 import { createTooltip, TOOLTIP_Z_INDEX } from '@open-northland/ui/parts/tooltip';
 import { mountHudDomRoot } from '@open-northland/ui/root';
 import { currentDiagGameSession, setDiagGameSession } from '@open-northland/world/diag/session';
-import { assistantShortagesOf } from '@open-northland/world/game/assistant-shortages';
 import { recordedName, settlerName } from '@open-northland/world/game/character-names/index';
 import {
   installPetNames,
@@ -141,10 +140,6 @@ import {
 import type { ResidentRow } from '../../hud/tool-panel/residents/rows.js';
 import { inGroup } from '../../hud/tool-panel/residents/rows.js';
 import { presentationPack } from '../../presentation/pack.js';
-import { seatBookingsOf } from '../assistant/bookings.js';
-import { assistantCountersSeam } from '../assistant/counters.js';
-import { assistantArmorSeam, assistantWeaponSeam } from '../assistant/gear-lines.js';
-import { assistantGrantsSeam } from '../assistant/grants.js';
 import { createDiplomacyActions } from '../diplomacy-actions.js';
 import {
   applyGameSpeed,
@@ -214,6 +209,7 @@ import { type CaptureReplayFile, createSessionRecording } from './save-load/reco
 import { browserReplayStore } from './save-load/replay-store.js';
 import { worldScreenshot, worldThumbnail } from './save-load/thumbnail.js';
 import { mountScriptHud } from './script-hud.js';
+import { createSeatAssistant } from './seat/assistant.js';
 import { createSeatDiplomacy } from './seat/diplomacy.js';
 import { createLocalSeat } from './seat/local-seat.js';
 import { createSeatOrders } from './seat/orders.js';
@@ -767,10 +763,6 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     const standingsFor = memoBySnapshot((snapshot: WorldSnapshot) =>
       seatStandings(snapshot, sightSeats, (seat) => host.matchOutcome(seat), personJobOf),
     );
-    const assistantBookingsFor = memoBySnapshot(
-      (snapshot: WorldSnapshot) => seatBookingsOf(snapshot, viewer.seat()),
-      () => viewer.version(),
-    );
     const assistantTip = createTooltip();
     const goodIcons = createGoodIconPainter(pack, host.content);
     cleanup.push(() => assistantTip.destroy());
@@ -861,17 +853,13 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       cameraGestures: cameraCtl.gestures,
       enqueue: orders.player,
       ...(sharedClock ? {} : { enqueueTrusted: orders.trusted }),
-      assistant: {
-        counters: assistantCountersSeam(host, viewer.seat, orders.player, !readOnly()),
-        switches: assistantGrantsSeam(host, host.content, viewer.seat, orders.player, !readOnly()),
-        weapons: assistantWeaponSeam(host, viewer.seat, orders.player, !readOnly()),
-        armor: assistantArmorSeam(host, viewer.seat, orders.player, !readOnly()),
-        bookings: () => assistantBookingsFor(host.snapshot()),
-        shortages: () => assistantShortagesOf(host.snapshot(), host.content, viewer.seat()),
-        access: () => (viewer.seat() === null ? 'noSeat' : readOnly() ? 'watching' : 'control'),
+      assistant: createSeatAssistant({
+        host,
+        seat: localSeat,
+        submit: orders.player,
         tooltip: assistantTip,
         paintGood: goodIcons,
-      },
+      }),
       papers: {
         read: () => {
           const seat = viewer.seat();
