@@ -386,7 +386,7 @@ describe('the rule list of the Reguły tab', () => {
   });
 
   it('removes the folder of a heading Delete is pressed on, whatever rules are selected', async () => {
-    const { model } = await open();
+    const { model, undoToasts } = await open();
     click(row(1), { ctrlKey: true });
     const heading = document.querySelectorAll<HTMLElement>(
       '.editor-rules__line--folder .editor-rules__folder',
@@ -396,6 +396,7 @@ describe('the rule list of the Reguły tab', () => {
     click(buttonNamed('Usuń folder'));
     expect([model.main.script.folders.length, rulesOf(model)]).toHaveLength(2);
     expect(model.main.script.folders.map((folder) => folder.rules.length)).toEqual([5]);
+    expect(undoToasts).toHaveLength(1);
   });
 
   it('moves the selection to a folder as one step that counts it, the moved rules in view', async () => {

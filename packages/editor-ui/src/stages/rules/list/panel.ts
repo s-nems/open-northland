@@ -51,8 +51,8 @@ import { type UseCandidate, useCandidates } from './use-candidates.js';
 const EXCLUSIVE: Readonly<Partial<Record<RuleFilter, RuleFilter>>> = { on: 'off', off: 'on' };
 
 export interface ListPanelDeps
-  extends Pick<RulesStageDeps, 'words' | 'model' | 'scope' | 'frame' | 'toast' | 'undo' | 'scale'>,
-    Pick<FolderActionsDeps, 'commit' | 'commitEditor' | 'dialog'> {
+  extends Pick<RulesStageDeps, 'words' | 'model' | 'scope' | 'frame' | 'toast' | 'scale'>,
+    Pick<FolderActionsDeps, 'commit' | 'commitEditor' | 'dialog' | 'toastUndo'> {
   readonly index: ScriptIndex;
   readonly reading: RuleReading;
   readonly selection: RuleSelection;
@@ -241,10 +241,7 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
         if (edit.refused !== null) return;
         // The opened rule stays open: the author is sorting its lines out.
         commit(edit);
-        deps.toast(formatMessage(list.lineMoved[held.list], { rule: ruleTitle(id) }), {
-          label: words.shell.undo,
-          run: deps.undo,
-        });
+        deps.toastUndo(formatMessage(list.lineMoved[held.list], { rule: ruleTitle(id) }));
       },
     },
   );
@@ -255,6 +252,7 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
     commit,
     commitEditor: deps.commitEditor,
     toast: deps.toast,
+    toastUndo: deps.toastUndo,
     scale: deps.scale,
     folderName: shownFolderName,
     dialog: deps.dialog,
@@ -451,10 +449,7 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
       const from = index.rule(source)?.rule;
       return made !== undefined && from !== undefined && outOfPlay(index, made) && !outOfPlay(index, from);
     }).length;
-    deps.toast(off === 0 ? said : `${said} ${countText(list.copiesOff, off)}`, {
-      label: words.shell.undo,
-      run: deps.undo,
-    });
+    deps.toastUndo(off === 0 ? said : `${said} ${countText(list.copiesOff, off)}`);
   }
   /** „#12 Fala”: rule `id`'s number in run order and its name. */
   function ruleTitle(id: RuleId): string {

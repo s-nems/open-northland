@@ -52,6 +52,8 @@ export interface GroupsTabDeps {
   /** Commit a script edit with the briefing edit `made`, as one undo step named as `made` is. */
   readonly commitPage: (edit: ScriptEdit, made: TextEdit) => void;
   readonly toast: (text: string) => void;
+  /** A passing note of what a step took away, with „Cofnij”. */
+  readonly toastUndo: (text: string) => void;
   /** The interface scale of the editor's plane, which a dialog's own plane takes. */
   readonly scale: () => number;
   /** Show this tab, before the keyboard goes into it. */
@@ -147,6 +149,7 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
         pickEndedOn = script();
       },
       toast: deps.toast,
+      toastUndo: deps.toastUndo,
       open: deps.openLine,
       openPlan: deps.openPlan,
       showAll: (group) =>

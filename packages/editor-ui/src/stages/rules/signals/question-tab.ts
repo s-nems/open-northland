@@ -53,6 +53,8 @@ export interface QuestionsTabDeps {
   readonly commit: (edit: ScriptEdit) => void;
   readonly commitText: (edit: TextScriptEdit) => void;
   readonly toast: (text: string) => void;
+  /** A passing note of what a step took away, with „Cofnij”. */
+  readonly toastUndo: (text: string) => void;
   /** The interface scale of the editor's plane, which a dialog's own plane takes. */
   readonly scale: () => number;
   /** The editor's frame, which a popover keeps inside. */
@@ -168,7 +170,7 @@ export function createQuestionsTab(deps: QuestionsTabDeps): ThingTab<Question> {
       const said = own.answerDeleting;
       const run = (): void => {
         deps.commitText(deleteQuestionAnswer(scope, question.id, answer));
-        deps.toast(formatMessage(said.deleted, { number: answer }));
+        deps.toastUndo(formatMessage(said.deleted, { number: answer }));
       };
       const lines = linesAwaiting(index, question.id, answer);
       if (lines.length === 0) {

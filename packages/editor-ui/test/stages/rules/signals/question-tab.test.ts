@@ -161,7 +161,7 @@ describe('the Wybory part of the Akcje tab', () => {
   });
 
   it('adds answers up to the most a question offers and removes one, the rules waiting for it asked first', async () => {
-    const { model, history } = await openQuestions();
+    const { model, history, undoToasts } = await openQuestions();
     const answers = () => model.main.script.questions?.[0]?.answers.length;
     expect(keyed<HTMLButtonElement>('question.answer.1.remove').disabled).toBe(true);
     click(keyed('question.addAnswer'));
@@ -174,6 +174,7 @@ describe('the Wybory part of the Akcje tab', () => {
     for (let last = MISSION_QUESTION_MAX_ANSWERS; last > 3; last--)
       click(keyed(`question.answer.${last}.remove`));
     expect(answers()).toBe(3);
+    expect(undoToasts.at(-1)).toBe('Usunięto opcję 4.');
     // Rule 5 waits for the second: the dialog asks, and the rule keeps the answer empty.
     click(keyed('question.answer.2.remove'));
     expect(answers()).toBe(3);

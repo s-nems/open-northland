@@ -113,6 +113,8 @@ export interface SignalsTabDeps {
   readonly commitScripts: (edits: ScriptEdits) => void;
   readonly commitText: (edit: TextScriptEdit) => void;
   readonly toast: (text: string) => void;
+  /** A passing note of what a step took away, with „Cofnij”. */
+  readonly toastUndo: (text: string) => void;
   /** The interface scale of the editor's plane, which a dialog's own plane takes. */
   readonly scale: () => number;
   /** The editor's frame, which a popover keeps inside. */

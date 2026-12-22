@@ -218,6 +218,8 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   const setDialog = (open: { close(): void } | null): void => {
     dialog = open;
   };
+  /** A passing note of a step, with „Cofnij”, which takes the step back. */
+  const toastUndo = (text: string): void => deps.toast(text, { label: words.shell.undo, run: deps.undo });
 
   const script = (): ScriptDocument => scope.script;
   const rules = (): Rule[] => script().folders.flatMap((folder) => folder.rules);
@@ -298,12 +300,8 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       }
       const at = script().folders.findIndex((each) => each.id === folder);
       const name = listPanel.folderName(script().folders[at]?.label, at);
-      deps.toast(
+      toastUndo(
         madeText(words, made.length, formatMessage(words.rules.vocabulary.values.quoted, { text: name })),
-        {
-          label: words.shell.undo,
-          run: deps.undo,
-        },
       );
     },
     openPlayers: () => deps.openStage('players'),
@@ -411,6 +409,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     openRuleIn: deps.openRuleIn,
     commitPage: (edit, made) => commitScriptAndPageEdit(model, history, edit, made),
     toast: deps.toast,
+    toastUndo,
     scale: deps.scale,
     map,
     marks,
@@ -443,7 +442,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
           showRules: () => showFiltered('ending'),
           openPlayers: () => deps.openStage('players'),
           toast: deps.toast,
-          undo: deps.undo,
+          toastUndo,
           scale: deps.scale,
           dialog: setDialog,
         });
@@ -460,7 +459,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     commitEditor: (edit) => commitEndingEdit(model, history, edit),
     frame: deps.frame,
     toast: deps.toast,
-    undo: deps.undo,
+    toastUndo,
     scale: deps.scale,
     dialog: setDialog,
     focusName: () => opened.focusName(),

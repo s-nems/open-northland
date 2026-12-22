@@ -39,6 +39,8 @@ export interface GroupFormDeps {
   /** A member pick of the form ended. */
   readonly pickEnded: () => void;
   readonly toast: (text: string) => void;
+  /** A passing note of what a step took away, with „Cofnij”. */
+  readonly toastUndo: (text: string) => void;
   readonly open: (line: ThingLine) => void;
   /** Open the computer plan of `use.seat` in Gracze, the keyboard on the field `use.path`, with the
    *  trail back here, where `back` gives the keyboard back. */
@@ -132,7 +134,7 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
     const group = shown;
     if (group === null || deps.members(group).length === 0) return;
     deps.commit(emptyGroup(deps.script(), group.id));
-    deps.toast(formatMessage(own.emptied, { group: deps.name(group) }));
+    deps.toastUndo(formatMessage(own.emptied, { group: deps.name(group) }));
     pick.focus();
   });
 

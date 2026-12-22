@@ -66,6 +66,8 @@ export interface ThingTabsDeps {
   /** Commit a script edit with the briefing edit `made`, as one undo step named as `made` is. */
   readonly commitPage: (edit: ScriptEdit, made: TextEdit) => void;
   readonly toast: (text: string) => void;
+  /** A passing note of what a step took away, with „Cofnij”. */
+  readonly toastUndo: (text: string) => void;
   /** The interface scale of the editor's plane, which a dialog's own plane takes. */
   readonly scale: () => number;
   readonly map: GuardedMap;
@@ -139,6 +141,7 @@ export function createThingTabs(deps: ThingTabsDeps): ThingTabs {
     index: deps.index,
     commit: deps.commit,
     toast: deps.toast,
+    toastUndo: deps.toastUndo,
     scale: deps.scale,
     frame: deps.frame,
     openLine: deps.openLine,

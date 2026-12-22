@@ -213,6 +213,8 @@ export interface OpenedStage {
   readonly stage: RulesStage;
   /** Every toast the stage showed, in order. */
   readonly toasts: string[];
+  /** The toasts among them that offer „Cofnij”. */
+  readonly undoToasts: string[];
   /** Every stage the Rules stage asked to open, a briefing page as `texts:<page>` and a text's row as
    *  `text:<id>`. */
   readonly opens: string[];
@@ -298,6 +300,7 @@ export async function openRulesStage(
   const { model } = openWithScript(script, subScript);
   const history = createHistory();
   const toasts: string[] = [];
+  const undoToasts: string[] = [];
   const opens: string[] = [];
   const travels: OpenedStage['travels'] = [];
   const map = fakeMap();
@@ -321,7 +324,11 @@ export async function openRulesStage(
     frame: () => document.body,
     mapView: () => document.body,
     scale: () => 1,
-    toast: (text) => toasts.push(text),
+    toast(text, actions) {
+      toasts.push(text);
+      const offered = actions === undefined ? [] : 'run' in actions ? [actions] : actions;
+      if (offered.some((action) => action.label === words.shell.undo)) undoToasts.push(text);
+    },
     undo: () => history.undo(),
     openStage: (next) => opens.push(next),
     openPage(page, trail, back) {
@@ -368,6 +375,7 @@ export async function openRulesStage(
     history,
     stage,
     toasts,
+    undoToasts,
     opens,
     travels,
     map,

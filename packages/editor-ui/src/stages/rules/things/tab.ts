@@ -159,6 +159,8 @@ export interface ThingTabDeps {
   readonly script: () => ScriptDocument;
   readonly commit: (edit: ScriptEdit) => void;
   readonly toast: (text: string) => void;
+  /** A passing note of what a step took away, with „Cofnij”. */
+  readonly toastUndo: (text: string) => void;
   /** The interface scale of the editor's plane, which a dialog's own plane takes. */
   readonly scale: () => number;
   /** The editor's frame, which a popover keeps inside. */
@@ -343,7 +345,7 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
       else if (spec.commitDeletion === undefined) deps.commit(deleteFromScript(script(), id));
       else spec.commitDeletion(thing, deleteFromScript(script(), id));
       draw();
-      deps.toast(said.deleted);
+      deps.toastUndo(said.deleted);
       if (next === null || !lists.focusRow(next)) lists.focusAdd();
     };
     if (lines.length === 0 && notes.length === 0) {
