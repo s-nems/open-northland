@@ -36,6 +36,8 @@ export function createSelectionMarquee(projection: MarqueeProjection): {
   readonly begin: (clientX: number, clientY: number) => void;
   readonly update: (clientX: number, clientY: number) => void;
   readonly release: (clientX: number, clientY: number) => MarqueeRelease | null;
+  /** Drops the drag with nothing selected. */
+  readonly cancel: () => void;
   readonly active: () => boolean;
   readonly dispose: () => void;
 } {
@@ -43,6 +45,10 @@ export function createSelectionMarquee(projection: MarqueeProjection): {
   element.style.cssText = MARQUEE_STYLE;
   document.body.append(element);
   let anchor: Point | null = null;
+  const cancel = (): void => {
+    anchor = null;
+    element.style.display = 'none';
+  };
 
   /** The anchor on screen under the camera now, and whether the pointer is a drag away from it. */
   const span = (start: Point, clientX: number, clientY: number) => {
@@ -69,10 +75,10 @@ export function createSelectionMarquee(projection: MarqueeProjection): {
     release(clientX, clientY) {
       if (anchor === null) return null;
       const start = anchor;
-      anchor = null;
-      element.style.display = 'none';
+      cancel();
       return { start, moved: span(start, clientX, clientY).moved };
     },
+    cancel,
     active: () => anchor !== null,
     dispose: () => element.remove(),
   };

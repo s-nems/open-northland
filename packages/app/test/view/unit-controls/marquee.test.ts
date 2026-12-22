@@ -30,6 +30,20 @@ describe('createSelectionMarquee', () => {
     marquee.dispose();
   });
 
+  it('hides a cancelled box and follows the pointer no further', () => {
+    const { projection } = pannedProjection();
+    const marquee = createSelectionMarquee(projection);
+    const box = document.body.lastElementChild as HTMLElement;
+    marquee.begin(50, 50);
+    marquee.update(90, 90);
+    expect(box.style.display).toBe('block');
+    marquee.cancel();
+    marquee.update(120, 120);
+    expect(box.style.display).toBe('none');
+    expect(marquee.release(120, 120)).toBeNull();
+    marquee.dispose();
+  });
+
   it('treats a press released in place under a still camera as a click', () => {
     const { projection } = pannedProjection();
     const marquee = createSelectionMarquee(projection);

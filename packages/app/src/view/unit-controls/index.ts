@@ -723,12 +723,18 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
     if (e.key === 'Shift') endShiftChain();
   };
 
+  /** The button or the Shift key let go in another window never reports it here. */
+  const onBlur = (): void => {
+    marquee.cancel();
+    endShiftChain();
+  };
+
   canvas.addEventListener('mousedown', onMouseDown);
   window.addEventListener('mousemove', onMouseMove);
   window.addEventListener('mouseup', onMouseUp);
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
-  window.addEventListener('blur', endShiftChain);
+  window.addEventListener('blur', onBlur);
 
   return {
     panelModelContext: chrome.modelContext,
@@ -822,7 +828,7 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
       window.removeEventListener('mouseup', onMouseUp);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
-      window.removeEventListener('blur', endShiftChain);
+      window.removeEventListener('blur', onBlur);
       answered.dispose();
       pendingGroundOrders.dispose();
       orders.dispose();
