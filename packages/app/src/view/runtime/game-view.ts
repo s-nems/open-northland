@@ -3,7 +3,6 @@ import { teamSwatch } from '@open-northland/client-shell/accessibility/team-colo
 import { clearCanvasCursors } from '@open-northland/client-shell/cursors/element';
 import { FrameStats } from '@open-northland/client-shell/diag/frame-stats';
 import { setReportGameView } from '@open-northland/client-shell/diag/report/view';
-import { playFilm } from '@open-northland/client-shell/film/player';
 import { filmSoundSource } from '@open-northland/client-shell/page/sound-background';
 import { createEntryExit, type SwapEntry } from '@open-northland/client-shell/runtime/entry-exit';
 import type { RafLoop } from '@open-northland/client-shell/runtime/raf-loop';
@@ -109,10 +108,6 @@ import { makeGhostPlotAt } from '@open-northland/world-view/placement/ghost-plot
 import { mountScriptTints } from '@open-northland/world-view/script/tints';
 import { createWeatherFeed } from '@open-northland/world-view/weather-feed';
 import { type Application, Container } from 'pixi.js';
-import { campaignFailureDialog } from '../../campaign/failure-dialog.js';
-import { campaignFilm } from '../../campaign/film.js';
-import { campaignLanguage, localizedText } from '../../campaign/locale.js';
-import { createCampaignRuntime } from '../../campaign/runtime.js';
 import { installSessionInstruments } from '../../diag/instruments.js';
 import { createProductSelectionCache } from '../../hud/details-panel/model/settler-work.js';
 import { createDiplomacyMap, type DiplomacyMap } from '../../hud/diplomacy-map/index.js';
@@ -122,7 +117,6 @@ import {
   keepsPlayingAfterResult,
   type MatchResultOverlay,
 } from '../../hud/dom/match-result.js';
-import { createLinkLostScreen, type LinkLostScreen } from '../../hud/dom/network/link-lost-screen.js';
 import { createSystemMenu } from '../../hud/dom/system/menu.js';
 import { createHighlightOverlay } from '../../hud/highlights.js';
 import { type BuildingHoverContext, buildingHoverModel } from '../../hud/hover-card/building.js';
@@ -165,7 +159,6 @@ import {
 } from '../game-tool-panel.js';
 import { type NetSignalSource, pingColour } from '../map-ping/pings.js';
 import { createMapPingSession } from '../map-ping/session.js';
-import { mountNetOverlays } from '../net/overlays.js';
 import type { NetReadout } from '../net/readout.js';
 import { createSeatSurrender } from '../net/surrender.js';
 import { createPlacementGates } from '../placement/gates.js';
@@ -178,21 +171,19 @@ import {
   templeAuraRadius,
   windTrailGoods,
 } from '../projections/index.js';
-import { mountScriptButtons } from '../script/buttons.js';
 import { createScriptEffects } from '../script/effects.js';
 import { createScriptFilms, type ScriptFilms } from '../script/films.js';
 import { createGroundMarkers, type LoadMarkerObjects } from '../script/ground-markers.js';
 import { createScriptMarkers } from '../script/markers.js';
 import { heardMusic, type MapSoundtrack, onceMusic } from '../script/music.js';
-import { mountScriptNotices } from '../script/notices.js';
 import { createScriptPresentation } from '../script/presentation.js';
-import { mountScriptQuestions } from '../script/questions.js';
 import { createScriptSounds } from '../script/sounds.js';
 import { installSpectatorKeys } from '../spectator-keys.js';
 import { createShortfallLook } from '../speed-shortfall.js';
 import { type ControlGroupMembers, isControlGroupMember } from '../unit-controls/control-groups.js';
 import { createUnitControls, type UnitControls } from '../unit-controls/index.js';
 import { createWorldHover } from '../world-hover.js';
+import { createCampaignSession } from './campaign-session.js';
 import { installDebugHandle } from './debug-handle.js';
 import { mountDebugOverlays } from './debug-mounts.js';
 import { startFrameLoop } from './frame-loop.js';
@@ -201,7 +192,9 @@ import { mountGamePresentation } from './game-presentation.js';
 import type { GameSettingsRuntime } from './game-settings.js';
 import { createHostAnswers } from './host-answers.js';
 import { createKnowledgeSource } from './knowledge-source.js';
+import { createMatchProgress } from './match/progress.js';
 import { createMissionTexts } from './mission-texts.js';
+import { mountNetScreens, type NetScreens } from './net-screens.js';
 import { orderAnswerOf } from './order-answer.js';
 import { ownRoadSiteAt } from './own-road-sites.js';
 import { createWallPieces } from './own-wall-pieces.js';
@@ -224,6 +217,7 @@ import { mountQuickSave } from './save-load/quick-save.js';
 import { type CaptureReplayFile, createSessionRecording } from './save-load/recording.js';
 import { browserReplayStore } from './save-load/replay-store.js';
 import { worldScreenshot, worldThumbnail } from './save-load/thumbnail.js';
+import { mountScriptHud } from './script-hud.js';
 import { createSeatDiplomacy } from './seat/diplomacy.js';
 import { createLocalSeat } from './seat/local-seat.js';
 import { noteRestartOnLeave } from './settings-restart.js';
@@ -468,7 +462,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
 
   let loop: RafLoop | null = null;
   let systemMenu: ReturnType<typeof createSystemMenu> | null = null;
-  let linkLost: LinkLostScreen | null = null;
+  let netScreens: NetScreens | null = null;
   const cleanup: (() => void)[] = [];
   cleanup.push(() => clearCanvasCursors(canvas));
   let verdict: MatchResultOverlay | null = null;
@@ -822,7 +816,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       host.content.buildings.filter((b) => b.kind === BUILDING_KIND.vehicle).map((b) => b.typeId),
     );
     const modalOpen = (): boolean =>
-      systemMenu?.isOpen() === true || linkLost?.isOpen() === true || verdict?.isOpen() === true;
+      systemMenu?.isOpen() === true || netScreens?.linkLost() === true || verdict?.isOpen() === true;
     // A restored save can ask for its pending campaign film while the view still mounts; a film's
     // sound follows the live settings, which mount later in this body.
     let settingsMounted: (settings: GameSettingsRuntime) => void = () => undefined;
@@ -853,21 +847,16 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       signal: lifetime.signal,
     });
     scriptFilms = films;
-    const summarySeats = (): readonly number[] =>
-      deps.matchParticipants ??
-      [...new Set([...host.matchRanking().map((rank) => rank.player), localPlayer])].sort((a, b) => a - b);
-    /** Whether every seat's statistics may show: no person still plays the match on whom another seat's
-     *  figures could help. A game on one machine has only its own player; a shared one waits for every
-     *  seat's verdict or every person's. Once over, it stays over. */
-    let statisticsOpen = !sharedClock;
-    const matchOver = (): boolean => {
-      if (statisticsOpen) return true;
-      const seats = summarySeats();
-      statisticsOpen =
-        deps.playersDecided?.() === true ||
-        (seats.length > 0 && seats.every((seat) => host.matchOutcome(seat) !== 'undecided'));
-      return statisticsOpen;
-    };
+    const localWatcher = deps.observer === true && !sharedClock;
+    const match = createMatchProgress({
+      host,
+      localPlayer,
+      participants: deps.matchParticipants,
+      sharedClock,
+      playersDecided: deps.playersDecided,
+      localWatcher,
+      replayUntilTick: deps.replayUntilTick,
+    });
     const seatName = (seat: number): string =>
       deps.playerNickOf?.(seat) ??
       deps.seatNameOf?.(seat) ??
@@ -919,7 +908,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       },
       statistics: {
         host,
-        viewer: () => ({ seat: viewer.seat(), matchOver: matchOver() }),
+        viewer: () => ({ seat: viewer.seat(), matchOver: match.over() }),
         tick: () => host.snapshot().tick,
         watchedName: () => {
           const seat = viewer.seat();
@@ -1163,11 +1152,10 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     // verdict to hear, and a local one sees the result when every seat has its verdict or the
     // recording it watches ends.
     const defeats = createDefeatLog();
-    const localWatcher = deps.observer === true && !sharedClock;
     const summary = resultSummarySource({
       host,
-      seats: summarySeats,
-      matchOver,
+      seats: match.seats,
+      matchOver: match.over,
       observer: localWatcher,
       viewerSeat: () => (watching() ? viewer.seat() : localPlayer),
       watching,
@@ -1179,26 +1167,14 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       seatName,
       seatColour,
       peaceEnd: () => {
-        const ends = summarySeats()
+        const ends = match
+          .seats()
           .map((seat) => seatPeaceEndTickOf(host.snapshot(), seat))
           .filter((tick): tick is number => tick !== null);
         return ends.length === 0 ? null : Math.min(...ends);
       },
       mapName: deps.mapName ?? null,
     });
-    /** A local spectator's result: every seat has its verdict, or the watched recording reached its end.
-     *  Asked once a tick until it fires, then never again. */
-    let localWatchFinished = !localWatcher;
-    let localWatchAskedAt = -1;
-    const localWatchEnded = (tick: number): boolean => {
-      if (localWatchFinished || tick === localWatchAskedAt) return false;
-      localWatchAskedAt = tick;
-      const seats = summarySeats();
-      localWatchFinished =
-        (deps.replayUntilTick !== undefined && tick >= deps.replayUntilTick) ||
-        (seats.length > 0 && seats.every((seat) => host.matchOutcome(seat) !== 'undecided'));
-      return localWatchFinished;
-    };
     verdict = createMatchResultOverlay({
       localPlayer: deps.observer === true ? null : localPlayer,
       sharedClock,
@@ -1248,38 +1224,21 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       tick: host.tick,
     });
     cleanup.push(() => scriptTints.dispose());
-    const notices = mountScriptNotices({
-      plane: hudDom.element,
-      mapText,
-      now: () => performance.now(),
-      seat: () => (viewer.wholeMap() ? null : viewerPlayer()),
-    });
-    cleanup.push(() => notices.dispose());
-    const scriptButtons = mountScriptButtons({
+    const scriptHud = mountScriptHud({
       plane: hudDom.element,
       host,
-      seat: () => (viewer.wholeMap() ? null : viewer.seat()),
-      canCommand: () => !readOnly() && !lifetime.signal.aborted,
+      seat: localSeat,
+      lifetime: lifetime.signal,
       modalOpen,
       mapText,
       goodLabel: (goodType) => goodLabelByType.get(goodType),
-      submit: issueCommand,
-      bindings: keyBindings,
-      cue: uiCue,
-    });
-    cleanup.push(() => scriptButtons.dispose());
-    const scriptQuestions = mountScriptQuestions({
-      plane: hudDom.element,
-      host,
-      seat: () => (viewer.wholeMap() ? null : viewer.seat()),
-      canCommand: () => !readOnly() && !lifetime.signal.aborted,
-      mapText,
       pictureUrl: deps.assetPictureUrl ?? (() => null),
       submit: issueCommand,
+      bindings: keyBindings,
       hold: holdPause(PAUSE_HOLDER_QUESTION),
       cue: uiCue,
     });
-    cleanup.push(() => scriptQuestions.dispose());
+    cleanup.push(() => scriptHud.dispose());
     const modeTitle = deps.modeTitle ?? null;
     if (modeTitle !== null)
       toolPanel.controller.setModeMark(formatMessage(messages().hud.modeMark, { mode: modeTitle }));
@@ -1319,9 +1278,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       },
       presentation: (events) => {
         presentation?.onEvents(events);
-        notices.onEvents(events);
-        scriptButtons.onEvents(events);
-        scriptQuestions.onEvents(events);
+        scriptHud.onEvents(events);
         scriptSounds.onEvents(events);
       },
     });
@@ -1338,42 +1295,16 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     // A watched recording replays its mission events; none of them may write campaign progress.
     const campaign =
       !sharedClock && deps.replayPlayback !== true
-        ? createCampaignRuntime({
-            ...(deps.campaign === undefined ? {} : { campaign: deps.campaign }),
-            language:
-              deps.campaign === undefined
-                ? mapTextLanguage(currentLocale())
-                : campaignLanguage(deps.campaign, currentLocale()),
-            // The world, a sub-map apart from its map: no sub-map is a campaign stage.
-            ...(saveLoad.worldToken === null ? {} : { worldToken: saveLoad.worldToken }),
+        ? createCampaignSession({
+            campaign: deps.campaign,
+            worldToken: saveLoad.worldToken,
             localPlayer,
-            storage: {
-              getItem: (key) => localStorage.getItem(key),
-              setItem: (key, value) => localStorage.setItem(key, value),
-            },
-            pause: () => pauseHolds.hold('campaign'),
-            resume: () => pauseHolds.release('campaign'),
-            play: async (movie) => {
-              if (movie === undefined) return;
-              const language = mapTextLanguage(currentLocale());
-              const settings = await mountedSettings;
-              // In its turn among the map's films, so no two play at once.
-              await films.campaign((signal) =>
-                playFilm({
-                  ...campaignFilm(movie, language),
-                  host: { kind: 'hud', plane: hudDom.element },
-                  size: 'full',
-                  ...(deps.campaign === undefined
-                    ? {}
-                    : { title: localizedText(deps.campaign.title, language) }),
-                  sound: filmSoundSource(settings),
-                  ...(soundDriver === null ? {} : { silenceMusic: () => soundDriver.silenceMusic() }),
-                  signal,
-                }),
-              );
-            },
+            plane: hudDom.element,
+            pauses: pauseHolds,
+            films,
+            settings: mountedSettings,
+            silenceMusic: soundDriver === null ? undefined : () => soundDriver.silenceMusic(),
             exit: finishScript,
-            failed: (recovery) => campaignFailureDialog(hudDom.element, recovery, lifetime.signal),
             signal: lifetime.signal,
           })
         : null;
@@ -1856,7 +1787,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         cameraCtl.setBindings(next);
         showDiplomacyMapKey();
         toolPanel.controller.showKeys();
-        scriptButtons.showKeys();
+        scriptHud.showKeys();
       },
     });
     cleanup.push(() => liveSettings.dispose());
@@ -1884,38 +1815,22 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       ...(deps.rulesReadout === undefined ? {} : { rules: rulesReadout(deps.rulesReadout) }),
     });
 
-    const netOverlays =
-      deps.netPanel === undefined
-        ? null
-        : mountNetOverlays({
-            source: deps.netPanel,
-            scale: hudDom.currentScale,
-            controller: toolPanel.controller,
-            cue: uiCue,
-            notify: (notification) => soundDriver?.notify(notification),
-          });
-    if (netOverlays !== null) cleanup.push(() => netOverlays.dispose());
-    let followLink: (() => void) | null = null;
     if (deps.netPanel !== undefined) {
-      const netPanel = deps.netPanel;
-      const screen = createLinkLostScreen({
+      const screens = mountNetScreens({
+        source: deps.netPanel,
         hud: hudDom,
+        controller: toolPanel.controller,
+        cue: uiCue,
+        notify: (notification) => soundDriver?.notify(notification),
         setCameraSuspended: cameraCtl.setSuspended,
         onLeave: waysOut.toMenu,
+        closeMenu: () => systemMenu?.close(),
+        suspendVerdict: (suspended) => verdict?.setSuspended('linkLost', suspended),
       });
-      linkLost = screen;
-      cleanup.push(() => screen.dispose());
-      // The lost link takes the page over, the open game menu included, until the relay is heard again.
-      followLink = () => {
-        const loss = netPanel.model()?.link.loss ?? null;
-        if (loss !== null) {
-          systemMenu?.close();
-          verdict?.setSuspended('linkLost', true);
-        }
-        screen.refresh(loss);
-        if (loss === null) verdict?.setSuspended('linkLost', false);
-      };
+      netScreens = screens;
+      cleanup.push(() => screens.dispose());
     }
+    const mountedNetScreens = netScreens;
 
     installDebugHandle({
       ...(playtest === null ? {} : { playtest: playtest.handle }),
@@ -1949,19 +1864,16 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         onFrame: (snapshot) => {
           // Put off while a film holds events, which the save would lose.
           if (!films.holding()) autosave?.update(snapshot.tick, liveSettings.settings.current());
-          notices.frame();
-          scriptButtons.frame(snapshot.tick);
-          scriptQuestions.frame();
+          scriptHud.frame(snapshot.tick);
           toolPanel.controller.setOrdersRefused(localSeat.ordersRefusal());
           scriptTints.frame(snapshot.tick);
-          netOverlays?.refresh();
+          mountedNetScreens?.frame();
           // A spectator's seat switch or a rebinding changes what the ping button says.
           mapPing?.refresh();
-          followLink?.();
           // Read per frame over the seats alone: a person leaving decides it as a verdict does.
           if (verdict !== null && deps.playersDecided?.() === true)
             verdict.playersDecided(watching() ? 'undecided' : host.matchOutcome(localPlayer));
-          if (verdict !== null && localWatchEnded(snapshot.tick)) verdict.finish('undecided');
+          if (verdict !== null && match.watchEnds(snapshot.tick)) verdict.finish('undecided');
           deps.onFrame?.(snapshot);
         },
       },
@@ -2016,9 +1928,9 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       presentation,
       perfReadout,
       worldHeld,
-      ...(netOverlays === null ? {} : { clockHeld: () => netOverlays.clockHeld() }),
+      ...(mountedNetScreens === null ? {} : { clockHeld: mountedNetScreens.clockHeld }),
       // A relayed room's pace reaches the bar through the network panel's model instead.
-      ...(sharedClock || netOverlays !== null
+      ...(sharedClock || mountedNetScreens !== null
         ? {}
         : {
             onSpeedShortfall: (delivered: number | null, requested: number) =>
