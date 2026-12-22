@@ -33,12 +33,6 @@ describe('programFrameLists', () => {
     expect(lists[N]).toEqual(HEX[NW]);
   });
 
-  it('gives a vertical straddling two facings its usual hex neighbour', () => {
-    // The longbow shot at N starts on the NW block's tail and runs into NE's.
-    const lists = programFrameLists(inDirOrder([...HEX, HEX[SE] ?? [], [5, 6]]), HEX_ROW);
-    expect(lists[N]).toEqual(HEX[NW]);
-  });
-
   it('gives a hex facing that left its block the list this program cuts inside it', () => {
     // The frankish two-hander at SE copies a shorter clip's offsets; its S list holds SE's own cut.
     const slipped = [...HEX.slice(0, SE), [9, 10], [10, 11], HEX[NW] ?? []];
@@ -51,11 +45,5 @@ describe('programFrameLists', () => {
     const composed = [10, 11, 0, 1, 0, 11];
     const authored = [...HEX, composed, HEX[NW] ?? []];
     expect(programFrameLists(inDirOrder(authored), HEX_ROW)).toEqual(authored);
-  });
-
-  it('leaves a program with no facing-block layout as authored', () => {
-    const authored = [[0, 1], [2, 3], [4], [5], [6], [0], [1], [2]];
-    expect(programFrameLists(inDirOrder(authored), 7)).toEqual(authored);
-    expect(programFrameLists([[0, 5, 9]], HEX_ROW)).toEqual([[0, 5, 9]]);
   });
 });

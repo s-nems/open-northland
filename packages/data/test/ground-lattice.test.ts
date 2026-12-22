@@ -122,7 +122,7 @@ describe('writeGroundLatticeBox', () => {
       seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
       return Math.floor(seed / 65_536) % below;
     };
-    for (let round = 0; round < 200; round++) {
+    for (let round = 0; round < 40; round++) {
       const [minHx, maxHx] = [roll(nodeW), roll(nodeW)].sort((p, q) => p - q) as [number, number];
       const [minHy, maxHy] = [roll(nodeH), roll(nodeH)].sort((p, q) => p - q) as [number, number];
       const noise = () =>

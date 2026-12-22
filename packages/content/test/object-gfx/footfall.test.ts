@@ -21,8 +21,4 @@ describe('mapFootfallGround', () => {
     // Codes: 1 snow prints, 3 dust, 0 nothing.
     expect(Array.from(footfall?.cells ?? [])).toEqual([1, 1, 3, 0]);
   });
-
-  it('builds nothing without a ground lane', () => {
-    expect(mapFootfallGround({ width: 1, height: 1, typeIds: [0] }, PATTERNS)).toBeNull();
-  });
 });

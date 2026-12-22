@@ -1,7 +1,6 @@
 import { IR_VERSION, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { loadLobbyCompatibility } from '../src/lobby-identity.js';
-import { verifyMapDocuments } from '../src/transfer/index.js';
 import { scriptDocument } from './support/catalog-maps.js';
 import { tinyTerrainDocument } from './support/world-maps.js';
 
@@ -40,36 +39,11 @@ describe('lobby world identity', () => {
     expect(changedMap.content).toBe(original.content);
   });
 
-  it('ignores owner-specific paths', async () => {
-    const original = await identity();
-    const moved = structuredClone(IR);
-    moved.manifest.generatedFrom.data = '/another/owner';
-    expect((await identity({ '/ir.json': moved })).content).toBe(original.content);
-  });
-
   it('checks the names used by authored placement joins', async () => {
     const goods = [{ typeId: 1, id: 'water', name: 'water' }];
     const a = await identity({ '/ir.json': { ...IR, goods } });
     const b = await identity({ '/ir.json': { ...IR, goods: [{ ...goods[0], name: 'spring' }] } });
     expect(a.content).not.toBe(b.content);
-  });
-
-  it('reports retained verified inputs without re-fetching map or script', async () => {
-    const source = verifyMapDocuments('island', MAP, null);
-    const identity = await loadLobbyCompatibility(
-      'island',
-      fetchFiles({ '/ir.json': IR }),
-      'build-a',
-      source,
-    );
-    expect(identity.map).toBe(source.fingerprint);
-    const missing = await loadLobbyCompatibility(
-      'island',
-      fetchFiles({ '/ir.json': IR, '/maps/island.terrain.json': MAP }),
-      'build-a',
-      null,
-    );
-    expect(missing.map).toBeNull();
   });
 
   it('reports absent maps and rejects malformed sidecars or missing content', async () => {

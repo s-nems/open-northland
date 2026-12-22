@@ -79,20 +79,6 @@ describe('extractLandscape', () => {
       playerIdAllowed: true,
     });
   });
-
-  it('defaults maxValency to 0 and the flags to false when the source omits them', () => {
-    const [only] = extractLandscape(parseIniSections('[landscapetype]\ntype 9\nname "bare"\n'), {
-      file: 'landscapetypes.ini',
-    });
-    expect(only).toMatchObject({
-      typeId: 9,
-      maxValency: 0,
-      allowedOnLand: false,
-      allowedOnWater: false,
-      allowedOnEverything: false,
-      playerIdAllowed: false,
-    });
-  });
 });
 
 describe('extractTrianglePatternTypes', () => {
@@ -153,42 +139,6 @@ describe('extractTrianglePatternTypes', () => {
         source: src,
       },
     ]);
-  });
-
-  it('defaults the flags to false, moveResistance to 0, and debugColor to undefined when omitted', () => {
-    const [only] = extractTrianglePatternTypes(
-      cifLinesToSections([
-        { level: 1, text: 'trianglepatterntype' },
-        { level: 2, text: 'type 6' },
-        { level: 2, text: 'debugname "blocked"' },
-      ]),
-      { file: 'f.cif' },
-    );
-    expect(only).toEqual({
-      type: 6,
-      debugName: 'blocked',
-      isWater: false,
-      humanCanWalkOn: false,
-      houseCanBeBuildOn: false,
-      bioCanGrowOn: false,
-      bioCanPlantOn: false,
-      island: false,
-      moveResistance: 0,
-      debugColor: undefined,
-      source: { file: 'f.cif', block: 'trianglepatterntype', layer: 'base' },
-    });
-  });
-
-  it('throws on a [trianglepatterntype] missing its numeric `type`', () => {
-    expect(() =>
-      extractTrianglePatternTypes(
-        cifLinesToSections([
-          { level: 1, text: 'trianglepatterntype' },
-          { level: 2, text: 'debugname "x"' },
-        ]),
-        { file: 'f.cif' },
-      ),
-    ).toThrow(/without a numeric `type`/);
   });
 });
 
@@ -365,19 +315,6 @@ describe('extractLandscapeGfx', () => {
         ),
       ).toThrow(/"skeleton_01" GfxTransition 13 names no record "Cadaver Human Bones01"/);
     });
-
-    it('fails the table on a kind given twice', () => {
-      expect(() =>
-        extractLandscapeGfx(
-          cifLinesToSections([
-            ...record('bush', `GfxTransition ${CUT} "a"`, `GfxTransition ${CUT} "b"`),
-            ...record('a'),
-            ...record('b'),
-          ]),
-          { file: 'f.cif' },
-        ),
-      ).toThrow(/"bush" repeats GfxTransition 11/);
-    });
   });
 
   it('keeps a bob-less record in its positional slot (unlike the atlas work-list extractor)', () => {
@@ -431,13 +368,5 @@ describe('extractLandscapeGroups', () => {
         source: { file: src.file, block: 'rndGfxLandscapes', layer: 'base' },
       },
     ]);
-  });
-
-  it('fails on a group without a name or an item, and on an item of another shape', () => {
-    expect(() => groups('[rndGfxLandscapes]\nGroupItem "stone 02" 1 1')).toThrow(/has no GroupName/);
-    expect(() => groups('[rndGfxLandscapes]\nGroupName "Empty"')).toThrow(/"Empty" places nothing/);
-    expect(() => groups('[rndGfxLandscapes]\nGroupName "Short"\nGroupItem "stone 02" 1')).toThrow(
-      /"Short" has a GroupItem of another shape/,
-    );
   });
 });

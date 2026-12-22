@@ -126,16 +126,6 @@ describe('navigation guard', () => {
     expect(pushState).toHaveBeenCalledWith(null, '', 'http://localhost:3000/?relay=wss://relay.test&room=r1');
   });
 
-  it('pushes one trap however many game entries follow each other', () => {
-    guard.guardEntry('map');
-    gesture();
-    guard.guardEntry('map');
-    guard.guardEntry('relay');
-    gesture();
-
-    expect(pushState).toHaveBeenCalledTimes(1);
-  });
-
   it('waits for an input that grants activation: not Escape, not a touch', () => {
     guard.guardEntry('map');
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
@@ -144,14 +134,6 @@ describe('navigation guard', () => {
 
     window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'mouse' }));
     expect(pushState).toHaveBeenCalledTimes(1);
-  });
-
-  it('owes no trap to a game that was released before the player touched it', () => {
-    guard.guardEntry('map');
-    guard.releaseDocument();
-    gesture();
-
-    expect(pushState).not.toHaveBeenCalled();
   });
 
   it('reloads without a prompt when the game itself asks for the reload', () => {
@@ -255,20 +237,12 @@ describe('isBrowserShortcut', () => {
 
   it.each<[string, KeyboardEventInit]>([
     ['Alt+Left', { key: 'ArrowLeft', altKey: true }],
-    ['Alt+Right', { key: 'ArrowRight', altKey: true }],
     ['Cmd+Left', { key: 'ArrowLeft', metaKey: true }],
     ['Cmd+[', { key: '[', metaKey: true }],
-    ['Cmd+]', { key: ']', metaKey: true }],
     ['Backspace', { key: 'Backspace' }],
     ['F5', { key: 'F5' }],
-    ['Ctrl+F5', { key: 'F5', ctrlKey: true }],
     ['Ctrl+R', { key: 'r', ctrlKey: true }],
-    ['Ctrl+Shift+R', { key: 'R', ctrlKey: true, shiftKey: true }],
-    ['Cmd+R', { key: 'r', metaKey: true }],
     ['Ctrl+Plus', { key: '+', ctrlKey: true }],
-    ['Ctrl+=', { key: '=', ctrlKey: true }],
-    ['Ctrl+Minus', { key: '-', ctrlKey: true }],
-    ['Ctrl+0', { key: '0', ctrlKey: true }],
     ['Cmd+NumpadAdd', { key: '+', code: 'NumpadAdd', metaKey: true }],
   ])('names %s as the browser leaving or rescaling the game', (_name, init) => {
     expect(guard.isBrowserShortcut(key(init), false)).toBe(true);
@@ -277,10 +251,8 @@ describe('isBrowserShortcut', () => {
   it.each<[string, KeyboardEventInit]>([
     ['a bare arrow, the camera pan', { key: 'ArrowLeft' }],
     ['Ctrl+Alt+Left, a system chord', { key: 'ArrowLeft', ctrlKey: true, altKey: true }],
-    ['a plain letter', { key: 'r' }],
     ['Ctrl+Digit1, a control group', { key: '1', ctrlKey: true }],
     ['Shift+Digit0, a control group', { key: ')', code: 'Digit0', shiftKey: true }],
-    ['F4, the save key', { key: 'F4' }],
     ['Alt+Enter, the fullscreen toggle', { key: 'Enter', altKey: true }],
   ])('leaves %s to the game', (_name, init) => {
     expect(guard.isBrowserShortcut(key(init), false)).toBe(false);

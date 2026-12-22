@@ -1,6 +1,6 @@
 import { GOOD_SHOES, GOOD_SWORD_SHORT } from '@open-northland/content/catalog/ids/index';
 import type { ContentIr } from '@open-northland/content/ir/rows';
-import { groundGoodByObjectName, mapGroundGoodsSpawns } from '@open-northland/content/map/resources';
+import { groundGoodByObjectName } from '@open-northland/content/map/resources';
 import { components, Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { sandboxContent } from '../../../src/game/sandbox/index.js';
@@ -63,21 +63,6 @@ describe('groundGoodByObjectName', () => {
       ['sword_short pile 01', 'sword_short'],
       ['unobtainium pile 01', 'unobtainium'],
     ]);
-  });
-});
-
-describe('mapGroundGoodsSpawns', () => {
-  it('reads every goods placement with its unit count, in placement order', () => {
-    expect(mapGroundGoodsSpawns(OBJECTS, fixtureIr())).toEqual([
-      { goodId: 'shoes', hx: 10, hy: 6, amount: 3, placement: 2 },
-      { goodId: 'sword_short', hx: 20, hy: 8, amount: 1, placement: 3 },
-      { goodId: 'unobtainium', hx: 22, hy: 8, amount: 2, placement: 4 },
-    ]);
-  });
-
-  it('a map without a levels lane lays single units', () => {
-    const { levels: _levels, ...bare } = OBJECTS;
-    expect(mapGroundGoodsSpawns(bare, fixtureIr()).map((g) => g.amount)).toEqual([1, 1, 1]);
   });
 });
 

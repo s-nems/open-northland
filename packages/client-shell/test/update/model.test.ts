@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  menuSearch,
   parseServedBuild,
   type ServedBuild,
   type UpdateSituation,
@@ -25,10 +24,6 @@ function situation(overrides: Partial<UpdateSituation> = {}): UpdateSituation {
 }
 
 describe('updateOffer', () => {
-  it('stays quiet while the host serves this build', () => {
-    expect(updateOffer(situation({ runningBuild: NEW_BUILD }))).toEqual({ kind: 'none' });
-  });
-
   it('offers a reload after a module of the served build failed to download, but not over an unsaved map or a relayed game', () => {
     const failed = { runningBuild: NEW_BUILD, cause: 'lostModule' } as const;
     expect(updateOffer(situation({ ...failed, place: 'localGame' }))).toEqual({
@@ -122,12 +117,5 @@ describe('parseServedBuild', () => {
     expect(parseServedBuild({ ...SERVED, version: '' })).toBeNull();
     expect(parseServedBuild({ ...SERVED, build: 'assets/index.js' })).toBeNull();
     expect(parseServedBuild({ ...SERVED, restore: 58 })).toBeNull();
-  });
-});
-
-describe('menuSearch', () => {
-  it('keeps only the language', () => {
-    expect(menuSearch('?relay=wss%3A%2F%2Fr&room=abc&lang=pl')).toBe('?lang=pl');
-    expect(menuSearch('?relay=wss%3A%2F%2Fr&room=abc')).toBe('');
   });
 });

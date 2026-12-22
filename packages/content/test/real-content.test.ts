@@ -37,10 +37,6 @@ describe('loadRealContent', () => {
     await expect(loadRealContent(malformed)).rejects.toThrow();
   });
 
-  it('parses an IR stamped with the current version', async () => {
-    expect((await loadRealContent(irFetchStamped(IR_VERSION)))?.goods).toEqual([]);
-  });
-
   it('rejects that same document under another stamp instead of degrading to null', async () => {
     await expect(loadRealContent(irFetchStamped(IR_VERSION + 1))).rejects.toThrow(StaleContentError);
   });

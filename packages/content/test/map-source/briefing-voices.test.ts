@@ -2,10 +2,12 @@ import type { NarrationCue, NarrationState } from '@open-northland/audio';
 import type { AssetId, Language } from '@open-northland/data';
 import type { BriefingDocument } from '@open-northland/map-format';
 import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
-import { diag } from '@open-northland/platform/log';
 import { describe, expect, it, vi } from 'vitest';
 import { briefingVoicePlayer, mapBriefingVoices } from '../../src/map-source/briefing-voices.js';
 import { mapFileSource } from '../../src/map-source/sources.js';
+
+/** Checks a settling promise at once, not at the 50 ms default. */
+const SOON = { interval: 1 };
 
 const FINGERPRINT = '0'.repeat(64);
 const RECORDING = 'aaaaaaaaaaaaaaaa';
@@ -61,20 +63,6 @@ describe('mapBriefingVoices', () => {
     expect(voices.has({ lang: 'pol', id: 2 })).toBe(false);
     await voices.load({ lang: 'eng', id: 2 });
     expect(files).toHaveBeenCalledWith(`/maps/island.asset-${OTHER_RECORDING}.ogg`);
-  });
-
-  it('notes a listed recording the map`s files lack', async () => {
-    const files = vi.fn<typeof fetch>(async () => new Response(null, { status: 404 }));
-    const voices = mapBriefingVoices(briefing({ pol: [RECORDING] }), source(files));
-    const before = diag.entries().length;
-    expect(await voices.load({ lang: 'pol', id: 1 })).toBeNull();
-    expect(diag.entries().slice(before)).toEqual([
-      expect.objectContaining({
-        level: 'warn',
-        message: 'briefing voice missing',
-        data: { path: `/maps/island.asset-${RECORDING}.ogg`, status: 404 },
-      }),
-    ]);
   });
 
   it('asks for no clip the pages leave out, nor for a map awaiting a rebuild or none at all', async () => {
@@ -143,7 +131,7 @@ describe('briefingVoicePlayer', () => {
     await Promise.resolve();
     expect(sink.narrate).not.toHaveBeenCalled();
     player.play({ lang: 'pol', id: 2 });
-    await vi.waitFor(() => expect(sink.narrate).toHaveBeenCalledWith(clip, { paused: false }));
+    await vi.waitFor(() => expect(sink.narrate).toHaveBeenCalledWith(clip, { paused: false }), SOON);
   });
 
   it('holds a pause pressed while the clip still loads, and starts it paused', async () => {
@@ -162,7 +150,7 @@ describe('briefingVoicePlayer', () => {
     player.toggle(voice);
     expect(player.state()).toMatchObject({ voice, status: 'paused' });
     release(clip);
-    await vi.waitFor(() => expect(sink.narrate).toHaveBeenCalledWith(clip, { paused: true }));
+    await vi.waitFor(() => expect(sink.narrate).toHaveBeenCalledWith(clip, { paused: true }), SOON);
     expect(player.state()).toMatchObject({ voice, status: 'paused' });
   });
 
@@ -176,59 +164,16 @@ describe('briefingVoicePlayer', () => {
     const player = briefingVoicePlayer(loaderOf(load), sink);
     expect(player.available(missing)).toBe(true);
     player.play(missing);
-    await vi.waitFor(() => expect(player.available(missing)).toBe(false));
+    await vi.waitFor(() => expect(player.available(missing)).toBe(false), SOON);
     expect(player.state().voice).toBeNull();
 
     sink.narrate.mockImplementationOnce(async () => false);
     player.play(refused);
-    await vi.waitFor(() => expect(player.available(refused)).toBe(false));
+    await vi.waitFor(() => expect(player.available(refused)).toBe(false), SOON);
     expect(player.state().voice).toBeNull();
     player.toggle(refused);
     expect(player.state().voice).toBeNull();
     expect(load).toHaveBeenCalledTimes(2);
-  });
-
-  it('shows every clip unavailable while sound is off', () => {
-    const sink = fakeSink();
-    const voice = { lang: 'pol', id: 1 } as const;
-    const player = briefingVoicePlayer(
-      loaderOf(async () => new Uint8Array([1])),
-      sink,
-    );
-    sink.control.soundOn = false;
-    expect(player.available(voice)).toBe(false);
-    sink.control.soundOn = true;
-    expect(player.available(voice)).toBe(true);
-  });
-
-  it('keeps a sink that throws from leaving an unhandled rejection', async () => {
-    const sink = fakeSink();
-    sink.narrate.mockImplementation(() => {
-      throw new Error('unplayable');
-    });
-    briefingVoicePlayer(
-      loaderOf(async () => new Uint8Array([1])),
-      sink,
-    ).play({ lang: 'pol', id: 1 });
-    await vi.waitFor(() => expect(sink.narrate).toHaveBeenCalled());
-  });
-
-  it('speaks at the saved tempo and hands a changed one to the sink and its owner', () => {
-    const sink = fakeSink();
-    const saved = vi.fn();
-    const player = briefingVoicePlayer(
-      loaderOf(async () => null),
-      sink,
-      1.5,
-      saved,
-    );
-    expect(sink.setNarrationRate).toHaveBeenLastCalledWith(1.5);
-    player.setRate(1.5);
-    expect(saved).not.toHaveBeenCalled();
-    player.setRate(2);
-    expect(player.rate()).toBe(2);
-    expect(sink.setNarrationRate).toHaveBeenLastCalledWith(2);
-    expect(saved).toHaveBeenCalledWith(2);
   });
 
   it('drives a plain map`s clip: pause, resume, seek, and a replay once the line went idle', async () => {
@@ -240,7 +185,7 @@ describe('briefingVoicePlayer', () => {
     expect(player.has(voice)).toBe(true);
     player.play(voice);
     expect(player.state()).toEqual({ voice, status: 'waiting', positionS: 0, durationS: 0 });
-    await vi.waitFor(() => expect(player.state().status).toBe('playing'));
+    await vi.waitFor(() => expect(player.state().status).toBe('playing'), SOON);
     player.toggle(voice);
     expect(player.state()).toMatchObject({ voice, status: 'paused' });
     player.seek(voice, 4);

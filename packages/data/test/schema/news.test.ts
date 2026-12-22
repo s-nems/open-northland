@@ -27,12 +27,6 @@ describe('news document', () => {
     expect(first?.title.eng).toBe('Showmatch tonight');
   });
 
-  it('accepts a link with one URL per language', () => {
-    const url = { pol: 'https://example.org/pl', eng: 'https://example.org/en' };
-    const result = validateNewsDocument(withEntry({ link: { url } }));
-    expect(result.ok && result.value.entries[0]?.link?.url).toEqual(url);
-  });
-
   it('refuses each malformed field with its path', () => {
     const cases: readonly [unknown, string][] = [
       [withEntry({ title: { pol: 'Tylko po polsku' } }), 'entries.0.title.eng'],

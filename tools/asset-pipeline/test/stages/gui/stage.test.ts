@@ -113,19 +113,6 @@ describe('gui stage', () => {
     expect(lut.height).toBe(14); // one row per palette
   });
 
-  it('keeps LUT rows stable (neutral fill) when a palette carrier is missing, and reports it', async () => {
-    await rm(join(game, 'Data', 'gui', 'palettes', 'frame.pcx'));
-    const { result: res, report } = await collectReport(() => convertGuiPaletteLut({ data: game }, out));
-    expect(res.names).toHaveLength(14); // row count unchanged despite the missing carrier
-    expect(report.missing).toEqual([
-      {
-        stage: 'gui',
-        subject: 'palette frame',
-        reason: expect.stringMatching(/^unreadable .*; using neutral row$/),
-      },
-    ]);
-  });
-
   it('emits an indexed + preview atlas (with manifest) per bob sheet under the /bobs tree', async () => {
     const { byName } = await convertGuiPaletteLut({ data: game }, out);
     const bobAtlases = new BobAtlasCatalog(out);
@@ -264,23 +251,6 @@ describe('gui stage', () => {
     expect(eng.goods).toEqual({ 46: 'Small Potion' });
     expect(eng.jobs).toEqual({ 2: 'Wood Cutter' });
     expect(eng.jobsPlural).toEqual({ 2: 'Wood Cutters' });
-  });
-
-  it('skips and reports a missing game-object table and keeps the rest', async () => {
-    await writeGame(
-      join('Data', 'text', 'eng', 'strings', 'gameobjects', 'goods.ini'),
-      Buffer.from('[text]\nstringn 1 "Wood"\n', 'latin1'),
-    );
-    const { result: res, report } = await collectReport(() =>
-      convertGuiStrings({ data: game }, out, ['eng']),
-    );
-    expect(report.missing.map(({ stage, subject }) => `${stage}: ${subject}`)).toEqual(
-      GAME_OBJECT_TABLES.filter((table) => table !== 'goods').map((table) => `gui: strings eng/${table}`),
-    );
-    expect(res[0]?.tables).toBe(STRING_TABLES.length + 1);
-    const eng = JSON.parse(await readFile(join(out, 'gui', 'strings', 'eng.json'), 'utf8'));
-    expect(eng.goods).toEqual({ 1: 'Wood' });
-    expect(eng).not.toHaveProperty('houses');
   });
 
   it('decodes each cursor to a PNG, copies the .cur through, and records the hotspot', async () => {

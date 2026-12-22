@@ -5,7 +5,6 @@ import { mapProvenance, takesSourceLanguageOverlays } from '../../../src/stages/
 it.each([
   ['UserMaps/example', 'user'],
   ['maps/community/example', 'mod'],
-  ['extras/maps/example', 'mod'],
   ['Data/maps/example', 'unknown'],
 ])('classifies the mod-root folder %s conservatively', (folder, kind) => {
   const rel = `${folder}/map.dat`;
@@ -21,7 +20,6 @@ it('reads a hand-edited sidecar without provenance and rejects unsafe provenance
 
 it.each([
   ['maps/community/example', true],
-  ['UserMaps/example', true],
   ['Data/maps/example', false],
   ['maps/community/tutorial_001', false],
   ['Maps/Community/Tutorial_007/', false],

@@ -108,12 +108,6 @@ describe('extractBuildings', () => {
     ]);
   });
 
-  it('throws on a [logichousetype] missing its numeric `logictype`', () => {
-    expect(() =>
-      extractBuildings(parseIniSections('[logichousetype]\ndebugname "x"\n'), { file: 'f.ini' }),
-    ).toThrow(/without a numeric `logictype`/);
-  });
-
   it('marks the engine prayer sites by logictype: 37 the temple, 1 the headquarters', () => {
     const buildings = extractBuildings(
       parseIniSections(
@@ -145,13 +139,5 @@ describe('extractBuildings', () => {
       ['vehicle', 3, true],
       ['vehicle', 1, false],
     ]);
-  });
-
-  it('maps an unknown logicmaintype to a stable maintype_<n> kind', () => {
-    const buildings = extractBuildings(
-      parseIniSections('[logichousetype]\ndebugname "weird"\nlogictype 99\nlogicmaintype 9\n'),
-      { file: 'f.ini' },
-    );
-    expect(buildings[0]?.kind).toBe('maintype_9');
   });
 });

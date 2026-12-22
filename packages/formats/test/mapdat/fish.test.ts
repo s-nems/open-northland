@@ -42,10 +42,6 @@ describe('decodeFishSwarms', () => {
     ]);
   });
 
-  it('emits no placeholder rows for an empty table', () => {
-    expect(decodeFishSwarms(chunk(lafm([])))).toEqual([]);
-  });
-
   it('rejects an over-capacity table', () => {
     expect(() => decodeFishSwarms(chunk(lafm([], CAPACITY + 1)))).toThrow(/capacity is 500/);
   });

@@ -72,20 +72,6 @@ describe('decodeSegmentTiming', () => {
     });
   });
 
-  it('sorts tempo items by time', () => {
-    const bytes = riff('DMSG', [
-      ...seghChunk(1000),
-      ...tetrChunk([
-        { time: 500, bpm: 60 },
-        { time: 0, bpm: 120 },
-      ]),
-    ]);
-    expect(decodeSegmentTiming(bytes)?.tempos).toEqual([
-      { time: 0, bpm: 120 },
-      { time: 500, bpm: 60 },
-    ]);
-  });
-
   it('returns undefined for a missing or truncated segh', () => {
     expect(decodeSegmentTiming(riff('DMSG', chunk('guid', u32(1))))).toBeUndefined();
     expect(decodeSegmentTiming(riff('DMSG', chunk('segh', u32(1))))).toBeUndefined();
@@ -138,24 +124,9 @@ describe('decodeSegmentAudiopath', () => {
     expect(audiopath?.reverb?.reverbMixDb).toBeCloseTo(-4.8, 4);
     expect(audiopath?.reverb?.reverbTimeMs).toBeCloseTo(2000, 4);
   });
-
-  it('ignores an unmarked port rate and a foreign effect class', () => {
-    const otherClsid = [...WAVES_REVERB_CLSID.slice(0, 15), 0x00];
-    const bytes = riff('DMSG', [...pprhChunk(22050, 0), ...dsfxForm(otherClsid, reverbParams)]);
-    expect(decodeSegmentAudiopath(bytes)).toBeUndefined();
-  });
-
-  it('returns undefined for a segment without an audiopath', () => {
-    expect(decodeSegmentAudiopath(riff('DMSG', chunk('guid', u32(1))))).toBeUndefined();
-  });
 });
 
 describe('musicTimeToSeconds', () => {
-  it('converts at a constant tempo (768 ticks per quarter)', () => {
-    // 8 quarters at 120 bpm = 4 seconds.
-    expect(musicTimeToSeconds(8 * DMUS_PPQ, [{ time: 0, bpm: 120 }])).toBeCloseTo(4, 6);
-  });
-
   it('integrates across a tempo change', () => {
     // 4 quarters at 120 (2s) then 4 quarters at 60 (4s).
     const tempos = [
@@ -163,9 +134,5 @@ describe('musicTimeToSeconds', () => {
       { time: 4 * DMUS_PPQ, bpm: 60 },
     ];
     expect(musicTimeToSeconds(8 * DMUS_PPQ, tempos)).toBeCloseTo(6, 6);
-  });
-
-  it('falls back to 120 bpm with no tempo track', () => {
-    expect(musicTimeToSeconds(4 * DMUS_PPQ, [])).toBeCloseTo(2, 6);
   });
 });

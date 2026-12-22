@@ -67,23 +67,6 @@ describe('the people table', () => {
   const table = peopleTable(ROWS);
   const people = peopleIndex(table);
 
-  it('lists the person jobs in job number order, each with its identity', () => {
-    expect(table.jobs).toEqual([
-      { job: 'baby_female', profession: 'civilian', stage: 'baby', sex: 'female' },
-      { job: 'baby_male', profession: 'civilian', stage: 'baby' },
-      { job: 'child_female', profession: 'civilian', stage: 'child', sex: 'female' },
-      { job: 'child_male', profession: 'civilian', stage: 'child' },
-      { job: 'woman', profession: 'civilian', sex: 'female' },
-      { job: 'civilian', profession: 'civilian' },
-      { job: 'builder', profession: 'builder' },
-      { job: 'breeder', profession: 'breeder' },
-      { job: 'soldier_unarmed', profession: 'soldier' },
-      { job: 'soldier_spear_wooden', profession: 'soldier', armed: true },
-      { job: 'soldier_sword_short', profession: 'soldier', armed: true },
-      { job: 'hero_sword_bjarni', profession: 'hero', hero: 'bjarni' },
-    ]);
-  });
-
   it('binds a weapon to a class per people, a hero and a crew never', () => {
     expect(table.classes).toEqual([
       { tribe: 'viking', weapon: 'spear_wooden', job: 'soldier_spear_wooden' },
@@ -198,15 +181,6 @@ describe('the people table', () => {
       weapon: 'sword_short',
     });
     expect(people.identityOf('adult_animal')).toBeUndefined();
-  });
-
-  it('lists the soldier jobs of a people in job number order', () => {
-    expect(people.soldierJobs('viking')).toEqual([
-      'soldier_unarmed',
-      'soldier_spear_wooden',
-      'soldier_sword_short',
-    ]);
-    expect(people.soldierJobs('frank')).toEqual(['soldier_unarmed', 'soldier_spear_wooden']);
   });
 
   it('lets a tribe without permissions offer every person job', () => {

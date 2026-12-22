@@ -6,7 +6,6 @@ const SAILOR_JOB = 6;
 const HANDCART_JOB = 50;
 const OXCART_JOB = 51;
 const CATAPULT_JOB = 54;
-const SMALL_SHIP = 3;
 const BIG_SHIP = 4;
 
 function row(typeId: number, vehicleSlots: number): VehicleType {
@@ -19,10 +18,5 @@ describe('the big ship cart slot', () => {
     expect(big.vehicleSlots).toBe(1);
     expect(big.passengerJobs).toEqual([SAILOR_JOB, HANDCART_JOB, OXCART_JOB]);
     expect(big.passengerJobs).not.toContain(CATAPULT_JOB);
-  });
-
-  it('leaves every other vehicle as the source wrote it', () => {
-    const small = row(SMALL_SHIP, 1);
-    expect(withBigShipCartSlot(small)).toBe(small);
   });
 });

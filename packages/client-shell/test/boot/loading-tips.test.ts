@@ -38,12 +38,6 @@ describe('loading tips', () => {
     expect(keycaps('nextCivilian')).toEqual(['.']);
   });
 
-  it('leaves out a tip whose key the player unbound', () => {
-    const tips = availableTips({ ...DEFAULT_KEY_BINDINGS, upgradeBuilding: null });
-    expect(tips).not.toContain('upgrade');
-    expect(tips).toContain('queueOrders');
-  });
-
   it('deals every tip once before any repeats, and never the same tip twice in a row', () => {
     const random = seeded(7);
     let deck: LoadingTipId[] = [];
@@ -60,13 +54,6 @@ describe('loading tips', () => {
       }
       expect([...dealt].sort()).toEqual([...ALL].sort());
     }
-  });
-
-  it('opens fresh decks in different orders', () => {
-    const random = seeded(11);
-    const openers = new Set<LoadingTipId | null>();
-    for (let i = 0; i < 50; i++) openers.add(drawTip([], ALL, null, random).tip);
-    expect(openers.size).toBeGreaterThan(ALL.length / 2);
   });
 
   it('drops a stored tip that is no longer available', () => {

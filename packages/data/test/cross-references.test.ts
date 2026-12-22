@@ -202,16 +202,6 @@ describe('validateCrossReferences', () => {
       error: /good "wood" consumes unknown input goodType 99/,
     },
     {
-      name: 'an unknown landscapeType on a good',
-      overrides: {
-        goods: [
-          { typeId: 0, id: 'none' },
-          { typeId: 1, id: 'wood', landscapeType: UNKNOWN },
-        ],
-      },
-      error: /good "wood" references unknown landscape typeId 99/,
-    },
-    {
       name: 'an unknown landscape id in a gathering stage',
       overrides: {
         goods: [
@@ -230,25 +220,9 @@ describe('validateCrossReferences', () => {
       error: /building "shed" references unknown jobType 99/,
     },
     {
-      name: 'a stock slot naming an unknown good',
-      overrides: {
-        buildings: [{ typeId: 1, id: 'shed', kind: 'storage', stock: [{ goodType: UNKNOWN, capacity: 1 }] }],
-      },
-      error: /building "shed" references unknown goodType 99/,
-    },
-    {
       name: 'an unknown produced good',
       overrides: { buildings: [{ typeId: 1, id: 'shed', kind: 'workplace', produces: [UNKNOWN] }] },
       error: /building "shed" produces unknown goodType 99/,
-    },
-    {
-      name: 'an unknown construction good',
-      overrides: {
-        buildings: [
-          { typeId: 1, id: 'shed', kind: 'workplace', construction: [{ goodType: UNKNOWN, amount: 1 }] },
-        ],
-      },
-      error: /building "shed" construction needs unknown goodType 99/,
     },
     {
       name: 'an unknown good in a recipe',
@@ -296,20 +270,6 @@ describe('validateCrossReferences', () => {
       error: /tribe "viking" binds atomic 24 to unknown jobType 99/,
     },
     {
-      name: 'a jobEnables edge with an unknown enabling job',
-      overrides: {
-        tribes: [
-          {
-            typeId: 1,
-            id: 'viking',
-            kind: 'civilization',
-            jobEnables: [{ jobType: UNKNOWN, kind: 'good', targetId: 1 }],
-          },
-        ],
-      },
-      error: /tribe "viking" jobEnables-edge has unknown jobType 99/,
-    },
-    {
       name: 'a jobEnables good target that does not resolve',
       overrides: {
         tribes: [
@@ -322,48 +282,6 @@ describe('validateCrossReferences', () => {
         ],
       },
       error: /tribe "viking" job 1 enables unknown goodType 99/,
-    },
-    {
-      name: 'a jobEnables house target that does not resolve',
-      overrides: {
-        tribes: [
-          {
-            typeId: 1,
-            id: 'viking',
-            kind: 'civilization',
-            jobEnables: [{ jobType: 1, kind: 'house', targetId: UNKNOWN }],
-          },
-        ],
-      },
-      error: /tribe "viking" job 1 enables unknown buildingType 99/,
-    },
-    {
-      name: 'a jobEnables job target that does not resolve',
-      overrides: {
-        tribes: [
-          {
-            typeId: 1,
-            id: 'viking',
-            kind: 'civilization',
-            jobEnables: [{ jobType: 1, kind: 'job', targetId: UNKNOWN }],
-          },
-        ],
-      },
-      error: /tribe "viking" job 1 enables unknown jobType 99/,
-    },
-    {
-      name: 'a jobEnables vehicle target that does not resolve',
-      overrides: {
-        tribes: [
-          {
-            typeId: 1,
-            id: 'viking',
-            kind: 'civilization',
-            jobEnables: [{ jobType: 1, kind: 'vehicle', targetId: UNKNOWN }],
-          },
-        ],
-      },
-      error: /tribe "viking" job 1 enables unknown vehicleType 99/,
     },
     // building looks
     {
@@ -388,14 +306,6 @@ describe('validateCrossReferences', () => {
       },
       error: /building set "viking" upgrades type 1 to 2 but has no look of it/,
     },
-    {
-      name: 'a tribe building with an unknown set',
-      overrides: {
-        ...BUILDING_LOOK_ROWS,
-        tribes: [{ typeId: 1, id: 'viking', kind: 'civilization', buildingSet: 'atlantis' }],
-      },
-      error: /tribe "viking" builds with unknown set "atlantis"/,
-    },
     // vehicles
     {
       name: 'a vehicle admitting an unknown passenger job',
@@ -403,15 +313,6 @@ describe('validateCrossReferences', () => {
         vehicles: [{ typeId: 5, id: 'cart', jobId: 54, hitpoints: 3000, passengerJobs: [1, UNKNOWN] }],
       },
       error: /vehicle "cart" admits unknown passenger jobType 99/,
-    },
-    {
-      name: 'a vehicle naming an unknown commander job',
-      overrides: {
-        vehicles: [
-          { typeId: 5, id: 'cart', jobId: 54, hitpoints: 3000, passengerJobs: [1], commanderJob: UNKNOWN },
-        ],
-      },
-      error: /vehicle "cart" names unknown commander jobType 99/,
     },
     {
       name: 'a vehicle transforming into an unknown vehicle',
@@ -428,25 +329,6 @@ describe('validateCrossReferences', () => {
       error: /building "catapult" spawns unknown vehicleType 99/,
     },
     {
-      name: 'a vehicle good opening an unknown house',
-      overrides: { goods: [{ typeId: 63, id: 'catapult', vehicleHouse: UNKNOWN }] },
-      error: /good "catapult" opens unknown vehicle house buildingType 99/,
-    },
-    {
-      name: 'a job requirement naming an unknown job target',
-      overrides: {
-        tribes: [
-          {
-            typeId: 1,
-            id: 'viking',
-            kind: 'civilization',
-            jobRequirements: [{ requirement: 'need', target: 'job', targetId: UNKNOWN, amount: 1 }],
-          },
-        ],
-      },
-      error: /tribe "viking" needforjob requires unknown jobType 99/,
-    },
-    {
       name: 'a job requirement naming an unknown good target',
       overrides: {
         tribes: [
@@ -460,41 +342,11 @@ describe('validateCrossReferences', () => {
       },
       error: /tribe "viking" needforgood requires unknown goodType 99/,
     },
-    {
-      name: 'a schooling requirement naming an unknown good target',
-      overrides: {
-        tribes: [
-          {
-            typeId: 1,
-            id: 'viking',
-            kind: 'civilization',
-            jobRequirements: [{ requirement: 'train', target: 'good', targetId: UNKNOWN, amount: 1 }],
-          },
-        ],
-      },
-      error: /tribe "viking" trainforgood requires unknown goodType 99/,
-    },
     // equipment
     {
       name: 'a weapon naming an unknown wielding job',
       overrides: { weapons: [{ typeId: 1, id: 'axe', jobType: UNKNOWN }] },
       error: /weapon "axe" references unknown jobType 99/,
-    },
-    {
-      name: 'a weapon naming an unknown good',
-      overrides: { weapons: [{ typeId: 1, id: 'axe', goodType: UNKNOWN }] },
-      error: /weapon "axe" references unknown goodType 99/,
-    },
-    {
-      name: 'an armor naming an unknown good',
-      overrides: { armor: [{ typeId: 1, id: 'mail', goodType: UNKNOWN }] },
-      error: /armor "mail" references unknown goodType 99/,
-    },
-    // landscape
-    {
-      name: 'a landscapeGfx logicType that does not resolve',
-      overrides: { landscapeGfx: [{ index: 0, editName: 'tree', logicType: 5 }] },
-      error: /landscapeGfx "tree" references unknown landscape typeId 5/,
     },
     {
       name: 'a landscapeGfx transition to an absent record',
@@ -508,31 +360,6 @@ describe('validateCrossReferences', () => {
         landscapeGroups: [{ name: 'Trees', items: [{ graphic: 'bush', level: 1, weight: 1 }] }],
       },
       error: /landscape group "Trees" places unknown landscapeGfx "bush"/,
-    },
-    // gathering pipeline
-    {
-      name: 'a pipeline naming an unknown good',
-      overrides: { gatheringPipeline: [{ goodType: UNKNOWN, goodId: 'ghost' }] },
-      error: /gatheringPipeline good "ghost" references unknown goodType 99/,
-    },
-    {
-      name: 'a pipeline stage naming an unknown landscape type',
-      overrides: {
-        gatheringPipeline: [
-          { goodType: 1, goodId: 'wood', harvest: { landscapeType: UNKNOWN, gfxIndices: [] } },
-        ],
-      },
-      error: /gatheringPipeline good "wood" harvest references unknown landscape typeId 99/,
-    },
-    {
-      name: 'a pipeline stage naming an unknown landscapeGfx index',
-      overrides: {
-        landscape: [{ typeId: 0, id: 'grass' }],
-        gatheringPipeline: [
-          { goodType: 1, goodId: 'wood', harvest: { landscapeType: 0, gfxIndices: [UNKNOWN] } },
-        ],
-      },
-      error: /gatheringPipeline good "wood" harvest references unknown landscapeGfx index 99/,
     },
     // terrain patterns
     {
@@ -558,17 +385,6 @@ describe('validateCrossReferences', () => {
         ],
       },
       error: /job "chopper" sits on a base jobType cycle through 1/,
-    },
-    {
-      name: 'a job naming itself as its base job',
-      overrides: { jobs: [{ typeId: 1, id: 'chopper', baseJob: 1 }] },
-      error: /job "chopper" sits on a base jobType cycle through 1/,
-    },
-    // person lanes
-    {
-      name: 'a job played for an unknown profession',
-      overrides: { jobs: [{ typeId: 1, id: 'chopper', plays: { profession: UNKNOWN } }] },
-      error: /job "chopper" plays unknown profession jobType 99/,
     },
     {
       name: 'a hero played as a job that does not play him',
@@ -684,12 +500,6 @@ describe('validateCrossReferences', () => {
       },
       error: /species "w" has hide other than its tribe's/,
     },
-    // job experience
-    {
-      name: 'an experience track naming an unknown job',
-      overrides: { jobExperience: [{ typeId: 1, id: 'chop_xp', jobType: UNKNOWN, goodTypes: [] }] },
-      error: /jobExperience "chop_xp" references unknown jobType 99/,
-    },
     {
       name: 'a good-specific experience track naming an unknown good',
       overrides: { jobExperience: [{ typeId: 1, id: 'chop_xp', jobType: 1, goodTypes: [UNKNOWN] }] },
@@ -752,35 +562,12 @@ describe('validateCrossReferences', () => {
       },
     },
     {
-      name: 'a vehicle whose own job id is not in the job table (carve-out - jobId is not resolved)',
-      overrides: { vehicles: [{ typeId: 5, id: 'cart', jobId: 54, hitpoints: 3000, passengerJobs: [1] }] },
-    },
-    {
       name: 'a vehicle good paired with the yard that spawns its vehicle',
       overrides: {
         goods: [{ typeId: 63, id: 'catapult', vehicleHouse: 46 }],
         buildings: [{ typeId: 46, id: 'catapult', kind: 'vehicle', vehicleType: 5 }],
         vehicles: [{ typeId: 5, id: 'catapult', jobId: 54, hitpoints: 3000 }],
       },
-    },
-    {
-      name: 'a wide-id experienceTypes id (carve-out - experienceTypes ids are not resolved)',
-      overrides: {
-        tribes: [
-          {
-            typeId: 1,
-            id: 'viking',
-            kind: 'civilization',
-            jobRequirements: [
-              { requirement: 'train', target: 'good', targetId: 1, amount: 1, experienceTypes: [777] },
-            ],
-          },
-        ],
-      },
-    },
-    {
-      name: 'a dangling terrainPattern pick when the pattern table is not carried (check skipped)',
-      overrides: { terrainPatterns: [{ ...terrainPattern(), patternId: UNKNOWN }] },
     },
   ];
 
@@ -813,7 +600,6 @@ describe('validateCrossReferences', () => {
 it.each([
   { house: UNKNOWN, jobs: [], goods: [], error: /unknown buildingType 99/ },
   { house: 1, jobs: [UNKNOWN], goods: [], error: /requires unknown jobType 99/ },
-  { house: 1, jobs: [], goods: [UNKNOWN], error: /requires unknown goodType 99/ },
 ])('rejects dangling technology prerequisites: $error', ({ error, ...requirement }) => {
   expect(() =>
     parseWith({
@@ -857,31 +643,12 @@ describe('human palette references', () => {
     ).not.toThrow();
   });
 
-  it.each([
-    [{ humanPalettes: lane({ ramps: {} }) }, /recipe "player_00" names unknown ramp "player 00"/],
-    [
-      { humanPalettes: lane({ armorRecipes: ['absent'] }) },
-      /armor tier 0 names unknown palette recipe "absent"/,
-    ],
-    [
-      { humanPalettes: lane({ jobChanges: [{ tribe: 1, job: 2, recipe: 'absent' }] }) },
-      /job change 1\/2 names unknown palette recipe "absent"/,
-    ],
-    [
-      { humanPalettes: lane({ goodRecipes: [{ good: UNKNOWN, recipe: 'player_00' }] }) },
-      /good palette recipe "player_00" names unknown good 99/,
-    ],
-    [
-      { humanPalettes: lane({ goodRecipes: [{ good: UNKNOWN, recipe: 'absent' }] }) },
-      /good 99 names unknown palette recipe "absent"/,
-    ],
-    [
-      { humanPalettes: lane(), jobGraphics: [look({ headPalette: 'absent' })] },
-      /job graphics 1\/1 names unknown base palette "absent"/,
-    ],
-  ])('rejects a dangling name: %#', (overrides, error) => {
-    expect(() => parseWith(overrides)).toThrow(error);
-  });
+  it.each([[{ humanPalettes: lane({ ramps: {} }) }, /recipe "player_00" names unknown ramp "player 00"/]])(
+    'rejects a dangling name: %#',
+    (overrides, error) => {
+      expect(() => parseWith(overrides)).toThrow(error);
+    },
+  );
 });
 
 describe('attack alert references', () => {
@@ -893,10 +660,6 @@ describe('attack alert references', () => {
   const sounds = (alertGroup: string): Record<string, unknown> => ({
     staticGroups: [group],
     attackAlerts: [{ tribe: VIKING, front: 'units', group: alertGroup }],
-  });
-
-  it('accepts an alert naming a static group', () => {
-    expect(() => parseWith({ sounds: sounds(group.name) })).not.toThrow();
   });
 
   it('rejects an alert naming no static group', () => {

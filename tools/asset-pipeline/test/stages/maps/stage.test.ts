@@ -20,13 +20,6 @@ describe('mapCifToInfo', () => {
     expect(info.guid).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
     expect(info.campaign).toEqual({ campaignId: 100, missionId: 2 });
   });
-
-  it('throws on a .cif whose root is not a CStringArray (not a map)', () => {
-    // A truncated/garbage buffer: the CStringArray id check in decodeCifStringArray rejects it.
-    expect(() =>
-      mapCifToInfo(Uint8Array.from([1, 2, 3, 4, 0, 0, 0, 0]), 'x', { file: 'x' }, PROVENANCE),
-    ).toThrow();
-  });
 });
 
 describe('decodeMapTree', () => {

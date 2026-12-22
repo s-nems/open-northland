@@ -26,7 +26,7 @@ import { writeFileWithParents } from '../../src/files.js';
 import { collectReport } from '../../src/report.js';
 import type { SourceRoots } from '../../src/roots.js';
 import { campaignMapId } from '../../src/stages/campaigns.js';
-import { convertGuiHistory, convertGuiObjectHelp, convertGuiStrings } from '../../src/stages/gui/index.js';
+import { convertGuiHistory, convertGuiStrings } from '../../src/stages/gui/index.js';
 import { readGameObjectNames } from '../../src/stages/gui/strings.js';
 import { summarizeMapOverlays } from '../../src/stages/maps/index.js';
 import { type GameOutTemp, makeGameOutTemp } from '../support/game-tree.js';
@@ -307,29 +307,6 @@ describe('gui strings stage', () => {
       houses: { '1': 'Città', '2': 'Casa', '22': 'Mura' },
     });
     expect(report.notes).toEqual(['gui: ita houses overlay ids the pack ships, kept shipped: 2']);
-  });
-
-  it("fills only the description ids a pack-shipped overlay language's own help lacks", async () => {
-    await temp.write(
-      'Data/text/ita/strings/help/goodshelp.ini',
-      latinBytes('[text]\nstringn 1 "Legno{newline}secco"\n'),
-    );
-    const roots: SourceRoots = {
-      data: temp.game,
-      overlays: overlays({
-        objects: new Map<Language, ReadonlyMap<string, ObjectTableOverlay>>([
-          ['ita', new Map([['goodsHelp', table({ '1': 'Altro legno', '47': 'Faro' })]])],
-        ]),
-      }),
-    };
-
-    const done = await convertGuiObjectHelp(roots, temp.out, ['ita']);
-
-    expect(done).toEqual([{ lang: 'ita', path: 'gui/help/ita.json', strings: 2 }]);
-    expect(await readJson(join(temp.out, 'gui', 'help', 'ita.json'))).toEqual({
-      goods: { '1': 'Legno\nsecco', '47': 'Faro' },
-      houses: {},
-    });
   });
 });
 

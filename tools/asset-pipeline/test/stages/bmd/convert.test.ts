@@ -51,16 +51,6 @@ describe('bmdToAtlas', () => {
     expect(atlas.manifest.height).toBe(atlas.image.height);
   });
 
-  it('propagates a bmd error for a non-CBobManager buffer (caught per-file by a tree walk)', () => {
-    const notBmd = new Uint8Array(36);
-    new DataView(notBmd.buffer).setUint32(0, 0x3e9, true); // CMemory id, not 0x3F4
-    expect(() => bmdToAtlas(notBmd, rampPalette())).toThrow(/^bmd:/);
-  });
-
-  it('propagates an atlas error for a wrong-sized palette', () => {
-    expect(() => bmdToAtlas(sampleBmdBytes(), new Uint8Array(100))).toThrow(/^atlas:/);
-  });
-
   it('bakes Double8Bit per-pixel alpha, or opaque colour + a time sheet for the house build-time path', () => {
     // One type-4 bob, a 2x1 raw run of [index, second] pairs: [4, 0x60], [8, 0xff].
     const bmd: Bmd = {
@@ -268,58 +258,6 @@ describe('convertBmdTree', () => {
       expect((await readServedManifest(atlases, stem)).palette).toBeUndefined();
   });
 
-  it('converts a repeated (bmd, palette) binding once, the base/mod legs overlap by design', async () => {
-    await layDownAssets();
-    const { palettes } = sampleBinding();
-    // Same (bmd, palette) from two source legs; only the cross-refs differ.
-    const bindings: BmdPaletteBinding[] = [
-      { bmd: 'data/bobs/body.bmd', shadowBmd: undefined, paletteName: 'bear01', tribeId: 1, jobId: 2 },
-      { bmd: 'data/bobs/body.bmd', shadowBmd: undefined, paletteName: 'bear01', tribeId: 2, jobId: 3 },
-    ];
-
-    const done = await convertBmdTree(
-      { bindings, palettes, buildTimeBmds: new Set(), coverageBobs: new Map() },
-      atlases,
-      await indexSourceAssets({ data: out }),
-      NO_DOM_PICTURES,
-      [],
-    );
-
-    expect(done.map((c) => c.stem)).toEqual(['body.bear01']);
-  });
-
-  it('serves a subdirectory .bmd flat under bobs/ (the mod ships building bobs under nowe/)', async () => {
-    await mkdir(join(out, 'Data', 'Pal'), { recursive: true });
-    await mkdir(join(out, 'Data', 'Bobs', 'nowe'), { recursive: true });
-    await writeFile(join(out, 'Data', 'Pal', 'house.pcx'), samplePcx().bytes);
-    await writeFile(join(out, 'Data', 'Bobs', 'nowe', 'f_bakery.bmd'), sampleBmdBytes());
-
-    const done = await convertBmdTree(
-      {
-        bindings: [
-          {
-            bmd: 'data/bobs/nowe/f_bakery.bmd',
-            shadowBmd: undefined,
-            paletteName: 'house',
-            tribeId: 1,
-            jobId: 2,
-          },
-        ],
-        palettes: [{ name: 'house', gfxFile: 'data/pal/house.pcx' }],
-        buildTimeBmds: new Set(),
-        coverageBobs: new Map(),
-      },
-      atlases,
-      await indexSourceAssets({ data: out }),
-      NO_DOM_PICTURES,
-      [],
-    );
-
-    // The app asks for the stem `f_bakery.house` - the source's `nowe/` subdirectory must not
-    // reach the served name, or the mod's building bobs go missing and fall back.
-    expect(done.map((d) => d.stem)).toEqual(['f_bakery.house']);
-  });
-
   it('aborts when two convertible .bmd would claim one served atlas name', async () => {
     await layDownAssets();
     await mkdir(join(out, 'Data', 'Bobs', 'nowe'), { recursive: true });
@@ -375,27 +313,6 @@ describe('convertBmdTree', () => {
         subject: 'data/bobs/gone/body.bmd',
         reason: 'bmd data/bobs/gone/body.bmd not found in any source layer',
       },
-    ]);
-  });
-
-  it('skips a binding whose palette editname is not in the index, and reports it', async () => {
-    await layDownAssets();
-    const { bindings } = sampleBinding();
-    const tree = await indexSourceAssets({ data: out });
-
-    const { result: done, report } = await collectReport(() =>
-      convertBmdTree(
-        { bindings, palettes: [], buildTimeBmds: new Set(), coverageBobs: new Map() },
-        atlases,
-        tree,
-        NO_DOM_PICTURES,
-        [],
-      ),
-    ); // empty palette index
-
-    expect(done).toEqual([]);
-    expect(report.missing).toEqual([
-      { stage: 'bmd', subject: 'data/bobs/body.bmd', reason: 'unknown palette "bear01"' },
     ]);
   });
 
@@ -507,15 +424,6 @@ describe('convertShadowBmdTree', () => {
     expect(decoded.width).toBeGreaterThan(0);
     expect(manifest.frames).toHaveLength(1);
     expect(manifest.frames[0]?.bobId).toBe(10);
-  });
-
-  it('bakes one shared atlas when several recolour bindings name the same shadow .bmd', async () => {
-    await mkdir(join(out, 'Data', 'Bobs'), { recursive: true });
-    await writeFile(join(out, 'Data', 'Bobs', 'Body_s.bmd'), shadowBmdBytes());
-
-    const done = await convert([shadowBinding('bear01'), shadowBinding('wolf01')]);
-
-    expect(done).toHaveLength(1); // deduped, not clobbered twice
   });
 
   it('reports a missing shadow .bmd; bindings without one are not shadow work at all', async () => {

@@ -1,33 +1,10 @@
-import { join } from 'node:path';
 import { ATLAS_PALETTE_BYTES, type BobAtlas } from '@open-northland/formats/atlas/index';
 import type { RgbaImage } from '@open-northland/formats/image';
 import { afterEach, describe, expect, it } from 'vitest';
-import { assertDistinctBobBasenames, BobAtlasCatalog, bobAtlasStem } from '../../src/stages/content-tree.js';
+import { assertDistinctBobBasenames, BobAtlasCatalog } from '../../src/stages/content-tree.js';
 import { makeTempDir } from '../support/game-tree.js';
 
-describe('bobAtlasStem', () => {
-  it('drops the source directory and casing - the app addresses atlases by basename alone', () => {
-    expect(bobAtlasStem(join('Data', 'engine2d', 'bin', 'bobs', 'ls_trees.bmd'), 'tree_yew01')).toBe(
-      'ls_trees.tree_yew01',
-    );
-    expect(bobAtlasStem('data/engine2d/bin/bobs/nowe/f_bakery.bmd', 'ship_house')).toBe(
-      'f_bakery.ship_house',
-    );
-    expect(bobAtlasStem(join('Data', 'Bobs', 'Body_S.BMD'), 'shadow')).toBe('body_s.shadow');
-  });
-});
-
 describe('assertDistinctBobBasenames', () => {
-  it('accepts repeated refs and distinct basenames across subdirectories', () => {
-    expect(() =>
-      assertDistinctBobBasenames([
-        'data/engine2d/bin/bobs/mur.bmd',
-        'data/engine2d/bin/bobs/nowe/f_bakery.bmd',
-        'data/engine2d/bin/bobs/mur.bmd',
-      ]),
-    ).not.toThrow();
-  });
-
   it('reports every colliding pair in one throw - a rerun costs a full conversion', () => {
     expect(() =>
       assertDistinctBobBasenames([

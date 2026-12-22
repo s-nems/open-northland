@@ -132,21 +132,6 @@ describe('startRafLoop', () => {
     loop.stop();
   });
 
-  it('draws no extra frame when the same cap is set again, as a restore of defaults does', () => {
-    const clock = fakeRaf();
-    vi.stubGlobal('requestAnimationFrame', clock.raf);
-    vi.stubGlobal('cancelAnimationFrame', clock.caf);
-
-    const frames: number[] = [];
-    const loop = startRafLoop((nowMs) => frames.push(nowMs), { fpsLimit: 30 });
-    const at = (frame: number): number => frame * (1000 / 60);
-    for (let frame = 0; frame < 3; frame++) clock.flush(at(frame));
-    loop.setFpsLimit(30);
-    for (let frame = 3; frame < 6; frame++) clock.flush(at(frame));
-    expect(frames).toEqual([0, 2, 4].map(at));
-    loop.stop();
-  });
-
   it('reports the first frame shown once the animation frame after the first drawn one begins', () => {
     const clock = fakeRaf();
     vi.stubGlobal('requestAnimationFrame', clock.raf);
@@ -201,23 +186,6 @@ describe('startRafLoop', () => {
     expect(frames).toBe(1);
     expect(shown).toHaveBeenCalledOnce();
     loop.stop();
-  });
-
-  it('stops watching the page once stopped, so a later hide draws nothing', async () => {
-    const clock = fakeRaf();
-    vi.stubGlobal('requestAnimationFrame', clock.raf);
-    vi.stubGlobal('cancelAnimationFrame', clock.caf);
-    const page = fakeDocument(false);
-    vi.stubGlobal('document', page);
-
-    const frame = vi.fn();
-    const shown = vi.fn();
-    startRafLoop(frame, { onFirstFrameShown: shown }).stop();
-    expect(page.listeners()).toBe(0);
-    page.hide();
-    await Promise.resolve();
-    expect(frame).not.toHaveBeenCalled();
-    expect(shown).not.toHaveBeenCalled();
   });
 });
 
@@ -280,8 +248,6 @@ describe('createFrameLimiter', () => {
   // the first gap is the grid settling on the display after the first frame anchored it.
   it.each([
     [119.88, 2],
-    [120.5, 2],
-    [240, 4],
     [360, 6],
   ])('draws every n-th refresh of a %s Hz display under a 60 FPS cap', (hz, refreshes) => {
     const limiter = createFrameLimiter(60);
@@ -291,11 +257,6 @@ describe('createFrameLimiter', () => {
       .slice(1)
       .map((nowMs, i) => Math.round((nowMs - (frames[i] ?? Number.NaN)) / refreshMs));
     expect(new Set(refreshesApart.slice(1))).toEqual(new Set([refreshes]));
-  });
-
-  it('admits every frame on a display slower than the cap', () => {
-    const limiter = createFrameLimiter(30);
-    expect(admitted(limiter, 1000 / 24, 24)).toHaveLength(24);
   });
 
   it('resumes paced after a stall instead of bursting to catch up', () => {

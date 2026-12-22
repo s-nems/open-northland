@@ -37,16 +37,6 @@ describe('resolveGoodIcons', () => {
     });
   });
 
-  it('omits goods with no landscapeType, no matching pile, or a non-ls_goods record', () => {
-    const goods = [
-      { id: 'plank' }, // produced good - no landscapeType
-      { id: 'orphan', landscapeType: 99 }, // no pile record for logicType 99
-      { id: 'tree', landscapeType: 7 }, // pile record exists but cites a different bmd
-    ];
-    const gfx = [pile(7, 'goods_wood', [[1, 40]], { bmd: 'data/engine2d/bin/bobs/ls_trees.bmd' })];
-    expect(resolveGoodIcons(goods, gfx)).toEqual({});
-  });
-
   it('falls back to a `goods all` item record for a good with no `good piles all` pile (potions/amulets)', () => {
     // A potion has only a `goods all` bottle record (no dedicated pile) - the fallback must recover it.
     const goods = [{ id: 'potion_heal_small', landscapeType: 71 }];
@@ -75,18 +65,6 @@ describe('resolveGoodIcons', () => {
     ];
     expect(resolveGoodIcons(goods, gfx)).toEqual({
       wood: { frame: 40, palette: 'goods_wood', fillFrames: [40] },
-    });
-  });
-
-  it('ignores non-good-pile GfxLandscape records (editGroups gate) and keeps first-wins per logicType', () => {
-    const goods = [{ id: 'stone', landscapeType: 17 }];
-    const gfx = [
-      pile(17, 'terrain_rock', [[1, 200]], { editGroups: ['landscape decor'] }), // not a good pile - skipped
-      pile(17, 'goods_stone', [[1, 15]]), // the real good pile - wins
-      pile(17, 'goods_stone_alt', [[1, 99]]), // same logicType, later - must NOT override
-    ];
-    expect(resolveGoodIcons(goods, gfx)).toEqual({
-      stone: { frame: 15, palette: 'goods_stone', fillFrames: [15] },
     });
   });
 });

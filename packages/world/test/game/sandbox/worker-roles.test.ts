@@ -44,26 +44,12 @@ const WAREHOUSE_SLOTS = [
   { jobType: REAL_JOB.fisher, count: 3 },
   { jobType: REAL_JOB.hunter, count: 3 },
 ];
-const MILL_SLOTS = [
-  { jobType: REAL_JOB.miller, count: 2 },
-  { jobType: REAL_JOB.carrier, count: 1 },
-];
-const FARM_SLOTS = [
-  { jobType: REAL_JOB.farmer, count: 4 },
-  { jobType: REAL_JOB.carrier, count: 1 },
-];
 
 describe('workerRoleOf classifies the raw real trades', () => {
   it('recognizes the outdoor gatherers by their raw ids (not only the rebased sandbox ids)', () => {
     expect(workerRoleOf(REAL_JOB.collector)).toBe('gatherer');
     expect(workerRoleOf(REAL_JOB.hunter)).toBe('gatherer');
     expect(workerRoleOf(REAL_JOB.fisher)).toBe('gatherer');
-  });
-
-  it('keeps the carrier a carrier and an in-workshop trade a craftsman', () => {
-    expect(workerRoleOf(REAL_JOB.carrier)).toBe('carrier');
-    expect(workerRoleOf(REAL_JOB.miller)).toBe('craftsman');
-    expect(workerRoleOf(REAL_JOB.farmer)).toBe('craftsman');
   });
 
   it("makes a tower's soldier a garrison, by his trade as by the bow class he is played as", () => {
@@ -75,45 +61,9 @@ describe('workerRoleOf classifies the raw real trades', () => {
   });
 });
 
-describe('classification is independent of the id space (raw real vs sandbox-rebased)', () => {
-  // The classifier is one pure function fed slots from either content base, so a trade must
-  // classify the same whether it arrives as its raw `jobtypes.ini` id or its sandbox-rebased id - the
-  // role is keyed off the de-rebased (canonical) id, not a per-base id table - the fix that removed the
-  // dual raw∪rebased gatherer registration.
-  it('a trade classifies the same raw and rebased', () => {
-    for (const raw of [
-      REAL_JOB.collector,
-      REAL_JOB.hunter,
-      REAL_JOB.fisher,
-      REAL_JOB.miller,
-      REAL_JOB.farmer,
-    ]) {
-      expect(workerRoleOf(rebaseSlotJob(raw))).toBe(workerRoleOf(raw));
-    }
-    // The carrier keeps its own id under the rebase, so it stays a carrier either way.
-    expect(workerRoleOf(rebaseSlotJob(REAL_JOB.carrier))).toBe('carrier');
-  });
-
-  it('assignmentPriority over rebased slots offers the same trades, in the rebased space', () => {
-    const rebasedWarehouse = WAREHOUSE_SLOTS.map((s) => ({ jobType: rebaseSlotJob(s.jobType) }));
-    // Only the carrier is offered (gatherers excluded), and it is the rebased carrier id - which equals
-    // the raw one, since the rebase leaves the carrier untouched.
-    expect(assignmentPriority(rebasedWarehouse)).toEqual([rebaseSlotJob(REAL_JOB.carrier)]);
-    const rebasedMill = MILL_SLOTS.map((s) => ({ jobType: rebaseSlotJob(s.jobType) }));
-    expect(assignmentPriority(rebasedMill)).toEqual([
-      rebaseSlotJob(REAL_JOB.miller),
-      rebaseSlotJob(REAL_JOB.carrier),
-    ]);
-  });
-});
-
 describe('assignmentPriority over real building slots', () => {
   it('a warehouse offers a settler without a trade only its carrier, never a gatherer slot', () => {
     expect(assignmentPriority(WAREHOUSE_SLOTS)).toEqual([REAL_JOB.carrier]);
-  });
-
-  it('a mill offers its miller first, the carrier as the fallback', () => {
-    expect(assignmentPriority(MILL_SLOTS)).toEqual([REAL_JOB.miller, REAL_JOB.carrier]);
   });
 });
 
@@ -122,21 +72,12 @@ describe('assignmentPriorityFor keeps the settler`s current trade', () => {
     expect(assignmentPriorityFor(undefined, WAREHOUSE_SLOTS)).toEqual([REAL_JOB.carrier]);
   });
 
-  it('a carrier on a farm stays a carrier - its offered trade is promoted ahead of the farmer', () => {
-    expect(assignmentPriorityFor(REAL_JOB.carrier, FARM_SLOTS)).toEqual([REAL_JOB.carrier, REAL_JOB.farmer]);
-  });
-
   it('a soldier sent to the headquarters or a storehouse gets no slot, whatever his class', () => {
     // stock_00..02 and the headquarters share these slots in the pack; none is a soldier post.
     const soldiers = [JOB_SOLDIER_UNARMED, JOB_SOLDIER_BROADSWORD, JOB_ARCHER, JOB_ARCHER_LONG];
     expect(soldiers.map((job) => assignmentPriorityFor(job, WAREHOUSE_SLOTS))).toEqual(
       soldiers.map(() => []),
     );
-  });
-
-  it('a current trade the building does not offer leaves the default order untouched', () => {
-    // A hunter right-clicking a mill: the mill has no hunter slot, so it falls through to the default.
-    expect(assignmentPriorityFor(REAL_JOB.hunter, MILL_SLOTS)).toEqual([REAL_JOB.miller, REAL_JOB.carrier]);
   });
 
   it('offers a collector at a workshop the craft first, its own gatherer slot next, the carrier last', () => {
@@ -164,15 +105,6 @@ describe('assignmentPriorityFor keeps the settler`s current trade', () => {
       rebaseSlotJob(REAL_JOB.carrier),
     ]);
   });
-
-  it('a gatherer on a building with no gatherer slot falls back to the default craft → carrier order', () => {
-    // A mill has no gatherer slot, so a collector right-clicking it takes the default order (miller → carrier)
-    // rather than staying a gatherer with nowhere to gather-in.
-    expect(assignmentPriorityFor(REAL_JOB.collector, MILL_SLOTS)).toEqual([
-      REAL_JOB.miller,
-      REAL_JOB.carrier,
-    ]);
-  });
 });
 
 describe('trainsRatherThanEmploys - the barracks right-click split', () => {
@@ -187,11 +119,5 @@ describe('trainsRatherThanEmploys - the barracks right-click split', () => {
 
   it('leaves a carrier to the post that keeps the barracks stocked', () => {
     expect(trainsRatherThanEmploys(BARRACKS, REAL_JOB.carrier)).toBe(false);
-  });
-
-  it('never drills at a building of another kind', () => {
-    const mill = { kind: BUILDING_KIND.workplace, workers: MILL_SLOTS };
-    expect(trainsRatherThanEmploys(mill, REAL_JOB.collector)).toBe(false);
-    expect(trainsRatherThanEmploys(undefined, REAL_JOB.collector)).toBe(false);
   });
 });

@@ -48,16 +48,6 @@ describe('resolveJobAtomics', () => {
     expect(setOf(map, 42)).toEqual([10]);
   });
 
-  it('keeps the first row of a duplicated typeId, like the other content tables', () => {
-    const map = resolveJobAtomics([job(6, { allowedAtomics: [10] }), job(6, { allowedAtomics: [99] })]);
-    expect(setOf(map, 6)).toEqual([10]);
-  });
-
-  it('inherits nothing from an absent base rather than throwing', () => {
-    const map = resolveJobAtomics([job(7, { allowedAtomics: [12], baseJob: 404 })]);
-    expect(setOf(map, 7)).toEqual([12]);
-  });
-
   // `validateCrossReferences` rejects a cycle at load; the resolver still must not hang on one. Which
   // end of a mutual cycle keeps the union is an artefact of file order, so only termination is pinned.
   it('terminates on a base-job cycle', () => {

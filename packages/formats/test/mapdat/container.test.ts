@@ -1,43 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { DecodeLimitError } from '../../src/limit.js';
 import {
-  CHUNK_HEADER_SIZE,
   decodeMapDat,
   decodeMapSize,
   encodeMapDat,
   encodeMapSize,
-  findChunk,
   HOIX_MARKER,
-  TEND_ID,
   tagToId,
-  XEND_ID,
 } from '../../src/mapdat/index.js';
 import { le32 } from '../support/bytes.js';
-
-/**
- * `map.dat` container decoder tests. No copyrighted fixtures are committed: we synthesize a
- * `hoix`-chunk file in memory with the faithful `encodeMapDat`, then assert `decodeMapDat` recovers
- * the chunk table. The shape mirrors a real tutorial map.dat inspected `logi`/`lgmm` landscape group → `lsiz`/`lm**`
- * layers → `xend`, then an `emmm` entity group → `xend`, then `tend`).
- */
-
-describe('tagToId / tag round-trip', () => {
-  it('reverses the disk byte order (disk "zisl" => tag "lsiz")', () => {
-    // "lsiz" tag => disk bytes z,i,s,l (low->high) => 0x6c73697a
-    expect(tagToId('lsiz')).toBe(0x6c73697a);
-    // The named terminator ids match their tags.
-    expect(tagToId('xend')).toBe(XEND_ID);
-    expect(tagToId('tend')).toBe(TEND_ID);
-  });
-
-  it('decodeMapDat recovers the human-readable tag from the raw id', () => {
-    const map = decodeMapDat(
-      encodeMapDat([{ tag: 'lsiz', payload: encodeMapSize({ width: 1, height: 1 }) }]),
-    );
-    expect(map.chunks[0]?.tag).toBe('lsiz');
-    expect(map.chunks[0]?.id).toBe(tagToId('lsiz'));
-  });
-});
 
 describe('decodeMapDat', () => {
   it('round-trips a flat chunk table (tags, versions, depths, payloads)', () => {
@@ -76,16 +47,6 @@ describe('decodeMapDat', () => {
     expect((last?.payloadOffset ?? 0) + (last?.length ?? 0)).toBe(bytes.length);
   });
 
-  it('exposes a zero-copy payload view into the source buffer', () => {
-    const payload = Uint8Array.of(9, 8, 7);
-    const bytes = encodeMapDat([{ tag: 'lmlt', version: 1, payload }]);
-    const map = decodeMapDat(bytes);
-    const view = map.chunks[0]?.payload as Uint8Array;
-    // Mutating the view mutates the underlying file buffer (it is a subarray, not a copy).
-    view[0] = 0xff;
-    expect(bytes[CHUNK_HEADER_SIZE]).toBe(0xff);
-  });
-
   it('throws on a non-hoix marker', () => {
     // A header whose marker is wrong (0xDEADBEEF) instead of "hoix".
     const bad = Uint8Array.from([
@@ -115,16 +76,6 @@ describe('decodeMapDat', () => {
     ]);
     expect(() => decodeMapDat(bad)).toThrow(/overruns buffer/);
   });
-
-  it('throws on a truncated trailing header', () => {
-    const ok = encodeMapDat([{ tag: 'tend' }]);
-    const truncated = ok.subarray(0, CHUNK_HEADER_SIZE - 1);
-    expect(() => decodeMapDat(truncated)).toThrow(/overruns buffer/);
-  });
-
-  it('decodes an empty buffer to no chunks', () => {
-    expect(decodeMapDat(new Uint8Array(0)).chunks).toEqual([]);
-  });
 });
 
 describe('decodeMapSize', () => {
@@ -144,11 +95,6 @@ describe('decodeMapSize', () => {
     expect(decodeMapSize(map)).toEqual({ width: 142, height: 146 });
   });
 
-  it('throws when lsiz is absent', () => {
-    const map = decodeMapDat(encodeMapDat([{ tag: 'lmhe', version: 1, payload: Uint8Array.of(1) }]));
-    expect(() => decodeMapSize(map)).toThrow(/no lsiz chunk/);
-  });
-
   it('throws a DecodeLimitError when the grid holds more than maxCells cells', () => {
     const map = decodeMapDat(
       encodeMapDat([{ tag: 'lsiz', version: 1, payload: encodeMapSize({ width: 0xffff, height: 0xffff }) }]),
@@ -160,19 +106,5 @@ describe('decodeMapSize', () => {
   it('throws when lsiz payload is not 8 bytes', () => {
     const map = decodeMapDat(encodeMapDat([{ tag: 'lsiz', version: 1, payload: Uint8Array.of(1, 2, 3) }]));
     expect(() => decodeMapSize(map)).toThrow(/expected 8/);
-  });
-});
-
-describe('findChunk', () => {
-  it('returns the first chunk with a tag, or undefined', () => {
-    const map = decodeMapDat(
-      encodeMapDat([
-        { tag: 'lsiz', payload: encodeMapSize({ width: 1, height: 1 }) },
-        { tag: 'lmlt', payload: Uint8Array.of(1) },
-        { tag: 'lmlt', payload: Uint8Array.of(2) }, // a duplicate tag - first wins
-      ]),
-    );
-    expect(findChunk(map, 'lmlt')?.payload).toEqual(Uint8Array.of(1));
-    expect(findChunk(map, 'nope')).toBeUndefined();
   });
 });

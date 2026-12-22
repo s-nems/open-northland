@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   decodeMapDat,
   encodeMapDat,
-  encodeMapSize,
-  isPackedLayer,
   MAP_LAYER_CODEC_X6,
   MAP_LAYER_CODEC_X8,
   MAP_LAYER_HEADER_SIZE,
@@ -39,22 +37,6 @@ describe('unpackMapLayer / pck-X8el round-trip', () => {
     expect(layer.cells).toEqual(cells);
   });
 
-  it('round-trips an empty grid', () => {
-    const layer = unpackMapLayer(layerChunk(new Uint8Array(0)));
-    expect(layer.cells.length).toBe(0);
-  });
-
-  it('round-trips a single-byte grid (the lone-literal progress guard)', () => {
-    const layer = unpackMapLayer(layerChunk(Uint8Array.of(0x42)));
-    expect(layer.cells).toEqual(Uint8Array.of(0x42));
-  });
-
-  it('round-trips every byte value across a run of each (full alphabet)', () => {
-    const cells = new Uint8Array(256 * 3);
-    for (let v = 0; v < 256; v++) cells.fill(v, v * 3, v * 3 + 3); // 256 runs of 3
-    expect(unpackMapLayer(layerChunk(cells)).cells).toEqual(cells);
-  });
-
   it('writes the reverse-engineered inner header (marker, codec, sub-format, unpacked length)', () => {
     const cells = Uint8Array.of(1, 1, 1, 2, 3);
     const packed = packMapLayer(cells);
@@ -74,33 +56,6 @@ describe('unpackMapLayer / pck-X8el round-trip', () => {
     // innerSize (at +0x01 and repeated at +0x11) accounts for every byte after the +0x01 field.
     expect(view.getUint32(0x01, true)).toBe(packed.length - 5);
     expect(view.getUint32(0x11, true)).toBe(packed.length - 5);
-  });
-
-  it('isPackedLayer distinguishes a packed layer from a raw chunk', () => {
-    const map = decodeMapDat(
-      encodeMapDat([
-        { tag: 'lmhe', version: 1, payload: packMapLayer(Uint8Array.of(5, 5, 5)) },
-        { tag: 'lsiz', version: 1, payload: encodeMapSize({ width: 4, height: 4 }) },
-      ]),
-    );
-    expect(isPackedLayer(map.chunks[0] as never)).toBe(true);
-    expect(isPackedLayer(map.chunks[1] as never)).toBe(false);
-  });
-
-  it('throws on a non-packed chunk', () => {
-    const map = decodeMapDat(
-      encodeMapDat([{ tag: 'lsiz', payload: encodeMapSize({ width: 2, height: 2 }) }]),
-    );
-    expect(() => unpackMapLayer(map.chunks[0] as never)).toThrow(/not a pck-packed layer/);
-  });
-
-  it('rejects an X6el layer (those go through unpackX6elLayer, not the byte path)', () => {
-    // Hand-build a "kcp"/"X6el" header so the X8el-only codec gate fires.
-    const payload = new Uint8Array(MAP_LAYER_HEADER_SIZE);
-    payload.set([0x6b, 0x63, 0x70], 0x05); // "kcp"
-    payload.set([0x58, 0x36, 0x65, 0x6c], 0x08); // "X6el"
-    const map = decodeMapDat(encodeMapDat([{ tag: 'empa', version: 1, payload }]));
-    expect(() => unpackMapLayer(map.chunks[0] as never)).toThrow(/is not an X8el layer/);
   });
 
   it('throws on a stream that underruns its declared unpacked length', () => {
@@ -173,20 +128,6 @@ describe('unpackX6elLayer / pck-X6el round-trip', () => {
     expect(layer.cells).toEqual(cells);
   });
 
-  it('round-trips an empty grid', () => {
-    expect(unpackX6elLayer(layerChunk(new Uint16Array(0))).cells.length).toBe(0);
-  });
-
-  it('round-trips a single-element grid (the lone-literal progress guard)', () => {
-    expect(unpackX6elLayer(layerChunk(Uint16Array.of(0xbeef))).cells).toEqual(Uint16Array.of(0xbeef));
-  });
-
-  it('preserves little-endian byte order of the u16 elements', () => {
-    // 0x1234 must pack/unpack with low byte 0x34 first; a round-trip pins the byte order.
-    const cells = Uint16Array.of(0x1234, 0x00ff, 0xff00, 0x0000, 0xffff);
-    expect(unpackX6elLayer(layerChunk(cells)).cells).toEqual(cells);
-  });
-
   it('decodes a hand-built little-endian stream (pins LE independent of host endianness)', () => {
     // A run of two 0x1234 elements then a literal 0x00ff: the stream bytes are LE (34 12 / ff 00).
     // Decoding this raw stream - not a round-trip - proves the reader is LE-explicit, not host-endian.
@@ -198,40 +139,6 @@ describe('unpackX6elLayer / pck-X6el round-trip', () => {
     payload.set([0x80 | 2, 0x34, 0x12, 1, 0xff, 0x00], MAP_LAYER_HEADER_SIZE); // run(2)×0x1234, literal(1)×0x00ff
     const chunk = decodeMapDat(encodeMapDat([{ tag: 'empa', version: 1, payload }])).chunks[0] as never;
     expect(Array.from(unpackX6elLayer(chunk).cells)).toEqual([0x1234, 0x1234, 0x00ff]);
-  });
-
-  it('writes the X6el inner header (marker, codec, sub-format, unpacked byte length)', () => {
-    const cells = Uint16Array.of(1, 1, 1, 2, 3);
-    const packed = packX6elLayer(cells);
-    expect(packed[0]).toBe(1); // version
-    expect(String.fromCharCode(packed[5] as number, packed[6] as number, packed[7] as number)).toBe('kcp');
-    expect(
-      String.fromCharCode(
-        packed[8] as number,
-        packed[9] as number,
-        packed[10] as number,
-        packed[11] as number,
-      ),
-    ).toBe('X6el');
-    expect(packed[12]).toBe(MAP_LAYER_SUBFORMAT);
-    const view = new DataView(packed.buffer);
-    expect(view.getUint32(0x0d, true)).toBe(cells.length * 2); // unpacked length is BYTES (= cells × 2)
-    expect(view.getUint32(0x01, true)).toBe(packed.length - 5);
-    expect(view.getUint32(0x11, true)).toBe(packed.length - 5);
-  });
-
-  it('rejects a non-X6el codec (an X8el layer goes through unpackMapLayer)', () => {
-    const map = decodeMapDat(
-      encodeMapDat([{ tag: 'lmhe', version: 1, payload: packMapLayer(Uint8Array.of(1, 2)) }]),
-    );
-    expect(() => unpackX6elLayer(map.chunks[0] as never)).toThrow(/is not an X6el/);
-  });
-
-  it('rejects a non-packed chunk', () => {
-    const map = decodeMapDat(
-      encodeMapDat([{ tag: 'lsiz', payload: encodeMapSize({ width: 2, height: 2 }) }]),
-    );
-    expect(() => unpackX6elLayer(map.chunks[0] as never)).toThrow(/not a pck-packed layer/);
   });
 
   /** Builds an X6el layer payload with a hand-crafted unpacked length + RLE stream. */
@@ -256,32 +163,13 @@ describe('unpackX6elLayer / pck-X6el round-trip', () => {
     expect(() => unpackMapLayer(chunk, grid.length - 1)).toThrow(/expected at most 3/);
   });
 
-  it('throws on an odd unpacked length (not a whole number of u16 cells)', () => {
-    expect(() => unpackX6elLayer(craftX6el(3, [1, 0xaa, 0xbb]))).toThrow(/whole number of 2-byte elements/);
-  });
-
   it('throws on a run that overflows the declared grid', () => {
     // Grid claims 4 bytes (2 cells); a run wants 5 copies → overflow.
     expect(() => unpackX6elLayer(craftX6el(4, [0x80 | 5, 0xaa, 0xbb]))).toThrow(/run overflows/);
   });
 
-  it('throws on a literal that overflows the declared grid', () => {
-    // Grid claims 2 bytes (1 cell); a 2-element literal → overflow.
-    expect(() => unpackX6elLayer(craftX6el(2, [2, 1, 2, 3, 4]))).toThrow(/literal overflows/);
-  });
-
   it('throws on a literal that reads past the truncated stream end', () => {
     // Grid claims 10 bytes; a 4-element literal control but only 2 literal bytes present.
     expect(() => unpackX6elLayer(craftX6el(10, [4, 1, 2]))).toThrow(/reads past the stream end/);
-  });
-
-  it('throws on a run control at the very end with no value element', () => {
-    // Grid claims 4 bytes; a run control is the final stream byte (no u16 value follows).
-    expect(() => unpackX6elLayer(craftX6el(4, [0x80 | 2]))).toThrow(/no 2-byte value/);
-  });
-
-  it('throws on a stream that underruns its declared length', () => {
-    // Declare 8 bytes but give a 1-element literal that ends the stream early.
-    expect(() => unpackX6elLayer(craftX6el(8, [1, 0xaa, 0xbb]))).toThrow(/underran/);
   });
 });

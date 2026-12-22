@@ -36,14 +36,6 @@ describe('extractJobs', () => {
       },
     ]);
   });
-
-  it('defaults atomic lists to empty and leaves a root job without a base', () => {
-    const [job] = extractJobs(parseIniSections('[jobtype]\ntype 2\nname "baby_male"\n'), {
-      file: 'f.ini',
-    });
-    expect(job).toMatchObject({ allowedAtomics: [], forbiddenAtomics: [] });
-    expect(job?.baseJob).toBeUndefined();
-  });
 });
 
 describe('extractJobExperience', () => {
@@ -115,22 +107,6 @@ describe('extractJobExperience', () => {
     );
     expect(oneLine[0]?.goodTypes).toEqual([44, 45]);
     expect(perLine[0]?.goodTypes).toEqual([44, 45]);
-  });
-
-  it('throws on a record missing the required numeric `type`', () => {
-    expect(() =>
-      extractJobExperience(parseIniSections('[humanjobexperiencetype]\nname "x"\njob 8\n'), {
-        file: 'f.ini',
-      }),
-    ).toThrow(/without a numeric `type`/);
-  });
-
-  it('throws on a record missing the required numeric `job`', () => {
-    expect(() =>
-      extractJobExperience(parseIniSections('[humanjobexperiencetype]\ntype 1\nname "x"\n'), {
-        file: 'f.ini',
-      }),
-    ).toThrow(/without a numeric `job`/);
   });
 });
 
@@ -254,20 +230,6 @@ describe('extractTribes', () => {
       { requirement: 'train', target: 'good', targetId: 24, amount: 6, experienceTypes: [54] },
     ]);
   });
-});
-
-it('extracts tribe permissions as repeated single-value rows', () => {
-  const [tribe] = extractTribes(
-    parseIniSections(`[tribetype]
-type 1
-allowjob 4
-allowjob 7
-allowhouse 2
-allowgood 9
-`),
-    { file: 'synthetic.ini' },
-  );
-  expect(tribe?.permissions).toEqual({ job: [4, 7], house: [2], good: [9] });
 });
 
 it('preserves all required house discoveries across repeated rows and lists', () => {

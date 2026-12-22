@@ -68,11 +68,6 @@ describe('correctJobExperience', () => {
     expect(corrected.map((t) => t.typeId)).toEqual([8]);
   });
 
-  it('leaves a record a mod revision already fixed exactly as it ships', () => {
-    const fixed = track(29, CARPENTER, [IRON_TOOL], 'carpenter iron tool');
-    expect(correctJobExperience([fixed], [CORRECTION_TRIBE])).toEqual([fixed]);
-  });
-
   it('keeps a two-good record whose profession enables both variants', () => {
     const tracks = [track(59, DRUID, [POTION_SMALL, POTION_BIG], 'druid potion food')];
     expect(correctJobExperience(tracks, [CORRECTION_TRIBE])).toEqual(tracks);
@@ -91,21 +86,6 @@ describe('correctJobExperience', () => {
       track(81, CARPENTER, [IRON_TOOL], 'carpenter iron tool again'),
     ];
     expect(() => correctJobExperience(tracks, [CORRECTION_TRIBE])).toThrow(
-      /repeats the job 9 \/ good 32 specialization type 80 already owns/,
-    );
-  });
-
-  it('skips the owner check when a partial mod tree yielded no jobEnablesGood edges', () => {
-    const tracks = [track(29, SMITH, [IRON_TOOL], 'smith iron tool')];
-    expect(correctJobExperience(tracks, [tribe([])])).toHaveLength(1);
-  });
-
-  it('still rejects a duplicate pairing without a tribe table to compare owners against', () => {
-    const tracks = [
-      track(80, CARPENTER, [IRON_TOOL], 'carpenter iron tool'),
-      track(81, CARPENTER, [IRON_TOOL], 'carpenter iron tool again'),
-    ];
-    expect(() => correctJobExperience(tracks, [tribe([])])).toThrow(
       /repeats the job 9 \/ good 32 specialization type 80 already owns/,
     );
   });

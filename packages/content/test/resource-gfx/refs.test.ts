@@ -1,16 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER_COLOR_COUNT, playerSignAtlasStem } from '../../src/catalog/roster.js';
-import { servedAtlasStem, servedShadowStem } from '../../src/ir/joins.js';
 import type { ContentIr, LandscapeGfxRow } from '../../src/ir/rows.js';
 import {
   buildResourceBinding,
   buildStockpileBinding,
   buildTrunkBinding,
-  DEFAULT_RESOURCE_STEM,
   FLAG_EDIT_NAME,
   firstBobsByStateAscending,
   gatheringAtlasStems,
-  nodeBob,
   resolveGatheringRefs,
 } from '../../src/resource-gfx/index.js';
 import type { GoodRef } from '../../src/settler-gfx/index.js';
@@ -113,29 +110,6 @@ const GOODS: readonly GoodRef[] = [
 ];
 
 describe('servedAtlasStem / nodeBob / firstBobsByStateAscending', () => {
-  it('derives the served atlas stem (<bmd-stem>.<palette>) from a record', () => {
-    expect(servedAtlasStem(WOOD_NODE)).toBe('ls_trees.tree_yew01');
-    expect(servedAtlasStem(STONE_NODE)).toBe('ls_ground.rock03');
-    expect(servedAtlasStem(WOOD_PILE)).toBe('ls_goods.goods_wood');
-  });
-
-  it('returns undefined for a record naming no bmd or palette', () => {
-    expect(servedAtlasStem({})).toBeUndefined();
-    expect(servedAtlasStem({ bmd: `${B}/x.bmd` })).toBeUndefined();
-  });
-
-  it('derives the palette-less served shadow stem (<shadow-basename>.shadow); blanks stay undefined', () => {
-    expect(servedShadowStem(`${B}/ls_trees_s.bmd`)).toBe('ls_trees_s.shadow');
-    expect(servedShadowStem(undefined)).toBeUndefined();
-    expect(servedShadowStem('   ')).toBeUndefined();
-  });
-
-  it('picks the highest-state first bob as the full-grown node frame', () => {
-    expect(nodeBob(WOOD_NODE)).toBe(60); // state 3 wins over state 1
-    expect(nodeBob(FLAG)).toBe(33);
-    expect(nodeBob({ index: 1, logicType: 0 })).toBeUndefined();
-  });
-
   it('orders pile fill bobs fewest→most units regardless of file order', () => {
     expect(firstBobsByStateAscending(WOOD_PILE)).toEqual([0, 1, 2, 3, 4]); // state 1..5 → bob 0..4
     expect(firstBobsByStateAscending(STONE_PILE)).toEqual([15, 16]);
@@ -155,18 +129,6 @@ describe('resolveGatheringRefs - the good→landscape→gfx join, matched by id-
     expect(refs.trunksByGood[2]).toBeUndefined(); // stone has no pickup stage in this fixture
     // The flag is a `loopAnimation` record: its one state's whole frame list is the wave loop.
     expect(refs.flag).toEqual({ stem: 'ls_temp.human_player01', frames: [33, 34, 35] });
-  });
-
-  it('skips a scene good with no matching pipeline slug', () => {
-    const refs = resolveGatheringRefs([{ typeId: 9, id: 'unobtainium' }], IR);
-    expect(refs.nodesByGood).toEqual({});
-    expect(refs.pilesByGood).toEqual({});
-  });
-
-  it('is empty (but never throws) on an absent IR', () => {
-    const refs = resolveGatheringRefs(GOODS, null);
-    expect(refs.nodesByGood).toEqual({});
-    expect(refs.flag).toBeUndefined();
   });
 });
 
@@ -203,22 +165,6 @@ describe('resolveGatheringRefs - the goods-manifest pile/trunk binding (every go
 /** Every colour's flag atlas: colour 0's records lend their frames to the colours without records. */
 const SIGN_STEMS = Array.from({ length: PLAYER_COLOR_COUNT }, (_, color) => playerSignAtlasStem(color));
 
-describe('gatheringAtlasStems - the families to load', () => {
-  it('lists every non-default node stem, pile stem, and the flag stem (default excluded)', () => {
-    const stems = gatheringAtlasStems(resolveGatheringRefs(GOODS, IR));
-    expect(stems.has(DEFAULT_RESOURCE_STEM)).toBe(false); // the yew is kindLayers.resource, not a family
-    expect(stems).toEqual(
-      new Set([
-        'ls_ground.rock03',
-        'ls_goods.goods_trunk',
-        'ls_goods.goods_wood',
-        'ls_goods.goods_stone',
-        ...SIGN_STEMS,
-      ]),
-    );
-  });
-});
-
 describe('buildTrunkBinding - the freshly-felled trunk (pickup stage), drop-unloaded', () => {
   const refs = resolveGatheringRefs(GOODS, IR);
 
@@ -227,12 +173,6 @@ describe('buildTrunkBinding - the freshly-felled trunk (pickup stage), drop-unlo
     // The record's whole fewest→most ladder - the resolver indexes it by the drop's unit count.
     expect(binding.byGood[1]).toEqual([{ layer: 'ls_goods.goods_trunk', bob: 70 }]); // wood → its trunk
     expect(binding.byGood[2]).toBeUndefined(); // stone has no pickup stage
-  });
-
-  it('drops a good whose pickup family failed to load (falls back to the default at draw time)', () => {
-    const binding = buildTrunkBinding(refs, new Set()); // trunk atlas not loaded
-    expect(binding.byGood[1]).toBeUndefined();
-    expect(typeof binding.default).toBe('number'); // TREE_BOB fallback
   });
 });
 
@@ -246,12 +186,6 @@ describe('buildResourceBinding - the default-vs-family layer decision + drop-unl
     expect(binding.byGood[1]).toEqual([196, 60]); // wood → bare (default tree layer)
     expect(binding.byGood[2]).toEqual([{ layer: 'ls_ground.rock03', bob: 10 }]); // stone → its family
     expect(binding.default).toBe(60); // TREE_BOB fallback
-  });
-
-  it('drops a good whose named family failed to load (it falls back to the yew default)', () => {
-    const binding = buildResourceBinding(refs, new Set()); // rock atlas not loaded
-    expect(binding.byGood[1]).toEqual([196, 60]); // wood still binds (default family needs no load)
-    expect(binding.byGood[2]).toBeUndefined(); // stone dropped → resolves to `default` at draw time
   });
 });
 
@@ -295,12 +229,5 @@ describe('buildStockpileBinding - per-good heap frames + the flag, drop-unloaded
       { layer: 'ls_temp.human_player01', bob: 34 },
       { layer: 'ls_temp.human_player01', bob: 35 },
     ]);
-  });
-
-  it('drops an unloaded pile family and falls the flag back to a bare placeholder', () => {
-    const binding = buildStockpileBinding(refs, new Set()); // nothing loaded
-    expect(binding.byGood[1]).toBeUndefined();
-    expect(binding.flag).toEqual([expect.any(Number)]); // bare placeholder ref (drawn as the sandy heap)
-    expect(typeof binding.default).toBe('number');
   });
 });

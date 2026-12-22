@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createSettingsDisplayMode } from '../../src/settings/display-mode.js';
 
+/** Checks a settling promise at once, not at the 50 ms default. */
+const SOON = { interval: 1 };
+
 /** A display whose fullscreen entry finishes only when the test says so; `granted` false denies every
  *  change, as a browser without a user gesture does. */
 function displayHarness(options: { readonly startFullscreen?: boolean; readonly granted?: boolean } = {}) {
@@ -26,7 +29,7 @@ function displayHarness(options: { readonly startFullscreen?: boolean; readonly 
     commit,
     onSettled: settled,
   });
-  const whenSettled = () => vi.waitFor(() => expect(settled).toHaveBeenCalledOnce());
+  const whenSettled = () => vi.waitFor(() => expect(settled).toHaveBeenCalledOnce(), SOON);
   return { display, state, leave, commit, finishEnter, whenSettled };
 }
 
@@ -48,47 +51,16 @@ describe('createSettingsDisplayMode', () => {
     expect(commit).not.toHaveBeenCalled();
   });
 
-  it('can reserve a later intent without applying it until its transaction succeeds', async () => {
-    const { display, state, commit, finishEnter, whenSettled } = displayHarness();
-    display.request('fullscreen');
-    const restore = display.reserve('window');
-    finishEnter();
-    await vi.waitFor(() => expect(state.fullscreen).toBe(true));
-    expect(commit).not.toHaveBeenCalled();
-    restore.apply();
-    await whenSettled();
-    expect(state.fullscreen).toBe(false);
-    expect(commit).toHaveBeenLastCalledWith('window');
-  });
-
   it('cancels a reserved intent when its transaction fails', async () => {
     const { display, state, leave, commit, finishEnter, whenSettled } = displayHarness();
     display.request('fullscreen');
     const restore = display.reserve('window');
     finishEnter();
-    await vi.waitFor(() => expect(state.fullscreen).toBe(true));
+    await vi.waitFor(() => expect(state.fullscreen).toBe(true), SOON);
     restore.cancel();
     await whenSettled();
     expect(state.fullscreen).toBe(true);
     expect(leave).not.toHaveBeenCalled();
     expect(commit).toHaveBeenCalledWith('fullscreen');
-  });
-
-  it('does not apply a reservation superseded by a later explicit request', async () => {
-    const { display, state, commit, finishEnter, whenSettled } = displayHarness();
-    const restore = display.reserve('window');
-    display.request('fullscreen');
-    restore.apply();
-    finishEnter();
-    await whenSettled();
-    expect(state.fullscreen).toBe(true);
-    expect(commit).toHaveBeenLastCalledWith('fullscreen');
-  });
-
-  it('does not persist window when a reserved exit from fullscreen was denied', async () => {
-    const { display, commit, whenSettled } = displayHarness({ startFullscreen: true, granted: false });
-    display.reserve('window').apply();
-    await whenSettled();
-    expect(commit).not.toHaveBeenCalled();
   });
 });

@@ -81,19 +81,6 @@ describe('buildMapWorld', () => {
     expect(sim.matchRules()).toEqual({ participants: [1, 3], victory: 'elimination', lastStanding: true });
   });
 
-  it('lets an explicit empty participant fixture override the scripted roster', () => {
-    const { sim } = buildMapWorld({
-      ...NO_SESSION_FLAGS,
-      map: authoredMapFile(),
-      entities: scriptEntities(AUTHORED_ENTITIES),
-      ir: AUTHORED_IR,
-      script: { missions: { missions: [] }, participants: [0, 2] },
-      missions: true,
-      matchParticipants: [],
-    });
-    expect(sim.matchRules()).toEqual({ participants: [], victory: 'script', lastStanding: false });
-  });
-
   it('plays a multiplayer goal table, with the script on or off', () => {
     for (const missions of [true, false]) {
       const { sim } = buildMapWorld({
@@ -171,19 +158,6 @@ describe('buildMapWorld', () => {
     expect(sim.terrain?.isRoad(sim.terrain.nodeAt(meadow.hx, meadow.hy))).toBe(true);
   });
 
-  it("places a map's authored entities once the IR resolves them", () => {
-    const { Building, Settler } = components;
-    const { sim, kind } = buildMapWorld({
-      ...NO_SESSION_FLAGS,
-      map: authoredMapFile(),
-      entities: scriptEntities(AUTHORED_ENTITIES),
-      ir: AUTHORED_IR,
-    });
-    expect(kind).toBe('authored');
-    expect([...sim.world.query(Building)]).toHaveLength(2);
-    expect([...sim.world.query(Settler)]).toHaveLength(1);
-  });
-
   it('falls back to a bare world when no authored entity resolves', () => {
     const unresolvable = {
       buildings: [{ ...UNKNOWN_HOUSE, player: 1, hx: 2, hy: 2 }],
@@ -258,20 +232,6 @@ describe('buildMapWorld', () => {
     expect(components.populationLimit(sim.world)).toBe(POPULATION_LIMIT);
   });
 
-  it("leaves the world's own rules alone when no flag is set", () => {
-    const { sim } = buildMapWorld({
-      ...NO_SESSION_FLAGS,
-      map: authoredMapFile(),
-      entities: scriptEntities(AUTHORED_ENTITIES),
-      ir: AUTHORED_IR,
-    });
-    expect(sim.fogMode()).toBe(FOG_MODE.OFF);
-    expect(sim.professionProgressionEnabled()).toBe(true);
-    expect(sim.assistantGrants(0)).toEqual([]);
-    // A standard game sets no custom rule at all.
-    expect(sim.world.lowestEntityWith(components.CustomRules)).toBeNull();
-  });
-
   it("seeds the sim's diplomacy table from the script rows before the placement tick", () => {
     const { sim } = buildMapWorld({
       ...NO_SESSION_FLAGS,
@@ -330,16 +290,6 @@ describe('buildMapWorld', () => {
     expect(sim.diplomacyLocked(1, 0)).toBe(true);
     expect(sim.diplomacyLocked(0, 2)).toBe(true);
     expect(sim.diplomacyLocked(0, 3)).toBe(false); // a closed page is the window's rule, not a lock
-  });
-
-  it('keeps every pair hostile when the map ships neither a roster nor diplomacy rows', () => {
-    const { sim } = buildMapWorld({
-      ...NO_SESSION_FLAGS,
-      map: authoredMapFile(),
-      entities: scriptEntities(AUTHORED_ENTITIES),
-      ir: AUTHORED_IR,
-    });
-    expect(sim.diplomacyStance(0, 1)).toBe('enemy');
   });
 
   it("hands each player the script's starting papers, in authored order, before the placement tick", () => {

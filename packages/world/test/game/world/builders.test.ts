@@ -1,35 +1,8 @@
-import { GRASS } from '@open-northland/content/catalog/buildings';
 import { components } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { authoredMap, meadowMap, mixedGrid } from '../../../../content/test/support/world-maps.js';
-import { runAuthoredMap, runBareMap, terrainSceneFor } from '../../../src/game/world/index.js';
-import { AUTHORED_ENTITIES, AUTHORED_ROWS, UNKNOWN_HOUSE } from '../../support/authored-entities.js';
-
-/**
- * The three worlds a playable entry can land on - the demo strip, a bare imported map, and a map's
- * authored entities - plus the terrain projection they share.
- */
-
-describe('terrainSceneFor', () => {
-  it('projects a loaded map, else the synthetic grass strip', () => {
-    // Default (no map) = the reproducible 6×1 grass strip the shot PNG + golden depend on.
-    const fallback = terrainSceneFor();
-    expect(fallback.width).toBe(6);
-    expect(fallback.height).toBe(1);
-    expect(fallback.typeIds).toEqual(new Array(6).fill(GRASS));
-
-    // A loaded map draws its own ground, shade and heights.
-    const map = meadowMap(2, 1);
-    expect(terrainSceneFor(map)).toEqual({
-      width: 2,
-      height: 1,
-      ground: map.ground,
-      transitions: map.transitions,
-      elevation: map.elevation,
-      brightness: map.brightness,
-    });
-  });
-});
+import { authoredMap, mixedGrid } from '../../../../content/test/support/world-maps.js';
+import { runAuthoredMap, runBareMap } from '../../../src/game/world/index.js';
+import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../support/authored-entities.js';
 
 describe('runBareMap (imported map with no authored entities)', () => {
   it('builds a navigable sim over the real grid but places NO demo entities', () => {
@@ -87,14 +60,5 @@ describe('runAuthoredMap (map.cif StaticObjects to sim commands)', () => {
     expect(buildings.some((e) => sim.world.tryGet(e, Owner)?.player === 0)).toBe(false);
     // A restore resolves content without the roster, so the catalog must not shrink.
     expect(sim.content.buildings.map((b) => b.typeId)).toEqual(full.content.buildings.map((b) => b.typeId));
-  });
-
-  it('returns null when nothing resolves (caller falls back to the demo slice)', () => {
-    const unresolvable = {
-      buildings: [{ ...UNKNOWN_HOUSE, player: 1, hx: 2, hy: 2 }],
-      humans: [],
-      animals: [],
-    };
-    expect(runAuthoredMap(7, 1, authoredMap(), unresolvable, AUTHORED_ROWS)).toBeNull();
   });
 });

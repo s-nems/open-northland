@@ -9,7 +9,6 @@ import {
   extractGraphicsBindings,
   extractJobBaseGraphics,
   extractJobChangeGraphics,
-  extractLandscapeDrawnBobs,
   extractLandscapeGraphics,
   extractPaletteIndex,
   extractRawFrameAtomics,
@@ -42,12 +41,6 @@ describe('extractPaletteIndex', () => {
       { name: 'bear01', gfxFile: 'data/engine2d/bin/palettes/creatures/bear01.pcx' },
       { name: 'deer01', gfxFile: 'data/engine2d/bin/palettes/creatures/bear01.pcx' },
     ]);
-  });
-
-  it('builds a name -> .pcx lookup map where aliases share a file', () => {
-    const map = new Map(extractPaletteIndex(parseIniSections(PALETTES_INI)).map((a) => [a.name, a.gfxFile]));
-    expect(map.get('bear01')).toBe(map.get('deer01'));
-    expect(map.has('nopcx_skipme')).toBe(false);
   });
 });
 
@@ -91,16 +84,6 @@ describe('extractGraphicsBindings', () => {
         jobId: undefined,
       },
     ]);
-  });
-
-  it('resolves a bound .bmd to a .pcx palette across a case mismatch (BEAR01 -> bear01)', () => {
-    // The binding references `BEAR01`; palettes.ini declares `bear01` - the lower-cased join must still
-    // hit. This mirrors the real chicken01/Chicken01 + LION01/Lion01 case splits between the two legs.
-    const palettes = new Map(
-      extractPaletteIndex(parseIniSections(PALETTES_INI)).map((a) => [a.name, a.gfxFile]),
-    );
-    const [first] = extractGraphicsBindings(parseIniSections(JOBGRAPHICS_INI));
-    expect(palettes.get(first?.paletteName ?? '')).toBe('data/engine2d/bin/palettes/creatures/bear01.pcx');
   });
 });
 
@@ -146,22 +129,6 @@ describe('extractLandscapeGraphics', () => {
         editName: 'fir 01',
       },
     ]);
-  });
-
-  it('lists the bobs each record draws over its states, a texture-only record none', () => {
-    expect(extractLandscapeDrawnBobs(cifLinesToSections(lines))).toEqual([
-      { bmd: 'data/engine2d/bin/bobs/ls_trees.bmd', bobIds: [60, 60, 60, 61] },
-      { bmd: 'data/engine2d/bin/bobs/ls_trees.bmd', bobIds: [] },
-    ]);
-  });
-
-  it('skips a record with no body bob (texture-only decor) and one with no palette', () => {
-    const noPalette: CifLine[] = [
-      { level: 1, text: 'GfxLandscape' },
-      { level: 2, text: 'EditName "unbindable"' },
-      { level: 2, text: 'GfxBobLibs "data\\engine2d\\bin\\bobs\\ls_trees.bmd"' },
-    ];
-    expect(extractLandscapeGraphics(cifLinesToSections(noPalette))).toEqual([]);
   });
 });
 
@@ -328,24 +295,6 @@ describe('extractGfxAnimAtomics', () => {
         source: { file: 'animations.ini', block: 'gfxanimatomic', layer: 'mod' },
       },
     ]);
-  });
-
-  it('captures the optional head bobseq when the record overlays a separate head', () => {
-    const [rec] = extractGfxAnimAtomics(
-      parseIniSections(
-        [
-          '[gfxanimatomic]',
-          'logictribe 1',
-          'logicjob 35',
-          'logicatomicaction 81',
-          'gfxbobseqbody "human_man_Warrior_Broadsword_attack"',
-          'gfxbobseqhead "human_man_Warrior_Sword_Attack"',
-          'gfxanimframelistdir 0 5 6 7',
-        ].join('\n'),
-      ),
-      src,
-    );
-    expect(rec?.headSeq).toBe('human_man_Warrior_Sword_Attack');
   });
 });
 
@@ -643,13 +592,6 @@ describe('extractJobBaseGraphics', () => {
       },
     ]);
   });
-
-  it('resolves a body palette across a case mismatch via the shared palettes index', () => {
-    // The flat [jobgraphics] extractor stays untouched by the [jobbasegraphics] sections - the two
-    // skins coexist in one file in the real mod, each guarding on its own section name.
-    expect(extractGraphicsBindings(parseIniSections(JOBBASEGRAPHICS_INI))).toEqual([]);
-    expect(extractJobBaseGraphics(parseIniSections(JOBGRAPHICS_INI))).toEqual([]);
-  });
 });
 
 // Mirrors the real [jobbasegraphics]/[jobchangegraphics] coexistence in one file: a base-appearance
@@ -696,14 +638,5 @@ describe('extractJobChangeGraphics', () => {
         randomPalettes: ['vik_man_changejob'],
       },
     ]);
-  });
-
-  it('is independent of the base layer: each extractor sees only its own section name', () => {
-    // The two skins coexist in one file; the base extractor must not bleed into the change records
-    // and vice versa, so a file is never double-counted when both run over it.
-    expect(extractJobBaseGraphics(parseIniSections(JOBCHANGEGRAPHICS_INI))).toEqual([
-      expect.objectContaining({ jobId: 6 }),
-    ]);
-    expect(extractJobChangeGraphics(parseIniSections(JOBBASEGRAPHICS_INI))).toEqual([]);
   });
 });

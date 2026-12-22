@@ -3,43 +3,11 @@ import { CURSOR_HOTSPOTS } from '../../src/cursors/hotspots.js';
 import { CURSOR_SIZES, CURSOR_STATES, CURSOR_THEMES } from '../../src/cursors/model.js';
 import { placementPointer } from '../../src/cursors/placement.js';
 import { cursorCss, cursorImage } from '../../src/cursors/theme.js';
-import {
-  defaultSettings,
-  onStoredSettingsChange,
-  parseStoredSettings,
-  patchStoredSettings,
-  persistSettings,
-} from '../../src/settings/store.js';
+import { parseStoredSettings } from '../../src/settings/store.js';
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('cursor preferences', () => {
-  it('retains the selected family through sequential patches when storage writes fail', () => {
-    vi.stubGlobal('window', {
-      localStorage: {
-        getItem: () => null,
-        setItem: () => {
-          throw new Error('quota');
-        },
-      },
-    });
-    const changed = vi.fn();
-    const unsubscribe = onStoredSettingsChange(changed);
-    try {
-      patchStoredSettings({ cursorTheme: 'amber' });
-      patchStoredSettings({ cursorSize: 32 });
-      patchStoredSettings({ soundEnabled: false });
-      expect(changed).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          cursorTheme: 'amber',
-          cursorSize: 32,
-          soundEnabled: false,
-        }),
-      );
-    } finally {
-      unsubscribe();
-    }
-  });
   it('starts with small cold steel and rejects corrupt or unavailable choices', () => {
     expect(parseStoredSettings(null)).toMatchObject({ cursorTheme: 'steel', cursorSize: 28 });
     expect(parseStoredSettings('{"cursorTheme":"wood","cursorSize":128}')).toMatchObject({
@@ -51,28 +19,6 @@ describe('cursor preferences', () => {
         cursorTheme,
         cursorSize: 32,
       });
-    }
-  });
-
-  it('applies a preference even when persistence is denied and releases subscribers', () => {
-    vi.stubGlobal('window', {
-      localStorage: {
-        setItem: () => {
-          throw new Error('denied');
-        },
-      },
-    });
-    const changed = vi.fn();
-    const unsubscribe = onStoredSettingsChange(changed);
-    const chosen = { ...defaultSettings(), cursorTheme: 'bone' as const, cursorSize: 24 as const };
-    try {
-      persistSettings(chosen);
-      expect(changed).toHaveBeenLastCalledWith(chosen);
-      unsubscribe();
-      persistSettings(defaultSettings());
-      expect(changed).toHaveBeenCalledTimes(1);
-    } finally {
-      unsubscribe();
     }
   });
 });

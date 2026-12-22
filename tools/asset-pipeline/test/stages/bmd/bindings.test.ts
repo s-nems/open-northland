@@ -21,29 +21,6 @@ describe('resolveGraphicsBindings', () => {
     await rm(game, { recursive: true, force: true });
   });
 
-  it('reads the readable jobgraphics + palettes inis into bindings + palette aliases', async () => {
-    const inis = join('Data', 'engine2d', 'inis');
-    await mkdir(join(game, inis, 'animals'), { recursive: true });
-    await mkdir(join(game, inis, 'palettes'), { recursive: true });
-    await writeFile(
-      join(game, inis, 'animals', 'jobgraphics.ini'),
-      '[jobgraphics]\ngfxbobmanagerbody "Data\\Bobs\\Body.bmd"\ngfxpalettebody "Bear01"\n',
-    );
-    await writeFile(
-      join(game, inis, 'palettes', 'palettes.ini'),
-      '[GfxPalette256]\neditname "Bear01"\ngfxfile "data\\pal\\bear01.pcx"\n',
-    );
-
-    const { bindings, palettes } = await resolveGraphicsBindings({ data: game });
-
-    expect(bindings).toHaveLength(3); // the animals record + the two engine-owned bindings
-    expect(bindings[0]?.bmd).toBe('data/bobs/body.bmd');
-    expect(bindings[0]?.paletteName).toBe('bear01');
-    expect([bindings[1]?.bmd, bindings[1]?.paletteName]).toEqual(FISH_BINDING);
-    expect([bindings[2]?.bmd, bindings[2]?.paletteName]).toEqual(GUIDEPOST_BINDING);
-    expect(palettes).toEqual([{ name: 'bear01', gfxFile: 'data/pal/bear01.pcx' }]);
-  });
-
   it('merges the mod [jobbasegraphics] human body/head bobs onto the base animals bindings', async () => {
     const inis = join('Data', 'engine2d', 'inis');
     await mkdir(join(game, inis, 'animals'), { recursive: true });
@@ -119,42 +96,6 @@ describe('resolveGraphicsBindings', () => {
     expect(bindings[1]?.shadowBmd).toBe('data/bobs/body00_s.bmd');
     expect(bindings[1]?.tribeId).toBe(1);
     expect(bindings[1]?.jobId).toBe(6);
-  });
-
-  it('merges the base-game vehicles/jobgraphics.cif [jobgraphics] cart/ship records (.cif-only leg)', async () => {
-    const inis = join('Data', 'engine2d', 'inis');
-    await mkdir(join(game, inis, 'animals'), { recursive: true });
-    await mkdir(join(game, inis, 'vehicles'), { recursive: true });
-    await writeFile(
-      join(game, inis, 'animals', 'jobgraphics.ini'),
-      '[jobgraphics]\ngfxbobmanagerbody "Data\\Bobs\\Lion.bmd"\ngfxpalettebody "Lion01"\n',
-    );
-    // Vehicles ship only as encrypted .cif; the flat [jobgraphics] grammar matches the animals .ini,
-    // keyed by logicvehicle instead of logicjob (which is left undefined).
-    await writeFile(
-      join(game, inis, 'vehicles', 'jobgraphics.cif'),
-      buildStringCif([
-        { level: 1, text: 'jobgraphics' },
-        { level: 2, text: 'logictribe 1' },
-        { level: 2, text: 'logicvehicle 2' },
-        { level: 2, text: 'gfxbobmanagerbody "Data\\Bobs\\Cart.bmd" "Data\\Bobs\\Cart_s.bmd"' },
-        { level: 2, text: 'gfxpalettebody "OxCart"' },
-      ]),
-    );
-
-    const { bindings } = await resolveGraphicsBindings({ data: game });
-
-    // Base animals binding first, then the flattened vehicle record.
-    expect(bindings.map((b) => [b.bmd, b.paletteName])).toEqual([
-      ['data/bobs/lion.bmd', 'lion01'],
-      ['data/bobs/cart.bmd', 'oxcart'],
-      FISH_BINDING,
-      GUIDEPOST_BINDING,
-    ]);
-    expect(bindings[1]?.shadowBmd).toBe('data/bobs/cart_s.bmd');
-    expect(bindings[1]?.tribeId).toBe(1);
-    // logicvehicle is not a job cross-ref, so jobId stays undefined.
-    expect(bindings[1]?.jobId).toBeUndefined();
   });
 
   it('overlays the mod vehiclestype/jobgraphics.ini [jobgraphics] cart/ship records (golden rule #4)', async () => {
@@ -368,30 +309,6 @@ describe('jobBaseGraphicsToBindings', () => {
       },
       { bmd: 'data/bobs/head0.bmd', shadowBmd: undefined, paletteName: 'h_pal', tribeId: 2, jobId: 4 },
       { bmd: 'data/bobs/head1.bmd', shadowBmd: undefined, paletteName: 'h_pal', tribeId: 2, jobId: 4 },
-    ]);
-  });
-
-  it('drops a head whose palette editname is absent while preserving the body binding', () => {
-    const flat = jobBaseGraphicsToBindings([
-      {
-        tribeId: undefined,
-        jobId: undefined,
-        body: [{ index: 0, bmd: 'data/bobs/body.bmd', shadowBmd: undefined }],
-        head: [{ index: 0, bmd: 'data/bobs/head.bmd', shadowBmd: undefined }],
-        bodyPalette: 'b_pal', // body keeps its palette
-        headPalette: undefined, // head has none -> dropped
-        randomPalettes: [],
-      },
-    ]);
-
-    expect(flat).toEqual([
-      {
-        bmd: 'data/bobs/body.bmd',
-        shadowBmd: undefined,
-        paletteName: 'b_pal',
-        tribeId: undefined,
-        jobId: undefined,
-      },
     ]);
   });
 

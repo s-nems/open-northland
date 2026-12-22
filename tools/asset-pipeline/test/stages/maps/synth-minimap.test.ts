@@ -14,7 +14,6 @@ import {
 } from '../../../src/stages/maps/synth-minimap.js';
 
 const BLUE = 0x0000ff;
-const DEBUG_GREEN = (10 << 16) | (200 << 8) | 30;
 const OPAQUE = 255;
 
 /** A 2×2 page of one solid colour. */
@@ -94,16 +93,6 @@ async function synthesized(png: Uint8Array | undefined): Promise<RgbaImage> {
   return decodePng(png);
 }
 
-describe('minimapFeatureByEditName', () => {
-  it('draws a tree as forest and an ore mine as its ore through the harvest join, and decor as nothing', () => {
-    const featureOf = minimapFeatureByEditName(HARVEST);
-    expect(featureOf('yew 01')).toBe('forest');
-    expect(featureOf('iron mine 01')).toBe('iron');
-    expect(featureOf('boulder decor 01')).toBeUndefined();
-    expect(featureOf('no such object')).toBeUndefined();
-  });
-});
-
 describe('createMinimapSynthesizer', () => {
   it('draws the styled minimap of the ground lanes in the preview box', async () => {
     const synthesize = createMinimapSynthesizer({
@@ -124,25 +113,6 @@ describe('createMinimapSynthesizer', () => {
       minimapScene({ ...GRID, ground }, () => BLUE),
       size.width,
       size.height,
-    );
-    expect(sameBytes(image.rgba, expected)).toBe(true);
-  });
-
-  it('falls back to the typeId debugColor for lanes that resolve no pattern', async () => {
-    const synthesize = createMinimapSynthesizer({
-      gfxPatterns: [WATER],
-      terrainPatterns: [LAND_TYPE],
-      readPage: async (key) => (key === 'text_007' ? solidPage(0, 0, 255) : null),
-      ...NO_HARVEST,
-    });
-    // Cell 0 resolves water (so the synthesizer emits); the others fall to typeId 2's debugColor.
-    const a = Array.from({ length: CELLS }, (_, cell) => (cell === 0 ? 0 : 1));
-    const ground = { patterns: ['water 01', 'missing'], a, b: a };
-    const image = await synthesized(await synthesize({ ...GRID, ground }));
-    const expected = rasterizeMinimap(
-      minimapScene({ ...GRID, ground }, (cell) => (cell === 0 ? BLUE : DEBUG_GREEN)),
-      image.width,
-      image.height,
     );
     expect(sameBytes(image.rgba, expected)).toBe(true);
   });

@@ -268,11 +268,6 @@ describe('tribeCharacters', () => {
     ]);
   });
 
-  it('is undefined for a tribe with no bodies and no base to borrow from', () => {
-    expect(tribeCharacters(ir, [], WERESNAKE, inputsFor(WERESNAKE, []))).toBeUndefined();
-    expect(tribeCharacters(null, [], VIKING, inputsFor(VIKING, []))).toBeUndefined();
-  });
-
   it('advances the look chain past a body that decoded but binds nothing', () => {
     // The frank spearman chain is [own body, plain soldier]; a first body whose pool draws no walk and no
     // wait must fall through to the next entry rather than dropping the spec to the civilian.

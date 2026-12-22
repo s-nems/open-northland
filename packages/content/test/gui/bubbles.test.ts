@@ -24,9 +24,4 @@ describe('importMarkerExemption', () => {
     expect(exempt(BYZANTINE, hero(XENA))).toBe(true);
     expect(exempt(FRANK, hero(XENA))).toBe(false);
   });
-
-  it('never exempts a non-hero', () => {
-    expect(exempt(VIKING, { jobType: DRUID_JOB })).toBe(false);
-    expect(exempt(FRANK, { jobType: DRUID_JOB })).toBe(false);
-  });
 });

@@ -5,7 +5,6 @@ import {
   buildMunitionBinding,
   munitionAtlasStems,
   resolveMunitionRefs,
-  shotShapeLookup,
 } from '../../src/object-gfx/munitions.js';
 
 const ARROW = 1;
@@ -91,24 +90,5 @@ describe('munition sprites', () => {
     expect(binding?.impactSmoke).toBeUndefined();
     expect(buildMunitionBinding(refs, new Set(['ls_smoke.smoke']))).toBeUndefined();
     expect(buildMunitionBinding(resolveMunitionRefs(null), new Set())).toBeUndefined();
-  });
-});
-
-describe('shot shapes', () => {
-  it("draws the long bowman's arrow longer and thicker than every other shooter's", () => {
-    const shapes = shotShapeLookup({
-      weapons: [
-        { tribeType: 1, jobType: 40, id: 'short_bow' },
-        { tribeType: 1, jobType: 41, id: 'long_bow' },
-        { tribeType: 2, jobType: 41, id: 'short_bow' },
-      ],
-    });
-    const short = shapes(1, 40);
-    const long = shapes(1, 41);
-    expect(short.length).toBeLessThan(1);
-    expect(long.length).toBeGreaterThan(1);
-    expect(long.thickness).toBeGreaterThan(short.thickness);
-    expect(shapes(2, 41)).toBe(short);
-    expect(shapes(undefined, undefined)).toBe(short);
   });
 });

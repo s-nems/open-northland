@@ -2,7 +2,6 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildStringCif } from '../../../../../packages/formats/test/fixtures/cif.js';
-import { convertGuiHistory } from '../../../src/stages/gui/history.js';
 import { convertGuiStrings, STRING_TABLES } from '../../../src/stages/gui/strings.js';
 import { type GameOutTemp, makeGameOutTemp } from '../../support/game-tree.js';
 
@@ -77,16 +76,5 @@ describe('localized pipeline text', () => {
       const output = JSON.parse(await readFile(join(temp.out, `gui/strings/${lang}.json`), 'utf8'));
       expect(output.tribes).toEqual({ 5: text });
     }
-  });
-
-  it.each(TEXTS)('decodes $lang history pages', async ({ lang, bytes: raw, text }) => {
-    const blocks = `[blockstart:${raw}]\n${raw}\n[blockend:${raw}]`;
-    const page = `<include:$local$\\briefings.txt,${raw},1>\n${raw}`;
-    await temp.write(`Data/text/${lang}/hypertext/history/briefings.txt`, bytes(blocks));
-    await temp.write(`Data/text/${lang}/hypertext/history/index.hlt`, bytes(page));
-    const result = await convertGuiHistory({ data: temp.game }, temp.out);
-    expect(result.map((r) => r.lang)).toEqual([lang]);
-    const book = JSON.parse(await readFile(join(temp.out, `gui/history/${lang}.json`), 'utf8'));
-    expect(book.pages.index).toEqual([{ kind: 'text', style: 'body', text: `${text}\n${text}` }]);
   });
 });

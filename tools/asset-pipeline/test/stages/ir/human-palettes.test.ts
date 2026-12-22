@@ -166,12 +166,6 @@ describe('buildHumanPalettes', () => {
     ]);
   });
 
-  it('keeps a look rolling a name no recipe carries, which reaches nothing', async () => {
-    const look = { ...WOMAN_LOOK, randomPalettes: ['vik_woman_base', 'bear01'] };
-    const lane = await buildHumanPalettes(sources({ jobGraphics: [look] }));
-    expect(lane.recipes.map((r) => r.name)).not.toContain('bear01');
-  });
-
   it('throws on a player recipe, ramp or base palette that does not resolve', async () => {
     const withoutWoman = recipes().filter((r) => r.name !== 'woman_04');
     await expect(buildHumanPalettes(sources({ recipes: withoutWoman }))).rejects.toThrow(

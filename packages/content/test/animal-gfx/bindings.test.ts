@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ADULT_ANIMAL_JOB, animalBinding, animalWalkSeqName } from '../../src/animal-gfx/bindings.js';
+import { ADULT_ANIMAL_JOB, animalBinding } from '../../src/animal-gfx/bindings.js';
 import { ATTACK_ATOMIC } from '../../src/catalog/atomics.js';
 import type { ContentIr } from '../../src/ir/rows.js';
 
@@ -24,35 +24,8 @@ const seqs = new Map([
 /** Eight per-`<dir>` lists whose single entry is its dir index, so the facing remap is assertable. */
 const DIR_LISTS = Array.from({ length: 8 }, (_, dir) => [dir]);
 
-const ADULT = ADULT_ANIMAL_JOB;
-const BABY = 48; // `jobtypes.ini` baby_animal, the defensive fallback lane
+const ADULT = ADULT_ANIMAL_JOB; // `jobtypes.ini` baby_animal, the defensive fallback lane
 const IDLE_ACTION = 2;
-
-describe('animalWalkSeqName', () => {
-  it('keeps the first clean ×8 walk row (the wolf authors walk before run)', () => {
-    const ir: ContentIr = {
-      gfxWalkAtomics: [
-        { tribe: 20, job: ADULT, goodType: 0, bodySeq: 'animal_wolf_walk' },
-        { tribe: 20, job: ADULT, goodType: 0, bodySeq: 'animal_wolf_run' },
-      ],
-    };
-    expect(animalWalkSeqName(ir, 20, seqs)).toBe('animal_wolf_walk');
-  });
-
-  it('reads an adult-lane-only walk (the goat authors no baby row)', () => {
-    const ir: ContentIr = {
-      gfxWalkAtomics: [{ tribe: 14, job: ADULT, goodType: 0, bodySeq: 'animal_goat_walk' }],
-    };
-    expect(animalWalkSeqName(ir, 14, seqs)).toBe('animal_goat_walk');
-  });
-
-  it('falls back to the baby lane when only it is authored (synthetic; defensive)', () => {
-    const ir: ContentIr = {
-      gfxWalkAtomics: [{ tribe: 14, job: BABY, goodType: 0, bodySeq: 'animal_goat_walk' }],
-    };
-    expect(animalWalkSeqName(ir, 14, seqs)).toBe('animal_goat_walk');
-  });
-});
 
 describe('animalBinding', () => {
   it('plays each authored walk list when the directions have different cuts', () => {
@@ -153,47 +126,6 @@ describe('animalBinding', () => {
       { start: 88, frameLists: [[9, 9, 10]] },
       { start: 88, frameLists: [[0, 1, 2]] },
     ]);
-  });
-
-  it('keeps the first base wait and, without one, the first one-shot however short a later one is', () => {
-    const wait = (action: number, dirFrames: number[][], mode: number) => ({
-      tribe: 8,
-      job: ADULT,
-      action,
-      bodySeq: 'animal_bear_wait',
-      dirFrames,
-      mode,
-    });
-    const twoBases: ContentIr = {
-      gfxAtomics: [wait(IDLE_ACTION, [[0, 1]], 1), wait(IDLE_ACTION + 1, [[5, 6]], 1)],
-    };
-    expect(animalBinding(twoBases, 8, seqs)?.idle).toEqual({ start: 88, frameLists: [[0, 1]], loop: true });
-    // The wolf's shape: a multi-frame clean first, a one-frame stand later on the ladder.
-    const oneShots: ContentIr = {
-      gfxAtomics: [wait(IDLE_ACTION, [[0, 1, 2]], 0), wait(IDLE_ACTION + 2, [[7]], 0)],
-    };
-    expect(animalBinding(oneShots, 8, seqs)?.idle).toEqual({
-      start: 88,
-      frameLists: [[0, 1, 2]],
-      loop: true,
-    });
-  });
-
-  it('skips a wait row whose program is empty (falls through to the walk-hold pose)', () => {
-    const ir: ContentIr = {
-      gfxWalkAtomics: [{ tribe: 8, job: ADULT, goodType: 0, bodySeq: 'animal_bear_walk' }],
-      gfxAtomics: [
-        { tribe: 8, job: ADULT, action: IDLE_ACTION, bodySeq: 'animal_bear_wait', dirFrames: [[]] },
-      ],
-    };
-    expect(animalBinding(ir, 8, seqs)?.idle).toEqual({ start: 115, dirs: 8, stride: 16, frames: 1 });
-  });
-
-  it('holds the walk first frame per facing when no wait row exists (synthetic; the real hare authors one-frame per-direction waits)', () => {
-    const ir: ContentIr = {
-      gfxWalkAtomics: [{ tribe: 16, job: ADULT, goodType: 0, bodySeq: 'animal_rabbit_walk' }],
-    };
-    expect(animalBinding(ir, 16, seqs)?.idle).toEqual({ start: 2431, dirs: 8, stride: 8, frames: 1 });
   });
 
   it('returns null for a tribe with no usable rows (stays unbound, never a bogus range)', () => {

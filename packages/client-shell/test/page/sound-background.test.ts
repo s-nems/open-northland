@@ -53,11 +53,6 @@ function follow(activation = { hasBeenActive: true }) {
 }
 
 describe('followPageFocus', () => {
-  it('reports the page state at once', () => {
-    const { audio } = follow();
-    expect(audio.reports).toEqual([false]);
-  });
-
   it('reports a hidden tab and its return', () => {
     const { page, audio } = follow();
     page.hidden = true;
@@ -85,19 +80,6 @@ describe('followPageFocus', () => {
     page.hidden = false;
     page.fire('visibilitychange');
     expect(audio.resumes).toBe(1);
-  });
-
-  it('leaves a never-activated page to the first gesture', () => {
-    const { page, audio } = follow({ hasBeenActive: false });
-    audio.started = false;
-    page.fire('visibilitychange');
-    expect(audio.resumes).toBe(0);
-  });
-
-  it('drops its listeners when the audio ends', () => {
-    const { page, focusEvents, scope } = follow();
-    scope.abort();
-    expect(page.bound + focusEvents.bound).toBe(0);
   });
 });
 

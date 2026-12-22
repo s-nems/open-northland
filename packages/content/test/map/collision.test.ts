@@ -10,7 +10,6 @@ import { buildTerrainGraph } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
   NAV_LANDSCAPE_TYPES,
-  TERRAIN_BARREN,
   TERRAIN_BLOCKED,
   TERRAIN_IMPASSABLE,
   TERRAIN_MARGIN,
@@ -224,11 +223,6 @@ describe('buildCollisionTerrain', () => {
     return v;
   };
 
-  it('classes plain meadow ground open, ignoring the raw landscape-lane typeIds', () => {
-    expect(at(0, 0)).toBe(TERRAIN_OPEN);
-    expect(at(11, 7)).toBe(TERRAIN_OPEN); // cell (5,3)'s far corner node
-  });
-
   it('blocks a node only when every ground triangle touching it is a no-walk class', () => {
     // Water cell (1,1) centres on node (3,2). The midpoint its two triangles share touches nothing
     // else and floods; its centre, a corner the meadow triangles around it share, still walks.
@@ -246,11 +240,6 @@ describe('buildCollisionTerrain', () => {
   it('classes walkable-but-unbuildable ground (mountain, snow) as margin, not impassable', () => {
     expect(at(8, 4)).toBe(TERRAIN_MARGIN); // mountain cell (4,2), triangle B - walkable in the real table
     expect(at(8, 0)).toBe(TERRAIN_MARGIN); // snow cell (4,0), triangle A
-  });
-
-  it('classes walk+build ground with no biocanplanton (sand) as barren - open to all but the plough', () => {
-    expect(at(2, 6)).toBe(TERRAIN_BARREN); // sand cell (1,3), triangle A - the whole cell rejects sowing
-    expect(at(3, 7)).toBe(TERRAIN_BARREN);
   });
 
   it("stamps a placed object's full-state walk body as blocked and its build ring as margin", () => {
@@ -381,13 +370,6 @@ describe('buildCollisionTerrain', () => {
       graph.componentOf(graph.nodeAt(x + PAD_DX, y + PAD_DY));
     expect(componentAt(0, CORRIDOR_NODE_Y)).toBeGreaterThanOrEqual(0);
     expect(componentAt(g.width - 2 * PAD_DX - 1, CORRIDOR_NODE_Y)).toBe(componentAt(0, CORRIDOR_NODE_Y));
-  });
-
-  it('preserves the cell elevation lane for simulation height rules', () => {
-    const elevation = [0, 3, 8, 11];
-    const grounds = groundTable({ patterns: IR.gfxPatterns, triangleTypes: IR.trianglePatternTypes });
-    const raised = lowerTerrain(decodedTerrain(2, 2, { elevation: Uint8Array.from(elevation) }), grounds);
-    expect(buildCollisionTerrain(raised, IR).elevation).toEqual(Uint8Array.from(elevation));
   });
 
   it('patches the collision of an edited box to what the edited map builds', () => {

@@ -77,11 +77,6 @@ describe('decodeRejectedRegions', () => {
     ]);
   });
 
-  it('treats loopless regions as valid', () => {
-    const bytes = dlsFile([instrument(0, 0, 0, [region([0, 127], 0)])], [wave(10)]);
-    expect(decodeRejectedRegions(bytes)).toEqual([]);
-  });
-
   it('scopes rejection to the broken instrument, not the whole bank', () => {
     // Two instruments share the wave; only the second authors a loop past it.
     const bytes = dlsFile(

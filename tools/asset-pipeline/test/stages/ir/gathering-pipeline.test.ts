@@ -63,8 +63,4 @@ describe('buildGatheringPipeline', () => {
     });
     expect(honey?.harvest).toBeUndefined();
   });
-
-  it('skips a produced good that carries no gathering chain', () => {
-    expect(buildGatheringPipeline(goods, gfx).map((p) => p.goodId)).toEqual(['wood', 'honey']);
-  });
 });

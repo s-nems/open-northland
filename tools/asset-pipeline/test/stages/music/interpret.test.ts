@@ -204,15 +204,4 @@ describe('LibcxxPriorityQueue', () => {
     }
     expect(popped).toEqual(['a', 'b', 'd', 'c']);
   });
-
-  it('orders differing keys as a min-heap under the greater-than comparer', () => {
-    const queue = new LibcxxPriorityQueue<number>((a, b) => a > b);
-    for (const v of [5, 1, 4, 2, 3]) queue.push(v);
-    const popped: number[] = [];
-    while (queue.size > 0) {
-      popped.push(queue.top() ?? -1);
-      queue.pop();
-    }
-    expect(popped).toEqual([1, 2, 3, 4, 5]);
-  });
 });

@@ -7,6 +7,9 @@ import { ServedSession } from '../../../src/session/worker/serve.js';
 import { MAX_HELD_TICKS } from '../../../src/session/worker/tick-outbox.js';
 import { canonicalEntities } from '../../support/session-worker/canonical-entities.js';
 
+/** Checks a settling promise at once, not at the 50 ms default. */
+const SOON = { interval: 1 };
+
 const FIRST_PLAYER = 0;
 const SECOND_PLAYER = 1;
 const DISPLAY_FRAME_MS = 1000 / 60;
@@ -75,7 +78,7 @@ it('opens a fresh delta stream when it drops held ticks, so the mirror rebuilds 
     const lastTick = sim.tick + MAX_HELD_TICKS + 2;
     queue(MAX_HELD_TICKS + 2);
     served.receive({ kind: 'start' });
-    await vi.waitFor(() => expect(sim.tick).toBe(lastTick));
+    await vi.waitFor(() => expect(sim.tick).toBe(lastTick), SOON);
     expect(deltas()).toHaveLength(1);
 
     served.receive({ kind: 'delivered', messages: 1, frameMs: DISPLAY_FRAME_MS });
@@ -89,7 +92,7 @@ it('opens a fresh delta stream when it drops held ticks, so the mirror rebuilds 
     // The fresh stream goes on with plain deltas the mirror takes in after its rebuild.
     queue(1);
     served.wake();
-    await vi.waitFor(() => expect(sim.tick).toBe(lastTick + 1));
+    await vi.waitFor(() => expect(sim.tick).toBe(lastTick + 1), SOON);
     served.receive({ kind: 'delivered', messages: 1, frameMs: DISPLAY_FRAME_MS });
     const next = deltas()[2];
     expect(next?.rebuild).toBe(false);
@@ -124,12 +127,12 @@ it("leaves a rule's film and opening page out of the ticks it steps behind the r
   try {
     queue(1);
     served.receive({ kind: 'start' });
-    await vi.waitFor(() => expect(kinds()).toHaveLength(1));
+    await vi.waitFor(() => expect(kinds()).toHaveLength(1), SOON);
     trailing = false;
     served.receive({ kind: 'delivered', messages: 1, frameMs: DISPLAY_FRAME_MS });
     queue(1);
     served.wake();
-    await vi.waitFor(() => expect(kinds()).toHaveLength(2));
+    await vi.waitFor(() => expect(kinds()).toHaveLength(2), SOON);
     expect(kinds()).toEqual([
       ['missionLandscapeChanged'],
       ['missionFilm', 'missionCutscene', 'missionLandscapeChanged'],

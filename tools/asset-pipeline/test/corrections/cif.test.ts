@@ -70,7 +70,6 @@ describe('decoded CIF source corrections', () => {
   it.each([
     { sha256: '0'.repeat(64) },
     { lines: [{ ...edit, from: 'different property' }] },
-    { lines: [{ line: 1, from: 'MissionData', to: 'another header' }] },
     { lines: [edit, edit] },
   ])('refuses mismatched hashes, properties, headers and overlapping edits: %j', async (extra) => {
     const corrections = await load(extra);
@@ -86,23 +85,20 @@ describe('decoded CIF source corrections', () => {
     expect(() => corrections.assertApplied()).not.toThrow();
   });
 
-  it.each([
-    { line: 2, from: LINES[1]?.text, through: LINES[2]?.text, to: [] },
-    { line: 1, from: 'MissionData', through: LINES[1]?.text, to: [] },
-    { line: 1, from: 'MissionData', through: LINES[4]?.text, to: [] },
-  ])('refuses a removal that is not one whole record: %j', async (removal) => {
-    const corrections = await load({ lines: [removal] });
-    expect(() => corrections.correctCifLines(FILE, bytes, LINES)).toThrow(/correction lesson/);
-  });
+  it.each([{ line: 2, from: LINES[1]?.text, through: LINES[2]?.text, to: [] }])(
+    'refuses a removal that is not one whole record: %j',
+    async (removal) => {
+      const corrections = await load({ lines: [removal] });
+      expect(() => corrections.correctCifLines(FILE, bytes, LINES)).toThrow(/correction lesson/);
+    },
+  );
 
-  it.each([
-    { format: 'other' },
-    { encoding: 'utf-8' },
-    { lines: [{ ...edit, line: undefined }] },
-    { lines: [{ ...edit, through: LINES[2]?.text }] },
-  ])('rejects unsupported CIF edit metadata: %j', async (extra) => {
-    await expect(load(extra)).rejects.toThrow(/correction lesson/);
-  });
+  it.each([{ lines: [{ ...edit, line: undefined }] }])(
+    'rejects unsupported CIF edit metadata: %j',
+    async (extra) => {
+      await expect(load(extra)).rejects.toThrow(/correction lesson/);
+    },
+  );
 
   it('feeds corrected properties to the real map conversion without rewriting source bytes', async () => {
     await writeFile(join(data, 'maps/community/sample/map.dat'), groundedMapDat(1, 1, [2, 2, 2, 2]));

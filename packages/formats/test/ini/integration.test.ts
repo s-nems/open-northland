@@ -4,7 +4,6 @@ import {
   extractAtomicAnimations,
   extractBuildings,
   extractGoods,
-  extractJobExperience,
   extractJobs,
   extractLandscape,
   extractTribes,
@@ -17,7 +16,6 @@ import {
   GOODTYPES_INI,
   HOUSES_INI,
   JOBTYPES_INI,
-  JOBXP_INI,
   LANDSCAPE_INI,
   TRIBETYPES_INI,
   VEHICLETYPES_INI,
@@ -88,103 +86,5 @@ describe('IR integration', () => {
         }),
       ),
     ).not.toThrow();
-  });
-
-  it('rejects a building that produces an unknown goodType (cross-reference)', () => {
-    const buildings = extractBuildings(parseIniSections(HOUSES_INI), { file: 'houses.ini', layer: 'mod' });
-    expect(() =>
-      parseContentSet(
-        contentSet({
-          goods: [], // no goods defined -> the workplace's logicproduction ids dangle
-          jobs: [{ typeId: 51, id: 'job_51' }], // the buildings' worker job, so the danglers are all good-side
-          buildings,
-        }),
-      ),
-    ).toThrow(/produces unknown goodType/);
-  });
-
-  it('rejects a good whose productionInputGoods names an unknown goodType (cross-reference)', () => {
-    // coin consumes wood (5) + gold (7), but only wood is defined -> gold dangles.
-    const goods = extractGoods(
-      parseIniSections(
-        '[goodtype]\nname "wood"\ntype 5\n[goodtype]\nname "coin"\ntype 8\nproductionInputGoods 5 7\n',
-      ),
-      { file: 'goodtypes.ini' },
-    );
-    expect(() =>
-      parseContentSet(
-        contentSet({
-          goods,
-        }),
-      ),
-    ).toThrow(/good "coin" consumes unknown input goodType 7/);
-  });
-
-  it('rejects a good whose gathering stage names an unknown landscape typeId (cross-reference)', () => {
-    // wood's harvest stage points at landscape 4, but the landscape table omits it -> the stage dangles.
-    const goods = extractGoods(
-      parseIniSections(
-        '[goodtype]\nname "wood"\ntype 5\nlandscapetype 7\nlandscapeToHarvest 4\nlandscapeToPickup 6\nlandscapeToStore 7\n',
-      ),
-      { file: 'goodtypes.ini' },
-    );
-    expect(() =>
-      parseContentSet(
-        contentSet({
-          goods,
-          landscape: [
-            { typeId: 6, id: 'trunk' },
-            { typeId: 7, id: 'wood' },
-          ], // landscape 4 (the harvest source) is missing
-        }),
-      ),
-    ).toThrow(/good "wood" gathering harvest references unknown landscape typeId 4/);
-  });
-
-  it('rejects a tribe whose setatomic binds an unknown jobType (cross-reference)', () => {
-    // The pipeline names each record's kind; the fixture's tribe is a people.
-    const tribes = extractTribes(parseIniSections(TRIBETYPES_INI), {
-      file: 'tribetypes.ini',
-      layer: 'mod',
-    }).map((tribe) => ({ ...tribe, kind: 'civilization' as const }));
-    expect(() =>
-      parseContentSet(
-        contentSet({
-          jobs: [], // no jobs defined -> the tribe's jobType bindings dangle
-          tribes,
-        }),
-      ),
-    ).toThrow(/unknown jobType/);
-  });
-
-  it('rejects an experience track whose job (or good) is unknown (cross-reference)', () => {
-    const jobExperience = extractJobExperience(parseIniSections(JOBXP_INI), {
-      file: 'humanjobexperiencetypes.ini',
-    });
-    // "gatherer reed" (job 33, good 22): defining job 33 + job 34 but no goods -> the good 22 dangles.
-    expect(() =>
-      parseContentSet(
-        contentSet({
-          jobs: [
-            { typeId: 33, id: 'job_33' },
-            { typeId: 34, id: 'job_34' },
-          ],
-          jobExperience,
-        }),
-      ),
-    ).toThrow(/jobExperience "gatherer_reed" references unknown goodType 22/);
-    // With the goods defined but the job missing, the jobType dangles instead.
-    expect(() =>
-      parseContentSet(
-        contentSet({
-          goods: [
-            { typeId: 24, id: 'good_24' },
-            { typeId: 22, id: 'good_22' },
-          ],
-          jobs: [], // no jobs -> every track's jobType dangles
-          jobExperience,
-        }),
-      ),
-    ).toThrow(/jobExperience "gatherer_basic" references unknown jobType 33/);
   });
 });

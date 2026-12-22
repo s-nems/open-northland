@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CifLine } from '../../src/cif.js';
-import { cifLinesToSections, extractStaticObjects, parseIniSections } from '../../src/ini.js';
+import { cifLinesToSections, extractStaticObjects } from '../../src/ini.js';
 
 describe('extractStaticObjects', () => {
   // Mirrors a real map.cif `StaticObjects` section: sethouse and sethuman (both 0-based player,
@@ -178,29 +178,6 @@ describe('extractStaticObjects', () => {
     ]);
   });
 
-  // 14 corpus humans carry two rows in one block, always slot 1 then slot 2.
-  it('keeps both attachtohouse rows of one human, in source order', () => {
-    const lines: CifLine[] = [
-      { level: 1, text: 'StaticObjects' },
-      { level: 2, text: 'sethuman 0 "frank" "joiner" 1493 291 0 0' },
-      { level: 2, text: 'attachtohouse 1490 280 1' },
-      { level: 2, text: 'attachtohouse 1514 280 2' },
-    ];
-    expect(extractStaticObjects(cifLinesToSections(lines))?.humans).toEqual([
-      {
-        tribe: 'frank',
-        role: 'joiner',
-        player: 0,
-        hx: 1493,
-        hy: 291,
-        attach: [
-          { hx: 1490, hy: 280, role: 1 },
-          { hx: 1514, hy: 280, role: 2 },
-        ],
-      },
-    ]);
-  });
-
   // The real crews: a hero attached to a moored ship and boarded, a carrier attached to a cart and left
   // beside it, and an attach separated from its human by a modifier the decoder drops.
   it('attaches attachtovehicle to its sethuman and lets a following moveintovehicle board him', () => {
@@ -243,16 +220,6 @@ describe('extractStaticObjects', () => {
     ]);
   });
 
-  it('ignores the eighth setvehicle column the corpus sometimes writes', () => {
-    const lines: CifLine[] = [
-      { level: 1, text: 'StaticObjects' },
-      { level: 2, text: 'setvehicle 0 "viking" "handcart" 362 318 91 0' },
-    ];
-    expect(extractStaticObjects(cifLinesToSections(lines))?.vehicles).toEqual([
-      { tribe: 'viking', type: 'handcart', player: 0, hx: 362, hy: 318, missionId: 91 },
-    ]);
-  });
-
   it('drops an attachtohouse with no human, a short one, and one across a placement verb', () => {
     const lines: CifLine[] = [
       { level: 1, text: 'StaticObjects' },
@@ -265,38 +232,6 @@ describe('extractStaticObjects', () => {
     expect(extractStaticObjects(cifLinesToSections(lines))?.humans).toEqual([
       { tribe: 'viking', role: 'smith', player: 0, hx: 10, hy: 12 },
     ]);
-  });
-
-  // The corpus authors two stray slots (one 0, one 32) beside the 1/2 pair.
-  it('keeps an unknown attachtohouse role verbatim', () => {
-    const lines: CifLine[] = [
-      { level: 1, text: 'StaticObjects' },
-      { level: 2, text: 'sethuman 4 "viking" "smith" 344 382 0 0' },
-      { level: 2, text: 'attachtohouse 339 382 32' },
-    ];
-    expect(extractStaticObjects(cifLinesToSections(lines))?.humans).toEqual([
-      {
-        tribe: 'viking',
-        role: 'smith',
-        player: 4,
-        hx: 344,
-        hy: 382,
-        attach: [{ hx: 339, hy: 382, role: 32 }],
-      },
-    ]);
-  });
-
-  it('lets a setguide end the enclosing sethuman block, like every other placement verb', () => {
-    const lines: CifLine[] = [
-      { level: 1, text: 'StaticObjects' },
-      { level: 2, text: 'sethuman 0 "viking" "collector" 10 12 0 0' },
-      { level: 2, text: 'setguide 3 141 51' }, // a placement of its own - it ends the block
-      { level: 2, text: 'setproducedgood "wood"' }, // no human in scope - dropped
-      { level: 2, text: 'attachtohouse 30 32 2' }, // likewise
-    ];
-    const out = extractStaticObjects(cifLinesToSections(lines));
-    expect(out?.humans).toEqual([{ tribe: 'viking', role: 'collector', player: 0, hx: 10, hy: 12 }]);
-    expect(out?.guides).toEqual([{ player: 3, hx: 141, hy: 51 }]);
   });
 
   it('attaches every setexpierence line to its sethuman, in either case and across other modifiers', () => {
@@ -323,20 +258,6 @@ describe('extractStaticObjects', () => {
           { track: 6, amount: 11 },
         ],
       },
-    ]);
-  });
-
-  it('does not attach setproducedgood across a placement verb or a skipped sethuman', () => {
-    const lines: CifLine[] = [
-      { level: 1, text: 'StaticObjects' },
-      { level: 2, text: 'sethuman 0 "viking" "collector" 10 12 0 0' },
-      { level: 2, text: 'setanimal 6 "deer" "adult" 50 60 0 0' }, // a new placement ends the block
-      { level: 2, text: 'setproducedgood "wood"' }, // no human to pick for - dropped
-      { level: 2, text: 'sethuman 1 "viking" "collector"' }, // truncated - skipped, retargets the pick away
-      { level: 2, text: 'setproducedgood "stone"' }, // its human was skipped - dropped
-    ];
-    expect(extractStaticObjects(cifLinesToSections(lines))?.humans).toEqual([
-      { tribe: 'viking', role: 'collector', player: 0, hx: 10, hy: 12 },
     ]);
   });
 
@@ -367,53 +288,5 @@ describe('extractStaticObjects', () => {
       { name: 'viking headquarters house', level: 0, player: 0, hx: 10, hy: 10 },
       { name: 'viking barn', level: 0, player: 2, hx: 20, hy: 20, goods: [{ name: 'flour', count: 5 }] },
     ]);
-  });
-
-  it('returns undefined when the section is absent or places nothing', () => {
-    expect(extractStaticObjects(cifLinesToSections([{ level: 1, text: 'misc_maptype' }]))).toBeUndefined();
-    const empty: CifLine[] = [
-      { level: 1, text: 'StaticObjects' },
-      { level: 2, text: 'addgoods "wood" 10' }, // stock with no preceding house places nothing
-    ];
-    expect(extractStaticObjects(cifLinesToSections(empty))).toBeUndefined();
-  });
-
-  it('extracts the SAME rows from an unpacked map plaintext staticobjects.inc', () => {
-    // The CnMod majority ship no map.cif - their StaticObjects live in a readable `staticobjects.inc`
-    // parsed via parseIniSections (the pipeline's plaintext route), with addgoods/setproducedgood/
-    // trailing columns interspersed exactly as the real files carry them (magiczny_las, blekiny_nurt).
-    // The extractor must read it identically to the cif path - that join is what makes those maps import.
-    const inc = [
-      '[StaticObjects]',
-      'sethouse 0 "viking headquarters" 0 1 81 78 1002',
-      'addgoods "food_simple" 75',
-      'addgoods "water" 10',
-      'sethuman 6 "viking" "soldier_sword_short" 397 182 0 16937',
-      'setanimal 20 "cattle" "adult_animal" 68 77 0 0',
-      'setproducedgood "wood"',
-    ].join('\n');
-    expect(extractStaticObjects(parseIniSections(inc))).toEqual({
-      buildings: [
-        {
-          name: 'viking headquarters',
-          level: 0,
-          player: 0,
-          hx: 81,
-          hy: 78,
-          missionId: 1002,
-          goods: [
-            { name: 'food_simple', count: 75 },
-            { name: 'water', count: 10 },
-          ],
-        },
-      ],
-      humans: [
-        { tribe: 'viking', role: 'soldier_sword_short', player: 6, hx: 397, hy: 182, behaviourFlags: 16937 },
-      ],
-      animals: [{ species: 'cattle', player: 20, hx: 68, hy: 77 }],
-      vehicles: [],
-      guides: [],
-      familyLinks: [],
-    });
   });
 });

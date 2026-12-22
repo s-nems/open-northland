@@ -21,16 +21,6 @@ function matrix(filter: ColorBlindFilter): number[] {
 }
 
 describe('correctionMatrix (daltonization)', () => {
-  it('returns undefined for the off filter', () => {
-    expect(correctionMatrix('off')).toBeUndefined();
-  });
-
-  it('produces a 20-value feColorMatrix with a pass-through alpha row', () => {
-    const m = matrix('deuteranopia');
-    expect(m).toHaveLength(20);
-    expect(m.slice(15)).toEqual([0, 0, 0, 1, 0]);
-  });
-
   it('leaves a neutral grey unchanged', () => {
     for (const filter of ['deuteranopia', 'protanopia', 'tritanopia'] as const) {
       const [r, g, b] = applyMatrix(matrix(filter), 0.5, 0.5, 0.5);

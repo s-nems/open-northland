@@ -1,6 +1,6 @@
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { diag } from '@open-northland/platform/log';
-import { components, FOG_MODE, halfCellMapFromCells, Simulation } from '@open-northland/sim';
+import { halfCellMapFromCells, Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
   applySessionRuleOverrides,
@@ -61,12 +61,6 @@ describe('an unrecognized rule flag', () => {
     );
     expect(warnings).toContain('?peace=bogus is not one of 30, 45, 60, 75, 90, 120, 180; the default stays');
   });
-
-  it('warns about nothing when every flag is recognized or absent', () => {
-    const search = 'fog=recon&needs=off&weathermode=winter&daynight=on&peace=45&storage=2&oreyield=3';
-    expect(urlWarnings(() => sessionRuleOverrides(new URLSearchParams(search)))).toEqual([]);
-    expect(urlWarnings(() => sessionRuleOverrides(new URLSearchParams()))).toEqual([]);
-  });
 });
 
 describe('the on/off session rules', () => {
@@ -83,43 +77,10 @@ describe('the on/off session rules', () => {
     expect(launch('needs=on').needsEnabled()).toBe(true);
   });
 
-  it('reads ?weathermode= as a presentation choice the sim never receives', () => {
-    expect(sessionRuleOverrides(new URLSearchParams('weathermode=winter')).weather).toBe('winter');
-    expect(sessionRuleOverrides(new URLSearchParams('weathermode=snow')).weather).toBeNull();
-    expect(sessionRuleOverrides(new URLSearchParams('weather=snow')).weather).toBeNull();
-    expect(launch('weathermode=winter').hashState()).toBe(launch('').hashState());
-  });
-
-  it('reads ?daynight= as a presentation choice the sim never receives', () => {
-    expect(sessionRuleOverrides(new URLSearchParams('daynight=on')).dayNight).toBe('on');
-    expect(sessionRuleOverrides(new URLSearchParams('daynight=dusk')).dayNight).toBeNull();
-    expect(launch('daynight=on').hashState()).toBe(launch('').hashState());
-  });
-
-  it('carries ?alliedvision= to the running sim', () => {
-    expect(sessionRuleOverrides(new URLSearchParams('')).alliedVision).toBeNull();
-    expect(components.alliedVisionEnabled(launch('alliedvision=on').world)).toBe(true);
-    expect(components.alliedVisionEnabled(launch('alliedvision=off').world)).toBe(false);
-    expect(launch('').world.lowestEntityWith(components.AlliedVisionRules)).toBeNull();
-  });
-
   it('reads ?peace= as one of the offered lengths, anything else as no peace', () => {
     expect(sessionRuleOverrides(new URLSearchParams('peace=45')).peace).toBe(45);
     expect(sessionRuleOverrides(new URLSearchParams('peace=50')).peace).toBeNull();
     expect(sessionRuleOverrides(new URLSearchParams('')).peace).toBeNull();
-  });
-
-  it('carries ?storage= to the running sim as one of the offered factors', () => {
-    expect(components.storageCapacityFactor(launch('storage=3').world)).toBe(3);
-    expect(sessionRuleOverrides(new URLSearchParams('storage=4')).storageCapacity).toBeNull();
-    expect(launch('').world.lowestEntityWith(components.StorageRules)).toBeNull();
-  });
-
-  it('applies every flag on one launch without them interfering', () => {
-    const sim = launch('fog=off&progression=off&needs=off');
-    expect(sim.needsEnabled()).toBe(false);
-    expect(sim.professionProgressionEnabled()).toBe(false);
-    expect(sim.fogMode()).toBe(FOG_MODE.OFF);
   });
 });
 

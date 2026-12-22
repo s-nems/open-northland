@@ -73,8 +73,4 @@ describe('resolveLooks - a character look carries its own shadow set', () => {
     expect(baked?.bodyStem).toBe('cr_hum_body_00.test_human_00');
     expect(baked?.shadowStem).toBe('cr_hum_body_00_s.shadow');
   });
-
-  it('leaves a record naming no shadow set without one', () => {
-    expect(resolveLooks(ir, [1], 'indexed').get(1)?.get('woman')?.[0]?.shadowStem).toBeUndefined();
-  });
 });

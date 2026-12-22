@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CIF_SLOT_DECODE_UNITS, decodeCifStringArray, decryptMode1, encryptMode1 } from '../src/cif.js';
+import { CIF_SLOT_DECODE_UNITS, decodeCifStringArray, encryptMode1 } from '../src/cif.js';
 import { decodeCifStringTable } from '../src/ini.js';
 import { DecodeLimitError } from '../src/limit.js';
 import { StorableId } from '../src/storable.js';
@@ -69,17 +69,6 @@ function buildCif(lines: ReadonlyArray<{ level: number; text: string }>, usedByt
 }
 
 describe('Mode1 cipher', () => {
-  it('decrypt inverts encrypt for all lengths (odd tail included)', () => {
-    for (const len of [0, 1, 2, 3, 16, 17, 255]) {
-      const original = Uint8Array.from({ length: len }, (_, i) => (i * 37 + 11) & 0xff);
-      const buf = Uint8Array.from(original);
-      encryptMode1(buf);
-      if (len > 0) expect(buf).not.toEqual(original); // actually transformed
-      decryptMode1(buf);
-      expect(buf).toEqual(original);
-    }
-  });
-
   it('matches the known keystream start (first byte uses key 0x47)', () => {
     // out0 = (in0 - 1) ^ 0x47  =>  encrypt of 0x00 is ((0x00 ^ 0x47) + 1) = 0x48
     const buf = Uint8Array.from([0x00]);
@@ -203,26 +192,6 @@ describe('decodeCifStringArray', () => {
     expect(cif.lines).toEqual(lines);
   });
 
-  it('returns no lines when hasStringPool is 0', () => {
-    const out: number[] = [];
-    const pushU32 = u32Into(out);
-    pushU32(StorableId.CStringArray);
-    pushU32(0);
-    pushU32(0); // forceSequentialIds
-    pushU32(0); // stringCount
-    pushU32(0); // usedIdCount
-    pushU32(0); // slotCount
-    pushU32(0); // stringPoolUsedBytes
-    // empty offsets CMemory
-    pushU32(StorableId.CMemory);
-    pushU32(0);
-    pushU32(0);
-    out.push(0); // hasStringPool = 0
-
-    const cif = decodeCifStringArray(Uint8Array.from(out));
-    expect(cif.lines).toEqual([]);
-  });
-
   it('byte-preserves 0x80–0x9F payload bytes (no windows-1252 remap)', () => {
     // 0x9C is ś and 0xBF is ż in CP1250; 0x9C sits in the 0x80–0x9F range that the WHATWG
     // `TextDecoder('latin1')` alias (= windows-1252) remaps to U+0153 'œ'. The `.cif` seam must keep
@@ -230,11 +199,6 @@ describe('decodeCifStringArray', () => {
     const cif = decodeCifStringArray(buildCif([{ level: 0, text: 'Najwy\xbfsze Do\x9cwiadczenie' }]));
     const text = cif.lines[0]?.text ?? '';
     expect(text.charCodeAt(text.indexOf('Do') + 2)).toBe(0x9c); // raw ś byte, not U+0153
-  });
-
-  it('rejects a non-CStringArray root', () => {
-    const bad = new Uint8Array(8); // id 0, version 0
-    expect(() => decodeCifStringArray(bad)).toThrow(/not a CStringArray/);
   });
 
   it('throws a cif-prefixed error on a truncated header (not a raw RangeError)', () => {

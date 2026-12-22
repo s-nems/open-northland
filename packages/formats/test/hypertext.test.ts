@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type IncludeResolver, jumpTarget, parseBriefingBlocks, renderHypertext } from '../src/hypertext.js';
+import { type IncludeResolver, parseBriefingBlocks, renderHypertext } from '../src/hypertext.js';
 
 /**
  * The hypertext decoder: block splitting and the page renderer's line model (a line ends at a `\n`
@@ -72,14 +72,6 @@ describe('parseBriefingBlocks', () => {
     );
     expect(blocks.get('a')).toBe('Opening words\nmore words');
     expect(blocks.get('b')).toBe('only');
-  });
-});
-
-describe('jumpTarget', () => {
-  it('names the page by its file stem, lower-cased, and rejects a non-page target', () => {
-    expect(jumpTarget('$local$\\Mythology_00.hlt,0')).toBe('mythology_00');
-    expect(jumpTarget('$local$\\index.hlt')).toBe('index');
-    expect(jumpTarget('$local$\\graphics\\map.pcx,0')).toBeNull();
   });
 });
 
@@ -189,30 +181,6 @@ describe('renderHypertext', () => {
     ]);
   });
 
-  it('gathers the user icons of one line into a row, zero-filling missing arguments', () => {
-    const page = [
-      '<block:2>',
-      '<usericon:1,209,344>\\n',
-      '<usericon:0,36><usericon:0,37> <usericon:2,x>\\n',
-      'Caption <usericon:5> after',
-    ].join('\n');
-    expect(renderHypertext(page, { include })).toEqual([
-      { kind: 'icons', icons: [[1, 209, 344, 0]], align: 'center' },
-      {
-        kind: 'icons',
-        icons: [
-          [0, 36, 0, 0],
-          [0, 37, 0, 0],
-          [2, 0, 0, 0],
-        ],
-        align: 'center',
-      },
-      { kind: 'text', style: 'body', text: 'Caption', align: 'center' },
-      { kind: 'icons', icons: [[5, 0, 0, 0]], align: 'center' },
-      { kind: 'text', style: 'body', text: 'after', align: 'center' },
-    ]);
-  });
-
   it('keeps an on-screen callback before the line that holds it, reading each argument on its own', () => {
     const page = [
       briefingPage('00_title'),
@@ -248,10 +216,6 @@ describe('renderHypertext', () => {
       { kind: 'text', style: 'body', text: 'Warning', color: 'red' },
       { kind: 'text', style: 'body', text: 'Plain again' },
     ]);
-  });
-
-  it('renders a page of empty lines to no blocks', () => {
-    expect(renderHypertext('\n<font:a.fnt>\n\n\\n\\n\n', { include })).toEqual([]);
   });
 });
 

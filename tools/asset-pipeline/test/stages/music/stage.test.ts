@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { MUSIC_MANIFEST_VERSION, MusicManifestDocument } from '@open-northland/data';
+import { MusicManifestDocument } from '@open-northland/data';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { statIfExists } from '../../../src/files.js';
 import { collectReport } from '../../../src/report.js';
@@ -104,16 +104,6 @@ describe('music stage incremental identity', () => {
 
     const stale = { ...stored, renderVersion: (stored.renderVersion as number) - 1 };
     await writeFile(manifestPath, JSON.stringify(stale));
-    expect(await renderMusicStage(roots, temp.out)).toMatchObject({ rendered: 1, kept: 0 });
-  });
-
-  it('re-renders every track when the stored manifest has another layout', async () => {
-    await stageWith(shortSegment());
-    await renderMusicStage(roots, temp.out);
-    const stored = await storedManifest();
-    expect(stored.version).toBe(MUSIC_MANIFEST_VERSION);
-
-    await writeFile(manifestPath, JSON.stringify({ ...stored, version: MUSIC_MANIFEST_VERSION - 1 }));
     expect(await renderMusicStage(roots, temp.out)).toMatchObject({ rendered: 1, kept: 0 });
   });
 

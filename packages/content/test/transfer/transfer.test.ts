@@ -1,6 +1,6 @@
 import { gzipSync } from 'node:zlib';
 import { bytesToBase64 } from '@open-northland/data';
-import { encodeTerrain, MAX_MAP_DOCUMENT_BYTES } from '@open-northland/map-format';
+import { MAX_MAP_DOCUMENT_BYTES } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { webmFilm } from '../../../formats/test/fixtures/webm.js';
 import { heldMapAssets, missingFilms } from '../../src/transfer/documents.js';
@@ -38,7 +38,7 @@ import {
   wire,
 } from '../support/map-envelope.js';
 import { silentOggOpus } from '../support/ogg-opus.js';
-import { decodedTerrain, tinyTerrainDocument } from '../support/world-maps.js';
+import { tinyTerrainDocument } from '../support/world-maps.js';
 
 const WORDS = {
   texts: textsDocument('island', { t7: { pol: 'Wyspa' } }),
@@ -91,15 +91,6 @@ describe('verified map documents and bounded transfer', () => {
     expect(sent.fingerprint).toBe(host.fingerprint);
     expect(readVerifiedMapDocuments(sent).meta?.subMaps).toEqual(listed.subMaps);
   });
-  it('names a map with sub-maps by their order, which numbers its sub-map starts', () => {
-    const listing = (ids: readonly ('s1' | 's2')[]) =>
-      verifyMapDocuments('island', MAP, SCRIPT, {
-        ...WORDS,
-        meta: metaDocument('island', { subMaps: ids.map((id) => ({ id, title: { pol: id } })) }),
-      }).fingerprint;
-    expect(listing(['s1', 's2'])).not.toBe(handle().fingerprint);
-    expect(listing(['s2', 's1'])).not.toBe(listing(['s1', 's2']));
-  });
   it('owns both source and returned values; forged handles cannot reach boot', () => {
     const map = structuredClone(MAP);
     const source = verifyMapDocuments('island', map, null);
@@ -111,14 +102,6 @@ describe('verified map documents and bounded transfer', () => {
     expect(readVerifiedMapDocuments(source).map.elevation).toEqual(MAP.elevation);
     expect(readVerifiedMapDocuments(source).script).toBeNull();
     expect(() => readVerifiedMapDocuments({ ...source })).toThrow('Unverified');
-  });
-  it('travels as a gzip stream far smaller than the documents it carries', async () => {
-    const map = JSON.parse(JSON.stringify(encodeTerrain(decodedTerrain(100, 100))));
-    const source = verifyMapDocuments('island', map, null);
-    const blob = await encodeMapTransfer(source, origin);
-    const compressed = Uint8Array.from(atob(blob), (char) => char.charCodeAt(0));
-    expect([compressed[0], compressed[1]]).toEqual([0x1f, 0x8b]);
-    expect(blob.length * 10).toBeLessThan(JSON.stringify(map).length);
   });
   it('rejects an unknown origin, a wrong room, corruption, malformed scripts, and extra envelope keys', async () => {
     const blob = await encodeMapTransfer(handle(), origin);

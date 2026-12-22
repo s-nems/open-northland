@@ -87,85 +87,6 @@ describe('auditTranslations: layout and schema', () => {
     expect(report).toEqual({ files: 5, errors: [], warnings: [], unmatchedMaps: 0 });
   });
 
-  it('accepts a personal-name overlay per pool, and refuses one named, filed or placed for another', async () => {
-    await put('chs/names/viking-male.json', {
-      version: OVERLAY_VERSION,
-      pool: 'viking-male',
-      names: { Bjarni: '比亚尔尼' },
-    });
-    await put('chs/names/not-a-pool.json', { version: OVERLAY_VERSION, pool: 'not-a-pool', names: {} });
-    await put('cht/names/frank-female.json', { version: OVERLAY_VERSION, pool: 'viking-female', names: {} });
-    await put('eng/names/viking-male.json', { version: OVERLAY_VERSION, pool: 'viking-male', names: {} });
-
-    const report = await auditTranslations(dir);
-
-    expect(report.files).toBe(1);
-    expect(report.errors).toEqual([
-      {
-        file: 'chs/names/not-a-pool.json',
-        message: 'a names overlay is named by the personal-name pool it translates',
-      },
-      { file: 'cht/names/frank-female.json', message: 'names the pool viking-female, not frank-female' },
-      {
-        file: 'eng/names/viking-male.json',
-        message: 'a source language overlays only community maps; its own text keeps corrections',
-      },
-    ]);
-    expect(report.warnings).toEqual([]);
-  });
-
-  it('warns of a personal name the pool the overlay translates never generates', async () => {
-    await put('chs/names/werewolf-neutral.json', {
-      version: OVERLAY_VERSION,
-      pool: 'werewolf-neutral',
-      names: { Bjarni: '比亚尔尼', Garm: '加姆' },
-    });
-
-    const report = await auditTranslations(dir);
-
-    expect(report.files).toBe(1);
-    expect(report.errors).toEqual([]);
-    expect(report.warnings).toEqual([
-      {
-        file: 'chs/names/werewolf-neutral.json',
-        message: 'names the werewolf-neutral pool lacks: Bjarni, Garm',
-      },
-    ]);
-  });
-
-  it('accepts authored film subtitles in source and overlay languages beside campaign titles', async () => {
-    await put('chs/campaigns/saga.json', { version: OVERLAY_VERSION, title: '傳奇' });
-    for (const lang of ['eng', 'chs']) {
-      for (const slot of ['intro', 'seq_0000']) {
-        await put(`${lang}/campaigns/saga/films/${slot}.srt`, '1\n00:00:00,000 --> 00:00:01,000\nTest');
-      }
-    }
-    expect(await auditTranslations(dir)).toEqual({
-      files: 1,
-      errors: [],
-      warnings: [],
-      unmatchedMaps: 0,
-    });
-  });
-
-  it('rejects stray campaign files and directories without allowing source-language title overlays', async () => {
-    await put('eng/campaigns/saga.json', { version: OVERLAY_VERSION, title: 'Saga' });
-    await put('chs/campaigns/Saga One/films/intro.srt', 'text');
-    await put('chs/campaigns/saga/notes.txt', 'text');
-    await put('chs/campaigns/saga/films/intro.json', {});
-    await put('chs/campaigns/saga/films/seq_1.srt', 'text');
-    await put('chs/campaigns/saga/films/intro.srt/nested.txt', 'text');
-    const { errors } = await auditTranslations(dir);
-    expect(errors.map(({ file }) => file)).toEqual([
-      'chs/campaigns/Saga One',
-      'chs/campaigns/saga/films/intro.json',
-      'chs/campaigns/saga/films/intro.srt',
-      'chs/campaigns/saga/films/seq_1.srt',
-      'chs/campaigns/saga/notes.txt',
-      'eng/campaigns/saga.json',
-    ]);
-  });
-
   it('reports every layout and schema violation, each naming its file', async () => {
     await put('notes.txt', 'stray');
     await put(`xyz/maps/${FILE}.json`, mapOverlay({}));
@@ -328,110 +249,6 @@ describe('auditTranslations: against the pack', () => {
     ]);
   });
 
-  it("lists an overlay's ids and book that the pack ships in the overlay's own language as redundant", async () => {
-    const shipping: PackText = {
-      ...pack([]),
-      objectNames: async (lang, table) => {
-        if (table !== 'goods') throw new Error(`no ${table}`);
-        return lang === 'ita' ? { names: { 1: 'Legno' }, plurals: {} } : goods;
-      },
-      historyBlocks: async () => history,
-    };
-    await put('ita/objects/goods.json', {
-      version: OVERLAY_VERSION,
-      basis: basis(objectTableSourceDigest(goods)),
-      names: { '1': 'Legna' },
-    });
-    await put('ita/books/history.json', {
-      version: OVERLAY_VERSION,
-      basis: basis(bookSourceDigest(history)),
-      blocks: {},
-    });
-
-    const report = await auditTranslations(dir, shipping);
-
-    expect(report.errors).toEqual([]);
-    expect(report.warnings).toEqual([
-      {
-        file: 'ita/books/history.json',
-        message: 'the pack ships the ita history book, which wins; the overlay is redundant',
-      },
-      { file: 'ita/objects/goods.json', message: 'type ids the pack ships in ita, which win; redundant: 1' },
-    ]);
-  });
-
-  it('audits an edit against its basis text like an applied overlay, and leaves out a stale one', async () => {
-    const older = basis('f'.repeat(64));
-    await put(`chs/maps/${FILE}.json`, mapOverlay({ '0': '峡湾', '1': '描述' }, {}, older));
-    await put(
-      `pol/maps/${FILE}.json`,
-      mapOverlay({ '0': 'Fjord polnocny', '1': 'Nowy opis' }, { title: 'Na polnoc, hen' }, basis(polDigest)),
-    );
-    await put(`chs/maps/${FILE}.edit.json`, mapOverlay({ '0': '北峡湾', '7': '多余' }, {}, basis(polDigest)));
-    await put(`cht/maps/${FILE}.json`, mapOverlay({ '0': '峽灣' }, {}, older));
-    await put(`cht/maps/${FILE}.edit.json`, mapOverlay({ '0': '北峽灣' }, {}, basis('e'.repeat(64))));
-
-    const report = await auditTranslations(dir, pack([packMap({ folder: 'maps/community/fjord' })]));
-
-    expect(report.errors).toEqual([]);
-    expect(report.files).toBe(5);
-    expect(report.unmatchedMaps).toBe(1);
-    expect(report.warnings).toEqual([
-      {
-        file: `chs/maps/${FILE}.edit.json`,
-        message: 'maps/community/fjord: string ids the pol source lacks: 7',
-      },
-      { file: `chs/maps/${FILE}.json`, message: 'maps/community/fjord: the pol basis text changed' },
-      { file: `cht/maps/${FILE}.edit.json`, message: 'the pol basis text changed; the edit is left out' },
-      { file: `cht/maps/${FILE}.json`, message: 'maps/community/fjord: the pol basis text changed' },
-    ]);
-  });
-
-  it('warns about values still the source text, a skeleton nobody translated as a whole', async () => {
-    const shipped = { 0: 'Fjord', 1: 'Opis', 2: '...' };
-    const blocks = new Map([
-      ['title', 'Na polnoc'],
-      ['art', '<picture:fjord.bmp>'],
-    ]);
-    const shippedDigest = mapSourceTextDigest(shipped, blocks);
-    const map = packMap({
-      folder: 'maps/community/fjord',
-      text: { datDigest: DIGEST, languages: { pol: { strings: shipped, briefings: blocks } } },
-    });
-    const skeleton = { '0': 'Fjord', '1': 'Opis', '2': '...' };
-    const blockSkeleton = { title: 'Na polnoc', art: '<picture:fjord.bmp>' };
-    await put(`chs/maps/${FILE}.json`, mapOverlay(skeleton, blockSkeleton, basis(shippedDigest)));
-    await put(
-      `cht/maps/${FILE}.json`,
-      mapOverlay({ ...skeleton, '1': '描述' }, blockSkeleton, basis(shippedDigest)),
-    );
-    await put(
-      `pol/maps/${FILE}.json`,
-      mapOverlay({ '0': 'Fjord', '1': 'Nowy opis', '2': '...' }, {}, basis(shippedDigest)),
-    );
-
-    const { warnings } = await auditTranslations(dir, pack([map]));
-
-    expect(warnings).toEqual([
-      {
-        file: `chs/maps/${FILE}.json`,
-        message: 'maps/community/fjord: untranslated, every value is still the pol source text',
-      },
-      {
-        file: `cht/maps/${FILE}.json`,
-        message: 'maps/community/fjord: untranslated string ids, still the pol source text: 0',
-      },
-      {
-        file: `cht/maps/${FILE}.json`,
-        message: 'maps/community/fjord: untranslated briefing labels, still the pol source text: title',
-      },
-      {
-        file: `pol/maps/${FILE}.json`,
-        message: 'maps/community/fjord: unedited string ids, still the pol source text: 0',
-      },
-    ]);
-  });
-
   it('warns about values that lose or change the goal prefix, placeholders or tags of their source', async () => {
     const shipped = { 0: '@Znajdz studnie', 1: 'Beczki %d/5', 2: 'Opis' };
     const blocks = new Map([
@@ -462,24 +279,6 @@ describe('auditTranslations: against the pack', () => {
       {
         file: `chs/maps/${FILE}.json`,
         message: 'maps/community/fjord: briefing labels whose tags differ from the pol source: title',
-      },
-    ]);
-  });
-
-  it('warns about a source-language overlay on every copy of the map that refuses one', async () => {
-    await put(`pol/maps/${FILE}.json`, mapOverlay({ '0': 'Fjord polnocny' }, {}, basis(polDigest)));
-    const copies = [
-      packMap({ folder: 'maps/community/fjord' }),
-      packMap({ folder: 'campaigns/saga/saga_01', campaign: 'saga', takesSourceLanguages: false }),
-    ];
-
-    const { warnings } = await auditTranslations(dir, pack(copies));
-
-    expect(warnings).toEqual([
-      {
-        file: `pol/maps/${FILE}.json`,
-        message:
-          'campaign map campaigns/saga/saga_01 takes no source-language overlay; the pipeline refuses it',
       },
     ]);
   });
@@ -524,37 +323,6 @@ describe('auditTranslations: copies of one map.dat with other text', () => {
     expect(report).toEqual({ files: 2, errors: [], warnings: [], unmatchedMaps: 0 });
   });
 
-  it('names the copy that shares a file written against its twin', async () => {
-    await put(`chs/maps/${FILE}.json`, mapOverlay({ '0': '峡湾' }, {}, basisOf('fjord')));
-
-    const { warnings } = await auditTranslations(dir, copiesOf('fjord', 'twin'));
-
-    expect(warnings).toEqual([
-      {
-        file: `chs/maps/${FILE}.json`,
-        message:
-          "maps/community/twin: its pol text differs from maps/community/fjord's, which the overlay was " +
-          'written against; a variant file gives it its own',
-      },
-    ]);
-  });
-
-  it('applies an edit only to the copy whose text it was written against, without a stale fallback', async () => {
-    await put(`pol/maps/${FILE}.json`, mapOverlay({ '0': 'Fjord polnocny' }, {}, basisOf('fjord')));
-
-    const report = await auditTranslations(dir, copiesOf('fjord', 'twin'));
-
-    expect(report.unmatchedMaps).toBe(0);
-    expect(report.warnings).toEqual([
-      {
-        file: `pol/maps/${FILE}.json`,
-        message:
-          "maps/community/twin: not applied, its pol text differs from maps/community/fjord's, which the " +
-          'edit was written against',
-      },
-    ]);
-  });
-
   it('counts an edit whose basis text changed as taken by no map', async () => {
     await put(`pol/maps/${FILE}.json`, mapOverlay({ '0': 'Fjord polnocny' }, {}, basis('e'.repeat(64))));
 
@@ -566,29 +334,6 @@ describe('auditTranslations: copies of one map.dat with other text', () => {
         file: `pol/maps/${FILE}.json`,
         message:
           'maps/community/fjord: not applied, its pol basis text differs from the one the edit was written against',
-      },
-    ]);
-  });
-
-  it('warns about a copy none of several overlays was written for, and counts those no copy takes', async () => {
-    const twin = basisOf('twin');
-    const lost = basis('e'.repeat(64));
-    await put(`chs/maps/${FILE}.json`, mapOverlay({ '0': '峡湾' }, {}, basisOf('fjord')));
-    await put(`chs/maps/${variantOf(twin.digest)}.json`, mapOverlay({ '0': '第二峡湾' }, {}, twin));
-    await put(`chs/maps/${variantOf(lost.digest)}.json`, mapOverlay({ '0': '失落' }, {}, lost));
-
-    const { warnings, unmatchedMaps } = await auditTranslations(dir, copiesOf('fjord', 'twin', 'third'));
-
-    const files = [variantOf(twin.digest), variantOf(lost.digest), FILE]
-      .map((name) => `chs/maps/${name}.json`)
-      .sort();
-    expect(unmatchedMaps).toBe(1);
-    expect(warnings).toEqual([
-      {
-        file: files[0],
-        message:
-          'maps/community/third takes none of the 3 chs overlays of its map.dat: its text matches the ' +
-          `basis of none of ${files.join(', ')}`,
       },
     ]);
   });

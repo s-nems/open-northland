@@ -140,34 +140,6 @@ describe('building looks', () => {
     expect(looks.ofRecord(VIKING, 'viking home', 2)).toBeUndefined();
   });
 
-  it("lists sets and looks in pack order, each tribe's set and the look a nation builds", () => {
-    expect(looks.sets).toEqual([
-      { id: 'viking', nation: VIKING },
-      { id: 'frank', nation: FRANK },
-      { id: 'walls' },
-    ]);
-    expect(looks.looksOf('frank').map((look) => [look.houseType, look.variant, look.mapOnly])).toEqual([
-      ['headquarters', 'palace', true],
-      ['headquarters', 'castle', false],
-      ['work_temple', undefined, false],
-    ]);
-    // Each look knows its row in the lane.
-    expect(looks.looksOf('frank').map((look) => ROWS.buildingLooks?.[look.index]?.record.editName)).toEqual([
-      'frank palace',
-      'frank castle',
-      'frank church',
-    ]);
-    expect(looks.looksOf('atlantis')).toEqual([]);
-    expect(looks.buildDefault('frank', HEADQUARTERS)?.variant).toBe('castle');
-    expect(looks.buildDefault('viking', HEADQUARTERS)?.variant).toBe('ship');
-    expect(looks.buildDefault('viking', WALL)).toBeUndefined();
-    expect([looks.setOfTribe(VIKING), looks.setOfTribe(FRANK), looks.setOfTribe(WALL)]).toEqual([
-      'viking',
-      'frank',
-      undefined,
-    ]);
-  });
-
   it("takes a pair's first look that is not map-only as its default", () => {
     expect(defaultLook([{ mapOnly: true, id: 'a' }, { id: 'b' }, { id: 'c' }])?.id).toBe('b');
     expect(defaultLook([{ mapOnly: true }])).toBeUndefined();

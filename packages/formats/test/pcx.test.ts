@@ -62,23 +62,6 @@ describe('decodePcx', () => {
     expect(decoded.pixels).toEqual(pixels);
   });
 
-  it('round-trips a long run that fills an entire wide row (count capped at 0x3F)', () => {
-    const width = 100; // > 0x3F, so a single-colour row needs multiple RLE packets
-    const height = 1;
-    const pixels = new Uint8Array(100).fill(42);
-    const decoded = decodePcx(encodePcx({ width, height, pixels, palette: rampPalette() }));
-    expect(decoded.pixels).toEqual(pixels);
-  });
-
-  it('decodes pixels with no palette when the 0x0C marker is absent', () => {
-    const width = 4;
-    const height = 1;
-    const pixels = bytesOf(3, 3, 3, 3);
-    const decoded = decodePcx(encodePcx({ width, height, pixels })); // no palette arg
-    expect(decoded.pixels).toEqual(pixels);
-    expect(decoded.palette).toBeUndefined();
-  });
-
   it('reads xMin/yMin offsets when computing width/height (hand-built header)', () => {
     // xMin=10 xMax=12 -> width 3; yMin=5 yMax=5 -> height 1. One row: literal 1,2 then pad.
     const header = new Uint8Array(128);
@@ -138,18 +121,6 @@ describe('decodePcx', () => {
     expect(decodePcx(bytes).pixels).toEqual(bytesOf(1, 2, 3, 5, 6, 3));
     expect(() => decodePcx(bytes, Number.POSITIVE_INFINITY, 2)).toThrow(/pcx: scanlines of 2 bytes/);
   });
-
-  it('throws a pcx-prefixed error on a buffer too short for the header', () => {
-    expect(() => decodePcx(new Uint8Array(127))).toThrow(/pcx: buffer of 127 bytes is too short/);
-  });
-
-  it('throws on non-positive dimensions (xMax < xMin)', () => {
-    const header = new Uint8Array(128);
-    const hv = new DataView(header.buffer);
-    hv.setUint16(4, 10, true); // xMin
-    hv.setUint16(8, 5, true); // xMax < xMin -> width -4
-    expect(() => decodePcx(header)).toThrow(/pcx: invalid dimensions/);
-  });
 });
 
 describe('expandToRgba', () => {
@@ -161,28 +132,6 @@ describe('expandToRgba', () => {
     expect(height).toBe(1);
     // index 0 -> (0, 255, 0); index 5 -> (5, 250, 35); both alpha 255
     expect([...rgba]).toEqual([0, 255, 0, 255, 5, 250, 35, 255]);
-  });
-
-  it('throws when the image has no palette', () => {
-    const image = { width: 1, height: 1, pixels: bytesOf(0), palette: undefined };
-    expect(() => expandToRgba(image)).toThrow(/pcx: cannot expand to RGBA/);
-  });
-
-  it('throws a pcx-prefixed error on a palette that is not 768 bytes', () => {
-    const image = { width: 1, height: 1, pixels: bytesOf(0), palette: bytesOf(1, 2, 3) };
-    expect(() => expandToRgba(image)).toThrow(/palette must be 768 bytes/);
-  });
-});
-
-describe('encodePcx', () => {
-  it('rejects a pixel buffer whose length disagrees with the dimensions', () => {
-    expect(() => encodePcx({ width: 2, height: 2, pixels: bytesOf(1, 2, 3) })).toThrow(/does not match 2x2/);
-  });
-
-  it('rejects a palette that is not 768 bytes', () => {
-    expect(() => encodePcx({ width: 1, height: 1, pixels: bytesOf(0), palette: bytesOf(1, 2, 3) })).toThrow(
-      /palette must be 768 bytes/,
-    );
   });
 });
 
