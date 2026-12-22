@@ -30,8 +30,8 @@ const MAP_COMPUTER_DIFFICULTY: ComputerDifficulty = 'hard';
 /** How hard a seat the single-player lobby hands to the computer plays until the person picks a level. */
 const LOCAL_COMPUTER_DIFFICULTY: ComputerDifficulty = 'hard';
 
-/** The level `slot` starts at in a fresh lobby or room. */
-export function startingDifficulty(slot: MapPlayerSlot): ComputerDifficulty {
+/** The level `slot` starts at in a fresh room. */
+function startingDifficulty(slot: MapPlayerSlot): ComputerDifficulty {
   return isReservedMapAiSeat(slot) ? MAP_COMPUTER_DIFFICULTY : DEFAULT_COMPUTER_DIFFICULTY;
 }
 
@@ -114,7 +114,7 @@ export interface RosterState {
   readonly tribes: ReadonlyMap<number, number>;
   /** Per-slot vacant mode, initialised from the authored type. */
   readonly vacantModes: ReadonlyMap<number, VacantMode>;
-  /** The level picked per slot; an unpicked computer seat plays its {@link startingDifficulty}. */
+  /** The level picked per slot; an unpicked seat plays its {@link slotDifficulty}. */
   readonly difficulties: ReadonlyMap<number, ComputerDifficulty>;
 }
 
