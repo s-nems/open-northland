@@ -42,6 +42,15 @@ export function stepOut(world: World, e: Entity): void {
 }
 
 /**
+ * Let out a settler a child order keeps waiting at home, as another order walks it away: the wait would
+ * otherwise count it as inside wherever it goes. The child order calls it back once the walk is done. A
+ * shelter outranks the wait and ends by the alarm's own rule.
+ */
+export function leaveChildWait(world: World, e: Entity): void {
+  if (world.has(e, FamilyDuty) && !world.has(e, Sheltering)) stepOut(world, e);
+}
+
+/**
  * Take the post inside `building`: stand on its own tile and remember the doorstep to come back to. This is
  * the extra move a garrison makes, so its shot leaves the tower instead of its doorstep.
  *

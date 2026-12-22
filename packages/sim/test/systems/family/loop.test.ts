@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   Age,
   AssistantChildOrder,
+  AttackOrder,
   addCurrentAtomic,
   Building,
   Carrying,
@@ -94,6 +95,7 @@ const CIVILIST = 6;
 const WOODCUTTER = 7;
 const SMITH = 13;
 const SOLDIER = 31;
+const FISTS = 1;
 const HOME = 2;
 const WAREHOUSE = 7;
 const GRASS = 0;
@@ -171,6 +173,18 @@ function familyContent(): ContentSet {
             { jobType: WOMAN, atomicId: EAT_ATOMIC, animation: 'viking_eat' },
             { jobType: CIVILIST, atomicId: EAT_ATOMIC, animation: 'viking_eat' },
           ],
+        },
+      ],
+      // Bare fists, which let a woman take an attack order.
+      weapons: [
+        {
+          typeId: FISTS,
+          id: 'fists',
+          tribeType: VIKING,
+          jobType: WOMAN,
+          minRange: 1,
+          maxRange: 1,
+          damage: { '0': 1 },
         },
       ],
       // The eat clip's single `event <at> 2 +4000`: what one meal is worth to the eater's hunger.
@@ -687,6 +701,52 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     sim.world.remove(man(), Rider);
     if (!sim.world.has(man(), Position)) sim.world.add(man(), Position, shore);
     runUntil(sim, () => sim.world.tryGet(man(), Resting)?.at === home(), 600, 'husband walks home');
+  });
+
+  /** {@link housedCoupleAmong}'s couple with the wife waiting inside for her husband. */
+  function wifeWaitingAtHome(): ReturnType<typeof familySim> {
+    const family = housedCoupleAmong(0);
+    const { sim, woman, home } = family;
+    sim.enqueueSetup({ kind: 'makeChild', entity: woman(), child: 'female' });
+    sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
+    sim.step();
+    sim.world.mut(home(), Stockpile).amounts.set(FOOD, CHILD_FOOD_UNITS);
+    runUntil(sim, () => sim.world.tryGet(woman(), Resting)?.at === home(), 600, 'wife waits inside');
+    return family;
+  }
+
+  it.each(['moveUnit', 'attackMoveUnit'] as const)(
+    'lets a wife waiting at home out for a %s order, and starts the hearts once she is back',
+    (kind) => {
+      const { sim, woman, man, home } = wifeWaitingAtHome();
+      sim.enqueue(playerCommand(PLAYER, { kind, entity: woman(), x: 40, y: 0 }));
+      sim.step();
+      expect(sim.world.has(woman(), PlayerOrder)).toBe(true);
+      expect(sim.world.has(woman(), Resting)).toBe(false);
+
+      runUntil(sim, () => sim.world.has(home(), MakingLove), 1200, 'hearts');
+      expect(hxOfSettler(sim, woman())).toBe(hxOfSettler(sim, man()));
+    },
+  );
+
+  it('lets a wife waiting at home out for an attack order', () => {
+    const { sim, woman } = wifeWaitingAtHome();
+    const before = new Set(sim.world.query(Settler));
+    sim.enqueueSetup({
+      kind: 'spawnSettler',
+      jobType: CIVILIST,
+      x: 40,
+      y: 0,
+      tribe: VIKING,
+      owner: PLAYER + 1,
+    });
+    sim.step();
+    const rival = [...sim.world.query(Settler)].find((e) => !before.has(e));
+    if (rival === undefined) throw new Error('setup: rival missing');
+    sim.enqueue(playerCommand(PLAYER, { kind: 'attackUnit', entity: woman(), target: rival }));
+    sim.step();
+    expect(sim.world.has(woman(), AttackOrder)).toBe(true);
+    expect(sim.world.has(woman(), Resting)).toBe(false);
   });
 
   it('leaves at his trade a husband whose pressing need nothing serves, and calls him home once it passes', () => {

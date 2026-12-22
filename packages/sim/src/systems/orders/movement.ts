@@ -49,7 +49,7 @@ import { breakThroughWall } from '../palisades/breach.js';
 import { atomicHoldsSettler } from '../settlers/atomics/busy.js';
 import { startDrop } from '../settlers/atomics/start.js';
 import { releaseTowerPost } from '../settlers/drives/tower-post.js';
-import { heldIndoors, stepOut } from '../settlers/indoors.js';
+import { heldIndoors, leaveChildWait, stepOut } from '../settlers/indoors.js';
 import { announceLostWay, liftLostWalk, markLostWay } from '../settlers/lost-way.js';
 import { navigationLimitFor } from '../signposts/index.js';
 import { entityNode } from '../spatial/nodes.js';
@@ -237,6 +237,7 @@ function startPlayerWalk(
   removeCurrentAtomic(world, e);
   // Out of whatever it waited in, unless another system holds it there.
   if (!heldIndoors(world, e)) stepOut(world, e);
+  leaveChildWait(world, e);
   world.remove(e, SupplyRun); // cancel the inbound site claim
   world.remove(e, PickupClaim); // and the source promise of its pickup leg
   world.remove(e, MoveGoal);
