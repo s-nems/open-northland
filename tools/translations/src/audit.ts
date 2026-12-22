@@ -721,9 +721,10 @@ async function main(): Promise<void> {
   const pack = dataRoot === undefined ? undefined : await readPackText(dataRoot);
   const report = await auditTranslations(TRANSLATIONS_ROOT, pack);
   const uncovered = await auditHanCoverage(REPO_ROOT, await woff2CodePoints(join(REPO_ROOT, HAN_FONT)));
+  for (const { file, message } of report.warnings) console.warn(`warning translations/${file}: ${message}`);
+  // Last, where a reader of the end of a long log finds them.
   for (const { file, message } of report.errors) console.error(`error   translations/${file}: ${message}`);
   for (const { file, message } of uncovered) console.error(`error   ${file}: ${message}`);
-  for (const { file, message } of report.warnings) console.warn(`warning translations/${file}: ${message}`);
   const scope =
     dataRoot === undefined
       ? `schema and layout only: no unpacked pack at ${looked.join(' or ')} (ON_DATA_ROOT)`
