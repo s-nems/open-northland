@@ -387,6 +387,24 @@ describe('units', () => {
     expect(lifted.report.changed).toMatchObject({ clampedValue: 1 });
   });
 
+  it('drops experience past the last track and a behavior mask outside 32 bits, keeping the unit', () => {
+    const lifted = liftIni(
+      ROSTER +
+        objects(
+          'sethuman 0 "viking" "collector" 4 4 0 547409547409',
+          'setexpierence 100 5',
+          'sethuman 1 "dragon" "soldier_unarmed" 5 5 0 547409547409',
+          'setanimal 20 "cattle" "adult" 6 6 0 547409547409',
+        ),
+    );
+    expect(lifted.document.units).toEqual([
+      { id: 'u1', kind: 'person', hx: 4, hy: 4, seat: 0, profession: 'collector' },
+      { id: 'u2', kind: 'monster', hx: 5, hy: 5, seat: 1, species: 'dragon' },
+      { id: 'u3', kind: 'animal', hx: 6, hy: 6, seat: 'wild', species: 'cattle' },
+    ]);
+    expect(lifted.report.dropped).toEqual({ unreadBehaviorMask: 3, unreadExperience: 1 });
+  });
+
   it('lays names, palettes and trades on the groups of their numbers', () => {
     const lifted = liftIni(
       '[misc_humannames]\nsetname 30 100\nsetname 30 101\n' +

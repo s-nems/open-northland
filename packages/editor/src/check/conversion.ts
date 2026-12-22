@@ -89,6 +89,7 @@ const DROPPED: Readonly<Record<DropReason, ConversionLoss | null>> = {
   linkUnfit: 'droppedDetails',
   builderLink: 'droppedDetails',
   unreadExperience: 'droppedDetails',
+  unreadBehaviorMask: 'droppedDetails',
 };
 /** A change of form an author hears of; null for one that plays as the original did. */
 const CHANGED: Readonly<Record<ChangeKind, ToldChange | null>> = {

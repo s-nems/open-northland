@@ -35,10 +35,10 @@ export interface ConversionNamedType {
 /**
  * The content rows a script's names join through (`contentJoins`): the lanes of `AuthoredJoinRows`
  * narrowed to the fields the joins read, each without the rows that lack a name or an id, the
- * building sets with the looks a joined house record is named by (`buildingLooks`), the experience
- * tracks a placed person's experience names by number, and what the people table reads
- * (`peopleTable`): a tribe's permitted jobs and houses, a job's base, a vehicle's crew job and the
- * weapon bindings.
+ * building sets with the looks a joined house record is named by (`buildingLooks`), the heroes and
+ * monster species a figure or task names, the experience tracks a placed person's experience names
+ * by number, and what the people table reads (`peopleTable`): a tribe's permitted jobs and houses, a
+ * job's base, a vehicle's crew job and the weapon bindings.
  */
 export interface ConversionJoinRows {
   /** Every named `[GfxHouse]` record, in IR order. */
@@ -66,6 +66,10 @@ export interface ConversionJoinRows {
   })[];
   readonly goods: readonly ConversionNamedType[];
   readonly vehicles: readonly (ConversionNamedType & { readonly jobId?: number })[];
+  /** The named heroes, by the name a map gives each. */
+  readonly heroes: readonly { readonly typeId: number; readonly id: string }[];
+  /** The monster species, by the name a map gives each. */
+  readonly species: readonly { readonly typeId: number; readonly id: string }[];
   readonly landscapeGfx: readonly { readonly index: number; readonly editName: string }[];
   /** The tribes with an animal record; one without a living adult is drawn and never simulated. */
   readonly animals: readonly { readonly tribeType: number; readonly hitpointsAdult: number }[];
@@ -161,6 +165,8 @@ export const MapConversionView = z.strictObject({
     ),
     goods: z.array(namedType),
     vehicles: z.array(namedType.extend({ jobId: id.exactOptional() })),
+    heroes: z.array(z.strictObject({ typeId: id, id: z.string() })),
+    species: z.array(z.strictObject({ typeId: id, id: z.string() })),
     landscapeGfx: z.array(z.strictObject({ index: id, editName: z.string() })),
     animals: z.array(z.strictObject({ tribeType: id, hitpointsAdult: id })),
     weapons: z.array(z.strictObject({ tribeType: id, goodType: id, jobType: id })),
@@ -237,6 +243,8 @@ export interface ConversionRows extends GroundRows, ChestRows {
   })[];
   readonly goods: readonly NamedTypeRow[];
   readonly vehicles: readonly (NamedTypeRow & { readonly jobId?: number | undefined })[];
+  readonly heroes: readonly NamedTypeRow[];
+  readonly species: readonly NamedTypeRow[];
   readonly landscapeGfx: readonly {
     readonly index: number;
     readonly editName?: string | undefined;
@@ -331,6 +339,12 @@ export function mapConversionView(ir: ConversionRows): MapConversionView {
       })),
       goods: namedTypes(ir.goods),
       vehicles: namedTypes(ir.vehicles, ({ jobId }) => (jobId === undefined ? {} : { jobId })),
+      heroes: ir.heroes.flatMap(({ typeId, id: slug }) =>
+        typeId === undefined || slug === undefined ? [] : [{ typeId, id: slug }],
+      ),
+      species: ir.species.flatMap(({ typeId, id: slug }) =>
+        typeId === undefined || slug === undefined ? [] : [{ typeId, id: slug }],
+      ),
       landscapeGfx: ir.landscapeGfx.flatMap(({ index, editName }) =>
         editName === undefined ? [] : [{ index, editName }],
       ),

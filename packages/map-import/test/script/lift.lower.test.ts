@@ -142,6 +142,19 @@ describe('a lifted script, lowered', () => {
     expect(script.missions[0]?.goals).toEqual([{ opcode: 'TimeGone', seconds: 5 }, { opcode: 'False' }]);
   });
 
+  it('lowers a plan task that makes a monster or a hero', () => {
+    const ini =
+      '[AIData]\nAI_SetCondition_True 0 0\n' +
+      'AI_MainTask_CreateCreatures 0 1 0 42 30 4 4 0 2 0\n' +
+      'AI_MainTask_CreateCreatures 0 1 0 1 42 4 4 0 2 0\n';
+    const { script, report } = relowered(ini);
+    expect(script.ai[0]?.tasks).toMatchObject([
+      { kind: 'createCreatures', tribe: 42, species: 8 },
+      { kind: 'createCreatures', tribe: 1, hero: 3 },
+    ]);
+    expect(report.lost).toEqual({});
+  });
+
   it('gives each house its trades in the order the source wrote them', () => {
     // The placed house makes the group of number 1 first, so the trades lower in another order
     // than the source's.

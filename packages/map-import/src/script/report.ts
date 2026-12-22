@@ -99,8 +99,10 @@ export type DropReason =
   | 'linkUnfit'
   /** A builder's attachment to a construction site, which the format does not hold. */
   | 'builderLink'
-  /** Experience on the original's training track, which nothing reads. */
-  | 'unreadExperience';
+  /** Experience on a track the game does not read: its training track, or past its last track. */
+  | 'unreadExperience'
+  /** A behavior mask outside the 32 bits the game reads: the unit stays without it. */
+  | 'unreadBehaviorMask';
 
 /** How many tokens of a resolved line its note names; a line of the corpus has at most seven. */
 export const RESOLVED_LINE_TOKENS = 16;

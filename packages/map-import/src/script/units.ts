@@ -19,6 +19,8 @@ import {
   FIGHT_TRACK,
   type GroupId,
   MAX_LONG_LIST_ENTRIES,
+  type MaskName,
+  type MaskTable,
   PERSON_TRAITS,
   type Person,
   type SeatTribe,
@@ -35,7 +37,7 @@ import {
   Unstorable,
   withinCap,
 } from './report.js';
-import { isAmount, isSeat, namesOfMask } from './values.js';
+import { isAmount, isSeat, maskNamesOf } from './values.js';
 
 /** The size of a map's lattice, in nodes. */
 export interface Lattice {
@@ -226,6 +228,20 @@ export function liftUnits(
     if (!isAmount(value)) throw new Unstorable('valueOutOfRange');
     return value;
   };
+  /** The behavior a unit stores for `mask`: none for no mask, one the game does not read as 32 bits
+   *  counted as dropped, so the unit stays without it. */
+  const behaviorOf = <Table extends MaskTable>(
+    table: Table,
+    mask: number | undefined,
+  ): { behavior?: MaskName<Table>[] } => {
+    if (mask === undefined || mask === 0) return {};
+    const behavior = maskNamesOf(table, mask);
+    if (behavior === undefined) {
+      tally.dropped('unreadBehaviorMask');
+      return {};
+    }
+    return { behavior };
+  };
   const remember = (at: Map<string, UnitId>, hx: number, hy: number, id: UnitId | undefined): void => {
     const key = nodeKey(hx, hy);
     if (id !== undefined && !at.has(key)) at.set(key, id);
@@ -292,7 +308,8 @@ export function liftUnits(
         }
         continue;
       }
-      if (track === TRAINING_TRACK) {
+      // The game reads no experience on training track 77 or past its last track, 78.
+      if (track === TRAINING_TRACK || track > PERSONAL_FIGHT_TRACK) {
         tally.dropped('unreadExperience');
         continue;
       }
@@ -333,10 +350,7 @@ export function liftUnits(
       const node = placed(h.hx, h.hy);
       const owned = seat(h.player);
       const played = playedAs(h.tribe, h.role, seatTribe(owned));
-      const behavior =
-        h.behaviourFlags === undefined || h.behaviourFlags === 0
-          ? {}
-          : { behavior: namesOfMask(PERSON_TRAITS, h.behaviourFlags) };
+      const behavior = behaviorOf(PERSON_TRAITS, h.behaviourFlags);
       if ('species' in played) {
         monster = true;
         const details = [h.producedGood, h.boardVehicleAt, ...(h.attach ?? []), ...(h.experience ?? [])];
@@ -384,9 +398,7 @@ export function liftUnits(
       species: named(names.species(a.species)),
       seat: owner(a.player),
       ...group('animals', a.missionId),
-      ...(a.behaviour === undefined || a.behaviour === 0
-        ? {}
-        : { behavior: namesOfMask(ANIMAL_TRAITS, a.behaviour) }),
+      ...behaviorOf(ANIMAL_TRAITS, a.behaviour),
     }));
   }
   for (const guide of entities?.guides ?? []) {
