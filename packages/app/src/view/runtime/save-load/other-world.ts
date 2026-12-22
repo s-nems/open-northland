@@ -1,6 +1,7 @@
 import { navigateToEntry, type SwapEntry } from '@open-northland/client-shell/runtime/entry-exit';
 import { targetSearch } from '@open-northland/client-shell/target-search';
 import { diag } from '@open-northland/platform/log';
+import { menuSearch } from '@open-northland/platform/url-params';
 import type { SaveGame } from '@open-northland/sim';
 import type { SaveBytes } from '@open-northland/world/session/save-files/codec';
 import { clearPendingLoad, storePendingLoad } from './pending-store.js';
@@ -36,9 +37,15 @@ export function otherWorldLoader(
         throw err;
       }
       diag.warn('boot', `the save's own world failed to boot, navigating instead: ${String(err)}`);
-      // The failed boot consumed the staged bytes.
-      await storePendingLoad(bytes);
-      navigate(target);
+      // The failed boot consumed the staged bytes, and without them the entry would start its map afresh.
+      const staged = await storePendingLoad(bytes).then(
+        () => true,
+        (error: unknown) => {
+          diag.warn('boot', `the save could not be staged again, leaving for the menu: ${String(error)}`);
+          return false;
+        },
+      );
+      navigate(staged ? target : menuSearch());
     }
   };
 }

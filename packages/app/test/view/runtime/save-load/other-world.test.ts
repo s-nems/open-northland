@@ -51,7 +51,7 @@ describe('otherWorldLoader', () => {
       () => trace.push('teardown'),
       swap,
       undefined,
-      (search) => trace.push(`navigate to ${new URLSearchParams(search).get('map')}`),
+      (search) => trace.push(`navigate to ${new URLSearchParams(search).get('map') ?? 'the menu'}`),
     );
     return { loaded: load(save, BYTES), trace };
   }
@@ -69,5 +69,15 @@ describe('otherWorldLoader', () => {
     });
     await loaded;
     expect(trace).toEqual(['stage', 'teardown', 'stage', 'navigate to isle']);
+  });
+
+  it('leads to the menu when the save cannot be staged again, never into a fresh start of its map', async () => {
+    const { loaded, trace } = loading(async (_search, teardown) => {
+      teardown();
+      vi.mocked(pending.storePendingLoad).mockRejectedValueOnce(new Error('quota'));
+      throw new Error('the art did not load');
+    });
+    await loaded;
+    expect(trace).toEqual(['stage', 'teardown', 'navigate to the menu']);
   });
 });
