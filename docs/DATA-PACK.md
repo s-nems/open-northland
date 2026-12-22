@@ -37,6 +37,8 @@ The base tree has these source namespaces:
   have. See [Attack alerts](#attack-alerts).
 - `rules/buildings/building-sets.json`: required; the building sets and the looks a map can place.
   See [Building sets](#building-sets).
+- `rules/night-lights.json`: optional; where the drawn buildings and torches shine at night, an
+  addition the original does not have. See [Night lights](#night-lights).
 
 Text languages are `pol`, `eng`, `ger`, `rus` and `ita`, in `text/<language>/` and
 `Data/text/<language>/` folders and campaign `locales/<language>/`. Italian text is CP1252. Italian is
@@ -311,6 +313,31 @@ stays silent.
 - `tribes`: a settler tribe as `rules/tribes/tribetypes.ini` names it (the IR `tribes[].id`), at most
   once, with the group for an attack on its settlement (`base`) and on its people in the field
   (`units`). A tribe without a row has no alert.
+
+## Night lights
+
+`base/rules/night-lights.json` lists the openings of each drawn body that shine at night, traced by hand on
+the sprites. A body is keyed by its bob set and bob id, so every building, level and nation that draws it
+shares the row. A body without a row, or with an empty list, stays dark.
+
+```json
+{
+  "version": 1,
+  "bodies": [
+    { "bmd": "data/engine2d/bin/bobs/ls_houses_viking.bmd", "bob": 41, "openings": [
+      { "kind": "window", "panes": "dark", "outline": [-54, -97, -50, -101, -39, -86, -39, -64] }
+    ] }
+  ]
+}
+```
+
+| Field | Rule |
+| --- | --- |
+| `version` | exactly 1; unknown fields are errors |
+| `(bmd, bob)` | unique; `bmd` as the graphics records name it, lower case with forward slashes |
+| `kind` | `window`, `door` (an open doorway), `fire` (a forge, an oven mouth, a torch basket) or `lantern` (a lamp drawn on a wall) |
+| `panes` | on every window and on nothing else: whether the glass is the `dark` or the `light` part of the pixels inside the outline; the other part is bars |
+| `outline` | three corners or more in order, `x, y` after `x, y`, in whole pixels from the bob's draw anchor, y down |
 
 ## Building sets
 

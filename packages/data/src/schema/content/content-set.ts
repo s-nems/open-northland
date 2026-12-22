@@ -25,6 +25,7 @@ import {
 import { emptyHumanPalettes, HumanPalettes } from '../graphics/human-palettes.js';
 import { GfxInHouseProgram } from '../graphics/inhouse-anims.js';
 import { JobGraphics } from '../graphics/job-graphics.js';
+import { NightLights } from '../graphics/night-lights.js';
 import { ParticleGfx } from '../graphics/particles.js';
 import { VehicleGraphics } from '../graphics/vehicle-graphics.js';
 import { GfxWalkAtomic } from '../graphics/walk-anims.js';
@@ -117,6 +118,8 @@ export const ContentSet = z.strictObject({
   buildingHolyFirePoints: z.array(BuildingHolyFirePoint).default([]),
   /** `[GfxChimneys]` anchors: the chimney openings of the building bodies. */
   buildingChimneyPoints: z.array(BuildingChimneyPoint).default([]),
+  /** Where the drawn bodies shine at night (`docs/DATA-PACK.md`, "Night lights"), one row per body. */
+  nightLights: z.array(NightLights).default([]),
   /** The pack's building sets, in file order. */
   buildingSets: z.array(BuildingSet).default([]),
   /** Every look of every set, set by set in file order: the palette order. */

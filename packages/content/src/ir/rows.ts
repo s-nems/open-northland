@@ -13,6 +13,7 @@ import type {
   JobPlays,
   LandscapeAttachArea,
   LandscapeBlockArea,
+  NightLights,
   ParticleGfx,
   Provenance,
   SoundBank,
@@ -253,6 +254,7 @@ export interface ContentIr {
   readonly buildingSoldierFlagPoints?: readonly BuildingFlagPointRow[];
   readonly buildingHolyFirePoints?: readonly BuildingHolyFirePoint[];
   readonly buildingChimneyPoints?: readonly BuildingChimneyPoint[];
+  readonly nightLights?: readonly NightLights[];
   readonly gatheringPipeline?: readonly GatheringPipelineRow[];
   readonly landscapeGfx?: readonly LandscapeGfxRow[];
   /** The `[landscapetype]` logic table - `LandscapeGfxRow.logicType` joins onto it. */

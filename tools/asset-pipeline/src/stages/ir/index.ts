@@ -38,6 +38,7 @@ import { loadHumanPalettes } from './human-palettes.js';
 import { correctJobExperience } from './job-experience.js';
 import { loadJobGraphics } from './job-graphics.js';
 import { resolveLandscapeGroups } from './landscape-groups.js';
+import { loadNightLights } from './night-lights.js';
 import { withPersonLanes } from './people.js';
 import { withoutUnpermittedJobs } from './permitted-jobs.js';
 import { resolveIniSources } from './sources.js';
@@ -217,6 +218,7 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
     buildingSoldierFlagPoints,
     buildingHolyFirePoints,
     buildingChimneyPoints,
+    nightLights: await loadNightLights(roots),
     buildingSets,
     buildingLooks,
     tribes: people.tribes,
