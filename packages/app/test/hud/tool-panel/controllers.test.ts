@@ -46,6 +46,8 @@ const STONE_KIT_FIRST_ROW = 900;
 const CORNER_AFTER_LEVEL_WALL = 2;
 const VIKING = 1;
 const FRANK = 2;
+/** A seat other than the player's, which the admin tool lays for. */
+const ENEMY_SEAT = 1;
 const STOCK = 7;
 const JOINERY = 23;
 const LOOKS = houseLooksFromContent(sandboxContent());
@@ -347,6 +349,17 @@ describe('placement controller', () => {
     placement.handleClick(10, 10);
     expect(placement.isActive()).toBe(false);
     expect(cancels).toEqual([null, null]);
+  });
+
+  it('keeps a tool taken up during a Shift run when Shift is let go', () => {
+    const { placement, cancels } = mount(() => ({ col: 5, row: 9 }));
+    placement.enter(joinery());
+    placement.setShift(true);
+    placement.handleClick(100, 100);
+    placement.enterRoad({ owner: ENEMY_SEAT, tribe: FRANK });
+    placement.setShift(false);
+    expect(placement.activeRoadOwner()).toBe(ENEMY_SEAT);
+    expect(cancels).toEqual([]);
   });
 
   it('a Shift click still waiting on the sim places before letting Shift go ends the run', async () => {

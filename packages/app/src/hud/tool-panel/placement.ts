@@ -494,17 +494,22 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
     showPieceStrip();
   };
 
-  const exitPlacement = (): void => {
+  /** Put down whatever is held, with everything that belongs to that hold. */
+  const letGo = (): void => {
     building = null;
     chained = false;
     palisade = null;
     pieces = null;
     pieceTile = null;
     planned = null;
-    tellHeld();
     road = null;
     overUpgradeGround = false;
     roadCancel.stepBack();
+    tellHeld();
+  };
+
+  const exitPlacement = (): void => {
+    letGo();
     strip.clear();
   };
 
@@ -702,11 +707,8 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
   const enter = (pick: BuildingPick): void => {
     if (refuses(pick.standing !== undefined)) return;
     deps.onHold?.();
+    letGo();
     building = pick;
-    palisade = null;
-    pieces = null;
-    tellHeld();
-    road = null;
     const copy = messages().hud.construction;
     const name = deps.labelByType.get(pick.typeId) ?? `#${pick.typeId}`;
     strip.show({
@@ -722,12 +724,8 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
   ): void => {
     if (refuses(mode === 'standingWall')) return;
     deps.onHold?.();
-    building = null;
+    letGo();
     const held = side ?? { owner: deps.owner, tribe: deps.tribe };
-    road = null;
-    pieces = null;
-    tellHeld();
-    overUpgradeGround = false;
     palisade = { gfxIndex, mode, side: held, line: wallLine(gfxIndex, mode === 'standingWall', held) };
     showPalisadeStrip();
   };
@@ -736,10 +734,7 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
     if (kit.length === 0) return;
     if (refuses(false)) return;
     deps.onHold?.();
-    building = null;
-    palisade = null;
-    road = null;
-    overUpgradeGround = false;
+    letGo();
     pieces = { held: 0, side: { owner: deps.owner, tribe: deps.tribe }, ordered: [] };
     showPieceStrip();
   };
@@ -747,17 +742,12 @@ export function createPlacementController(deps: PlacementDeps): PlacementControl
   const enterRoad = (standing?: PlacementSide): void => {
     if (refuses(standing !== undefined)) return;
     deps.onHold?.();
-    building = null;
-    palisade = null;
-    pieces = null;
-    tellHeld();
+    letGo();
     const hold: RoadHold = {
       side: standing ?? { owner: deps.owner, tribe: deps.tribe },
       standing: standing !== undefined,
     };
     road = { ...hold, line: roadLine(hold) };
-    overUpgradeGround = false;
-    roadCancel.stepBack();
     showRoadStrip();
   };
 
