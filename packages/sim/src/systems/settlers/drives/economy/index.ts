@@ -2,7 +2,8 @@
 // settler is spoken for this tick, false to let the next rung try; planDelivery and planProducer always own
 // their settler once entered, so they report nothing.
 
-export { builderWorkBeyondReach, planBuilder } from './builder.js';
+export { planBuilder } from './builder.js';
+export { builderWorkBeyondReach } from './builder-sites.js';
 export { planCartRound, routableCartLoad } from './cart-round.js';
 export { ConstructionTaskClaims } from './construction-task-claims.js';
 export { planDelivery, reconcileYardRoute, yardRouteSettled } from './delivery.js';
