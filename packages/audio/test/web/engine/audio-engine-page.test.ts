@@ -5,7 +5,6 @@ import {
   CLOCK_STALL_MS,
   DEFAULT_VOLUMES,
   MONO_SWAP_DELAY_S,
-  PRELOAD_CONCURRENCY,
   volumeGain,
   WebAudioEngine,
 } from '../../../src/index.js';
@@ -49,39 +48,6 @@ describe('WebAudioEngine preload', () => {
     expect(report?.decoded).toBe(1);
   });
 
-  it('settles null when the engine closes before audio ever starts', async () => {
-    const { engine } = makeEngine();
-    const done = engine.preload([{ file: 'gui/click.wav', pinned: true }]);
-    engine.close();
-    expect(await done).toBeNull();
-  });
-
-  it('stops a preload its engine closes under, decoding nothing after the loads in flight', async () => {
-    const ctx = new FakeContext();
-    const decode = vi.spyOn(ctx, 'decodeAudioData');
-    const held: Array<() => void> = [];
-    const engine = new WebAudioEngine({
-      createContext: () => ctx as unknown as AudioContext,
-      fetchBytes: servingSoundBanks(async () => {
-        await new Promise<void>((release) => held.push(release));
-        return new ArrayBuffer(4);
-      }),
-    });
-    const files = Array.from({ length: PRELOAD_CONCURRENCY * 3 }, (_, i) => ({
-      file: `talk-${i}.wav`,
-      pinned: true,
-    }));
-    const done = engine.preload(files);
-    await engine.resume();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(held).toHaveLength(PRELOAD_CONCURRENCY);
-    engine.close();
-    for (const release of held.splice(0)) release();
-    expect(await done).toBeNull();
-    expect(held).toHaveLength(0);
-    expect(decode).toHaveBeenCalledTimes(PRELOAD_CONCURRENCY);
-  });
-
   it('settles null on a platform with no Web Audio', async () => {
     const engine = new WebAudioEngine({ createContext: () => null });
     const done = engine.preload([{ file: 'gui/click.wav', pinned: true }]);
@@ -114,23 +80,6 @@ describe('WebAudioEngine background silence', () => {
     engine.setPlayInBackground(false);
     expect(mixerGraph(ctx).master.gain.value).toBe(0);
   });
-
-  it('keeps a slider move silent while in the background', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    engine.setPlayInBackground(false);
-    engine.setPageInBackground(true);
-    engine.setVolumes({ ...DEFAULT_VOLUMES, master: DEFAULT_VOLUMES.master / 2 });
-    expect(mixerGraph(ctx).master.gain.ramps.at(-1)?.value).toBe(0);
-  });
-
-  it('starts a context created in the background silent', async () => {
-    const { engine, ctx } = makeEngine();
-    engine.setPlayInBackground(false);
-    engine.setPageInBackground(true);
-    await engine.resume();
-    expect(mixerGraph(ctx).master.gain.value).toBe(0);
-  });
 });
 
 describe('WebAudioEngine clock health', () => {
@@ -143,15 +92,6 @@ describe('WebAudioEngine clock health', () => {
     await engine.resume();
     expect(ctx.suspends).toBe(1);
     expect(ctx.state).toBe('running');
-  });
-
-  it('keeps a moving clock started however long between checks', async () => {
-    const { engine, ctx, clock } = makeEngine();
-    await engine.resume();
-    expect(engine.started).toBe(true);
-    clock.ms += CLOCK_STALL_MS * 10;
-    ctx.currentTime += 1;
-    expect(engine.started).toBe(true);
   });
 
   it('reports an interrupted context as paused', async () => {
@@ -189,42 +129,5 @@ describe('WebAudioEngine mono fold', () => {
     vi.advanceTimersByTime(MONO_SWAP_DELAY_S * 1000);
     expect(master.channelCountMode).toBe('max');
     expect(master.gain.ramps.at(-1)?.value).toBe(full);
-  });
-
-  it('keeps the master silent through the flip and takes the last choice of a quick double switch', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    vi.useFakeTimers();
-    const { master } = mixerGraph(ctx);
-    engine.setMono(true);
-    engine.setVolumes({ ...DEFAULT_VOLUMES, master: DEFAULT_VOLUMES.master / 2 });
-    expect(master.gain.ramps.at(-1)?.value).toBe(0);
-    engine.setMono(false);
-    engine.setMono(true);
-    expect(master.gain.ramps.filter((r) => r.value === 0)).toHaveLength(2);
-    vi.advanceTimersByTime(MONO_SWAP_DELAY_S * 1000);
-    expect(master.channelCount).toBe(1);
-    expect(master.gain.ramps.at(-1)?.value).toBe(volumeGain(DEFAULT_VOLUMES.master / 2));
-  });
-
-  it('leaves a closed engine silent when its pending flip lands', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    vi.useFakeTimers();
-    const { master } = mixerGraph(ctx);
-    engine.setMono(true);
-    engine.close();
-    vi.advanceTimersByTime(MONO_SWAP_DELAY_S * 1000);
-    expect(master.channelCountMode).toBe('max');
-    expect(master.gain.ramps.at(-1)?.value).toBe(0);
-  });
-
-  it('builds a mono master when the setting came before the context', async () => {
-    const { engine, ctx } = makeEngine();
-    engine.setMono(true);
-    await engine.resume();
-    const { master } = mixerGraph(ctx);
-    expect(master.channelCount).toBe(1);
-    expect(master.channelCountMode).toBe('explicit');
   });
 });

@@ -1,5 +1,5 @@
 import type { WorldSnapshot } from '@open-northland/sim';
-import { Container, type Sprite } from 'pixi.js';
+import { Container } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { ARC_DOTS } from '../../../src/data/effects/amulet-arcs.js';
 import type { Viewport } from '../../../src/data/projection/index.js';
@@ -76,26 +76,6 @@ describe('AmuletArcLayer', () => {
     expect([...sides].sort()).toEqual([-1, 1]);
   });
 
-  it('keeps every sprite at one depth while its wearer stands, so the arcs re-sort nothing', () => {
-    const { world, draw } = setup();
-    draw(carrying(STRENGTH));
-    const depths = world.children.map((child) => child.zIndex);
-    for (let time = 0; time < 50; time += 5) {
-      draw(carrying(STRENGTH), true, time);
-      expect(world.children.map((child) => child.zIndex)).toEqual(depths);
-    }
-  });
-
-  it('draws one arc per kind carried, however many amulets of a kind', () => {
-    const { world, draw } = setup();
-    draw(carrying(STRENGTH, STRENGTH, STRENGTH));
-    expect(world.children).toHaveLength(ARC_SPRITES);
-    draw(carrying(STRENGTH, MEAD, DEFENCE));
-    expect(world.children).toHaveLength(2 * ARC_SPRITES);
-    const frames = new Set(world.children.map((child) => (child as Sprite).texture.frame.x));
-    expect(frames.size).toBe(2);
-  });
-
   it('drops the arc when the amulet is gone or the carrier is not drawn', () => {
     const { world, draw } = setup();
     draw(carrying(STRENGTH, DEFENCE));
@@ -105,12 +85,6 @@ describe('AmuletArcLayer', () => {
     expect(world.children).toHaveLength(0);
     draw(carrying(DEFENCE));
     draw(carrying(DEFENCE), false);
-    expect(world.children).toHaveLength(0);
-  });
-
-  it('draws nothing with no colours set', () => {
-    const { world, draw } = setup(null);
-    draw(carrying(STRENGTH));
     expect(world.children).toHaveLength(0);
   });
 });

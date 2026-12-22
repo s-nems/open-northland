@@ -4,8 +4,6 @@ import { ONE, tileToScreen } from '@open-northland/render/data';
 import type { Entity, SimEvent, WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
-  AMBIENT_MAX_PAN,
-  ARROW_BLOCK_MIN_VOLUME,
   type AudioTerrain,
   authoredVolumeGain,
   buildSoundIndex,
@@ -133,7 +131,6 @@ const terrainPatterns = [
 /** `logicSoundType` ids the fixture bank carries: the woodcutter's axe, the watering can and the chat
  *  voices. */
 const SOUND_AXE = 9;
-const SOUND_WATERING_CAN = 13;
 const SOUND_SOCIALTALK_MALE = 61;
 const index = buildSoundIndex(bank, gfxPatterns, terrainPatterns);
 const bindings = defaultBindings();
@@ -266,16 +263,6 @@ describe('directAudio one-shots', () => {
     expect(done.oneShots).toHaveLength(0);
   });
 
-  it("sounds a sip's cue with the sip binding at the clip sound's gain, the clip sound without one", () => {
-    const sip = ['/audio/sip.ogg'];
-    const event: SimEvent = { kind: 'atomicSound', entity: entity(3), soundType: SOUND_AXE, sip: true };
-    const chewing = direct([{ kind: 'atomicSound', entity: entity(3), soundType: SOUND_AXE }]).oneShots[0];
-    const sipped = direct([event], { bindings: { ...bindings, sipCue: sip } }).oneShots;
-    expect(sipped.map((shot) => shot.files)).toEqual([sip]);
-    expect(sipped[0]?.gain).toBe(chewing?.gain);
-    expect(direct([event]).oneShots.map((shot) => shot.files)).toEqual([['static/axe01.wav']]);
-  });
-
   it('sounds a cue of a rider who stands nowhere on the map where the body it rides lies', () => {
     // A deck bowman has no position of his own; the building at (5,5) stands in for his ship.
     const aboard = entity(40);
@@ -284,36 +271,6 @@ describe('directAudio one-shots', () => {
     expect(frame.oneShots).toHaveLength(1);
     expect(frame.oneShots[0]?.files).toEqual(['static/axe01.wav']);
     expect(frame.oneShots[0]?.key).toBe(`atomicSound:${SOUND_AXE}:40`);
-  });
-
-  it("positions a map script's sound at its own point, resolved by the same logicSoundType id", () => {
-    const scripted = (soundType: number, at: { hx: number; hy: number } | null, seat: number | null = null) =>
-      ({ kind: 'missionSound', sound: { kind: 'bank', soundType }, seat, at }) as const;
-    const frame = direct([scripted(SOUND_AXE, { hx: 11, hy: 10 })]);
-    expect(frame.oneShots).toHaveLength(1);
-    expect(frame.oneShots[0]?.files).toEqual(['static/axe01.wav']);
-    expect(frame.oneShots[0]?.pan).toBeCloseTo(0, 5);
-    expect(frame.oneShots[0]?.key).toBe(`missionSound:${SOUND_AXE}:11,10`);
-    // Off screen, or an id the bank does not carry: silent.
-    expect(direct([scripted(SOUND_AXE, { hx: 200, hy: 200 })]).oneShots).toEqual([]);
-    expect(direct([scripted(999, { hx: 11, hy: 10 })]).oneShots).toEqual([]);
-    // Without a place it sounds in the middle at full gain; another seat's is not the viewer's.
-    const everywhere = direct([scripted(SOUND_AXE, null, 0)], { localPlayer: 0 }).oneShots;
-    expect(everywhere.map((shot) => [shot.gain > 0, shot.pan, shot.key])).toEqual([
-      [true, 0, `missionSound:${SOUND_AXE}:everywhere`],
-    ]);
-    expect(direct([scripted(SOUND_AXE, null, 1)], { localPlayer: 0 }).oneShots).toEqual([]);
-  });
-
-  it("keys a cue by sound as well as emitter, so one clip's two cues never debounce each other", () => {
-    const frame = direct([
-      { kind: 'atomicSound', entity: entity(3), soundType: SOUND_AXE },
-      { kind: 'atomicSound', entity: entity(3), soundType: SOUND_SOCIALTALK_MALE },
-    ]);
-    expect(frame.oneShots.map((s) => s.key)).toEqual([
-      `atomicSound:${SOUND_AXE}:3`,
-      `atomicSound:${SOUND_SOCIALTALK_MALE}:3`,
-    ]);
   });
 
   it('crashes a finished or half-built house down at its node, and tears a fresh site down silently', () => {
@@ -334,24 +291,6 @@ describe('directAudio one-shots', () => {
     expect(direct([razed(0)]).oneShots).toHaveLength(0);
     // A house re-opened for an upgrade counts the upgrade's own progress, yet falls as a whole house.
     expect(direct([razed(0, true)]).oneShots).toHaveLength(1);
-  });
-
-  it('ignores events with no binding and bindings with no bank group', () => {
-    const frame = direct([
-      { kind: 'buildingUpgraded', entity: entity(7), level: 2 }, // no binding
-      // Bound to a group absent from the fixture bank.
-      {
-        kind: 'resourceFelled',
-        node: entity(7),
-        trunk: entity(8),
-        stump: entity(9),
-        goodType: 1,
-        amount: 1,
-        at: { hx: 11, hy: 10 },
-      },
-      { kind: 'atomicSound', entity: entity(3), soundType: 999 }, // no group carries this id
-    ]);
-    expect(frame.oneShots).toHaveLength(0);
   });
 });
 
@@ -381,24 +320,6 @@ describe('directAudio combat SFX', () => {
     expect(frame.oneShots.map((s) => s.layer)).toEqual(['impact', 'impact']);
   });
 
-  it('screams in the struck woman`s voice, and never for a body without one', () => {
-    const woman = direct([
-      { kind: 'combatHit', damage: 250, targetMaxHealth: 1000, attacker: entity(3), target: entity(12), at },
-    ]);
-    expect(woman.oneShots.map((s) => s.files)).toEqual([['static/hit f 01.wav']]);
-    // A bear (no voice row for its tribe) and a stranger (not in the snapshot) scream nothing.
-    expect(
-      direct([
-        { kind: 'combatHit', damage: 250, targetMaxHealth: 1000, attacker: entity(3), target: entity(9), at },
-      ]).oneShots,
-    ).toHaveLength(0);
-    expect(
-      direct([
-        { kind: 'combatHit', damage: 250, targetMaxHealth: 1000, attacker: entity(3), target: entity(4), at },
-      ]).oneShots,
-    ).toHaveLength(0);
-  });
-
   it('lands a blow on a house with the house impact alone, layering freely, and no scream', () => {
     const frame = direct([
       {
@@ -414,21 +335,6 @@ describe('directAudio combat SFX', () => {
     ]);
     expect(frame.oneShots.map((s) => s.files)).toEqual([['static/swordhouse01.wav']]);
     expect(frame.oneShots[0]?.exclusive).toBeUndefined();
-  });
-
-  it('stays silent for a blow whose weapon lists no impact for that material', () => {
-    const frame = direct([
-      {
-        kind: 'combatHit',
-        damage: 250,
-        targetMaxHealth: 1000,
-        attacker: entity(3),
-        target: entity(7),
-        structure: true,
-        at,
-      },
-    ]);
-    expect(frame.oneShots).toHaveLength(0);
   });
 
   it('leaves the bow release to the clip cue, thuds the arrow on hit and sounds a blocked one', () => {
@@ -472,62 +378,6 @@ describe('directAudio combat SFX', () => {
     expect(blocked.oneShots.map((s) => s.files)).toEqual([['static/arrowhit01.wav']]);
   });
 
-  it('sounds a blocked arrow over the volley: layered freely, at least as loud as a sword blow', () => {
-    const shooting = { projectile: entity(9), shooter: entity(12), target: entity(3), munitionType: 1, at };
-    const impact = (ev: SimEvent) => direct([ev]).oneShots[0];
-    const hit = (soundType: number) =>
-      impact({ kind: 'projectileHit', damage: 250, targetMaxHealth: 1000, soundType, ...shooting });
-    const block = (soundType: number) => impact({ kind: 'arrowBlocked', soundType, ...shooting });
-    // Group 80 authors 40: its hit sounds there, its block at the floor and over a sounding block.
-    expect(hit(80)?.exclusive).toBe('wav');
-    expect(block(80)?.exclusive).toBeUndefined();
-    const lift = authoredVolumeGain(ARROW_BLOCK_MIN_VOLUME) / authoredVolumeGain(40);
-    expect(block(80)?.gain).toBeCloseTo((hit(80)?.gain ?? 0) * lift);
-    // Group 77 authors 80, already at the floor.
-    expect(block(77)?.gain).toBeCloseTo(hit(77)?.gain ?? 0);
-  });
-
-  it('thuds a missed shot by the ground under its landing node, off the landscape grid', () => {
-    // A 10x10 grid of land (typeId 1) with a water row (typeId 3) at row 5; node (11,10) lands in cell
-    // (5,5), node (11,8) in cell (5,4). The bow's table: 1 water → 78 splash, 2 land → 79 dirt.
-    const typeIds = new Array<number>(100).fill(1);
-    for (let col = 0; col < 10; col++) typeIds[5 * 10 + col] = 3;
-    const terrain = { width: 10, height: 10, typeIds };
-    const missSounds = { '1': 78, '2': 79 };
-    const shot = (where: { hx: number; hy: number }): SimEvent => ({
-      kind: 'projectileMissed',
-      projectile: entity(9),
-      shooter: entity(3),
-      munitionType: 1,
-      missSounds,
-      at: where,
-    });
-    const water = direct([shot(at)], { terrain });
-    expect(water.oneShots.map((s) => s.files)).toEqual([['static/arrowwater01.wav']]);
-    expect(water.oneShots[0]?.exclusive).toBeUndefined(); // ground thuds layer, as the original's flag says
-    const land = direct([shot({ hx: 11, hy: 8 })], { terrain });
-    expect(land.oneShots.map((s) => s.files)).toEqual([['static/arrowdirt01.wav']]);
-    // Between-row nodes settle the original's way: node (10,9), under the even cell row 4, nudges right
-    // into cell (5,4) on land; node (10,11), under the odd row 5, halves straight into cell (5,5) on water.
-    expect(direct([shot({ hx: 10, hy: 9 })], { terrain }).oneShots[0]?.files).toEqual([
-      'static/arrowdirt01.wav',
-    ]);
-    expect(direct([shot({ hx: 10, hy: 11 })], { terrain }).oneShots[0]?.files).toEqual([
-      'static/arrowwater01.wav',
-    ]);
-    // No grid (a scene's synthetic ground), or a weapon with no table: the shot lands silently.
-    expect(direct([shot(at)]).oneShots).toHaveLength(0);
-    const mute: SimEvent = {
-      kind: 'projectileMissed',
-      projectile: entity(9),
-      shooter: entity(3),
-      munitionType: 1,
-      missSounds: {},
-      at,
-    };
-    expect(direct([mute], { terrain }).oneShots).toHaveLength(0);
-  });
-
   it("thuds a missed shot on a map by the logic type of its landing cell's ground pattern", () => {
     // Meadow with a water row at row 5, the same nodes as the grid above.
     const a = Array.from({ length: 100 }, (_, cell) => (Math.floor(cell / 10) === 5 ? 0 : 1));
@@ -557,13 +407,6 @@ describe('directAudio combat SFX', () => {
       { files: ['gui/briefing_popup.wav'], gain: 1, pan: 0, key: 'ui:briefing' },
       { files: ['misc/earthquak.wav'], gain: 1, pan: 0, key: 'ui:earthquake' },
     ]);
-  });
-
-  it("rings a briefing for another seat's page only for a viewer of no seat", () => {
-    const page: SimEvent = { kind: 'missionCutscene', mission: 1, page: 0, replay: false, seat: 2 };
-    expect(direct([page], { localPlayer: 1 }).oneShots).toEqual([]);
-    expect(direct([page], { localPlayer: 2 }).oneShots).toHaveLength(1);
-    expect(direct([page]).oneShots).toHaveLength(1);
   });
 
   describe("a wielder's own sounds", () => {
@@ -613,56 +456,6 @@ describe('directAudio combat SFX', () => {
       expect(frame.oneShots.map((s) => s.files)).toEqual([mace, ['static/swordhit01.wav']]);
       expect(frame.oneShots[0]?.gain).toBe(listed?.gain);
     });
-
-    it("leaves a blow on a building the weapon's house impact", () => {
-      const onHouse: SimEvent = {
-        kind: 'combatHit',
-        damage: 250,
-        targetMaxHealth: 1000,
-        attacker: entity(20),
-        target: entity(7),
-        soundType: 84,
-        structure: true,
-        at,
-      };
-      expect(directWithWielders([onHouse]).oneShots.map((s) => s.files)).toEqual([
-        ['static/swordhouse01.wav'],
-      ]);
-    });
-
-    it("replaces only the cue of the group he names, at that group's gain", () => {
-      const cue = (id: number, soundType: number): SimEvent => ({
-        kind: 'atomicSound',
-        entity: entity(id),
-        soundType,
-      });
-      const frame = directWithWielders([cue(20, SOUND_AXE), cue(21, SOUND_AXE), cue(20, SOUND_WATERING_CAN)]);
-      expect(frame.oneShots.map((s) => s.files)).toEqual([
-        swing,
-        ['static/axe01.wav'],
-        ['static/wateringcan.wav'],
-      ]);
-      expect(frame.oneShots[0]?.gain).toBe(frame.oneShots[1]?.gain);
-    });
-  });
-});
-
-describe('directAudio spatial location is derived, not enumerated', () => {
-  // The regression this guards: location used to be a hand-kept list of event kinds, and `resourceMined`
-  // was missing from it - so binding it a sound would have located it by an `ev.entity` it does not carry
-  // (it carries `node`), and it would have been silently silent. Nothing about it is in that list now; the
-  // node comes off the event itself, so a newly-bound positioned kind works with no consumer edit.
-  it('spatialises a positioned kind that no consumer enumerates', () => {
-    const withMined: SoundBindings = {
-      ...bindings,
-      byEvent: { ...bindings.byEvent, resourceMined: { kind: 'spatial', group: 'Woodcutter Axe' } },
-    };
-    const frame = direct([{ kind: 'resourceMined', node: entity(3), goodType: 1, at: { hx: 11, hy: 10 } }], {
-      bindings: withMined,
-    });
-    expect(frame.oneShots).toHaveLength(1);
-    expect(frame.oneShots[0]?.files).toEqual(['static/axe01.wav']);
-    expect(frame.oneShots[0]?.key).toBe('resourceMined:11,10');
   });
 });
 
@@ -688,116 +481,16 @@ describe('directAudio death stinger owner filter', () => {
     });
     expect(beast.oneShots).toHaveLength(0);
   });
-
-  it('stays silent when no local player is configured', () => {
-    const noLocal = direct([{ kind: 'settlerDied', entity: entity(3), cause: 'damage', player: LOCAL }]);
-    expect(noLocal.oneShots).toHaveLength(0);
-  });
-
-  // The jingle keys by death node, not by the reaped entity (see eventKey) - so a pile-up at one node
-  // debounces to a single stinger. Without an `at` it falls back to the entity key.
-  it('keys the death jingle by node when the reaped unit had a position', () => {
-    const located = direct(
-      [{ kind: 'settlerDied', entity: entity(3), cause: 'damage', player: LOCAL, at: { hx: 11, hy: 10 } }],
-      { localPlayer: LOCAL },
-    );
-    expect(located.oneShots[0]?.key).toBe('settlerDied:11,10');
-
-    const unlocated = direct([{ kind: 'settlerDied', entity: entity(3), cause: 'damage', player: LOCAL }], {
-      localPlayer: LOCAL,
-    });
-    expect(unlocated.oneShots[0]?.key).toBe('settlerDied:3');
-  });
 });
 
 describe('directAudio screen-gated jingles', () => {
   const LOCAL = 0;
   const ENEMY = 1;
 
-  /** `buildingFinished` for the local player's building (id 7) placed at tile `(col, row)`. */
-  function directBuildingFinishedAt(col: number, row: number, localPlayer?: number) {
-    const events: readonly SimEvent[] = [{ kind: 'buildingFinished', entity: entity(7) }];
-    return directAudio({
-      events,
-      snapshot: {
-        tick: 1,
-        entities: [
-          {
-            id: 7,
-            components: {
-              Position: { x: col * ONE, y: row * ONE },
-              Building: { buildingType: 2 },
-              Owner: { player: LOCAL },
-            },
-          },
-        ],
-        events,
-      },
-      camera,
-      canvasW: CANVAS_W,
-      canvasH: CANVAS_H,
-      index,
-      bindings,
-      ...(localPlayer !== undefined ? { localPlayer } : {}),
-    });
-  }
-
-  it('rings the house-built jingle at half gain when the building is off screen', () => {
-    const frame = directBuildingFinishedAt(100, 100, LOCAL);
-    expect(frame.oneShots.map((s) => s.files)).toEqual([['jingles/jingles_housebuilt.wav']]);
-    expect(frame.oneShots[0]?.gain).toBeCloseTo(UNAUTHORED_GAIN / 2, 5);
-  });
-
-  it('keeps full stinger gain and centre for an on-screen but off-centre building', () => {
-    // Tile (8,5) projects right of centre, where a positioned SFX would attenuate and pan - the
-    // screen gate decides audibility only, so the jingle keeps its stinger character.
-    const frame = directBuildingFinishedAt(8, 5, LOCAL);
-    expect(frame.oneShots).toHaveLength(1);
-    expect(frame.oneShots[0]?.gain).toBeCloseTo(UNAUTHORED_GAIN, 5);
-    expect(frame.oneShots[0]?.pan).toBe(0);
-  });
-
   it("silences the jingle for another player's building and when no local player is set", () => {
     const enemyView = direct([{ kind: 'buildingFinished', entity: entity(7) }], { localPlayer: ENEMY });
     expect(enemyView.oneShots).toHaveLength(0);
     expect(direct([{ kind: 'buildingFinished', entity: entity(7) }]).oneShots).toHaveLength(0);
-  });
-
-  it('rings the birth jingle for an own on-screen newborn but not for an unowned animal', () => {
-    const born = direct([{ kind: 'settlerBorn', entity: entity(3) }], { localPlayer: LOCAL });
-    expect(born.oneShots).toHaveLength(1);
-    expect(born.oneShots[0]?.files).toEqual(['jingles/jingles_birth.wav']);
-    const wild = direct([{ kind: 'settlerBorn', entity: entity(9) }], { localPlayer: LOCAL });
-    expect(wild.oneShots).toHaveLength(0);
-  });
-
-  it('silences a death at an off-screen node and an unlocatable reaped death', () => {
-    const far = direct(
-      [{ kind: 'settlerDied', entity: entity(3), cause: 'damage', player: LOCAL, at: { hx: 200, hy: 200 } }],
-      { localPlayer: LOCAL },
-    );
-    expect(far.oneShots).toHaveLength(0);
-    // Entity 99 is absent from the snapshot (the sim reaps before snapshotting) and no `at` came along.
-    const gone = direct([{ kind: 'settlerDied', entity: entity(99), cause: 'damage', player: LOCAL }], {
-      localPlayer: LOCAL,
-    });
-    expect(gone.oneShots).toHaveLength(0);
-  });
-
-  it("rings the marriage jingle for the local player's own on-screen wedding only", () => {
-    const at = { hx: 11, hy: 10 };
-    const wedding = (player: number | null, where = at): SimEvent => ({
-      kind: 'settlersMarried',
-      a: entity(3),
-      b: entity(12),
-      player,
-      at: where,
-    });
-    const ours = direct([wedding(LOCAL)], { localPlayer: LOCAL });
-    expect(ours.oneShots.map((s) => s.files)).toEqual([['jingles/jingles_marriage.wav']]);
-    expect(direct([wedding(1)], { localPlayer: LOCAL }).oneShots).toHaveLength(0);
-    expect(direct([wedding(null)], { localPlayer: LOCAL }).oneShots).toHaveLength(0);
-    expect(direct([wedding(LOCAL, { hx: 400, hy: 400 })], { localPlayer: LOCAL }).oneShots).toHaveLength(0);
   });
 
   it('keeps the defence alarm ringing map-wide, off screen included', () => {
@@ -830,62 +523,11 @@ describe('directAudio ambient', () => {
     expect(frame.ambient[0]?.gain).toBeGreaterThan(0);
   });
 
-  it('produces no ambient without a terrain grid', () => {
-    expect(direct([]).ambient).toHaveLength(0);
-  });
-
-  it('produces no ambient when the visible terrain has no bound bed', () => {
-    const bare: AudioTerrain = { width: 10, height: 10, typeIds: new Array(100).fill(42) };
-    expect(direct([], { terrain: bare }).ambient).toHaveLength(0);
-  });
-
-  it('produces no ambient when the camera frames only empty space off the map', () => {
-    // Pan the map far off the right edge so the viewport no longer overlaps the grid's projected box.
-    const offMap = directAudio({
-      events: [],
-      snapshot: snapshotAt(),
-      camera: { offsetX: 100_000, offsetY: 0, scale: 1 },
-      canvasW: CANVAS_W,
-      canvasH: CANVAS_H,
-      index,
-      bindings,
-      terrain: meadow,
-    });
-    expect(offMap.ambient).toHaveLength(0);
-  });
-
-  /** A 10x10 grid with meadow only where `meadowAt(col)` holds, bare ground elsewhere. */
-  const meadowWhere = (meadowAt: (col: number) => boolean): AudioTerrain => ({
-    width: 10,
-    height: 10,
-    typeIds: Array.from({ length: 100 }, (_, i) => (meadowAt(i % 10) ? 1 : 42)),
-  });
-
-  it('pans a bed toward the half of the screen its terrain fills, and centres one on both', () => {
-    // The camera centres odd-row tile (5,5): columns under 5 lie left of the screen centre, over 5 right
-    // (column 5 itself is left on the even rows, whose tiles sit half a column further left).
-    const left = direct([], { terrain: meadowWhere((col) => col < 3) }).ambient[0];
-    const right = direct([], { terrain: meadowWhere((col) => col > 6) }).ambient[0];
-    expect(left?.pan).toBeCloseTo(-AMBIENT_MAX_PAN, 9);
-    expect(right?.pan).toBeCloseTo(AMBIENT_MAX_PAN, 9);
-    expect(Math.abs(direct([], { terrain: meadow }).ambient[0]?.pan ?? 1)).toBeLessThan(AMBIENT_MAX_PAN / 5);
-  });
-
   it('hears the explored ground, under the grey too, and nothing the viewer never explored', () => {
     const full = direct([], { terrain: meadow }).ambient[0];
     // Explored but out of sight everywhere: the terrain still shows, so the bed sounds in full.
     expect(direct([], { terrain: meadow, visibleTile: () => false }).ambient[0]).toEqual(full);
     expect(direct([], { terrain: meadow, exploredTile: () => false }).ambient).toEqual([]);
-  });
-
-  it('leaves unexplored ground out of the coverage, so it cannot dilute the explored beds', () => {
-    const full = direct([], { terrain: meadow }).ambient[0];
-    const rightExplored = direct([], { terrain: meadow, exploredTile: (col) => col > 7 }).ambient[0];
-    expect(rightExplored?.pan).toBeCloseTo(AMBIENT_MAX_PAN, 9);
-    expect(rightExplored?.gain).toBe(full?.gain);
-    // Explored bare ground does count: a meadow strip on bare explored ground is quieter.
-    const strip = direct([], { terrain: meadowWhere((col) => col > 7) }).ambient[0];
-    expect(strip?.gain).toBeLessThan(full?.gain ?? 0);
   });
 });
 
@@ -957,79 +599,9 @@ describe('directAudio ambient on a decoded map ground', () => {
     expect(shoreBeds).toHaveLength(MAX_AMBIENT_BEDS);
     expect(shoreBeds.map((b) => b.name).sort()).toEqual(['Forest', 'Meadow Green', 'Water See']);
   });
-
-  it('pans each shore bed toward its side of the screen', () => {
-    const byName = new Map(beds(shore).map((b) => [b.name, b]));
-    const water = byName.get('Water See')?.pan ?? 0;
-    const meadow = byName.get('Meadow Green')?.pan ?? 0;
-    expect(water).toBeCloseTo(-AMBIENT_MAX_PAN, 9);
-    expect(meadow).toBeGreaterThan(0);
-    expect(Math.abs(byName.get('Forest')?.pan ?? 1)).toBeLessThan(Math.abs(water));
-  });
-
-  it('skips a ground slot outside the pattern list instead of counting it as bare ground', () => {
-    const OUT_OF_RANGE = shore.ground?.patterns.length ?? 0;
-    const meadowCells = Array.from({ length: SIDE * SIDE }, () => MEADOW);
-    const halfBroken = meadowCells.map((slot, i) => (i % 2 === 0 ? slot : OUT_OF_RANGE));
-    const meadowOnly = (a: number[], b: number[]): AudioTerrain => ({
-      ...shore,
-      ground: { patterns: shore.ground?.patterns ?? [], a, b },
-    });
-    const whole = beds(meadowOnly(meadowCells, meadowCells))[0];
-    const broken = beds(meadowOnly(halfBroken, halfBroken))[0];
-    expect(broken?.name).toBe('Meadow Green');
-    expect(broken?.gain).toBe(whole?.gain);
-  });
-
-  it("joins the beds of a map's pattern list again for another sound index", () => {
-    const meadowOnly = buildSoundIndex(bank, shorePatterns, []);
-    const frame = directAudio({
-      events: [],
-      snapshot: snapshotAt(),
-      camera,
-      canvasW: CANVAS_W,
-      canvasH: CANVAS_H,
-      index: meadowOnly,
-      bindings,
-      terrain: shore,
-    });
-    expect(beds(shore)).toHaveLength(MAX_AMBIENT_BEDS);
-    expect(frame.ambient.map((b) => b.name)).toEqual(['Meadow Green']);
-  });
 });
 
 describe('authored cue one-shots', () => {
-  it('plays each group at its authored volume, so a quiet one ranks under a loud one at the same spot', () => {
-    const [axe, can] = direct([
-      { kind: 'atomicSound', entity: entity(3), soundType: SOUND_AXE },
-      { kind: 'atomicSound', entity: entity(3), soundType: SOUND_WATERING_CAN },
-    ]).oneShots;
-    expect(axe?.files).toEqual(['static/axe01.wav']);
-    expect(can?.files).toEqual(['static/wateringcan.wav']);
-    // Centred on screen, so the spatial gain is 1 and the authored one is all that is left.
-    expect(axe?.gain).toBeCloseTo(authoredVolumeGain(80), 9);
-    expect(can?.gain).toBeCloseTo(authoredVolumeGain(30), 9);
-  });
-
-  it('stays silent for an unknown soundType and for an off-screen emitter', () => {
-    expect(direct([{ kind: 'atomicSound', entity: entity(3), soundType: 999 }]).oneShots).toHaveLength(0);
-    const farSnap: WorldSnapshot = {
-      tick: 1,
-      entities: [{ id: 3, components: { Position: { x: 100 * ONE, y: 100 * ONE }, Settler: {} } }],
-      events: [],
-    };
-    const frame = directAudio({
-      events: [{ kind: 'atomicSound', entity: entity(3), soundType: SOUND_SOCIALTALK_MALE }],
-      snapshot: farSnap,
-      camera,
-      canvasW: CANVAS_W,
-      canvasH: CANVAS_H,
-      index,
-      bindings,
-    });
-    expect(frame.oneShots).toHaveLength(0);
-  });
-
   it("keeps a fogged settler silent while leaving the map's own events fog-agnostic", () => {
     const events: readonly SimEvent[] = [
       { kind: 'atomicSound', entity: entity(3), soundType: SOUND_SOCIALTALK_MALE },

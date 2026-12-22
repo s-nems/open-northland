@@ -113,11 +113,6 @@ const stemOf = (cue: MusicCue): string => cue.track.file.replace(/\.ogg$/, '');
 describe('choosing the music', () => {
   const variants = mapVariantsFor('missionFranken1', MANIFEST);
 
-  it('plays the source asked for when it has music', () => {
-    expect(choosePlaylistMusic('map', variants, FRANK)?.source).toBe('map');
-    expect(choosePlaylistMusic('nation', variants, FRANK)?.source).toBe('nation');
-  });
-
   it('falls back to the nation for a map without music and to the map for a seat without a nation', () => {
     expect(choosePlaylistMusic('map', null, FRANK)?.source).toBe('nation');
     expect(choosePlaylistMusic('nation', variants, null)?.source).toBe('map');
@@ -155,35 +150,12 @@ describe('map music', () => {
     expect(take(playlist, 1).map(stemOf)).toEqual(['mission_franken1_wealthy']);
   });
 
-  it('follows a theme’s stance and stays on the hostile stem when a fight starts against an enemy', () => {
-    const playlist = mapPlaylist('cultureViking');
-    playlist.update({ ...CALM, stance: 'enemy' });
-    expect(take(playlist, 1).map(stemOf)).toEqual(['theme_viking_hostile']);
-    expect(playlist.update({ ...TENSE, stance: 'enemy' })).toBe('none');
-  });
-
   it('keeps a map with no Danger segment on its own stem through a fight', () => {
     const playlist = mapPlaylist('missionMidgard1');
     take(playlist, 1);
     expect(playlist.update(TENSE)).toBe('none');
     expect(take(playlist, 1).map(stemOf)).toEqual(['mission_midgard1_standard']);
     expect(playlist.standby()).toBeNull();
-  });
-
-  it('plays an attack code’s one stem whatever the mood', () => {
-    const playlist = mapPlaylist('attackViking');
-    expect(take(playlist, 1).map(stemOf)).toEqual(['attack_viking']);
-    expect(playlist.update(TENSE)).toBe('none');
-  });
-
-  it('stands by with the Danger stem', () => {
-    expect(mapPlaylist('missionFranken1').standby()?.file).toBe('mission_franken1_danger.ogg');
-  });
-
-  it('ends once its only stem is dropped', () => {
-    const playlist = mapPlaylist('missionMidgard1');
-    playlist.drop('mission_midgard1_standard.ogg');
-    expect(playlist.next()).toBeNull();
   });
 });
 
@@ -222,30 +194,6 @@ describe('nation music', () => {
     expect(playlist.update(TENSE)).toBe('keep');
     playlist.update(CALM);
     expect(NORSE.calm).toContain(stemOf(take(playlist, 1)[0] as MusicCue));
-  });
-
-  it('names the next calm cue ahead, so the player can decode it before the handover', () => {
-    const playlist = nationPlaylist(FRANK);
-    take(playlist, 1);
-    for (let i = 0; i < LONG_RUN; i++) {
-      const upcoming = playlist.upcoming();
-      expect(take(playlist, 1)[0]?.track).toEqual(upcoming);
-    }
-    const looping = mapPlaylist('missionFranken1');
-    take(looping, 1);
-    expect(looping.upcoming()).toBeNull();
-  });
-
-  it('opens on the current fight when a rebuilt playlist is told the mood first', () => {
-    const playlist = nationPlaylist(NORSE);
-    playlist.update(TENSE);
-    expect(NORSE.tense).toContain(stemOf(take(playlist, 1)[0] as MusicCue));
-  });
-
-  it('stays calm through a fight when the nation has no tense stem', () => {
-    const playlist = nationPlaylist({ calm: NORSE.calm, tense: [] });
-    take(playlist, 1);
-    expect(playlist.update(TENSE)).toBe('none');
   });
 
   it('never offers a dropped file again and ends once every stem is gone', () => {

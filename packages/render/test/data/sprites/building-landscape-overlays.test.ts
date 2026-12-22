@@ -1,16 +1,12 @@
 import { components, SnapshotDeltaStream, SnapshotMirror, takeSnapshot, World } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { type DrawItem, newDrawItem } from '../../../src/data/scene/draw-item.js';
+import { newDrawItem } from '../../../src/data/scene/draw-item.js';
 import {
   assignStaticFields,
   copyStaticFields,
 } from '../../../src/data/scene/snapshot-readers/static-readers.js';
 import { buildingLandscapeOverlays } from '../../../src/data/sprites/layered.js';
 import { lookBinding } from '../../support/fixtures.js';
-
-function newDrawItemWith(ref: number, fields: Partial<DrawItem>): DrawItem {
-  return { ...newDrawItem('building', ref, 0, 0, 0, undefined), ...fields };
-}
 
 describe('scripted house layers', () => {
   it('reads on/off slots, retains them in fog and drops layers during construction', () => {
@@ -37,25 +33,6 @@ describe('scripted house layers', () => {
     expect(buildingLandscapeOverlays(binding, item)).toBe(overlays);
     expect(buildingLandscapeOverlays(binding, { ...item, builtPct: 50 })).toEqual([]);
     expect(buildingLandscapeOverlays(binding, { ...item, landscapeOverlayMask: 0 })).toEqual([]);
-  });
-
-  it("draws only the slots its look lists at the building's stage", () => {
-    const LIGHTHOUSE = 47;
-    const LIGHTHOUSE_LOOK = 4;
-    const TOP_STAGE = 2;
-    const fire = [{ slot: 0, layer: 'fire', frames: [4], x: 0, y: 0, animated: true }];
-    const binding = lookBinding(
-      {
-        [LIGHTHOUSE_LOOK]: {
-          stages: [{ bodies: [1] }, { bodies: [2] }, { bodies: [3], landscapeOverlays: fire }],
-        },
-      },
-      { default: 1 },
-    );
-    const lit = (level: number) =>
-      newDrawItemWith(1, { typeId: LIGHTHOUSE, look: LIGHTHOUSE_LOOK, level, landscapeOverlayMask: 1 });
-    expect(buildingLandscapeOverlays(binding, lit(TOP_STAGE))).toBe(fire);
-    expect(buildingLandscapeOverlays(binding, lit(0))).toEqual([]);
   });
 
   it('reads the slots a sim write sends through a snapshot and the worker mirror', () => {

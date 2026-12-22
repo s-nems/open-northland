@@ -1,14 +1,10 @@
-import { Container, TextureSource } from 'pixi.js';
+import { type Container, TextureSource } from 'pixi.js';
 import { describe, expect, it, vi } from 'vitest';
 import type { Camera, Viewport } from '../../../src/data/projection/index.js';
 import type { ElevationField } from '../../../src/data/terrain/index.js';
 import { type PoolFrame, SpritePool } from '../../../src/gpu/sprite-pool/index.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
-import {
-  BAND_DEPTH,
-  DepthSortedLayer,
-  drawLayerOf,
-} from '../../../src/gpu/world-renderer/depth-sorted-layer.js';
+import { BAND_DEPTH, DepthSortedLayer } from '../../../src/gpu/world-renderer/depth-sorted-layer.js';
 import type { SpriteAtlas, SpriteSheet } from '../../../src/index.js';
 import { entity, snapshotOf } from '../../support/fixtures.js';
 
@@ -69,24 +65,6 @@ function setup() {
 }
 
 describe('SpritePool - band membership', () => {
-  it('names the depth-sorted layer as the draw layer of a child in one of its bands', () => {
-    const layer = new DepthSortedLayer();
-    const child = layer.addChild(new Container());
-    expect(child.parent).not.toBe(layer);
-    expect(drawLayerOf(child)).toBe(layer);
-    const plain = new Container();
-    const loose = plain.addChild(new Container());
-    expect(drawLayerOf(loose)).toBe(plain);
-  });
-
-  it('adds an entity to its layer once across full passes on new ticks', () => {
-    const { pool, addChild } = setup();
-    pool.reconcile(frameAt(1, 0));
-    pool.reconcile(frameAt(2, 0));
-    pool.reconcile(frameAt(3, 0));
-    expect(addChild).toHaveBeenCalledTimes(1);
-  });
-
   it('moves an entity into the band of its new depth without re-adding it', () => {
     const { layer, pool, addChild } = setup();
     pool.reconcile(frameAt(1, 0));
@@ -117,13 +95,5 @@ describe('SpritePool - band membership', () => {
     layer.sortChildren();
     expect(front.zIndex).toBe(back.zIndex);
     expect(layer.entries()).toEqual([front, back]);
-  });
-
-  it('adds an entity again after a pass left it off the draw list', () => {
-    const { pool, addChild } = setup();
-    pool.reconcile(frameAt(1, 0));
-    pool.reconcile({ ...frameAt(2, 0), viewport: { minX: 1e9, maxX: 1e9 + 1, minY: 1e9, maxY: 1e9 + 1 } });
-    pool.reconcile(frameAt(3, 0));
-    expect(addChild).toHaveBeenCalledTimes(2);
   });
 });

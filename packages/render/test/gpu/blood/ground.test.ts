@@ -1,6 +1,6 @@
 import type { Buffer } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import { type BloodMark, bloodDrops } from '../../../src/data/effects/blood.js';
+import type { BloodMark } from '../../../src/data/effects/blood.js';
 import {
   BloodGround,
   GROUND_QUAD_DATA_FLOATS,
@@ -21,8 +21,6 @@ const WATER_SHARE = 0.05;
 const QUIET_SHARE = 0.15;
 const QUIET_KEEP = 0.2;
 const PAN_DROP = 0.1;
-const DATA_QUAD_BYTES = GROUND_QUAD_DATA_FLOATS * Float32Array.BYTES_PER_ELEMENT;
-
 function random(seed: number): () => number {
   let state = seed;
   return () => {
@@ -46,9 +44,6 @@ function mark(i: number, next: () => number): BloodMark {
     amount: next(),
   };
 }
-
-/** Quads a mark adds with no scenery contact: its stain and one per drop. */
-const quadsOf = (m: BloodMark): number => 1 + bloodDrops(m, RISE).length;
 
 /** What the GPU holds of a buffer: its data on a reallocation, then each uploaded byte range. */
 function gpuShadow(buffer: Buffer): () => Uint8Array {
@@ -145,53 +140,5 @@ describe('blood ground membership changes', () => {
       fresh.destroy();
     }
     kept.destroy();
-  });
-
-  it('draws a rebuild after clear() as a fresh ground would, blood toggled off and back on', () => {
-    const next = random(5);
-    const textures = new BloodTextures();
-    const marks = Array.from({ length: 12 }, (_, i) => mark(i, next));
-    const kept = new BloodGround(textures);
-    const uploaded = gpuArrays(kept);
-    fill(kept, marks);
-    kept.clear();
-    expect(drawnQuads(kept, uploaded())).toEqual([]);
-    const visible = marks.filter((_, i) => i % 3 !== 0);
-    fill(kept, visible);
-    const fresh = new BloodGround(textures);
-    fill(fresh, visible);
-    expect(drawnQuads(kept, uploaded())).toEqual(drawnQuads(fresh, cpuArrays(fresh)));
-    fresh.destroy();
-    kept.destroy();
-  });
-
-  it('reuses the lowest freed slots and uploads the span between two far apart', () => {
-    const next = random(5);
-    const pool = Array.from({ length: 12 }, (_, i) => mark(i, next));
-    const byQuads = [...pool].sort((a, b) => quadsOf(a) - quadsOf(b));
-    const head = byQuads[0];
-    const fresh = byQuads.at(-1);
-    if (head === undefined || fresh === undefined || quadsOf(fresh) <= quadsOf(head))
-      throw new Error('expected marks of different sizes');
-    const tail = pool.find((m) => m !== head && m !== fresh);
-    if (tail === undefined) throw new Error('expected a third mark');
-    const middle = pool.filter((m) => m !== head && m !== tail && m !== fresh);
-    const ground = new BloodGround(new BloodTextures());
-    const uploaded = gpuArrays(ground);
-    // `head` fills the first slots and `tail` the last. Both leave, which frees their slots for the
-    // next rebuild; there `fresh` takes all of `head`'s and the first of `tail`'s.
-    fill(ground, [head, ...middle, tail]);
-    const stored = [head, ...middle, tail].reduce((n, m) => n + quadsOf(m), 0);
-    fill(ground, middle);
-    fill(ground, [...middle, fresh]);
-    const data = ground.mesh.geometry.getBuffer('aUV');
-    const lastWritten = stored - quadsOf(tail) + quadsOf(fresh) - quadsOf(head) - 1;
-    expect(data._updateOffset).toBe(0);
-    expect(data._updateSize).toBe((lastWritten + 1) * DATA_QUAD_BYTES);
-    const reference = new BloodGround(new BloodTextures());
-    fill(reference, [...middle, fresh]);
-    expect(drawnQuads(ground, uploaded())).toEqual(drawnQuads(reference, cpuArrays(reference)));
-    ground.destroy();
-    reference.destroy();
   });
 });

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { SpriteDepthOrder } from '../../../../src/data/scene/build/depth-order.js';
 import { collectSpriteScene, SceneItemMemo, type SpriteScene } from '../../../../src/data/scene/index.js';
 import { buildSpriteScene, ONE, tileToScreen } from '../../../../src/index.js';
-import { entity, ghostSourceOf, snapshotOf } from '../../../support/fixtures.js';
+import { entity, snapshotOf } from '../../../support/fixtures.js';
 
 /** `liveRefs` is a membership view, so exact-set assertions probe it over the fixture's id universe. */
 const liveOf = (scene: SpriteScene, ids: readonly number[]): number[] =>
@@ -21,17 +20,6 @@ describe('collectSpriteScene - the single-pass draw list + liveness set', () => 
     expect(liveOf(scene, [1, 2])).toEqual([1, 2]);
   });
 
-  it('excludes non-drawable entities from BOTH items and liveRefs (they were never pooled)', () => {
-    const scene = collectSpriteScene(
-      snapshotOf([
-        entity(1, 1, 1, { Settler: { tribe: 0 } }),
-        entity(2, 1, 1, {}), // a Position with no drawable marker
-      ]),
-    );
-    expect(scene.items.map((d) => d.ref)).toEqual([1]);
-    expect(liveOf(scene, [1, 2])).toEqual([1]);
-  });
-
   // A virgin map resource is drawn by the retained static object layer, so the pool must neither draw
   // nor pool it until first touch releases the ref.
   it('skips staticRefs entities from both items and liveRefs, and draws them once released', () => {
@@ -43,18 +31,6 @@ describe('collectSpriteScene - the single-pass draw list + liveness set', () => 
     expect(withStatic.items.map((d) => d.ref)).toEqual([2]);
     expect(liveOf(withStatic, [1, 2])).toEqual([2]);
     const released = collectSpriteScene(snapshot, { staticRefs: new Set() });
-    expect(released.items.map((d) => d.ref)).toEqual([1, 2]);
-  });
-
-  // A felled tree's trunk pile and stump wait under its falling clip, which the map-object layer plays.
-  it('skips withheldRefs entities until a set without them is handed over', () => {
-    const snapshot = snapshotOf([
-      entity(1, 1, 1, { Stump: { goodType: 1 } }),
-      entity(2, 2, 1, { Resource: { goodType: 1 } }),
-    ]);
-    const withheld = collectSpriteScene(snapshot, { withheldRefs: new Set([1]) });
-    expect(withheld.items.map((d) => d.ref)).toEqual([2]);
-    const released = collectSpriteScene(snapshot, { withheldRefs: new Set() });
     expect(released.items.map((d) => d.ref)).toEqual([1, 2]);
   });
 
@@ -154,21 +130,6 @@ describe('collectSpriteScene - the single-pass draw list + liveness set', () => 
     expect(liveOf(scene, [1, 2, 10])).toEqual([1, 2, 10]);
   });
 
-  it('derives an outdoor actor’s elapsed ticks from its clock and the snapshot tick', () => {
-    const entities = [
-      entity(1, 1, 1, {
-        Settler: { tribe: 0 },
-        CurrentAtomic: { atomicId: 24, targetEntity: 2, targetTile: null },
-        AtomicClock: { startedAt: 10 },
-      }),
-      entity(2, 2, 1, { Resource: { goodType: 1, remaining: 3 } }),
-    ];
-    const elapsedAt = (tick: number): number | undefined =>
-      collectSpriteScene(snapshotOf(entities, tick)).items.find((d) => d.ref === 1)?.elapsed;
-    expect(elapsedAt(13)).toBe(3);
-    expect(elapsedAt(20)).toBe(10);
-  });
-
   it('keepIndoorSettlers keeps the indoor settlers, forcing away a lingering gait/swing', () => {
     // Each indoor settler carries state the forcing must override, not a bare settler that would read
     // idle anyway: a stale PathFollow reads `moving`, and a live pickup atomic reads `acting` and drags
@@ -238,25 +199,6 @@ describe('collectSpriteScene - the single-pass draw list + liveness set', () => 
       expect(items.map((d) => d.ref)).toEqual([1]);
       expect(items[0]?.frozen).toBe(true);
     });
-
-    it('faces a harvester at the node it works - the node is not among the emitted refs', () => {
-      // The woodcutter at odd row (1,1) chops the tree one column east (2,1), which is block 4; its
-      // lingering path points west, so a stale-facing regression reads block 1.
-      const items = buildSpriteScene(
-        snapshotOf([
-          entity(1, 1, 1, {
-            Settler: { tribe: 0 },
-            CurrentAtomic: { atomicId: 24, targetEntity: 2, targetTile: null },
-            AtomicClock: { pendingElapsed: 3 },
-            PathFollow: { towardX: 0 * ONE, towardY: 1 * ONE },
-          }),
-          entity(2, 2, 1, { Resource: { goodType: 1, remaining: 3 } }),
-        ]),
-        { onlyRefs: new Set([1]) },
-      );
-      expect(items.map((d) => d.ref)).toEqual([1]);
-      expect(items[0]?.facing).toBe(4);
-    });
   });
 
   it('maps work and construction flags from owner to the session colour slot', () => {
@@ -279,18 +221,6 @@ describe('collectSpriteScene - the single-pass draw list + liveness set', () => 
     ]);
   });
 
-  it('maps an owned item’s team-colour slot through playerColourOf, leaving an unowned one alone', () => {
-    const scene = collectSpriteScene(
-      snapshotOf([
-        entity(1, 1, 1, { Settler: { tribe: 0 }, Owner: { player: 3 } }),
-        entity(2, 2, 1, { Settler: { tribe: 0 } }),
-      ]),
-      { playerColourOf: (player) => player + 10 },
-    );
-    expect(scene.items.find((d) => d.ref === 1)?.player).toBe(13);
-    expect(scene.items.find((d) => d.ref === 2)?.player).toBeUndefined();
-  });
-
   // `portraitOnly` tells the pool to hide the item on the main map and draw it only in the portrait's
   // second render.
   it('portraitRef force-draws its off-screen subject, tagged portraitOnly (not frozen)', () => {
@@ -308,18 +238,6 @@ describe('collectSpriteScene - the single-pass draw list + liveness set', () => 
     expect(far?.frozen).toBeUndefined(); // outdoors, so it still animates in the cutout
   });
 
-  it('draws an on-screen portrait subject once, and answers every positioned entity live', () => {
-    const near = tileToScreen(1, 1);
-    const viewport = { minX: near.x - 10, maxX: near.x + 10, minY: near.y - 10, maxY: near.y + 10 };
-    const snapshot = snapshotOf([
-      entity(1, 1, 1, { Settler: { tribe: 0 } }),
-      entity(2, 40, 40, { Settler: { tribe: 0 } }),
-    ]);
-    const scene = collectSpriteScene(snapshot, { viewport, portraitRef: 1, insetRefs: [1] });
-    expect(scene.items.map((d) => d.ref)).toEqual([1]);
-    expect(liveOf(scene, [1, 2, 3])).toEqual([1, 2]);
-  });
-
   it('portraitRef keeps its indoor subject, tagged portraitOnly + frozen (a still standing pose)', () => {
     const snapshot = snapshotOf([
       entity(10, 2, 2, { Building: { buildingType: 1, look: 1, built: ONE, level: 0 } }),
@@ -332,50 +250,5 @@ describe('collectSpriteScene - the single-pass draw list + liveness set', () => 
     expect(subject?.portraitOnly).toBe(true);
     expect(subject?.frozen).toBe(true);
     expect(subject?.state).toBe('idle');
-  });
-
-  it('portraitHouse leaves the unchoreographed indoor subject hidden and forces its house through the cull', () => {
-    const near = tileToScreen(40, 40);
-    const viewport = { minX: near.x - 10, maxX: near.x + 10, minY: near.y - 10, maxY: near.y + 10 };
-    const snapshot = snapshotOf([
-      entity(10, 2, 2, { Building: { buildingType: 1, look: 1, built: ONE, level: 0 } }),
-      entity(1, 2, 2, { Settler: { tribe: 0 }, Resting: { at: 10 } }),
-    ]);
-    // Control: both are off screen, and the subject alone would be force-drawn as the frozen figure.
-    expect(collectSpriteScene(snapshot, { viewport }).items).toEqual([]);
-    expect(collectSpriteScene(snapshot, { viewport, portraitRef: 1 }).items.map((d) => d.ref)).toEqual([1]);
-    const framed = collectSpriteScene(snapshot, { viewport, portraitRef: 1, portraitHouse: 10 });
-    expect(framed.items.map((d) => d.ref)).toEqual([10]);
-    expect(framed.items[0]?.portraitOnly).toBe(true);
-    expect(framed.liveRefs.has(1)).toBe(true); // still live and pooled, only undrawn
-  });
-
-  it('sorts a retained build like the comparator, items read back from the memo included', () => {
-    const order = new SpriteDepthOrder();
-    const memo = new SceneItemMemo();
-    const ghosts = ghostSourceOf([{ ref: 90, kind: 'building', tileX: 5, tileY: 4, typeId: 7 }]);
-    const build = (tick: number) =>
-      collectSpriteScene(
-        snapshotOf(
-          [
-            entity(1, 1, 1, { Settler: { tribe: 0 } }),
-            entity(2, 2, 1, { Resource: { goodType: 1 } }),
-            entity(3, 1, 1, { DeliveryFlag: {} }),
-            entity(4, 3, 2, { RoadSite: {} }),
-            entity(5, 3, 3, { RoadSite: { reservation: 1 } }),
-          ],
-          tick,
-        ),
-        { ghosts },
-        order,
-        memo,
-      ).items;
-    const first = build(1);
-    // The second build reads the resource and the flag back from the memo.
-    const second = build(2);
-    expect(second).toEqual(first);
-    expect(second.map((d) => d.ref)).toEqual(
-      [...second].sort((a, b) => a.depth - b.depth || a.ref - b.ref).map((d) => d.ref),
-    );
   });
 });

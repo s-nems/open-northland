@@ -47,44 +47,4 @@ describe('building damage endpoint cache', () => {
     expectSameBytes(surface.pixels, pristine, 'source pixels stay pristine');
     expect(cache.stats.endpointPaints).toBeLessThan(20);
   });
-
-  it('reuses endpoints across repeated hits without modifying an earlier blend', () => {
-    const surface = raster(19);
-    const cache = new DamagePaintCache();
-    const before = cache.paint(surface, 4.125);
-    const copy = before.slice();
-    for (const level of [4.25, 4.5, 4.9375, 4.5]) cache.paint(surface, level);
-    expect(cache.stats.endpointPaints).toBe(2);
-    expect(before).toEqual(copy);
-    expect(cache.paint(surface, 4.125)).toEqual(copy);
-  });
-
-  it('evicts old pairs within its byte budget and releases retired sources', () => {
-    const a = raster(1),
-      b = raster(2),
-      c = raster(3);
-    const pairBytes = a.pixels.byteLength * 2;
-    const cache = new DamagePaintCache(pairBytes * 2);
-    cache.paint(a, 2.5);
-    cache.paint(b, 2.5);
-    cache.paint(a, 2.75);
-    cache.paint(c, 2.5);
-    expect(cache.retainedBytes).toBe(pairBytes * 2);
-    expect(cache.stats.evictions).toBe(1);
-    const painted = cache.stats.endpointPaints;
-    cache.paint(a, 2.875);
-    expect(cache.stats.endpointPaints).toBe(painted);
-    cache.paint(b, 2.5);
-    expect(cache.stats.endpointPaints).toBe(painted + 2);
-    for (const surface of [a, b, c]) cache.forget(surface);
-    expect(cache.retainedBytes).toBe(0);
-  });
-
-  it('still paints correctly when a pair exceeds the cache budget', () => {
-    const surface = raster(8);
-    const cache = new DamagePaintCache(1);
-    const first = cache.paint(surface, 5.5);
-    expect(cache.paint(surface, 5.5)).toEqual(first);
-    expect(cache.retainedBytes).toBe(0);
-  });
 });

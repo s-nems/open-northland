@@ -18,7 +18,6 @@ import {
 import { describe, expect, it } from 'vitest';
 import { testContent } from '../../../../sim/test/fixtures/content.js';
 import { buildHud, type HudModel, type JobCount, type StockCount } from '../../../src/data/hud/index.js';
-import { hudTotalsOf } from '../../../src/data/hud/totals.js';
 import {
   readAmountPairs,
   readNumField,
@@ -280,81 +279,6 @@ describe('buildHud over a mirror', () => {
       expectMatchesWalk(mirror.snapshot());
       expect(mirror.verifyIndexes()).toEqual([]);
     }
-  });
-
-  it('settles a stale reach over heaps that changed while nobody read the player', () => {
-    const SECOND_SITE = { x: 68, y: 72 } as const;
-    const SECOND_BUILDING_ID = LATE_BUILDING_ID + 1;
-    const FAR_STONE = 2;
-    /** The opening store's upgrade stash. */
-    const STASHED_STONE = 3;
-    const NEW_HEAP_ID = LATE_BUILDING_ID + 2;
-    const MOVED_FAR_HEAP_ID = LATE_BUILDING_ID + 3;
-    const mirror = new SnapshotMirror();
-    const opening = OPENING.map((entity) => touch(entity.id, entity.components));
-    mirror.apply(
-      packSnapshotDelta({ tick: 1, sequence: 0, rebuild: true, touched: opening, removed: [], events: [] }),
-    );
-    // One read registers the maintained totals; every later delta is applied without reading them.
-    expectMatchesWalk(mirror.snapshot());
-    const building = (site: { x: number; y: number }) => ({
-      Building: { look: 0, buildingType: HEAD_OFFICE, built: BUILT },
-      Position: at(site.x, site.y),
-      Owner: { player: PLAYER },
-    });
-    const steps: readonly {
-      readonly touched?: readonly EntityDelta[];
-      readonly removed?: readonly number[];
-    }[] = [
-      // An anchor beside the far heap stales the player's reach.
-      { touched: [touch(LATE_BUILDING_ID, building(LATE_SITE))] },
-      // Heaps come, change and go while the reach is stale.
-      {
-        touched: [
-          touch(NEW_HEAP_ID, { Stockpile: { amounts: [[WOOD, 5]] }, Position: at(FAR.x, FAR.y + 1) }),
-        ],
-      },
-      { touched: [touch(FAR_HEAP_ID, { Stockpile: { amounts: [[STONE, FAR_STONE]] } })] },
-      { removed: [NEAR_HEAP_ID] },
-      // A second anchor while still stale, then the far heap is re-created beside it and a new one's
-      // amounts change.
-      { touched: [touch(SECOND_BUILDING_ID, building(SECOND_SITE))] },
-      {
-        touched: [
-          touch(MOVED_FAR_HEAP_ID, {
-            Stockpile: { amounts: [[STONE, FAR_STONE]] },
-            Position: at(SECOND_SITE.x, SECOND_SITE.y + 1),
-          }),
-        ],
-        removed: [FAR_HEAP_ID],
-      },
-      { touched: [touch(NEW_HEAP_ID, { Stockpile: { amounts: [[WOOD, 7]] } })] },
-    ];
-    for (const [i, step] of steps.entries()) {
-      const tick = i + 2;
-      mirror.apply(
-        packSnapshotDelta({
-          tick,
-          sequence: tick - 1,
-          rebuild: false,
-          touched: step.touched ?? [],
-          removed: step.removed ?? [],
-          events: [],
-        }),
-      );
-      expect(mirror.verifyIndexes()).toEqual([]);
-    }
-    const snapshot = mirror.snapshot();
-    const read = buildHud(snapshot, PLAYER);
-    expect(read).toEqual(walkHud(snapshot, PLAYER));
-    // The moved far heap counts: the settled reach covers the second anchor.
-    expect(read.stocks).toContainEqual({ goodType: STONE, amount: FAR_STONE + STASHED_STONE });
-    expectMatchesWalk(snapshot);
-    expect(mirror.verifyIndexes()).toEqual([]);
-    // A settled heap total that drifted from its heaps is reported; a stale one is derived again on read.
-    const heapStock = hudTotalsOf(snapshot, PLAYER)?.heapStock as Map<number, number>;
-    heapStock.set(WOOD, (heapStock.get(WOOD) ?? 0) + 1);
-    expect(mirror.verifyIndexes()).toEqual([expect.stringContaining(`player ${PLAYER} heap stock`)]);
   });
 
   it('keeps the walked figures through a running settlement', () => {

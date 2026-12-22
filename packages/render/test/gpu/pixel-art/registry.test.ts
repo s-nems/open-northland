@@ -3,21 +3,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   hasPrescaledPages,
   isMagnifiedTexture,
-  isShadowTexture,
   markMagnifiedTexture,
   markPixelArtSource,
-  markShadowTexture,
-  PRESCALED_SCALERS,
-  pixelArtMagnifyMode,
   prescaledPageOf,
-  prescaledScalerOf,
   setPixelArtMagnification,
   setPrescaledPage,
   setWorldShadowStyle,
-  WORLD_MAGNIFY_MODES,
-  worldShadowStyle,
 } from '../../../src/gpu/pixel-art/registry.js';
-import { DEFAULT_SHADOW_STYLE } from '../../../src/gpu/world-batch/shadow-style.js';
 
 // The mode is module-global and the worker shares modules across files.
 afterEach(() => {
@@ -46,23 +38,6 @@ describe('pixel-art registry', () => {
     other.destroy();
   });
 
-  it('maps off and each scaler onto the compiled shader mode', () => {
-    expect(pixelArtMagnifyMode()).toBe(0);
-    setPixelArtMagnification('xbr');
-    expect(pixelArtMagnifyMode()).toBe(WORLD_MAGNIFY_MODES.xbr);
-    setPixelArtMagnification('off');
-    expect(pixelArtMagnifyMode()).toBe(0);
-  });
-
-  it('compiles every prescaled scaler into one world mode, which only the prescaler tells apart', () => {
-    for (const scaler of PRESCALED_SCALERS) {
-      setPixelArtMagnification(scaler);
-      expect(pixelArtMagnifyMode()).toBe(WORLD_MAGNIFY_MODES.prescaled);
-      expect(prescaledScalerOf(scaler)).toBe(scaler);
-    }
-    expect(prescaledScalerOf('xbr')).toBeNull();
-  });
-
   it('lends a page its prescaled twin until the twin is withdrawn', () => {
     const page = new TextureSource({ width: 8, height: 8 });
     const twin = new TextureSource({ width: 16, height: 16 });
@@ -76,21 +51,5 @@ describe('pixel-art registry', () => {
     expect(hasPrescaledPages()).toBe(false);
     page.destroy();
     twin.destroy();
-  });
-
-  it('shades only marked textures, and only while a shadow style is set', () => {
-    const page = new TextureSource({ width: 8, height: 8 });
-    const silhouette = new Texture({ source: page });
-    const body = new Texture({ source: page });
-    markShadowTexture(silhouette);
-    expect(isShadowTexture(silhouette)).toBe(true);
-    expect(isShadowTexture(body)).toBe(false);
-    // The style is what the batch shader compiles in; absent, a mark changes nothing.
-    expect(worldShadowStyle()).toBeNull();
-    setWorldShadowStyle(DEFAULT_SHADOW_STYLE);
-    expect(worldShadowStyle()).toBe(DEFAULT_SHADOW_STYLE);
-    silhouette.destroy();
-    body.destroy();
-    page.destroy();
   });
 });

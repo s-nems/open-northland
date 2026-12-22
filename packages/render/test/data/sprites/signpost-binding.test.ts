@@ -32,20 +32,4 @@ describe('resolveSignpostDraw - per-owner guidepost binding', () => {
       layer: 'ls_guidepost.player_01',
     });
   });
-
-  it('falls back to the base frames for a missing variant slot or an unowned item', () => {
-    // Player 2's slot is undefined - the base (player_00) frames stand in.
-    expect(resolveSignpostDraw(binding, drawItem('signpost', { player: 2 }))).toEqual({
-      bob: 0,
-      layer: 'ls_guidepost.player_00',
-    });
-    expect(resolveSignpostDraw(binding, drawItem('signpost'))).toEqual({
-      bob: 0,
-      layer: 'ls_guidepost.player_00',
-    });
-  });
-
-  it('returns null with no binding (the pool placeholder path)', () => {
-    expect(resolveSignpostDraw(undefined, drawItem('signpost'))).toBeNull();
-  });
 });

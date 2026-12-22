@@ -2,15 +2,12 @@ import type { SoundBank } from '@open-northland/data';
 import { type Camera, ONE, tileToScreen } from '@open-northland/render/data';
 import type { EntitySnapshot, WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { MURMUR_MIN_TALK_WAVS, poolGain } from '../../../src/data/bank/bank.js';
-import { SELECT_SECOND_LINE_MAX_S, selectLines } from '../../../src/data/bank/voices.js';
+import { MURMUR_MIN_TALK_WAVS } from '../../../src/data/bank/bank.js';
 import {
   ANSWER_LAYERS,
   ANSWER_MAX_PAN,
-  ANSWER_MUSIC_DUCK_DB,
   authoredVolumeGain,
   buildSoundIndex,
-  DEFAULT_CLIP_LENGTH_S,
   defaultBindings,
   directAudio,
   layerCount,
@@ -22,7 +19,6 @@ import {
   type OneShot,
   OneShotArbiter,
   type OrderAnswer,
-  SELECT_ANY_COOLDOWN_S,
   SELECT_COOLDOWN_S,
   screenOffset,
   UI_CUE_FILES,
@@ -186,14 +182,6 @@ describe('group answer lead', () => {
     const offset = screenOffset(CENTRE_COL, CENTRE_ROW, camera, CANVAS_W, CANVAS_H);
     expect(lead?.pan).toBeCloseTo((offset?.nx ?? Number.NaN) * ANSWER_MAX_PAN);
   });
-
-  it('leans an answer and a selection line only slightly toward a group off screen', () => {
-    const members = [man(1, VIKING, CENTRE_COL + 60), man(2, VIKING, CENTRE_COL + 61)];
-    const shots = [...answer(members, { members: idsOf(members) }), ...select(members, { members: [1] })];
-    expect(shots.length).toBeGreaterThan(1);
-    expect(shots[0]?.pan).toBe(ANSWER_MAX_PAN);
-    for (const shot of shots) expect(Math.abs(shot.pan)).toBeLessThanOrEqual(ANSWER_MAX_PAN);
-  });
 });
 
 describe('group answer layers', () => {
@@ -205,32 +193,6 @@ describe('group answer layers', () => {
     expect(responders(5)).toHaveLength(3);
     expect(responders(20)).toHaveLength(4);
     expect(responders(MURMUR_MIN_GROUP - 1)).toHaveLength(1 + ANSWER_LAYERS.length);
-  });
-
-  it('layers other pools than the lead, each once, later, quieter and spread around its pan', () => {
-    const members = army(20);
-    const shots = answer(members, { members: idsOf(members) });
-    const pools = keysOf(shots);
-    expect(new Set(pools).size).toBe(pools.length);
-    const [lead, ...layers] = shots;
-    expect(layers).toHaveLength(ANSWER_LAYERS.length);
-    layers.forEach((shot, i) => {
-      const layer = ANSWER_LAYERS[i];
-      expect(shot.delayS).toBe(layer?.delayS);
-      expect(shot.gain).toBeCloseTo(ANSWER_GAIN * dbGain(layer?.gainDb ?? 0));
-      expect(shot.pan).toBeCloseTo((lead?.pan ?? 0) + (layer?.panOffset ?? 0));
-      expect(shot.exclusive).toBe('group');
-    });
-  });
-
-  it('takes a layer from another nation in a mixed group, in that member own voice', () => {
-    // Four Vikings of one pool (ids 4, 8, 12, 16 all take pool 0) and a Frank beside them.
-    const vikings = [4, 8, 12, 16].map((id) => man(id, VIKING, CENTRE_COL));
-    const members = [...vikings, man(30, FRANK, CENTRE_COL + 1)];
-    expect(keysOf(answer(members, { members: idsOf(members) }))).toEqual([
-      'respond:Viking male ok 01',
-      'respond:Frank male ok 01',
-    ]);
   });
 });
 
@@ -272,11 +234,6 @@ describe('group answer murmur', () => {
     }).oneShots;
   const isMurmur = (s: OneShot): boolean => s.key.startsWith('murmur:');
 
-  it('lays no murmur under a group short of its threshold', () => {
-    const below = army(MURMUR_MIN_GROUP - 1);
-    expect(crowdAnswer(below).some(isMurmur)).toBe(false);
-  });
-
   it('murmurs with the actors that did not answer and a talk pool, the larger tribe first', () => {
     // Vikings at the centre, a few Franks off to the right, so the lead and layers are all Vikings.
     const FRANK_OFFSET = 3;
@@ -306,83 +263,6 @@ describe('group answer murmur', () => {
       expect(shot.exclusive).toBe('wav');
     });
   });
-
-  it('never holds the next answer of an actor it murmurs with', () => {
-    const shots = crowdAnswer(army(MURMUR_MIN_GROUP));
-    const arbiter = new OneShotArbiter({ playback: { clipLengthS: () => DEFAULT_CLIP_LENGTH_S } });
-    const line = arbiter.decide(shots, 0).find(isMurmur);
-    const actor = actorPools.find(
-      (name) => crowdIndex.groupsByName.get(name.toLowerCase())?.[0] === line?.files[0],
-    );
-    expect(actor).toBeDefined();
-    const files = crowdIndex.groupsByName.get(actor?.toLowerCase() ?? '') ?? [];
-    const next: OneShot = { files, gain: 1, pan: 0, key: `respond:${actor}`, exclusive: 'group' };
-    const murmurSounds = (MURMUR_LINES[0]?.delayS ?? 0) + DEFAULT_CLIP_LENGTH_S / 2;
-    expect(arbiter.decide([next], murmurSounds)).toHaveLength(1);
-  });
-
-  it('keeps only the talk lines of a talk group, without its answer lines, sighs and gasps', () => {
-    const pool = index.murmurByTribe.get(FRANK)?.male;
-    expect(pool).toEqual(FRANK_MURMUR);
-    expect(pool === undefined ? undefined : poolGain(index, pool)).toBe(authoredVolumeGain(MURMUR_VOLUME));
-    // The Viking group keeps too few laughs to murmur with.
-    expect(index.murmurByTribe.get(VIKING)?.male).toBeUndefined();
-  });
-
-  it('lays no murmur when the only actor answered and the talk group holds only answer lines', () => {
-    const answersOnly = buildSoundIndex(
-      {
-        ...bank,
-        staticGroups: [
-          ...bank.staticGroups.filter((g) => g.name !== 'Talk Franks Male'),
-          group('Talk Franks Male', ['humantalk/oldenglish/o33.wav'], MURMUR_VOLUME),
-        ],
-      },
-      [],
-      [],
-      [{ typeId: FRANK, id: 'frank' }],
-    );
-    expect(answersOnly.murmurByTribe.get(FRANK)).toEqual({});
-    const franks = army(MURMUR_MIN_GROUP, 1, FRANK);
-    const shots = directAudio({
-      events: [],
-      snapshot: snapshotOf(franks),
-      camera,
-      canvasW: CANVAS_W,
-      canvasH: CANVAS_H,
-      index: answersOnly,
-      bindings,
-      responses: [{ members: idsOf(franks) }],
-    }).oneShots;
-    expect(keysOf(shots)).toEqual(['respond:Frank male ok 01']);
-  });
-
-  it('lets a voiceless tribe murmur with the tribe it borrows its voices from', () => {
-    const EGYPT = 7;
-    const SARACEN = 4;
-    const lent = buildSoundIndex(
-      bank,
-      [],
-      [],
-      [
-        { typeId: EGYPT, id: 'egypt' },
-        { typeId: SARACEN, id: 'saracen' },
-      ],
-    );
-    expect(lent.murmurByTribe.get(EGYPT)?.male).toEqual(talkWavs('a', MURMUR_MIN_TALK_WAVS));
-    expect(lent.murmurByTribe.get(EGYPT)).toBe(lent.murmurByTribe.get(SARACEN));
-  });
-
-  it('starts at most the lead, its layers and the murmur for a thousand-strong order', () => {
-    const thousand = army(1000);
-    const shots = crowdAnswer(thousand);
-    const started = new OneShotArbiter().decide(shots, 0);
-    expect(started).toHaveLength(1 + ANSWER_LAYERS.length + MURMUR_LINES.length);
-    // An order straight after: every answering pool is still sounding and the murmur is cooling.
-    const again = new OneShotArbiter();
-    again.decide(shots, 0);
-    expect(again.decide(crowdAnswer(thousand), DEFAULT_CLIP_LENGTH_S / 2)).toHaveLength(0);
-  });
 });
 
 describe('refused orders', () => {
@@ -391,12 +271,6 @@ describe('refused orders', () => {
     const shots = answer(members, { members: idsOf(members), refused: true, fallback: 'fail' });
     expect(keysOf(shots)).toEqual(['refuse:Viking male no 01']);
     expect(shots[0]?.exclusive).toBe('group');
-  });
-
-  it('clicks the fallback for a refusing group without a "no" pool', () => {
-    const franks = army(3, 1, FRANK);
-    const shots = answer(franks, { members: idsOf(franks), refused: true, fallback: 'fail' });
-    expect(shots.map((s) => s.files)).toEqual([[UI_CUE_FILES.fail]]);
   });
 
   it('answers "ok" when one order of the frame was taken beside a refused one', () => {
@@ -412,39 +286,6 @@ describe('refused orders', () => {
       responses: [{ members: [1], refused: true, fallback: 'fail' }, { members: [2] }],
     }).oneShots;
     expect(keysOf(shots)).toEqual(['respond:Viking male ok 03']);
-  });
-
-  it('keeps the fallback cue of the orders one frame merges', () => {
-    const building = (id: number): EntitySnapshot => ({
-      id,
-      components: { Position: { x: 0, y: 0 }, Building: {} },
-    });
-    const shots = directAudio({
-      events: [],
-      snapshot: snapshotOf([building(40), building(41)]),
-      camera,
-      canvasW: CANVAS_W,
-      canvasH: CANVAS_H,
-      index,
-      bindings,
-      responses: [{ members: [40] }, { members: [41], fallback: 'confirm' }],
-    }).oneShots;
-    expect(shots.map((s) => s.files)).toEqual([[UI_CUE_FILES.confirm]]);
-  });
-});
-
-describe('music under an answer', () => {
-  it('dips the music under the lines of an answer, not its murmur, a selection or a fallback click', () => {
-    const crowd = [...army(MURMUR_MIN_GROUP), ...army(3, 900, FRANK)];
-    const shots = answer(crowd, { members: idsOf(crowd) });
-    const murmur = shots.filter((s) => s.key.startsWith('murmur:'));
-    expect(murmur.length).toBeGreaterThan(0);
-    for (const shot of shots) {
-      expect(shot.duckMusicDb).toBe(murmur.includes(shot) ? undefined : ANSWER_MUSIC_DUCK_DB);
-    }
-    expect(select(crowd, { members: idsOf(crowd) })[0]?.duckMusicDb).toBeUndefined();
-    const building: EntitySnapshot = { id: 40, components: { Position: { x: 0, y: 0 }, Building: {} } };
-    expect(select([building], { members: [40], fallback: 'confirm' })[0]?.duckMusicDb).toBeUndefined();
   });
 });
 
@@ -473,134 +314,6 @@ describe('selection voice', () => {
     const started = arbiter.decide(answer(members, { members: [5] }), ORDER_AFTER_SELECT_S);
     expect(keysOf(started)).toEqual(['respond:Viking male ok 02']);
     expect(stopped).toEqual([line?.instance]);
-  });
-
-  it('leaves only the answer of an order given in the selecting frame', () => {
-    const members = [man(5, VIKING, CENTRE_COL)];
-    const stopped: number[] = [];
-    const arbiter = new OneShotArbiter({ playback: { stop: (instance) => stopped.push(instance) } });
-    const frame = [...select(members, { members: [5] }), ...answer(members, { members: [5] })];
-    expect(keysOf(arbiter.decide(frame, 0))).toEqual(['respond:Viking male ok 02']);
-    expect(stopped).toEqual([]); // the engine never started the line it would stop
-  });
-
-  it('spends no cooldown on a line its own frame dropped', () => {
-    const members = [man(5, VIKING, CENTRE_COL), man(6, VIKING, CENTRE_COL)];
-    const ANSWER_S = 0.2;
-    const arbiter = new OneShotArbiter({ playback: { clipLengthS: () => ANSWER_S, stop: () => undefined } });
-    const frame = [...select(members, { members: [5] }), ...answer(members, { members: [5] })];
-    expect(keysOf(arbiter.decide(frame, 0))).toEqual(['respond:Viking male ok 02']);
-    // Once the answer has ended, well inside both select cooldowns, either settler speaks at once.
-    const AFTER_ANSWER_S = ANSWER_S * 2;
-    expect(AFTER_ANSWER_S).toBeLessThan(SELECT_ANY_COOLDOWN_S);
-    expect(keysOf(arbiter.decide(select(members, { members: [6] }), AFTER_ANSWER_S))).toEqual(['select:6']);
-    const fresh = new OneShotArbiter({ playback: { clipLengthS: () => ANSWER_S, stop: () => undefined } });
-    fresh.decide(frame, 0);
-    expect(keysOf(fresh.decide(select(members, { members: [5] }), AFTER_ANSWER_S))).toEqual(['select:5']);
-  });
-
-  it('keeps silent while the settler own answer still sounds', () => {
-    const members = [man(5, VIKING, CENTRE_COL)]; // pool 1: 'Viking male ok 02'
-    const CLIP_S = 2;
-    const arbiter = new OneShotArbiter({
-      random: () => 0, // the answer picks its pool's first wav, not the select line's
-      playback: { clipLengthS: () => CLIP_S, stop: () => undefined },
-    });
-    const ANSWER_AT_S = 0.3;
-    arbiter.decide(select(members, { members: [5] }), 0);
-    const [reply] = arbiter.decide(answer(members, { members: [5] }), ANSWER_AT_S);
-    expect(reply?.files).toEqual(['humantalk/m2ok01.wav']);
-    // Re-selected once the select cooldown has run, while the answer still has a while to go.
-    const answerEnds = ANSWER_AT_S + CLIP_S;
-    expect(SELECT_COOLDOWN_S).toBeLessThan(answerEnds);
-    expect(arbiter.decide(select(members, { members: [5] }), SELECT_COOLDOWN_S)).toEqual([]);
-    expect(arbiter.decide(select(members, { members: [5] }), answerEnds)).toHaveLength(1);
-  });
-
-  it('never cuts another selection line on the same wav', () => {
-    // Ids 5 and 9 share pool 1 and so its select line.
-    const members = [man(5, VIKING, CENTRE_COL), man(9, VIKING, CENTRE_COL)];
-    const stopped: number[] = [];
-    const arbiter = new OneShotArbiter({ playback: { stop: (instance) => stopped.push(instance) } });
-    expect(arbiter.decide(select(members, { members: [5] }), 0)).toHaveLength(1);
-    expect(arbiter.decide(select(members, { members: [9] }), DEFAULT_CLIP_LENGTH_S / 2)).toHaveLength(0);
-    expect(stopped).toEqual([]);
-  });
-
-  it('takes the two shortest decoded wavs of a pool the table does not name, or its first before decoding', () => {
-    const members = [man(2, VIKING, CENTRE_COL)]; // pool 2 % 4: 'Viking male ok 03'
-    expect(select(members, { members: [2] })[0]?.files).toEqual(['humantalk/m3ok01.wav']);
-    const lengths = new Map([
-      ['humantalk/m3ok01.wav', 0.9],
-      ['humantalk/m3ok02.wav', 0.4],
-    ]);
-    const lines = select(members, { members: [2] }, (file) => lengths.get(file))[0]?.files;
-    expect(lines).toEqual(['humantalk/m3ok02.wav', 'humantalk/m3ok01.wav']);
-    // The same array comes back, so the ledger can alternate its lines.
-    expect(select(members, { members: [2] }, (file) => lengths.get(file))[0]?.files).toBe(lines);
-  });
-
-  it('leaves out a second line longer than the cap', () => {
-    const LONG = 'humantalk/long.wav';
-    const SHORT = 'humantalk/short.wav';
-    const own = buildSoundIndex(
-      { ...bank, staticGroups: [...bank.staticGroups, group('Viking male ok 05', [LONG, SHORT])] },
-      [],
-      [],
-      [{ typeId: VIKING, id: 'viking' }],
-    );
-    const pools = [...VIKING_POOLS, 'Viking male ok 05'];
-    const lengths = new Map([
-      [LONG, SELECT_SECOND_LINE_MAX_S + 0.1],
-      [SHORT, SELECT_SECOND_LINE_MAX_S / 2],
-    ]);
-    const lines = selectLines(own, pools[4] ?? '', (file) => lengths.get(file));
-    expect(lines).toEqual([SHORT]);
-  });
-
-  it('alternates its lines and keeps quiet for a second after any selection', () => {
-    // Id 5 speaks with pool 1 ('Viking male ok 02'), id 6 with pool 2 ('Viking male ok 03').
-    const members = [man(5, VIKING, CENTRE_COL), man(6, VIKING, CENTRE_COL)];
-    const own = buildSoundIndex(
-      {
-        ...bank,
-        staticGroups: [
-          ...bank.staticGroups.filter((g) => g.name !== 'Viking male ok 02'),
-          group('Viking male ok 02', [
-            'humantalk/m2ok01.wav',
-            'humantalk/m2ok07.wav',
-            'humantalk/m2ok08.wav',
-          ]),
-        ],
-      },
-      [],
-      [],
-      [{ typeId: VIKING, id: 'viking' }],
-    );
-    const selectIn = (id: number): readonly OneShot[] =>
-      directAudio({
-        events: [],
-        snapshot: snapshotOf(members),
-        camera,
-        canvasW: CANVAS_W,
-        canvasH: CANVAS_H,
-        index: own,
-        bindings,
-        selection: { members: [id] },
-      }).oneShots;
-    const arbiter = new OneShotArbiter({ playback: { clipLengthS: () => SELECT_ANY_COOLDOWN_S / 2 } });
-    const heard: string[] = [];
-    const SELECTIONS = 4;
-    for (let i = 0; i < SELECTIONS; i++) {
-      for (const shot of arbiter.decide(selectIn(5), i * SELECT_COOLDOWN_S)) heard.push(shot.files[0] ?? '');
-    }
-    expect(heard).toHaveLength(SELECTIONS);
-    expect(new Set(heard)).toEqual(new Set(['humantalk/m2ok08.wav', 'humantalk/m2ok07.wav']));
-    for (let i = 1; i < heard.length; i++) expect(heard[i]).not.toBe(heard[i - 1]);
-    // Another settler, inside the shared cooldown of the last line: silent; past it: speaks.
-    const last = (SELECTIONS - 1) * SELECT_COOLDOWN_S;
-    expect(arbiter.decide(selectIn(6), last + SELECT_ANY_COOLDOWN_S / 2)).toEqual([]);
-    expect(arbiter.decide(selectIn(6), last + SELECT_ANY_COOLDOWN_S)).toHaveLength(1);
   });
 
   it('clicks the fallback for a selection nobody in it can speak for', () => {

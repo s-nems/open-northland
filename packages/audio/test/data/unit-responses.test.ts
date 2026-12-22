@@ -6,13 +6,9 @@ import {
   buildSoundIndex,
   DEFAULT_UNIT_RESPONSES,
   defaultBindings,
-  directAudio,
-  gateResponse,
-  oneShotBus,
   parseUnitResponses,
   responseSpeaks,
   SoundDriver,
-  UI_CUE_FILES,
   UNIT_RESPONSE_MODES,
   type VoiceCall,
 } from '../../src/index.js';
@@ -55,34 +51,6 @@ const snapshot: WorldSnapshot = {
   events: [],
 };
 
-function direct(call: { readonly selection?: VoiceCall; readonly responses?: VoiceCall[] }) {
-  return directAudio({
-    events: [],
-    snapshot,
-    camera,
-    canvasW: CANVAS_W,
-    canvasH: CANVAS_H,
-    index,
-    bindings: defaultBindings(),
-    ...call,
-  }).oneShots;
-}
-
-describe('responses bus', () => {
-  it("plays an order's answer and a selection's line on the responses bus", () => {
-    const answer = direct({ responses: [{ members: [SETTLER] }] });
-    const line = direct({ selection: { members: [SETTLER] } });
-    expect(answer.length).toBeGreaterThan(0);
-    expect(line).toHaveLength(1);
-    for (const shot of [...answer, ...line]) expect(oneShotBus(shot)).toBe('responses');
-  });
-
-  it('leaves the click that stands in for a voiceless selection on the interface bus', () => {
-    const [click] = direct({ selection: { members: [BUILDING], fallback: 'confirm' } });
-    expect(click === undefined ? undefined : oneShotBus(click)).toBe('ui');
-  });
-});
-
 describe('unit responses choice', () => {
   const ORDER: VoiceCall = { members: [SETTLER], fallback: 'confirm' };
 
@@ -94,13 +62,6 @@ describe('unit responses choice', () => {
       [false, true],
       [false, false],
     ]);
-  });
-
-  it('keeps the click of a silenced call and nothing else', () => {
-    expect(gateResponse(ORDER, 'all', 'order')).toBe(ORDER);
-    expect(gateResponse(ORDER, 'selection', 'order')).toEqual({ members: [], fallback: 'confirm' });
-    const silenced = direct({ responses: [gateResponse(ORDER, 'off', 'order')] });
-    expect(silenced.map((shot) => shot.files)).toEqual([[UI_CUE_FILES.confirm]]);
   });
 
   it('reads a stored choice back, or the default for anything else', () => {

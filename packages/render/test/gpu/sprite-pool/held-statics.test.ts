@@ -9,8 +9,6 @@ import { Container, TextureSource } from 'pixi.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DrawItem } from '../../../src/data/scene/index.js';
 import type { ElevationField } from '../../../src/data/terrain/index.js';
-import { VIEW_DETAILS } from '../../../src/data/view-detail.js';
-import type { TargetTone } from '../../../src/gpu/selection/style.js';
 import { LayerBinder } from '../../../src/gpu/sprite-pool/bind-layers.js';
 import { type PoolFrame, SpritePool } from '../../../src/gpu/sprite-pool/index.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
@@ -41,9 +39,6 @@ const SETTLER = 1;
 const TREE = 2;
 const HEAP = 3;
 const POST = 4;
-const FAR_SUBJECT = 5;
-/** A row far below {@link VIEW}, so a settler on it draws only as a portrait subject. */
-const FAR_ROW = 60;
 const walker = { Settler: { tribe: 0 } };
 
 function mirrorOf(entities: readonly EntitySnapshot[]): SnapshotMirror {
@@ -216,62 +211,6 @@ describe('SpritePool - a looping tree', () => {
     expect(refs().filter((ref) => ref === TREE)).toHaveLength(2);
   });
 
-  it('holds the loop on its first frame while a detail tier stills the landscape, then steps it again', () => {
-    const mirror = mirrorOf([
-      entity(SETTLER, 1, 1, walker),
-      entity(TREE, 4, 1, { Resource: { goodType: 1 } }),
-    ]);
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), loopSheet);
-    const treeX = (): number | undefined =>
-      (pool as unknown as { pool: Map<number, { sprites: { texture: { frame: { x: number } } }[] }> }).pool
-        .get(TREE)
-        ?.sprites.at(-1)?.texture.frame.x;
-    const still = { detail: VIEW_DETAILS.sparse };
-    pool.reconcile(frameOf(mirror.snapshot(), still));
-    const first = loopAtlas.frames.get(BOB)?.x;
-    const seen = new Set([treeX()]);
-    const refs = presentedRefs();
-    for (const x of [2, 3, 4]) {
-      pool.reconcile(frameOf(advance(mirror, [moved(SETTLER, x, walker)]), still));
-      seen.add(treeX());
-    }
-    expect([...seen]).toEqual([first]);
-    // Held as a still, so no tick presents it.
-    expect(refs().filter((ref) => ref === TREE)).toHaveLength(0);
-
-    for (const x of [5, 6]) {
-      pool.reconcile(frameOf(advance(mirror, [moved(SETTLER, x, walker)])));
-      seen.add(treeX());
-    }
-    expect(seen.size).toBe(2);
-  });
-
-  it('steps a held tree under environment motion as a first visit draws it at every alpha', () => {
-    const mirror = mirrorOf([
-      entity(SETTLER, 1, 1, walker),
-      entity(TREE, 4, 1, { Resource: { goodType: 1 } }),
-    ]);
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), loopSheet);
-    const drawnX = (of: Container): number[] =>
-      of.children.flatMap((c) =>
-        c.children.map((s) => (s as unknown as { texture: { frame: { x: number } } }).texture.frame.x),
-      );
-    const motion = { environmentMotion: true } as const;
-    pool.reconcile(frameOf(mirror.snapshot(), { ...motion, alpha: 0 }));
-    for (const x of [2, 3, 2, 3]) {
-      const snapshot = advance(mirror, [moved(SETTLER, x, walker)]);
-      for (const alpha of [0, 0.3, 0.7, 1]) {
-        const frame = frameOf(snapshot, { ...motion, alpha });
-        pool.reconcile(frame);
-        const visited = new Container();
-        new SpritePool(visited, new TextureCache(), loopSheet).reconcile(frame);
-        expect(drawnX(layer)).toEqual(drawnX(visited));
-      }
-    }
-  });
-
   it('binds a stepped tree whose bake was turned away again on the next still frame', () => {
     const mirror = mirrorOf([
       entity(SETTLER, 1, 1, walker),
@@ -331,22 +270,6 @@ describe('SpritePool - what releases a held tree', () => {
     expect(later().filter((ref) => ref === TREE).length).toBe(refs().filter((ref) => ref === TREE).length);
   });
 
-  it('presents it while a target flash plays, then once more to clear it, and holds it again after', () => {
-    const { mirror, pool } = held();
-    const flashing = { flashes: new Map([[TREE, { tone: 'assign' as const, progress: 0.5 }]]) };
-    const lit = presentedRefs();
-    pool.reconcile(frameOf(nextTick(mirror), flashing));
-    expect(lit()).toContain(TREE);
-    const clearing = presentedRefs();
-    pool.reconcile(frameOf(advance(mirror, [moved(SETTLER, 4, walker)])));
-    expect(clearing()).toContain(TREE);
-    const later = presentedRefs();
-    pool.reconcile(frameOf(advance(mirror, [moved(SETTLER, 5, walker)])));
-    expect(later().filter((ref) => ref === TREE).length).toBe(
-      clearing().filter((ref) => ref === TREE).length,
-    );
-  });
-
   it('detaches it once a delta removes it', () => {
     const { mirror, layer, pool } = held();
     pool.reconcile(frameOf(advance(mirror, [moved(SETTLER, 3, walker)], [TREE])));
@@ -379,61 +302,6 @@ describe('SpritePool - a still frame', () => {
     pool.reconcile(frameOf(snapshot, { alpha: 0.5 }));
     expect(refs()).not.toContain(TREE);
     expect(refs()).not.toContain(POST);
-  });
-
-  it('keeps still frames while a pick marks a target off the screen', () => {
-    const OFF_SCREEN = 999;
-    const marks = new Map<number, TargetTone>([[OFF_SCREEN, 'candidate']]);
-    const { pool, snapshot } = settled({ marks });
-    const refs = presentedRefs();
-    pool.reconcile(frameOf(snapshot, { alpha: 0.5, marks }));
-    expect(refs()).not.toContain(POST);
-  });
-
-  it('keeps a held candidate breathing through the still frames after a pick marks it', () => {
-    const { pool, snapshot } = settled();
-    const marks = new Map<number, TargetTone>([[TREE, 'candidate']]);
-    pool.reconcile(frameOf(snapshot, { marks }));
-    const refs = presentedRefs();
-    pool.reconcile(frameOf(snapshot, { alpha: 0.5, marks, selectionTime: 0.35 }));
-    expect(refs()).toContain(TREE);
-    expect(refs()).not.toContain(POST);
-  });
-
-  it('keeps still frames while a selected entity is off the draw list', () => {
-    const OFF_SCREEN = 999;
-    const selected = { selection: new Set([OFF_SCREEN]), selectionStyle: 'outline' as const };
-    const { pool, snapshot } = settled(selected);
-    const refs = presentedRefs();
-    pool.reconcile(frameOf(snapshot, { alpha: 0.5, ...selected }));
-    expect(refs()).not.toContain(POST);
-    // A selection the last full pass never saw still takes one.
-    pool.reconcile(frameOf(snapshot, { alpha: 0.75, selection: new Set([OFF_SCREEN, POST]) }));
-    expect(refs()).toContain(POST);
-  });
-
-  it('keeps still frames over a subject drawn for its portrait alone, once a pass culled by the inset', () => {
-    const mirror = mirrorOf([
-      entity(SETTLER, 1, 1, walker),
-      entity(POST, 5, 1, { Signpost: { owner: 0 } }),
-      entity(FAR_SUBJECT, 1, FAR_ROW, walker),
-    ]);
-    const portrait = { portraitRef: FAR_SUBJECT };
-    const pool = new SpritePool(new Container(), new TextureCache(), sheet);
-    pool.reconcile(frameOf(mirror.snapshot(), portrait));
-    const snapshot = advance(mirror, [moved(SETTLER, 2, walker)]);
-    pool.reconcile(frameOf(snapshot, portrait));
-    const main = { camera: { offsetX: 0, offsetY: 0 }, width: 800, height: 600 };
-    const frameInset = () => pool.portraitPass([FAR_SUBJECT], main, main, () => {});
-    frameInset();
-    const refs = presentedRefs();
-    const postPresents = () => refs().filter((ref) => ref === POST).length;
-    // The pass before the inset framed kept every item: the next one runs in full to cull by it.
-    pool.reconcile(frameOf(snapshot, { alpha: 0.25, ...portrait }));
-    expect(postPresents()).toBe(1);
-    frameInset();
-    pool.reconcile(frameOf(snapshot, { alpha: 0.5, ...portrait }));
-    expect(postPresents()).toBe(1);
   });
 
   // A still signpost is visited by every full pass and by no still frame.

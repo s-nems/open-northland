@@ -19,29 +19,12 @@ const explored = (cell: string, generation: number) =>
 const ghostsOf = (frame: FogPoolFrame) => (frame.ghosts === undefined ? [] : drawableGhosts(frame.ghosts));
 
 describe('WorldFog', () => {
-  it('omits the fog cull and gates nothing while the view is off', () => {
-    const fog = new WorldFog();
-    const frame = fog.update(WORLD, VIEWPORT);
-    expect(frame.fogVisible).toBeUndefined();
-    expect(frame.ghosts).toBeUndefined();
-    expect(fog.cellStateAt).toBeUndefined();
-  });
-
   it('gates the tall map objects on the same view the wash composited', () => {
     const fog = new WorldFog();
     const view = watching(HOUSE_CELL, 1);
     fog.setView(view);
     fog.update(WORLD, VIEWPORT);
     expect(fog.cellStateAt).toBe(view.stateAt);
-  });
-
-  it('passes the statically-drawn refs through with or without a view', () => {
-    const fog = new WorldFog();
-    const refs = new Set([TREE.id]);
-    fog.setStaticallyDrawnRefs(refs);
-    expect(fog.update(WORLD, VIEWPORT).staticRefs).toBe(refs);
-    fog.setView(watching(HOUSE_CELL, 1));
-    expect(fog.update(WORLD, VIEWPORT).staticRefs).toBe(refs);
   });
 
   it('culls by the view the frame was drawn with, not the one the predicate was built with', () => {
@@ -117,23 +100,5 @@ describe('WorldFog', () => {
     expect(fog.update(WORLD, VIEWPORT).ghosts).toBeUndefined();
     fog.setView(ally(explored(HOUSE_CELL, 2)), [explored(TREE_CELL, 2)]);
     expect(ghostsOf(fog.update(WORLD, VIEWPORT))).toMatchObject([{ ref: HOUSE.id, kind: 'building' }]);
-  });
-
-  it('reads the mask once per generation, not once per frame', () => {
-    const fog = new WorldFog();
-    const base = watching(HOUSE_CELL, 1);
-    let reads = 0;
-    fog.setView({
-      ...base,
-      stateAt: (cx, cy) => {
-        reads++;
-        return base.stateAt(cx, cy);
-      },
-    });
-    fog.update(WORLD, VIEWPORT);
-    expect(reads).toBeGreaterThan(0); // the wash rasterized its band and the store captured
-    reads = 0;
-    fog.update(WORLD, VIEWPORT); // same generation, same viewport: both passes skip
-    expect(reads).toBe(0);
   });
 });

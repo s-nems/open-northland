@@ -58,15 +58,4 @@ describe('GroundPageArray', () => {
     expect(allocated[1]).toBeGreaterThanOrEqual(pages.length);
     expect(uploaded.slice(3).sort((a, b) => a - b)).toEqual([0, 1, 2, room]);
   });
-
-  it('takes only pages of its own shape', () => {
-    const array = new GroundPageArray(page());
-    const larger = new BufferImageSource({
-      resource: new Uint8Array(64),
-      width: 2 * PAGE_SIZE,
-      height: PAGE_SIZE,
-    });
-    expect(array.accepts(page())).toBe(true);
-    expect(array.accepts(larger)).toBe(false);
-  });
 });

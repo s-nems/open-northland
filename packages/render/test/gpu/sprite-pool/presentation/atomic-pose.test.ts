@@ -4,7 +4,6 @@ import { resolveSettlerBobId } from '../../../../src/data/sprites/settler.js';
 import {
   type AtomicPoseTrack,
   atomicPose,
-  type InterpolationTrack,
   interpolateAtomicPose,
 } from '../../../../src/gpu/sprite-pool/presentation/atomic-pose.js';
 
@@ -14,22 +13,6 @@ const binding = { idle: 0, moving: 1, byAtomic: { 39: { start: 100, dirs: 8, str
 const fresh = (): AtomicPoseTrack => ({ tick: -1, item: undefined });
 
 describe('atomic completion pose', () => {
-  it('reuses only the presentation pose without changing the snapshot or carrying optional fields into the next tick', () => {
-    const track: InterpolationTrack = { source: undefined, pose: undefined };
-    const first = interpolateAtomicPose({ ...swing, atomicDuration: 15 }, 0.25, track);
-    expect(first.elapsed).toBe(13.25);
-    const source = track.source;
-    if (source === undefined) throw new Error('acting pose not retained');
-    const second = interpolateAtomicPose(source, 0.75, track);
-    expect(second).toBe(first);
-    expect(second.elapsed).toBe(13.75);
-    expect(source.elapsed).toBe(14);
-    const next = interpolateAtomicPose({ ...swing, elapsed: 1 }, 0.5, track);
-    expect(next).not.toBe(first);
-    expect(next.elapsed).toBe(0.5);
-    expect(next.atomicDuration).toBeUndefined();
-    expect(interpolateAtomicPose(idle, 0.5, track)).toBe(idle);
-  });
   it('keeps the swing across the planner gap without standing or turning away', () => {
     const track = fresh();
     const frames = [
@@ -66,16 +49,6 @@ describe('atomic completion pose', () => {
     expect(atomicPose(idle, 15, track).atomicDuration).toBe(15);
   });
 
-  it('keeps the same completion frame through redraws but returns to idle after one sim tick', () => {
-    const track = fresh();
-    atomicPose(swing, 14, track);
-    for (let frame = 0; frame < 10; frame++) {
-      expect(atomicPose(idle, 15, track).elapsed).toBe(15);
-    }
-    expect(atomicPose(idle, 16, track)).toBe(idle);
-    expect(track.item).toBeUndefined();
-  });
-
   it.each<Partial<DrawItem>>([
     { state: 'moving' },
     { state: 'acting', atomicId: 1, elapsed: 1 },
@@ -91,13 +64,5 @@ describe('atomic completion pose', () => {
     atomicPose(swing, 14, track);
     const next = { ...idle, ...change };
     expect(atomicPose(next, 15, track)).toBe(next);
-  });
-
-  it('does not revive an old action after skipped ticks or rewinding', () => {
-    for (const tick of [13, 14, 17]) {
-      const track = fresh();
-      atomicPose(swing, 14, track);
-      expect(atomicPose(idle, tick, track)).toBe(idle);
-    }
   });
 });

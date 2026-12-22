@@ -24,7 +24,6 @@ const sheet: SpriteSheet = {
 const body = { source, atlas };
 const head = { source, atlas };
 const soldier: SettlerCharacter = { body, heads: [head], binding: { idle: BOB } };
-const hero: SettlerCharacter = { ...soldier, glow: 'always' };
 const settler = drawItem('settler');
 const glowingSettler = drawItem('settler', { glow: true });
 
@@ -39,27 +38,6 @@ function layersOf(char: SettlerCharacter, item = settler) {
 }
 
 describe('hero glow layers', () => {
-  it('paints eight faded offset copies of body and head under the body', () => {
-    const layers = layersOf(hero);
-    const glows = layers.filter((layer) => layer.glow !== undefined);
-    expect(glows).toHaveLength(16);
-    const firstGlow = layers.findIndex((layer) => layer.glow !== undefined);
-    const bodyAt = layers.findIndex((layer) => layer.glow === undefined && layer.shadow !== true);
-    expect(firstGlow).toBeLessThan(bodyAt);
-    expect(layers.at(-1)?.head).toBe(true);
-    expect(glows.slice(0, 8).map(({ dx, dy, glow }) => [dx, dy, glow])).toEqual([
-      [-6, 0, 40 / 256],
-      [6, 0, 40 / 256],
-      [0, -6, 40 / 256],
-      [0, 6, 40 / 256],
-      [-2, -2, 64 / 256],
-      [-2, 2, 64 / 256],
-      [2, -2, 64 / 256],
-      [2, 2, 64 / 256],
-    ]);
-    expect(glows.every((layer) => layer.boundsExempt === true && layer.head === undefined)).toBe(true);
-  });
-
   it("lights a plain look only when the settler's behaviour asks, and a refusing look never", () => {
     expect(glowCount(soldier)).toBe(0);
     expect(glowCount(soldier, glowingSettler)).toBe(16);

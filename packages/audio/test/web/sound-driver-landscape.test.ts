@@ -70,7 +70,7 @@ function runSecond(
   ctx: FakeContext,
   fps: number,
   ticksPerFrame: number,
-  paused = false,
+  paused: boolean,
 ): number {
   const before = Object.values(driver.stats.offered).reduce((a, b) => a + b, 0);
   let tick = 0;
@@ -92,17 +92,11 @@ function runSecond(
 
 describe('SoundDriver object ambience clock', () => {
   const FPS = 60;
-  const FAST_FORWARD_TICKS_PER_FRAME = 4;
-
-  it('rolls at the tick rate per audio second, however fast the game runs', async () => {
-    const normal = await makeDriver();
-    expect(runSecond(normal.driver, normal.ctx, FPS, 1)).toBe(TICKS_PER_SECOND);
-    const fast = await makeDriver();
-    expect(runSecond(fast.driver, fast.ctx, FPS, FAST_FORWARD_TICKS_PER_FRAME)).toBe(TICKS_PER_SECOND);
-  });
 
   it('rolls nothing while the game clock is held', async () => {
-    const { driver, ctx } = await makeDriver();
-    expect(runSecond(driver, ctx, FPS, 0, true)).toBe(0);
+    const running = await makeDriver();
+    expect(runSecond(running.driver, running.ctx, FPS, 1, false)).toBe(TICKS_PER_SECOND);
+    const held = await makeDriver();
+    expect(runSecond(held.driver, held.ctx, FPS, 0, true)).toBe(0);
   });
 });

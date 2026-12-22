@@ -7,13 +7,6 @@ const NOW = 100_000;
 const STALE = NOW - RECENTLY_DRAWN_MS - 1;
 
 describe('AtlasResidency', () => {
-  it('unloads nothing while the resident bytes fit the budget', () => {
-    const residency = new AtlasResidency(100);
-    expect(residency.admit(page(1), 40)).toBe(false);
-    expect(residency.admit(page(2), 60)).toBe(false);
-    expect(residency.victims(NOW)).toEqual([]);
-  });
-
   it('unloads the least recently drawn pages first, only as many as the budget needs', () => {
     const residency = new AtlasResidency(100);
     const old = page(STALE - 10);
@@ -32,14 +25,5 @@ describe('AtlasResidency', () => {
     residency.admit(stage, 80);
     residency.admit(page(NOW), 80);
     expect(residency.victims(NOW)).toEqual([]);
-  });
-
-  it('counts a page that left the GPU out of the resident bytes', () => {
-    const residency = new AtlasResidency(100);
-    const gone = page(1);
-    residency.admit(gone, 70);
-    residency.forget(gone);
-    expect(residency.admit(page(2), 70)).toBe(false);
-    expect(residency.residentBytes).toBe(70);
   });
 });

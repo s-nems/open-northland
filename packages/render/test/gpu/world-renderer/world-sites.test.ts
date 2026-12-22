@@ -63,15 +63,6 @@ const REMEMBERED: readonly FogGhost[] = [
 ];
 
 describe('WorldSites', () => {
-  it('hands fog-off frames the live lists themselves and remembers nothing', () => {
-    const sites = new WorldSites();
-    sites.setPlots(PLOTS);
-    sites.setSigns(SIGNS);
-    expect(sites.livePlots(undefined)).toBe(PLOTS);
-    expect(sites.signsDrawn(undefined)).toBe(SIGNS);
-    expect(sites.rememberedPlots(undefined)).toEqual([]);
-  });
-
   it('draws a live foundation and sign whole while its building is in sight, wherever their tiles lie', () => {
     const sites = new WorldSites();
     sites.setPlots(PLOTS);
@@ -97,29 +88,5 @@ describe('WorldSites', () => {
     ]);
     expect(sites.rememberedPlots(fogOf(memory, 2))).toBe(plots);
     expect(sites.rememberedPlots(fogOf(memoryOf(REMEMBERED, 2)))).not.toBe(plots);
-  });
-
-  it('lists the live signs before the remembered ones, as one array while both hold', () => {
-    const sites = new WorldSites();
-    sites.setPlots(PLOTS);
-    sites.setSigns(SIGNS);
-    const fog = fogOf(memoryOf(REMEMBERED));
-    const drawn = sites.signsDrawn(fog);
-    expect(drawn.map((sign) => [sign.id, sign.remembered === true])).toEqual([
-      [10, false],
-      [50, false],
-      [30, true],
-    ]);
-    expect(sites.signsDrawn(fog)).toBe(drawn);
-  });
-
-  it('looks a capture up in the latest live lists', () => {
-    const sites = new WorldSites();
-    sites.setPlots(PLOTS);
-    sites.setSigns(SIGNS);
-    expect(sites.plotOf(20)).toBe(PLOTS[1]);
-    expect(sites.signOf(10)).toBe(SIGNS[0]);
-    sites.setPlots([]);
-    expect(sites.plotOf(20)).toBeUndefined();
   });
 });

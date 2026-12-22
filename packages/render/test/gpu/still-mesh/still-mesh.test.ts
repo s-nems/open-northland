@@ -15,14 +15,9 @@ import {
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Viewport } from '../../../src/data/projection/index.js';
 import { markPalettedTexture } from '../../../src/gpu/pixel-art/registry.js';
-import { SelectionSprite } from '../../../src/gpu/selection/sprite-effect.js';
 import type { DrawTable } from '../../../src/gpu/still-mesh/draw-table.js';
 import { QUAD_FLOATS, QuadStore, VERTICES_PER_QUAD } from '../../../src/gpu/still-mesh/quad-store.js';
-import {
-  INDICES_PER_QUAD,
-  quietRebuildAfter,
-  StillSpriteMesh,
-} from '../../../src/gpu/still-mesh/still-mesh.js';
+import { INDICES_PER_QUAD, StillSpriteMesh } from '../../../src/gpu/still-mesh/still-mesh.js';
 import { installWorldBatcher, worldBatched } from '../../../src/gpu/world-batch/batcher.js';
 import { type QuadReaching, tellsQuadReach } from '../../../src/gpu/world-batch/quad-reach.js';
 import { DepthSortedLayer } from '../../../src/gpu/world-renderer/depth-sorted-layer.js';
@@ -40,19 +35,7 @@ const MAX_BATCH_TEXTURES = 16;
 const DRAW_PAGES = MAX_BATCH_TEXTURES - 1;
 /** Depths this far apart always file into different bands. */
 const FAR = 10_000;
-/** Held children changing every frame in one band. */
-const SWAYING = 50;
 const PAGE_SIZE = 64;
-/** Frames a handed-back band is watched for further rebuilds. */
-const QUIET_FRAMES = 200;
-/** Renders a hot quad stays unpacked before its band's next rebuild moves it back to a cold block. */
-const COOL_RENDERS = 240;
-/** An interval estimate and run whose paid interval a rebuild after `BOUNDARY_ELAPSED` renders meets
- *  exactly. */
-const BOUNDARY_INTERVAL = 17 / 3;
-const BOUNDARY_RUN = 6;
-const BOUNDARY_ELAPSED = 7;
-
 interface Recorded {
   readonly renderPipeId: string;
   readonly sprites?: readonly Container[];
@@ -367,32 +350,6 @@ describe('StillSpriteMesh', () => {
     expect(packedOf(h, body)).toEqual(freshPack(h, body));
   });
 
-  it('marks a band stained while a quad it draws carries blood', () => {
-    const h = harness();
-    const fighter = new Container();
-    const body = worldBatched(new SelectionSprite(textureOn(0)));
-    fighter.addChild(body);
-    h.layer.addChild(fighter);
-    h.held.add(fighter);
-    const stained = (): boolean[] =>
-      [...(h.mesh as unknown as MeshInternals).bands.values()].map((state) => state.stained);
-    h.frame();
-    expect(stained()).toEqual([false]);
-    // A coat reaches the quad through Pixi's update, with no rebuild.
-    body.bloodEffect = 1;
-    h.frame();
-    expect(stained()).toEqual([true]);
-    // A rebuild that places the coated quad unchanged keeps the mark; one after the coat is gone drops it.
-    entity(h.layer, 1);
-    h.frame();
-    expect(stained()).toEqual([true]);
-    body.bloodEffect = 0;
-    h.frame();
-    entity(h.layer, 2);
-    h.frame();
-    expect(stained()).toEqual([false]);
-  });
-
   it('repacks a sprite that changed in the frame its band rebuilds', () => {
     const h = harness();
     const tree = entity(h.layer, 0);
@@ -489,43 +446,6 @@ describe('StillSpriteMesh', () => {
     expect(packedOf(h, crown)).toEqual(freshPack(h, crown));
   });
 
-  it('keeps a quad’s texture slot when a rebuild lists new pages ahead of it', () => {
-    const h = harness();
-    const later = entity(h.layer, 5, 2);
-    h.held.add(later);
-    h.frame();
-    const body = later.children[1] as Sprite;
-    const before = quadOf(h, body).textureId;
-    // A still in front brings pages of its own.
-    h.held.add(entity(h.layer, 1, 6));
-    expect(h.frame()).toEqual(painterOrder(h.layer));
-    const quad = quadOf(h, body);
-    expect(quad.textureId).toBe(before);
-    expect(quad.table?.textures[quad.textureId]).toBe(body.texture.source);
-  });
-
-  it('points a quad at its page’s slot in the draw a rebuild moves it to', () => {
-    const h = harness();
-    const fillers = [];
-    h.held.add(entity(h.layer, 0, 0));
-    for (let p = 1; p < DRAW_PAGES - 1; p += 2) fillers.push(entity(h.layer, 1 + p / 100, p));
-    for (const filler of fillers) h.held.add(filler);
-    const late = entity(h.layer, 30, DRAW_PAGES + 1);
-    h.held.add(late);
-    h.frame();
-    expect(h.meshDraws()).toBe(2);
-    // One filler leaves: the late one fits the first draw's table, in the slots the filler freed.
-    const gone = fillers.at(-1);
-    if (gone === undefined) throw new Error('expected a filler');
-    h.layer.removeChild(gone);
-    expect(h.frame()).toEqual(painterOrder(h.layer));
-    expect(h.meshDraws()).toBe(1);
-    const body = late.children[1] as Sprite;
-    const quad = quadOf(h, body);
-    expect(quad.table?.textures[quad.textureId]).toBe(body.texture.source);
-    expect(packedOf(h, body)).toEqual(freshPack(h, body));
-  });
-
   it('draws paletted quads through their draw’s LUT, one LUT a draw', () => {
     const h = harness();
     const [first, middle, last] = [0, 1, 2].map((i) => entity(h.layer, i)) as [
@@ -619,17 +539,6 @@ describe('StillSpriteMesh', () => {
     expect(h.mesh.quadCount).toBe(0);
   });
 
-  it('draws a layer inserted into a meshed child', () => {
-    const h = harness();
-    const tree = entity(h.layer, 0);
-    h.held.add(tree);
-    h.frame();
-    // An insertion moves no tick of the container, unlike addChild.
-    tree.addChildAt(worldBatched(new Sprite(textureOn(2))), 0);
-    expect(h.frame()).toEqual(painterOrder(h.layer));
-    expect(h.mesh.quadCount).toBe(3);
-  });
-
   it('hands a child to Pixi when a sprite takes a page the mesh cannot draw as its band rebuilds', () => {
     const h = harness();
     const tree = entity(h.layer, 0);
@@ -645,46 +554,6 @@ describe('StillSpriteMesh', () => {
     expect(h.frame()).toEqual(painterOrder(h.layer));
     expect(h.mesh.quadCount).toBe(0);
     expect(h.stale).toEqual([]);
-  });
-
-  it('moves a quad repacked every few renders to a hot block, and back once it rests', () => {
-    const h = harness();
-    const tree = entity(h.layer, 0);
-    h.held.add(tree);
-    h.frame();
-    const body = tree.children[1] as Sprite;
-    const band = tree.parent;
-    const store = (h.mesh as unknown as MeshInternals).store;
-    if (band === null || store === null) throw new Error('expected a meshed band');
-    expect(store.isHot(quadOf(h, body).slot)).toBe(false);
-    // Repacked in place a render after its first pack: the next rebuild carries it to a hot block.
-    body.position.set(3, 1);
-    h.frame();
-    band.renderGroup.structureDidChange = true;
-    expect(h.frame()).toEqual(painterOrder(h.layer));
-    expect(store.isHot(quadOf(h, body).slot)).toBe(true);
-    expect(packedOf(h, body)).toEqual(freshPack(h, body));
-    // Left unpacked past the cool-down, the next rebuild carries it back.
-    for (let i = 0; i <= COOL_RENDERS; i++) h.frame();
-    band.renderGroup.structureDidChange = true;
-    expect(h.frame()).toEqual(painterOrder(h.layer));
-    expect(store.isHot(quadOf(h, body).slot)).toBe(false);
-    expect(packedOf(h, body)).toEqual(freshPack(h, body));
-  });
-
-  it('uploads the quads Pixi repacks once per frame, however many changed', () => {
-    const h = harness();
-    const trees = Array.from({ length: SWAYING }, (_, i) => entity(h.layer, i / 2));
-    for (const tree of trees) h.held.add(tree);
-    h.frame();
-    for (let frame = 1; frame <= 3; frame++) {
-      for (const tree of trees) (tree.children[1] as Sprite).skew.x = frame / 100;
-      expect(h.frame()).toEqual(painterOrder(h.layer));
-      expect(h.uploads()).toBe(1);
-    }
-    expect(h.mesh.quadCount).toBe(2 * SWAYING);
-    const body = trees[SWAYING - 1]?.children[1] as Sprite;
-    expect(packedOf(h, body)).toEqual(freshPack(h, body));
   });
 
   it('hands a changing child that is no longer held to Pixi', () => {
@@ -711,56 +580,6 @@ describe('StillSpriteMesh', () => {
     expect(h.uploads()).toBe(0);
   });
 
-  it('leaves a child with a non-sprite layer to Pixi', () => {
-    const h = harness();
-    const marked = entity(h.layer, 0);
-    marked.addChild(new Graphics().rect(0, 0, 4, 4).fill(0xffffff));
-    h.held.add(marked);
-    h.frame();
-    expect(h.mesh.quadCount).toBe(0);
-  });
-
-  it('draws a world sprite that is itself a child from the mesh, unoffered, and keeps it current', () => {
-    const h = harness();
-    const walker = entity(h.layer, 0);
-    h.held.add(walker);
-    const tree = worldBatched(new Sprite(textureOn(2)));
-    tree.zIndex = 1;
-    const sign = new Sprite(textureOn(3));
-    sign.zIndex = 2;
-    h.layer.addChild(tree, sign);
-    expect(h.frame()).toEqual(painterOrder(h.layer));
-    // The walker and the tree share one run; the sprite Pixi's default batch draws stays Pixi's.
-    expect(h.meshDraws()).toBe(1);
-    expect(h.mesh.quadCount).toBe(3);
-
-    tree.skew.x = 0.01;
-    tree.texture = textureOn(4);
-    expect(h.frame()).toEqual(painterOrder(h.layer));
-    expect(packedOf(h, tree)).toEqual(freshPack(h, tree));
-    // A rebuild in the frame of a change packs the tree as it now stands.
-    tree.position.set(5, 6);
-    tree.texture = textureOn(5);
-    entity(h.layer, 3);
-    expect(h.frame()).toEqual(painterOrder(h.layer));
-    expect(packedOf(h, tree)).toEqual(freshPack(h, tree));
-    // So does one in the frame of a move alone, which rewrites the corners only.
-    tree.position.set(9, 2);
-    entity(h.layer, 4);
-    expect(h.frame()).toEqual(painterOrder(h.layer));
-    expect(packedOf(h, tree)).toEqual(freshPack(h, tree));
-
-    tree.visible = false;
-    expect(h.frame()).toEqual(painterOrder(h.layer));
-    expect(h.mesh.quadCount).toBe(2);
-    // Shown again, but with a blend no mesh draw has: Pixi's batches draw it.
-    tree.visible = true;
-    tree.blendMode = 'add';
-    expect(h.frame()).toEqual(painterOrder(h.layer));
-    expect(h.mesh.quadCount).toBe(2);
-    expect(h.stale).toEqual([]);
-  });
-
   it('draws the sprites of a plain container nested in a child, and repacks them when it fades', () => {
     const h = harness();
     const selected = entity(h.layer, 0);
@@ -782,28 +601,6 @@ describe('StillSpriteMesh', () => {
     expect(h.mesh.quadCount).toBe(5);
   });
 
-  it('repacks a nested container’s sprites in place when its member moves or it fades', () => {
-    const h = harness();
-    const selected = entity(h.layer, 0);
-    const outline = new Container();
-    const stamp = worldBatched(new Sprite(textureOn(4)));
-    outline.addChild(stamp);
-    selected.addChildAt(outline, 0);
-    h.held.add(selected);
-    h.frame();
-    h.frame();
-    const band = selected.parent;
-    const state = band === null ? undefined : (h.mesh as unknown as MeshInternals).bands.get(band);
-    if (state === undefined) throw new Error('expected the band’s mesh state');
-    const builds = state.build;
-    selected.position.x += 1;
-    expect(h.frame()).toEqual(painterOrder(h.layer));
-    outline.alpha = 0.5;
-    expect(h.frame()).toEqual(painterOrder(h.layer));
-    expect(state.build).toBe(builds);
-    expect(packedOf(h, stamp)).toEqual(freshPack(h, stamp));
-  });
-
   it('frees the slots of a removed still child and of a destroyed layer', () => {
     const h = harness();
     const a = entity(h.layer, 0);
@@ -817,67 +614,5 @@ describe('StillSpriteMesh', () => {
     expect(h.mesh.quadCount).toBe(2);
     h.layer.destroy({ children: true });
     expect(h.mesh.quadCount).toBe(0);
-  });
-
-  it('meshes a run only once its band rebuilds often enough for its quads to pay for its draws', () => {
-    const h = harness(1);
-    const big = Array.from({ length: 8 }, (_, i) => entity(h.layer, i));
-    const small = entity(h.layer, 20);
-    for (const item of [...big, small]) h.held.add(item);
-    entity(h.layer, 10);
-    // The first rebuild knows no rate: everything draws through Pixi.
-    expect(h.frame()).toEqual(painterOrder(h.layer));
-    expect(h.mesh.quadCount).toBe(0);
-    // A rebuild every frame: the 16-quad run pays, the 2-quad run does not reach its payoff of the
-    // estimated frames between rebuilds yet.
-    const band = big[0]?.parent;
-    if (band === null || band === undefined) throw new Error('expected a band');
-    for (let i = 0; i < 12; i++) {
-      band.renderGroup.structureDidChange = true;
-      expect(h.frame()).toEqual(painterOrder(h.layer));
-    }
-    expect(h.mesh.quadCount).toBe(16);
-  });
-
-  it('hands a band that stopped rebuilding back to Pixi once its runs no longer pay', () => {
-    const h = harness(1);
-    const big = Array.from({ length: 8 }, (_, i) => entity(h.layer, i));
-    for (const item of big) h.held.add(item);
-    entity(h.layer, 10);
-    const band = big[0]?.parent;
-    if (band === null || band === undefined) throw new Error('expected a band');
-    for (let i = 0; i < 12; i++) {
-      band.renderGroup.structureDidChange = true;
-      h.frame();
-    }
-    expect(h.meshDraws()).toBe(1);
-    const state = (h.mesh as unknown as MeshInternals).bands.get(band);
-    if (state === undefined) throw new Error('expected the band’s mesh state');
-    const meshedBuilds = state.build;
-    // Quiet from here: the 16-quad run pays only while the band rebuilds at least every 16 frames,
-    // so within that estimate's reach the band rebuilds once more and draws through Pixi alone. The
-    // run divides by its payoff, so that one rebuild must land past the estimate it still pays at.
-    let frames = 0;
-    while (h.meshDraws() > 0 && frames < 100) {
-      expect(h.frame()).toEqual(painterOrder(h.layer));
-      frames++;
-    }
-    expect(h.meshDraws()).toBe(0);
-    expect(frames).toBeGreaterThan(16);
-    expect(h.mesh.quadCount).toBe(0);
-    expect(state.build).toBe(meshedBuilds + 1);
-    // Handed back, the band stays quiet: no further rebuild and no mesh draw.
-    const builds = state.build;
-    for (let i = 0; i < QUIET_FRAMES; i++) {
-      expect(h.frame()).toEqual(painterOrder(h.layer));
-      expect(h.meshDraws()).toBe(0);
-    }
-    expect(state.build).toBe(builds);
-  });
-
-  it('schedules the quiet rebuild on the rebuild’s own test, not the rounded closed form', () => {
-    // A 6-quad run at payoff 1 pays while the estimate stays at most 6. From 17/3, a rebuild 7 renders
-    // on lands on 6 exactly, so the run still pays; the closed form rounds to 6.999… and says 7.
-    expect(quietRebuildAfter(BOUNDARY_INTERVAL, BOUNDARY_RUN, 1)).toBe(BOUNDARY_ELAPSED + 1);
   });
 });

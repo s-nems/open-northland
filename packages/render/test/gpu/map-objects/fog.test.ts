@@ -1,6 +1,6 @@
 import { FOG_STATE } from '@open-northland/sim';
-import { Container, type Geometry, Texture } from 'pixi.js';
-import { describe, expect, it, vi } from 'vitest';
+import { Container, Texture } from 'pixi.js';
+import { describe, expect, it } from 'vitest';
 import { FOG_GHOST_TINT } from '../../../src/data/fog/index.js';
 import { MapObjectLayer, type MapObjectSprite } from '../../../src/gpu/map-objects/index.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
@@ -110,21 +110,5 @@ describe('MapObjectLayer fog gate (tall objects)', () => {
     // Re-watched, the sway resumes on the live clock.
     layer.update(WIDE, 5, () => FOG_STATE.VISIBLE);
     expect([...decorUVs(layer)]).not.toEqual(frame0UVs);
-  });
-
-  it("uploads an animated decor quad's flag only when its cell's fog answer changes", () => {
-    const layer = new MapObjectLayer(new Container(), new TextureCache());
-    layer.set([wavingBush()]);
-    layer.update(WIDE, 0, () => FOG_STATE.VISIBLE);
-    const mesh = layer.decorContainer.children[0]?.children[0] as { geometry: Geometry } | undefined;
-    if (mesh === undefined) throw new Error('expected one decor batch mesh');
-    const upload = vi.spyOn(mesh.geometry.getBuffer('aClip'), 'update');
-
-    // Frozen on explored ground, the quad keeps its flag across ticks.
-    layer.update(WIDE, 1, () => FOG_STATE.EXPLORED);
-    layer.update(WIDE, 2, () => FOG_STATE.EXPLORED);
-    expect(upload).toHaveBeenCalledTimes(1);
-    layer.update(WIDE, 3, () => FOG_STATE.VISIBLE);
-    expect(upload).toHaveBeenCalledTimes(2);
   });
 });

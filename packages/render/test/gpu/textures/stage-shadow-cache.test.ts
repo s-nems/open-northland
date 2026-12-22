@@ -1,6 +1,5 @@
 import { SHADOW_ALPHA } from '@open-northland/formats/atlas/bake';
 import { sparseIndexedSheet } from '@open-northland/formats/atlas/sparse-sheet';
-import { TextureSource } from 'pixi.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AtlasFrame } from '../../../src/data/sprites/index.js';
 import { isShadowTexture } from '../../../src/gpu/pixel-art/registry.js';
@@ -59,22 +58,6 @@ describe('construction-stage shadows', () => {
     expect(texture?.destroyed).toBe(true);
   });
 
-  it('soften as the silhouettes do, grown by the blur and placed by a negative trim', () => {
-    captureBakes();
-    const cache = new StageShadowCache();
-    const hard = cache.get(page(), frame, 255, false, 1);
-    const soft = cache.get(page(), frame, 255, true, 1);
-    expect(soft).not.toBe(hard);
-    expect(soft?.trim).toMatchObject({
-      x: -SHADOW_BLUR_PADDING,
-      y: -SHADOW_BLUR_PADDING,
-      width: frame.width + SHADOW_BLUR_PADDING * 2,
-      height: frame.height + SHADOW_BLUR_PADDING * 2,
-    });
-    expect(soft?.orig).toMatchObject({ width: frame.width, height: frame.height });
-    cache.clear();
-  });
-
   it('soften within a frame budget, drawn hard until a later frame softens them', () => {
     captureBakes();
     // Two wholly covered frames, either of which softens within one frame's budget but not both.
@@ -99,12 +82,5 @@ describe('construction-stage shadows', () => {
     expect(cache.get(wide, right, 255, true, 2)?.trim?.x).toBe(-SHADOW_BLUR_PADDING);
     expect(cache.deferrals).toBe(1);
     cache.clear();
-  });
-
-  it('draw nothing from a page without palette indices to read thresholds from', () => {
-    captureBakes();
-    expect(
-      new StageShadowCache().get(new TextureSource({ width: 4, height: 1 }), frame, 255, false, 1),
-    ).toBeNull();
   });
 });

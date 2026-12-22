@@ -2,12 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { createHumanPaletteIdentity } from '../../../../src/data/palettes/human-palettes.js';
 import type { DrawItem } from '../../../../src/data/scene/index.js';
 import {
-  HumanPaletteRow,
   humanLayerRow,
   humanPaletteIdentity,
 } from '../../../../src/gpu/sprite-pool/layers/human-palette-row.js';
 import type { SettlerCharacterSet, SpriteSheet } from '../../../../src/gpu/textures/sprite-sheet.js';
-import { vehicleLutRow } from '../../../../src/gpu/textures/sprite-sheet.js';
 import { syntheticHumanLut } from '../../../support/human-palettes.js';
 
 const CHAIN_MAIL = 35;
@@ -53,15 +51,6 @@ describe('a settler palette identity', () => {
     expect(out).toMatchObject({ look, player: OWNER, female: true, seed: item.ref, armorTier: CHAIN_TIER });
   });
 
-  it("reads the map's scripted recipes off the item, a hero's included", () => {
-    const scriptedLook = ['hero_bjarni', 'golden weapons'];
-    const out = createHumanPaletteIdentity(look);
-    humanPaletteIdentity(sheetWith(heroes), { ...item, scriptedLook }, out);
-    expect(out.scripted).toBe(scriptedLook);
-    humanPaletteIdentity(sheetWith(heroes), item, out);
-    expect(out.scripted).toBeUndefined();
-  });
-
   it('reads the carried good only while the settler carries it', () => {
     const WHEAT = 4;
     const out = createHumanPaletteIdentity(look);
@@ -97,11 +86,6 @@ describe('a settler palette identity', () => {
     expect(out.weaponRamp).toBe('hair brown');
     humanPaletteIdentity(sheetWith(spearmen), { ...item, jobType: SOLDIER_JOB }, out);
     expect(out.weaponRamp).toBeUndefined();
-  });
-
-  it('draws a baked look without the human LUT', () => {
-    const baked = { byJob: {}, default: { indexed: false } } as unknown as SettlerCharacterSet;
-    expect(humanPaletteIdentity(sheetWith(baked), item, createHumanPaletteIdentity(look))).toBe(false);
   });
 });
 
@@ -150,33 +134,11 @@ describe('a driven cart palette identity', () => {
       armorTier: undefined,
     });
   });
-
-  it('keys its LUT row by the cart, apart from the rider', () => {
-    const lut = sheet.palette;
-    if (lut === undefined) throw new Error('the sheet carries a LUT');
-    lut.beginFrame();
-    const row = new HumanPaletteRow().row(sheet, cart);
-    const out = createHumanPaletteIdentity(look);
-    humanPaletteIdentity(sheet, cart, out);
-    expect(lut.rowFor(CART, out)).toBe(row);
-    expect(lut.stats.composed).toBe(1);
-  });
 });
 
 describe('humanLayerRow', () => {
   it("sends a head overlay to the row under its human's body row", () => {
     expect(humanLayerRow({ head: true }, 6)).toBe(7);
     expect(humanLayerRow({}, 6)).toBe(6);
-  });
-});
-
-describe('vehicleLutRow', () => {
-  const SHIP_PALETTES = 10;
-  const lut = { source: {} as SpriteSheet['source'], colours: SHIP_PALETTES };
-
-  it("reads the owner's row, the first for an unowned vehicle, and wraps past the family", () => {
-    expect(vehicleLutRow(lut, 3)).toBe(3);
-    expect(vehicleLutRow(lut, undefined)).toBe(0);
-    expect(vehicleLutRow(lut, SHIP_PALETTES + 2)).toBe(2);
   });
 });

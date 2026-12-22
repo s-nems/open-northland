@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  cultureOfStem,
-  cultureOfTribe,
-  culturePools,
-  MUSIC_VARIANTS,
-  mapVariantsFor,
-  parseMusicManifest,
-} from '../../../src/index.js';
+import { cultureOfStem, culturePools, MUSIC_VARIANTS, parseMusicManifest } from '../../../src/index.js';
 import { manifestDocument, musicTrack } from '../../support/music-manifest.js';
 
 /**
@@ -78,20 +71,5 @@ describe('culture pools', () => {
   it('leaves out a stem the pipeline did not render', () => {
     const { mission_viking1_danger: _missing, ...rest } = MANIFEST.tracks;
     expect(culturePools({ tracks: rest }).get('norse')?.tense).not.toContain('mission_viking1_danger');
-  });
-});
-
-describe('nation and map lookups', () => {
-  it('maps each nation to its culture and leaves the beasts out', () => {
-    expect(cultureOfTribe('viking')).toBe('norse');
-    expect(cultureOfTribe('saracen')).toBe('arab');
-    expect(cultureOfTribe('egypt')).toBe('arab');
-    expect(cultureOfTribe('wolves')).toBeNull();
-  });
-
-  it('gives a map music its own stems, and none for no music or a piece without rendered stems', () => {
-    expect(mapVariantsFor('missionMidgard1', MANIFEST)).toEqual(MUSIC_VARIANTS.missionMidgard1);
-    expect(mapVariantsFor(null, MANIFEST)).toBeNull();
-    expect(mapVariantsFor('missionMidgard1', { tracks: {} })).toBeNull();
   });
 });

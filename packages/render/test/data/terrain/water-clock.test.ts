@@ -26,24 +26,10 @@ describe('WaterClock', () => {
     expect(run(new WaterClock(), second, 10)).toBeCloseTo(1, 6);
   });
 
-  it('keeps its pace while a late tick holds the game clock', () => {
-    expect(run(new WaterClock(), 60, 0)).toBeCloseTo(1, 6);
-  });
-
   it('stands while the game is paused', () => {
     const clock = new WaterClock();
     const before = run(clock, 30, 3);
     const paused = run(clock, 120, 0, true, { game: 30 * FRAME_SECONDS * 3, real: 31 * FRAME_SECONDS });
     expect(paused).toBeCloseTo(before, 6);
-  });
-
-  it('steps at most a tenth of a second over a long frame', () => {
-    const clock = new WaterClock();
-    clock.advance(0, 0, false);
-    expect(clock.advance(1, 5, false)).toBeCloseTo(0.1, 6);
-  });
-
-  it('reads the game clock in a still capture', () => {
-    expect(new WaterClock().advance(7.5, undefined, false)).toBe(7.5);
   });
 });

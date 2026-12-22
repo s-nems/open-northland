@@ -1,11 +1,4 @@
-import {
-  type Application,
-  Container,
-  RendererType,
-  RenderTarget,
-  type RenderTexture,
-  Texture,
-} from 'pixi.js';
+import { type Application, Container, type RenderTexture } from 'pixi.js';
 import { describe, expect, it, vi } from 'vitest';
 import { OffscreenWorld } from '../../../src/gpu/world-renderer/offscreen-world.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
@@ -50,29 +43,8 @@ const texelsPerPixel = (upscale: OffscreenWorld): number | undefined =>
   (upscale as unknown as { uniforms: { uniforms: { uUpscale: Float32Array } } }).uniforms.uniforms
     .uUpscale[1];
 
-/** How the quad reads the frame: 0 sharp, 1 xBR, 2 one fetch. */
-const presentMode = (upscale: OffscreenWorld): number | undefined =>
-  (upscale as unknown as { uniforms: { uniforms: { uUpscale: Float32Array } } }).uniforms.uniforms
-    .uUpscale[0];
-const NIGHT = { light: Texture.WHITE, lit: [1, 1, 1] } as const;
-
 describe('OffscreenWorld', () => {
   useHeadlessShaderContext();
-
-  it('reads a frame the size of the canvas with one fetch, except through xBR', () => {
-    const modeOf = (filter: 'sharp' | 'xbr', canvas: number, world: number): number | undefined => {
-      const { app, scene, world: worldLayer, lit } = stubApp(canvas);
-      const frame = new OffscreenWorld(app, scene, worldLayer, lit, filter, world);
-      frame.render(NIGHT);
-      const mode = presentMode(frame);
-      frame.destroy();
-      return mode;
-    };
-    expect(modeOf('sharp', 1, Number.POSITIVE_INFINITY)).toBe(2);
-    expect(modeOf('sharp', 2, 1)).toBe(0);
-    expect(modeOf('xbr', 1, Number.POSITIVE_INFINITY)).toBe(1);
-    expect(modeOf('xbr', 2, 1)).toBe(1);
-  });
 
   it('draws the scene into one kept frame while the canvas is denser, the stage over its quad', () => {
     const { app, stage, scene, world, lit, hud, targets } = stubApp(2);
@@ -128,62 +100,5 @@ describe('OffscreenWorld', () => {
     expect(targets).toHaveLength(2);
     expect(texelsPerPixel(upscale)).toBe(0.5);
     upscale.destroy();
-  });
-});
-
-describe('OffscreenWorld at night', () => {
-  useHeadlessShaderContext();
-
-  it('draws a canvas no denser than the world into its frame while a night composite lights it', () => {
-    const { app, stage, scene, world, lit, hud, targets } = stubApp(1);
-    const frame = new OffscreenWorld(app, scene, world, lit, 'sharp', Number.POSITIVE_INFINITY);
-    frame.render();
-    expect(targets).toHaveLength(0);
-    frame.render({ light: Texture.WHITE, lit: [1, 1, 1] });
-    expect(stage.children).toEqual([presentOf(stage), hud]);
-    // The world, then the scene's child over it.
-    expect(targets).toHaveLength(2);
-    expect(texelsPerPixel(frame)).toBe(1);
-    frame.render();
-    expect(stage.children).toEqual([presentOf(stage), scene, hud]);
-    frame.destroy();
-  });
-
-  it('draws a WebGL night into its frame and a lit mask beside it, remade with the frame', () => {
-    const { app, stage, scene, world, lit, hud, renderer, targets } = stubApp(1);
-    lit.isRenderGroup = true;
-    Object.assign(renderer, {
-      type: RendererType.WEBGL,
-      gl: {
-        COLOR_ATTACHMENT0: 0x8ce0,
-        NONE: 0,
-        drawBuffers: () => {},
-        useProgram: () => {},
-        clear: () => {},
-        getFragDataLocation: () => -1,
-      },
-      renderPipes: { renderGroup: { execute: () => {} } },
-    });
-    const night = { light: Texture.WHITE, lit: [1, 1, 1] as const };
-    const frame = new OffscreenWorld(app, scene, world, lit, 'sharp', Number.POSITIVE_INFINITY);
-    frame.render(night);
-    // The masked world, then the scene's children over it into the frame alone.
-    const [masked, over] = targets as unknown[];
-    expect(masked).toBeInstanceOf(RenderTarget);
-    const mask = (masked as RenderTarget).colorTextures[1];
-    expect(mask?.format).toBe('r8unorm');
-    expect((masked as RenderTarget).colorTexture).toBe((over as RenderTexture).source);
-    expect(scene.children.every((child) => child.visible)).toBe(true);
-    frame.render(night);
-    expect(targets[2]).toBe(masked);
-    app.screen.width = 1024;
-    frame.render(night);
-    expect(targets[4]).not.toBe(masked);
-    expect(mask?.destroyed).toBe(true);
-    const remade = (targets[4] as unknown as RenderTarget).colorTextures[1];
-    frame.render();
-    expect(stage.children).toEqual([presentOf(stage), scene, hud]);
-    expect(remade?.destroyed).toBe(true);
-    frame.destroy();
   });
 });

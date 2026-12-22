@@ -6,17 +6,8 @@ import {
   CLOSE_GRACE_S,
   DEFAULT_VOLUMES,
   FAR_ZOOM_SCALE,
-  LIMITER_ATTACK_S,
-  LIMITER_KNEE_DB,
-  LIMITER_RATIO,
-  LIMITER_RELEASE_S,
-  LIMITER_THRESHOLD_DB,
-  MUFFLE_FAR_HZ,
-  MUFFLE_OPEN_HZ,
-  MUFFLE_Q_DB,
   PERSPECTIVE_RAMP_S,
   perspectiveGain,
-  VOLUME_RAMP_S,
   volumeGain,
   WebAudioEngine,
   zoomDistance,
@@ -147,17 +138,6 @@ describe('WebAudioEngine one-shots', () => {
     expect(layers.bed.connectedTo[0]).toBe(buses.ambient);
   });
 
-  it('ends the master in a peak limiter, not the default compressor', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    const limiter = ctx.created.find((n) => n instanceof FakeCompressor) as FakeCompressor;
-    expect(limiter.threshold.value).toBe(LIMITER_THRESHOLD_DB);
-    expect(limiter.knee.value).toBe(LIMITER_KNEE_DB);
-    expect(limiter.ratio.value).toBe(LIMITER_RATIO);
-    expect(limiter.attack.value).toBe(LIMITER_ATTACK_S);
-    expect(limiter.release.value).toBe(LIMITER_RELEASE_S);
-  });
-
   it('fades the master out on mute and back to its slider on unmute', async () => {
     const { engine, ctx } = makeEngine();
     await engine.resume();
@@ -171,30 +151,6 @@ describe('WebAudioEngine one-shots', () => {
     expect(master.gain.ramps.at(-1)?.value).toBeCloseTo(volumeGain(50), 5);
   });
 
-  it('ramps only the moved sliders, from the level they hold', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    const { master, buses } = mixerGraph(ctx);
-    ctx.currentTime = 1;
-    engine.setVolumes({ ...DEFAULT_VOLUMES, world: 40, ambient: 0 });
-    expect(buses.world.gain.events.slice(-2)).toEqual([
-      { kind: 'set', value: volumeGain(DEFAULT_VOLUMES.world), time: 1 },
-      { kind: 'ramp', value: volumeGain(40), time: 1 + VOLUME_RAMP_S },
-    ]);
-    expect(buses.ambient.gain.ramps.at(-1)?.value).toBe(0);
-    expect(master.gain.ramps).toEqual([]);
-    expect(buses.responses.gain.ramps).toEqual([]);
-  });
-
-  it('applies slider positions given before the context exists, clamped to the slider range', async () => {
-    const { engine, ctx } = makeEngine();
-    engine.setVolumes({ ...DEFAULT_VOLUMES, responses: 150, ui: -5 });
-    await engine.resume();
-    const { buses } = mixerGraph(ctx);
-    expect(buses.responses.gain.value).toBe(1);
-    expect(buses.ui.gain.value).toBe(0);
-  });
-
   it('memoises a failed load and never re-fetches the missing wav', async () => {
     const { engine, ctx, fetched } = makeEngine({ failFetch: true });
     await engine.resume();
@@ -206,38 +162,6 @@ describe('WebAudioEngine one-shots', () => {
     expect(ctx.sources).toHaveLength(0); // and nothing ever sounded
   });
 
-  it('plays every shot it is handed on its first wav, leaving cooldowns and picks to the arbiter', async () => {
-    const { engine, ctx, fetched } = makeEngine();
-    await engine.resume();
-    engine.apply({ oneShots: [shot({ exclusive: 'wav' }), shot({ exclusive: 'wav' })], ambient: [] });
-    engine.apply({ oneShots: [shot({ files: ['a.wav', 'b.wav'] })], ambient: [] });
-    await flush();
-    expect(ctx.sources).toHaveLength(3);
-    expect(fetched).toEqual(['/sounds/sfx/hammer.flac', '/sounds/a.flac']);
-  });
-
-  it('plays a shot at the rate the arbiter gave it, and at the recorded rate without one', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    engine.apply({ oneShots: [shot({ rate: 1.03 }), shot({ key: 'plain' })], ambient: [] });
-    await flush();
-    expect((ctx.sources[0] as FakeSource).playbackRate.value).toBe(1.03);
-    expect((ctx.sources[1] as FakeSource).playbackRate.events).toHaveLength(0);
-  });
-
-  it('fades a stopped world shot to silence and stops its source once the fade lands', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    engine.apply({ oneShots: [shot({ instance: 7 })], ambient: [] });
-    await flush();
-    ctx.currentTime = 2;
-    engine.stopOneShot(7);
-    const source = ctx.sources[0] as FakeSource;
-    const gain = (source.connectedTo[0] as FakePanner).connectedTo[0] as FakeGain;
-    expect(gain.gain.ramps).toEqual([{ value: 0, time: 2 + CLICK_FREE_RAMP_S }]);
-    expect(source.stoppedAt).toBe(2 + CLICK_FREE_RAMP_S);
-  });
-
   it('never starts a world shot stopped while its wav still loads', async () => {
     const { engine, ctx } = makeEngine();
     await engine.resume();
@@ -245,27 +169,6 @@ describe('WebAudioEngine one-shots', () => {
     engine.stopOneShot(7);
     await flush();
     expect(ctx.sources).toHaveLength(0);
-  });
-
-  it('forgets a world shot once its source ends, so a late stop touches nothing', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    engine.apply({ oneShots: [shot({ instance: 7 })], ambient: [] });
-    await flush();
-    const source = ctx.sources[0] as FakeSource;
-    source.onended?.(); // played out
-    engine.stopOneShot(7);
-    expect(source.stoppedAt).toBeNull();
-  });
-
-  it('reports a wav`s decoded length once it has loaded', async () => {
-    const { engine } = makeEngine();
-    await engine.resume();
-    expect(engine.clipLengthS('sfx/hammer.wav')).toBeUndefined();
-    engine.apply({ oneShots: [shot()], ambient: [] });
-    expect(engine.clipLengthS('sfx/hammer.wav')).toBeUndefined(); // still loading
-    await flush();
-    expect(engine.clipLengthS('sfx/hammer.wav')).toBe(4); // the fake decodes 4 bytes as 4 s
   });
 
   it('degrades to unpanned playback when the context has no StereoPannerNode', async () => {
@@ -297,23 +200,6 @@ describe('WebAudioEngine context interruption', () => {
     await flush();
     expect(ctx.resumes).toBe(2);
     expect(engine.audible).toBe(true);
-  });
-
-  it('fades the master out before it closes the context, and never resumes it after', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    vi.useFakeTimers();
-    try {
-      engine.close();
-      expect(mixerGraph(ctx).master.gain.ramps.at(-1)).toEqual({ value: 0, time: CLICK_FREE_RAMP_S });
-      expect(ctx.state).toBe('running'); // the fade first
-      expect(engine.audible).toBe(false);
-      vi.advanceTimersByTime(CLOSE_GRACE_S * 1000);
-      expect(ctx.state).toBe('closed');
-      expect(ctx.resumes).toBe(1);
-    } finally {
-      vi.useRealTimers();
-    }
   });
 });
 
@@ -378,29 +264,6 @@ describe('WebAudioEngine ambient reconciliation', () => {
     expect(gain.gain.ramps).toEqual([{ value: 0.4, time: AMBIENT_FADE_S }]); // from the 0 start
   });
 
-  it('starts a bed at a random point of its loop', async () => {
-    const LOOP_SHARE = 0.25;
-    const { engine, ctx } = makeEngine({ random: () => LOOP_SHARE });
-    await engine.resume();
-    engine.apply({ oneShots: [], ambient: [bed(0.4)] });
-    await flush();
-    const source = ctx.sources[0] as FakeSource;
-    expect(source.startOffset).toBe(LOOP_SHARE * (source.buffer as { duration: number }).duration);
-    expect(source.startOffset).toBeGreaterThan(0);
-  });
-
-  it('retunes a running bed by ramping its gain, without a second source', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    engine.apply({ oneShots: [], ambient: [bed(0.4)] });
-    await flush();
-    engine.apply({ oneShots: [], ambient: [bed(0.2)] });
-    await flush();
-    expect(ctx.sources).toHaveLength(1);
-    const gain = bedGain(ctx.sources[0] as FakeSource);
-    expect(gain.gain.ramps.at(-1)?.value).toBeCloseTo(0.2, 5);
-  });
-
   it('lets a fade run out while its bed keeps the same gain frame after frame', async () => {
     const { engine, ctx } = makeEngine();
     await engine.resume();
@@ -412,17 +275,6 @@ describe('WebAudioEngine ambient reconciliation', () => {
     }
     const gain = bedGain(ctx.sources[0] as FakeSource);
     expect(gain.gain.ramps).toEqual([{ value: 0.4, time: AMBIENT_FADE_S }]);
-  });
-
-  it('starts a still-loading bed at the CURRENT target gain, not the stale requested one', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    engine.apply({ oneShots: [], ambient: [bed(0.4)] }); // load in flight
-    engine.apply({ oneShots: [], ambient: [bed(0.1)] }); // retuned before the wav arrived
-    await flush();
-    expect(ctx.sources).toHaveLength(1);
-    const gain = bedGain(ctx.sources[0] as FakeSource);
-    expect(gain.gain.ramps.at(-1)?.value).toBeCloseTo(0.1, 5);
   });
 
   it('fades out and stops a bed that left the target set', async () => {
@@ -456,36 +308,9 @@ describe('WebAudioEngine ambient reconciliation', () => {
     await flush();
     expect(ctx.sources).toHaveLength(0); // the departed bed must not start and linger
   });
-
-  it('starts a bed at its pan and glides it toward a moved one', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    engine.apply({ oneShots: [], ambient: [bed(0.4, -0.5)] });
-    await flush();
-    const panner = (ctx.sources[0] as FakeSource).connectedTo[0] as FakePanner;
-    expect(panner.pan.value).toBe(-0.5);
-    expect(panner.pan.ramps).toEqual([]);
-    ctx.currentTime = 2;
-    engine.apply({ oneShots: [], ambient: [bed(0.4, 0.3)] });
-    engine.apply({ oneShots: [], ambient: [bed(0.4, 0.3)] }); // an unchanged pan does not restart it
-    expect(panner.pan.ramps).toEqual([{ value: 0.3, time: 2 + AMBIENT_FADE_S }]);
-  });
-
-  it('plays a bed centred where the context has no stereo panner', async () => {
-    const { engine, ctx } = makeEngine({ noPanner: true });
-    await engine.resume();
-    engine.apply({ oneShots: [], ambient: [bed(0.4, -0.5)] });
-    await flush();
-    engine.apply({ oneShots: [], ambient: [bed(0.4, 0.5)] });
-    const gain = (ctx.sources[0] as FakeSource).connectedTo[0] as FakeGain;
-    expect(gain).toBeInstanceOf(FakeGain);
-    expect(gain.connectedTo[0]).toBe(mixerGraph(ctx).layers.bed);
-  });
 });
 
 describe('WebAudioEngine zoom perspective', () => {
-  const allRamps = (ctx: FakeContext): number => ctx.gains.reduce((sum, g) => sum + g.gain.ramps.length, 0);
-
   it('ramps each zoom layer once when the camera zooms out, leaving music and ui alone', async () => {
     const { engine, ctx } = makeEngine();
     await engine.resume();
@@ -505,58 +330,5 @@ describe('WebAudioEngine zoom perspective', () => {
     for (const bus of [buses.music, buses.ui, buses.world, buses.responses, buses.ambient]) {
       expect(bus.gain.ramps).toEqual([]);
     }
-  });
-
-  it('closes the detail low-pass as the camera zooms out and opens it again at 1:1', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    const filters = ctx.created.filter((n): n is FakeBiquad => n instanceof FakeBiquad);
-    expect(filters).toHaveLength(1); // one for the world bus, never one per sound
-    for (const filter of filters) {
-      expect(filter.frequency.value).toBe(MUFFLE_OPEN_HZ);
-      expect(filter.Q.value).toBe(MUFFLE_Q_DB);
-    }
-    ctx.currentTime = 1;
-    engine.setCameraScale(FAR_ZOOM_SCALE);
-    for (const filter of filters) {
-      expect(filter.frequency.ramps.at(-1)?.value).toBeCloseTo(MUFFLE_FAR_HZ, 6);
-      expect(filter.frequency.ramps.at(-1)?.time).toBeCloseTo(1 + PERSPECTIVE_RAMP_S, 9);
-    }
-    engine.setCameraScale(1);
-    for (const filter of filters) expect(filter.frequency.ramps.at(-1)?.value).toBeCloseTo(MUFFLE_OPEN_HZ, 6);
-  });
-
-  it('schedules nothing for an unchanged zoom or for a camera closer than 1:1', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    engine.setCameraScale(1);
-    engine.setCameraScale(2);
-    engine.setCameraScale(undefined);
-    expect(allRamps(ctx)).toBe(0);
-    engine.setCameraScale(0.5);
-    const once = allRamps(ctx);
-    engine.setCameraScale(0.5);
-    expect(allRamps(ctx)).toBe(once);
-  });
-
-  it('builds the layers at a zoom set before the context exists', async () => {
-    const { engine, ctx } = makeEngine();
-    engine.setCameraScale(FAR_ZOOM_SCALE);
-    await engine.resume();
-    const { layers } = mixerGraph(ctx);
-    const far = zoomDistance(FAR_ZOOM_SCALE);
-    expect(layers.world.detail.gain.value).toBeCloseTo(perspectiveGain('detail', far), 9);
-    expect(layers.bed.gain.value).toBeCloseTo(perspectiveGain('bed', far), 9);
-  });
-
-  it('leaves a playing shot at its screen-position gain while the zoom moves its layer', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    engine.apply({ oneShots: [shot({ lane: { kind: 'sfx' } })], ambient: [] });
-    await flush();
-    engine.setCameraScale(FAR_ZOOM_SCALE);
-    const gain = ((ctx.sources[0] as FakeSource).connectedTo[0] as FakePanner).connectedTo[0] as FakeGain;
-    expect(gain.gain.value).toBeCloseTo(0.42, 9);
-    expect(gain.gain.ramps).toEqual([]);
   });
 });

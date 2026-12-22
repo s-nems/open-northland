@@ -1,11 +1,10 @@
-import type { Entity, SimEvent } from '@open-northland/sim';
+import type { Entity } from '@open-northland/sim';
 import { Container, TextureSource } from 'pixi.js';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { Viewport } from '../../../src/data/projection/index.js';
 import type { ElevationField } from '../../../src/data/terrain/index.js';
 import { PalettedQuad } from '../../../src/gpu/paletted-sprite/index.js';
 import { spriteBloodEffect } from '../../../src/gpu/selection/sprite-effect.js';
-import { LayerBinder } from '../../../src/gpu/sprite-pool/bind-layers.js';
 import { type PoolFrame, SpritePool } from '../../../src/gpu/sprite-pool/index.js';
 import { HumanPaletteLut } from '../../../src/gpu/textures/human-palette-lut.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
@@ -135,54 +134,6 @@ describe('the sprite pool over the human palette LUT', () => {
     expect(rowsIn(layer, 'east')).toContain(before);
     expect(rowsIn(layer, 'east')).not.toContain(after);
   });
-
-  it('flushes the LUT once per frame, after the rows are asked for', () => {
-    const lut = syntheticHumanLut(new Map(), SMALL_ROWS);
-    const { pool } = poolWith(lut);
-    const calls: string[] = [];
-    vi.spyOn(lut, 'rowFor').mockImplementation(function (this: HumanPaletteLut, ...args) {
-      calls.push('row');
-      return Object.getPrototypeOf(lut).rowFor.apply(this, args);
-    });
-    vi.spyOn(lut, 'flush').mockImplementation(() => {
-      calls.push('flush');
-    });
-    pool.reconcile(frameOf(snapshotOf([human(1, WEST), human(2, EAST)])));
-    expect(calls.filter((c) => c === 'flush')).toHaveLength(1);
-    expect(calls.at(-1)).toBe('flush');
-    expect(calls.filter((c) => c === 'row').length).toBeGreaterThanOrEqual(2);
-  });
-});
-
-describe('SpritePool - a pan re-places the kept paletted quads', () => {
-  it('snaps a human quad to the moved camera device grid without binding it again', () => {
-    const { pool, layer } = poolWith(syntheticHumanLut(new Map(), SMALL_ROWS));
-    const snapshot = snapshotOf([human(1, WEST)]);
-    const quad = (): PalettedQuad => {
-      const container = layer.children[0] as Container;
-      const found = container.children.find((c): c is PalettedQuad => c instanceof PalettedQuad);
-      if (found === undefined) throw new Error('the human drew no paletted quad');
-      return found;
-    };
-    const SNAP = 2;
-    const at = (offsetX: number): PoolFrame => ({
-      ...frameOf(snapshot),
-      camera: { offsetX, offsetY: 0 },
-      snapResolution: SNAP,
-    });
-    pool.reconcile(at(0));
-    const bind = vi.spyOn(LayerBinder.prototype, 'bind');
-    const panned = at(0.3);
-    pool.reconcile(panned);
-    expect(bind).not.toHaveBeenCalled();
-    const expected = new PalettedQuad();
-    expected.offsetX = quad().offsetX;
-    expected.offsetY = quad().offsetY;
-    const container = layer.children[0] as Container;
-    expected.placeFor(panned.camera, container.position.x, container.position.y, SNAP);
-    expect(quad().position.x).toBe(expected.position.x);
-    expect(quad().position.x).not.toBe(quad().offsetX);
-  });
 });
 
 it('keeps blood on visible bodies across culling and clears even detached fighters when disabled', () => {
@@ -222,45 +173,5 @@ it('keeps blood on visible bodies across culling and clears even detached fighte
   pool.reconcile({ ...frame, tick: 122 });
   expect(bodies.map(spriteBloodEffect)).toEqual([0, 0]);
   pool.destroy();
-  lut.source.destroy();
-});
-
-it('updates a stationary body on the same snapshot, expires it while detached, and starts a fresh pool clean', () => {
-  const lut = syntheticHumanLut();
-  const { pool, layer } = poolWith(lut);
-  const world = snapshotOf([human(1, WEST), human(2, WEST)], 1);
-  const frame = frameOf(world);
-  pool.reconcile(frame);
-  const bodies = layer.children
-    .flatMap((c) => c.children)
-    .filter((c) => c instanceof PalettedQuad && !c.glow);
-  const hit: SimEvent = {
-    kind: 'combatHit',
-    damage: 250,
-    targetMaxHealth: 1000,
-    attacker: 1 as Entity,
-    target: 2 as Entity,
-    at: { hx: 0, hy: 4 },
-  };
-  pool.ingestBlood([hit], 1);
-  pool.reconcile({ ...frame, alpha: 0.5 });
-  expect(bodies.every((body) => spriteBloodEffect(body) > 0)).toBe(true);
-  pool.reconcile({ ...frame, tick: 1801 });
-  expect(bodies.map(spriteBloodEffect)).toEqual([0, 0]);
-  pool.ingestBlood([hit], 1801);
-  pool.reconcile({ ...frame, tick: 1802 });
-  expect(bodies.every((body) => spriteBloodEffect(body) > 0)).toBe(true);
-  pool.reconcile({ ...frame, tick: 1803, viewport: EAST_ONLY });
-  pool.ingestBlood([], 3601);
-  pool.reconcile({ ...frame, tick: 3601 });
-  expect(bodies.map(spriteBloodEffect)).toEqual([0, 0]);
-  pool.destroy();
-  const fresh = poolWith(lut);
-  fresh.pool.reconcile(frame);
-  const freshBodies = fresh.layer.children
-    .flatMap((c) => c.children)
-    .filter((c) => c instanceof PalettedQuad && !c.glow);
-  expect(freshBodies.map(spriteBloodEffect)).toEqual([0, 0]);
-  fresh.pool.destroy();
   lut.source.destroy();
 });

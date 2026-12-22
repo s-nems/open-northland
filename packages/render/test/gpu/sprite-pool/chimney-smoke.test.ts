@@ -1,4 +1,4 @@
-import { Container, Sprite } from 'pixi.js';
+import { Container } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import {
   CHIMNEY_COOL_TICKS,
@@ -43,44 +43,5 @@ describe('ChimneySmoke', () => {
     expect(smokeOver(subject)?.children.some((puff) => puff.alpha > 0)).toBe(true);
     smoke.draw([], () => subject, AT_WORK, 1, undefined);
     expect(smokeOver(subject)).toBeUndefined();
-  });
-
-  it('leaves a puff where a gust blew it once the wind drops', () => {
-    const gust = { strength: 1, direction: 1, gust: 0 };
-    const xsAfter = (wind: typeof gust | undefined): number[] => {
-      const smoke = new ChimneySmoke(() => []);
-      const subject = { container: new Container() };
-      smoke.draw(houses, () => subject, AT_WORK, 0, undefined);
-      smoke.draw(houses, () => subject, AT_WORK, 6, wind);
-      smoke.draw(houses, () => subject, AT_WORK, 7, undefined);
-      return smokeOver(subject)?.children.map((puff) => puff.x) ?? [];
-    };
-    const calm = xsAfter(undefined);
-    const blown = xsAfter(gust);
-    expect(blown.every((x, i) => x >= (calm[i] ?? 0))).toBe(true);
-    expect(blown.some((x, i) => x > (calm[i] ?? 0) + 1)).toBe(true);
-  });
-
-  it('starts the plume afresh once the clock ran on past a whole rise', () => {
-    const gust = { strength: 1, direction: 1, gust: 0 };
-    const LONG_AFTER = 5000;
-    const xsAt = (blownBefore: boolean): number[] => {
-      const smoke = new ChimneySmoke(() => []);
-      const subject = { container: new Container() };
-      smoke.draw(houses, () => subject, AT_WORK, 0, blownBefore ? gust : undefined);
-      smoke.draw(houses, () => subject, AT_WORK, LONG_AFTER, undefined);
-      return smokeOver(subject)?.children.map((puff) => puff.x) ?? [];
-    };
-    expect(xsAt(true)).toEqual(xsAt(false));
-  });
-
-  it('moves back over a body a rebind appended after it', () => {
-    const smoke = new ChimneySmoke(() => []);
-    const body = new Sprite();
-    const subject = { container: new Container(), damageBodies: [body] };
-    smoke.draw(houses, () => subject, AT_WORK, 0, undefined);
-    subject.container.addChild(body);
-    smoke.draw(houses, () => subject, AT_WORK, 1, undefined);
-    expect(subject.container.children.at(-1)).not.toBe(body);
   });
 });

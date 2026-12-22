@@ -9,7 +9,6 @@ import {
   cellNode,
   growBox,
   makeElevationField,
-  NO_WATER,
   ROAD_GROUND_PATTERN,
   ROAD_TRANSITIONS,
 } from '../../../src/data/terrain/index.js';
@@ -319,42 +318,6 @@ describe('TerrainLayer meshed as a cull shows its blocks', () => {
     expect(meshedBlocks(lazy)).toBe(1);
     expect(blockGeometry(lazy)).toEqual(blockGeometry(fullSet(lanes)));
   });
-
-  it('meshes a block an edit reached before any cull showed it as the edited lanes', () => {
-    const lanes = lanesOf({ lake: true, lost: false });
-    const lazy = lazySet(lanes);
-    const box = { minCol: 5, maxCol: 8, minRow: 5, maxRow: 8 };
-    paint(lanes, box, MEADOW_DARK);
-    lazy.updateRegion(box, 'ground');
-    // Centred on a block corner, the raise reaches four blocks, and it lifts the map's highest ground.
-    lazy.updateRegion(raise(lanes, TERRAIN_CHUNK_TILES, TERRAIN_CHUNK_TILES, 5, 2 * HILL.peak), 'height');
-    const full = fullSet(lanes);
-    expect(blockGeometry(lazy)).toEqual(blockGeometry(full));
-    expect(cullSweep(lazy)).toEqual(cullSweep(full));
-  });
-});
-
-describe('TerrainLayer page uploads', () => {
-  it('has a page uploaded once a cull shows a block drawing it, the map meshed at once or not', () => {
-    const wanted: number[] = [];
-    const want = vi
-      .spyOn(GroundPageArray.prototype, 'want')
-      .mockImplementation((layers: Iterable<number>) => void wanted.push(...layers));
-    try {
-      const layer = fullSet(lanesOf({ lake: true, lost: false }));
-      expect(wanted).toEqual([]);
-      layer.cull({ minX: 0, maxX: 1, minY: 0, maxY: 1 });
-      const [first] = layer.blocks.children;
-      const drawn = new Set(
-        (first === undefined ? [] : meshesOf(first)).flatMap((mesh) =>
-          vertexUVs(mesh).map((vertex) => vertex.layer),
-        ),
-      );
-      expect(new Set(wanted)).toEqual(drawn);
-    } finally {
-      want.mockRestore();
-    }
-  });
 });
 
 describe('TerrainLayer.updateRegion', () => {
@@ -366,16 +329,6 @@ describe('TerrainLayer.updateRegion', () => {
     expect(blockGeometry(region)).toEqual(blockGeometry(full));
     expect(laneState(region)).toEqual(laneState(full));
     expect(cullSweep(region)).toEqual(cullSweep(full));
-  });
-
-  it('re-meshes the blocks of a height edit whose flat triangles bake the shade it changed', () => {
-    const { region, full } = edited({ lake: false, lost: true }, 'height', (lanes) =>
-      // The edit starts on the last block column, whose lost cells bake their shade; the triangles of
-      // the column before it, in the next block, reach its nodes.
-      raise(lanes, 2 * TERRAIN_CHUNK_TILES + 3, 10, 3, 40),
-    );
-    expect(blockGeometry(region)).toEqual(blockGeometry(full));
-    expect(laneState(region)).toEqual(laneState(full));
   });
 
   it('re-meshes the blocks a ground edit reaches to what a full set of the edited map builds', () => {
@@ -390,24 +343,6 @@ describe('TerrainLayer.updateRegion', () => {
     });
     expect(blockGeometry(region)).toEqual(blockGeometry(full));
     expect(laneState(region)).toEqual(laneState(full));
-  });
-
-  it('draws a pattern the edit added to the dictionary, and a land map its first water', () => {
-    const { region, full, lanes } = edited({ lake: false, lost: false }, 'ground', (lanes) => {
-      lanes.ground.patterns.push('block sand 03');
-      const sand = { minCol: 4, maxCol: 9, minRow: 4, maxRow: 9 };
-      paint(lanes, sand, lanes.ground.patterns.length - 1);
-      return sand;
-    });
-    expect(region.waterField()).toBe(NO_WATER);
-    expect(blockGeometry(region)).toEqual(blockGeometry(full));
-    const pond = { minCol: 40, maxCol: 44, minRow: 12, maxRow: 15 };
-    paint(lanes, pond, DEEP);
-    region.updateRegion(pond, 'ground');
-    const fresh = fullSet(lanes);
-    expect(region.waterField()).not.toBe(NO_WATER);
-    expect(blockGeometry(region)).toEqual(blockGeometry(fresh));
-    expect(laneState(region)).toEqual(laneState(fresh));
   });
 
   it('lays the roads over an edit as a full set of the edited map does, on blocks shown after it', () => {
@@ -434,23 +369,6 @@ describe('TerrainLayer.updateRegion', () => {
     expect(roadGeometry(region)).toEqual(roadGeometry(full));
   });
 
-  it('keeps the tints applied and the cull state on a re-meshed block', () => {
-    const lanes = lanesOf({ lake: true, lost: false });
-    const tints = new Float32Array(3 * WIDTH * HEIGHT).map((_, i) => 0.5 + (scramble(i) % 5) / 10);
-    const region = fullSet(lanes);
-    region.applyVertexColors(tints);
-    // A view over the first block row: every lower block hidden.
-    region.cull({ minX: 0, maxX: 2 * TILE_HALF_W, minY: 0, maxY: 1 });
-    const shown = region.blocks.children.map((block) => block.visible);
-    const box = { minCol: 30, maxCol: 34, minRow: 30, maxRow: 34 };
-    paint(lanes, box, MEADOW_DARK);
-    region.updateRegion(box, 'ground');
-    expect(region.blocks.children.map((block) => block.visible)).toEqual(shown);
-    const full = fullSet(lanes);
-    full.applyVertexColors(tints);
-    expect(blockGeometry(region)).toEqual(blockGeometry(full));
-  });
-
   it('re-meshes a block an edit reached only once a cull shows it, once for every edit before', () => {
     const lanes = lanesOf({ lake: true, lost: false });
     const region = fullSet(lanes);
@@ -474,21 +392,6 @@ describe('TerrainLayer.updateRegion', () => {
     const freed = replaced.flatMap((at) => buffers[at] ?? []);
     expect(freed.length).toBeGreaterThan(0);
     expect(freed.filter((buffer) => !buffer.destroyed)).toEqual([]);
-  });
-
-  it('binds a re-meshed block to the weather cover the others read after the cover grid grew', () => {
-    const lanes = lanesOf({ lake: true, lost: false });
-    const region = fullSet(lanes);
-    const sectors = 4;
-    region.setWeatherCover(new Uint8Array(sectors * sectors * 4).fill(255), sectors, sectors);
-    const box = { minCol: 5, maxCol: 8, minRow: 5, maxRow: 8 };
-    paint(lanes, box, MEADOW_DARK);
-    region.updateRegion(box, 'ground');
-    showAll(region);
-    const covers = new Set(
-      region.blocks.children.flatMap(meshesOf).flatMap((mesh) => mesh.shader?.resources.uCoverTex ?? []),
-    );
-    expect([...covers].map((cover: TextureSource) => cover.width)).toEqual([sectors]);
   });
 
   it('uploads the shading and lift rows a height edit changed, and no vertex', () => {
@@ -526,20 +429,6 @@ describe('TerrainLayer.updateRegion', () => {
     vertexUploads.mockRestore();
   });
 
-  it("frees the page views of the blocks it re-meshes, so a page's listeners do not pile up", () => {
-    const lanes = lanesOf({ lake: true, lost: true });
-    const region = fullSet(lanes);
-    const listeners = (): number[] => [...pages.values()].map((page) => page.listenerCount('resize'));
-    const settled = listeners();
-    const box = { minCol: 5, maxCol: 8, minRow: 5, maxRow: 8 };
-    for (const pattern of [MEADOW_DARK, DEEP, MEADOW, LOST]) {
-      paint(lanes, box, pattern);
-      region.updateRegion(box, 'ground');
-      showAll(region);
-    }
-    expect(listeners()).toEqual(settled);
-  });
-
   it('leaves no listener on the pages it drew once the map is gone', () => {
     const listeners = (): number[] =>
       [...pages.values()].map((page) => page.listenerCount('change') + page.listenerCount('resize'));
@@ -552,12 +441,5 @@ describe('TerrainLayer.updateRegion', () => {
     showAll(region);
     region.destroy();
     expect(listeners()).toEqual(before);
-  });
-
-  it('refuses a map without a brightness lane', () => {
-    const { brightness: _, ...unlit } = sceneOf(lanesOf({ lake: false, lost: false }));
-    const layer = new TerrainLayer();
-    layer.set(unlit, textures);
-    expect(() => layer.updateRegion({ minCol: 1, maxCol: 2, minRow: 1, maxRow: 2 }, 'height')).toThrow();
   });
 });

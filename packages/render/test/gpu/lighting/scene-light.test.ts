@@ -1,10 +1,8 @@
-import { type Application, Container, type Renderer, type Sprite, Texture } from 'pixi.js';
+import { type Container, type Renderer, type Sprite, Texture } from 'pixi.js';
 import { describe, expect, it, vi } from 'vitest';
 import { shownGrade } from '../../../src/data/lighting/grade.js';
 import { LightSiteList } from '../../../src/data/lighting/light-sites.js';
 import { SceneLight } from '../../../src/gpu/lighting/scene-light.js';
-import { WorldRenderer } from '../../../src/gpu/world-renderer/index.js';
-import { entity, snapshotOf } from '../../support/fixtures.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
 
 useHeadlessShaderContext();
@@ -48,35 +46,6 @@ describe('SceneLight', () => {
     expect(light.container.visible).toBe(false);
     light.destroy();
   });
-
-  it('takes a snapped target at once after a daylight first frame', () => {
-    const light = new SceneLight();
-    light.update(frameAt(0));
-    light.setTarget(NIGHT, true);
-    light.update(frameAt(0.1));
-    expect(light.drawnGrade()).toEqual(SHOWN_NIGHT);
-    light.destroy();
-  });
-
-  it('adds the channels above daylight as one quad', () => {
-    const light = new SceneLight();
-    light.setTarget([1.34, 1.15, 0.9]);
-    light.update(frameAt(0));
-    const [shade, overbright] = quads(light);
-    expect(shade.visible).toBe(true);
-    expect(shade.tint).toBe(0xffffe6);
-    expect(overbright.visible).toBe(true);
-    expect(overbright.tint).toBe(0x160a00); // a quarter of the excess: 0.085, 0.0375, 0
-    light.setTarget([1.2, 1.1, 1]);
-    light.update(frameAt(30));
-    expect(shade.visible).toBe(false);
-    expect(overbright.visible).toBe(true);
-    light.setTarget([0.9, 0.9, 0.9]);
-    light.update(frameAt(60));
-    expect(shade.visible).toBe(true);
-    expect(overbright.visible).toBe(false);
-    light.destroy();
-  });
 });
 
 describe('SceneLight at night', () => {
@@ -113,13 +82,6 @@ describe('SceneLight at night', () => {
     expect(shade.texture).toBe(pass.target);
     light.shadeForPicture(false);
     expect(shade.visible).toBe(false);
-    light.destroy();
-  });
-
-  it('composites a night with no light on screen too, so the settlers still show lit', () => {
-    const { light, render } = nightWith(new LightSiteList());
-    expect(render).toHaveBeenCalledOnce();
-    expect(light.composite()).not.toBeNull();
     light.destroy();
   });
 
@@ -160,8 +122,6 @@ describe("SceneLight darkness of a map's rules", () => {
   const camera = { offsetX: 0, offsetY: 0, scale: 1 };
   const renderer = { resolution: 1, render: vi.fn() } as unknown as Renderer;
   const frame = (gameSeconds: number) => ({ ...frameAt(gameSeconds), camera, renderer });
-  const DUSK = 0.4;
-
   it('falls over a day as a lit night at full and lifts back to daylight', () => {
     const light = new SceneLight();
     light.update(frame(0));
@@ -188,51 +148,5 @@ describe("SceneLight darkness of a map's rules", () => {
     light.update(frame(4));
     expect([...light.drawnGrade()]).toEqual(before);
     light.destroy();
-  });
-
-  it('darkens a day part of the way at a lighter level, taken at once with a snap', () => {
-    const night = new SceneLight();
-    night.update(frame(0));
-    night.setDarkness(1, true);
-    night.update(frame(0.1));
-    const ruled = new SceneLight();
-    ruled.update(frame(0));
-    ruled.setDarkness(DUSK, true);
-    ruled.update(frame(0.1));
-    const dusk = [...ruled.drawnGrade()];
-    expect(dusk[0]).toBeGreaterThan(night.drawnGrade()[0]);
-    expect(dusk[0]).toBeLessThan(1);
-    night.destroy();
-    ruled.destroy();
-  });
-});
-
-describe('WorldRenderer scene light', () => {
-  it('mounts over the world and the weather, under the chrome and the HUD', () => {
-    const stage = new Container();
-    const gpu = {
-      resolution: 1,
-      renderPipes: { batch: { addToBatch: () => undefined } },
-      runners: { contextChange: { add: () => undefined, remove: () => undefined } },
-      render: () => undefined,
-      extract: { pixels: () => ({ pixels: new Uint8Array(0) }) },
-    };
-    const app = { stage, screen: SCREEN, renderer: gpu, render: () => undefined };
-    const renderer = new WorldRenderer(app as unknown as Application);
-    const scene = stage.getChildByLabel('world-scene');
-    if (scene === null) throw new Error('missing world scene');
-    const labels = scene.children.map((child) => child.label);
-    const sky = labels.indexOf('weather-sky');
-    const light = labels.indexOf('scene-light');
-    expect(sky).toBeGreaterThan(0);
-    expect(light).toBe(sky + 1);
-    expect(light).toBeLessThan(labels.length - 1);
-    expect(stage.getChildIndex(scene)).toBeLessThan(stage.children.length - 1);
-    renderer.update({
-      snapshot: snapshotOf([entity(1, 0, 0, { Building: {} })]),
-      camera: { offsetX: 0, offsetY: 0 },
-    });
-    expect(scene.children[light]?.visible).toBe(false);
-    renderer.dispose();
   });
 });

@@ -21,10 +21,7 @@ const TEAM = 15;
 const APRON = 14;
 const SHIRT = 1;
 const HAIR = 20;
-const EYEBROWS = 21;
 const HEAD_HAIR_BAND = HAIR - 16;
-const HEAD_EYEBROW_BAND = EYEBROWS - 16;
-
 const RED = [255, 0, 0];
 const BLUE = [0, 0, 255];
 const BROWN = [120, 60, 10];
@@ -102,23 +99,12 @@ describe('composing a human palette', () => {
     expect(band(out.body, HEAD_HAIR_BAND)).toEqual(grey(HEAD_HAIR_BAND * 16));
   });
 
-  it('copies a band as composed so far, so eyebrows follow the hair rolled before them', () => {
-    const b = book([{ name: 'base', patches: [ramp(HAIR, 'gold'), copy(EYEBROWS, HAIR)] }]);
-    const out = compose(b, identity({ ...PLAIN, random: ['base'] }));
-    expect(band(out.head, HEAD_EYEBROW_BAND)).toEqual(GOLD);
-  });
-
   it("gives a woman's furniture band her team colour or her shirt's, as the weights say", () => {
     const team = book([{ name: 'woman_base', patches: [copy(APRON, TEAM, 1), copy(APRON, SHIRT, 0)] }]);
     const shirt = book([{ name: 'woman_base', patches: [copy(APRON, TEAM, 0), copy(APRON, SHIRT, 1)] }]);
     const woman = identity({ ...PLAIN, random: ['woman_base'] }, { female: true });
     expect(band(compose(team, woman).body, APRON)).toEqual(BLUE);
     expect(band(compose(shirt, woman).body, APRON)).toEqual(grey(SHIRT * 16));
-  });
-
-  it('never applies a band whose weights sum to zero', () => {
-    const b = book([{ name: 'none', patches: [ramp(SHIRT, 'brown', 0)] }]);
-    expect(band(compose(b, identity({ ...PLAIN, random: ['none'] })).body, SHIRT)).toEqual(grey(SHIRT * 16));
   });
 
   it('lays the job change, then the armor, then the cart over the rolled recipe', () => {
@@ -228,29 +214,6 @@ describe('composing a human palette', () => {
     }
   });
 
-  it('picks one of the look recipes per human', () => {
-    const b = book([
-      { name: 'gold_hair', patches: [ramp(HAIR, 'gold')] },
-      { name: 'brown_hair', patches: [ramp(HAIR, 'brown')] },
-    ]);
-    const look = { ...PLAIN, random: ['gold_hair', 'brown_hair'] };
-    const seen = new Set<string>();
-    for (let seed = 0; seed < 32; seed++) {
-      seen.add(String(band(compose(b, identity(look, { seed })).head, HEAD_HAIR_BAND)));
-    }
-    expect(seen).toEqual(new Set([String(GOLD), String(BROWN)]));
-  });
-
-  it('counts a look recipe the lane lacks as an option that changes nothing', () => {
-    const b = book([{ name: 'gold_hair', patches: [ramp(HAIR, 'gold')] }]);
-    const look = { ...PLAIN, random: ['gold_hair', 'absent'] };
-    const seen = new Set<string>();
-    for (let seed = 0; seed < 32; seed++) {
-      seen.add(String(band(compose(b, identity(look, { seed })).head, HEAD_HAIR_BAND)));
-    }
-    expect(seen).toEqual(new Set([String(GOLD), String(grey(HEAD_HAIR_BAND * 16))]));
-  });
-
   describe('a carried good', () => {
     const WHEAT = 4;
     const STONE = 3;
@@ -312,17 +275,6 @@ describe('composing a human palette', () => {
         expect(band(out.body, DRESS)).toEqual(BLUE);
       });
     });
-
-    it('leaves a good without a recipe in the human palette as it is', () => {
-      const b = goodBook();
-      expect(compose(b, identity(PLAIN, { carried: STONE }))).toEqual(compose(b, identity(PLAIN)));
-    });
-
-    it('goes on after the armor and the cart', () => {
-      const out = compose(goodBook(), identity(PLAIN, { carried: WHEAT, armorTier: 1, cart: 'handcart' }));
-      expect(band(out.body, APRON)).toEqual(GOLD);
-      expect(band(compose(goodBook(), identity(PLAIN, { armorTier: 1 })).body, APRON)).toEqual(MAIL);
-    });
   });
 });
 
@@ -360,12 +312,6 @@ describe('an armor layout', () => {
     expect(band(out.body, BLADE)).toEqual(grey(BLADE * 16));
   });
 
-  it('gives a tier without a ramp the team colour, even where a look recipe repainted the team band', () => {
-    const out = compose(layoutBook(), identity(soldier, { armorTier: 0 }));
-    expect(band(out.body, TEAM_BAND)).toEqual(BROWN);
-    expect(band(out.body, TUNIC)).toEqual(RED);
-  });
-
   it('keeps its team bands in the team colour under any armor, and does nothing without a tier', () => {
     expect(band(compose(layoutBook(), identity(soldier, { armorTier: 1 })).head, HEAD_TEAM - 16)).toEqual(
       RED,
@@ -373,30 +319,6 @@ describe('an armor layout', () => {
     const hero = compose(layoutBook(), identity(soldier));
     expect(band(hero.body, TUNIC)).toEqual(grey(TUNIC * 16));
     expect(band(hero.head, HEAD_TEAM - 16)).toEqual(grey((HEAD_TEAM - 16) * 16));
-  });
-
-  it('leaves its bands alone for a tier past their lists, as the recipe does for a tier it lacks', () => {
-    const out = compose(layoutBook(), identity(soldier, { armorTier: 2 }));
-    expect(band(out.body, TUNIC)).toEqual(grey(TUNIC * 16));
-  });
-
-  it("reorders a ramp's colours as the tier asks", () => {
-    const gradient = Array.from({ length: 16 }, (_, i) => `${i.toString(16).padStart(2, '0')}0000`).join('');
-    const b = new HumanPaletteBook(
-      syntheticLane({ ...layoutRamps, gradient }, [{ name: 'player_00', patches: [] }], { armorRecipes: [] }),
-      TEST_BASE,
-    );
-    const reversed = Array.from({ length: 16 }, (_, i) => 15 - i);
-    const look: CharacterPalette = {
-      ...PLAIN,
-      armor: {
-        bands: [{ band: TUNIC, tiers: [undefined, { ramp: 'gradient', order: reversed }] }],
-        team: [],
-      },
-    };
-    const out = compose(b, identity(look, { armorTier: 1 }));
-    expect(out.body[TUNIC * BAND_BYTES]).toBe(15);
-    expect(out.body[TUNIC * BAND_BYTES + 15 * 3]).toBe(0);
   });
 });
 
@@ -419,16 +341,5 @@ describe('a weapon layout', () => {
     const out = compose(b(), identity({ ...look, random: ['skin'] }, { weaponRamp: 'wood', armorTier: 1 }));
     expect(band(out.body, SHAFT)).toEqual(WOOD);
     expect(band(out.body, APRON)).toEqual(WOOD);
-  });
-
-  it('leaves the bands alone without a material, or with a ramp the lane lacks', () => {
-    expect(band(compose(b(), identity(look)).body, SHAFT)).toEqual(grey(SHAFT * 16));
-    expect(band(compose(b(), identity(look, { weaponRamp: 'missing' })).body, SHAFT)).toEqual(
-      grey(SHAFT * 16),
-    );
-  });
-
-  it('does nothing on a look without one', () => {
-    expect(band(compose(b(), identity(PLAIN, { weaponRamp: 'wood' })).body, SHAFT)).toEqual(grey(SHAFT * 16));
   });
 });

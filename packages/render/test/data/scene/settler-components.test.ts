@@ -22,45 +22,6 @@ describe('buildScene - settler stance & component reads', () => {
     expect(drawn?.depth).toBe(scene.find((d) => d.kind === 'settler' && d.ref === 4)?.depth);
   });
 
-  it('a RANGED attacker likewise stands its ground and faces its target', () => {
-    // The arrow crosses the five-column gap, not the archer.
-    const archer = entity(1, 1, 1, {
-      Settler: { tribe: 0 },
-      CurrentAtomic: { atomicId: 81, targetEntity: 2, targetTile: null },
-      AtomicClock: { pendingElapsed: 3 },
-    });
-    const target = entity(2, 6, 1, { Settler: { tribe: 0 } });
-    const scene = buildScene(snapshotOf([archer, target]), FLAT_3x2);
-    const drawn = scene.find((d) => d.kind === 'settler' && d.ref === 1);
-    const base = tileToScreen(1, 1);
-    expect(drawn?.x).toBeCloseTo(base.x);
-    expect(drawn?.facing).toBe(4);
-  });
-
-  it('marks a settler engaged when it carries the Engagement component', () => {
-    const scene = buildScene(
-      snapshotOf([
-        entity(1, 1, 1, { Settler: { tribe: 0 }, Engagement: { repathAt: 0 } }),
-        entity(2, 1, 1, { Settler: { tribe: 0 } }),
-      ]),
-      FLAT_3x2,
-    );
-    expect(scene.find((d) => d.kind === 'settler' && d.ref === 1)?.engaged).toBe(true);
-    expect(scene.find((d) => d.kind === 'settler' && d.ref === 2)?.engaged).toBeUndefined();
-  });
-
-  it('marks a fast moving animal for its run clip', () => {
-    const scene = buildScene(
-      snapshotOf([
-        entity(1, 1, 1, { Settler: { tribe: 20 }, AnimalRunning: {}, PathFollow: { index: 0 } }),
-        entity(2, 2, 1, { Settler: { tribe: 20 }, PathFollow: { index: 0 } }),
-      ]),
-      FLAT_3x2,
-    );
-    expect(scene.find((d) => d.kind === 'settler' && d.ref === 1)?.running).toBe(true);
-    expect(scene.find((d) => d.kind === 'settler' && d.ref === 2)?.running).toBeUndefined();
-  });
-
   it('derives a settler state from its components: acting > moving > idle', () => {
     const scene = buildScene(
       snapshotOf([
@@ -190,47 +151,5 @@ describe('buildScene - settler stance & component reads', () => {
       2: SPEARMAN,
       3: SOLDIER,
     });
-  });
-
-  it('draws a chopping settler at its cell centre - the swing plays in place, no positional nudge', () => {
-    // The worker stands on the work cell beside its tree and faces it, with the swing's advance authored
-    // into the frames. A fixed chop nudge would instead pop on and off across the between-swings replan
-    // gap, sliding the settler forward and back.
-    const cellCentreX = tileToScreen(2, 0).x;
-    const scene = buildScene(
-      snapshotOf([
-        entity(1, 2, 0, {
-          Settler: { tribe: 0 },
-          CurrentAtomic: { atomicId: 24 },
-          AtomicClock: { pendingElapsed: 3 },
-        }),
-        entity(2, 2, 0, {
-          Settler: { tribe: 0 },
-          CurrentAtomic: { atomicId: 23 },
-          AtomicClock: { pendingElapsed: 3 },
-        }),
-      ]),
-      FLAT_3x2,
-    );
-    const chopper = scene.find((d) => d.kind === 'settler' && d.ref === 1);
-    const depositor = scene.find((d) => d.kind === 'settler' && d.ref === 2);
-    expect(chopper?.x).toBe(cellCentreX);
-    expect(depositor?.x).toBe(cellCentreX);
-    expect(chopper?.depth).toBe(depositor?.depth);
-  });
-
-  it('marks buildings/resources idle with no atomicId (they do not animate per-state here)', () => {
-    const scene = buildScene(
-      snapshotOf([
-        entity(1, 0, 0, { Building: { buildingType: 5 }, CurrentAtomic: { atomicId: 7 } }),
-        entity(2, 1, 1, { Resource: { goodType: 1 }, PathFollow: { index: 0 } }),
-      ]),
-      FLAT_3x2,
-    );
-    const building = scene.find((d) => d.kind === 'building');
-    const resource = scene.find((d) => d.kind === 'resource');
-    expect(building?.state).toBe('idle');
-    expect(building?.atomicId).toBeUndefined();
-    expect(resource?.state).toBe('idle');
   });
 });

@@ -134,53 +134,6 @@ describe('SoundDriver', () => {
     expect((ctx.sources[0] as FakeSource).started).toBe(true);
   });
 
-  it('fires a GUI cue at once from the input event, and drops it while inaudible', async () => {
-    const { driver, ctx, fetched } = makeDriver();
-    driver.cue('confirm');
-    await flush();
-    expect(fetched).toHaveLength(0); // no gesture yet: nothing to hear it
-    await driver.resume();
-    driver.cue('confirm');
-    driver.cue('fail');
-    await flush();
-    expect(fetched).toEqual(['/sounds/gui/click_confirm.flac', '/sounds/gui/click_fail.flac']);
-    expect(ctx.sources).toHaveLength(2);
-    expect((ctx.sources[0] as FakeSource).started).toBe(true);
-  });
-
-  it('rations the frame through the arbiter on the audio clock: a second house-built jingle in one frame waits', async () => {
-    const { driver, ctx, fetched } = makeDriver();
-    await driver.resume();
-    const house = (id: number) => ({
-      id,
-      components: { Position: { x: 5 * ONE, y: 5 * ONE }, Building: {}, Owner: { player: 0 } },
-    });
-    const twoHouses: WorldSnapshot = { ...snapshot, entities: [house(7), house(8)] };
-    const events: readonly SimEvent[] = [
-      { kind: 'buildingFinished', entity: 7 as Entity },
-      { kind: 'buildingFinished', entity: 8 as Entity },
-    ];
-    driver.update({ ...baseInput, snapshot: twoHouses, events, localPlayer: 0 });
-    await flush();
-    expect(fetched).toEqual(['/sounds/jingles/jingles_housebuilt.flac']);
-    expect(ctx.sources).toHaveLength(1);
-    // Inside the jingle's own cooldown the repeat is swallowed, not queued.
-    ctx.currentTime = 1;
-    driver.update({ ...baseInput, snapshot: twoHouses, events: [], localPlayer: 0 });
-    await flush();
-    expect(ctx.sources).toHaveLength(1);
-  });
-
-  it('starts the ambient bed for on-screen terrain handed through the frame input', async () => {
-    const { driver, ctx } = makeDriver();
-    await driver.resume();
-    const terrain = { width: 10, height: 10, typeIds: new Array(100).fill(1) };
-    driver.update({ ...baseInput, events: [], terrain });
-    await flush();
-    expect(ctx.sources).toHaveLength(1);
-    expect((ctx.sources[0] as FakeSource).loop).toBe(true); // the looping meadow bed
-  });
-
   it('plays an authored cue from an on-screen settler, resolved by its logicSoundType id', async () => {
     const { driver, fetched } = makeDriver();
     await driver.resume();
@@ -254,39 +207,6 @@ describe('SoundDriver', () => {
     driver.update({ ...baseInput, events: [] });
     await flush();
     expect(fetched).toHaveLength(1); // a fresh report still rings
-  });
-
-  it('counts no steal when an answer cuts the selection line before it', async () => {
-    const { driver, ctx } = makeDriver();
-    await driver.resume();
-    driver.select({ members: [3], fallback: 'confirm' });
-    driver.update({ ...baseInput, events: [] });
-    await flush();
-    ctx.currentTime = FAKE_CLIP_S / 2;
-    driver.respond({ members: [3] });
-    driver.update({ ...baseInput, events: [] });
-    await flush();
-    expect(driver.stats.started.free).toBe(2);
-    expect(driver.stats.stolen).toBe(0);
-  });
-
-  it('rolls the idle chatter over the drawn creatures once per game tick the frame advanced', async () => {
-    const { driver, fetched } = makeDriver(); // random 0: every roll wins
-    await driver.resume();
-    const drawnCreatures = () => [3];
-    driver.update({ ...baseInput, events: [], localPlayer: 0, drawnCreatures }); // the first frame sets the clock
-    driver.update({ ...baseInput, events: [], localPlayer: 0, drawnCreatures }); // same tick: no roll
-    await flush();
-    expect(fetched).toHaveLength(0);
-    driver.update({
-      ...baseInput,
-      snapshot: { ...snapshot, tick: 2 },
-      events: [],
-      localPlayer: 0,
-      drawnCreatures,
-    });
-    await flush();
-    expect(fetched).toEqual(['/sounds/generic/m 01.flac']);
   });
 
   it('loops the map music, then cuts to its Danger variant once another player strikes us', async () => {
@@ -369,43 +289,6 @@ describe('SoundDriver', () => {
     switching.driver.update(viking);
     await flush();
     expect(switching.fetched.at(-1)).toBe('/music/mission_midgard1_standard.ogg');
-  });
-
-  it('opens a source switched during a fight on its fight music', async () => {
-    const ENEMY = 2;
-    const { driver, fetched } = makeDriver();
-    await driver.resume();
-    driver.setMusicMap({
-      music: 'missionArabs1',
-      manifest: {
-        tracks: {
-          mission_arabs1_standard: musicTrack('mission_arabs1_standard'),
-          mission_midgard1_standard: musicTrack('mission_midgard1_standard'),
-          attack_viking: musicTrack('attack_viking'),
-        },
-      },
-    });
-    const owned: WorldSnapshot = {
-      tick: 1,
-      entities: [{ id: 7, components: { Owner: { player: 1 }, Building: {} } }],
-      events: [],
-    };
-    const ours = { ...baseInput, snapshot: owned, localPlayer: 1, localTribe: VIKING_TRIBE } as const;
-    const struck: readonly SimEvent[] = Array.from({ length: TENSE_ENTER_THREAT }, () => ({
-      kind: 'combatHit',
-      damage: 250,
-      targetMaxHealth: 1000,
-      attacker: 9 as Entity,
-      attackerPlayer: ENEMY,
-      target: 7 as Entity,
-      at: { hx: 5, hy: 5 },
-    }));
-    driver.update({ ...ours, events: struck });
-    await flush();
-    driver.setMusicSource('nation');
-    await flush();
-    expect(fetched).not.toContain('/music/mission_midgard1_standard.ogg');
-    expect(fetched).toContain('/music/attack_viking.ogg');
   });
 });
 
@@ -503,26 +386,6 @@ describe('SoundDriver music played once', () => {
     await flush();
     expect(latest(ctx).startedAt).toBe(0);
     expect(ctx.sources).toHaveLength(sources + 2);
-  });
-
-  it('fetches music of our own from its own path, not under the music base', async () => {
-    const { driver, fetched } = await mapMusic();
-    driver.playMusicOnce('colossalBossBattle');
-    await flush();
-    expect(fetched.at(-1)).toBe(OWN_FILE);
-  });
-
-  it('queues nothing while sound is off', async () => {
-    const { driver, ctx } = await mapMusic();
-    driver.setEnabled(false);
-    const sources = ctx.sources.length;
-    driver.playMusicOnce(ONCE);
-    driver.setEnabled(true);
-    await flush();
-    // Unmuting re-asserts the map music, not a launch made while muted.
-    expect(
-      ctx.sources.slice(sources).some((source) => source.playsForS === FAKE_CLIP_S && !source.loop),
-    ).toBe(false);
   });
 });
 

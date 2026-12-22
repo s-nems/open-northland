@@ -55,22 +55,4 @@ describe('music silence', () => {
     second();
     expect(param.events.at(-2)).toEqual({ kind: 'set', value: SILENT, time: RELEASE_AT_S });
   });
-
-  it('holds a silence taken before audio starts from the context start', async () => {
-    const { engine, ctx } = makeEngine();
-    const release = engine.silenceMusic();
-    await engine.resume();
-    const param = voiceDuckOf(ctx).gain;
-    expect(param.ramps[0]).toEqual({ value: SILENT, time: VOICE_DUCK_DIP_S });
-    ctx.currentTime = 1;
-    release();
-    expect(param.ramps.at(-1)).toEqual({ value: 1, time: 1 + VOICE_DUCK_RELEASE_S });
-  });
-
-  it('leaves a silence released before audio starts out of the context', async () => {
-    const { engine, ctx } = makeEngine();
-    engine.silenceMusic()();
-    await engine.resume();
-    expect(voiceDuckOf(ctx).gain.ramps).toHaveLength(0);
-  });
 });

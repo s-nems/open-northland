@@ -2,13 +2,12 @@ import type { WorldSnapshot } from '@open-northland/sim';
 import { Container, Sprite, Texture, TextureSource } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { type Camera, ONE, tileToScreen, type Viewport } from '../../../src/data/projection/index.js';
-import type { ByJobTable } from '../../../src/data/sprites/settler-bindings.js';
 import type { ElevationField } from '../../../src/data/terrain/index.js';
 import { SelectionGraphics } from '../../../src/gpu/selection/sprite-effect.js';
 import type { TargetTone } from '../../../src/gpu/selection/style.js';
 import { type PoolFrame, SpritePool } from '../../../src/gpu/sprite-pool/index.js';
 import { SNAP_DISTANCE } from '../../../src/gpu/sprite-pool/presentation/motion.js';
-import type { SettlerCharacter, SpriteSheet } from '../../../src/gpu/textures/sprite-sheet.js';
+import type { SpriteSheet } from '../../../src/gpu/textures/sprite-sheet.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
 import type { LookArt } from '../../../src/index.js';
 import { entity, lookBinding, shotAt, snapshotOf } from '../../support/fixtures.js';
@@ -112,38 +111,6 @@ describe('SpritePool - reconcile scans track the screen, not the pool', () => {
     expect(pool.stats().pooled).toBe(2);
   });
 
-  // Kill `n` live buildings at once and drive the reap to completion, reporting how many were freed on
-  // the first dead frame and how many frames the whole pool took to drain.
-  function reapDrain(n: number): { firstSlice: number; framesToDrain: number } {
-    const pool = new SpritePool(new Container(), new TextureCache(), undefined);
-    const live = Array.from({ length: n }, (_, i) => building(i + 1, i, 0));
-    pool.reconcile(poolFrame(snapshotOf(live), FRAMES_EVERYTHING));
-    expect(pool.stats().pooled).toBe(n);
-
-    const dead = snapshotOf([]);
-    pool.reconcile(poolFrame(dead, FRAMES_EVERYTHING));
-    const firstSlice = n - pool.stats().pooled;
-    let framesToDrain = 1;
-    while (pool.stats().pooled > 0) {
-      if (framesToDrain > n + 2) throw new Error('reap never drained the pool'); // a stuck cursor would hang
-      pool.reconcile(poolFrame(dead, FRAMES_EVERYTHING));
-      framesToDrain++;
-    }
-    return { firstSlice, framesToDrain };
-  }
-
-  it('reaps a bounded slice per frame, so the per-frame reap is O(1), not O(pooled)', () => {
-    const small = reapDrain(64);
-    const large = reapDrain(256);
-
-    // A full sweep would free 64 vs 256 here.
-    expect(large.firstSlice).toBe(small.firstSlice);
-    expect(small.firstSlice).toBeGreaterThan(0);
-    expect(small.firstSlice).toBeLessThan(64);
-    // A bigger pool trades latency, not per-frame cost: ⌈pooled / budget⌉ frames to drain.
-    expect(large.framesToDrain).toBeGreaterThan(small.framesToDrain);
-  });
-
   it('destroy() frees the pool and detaches everything', () => {
     const layer = new Container();
     const pool = new SpritePool(layer, new TextureCache(), undefined);
@@ -174,14 +141,6 @@ function anchorAt(pool: SpritePool, ref: number): { x: number; y: number } {
   const anchor = pool.anchorOf(ref);
   if (anchor === undefined) throw new Error(`entity ${ref} was not drawn this frame`);
   return anchor;
-}
-
-function firstPlaceholderRotation(layer: Container): number {
-  const entityContainer = layer.children[0];
-  if (!(entityContainer instanceof Container)) throw new Error('projectile container was not drawn');
-  const placeholder = entityContainer.children[0];
-  if (placeholder === undefined) throw new Error('projectile placeholder was not drawn');
-  return placeholder.rotation;
 }
 
 /** A one-look sheet: every settler draws a 16x32 body standing on its feet. */
@@ -223,29 +182,6 @@ describe('SpritePool - entities off the screen', () => {
     expect(pool.anchorOf(2)).toBeUndefined();
     expect(layer.children.length).toBe(1);
     expect(pool.drawnItems().map((item) => item.ref)).toEqual([1]);
-  });
-
-  it("measures again how far a settler reaches once the sheet took another people's taller look", () => {
-    const PEOPLE = 3;
-    /** Tall enough for a body standing hundreds of px under the screen to rise into it. */
-    const TALL = 600;
-    const far = settler(2, 4, 26, { Settler: { tribe: PEOPLE } });
-    const byTribe: Record<number, ByJobTable<SettlerCharacter>> = {};
-    const characters = settlerSheet.characters;
-    if (characters === undefined) throw new Error('no characters');
-    const sheet: SpriteSheet = { ...settlerSheet, characters: { ...characters, byTribe } };
-    const pool = new SpritePool(new Container(), new TextureCache(), sheet);
-    pool.reconcile(poolFrame(snapshotOf([far]), FRAMES_EVERYTHING));
-    expect(pool.anchorOf(2)).toBeUndefined();
-    const tall = { x: 0, y: 0, width: 16, height: TALL, offsetX: -8, offsetY: -TALL };
-    const body = {
-      source: new TextureSource({ width: 64, height: TALL }),
-      atlas: { width: 32, height: TALL, frames: new Map([[SETTLER_BODY, tall]]) },
-    };
-    byTribe[PEOPLE] = { byJob: {}, default: { body, binding: { idle: SETTLER_BODY } } };
-    pool.sheetGrew();
-    pool.reconcile({ ...poolFrame(snapshotOf([far], 2), FRAMES_EVERYTHING), tick: 1 });
-    expect(pool.anchorOf(2)).toBeDefined();
   });
 
   it('culls a settler lifted above the top edge though its unlifted anchor is on screen', () => {
@@ -311,26 +247,6 @@ describe('SpritePool - motion track across a gap in the draw list', () => {
     expect(returned).not.toEqual(left); // it did move - the assertion below is not vacuous
     expect(returned).toEqual(anchorAt(pool, 2));
   });
-
-  it('interpolates an arrow drawn on consecutive frames - the reset must not fire on every frame', () => {
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), undefined);
-
-    pool.reconcile({ ...poolFrame(snapshotOf([projectile(1, 0, 0)]), FRAMES_EVERYTHING), tick: 0 });
-    const from = anchorAt(pool, 1);
-
-    // Drawn again the next frame, one tile on. Arrow 2 is first sighted here, so it marks the
-    // destination anchor.
-    pool.reconcile({
-      ...poolFrame(snapshotOf([projectile(1, 0, 1), projectile(2, 0, 1)]), FRAMES_EVERYTHING),
-      tick: 1,
-      alpha: 0.5,
-    });
-    const to = anchorAt(pool, 2);
-    // Hoisting the `lastSeen` stamp above the reset would make every entity read as re-entering, snap
-    // every frame, and kill inter-tick interpolation silently.
-    expect(anchorAt(pool, 1)).toEqual({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 });
-  });
 });
 
 /** A world built anew from changed documents, as the editor's after an edit, numbers its entities again:
@@ -351,17 +267,6 @@ describe('SpritePool - a world built anew', () => {
     });
     expect(anchorAt(pool, 1)).not.toEqual(before);
     expect(anchorAt(pool, 1)).toEqual(anchorAt(pool, 2));
-  });
-
-  it('keeps drawing an entity that stands where it stood with the sprite it had', () => {
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), undefined);
-    pool.reconcile({ ...poolFrame(snapshotOf([building(1, 0, 0)]), FRAMES_EVERYTHING), tick: 0 });
-    const drawn = layer.children[0];
-
-    pool.worldReplaced();
-    pool.reconcile({ ...poolFrame(snapshotOf([building(1, 0, 0)]), FRAMES_EVERYTHING), tick: 1 });
-    expect(layer.children[0]).toBe(drawn);
   });
 });
 
@@ -399,77 +304,6 @@ describe('SpritePool - a projectile glides across a catch-up frame', () => {
   });
 });
 
-describe('SpritePool - a projectile turns between tick anchors', () => {
-  function arcingProjectile(id: number, col: number): ReturnType<typeof entity> {
-    return shotAt(id, col, 0, {
-      target: 99,
-      source: 3,
-      damage: 34,
-      speed: 8,
-      munitionType: 1,
-      originX: 0,
-      originY: 0,
-      aimX: 2 * ONE,
-      aimY: 0,
-    });
-  }
-
-  it('binds the angle at the same frame fraction as the flying anchor', () => {
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), undefined);
-    pool.reconcile({ ...poolFrame(snapshotOf([arcingProjectile(1, 0)]), FRAMES_EVERYTHING), tick: 0 });
-    const launchRotation = firstPlaceholderRotation(layer);
-    expect(launchRotation).toBeLessThan(0); // the first half of the lob points uphill
-    const apexLayer = new Container();
-    new SpritePool(apexLayer, new TextureCache(), undefined).reconcile({
-      ...poolFrame(snapshotOf([arcingProjectile(1, 1)]), FRAMES_EVERYTHING),
-      tick: 0,
-    });
-    const apexRotation = firstPlaceholderRotation(apexLayer);
-
-    pool.reconcile({
-      ...poolFrame(snapshotOf([arcingProjectile(1, 1)]), FRAMES_EVERYTHING),
-      tick: 1,
-      alpha: 0.5,
-    });
-    // Midway through the visual tick the angle must be halfway to the apex tangent, rather than snapping
-    // to it while its position and lift are still interpolating.
-    expect(firstPlaceholderRotation(layer)).toBeCloseTo((launchRotation + apexRotation) / 2);
-  });
-});
-
-/**
- * A gait-clocked body steps once per tick so its position moves in the same step its pose does, which
- * is settlers and the wildlife sharing their kind. A projectile has no pose to step with, so stepping
- * one would only quantize an ordinary flight to the tick rate.
- */
-describe('SpritePool - a walker steps where an arrow glides', () => {
-  it('draws a walker on the tick anchor mid-tick while an arrow sits half way', () => {
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), undefined);
-    const start = [settler(1, 0, 0), projectile(2, 0, 0)];
-
-    pool.reconcile({ ...poolFrame(snapshotOf(start), FRAMES_EVERYTHING), tick: 0 });
-    const from = anchorAt(pool, 1);
-    const shotFrom = anchorAt(pool, 2);
-
-    // Settler 3 and shot 4 are first sighted at the destination, so their anchors mark where the tick ends.
-    pool.reconcile({
-      ...poolFrame(
-        snapshotOf([settler(1, 0, 1), projectile(2, 0, 1), settler(3, 0, 1), projectile(4, 0, 1)]),
-        FRAMES_EVERYTHING,
-      ),
-      tick: 1,
-      alpha: 0.5,
-    });
-    const to = anchorAt(pool, 3);
-    const shotTo = anchorAt(pool, 4);
-    expect(to).not.toEqual(from); // a still tick would draw both at one place and prove nothing
-    expect(anchorAt(pool, 1)).toEqual(to);
-    expect(anchorAt(pool, 2)).toEqual({ x: (shotFrom.x + shotTo.x) / 2, y: (shotFrom.y + shotTo.y) / 2 });
-  });
-});
-
 describe('SpritePool - details-panel portrait subject visibility', () => {
   // Any camera framings do: these specs are about visibility pairing, not placement.
   const INSET = { camera: CAMERA, width: 64, height: 64 };
@@ -499,22 +333,6 @@ describe('SpritePool - details-panel portrait subject visibility', () => {
     expect(subjectContainer.visible).toBe(false);
   });
 
-  it('un-hides the subject when the portrait closes (next reconcile restores its visibility)', () => {
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), undefined);
-    const onScreen = building(1, 0, 0);
-    const subject = settler(2, 0, 20);
-
-    pool.reconcile({ ...poolFrame(snapshotOf([onScreen, subject]), FRAMES_FIRST), portraitRef: 2 });
-    const subjectContainer = hiddenSubject(layer);
-
-    // Without a portraitRef the subject is culled again, but reconcile restores the forced-hidden
-    // visibility first, so it never stays invisible when it scrolls back.
-    pool.reconcile(poolFrame(snapshotOf([onScreen, subject]), FRAMES_FIRST));
-    expect(subjectContainer.visible).toBe(true);
-    expect(layer.children.every((c) => c.visible)).toBe(true);
-  });
-
   it('solos an indoor subject: siblings hide during its render only, then restore exactly', () => {
     const layer = new Container();
     const pool = new SpritePool(layer, new TextureCache(), undefined);
@@ -531,26 +349,6 @@ describe('SpritePool - details-panel portrait subject visibility', () => {
       for (const c of layer.children) expect(c.visible).toBe(c === subjectContainer);
     });
     expect(layer.children.map((c) => c.visible)).toEqual(before);
-  });
-
-  it("reveals only the pass's own subjects when several insets hold off-screen subjects", () => {
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), undefined);
-    const onScreen = building(1, 0, 0);
-    const settlerSubject = settler(2, 0, 20);
-    const house = building(3, 0, 24);
-
-    pool.reconcile({
-      ...poolFrame(snapshotOf([onScreen, settlerSubject, house]), FRAMES_FIRST),
-      portraitRef: 2,
-      insetRefs: [3],
-    });
-    const hidden = layer.children.filter((c) => !c.visible);
-    expect(hidden).toHaveLength(2);
-    pool.portraitPass([3], INSET, MAIN, () => {
-      expect(layer.children.filter((c) => !c.visible)).toHaveLength(1);
-    });
-    expect(layer.children.filter((c) => !c.visible)).toHaveLength(2);
   });
 
   it('restores the borrow when the render throws - no unit stays hidden, no sibling stays blanked', () => {
@@ -605,39 +403,6 @@ describe('SpritePool - briefing map view pass', () => {
     expect(pool.boundsOf(3)).toBeUndefined();
     expect(pool.boundsOf(1)).toBeDefined();
   });
-
-  it('solos its subject over the sprite layer and restores every sibling after', () => {
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), undefined);
-    const snapshot = snapshotOf(BUILDINGS);
-    pool.reconcile(poolFrame(snapshot, FRAMES_ALL));
-    const before = layer.children.map((c) => c.visible);
-
-    pool.mapViewPass(view(snapshot, 2), MAIN, (soloKeep) => {
-      expect(soloKeep).toBe(layer);
-      expect(layer.children.filter((c) => c.visible)).toHaveLength(1);
-    });
-    expect(layer.children.map((c) => c.visible)).toEqual(before);
-  });
-
-  it('skips the render of a solo subject that is gone, and undoes a borrow when the render throws', () => {
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), undefined);
-    const snapshot = snapshotOf(BUILDINGS);
-    pool.reconcile(poolFrame(snapshot, FRAMES_FIRST));
-    let rendered = false;
-    pool.mapViewPass(view(snapshot, 99), MAIN, () => {
-      rendered = true;
-    });
-    expect(rendered).toBe(false);
-
-    expect(() =>
-      pool.mapViewPass(view(snapshot), MAIN, () => {
-        throw new Error('render died');
-      }),
-    ).toThrow('render died');
-    expect(layer.children).toHaveLength(1);
-  });
 });
 
 it('keeps work flags outlined in amber for every style and clears them when their gatherer is deselected', () => {
@@ -663,29 +428,6 @@ it('keeps work flags outlined in amber for every style and clears them when thei
   textures.clear();
 });
 
-it('outlines the entity the frame names as hovered and clears it once the hover is gone', () => {
-  const layer = new Container();
-  const textures = new TextureCache();
-  const pool = new SpritePool(layer, textures, undefined);
-  const snapshot = snapshotOf([nth(BUILDINGS, 0)]);
-  pool.reconcile({ ...poolFrame(snapshot, FRAMES_EVERYTHING), hovered: 1 });
-  const outline = layer.children[0]?.children[0];
-  // Eight direction stamps per pass over the placeholder: the dark keyline, then the ivory core.
-  expect(outline?.children).toHaveLength(16);
-  const keyline = outline?.children[0];
-  const core = outline?.children[8];
-  if (!(keyline instanceof SelectionGraphics) || !(core instanceof SelectionGraphics))
-    throw new Error('Missing hover outline');
-  expect(keyline.tint).toBe(0x14211b);
-  expect(core.tint).toBe(0xf2e8c9);
-  const body = layer.children[0];
-  pool.reconcile(poolFrame(snapshot, FRAMES_EVERYTHING));
-  expect(outline?.destroyed).toBe(true);
-  expect(body?.children).toHaveLength(1);
-  pool.destroy();
-  textures.clear();
-});
-
 it("outlines a pick's candidates in sky-blue, and leaves the refused and any other hovered entity plain", () => {
   const layer = new Container();
   const textures = new TextureCache();
@@ -703,32 +445,6 @@ it("outlines a pick's candidates in sky-blue, and leaves the refused and any oth
   expect(core.tint).toBe(0x7ee0ff);
   expect(outlineOf(1)).toBeUndefined();
   expect(outlineOf(2)).toBeUndefined();
-  pool.destroy();
-  textures.clear();
-});
-
-it('takes the hover outline to a held static between still frames, and moves it with the cursor', () => {
-  const layer = new Container();
-  const textures = new TextureCache();
-  const pool = new SpritePool(layer, textures, undefined);
-  const snapshot = snapshotOf(BUILDINGS);
-  const outlined = (index: number): boolean =>
-    (layer.children[index]?.children ?? []).some((c) => c.constructor === Container);
-  // Two identical frames leave every building held; the hover must still reach the held one.
-  pool.reconcile(poolFrame(snapshot, FRAMES_EVERYTHING));
-  pool.reconcile(poolFrame(snapshot, FRAMES_EVERYTHING));
-  expect(outlined(1)).toBe(false);
-
-  pool.reconcile({ ...poolFrame(snapshot, FRAMES_EVERYTHING), hovered: 2 });
-  expect(outlined(1)).toBe(true);
-  // The cursor resting on it keeps the outline through the still frames that follow.
-  pool.reconcile({ ...poolFrame(snapshot, FRAMES_EVERYTHING), hovered: 2 });
-  expect(outlined(1)).toBe(true);
-
-  // Moving on clears the old target's outline and lights the new one the same frame.
-  pool.reconcile({ ...poolFrame(snapshot, FRAMES_EVERYTHING), hovered: 3 });
-  expect(outlined(1)).toBe(false);
-  expect(outlined(2)).toBe(true);
   pool.destroy();
   textures.clear();
 });

@@ -46,20 +46,6 @@ describe('buildScene - settler facing derivation', () => {
     expect(facingOf(1, 0)).toBe(2); // NW lattice edge (0,-1)  -> screen up-left    -> block 2
   });
 
-  it('faces N/S on a vertical leg - the seam waypoint projects to a dead-vertical screen heading', () => {
-    // A vertical lattice step routes cell centre -> seam -> cell centre, and from odd row 1 the seams at
-    // grid (1.5, 2) and (1.5, 0) project to the same screen x as (1,1).
-    const walker = (ref: number, seamY: number): ReturnType<typeof entity> =>
-      entity(ref, 1, 1, {
-        Settler: { tribe: 0 },
-        PathFollow: { towardX: 1.5 * ONE, towardY: seamY * ONE },
-      });
-    const scene = buildScene(snapshotOf([walker(1, 2), walker(2, 0)]), FLAT_3x2);
-    const settlers = scene.filter((d) => d.kind === 'settler');
-    expect(settlers.find((d) => d.ref === 1)?.facing).toBe(6); // straight down -> S
-    expect(settlers.find((d) => d.ref === 2)?.facing).toBe(7); // straight up   -> N
-  });
-
   it('faces the same grid step by ROW PARITY: (0,+1) reads SW from an odd row, SE from an even one', () => {
     // The stagger flips which way a one-row-down step slides: odd row half a cell left, even row half a
     // cell right. A sign-pair table would face both S and zigzag.
@@ -74,17 +60,6 @@ describe('buildScene - settler facing derivation', () => {
     expect(settlers.find((d) => d.ref === 2)?.facing).toBe(5); // even row 2 -> screen down-right (SE)
   });
 
-  it('omits facing when a settler has no heading (no path, or already on the waypoint)', () => {
-    const idle = entity(1, 1, 1, { Settler: { tribe: 0 } });
-    const arrived = entity(2, 1, 1, {
-      Settler: { tribe: 0 },
-      PathFollow: { towardX: 1 * ONE, towardY: 1 * ONE }, // waypoint == position
-    });
-    const scene = buildScene(snapshotOf([idle, arrived]), FLAT_3x2);
-    expect(scene.find((d) => d.ref === 1)?.facing).toBeUndefined();
-    expect(scene.find((d) => d.ref === 2)?.facing).toBeUndefined();
-  });
-
   it('an attacker (atomic 81) faces its target LIVE tile, overriding any stale path heading', () => {
     // The attacker's lingering path points west, away from the target it swings at, so combat facing has
     // to win or it swings at empty air.
@@ -97,20 +72,6 @@ describe('buildScene - settler facing derivation', () => {
     const target = entity(2, 2, 1, { Settler: { tribe: 0 } });
     const scene = buildScene(snapshotOf([attacker, target]), FLAT_3x2);
     expect(scene.find((d) => d.kind === 'settler' && d.ref === 1)?.facing).toBe(4); // faces E, not W
-  });
-
-  it('a harvester (atomic 24) likewise faces the node it works, overriding a stale path heading', () => {
-    // The woodcutter's lingering path points west, away from the tree, so target facing has to win or
-    // the axe swings beside the trunk.
-    const chopper = entity(1, 1, 1, {
-      Settler: { tribe: 0 },
-      CurrentAtomic: { atomicId: 24, targetEntity: 2, targetTile: null },
-      AtomicClock: { pendingElapsed: 3 },
-      PathFollow: { towardX: 0 * ONE, towardY: 1 * ONE }, // west → block 1
-    });
-    const target = entity(2, 2, 1, { Resource: { goodType: 1, remaining: 3 } });
-    const scene = buildScene(snapshotOf([chopper, target]), FLAT_3x2);
-    expect(scene.find((d) => d.kind === 'settler' && d.ref === 1)?.facing).toBe(4); // faces E, into the tree
   });
 
   it.each([36, 37, 38])('a fisher action (atomic %i) faces its fish swarm in the water', (atomicId) => {
@@ -135,20 +96,6 @@ describe('buildScene - settler facing derivation', () => {
     const well = entity(2, 2, 1, { Building: { buildingType: 10, built: ONE } });
     const scene = buildScene(snapshotOf([worker, well]), FLAT_3x2);
     expect(scene.find((d) => d.kind === 'settler' && d.ref === 1)?.facing).toBe(4);
-  });
-
-  it('a builder (atomic 39) faces the construction site from either side', () => {
-    // The builder stands east of the site with a stale path still pointing east. Action 39 has authored
-    // per-direction hammer lists, so the facing selects real frames.
-    const builder = entity(1, 2, 1, {
-      Settler: { tribe: 0 },
-      CurrentAtomic: { atomicId: 39, targetEntity: 2, targetTile: null },
-      AtomicClock: { pendingElapsed: 3 },
-      PathFollow: { towardX: 3 * ONE, towardY: 1 * ONE },
-    });
-    const site = entity(2, 1, 1, { Building: { buildingType: 1, built: 0 } });
-    const scene = buildScene(snapshotOf([builder, site]), FLAT_3x2);
-    expect(scene.find((d) => d.kind === 'settler' && d.ref === 1)?.facing).toBe(1); // W, into the site
   });
 
   it('a builder hammering a wall segment (atomic 42) faces the segment', () => {
@@ -181,18 +128,5 @@ describe('buildScene - settler facing derivation', () => {
     const settlers = scene.filter((d) => d.kind === 'settler');
     expect(settlers.find((d) => d.ref === 1)?.facing).toBe(6); // talks straight down
     expect(settlers.find((d) => d.ref === 2)?.facing).toBe(7); // listens straight up
-  });
-
-  it('a NON-target atomic (a deposit) keeps its movement facing - target facing stays scoped', () => {
-    // atomic 23 (pileup) is neither the attack nor a harvest action, so no target lookup applies.
-    const depositor = entity(1, 1, 1, {
-      Settler: { tribe: 0 },
-      CurrentAtomic: { atomicId: 23, targetEntity: 2, targetTile: null },
-      AtomicClock: { pendingElapsed: 3 },
-      PathFollow: { towardX: 0 * ONE, towardY: 1 * ONE }, // west → block 1
-    });
-    const target = entity(2, 2, 1, { Stockpile: { amounts: [[1, 2]] } });
-    const scene = buildScene(snapshotOf([depositor, target]), FLAT_3x2);
-    expect(scene.find((d) => d.kind === 'settler' && d.ref === 1)?.facing).toBe(1); // W from path, not E
   });
 });

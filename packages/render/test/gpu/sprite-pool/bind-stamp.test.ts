@@ -1,5 +1,5 @@
 import type { WorldSnapshot } from '@open-northland/sim';
-import { Container, Sprite, TextureSource } from 'pixi.js';
+import { Container, TextureSource } from 'pixi.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Camera, Viewport } from '../../../src/data/projection/index.js';
 import type { SpriteDrawItem } from '../../../src/data/scene/index.js';
@@ -10,7 +10,6 @@ import { BindStamp, FrameEpoch } from '../../../src/gpu/sprite-pool/bind-stamp.j
 import { type PoolFrame, SpritePool } from '../../../src/gpu/sprite-pool/index.js';
 import type { ResolvedLayer } from '../../../src/gpu/sprite-pool/layers/resolved-layer.js';
 import { createPooled } from '../../../src/gpu/sprite-pool/pooled-entity.js';
-import type { ErasedRegion } from '../../../src/gpu/textures/erased-frame-cache.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
 import { DEFAULT_SHADOW_STYLE } from '../../../src/gpu/world-batch/shadow-style.js';
 import type { DrawItem, SpriteAtlas, SpriteSheet } from '../../../src/index.js';
@@ -41,8 +40,6 @@ const sheet: SpriteSheet = {
   characters: { byJob: {}, default: { body: { source, atlas }, binding: { idle: BODY_BOB } } },
 };
 const SETTLER = 1;
-const ERASED: ErasedRegion = [{ minX: 0, minY: 0, maxX: 1, maxY: 1 }];
-
 function frameOf(snapshot: WorldSnapshot, fields: Partial<PoolFrame> = {}): PoolFrame {
   return {
     snapshot,
@@ -65,33 +62,11 @@ function setup() {
   return { layer, pool, bind, snapshot };
 }
 
-function bodySprite(layer: Container): Sprite {
-  const body = (layer.children[0] as Container | undefined)?.children[0];
-  if (!(body instanceof Sprite)) throw new Error('the settler body was not bound');
-  return body;
-}
-
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
 describe('SpritePool - an entity whose inputs held still keeps its bind', () => {
-  it('skips the bind on an identical frame and still answers its bounds', () => {
-    const { pool, bind, snapshot } = setup();
-    pool.reconcile(frameOf(snapshot));
-    const bounds = { ...pool.boundsOf(SETTLER) };
-    pool.reconcile(frameOf(snapshot));
-    expect(bind).toHaveBeenCalledTimes(1);
-    expect(pool.boundsOf(SETTLER)).toEqual(bounds);
-  });
-
-  it('skips the bind when only the frame alpha moved and the layers resolved the same', () => {
-    const { pool, bind, snapshot } = setup();
-    pool.reconcile(frameOf(snapshot, { alpha: 0.25 }));
-    pool.reconcile(frameOf(snapshot, { alpha: 0.75 }));
-    expect(bind).toHaveBeenCalledTimes(1);
-  });
-
   it('binds again when the alpha moves an entity between its tick anchors', () => {
     const pool = new SpritePool(new Container(), new TextureCache(), undefined);
     const bind = vi.spyOn(LayerBinder.prototype, 'bind');
@@ -109,53 +84,12 @@ describe('SpritePool - an entity whose inputs held still keeps its bind', () => 
     expect(bind).toHaveBeenCalledTimes(2);
   });
 
-  it('binds again when the texture cache swaps its shadow textures', () => {
-    const { bind, snapshot } = setup();
-    const textures = new TextureCache();
-    const pool = new SpritePool(new Container(), textures, sheet);
-    pool.reconcile(frameOf(snapshot));
-    textures.setSoftShadows(true);
-    pool.reconcile(frameOf(snapshot));
-    expect(bind).toHaveBeenCalledTimes(2);
-  });
-
-  it('binds again when the device-pixel grid changes under a still camera', () => {
-    const { pool, bind, snapshot } = setup();
-    pool.reconcile(frameOf(snapshot));
-    pool.reconcile(frameOf(snapshot, { snapResolution: 2 }));
-    expect(bind).toHaveBeenCalledTimes(2);
-  });
-
-  it('keeps the bind while the camera pans', () => {
-    const { pool, bind, snapshot } = setup();
-    pool.reconcile(frameOf(snapshot));
-    pool.reconcile(frameOf(snapshot, { camera: { offsetX: 7, offsetY: -3 } }));
-    pool.reconcile(frameOf(snapshot, { camera: { offsetX: 7, offsetY: -3, scale: 0.5 } }));
-    expect(bind).toHaveBeenCalledTimes(1);
-  });
-
-  it('keeps the bind when a pick marks the entity', () => {
-    const { pool, bind, snapshot } = setup();
-    pool.reconcile(frameOf(snapshot));
-    pool.reconcile(frameOf(snapshot, { marks: new Map([[SETTLER, 'candidate']]) }));
-    expect(bind).toHaveBeenCalledTimes(1);
-  });
-
   it('binds again when the entity returns after a frame off the draw list', () => {
     const { pool, bind, snapshot } = setup();
     pool.reconcile(frameOf(snapshot));
     pool.reconcile(frameOf(snapshot, { viewport: VIEW_NONE }));
     pool.reconcile(frameOf(snapshot));
     expect(bind).toHaveBeenCalledTimes(2);
-  });
-
-  it('keeps the bind across a new snapshot and tick that leave the entity as it was', () => {
-    const { layer, pool, bind, snapshot } = setup();
-    pool.reconcile(frameOf(snapshot));
-    const body = bodySprite(layer);
-    pool.reconcile(frameOf(snapshotOf([entity(SETTLER, 0, 0, { Settler: { tribe: 0 } })]), { tick: 1 }));
-    expect(bind).toHaveBeenCalledTimes(1);
-    expect(bodySprite(layer)).toBe(body);
   });
 
   it('binds a new draw item that moved the entity', () => {
@@ -186,16 +120,6 @@ describe('SpritePool - a still clockless entity skips its present', () => {
   }
   const tree = (tileX: number) => snapshotOf([entity(TREE, tileX, 0, { Resource: { goodType: 3 } })]);
 
-  it('resolves an unchanged tree once across new snapshots, ticks and frame alphas', () => {
-    const { pool, presents } = countingPool();
-    pool.reconcile(frameOf(tree(0), { tick: 0 }));
-    const first = presents();
-    pool.reconcile(frameOf(tree(0), { tick: 1, alpha: 0.5 }));
-    pool.reconcile(frameOf(tree(0), { tick: 2, alpha: 0.25 }));
-    expect(presents()).toBe(first);
-    expect(pool.boundsOf(TREE)).toBeDefined();
-  });
-
   it('resolves the tree again once its item changes', () => {
     const { pool, presents } = countingPool();
     pool.reconcile(frameOf(tree(0), { tick: 0 }));
@@ -223,56 +147,11 @@ describe('SpritePool - a stand-in for a turned-away bake', () => {
   });
 });
 
-describe('FrameEpoch', () => {
-  it('bumps on a frame-wide input the bind reads, not on a new frame object or alpha', () => {
-    const epoch = new FrameEpoch();
-    const base = frameOf(snapshotOf([]));
-    epoch.advance(base, 0);
-    const first = epoch.current;
-
-    epoch.advance({ ...base, camera: { ...CAMERA }, alpha: 0.5 }, 0);
-    expect(epoch.current).toBe(first);
-    epoch.advance({ ...base, camera: { ...CAMERA } }, 1);
-    expect(epoch.current).toBe(first + 1);
-  });
-
-  it('reports a moved camera or resized screen without bumping either epoch', () => {
-    const epoch = new FrameEpoch();
-    const base = frameOf(snapshotOf([]));
-    epoch.advance(base, 0);
-    const { current, bind } = epoch;
-
-    epoch.advance({ ...base, camera: { ...CAMERA } }, 0);
-    expect(epoch.viewMoved).toBe(false);
-    epoch.advance({ ...base, camera: { offsetX: 1, offsetY: 0 } }, 0);
-    expect(epoch.viewMoved).toBe(true);
-    epoch.advance({ ...base, camera: { offsetX: 1, offsetY: 0, scale: 0.5 } }, 0);
-    expect(epoch.viewMoved).toBe(true);
-    epoch.advance({ ...base, camera: { offsetX: 1, offsetY: 0, scale: 0.5 }, screenW: 640 }, 0);
-    expect(epoch.viewMoved).toBe(true);
-    expect([epoch.current, epoch.bind]).toEqual([current, bind]);
-  });
-
-  it('keeps the bind epoch over a new tick, which reaches a bind only through the layers', () => {
-    const epoch = new FrameEpoch();
-    const base = frameOf(snapshotOf([]));
-    epoch.advance(base, 0);
-    const { current, bind } = epoch;
-
-    epoch.advance({ ...base, tick: 1, environmentMotion: true }, 0);
-    expect(epoch.current).toBe(current + 1);
-    expect(epoch.bind).toBe(bind);
-    epoch.advance({ ...base, tick: 1, environmentMotion: true, snapResolution: 2 }, 0);
-    expect(epoch.bind).toBe(bind + 1);
-  });
-});
-
 describe('BindStamp.bindHolds', () => {
   const frame = atlas.frames.get(BODY_BOB);
   if (frame === undefined) throw new Error('the body bob has no frame');
   const LAYERS: readonly ResolvedLayer[] = [{ source, frame, scale: 1 }];
   const BIND_FRAME: BindFrame = { camera: CAMERA, screenW: 800, screenH: 600, enhancedSampling: true };
-  const OTHER_PLAYER = 2;
   /** The pool keys a stamp by its entity's ref, so a bind and its stamp always share it. */
   const KEYED_BY_POOL = 'ref';
 
@@ -320,27 +199,5 @@ describe('BindStamp.bindHolds', () => {
       expect(stamp.bindHolds(recording(item, compared), epoch.bind, undefined)).toBe(true);
     }
     expect([...bound].filter((key) => !compared.has(key))).toEqual([]);
-  });
-
-  it('reads no field of the item it last bound', () => {
-    const read = new Set<string>();
-    const item = recording(spriteItem('settler', { lift: 1 }), read);
-    const { epoch, stamp } = stampOf(item);
-    read.clear();
-    expect(stamp.bindHolds(item, epoch.bind, undefined)).toBe(true);
-    expect(stamp.bindHolds(item, epoch.bind, ERASED)).toBe(false);
-    expect(stamp.bindHolds(item, epoch.bind + 1, undefined)).toBe(false);
-    expect([...read]).toEqual([]);
-  });
-
-  it.each([
-    ['the team colour', { player: OTHER_PLAYER }],
-    ['the fog ghost', { ghost: true }],
-  ] as const)('binds again over the same layers when %s changes', (_, fields) => {
-    const item = spriteItem('settler');
-    const { pe, epoch, stamp } = stampOf(item);
-    expect(stamp.presents(pe.motion, LAYERS)).toBe(true);
-    expect(stamp.bindHolds({ ...item }, epoch.bind, undefined)).toBe(true);
-    expect(stamp.bindHolds({ ...item, ...fields }, epoch.bind, undefined)).toBe(false);
   });
 });

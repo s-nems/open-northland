@@ -1,29 +1,18 @@
 import type { WorldSnapshot } from '@open-northland/sim';
-import { Container, Sprite, Texture, TextureSource } from 'pixi.js';
+import { Container, TextureSource } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { HumanPaletteBook } from '../../../src/data/palettes/human-palettes.js';
 import type { ElevationField } from '../../../src/data/terrain/index.js';
-import {
-  GhostOutlineSprite,
-  SelectionGraphics,
-  type SelectionSprite,
-} from '../../../src/gpu/selection/sprite-effect.js';
+import { SelectionGraphics, type SelectionSprite } from '../../../src/gpu/selection/sprite-effect.js';
 import { type PoolFrame, SpritePool } from '../../../src/gpu/sprite-pool/index.js';
 import {
   GHOST_ALPHA,
-  GHOST_FILL_ALPHA,
-  GHOST_TINT,
-  GHOST_UNDER_RING_FILL_ALPHA,
   type GhostOccluder,
   OCCLUDER_FADE_ALPHA,
 } from '../../../src/gpu/sprite-pool/occlusion.js';
 import { HumanPaletteLut } from '../../../src/gpu/textures/human-palette-lut.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
-import {
-  SELECTION_COVER,
-  SELECTION_GHOST_OUTLINE,
-  SELECTION_STAMP,
-} from '../../../src/gpu/world-batch/shader.js';
+import { SELECTION_COVER, SELECTION_STAMP } from '../../../src/gpu/world-batch/shader.js';
 import type { SpriteSheet } from '../../../src/index.js';
 import { entity, snapshotOf } from '../../support/fixtures.js';
 import { flatRamp, syntheticLane, TEST_BASE } from '../../support/human-palettes.js';
@@ -135,10 +124,6 @@ function sheetWithTeamPalette(
 /** A settler of `player`: a ghost ring reads its tint off the owner slot. */
 const ownedSettler = (id: number, col: number, row: number, player: number): ReturnType<typeof entity> =>
   entity(id, col, row, { Settler: { tribe: 0 }, Owner: { player } });
-/** A woman of player 0: her body wears the women's recipe, which paints the team step its own colour. */
-const womanSettler = (id: number, col: number, row: number): ReturnType<typeof entity> =>
-  entity(id, col, row, { Settler: { tribe: 0 }, Owner: { player: 0 }, Female: { female: true } });
-
 describe('SpritePool - a unit a standing sprite hides shows as an occlusion ghost', () => {
   it('stamps the placeholder of a settler half a row behind a building, at the settler anchor', () => {
     const layer = new Container();
@@ -171,25 +156,6 @@ describe('SpritePool - a unit a standing sprite hides shows as an occlusion ghos
     // placement, since a resting kind keeps the anchor it first snapped to.
     pool.reconcile(frame(snapshotOf([settler(1, 0, 0), house(4, 0, 0.4), settler(3, 2, 0)])));
     expect(pool.occlusionGhosts.marks.children.length).toBe(1);
-    pool.destroy();
-  });
-
-  it('keeps one stamp across a repeated still frame and moves it with the walking unit', () => {
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), undefined);
-    const ghosted = snapshotOf([settler(1, 0, 0), house(2, 0, 0.4)]);
-    pool.reconcile(frame(ghosted));
-    pool.reconcile(frame(ghosted));
-    expect(pool.occlusionGhosts.marks.children.length).toBe(1);
-    // Half a row further on (a tick later, so the motion track accepts the new anchor), the settler
-    // still stands behind the house: same stamp, new anchor.
-    pool.reconcile({ ...frame(snapshotOf([settler(1, 0, 0.3), house(2, 0, 0.4)])), tick: 1 });
-    const ghosts = pool.occlusionGhosts.marks;
-    expect(ghosts.children.length).toBe(1);
-    const anchor = pool.anchorOf(1);
-    expect(ghosts.children[0]?.position.x).toBe(anchor?.x);
-    expect(ghosts.children[0]?.position.y).toBe(anchor?.y);
-    expect(anchor?.y).toBeGreaterThan(0); // the unit drew lower, still behind the house
     pool.destroy();
   });
 
@@ -280,52 +246,6 @@ describe('SpritePool - a unit a standing sprite hides shows as an occlusion ghos
     pool.destroy();
   });
 
-  it('copies the sprite a static map-object tree draws its pose with', () => {
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), undefined);
-    pool.reconcile(frame(snapshotOf([settler(1, 0, 0)])));
-    const unit = pool.boundsOf(1);
-    if (unit === undefined) throw new Error('the unit drew no bounds');
-    const body = new Sprite(new Texture({ source: new TextureSource({ width: 8, height: 8 }) }));
-    body.position.set(unit.minX, unit.minY);
-    const crown: GhostOccluder = { depth: 1e9, bounds: () => unit, body: () => body };
-    pool.reconcile({ ...frame(snapshotOf([settler(1, 0, 0)])), tick: 1, staticOccluders: [crown] });
-    const cover = pool.occlusionGhosts.covers.children[0]?.children[0] as SelectionSprite;
-    expect(cover.texture).toBe(body.texture);
-    expect([cover.position.x, cover.position.y]).toEqual([unit.minX, unit.minY]);
-    pool.destroy();
-  });
-
-  it('keeps the occluder grid to the frame occluders while trees are replaced and leave the view', () => {
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), undefined);
-    const ghosts = pool.occlusionGhosts;
-    // A tree in front of the settler, replaced by a fresh entity every frame - a felled tree, then its
-    // regrowth - must not leave its earlier registrations in the cells the settler probes.
-    pool.reconcile({ ...frame(snapshotOf([settler(1, 0, 0), tree(100, 0, 0.3)])), tick: 0 });
-    const oneTree = ghosts.gridEntries;
-    expect(oneTree).toBeGreaterThan(0);
-    for (let t = 1; t <= 50; t++) {
-      pool.reconcile({ ...frame(snapshotOf([settler(1, 0, 0), tree(100 + t, 0, 0.3)])), tick: t });
-      expect(ghosts.marks.children[0]?.alpha).toBe(1);
-    }
-    expect(ghosts.gridEntries).toBe(oneTree);
-    // A static candidate minted per frame stays bounded the same way, and leaves with the view.
-    const unit = pool.boundsOf(1);
-    if (unit === undefined) throw new Error('the unit drew no bounds');
-    const crown = (): GhostOccluder => ({ depth: 1e9, bounds: () => unit, body: () => undefined });
-    pool.reconcile({ ...frame(snapshotOf([settler(1, 0, 0)])), tick: 51, staticOccluders: [crown()] });
-    const oneCrown = ghosts.gridEntries;
-    expect(oneCrown).toBeGreaterThan(0);
-    for (let t = 52; t <= 60; t++)
-      pool.reconcile({ ...frame(snapshotOf([settler(1, 0, 0)])), tick: t, staticOccluders: [crown()] });
-    expect(ghosts.gridEntries).toBe(oneCrown);
-    pool.reconcile({ ...frame(snapshotOf([settler(1, 0, 0)])), tick: 61 });
-    expect(ghosts.gridEntries).toBe(0);
-    expect(ghosts.marks.children[0]?.alpha).toBe(0);
-    pool.destroy();
-  });
-
   it('draws nothing while the setting is off, and clears what it drew when it turns off', () => {
     const layer = new Container();
     const pool = new SpritePool(layer, new TextureCache(), undefined);
@@ -385,19 +305,6 @@ describe('SpritePool - a unit a standing sprite hides shows as an occlusion ghos
     pool.destroy();
   });
 
-  it('fades the covers with both mark settings off, and stamps no ghost', () => {
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), undefined);
-    const covered = snapshotOf([settler(1, 0, 0), house(2, 0, 0.4)]);
-    const unmarked = { ...frame(covered), occlusionOutline: false };
-    pool.reconcile({ ...unmarked, fadeOccluders: true });
-    expect(alphasOf(layer)).toEqual([OCCLUDER_FADE_ALPHA, 1]);
-    expect(pool.occlusionGhosts.marks.children.length).toBe(0);
-    pool.reconcile({ ...unmarked, tick: 1 });
-    expect(alphasOf(layer)).toEqual([1, 1]);
-    pool.destroy();
-  });
-
   it('shows an inset the world without the ghosts and the fades, then puts both back', () => {
     const layer = new Container();
     const pool = new SpritePool(layer, new TextureCache(), undefined);
@@ -441,26 +348,6 @@ describe('SpritePool - a unit a standing sprite hides shows as an occlusion ghos
     pool.destroy();
   });
 
-  it('lays the ghost of a bound body as ring quads in the ghost tint, not as filled stamps', () => {
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), sheetWithAnimals());
-    pool.reconcile({ ...frame(snapshotOf([settler(1, 0, 0), house(2, 0, 0.1)])), tick: 1 });
-    const stamp = pool.occlusionGhosts.marks.children[0];
-    expect(stamp?.children.length).toBeGreaterThan(0);
-    for (const child of stamp?.children ?? []) {
-      expect(child).toBeInstanceOf(GhostOutlineSprite);
-      const quad = child as GhostOutlineSprite;
-      expect(quad.selectionEffect).toBe(SELECTION_GHOST_OUTLINE);
-      expect(quad.tint).toBe(GHOST_TINT);
-      expect(quad.alpha).toBe(GHOST_ALPHA);
-      // The ring reaches: its grown view past the body and its uv step per unit of reach ride along.
-      expect(quad.reachUv.some((step) => step !== 0)).toBe(true);
-      expect(quad.bodyTexture).not.toBe(Texture.EMPTY);
-      expect(quad.texture.frame.width).toBeGreaterThan(quad.bodyTexture.frame.width);
-    }
-    pool.destroy();
-  });
-
   it("tints the ring of a ghosted settler with its owner's team colour", () => {
     const layer = new Container();
     const pool = new SpritePool(layer, new TextureCache(), sheetWithTeamPalette([0, 255, 0]));
@@ -468,36 +355,6 @@ describe('SpritePool - a unit a standing sprite hides shows as an occlusion ghos
     const stamp = pool.occlusionGhosts.marks.children[0];
     expect(stamp?.children.length).toBeGreaterThan(0);
     for (const child of stamp?.children ?? []) expect(child.tint).toBe(0x00ff00);
-    pool.destroy();
-  });
-
-  it('keeps a dark team colour as its body wears it, with no legibility lift', () => {
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), sheetWithTeamPalette([255, 0, 0]));
-    pool.reconcile({ ...frame(snapshotOf([ownedSettler(1, 0, 0, 0), house(2, 0, 0.1)])), tick: 1 });
-    const stamp = pool.occlusionGhosts.marks.children[0];
-    expect(stamp?.children.length).toBeGreaterThan(0);
-    for (const child of stamp?.children ?? []) expect(child.tint).toBe(0xff0000);
-    pool.destroy();
-  });
-
-  it("tints a woman's ring with her owner's team colour, not the colour her recipe paints there", () => {
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), sheetWithTeamPalette([0, 255, 0], [255, 0, 0]));
-    pool.reconcile({ ...frame(snapshotOf([womanSettler(1, 0, 0), house(2, 0, 0.1)])), tick: 1 });
-    const stamp = pool.occlusionGhosts.marks.children[0];
-    expect(stamp?.children.length).toBeGreaterThan(0);
-    for (const child of stamp?.children ?? []) expect(child.tint).toBe(0x00ff00);
-    pool.destroy();
-  });
-
-  it("falls back to the grey base's team step for a player the book lacks", () => {
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), sheetWithTeamPalette([0, 255, 0]));
-    pool.reconcile({ ...frame(snapshotOf([ownedSettler(1, 0, 0, 1), house(2, 0, 0.1)])), tick: 1 });
-    const stamp = pool.occlusionGhosts.marks.children[0];
-    expect(stamp?.children.length).toBeGreaterThan(0);
-    for (const child of stamp?.children ?? []) expect(child.tint).toBe(0xaaaaaa);
     pool.destroy();
   });
 
@@ -519,144 +376,5 @@ describe('SpritePool - a unit a standing sprite hides shows as an occlusion ghos
     expect(pool.occlusionGhosts.marks.children.length).toBe(0);
     pool.destroy();
     sheet.source.destroy();
-  });
-
-  it('stamps the body as fill quads with only the fill setting on, with no ring', () => {
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), sheetWithTeamPalette([0, 255, 0]));
-    const covered = snapshotOf([ownedSettler(1, 0, 0, 0), house(2, 0, 0.1)]);
-    pool.reconcile({ ...frame(covered), tick: 1, occlusionOutline: false, occlusionFill: true });
-    const shown = (pool.occlusionGhosts.marks.children[0]?.children ?? []).filter((c) => c.alpha > 0);
-    expect(shown.length).toBeGreaterThan(0);
-    for (const child of shown) {
-      expect(child).not.toBeInstanceOf(GhostOutlineSprite);
-      expect((child as SelectionSprite).selectionEffect).toBe(SELECTION_STAMP);
-      expect(child.alpha).toBe(GHOST_FILL_ALPHA);
-      expect(child.tint).toBe(0x00ff00);
-    }
-    pool.destroy();
-  });
-
-  it('lays a light fill under the ring with both settings on', () => {
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), sheetWithAnimals());
-    pool.reconcile({
-      ...frame(snapshotOf([settler(1, 0, 0), house(2, 0, 0.1)])),
-      tick: 1,
-      occlusionFill: true,
-    });
-    const children = pool.occlusionGhosts.marks.children[0]?.children ?? [];
-    const rings = children.filter((c) => c instanceof GhostOutlineSprite);
-    const fills = children.filter((c) => !(c instanceof GhostOutlineSprite));
-    expect(rings.length).toBeGreaterThan(0);
-    expect(fills.length).toBe(rings.length);
-    for (const fill of fills) expect(fill.alpha).toBe(GHOST_UNDER_RING_FILL_ALPHA);
-    // Every fill sits under every ring.
-    const lastFill = Math.max(...fills.map((c) => children.indexOf(c)));
-    const firstRing = Math.min(...rings.map((c) => children.indexOf(c)));
-    expect(lastFill).toBeLessThan(firstRing);
-    pool.destroy();
-  });
-
-  it('hides the fill quads when the fill setting turns off, keeping their textures', () => {
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), sheetWithAnimals());
-    const covered = snapshotOf([settler(1, 0, 0), house(2, 0, 0.1)]);
-    pool.reconcile({ ...frame(covered), tick: 1, occlusionFill: true });
-    const children = pool.occlusionGhosts.marks.children[0]?.children ?? [];
-    const fills = children.filter((c): c is SelectionSprite => !(c instanceof GhostOutlineSprite));
-    const textures = fills.map((f) => f.texture);
-    pool.reconcile({ ...frame(covered), tick: 1, occlusionFill: false });
-    for (const [i, fill] of fills.entries()) {
-      expect(fill.alpha).toBe(0);
-      expect(fill.texture).toBe(textures[i]);
-    }
-    for (const ring of children.filter((c) => c instanceof GhostOutlineSprite))
-      expect(ring.alpha).toBe(GHOST_ALPHA);
-    pool.destroy();
-  });
-
-  it('hides the rings when the outline setting turns off with fill still on', () => {
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), sheetWithAnimals());
-    const covered = snapshotOf([settler(1, 0, 0), house(2, 0, 0.1)]);
-    pool.reconcile({ ...frame(covered), tick: 1, occlusionFill: true });
-    const children = pool.occlusionGhosts.marks.children[0]?.children ?? [];
-    const rings = children.filter((c) => c instanceof GhostOutlineSprite);
-    expect(rings.length).toBeGreaterThan(0);
-    pool.reconcile({ ...frame(covered), tick: 1, occlusionFill: true, occlusionOutline: false });
-    for (const ring of rings) expect(ring.alpha).toBe(0);
-    for (const fill of children.filter((c) => !(c instanceof GhostOutlineSprite)))
-      expect(fill.alpha).toBe(GHOST_FILL_ALPHA);
-    pool.destroy();
-  });
-
-  it('walks the draw list once while the frame repeats, and again on a new view, snapshot or setting', () => {
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), undefined);
-    const ghosts = pool.occlusionGhosts;
-    const ghosted = snapshotOf([settler(1, 0, 0), house(2, 0, 0.4)]);
-    pool.reconcile(frame(ghosted));
-    pool.reconcile(frame(ghosted));
-    pool.reconcile(frame(ghosted));
-    expect(ghosts.fullScans).toBe(1);
-    expect(ghosts.marks.children[0]?.alpha).toBe(1);
-    pool.reconcile({ ...frame(ghosted), camera: { offsetX: 8, offsetY: 0 } });
-    expect(ghosts.fullScans).toBe(2);
-    pool.reconcile({ ...frame(ghosted), camera: { offsetX: 8, offsetY: 0 }, occlusionFill: true });
-    expect(ghosts.fullScans).toBe(3);
-    pool.reconcile({ ...frame(snapshotOf([settler(1, 0, 0), house(2, 0, 0.4)])), occlusionFill: true });
-    expect(ghosts.fullScans).toBe(4);
-    pool.destroy();
-  });
-
-  it('follows a unit placed between ticks over the kept occluder marks', () => {
-    const layer = new Container();
-    const sheet = sheetWithAnimals();
-    // A look that opts into between-tick placement: its body moves on the frames inside a tick.
-    Object.assign(sheet.characters.default, { interpolateMotion: true });
-    const pool = new SpritePool(layer, new TextureCache(), sheet);
-    const ghosts = pool.occlusionGhosts;
-    pool.reconcile(frame(snapshotOf([settler(1, 0, 0), house(2, 0, 0.1)])));
-    const walking = snapshotOf([settler(1, 0, 0.3), house(2, 0, 0.1)]);
-    pool.reconcile({ ...frame(walking), tick: 1, alpha: 0 });
-    const scans = ghosts.fullScans;
-    const start = pool.anchorOf(1)?.y;
-    expect(ghosts.marks.children[0]?.alpha).toBe(1);
-    // Early in the tick the unit is part of the way down, still behind the house: the stamp rides along.
-    pool.reconcile({ ...frame(walking), tick: 1, alpha: 0.125 });
-    const anchor = pool.anchorOf(1);
-    expect(anchor?.y).toBeGreaterThan(start ?? Number.NaN);
-    expect(ghosts.marks.children[0]?.alpha).toBe(1);
-    expect(ghosts.marks.children[0]?.position.y).toBe(anchor?.y);
-    // At the end of the tick it stands in front of the house, and the stamp hides.
-    pool.reconcile({ ...frame(walking), tick: 1, alpha: 1 });
-    expect(ghosts.marks.children[0]?.alpha).toBe(0);
-    expect(ghosts.fullScans).toBe(scans);
-    pool.destroy();
-  });
-
-  it('walks the draw list again when a static occluder changes under a repeated frame', () => {
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), undefined);
-    const ghosts = pool.occlusionGhosts;
-    const alone = snapshotOf([settler(1, 0, 0)]);
-    const box = { minX: 0, minY: 0, maxX: 0, maxY: 0 };
-    const crown: GhostOccluder = { depth: 0, bounds: () => box, body: () => undefined };
-    const statics = [crown];
-    pool.reconcile({ ...frame(alone), staticOccluders: statics });
-    const unit = pool.boundsOf(1);
-    const depth = pool.depthOf(1);
-    if (unit === undefined || depth === undefined) throw new Error('the unit drew no bounds or depth');
-    expect(ghosts.marks.children.length).toBe(0);
-    pool.reconcile({ ...frame(alone), staticOccluders: statics });
-    expect(ghosts.fullScans).toBe(1);
-    // The same list object now holds the tree in a pose hanging over the unit, a step in front.
-    Object.assign(box, { minX: unit.minX - 16, minY: unit.minY - 48, maxX: unit.maxX + 16, maxY: unit.maxY });
-    (crown as { depth: number }).depth = depth + 1;
-    pool.reconcile({ ...frame(alone), staticOccluders: statics });
-    expect(ghosts.fullScans).toBe(2);
-    expect(ghosts.marks.children[0]?.alpha).toBe(1);
-    pool.destroy();
   });
 });

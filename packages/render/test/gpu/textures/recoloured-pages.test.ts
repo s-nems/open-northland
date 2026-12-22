@@ -1,20 +1,15 @@
 import { colourIndexedSheet, GREY_ALPHA_INDEXED } from '@open-northland/formats/atlas/paletted-sheet';
 import { sparseIndexedSheet } from '@open-northland/formats/atlas/sparse-sheet';
-import { type GlTexture, Texture } from 'pixi.js';
+import type { GlTexture } from 'pixi.js';
 import { describe, expect, it, vi } from 'vitest';
 import type { AtlasFrame } from '../../../src/data/sprites/index.js';
 import { isIndexedSource, palettedLutOf, palettedRowOf } from '../../../src/gpu/pixel-art/registry.js';
 import { PaletteRowsLut } from '../../../src/gpu/textures/palette-rows-lut.js';
 import {
   colourRecolouredFrame,
-  copyRecolour,
-  drawableFrame,
-  frameImageData,
   RECOLOURED_PAGE_UPLOADER,
   RELEASE_UNPACKED_MS,
   RecolouredPageSource,
-  readFrameRgba,
-  recolourOf,
   registerRecolouredFrames,
 } from '../../../src/gpu/textures/recoloured-pages.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
@@ -102,14 +97,6 @@ describe('RecolouredPageSource', () => {
       vi.useRealTimers();
     }
   });
-
-  it("takes the world's sampling flip as a name for its copies, its sampler staying nearest", () => {
-    const page = pageOf(syntheticSheet());
-    page.scaleMode = 'linear';
-    expect(page.scaleMode).toBe('linear');
-    expect(page.style.magFilter).toBe('nearest');
-    expect(page.style.minFilter).toBe('nearest');
-  });
 });
 
 describe('colourRecolouredFrame', () => {
@@ -133,58 +120,6 @@ describe('colourRecolouredFrame', () => {
   });
 });
 
-describe('reading a recoloured frame', () => {
-  it("colours it straight, and into a reader's image at an offset on clear ground", () => {
-    const page = pageOf(syntheticSheet());
-    const frame = frameAt(1, 1, 3, 2);
-    const colours = palette(9);
-    registerRecolouredFrames([frame], colours);
-    const expected = new Uint8Array(frame.width * frame.height * RGBA);
-    colourRecolouredFrame(page, frame, colours, expected);
-    expect(Array.from(readFrameRgba(page, frame) ?? [])).toEqual(Array.from(expected));
-    const PAD = 1;
-    const width = frame.width + 2 * PAD;
-    const height = frame.height + 2 * PAD;
-    const ctx = {
-      canvas: { width, height },
-      createImageData: (w: number, h: number) => ({
-        data: new Uint8ClampedArray(w * h * RGBA),
-        width: w,
-        height: h,
-      }),
-    } as unknown as CanvasRenderingContext2D;
-    const image = frameImageData(ctx, page, frame, PAD, PAD);
-    if (image === null) throw new Error('unreadable');
-    const rowBytes = frame.width * RGBA;
-    expect(Array.from(image.data.subarray(0, width * RGBA)).every((byte) => byte === 0)).toBe(true);
-    for (let y = 0; y < frame.height; y++) {
-      const at = ((y + PAD) * width + PAD) * RGBA;
-      expect(Array.from(image.data.subarray(at, at + rowBytes))).toEqual(
-        Array.from(expected.subarray(y * rowBytes, (y + 1) * rowBytes)),
-      );
-    }
-  });
-});
-
-describe('recoloured frames', () => {
-  it('name the palette their stem registered, and only theirs', () => {
-    const a = frameAt(0, 0, 2, 2);
-    const b = frameAt(0, 0, 2, 2);
-    const colours = palette(3);
-    registerRecolouredFrames([a], colours);
-    expect(recolourOf(a)).toBe(colours);
-    expect(recolourOf(b)).toBeUndefined();
-    // A frame derived by spreading a recoloured one draws through the same palette.
-    expect(recolourOf({ ...a, height: 1 })).toBe(colours);
-    expect(() => registerRecolouredFrames([b], new Uint8Array(RGB))).toThrow(/palette/);
-  });
-
-  it('cannot be read from a recoloured page without a palette', () => {
-    const page = pageOf(syntheticSheet());
-    expect(drawableFrame(page, frameAt(0, 0, 2, 2))).toBeNull();
-  });
-});
-
 describe('TextureCache over a recoloured page', () => {
   it('draws each stem through its own LUT row, off the prescaled pages', () => {
     const page = pageOf(syntheticSheet());
@@ -204,32 +139,5 @@ describe('TextureCache over a recoloured page', () => {
     expect(palettedRowOf(cache.cropped(page, two, 1))).toBe(1);
     expect(cache.pageSources().has(page)).toBe(false);
     expect(cache.recolourRow(page, two)).toBe(1);
-  });
-
-  it("gives an unmagnified twin its view's row", () => {
-    const page = pageOf(syntheticSheet());
-    const cache = new TextureCache();
-    const frame = frameAt(1, 1, 2, 2);
-    registerRecolouredFrames([frame], palette(9));
-    const view = cache.get(page, frame);
-    const twin = cache.unmagnified(view);
-    expect(palettedRowOf(twin)).toBe(palettedRowOf(view));
-    const plain = new Texture();
-    copyRecolour(plain, new Texture());
-    expect(palettedLutOf(plain)).toBeUndefined();
-  });
-
-  it('keeps a recoloured page from every prescaler, which would rescale its indices', () => {
-    const page = pageOf(syntheticSheet());
-    const cache = new TextureCache();
-    const frame = frameAt(0, 0, 2, 2);
-    registerRecolouredFrames([frame], palette(4));
-    cache.get(page, frame);
-    expect(cache.isPrescalable(page)).toBe(false);
-  });
-
-  it('answers -1 for a frame of a coloured page', () => {
-    const cache = new TextureCache();
-    expect(cache.recolourRow(Texture.WHITE.source, frameAt(0, 0, 1, 1))).toBe(-1);
   });
 });

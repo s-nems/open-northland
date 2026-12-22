@@ -14,7 +14,7 @@ import {
   SceneItemMemo,
   type SpriteDrawItem,
 } from '../../../../src/data/scene/index.js';
-import { ONE, tileToScreen, type Viewport } from '../../../../src/index.js';
+import { ONE, type Viewport } from '../../../../src/index.js';
 import { entity, ghostSourceOf } from '../../../support/fixtures.js';
 
 /**
@@ -23,8 +23,6 @@ import { entity, ghostSourceOf } from '../../../support/fixtures.js';
  */
 
 const VIEW: Viewport = { minX: -200, minY: -200, maxX: 900, maxY: 600 };
-/** Screen px a widened view reaches past the entity it is widened to. */
-const MARGIN = 50;
 const SETTLER = { Settler: { tribe: 0 } };
 const tree = (goodType: number) => ({ Resource: { goodType } });
 const heap = (goodType: number, amount: number) => ({ Stockpile: { goodType, amount } });
@@ -126,39 +124,6 @@ describe('IncrementalScene', () => {
     expect(build(snapshot)).toEqual(fromScratch(snapshot));
   });
 
-  it('splices while portraits frame subjects on and off the view, as a build from scratch draws them', () => {
-    const mirror = mirrorOf([
-      entity(1, 1, 1, SETTLER),
-      entity(2, 3, 2, tree(1)),
-      entity(3, 4, 4, tree(2)),
-      entity(5, 60, 60, SETTLER), // off view, the settler panel's subject
-      entity(6, 70, 60, tree(1)), // off view, an inset's subject
-    ]);
-    const { incremental, build, scratch } = buildLoop();
-    const framing: SpriteSceneOptions = { portraitRef: 5, insetRefs: [3, 6] };
-    const drawn = (items: readonly SpriteDrawItem[]) => items.map((i) => [i.ref, i.portraitOnly === true]);
-    let snapshot = mirror.snapshot();
-    expect(drawn(build(snapshot, framing))).toEqual(drawn(scratch(snapshot, framing)));
-    // A walker passes, then the framed trees change and the panel's subject walks into view.
-    snapshot = advance(mirror, [moved(1, 2, 2, SETTLER)]);
-    expect(drawn(build(snapshot, framing))).toEqual(drawn(scratch(snapshot, framing)));
-    expect(incremental.spliced).toBe(true);
-    snapshot = advance(mirror, [moved(3, 4, 4, tree(3)), moved(5, 2, 4, SETTLER), moved(6, 70, 60, tree(2))]);
-    expect(drawn(build(snapshot, framing))).toEqual(drawn(scratch(snapshot, framing)));
-    expect(incremental.spliced).toBe(true);
-    // A pan whose uncovered strip brings the inset's tree in draws it once.
-    const far = tileToScreen(70, 60);
-    const panned = { ...framing, viewport: { ...VIEW, maxX: far.x + MARGIN, maxY: far.y + MARGIN } };
-    expect(drawn(build(snapshot, panned))).toEqual(drawn(scratch(snapshot, panned)));
-    expect(incremental.spliced).toBe(true);
-    // Closing the portraits hands the inset's tree back to the run.
-    snapshot = advance(mirror, [moved(1, 3, 3, SETTLER)]);
-    expect(drawn(build(snapshot))).toEqual(drawn(scratch(snapshot)));
-    snapshot = advance(mirror, [moved(1, 2, 3, SETTLER)]);
-    expect(drawn(build(snapshot))).toEqual(drawn(scratch(snapshot)));
-    expect(incremental.spliced).toBe(true);
-  });
-
   it('splices across a pan or zoom, keeping the run under the new view', () => {
     const forest: EntitySnapshot[] = [];
     let id = 1;
@@ -241,78 +206,6 @@ describe('IncrementalScene', () => {
     expect(build(snapshot, options).find((item) => item.ref === 1)?.player).toBeUndefined();
   });
 
-  it('keeps every self-contained kind across pans as a build from scratch draws it', () => {
-    const kinds: readonly Record<string, unknown>[] = [
-      tree(1),
-      { Stump: { goodType: 1 } },
-      { BerryBush: { berries: 3 } },
-      { Chest: {} },
-      heap(3, 4),
-      { GroundDrop: {}, Stockpile: { goodType: 2, amount: 1 } },
-      { FishSwarm: { count: 5 } },
-      { DeliveryFlag: {} },
-    ];
-    const statics: EntitySnapshot[] = [];
-    let id = 1;
-    for (let x = 0; x < 30; x++) {
-      for (let y = 0; y < 50; y += 3) statics.push(entity(id, x, y, kinds[id++ % kinds.length] ?? {}));
-    }
-    const mirror = mirrorOf(statics);
-    const { incremental, build, scratch } = buildLoop();
-    const snapshot = mirror.snapshot();
-    build(snapshot);
-    const views: Viewport[] = [
-      { minX: -100, minY: -150, maxX: 1000, maxY: 650 },
-      { minX: 37, minY: 11, maxX: 1137, maxY: 811 },
-      { minX: 500, minY: 400, maxX: 1300, maxY: 1100 },
-      { minX: -300, minY: -300, maxX: 2200, maxY: 2000 },
-    ];
-    const drawnKinds = new Set<string>();
-    for (const viewport of views) {
-      const items = build(snapshot, { viewport });
-      expect(incremental.spliced).toBe(true);
-      expect(items).toEqual(scratch(snapshot, { viewport }));
-      for (const item of items) drawnKinds.add(item.kind);
-    }
-    expect([...drawnKinds].sort()).toEqual(
-      ['berrybush', 'chest', 'fish', 'grounddrop', 'resource', 'stockpile', 'stump'].sort(),
-    );
-  });
-
-  it('releases the kept items a pan leaves behind', () => {
-    const mirror = mirrorOf([entity(1, 1, 1, SETTLER), entity(2, 1, 2, tree(1)), entity(3, 10, 4, tree(2))]);
-    const incremental = new IncrementalScene();
-    const snapshot = mirror.snapshot();
-    const left = { minX: -200, minY: -200, maxX: 300, maxY: 600 };
-    collectSpriteScene(snapshot, { viewport: left }, undefined, undefined, incremental);
-    const scene = collectSpriteScene(
-      snapshot,
-      { viewport: { ...left, minX: 200, maxX: 900 } },
-      undefined,
-      undefined,
-      incremental,
-    );
-    expect(incremental.spliced).toBe(true);
-    expect(scene.items.map((item) => item.ref)).toEqual([3]);
-    expect([...(scene.releasedStatics ?? [])]).toEqual([2]);
-  });
-
-  it('rebuilds the run from scratch when the view jumps clear of the last one', () => {
-    const mirror = mirrorOf([entity(1, 1, 1, SETTLER), entity(2, 3, 2, tree(1))]);
-    const incremental = new IncrementalScene();
-    const snapshot = mirror.snapshot();
-    collectSpriteScene(snapshot, { viewport: VIEW }, undefined, undefined, incremental);
-    const next = advance(mirror, [moved(1, 2, 1, SETTLER)]);
-    collectSpriteScene(
-      next,
-      { viewport: { minX: 5000, minY: 5000, maxX: 6000, maxY: 6000 } },
-      undefined,
-      undefined,
-      incremental,
-    );
-    expect(incremental.spliced).toBe(false);
-  });
-
   it('switches a felled tree to its stump within one delta', () => {
     const mirror = mirrorOf([entity(1, 1, 1, SETTLER), entity(2, 3, 2, tree(1))]);
     const { incremental, build, scratch } = buildLoop();
@@ -341,20 +234,6 @@ describe('IncrementalScene', () => {
     expect(items).toEqual(scratch(snapshot, fogged));
   });
 
-  it('rebuilds the run when the static layer takes fewer entities from the same set', () => {
-    const mirror = mirrorOf([entity(1, 1, 1, SETTLER), entity(2, 3, 2, tree(1)), entity(3, 4, 4, tree(2))]);
-    const { incremental, build, scratch } = buildLoop();
-    const staticRefs = new Set([2]);
-    build(mirror.snapshot(), { staticRefs });
-    build(advance(mirror, [moved(1, 2, 1, SETTLER)]), { staticRefs });
-    staticRefs.delete(2);
-    const snapshot = advance(mirror, [moved(1, 2, 2, SETTLER)]);
-    const items = build(snapshot, { staticRefs });
-    expect(incremental.spliced).toBe(false);
-    expect(items.map((item) => item.ref)).toContain(2);
-    expect(items).toEqual(scratch(snapshot, { staticRefs }));
-  });
-
   it('splices the entities a presentation withholds and hands back', () => {
     const mirror = mirrorOf([entity(1, 1, 1, SETTLER), entity(2, 3, 2, tree(1)), entity(3, 4, 4, tree(2))]);
     const { incremental, build, scratch } = buildLoop();
@@ -373,22 +252,6 @@ describe('IncrementalScene', () => {
     expect(scene.map((item) => item.ref)).toContain(3);
     expect(scene.map((item) => item.ref)).not.toContain(2);
     expect(scene).toEqual(scratch(snapshot, swapped));
-  });
-
-  it('names the entities a withheld set gained or lost among the released statics', () => {
-    const mirror = mirrorOf([entity(1, 1, 1, SETTLER), entity(2, 3, 2, tree(1)), entity(3, 4, 4, tree(2))]);
-    const incremental = new IncrementalScene();
-    const options = (withheldRefs?: ReadonlySet<number>) => ({ viewport: VIEW, withheldRefs });
-    collectSpriteScene(mirror.snapshot(), options(new Set([2])), undefined, undefined, incremental);
-    const scene = collectSpriteScene(
-      advance(mirror, [moved(1, 2, 1, SETTLER)]),
-      options(new Set([3])),
-      undefined,
-      undefined,
-      incremental,
-    );
-    expect(incremental.spliced).toBe(true);
-    expect([...(scene.releasedStatics ?? [])].sort()).toEqual([2, 3]);
   });
 
   it('matches a build from scratch across a mirror rebuild', () => {

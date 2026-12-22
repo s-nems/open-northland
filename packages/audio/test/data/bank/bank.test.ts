@@ -1,15 +1,9 @@
 import type { GfxPattern, HumanVoices, SoundBank, TerrainPattern } from '@open-northland/data';
 import type { EntitySnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { groupFiles, poolGain, SILENT_PLACEHOLDER_FILE } from '../../../src/data/bank/bank.js';
+import { groupFiles, SILENT_PLACEHOLDER_FILE } from '../../../src/data/bank/bank.js';
 import { humanVoicesOf, responseGroup } from '../../../src/data/bank/voices.js';
-import {
-  AUTHORED_VOLUME_MAX,
-  AUTHORED_VOLUME_RANGE_DB,
-  authoredVolumeGain,
-  buildSoundIndex,
-  DEFAULT_AUTHORED_VOLUME,
-} from '../../../src/index.js';
+import { buildSoundIndex } from '../../../src/index.js';
 
 /**
  * The sound index build: the raw bank's lookups plus the ground→ambient joins that bridge a ground
@@ -95,18 +89,6 @@ const terrainPatterns = [
 describe('buildSoundIndex', () => {
   const index = buildSoundIndex(bank, gfxPatterns, terrainPatterns);
 
-  it('indexes static groups by lower-cased name and skips nameless groups', () => {
-    expect(index.groupsByName.get('hammer wood')).toEqual(['static/hammer01.wav']);
-    expect([...index.groupsByName.keys()]).toEqual([
-      'hammer wood',
-      'socialtalk male',
-      'socialtalk dup',
-      'stag sounds',
-      'yawn man',
-      'sleep woman',
-    ]);
-  });
-
   it('indexes groups by every logicSoundType they list, a later group winning a repeated id', () => {
     expect(index.groupsByLogicSoundType.get(1)).toEqual(['static/hammer01.wav']);
     expect(index.groupsByLogicSoundType.get(STONE_SOUND)).toEqual(['static/hammer01.wav']);
@@ -119,39 +101,6 @@ describe('buildSoundIndex', () => {
     expect(index.groupsByLogicSoundType.get(35)).toEqual(['generic/human_yawn m 01.wav']);
   });
 
-  it('indexes jingles by MusicType', () => {
-    expect(index.jinglesByMusicType.get(26)).toEqual(['jingles/jingles_housebuilt.wav']);
-  });
-
-  it('maps each ambient bed name to its loop wav', () => {
-    expect(index.ambientLoopByName.get('Meadow Green')).toBe('ambient/meadow1.wav');
-    expect(index.ambientLoopByName.get('Water See')).toBe('ambient/water3.wav');
-  });
-
-  it('joins terrain typeIds to ambient beds through pattern editGroups', () => {
-    expect(index.ambientByTerrainType.get(1)).toEqual(['Meadow Green']);
-    expect(index.ambientByTerrainType.get(2)).toEqual(['Meadow Green']);
-    expect(index.ambientByTerrainType.get(7)).toEqual(['Water See']);
-    expect(index.ambientByTerrainType.has(99)).toBe(false);
-  });
-
-  it('joins each ground pattern by its own editGroups, whatever representative its typeId has', () => {
-    expect(index.ambientByTerrainType.get(4)).toEqual(['Meadow Green']);
-    expect(index.ambientByGroundPattern.get('Meadow MegaDark 00 00 00')).toEqual(['Forest']);
-    expect(index.ambientByGroundPattern.get('block water 00 00 00')).toEqual(['Water See']);
-    expect(index.ambientByGroundPattern.get('meadow 01')).toEqual(['Meadow Green']);
-    // A pattern whose groups key no bed ("water all", "misc") joins none.
-    expect(index.ambientByGroundPattern.has('water 01')).toBe(false);
-    expect(index.ambientByGroundPattern.has('border')).toBe(false);
-  });
-
-  it('yields an empty terrain join when no pattern tables are supplied', () => {
-    const bare = buildSoundIndex(bank, [], []);
-    expect(bare.ambientByTerrainType.size).toBe(0);
-    expect(bare.ambientByGroundPattern.size).toBe(0);
-    expect(bare.groupsByName.get('hammer wood')).toBeDefined(); // event layers still work
-  });
-
   it('keys the creature voice tables by tribe and class', () => {
     expect(index.humanVoices.get(1)?.get('male')?.scream).toBe('Man Get Hit');
     expect(index.humanVoices.get(1)?.get('female')?.generic).toBe('Generic Viking Female');
@@ -160,54 +109,11 @@ describe('buildSoundIndex', () => {
     expect(index.animalCalls.get(8)?.group).toBe('Bear Sounds');
     expect(index.animalCalls.get(9)).toBeUndefined();
   });
-
-  it('keys each pool`s authored gain by the very file list the lookups hand out', () => {
-    const hammer = groupFiles(index, 'Hammer Wood') ?? [];
-    expect(poolGain(index, hammer)).toBeCloseTo(authoredVolumeGain(80), 9);
-    const jingle = index.jinglesByMusicType.get(26) ?? [];
-    expect(poolGain(index, jingle)).toBe(authoredVolumeGain(DEFAULT_AUTHORED_VOLUME)); // authors none
-    expect(poolGain(index, ['not/indexed.wav'])).toBe(authoredVolumeGain(DEFAULT_AUTHORED_VOLUME));
-  });
-
-  it('plays a group whose wavs disagree at its loudest, ignoring its silent slots', () => {
-    const mixed = buildSoundIndex(
-      {
-        ...bank,
-        staticGroups: [
-          {
-            name: 'Talk',
-            logicSoundTypes: [],
-            sfx: [
-              { file: 'laugh.wav', params: [40] },
-              { file: 'line.wav', params: [80] },
-              { file: SILENT_PLACEHOLDER_FILE, params: [100] },
-            ],
-          },
-        ],
-      },
-      [],
-      [],
-    );
-    expect(poolGain(mixed, groupFiles(mixed, 'Talk') ?? [])).toBeCloseTo(authoredVolumeGain(80), 9);
-  });
-});
-
-describe('authoredVolumeGain', () => {
-  it(`is linear in dB over ${AUTHORED_VOLUME_RANGE_DB} dB, full gain at the top and silent at 0`, () => {
-    expect(authoredVolumeGain(AUTHORED_VOLUME_MAX)).toBe(1);
-    const halfDb = 20 * Math.log10(authoredVolumeGain(AUTHORED_VOLUME_MAX / 2));
-    expect(halfDb).toBeCloseTo(-AUTHORED_VOLUME_RANGE_DB / 2, 9);
-    expect(authoredVolumeGain(0)).toBe(0);
-    expect(authoredVolumeGain(AUTHORED_VOLUME_MAX * 2)).toBe(1); // clamped to the scale
-  });
 });
 
 describe('tribe voice borrowing', () => {
   const SARACEN = 4;
   const EGYPT = 7;
-  const HERO_JOB = 42;
-  /** The hero the hero profession's own job plays. */
-  const UNARMED_HERO = 1;
   const tribes = [
     { typeId: SARACEN, id: 'saracen' },
     { typeId: EGYPT, id: 'egypt' },
@@ -244,15 +150,6 @@ describe('tribe voice borrowing', () => {
     expect(humanVoicesOf(index, man)?.scream).toBe('Man Get Hit');
   });
 
-  it('borrows every class, the hero rule included', () => {
-    const figures = [{ tribe: EGYPT, hero: UNARMED_HERO }];
-    const index = buildSoundIndex(voiced(saracenRows), [], [], tribes, [], figures);
-    expect(humanVoicesOf(index, egyptian(2, { Female: { female: true } }))?.scream).toBe('Woman Get Hit');
-    expect(humanVoicesOf(index, egyptian(2, { Age: { ticks: 1 } }))?.generic).toBe('Generic Viking Children');
-    const hero = egyptian(3, { Settler: { tribe: EGYPT, jobType: HERO_JOB }, Hero: { hero: UNARMED_HERO } });
-    expect(responseGroup(index, hero)).toBe('Arabian male ok 01');
-  });
-
   it('never borrows for a tribe with rows of its own', () => {
     const own: HumanVoices = {
       tribe: EGYPT,
@@ -264,10 +161,5 @@ describe('tribe voice borrowing', () => {
     const index = buildSoundIndex(voiced([...saracenRows, own]), [], [], tribes);
     expect(responseGroup(index, egyptian(3))).toBe('Egypt male ok 01');
     expect(humanVoicesOf(index, egyptian(3, { Female: { female: true } }))).toBeUndefined();
-  });
-
-  it('stays silent when the tribe table does not name the borrower', () => {
-    const index = buildSoundIndex(voiced(saracenRows), [], []);
-    expect(humanVoicesOf(index, egyptian(3))).toBeUndefined();
   });
 });

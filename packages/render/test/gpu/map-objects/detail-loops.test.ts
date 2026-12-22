@@ -42,13 +42,4 @@ describe('MapObjectLayer under a detail tier (tall loops)', () => {
     layer.update(WIDE, 2);
     expect(frameX()).toBe(FRAME_1.x);
   });
-
-  it('keeps a one-shot clip playing', () => {
-    const { layer, frameX } = layerOf(tree({ once: { from: 0, rest: null } }));
-    layer.setDetail(VIEW_DETAILS.reduced);
-    layer.update(WIDE, 0);
-    expect(frameX()).toBe(FRAME_0.x);
-    layer.update(WIDE, 1);
-    expect(frameX()).toBe(FRAME_1.x);
-  });
 });

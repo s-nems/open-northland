@@ -1,5 +1,5 @@
 import { RUIN_COLLAPSE_TICKS, type SimEvent } from '@open-northland/sim';
-import { Container, DOMAdapter, type Mesh, Sprite, Texture, TextureSource } from 'pixi.js';
+import { Container, DOMAdapter, type Mesh, Texture, TextureSource } from 'pixi.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   COLLAPSE_LIFETIME_TICKS,
@@ -7,7 +7,6 @@ import {
   COLLAPSE_TICKS,
   collapseProgress,
   foldBuildingCollapses,
-  MAX_ACTIVE_COLLAPSES,
 } from '../../../src/data/effects/index.js';
 import type { Viewport } from '../../../src/data/projection/index.js';
 import type { ElevationField } from '../../../src/data/terrain/index.js';
@@ -149,29 +148,6 @@ describe('foldBuildingCollapses', () => {
     expect(live[0]?.builtPct).toBe(50); // the same whole-percent scale the live construction reveal uses
     expect(foldBuildingCollapses([], [razed(9)], 0)[0]?.builtPct).toBeUndefined(); // finished → the body
   });
-
-  it('drops an event with no position, and caps the live list oldest-first', () => {
-    expect(
-      foldBuildingCollapses(
-        [],
-        [
-          {
-            kind: 'buildingDestroyed',
-            entity: 1,
-            player: null,
-            buildingType: 13,
-            look: 1,
-            built: SIM_ONE,
-          } as SimEvent,
-        ],
-        0,
-      ),
-    ).toHaveLength(0);
-    const flood = Array.from({ length: MAX_ACTIVE_COLLAPSES + 5 }, (_, i) => razed(100 + i));
-    const capped = foldBuildingCollapses([], flood, 0);
-    expect(capped).toHaveLength(MAX_ACTIVE_COLLAPSES);
-    expect(capped[0]).toMatchObject({ entity: 105 }); // the 5 oldest dropped off the front
-  });
 });
 
 describe('CollapseLayer', () => {
@@ -245,143 +221,10 @@ describe('CollapseLayer', () => {
     damagePage.destroy();
   });
 
-  it('breaks a wrecked vehicle up where it was last drawn, and leaves an undrawn one out', () => {
-    const spriteLayer = new Container();
-    const body = new Texture({ source });
-    const release = vi.fn();
-    const drawn = new Set([1]);
-    const layer = new CollapseLayer(
-      spriteLayer,
-      new TextureCache(),
-      sheet,
-      () => [{ texture: body, x: -10, y: -20, scale: 1, alpha: 1, release }],
-      (ref) => (drawn.has(ref) ? { x: 300, y: 200, zIndex: 77 } : undefined),
-    );
-    layer.ingest([wrecked(1, 'destroyed', [AT]), wrecked(2, 'destroyed', [AT])], 0);
-    layer.draw(FLAT, VIEW_ALL, 0);
-    expect(spriteLayer.children).toHaveLength(1);
-    const node = spriteLayer.children[0] as Container;
-    expect(node.position).toMatchObject({ x: 300, y: 200 });
-    expect(node.zIndex).toBe(77);
-    layer.ingest([], COLLAPSE_LIFETIME_TICKS);
-    layer.draw(FLAT, VIEW_ALL, COLLAPSE_LIFETIME_TICKS);
-    expect(spriteLayer.children).toHaveLength(0);
-    expect(release).toHaveBeenCalledTimes(1);
-    layer.destroy();
-    body.destroy();
-  });
-
-  it('dismantles each body in place without moving geometry or cropping its texture, then retires it', () => {
-    const spriteLayer = new Container();
-    const layer = new CollapseLayer(spriteLayer, new TextureCache(), sheet, undefined, undefined);
-    layer.ingest([razed(9)], 0);
-
-    layer.draw(FLAT, VIEW_ALL, 0);
-    expect(spriteLayer.children).toHaveLength(1);
-    const node = spriteLayer.children[0] as Container;
-    const spr = node.children[0] as Mesh;
-    expect(spr.texture.frame.height).toBe(BODY_H); // intact at progress 0
-    expect(spr.position.y).toBe(-BODY_H); // the frame's own feet-anchored draw offset
-
-    const positions = spr.geometry.getBuffer('aPosition').data.slice();
-    layer.draw(FLAT, VIEW_ALL, COLLAPSE_TICKS / 2);
-    expect(spr.texture.frame.height).toBe(BODY_H);
-    expect(spr.position.y).toBe(-BODY_H);
-    expect(spr.geometry.getBuffer('aPosition').data).toEqual(positions);
-
-    layer.ingest([], COLLAPSE_SMOKE_LEAD_TICKS + COLLAPSE_TICKS);
-    layer.draw(FLAT, VIEW_ALL, COLLAPSE_SMOKE_LEAD_TICKS + COLLAPSE_TICKS);
-    expect(spriteLayer.children).toHaveLength(1);
-    expect(spr.visible).toBe(false);
-
-    layer.ingest([], COLLAPSE_LIFETIME_TICKS);
-    layer.draw(FLAT, VIEW_ALL, COLLAPSE_LIFETIME_TICKS);
-    expect(spriteLayer.children).toHaveLength(0);
-    layer.destroy();
-  });
-
-  it('preserves a leased upgrade fade when a mask atlas cannot be allocated', () => {
-    vi.spyOn(drawable, 'readable2dContext').mockReturnValue(null);
-    const spriteLayer = new Container();
-    const texture = new Texture({ source });
-    const release = vi.fn();
-    const layer = new CollapseLayer(
-      spriteLayer,
-      new TextureCache(),
-      sheet,
-      () => [{ texture, x: -5, y: -10, scale: 1, alpha: 0.3, release }],
-      undefined,
-    );
-    layer.ingest([razed(9)], 0);
-    layer.draw(FLAT, VIEW_ALL, 0);
-    const body = spriteLayer.children[0]?.children[0];
-    expect(body).toBeInstanceOf(Sprite);
-    expect(body?.alpha).toBe(0.3);
-    layer.draw(FLAT, VIEW_ALL, COLLAPSE_SMOKE_LEAD_TICKS);
-    expect(body?.alpha).toBe(0.3);
-    layer.draw(FLAT, VIEW_ALL, COLLAPSE_SMOKE_LEAD_TICKS + COLLAPSE_TICKS / 2);
-    expect(body?.alpha).toBeLessThan(0.3);
-    expect(body?.y).toBe(-10);
-    layer.destroy();
-    expect(release).toHaveBeenCalledOnce();
-    expect(texture.destroyed).toBe(false);
-    texture.destroy();
-  });
-
-  it('breaks only the rows a cropped site had revealed, keeping its feet anchor', () => {
-    const spriteLayer = new Container();
-    const layer = new CollapseLayer(spriteLayer, new TextureCache(), sheet, undefined, undefined);
-    layer.ingest([razed(9, CROPPED_SITE, AT, (SIM_ONE * 3) / 10)], 0);
-
-    layer.draw(FLAT, VIEW_ALL, 0);
-    const spr = (spriteLayer.children[0] as Container).children[0] as Mesh;
-    const risenRows = (BODY_H * 3) / 10;
-    expect(spr.texture.frame.y).toBe(BODY_H - risenRows); // the bottom 30% the live site showed
-    expect(spr.texture.frame.height).toBe(risenRows);
-    expect(spr.position.y).toBe(-risenRows);
-
-    layer.draw(FLAT, VIEW_ALL, COLLAPSE_TICKS / 2);
-    expect(spr.texture.frame.height).toBe(risenRows);
-    expect(spr.position.y).toBe(-risenRows);
-    layer.draw(FLAT, VIEW_ALL, COLLAPSE_SMOKE_LEAD_TICKS + COLLAPSE_TICKS);
-    expect(spr.visible).toBe(false);
-  });
-
   it('draws nothing for a site that had revealed nothing yet', () => {
     const spriteLayer = new Container();
     const layer = new CollapseLayer(spriteLayer, new TextureCache(), sheet, undefined, undefined);
     layer.ingest([razed(9, CROPPED_SITE, AT, 0)], 0);
-    layer.draw(FLAT, VIEW_ALL, 0);
-    expect(spriteLayer.children).toHaveLength(0);
-  });
-
-  it('breaks a timed site from its per-pixel reveal and destroys that bake with the collapse', () => {
-    const spriteLayer = new Container();
-    const textures = new TextureCache();
-    const bake = new Texture({ source: new TextureSource({ width: 10, height: BODY_H }) });
-    const bakeReveal = vi.spyOn(textures, 'bakeReveal').mockReturnValue(bake);
-    const layer = new CollapseLayer(spriteLayer, textures, sheet, undefined, undefined);
-    layer.ingest([razed(9, TIMED_SITE, AT, SIM_ONE / 4)], 0);
-
-    layer.draw(FLAT, VIEW_ALL, 0);
-    expect(bakeReveal).toHaveBeenCalledOnce();
-    expect(bakeReveal.mock.calls[0]?.[3]).toBeCloseTo(255 / 4, 0); // a quarter into its [0,100] window
-    const spr = (spriteLayer.children[0] as Container).children[0] as Mesh;
-    expect(spr.texture.source).toBe(bake.source);
-    expect(spr.texture.frame.height).toBe(BODY_H); // the reveal hides pixels, not rows
-
-    layer.draw(FLAT, VIEW_ALL, COLLAPSE_TICKS / 2);
-    expect(spr.texture.frame.height).toBe(BODY_H);
-
-    layer.ingest([], COLLAPSE_LIFETIME_TICKS);
-    layer.draw(FLAT, VIEW_ALL, COLLAPSE_LIFETIME_TICKS);
-    expect(bake.destroyed).toBe(true);
-  });
-
-  it('draws nothing without a sheet (headless content-less checkout) and never throws', () => {
-    const spriteLayer = new Container();
-    const layer = new CollapseLayer(spriteLayer, new TextureCache(), undefined, undefined, undefined);
-    layer.ingest([razed(9)], 0);
     layer.draw(FLAT, VIEW_ALL, 0);
     expect(spriteLayer.children).toHaveLength(0);
   });

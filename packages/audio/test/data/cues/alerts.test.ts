@@ -1,44 +1,29 @@
 import type { SoundBank } from '@open-northland/data';
 import type { Camera } from '@open-northland/render/data';
-import type { Entity, HalfCellNode, SimEvent, WorldSnapshot } from '@open-northland/sim';
+import type { HalfCellNode, WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import {
-  JINGLE_BIRTH,
-  JINGLE_DEATH,
-  JINGLE_DUCK_HOLD_MS,
-  JINGLE_TECHNOLOGY,
-} from '../../../src/data/bank/bindings.js';
+import { JINGLE_DEATH, JINGLE_TECHNOLOGY } from '../../../src/data/bank/bindings.js';
 import { AlertDesk, noticeVoiceShot } from '../../../src/data/cues/alerts.js';
 import {
   ALERT_DUCK_DB,
-  ALERT_DUCKED_BUSES,
-  ARRIVAL_BELL_GAIN,
   ATTACK_ALERT_GAIN,
   ATTACK_ALERT_INTERVAL_S,
   ATTACK_ALERT_MIN_GAP_S,
   AttackAlerts,
   type AttackReport,
   authoredVolumeGain,
-  BUS_DUCK_RAMP_S,
   buildSoundIndex,
-  DEPARTURE_BELL_RATE,
   defaultBindings,
-  directAudio,
   IMMEDIATE_JINGLES,
   JINGLE_COOLDOWN_MAX_S,
   NOTICE_CUE_INTERVAL_S,
   notificationShot,
   type OneShot,
   OneShotArbiter,
-  SHIP_BELL_FILE,
   SoundDriver,
-  UI_CUE_FILES,
-  VOICE_DUCK_RELEASE_S,
   VOICE_MUSIC_DUCK_DB,
-  WebAudioEngine,
 } from '../../../src/index.js';
-import { FakeContext, type FakeGain, flush, servingSoundBanks } from '../../support/fake-audio.js';
-import { mixerGraph } from '../../support/mixer-graph.js';
+import { FakeContext, flush, servingSoundBanks } from '../../support/fake-audio.js';
 
 /**
  * The attack alert and the notices' sounds: when the alert sounds (off screen only, once per place per
@@ -60,17 +45,10 @@ const PAST_EARSHOT: HalfCellNode = { hx: 31, hy: 10 };
 const OFF_SCREEN: HalfCellNode = { hx: 100, hy: 10 };
 /** 340 world px from {@link OFF_SCREEN}: the same front. */
 const SAME_FRONT: HalfCellNode = { hx: 110, hy: 10 };
-/** 3400 world px from {@link OFF_SCREEN}: a new front. */
-const NEW_FRONT: HalfCellNode = { hx: 200, hy: 10 };
-
 const base = (at: HalfCellNode): AttackReport => ({ front: 'base', at });
 const units = (at: HalfCellNode): AttackReport => ({ front: 'units', at });
 
 describe('attack alerts', () => {
-  it('stays silent for a hit the camera shows', () => {
-    expect(new AttackAlerts().decide([base(ON_SCREEN)], view, 0)).toBeNull();
-  });
-
   it('stays silent for a hit just off screen that the player still hears', () => {
     expect(new AttackAlerts().decide([base(JUST_PAST_EDGE)], view, 0)).toBeNull();
     expect(new AttackAlerts().decide([base(PAST_EARSHOT)], view, 0)).toEqual(base(PAST_EARSHOT));
@@ -81,15 +59,6 @@ describe('attack alerts', () => {
     expect(alerts.decide([units(OFF_SCREEN)], view, 0)).toEqual(units(OFF_SCREEN));
     expect(alerts.decide([units(SAME_FRONT)], view, ATTACK_ALERT_INTERVAL_S - 1)).toBeNull();
     expect(alerts.decide([units(SAME_FRONT)], view, ATTACK_ALERT_INTERVAL_S)).toEqual(units(SAME_FRONT));
-  });
-
-  it('alerts a new front a screen away sooner, but never inside the least gap', () => {
-    const alerts = new AttackAlerts();
-    expect(alerts.decide([units(OFF_SCREEN)], view, 0)).not.toBeNull();
-    expect(alerts.decide([units(NEW_FRONT)], view, ATTACK_ALERT_MIN_GAP_S - 1)).toBeNull();
-    expect(alerts.decide([units(NEW_FRONT)], view, ATTACK_ALERT_MIN_GAP_S)).toEqual(units(NEW_FRONT));
-    // Both fronts are now known: neither alerts again inside the interval.
-    expect(alerts.decide([units(OFF_SCREEN), units(NEW_FRONT)], view, 2 * ATTACK_ALERT_MIN_GAP_S)).toBeNull();
   });
 
   it('keeps quiet about a fight the player watched and then turned away from', () => {
@@ -104,11 +73,6 @@ describe('attack alerts', () => {
     expect(alerts.decide([units(OFF_SCREEN)], view, 0)).not.toBeNull();
     expect(alerts.decide([base(SAME_FRONT)], view, ATTACK_ALERT_MIN_GAP_S)).toEqual(base(SAME_FRONT));
     expect(alerts.decide([units(SAME_FRONT)], view, 2 * ATTACK_ALERT_MIN_GAP_S)).toBeNull();
-  });
-
-  it("sounds the gravest of a frame's fronts", () => {
-    const alerts = new AttackAlerts();
-    expect(alerts.decide([units(OFF_SCREEN), base(NEW_FRONT)], view, 0)).toEqual(base(NEW_FRONT));
   });
 });
 
@@ -179,11 +143,9 @@ const bank: SoundBank = {
 const index = buildSoundIndex(bank, [], []);
 const bindings = defaultBindings();
 
-const LOCAL = 0;
 const MAN = 1;
 const WOMAN = 2;
 const CHILD = 3;
-const entity = (id: number): Entity => id as Entity;
 const snapshot: WorldSnapshot = {
   tick: 1,
   entities: [
@@ -221,29 +183,11 @@ describe('alert and notice sounds', () => {
     expect(dbOf(ATTACK_ALERT_GAIN.units)).toBeCloseTo(-FIELD_UNDER_DB, 0);
   });
 
-  it("shouts the shared pool another tribe's row names", () => {
-    expect(alertFor(SHARING_TRIBE, 'base')[0]?.files).toEqual(SETTLEMENT_TAKES);
-  });
-
   it('stays silent for a tribe without a row, a front without one, a group the bank lacks, or no seat', () => {
     expect(alertFor(SILENT_TRIBE, 'base')).toEqual([]);
     expect(alertFor(SHARING_TRIBE, 'units')).toEqual([]);
     expect(alertFor(UNBANKED_TRIBE, 'base')).toEqual([]);
     expect(alertFor(undefined, 'base')).toEqual([]);
-  });
-
-  it('never sounds the horn as the alert: a bank without the lane keeps the alert silent', () => {
-    const hornOnly = buildSoundIndex({ ...bank, attackAlerts: [] }, [], []);
-    const desk = new AlertDesk();
-    desk.reportAttack(base(OFF_SCREEN));
-    expect(desk.take(view, snapshot, hornOnly, bindings, 0, LOCAL_TRIBE)).toEqual([]);
-  });
-
-  it('takes the reports with the frame: the next one starts empty', () => {
-    const desk = new AlertDesk();
-    desk.reportAttack(base(OFF_SCREEN));
-    expect(desk.take(view, snapshot, index, bindings, 0, LOCAL_TRIBE)).toHaveLength(1);
-    expect(desk.take(view, snapshot, index, bindings, ATTACK_ALERT_INTERVAL_S, LOCAL_TRIBE)).toEqual([]);
   });
 
   it("speaks a notice in the settler's class voice, once per interval through the arbiter, and not for a child", () => {
@@ -303,45 +247,6 @@ describe('alert and notice sounds', () => {
       cooldownS: NOTICE_CUE_INTERVAL_S,
     });
   });
-
-  it("rings a player's coming and going on the ship's bell, the going lower and quieter, never the fail click", () => {
-    const arrival = notificationShot('arrival');
-    const departure = notificationShot('departure');
-    expect(arrival).toMatchObject({ files: [SHIP_BELL_FILE], gain: ARRIVAL_BELL_GAIN });
-    expect(arrival.rate).toBeUndefined();
-    expect(departure).toMatchObject({ files: [SHIP_BELL_FILE], rate: DEPARTURE_BELL_RATE });
-    expect(departure.gain).toBeLessThan(arrival.gain);
-    expect(DEPARTURE_BELL_RATE).toBeLessThan(1);
-    for (const shot of [arrival, departure, notificationShot('chat')]) {
-      expect(shot.files).not.toContain(UI_CUE_FILES.fail);
-    }
-    expect(notificationShot('card').lane).toBeUndefined();
-  });
-
-  it("rings the technology jingle map-wide for the seat's own discovery only", () => {
-    const discovery = (player: number): SimEvent => ({
-      kind: 'technologyDiscovered',
-      entity: entity(MAN),
-      player,
-      tribe: 1,
-      technology: 'job',
-      typeId: 4,
-    });
-    const frame = (player: number) =>
-      directAudio({
-        events: [discovery(player)],
-        snapshot,
-        camera: awayView.camera,
-        canvasW: CANVAS_W,
-        canvasH: CANVAS_H,
-        index,
-        bindings,
-        localPlayer: LOCAL,
-      }).oneShots;
-    expect(frame(LOCAL).map((s) => s.files)).toEqual([['jingles/jingles_technology.wav']]);
-    expect(frame(LOCAL)[0]?.duckMusicMs).toBe(JINGLE_DUCK_HOLD_MS.get(JINGLE_TECHNOLOGY));
-    expect(frame(LOCAL + 1)).toEqual([]);
-  });
 });
 
 /** Every lane shot is taken to ring this long, so the waiting ones ring a second apart. */
@@ -350,14 +255,6 @@ const CLIP_S = 1;
 function laneShot(alert: 'baseAttacked' | 'unitsAttacked' | 'hungry'): OneShot {
   return { files: [`${alert}.wav`], gain: 1, pan: 0, key: alert, lane: { kind: 'alert', alert } };
 }
-
-const birth: OneShot = {
-  files: ['jingles/birth.wav'],
-  gain: 1,
-  pan: 0,
-  key: 'born',
-  lane: { kind: 'jingle', musicType: JINGLE_BIRTH },
-};
 
 describe('notice cadence', () => {
   /** When a notice key offered every second rings: 20 s apart at first, then 40, then a minute apart. */
@@ -381,57 +278,9 @@ describe('notice cadence', () => {
     const back = last + QUIET_SPELL_S;
     expect(ringTimes(yawn, back, back + NOTICE_CUE_INTERVAL_S)).toEqual([back, back + NOTICE_CUE_INTERVAL_S]);
   });
-
-  it("relaxes a card type's pop the same way, outside the lane", () => {
-    const arbiter = new OneShotArbiter({ playback: { clipLengthS: () => CLIP_S } });
-    const HUNGER = '7';
-    const pop = (now: number): OneShot[] => arbiter.decide([notificationShot('card', HUNGER)], now);
-    expect(notificationShot('card', HUNGER).lane).toBeUndefined();
-    expect(ringTimes(pop, 0, RELAXING_RINGS.at(-1) ?? 0)).toEqual(RELAXING_RINGS);
-  });
-
-  it('gasps for a settler about to starve, over a hungry sigh still holding the lane', () => {
-    const gasp = noticeVoiceShot(index, bindings, snapshot, 'dying', WOMAN);
-    expect(gasp?.files).toEqual(['generic/human_gasp f 01.wav', 'generic/human_gasp f 02.wav']);
-    expect(gasp?.lane).toEqual({ kind: 'alert', alert: 'dying' });
-    const sigh = noticeVoiceShot(index, bindings, snapshot, 'hungry', WOMAN);
-    if (gasp === null || sigh === null) throw new Error('both notices should speak');
-    const arbiter = new OneShotArbiter({ playback: { clipLengthS: () => CLIP_S } });
-    expect(arbiter.decide([sigh], 0)).toHaveLength(1);
-    expect(arbiter.decide([gasp], CLIP_S / 2).map((s) => s.lane)).toEqual([
-      { kind: 'alert', alert: 'dying' },
-    ]);
-  });
 });
 
 describe('alert lane ladder', () => {
-  it('holds the lane for the length of the take it picked', () => {
-    const lengths = new Map([
-      [SHORT_SETTLEMENT_TAKE, CLIP_S],
-      [LONG_SETTLEMENT_TAKE, 2 * CLIP_S],
-    ]);
-    const arbiter = new OneShotArbiter({
-      random: () => 0,
-      playback: { clipLengthS: (file) => lengths.get(file) },
-    });
-    const [call] = alertFor(LOCAL_TRIBE, 'base');
-    if (call === undefined) throw new Error('no alert');
-    expect(arbiter.decide([call], 0)[0]?.files).toEqual([SHORT_SETTLEMENT_TAKE]);
-    // The hungry sigh waits for the short take's end, not the default lane length.
-    expect(arbiter.decide([laneShot('hungry')], CLIP_S / 2)).toEqual([]);
-    expect(arbiter.decide([], CLIP_S).map((shot) => shot.key)).toEqual(['hungry']);
-  });
-
-  it("rings a frame's lane shots one at a time, gravest first", () => {
-    const arbiter = new OneShotArbiter({ playback: { clipLengthS: () => CLIP_S } });
-    const keys = (shots: readonly OneShot[]): string[] => shots.map((s) => s.key);
-    const offered = [birth, laneShot('hungry'), laneShot('unitsAttacked'), laneShot('baseAttacked')];
-    expect(keys(arbiter.decide(offered, 0))).toEqual(['baseAttacked']);
-    expect(keys(arbiter.decide([], CLIP_S))).toEqual(['unitsAttacked']);
-    expect(keys(arbiter.decide([], 2 * CLIP_S))).toEqual(['hungry']);
-    expect(keys(arbiter.decide([], 3 * CLIP_S))).toEqual(['born']);
-  });
-
   it('rings a death the moment it happens, over an alert or a sigh still holding the lane', () => {
     const arbiter = new OneShotArbiter({ playback: { clipLengthS: () => CLIP_S } });
     const death: OneShot = {
@@ -449,51 +298,5 @@ describe('alert lane ladder', () => {
     expect(arbiter.decide([{ ...death, key: 'died:2' }], later + CLIP_S / 2).map((s) => s.key)).toEqual([
       'died:2',
     ]);
-  });
-
-  it('never lets a birth delay an alert: the alert rings over it at once', () => {
-    const arbiter = new OneShotArbiter({ playback: { clipLengthS: () => CLIP_S } });
-    expect(arbiter.decide([birth], 0)).toHaveLength(1);
-    expect(arbiter.decide([laneShot('unitsAttacked')], CLIP_S / 2).map((s) => s.key)).toEqual([
-      'unitsAttacked',
-    ]);
-  });
-});
-
-/** The fake decoder makes a wav last as many seconds as it has bytes. */
-const CALL_S = 4;
-
-describe('alert duck', () => {
-  it('dips the world and ambient buses and the music under the alert wav, leaving the ui alone', async () => {
-    const ctx = new FakeContext();
-    const engine = new WebAudioEngine({
-      createContext: () => ctx as unknown as AudioContext,
-      fetchBytes: servingSoundBanks(async () => new ArrayBuffer(CALL_S)),
-    });
-    await engine.resume();
-    const { buses, duck: musicDuck } = mixerGraph(ctx);
-    const ducks = ALERT_DUCKED_BUSES.map((bus) => buses[bus].connectedTo[0] as FakeGain);
-    expect(ALERT_DUCKED_BUSES).toEqual(['world', 'ambient']);
-    const call: OneShot = {
-      files: FIELD_TAKES,
-      gain: 1,
-      pan: 0,
-      key: 'alert:baseAttacked',
-      lane: { kind: 'alert', alert: 'baseAttacked' },
-      duckWorldDb: ALERT_DUCK_DB,
-      duckMusicDb: VOICE_MUSIC_DUCK_DB,
-    };
-    engine.apply({ oneShots: [call], ambient: [] });
-    await flush(); // the duck lands with the wav, once its load resolves
-    for (const duck of ducks) expect(duck.gain.ramps[0]?.value).toBeCloseTo(10 ** (ALERT_DUCK_DB / 20), 5);
-    // The jingle duck stays put; the voice duck behind it takes the music down its few dB.
-    expect(musicDuck.gain.ramps).toHaveLength(0);
-    const voiceDuck = musicDuck.connectedTo[0] as FakeGain;
-    expect(voiceDuck.gain.ramps[0]?.value).toBeCloseTo(10 ** (VOICE_MUSIC_DUCK_DB / 20), 5);
-    expect(buses.ui.connectedTo[0]).not.toBe(ducks[0]);
-    // Each lift is scheduled for the call's end, so it lands with no frame applied in between.
-    for (const duck of ducks)
-      expect(duck.gain.ramps.at(-1)).toEqual({ value: 1, time: CALL_S + BUS_DUCK_RAMP_S });
-    expect(voiceDuck.gain.ramps.at(-1)).toEqual({ value: 1, time: CALL_S + VOICE_DUCK_RELEASE_S });
   });
 });

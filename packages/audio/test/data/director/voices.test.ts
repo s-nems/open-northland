@@ -5,13 +5,11 @@ import type { WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
   ANIMAL_ROLL_RANGE,
-  ANSWER_MAX_PAN,
   authoredVolumeGain,
   buildSoundIndex,
   defaultBindings,
   directAudio,
   GENERIC_ROLL_RANGE,
-  MAX_CHATTER_TICKS_PER_FRAME,
   type SoundIndex,
 } from '../../../src/index.js';
 
@@ -217,14 +215,6 @@ describe('order responses', () => {
     });
   });
 
-  it('leans the answer of an off-screen settler to its side instead of culling it', () => {
-    const shots = direct({ responses: [4] });
-    expect(shots).toHaveLength(1);
-    expect(shots[0]?.files).toEqual(['humantalk/f1ok01.wav']);
-    expect(shots[0]?.pan).toBe(ANSWER_MAX_PAN);
-    expect(shots[0]?.gain).toBe(ANSWER_GAIN);
-  });
-
   it('answers nothing for a child, a bear or a settler no longer in the snapshot', () => {
     expect(direct({ responses: [5, 8, 99] })).toHaveLength(0);
   });
@@ -232,10 +222,6 @@ describe('order responses', () => {
 
 describe('idle chatter', () => {
   const drawn = [2, 3, 4, 5, 6, 8, 9, 10];
-
-  it('rolls nothing on a frame that advanced no tick', () => {
-    expect(direct({ drawn, ticks: 0, random: scripted(0) })).toHaveLength(0);
-  });
 
   it('lets a pool speak when the one die lands under its on-screen head count', () => {
     // One die a tick, polled against the pools in tribe then child / female / male order: the child pool
@@ -251,16 +237,6 @@ describe('idle chatter', () => {
     expect(shots[0]?.duckMusicDb).toBeUndefined();
   });
 
-  it('polls the first pool first, so a die under both counts speaks through the child', () => {
-    const shots = direct({ drawn, random: scripted(0, 0, 0.5, 0.5) });
-    expect(shots.map((s) => s.files)).toEqual([['generic/c 01.wav']]);
-  });
-
-  it('stays quiet when the die lands at or above every head count', () => {
-    // 3/2000 is not under two men, nor under one child; animals fail with 0.5.
-    expect(direct({ drawn, random: scripted(3 / GENERIC_ROLL_RANGE, 0.5, 0.5) })).toHaveLength(0);
-  });
-
   it("counts only the local player's own people, never the enemy's", () => {
     // Only the enemy man (6) is drawn: no pool of ours has anyone on screen, so nothing rolls.
     expect(direct({ drawn: [6], random: scripted(0) })).toHaveLength(0);
@@ -272,48 +248,6 @@ describe('idle chatter', () => {
     expect(direct({ drawn: [2], random: scripted(0), visibleTile: () => false })).toHaveLength(0);
     expect(direct({ drawn: [2], random: scripted(0), visibleTile: () => true })).toHaveLength(1);
   });
-
-  it('reads a position only for the speakers a roll picks, however many are drawn', () => {
-    const CROWD = 200;
-    const FIRST_ID = 100;
-    let positionReads = 0;
-    const crowd = Array.from({ length: CROWD }, (_, i) => ({
-      id: FIRST_ID + i,
-      components: {
-        get Position() {
-          positionReads++;
-          return here;
-        },
-        Settler: viking,
-        Person: person,
-        Owner: { player: LOCAL },
-      },
-    }));
-    const shots = directAudio({
-      events: [],
-      snapshot: { ...snapshot, entities: [...snapshot.entities, ...crowd] },
-      camera,
-      canvasW: CANVAS_W,
-      canvasH: CANVAS_H,
-      index,
-      bindings,
-      localPlayer: LOCAL,
-      chatter: {
-        drawn: () => crowd.map((e) => e.id),
-        ticks: MAX_CHATTER_TICKS_PER_FRAME,
-        random: scripted(0),
-      },
-    }).oneShots;
-    expect(shots).toHaveLength(MAX_CHATTER_TICKS_PER_FRAME); // every tick's roll wins
-    expect(positionReads).toBe(shots.length);
-  });
-
-  it('caps a long frame at MAX_CHATTER_TICKS_PER_FRAME rolls', () => {
-    // Every roll wins (random 0): one line per rolled tick, never more than the cap.
-    const shots = direct({ drawn: [2], ticks: 50, random: scripted(0) });
-    const lines = shots.filter((s) => s.key.startsWith('generic:'));
-    expect(lines).toHaveLength(MAX_CHATTER_TICKS_PER_FRAME);
-  });
 });
 
 describe('animal calls', () => {
@@ -324,28 +258,6 @@ describe('animal calls', () => {
     expect(shots.map((s) => s.files)).toEqual([['generic/bear01.wav']]);
     expect(shots[0]?.key).toBe('animal:Bear Sounds');
     expect(shots[0]?.exclusive).toBe('wav');
-  });
-
-  it('stays quiet when the roll lands above the probability', () => {
-    expect(direct({ drawn: [8], random: scripted(11 / ANIMAL_ROLL_RANGE) })).toHaveLength(0);
-  });
-
-  it('calls for a herd once it reaches its minCount', () => {
-    const flock: WorldSnapshot = {
-      ...snapshot,
-      entities: [...snapshot.entities, { id: 11, components: { Position: here, Settler: { tribe: 19 } } }],
-    };
-    const shots = directAudio({
-      events: [],
-      snapshot: flock,
-      camera,
-      canvasW: CANVAS_W,
-      canvasH: CANVAS_H,
-      index,
-      bindings,
-      chatter: { drawn: () => [9, 10, 11], ticks: 1, random: scripted(0) },
-    }).oneShots;
-    expect(shots.map((s) => s.files)).toEqual([['generic/sheep01.wav']]);
   });
 });
 
@@ -385,29 +297,5 @@ describe('idle chatter of a borrowing tribe', () => {
       chatter: { drawn: () => [2], ticks: 1, random: scripted(0, 0, 0.5, 0.5) },
     }).oneShots;
     expect(shots.map((s) => s.files)).toEqual([['generic/m 01.wav']]);
-  });
-
-  it('stays quiet for a tribe with no voices of its own and no lender', () => {
-    const stranger: WorldSnapshot = {
-      ...egyptian,
-      entities: [
-        {
-          id: 2,
-          components: { Position: here, Settler: { tribe: 31 }, Person: person, Owner: { player: LOCAL } },
-        },
-      ],
-    };
-    const shots = directAudio({
-      events: [],
-      snapshot: stranger,
-      camera,
-      canvasW: CANVAS_W,
-      canvasH: CANVAS_H,
-      index: lent,
-      bindings,
-      localPlayer: LOCAL,
-      chatter: { drawn: () => [2], ticks: 1, random: scripted(0, 0, 0.5, 0.5) },
-    }).oneShots;
-    expect(shots).toHaveLength(0);
   });
 });

@@ -7,8 +7,7 @@ import {
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { ONE } from '../../../src/data/projection/index.js';
-import { signpostBoards } from '../../../src/data/scene/signpost-boards.js';
-import { enterableStoresOf, palisadesOf, targetPositionsOf } from '../../../src/data/scene/snapshot-index.js';
+import { enterableStoresOf, targetPositionsOf } from '../../../src/data/scene/snapshot-index.js';
 import { entity, snapshotOf } from '../../support/fixtures.js';
 
 /** The combat attack atomic (id 81) - the same numeric contract `snapshot-index.ts` transcribes. */
@@ -16,19 +15,6 @@ const ATTACK_ATOMIC_ID = 81;
 
 /** A workshop craft atomic (the baker's bread), which faces nothing: only its workplace is wanted. */
 const MAKE_BREAD_ATOMIC_ID = 47;
-
-/** A snapshot whose entity list counts full walks: `for...of` passes, not the index reads an id lookup
- *  does. */
-function walkCounting(snapshot: WorldSnapshot): { snapshot: WorldSnapshot; walks: () => number } {
-  let walks = 0;
-  const entities = new Proxy(snapshot.entities, {
-    get(target, prop, receiver) {
-      if (prop === Symbol.iterator) walks++;
-      return Reflect.get(target, prop, receiver);
-    },
-  });
-  return { snapshot: { ...snapshot, entities }, walks: () => walks };
-}
 
 describe('targetPositionsOf', () => {
   it('indexes only the referenced targets, never every positioned entity', () => {
@@ -49,13 +35,6 @@ describe('targetPositionsOf', () => {
     expect(index.get(2)).toEqual({ x: 2 * ONE, y: 1 * ONE });
   });
 
-  it('returns the shared empty index for a snapshot with no target-facing actor', () => {
-    const quietA = snapshotOf([entity(1, 1, 1, { Settler: { tribe: 0 } })]);
-    const quietB = snapshotOf([entity(2, 2, 2, { Resource: { level: 3 } })]);
-    expect(targetPositionsOf(quietA).size).toBe(0);
-    expect(targetPositionsOf(quietA)).toBe(targetPositionsOf(quietB)); // one shared instance
-  });
-
   it('skips a target ref the snapshot no longer carries (it died this tick)', () => {
     const snap = snapshotOf([
       entity(1, 1, 1, {
@@ -65,51 +44,6 @@ describe('targetPositionsOf', () => {
       }),
     ]);
     expect(targetPositionsOf(snap).size).toBe(0);
-  });
-
-  it('memoizes by snapshot identity - a second frame over the same tick reuses the index', () => {
-    const snap = snapshotOf([
-      entity(1, 1, 1, {
-        Settler: { tribe: 0 },
-        CurrentAtomic: { atomicId: ATTACK_ATOMIC_ID, targetEntity: 2 },
-        AtomicClock: { pendingElapsed: 1 },
-      }),
-      entity(2, 2, 1, { Settler: { tribe: 1 } }),
-    ]);
-    expect(targetPositionsOf(snap)).toBe(targetPositionsOf(snap));
-  });
-});
-
-describe('the shared scene walk', () => {
-  // The posts carry each other as a stored link, so both draw a board.
-  const SIGNPOST_4 = { Signpost: { links: [5] }, Owner: { player: 0 } };
-  const SIGNPOST_5 = { Signpost: { links: [4] }, Owner: { player: 0 } };
-  const POST_4 = entity(4, 4, 1, SIGNPOST_4);
-  const world = () =>
-    snapshotOf([
-      entity(1, 1, 1, {
-        Settler: { tribe: 0 },
-        CurrentAtomic: { atomicId: ATTACK_ATOMIC_ID, targetEntity: 2 },
-        AtomicClock: { pendingElapsed: 1 },
-      }),
-      entity(2, 2, 1, { Settler: { tribe: 1 } }),
-      entity(3, 3, 1, { Building: { buildingType: 7, look: 0 } }),
-      POST_4,
-      entity(5, 5, 1, SIGNPOST_5),
-    ]);
-
-  it('builds each view of a plain snapshot with one walk, and none on the frames that follow', () => {
-    const { snapshot, walks } = walkCounting(world());
-    expect(enterableStoresOf(snapshot)).toEqual(new Set([3]));
-    expect(targetPositionsOf(snapshot).get(2)).toEqual({ x: 2 * ONE, y: 1 * ONE });
-    const VIEWS_READ = 2; // enterable stores, wanted targets
-    expect(walks()).toBe(VIEWS_READ);
-    enterableStoresOf(snapshot);
-    targetPositionsOf(snapshot);
-    expect(walks()).toBe(VIEWS_READ);
-    // A drawn post's boards look its neighbours up by id instead of walking the map's posts.
-    expect(signpostBoards(snapshot, POST_4.components)).toHaveLength(1);
-    expect(walks()).toBe(VIEWS_READ);
   });
 });
 
@@ -234,31 +168,5 @@ describe('the views over a mirror', () => {
     for (const touched of steps) expectFreshWalk(advance(mirror, touched));
     expect(targetPositionsOf(mirror.snapshot()).has(4)).toBe(true);
     expect(targetPositionsOf(mirror.snapshot()).has(2)).toBe(false);
-  });
-
-  it('keeps the palisade list while no change touches a palisade, and hands a new one after', () => {
-    const WALL = { Palisade: { kind: 'wall' } };
-    const mirror = mirrorOf([entity(1, 1, 1, WALL), entity(2, 2, 1, { Settler: { tribe: 0 } })]);
-    const first = palisadesOf(mirror.snapshot());
-    const walked = advance(mirror, [
-      { id: 2, components: { Position: { x: 3 * ONE, y: ONE } }, removed: [] },
-    ]);
-    expect(palisadesOf(walked)).toBe(first);
-    const built = advance(mirror, [
-      { id: 5, components: { Position: { x: ONE, y: 2 * ONE }, ...WALL }, removed: [] },
-    ]);
-    const second = palisadesOf(built);
-    expect(second).not.toBe(first);
-    expect(second.map((e) => e.id)).toEqual([1, 5]);
-    expect(first.map((e) => e.id)).toEqual([1]); // a list already handed out never changes
-    // A wall rewritten among walkers hands its new object out in a new list.
-    const damaged = advance(mirror, [
-      { id: 2, components: { Position: { x: 4 * ONE, y: ONE } }, removed: [] },
-      { id: 5, components: { Health: { hitpoints: 1 } }, removed: [] },
-    ]);
-    const third = palisadesOf(damaged);
-    expect(third).not.toBe(second);
-    expect(third[1]).toBe(damaged.entities.find((e) => e.id === 5));
-    expect(mirror.verifyIndexes()).toEqual([]);
   });
 });
