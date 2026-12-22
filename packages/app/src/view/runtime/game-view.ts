@@ -9,7 +9,6 @@ import type { RafLoop } from '@open-northland/client-shell/runtime/raf-loop';
 import { patchStoredSettings, readStoredSettings } from '@open-northland/client-shell/settings/store';
 import { setUpdateContinuation } from '@open-northland/client-shell/update/watcher';
 import { emblemBuildingType } from '@open-northland/content/building-gfx/emblems';
-import type { WorldTribes } from '@open-northland/content/catalog/civilizations';
 import { pickerEntries } from '@open-northland/content/catalog/professions';
 import { loadGuiArt } from '@open-northland/content/gui/art';
 import { loadPlayerPaletteLut } from '@open-northland/content/gui/player-palettes';
@@ -295,8 +294,6 @@ export interface GameViewDeps {
   /** Owner slot to its roster tribe, stamping the buildings a seat places and the admin panel's spawns.
    *  Default {@link PRIMARY_TRIBE} for every seat. */
   readonly seatTribeOf?: (player: number) => number;
-  /** The civilizations this world fields - the tribes whose art the sheet loaded. */
-  readonly tribes?: WorldTribes;
   /** Spectator session: no fog view, every player's entities pickable, and the HUD's command seam a
    *  no-op, so a selection can inspect but never re-task. */
   readonly observer?: boolean;

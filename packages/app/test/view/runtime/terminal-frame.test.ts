@@ -41,6 +41,8 @@ it('polls confirmed finish when an adopted terminal save advances zero ticks and
     fpsLimit: null,
     fogGates: createFogGates(),
     models: {},
+    suspended: () => false,
+    isDisposed: () => false,
     onMatchEnd: finished,
     pointer: () => null,
     syncViewport: vi.fn(),
@@ -82,6 +84,8 @@ it('stops the clock on a handover tick, except while a recording plays', () => {
       fpsLimit: null,
       fogGates: createFogGates(),
       models: {},
+      suspended: () => false,
+      isDisposed: () => false,
       pointer: () => null,
       syncViewport: vi.fn(),
     } as unknown as FrameLoopDeps);

@@ -55,6 +55,7 @@ import { onOffParam } from '@open-northland/world/game/match/session-rules';
 import type { SessionRosterSlot } from '@open-northland/world/game/match/session-url';
 import { sandboxGoods } from '@open-northland/world/game/sandbox/index';
 import { terrainSceneFor } from '@open-northland/world/game/world/index';
+import type { MapWorldPlacements } from '@open-northland/world/game/world/map-world-inputs';
 import { worldLooks } from '@open-northland/world/game/world-looks';
 import { authoredLooks, worldTribes } from '@open-northland/world/game/world-tribes';
 import type { SessionHost } from '@open-northland/world/session/index';
@@ -83,9 +84,6 @@ import { worldTokenOf } from '../../view/runtime/save-load/world-names.js';
 import { haltOnRefusedMap } from './refused.js';
 
 export { type MapRuntime, presentMapWorld } from './present.js';
-
-import type { WorldTribes } from '@open-northland/content/catalog/civilizations';
-import type { MapWorldPlacements } from '@open-northland/world/game/world/map-world-inputs';
 
 export const MAP_BOOT_PHASES = [
   'graphics',
@@ -181,7 +179,6 @@ export interface AssembledMapWorld<H extends HostedMapWorld = HostedMapWorld> {
   readonly texts: TextsDocument | null;
   /** The script's groups, whose numbers a briefing's view of a person draws by. */
   readonly groups: ScriptDocument['groups'];
-  readonly tribes: WorldTribes;
   /** The roster as the session plays it, each seat on the civilization the lobby chose. */
   readonly seatedPlayers: LoweredMapScript['players'];
   readonly staticObjects: LoadedMapObjects | undefined;
@@ -499,7 +496,6 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
       briefing,
       texts,
       groups: scriptDocument?.groups ?? [],
-      tribes,
       seatedPlayers: seating.players,
       staticObjects,
       groundWaves,

@@ -58,7 +58,8 @@ import type { ViewReadModels } from './read-models.js';
 /** Everything the per-frame loop reads, assembled once by the mount phase. */
 export interface FrameLoopDeps {
   readonly deps: GameViewDeps;
-  readonly suspended?: () => boolean;
+  /** True while a handover, a film or a campaign's own step keeps the local clock stopped. */
+  readonly suspended: () => boolean;
   readonly fpsLimit: FpsLimit;
   /** The frame's events with the sounds of the map's rules due now; see `ScriptSounds`. */
   readonly withScriptSounds: (events: readonly SimEvent[]) => readonly SimEvent[];
@@ -69,8 +70,8 @@ export interface FrameLoopDeps {
   /** The seat the music's mood and the life-event jingles follow; the whole map reads every seat as
    *  met, and no jingle rings for nobody's seat. */
   readonly viewer: ViewerSeat;
-  readonly onMatchEnd?: () => void;
-  readonly isDisposed?: () => boolean;
+  readonly onMatchEnd: () => void;
+  readonly isDisposed: () => boolean;
   /** Once, when the animation frame after the first drawn one begins; see {@link startRafLoop}. */
   readonly onFirstFrameShown?: () => void;
   /** The session driver: it decides how many ticks this frame may run and holds the render alpha. */
@@ -80,7 +81,7 @@ export interface FrameLoopDeps {
   readonly toolPanel: GameToolPanelHandle;
   readonly minimap: MinimapHandle;
   readonly diplomacyMap: Pick<DiplomacyMap, 'refresh'>;
-  readonly mapOverlay?: SignpostMapOverlay;
+  readonly mapOverlay: SignpostMapOverlay;
   readonly controls: UnitControls;
   /** The map pings showing on the world view; absent in a local game. */
   readonly mapPings?: () => readonly MapPing[];
@@ -98,20 +99,20 @@ export interface FrameLoopDeps {
   readonly footprintOf: (look: number) => BuildingFootprint | undefined;
   /** The held look's defence range at a node, drawn around its ghost. */
   readonly defenceRangeAt: (look: number, col: number, row: number) => number | undefined;
-  readonly blessingRangeFor?: (typeId: number) => number | undefined;
+  readonly blessingRangeFor: (typeId: number) => number | undefined;
   readonly canPlaceSignpostAt: (col: number, row: number) => boolean;
   /** Whether a workshop standing as the look placed at the node would find ship water in its crew's yard
    *  search (the placement gates' read); null when the look's type takes no verdict, undefined while the
-   *  node's answer is on its way. Absent where the verdict is not served. */
-  readonly shipWaterAt?: (
+   *  node's answer is on its way. */
+  readonly shipWaterAt: (
     look: number,
     col: number,
     row: number,
     owner?: number,
   ) => boolean | null | undefined;
   /** The held ship workshop's no-ship-water warning: raised at the cursor while its ghost shows on a
-   *  spot whose coast builds no ships, hidden with null. Absent where no chip is mounted. */
-  readonly onShipWaterHint?: (at: { readonly clientX: number; readonly clientY: number } | null) => void;
+   *  spot whose coast builds no ships, hidden with null. */
+  readonly onShipWaterHint: (at: { readonly clientX: number; readonly clientY: number } | null) => void;
   readonly soundDriver: ReturnType<typeof createSoundDriver> | null;
   /** Owner slot to its roster tribe: the viewer seat's tribe picks the attack alert's voice. */
   readonly seatTribeOf: (player: number) => number;
@@ -206,16 +207,13 @@ export function startFrameLoop(loop: FrameLoopDeps): RafLoop {
   // The ship-water verdict the ghost warns with reads fenced: a failed answer warns at nothing this frame
   // instead of stopping the loop for good - the half-drawn world a thrown frame leaves behind is broken
   // graphics no cursor warning may be able to cause.
-  const shipWaterWarnAt =
-    shipWaterAt === undefined
-      ? undefined
-      : (look: number, col: number, row: number, owner?: number) => {
-          try {
-            return shipWaterAt(look, col, row, owner);
-          } catch {
-            return undefined;
-          }
-        };
+  const shipWaterWarnAt: FrameLoopDeps['shipWaterAt'] = (look, col, row, owner) => {
+    try {
+      return shipWaterAt(look, col, row, owner);
+    } catch {
+      return undefined;
+    }
+  };
 
   // Frame phases join the sim instrument's per-system slices in one `?debug=perf` / `?debug=trace` recording.
   const emitPhase = framePhaseEmitter(deps.params);
@@ -316,8 +314,6 @@ export function startFrameLoop(loop: FrameLoopDeps): RafLoop {
   const palisadePreview = (tile: Tile) => toolPanel.controller.palisadePreview(tile);
   const roadPreview = (tile: Tile) => toolPanel.controller.roadPreview(tile);
   const gatePreview = (tile: Tile) => toolPanel.controller.gatePreview(tile);
-  const shipWaterProbe = shipWaterWarnAt === undefined ? {} : { shipWaterAt: shipWaterWarnAt };
-  const blessingProbe = blessingRangeFor === undefined ? {} : { blessingRangeFor };
   // A frame may advance several ticks; `steps` is read back after the driver returns.
   let steps = 0;
   // A playback takes no handover, so none may stop its clock.
@@ -336,7 +332,7 @@ export function startFrameLoop(loop: FrameLoopDeps): RafLoop {
   let stage: FrameStage = 'viewport';
   function frame(nowMs: number): void {
     stage = 'viewport';
-    if (loop.suspended?.() === true && !deps.sharedClock) driver.setPaused(true);
+    if (loop.suspended() && !deps.sharedClock) driver.setPaused(true);
     syncViewport(nowMs);
     pointer = pointerAt();
     const elapsed = nowMs - lastMs;
@@ -350,7 +346,7 @@ export function startFrameLoop(loop: FrameLoopDeps): RafLoop {
     stage = 'advance';
     const renderAlpha = driver.advance(elapsed, collect);
     // A synchronous driver failure can tear down the view while advance is on the stack.
-    if (loop.isDisposed?.()) return;
+    if (loop.isDisposed()) return;
     const advanceMs = performance.now() - cpu0;
     const offThread = deps.offThreadTickCost?.() ?? null;
     cameraCtl.update(elapsed); // a no-op while the system menu holds the camera suspended
@@ -361,7 +357,7 @@ export function startFrameLoop(loop: FrameLoopDeps): RafLoop {
     // Before anything draws: the map entry's resource handover must release a first-worked node in the
     // same frame the pool starts drawing it.
     if (frameEvents.length > 0) deps.onEvents?.(frameEvents);
-    if (deps.sharedClock && deps.confirmedMatchEnd?.() != null) loop.onMatchEnd?.();
+    if (deps.sharedClock && deps.confirmedMatchEnd?.() != null) loop.onMatchEnd();
     stage = 'snapshot';
     const snap0 = performance.now();
     const snap = host.snapshot();
@@ -415,9 +411,9 @@ export function startFrameLoop(loop: FrameLoopDeps): RafLoop {
       plotAt: ghostPlotAt,
       footprintOf,
       exploredNode: fogGates.exploredNode,
-      ...shipWaterProbe,
+      shipWaterAt: shipWaterWarnAt,
       defenceRangeAt,
-      ...blessingProbe,
+      blessingRangeFor,
       canPlaceSignpostAt,
       palisadePreview,
       roadPreview,
@@ -450,14 +446,12 @@ export function startFrameLoop(loop: FrameLoopDeps): RafLoop {
     // The held ship workshop's warning rides the ghost: the tint and the cursor chip both read the `warn`
     // the verdict stamped on the ghost the frame shows, so a fogged or refused spot says nothing, and the
     // chip hides the frame the pick or the tile changes.
-    if (onShipWaterHint !== undefined) {
-      const ghost = cursor.ghost;
-      onShipWaterHint(
-        ghost !== null && ghost.kind === 'building' && ghost.warn === true && pointer !== null
-          ? { clientX: pointer.clientX, clientY: pointer.clientY }
-          : null,
-      );
-    }
+    const { ghost } = cursor;
+    onShipWaterHint(
+      ghost !== null && ghost.kind === 'building' && ghost.warn === true && pointer !== null
+        ? { clientX: pointer.clientX, clientY: pointer.clientY }
+        : null,
+    );
     const wallDemolish = toolPanel.controller.wallDemolishHighlight(
       pointer === null ? null : { x: pointer.clientX, y: pointer.clientY },
     );
@@ -556,7 +550,7 @@ export function startFrameLoop(loop: FrameLoopDeps): RafLoop {
       });
     const worldMs = performance.now() - world0;
     stage = 'overlays';
-    loop.mapOverlay?.update(snap, drawnCamera, app.screen, loop.viewer.seat(), fogView);
+    loop.mapOverlay.update(snap, drawnCamera, app.screen, loop.viewer.seat(), fogView);
     controls.refreshCursor(snap);
     worldHover.update(snap, nowMs); // after controls, so the pointer-claim state is current
     presentation?.frame(snap, drawnCamera, nowMs);

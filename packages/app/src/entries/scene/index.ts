@@ -268,7 +268,6 @@ export async function renderSceneMode(canvas: HTMLCanvasElement, params: URLSear
     ...(pack === null && ir !== null
       ? { loadMarkerObjects: (objects: MapObjectsData) => loadMapObjects(objects, ir) }
       : {}),
-    ...(scene.graphicTribes !== undefined ? { tribes: scene.graphicTribes } : {}),
     ...(playerColourOf !== undefined ? { playerColourOf } : {}),
     host,
     driver: netPanel === null ? driver : stillWhileHeld(driver, netPanel),

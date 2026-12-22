@@ -375,7 +375,6 @@ export async function presentMapWorld(
       : {}),
     playerColourOf,
     seatTribeOf: (player) => playerTribe({ players: world.seatedPlayers }, player),
-    tribes: world.tribes,
     seatNameOf: seatNameMap(session, script, currentLocale(), runtime.seatedNickOf),
     rosterPlayers: script?.players.map((p) => p.player) ?? [],
     relationFlags: script?.relationFlags ?? [],
