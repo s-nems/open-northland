@@ -167,7 +167,11 @@
   .editor-choices__entry:not([aria-pressed="true"]) {
   background: #ffffff0b;
 }
-.on-hud .editor-plan-window .editor-choices__entry:not([aria-pressed="true"]):hover {
+.on-hud
+  .editor-plan-window
+  .editor-choices__list
+  > li
+  .editor-choices__entry:not([aria-pressed="true"]):hover {
   background: #ffffff1c;
 }
 /* Every row keeps the tick's room, so the names stand in one column whichever row is chosen. */
