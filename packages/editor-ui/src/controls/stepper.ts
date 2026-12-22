@@ -76,6 +76,8 @@ export function createStepper(words: EditorMessages['players']['start'], spec: S
       return;
     }
     const bounded = Math.max(min, Math.min(range.max, count));
+    // A bound the map held already draws no new field, which would go on showing what was typed.
+    field.value = String(bounded);
     const bound = count > range.max ? words.atMost : count < min ? words.atLeast : '';
     ask(bounded, bound === '' ? '' : formatMessage(bound, { max: range.max, min }));
   });
