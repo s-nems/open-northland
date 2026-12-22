@@ -389,7 +389,19 @@ it('asks the relay for one room however often Create is pressed, and for another
       id: 'forest',
       fingerprint: 'b0'.repeat(32),
       minimap: false,
-      players: [{ player: 0, claimable: true, playable: true, hidden: false, ai: false }],
+      players: [
+        {
+          player: 0,
+          type: 'human',
+          tribeId: 1,
+          colorId: 0,
+          claimable: true,
+          hidden: false,
+          aiAllowed: true,
+          noneAllowed: true,
+          hasComputerControl: false,
+        },
+      ],
     },
   ]);
   const created = { settings: room('lobby').settings, seats: [], initial: null, handle: {} };
