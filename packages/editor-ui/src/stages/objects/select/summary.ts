@@ -18,7 +18,7 @@ import {
 } from '@open-northland/editor/objects';
 import { bcp47Tag, countText, formatMessage, formatNumber } from '@open-northland/i18n';
 import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
-import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../../../controls/control-key.js';
+import { KEY_ATTRIBUTE, keepingKeyFocus } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import { createOptionalNumberField } from '../../../controls/number-field.js';
 import { switchRow } from '../../../controls/tool-card/rows.js';
@@ -314,7 +314,6 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
       const count = setSize(set);
       setHidden(root, count < 2);
       if (count < 2) return;
-      const key = focusedKey(root);
       const units = scope.script.units.filter((unit) => set.units.has(unit.id) && unit.kind !== 'signpost');
       const people = units.filter(isFigure);
       const animals = units.filter((unit) => unit.kind === 'animal');
@@ -324,29 +323,24 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
           ? undefined
           : deps.owners().find((choice) => choice.seat === common);
       const kinds = kindCounts(set);
-      frame.lay(
-        inspectorHeader({
-          title: countText(own.count, count, tag),
-          kind: countText(own.kindsTotal, kinds.length, tag),
-          ...(owner === undefined ? {} : { owner }),
-          badge: formatNumber(count),
-        }),
-        inspectorSections(
-          [
-            kindsSection(set, kinds),
-            basicsSection(
-              set,
-              count,
-              animalOwner(animals, animals.length === count ? own.ownerAll : own.ownerAnimals),
-            ),
-            ...deps.people(people),
-            animalBehaviour(animals),
-            deps.links.groupsOf(units),
-          ],
-          deps.folds,
+      const header = inspectorHeader({
+        title: countText(own.count, count, tag),
+        kind: countText(own.kindsTotal, kinds.length, tag),
+        ...(owner === undefined ? {} : { owner }),
+        badge: formatNumber(count),
+      });
+      const sections = [
+        kindsSection(set, kinds),
+        basicsSection(
+          set,
+          count,
+          animalOwner(animals, animals.length === count ? own.ownerAll : own.ownerAnimals),
         ),
-      );
-      if (key !== null) focusFirstKey(root, [key], root);
+        ...deps.people(people),
+        animalBehaviour(animals),
+        deps.links.groupsOf(units),
+      ];
+      keepingKeyFocus(root, () => frame.lay(header, inspectorSections(sections, deps.folds)));
     },
   };
 }

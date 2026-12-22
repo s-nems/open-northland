@@ -13,7 +13,7 @@ import { compareLabels, formatMessage } from '@open-northland/i18n';
 import type { GroundTable } from '@open-northland/map-format';
 import { element, setHidden } from '@open-northland/ui/parts/dom';
 import { dropdownControl } from '@open-northland/ui/parts/dropdown';
-import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../../../controls/control-key.js';
+import { KEY_ATTRIBUTE, keepingKeyFocus } from '../../../controls/control-key.js';
 import { createNote, noteLine } from '../../../controls/note.js';
 import type { EditorMessages } from '../../../i18n/index.js';
 import type { ShowPlace } from '../../../shell/map/show-on-map.js';
@@ -40,7 +40,7 @@ import { animalBehaviourSection } from './animal-behaviour.js';
 import { animalIdentitySection } from './animal-identity.js';
 import { animalOwnerRow } from './animal-owner.js';
 import { createChestRules } from './chest-rules.js';
-import type { Thing } from './hit.js';
+import { holdsThing, type Thing, thingSet } from './hit.js';
 import type { RuleLinks } from './rule-links.js';
 
 /** The keys of the properties' controls, which the keyboard finds again once they are drawn anew. */
@@ -121,6 +121,7 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
     ({ name: { key: 'objects.steps.object', params: { kind } }, stage: 'objects' }) as const;
   /** A landscape object's fields written anew, or why not beside control `at`. */
   const edit = (node: number, next: CopiedLandscape, at: string): void => {
+    notices.clear();
     const label = byName.get(next.name)?.label ?? next.name;
     const refusal = editLandscapeObject(
       model,
@@ -146,6 +147,7 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
     onLevel(level) {
       const thing = shown;
       if (thing?.kind === 'shoal') {
+        notices.clear();
         const at = nodeOf(thing.node);
         const name = { key: 'objects.steps.fish', params: { count: level } };
         setShoalFish(model, deps.history, scope.subMap, at.hx, at.hy, level, { name, stage: 'objects' });
@@ -241,6 +243,7 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
       at,
       keys: KEYS,
       move(to) {
+        notices.clear();
         const refusal = deps.move(thing, to);
         if (refusal !== null)
           notices.set(KEYS.x, formatMessage(words.objects.properties.refused, { reason: refusal }));
@@ -257,11 +260,11 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
 
   function draw(): void {
     const thing = shown;
-    const key = focusedKey(root);
     const parts = thing === null ? null : partsOf(thing);
-    setHidden(root, parts === null);
-    if (parts !== null) frame.lay(parts.header, parts.rest);
-    if (key !== null) focusFirstKey(root, [key], root);
+    keepingKeyFocus(root, () => {
+      setHidden(root, parts === null);
+      if (parts !== null) frame.lay(parts.header, parts.rest);
+    });
   }
   /** The header and the sections of `thing`; null for a thing this inspector does not show. */
   function partsOf(thing: Thing): { header: HTMLElement; rest: HTMLElement[] } | null {
@@ -345,8 +348,9 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
   return {
     element: root,
     show(thing) {
-      // An edit clears what the edits before it said.
-      if (scope.script !== drawnScript) notices.clear();
+      // What an edit said goes with the next edit, and with the thing it was said of.
+      const same = shown !== null && thing !== null && holdsThing(thingSet(shown), thing);
+      if (!same || scope.script !== drawnScript) notices.clear();
       drawnScript = scope.script;
       shown = thing;
       draw();

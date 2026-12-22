@@ -9,7 +9,7 @@ import {
 } from '@open-northland/editor/objects';
 import type { Monster, Person } from '@open-northland/map-format';
 import { element, setChildren, setHidden } from '@open-northland/ui/parts/dom';
-import { focusedKey, focusFirstKey } from '../../../controls/control-key.js';
+import { keepingKeyFocus } from '../../../controls/control-key.js';
 import { createNote } from '../../../controls/note.js';
 import { type CatalogueEntry, isFigureEntry, type OwnedEntry } from '../catalogue/entries.js';
 import { type PeopleTile, type PeopleTiles, sameIdentity, tileOffers } from '../catalogue/people.js';
@@ -281,10 +281,10 @@ export function createPlacingKit(deps: PlacingKitDeps): PlacingKit {
             ...behaviourOf(shown),
             ...(armed(shown) ? equipmentSection(shown, !weaponListed) : []),
           ];
-    const key = focusedKey(root);
-    setChildren(root, nodes);
-    setHidden(root, nodes.length === 0);
-    if (key !== null) focusFirstKey(root, [key], root);
+    keepingKeyFocus(root, () => {
+      setChildren(root, nodes);
+      setHidden(root, nodes.length === 0);
+    });
   }
   return {
     element: root,

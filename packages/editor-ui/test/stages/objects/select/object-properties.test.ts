@@ -35,4 +35,27 @@ describe('the properties of a landscape object', () => {
     expect(level()?.textContent).toBe('etap 1 z 3');
     stage.dispose();
   });
+
+  it('says why a move was refused under that object alone, until the next edit', async () => {
+    const { stage, model, canvas } = await selectingStage();
+    const other = { col: EMPTY_AT.col + 2, row: EMPTY_AT.row };
+    const edit = model.editTerrain(null);
+    for (const at of [EMPTY_AT, other]) {
+      edit.set('objectType', nodeOf(at), edit.nameIndex('objects', 'beech 01'));
+      edit.set('objectLevel', nodeOf(at), 1);
+    }
+    edit.finish({ name: { key: 'test', params: {} }, stage: 'objects' });
+    const selected = () => stage.element.querySelector<HTMLElement>('.editor-objects__selected');
+    const moveTo = (column: number) => {
+      const x = selected()?.querySelector<HTMLInputElement>('input[data-key="object.x"]');
+      if (x === null || x === undefined) throw new Error('no position field');
+      x.value = String(column);
+      x.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    };
+    click(canvas, EMPTY_AT.col, EMPTY_AT.row);
+    moveTo(other.col);
+    expect(selected()?.textContent).toContain('Nie zmieniono');
+    click(canvas, other.col, other.row);
+    expect(selected()?.textContent).not.toContain('Nie zmieniono');
+  });
 });

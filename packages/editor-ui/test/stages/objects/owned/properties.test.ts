@@ -103,6 +103,10 @@ describe('the properties of a unit a seat owns', () => {
     expect(props()?.textContent).toContain(
       'Nie zmieniono: carrier (nie ma w grze) · zajęte: carrier (nie ma w grze), gracz 1 (czerwony).',
     );
+    // Another unit selected says nothing of it.
+    click(canvas, 4, 2);
+    expect(props()?.querySelector<HTMLInputElement>('input[data-key="unit.x"]')?.value).toBe('4');
+    expect(props()?.textContent).not.toContain('Nie zmieniono');
     pressEscape();
     expect(props()?.closest('section')?.hidden).toBe(true);
     expect(seen.selected.at(-1)).toBeNull();

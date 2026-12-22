@@ -1,6 +1,6 @@
 import { type BuildingHouse, houseOf } from '@open-northland/editor/objects';
 import { element, setChildren, setHidden } from '@open-northland/ui/parts/dom';
-import { focusedKey, focusFirstKey } from '../../../controls/control-key.js';
+import { keepingKeyFocus } from '../../../controls/control-key.js';
 import type { CatalogueEntry, OwnedEntry } from '../catalogue/entries.js';
 import { inspectorRow } from '../inspector/parts.js';
 import { type LookRowsDeps, lookRows } from './look-rows.js';
@@ -45,10 +45,10 @@ export function createPlacingLook(deps: LookRowsDeps, changed: () => void): Plac
             },
             inspectorRow,
           );
-    const key = focusedKey(root);
-    setChildren(root, nodes);
-    setHidden(root, nodes.length === 0);
-    if (key !== null) focusFirstKey(root, [key], root);
+    keepingKeyFocus(root, () => {
+      setChildren(root, nodes);
+      setHidden(root, nodes.length === 0);
+    });
   }
   return {
     element: root,
