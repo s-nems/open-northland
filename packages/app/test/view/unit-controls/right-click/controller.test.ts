@@ -118,6 +118,7 @@ function harness() {
     onOrderLimit: () => {},
     openSettler: () => {},
     cue: () => {},
+    orderCue: () => {},
   });
   const shared = {
     answered: createAnsweredOrders(),

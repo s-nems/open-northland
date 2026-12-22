@@ -58,7 +58,9 @@ export interface RightClickDeps {
   readonly onOrderLimit: () => void;
   /** Selects the settler a marker stands for and opens its ring at the press. */
   readonly openSettler: (settler: number, event: MouseEvent) => void;
+  /** The GUI click of a press that selects or opens a ring, and the one of an order. */
   readonly cue: (cue: UiCue) => void;
+  readonly orderCue: (cue: UiCue) => void;
 }
 
 export interface RightClickController {
@@ -152,14 +154,14 @@ export function createRightClickController(deps: RightClickDeps): RightClickCont
     const input = inputAt(world, hitAt(world), mods, workFlag);
     const landed: Press = { event, world, selected: new Set(input.selected), mods };
     const plan = resolveRightClick(deps.context(), input);
-    const confirm = (): void => deps.cue('confirm');
+    const confirm = (): void => deps.orderCue('confirm');
     switch (plan.kind) {
       case 'workFlag':
         if (deps.orders().issueWorkFlagAt(plan.tile, plan.goodType, plan.units)) confirm();
         return;
       case 'markerSettler':
         deps.openSettler(plan.settler, event);
-        confirm();
+        deps.cue('confirm');
         return;
       case 'rallyPoint':
         deps.orders().issueRallyPoint(plan.building, plan.tile);
@@ -178,8 +180,13 @@ export function createRightClickController(deps: RightClickDeps): RightClickCont
         return;
       }
       case 'attach':
-      case 'orders':
         if (issueBoardOrOrders(plan, landed)) confirm();
+        return;
+      case 'orders': {
+        const { kind } = plan.settlers;
+        const opensRing = kind === 'select' || kind === 'groupRing';
+        if (issueOrders(plan, landed)) (opensRing ? deps.cue : deps.orderCue)('confirm');
+      }
     }
   };
 

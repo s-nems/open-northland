@@ -30,10 +30,10 @@ import { entityAnchor } from '../projections/entity-anchor.js';
 import { memoBySnapshot, rangeRingsOf } from '../projections/index.js';
 import { type ChestContentsNaming, chestContentsLabel } from './action-hint/chest-contents.js';
 import { createActionHint } from './action-hint/controller.js';
-import { createHintLabel, hintLine } from './action-hint/label.js';
+import { createHintLabel, type HintLine, hintLine } from './action-hint/label.js';
 import { natureName, natureTargetOf } from './action-hint/nature-name.js';
 import { pickHint } from './action-hint/pick-hint.js';
-import { type HintContext, planHint } from './action-hint/plan-hint.js';
+import { type HintContext, type PlanHint, planHint } from './action-hint/plan-hint.js';
 import { orderRecipients } from './action-ring/index.js';
 import { createClickHits } from './click-hits.js';
 import {
@@ -66,6 +66,7 @@ import { createPickModeController, pickPressCue } from './pick-mode.js';
 import {
   dockLandingOf,
   type RightClickContext,
+  type RightClickHit,
   rightClickHitAt,
   rightClickMods,
 } from './right-click/context.js';
@@ -97,11 +98,12 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
   const enqueue = opts.enqueue;
   opts = { ...opts, enqueue: (command) => pendingGroundOrders.submit(command, enqueue) };
   const { canvas } = opts;
+  const readOnly = (): boolean => opts.readOnly?.() === true;
   // The GUI click: a press that takes a selection or commands someone confirms, one that calls an armed
   // pick off fails. Original behavior: the confirming right click and a single selecting click play
   // `click_confirm`, a cancel plays `click_fail`, and a drag select or a click on empty ground plays
   // nothing.
-  const { cue, deferGroundConfirmation } = createOrderFeedback(opts.onUiCue);
+  const { cue, orderCue, deferGroundConfirmation } = createOrderFeedback(opts.onUiCue, readOnly);
   const selectionVoice = createSelectionVoice(opts.voices, cue);
   const isUnit = (id: number): boolean => {
     const entity = entityById(opts.snapshot(), id);
@@ -155,6 +157,12 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
   );
   const orderMarkers = createOrderMarkers(() => performance.now());
   const targetFlashes = createTargetFlashes(() => performance.now());
+  const markOrder: typeof orderMarkers.place = (node, kind) => {
+    if (!readOnly()) orderMarkers.place(node, kind);
+  };
+  const flashTarget: typeof targetFlashes.flash = (entity, tone) => {
+    if (!readOnly()) targetFlashes.flash(entity, tone);
+  };
   const lostGoals = createLostGoals(nodeBounds(opts.mapSize).width);
   /** A gatherer's or a fisher's workplace pick also plants its flag, so the panel's one button serves
    *  both ways the trade works. A post that takes a flag keeps it in the Area row instead, so that pick
@@ -270,6 +278,7 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
       chrome.actions().open({ x: event.clientX, y: event.clientY });
     },
     cue,
+    orderCue,
   });
 
   const pickMode = createPickModeController({
@@ -296,10 +305,10 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
     tradeHouseAttachAnswer: opts.tradeHouseAttachAnswer,
     vehicleAttachAnswer: opts.vehicleAttachAnswer,
     tradeShipPinAnswer: opts.tradeShipPinAnswer,
-    cue,
+    cue: orderCue,
     answered,
     ...(opts.attachPicksVersion !== undefined ? { answersVersion: opts.attachPicksVersion } : {}),
-    flashTarget: targetFlashes.flash,
+    flashTarget,
   });
 
   const selectionCursor = createSelectionCursor({
@@ -413,8 +422,8 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
         : (movers) => opts.voices?.refuse({ members: movers, fallback: 'fail' }),
     askAttachTradeHouse: opts.askAttachTradeHouse,
     onTradeRefused: refuseTradeHouse,
-    markOrder: orderMarkers.place,
-    flashTarget: targetFlashes.flash,
+    markOrder,
+    flashTarget,
   });
 
   const vehicleOrders = createVehicleOrderController({
@@ -433,8 +442,8 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
     mooring: opts.mooring,
     answered,
     pendingGroundOrders,
-    markOrder: orderMarkers.place,
-    flashTarget: targetFlashes.flash,
+    markOrder,
+    flashTarget,
   });
 
   const overviewPress = createOverviewOrders({
@@ -442,7 +451,7 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
     rightClick,
     orders: () => orders,
     workFlagBinding: () => opts.bindings.workFlagOrder,
-    cue,
+    cue: orderCue,
   });
 
   const hintContext = (): HintContext => ({
@@ -472,30 +481,34 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
   };
   const chestContents = (chest: SnapshotEntity): string | null => chestContentsLabel(chestNaming, chest);
 
-  /** The label names what the armed pick's press, else a right press, would do at the point, resolved
-   *  as that press resolves it. */
-  const hintLineAt = (clientX: number, clientY: number, mods: ModifierState) => {
-    const world = toWorld(clientX, clientY);
-    const hit = rightClickHitAt(unitTargets, world, opts.elevation);
-    const hint = pickMode.isArmed()
-      ? pickHint(opts.snapshot(), pickMode.aimAt(clientX, clientY, dockLandingOf(mods)))
-      : selection.ids().size === 0
-        ? null
-        : planHint(
-            hintContext(),
-            rightClick.inputAt(
-              world,
-              hit,
-              rightClickMods(mods),
-              matchesMouseBinding({ ...mods, button: RIGHT_BUTTON }, opts.bindings.workFlagOrder),
-            ),
-          );
+  /** What the armed pick's press, else a right press, would do at the point, resolved as that press
+   *  resolves it; null where it does nothing, or in a session that takes no orders. */
+  const hintAt = (
+    clientX: number,
+    clientY: number,
+    hit: RightClickHit,
+    mods: ModifierState,
+  ): PlanHint | null => {
+    if (readOnly()) return null;
+    if (pickMode.isArmed())
+      return pickHint(opts.snapshot(), pickMode.aimAt(clientX, clientY, dockLandingOf(mods)));
+    if (selection.ids().size === 0) return null;
+    const workFlag = matchesMouseBinding({ ...mods, button: RIGHT_BUTTON }, opts.bindings.workFlagOrder);
+    return planHint(
+      hintContext(),
+      rightClick.inputAt(toWorld(clientX, clientY), hit, rightClickMods(mods), workFlag),
+    );
+  };
+
+  const hintLineAt = (clientX: number, clientY: number, mods: ModifierState): HintLine | null => {
+    const hit = rightClickHitAt(unitTargets, toWorld(clientX, clientY), opts.elevation);
+    const hint = hintAt(clientX, clientY, hit, mods);
     const target = natureTargetOf(hit, hint);
     const nameContext = {
       snapshot: opts.snapshot(),
       content: opts.content,
       uiString: opts.domHud.uiString,
-      ...(opts.readOnly?.() === true ? { chestContents } : {}),
+      ...(readOnly() ? { chestContents } : {}),
     };
     const name = target === null ? null : natureName(nameContext, target, hit);
     return hintLine(name, hint, (jobType) => jobDisplayName(opts.content, jobType));
@@ -551,7 +564,7 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
     const pick = pickMode.handleMouseDown(e);
     if (pick !== null) {
       const pickCue = pickPressCue(pick);
-      if (pickCue !== null) cue(pickCue);
+      if (pickCue !== null) orderCue(pickCue);
       return;
     }
     const workFlag = matchesMouseBinding(e, opts.bindings.workFlagOrder);
@@ -561,7 +574,7 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
     }
     if (workFlag) {
       const hit = rightClickHitAt(unitTargets, toWorld(e.clientX, e.clientY), opts.elevation);
-      if (orders.issueWorkFlagAt(hit.tile, hit.resource?.goodType ?? null)) cue('confirm');
+      if (orders.issueWorkFlagAt(hit.tile, hit.resource?.goodType ?? null)) orderCue('confirm');
       return;
     }
     if (e.button !== 0) return; // middle belongs to the camera controller's pan

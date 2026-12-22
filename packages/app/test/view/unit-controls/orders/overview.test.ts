@@ -153,7 +153,8 @@ function harness(
     vehicleOrders: () => vehicleOrders,
     onOrderLimit: () => {},
     openSettler: () => {},
-    cue: (cue) => cues.push(cue),
+    cue: () => {},
+    orderCue: (cue) => cues.push(cue),
   });
   const orders = createUnitOrderController({
     ...shared,
