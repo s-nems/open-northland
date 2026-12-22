@@ -6,6 +6,7 @@ import { projectNode } from '@open-northland/render';
 import {
   type Entity,
   entityById,
+  type GateMode,
   type PlayerCommand,
   systems,
   type UnlockStatus,
@@ -367,33 +368,23 @@ export async function createUnitChrome(
     keyLabel,
     buildingPeers: (building) => buildingPeers(opts.snapshot(), building),
   });
+  const order = ownedOrder(opts.snapshot, opts.viewer, callbacks.cue);
   const palisadePanel = createPalisadePanel({
     plane: opts.domHud.plane,
     tooltip: panelChip,
     close: () => settlerActions.clearSelection(),
-    mode: (id, mode) => {
-      callbacks.cue('confirm');
-      enqueue({ kind: 'setPalisadeGateMode', palisade: id as Entity, mode });
-    },
-    demolish: (id) => {
-      callbacks.cue('confirm');
-      enqueue({ kind: 'demolishPalisade', palisade: id as Entity });
-    },
-    cancelRoadSite: (id) => {
-      callbacks.cue('confirm');
-      enqueue({ kind: 'cancelRoadSite', roadSite: id as Entity });
-    },
+    mode: order((id, mode: GateMode) =>
+      enqueue({ kind: 'setPalisadeGateMode', palisade: id as Entity, mode }),
+    ),
+    demolish: order((id) => enqueue({ kind: 'demolishPalisade', palisade: id as Entity })),
+    cancelRoadSite: order((id) => enqueue({ kind: 'cancelRoadSite', roadSite: id as Entity })),
   });
   const signpostPanel = createSignpostPanel({
     plane: opts.domHud.plane,
     icons,
     tooltip: panelChip,
     close: () => callbacks.selectGroup([]),
-    demolish: ownedOrder(
-      opts.snapshot,
-      opts.viewer,
-      callbacks.cue,
-    )((id) => enqueue({ kind: 'demolishSignpost', signpost: id as Entity })),
+    demolish: order((id) => enqueue({ kind: 'demolishSignpost', signpost: id as Entity })),
   });
   const figures = opts.domHud.figures;
   const wellFigures =
