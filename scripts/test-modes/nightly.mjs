@@ -47,6 +47,13 @@ if (unknown.length > 0) {
 const out = resolve(option('--out') ?? join(repoRoot, 'bench-out', 'nightly'));
 mkdirSync(out, { recursive: true });
 
+let running;
+for (const signal of ['SIGINT', 'SIGTERM'])
+  process.on(signal, () => {
+    if (running !== undefined) process.kill(-running, signal);
+    process.exit(1);
+  });
+
 function run({ name, command: [program, ...rest], env = {} }) {
   const started = Date.now();
   const logFile = join(out, `${name}.log`);
@@ -54,11 +61,13 @@ function run({ name, command: [program, ...rest], env = {} }) {
     const log = createWriteStream(logFile);
     // A group of its own, so a suite over its limit takes its workers and browsers down with it.
     const child = spawn(program, rest, { cwd: repoRoot, env: { ...process.env, ...env }, detached: true });
+    running = child.pid;
     child.stdout.pipe(log, { end: false });
     child.stderr.pipe(log, { end: false });
     const limit = setTimeout(() => process.kill(-child.pid, 'SIGKILL'), SUITE_LIMIT_MS);
     child.on('close', (code) => {
       clearTimeout(limit);
+      running = undefined;
       log.end(() => {
         const text = readFileSync(logFile, 'utf8').replace(COLOUR, '');
         const failures =
