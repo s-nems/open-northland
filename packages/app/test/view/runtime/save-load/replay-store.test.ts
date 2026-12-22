@@ -75,4 +75,12 @@ describe('the replay store', () => {
     const slots = await store.list();
     expect(slots.map((slot) => slot.id)).toEqual(['4000-7']);
   });
+
+  it('removes a slot from both its stores', async () => {
+    const store = browserReplayStore();
+    await store.write('5000-7', await bytesOf('{"replay":"gone"}'), metaOf('gone'));
+    await store.remove('5000-7');
+    expect(await store.list()).toEqual([]);
+    expect(await store.read('5000-7')).toBeNull();
+  });
 });

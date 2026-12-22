@@ -154,6 +154,17 @@ describe('member boot progress', () => {
     expect(s.a.of('left')).toEqual([]);
   });
 
+  it('gives a member that loaded and then dropped before the start a fresh wait', () => {
+    const s = startingRoom();
+    s.a.send({ kind: 'loaded', tick: 0, world: 0 });
+    s.b.send({ kind: 'loading', progress: HALFWAY });
+    s.advance(LOADING_STALL_MS - 1);
+    s.b.send({ kind: 'loading', progress: HALFWAY + 1 });
+    s.relay.disconnect(s.a.handle);
+    s.advance(LOADING_STALL_MS - 1);
+    expect(s.b.of('left')).toEqual([]);
+  });
+
   it('ends the room at once when a member leaves before the start', () => {
     const s = startingRoom();
     s.a.send({ kind: 'loaded', tick: 0, world: 0 });

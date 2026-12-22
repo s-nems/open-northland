@@ -179,6 +179,12 @@ describe('saving a version under a label a named version holds', () => {
     ).toEqual([OLD_40]);
   });
 
+  it('keeps exactly one version of the label, holding the new content', async () => {
+    const { versions, labelled } = shelfOf();
+    expect(await versions.naming.name({ label: '4.0' }, true)).toEqual({ kind: 'replaced', version: NEW_40 });
+    expect(await labelled()).toEqual([NEW_ZIP]);
+  });
+
   it('leaves the old version where the new one was not kept', async () => {
     const { versions, labelled } = shelfOf(false);
     expect(await versions.naming.name({ label: '4.0' }, true)).toEqual({

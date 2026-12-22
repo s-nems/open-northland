@@ -72,4 +72,15 @@ describe('takeSnapshot entity clone cache', () => {
     expect(replacement).not.toBe(original);
     expect(replacement).toMatchObject({ remaining: 3 });
   });
+
+  it('verifyCaches reports a stale clone when an in-place write BYPASSES the tracked seam', () => {
+    const sim = newSim();
+    const node = bareResource(sim, 5);
+    sim.snapshot(); // fills the cache (and registers its verifier)
+    expect(sim.world.verifyCaches()).toEqual([]);
+    // The bug the verifier exists to catch: defeating the readonly view to write without logging.
+    (sim.world.get(node, Resource) as { remaining: number }).remaining = 1;
+    const findings = sim.world.verifyCaches();
+    expect(findings.some((f) => f.includes('snapshot clone'))).toBe(true);
+  });
 });

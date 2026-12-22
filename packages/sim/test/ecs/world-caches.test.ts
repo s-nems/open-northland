@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { EntityMemberships } from '../../src/ecs/memberships.js';
 import type { Entity } from '../../src/ecs/world.js';
 import { defineComponent, World } from '../../src/ecs/world.js';
 
@@ -78,6 +79,23 @@ describe('World cache coherence', () => {
     w.destroy(first);
     expect(w.verifyCaches()).toEqual([]);
     expect(w.componentEntries(second).map(([name]) => name)).toEqual(['CacheA']);
+  });
+
+  it('verifyCaches reports a membership list that disagrees with the stores', () => {
+    const w = new World();
+    const e = w.create();
+    w.add(e, A, { n: 1 });
+    expect(w.verifyCaches()).toEqual([]);
+    // Both report branches, from a state no public seam can produce: a store entry no list names, then
+    // a listed index the entity does not carry.
+    const memberships = Reflect.get(w, 'memberships') as EntityMemberships;
+    memberships.remove(e, 0);
+    expect(w.verifyCaches()).toEqual(['entity 1 carries CacheA but its membership list misses it']);
+
+    // The list-side branch: an index the entity does not carry.
+    memberships.add(e, 0);
+    memberships.add(e, 7);
+    expect(w.verifyCaches()).toEqual(['entity 1 lists component index 7 it does not carry']);
   });
 
   it('verifyCaches reports a stale memo (a simulated missed invalidation)', () => {

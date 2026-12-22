@@ -80,5 +80,6 @@ describe('saved accepted order wire contract', () => {
     expect(saveOrdersText(message)).toBe(serialized);
     expect(parse(message)).toEqual(message);
     expect(() => saveOrdersText(withText(`${data}x`))).toThrow(/byte budget/);
+    expect(() => parse(withText(`${data}x`))).toThrow(/byte budget/);
   });
 });

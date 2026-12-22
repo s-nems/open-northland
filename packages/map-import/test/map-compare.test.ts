@@ -59,6 +59,12 @@ describe('two copies of one map compared', () => {
     });
   });
 
+  it('are another copy when only the label given at that revision differs', () => {
+    const held = committed();
+    const relabelled = withIdentity(held, { version: { label: '2.2', revision: 2 } });
+    expect(compareMapCopies(relabelled, held).verdict).toBe('diverged');
+  });
+
   it('are newer or older by revision, and differ in rules only when what the game plays changed', () => {
     const held = committed();
     expect(compareMapCopies(savedAgain(reworded(held)), held)).toMatchObject({

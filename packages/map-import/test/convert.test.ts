@@ -277,6 +277,20 @@ describe('convertMapTree', () => {
     expect(within.maps).toHaveLength(2);
   });
 
+  it('converts a map with a broken minimap picture and warns', async () => {
+    const onWarning = vi.fn();
+    const tree = treeOf(under('M', { ...plaintextMap('M'), 'minimap/minimap.pcx': latin1('broken') }));
+    await convertMapTree(tree, {
+      tables: TABLES,
+      opus: testOpus,
+      provenance: 'catalog',
+      onWarning,
+    });
+    expect(onWarning).toHaveBeenCalledWith(
+      expect.stringMatching(/^map M\/map\.dat: minimap picture undecodable/),
+    );
+  });
+
   it('lifts the terrain after its object edits into a v1 document', async () => {
     const felled = {
       version: MAP_ADDITIONS_VERSION,

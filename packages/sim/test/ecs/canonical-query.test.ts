@@ -39,6 +39,37 @@ describe('World.canonicalQuery', () => {
     }
   });
 
+  it('verifyCaches reports a reader that edited a shared list', () => {
+    const w = new World();
+    const e = w.create();
+    w.add(e, P, { n: 0 });
+    w.add(e, Q, { n: 0 });
+    (w.canonicalQuery(P) as Entity[]).push(99 as Entity);
+    (w.canonicalQuery(P, Q) as Entity[]).pop();
+    expect(w.verifyCaches()).toEqual([
+      "canonicalQuery(CanonicalQueryP) diverges from the stores - a missed change or a reader's edit",
+      "canonicalQuery(CanonicalQueryP, CanonicalQueryQ) diverges from the stores - a missed change or a reader's edit",
+    ]);
+  });
+
+  it('verifyCaches reports a tracked list that drifted from its store', () => {
+    const w = new World();
+    const e = w.create();
+    w.add(e, P, { n: 0 });
+    w.add(e, Q, { n: 0 });
+    w.canonicalQuery(P, Q);
+    expect(w.verifyCaches()).toEqual([]);
+    // No public seam can produce this: the missed update the verifier exists for.
+    const members = Reflect.get(Reflect.get(w, 'canonicalQueries'), 'members') as Map<
+      unknown,
+      { ids: Entity[] }
+    >;
+    members.get(P)?.ids.push(99 as Entity);
+    expect(w.verifyCaches()).toEqual([
+      "canonicalQuery(CanonicalQueryP) diverges from the stores - a missed change or a reader's edit",
+    ]);
+  });
+
   it('leaves a held list as it was when the membership changes later', () => {
     const w = new World();
     const e = w.create();

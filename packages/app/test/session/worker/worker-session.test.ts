@@ -568,4 +568,13 @@ describe('session worker host', () => {
       session.dispose();
     }
   });
+
+  it('rejects `run` on a session that steps only on its clock', async () => {
+    const session = await startTestSession(bundle.path, { kind: 'scene', id: 'sandbox', clockOnly: true });
+    try {
+      await expect(session.host.run(1)).rejects.toThrow('steps only on its clock');
+    } finally {
+      session.dispose();
+    }
+  });
 });
