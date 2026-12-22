@@ -876,6 +876,23 @@ describe('createCameraController view options', () => {
     ctl.dispose();
   });
 
+  it('keeps a world point it centred there while a wheel zoom about another point glides out', () => {
+    const { ctl, canvasEvents } = installView();
+    canvasEvents.emit('wheel', {
+      clientX: 100,
+      clientY: 100,
+      deltaY: -1,
+      preventDefault: (): void => undefined,
+    });
+    ctl.centreOn(1000, 700);
+    glide(ctl);
+    expect(ctl.camera().scale).toBeCloseTo(1.1);
+    const shown = ctl.uncoveredView();
+    expect((shown.minX + shown.maxX) / 2).toBeCloseTo(1000);
+    expect((shown.minY + shown.maxY) / 2).toBeCloseTo(700);
+    ctl.dispose();
+  });
+
   it('lets go of a held Space on blur and on suspension', () => {
     const view = installView();
     view.press('Space');

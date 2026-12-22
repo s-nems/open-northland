@@ -539,6 +539,9 @@ export function createCameraController(
       const centre = viewCentre();
       const scale = cam.scale ?? 1;
       cam = clampCam({ offsetX: centre.x - x * scale, offsetY: centre.y - y * scale, scale });
+      // A zoom still gliding ends about the point, not about where the wheel turned.
+      zoomAnchorX = centre.x;
+      zoomAnchorY = centre.y;
     },
     uncoveredView: () => {
       const res = resolution();
