@@ -1,13 +1,5 @@
 import { VEHICLE_SHIP_BIG, VEHICLE_SHIP_SMALL } from '@open-northland/content/catalog/ids/index';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
-import {
-  type CellTerrainMap,
-  cellAnchorNode,
-  components,
-  type Entity,
-  playerCommand,
-  type Simulation,
-} from '@open-northland/sim';
+import { cellAnchorNode, components, type Entity, playerCommand, type Simulation } from '@open-northland/sim';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   ARMED,
@@ -15,6 +7,7 @@ import {
   spawnSettlerDirect,
   spawnVehicleDirect,
 } from '@open-northland/world/game/sandbox/index';
+import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -53,16 +46,6 @@ const ENEMY_AT: readonly (readonly [number, number])[] = [
 ];
 
 const { Vehicle } = components;
-
-function straitTerrain(): CellTerrainMap {
-  const typeIds = new Array<number>(MAP_W * MAP_H);
-  for (let y = 0; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++) {
-      typeIds[y * MAP_W + x] = x >= STRAIT_FROM && x < STRAIT_TO ? TERRAIN_IMPASSABLE : TERRAIN_OPEN;
-    }
-  }
-  return { width: MAP_W, height: MAP_H, typeIds };
-}
 
 /** `count` bowmen, short and long in turn, spawned from row `y` down and sent aboard `ship`. */
 function board(sim: Simulation, ship: Entity, count: number, y: number): void {
@@ -128,7 +111,7 @@ function enemyWounded(sim: Simulation): boolean {
 export const vehicleShipArchersScene: SceneDefinition = {
   id: 'vehicle-ship-archers',
   seed: 11,
-  terrain: straitTerrain(),
+  terrain: groundWithWater(MAP_W, MAP_H, (x) => x >= STRAIT_FROM && x < STRAIT_TO),
   build,
   runTicks: 900,
   initialZoom: 0.6,

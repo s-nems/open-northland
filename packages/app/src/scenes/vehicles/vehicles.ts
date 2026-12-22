@@ -7,10 +7,8 @@ import {
   VEHICLE_SHIP_SMALL,
 } from '@open-northland/content/catalog/ids/index';
 import { JOB_CARRIER, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
 import {
   adminCommand,
-  type CellTerrainMap,
   cellAnchorNode,
   components,
   type Entity,
@@ -26,6 +24,7 @@ import {
   spawnVehicleDirect,
 } from '@open-northland/world/game/sandbox/index';
 import { goodBySlug } from '../sandbox-queries.js';
+import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -104,14 +103,6 @@ const CATAPULT_DRIVE: Drive = { from: { x: 2, y: 15 }, to: { x: 12, y: 15 } };
 /** The commander stands one cell behind its vehicle, off the footprint the first leg enters. */
 const COMMANDER_OFFSET_X = -1;
 const DRIVER_COUNT = 2;
-
-function shoreTerrain(): CellTerrainMap {
-  const typeIds = new Array<number>(MAP_W * MAP_H);
-  for (let y = 0; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++) typeIds[y * MAP_W + x] = x >= SHORE_X ? TERRAIN_IMPASSABLE : TERRAIN_OPEN;
-  }
-  return { width: MAP_W, height: MAP_H, typeIds };
-}
 
 function spawnRow(sim: Simulation, row: readonly Spawn[], tribe: number, owner: number): Entity[] {
   return row.map((s) => spawnVehicleDirect(sim, s.type, s.x, s.y, { tribe, owner, facing: s.facing }));
@@ -193,7 +184,7 @@ function vehicleCount(sim: Simulation): number {
 export const vehiclesScene: SceneDefinition = {
   id: 'vehicles',
   seed: 11,
-  terrain: shoreTerrain(),
+  terrain: groundWithWater(MAP_W, MAP_H, (x) => x >= SHORE_X),
   build,
   runTicks: 160,
   initialZoom: 0.9,

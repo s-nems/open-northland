@@ -1,14 +1,6 @@
 import { BUILDING_WAREHOUSE_00, VEHICLE_SHIP_SMALL } from '@open-northland/content/catalog/ids/index';
 import { JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
-import {
-  type CellTerrainMap,
-  components,
-  type Entity,
-  fx,
-  type Simulation,
-  systems,
-} from '@open-northland/sim';
+import { components, type Entity, fx, type Simulation, systems } from '@open-northland/sim';
 import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   placeBuiltSandboxBuilding,
@@ -16,6 +8,7 @@ import {
   spawnVehicleDirect,
 } from '@open-northland/world/game/sandbox/index';
 import { goodBySlug } from '../sandbox-queries.js';
+import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -42,15 +35,6 @@ const STARVING = fx.fromInt(1);
 const RUN_TICKS = 800;
 
 const { Building, Equipment, Health, Position, SettlerNeeds, Stockpile, WALK_DIRECTION } = components;
-
-function islandTerrain(): CellTerrainMap {
-  const typeIds = new Array<number>(MAP_W * MAP_H);
-  for (let y = 0; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++)
-      typeIds[y * MAP_W + x] = x >= SHORE_FROM ? TERRAIN_IMPASSABLE : TERRAIN_OPEN;
-  }
-  return { width: MAP_W, height: MAP_H, typeIds };
-}
 
 function seatStarving(sim: Simulation, ship: Entity, mead: boolean): void {
   const misc = [{ goodType: goodBySlug(sim, 'mead') }, null, null, null];
@@ -79,7 +63,7 @@ function crew(sim: Simulation): Entity[] {
 export const vehicleShipCrewMealScene: SceneDefinition = {
   id: 'vehicle-ship-crew-meal',
   seed: 17,
-  terrain: islandTerrain(),
+  terrain: groundWithWater(MAP_W, MAP_H, (x) => x >= SHORE_FROM),
   build,
   needs: true,
   runTicks: RUN_TICKS,

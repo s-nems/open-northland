@@ -6,20 +6,19 @@ import {
   type Entity,
   playerCommand,
   type Simulation,
-  SUCCESSFUL_IF,
   systems,
   type VehicleView,
 } from '@open-northland/sim';
-import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   ARMED,
   CATAPULT_MAX_RANGE,
   CATAPULT_MIN_RANGE,
-  PALISADE_WALL_GFX_INDEX,
   placeBuiltSandboxBuilding,
   spawnSettlerDirect,
   spawnVehicleDirect,
 } from '@open-northland/world/game/sandbox/index';
+import { openingCamera, standPalisade } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -57,23 +56,8 @@ const CAMERA_AT = { hx: 26, hy: 18 } as const;
 
 const { Palisade, SettlerProgress } = components;
 
-function placeWall(sim: Simulation, hy: number): void {
-  const terrain = sim.terrain;
-  if (terrain === undefined) throw new Error('vehicle-catapult-wall requires terrain');
-  const type = systems.palisadeType(terrain, PALISADE_WALL_GFX_INDEX);
-  if (type === undefined) throw new Error('vehicle-catapult-wall: no palisade record');
-  const wall = systems.createPalisade(sim.world, type, {
-    x: WALL_HX,
-    y: hy,
-    tribe: PRIMARY_TRIBE,
-    owner: HUMAN_PLAYER,
-    underConstruction: false,
-  });
-  if (wall === null) throw new Error(`vehicle-catapult-wall: no wall at ${hy}`);
-}
-
 function build(sim: Simulation): void {
-  for (let hy = 0; hy < 2 * MAP_H; hy++) placeWall(sim, hy);
+  for (let hy = 0; hy < 2 * MAP_H; hy++) standPalisade(sim, WALL_HX, hy);
   const catapults: Entity[] = [];
   for (const {
     catapult: [cx, cy],
@@ -112,17 +96,7 @@ export const vehicleCatapultWallScene: SceneDefinition = {
   seed: 37,
   terrain: grassTerrain(MAP_W, MAP_H),
   build,
-  missions: {
-    missions: [
-      {
-        active: true,
-        visible: false,
-        successfullIf: SUCCESSFUL_IF.all,
-        goals: [],
-        results: [{ opcode: 'SetCameraPosition', point: CAMERA_AT }],
-      },
-    ],
-  },
+  missions: openingCamera(CAMERA_AT),
   runTicks: RUN_TICKS,
   initialZoom: 1,
   checks: [

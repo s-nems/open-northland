@@ -4,7 +4,6 @@ import {
   VEHICLE_SHIP_SMALL,
 } from '@open-northland/content/catalog/ids/index';
 import { JOB_TRADER } from '@open-northland/content/catalog/jobs';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
 import {
   type CellTerrainMap,
   components,
@@ -20,6 +19,7 @@ import {
   spawnVehicleDirect,
 } from '@open-northland/world/game/sandbox/index';
 import { goodBySlug } from '../sandbox-queries.js';
+import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 import { sceneTrader } from './trade.js';
 
@@ -54,12 +54,7 @@ const RUN_TICKS = TICKS_PER_SECOND * 520;
 const { setStockAmount, Stockpile, WALK_DIRECTION } = components;
 
 export function tradeSeaTerrain(): CellTerrainMap {
-  const typeIds = new Array<number>(MAP_W * MAP_H);
-  for (let y = 0; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++)
-      typeIds[y * MAP_W + x] = x >= STRAIT.fromX && x < STRAIT.toX ? TERRAIN_IMPASSABLE : TERRAIN_OPEN;
-  }
-  return { width: MAP_W, height: MAP_H, typeIds };
+  return groundWithWater(MAP_W, MAP_H, (x) => x >= STRAIT.fromX && x < STRAIT.toX);
 }
 
 /** The trader with its cart on the west island and a `shipType` moored off the shore, the cart taken up. */

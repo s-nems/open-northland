@@ -1,8 +1,6 @@
 import { BUILDING_HOME_00, GOOD_WOOD } from '@open-northland/content/catalog/ids/index';
 import { JOB_COLLECTOR, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
 import {
-  type CellTerrainMap,
   components,
   type Entity,
   type GroupDestination,
@@ -25,6 +23,7 @@ import {
 import { ownerPlayerOf } from '@open-northland/world/game/snapshot/base';
 import { GATHERER_BY_GOOD, VILLAGE, WAREHOUSE_IDS } from '../sandbox/placements.js';
 import { membersOf } from '../sandbox-queries.js';
+import { groundWithWater } from '../setting.js';
 import type { SceneDefinition, SceneStage, StageOrder } from '../types.js';
 
 /**
@@ -111,16 +110,6 @@ const ZOOM_MID = 0.6;
 const ZOOM_FAR = 0.35;
 
 const { Health, Stance } = components;
-
-function terrain(): CellTerrainMap {
-  const typeIds = new Array<number>(MAP_W * MAP_H);
-  for (let y = 0; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++) {
-      typeIds[y * MAP_W + x] = x >= WATER_FROM_X && y < SHORE_BOTTOM_Y ? TERRAIN_IMPASSABLE : TERRAIN_OPEN;
-    }
-  }
-  return { width: MAP_W, height: MAP_H, typeIds };
-}
 
 function buildCity(sim: Simulation): void {
   for (const [ox, oy] of VILLAGE_ORIGINS) {
@@ -306,7 +295,7 @@ function count(sim: Simulation, owner: number, who: SandboxPerson): number {
 export const audioMixScene: SceneDefinition = {
   id: 'audio-mix',
   seed: 97,
-  terrain: terrain(),
+  terrain: groundWithWater(MAP_W, MAP_H, (x, y) => x >= WATER_FROM_X && y < SHORE_BOTTOM_Y),
   build,
   runTicks: RUN_TICKS,
   initialZoom: ZOOM_MID,

@@ -8,14 +8,12 @@ import {
   nodeOfPosition,
   playerCommand,
   type Simulation,
-  SUCCESSFUL_IF,
   systems,
 } from '@open-northland/sim';
-import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   ARMED,
   isPlayedAs,
-  PALISADE_WALL_GFX_INDEX,
   placeBuiltSandboxBuilding,
   resourceSpecFor,
   spawnSandboxSettlerDirect,
@@ -23,6 +21,7 @@ import {
   spawnVehicleDirect,
 } from '@open-northland/world/game/sandbox/index';
 import { enemyBuildings } from '../sandbox-queries.js';
+import { openingCamera, standPalisade } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -85,20 +84,6 @@ const CAMERA_AT = { hx: 40, hy: 24 } as const;
 
 const { Health, Position, Settler, SettlerProgress, Stance, Owner, Vehicle } = components;
 
-function placeWall(sim: Simulation, hy: number): void {
-  const terrain = sim.terrain;
-  if (terrain === undefined) throw new Error('vehicle-catapult-assault requires terrain');
-  const type = systems.palisadeType(terrain, PALISADE_WALL_GFX_INDEX);
-  if (type === undefined) throw new Error('vehicle-catapult-assault: no palisade record');
-  systems.createPalisade(sim.world, type, {
-    x: WALL_HX,
-    y: hy,
-    tribe: PRIMARY_TRIBE,
-    owner: ENEMY_PLAYER,
-    underConstruction: false,
-  });
-}
-
 function plantWood(sim: Simulation): void {
   const wood = GATHERERS.find((g) => g.id === 'wood');
   if (wood === undefined) throw new Error('vehicle-catapult-assault: no wood gatherer spec');
@@ -112,7 +97,7 @@ function plantWood(sim: Simulation): void {
 
 function build(sim: Simulation): void {
   for (let hy = 0; hy < 2 * MAP_H; hy++) {
-    if (Math.abs(hy - MAP_H) > GATE_HALF_ROWS) placeWall(sim, hy);
+    if (Math.abs(hy - MAP_H) > GATE_HALF_ROWS) standPalisade(sim, WALL_HX, hy, ENEMY_PLAYER);
   }
   plantWood(sim);
   const goal = cellAnchorNode(MARCH_GOAL.x, MARCH_GOAL.y);
@@ -177,17 +162,7 @@ export const vehicleCatapultAssaultScene: SceneDefinition = {
   seed: 37,
   terrain: grassTerrain(MAP_W, MAP_H),
   build,
-  missions: {
-    missions: [
-      {
-        active: true,
-        visible: false,
-        successfullIf: SUCCESSFUL_IF.all,
-        goals: [],
-        results: [{ opcode: 'SetCameraPosition', point: CAMERA_AT }],
-      },
-    ],
-  },
+  missions: openingCamera(CAMERA_AT),
   runTicks: RUN_TICKS,
   initialZoom: 1,
   checks: [

@@ -14,17 +14,16 @@ import {
   type HalfCellNode,
   playerCommand,
   type Simulation,
-  SUCCESSFUL_IF,
   systems,
 } from '@open-northland/sim';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import {
-  PALISADE_WALL_GFX_INDEX,
   placeBuiltSandboxBuildingAtNode,
   resourceSpecFor,
   spawnSettlerDirect,
   spawnVehicleDirect,
 } from '@open-northland/world/game/sandbox/index';
+import { openingCamera, standPalisade } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -191,21 +190,6 @@ function placeTree(sim: Simulation, at: HalfCellNode): void {
   }
 }
 
-function placeWall(sim: Simulation, hx: number): void {
-  const terrain = sim.terrain;
-  if (terrain === undefined) throw new Error('vehicle-tight-gap requires terrain');
-  const type = systems.palisadeType(terrain, PALISADE_WALL_GFX_INDEX);
-  if (type === undefined) throw new Error('vehicle-tight-gap: no palisade record');
-  const wall = systems.createPalisade(sim.world, type, {
-    x: hx,
-    y: BARRIER_HY,
-    tribe: PRIMARY_TRIBE,
-    owner: HUMAN_PLAYER,
-    underConstruction: false,
-  });
-  if (wall === null) throw new Error(`vehicle-tight-gap: no wall at ${hx}`);
-}
-
 /** A crossing: a vehicle in lane `lane`, `offset` nodes off its centre, driven from one side to the other. */
 interface Drive {
   readonly type: number;
@@ -245,7 +229,7 @@ function build(sim: Simulation): void {
     for (const hx of lane.houses ?? []) placeBuiltSandboxBuildingAtNode(sim, HOUSE, hx, BARRIER_HY);
     for (const tree of laneTrees(lane)) placeTree(sim, tree);
   }
-  for (let hx = 0; hx < MAP_W * 2; hx++) if (!owned.has(hx)) placeWall(sim, hx);
+  for (let hx = 0; hx < MAP_W * 2; hx++) if (!owned.has(hx)) standPalisade(sim, hx, BARRIER_HY);
 
   Object.values(TIGHT_GAP_DRIVES).forEach((drive: Drive, index) => {
     const lane = laneOf(lanes, drive);
@@ -287,17 +271,7 @@ export const vehicleTightGapScene: SceneDefinition = {
   seed: 29,
   terrain: grassTerrain(MAP_W, MAP_H),
   build,
-  missions: {
-    missions: [
-      {
-        active: true,
-        visible: false,
-        successfullIf: SUCCESSFUL_IF.all,
-        goals: [],
-        results: [{ opcode: 'SetCameraPosition', point: CAMERA_AT }],
-      },
-    ],
-  },
+  missions: openingCamera(CAMERA_AT),
   runTicks: RUN_TICKS,
   initialZoom: 1,
   checks: [

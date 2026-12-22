@@ -3,10 +3,10 @@ import {
   VEHICLE_SHIP_BIG,
   VEHICLE_SHIP_SMALL,
 } from '@open-northland/content/catalog/ids/index';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
-import { type CellTerrainMap, components, type Entity, type Simulation } from '@open-northland/sim';
+import { components, type Entity, type Simulation } from '@open-northland/sim';
 import { ENEMY_PLAYER } from '@open-northland/world/game/rules';
 import { ARMED, spawnSandboxSettler, spawnVehicleDirect } from '@open-northland/world/game/sandbox/index';
+import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -47,16 +47,6 @@ const ARCHERS_AT: readonly (readonly [number, number])[] = [
   [32, 13],
 ];
 const RUN_TICKS = 400;
-
-function straitTerrain(): CellTerrainMap {
-  const typeIds = new Array<number>(MAP_W * MAP_H);
-  for (let y = 0; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++) {
-      typeIds[y * MAP_W + x] = x >= STRAIT_FROM && x < STRAIT_TO ? TERRAIN_IMPASSABLE : TERRAIN_OPEN;
-    }
-  }
-  return { width: MAP_W, height: MAP_H, typeIds };
-}
 
 function hurt(sim: Simulation, vehicle: Entity, share: number): void {
   const health = sim.world.mut(vehicle, Health);
@@ -99,7 +89,7 @@ function vehiclesLeft(sim: Simulation, vehicleType: number): number {
 export const vehicleDamageScene: SceneDefinition = {
   id: 'vehicle-damage',
   seed: 23,
-  terrain: straitTerrain(),
+  terrain: groundWithWater(MAP_W, MAP_H, (x) => x >= STRAIT_FROM && x < STRAIT_TO),
   build,
   runTicks: RUN_TICKS,
   initialZoom: 0.8,

@@ -1,7 +1,6 @@
 import { VEHICLE_SHIP_SMALL } from '@open-northland/content/catalog/ids/index';
 import { JOB_CARRIER, JOB_SMITH, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
-import { type CellTerrainMap, components, playerCommand, type Simulation } from '@open-northland/sim';
+import { components, playerCommand, type Simulation } from '@open-northland/sim';
 import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   dropSandboxGood,
@@ -9,6 +8,7 @@ import {
   spawnVehicleDirect,
 } from '@open-northland/world/game/sandbox/index';
 import { goodBySlug } from '../sandbox-queries.js';
+import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -41,15 +41,6 @@ const RUN_TICKS = 1_200;
 
 const { Position, WALK_DIRECTION } = components;
 
-function islandTerrain(): CellTerrainMap {
-  const typeIds = new Array<number>(MAP_W * MAP_H);
-  for (let y = 0; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++)
-      typeIds[y * MAP_W + x] = x >= SHORE_FROM ? TERRAIN_IMPASSABLE : TERRAIN_OPEN;
-  }
-  return { width: MAP_W, height: MAP_H, typeIds };
-}
-
 function build(sim: Simulation): void {
   const wood = goodBySlug(sim, 'wood');
   for (const pile of WOOD_PILES) dropSandboxGood(sim, wood, pile.x, pile.y, PILE_UNITS);
@@ -77,7 +68,7 @@ function theShip(sim: Simulation): ReturnType<Simulation['vehiclesOf']>[number] 
 export const vehicleShipCargoScene: SceneDefinition = {
   id: 'vehicle-ship-cargo',
   seed: 17,
-  terrain: islandTerrain(),
+  terrain: groundWithWater(MAP_W, MAP_H, (x) => x >= SHORE_FROM),
   build,
   runTicks: RUN_TICKS,
   progression: false,

@@ -1,15 +1,9 @@
 import { VEHICLE_SHIP_BIG, VEHICLE_SHIP_SMALL } from '@open-northland/content/catalog/ids/index';
 import { JOB_CARRIER } from '@open-northland/content/catalog/jobs';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
-import {
-  type CellTerrainMap,
-  cellAnchorNode,
-  components,
-  playerCommand,
-  type Simulation,
-} from '@open-northland/sim';
+import { cellAnchorNode, components, playerCommand, type Simulation } from '@open-northland/sim';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import { spawnVehicleDirect } from '@open-northland/world/game/sandbox/index';
+import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -35,14 +29,6 @@ const RETURN_ORDER_TICK = 280;
 const ORDER_SEQUENCE = 1_000_000;
 
 const { WALK_DIRECTION } = components;
-
-function seaTerrain(): CellTerrainMap {
-  const typeIds = new Array<number>(MAP_W * MAP_H);
-  for (let y = 0; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++) typeIds[y * MAP_W + x] = x >= SHORE_X ? TERRAIN_IMPASSABLE : TERRAIN_OPEN;
-  }
-  return { width: MAP_W, height: MAP_H, typeIds };
-}
 
 /** A ship of `type` at cell (`column`, `fromRow`) with a carrier seated aboard as its commander, ordered
  *  to (`column`, `toRow`) and back again. */
@@ -93,7 +79,7 @@ function shipAt(sim: Simulation, type: number, column: number, row: number, faci
 export const vehicleShipColumnScene: SceneDefinition = {
   id: 'vehicle-ship-column',
   seed: 23,
-  terrain: seaTerrain(),
+  terrain: groundWithWater(MAP_W, MAP_H, (x) => x >= SHORE_X),
   build,
   runTicks: RETURN_ORDER_TICK - 1,
   initialZoom: 0.8,

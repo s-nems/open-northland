@@ -1,9 +1,7 @@
 import { VEHICLE_SHIP_SMALL } from '@open-northland/content/catalog/ids/index';
 import { JOB_CARRIER } from '@open-northland/content/catalog/jobs';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
 import { hexDistanceBetween } from '@open-northland/data';
 import {
-  type CellTerrainMap,
   cellAnchorNode,
   components,
   playerCommand,
@@ -13,6 +11,7 @@ import {
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import { spawnVehicleDirect } from '@open-northland/world/game/sandbox/index';
 import { smallShipDoorDistance } from '../sandbox-queries.js';
+import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -41,15 +40,10 @@ const ORDER_SEQUENCE = 1_000_000;
 
 const { WALK_DIRECTION } = components;
 
-function channelTerrain(): CellTerrainMap {
-  const typeIds = new Array<number>(MAP_W * MAP_H);
-  for (let y = 0; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++) {
-      const island = x >= ISLAND.fromX && x < ISLAND.toX && y >= ISLAND.fromY && y < ISLAND.toY;
-      typeIds[y * MAP_W + x] = x >= SHORE_X && !island ? TERRAIN_IMPASSABLE : TERRAIN_OPEN;
-    }
-  }
-  return { width: MAP_W, height: MAP_H, typeIds };
+/** The channel round the island. */
+function isWater(x: number, y: number): boolean {
+  const island = x >= ISLAND.fromX && x < ISLAND.toX && y >= ISLAND.fromY && y < ISLAND.toY;
+  return x >= SHORE_X && !island;
 }
 
 function build(sim: Simulation): void {
@@ -81,7 +75,7 @@ function theShip(sim: Simulation): VehicleView | undefined {
 export const vehicleShipVoyageScene: SceneDefinition = {
   id: 'vehicle-ship-voyage',
   seed: 29,
-  terrain: channelTerrain(),
+  terrain: groundWithWater(MAP_W, MAP_H, isWater),
   build,
   runTicks: RUN_TICKS,
   initialZoom: 0.6,

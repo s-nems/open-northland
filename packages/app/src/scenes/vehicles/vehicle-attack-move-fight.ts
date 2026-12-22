@@ -6,7 +6,6 @@ import {
   type Entity,
   playerCommand,
   type Simulation,
-  SUCCESSFUL_IF,
   systems,
 } from '@open-northland/sim';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
@@ -17,6 +16,7 @@ import {
   spawnVehicleDirect,
 } from '@open-northland/world/game/sandbox/index';
 import { enemyBuildings } from '../sandbox-queries.js';
+import { openingCamera } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -100,17 +100,7 @@ export const vehicleAttackMoveFightScene: SceneDefinition = {
   seed: 41,
   terrain: grassTerrain(MAP_W, MAP_H),
   build,
-  missions: {
-    missions: [
-      {
-        active: true,
-        visible: false,
-        successfullIf: SUCCESSFUL_IF.all,
-        goals: [],
-        results: [{ opcode: 'SetCameraPosition', point: CAMERA_AT }],
-      },
-    ],
-  },
+  missions: openingCamera(CAMERA_AT),
   runTicks: RUN_TICKS,
   initialZoom: 1,
   checks: [

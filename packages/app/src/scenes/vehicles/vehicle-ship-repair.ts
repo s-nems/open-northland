@@ -1,9 +1,9 @@
 import { VEHICLE_SHIP_SMALL } from '@open-northland/content/catalog/ids/index';
 import { JOB_BUILDER } from '@open-northland/content/catalog/jobs';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
-import { type CellTerrainMap, components, type Entity, type Simulation } from '@open-northland/sim';
+import { components, type Entity, type Simulation } from '@open-northland/sim';
 import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { spawnSettlerDirect, spawnVehicleDirect } from '@open-northland/world/game/sandbox/index';
+import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -38,16 +38,6 @@ const PERCENT = 100;
 /** The builders mend the moored hull by tick 833 on this seed. */
 const RUN_TICKS = 1000;
 
-function straitTerrain(): CellTerrainMap {
-  const typeIds = new Array<number>(MAP_W * MAP_H);
-  for (let y = 0; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++) {
-      typeIds[y * MAP_W + x] = x >= STRAIT_FROM && x < STRAIT_TO ? TERRAIN_IMPASSABLE : TERRAIN_OPEN;
-    }
-  }
-  return { width: MAP_W, height: MAP_H, typeIds };
-}
-
 function hurtShipAt(sim: Simulation, at: { readonly x: number; readonly y: number }, percent: number): void {
   const ship = spawnVehicleDirect(sim, VEHICLE_SHIP_SMALL, at.x, at.y, { facing: WALK_DIRECTION.E });
   const health = sim.world.mut(ship, Health);
@@ -74,7 +64,7 @@ function whole(sim: Simulation, ship: Entity | undefined): boolean {
 export const vehicleShipRepairScene: SceneDefinition = {
   id: 'vehicle-ship-repair',
   seed: 31,
-  terrain: straitTerrain(),
+  terrain: groundWithWater(MAP_W, MAP_H, (x) => x >= STRAIT_FROM && x < STRAIT_TO),
   build,
   runTicks: RUN_TICKS,
   initialZoom: 0.9,

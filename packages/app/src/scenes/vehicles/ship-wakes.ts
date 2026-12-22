@@ -1,15 +1,9 @@
 import { VEHICLE_SHIP_BIG, VEHICLE_SHIP_SMALL } from '@open-northland/content/catalog/ids/index';
 import { JOB_CARRIER } from '@open-northland/content/catalog/jobs';
-import { TERRAIN_IMPASSABLE } from '@open-northland/content/catalog/terrain';
-import {
-  type CellTerrainMap,
-  cellAnchorNode,
-  components,
-  playerCommand,
-  type Simulation,
-} from '@open-northland/sim';
+import { cellAnchorNode, components, playerCommand, type Simulation } from '@open-northland/sim';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import { spawnVehicleDirect } from '@open-northland/world/game/sandbox/index';
+import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -40,10 +34,6 @@ const VOYAGES = [ALONG_ROW, DIAGONAL];
 const ORDER_TICK = 4;
 /** Claims positions no session transport hands out for that tick. */
 const ORDER_SEQUENCE = 1_000_000;
-
-function seaTerrain(): CellTerrainMap {
-  return { width: MAP_W, height: MAP_H, typeIds: new Array<number>(MAP_W * MAP_H).fill(TERRAIN_IMPASSABLE) };
-}
 
 /** A big ship at `voyage.from` with a carrier seated aboard as its commander, ordered to `voyage.to`. */
 function sail(sim: Simulation, voyage: Voyage, sequence: number): void {
@@ -87,7 +77,7 @@ function allUnderWay(sim: Simulation): boolean {
 export const shipWakesScene: SceneDefinition = {
   id: 'ship-wakes',
   seed: 29,
-  terrain: seaTerrain(),
+  terrain: groundWithWater(MAP_W, MAP_H, () => true),
   build,
   runTicks: 60,
   initialZoom: 0.6,

@@ -6,14 +6,7 @@ import {
   VEHICLE_CATAPULT,
 } from '@open-northland/content/catalog/ids/index';
 import { JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
-import {
-  cellAnchorNode,
-  components,
-  type Entity,
-  type MissionScript,
-  type Simulation,
-  SUCCESSFUL_IF,
-} from '@open-northland/sim';
+import { cellAnchorNode, components, type Entity, type Simulation } from '@open-northland/sim';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   ARMED,
@@ -23,6 +16,7 @@ import {
   spawnSettlerDirect,
   spawnVehicleDirect,
 } from '@open-northland/world/game/sandbox/index';
+import { openingCamera } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
 // The red AI seat sends its first wave across the map: four catapults, the fewest that make a siege
@@ -208,17 +202,7 @@ function catapultsOnHeadquarters(sim: Simulation): boolean {
   });
 }
 
-const CAMERA_SCRIPT: MissionScript = {
-  missions: [
-    {
-      active: true,
-      visible: false,
-      successfullIf: SUCCESSFUL_IF.all,
-      goals: [],
-      results: [{ opcode: 'SetCameraPosition', point: CAMERA_AT }],
-    },
-  ],
-};
+const CAMERA_SCRIPT = openingCamera(CAMERA_AT);
 
 export const aiSiegeMarchScene: SceneDefinition = {
   id: 'ai-siege-march',

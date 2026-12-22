@@ -1,9 +1,7 @@
 import { VEHICLE_SHIP_SMALL } from '@open-northland/content/catalog/ids/index';
 import { JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
 import { hexDistanceBetween } from '@open-northland/data';
 import {
-  type CellTerrainMap,
   cellAnchorNode,
   components,
   type HalfCellNode,
@@ -20,6 +18,7 @@ import {
   spawnVehicleDirect,
 } from '@open-northland/world/game/sandbox/index';
 import { smallShipDoorDistance } from '../sandbox-queries.js';
+import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -62,16 +61,6 @@ const STEP_OFF_TICKS = 40;
 const LANDED_SPREAD = 3;
 /** The fewest nodes between two landed men: neither on one node nor on neighbouring ones. */
 const LANDED_GAP = 2;
-
-function straitTerrain(): CellTerrainMap {
-  const typeIds = new Array<number>(MAP_W * MAP_H);
-  for (let y = 0; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++) {
-      typeIds[y * MAP_W + x] = x >= STRAIT_FROM && x < STRAIT_TO ? TERRAIN_IMPASSABLE : TERRAIN_OPEN;
-    }
-  }
-  return { width: MAP_W, height: MAP_H, typeIds };
-}
 
 function build(sim: Simulation): void {
   const ship = spawnVehicleDirect(sim, VEHICLE_SHIP_SMALL, SHIP_AT.x, SHIP_AT.y, {
@@ -129,7 +118,7 @@ function partySpread(sim: Simulation): boolean {
 export const vehicleShipsScene: SceneDefinition = {
   id: 'vehicle-ships',
   seed: 17,
-  terrain: straitTerrain(),
+  terrain: groundWithWater(MAP_W, MAP_H, (x) => x >= STRAIT_FROM && x < STRAIT_TO),
   build,
   runTicks: UNLOAD_TICK + STEP_OFF_TICKS,
   initialZoom: 0.9,
