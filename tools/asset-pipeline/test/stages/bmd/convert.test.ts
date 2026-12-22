@@ -206,13 +206,12 @@ describe('convertBmdTree', () => {
     expect(done).toHaveLength(2);
     // One shared indexed sheet, each stem's manifest naming it with its own palette.
     expect(new Set(done.map((c) => c.image)).size).toBe(1);
-    const [bearManifest, wolfManifest] = await Promise.all(
-      ['body.bear01', 'body.wolf01'].map((stem) => readServedManifest(atlases, stem)),
-    );
-    expect(bearManifest?.palette).toBeDefined();
-    expect(bearManifest?.imageEncoding).toBe('index-coverage-png');
-    expect(bearManifest?.image).toMatch(/^[0-9a-f]{16}\.png$/);
-    expect(wolfManifest?.palette).not.toBe(bearManifest?.palette);
+    const bearManifest = await readServedManifest(atlases, 'body.bear01');
+    const wolfManifest = await readServedManifest(atlases, 'body.wolf01');
+    expect(bearManifest.palette).toBeDefined();
+    expect(bearManifest.imageEncoding).toBe('index-coverage-png');
+    expect(bearManifest.image).toMatch(/^[0-9a-f]{16}\.png$/);
+    expect(wolfManifest.palette).not.toBe(bearManifest.palette);
     expect(done.map((c) => c.stem).sort()).toEqual(['body.bear01', 'body.wolf01']);
     // Each atlas was coloured through its own binding's palette, not one shared pick: same geometry,
     // so any pixel difference is the palette, and the wolf's every colour is its solid-red carrier.
