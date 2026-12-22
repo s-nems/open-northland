@@ -380,25 +380,23 @@ it("asks a locked room's password in its row, keeps the typing through a repaint
   screen.dispose();
 });
 
-it('asks before Esc leaves a room, and a second Esc keeps the seat', async () => {
+it('asks before Esc leaves a room, wherever the focus is, and a second Esc keeps the seat', async () => {
   const fake = fakeConnection();
   const screen = connectedScreen(fake, vi.fn());
   const copy = messages().network;
   fake.relay({ kind: 'room', room: room('lobby') });
-  const press = (): void => {
-    const target = document.activeElement ?? screen.element;
-    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-  };
   const dialog = (): HTMLElement | null => document.querySelector('.main-menu__dialog');
 
-  press();
+  // A button the room took away leaves the focus on the page.
+  (document.activeElement as HTMLElement | null)?.blur();
+  expect(screen.escape?.()).toBe(true);
   expect(dialog()?.textContent).toContain(copy.leaveTitle);
-  press();
+  document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   await Promise.resolve();
   expect(dialog()).toBeNull();
   expect(fake.client.leaveRoom).not.toHaveBeenCalled();
 
-  press();
+  screen.escape?.();
   const leave = [...(dialog()?.querySelectorAll('button') ?? [])].find(
     (b) => b.textContent === copy.confirmLeave,
   );

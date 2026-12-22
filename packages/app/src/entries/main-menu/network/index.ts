@@ -36,7 +36,7 @@ import { createPanel } from './create.js';
 import type { CreateChoice } from './create-card.js';
 import { prepareRoomCreation, prepareRoomMapChange } from './creation.js';
 import { networkHall } from './hall/index.js';
-import { escapeLeavesRoom, relayAddress, validNetworkNick, worldTitle } from './model.js';
+import { relayAddress, validNetworkNick, worldTitle } from './model.js';
 import { mountNetworkRoom } from './room/index.js';
 import type { RoomSave } from './save-pick.js';
 import { pingRelay, type RelayPing } from './server/ping.js';
@@ -553,17 +553,11 @@ export function networkScreen(
       sync();
     }
   });
-  element.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || !escapeLeavesRoom(event.target)) return;
-    if (closeChangePicker() || create.closePicker()) {
-      event.stopPropagation();
-      event.preventDefault();
-      return;
-    }
+  const onEscape = (): boolean => {
+    if (closeChangePicker() || create.closePicker()) return true;
     const asked = room;
-    if (asked === null) return;
-    event.stopPropagation();
-    event.preventDefault();
+    if (asked === null) return false;
+    if (asked.closePalette()) return true;
     // A stray Esc must not give the seat up; the Leave button stays one click.
     void menuConfirm(element, {
       title: copy.leaveTitle,
@@ -573,15 +567,15 @@ export function networkScreen(
     }).then((confirmed) => {
       if (confirmed && !disposed && room === asked) leaveRoom();
     });
-  });
+    return true;
+  };
   sync();
   queueMicrotask(() => {
     if (!disposed) nick.focus();
   });
   return {
     element,
-    // An Esc the screen's own listener never saw, with the focus left outside it, still closes a list.
-    escape: () => closeChangePicker() || create.closePicker(),
+    escape: onEscape,
     dispose(): void {
       disposed = true;
       generation++;

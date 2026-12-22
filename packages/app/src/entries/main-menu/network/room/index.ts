@@ -114,12 +114,6 @@ export function mountNetworkRoom(deps: NetworkRoomDeps) {
     ...(rejoin === null ? [] : [rejoin]),
   );
   element.append(heading, noticeLine, linkLine, checks, body, setup, footer);
-  element.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && seats.closePalette()) {
-      event.stopPropagation();
-      event.preventDefault();
-    }
-  });
   return {
     element,
     update(room: RoomView, online: boolean): void {
@@ -200,9 +194,10 @@ export function mountNetworkRoom(deps: NetworkRoomDeps) {
     rejected(of: string): void {
       if (of === 'setSettings') settings.rejected();
     },
-    notice(text: string | null): void {
-      noticeLine.textContent = text ?? '';
-      noticeLine.hidden = text === null;
+    closePalette: seats.closePalette,
+    notice(text: string): void {
+      noticeLine.textContent = text;
+      noticeLine.hidden = text === '';
     },
     dispose(): void {
       settings.dispose();
