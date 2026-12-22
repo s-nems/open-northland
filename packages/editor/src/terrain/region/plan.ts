@@ -179,10 +179,12 @@ export function planRegionEdit(
   const { terrain, script } = scopeOf(model, subMap);
   // Only a paste leaves a background out: a move carries all it lifted.
   const background = from === null ? (request.background ?? null) : null;
-  const landing = landedRegion(
-    background === null ? request.region : withoutBackground(request.region, background),
-    new Set(script.seats.map((entry) => entry.seat)),
-  );
+  const moving = from !== null && to !== null;
+  const asked = background === null ? request.region : withoutBackground(request.region, background);
+  // A move stays on the map it came from, whose units and walls keep a seat the roster lacks.
+  const landing = moving
+    ? { region: asked, seatless: 0, unowned: 0 }
+    : landedRegion(asked, new Set(script.seats.map((entry) => entry.seat)));
   const { region } = landing;
   /** Whether the region takes the map's node at its steps `(u, v)` at `to`. */
   const lands = (u: number, v: number): boolean =>
@@ -190,7 +192,6 @@ export function planRegionEdit(
   if (to !== null && !placeFits(region, to, terrain)) return { refused: 'offMap' };
   if (to !== null && !regionNamesFit(terrain, region, rules)) return { refused: 'names' };
   const carried = new Set<string>(region.units.map(({ unit }) => unit.id));
-  const moving = from !== null && to !== null;
   const source = from === null ? null : { shape: shapeOfCells(from), place: placeOfCells(from) };
   // Units leave where the region lands, or where a cut takes it from; a move's own units go along.
   const leaves =
@@ -260,9 +261,9 @@ export function planRegionEdit(
       if (before === undefined || !removed.has(before.id)) return [];
       return [{ seat, next: headquartersOf(next.units, seat, isHeadquarters) ?? null }];
     });
-  const { background: _, ...asked } = request;
+  const { background: _, ...rest } = request;
   return {
-    ...asked,
+    ...rest,
     ...(background === null ? {} : { background }),
     region,
     subMap,

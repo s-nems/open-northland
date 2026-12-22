@@ -235,9 +235,9 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     lackingSeen.set(region, { seats, lacking });
     return lacking;
   };
-  /** What a drop would leave out, as the ghost says it before the click. */
+  /** What a drop would leave out, as the ghost says it before the click; a move carries all. */
   const lackingText = (region: Region): string[] => {
-    if (!withObjects) return [];
+    if (!withObjects || mode === 'move') return [];
     const { seatless, unowned } = lackingOf(region);
     const tag = bcp47Tag();
     return [
