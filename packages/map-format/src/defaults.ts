@@ -1,6 +1,7 @@
 import { FIRST_BUILDING_STAGE } from './script/building.js';
 import { BUILD_DEFAULT_COUNT, PATROL_DEFAULT_PAUSE_SECONDS } from './script/computer.js';
-import { CONDITION_MODIFIERS, GOAL_FIELDS, type LineField, RESULT_FIELDS } from './script/lines.js';
+import type { LineField } from './script/line-table.js';
+import { CONDITION_MODIFIERS, GOAL_FIELDS, RESULT_FIELDS } from './script/lines.js';
 
 /**
  * What an absent optional field of a map document means, owned by the format and frozen with its

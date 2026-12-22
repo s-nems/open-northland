@@ -31,29 +31,28 @@ import { idNumber, SUB_MAP_CAMPAIGN_ID } from '../ids.js';
 import type { MapMusicChoice } from '../meta.js';
 import { FIRST_BUILDING_STAGE } from '../script/building.js';
 import type { Group, Place, SeatTribe } from '../script/document.js';
+import { type LineField, type LinePick, linePick, picksByKind } from '../script/line-table.js';
+import {
+  COUNTED_OWN,
+  HALF_TIME_MIN_SECONDS,
+  LINE_MASKS,
+  type LineValue,
+  NAMED_FORMS,
+  NORMAL_SIGHT,
+  SEAT_VALUES,
+  SHARE_WHOLE_PCT,
+  untaggedKind,
+  WEATHER_DENSITY_STEP,
+} from '../script/line-values.js';
 import {
   type ActionLine,
-  COUNTED_OWN,
   type ConditionLine,
   type FieldHolder,
   GOAL_FIELDS,
   GOAL_PICKS,
-  HALF_TIME_MIN_SECONDS,
-  LINE_MASKS,
-  type LineField,
-  type LinePick,
-  type LineValue,
-  linePick,
-  NAMED_FORMS,
-  NORMAL_SIGHT,
-  picksByKind,
   RESULT_FIELDS,
   RESULT_PICKS,
-  SEAT_VALUES,
-  SHARE_WHOLE_PCT,
   storedIn,
-  untaggedKind,
-  WEATHER_DENSITY_STEP,
 } from '../script/lines.js';
 import { BUILDING_TRAITS, bitOfName, namesMask } from '../script/masks.js';
 import { NUMBER_SOURCE_FIELDS, type NumberSource, numberSourceOf } from '../script/numbers.js';

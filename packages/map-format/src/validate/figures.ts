@@ -1,7 +1,9 @@
 import type { Figure } from '@open-northland/data';
 import type { ComputerSeat } from '../script/computer.js';
 import type { Ban, Paper, ScriptDocument, Unit } from '../script/document.js';
-import { type FieldHolder, type LineField, SEAT_VALUES, storedIn } from '../script/lines.js';
+import type { LineField } from '../script/line-table.js';
+import { SEAT_VALUES } from '../script/line-values.js';
+import { type FieldHolder, storedIn } from '../script/lines.js';
 import { THIS_SEAT } from '../script/seats.js';
 import type { FindingPath } from './findings.js';
 import { forEachRuleLine } from './lines.js';

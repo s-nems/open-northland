@@ -1,5 +1,6 @@
 import type { ScriptDocument } from '../script/document.js';
-import { type FieldHolder, GOAL_FIELDS, type LineField, RESULT_FIELDS, storedIn } from '../script/lines.js';
+import type { LineField } from '../script/line-table.js';
+import { type FieldHolder, GOAL_FIELDS, RESULT_FIELDS, storedIn } from '../script/lines.js';
 import { NUMBER_SOURCE_FIELDS, numberSourceOf } from '../script/numbers.js';
 import type { FindingPath } from './findings.js';
 

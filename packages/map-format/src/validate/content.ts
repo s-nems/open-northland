@@ -21,7 +21,9 @@ import {
   type SeatTribe,
   seatTribes,
 } from '../script/document.js';
-import { type LineField, type LineValue, storedIn } from '../script/lines.js';
+import type { LineField } from '../script/line-table.js';
+import type { LineValue } from '../script/line-values.js';
+import { storedIn } from '../script/lines.js';
 import { type DecodedTerrain, objectIndexAt } from '../terrain/decoded.js';
 import {
   banFigure,

@@ -8,9 +8,9 @@ import {
   type LineTarget,
   NAMED_FORMS,
   SEAT_VALUES,
-  storedIn,
   untaggedKind,
-} from '../script/lines.js';
+} from '../script/line-values.js';
+import { storedIn } from '../script/lines.js';
 import { followingPlaces, isPointOrArea, movedPlaces } from '../script/places.js';
 import { ownerSeats, perSeatIds, THIS_SEAT } from '../script/seats.js';
 import {
