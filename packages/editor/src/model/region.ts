@@ -507,6 +507,34 @@ export function emptyRegionLanes(shape: RegionShape): Pick<Region, 'vertices' | 
   };
 }
 
+/** What stands on the nodes of `region`, each thing on the node `moved` takes its own to. */
+export function carriedNodes(
+  region: Region,
+  moved: (at: number) => number,
+): Pick<Region, 'nodes' | 'fish' | 'units' | 'families' | 'outsideFamilies'> {
+  const { roads, roadKinds, roughness, objects } = region.nodes;
+  return {
+    nodes: {
+      roads: roads.map(moved),
+      roadKinds: { at: roadKinds.at.map(moved), kind: roadKinds.kind.slice() },
+      roughness: { at: roughness.at.map(moved), values: roughness.values.slice() },
+      objects: {
+        at: objects.at.map(moved),
+        type: objects.type.slice(),
+        level: objects.level.slice(),
+        owner: objects.owner.slice(),
+        chest: objects.chest.slice(),
+        tint: objects.tint.slice(),
+        infinite: objects.infinite.slice(),
+      },
+    },
+    fish: region.fish.map((shoal) => ({ at: moved(shoal.at), count: shoal.count })),
+    units: region.units.map(({ at, unit }) => ({ at: moved(at), unit })),
+    families: region.families,
+    outsideFamilies: region.outsideFamilies,
+  };
+}
+
 /** `region` under `flip`: every vertex, triangle, node and unit at its image, its corner masks with it.
  *  It costs a pass over the cells and the things on the nodes. */
 function flipped(region: Region, flip: Flip): Region {
@@ -553,30 +581,7 @@ function flipped(region: Region, flip: Flip): Region {
   }
   const width = stepsAcross(region);
   const moved = (at: number): number => regionNode(shape, flip.u(at % width), flip.v(Math.floor(at / width)));
-  const { roads, roadKinds, roughness, objects } = region.nodes;
-  return {
-    ...shape,
-    names: region.names,
-    ...lanes,
-    nodes: {
-      roads: roads.map(moved),
-      roadKinds: { at: roadKinds.at.map(moved), kind: roadKinds.kind.slice() },
-      roughness: { at: roughness.at.map(moved), values: roughness.values.slice() },
-      objects: {
-        at: objects.at.map(moved),
-        type: objects.type.slice(),
-        level: objects.level.slice(),
-        owner: objects.owner.slice(),
-        chest: objects.chest.slice(),
-        tint: objects.tint.slice(),
-        infinite: objects.infinite.slice(),
-      },
-    },
-    fish: region.fish.map((shoal) => ({ at: moved(shoal.at), count: shoal.count })),
-    units: region.units.map(({ at, unit }) => ({ at: moved(at), unit })),
-    families: region.families,
-    outsideFamilies: region.outsideFamilies,
-  };
+  return { ...shape, names: region.names, ...lanes, ...carriedNodes(region, moved) };
 }
 
 /** `region` mirrored left for right or top for bottom. Exact: a mirror twice gives the region back. */

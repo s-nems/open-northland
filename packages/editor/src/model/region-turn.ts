@@ -1,5 +1,6 @@
 import { NEUTRAL_TINT } from '@open-northland/data';
 import {
+  carriedNodes,
   edgeEnds,
   emptyRegionLanes,
   interiorTriangle,
@@ -72,28 +73,12 @@ export function quarterTurnedRegion(region: Region): Region {
     const [[u0, v0], [u1, v1]] = [image(first), image(second)];
     return regionNode(shape, (u0 + u1) / 2, (v0 + v1) / 2);
   };
-  const { roads, roadKinds, objects } = region.nodes;
+  const carried = carriedNodes(region, turned);
   return {
     ...shape,
     names: { ...region.names, patterns: [], transitions: [] },
     ...lanes,
-    nodes: {
-      roads: roads.map(turned),
-      roadKinds: { at: roadKinds.at.map(turned), kind: roadKinds.kind.slice() },
-      roughness: { at: new Uint32Array(0), values: new Uint8Array(0) },
-      objects: {
-        at: objects.at.map(turned),
-        type: objects.type.slice(),
-        level: objects.level.slice(),
-        owner: objects.owner.slice(),
-        chest: objects.chest.slice(),
-        tint: objects.tint.slice(),
-        infinite: objects.infinite.slice(),
-      },
-    },
-    fish: region.fish.map((shoal) => ({ at: turned(shoal.at), count: shoal.count })),
-    units: region.units.map(({ at, unit }) => ({ at: turned(at), unit })),
-    families: region.families,
-    outsideFamilies: region.outsideFamilies,
+    ...carried,
+    nodes: { ...carried.nodes, roughness: { at: new Uint32Array(0), values: new Uint8Array(0) } },
   };
 }
