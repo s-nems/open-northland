@@ -36,3 +36,13 @@ export const NightLights = z.strictObject({
   openings: z.array(NightOpening),
 });
 export type NightLights = z.infer<typeof NightLights>;
+
+const VEHICLE_DIRECTIONS = 8;
+
+/** The lantern hung on a vehicle, which no sprite draws: its place in each movement direction of the
+ *  vehicle's graphics rows, `[x, y]` whole px from the bob's draw anchor, +y down. */
+export const VehicleLantern = z.strictObject({
+  vehicleType: z.number().int().positive(),
+  places: z.array(z.tuple([z.number().int(), z.number().int()])).length(VEHICLE_DIRECTIONS),
+});
+export type VehicleLantern = z.infer<typeof VehicleLantern>;

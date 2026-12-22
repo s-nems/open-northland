@@ -14,10 +14,22 @@ describe('parseNightLights', () => {
           { ...BODY, bob: 53, openings: [] },
         ]),
       ),
-    ).toEqual([
-      { bmd: BODY.bmd, bobId: 41, openings: [WINDOW] },
-      { bmd: BODY.bmd, bobId: 53, openings: [] },
-    ]);
+    ).toEqual({
+      nightLights: [
+        { bmd: BODY.bmd, bobId: 41, openings: [WINDOW] },
+        { bmd: BODY.bmd, bobId: 53, openings: [] },
+      ],
+      vehicleLanterns: [],
+    });
+  });
+
+  it('refuses a vehicle without a place for its lantern in every direction', () => {
+    const vehicle = (places: number) => ({
+      ...file([]),
+      vehicles: [{ vehicleType: 3, places: new Array(places).fill([0, -150]) }],
+    });
+    expect(parseNightLights(vehicle(8)).vehicleLanterns).toHaveLength(1);
+    expect(() => parseNightLights(vehicle(7))).toThrow();
   });
 
   it.each([

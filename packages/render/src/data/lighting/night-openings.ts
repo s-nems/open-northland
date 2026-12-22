@@ -36,6 +36,10 @@ export interface BodyLights {
  *  building kind's default atlas. */
 export type NightLightLookup = (layer: string | undefined, bob: number) => BodyLights | undefined;
 
+/** Where a vehicle of `vehicleType` turned to `facing` carries its lantern, `[x, y]` px from its draw
+ *  anchor; undefined for one that carries none. */
+export type VehicleLanternLookup = (vehicleType: number, facing: number) => readonly number[] | undefined;
+
 /** Openings whose edges lie this near share one halo, so a row of windows is one light on its wall. */
 const HALO_JOIN_PX = 14;
 

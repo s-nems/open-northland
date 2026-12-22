@@ -1,4 +1,4 @@
-import { type NightLights, NightOpening } from '@open-northland/data';
+import { type NightLights, NightOpening, VehicleLantern } from '@open-northland/data';
 import { z } from 'zod';
 import { NIGHT_LIGHTS_FILE } from '../../data-layout.js';
 import { errorMessage } from '../../errors.js';
@@ -16,12 +16,18 @@ const NightLightsDocument = z.strictObject({
       openings: z.array(NightOpening),
     }),
   ),
+  vehicles: z.array(VehicleLantern).default([]),
 });
 
+export interface NightLightRows {
+  readonly nightLights: NightLights[];
+  readonly vehicleLanterns: VehicleLantern[];
+}
+
 /** Reads the pack's optional night lights file; a broken rule in it stops the build. */
-export async function loadNightLights(roots: SourceRoots): Promise<NightLights[]> {
+export async function loadNightLights(roots: SourceRoots): Promise<NightLightRows> {
   const path = await resolveSourceFile(roots, NIGHT_LIGHTS_FILE);
-  if (path === undefined) return [];
+  if (path === undefined) return { nightLights: [], vehicleLanterns: [] };
   let json: unknown;
   try {
     json = JSON.parse(new TextDecoder().decode(await readSourceFile(roots, path)));
@@ -31,14 +37,20 @@ export async function loadNightLights(roots: SourceRoots): Promise<NightLights[]
   return parseNightLights(json);
 }
 
-export function parseNightLights(json: unknown): NightLights[] {
+export function parseNightLights(json: unknown): NightLightRows {
   const parsed = NightLightsDocument.safeParse(json);
   if (!parsed.success) throw new Error(`${NIGHT_LIGHTS_FILE}: ${z.prettifyError(parsed.error)}`);
   const seen = new Set<string>();
-  return parsed.data.bodies.map(({ bmd, bob, openings }) => {
-    const body = `${bmd} bob ${bob}`;
-    if (seen.has(body)) throw new Error(`${NIGHT_LIGHTS_FILE}: ${body} is listed twice`);
-    seen.add(body);
-    return { bmd, bobId: bob, openings };
-  });
+  const once = (what: string): void => {
+    if (seen.has(what)) throw new Error(`${NIGHT_LIGHTS_FILE}: ${what} is listed twice`);
+    seen.add(what);
+  };
+  for (const { vehicleType } of parsed.data.vehicles) once(`vehicle type ${vehicleType}`);
+  return {
+    nightLights: parsed.data.bodies.map(({ bmd, bob, openings }) => {
+      once(`${bmd} bob ${bob}`);
+      return { bmd, bobId: bob, openings };
+    }),
+    vehicleLanterns: parsed.data.vehicles,
+  };
 }

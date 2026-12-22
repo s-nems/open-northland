@@ -218,7 +218,7 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
     buildingSoldierFlagPoints,
     buildingHolyFirePoints,
     buildingChimneyPoints,
-    nightLights: await loadNightLights(roots),
+    ...(await loadNightLights(roots)),
     buildingSets,
     buildingLooks,
     tribes: people.tribes,

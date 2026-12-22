@@ -40,7 +40,7 @@ import { type ShipBody, ShipDamage } from '../building-damage/ship-damage.js';
 import type { WreckAnchor } from '../demolition/collapse-layer.js';
 import { ShipSinkLayer, type SinkingHull } from '../demolition/ship-sink-layer.js';
 import { OpeningPages } from '../lighting/opening-page.js';
-import { PalettedQuad } from '../paletted-sprite/index.js';
+import { PalettedQuad, PalettedSprite } from '../paletted-sprite/index.js';
 import type { PlanRoadTextures } from '../placement/plan-road.js';
 import type { PlanStakeTextures } from '../placement/plan-stake.js';
 import {
@@ -415,8 +415,9 @@ export class SpritePool {
         const item = pe.bound.item;
         if (item === undefined || item.ghost === true || item.portraitOnly === true) continue;
         if (item.kind === 'settler' || item.kind === 'vehicle') {
-          if (item.player !== undefined && !drawnIndoors(item))
-            this.nightBearers.mark(pe, level * BEARER_GLOW);
+          if (item.player === undefined || drawnIndoors(item)) continue;
+          this.nightBearers.mark(pe, level * BEARER_GLOW);
+          this.hangLantern(pe, item, out);
         } else if (item.kind === 'building' && item.builtPct === undefined) {
           this.lightHouse(pe, item, level, out);
         }
@@ -441,6 +442,22 @@ export class SpritePool {
     out.push('building', item.ref, x, y);
     for (const halo of lights.halos)
       out.push(halo.kind, item.ref, x + halo.x * scale, y + halo.y * scale, halo.spread * scale);
+  }
+
+  /** A ship carries a lantern, which leans with its mast, and a cart one while somebody drives or pulls it. */
+  private hangLantern(pe: PooledEntity, item: DrawItem, out: LightSiteList): void {
+    const hull = pe.paletted ? pe.sprites[0] : undefined;
+    const ship = hull instanceof PalettedSprite ? hull : undefined;
+    if (ship === undefined && item.driver === undefined) return;
+    const place = this.sheet?.vehicleLanterns?.(item.typeId ?? 0, item.facing ?? 0);
+    if (place === undefined) return;
+    const [x = 0, y = 0] = place;
+    const { drawX, drawY } = pe.motion;
+    if (ship === undefined) out.push('lantern', item.ref, drawX + x, drawY + y);
+    else {
+      const { artDx, artDy, artScale, shear } = ship;
+      out.push('lantern', item.ref, drawX + artDx + (x + shear * y) * artScale, drawY + artDy + y * artScale);
+    }
   }
 
   private drawDamage(frame: PoolFrame): void {

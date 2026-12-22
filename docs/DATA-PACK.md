@@ -37,7 +37,7 @@ The base tree has these source namespaces:
   have. See [Attack alerts](#attack-alerts).
 - `rules/buildings/building-sets.json`: required; the building sets and the looks a map can place.
   See [Building sets](#building-sets).
-- `rules/night-lights.json`: optional; where the drawn buildings and torches shine at night, an
+- `rules/night-lights.json`: optional; where the drawn buildings, vehicles and torches shine at night, an
   addition the original does not have. See [Night lights](#night-lights).
 
 Text languages are `pol`, `eng`, `ger`, `rus` and `ita`, in `text/<language>/` and
@@ -327,6 +327,9 @@ shares the row. A body without a row, or with an empty list, stays dark.
     { "bmd": "data/engine2d/bin/bobs/ls_houses_viking.bmd", "bob": 41, "openings": [
       { "kind": "window", "panes": "dark", "outline": [-54, -97, -50, -101, -39, -86, -39, -64] }
     ] }
+  ],
+  "vehicles": [
+    { "vehicleType": 3, "places": [[-6, -158], [-4, -156], [-2, -156], [-3, -156], [-3, -156], [-4, -156], [-3, -156], [-4, -156]] }
   ]
 }
 ```
@@ -334,6 +337,7 @@ shares the row. A body without a row, or with an empty list, stays dark.
 | Field | Rule |
 | --- | --- |
 | `version` | exactly 1; unknown fields are errors |
+| `vehicles` | optional; the lantern hung on a vehicle type, which no sprite draws: `[x, y]` for each of the eight directions its graphics record lists, from the bob's draw anchor; a ship always shows it, a cart while somebody drives or pulls it; a type at most once |
 | `(bmd, bob)` | unique; `bmd` as the graphics records name it, lower case with forward slashes |
 | `kind` | `window`, `door` (an open doorway), `fire` (a forge, an oven mouth, a torch basket) or `lantern` (a lamp drawn on a wall) |
 | `panes` | on every window and on nothing else: whether the glass is the `dark` or the `light` part of the pixels inside the outline; the other part is bars |
