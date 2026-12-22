@@ -331,7 +331,9 @@
   outline-offset: 3px;
   cursor: default;
 }
-.on-hud .editor-sheet[data-editable="true"] .editor-sheet__object:not(.editor-sheet__object--mirror):hover {
+.on-hud
+  .editor-sheet[data-editable="true"]
+  .editor-sheet__object:not(.editor-sheet__object--mirror, :focus, :focus-within):hover {
   outline: 1px dashed #8d7549;
 }
 .on-hud .editor-sheet__object:not(.editor-sheet__object--mirror):is(:focus, :focus-within) {
