@@ -41,9 +41,8 @@ import type { MapsFolderListing, MapsFolderProblem } from './problems.js';
 import { emptyScanMemory, scanMapsFolder } from './scan.js';
 import { zipBytes, zipMapFiles } from './zip-entry.js';
 
-/** What a commit of author's maps answers: `notTrashed` when the system's trash refused a map's folder
- *  (or a Flatpak's trash portal takes no folders), which then stays where it lay for the page to keep
- *  in its own bin. */
+/** What a commit of author's maps answers: `notTrashed` when the system's trash refused a map's folder,
+ *  which then stays where it lay for the page to keep in its own bin. */
 export type AuthorMapCommit = 'committed' | 'full' | 'changed' | 'notTrashed';
 
 /** How unpacking a map's zip into a folder ended: `changed` when the zip holds no longer what the list

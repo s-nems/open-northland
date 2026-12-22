@@ -114,9 +114,9 @@ export interface Library {
  * „Moje mapy”: a card for each of the author's maps, with
  * search and two orders, „Otwórz”, „Powiel” and „Usuń” into the bin, which keeps a map
  * `BIN_KEEPS_DAYS` days and gives it back with „Przywróć”; on the desktop „Usuń” sends it to the
- * system's trash, and no bin shows. It reads the records alone, so hundreds of
- * maps open at once. Every write is made against the map as the list showed it, so a map another
- * window changed since is left alone and the list shows it again as it is.
+ * system's trash, and into the bin where the trash refuses it. It reads the records alone, so
+ * hundreds of maps open at once. Every write is made against the map as the list showed it, so a map
+ * another window changed since is left alone and the list shows it again as it is.
  */
 export function createLibrary(deps: LibraryDeps): Library {
   const own = deps.words.library;
@@ -278,7 +278,7 @@ export function createLibrary(deps: LibraryDeps): Library {
     for (const { each, press } of orderButtons) press.setAttribute('aria-pressed', String(each === order));
     const binned = shelf?.bin ?? [];
     write(binToggle, formatMessage(own.binToggle, { count: binned.length }));
-    // A desktop without maps in the app's bin keeps its bin hidden, as the system's trash takes them.
+    // A desktop without maps in the app's bin keeps its bin hidden while the system's trash takes them.
     setHidden(binToggle, deps.mapsFolder !== null && binned.length === 0 && !binShown);
     binToggle.setAttribute('aria-pressed', String(binShown));
     setHidden(binHead, !binShown);

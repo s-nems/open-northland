@@ -54,11 +54,9 @@ import {
   UNREADABLE_MAPS_CHANNEL,
 } from '../maps/channels.js';
 import { createShellMapStores } from '../maps/combined.js';
-import { nodeMapDisk } from '../maps/disk.js';
 import { createLocalMapPicker } from '../maps/local-input.js';
 import { createMapFileSaver, writeWhole } from '../maps/map-file.js';
 import { serveMapPort } from '../maps/port.js';
-import { isFlatpak } from '../maps/trash.js';
 import { ORIGINAL_GAME_STATUS_CHANNEL, PICK_ORIGINAL_GAME_CHANNEL } from '../original-game/channels.js';
 import {
   folderPickProperties,
@@ -222,12 +220,7 @@ export function createWindow({
     });
     return picking;
   });
-  const { maps, versions, authors } = createShellMapStores(
-    userData,
-    (path) => shell.trashItem(path),
-    nodeMapDisk,
-    isFlatpak(),
-  );
+  const { maps, versions, authors } = createShellMapStores(userData, (path) => shell.trashItem(path));
   const localPicker = createLocalMapPicker(async (kind) => {
     const selected = await dialog.showOpenDialog(win, {
       properties: kind === 'folder' ? ['openDirectory', 'dontAddToRecent'] : ['openFile', 'dontAddToRecent'],

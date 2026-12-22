@@ -1,18 +1,13 @@
-import { existsSync } from 'node:fs';
-import { readdir } from 'node:fs/promises';
+import { readdir, utimes } from 'node:fs/promises';
 import { basename, extname, join } from 'node:path';
 import { foldedFileName } from '@open-northland/map-import/file-name';
 import { type MapDisk, nodeMapDisk, presentEntry } from './disk.js';
 import { storageFolder } from './manifest.js';
 
-/** Whether this process runs in a Flatpak sandbox, where the trash portal takes no map folders. */
-export function isFlatpak(
-  env: Readonly<Record<string, string | undefined>> = process.env,
-  flatpakInfo: () => boolean = () => existsSync('/.flatpak-info'),
-): boolean {
-  const id = env.FLATPAK_ID;
-  return (id !== undefined && id !== '') || flatpakInfo();
-}
+/** How long the profile's own trash keeps an entry before a cleanup removes it, in days. */
+export const OWN_TRASH_KEEPS_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const OWN_TRASH_KEEPS_MS = OWN_TRASH_KEEPS_DAYS * DAY_MS;
 
 /** `name` free in `root` under the file system's folding, its ending kept for a file. */
 async function freeTrashName(root: string, name: string, directory: boolean): Promise<string> {
@@ -25,7 +20,8 @@ async function freeTrashName(root: string, name: string, directory: boolean): Pr
   }
 }
 
-/** Moves `path` into the trash folder at `root` under a free name, and answers where it went. */
+/** Moves `path` into the trash folder at `root` under a free name, and answers where it went. Its
+ *  time is the moment it entered the trash, which the cleanup reads. */
 export async function moveToOwnTrash(
   root: string,
   path: string,
@@ -38,17 +34,46 @@ export async function moveToOwnTrash(
   const name = await freeTrashName(root, basename(path), stat.isDirectory());
   const target = join(root, name);
   await disk.rename(path, target);
+  const when = new Date();
+  await utimes(target, when, when).catch(() => undefined);
   await disk.flushFolder(root).catch(() => undefined);
   return target;
 }
 
+/** Deletes entries in the profile's own trash that entered it more than `OWN_TRASH_KEEPS_DAYS` days
+ *  ago. A missing trash folder, or an entry that cannot be read or removed, leaves the rest alone. */
+export async function cleanOwnTrash(
+  root: string,
+  now: number = Date.now(),
+  disk: MapDisk = nodeMapDisk,
+): Promise<void> {
+  const rootStat = await presentEntry(root).catch(() => null);
+  if (rootStat?.isDirectory() !== true) return;
+  let names: string[];
+  try {
+    names = await readdir(root);
+  } catch {
+    return;
+  }
+  let removed = false;
+  for (const name of names) {
+    const path = join(root, name);
+    const stat = await presentEntry(path).catch(() => null);
+    if (stat === null || (!stat.isDirectory() && !stat.isFile())) continue;
+    if (now - stat.mtimeMs < OWN_TRASH_KEEPS_MS) continue;
+    await disk.remove(path).catch(() => undefined);
+    removed = true;
+  }
+  if (removed) await disk.flushFolder(root).catch(() => undefined);
+}
+
 /** How a removed path leaves the app. */
 export interface RemovalTrash {
-  /** Tries the system's trash for a map removed from the list; refuses in a Flatpak so the page keeps
+  /** Tries the system's trash for a map removed from the list; a refusal rejects so the page keeps
    *  the map in the app's bin instead. */
   readonly fromList: (path: string) => Promise<void>;
   /** Moves a path that leaves the app, a map out of the bin or a version, to the system's trash, or to
-   *  the profile's own trash where the system refuses it or the app runs in a Flatpak. */
+   *  the profile's own trash where the system refuses it. */
   readonly systemOrOwn: (path: string) => Promise<void>;
 }
 
@@ -56,14 +81,12 @@ export interface RemovalTrash {
 export function createRemovalTrash(
   ownRoot: string,
   systemTrash: (path: string) => Promise<void>,
-  flatpak = false,
   disk: MapDisk = nodeMapDisk,
 ): RemovalTrash {
   const own = async (path: string): Promise<void> => {
     await moveToOwnTrash(ownRoot, path, disk);
   };
   const systemOrOwn = async (path: string): Promise<void> => {
-    if (flatpak) return own(path);
     try {
       await systemTrash(path);
     } catch {
@@ -72,7 +95,6 @@ export function createRemovalTrash(
   };
   return {
     fromList: async (path) => {
-      if (flatpak) throw new Error('The Flatpak trash portal takes no map folders');
       await systemTrash(path);
     },
     systemOrOwn,

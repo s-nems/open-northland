@@ -1,11 +1,16 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createShellMapStores } from '../../src/maps/combined.js';
 import { type MapDisk, nodeMapDisk } from '../../src/maps/disk.js';
-import { createRemovalTrash, isFlatpak } from '../../src/maps/trash.js';
+import {
+  cleanOwnTrash,
+  createRemovalTrash,
+  moveToOwnTrash,
+  OWN_TRASH_KEEPS_DAYS,
+} from '../../src/maps/trash.js';
 import { mapFiles, SUFFIXES } from './support.js';
 
 const LAKE = '0b5f3c1e-2d4a-4c6b-8e9f-1a2b3c4d5e6f';
@@ -17,6 +22,7 @@ const LAKE_RECORD = {
   revision: randomUUID(),
   suffixes: [...SUFFIXES],
 };
+const DAY_MS = 24 * 60 * 60 * 1000;
 const refuse = () => Promise.reject(new Error('no trash here'));
 
 describe("the shell's trash", () => {
@@ -30,13 +36,6 @@ describe("the shell's trash", () => {
     await mkdir(work);
   });
   afterEach(() => rm(profile, { recursive: true, force: true }));
-
-  it('knows a Flatpak from its id or its sandbox marker', () => {
-    expect(isFlatpak({ FLATPAK_ID: 'org.opennorthland.desktop' }, () => false)).toBe(true);
-    expect(isFlatpak({}, () => true)).toBe(true);
-    expect(isFlatpak({ FLATPAK_ID: '' }, () => false)).toBe(false);
-    expect(isFlatpak({}, () => false)).toBe(false);
-  });
 
   it('uses the system trash where it takes a path, and creates no own trash', async () => {
     const removed: string[] = [];
@@ -78,24 +77,16 @@ describe("the shell's trash", () => {
     expect((await readdir(own)).sort()).toEqual(['1.0 (2).zip', '1.0.zip']);
   });
 
-  it('leaves a map removed from the list to the page in a Flatpak, and keeps files in the own trash', async () => {
-    let systemCalls = 0;
-    const trash = createRemovalTrash(
-      own,
-      async () => {
-        systemCalls += 1;
-      },
-      true,
-    );
+  it('leaves a map removed from the list to the page when the system refuses it, and keeps versions in the own trash', async () => {
+    const trash = createRemovalTrash(own, refuse);
     const map = join(work, 'Jezioro');
     await mkdir(map);
-    await expect(trash.fromList(map)).rejects.toThrow('Flatpak');
-    expect(systemCalls).toBe(0);
+    await expect(trash.fromList(map)).rejects.toThrow('no trash here');
     expect(await readdir(work)).toEqual(['Jezioro']);
+    expect(await readdir(profile)).toEqual(['Maps']);
 
     await writeFile(join(work, 'version.zip'), 'zip');
     await trash.systemOrOwn(join(work, 'version.zip'));
-    expect(systemCalls).toBe(0);
     expect(await readdir(own)).toEqual(['version.zip']);
   });
 
@@ -104,7 +95,7 @@ describe("the shell's trash", () => {
       ...nodeMapDisk,
       rename: refuse,
     };
-    const trash = createRemovalTrash(own, refuse, false, disk);
+    const trash = createRemovalTrash(own, refuse, disk);
     const file = join(work, 'map.zip');
     await writeFile(file, 'zip');
     await expect(trash.systemOrOwn(file)).rejects.toThrow('no trash here');
@@ -114,7 +105,7 @@ describe("the shell's trash", () => {
   it('keeps a map the system refuses in the list for the page bin, and moves it out of the bin to the own trash', async () => {
     const userData = join(profile, 'profile');
     await mkdir(userData);
-    const stores = createShellMapStores(userData, refuse, nodeMapDisk, false);
+    const stores = createShellMapStores(userData, refuse, nodeMapDisk);
     expect(await stores.maps.commit([], [{ record: LAKE_RECORD, files: LAKE_FILES }])).toBe('committed');
     expect(await stores.maps.commit([LAKE], [])).toBe('notTrashed');
     expect(await readdir(join(userData, 'Maps'))).toEqual(['Jezioro']);
@@ -137,7 +128,7 @@ describe("the shell's trash", () => {
         ],
       ),
     ).toBe('committed');
-    const reopened = createShellMapStores(userData, refuse, nodeMapDisk, false);
+    const reopened = createShellMapStores(userData, refuse, nodeMapDisk);
     expect((await reopened.maps.list())[0]?.editor).toMatchObject({
       binnedAt: 1_700_000_000_000,
     });
@@ -148,24 +139,48 @@ describe("the shell's trash", () => {
     expect(await readdir(join(userData, 'Maps'))).toEqual([]);
   });
 
-  it('keeps a removed map in the list in a Flatpak, and moves it out of the bin to the own trash', async () => {
-    const userData = join(profile, 'flatpak-profile');
-    await mkdir(userData);
-    const stores = createShellMapStores(userData, () => Promise.resolve(), nodeMapDisk, true);
-    expect(await stores.maps.commit([], [{ record: LAKE_RECORD, files: LAKE_FILES }])).toBe('committed');
-    expect(await stores.maps.commit([LAKE], [])).toBe('notTrashed');
-    expect(await readdir(join(userData, 'Maps'))).toEqual(['Jezioro']);
+  it('marks a moved entry with the time it enters the own trash', async () => {
+    const old = new Date(Date.now() - (OWN_TRASH_KEEPS_DAYS + 10) * DAY_MS);
+    const map = join(work, 'Jezioro');
+    await mkdir(map);
+    await utimes(map, old, old);
+    const before = Date.now();
+    const target = await moveToOwnTrash(own, map, nodeMapDisk);
+    const entry = await stat(target);
+    expect(entry.mtimeMs).toBeGreaterThanOrEqual(before - 1000);
+    expect(entry.mtimeMs).toBeLessThanOrEqual(Date.now() + 1000);
 
-    const binned = {
-      ...LAKE_RECORD,
-      revision: randomUUID(),
-      editor: { width: 12, height: 12, copyOf: null, binnedAt: 1_700_000_000_000, check: {} },
-    };
-    await stores.maps.commit(
-      [],
-      [{ record: binned, files: [], keep: { revision: LAKE_RECORD.revision, suffixes: [...SUFFIXES] } }],
-    );
-    expect(await stores.maps.commit([LAKE], [])).toBe('committed');
-    expect(await readdir(join(userData, 'trash'))).toEqual(['Jezioro']);
+    await cleanOwnTrash(own);
+    expect(await readdir(own)).toEqual(['Jezioro']);
+  });
+
+  it('deletes entries older than 30 days from the own trash and keeps newer ones', async () => {
+    await mkdir(own);
+    const now = 1_800_000_000_000;
+    const old = new Date(now - (OWN_TRASH_KEEPS_DAYS + 1) * DAY_MS);
+    const recent = new Date(now - (OWN_TRASH_KEEPS_DAYS - 1) * DAY_MS);
+    await mkdir(join(own, 'OldMap'));
+    await writeFile(join(own, 'OldMap', 'notes.txt'), 'old');
+    await utimes(join(own, 'OldMap'), old, old);
+    await writeFile(join(own, 'old.zip'), 'old');
+    await utimes(join(own, 'old.zip'), old, old);
+    await mkdir(join(own, 'NewMap'));
+    await utimes(join(own, 'NewMap'), recent, recent);
+    await writeFile(join(own, 'new.zip'), 'new');
+    await utimes(join(own, 'new.zip'), recent, recent);
+
+    await cleanOwnTrash(own, now);
+    expect((await readdir(own)).sort()).toEqual(['NewMap', 'new.zip']);
+  });
+
+  it('cleans the own trash when the shell stores start', async () => {
+    const userData = join(profile, 'startup-profile');
+    const old = join(userData, 'trash', 'OldMap');
+    await mkdir(old, { recursive: true });
+    const past = new Date(Date.now() - (OWN_TRASH_KEEPS_DAYS + 1) * DAY_MS);
+    await utimes(old, past, past);
+
+    createShellMapStores(userData, refuse, nodeMapDisk);
+    await vi.waitFor(async () => expect(await readdir(join(userData, 'trash'))).toEqual([]));
   });
 });

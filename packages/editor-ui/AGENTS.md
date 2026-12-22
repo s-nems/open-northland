@@ -62,9 +62,9 @@ save rules. The root [`AGENTS.md`](../../AGENTS.md) applies. Paths below are rel
 - „Moje mapy” (`library/`) lists from store records alone and reads of a map's files only its
   picture, once its card is scrolled into view (`library/card-pictures.ts`). It writes at the displayed
   revision so two windows cannot silently undo each other. On desktop „Usuń” sends the map folder to
-  the system trash after confirmation; where the system's trash refuses it (as the Flatpak portal
-  does with folders) the map goes into the library's bin, which then shows and restores it as in the
-  browser, and the view exposes opening `mapsFolder`.
+  the system trash after confirmation; where the system's trash refuses it the map goes into the
+  library's bin, which then shows and restores it as in the browser, and the view exposes opening
+  `mapsFolder`.
 - Every map list asks the desktop shell to scan its maps folder first (`scannedMapsFolder`). A
   zip-held map offers „Zagraj” (`playInPlace`) and „Edytuj” (which unpacks first). The editor never
   opens a zip-held map directly (`editorOpening`): editing URLs (including „Otwórz w edytorze”)

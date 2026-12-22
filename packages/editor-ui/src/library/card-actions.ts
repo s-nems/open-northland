@@ -176,8 +176,8 @@ export function createCardActions(deps: CardActionsDeps): CardActions {
       toast(formatMessage(own.toast.trashed, { name: nameOf(card.name) }));
     } catch (error) {
       if (error instanceof MapNotTrashedError) {
-        // The system's trash refused the map, as the Flatpak portal does with folders: the app's bin
-        // keeps it instead.
+        // The system's trash refused the map, as some desktop environments do with folders: the app's
+        // bin keeps it instead.
         await binCard(store, card);
         return;
       }
