@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { createWriteStream, existsSync } from 'node:fs';
 import { cp, lstat, mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -280,8 +280,11 @@ export async function contentIsCurrent(outDir, stamp) {
   }
 }
 
+/** Both trees lie in the checkout and are named from it: Windows' shell splits an argument at a space,
+ *  which a user's home folder may hold. */
 function runPipeline(dataRoot, out) {
-  return run('npm', ['run', 'pipeline', '--', '--data-root', dataRoot, '--out', out], repoRoot);
+  const [data, target] = [dataRoot, out].map((path) => relative(repoRoot, path));
+  return run('npm', ['run', 'pipeline', '--', '--data-root', data, '--out', target], repoRoot);
 }
 
 /** The command that clones a tree: APFS `clonefile` through macOS `cp -c`, a reflink on Btrfs or XFS
