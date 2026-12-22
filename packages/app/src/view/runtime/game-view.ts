@@ -132,12 +132,6 @@ import { seatArmy, seatStandings } from '../../hud/summary/standings.js';
 import { NOTICE_GALLERY_DEBUG_FLAG } from '../../hud/tool-panel/messages/index.js';
 import { soundShownNote } from '../../hud/tool-panel/messages/sounds.js';
 import { storageLayoutOf } from '../../hud/tool-panel/messages/storage-full.js';
-import {
-  MEAD_GOOD_ID,
-  type ResidentsProjectionContext,
-  residentRows,
-} from '../../hud/tool-panel/residents/projection.js';
-import type { ResidentRow } from '../../hud/tool-panel/residents/rows.js';
 import { inGroup } from '../../hud/tool-panel/residents/rows.js';
 import { presentationPack } from '../../presentation/pack.js';
 import { createDiplomacyActions } from '../diplomacy-actions.js';
@@ -213,6 +207,7 @@ import { createSeatAssistant } from './seat/assistant.js';
 import { createSeatDiplomacy } from './seat/diplomacy.js';
 import { createLocalSeat } from './seat/local-seat.js';
 import { createSeatOrders } from './seat/orders.js';
+import { createSeatResidents } from './seat/residents.js';
 import { noteRestartOnLeave } from './settings-restart.js';
 import { createSubMissions, type PrepareSubMission, type RestartSubMission } from './sub-missions.js';
 import { createViewJumps } from './view-jumps.js';
@@ -424,7 +419,6 @@ const PAUSE_HOLDER_VERDICT = 'verdict';
 const PAUSE_HOLDER_DIPLOMACY = 'diplomacy';
 const PAUSE_HOLDER_DIPLOMACY_MAP = 'diplomacyMap';
 const NO_PAPERS: readonly Paper[] = [];
-const NO_RESIDENTS: readonly ResidentRow[] = [];
 /** Above the world layers, below the HUD plane the tool panel and the minimap share. */
 const SCRIPT_OVERLAY_Z = 900;
 /** The ship-water warning chip stacks over the other cursor chips, so a hover tip never hides it. */
@@ -739,26 +733,12 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     };
     const NO_SELECTION: ReadonlySet<number> = new Set();
     const NO_SEATS: readonly number[] = [];
-    const meadGood = host.content.goods.find((good) => good.id === MEAD_GOOD_ID)?.typeId;
-    // What each worker is set to make, read through the unit controls' panel context once they mount.
-    let residentsProducts: ResidentsProjectionContext['products'];
-    const residentsFor = memoBySnapshot(
-      (snapshot: WorldSnapshot) => {
-        const seat = viewer.seat();
-        return seat === null
-          ? NO_RESIDENTS
-          : residentRows(snapshot, {
-              localPlayer: seat,
-              content: host.content,
-              mapText,
-              meadGood,
-              products: residentsProducts,
-            });
-      },
-      // A worker's products wait on the technology answers and the controls' mount, which a paused
-      // snapshot would otherwise never relist for.
-      () => viewer.version() + answers.versions.technology() + Number(residentsProducts !== undefined),
-    );
+    const residents = createSeatResidents({
+      viewer,
+      content: host.content,
+      mapText,
+      technologyVersion: answers.versions.technology,
+    });
     const personJobOf = personJobResolver(host.content);
     const standingsFor = memoBySnapshot((snapshot: WorldSnapshot) =>
       seatStandings(snapshot, sightSeats, (seat) => host.matchOutcome(seat), personJobOf),
@@ -868,7 +848,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         banned: () => !papersRuleEnabled(host.snapshot()),
       },
       residents: {
-        rows: () => residentsFor(host.snapshot()),
+        rows: () => residents.rows(host.snapshot()),
         tick: () => host.snapshot().tick,
         canBecome: (id, pick) =>
           answers.canChooseJob(id, pick.jobType) &&
@@ -891,7 +871,8 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           return seatName(seat);
         },
         idle: () =>
-          residentsFor(host.snapshot())
+          residents
+            .rows(host.snapshot())
             .filter((row) => inGroup(row, 'civilians'))
             .map((row) => row.id),
         selection: () => unitSelection?.selectedIds() ?? NO_SELECTION,
@@ -1474,7 +1455,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         scale: hudDom.currentScale,
         pack,
         uiString: toolPanel.controller.uiString,
-        residents: () => residentsFor(host.snapshot()),
+        residents: () => residents.rows(host.snapshot()),
         centralWindows: toolPanel.controller.centralWindows,
         highlights,
         ...(deps.sheet !== undefined
@@ -1492,7 +1473,9 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     cleanup.push(() => controls.dispose());
     selectEntity = controls.selectEntity;
     unitSelection = controls;
-    residentsProducts = createProductSelectionCache(controls.panelModelContext, answers.versions.technology);
+    residents.setProducts(
+      createProductSelectionCache(controls.panelModelContext, answers.versions.technology),
+    );
     escapeClaimed = controls.claimsEscape;
     overviewPress = controls.overviewPress;
 
