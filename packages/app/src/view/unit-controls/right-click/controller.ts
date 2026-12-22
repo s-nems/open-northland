@@ -2,6 +2,7 @@ import type { UiCue } from '@open-northland/audio';
 import type { ElevationField } from '@open-northland/render';
 import type { ClickHits } from '../click-hits.js';
 import type { UnitOrderController } from '../orders/controller.js';
+import type { StillOrdered } from '../orders/pending-ground.js';
 import type { VehicleOrderController } from '../orders/vehicle.js';
 import type { PointHitTargets, UnitTargets } from '../unit-targets.js';
 import {
@@ -27,7 +28,8 @@ interface WorldPoint {
 }
 
 /** A right press as it landed. A fallback that runs once the sim's answer arrives resolves the press
- *  again at its world point for its selection, however far the camera or the selection moved meanwhile. */
+ *  again at its world point for its selection, less the units a newer order took, however far the camera
+ *  or the live selection moved meanwhile. */
 interface Press {
   readonly event: MouseEvent;
   readonly world: WorldPoint;
@@ -71,12 +73,12 @@ export function createRightClickController(deps: RightClickDeps): RightClickCont
   /** While a fallback runs, the order controllers read its press's selection. */
   let replaying: Press | null = null;
   const replayed =
-    (press: Press, run: () => unknown): (() => void) =>
-    () => {
+    (press: Press, run: (press: Press) => unknown) =>
+    (current: StillOrdered): void => {
       const outer = replaying;
-      replaying = press;
+      replaying = { ...press, selected: new Set([...press.selected].filter(current)) };
       try {
-        run();
+        run(replaying);
       } finally {
         replaying = outer;
       }
@@ -113,8 +115,8 @@ export function createRightClickController(deps: RightClickDeps): RightClickCont
   const issueOrders = (plan: RightClickOrders, press: Press): boolean => {
     const vehicleOrders = deps.vehicleOrders();
     const { queued } = press.mods;
-    const driveInstead = (): boolean => {
-      const { selected, hit, mods } = pressInput(press);
+    const driveInstead = (rest: Press): boolean => {
+      const { selected, hit, mods } = pressInput(rest);
       return vehicleOrders.issueVehiclePlan(
         resolveVehicleRightClick(deps.context(), selected, hit, mods),
         queued,
@@ -131,10 +133,11 @@ export function createRightClickController(deps: RightClickDeps): RightClickCont
   /** Settlers the vehicle under the cursor refuses take the usual right-click once it answered. */
   const issueBoardOrOrders = (plan: BoardOrOrdersPlan, press: Press): boolean => {
     if (plan.kind === 'orders') return issueOrders(plan, press);
-    const usual = (): boolean =>
-      issueOrders(resolveRightClickOrders(deps.context(), pressInput(press), plan.onBuilding), press);
+    const usual = (rest: Press): boolean =>
+      issueOrders(resolveRightClickOrders(deps.context(), pressInput(rest), plan.onBuilding), rest);
     return (
-      deps.vehicleOrders().issueAttachPlan(plan.attach, press.mods.queued, replayed(press, usual)) || usual()
+      deps.vehicleOrders().issueAttachPlan(plan.attach, press.mods.queued, replayed(press, usual)) ||
+      usual(press)
     );
   };
 
@@ -162,9 +165,9 @@ export function createRightClickController(deps: RightClickDeps): RightClickCont
         return;
       case 'pinShip': {
         // The pin waits on the sim with no cue yet: the sim's answer or the click it hands on plays one.
-        const refused = replayed(landed, () => {
-          const fallback = resolveBoardOrOrders(deps.context(), pressInput(landed), plan.onBuilding);
-          if (issueBoardOrOrders(fallback, landed)) confirm();
+        const refused = replayed(landed, (rest) => {
+          const fallback = resolveBoardOrOrders(deps.context(), pressInput(rest), plan.onBuilding);
+          if (issueBoardOrOrders(fallback, rest)) confirm();
         });
         deps.vehicleOrders().issueShipPin(plan.pin, confirm, refused);
         return;

@@ -21,6 +21,9 @@ export interface PendingGroundOrders {
   /** A fresh host answer can discover an actor absent from the mirror at the original click. */
   includeActors(ticket: GroundOrderTicket, ids: readonly number[]): void;
   current(ticket: GroundOrderTicket, id: number): boolean;
+  /** Whether an unqueued order newer than the click took `id`, which need not be one of its actors. Read
+   *  as the click settles: the stamps go once no click waits. */
+  overtaken(ticket: GroundOrderTicket, id: number): boolean;
   /** Call also for a failed query, with an empty callback, to release its queued successors. */
   settle(ticket: GroundOrderTicket, callback: () => void): void;
   /** The shared command seam also sequences an immediate queued order behind an unanswered click. */
@@ -119,6 +122,7 @@ export function createPendingGroundOrders(): PendingGroundOrders {
       }
     },
     current,
+    overtaken: (ticket, id) => disposed || (generations.get(id) ?? 0) > ticket.sequence,
     settle,
     submit: (command, enqueue) => {
       if (disposed) return;
@@ -152,9 +156,12 @@ export function createPendingGroundOrders(): PendingGroundOrders {
   };
 }
 
+/** Whether a click still stands for a unit, its own actor or not: no newer order has taken the unit. */
+export type StillOrdered = (unit: number) => boolean;
+
 /**
- * Run `then` on a click's `answer` in click order among the pending clicks of the same `actors`, with
- * whether a newer order has since replaced each actor's click. Without a seam the answer runs as it lands.
+ * Run `then` on a click's `answer` in click order among the pending clicks of the same `actors`, unless
+ * newer orders have taken every one of them. Without a seam the answer runs as it lands.
  */
 export function afterClickAnswer<T>(
   pending: PendingGroundOrders | undefined,
@@ -162,7 +169,7 @@ export function afterClickAnswer<T>(
   actors: readonly number[],
   queued: boolean,
   answer: Promise<T>,
-  then: (value: T, current: (actor: number) => boolean) => void,
+  then: (value: T, current: StillOrdered) => void,
 ): void {
   if (pending === undefined) {
     answered.after(answer, (value) => then(value, () => true));
@@ -179,7 +186,7 @@ export function afterClickAnswer<T>(
   );
   answered.after(settled, (result) =>
     pending.settle(ticket, () => {
-      if (result !== null) then(result.value, (actor) => pending.current(ticket, actor));
+      if (result !== null) then(result.value, (unit) => !pending.overtaken(ticket, unit));
     }),
   );
 }

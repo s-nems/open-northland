@@ -179,7 +179,8 @@ describe('an armed pick aims as its press orders', () => {
         {
           issueShipPin: (plan, onSet, onRefused) => {
             pins.push(plan);
-            (admits ? onSet : onRefused)();
+            if (admits) onSet();
+            else onRefused(() => true);
           },
         },
         { tradeShipPinAnswer: () => admits, cue: (played) => cues.push(played) },

@@ -47,7 +47,12 @@ import type { AnsweredOrders } from './answered.js';
 import { createBuildingOrders } from './building.js';
 import { assignFormation, type FormationUnit, pairFormation } from './formation.js';
 import { enqueueArmyOrder, enqueueUnitSelection } from './group.js';
-import { afterClickAnswer, createPendingGroundOrders, type PendingGroundOrders } from './pending-ground.js';
+import {
+  afterClickAnswer,
+  createPendingGroundOrders,
+  type PendingGroundOrders,
+  type StillOrdered,
+} from './pending-ground.js';
 
 export interface UnitOrderDeps {
   readonly uiscale?: number;
@@ -116,8 +121,8 @@ export interface UnitOrderController {
   issueSettlerPlan(plan: SettlerPlan, event: MouseEvent): boolean;
   /** Issues the riders' resolved trade-route toggle (`resolveRiderTrade`). True when any of them took the
    *  click; `onNoneTook` runs once the sim refused every one asked about, so the cart can take the click
-   *  instead. */
-  issueRiderPlan(plan: RiderPlan, onNoneTook: () => void): boolean;
+   *  instead, unless a newer order took it. */
+  issueRiderPlan(plan: RiderPlan, onNoneTook: (current: StillOrdered) => void): boolean;
   /** Move the selected gatherers' work flags to `target`; a resource's `goodType` there also narrows their
    *  gathering filter to it. `units` narrows the order as in `issueSetWorkFlag`. */
   issueWorkFlagAt(target: Tile, goodType: number | null, units?: readonly number[]): boolean;
@@ -458,7 +463,11 @@ export function createUnitOrderController(deps: UnitOrderDeps): UnitOrderControl
           intent.house,
           intent.detach,
           units.filter((unit) => asking.has(unit.ref)),
-          (refused) => issueGroups(pastRouteRungs(ladderContext(), refused, aim, false), aim, event, false),
+          (refused, current) => {
+            const waiting = refused.filter((unit) => current(unit.ref));
+            if (waiting.length > 0)
+              issueGroups(pastRouteRungs(ladderContext(), waiting, aim, false), aim, event, false);
+          },
         );
         return true;
       }
@@ -480,13 +489,14 @@ export function createUnitOrderController(deps: UnitOrderDeps): UnitOrderControl
 
   /**
    * The trade-route toggle: `detach` take the house off their route now; `asked` are put on it once the
-   * sim's trade-stop rule admits each, as the click lands, and those it refuses reach `onRefused`.
+   * sim's trade-stop rule admits each, as the click lands. Those it refuses reach `onRefused` for the
+   * click's next order, unless newer orders took them all.
    */
   const routeTradeHouse = <U extends { readonly ref: number }>(
     house: number,
     detach: readonly number[],
     asked: readonly U[],
-    onRefused: (refused: readonly U[]) => void,
+    onRefused: (refused: readonly U[], current: StillOrdered) => void,
   ): void => {
     enqueueUnitSelection(
       detach.map((ref) => ({ kind: 'detachTradeHouse', entity: ref as Entity, house: house as Entity })),
@@ -495,22 +505,26 @@ export function createUnitOrderController(deps: UnitOrderDeps): UnitOrderControl
     );
     const ask = deps.askAttachTradeHouse;
     if (ask === undefined || asked.length === 0) return;
-    deps.answered.after(Promise.all(asked.map((unit) => ask(unit.ref, house))), (verdicts) => {
-      const refused = asked.filter((_unit, index) => verdicts[index] !== true);
+    const answer = Promise.all(asked.map((unit) => ask(unit.ref, house)));
+    deps.answered.after(answer, (verdicts) => {
       const attached: UnitSelectionCommand[] = [];
-      for (const unit of asked) {
-        if (refused.includes(unit)) continue;
+      asked.forEach((unit, index) => {
+        if (verdicts[index] !== true) return;
         attached.push({ kind: 'attachTradeHouse', entity: unit.ref as Entity, house: house as Entity });
-      }
+      });
       enqueueUnitSelection(attached, deps.enqueue, onOrderLimit);
-      if (refused.length > 0) {
-        deps.onTradeRefused?.(house);
-        onRefused(refused);
-      }
+      if (attached.length < asked.length) deps.onTradeRefused?.(house);
+    });
+    // A route stop is a standing setting, so it holds whatever the trader was told since. The order a
+    // refusal falls back to waits like a Shift click: it replaces no earlier order and yields to a newer.
+    const asks = asked.map((unit) => unit.ref);
+    afterClickAnswer(pending, deps.answered, asks, true, answer, (verdicts, current) => {
+      const refused = asked.filter((_unit, index) => verdicts[index] !== true);
+      if (refused.length > 0) onRefused(refused, current);
     });
   };
 
-  const issueRiderPlan = (plan: RiderPlan, onNoneTook: () => void): boolean => {
+  const issueRiderPlan: UnitOrderController['issueRiderPlan'] = (plan, onNoneTook) => {
     if (plan.kind === 'none') return false;
     if (plan.kind === 'orderLimit') {
       onOrderLimit();
@@ -521,8 +535,8 @@ export function createUnitOrderController(deps: UnitOrderDeps): UnitOrderControl
       plan.house,
       plan.detach,
       plan.ask.map((ref) => ({ ref })),
-      (refused) => {
-        if (refused.length === took) onNoneTook();
+      (refused, current) => {
+        if (refused.length === took) onNoneTook(current);
       },
     );
     return true;
@@ -558,7 +572,7 @@ export function createUnitOrderController(deps: UnitOrderDeps): UnitOrderControl
       );
       if (enqueueUnitSelection(commands, deps.enqueue, onOrderLimit)) deps.flashTarget?.(pile, 'order');
       if (commands.length > 0) return;
-      const unworn = units.filter(({ ref }) => !candidates.includes(ref) || current(ref));
+      const unworn = units.filter(({ ref }) => current(ref));
       issueGroups(routeRungs(ladderContext(), unworn, aim, queued), aim, event, queued);
     });
     return true;

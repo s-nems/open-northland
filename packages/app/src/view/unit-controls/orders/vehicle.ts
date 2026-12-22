@@ -46,7 +46,7 @@ import {
 } from './berths.js';
 import { type FormationUnit, formationTiles, pairFormation } from './formation.js';
 import { enqueueArmyOrder, enqueueUnitSelection } from './group.js';
-import { afterClickAnswer, type PendingGroundOrders } from './pending-ground.js';
+import { afterClickAnswer, type PendingGroundOrders, type StillOrdered } from './pending-ground.js';
 
 /** How far apart a group's goals lie: past a catapult's footprint disc (`logicsize 1`) and a lane
  *  beside it, so no two marched vehicles contend for one goal. A group with a ship spaces its goals
@@ -136,12 +136,13 @@ export interface VehicleOrderController {
   loadsInto(vehicle: number, carrier: number): boolean;
   /** Issues the selected settlers' resolved boarding (`resolveAttachSelected`), each one the attach rule
    *  admits taking a seat. `onNoneBoards` runs once the rule refused every one, so the click can take its
-   *  usual order instead. A `queued` attach waits behind each settler's current order. */
-  issueAttachPlan(plan: AttachPlan, queued: boolean, onNoneBoards: () => void): boolean;
+   *  usual order instead, for the units no newer order took. A `queued` attach waits behind each settler's
+   *  current order. */
+  issueAttachPlan(plan: AttachPlan, queued: boolean, onNoneBoards: (current: StillOrdered) => void): boolean;
   /** Issues a lone trader's resolved pin (`resolveShipPin`): a pinned ship is let go at once, any other
    *  is pinned once the sim admits it. `onSet` runs when the pin changed, `onRefused` when the sim turned
    *  the ship down, and neither once a newer order took the trader. */
-  issueShipPin(plan: ShipPinPlan, onSet: () => void, onRefused: () => void): void;
+  issueShipPin(plan: ShipPinPlan, onSet: () => void, onRefused: (current: StillOrdered) => void): void;
 }
 
 export function createVehicleOrderController(deps: VehicleOrderDeps): VehicleOrderController {
@@ -220,7 +221,7 @@ export function createVehicleOrderController(deps: VehicleOrderDeps): VehicleOrd
     target: Tile,
     snap: number,
     queued: boolean,
-    then: (berths: readonly Berth[], current: (actor: number) => boolean) => void,
+    then: (berths: readonly Berth[], current: StillOrdered) => void,
   ): void =>
     afterAnswer(ships, queued, Promise.all(ships.map((ship) => ask(ship))), (rules, current) =>
       then(planFor(berthShips(ships, rules), target, snap), current),
@@ -266,7 +267,7 @@ export function createVehicleOrderController(deps: VehicleOrderDeps): VehicleOrd
     actors: readonly number[],
     queued: boolean,
     answer: Promise<T>,
-    then: (value: T, current: (actor: number) => boolean) => void,
+    then: (value: T, current: StillOrdered) => void,
   ): void => afterClickAnswer(deps.pendingGroundOrders, deps.answered, actors, queued, answer, then);
 
   /** The node distance between a group's goals: the fleet spacing of its widest ship, or the plain
@@ -372,7 +373,7 @@ export function createVehicleOrderController(deps: VehicleOrderDeps): VehicleOrd
 
   const dockAt = (
     berths: readonly Berth[],
-    current: (actor: number) => boolean,
+    current: StillOrdered,
     queued: boolean,
     landing: DockLanding = 'none',
   ): void => {
@@ -465,7 +466,7 @@ export function createVehicleOrderController(deps: VehicleOrderDeps): VehicleOrd
   const attachWhenAdmitted = (
     settlers: readonly number[],
     vehicle: number,
-    onNone: () => void,
+    onNone: (current: StillOrdered) => void,
     queued: boolean,
     group = false,
   ): boolean => {
@@ -503,10 +504,10 @@ export function createVehicleOrderController(deps: VehicleOrderDeps): VehicleOrd
       queued,
       Promise.all(settlers.map((settler) => ask(settler, vehicle))),
       (verdicts, current) => {
-        // Only the rule's refusal hands the click on: a settler a newer order took is no one's to replay.
+        // Only the rule's refusal hands the click on, never a newer order.
         const admitted = settlers.filter((_settler, index) => verdicts[index] === true);
         attach(admitted.filter(current));
-        if (admitted.length === 0) onNone();
+        if (admitted.length === 0) onNone(current);
       },
     );
     return true;
@@ -523,26 +524,26 @@ export function createVehicleOrderController(deps: VehicleOrderDeps): VehicleOrd
     return vehicle !== null && loadInto(vehicle, ship, queued);
   };
 
-  const issueAttachPlan = (plan: AttachPlan, queued: boolean, onNoneBoards: () => void): boolean =>
+  const issueAttachPlan: VehicleOrderController['issueAttachPlan'] = (plan, queued, onNoneBoards) =>
     attachWhenAdmitted(plan.settlers, plan.vehicle, onNoneBoards, queued, true);
 
-  const issueShipPin = (
-    { trader, ship, unpins }: ShipPinPlan,
-    onSet: () => void,
-    onRefused: () => void,
-  ): void => {
+  const issueShipPin: VehicleOrderController['issueShipPin'] = (
+    { trader, ship, unpins },
+    onSet,
+    onRefused,
+  ) => {
     const entity = trader as Entity;
     const ask = deps.askPinTradeShip;
     if (unpins) {
       deps.enqueue({ kind: 'setTradeShip', entity, ship: null });
       onSet();
     } else if (ask === undefined) {
-      onRefused();
+      onRefused(() => true);
     } else {
       afterAnswer([trader], false, ask(trader, ship), (admitted, current) => {
         if (!current(trader)) return;
         if (!admitted) {
-          onRefused();
+          onRefused(current);
           return;
         }
         deps.enqueue({ kind: 'setTradeShip', entity, ship: ship as Entity });

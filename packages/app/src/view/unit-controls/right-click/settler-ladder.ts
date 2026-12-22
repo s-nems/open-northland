@@ -50,8 +50,7 @@ export type SettlerIntent =
   | { readonly kind: 'openChest'; readonly chest: number }
   | { readonly kind: 'eat'; readonly pile: number }
   /** `candidates` (those not already wearing the good) are asked whether they may put it on; with
-   *  nobody able, every group member that is no candidate or still answers the click takes the rungs
-   *  from the trade route down. */
+   *  nobody able, every group member no newer order took takes the rungs from the trade route down. */
   | {
       readonly kind: 'equip';
       readonly pile: number;
