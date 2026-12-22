@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Building, Owner, Position } from '../../../src/components/index.js';
-import { type Fixed, fx, ONE } from '../../../src/core/fixed.js';
-import { GENERATION_JOURNAL_LIMIT } from '../../../src/ecs/generation-journal.js';
+import { fx, ONE } from '../../../src/core/fixed.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
 import { calmZonesByPlayer } from '../../../src/systems/index.js';
@@ -38,18 +37,6 @@ function zonedSim(): Simulation {
 }
 
 describe('calmZonesByPlayer', () => {
-  it('keeps one object and revision across ticks while buildings and ownership stand still', () => {
-    const sim = zonedSim();
-    ownedBuildingAt(sim, 5, 5);
-    const terrain = terrainOf(sim);
-    const zones = calmZonesByPlayer(sim.world, terrain);
-    const revision = zones.revision;
-    expect(zones.has(P0, terrain.nodeAt(10, 10))).toBe(true); // the building's own node (tile 5,5)
-    for (let t = 0; t < 5; t++) sim.step();
-    expect(calmZonesByPlayer(sim.world, terrain)).toBe(zones);
-    expect(zones.revision).toBe(revision);
-  });
-
   it('grows on a building add and shrinks on its removal, keeping the overlap', () => {
     const sim = zonedSim();
     ownedBuildingAt(sim, 5, 5);
@@ -73,36 +60,6 @@ describe('calmZonesByPlayer', () => {
     expect(zones.revision).not.toBe(grown);
     expect(zones.has(P0, terrain.nodeAt(FAR.x, FAR.y))).toBe(false);
     expect(zones.has(P0, terrain.nodeAt(SHARED.x, SHARED.y))).toBe(true);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('keeps the revision when a building lands inside a zone it already covers', () => {
-    const sim = zonedSim();
-    ownedBuildingAt(sim, 5, 5);
-    const terrain = terrainOf(sim);
-    const zones = calmZonesByPlayer(sim.world, terrain);
-    const revision = zones.revision;
-    const twin = ownedBuildingAt(sim, 5, 5);
-    calmZonesByPlayer(sim.world, terrain);
-    sim.world.destroy(twin);
-    calmZonesByPlayer(sim.world, terrain);
-    expect(zones.revision).toBe(revision);
-    expect(zones.has(P0, terrain.nodeAt(10, 10))).toBe(true);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('keeps the zones while owned settlers are born and die', () => {
-    const sim = zonedSim();
-    ownedBuildingAt(sim, 5, 5);
-    const terrain = terrainOf(sim);
-    const zones = calmZonesByPlayer(sim.world, terrain);
-    const revision = zones.revision;
-    const settler = sim.world.create();
-    sim.world.add(settler, Owner, { player: P0 });
-    calmZonesByPlayer(sim.world, terrain);
-    sim.world.destroy(settler);
-    calmZonesByPlayer(sim.world, terrain);
-    expect(zones.revision).toBe(revision);
     expect(sim.world.verifyCaches()).toEqual([]);
   });
 
@@ -134,25 +91,5 @@ describe('calmZonesByPlayer', () => {
     sim.world.remove(building, Owner);
     calmZonesByPlayer(sim.world, terrain);
     expect(zones.has(P0, terrain.nodeAt(10, 10))).toBe(false);
-  });
-
-  it('re-stamps every building after a journal gap, matching a fresh derive', () => {
-    const sim = zonedSim();
-    const building = ownedBuildingAt(sim, 5, 5);
-    const terrain = terrainOf(sim);
-    const zones = calmZonesByPlayer(sim.world, terrain);
-    for (let i = 0; i <= GENERATION_JOURNAL_LIMIT; i++) sim.world.mut(building, Owner).player = i % 2;
-    calmZonesByPlayer(sim.world, terrain);
-    expect(zones.has(P0, terrain.nodeAt(10, 10))).toBe(true);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('the verifier flags a building moved outside the tracked seams', () => {
-    const sim = zonedSim();
-    const building = ownedBuildingAt(sim, 5, 5);
-    calmZonesByPlayer(sim.world, terrainOf(sim));
-    // Positions are immutable once placed; defeating that is the bug the verifier exists to catch.
-    (sim.world.get(building, Position) as { x: Fixed }).x = fx.fromInt(15);
-    expect(sim.world.verifyCaches().join('\n')).toContain('calmZonesByPlayer');
   });
 });

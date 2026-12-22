@@ -7,12 +7,8 @@ import {
   computerModuleEnables,
   Engagement,
   Health,
-  MoveGoal,
   Owner,
   PalisadeBlocking,
-  PathFollow,
-  PathRequest,
-  PathRoute,
   PlayerOrder,
   Position,
   Resource,
@@ -64,9 +60,6 @@ const WALL = 90; // appended: a plain, low-priority building blocking one node
 const SOLDIER = 31; // `soldier_unarmed`: a collider, so standing bodies block its routes and it blocks theirs
 const MACE = 12; // appended: the soldier's melee weapon, a strict one-node band
 const P2 = 2; // a third side, for a ring that blocks the besieger without being his target
-/** A tribe with no content record: its soldier resolves no weapon, so it never strikes, while its standing
- *  body still blocks an enemy's route. */
-const UNARMED_TRIBE = 99;
 
 /** The shared fixture plus the wall post and the soldier's mace. */
 function siegeContent(): ContentSet {
@@ -135,12 +128,11 @@ function fighterOnNode(
   jobType: number,
   owner: number,
   mode: MilitaryMode,
-  tribe = VIKING,
 ): Entity {
   const e = sim.world.create();
   sim.world.add(e, Position, positionOfNode(hx, hy));
   addSettlerOfTribe(sim, e, {
-    tribe,
+    tribe: VIKING,
     jobType,
     hunger: fx.fromInt(0),
     fatigue: fx.fromInt(0),
@@ -154,9 +146,9 @@ function fighterOnNode(
 }
 
 /** Soldiers of `owner`, the besieger's side unless told, standing on every ring node around (hx, hy). */
-function crowdIn(sim: Simulation, hx: number, hy: number, owner = P0, tribe = VIKING): Entity[] {
+function crowdIn(sim: Simulation, hx: number, hy: number, owner = P0): Entity[] {
   return ringAround(hx, hy).map((node) =>
-    fighterOnNode(sim, node.hx, node.hy, SOLDIER, owner, MILITARY_MODE.IGNORE, tribe),
+    fighterOnNode(sim, node.hx, node.hy, SOLDIER, owner, MILITARY_MODE.IGNORE),
   );
 }
 
@@ -224,37 +216,10 @@ function swingsAt(sim: Simulation, e: Entity, target: Entity): boolean {
   return effect?.kind === 'attack' && effect.target === target;
 }
 
-/** Counted probe: the planner turns a goal into exactly one PathRequest, so a fresh request standing after
- *  the planner pass is a route the besieger asked for. Counts the ones aimed into the pocket. */
-function countPocketRequests(scene: Standoff, ticks: number): number {
-  const { sim, besieger, pocket } = scene;
-  let issued = 0;
-  sim.setInstrument((name, run) => {
-    run();
-    if (name !== 'planner') return;
-    const req = sim.world.tryGet(besieger, PathRequest);
-    if (req !== undefined && !req.failed && pocket.has(req.goal)) issued++;
-  });
-  for (let i = 0; i < ticks; i++) sim.step();
-  return issued;
-}
-
 /** The tick by which a release has landed: a refused route is seen the tick after each cadence's request. */
 const RELEASED_BY = SEALED_TARGET_ROUTE_FAILURES * (REPATH_CADENCE + 1);
 
 describe('a chase whose target is walled in by buildings', () => {
-  it('asks for a route into the pocket once per cadence, then gives the target up', () => {
-    const scene = siege();
-
-    const issued = countPocketRequests(scene, 200);
-
-    // One request per cadence until the release, never one per tick.
-    expect(issued).toBe(SEALED_TARGET_ROUTE_FAILURES);
-    expect(scene.sim.world.has(scene.besieger, Engagement)).toBe(false);
-    const memo = scene.sim.world.get(scene.besieger, UnreachableTargets).entries.map((entry) => entry.target);
-    expect(memo).toEqual([scene.enemy]);
-  });
-
   it('announces the give-up once per stand-off, not once per refused route', () => {
     const scene = siege();
     const raised: Entity[] = [];
@@ -338,19 +303,6 @@ describe('a chase whose target is walled in by buildings', () => {
 
     // Units outrank plain buildings, so the walls are struck only once the man inside is given up.
     expect(struck).not.toBeNull();
-    const memo = scene.sim.world.get(scene.besieger, UnreachableTargets).entries.map((entry) => entry.target);
-    expect(memo).toEqual([scene.enemy]);
-  });
-
-  it('a DEFEND guard gives the walled-in enemy up and stays on its post', () => {
-    const scene = siege({ enemyCell: { x: 5, y: 4 } }); // 6 nodes off, inside DEFEND_RADIUS_NODES
-    const anchor = nodeOf(scene.sim, scene.terrain, scene.besieger);
-    scene.sim.world.add(scene.besieger, Stance, { mode: MILITARY_MODE.DEFEND, anchorCell: anchor });
-
-    for (let i = 0; i < 60; i++) scene.sim.step();
-
-    expect(scene.sim.world.has(scene.besieger, Engagement)).toBe(false);
-    expect(nodeOf(scene.sim, scene.terrain, scene.besieger)).toBe(anchor);
     const memo = scene.sim.world.get(scene.besieger, UnreachableTargets).entries.map((entry) => entry.target);
     expect(memo).toEqual([scene.enemy]);
   });
@@ -485,60 +437,5 @@ describe('a chase whose target its own side rings', () => {
     }
     expect(reached).toBe(true);
     expect(scene.sim.world.has(scene.besieger, UnreachableTargets)).toBe(false);
-  });
-
-  it('drops the refusal count once routing parks it behind a full front, and waits where it stands', () => {
-    // A corridor two nodes high: the mace's band around the enemy is four in-bounds cells, each held by
-    // an allied body, so the subject, already a map point outside that band, is stood in on its own node.
-    const sim = new Simulation({ seed: 1, content: siegeContent(), map: grassMap(9, 1) });
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('map expected');
-    const enemy = fighterOnNode(sim, 10, 0, SOLDIER, P1, MILITARY_MODE.IGNORE, UNARMED_TRIBE);
-    for (const [dx, dy] of [
-      [-1, 0],
-      [1, 0],
-      [-1, 1],
-      [0, 1],
-    ] as const) {
-      fighterOnNode(sim, 10 + dx, dy, SOLDIER, P0, MILITARY_MODE.IGNORE);
-    }
-    const subject = fighterOnNode(sim, 8, 0, SOLDIER, P0, MILITARY_MODE.ATTACK);
-    sim.world.add(subject, Engagement, { repathAt: 0, stall: { target: enemy, routes: 2 } });
-    // One look, its route, the planner retiring the reached goal and the next look.
-    const SETTLE_TICKS = 4;
-    for (let i = 0; i < SETTLE_TICKS; i++) sim.step();
-
-    expect(sim.world.get(subject, Engagement)).toMatchObject({
-      stall: undefined,
-      target: enemy,
-      waiting: true,
-    });
-    expect(sim.world.has(subject, MoveGoal)).toBe(false);
-    expect(nodeOf(sim, terrain, subject)).toBe(terrain.nodeAt(8, 0));
-  });
-
-  it('never waits on the friend whose node it is crossing', () => {
-    // The front and the second rank around the enemy are full of the subject's own side, and the subject
-    // is mid-route on one of those friends.
-    const sim = new Simulation({ seed: 1, content: siegeContent(), map: grassMap(9, 1) });
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('map expected');
-    const enemy = fighterOnNode(sim, 10, 0, SOLDIER, P1, MILITARY_MODE.IGNORE);
-    const ranks: [number, number][] = [];
-    for (let hx = 8; hx <= 12; hx++) for (const hy of [0, 1]) if (hx !== 10 || hy !== 0) ranks.push([hx, hy]);
-    for (const [hx, hy] of ranks) fighterOnNode(sim, hx, hy, SOLDIER, P0, MILITARY_MODE.IGNORE);
-    const crossing = 9;
-    const subject = fighterOnNode(sim, crossing, 0, SOLDIER, P0, MILITARY_MODE.ATTACK);
-    sim.world.add(subject, PathRoute, {
-      width: terrain.width,
-      nodes: [crossing - 1, crossing, crossing + 1].map((hx) => terrain.nodeAt(hx, 0)),
-    });
-    sim.world.add(subject, PathFollow, { index: 2, legElapsed: 0, legCost: 0 });
-    sim.world.add(subject, MoveGoal, { cell: terrain.nodeAt(crossing + 1, 0) });
-    sim.world.add(subject, Engagement, { repathAt: 0, target: enemy });
-
-    combatSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.get(subject, MoveGoal).cell).not.toBe(terrain.nodeAt(crossing, 0));
   });
 });

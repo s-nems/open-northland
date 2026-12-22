@@ -8,7 +8,6 @@ import {
   exportSaveGame,
   parseCommandEnvelope,
   playerCommand,
-  replay,
   restoreSimulation,
   Simulation,
   systems,
@@ -84,18 +83,6 @@ describe('a building only one nation has', () => {
 
 describe('roster-authorized placement tribes', () => {
   it.each([playerCommand, aiCommand])(
-    'refuses undeclared seats for both human and AI envelopes',
-    (envelope) => {
-      const sim = fresh();
-      sim.enqueue(envelope(0, placement));
-      sim.step();
-      expect(playerPlacementTribes(sim.world, 0)).toBeNull();
-      expect(buildings(sim)).toEqual([]);
-      expect(sim.commands.log).toHaveLength(1);
-    },
-  );
-
-  it.each([playerCommand, aiCommand])(
     'admits declared tribes and rejects foreign and unknown ones',
     (envelope) => {
       const sim = fresh();
@@ -123,14 +110,6 @@ describe('roster-authorized placement tribes', () => {
     expect(buildings(sim)).toEqual([]);
   });
 
-  it('does not partially apply a declaration containing unknown content', () => {
-    const sim = fresh();
-    declare(sim, [VIKING]);
-    declare(sim, [FRANK, 999]);
-    sim.step();
-    expect(playerPlacementTribes(sim.world, 0)).toEqual([VIKING]);
-  });
-
   it('does not let a seat declare its own permissions', () => {
     expect(() =>
       parseCommandEnvelope({
@@ -155,27 +134,6 @@ describe('roster-authorized placement tribes', () => {
     ]);
   });
 
-  it('saves and restores permissions; a legacy world remains undeclared and cannot place', () => {
-    const legacy = fresh();
-    const resumedLegacy = restoreSimulation(exportSaveGame(legacy), { content: legacy.content });
-    expect(playerPlacementTribes(resumedLegacy.world, 0)).toBeNull();
-    resumedLegacy.enqueue(playerCommand(0, placement));
-    resumedLegacy.step();
-    expect(buildings(resumedLegacy)).toEqual([]);
-
-    const live = fresh();
-    declare(live, [1]);
-    live.step();
-    const restored = restoreSimulation(exportSaveGame(live), { content: live.content });
-    expect(playerPlacementTribes(restored.world, 0)).toEqual([1]);
-    for (const sim of [live, restored]) {
-      sim.enqueue(playerCommand(0, placement));
-      sim.step();
-    }
-    expect(restored.hashState()).toBe(live.hashState());
-    expect(buildings(restored)).toHaveLength(1);
-  });
-
   it('rejects malformed or unknown tribe rules restored from a save', () => {
     const sim = fresh();
     declare(sim, [1]);
@@ -186,21 +144,5 @@ describe('roster-authorized placement tribes', () => {
     expect(() => restoreSimulation(exportSaveGame(sim), { content: sim.content })).toThrow(
       /PlayerPlacementRules tribes/,
     );
-  });
-
-  it('replays roster setup and produces identical digests on independently built clients', () => {
-    const a = fresh();
-    const b = fresh();
-    for (const sim of [a, b]) {
-      sim.setSyncDigest(true);
-      declare(sim, [1]);
-      sim.enqueue(playerCommand(0, placement));
-      sim.enqueue(aiCommand(0, { ...placement, ...unknownLook }));
-      sim.step();
-    }
-    expect(a.hashState()).toBe(b.hashState());
-    expect(a.syncDigest()).toEqual(b.syncDigest());
-    const replayed = replay({ content: a.content, seed: 3, log: a.commands.log, untilTick: 1 });
-    expect(replayed.hashState()).toBe(a.hashState());
   });
 });

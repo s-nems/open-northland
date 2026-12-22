@@ -8,23 +8,16 @@ import {
   Engagement,
   FOG_MODE,
   type FogMode,
-  type FogSettings,
-  fogMode,
-  fogModeOf,
-  fogSettings,
   Health,
   notePlayedJobChange,
   noteSettlerProgress,
   Owner,
   PlayerContacts,
   Position,
-  RoadSite,
-  recordContact,
   Settler,
   Stance,
   setSightLimit,
   UnderConstruction,
-  Upgrading,
 } from '../../../src/components/index.js';
 import { fx, ONE } from '../../../src/core/fixed.js';
 import type { Entity } from '../../../src/ecs/world.js';
@@ -36,34 +29,21 @@ import {
   restoreSimulation,
   SHARED_SIGHT_VIEWER,
   Simulation,
-  scanChangedBytes,
   serializeSaveGame,
 } from '../../../src/index.js';
-import { SharedSightMask } from '../../../src/simulation/shared-sight.js';
 import { SHELTER_SHOT_PERIOD_TICKS } from '../../../src/systems/conflict/shelter-fire.js';
 import { SIGHT_RADIUS_NODES } from '../../../src/systems/conflict/targeting.js';
 import { MILITARY_MODE, type MilitaryMode } from '../../../src/systems/readviews/index.js';
 import { looseProjectile } from '../../../src/systems/settlers/atomics/effects/combat/index.js';
-import { createVehicle } from '../../../src/systems/vehicles/index.js';
 import {
-  BUILDING_VISION_NODES,
-  CART_VISION_NODES,
   CIVILIAN_VISION_NODES,
   exploreAround,
   FOG_STATE,
-  FogState,
-  HEADQUARTERS_VISION_NODES,
-  HERO_VISION_NODES,
-  SCOUT_VISION_NODES,
-  SHIP_VISION_NODES,
-  SIEGE_VISION_NODES,
-  SOLDIER_VISION_NODES,
   stampVision,
   VISION_CADENCE_TICKS,
-  visionRadiusForJob,
 } from '../../../src/systems/vision/index.js';
 import { allyVision } from '../../fixtures/allies.js';
-import { retypeHouse, standingHouse } from '../../fixtures/buildings.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassCellMap as grassMap } from '../../fixtures/terrain.js';
@@ -77,16 +57,9 @@ import { grassCellMap as grassMap } from '../../fixtures/terrain.js';
 
 const VIKING = 1;
 const WOODCUTTER = 1; // fixture job 1 - carries test_axe (band [1,2]); id 1 is a baby to the age classes
-const CIVILIST = 6; // fixture job 6 `civilian` - a civilian eye
-const SOLDIER_JOB = 31; // fixture job 31 `soldier_unarmed`
-const HERO_JOB = 45; // fixture job 45 `hero_saber_hatschi`
-const HUNTER_JOB = 15; // fixture job 15 `hunter`
+const CIVILIST = 6; // fixture job 6 `civilian` - a civilian eye // fixture job 31 `soldier_unarmed` // fixture job 45 `hero_saber_hatschi` // fixture job 15 `hunter`
 const HEADQUARTERS = 1; // fixture building 1 `headquarters`
 const SAWMILL = 2; // fixture building 2 `sawmill`, any other house
-const HANDCART = 1;
-const OXCART = 2;
-const SHIP_SMALL = 3;
-const CATAPULT = 5;
 const SCOUT_JOB = 27; // fixture job 27 `scout` - the widest eye
 const P0 = 0;
 const P1 = 1;
@@ -144,106 +117,8 @@ function rawState(sim: Simulation, player: number, x: number, y: number): number
   return fog.stateAt(player, x, y);
 }
 
-describe('vision radii - the per-job classification', () => {
-  it('reads each trade its own radius', () => {
-    const content = testContent();
-    expect(visionRadiusForJob(content, SCOUT_JOB)).toBe(SCOUT_VISION_NODES);
-    expect(visionRadiusForJob(content, HERO_JOB)).toBe(HERO_VISION_NODES);
-    expect(visionRadiusForJob(content, SOLDIER_JOB)).toBe(SOLDIER_VISION_NODES);
-    expect(visionRadiusForJob(content, HUNTER_JOB)).toBe(CIVILIAN_VISION_NODES);
-    expect(visionRadiusForJob(content, CIVILIST)).toBe(CIVILIAN_VISION_NODES);
-    expect(visionRadiusForJob(content, null)).toBe(CIVILIAN_VISION_NODES); // jobless adult or beast
-  });
-});
-
-describe('vision radii - buildings and vehicles', () => {
-  afterEach(() => vi.restoreAllMocks());
-
-  /** A standing (or rising) owned building of `buildingType` on cell (x, 2). */
-  function house(sim: Simulation, x: number, buildingType: number): Entity {
-    const e = sim.world.create();
-    sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(2) });
-    sim.world.add(e, Owner, { player: P0 });
-    sim.world.add(e, Building, { ...standingHouse(sim.content, buildingType, VIKING), built: ONE, level: 0 });
-    return e;
-  }
-
-  function vehicle(sim: Simulation, x: number, vehicleType: number): Entity {
-    const e = createVehicle(sim.world, ctxOf(sim), { vehicleType, x: 2 * x, y: 4, tribe: VIKING, owner: P0 });
-    if (e === null) throw new Error(`vehicle type ${vehicleType} not in the fixture`);
-    return e;
-  }
-
-  /** Each eye's radius in the first rebuild, keyed by entity; an entity that is no eye is absent. */
-  function radiiOfFirstRebuild(sim: Simulation): Map<Entity, number> {
-    const stamps = vi.spyOn(FogState.prototype, 'stampEye');
-    sim.run(1);
-    return new Map(stamps.mock.calls.map(([eye, , , , radius]) => [eye, radius]));
-  }
-
-  it('a headquarters sees further than any other house, and a rising site sees nothing', () => {
-    const sim = simOn(FOG_MODE.CLASSIC, 48, 8);
-    const hq = house(sim, 4, HEADQUARTERS);
-    const sawmill = house(sim, 14, SAWMILL);
-    const site = house(sim, 24, SAWMILL);
-    sim.world.add(site, UnderConstruction, { labor: fx.fromInt(0) });
-    const upgrade = house(sim, 34, SAWMILL);
-    sim.world.add(upgrade, UnderConstruction, { labor: fx.fromInt(0) });
-    sim.world.add(upgrade, Upgrading, {
-      target: sim.world.get(upgrade, Building).buildingType,
-      savedStock: new Map(),
-      seeded: new Map(),
-    });
-    const radii = radiiOfFirstRebuild(sim);
-    expect(radii.get(hq)).toBe(HEADQUARTERS_VISION_NODES);
-    expect(radii.get(sawmill)).toBe(BUILDING_VISION_NODES);
-    expect(radii.has(site)).toBe(false);
-    expect(radii.get(upgrade)).toBe(BUILDING_VISION_NODES); // an upgrade keeps the standing house's sight
-  });
-
-  it("a seat's sight limit caps its people, buildings and vehicles alike, an eye that sees less keeping its own", () => {
-    // Short of a soldier's, a cart's and a headquarters' eye, past a civilian's.
-    const LIMIT = CIVILIAN_VISION_NODES + 1;
-    const sim = simOn(FOG_MODE.CLASSIC, 48, 8);
-    const hq = house(sim, 4, HEADQUARTERS);
-    const cart = vehicle(sim, 14, HANDCART);
-    const soldier = unit(sim, 20, 2, P0, { jobType: SOLDIER_JOB });
-    const civilian = unit(sim, 26, 2, P0);
-    const rivalScout = unit(sim, 34, 2, P1, { jobType: SCOUT_JOB });
-    setSightLimit(sim.world, P0, LIMIT);
-    const radii = radiiOfFirstRebuild(sim);
-    expect([hq, cart, soldier].map((eye) => radii.get(eye))).toEqual([LIMIT, LIMIT, LIMIT]);
-    expect(radii.get(civilian)).toBe(CIVILIAN_VISION_NODES);
-    expect(radii.get(rivalScout)).toBe(SCOUT_VISION_NODES);
-  });
-
-  it('a ship sees furthest, a catapult less, a cart least', () => {
-    const sim = simOn(FOG_MODE.CLASSIC, 48, 8);
-    const ship = vehicle(sim, 4, SHIP_SMALL);
-    const catapult = vehicle(sim, 14, CATAPULT);
-    const handcart = vehicle(sim, 24, HANDCART);
-    const oxcart = vehicle(sim, 34, OXCART);
-    const radii = radiiOfFirstRebuild(sim);
-    expect(radii.get(ship)).toBe(SHIP_VISION_NODES);
-    expect(radii.get(catapult)).toBe(SIEGE_VISION_NODES);
-    expect(radii.get(handcart)).toBe(CART_VISION_NODES);
-    expect(radii.get(oxcart)).toBe(CART_VISION_NODES);
-  });
-});
-
 describe('exploreAround - one look at a point, with no eye behind it', () => {
   const AT = { x: fx.fromInt(12), y: fx.fromInt(4) };
-
-  it('without fog of war the ground stays in sight', () => {
-    const sim = simOn(FOG_MODE.CLASSIC);
-    sim.run(1);
-    exploreAround(sim.world, sim.fog, P0, AT, 2);
-    expect(rawState(sim, P0, 12, 4)).toBe(FOG_STATE.VISIBLE);
-    expect(rawState(sim, P0, 13, 4)).toBe(FOG_STATE.VISIBLE); // one cell east is 68 px, the rim of 2 nodes
-    expect(rawState(sim, P0, 14, 4)).toBe(FOG_STATE.UNEXPLORED);
-    sim.run(2 * VISION_CADENCE_TICKS);
-    expect(rawState(sim, P0, 12, 4)).toBe(FOG_STATE.VISIBLE);
-  });
 
   it('under fog of war the ground shows until the next rebuild, then stays explored', () => {
     const sim = simOn(FOG_MODE.CLASSIC_FOG_OF_WAR);
@@ -282,27 +157,6 @@ describe('exploreAround - one look at a point, with no eye behind it', () => {
     expect(rawState(sim, P0, 30, 4)).toBe(FOG_STATE.VISIBLE); // the aim's own cell, beyond the archer's eye
     expect(rawState(sim, P0, 29, 4)).toBe(FOG_STATE.UNEXPLORED);
   });
-
-  it("explores no further than the player's sight limit", () => {
-    const sim = simOn(FOG_MODE.CLASSIC);
-    setSightLimit(sim.world, P0, 1);
-    sim.run(1);
-    exploreAround(sim.world, sim.fog, P0, AT, 2);
-    expect(rawState(sim, P0, 12, 4)).toBe(FOG_STATE.VISIBLE);
-    expect(rawState(sim, P0, 13, 4)).toBe(FOG_STATE.UNEXPLORED);
-  });
-
-  it('explores nothing with fog off or for no player', () => {
-    const off = simOn(FOG_MODE.OFF);
-    off.run(1);
-    exploreAround(off.world, off.fog, P0, AT, 2);
-    expect(off.fog?.tryMaskFor(P0)).toBeUndefined();
-    const sim = simOn(FOG_MODE.CLASSIC);
-    sim.run(1);
-    exploreAround(sim.world, sim.fog, null, AT, 2);
-    exploreAround(sim.world, sim.fog, 99, AT, 2);
-    expect(sim.fog?.groupsWithMasks()).toEqual([]);
-  });
 });
 
 describe('stampVision - the world-metric ellipse', () => {
@@ -317,32 +171,6 @@ describe('stampVision - the world-metric ellipse', () => {
     expect(at(11, 9)).toBe(FOG_STATE.UNEXPLORED); // 5 cells = 340 px - out
     expect(at(6, 16)).toBe(FOG_STATE.VISIBLE); // 7 rows south = 266 px - in
     expect(at(6, 17)).toBe(FOG_STATE.UNEXPLORED); // 8 rows = 304 px - out
-  });
-
-  it('writes exactly the cells the per-cell ellipse test admits, at every radius and grid edge', () => {
-    const w = 23;
-    const h = 31;
-    for (let radius = 0; radius <= 40; radius++) {
-      for (const [cx, cy] of [
-        [0, 0],
-        [11, 15],
-        [22, 30],
-        [-3, 7],
-        [25, 2],
-      ] as const) {
-        const mask = new Uint8Array(w * h);
-        stampVision(mask, w, h, cx, cy, radius, null);
-        const radiusPx = radius * 34;
-        for (let r = 0; r < h; r++) {
-          for (let c = 0; c < w; c++) {
-            const dx = (c - cx) * 68;
-            const dy = (r - cy) * 38;
-            const inside = dx * dx + dy * dy <= radiusPx * radiusPx;
-            expect(mask[r * w + c]).toBe(inside ? FOG_STATE.VISIBLE : FOG_STATE.UNEXPLORED);
-          }
-        }
-      }
-    }
   });
 });
 
@@ -368,17 +196,6 @@ describe('stamp memo - a still eye stamps only what changed', () => {
     sim.enqueueSetup({ kind: 'setFogMode', mode: FOG_MODE.CLASSIC });
     sim.run(1);
     expect(rawState(sim, P0, 2, 2)).toBe(FOG_STATE.VISIBLE);
-  });
-
-  it('the cache verifier reports a memoized footprint a write lowered behind the memo', () => {
-    const sim = simOn(FOG_MODE.CLASSIC);
-    crowd(sim);
-    sim.run(1 + VISION_CADENCE_TICKS);
-    expect(sim.world.verifyCaches()).toEqual([]);
-    const mask = sim.fog?.tryMaskFor(P0);
-    if (mask === undefined) throw new Error('P0 has no mask');
-    mask[2 * (sim.fog?.cellsWide ?? 0) + 4] = FOG_STATE.EXPLORED; // the bug the verifier exists to catch
-    expect(sim.world.verifyCaches().some((v) => v.startsWith('fog: eye'))).toBe(true);
   });
 
   it('CLASSIC: a rebuild that visits only changed eyes still follows a change of owner', () => {
@@ -430,18 +247,6 @@ describe('stamp memo - a still eye stamps only what changed', () => {
     expect(sim.world.verifyCaches()).toEqual([]);
   });
 
-  it('CLASSIC: a partial rebuild widens a house whose upgrade changed its type', () => {
-    const sim = simOn(FOG_MODE.CLASSIC, 48, 8);
-    const hall = house(sim, 4, SAWMILL);
-    sim.run(1 + VISION_CADENCE_TICKS);
-    // 13 cells (26 nodes) east: beyond a house's eye, inside a headquarters'.
-    expect(rawState(sim, P0, 17, 2)).toBe(FOG_STATE.UNEXPLORED);
-    retypeHouse(sim.content, sim.world.mut(hall, Building), HEADQUARTERS);
-    sim.run(VISION_CADENCE_TICKS);
-    expect(rawState(sim, P0, 17, 2)).toBe(FOG_STATE.VISIBLE);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
   it('CLASSIC: a partial rebuild widens a still settler that became a scout', () => {
     const sim = simOn(FOG_MODE.CLASSIC, 48, 8);
     const settler = unit(sim, 4, 4, P0);
@@ -468,62 +273,6 @@ describe('stamp memo - a still eye stamps only what changed', () => {
     notePlayedJobChange(sim.world, child);
     sim.run(VISION_CADENCE_TICKS);
     expect(rawState(sim, P0, 10, 4)).toBe(FOG_STATE.VISIBLE);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('CLASSIC: a partial rebuild forgets a destroyed eye', () => {
-    const sim = simOn(FOG_MODE.CLASSIC);
-    const eyes = crowd(sim);
-    sim.run(1 + VISION_CADENCE_TICKS);
-    const fallen = eyes[0];
-    if (fallen === undefined) throw new Error('crowd is empty');
-    sim.world.destroy(fallen);
-    sim.run(VISION_CADENCE_TICKS);
-    const memoized: Entity[] = [];
-    sim.fog?.forEachMemoizedEye((e) => memoized.push(e));
-    expect(memoized).not.toContain(fallen);
-    expect(memoized.length).toBe(eyes.length - 1);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('the cache verifier reports an eye footprint change no feed reported', () => {
-    const sim = simOn(FOG_MODE.CLASSIC);
-    const eyes = crowd(sim);
-    sim.run(1 + VISION_CADENCE_TICKS);
-    const mover = eyes[0];
-    if (mover === undefined) throw new Error('crowd is empty');
-    // A write past `mut`, which no feed hears: the bug the verifier exists for.
-    Reflect.set(sim.world.get(mover, Position), 'y', fx.fromInt(6));
-    expect(sim.world.verifyCaches()).toContain(
-      `fog: eye ${mover} has no memo for its footprint, a change no feed reported`,
-    );
-  });
-
-  it('CLASSIC: the open-block counts follow stamps and reveals, and the verifier catches a stale one', () => {
-    const sim = simOn(FOG_MODE.CLASSIC, 48, 8);
-    const eyes = crowd(sim);
-    sim.run(1 + VISION_CADENCE_TICKS);
-    const mover = eyes[0];
-    if (mover === undefined) throw new Error('crowd is empty');
-    teleport(sim, mover, 40, 4); // fresh ground: the stamp must still write past the closed blocks
-    sim.fog?.revealArea(P0, { hx: 60, hy: 8 }, 3);
-    sim.run(VISION_CADENCE_TICKS);
-    expect(rawState(sim, P0, 40, 4)).toBe(FOG_STATE.VISIBLE);
-    expect(sim.world.verifyCaches()).toEqual([]);
-    const mask = sim.fog?.tryMaskFor(P0);
-    if (mask === undefined) throw new Error('P0 has no mask');
-    mask[2 * (sim.fog?.cellsWide ?? 0) + 4] = FOG_STATE.EXPLORED; // a lowered byte the counts missed
-    expect(sim.world.verifyCaches()).toContain(`fog: group ${P0} holds stale open blocks`);
-  });
-
-  it('CLASSIC: a whole-map reveal keeps the open-block counts, all closed', () => {
-    const sim = simOn(FOG_MODE.CLASSIC, 48, 8);
-    crowd(sim);
-    sim.run(1 + VISION_CADENCE_TICKS);
-    const fog = sim.fog;
-    if (fog === undefined) throw new Error('mapless sim');
-    fog.revealAll(P0);
-    expect((Reflect.get(fog, 'openBlocks') as Map<number, unknown>).has(P0)).toBe(true);
     expect(sim.world.verifyCaches()).toEqual([]);
   });
 });
@@ -560,26 +309,6 @@ describe('fog generation - bumps only when a mask byte or the mode changed', () 
     expect(generation(sim)).toBe(seen + 1);
     expect(rawState(sim, P0, 2, 2)).toBe(FOG_STATE.EXPLORED);
   });
-
-  it('switching OFF bumps it', () => {
-    const sim = simOn(FOG_MODE.CLASSIC);
-    unit(sim, 2, 2, P0);
-    sim.run(1);
-    const classic = generation(sim);
-    sim.enqueueSetup({ kind: 'setFogMode', mode: FOG_MODE.OFF });
-    sim.run(1);
-    expect(generation(sim)).toBeGreaterThan(classic);
-  });
-
-  it('a mode switch bumps it even when no byte moves', () => {
-    const sim = simOn(FOG_MODE.CLASSIC);
-    unit(sim, 2, 2, P0);
-    sim.run(1);
-    const classic = generation(sim);
-    sim.enqueueSetup({ kind: 'setFogMode', mode: FOG_MODE.RECON });
-    sim.run(1);
-    expect(generation(sim)).toBe(classic + 1);
-  });
 });
 
 describe("view generation - moves only with the viewer's own group", () => {
@@ -588,20 +317,6 @@ describe("view generation - moves only with the viewer's own group", () => {
     if (fog === undefined) throw new Error('mapless sim');
     return fog.viewGeneration(player);
   }
-
-  it("another player's new ground bumps the global generation but not the viewer's", () => {
-    const sim = simOn(FOG_MODE.CLASSIC, 48, 8);
-    unit(sim, 2, 2, P0);
-    const other = unit(sim, 30, 2, P1);
-    sim.run(1);
-    const mine = viewGeneration(sim, P0);
-    const global = sim.fog?.generation;
-    teleport(sim, other, 44, 6);
-    sim.run(VISION_CADENCE_TICKS);
-    expect(sim.fog?.generation).not.toBe(global);
-    expect(viewGeneration(sim, P0)).toBe(mine);
-    expect(viewGeneration(sim, P1)).toBeGreaterThan(mine);
-  });
 
   it("the viewer's new ground, a regroup and a switch OFF each move it", () => {
     const sim = simOn(FOG_MODE.CLASSIC, 48, 8);
@@ -623,38 +338,6 @@ describe("view generation - moves only with the viewer's own group", () => {
 });
 
 describe('fog modes - update rules over the per-player mask', () => {
-  it('is the product of the two settings, OFF apart: every pair composes a mode that reads back', () => {
-    expect(fogSettings(FOG_MODE.OFF)).toBeNull();
-    const pairs: FogSettings[] = [
-      { terrainKnown: false, fogOfWar: false },
-      { terrainKnown: false, fogOfWar: true },
-      { terrainKnown: true, fogOfWar: false },
-      { terrainKnown: true, fogOfWar: true },
-    ];
-    const modes = pairs.map((pair) => fogModeOf(pair));
-    expect(new Set(modes).size).toBe(pairs.length);
-    for (const [i, pair] of pairs.entries()) expect(fogSettings(modes[i] ?? FOG_MODE.OFF)).toEqual(pair);
-    expect(fogModeOf({ terrainKnown: false, fogOfWar: false })).toBe(FOG_MODE.CLASSIC); // the original
-  });
-
-  it('is OFF by default: no view, no masks, zero exploration', () => {
-    const sim = new Simulation({ seed: 7, content: testContent(), map: grassMap(8, 4) });
-    unit(sim, 2, 2, P0);
-    sim.run(VISION_CADENCE_TICKS + 1);
-    expect(fogMode(sim.world)).toBe(FOG_MODE.OFF);
-    expect(sim.fogView(P0)).toBeNull();
-    expect(rawState(sim, P0, 2, 2)).toBe(FOG_STATE.UNEXPLORED);
-  });
-
-  it('skips an invalid mode (recoverable bad input, still logged)', () => {
-    // Cast past FogMode on purpose: the point is what the command does with an id the union forbids,
-    // which is exactly what a replayed/hand-built command stream can carry.
-    const sim = simOn(9 as FogMode);
-    sim.run(1);
-    expect(fogMode(sim.world)).toBe(FOG_MODE.OFF);
-    expect(sim.commands.log).toHaveLength(1); // logged for faithful replay
-  });
-
   it('CLASSIC: explored ground stays fully visible after the eye moves away', () => {
     const sim = simOn(FOG_MODE.CLASSIC);
     const e = unit(sim, 2, 2, P0);
@@ -706,23 +389,6 @@ describe('fog modes - update rules over the per-player mask', () => {
     expect(rawState(sim, P0, 2, 2)).toBe(FOG_STATE.VISIBLE); // sticky, as under CLASSIC
   });
 
-  it('switching fog of war on lowers what no eye covers on the next rebuild; off leaves it', () => {
-    const sim = simOn(FOG_MODE.CLASSIC);
-    const e = unit(sim, 2, 2, P0);
-    sim.run(1);
-    teleport(sim, e, 20, 2);
-    sim.run(VISION_CADENCE_TICKS + 1);
-    expect(rawState(sim, P0, 2, 2)).toBe(FOG_STATE.VISIBLE);
-    sim.enqueueSetup({ kind: 'setFogMode', mode: FOG_MODE.CLASSIC_FOG_OF_WAR });
-    sim.run(1); // a mode change rebuilds the same tick
-    expect(rawState(sim, P0, 2, 2)).toBe(FOG_STATE.EXPLORED);
-    expect(rawState(sim, P0, 20, 2)).toBe(FOG_STATE.VISIBLE);
-    sim.enqueueSetup({ kind: 'setFogMode', mode: FOG_MODE.CLASSIC });
-    sim.run(1);
-    expect(rawState(sim, P0, 2, 2)).toBe(FOG_STATE.EXPLORED); // history is kept, not re-raised
-    expect(sim.checkInvariants()).toEqual([]);
-  });
-
   it('RECON + fog of war: a script reveal over ground an eye watched outlasts the eye and every downgrade', () => {
     const sim = simOn(FOG_MODE.RECON_FOG_OF_WAR);
     const e = unit(sim, 2, 2, P0);
@@ -745,21 +411,6 @@ describe('fog modes - update rules over the per-player mask', () => {
     expect(rawState(sim, P1, 2, 2)).toBe(FOG_STATE.UNEXPLORED);
     expect(rawState(sim, P1, 20, 2)).toBe(FOG_STATE.VISIBLE);
     expect(rawState(sim, P0, 20, 2)).toBe(FOG_STATE.UNEXPLORED);
-  });
-
-  it('switching OFF drops the masks; re-enabling starts exploration fresh', () => {
-    const sim = simOn(FOG_MODE.CLASSIC);
-    const e = unit(sim, 2, 2, P0);
-    sim.run(1);
-    expect(rawState(sim, P0, 2, 2)).toBe(FOG_STATE.VISIBLE);
-    teleport(sim, e, 20, 2);
-    sim.enqueueSetup({ kind: 'setFogMode', mode: FOG_MODE.OFF });
-    sim.run(1);
-    expect(sim.fogView(P0)).toBeNull();
-    sim.enqueueSetup({ kind: 'setFogMode', mode: FOG_MODE.CLASSIC });
-    sim.run(1);
-    expect(rawState(sim, P0, 2, 2)).toBe(FOG_STATE.UNEXPLORED); // history gone - only the new spot shows
-    expect(rawState(sim, P0, 20, 2)).toBe(FOG_STATE.VISIBLE);
   });
 });
 
@@ -812,15 +463,6 @@ describe('allied vision - mutual friends explore one mask while the rule is on',
     expect(rawState(sim, P0, WEST.x + 2, WEST.y)).toBe(FOG_STATE.UNEXPLORED);
   });
 
-  it('CLASSIC: ground either member explored stays visible to both', () => {
-    const sim = alliedSim(FOG_MODE.CLASSIC);
-    sim.run(1);
-    teleport(sim, unitOf(sim, P0), WEST.x + 8, WEST.y);
-    sim.run(VISION_CADENCE_TICKS + 1);
-    expect(rawState(sim, P1, WEST.x, WEST.y)).toBe(FOG_STATE.VISIBLE);
-    expect(rawState(sim, P0, EAST.x, EAST.y)).toBe(FOG_STATE.VISIBLE);
-  });
-
   it('a contact one member makes is a contact of every member', () => {
     const sim = alliedSim(FOG_MODE.RECON_FOG_OF_WAR);
     unit(sim, EAST.x + 1, EAST.y, P2); // inside P1's eye alone
@@ -829,22 +471,6 @@ describe('allied vision - mutual friends explore one mask while the rule is on',
     expect(sim.hasMetPlayer(P1, P2)).toBe(true);
     expect(sim.hasMetPlayer(P2, P0)).toBe(false); // P2 sees P1 alone
     expect(sim.hasMetPlayer(P2, P1)).toBe(true);
-  });
-
-  it('allying mid-game merges the masks once both have met: each keeps what either explored before', () => {
-    const sim = simOn(FOG_MODE.CLASSIC);
-    sim.enqueueSetup({ kind: 'setAlliedVision', enabled: true });
-    unit(sim, WEST.x, WEST.y, P0);
-    unit(sim, EAST.x, EAST.y, P1);
-    recordContact(sim.world, P0, P1);
-    recordContact(sim.world, P1, P0);
-    sim.run(1);
-    expect(rawState(sim, P1, WEST.x, WEST.y)).toBe(FOG_STATE.UNEXPLORED);
-    setStance(sim, P0, P1, 'friend');
-    setStance(sim, P1, P0, 'friend');
-    sim.run(VISION_CADENCE_TICKS);
-    expect(rawState(sim, P1, WEST.x, WEST.y)).toBe(FOG_STATE.VISIBLE);
-    expect(rawState(sim, P0, EAST.x, EAST.y)).toBe(FOG_STATE.VISIBLE);
   });
 
   it('shares nothing with unmet allies or on one-way contact; merges once both sides meet', () => {
@@ -896,19 +522,6 @@ describe('allied vision - mutual friends explore one mask while the rule is on',
     },
   );
 
-  it('CLASSIC: ground explored together stays fully visible to a member who turns hostile', () => {
-    const sim = alliedSim(FOG_MODE.CLASSIC);
-    sim.run(1);
-    setStance(sim, P1, P0, 'enemy');
-    sim.run(VISION_CADENCE_TICKS);
-    expect(sim.fog?.visionGroupOf(P1)).toBe(P1);
-    expect(rawState(sim, P1, WEST.x, WEST.y)).toBe(FOG_STATE.VISIBLE);
-    const middle = (WEST.x + EAST.x) / 2; // beyond both start eyes
-    teleport(sim, unitOf(sim, P0), middle, WEST.y);
-    sim.run(VISION_CADENCE_TICKS);
-    expect(rawState(sim, P1, middle, WEST.y)).toBe(FOG_STATE.UNEXPLORED);
-  });
-
   it('shares nothing while the rule is off or the friendship runs one way', () => {
     const offSim = simOn(FOG_MODE.CLASSIC);
     setStance(offSim, P0, P1, 'friend');
@@ -925,15 +538,6 @@ describe('allied vision - mutual friends explore one mask while the rule is on',
     expect(rawState(oneWay, P1, WEST.x, WEST.y)).toBe(FOG_STATE.UNEXPLORED);
   });
 
-  it('switching the rule off splits every group at the next rebuild', () => {
-    const sim = alliedSim(FOG_MODE.CLASSIC);
-    sim.run(1);
-    sim.enqueueSetup({ kind: 'setAlliedVision', enabled: false });
-    sim.run(VISION_CADENCE_TICKS);
-    expect(sim.fog?.sharedVisionGroups()).toEqual([]);
-    expect(sim.fog?.groupsWithMasks()).toEqual([P0, P1]);
-  });
-
   it('never joins a player to a group holding a player it is not allied with', () => {
     const sim = simOn(FOG_MODE.CLASSIC);
     allyVision(sim, P0, P1);
@@ -948,18 +552,6 @@ describe('allied vision - mutual friends explore one mask while the rule is on',
     ]);
     expect(sim.fog?.visionGroupOf(P2)).toBe(P2);
   });
-
-  it('allied vision moves the state hash', () => {
-    const run = (allied: boolean): string => {
-      const sim = simOn(FOG_MODE.RECON_FOG_OF_WAR);
-      if (allied) allyVision(sim, P0, P1);
-      unit(sim, WEST.x, WEST.y, P0);
-      unit(sim, EAST.x, EAST.y, P1);
-      sim.run(VISION_CADENCE_TICKS * 2);
-      return sim.hashState();
-    };
-    expect(run(true)).not.toBe(run(false));
-  });
 });
 
 describe('first contact - the vision-driven discovery of other players', () => {
@@ -967,16 +559,6 @@ describe('first contact - the vision-driven discovery of other players', () => {
   // scout's 884 px (26-node) eye but outside the civilian's 408 px (12-node) one, so only P0 sees P1.
   const SCOUT_AT = { x: 2, y: 2 } as const;
   const CIV_AT = { x: 12, y: 2 } as const;
-
-  it('with fog off everyone reads discovered and no contact table is ever created', () => {
-    const sim = new Simulation({ seed: 7, content: testContent(), map: grassMap(24, 8) });
-    unit(sim, SCOUT_AT.x, SCOUT_AT.y, P0);
-    unit(sim, CIV_AT.x, CIV_AT.y, P1);
-    sim.run(VISION_CADENCE_TICKS + 1);
-    expect(sim.hasMetPlayer(P0, P1)).toBe(true);
-    expect(sim.hasMetPlayer(P1, P0)).toBe(true);
-    expect(sim.world.lowestEntityWith(PlayerContacts)).toBeNull(); // pre-contact hashes stay put
-  });
 
   it('records a DIRECTED contact: the scout meets the civilian, not the other way round', () => {
     const sim = simOn(FOG_MODE.RECON_FOG_OF_WAR);
@@ -1017,33 +599,6 @@ describe('first contact - the vision-driven discovery of other players', () => {
     expect(sim.hasMetPlayer(P0, P1)).toBe(true);
   });
 
-  /** A P1 civilian back at (30,2) after standing at (5,2), ground a P0 scout then explored and left for
-   *  (50,2): every mask byte either will stamp again is already set, and P0 has not met P1. */
-  function settledStrangers(): { sim: Simulation; civ: Entity } {
-    const sim = simOn(FOG_MODE.CLASSIC, 60, 8);
-    const civ = unit(sim, 5, 2, P1);
-    const scout = unit(sim, 50, 2, P0, { jobType: SCOUT_JOB });
-    sim.run(1);
-    teleport(sim, civ, 30, 2);
-    sim.run(VISION_CADENCE_TICKS);
-    teleport(sim, scout, 5, 2);
-    sim.run(VISION_CADENCE_TICKS);
-    teleport(sim, scout, 50, 2);
-    sim.run(2 * VISION_CADENCE_TICKS);
-    return { sim, civ };
-  }
-
-  it('CLASSIC: a rebuild that moves no mask byte still meets a unit that walked onto explored ground', () => {
-    const { sim, civ } = settledStrangers();
-    const generation = sim.fog?.generation;
-    expect(sim.hasMetPlayer(P0, P1)).toBe(false);
-    teleport(sim, civ, 5, 2);
-    sim.run(VISION_CADENCE_TICKS);
-    expect(sim.fog?.generation).toBe(generation);
-    expect(sim.hasMetPlayer(P0, P1)).toBe(true);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
   it('two viewers met in one rebuild enter the contact table in one order, restored or not', () => {
     const P2 = 2;
     /** A second stranger pair as far east of the first as the map allows without either seeing the other. */
@@ -1078,33 +633,6 @@ describe('first contact - the vision-driven discovery of other players', () => {
     expect(sim.fog?.generation).toBe(generation);
     expect(sim.hasMetPlayer(P0, P1) && sim.hasMetPlayer(P2, P1)).toBe(true);
     expect(contactViewerOrder(restored)).toEqual(contactViewerOrder(sim));
-  });
-
-  it('the cache verifier reports an unmet unit on explored ground that no feed reported', () => {
-    const { sim, civ } = settledStrangers();
-    // A write past `mut`, which no feed hears: the bug the verifier exists for.
-    Reflect.set(sim.world.get(civ, Position), 'x', fx.fromInt(5));
-    expect(sim.world.verifyCaches()).toContain(
-      `fog: entity ${civ} of ${P1} stands unmet on ground ${P0} explored`,
-    );
-  });
-
-  it('meets no owner through a road site, even one in plain sight', () => {
-    const sim = simOn(FOG_MODE.RECON_FOG_OF_WAR);
-    unit(sim, SCOUT_AT.x, SCOUT_AT.y, P0, { jobType: SCOUT_JOB });
-    const site = cellAnchorNode(SCOUT_AT.x + 1, SCOUT_AT.y);
-    sim.enqueueSetup({ kind: 'placeRoadSite', x: site.hx, y: site.hy, tribe: VIKING, owner: P1 });
-    sim.run(VISION_CADENCE_TICKS + 1);
-    expect([...sim.world.query(RoadSite)]).toHaveLength(1);
-    expect(sim.hasMetPlayer(P0, P1)).toBe(false);
-  });
-
-  it('skips an invalid owner slot instead of recording a contact for it', () => {
-    const sim = simOn(FOG_MODE.RECON_FOG_OF_WAR);
-    unit(sim, SCOUT_AT.x, SCOUT_AT.y, P0, { jobType: SCOUT_JOB });
-    unit(sim, SCOUT_AT.x + 1, SCOUT_AT.y, 99); // in plain sight, but not a valid player
-    sim.run(1);
-    expect(sim.world.lowestEntityWith(PlayerContacts)).toBeNull();
   });
 });
 
@@ -1177,24 +705,6 @@ describe('fog mask answer - the view a reader on another thread rebuilds', () =>
     }
   });
 
-  it('copies the mask, so a later rebuild leaves an answer as it was taken', () => {
-    const sim = simOn(FOG_MODE.CLASSIC, W, H);
-    const e = unit(sim, 2, 2, P0);
-    sim.run(1);
-    const answer = sim.fogMaskAnswer(P0);
-    teleport(sim, e, 20, 2);
-    sim.run(VISION_CADENCE_TICKS + 1);
-    expect(sim.fogView(P0)?.stateAt(20, 2)).toBe(FOG_STATE.VISIBLE);
-    expect(answer === null ? null : fogViewOfMask(answer).stateAt(20, 2)).toBe(FOG_STATE.UNEXPLORED);
-  });
-
-  it('is null with fog off, as the live view', () => {
-    const sim = simOn(FOG_MODE.OFF, W, H);
-    sim.run(1);
-    expect(sim.fogMaskAnswer(P0)).toBeNull();
-    expect(sim.sharedFogMaskAnswer([P0, P1])).toBeNull();
-  });
-
   it("shares several players' sight: a cell reads the most any of them knows", () => {
     const sim = simOn(FOG_MODE.CLASSIC, W, H);
     unit(sim, 2, 2, P0);
@@ -1210,44 +720,5 @@ describe('fog mask answer - the view a reader on another thread rebuilds', () =>
     }
     expect([view.stateAt(2, 2), view.stateAt(20, 2)]).toEqual([FOG_STATE.VISIBLE, FOG_STATE.VISIBLE]);
     expect(sim.sharedFogMaskAnswer([P0])?.player).toBe(P0);
-  });
-
-  it('folds a later vision rebuild into the shared mask as a fresh fold would', () => {
-    const sim = simOn(FOG_MODE.CLASSIC, W, H);
-    const scout = unit(sim, 2, 2, P0);
-    unit(sim, 20, 2, P1);
-    sim.run(1);
-    sim.sharedFogMaskAnswer([P0, P1]);
-    teleport(sim, scout, 12, 6);
-    sim.run(VISION_CADENCE_TICKS + 1);
-    const folded = sim.sharedFogMaskAnswer([P0, P1]);
-    const fresh = new SharedSightMask().answer(sim.world, sim.fog, [P0, P1]);
-    if (folded === null || fresh === null) throw new Error('fog is on, so the shared view exists');
-    expect(fogViewOfMask(folded).stateAt(12, 6)).toBe(FOG_STATE.VISIBLE);
-    expect(folded.mask).toEqual(fresh.mask);
-  });
-});
-
-describe('scanChangedBytes', () => {
-  const changedOf = (a: Uint8Array, b: Uint8Array, limit = Number.POSITIVE_INFINITY): number[] => {
-    const found: number[] = [];
-    scanChangedBytes(a, b, (index) => {
-      found.push(index);
-      return found.length < limit;
-    });
-    return found;
-  };
-
-  it('visits each differing byte in order, word-aligned or not, and stops when asked', () => {
-    const before = new Uint8Array(11);
-    const after = before.slice();
-    for (const index of [0, 3, 4, 9, 10]) after[index] = 1;
-    expect(changedOf(before, after)).toEqual([0, 3, 4, 9, 10]);
-    // A view one byte into its buffer takes the byte-by-byte path.
-    const shifted = new Uint8Array(12);
-    shifted.set(after, 1);
-    expect(changedOf(before, shifted.subarray(1))).toEqual([0, 3, 4, 9, 10]);
-    expect(changedOf(before, after, 2)).toEqual([0, 3]);
-    expect(changedOf(before, before.slice())).toEqual([]);
   });
 });

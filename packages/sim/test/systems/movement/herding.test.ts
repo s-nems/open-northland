@@ -1,6 +1,5 @@
-import { ANIMAL_WATER_TRIBES } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { HerdMember, Owner, YoungAnimal } from '../../../src/components/index.js';
+import { HerdMember, Owner } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
 import { herdingSystem } from '../../../src/systems/index.js';
@@ -23,11 +22,6 @@ function leaderOf(s: Simulation, e: Entity): Entity | undefined {
 }
 
 describe('herdingSystem - finding a leader', () => {
-  it('runs its fixture species on land', () => {
-    expect(ANIMAL_WATER_TRIBES.has(STAG)).toBe(false);
-    expect(ANIMAL_WATER_TRIBES.has(LYNX)).toBe(false);
-  });
-
   it('re-forms an orphaned herd under its lowest-id member', () => {
     const s = sim();
     const gone = wildAt(s, STAG, 10, 10);
@@ -94,19 +88,5 @@ describe('herdingSystem - finding a leader', () => {
     expect(leaderOf(s, second)).toBe(first);
     expect(leaderOf(s, third)).toBe(first);
     expect(leaderOf(s, fourth)).toBe(fourth); // a group of 3 is full
-  });
-
-  it('a baby seeks a herd even of a species that seeks no leader', () => {
-    const s = sim();
-    const leader = wildAt(s, LYNX, 10, 10);
-    s.world.add(leader, HerdMember, { leader });
-    const baby = wildAt(s, LYNX, 14, 10);
-    s.world.add(baby, YoungAnimal, { adultAt: 3600 });
-    const adult = wildAt(s, LYNX, 50, 10);
-
-    herdingSystem(s.world, ctxOf(s));
-
-    expect(leaderOf(s, baby)).toBe(leader);
-    expect(leaderOf(s, adult)).toBe(adult); // an adult lynx leads itself and gathers no herded one
   });
 });

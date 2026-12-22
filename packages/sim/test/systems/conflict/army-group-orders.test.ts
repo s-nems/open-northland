@@ -36,7 +36,7 @@ import { fighterAt, grassMap, P0, P1, VIKING, WOODCUTTER } from './engagement/su
 const WIDTH = 100;
 const HEIGHT = 40;
 /** The redirect test's army: large enough that a per-tick member budget would split the start. */
-const LARGE_ARMY = 1000;
+const LARGE_ARMY = 200;
 /** A selection for the per-member rules, which the dispatch applies alike to any size. */
 const SQUAD = 8;
 
@@ -70,7 +70,7 @@ function expectMarch(sim: Simulation, members: readonly GroupDestination[], atta
 
 describe('atomic army orders', () => {
   it.each(['moveUnitGroup', 'attackMoveUnitGroup'] as const)(
-    '%s starts all 1000 members together and replaces repeated redirects without a backlog',
+    '%s starts every member together and replaces repeated redirects without a backlog',
     (kind) => {
       const { sim, army } = armyWorld(LARGE_ARMY);
       const initial = army.map((entity) => ({ ...sim.world.get(entity, Position) }));

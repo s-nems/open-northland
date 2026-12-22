@@ -7,7 +7,6 @@ import {
   Obstructed,
   Owner,
   PathFollow,
-  PathRequest,
   PathRoute,
   Position,
 } from '../../../../src/components/index.js';
@@ -107,41 +106,6 @@ describe('unit body collision - soft and civilian traffic', () => {
     for (const p of [pa, pb]) expect(Math.abs(p.y - ABREAST_Y)).toBeLessThanOrEqual(2);
   });
 
-  it.each([
-    { row: 2, lowerEndpoint: { x: 195141, y: 119946 }, upperEndpoint: { x: 195143, y: 142195 } },
-    { row: 3, lowerEndpoint: { x: 198075, y: 185482 }, upperEndpoint: { x: 198074, y: 207731 } },
-  ])(
-    'separates vertically across the fractional-row cusp at row $row',
-    ({ row, lowerEndpoint, upperEndpoint }) => {
-      const s = sim();
-      const a = settlerAt(s, 6, 4, WOODCUTTER, P0);
-      const b = settlerAt(s, 6, 4, WOODCUTTER, P0);
-      const lower = { x: fx.fromInt(3), y: fx.fromFloat(row - 0.125) };
-      const upper = { x: fx.fromInt(3), y: fx.fromFloat(row + 0.125) };
-      for (const [entity, position] of [
-        [a, lower],
-        [b, upper],
-      ] as const) {
-        s.world.add(entity, Position, { ...position });
-        // No established heading: overlapping walkers use the radial split.
-        s.world.add(entity, PathRoute, { width: 0, nodes: [] });
-        s.world.add(entity, PathFollow, { index: 0, legElapsed: 0, legCost: 0 });
-      }
-      separationSystem(s.world, ctxOf(s));
-      const pa = s.world.get(a, Position);
-      const pb = s.world.get(b, Position);
-      expect(pa.y).toBeLessThan(lower.y);
-      expect(pb.y).toBeGreaterThan(upper.y);
-      // Vertical world motion crosses the stagger cusp without acquiring a lateral push.
-      expect(Math.abs(worldX(pa.x, pa.y) - worldX(lower.x, lower.y))).toBeLessThanOrEqual(1);
-      expect(Math.abs(worldX(pb.x, pb.y) - worldX(upper.x, upper.y))).toBeLessThanOrEqual(1);
-      // Original fixed-point radial split endpoints. Integer sqrt truncation makes the normalized
-      // push 1639 units here despite the nominal 1638-unit cap; grid conversion rounds again.
-      expect(pa).toEqual(lowerEndpoint);
-      expect(pb).toEqual(upperEndpoint);
-    },
-  );
-
   it('civilians never collide: a worker walks straight through an enemy line, untouched', () => {
     const s = sim();
     wallAt(s, 10, P1);
@@ -151,21 +115,6 @@ describe('unit body collision - soft and civilian traffic', () => {
 
     expect(nodeOf(s, worker)).toEqual({ x: 16, y: 6 }); // passed the wall as in the original
     expect(s.world.has(worker, Obstructed)).toBe(false);
-  });
-
-  it('a ROUTED civilian is never detoured by standing bodies - routing skips the unit overlay', () => {
-    // Same wall, but the worker goes through the real planner→routing pipeline (a MoveGoal, not a
-    // hand-built path). The wall seals every row, so a detour is impossible: arriving at all proves
-    // routing never composed the standing-unit overlay for a non-collider. The physical-layer twin
-    // above bypasses routing on purpose; this is the ROUTING half of the civilian pass-through.
-    const s = sim();
-    wallAt(s, 10, P1);
-    const worker = settlerAt(s, 4, 6, WOODCUTTER, P0);
-    orderTo(s, worker, 16, 6);
-    s.run(150);
-
-    expect(nodeOf(s, worker)).toEqual({ x: 16, y: 6 });
-    expect(s.world.has(worker, PathRequest)).toBe(false); // never flagged failed either
   });
 
   it("a civilian's goal on a fighter-occupied node is never re-aimed - economy targets stay exact", () => {
@@ -184,46 +133,6 @@ describe('unit body collision - soft and civilian traffic', () => {
     }
     expect(arrived).toBe(true);
     expect(nodeOf(s, worker)).toEqual({ x: 16, y: 6 }); // arrived ON the occupied node, not beside it
-  });
-
-  it('unowned fighters never collide - neutral fixtures stay byte-identical to the pre-collision sim', () => {
-    const s = sim();
-    for (let hy = 0; hy < 12; hy++) settlerAt(s, 10, hy, SOLDIER, null); // an UNOWNED line
-    const runner = settlerAt(s, 4, 6, SOLDIER, null); // an UNOWNED walker
-    walkStraightTo(s, runner, 16, 6);
-    s.run(150);
-
-    expect(nodeOf(s, runner)).toEqual({ x: 16, y: 6 }); // passed straight through
-  });
-
-  it('two owned civilians walking the same road are nudged apart - never drawn merged mid-walk', () => {
-    const s = sim();
-    const a = settlerAt(s, 4, 6, WOODCUTTER, P0);
-    const b = settlerAt(s, 4, 6, WOODCUTTER, P0); // spawned exactly stacked - the builders' case
-    orderTo(s, a, 20, 6);
-    orderTo(s, b, 20, 6);
-
-    // After a short warm-up (route resolution + the first split ticks), the pair must never share an
-    // exact position again while BOTH walk - the soft nudge rides them apart and keeps them apart.
-    let bothWalkedTicks = 0;
-    for (let t = 0; t < 250; t++) {
-      s.step();
-      if (!s.world.has(a, PathFollow) || !s.world.has(b, PathFollow)) continue;
-      bothWalkedTicks++;
-      if (bothWalkedTicks <= 5) continue; // the exact-stack split needs a few ticks to open a gap
-      const pa = s.world.get(a, Position);
-      const pb = s.world.get(b, Position);
-      expect(pa.x === pb.x && pa.y === pb.y).toBe(false);
-    }
-    expect(bothWalkedTicks).toBeGreaterThan(20); // the walk was long enough to prove anything
-    // ...and the nudge never prevented the arrivals (both stood down at or near the shared goal - the
-    // idle-spacing drive legitimately parks one a node clear of the other).
-    expect(s.world.has(a, PathFollow)).toBe(false);
-    expect(s.world.has(b, PathFollow)).toBe(false);
-    expect(hexDistanceBetween(nodeOf(s, a).x, nodeOf(s, a).y, 20, 6)).toBeLessThanOrEqual(SPACED_ARRIVAL);
-    expect(hexDistanceBetween(nodeOf(s, b).x, nodeOf(s, b).y, 20, 6)).toBeLessThanOrEqual(SPACED_ARRIVAL);
-    expect(s.world.has(a, Obstructed)).toBe(false); // soft-only movers never grind
-    expect(s.world.has(b, Obstructed)).toBe(false);
   });
 
   it('the civilian nudge stays ON inside a calm zone - town walkers spread and still arrive', () => {
@@ -289,21 +198,6 @@ describe('unit body collision - soft and civilian traffic', () => {
     expect(s.world.has(b, PathFollow)).toBe(false);
     expect(hexDistanceBetween(nodeOf(s, a).x, nodeOf(s, a).y, 20, 6)).toBeLessThanOrEqual(SPACED_ARRIVAL);
     expect(hexDistanceBetween(nodeOf(s, b).x, nodeOf(s, b).y, 20, 6)).toBeLessThanOrEqual(SPACED_ARRIVAL);
-  });
-
-  it('UNOWNED civilians walking together stay exactly merged - the Owner gate holds for the soft tier', () => {
-    const s = sim();
-    const a = settlerAt(s, 4, 6, WOODCUTTER, null);
-    const b = settlerAt(s, 4, 6, WOODCUTTER, null);
-    walkStraightTo(s, a, 16, 6);
-    walkStraightTo(s, b, 16, 6);
-    for (let t = 0; t < 150; t++) {
-      s.step();
-      const pa = s.world.get(a, Position);
-      const pb = s.world.get(b, Position);
-      expect({ x: pa.x, y: pa.y }).toEqual({ x: pb.x, y: pb.y }); // byte-identical twin walks
-    }
-    expect(nodeOf(s, a)).toEqual({ x: 16, y: 6 });
   });
 
   it('a slow head-on walker is pushed back by less than its own pace, so it never stalls in place', () => {

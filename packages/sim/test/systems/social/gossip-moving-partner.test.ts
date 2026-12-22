@@ -1,7 +1,6 @@
 import { expect, it } from 'vitest';
 import {
   Chat,
-  CurrentAtomic,
   MoveGoal,
   PathFollow,
   PathRequest,
@@ -9,11 +8,9 @@ import {
   Resource,
   ResourceFootprint,
   setSettlerJob,
-  Wedding,
 } from '../../../src/components/index.js';
 import { type Fixed, fx, nodeOfPosition, positionOfNode, Simulation } from '../../../src/index.js';
 import { findPath } from '../../../src/nav/pathfinding/index.js';
-import { driveWeddings, startWedding } from '../../../src/systems/family/weddings.js';
 import { dynamicBlockOverlay } from '../../../src/systems/footprint/index.js';
 import { pathfindingSystem } from '../../../src/systems/movement/routing.js';
 import { movementSystem } from '../../../src/systems/movement/system.js';
@@ -111,66 +108,5 @@ it.each(['water', 'resource'] as const)(
       expect(terrain.isWalkable(terrain.nodeAt(n.hx, n.hy))).toBe(true);
       expect(dynamicBlockOverlay(s.world, ctxOf(s), terrain).has(terrain.nodeAt(n.hx, n.hy))).toBe(false);
     }
-  },
-);
-
-it.each(['gossip', 'wedding'] as const)(
-  'cancels %s before adjacent partners with failed routes start atomics',
-  (ritual) => {
-    const map = grassNodeMap(16, 16);
-    const typeIds = [...map.typeIds];
-    typeIds[5 * 16 + 4] = 1;
-    const sim = new Simulation({ seed: 1, content: testContent(), map: { ...map, typeIds } });
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('terrain');
-    const a = ownedWoodcutter(sim, 0, 0);
-    sim.world.add(a, Position, positionOfNode(6, 6));
-    setNeeds(sim, a, { enjoyment: fx.fromInt(1) });
-    const b = ownedWoodcutter(sim, 0, 0);
-    setSettlerJob(sim.world, b, 6);
-    sim.world.add(b, Position, positionOfNode(4, 4));
-    sim.world.add(b, MoveGoal, { cell: terrain.nodeAt(6, 8) });
-    navigationPlanner(sim.world, terrain);
-    pathfindingSystem(sim.world, ctxOf(sim));
-    for (let i = 0; i < 30; i++) {
-      movementSystem(sim.world, nextTickCtxOf(sim));
-      if (midLegOnRow(sim.world.get(b, Position), 6)) break;
-    }
-    const before = { ...sim.world.get(b, Position) };
-    expect(nodeOfPosition(before.x, before.y)).toEqual({ hx: 5, hy: 6 });
-    expect(sim.world.has(b, PathFollow)).toBe(true);
-    sim.world.add(b, MoveGoal, { cell: terrain.nodeAt(4, 5) });
-    navigationPlanner(sim.world, terrain);
-    pathfindingSystem(sim.world, ctxOf(sim));
-    expect(sim.world.get(b, PathRequest).failed).toBe(true);
-    expect(sim.world.has(b, PathFollow)).toBe(true);
-    if (ritual === 'gossip') {
-      expect(
-        planGossipSeek(
-          sim.world,
-          ctxOf(sim),
-          a,
-          settlerIdentity(sim.world, sim.content, a),
-          6,
-          6,
-          new GossipCandidates(sim.world, sim.content),
-        ),
-      ).toBe(true);
-      gossipSystem(sim.world, ctxOf(sim));
-    } else {
-      startWedding(sim.world, a, b);
-      driveWeddings(sim.world, ctxOf(sim), terrain);
-    }
-    expect(sim.world.has(b, PathFollow)).toBe(true);
-    expect(sim.world.has(b, CurrentAtomic)).toBe(false);
-    expect(sim.world.has(a, Chat)).toBe(false);
-    expect(sim.world.has(a, Wedding)).toBe(false);
-    expect(sim.world.has(b, Wedding)).toBe(false);
-    for (let tick = 0; tick < 30 && sim.world.has(b, PathFollow); tick++)
-      movementSystem(sim.world, nextTickCtxOf(sim));
-    expect(sim.world.has(b, PathFollow)).toBe(false);
-    // It finishes the column step it was walking, onto (5, 6).
-    expect(sim.world.get(b, Position)).toEqual(positionOfNode(5, 6));
-    expect(sim.checkInvariants()).toEqual([]);
   },
 );

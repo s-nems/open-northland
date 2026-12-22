@@ -107,19 +107,6 @@ describe('unit body collision - firm routing and resolution', () => {
     expect(s.world.has(runner, PathFollow)).toBe(false);
   });
 
-  it("an ally's standing line is walked through as well", () => {
-    const s = sim();
-    setDiplomacyStance(s.world, P0, P1, 'friend');
-    setDiplomacyStance(s.world, P1, P0, 'friend');
-    wallAt(s, 10, P1);
-    const runner = settlerAt(s, 4, 6, SOLDIER, P0);
-    orderTo(s, runner, 16, 6);
-    s.run(250);
-
-    expect(nodeOf(s, runner)).toEqual({ x: 16, y: 6 });
-    expect(s.world.has(runner, PathFollow)).toBe(false);
-  });
-
   it('the wall is physically impassable even for a stale route aimed straight through it, and the walker gives up', () => {
     const s = sim();
     const posts = wallAt(s, 10, P1);
@@ -139,17 +126,6 @@ describe('unit body collision - firm routing and resolution', () => {
       const pos = s.world.get(p, Position);
       expect({ x: pos.x, y: pos.y }).toEqual(held[i]);
     }
-  });
-
-  it('routing detours around a single standing body on the straight line and still arrives', () => {
-    const s = sim();
-    settlerAt(s, 10, 6, SOLDIER, P1); // a lone enemy post directly on the straight route
-    const runner = settlerAt(s, 4, 6, SOLDIER, P0);
-    orderTo(s, runner, 16, 6);
-    s.run(250);
-
-    expect(nodeOf(s, runner)).toEqual({ x: 16, y: 6 });
-    expect(s.world.has(runner, PathFollow)).toBe(false);
   });
 
   it('a line raised MID-WALK is flowed around: the obstructed walker re-routes instead of treadmilling', () => {

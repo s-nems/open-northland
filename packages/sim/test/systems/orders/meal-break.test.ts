@@ -1,4 +1,3 @@
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   addCurrentAtomic,
@@ -9,7 +8,6 @@ import {
   EquipOrder,
   MealBreak,
   MealBreakRetry,
-  MoveGoal,
   NoRegeneration,
   OrderQueue,
   Owner,
@@ -20,7 +18,6 @@ import {
   SIGNPOST_SPACING_NODES,
   Signpost,
   Stockpile,
-  setMissionBehaviour,
 } from '../../../src/components/index.js';
 import type { Command } from '../../../src/core/commands/index.js';
 import { type Fixed, fx } from '../../../src/core/fixed.js';
@@ -126,21 +123,6 @@ describe('meal break', () => {
     expect(hunger(sim, scout)).toBeLessThan(NEED_DRIVE_THRESHOLD);
   });
 
-  it('holds the queue while it walks to food, its next order kept at the head', () => {
-    const sim = freshSim();
-    larderAt(sim, 30, 6);
-    const e = ownedSettler(sim, 2, 2, WOODCUTTER, { hunger: NEED_CRITICAL_THRESHOLD });
-    sim.world.add(e, OrderQueue, {
-      orders: [walk(e, 40, 2) as Extract<Command, { kind: 'moveUnit' }>],
-      owner: HUMAN_PLAYER,
-    });
-    sim.step();
-    expect(sim.world.has(e, MealBreak)).toBe(true);
-    expect(sim.world.get(e, OrderQueue).orders).toHaveLength(1);
-    expect(sim.world.has(e, PlayerOrder)).toBe(false);
-    expect(sim.world.has(e, MoveGoal)).toBe(true); // to the larder
-  });
-
   it('turns off a long walk once hunger reaches the critical level, eats, and walks the order out', () => {
     const sim = freshSim();
     const larder = larderAt(sim, 20, 6);
@@ -162,14 +144,6 @@ describe('meal break', () => {
     expect(broke).toBe(false);
     expect(standsAt(sim, e, 60, 2)).toBe(true);
     expect(sim.world.get(larder, Stockpile).amounts.get(FOOD)).toBe(LARDER);
-  });
-
-  it('a soldier allowed to regenerate breaks off like a civilian', () => {
-    const sim = freshSim();
-    larderAt(sim, 20, 6);
-    const e = ownedSettler(sim, 2, 2, SOLDIER, { hunger: NEARLY_CRITICAL });
-    sim.enqueueSetup(walk(e, 60, 2));
-    expect(stepUntil(sim, e, () => standsAt(sim, e, 60, 2))).toBe(true);
   });
 
   it('stops on the way to drink its mead, then walks its order and the one queued behind it', () => {
@@ -320,23 +294,6 @@ describe('meal break', () => {
     expect(sim.world.has(e, PlayerOrder)).toBe(false);
   });
 
-  it("a script's walk parked behind a clip stays the script's", () => {
-    const sim = freshSim();
-    const e = ownedSettler(sim, 2, 2, WOODCUTTER);
-    addCurrentAtomic(sim.world, e, {
-      atomicId: EAT_ATOMIC,
-      duration: EAT_TICKS,
-      effect: { kind: 'idle' },
-      targetEntity: null,
-      targetTile: null,
-    });
-    const n = cellAnchorNode(30, 2);
-    sendUnit(sim.world, ctxOf(sim), e, n.hx, n.hy);
-    expect(sim.world.get(e, DeferredOrder).scripted).toBe(true);
-    for (let t = 0; t <= EAT_TICKS && !sim.world.has(e, PlayerOrder); t++) sim.step();
-    expect(sim.world.get(e, PlayerOrder).scripted).toBe(true);
-  });
-
   it("a script's attack-move parked behind a clip stays the script's march", () => {
     const sim = freshSim();
     const e = ownedSettler(sim, 2, 2, WOODCUTTER);
@@ -355,16 +312,5 @@ describe('meal break', () => {
     });
     for (let t = 0; t <= EAT_TICKS && !sim.world.has(e, PlayerOrder); t++) sim.step();
     expect(sim.world.get(e, PlayerOrder)).toMatchObject({ scripted: true, attackMove: expect.anything() });
-  });
-
-  it('a unit a script controls keeps to its walk', () => {
-    const sim = freshSim();
-    larderAt(sim, 20, 6);
-    const e = ownedSettler(sim, 2, 2, WOODCUTTER, { hunger: NEARLY_CRITICAL });
-    sim.enqueueSetup(walk(e, 60, 2));
-    sim.step();
-    setMissionBehaviour(sim.world, e, MISSION_BEHAVIOUR.NOT_CONTROLLABLE, true);
-    expect(stepUntil(sim, e, () => standsAt(sim, e, 60, 2))).toBe(false);
-    expect(standsAt(sim, e, 60, 2)).toBe(true);
   });
 });

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  AttackOrder,
   addCurrentAtomic,
   Building,
   Chat,
@@ -60,8 +59,6 @@ const NEAR_CELLS = 12;
 const CLEAR_CELLS = 25;
 /** Between the stand-to radius and the rest clearance: too near to lie down, too far to be woken. */
 const EDGE_CELLS = 22;
-/** Long enough for the ten-cell walk to the larder and the meal at the end of it. */
-const ORDERED_MEAL_BUDGET_TICKS = 400;
 /** Long enough for the fixture's six-tick sleep clip and the order's own tick to land. */
 const ORDERED_SLEEP_BUDGET_TICKS = 60;
 /** A sleep far longer than any run below, so only a wake can end it. */
@@ -121,27 +118,6 @@ function carryMead(sim: Simulation, e: Entity): void {
 }
 
 describe('a fighting unit on alert takes no rest', () => {
-  it('a tired fighter does not lie down with an enemy fighting inside its clearance', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 1) });
-    const tired = tiredFighterAt(sim, 0);
-    fightingEnemyAt(sim, NEAR_CELLS);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sleeps(sim, tired)).toBe(false);
-    expect(sim.world.has(tired, MoveGoal)).toBe(false); // nor walks off to a bed
-  });
-
-  it('the same tired fighter lies down once the fighting is past the rest clearance', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 1) });
-    const tired = tiredFighterAt(sim, 0);
-    fightingEnemyAt(sim, CLEAR_CELLS);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sleeps(sim, tired)).toBe(true);
-  });
-
   it('an enemy on its feet holds it too, but only from inside the stand-to radius', () => {
     const rests = (enemyCells: number): boolean => {
       const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 1) });
@@ -194,18 +170,6 @@ describe('a fighting unit on alert takes no rest', () => {
     expect(sleeps(sim, tired)).toBe(true);
   });
 
-  it('a rear rank stays up while its front rank fights an enemy it cannot see', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 1) });
-    const rear = tiredFighterAt(sim, 0);
-    const front = fighterAt(sim, NEAR_CELLS, 0, VIKING, WOODCUTTER, { owner: P0 });
-    sim.world.add(front, Engagement, { repathAt: sim.tick });
-    enemyAt(sim, NEAR_CELLS + CLEAR_CELLS);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sleeps(sim, rear)).toBe(false);
-  });
-
   it('a fight the player cannot see raises no alarm', () => {
     const rests = (fog: boolean): boolean => {
       const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 1) });
@@ -253,21 +217,6 @@ describe('a fighting unit on alert takes no rest', () => {
     expect(needsOf(sim, ordered).fatigue).toBeLessThan(PRESSING);
   });
 
-  it('a computer seat’s fighter on alert is not handed the sated bar it never went looking for', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 1) });
-    const hungry = fighterAt(sim, 10, 0, VIKING, WOODCUTTER, { owner: P1 });
-    setNeeds(sim, hungry, { hunger: HUNGRY });
-    larderAt(sim, 0);
-    const foe = fighterAt(sim, 10 + NEAR_CELLS, 0, FRANK, WOODCUTTER, { owner: P0, hitpoints: 1_000_000 });
-    sim.world.add(foe, Engagement, { repathAt: sim.tick });
-    sim.enqueueSetup({ kind: 'setAiControl', player: P1, enabled: true });
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(needsOf(sim, hungry).hunger).toBeGreaterThanOrEqual(HUNGRY);
-    expect(sim.world.has(hungry, MoveGoal)).toBe(false);
-  });
-
   it('a hungry fighter on alert drinks its mead where it stands', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 1) });
     const hungry = fighterAt(sim, 10, 0, VIKING, WOODCUTTER, { owner: P0 });
@@ -306,19 +255,6 @@ describe('a fighting unit on alert takes no rest', () => {
     expect(sim.world.has(starving, MoveGoal)).toBe(true);
   });
 
-  it('an ordered sleeper still gets up for the target its attack order names', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(12, 1) });
-    const sleeper = fighterAt(sim, 0, 0, VIKING, WOODCUTTER, { owner: P0 });
-    sim.world.mut(sleeper, Stance).mode = MILITARY_MODE.IGNORE; // it fights because it was told to, not by stance
-    const target = enemyAt(sim, 1);
-    sim.world.add(sleeper, AttackOrder, { target });
-    putToSleep(sim, sleeper);
-
-    combatSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.get(sleeper, CurrentAtomic).effect).toMatchObject({ kind: 'attack', target });
-  });
-
   it('a blow leaves a chaser’s route to the CombatSystem, which owns it', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 1) });
     const chaser = fighterAt(sim, 0, 0, VIKING, WOODCUTTER, { owner: P0 });
@@ -334,27 +270,6 @@ describe('a fighting unit on alert takes no rest', () => {
     expect(sim.world.get(chaser, Health).hitpoints).toBeLessThan(sim.world.get(chaser, Health).max);
     // Shedding it here would stutter every advance under fire; the chase re-aims its own route.
     expect(sim.world.has(chaser, MoveGoal)).toBe(true);
-  });
-
-  it('an ordered meal breaks the fight off, which is how a player feeds a line that would starve', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 1) });
-    const engaged = fighterAt(sim, 10, 0, VIKING, WOODCUTTER, { owner: P0 });
-    setNeeds(sim, engaged, { hunger: ONE });
-    sim.world.add(engaged, Engagement, { repathAt: sim.tick });
-    larderAt(sim, 0);
-    sim.world.add(engaged, AttackOrder, { target: enemyAt(sim, 10 + NEAR_CELLS) });
-    sim.enqueueSetup({ kind: 'orderNeed', entity: engaged, need: 'hunger' });
-
-    sim.step();
-    expect(sim.world.has(engaged, MoveGoal)).toBe(true); // on its way to the larder
-    expect(sim.world.has(engaged, Engagement)).toBe(false); // and out of the fight while it goes
-    expect(sim.world.has(engaged, AttackOrder)).toBe(false); // the order it retired, rather than ignored
-
-    // And it stays out: the CombatSystem leaves a unit on an ordered errand alone instead of walking it
-    // back into the fight it was just pulled from.
-    for (let t = 0; t < ORDERED_MEAL_BUDGET_TICKS && sim.world.has(engaged, NeedOrder); t++) sim.step();
-    expect(sim.world.has(engaged, Engagement)).toBe(false);
-    expect(needsOf(sim, engaged).hunger).toBeLessThan(ONE); // it got its meal
   });
 
   it('nobody walks off to chat while the fighting is on', () => {

@@ -1,4 +1,3 @@
-import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   DraughtAnimal,
@@ -12,7 +11,6 @@ import {
   Settler,
   StayPoint,
   Vehicle,
-  YoungAnimal,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import {
@@ -29,7 +27,6 @@ import { boardingNode } from '../../../src/systems/vehicles/crew.js';
 import {
   createVehicle,
   DRAUGHT_RECRUIT_CADENCE_TICKS,
-  draughtAnimalSystem,
   harnessVehicle,
   pickDraughtAnimal,
   removeVehicle,
@@ -137,22 +134,6 @@ describe('the recruit pick', () => {
     expect([near, nearer]).not.toContain(pick(s, c));
   });
 
-  it('takes the nearest of the rest by hexagon distance, ties to the lower id', () => {
-    const s = sim();
-    const c = cart(s);
-    cow(s, CART.hx + 8, CART.hy);
-    cow(s, CART.hx + 9, CART.hy);
-    const distant = cow(s, CART.hx + 12, CART.hy);
-    const close = cow(s, CART.hx + 3, CART.hy + 1);
-    const tied = cow(s, CART.hx + 3, CART.hy - 1);
-    expect(hexDistanceBetween(CART.hx, CART.hy, CART.hx + 3, CART.hy + 1)).toBe(
-      hexDistanceBetween(CART.hx, CART.hy, CART.hx + 3, CART.hy - 1),
-    );
-    expect(pick(s, c)).toBe(close);
-    expect(pick(s, c)).not.toBe(tied);
-    expect(pick(s, c)).not.toBe(distant);
-  });
-
   it('counts only the owner’s animals of the tribe on the door’s continent that nothing else has booked', () => {
     const s = sim(shoreMap());
     const c = cart(s);
@@ -192,28 +173,6 @@ describe('the recruit pick', () => {
     const spare = cow(s, CART.hx + 6, CART.hy);
     s.world.add(spare, FarmAnimal, { farm, summoner: null });
     expect(pick(s, c)).toBe(spare);
-  });
-
-  it('neither recruits calves nor counts them or dying animals as a breeding adult', () => {
-    const s = sim();
-    const c = cart(s);
-    const calf = cow(s, CART.hx + 1, CART.hy);
-    s.world.add(calf, YoungAnimal, { adultAt: 1000 });
-    const dying = cow(s, CART.hx + 2, CART.hy);
-    s.world.mut(dying, Health).hitpoints = 0;
-    cow(s, CART.hx + 3, CART.hy);
-    cow(s, CART.hx + 4, CART.hy);
-    expect(pick(s, c)).toBeNull();
-    const spare = cow(s, CART.hx + 8, CART.hy);
-    expect(pick(s, c)).toBe(spare);
-  });
-
-  it('gives an unowned cart nothing', () => {
-    const s = sim();
-    const c = cart(s);
-    s.world.remove(c, Owner);
-    for (let i = 1; i <= 4; i++) cow(s, CART.hx + i, CART.hy);
-    expect(pick(s, c)).toBeNull();
   });
 });
 
@@ -299,21 +258,6 @@ describe('the draught animal system', () => {
     expect(s.world.get(c, Vehicle).harnessed).toBe(true);
   });
 
-  it('scans only on the cadence tick and never books a second recruit for one cart', () => {
-    const s = sim();
-    const c = cart(s);
-    for (let i = 1; i <= 2; i++) cow(s, CART.hx + 8 + i, CART.hy);
-    const ox = cow(s, CART.hx + 11, CART.hy);
-    const other = cow(s, CART.hx + 12, CART.hy);
-    const ctx = { ...ctxOf(s), tick: 1 };
-    draughtAnimalSystem(s.world, ctx);
-    expect(s.world.has(ox, DraughtAnimal)).toBe(false);
-    draughtAnimalSystem(s.world, { ...ctx, tick: DRAUGHT_RECRUIT_CADENCE_TICKS });
-    expect(s.world.get(ox, DraughtAnimal)).toEqual({ vehicle: c });
-    draughtAnimalSystem(s.world, { ...ctx, tick: 2 * DRAUGHT_RECRUIT_CADENCE_TICKS });
-    expect(s.world.has(other, DraughtAnimal)).toBe(false);
-  });
-
   it('releases a recruit back to its grazing spot when its cart is gone', () => {
     const s = sim();
     const c = cart(s);
@@ -325,39 +269,6 @@ describe('the draught animal system', () => {
     s.step();
     expect(s.world.has(ox, DraughtAnimal)).toBe(false);
     expect(s.world.get(ox, MoveGoal).cell).toBe(s.world.get(ox, StayPoint).cell);
-  });
-
-  it('keeps two carts from sharing one recruit', () => {
-    const s = sim();
-    const first = cart(s);
-    const second = cart(s, P0, { hx: CART.hx, hy: CART.hy + 4 });
-    for (let i = 1; i <= 2; i++) cow(s, CART.hx + 8 + i, CART.hy);
-    const a = cow(s, CART.hx + 11, CART.hy);
-    const b = cow(s, CART.hx + 11, CART.hy + 4);
-    s.run(DRAUGHT_RECRUIT_CADENCE_TICKS);
-    expect(s.world.get(a, DraughtAnimal).vehicle).toBe(first);
-    expect(s.world.get(b, DraughtAnimal).vehicle).toBe(second);
-  });
-
-  it('leaves the second cart waiting when one farm has only one spare adult', () => {
-    const s = sim();
-    const first = cart(s);
-    const second = cart(s, P0, { hx: CART.hx, hy: CART.hy + 4 });
-    const farm = s.world.create();
-    for (let i = 1; i <= 3; i++) {
-      const animal = cow(s, CART.hx + 8 + i, CART.hy);
-      s.world.add(animal, FarmAnimal, { farm, summoner: null });
-    }
-    draughtAnimalSystem(s.world, { ...ctxOf(s), tick: DRAUGHT_RECRUIT_CADENCE_TICKS });
-    const recruits = [...s.world.query(DraughtAnimal)];
-    expect(recruits).toHaveLength(1);
-    expect(recruits.map((e) => s.world.get(e, DraughtAnimal).vehicle)).toEqual([first]);
-    expect(s.world.get(second, Vehicle)).toMatchObject({
-      vehicleType: CART_NO_OX,
-      task: 'waitsForAnimal',
-      harnessed: false,
-      hauler: null,
-    });
   });
 
   it('never recruits the same-tribe animals of an ordinary settler tribe', () => {

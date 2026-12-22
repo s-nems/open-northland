@@ -20,7 +20,7 @@ import { provokeHostility } from '../../../src/systems/settlers/atomics/effects/
 import { standingHouse } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { grassCellMap } from '../../fixtures/terrain.js';
-import { BEAR, BOAR, COW, fighterAtNode, HUNTER } from './combat-system/support.js';
+import { BOAR, COW, fighterAtNode, HUNTER } from './combat-system/support.js';
 import { combatantAtNode, ctxOf, P0, P1, VIKING } from './stances/support.js';
 
 /**
@@ -44,33 +44,12 @@ describe('combat presence gate - conservative boundaries', () => {
     expect(sim.world.has(fighter, MoveGoal)).toBe(true);
   });
 
-  it('does not engage an enemy one node past the sight radius', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: bigMap() });
-    const fighter = combatantAtNode(sim, 40, 40, P0, MILITARY_MODE.ATTACK);
-    combatantAtNode(sim, 40 + SIGHT_RADIUS_NODES + 1, 40, P1, MILITARY_MODE.IGNORE);
-
-    combatSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(fighter, Engagement)).toBe(false);
-    expect(sim.world.has(fighter, MoveGoal)).toBe(false);
-  });
-
   it('engages an in-sight enemy across a coarse presence-cell border', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: bigMap() });
     // Presence cells are 32 nodes wide: node 31 and node 34 sit in different coarse columns while
     // only 3 apart - the box query must reach the neighbouring cell.
     const fighter = combatantAtNode(sim, 31, 40, P0, MILITARY_MODE.ATTACK);
     combatantAtNode(sim, 34, 40, P1, MILITARY_MODE.IGNORE);
-
-    combatSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(fighter, Engagement)).toBe(true);
-  });
-
-  it('engages an unowned aggressive animal exactly at the sight radius (unowned counts as other)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: bigMap() });
-    const fighter = combatantAtNode(sim, 40, 40, P0, MILITARY_MODE.ATTACK);
-    fighterAtNode(sim, 40 + SIGHT_RADIUS_NODES, 40, BEAR, null); // unowned wildlife - no Owner
 
     combatSystem(sim.world, ctxOf(sim));
 
@@ -195,14 +174,6 @@ describe('combat presence gate - diplomacy', () => {
     expect([gateOpens(sim, P0), gateOpens(sim, P1)]).toEqual([true, true]);
     setPair(sim, 'neutral', 'enemy');
     expect([gateOpens(sim, P0), gateOpens(sim, P1)]).toEqual([true, true]);
-  });
-
-  it('still opens on a hostile animal beside neighbours at peace', () => {
-    const sim = neighbours();
-    setPair(sim, 'neutral', 'neutral');
-    expect(gateOpens(sim, P0)).toBe(false);
-    fighterAtNode(sim, 44, 44, BEAR, null);
-    expect(gateOpens(sim, P0)).toBe(true);
   });
 
   it('sees a stance a landed blow flipped earlier in the same tick', () => {

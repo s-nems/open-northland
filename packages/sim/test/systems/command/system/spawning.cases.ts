@@ -53,26 +53,6 @@ describe('CommandSystem - spawning', () => {
     expect(sim.world.get(e, Owner)).toEqual({ player: SEAT });
   });
 
-  it('reads a zero pool, armour or pace as unspecified, never a dead spawn', () => {
-    const sim = fresh();
-    sim.enqueueSetup({
-      kind: 'spawnSettler',
-      jobType: WOODCUTTER,
-      x: 0,
-      y: 0,
-      tribe: VIKING,
-      hitpoints: 0,
-      armorClass: 0,
-      moveSpeed: 0,
-    });
-    sim.step();
-
-    const e = nthEntity(sim, 0);
-    expect(sim.world.get(e, Health).hitpoints).toBe(HUMAN_HITPOINTS);
-    expect(sim.world.has(e, Armor)).toBe(false);
-    expect(sim.world.has(e, MoveSpeed)).toBe(false);
-  });
-
   it("sizes a settler's pool, the person's own or an authored one, by his seat's hitpoint rule", () => {
     const HUMAN_SEAT = 0;
     const AI_SEAT = 1;

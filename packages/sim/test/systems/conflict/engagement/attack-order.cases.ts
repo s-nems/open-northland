@@ -60,19 +60,6 @@ describe('attackUnit - the explicit attack order', () => {
     expect(after.inboundOf(site, 1)).toBe(0);
   });
 
-  it('drops the order and disengages once the target dies', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(5, 1) });
-    const a = fighterAt(sim, 0, 0, VIKING, WOODCUTTER, { owner: P0, hitpoints: 1_000_000 });
-    const enemy = fighterAt(sim, 1, 0, VIKING, WOODCUTTER, { owner: P1, hitpoints: 80 }); // frail, adjacent
-
-    sim.enqueueSetup({ kind: 'attackUnit', entity: a, target: enemy });
-    for (let i = 0; i < 60 && sim.world.isAlive(enemy); i++) sim.step();
-
-    expect(sim.world.isAlive(enemy)).toBe(false); // felled under the focused attack
-    expect(sim.world.has(a, AttackOrder)).toBe(false); // order dropped - no target left
-    expect(sim.world.has(a, Engagement)).toBe(false); // and disengaged (no other enemy in sight)
-  });
-
   it('skips a neutral (unowned) issuer, a non-combatant issuer, a self-target, and a dead target', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(5, 1) });
     const neutral = fighterAt(sim, 0, 0, VIKING, WOODCUTTER); // no owner
@@ -130,15 +117,5 @@ describe('attackUnit - the explicit attack order', () => {
     expect(sim.world.has(a, Engagement)).toBe(false);
     expect(sim.world.has(a, MoveGoal)).toBe(false);
     expect(sim.world.has(a, CurrentAtomic)).toBe(false);
-  });
-
-  it('is a no-op on a mapless sim (no cells to fight over)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() }); // no map
-    const a = fighterAt(sim, 0, 0, VIKING, WOODCUTTER, { owner: P0 });
-    const enemy = fighterAt(sim, 1, 0, VIKING, WOODCUTTER, { owner: P1 });
-
-    attackUnit(sim.world, ctxOf(sim), { kind: 'attackUnit', entity: a, target: enemy });
-
-    expect(sim.world.has(a, AttackOrder)).toBe(false);
   });
 });

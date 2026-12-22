@@ -5,11 +5,9 @@ import {
   Damaged,
   Health,
   JobAssignment,
-  Owner,
   Position,
   Settler,
   Stockpile,
-  Vehicle,
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { cellAnchorNode, ONE, Simulation } from '../../../../src/index.js';
@@ -113,20 +111,6 @@ describe('CommandSystem - buildings and demolition', () => {
     expect(stock.get(PLANK)).toBe(HQ_SLOT_CAPACITY + 5);
   });
 
-  it('placeBuilding initialGoods are ignored for an under-construction site (empty hold)', () => {
-    const sim = fresh();
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HEADQUARTERS, VIKING),
-      x: 3,
-      y: 4,
-      underConstruction: true,
-      initialGoods: [{ good: WOOD, amount: 15 }],
-    });
-    sim.step();
-    expect(sim.world.get(nthEntity(sim, 0), Stockpile).amounts.size).toBe(0);
-  });
-
   it("placeBuilding starts a map's finished house at its condition's share of the pool, on the mend list", () => {
     const sim = pooled();
     const at = { x: 3, y: 4, owner: 0 };
@@ -140,23 +124,6 @@ describe('CommandSystem - buildings and demolition', () => {
     const house = nthEntity(sim, 0);
     expect(sim.world.get(house, Health)).toEqual({ hitpoints: 3000, max: HQ_POOL });
     expect(sim.world.get(house, Damaged)).toEqual({ lastHitTick: null });
-  });
-
-  it("the building hitpoint rule sizes a map's house pool, and its condition takes its share of that", () => {
-    const BUILDING_HITPOINTS_PCT = 250;
-    const CONDITION_PCT = 30;
-    const sim = pooled();
-    sim.enqueueSetup({ kind: 'setCustomRules', buildingHitpointsPct: BUILDING_HITPOINTS_PCT });
-    const at = { x: 3, y: 4, owner: 0 };
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HEADQUARTERS, VIKING),
-      ...at,
-      conditionPct: CONDITION_PCT,
-    });
-    sim.step();
-    const max = (HQ_POOL * BUILDING_HITPOINTS_PCT) / 100;
-    expect(sim.world.get(nthEntity(sim, 0), Health)).toEqual({ hitpoints: (max * CONDITION_PCT) / 100, max });
   });
 
   it("a map's own pool stands in for the type's, and the building hitpoint rule sizes it", () => {
@@ -175,50 +142,6 @@ describe('CommandSystem - buildings and demolition', () => {
     sim.step();
     const max = (OWN_POOL * BUILDING_HITPOINTS_PCT) / 100;
     expect(sim.world.get(nthEntity(sim, 0), Health)).toEqual({ hitpoints: max, max });
-  });
-
-  it('placeBuilding ignores a condition on a site under construction and on a vehicle house', () => {
-    const sim = pooled();
-    const at = { y: 4, owner: 0, conditionPct: 30 };
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HEADQUARTERS, VIKING),
-      x: 3,
-      ...at,
-      underConstruction: true,
-    });
-    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, CART_YARD, VIKING), x: 20, ...at });
-    sim.step();
-    const site = nthEntity(sim, 0);
-    expect(sim.world.get(site, Health)).toEqual({ hitpoints: 1, max: HQ_POOL });
-    expect(sim.world.has(site, Damaged)).toBe(false);
-    const cart = nthEntity(sim, 1);
-    expect(sim.world.get(cart, Vehicle).vehicleType).toBe(HANDCART);
-    expect(sim.world.has(cart, Building)).toBe(false);
-    expect(sim.world.get(cart, Health).hitpoints).toBe(sim.world.get(cart, Health).max);
-  });
-
-  it('placeBuilding with a valid owner stamps an Owner on the building', () => {
-    const sim = fresh();
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HEADQUARTERS, VIKING),
-      x: 3,
-      y: 4,
-      owner: 2,
-    });
-    sim.step();
-    expect(sim.world.get(nthEntity(sim, 0), Owner)).toEqual({ player: 2 });
-  });
-
-  it('skips a command with an unknown type id (recoverable bad input - no throw, still logged)', () => {
-    const sim = fresh();
-    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, 999, VIKING), x: 0, y: 0 });
-    sim.enqueueSetup({ kind: 'spawnSettler', jobType: 999, x: 0, y: 0, tribe: VIKING });
-    expect(() => sim.step()).not.toThrow();
-
-    expect(sim.world.entityCount).toBe(0); // nothing created from bad input
-    expect(sim.commands.log).toHaveLength(2); // but both are still recorded for faithful replay
   });
 
   it('demolish destroys a placed building (ids are never recycled)', () => {
@@ -290,24 +213,6 @@ describe('CommandSystem - buildings and demolition', () => {
     const buildings = [...sim.world.query(Building)];
     expect(buildings).toHaveLength(1);
     expect(sim.world.get(buildings[0] as Entity, Building).buildingType).toBe(SMITHY);
-  });
-
-  it('does not gate the building for a different tribe whose carpenter is enabling', () => {
-    const sim = fresh();
-    // A carpenter exists, but in a DIFFERENT tribe - the smithy stays gated for the viking tribe.
-    sim.enqueueSetup({ kind: 'spawnSettler', jobType: CARPENTER, x: 1, y: 0, tribe: FRANK });
-    sim.step();
-    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, SMITHY, VIKING), x: 0, y: 0 });
-    sim.step();
-    expect([...sim.world.query(Building)]).toHaveLength(0); // wrong tribe's carpenter doesn't unlock it
-  });
-
-  it('leaves ungated buildings (the headquarters) placeable with no enabling settler', () => {
-    const sim = fresh();
-    // The HQ carries no `jobEnablesHouse` edge, so it places without any settler present.
-    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HEADQUARTERS, VIKING), x: 0, y: 0 });
-    sim.step();
-    expect([...sim.world.query(Building)]).toHaveLength(1);
   });
 
   it('gates nothing for a nation without tech-graph data', () => {

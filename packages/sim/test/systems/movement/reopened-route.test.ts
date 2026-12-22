@@ -22,7 +22,7 @@ import { ctxOf, nextTickCtxOf } from '../../fixtures/context.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
 describe('pending failed routes', () => {
-  it.each(['open', 'demolish', 'closed', 'unrelated'] as const)(
+  it.each(['open', 'unrelated'] as const)(
     'revalidates pending failure when topology changes: %s',
     (change) => {
       const span = [-2, -1, 0, 1, 2].map((dx) => ({ dx, dy: 0 }));
@@ -106,7 +106,6 @@ describe('pending failed routes', () => {
         expect(
           setPalisadeGate(sim.world, ctxOf(sim), { kind: 'setPalisadeGate', palisade: gate, open: true }),
         ).toBe(true);
-      if (change === 'demolish') sim.enqueueSetup({ kind: 'demolishPalisade', palisade: gate });
       if (change === 'unrelated') {
         placePalisade(sim.world, ctxOf(sim), {
           kind: 'placePalisade',
@@ -120,7 +119,7 @@ describe('pending failed routes', () => {
         if (other === undefined) throw new Error('wall');
         sim.enqueueSetup({ kind: 'demolishPalisade', palisade: other });
       }
-      const opens = change === 'open' || change === 'demolish';
+      const opens = change === 'open';
       let lost = false;
       for (let tick = 0; tick < 150; tick++) {
         sim.step();

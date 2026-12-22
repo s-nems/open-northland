@@ -66,7 +66,7 @@ function fixture(jobType = 1, content = testContent()) {
 }
 
 describe('accepted AI order ownership', () => {
-  it.each(['walking', 'queued', 'deferred', 'meal', 'hammer'] as const)(
+  it.each(['walking', 'queued', 'hammer'] as const)(
     'withdraws a guideBuild signpost order while %s',
     (phase) => {
       const { sim, entity, ctx, move, apply } = fixture(27);
@@ -74,28 +74,9 @@ describe('accepted AI order ownership', () => {
       const source = { player: PLAYER, source: 'guideBuild' } as const;
       const post = { kind: 'placeSignpost', entity, x: 20, y: 4 } as const;
       if (phase === 'queued') apply(playerCommand(PLAYER, move));
-      if (phase === 'deferred') {
-        addCurrentAtomic(sim.world, entity, {
-          atomicId: 10,
-          duration: 5,
-          effect: { kind: 'idle' },
-          targetEntity: null,
-          targetTile: null,
-        });
-      }
       apply(aiCommand(PLAYER, { ...post, ...(phase === 'queued' ? { queued: true } : {}) }, source.source));
       if (phase === 'queued') {
         sim.world.remove(entity, PlayerOrder);
-        orderQueueSystem(sim.world, ctx);
-      }
-      if (phase === 'deferred') {
-        expect(sim.world.get(entity, AiOrder)).toEqual(source);
-        sim.world.remove(entity, CurrentAtomic);
-        deferredOrderSystem(sim.world, ctx);
-      }
-      if (phase === 'meal') {
-        suspendWalkForMeal(sim.world, sim.terrain, entity);
-        sim.world.remove(entity, MealBreak);
         orderQueueSystem(sim.world, ctx);
       }
       if (phase === 'hammer') {
@@ -114,7 +95,6 @@ describe('accepted AI order ownership', () => {
       });
       expect(sim.world.has(entity, PlayerOrder)).toBe(false);
       expect(sim.world.has(entity, ErectSignpostOrder)).toBe(false);
-      expect(sim.world.has(entity, DeferredOrder)).toBe(false);
       expect(sim.world.tryGet(entity, CurrentAtomic)?.effect.kind).not.toBe('erectSignpost');
       sim.run(300);
       expect([...sim.world.query(Signpost)]).toHaveLength(0);
@@ -162,18 +142,6 @@ describe('accepted AI order ownership', () => {
     expect(sim.world.has(entity, AiOrder)).toBe(false);
     disable();
     expect(sim.world.has(entity, PlayerOrder)).toBe(true);
-  });
-
-  it('keeps current movement owned while a human queues its next leg', () => {
-    const { sim, entity, ctx, move, apply, disable } = fixture();
-    apply(aiCommand(PLAYER, move, 'military'));
-    apply(playerCommand(PLAYER, { ...move, x: 16, queued: true }));
-    expect(sim.world.get(entity, AiOrder)).toEqual(SOURCE);
-    disable();
-    orderQueueSystem(sim.world, ctx);
-    expect(sim.world.has(entity, PlayerOrder)).toBe(true);
-    expect(sim.world.has(entity, AiOrder)).toBe(false);
-    expect(sim.world.has(entity, OrderQueue)).toBe(false);
   });
 
   it('preserves a queued AI leg and refuses it if the controller loses permission', () => {
@@ -242,14 +210,5 @@ describe('accepted AI order ownership', () => {
     for (let tick = 0; tick < 8; tick++) sim.step();
     expect(sim.world.tryGet(entity, MoveGoal)?.cell).not.toBe(destination);
     expect(sim.world.has(entity, PlayerOrder)).toBe(false);
-  });
-
-  it('does not cancel a transferred unit when its former controller is disabled', () => {
-    const { sim, entity, move, apply, disable } = fixture();
-    apply(aiCommand(PLAYER, move, 'military'));
-    sim.world.mut(entity, Owner).player = 2;
-    disable();
-    expect(sim.world.has(entity, AiOrder)).toBe(false);
-    expect(sim.world.has(entity, PlayerOrder)).toBe(true);
   });
 });

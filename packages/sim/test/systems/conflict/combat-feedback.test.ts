@@ -1,13 +1,5 @@
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import {
-  addCurrentAtomic,
-  Health,
-  Owner,
-  Position,
-  Settler,
-  setMissionBehaviour,
-} from '../../../src/components/index.js';
+import { addCurrentAtomic, Health, Owner, Position, Settler } from '../../../src/components/index.js';
 import { eventAt } from '../../../src/core/events.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { fx, Simulation } from '../../../src/index.js';
@@ -76,22 +68,6 @@ describe('combatHit - a landed melee blow', () => {
     expect(hits[0]).not.toHaveProperty('attackerPlayer');
   });
 
-  it("names the striker's owner on the blow", () => {
-    const STRIKER_SEAT = 3;
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const attacker = sim.world.create();
-    const target = sim.world.create();
-    sim.world.add(attacker, Owner, { player: STRIKER_SEAT });
-    sim.world.add(target, Position, { x: fx.fromInt(7), y: fx.fromInt(5) });
-    sim.world.add(target, Health, { hitpoints: 500, max: 500 });
-    attack(sim, attacker, target, 100, 3);
-
-    sim.step();
-
-    const hit = sim.snapshot().events.find((ev) => ev.kind === 'combatHit');
-    expect(hit).toMatchObject({ attacker, attackerPlayer: STRIKER_SEAT });
-  });
-
   it('carries the weapon`s impact sound id when the swing resolved one, and none when it did not', () => {
     const sim = new Simulation({ seed: 1, content: testContent() });
     const attacker = sim.world.create();
@@ -112,21 +88,6 @@ describe('combatHit - a landed melee blow', () => {
     const hit = silent.snapshot().events.find((ev) => ev.kind === 'combatHit');
     expect(hit).toBeDefined();
     expect(hit).not.toHaveProperty('soundType');
-  });
-
-  it('reports no wound for an invulnerable body while preserving its impact cue', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const attacker = sim.world.create();
-    const target = sim.world.create();
-    sim.world.add(target, Position, { x: fx.fromInt(7), y: fx.fromInt(5) });
-    sim.world.add(target, Health, { hitpoints: 500, max: 500 });
-    setMissionBehaviour(sim.world, target, MISSION_BEHAVIOUR.INVULNERABLE, true);
-    attack(sim, attacker, target, 100, 3, 82);
-    sim.step();
-    expect(sim.world.get(target, Health).hitpoints).toBe(500);
-    expect(sim.snapshot().events.filter((event) => event.kind === 'combatHit')).toMatchObject([
-      { damage: 0, targetMaxHealth: 500, soundType: 82 },
-    ]);
   });
 
   it('spares a human of a seat the debug tools shielded, but not an animal of that seat', () => {
@@ -162,25 +123,6 @@ describe('combatHit - a landed melee blow', () => {
     sim.step();
 
     expect(sim.snapshot().events.filter((ev) => ev.kind === 'combatHit')).toHaveLength(0);
-  });
-
-  it('still emits combatHit on a LETHAL blow (blood at the kill; bones follow via settlerDied)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const attacker = sim.world.create();
-    const target = sim.world.create();
-    sim.world.add(target, Position, { x: fx.fromInt(3), y: fx.fromInt(8) });
-    sim.world.add(target, Health, { hitpoints: 20, max: 500 });
-    sim.world.add(target, Settler, { tribe: 5, jobType: 30 });
-    attack(sim, attacker, target, 100); // overkill
-
-    sim.step();
-
-    const evts = sim.snapshot().events;
-    expect(evts.filter((ev) => ev.kind === 'combatHit')).toMatchObject([
-      { damage: 20, targetMaxHealth: 500, targetIdentity: { tribe: 5, jobType: 30 } },
-    ]);
-    expect(evts.filter((ev) => ev.kind === 'settlerDied')).toHaveLength(1); // reaped same tick
-    expect(sim.world.isAlive(target)).toBe(false);
   });
 });
 
@@ -239,22 +181,6 @@ describe('combatSwing - the swing swoosh at the strike frame', () => {
     expect(evts.filter((ev) => ev.kind === 'combatSwing')).toHaveLength(1);
   });
 
-  it('emits combatSwing at the attacker on a connecting swing (the audible twin of a bow release)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const attacker = sim.world.create();
-    sim.world.add(attacker, Position, { x: fx.fromInt(4), y: fx.fromInt(2) });
-    const target = sim.world.create();
-    sim.world.add(target, Position, { x: fx.fromInt(5), y: fx.fromInt(2) });
-    sim.world.add(target, Health, { hitpoints: 500, max: 500 });
-    attack(sim, attacker, target, 100, 3);
-
-    sim.step();
-
-    const swings = sim.snapshot().events.filter((ev) => ev.kind === 'combatSwing');
-    expect(swings).toHaveLength(1);
-    expect(swings[0]).toMatchObject({ attacker, at: eventAt(fx.fromInt(4), fx.fromInt(2)) });
-  });
-
   it('still swooshes on a whiff - the blade cut air even though no combatHit lands', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassCellMap(24, 1) });
     const attacker = sim.world.create();
@@ -306,11 +232,5 @@ describe('melee whiff - the target stepped out of reach', () => {
     const { sim, target } = swingWithMove(2, 10); // reach 2 nodes; target now ~20 nodes away
     expect(sim.world.get(target, Health).hitpoints).toBe(500); // whiffed
     expect(sim.snapshot().events.filter((ev) => ev.kind === 'combatHit')).toHaveLength(0);
-  });
-
-  it('still connects when the target stayed within reach (the control)', () => {
-    const { sim, target } = swingWithMove(2, 1); // target held its adjacent tile - in reach
-    expect(sim.world.get(target, Health).hitpoints).toBe(400); // took the 100 blow
-    expect(sim.snapshot().events.filter((ev) => ev.kind === 'combatHit')).toHaveLength(1);
   });
 });

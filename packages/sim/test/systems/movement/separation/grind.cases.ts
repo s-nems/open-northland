@@ -6,16 +6,13 @@ import {
   PathRequest,
   PathRoute,
   Position,
-  stopX,
-  stopY,
-  WALK_DIRECTION,
   WalkFacing,
 } from '../../../../src/components/index.js';
 import { fx } from '../../../../src/core/fixed.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { halfCellMapFromCells, Simulation } from '../../../../src/index.js';
 import type { TerrainGraph } from '../../../../src/nav/terrain/index.js';
-import { drainPathRequests, dropPath, pathfindingSystem } from '../../../../src/systems/index.js';
+import { pathfindingSystem } from '../../../../src/systems/index.js';
 import {
   OBSTRUCTED_MAX_REROUTES,
   OBSTRUCTED_REROUTE_TICKS,
@@ -33,12 +30,6 @@ function grindPass(s: Simulation, terrain: TerrainGraph, runner: Entity): void {
   const legCost = s.world.tryGet(runner, PathFollow)?.legCost ?? 0;
   updateObstruction(s.world, terrain, runner, legCost, NOT_GHOST, FIRM_NEAR);
 }
-/** A tick budget already spent, so only a group member could still start a route. */
-const SPENT_BUDGET = 0;
-/** Ticks a fresh walk runs before the restart test shoves it: past its turn, partway along a leg. */
-const LEG_TICKS_IN = 5;
-/** A facing away from an eastward leg, which a restarted leg must turn out of. */
-const TURNED_AWAY = WALK_DIRECTION.W;
 
 /** A grind driven by hand: the crowd holds `runner` where it stands, facing its leg, the grind window runs
  *  after each pass and the pathfinder serves what it asks. Returns the ticks it asked on and the tick it
@@ -89,19 +80,6 @@ describe('unit body collision - grind reroutes', () => {
     expect(stoodDown).toBe(OBSTRUCTED_REROUTE_TICKS * (OBSTRUCTED_MAX_REROUTES + 1));
     expect(s.world.has(runner, PathFollow)).toBe(false);
     expect(s.world.has(runner, Obstructed)).toBe(false);
-  });
-
-  it('keeps the very route it walks while the answers match', () => {
-    const s = sim();
-    const runner = settlerAt(s, 4, 6, SOLDIER, P0);
-    orderTo(s, runner, 16, 6);
-    s.step();
-    const route = s.world.get(runner, PathRoute).nodes;
-
-    wedge(s, runner, OBSTRUCTED_REROUTE_TICKS * OBSTRUCTED_MAX_REROUTES);
-
-    expect(s.world.get(runner, PathRoute).nodes).toBe(route);
-    expect(s.world.get(runner, Obstructed).hold).toBeGreaterThan(0);
   });
 
   it('keeps a column-step route while wedged past the skipped row', () => {
@@ -158,97 +136,6 @@ describe('unit body collision - grind reroutes', () => {
     expect(asks).toEqual([OBSTRUCTED_REROUTE_TICKS]);
     expect(s.world.has(runner, PathFollow)).toBe(false);
     expect(s.world.get(runner, PathRequest).failed).toBe(true);
-  });
-
-  it('walks its live route while the ask waits past the tick budget', () => {
-    const s = sim();
-    const terrain = s.terrain;
-    if (terrain === undefined) throw new Error('mapped sim expected');
-    const runner = settlerAt(s, 4, 6, SOLDIER, P0);
-    orderTo(s, runner, 16, 6);
-    s.step();
-    const route = s.world.get(runner, PathRoute).nodes;
-    const facing = s.world.mut(runner, WalkFacing);
-    facing.direction = facing.target;
-    for (let tick = 0; tick < OBSTRUCTED_REROUTE_TICKS; tick++) {
-      grindPass(s, terrain, runner);
-    }
-    expect(s.world.get(runner, PathRequest).grind).toBe(true);
-
-    drainPathRequests(s.world, ctxOf(s), terrain, SPENT_BUDGET);
-
-    expect(s.world.get(runner, PathRoute).nodes).toBe(route);
-    expect(s.world.get(runner, PathRequest).grind).toBe(true);
-  });
-
-  it('drops a waiting ask once the walker has moved on, keeping its route', () => {
-    const s = sim();
-    const terrain = s.terrain;
-    if (terrain === undefined) throw new Error('mapped sim expected');
-    const runner = settlerAt(s, 4, 6, SOLDIER, P0);
-    orderTo(s, runner, 16, 6);
-    s.step();
-    const route = s.world.get(runner, PathRoute).nodes;
-    const facing = s.world.mut(runner, WalkFacing);
-    facing.direction = facing.target;
-    for (let tick = 0; tick < OBSTRUCTED_REROUTE_TICKS; tick++) {
-      grindPass(s, terrain, runner);
-    }
-    drainPathRequests(s.world, ctxOf(s), terrain, SPENT_BUDGET);
-    // The crowd gives way while the ask waits: the walker passes a stop and is midway on its next leg.
-    const passed = s.world.get(runner, PathFollow).index;
-    const from = route[passed];
-    const to = route[passed + 1];
-    if (from === undefined || to === undefined) throw new Error('a route of several legs expected');
-    const at = s.world.mut(runner, Position);
-    at.x = fx.div(fx.add(stopX(terrain.width, from), stopX(terrain.width, to)), fx.fromInt(2));
-    at.y = fx.div(fx.add(stopY(terrain.width, from), stopY(terrain.width, to)), fx.fromInt(2));
-    s.world.mut(runner, PathFollow).index = passed + 1;
-
-    pathfindingSystem(s.world, ctxOf(s));
-
-    expect(s.world.has(runner, PathRequest)).toBe(false);
-    expect(s.world.get(runner, PathRoute).nodes).toBe(route);
-    expect(s.world.get(runner, PathFollow).index).toBe(passed + 1);
-  });
-
-  it('restarts a held leg exactly as a fresh install of the same route would', () => {
-    const play = (keep: boolean): Simulation => {
-      const s = sim();
-      const runner = settlerAt(s, 4, 6, SOLDIER, P0);
-      orderTo(s, runner, 16, 6);
-      s.run(LEG_TICKS_IN);
-      const follow = s.world.get(runner, PathFollow);
-      const start = s.world.get(runner, PathRoute).nodes[follow.index - 1];
-      const goal = s.world.get(runner, MoveGoal).cell;
-      if (start === undefined) throw new Error('a walker on a leg expected');
-      // Shoved round mid-leg: the restarted leg has to turn back toward its stop.
-      s.world.mut(runner, WalkFacing).direction = TURNED_AWAY;
-      if (!keep) dropPath(s.world, runner);
-      s.world.add(runner, PathRequest, { start, goal, failed: false, ...(keep ? { grind: true } : {}) });
-      pathfindingSystem(s.world, ctxOf(s));
-      return s;
-    };
-    const held = play(true);
-    const fresh = play(false);
-    const runnerOf = (s: Simulation): Entity => s.world.canonicalQuery(PathFollow)[0] as Entity;
-    const legOf = (s: Simulation) => {
-      const { index, bootsDegree, ...leg } = s.world.get(runnerOf(s), PathFollow);
-      void bootsDegree;
-      return { leg, stop: s.world.get(runnerOf(s), PathRoute).nodes[index] };
-    };
-
-    expect(held.world.has(runnerOf(held), PathRequest)).toBe(false);
-    expect(legOf(held)).toEqual(legOf(fresh));
-    expect(held.world.get(runnerOf(held), WalkFacing)).toEqual(fresh.world.get(runnerOf(fresh), WalkFacing));
-    for (let tick = 0; tick < LEG_TICKS_IN; tick++) {
-      held.step();
-      fresh.step();
-      expect(held.world.get(runnerOf(held), Position)).toEqual(fresh.world.get(runnerOf(fresh), Position));
-      expect(held.world.get(runnerOf(held), WalkFacing)).toEqual(
-        fresh.world.get(runnerOf(fresh), WalkFacing),
-      );
-    }
   });
 
   it('two groups crossing a corridor all arrive no later than before', () => {

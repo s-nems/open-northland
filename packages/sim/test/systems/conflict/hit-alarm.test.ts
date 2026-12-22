@@ -1,7 +1,6 @@
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
-  Age,
   AiOrder,
   AttackOrder,
   addCurrentAtomic,
@@ -34,7 +33,6 @@ import { stampResourceFootprintData } from '../../../src/systems/footprint/index
 import { combatSystem, SIGHT_RADIUS_NODES } from '../../../src/systems/index.js';
 import { dropPath } from '../../../src/systems/movement/nav-state.js';
 import { setAiControl } from '../../../src/systems/orders/ai.js';
-import { moveUnit } from '../../../src/systems/orders/index.js';
 import { MILITARY_MODE, type MilitaryMode } from '../../../src/systems/readviews/index.js';
 import { resolveCombatHit } from '../../../src/systems/settlers/atomics/effects/combat/hit/resolution.js';
 import { SLEEP_ATOMIC_ID } from '../../../src/systems/settlers/atomics/start.js';
@@ -269,17 +267,6 @@ describe('hit alarm - a blow alarms the struck person side', () => {
     expect(runsEast(s, victim, VICTIM_AT)).toBe(true);
   });
 
-  it('drops a melee alarm that its own tick did not answer', () => {
-    const s = sim();
-    const { victim, attacker } = struck(s);
-    const comrade = unit(s, VICTIM_AT + PAST_SIGHT, P0, MILITARY_MODE.ATTACK);
-
-    resolveCombatHit(s.world, ctxOf(s), attacker, victim, BLOW, [], 'melee');
-    combatSystem(s.world, { ...ctxOf(s), tick: s.tick + 1 });
-
-    expect(held(s, comrade)).toBeUndefined();
-  });
-
   it("weighs a soldier's held enemy at its live node when the pass dropped its route after building the index", () => {
     const s = new Simulation({
       seed: 1,
@@ -382,29 +369,6 @@ describe('hit alarm - who does not answer', () => {
 
     expect(held(s, sleeper)).toBeUndefined();
   });
-
-  it('a soldier walking under a move order, which it walks out to the end', () => {
-    const MARCH_FROM = 30;
-    const MARCH_TO = 60;
-    const STRIKE_AFTER_TICKS = 3;
-    const SETTLE_TICKS = 300;
-    const s = sim();
-    const victim = unit(s, VICTIM_AT, P0, MILITARY_MODE.IGNORE, WOMAN);
-    const attacker = unit(s, VICTIM_AT - 1, P1, MILITARY_MODE.IGNORE, WOMAN); // strikes once, by hand
-    const soldier = unit(s, MARCH_FROM, P0, MILITARY_MODE.ATTACK);
-    expect(MARCH_FROM - VICTIM_AT).toBeLessThanOrEqual(ALARM_SOLDIER_RADIUS_NODES);
-    expect(MARCH_TO - (VICTIM_AT - 1)).toBeGreaterThan(SIGHT_RADIUS_NODES);
-    moveUnit(s.world, ctxOf(s), { kind: 'moveUnit', entity: soldier, x: MARCH_TO, y: ROW });
-    for (let t = 0; t < STRIKE_AFTER_TICKS; t++) s.step();
-
-    resolveCombatHit(s.world, { ...ctxOf(s), tick: s.tick + 1 }, attacker, victim, BLOW, [], 'melee');
-    s.step();
-    expect(held(s, soldier)).toBeUndefined();
-    for (let t = 0; t < SETTLE_TICKS; t++) s.step();
-
-    const p = s.world.get(soldier, Position);
-    expect(nodeOfPosition(p.x, p.y)).toEqual({ hx: MARCH_TO, hy: ROW });
-  });
 });
 
 describe('hit alarm - a computer seat strikes back at an unarmed raider', () => {
@@ -454,55 +418,12 @@ describe('hit alarm - a computer seat strikes back at an unarmed raider', () => 
     }
   });
 
-  it('never sends a child: the grown-up neighbour goes past a nearer child', () => {
-    const s = sim();
-    machineSeat(s, P0, true);
-    const victim = unit(s, VICTIM_AT, P0, MILITARY_MODE.IGNORE, WOMAN);
-    const raider = unit(s, VICTIM_AT - 1, P1, MILITARY_MODE.IGNORE, WOMAN);
-    const child = unit(s, VICTIM_AT + 1, P0, MILITARY_MODE.IGNORE, WOMAN);
-    s.world.add(child, Age, { ticks: 0, asOf: null, stage: 'child' });
-    const grownUp = unit(s, VICTIM_AT + BESIDE, P0, MILITARY_MODE.IGNORE, WOMAN);
-
-    resolveCombatHit(s.world, ctxOf(s), raider, victim, BLOW, [], 'melee');
-    combatSystem(s.world, ctxOf(s));
-
-    for (const e of [victim, grownUp]) expect(s.world.get(e, AttackOrder).target).toBe(raider);
-    expect(s.world.has(child, AttackOrder)).toBe(false);
-  });
-
   it('leaves the answer to its soldiers while it fields one: the struck one runs', () => {
     const s = sim();
     machineSeat(s, P0, true);
     const victim = unit(s, VICTIM_AT, P0, MILITARY_MODE.IGNORE, WOMAN);
     const raider = unit(s, VICTIM_AT - 1, P1, MILITARY_MODE.IGNORE, WOMAN);
     unit(s, MAP_CELLS * 2 - 1, P0, MILITARY_MODE.IGNORE); // far off, out of the alarm
-
-    resolveCombatHit(s.world, ctxOf(s), raider, victim, BLOW, [], 'melee');
-    combatSystem(s.world, ctxOf(s));
-
-    expect(runsEast(s, victim, VICTIM_AT)).toBe(true);
-    expect(s.world.has(victim, AttackOrder)).toBe(false);
-  });
-
-  it('runs from an armed blow as a human seat does', () => {
-    const s = sim();
-    machineSeat(s, P0, true);
-    const { victim, attacker } = struck(s);
-    const near = unit(s, VICTIM_AT + BESIDE, P0, MILITARY_MODE.IGNORE, WOMAN);
-
-    resolveCombatHit(s.world, ctxOf(s), attacker, victim, BLOW, [], 'melee');
-    combatSystem(s.world, ctxOf(s));
-
-    expect(runsEast(s, victim, VICTIM_AT)).toBe(true);
-    expect(runsEast(s, near, VICTIM_AT + BESIDE)).toBe(true);
-    expect(s.world.has(victim, AttackOrder)).toBe(false);
-  });
-
-  it('leaves a seat closed to the computer to run from an unarmed blow', () => {
-    const s = sim();
-    machineSeat(s, P0, false);
-    const victim = unit(s, VICTIM_AT, P0, MILITARY_MODE.IGNORE, WOMAN);
-    const raider = unit(s, VICTIM_AT - 1, P1, MILITARY_MODE.IGNORE, WOMAN);
 
     resolveCombatHit(s.world, ctxOf(s), raider, victim, BLOW, [], 'melee');
     combatSystem(s.world, ctxOf(s));

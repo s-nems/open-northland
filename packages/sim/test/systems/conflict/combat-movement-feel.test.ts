@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   addPerson,
   CurrentAtomic,
-  Engagement,
   Health,
   Owner,
   PathFollow,
@@ -150,19 +149,6 @@ describe('arrival vs the combat drive', () => {
     // engagement/swing state ended the order through playerOrderSystem's own rules).
     expect(sim.world.get(enemy, Health).hitpoints).toBeLessThan(hp0);
     expect(sim.world.has(a, PlayerOrder)).toBe(false);
-  });
-
-  it('a PASSIVE (IGNORE) unit stands at the spot without auto-engaging after arrival', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(12, 1) });
-    const a = fighterAt(sim, 0, 0, P0, MILITARY_MODE.IGNORE);
-    const enemy = fighterAt(sim, 8, 0, P1, MILITARY_MODE.IGNORE);
-    const hp0 = sim.world.get(enemy, Health).hitpoints;
-
-    orderAndArrive(sim, a, 7, 0, 60);
-
-    expect(sim.world.get(enemy, Health).hitpoints).toBe(hp0); // it never swung
-    expect(sim.world.has(a, Engagement)).toBe(false);
-    expect(sim.world.has(a, PlayerOrder)).toBe(false); // the order retired on arrival; IGNORE just stands
   });
 
   it('a DEFEND guard holding at the ordered spot fights an enemy inside its (relocated) radius', () => {

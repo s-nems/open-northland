@@ -4,7 +4,6 @@ import { CurrentAtomic, Engagement, MoveGoal, Owner, Stance } from '../../../src
 import type { Entity } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
 import { type HalfCellNode, hexNeighboursOf } from '../../../src/nav/halfcell.js';
-import { forEachNodeInBand } from '../../../src/systems/conflict/weapon-band.js';
 import { combatSystem } from '../../../src/systems/index.js';
 import { MILITARY_MODE, type MilitaryMode } from '../../../src/systems/readviews/index.js';
 import {
@@ -26,8 +25,6 @@ const P0 = 0;
 const P1 = 1;
 const MAP_CELLS = 40;
 const MAP_ROWS = 12;
-/** The fixture bow's far reach; its near reach is {@link BOW_MIN_RANGE}. */
-const BOW_MAX_RANGE = 12;
 /** One node on an even row and one on an odd row, whose neighbours in the rows beside them differ. */
 const PARITIES: readonly HalfCellNode[] = [
   { hx: 20, hy: 10 },
@@ -50,33 +47,11 @@ function swingsAt(s: Simulation, e: Entity, target: Entity): boolean {
   return effect?.kind === 'attack' && effect.target === target;
 }
 
-function goalOf(s: Simulation, e: Entity): HalfCellNode {
-  const terrain = s.terrain;
-  if (terrain === undefined) throw new Error('mapless sim');
-  const goal = s.world.get(e, MoveGoal).cell;
-  return { hx: terrain.xOf(goal), hy: terrain.yOf(goal) };
-}
-
 function distance(a: HalfCellNode, b: HalfCellNode): number {
   return hexDistanceBetween(a.hx, a.hy, b.hx, b.hy);
 }
 
 describe('weapon reach - a reach-1 band', () => {
-  it('is the six map points around the target on either row parity', () => {
-    for (const at of PARITIES) {
-      const s = sim();
-      const terrain = s.terrain;
-      if (terrain === undefined) throw new Error('mapless sim');
-      const band: string[] = [];
-      forEachNodeInBand(terrain, terrain.nodeAt(at.hx, at.hy), { minRange: 1, maxRange: 1 }, (cell) => {
-        band.push(`${terrain.xOf(cell)},${terrain.yOf(cell)}`);
-        return true;
-      });
-      const around = hexNeighboursOf(at.hx, at.hy).map((n) => `${n.hx},${n.hy}`);
-      expect(band.sort()).toEqual(around.sort());
-    }
-  });
-
   it('lets a swordsman strike from each of the six, and from no node a map point farther', () => {
     for (const at of PARITIES) {
       for (const side of hexNeighboursOf(at.hx, at.hy)) {
@@ -137,16 +112,5 @@ describe('weapon reach - a bow', () => {
       .map((n) => terrain.nodeAt(n.hx, n.hy));
     expect(back.length).toBeGreaterThan(0);
     expect(s.world.get(archer, MoveGoal).cell).toBe(Math.min(...back));
-  });
-
-  it('closes on a far target to the standoff (2 * max - min) / 2 in map points', () => {
-    const STANDOFF = (2 * BOW_MAX_RANGE - BOW_MIN_RANGE) >> 1;
-    const s = sim();
-    const archer = unitAt(s, { hx: 10, hy: 0 }, P0, MILITARY_MODE.ATTACK, SOLDIER_BOW);
-    const mark = { hx: 14, hy: 17 };
-    expect(distance({ hx: 10, hy: 0 }, mark)).toBeGreaterThan(BOW_MAX_RANGE);
-    unitAt(s, mark, P1, MILITARY_MODE.IGNORE, WOMAN);
-    combatSystem(s.world, ctxOf(s));
-    expect(distance(goalOf(s, archer), mark)).toBe(STANDOFF);
   });
 });

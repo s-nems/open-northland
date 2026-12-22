@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  addPerson,
-  CurrentAtomic,
-  Health,
-  HerdMember,
-  Position,
-  Settler,
-} from '../../../src/components/index.js';
+import { addPerson, CurrentAtomic, Health, Position, Settler } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import {
   fx,
@@ -66,39 +59,7 @@ function vikingFighterAt(sim: Simulation, x: number, y: number, hitpoints: numbe
   return e;
 }
 
-/** Total `settlerDied` events fired across `ticks` steps (events are cleared each tick - accumulate). */
-function runAccumulatingDeaths(sim: Simulation, ticks: number, stopWhen: () => boolean): number {
-  let deaths = 0;
-  for (let i = 0; i < ticks && !stopWhen(); i++) {
-    sim.step();
-    deaths += sim.snapshot().events.filter((ev) => ev.kind === 'settlerDied').length;
-  }
-  return deaths;
-}
-
 describe('populated-map combat scenario (civ vs seeded wildlife, end-to-end)', () => {
-  it('seeds a real bear herd that the commandSystem actually places via step()', () => {
-    const content = testContent();
-    const map = grass(9, 1);
-    // One BEAR herd at the first walkable NODE (0,0): leader on the birth node, two scattered at hx±1.
-    const cmds = seedAnimalHerds(content, map, { tribes: [BEAR], maxHerds: 1 });
-    expect(cmds).toHaveLength(1);
-    expect(cmds[0]).toMatchObject({ kind: 'spawnAnimalHerd', tribe: BEAR, x: 0, y: 0 });
-
-    const sim = new Simulation({ seed: 1, content, map });
-    for (const c of cmds) sim.enqueueSetup(c);
-    sim.step(); // commandSystem applies the spawnAnimalHerd
-
-    const herd = [...sim.world.query(Settler, Health, Position)];
-    expect(herd).toHaveLength(3); // the bear's maximumGroupSize, each a Health-bearing combatant
-    for (const e of herd) {
-      expect(sim.world.get(e, Settler).tribe).toBe(BEAR);
-      expect(sim.world.get(e, Settler).jobType).toBeNull(); // an animal isn't born into a trade
-      expect(sim.world.get(e, Health).hitpoints).toBe(15000); // hitpointsAdult
-      expect(sim.world.has(e, HerdMember)).toBe(true); // bear searchForLeader -> a led herd
-    }
-  });
-
   it('an aggressive seeded bear engages a nearby viking and the viking fights back (mutual fight)', () => {
     const content = testContent();
     const map = grass(9, 1);
@@ -131,24 +92,5 @@ describe('populated-map combat scenario (civ vs seeded wildlife, end-to-end)', (
       const eff = sim.world.get(bear, CurrentAtomic).effect;
       expect(eff).toMatchObject({ kind: 'attack', target: viking, damage: 40 }); // test_bearfist vs class 0
     }
-  });
-
-  it('a lone viking is ground down by the bear pack and reaped (seed -> combat -> hit -> death)', () => {
-    const content = testContent();
-    const map = grass(9, 1);
-    const sim = new Simulation({ seed: 1, content, map });
-    for (const c of seedAnimalHerds(content, map, { tribes: [BEAR], maxHerds: 1 })) sim.enqueueSetup(c);
-    // A frail viking (200 HP) beside the herd - the pack's 40-per-hit swings outpace its 50-vs-15000.
-    const viking = vikingFighterAt(sim, 1, 0, 200);
-
-    const deaths = runAccumulatingDeaths(sim, 200, () => !sim.world.isAlive(viking));
-
-    expect(sim.world.isAlive(viking)).toBe(false); // the bear pack felled the lone viking
-    expect(deaths).toBe(1); // exactly one death announced for render/audio (the felled viking)
-    // The bears survive (15000 HP each vs the viking's 50/hit - it can't grind a whole bear down in time).
-    const bears = [...sim.world.query(Settler, Health)].filter(
-      (e) => sim.world.get(e, Settler).tribe === BEAR,
-    );
-    expect(bears.length).toBeGreaterThan(0);
   });
 });

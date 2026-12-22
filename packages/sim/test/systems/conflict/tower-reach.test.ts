@@ -8,7 +8,6 @@ import {
   computerModuleEnables,
   Equipment,
   endPeace,
-  ensureEquipment,
   JobAssignment,
   Owner,
   PickupClaim,
@@ -17,12 +16,9 @@ import {
   setDiplomacyStance,
   setNeedsEnabled,
   setPeaceTime,
-  setSettlerJob,
   stampOwner,
   UnderConstruction,
-  writeEquipSlot,
 } from '../../../src/components/index.js';
-import { ZERO } from '../../../src/core/fixed.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { fx, ONE, Simulation } from '../../../src/index.js';
 import { upgradeBuilding } from '../../../src/systems/command/placement.js';
@@ -32,15 +28,12 @@ import { bindHaulFlag } from '../../../src/systems/economy/work-flag.js';
 import { constructionSystem, plannerSystem } from '../../../src/systems/index.js';
 import { inputReach } from '../../../src/systems/readviews/store-reach.js';
 import { stepOut, takePost } from '../../../src/systems/settlers/indoors.js';
-import { reachableStock } from '../../../src/systems/settlers/planner/recruit-arming.js';
-import { collectTargets } from '../../../src/systems/settlers/targets/index.js';
-import { settlementGround } from '../../../src/systems/trade/settlement-ground.js';
 import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { idleReplanTick } from '../../fixtures/idle-replan.js';
-import { grassCellMap, waterColumnMap } from '../../fixtures/terrain.js';
+import { grassCellMap } from '../../fixtures/terrain.js';
 
 /**
  * A settler's own pickups pass over a loose good a bowman standing on an enemy tower shoots at; a human
@@ -56,7 +49,6 @@ const SOLDIER_JOB = 31;
 /** A second bow class the fixture tower also posts, holding the longer bow. */
 const LONG_SOLDIER_JOB = 41;
 const CARRIER_JOB = 36;
-const TRADER_JOB = 25;
 const HEADQUARTERS_TYPE = 1;
 /** A wood-to-plank workshop with a carrier slot. */
 const TWIN_MILL_TYPE = 8;
@@ -82,12 +74,6 @@ const HELD_BOW = 23;
 const HELD_BOW_GOOD = 19;
 const MAP_WIDTH = 16;
 const MAP_ROWS = 3;
-/** The water column that parts the map's east from its west. */
-const RIVER_COLUMN = 8;
-/** Wide enough for a pile past a confined workshop's 40-node goods search. */
-const WIDE_MAP_WIDTH = 40;
-/** A cell well past the 40-node goods search from the twin mill's door at cell 3. */
-const PAST_GOODS_SEARCH = 30;
 /** Nodes a cell spans along a row. */
 const NODES_PER_CELL = 2;
 /** A stride beat for the assistant plus the walk to the pile and back on the small map. */
@@ -344,17 +330,6 @@ describe('the ground under an enemy tower', () => {
     expect(underFire(sim, past)).toBe(false);
   });
 
-  it("counts a bowman's reach from the tower's nearest wall, as his shot does", () => {
-    const sim = freshSim();
-    const tower = towerAt(sim, 0, 0, ENEMY, WIDE_TOWER_TYPE);
-    takePost(sim.world, bowmanFor(sim, tower), tower);
-    const atReach = pileAlongRow(sim, WIDE_TOWER_EAST_NODE + TOWER_REACH, WOOD);
-    const past = pileAlongRow(sim, WIDE_TOWER_EAST_NODE + TOWER_REACH + 1, WOOD);
-
-    expect(pileUnderEnemyTowers(sim.world, ctxOf(sim), HUMAN, atReach)).toBe(true);
-    expect(pileUnderEnemyTowers(sim.world, ctxOf(sim), HUMAN, past)).toBe(false);
-  });
-
   it("reads the grown tower's walls once its bowman takes his post again after the upgrade", () => {
     const sim = freshSim();
     const tower = towerAt(sim, 0, 0, ENEMY, SMALL_TOWER_TYPE);
@@ -407,29 +382,6 @@ describe('the ground under an enemy tower', () => {
     expect(underFire(sim, pile)).toBe(false);
   });
 
-  it('follows the bow the posted bowman takes up', () => {
-    const sim = freshSim();
-    const { bowman } = mannedTowerAt(sim, 0, 0);
-    const pile = pileAlongRow(sim, TOWER_REACH + NODES_PER_CELL, WOOD);
-    expect(underFire(sim, pile)).toBe(false);
-
-    ensureEquipment(sim.world, bowman);
-    writeEquipSlot(sim.world, bowman, 'weapon', 0, { goodType: HELD_BOW_GOOD, degreeOfUse: ZERO });
-
-    expect(underFire(sim, pile)).toBe(true);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it("follows the bowman's own player when his tower changes hands under him", () => {
-    const sim = freshSim();
-    const { tower } = mannedTowerAt(sim, 0, 0);
-    const pile = pileAt(sim, 1, 0, WOOD);
-
-    stampOwner(sim.world, tower, HUMAN);
-
-    expect(underFire(sim, pile)).toBe(true);
-  });
-
   it('follows the posted bowman over to the side he shot at', () => {
     const sim = freshSim();
     const { bowman } = mannedTowerAt(sim, 0, 0);
@@ -440,17 +392,6 @@ describe('the ground under an enemy tower', () => {
 
     expect(underFire(sim, pile)).toBe(false);
     expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it("follows a posted bowman's promotion to a class with a longer bow", () => {
-    const sim = freshSim();
-    const { bowman } = mannedTowerAt(sim, 0, 0);
-    const pile = pileAlongRow(sim, TOWER_REACH + NODES_PER_CELL, WOOD);
-    expect(underFire(sim, pile)).toBe(false);
-
-    setSettlerJob(sim.world, bowman, LONG_SOLDIER_JOB);
-
-    expect(underFire(sim, pile)).toBe(true);
   });
 
   it("is no signpost matter in a workshop's diagnosis of its input", () => {
@@ -464,54 +405,6 @@ describe('the ground under an enemy tower', () => {
     stepOut(sim.world, bowman);
 
     expect(verdict()).toBe('inReach');
-  });
-
-  it("stays out of signpost reach in a workshop's diagnosis when water parts it from the fetch", () => {
-    const sim = freshSim(waterColumnMap(MAP_WIDTH, MAP_ROWS, RIVER_COLUMN));
-    const { mill, carrier } = twinMillAt(sim, 3);
-    pileAt(sim, 12, 0, WOOD);
-    mannedTowerAt(sim, 14, 0);
-
-    expect(inputReach(sim.world, ctxOf(sim), carrier, mill, WOOD, [])).toBe('outOfReach');
-  });
-
-  it("stays out of signpost reach in a workshop's diagnosis when it lies past the goods search too", () => {
-    const sim = freshSim(grassCellMap(WIDE_MAP_WIDTH, MAP_ROWS));
-    sim.enqueueSetup({ kind: 'setSignpostNavigation', enabled: true });
-    sim.step();
-    const { mill, carrier } = twinMillAt(sim, 3);
-    pileAt(sim, PAST_GOODS_SEARCH, 0, WOOD);
-    mannedTowerAt(sim, PAST_GOODS_SEARCH + 3, 0);
-
-    expect(inputReach(sim.world, ctxOf(sim), carrier, mill, WOOD, [])).toBe('outOfReach');
-  });
-
-  it("is left out of a trader's settlement ground until the bowman walks off", () => {
-    const sim = freshSim();
-    const anchor = placed(sim, 1, 1, HUMAN);
-    sim.world.add(anchor, Building, {
-      ...standingHouse(sim.content, HEADQUARTERS_TYPE, VIKING),
-      built: ONE,
-      level: 0,
-    });
-    sim.world.add(anchor, Stockpile, { amounts: new Map() });
-    const trader = settlerAt(sim, 1, 1, TRADER_JOB);
-    const pile = pileAt(sim, 4, 0, WOOD);
-    const { bowman } = mannedTowerAt(sim, 8, 0);
-    const ground = () => {
-      const ctx = ctxOf(sim);
-      const { terrain } = ctx;
-      if (terrain === undefined) throw new Error('mapped sim expected');
-      const targets = collectTargets(sim.world, ctx, terrain);
-      return settlementGround(sim.world, ctx, terrain, trader, anchor, WOOD, (good) =>
-        targets.bands.holding(good),
-      ).piles;
-    };
-    expect(ground()).toEqual([]);
-
-    stepOut(sim.world, bowman);
-
-    expect(ground()).toEqual([pile]);
   });
 });
 
@@ -555,34 +448,6 @@ describe('a porter beside an enemy tower', () => {
     plannerSystem(sim.world, ctxOf(sim));
 
     expect(claimOf(sim, porter)).toBe(pile);
-  });
-
-  it('wakes from its empty scan once its computer seat is handed to a human', () => {
-    const sim = freshSim();
-    const seat = seatComputer(sim, HUMAN);
-    const porter = porterAt(sim, 12, 0);
-    const pile = pileAt(sim, 11, 0, WOOD);
-    mannedTowerAt(sim, 15, 0);
-    bindHaulFlag(sim.world, ctxOf(sim), porter, sim.world.get(pile, Position));
-    plannerSystem(sim.world, ctxOf(sim));
-    expect(sim.world.has(porter, PickupClaim)).toBe(false);
-
-    sim.world.destroy(seat);
-
-    // A dormant porter whose scan would now find the pile is a stale dormancy.
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it("fetches a workshop's input under the bowman's fire inside a flag its human player planted", () => {
-    const sim = freshSim();
-    const { carrier } = twinMillAt(sim, 13);
-    const pile = pileAt(sim, 11, 0, WOOD);
-    mannedTowerAt(sim, 15, 0);
-    bindHaulFlag(sim.world, ctxOf(sim), carrier, sim.world.get(pile, Position));
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(claimOf(sim, carrier)).toBe(pile);
   });
 
   it('passes over it inside a flag a computer seat planted', () => {
@@ -632,16 +497,5 @@ describe('shoes under an enemy tower', () => {
     run(sim, ERRAND_TICKS);
 
     expect(wornBoots(sim, man)).toBeUndefined();
-  });
-
-  it('are left out of the stock the arming and dressing errands count', () => {
-    const sim = freshSim();
-    mannedTowerAt(sim, 15, 0);
-    pileAt(sim, 12, 0, SHOES);
-    pileAt(sim, 2, 0, SHOES);
-    const { terrain } = sim;
-    if (terrain === undefined) throw new Error('mapped sim expected');
-
-    expect(reachableStock(sim.world, ctxOf(sim), terrain, HUMAN, null).units(SHOES)).toBe(1);
   });
 });

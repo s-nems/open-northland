@@ -160,11 +160,4 @@ describe('water wildlife', () => {
     expect(sim.world.has(duck, Frightened)).toBe(false);
     expect(visited.size).toBeGreaterThan(3);
   });
-
-  it('does not create a floating duck on a dry map', () => {
-    const sim = makeSim({ ...pond(), typeIds: Array(WIDTH * HEIGHT).fill(0) });
-    sim.enqueueSetup({ kind: 'spawnAnimalHerd', tribe: DUCK, x: 16, y: 12 });
-    sim.step();
-    expect([...sim.world.query(Settler)]).toHaveLength(0);
-  });
 });

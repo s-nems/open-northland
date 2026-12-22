@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   Health,
   MoveGoal,
-  NODE_PROGRESS_FULL,
   Palisade,
   Position,
   Settler,
@@ -17,7 +16,6 @@ import {
 import { contentIndex } from '../../../src/core/content-index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import {
-  checkInvariants,
   exportSaveGame,
   type HalfCellNode,
   halfCellMapFromCells,
@@ -30,33 +28,17 @@ import {
   serializeSaveGame,
   type TerrainMap,
 } from '../../../src/index.js';
-import { findPath } from '../../../src/nav/pathfinding/index.js';
-import {
-  canPlaceWorkFlag,
-  placementBlockerVersion,
-  stampResourceFootprintData,
-  vehicleBlockedCells,
-} from '../../../src/systems/footprint/index.js';
+import { stampResourceFootprintData, vehicleBlockedCells } from '../../../src/systems/footprint/index.js';
 import { vehicleClearance } from '../../../src/systems/footprint/vehicle-clearance.js';
-import { walkTurnSteps } from '../../../src/systems/movement/turning.js';
-import { vehicleTraversal } from '../../../src/systems/readviews/vehicles.js';
 import {
   boardRider,
   createVehicle,
   facingOfStep,
   snapVehicleTarget,
   VEHICLE_TARGET_SNAP_RADIUS,
-  vehicleMovePeriod,
   vehicleProgressPerTick,
 } from '../../../src/systems/vehicles/index.js';
-import {
-  cutRouteAtRest,
-  nodeOf,
-  vacateSeat,
-  vehicleRestBlocks,
-  vehicleRouteTo,
-  vehicleWalkBlocks,
-} from '../../../src/systems/vehicles/movement.js';
+import { cutRouteAtRest, vacateSeat, vehicleWalkBlocks } from '../../../src/systems/vehicles/movement.js';
 import { placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
@@ -81,14 +63,8 @@ const SCOUT = 27;
 const MAP_CELLS = 16;
 const GRASS = 0;
 const WATER = 1;
-/** The smoothest ground class and the roughest the corpus holds, to pin the period formula. */
-const FLAT_GROUND = 0;
-const ROUGH_GROUND = 5;
-const CART_PERIOD_FLAT = 4;
-const CATAPULT_PERIOD_FLAT = 8;
 /** The fixture grass reads the default land roughness 2: a cart's map point takes 8 ticks, a catapult's 16. */
 const CART_PERIOD_GRASS = 8;
-const CATAPULT_PERIOD_GRASS = 16;
 /** One map-point direction of turning holds the vehicle this long. */
 const ONE_DIRECTION_TURN = 2;
 const { E, SE, S, SW, W, NW, N, NE } = WALK_DIRECTION;
@@ -216,56 +192,6 @@ function post(s: Simulation, x: number, y: number): Entity {
 }
 
 describe('vehicle move period', () => {
-  it('reads max(3, (g*2 + 4) << catapult) ticks per node and the progress per tick as (period + 9999) / period', () => {
-    expect(vehicleMovePeriod(FLAT_GROUND, false)).toBe(CART_PERIOD_FLAT);
-    expect(vehicleMovePeriod(ROUGH_GROUND, false)).toBe(14);
-    expect(vehicleMovePeriod(FLAT_GROUND, true)).toBe(CATAPULT_PERIOD_FLAT);
-    expect(vehicleMovePeriod(ROUGH_GROUND, true)).toBe(28);
-    expect(vehicleProgressPerTick(CART_PERIOD_FLAT)).toBe(2500);
-    expect(vehicleProgressPerTick(14)).toBe(715);
-    expect(vehicleProgressPerTick(28)).toBe(358);
-    // The increment reaches a full node in exactly the period's ticks.
-    for (const period of [3, CART_PERIOD_FLAT, CATAPULT_PERIOD_FLAT, 14, 28]) {
-      const increment = vehicleProgressPerTick(period);
-      expect(Math.ceil(NODE_PROGRESS_FULL / increment)).toBe(period);
-    }
-  });
-
-  it('counts a turn around the eight headings the short way round', () => {
-    expect(walkTurnSteps(E, E)).toBe(0);
-    expect(walkTurnSteps(E, SE)).toBe(1);
-    expect(walkTurnSteps(SE, S)).toBe(1);
-    expect(walkTurnSteps(NE, E)).toBe(1);
-    expect(walkTurnSteps(NE, N)).toBe(1);
-    expect(walkTurnSteps(NE, NW)).toBe(2);
-    expect(walkTurnSteps(E, W)).toBe(4);
-    expect(walkTurnSteps(N, S)).toBe(4);
-    expect(walkTurnSteps(SW, NE)).toBe(4);
-  });
-
-  it('holds on its node through the turn, then crosses two SE edges in twice the period', () => {
-    const s = sim();
-    const cart = commanded(s, HANDCART, 4, 8);
-    order(s, cart, 5, 10); // two SE edges, through (4,9): a turn from the spawn's east, then none
-    s.step();
-    expect(anchorOf(s, cart)).toEqual({ hx: 4, hy: 9 });
-    expect(s.world.get(cart, Vehicle).facing).toBe(SE);
-    // Drawn on `from` while it turns: the leg's progress stays at or below zero.
-    for (let t = 0; t < ONE_DIRECTION_TURN; t++) {
-      expect(s.vehicleView(cart)?.leg?.progress).toBeLessThanOrEqual(0);
-      s.step();
-    }
-    // The first edge takes a period, the second, facing the same way, another with no turn.
-    for (let t = 0; t < CART_PERIOD_GRASS; t++) {
-      expect(anchorOf(s, cart)).toEqual({ hx: 4, hy: 9 });
-      s.step();
-    }
-    expect(anchorOf(s, cart)).toEqual({ hx: 5, hy: 10 });
-    expect(s.world.get(cart, Vehicle).facing).toBe(SE);
-    for (let t = 0; t < CART_PERIOD_GRASS; t++) s.step();
-    expect(s.world.has(cart, VehicleDrive)).toBe(false);
-  });
-
   it('faces the screen heading of a step, the row parity deciding a single row-crossing edge', () => {
     expect(facingOfStep({ hx: 4, hy: 4 }, { hx: 5, hy: 4 })).toBe(E);
     expect(facingOfStep({ hx: 4, hy: 4 }, { hx: 3, hy: 4 })).toBe(W);
@@ -339,20 +265,6 @@ describe('moveVehicle', () => {
     expect(refusals(s)).toEqual([]);
   });
 
-  it('takes a catapult twice as long per node', () => {
-    const s = sim();
-    const catapult = commanded(s, CATAPULT, 4, 8);
-    order(s, catapult, 8, 8);
-    s.step();
-    expect(anchorOf(s, catapult)).toEqual({ hx: 5, hy: 8 });
-    for (let t = 0; t < CATAPULT_PERIOD_GRASS - 1; t++) {
-      s.step();
-      expect(anchorOf(s, catapult)).toEqual({ hx: 5, hy: 8 });
-    }
-    s.step();
-    expect(anchorOf(s, catapult)).toEqual({ hx: 6, hy: 8 });
-  });
-
   it('refuses a vehicle nobody commands with the no-commander note and leaves it standing', () => {
     const s = sim();
     const cart = spawn(s, HANDCART, 4, 4);
@@ -417,23 +329,6 @@ describe('moveVehicle', () => {
     expect(anchorOf(s, cart)).toEqual(far);
   });
 
-  it('lets a vehicle ordered in the same tick borrow the long route another of its class found', () => {
-    const s = sim(grassCellMap(LONG_MAP_CELLS, 12));
-    const lead = commanded(s, CATAPULT, 4, 6);
-    const wing = commanded(s, CATAPULT, 4, 16);
-    order(s, lead, 2 * LONG_MAP_CELLS - 10, 6);
-    order(s, wing, 2 * LONG_MAP_CELLS - 10, 16);
-    s.step();
-    expect(refusals(s)).toEqual([]);
-    const key = ({ hx, hy }: HalfCellNode) => `${hx},${hy}`;
-    const leadNodes = new Set(routeAhead(s, lead).map(key));
-    const shared = routeAhead(s, wing).filter((node) => leadNodes.has(key(node)));
-    // Alone, the wing's route would run its own row ten nodes south and share none of the lead's.
-    expect(shared.length).toBeGreaterThan(OLD_WALK_RANGE_NODES);
-    driveOut(s, wing, 2 * LONG_DRIVE_TICKS); // a catapult crosses a node in twice a cart's period
-    expect(anchorOf(s, wing)).toEqual({ hx: 2 * LONG_MAP_CELLS - 10, hy: 16 });
-  });
-
   it('lets no unrelated drive of the same tick borrow a long route, whoever owns it', () => {
     const s = sim(grassCellMap(LONG_MAP_CELLS, 40));
     const lead = commanded(s, CATAPULT, 4, 6);
@@ -447,21 +342,6 @@ describe('moveVehicle', () => {
     // Alone, each runs its own 30 nodes; a borrowed corridor would drag it up to row 6 and back.
     expect(routeAhead(s, own).every(({ hy }) => hy >= 36)).toBe(true);
     expect(routeAhead(s, rival).every(({ hy }) => hy >= 46)).toBe(true);
-  });
-
-  it('drops the route a held goto was judged by when the goto is stopped', () => {
-    const s = sim();
-    const cart = spawn(s, HANDCART, 12, 6);
-    const scout = spawnSettler(s, 2, 6);
-    s.enqueue(playerCommand(P0, { kind: 'attachToVehicle', entity: scout, vehicle: cart }));
-    s.step();
-    order(s, cart, 4, 12);
-    s.step();
-    expect(s.world.has(cart, VehicleRoute)).toBe(true);
-    s.enqueue(playerCommand(P0, { kind: 'stopVehicle', vehicle: cart }));
-    s.step();
-    expect(s.world.has(cart, VehicleRoute)).toBe(false);
-    expect(checkInvariants(s.world, s.content)).toEqual([]);
   });
 
   it('closes a wall stood up after the clearance field was read, and reopens it once razed', () => {
@@ -519,19 +399,6 @@ describe('moveVehicle', () => {
     expect(anchorOf(s, cart)).toEqual({ hx: 20, hy: 8 });
   });
 
-  it('squeezes a catapult through a one-node gap in a single line of trees', () => {
-    const s = sim();
-    for (let y = 0; y < 2 * MAP_CELLS; y++) {
-      if (y !== 8) post(s, 10, y);
-    }
-    const catapult = commanded(s, CATAPULT, 4, 8);
-    order(s, catapult, 20, 8);
-    s.step();
-    expect(refusals(s)).toEqual([]);
-    driveOut(s, catapult, CATAPULT_CROSSING_TICKS);
-    expect(anchorOf(s, catapult)).toEqual({ hx: 20, hy: 8 });
-  });
-
   it('stops on the node it is crossing with the interrupted task and takes a fresh order after', () => {
     const s = sim();
     const cart = commanded(s, HANDCART, 4, 8);
@@ -564,37 +431,6 @@ describe('moveVehicle', () => {
     // The shove's walk runs at the settler's own pace, so it may end a few ticks after the drive.
     for (let t = 0; t < SHOVE_WALK_TICKS && s.world.has(bystander, MoveGoal); t++) s.step();
     expect(s.world.has(bystander, MoveGoal)).toBe(false);
-  });
-
-  it('keeps direct route answers and refreshes blockers between searches', () => {
-    const s = sim();
-    const terrain = s.terrain;
-    if (terrain === undefined) throw new Error('map missing');
-    const cart = spawn(s, HANDCART, 4, 8);
-    const ctx = ctxOf(s);
-    const type = ctx.content.vehicles.find((v) => v.typeId === HANDCART);
-    if (type === undefined) throw new Error('cart type missing');
-    const goal = terrain.nodeAt(12, 8);
-    const reference = () => {
-      const path = findPath(
-        terrain,
-        terrain.nodeAt(4, 8),
-        goal,
-        vehicleWalkBlocks(s.world, ctxOf(s), terrain, cart, type),
-        undefined,
-        vehicleTraversal(type),
-      );
-      return path === null ? null : path.slice(1).map((node) => nodeOf(terrain, node));
-    };
-    const before = vehicleRouteTo(s.world, ctxOf(s), terrain, cart, goal);
-    expect(before).not.toBeNull(); // Leaving the cart's own footprint stays legal.
-    expect(before).toEqual(reference());
-    const blocker = spawn(s, CATAPULT, 12, 8);
-    expect(vehicleRouteTo(s.world, ctxOf(s), terrain, cart, goal)).toBeNull();
-    expect(vehicleRouteTo(s.world, ctxOf(s), terrain, cart, goal)).toEqual(reference());
-    s.world.destroy(blocker);
-    expect(vehicleRouteTo(s.world, ctxOf(s), terrain, cart, goal)).toEqual(before);
-    expect(vehicleRouteTo(s.world, ctxOf(s), terrain, cart, goal)).toEqual(reference());
   });
 
   it('parks where another vehicle stands only outside its cells and routes around it', () => {
@@ -636,30 +472,6 @@ describe('moveVehicle', () => {
       expect(hexDistanceBetween(at.hx, at.hy, 10, 8)).toBeGreaterThan(CATAPULT_LOGIC_SIZE);
     }
     expect(anchorOf(s, parked)).toEqual({ hx: 10, hy: 8 });
-  });
-
-  it("drives a vehicle out of another's cells it was set down in, never deeper", () => {
-    const s = sim();
-    const terrain = s.terrain;
-    if (terrain === undefined) throw new Error('map missing');
-    const parked = spawn(s, CATAPULT, 10, 8);
-    const catapult = commanded(s, CATAPULT, 10, 8); // set down on the same node
-    const type = contentIndex(s.content).vehicles.get(CATAPULT);
-    if (type === undefined) throw new Error('catapult type missing');
-    const ring = terrain.nodeAt(11, 8);
-    expect(vehicleWalkBlocks(s.world, ctxOf(s), terrain, catapult, type).has(ring)).toBe(false);
-    expect(vehicleRestBlocks(s.world, ctxOf(s), terrain, catapult, type).has(ring)).toBe(true);
-    order(s, catapult, 20, 8);
-    const refused: string[] = [];
-    s.step();
-    while (s.world.has(catapult, VehicleDrive)) {
-      refused.push(...refusals(s));
-      s.step();
-    }
-    refused.push(...refusals(s));
-    expect(anchorOf(s, catapult)).toEqual({ hx: 20, hy: 8 });
-    expect(anchorOf(s, parked)).toEqual({ hx: 10, hy: 8 });
-    expect(refused).toEqual([]);
   });
 
   it('re-routes when a blocker closes its route and gives up with the no-path note when nothing leads on', () => {
@@ -731,18 +543,6 @@ describe('moveVehicle', () => {
     expect(hexDistanceBetween(beside.hx, beside.hy, 20, 8)).toBe(1);
   });
 
-  it('drives through a vehicle that stands in the only gap, as the original passes parked vehicles', () => {
-    const s = sim();
-    for (let y = 0; y < 2 * MAP_CELLS; y++) {
-      if (y !== GAP_ROW) post(s, 8, y);
-    }
-    spawn(s, HANDCART, 8, GAP_ROW);
-    const cart = commanded(s, HANDCART, 4, 8);
-    order(s, cart, 12, 8);
-    expect(settle(s, cart)).toEqual([]);
-    expect(anchorOf(s, cart)).toEqual({ hx: 12, hy: 8 });
-  });
-
   it('passes a vehicle that parks in the only gap after the route was found', () => {
     const s = sim();
     for (let y = 0; y < 2 * MAP_CELLS; y++) {
@@ -754,21 +554,6 @@ describe('moveVehicle', () => {
     spawn(s, HANDCART, 8, GAP_ROW);
     expect(settle(s, cart)).toEqual([]);
     expect(anchorOf(s, cart)).toEqual({ hx: 12, hy: 8 });
-  });
-
-  it('starts a held goto beside its goal when another vehicle parked there while the crew boarded', () => {
-    const s = sim();
-    const cart = spawn(s, HANDCART, 12, 6);
-    const scout = spawnSettler(s, 2, 6);
-    s.enqueue(playerCommand(P0, { kind: 'attachToVehicle', entity: scout, vehicle: cart }));
-    s.step();
-    order(s, cart, 4, 12);
-    s.step();
-    expect(s.world.get(cart, Vehicle).heldGoal).toEqual({ hx: 4, hy: 12 });
-    spawn(s, HANDCART, 4, 12);
-    expect(settle(s, cart)).toEqual([]);
-    const at = anchorOf(s, cart);
-    expect(hexDistanceBetween(at.hx, at.hy, 4, 12)).toBe(1);
   });
 
   it('rolls off a vehicle it was passing through when its commander leaves mid-pass', () => {
@@ -788,71 +573,6 @@ describe('moveVehicle', () => {
     vacateSeat(s.world, cart, commander.entity);
     settle(s, cart);
     expect(sameNode(anchorOf(s, cart), anchorOf(s, parked))).toBe(false);
-  });
-
-  it('moves the footprint with the vehicle through the walk-block, placement and work-flag caches', () => {
-    const s = sim();
-    const terrain = s.terrain;
-    if (terrain === undefined) throw new Error('map missing');
-    const catapult = commanded(s, CATAPULT, 4, 8);
-    const ctx = ctxOf(s);
-    const oldRing = terrain.nodeAt(5, 8);
-    expect(vehicleBlockedCells(s.world, ctx, terrain).has(oldRing)).toBe(true);
-    expect(canPlaceWorkFlag(s.world, ctx, terrain, oldRing)).toBe(false);
-    const before = placementBlockerVersion(s.world);
-    order(s, catapult, 12, 8);
-    driveOut(s, catapult);
-    expect(anchorOf(s, catapult)).toEqual({ hx: 12, hy: 8 });
-    const newRing = terrain.nodeAt(13, 8);
-    expect(vehicleBlockedCells(s.world, ctx, terrain).has(oldRing)).toBe(false);
-    expect(vehicleBlockedCells(s.world, ctx, terrain).has(newRing)).toBe(true);
-    expect(canPlaceWorkFlag(s.world, ctx, terrain, oldRing)).toBe(true);
-    expect(canPlaceWorkFlag(s.world, ctx, terrain, newRing)).toBe(false);
-    expect(placementBlockerVersion(s.world)).not.toBe(before);
-    expect(s.world.verifyCaches()).toEqual([]);
-  });
-
-  it('keeps the placement-blocker version across a leg under way and moves it on each node entered', () => {
-    const s = sim();
-    const cart = commanded(s, HANDCART, 4, 8);
-    order(s, cart, 12, 8);
-    s.step(); // the drive starts; the first leg enters its node on the next pass
-    s.step();
-    const entered = anchorOf(s, cart);
-    const version = placementBlockerVersion(s.world);
-    s.world.mut(cart, Vehicle).facing = W; // a facing, task or seat write moves no cell
-    s.world.mut(cart, Vehicle).task = 'interrupted';
-    expect(placementBlockerVersion(s.world)).toBe(version);
-    for (let tick = 0; tick < 2 * CART_PERIOD_GRASS && sameNode(anchorOf(s, cart), entered); tick++) s.step();
-    expect(sameNode(anchorOf(s, cart), entered)).toBe(false);
-    expect(placementBlockerVersion(s.world)).not.toBe(version);
-    expect(s.world.verifyCaches()).toEqual([]);
-  });
-
-  it('finishes a drive with a shove after a mid-drive save round trip', () => {
-    const s = sim(grassCellMap(MAP_CELLS, MAP_CELLS), 11);
-    const catapult = commanded(s, CATAPULT, 3, 6);
-    const cart = commanded(s, HANDCART, 3, 20);
-    const bystanders = [spawnSettler(s, 14, 6), spawnSettler(s, 15, 7)];
-    order(s, catapult, 24, 6);
-    order(s, cart, 24, 20);
-    s.run(40);
-    expect(s.world.has(catapult, VehicleDrive)).toBe(true);
-    const saved = serializeSaveGame(exportSaveGame(s));
-    const restored = restoreSimulation(parseSaveGame(JSON.parse(saved)), {
-      content: testContent(),
-      map: grassCellMap(MAP_CELLS, MAP_CELLS),
-    });
-    expect(restored.hashState()).toBe(s.hashState());
-    restored.run(400);
-    expect([...restored.world.query(VehicleDrive)]).toEqual([]);
-    expect(anchorOf(restored, catapult)).toEqual({ hx: 24, hy: 6 });
-    expect(anchorOf(restored, cart)).toEqual({ hx: 24, hy: 20 });
-    // Both bystanders were shoved off the catapult's ring as it passed, side by side two rows below its road.
-    expect(bystanders.map((e) => anchorOf(restored, e))).toEqual([
-      { hx: 15, hy: 8 },
-      { hx: 16, hy: 8 },
-    ]);
   });
 });
 

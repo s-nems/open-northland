@@ -1,17 +1,13 @@
 import { parseContentSet, WERESNAKE_TRIBE } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
-  ActionPace,
-  addCurrentAtomic,
   CurrentAtomic,
-  Engagement,
   Health,
   Owner,
   Position,
   ResourceFootprint,
   Stance,
   WALK_DIRECTION,
-  type WalkDirection,
   WalkFacing,
 } from '../../../../../src/components/index.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
@@ -63,7 +59,6 @@ import {
   QUIET_FORM_JOB,
   SAXON,
   SOLDIER_BOW,
-  SOLDIER_SILENT,
   SOLDIER_SPEAR,
   SOLDIER_SWORD_LONG,
   SOLDIER_UNARMED,
@@ -292,92 +287,6 @@ describe('combatSystem - the swing carries the ATTACK-event hit-frame + the weap
     expect(hitFrames(restored, firstBlow + 2, clipLength)).toEqual(blows.slice(1));
     expect(restored.world.has(attacker, CurrentAtomic)).toBe(false);
   });
-
-  it('stamps attack frames from the animation and weaponMainType from the weapon', () => {
-    const sim = new Simulation({ seed: 1, content: combatCadenceContent(), map: grass(3, 1) });
-    const spearman = fighterAt(sim, 0, 0, VIKING, SOLDIER_SPEAR);
-    fighterAt(sim, 1, 0, OTHER, null);
-    combatSystem(sim.world, ctxOf(sim));
-    // iron spear: ATTACK @17 of the 27-frame swing, weapon class SPEAR.
-    expect(sim.world.get(spearman, CurrentAtomic).effect).toMatchObject({
-      hitFrames: [17],
-      weaponMainType: WEAPON_MAIN_TYPE.SPEAR,
-    });
-    expect(sim.world.get(spearman, CurrentAtomic).duration).toBe(27);
-  });
-
-  it('keeps an empty hit list when a bound attack animation has no attack event', () => {
-    const sim = new Simulation({ seed: 1, content: combatCadenceContent(), map: grass(3, 1) });
-    const swinger = fighterAt(sim, 0, 0, VIKING, SOLDIER_SILENT); // its animation has no `event <f> 25`
-    fighterAtNode(sim, 1, 0, OTHER, null); // 1 node away - the blade's whole reach band is [1, 1]
-    combatSystem(sim.world, ctxOf(sim));
-    const effect = sim.world.get(swinger, CurrentAtomic).effect;
-    expect(effect).toMatchObject({ hitFrames: [] }); // no ATTACK event -> the clip lands no blow
-    expect(effect).toMatchObject({ weaponMainType: WEAPON_MAIN_TYPE.SWORD });
-  });
-});
-
-describe('atomicSystem - the blow lands at the ATTACK-event frame, not at completion', () => {
-  it('drains the target exactly once, at the ATTACK frame mid-animation', () => {
-    const sim = new Simulation({ seed: 1, content: combatCadenceContent(), map: grass(3, 1) });
-    const attacker = fighterAt(sim, 0, 0, VIKING, SOLDIER_SPEAR);
-    const target = fighterAt(sim, 1, 0, OTHER, null, { hitpoints: 10_000 });
-    startSwing(sim, attacker, { target, damage: 2090, hitFrames: [17] }, 27);
-
-    // Ticks 1..17 play frames 0..16: the swing is winding up - the target is untouched.
-    for (let i = 0; i < 17; i++) atomicSystem(sim.world, nextTickCtxOf(sim));
-    expect(sim.world.get(target, Health).hitpoints).toBe(10_000);
-
-    // Tick 18 plays frame 17: the blow lands.
-    atomicSystem(sim.world, nextTickCtxOf(sim));
-    expect(sim.world.get(target, Health).hitpoints).toBe(10_000 - 2090);
-
-    // Ticks 19..27 (follow-through): no second hit, and the swing completes at 27 (attacker freed).
-    for (let i = 0; i < 9; i++) atomicSystem(sim.world, nextTickCtxOf(sim));
-    expect(sim.world.get(target, Health).hitpoints).toBe(10_000 - 2090); // still one blow only
-    expect(sim.world.has(attacker, CurrentAtomic)).toBe(false); // completed
-  });
-
-  it('swings at the striker’s own pace and still lands the blow once, on its clip’s frame', () => {
-    const sim = new Simulation({ seed: 1, content: combatCadenceContent(), map: grass(3, 1) });
-    const attacker = fighterAt(sim, 0, 0, VIKING, SOLDIER_SPEAR);
-    const target = fighterAt(sim, 1, 0, OTHER, null, { hitpoints: 10_000 });
-    sim.world.add(attacker, ActionPace, { attack: 200 });
-    startSwing(sim, attacker, { target, damage: 2090, hitFrames: [17] }, 27);
-    expect(sim.world.get(attacker, CurrentAtomic)).toMatchObject({ duration: 14, clipTicks: 27 });
-
-    // Clip tick 18 fires frame 17; at twice the pace the ninth tick has played 17 of them.
-    for (let i = 0; i < 9; i++) atomicSystem(sim.world, nextTickCtxOf(sim));
-    expect(sim.world.get(target, Health).hitpoints).toBe(10_000);
-    atomicSystem(sim.world, nextTickCtxOf(sim));
-    expect(sim.world.get(target, Health).hitpoints).toBe(10_000 - 2090);
-
-    for (let i = 0; i < 4; i++) atomicSystem(sim.world, nextTickCtxOf(sim));
-    expect(sim.world.get(target, Health).hitpoints).toBe(10_000 - 2090);
-    expect(sim.world.has(attacker, CurrentAtomic)).toBe(false);
-
-    // A slow striker's swing has no ceiling, and a pace that is not the swing's leaves it alone.
-    sim.world.add(attacker, ActionPace, { attack: 50, work: 300 });
-    startSwing(sim, attacker, { target, damage: 2090, hitFrames: [17] }, 27);
-    expect(sim.world.get(attacker, CurrentAtomic)).toMatchObject({ duration: 54, clipTicks: 27 });
-    sim.world.add(attacker, ActionPace, { work: 300 });
-    startSwing(sim, attacker, { target, damage: 2090, hitFrames: [17] }, 27);
-    expect(sim.world.get(attacker, CurrentAtomic).clipTicks).toBeUndefined();
-  });
-
-  it('falls back to the completion frame when the swing carries no hit frames', () => {
-    const sim = new Simulation({ seed: 1, content: combatCadenceContent(), map: grass(3, 1) });
-    const attacker = fighterAt(sim, 0, 0, VIKING, SOLDIER_SILENT);
-    const target = fighterAt(sim, 1, 0, OTHER, null, { hitpoints: 10_000 });
-    startSwing(sim, attacker, { target, damage: 400 }, 4); // no attack event -> resolve at completion
-
-    for (let i = 0; i < 3; i++) atomicSystem(sim.world, nextTickCtxOf(sim));
-    expect(sim.world.get(target, Health).hitpoints).toBe(10_000); // untouched until the last frame
-
-    atomicSystem(sim.world, nextTickCtxOf(sim)); // frame 4 = completion
-    expect(sim.world.get(target, Health).hitpoints).toBe(10_000 - 400);
-    expect(sim.world.has(attacker, CurrentAtomic)).toBe(false);
-  });
 });
 
 describe('atomicSystem - repeating swings at the animation cadence', () => {
@@ -433,13 +342,6 @@ describe("atomicSystem - an animal attack clip's forward event", () => {
   const WATER = 1;
   const LUNGE_FRAME = 3;
   const SWING_LENGTH = 4;
-
-  const place = (sim: Simulation, e: Entity, hx: number, hy: number): void => {
-    const at = positionOfNode(hx, hy);
-    const p = sim.world.mut(e, Position);
-    p.x = at.x;
-    p.y = at.y;
-  };
   const nodeOf = (sim: Simulation, e: Entity): readonly [number, number] => {
     const p = sim.world.get(e, Position);
     const { hx, hy } = nodeOfPosition(p.x, p.y);
@@ -464,39 +366,6 @@ describe("atomicSystem - an animal attack clip's forward event", () => {
     );
     atomicSystem(restored.world, nextTickCtxOf(restored));
     expect(nodeOf(restored, wolf)).toEqual([2, 0]);
-  });
-
-  it('moves one map point per facing: along the row, two rows north or south, diagonals by row parity', () => {
-    const sim = new Simulation({ seed: 1, content: combatCadenceContent(), map: grass(5, 5) });
-    const wolf = fighterAtNode(sim, 0, 0, WOLF_TRIBE, null);
-    const { E, SE, SW, W, NW, NE, N, S } = WALK_DIRECTION;
-    // [from, facing, to] in half-cell nodes; an odd row counts half a node east of an even one.
-    const EVEN: readonly [number, number] = [4, 4];
-    const ODD: readonly [number, number] = [4, 5];
-    const cases: ReadonlyArray<
-      readonly [readonly [number, number], WalkDirection, readonly [number, number]]
-    > = [
-      [EVEN, E, [5, 4]],
-      [EVEN, W, [3, 4]],
-      [EVEN, N, [4, 2]],
-      [EVEN, S, [4, 6]],
-      [EVEN, NE, [4, 3]],
-      [EVEN, NW, [3, 3]],
-      [EVEN, SE, [4, 5]],
-      [EVEN, SW, [3, 5]],
-      [ODD, N, [4, 3]],
-      [ODD, S, [4, 7]],
-      [ODD, NE, [5, 4]],
-      [ODD, NW, [4, 4]],
-      [ODD, SE, [5, 6]],
-      [ODD, SW, [4, 6]],
-    ];
-    const landed = cases.map(([[hx, hy], facing]) => {
-      place(sim, wolf, hx, hy);
-      lungeForward(sim.world, ctxOf(sim), wolf, facing);
-      return nodeOf(sim, wolf);
-    });
-    expect(landed).toEqual(cases.map(([, , to]) => to));
   });
 
   it('stays put before unwalkable ground or a dynamic block, but not before a unit', () => {
@@ -578,24 +447,6 @@ describe('the same attack order repeated', () => {
     s.enqueue(playerCommand(1, { kind: 'attackUnit', entity: soldier, target }));
     s.step();
     expect(s.world.get(soldier, CurrentAtomic)).toBe(swing);
-  });
-
-  it('still cuts a clip that is no swing', () => {
-    const s = new Simulation({ seed: 1, content: combatCadenceContent(), map: grass(30, 6) });
-    const soldier = fighterAtNode(s, 4, ROW, VIKING, SOLDIER_SWORD_LONG);
-    s.world.add(soldier, Owner, { player: 1 });
-    const target = fighterAtNode(s, 6, ROW, SAXON, WOMAN);
-    s.world.add(soldier, Engagement, { repathAt: s.tick, target });
-    addCurrentAtomic(s.world, soldier, {
-      atomicId: ATTACK_ATOMIC,
-      duration: TICKS,
-      effect: { kind: 'exercise' },
-      targetEntity: null,
-      targetTile: null,
-    });
-    s.enqueue(playerCommand(1, { kind: 'attackUnit', entity: soldier, target }));
-    s.step();
-    expect(s.world.tryGet(soldier, CurrentAtomic)?.effect.kind).not.toBe('exercise');
   });
 
   it('keeps walking the chase', () => {

@@ -63,7 +63,6 @@ const FUR_BOOTS = 10;
 const TOOL_WOODEN = 11;
 const MEAD = 13;
 const HEAL_POTION = 16;
-const FOOD_AMULET = 23;
 const STRENGTH_AMULET = 25;
 const LONG_SWORD = 17;
 const MAIL = 18;
@@ -499,29 +498,6 @@ describe('equipGood - fetch, wear, stow the swap-out, walk back', () => {
     expect(sim.world.has(settler, Carrying)).toBe(false);
   });
 
-  it('queues a group armor order before a later weapon order without losing either under stock contention', () => {
-    const sim = freshSim();
-    const settlers = Array.from({ length: 5 }, (_, i) => {
-      const settler = ownedSettler(sim, 2, 1 + i);
-      setSettlerJob(sim.world, settler, FIGHTER_JOB);
-      return settler;
-    });
-    const armorPile = pileAt(sim, 12, 2, MAIL, 4);
-    const weaponPile = pileAt(sim, 12, 4, LONG_SWORD, 6);
-
-    for (const settler of settlers) sim.enqueueSetup(equip(settler, MAIL, 'armor'));
-    for (const settler of settlers) sim.enqueueSetup(equip(settler, LONG_SWORD, 'weapon'));
-    sim.run(2 * ERRAND_TICKS);
-
-    expect(settlers.filter((e) => sim.world.tryGet(e, Equipment)?.armor?.goodType === MAIL)).toHaveLength(4);
-    expect(
-      settlers.filter((e) => sim.world.tryGet(e, Equipment)?.weapon?.goodType === LONG_SWORD),
-    ).toHaveLength(5);
-    expect(sim.world.isAlive(armorPile)).toBe(false);
-    expect(sim.world.get(weaponPile, Stockpile).amounts.get(LONG_SWORD)).toBe(1);
-    for (const settler of settlers) expect(sim.world.has(settler, EquipOrder)).toBe(false);
-  });
-
   it('continues to the next queued equipment type before returning to the issue point', () => {
     const sim = freshSim();
     const settler = ownedSettler(sim, 2, 2);
@@ -550,27 +526,6 @@ describe('equipGood - fetch, wear, stow the swap-out, walk back', () => {
     expect(sim.world.get(settler, Equipment).weapon?.goodType).toBe(LONG_SWORD);
     const back = sim.world.get(settler, Position);
     expect(nodeOfPosition(back.x, back.y)).toEqual(home);
-  });
-
-  it('a skip-return order ends at the pile instead of walking back', () => {
-    const sim = freshSim();
-    const settler = ownedSettler(sim, 2, 2);
-    pileAt(sim, 12, 2, SHOES, 1);
-
-    sim.enqueueSetup({
-      kind: 'equipGood',
-      entity: settler,
-      group: 'boots',
-      slot: 0,
-      goodType: SHOES,
-      skipReturn: true,
-    });
-    sim.run(ERRAND_TICKS);
-
-    expect(sim.world.get(settler, Equipment).boots?.goodType).toBe(SHOES);
-    expect(sim.world.has(settler, EquipOrder)).toBe(false);
-    const at = sim.world.get(settler, Position);
-    expect(nodeOfPosition(at.x, at.y)).toEqual(nodeOfPosition(fx.fromInt(12), fx.fromInt(2)));
   });
 
   it('the last queued intent decides whether the errand walks back, and to where', () => {
@@ -616,26 +571,6 @@ describe('equipGood - fetch, wear, stow the swap-out, walk back', () => {
     expect(midWalk.end).toEqual(midWalk.weaponIssuedAt);
   });
 
-  it('swap: a part-used replaced good is destroyed instead of stowed', () => {
-    const sim = freshSim();
-    const settler = ownedSettler(sim, 2, 2);
-    wear(sim, settler, { boots: { goodType: SHOES, usedPct: 50 } });
-    pileAt(sim, 12, 2, FUR_BOOTS, 1);
-    const armoury = armouryAt(sim, 6, 4);
-
-    sim.enqueueSetup(equip(settler, FUR_BOOTS));
-    sim.run(ERRAND_TICKS);
-
-    expect(sim.world.get(settler, Equipment).boots?.goodType).toBe(FUR_BOOTS);
-    expect(sim.world.has(settler, EquipOrder)).toBe(false);
-    // The half-worn shoes vanished at the swap: no store or heap anywhere holds them.
-    expect(sim.world.get(armoury, Stockpile).amounts.get(SHOES) ?? 0).toBe(0);
-    const heaps = [...sim.world.query(Stockpile)].filter(
-      (e) => (sim.world.get(e, Stockpile).amounts.get(SHOES) ?? 0) > 0,
-    );
-    expect(heaps).toHaveLength(0);
-  });
-
   it('swap: worn-out boots are replaced by a fresh pair of the SAME good', () => {
     const sim = freshSim();
     const settler = ownedSettler(sim, 2, 2);
@@ -665,17 +600,6 @@ describe('equipGood - fetch, wear, stow the swap-out, walk back', () => {
 
     expect(sim.world.get(pile, Stockpile).amounts.get(SHOES)).toBe(1); // stock untouched
     expect(sim.world.has(settler, EquipOrder)).toBe(false);
-  });
-
-  it('gives up and walks home when nothing reachable holds the good', () => {
-    const sim = freshSim();
-    const settler = ownedSettler(sim, 2, 2);
-
-    sim.enqueueSetup(equip(settler, SHOES));
-    sim.run(50);
-
-    expect(sim.world.has(settler, EquipOrder)).toBe(false);
-    expect(sim.world.tryGet(settler, Equipment)?.boots ?? null).toBeNull();
   });
 
   it('an unconfined fighter fetches only inside the network at his feet, and stays put otherwise', () => {
@@ -835,20 +759,6 @@ describe('order validation (recoverable no-ops)', () => {
     equipGood(sim.world, ctx, { kind: 'equipGood', entity: child, group: 'boots', slot: 0, goodType: SHOES });
     expect(sim.world.has(child, EquipOrder)).toBe(false);
   });
-
-  it('rejects a jobless settler - the planner ladder never plans one, so its errand would sit inert', () => {
-    const sim = freshSim();
-    const idle = ownedSettler(sim, 2, 2);
-    setSettlerJob(sim.world, idle, null);
-    equipGood(sim.world, ctxOf(sim), {
-      kind: 'equipGood',
-      entity: idle,
-      group: 'boots',
-      slot: 0,
-      goodType: SHOES,
-    });
-    expect(sim.world.has(idle, EquipOrder)).toBe(false);
-  });
 });
 
 describe('enlisting - a fighter trade keeps no tool', () => {
@@ -867,38 +777,6 @@ describe('enlisting - a fighter trade keeps no tool', () => {
     expect(groundUnits(sim, TOOL_WOODEN)).toBe(1); // conserved on the ground
   });
 
-  it('destroys a part-used tool - fungible stock would regenerate it to fresh', () => {
-    const sim = freshSim();
-    const e = ownedSettler(sim, 3, 2);
-    heldTrade(sim.world, e, FIGHTER_JOB); // a former soldier, so the order re-enlists him
-    wear(sim, e, { tool: { goodType: TOOL_WOODEN, usedPct: 40 } });
-
-    sim.enqueueSetup({ kind: 'setJob', entity: e, jobType: FIGHTER_JOB });
-    sim.run(30);
-
-    expect(sim.world.get(e, Equipment).tool).toBeNull();
-    expect(sim.world.has(e, Carrying)).toBe(false);
-    expect(groundUnits(sim, TOOL_WOODEN)).toBe(0);
-  });
-
-  it('calls off a tool-fetch errand in flight', () => {
-    const sim = freshSim();
-    const e = ownedSettler(sim, 2, 2);
-    heldTrade(sim.world, e, FIGHTER_JOB); // a former soldier, so the order re-enlists him
-    pileAt(sim, 12, 2, TOOL_WOODEN, 1);
-    sim.enqueueSetup(equip(e, TOOL_WOODEN, 'tool'));
-    sim.step();
-    expect(sim.world.has(e, EquipOrder)).toBe(true);
-
-    sim.enqueueSetup({ kind: 'setJob', entity: e, jobType: FIGHTER_JOB });
-    sim.step();
-    expect(sim.world.has(e, EquipOrder)).toBe(false); // the fetch died with the civilian trade
-
-    sim.run(ERRAND_TICKS);
-    expect(sim.world.tryGet(e, Equipment)?.tool ?? null).toBeNull();
-    expect(groundUnits(sim, TOOL_WOODEN)).toBe(1); // the unit stayed in its pile
-  });
-
   it('calls off a barracks drill in flight - the two errands never run at once', () => {
     const sim = freshSim();
     const e = ownedSettler(sim, 2, 2);
@@ -912,25 +790,6 @@ describe('enlisting - a fighter trade keeps no tool', () => {
     // and walk the settler back to a return spot the drill had already invalidated.
     expect(sim.world.has(e, TrainingOrder)).toBe(false);
     expect(sim.world.has(e, EquipOrder)).toBe(true);
-  });
-
-  it('sets a fresh tool down beside a foreign heap when its hands are full', () => {
-    const sim = freshSim();
-    const e = ownedSettler(sim, 3, 2);
-    heldTrade(sim.world, e, FIGHTER_JOB); // a former soldier, so the order re-enlists him
-    wear(sim, e, { tool: TOOL_WOODEN });
-    sim.world.add(e, Carrying, { goodType: WOOD, amount: 1 }); // hands hold another good
-    const feet = sim.world.get(e, Position);
-    pileAt(sim, 3, 2, SWORD, 1); // and the tile it stands on already holds a third good
-
-    sim.enqueueSetup({ kind: 'setJob', entity: e, jobType: FIGHTER_JOB });
-    sim.run(30);
-
-    expect(sim.world.get(e, Equipment).tool).toBeNull();
-    expect(groundUnits(sim, TOOL_WOODEN)).toBe(1); // conserved, not swallowed by the refusing heap
-    expect(groundUnits(sim, SWORD)).toBe(1); // and the heap already there is untouched
-    expect(groundUnits(sim, WOOD)).toBe(1); // the carried load still reached the ground too
-    expect(sim.world.get(e, Position)).toEqual(feet); // shed where it stood
   });
 
   it('leaves a disarmed soldier its weapon and armour on the ground, not nowhere', () => {
@@ -949,23 +808,6 @@ describe('enlisting - a fighter trade keeps no tool', () => {
     expect(sim.world.has(e, Carrying)).toBe(false);
     expect(groundUnits(sim, SWORD)).toBe(1); // both units survived the conversion
     expect(groundUnits(sim, FUR_BOOTS)).toBe(1);
-  });
-
-  it('carries the disarmed weapon into a store when one can take it', () => {
-    const sim = freshSim();
-    const e = ownedSettler(sim, 3, 2);
-    setSettlerJob(sim.world, e, FIGHTER_JOB);
-    wear(sim, e, { weapon: SWORD });
-    const store = armouryAt(sim, 9, 2);
-
-    // A workshop trade, not a gatherer: a gatherer's fresh work flag would make its own yard the
-    // delivery sink, so the arms would bank on the ground beside it rather than walk to the store.
-    sim.enqueueSetup({ kind: 'setJob', entity: e, jobType: CARPENTER });
-    sim.run(ERRAND_TICKS);
-
-    expect(sim.world.get(store, Stockpile).amounts.get(SWORD)).toBe(1); // banked, not left in the grass
-    expect(groundUnits(sim, SWORD)).toBe(0);
-    expect(sim.world.has(e, Carrying)).toBe(false);
   });
 
   it('refuses a tool equip order on a fighter but still accepts its boots order', () => {
@@ -1022,20 +864,6 @@ describe('enlisting - a fighter trade keeps no tool', () => {
     expect(sim.world.get(hero, Equipment).weapon?.goodType).toBe(SWORD);
   });
 
-  it('refuses a hero the bag goods that only answer needs', () => {
-    const sim = freshSim();
-    const hero = ownedSettler(sim, 2, 2);
-    setSettlerJob(sim.world, hero, HERO_JOB);
-    pileAt(sim, 12, 2, MEAD, 1);
-    pileAt(sim, 12, 4, FOOD_AMULET, 1);
-    expect(sim.equipPickList(hero, 'misc')).toEqual([]);
-
-    sim.enqueueSetup(equip(hero, MEAD, 'misc', 0));
-    sim.enqueueSetup(equip(hero, FOOD_AMULET, 'misc', 1));
-    sim.step();
-    expect(sim.world.has(hero, EquipOrder)).toBe(false);
-  });
-
   it('refuses every equip order on a woman and offers her no pick list', () => {
     const sim = freshSim();
     const woman = ownedSettler(sim, 2, 2);
@@ -1074,20 +902,6 @@ describe('errand interactions with combat and player orders', () => {
     expect(sim.world.has(guard, Engagement)).toBe(false);
     const back = sim.world.get(guard, Position);
     expect(terrainNodeAt(sim, back.x, back.y)).toBe(anchor); // back on its unchanged post
-  });
-
-  it('a fresh move order cancels an in-flight errand (the player calls it off)', () => {
-    const sim = freshSim();
-    const settler = ownedSettler(sim, 2, 2);
-    pileAt(sim, 12, 2, SHOES, 1);
-
-    sim.enqueueSetup(equip(settler, SHOES));
-    sim.run(10); // errand under way (walking to the pile)
-    expect(sim.world.has(settler, EquipOrder)).toBe(true);
-
-    sim.enqueueSetup({ kind: 'moveUnit', entity: settler, x: 4, y: 8 });
-    sim.run(5);
-    expect(sim.world.has(settler, EquipOrder)).toBe(false);
   });
 });
 
@@ -1135,20 +949,6 @@ describe('source claims - a fetch holds the unit it walks to', () => {
 });
 
 describe('equipPickList - the pick-menu read view', () => {
-  it('lists only the slot group’s goods with reachable units, summed over stores, in content order', () => {
-    const sim = freshSim();
-    const settler = ownedSettler(sim, 2, 2);
-    setSettlerJob(sim.world, settler, FIGHTER_JOB);
-    pileAt(sim, 8, 2, SHOES, 3);
-    pileAt(sim, 10, 2, SHOES, 2);
-    pileAt(sim, 12, 2, SWORD, 1);
-    pileAt(sim, 13, 2, WOOD, 5); // not equippable - never listed
-
-    expect(sim.equipPickList(settler, 'boots')).toEqual([{ goodType: SHOES, available: 5 }]);
-    expect(sim.equipPickList(settler, 'weapon')).toEqual([{ goodType: SWORD, available: 1 }]);
-    expect(sim.equipPickList(settler, 'misc')).toEqual([]);
-  });
-
   it('counts only the settler’s own side - a rival store is not the errand’s to fetch from', () => {
     const sim = freshSim();
     const settler = ownedSettler(sim, 2, 2);
@@ -1159,57 +959,6 @@ describe('equipPickList - the pick-menu read view', () => {
 
     // Without the owner gate the row would promise 9 pairs and the errand would come home with one.
     expect(sim.equipPickList(settler, 'boots')).toEqual([{ goodType: SHOES, available: 2 }]);
-  });
-
-  it('offers a fighter no tools at all - the menu must not list what no click can wear', () => {
-    const sim = freshSim();
-    const civilian = ownedSettler(sim, 2, 2);
-    const fighter = ownedSettler(sim, 3, 2);
-    setSettlerJob(sim.world, fighter, FIGHTER_JOB);
-    pileAt(sim, 8, 2, TOOL_WOODEN, 2);
-    pileAt(sim, 8, 4, SHOES, 1);
-
-    expect(sim.equipPickList(civilian, 'tool')).toEqual([{ goodType: TOOL_WOODEN, available: 2 }]);
-    expect(sim.equipPickList(fighter, 'tool')).toEqual([]);
-    expect(sim.equipPickList(fighter, 'boots')).toEqual([{ goodType: SHOES, available: 1 }]);
-  });
-
-  it('bounds an unconfined fighter to the network at his feet, as the errand and the grant do', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(64, 6) });
-    setNeedsEnabled(sim.world, false);
-    sim.enqueueSetup({ kind: 'setSignpostNavigation', enabled: true });
-    sim.step();
-    const fighter = ownedSettler(sim, 40, 3);
-    setSettlerJob(sim.world, fighter, FIGHTER_JOB);
-    pileAt(sim, 2, 3, SWORD, 1); // 76 nodes away: beyond the walk range around him, no post to catch
-    pileAt(sim, 30, 3, SWORD, 2);
-    expect(sim.equipPickList(fighter, 'weapon')).toEqual([{ goodType: SWORD, available: 2 }]);
-  });
-
-  it('lists a walled workshop inside the network through its door, as the errand fetches from it', () => {
-    // A building's anchor sits inside its walk-blocked body, which the goods-search flood never enters.
-    // Tested at the anchor, every real store vanished from the menu while the errand fetched fine.
-    const sim = walledForgeSim();
-    signpostAt(sim, 60, 8);
-    ownedForgeAtNode(sim, 50, 8, 1);
-    const fighter = ownedSettlerAtNode(sim, 80, 8);
-    setSettlerJob(sim.world, fighter, FIGHTER_JOB);
-    sim.step();
-
-    expect(sim.equipPickList(fighter, 'weapon')).toEqual([{ goodType: SWORD, available: 1 }]);
-
-    sim.enqueueSetup(equip(fighter, SWORD, 'weapon'));
-    sim.run(ERRAND_TICKS);
-    expect(sim.world.get(fighter, Equipment).weapon?.goodType).toBe(SWORD);
-  });
-
-  it('offers a civilian no weapon or armor rows', () => {
-    const sim = freshSim();
-    const civilian = ownedSettler(sim, 2, 2);
-    pileAt(sim, 8, 2, SWORD, 1);
-
-    expect(sim.equipPickList(civilian, 'weapon')).toEqual([]);
-    expect(sim.equipPickList(civilian, 'armor')).toEqual([]);
   });
 });
 

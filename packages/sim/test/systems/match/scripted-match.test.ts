@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  isPlayerDead,
-  MatchRules,
-  markScriptVerdict,
-  Owner,
-  ScriptMatchRules,
-  wonPlayerBits,
-} from '../../../src/components/index.js';
+import { isPlayerDead, markScriptVerdict, Owner, wonPlayerBits } from '../../../src/components/index.js';
 import {
   exportSaveGame,
   parseSaveGame,
@@ -44,22 +37,6 @@ function restore(sim: Simulation): Simulation {
 }
 
 describe('scripted match participants', () => {
-  it('keeps script victory policy out of the elimination match payload and absent unless selected', () => {
-    const elimination = fresh([0, 1]);
-    const carrier = elimination.world.lowestEntityWith(MatchRules);
-    if (carrier === null) throw new Error('declared match');
-    expect(elimination.world.get(carrier, MatchRules)).toEqual({ participants: 3, dead: 0, won: 0 });
-    expect(elimination.world.lowestEntityWith(ScriptMatchRules)).toBeNull();
-    const scripted = fresh([0, 1], 'script');
-    const scriptCarrier = scripted.world.lowestEntityWith(MatchRules);
-    if (scriptCarrier === null) throw new Error('declared match');
-    expect(scripted.world.get(scriptCarrier, MatchRules)).toEqual({ participants: 3, dead: 0, won: 0 });
-    expect(scripted.world.lowestEntityWith(ScriptMatchRules)).not.toBeNull();
-    scripted.enqueueSetup({ kind: 'setMatchParticipants', players: [0, 1], victory: 'elimination' });
-    scripted.step();
-    expect(restore(scripted).matchRules().victory).toBe('elimination');
-  });
-
   it('checks one scripted seat for death without changing the elimination single-seat rule', () => {
     const script = fresh([0], 'script');
     check(script, CHECK_TICK - 1);

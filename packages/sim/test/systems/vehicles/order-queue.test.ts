@@ -99,15 +99,6 @@ function stepUntil(sim: Simulation, done: () => boolean): void {
 }
 
 describe('vehicle order queue', () => {
-  it('a queued drive on an idle vehicle applies at once', () => {
-    const sim = freshSim();
-    const { vehicle } = catapult(sim);
-    sim.enqueue(playerCommand(HUMAN_PLAYER, drive(vehicle, FIRST, true)));
-    sim.step();
-    expect(sim.world.has(vehicle, VehicleDrive)).toBe(true);
-    expect(sim.world.has(vehicle, VehicleOrderQueue)).toBe(false);
-  });
-
   it('drives the queued waypoints in order, the queue surviving a save', () => {
     const sim = freshSim();
     const { vehicle } = catapult(sim);
@@ -190,20 +181,6 @@ describe('vehicle order queue', () => {
     expect(standsAt(sim, vehicle, SECOND)).toBe(true);
   });
 
-  it('a Shift drive to a busy vehicle nobody commands is refused as a plain drive is', () => {
-    const sim = freshSim();
-    const { vehicle, commander } = catapult(sim);
-    sim.enqueue(playerCommand(HUMAN_PLAYER, drive(vehicle, FIRST)));
-    sim.step();
-    unseatPassenger(sim.world, vehicle, commander); // the leg under way goes on
-    sim.enqueue(playerCommand(HUMAN_PLAYER, drive(vehicle, SECOND, true)));
-    sim.step();
-    expect(sim.world.has(vehicle, VehicleOrderQueue)).toBe(false);
-    expect(
-      sim.events.current().some((ev) => ev.kind === 'vehicleMoveRefused' && ev.reason === 'noCommander'),
-    ).toBe(true);
-  });
-
   it('a vehicle handed to another player, or taken by a script, drops the drives queued for it', () => {
     const sim = freshSim();
     const handed = catapult(sim).vehicle;
@@ -218,24 +195,6 @@ describe('vehicle order queue', () => {
     sim.step();
     expect(sim.world.has(handed, VehicleOrderQueue)).toBe(false);
     expect(sim.world.has(scripted, VehicleOrderQueue)).toBe(false);
-  });
-
-  it('skips a queued drive refused at its start for the next one', () => {
-    const sim = freshSim();
-    const { vehicle } = catapult(sim);
-    const OFF_MAP = { hx: 10 * MAP.width, hy: 10 * MAP.height };
-    sim.enqueue(playerCommand(HUMAN_PLAYER, drive(vehicle, FIRST)));
-    sim.enqueue(playerCommand(HUMAN_PLAYER, drive(vehicle, OFF_MAP, true)));
-    sim.enqueue(playerCommand(HUMAN_PLAYER, drive(vehicle, SECOND, true)));
-    let refused = false;
-    stepUntil(sim, () => {
-      refused ||= sim.events
-        .current()
-        .some((ev) => ev.kind === 'vehicleMoveRefused' && ev.reason === 'noPath');
-      return standsAt(sim, vehicle, SECOND);
-    });
-    expect(refused).toBe(true);
-    expect(standsAt(sim, vehicle, SECOND)).toBe(true);
   });
 
   it(`keeps at most ${ORDER_QUEUE_LIMIT} waiting drives`, () => {

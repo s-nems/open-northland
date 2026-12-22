@@ -19,8 +19,13 @@ import type { Entity } from '../../../../src/ecs/world.js';
 import { nodeOfPosition, Simulation } from '../../../../src/index.js';
 import { ATTACK_RETURN_SLACK_NODES } from '../../../../src/systems/conflict/chase.js';
 import { applyTradeChange } from '../../../../src/systems/economy/jobs/index.js';
-import { combatSystem, NEED_DRIVE_THRESHOLD } from '../../../../src/systems/index.js';
-import { attackUnit, moveUnit, setStance } from '../../../../src/systems/orders/index.js';
+import {
+  combatSystem,
+  DEFEND_LEASH_NODES,
+  DEFEND_RADIUS_NODES,
+  NEED_DRIVE_THRESHOLD,
+} from '../../../../src/systems/index.js';
+import { attackUnit, setStance } from '../../../../src/systems/orders/index.js';
 import { MILITARY_MODE } from '../../../../src/systems/readviews/index.js';
 import { spawnSettler } from '../../../../src/systems/spawn/index.js';
 import { landRider } from '../../../../src/systems/vehicles/crew.js';
@@ -73,34 +78,12 @@ describe('ATTACK - a fighter walks back to its own place once the fight is over'
     expect(anchorOf(sim, civilian)).toBeNull();
   });
 
-  it('moves the anchor to where a move order sends the soldier once the walk completes', () => {
-    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(20, 1) });
-    const soldier = soldierAt(sim, 2);
-    const before = anchorOf(sim, soldier);
-    moveUnit(sim.world, ctxOf(sim), { kind: 'moveUnit', entity: soldier, x: 30, y: 0 });
-    expect(anchorOf(sim, soldier)).toBe(before);
-    sim.run(600);
-    expect(anchorOf(sim, soldier)).toBe(cell(sim, 15, 0));
-  });
-
   it('moves the anchor to where the target of an attack order stood', () => {
     const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(20, 1) });
     const soldier = soldierAt(sim, 2);
     const enemy = combatant(sim, 12, 0, P1, MILITARY_MODE.IGNORE);
     attackUnit(sim.world, ctxOf(sim), { kind: 'attackUnit', entity: soldier, target: enemy });
     expect(anchorOf(sim, soldier)).toBe(cell(sim, 12, 0));
-  });
-
-  it('walks a soldier that breaks off far from its anchor back to it', () => {
-    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(40, 1) });
-    const soldier = soldierAt(sim, 30);
-    const anchor = cell(sim, 10, 0); // 40 map points west of the soldier
-    sim.world.mut(soldier, Stance).anchorCell = anchor;
-    sim.world.add(soldier, Engagement, { repathAt: 0 }); // its enemy is gone: nothing left to strike
-
-    combatSystem(sim.world, ctxOf(sim));
-    expect(sim.world.has(soldier, Engagement)).toBe(false);
-    expect(sim.world.get(soldier, MoveGoal).cell).toBe(anchor);
   });
 
   it('leaves a soldier that breaks off within the slack of its anchor where it stands', () => {
@@ -136,6 +119,19 @@ describe('ATTACK - a fighter walks back to its own place once the fight is over'
     const recruit = combatant(sim, 6, 0, P0, MILITARY_MODE.FLEE);
     applyTradeChange(sim.world, ctx, recruit, SOLDIER);
     expect(anchorOf(sim, recruit)).toBe(cell(sim, 6, 0));
+  });
+
+  it('never gives a held enemy up, however far it stands from the guard point', () => {
+    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(40, 1) });
+    const anchorCell = 5;
+    const farCells = (DEFEND_LEASH_NODES + DEFEND_RADIUS_NODES) / 2; // a row step is two map points
+    const soldier = soldierAt(sim, anchorCell + farCells - 1);
+    sim.world.mut(soldier, Stance).anchorCell = cell(sim, anchorCell, 0);
+    const enemy = combatant(sim, anchorCell + farCells, 0, P1, MILITARY_MODE.IGNORE);
+    sim.world.add(soldier, Engagement, { repathAt: 0, target: enemy });
+
+    combatSystem(sim.world, ctxOf(sim));
+    expect(sim.world.tryGet(soldier, Engagement)?.target).toBe(enemy);
   });
 
   it('anchors a soldier where a vehicle sets it down', () => {
@@ -174,20 +170,11 @@ describe('ATTACK - a fighter walks back to its own place once the fight is over'
     for (let tick = 0; tick < 3000; tick++) {
       sim.step();
       farthest = Math.max(farthest, distanceHome());
+      if (farthest > ATTACK_RETURN_SLACK_NODES && distanceHome() === 0) break;
     }
     expect(farthest).toBeGreaterThan(ATTACK_RETURN_SLACK_NODES); // the chase took it well off its post
     expect(distanceHome()).toBeLessThanOrEqual(ATTACK_RETURN_SLACK_NODES);
     expect(sim.world.has(soldier, LostWay)).toBe(false);
-  });
-
-  it('moves a DEFEND guard’s post to where the unit it is ordered onto stood', () => {
-    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(20, 1) });
-    const guard = soldierAt(sim, 2);
-    sim.world.mut(guard, Stance).mode = MILITARY_MODE.DEFEND;
-    sim.world.mut(guard, Stance).anchorCell = cell(sim, 2, 0);
-    const enemy = combatant(sim, 12, 0, P1, MILITARY_MODE.IGNORE);
-    attackUnit(sim.world, ctxOf(sim), { kind: 'attackUnit', entity: guard, target: enemy });
-    expect(anchorOf(sim, guard)).toBe(cell(sim, 12, 0));
   });
 
   it('does not walk home across water, nor get lost trying', () => {

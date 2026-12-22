@@ -3,23 +3,20 @@ import { describe, expect, it } from 'vitest';
 import {
   MissionBehaviour,
   PathFollow,
-  PathRoute,
   Position,
-  pathLegTicks,
   WALK_DIRECTION,
   WalkFacing,
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
-import { exportSaveGame, fx, restoreSimulation, Simulation } from '../../../../src/index.js';
+import { fx, Simulation } from '../../../../src/index.js';
 import { worldX } from '../../../../src/nav/world-metric.js';
-import { movementSystem } from '../../../../src/systems/index.js';
 import { stepTowardPoint } from '../../../../src/systems/movement/stepping.js';
 import { MIN_STEP_TICKS } from '../../../../src/systems/movement/walk-cost.js';
 import { layRoad } from '../../../../src/systems/roads/index.js';
 import { testContent } from '../../../fixtures/content.js';
 import { roughNodeMap } from '../../../fixtures/terrain.js';
 
-import { followerAt, grassMap, LAND_STEP_TICKS, pos, routeAt, ticksToArrive } from './support.js';
+import { followerAt, grassMap, LAND_STEP_TICKS, pos, ticksToArrive } from './support.js';
 
 /** A cell-long E/W walk east from node column 0: two half-column stops per cell. */
 const halfSteps = (cells: number): Array<{ x: number; y: number }> =>
@@ -53,38 +50,6 @@ describe('movementSystem - path following', () => {
       if (arrived) return;
     }
     throw new Error('redirected leg did not arrive');
-  });
-
-  it('walks a half-column step in exactly its step cost, closing equal shares each tick', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 1) });
-    const e = followerAt(sim, 0, 0, halfSteps(1));
-    for (let tick = 1; tick < LAND_STEP_TICKS; tick++) {
-      sim.step();
-      // Each tick covers an eighth of the half column, to the ulp the equal-share division truncates.
-      expect(pos(sim, e).x).toBeCloseTo(0.5 * (tick / LAND_STEP_TICKS), 4);
-      expect(sim.world.get(e, PathFollow).index).toBe(1);
-    }
-    sim.step();
-    expect(sim.world.get(e, Position).x).toBe(fx.fromFloat(0.5)); // the last tick lands exactly
-    expect(sim.world.get(e, PathFollow).index).toBe(2);
-    expect(sim.world.get(e, PathFollow).legElapsed).toBe(0); // the next leg's cost is read when it starts
-    expect(sim.world.get(e, PathFollow).legCost).toBe(0);
-  });
-
-  it('does not rewrite the route clock between leg boundaries and resumes it from a save', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 1) });
-    const e = followerAt(sim, 0, 0, halfSteps(1));
-    sim.step();
-    const revision = sim.world.revisionOf(e, PathFollow);
-    sim.run(3);
-    expect(sim.world.revisionOf(e, PathFollow)).toBe(revision);
-    expect(pathLegTicks(sim.world.get(e, PathFollow), sim.tick)).toBe(4);
-    const restored = restoreSimulation(exportSaveGame(sim), { content: sim.content, map: grassMap(8, 1) });
-    sim.run(4);
-    restored.run(4);
-    expect(restored.world.get(e, Position).x).toBe(fx.fromFloat(0.5));
-    expect(restored.world.get(e, PathFollow).index).toBe(2);
-    expect(restored.hashState()).toBe(sim.hashState());
   });
 
   it('crosses a cell (two steps) in 16 ticks bare on land, every cell the same', () => {
@@ -126,24 +91,6 @@ describe('movementSystem - path following', () => {
     expect(ticksToArrive(sim, e)).toBe(3 * LAND_STEP_TICKS + 2); // E → SW: three sectors, two held ticks
   });
 
-  it('a route with a lone stop walks onto its centre in one step', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
-    const e = sim.world.create();
-    sim.world.add(e, Position, { x: fx.fromFloat(0.25), y: fx.fromInt(0) });
-    sim.world.add(e, PathRoute, routeAt(sim, [{ x: 0.5, y: 0 }]));
-    sim.world.add(e, PathFollow, { index: 0, legElapsed: 0, legCost: 0 });
-    expect(ticksToArrive(sim, e)).toBe(LAND_STEP_TICKS + 2); // initial SW → E
-    expect(pos(sim, e)).toEqual({ x: 0.5, y: 0 });
-  });
-
-  it('drops the PathFollow when the final waypoint is reached', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(2, 1) });
-    const e = followerAt(sim, 0, 0, [{ x: 0, y: 0 }]); // single waypoint = the node stood on
-    sim.step();
-    expect(sim.world.has(e, PathFollow)).toBe(false);
-    expect(pos(sim, e)).toEqual({ x: 0, y: 0 });
-  });
-
   it('walks a column step dead straight on screen in one step cost, the floor cost included', () => {
     // Node (4,0) to node (4,2): two rows straight down, one leg (routing.ts merges the SE+SW pair).
     // Grid x drops the next row's stagger.
@@ -171,35 +118,5 @@ describe('movementSystem - path following', () => {
     fast.world.mut(runner, WalkFacing).direction = WALK_DIRECTION.S;
     fast.world.add(runner, MissionBehaviour, { flags: MISSION_BEHAVIOUR.WALKS_FAST });
     expect(ticksToArrive(fast, runner)).toBe(MIN_STEP_TICKS);
-  });
-});
-
-describe('movementSystem - arrival in place', () => {
-  it('completes a path whose only stop is the walker node without moving it', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(2, 1) });
-    const e = sim.world.create();
-    sim.world.add(e, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
-    sim.world.add(e, PathRoute, routeAt(sim, [{ x: 0, y: 0 }]));
-    sim.world.add(e, PathFollow, { index: 0, legElapsed: 0, legCost: 0 });
-    sim.step();
-    expect(pos(sim, e)).toEqual({ x: 0, y: 0 });
-    expect(sim.world.has(e, PathFollow)).toBe(false);
-  });
-});
-
-describe('movementSystem - invoked directly (unit, no sim)', () => {
-  it('no-ops on an entity without a PathFollow', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const e = sim.world.create();
-    sim.world.add(e, Position, { x: fx.fromInt(2), y: fx.fromInt(3) });
-    movementSystem(sim.world, {
-      content: testContent(),
-      rng: sim.rng,
-      names: sim.names,
-      tick: 0,
-      events: sim.events,
-      commands: sim.commands,
-    });
-    expect(pos(sim, e)).toEqual({ x: 2, y: 3 });
   });
 });

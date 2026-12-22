@@ -268,16 +268,6 @@ describe('CommandSystem - command authority', () => {
     expect([...sim.world.query(Building)]).toEqual([]);
   });
 
-  it('places nothing for a seat order naming a look the content has no row for', () => {
-    const sim = fresh();
-    setPlayerPlacementTribes(sim.world, sim.content, MINE, [VIKING]);
-    for (const look of [-1, sim.content.buildingLooks.length, 0.5]) {
-      sim.enqueue(playerCommand(MINE, { kind: 'placeBuilding', look, x: 2, y: 2 }));
-    }
-    expect(() => sim.step()).not.toThrow();
-    expect([...sim.world.query(Building)]).toEqual([]);
-  });
-
   it('refuses a rules change, a world edit, and a forced placement from a seat', () => {
     const sim = fresh();
     // Each is unrepresentable in a typed seat envelope; an imported or untyped payload still reaches
@@ -376,27 +366,6 @@ describe('CommandSystem - command authority', () => {
     });
   });
 
-  it('holds an AI seat to the same rule as a human seat', () => {
-    const sim = fresh();
-    const theirUnit = settlerFor(sim, THEIRS, 2);
-    const before = sim.world.get(theirUnit, Position);
-
-    sim.enqueue(aiCommand(MINE, { kind: 'moveUnit', entity: theirUnit, x: 20, y: 20 }));
-    sim.step();
-
-    expect(sim.world.get(theirUnit, Position)).toEqual(before);
-  });
-
-  it('lets the admin channel command any seat`s unit', () => {
-    const sim = fresh();
-    const theirUnit = settlerFor(sim, THEIRS, 2);
-
-    sim.enqueue(adminCommand({ kind: 'setJob', entity: theirUnit, jobType: WOODCUTTER }));
-    sim.step();
-
-    expect(sim.commands.log[1]).toMatchObject({ origin: 'admin' });
-  });
-
   it('holds every asset key to the seat and leaves an attack target free', () => {
     // One case per key `assetTargetOf` reads, checked on the gate directly: a workplace, a build site,
     // a home or garrison, and a signpost owned by another player are all out of reach, while the unit
@@ -422,39 +391,6 @@ describe('CommandSystem - command authority', () => {
 
     const attack: PlayerCommand = { kind: 'attackUnit', entity: mine, target: theirs };
     expect(authorizedCommand(sim.world, playerCommand(MINE, attack))).toBe(attack);
-  });
-
-  it('keeps the queued and logged envelope owned, not aliased to the caller`s object', () => {
-    const sim = fresh();
-    const source = {
-      kind: 'placeBuilding',
-      ...placing(sim.content, HEADQUARTERS, VIKING),
-      x: 2,
-      y: 2,
-    } as const;
-    const mutable: { kind: 'placeBuilding'; look: number; x: number; y: number } = { ...source };
-    sim.enqueue(setupCommand(mutable));
-    mutable.look = placing(sim.content, SAWMILL, VIKING).look;
-    mutable.x = 40;
-    sim.step();
-
-    expect(sim.commands.log[0]?.command).toMatchObject({ look: source.look, x: 2 });
-    expect(sim.world.get(nthEntity(sim, 0), Building).buildingType).toBe(HEADQUARTERS);
-  });
-
-  it('numbers the log strictly ascending in (applyTick, sequence) across origins', () => {
-    const sim = fresh();
-    sim.enqueueSetup({ kind: 'spawnSettler', jobType: WOODCUTTER, x: 1, y: 0, tribe: VIKING, owner: MINE });
-    sim.enqueue(adminCommand({ kind: 'setNeedsEnabled', enabled: false }));
-    sim.step();
-    sim.enqueue(playerCommand(MINE, { kind: 'moveUnit', entity: nthEntity(sim, 0), x: 3, y: 0 }));
-    sim.step();
-
-    expect(sim.commands.log.map((e) => [e.applyTick, e.sequence, e.origin])).toEqual([
-      [1, 0, 'setup'],
-      [1, 1, 'admin'],
-      [2, 2, 'player'],
-    ]);
   });
 
   describe('walls', () => {

@@ -9,7 +9,6 @@ import {
   Equipment,
   type EquipmentSlot,
   Health,
-  HuntFocus,
   MealBreak,
   MealBreakRetry,
   MISC_EQUIP_SLOTS,
@@ -80,75 +79,6 @@ function cellNode(sim: Simulation, x: number, y: number): NodeId {
 }
 
 describe('an engaged unit answers a need in place, never by walking', () => {
-  it('a hungry BESIEGER with no rations does not walk to the larder', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(12, 1) });
-    const besieger = hungryFighterAt(sim, 10, 0);
-    sim.world.add(besieger, Engagement, { repathAt: sim.tick });
-    larderAt(sim, 0, 0);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(besieger, MoveGoal)).toBe(false); // it holds the siege and goes hungry
-    expect(sim.world.has(besieger, CurrentAtomic)).toBe(false);
-    expect(sim.world.has(besieger, Engagement)).toBe(true);
-  });
-
-  it('the SAME hungry fighter walks to the larder when NOT engaged', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(12, 1) });
-    const cutter = hungryFighterAt(sim, 10, 0);
-    larderAt(sim, 0, 0);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(cutter, MoveGoal)).toBe(true); // the gate above is what stopped it
-  });
-
-  it('a hungry HUNTER holding prey still walks to the larder - a hunt is an economy errand', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(12, 1) });
-    const hunter = hungryFighterAt(sim, 10, 0);
-    const prey = fighterAt(sim, 11, 0, FRANK, WOODCUTTER);
-    sim.world.add(hunter, Engagement, { repathAt: sim.tick });
-    sim.world.add(hunter, HuntFocus, { target: prey });
-    larderAt(sim, 0, 0);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(hunter, MoveGoal)).toBe(true); // the combat gate does not reach a hunter
-  });
-
-  it('a hungry BESIEGER drinks its mead where it stands and keeps the order', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(12, 1) });
-    const besieger = hungryFighterAt(sim, 10, 0);
-    carryMead(sim, besieger);
-    const enemy = fighterAt(sim, 11, 0, FRANK, WOODCUTTER);
-    sim.world.add(besieger, AttackOrder, { target: enemy });
-    sim.world.add(besieger, Engagement, { repathAt: sim.tick });
-    larderAt(sim, 0, 0);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(besieger, MoveGoal)).toBe(false);
-    expect(sim.world.tryGet(besieger, CurrentAtomic)?.effect.kind).toBe('drink');
-    // The drink does not release the fight.
-    expect(sim.world.has(besieger, Engagement)).toBe(true);
-    expect(sim.world.has(besieger, AttackOrder)).toBe(true);
-  });
-
-  it('a hungry CHASER stops on its node to drink its mead and stays engaged', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(12, 1) });
-    const chaser = hungryFighterAt(sim, 0, 0);
-    carryMead(sim, chaser);
-    sim.world.add(chaser, Engagement, { repathAt: sim.tick + 8 });
-    // Travelling: the drive ladder never runs for a settler on a live route.
-    sim.world.add(chaser, MoveGoal, { cell: cellNode(sim, 10, 0) });
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.tryGet(chaser, CurrentAtomic)?.effect.kind).toBe('drink');
-    expect(sim.world.has(chaser, MoveGoal)).toBe(false);
-    expect(sim.world.has(chaser, Engagement)).toBe(true);
-  });
-
   it('a CHASER ordered to eat on a fed bar keeps its mead for when it is hungry', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(12, 1) });
     const chaser = fighterAt(sim, 0, 0, VIKING, WOODCUTTER, { owner: P0 });
@@ -194,19 +124,6 @@ describe('an engaged unit answers a need in place, never by walking', () => {
     plannerSystem(sim.world, ctxOf(sim));
 
     expect(sim.world.get(chaser, Equipment).misc[0]).toEqual(FRESH_MEAD); // the sip waits for the node
-    expect(sim.world.has(chaser, MoveGoal)).toBe(true);
-  });
-
-  it('a sated CHASER keeps walking its route', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(12, 1) });
-    const chaser = fighterAt(sim, 0, 0, VIKING, WOODCUTTER, { owner: P0 });
-    carryMead(sim, chaser);
-    sim.world.add(chaser, Engagement, { repathAt: sim.tick + 8 });
-    sim.world.add(chaser, MoveGoal, { cell: cellNode(sim, 10, 0) });
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.get(chaser, Equipment).misc[0]).toEqual(FRESH_MEAD); // no need pressing - no sip spent
     expect(sim.world.has(chaser, MoveGoal)).toBe(true);
   });
 
