@@ -307,6 +307,13 @@ export function recordThing(draft: Draft, parts: readonly ModelPart[], touch: To
   draft.touched.push(touch);
 }
 
+/** Notes a patch of a thing whose script stood as `before`: unchanged where nothing of it moved, a label
+ *  among them, which the label step writes and reports. */
+export function recordPatched(draft: Draft, before: ScriptDocument, type: ThingType, id: string): void {
+  const same = draft.script === before;
+  recordThing(draft, same ? [] : ['rules'], { type, id, change: same ? 'unchanged' : 'patched' });
+}
+
 /**
  * The edit that writes the labels the batch's creates and patches give, once its things are created
  * and deleted: the labels that change are taken off first, then written, so a label passes from a

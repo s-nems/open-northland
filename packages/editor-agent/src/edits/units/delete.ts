@@ -7,10 +7,9 @@ import {
 } from '@open-northland/editor/players';
 import { qualifiedId } from '../../session/index.js';
 import type { Batch } from '../batch.js';
-import { pageUsers } from '../groups.js';
 import type { OpHandler } from '../handler.js';
 import { type JsonPath, type Problem, problem } from '../problems.js';
-import { scriptUsers } from '../users.js';
+import { pageUsers, scriptUsers } from '../users.js';
 import { createsHeadquarters, leavingUnits, membersAfter } from './left.js';
 
 type Unit = Batch['documents']['script']['units'][number];

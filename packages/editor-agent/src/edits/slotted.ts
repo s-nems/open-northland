@@ -14,6 +14,7 @@ import {
   labelText,
   PER_SEAT,
   perSeatOf,
+  recordPatched,
   recordThing,
   roomProblem,
   rowsOf,
@@ -90,13 +91,7 @@ function patch(type: Slotted): OpHandler<'patch'> {
         apply(draft) {
           const before = draft.script;
           writePerSeat(draft, id, perSeat.perSeat);
-          // The label step writes the label and reports it changed.
-          const changed = draft.script !== before;
-          recordThing(draft, changed ? ['rules'] : [], {
-            type,
-            id,
-            change: changed ? 'patched' : 'unchanged',
-          });
+          recordPatched(draft, before, type, id);
         },
       };
     },

@@ -37,8 +37,7 @@ import { nearestNames, whoNameProblem } from './content-names.js';
 import { isRecord } from './envelope.js';
 import { fileProblem } from './files.js';
 import { type JsonPath, type Problem, problem, sent } from './problems.js';
-import { TEXT_SHORTCUT } from './rule-value.js';
-import { inlineText, type TextHome, type TextWrite } from './texts.js';
+import { inlineText, TEXT_SHORTCUT, type TextHome, type TextWrite } from './texts.js';
 
 export type LineList = 'conditions' | 'actions';
 type TypedLine = ConditionLine | ActionLine;

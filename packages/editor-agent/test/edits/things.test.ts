@@ -193,6 +193,33 @@ describe('apply_edits on the things rules name', () => {
     expect(map.model.main.script.counters ?? []).toEqual([]);
   });
 
+  it('answers a patch that writes what the thing already holds as unchanged', async () => {
+    const ports = agentPorts(agentMapPort());
+    const answers = [{ text: '$yes' }, { text: '$no' }];
+    const made = await apply(ports, {
+      note: 'Things',
+      scope: 'main',
+      ops: [
+        { op: 'create', type: 'text', as: '$yes', value: { pol: 'Tak' } },
+        { op: 'create', type: 'text', as: '$no', value: { pol: 'Nie' } },
+        { op: 'create', type: 'counter', value: { start: 2 } },
+        { op: 'create', type: 'question', value: { title: '$yes', answers } },
+      ],
+    });
+    expect(made.isError, made.text).toBe(false);
+    const { script } = held(mapOf(ports));
+    const again = await apply(ports, {
+      note: 'The same',
+      scope: 'main',
+      ops: [
+        { op: 'patch', type: 'counter', id: 'ct1', value: { start: 2 } },
+        { op: 'patch', type: 'question', id: 'q1', value: { answers: script.questions?.[0]?.answers } },
+      ],
+    });
+    expect(again.text).toContain('unchanged, etags stand: main:ct1, main:q1');
+    expect(held(mapOf(ports)).script).toBe(script);
+  });
+
   it('creates a shared counter with named values that a sub-map names and only the main map writes', async () => {
     const ports = agentPorts(agentMapPort());
     const map = mapOf(ports);

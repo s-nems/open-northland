@@ -19,6 +19,7 @@ import {
   kinOf,
   LABEL,
   labelOf,
+  recordPatched,
   recordThing,
   roomProblem,
   TEXT_ID,
@@ -193,18 +194,21 @@ const create: OpHandler<'create'> = {
   },
 };
 
-/** `script` with the answers of question `id` replaced by `answers`; the answer a computer seat picks
- *  stays for the settings after to set. */
+/** `script` with the answers of question `id` replaced by `answers`, the script itself where it offers
+ *  the same; the answer a computer seat picks stays for the settings after to set. */
 function withAnswers(
   script: ScriptDocument,
   id: QuestionId,
   answers: readonly QuestionAnswer[],
 ): ScriptDocument {
-  const questions = (script.questions ?? []).map(
-    (row): Question => (row.id === id ? { ...row, answers: [...answers] } : row),
-  );
+  const held = script.questions ?? [];
+  if (held.some((row) => row.id === id && sameAnswers(row.answers, answers))) return script;
+  const questions = held.map((row): Question => (row.id === id ? { ...row, answers: [...answers] } : row));
   return { ...script, questions };
 }
+
+const sameAnswers = (a: readonly QuestionAnswer[], b: readonly QuestionAnswer[]): boolean =>
+  a.length === b.length && a.every((row, at) => row.text === b[at]?.text && row.icon === b[at]?.icon);
 
 const patch: OpHandler<'patch'> = {
   validate(op, id, batch) {
@@ -263,13 +267,7 @@ const patch: OpHandler<'patch'> = {
           (script, change) => setQuestion(script, question, change).script,
           answered,
         );
-        // Without a change of its own the label step writes the label and reports it changed.
-        const unchanged = replaced === undefined && draft.script === before;
-        recordThing(draft, unchanged ? [] : ['rules'], {
-          type: TYPE,
-          id,
-          change: unchanged ? 'unchanged' : 'patched',
-        });
+        recordPatched(draft, before, TYPE, id);
       },
     };
   },

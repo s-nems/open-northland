@@ -19,13 +19,11 @@ import type { Batch } from './batch.js';
 import { isRecord, unknownKeys } from './envelope.js';
 import { checkLine, type LineList } from './lines.js';
 import { type JsonPath, type Problem, problem, sent } from './problems.js';
-import { inlineText, type TextWrite } from './texts.js';
+import { inlineText, TEXT_SHORTCUT, type TextWrite } from './texts.js';
 
 /** How an op writes a rule: whole and new, whole over a stored one, or some header fields of one. */
 export type RuleMode = 'create' | 'replace' | 'patch';
 
-/** The shortcut a refusal of a line's text field names. */
-export const TEXT_SHORTCUT = 'or create a text op with "as": "$name" and pass that $name';
 /** What a rule's objective takes. */
 const TEXT_TAKES = `a text id "t<n>", the words {"<language>": "..."}, ${TEXT_SHORTCUT}`;
 
