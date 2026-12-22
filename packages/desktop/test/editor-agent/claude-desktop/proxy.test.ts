@@ -322,24 +322,24 @@ describe('runProxy', () => {
   });
 
   it('drops a call the client cancelled and lets the server stop it', async () => {
-    let stopped = false;
-    const server = await shell(
-      (_name, _args, signal) =>
-        new Promise<ToolAnswer>((resolve) =>
-          signal.addEventListener('abort', () => {
-            stopped = true;
-            resolve({ text: 'late', isError: false });
-          }),
-        ),
-    );
+    let call: 'unheard' | 'running' | 'stopped' = 'unheard';
+    const server = await shell((_name, _args, signal) => {
+      call = 'running';
+      return new Promise<ToolAnswer>((resolve) =>
+        signal.addEventListener('abort', () => {
+          call = 'stopped';
+          resolve({ text: 'late', isError: false });
+        }),
+      );
+    });
     await remember(server.port);
     start();
     input.write(`${JSON.stringify(callTool(7, 'apply_edits'))}\n`);
-    await settle();
+    await vi.waitFor(() => expect(call).toBe('running'));
     input.write(
       `${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/cancelled', params: { requestId: 7 } })}\n`,
     );
-    await vi.waitFor(() => expect(stopped).toBe(true));
+    await vi.waitFor(() => expect(call).toBe('stopped'));
     await settle();
     expect(written).toEqual([]);
   });
