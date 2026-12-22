@@ -185,6 +185,21 @@ describe('the autosave of an open map', () => {
     expect(saves).toHaveLength(1);
   });
 
+  it('saves an edit made while the first save of a copy ran', async () => {
+    const { saver, saves } = countedSaver(false);
+    saver.status = 'saving';
+    saver.unsaved = true;
+    const { clock, advance } = manualClock();
+    const { change } = autosaveOver(saver, clock);
+    change();
+    await advance(AUTOSAVE_QUIET_MS * 2);
+    expect(saves).toHaveLength(0);
+    saver.stored = true;
+    saver.status = 'unsaved';
+    await advance(AUTOSAVE_QUIET_MS);
+    expect(saves).toHaveLength(1);
+  });
+
   it('writes nothing while „Autozapis” is off, and saves what waits a quiet spell after it is turned on', async () => {
     const { saver, saves } = countedSaver();
     saver.unsaved = true;

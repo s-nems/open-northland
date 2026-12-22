@@ -70,13 +70,18 @@ export function createAutosave(deps: AutosaveDeps): Autosave {
   };
   function fire(): void {
     cancel = null;
+    // Asked before `wanted`: the first save of a copy ends with a map the library holds.
+    if (on && saver.status === 'saving') {
+      wait(AUTOSAVE_QUIET_MS);
+      return;
+    }
     if (!wanted()) {
       firstChange = null;
       return;
     }
     const left = due() - clock.now();
     if (left > 0) wait(left);
-    else if (deps.busy() || saver.status === 'saving') wait(AUTOSAVE_QUIET_MS);
+    else if (deps.busy()) wait(AUTOSAVE_QUIET_MS);
     else void save();
   }
   // A stroke changes the map many times a second: a change moves the due time, and the timer
