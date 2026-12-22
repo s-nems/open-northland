@@ -964,7 +964,12 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       versionsPanel.show();
     },
     exportOpenMap: (toast) => openExport.saved(toast),
-    saveOpenMap: async () => !deps.saver.unsaved || (await deps.saver.save()).saved,
+    async saveOpenMap() {
+      const saved = !deps.saver.unsaved || (await deps.saver.save()).saved;
+      // The file is asked about at a revision, which a preview still being written would move on.
+      await deps.saver.settled();
+      return saved;
+    },
     reopen: (mapId) => deps.onRestored(mapId, null),
     play: (mapId) =>
       mapId === deps.saver.mapId ? play.start() : save.leaveAfterAsking(() => deps.onOpen(mapId, true)),

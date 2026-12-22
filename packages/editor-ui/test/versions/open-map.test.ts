@@ -46,6 +46,9 @@ function versionsOf(
         asked.push('save');
         return outcome();
       },
+      settled: async () => {
+        asked.push('settled');
+      },
       nameVersion: async ({ label }) => {
         asked.push(`name ${label}`);
         return outcome();
@@ -96,7 +99,7 @@ describe('the versions of the open map', () => {
     const listed = [entry('Dolina 4.0.zip', 'manual', '4.0')];
     const saving = versionsOf(listed, true);
     expect(await saving.versions.restore('Dolina 4.0.zip')).toEqual({ kind: 'restored', mapId: MAP_ID });
-    expect(saving.asked).toEqual(['save', 'restore Dolina 4.0.zip']);
+    expect(saving.asked).toEqual(['save', 'settled', 'restore Dolina 4.0.zip']);
     const refused = versionsOf(listed, true, { saved: false, failure: { kind: 'changed' } });
     expect(await refused.versions.restore('Dolina 4.0.zip')).toEqual({
       kind: 'notSaved',

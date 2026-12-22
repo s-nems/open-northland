@@ -28,7 +28,7 @@ export function pageMapVersionStore(): MapVersionStore {
 export interface OpenMapVersionsDeps extends Omit<StoredMapVersionsDeps, 'mapId' | 'current'> {
   readonly saver: Pick<
     MapSaver,
-    'mapId' | 'unsaved' | 'savedAt' | 'storedIdentity' | 'save' | 'nameVersion' | 'listen'
+    'mapId' | 'unsaved' | 'savedAt' | 'storedIdentity' | 'save' | 'settled' | 'nameVersion' | 'listen'
   >;
 }
 
@@ -117,6 +117,8 @@ export function createOpenMapVersions(deps: OpenMapVersionsDeps): OpenMapVersion
       const outcome = await saver.save();
       if (!outcome.saved) return { kind: 'notSaved', failure: outcome.failure };
     }
+    // A preview still on its way into the store would move the map under the restore, which refuses that.
+    await saver.settled();
     return stored.restore(name);
   };
   return {

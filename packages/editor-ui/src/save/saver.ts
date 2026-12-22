@@ -127,6 +127,8 @@ export interface MapSaver {
    *  the map without a preview of its main terrain as it stands: for a stored map opened without one,
    *  as a restore leaves it. */
   storePreview(): Promise<void>;
+  /** Resolves once nothing asked for so far writes the store any more: no save, and no preview after one. */
+  settled(): Promise<void>;
   /** Whether a field holds typing of the map the model has not taken yet, which no save holds. */
   readonly typing: boolean;
   /** Tells whether a field holds typing of the map the model has not taken yet. */
@@ -469,7 +471,8 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     };
     newest[kind] = save;
     asked += 1;
-    queue = outcome.catch(() => undefined);
+    // A save asked for at once may overtake a preview still being baked, which the queue holds too.
+    queue = Promise.allSettled([queue, outcome]);
     tell();
     return outcome;
   };
@@ -519,6 +522,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
       queue = stored.catch(() => undefined);
       return stored;
     },
+    settled: () => queue.then(() => undefined),
     async exportZip() {
       const response = await post(
         (id) => ({

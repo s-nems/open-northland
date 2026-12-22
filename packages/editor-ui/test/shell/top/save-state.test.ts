@@ -88,6 +88,7 @@ function saverIn(state: Partial<SaverState>) {
     },
     nameVersion: async () => calls.next,
     storePreview: async () => undefined,
+    settled: async () => undefined,
     storedIdentity: null,
     setTyping: () => undefined,
     listen(listener) {
