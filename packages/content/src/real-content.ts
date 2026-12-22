@@ -18,10 +18,8 @@ import { GATHERING_BALANCE_BY_ID } from './catalog/gathering.js';
 import { EQUIP_CLASS_BY_SLUG } from './catalog/ids/economy/goods.js';
 import { NAV_LANDSCAPE_TYPES } from './catalog/terrain.js';
 import { loadIrRaw } from './ir/load.js';
-import { fetchJsonOrNull } from './net.js';
+import { fetchJsonOrNull, onceServed } from './net.js';
 import { type ContentFetch, contentFetch } from './url.js';
-
-let contentSetPromise: Promise<ContentSet | null> | null = null;
 
 /** The permanent armor the original assigns to hero jobs at creation. These are
  * armor-type ids, not player-worn goods: 42→wool, 43→plate, 44..46→chain, 47→leather. */
@@ -41,18 +39,13 @@ const HERO_ARMOR_BY_JOB_ID: Readonly<Record<string, number | undefined>> = {
  */
 export function loadRealContent(fetchImpl: ContentFetch = contentFetch): Promise<ContentSet | null> {
   if (fetchImpl !== contentFetch) return fetchContentSet(fetchImpl);
-  contentSetPromise ??= parseSharedIr().then((set) => {
-    // Memoize success only: a transient boot-time fetch failure must not pin the loader to null.
-    if (set === null) contentSetPromise = null;
-    return set;
-  });
-  return contentSetPromise;
+  return parseSharedIr();
 }
 
-async function parseSharedIr(): Promise<ContentSet | null> {
+const parseSharedIr = onceServed(async () => {
   const raw = await loadIrRaw();
   return raw === null ? null : parseGeneratedContentSet(raw);
-}
+});
 
 async function fetchContentSet(fetchImpl: ContentFetch): Promise<ContentSet | null> {
   const raw = await fetchJsonOrNull<unknown>('/ir.json', fetchImpl);

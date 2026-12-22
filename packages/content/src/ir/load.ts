@@ -12,7 +12,7 @@ import { Texture, type TextureSource } from 'pixi.js';
 import { loadAtlasSheet, pictureRedChannel } from '../atlas-sheet/index.js';
 import { loadServedBobAtlas } from '../bob-atlases.js';
 import { withAddedHousePalettes } from '../building-gfx/added-palettes.js';
-import { fetchJsonOrNull } from '../net.js';
+import { fetchJsonOrNull, onceServed } from '../net.js';
 import { atlasImagePath } from '../url.js';
 import { BODY_IMAGELIB, type BobSeqRow, type ContentIr } from './rows.js';
 
@@ -177,21 +177,13 @@ async function readBuildTimeSheet(path: string): Promise<BuildTimeSheet | undefi
   return (await pictureRedChannel(path)) ?? undefined;
 }
 
-let contentIrPromise: Promise<unknown> | null = null;
 const graphicsViews = new WeakMap<object, ContentIr>();
 
 /**
  * Fetch and parse the served `content/ir.json` once per page - memoized, because it is multi-MB and every
  * domain reads its lanes from the same bytes. Returns `null` when absent or unreadable.
  */
-export function loadIrRaw(): Promise<unknown> {
-  contentIrPromise ??= fetchJsonOrNull<unknown>('/ir.json').then((raw) => {
-    // Memoize only success, so the next consumer retries after a transient boot-time fetch failure.
-    if (raw === null) contentIrPromise = null;
-    return raw;
-  });
-  return contentIrPromise;
-}
+export const loadIrRaw = onceServed(() => fetchJsonOrNull<unknown>('/ir.json'));
 
 /**
  * The graphics/atlas view of the served IR, cast at the I/O boundary, with the house palettes the catalog

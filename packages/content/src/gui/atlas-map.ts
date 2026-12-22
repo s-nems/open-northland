@@ -1,11 +1,8 @@
-// Frame index -> semantic meaning for the HUD sheet `ls_gui_window.bmd`.
+// Frame index -> semantic meaning for the HUD sheet `ls_gui_window.bmd`, which holds 193 bobs.
 //
 // Per-frame `source`: 'manual' is a project-maintained frame/rect/purpose mapping; 'montage' is read
 // by eye off the numbered `?icons` render of every frame.
 import type { GuiPaletteName } from './gfx.js';
-
-/** Bob count decoded from `ls_gui_window.bmd`. */
-export const GUI_ATLAS_FRAME_COUNT = 193;
 
 export type GuiFrameRole =
   | 'window_chrome' // 9-slice window border pieces (corners, edges)

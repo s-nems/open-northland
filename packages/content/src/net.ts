@@ -27,6 +27,21 @@ export async function fetchJsonOrNull<T>(
 }
 
 /**
+ * `load`, run once for the page: every caller shares its first result. A null, which is absent content or
+ * a fetch that failed just then, is not kept, so the next caller asks again.
+ */
+export function onceServed<T>(load: () => Promise<T | null>): () => Promise<T | null> {
+  let kept: Promise<T | null> | null = null;
+  return () => {
+    kept ??= load().then((value) => {
+      if (value === null) kept = null;
+      return value;
+    });
+    return kept;
+  };
+}
+
+/**
  * Load a texture by its URL (a bundled asset's, or `contentUrl` of a content path) if the server has
  * it, else `undefined` so the caller degrades. Never rejects: `undefined` is the only failure signal
  * its callers read. Only a failed load pays for a HEAD probe, which tells expected absence (quiet)
