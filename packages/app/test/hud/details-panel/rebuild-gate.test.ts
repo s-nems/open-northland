@@ -6,8 +6,8 @@ import { createPanelRebuildGate } from '../../../src/hud/details-panel/rebuild-g
 
 const SCREEN = { width: 1600, height: 1200 };
 
-/** A group of `ids` whose members stand at `pct` health: another `pct` is a value change, other ids a
- *  structural one. */
+/** A group of `ids` whose members stand at `pct` health: another `pct` is a value change, other ids another
+ *  selection. */
 function group(pct: number, ids: readonly number[] = [1, 2]): UnitPanelModel {
   return {
     kind: 'group',
@@ -93,22 +93,22 @@ describe('details panel rebuild gate', () => {
     expect(g.frame()).toBeNull();
 
     g.advance(VALUE_GAP_MS);
-    expect(g.frame()).toEqual({ model: group(3), structural: false });
+    expect(g.frame()).toEqual(group(3));
 
     g.show({ kind: 'signpost', entityId: 4, postCount: 1, stock: [], canDemolish: true });
-    expect(g.frame(snapshotOf([]), true)).toEqual({
-      model: { kind: 'signpost', entityId: 4, postCount: 1, stock: [], canDemolish: true },
-      structural: true,
-    });
+    expect(g.frame(snapshotOf([]), true)?.kind).toBe('signpost');
   });
 
-  it('treats another member list as a structural change of a group', () => {
+  it('takes another member list for a new selection, whose landed answers show at once', () => {
     const g = gateOver(group(2));
     g.frame();
 
     g.show(group(2, [1, 3]));
     g.advance(VALUE_GAP_MS);
-    expect(g.frame()).toEqual({ model: group(2, [1, 3]), structural: true });
+    const snapshot = snapshotOf([]);
+    expect(g.frame(snapshot)).toEqual(group(2, [1, 3]));
+    g.land(group(3, [1, 3]));
+    expect(g.frame(snapshot)).toEqual(group(3, [1, 3]));
   });
 
   it("fills in a new selection's landed answers at once, under the snapshot it was baked from", () => {
@@ -116,7 +116,7 @@ describe('details panel rebuild gate', () => {
     const snapshot = snapshotOf([]);
     g.frame(snapshot);
     g.land(group(3));
-    expect(g.frame(snapshot)).toEqual({ model: group(3), structural: false });
+    expect(g.frame(snapshot)).toEqual(group(3));
     // A value change the next snapshot brings keeps the throttle.
     g.show(group(4));
     expect(g.frame(snapshotOf([]))).toBeNull();
@@ -131,7 +131,7 @@ describe('details panel rebuild gate', () => {
     // The command's tick lands, the read it changes still on its way.
     expect(g.frame(at(COMMAND_TICK + 1))).toBeNull();
     g.land(group(3));
-    expect(g.frame(at(COMMAND_TICK + 1))).toEqual({ model: group(3), structural: false });
+    expect(g.frame(at(COMMAND_TICK + 1))).toEqual(group(3));
     // Frames without a new snapshot or answer derive nothing.
     const snapshot = at(COMMAND_TICK + 2);
     g.frame(snapshot);
@@ -152,6 +152,6 @@ describe('details panel rebuild gate', () => {
     g.frame(snapshot);
     g.gate.commanded(snapshot.tick);
     g.show(group(3));
-    expect(g.frame(snapshot)).toEqual({ model: group(3), structural: false });
+    expect(g.frame(snapshot)).toEqual(group(3));
   });
 });
