@@ -1,6 +1,6 @@
 import type { NightOpening } from '@open-northland/data';
 import { frac } from '../effects/random.js';
-import { clamp01 } from '../math.js';
+import { clamp01, lerp } from '../math.js';
 import { type BodyOpening, type OpeningGroup, WALL_REACH } from './night-openings.js';
 
 /** Rec. 601 luma weights. */
@@ -40,19 +40,19 @@ interface OpeningLook {
  *  lit glass; a doorway shows the room lit from its floor; a fire glows by how bright it is drawn. */
 const OPENING_LOOKS: Readonly<Record<Exclude<NightOpening['kind'], 'glow'>, OpeningLook>> = {
   window: {
-    dim: [230, 124, 36],
-    bright: [255, 238, 162],
+    dim: [230, 128, 24],
+    bright: [255, 236, 142],
     dimAlpha: 0.35,
     brightAlpha: 1,
-    wall: [255, 178, 88],
+    wall: [255, 188, 84],
     wallAlpha: 0.95,
   },
   door: {
-    dim: [170, 74, 20],
-    bright: [255, 212, 118],
-    dimAlpha: 0.6,
-    brightAlpha: 0.96,
-    wall: [255, 170, 80],
+    dim: [184, 88, 4],
+    bright: [255, 212, 92],
+    dimAlpha: 0.7,
+    brightAlpha: 0.97,
+    wall: [255, 182, 78],
     wallAlpha: 0.9,
   },
   fire: {
@@ -72,6 +72,10 @@ const OPENING_LOOKS: Readonly<Record<Exclude<NightOpening['kind'], 'glow'>, Open
     wallAlpha: 0.95,
   },
 };
+/** What a lamp turns toward as it dims: thinned alone, its light would mix with the dark behind it to grey. */
+const EMBER: Colour = [255, 140, 20];
+/** Below 1 a dim opening keeps more of its opacity than of its brightness. */
+const DIM_CURVE = 0.8;
 /** Share of the wall's own colour that turns to its light's right beside an opening. */
 const WALL_TINT = 0.3;
 
@@ -179,9 +183,10 @@ function paintLamplight(
     const down = (y + 0.5) / bounds.height - 0.5;
     share *= 1 - EDGE_LOSS * Math.min(1, 2 * Math.hypot(across, down));
     for (let c = 0; c < RGB; c++) {
-      out[i * RGBA + c] = (look.dim[c] ?? 0) + ((look.bright[c] ?? 0) - (look.dim[c] ?? 0)) * share;
+      const full = lerp(look.dim[c] ?? 0, look.bright[c] ?? 0, share);
+      out[i * RGBA + c] = lerp(EMBER[c] ?? 0, full, lamp);
     }
-    out[i * RGBA + RGB] = (look.dimAlpha + (look.brightAlpha - look.dimAlpha) * share) * lamp * CHANNEL_MAX;
+    out[i * RGBA + RGB] = lerp(look.dimAlpha, look.brightAlpha, share) * lamp ** DIM_CURVE * CHANNEL_MAX;
     covers(i);
   }
 }
@@ -240,7 +245,7 @@ function lightWall(
       const look = lookOf(opening);
       for (let c = 0; c < RGB; c++) {
         const own = body.rgba[at + c] ?? 0;
-        out[i * RGBA + c] = own + ((look.wall[c] ?? 0) - own) * WALL_TINT * near;
+        out[i * RGBA + c] = lerp(own, look.wall[c] ?? 0, WALL_TINT * near);
       }
       out[i * RGBA + RGB] = look.wallAlpha * near * lampOf(opening) * drawn;
     }
