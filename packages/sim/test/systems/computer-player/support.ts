@@ -74,8 +74,6 @@ export const BAKERY_TYPE = 8;
 export const BAKERY_TOP_TYPE = 9;
 export const BREWERY_TYPE = 10;
 export const JOINERY_TYPE = 11;
-/** The joinery's lower tier, which upgrades into {@link JOINERY_TYPE}. */
-export const JOINERY_00_TYPE = 91;
 export const BARRACKS_TYPE = 12;
 export const STOCK_TYPE = 13;
 export const STOCK_TOP_TYPE = 14;

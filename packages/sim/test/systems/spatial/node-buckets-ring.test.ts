@@ -6,8 +6,7 @@ import { NodeBuckets } from '../../../src/systems/spatial/nodes.js';
 
 /**
  * Unit tests for the {@link NodeBuckets.nearest} grid RING SEARCH - the spatial primitive behind the
- * combat enemy query (packages/sim/AGENTS.md "Full ring-search nearest-X", plan tier 3). The
- * contract these pin: the winner is the canonical (min-distance, then min-id) one a full scan would
+ * combat enemy query. The winner is the canonical (min-distance, then min-id) one a full scan would
  * pick, found by completing the whole minimum-distance ring; the `[minDist, maxDist]` band is honored
  * on both ends; and the search short-circuits past its radius (an empty query never scans forever).
  * All coordinates and distances here are HALF-CELL NODE coords - the one integer grid the buckets
