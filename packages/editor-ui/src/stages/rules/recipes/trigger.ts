@@ -16,7 +16,7 @@ import { shownLabel } from '../../../reading/names.js';
 import { selectControl } from '../form/fields.js';
 import { choiceField, type FormControl, formField, numberField, type RecipeContext } from './fields/form.js';
 import { liveChoice, placeField, placeMark } from './fields/place.js';
-import { seated, seatField } from './fields/seats.js';
+import { liveSeat, seated, seatField } from './fields/seats.js';
 import {
   groupField,
   liveGroup,
@@ -183,10 +183,9 @@ export function triggerFields(
     return why === null ? null : done[why];
   };
   const time = slotPick({ list: 'conditions', line: blankGoal('timePassed') }, 'seconds');
-  const seatOf = (seat: Seat | null): Seat | null => (seated(ctx.scope, seat) ? seat : null);
-  const player = (): Seat | null => seatOf(draft().player ?? options.seats.player());
-  const other = (): Seat | null => seatOf(draft().other ?? options.seats.other());
-  const loser = (): Seat | null => seatOf(draft().loser ?? options.seats.other());
+  const player = (): Seat | null => liveSeat(ctx.scope, draft().player ?? options.seats.player());
+  const other = (): Seat | null => liveSeat(ctx.scope, draft().other ?? options.seats.other());
+  const loser = (): Seat | null => liveSeat(ctx.scope, draft().loser ?? options.seats.other());
   const who = (): ReacherDraft => {
     const seat = options.seats.player();
     return draft().who ?? (seat === null ? null : { seat });

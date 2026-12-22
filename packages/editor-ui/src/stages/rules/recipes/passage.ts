@@ -1,5 +1,4 @@
-import { HALF_CELLS_PER_CELL, hexDistanceBetween, type LogicSound } from '@open-northland/data';
-import { NO_OBJECT } from '@open-northland/editor/model';
+import type { LogicSound, MapNode } from '@open-northland/data';
 import {
   MAX_PASSAGE_OBJECTS,
   openPath,
@@ -16,29 +15,21 @@ import type { PlaceMark } from '../../../marks/layer.js';
 import { nodePlace, showOnMapButton } from '../../../shell/map/show-on-map.js';
 import { removeButton } from '../form/fields.js';
 import { choiceField, type RecipeContext, switchField } from './fields/form.js';
+import { nearestObject, objectAt } from './fields/objects.js';
 import { type PageFields, pageChoice, pageField, pageGaps } from './fields/page.js';
 import { liveChoice, placeField, placeMark } from './fields/place.js';
 import { humanSeat } from './fields/seats.js';
 import { blankTrigger, type TriggerDraft, triggerFields } from './trigger.js';
 import type { RecipeView } from './view.js';
 
-/** A click with no object drawn under it takes the object anchored nearest it this many hexes away at
- *  most, as a click on a group's member does. An editor design value. */
-const OBJECT_REACH = 2;
 const POINTS = 'points';
 const AREA = 'area';
 const REMOVE = 'remove';
 const REPLACE = 'replace';
 
-/** A node an object stands on, as the author picked it. */
-interface Picked {
-  readonly hx: number;
-  readonly hy: number;
-}
-
 interface Draft extends PageFields {
   kind: PassageObjects['kind'];
-  objects: Picked[];
+  objects: MapNode[];
   replace: boolean;
   replacement: string | null;
   area: PlaceChoice<'area'> | null;
@@ -68,36 +59,17 @@ export function createPassageForm(ctx: RecipeContext): RecipeView {
     body: '',
   });
   let draft = blank();
-  const terrain = () => ctx.scope.terrain;
-  /** The index of node `(hx, hy)` in the terrain's node lanes; null off the map. */
-  const nodeOf = (hx: number, hy: number): number | null => {
-    const { width, height } = terrain();
-    const across = width * HALF_CELLS_PER_CELL;
-    return hx < 0 || hy < 0 || hx >= across || hy >= height * HALF_CELLS_PER_CELL ? null : hy * across + hx;
-  };
   /** The name of the object standing on node `(hx, hy)`; null where none stands now. */
   const objectName = (hx: number, hy: number): string | null => {
-    const node = nodeOf(hx, hy);
-    const { lanes, names } = terrain();
-    const type = node === null ? NO_OBJECT : (lanes.objectType[node] ?? NO_OBJECT);
-    const name = type === NO_OBJECT ? undefined : names.objects[type];
-    return name === undefined ? null : ctx.reading.names.content('landscape', name);
+    const name = objectAt(ctx.scope.terrain, hx, hy);
+    return name === null ? null : ctx.reading.names.content('landscape', name);
   };
   /** The objects the draft holds that still stand: an object another stage took away reads as not
    *  chosen. */
-  const standing = (): readonly Picked[] => draft.objects.filter(({ hx, hy }) => objectName(hx, hy) !== null);
-  /** The object anchored nearest `at` within {@link OBJECT_REACH} hexes. */
-  const nearest = (at: Tile): Picked | null => {
-    let best: { readonly at: Picked; readonly distance: number } | null = null;
-    for (let hy = at.row - OBJECT_REACH; hy <= at.row + OBJECT_REACH; hy++) {
-      for (let hx = at.col - 2 * OBJECT_REACH; hx <= at.col + 2 * OBJECT_REACH; hx++) {
-        const distance = hexDistanceBetween(hx, hy, at.col, at.row);
-        if (distance > OBJECT_REACH || objectName(hx, hy) === null) continue;
-        if (best === null || distance < best.distance) best = { at: { hx, hy }, distance };
-      }
-    }
-    return best?.at ?? null;
-  };
+  const standing = (): readonly MapNode[] =>
+    draft.objects.filter(({ hx, hy }) => objectName(hx, hy) !== null);
+  const nearest = (at: Tile): MapNode | null =>
+    nearestObject(ctx.scope.terrain, { hx: at.col, hy: at.row }, () => true);
 
   const kind = choiceField(
     ctx,
@@ -151,7 +123,7 @@ export function createPassageForm(ctx: RecipeContext): RecipeView {
   pick.append(said.pick);
   setTip(pick, said.pickTip);
   /** Add the object at `at`, or take it off the list where it is on it already, saying which. */
-  const toggle = (at: Picked | null): void => {
+  const toggle = (at: MapNode | null): void => {
     const name = at === null ? null : objectName(at.hx, at.hy);
     if (at === null || name === null) {
       ctx.toast(said.noObject);
@@ -179,6 +151,7 @@ export function createPassageForm(ctx: RecipeContext): RecipeView {
       drag: null,
       stays: true,
       picked: (at, _size, press) => {
+        // A click with no object drawn under it takes the one anchored nearest.
         const drawn = ctx.map.objectAt(press.clientX, press.clientY);
         toggle(drawn === null ? nearest(at) : { hx: drawn.col, hy: drawn.row });
       },

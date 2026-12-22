@@ -1,12 +1,5 @@
-import {
-  GROUND_LAND,
-  HALF_CELLS_PER_CELL,
-  hexDistanceBetween,
-  type MapNode,
-  type Seat,
-} from '@open-northland/data';
-import { NO_OBJECT } from '@open-northland/editor/model';
-import { groundKindAt } from '@open-northland/editor/objects';
+import { GROUND_LAND, type MapNode, type Seat } from '@open-northland/data';
+import { groundKindAt, nodeIndex, onLattice } from '@open-northland/editor/objects';
 import { CHEST_WATCH_RANGE, chestReward, type PlaceChoice } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
 import { systems } from '@open-northland/sim';
@@ -19,14 +12,11 @@ import type { PlaceMark } from '../../../marks/layer.js';
 import { markPlace } from '../../../marks/rule-marks.js';
 import { createShowOnMap } from '../../../shell/map/show-on-map.js';
 import type { RecipeContext } from './fields/form.js';
+import { nearestObject, objectAt } from './fields/objects.js';
 import { humanSeat, liveSeat, seatField } from './fields/seats.js';
 import { blankOutcome, formHeading, type OutcomeDraft, outcomeFields } from './outcome.js';
 import { blankReward, type RewardDraft, rewardFields, tribeOf } from './reward.js';
 import type { RecipeView } from './view.js';
-
-/** A click finds a chest this many hexes from it at most, as a click on a passage's object does. An
- *  editor design value. */
-const CHEST_FIND_REACH = 2;
 
 interface Draft extends OutcomeDraft {
   at: MapNode | null;
@@ -48,49 +38,27 @@ export function createChestForm(ctx: RecipeContext): RecipeView {
   let draft = blank();
   const terrain = () => ctx.scope.terrain;
   const chests = (): ReadonlySet<string> => new Set(ctx.choices.chests);
-  /** The index of node `(hx, hy)` in the node lanes; null off the map. */
-  const nodeOf = (hx: number, hy: number): number | null => {
-    const { width, height } = terrain();
-    const across = width * HALF_CELLS_PER_CELL;
-    return hx < 0 || hy < 0 || hx >= across || hy >= height * HALF_CELLS_PER_CELL ? null : hy * across + hx;
-  };
-  const objectAt = (hx: number, hy: number): string | null => {
-    const node = nodeOf(hx, hy);
-    const type = node === null ? NO_OBJECT : (terrain().lanes.objectType[node] ?? NO_OBJECT);
-    return type === NO_OBJECT ? null : (terrain().names.objects[type] ?? null);
-  };
   const chestAt = (hx: number, hy: number): boolean => {
-    const name = objectAt(hx, hy);
+    const name = objectAt(terrain(), hx, hy);
     return name !== null && chests().has(name);
   };
   /** Whether the chest at `(hx, hy)` hands out something of its own: its contents type is one the game's
    *  chest table names a reward for. */
   const full = (hx: number, hy: number): boolean => {
-    const node = nodeOf(hx, hy);
-    const contents = node === null ? undefined : terrain().lanes.objectChest[node];
+    const contents = terrain().lanes.objectChest[nodeIndex(terrain(), hx, hy)];
     const row = contents === undefined ? undefined : systems.CHEST_CONTENTS.get(contents);
     return row !== undefined && row.kind !== 'nothing';
-  };
-  /** The chest nearest `at` within {@link CHEST_FIND_REACH} hexes; null where none stands. */
-  const nearestChest = (at: MapNode): MapNode | null => {
-    let best: { readonly at: MapNode; readonly distance: number } | null = null;
-    for (let hy = at.hy - CHEST_FIND_REACH; hy <= at.hy + CHEST_FIND_REACH; hy++) {
-      for (let hx = at.hx - 2 * CHEST_FIND_REACH; hx <= at.hx + 2 * CHEST_FIND_REACH; hx++) {
-        const distance = hexDistanceBetween(hx, hy, at.hx, at.hy);
-        if (distance > CHEST_FIND_REACH || !chestAt(hx, hy)) continue;
-        if (best === null || distance < best.distance) best = { at: { hx, hy }, distance };
-      }
-    }
-    return best?.at ?? null;
   };
   /** Why a new chest cannot stand at the draft's node, in a few words; null where it can or one stands. */
   const refusal = (): string | null => {
     const { at } = draft;
     if (at === null || chestAt(at.hx, at.hy)) return null;
     if (ctx.choices.chests.length === 0) return said.noChest;
-    if (nodeOf(at.hx, at.hy) === null || groundKindAt(terrain(), ctx.grounds, at.hx, at.hy) !== GROUND_LAND)
-      return said.notLand;
-    return objectAt(at.hx, at.hy) === null ? null : said.taken;
+    const land =
+      onLattice(terrain(), at.hx, at.hy) &&
+      groundKindAt(terrain(), ctx.grounds, at.hx, at.hy) === GROUND_LAND;
+    if (!land) return said.notLand;
+    return objectAt(terrain(), at.hx, at.hy) === null ? null : said.taken;
   };
   const player = (): Seat | null => liveSeat(ctx.scope, draft.player ?? humanSeat(ctx.scope));
   const pick = button('on-button editor-recipe__pick', GLYPH.crosshair);
@@ -99,7 +67,7 @@ export function createChestForm(ctx: RecipeContext): RecipeView {
   setTip(pick, said.pickTip);
   const take = (at: Tile): void => {
     const clicked = { hx: at.col, hy: at.row };
-    draft.at = nearestChest(clicked) ?? clicked;
+    draft.at = nearestObject(terrain(), clicked, (name) => chests().has(name)) ?? clicked;
     ctx.changed();
     pick.focus({ preventScroll: true });
   };
@@ -194,7 +162,7 @@ export function createChestForm(ctx: RecipeContext): RecipeView {
       if (node === null || seatOf === null || outcome === null)
         throw new Error('rules: the chest recipe misses a field');
       const stands = chestAt(node.hx, node.hy);
-      const name = stands ? objectAt(node.hx, node.hy) : (ctx.choices.chests[0] ?? null);
+      const name = stands ? objectAt(terrain(), node.hx, node.hy) : (ctx.choices.chests[0] ?? null);
       if (name === null) throw new Error('rules: the content has no chest');
       return chestReward(
         ctx.model,
