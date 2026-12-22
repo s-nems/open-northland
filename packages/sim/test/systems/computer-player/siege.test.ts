@@ -1,6 +1,13 @@
-import { type ContentSet, parseContentSet } from '@open-northland/data';
+import { type ContentSet, HOUSE_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { Building, Owner, Settler, Vehicle, VehicleDrive } from '../../../src/components/index.js';
+import {
+  Building,
+  Owner,
+  Settler,
+  setHouseBehaviour,
+  Vehicle,
+  VehicleDrive,
+} from '../../../src/components/index.js';
 import { CommandQueue } from '../../../src/core/command-queue.js';
 import type { Command, PlayerCommand } from '../../../src/core/commands/index.js';
 import { PersonalNames } from '../../../src/core/personal-names.js';
@@ -22,6 +29,7 @@ import { interactionCell } from '../../../src/systems/settlers/targets/index.js'
 import { boardRider, createVehicle } from '../../../src/systems/vehicles/index.js';
 import { aiContent } from '../../fixtures/ai-content.js';
 import { placing } from '../../fixtures/buildings.js';
+import { CATAPULT, withCatapult } from '../../fixtures/content/catapult.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
 // The seat's catapults: a driver drafted for each, kept out of the field army, and the idle ones parked
@@ -35,7 +43,6 @@ const BARRACKS_TYPE = 12;
 const FIST = 31;
 const SPEARMAN = 32;
 const BOWMAN = 40;
-const CATAPULT = 5;
 /** A seed whose opening wave draw is its floor, so a band of that floor charges at once. */
 const EAGER_SEED = 7;
 const BARRACKS = { x: 30, y: 30 };
@@ -46,27 +53,7 @@ const YARD = { x: 60, y: 44 };
 /** Ticks enough for a catapult to drive from {@link YARD} into its park. */
 const PARK_DRIVE_TICKS = 800;
 
-const CONTENT: ContentSet = siegeContent();
-
-/** {@link aiContent} with the catapult row of `vehicletypes.ini`: one seat, soldiers as crew. */
-function siegeContent(): ContentSet {
-  const base = aiContent();
-  return parseContentSet({
-    ...base,
-    vehicles: [
-      {
-        typeId: CATAPULT,
-        id: 'catapult',
-        jobId: 54,
-        stockSlots: 0,
-        logicSize: 1,
-        passengerJobs: [FIST, SPEARMAN, BOWMAN],
-        commanderJob: FIST,
-        hitpoints: 3000,
-      },
-    ],
-  });
-}
+const CONTENT: ContentSet = withCatapult(aiContent(), [FIST, SPEARMAN, BOWMAN]);
 
 function ctxOf(sim: Simulation, tick = 0): SystemContext {
   return {
@@ -263,6 +250,22 @@ describe('military module - the parked catapults', () => {
     expect(catapults.some((e) => sim.world.has(e, VehicleDrive))).toBe(false);
     expect(catapults.map((e) => sim.world.get(e, Vehicle).stance)).toEqual(['attack', 'attack']);
     expect(vehicleOrders(run(sim))).toEqual([]);
+  });
+});
+
+describe('military module - a catapult still ordered at a house a script made indestructible', () => {
+  it('parks it, as the order never ends by itself', () => {
+    const sim = siegeSim();
+    place(sim, HQ_TYPE, FOE_HQ, FOE);
+    const house = [...sim.world.query(Building, Owner)].find((e) => sim.world.get(e, Owner).player === FOE);
+    if (house === undefined) throw new Error('setup: no enemy house');
+    const vehicle = crewedAt(sim, { x: FOE_HQ.x - 30, y: FOE_HQ.y });
+    apply(sim, [{ kind: 'attackWithVehicle', vehicle, target: { kind: 'entity', entity: house } }]);
+    const orders = (): Command[] => run(sim).filter((c) => c.kind === 'moveVehicle' && c.vehicle === vehicle);
+    expect(orders()).toEqual([]);
+
+    setHouseBehaviour(sim.world, house, HOUSE_BEHAVIOUR.INDESTRUCTIBLE, true);
+    expect(orders()).toEqual([expect.not.objectContaining({ attackMove: true })]);
   });
 });
 

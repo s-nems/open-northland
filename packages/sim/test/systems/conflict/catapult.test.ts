@@ -1,5 +1,6 @@
 import {
   type ContentSet,
+  HOUSE_BEHAVIOUR,
   hexDistanceBetween,
   MISSION_BEHAVIOUR,
   parseContentSet,
@@ -22,6 +23,7 @@ import {
   Stance,
   seatPassenger,
   setDiplomacyStance,
+  setHouseBehaviour,
   stampMissionBehaviour,
   UnreachableTargets,
   Vehicle,
@@ -970,6 +972,19 @@ describe('the attack-move march', () => {
     s.world.mut(archer, Health).hitpoints = 0;
     runToGoal(s, catapult, GOAL);
     expect(s.world.get(catapult, Position)).toEqual(positionOfNode(GOAL.hx, GOAL.hy));
+  });
+
+  it('drives off at once from a house a script made indestructible, a fight with no end', () => {
+    const s = sim(grass(40, 12));
+    const catapult = catapultAt(s, 4, 8, P1);
+    const house = houseAt(s, 20, 8, P2, TOUGH_HOUSE);
+    setHouseBehaviour(s.world, house, HOUSE_BEHAVIOUR.INDESTRUCTIBLE, true);
+    order(s, catapult, P1, house);
+    for (let i = 0; i < SHOT_TICKS && s.world.get(catapult, Vehicle).attackClipStart === null; i++) s.step();
+    march(s, catapult, true);
+    s.run(1);
+    expect(s.world.get(catapult, Vehicle).attack).toBeNull();
+    expect(s.world.has(catapult, VehicleDrive)).toBe(true);
   });
 
   it('gives up an enemy across water it cannot close on and marches on', () => {

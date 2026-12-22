@@ -5,7 +5,7 @@ import { contentIndex } from '../../../core/content-index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { type HalfCellNode, hexDistance, nodeManhattan } from '../../../nav/halfcell.js';
 import type { TerrainGraph } from '../../../nav/terrain/index.js';
-import { seatCatapults } from '../../ai-shared/military/catapults.js';
+import { inFight, seatCatapults } from '../../ai-shared/military/catapults.js';
 import { fighterWeaponClass } from '../../ai-shared/military/census.js';
 import { garrisonSlots } from '../../ai-shared/military/defence/posts.js';
 import type { Raider } from '../../ai-shared/military/defence/threat.js';
@@ -211,9 +211,10 @@ function raidOrders(
   for (const { vehicle } of crewed) {
     const state = world.get(vehicle, Vehicle);
     const at = vehicleAnchor(world, vehicle);
-    if (at === null || state.attack !== null || state.march !== null || state.heldGoal !== null) continue;
+    if (at === null || inFight(world, state) || state.march !== null || state.heldGoal !== null) continue;
     if (world.has(vehicle, VehicleDrive) || continentOf(terrain, at) !== raider.component) continue;
-    if (hexDistance(at, goal) <= VEHICLE_SCAN_RADIUS_POINTS) continue;
+    // One still ordered at a house nothing fells looks at no one, however near.
+    if (state.attack === null && hexDistance(at, goal) <= VEHICLE_SCAN_RADIUS_POINTS) continue;
     const hop = hexDistance(at, goal) > VEHICLE_HOP_NODES ? towardNode(at, goal, VEHICLE_HOP_NODES) : goal;
     if (state.stance !== 'attack') commands.push({ kind: 'setVehicleStance', vehicle, stance: 'attack' });
     commands.push({ kind: 'moveVehicle', vehicle, x: hop.hx, y: hop.hy, attackMove: true });
@@ -251,13 +252,14 @@ function parkingOrders(
       commands.push({ kind: 'setVehicleStance', vehicle: crew.vehicle, stance: 'attack' });
     }
     const at = vehicleAnchor(world, crew.vehicle);
-    const homing = !raid && state.march !== null && state.attack === null;
+    const fights = inFight(world, state);
+    const homing = !raid && !fights && (state.march !== null || state.attack !== null);
     const goal = world.tryGet(crew.vehicle, VehicleDrive)?.goal ?? state.heldGoal;
     if (goal !== null && !homing) {
       taken.push(goal);
       continue;
     }
-    if (state.attack !== null || (state.march !== null && !homing) || at === null) continue;
+    if (fights || (state.march !== null && !homing) || at === null) continue;
     if (homing) unparkedHome.push({ crew, at });
     else standing.push({ crew, at });
   }

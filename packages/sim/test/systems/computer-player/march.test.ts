@@ -1,4 +1,4 @@
-import { type ContentSet, HOUSE_BEHAVIOUR, parseContentSet } from '@open-northland/data';
+import { type ContentSet, HOUSE_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -42,6 +42,7 @@ import { entityNode } from '../../../src/systems/spatial/nodes.js';
 import { boardRider, createVehicle } from '../../../src/systems/vehicles/index.js';
 import { aiContent } from '../../fixtures/ai-content.js';
 import { placing } from '../../fixtures/buildings.js';
+import { CATAPULT, withCatapult } from '../../fixtures/content/catapult.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
 // A launched wave gathers short of the enemy base, goes in as one group attack-move once most of it has
@@ -56,7 +57,6 @@ const TOWER_TYPE = 15;
 const FIST = 31;
 const SPEARMAN = 32;
 const BOWMAN = 40;
-const CATAPULT = 5;
 /** A seed whose opening wave draw is its floor, so a band of that floor marches at once. */
 const EAGER_SEED = 7;
 const BARRACKS = { x: 30, y: 30 };
@@ -64,28 +64,13 @@ const FOE_HQ = { x: 110, y: 70 };
 /** An enemy tower beside the objective, inside the siege radius. */
 const FOE_TOWER = { x: 96, y: 70 };
 const BAND = 5;
+/** Where a catapult fires at the tower from, inside its band, and how far apart several stand there. */
+const FIRING_NODES = 16;
+const CATAPULT_SPACING_NODES = 4;
+/** Long enough for a catapult standing there to open fire. */
+const AIM_TICKS = 40;
 
-const CONTENT: ContentSet = marchContent();
-
-/** {@link aiContent} with the catapult row of `vehicletypes.ini`, soldiers as crew. */
-function marchContent(): ContentSet {
-  const base = aiContent();
-  return parseContentSet({
-    ...base,
-    vehicles: [
-      {
-        typeId: CATAPULT,
-        id: 'catapult',
-        jobId: 54,
-        stockSlots: 0,
-        logicSize: 1,
-        passengerJobs: [FIST, SPEARMAN, BOWMAN],
-        commanderJob: FIST,
-        hitpoints: 3000,
-      },
-    ],
-  });
-}
+const CONTENT: ContentSet = withCatapult(aiContent(), [FIST, SPEARMAN, BOWMAN]);
 
 function ctxOf(sim: Simulation): SystemContext {
   return {
@@ -233,6 +218,11 @@ function groupWalks(commands: readonly Command[]): Map<Entity, HalfCellNode> {
     for (const m of c.members) goals.set(m.entity, { hx: m.x, hy: m.y });
   }
   return goals;
+}
+
+function apply(sim: Simulation, commands: readonly PlayerCommand[]): void {
+  for (const c of commands) sim.enqueue(playerCommand(SEAT, c));
+  sim.step();
 }
 
 function drives(commands: readonly Command[]): Extract<Command, { kind: 'moveVehicle' }>[] {
@@ -422,6 +412,22 @@ describe('military module - the catapults at the objective', () => {
     const { sim, catapults, tower } = sentInBeside();
     setHouseBehaviour(sim.world, tower, HOUSE_BEHAVIOUR.INDESTRUCTIBLE, true);
     expect(drives(run(sim)).map((c) => c.vehicle)).toEqual(catapults);
+  });
+
+  it('drives the catapults on once a script makes the tower they fire at indestructible', () => {
+    const { sim, catapults, tower } = sentInBeside();
+    catapults.forEach((v, i) => {
+      teleport(sim, v, { hx: FOE_TOWER.x - FIRING_NODES, hy: FOE_TOWER.y + i * CATAPULT_SPACING_NODES });
+    });
+    apply(sim, run(sim));
+    for (let t = 0; t < AIM_TICKS; t++) sim.step();
+    const states = () => catapults.map((v) => sim.world.get(v, Vehicle));
+    expect(states().every((v) => v.attackClipStart !== null)).toBe(true);
+    expect(drives(run(sim))).toEqual([]);
+
+    setHouseBehaviour(sim.world, tower, HOUSE_BEHAVIOUR.INDESTRUCTIBLE, true);
+    apply(sim, run(sim));
+    expect(states().filter((v) => v.attack !== null || v.march === null)).toEqual([]);
   });
 
   it('gives the towers up for the objective once the siege has lasted too long', () => {

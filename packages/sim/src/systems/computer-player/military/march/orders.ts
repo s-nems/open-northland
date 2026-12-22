@@ -10,6 +10,7 @@ import type { PlayerCommand } from '../../../../core/commands/index.js';
 import type { Entity, World } from '../../../../ecs/world.js';
 import { type HalfCellNode, hexDistance, nodeManhattan } from '../../../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../../../nav/terrain/index.js';
+import { inFight } from '../../../ai-shared/military/catapults.js';
 import { spokenFor } from '../../../ai-shared/military/errand.js';
 import { towardNode } from '../../../ai-shared/node-geometry.js';
 import { vehicleAnchor } from '../../../footprint/index.js';
@@ -48,10 +49,12 @@ export function driveCatapult(
 ): PlayerCommand[] {
   const state = world.get(vehicle, Vehicle);
   const at = vehicleAnchor(world, vehicle);
-  if (state.attack !== null || at === null) return [];
-  const goal = world.tryGet(vehicle, VehicleDrive)?.goal ?? state.heldGoal ?? state.march?.goal ?? null;
-  if (goal !== null && hexDistance(goal, place) <= slack) return [];
-  if (goal === null && hexDistance(at, place) <= slack) return [];
+  if (at === null || inFight(world, state)) return [];
+  // One still ordered at a house nothing fells is called off it wherever it stands.
+  if (state.attack === null) {
+    const goal = world.tryGet(vehicle, VehicleDrive)?.goal ?? state.heldGoal ?? state.march?.goal ?? at;
+    if (hexDistance(goal, place) <= slack) return [];
+  }
   const hop = hexDistance(at, place) > VEHICLE_HOP_NODES ? towardNode(at, place, VEHICLE_HOP_NODES) : place;
   const commands: PlayerCommand[] = [];
   if (state.stance !== 'attack') commands.push({ kind: 'setVehicleStance', vehicle, stance: 'attack' });

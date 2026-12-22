@@ -2,6 +2,7 @@ import { hexDistanceBetween, type VehicleType } from '@open-northland/data';
 import type { AiOrderOrigin } from '../../components/ai/order.js';
 import {
   Chat,
+  isIndestructible,
   NODE_PROGRESS_FULL,
   Owner,
   Position,
@@ -1045,10 +1046,12 @@ export function moveVehicle(
 }
 
 /** Whether `e` is shooting at a unit, house or vehicle: it holds one as its target and plays its attack
- *  clip. A battered map point never falls, so it is no fight to wait for. */
+ *  clip. A battered map point never falls, nor a house a script made indestructible, so neither is a fight
+ *  to wait for. */
 function shootsAtUnitOrHouse(world: World, e: Entity): boolean {
-  const state = world.get(e, Vehicle);
-  return state.attack?.target.kind === 'entity' && state.attackClipStart !== null;
+  const { attack, attackClipStart } = world.get(e, Vehicle);
+  if (attack?.target.kind !== 'entity' || attackClipStart === null) return false;
+  return !isIndestructible(world, attack.target.entity);
 }
 
 /**
