@@ -27,7 +27,7 @@ export function hintLine(
 }
 
 /** Design px from the cursor's tip down to the label's top, below the pointer's arrow. */
-export const HINT_BELOW_CURSOR_PX = 20;
+const HINT_BELOW_CURSOR_PX = 20;
 /** Design px the label starts left of the tip, so it reads as hanging under the pointer. */
 const HINT_LEFT_OF_CURSOR_PX = 4;
 /** Design px kept between the label and the screen edges. */

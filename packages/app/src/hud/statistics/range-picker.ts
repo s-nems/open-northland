@@ -15,7 +15,7 @@ const rangeOf = (key: RangeKey): StatisticsRange =>
 
 /** The range options as the strip shows them at `nowTick`: a range longer than the game so far is
  *  faded with the reason in its tooltip, the whole game is the infinity glyph. */
-export function rangeOptions(nowTick: number): Record<RangeKey, SegmentedOption> {
+function rangeOptions(nowTick: number): Record<RangeKey, SegmentedOption> {
   const copy = messages().hud.statisticsWindow;
   const options: Record<RangeKey, SegmentedOption> = {};
   for (const range of STATISTICS_RANGES_MINUTES) {

@@ -23,7 +23,7 @@ const MARK_HALF_DIAGONAL = 3.5;
 const MARK_OUTLINE_WIDTH = 1;
 
 /** Each node's absolute screen point on the minimap, leaving out the ones outside the shown picture. */
-export function goalMarkPoints(
+function goalMarkPoints(
   layout: MinimapLayout,
   bounds: WorldBounds,
   nodes: readonly GoalNode[],

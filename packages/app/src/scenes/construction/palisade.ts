@@ -125,11 +125,11 @@ function enemySoldierSouthOfBarrier(sim: Simulation): boolean {
   return false;
 }
 
-export function palisadeBreachIsOpen(sim: Simulation): boolean {
+function palisadeBreachIsOpen(sim: Simulation): boolean {
   return palisadeAt(sim, BREACH.hx, BREACH.hy) === null;
 }
 
-export function raiderCrossedBreach(sim: Simulation): boolean {
+function raiderCrossedBreach(sim: Simulation): boolean {
   return enemySoldierSouthOfBarrier(sim);
 }
 

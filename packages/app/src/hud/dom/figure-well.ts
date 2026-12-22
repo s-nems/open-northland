@@ -12,7 +12,7 @@ export interface WellFigureFit {
 }
 
 /** A seat or family well (foundation.css `.on-seat-well`, 28 x 36 design px). */
-export const PERSON_WELL_FIT: WellFigureFit = { zoom: 0.6, feetInset: 4 };
+const PERSON_WELL_FIT: WellFigureFit = { zoom: 0.6, feetInset: 4 };
 
 /** A seat well that shows its person live: a canvas over the glyph that stands in until the figure is
  *  painted (no sprite sheet, or a rider the map does not draw). */

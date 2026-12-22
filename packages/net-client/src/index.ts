@@ -30,5 +30,4 @@ export {
   gzipParts,
   gzipText,
   inflateBytes,
-  inflateText,
 } from './world/snapshot-codec.js';

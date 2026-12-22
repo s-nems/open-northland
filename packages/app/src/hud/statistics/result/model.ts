@@ -15,7 +15,7 @@ export interface MetricSamples {
 }
 
 /** Everyone the player has: grown civilians, children and fighters. */
-export function populationSeries(history: PlayerHistoryView): number[] {
+function populationSeries(history: PlayerHistoryView): number[] {
   const { adults, children, soldiers } = history.totals;
   return history.ticks.map((_, i) => (adults[i] ?? 0) + (children[i] ?? 0) + (soldiers[i] ?? 0));
 }
@@ -57,7 +57,7 @@ export interface PointsPeak {
 }
 
 /** The first sample at the highest total, up to `endTick` when the player's line ends there. */
-export function pointsPeak(score: readonly ScoreSample[], endTick?: number): PointsPeak | null {
+function pointsPeak(score: readonly ScoreSample[], endTick?: number): PointsPeak | null {
   let peak: PointsPeak | null = null;
   for (const sample of score) {
     if (endTick !== undefined && sample.tick > endTick) break;
@@ -67,10 +67,7 @@ export function pointsPeak(score: readonly ScoreSample[], endTick?: number): Poi
 }
 
 /** The last sample at or before `endTick` (the last of all without one); null without samples. */
-export function finalSample<S extends { readonly tick: number }>(
-  samples: readonly S[],
-  endTick?: number,
-): S | null {
+function finalSample<S extends { readonly tick: number }>(samples: readonly S[], endTick?: number): S | null {
   let found: S | null = null;
   for (const sample of samples) {
     if (endTick !== undefined && sample.tick > endTick) break;

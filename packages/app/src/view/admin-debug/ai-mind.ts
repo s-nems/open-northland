@@ -47,7 +47,7 @@ export interface SeatMind {
 }
 
 /** How many stale start zones a seat's block lists: a four-seat map's rivals and one more. */
-export const STALE_ZONES_SHOWN = 4;
+const STALE_ZONES_SHOWN = 4;
 const TICKS_PER_MINUTE = 60 * TICKS_PER_SECOND;
 const NO_VALUE = '-';
 
@@ -131,7 +131,7 @@ const ratio = (share: { num: number; den: number } | null): string =>
 const count = (value: number | null): string => (value === null ? NO_VALUE : String(value));
 
 /** Minutes until a forecast trigger fires: 0 inside a window, a dash once past or without a forecast. */
-export function triggerMinutes(trigger: systems.Trigger, tick: number): string {
+function triggerMinutes(trigger: systems.Trigger, tick: number): string {
   switch (trigger.kind) {
     case 'atTick':
       return tick <= trigger.tick ? minutes(trigger.tick - tick) : NO_VALUE;

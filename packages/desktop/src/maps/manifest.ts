@@ -28,7 +28,7 @@ export const MAX_MANIFEST_BYTES = 256 * 1024 * 1024;
  *  what one player imports or authors. */
 export const MAX_OLDER_ENTRIES = 5000;
 /** Bounds the folders a manifest keeps unread, which a lost manifest fills with every folder there. */
-export const MAX_KEPT_FOLDERS = 100_000;
+const MAX_KEPT_FOLDERS = 100_000;
 /** The app's record of a map converted from an original (`source`), and the provenance of one
  *  downloaded from the catalogue (`index.provenance.kind`): what a download or a rebuild brings back. */
 const CONVERTED_SOURCE = 'original';

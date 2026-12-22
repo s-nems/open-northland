@@ -21,7 +21,7 @@ export interface ArmyRow extends Kit {
 }
 
 /** The person's place in the army, or null for anyone who does not fight. */
-export function armyKindOf(person: SeatPerson): ArmyKind | null {
+function armyKindOf(person: SeatPerson): ArmyKind | null {
   if (person.monster) return 'monster';
   if (person.kind === 'hero' || person.kind === 'soldier') return person.kind;
   return null;

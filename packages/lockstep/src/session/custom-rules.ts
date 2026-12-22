@@ -39,9 +39,9 @@ export const PERCENT_RULE_RANGES = {
   needsRate: { least: MIN_RULE_PCT, most: MAX_NEEDS_RATE_PCT },
 } as const;
 
-export const DAMAGE_PERCENTS = percentChoices(PERCENT_RULE_RANGES.damage.most);
-export const HITPOINT_PERCENTS = percentChoices(PERCENT_RULE_RANGES.hitpoints.most);
-export const NEEDS_RATE_PERCENTS = percentChoices(PERCENT_RULE_RANGES.needsRate.most);
+const DAMAGE_PERCENTS = percentChoices(PERCENT_RULE_RANGES.damage.most);
+const HITPOINT_PERCENTS = percentChoices(PERCENT_RULE_RANGES.hitpoints.most);
+const NEEDS_RATE_PERCENTS = percentChoices(PERCENT_RULE_RANGES.needsRate.most);
 
 export const BUILDING_COST_FACTORS = [2, 3, 5, MAX_BUILDING_COST_FACTOR] as const;
 export type BuildingCostFactor = (typeof BUILDING_COST_FACTORS)[number];

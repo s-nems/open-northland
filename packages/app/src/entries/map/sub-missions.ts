@@ -46,7 +46,7 @@ export interface SubMissionWorld {
  *  names already runs, which it would nest inside itself without end. */
 export type SubMissionRefusal = 'unlistedSubMap' | 'running';
 
-export class SubMissionRefused extends Error {
+class SubMissionRefused extends Error {
   constructor(
     readonly reason: SubMissionRefusal,
     detail: string,

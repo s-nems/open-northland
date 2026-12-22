@@ -16,7 +16,7 @@ const HOUR_MS = 60 * MINUTE_MS;
 
 /** How long an event with a start and no end stays on the menu after it starts. */
 export const EVENT_DEFAULT_SHOWN_MS = 3 * HOUR_MS;
-export const MAX_SHOWN_ENTRIES = 3;
+const MAX_SHOWN_ENTRIES = 3;
 export const MAX_SHOWN_RELEASES = 3;
 
 /** What the menu fetched this session; a part that failed to load is null. */
@@ -86,7 +86,7 @@ export function visibleEntries(
 }
 
 /** The text in `lang`, else in a language its readers fall back to, else English. */
-export function pickText(text: NewsText, lang: Language): string {
+function pickText(text: NewsText, lang: Language): string {
   for (const reading of [lang, ...(LANGUAGE_INFO[lang].fallbacks ?? [])]) {
     const found = text[reading];
     if (found !== undefined) return found;
@@ -95,7 +95,7 @@ export function pickText(text: NewsText, lang: Language): string {
 }
 
 /** The site page for `lang`'s tag, else the English one. */
-export function siteLink(links: SiteLinks, lang: Language): string {
+function siteLink(links: SiteLinks, lang: Language): string {
   const tag = LANGUAGE_INFO[lang].tag;
   return links[tag] ?? links.en;
 }
@@ -107,7 +107,7 @@ function versionParts(version: string): { readonly core: readonly number[]; read
 }
 
 /** Orders two release versions: negative when `a` is older. A prerelease precedes its release. */
-export function compareReleaseVersions(a: string, b: string): number {
+function compareReleaseVersions(a: string, b: string): number {
   const left = versionParts(a);
   const right = versionParts(b);
   for (let i = 0; i < Math.max(left.core.length, right.core.length); i++) {

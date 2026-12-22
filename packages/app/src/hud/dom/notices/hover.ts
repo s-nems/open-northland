@@ -108,12 +108,12 @@ export function hoverPinned(state: StackHover, key: string): StackHover {
 }
 
 /** The open stack closed, whatever closed it. Hover opens nothing until the pointer moves on. */
-export function hoverClosed(state: StackHover): StackHover {
+function hoverClosed(state: StackHover): StackHover {
   return { phase: { kind: 'idle' }, pointer: state.pointer, held: state.pointer };
 }
 
 /** Match the stack the column lists: one it opened without hover is pinned, one it closed is closed. */
-export function hoverListing(state: StackHover, listed: string | null): StackHover {
+function hoverListing(state: StackHover, listed: string | null): StackHover {
   if (hoverOpenKey(state) === listed) return state;
   return listed === null ? hoverClosed(state) : hoverPinned(state, listed);
 }

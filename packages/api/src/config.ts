@@ -3,13 +3,13 @@ import { REPORT_UPLOAD_LIMITS } from '@open-northland/data';
 
 export const DEFAULT_PORT = 8790;
 const MAX_PORT = 65535;
-export const DEFAULT_UPSTREAM = 'https://api.culturesnation.pl';
+const DEFAULT_UPSTREAM = 'https://api.culturesnation.pl';
 /** Relative to the directory the server starts in, which `npm run api` makes the checkout root. */
-export const DEFAULT_DATA_DIR = '.api-data';
+const DEFAULT_DATA_DIR = '.api-data';
 /** A separate volume from the data dir, so a deploy's data snapshot never copies player reports. */
-export const DEFAULT_REPORTS_DIR = '.api-reports';
+const DEFAULT_REPORTS_DIR = '.api-reports';
 /** The web game and the desktop shell's page; a loopback http origin is always allowed besides. */
-export const DEFAULT_REPORT_ORIGINS = ['https://game.opennorthland.org', 'app://game'] as const;
+const DEFAULT_REPORT_ORIGINS = ['https://game.opennorthland.org', 'app://game'] as const;
 
 const SECONDS_PER_UNIT = { s: 1, m: 60, h: 3600, d: 86_400 } as const;
 type IntervalUnit = keyof typeof SECONDS_PER_UNIT;

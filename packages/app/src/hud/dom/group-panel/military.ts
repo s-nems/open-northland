@@ -22,7 +22,7 @@ const REGENERATION_ORDER: Readonly<Record<Regeneration, ActionOrderId>> = {
 };
 
 /** "Attack 20 · Defend 12": how many hold each value, the ones nobody holds left out. */
-export function holdCounts<K extends string>(
+function holdCounts<K extends string>(
   counts: Readonly<Record<K, number>>,
   labels: Readonly<Record<K, string>>,
 ): string {

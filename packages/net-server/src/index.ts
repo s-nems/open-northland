@@ -15,7 +15,6 @@ export {
   HELLO_TIMEOUT_MS,
   Relay,
   type RelayOptions,
-  STATUS_LOG_INTERVAL_MS,
 } from './relay/relay.js';
 export type { RelayLog } from './relay/relay-log.js';
 export { LOAD_VIEW_INTERVAL_MS, LOADING_STALL_MS } from './relay/room/room.js';

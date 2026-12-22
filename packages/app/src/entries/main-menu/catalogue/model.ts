@@ -46,13 +46,13 @@ export const MAP_SIZES: readonly MapSize[] = ['small', 'medium', 'large', 'huge'
 /** The sides of the largest square small, medium and large maps, in cells. A map is sized by its
  *  area, so a long 250x80 map counts as small. The catalogue's maps run from 50x50 to 500x500, a
  *  third of them 250x250; these edges split them about 22/27/47/4. */
-export const SMALL_MAP_MAX_SIDE = 150;
-export const MEDIUM_MAP_MAX_SIDE = 200;
-export const LARGE_MAP_MAX_SIDE = 250;
+const SMALL_MAP_MAX_SIDE = 150;
+const MEDIUM_MAP_MAX_SIDE = 200;
+const LARGE_MAP_MAX_SIDE = 250;
 /** The largest cell areas a small, a medium and a large map have. */
-export const SMALL_MAP_MAX_CELLS = SMALL_MAP_MAX_SIDE * SMALL_MAP_MAX_SIDE;
-export const MEDIUM_MAP_MAX_CELLS = MEDIUM_MAP_MAX_SIDE * MEDIUM_MAP_MAX_SIDE;
-export const LARGE_MAP_MAX_CELLS = LARGE_MAP_MAX_SIDE * LARGE_MAP_MAX_SIDE;
+const SMALL_MAP_MAX_CELLS = SMALL_MAP_MAX_SIDE * SMALL_MAP_MAX_SIDE;
+const MEDIUM_MAP_MAX_CELLS = MEDIUM_MAP_MAX_SIDE * MEDIUM_MAP_MAX_SIDE;
+const LARGE_MAP_MAX_CELLS = LARGE_MAP_MAX_SIDE * LARGE_MAP_MAX_SIDE;
 
 export function mapSize(cells: CatalogBrowseMap['cells']): MapSize {
   const area = cells.width * cells.height;
@@ -284,7 +284,7 @@ export function catalogueRow(
 }
 
 /** Whether the entry holds no map at all, such as a map for another game; the catalogue never lists it. */
-export function isMapless(entry: CatalogBrowseEntry): boolean {
+function isMapless(entry: CatalogBrowseEntry): boolean {
   return entry.conversion?.verdict === 'failed' && entry.conversion.reason === 'no-map';
 }
 

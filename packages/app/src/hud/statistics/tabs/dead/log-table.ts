@@ -10,7 +10,7 @@ import { writeCause } from './cause.js';
 import { type DeathLine, type GroupLine, killerOf, type LogLine, leadOf, sharedKiller } from './log.js';
 import { CAUSE_TRACK, TIME_TRACK } from './vacated-table.js';
 
-export const DEFAULT_LOG_SORT: GridSort = { column: 'time', descending: true };
+const DEFAULT_LOG_SORT: GridSort = { column: 'time', descending: true };
 
 const NAME_TRACK = 'minmax(90px, 1fr)';
 
@@ -26,7 +26,7 @@ export interface LogView {
 }
 
 /** The row classes: a shut or an open group, a member under its group, the closing note. */
-export const LOG_ROW_CLASS = {
+const LOG_ROW_CLASS = {
   group: 'on-stats-dead__group',
   open: 'on-stats-dead__group-open',
   member: 'on-stats-dead__member',

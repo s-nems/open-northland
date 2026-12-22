@@ -20,7 +20,7 @@ const round = (value: number): number => Math.round(value * DECIMALS) / DECIMALS
  * A plan of `piece` as the map shows it, drawn from its joints: a straight piece as a line between its
  * ends, a corner as two arms meeting at its anchor, a gate as a line broken by two posts.
  */
-export function wallPieceIcon(piece: KitPiece): string {
+function wallPieceIcon(piece: KitPiece): string {
   const scale = ICON_HALF / ICON_REACH_PX;
   const ends = piece.joints.map((joint) => ({
     x: round(((joint.q * TILE_HALF_W) / JOINT_UNITS) * scale),

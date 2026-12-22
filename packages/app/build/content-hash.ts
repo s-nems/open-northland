@@ -3,7 +3,7 @@ import { createReadStream, existsSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 /** The path segment a production build serves its content tree under, as `/c/<hash>/...`. */
-export const CONTENT_PATH_SEGMENT = 'c';
+const CONTENT_PATH_SEGMENT = 'c';
 
 const SHA256_HEX = '[0-9a-f]{64}';
 /** A versioned content path: its hash, and the content path it names. */

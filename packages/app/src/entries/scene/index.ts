@@ -74,7 +74,7 @@ import { mountSceneStages } from './stages.js';
  * boot halts on the missing-content notice instead of drawing a flat world.
  */
 
-export const SCENE_BOOT_PHASES = [
+const SCENE_BOOT_PHASES = [
   'graphics',
   'content',
   'world',

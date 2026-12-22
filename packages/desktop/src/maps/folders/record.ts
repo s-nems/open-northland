@@ -4,7 +4,7 @@ import type { FileFacts } from './folder.js';
 
 /** The app's record layout (`INSTALLED_MAP_RECORD_VERSION`) a folder's record is made in: a layout
  *  bump on the page bumps it here, or every folder lists as a record the page keeps unread. */
-export const FOLDER_RECORD_VERSION = 7;
+const FOLDER_RECORD_VERSION = 7;
 /** What a record made from the disk holds in place of the caches the page makes of its documents
  *  (fingerprint, languages, check): values no build's cache takes, so the page makes them again. */
 const UNKNOWN_FINGERPRINT = '0'.repeat(64);

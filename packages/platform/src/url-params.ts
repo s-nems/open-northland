@@ -6,7 +6,7 @@ import { diag } from './log.js';
 
 /** The player-facing settings that survive a menu/game switch; every other param is dropped. The
  *  `?uiscale` diagnostic pin is deliberately not carried: sticky, it would mask the scale setting. */
-export const CARRIED_PARAMS = [
+const CARRIED_PARAMS = [
   'lang',
   'speed',
   'fog',

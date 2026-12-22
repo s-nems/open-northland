@@ -74,7 +74,7 @@ function chipBox(parts: readonly string[]): HTMLElement {
 }
 
 /** A card's one chip line: kind, seats, languages and the series, clipped where it runs out. */
-export function cardChips(row: CatalogueRow): HTMLElement {
+function cardChips(row: CatalogueRow): HTMLElement {
   const players = playersText(row.playerCounts);
   return chipBox([
     kindText(row.entry),
@@ -90,7 +90,7 @@ export function kindChips(row: CatalogueRow): HTMLElement {
 }
 
 /** Whether a multiplayer room can take the installed map: listed for multiplayer, with a free seat. */
-export function roomCanTake(row: CatalogueRow): boolean {
+function roomCanTake(row: CatalogueRow): boolean {
   const index = row.playableIndex;
   return index !== null && listedIn(mapItem(index), 'multiplayer') && hasClaimableSeat(index.players ?? []);
 }
@@ -117,7 +117,7 @@ export function pageLink(className: string, label: string, href: string): HTMLAn
 }
 
 /** A link that saves the server's kept file, opening like `pageLink` where the browser will not save. */
-export function fileLink(className: string, href: string): HTMLAnchorElement {
+function fileLink(className: string, href: string): HTMLAnchorElement {
   const link = pageLink(`${className} is-file`, messages().mapCatalogue.downloadFile, href);
   link.download = '';
   return link;
@@ -136,7 +136,7 @@ export function manualLink(
   return href === null ? null : fileLink(className, href);
 }
 
-export function downloadLabel(row: CatalogueRow, ctx: CatalogueContext): string {
+function downloadLabel(row: CatalogueRow, ctx: CatalogueContext): string {
   const text = messages().mapCatalogue;
   const progress = ctx.progress(row.entry.id);
   if (progress !== undefined)

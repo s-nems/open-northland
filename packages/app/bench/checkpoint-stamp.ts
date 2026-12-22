@@ -44,7 +44,7 @@ export const SESSION_FIELD_KNOBS = [
 ] as const;
 
 /** The session search a checkpoint file was taken under, read without restoring it. */
-export function checkpointSearch(path: string): string {
+function checkpointSearch(path: string): string {
   let save: unknown;
   try {
     save = JSON.parse(readFileSync(path, 'utf8'));

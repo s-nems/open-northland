@@ -67,11 +67,7 @@ export interface VoiceRowView {
   readonly at: number;
 }
 
-export function voiceRowView(
-  state: BriefingVoiceState,
-  voice: BriefingVoice,
-  available: boolean,
-): VoiceRowView {
+function voiceRowView(state: BriefingVoiceState, voice: BriefingVoice, available: boolean): VoiceRowView {
   const unavailable = !available;
   if (unavailable || !sameVoice(state.voice, voice))
     return { unavailable, playing: false, positionS: 0, durationS: 0, at: 0 };
@@ -105,7 +101,7 @@ function barStep(key: string, view: VoiceRowView): number | null {
 }
 
 /** The tempo after `rate`, back to the recorded one past the fastest. */
-export function nextRate(rate: NarrationRate): NarrationRate {
+function nextRate(rate: NarrationRate): NarrationRate {
   const at = NARRATION_RATES.indexOf(rate);
   return NARRATION_RATES[(at + 1) % NARRATION_RATES.length] ?? rate;
 }

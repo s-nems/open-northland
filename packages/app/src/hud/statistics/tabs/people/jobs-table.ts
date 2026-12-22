@@ -7,10 +7,10 @@ import { writeMeter } from '../../meter.js';
 import { NO_FIGURE } from '../economy/format.js';
 import { type JobRow, vacantOf } from './jobs.js';
 
-export const DEFAULT_JOBS_SORT: GridSort = { column: 'vacant', descending: true };
+const DEFAULT_JOBS_SORT: GridSort = { column: 'vacant', descending: true };
 
 /** The cell a press lands on that does more than the row: the free posts cycle through their buildings. */
-export const VACANT_CELL = 'on-stats-vacant';
+const VACANT_CELL = 'on-stats-vacant';
 
 export interface JobsTableDeps {
   /** A row was pressed or Enter was pressed on it; `vacant` when the press was on its free posts. */

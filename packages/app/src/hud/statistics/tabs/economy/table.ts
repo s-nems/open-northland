@@ -20,7 +20,7 @@ const TREND_LEAST_SPAN = 10;
 const TREND_COLLAPSE_BELOW = 496;
 const FLOW_COLLAPSE_BELOW = 424;
 
-export const DEFAULT_GOODS_SORT: GridSort = { column: 'lasts', descending: false };
+const DEFAULT_GOODS_SORT: GridSort = { column: 'lasts', descending: false };
 
 export interface GoodsTableDeps {
   readonly paintGood?: GoodIconPainter;
@@ -133,7 +133,7 @@ export function createGoodsTable(deps: GoodsTableDeps): TableGrid<GoodRow, numbe
 }
 
 /** The "lasts for" cell: the time, with the warning glyph and weight for a good about to run out. */
-export function writeLasts(row: GoodRow, cell: HTMLElement): void {
+function writeLasts(row: GoodRow, cell: HTMLElement): void {
   const copy = messages().hud.statisticsEconomy;
   let value = cell.querySelector<HTMLElement>('.on-stats-lasts__value');
   let glyph = cell.querySelector<HTMLElement>('.on-stats-lasts__glyph');

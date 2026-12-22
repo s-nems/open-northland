@@ -163,7 +163,7 @@ export function offerSide(
 }
 
 /** "you give N X, you get M Y", the wording of an agreement wherever it is listed. */
-export function tradeOfferLabel(ctx: UnitPanelModelContext, offer: TradeOffer): string {
+function tradeOfferLabel(ctx: UnitPanelModelContext, offer: TradeOffer): string {
   return formatMessage(messages().hud.tradeOffer, {
     giveAmount: offer.giveAmount,
     give: goodLabel(ctx, offer.giveGood),

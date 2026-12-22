@@ -22,7 +22,7 @@ const LITERALS = ['true', 'false', 'null'] as const;
  * The offset of the first character at which `text` stops being one JSON text (RFC 8259), its length
  * for a text cut short; null for a whole one. Iterative, so no nesting depth overflows it.
  */
-export function jsonErrorOffset(text: string): number | null {
+function jsonErrorOffset(text: string): number | null {
   let at = 0;
   const skip = (): void => {
     while (at < text.length && WHITESPACE.has(text.charAt(at))) at++;

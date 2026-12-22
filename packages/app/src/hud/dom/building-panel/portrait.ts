@@ -30,7 +30,7 @@ export type BuildingOrder =
 export const MAX_ORDER_TILES = 4;
 
 /** Plays the star's pop on the Prioritize tile, from the mark being set until the animation ends. */
-export const MARK_SET_CLASS = 'on-order--mark-set';
+const MARK_SET_CLASS = 'on-order--mark-set';
 
 /** A site's build-priority mark as the Prioritize tile shows it. */
 interface SiteMark {

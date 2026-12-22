@@ -25,7 +25,7 @@ export interface LinkLostScreen {
 }
 
 /** Whole seconds until the others may vote this client out, 0 once they may. */
-export function voteOpensInSeconds(loss: Extract<NetLinkLoss, { kind: 'dropped' }>, nowMs: number): number {
+function voteOpensInSeconds(loss: Extract<NetLinkLoss, { kind: 'dropped' }>, nowMs: number): number {
   return Math.ceil(Math.max(0, KICK_COUNTDOWN_MS - (nowMs - loss.waitedSinceMs)) / MS_PER_SECOND);
 }
 

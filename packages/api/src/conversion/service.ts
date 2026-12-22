@@ -42,7 +42,7 @@ function upstreamFileName(url: string): string {
   }
 }
 
-export const DEFAULT_DOWNLOAD_LIMITS: DownloadLimits = {
+const DEFAULT_DOWNLOAD_LIMITS: DownloadLimits = {
   maxBytes: MAX_CATALOGUE_DOWNLOAD_BYTES,
   timeoutMs: DOWNLOAD_TIMEOUT_MS,
 };

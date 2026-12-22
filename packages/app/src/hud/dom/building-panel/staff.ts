@@ -24,7 +24,7 @@ import { createCardLink } from '../hover-card.js';
 import type { BuildingPanelDeps } from './actions.js';
 
 /** The wells a group shows before the rest reads as "+N": two rows beside a label. */
-export const STAFF_WELLS_MAX = 12;
+const STAFF_WELLS_MAX = 12;
 
 /** One well of a group: a person, a seat nobody holds, a family place free, or the rest counted. */
 export type StaffWell =

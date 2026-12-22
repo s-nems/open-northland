@@ -12,7 +12,7 @@ import type { VehiclePanelDeps } from './actions.js';
 const PICKER_ICON_PX = 24;
 
 /** The tab the picker opens on: the first category the hold may carry anything of. */
-export function firstCarriedTab(goods: readonly VehicleCargoGood[], tabs: number): number {
+function firstCarriedTab(goods: readonly VehicleCargoGood[], tabs: number): number {
   for (let tab = 0; tab < tabs; tab++) if (goods.some((good) => good.category === tab)) return tab;
   return 0;
 }

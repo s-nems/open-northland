@@ -1,4 +1,4 @@
-export const CONFINE_MODES = ['never', 'fullscreen', 'always'] as const;
+const CONFINE_MODES = ['never', 'fullscreen', 'always'] as const;
 /** When the cursor is held inside the game window: in no mode, only fullscreen, or windowed too. */
 export type ConfineMode = (typeof CONFINE_MODES)[number];
 

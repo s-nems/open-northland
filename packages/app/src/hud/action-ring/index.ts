@@ -5,8 +5,6 @@ export {
   type ActionOrderId,
 } from './commands.js';
 export {
-  ACTION_ARM_PX,
-  ACTION_RING_UI_FACTOR,
   type ActionArm,
   type ActionGroup,
   type ActionRingLayout,

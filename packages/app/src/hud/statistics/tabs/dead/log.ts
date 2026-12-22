@@ -1,7 +1,7 @@
 import { components, type DeathLogEntry, TICKS_PER_MINUTE } from '@open-northland/sim';
 
 /** Deaths of one minute and cause that fold into one row: three or more. */
-export const GROUP_MIN_DEATHS = 3;
+const GROUP_MIN_DEATHS = 3;
 
 /** Every cause at once, or one. */
 export type CauseFilter = 'all' | components.DeathCause;

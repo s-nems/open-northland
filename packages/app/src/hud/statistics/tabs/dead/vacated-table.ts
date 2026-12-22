@@ -9,7 +9,7 @@ import { writeCause } from './cause.js';
 import { killerOf } from './log.js';
 import type { VacatedPost } from './vacated.js';
 
-export const DEFAULT_VACATED_SORT: GridSort = { column: 'time', descending: true };
+const DEFAULT_VACATED_SORT: GridSort = { column: 'time', descending: true };
 
 /** Design px of the columns the spec fixes: the time, the cause's glyph and word. */
 export const TIME_TRACK = '44px';

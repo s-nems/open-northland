@@ -5,7 +5,7 @@ import { lostGoalOf, ownerPlayerOf } from '@open-northland/world/game/snapshot/i
 import { ownedByAnotherSeat } from '@open-northland/world/game/viewer-seat';
 
 /** One breath of a refused goal's marker. Wall-clock, so the mark keeps breathing while paused. */
-export const LOST_GOAL_PULSE_MS = 1800;
+const LOST_GOAL_PULSE_MS = 1800;
 
 /** The refused goals' shared breathing phase at `nowMs`, 0..1 and wrapping. */
 export function lostGoalPulse(nowMs: number): number {

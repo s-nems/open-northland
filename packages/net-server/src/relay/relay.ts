@@ -63,7 +63,7 @@ export const DEFAULT_MAX_ROOMS = 64;
 /** A connection that has not introduced itself by then is closed, so an idle socket holds nothing. */
 export const HELLO_TIMEOUT_MS = 10_000;
 /** How often the relay logs a census of its clients and rooms while it holds any. */
-export const STATUS_LOG_INTERVAL_MS = 5 * 60 * 1000;
+const STATUS_LOG_INTERVAL_MS = 5 * 60 * 1000;
 /** How often clients outside a room hear what changed in the room list and among who is online. */
 export const HALL_REFRESH_MS = 1000;
 /** Players arriving in the hall are served together at most this often, whatever brings them there. */

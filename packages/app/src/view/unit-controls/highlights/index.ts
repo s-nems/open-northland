@@ -2,7 +2,6 @@ export {
   type AssignBuildingInfo,
   computeAssignHighlight,
   staffingOf,
-  tradeSlotsOf,
   workerGroupAt,
 } from './assign-highlight.js';
 export {

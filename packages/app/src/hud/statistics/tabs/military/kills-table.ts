@@ -8,7 +8,7 @@ import type { KillRow } from './kills.js';
 import { kitLineName, writeKitCell } from './kit.js';
 import { type KitLine, kitLineExpanded, kitRowClass, lineKit } from './kit-groups.js';
 
-export const DEFAULT_KILLS_SORT: GridSort = { column: 'killed', descending: true };
+const DEFAULT_KILLS_SORT: GridSort = { column: 'killed', descending: true };
 
 const COUNT_TRACK = '64px';
 const VICTIM_TRACK = 'minmax(160px, 1fr)';

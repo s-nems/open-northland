@@ -41,7 +41,7 @@ export function parseDirection(raw: string | null): GalleryDirection {
 }
 
 /** Cosmetic only: the raw `[bobseq]` name still uniquely identifies the sequence. */
-export function prettyClipLabel(name: string): string {
+function prettyClipLabel(name: string): string {
   return name
     .replace(/^human_(man|woman|child_boy|child_girl|child_baby)_/i, '')
     .replace(/_/g, ' ')
@@ -61,7 +61,7 @@ function clipFromRow(row: BobSeqRow): GalleryClip {
  * A walk-layout carry variant whose own head bob is empty borrows the base walk head instead of being
  * drawn headless. The walk row is resolved from the unfiltered rows, so a `filter` still finds it.
  */
-export function buildGalleryClips(
+function buildGalleryClips(
   rows: readonly BobSeqRow[],
   headAtlas: SpriteAtlas | undefined,
   filter = '',
@@ -189,7 +189,7 @@ export function buildRosterCells(loaded: readonly RosterLoad[], filter = ''): Ga
   return cells;
 }
 
-export function rosterLabel(char: VikingCharacter, headBmd: string): string {
+function rosterLabel(char: VikingCharacter, headBmd: string): string {
   const label = characterLabel(char);
   if (char.headBmds.length < 2) return label;
   const m = /_(\d+)$/.exec(headBmd);

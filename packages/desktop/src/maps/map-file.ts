@@ -11,7 +11,7 @@ export type MapFileSave =
   | { readonly kind: 'failed'; readonly message: string };
 
 /** The endings of the files the page may offer: a map's zip, and a saved fragment's. */
-export const MAP_FILE_EXTENSIONS = ['.zip', FRAGMENT_FILE_EXTENSION] as const;
+const MAP_FILE_EXTENSIONS = ['.zip', FRAGMENT_FILE_EXTENSION] as const;
 /** The longest file name the common file systems take, in UTF-8 bytes; NTFS counts 255 UTF-16 units,
  *  which as many bytes always hold. */
 const MAX_FILE_NAME_BYTES = 255;

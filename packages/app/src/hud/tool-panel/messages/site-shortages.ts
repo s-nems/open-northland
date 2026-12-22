@@ -37,7 +37,7 @@ const UNFINISHED_SITES = idsGroupedBy(
   { values: ['Owner'], presence: ['UnderConstruction'] },
 );
 
-export function unfinishedSitesOf(snapshot: WorldSnapshot, owner: number): readonly SnapshotEntity[] {
+function unfinishedSitesOf(snapshot: WorldSnapshot, owner: number): readonly SnapshotEntity[] {
   return entitiesUnder(snapshot, UNFINISHED_SITES, owner);
 }
 

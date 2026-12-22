@@ -15,7 +15,7 @@ import { Assets, Container, Graphics, Mesh, MeshGeometry, Rectangle, Sprite, Tex
  */
 
 /** How long one alarm shows, in wall-clock ms. */
-export const ALARM_MS = 3800;
+const ALARM_MS = 3800;
 /** The share of the alarm's life over which everything fades out at the end. */
 const FADE_SHARE = 0.18;
 
@@ -43,7 +43,7 @@ const GLOW_MS_PER_RADIAN = 130;
 const BOB_MS_PER_RADIAN = 220;
 
 /** The medallion starts dropping as the first ring closes in. */
-export const PIN_DROP_START_MS = 300;
+const PIN_DROP_START_MS = 300;
 const PIN_DROP_MS = 380;
 /** How high the medallion's centre stands over the hit, and how far it bobs. */
 const PIN_LIFT = 17;
@@ -58,7 +58,7 @@ const PIN_ICON_SHARE = 1.55;
 /** The overshoot of the drop's ease-out-back. */
 const DROP_OVERSHOOT = 1.9;
 
-export const ALARM_RED = 0xff2a1f;
+const ALARM_RED = 0xff2a1f;
 const HOT = 0xffe2d6;
 const PIN_FACE = 0x2a1010;
 const SWORDS_NOTICE = 'swords';
@@ -95,7 +95,7 @@ const easeOutBack = (t: number): number =>
   1 + (DROP_OVERSHOOT + 1) * (t - 1) ** 3 + DROP_OVERSHOOT * (t - 1) ** 2;
 
 /** The alarm `elapsed` ms after it was raised, or null once it has gone. */
-export function alarmFrame(elapsed: number): AlarmFrame | null {
+function alarmFrame(elapsed: number): AlarmFrame | null {
   if (elapsed < 0 || elapsed >= ALARM_MS) return null;
   const alpha = clamp01((1 - elapsed / ALARM_MS) / FADE_SHARE);
   const rings: AlarmRing[] = [];

@@ -18,10 +18,10 @@ const SPLIT_TRACK = '0px';
 /** Design px of the table's width under which the "who has it" column is left out. */
 const WHO_COLLAPSE_BELOW = 470;
 
-export const DEFAULT_GEAR_SORT: GridSort = { column: 'has', descending: true };
+const DEFAULT_GEAR_SORT: GridSort = { column: 'has', descending: true };
 
 /** The cell a press lands on that selects the people lacking the item instead of its holders. */
-export const LACKS_CELL = 'on-stats-lacks';
+const LACKS_CELL = 'on-stats-lacks';
 
 /** A row with its words: the item's name and its holders' trades. */
 export interface GearLine {

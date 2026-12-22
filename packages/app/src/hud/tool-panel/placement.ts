@@ -40,7 +40,7 @@ export const PALISADE_LINE_MAX_EDGES = 20;
 
 /** A road line takes the wall line's budget and routing. Project rule: no source gives a road line's
  *  length, so it follows the wall's. */
-export const ROAD_LINE_MAX_EDGES = PALISADE_LINE_MAX_EDGES;
+const ROAD_LINE_MAX_EDGES = PALISADE_LINE_MAX_EDGES;
 
 export interface PalisadeGateProbeView {
   /** The orientation the sim picked for this node, or null when no authored row suits it. */

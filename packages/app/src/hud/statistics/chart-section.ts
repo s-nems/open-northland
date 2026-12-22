@@ -19,14 +19,14 @@ const LOW_TAB_BELOW = 500;
 const FOLDED_TAB_BELOW = 284;
 
 /** The chart height a tab of `tabHeight` design px gives a chart that takes `share` of it. */
-export function chartHeightFor(tabHeight: number, share: number): number {
+function chartHeightFor(tabHeight: number, share: number): number {
   if (tabHeight < LOW_TAB_BELOW) return LOW_CHART_H;
   const wanted = Math.round((tabHeight * share) / CHART_STEP_H) * CHART_STEP_H;
   return Math.min(CHART_MAX_H, Math.max(CHART_MIN_H, wanted));
 }
 
 /** Whether a tab of `tabHeight` design px folds its chart away until the player opens it. */
-export function chartFolds(tabHeight: number): boolean {
+function chartFolds(tabHeight: number): boolean {
   return tabHeight > 0 && tabHeight < FOLDED_TAB_BELOW;
 }
 

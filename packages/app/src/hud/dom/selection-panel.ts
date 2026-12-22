@@ -30,7 +30,7 @@ const HOLE = 'hole';
 
 /** Design px the panel stands above the plane's bottom: the beam's height when the beam reaches under
  *  the panel's column on a narrow plane, else none. */
-export function selectionBottomInset(plane: { readonly width: number; readonly height: number }): number {
+function selectionBottomInset(plane: { readonly width: number; readonly height: number }): number {
   const beam = navBeamRect(plane, 1);
   return beam.x + beam.w > plane.width - SELECTION_PANEL_W ? beam.h : 0;
 }

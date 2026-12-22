@@ -28,12 +28,12 @@ const FORD_RANGE = 6;
 const FORD_WANTED = 4;
 
 /** The scene's string table ids. */
-export const OPENING_GOAL_TEXT = 1;
+const OPENING_GOAL_TEXT = 1;
 const FORD_GOAL_TEXT = 2;
 const HALL_GOAL_TEXT = 3;
 const WATCHING_TEXT = 10;
 const FORD_COUNT_TEXT = 11;
-export const HERO_NAME_TEXT = 20;
+const HERO_NAME_TEXT = 20;
 /** The briefing pages the script opens, authored in the scene's catalog entry. */
 export const BRIEFING_PAGE = 500;
 export const FOLLOW_UP_PAGE = 501;

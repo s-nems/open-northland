@@ -24,7 +24,7 @@ import type {
 
 type VehicleContext = Pick<RightClickContext, 'snapshot' | 'content' | 'viewer'>;
 
-export function ownsVehicle(ctx: Pick<RightClickContext, 'viewer'>, e: SnapshotEntity): boolean {
+function ownsVehicle(ctx: Pick<RightClickContext, 'viewer'>, e: SnapshotEntity): boolean {
   const owner = ownerPlayerOf(e);
   const seat = pickableSeat(ctx.viewer);
   return owner !== undefined && (seat === null || owner === seat);

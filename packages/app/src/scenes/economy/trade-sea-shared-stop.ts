@@ -43,7 +43,7 @@ const RUN_TICKS = TICKS_PER_SECOND * 630;
 
 const { Position, setStockAmount, Stockpile, Vehicle, WALK_DIRECTION } = components;
 
-export function buildTradeSeaSharedStop(sim: Simulation): void {
+function buildTradeSeaSharedStop(sim: Simulation): void {
   const order = (command: Parameters<typeof playerCommand>[1]): void => {
     sim.enqueue(playerCommand(HUMAN_PLAYER, command));
   };

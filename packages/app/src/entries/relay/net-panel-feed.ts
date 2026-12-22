@@ -156,7 +156,7 @@ const sameLine = (a: NetChatLine, b: NetChatLine): boolean =>
 
 /** The lines of a replayed history this client has not shown: those after the last member line it
  *  holds, or all of them when that line is not among them (the room said more than its log keeps). */
-export function unseenHistory(
+function unseenHistory(
   shown: readonly NetChatLine[],
   history: readonly NetChatLine[],
 ): readonly NetChatLine[] {

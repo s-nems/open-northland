@@ -82,7 +82,7 @@ const headerValue = (value: string): string =>
  * The headers a message travels with: a message carrying its revision in `_meta` mirrors it, its method
  * and a tool call's name; any other speaks the revision `initialize` agreed on, when there was one.
  */
-export function headersFor(message: unknown, agreed: string | null): Headers {
+function headersFor(message: unknown, agreed: string | null): Headers {
   if (!isObject(message) || typeof message.method !== 'string')
     return agreed === null ? {} : { [PROTOCOL_VERSION_HEADER]: agreed };
   const params = isObject(message.params) ? message.params : {};
@@ -99,7 +99,7 @@ export function headersFor(message: unknown, agreed: string | null): Headers {
 }
 
 /** The revision an answer to `initialize` agreed on, else null. */
-export function agreedVersion(answer: unknown): string | null {
+function agreedVersion(answer: unknown): string | null {
   if (!isObject(answer) || !isObject(answer.result)) return null;
   const { protocolVersion } = answer.result;
   return typeof protocolVersion === 'string' ? protocolVersion : null;

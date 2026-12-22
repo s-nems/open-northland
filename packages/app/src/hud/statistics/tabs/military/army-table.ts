@@ -11,7 +11,7 @@ import type { ArmyRow } from './army.js';
 import { kitLineName, writeKitCell } from './kit.js';
 import { type KitLine, kitLineExpanded, kitRowClass, lineKit } from './kit-groups.js';
 
-export const DEFAULT_ARMY_SORT: GridSort = { column: 'alive', descending: true };
+const DEFAULT_ARMY_SORT: GridSort = { column: 'alive', descending: true };
 
 /** Design px of a count column, the experience column, and the kit column's least width. */
 const COUNT_TRACK = '64px';

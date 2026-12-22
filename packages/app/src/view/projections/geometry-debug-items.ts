@@ -17,7 +17,7 @@ export type GeometryBuildingInfoOf = (
   house: systems.HouseKey | undefined,
 ) => GeometryBuildingInfo | undefined;
 
-export function computeGeometryDebugItems(
+function computeGeometryDebugItems(
   snapshot: WorldSnapshot,
   geometryOf: GeometryBuildingInfoOf,
 ): GeometryDebugItem[] {
@@ -47,7 +47,7 @@ export function computeGeometryDebugItems(
  * without an add or remove. Order-sensitive 32-bit accumulate, so a collision costs one stale frame
  * and heals on the next real change.
  */
-export function buildingSetFingerprint(snapshot: WorldSnapshot): number {
+function buildingSetFingerprint(snapshot: WorldSnapshot): number {
   let h = 0;
   for (const e of entitiesWith(snapshot, 'Building')) {
     const pos = placedPositionOf(e);

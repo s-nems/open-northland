@@ -42,14 +42,14 @@ const ACTION_BUTTON_PX = 0x20;
 /** Step between adjacent buttons on one arm. */
 const ACTION_STEP_PX = 0x20;
 /** Arm offset from centre for the four cardinal arms. */
-export const ACTION_ARM_PX = 100;
+const ACTION_ARM_PX = 100;
 const ACTION_INNER_ARM_PX = 68;
 /** First/last-in-arm corner nudge. */
 const ACTION_EDGE_NUDGE_PX = 5;
 
 /** The ring runs at 90% of the shared HUD scale so it does not crowd the selected settler: a deliberate
  *  deviation from the original's 1:1 size (owner choice). */
-export const ACTION_RING_UI_FACTOR = 0.9;
+const ACTION_RING_UI_FACTOR = 0.9;
 
 /**
  * The ring's effective scale: the floored HUD scale shrunk by the ring factor. The icon bake and the

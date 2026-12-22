@@ -257,7 +257,7 @@ const CITY_FOCUS = { x: 72, y: 56 } as const;
 const ORDERS_FOCUS = { x: 200, y: 150 } as const;
 const SHORE_FOCUS = { x: 214, y: 56 } as const;
 
-export const AUDIO_MIX_STAGES: readonly SceneStage[] = [
+const AUDIO_MIX_STAGES: readonly SceneStage[] = [
   {
     id: 'melee',
     focus: { x: MELEE_MID_X, y: OWN_ARMY.y + ARMY_ROWS },

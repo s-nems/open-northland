@@ -4,7 +4,7 @@ import { type ConnectionEvent, NetworkConnection } from '../../net/connection.js
 
 /** How long giving a seat up waits for the relay before the menu opens anyway; the seat then stays held
  *  and the room can still vote it out. */
-export const SURRENDER_TIMEOUT_MS = 5000;
+const SURRENDER_TIMEOUT_MS = 5000;
 
 type Identity = NetworkConnection['identity'];
 

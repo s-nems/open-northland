@@ -179,7 +179,7 @@ function jobOrder(context: OrderContext): PlayerCommand | null {
 }
 
 /** The order mix. A new kind is one row here; `--mix` names it by its key. */
-export const ORDER_TABLE = {
+const ORDER_TABLE = {
   move: { weight: 5, build: moveOrder },
   build: { weight: 1, build: buildOrder },
   assistant: { weight: 2, build: assistantOrder },

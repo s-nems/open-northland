@@ -13,7 +13,7 @@ function webglText(value: unknown): string | null {
 }
 
 /** The adapter WebGL selects with the same default power preference as the game renderer. */
-export function probeWebglInfo(): WebglInfo | null {
+function probeWebglInfo(): WebglInfo | null {
   let gl: WebGLRenderingContext | WebGL2RenderingContext | null = null;
   try {
     const canvas = document.createElement('canvas');

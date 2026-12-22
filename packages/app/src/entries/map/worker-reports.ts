@@ -12,7 +12,7 @@ const STALL_BANNER = 'sim-stall';
 
 /** A silence this long becomes a bug report: three times the banner's, so a long save or a collection
  *  pause that ends soon after the banner shows reports nothing. */
-export const SIM_STALL_REPORT_MS = 15_000;
+const SIM_STALL_REPORT_MS = 15_000;
 
 export type WorkerThread = Extract<ReportThread, 'sim-worker' | 'net-worker'>;
 

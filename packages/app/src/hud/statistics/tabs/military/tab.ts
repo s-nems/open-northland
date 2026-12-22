@@ -29,10 +29,10 @@ const SUMMARY_FIGURES = ['trained', 'lost', 'killed', 'razed'] as const;
 
 /** The history totals the fights chart draws, each a cumulative counter it draws the growth of per bar:
  *  up the enemy soldiers killed, down the seat's own soldiers who died. */
-export const FIGHT_TOTALS = { kills: 'enemySoldiersKilled', losses: 'soldiersDied' } as const;
+const FIGHT_TOTALS = { kills: 'enemySoldiersKilled', losses: 'soldiersDied' } as const;
 
 /** The fights chart's data: kills up, deaths down, and the end of the seat's peace when it has one. */
-export function fightsChartData(update: StatisticsUpdate, peaceEnd: number | null): StatChartData {
+function fightsChartData(update: StatisticsUpdate, peaceEnd: number | null): StatChartData {
   const copy = messages().hud.statisticsMilitary;
   const { history } = update.stats;
   return {

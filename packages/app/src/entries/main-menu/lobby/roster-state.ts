@@ -18,17 +18,17 @@ export type VacantMode = 'map-ai' | 'idle' | 'computer' | 'absent';
 export { OBSERVER_SEAT } from '@open-northland/lockstep';
 
 /** How hard a seat a network room hands to the computer plays until someone picks another level. */
-export const DEFAULT_COMPUTER_DIFFICULTY: ComputerDifficulty = 'medium';
+const DEFAULT_COMPUTER_DIFFICULTY: ComputerDifficulty = 'medium';
 
 /** How hard a saved world's computer seat plays when the save names no level: `setAiControl`'s own. */
 export const SAVED_COMPUTER_DIFFICULTY: ComputerDifficulty = 'hard';
 
 /** How hard the map's own computer seat plays until someone picks a level: `setAiControl`'s own, which it
  *  played before the lobby offered one. */
-export const MAP_COMPUTER_DIFFICULTY: ComputerDifficulty = 'hard';
+const MAP_COMPUTER_DIFFICULTY: ComputerDifficulty = 'hard';
 
 /** How hard a seat the single-player lobby hands to the computer plays until the person picks a level. */
-export const LOCAL_COMPUTER_DIFFICULTY: ComputerDifficulty = 'hard';
+const LOCAL_COMPUTER_DIFFICULTY: ComputerDifficulty = 'hard';
 
 /** The level `slot` starts at in a fresh lobby or room. */
 export function startingDifficulty(slot: MapPlayerSlot): ComputerDifficulty {

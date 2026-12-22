@@ -2,15 +2,15 @@ import { readCappedBody } from './body.js';
 import { discardBody, type Fetch, requestUpstream } from './request.js';
 
 /** The largest page the upstream Strapi honours. */
-export const UPSTREAM_PAGE_SIZE = 100;
+const UPSTREAM_PAGE_SIZE = 100;
 /** A hang guard for one upstream request. */
 export const UPSTREAM_TIMEOUT_MS = 30_000;
 /** Refuses a `pageCount` that would page the upstream without end. */
 const MAX_PAGES = 100;
 /** Byte limits apply to decoded response bodies, including chunked and compressed responses. */
-export const MAX_PAGE_BYTES = 2 * 1024 * 1024;
-export const MAX_CATALOG_BYTES = 16 * 1024 * 1024;
-export const MAX_CATALOG_RECORDS = 5000;
+const MAX_PAGE_BYTES = 2 * 1024 * 1024;
+const MAX_CATALOG_BYTES = 16 * 1024 * 1024;
+const MAX_CATALOG_RECORDS = 5000;
 
 /** One downloaded catalogue page: its number, the parsed body and the records it lists. */
 export interface UpstreamPage {

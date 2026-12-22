@@ -38,7 +38,7 @@ interface SlotRow {
  *  slot whichever free row armed it, so both read the same. */
 type SlotState = { readonly kind: 'stop'; readonly stop: TradeStopModel } | { readonly kind: 'attach' };
 
-export function slotState(trade: TradePanelModel, slot: number): SlotState {
+function slotState(trade: TradePanelModel, slot: number): SlotState {
   const stop = trade.stops.find((candidate) => candidate.slot === slot);
   return stop === undefined ? { kind: 'attach' } : { kind: 'stop', stop };
 }

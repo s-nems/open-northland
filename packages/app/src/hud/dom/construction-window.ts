@@ -181,7 +181,7 @@ export interface BuildingCardView {
 }
 
 /** A card's inner markup, shared with the gallery board. */
-export function buildingCardMarkup(view: BuildingCardView): string {
+function buildingCardMarkup(view: BuildingCardView): string {
   const locked = view.locked === true;
   const slots = view.cost
     .map(

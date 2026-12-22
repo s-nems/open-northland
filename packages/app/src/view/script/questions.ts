@@ -39,7 +39,7 @@ const NO_QUESTIONS: readonly OpenQuestion[] = [];
 
 /** `question` in words; null where the map has no words for its heading. An answer the map has no
  *  words for keeps its place with an empty caption, so a pick still names the right one. */
-export function mapQuestionView(
+function mapQuestionView(
   question: OpenQuestion,
   mapText: (stringId: number) => string | undefined,
   pictureUrl: (asset: string) => string | null,

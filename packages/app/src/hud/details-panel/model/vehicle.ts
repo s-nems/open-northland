@@ -290,7 +290,7 @@ interface StatusInputs {
  * moored, then stopped or standing. A standing vehicle of the viewer's without its commander is in
  * trouble, unless a trader's route holds it: it neither moves nor loads.
  */
-export function vehicleStatus(inputs: StatusInputs): VehicleStatusModel {
+function vehicleStatus(inputs: StatusInputs): VehicleStatusModel {
   const copy = messages().hud.vehiclePanel.status;
   const status = (label: string, tone: VehicleStatusModel['tone']): VehicleStatusModel => ({
     label,

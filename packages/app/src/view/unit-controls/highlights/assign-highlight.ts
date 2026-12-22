@@ -55,7 +55,7 @@ export function staffingOf(
  * The slot jobs that seat `job`, matched by canonical trade, so a picker-assigned raw id lines up with
  * the building's rebased slot id. There is no fallback to another trade.
  */
-export function tradeSlotsOf(job: number | undefined, slots: WorkerSlots): number[] {
+function tradeSlotsOf(job: number | undefined, slots: WorkerSlots): number[] {
   if (job === undefined) return [];
   const want = canonicalJobType(job);
   return slots.filter((slot) => canonicalJobType(slot.jobType) === want).map((slot) => slot.jobType);

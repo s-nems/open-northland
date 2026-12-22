@@ -123,7 +123,7 @@ function queryOf(raw: string): string {
  * entry does not read, such as `lang`, are ignored. Only the defaults differ from the browser's: fog
  * {@link BENCH_FOG} and seed {@link DEFAULT_SEED} when the search names none.
  */
-export function benchSession(search: URLSearchParams): BenchSession {
+function benchSession(search: URLSearchParams): BenchSession {
   const params = new URLSearchParams(search);
   const mapId = mapIdParam(params);
   if (mapId === null || mapId === '') throw new Error(`the session '?${search}' names no map`);
@@ -175,7 +175,7 @@ function writeCheckpoint(sim: Simulation, path: string, mapId: string, session: 
 /** The file a mark writes: `<stem>.t<tick>.checkpoint`, where the stem is the base path without its
  *  `.checkpoint` extension or an earlier mark's `.t<tick>`, so restoring a mark and marking further
  *  keeps one family of names. */
-export function markCheckpointPath(base: string, tick: number): string {
+function markCheckpointPath(base: string, tick: number): string {
   const bare = base.endsWith(CHECKPOINT_EXT) ? base.slice(0, -CHECKPOINT_EXT.length) : base;
   return `${bare.replace(MARK_SUFFIX, '')}.t${tick}${CHECKPOINT_EXT}`;
 }

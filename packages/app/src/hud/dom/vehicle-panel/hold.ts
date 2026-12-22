@@ -28,7 +28,7 @@ const CARGO_ICON_PX = 18;
 const CARGO_COUNTER_RANGE = { max: components.VEHICLE_STOCK_BYTE_MAX };
 
 /** The units on their way in (booked past what is aboard) and out (aboard past what is booked). */
-export function cargoFlow(line: Pick<CargoLine, 'current' | 'reserved'>): {
+function cargoFlow(line: Pick<CargoLine, 'current' | 'reserved'>): {
   coming: number;
   leaving: number;
 } {
@@ -39,7 +39,7 @@ export function cargoFlow(line: Pick<CargoLine, 'current' | 'reserved'>): {
 }
 
 /** A line's tooltip: its counts in words. */
-export function cargoLineTooltip(line: CargoLine, readOnly: boolean): string {
+function cargoLineTooltip(line: CargoLine, readOnly: boolean): string {
   const copy = messages().hud.vehiclePanel;
   const { coming, leaving } = cargoFlow(line);
   const parts = [formatMessage(copy.row, { good: line.label, current: line.current })];
@@ -50,7 +50,7 @@ export function cargoLineTooltip(line: CargoLine, readOnly: boolean): string {
 }
 
 /** How much of the target is aboard, the rule under the line; full for a line with no target. */
-export function cargoFill(line: Pick<CargoLine, 'current' | 'wanted'>): string {
+function cargoFill(line: Pick<CargoLine, 'current' | 'wanted'>): string {
   if (line.wanted === 0) return line.current > 0 ? '100%' : '0%';
   return meterFill(line.current, line.wanted);
 }
