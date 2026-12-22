@@ -151,8 +151,10 @@ describe('a film in „Pliki”', () => {
     );
   });
 
-  it('gives a film subtitles on its row, replaces and removes them, each one step', async () => {
-    const { model, history } = await openFiles({ 'intro.mp4': Promise.resolve(film(5000)) });
+  it('gives a film subtitles on its row and removes them, each one step, with an undo in the toast', async () => {
+    const { model, history, pressToast } = await openFiles({
+      'intro.mp4': Promise.resolve(film(5000)),
+    });
     drop(mp4('intro.mp4'));
     const line = () => document.querySelector('.editor-files__subtitles li');
     await vi.waitFor(() => expect(line()?.textContent).toContain('brak'));
@@ -171,6 +173,8 @@ describe('a film in „Pliki”', () => {
     click(within(line(), 'Usuń'));
     expect(held()?.pol).toBeUndefined();
     expect(model.meta.assets.some((asset) => asset.type === 'text/vtt')).toBe(false);
+    pressToast();
+    expect(held()?.pol).toBeDefined();
   });
 
   it('refuses subtitles past the upload cap from their size, without reading the file', async () => {

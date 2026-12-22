@@ -25,7 +25,13 @@ import { type EditorMessages, joinSentences } from '../../../i18n/index.js';
 import type { UploadConverter, UploadOutcome } from '../../../uploads/convert.js';
 import type { FilmJobs, PageAim } from '../../../uploads/film/jobs.js';
 import type { ConvertedUpload } from '../../../uploads/protocol.js';
-import { createFilmUploads, type FilmUploads, isFilmFile, isSubtitlesFile } from './film-uploads.js';
+import {
+  createFilmUploads,
+  type FilmUploads,
+  type FilmUploadsDeps,
+  isFilmFile,
+  isSubtitlesFile,
+} from './film-uploads.js';
 import { convertedText, type FileWordsContext, refusalText } from './words.js';
 
 /** An upload that still converts: a row of „Pliki” for a recording, the row it replaces, or the slot. */
@@ -148,7 +154,7 @@ export interface FileSessionDeps {
   readonly shell: EditorMessages['shell'];
   /** How a file of the map is named where the author reads it. */
   readonly nameOf: (asset: Asset) => string;
-  readonly toast: (text: string) => void;
+  readonly toast: FilmUploadsDeps['toast'];
   /** The pending uploads or the refusals changed. */
   readonly changed: () => void;
   /** A film that converts moved on. */
