@@ -5,13 +5,13 @@ import {
   type NumberSourceKind,
   RESULT_FIELDS,
 } from '@open-northland/map-format';
-import { NEGATED_GOALS, SHORTCUT_ROWS } from '../catalogue.js';
-import { shownSlot } from '../figure-slots.js';
-import { goalRow, type RowView, resultRow } from '../rows.js';
-import { isBuildingPart, readInWords } from '../slots.js';
-import { isCountForms, SOURCE_SLOT, type TemplateEntry } from './line.js';
-import { parseTemplate, placeholders } from './template.js';
-import type { PlanVocabulary, RuleVocabulary } from './vocabulary.js';
+import { NEGATED_GOALS, SHORTCUT_ROWS } from '../../src/rules/catalogue.js';
+import { shownSlot } from '../../src/rules/figure-slots.js';
+import { goalRow, type RowView, resultRow } from '../../src/rules/rows.js';
+import { isCountForms, SOURCE_SLOT, type TemplateEntry } from '../../src/rules/sentences/line.js';
+import { parseTemplate, placeholders } from '../../src/rules/sentences/template.js';
+import type { PlanVocabulary, RuleVocabulary } from '../../src/rules/sentences/vocabulary.js';
+import { isBuildingPart, readInWords } from '../../src/rules/slots.js';
 
 type Group = 'time' | 'rule' | 'short' | 'endings' | 'values';
 type Expected = { readonly [G in Group]: { readonly [K in keyof RuleVocabulary[G]]: readonly string[] } };

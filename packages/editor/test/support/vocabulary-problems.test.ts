@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { vocabularyProblems } from '../../../src/rules/sentences/check.js';
-import type { RuleVocabulary } from '../../../src/rules/sentences/vocabulary.js';
-import { testVocabulary } from '../../support/rule-vocabulary.js';
+import type { RuleVocabulary } from '../../src/rules/sentences/vocabulary.js';
+import { testVocabulary } from './rule-vocabulary.js';
+import { vocabularyProblems } from './vocabulary-problems.js';
 
 const reference = testVocabulary();
 

@@ -370,7 +370,6 @@ export {
 } from './script/used-by.js';
 export { declaresVerdict, endsByLastStanding, type Verdict } from './script/victory-rows.js';
 export { type CatalogueSearch, catalogueSearch, searchCatalogue } from './search.js';
-export { vocabularyProblems } from './sentences/check.js';
 export { entryExample } from './sentences/example.js';
 export { entrySentence, goalSentence, resultSentence } from './sentences/line.js';
 export {

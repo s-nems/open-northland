@@ -15,10 +15,10 @@ import {
   SHORTCUT_ROWS,
 } from '../../src/rules/catalogue.js';
 import { goalRow, type RowView, resultRow } from '../../src/rules/rows.js';
-import { shownFields } from '../../src/rules/sentences/check.js';
 import type { SentenceContext, SentenceNames } from '../../src/rules/sentences/values.js';
 import type { CountForms, PlanVocabulary, RuleVocabulary } from '../../src/rules/sentences/vocabulary.js';
 import { PEOPLE } from '../fixtures/people.js';
+import { shownFields } from './vocabulary-problems.js';
 
 type Entry = string | CountForms | Readonly<Record<string, string | CountForms>>;
 
