@@ -6,6 +6,10 @@ import {
   SOLDIER_PROFESSION,
 } from '@open-northland/data';
 
+/** The civilian (`logicdefines.inc` `JOB_TYPE_HUMAN_CIVILIST = 6`): the profession of every person
+ *  without a trade, a woman and a child included; a grown boy is one the player re-trades. */
+export const CIVILIST_JOB = 6;
+
 /** The rule-relevant trades a job id names; any other civilian trade names none ({@link jobRoleOfId}). */
 export type JobRole = 'scout' | 'hunter' | 'druid';
 

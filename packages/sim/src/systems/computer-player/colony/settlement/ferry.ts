@@ -9,6 +9,7 @@ import {
   vehiclePassengers,
 } from '../../../../components/index.js';
 import type { PlayerCommand } from '../../../../core/commands/index.js';
+import { CIVILIST_JOB } from '../../../../core/content-index/jobs.js';
 import { contentIndex } from '../../../../core/content-index.js';
 import type { DeepReadonly, Entity, World } from '../../../../ecs/world.js';
 import {
@@ -20,7 +21,6 @@ import {
 import { anchorNodeOf } from '../../../ai-shared/node-geometry.js';
 import { builderJobOf, isAllocatableMan, SpareForce } from '../../../ai-shared/workforce/pool.js';
 import { isAdultSettler } from '../../../family/eligibility.js';
-import { CIVILIST_JOB } from '../../../lifecycle/ageclass.js';
 import { personJobOf } from '../../../readviews/people/stage.js';
 import { passengerJobAllowed } from '../../../vehicles/crew.js';
 import { type Share, shareOf } from '../../difficulty.js';

@@ -1,10 +1,10 @@
 import type { ContentSet } from '@open-northland/data';
 import { Age, addPerson, Female, Health, Owner, Position, Settler } from '../../components/index.js';
+import { CIVILIST_JOB } from '../../core/content-index/jobs.js';
 import { fx } from '../../core/fixed.js';
 import type { PersonalNames } from '../../core/personal-names.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { settleIn } from '../family/households.js';
-import { CIVILIST_JOB } from '../lifecycle/ageclass.js';
 import { ruledUnitPool } from '../match/strength-rules.js';
 import { stampDefaultStance } from '../orders/index.js';
 import { HUMAN_HITPOINTS } from './settlers.js';

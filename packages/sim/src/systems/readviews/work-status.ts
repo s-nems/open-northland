@@ -13,6 +13,7 @@ import {
   Stockpile,
   UnderConstruction,
 } from '../../components/index.js';
+import { CIVILIST_JOB } from '../../core/content-index/jobs.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { SystemContext } from '../context.js';
@@ -27,7 +28,6 @@ import { batchWorkedBy, productionAssignmentsInto } from '../economy/production/
 import { canStartCycle, outputRoomForCycles, waitingForRecipeInput } from '../economy/production/cycles.js';
 import { craftablePool } from '../economy/production/rotation.js';
 import { liveHaulFlag, liveWorkFlag } from '../economy/work-flag.js';
-import { CIVILIST_JOB } from '../lifecycle/ageclass.js';
 import { operatorRecipeEnabled } from '../progression/index.js';
 import { jobCanBuild } from '../settlers/atomics/start.js';
 import { strandedWorkplaceDoor } from '../settlers/drives/cut-off.js';

@@ -1,7 +1,7 @@
 import type { ContentSet, PersonStage } from '@open-northland/data';
 import { Age, Female, Monster, Settler } from '../../../components/index.js';
+import { CIVILIST_JOB } from '../../../core/content-index/jobs.js';
 import type { Entity, World } from '../../../ecs/world.js';
-import { CIVILIST_JOB } from '../../lifecycle/ageclass.js';
 import { heldPersonJob } from './facts.js';
 
 /** The stage of life `e` stands at before it is grown, or undefined for a grown settler. */

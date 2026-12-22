@@ -13,11 +13,11 @@ import {
   Stance,
   setMissionBehaviour,
 } from '../../../../src/components/index.js';
+import { CIVILIST_JOB } from '../../../../src/core/content-index/jobs.js';
 import { fx, ONE } from '../../../../src/core/fixed.js';
 import { Rng } from '../../../../src/core/rng.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import type { Simulation } from '../../../../src/index.js';
-import { CIVILIST_JOB } from '../../../../src/systems/lifecycle/ageclass.js';
 import type { MissionPass } from '../../../../src/systems/missions/pass.js';
 import {
   equipScriptedHumans,

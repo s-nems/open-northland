@@ -17,6 +17,7 @@ import {
   Settler,
   SiteAssignment,
 } from '../../../components/index.js';
+import { CIVILIST_JOB } from '../../../core/content-index/jobs.js';
 import { contentIndex } from '../../../core/content-index.js';
 import { TICKS_PER_SECOND } from '../../../core/loop.js';
 import { includesSortedId, insertSortedById, removeSortedById } from '../../../core/sorted-id.js';
@@ -28,7 +29,6 @@ import { doorstepOf, towerPostFor } from '../../conflict/tower-post.js';
 import type { SystemContext } from '../../context.js';
 import { holdsSiteClaim, isSoloSite } from '../../economy/site-claim.js';
 import { isWornAtMost } from '../../equipment/index.js';
-import { CIVILIST_JOB, isCivilianTrade } from '../../lifecycle/ageclass.js';
 import { heldJobOf, isFighterJob, isScoutJob, mayChangeEquipment } from '../../readviews/index.js';
 import { anotherSystemOwns } from '../action-owner.js';
 import { equipFetchesHeld } from '../drives/equip-fetches.js';
@@ -81,7 +81,7 @@ export function toolHelpsJob(content: ContentSet, jobType: number): boolean {
  *  trade, or a man with one. */
 export function assistantGrantGroupOf(content: ContentSet, jobType: number | null): AssistantGrantGroup {
   if (isFighterJob(content, jobType)) return 'soldiers';
-  return isCivilianTrade(jobType) ? 'civilians' : 'workers';
+  return jobType === null || jobType === CIVILIST_JOB ? 'civilians' : 'workers';
 }
 
 /** One granted good, its slot group pre-resolved from content. */

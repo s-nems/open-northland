@@ -19,7 +19,7 @@ import {
   vehiclePassengers,
 } from '../../../../components/index.js';
 import type { PlayerCommand } from '../../../../core/commands/index.js';
-import { isCarrierJobId, isTraderJobId } from '../../../../core/content-index/jobs.js';
+import { CIVILIST_JOB, isCarrierJobId, isTraderJobId } from '../../../../core/content-index/jobs.js';
 import { contentIndex } from '../../../../core/content-index.js';
 import type { DeepReadonly, Entity, World } from '../../../../ecs/world.js';
 import { type HalfCellNode, hexDistance } from '../../../../nav/halfcell.js';
@@ -30,7 +30,6 @@ import { anchorNodeOf } from '../../../ai-shared/node-geometry.js';
 import { isBuilt } from '../../../ai-shared/seat-roster.js';
 import type { SystemContext } from '../../../context.js';
 import { isAdultSettler } from '../../../family/eligibility.js';
-import { CIVILIST_JOB } from '../../../lifecycle/ageclass.js';
 import { canChooseJob, needSubjectOf } from '../../../progression/index.js';
 import { isFighter, isTraderJob } from '../../../readviews/index.js';
 import { heldBands } from '../../../settlers/targets/held-bands.js';

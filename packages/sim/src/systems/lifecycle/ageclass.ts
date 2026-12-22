@@ -17,16 +17,6 @@ import type { ChangeFeed, Entity, World } from '../../ecs/world.js';
 import type { System } from '../context.js';
 import { parentsByChild, releaseWidowedParentsOf, settleWidowhood } from '../family/widowhood.js';
 
-/** The civilian (`logicdefines.inc` `JOB_TYPE_HUMAN_CIVILIST = 6`): the profession of every person
- *  without a trade, a woman and a child included; a grown boy is one the player re-trades. */
-export const CIVILIST_JOB = 6;
-
-/** Whether `jobType` is a man's trade-less shape: the civilian, or none. The assistant drafts these men,
- *  and a woman seeking a husband takes them only after every man with a trade. */
-export function isCivilianTrade(jobType: number | null): boolean {
-  return jobType === CIVILIST_JOB || jobType === null;
-}
-
 /**
  * Original behavior: every human's age counter starts at 0 and gains one per game tick while it is not
  * ageless. A baby turns child once the counter reaches 1441 and a child turns adult at 2881, one stage per

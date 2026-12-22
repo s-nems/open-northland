@@ -1,8 +1,8 @@
 import { type ContentSet, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { Age, Female } from '../../../../src/components/index.js';
+import { CIVILIST_JOB } from '../../../../src/core/content-index/jobs.js';
 import { World } from '../../../../src/ecs/world.js';
-import { CIVILIST_JOB } from '../../../../src/systems/lifecycle/ageclass.js';
 import { hasNoTrade, personJobOf, playedJobOf } from '../../../../src/systems/readviews/index.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../../fixtures/content.js';

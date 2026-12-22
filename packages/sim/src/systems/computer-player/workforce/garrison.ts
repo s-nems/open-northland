@@ -16,6 +16,7 @@ import {
   TrainingOrder,
 } from '../../../components/index.js';
 import type { PlayerCommand } from '../../../core/commands/index.js';
+import { CIVILIST_JOB } from '../../../core/content-index/jobs.js';
 import { contentIndex } from '../../../core/content-index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { goodTypeByContentId } from '../../ai-shared/content-lookup.js';
@@ -28,7 +29,6 @@ import { isBareSoldier } from '../../assistant/index.js';
 import { towerPostFor } from '../../conflict/tower-post.js';
 import type { SystemContext } from '../../context.js';
 import { isMarried, mayMarry } from '../../family/eligibility.js';
-import { CIVILIST_JOB } from '../../lifecycle/ageclass.js';
 import { ownedFightersOf } from '../../movement/collision/owned-fighters.js';
 import { hasNoTrade, isFighter, isSoldier, soldierProfession } from '../../readviews/index.js';
 import { INTENT_WEAPON_CLASS } from '../../settlers/atomics/effects/goods/weapon-class.js';

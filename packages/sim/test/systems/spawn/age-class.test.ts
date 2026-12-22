@@ -1,11 +1,12 @@
 import { type ContentSet, IR_VERSION, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { Age, Female, Hero, Settler } from '../../../src/components/index.js';
+import { CIVILIST_JOB } from '../../../src/core/content-index/jobs.js';
 import { PersonalNames } from '../../../src/core/personal-names.js';
 import { Rng } from '../../../src/core/rng.js';
 import { World } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
-import { ADULT_AGE_TICKS, CIVILIST_JOB, stageOf } from '../../../src/systems/index.js';
+import { ADULT_AGE_TICKS, stageOf } from '../../../src/systems/index.js';
 import { createSettler } from '../../../src/systems/spawn/index.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 

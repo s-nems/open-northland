@@ -14,13 +14,13 @@ import {
   Resource,
   Stockpile,
 } from '../../../../src/components/index.js';
+import { CIVILIST_JOB } from '../../../../src/core/content-index/jobs.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { type Fixed, fx, halfCellMapFromCells, ONE, Simulation } from '../../../../src/index.js';
 import {
   anchorOnlyFootprint,
   atomicSystem,
   CHILD_AGE_TICKS,
-  CIVILIST_JOB,
   NEED_DRAIN_UNITS_PER_TICK,
   NEED_SATED_THRESHOLD,
   needBar,

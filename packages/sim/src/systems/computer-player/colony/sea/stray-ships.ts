@@ -7,12 +7,12 @@ import {
   vehiclePassengers,
 } from '../../../../components/index.js';
 import type { PlayerCommand } from '../../../../core/commands/index.js';
+import { CIVILIST_JOB } from '../../../../core/content-index/jobs.js';
 import { contentIndex } from '../../../../core/content-index.js';
 import type { DeepReadonly, Entity } from '../../../../ecs/world.js';
 import type { HalfCellNode } from '../../../../nav/halfcell.js';
 import { colonyHeldShips } from '../../../ai-shared/home-roster.js';
 import { isAllocatableMan } from '../../../ai-shared/workforce/pool.js';
-import { CIVILIST_JOB } from '../../../lifecycle/ageclass.js';
 import { isFighter, isTraderJob } from '../../../readviews/index.js';
 import { isShipVehicle } from '../../../readviews/vehicles.js';
 import { vehicleIndex } from '../../../vehicles/registry.js';

@@ -29,11 +29,11 @@ import {
   Upgrading,
 } from '../../../src/components/index.js';
 import type { Command } from '../../../src/core/commands/index.js';
+import { CIVILIST_JOB } from '../../../src/core/content-index/jobs.js';
 import type { Fixed } from '../../../src/core/fixed.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { fx, nodeOfPosition, positionOfNode, Simulation } from '../../../src/index.js';
 import type { NodeId } from '../../../src/nav/terrain/index.js';
-import { CIVILIST_JOB } from '../../../src/systems/lifecycle/ageclass.js';
 import { equipGood, unequipGood } from '../../../src/systems/orders/index.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { EQUIP_FETCH_SEARCHES_PER_PASS } from '../../../src/systems/settlers/planner/pass.js';

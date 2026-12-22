@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { FrostBlows, Health, ScriptedLook, Settler, VisualScale } from '../../../../src/components/index.js';
+import { CIVILIST_JOB } from '../../../../src/core/content-index/jobs.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { Simulation } from '../../../../src/index.js';
-import { CIVILIST_JOB } from '../../../../src/systems/lifecycle/ageclass.js';
 import type { MissionPass } from '../../../../src/systems/missions/pass.js';
 import {
   dressScriptedHumans,

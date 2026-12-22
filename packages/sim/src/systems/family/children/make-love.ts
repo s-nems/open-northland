@@ -8,9 +8,9 @@ import {
   ownerOf,
   recordLedgerCount,
 } from '../../../components/index.js';
+import { CIVILIST_JOB } from '../../../core/content-index/jobs.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { SystemContext } from '../../context.js';
-import { CIVILIST_JOB } from '../../lifecycle/ageclass.js';
 import { atomicDurationForName, boundAtomicAnimation } from '../../readviews/animations.js';
 import { playedIdentity } from '../../readviews/index.js';
 import { stepOut } from '../../settlers/indoors.js';
