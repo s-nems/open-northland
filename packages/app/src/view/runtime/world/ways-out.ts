@@ -42,8 +42,12 @@ export function createWaysOut(deps: {
     enter(`?${search}`);
   };
   const giveRoomUp = async (returnToMenu: () => void): Promise<void> => {
-    destroy();
-    returnToMenu();
+    try {
+      destroy();
+    } finally {
+      // A part of the view that fails to let go must not keep the player in a room already left.
+      returnToMenu();
+    }
   };
   const editorReturn = sharedClock ? null : editorReturnOf(params);
   const plan = sharedClock ? null : replayPlan(params, deps.parentSave, deps.restartSubMission);
