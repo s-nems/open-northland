@@ -1359,7 +1359,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       captureSave: (options) => driver.captureSave(options),
       viewState,
       presentation: presentationMemory,
-      recordOnLeave: recording.onLeave,
+      exit,
       params,
       worldToken: deps.worldToken ?? null,
       subMapId: deps.subMapId ?? null,

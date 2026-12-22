@@ -8,6 +8,9 @@ export interface WorldExit {
    * again; the caller answers the rejection.
    */
   leave<S, T>(ready: () => S | Promise<S>, go: (readied: S) => Promise<T>): Promise<T> | null;
+  /** Calls `run` should the way out under way fall through, for a script's handover, which nobody
+   *  presses again. */
+  onFree(run: () => void): void;
 }
 
 export function createWorldExit(deps: {
@@ -17,6 +20,7 @@ export function createWorldExit(deps: {
   readonly record: () => Promise<void>;
 }): WorldExit {
   let underWay = false;
+  const waiting: (() => void)[] = [];
   const run = async <S, T>(ready: () => S | Promise<S>, go: (readied: S) => Promise<T>): Promise<T> => {
     try {
       const readied = await ready();
@@ -26,6 +30,7 @@ export function createWorldExit(deps: {
     } catch (error) {
       deps.release();
       underWay = false;
+      for (const next of waiting.splice(0)) next();
       throw error;
     }
   };
@@ -35,5 +40,6 @@ export function createWorldExit(deps: {
       underWay = true;
       return run(ready, go);
     },
+    onFree: (next) => void waiting.push(next),
   };
 }
