@@ -44,7 +44,6 @@ import {
   MAP_MODES,
   type MapModeName,
   type MatchRuleName,
-  type MatchRuleScope,
   type MatchRuleTexts,
   type PercentRuleText,
   peaceLabel,
@@ -563,10 +562,6 @@ export function gameRuleControls(options: GameRuleControlOptions) {
   const inWindow = options.everyRuleInWindow === true;
   const basicElements = [...mapElements, ...fogOfWar.elements, ...alliedVision.elements, ...peaceElements];
 
-  /** What the played map and this screen count as the standard game. The allies' shared map counts
-   *  only where the window holds it, on the campaigns' entry, where allied vision starts on. */
-  const scope = (): MatchRuleScope => ({ standardOreYield: standardOreYield(), standardAlliedVision: true });
-
   /** Shows `rules` on the custom controls as `reads` reads them; a rule that plays no part while
    *  another is off greys out and keeps its value. */
   function customUpdate(
@@ -733,7 +728,7 @@ export function gameRuleControls(options: GameRuleControlOptions) {
     fogOfWar.update(settings?.fogOfWar ?? null, disabled);
     alliedVision.update(rules.alliedVision, disabled);
     peace?.update(peaceChoiceId(rules.peace), disabled);
-    const reads = readMatchRules(rules, scope(), options);
+    const reads = readMatchRules(rules, standardOreYield(), options);
     const changed = (rule: MatchRuleName): boolean => reads[rule]?.changed === true;
     progression.update(rules.progression, disabled, changed('progression'));
     needs.update(rules.needs, disabled, changed('needs'));

@@ -21,7 +21,7 @@ describe('rulesShare', () => {
       },
       readText: async () => clipboard,
     });
-    const held = initialLobbyOptions(new URLSearchParams(), false);
+    const held = initialLobbyOptions(new URLSearchParams());
     const changes: unknown[] = [];
     const card = lobbyOptionsCard(held, false, { onChange: () => changes.push(held.custom) }).element;
     document.body.append(card);
@@ -64,7 +64,7 @@ describe('rulesShare', () => {
 
   it('closes the text field on Escape from its field or a button, the screen behind never seeing it', async () => {
     stubClipboard({ readText: () => Promise.reject(new Error('denied')) });
-    const card = lobbyOptionsCard(initialLobbyOptions(new URLSearchParams(), false), false).element;
+    const card = lobbyOptionsCard(initialLobbyOptions(new URLSearchParams()), false).element;
     document.body.append(card);
     const outside: string[] = [];
     const listen = (event: KeyboardEvent): number => outside.push(event.key);

@@ -14,7 +14,7 @@ import { prepareInitialSave } from '@open-northland/net-client';
 import type { RoomSeatSetup, RoomSettings } from '@open-northland/net-protocol';
 import { assertMultiplayerMap } from '@open-northland/world/game/map/multiplayer';
 import { roomMapOptions } from '@open-northland/world/game/match/map-options';
-import { ROOM_ALLIED_VISION, withMapOreYield } from '@open-northland/world/game/match/session-rules';
+import { withMapOreYield } from '@open-northland/world/game/match/session-rules';
 import {
   DEFAULT_SESSION_SPEED,
   drawSessionSeed,
@@ -136,7 +136,7 @@ export async function prepareRoomCreation(choice: CreateChoice, params: URLSearc
   const { save, handle, script, metadata, seats, savedSession, initial, version } = base;
   const rules =
     save === null
-      ? withMapOreYield(lobbyRules(initialLobbyOptions(params, ROOM_ALLIED_VISION)), metadata?.roomDefaults)
+      ? withMapOreYield(lobbyRules(initialLobbyOptions(params)), metadata?.roomDefaults)
       : await validateNetworkSave(save, handle);
   const settings: RoomSettings = {
     name: choice.name,

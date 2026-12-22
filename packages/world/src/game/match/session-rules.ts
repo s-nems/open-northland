@@ -70,11 +70,8 @@ export function resourceYieldParam(
 /** Owner ruling: the campaigns play with doubled iron and gold deposits until the person picks otherwise. */
 export const CAMPAIGN_ORE_YIELD: ResourceYieldFactor = 2;
 
-/** Allies share explored ground once they have met on the map, in campaigns as in every other lobby. */
-export const CAMPAIGN_ALLIED_VISION = true;
-
-/** A network room starts with allies sharing the map once they have met, whatever the map's kind. */
-export const ROOM_ALLIED_VISION = true;
+/** What every lobby and campaign starts at: allies share explored ground once they have met on the map. */
+export const STANDARD_ALLIED_VISION = true;
 
 /** The factor of the authored stock, which a session names as null. */
 const AUTHORED_YIELD = 1;
