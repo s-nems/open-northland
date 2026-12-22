@@ -4,7 +4,6 @@ import {
   presetOfRules,
   STANDARD_PRESET_RULES,
 } from '@open-northland/client-shell/match-rules/presets';
-import { segControl } from '@open-northland/client-shell/settings/controls';
 import { formatMessage } from '@open-northland/i18n';
 import {
   BUILDING_COST_FACTORS,
@@ -25,9 +24,9 @@ import {
   RESOURCE_YIELD_FACTORS,
   type ResourceYieldFactor,
   RULE_PERCENT_STEP,
+  type SessionRules,
   STANDARD_CHILD_FOOD_UNITS,
   STORAGE_CAPACITY_FACTORS,
-  type StorageCapacityFactor,
   WEATHER_MODES,
   type WeatherMode,
   WORK_SLOWDOWN_FACTORS,
@@ -35,11 +34,8 @@ import {
 import {
   ADVANCED_RULE_GROUPS,
   type AdvancedRuleName,
-  type BooleanRuleText,
   childFoodLabel,
   childGrowthLabel,
-  type FactorRuleText,
-  factorLabel,
   isMapMode,
   MAP_MODES,
   type MapModeName,
@@ -51,45 +47,27 @@ import {
   populationLimitLabel,
   type RuleGroupName,
   type RuleReading,
-  type RuleText,
   readMatchRules,
   type ShownMap,
-  STANDARD_FACTOR,
   STANDARD_PERCENT,
   shownMapOf,
 } from '../../../view/match-rules/readout.js';
 import { type AdvancedText, advancedSettings } from './advanced.js';
 import { limitField, percentSlider } from './number-rules.js';
 import { type PresetText, presetBar, presetStore } from './presets.js';
+import {
+  type Choice,
+  controlRow,
+  factorRule,
+  type RuleRowLook,
+  ruleRows,
+  segmentedRule,
+  setInert,
+  stripRule,
+} from './rule-rows.js';
 import { fogRuleComposer, ruleChoiceState } from './rules-state.js';
-import { selectControl, showChoiceDetail } from './select.js';
-import { switchRow } from './switch-row.js';
 
-/** The rules the card and its window show; each custom rule's null plays the standard game. */
-export interface GameRules extends CustomSessionRules {
-  /** A `FOG_MODE` id, as the session and room descriptors carry it. */
-  readonly fog: number | null;
-  readonly progression: boolean | null;
-  readonly needs: boolean | null;
-  /** Null plays the default weather mode. */
-  readonly weather: WeatherMode | null;
-  /** Null plays the default day and night mode. */
-  readonly dayNight: DayNightMode | null;
-  readonly alliedVision: boolean | null;
-  /** Null plays without a peace. */
-  readonly peace: PeaceMinutes | null;
-  /** Null keeps the storage buildings' own sizes. */
-  readonly storageCapacity: StorageCapacityFactor | null;
-  /** Null keeps the authored stock of the map's wood, mushrooms, clay and stone. */
-  readonly basicYield: ResourceYieldFactor | null;
-  /** Null keeps the authored stock of the map's iron and gold. */
-  readonly oreYield: ResourceYieldFactor | null;
-  /** Null keeps papers, as every world allows them. */
-  readonly papers: boolean | null;
-}
-export interface GameRuleControlOptions extends MatchRuleTexts {
-  /** A dropdown rule's field on the card; absent stands it in the lobby's label-and-control row. */
-  readonly fieldClassName?: string;
+export interface GameRuleControlOptions extends MatchRuleTexts, RuleRowLook {
   /** The ore richness this screen counts as the standard game, read at each change; absent counts the
    *  authored stock. */
   readonly standardOreYield?: () => ResourceYieldFactor | null;
@@ -103,7 +81,7 @@ export interface GameRuleControlOptions extends MatchRuleTexts {
     readonly summary: string;
   };
   readonly advanced: AdvancedText;
-  readonly onChange: (change: Partial<GameRules>) => void;
+  readonly onChange: (change: Partial<SessionRules>) => void;
 }
 /** A preset's rules as a screen plays them, the ore richness at the played map's. */
 interface PlayedRules extends Omit<PresetRules, 'oreYield'> {
@@ -133,8 +111,6 @@ type CustomControls = { readonly [K in CustomRuleName]: CustomControl<K> };
 const isCustomRule = (rule: AdvancedRuleName): rule is CustomRuleName =>
   CUSTOM_RULE_NAMES.some((name) => name === rule);
 
-let ruleIds = 0;
-
 /** One group of the advanced window: its rows and the rules whose changes it counts. */
 interface WindowGroup {
   readonly title: string;
@@ -150,177 +126,13 @@ const NO_PEACE = 'off';
 
 const peaceChoiceId = (peace: PeaceMinutes | null): string => (peace === null ? NO_PEACE : String(peace));
 
-/** The lobby's label-and-control row, which every rule in the advanced window stands in. */
-const OPTION_ROW_CLASS = 'main-menu__lobby-option-row';
-
-interface Choice<T> extends RuleText {
-  readonly value: T;
-}
-
-/** A rule's detail as its row's tip on hover and keyboard focus, and as its controls' description. */
-function describeRow(row: HTMLElement, detail: string | undefined): void {
-  if (detail === undefined) return;
-  row.classList.add('main-menu__tip-host');
-  row.dataset.tip = detail;
-  for (const control of row.querySelectorAll('button, input'))
-    control.setAttribute('aria-description', detail);
-}
-
-/** Greys a rule out that plays no part while another rule is off; it keeps its value. */
-function setInert(elements: readonly HTMLElement[], inert: boolean): void {
-  for (const element of elements) {
-    element.toggleAttribute('inert', inert);
-    element.classList.toggle('is-inert', inert);
-  }
-}
-
-/** The value a read-only viewer reads in place of a row's control, shown under `.is-readonly`; a
- *  `changed` row is a rule the standard game plays otherwise. */
-function readout(row: HTMLElement): (text: string, changed: boolean) => void {
-  const value = document.createElement('span');
-  value.className = 'main-menu__rule-value';
-  row.append(value);
-  return (text, changed) => {
-    value.textContent = text;
-    row.classList.toggle('is-changed', changed);
-  };
-}
-
 /**
  * The match rules as the card shows them: the settings every match sets, then the advanced entry,
  * whose window holds the rules most games keep standard.
  */
 export function gameRuleControls(options: GameRuleControlOptions) {
   const inherited = options.inheritedLabel;
-  /** A dropdown rule; the held choice's detail is its row's tip. */
-  function select<T extends string | boolean | null>(
-    label: string,
-    choices: readonly Choice<T>[],
-    change: (value: T) => void,
-    placement: 'card' | 'advanced' = 'card',
-  ) {
-    const state = ruleChoiceState(
-      choices.map((choice) => choice.value),
-      change,
-    );
-    const control = selectControl(
-      label,
-      choices.map((choice) => ({ id: String(choice.value ?? ''), label: choice.label })),
-      (id) => {
-        const choice = choices.find((choice) => String(choice.value ?? '') === id);
-        if (choice !== undefined) state.request(choice.value);
-      },
-      placement === 'advanced' ? OPTION_ROW_CLASS : (options.fieldClassName ?? OPTION_ROW_CLASS),
-    );
-    const show = readout(control.root);
-    return {
-      elements: [control.root],
-      state,
-      update(value: T, disabled: boolean, label?: string, changed = false): void {
-        state.update(value, disabled);
-        control.update(String(value ?? ''), disabled, label);
-        const held = choices.find((choice) => choice.value === value);
-        showChoiceDetail(control.root, held?.detail);
-        show(held?.label ?? label ?? '', changed);
-      },
-    };
-  }
-  function booleanRule(
-    text: BooleanRuleText,
-    inheritable: boolean,
-    change: (value: boolean | null) => void,
-    placement: 'card' | 'advanced' = 'card',
-  ) {
-    const { detail } = text;
-    const choices: Choice<boolean | null>[] = [
-      { value: true, label: text.on, ...(detail === undefined ? {} : { detail }) },
-      { value: false, label: text.off, ...(detail === undefined ? {} : { detail }) },
-    ];
-    if (inheritable && inherited !== undefined)
-      choices.unshift({ value: null, label: inherited, ...(detail === undefined ? {} : { detail }) });
-    const state = ruleChoiceState(
-      choices.map((choice) => choice.value),
-      change,
-    );
-    const { row, paint, pill } = switchRow(text.label, () => state.request(!state.value()));
-    describeRow(row, detail);
-    // Any rule can arrive as the world's own; the room shows it in a dropdown naming the map default.
-    const fallback = inherited !== undefined ? select(text.label, choices, change, placement) : null;
-    const show = readout(row);
-    return {
-      elements: [row, ...(fallback?.elements ?? [])],
-      state,
-      update(value: boolean | null, disabled: boolean, changed = false): void {
-        state.update(value, disabled);
-        paint(value === true, disabled);
-        // A rule without a detail names its state in the pill's title.
-        if (detail === undefined) pill.title = value === true ? text.on : text.off;
-        show(value === true ? text.on : text.off, changed);
-        if (fallback !== null) {
-          row.hidden = value === null;
-          fallback.update(value, disabled, value === null ? inherited : undefined);
-          for (const element of fallback.elements) element.hidden = value !== null;
-        }
-      },
-    };
-  }
-
-  /** A compact multi-value rule: one row of label and segment strip. A choice's own detail is the tip
-   *  while it is hovered or focused, else the rule's `detail`. */
-  function segmentedRule<T extends string>(
-    label: string,
-    choices: readonly Choice<T>[],
-    change: (value: T) => void,
-    detail?: string,
-  ) {
-    const state = ruleChoiceState<T | null>(
-      choices.map((choice) => choice.value),
-      (value) => {
-        if (value !== null) change(value);
-      },
-    );
-    const title = document.createElement('span');
-    const name = document.createElement('span');
-    name.id = `lobby-rule-${++ruleIds}`;
-    name.textContent = label;
-    title.append(name);
-    const segments = segControl<string>(
-      choices.map((choice) => ({ id: choice.value, label: choice.label })),
-      '',
-      (id) => {
-        const choice = choices.find((choice) => choice.value === id);
-        if (choice !== undefined) state.request(choice.value);
-      },
-    );
-    segments.root.classList.add('main-menu__lobby-map');
-    segments.root.setAttribute('role', 'group');
-    segments.root.setAttribute('aria-labelledby', name.id);
-    const row = detailTipRow(title, segments.root, choices, detail);
-    if (detail !== undefined) segments.root.setAttribute('aria-description', detail);
-    const show = readout(row);
-    return {
-      elements: [row],
-      state,
-      /** `unlisted` is read in place of a value no segment stands for. */
-      update(value: T | null, disabled: boolean, changed = false, unlisted = ''): void {
-        state.update(value, disabled);
-        show(choices.find((choice) => choice.value === value)?.label ?? unlisted, changed);
-        segments.setActive(value ?? '');
-        for (const button of segments.root.querySelectorAll('button')) button.disabled = disabled;
-      },
-    };
-  }
-
-  /** A label beside a control, the row a percent or a limit rule stands in. */
-  function controlRow(text: { readonly label: string; readonly detail: string }, control: HTMLElement) {
-    const row = document.createElement('div');
-    row.className = OPTION_ROW_CLASS;
-    row.append(document.createElement('span'), control);
-    row.firstElementChild?.append(text.label);
-    describeRow(row, text.detail);
-    return { row, show: readout(row) };
-  }
-
+  const { select, booleanRule } = ruleRows(options);
   /** A percent rule: a slider from its least to its most percent, the standard at null. */
   function percentRule(
     rule: PercentRuleName,
@@ -410,44 +222,6 @@ export function gameRuleControls(options: GameRuleControlOptions) {
     (value) => options.onChange({ papers: value }),
     'advanced',
   );
-  /** A segment strip over `offered` and the `standard` value, ascending; null stands for the standard.
-   *  `label` names a value. */
-  function stripRule<V extends number>(
-    text: { readonly label: string; readonly detail: string },
-    offered: readonly V[],
-    standard: number,
-    label: (value: number) => string,
-    change: (value: V | null) => void,
-  ) {
-    const id = (value: V | null): string => String(value ?? standard);
-    const ordered = [null, ...offered].sort((a, b) => (a ?? standard) - (b ?? standard));
-    const choices: Choice<string>[] = ordered.map((value) => ({
-      value: id(value),
-      label: label(value ?? standard),
-    }));
-    const control = segmentedRule(
-      text.label,
-      choices,
-      (picked) => change(offered.find((value) => id(value) === picked) ?? null),
-      text.detail,
-    );
-    return {
-      elements: control.elements,
-      claim: (value: V | null): boolean => control.state.claim(id(value)),
-      update(value: V | null, disabled: boolean, changed: boolean): void {
-        control.update(id(value), disabled, changed);
-      },
-    };
-  }
-
-  /** A multiplier rule: one segment per factor, the standard one for null, the content's own amounts. */
-  function factorRule<F extends number>(
-    text: FactorRuleText,
-    factors: readonly F[],
-    change: (factor: F | null) => void,
-  ) {
-    return stripRule(text, factors, STANDARD_FACTOR, (factor) => factorLabel(text, factor), change);
-  }
   const storage = factorRule(options.storage, STORAGE_CAPACITY_FACTORS, (storageCapacity) =>
     options.onChange({ storageCapacity }),
   );
@@ -566,7 +340,7 @@ export function gameRuleControls(options: GameRuleControlOptions) {
    *  another is off greys out and keeps its value. */
   function customUpdate(
     controls: CustomControls,
-    rules: GameRules,
+    rules: SessionRules,
     reads: Partial<Record<MatchRuleName, RuleReading>>,
     disabled: boolean,
   ): void {
@@ -579,7 +353,7 @@ export function gameRuleControls(options: GameRuleControlOptions) {
   }
 
   /** The custom rules' share of a change to `target`: the rules it sets otherwise than requested. */
-  function customRequest(controls: CustomControls, target: CustomSessionRules): Partial<GameRules> {
+  function customRequest(controls: CustomControls, target: CustomSessionRules): Partial<SessionRules> {
     const change: { -readonly [K in CustomRuleName]?: CustomSessionRules[K] } = {};
     const take = <K extends CustomRuleName>(rule: K): void => {
       const control: CustomControl<K> = controls[rule];
@@ -629,7 +403,7 @@ export function gameRuleControls(options: GameRuleControlOptions) {
   function claimRules(
     plays: PlayedRules,
     claimSwitch: (rule: typeof progression, value: boolean | null) => boolean,
-  ): Partial<GameRules> {
+  ): Partial<SessionRules> {
     return {
       ...(claimSwitch(progression, plays.progression) ? { progression: plays.progression } : {}),
       ...(claimSwitch(needs, plays.needs) ? { needs: plays.needs } : {}),
@@ -644,7 +418,7 @@ export function gameRuleControls(options: GameRuleControlOptions) {
   }
 
   /** Sends `change` unless it changes nothing. */
-  function send(change: Partial<GameRules>): void {
+  function send(change: Partial<SessionRules>): void {
     if (Object.keys(change).length > 0) options.onChange(change);
   }
 
@@ -662,7 +436,7 @@ export function gameRuleControls(options: GameRuleControlOptions) {
 
   /** The rules the window last showed, which a preset is saved from and compared with, and whether and
    *  why they could not be changed. */
-  let shown: GameRules | null = null;
+  let shown: SessionRules | null = null;
   let frozen = false;
   let why = '';
 
@@ -681,7 +455,7 @@ export function gameRuleControls(options: GameRuleControlOptions) {
   }
 
   /** The window's rules as a preset holds them; ore at the map's standard keeps following the map. */
-  const presetOf = (rules: GameRules): PresetRules => presetOfRules(rules, standardOreYield());
+  const presetOf = (rules: SessionRules): PresetRules => presetOfRules(rules, standardOreYield());
 
   const presets = presetBar({
     text: options.presets,
@@ -722,7 +496,7 @@ export function gameRuleControls(options: GameRuleControlOptions) {
   };
 
   /** `note` says, while `disabled`, why nothing here can be changed. */
-  function update(rules: GameRules, disabled: boolean, note = ''): void {
+  function update(rules: SessionRules, disabled: boolean, note = ''): void {
     const settings = fog.show(rules.fog);
     map?.update(shownMapOf(rules.fog), disabled);
     fogOfWar.update(settings?.fogOfWar ?? null, disabled);
@@ -766,33 +540,4 @@ export function gameRuleControls(options: GameRuleControlOptions) {
         : { summary: formatMessage(options.presets.summary, { name: preset }) }),
     });
   }
-}
-
-/** The hovered or focused segment's detail in the shared menu bubble, else the rule's: the segment
- *  strip clips its own overflow, so the row hosts it. */
-function detailTipRow(
-  label: HTMLElement,
-  segments: HTMLElement,
-  choices: readonly RuleText[],
-  ruleDetail: string | undefined,
-): HTMLDivElement {
-  const host = document.createElement('div');
-  host.className = 'main-menu__lobby-option-row main-menu__lobby-map-field main-menu__tip-host';
-  host.append(label, segments);
-  const buttons = [...segments.querySelectorAll('button')];
-  const tip = (detail: string | undefined): void => {
-    if (detail === undefined) delete host.dataset.tip;
-    else host.dataset.tip = detail;
-  };
-  const show = (event: Event): void => {
-    const index = event.target instanceof HTMLButtonElement ? buttons.indexOf(event.target) : -1;
-    tip((index === -1 ? undefined : choices[index]?.detail) ?? ruleDetail);
-  };
-  const hide = (): void => tip(ruleDetail);
-  tip(ruleDetail);
-  host.addEventListener('mouseover', show);
-  host.addEventListener('focusin', show);
-  host.addEventListener('mouseleave', hide);
-  host.addEventListener('focusout', hide);
-  return host;
 }
