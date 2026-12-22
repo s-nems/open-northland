@@ -12,15 +12,7 @@ describe('lobbyOptionsCard', () => {
     const options = initialLobbyOptions(new URLSearchParams());
     const card = lobbyOptionsCard(options, false).element;
     document.body.append(card);
-    // jsdom lacks the popover API the dropdown opens with.
-    const proto = HTMLElement.prototype as Partial<Pick<HTMLElement, 'showPopover' | 'hidePopover'>>;
-    proto.showPopover = () => {};
-    proto.hidePopover = () => {};
-    onTestFinished(() => {
-      delete proto.showPopover;
-      delete proto.hidePopover;
-      card.remove();
-    });
+    onTestFinished(() => card.remove());
     const { weatherLabel, weatherModes, dayNightLabel, dayNightModes, advanced, storage, papers } =
       messages().mainMenu.lobby;
     const entry = card.querySelector<HTMLButtonElement>('.main-menu__advanced-entry');
