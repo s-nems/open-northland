@@ -12,6 +12,7 @@ import {
   Position,
   Resource,
   ResourceFootprint,
+  Stance,
   Stockpile,
   WorkFlag,
 } from '../../../../src/components/index.js';
@@ -20,6 +21,8 @@ import { fx, nodeOfPosition, positionOfNode, Simulation } from '../../../../src/
 import { HUNT_CARCASS_SLACK_NODES, huntingGround } from '../../../../src/systems/conflict/hunting/index.js';
 import { huntingGroundHoldsCarcass } from '../../../../src/systems/conflict/hunting/kill-claim.js';
 import { anchorOnlyFootprint, stampResourceFootprintData } from '../../../../src/systems/index.js';
+import { setJob } from '../../../../src/systems/orders/index.js';
+import { MILITARY_MODE } from '../../../../src/systems/readviews/index.js';
 import { noteUnreachableGoal } from '../../../../src/systems/settlers/unreachable-goals.js';
 import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
@@ -37,6 +40,7 @@ import { grassNodeMap } from '../../../fixtures/terrain.js';
  * meat-stocking workplace (building 24) stocks meat and employs hunters.
  */
 describe('hunter - one hunter per kill, inside its own ground', () => {
+  const WOODCUTTER = 1;
   const HUNTER = 15;
   const VIKING = 1;
   const MEAT = 21;
@@ -158,6 +162,15 @@ describe('hunter - one hunter per kill, inside its own ground', () => {
     expect(meatLeft(sim, body)).toBeLessThan(4);
   });
 
+  it('takes over a kill whose killer has left the trade', () => {
+    const { sim, colleague, body } = twoHuntersOneBody();
+
+    setJob(sim.world, ctxOf(sim), { kind: 'setJob', entity: colleague, jobType: WOODCUTTER });
+    sim.run(400);
+
+    expect(meatLeft(sim, body)).toBeLessThan(4);
+  });
+
   it("takes over a kill the killer's own routes just failed to reach", () => {
     const { sim, hunter, colleague, body } = twoHuntersOneBody();
     const terrain = sim.terrain;
@@ -169,6 +182,17 @@ describe('hunter - one hunter per kill, inside its own ground', () => {
     const worked = nodesWorkedBy(sim, hunter, 400);
 
     expect(worked).toContain(body);
+  });
+
+  it('takes over a kill whose killer was posted off hunting duty (DEFEND)', () => {
+    const { sim, colleague, body } = twoHuntersOneBody();
+
+    // A posted hunter holds its anchor and never reaches the economy drives, so it will never come
+    // back for this body - the claim has to let go or the meat is lost to one stance command.
+    sim.world.add(colleague, Stance, { mode: MILITARY_MODE.DEFEND, anchorCell: null });
+    sim.run(400);
+
+    expect(meatLeft(sim, body)).toBeLessThan(4);
   });
 
   it("a RIVAL player's kill is no claim - contested game stays contested", () => {

@@ -762,6 +762,18 @@ describe('footprint displacement - loose goods never end up buried under walls',
     expect(nodeOf(sim, heap)).toEqual({ x: ANCHOR.x + door.dx, y: ANCHOR.y + door.dy });
   });
 
+  it('a construction finish displaces a pile set down on the plot mid-build', () => {
+    const sim = mappedSim();
+    handRaisedSite(sim);
+    const pile = pileAtNode(sim, 6, 5, WOOD_GOOD, 1);
+    constructionSystem(sim.world, ctxOf(sim));
+    expect(sim.world.has(pile, Stockpile)).toBe(false); // displacement is destroy + create…
+    const [moved] = loosePiles(sim);
+    if (moved === undefined) throw new Error('expected the displaced pile');
+    expect(onBody(sim, moved)).toBe(false); // …and the successor lies outside the finished walls
+    expect(sim.world.get(moved, Stockpile).amounts.get(WOOD_GOOD)).toBe(1);
+  });
+
   it('a finish razes decor standing in the reserved zone - the placement rule, re-applied when a tier can grow', () => {
     const sim = mappedSim();
     handRaisedSite(sim);

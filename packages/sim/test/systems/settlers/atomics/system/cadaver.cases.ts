@@ -6,6 +6,7 @@ import {
   Resource,
   ResourceLayers,
   SettlerProgress,
+  YoungAnimal,
 } from '../../../../../src/components/index.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
 import { fx, nodeOfPosition, positionOfNode, Simulation } from '../../../../../src/index.js';
@@ -103,6 +104,19 @@ describe('atomicSystem - hunter kill leaves a harvestable carcass (spawnCarcasse
     expect(plucks(sim)).toEqual([
       [LEATHER, 1],
       [MEAT, 1],
+      [LEATHER, 1],
+      [MEAT, 1],
+    ]);
+  });
+
+  it("a young animal's cadaver is half the size", () => {
+    const sim = simWithMap();
+    const hunter = combatant(sim, VIKING, HUNTER, 0, 0);
+    const calf = prey(sim, COW, 3, 0, 20);
+    sim.world.add(calf, YoungAnimal, { adultAt: sim.tick + 1000 });
+    startAtomic(sim, hunter, { kind: 'attack', target: calf, damage: 100 }, 1, 81);
+    atomicSystem(sim.world, nextTickCtxOf(sim));
+    expect(plucks(sim)).toEqual([
       [LEATHER, 1],
       [MEAT, 1],
     ]);

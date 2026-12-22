@@ -721,6 +721,16 @@ describe('projectiles - area shots', () => {
     );
   });
 
+  it('leaves trees standing under a shot that is not an area shot', () => {
+    const sim = new Simulation({ seed: 1, content: content(), map: grassMap(24, 6) });
+    const shooter = marksmanAt(sim, 0, 0);
+    const tree = treeOn(sim, AIM);
+    const p = stone(sim, shooter, tree, false);
+    sim.world.mut(p, Projectile).area = false;
+    sim.step();
+    expect(sim.world.isAlive(tree)).toBe(true);
+  });
+
   it('strikes its own side only when the weapon hits itself', () => {
     for (const hitSelf of [false, true]) {
       const sim = new Simulation({ seed: 1, content: content(), map: grassMap(24, 6) });

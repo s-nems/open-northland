@@ -92,6 +92,8 @@ const MILL_STOCKED_WOOD = 8;
 const HQ_WOOD_FOR_MILL = 14;
 /** The wood the headquarters these trips draw on is placed holding. */
 const HQ_INITIAL_WOOD = 10;
+
+const HQ_WOOD_CAPACITY = 150;
 /** Finished planks waiting on the mill's shelf for its carrier. */
 const MILL_PLANKS = 4;
 /** The fixture handcart's `stockslots`: all a porter lifts with the cart, its hands carrying nothing. */
@@ -497,6 +499,18 @@ describe('the cart as a work tool', () => {
     expect(runUntil(s, TAKE_TICKS, () => s.world.get(porter, HaulingCart).taken)).toBeGreaterThan(0);
     dropPile(s, STONE, PILE_AT, PILE_UNITS);
     expect(runUntil(s, 2 * TRIP_TICKS, () => stockOf(s, store, STONE) === PILE_UNITS)).toBeGreaterThan(0);
+  });
+
+  it('hands up a good a store takes when the one in hand has nowhere to go', () => {
+    const s = sim();
+    const hq = placeHouse(s, HQ_AT);
+    const { porter, cart } = postedPorterWithCart(s, hq);
+    expect(runUntil(s, TAKE_TICKS, () => s.world.get(porter, HaulingCart).taken)).toBeGreaterThan(0);
+    s.world.mut(hq, Stockpile).amounts.set(WOOD, HQ_WOOD_CAPACITY);
+    s.world.add(porter, Carrying, { goodType: WOOD, amount: 2 });
+    s.world.mut(cart, VehicleStock).lines.set(FOOD, { current: 3, wanted: 3, reserved: 3 });
+    expect(runUntil(s, TRIP_TICKS, () => stockOf(s, hq, FOOD) === 3)).toBeGreaterThan(0);
+    expect(haulingCartUnits(s.world, porter, WOOD)).toBe(2);
   });
 });
 

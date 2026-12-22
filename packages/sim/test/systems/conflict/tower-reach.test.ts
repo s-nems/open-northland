@@ -28,6 +28,8 @@ import { bindHaulFlag } from '../../../src/systems/economy/work-flag.js';
 import { constructionSystem, plannerSystem } from '../../../src/systems/index.js';
 import { inputReach } from '../../../src/systems/readviews/store-reach.js';
 import { stepOut, takePost } from '../../../src/systems/settlers/indoors.js';
+import { collectTargets } from '../../../src/systems/settlers/targets/index.js';
+import { settlementGround } from '../../../src/systems/trade/settlement-ground.js';
 import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
@@ -49,6 +51,8 @@ const SOLDIER_JOB = 31;
 /** A second bow class the fixture tower also posts, holding the longer bow. */
 const LONG_SOLDIER_JOB = 41;
 const CARRIER_JOB = 36;
+
+const TRADER_JOB = 25;
 const HEADQUARTERS_TYPE = 1;
 /** A wood-to-plank workshop with a carrier slot. */
 const TWIN_MILL_TYPE = 8;
@@ -405,6 +409,34 @@ describe('the ground under an enemy tower', () => {
     stepOut(sim.world, bowman);
 
     expect(verdict()).toBe('inReach');
+  });
+
+  it("is left out of a trader's settlement ground until the bowman walks off", () => {
+    const sim = freshSim();
+    const anchor = placed(sim, 1, 1, HUMAN);
+    sim.world.add(anchor, Building, {
+      ...standingHouse(sim.content, HEADQUARTERS_TYPE, VIKING),
+      built: ONE,
+      level: 0,
+    });
+    sim.world.add(anchor, Stockpile, { amounts: new Map() });
+    const trader = settlerAt(sim, 1, 1, TRADER_JOB);
+    const pile = pileAt(sim, 4, 0, WOOD);
+    const { bowman } = mannedTowerAt(sim, 8, 0);
+    const ground = () => {
+      const ctx = ctxOf(sim);
+      const { terrain } = ctx;
+      if (terrain === undefined) throw new Error('mapped sim expected');
+      const targets = collectTargets(sim.world, ctx, terrain);
+      return settlementGround(sim.world, ctx, terrain, trader, anchor, WOOD, (good) =>
+        targets.bands.holding(good),
+      ).piles;
+    };
+    expect(ground()).toEqual([]);
+
+    stepOut(sim.world, bowman);
+
+    expect(ground()).toEqual([pile]);
   });
 });
 

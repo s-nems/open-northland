@@ -189,6 +189,24 @@ describe('the meal choice', () => {
     expect(pick(gate(21))).toBeNull();
   });
 
+  it('reads ownership, fruit ripeness and restocking live after the index was built', () => {
+    const { sim, add, pick } = fixture();
+    const store = add('store', 6);
+    const bush = add('bush', 12);
+    expect(sourceOf(pick())).toBe(store);
+    sim.world.mut(store, Owner).player = 1;
+    expect(sourceOf(pick())).toBe(bush);
+    sim.world.mut(bush, BerryBush).stage = 'bare';
+    expect(pick()).toBeNull();
+    sim.world.mut(bush, BerryBush).stage = 'ripe';
+    expect(sourceOf(pick())).toBe(bush);
+    sim.world.mut(store, Owner).player = 0;
+    sim.world.mut(store, Stockpile).amounts.set(FOOD, 0);
+    expect(sourceOf(pick())).toBe(bush);
+    sim.world.mut(store, Stockpile).amounts.set(FOOD, 1);
+    expect(sourceOf(pick())).toBe(store);
+  });
+
   it('skips an exhausted or fully claimed store but admits a remaining portion', () => {
     const { sim, add, pick, supply } = fixture();
     const source = add('store', 6);

@@ -378,6 +378,27 @@ describe('warriors attack enemy buildings', () => {
     expect(second.world.get(b, Engagement).target).toBe(house);
   });
 
+  it('an attack-move pursuit turns from a retreating fighter to a nearby tower', () => {
+    const sim = new Simulation({ seed: 1, content: siegeContent(), map: grass(24, 4) });
+    const soldier = warriorAt(sim, 0, 0, P1);
+    const fighter = warriorAt(sim, 3, 0, P2);
+    const tower = buildingAt(sim, 6, 1, TOWER, P2, 1_000_000);
+    sim.enqueue(playerCommand(P1, { kind: 'attackMoveUnit', entity: soldier, x: 40, y: 0 }));
+    sim.step();
+    expect(sim.world.get(soldier, Engagement).target).toBe(fighter);
+
+    sim.enqueue(playerCommand(P2, { kind: 'moveUnit', entity: fighter, x: 44, y: 0 }));
+    let turned = false;
+    for (let i = 0; i < 300; i++) {
+      sim.step();
+      if (sim.world.tryGet(soldier, Engagement)?.target === tower) turned = true;
+    }
+    expect(sim.world.isAlive(fighter)).toBe(true);
+    expect(turned).toBe(true);
+    expect(sim.world.get(tower, Health).hitpoints).toBeLessThan(1_000_000);
+    expect(sim.world.get(soldier, Engagement).target).toBe(tower);
+  });
+
   it.each([false, true])(
     'keeps battering a tower when a fighter is nearby (explicit order: %s)',
     (ordered) => {
@@ -666,6 +687,16 @@ describe('a besieger turns to an enemy fighter', () => {
   const BLOW_TICKS = 10;
   /** A home no siege window brings down. */
   const STURDY_HP = 1_000_000;
+  /** Where an enemy walks off to, well past the leash a fighter turned aside keeps around its ordered
+   *  building: DEFEND_LEASH_NODES and the weapon's reach, 42 map points, 21 cells along a row. */
+  const FAR_X = 40;
+  const ASIDE_LEASH_CELLS = 1 + 21;
+  /** Well into the chase, so the leash is what stops it. */
+  const SIDE_CHASE_CELLS = 12;
+  /** Within the leash again, yet out of the soldier's reach. */
+  const RETURN_X = 6;
+  /** Ample ticks a walker takes for one cell. */
+  const WALK_TICKS_PER_CELL = 20;
 
   /** A warrior battering a home beside it, and an enemy fighter that never walks up by itself at cell
    *  (x, y). */
@@ -690,6 +721,18 @@ describe('a besieger turns to an enemy fighter', () => {
     const { sim, soldier, home } = siege(6, 0);
     for (let i = 0; i < TURN_TICKS; i++) sim.step();
     expect(sim.world.get(soldier, Engagement).target).toBe(home);
+  });
+
+  it('on its way to a building, turns to an enemy fighter in sight', () => {
+    const sim = new Simulation({ seed: 1, content: siegeContent(), map: grass(10, 2) });
+    const soldier = warriorAt(sim, 0, 0, P1);
+    const home = buildingAt(sim, 8, 0, HOME, P2);
+    sim.step();
+    expect(sim.world.get(soldier, Engagement).target).toBe(home);
+    const enemy = warriorAt(sim, 4, SIDE_ROW, P2);
+    sim.world.mut(enemy, Stance).mode = MILITARY_MODE.IGNORE;
+    for (let i = 0; i < TURN_TICKS; i++) sim.step();
+    expect(sim.world.get(soldier, Engagement).target).toBe(enemy);
   });
 
   it('holds a plain attack order on the building through an enemy fighter beside it and its blows', () => {
@@ -764,6 +807,37 @@ describe('a besieger turns to an enemy fighter', () => {
     expect(onHome).toBe(SIEGE_TICKS);
     expect(sim.world.get(soldier, AttackOrder).target).toBe(home);
     expect([...sim.world.query(Palisade)]).toEqual(wallsBeforeArrows); // no wall broken for the archer
+  });
+
+  it('lets a fighter it turned aside to go past a leash around the assaulted building, and takes the building up again', () => {
+    const sim = new Simulation({ seed: 1, content: siegeContent(), map: grass(FAR_X + 2, 2) });
+    const soldier = warriorAt(sim, 0, 0, P1);
+    const home = buildingAt(sim, 1, 0, HOME, P2);
+    sim.world.add(home, Health, { hitpoints: STURDY_HP, max: STURDY_HP });
+    sim.enqueueSetup({ kind: 'attackUnit', entity: soldier, target: home, assault: true });
+    for (let i = 0; i < TURN_TICKS; i++) sim.step();
+    const enemy = warriorAt(sim, 0, SIDE_ROW, P2);
+    sim.world.mut(enemy, Stance).mode = MILITARY_MODE.IGNORE;
+    for (let i = 0; i < TURN_TICKS; i++) sim.step();
+    expect(sim.world.get(soldier, Engagement).target).toBe(enemy);
+
+    // The enemy walks off, never to be caught, and the soldier follows only so far.
+    const far = nodeOfPosition(fx.fromInt(FAR_X), fx.fromInt(SIDE_ROW));
+    sim.enqueue(playerCommand(P2, { kind: 'moveUnit', entity: enemy, x: far.hx, y: far.hy }));
+    let farthest = 0;
+    for (let i = 0; i < FAR_X * WALK_TICKS_PER_CELL; i++) {
+      sim.step();
+      farthest = Math.max(farthest, fx.toInt(sim.world.get(soldier, Position).x));
+    }
+    expect(farthest).toBeGreaterThan(SIDE_CHASE_CELLS);
+    expect(farthest).toBeLessThanOrEqual(ASIDE_LEASH_CELLS);
+    expect(sim.world.get(soldier, Engagement).target).toBe(home);
+    expect(sim.world.get(soldier, AttackOrder).target).toBe(home);
+
+    // Back within the leash, the enemy that strikes it is answered again.
+    sim.world.add(enemy, Position, { x: fx.fromInt(RETURN_X), y: fx.fromInt(SIDE_ROW) });
+    resolveCombatHit(sim.world, ctxOf(sim), enemy, soldier, { damage: 1 }, [], 'projectile');
+    expect(sim.world.get(soldier, Engagement).target).toBe(enemy);
   });
 
   it('keeps its assault when the enemy it turned aside to falls while its route there is still asked', () => {

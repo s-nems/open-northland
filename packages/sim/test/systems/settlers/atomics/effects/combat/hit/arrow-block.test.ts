@@ -1,10 +1,14 @@
 import { IR_VERSION, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
+  Engagement,
   Health,
+  Owner,
   Position,
   Projectile,
   SettlerProgress,
+  Stance,
+  setDiplomacyStance,
   WALK_DIRECTION,
   WalkFacing,
 } from '../../../../../../../src/components/index.js';
@@ -13,6 +17,7 @@ import { type Fixed, fx, positionOfNode, Simulation } from '../../../../../../..
 import { hexNeighboursOf } from '../../../../../../../src/nav/halfcell.js';
 import { projectileSystem } from '../../../../../../../src/systems/conflict/projectile.js';
 import { FIGHT_EXPERIENCE_TYPE } from '../../../../../../../src/systems/index.js';
+import { MILITARY_MODE } from '../../../../../../../src/systems/readviews/index.js';
 import { withLooks } from '../../../../../../fixtures/content/looks.js';
 import { fixtureTick, nextTickCtxOf } from '../../../../../../fixtures/context.js';
 import { addSettlerOfTribe } from '../../../../../../fixtures/settler.js';
@@ -30,6 +35,10 @@ const PLAIN_SWORD = 8;
 const SWORD_MAIN_TYPE = 3;
 /** A certain block, so every possible block happens. */
 const CERTAIN_PCT = 100;
+
+const SHIELD_PLAYER = 0;
+
+const ARCHER_PLAYER = 1;
 const BLOCK_SOUND = 80;
 const ARROW = 1;
 const BOW_MAIN_TYPE = 6;
@@ -159,6 +168,17 @@ describe('a weapon with a block chance stops an arrow', () => {
     expect(sim.rng.getState()).toBe(rolls);
     expect(events.map((e) => e.kind)).toEqual(['projectileHit']);
     expect(sim.world.get(victim, Health).hitpoints).toBeLessThan(HITPOINTS);
+  });
+
+  it('still turns its bearer on the shooter', () => {
+    const { sim, shooter, victim } = setup(SHIELD_BEARER);
+    setDiplomacyStance(sim.world, SHIELD_PLAYER, ARCHER_PLAYER, 'enemy');
+    setDiplomacyStance(sim.world, ARCHER_PLAYER, SHIELD_PLAYER, 'enemy');
+    sim.world.add(victim, Owner, { player: SHIELD_PLAYER });
+    sim.world.add(victim, Stance, { mode: MILITARY_MODE.ATTACK, anchorCell: null });
+    sim.world.add(shooter, Owner, { player: ARCHER_PLAYER });
+    expect(landShot(sim, shooter, victim, EAST).map((e) => e.kind)).toEqual(['arrowBlocked']);
+    expect(sim.world.tryGet(victim, Engagement)?.target).toBe(shooter);
   });
 
   it('trains its shooter nothing from a blocked arrow, where a landed one trains him', () => {

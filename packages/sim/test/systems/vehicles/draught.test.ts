@@ -11,6 +11,7 @@ import {
   Settler,
   StayPoint,
   Vehicle,
+  YoungAnimal,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import {
@@ -172,6 +173,20 @@ describe('the recruit pick', () => {
     if (farm === undefined) throw new Error('missing farm');
     const spare = cow(s, CART.hx + 6, CART.hy);
     s.world.add(spare, FarmAnimal, { farm, summoner: null });
+    expect(pick(s, c)).toBe(spare);
+  });
+
+  it('neither recruits calves nor counts them or dying animals as a breeding adult', () => {
+    const s = sim();
+    const c = cart(s);
+    const calf = cow(s, CART.hx + 1, CART.hy);
+    s.world.add(calf, YoungAnimal, { adultAt: 1000 });
+    const dying = cow(s, CART.hx + 2, CART.hy);
+    s.world.mut(dying, Health).hitpoints = 0;
+    cow(s, CART.hx + 3, CART.hy);
+    cow(s, CART.hx + 4, CART.hy);
+    expect(pick(s, c)).toBeNull();
+    const spare = cow(s, CART.hx + 8, CART.hy);
     expect(pick(s, c)).toBe(spare);
   });
 });

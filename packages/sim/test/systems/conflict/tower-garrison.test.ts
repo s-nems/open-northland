@@ -2,6 +2,7 @@ import { type ContentSet, parseContentSet, WeaponType } from '@open-northland/da
 import { describe, expect, it } from 'vitest';
 import {
   AttackOrder,
+  addCurrentAtomic,
   addPerson,
   Building,
   CurrentAtomic,
@@ -70,6 +71,8 @@ const ARROW_MUNITION = 1;
 const STARVING = fx.div(fx.fromInt(9), fx.fromInt(10));
 /** Over the drive threshold, with hunger left at zero so the sleep rung is the one that fires. */
 const EXHAUSTED = fx.div(fx.fromInt(9), fx.fromInt(10));
+
+const SLEEP_ATOMIC = 8;
 /** Long enough for the walk to the door plus the step inside. */
 const WALK_TICKS = 120;
 
@@ -497,6 +500,25 @@ describe('the tower garrison - shooting from cover', () => {
     expect(tileOf(sim, garrison)).toEqual(post);
   });
 
+  it('wakes on its post to shoot a raider who comes into range', () => {
+    const sim = simWithTower();
+    const tower = towerAt(sim, TOWER_X, ROW);
+    const garrison = settlerAt(sim, SOLDIER_JOB, 2, ROW);
+    manTheTower(sim, garrison, tower);
+    // A night's sleep far longer than the run, so only the raider can have ended it.
+    addCurrentAtomic(sim.world, garrison, {
+      atomicId: SLEEP_ATOMIC,
+      duration: 10_000,
+      effect: { kind: 'sleep' },
+      targetEntity: garrison,
+      targetTile: null,
+    });
+    const shotAt = standingTarget(sim, ENEMY_X);
+
+    expect(lowestHitpoints(sim, 60, shotAt)).toBeLessThan(TOUGH);
+    expect(sim.world.tryGet(garrison, Garrison)?.post).toBe(tower);
+  });
+
   it('never leaves the tower to chase - it holds the post whatever it can see', () => {
     const sim = simWithTower();
     const tower = towerAt(sim, TOWER_X, ROW);
@@ -657,6 +679,10 @@ describe('the tower garrison - a besieger it shoots', () => {
   const FAR_FIGHTER_X = BESIEGER_X + 8;
   /** Past the garrison's boosted band: 10 nodes, 5 cells along a row. */
   const STEP_PAST_REACH_X = TOWER_X + (GARRISON_BOW_RANGE + TOWER_RANGE_BONUS_NODES + 2) / 2;
+  /** A besieger inside the garrison's reach but a walk from the tower, with an unmanned headquarters of the
+   *  tower's side a cell behind it: the original rescan of a walk finds the headquarters nearer. */
+  const WALKER_X = TOWER_X + 4;
+  const BEHIND_HQ_X = WALKER_X + 1;
   const SIEGE_TICKS = 200;
 
   function siegeUnderTower(): {
@@ -717,6 +743,26 @@ describe('the tower garrison - a besieger it shoots', () => {
     resolveCombatHit(sim.world, ctxOf(sim), striker, besieger, { damage: 1 }, [], 'projectile');
     expect(sim.world.get(besieger, Engagement).target).toBe(target);
     expect(sim.world.get(besieger, AttackOrder).target).toBe(target);
+  });
+
+  it('keeps going for the shooting tower over a nearer headquarters that does not shoot', () => {
+    const sim = simWithTower();
+    const tower = towerAt(sim, TOWER_X, ROW);
+    const garrison = settlerAt(sim, SOLDIER_JOB, 2, ROW);
+    manTheTower(sim, garrison, tower);
+    const headquarters = larderAt(sim, BEHIND_HQ_X, ROW);
+    sim.world.add(headquarters, Health, { hitpoints: TOWER_HITPOINTS, max: TOWER_HITPOINTS });
+    const besieger = settlerAt(sim, SOLDIER_JOB, WALKER_X, ROW, ENEMY, TOUGH);
+    let turnedToTower = false;
+    let backToHeadquarters = 0;
+    for (let i = 0; i < SIEGE_TICKS; i++) {
+      sim.step();
+      const held = sim.world.tryGet(besieger, Engagement)?.target;
+      if (held === tower) turnedToTower = true;
+      else if (turnedToTower && held === headquarters) backToHeadquarters++;
+    }
+    expect(turnedToTower).toBe(true);
+    expect(backToHeadquarters).toBe(0);
   });
 
   it('keeps its own attack order and its fire on a house while an enemy fighter stands a step past its reach', () => {
