@@ -8,7 +8,7 @@ import {
   Vehicle,
 } from '../../../src/components/index.js';
 import { cellAnchorNode, Simulation } from '../../../src/index.js';
-import { missionObjectIds, missionObjects } from '../../../src/systems/missions/index.js';
+import { missionObjects } from '../../../src/systems/missions/index.js';
 import { entityPoint } from '../../../src/systems/missions/targets.js';
 import { boardRider, createVehicle } from '../../../src/systems/vehicles/index.js';
 import { placing } from '../../fixtures/buildings.js';
@@ -70,7 +70,9 @@ describe('mission object ids on placed entities', () => {
       { flags: 16937 },
       { flags: 16937 },
     ]);
-    expect(missionObjectIds(sim.world)).toEqual([SQUAD_ID, CAMP_ID]);
+    expect(new Set(stamped.map((e) => sim.world.get(e, MissionObjectId).id))).toEqual(
+      new Set([SQUAD_ID, CAMP_ID]),
+    );
   });
 
   it('groups every carrier of one id, ascending, across humans, houses and animals', () => {

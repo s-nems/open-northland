@@ -18,7 +18,7 @@ import { fx } from '../../../src/core/fixed.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { cellAnchorNode, nodeOfPosition, positionOfNode, Simulation } from '../../../src/index.js';
 import { mintFlagMarker } from '../../../src/systems/economy/work-flag.js';
-import { canPlaceWorkFlag, stampResourceFootprintData } from '../../../src/systems/footprint/index.js';
+import { stampResourceFootprintData, workFlagPlacementTest } from '../../../src/systems/footprint/index.js';
 import { BUILD_GUIDE_ATOMIC_ID, canPlaceSignpost, signpostNetwork } from '../../../src/systems/index.js';
 import { erectSignpost } from '../../../src/systems/signposts/index.js';
 import { testContent } from '../../fixtures/content.js';
@@ -230,7 +230,7 @@ describe('placeSignpost - the scout erects a guidepost', () => {
     const flag = mintFlagMarker(sim.world, positionOfNode(FLAGGED.hx, FLAGGED.hy));
     const node = terrain.nodeAt(FLAGGED.hx, FLAGGED.hy);
     const ctx = ctxOf(sim);
-    expect(canPlaceWorkFlag(sim.world, ctx, terrain, node)).toBe(false);
+    expect(workFlagPlacementTest(sim.world, sim.content, terrain)(node)).toBe(false);
     expect(sim.signpostProbe(P0)?.canPlace(FLAGGED.hx, FLAGGED.hy)).toBe(true);
 
     expect(erectSignpost(sim.world, ctx, terrain, node, P0)).not.toBeNull();
@@ -259,7 +259,7 @@ describe('placeSignpost - the scout erects a guidepost', () => {
     const ctx = ctxOf(sim);
     const mushroomNode = terrain.nodeAt(MUSHROOM.hx, MUSHROOM.hy);
     const saplingNode = terrain.nodeAt(SAPLING.hx, SAPLING.hy);
-    expect(canPlaceWorkFlag(sim.world, ctx, terrain, mushroomNode)).toBe(false);
+    expect(workFlagPlacementTest(sim.world, sim.content, terrain)(mushroomNode)).toBe(false);
     expect(sim.signpostProbe(P0)?.canPlace(MUSHROOM.hx, MUSHROOM.hy)).toBe(true);
     expect(sim.signpostProbe(P0)?.canPlace(SAPLING.hx, SAPLING.hy)).toBe(false);
     expect(canPlaceSignpost(sim.world, ctx, terrain, saplingNode, P0)).toBe(false);

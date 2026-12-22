@@ -13,11 +13,11 @@ import type { NodeId, TerrainGraph } from '../../../src/nav/terrain/index.js';
 import { doorNodeOf, houseFootprintOf } from '../../../src/systems/footprint/geometry.js';
 import {
   canPlaceBuilding,
-  canPlaceWorkFlag,
   dynamicBlockOverlay,
   placementProbe,
   vehicleBlockedCells,
   vehicleFootprintNodes,
+  workFlagPlacementTest,
 } from '../../../src/systems/footprint/index.js';
 import { placementBlockerGrid } from '../../../src/systems/footprint/placement/blocker-grid.js';
 import { canPlacePalisadeAnchor } from '../../../src/systems/footprint/placement/building.js';
@@ -104,7 +104,9 @@ describe('buildings displace vehicles', () => {
         PLOT.hy,
       ),
     ).toBe(true);
-    expect(canPlaceWorkFlag(sim.world, ctx, terrain, terrain.nodeAt(PLOT.hx, PLOT.hy))).toBe(false);
+    expect(workFlagPlacementTest(sim.world, sim.content, terrain)(terrain.nodeAt(PLOT.hx, PLOT.hy))).toBe(
+      false,
+    );
     expect(
       canPlacePalisadeAnchor(
         placementBlockerGrid(sim.world, sim.content, terrain),

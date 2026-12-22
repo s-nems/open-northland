@@ -4,7 +4,7 @@ import { Building, Position } from '../../../src/components/index.js';
 import { writeLandscapeEdits } from '../../../src/components/landscape.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { fx, positionOfNode, Simulation } from '../../../src/index.js';
-import { type BlockOverlay, LayeredBlocks } from '../../../src/nav/block-overlay.js';
+import type { BlockOverlay } from '../../../src/nav/block-overlay.js';
 import { HEX_NEIGHBOUR_OFFSETS } from '../../../src/nav/halfcell.js';
 import { type NodeId, StepBuffer, type TerrainGraph } from '../../../src/nav/terrain/index.js';
 import { buildingBlockedCells, resourceBlockedCells } from '../../../src/systems/footprint/index.js';
@@ -19,6 +19,7 @@ import { retypeHouse, standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
+import { LayeredBlocks } from '../../fixtures/layered-blocks.js';
 import { grassMap, mappedSim, terrainOf } from './resource-footprint/support.js';
 
 /**

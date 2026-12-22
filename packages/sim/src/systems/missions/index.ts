@@ -1,6 +1,6 @@
 export { type ShownButton, shownButtons } from './buttons.js';
 export { type InfoLineView, infoLines } from './info-lines.js';
-export { missionObjectIds, missionObjects } from './object-index.js';
+export { missionObjects } from './object-index.js';
 export { switchOnMissionOutsidePass } from './pass.js';
 export { type OpenQuestion, openQuestions } from './questions.js';
 export type {

@@ -34,7 +34,7 @@ import {
   serializeSaveGame,
   type TerrainMap,
 } from '../../../src/index.js';
-import { cellAnchorNode, cellOfAnchorNode } from '../../../src/nav/halfcell.js';
+import { cellAnchorNode, cellOfNode } from '../../../src/nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../../src/nav/terrain/index.js';
 import {
   AI_PROFILES,
@@ -318,8 +318,8 @@ describe('military module - the muster', () => {
     // One visual cell apart: every place is a cell's centre node.
     for (const node of destinations) {
       const { x, y } = terrain.coordsOf(node);
-      const { cx, cy } = cellOfAnchorNode(x, y);
-      expect(Number.isInteger(cx) && cellAnchorNode(cx, cy).hx === x).toBe(true);
+      const { cx, cy } = cellOfNode(x, y);
+      expect(cellAnchorNode(cx, cy)).toEqual({ hx: x, hy: y });
     }
   });
 

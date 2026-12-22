@@ -8,7 +8,6 @@ import {
   Simulation,
   scrubWindow,
   type TerrainMap,
-  traceEntity,
 } from '../../src/index.js';
 import { placing } from '../fixtures/buildings.js';
 import { testContent } from '../fixtures/content.js';
@@ -19,8 +18,8 @@ const content = testContent();
 
 /**
  * Tests for `scrubWindow()` - the single-run "free scrubbing" composition: reconstruct a contiguous
- * window of plain snapshots `[fromTick, toTick]` from one command log, ready to feed `traceEntity`
- * (the whole window) and `diffSnapshots` (adjacent pairs). Its oracle is byte-equality with a
+ * window of plain snapshots `[fromTick, toTick]` from one command log, whose adjacent pairs feed
+ * `diffSnapshots`. Its oracle is byte-equality with a
  * per-tick `replay()` - the same determinism guarantee `localizeDivergence` leans on.
  */
 
@@ -84,28 +83,6 @@ describe('scrubWindow', () => {
       const expected = replay({ ...run, untilTick: snap.tick }).snapshot();
       expect(JSON.stringify(snap)).toBe(JSON.stringify(expected));
     }
-  });
-
-  it('feeds traceEntity end-to-end: the tick-6 carpenter shows absent → SPAWNED@6', () => {
-    const { run } = sampleRun();
-    const window = scrubWindow(run, 4, 8);
-
-    // The carpenter is spawned at tick 6 - find the settler entity present at 6 but absent at 5
-    // (the sawmill placed at tick 5 is also "new since 4", so key on the 5→6 edge + a Settler).
-    const at5Ids = new Set(window.find((s) => s.tick === 5)?.entities.map((e) => e.id));
-    const at6 = window.find((s) => s.tick === 6);
-    const carpenterId = at6?.entities.find((e) => !at5Ids.has(e.id) && 'Settler' in e.components)?.id;
-    expect(carpenterId).toBeDefined();
-    if (carpenterId === undefined) return;
-
-    const trace = traceEntity(window, carpenterId);
-    // Window opens at 4 (absent), 5 (absent), 6 (spawned), then alive 7,8.
-    expect(trace.map((s) => s.tick)).toEqual([4, 5, 6, 7, 8]);
-    expect(trace[0]?.alive).toBe(false);
-    expect(trace[1]?.alive).toBe(false);
-    expect(trace[2]?.alive).toBe(true);
-    expect(trace[2]?.spawned).toBe(true);
-    expect(trace[2]?.components).toHaveProperty('Settler');
   });
 
   it('adjacent pairs feed diffSnapshots: the tick-5→6 step adds the carpenter and its first discovery', () => {

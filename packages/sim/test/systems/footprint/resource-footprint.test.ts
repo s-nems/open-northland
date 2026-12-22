@@ -12,7 +12,6 @@ import { positionOfNode } from '../../../src/index.js';
 import { createChest } from '../../../src/systems/chests/index.js';
 import {
   canPlaceBuilding,
-  canPlaceWorkFlag,
   contentFootprintCells,
   dynamicBlockOverlay,
   footprintCellsOf,
@@ -22,6 +21,7 @@ import {
   resourceWorkCell,
   routeRegions,
   unstampResourceFootprint,
+  workFlagPlacementTest,
 } from '../../../src/systems/index.js';
 import { placing, typeHouse } from '../../fixtures/buildings.js';
 import {
@@ -117,8 +117,8 @@ describe('resource footprints', () => {
     expect(canPlaceBuilding(sim.world, ctxOf(sim), terrain, typeHouse(sim.content, TEST_HUT), 4, 2)).toBe(
       false,
     );
-    expect(canPlaceWorkFlag(sim.world, ctxOf(sim), terrain, terrain.nodeAt(5, 2))).toBe(false);
-    expect(canPlaceWorkFlag(sim.world, ctxOf(sim), terrain, terrain.nodeAt(4, 3))).toBe(true);
+    expect(workFlagPlacementTest(sim.world, sim.content, terrain)(terrain.nodeAt(5, 2))).toBe(false);
+    expect(workFlagPlacementTest(sim.world, sim.content, terrain)(terrain.nodeAt(4, 3))).toBe(true);
     // Worked from a cell of its record's work area, never from its own blocked node.
     const stance = terrain.coordsOf(resourceWorkCell(sim.world, ctxOf(sim), terrain, chest));
     expect(stance.y).toBe(3);
@@ -129,7 +129,7 @@ describe('resource footprints', () => {
     expect(canPlaceBuilding(sim.world, ctxOf(sim), terrain, typeHouse(sim.content, TEST_HUT), 4, 2)).toBe(
       true,
     );
-    expect(canPlaceWorkFlag(sim.world, ctxOf(sim), terrain, terrain.nodeAt(5, 2))).toBe(true);
+    expect(workFlagPlacementTest(sim.world, sim.content, terrain)(terrain.nodeAt(5, 2))).toBe(true);
     expect(sim.world.verifyCaches()).toEqual([]);
   });
 

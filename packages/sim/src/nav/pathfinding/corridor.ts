@@ -127,19 +127,6 @@ export function corridorBoxGap(graph: TerrainGraph, corridor: readonly NodeId[],
   return manhattanOutside(corridorLattice(graph, corridor), graph.xOf(node), graph.yOf(node));
 }
 
-/** {@link nearestStop} over a corridor's cached lattice: the unblocked node at or after `from` nearest
- *  `target`, the earliest on a tie. A test seam: it pins the block skip against a linear scan, which the
- *  outcome of {@link joinCorridor} cannot isolate. */
-export function nearestCorridorStop(
-  graph: TerrainGraph,
-  corridor: readonly NodeId[],
-  target: NodeId,
-  from: number,
-  blocked: BlockOverlay,
-): { readonly index: number; readonly node: NodeId } | undefined {
-  return nearestStop(graph, corridorLattice(graph, corridor), corridor, target, from, blocked);
-}
-
 /**
  * Whether `leg` walks at most twice the straight lattice distance between its ends. A leg that has to go
  * round a wall to reach its stop drags the walker away from its own way and back, a detour its own search

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { GOODS_SEARCH_RANGE_NODES, Position, ResourceFootprint } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { nodeHxOfPosition, nodeHyOfPosition, positionOfNode } from '../../../src/nav/halfcell.js';
-import { reachContains, searchReach } from '../../../src/nav/range-search.js';
+import { floodReach, reachContains } from '../../../src/nav/range-search.js';
 import type { NodeId, TerrainGraph } from '../../../src/nav/terrain/index.js';
 import { Simulation } from '../../../src/simulation.js';
 import { walkBlockMask } from '../../../src/systems/footprint/walk-block-mask.js';
@@ -44,12 +44,12 @@ function blockNodes(sim: Simulation, hx: number, hy: number, cells: { dx: number
  *  player with a post inside it. */
 function eagerAllows(sim: Simulation, terrain: TerrainGraph, player: number, hx: number, hy: number) {
   const blocked = walkBlockMask(sim.world, { content: sim.content }, terrain).levelled();
-  const local = searchReach(terrain, blocked, hx, hy, RANGE);
+  const local = floodReach(terrain, blocked, hx, hy, RANGE).area;
   const posts = signpostNetwork(sim.world).get(player) ?? [];
   const caught = new Set(posts.filter((p) => reachContains(local, p.hx, p.hy)).map((p) => p.group));
   const coverage = posts
     .filter((p) => caught.has(p.group))
-    .map((p) => searchReach(terrain, blocked, p.hx, p.hy, RANGE));
+    .map((p) => floodReach(terrain, blocked, p.hx, p.hy, RANGE).area);
   return (x: number, y: number) =>
     reachContains(local, x, y) || coverage.some((area) => reachContains(area, x, y));
 }

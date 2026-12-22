@@ -198,18 +198,6 @@ export function mooringSpotsNear(
   return ordered;
 }
 
-/** Where `ship` moors to work `door`: the first of {@link mooringSpotsNear}, or null when its sea touches
- *  no shore of the door's continent. */
-export function mooringTargetOf(
-  world: World,
-  ctx: ContentContext,
-  terrain: TerrainGraph,
-  ship: Entity,
-  door: NodeId,
-): NodeId | null {
-  return mooringSpotsNear(world, ctx, terrain, ship, door)[0] ?? null;
-}
-
 /** {@link mooringSpotsNear} for the route's stop, empty for a house with no door. */
 export function mooringSpotsNearStop(
   world: World,
@@ -222,7 +210,8 @@ export function mooringSpotsNearStop(
   return door === null ? [] : mooringSpotsNear(world, ctx, terrain, ship, door);
 }
 
-/** {@link mooringTargetOf} for the route's stop, or null for a house with no door. */
+/** Where `ship` moors to work the route's `stop`: the first of {@link mooringSpotsNearStop}, or null for a
+ *  house with no door or when the ship's sea touches no shore of the door's continent. */
 export function mooringTargetOfStop(
   world: World,
   ctx: MapContext,

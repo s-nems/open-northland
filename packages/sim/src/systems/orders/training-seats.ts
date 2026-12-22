@@ -14,7 +14,7 @@ interface SeatClaim {
 }
 
 /** The settlers `house` trains at once, its `logicSchoolSize`; undefined seats everyone sent there. */
-export function trainingSeats(world: World, ctx: SystemContext, house: Entity): number | undefined {
+function trainingSeats(world: World, ctx: SystemContext, house: Entity): number | undefined {
   const building = world.tryGet(house, Building);
   if (building === undefined) return undefined;
   return contentIndex(ctx.content).buildings.get(building.buildingType)?.schoolSize;
@@ -29,7 +29,7 @@ function seatClaimOf(world: World, e: Entity): SeatClaim | undefined {
 }
 
 /** Whether `a` joined its house's list before `b`: the earlier tick, then the lower id. */
-export function enrolledBefore(
+function enrolledBefore(
   a: { readonly id: number; readonly enrolled: number },
   b: { readonly id: number; readonly enrolled: number },
 ): boolean {

@@ -30,7 +30,7 @@ export interface HouseAgreement {
  * lobby left on the map is a participant without the marker, so it reads as human; no corpus trade
  * house stands on one.
  */
-export function isTradingHouse(world: World, house: Entity): boolean {
+function isTradingHouse(world: World, house: Entity): boolean {
   const building = world.tryGet(house, Building);
   if (building === undefined || building.built !== ONE) return false;
   const owner = ownerOf(world, house);

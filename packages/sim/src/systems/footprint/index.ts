@@ -31,7 +31,6 @@ export {
 } from './interaction.js';
 export {
   canPlaceBuilding,
-  canPlaceWorkFlag,
   findVehicleSite,
   isShipHouse,
   lookPlacementProbe,

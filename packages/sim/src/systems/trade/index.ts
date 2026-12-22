@@ -1,7 +1,7 @@
 // Trade: a trader's route between two houses, the exchange at a foreign house under the map's
 // agreements, and the tally the `NumberOfGoodsTraded` goal reads.
 
-export { activeAgreement, agreementsAt, type HouseAgreement, isTradingHouse } from './agreements.js';
+export { activeAgreement, agreementsAt, type HouseAgreement } from './agreements.js';
 export { applyTradeCommand, canAttachTradeHouse, registerTradeAgreement } from './commands.js';
 export { planTrader } from './drive.js';
 export { sameFoodClass } from './goods.js';

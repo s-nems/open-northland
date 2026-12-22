@@ -37,11 +37,8 @@ function valuesEqual(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-/**
- * The per-component delta for an entity present in both snapshots. Shared with `traceEntity` so a
- * single-entity delta cannot drift from that entity's slice of the full diff.
- */
-export function diffComponents(
+/** The per-component delta for an entity present in both snapshots. */
+function diffComponents(
   before: Readonly<Record<string, unknown>>,
   after: Readonly<Record<string, unknown>>,
 ): ComponentChange[] {

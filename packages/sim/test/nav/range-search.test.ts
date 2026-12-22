@@ -2,7 +2,7 @@ import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import type { BlockOverlay } from '../../src/nav/block-overlay.js';
 import { hexNeighboursOf } from '../../src/nav/halfcell.js';
-import { searchReach } from '../../src/nav/range-search.js';
+import { floodReach } from '../../src/nav/range-search.js';
 import type { NodeId, TerrainGraph } from '../../src/nav/terrain/index.js';
 import { buildTerrainGraph } from '../../src/nav/terrain/map.js';
 import { testContent } from '../fixtures/content.js';
@@ -61,7 +61,7 @@ function lcg(seed: number): (bound: number) => number {
   };
 }
 
-describe('searchReach', () => {
+describe('floodReach', () => {
   it('marks exactly the cells the plain flood rule marks over mixed ground, roads and blockers', () => {
     let spread = 0;
     for (let c = 0; c < CASES; c++) {
@@ -82,7 +82,7 @@ describe('searchReach', () => {
       const hx = next(MAP_WIDTH + 10) - 5;
       const hy = next(MAP_HEIGHT + 10) - 5;
       const range = 1 + next(45);
-      const area = searchReach(terrain, blocked, hx, hy, range);
+      const area = floodReach(terrain, blocked, hx, hy, range).area;
       const expected = referenceReach(terrain, blocked, hx, hy, range);
       const width = area.maxX - area.minX + 1;
       const marked = new Set<string>();

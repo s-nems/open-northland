@@ -227,7 +227,6 @@ export { PEACE_KEEP_OUT_RADIUS_NODES, PEACE_NOTICE_MINUTES } from './match/peace
 // these from outside the package.
 export {
   MISSION_EVALUATION_TICKS,
-  missionObjectIds,
   missionObjects,
 } from './missions/index.js';
 export { LEADER_UPKEEP_PERIOD_TICKS } from './movement/herd-roster.js';

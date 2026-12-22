@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Position } from '../../../src/components/index.js';
 import { exportSaveGame, positionOfNode, restoreSimulation, Simulation } from '../../../src/index.js';
-import { type BlockOverlay, LayeredBlocks } from '../../../src/nav/block-overlay.js';
+import type { BlockOverlay } from '../../../src/nav/block-overlay.js';
 import type { NodeId, TerrainGraph } from '../../../src/nav/terrain/index.js';
 import {
   stampResourceFootprintData,
@@ -16,6 +16,7 @@ import {
 } from '../../../src/systems/movement/structure-route.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
+import { LayeredBlocks } from '../../fixtures/layered-blocks.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
 function fixture() {

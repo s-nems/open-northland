@@ -24,7 +24,6 @@ export {
   vehicleSiteWorkPoint,
 } from './vehicle-site.js';
 export {
-  canPlaceWorkFlag,
   nearestWorkFlagPlacement,
   noteWorkFlagMove,
   workFlagBlockerCounts,

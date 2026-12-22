@@ -49,7 +49,7 @@ import {
   unsealedResourceTest,
 } from '../../../../src/systems/computer-player/workforce/flag-spots.js';
 import { resourceStanceCells } from '../../../../src/systems/footprint/interaction.js';
-import { canPlaceWorkFlag } from '../../../../src/systems/index.js';
+import { workFlagPlacementTest } from '../../../../src/systems/index.js';
 import { setAssistantMoveFlags } from '../../../../src/systems/orders/assistant.js';
 import { networkLimitAt } from '../../../../src/systems/signposts/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
@@ -852,7 +852,11 @@ describe('flagSpotNear', () => {
     if (spot === null || stoned.terrain === undefined) throw new Error('a spot beside the stone');
     expect(spot).not.toEqual(open);
     expect(
-      canPlaceWorkFlag(stoned.world, ctxOf(stoned), stoned.terrain, stoned.terrain.nodeAt(spot.hx, spot.hy)),
+      workFlagPlacementTest(
+        stoned.world,
+        stoned.content,
+        stoned.terrain,
+      )(stoned.terrain.nodeAt(spot.hx, spot.hy)),
     ).toBe(true);
   });
 });

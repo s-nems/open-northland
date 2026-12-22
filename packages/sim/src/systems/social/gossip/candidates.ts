@@ -26,7 +26,7 @@ function blockKey(hx: number, hy: number): number {
  * feeds. A candidate is an adult (approximation: children do not chat) and employed non-fighter, the
  * soldier and hero `forbidatomic` exclusion; per-candidate dynamic state is checked at accept time.
  */
-export class ChatCandidates {
+class ChatCandidates {
   /** Each candidate's node, {@link NO_NODE} for the rest: the move feed asks this for every walker each
    *  tick. */
   private readonly nodes = new HeldNodes();

@@ -88,7 +88,7 @@ describe.runIf(hasRealIr() && existsSync(resolve(contentDir(), 'maps')))(
         const records = components.missionRecords(sim.world);
         expect(records.filter((r) => r.evaluated).length).toBeGreaterThan(0);
         // The world is real, so its placements carried their authored ids in with them.
-        expect(systems.missionObjectIds(sim.world).length).toBeGreaterThan(0);
+        expect(sim.world.canonicalQuery(components.MissionObjectId).length).toBeGreaterThan(0);
         // The campaign opens on its briefing, which the window would open on and replay.
         expect(briefings.length).toBeGreaterThan(0);
         expect(sim.missionBriefingPage()).toBe(briefings[0]);
