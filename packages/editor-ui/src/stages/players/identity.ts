@@ -64,16 +64,15 @@ function lobbyWords(text: string): string {
   });
 }
 
-/** A dropdown of the game's look in its field, its button keyed. */
-function pickField(key: string, label: string, onPick: (id: string) => void) {
+/** A dropdown of the game's look in its field; its label and its button's key follow the player shown. */
+function pickField(onPick: (id: string) => void) {
   const dropdown = dropdownControl<string>({
-    label,
+    label: '',
     className: 'on-res-select',
     entries: [],
     active: '',
     onPick,
   });
-  dropdown.button.setAttribute(KEY_ATTRIBUTE, key);
   const root = element('span', 'on-res-field editor-players__select');
   root.append(dropdown.root);
   return { root, dropdown };
@@ -135,11 +134,11 @@ export function createIdentity(
     if (shown !== null)
       ctx.commit(scriptEdit(playerStep('color', { seat: shown }), script, setColor(script, shown, picked)));
   });
-  const tribe = pickField('', '', (id) => {
+  const tribe = pickField((id) => {
     if (shown !== null) changeTribe(shown, id);
   });
   const tribeNotice = noticeLine();
-  const control = pickField('', '', (id) => {
+  const control = pickField((id) => {
     const choice = OFFERED_CONTROLS[ctx.read().kind].find((offered) => offered === id);
     if (choice !== undefined && shown !== null) changeControl(shown, choice);
   });

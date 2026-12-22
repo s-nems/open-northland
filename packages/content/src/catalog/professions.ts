@@ -1,4 +1,4 @@
-import { categoryLabel, type Locale, type Messages, professionLabel } from '@open-northland/i18n';
+import { categoryLabel, type Messages, professionLabel } from '@open-northland/i18n';
 import {
   JOB_ARMORER,
   JOB_BAKER,
@@ -268,20 +268,20 @@ export type PickerEntry =
 export const LEADING_PROFESSION = JOB_BUILDER;
 
 /** The localized picker list, top to bottom: a `header` entry opens every category. */
-export function pickerEntries(locale?: Locale): PickerEntry[] {
+export function pickerEntries(): PickerEntry[] {
   // The civilian job (`jobtypes.ini` 6) is in the basic group but is not a roster row: no workplace
   // employs it, so assigning it means the settler does nothing until re-traded.
   const entries: PickerEntry[] = [
-    { kind: 'header', label: categoryLabel('basic', locale) },
-    { kind: 'profession', jobType: JOB_CIVILIST, label: professionLabel('idle', locale) },
+    { kind: 'header', label: categoryLabel('basic') },
+    { kind: 'profession', jobType: JOB_CIVILIST, label: professionLabel('idle') },
   ];
   let group: ProfessionCategory = 'basic';
   for (const p of PROFESSIONS) {
     if (p.category !== group) {
       group = p.category;
-      entries.push({ kind: 'header', label: categoryLabel(p.category, locale) });
+      entries.push({ kind: 'header', label: categoryLabel(p.category) });
     }
-    entries.push({ kind: 'profession', jobType: p.jobType, label: professionLabel(p.key, locale) });
+    entries.push({ kind: 'profession', jobType: p.jobType, label: professionLabel(p.key) });
   }
   return entries;
 }

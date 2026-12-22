@@ -1,22 +1,18 @@
 import { OpenedChest } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { createRegionIndex, NO_REGION_EXTRA } from './region.js';
+import { createRegionIndex } from './region.js';
 
 /**
  * The per-world opened-chest spatial index, so the placement-time razing scan reads only the open lids in
  * a building's reserved zone. An opened chest never moves, so the index updates only on create and
  * destroy.
  */
-const index = createRegionIndex(
-  OpenedChest,
-  {
-    verifier: 'openedChestRegionIndex',
-    plural: 'opened chests',
-    component: 'OpenedChest',
-    singular: 'opened chest',
-  },
-  NO_REGION_EXTRA,
-);
+const index = createRegionIndex(OpenedChest, {
+  verifier: 'openedChestRegionIndex',
+  plural: 'opened chests',
+  component: 'OpenedChest',
+  singular: 'opened chest',
+});
 
 /** Every opened chest whose anchor node lies within the box `reach` nodes around `(hx, hy)`, ascending-id.
  *  A candidate superset, so keep the caller's own zone-membership filter. */

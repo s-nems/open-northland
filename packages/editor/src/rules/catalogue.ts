@@ -112,10 +112,10 @@ function byFlag<const Field extends string>(field: Field) {
   );
 }
 
-/** A seat field that may hold one named form of script player 20. */
-function bySeat<const Field extends string, const Form extends string>(field: Field, form: Form) {
-  return reads(['seat', form] as const, (line: { readonly [F in Field]: number | string | null }) =>
-    line[field] === form ? form : 'seat',
+/** A line whose seat may be one named form of script player 20. */
+function bySeat<const Form extends string>(form: Form) {
+  return reads(['seat', form] as const, (line: { readonly seat: number | string | null }) =>
+    line.seat === form ? form : 'seat',
   );
 }
 
@@ -132,13 +132,10 @@ function groupKindIn<const Kinds extends readonly [GroupKind, ...GroupKind[]]>(
   return kinds.find((each) => each === kind) ?? kinds[0];
 }
 
-/** One reading for each kind of group field `field` takes, in the order the field lists them. */
-function byGroup<const Field extends string, const Kinds extends readonly [GroupKind, ...GroupKind[]]>(
-  field: Field,
-  kinds: Kinds,
-) {
-  return reads(kinds, (line: { readonly [F in Field]: string | null }, names) =>
-    groupKindIn(kinds, line[field], names),
+/** One reading for each of `kinds` a line's group may be of, in their order. */
+function byGroup<const Kinds extends readonly [GroupKind, ...GroupKind[]]>(kinds: Kinds) {
+  return reads(kinds, (line: { readonly group: string | null }, names) =>
+    groupKindIn(kinds, line.group, names),
   );
 }
 
@@ -451,7 +448,7 @@ export const GOAL_ROWS = {
   },
   groupGone: {
     category: 'people',
-    readings: byGroup('group', EVERY_GROUP),
+    readings: byGroup(EVERY_GROUP),
     aliases: ['died', 'dead', 'kill', 'die', 'animal', 'hunted', 'vehicle', 'ship', 'destroyed', 'house'],
   },
   groupHealthAtMost: {
@@ -479,14 +476,14 @@ export const GOAL_ROWS = {
   animalCount: {
     category: 'people',
     counted: 'count',
-    readings: bySeat('seat', 'wild'),
+    readings: bySeat('wild'),
     aliases: ['animal', 'herd', 'wild'],
   },
 
   seatInArea: { category: 'places', aliases: ['reach', 'enter', 'arrive'] },
   groupInArea: {
     category: 'places',
-    readings: byGroup('group', MOVING_GROUPS),
+    readings: byGroup(MOVING_GROUPS),
     aliases: ['reach', 'enter', 'arrive', 'vehicle', 'ship'],
   },
   groupNear: {
@@ -519,13 +516,13 @@ export const GOAL_ROWS = {
   animalCountInArea: {
     category: 'places',
     counted: 'count',
-    readings: bySeat('seat', 'wild'),
+    readings: bySeat('wild'),
     aliases: ['animal', 'herd'],
   },
   pointRevealed: { category: 'places', aliases: ['explore', 'fog', 'seen', 'reveal'] },
   groupRevealed: {
     category: 'places',
-    readings: byGroup('group', EVERY_GROUP),
+    readings: byGroup(EVERY_GROUP),
     aliases: ['explore', 'fog', 'seen', 'animal', 'vehicle', 'ship', 'house'],
   },
   seatBuildingRevealed: {
@@ -559,7 +556,7 @@ export const GOAL_ROWS = {
   goodsAmount: { category: 'goods', aliases: ['goods', 'stock'] },
   goodsAmountInGroup: {
     category: 'goods',
-    readings: byGroup('group', ['vehicles', 'buildings']),
+    readings: byGroup(['vehicles', 'buildings']),
     aliases: ['goods', 'stock', 'house', 'vehicle', 'cargo', 'ship'],
   },
   tradedGoodsAmount: { category: 'goods', counted: 'amount', aliases: ['trade', 'merchant'] },
@@ -639,13 +636,13 @@ export const RESULT_ROWS = {
   },
   removeGroup: {
     category: 'people',
-    readings: byGroup('group', EVERY_GROUP),
+    readings: byGroup(EVERY_GROUP),
     aliases: ['remove', 'delete', 'animal', 'vehicle', 'house', 'destroy'],
   },
   removePeopleInArea: { category: 'people', aliases: ['remove', 'clear'] },
   transferGroup: {
     category: 'people',
-    readings: byGroup('group', ['people', 'vehicles', 'buildings']),
+    readings: byGroup(['people', 'vehicles', 'buildings']),
     aliases: ['owner', 'join', 'vehicle', 'house'],
   },
   transferAnimalsInArea: {
@@ -730,7 +727,7 @@ export const RESULT_ROWS = {
   },
   applyEffectInArea: {
     category: 'people',
-    readings: bySeat('seat', 'every'),
+    readings: bySeat('every'),
     starts: { effect: 'frost' },
     aliases: ['effect', 'frost', 'freeze', 'chill', 'blizzard', 'storm', 'cold', 'slow'],
   },
@@ -803,7 +800,7 @@ export const RESULT_ROWS = {
   revealAreaFor: { category: 'places', aliases: ['explore', 'reveal', 'fog', 'show', 'glimpse', 'scout'] },
   limitSight: {
     category: 'places',
-    readings: bySeat('seat', 'every'),
+    readings: bySeat('every'),
     aliases: ['sight', 'vision', 'blind', 'fog', 'view', 'night', 'see'],
   },
   sendAnimals: {
@@ -910,7 +907,7 @@ export const RESULT_ROWS = {
   withdrawTribute: { category: 'goods', aliases: ['tribute', 'trade'] },
   addGoodsToGroup: {
     category: 'goods',
-    readings: byGroup('group', ['buildings', 'vehicles']),
+    readings: byGroup(['buildings', 'vehicles']),
     aliases: ['goods', 'reward', 'give', 'cargo', 'vehicle'],
   },
   addGoodsToStock: { category: 'goods', aliases: ['goods', 'reward', 'give'] },
@@ -1040,13 +1037,13 @@ export const RESULT_ROWS = {
   moveCamera: { category: 'messages', aliases: ['camera', 'view'] },
   fixCamera: {
     category: 'messages',
-    readings: bySeat('seat', 'every'),
+    readings: bySeat('every'),
     optional: { seconds: FOR_GOOD },
     aliases: ['camera', 'view', 'fix', 'lock', 'hold', 'freeze', 'cinematic'],
   },
   unfixCamera: {
     category: 'messages',
-    readings: bySeat('seat', 'every'),
+    readings: bySeat('every'),
     aliases: ['camera', 'view', 'unfix', 'unlock', 'release'],
   },
   selectPerson: {
@@ -1082,8 +1079,8 @@ export const RESULT_ROWS = {
     readings: byFlag('placed'),
     aliases: ['marker', 'import'],
   },
-  showInfoText: { category: 'messages', readings: bySeat('seat', 'every'), aliases: INFO },
-  clearInfoLine: { category: 'messages', readings: bySeat('seat', 'every'), aliases: INFO },
+  showInfoText: { category: 'messages', readings: bySeat('every'), aliases: INFO },
+  clearInfoLine: { category: 'messages', readings: bySeat('every'), aliases: INFO },
   showInfoGoodsAmountInArea: {
     category: 'messages',
     readings: byInfoCount(),
@@ -1116,65 +1113,65 @@ export const RESULT_ROWS = {
   },
   showInfoCounter: {
     category: 'messages',
-    readings: bySeat('seat', 'every'),
+    readings: bySeat('every'),
     optional: { secondNumber: NO_SECOND },
     aliases: [...INFO, 'counter', 'variable', 'score'],
   },
   showInfoCountdown: {
     category: 'messages',
-    readings: bySeat('seat', 'every'),
+    readings: bySeat('every'),
     aliases: [...INFO, 'countdown', 'timer', 'time', 'clock'],
   },
   showNotice: {
     category: 'messages',
-    readings: bySeat('seat', 'every'),
+    readings: bySeat('every'),
     optional: { description: NO_DESCRIPTION },
     aliases: ['notice', 'banner', 'announce', 'title', 'message', 'screen'],
   },
   highlightControl: {
     category: 'messages',
-    readings: bySeat('seat', 'every'),
+    readings: bySeat('every'),
     optional: { text: NO_DESCRIPTION },
     aliases: [...HIGHLIGHT, 'button', 'control', 'interface', 'menu'],
   },
   highlightBuilding: {
     category: 'messages',
-    readings: bySeat('seat', 'every'),
+    readings: bySeat('every'),
     optional: { text: NO_DESCRIPTION },
     aliases: [...HIGHLIGHT, 'building', 'construction', 'build'],
   },
   highlightPeople: {
     category: 'messages',
-    readings: bySeat('seat', 'every'),
+    readings: bySeat('every'),
     optional: { text: NO_DESCRIPTION },
     aliases: [...HIGHLIGHT, 'people', 'settler', 'group', 'arrows'],
   },
   clearHighlights: {
     category: 'messages',
-    readings: bySeat('seat', 'every'),
+    readings: bySeat('every'),
     aliases: [...HIGHLIGHT, 'clear', 'remove'],
   },
-  showButton: { category: 'messages', readings: bySeat('seat', 'every'), aliases: [...BUTTON, 'show'] },
-  hideButton: { category: 'messages', readings: bySeat('seat', 'every'), aliases: [...BUTTON, 'hide'] },
+  showButton: { category: 'messages', readings: bySeat('every'), aliases: [...BUTTON, 'show'] },
+  hideButton: { category: 'messages', readings: bySeat('every'), aliases: [...BUTTON, 'hide'] },
   lockButton: {
     category: 'messages',
-    readings: bySeat('seat', 'every'),
+    readings: bySeat('every'),
     optional: { text: NO_DESCRIPTION },
     aliases: [...BUTTON, 'lock', 'disable', 'grey'],
   },
   unlockButton: {
     category: 'messages',
-    readings: bySeat('seat', 'every'),
+    readings: bySeat('every'),
     aliases: [...BUTTON, 'unlock', 'enable'],
   },
   askQuestion: {
     category: 'messages',
-    readings: bySeat('seat', 'every'),
+    readings: bySeat('every'),
     aliases: [...QUESTION, 'ask', 'window'],
   },
   closeQuestion: {
     category: 'messages',
-    readings: bySeat('seat', 'every'),
+    readings: bySeat('every'),
     aliases: [...QUESTION, 'close', 'withdraw', 'cancel', 'window'],
   },
   playMusic: {
@@ -1188,7 +1185,7 @@ export const RESULT_ROWS = {
   },
   playVideo: {
     category: 'messages',
-    readings: bySeat('seat', 'every'),
+    readings: bySeat('every'),
     aliases: ['film', 'video', 'movie', 'cutscene', 'cinematic', 'clip', 'scene'],
   },
 } as const satisfies { readonly [Op in ActionKind]: Row<ResultOf<Op>> };

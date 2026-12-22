@@ -54,29 +54,15 @@ export function resolvesWithoutClock(item: DrawItem): boolean {
 }
 
 /**
- * Resolve the ordered atlas layers an entity draws, or `null` to draw the placeholder. Returns layer
- * data, never display objects, so the pool keeps reusing its sprites.
+ * Resolve the ordered atlas layers an entity draws with every clock at `tick`, or `null` to draw the
+ * placeholder. Returns layer data, never display objects, so the pool keeps reusing its sprites.
  */
 export function resolveLayers(
   sheet: SpriteSheet | undefined,
   item: DrawItem,
   tick: number,
-  // The motion-scaled walk-cycle clock; defaults to the free tick for callers with no motion track.
-  gaitClock: number = tick,
-  vegetationClock: number = tick,
-  wind?: WindSway,
 ): readonly ResolvedLayer[] | null {
-  return resolveLayersInto(
-    new LayerBuffer(),
-    sheet,
-    item,
-    tick,
-    gaitClock,
-    vegetationClock,
-    undefined,
-    wind,
-    tick,
-  );
+  return resolveLayersInto(new LayerBuffer(), sheet, item, tick, tick, tick);
 }
 
 /**
@@ -88,6 +74,7 @@ export function resolveLayersInto(
   sheet: SpriteSheet | undefined,
   item: DrawItem,
   tick: number,
+  // The motion-scaled walk-cycle clock.
   gaitClock: number,
   vegetationClock: number,
   idleElapsed?: number,

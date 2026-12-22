@@ -1,6 +1,6 @@
 import { Building } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { createRegionIndex, NO_REGION_EXTRA } from './region.js';
+import { createRegionIndex } from './region.js';
 
 /**
  * The per-world building spatial index, foundations included, so a radius question reads only the
@@ -8,11 +8,12 @@ import { createRegionIndex, NO_REGION_EXTRA } from './region.js';
  * index updates only on placement and removal; it holds no owner, which a capture can change, so a caller
  * reads that live.
  */
-const index = createRegionIndex(
-  Building,
-  { verifier: 'buildingRegionIndex', plural: 'buildings', component: 'Building', singular: 'building' },
-  NO_REGION_EXTRA,
-);
+const index = createRegionIndex(Building, {
+  verifier: 'buildingRegionIndex',
+  plural: 'buildings',
+  component: 'Building',
+  singular: 'building',
+});
 
 /** Every building whose anchor node lies within the box `reach` nodes around `(hx, hy)`, handed to `visit`
  *  with that anchor in no particular order. A candidate superset of any radius up to `reach`. */

@@ -149,7 +149,7 @@ export interface RegionExtraOps<Extra> {
 }
 
 /** The no-derived-extra ops for indexes that only need membership. */
-export const NO_REGION_EXTRA: RegionExtraOps<undefined> = {
+const NO_REGION_EXTRA: RegionExtraOps<undefined> = {
   empty: () => undefined,
   capture: () => 0,
   insert: () => {},
@@ -481,15 +481,15 @@ function foldNearest(
  * Build a memoized region index over the entities carrying `component` and a Position, maintained
  * incrementally against that component's store generation.
  */
-export function createRegionIndex<Extra>(
+export function createRegionIndex(
   component: Component<unknown>,
   labels: RegionIndexLabels,
-  extraOps: RegionExtraOps<Extra>,
-): RegionIndex<Extra> {
-  return buildRegionIndex(component, labels, extraOps, null);
+): RegionIndex<undefined> {
+  return buildRegionIndex(component, labels, NO_REGION_EXTRA, null);
 }
 
-/** {@link createRegionIndex} with members also bucketed by `partitionOf`, read at insert. */
+/** {@link createRegionIndex} with members also bucketed by `partitionOf`, read at insert, and a derived
+ *  extra maintained beside them. */
 export function createPartitionedRegionIndex<Extra>(
   component: Component<unknown>,
   labels: RegionIndexLabels,
