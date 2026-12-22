@@ -40,14 +40,13 @@ export function contentAudioOptions(soundQuality: SoundQuality): AudioEngineOpti
   };
 }
 
-const createAudioContext = timedAudioContext();
 let pageContext: AudioContext | null = null;
 
 /** The page's audio context, created by the first engine that starts and kept for the menu, game and
  *  editor engines after it: creating one opens the output device on the main thread, which has blocked
  *  it for seconds on some machines, so a page pays that once. */
 function pageAudioContext(): AudioContext | null {
-  if (pageContext === null || pageContext.state === 'closed') pageContext = createAudioContext();
+  if (pageContext === null || pageContext.state === 'closed') pageContext = timedAudioContext();
   return pageContext;
 }
 

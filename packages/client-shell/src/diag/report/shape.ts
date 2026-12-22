@@ -106,13 +106,13 @@ function clippedText(value: unknown): string {
 }
 
 /**
- * A JSON value the server's shape check takes: a container nested past `maxDepth` levels, or an
- * object wider than the server allows, becomes its JSON text, cut.
+ * A JSON value the server's shape check takes: a container nested past {@link FREE_FORM_DEPTH}
+ * levels, or an object wider than the server allows, becomes its JSON text, cut.
  */
-export function boundedJson(value: unknown, maxDepth: number = FREE_FORM_DEPTH): unknown {
+export function boundedJson(value: unknown): unknown {
   const walk = (item: unknown, level: number): unknown => {
     if (typeof item !== 'object' || item === null) return item;
-    if (level >= maxDepth) return clippedText(item);
+    if (level >= FREE_FORM_DEPTH) return clippedText(item);
     if (Array.isArray(item)) return item.map((entry) => walk(entry, level + 1));
     const entries = Object.entries(item);
     if (entries.length > REPORT_JSON_SHAPE.objectMembers) return clippedText(item);

@@ -99,8 +99,8 @@ async function encodeRows(
 }
 
 /** Encodes straight 8-bit RGBA pixels as colour type 6 (truecolour plus alpha). */
-export function encodePng(image: RgbaImage, options: PngEncodeOptions = {}): Promise<Uint8Array> {
-  return encodeRows(image.width, image.height, COLOR_TYPE_RGBA, image.rgba, options);
+export function encodePng(image: RgbaImage): Promise<Uint8Array> {
+  return encodeRows(image.width, image.height, COLOR_TYPE_RGBA, image.rgba, {});
 }
 
 /** Encodes grey + alpha pixels as colour type 4. */

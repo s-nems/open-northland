@@ -72,11 +72,9 @@ export async function postReport(
   body: Uint8Array<ArrayBuffer>,
   part: ReportPart,
   id: string,
-  fetchImpl: typeof fetch = fetch,
-  api: string = apiBaseUrl(),
 ): Promise<SendResult> {
   try {
-    const response = await fetchImpl(reportUrl(api, part, id), {
+    const response = await fetch(reportUrl(apiBaseUrl(), part, id), {
       method: 'POST',
       headers: { 'content-type': 'text/plain' },
       body,

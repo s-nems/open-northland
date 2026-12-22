@@ -294,12 +294,8 @@ export function readVerifiedMapDocuments(
 
 /** The verified script as the world build reads it over the content `ir`; null when the map has none.
  *  Throws `MapScriptUnreadable` for one the content cannot lower. */
-export function lowerVerifiedMapScript(
-  handle: VerifiedMapDocuments,
-  ir: ContentIr,
-  mapId: string = handle.mapId,
-): LoweredScript | null {
-  const { script, texts, meta } = readVerifiedMapDocuments(handle, mapId);
+export function lowerVerifiedMapScript(handle: VerifiedMapDocuments, ir: ContentIr): LoweredScript | null {
+  const { script, texts, meta } = readVerifiedMapDocuments(handle);
   return script === null ? null : lowerMapScript(script, ir, { texts, meta, room: true, mainScript: null });
 }
 

@@ -398,9 +398,10 @@ function sameSurroundings(a: RuleSurroundings | null, b: RuleSurroundings): bool
 }
 
 /** A {@link ScriptLowerer}: the script documents it lowers are read as immutable, as the editor's are. */
-export function createScriptLowerer(aliases: ContentNameAliases = CONTENT_NAME_ALIASES): ScriptLowerer {
+export function createScriptLowerer(): ScriptLowerer {
   const kept: KeptLowering = { names: null, beside: null, rules: new WeakMap() };
-  return (stored, content, surroundings = {}) => lowerKept(stored, content, surroundings, aliases, kept);
+  return (stored, content, surroundings = {}) =>
+    lowerKept(stored, content, surroundings, CONTENT_NAME_ALIASES, kept);
 }
 
 function lowerKept(

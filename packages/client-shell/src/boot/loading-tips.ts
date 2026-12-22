@@ -117,10 +117,7 @@ function storedDeck(raw: string | null): LoadingTipId[] {
 }
 
 /** Draw this loading screen's tip and advance the stored deck. Storage denied still draws at random. */
-export function nextLoadingTip(
-  bindings: KeyBindings,
-  random: () => number = cryptoRandom,
-): LoadingTipId | null {
+export function nextLoadingTip(bindings: KeyBindings): LoadingTipId | null {
   let deck: LoadingTipId[] = [];
   let last: LoadingTipId | null = null;
   try {
@@ -130,7 +127,7 @@ export function nextLoadingTip(
   } catch {
     // Storage denied (private mode): a fresh deck every load.
   }
-  const { tip, rest } = drawTip(deck, availableTips(bindings), last, random);
+  const { tip, rest } = drawTip(deck, availableTips(bindings), last, cryptoRandom);
   try {
     window.localStorage.setItem(DECK_KEY, JSON.stringify(rest));
     if (tip !== null) window.localStorage.setItem(LAST_KEY, tip);

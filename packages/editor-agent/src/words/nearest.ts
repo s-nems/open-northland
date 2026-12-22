@@ -46,12 +46,9 @@ export function nearestWords(written: string, candidates: Iterable<string>, coun
     .map(({ candidate }) => candidate);
 }
 
-/** The `count` ids of `known` nearest `written`: of its prefix by the closest number, else by letters. */
-export function nearestIds(
-  written: string,
-  known: Iterable<string>,
-  count = NEAREST_COUNT,
-): readonly string[] {
+/** The ids of `known` nearest `written`, as many as a refusal offers: of its prefix by the closest
+ *  number, else by letters. */
+export function nearestIds(written: string, known: Iterable<string>): readonly string[] {
   const parts = ID_PARTS.exec(written);
   const query = trigrams(written);
   const scored = [...known].map((id, order) => {
@@ -61,7 +58,7 @@ export function nearestIds(
     return { id, order, sameKind: false, score: -dice(query, trigrams(id)) };
   });
   scored.sort((a, b) => Number(b.sameKind) - Number(a.sameKind) || a.score - b.score || a.order - b.order);
-  return scored.slice(0, count).map(({ id }) => id);
+  return scored.slice(0, NEAREST_COUNT).map(({ id }) => id);
 }
 
 /** A thing a field may name: its id and the author's label. */
@@ -74,13 +71,9 @@ export interface NamedThing {
 const thingText = ({ id, label }: NamedThing): string =>
   label === undefined ? id : `${id} ${JSON.stringify(label)}`;
 
-/** The `count` things nearest to `written`, as ids with their labels: by number where both are ids of
- *  one prefix, else by the letters of a thing's id or label. */
-export function nearestThings(
-  written: string,
-  things: Iterable<NamedThing>,
-  count = NEAREST_COUNT,
-): string[] {
+/** The things nearest to `written`, as many as a refusal offers, as ids with their labels: by number where
+ *  both are ids of one prefix, else by the letters of a thing's id or label. */
+export function nearestThings(written: string, things: Iterable<NamedThing>): string[] {
   const parts = ID_PARTS.exec(written);
   const query = trigrams(written);
   const distance = (thing: NamedThing): number => {
@@ -93,6 +86,6 @@ export function nearestThings(
   return [...things]
     .map((thing, order) => ({ thing, order, far: distance(thing) }))
     .sort((a, b) => a.far - b.far || a.order - b.order)
-    .slice(0, count)
+    .slice(0, NEAREST_COUNT)
     .map(({ thing }) => thingText(thing));
 }

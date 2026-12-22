@@ -41,11 +41,7 @@ export function segControl<T extends string>(
   return { root, setActive };
 }
 
-export function togglePill(
-  on: boolean,
-  onToggle: (on: boolean) => void,
-  titleFor?: (on: boolean) => string,
-): HTMLButtonElement {
+export function togglePill(on: boolean, onToggle: (on: boolean) => void): HTMLButtonElement {
   const pill = document.createElement('button');
   pill.type = 'button';
   pill.className = 'main-menu__toggle';
@@ -54,7 +50,6 @@ export function togglePill(
   const paint = (): void => {
     pill.classList.toggle('is-on', state);
     pill.setAttribute('aria-checked', String(state));
-    if (titleFor !== undefined) pill.title = titleFor(state);
   };
   paint();
   pill.addEventListener('click', () => {

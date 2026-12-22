@@ -40,8 +40,8 @@ export class QuadStore {
   /** Whether a growth swapped the data since the last flush; the next upload then sends all of it. */
   private grown = false;
 
-  constructor(initialQuads = INITIAL_QUADS) {
-    this.f32 = new Float32Array(initialQuads * QUAD_FLOATS);
+  constructor() {
+    this.f32 = new Float32Array(INITIAL_QUADS * QUAD_FLOATS);
     this.u32 = new Uint32Array(this.f32.buffer);
     this.buffer = new Buffer({
       data: this.f32,

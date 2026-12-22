@@ -27,11 +27,8 @@ const KEPT_PARAMS: readonly string[] = ['lang', 'sound'];
  */
 export const ORIGINAL_GAME_CHECK_PARAM = 'originalGameCheck';
 
-export function originalGameCheckEnabled(
-  search: string = window.location.search,
-  production: boolean = import.meta.env.PROD,
-): boolean {
-  return production || new URLSearchParams(search).has(ORIGINAL_GAME_CHECK_PARAM);
+function originalGameCheckEnabled(): boolean {
+  return import.meta.env.PROD || new URLSearchParams(window.location.search).has(ORIGINAL_GAME_CHECK_PARAM);
 }
 
 export async function originalGameCheckOwed(

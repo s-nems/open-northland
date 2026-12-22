@@ -19,16 +19,11 @@ export interface Neighbourhood {
 }
 
 /**
- * The rules within `reach` links of `rule` in `flow`, either direction, any kind, bundled links too.
+ * The rules within {@link NEIGHBOURHOOD_LINKS} links of `rule` in `flow`, either direction, any kind, bundled links too.
  * Nearer rules come first and, as near, the earlier in the flow; past `most` rules the farthest are
  * left out and counted, so a hub's neighbourhood never quietly grows to the whole script.
  */
-export function flowNeighbourhood(
-  flow: RuleFlow,
-  rule: RuleId,
-  most = NEIGHBOURHOOD_MOST,
-  reach = NEIGHBOURHOOD_LINKS,
-): Neighbourhood {
+export function flowNeighbourhood(flow: RuleFlow, rule: RuleId, most = NEIGHBOURHOOD_MOST): Neighbourhood {
   const near = new Map<RuleId, RuleId[]>();
   const file = (from: RuleId, to: RuleId): void => {
     const list = near.get(from);
@@ -46,7 +41,7 @@ export function flowNeighbourhood(
   const within: RuleId[] = [rule];
   const seen = new Set<RuleId>(within);
   let ring: RuleId[] = [rule];
-  for (let step = 0; step < reach && ring.length > 0; step += 1) {
+  for (let step = 0; step < NEIGHBOURHOOD_LINKS && ring.length > 0; step += 1) {
     const next: RuleId[] = [];
     for (const id of ring)
       for (const other of near.get(id) ?? []) {

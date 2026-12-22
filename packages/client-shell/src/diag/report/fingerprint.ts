@@ -29,13 +29,13 @@ export function normalizedFrame(line: string): string | null {
   return line.trim().replace(ORIGIN, '').replace(QUERY, '').replace(CHUNK_HASH, '').replace(LINE_COLUMN, '');
 }
 
-export function topFrames(stack: string | undefined, count = TOP_FRAMES): string[] {
+export function topFrames(stack: string | undefined): string[] {
   if (stack === undefined) return [];
   const frames: string[] = [];
   for (const line of stack.split('\n')) {
     const frame = normalizedFrame(line);
     if (frame !== null) frames.push(frame);
-    if (frames.length === count) break;
+    if (frames.length === TOP_FRAMES) break;
   }
   return frames;
 }

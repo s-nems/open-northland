@@ -1,5 +1,5 @@
 import type { UiString } from '@open-northland/content/gui/gfx';
-import { currentLocale, type Locale, messages } from '@open-northland/i18n';
+import { messages } from '@open-northland/i18n';
 import type { ActionCommandId } from './commands.js';
 
 /** String ids in the mod's `ingameguimisclogic` table; text stays in generated content. */
@@ -40,10 +40,6 @@ const ACTION_STRING_IDS: Readonly<Record<ActionCommandId, number>> = {
   prohibitRegeneration: 43,
 };
 
-export function actionLabel(
-  id: ActionCommandId,
-  uiString: UiString,
-  locale: Locale = currentLocale(),
-): string {
-  return uiString('misclogic', ACTION_STRING_IDS[id], messages(locale).actionRing[id]);
+export function actionLabel(id: ActionCommandId, uiString: UiString): string {
+  return uiString('misclogic', ACTION_STRING_IDS[id], messages().actionRing[id]);
 }

@@ -132,13 +132,14 @@ export function relayCloseText(
 
 /** A failure a multiplayer screen shows: a relay refusal in the player's language, anything else as
  *  its own message. */
-export function relayFailureText(error: unknown, copy: Messages = messages()): string {
-  return error instanceof RelayRefusal ? relayReasonText(error.reason, copy) : errorText(error);
+export function relayFailureText(error: unknown): string {
+  return error instanceof RelayRefusal ? relayReasonText(error.reason) : errorText(error);
 }
 
 /** A started room's refusal of this client's seat back, worded for the player left out: the game
  *  goes on without it, or the room is gone. */
-export function rejoinRefusalText(reason: RelayReason, copy: Messages = messages()): string {
+export function rejoinRefusalText(reason: RelayReason): string {
+  const copy = messages();
   if (reason.code === 'gameStarted') return copy.net.removedWhileAway;
   if (reason.code === 'noRoom') return copy.net.roomGoneWhileAway;
   return relayReasonText(reason, copy);
@@ -146,27 +147,21 @@ export function rejoinRefusalText(reason: RelayReason, copy: Messages = messages
 
 /** Why the room took this client's own seat, worded for the player it was taken from. Only another
  *  connection on this token can leave the seat, and that one replaced this connection first. */
-export function ownDepartureText(
-  kicked: Extract<ServerMessage, { kind: 'kicked' }>,
-  copy: Messages = messages(),
-): string {
+export function ownDepartureText(kicked: Extract<ServerMessage, { kind: 'kicked' }>): string {
+  const { net } = messages();
   switch (kicked.cause) {
     case 'loadingTimedOut':
-      return copy.net.youTimedOut[kicked.mode];
+      return net.youTimedOut[kicked.mode];
     case 'vote':
     case 'left':
-      return copy.net.youWereKicked;
+      return net.youWereKicked;
   }
 }
 
 /** The title for a world the worker's client could not open or restore; null for any other failure,
  *  which the screen titles by where it stands. */
-export function worldFailureTitle(
-  what: FailureSource,
-  error: unknown,
-  copy: Messages = messages(),
-): string | null {
-  const relay = copy.networkRelay;
+export function worldFailureTitle(what: FailureSource, error: unknown): string | null {
+  const relay = messages().networkRelay;
   if (what === 'open') return error instanceof RelayRefusal ? relay.worldRefused : relay.openFailed;
   if (what === 'restore') return relay.restoreFailed;
   return null;

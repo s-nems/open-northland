@@ -230,10 +230,9 @@ export class HumanPaletteLut implements PaletteLut {
     this.sharedIdentity = createHumanPaletteIdentity({ body: '', head: '', random: [] });
   }
 
-  /** The row count that gives `humans` humans a private row pair each, beside `fixedRows` recoloured
-   *  palettes, for a LUT sized to a known cast. */
-  static rowsFor(humans: number, fixedRows = 0): number {
-    return (humans + Math.ceil(fixedRows / ROWS_PER_HUMAN) + SHARED_HUMANS + TEAM_HUMANS) * ROWS_PER_HUMAN;
+  /** The row count that gives `humans` humans a private row pair each, for a LUT sized to a known cast. */
+  static rowsFor(humans: number): number {
+    return (humans + SHARED_HUMANS + TEAM_HUMANS) * ROWS_PER_HUMAN;
   }
 
   get source(): TextureSource {

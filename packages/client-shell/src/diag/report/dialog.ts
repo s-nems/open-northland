@@ -7,7 +7,7 @@
  * stylesheet never arrived.
  */
 import { REPORT_LIMITS, type ReportTrigger, type ReportUpload } from '@open-northland/data';
-import { bcp47Tag, formatMessage, type Messages, messages, pluralForm } from '@open-northland/i18n';
+import { bcp47Tag, formatMessage, messages, pluralForm } from '@open-northland/i18n';
 import { isBrave } from '@open-northland/platform/browser-support';
 import { servedByBrowser } from '@open-northland/platform/host';
 import { diag } from '@open-northland/platform/log';
@@ -92,7 +92,8 @@ export interface ReportDialog {
   close(): void;
 }
 
-export function formatSize(bytes: number, copy: Messages['bugReport'] = messages().bugReport): string {
+export function formatSize(bytes: number): string {
+  const copy = messages().bugReport;
   const tag = bcp47Tag();
   if (bytes < MIB) {
     const size = new Intl.NumberFormat(tag, { maximumFractionDigits: 0 }).format(

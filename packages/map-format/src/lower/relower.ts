@@ -1,5 +1,4 @@
 import type {
-  ContentNameAliases,
   ContentNameSpace,
   GroundKind,
   GroundLattice,
@@ -66,13 +65,13 @@ export function relowerTerrain(
   terrain: ReloweredSource,
   grounds: GroundTable,
   change: TerrainChange,
-  aliases: ContentNameAliases = CONTENT_NAME_ALIASES,
 ): ReloweredTerrain | null {
   const { width, height } = terrain;
   if (width !== previous.width || height !== previous.height) return null;
   if ((terrain.tints === undefined) !== (previous.tints === undefined)) return null;
   const spelledNow = (space: ContentNameSpace, names: readonly string[]): boolean =>
-    new Set(names).size === names.length && names.every((name) => currentName(aliases, space, name) === name);
+    new Set(names).size === names.length &&
+    names.every((name) => currentName(CONTENT_NAME_ALIASES, space, name) === name);
   if (
     !spelledNow('patterns', terrain.ground.names) ||
     !spelledNow('transitions', terrain.transitions.names) ||

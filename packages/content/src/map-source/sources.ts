@@ -231,8 +231,7 @@ export const mapFetch = (mapId: string, fallback?: ContentFetch): Promise<Conten
   registry.fetchFor(mapId, fallback);
 /** The fetch the map loaders read `mapId` through and the rules fingerprint of what it serves, the
  *  whole map's, which a save of the map or of any of its sub-maps records. */
-export const servedMap = (mapId: string, fallback?: ContentFetch): Promise<ServedMap> =>
-  registry.served(mapId, fallback);
+export const servedMap = (mapId: string): Promise<ServedMap> => registry.served(mapId);
 
 /** The maps a list shows: every source this build reads as stored, those it will not play included.
  *  The desktop's maps folder is read again first, so what a person put there or changed shows. */

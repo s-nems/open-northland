@@ -2,11 +2,11 @@
 
 import { isBrave } from '@open-northland/platform/browser-support';
 import { detectedWebglRenderer } from '@open-northland/platform/hardware';
-import { type DiagLog, diag } from '@open-northland/platform/log';
+import { diag } from '@open-northland/platform/log';
 
 /** Call once at boot, before routing. */
-export function logBootHeader(target: DiagLog = diag): void {
-  target.info('boot', 'environment', {
+export function logBootHeader(): void {
+  diag.info('boot', 'environment', {
     href: window.location.href,
     userAgent: navigator.userAgent,
     brave: isBrave(),

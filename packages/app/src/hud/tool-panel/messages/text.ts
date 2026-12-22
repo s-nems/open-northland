@@ -182,12 +182,8 @@ function fightValues(fight: NonNullable<MessageTextParts['fight']>, copy: Notice
 }
 
 /** A fight note's row in its stack: who struck and what they hit ("Vikings · 2 buildings"). */
-export function fightSummary(
-  fight: NonNullable<MessageTextParts['fight']>,
-  copy: NoticeCopy,
-  localeTag: string = bcp47Tag(),
-): string {
-  const { enemy, hits } = fightValues(fight, copy, localeTag);
+export function fightSummary(fight: NonNullable<MessageTextParts['fight']>, copy: NoticeCopy): string {
+  const { enemy, hits } = fightValues(fight, copy, bcp47Tag());
   return [enemy, hits].filter((part) => part !== '').join(' · ');
 }
 

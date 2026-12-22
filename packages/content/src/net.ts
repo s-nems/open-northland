@@ -32,12 +32,9 @@ export async function fetchJsonOrNull<T>(
  * its callers read. Only a failed load pays for a HEAD probe, which tells expected absence (quiet)
  * from a broken file or transport (warned).
  */
-export async function loadTextureIfPresent(
-  url: string,
-  scaleMode: 'nearest' | 'linear' = 'nearest',
-): Promise<TextureSource | undefined> {
+export async function loadTextureIfPresent(url: string): Promise<TextureSource | undefined> {
   try {
-    return await loadAtlasSource(url, scaleMode);
+    return await loadAtlasSource(url, 'nearest');
   } catch (err) {
     if (!(await isServed(url))) return undefined;
     diag.warn('content', `net: optional texture ${url} failed to load; its caller falls back`, err);

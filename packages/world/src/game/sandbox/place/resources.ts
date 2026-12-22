@@ -82,17 +82,12 @@ export function placeResourceNode(
 export const BUSH_FRUITS_GFX = 802;
 
 /**
- * Direct scene assembly, valid pre-tick-0 only. `x`/`y` are whole tiles and become the anchor node.
- * `gfxIndex` is a render-variant tag, inert headless. The bush spawns ripe.
+ * Direct scene assembly, valid pre-tick-0 only. `x`/`y` are whole tiles and become the anchor node. The
+ * bush spawns ripe.
  */
-export function placeSandboxBerryBush(
-  sim: Simulation,
-  x: number,
-  y: number,
-  gfxIndex: number = BUSH_FRUITS_GFX,
-): Entity {
+export function placeSandboxBerryBush(sim: Simulation, x: number, y: number): Entity {
   const node = cellAnchorNode(x, y);
-  return systems.createBerryBush(sim.world, { x: node.hx, y: node.hy, gfxIndex });
+  return systems.createBerryBush(sim.world, { x: node.hx, y: node.hy, gfxIndex: BUSH_FRUITS_GFX });
 }
 
 /**

@@ -85,7 +85,6 @@ export function createPalettedSheetClient(
     1,
     Math.min(MAX_WORKERS, (globalThis.navigator?.hardwareConcurrency ?? FALLBACK_CORES) - MAIN_THREAD_CORES),
   ),
-  idleMs = IDLE_WORKER_TERMINATE_MS,
 ): SheetRequester {
   const slots: (Slot | undefined)[] = [];
   let nextId = 0;
@@ -99,7 +98,7 @@ export function createPalettedSheetClient(
     clearTimeout(slot.idleTimer);
     slot.idleTimer = setTimeout(() => {
       if (slot.pending.size === 0) retire(index, slot);
-    }, idleMs);
+    }, IDLE_WORKER_TERMINATE_MS);
   };
   const slotFor = (url: string): Slot => {
     let hash = 0;

@@ -45,31 +45,30 @@ export function filmSides(display: FilmSides): FilmSides {
   };
 }
 
-/** The video bitrate that fits a film of `seconds` into `capBytes` beside its sound: the film rate
+/** The video bitrate that fits a film of `seconds` into the file cap beside its sound: the film rate
  *  when the length leaves room, less for a longer film, null for one too long to fit at the lowest. */
-export function filmVideoBitrate(seconds: number, sound: boolean, capBytes = MAX_FILM_BYTES): number | null {
+export function filmVideoBitrate(seconds: number, sound: boolean): number | null {
   const soundBitrate = sound ? FILM_SOUND_BITRATE : 0;
-  const room = Math.floor((capBytes * BITS_PER_BYTE * CAP_FILL) / seconds - soundBitrate);
+  const room = Math.floor((MAX_FILM_BYTES * BITS_PER_BYTE * CAP_FILL) / seconds - soundBitrate);
   const bitrate = Math.min(FILM_VIDEO_BITRATE, room);
   return bitrate >= MIN_FILM_VIDEO_BITRATE ? bitrate : null;
 }
 
 /** The longest film that fits the cap at the lowest video bitrate, in seconds. */
-export function longestFilmSeconds(sound: boolean, capBytes = MAX_FILM_BYTES): number {
-  return (capBytes * BITS_PER_BYTE * CAP_FILL) / (MIN_FILM_VIDEO_BITRATE + (sound ? FILM_SOUND_BITRATE : 0));
+export function longestFilmSeconds(sound: boolean): number {
+  return (
+    (MAX_FILM_BYTES * BITS_PER_BYTE * CAP_FILL) / (MIN_FILM_VIDEO_BITRATE + (sound ? FILM_SOUND_BITRATE : 0))
+  );
 }
 
 /** The video bitrate for a second encoding after one at `bitrate` wrote `bytes`, more than the cap:
  *  the whole film's rate scaled by how far it overshot, with more room, null when that falls under
  *  the lowest. */
-export function lowerVideoBitrate(
-  bitrate: number,
-  sound: boolean,
-  bytes: number,
-  capBytes = MAX_FILM_BYTES,
-): number | null {
+export function lowerVideoBitrate(bitrate: number, sound: boolean, bytes: number): number | null {
   const soundBitrate = sound ? FILM_SOUND_BITRATE : 0;
-  const lowered = Math.floor(((bitrate + soundBitrate) * capBytes * RETRY_CAP_FILL) / bytes - soundBitrate);
+  const lowered = Math.floor(
+    ((bitrate + soundBitrate) * MAX_FILM_BYTES * RETRY_CAP_FILL) / bytes - soundBitrate,
+  );
   return lowered >= MIN_FILM_VIDEO_BITRATE ? Math.min(lowered, bitrate - 1) : null;
 }
 

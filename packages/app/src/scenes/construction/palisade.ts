@@ -78,25 +78,19 @@ const SCRIPTED_SEQUENCE = Number.MAX_SAFE_INTEGER;
 
 const { Damaged, Health, Owner, Palisade, Position, Settler, Stockpile, UnderConstruction } = components;
 
-function standingPalisade(
-  sim: Simulation,
-  gfxIndex: number,
-  hx: number,
-  hy: number,
-  owner = HUMAN_PLAYER,
-): Entity {
+function standingWall(sim: Simulation, hx: number, hy: number): Entity {
   const terrain = sim.terrain;
   if (terrain === undefined) throw new Error('palisade scene requires terrain');
-  const type = systems.palisadeType(terrain, gfxIndex);
-  if (type === undefined) throw new Error(`palisade scene has no fallback record ${gfxIndex}`);
+  const type = systems.palisadeType(terrain, PALISADE_WALL_GFX_INDEX);
+  if (type === undefined) throw new Error(`palisade scene has no fallback record ${PALISADE_WALL_GFX_INDEX}`);
   const entity = systems.createPalisade(sim.world, type, {
     x: hx,
     y: hy,
     tribe: PRIMARY_TRIBE,
-    owner,
+    owner: HUMAN_PLAYER,
     underConstruction: false,
   });
-  if (entity === null) throw new Error(`palisade scene could not create record ${gfxIndex}`);
+  if (entity === null) throw new Error(`palisade scene could not create record ${PALISADE_WALL_GFX_INDEX}`);
   return entity;
 }
 
@@ -143,16 +137,16 @@ function build(sim: Simulation): void {
   let breach: Entity | null = null;
   let gate: Entity | null = null;
   for (let hx = 0; hx < MAP_W * 2; hx++) {
-    const wall = standingPalisade(sim, PALISADE_WALL_GFX_INDEX, hx, BARRIER_HY);
+    const wall = standingWall(sim, hx, BARRIER_HY);
     if (hx === BREACH.hx) breach = wall;
     if (hx === GATE.hx) gate = wall;
   }
   if (breach === null) throw new Error('palisade scene did not create its breach target');
   if (gate === null) throw new Error('palisade scene did not create its gate conversion target');
 
-  standingPalisade(sim, PALISADE_WALL_GFX_INDEX, CONNECTION_HUB.hx, CONNECTION_HUB.hy);
+  standingWall(sim, CONNECTION_HUB.hx, CONNECTION_HUB.hy);
   for (const neighbour of hexNeighboursOf(CONNECTION_HUB.hx, CONNECTION_HUB.hy)) {
-    standingPalisade(sim, PALISADE_WALL_GFX_INDEX, neighbour.hx, neighbour.hy);
+    standingWall(sim, neighbour.hx, neighbour.hy);
   }
 
   // These neighbouring anchors deliberately pass through the normal placement check. Their build

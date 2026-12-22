@@ -22,9 +22,9 @@ export interface DarknessFade {
   progress: number;
 }
 
-/** A darkness resting at `level`. */
-export function restingDarkness(level = 0): DarknessFade {
-  return { from: level, to: level, progress: 1 };
+/** A darkness resting at none. */
+export function restingDarkness(): DarknessFade {
+  return { from: 0, to: 0, progress: 1 };
 }
 
 /** Rest `fade` at `level` at once: the state a world was loaded in. */

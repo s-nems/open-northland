@@ -78,7 +78,7 @@ export interface RouteFacts extends RedactedRoute {
   readonly entry: string;
 }
 
-export function routeFacts(search: string = window.location.search): RouteFacts {
-  const params = new URLSearchParams(search);
+export function routeFacts(): RouteFacts {
+  const params = new URLSearchParams(window.location.search);
   return { entry: routeIdOf(params), ...redactRouteParams(params) };
 }
