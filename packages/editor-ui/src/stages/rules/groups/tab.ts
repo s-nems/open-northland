@@ -84,7 +84,7 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
     if (places.length === 0) return null;
     return places
       .map((place) => shownLabel(place.label) ?? words.rules.places.unnamed[place.kind])
-      .join(', ');
+      .join(words.shell.listJoiner);
   };
   /** Why „Dodaj” makes nothing now, in words, or null. */
   const refusalOf = (of: ScriptDocument): string | null => {
