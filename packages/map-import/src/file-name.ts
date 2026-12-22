@@ -2,7 +2,7 @@
  *  refuses the separators. */
 const NOT_IN_FILE_NAMES = new Set(['<', '>', ':', '"', '/', '\\', '|', '?', '*']);
 /** A control character of any Unicode block, C0, DEL or C1. */
-const CONTROL = /\p{Cc}/u;
+export const CONTROL_CHARACTER = /\p{Cc}/u;
 /** Names Windows keeps for its devices, which it refuses as the part of a file's name before its first
  *  dot, the ports with a digit or a superscript one. */
 const DEVICE_NAMES = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])$/iu;
@@ -10,7 +10,12 @@ const DEVICE_NAMES = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])$/iu;
 const DEVICE_SUFFIX = '_';
 const DOT = '.';
 
-const allowed = (char: string): boolean => !CONTROL.test(char) && !NOT_IN_FILE_NAMES.has(char);
+const allowed = (char: string): boolean => !CONTROL_CHARACTER.test(char) && !NOT_IN_FILE_NAMES.has(char);
+
+/** Whether every character of `name` is one the common file systems take in a file's name. */
+export function holdsFileNameCharacters(name: string): boolean {
+  return [...name].every(allowed);
+}
 
 /** A name as the file systems that fold case and Unicode forms compare it, as macOS and Windows do. */
 export function foldedFileName(name: string): string {
