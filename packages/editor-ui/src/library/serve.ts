@@ -111,8 +111,8 @@ export function serveLibrary(port: LibraryPort, deps: LibraryServerDeps): void {
           const { map, notes } = await importConvertedMap(opened, data, deps.now());
           port.postMessage({ kind: 'converted', id: data.id, map, notes });
         } else if (data.kind === 'restoreVersion') {
-          await restoreVersion(opened, data, deps.now());
-          port.postMessage({ kind: 'restored', id: data.id });
+          const before = await restoreVersion(opened, data, deps.now());
+          port.postMessage({ kind: 'restored', id: data.id, before });
         } else port.postMessage({ kind: 'copied', id: data.id, mapId: await copy(opened, data, deps) });
       } catch (error) {
         if (data.kind === 'import' || data.kind === 'importConverted')

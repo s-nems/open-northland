@@ -22,6 +22,7 @@ import type { CopyOf } from '../../save/open.js';
 import type { MapSaver } from '../../save/saver.js';
 import type { OpenMapVersions } from '../../versions/open-map.js';
 import { createVersionsPanel } from '../../versions/panel.js';
+import type { RestoredVersion } from '../../versions/stored-map.js';
 import { commitTyping } from '../field-edit.js';
 import type { EditorHold } from '../hold.js';
 import { mapNameOf, shownMapText } from '../map-text.js';
@@ -56,9 +57,9 @@ export interface MapKeepingHost {
   /** Opens map `mapId` in the editor in place of this one; with `play`, asking at once about its match
    *  start. */
   readonly onOpen: (mapId: string, play?: boolean) => void;
-  /** Opens map `mapId`, into which a restore just wrote its version `version` or a map file was read
-   *  (null), in place of this one. */
-  readonly onRestored: (mapId: string, version: string | null) => void;
+  /** Opens map `mapId`, into which a restore just wrote a version or a map file was read (null), in
+   *  place of this one. */
+  readonly onRestored: (mapId: string, restored: RestoredVersion | null) => void;
   /** Opens the new map `request` asks for in place of this one. */
   readonly onNew: (request: NewMapRequest) => void;
   readonly onLeave: () => void;
@@ -101,8 +102,10 @@ export interface MapKeeping {
   play(): void;
   /** The way out to the game's menu, which asks first while the map holds changes no save stored. */
   leave(): void;
-  /** What says that version `name` was restored, and its actions. */
-  restoredNotice(name: string): Promise<{ readonly text: string; readonly actions: ToastActions }>;
+  /** What says what a restore did, and its actions. */
+  restoredNotice(
+    restored: RestoredVersion,
+  ): Promise<{ readonly text: string; readonly actions: ToastActions }>;
   dispose(): void;
 }
 
@@ -149,7 +152,7 @@ export function createMapKeeping(host: MapKeepingHost, shell: MapKeepingShell): 
     scale,
     trash: desktopMaps() !== null,
     hold: holdEditor,
-    reopen: (version) => host.onRestored(saver.mapId, version),
+    reopen: (restored) => host.onRestored(saver.mapId, restored),
     openMap: (mapId) => openMap(mapId),
     say: toast,
     closed: () => top.versions.focus({ preventScroll: true }),
@@ -235,7 +238,7 @@ export function createMapKeeping(host: MapKeepingHost, shell: MapKeepingShell): 
     saveFile: () => file.saved(toast),
     play: () => play.start(),
     leave,
-    restoredNotice: (name) => versions.restoredNotice(name),
+    restoredNotice: (restored) => versions.restoredNotice(restored),
     dispose() {
       play.dispose();
       versions.close();

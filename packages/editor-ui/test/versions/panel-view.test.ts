@@ -4,7 +4,6 @@ import { parseRoomMapVersion } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
 import { loadEditorMessages } from '../../src/i18n/index.js';
 import {
-  beforeRestoreVersion,
   nameOutcomeText,
   nameProblem,
   type PanelWords,
@@ -78,16 +77,11 @@ describe("the versions panel's rows", () => {
 });
 
 describe("the versions panel's messages", () => {
-  it('says what a restore did, and finds the way back in the newest version kept before a restore', () => {
-    const before = entry({ name: 'Auto/b beforeRestore.zip', kind: 'auto', reason: 'beforeRestore' });
+  it('says what a restore did, naming a version that is gone by its file', () => {
     const listed = [
-      entry({ name: 'Auto/c session.zip', kind: 'auto', reason: 'session' }),
-      before,
       entry({ name: 'Auto/a beforeRestore.zip', kind: 'auto', reason: 'beforeRestore' }),
       entry({ name: 'Dolina 1.0.zip', kind: 'manual', label: '1.0' }),
     ];
-    expect(beforeRestoreVersion(listed)).toBe(before);
-    expect(beforeRestoreVersion(listed.slice(3))).toBeUndefined();
     expect(restoredNotice(listed, 'Dolina 1.0.zip', words.versions, TAG)).toBe(
       'Restored "1.0". The previous state of the map is kept as the automatic version "Before restore".',
     );

@@ -39,7 +39,7 @@ function panelOf(more: Partial<MapVersions> = {}) {
         return { kind: replace ? 'replaced' : 'named', version: { ...OLD_40, name: 'Dolina 4.0 (2).zip' } };
       },
     },
-    restore: async () => ({ kind: 'restored', mapId: 'm' }),
+    restore: async () => ({ kind: 'restored', mapId: 'm', before: 'Auto/kept.zip' }),
     openAsMap: async () => ({ kind: 'missing' }),
     exportFile: async () => ({ kind: 'missing' }),
     remove: async () => 'removed',
@@ -132,13 +132,13 @@ describe('undoing a restore', () => {
     madeAt,
   });
 
-  it('restores the version that restore kept, and says it is missing once removed', async () => {
-    const kept = beforeRestore('Auto/kept.zip', 2);
-    let entries: MapVersionEntry[] = [kept, beforeRestore('Auto/older.zip', 1), OLD_40];
+  it('restores the version that restore kept, not one a clock set back dates after it, and says it is missing once removed', async () => {
+    const kept = beforeRestore('Auto/kept.zip', 1);
+    let entries: MapVersionEntry[] = [beforeRestore('Auto/ahead.zip', 2), kept, OLD_40];
     const said: string[] = [];
     const restore = vi.fn(async (name: string) =>
       entries.some((entry) => entry.name === name)
-        ? ({ kind: 'restored', mapId: 'm' } as const)
+        ? ({ kind: 'restored', mapId: 'm', before: 'Auto/ahead.zip' } as const)
         : ({ kind: 'refused', failure: { kind: 'missing' } } as const),
     );
     const panel = createVersionsPanel({
@@ -162,7 +162,7 @@ describe('undoing a restore', () => {
       say: (text) => said.push(text),
       closed: () => undefined,
     });
-    const { actions } = await panel.restoredNotice(OLD_40.name);
+    const { actions } = await panel.restoredNotice({ version: OLD_40.name, before: kept.name });
     const undo = [actions].flat().find((action) => action.label === words.versions.restored.undo);
     entries = entries.filter((entry) => entry !== kept);
     undo?.run();

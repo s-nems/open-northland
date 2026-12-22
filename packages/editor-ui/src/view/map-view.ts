@@ -56,6 +56,7 @@ import { playerChoices } from '../units/choices.js';
 import { createClothing } from '../units/clothing.js';
 import { buildingSetNames, stageLabel } from '../units/names.js';
 import { loweredPerson } from '../units/played.js';
+import type { RestoredVersion } from '../versions/stored-map.js';
 import { type BridgeDeps, bindModelToView, type ModelBridge } from './bridge.js';
 import { createMapCamera } from './camera.js';
 import type { ShownWorld } from './drawn-world.js';
@@ -302,8 +303,8 @@ interface MapView {
   fix(): void;
   /** „Zagraj” on the open map. */
   play(): void;
-  /** What a restore of version `name` did, with the way back and to the versions panel. */
-  showRestored(name: string): void;
+  /** What a restore did, with the way back and to the versions panel. */
+  showRestored(restored: RestoredVersion): void;
 }
 
 /**
@@ -485,7 +486,7 @@ function mountMapView(
     openingStage: addressedStage(new URLSearchParams(window.location.search)),
     onStage: (stage) => replaceEntryUrl(withStage(window.location.href, stage)),
     onOpen: (id, play = false) => leave(openingSearch(id, play, carriedParams())),
-    onRestored: (id, version) => leave(restoredSearch(id, version, carriedParams())),
+    onRestored: (id, restored) => leave(restoredSearch(id, restored, carriedParams())),
     dialogs: createStartDialogs({ words, ir, scale: () => root.currentScale() }),
     onNew: (request) => leave(newMapSearch(request, carriedParams())),
     onLeave: () => leave(menuSearch()),
@@ -653,6 +654,6 @@ function mountMapView(
     shown: () => shell.shown(),
     fix: () => shell.showFix(),
     play: () => shell.play(),
-    showRestored: (name) => shell.showRestored(name),
+    showRestored: (restored) => shell.showRestored(restored),
   };
 }

@@ -22,7 +22,6 @@ import { createToasts, type ToastActions, type Toasts } from '../controls/toast.
 import type { EditorMessages } from '../i18n/index.js';
 import {
   asMapFailureText,
-  beforeRestoreVersion,
   currentLine,
   nameOutcomeText,
   nameProblem,
@@ -35,7 +34,7 @@ import {
   versionList,
 } from './panel-view.js';
 import { KEPT_AUTO_VERSIONS } from './store.js';
-import type { MapVersions, VersionNaming, WorkingCopy } from './stored-map.js';
+import type { MapVersions, RestoredVersion, VersionNaming, WorkingCopy } from './stored-map.js';
 import './versions.css';
 
 /** The window's and a question's widths in design px: editor design values. */
@@ -55,9 +54,9 @@ export interface VersionsPanelDeps {
   readonly trash: boolean;
   /** Holds the editor still, its map and panels taking no input, or lets it go. */
   readonly hold: (held: boolean) => void;
-  /** Opens the map again after version `name` was restored, in place of the one open; null where the
-   *  map is not open in the editor: the panel then stays and says what it restored. */
-  readonly reopen: ((name: string) => void) | null;
+  /** Opens the map again after a restore, in place of the one open; null where the map is not open in
+   *  the editor: the panel then stays and says what it restored. */
+  readonly reopen: ((restored: RestoredVersion) => void) | null;
   /** Opens another map in place of the one open, after asking where that is not saved. */
   readonly openMap: (mapId: string) => void;
   /** Says what an action ended in while the panel is closed. */
@@ -74,8 +73,10 @@ interface NamingFields {
 
 export interface VersionsPanel {
   show(): void;
-  /** What the editor says once version `name` was restored, with the way back and to the panel. */
-  restoredNotice(name: string): Promise<{ readonly text: string; readonly actions: ToastActions }>;
+  /** What the editor says after a restore, with the way back and to the panel. */
+  restoredNotice(
+    restored: RestoredVersion,
+  ): Promise<{ readonly text: string; readonly actions: ToastActions }>;
   close(): void;
 }
 
@@ -466,11 +467,12 @@ export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
       if (deps.reopen !== null) deps.hold(true);
       const result = await versions.restore(name);
       if (result.kind === 'restored') {
+        const restored = { version: name, before: result.before };
         if (deps.reopen !== null) {
-          deps.reopen(name);
+          deps.reopen(restored);
           return null;
         }
-        const notice = await noticeOf(name);
+        const notice = await noticeOf(restored);
         toast(notice.text, notice.actions);
         return null;
       }
@@ -479,15 +481,18 @@ export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
     });
   }
 
-  async function noticeOf(name: string): Promise<{ readonly text: string; readonly actions: ToastActions }> {
+  async function noticeOf({
+    version,
+    before,
+  }: RestoredVersion): Promise<{ readonly text: string; readonly actions: ToastActions }> {
     const entries = await versions.list();
-    const before = beforeRestoreVersion(entries);
     // „Cofnij przywrócenie” restores the version this restore kept, at once, since that restore keeps
     // the map as it is now in its turn; one removed since answers `missing`, never an older one.
-    const undo =
-      before === undefined ? [] : [{ label: own.restored.undo, run: () => void restore(before.name) }];
+    const undo = entries.some((entry) => entry.name === before)
+      ? [{ label: own.restored.undo, run: () => void restore(before) }]
+      : [];
     return {
-      text: restoredNotice(entries, name, own, tag),
+      text: restoredNotice(entries, version, own, tag),
       actions: [...undo, ...(dialog === null ? [{ label: own.restored.show, run: show }] : [])],
     };
   }

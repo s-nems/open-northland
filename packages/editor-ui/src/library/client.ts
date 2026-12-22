@@ -41,9 +41,10 @@ export type ConvertedOutcome =
   | { readonly imported: true; readonly map: ImportedMap; readonly notes: ConversionNotes }
   | { readonly imported: false; readonly failure: ImportFailure };
 
-/** How a restore of a version ended: the version is the map's working copy, or why it is not. */
+/** How a restore of a version ended: the version is the map's working copy, the map as it was before
+ *  kept as its automatic version `before`, or why it is not. */
 export type RestoreOutcome =
-  | { readonly restored: true }
+  | { readonly restored: true; readonly before: string }
   | { readonly restored: false; readonly failure: RestoreFailure };
 
 export interface LibraryClientDeps {
@@ -235,7 +236,7 @@ export function createLibraryClient(deps: LibraryClientDeps): LibraryClient {
         failure: { kind: 'failed', message },
       });
       if (response instanceof Error) return failed(response.message);
-      if (response.kind === 'restored') return { restored: true };
+      if (response.kind === 'restored') return { restored: true, before: response.before };
       if (response.kind === 'notRestored') return { restored: false, failure: response.failure };
       return failed(`the library worker answered ${response.kind}`);
     },

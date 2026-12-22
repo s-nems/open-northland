@@ -64,6 +64,7 @@ import type { PlayerChoices } from '../units/choices.js';
 import type { Clothing } from '../units/clothing.js';
 import { createUploadConverter } from '../uploads/convert.js';
 import type { FilmJobs } from '../uploads/film/jobs.js';
+import type { RestoredVersion } from '../versions/stored-map.js';
 import type { GroundArt } from '../view/ground-art.js';
 import type { GroundSwatch } from '../view/ground-swatches.js';
 import type { HexNames } from '../view/hex-names.js';
@@ -276,8 +277,8 @@ export interface EditorShell {
   play(): void;
   /** Opens Sprawdzenie with its first row that blocks play marked, the keyboard on the row's fix. */
   showFix(): void;
-  /** Says that version `name` was restored into the map, with „Cofnij przywrócenie” and „Pokaż wersje”. */
-  showRestored(name: string): void;
+  /** Says what a restore did to the map, with „Cofnij przywrócenie” and „Pokaż wersje”. */
+  showRestored(restored: RestoredVersion): void;
   /** The shown terrain as the game's lists show a map without a picture of its own; null once the
    *  shell is gone. */
   preview(): Promise<RgbaImage | null>;
@@ -1178,8 +1179,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     },
     play: () => keeping.play(),
     showFix: () => void check.markFirstBlocking(),
-    showRestored(name) {
-      void keeping.restoredNotice(name).then(({ text, actions }) => toasts.show(text, actions));
+    showRestored(restored) {
+      void keeping.restoredNotice(restored).then(({ text, actions }) => toasts.show(text, actions));
     },
     // The clean view shows the world whole, as the game's hidden interface does.
     seesThrough: () => viewBar.isOn(SEE_THROUGH_LAYER) && !cleanView.shown(),

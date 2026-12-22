@@ -9,7 +9,10 @@ import {
   addressedSubMap,
   cameBack,
   newMapSearch,
+  opensRestored,
   readNewMapRequest,
+  restoredSearch,
+  restoredVersion,
   savedAddress,
   withoutAsking,
   withSubMap,
@@ -47,6 +50,19 @@ describe('the way back from a match', () => {
     expect(cameBack(paramsOf(entry))).toBe(true);
     expect(addressedStage(paramsOf(entry))).toBe('rules');
     expect(cameBack(withoutAsking(`http://127.0.0.1:5194/${entry}`).searchParams)).toBe(false);
+  });
+});
+
+describe('the address of a map a restore just wrote', () => {
+  it('names the version put back and the one kept before it, once', () => {
+    const restored = { version: 'Dolina 4.0.zip', before: 'Auto/2026-12-03 14-05 before restore.zip' };
+    const entry = restoredSearch(SAVED_ID, restored, new URLSearchParams({ lang: 'pl' }));
+    expect(restoredVersion(paramsOf(entry))).toEqual(restored);
+    const reloaded = withoutAsking(`http://127.0.0.1:5194/${entry}`).searchParams;
+    expect(Object.fromEntries(reloaded)).toEqual({ lang: 'pl', editor: SAVED_ID });
+    // A file read in the map's place restored no version.
+    const replaced = paramsOf(restoredSearch(SAVED_ID, null, new URLSearchParams()));
+    expect([opensRestored(replaced), restoredVersion(replaced)]).toEqual([true, null]);
   });
 });
 
