@@ -189,10 +189,9 @@ export function createDesktopVersionStore(
           );
           staged = join(path, `.${randomBytes(STAGE_ID_BYTES).toString('hex')}${STAGED_EXTENSION}`);
           await disk.create(staged, zip);
-          const target = join(path, file);
-          await disk.rename(staged, target);
+          await utimes(staged, madeAt / MS_PER_SECOND, madeAt / MS_PER_SECOND);
+          await disk.rename(staged, join(path, file));
           staged = undefined;
-          await utimes(target, madeAt / MS_PER_SECOND, madeAt / MS_PER_SECOND);
           // The version is whole under its name: a failed flush of the rename leaves it to the file
           // system to keep, as the installed store's publication does.
           await disk.flushFolder(path).catch(() => undefined);
