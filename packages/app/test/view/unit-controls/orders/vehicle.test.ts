@@ -716,5 +716,12 @@ describe('vehicle picks', () => {
     deck.pickMode.arm({ kind: 'vehicle-deck', vehicle: SHIP_AT_SEA });
     expect(deck.pickMode.handleMouseDown(leftClick)).toBe('missed');
     expect(deck.issued).toEqual([{ kind: 'loadIntoVehicle', vehicle: HANDCART, carrier: SHIP }]);
+
+    // Another own ship under the pick rides in nothing, so the press names a refusal and orders nothing.
+    const ship = harness([SHIP], { vehicles: [under(SHIP_AT_SEA, 'vehicle')] });
+    ship.pickMode.arm({ kind: 'vehicle-deck', vehicle: SHIP });
+    expect(ship.pickMode.aimAt(CLICK.x, CLICK.y, 'none')).toEqual({ kind: 'loadAboard', fits: false });
+    expect(ship.pickMode.handleMouseDown(leftClick)).toBe('missed');
+    expect(ship.issued).toEqual([]);
   });
 });

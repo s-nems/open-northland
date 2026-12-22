@@ -96,9 +96,15 @@ export function rightClickShips(ctx: VehicleContext, selected: ReadonlySet<numbe
     : group.filter((e) => isShip(ctx.content, e)).map((e) => e.id);
 }
 
-/** Whether `carrier` is one of our moored ships a trader's route does not hold, the only thing a land
- *  vehicle may be loaded into. */
-export function isMooredShip(ctx: VehicleContext, carrier: number): boolean {
+/** Whether `vehicle` may be loaded into `carrier`: a land vehicle into one of our moored ships a trader's
+ *  route does not hold. A ship rides in nothing. */
+export function loadsInto(ctx: VehicleContext, vehicle: number, carrier: number): boolean {
+  const self = entityById(ctx.snapshot, vehicle);
+  const land = self !== undefined && isVehicle(self) && !isShip(ctx.content, self);
+  return land && isMooredShip(ctx, carrier);
+}
+
+function isMooredShip(ctx: VehicleContext, carrier: number): boolean {
   const e = entityById(ctx.snapshot, carrier);
   if (e === undefined || !isVehicle(e) || !ownsVehicle(ctx, e) || !isShip(ctx.content, e)) return false;
   const ship = e.components.Vehicle as { moored?: unknown; hauler?: unknown } | undefined;
@@ -157,8 +163,7 @@ export function resolveVehicleRightClick(
   });
   if (armed && hit.enemySettler !== null) return one({ kind: 'strike', enemy: hit.enemySettler });
   const carrier = hit.ownVehicle;
-  if (land && carrier !== null && carrier !== vehicle && isMooredShip(ctx, carrier))
-    return one({ kind: 'loadInto', carrier });
+  if (carrier !== null && loadsInto(ctx, vehicle, carrier)) return one({ kind: 'loadInto', carrier });
   if (armed && hit.enemy !== null) return one({ kind: 'strike', enemy: hit.enemy });
   const drive: VehicleIntent = { kind: 'drive', tile: hit.tile, landing: mods.landing };
   return one(drive, !land && ctx.asks.mooring ? 'mooring' : undefined);
