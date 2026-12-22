@@ -93,7 +93,7 @@ change form as the game reads them; only `roundedTime`, `keptGroups` and `filmle
 
 | Old-folder input | What the importer writes | Note |
 | --- | --- | --- |
-| `setexpierence` on tracks 71..75 and 78 | one `fight` row of their sum | held to 2147483647; track 76 becomes one `catapult` row the same way, 77 is dropped (`unreadExperience`) |
+| `setexpierence` on tracks 71..75 and 78 | one `fight` row of their sum | held to 2147483647; track 76 becomes one `catapult` row the same way, 77 and tracks past 78 are dropped (`unreadExperience`) |
 | `sethouse` and `SetHouse` house name and level | the building's `houseType`, `set`, `variant`, `stage` | the look of the first record bearing the name at that level ([MAP-FORMAT.md "Import of original maps"](MAP-FORMAT.md#import-of-original-maps)) |
 | `attachtohouse` role 1, role 2 | the person's `home`, `work` | role 1 needs a home and role 2 another building; role 4 (builder) and other roles attach nothing |
 | `[AIData]` task priority 0; soldier cap 0 or `AI_MaxUnitLimit` 0 | an `inactive` task of `weight` 1; no `max`, no civilian `cap` | 0 is the original's "never runs" and "no cap" |
@@ -169,7 +169,8 @@ change play. No shipped map has one.
 | `linkOfNoRole` | uses a role column other than 1, 2, 4 |
 | `linkUnfit` | makes a resident of no home or a worker of a home |
 | `builderLink` | attaches a builder to a construction site (role 4); the game plays it, the format cannot hold it (none in the corpus) |
-| `unreadExperience` | gives experience on training track 77, which nothing reads |
+| `unreadExperience` | gives experience on training track 77 or past the last track 78, which nothing reads |
+| `unreadBehaviorMask` | places a person, monster or animal with a behavior mask outside the 32 bits the game reads; the unit stays without the mask |
 
 The import warns per map with each reason's count (`script lines no typed line holds: unknownOpcode
 2`) and per resolved line. `undecodedLine`, `pairOfOneSeat`, `repeatedRow` and changes of form other

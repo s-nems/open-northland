@@ -1785,8 +1785,8 @@ the import makes of each file and line. Format facts:
 - **Refusals the original does not make**: more than 8,192 rules; more than 65,536 units, places,
   groups or bans; more than 512 conditions or actions in a rule; more than 4,096 tasks of a computer seat, palettes or trades of a group, palettes of a line, starting papers,
   weather rectangles, or stock or experience entries of a unit; a unit number outside its field;
-  experience on an unrecorded track other than the original's fight, catapult and training tracks; a
-  landscape object at level 0; a placement name joining a
+  experience on an unrecorded track within the original's range other than its fight, catapult and
+  training tracks; a landscape object at level 0; a placement name joining a
   record no slug leads back to.
 - **Held to format bounds**, each with a warning: strings and page paragraphs cut at 16,384 characters;
   empty page line runs held to 32; page views or moves at nodes past 32-bit left out; source folder
@@ -1795,7 +1795,8 @@ the import makes of each file and line. Format facts:
   no goods lost (`goalOfNoGoods`); a `[misc_music]` code without segments of its own (no music, the
   culture mission, a jingle) left out, so the map plays its player's nation's music as the code did;
   a `[multiplayer]` lobby section on a map no multiplayer list shows left out, and on a joined
-  sub-map without a warning.
+  sub-map without a warning; experience on track 77 or past track 78 left out (`unreadExperience`),
+  and a behavior mask outside 32 bits left off a placed unit (`unreadBehaviorMask`).
 - **Sub-maps**: `StartSubMission` pairs resolve within the map's source (data pack, catalogue archive,
   local folder or archive). A target joins as sub-map `s<k>`, `k` in order of first start
   (`joinSubMaps`, `packages/map-import/src/sub-maps.ts`), when the pair names exactly it, no other

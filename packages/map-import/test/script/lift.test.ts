@@ -327,7 +327,7 @@ describe('liftScript on hostile scripts', () => {
     const { script } = scriptOf('[playerdata]\nplayer 0 1 1 0\n');
     const absurd: MapStaticObjects = {
       buildings: [],
-      humans: [{ tribe: 'viking', role: 'collector', player: 0, hx: 2, hy: 2, behaviourFlags: 2 ** 40 }],
+      humans: [{ tribe: 'viking', role: 'collector', player: 0, hx: 2, hy: 2, missionId: 4294967296 }],
       animals: [],
       vehicles: [],
       guides: [],
