@@ -55,7 +55,7 @@ it("a spectator's switch to another seat closes the open stack and lists that se
   document.body.append(plane);
   let seat = FIRST_SEAT;
   const center = createMessageCenter({
-    ctx: { uiString: () => undefined, cue: () => {} },
+    ctx: { uiString: (_table, _id, fallback) => fallback, cue: () => {} },
     settlerName: (settler) => `settler ${settler.id}`,
     plane,
     bottomInset: 0,
