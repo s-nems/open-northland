@@ -690,8 +690,12 @@ describe('the slots of a page`s files', () => {
     const { model, history, toasts, answers } = await openWithUploads();
     const slow = later();
     answers.set('lektor.wav', slow.answer);
+    const beside = voiceSlot('Polski').querySelector('button');
+    beside?.focus();
     upload(voiceSlot('English'), 'lektor.wav', 'audio/wav');
     await ticks();
+    // The panel drawn anew as the file converts keeps the keyboard, and with it stays open.
+    expect(document.activeElement).toBe(beside);
     expect(voiceSlot('English').querySelector('.editor-files__thumb')?.textContent).toBe('Konwertuję…');
     expect(voiceSlot('Polski').querySelector('.editor-files__thumb')?.getAttribute('data-converting')).toBe(
       'false',

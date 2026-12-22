@@ -2,7 +2,15 @@ import type { AssetId, Language } from '@open-northland/data';
 import type { MoveTarget } from '@open-northland/editor/texts';
 import { formatMessage } from '@open-northland/i18n';
 import type { PageView } from '@open-northland/map-format';
-import { button, element, setAttribute, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import {
+  button,
+  element,
+  setAttribute,
+  setChildren,
+  setHidden,
+  setTip,
+  write,
+} from '@open-northland/ui/parts/dom';
 import { FILM_PLAY_MARK, figureBox } from '@open-northland/world-view/mission-book/markup';
 import type { EditorMessages } from '../../../../i18n/index.js';
 import { SHELL_GLYPH } from '../../../../shell/glyphs.js';
@@ -302,7 +310,7 @@ export function createSheetObject(
           write(waits, sheet.pictureWaits);
           const { row, slot } = slotOf(null);
           slot.show(object.slot);
-          slots.replaceChildren(row);
+          setChildren(slots, [row]);
           setAttribute(root, 'aria-label', sheet.kinds.picture);
           break;
         }
@@ -311,7 +319,7 @@ export function createSheetObject(
           write(waits, sheet.filmWaits);
           const { row, slot } = slotOf(null, true);
           slot.show(object.slot);
-          slots.replaceChildren(row);
+          setChildren(slots, [row]);
           setAttribute(
             root,
             'aria-label',
@@ -323,8 +331,9 @@ export function createSheetObject(
         case 'voice': {
           voice.show(object.slots[0]);
           write(waits, sheet.voiceWaits);
-          slots.replaceChildren(
-            ...object.slots.map((each) => {
+          setChildren(
+            slots,
+            object.slots.map((each) => {
               const { row, slot } = slotOf(each.language);
               slot.show(each.slot);
               return row;
