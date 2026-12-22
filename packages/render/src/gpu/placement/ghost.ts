@@ -11,7 +11,7 @@ import { addBerthMarks } from './berth-marks.js';
 import { type GhostPlot, mintGhostPlot } from './ghost-plot.js';
 import { mintLayerSprite } from './layer-sprite.js';
 import type { PlacementOverlayCell } from './overlay.js';
-import { drawPlotCross, mintPlanRoad, type PlanRoadTextures, plotRim } from './plan-road.js';
+import { drawPlotCross, mintPlanRoad, type PlanRoadTextures, plotRim, REFUSED_TINT } from './plan-road.js';
 import {
   ANCHOR_RING,
   mintPlanStake,
@@ -167,9 +167,8 @@ const PLACEHOLDER_COLOR = 0xc8a04a;
 /** A warned building ghost's golden orange, tuned by eye: plain to tell from the untinted ghost, yellow
  *  enough not to read as the refused-placement red. */
 const BUILDING_WARN_TINT = 0xffc640;
-/** Multiplied over a refused building ghost, with the cover it keeps: fainter than a house that fits, so
- *  the red plot under it carries the refusal. Tuned by eye. */
-const BUILDING_REFUSED_TINT = 0xff6a5a;
+/** The cover a refused building ghost keeps: fainter than a house that fits, so the red plot under it
+ *  carries the refusal. Tuned by eye. */
 const REFUSED_GHOST_ALPHA = 0.42;
 /** The ring on the ground under a started line's first node. */
 const ANCHOR_RING_RADIUS = { x: 9, y: 4.5 } as const;
@@ -510,7 +509,7 @@ export class PlacementGhostLayer {
       // The tints live on the ghost's own sprites, so the shared texture cache a placed building draws
       // from keeps its plain bodies.
       if (ghost.kind === 'building' && ghost.warn === true) sprite.tint = BUILDING_WARN_TINT;
-      if (ghost.kind === 'building' && ghost.refused === true) sprite.tint = BUILDING_REFUSED_TINT;
+      if (ghost.kind === 'building' && ghost.refused === true) sprite.tint = REFUSED_TINT;
       if (ghost.kind === 'gate' && !ghost.ok) sprite.tint = STRING_BLOCKED;
       sprite.x += dx;
       sprite.y += dy;

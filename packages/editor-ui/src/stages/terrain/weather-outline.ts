@@ -1,3 +1,4 @@
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { Viewport } from '@open-northland/render';
 import { BitmapText, Container, Graphics } from 'pixi.js';
 import type { CellGrid } from '../../layers/cells.js';
@@ -38,8 +39,6 @@ const HANDLE_INK_PX = 1.5;
 const HALF_NODE = 0.5;
 /** A node in the middle of an odd row lies this share of a node step east. */
 const ODD_ROW_SHIFT = 0.5;
-/** A row of cell vertices is two rows of nodes, and a vertex two node steps from the next. */
-const NODES_PER_CELL = 2;
 
 /** A label's box in world px. */
 export interface LabelBox {
@@ -95,8 +94,8 @@ export function createWeatherOutline(cells: CellGrid): WeatherOutline {
 
   /** The world point of a place in nodes, lifted by the ground at the vertex nearest it. */
   const at = (hx: number, hy: number): readonly [number, number] => {
-    const row = Math.min(cells.height - 1, Math.max(0, Math.round(hy / NODES_PER_CELL)));
-    const column = Math.min(cells.width - 1, Math.max(0, Math.round((hx - (row & 1)) / NODES_PER_CELL)));
+    const row = Math.min(cells.height - 1, Math.max(0, Math.round(hy / HALF_CELLS_PER_CELL)));
+    const column = Math.min(cells.width - 1, Math.max(0, Math.round((hx - (row & 1)) / HALF_CELLS_PER_CELL)));
     return [hx * NODE_STEP_X, hy * NODE_STEP_Y - cells.liftAt(column, row)];
   };
   /** The frame's corners: half a node outside its nodes, the east side past the odd rows' shift. */

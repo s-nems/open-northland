@@ -307,7 +307,7 @@ export {
 export type { BerthMark, PlacementGhost } from './gpu/placement/ghost.js';
 export type { GhostPlot } from './gpu/placement/ghost-plot.js';
 export type { OverlayBrush, PlacementOverlayCell, PlacementOverlayFrame } from './gpu/placement/overlay.js';
-export type { PlanRoadTextures } from './gpu/placement/plan-road.js';
+export { type PlanRoadTextures, REFUSED_TINT } from './gpu/placement/plan-road.js';
 export type { PlanStakeTextures } from './gpu/placement/plan-stake.js';
 export { WashGeometry, WashMesh } from './gpu/placement/wash-mesh.js';
 export type { RangeRing } from './gpu/selection/range-ring.js';

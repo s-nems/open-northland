@@ -3,9 +3,9 @@ import {
   decodeMapDat,
   decodeMapSize,
   findChunk,
-  HALF_CELLS_PER_CELL,
   lmltToTerrainMap,
   type MapDatTerrainMap,
+  NODES_PER_CELL,
   unpackMapLayer,
 } from '@open-northland/formats/mapdat/index';
 import { errorMessage } from '../errors.js';
@@ -72,10 +72,7 @@ export function mapDatToTerrain(
   if (lmlt === undefined) {
     throw new Error('mapdat: no lmlt landscape-type chunk (cannot build the terrain grid)');
   }
-  const terrain = lmltToTerrainMap(
-    unpackMapLayer(lmlt, size.width * size.height * HALF_CELLS_PER_CELL),
-    size,
-  );
+  const terrain = lmltToTerrainMap(unpackMapLayer(lmlt, size.width * size.height * NODES_PER_CELL), size);
   const decoded: DecodedMap = { map, size };
   const fish = findChunk(map, 'lafm');
   const fishSwarms =
