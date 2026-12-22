@@ -10,9 +10,9 @@ import { element, setHidden, write } from '@open-northland/ui/parts/dom';
 import { noteLine } from '../../../controls/note.js';
 import type { PlaceMark } from '../../../marks/layer.js';
 import { choiceField, type FormControl, type RecipeContext, switchField } from './fields/form.js';
-import { type PageDraft, pageChoice, pageField, pageGone, pageWaits } from './fields/page.js';
+import { type PageDraft, type PageFields, pageChoice, pageField, pageGaps } from './fields/page.js';
 import { liveChoice, placeField, placeMark } from './fields/place.js';
-import { seated, seatField } from './fields/seats.js';
+import { liveSeat, seatField } from './fields/seats.js';
 import { liveRule, type RuleRefusal, ruleField } from './fields/things.js';
 
 const WHOLE_MAP = 'wholeMap';
@@ -79,15 +79,12 @@ export function revealFields(
 }
 
 /** What the author set for what follows a recipe's rule, kept for the session. */
-export interface OutcomeDraft {
+export interface OutcomeDraft extends PageFields {
   reveal: boolean;
   revealTo: Seat | null;
   revealed: RevealDraft;
   next: boolean;
   rule: RuleId | null;
-  page: PageDraft;
-  title: string;
-  body: string;
 }
 
 export function blankOutcome(title: string, page: PageDraft = 'none'): OutcomeDraft {
@@ -142,10 +139,7 @@ export function outcomeFields(
   const own = ctx.words.rules.recipes;
   const said = own.outcome;
   const { draft, key, parts } = options;
-  const revealTo = (): Seat | null => {
-    const seat = draft().revealTo ?? options.seat();
-    return seated(ctx.scope, seat) ? seat : null;
-  };
+  const revealTo = (): Seat | null => liveSeat(ctx.scope, draft().revealTo ?? options.seat());
   const reveal = switchField(
     ctx,
     `${key}.reveal`,
@@ -193,16 +187,7 @@ export function outcomeFields(
           key: `${key}.page`,
           label: pageOf.label,
           optional: pageOf.optional,
-          read: draft,
-          write: (choice) => {
-            draft().page = choice;
-          },
-          title: (text) => {
-            draft().title = text;
-          },
-          body: (text) => {
-            draft().body = text;
-          },
+          draft,
         });
   const revealing = element('div', 'editor-form__grid');
   revealing.append(reveal.element, to.element);
@@ -237,8 +222,7 @@ export function outcomeFields(
       const gaps: string[] = [];
       if (reveals() && (revealTo() === null || revealed.value() === null)) gaps.push(said.parts.reveal);
       if (switchesNext() && liveRule(ctx, draft().rule, objective) === null) gaps.push(said.parts.next);
-      if (page !== null && pageGone(ctx, draft())) gaps.push(own.field.page);
-      else if (page !== null && pageWaits(draft())) gaps.push(said.parts.body);
+      if (page !== null) gaps.push(...pageGaps(ctx, draft(), said.parts.body));
       return gaps;
     },
     outcome() {

@@ -16,7 +16,7 @@ import type { PlaceMark } from '../../../marks/layer.js';
 import { nodePlace, showOnMapButton } from '../../../shell/map/show-on-map.js';
 import { removeButton } from '../form/fields.js';
 import { choiceField, type RecipeContext, switchField } from './fields/form.js';
-import { type PageDraft, pageChoice, pageField, pageGone, pageWaits } from './fields/page.js';
+import { type PageFields, pageChoice, pageField, pageGaps } from './fields/page.js';
 import { liveChoice, placeField, placeMark } from './fields/place.js';
 import { humanSeat } from './fields/seats.js';
 import { blankTrigger, type TriggerDraft, triggerFields } from './trigger.js';
@@ -36,7 +36,7 @@ interface Picked {
   readonly hy: number;
 }
 
-interface Draft {
+interface Draft extends PageFields {
   kind: PassageObjects['kind'];
   objects: Picked[];
   replace: boolean;
@@ -46,9 +46,6 @@ interface Draft {
   sound: boolean;
   soundName: LogicSound | null;
   soundPoint: PlaceChoice<'point'> | null;
-  page: PageDraft;
-  title: string;
-  body: string;
 }
 
 /** „Otwórz przejście”: the objects picked on the map or every object of
@@ -243,16 +240,7 @@ export function createPassageForm(ctx: RecipeContext): RecipeView {
     key: 'recipe.passage.page',
     label: said.page,
     optional: true,
-    read: () => draft,
-    write: (next) => {
-      draft.page = next;
-    },
-    title: (text) => {
-      draft.title = text;
-    },
-    body: (text) => {
-      draft.body = text;
-    },
+    draft: () => draft,
   });
   const objects = element('div', 'editor-recipe__fields');
   objects.append(list, none, pick, most, replacing, noteLine(said.replaceNote));
@@ -333,7 +321,6 @@ export function createPassageForm(ctx: RecipeContext): RecipeView {
       }
       page.show();
     },
-    focus: () => root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),
     missing() {
       const parts: string[] = [];
       if (removed() === null) parts.push(draft.kind === AREA ? said.parts.area : said.parts.objects);
@@ -342,8 +329,7 @@ export function createPassageForm(ctx: RecipeContext): RecipeView {
       parts.push(...trigger.missing());
       if (draft.sound && draft.soundName === null) parts.push(said.parts.sound);
       if (draft.sound && liveChoice(ctx, draft.soundPoint) === null) parts.push(said.parts.soundPoint);
-      if (pageGone(ctx, draft)) parts.push(own.field.page);
-      else if (pageWaits(draft)) parts.push(said.parts.body);
+      parts.push(...pageGaps(ctx, draft, said.parts.body));
       return parts;
     },
     write() {

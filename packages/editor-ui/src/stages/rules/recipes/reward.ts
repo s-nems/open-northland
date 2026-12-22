@@ -19,7 +19,7 @@ import {
   type RecipeContext,
 } from './fields/form.js';
 import { liveChoice, placeField, placeMark } from './fields/place.js';
-import { seated, seatField } from './fields/seats.js';
+import { liveSeat, seatField } from './fields/seats.js';
 import { type RevealDraft, revealFields } from './outcome.js';
 
 /** Editor design value: a reward of goods or men starts at twenty. */
@@ -111,10 +111,7 @@ export function rewardFields(
   const offered = options.kinds ?? KINDS;
   const kinds: readonly (RewardKind | typeof NONE)[] =
     options.optional === true ? [NONE, ...offered] : offered;
-  const other = (): Seat | null => {
-    const seat = draft().other ?? options.other?.() ?? null;
-    return seated(ctx.scope, seat) ? seat : null;
-  };
+  const other = (): Seat | null => liveSeat(ctx.scope, draft().other ?? options.other?.() ?? null);
   const point = (): PlaceChoice<'point'> | null =>
     options.at === undefined ? liveChoice(ctx, draft().point) : options.at();
   const content = (

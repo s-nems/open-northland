@@ -2,20 +2,16 @@ import type { Seat } from '@open-northland/data';
 import { playsAsMultiplayer } from '@open-northland/editor/players';
 import { defeatOnDeath } from '@open-northland/editor/rules';
 import { element } from '@open-northland/ui/parts/dom';
-import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import type { RecipeContext } from './fields/form.js';
-import { type PageDraft, pageChoice, pageField, pageGone, pageWaits } from './fields/page.js';
-import { humanSeat, seated, seatField } from './fields/seats.js';
+import { type PageFields, pageChoice, pageField, pageGaps } from './fields/page.js';
+import { humanSeat, liveSeat, seated, seatField } from './fields/seats.js';
 import { type HeroDraft, heroField } from './hero.js';
 import type { RecipeView } from './view.js';
 
-interface Draft {
+interface Draft extends PageFields {
   hero: HeroDraft;
   loser: Seat | null;
-  page: PageDraft;
-  title: string;
-  body: string;
 }
 
 /** „Porażka po śmierci postaci”: the character, who loses, the page. */
@@ -51,25 +47,13 @@ export function createDefeatForm(ctx: RecipeContext): RecipeView {
     key: 'recipe.defeat.page',
     label: said.page,
     optional: true,
-    read: () => draft,
-    write: (next) => {
-      draft.page = next;
-    },
-    title: (text) => {
-      draft.title = text;
-    },
-    body: (text) => {
-      draft.body = text;
-    },
+    draft: () => draft,
   });
   // On a map listed for multiplayer the defeat switches the rules off for the whole room.
   const lobby = element('div', 'editor-recipe__lobby');
   const root = element('div', 'editor-recipe__fields');
   root.append(hero.element, loser.element, page.element, lobby);
-  const loserSeat = (): Seat | null => {
-    const seat = draft.loser ?? humanSeat(ctx.scope);
-    return seated(ctx.scope, seat) ? seat : null;
-  };
+  const loserSeat = (): Seat | null => liveSeat(ctx.scope, draft.loser ?? humanSeat(ctx.scope));
 
   return {
     players: true,
@@ -81,13 +65,11 @@ export function createDefeatForm(ctx: RecipeContext): RecipeView {
       const room = playsAsMultiplayer(ctx.model.meta, ctx.scope.subMap);
       lobby.replaceChildren(...(room ? [noteLine(own.field.lobbyDisable)] : []));
     },
-    focus: () => root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),
     missing() {
       const parts: string[] = [];
       if (hero.choice() === null) parts.push(said.parts.hero);
       if (loserSeat() === null) parts.push(said.parts.loser);
-      if (pageGone(ctx, draft)) parts.push(own.field.page);
-      else if (pageWaits(draft)) parts.push(said.parts.body);
+      parts.push(...pageGaps(ctx, draft, said.parts.body));
       return parts;
     },
     write() {

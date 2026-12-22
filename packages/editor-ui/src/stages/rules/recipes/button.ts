@@ -7,12 +7,11 @@ import {
 import { buttonReward, NEW_BUTTON_ICON } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
 import { element, setHidden, write } from '@open-northland/ui/parts/dom';
-import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { COST_BOUNDS, FIRST_COST } from '../signals/button-form.js';
 import { createIconPicker } from '../signals/button-icon.js';
 import { type AmountRow, amountRows } from './fields/amounts.js';
 import { choiceField, numberField, type RecipeContext, switchField, textField } from './fields/form.js';
-import { computerSeat, humanSeat, seated, seatField } from './fields/seats.js';
+import { computerSeat, humanSeat, liveSeat, seatField } from './fields/seats.js';
 import { formHeading } from './outcome.js';
 import { blankReward, type RewardDraft, rewardFields, tribeOf } from './reward.js';
 import { blankTrigger, type TriggerDraft, triggerFields } from './trigger.js';
@@ -58,10 +57,7 @@ export function createButtonForm(ctx: RecipeContext): RecipeView {
   const own = ctx.words.rules.recipes;
   const said = own.button;
   let draft = blank();
-  const player = (): Seat | null => {
-    const seat = draft.player ?? humanSeat(ctx.scope);
-    return seated(ctx.scope, seat) ? seat : null;
-  };
+  const player = (): Seat | null => liveSeat(ctx.scope, draft.player ?? humanSeat(ctx.scope));
   const other = (): Seat | null => computerSeat(ctx.scope, player());
   const playerField = seatField(ctx, 'recipe.button.player', said.player, player, (seat) => {
     draft.player = seat;
@@ -178,7 +174,6 @@ export function createButtonForm(ctx: RecipeContext): RecipeView {
       // A button that gives once goes at its press, so it waits for no next one.
       setHidden(cooldown.element, !draft.repeat);
     },
-    focus: () => root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),
     missing: () => [
       ...(player() === null ? [said.parts.player] : []),
       ...trigger.missing(),

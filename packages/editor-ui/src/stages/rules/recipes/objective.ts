@@ -2,7 +2,6 @@ import type { Seat } from '@open-northland/data';
 import { type Ask, blankGoal, objective, type PlaceChoice, slotPick } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
 import { element, setHidden } from '@open-northland/ui/parts/dom';
-import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import {
   choiceField,
   contentEntries,
@@ -12,7 +11,7 @@ import {
   textField,
 } from './fields/form.js';
 import { liveChoice, placeField, placeMark } from './fields/place.js';
-import { computerSeat, humanSeat, seated, seatField } from './fields/seats.js';
+import { computerSeat, humanSeat, liveSeat, seatField } from './fields/seats.js';
 import { blankOutcome, formHeading, type OutcomeDraft, outcomeFields } from './outcome.js';
 import { blankReward, type RewardDraft, rewardFields, tribeOf } from './reward.js';
 import { blankTrigger, type TriggerDraft, triggerFields } from './trigger.js';
@@ -66,10 +65,7 @@ export function createObjectiveForm(ctx: RecipeContext): RecipeView {
     reward: blankReward(true),
   });
   let draft = blank();
-  const player = (): Seat | null => {
-    const seat = draft.player ?? humanSeat(ctx.scope);
-    return seated(ctx.scope, seat) ? seat : null;
-  };
+  const player = (): Seat | null => liveSeat(ctx.scope, draft.player ?? humanSeat(ctx.scope));
   const seat = seatField(ctx, 'recipe.objective.player', said.player, player, (next) => {
     draft.player = next;
   });
@@ -248,7 +244,6 @@ export function createObjectiveForm(ctx: RecipeContext): RecipeView {
         asked.show();
       }
     },
-    focus: () => root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),
     missing() {
       const missing: string[] = [];
       if (player() === null) missing.push(said.parts.player);

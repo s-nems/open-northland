@@ -4,6 +4,7 @@ import { bcp47Tag, countText, formatMessage } from '@open-northland/i18n';
 import type { FolderId, RuleId } from '@open-northland/map-format';
 import { GLYPH } from '@open-northland/ui/icons';
 import { button, element, setDisabled, setHidden, write } from '@open-northland/ui/parts/dom';
+import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import type { PlaceMark, RouteMark } from '../../../marks/layer.js';
 import type { ContentNames } from '../../../reading/content-names.js';
@@ -165,7 +166,7 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
     const view = recipe === null ? undefined : views.get(recipe);
     if (view === undefined || recipe === null) return;
     if (view.missing().length > 0) {
-      view.focus();
+      focusFirst(view);
       return;
     }
     const edit = view.write();
@@ -193,6 +194,10 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
     views.set(id, made);
     return made;
   }
+  /** The keyboard on the first field of `view`. */
+  function focusFirst(view: RecipeView): void {
+    view.element.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus();
+  }
   /** Whether the map has the seats a recipe that names players needs. */
   function hasPlayers(): boolean {
     return scope.script.seats.filter((row) => row.control !== 'none').length >= MIN_PLAYERS;
@@ -218,7 +223,7 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
     if (!focus) return;
     if (view === undefined) cards.querySelector<HTMLElement>('button')?.focus();
     else if (view.players && !hasPlayers()) openPlayers.focus();
-    else view.focus();
+    else focusFirst(view);
   }
   /** The open form as the map and its draft stand: its fields, the preview and the button. */
   function refresh(): void {

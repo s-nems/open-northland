@@ -1,9 +1,8 @@
 import type { Seat } from '@open-northland/data';
 import { meeting } from '@open-northland/editor/rules';
 import { element, setHidden, write } from '@open-northland/ui/parts/dom';
-import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { type RecipeContext, switchField } from './fields/form.js';
-import { computerSeat, humanSeat, seated, seatField } from './fields/seats.js';
+import { computerSeat, humanSeat, liveSeat, seatField } from './fields/seats.js';
 import { blankOutcome, formHeading, type OutcomeDraft, outcomeFields } from './outcome.js';
 import { blankOffer, type OfferDraft, offerFields } from './tribute.js';
 import type { RecipeView } from './view.js';
@@ -28,14 +27,8 @@ export function createMeetingForm(ctx: RecipeContext): RecipeView {
     offer: blankOffer(),
   });
   let draft = blank();
-  const player = (): Seat | null => {
-    const seat = draft.player ?? humanSeat(ctx.scope);
-    return seated(ctx.scope, seat) ? seat : null;
-  };
-  const other = (): Seat | null => {
-    const seat = draft.other ?? computerSeat(ctx.scope, player());
-    return seated(ctx.scope, seat) ? seat : null;
-  };
+  const player = (): Seat | null => liveSeat(ctx.scope, draft.player ?? humanSeat(ctx.scope));
+  const other = (): Seat | null => liveSeat(ctx.scope, draft.other ?? computerSeat(ctx.scope, player()));
   const playerField = seatField(ctx, 'recipe.meeting.player', said.player, player, (seat) => {
     draft.player = seat;
   });
@@ -80,7 +73,6 @@ export function createMeetingForm(ctx: RecipeContext): RecipeView {
       setHidden(offer.element, !draft.tribute);
       if (draft.tribute) offer.show();
     },
-    focus: () => root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),
     missing() {
       const gaps: string[] = [];
       if (player() === null || other() === null || !apart()) gaps.push(said.parts.met);

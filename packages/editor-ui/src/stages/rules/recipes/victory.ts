@@ -2,11 +2,10 @@ import type { Seat } from '@open-northland/data';
 import { playsAsMultiplayer } from '@open-northland/editor/players';
 import { endsByLastStanding, victory } from '@open-northland/editor/rules';
 import { element } from '@open-northland/ui/parts/dom';
-import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import type { RecipeContext } from './fields/form.js';
-import { pageChoice, pageField, pageGone, pageWaits } from './fields/page.js';
-import { computerSeat, humanSeat, seated, seatField } from './fields/seats.js';
+import { pageChoice, pageField, pageGaps } from './fields/page.js';
+import { computerSeat, humanSeat, liveSeat, seatField } from './fields/seats.js';
 import { blankOutcome, type OutcomeDraft } from './outcome.js';
 import { blankTrigger, type TriggerDraft, triggerFields } from './trigger.js';
 import type { RecipeView } from './view.js';
@@ -26,10 +25,7 @@ export function createVictoryForm(ctx: RecipeContext): RecipeView {
     trigger: blankTrigger('rule'),
   });
   let draft = blank();
-  const winner = (): Seat | null => {
-    const seat = draft.winner ?? humanSeat(ctx.scope);
-    return seated(ctx.scope, seat) ? seat : null;
-  };
+  const winner = (): Seat | null => liveSeat(ctx.scope, draft.winner ?? humanSeat(ctx.scope));
   const seat = seatField(ctx, 'recipe.victory.winner', said.winner, winner, (next) => {
     draft.winner = next;
   });
@@ -44,16 +40,7 @@ export function createVictoryForm(ctx: RecipeContext): RecipeView {
     key: 'recipe.victory.page',
     label: said.page,
     optional: true,
-    read: () => draft,
-    write: (next) => {
-      draft.page = next;
-    },
-    title: (text) => {
-      draft.title = text;
-    },
-    body: (text) => {
-      draft.body = text;
-    },
+    draft: () => draft,
   });
   // On a map listed for multiplayer the win changes how the whole room's match ends.
   const lobby = element('div', 'editor-recipe__lobby');
@@ -71,13 +58,11 @@ export function createVictoryForm(ctx: RecipeContext): RecipeView {
         ...(room ? [noteLine(own.field.lobbyDisable)] : []),
       );
     },
-    focus: () => root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),
     missing() {
       const gaps: string[] = [];
       if (winner() === null) gaps.push(said.parts.winner);
       gaps.push(...trigger.missing());
-      if (pageGone(ctx, draft)) gaps.push(own.field.page);
-      else if (pageWaits(draft)) gaps.push(own.outcome.parts.body);
+      gaps.push(...pageGaps(ctx, draft, own.outcome.parts.body));
       return gaps;
     },
     write() {

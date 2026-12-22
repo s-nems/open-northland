@@ -19,7 +19,7 @@ import type { PlaceMark } from '../../../marks/layer.js';
 import { markPlace } from '../../../marks/rule-marks.js';
 import { createShowOnMap } from '../../../shell/map/show-on-map.js';
 import type { RecipeContext } from './fields/form.js';
-import { humanSeat, seated, seatField } from './fields/seats.js';
+import { humanSeat, liveSeat, seatField } from './fields/seats.js';
 import { blankOutcome, formHeading, type OutcomeDraft, outcomeFields } from './outcome.js';
 import { blankReward, type RewardDraft, rewardFields, tribeOf } from './reward.js';
 import type { RecipeView } from './view.js';
@@ -92,10 +92,7 @@ export function createChestForm(ctx: RecipeContext): RecipeView {
       return said.notLand;
     return objectAt(at.hx, at.hy) === null ? null : said.taken;
   };
-  const player = (): Seat | null => {
-    const seat = draft.player ?? humanSeat(ctx.scope);
-    return seated(ctx.scope, seat) ? seat : null;
-  };
+  const player = (): Seat | null => liveSeat(ctx.scope, draft.player ?? humanSeat(ctx.scope));
   const pick = button('on-button editor-recipe__pick', GLYPH.crosshair);
   pick.setAttribute(KEY_ATTRIBUTE, 'recipe.chest.pick');
   pick.append(said.pick);
@@ -182,7 +179,6 @@ export function createChestForm(ctx: RecipeContext): RecipeView {
       write(refused, why ?? '');
       setHidden(refused, why === null);
     },
-    focus: () => root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),
     missing() {
       const gaps: string[] = [];
       if (draft.at === null || refusal() !== null) gaps.push(said.parts.chest);

@@ -9,7 +9,6 @@ import {
   weatherChange,
 } from '@open-northland/editor/rules';
 import { element, setHidden, write } from '@open-northland/ui/parts/dom';
-import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import { choiceField, numberField, type RecipeContext } from './fields/form.js';
 import { liveChoice, placeField, placeMark } from './fields/place.js';
@@ -190,7 +189,6 @@ export function createWeatherForm(ctx: RecipeContext): RecipeView {
       setHidden(back, !draft.lasts || (!changesSky() && !lights));
       if (draft.lasts) seconds.show();
     },
-    focus: () => root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),
     missing() {
       const gaps: string[] = [];
       if (draft.sky === KEEP && draft.light === KEEP) gaps.push(said.parts.change);

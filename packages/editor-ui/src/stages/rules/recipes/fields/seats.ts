@@ -37,6 +37,10 @@ export function seated(scope: MapScopeModel, seat: Seat | null): seat is Seat {
   return scope.script.seats.some((row) => row.seat === seat && row.control !== 'none');
 }
 
+/** `seat` while the map holds it in use; a seat that left reads as not chosen. */
+export const liveSeat = (scope: MapScopeModel, seat: Seat | null): Seat | null =>
+  seated(scope, seat) ? seat : null;
+
 export function seatField(
   ctx: RecipeContext,
   key: string,

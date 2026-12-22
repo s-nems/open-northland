@@ -1,6 +1,5 @@
 import { followUp, type Trigger } from '@open-northland/editor/rules';
 import { element } from '@open-northland/ui/parts/dom';
-import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import type { PlaceMark, RouteMark } from '../../../marks/layer.js';
 import type { FormControl, RecipeContext } from './fields/form.js';
 import { computerSeat, humanSeat } from './fields/seats.js';
@@ -59,7 +58,6 @@ function followUpForm(
       event.show();
       after.show();
     },
-    focus: () => root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),
     missing: () => [
       ...event.missing(),
       ...after.missing(),
