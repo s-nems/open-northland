@@ -661,6 +661,8 @@ export function createNoticeColumn(deps: NoticeColumnDeps): NoticeColumn {
       hover.listing(openKey);
       // A pinned row whose member left takes its bubble with it.
       if (pinned !== null && !pinned.isConnected) pinFull(null);
+      // A bubble on show follows its note as the note is revised.
+      if (bubbleFor?.isConnected === true && !full.hidden) full.replaceChildren(...bubbleOf(bubbleFor));
       // Moving a card that held focus (a stack lifted by a new member) blurs it; give it back.
       if (focused instanceof HTMLElement && focused.isConnected && list.contains(focused)) {
         if (document.activeElement !== focused) focused.focus({ preventScroll: true });
