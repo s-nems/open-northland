@@ -73,11 +73,9 @@ export function createVehiclePanel(deps: VehiclePanelDeps): VehiclePanel {
     deps.plane,
     {
       onBrowse: (step) => browse(step),
-      onOrders: () => {},
       onKickerDoubleClick: () => {
         if (peers.ids.length > 0) actions.selectGroup(peers.ids);
       },
-      onRename: () => {},
       onClose: () => actions.clearSelection(),
     },
     deps.tooltip,

@@ -50,13 +50,7 @@ describe('selection panel rename', () => {
     const renamed: string[] = [];
     const panel = createSelectionPanel(
       plane(1920, 1080),
-      {
-        onBrowse: () => {},
-        onOrders: () => {},
-        onKickerDoubleClick: () => {},
-        onRename: (name) => renamed.push(name),
-        onClose: () => {},
-      },
+      { onRename: (name) => renamed.push(name), onClose: () => {} },
       { show: () => {}, hide: () => {} },
     );
     panel.updateHead({

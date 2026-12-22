@@ -68,9 +68,6 @@ export function createBuildingPanel(deps: BuildingPanelDeps): BuildingPanel {
     deps.plane,
     {
       onBrowse: (step) => browse(step),
-      onOrders: () => {},
-      onKickerDoubleClick: () => {},
-      onRename: () => {},
       onClose: () => actions.clearSelection(),
     },
     deps.tooltip,

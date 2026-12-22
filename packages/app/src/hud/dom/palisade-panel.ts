@@ -36,17 +36,7 @@ export function createPalisadePanel(deps: {
   readonly cancelRoadSite: (id: number) => void;
 }) {
   let shown: PalisadePanelModel | null = null;
-  const frame = createSelectionPanel(
-    deps.plane,
-    {
-      onBrowse: () => {},
-      onOrders: () => {},
-      onKickerDoubleClick: () => {},
-      onRename: () => {},
-      onClose: deps.close,
-    },
-    deps.tooltip,
-  );
+  const frame = createSelectionPanel(deps.plane, { onClose: deps.close }, deps.tooltip);
   frame.element.classList.add('on-palisade-panel');
   const summary = element('div', 'on-palisade-panel__summary');
   const art = element('span', 'on-palisade-panel__art');

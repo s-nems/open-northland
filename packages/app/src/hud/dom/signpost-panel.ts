@@ -25,17 +25,7 @@ export function createSignpostPanel(deps: SignpostPanelDeps) {
   let shown: SignpostPanelModel | null = null;
   let tab = 0;
   let ranked: readonly NetworkStockRow[] = [];
-  const frame = createSelectionPanel(
-    deps.plane,
-    {
-      onBrowse: () => {},
-      onOrders: () => {},
-      onKickerDoubleClick: () => {},
-      onRename: () => {},
-      onClose: deps.close,
-    },
-    deps.tooltip,
-  );
+  const frame = createSelectionPanel(deps.plane, { onClose: deps.close }, deps.tooltip);
   frame.element.classList.add('on-signpost');
   const stock = element('div', 'on-signpost-stock');
   const title = createSection();
