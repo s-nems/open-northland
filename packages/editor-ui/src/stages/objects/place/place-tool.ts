@@ -99,7 +99,6 @@ export interface PlaceToolDeps {
   readonly putDown: () => void;
 }
 
-/** Whether `entry` is a person's kind, which a drag lays as a squad. */
 const isSignpost = (entry: CatalogueEntry): boolean => entry.thing === 'owned' && entry.kind === 'signpost';
 
 /** The key the mouse line names for a straight run, as the keyboard prints it. */
@@ -107,6 +106,13 @@ const SHIFT_KEY = 'Shift';
 
 /** How far apart the game keeps a player's signposts, in hexes. */
 const SIGNPOST_SPACING_NODES = components.SIGNPOST_SPACING_NODES;
+
+/** What a drag of the left button does: place copies as it goes, or lay people in ranks or a run of
+ *  palisade once the button comes up. */
+type Drag =
+  | { readonly kind: 'held'; readonly held: HeldPlacing }
+  | { readonly kind: 'squad'; readonly laid: SquadDrag }
+  | { readonly kind: 'run'; readonly run: Run };
 
 /** „Postaw” on the map: armed, it follows the pointer with the ghost and places on a click. */
 export interface PlaceTool {
@@ -142,16 +148,10 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     }
   };
   let altHeld = false;
-  /** Set from a press that placed until its release, which then places nothing more. */
-  let placedOnPress = false;
-  /** A held press placing a copy on each node its drag reaches. */
-  let held: HeldPlacing | null = null;
-  /** A drag laying people in ranks. */
-  let squad: SquadDrag | null = null;
-  /** A drag laying a run of palisade, and whether Esc took one back before the button came up, so the
-   *  release places nothing. */
-  let run: Run | null = null;
-  let runDropped = false;
+  let drag: Drag | null = null;
+  /** Whether the press placed as it landed or its drag ended before the button came up, so the release
+   *  places nothing more. */
+  let spent = false;
   let shiftHeld = false;
   /** The sprite of the kind and level the ghost shows, by `name:level`. */
   let sprite: { readonly key: string; readonly sprite: MapObjectSprite | null } | null = null;
@@ -171,19 +171,18 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     { inputs: [{ key: SHIFT_KEY }], does: words.mouse.straight },
     cancelKey,
   ];
-  // While Alt is held the left button's hint says what Alt + click does already; a person's kind says
-  // that a drag lays a squad and a palisade's that it lays a run, whose drag says how to keep it straight
-  // and how to take it back; a held press says how to take its copies back.
-  const tellMouse = (left: string, drag: ToolHint | null = null): void =>
+  // While Alt is held the left button's hint says what Alt + click does already; `lays` says what a drag
+  // of the kind lays. A drag says how to take it back, a run's also how to keep it straight.
+  const tellMouse = (left: string, lays: ToolHint | null = null): void =>
     map.setMouse({
       left,
-      right: held === null ? words.mouse.erasesSection : words.mouse.cancelsStroke,
+      right: drag === null ? words.mouse.erasesSection : words.mouse.cancelsStroke,
       keys:
-        run !== null
-          ? runKeys
-          : held !== null
-            ? [cancelKey]
-            : [...(altHeld ? [] : [takeKey]), ...(drag === null ? [] : [drag]), ...deps.keys()],
+        drag === null
+          ? [...(altHeld ? [] : [takeKey]), ...(lays === null ? [] : [lays]), ...deps.keys()]
+          : drag.kind === 'run'
+            ? runKeys
+            : [cancelKey],
     });
   /** The hint of what a drag of `entry` lays. */
   const dragKeyOf = (entry: CatalogueEntry): ToolHint =>
@@ -195,7 +194,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   const squads = createSquads({
     ...deps,
     ownedTrial: trials.ownedTrial,
-    tell: (left) => tellMouse(left, squadKey),
+    tell: (left) => tellMouse(left),
     refused,
     ownEdit: asOwnEdit,
   });
@@ -241,12 +240,12 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     }
     const placesText = formatMessage(words.mouse.places, { kind: placing.entry.label });
     const dragKey = dragKeyOf(entry);
-    if (run !== null) {
-      runs.draw(run, shiftHeld);
+    if (drag?.kind === 'run') {
+      runs.draw(drag.run, shiftHeld);
       return;
     }
-    if (squad !== null && entry.thing === 'owned') {
-      squads.draw(squad, entry, placing);
+    if (drag?.kind === 'squad' && entry.thing === 'owned') {
+      squads.draw(drag.laid, entry, placing);
       return;
     }
     if (hover === null) {
@@ -307,12 +306,6 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     if (squads.lay(laid, entry, placing)) placedAt = laid.to;
     draw();
   };
-  /** Take the run back: its ghosts go and nothing is laid. */
-  const dropRun = (): void => {
-    if (run === null) return;
-    run = null;
-    runs.clear();
-  };
   const place = (at: Tile): void => {
     const placing = deps.placing(at);
     const trial = trials.trialAt(at, placing);
@@ -351,19 +344,34 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       place(at);
       return;
     }
-    held = pressPlacing({ ...deps, trials, placement, ownEdit: asOwnEdit }, at);
+    const held = pressPlacing({ ...deps, trials, placement, ownEdit: asOwnEdit }, at);
+    drag = { kind: 'held', held };
     if (held.placed > 0) placedAt = at;
     draw();
   };
-  /** The held press ends: its copies stay, or with `cancel` go; a press that placed none says why its
-   *  node took nothing. */
-  const endHeld = (cancel: boolean): void => {
-    const ending = held;
-    held = null;
+  /** The drag ends without laying anything: the copies of a held press stay, or with `cancel` go, and one
+   *  that placed none says why its node took nothing. */
+  const endDrag = (cancel: boolean): void => {
+    const ending = drag;
+    drag = null;
     if (ending === null) return;
-    if (cancel) ending.cancel();
-    else ending.end();
-    if (!cancel && ending.placed === 0 && ending.pressRefusal !== null) refused(ending.pressRefusal);
+    spent = true;
+    if (ending.kind === 'run') runs.clear();
+    if (ending.kind !== 'held') return;
+    const { held } = ending;
+    if (cancel) held.cancel();
+    else held.end();
+    if (!cancel && held.placed === 0 && held.pressRefusal !== null) refused(held.pressRefusal);
+  };
+  /** The tool leaves the map, its drag ended as `cancel` says. */
+  const putAway = (cancel: boolean): void => {
+    endDrag(cancel);
+    armed = false;
+    hover = null;
+    map.signposts.hold(null);
+    map.ghost(null);
+    map.units.hover(null, false);
+    map.setMouse(null);
   };
   /** Take the landscape object drawn under the press, else the one on its node, else the node's shoal,
    *  else an animal standing there. */
@@ -391,15 +399,15 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   const holdShift = (held: boolean): void => {
     if (shiftHeld === held) return;
     shiftHeld = held;
-    if (run !== null) draw();
+    if (drag?.kind === 'run') draw();
   };
   const options = { signal: lifetime.signal };
-  // The right button's menu press during a held press takes its copies back, where no move told of it.
+  // The right button's menu press during a drag takes it back, where no move told of it.
   map.canvas.addEventListener(
     'contextmenu',
     () => {
-      if (held === null) return;
-      endHeld(true);
+      if (drag === null) return;
+      endDrag(true);
       draw();
     },
     options,
@@ -416,11 +424,11 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     },
     options,
   );
-  // A held press whose button came up unseen, as the window or the pointer's capture was lost, keeps
-  // what it placed; in the capture phase, before the move hovers the map.
+  // A drag whose button came up unseen, as the window or the pointer's capture was lost, keeps what it
+  // placed and lays nothing; in the capture phase, before the move hovers the map.
   const endUnheld = (event: PointerEvent): void => {
-    if (held === null || (event.buttons & LEFT_HELD) !== 0) return;
-    endHeld(false);
+    if (drag === null || (event.buttons & LEFT_HELD) !== 0) return;
+    endDrag(false);
     draw();
   };
   window.addEventListener('pointermove', endUnheld, { ...options, capture: true });
@@ -428,27 +436,22 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   window.addEventListener(
     'blur',
     () => {
-      if (held === null) return;
-      endHeld(false);
+      if (drag === null) return;
+      endDrag(false);
       draw();
     },
     options,
   );
-  // Esc takes a run or a held press back and keeps the tool, before the shell hears it and puts the tool down; in the
+  // Esc takes the drag back and keeps the tool, before the shell hears it and puts the tool down; in the
   // capture phase, as the brush's stroke hears it.
   window.addEventListener(
     'keydown',
     (event) => {
-      const stroking = run !== null || held !== null;
-      if (event.key !== ESCAPE_KEY || !stroking || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key !== ESCAPE_KEY || drag === null || event.ctrlKey || event.metaKey || event.altKey) return;
       if (isFieldKey(event)) return;
       event.preventDefault();
       event.stopPropagation();
-      if (held !== null) endHeld(true);
-      else {
-        dropRun();
-        runDropped = true;
-      }
+      endDrag(true);
       draw();
     },
     { ...options, capture: true },
@@ -470,76 +473,59 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
         tool: true,
         // The press places, so what it places shows while the button is still held.
         dragging(at) {
-          placedOnPress = false;
-          runDropped = false;
+          spent = false;
           if (altHeld || hover?.offMap === true) return;
           const placing = deps.placing(at);
           // A person's press starts a squad, and a palisade's a run, which the release lays.
           if (isFigureEntry(placing.entry)) {
-            squad = { from: at, to: at };
+            drag = { kind: 'squad', laid: { from: at, to: at } };
             draw();
             return;
           }
           const started = runs.start(at, placing);
           if (started !== null) {
-            run = started;
+            drag = { kind: 'run', run: started };
             draw();
             return;
           }
           press(at);
-          placedOnPress = true;
+          spent = true;
         },
         dropped() {
-          endHeld(true);
-          squad = null;
-          dropRun();
+          endDrag(true);
           draw();
         },
         hovering(at, offMap) {
           if (at?.col !== placedAt?.col || at?.row !== placedAt?.row) placedAt = null;
-          const last = held !== null && at !== null && !offMap ? held.reach(at) : null;
+          const last = drag?.kind === 'held' && at !== null && !offMap ? drag.held.reach(at) : null;
           if (last !== null) placedAt = last;
           hover = at === null ? null : { at, offMap };
-          if (squad !== null && at !== null && !offMap) squad = { from: squad.from, to: at };
-          if (run !== null && at !== null) run.to = at;
+          if (drag?.kind === 'squad' && at !== null && !offMap)
+            drag = { kind: 'squad', laid: { from: drag.laid.from, to: at } };
+          if (drag?.kind === 'run' && at !== null) drag.run.to = at;
           draw();
         },
         picked(at, _size, press) {
-          const pressPlaced = placedOnPress;
-          placedOnPress = false;
-          endHeld(false);
-          const laid = squad;
-          squad = null;
-          if (laid !== null && !press.alt) {
-            lay(laid);
+          const released = drag;
+          const pressSpent = spent;
+          endDrag(false);
+          spent = false;
+          if (released?.kind === 'squad' && !press.alt) {
+            lay(released.laid);
             return;
           }
-          const drawn = run;
-          dropRun();
-          if (drawn !== null) {
-            if (runs.end(drawn, shiftHeld)) placedAt = drawn.to;
+          if (released?.kind === 'run') {
+            if (runs.end(released.run, shiftHeld)) placedAt = released.run.to;
             draw();
             return;
           }
-          if (runDropped) {
-            runDropped = false;
-            return;
-          }
-          if (pressPlaced) return;
+          if (pressSpent) return;
           if (press.alt) take(at, press);
           else if (hover?.offMap === true) refused(words.refusals.outsideMap);
           else place(at);
         },
         cancelled() {
-          endHeld(true);
-          armed = false;
-          squad = null;
-          dropRun();
-          hover = null;
-          map.signposts.hold(null);
-          map.ghost(null);
-          map.units.hover(null, false);
-          map.setMouse(null);
+          putAway(true);
           deps.putDown();
         },
       });
@@ -547,27 +533,18 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     },
     release() {
       if (!armed) return;
-      endHeld(false);
-      armed = false;
-      squad = null;
-      dropRun();
-      hover = null;
-      map.signposts.hold(null);
-      map.ghost(null);
-      map.units.hover(null, false);
-      map.setMouse(null);
+      putAway(false);
       map.release();
     },
     refresh: draw,
     takeAt: (at, press) => take(at, press),
     dispose() {
-      endHeld(false);
+      endDrag(false);
       armed = false;
       lifetime.abort();
       stop();
       stopSpots();
       map.signposts.hold(null);
-      dropRun();
       runs.dispose();
       map.ghost(null);
     },

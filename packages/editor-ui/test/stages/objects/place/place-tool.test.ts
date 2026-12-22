@@ -781,4 +781,40 @@ describe('a run of palisade', () => {
     expect([history.nextUndo, seen.putDowns]).toEqual([null, 0]);
     expect(seen.keys).toContain('przeciągnięty stawia cały ciąg');
   });
+
+  it('lays nothing of a run whose button came up unseen', async () => {
+    const { history, pick, seen } = await armedTool(palisade());
+    pick.hovering?.(FREE_NODE, false);
+    pick.dragging?.(FREE_NODE, 0);
+    window.dispatchEvent(new MouseEvent('pointermove', { buttons: 0 }));
+    pick.hovering?.({ col: 1, row: 0 }, false);
+    expect([seen.sowing.at(-1), seen.ghosts.at(-1)?.note, history.nextUndo]).toEqual([null, null, null]);
+  });
+});
+
+describe('a squad laid by a drag', () => {
+  it('is taken back on Esc, the tool kept and nothing laid on the release', async () => {
+    const entry: CatalogueEntry = {
+      thing: 'owned',
+      kind: 'person',
+      slug: 'woman',
+      group: null,
+      tribe: 'viking',
+      people: 'Wikingowie',
+      label: 'Kobieta',
+      house: null,
+      looks: 1,
+      person: null,
+      search: SEARCH,
+    };
+    const { history, pick, seen } = await armedTool({ entry, level: 0, owner: 0 });
+    pick.hovering?.(FREE_NODE, false);
+    pick.dragging?.(FREE_NODE, 0);
+    pick.hovering?.({ col: 3, row: 3 }, false);
+    expect(seen.keys).toEqual(['przerywa pociągnięcie']);
+    const esc = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    window.dispatchEvent(esc);
+    pick.picked(FREE_NODE, 0, CLICK);
+    expect([esc.defaultPrevented, history.nextUndo, seen.toasts, seen.putDowns]).toEqual([true, null, [], 0]);
+  });
 });
