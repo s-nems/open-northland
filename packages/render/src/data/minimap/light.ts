@@ -175,8 +175,8 @@ function lambert(
     const up = clamp(row - 1, 0, height - 1) * width;
     const down = clamp(row + 1, 0, height - 1) * width;
     for (let col = 0; col < width; col++) {
-      const l = col + left < 0 ? 0 : col + left;
-      const r = col + left + 1 > lastCol ? lastCol : col + left + 1;
+      const l = Math.max(col + left, 0);
+      const r = Math.min(col + left + 1, lastCol);
       const nw = heights[up + l] ?? 0;
       const ne = heights[up + r] ?? 0;
       const sw = heights[down + l] ?? 0;

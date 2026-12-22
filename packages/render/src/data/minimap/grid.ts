@@ -37,9 +37,7 @@ export function boxBlur(
       tmp[base + col] = sum * colNorm;
       const enter = col + radiusCols + 1;
       const leave = col - radiusCols;
-      sum +=
-        (values[base + (enter > lastCol ? lastCol : enter)] ?? 0) -
-        (values[base + (leave < 0 ? 0 : leave)] ?? 0);
+      sum += (values[base + Math.min(enter, lastCol)] ?? 0) - (values[base + Math.max(leave, 0)] ?? 0);
     }
   }
   for (let col = 0; col < width; col++) {
@@ -50,8 +48,7 @@ export function boxBlur(
       const enter = row + radiusRows + 1;
       const leave = row - radiusRows;
       sum +=
-        (tmp[(enter > lastRow ? lastRow : enter) * width + col] ?? 0) -
-        (tmp[(leave < 0 ? 0 : leave) * width + col] ?? 0);
+        (tmp[Math.min(enter, lastRow) * width + col] ?? 0) - (tmp[Math.max(leave, 0) * width + col] ?? 0);
     }
   }
   return out;

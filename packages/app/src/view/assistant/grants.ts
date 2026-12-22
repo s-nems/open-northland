@@ -77,7 +77,7 @@ export function assistantGrantsSeam(
         if (id === 'moveFlags') return host.assistantMovesFlags(seat);
         if (id === 'foundFamilies') return host.assistantFoundsFamilies(seat);
         const goods = grantGoods.get(id);
-        return goods !== undefined && goods.every((goodType) => granted.has(goodType));
+        return goods?.every((goodType) => granted.has(goodType)) ?? false;
       };
       return Object.fromEntries(GRANT_IDS.map((id) => [id, on(id)])) as Record<AssistantGrantId, boolean>;
     },

@@ -1,10 +1,10 @@
 /** Clamp `v` into the inclusive `[lo, hi]` range (callers pass `lo ≤ hi`). */
 export function clamp(v: number, lo: number, hi: number): number {
-  return v < lo ? lo : v > hi ? hi : v;
+  return Math.min(Math.max(v, lo), hi);
 }
 
 export function clamp01(v: number): number {
-  return v < 0 ? 0 : v > 1 ? 1 : v;
+  return Math.min(Math.max(v, 0), 1);
 }
 
 /** Linear interpolate from `a` to `b` by `t`, unclamped - a bounded blend clamps `t` itself. */

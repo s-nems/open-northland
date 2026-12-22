@@ -244,7 +244,7 @@ export function lapMark(i: number, time: number, hull: Hull, sail: number, out: 
   const sin = Math.sin(angle);
   const centre = (hull.bow + hull.stern) / 2;
   const half = (hull.bow - hull.stern) / 2;
-  const forward = cos > 0 ? cos : 0;
+  const forward = Math.max(cos, 0);
   const push = sail * BOW_PUSH_PX * forward * forward;
   out.x = centre + half * cos + push;
   out.y = hull.centreline + hull.beam * sin;

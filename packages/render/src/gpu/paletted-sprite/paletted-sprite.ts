@@ -1,4 +1,5 @@
 import { Mesh, type MeshGeometry, type Shader, type TextureSource } from 'pixi.js';
+import { clamp } from '../../data/math.js';
 import type { AtlasFrame } from '../../data/sprites/index.js';
 import type { ClothWind } from '../sway/cloth-wind.js';
 import {
@@ -80,7 +81,7 @@ export class PalettedSprite extends Mesh<MeshGeometry, Shader> {
    *  because the shader has no bounds check of its own. */
   set player(row: number) {
     const rows = this.vars.uniforms.uLutSize[1] ?? 1;
-    this.vars.uniforms.uPlacement[3] = row < 0 ? 0 : row > rows - 1 ? rows - 1 : row;
+    this.vars.uniforms.uPlacement[3] = clamp(row, 0, rows - 1);
     this.vars.update();
   }
   get player(): number {

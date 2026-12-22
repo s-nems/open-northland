@@ -272,8 +272,7 @@ export function createLanguageBar(
       const hasOptional = view.optional.length > 0;
       root.dataset.hasOptional = String(hasOptional);
       const activeInPick =
-        document.activeElement === pick ||
-        (pickPopover !== null && pickPopover.body.contains(document.activeElement));
+        document.activeElement === pick || pickPopover?.body.contains(document.activeElement) === true;
       if (!hasOptional && pickPopover?.open === true) pickPopover.close();
       setHidden(pick, !hasOptional);
       if (!hasOptional && activeInPick) add.focus();

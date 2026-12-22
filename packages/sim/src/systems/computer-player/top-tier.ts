@@ -69,7 +69,7 @@ export function holdsUpgradeBill(
   const from = world.get(building, Building).buildingType;
   const bill = billTablesOf(world, ctx.content).upgradeBillByTarget.get(from)?.get(target);
   const pile = world.tryGet(building, Stockpile)?.amounts;
-  return bill !== undefined && bill.every((line) => (pile?.get(line.goodType) ?? 0) >= line.amount);
+  return bill?.every((line) => (pile?.get(line.goodType) ?? 0) >= line.amount) ?? false;
 }
 
 /** The command upgrading `building` straight to `target`. */

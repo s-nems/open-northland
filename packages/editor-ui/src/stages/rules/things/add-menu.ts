@@ -86,7 +86,7 @@ export function createAddMenu<Kind extends string>(
   });
   menu.append(...items);
   menu.addEventListener('keydown', (event) => {
-    const at = items.findIndex((item) => item === document.activeElement);
+    const at = items.indexOf(document.activeElement as HTMLButtonElement);
     const next = lineWalk(event.key, at, items.length);
     if (next === null) return;
     event.preventDefault();

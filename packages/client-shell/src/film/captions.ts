@@ -165,7 +165,7 @@ export function createFilmCaptions(
   });
   menu.addEventListener('keydown', (event) => {
     const options = [...menu.querySelectorAll('button')];
-    const at = options.findIndex((option) => option === document.activeElement);
+    const at = options.indexOf(document.activeElement as HTMLButtonElement);
     const moves: Readonly<Record<string, number>> = {
       ArrowDown: (at + 1) % options.length,
       ArrowUp: (at + options.length - 1) % options.length,

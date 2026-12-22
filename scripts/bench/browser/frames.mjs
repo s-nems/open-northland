@@ -414,6 +414,7 @@ try {
       metadata.failure.browser = await page.evaluate(() => ({
         hidden: document.hidden,
         tick: window.__opennorthland?.host.tick,
+        // biome-ignore lint/performance/useDomNodeTextContent: textContent adds the text of hidden panels
         text: document.body.innerText.slice(-4000),
       }));
       await page.screenshot({ path: resolve(output, 'failure.png'), timeout: 10000 });

@@ -279,7 +279,7 @@ function readCheck(raw: unknown): SavedCheck {
   const refused: CheckedStage[] = [];
   for (const item of Array.isArray(stored.refused) ? stored.refused.slice(0, VALIDATION_STAGES.length) : []) {
     if (!isRecordOf(item) || !Array.isArray(item.refusals)) continue;
-    const order = VALIDATION_STAGES.findIndex((stage) => stage === item.stage);
+    const order = VALIDATION_STAGES.indexOf(item.stage as ValidationStage);
     const stage = VALIDATION_STAGES[order];
     const last = refused.at(-1);
     if (stage === undefined || (last !== undefined && VALIDATION_STAGES.indexOf(last.stage) >= order))
