@@ -46,10 +46,6 @@ const ROOM: RoomSettings = {
 const SHIPPED_INDEX: typeof fetch = async (input) =>
   String(input) === '/maps-index.json' ? Response.json([]) : new Response(null, { status: 404 });
 
-async function settle(): Promise<void> {
-  for (let i = 0; i < 40; i++) await new Promise((resolve) => setTimeout(resolve, 0));
-}
-
 /** One client's room map transfer over a relay peer, with its own installed maps. */
 async function member(
   peer: Peer,
@@ -147,13 +143,18 @@ async function lobby(server: typeof fetch, origin: 'catalog' | 'user' = 'catalog
   b.send({ kind: 'setCompatibility', compatibility: { ...TEST_COMPATIBILITY, map: null } });
   const host = await member(a, 'Ania', { installed: true, server, origin });
   const guest = await member(b, 'Bartek', { installed: false, server, origin });
-  const run = async (): Promise<void> => {
-    for (let round = 0; round < 4; round++) {
-      host.pump();
-      guest.pump();
-      await settle();
-    }
-  };
+  /** Carries the relay's messages until both hold the verified map and the guest's notice is gone. */
+  const run = (): Promise<void> =>
+    vi.waitFor(
+      () => {
+        host.pump();
+        guest.pump();
+        expect(host.verified.at(-1)?.fingerprint).toBe(TINY_CATALOG_FINGERPRINT);
+        expect(guest.verified.at(-1)?.fingerprint).toBe(TINY_CATALOG_FINGERPRINT);
+        expect(guest.notices.at(-1)).toBe('hide');
+      },
+      { interval: 1 },
+    );
   return { a, b, host, guest, run, advance: s.advance };
 }
 
@@ -161,9 +162,7 @@ describe('a catalogue map in a lobby', () => {
   it('reaches a member without it from the catalogue server, verified, without the relay', async () => {
     const { a, host, guest, run } = await lobby(catalogServer([ENTRY]));
     await run();
-    expect(host.verified.at(-1)?.fingerprint).toBe(TINY_CATALOG_FINGERPRINT);
     expect(guest.catalogInstall).toHaveBeenCalledWith(ROOM.catalogMap, expect.anything());
-    expect(guest.verified.at(-1)?.fingerprint).toBe(TINY_CATALOG_FINGERPRINT);
     expect((await guest.store.list()).map((record) => record.mapId)).toEqual([MAP_ID]);
     expect(a.of('mapRequest')).toHaveLength(0);
     expect(guest.notices).toEqual(['show', 'hide']);
@@ -180,7 +179,6 @@ describe('a catalogue map in a lobby', () => {
     await run();
     expect(a.of('mapRequest')).toEqual([{ kind: 'mapRequest', from: 'Bartek' }]);
     expect(b.last('blob')).toMatchObject({ type: 'map', from: 'Ania' });
-    expect(guest.verified.at(-1)?.fingerprint).toBe(TINY_CATALOG_FINGERPRINT);
     // The unreachable catalogue never downloaded a map, so only the relayed blob's verify shows.
     expect(guest.notices).toEqual(['show', 'hide']);
     expect([...host.errors, ...guest.errors]).toEqual([]);
@@ -193,10 +191,9 @@ it('delivers a locally imported user map through the relay without consulting th
   expect(host.catalogInstall).not.toHaveBeenCalled();
   expect(guest.catalogInstall).not.toHaveBeenCalled();
   expect(b.last('blob')).toMatchObject({ type: 'map', from: 'Ania' });
-  expect(guest.verified.at(-1)?.fingerprint).toBe(TINY_CATALOG_FINGERPRINT);
   expect([...host.errors, ...guest.errors]).toEqual([]);
   // The creator deposits its own map once, and the relay serves it without asking the creator again.
-  expect(host.deposits()).toBe(1);
+  await vi.waitFor(() => expect(host.deposits()).toBe(1), { interval: 1 });
   expect(a.of('blob')).toEqual([]);
   const asked = a.of('mapRequest').length;
   advance(TRANSFER_REQUEST_COOLDOWN_MS);

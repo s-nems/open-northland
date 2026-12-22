@@ -74,8 +74,7 @@ it('paints the notice before a delivered map is verified and takes it down after
   steps.length = 0;
   const bytes = await encodeMapTransfer(handle, { kind: 'user' });
   transfer.observeBlob({ kind: 'blob', type: 'map', from: 'Host', tick: null, bytes });
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  expect(steps).toEqual(['show']);
+  await vi.waitFor(() => expect(steps).toEqual(['show']), { interval: 1 });
   painted();
   await vi.waitFor(() => expect(onVerified).toHaveBeenLastCalledWith(expect.objectContaining(handle)));
   expect(steps).toEqual(['show', 'painted', 'verify', 'hide']);
