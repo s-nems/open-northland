@@ -34,7 +34,8 @@ import { announcedMapVersion } from './model.js';
 import { type PreparedNetworkSave, readNetworkSave, validateNetworkSave } from './save.js';
 import { restoreSavedSeats, savedMapOptions, savedMapWorld, savedRoster } from './saved-roster.js';
 
-export async function prepareRoomCreation(choice: CreateChoice, params: URLSearchParams) {
+/** What both creating a room and changing its map need: the verified map, its seats and its save. */
+async function loadRoomChoice(choice: CreateChoice) {
   const save = choice.kind === 'save' ? await readNetworkSave(choice.bytes) : null;
   const mapId = choice.kind === 'map' ? choice.mapId : save?.header.mapId;
   if (!mapId) throw new Error('Missing map');
@@ -86,40 +87,90 @@ export async function prepareRoomCreation(choice: CreateChoice, params: URLSearc
           save.header.entry === null ? undefined : [...savedSeats.values()],
         );
   const savedSession = save === null ? null : savedRoster(save);
-  const rules =
-    save === null
-      ? withMapOreYield(lobbyRules(initialLobbyOptions(params, ROOM_ALLIED_VISION)), metadata?.roomDefaults)
-      : await validateNetworkSave(save, handle);
   // The saving client's fog memory is its own seat's alone: every member would download it for nothing.
   const initial: PreparedNetworkSave | null =
     save === null ? null : await prepareInitialSave({ ...save, presentation: null });
   const origin = metadata?.provenance?.kind ?? cached?.origin;
   const catalog = playable?.catalog;
   const version = announcedMapVersion(readVerifiedMapDocuments(handle).meta);
+  return {
+    save,
+    mapId,
+    world,
+    handle,
+    script,
+    metadata,
+    seats,
+    savedSession,
+    initial,
+    origin,
+    catalog,
+    version,
+    local,
+  };
+}
+
+type LoadedChoice = Awaited<ReturnType<typeof loadRoomChoice>>;
+
+/** How members without the map fetch it: an installed catalogue map by reference, else its origin. */
+function mapDeliveryOf(base: LoadedChoice): Pick<RoomSettings, 'mapOrigin' | 'catalogMap'> {
+  return base.catalog !== undefined && base.local !== null
+    ? {
+        mapOrigin: 'catalog' as const,
+        catalogMap: {
+          entryId: base.catalog.entryId,
+          mapId: base.mapId,
+          // The catalogue lists the conversion by its rules fingerprint, which the record keeps.
+          fingerprint: base.catalog.fingerprint,
+          irVersion: base.catalog.irVersion,
+        },
+      }
+    : // A catalogue map known only from a relay delivery has no entry to announce.
+      base.origin === 'mod' || base.origin === 'user'
+      ? { mapOrigin: base.origin }
+      : {};
+}
+
+export async function prepareRoomCreation(choice: CreateChoice, params: URLSearchParams) {
+  const base = await loadRoomChoice(choice);
+  const { save, handle, script, metadata, seats, savedSession, initial, version } = base;
+  const rules =
+    save === null
+      ? withMapOreYield(lobbyRules(initialLobbyOptions(params, ROOM_ALLIED_VISION)), metadata?.roomDefaults)
+      : await validateNetworkSave(save, handle);
   const settings: RoomSettings = {
     name: choice.name,
-    world,
+    world: base.world,
     seed: save?.header.seed ?? drawSessionSeed(),
     rules,
     ...(save === null ? roomMapOptions(script, params) : savedMapOptions(save)),
     speed: savedSession?.descriptor.speed ?? DEFAULT_SESSION_SPEED,
     kickedSeatMode: 'idle',
-    // An installed catalogue map is announced by reference, so members fetch it from the catalogue.
-    ...(catalog !== undefined && local !== null
-      ? {
-          mapOrigin: 'catalog' as const,
-          catalogMap: {
-            entryId: catalog.entryId,
-            mapId,
-            // The catalogue lists the conversion by its rules fingerprint, which the record keeps.
-            fingerprint: catalog.fingerprint,
-            irVersion: catalog.irVersion,
-          },
-        }
-      : // A catalogue map known only from a relay delivery has no entry to announce.
-        origin === 'mod' || origin === 'user'
-        ? { mapOrigin: origin }
-        : {}),
+    ...mapDeliveryOf(base),
+    ...(version === undefined ? {} : { mapVersion: version }),
+    ...(initial === null ? {} : { initialSave: initial.identity }),
+  };
+  return { settings, seats, initial, handle };
+}
+
+/** A creator's replacement of the room's map or save in the lobby; room-level settings stay unless a
+ *  save brings its own rules, seed and speed. */
+export async function prepareRoomMapChange(choice: CreateChoice, current: RoomSettings) {
+  const base = await loadRoomChoice(choice);
+  const { save, handle, script, metadata, seats, savedSession, initial, version } = base;
+  const rules =
+    save === null
+      ? withMapOreYield(current.rules, metadata?.roomDefaults)
+      : await validateNetworkSave(save, handle);
+  const settings: RoomSettings = {
+    name: current.name,
+    world: base.world,
+    seed: save?.header.seed ?? current.seed,
+    rules,
+    ...(save === null ? roomMapOptions(script, new URLSearchParams()) : savedMapOptions(save)),
+    speed: savedSession?.descriptor.speed ?? current.speed,
+    kickedSeatMode: current.kickedSeatMode ?? 'idle',
+    ...mapDeliveryOf(base),
     ...(version === undefined ? {} : { mapVersion: version }),
     ...(initial === null ? {} : { initialSave: initial.identity }),
   };

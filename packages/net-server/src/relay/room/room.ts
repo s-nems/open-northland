@@ -305,6 +305,29 @@ export class Room {
     return this.lobby.setSettings(member, settings);
   }
 
+  /** The creator replaces the room's world and seats; everyone stands up and rechecks the new map. */
+  setMap(member: Member, settings: RoomSettings, seats: readonly RoomSeatSetup[]): Refusal {
+    if (this.game !== null) return { code: 'gameStarted' };
+    if (member.token !== this.creatorToken) return { code: 'creatorOnly' };
+    const before = this.lobby.settings;
+    for (const other of this.members.values()) {
+      other.seat = null;
+      other.ready = false;
+      other.compatibility = null;
+    }
+    this.lobby.replaceSettings(settings);
+    this.seats.reset(seats);
+    this.transfers.reset();
+    this.log('room map changed', {
+      by: member.nick,
+      from: worldName(before),
+      world: worldName(settings),
+      seats: this.seats.count,
+    });
+    this.broadcastView();
+    return null;
+  }
+
   /** Hand every member its descriptor and its input delay. The clock starts once they have all built
    *  their world. */
   start(member: Member, now: number): Refusal {

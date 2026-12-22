@@ -56,4 +56,5 @@ export const chtNetworkRoom = {
   unseated: '觀戰者',
   disconnected: '已中斷連線',
   load: '{ms} 毫秒/邏輯幀，已緩衝 {buffered}',
+  mapChanged: '地圖已變更。請選擇席位並檢查遊戲檔案。',
 } as const;

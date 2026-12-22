@@ -56,4 +56,5 @@ export const chsNetworkRoom = {
   unseated: '观战者',
   disconnected: '已断开连接',
   load: '{ms} ms/逻辑帧，缓冲 {buffered}',
+  mapChanged: '地图已更改。请选择席位并检查游戏文件。',
 } as const;

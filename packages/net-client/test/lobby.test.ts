@@ -74,6 +74,10 @@ describe('RelayClient lobby API', () => {
     client.setCompatibility(null);
     const settings = { name: 'Other', seed: 8, rules: ROOM.settings.rules, speed: 2 };
     client.setSettings(settings);
+    const seats = [
+      { player: 0, mode: 'idle' as const, claimable: true, offers: ['idle' as const], color: 0 },
+    ];
+    client.setMap({ ...ROOM.settings, world: { kind: 'map', mapId: 'other' } }, seats);
     client.leaveRoom();
     expect(sent).toEqual([
       { kind: 'listRooms' },
@@ -81,6 +85,11 @@ describe('RelayClient lobby API', () => {
       { kind: 'setCompatibility', compatibility: COMPATIBILITY },
       { kind: 'setCompatibility', compatibility: null },
       { kind: 'setSettings', settings },
+      {
+        kind: 'setMap',
+        settings: { ...ROOM.settings, world: { kind: 'map', mapId: 'other' } },
+        seats,
+      },
       { kind: 'leaveRoom' },
     ]);
     expect(client.room).toEqual(ROOM);

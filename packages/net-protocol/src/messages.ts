@@ -35,7 +35,8 @@ export interface RoomMapVersion {
   readonly changed: boolean;
 }
 
-/** What the creator decides for the whole room. The world is fixed at creation. */
+/** What the creator decides for the whole room. The world is fixed at creation, and the creator may replace
+ *  it in the lobby with `setMap`. */
 export interface RoomSettings {
   readonly initialSave?: InitialSaveIdentity;
   readonly mapOrigin?: RoomMapOrigin;
@@ -323,6 +324,12 @@ export type ClientMessage =
   | { readonly kind: 'setReady'; readonly ready: boolean }
   | { readonly kind: 'setCompatibility'; readonly compatibility: LobbyCompatibility | null }
   | { readonly kind: 'setSettings'; readonly settings: LobbySettings }
+  /** The creator replaces the room's world and its seats; same shape as `createRoom` without a password. */
+  | {
+      readonly kind: 'setMap';
+      readonly settings: RoomSettings;
+      readonly seats: readonly RoomSeatSetup[];
+    }
   | { readonly kind: 'start' }
   | { readonly kind: 'saveOrders'; readonly id: number; readonly tick: number; readonly world: number }
   /** The tick the client's world stands at and the world's generation, or a null tick for a client

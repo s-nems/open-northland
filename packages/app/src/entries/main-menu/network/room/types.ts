@@ -7,7 +7,16 @@ import type { RelayClientView } from '@open-northland/net-client';
 export type NetworkRoomCopy = { readonly [Key in keyof typeof enNetworkRoom]: string };
 export type RoomClient = Pick<
   RelayClientView,
-  'nick' | 'claimSeat' | 'moveMember' | 'banMember' | 'setSeat' | 'setSettings' | 'setReady' | 'start' | 'say'
+  | 'nick'
+  | 'claimSeat'
+  | 'moveMember'
+  | 'banMember'
+  | 'setSeat'
+  | 'setSettings'
+  | 'setMap'
+  | 'setReady'
+  | 'start'
+  | 'say'
 >;
 
 export interface NetworkRoomDeps {
@@ -19,6 +28,8 @@ export interface NetworkRoomDeps {
   readonly mapRelations?: () => readonly MapSeatRelation[] | null;
   readonly savedRoster?: () => SavedSessionMetadata | null;
   readonly onLeave: () => void;
+  /** Opens the map and save lists to replace the room's world; absent hides the control. */
+  readonly onChangeMap?: () => void;
   /** The way back into a game that had already started when the player entered the room; null for
    *  a room entered in its lobby, whose start the screen follows on its own. */
   readonly rejoin: (() => void) | null;

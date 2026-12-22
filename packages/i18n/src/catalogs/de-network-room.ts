@@ -58,4 +58,5 @@ export const deNetworkRoom = {
   unseated: 'Zuschauer',
   disconnected: 'Verbindung getrennt',
   load: '{ms} ms/Tick, gepuffert: {buffered}',
+  mapChanged: 'Karte geändert. Nimm einen Platz und prüfe deine Spieldateien.',
 } as const;

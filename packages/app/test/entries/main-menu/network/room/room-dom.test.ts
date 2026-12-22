@@ -68,6 +68,7 @@ function lobby(): RoomView {
 function mount(
   mapPreview: NetworkRoomDeps['mapPreview'] = () => null,
   mapSlots?: NetworkRoomDeps['mapSlots'],
+  onChangeMap?: NetworkRoomDeps['onChangeMap'],
 ) {
   const client = {
     nick: 'Astrid',
@@ -76,6 +77,7 @@ function mount(
     banMember: vi.fn(),
     setSeat: vi.fn(),
     setSettings: vi.fn(),
+    setMap: vi.fn(),
     setReady: vi.fn(),
     start: vi.fn(),
     say: vi.fn(),
@@ -84,6 +86,7 @@ function mount(
     client,
     mapPreview,
     ...(mapSlots === undefined ? {} : { mapSlots }),
+    ...(onChangeMap === undefined ? {} : { onChangeMap }),
     copy: messages().networkRoom,
     onLeave: vi.fn(),
     rejoin: null,
@@ -101,6 +104,19 @@ function mount(
 }
 
 describe('multiplayer entry', () => {
+  it('lets only the creator open the map change list in the lobby', () => {
+    const onChangeMap = vi.fn();
+    const { room, button } = mount(undefined, undefined, onChangeMap);
+    const view = lobby();
+    room.update(view, true);
+    const change = button(messages().network.changeMap);
+    expect(change.hidden).toBe(false);
+    change.click();
+    expect(onChangeMap).toHaveBeenCalledOnce();
+    room.update({ ...view, creator: 'Bjorn' }, true);
+    expect(change.hidden).toBe(true);
+  });
+
   it('hides claims for scenario seats while allowing a claimable computer seat', () => {
     const { room, client, button } = mount();
     const view = lobby();
