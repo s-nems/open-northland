@@ -221,7 +221,7 @@ export function rasterizeMinimapRegion(
   }
 }
 
-/** Picture px per side of the tiles {@link changedMinimapTiles} marks. */
+/** Picture px per side of the tiles {@link changedMinimapTilesOf} marks. */
 export const MINIMAP_TILE_PX = 32;
 /** How far from a cell centre a sample still reads that cell's field, in half cells across and rows
  *  down, with one more of each as margin: the sampler's triangles reach two half cells and one row. */
@@ -229,27 +229,11 @@ const SAMPLE_REACH_HALF_CELLS = 3;
 const SAMPLE_REACH_ROWS = 2;
 
 /**
- * The {@link MINIMAP_TILE_PX} tiles of a `pxW × pxH` picture whose pixels can differ between the
- * pictures of the cell fields `before` and `after`, one flag per tile, row-major, `Math.ceil(pxW /
- * MINIMAP_TILE_PX)` across: every tile a changed cell's field reaches through the sampler's triangle,
- * the domain warp and the supersamples. Null when no cell's field changed.
+ * The {@link MINIMAP_TILE_PX} tiles of a `pxW × pxH` picture whose pixels can differ after `change` laid
+ * the field `after` again over its box, one flag per tile, row-major, `Math.ceil(pxW / MINIMAP_TILE_PX)`
+ * across: every tile a changed cell's field reaches through the sampler's triangle, the domain warp and
+ * the supersamples. Null when no cell's field changed.
  */
-export function changedMinimapTiles(
-  scene: Pick<MinimapScene, 'width' | 'height'>,
-  before: Float32Array,
-  after: Float32Array,
-  pxW: number,
-  pxH: number,
-): Uint8Array | null {
-  const { width, height } = scene;
-  if (before.length !== after.length || width <= 0 || height <= 0 || pxW <= 0 || pxH <= 0) return null;
-  const marker = tileMarker(scene, pxW, pxH);
-  for (let cell = 0; cell < width * height; cell++)
-    if (!sameCell(before, cell, after, cell)) marker.mark(cell);
-  return marker.marked ? marker.tiles : null;
-}
-
-/** {@link changedMinimapTiles} after `change` laid the field `after` again over its box. */
 export function changedMinimapTilesOf(
   scene: Pick<MinimapScene, 'width' | 'height'>,
   change: MinimapCellFieldChange,

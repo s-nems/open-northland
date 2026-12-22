@@ -1,7 +1,7 @@
 import type { DrawItem } from '@open-northland/render';
 import { entityById, type WorldSnapshot } from '@open-northland/sim';
 import { isWildlife } from '@open-northland/world/game/snapshot/index';
-import { isHitTarget, type Pickable, pickNearestAt, pickTopAt } from '@open-northland/world-view/picking';
+import { hitsTarget, isHitTarget, type Pickable, pickTopAt } from '@open-northland/world-view/picking';
 import type {
   GoodHit,
   PileHit,
@@ -13,6 +13,15 @@ import type {
 function goodAt(targets: readonly Pickable[], ref: number | null): GoodHit | null {
   const goodType = ref === null ? undefined : targets.find((target) => target.ref === ref)?.goodType;
   return ref === null || goodType === undefined ? null : { ref, goodType };
+}
+
+/** The hit target whose feet anchor is closest to the point, the higher ref on a tie. */
+function nearestAt(targets: readonly Pickable[], wx: number, wy: number): number | null {
+  const distance = (target: Pickable): number => (wx - target.x) ** 2 + (wy - target.y) ** 2;
+  const [nearest] = targets
+    .filter((target) => hitsTarget(target, wx, wy))
+    .sort((a, b) => distance(a) - distance(b) || b.ref - a.ref);
+  return nearest?.ref ?? null;
 }
 
 /** The frame's animals, which no order list holds, and a heap's amount, which no pickable carries. */
@@ -73,7 +82,7 @@ export function pointHitsOfLists(
     creature: snapshot === undefined ? null : creatureAt(drawn, snapshot, wx, wy),
     chest: pickTopAt(targets.chests(), wx, wy),
     pile: pileAt(goods, pickTopAt(goods, wx, wy), drawn),
-    resource: goodAt(resources, pickNearestAt(resources, wx, wy)),
+    resource: goodAt(resources, nearestAt(resources, wx, wy)),
   };
 }
 

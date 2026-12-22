@@ -23,7 +23,6 @@ export {
   halfTrianglesA,
   halfTrianglesB,
   ROAD_GROUND_PATTERN,
-  ROAD_TRANSITIONS,
   type RoadPaint,
   type RoadVariant,
   roadKindsIn,

@@ -9,7 +9,7 @@ import {
 } from '../../../src/data/minimap/features.js';
 import { MINIMAP_DEPOSIT_KINDS, type MinimapScene, minimapScene } from '../../../src/data/minimap/scene.js';
 import {
-  changedMinimapTiles,
+  changedMinimapTilesOf,
   MINIMAP_TILE_PX,
   rasterizeMinimap,
   rasterizeMinimapRegion,
@@ -108,7 +108,8 @@ describe('a changed region of the minimap raster', () => {
     const beforeField = buildMinimapCellField(before);
     const afterField = buildMinimapCellField(after);
     const picture = rasterizeMinimap(before, pxW, pxH);
-    const tiles = changedMinimapTiles(terrain, beforeField, afterField, pxW, pxH);
+    const change = { box: { minCol: 0, maxCol: LAST, minRow: 0, maxRow: LAST }, before: beforeField };
+    const tiles = changedMinimapTilesOf(terrain, change, afterField, pxW, pxH);
     expect(tiles).not.toBeNull();
     const tilesW = Math.ceil(pxW / MINIMAP_TILE_PX);
     let repainted = 0;

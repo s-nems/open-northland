@@ -160,8 +160,9 @@ export interface PileHit extends GoodHit {
 
 /**
  * Everything a right click tells apart under one world point, each the frontmost of its set as
- * `pickTopAt` over the matching {@link UnitTargets} list picks it (a resource the nearest, as
- * `pickNearestAt` does), or null.
+ * `pickTopAt` over the matching {@link UnitTargets} list picks it, or null; of the resources under it
+ * the one planted nearest, since their sprites overlap in a dense forest and a click on a tree's ground
+ * means that tree, not a taller neighbour in front.
  */
 export interface PointHits {
   readonly ownSettler: number | null;
@@ -205,7 +206,7 @@ export interface SelectionHitTargets {
 /** The frontmost target of one set so far, ordered as {@link drawnInFront} orders them. */
 type Front = { readonly ref: number; readonly y: number } | null;
 
-/** The resource nearest the point so far, ordered as `pickNearestAt` orders them. */
+/** The resource nearest the point so far; on a tie the higher ref. */
 type Nearest = { readonly ref: number; readonly goodType: number; readonly distance: number } | null;
 
 function inFront(best: Front, item: DrawItem): Front {

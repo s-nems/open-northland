@@ -24,9 +24,6 @@ export function roadTransitionsOf(pattern: string): readonly [string, string] {
   return [`${pattern} 1`, `${pattern} 2`];
 }
 
-/** The stone road's two transitions. */
-export const ROAD_TRANSITIONS = roadTransitionsOf(ROAD_GROUND_PATTERN);
-
 /**
  * The road kinds of a content set besides the stone road: its ground patterns named as the stone
  * road's with a word after it (`overlay road earth`) whose two transitions it holds too, in `patterns`

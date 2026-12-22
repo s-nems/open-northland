@@ -12,7 +12,6 @@ import {
   pickDoorBadgeRow,
   pickGarrisonFlag,
   pickInRect,
-  pickNearestAt,
   pickTopAt,
   worldToTile,
 } from '../src/picking.js';
@@ -128,16 +127,6 @@ describe('pickTopAt', () => {
     expect(pickTopAt([t], 60, 60)).toBe(7); // on the graphic
     expect(pickTopAt([t], 140, 60)).toBeNull(); // inside the box but on transparent pixels
     expect(pickTopAt([t], 200, 60)).toBeNull(); // outside the box: pixelHit is never consulted
-  });
-});
-
-describe('pickNearestAt', () => {
-  it('picks the resource planted nearest the click when tall fallback boxes overlap', () => {
-    const clicked = { ref: 1, x: 100, y: 100, kind: 'resource' as const };
-    const frontNeighbour = { ref: 2, x: 110, y: 130, kind: 'resource' as const };
-
-    expect(pickTopAt([clicked, frontNeighbour], 100, 100)).toBe(2);
-    expect(pickNearestAt([clicked, frontNeighbour], 100, 100)).toBe(1);
   });
 });
 

@@ -10,7 +10,7 @@ import {
   growBox,
   makeElevationField,
   ROAD_GROUND_PATTERN,
-  ROAD_TRANSITIONS,
+  roadTransitionsOf,
 } from '../../../src/data/terrain/index.js';
 import { TERRAIN_CHUNK_TILES, type TerrainEdit, TerrainLayer } from '../../../src/gpu/terrain/index.js';
 import { GroundPageArray } from '../../../src/gpu/terrain/page-arrays.js';
@@ -48,7 +48,7 @@ const PAGE_OF: Readonly<Record<string, string>> = {
   [ROAD_GROUND_PATTERN]: 'road',
 };
 const TRANSITIONS = ['meadow edge', 'water edge'];
-const TRANSITION_PAGES = new Set([...TRANSITIONS, ...ROAD_TRANSITIONS]);
+const TRANSITION_PAGES = new Set([...TRANSITIONS, ...roadTransitionsOf(ROAD_GROUND_PATTERN)]);
 const HILL = { col: 20, row: 22, peak: 90, fallPerCell: 4 };
 const LAKE = { col: 50, row: 45, radius: 9 };
 const BRIGHTNESS_BASE = 110;

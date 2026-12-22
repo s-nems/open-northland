@@ -4,7 +4,7 @@ import type { WorldSnapshot } from '@open-northland/sim';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { isSettler, ownerPlayerOf } from '@open-northland/world/game/snapshot/index';
 import { fixedViewerSeat, switchableViewerSeat } from '@open-northland/world/game/viewer-seat';
-import { pickInRect, pickNearestAt, pickTopAt } from '@open-northland/world-view/picking';
+import { hitsTarget, pickInRect, pickTopAt } from '@open-northland/world-view/picking';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { snapshotOf, visitCountingSnapshot } from '../../../../world/test/support/snapshot.js';
 import { createSceneSim, SCENES } from '../../../src/scenes/index.js';
@@ -349,8 +349,8 @@ describe('unit-controls targets over the renderer frame', () => {
     expect(resources.map((t) => t.box)).toEqual([box, box]);
     // Inside the box on a solid texel: hit. Inside the box on a transparent one: ground.
     for (const target of resources) {
-      expect(pickNearestAt([target], 120, 70)).toBe(target.ref);
-      expect(pickNearestAt([target], 125, 70)).toBeNull();
+      expect(hitsTarget(target, 120, 70)).toBe(true);
+      expect(hitsTarget(target, 125, 70)).toBe(false);
     }
   });
 

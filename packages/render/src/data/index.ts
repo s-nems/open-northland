@@ -57,7 +57,6 @@ export {
   minimapScene,
 } from './minimap/scene.js';
 export {
-  changedMinimapTiles,
   changedMinimapTilesOf,
   MINIMAP_TILE_PX,
   rasterizeMinimap,

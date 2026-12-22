@@ -222,27 +222,6 @@ export function pickTopAt(targets: readonly Pickable[], wx: number, wy: number):
   return topTargetAt(targets, wx, wy)?.ref ?? null;
 }
 
-/** The hit target whose feet anchor is closest to the click. Resource sprites often overlap in dense
- *  forests, while retained map objects have no per-pixel picker; choosing the nearest planted anchor
- *  makes a click on a resource's ground position select that resource instead of a taller neighbour. */
-export function pickNearestAt(targets: readonly Pickable[], wx: number, wy: number): number | null {
-  let best: number | null = null;
-  let bestDistance = Number.POSITIVE_INFINITY;
-  let bestRef = Number.NEGATIVE_INFINITY;
-  for (const target of targets) {
-    if (!hitsTarget(target, wx, wy)) continue;
-    const dx = wx - target.x;
-    const dy = wy - target.y;
-    const distance = dx * dx + dy * dy;
-    if (distance < bestDistance || (distance === bestDistance && target.ref > bestRef)) {
-      best = target.ref;
-      bestDistance = distance;
-      bestRef = target.ref;
-    }
-  }
-  return best;
-}
-
 /** A door marker under the point: the entity it picks, and its building's pre-lift screen y, the depth
  *  its stack draws at, so a unit with its feet further down the screen draws over it. */
 export interface DoorMarkerPick {
