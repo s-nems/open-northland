@@ -86,6 +86,8 @@ export interface QuestionForm {
   focusRule(rule: RuleId): boolean;
   /** Put the keyboard on the words of answer `answer` once the form shows it. */
   focusAnswer(answer: number): void;
+  /** Answer `answer` went: the keyboard goes to the cross of the one in its place, else to „Dodaj”. */
+  focusAfterRemoval(answer: number): void;
 }
 
 /** A label over a control and its explanation, the note under them. */
@@ -453,6 +455,11 @@ export function createQuestionForm(deps: QuestionFormDeps): QuestionForm {
     focusRule: (rule) => uses.focusRule(rule),
     focusAnswer(answer) {
       focusing = answer;
+    },
+    focusAfterRemoval(answer) {
+      const left = Math.min(answer, shown?.answers.length ?? 0);
+      const cross = answers[left - 1]?.remove;
+      (cross === undefined || cross.disabled ? addAnswer : cross).focus();
     },
   };
 }

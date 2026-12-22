@@ -170,6 +170,7 @@ export function createQuestionsTab(deps: QuestionsTabDeps): ThingTab<Question> {
       const said = own.answerDeleting;
       const run = (): void => {
         deps.commitText(deleteQuestionAnswer(scope, question.id, answer));
+        form.focusAfterRemoval(answer);
         deps.toastUndo(formatMessage(said.deleted, { number: answer }));
       };
       const lines = linesAwaiting(index, question.id, answer);

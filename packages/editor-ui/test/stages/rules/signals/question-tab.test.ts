@@ -175,11 +175,15 @@ describe('the Wybory part of the Akcje tab', () => {
       click(keyed(`question.answer.${last}.remove`));
     expect(answers()).toBe(3);
     expect(undoToasts.at(-1)).toBe('Usunięto opcję 4.');
+    // The last line went, so the keyboard is on the cross of the line before it.
+    expect(document.activeElement).toBe(keyed('question.answer.3.remove'));
     // Rule 5 waits for the second: the dialog asks, and the rule keeps the answer empty.
     click(keyed('question.answer.2.remove'));
     expect(answers()).toBe(3);
     click(buttonNamed('Usuń opcję'));
     expect(answers()).toBe(2);
+    // Two answers are the fewest, so no cross takes the keyboard.
+    expect(document.activeElement).toBe(keyed('question.addAnswer'));
     expect(
       rulesOf(model)
         .find((rule) => rule.id === 'r5')
