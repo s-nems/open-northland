@@ -292,6 +292,29 @@ async function openedMap(
   return REFUSED;
 }
 
+/** The documents the world plays, of a room's verified copy or of the opened map, its main part or the
+ *  sub-map's; all null where neither was read. */
+function playedDocuments(
+  verified: ReturnType<typeof readVerifiedMapDocuments> | undefined,
+  opened: MapDocuments | null,
+  subMapId: SubMapId | null,
+) {
+  if (verified !== undefined) {
+    const { meta, map, script, briefing, texts } = verified;
+    return { meta, terrain: decodeTerrain(map), script, briefing, texts, mainScript: null };
+  }
+  const played = subMapId === null ? opened?.main : opened?.subMaps.get(subMapId);
+  return {
+    meta: opened?.meta ?? null,
+    terrain: played?.terrain ?? null,
+    script: played?.script ?? null,
+    briefing: played?.briefing ?? null,
+    texts: played?.texts ?? null,
+    /** The main map's script, which a sub-map's own is read beside. */
+    mainScript: subMapId === null ? null : (opened?.main.script ?? null),
+  };
+}
+
 /** Assemble the map's world up to a sim standing at a tick boundary; null when the boot halted. */
 export async function assembleMapWorld<H extends HostedMapWorld>(
   canvas: HTMLCanvasElement,
@@ -340,9 +363,14 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     const opened =
       stored === null || mapId === null || ir === null ? null : await openedMap(mapId, stored, ir);
     if (opened === REFUSED) return null;
-    const scope =
-      opened === null || subMapId === null ? (opened?.main ?? null) : (opened.subMaps.get(subMapId) ?? null);
-    const meta = verified !== undefined ? verified.meta : (opened?.meta ?? null);
+    const {
+      meta,
+      terrain: decoded,
+      script: scriptDocument,
+      briefing,
+      texts,
+      mainScript,
+    } = playedDocuments(verified, opened, subMapId);
     const subMap =
       subMapId === null ? null : (meta?.subMaps.find((listed) => listed.id === subMapId) ?? null);
     // Without content the map is not read, and the boot halts for its missing terrain.
@@ -350,10 +378,6 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
       haltOnUnknownSubMap(mapId, subMapId);
       return null;
     }
-    const decoded = verified !== undefined ? decodeTerrain(verified.map) : (scope?.terrain ?? null);
-    const scriptDocument = verified !== undefined ? verified.script : (scope?.script ?? null);
-    const briefing = verified !== undefined ? verified.briefing : (scope?.briefing ?? null);
-    const texts = verified !== undefined ? verified.texts : (scope?.texts ?? null);
     // A script lowers over the content, so the session it seats waits for the content too. A
     // roster-less map keeps the defaults: seat 0, and colour = slot id.
     const lowered =
@@ -363,7 +387,7 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
             texts,
             meta,
             room: plan.multiplayer === true,
-            mainScript: subMapId === null ? null : (opened?.main.script ?? null),
+            mainScript,
           });
     const script = lowered?.script ?? null;
     if (plan.multiplayer) assertMultiplayerMap(script);
