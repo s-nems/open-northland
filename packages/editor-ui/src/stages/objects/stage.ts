@@ -28,7 +28,8 @@ import { createToolCard } from '../../controls/tool-card/card.js';
 import { switchRow } from '../../controls/tool-card/rows.js';
 import type { EditorMessages } from '../../i18n/index.js';
 import type { AmountSource } from '../../layers/amounts.js';
-import type { NodeRange } from '../../layers/range.js';
+import { joinedRange, type NodeRange } from '../../layers/range.js';
+import { createTravelledRange } from '../../layers/travelled-range.js';
 import { keepKeyboardOnPanel } from '../../shell/frame/panel-keyboard.js';
 import type { PlayerChoices } from '../../units/choices.js';
 import type { Clothing } from '../../units/clothing.js';
@@ -1013,9 +1014,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     },
     { signal: lifetime.signal },
   );
-  /** The nodes the last change of the map's objects, shoals or units touched, which an undo or a redo
-   *  brings into view. */
-  let changed: NodeRange | null = null;
+  const travelled = createTravelledRange();
   /** The units as the last change of the script left them. */
   let units = scope.script.units;
   const stopListening = model.listen((change) => {
@@ -1024,7 +1023,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       passing = null;
       const before = units;
       units = scope.script.units;
-      changed = movedUnits(before, units) ?? changed;
+      const moved = movedUnits(before, units);
+      if (moved !== null) travelled.add(moved);
       // A change of the seats shows or hides units that did not move, and a change of the seats or their
       // headquarters changes the owners „Postaw” offers, also while another stage is open.
       foot.changed(null);
@@ -1038,7 +1038,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       (change.kind === 'nodes' && (change.lane === 'objectType' || change.lane === 'objectTint'))
     ) {
       const { minHx, maxHx, minHy, maxHy } = change.box;
-      changed = { x0: minHx, x1: maxHx, y0: minHy, y1: maxHy };
+      const changed = { x0: minHx, x1: maxHx, y0: minHy, y1: maxHy };
+      travelled.add(changed);
       // A tint changes no kind and no count.
       if (change.kind === 'fish' || change.lane === 'objectType') {
         foot.changed(changed);
@@ -1101,8 +1102,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       scatter.hover(node);
     },
     travelled() {
-      if (changed !== null) deps.map.reveal(changed);
-      changed = null;
+      const box = travelled.take();
+      if (box !== null) deps.map.reveal(box);
     },
     showThing(thing) {
       if (tool !== 'pointer') chooseTool('pointer');
@@ -1142,16 +1143,8 @@ function movedUnits(before: readonly MapNode[], after: readonly MapNode[]): Node
   const held = new Set(before);
   const kept = new Set(after);
   let box: NodeRange | null = null;
-  const grow = (unit: MapNode): void => {
-    box =
-      box === null
-        ? { x0: unit.hx, x1: unit.hx, y0: unit.hy, y1: unit.hy }
-        : {
-            x0: Math.min(box.x0, unit.hx),
-            x1: Math.max(box.x1, unit.hx),
-            y0: Math.min(box.y0, unit.hy),
-            y1: Math.max(box.y1, unit.hy),
-          };
+  const grow = ({ hx, hy }: MapNode): void => {
+    box = joinedRange(box, { x0: hx, x1: hx, y0: hy, y1: hy });
   };
   for (const unit of before) if (!kept.has(unit)) grow(unit);
   for (const unit of after) if (!held.has(unit)) grow(unit);

@@ -25,6 +25,26 @@ describe('the Terrain stage', () => {
     expect(history.nextUndo).toBeNull();
   });
 
+  it('brings the one paste an undo took back into view, not the pastes before it', async () => {
+    const { view, history, key, pointer, click, seen } = await openTerrainStage();
+    const settled = () => new Promise((resolve) => setTimeout(resolve));
+    key('s');
+    pointer('pointerdown', 8, 8);
+    pointer('pointermove', 10, 10);
+    pointer('pointerup', 10, 10, { buttons: 0 });
+    key('c', { ctrlKey: true });
+    key('v', { ctrlKey: true });
+    click(10, 9);
+    await settled();
+    click(3, 8);
+    await settled();
+    history.undo();
+    view.travelled();
+    // Three cells round the click, two nodes to a cell; the first paste stands from cell 9 on.
+    expect(seen.revealed.at(-1)?.x0).toBeLessThanOrEqual(2 * 2);
+    expect(seen.revealed.at(-1)?.x1).toBeLessThan(2 * 9);
+  });
+
   it('refuses a ground stroke whose patterns the full dictionary has no room for, and says why', async () => {
     const { model, terrain, history, seen, view, click } = await openTerrainStage();
     const fill = model.editTerrain(null);

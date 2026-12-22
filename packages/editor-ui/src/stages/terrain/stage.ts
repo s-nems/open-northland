@@ -19,7 +19,8 @@ import { withRecent } from '../../controls/recent.js';
 import type { ToastActions } from '../../controls/toast.js';
 import { createToolCard } from '../../controls/tool-card/card.js';
 import type { EditorMessages } from '../../i18n/index.js';
-import { joinedRange, type NodeRange } from '../../layers/range.js';
+import type { NodeRange } from '../../layers/range.js';
+import { createTravelledRange } from '../../layers/travelled-range.js';
 import { groundName } from '../../reading/grounds.js';
 import { keepKeyboardOnPanel } from '../../shell/frame/panel-keyboard.js';
 import { type BannerPick, focusBack, type MapPick } from '../../shell/map/armed.js';
@@ -177,15 +178,14 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   let recentTints: readonly number[] = [];
   let open = false;
   let hovered: Tile | null = null;
-  /** The nodes the model changed since the stage last looked, which an undo brings into view. */
-  let changed: NodeRange | null = null;
+  const travelled = createTravelledRange();
   const stopListening = model.listen((change) => {
     if (change.subMap !== scope.subMap) return;
     if (change.kind === 'cells') {
-      changed = joinedRange(changed, cellBoxNodes(change.box, terrain));
+      travelled.add(cellBoxNodes(change.box, terrain));
     } else if (change.kind === 'nodes' && change.lane === 'roads') {
       const { minHx, maxHx, minHy, maxHy } = change.box;
-      changed = joinedRange(changed, { x0: minHx, x1: maxHx, y0: minHy, y1: maxHy });
+      travelled.add({ x0: minHx, x1: maxHx, y0: minHy, y1: maxHy });
     }
   });
 
@@ -325,6 +325,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       showPlace: map.showPlace,
       show: (view) => map.weather(view),
     },
+    travelled,
     draws: () => open && options.tool === 'weather' && !map.armed() && !deps.busy(),
     leave: () => tools.focus(options.tool),
     say: (text) => say(text),
@@ -577,10 +578,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       if (tool === 'tint' && options.tint !== NEUTRAL_TINT)
         recentTints = withRecent(recentTints, options.tint);
     },
-    ended() {
-      changed = null;
-      show();
-    },
+    ended: show,
   });
 
   /** Whether the tool has a size to step: a brush's, or the road's width. */
@@ -624,9 +622,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       fix.follow();
     },
     travelled() {
-      weather.travelled();
-      const box = changed;
-      changed = null;
+      const box = travelled.take();
       if (box !== null) map.reveal(box);
     },
     pointing: () => options.tool === 'pointer',

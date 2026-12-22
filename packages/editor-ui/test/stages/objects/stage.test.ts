@@ -2,7 +2,7 @@
 
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { IN_SET, NO_OBJECT, openMapModel, scopeOf } from '@open-northland/editor/model';
-import { type LandscapeKind, landscapeKinds } from '@open-northland/editor/objects';
+import { eraseObjects, type LandscapeKind, landscapeKinds } from '@open-northland/editor/objects';
 import { MAX_LONG_LIST_ENTRIES } from '@open-northland/map-format';
 import { describe, expect, it, vi } from 'vitest';
 import { openedFixture, SUB_MAP } from '../../../../editor/test/fixtures/map.js';
@@ -189,6 +189,18 @@ describe('the Objects stage', () => {
     model.setDocument(null, 'script', { ...script, units: herd(1 + MAX_LONG_LIST_ENTRIES, 5, 3) }, ['units']);
     stage.travelled();
     expect(seen.revealed.at(-1)).toEqual({ x0: 0, x1: 5, y0: 0, y1: 3 });
+    stage.dispose();
+  });
+
+  it('brings an object and a unit into view that one undo brought back', async () => {
+    const { stage, model, history, seen } = await openObjectsStage();
+    // The fixture's tree stands on node 2 of row 0, its person `u2` on (4, 2).
+    const both = { nodes: new Set([2]), shoals: new Set<number>(), units: new Set(['u2'] as const) };
+    eraseObjects(model, history, null, both, { name: { key: 'erase', params: {} }, stage: 'objects' });
+    await Promise.resolve();
+    history.undo();
+    stage.travelled();
+    expect(seen.revealed.at(-1)).toEqual({ x0: 2, x1: 4, y0: 0, y1: 2 });
     stage.dispose();
   });
 
