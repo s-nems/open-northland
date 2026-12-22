@@ -10,6 +10,7 @@ import {
   Position,
   Settler,
   StayPoint,
+  Stockpile,
   Vehicle,
   YoungAnimal,
 } from '../../../src/components/index.js';
@@ -24,6 +25,7 @@ import {
 } from '../../../src/index.js';
 import type { HalfCellNode } from '../../../src/nav/halfcell.js';
 import type { NodeId } from '../../../src/nav/terrain/index.js';
+import { recountHerdRows } from '../../../src/systems/livestock/herd.js';
 import { boardingNode } from '../../../src/systems/vehicles/crew.js';
 import {
   createVehicle,
@@ -36,6 +38,7 @@ import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { settlerAt } from '../../fixtures/settler.js';
 import { grassCellMap } from '../../fixtures/terrain.js';
+import { COW_GOOD, cowAt, farmAt, livestockSim } from '../livestock/support.js';
 
 /**
  * The draught animal of docs/formats/VEHICLES.md "Lifecycle": the ox-less cart waits under
@@ -207,6 +210,20 @@ describe('the harness', () => {
     expect(state.passengers).toEqual([null]);
     expect(s.world.get(c, Position)).toEqual(at);
     expect(s.world.get(c, Health)).toEqual({ hitpoints: 1000, max: 1000 });
+  });
+
+  it('recounts the herd row of the farm the consumed animal came from', () => {
+    const s = livestockSim();
+    const c = cart(s);
+    const farm = farmAt(s, 20, 20, { owner: P0 });
+    const ox = cowAt(s, 22, 20, { owner: P0, farm });
+    cowAt(s, 24, 20, { owner: P0, farm });
+    recountHerdRows(s.world, ctxOf(s), farm);
+    expect(s.world.get(farm, Stockpile).amounts.get(COW_GOOD)).toBe(2);
+
+    harnessVehicle(s.world, ctxOf(s), c, ox);
+
+    expect(s.world.get(farm, Stockpile).amounts.get(COW_GOOD)).toBe(1);
   });
 
   it('spawns the ox-less cart waiting for its animal and refuses its goto with noAnimal', () => {
