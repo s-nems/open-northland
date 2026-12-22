@@ -221,6 +221,12 @@ describe('PlayerSeen', () => {
     return sim;
   }
 
+  it('holds in plain sight with fog off', () => {
+    const sim = goalSim(seen);
+    sim.run(LOAD_PASS);
+    expect(holds(sim)).toBe(true);
+  });
+
   it('under fog holds only once the viewer has met the other', () => {
     expect(holds(underFog([goalMission(seen)], NEXT_TO_POINT))).toBe(true);
     expect(holds(underFog([goalMission(seen)], FAR_EAST))).toBe(false);

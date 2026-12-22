@@ -499,6 +499,16 @@ describe('the camera holds', () => {
     expect(holdEvents(sim)).toEqual([{ kind: 'missionCameraHolds', holds }]);
     expect(cameraFixAt(holds, OWNER)).toEqual(FAR);
   });
+
+  it('free every seat at once, its own holds too', () => {
+    const sim = firingSim([
+      { opcode: 'FixCameraPosition', player: NAMED_SEAT_PLAYER, point: FAR, seconds: 0 },
+      { opcode: 'FixCameraPosition', player: OWNER, point: POINT, seconds: 0 },
+      { opcode: 'UnfixCameraPosition', player: NAMED_SEAT_PLAYER },
+    ]);
+    sim.run(LOAD_PASS);
+    expect(sim.missionPresentation().cameraHolds).toEqual([]);
+  });
 });
 
 describe('SelectHuman and SetHumanName', () => {

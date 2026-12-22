@@ -22,7 +22,7 @@ import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
-import { grassNodeMap } from '../../fixtures/terrain.js';
+import { grassNodeMap, waterColumnMap } from '../../fixtures/terrain.js';
 
 /** The assistant's "found families" switch: homeless women take the nearest open home, housed single
  *  women wed, and a household that had to move out goes back under a roof. The home here holds
@@ -172,6 +172,20 @@ describe('assistant family founding', () => {
     expect(homeOf(sim, homeless)).toBeUndefined();
     expect(sim.world.has(homeless, Marriage)).toBe(false);
     expect(men.filter((e) => sim.world.has(e, Marriage))).toHaveLength(housed.length);
+  });
+
+  it('gives no woman a home across water, and takes a farther home on her own bank', () => {
+    const sim = simOn(waterColumnMap(48, 8, 12));
+    homeAt(sim, 9);
+    const woman = adultAt(sim, 15, true);
+    switchOn(sim);
+
+    beat(sim);
+    expect(homeOf(sim, woman)).toBeUndefined();
+
+    const ashore = homeAt(sim, 40);
+    beat(sim);
+    expect(homeOf(sim, woman)).toBe(ashore);
   });
 
   it('moves a family its furniture ran out on into another home, all together', () => {

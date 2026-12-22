@@ -403,6 +403,24 @@ describe('defence mode', () => {
     expect(sim.world.has(farmer, Sheltering)).toBe(false);
     expect(sim.world.has(farmer, Resting)).toBe(false);
   });
+
+  it('leaves a civilian outside its work area at work - the alarm does not suspend the signpost rule', () => {
+    // Wide enough that the far tower sits past the settler's own reach and past any signpost group it
+    // could get to (there are none), so the run for cover is illegal exactly as an errand there would be.
+    const sim = new Simulation({ seed: 1, content: defenceContent(), map: grass(100, 4) });
+    const near = buildingAt(sim, 3, 1, TOWER, P1);
+    const far = buildingAt(sim, 95, 1, TOWER, P1);
+    const homebody = settlerAt(sim, 1, 1, P1, FARMER);
+    const outlier = settlerAt(sim, 40, 1, P1, FARMER);
+
+    sim.enqueueSetup({ kind: 'setSignpostNavigation', enabled: true });
+    sim.enqueueSetup({ kind: 'setDefenceMode', building: near, enabled: true });
+    sim.enqueueSetup({ kind: 'setDefenceMode', building: far, enabled: true });
+    stepUntil(sim, 400, () => insideOf(sim, homebody) === near);
+
+    expect(insideOf(sim, homebody)).toBe(near); // in reach of its own tower - takes cover
+    expect(shelterOf(sim, outlier)).toBeUndefined(); // out of reach of both - keeps working
+  });
 });
 
 describe('shelter larder', () => {

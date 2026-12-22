@@ -327,6 +327,19 @@ describe('the payTribute command', () => {
     expect(paidHolds(sim)).toBe(true);
   });
 
+  it('drains the headquarters first however late it was built', () => {
+    const sim = tributeSim([create(), demand(WOOD, 4)]);
+    place(sim, { type: WAREHOUSE, at: ELSEWHERE, goods: [{ good: WOOD, amount: 6 }] });
+    place(sim, { type: HEADQUARTERS });
+    sim.run(LOAD_PASS);
+    pay(sim);
+    // The warehouse has the lower entity id and could cover the whole demand, yet the headquarters
+    // type goes first (reading of the original's three-pass drain).
+    expect(stockAt(sim, HEADQUARTERS, WOOD)).toBe(HQ_WOOD - 4);
+    expect(stockAt(sim, WAREHOUSE, WOOD)).toBe(6);
+    expect(tributeSlot(sim.world, SLOT)?.paid).toBe(true);
+  });
+
   it('drains the headquarters, then a warehouse, then a workplace, and never a home', () => {
     const sim = tributeSim([create(), demand(PLANK, 9), demand(WOOD, HQ_WOOD + 1)], SLOT, contentWithHome());
     place(sim, { type: HOME, goods: [{ good: WOOD, amount: 20 }] });

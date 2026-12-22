@@ -21,6 +21,9 @@ const COMPUTER = 1;
 const THIRD = 2;
 /** A slot outside every match below. */
 const OUTSIDE = 3;
+
+/** The rounds in which the computer's cursor has reached the third slot. */
+const ROUNDS_TO_THIRD = 3;
 /** The slots the cursor walks before it looks at the same player again. */
 const PLAYER_SLOTS = 20;
 
@@ -57,6 +60,18 @@ describe('the computer seat answering a stance', () => {
     kept.run(AI_HANDLER_ROUND_TICKS);
     expect(diplomacyStance(lowered.world, COMPUTER, HUMAN)).toBe('neutral');
     expect(diplomacyStance(kept.world, COMPUTER, HUMAN)).toBe('friend');
+  });
+
+  it('never makes peace from an enemy stance, and leaves a neutral seat neutral toward a neutral player', () => {
+    const sim = stances([
+      { from: COMPUTER, to: HUMAN, state: 'enemy' },
+      { from: HUMAN, to: COMPUTER, state: 'friend' },
+      { from: COMPUTER, to: THIRD, state: 'neutral' },
+      { from: THIRD, to: COMPUTER, state: 'neutral' },
+    ]);
+    sim.run(ROUNDS_TO_THIRD * AI_HANDLER_ROUND_TICKS);
+    expect(diplomacyStance(sim.world, COMPUTER, HUMAN)).toBe('enemy');
+    expect(diplomacyStance(sim.world, COMPUTER, THIRD)).toBe('neutral');
   });
 
   it.each([

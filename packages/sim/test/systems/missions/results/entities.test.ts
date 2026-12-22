@@ -12,6 +12,7 @@ import {
   Marriage,
   MissionBehaviour,
   MissionObjectId,
+  markGoalTeardown,
   missionRecords,
   NoRegeneration,
   Owner,
@@ -715,5 +716,14 @@ describe('a seat off the map', () => {
   it('gives a seat the session left off nothing', () => {
     const left = givenTo((sim) => sim.enqueueSetup({ kind: 'setUnplayedSeats', players: [OFF] }));
     expect(left).toEqual({ off: 0, on: WAVE + 1 });
+  });
+
+  it('gives a seat the goal table took off the map nothing', () => {
+    const fallen = givenTo((sim) => {
+      sim.enqueueSetup({ kind: 'setMatchParticipants', players: [OFF, ON], victory: 'goals', goals: [] });
+      sim.step();
+      markGoalTeardown(sim.world, OFF);
+    });
+    expect(fallen).toEqual({ off: 0, on: WAVE + 1 });
   });
 });

@@ -160,6 +160,12 @@ describe('FindPosByPlayersMapMoveable', () => {
     spawn(sim, { player: OWNER });
     expect(judged(sim)).toBe(true);
   });
+
+  it('ignores another player’s', () => {
+    const sim = goalSim(goal);
+    spawn(sim, { player: OWNER + 1 });
+    expect(judged(sim)).toBe(false);
+  });
 });
 
 describe('FindHumansByHumans', () => {
@@ -369,6 +375,12 @@ describe('NumberOfHousesInArea', () => {
     range: AREA,
   };
 
+  it('ignores another player’s', () => {
+    const sim = goalSim(goal, houseContent());
+    houseAt(sim, HUT_LARGE, POINT, OWNER + 1);
+    expect(judged(sim)).toBe(false);
+  });
+
   it('counts a finished house of the type', () => {
     const sim = goalSim(goal, houseContent());
     houseAt(sim, HUT_LARGE, POINT);
@@ -412,6 +424,12 @@ describe('NumberOfAnimalsInArea', () => {
   it('does not count a herd somebody owns as wild', () => {
     const sim = goalSim(goal);
     herd(sim, 2, POINT, OWNER);
+    expect(judged(sim)).toBe(false);
+  });
+
+  it('does not count a herd outside the area', () => {
+    const sim = goalSim(goal);
+    herd(sim, 2, FAR);
     expect(judged(sim)).toBe(false);
   });
 

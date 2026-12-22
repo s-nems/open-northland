@@ -169,6 +169,26 @@ describe('the successfullif rules', () => {
 });
 
 describe('activation', () => {
+  it('records the clock only on the inactive-to-active transition', () => {
+    // Mission 0 re-activates itself and mission 1 on every pass; mission 1 waits out a long timer.
+    const sim = missionSim([
+      mission({
+        goals: [TRUE_GOAL],
+        results: [
+          { opcode: 'ActivateMission', missionIndex: 0 },
+          { opcode: 'ActivateMission', missionIndex: 1 },
+        ],
+      }),
+      mission({ active: false, goals: [{ opcode: 'TimeGone', seconds: 60 }] }),
+    ]);
+    sim.run(LOAD_PASS);
+    const activated = records(sim)[1]?.activationClock;
+    expect(activated).toBe(LOAD_PASS);
+    sim.run(PASS_TICKS * 3);
+    // Mission 0 keeps firing, but mission 1 was already active, so its clock never restarted.
+    expect(records(sim)[1]?.activationClock).toBe(activated);
+  });
+
   it('lets a mission re-activate itself to loop', () => {
     const sim = missionSim([
       mission({
@@ -258,6 +278,18 @@ describe("running another mission's results", () => {
     wide.run(LOAD_PASS);
     expect(missionCounters(wide.world)).toEqual([MAX_RESULT_RUNS_PER_PASS]);
     expect(eventsOfKind(wide, 'missionResultFailed')).toHaveLength(1);
+  });
+
+  it('runs nothing for a mission already running, and reports the line', () => {
+    const sim = countingSim([
+      mission({ results: [add(1), run(1)] }),
+      mission({ active: false, results: [add(10), run(0)] }),
+    ]);
+    sim.run(LOAD_PASS);
+    expect(missionCounters(sim.world)).toEqual([11]);
+    expect(eventsOfKind(sim, 'missionResultFailed')).toEqual([
+      { kind: 'missionResultFailed', mission: 1, opcode: 'RunMissionResults' },
+    ]);
   });
 });
 
@@ -368,6 +400,62 @@ describe('RandomTimeGone', () => {
       expect(fired).toBeLessThan(seconds * TICKS_PER_SECOND + MISSION_EVALUATION_TICKS + 1);
     }
     expect(new Set(fireTicks).size).toBeGreaterThan(1); // the draw actually varies with the seed
+  });
+
+  it('with minSeconds draws once over [minSeconds, n] seconds, both ends included', () => {
+    const minSeconds = 10;
+    const seconds = minSeconds + 1;
+    const drawn = new Set<number | undefined>();
+    for (let seed = 1; seed <= 20; seed++) {
+      const sim = missionSim([mission({ goals: [{ opcode: 'RandomTimeGone', seconds, minSeconds }] })], seed);
+      sim.run(LOAD_PASS);
+      drawn.add(records(sim)[0]?.randomSeconds[0]);
+    }
+    expect([...drawn].sort()).toEqual([minSeconds, seconds]);
+
+    const exact = missionSim([
+      mission({ goals: [{ opcode: 'RandomTimeGone', seconds: minSeconds, minSeconds }] }),
+    ]);
+    const fired = runUntil(exact, 2000, (s) => records(s)[0]?.active === false);
+    expect(fired).toBeGreaterThanOrEqual(minSeconds * TICKS_PER_SECOND);
+    expect(fired).toBeLessThan(minSeconds * TICKS_PER_SECOND + MISSION_EVALUATION_TICKS + 1);
+  });
+
+  it('draws again on every check once the span has passed but the mission has not fired', () => {
+    // The span is cleared the moment it elapses, not when the mission fires, so a goal held back by
+    // a second goal keeps redrawing - and keeps consuming the shared generator. The original clears
+    // its cache on the same edge.
+    const sim = missionSim([
+      mission({
+        goals: [
+          { opcode: 'RandomTimeGone', seconds: 4 },
+          { opcode: 'IfMissionIsActive', missionIndex: 1 },
+        ],
+      }),
+      mission({ active: false }),
+    ]);
+    sim.run(PASS_TICKS * 4);
+    expect(records(sim)[0]?.active).toBe(true); // the second goal never held, so it never fired
+    const drawn = new Set<number>();
+    for (let pass = 0; pass < 6; pass++) {
+      sim.run(MISSION_EVALUATION_TICKS);
+      drawn.add(records(sim)[0]?.randomSeconds[0] ?? -1);
+    }
+    // Cleared on every pass because the span is long past; a latched draw would hold one value.
+    expect([...drawn]).toEqual([0]);
+  });
+
+  it('draws again on the next activation', () => {
+    const sim = missionSim([
+      mission({
+        goals: [{ opcode: 'RandomTimeGone', seconds: 40 }],
+        results: [{ opcode: 'ActivateMission', missionIndex: 0 }],
+      }),
+    ]);
+    const first = runUntil(sim, 2000, (s) => records(s)[0]?.randomSeconds[0] === 0);
+    // Cleared as it fired, and the mission re-activated itself, so the next pass draws a fresh span.
+    const second = runUntil(sim, 2000, (s) => records(s)[0]?.randomSeconds[0] === 0 && s.tick > first);
+    expect(second).toBeGreaterThan(first);
   });
 });
 

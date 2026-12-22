@@ -243,6 +243,14 @@ describe('the handover safety net', () => {
     });
   });
 
+  it('keeps the pool the map gave a handed house', () => {
+    const OWN_POOL = 777;
+    const { sim, house } = handedHut(OWN_POOL);
+    runLoadPass(sim);
+    expect(tribeOf(sim, HOUSE_ID)).toBe(SARACEN);
+    expect(sim.world.get(house, Health)).toEqual({ hitpoints: OWN_POOL, max: OWN_POOL });
+  });
+
   it("leaves a thing of another re-tribed seat carrying that seat's choice", () => {
     // Seat 0 plays its authored vikings as franks, seat 2 its authored franks as vikings: the frank the
     // build placed on seat 0 is seat 0's choice, not seat 2's authored people.

@@ -1189,6 +1189,14 @@ describe('a fighter walled in with its enemy in sight', () => {
     for (let tick = 0; tick < 200 && !hurt(); tick++) sim.step();
     expect(hurt()).toBe(true);
   });
+
+  it('lets the wall be once the enemy it broke through for is gone', () => {
+    const { sim, shooter, prisoner } = walledIn(P0);
+    expect(breachOf(sim, prisoner)).toBeDefined();
+    sim.world.mut(shooter, Health).hitpoints = 0;
+    sim.run(2);
+    expect(sim.world.has(prisoner, AttackOrder)).toBe(false);
+  });
 });
 
 describe('a wall falling', () => {
@@ -1215,5 +1223,32 @@ describe('a wall falling', () => {
     sim.world.mut(wall, Health).hitpoints = 0;
     sim.step();
     expect(sim.world.has(raider, AttackOrder)).toBe(false);
+  });
+});
+
+describe('a breach the player ordered', () => {
+  function orderedAtWalledInEnemy(content = wallBreakingContent()) {
+    const sim = fresh(content);
+    const gate = wallRow(sim, P1);
+    sim.enqueueSetup({ kind: 'setPalisadeGate', palisade: gate, open: false });
+    sim.step();
+    const enemy = fighter(sim, SOUTH, P1);
+    const soldier = fighter(sim, NORTH, P0);
+    attackUnit(sim.world, ctxOf(sim), { kind: 'attackUnit', entity: soldier, target: enemy });
+    return { sim, enemy, soldier };
+  }
+
+  function breachOf(sim: Simulation, soldier: Entity) {
+    for (let tick = 0; tick < 20 && sim.world.tryGet(soldier, AttackOrder)?.breach === undefined; tick++)
+      sim.step();
+    return sim.world.tryGet(soldier, AttackOrder);
+  }
+
+  it('lets go of the wall once the ordered target is gone', () => {
+    const { sim, enemy, soldier } = orderedAtWalledInEnemy();
+    expect(breachOf(sim, soldier)?.breach?.resume).toBe(enemy);
+    sim.world.mut(enemy, Health).hitpoints = 0;
+    sim.run(2);
+    expect(sim.world.has(soldier, AttackOrder)).toBe(false);
   });
 });

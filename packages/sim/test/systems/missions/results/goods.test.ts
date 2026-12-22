@@ -1,4 +1,4 @@
-import type { ContentSet } from '@open-northland/data';
+import { type ContentSet, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { Building, missionRecords, Position, Stockpile, Vehicle } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
@@ -8,6 +8,7 @@ import type { MissionGoalOp, MissionResultOp } from '../../../../src/systems/mis
 import { SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
 import { MAX_GROUND_STACK } from '../../../../src/systems/stores/index.js';
 import { placing } from '../../../fixtures/buildings.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import {
   enableMissions,
@@ -48,6 +49,28 @@ const PLACED = 2;
 const FAR = { hx: POINT.hx + 12, hy: POINT.hy + 12 };
 const ELSEWHERE = { hx: 8, hy: 8 };
 const FAR_CORNER = { hx: 36, hy: 36 };
+
+/** A storage with a build bill, so a site of it stays unfinished until someone hauls the wood in. */
+const SHED = 40;
+
+function shedContent(): ContentSet {
+  const base = testContent();
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: SHED,
+          id: 'shed',
+          kind: 'storage',
+          stock: [{ goodType: WOOD, capacity: 50, input: false }],
+          construction: [{ goodType: WOOD, amount: 1 }],
+        },
+      ],
+    }),
+  );
+}
 
 interface HouseSpec {
   readonly type: number;
@@ -175,6 +198,17 @@ describe('AddGoodsToAnyStock', () => {
     const spilled = 200 - (HQ_WOOD_CAPACITY - (before[0] ?? 0));
     expect(after).toEqual([HQ_WOOD_CAPACITY, (before[1] ?? 0) + spilled, before[2], before[3]]);
   });
+
+  it('passes an unfinished storage by', () => {
+    const sim = placedSim(
+      [{ opcode: 'AddGoodsToAnyStock', player: OWNER, good: WOOD, amount: 10 }],
+      shedContent(),
+    );
+    place(sim, { type: SHED, owner: OWNER, unfinished: true });
+    place(sim, { type: SHED, at: ELSEWHERE, owner: OWNER });
+    const { before, after } = loadPassDelta(sim, WOOD);
+    expect(after).toEqual([before[0], (before[1] ?? 0) + 10]);
+  });
 });
 
 describe('AddGoodsToMapArea', () => {
@@ -198,6 +232,19 @@ describe('AddGoodsToMapArea', () => {
     const { before, after } = loadPassDelta(sim, WOOD);
     expect(after[0]).toBe(HQ_WOOD_CAPACITY);
     expect(groundTotal(sim, WOOD)).toBe(200 - (HQ_WOOD_CAPACITY - (before[0] ?? 0)));
+  });
+
+  it('leaves the house alone without the flag, and another player house with it', () => {
+    const without = placedSim([areaOp('AddGoodsToMapArea', 20, 6, false)]);
+    place(without, { type: HEADQUARTERS, owner: OWNER });
+    const { before, after } = loadPassDelta(without, WOOD);
+    expect(after).toEqual(before);
+    expect(groundTotal(without, WOOD)).toBe(20);
+
+    const rival = placedSim([areaOp('AddGoodsToMapArea', 20, 6, true)]);
+    place(rival, { type: HEADQUARTERS, owner: RIVAL });
+    const delta = loadPassDelta(rival, WOOD);
+    expect(delta.after).toEqual(delta.before);
   });
 });
 

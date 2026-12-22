@@ -2,6 +2,7 @@ import { type ContentSet, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   type AssistantCounterKind,
+  AssistantRecruit,
   aiControlEntity,
   Building,
   Carrying,
@@ -41,7 +42,7 @@ import {
   WEAPON_VETO_STOCK_MARGIN,
 } from '../../../../src/systems/computer-player/workforce/garrison.js';
 import type { SystemContext } from '../../../../src/systems/index.js';
-import { WEAPON_MAIN_TYPE } from '../../../../src/systems/readviews/index.js';
+import { playedJobOf, WEAPON_MAIN_TYPE } from '../../../../src/systems/readviews/index.js';
 import { seatStockOf } from '../../../../src/systems/stores/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
 import { placing } from '../../../fixtures/buildings.js';
@@ -71,6 +72,7 @@ import {
   SEAT,
   SPEARMAN,
   SWORD,
+  SWORDSMAN,
   seatEconomy,
   spawnMen,
   TOOL_IRON,
@@ -197,6 +199,9 @@ function sparePool(seat: ArmedSeat): number {
 /** The fixture's unarmed base soldier trade, and the bare-handed men a case spawns in it. */
 const BARE_SOLDIER = 31;
 const BARE_SOLDIERS = 3;
+
+/** Enough for the seat's decision, the assistant's beats and a walk to the HQ store and back. */
+const ARMING_TICKS = 3000;
 /** The assistant's beats that put two drafts in flight once the seat's standing order is published. */
 const DRAFT_BEATS_TICKS = 68;
 
@@ -576,6 +581,24 @@ describe('workforce module - the barracks and craft selections', () => {
 
     const commands = collectModule.run(seat.sim.world, seat.ctx, SEAT);
     expect(commands.some((c) => c.kind === 'setAssistantWeaponVeto')).toBe(false);
+  });
+
+  it('calls off a waiting recruit of a class it cannot arm, and the assistant arms him for another', () => {
+    const seat = armedSeat([{ good: SWORD, amount: ARMOURY }], { men: 0 });
+    spawnBareSoldiers(seat, 1);
+    const [man] = ownedSettlers(seat.sim.world, SEAT).filter(
+      (e) => seat.sim.world.get(e, Settler).jobType === BARE_SOLDIER,
+    );
+    const barracks = ownedBuildings(seat.sim.world, SEAT).find(
+      (b) => seat.sim.world.get(b, Building).buildingType === BARRACKS_TYPE,
+    );
+    if (man === undefined || barracks === undefined) throw new Error('setup: no bare soldier or barracks');
+    // Booked for a bow the seat holds none of: before, his counter held him waiting for good.
+    seat.sim.world.add(man, AssistantRecruit, { intent: 'trainBow', armed: false, barracks });
+    expect(counterWants(seat.sim, seat.ctx).trainBow ?? 0).toBe(0);
+
+    seat.sim.run(ARMING_TICKS);
+    expect(playedJobOf(seat.sim.world, seat.sim.content, man)).toBe(SWORDSMAN);
   });
 
   it('arms with the weaker weapon while the best one is not in store, and lifts a standing veto', () => {

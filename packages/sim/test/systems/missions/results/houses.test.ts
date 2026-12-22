@@ -182,6 +182,12 @@ describe('SetHouseExtensionLevel', () => {
     expect(wonder.world.get(w, Health)).toEqual({ hitpoints: OWN_POOL, max: OWN_POOL });
   });
 
+  it('walks back down the chain', () => {
+    const sim = firingSim([setHouse(houseContent(), HUT), extend(1), extend(0)], houseContent());
+    sim.run(LOAD_PASS);
+    expect(sim.world.get(house(sim), Building)).toMatchObject({ buildingType: HUT, level: 0 });
+  });
+
   it('keeps a wonder on its one type and moves it to the level its record draws', () => {
     const sim = firingSim(
       [setHouse(wonderContent(), WONDER), extend(1), extend(WONDER_TOP)],

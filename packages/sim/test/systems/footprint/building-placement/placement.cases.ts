@@ -1,6 +1,8 @@
+import { type ContentSet, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   BerryBush,
+  Felling,
   OpenedChest,
   PathRequest,
   PathRoute,
@@ -8,6 +10,7 @@ import {
   Resource,
   type ResourceFootprintData,
   Stump,
+  TreeGrowth,
 } from '../../../../src/components/index.js';
 import {
   adminCommand,
@@ -412,5 +415,69 @@ describe('placement razes felled-tree stumps in the reserved zone', () => {
     control.enqueueSetup({ kind: 'placeBuilding', ...placing(control.content, HUT, VIKING), x: 5, y: 5 });
     control.step();
     expect(sim.events.current().map((ev) => ev.kind)).toEqual(control.events.current().map((ev) => ev.kind));
+  });
+});
+
+describe('buildable terrain channel - walkable ground that rejects building', () => {
+  /** A margin landscape class: walkable for navigation, NOT buildable (a real map's exclusion ring
+   *  around a tree/rock - TERRAIN_MARGIN in the content package's map/collision.ts resolves to exactly
+   *  these flags). */
+  const MARGIN = 2;
+
+  function marginContent(): ContentSet {
+    const base = placementContent();
+    return parseContentSet({
+      ...base,
+      landscape: [...base.landscape, { typeId: MARGIN, id: 'margin', walkable: true, buildable: false }],
+    });
+  }
+
+  it('rejects a footprint whose reserved zone touches a walkable-but-unbuildable cell', () => {
+    const cells = grassCells(16, 16);
+    // One margin CELL at (7,5) - nodes (14..15, 10..11) - inside the hut's reserved ring at odd-row
+    // anchor (13,9): x∈[12..15] on rows 9/11, x∈[13..16] on the parity-shifted rows 8/10.
+    cells.typeIds[5 * 16 + 7] = MARGIN;
+    const sim = new Simulation({ seed: 1, content: marginContent(), map: halfCellMapFromCells(cells) });
+    const terrain = terrainOf(sim);
+    expect(terrain.isWalkable(terrain.nodeAt(14, 10))).toBe(true); // nav still crosses it
+    expect(terrain.isBuildable(terrain.nodeAt(14, 10))).toBe(false); // building may not
+    expect(canPlaceBuilding(sim.world, ctxOf(sim), terrain, placing(sim.content, HUT, VIKING), 13, 9)).toBe(
+      false,
+    );
+    expect(canPlaceBuilding(sim.world, ctxOf(sim), terrain, placing(sim.content, HUT, VIKING), 11, 13)).toBe(
+      true,
+    ); // clear ground
+  });
+});
+
+describe('placement razes young trees in the reserved zone', () => {
+  const WOOD = 1;
+  const CHOP_ATOMIC = 24;
+
+  /** A tree still growing, too young to block placement, at a node. */
+  function placeSapling(sim: Simulation, x: number, y: number) {
+    const e = sim.world.create();
+    sim.world.add(e, Position, positionOfNode(x, y));
+    sim.world.add(e, Resource, { goodType: WOOD, remaining: 0, harvestAtomic: CHOP_ATOMIC });
+    stampResourceFootprintData(sim.world, e, { walk: [], build: [], work: [] });
+    sim.world.add(e, Felling, { chops: 0 });
+    sim.world.add(e, TreeGrowth, { level: 1, levels: 3, wood: 3 });
+    return e;
+  }
+
+  it('destroys a growing tree inside the reserved zone and spares one outside it', () => {
+    const sim = mappedSim();
+    // The stump case's HUT reserved ring: (6,6) sits inside it, (12,12) well clear.
+    const inside = placeSapling(sim, 6, 6);
+    const outside = placeSapling(sim, 12, 12);
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HUT, VIKING), x: 5, y: 5 });
+    sim.step();
+    expect(buildingsPlaced(sim)).toBe(1);
+    expect(sim.world.isAlive(inside)).toBe(false);
+    expect(sim.world.isAlive(outside)).toBe(true);
+    // The static layer still draws a map-authored sapling, so its clearing is announced.
+    expect(sim.events.current()).toContainEqual(
+      expect.objectContaining({ kind: 'resourceDepleted', node: inside }),
+    );
   });
 });

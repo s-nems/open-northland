@@ -1,6 +1,6 @@
 import { type ContentSet, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { Building, Owner, Position, Settler, WaveMarch } from '../../../src/components/index.js';
+import { Building, Owner, Position, Settler, Vehicle, WaveMarch } from '../../../src/components/index.js';
 import { CommandQueue } from '../../../src/core/command-queue.js';
 import type { Command, PlayerCommand } from '../../../src/core/commands/index.js';
 import { PersonalNames } from '../../../src/core/personal-names.js';
@@ -26,6 +26,7 @@ import {
   militaryModule,
   RALLY_HOLD_RADIUS_NODES,
   SIEGE_MARCH_MIN_CATAPULTS,
+  SIEGE_TIMEOUT_TICKS,
 } from '../../../src/systems/computer-player/index.js';
 import type { SystemContext } from '../../../src/systems/index.js';
 import { interactionCell } from '../../../src/systems/settlers/targets/index.js';
@@ -407,6 +408,16 @@ describe('military module - the catapults at the objective', () => {
     sim.world.destroy(tower);
     const assault = run(sim);
     expect(drives(assault).map((c) => [c.vehicle, c.attackMove])).toEqual(catapults.map((v) => [v, true]));
+  });
+
+  it('gives the towers up for the objective once the siege has lasted too long', () => {
+    const { sim, catapults } = sentInBeside();
+    expect(run(sim).some((c) => c.kind === 'attackWithVehicle')).toBe(true);
+    for (const v of catapults) sim.world.mut(v, Vehicle).attack = null;
+    sim.world.mut(barracksOf(sim), WaveMarch).since = sim.tick - SIEGE_TIMEOUT_TICKS;
+    const commands = run(sim);
+    expect(commands.some((c) => c.kind === 'attackWithVehicle')).toBe(false);
+    expect(drives(commands).map((c) => c.vehicle)).toEqual(catapults);
   });
 });
 
