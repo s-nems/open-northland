@@ -312,6 +312,7 @@ export const planWords = {
   window: { title: 'Choose: {noun}' },
   usersTitle: 'Lines that use it',
   removeRow: 'Remove this line of the plan',
+  removeCondition: 'Delete this condition?',
   handle: 'Drag to reorder (Alt + ↑ / ↓)',
   goCondition: 'Go to this condition',
   options: {

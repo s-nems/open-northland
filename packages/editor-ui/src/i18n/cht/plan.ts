@@ -305,6 +305,7 @@ export const planWords = {
   window: { title: '選擇：{noun}' },
   usersTitle: '使用它的行',
   removeRow: '刪除計畫的這一行',
+  removeCondition: '刪除這個條件？',
   handle: '拖曳以調整順序（Alt + ↑ / ↓）',
   goCondition: '轉到這個條件',
   options: {

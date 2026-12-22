@@ -26,6 +26,7 @@ import {
   planTaskSentence,
   type Sentence,
   type SentenceContext,
+  sentenceText,
 } from '@open-northland/editor/rules';
 import { countText, formatMessage } from '@open-northland/i18n';
 import { type ComputerSeat, ConditionRef, conditionRef } from '@open-northland/map-format';
@@ -151,6 +152,18 @@ export function userName(plan: ComputerSeat, user: PlanUser, reading: PlanReadin
   if (user.list === 'actions') return formatMessage(reading.words.taskName, { number: user.index + 1 });
   const row = plan.conditions[user.index];
   return row === undefined ? GAP : (reading.names.condition(conditionRef(row)) ?? GAP);
+}
+
+/** The sentence a row that uses a condition reads. */
+export function userSentence(plan: ComputerSeat, user: PlanUser, reading: PlanReading): string {
+  const row = user.list === 'conditions' ? plan.conditions[user.index] : plan.tasks[user.index];
+  if (row === undefined) return '';
+  return sentenceText(
+    isPlanCondition(row)
+      ? planConditionSentence(row, plan.seat, reading.context, reading.names)
+      : planTaskSentence(row, plan.seat, reading.context, reading.names),
+    GAP,
+  );
 }
 
 /** The mark that says how many rows use condition `index`: quiet for none; a button that goes to the

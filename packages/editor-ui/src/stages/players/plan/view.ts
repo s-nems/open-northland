@@ -141,6 +141,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
       {
         label: words.shell.undo,
         run: () => ctx.undo(),
+        undoesStep: true,
       },
     );
   }
@@ -177,7 +178,6 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   });
   const links = createPlanLinks({
     ctx,
-    reading,
     scale: deps.scale,
     trail: deps.trail,
     shown: shown,

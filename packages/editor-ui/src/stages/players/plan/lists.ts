@@ -39,8 +39,20 @@ import {
   slotNoun,
 } from '../../../rule-lines/line-view.js';
 import type { LineList, LineView } from '../../../rule-lines/lines.js';
+import { dialogList } from '../../rules/list/delete-dialog.js';
+import { askFirst } from '../start-asks.js';
 import type { PlanFocus } from './focus.js';
-import { conditionViews, leadRef, type PlanLinks, type PlanReading, taskViews } from './rows.js';
+import {
+  conditionViews,
+  leadRef,
+  type PlanLinks,
+  type PlanReading,
+  type PlanUser,
+  taskViews,
+  userName,
+  userSentence,
+  usersOf,
+} from './rows.js';
 import type { ShownPlan } from './shown.js';
 import type { PlanSlotDeps, PlanSlots } from './slots/slots.js';
 import type { PlanViewDeps } from './view.js';
@@ -94,16 +106,55 @@ export function createPlanLists(deps: PlanListsDeps): PlanLists {
   const kindAt = (list: LineList, index: number): string | undefined =>
     (list === 'conditions' ? plan().conditions[index] : plan().tasks[index])?.kind;
   const notes = { conditions: createNote(), actions: createNote() };
+  const removeLine = (line: LineView): void => {
+    const current = plan();
+    const next =
+      line.list === 'conditions' ? removeCondition(current, line.index) : removeTask(current, line.index);
+    deps.commit(next, step(line.list, 'remove'), line.index);
+    // The keyboard goes to the line before, else to the one that took the first's place, else to the
+    // list's add button.
+    const near = Math.max(0, line.index - 1);
+    if (!focus.control(lineKey(line.list, near, 'remove'))) focus.control(ADD_KEYS[line.list]);
+  };
+  /** Ask before condition `line` goes, naming the other lines that use it, which keep an empty field. */
+  const askToRemove = (line: LineView, users: readonly PlanUser[]): void => {
+    const current = plan();
+    const read = shown.planReading();
+    const heading = element('h3', 'on-section');
+    write(heading, own.usersTitle);
+    const { delete: deletion } = words.rules.list;
+    askFirst(ctx, deps.scale(), {
+      title: own.removeCondition,
+      subtitle: sentenceText(line.sentence, GAP),
+      lines: [
+        heading,
+        dialogList(
+          users,
+          (user) => `${userName(current, user, read)}: ${userSentence(current, user, read)}`,
+          deletion.andMore,
+        ),
+        noteLine(words.rules.things.deleting.keep),
+        noteLine(deletion.undo),
+      ],
+      confirm: words.rules.things.delete,
+      run: () => removeLine(line),
+      back: () => {
+        focus.control(lineKey(line.list, line.index, 'remove'));
+      },
+    });
+  };
   const actions: LineActions = {
     remove(line) {
       const current = plan();
-      const next =
-        line.list === 'conditions' ? removeCondition(current, line.index) : removeTask(current, line.index);
-      deps.commit(next, step(line.list, 'remove'), line.index);
-      // The keyboard goes to the line before, else to the one that took the first's place, else to the
-      // list's add button.
-      const near = Math.max(0, line.index - 1);
-      if (!focus.control(lineKey(line.list, near, 'remove'))) focus.control(ADD_KEYS[line.list]);
+      const row = line.list === 'conditions' ? current.conditions[line.index] : undefined;
+      const users =
+        row === undefined
+          ? []
+          : usersOf(current, conditionRef(row)).filter(
+              (user) => user.list !== line.list || user.index !== line.index,
+            );
+      if (users.length > 0) askToRemove(line, users);
+      else removeLine(line);
     },
     move(line, by) {
       const current = plan();

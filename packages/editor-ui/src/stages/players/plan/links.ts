@@ -1,5 +1,4 @@
-import { isPlanCondition } from '@open-northland/editor/players';
-import { GAP, planConditionSentence, planTaskSentence, sentenceText } from '@open-northland/editor/rules';
+import { GAP } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
 import { type ComputerSeat, conditionRef } from '@open-northland/map-format';
 import type { EditorDialog } from '../../../controls/dialog.js';
@@ -7,12 +6,12 @@ import { choiceList } from '../../../rule-lines/choice-list.js';
 import { lineKey } from '../../../rule-lines/line-view.js';
 import type { LineList } from '../../../rule-lines/lines.js';
 import type { PlanFocus } from './focus.js';
-import { type PlanLinks, type PlanUser, USES_MARK, userName, usersOf } from './rows.js';
+import { type PlanLinks, type PlanUser, USES_MARK, userName, userSentence, usersOf } from './rows.js';
 import type { ShownPlan } from './shown.js';
 import type { PlanViewDeps } from './view.js';
 import { openPlanWindow } from './window.js';
 
-export interface PlanLinksDeps extends Pick<PlanViewDeps, 'ctx' | 'reading' | 'scale' | 'trail'> {
+export interface PlanLinksDeps extends Pick<PlanViewDeps, 'ctx' | 'scale' | 'trail'> {
   readonly shown: ShownPlan;
   readonly focus: PlanFocus;
   readonly area: () => HTMLElement;
@@ -26,7 +25,7 @@ export interface PlanLineLinks {
 }
 
 export function createPlanLinks(deps: PlanLinksDeps): PlanLineLinks {
-  const { reading, focus, shown } = deps;
+  const { focus, shown } = deps;
   const { words } = deps.ctx;
   const own = words.players.plan;
 
@@ -84,21 +83,10 @@ export function createPlanLinks(deps: PlanLinksDeps): PlanLineLinks {
       const current = shown.plan();
       const uses = usesOf(index, current);
       if (uses === null) return;
-      const named = shown.names();
       const read = shown.planReading();
-      const sentenceOf = ({ list, index: at }: PlanUser): string => {
-        const user = list === 'conditions' ? current.conditions[at] : current.tasks[at];
-        if (user === undefined) return '';
-        return sentenceText(
-          isPlanCondition(user)
-            ? planConditionSentence(user, current.seat, reading.context, named)
-            : planTaskSentence(user, current.seat, reading.context, named),
-          GAP,
-        );
-      };
       const entries = usersOf(current, uses.ref).map((user) => ({
         label: userName(current, user, read),
-        detail: sentenceOf(user),
+        detail: userSentence(current, user, read),
         chosen: false,
         pick: () => {
           closeListing();
@@ -107,7 +95,7 @@ export function createPlanLinks(deps: PlanLinksDeps): PlanLineLinks {
       }));
       listing = openPlanWindow({
         title: own.usersTitle,
-        subtitle: `${uses.name}: ${sentenceOf({ list: 'conditions', index })}`,
+        subtitle: `${uses.name}: ${userSentence(current, { list: 'conditions', index }, read)}`,
         wide: true,
         list: choiceList(entries, words.rules.slots, own.usersTitle),
         buttons: [],
