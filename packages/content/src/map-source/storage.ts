@@ -1,6 +1,6 @@
 import { isMapFileSuffix, type MapFileSuffix, mapPartHolds } from '@open-northland/map-format';
 import type { DesktopMapStore } from '@open-northland/platform/desktop-bridge';
-import { completed, openDb } from '@open-northland/platform/idb';
+import { inTransaction, openDb } from '@open-northland/platform/idb';
 import { localInputFromDesktop, localInputToDesktop } from '../local-import/desktop.js';
 import { storedLocalInput } from '../local-import/input.js';
 import { localSourceRecord } from '../local-import/source.js';
@@ -41,8 +41,7 @@ function mapFileRange(mapId: string): IDBKeyRange {
   return IDBKeyRange.bound(prefix, `${prefix}\uffff`);
 }
 
-/** Runs `run` in one transaction over `stores` of the installed maps' database, and answers what it
- *  returned once the transaction completed; a throw aborts it. */
+/** `inTransaction` over `stores` of the installed maps' database. */
 export async function inDb<T>(
   stores: string | string[],
   mode: IDBTransactionMode,
@@ -63,25 +62,7 @@ export async function inDb<T>(
     },
     DB_VERSION,
   );
-  try {
-    const txn = db.transaction(stores, mode, { durability });
-    const done = completed(txn);
-    try {
-      const result = run(txn);
-      await done;
-      return result;
-    } catch (error) {
-      try {
-        txn.abort();
-      } catch {
-        /* The transaction may already have aborted. */
-      }
-      await done.catch(() => undefined);
-      throw error;
-    }
-  } finally {
-    db.close();
-  }
+  return inTransaction(db, stores, mode, run, durability);
 }
 
 async function idbRecords(): Promise<readonly unknown[]> {
