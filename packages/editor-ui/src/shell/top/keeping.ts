@@ -207,7 +207,8 @@ export function createMapKeeping(host: MapKeepingHost, shell: MapKeepingShell): 
       await saver.settled();
       return saved;
     },
-    reopen: (mapId) => host.onRestored(mapId, null),
+    // An author who closed the library while the file was written may have gone on editing.
+    reopen: (mapId) => save.leaveAfterAsking(() => host.onRestored(mapId, null)),
     play: (mapId) => (mapId === saver.mapId ? play.start() : openMap(mapId, true)),
     playInPlace: (mapId) => save.leaveAfterAsking(() => host.onPlay(playedInPlace(mapId))),
     // Another map takes this one's place only after the question a map with unsaved work asks.

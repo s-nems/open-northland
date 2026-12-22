@@ -60,7 +60,7 @@ export interface LibraryDeps {
   readonly exportOpenMap: (toast: (text: string) => void) => Promise<void>;
   /** Saves what the open map holds unsaved, before a file replaces it; false when that save failed. */
   readonly saveOpenMap: () => Promise<boolean>;
-  /** Opens map `mapId` again after a file replaced it, the open map's unsaved state already saved. */
+  /** Opens map `mapId`, the open one, again after a file replaced it, asking about edits made since. */
   readonly reopen: (mapId: string) => void;
   /** A new store revision, a UUID. */
   readonly revision: () => string;

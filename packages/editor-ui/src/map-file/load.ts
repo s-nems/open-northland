@@ -53,7 +53,7 @@ export interface MapFileLoadDeps {
   readonly openMapId: () => string | null;
   /** Saves what the open map holds unsaved, before a file replaces it; false when that save failed. */
   readonly saveOpenMap: () => Promise<boolean>;
-  /** Opens the open map again once a file replaced it. */
+  /** Opens the open map again once a file replaced it, after asking about edits made since. */
   readonly reopen: (mapId: string) => void;
   /** Opens a map the library already holds as the file holds it. */
   readonly openHeld: (mapId: string) => void;
@@ -168,8 +168,8 @@ export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
       signal,
       ended,
     );
-    // A file that took the open map's place is in the library: the editor opens it though the window it
-    // was read from is closed, and never goes on with the map that was there.
+    // A file that took the open map's place is in the library: the editor goes to it though the window
+    // it was read from is closed, since the map still open there can no longer be saved over it.
     if (ended() && result.kind !== 'replacedOpen') return;
     switch (result.kind) {
       case 'stored':
