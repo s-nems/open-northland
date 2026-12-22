@@ -1,11 +1,11 @@
 import type { Seat } from '@open-northland/data';
-import { element, setHidden, setStyleVar, write } from '@open-northland/ui/parts/dom';
+import { element, setHidden, write } from '@open-northland/ui/parts/dom';
 import { KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import { noteLine } from '../../controls/note.js';
-import { seatChipOf } from '../../shell/seat-ink.js';
 import { countedLabel } from '../../units/list.js';
 import { noticeLine, type PlayersContext } from './context.js';
 import { createRelationsGrid } from './grid.js';
+import { seatBadge } from './seat-badge.js';
 import { createTeamPick } from './team-pick.js';
 import { type PlayersView, seatName } from './view.js';
 
@@ -20,19 +20,6 @@ export interface Teams {
   reveal(
     target: { readonly team: Seat } | { readonly from: Seat; readonly to: Seat; readonly key?: string },
   ): void;
-}
-
-/** A seat's chip: its number on its lobby colour. */
-export function seatBadge(view: PlayersView, seat: Seat): HTMLElement {
-  const badge = element('span', 'editor-players__badge');
-  const entry = view.script.seats.find((row) => row.seat === seat);
-  if (entry !== undefined) {
-    const chip = seatChipOf(entry.color);
-    setStyleVar(badge, '--editor-seat-fill', chip.fill);
-    setStyleVar(badge, '--editor-seat-ink', chip.ink);
-  }
-  write(badge, String(seat));
-  return badge;
 }
 
 /**

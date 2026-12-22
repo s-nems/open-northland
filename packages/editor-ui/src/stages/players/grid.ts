@@ -21,7 +21,7 @@ import { noteLine } from '../../controls/note.js';
 import { seatNaming, seatText } from '../../shell/seat-ink.js';
 import { countedLabel } from '../../units/list.js';
 import { noticeLine, type PlayersContext, switchRow } from './context.js';
-import { seatBadge } from './teams.js';
+import { seatBadge } from './seat-badge.js';
 import { type PlayersView, seatName } from './view.js';
 
 const STANCES: readonly Stance[] = ['friend', 'neutral', 'enemy'];

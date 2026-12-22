@@ -17,7 +17,7 @@ import { noteLine } from '../../../controls/note.js';
 import { createStepper } from '../../../controls/stepper.js';
 import { seatNaming, seatText } from '../../../shell/seat-ink.js';
 import type { PlayersContext } from '../context.js';
-import { seatBadge } from '../teams.js';
+import { seatBadge } from '../seat-badge.js';
 import { type PlayersView, seatName } from '../view.js';
 import type { StartComparison } from './rows.js';
 import './compare.css';
