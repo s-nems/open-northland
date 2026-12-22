@@ -31,7 +31,7 @@ const MAP_COMPUTER_DIFFICULTY: ComputerDifficulty = 'hard';
 const LOCAL_COMPUTER_DIFFICULTY: ComputerDifficulty = 'hard';
 
 /** The level `slot` starts at in a fresh room. */
-function startingDifficulty(slot: MapPlayerSlot): ComputerDifficulty {
+export function startingDifficulty(slot: MapPlayerSlot): ComputerDifficulty {
   return isReservedMapAiSeat(slot) ? MAP_COMPUTER_DIFFICULTY : DEFAULT_COMPUTER_DIFFICULTY;
 }
 
