@@ -23,8 +23,9 @@ let cursorsInstalled = false;
 let colorBlindInstalled = false;
 let cursorConfineInstalled = false;
 
-/** Leaves the running entry for the one `search` names. */
-export type LaunchEntry = (search: string) => void;
+/** Leaves the running entry for the one `search` names; `onFailed` runs when that entry did not load, so
+ *  the running one stays. */
+export type LaunchEntry = (search: string, onFailed?: () => void) => void;
 
 /** A canvas no renderer has drawn on, in place of the last entry's. An entry that halted or failed
  *  before its view stood leaves its canvas behind, whose WebGL context went with the renderer for good. */

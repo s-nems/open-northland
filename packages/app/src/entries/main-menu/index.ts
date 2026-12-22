@@ -160,7 +160,7 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
   // Set from the click, not from the handover: the entry's module has to download first, and the
   // screens must not start another game or walk back to a different map in the meantime.
   let launching = false;
-  const launch: LaunchEntry = (search) => {
+  const launch: LaunchEntry = (search, onFailed) => {
     if (launching) return;
     launching = true;
     root.classList.add('is-launching');
@@ -169,6 +169,7 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
       if (root.isConnected) {
         launching = false;
         root.classList.remove('is-launching');
+        onFailed?.();
       }
       // Save bytes the load screen staged for this entry: no boot will claim them now.
       void clearPendingLoad();

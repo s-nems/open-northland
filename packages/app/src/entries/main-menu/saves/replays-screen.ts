@@ -22,6 +22,7 @@ import { browserReplayStore } from '../../../view/runtime/save-load/replay-store
 import { node } from '../dom.js';
 import type { MenuScreen, MountedScreen } from '../model.js';
 import { screenHead } from '../screen-head.js';
+import { createSaveHandoff } from './handoff.js';
 import { menuSavesPanel } from './panel.js';
 
 /** Whether the game holds no map `mapId`. A shipped list that did not load settles nothing: the boot
@@ -66,9 +67,7 @@ export function replaysScreen(open: (screen: MenuScreen) => void, launch: Launch
   const { run } = panel;
   panel.actions.append(importButton, exportButton, play);
 
-  /** Set once a replay is staged: the entry downloading behind the screen owns those bytes, and a
-   *  second hand-off would swap them under it. */
-  let handedOff = false;
+  const handOff = createSaveHandoff(launch, panel.signal);
 
   const playSelected = (): void =>
     run(async (progress) => {
@@ -107,16 +106,11 @@ export function replaysScreen(open: (screen: MenuScreen) => void, launch: Launch
       // network room never installs the map the room sent.
       const { world } = document.descriptor;
       if (world.kind === 'map' && (await lacksMap(world.mapId))) return copy.replayNoMap;
-      if (handedOff) return null;
-      try {
-        await storePendingReplay(bytes);
-      } catch {
-        return errors.storage;
-      }
-      handedOff = true;
       const mapId = slot.mapId ?? '';
-      launch(targetSearch(mapId === '' ? 'map' : `map=${encodeURIComponent(mapId)}`));
-      return null;
+      return handOff(
+        () => storePendingReplay(bytes),
+        targetSearch(mapId === '' ? 'map' : `map=${encodeURIComponent(mapId)}`),
+      );
     });
   play.addEventListener('click', playSelected);
 
@@ -139,25 +133,26 @@ export function replaysScreen(open: (screen: MenuScreen) => void, launch: Launch
     run(async () => {
       const file = await pickReplayFile();
       if (file === null) return null;
-      let text: string;
+      let document: ReplayDocument;
       try {
-        text = await decodeSaveText(file.bytes);
-        const document = parseReplayDocument(text);
-        const name = replaySlotNameOf(
-          document.descriptor.world.kind === 'map' ? document.descriptor.world.mapId : '',
-          document.startedAt,
-        );
-        await store.write(replaySlotKeyOf(document.startedAt, document.descriptor.seed), file.bytes, {
-          name,
-          mapId: document.descriptor.world.kind === 'map' ? document.descriptor.world.mapId : '',
+        document = parseReplayDocument(await decodeSaveText(file.bytes));
+      } catch {
+        return copy.replayCorrupt;
+      }
+      const { world, seed } = document.descriptor;
+      const mapId = world.kind === 'map' ? world.mapId : '';
+      try {
+        await store.write(replaySlotKeyOf(document.startedAt, seed), file.bytes, {
+          name: replaySlotNameOf(mapId, document.startedAt),
+          mapId,
           untilTick: document.untilTick,
-          seed: document.descriptor.seed,
+          seed,
           savedAt: document.savedAt,
           clientBuild: document.identity.clientBuild,
           gameVersion: document.identity.gameVersion,
         });
       } catch {
-        return copy.replayCorrupt;
+        return errors.storage;
       }
       await panel.refresh();
       return formatMessage(copy.imported, { name: file.name });

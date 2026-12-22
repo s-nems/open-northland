@@ -23,11 +23,11 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-/** Watch the screen's one recording, of a match on `mapId`: the status it ends on and whether the
- *  recording was staged and handed to its entry. */
-async function watch(mapId: string) {
-  const identity = { clientBuild: CLIENT_BUILD, gameVersion: GAME_VERSION, contentFingerprint: 'content' };
-  const text = replayDocumentTextOf({
+const identity = { clientBuild: CLIENT_BUILD, gameVersion: GAME_VERSION, contentFingerprint: 'content' };
+
+/** The recording of a match on `mapId`, as its file holds it. */
+function recordingText(mapId: string): string {
+  return replayDocumentTextOf({
     savedAt: 1,
     startedAt: 1,
     irVersion: IR_VERSION,
@@ -40,6 +40,12 @@ async function watch(mapId: string) {
     initialSaveText: null,
     logText: '[]',
   });
+}
+
+/** Watch the screen's one recording, of a match on `mapId`: the status it ends on and whether the
+ *  recording was staged and handed to its entry. */
+async function watch(mapId: string) {
+  const text = recordingText(mapId);
   vi.spyOn(replayStore, 'browserReplayStore').mockReturnValue({
     list: async () => [{ id: 'one', name: 'one', mapId, untilTick: 10, seed: 1, savedAt: 1, ...identity }],
     read: async () => new TextEncoder().encode(text),
@@ -74,4 +80,32 @@ it('keeps a recording whose map the game does not hold on the screen, saying so'
     launched: 0,
   });
   expect(await watch('forest')).toMatchObject({ staged: 1, launched: 1 });
+});
+
+/** Import `text` as a replay file into a store that takes no more bytes: the status it ends on. */
+async function importIntoFullStore(text: string): Promise<string> {
+  vi.spyOn(replayStore, 'browserReplayStore').mockReturnValue({
+    list: async () => [],
+    read: async () => null,
+    write: () => Promise.reject(new DOMException('full', 'QuotaExceededError')),
+    remove: async () => undefined,
+  });
+  vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(function (this: HTMLInputElement) {
+    const file = { name: 'match.json', arrayBuffer: async () => new TextEncoder().encode(text).buffer };
+    Object.defineProperty(this, 'files', { value: [file] });
+    this.dispatchEvent(new Event('change'));
+  });
+  const screen = replaysScreen(() => undefined, vi.fn());
+  document.body.append(screen.element);
+  const buttons = [...screen.element.querySelectorAll('button')];
+  buttons.find((button) => button.textContent === messages().saveList.import)?.click();
+  const status = () => screen.element.querySelector('.on-saves__status')?.textContent ?? '';
+  await vi.waitFor(() => expect(status()).not.toBe(''));
+  screen.dispose?.();
+  return status();
+}
+
+it('tells a recording that does not fit the storage from a file that is no recording', async () => {
+  expect(await importIntoFullStore(recordingText('forest'))).toBe(messages().hud.loadErrors.storage);
+  expect(await importIntoFullStore('{}')).toBe(messages().saveList.replayCorrupt);
 });
