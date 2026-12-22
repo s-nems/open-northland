@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   AttackOrder,
   Building,
+  ensureEquipment,
   MapAiState,
   type MapAiStateData,
   mapAiEntity,
@@ -10,9 +11,10 @@ import {
   Settler,
   Stance,
   setDiplomacyStance,
+  writeEquipSlot,
 } from '../../../src/components/index.js';
 import type { DeepReadonly, Entity } from '../../../src/ecs/world.js';
-import { Simulation } from '../../../src/index.js';
+import { fx, Simulation } from '../../../src/index.js';
 import { nodeOfPosition } from '../../../src/nav/halfcell.js';
 import { AI_HANDLER_ROUND_TICKS } from '../../../src/systems/ai-shared/cadence.js';
 import { CONDITION_ALWAYS } from '../../../src/systems/map-ai/index.js';
@@ -31,6 +33,8 @@ const SEAT = 2;
 const FOE = 3;
 const HQ_TYPE = 1;
 const SPEARMAN = 32;
+/** Any good in the armour slot is armour worn. */
+const ARMOUR_GOOD = 1;
 const MAP = 128;
 const TWO_TURNS = 2 * AI_HANDLER_ROUND_TICKS + 1;
 const WALK_TICKS = 900;
@@ -142,6 +146,17 @@ describe('ai program soldiers - the shares', () => {
     const program = programOf(sim);
     expect(program.soldiers.find((s) => s.entity === east)?.task).toBe(0);
     expect(program.soldiers.find((s) => s.entity === south)?.task).toBe(1);
+  });
+
+  it('sends a man in armour before a bare one who stands nearer', () => {
+    const sim = simWith([defend({ x: 60, y: 60, min: 1, max: 1 })]);
+    const [bare] = spawn(sim, 1, { x: 56, y: 60 });
+    const [armoured] = spawn(sim, 1, SPAWN);
+    if (bare === undefined || armoured === undefined) throw new Error('setup: two men');
+    ensureEquipment(sim.world, armoured);
+    writeEquipSlot(sim.world, armoured, 'armor', 0, { goodType: ARMOUR_GOOD, degreeOfUse: fx.fromInt(0) });
+    sim.run(TWO_TURNS);
+    expect(programOf(sim).soldiers.filter((s) => s.task === 0)).toMatchObject([{ entity: armoured }]);
   });
 
   it('keeps a man on the post he holds across rechecks rather than reshuffling the band', () => {

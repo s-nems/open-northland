@@ -2,6 +2,7 @@ import { EQUIP_MISC_PLACES, type EquipCategory } from '@open-northland/data';
 import type { Fixed } from '../core/fixed.js';
 import { defineComponent, type Entity, type World } from '../ecs/world.js';
 import type { NodeId } from '../nav/terrain/index.js';
+import { Armor } from './combat.js';
 import { PathFollow } from './movement.js';
 
 /** How many "misc" consumable slots (mead / potions / amulets) a character carries. */
@@ -61,6 +62,12 @@ export function wornSlot(world: World, e: Entity, group: EquipCategory, slot: nu
   const walked = group === 'boots' ? world.tryGet(e, PathFollow)?.bootsDegree : undefined;
   if (held === null || walked === undefined) return held;
   return { goodType: held.goodType, degreeOfUse: walked };
+}
+
+/** Whether `e` wears armour: a good in its slot, as everyone dressed in play or placed by a map does, or
+ *  the {@link Armor} tier a debug spawn stamps instead. */
+export function wearsArmor(world: World, e: Entity): boolean {
+  return world.tryGet(e, Equipment)?.armor != null || world.has(e, Armor);
 }
 
 /** Give `e` an empty Equipment component on first wear; a bare settler carries none. */

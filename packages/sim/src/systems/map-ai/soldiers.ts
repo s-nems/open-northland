@@ -1,6 +1,5 @@
 import { hexDistanceBetween, type MapAiTask, MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
-  Armor,
   AttackOrder,
   Building,
   diplomacyStance,
@@ -15,6 +14,7 @@ import {
   Position,
   Rider,
   Stance,
+  wearsArmor,
 } from '../../components/index.js';
 import type { PlayerCommand } from '../../core/commands/index.js';
 import type { Entity, World } from '../../ecs/world.js';
@@ -296,7 +296,7 @@ function takeSoldiers(
     let rank = hexDistanceBetween(at.hx, at.hy, group.hx, group.hy);
     if (groupOf(defs, [group], record) === null) rank += RANK_PENALTY;
     if (world.tryGet(record.entity, Equipment)?.weapon == null) rank += RANK_PENALTY;
-    if (!world.has(record.entity, Armor)) rank += RANK_PENALTY;
+    if (!wearsArmor(world, record.entity)) rank += RANK_PENALTY;
     ranked.push({ record, rank });
   }
   // Ascending rank; the list is ascending by entity id already, and the sort is stable.
