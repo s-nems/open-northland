@@ -22,7 +22,7 @@ import {
 } from '@open-northland/content/map-source/briefing-voices';
 import type { MapFilmFiles } from '@open-northland/content/map-source/films';
 import type { FellingClips } from '@open-northland/content/object-gfx/felling-clips';
-import type { Campaign, MapText, ScriptMusic } from '@open-northland/data';
+import type { Campaign, MapText } from '@open-northland/data';
 import { BUILDING_KIND, FULL_DARKNESS_PCT, jobCanPray, type MapRelationFlag } from '@open-northland/data';
 import { currentLocale, formatMessage, mapTextLanguage, messages } from '@open-northland/i18n';
 import {
@@ -47,7 +47,6 @@ import {
   type Paper,
   type PlayerCommand,
   type SaveGame,
-  type ScriptMusicChoice,
   type SimEvent,
   systems,
   type WorldSnapshot,
@@ -146,7 +145,7 @@ import { createScriptEffects } from '../script/effects.js';
 import { createScriptFilms, type ScriptFilms } from '../script/films.js';
 import { createGroundMarkers, type LoadMarkerObjects } from '../script/ground-markers.js';
 import { createScriptMarkers } from '../script/markers.js';
-import { heardMusic, type MapSoundtrack, onceMusic } from '../script/music.js';
+import { createScriptMusic, type MapSoundtrack } from '../script/music.js';
 import { createScriptPresentation } from '../script/presentation.js';
 import { createScriptSounds } from '../script/sounds.js';
 import { installSpectatorKeys } from '../spectator-keys.js';
@@ -1503,18 +1502,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       highlights,
       ...(soundDriver === null || deps.soundtrack === undefined
         ? {}
-        : {
-            music: (choices: readonly ScriptMusicChoice[], seat: number | null) => {
-              if (deps.soundtrack === undefined) return;
-              const heard = heardMusic(deps.soundtrack, choices, seat);
-              soundDriver.setMapMusic(heard.music, heard.chosen);
-            },
-            musicOnce: (music: ScriptMusic) => {
-              if (deps.soundtrack === undefined) return;
-              const once = onceMusic(deps.soundtrack, music);
-              if (once !== null) soundDriver.playMusicOnce(once);
-            },
-          }),
+        : createScriptMusic(deps.soundtrack, soundDriver)),
       weather: createWeatherFeed(
         deps.mapSize,
         (field) => renderer.setWeatherField(field),

@@ -1,4 +1,4 @@
-import type { MapRecordingLoader, MusicMap } from '@open-northland/audio';
+import type { MapRecordingLoader, MusicMap, SoundDriver } from '@open-northland/audio';
 import type { ScriptMusic } from '@open-northland/data';
 import type { MapMusicChoice } from '@open-northland/map-format';
 import type { ScriptMusicChoice } from '@open-northland/sim';
@@ -15,7 +15,7 @@ export interface MapSoundtrack {
 
 /** What music a rule plays once sounds as: what the map lists, a piece, or the map's recording; null
  *  where that is none, or a recording the map lacks. */
-export function onceMusic(soundtrack: MapSoundtrack, music: ScriptMusic): MusicMap['music'] {
+function onceMusic(soundtrack: MapSoundtrack, music: ScriptMusic): MusicMap['music'] {
   switch (music.kind) {
     case 'listed':
       return soundtrack.listed;
@@ -60,4 +60,21 @@ export function heardMusic(
       return recording === undefined ? listed : { music: { recording }, chosen: true };
     }
   }
+}
+
+/** The script's music on `driver`, over what `soundtrack` lists. */
+export function createScriptMusic(
+  soundtrack: MapSoundtrack,
+  driver: Pick<SoundDriver, 'setMapMusic' | 'playMusicOnce'>,
+) {
+  return {
+    music(choices: readonly ScriptMusicChoice[], seat: number | null): void {
+      const heard = heardMusic(soundtrack, choices, seat);
+      driver.setMapMusic(heard.music, heard.chosen);
+    },
+    musicOnce(music: ScriptMusic): void {
+      const once = onceMusic(soundtrack, music);
+      if (once !== null) driver.playMusicOnce(once);
+    },
+  };
 }
