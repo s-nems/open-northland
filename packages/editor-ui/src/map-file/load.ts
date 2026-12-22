@@ -21,6 +21,7 @@ import {
   setTip,
   write,
 } from '@open-northland/ui/parts/dom';
+import { keyboardBackToOpener, takeLostKeyboard } from '../controls/keyboard-back.js';
 import type { EditorMessages } from '../i18n/index.js';
 import type { LibraryClient } from '../library/client.js';
 import type { ImportedMap } from '../library/protocol.js';
@@ -167,7 +168,9 @@ export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
       signal,
       ended,
     );
-    if (ended()) return;
+    // A file that took the open map's place is in the library: the editor opens it though the window it
+    // was read from is closed, and never goes on with the map that was there.
+    if (ended() && result.kind !== 'replacedOpen') return;
     switch (result.kind) {
       case 'stored':
         idle();
@@ -200,7 +203,6 @@ export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
     idle();
     await deps.convertedSeveral(stored.map((map) => map.map.mapId));
     if (scope.signal.aborted) return;
-    const back = document.activeElement;
     showSeveralLoaded({
       words,
       scale: deps.scale(),
@@ -208,7 +210,7 @@ export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
       maps,
       tag,
       language: deps.language,
-      closed: () => keyboardBack(back instanceof HTMLElement && back.isConnected ? back : fileButton),
+      closed: keyboardBackToOpener(fileButton),
     });
   }
 
@@ -319,7 +321,7 @@ export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
       running = null;
       if (!scope.signal.aborted) {
         paint();
-        keyboardBack(fileButton);
+        takeLostKeyboard(fileButton);
       }
     }
   };
@@ -370,10 +372,4 @@ export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
       running?.abort();
     },
   };
-}
-
-/** The keyboard back on `control` when a closed dialog left it on the page. */
-function keyboardBack(control: HTMLElement): void {
-  const at = document.activeElement;
-  if (at === null || at === document.body) control.focus();
 }

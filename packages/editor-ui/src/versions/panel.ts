@@ -14,6 +14,7 @@ import {
   write,
 } from '@open-northland/ui/parts/dom';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
+import { keepingCardFocus } from '../controls/card-focus.js';
 import { type EditorDialog, openEditorDialog } from '../controls/dialog.js';
 import { iconButton, REMOVING } from '../controls/icon-button.js';
 import { createNote, noteLine } from '../controls/note.js';
@@ -210,7 +211,17 @@ export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
     if (dialog === null) return;
     write(parts.current, currentLine(working.version, own));
     const shown = versionList(entries, own, tag, working);
-    parts.lists.replaceChildren(...sections(shown));
+    // The versions a removal or a save draws anew keep the keyboard, which else falls out of the window.
+    keepingCardFocus(
+      parts.lists,
+      {
+        cards: '.editor-version',
+        keyOf: (version) => version.dataset.version,
+        buttons: '.editor-version__actions button',
+      },
+      dialog.window,
+      () => parts.lists.replaceChildren(...sections(shown)),
+    );
     clampDescriptions(parts.lists);
     write(parts.total, shown.total ?? '');
     setHidden(parts.total, shown.total === null);

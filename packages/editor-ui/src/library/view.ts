@@ -6,6 +6,7 @@ import type { CopyStamp } from '@open-northland/editor/io';
 import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage } from '@open-northland/i18n';
 import type { DesktopZipUnpack } from '@open-northland/platform/desktop-bridge';
 import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { keepingCardFocus } from '../controls/card-focus.js';
 import { type EditorDialog, openEditorDialog } from '../controls/dialog.js';
 import { menuButton } from '../controls/menu-button.js';
 import { noteLine } from '../controls/note.js';
@@ -281,7 +282,6 @@ export function createLibrary(deps: LibraryDeps): Library {
     binToggle.setAttribute('aria-pressed', String(binShown));
     setHidden(binHead, !binShown);
     setHidden(empty, binned.length === 0);
-    const held = keyboardPlace(grid);
     const text = cardWords();
     pictures.clear();
     const cards: HTMLElement[] = [];
@@ -338,8 +338,12 @@ export function createLibrary(deps: LibraryDeps): Library {
       const empty = shelf.maps.length > 0 ? own.noMatch : kept === 0 ? none : null;
       if (shown.length === 0 && empty !== null) cards.push(emptyLine(empty));
     }
-    grid.replaceChildren(...cards);
-    giveBack(grid, held);
+    keepingCardFocus(
+      grid,
+      { cards: '.editor-card', keyOf: (card) => card.dataset.mapId, buttons: 'button' },
+      parts.search.input,
+      () => grid.replaceChildren(...cards),
+    );
   }
   /** A card as `draw` makes it; one it cannot draw says its map does not read, and the list stands. */
   const drawn = (card: MapCard | BinCard, draw: () => HTMLElement): HTMLElement => {
@@ -355,27 +359,6 @@ export function createLibrary(deps: LibraryDeps): Library {
     return line;
   };
 
-  /** Where the keyboard is among the cards: the card and the place of its button. */
-  function keyboardPlace(
-    grid: HTMLElement,
-  ): { readonly mapId: string; readonly at: number; readonly card: number } | null {
-    const active = document.activeElement;
-    const card = active instanceof HTMLElement ? active.closest<HTMLElement>('.editor-card') : null;
-    if (card === null || !grid.contains(card)) return null;
-    const at =
-      active instanceof HTMLButtonElement ? [...card.querySelectorAll('button')].indexOf(active) : -1;
-    return { mapId: card.dataset.mapId ?? '', at, card: [...grid.children].indexOf(card) };
-  }
-  /** The keyboard back on the same button of the same card, or on the card now in its place, or on the
-   *  search field: never on the page. */
-  function giveBack(grid: HTMLElement, held: ReturnType<typeof keyboardPlace>): void {
-    if (held === null || parts === null) return;
-    const cards = [...grid.querySelectorAll<HTMLElement>('.editor-card')];
-    const card =
-      cards.find((each) => each.dataset.mapId === held.mapId) ?? cards[Math.min(held.card, cards.length - 1)];
-    const buttons = card === undefined ? [] : [...card.querySelectorAll('button')];
-    (buttons[held.at] ?? buttons[0] ?? parts.search.input).focus({ preventScroll: false });
-  }
   /** The keyboard on card `mapId`'s first button, else back in the library. */
   function focusCard(mapId: string): void {
     const card = parts?.grid.querySelector<HTMLElement>(`.editor-card[data-map-id="${CSS.escape(mapId)}"]`);

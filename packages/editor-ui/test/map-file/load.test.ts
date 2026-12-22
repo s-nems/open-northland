@@ -490,6 +490,16 @@ describe('a zip of a map the library holds', () => {
     expect(ways.map((way) => way.kind)).toEqual(['own', 'own', 'replace']);
     document.body.replaceChildren();
 
+    // The author closes the window while the library takes the file: the editor still opens it.
+    const closing = mounted({ ...noOriginal, ...open }, (way) => {
+      if (way.kind === 'replace') closing.load.dispose();
+      return asking(heldMap('newer'))(way);
+    });
+    closing.pick(false, [zipFile()]);
+    (await question()).querySelector<HTMLButtonElement>('.on-button--primary')?.click();
+    await vi.waitFor(() => expect(closing.opened).toEqual([`reopened:${MAP.mapId}`]));
+    document.body.replaceChildren();
+
     const unsaved = mounted(
       { ...noOriginal, openMapId: () => MAP.mapId, saveOpenMap: async () => false },
       asking(heldMap('newer')),

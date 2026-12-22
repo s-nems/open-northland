@@ -34,6 +34,7 @@ import {
 } from '../address.js';
 import { mountMapBootCard, REBUILT_VIEW_BOOT_PHASES } from '../boot-card.js';
 import { editorSeats } from '../check/sentence.js';
+import { keyboardBackToOpener } from '../controls/keyboard-back.js';
 import { createStartDialogs } from '../first-screen/start.js';
 import type { EditorMessages } from '../i18n/index.js';
 import type { CellGrid } from '../layers/cells.js';
@@ -630,7 +631,6 @@ function mountMapView(
   return {
     showConverted() {
       if (converted === null || wholeConversion !== null) return;
-      const back = document.activeElement;
       openConvertedDialog({
         words,
         scale: root.currentScale(),
@@ -639,9 +639,7 @@ function mountMapView(
         language,
         seats: editorSeats(model),
         showFix: () => shell.showFix(),
-        closed: () => {
-          if (document.activeElement === document.body && back instanceof HTMLElement) back.focus();
-        },
+        closed: keyboardBackToOpener(),
       });
     },
     shown: () => shell.shown(),
