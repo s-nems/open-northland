@@ -21,6 +21,8 @@ import { type SaveAction, type SaveMark, saveCause, saveView, unsavedLines } fro
 
 /** Design px. */
 const DIALOG_WIDTH = 520;
+/** How often a way out looks whether the stroke or drag it waits for ended, an editor design value. */
+const HANDLING_LOOK_MS = 100;
 
 /** The glyph of each state: a tick once saved, a warning sign when refused, none while a dot shows. */
 const MARK_GLYPH: Readonly<Record<SaveMark, string>> = {
@@ -57,8 +59,9 @@ export interface SaveStateDeps {
   readonly exportFile: () => void;
   /** Calls `listener` after each change of the map; the answer stops it. */
   readonly changes: (listener: () => void) => () => void;
-  /** Whether an edit is under way, which no autosave interrupts. */
-  readonly busy: () => boolean;
+  /** Whether a stroke or a drag is under way or the editor is held still, which neither an autosave nor
+   *  a way out interrupts. */
+  readonly handling: () => boolean;
   readonly clock: AutosaveClock;
   /** The author's „Autozapis” as the map opens, and where its change is kept. */
   readonly autosaveOn: boolean;
@@ -121,7 +124,7 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
   const autosave = createAutosave({
     saver,
     changes: deps.changes,
-    busy: deps.busy,
+    busy: () => deps.handling() || saver.typing,
     clock: deps.clock,
     on: autosaveOn,
     ended: finishQuietly,
@@ -310,7 +313,17 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
     deps.hold(true);
     go(saver.mapId);
   };
+  /** Takes back the way out that waits for a stroke or a drag to end; null while none waits. */
+  let stopWaiting: (() => void) | null = null;
   const leaveAfterAsking = (leave: () => void): void => {
+    stopWaiting?.();
+    stopWaiting = null;
+    // A file read into the open map leaves on its own time: what is under way ends first, for only its
+    // end makes it an edit a save holds.
+    if (deps.handling()) {
+      stopWaiting = deps.clock.after(HANDLING_LOOK_MS, () => leaveAfterAsking(leave));
+      return;
+    }
     if (!saver.unsaved && saver.status !== 'saving') {
       handOver(leave);
       return;
@@ -344,6 +357,7 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
       for (const dialog of asking) dialog.close();
       document.removeEventListener('visibilitychange', hidden);
       autosave.dispose();
+      stopWaiting?.();
       stop();
       popover.dispose();
     },

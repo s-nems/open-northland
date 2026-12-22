@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { type EditorMessages, loadEditorMessages } from '../../../src/i18n/index.js';
 import { AUTOSAVE_QUIET_MS, type AutosaveClock } from '../../../src/save/autosave.js';
 import type { SaveFailure } from '../../../src/save/protocol.js';
@@ -43,7 +43,7 @@ function handClock() {
   };
 }
 
-function mounted(saver: MapSaver, autosaveOn = true) {
+function mounted(saver: MapSaver, autosaveOn = true, handling: () => boolean = () => false) {
   const frame = document.body.appendChild(document.createElement('div'));
   const control = frame.appendChild(document.createElement('button'));
   const toasts: string[] = [];
@@ -75,7 +75,7 @@ function mounted(saver: MapSaver, autosaveOn = true) {
       change = listener;
       return () => undefined;
     },
-    busy: () => false,
+    handling,
     clock: time.clock,
     autosaveOn,
     keepAutosave: (on) => kept.push(on),
@@ -94,7 +94,7 @@ function mounted(saver: MapSaver, autosaveOn = true) {
     change();
     time.advance(AUTOSAVE_QUIET_MS);
   };
-  return { state, control, toasts, opened, holds, press, dialogText, editAndRest, library, kept };
+  return { state, control, toasts, opened, holds, press, dialogText, editAndRest, library, kept, time };
 }
 
 const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
@@ -188,6 +188,21 @@ describe('the save state of the top bar', () => {
     dirty.press('Zapisz i wyjdź');
     await settled();
     expect([left.at(-1), calls.saves]).toEqual(['saved', 1]);
+  });
+
+  it('waits out a drag under way before it leaves, and saves what the drag came to', async () => {
+    const left: string[] = [];
+    const { saver, calls, turn } = saverIn({});
+    let dragging = true;
+    const { state, time } = mounted(saver, true, () => dragging);
+    state.leaveAfterAsking(() => left.push('left'));
+    time.advance(AUTOSAVE_QUIET_MS);
+    expect(left).toEqual([]);
+    turn({ status: 'unsaved', unsaved: true });
+    dragging = false;
+    time.advance(AUTOSAVE_QUIET_MS);
+    await vi.waitFor(() => expect(left).toEqual(['left']));
+    expect(calls.saves).toBe(1);
   });
 
   it('saves a stored map on the way out without asking, and asks with the cause when that save is refused', async () => {

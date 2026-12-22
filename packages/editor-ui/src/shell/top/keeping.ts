@@ -136,8 +136,7 @@ export function createMapKeeping(host: MapKeepingHost, shell: MapKeepingShell): 
     openLibrary: () => showLibrary(),
     exportFile: () => void file.asOpen(toast),
     changes: (listener) => model.listen(listener),
-    // An autosave waits for a stroke, a drag, a held editor and typing to end.
-    busy: () => shell.pointerHeld() || hold.held || saver.typing,
+    handling: () => shell.pointerHeld() || hold.held,
     clock: windowClock,
     autosaveOn: readStoredSettings().editorAutosave,
     keepAutosave: (on) => void patchStoredSettings({ editorAutosave: on }),
