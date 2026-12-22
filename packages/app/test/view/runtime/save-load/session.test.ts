@@ -1,4 +1,3 @@
-import { createExitLatch, type ExitLatch } from '@open-northland/client-shell/runtime/entry-exit';
 import { autosaveSlots } from '@open-northland/client-shell/runtime/save-load/autosave-slots';
 import { MapChangedSinceSave } from '@open-northland/client-shell/runtime/save-load/map-rules';
 import type { MapText } from '@open-northland/data';
@@ -23,15 +22,10 @@ import {
   isGzipSave,
   type SaveBytes,
 } from '@open-northland/world/session/save-files/codec';
-import type {
-  ReplayCaptureFile,
-  ReplayCaptureOptions,
-} from '@open-northland/world/session/save-files/replay';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createPauseHolds } from '../../../../src/view/runtime/pause-holds.js';
 import { createAutosave } from '../../../../src/view/runtime/save-load/autosave.js';
 import { stagedSaveFrom } from '../../../../src/view/runtime/save-load/boot.js';
-import type { SaveLoadDeps } from '../../../../src/view/runtime/save-load/controller.js';
 import type { PickedSaveFile } from '../../../../src/view/runtime/save-load/file-access.js';
 import {
   evaluateSaveFile,
@@ -39,13 +33,12 @@ import {
   saveLoadSession,
 } from '../../../../src/view/runtime/save-load/index.js';
 import { createQuickSave } from '../../../../src/view/runtime/save-load/quick-save.js';
-import { browserReplayStore, type ReplayStore } from '../../../../src/view/runtime/save-load/replay-store.js';
 import {
   restoredControlGroups,
   type SavedView,
   savedView,
 } from '../../../../src/view/runtime/save-load/view-state.js';
-import { installFakeIndexedDb, resetFakeIndexedDb } from '../../../support/fake-idb.js';
+import { createWorldExit, type WorldExit } from '../../../../src/view/runtime/world/exit.js';
 
 /**
  * The in-game save and load flows against a live demo world: what a picked file must match before
@@ -186,6 +179,17 @@ interface Harness {
   readonly launched: (string | null)[];
 }
 
+/** The exits of a world whose clock the harness holds itself. */
+function worldExit(record: () => Promise<void> = () => Promise.resolve()): WorldExit {
+  return createWorldExit({ hold: () => undefined, release: () => undefined, record });
+}
+/** Whether a way out is open, taking it. */
+const canLeave = (exit: WorldExit): boolean =>
+  exit.leave(
+    () => undefined,
+    () => Promise.resolve(),
+  ) !== null;
+
 function harness(
   sim: Simulation,
   overrides: {
@@ -198,9 +202,7 @@ function harness(
     viewState?: () => SavedView | null;
     loadOtherWorld?: (save: SaveGame, bytes: SaveBytes) => Promise<void>;
     captureThumbnail?: () => Promise<Blob | null>;
-    captureReplayFile?: SaveLoadDeps['captureReplayFile'];
-    replayStore?: ReplayStore;
-    exit?: ExitLatch;
+    exit?: WorldExit;
     subMapId?: string;
     worldTitle?: MapText;
     holdsBack?: () => boolean;
@@ -224,8 +226,6 @@ function harness(
         return Promise.resolve();
       }),
     ...(overrides.captureThumbnail === undefined ? {} : { captureThumbnail: overrides.captureThumbnail }),
-    ...(overrides.captureReplayFile === undefined ? {} : { captureReplayFile: overrides.captureReplayFile }),
-    ...(overrides.replayStore === undefined ? {} : { replayStore: overrides.replayStore }),
     ...(overrides.holdsBack === undefined ? {} : { holdsBack: overrides.holdsBack }),
     host: inlineSessionHost(sim),
     worldToken: WORLD_TOKEN,
@@ -237,7 +237,7 @@ function harness(
       paused = value;
     },
     isPaused: () => paused,
-    exit: overrides.exit ?? createExitLatch(),
+    exit: overrides.exit ?? worldExit(),
     reload: () => {
       reloads++;
     },
@@ -488,74 +488,34 @@ describe('saveLoadSession reload hand-over', () => {
   });
 });
 
-describe('saveLoadSession recording of the session a load replaces', () => {
-  const RECORDING: SaveBytes = new Uint8Array([1, 2, 3]);
-  const STARTED_AT = 1000;
-  const SEED = 7;
-  const capture = async (options: ReplayCaptureOptions): Promise<ReplayCaptureFile> => ({
-    bytes: RECORDING,
-    mapId: WORLD_TOKEN,
-    seed: SEED,
-    untilTick: 2,
-    savedAt: options.savedAt,
-    startedAt: STARTED_AT,
-    identity: options.identity,
-  });
-
-  beforeEach(() => {
-    installFakeIndexedDb();
-    resetFakeIndexedDb();
-  });
-
-  it('is stored before the page reloads or another world takes over', async () => {
+describe('saveLoadSession as a way out of its world', () => {
+  it('records the session before the page reloads or another world takes over', async () => {
     const sim = demoSim();
-    const replayStore = browserReplayStore();
-    const storedWhenLeft: unknown[] = [];
-    const leave = async (): Promise<void> => {
-      storedWhenLeft.push(await replayStore.read(`${STARTED_AT}-${SEED}`));
-      await replayStore.remove(`${STARTED_AT}-${SEED}`);
-    };
+    const trace: string[] = [];
+    const step = (name: string) => async () => void trace.push(name);
     const loadOf = (mapId?: string) =>
       harness(sim, {
         pickFile: () => Promise.resolve(pickedOf(savedBytes(sim, mapId))),
-        captureReplayFile: capture,
-        replayStore,
-        stagePending: leave,
-        loadOtherWorld: leave,
+        exit: worldExit(step('record')),
+        stagePending: step('stage'),
+        loadOtherWorld: step('hand over'),
       }).session.loadFromFile();
 
     expect(await loadOf()).toEqual({ kind: 'loading' });
     expect(await loadOf('another-map')).toEqual({ kind: 'loading' });
-    expect(storedWhenLeft).toEqual([RECORDING, RECORDING]);
+    expect(trace).toEqual(['record', 'stage', 'record', 'hand over']);
   });
 
-  it('leaves nothing staged behind a load pressed while another exit is under way', async () => {
+  it('leaves nothing staged behind a load pressed while another way out is under way', async () => {
     const sim = demoSim();
-    const exit = createExitLatch();
+    const exit = worldExit();
     const h = harness(sim, { pickFile: () => Promise.resolve(pickedOf(savedBytes(sim))), exit });
-    exit.claim();
+    void exit.leave(
+      () => undefined,
+      () => new Promise(() => undefined),
+    );
     expect(await h.session.loadFromFile()).toEqual({ kind: 'cancelled' });
     expect([h.staged, h.reloads()]).toEqual([[], 0]);
-    exit.release();
-    expect(await h.session.loadFromFile()).toEqual({ kind: 'loading' });
-  });
-
-  it('is given up on when the session cannot answer, so the load still goes through', async () => {
-    const sim = demoSim();
-    const h = harness(sim, {
-      pickFile: () => Promise.resolve(pickedOf(savedBytes(sim))),
-      captureReplayFile: () => new Promise(() => undefined),
-      replayStore: browserReplayStore(),
-    });
-    vi.useFakeTimers();
-    try {
-      const loading = h.session.loadFromFile();
-      await vi.advanceTimersByTimeAsync(60_000);
-      expect(await loading).toEqual({ kind: 'loading' });
-    } finally {
-      vi.useRealTimers();
-    }
-    expect(h.reloads()).toBe(1);
   });
 });
 
@@ -639,7 +599,7 @@ describe('saveLoadSession slot load and export', () => {
 
   it("keeps the session when another world's save cannot load there", async () => {
     const sim = demoSim();
-    const exit = createExitLatch();
+    const exit = worldExit();
     const h = harness(sim, {
       pickFile: () => Promise.resolve(pickedOf(savedBytes(sim, 'another-map'))),
       loadOtherWorld: () => Promise.reject(new Error('map gone')),
@@ -648,7 +608,7 @@ describe('saveLoadSession slot load and export', () => {
     });
     await expect(h.session.loadFromFile()).resolves.toEqual({ kind: 'rejected', reason: 'wrongMap' });
     expect([h.reloads(), h.staged, h.paused()]).toEqual([0, [], true]);
-    expect(exit.claim()).toBe(true);
+    expect(canLeave(exit)).toBe(true);
   });
 
   it('exports a stored slot under a suffix honest about its gzip payload', async () => {
@@ -726,7 +686,7 @@ describe('saveLoadSession file load flow', () => {
       reason: 'corrupt',
     });
 
-    const exit = createExitLatch();
+    const exit = worldExit();
     const storage = harness(sim, {
       exit,
       pickFile: () => Promise.resolve(pickedOf(savedBytes(sim))),
@@ -737,7 +697,7 @@ describe('saveLoadSession file load flow', () => {
       reason: 'storage',
     });
     expect(storage.reloads()).toBe(0);
-    expect(exit.claim()).toBe(true);
+    expect(canLeave(exit)).toBe(true);
     expect(storage.paused()).toBe(false);
   });
 });

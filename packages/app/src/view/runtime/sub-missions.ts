@@ -3,7 +3,7 @@ import {
   withEditorReturn,
   withoutEditorReturn,
 } from '@open-northland/client-shell/address/editor-address';
-import type { ExitLatch, SwapEntry } from '@open-northland/client-shell/runtime/entry-exit';
+import type { SwapEntry } from '@open-northland/client-shell/runtime/entry-exit';
 import { MapChangedSinceSave } from '@open-northland/client-shell/runtime/save-load/map-rules';
 import { messages } from '@open-northland/i18n';
 import { diag } from '@open-northland/platform/log';
@@ -24,6 +24,7 @@ import { openSubMissionWindow } from '../../hud/dom/sub-mission-window.js';
 import { clearPendingLoad, storePendingLoad } from './save-load/pending-store.js';
 import { relaunchSearch } from './save-load/relaunch.js';
 import type { SavedView } from './save-load/view-state.js';
+import type { WorldExit } from './world/exit.js';
 
 export interface ReplayPlan {
   readonly scope: ReplayOffer['scope'];
@@ -60,13 +61,17 @@ export function replayPlan(
 }
 
 /** Stage `plan` and leave for it, staying in this world with a warning when its start fails. */
-export function startReplay(plan: ReplayPlan, exit: ExitLatch, leave: (search: string) => void): void {
-  if (!exit.claim()) return;
-  plan.prepare().then(leave, async (err: unknown) => {
-    await clearPendingLoad().catch(() => undefined);
-    diag.warn('missions', `replay failed: ${String(err)}`);
-    exit.release();
-  });
+export function startReplay(plan: ReplayPlan, exit: WorldExit, enter: (search: string) => void): void {
+  exit
+    .leave(
+      () =>
+        plan.prepare().catch(async (err: unknown) => {
+          await clearPendingLoad().catch(() => undefined);
+          throw err;
+        }),
+      async (search) => enter(search),
+    )
+    ?.catch((err: unknown) => diag.warn('missions', `replay failed: ${String(err)}`));
 }
 
 /** The entry a save of the page `params` records: a save keeps no way back to the editor, so a later

@@ -1,19 +1,13 @@
 import type { SceneryObject, SoundStatsView, UiCue, VoiceCall } from '@open-northland/audio';
 import { teamSwatch } from '@open-northland/client-shell/accessibility/team-colour';
-import { editorReturnEntry, editorReturnOf } from '@open-northland/client-shell/address/editor-address';
 import { clearCanvasCursors } from '@open-northland/client-shell/cursors/element';
 import { FrameStats } from '@open-northland/client-shell/diag/frame-stats';
 import { setReportGameView } from '@open-northland/client-shell/diag/report/view';
 import { playFilm } from '@open-northland/client-shell/film/player';
 import { filmSoundSource } from '@open-northland/client-shell/page/sound-background';
-import {
-  createEntryExit,
-  createExitLatch,
-  type SwapEntry,
-} from '@open-northland/client-shell/runtime/entry-exit';
+import { createEntryExit, type SwapEntry } from '@open-northland/client-shell/runtime/entry-exit';
 import type { RafLoop } from '@open-northland/client-shell/runtime/raf-loop';
 import { patchStoredSettings, readStoredSettings } from '@open-northland/client-shell/settings/store';
-import { targetSearch } from '@open-northland/client-shell/target-search';
 import { setUpdateContinuation } from '@open-northland/client-shell/update/watcher';
 import { emblemBuildingType } from '@open-northland/content/building-gfx/emblems';
 import type { WorldTribes } from '@open-northland/content/catalog/civilizations';
@@ -39,13 +33,7 @@ import {
   type WeatherMode,
 } from '@open-northland/lockstep';
 import { hasDebugFlag } from '@open-northland/platform/debug-flags';
-import {
-  floatParam,
-  introParam,
-  menuSearch,
-  tintParam,
-  weatherParam,
-} from '@open-northland/platform/url-params';
+import { floatParam, introParam, tintParam, weatherParam } from '@open-northland/platform/url-params';
 import type {
   DoorBadge,
   ElevationField,
@@ -146,7 +134,6 @@ import {
   createMatchResultOverlay,
   keepsPlayingAfterResult,
   type MatchResultOverlay,
-  type ReplayOffer,
 } from '../../hud/dom/match-result.js';
 import { createLinkLostScreen, type LinkLostScreen } from '../../hud/dom/network/link-lost-screen.js';
 import { createSystemMenu } from '../../hud/dom/system/menu.js';
@@ -252,18 +239,16 @@ import {
 } from './save-load/index.js';
 import { otherWorldLoader } from './save-load/other-world.js';
 import { mountQuickSave } from './save-load/quick-save.js';
+import { type CaptureReplayFile, createSessionRecording } from './save-load/recording.js';
+import { browserReplayStore } from './save-load/replay-store.js';
 import { worldScreenshot, worldThumbnail } from './save-load/thumbnail.js';
 import { noteRestartOnLeave } from './settings-restart.js';
-import {
-  createSubMissions,
-  type PrepareSubMission,
-  type RestartSubMission,
-  replayPlan,
-  startReplay,
-} from './sub-missions.js';
+import { createSubMissions, type PrepareSubMission, type RestartSubMission } from './sub-missions.js';
 import { rememberedFog, viewerFog } from './viewer-fog.js';
 import { createWorldEventHandler } from './world/events.js';
+import { createWorldExit } from './world/exit.js';
 import { createWorldTeardown } from './world/teardown.js';
+import { createWaysOut } from './world/ways-out.js';
 
 /** The assembled world and per-session flags a playable entry (`?map=` or `?scene=`) hands the shared runtime. */
 export interface GameViewDeps {
@@ -295,7 +280,7 @@ export interface GameViewDeps {
   readonly captureSaveFile?: SaveLoadSessionOptions['captureSaveFile'];
   /** Present when the sim runs on another thread: the session's replay capture as file bytes made
    *  there. A session playing a recording back keeps none. */
-  readonly captureReplayFile?: SaveLoadSessionOptions['captureReplayFile'];
+  readonly captureReplayFile?: CaptureReplayFile;
   /** When the running session began, which keys and names its replay slot; absent, the first capture
    *  stamps it. */
   readonly sessionStartedAt?: number;
@@ -459,6 +444,7 @@ export interface GameViewHandle {
   presentation(): string | null;
 }
 
+const PAUSE_HOLDER_EXIT = 'exit';
 const PAUSE_HOLDER_MENU = 'menu';
 const PAUSE_HOLDER_QUICKLOAD = 'quickload';
 const PAUSE_HOLDER_MISSION = 'mission';
@@ -523,7 +509,17 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     return savedView(seat, controlGroupMembers(), (id) => isControlGroupMember(snapshot, id, seat));
   };
   const presentationMemory = (): string | null => deps.presentation?.() ?? null;
-  const exit = createExitLatch();
+  const recording = createSessionRecording({
+    content: host.content,
+    capture: deps.captureReplayFile,
+    store: browserReplayStore(),
+    startedAt: deps.sessionStartedAt,
+  });
+  const exit = createWorldExit({
+    hold: () => pauseHolds.hold(PAUSE_HOLDER_EXIT),
+    release: () => pauseHolds.release(PAUSE_HOLDER_EXIT),
+    record: recording.onLeave,
+  });
   // Bound once the HUD plane mounts; until then no film holds anything back.
   let scriptFilms: ScriptFilms | null = null;
   const saveLoad = createSaveLoadSession({
@@ -534,14 +530,12 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     presentation: presentationMemory,
     captureSave: (options) => driver.captureSave(options),
     ...(deps.captureSaveFile !== undefined ? { captureSaveFile: deps.captureSaveFile } : {}),
-    ...(deps.captureReplayFile !== undefined ? { captureReplayFile: deps.captureReplayFile } : {}),
     host,
     worldToken: deps.worldToken ?? null,
     subMapId: deps.subMapId ?? null,
     mapRulesFingerprint: deps.mapRulesFingerprint ?? null,
     ...(deps.subMapTitle === undefined ? {} : { worldTitle: deps.subMapTitle }),
     worldSeed: deps.worldSeed ?? null,
-    ...(deps.sessionStartedAt === undefined ? {} : { sessionStartedAt: deps.sessionStartedAt }),
     captureThumbnail: () => worldThumbnail(renderer, app.screen.width),
     ...(deps.saveEntrySearch !== undefined ? { entrySearch: deps.saveEntrySearch } : {}),
     loadOtherWorld: otherWorldLoader(teardownWorld, deps.swapEntry, deps.validateSavedMap),
@@ -591,39 +585,17 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     if (currentDiagGameSession()?.host === host) setDiagGameSession(null);
     if (errors.length > 0) throw new AggregateError(errors, 'Game view cleanup failed');
   };
-  const leaveWorld = createEntryExit({
-    teardown: teardownWorld,
-    swap: deps.swapEntry,
-    before: () => {
-      if (!sharedClock) driver.setPaused(true);
-      return saveLoad.recordOnLeave();
-    },
+  const waysOut = createWaysOut({
+    exit,
+    params,
+    sharedClock,
+    campaign: deps.campaign,
+    parentSave: deps.parentSave,
+    restartSubMission: deps.restartSubMission,
+    enter: createEntryExit({ teardown: teardownWorld, swap: deps.swapEntry }),
+    onReturnToMenu: deps.onReturnToMenu,
+    destroy,
   });
-  const onReturnToMenu = deps.onReturnToMenu;
-  const quitToMenu = (): void => {
-    if (!exit.claim()) return;
-    if (onReturnToMenu !== undefined) {
-      void saveLoad.recordOnLeave().then(() => {
-        destroy();
-        onReturnToMenu();
-      });
-      return;
-    }
-    const search = new URLSearchParams(menuSearch());
-    if (deps.campaign !== undefined) {
-      search.set('menu', 'campaign');
-      search.set('campaign', deps.campaign.id);
-    }
-    leaveWorld(`?${search}`);
-  };
-  // A local match started from the editor leads back to it; no shared one ever does. It records like
-  // any local match, and the way back writes the recording as the way to the menu does.
-  const editorReturn = sharedClock ? null : editorReturnOf(params);
-  const replayStart = sharedClock ? null : replayPlan(params, deps.parentSave, deps.restartSubMission);
-  const replay: ReplayOffer | undefined =
-    replayStart === null
-      ? undefined
-      : { scope: replayStart.scope, start: () => startReplay(replayStart, exit, leaveWorld) };
 
   try {
     const storedSettings = readStoredSettings();
@@ -1307,11 +1279,11 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       setCameraSuspended: cameraCtl.setSuspended,
       pause: () => pauseHolds.hold(PAUSE_HOLDER_VERDICT),
       resume: () => pauseHolds.release(PAUSE_HOLDER_VERDICT),
-      onQuit: quitToMenu,
+      onQuit: waysOut.toMenu,
       ...(sharedClock ? {} : { onLoad: (back) => systemMenu?.openPage('load', back) }),
-      ...(replay !== undefined ? { playAgain: replay } : {}),
-      ...(saveLoad.canSaveReplay
-        ? { recordReplay: () => saveLoad.saveReplay().then((outcome) => outcome.kind) }
+      ...(waysOut.replay !== null ? { playAgain: waysOut.replay } : {}),
+      ...(recording.available
+        ? { recordReplay: () => recording.save().then((outcome) => outcome.kind) }
         : {}),
       ...(sharedClock ? { holdsSeat: () => !watching } : {}),
       summary,
@@ -1387,7 +1359,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       captureSave: (options) => driver.captureSave(options),
       viewState,
       presentation: presentationMemory,
-      recordOnLeave: saveLoad.recordOnLeave,
+      recordOnLeave: recording.onLeave,
       params,
       worldToken: deps.worldToken ?? null,
       subMapId: deps.subMapId ?? null,
@@ -1425,7 +1397,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     const finishScript = (): void => {
       if (scriptEndsVictory && host.matchOutcome(localPlayer) === 'victory' && verdict !== null) {
         verdict.finish('victory');
-      } else queueMicrotask(quitToMenu);
+      } else queueMicrotask(waysOut.toMenu);
     };
 
     // A watched recording replays its mission events; none of them may write campaign progress.
@@ -1980,15 +1952,9 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     settingsMounted(liveSettings.settings);
 
     systemMenu = createSystemMenu({
-      onQuit: quitToMenu,
-      ...(replay !== undefined ? { restart: replay } : {}),
-      ...(editorReturn === null
-        ? {}
-        : {
-            returnToEditor: () => {
-              if (exit.claim()) leaveWorld(targetSearch(editorReturnEntry(editorReturn)));
-            },
-          }),
+      onQuit: waysOut.toMenu,
+      ...(waysOut.replay !== null ? { restart: waysOut.replay } : {}),
+      ...(waysOut.toEditor === null ? {} : { returnToEditor: waysOut.toEditor }),
       saveLoad: {
         ...saveLoad,
         forcePause: () => pauseHolds.hold(PAUSE_HOLDER_MENU),
@@ -2024,7 +1990,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       const screen = createLinkLostScreen({
         hud: hudDom,
         setCameraSuspended: cameraCtl.setSuspended,
-        onLeave: quitToMenu,
+        onLeave: waysOut.toMenu,
       });
       linkLost = screen;
       cleanup.push(() => screen.dispose());

@@ -4,7 +4,6 @@ import type { SaveGame } from '@open-northland/sim';
 import { type SaveLoadDeps, type SaveLoadSession, saveLoadSession } from './controller.js';
 import { browserSaveDownload, pickSaveFile } from './file-access.js';
 import { storePendingLoad } from './pending-store.js';
-import { browserReplayStore } from './replay-store.js';
 
 export { type StagedSession, takeStagedSession } from './boot.js';
 export type { GameSaveOutcome, LoadOutcome, SaveLoadSession, SaveOutcome } from './controller.js';
@@ -20,7 +19,6 @@ export interface SaveLoadSessionOptions
     | 'presentation'
     | 'captureSave'
     | 'captureSaveFile'
-    | 'captureReplayFile'
     | 'worldSeed'
     | 'worldTitle'
     | 'captureThumbnail'
@@ -46,7 +44,6 @@ export function createSaveLoadSession(opts: SaveLoadSessionOptions): SaveLoadSes
     reload: reloadDocument,
     stagePending: storePendingLoad,
     store: browserSaveStore(),
-    replayStore: browserReplayStore(),
     pickFile: pickSaveFile,
     downloadSave: browserSaveDownload,
   });

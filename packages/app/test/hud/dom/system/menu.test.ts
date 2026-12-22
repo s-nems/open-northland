@@ -57,9 +57,6 @@ function mount(
   let current = defaultSettings();
   let hudScale = 1;
   const saveLoad: SaveLoadSession = {
-    canSaveReplay: false,
-    saveReplay: async () => ({ kind: 'failed' }),
-    recordOnLeave: async () => undefined,
     worldToken: null,
     worldSeed: null,
     worldTitle: null,

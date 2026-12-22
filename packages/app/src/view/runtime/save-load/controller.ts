@@ -1,9 +1,6 @@
-import type { ExitLatch } from '@open-northland/client-shell/runtime/entry-exit';
 import { MapChangedSinceSave } from '@open-northland/client-shell/runtime/save-load/map-rules';
 import type { SaveSlotInfo, SaveStore } from '@open-northland/client-shell/runtime/save-load/store';
-import { contentLobbyFingerprint } from '@open-northland/content/lobby-identity';
 import type { MapText } from '@open-northland/data';
-import { CLIENT_BUILD, GAME_VERSION } from '@open-northland/platform/build-version';
 import { diag } from '@open-northland/platform/log';
 import type { ExportSaveOptions, SaveGame } from '@open-northland/sim';
 import type { SessionHost } from '@open-northland/world/session/index';
@@ -13,21 +10,13 @@ import {
   type SaveFile,
   saveFileOf,
 } from '@open-northland/world/session/save-files/codec';
-import type {
-  ReplayCaptureFile,
-  ReplayCaptureOptions,
-} from '@open-northland/world/session/save-files/replay';
-import { replaySlotKeyOf, replaySlotNameOf } from '@open-northland/world/session/save-files/replay';
+import type { WorldExit } from '../world/exit.js';
 import { evaluateSaveFile, type SaveRejection } from './evaluate.js';
 import { browserSaveDownload, type PickedSaveFile, pickedSaveOf } from './file-access.js';
 import { displayNameOf } from './list-model.js';
 import { relaunchSearch } from './relaunch.js';
-import type { ReplayStore } from './replay-store.js';
 import type { SavedView } from './view-state.js';
 import { worldTokenOf } from './world-names.js';
-
-/** How long leaving a world waits for its recording before it leaves without it. */
-const REPLAY_ON_LEAVE_TIMEOUT_MS = 3000;
 
 export type SaveOutcome = { kind: 'saved' } | { kind: 'failed' };
 /** A save of the running game, refused while the world holds back events a save would lose. */
@@ -44,10 +33,6 @@ export interface SaveLoadDeps {
   readonly captureSave?: (options: ExportSaveOptions) => SaveGame | Promise<SaveGame>;
   /** The same capture as file bytes, produced where the sim runs; preferred over `captureSave`. */
   readonly captureSaveFile?: (options: ExportSaveOptions) => Promise<SaveFile>;
-  /** The session's replay capture, produced where the sim runs; absent, the session keeps no replay. */
-  readonly captureReplayFile?: (options: ReplayCaptureOptions) => Promise<ReplayCaptureFile | null>;
-  /** The replay list the capture writes into; absent, nothing records a replay. */
-  readonly replayStore?: ReplayStore;
   readonly parent?: SaveGame;
   /** Hand the page to the entry that boots `save`'s own session, staging `bytes` for it. */
   readonly loadOtherWorld: (save: SaveGame, bytes: SaveBytes) => Promise<void>;
@@ -65,7 +50,7 @@ export interface SaveLoadDeps {
   readonly setPaused: (paused: boolean) => void;
   readonly isPaused: () => boolean;
   /** The world's exits, which a load is one of. */
-  readonly exit: ExitLatch;
+  readonly exit: WorldExit;
   /** Restart the page into the staged save; nothing after it runs in the surviving flow. */
   readonly reload: () => void;
   /** Stage save bytes for the reloaded boot, which resumes the world running when `resume` is set. */
@@ -81,9 +66,6 @@ export interface SaveLoadDeps {
   readonly presentation?: () => string | null;
   /** The running world's seed, which names its playthrough; null when the entry does not know it. */
   readonly worldSeed?: number | null;
-  /** When the running session began, which keys and names its replay slot; absent, the first capture
-   *  stamps it, and the stamp holds for every later capture of the session. */
-  readonly sessionStartedAt?: number;
   /** A small picture of the world for the save list; absent or null, the save lists without one. */
   readonly captureThumbnail?: () => Promise<Blob | null>;
   /** True while the running world holds back events no save keeps, such as what waits for a film. */
@@ -97,16 +79,9 @@ export interface SaveLoadSession {
   readonly worldSeed: number | null;
   /** The running sub-map's title (`SaveSlotInfo.worldTitle`). */
   readonly worldTitle: MapText | null;
-  /** Whether the session's replay can be captured, so the save window offers it. */
-  readonly canSaveReplay: boolean;
   listSaves(): Promise<SaveSlotInfo[]>;
   /** Write the running game into the named slot, overwriting a same-named save. */
   saveGame(name: string): Promise<GameSaveOutcome>;
-  /** Record the running session's replay into the replay store, under its auto name. */
-  saveReplay(): Promise<SaveOutcome>;
-  /** Record the session as its world is left, rewriting the slot its earlier captures hold. Never
-   *  rejects; a session that cannot answer in time is left without its last stretch. */
-  recordOnLeave(): Promise<void>;
   /** Stage the running game for this page's next boot to pick up where it stands; no slot is written. */
   stageForReload(): Promise<void>;
   loadSave(id: string): Promise<LoadOutcome>;
@@ -130,63 +105,6 @@ export interface SaveLoadSession {
 export function saveLoadSession(deps: SaveLoadDeps): SaveLoadSession {
   const { host, subMapId, mapRulesFingerprint } = deps;
   const worldToken = worldTokenOf({ mapId: deps.worldToken, subMapId });
-  // One stamp per session, held from the first capture on: every capture of the session keys and
-  // names its slot by it, so a later capture rewrites the same slot instead of adding one.
-  let startedAt = deps.sessionStartedAt ?? null;
-  const sessionStartedAt = (): number => {
-    if (startedAt === null) startedAt = Date.now();
-    return startedAt;
-  };
-  const canSaveReplay = deps.captureReplayFile !== undefined && deps.replayStore !== undefined;
-  let replayWrites: Promise<SaveOutcome> = Promise.resolve({ kind: 'saved' });
-  const writeReplay = async (): Promise<SaveOutcome> => {
-    const capture = deps.captureReplayFile;
-    const store = deps.replayStore;
-    if (capture === undefined || store === undefined) return { kind: 'failed' };
-    try {
-      const at = sessionStartedAt();
-      const file = await capture({
-        savedAt: Date.now(),
-        startedAt: at,
-        irVersion: deps.host.content.manifest.version,
-        identity: {
-          clientBuild: CLIENT_BUILD,
-          gameVersion: GAME_VERSION,
-          contentFingerprint: contentLobbyFingerprint(deps.host.content),
-        },
-      });
-      if (file === null) return { kind: 'saved' };
-      await store.write(replaySlotKeyOf(file.startedAt, file.seed), file.bytes, {
-        name: replaySlotNameOf(file.mapId, file.startedAt),
-        mapId: file.mapId,
-        untilTick: file.untilTick,
-        seed: file.seed,
-        savedAt: file.savedAt,
-        clientBuild: file.identity.clientBuild,
-        gameVersion: file.identity.gameVersion,
-      });
-      return { kind: 'saved' };
-    } catch (err) {
-      diag.warn('save', `writing the session replay failed: ${String(err)}`);
-      return { kind: 'failed' };
-    }
-  };
-  const saveReplay = (): Promise<SaveOutcome> => {
-    // One capture at a time: a session's captures share a slot, so an earlier one finishing last
-    // would overwrite the later recording.
-    const outcome = replayWrites.then(writeReplay);
-    replayWrites = outcome;
-    return outcome;
-  };
-  const recordOnLeave = async (): Promise<void> => {
-    if (!canSaveReplay) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const waited = new Promise<void>((resolve) => {
-      timer = setTimeout(resolve, REPLAY_ON_LEAVE_TIMEOUT_MS);
-    });
-    await Promise.race([saveReplay(), waited]);
-    clearTimeout(timer);
-  };
   let forced: { priorPaused: boolean } | null = null;
   const forcePause = (priorPaused = deps.isPaused()): void => {
     if (forced !== null) return;
@@ -239,26 +157,26 @@ export function saveLoadSession(deps: SaveLoadDeps): SaveLoadSession {
     const elsewhere =
       worldTokenOf(evaluated.save.header) !== worldToken ||
       (relaunch !== null && relaunch !== deps.entrySearch);
-    if (!deps.exit.claim()) return { kind: 'cancelled' };
-    await recordOnLeave();
-    if (elsewhere) {
-      try {
-        await deps.loadOtherWorld(evaluated.save, picked.raw);
-        return { kind: 'loading' };
-      } catch (err) {
-        diag.warn('save', `the save's own world could not load: ${String(err)}`);
-        deps.exit.release();
-        return { kind: 'rejected', reason: err instanceof MapChangedSinceSave ? 'mapChanged' : 'wrongMap' };
-      }
-    }
+    const leaving = deps.exit.leave(
+      () => undefined,
+      async () => {
+        if (elsewhere) {
+          await deps.loadOtherWorld(evaluated.save, picked.raw);
+          return;
+        }
+        await deps.stagePending(picked.raw);
+        deps.reload();
+      },
+    );
+    if (leaving === null) return { kind: 'cancelled' };
     try {
-      await deps.stagePending(picked.raw);
-    } catch {
-      deps.exit.release();
-      return { kind: 'rejected', reason: 'storage' };
+      await leaving;
+      return { kind: 'loading' };
+    } catch (err) {
+      diag.warn('save', `the save could not be handed over: ${String(err)}`);
+      if (!elsewhere) return { kind: 'rejected', reason: 'storage' };
+      return { kind: 'rejected', reason: err instanceof MapChangedSinceSave ? 'mapChanged' : 'wrongMap' };
     }
-    deps.reload();
-    return { kind: 'loading' };
   };
 
   /** A picture is a nicety: failing to take one never fails the save. */
@@ -276,7 +194,6 @@ export function saveLoadSession(deps: SaveLoadDeps): SaveLoadSession {
     worldToken,
     worldSeed: deps.worldSeed ?? null,
     worldTitle: deps.worldTitle ?? null,
-    canSaveReplay,
 
     listSaves: () => deps.store.list(),
 
@@ -301,9 +218,6 @@ export function saveLoadSession(deps: SaveLoadDeps): SaveLoadSession {
         return { kind: 'failed' };
       }
     },
-
-    saveReplay,
-    recordOnLeave,
 
     async loadSave(id: string): Promise<LoadOutcome> {
       let bytes: SaveBytes | null;

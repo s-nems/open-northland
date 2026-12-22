@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { createExitLatch } from '@open-northland/client-shell/runtime/entry-exit';
 import { MapChangedSinceSave } from '@open-northland/client-shell/runtime/save-load/map-rules';
 import { messages } from '@open-northland/i18n';
 import {
@@ -21,6 +20,7 @@ import {
   savedEntry,
   startReplay,
 } from '../../../src/view/runtime/sub-missions.js';
+import { createWorldExit } from '../../../src/view/runtime/world/exit.js';
 
 /** Milliseconds between checks of an outcome that lands within a few microtasks. */
 const POLL = { interval: 1 };
@@ -80,21 +80,27 @@ describe('a match started from the editor', () => {
 });
 
 describe('startReplay', () => {
-  it('leaves once, and frees the exits again when its start fails', async () => {
-    const exit = createExitLatch();
+  it('leaves once, and frees the ways out again when its start fails', async () => {
+    const exit = createWorldExit({
+      hold: () => undefined,
+      release: () => undefined,
+      record: () => Promise.resolve(),
+    });
     const left: string[] = [];
-    const leave = (search: string): void => void left.push(search);
+    const enter = (search: string): void => void left.push(search);
     vi.spyOn(pending, 'clearPendingLoad').mockResolvedValue(undefined);
-    const failing = { scope: 'thisMap', prepare: () => Promise.reject(new Error('map gone')) } as const;
-    startReplay(failing, exit, leave);
-    expect(exit.claim()).toBe(false);
-    await vi.waitFor(() => expect(exit.claim()).toBe(true), POLL);
-    exit.release();
-
+    startReplay(
+      { scope: 'thisMap', prepare: () => Promise.reject(new Error('map gone')) } as const,
+      exit,
+      enter,
+    );
     const plan = { scope: 'thisMap', prepare: async () => '?map=saga' } as const;
-    startReplay(plan, exit, leave);
-    startReplay(plan, exit, leave);
-    await vi.waitFor(() => expect(left).toEqual(['?map=saga']), POLL);
+    startReplay(plan, exit, enter);
+    await vi.waitFor(() => {
+      startReplay(plan, exit, enter);
+      expect(left).toEqual(['?map=saga']);
+    }, POLL);
+    expect(pending.clearPendingLoad).toHaveBeenCalledOnce();
   });
 });
 

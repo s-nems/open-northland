@@ -50,9 +50,6 @@ function mount(initial: SaveSlotInfo[], settingsOverride?: GameSettingsRuntime) 
   let slots = [...initial];
   let clock = 1000;
   const saveLoad: SaveLoadSession = {
-    canSaveReplay: false,
-    saveReplay: async () => ({ kind: 'failed' }),
-    recordOnLeave: async () => undefined,
     worldToken: HERE,
     worldSeed: SEED,
     worldTitle: null,

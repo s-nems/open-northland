@@ -625,8 +625,6 @@ function mountMapView(
       teardown({ kind: 'whole' });
       endSession();
     },
-    // The editor keeps no replay, so nothing waits before the handover.
-    before: () => Promise.resolve(),
     swap: setup.swap,
   });
   return {
