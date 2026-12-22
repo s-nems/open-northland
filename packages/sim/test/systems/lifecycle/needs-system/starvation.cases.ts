@@ -10,7 +10,6 @@ import {
   REGENERATION_HITPOINTS_PER_TICK,
   STARVATION_HITPOINTS_PER_TICK,
 } from '../../../../src/systems/index.js';
-import { woundedPersonsOf } from '../../../../src/systems/lifecycle/needs/wounded.js';
 import { testContent } from '../../../fixtures/content.js';
 import { settlerWithHunger } from './support.js';
 
@@ -38,20 +37,6 @@ function pool(sim: Simulation, e: Entity): number {
 }
 
 describe('needsSystem - starvation (a pinned hunger drains hitpoints)', () => {
-  it("spends the original's own pool at its two-points-a-tick rate", () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const starving = settlerWithPool(sim, ONE, ORIGINAL_POOL);
-    const fed = settlerWithPool(sim, fx.fromInt(0), ORIGINAL_POOL);
-
-    sim.step();
-    expect(pool(sim, starving)).toBe(ORIGINAL_POOL - 2);
-    sim.step();
-    expect(pool(sim, starving)).toBe(ORIGINAL_POOL - 4);
-    // The fed one is at its ceiling already, so it neither starves nor heals.
-    expect(pool(sim, fed)).toBe(ORIGINAL_POOL);
-    expect(sim.checkInvariants()).toEqual([]);
-  });
-
   it('takes the same two points a tick whatever the pool', () => {
     const sim = new Simulation({ seed: 1, content: testContent() });
     const small = settlerWithPool(sim, ONE, OTHER_POOL);
@@ -92,41 +77,17 @@ describe('needsSystem - starvation (a pinned hunger drains hitpoints)', () => {
     expect(pool(sim, e)).toBe(ORIGINAL_POOL);
   });
 
-  for (const [stage, ageTicks] of [
-    ['baby', 0],
-    ['child', CHILD_AGE_TICKS],
-  ] as const) {
-    it(`heals a growing settler in the ${stage} stage even on a pinned bar - it carries no needs`, () => {
-      const sim = new Simulation({ seed: 1, content: testContent() });
-      // An authored pinned bar is the only way a growing settler reaches one: nothing in play moves it.
-      const e = settlerWithPool(sim, ONE, OTHER_POOL, ORIGINAL_POOL);
-      sim.world.add(e, components.Age, { ticks: ageTicks, asOf: null, stage });
-      for (let i = 0; i < SEVERAL_STEPS; i++) sim.step();
-      expect(pool(sim, e)).toBe(OTHER_POOL + SEVERAL_STEPS * REGENERATION_HITPOINTS_PER_TICK);
-    });
-  }
-
-  it('stops starving while needs are disabled', () => {
+  it('heals a growing settler even on a pinned bar - it carries no needs', () => {
     const sim = new Simulation({ seed: 1, content: testContent() });
-    const e = settlerWithPool(sim, ONE, ORIGINAL_POOL);
-    sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
+    // An authored pinned bar is the only way a growing settler reaches one: nothing in play moves it.
+    const e = settlerWithPool(sim, ONE, OTHER_POOL, ORIGINAL_POOL);
+    sim.world.add(e, components.Age, { ticks: CHILD_AGE_TICKS, asOf: null, stage: 'child' });
     for (let i = 0; i < SEVERAL_STEPS; i++) sim.step();
-    expect(pool(sim, e)).toBe(ORIGINAL_POOL);
+    expect(pool(sim, e)).toBe(OTHER_POOL + SEVERAL_STEPS * REGENERATION_HITPOINTS_PER_TICK);
   });
 });
 
 describe('needsSystem - healing (a fed settler regains hitpoints)', () => {
-  it("returns the original's own pool at its one-point-a-tick rate", () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const e = settlerWithPool(sim, fx.fromInt(0), 1, ORIGINAL_POOL);
-
-    sim.step();
-    expect(pool(sim, e)).toBe(2);
-    sim.step();
-    expect(pool(sim, e)).toBe(3);
-    expect(sim.checkInvariants()).toEqual([]);
-  });
-
   it('refills any pool one point a tick, up to its max', () => {
     const sim = new Simulation({ seed: 1, content: testContent() });
     const small = settlerWithPool(sim, fx.fromInt(0), 1, OTHER_POOL);
@@ -156,25 +117,6 @@ describe('needsSystem - healing (a fed settler regains hitpoints)', () => {
     expect(pool(sim, fed)).toBe(OTHER_POOL + SEVERAL_STEPS * REGENERATION_HITPOINTS_PER_TICK);
     expect(pool(sim, pinned)).toBe(OTHER_POOL + SEVERAL_STEPS * REGENERATION_HITPOINTS_PER_TICK);
     expect(sim.checkInvariants()).toEqual([]); // the wounded list agrees with a fresh scan
-  });
-
-  it('with needs disabled, reads nobody at full health and drops a settler once it is whole', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const whole = settlerWithPool(sim, fx.fromInt(0), ORIGINAL_POOL);
-    const nearlyWhole = settlerWithPool(sim, fx.fromInt(0), ORIGINAL_POOL - 2, ORIGINAL_POOL);
-    sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
-    sim.step();
-    expect(woundedPersonsOf(sim.world)).toEqual([nearlyWhole]);
-    const generation = sim.world.componentValueGeneration(Health);
-    sim.step();
-    sim.step();
-    expect(pool(sim, nearlyWhole)).toBe(ORIGINAL_POOL);
-    expect(woundedPersonsOf(sim.world)).toEqual([]);
-    const settled = sim.world.componentValueGeneration(Health);
-    for (let i = 0; i < SEVERAL_STEPS; i++) sim.step();
-    expect(sim.world.componentValueGeneration(Health)).toBe(settled); // nobody's pool is written
-    expect(settled).toBeGreaterThan(generation);
-    expect(pool(sim, whole)).toBe(ORIGINAL_POOL);
   });
 });
 

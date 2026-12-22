@@ -1,4 +1,3 @@
-import { nextTickCtxOf } from '../../../../fixtures/context.js';
 import { grassNodeMap as grassMap } from '../../../../fixtures/terrain.js';
 
 export { grassMap };
@@ -8,12 +7,10 @@ import { ctxOf } from '../../../../fixtures/context.js';
 export { ctxOf };
 
 import {
-  addCurrentAtomic,
   addPerson,
   DeliveryFlag,
   Felling,
   GroundDrop,
-  HarvestedBy,
   Position,
   Resource,
   Stockpile,
@@ -29,7 +26,6 @@ import {
 } from '../../../../../src/index.js';
 import {
   anchorOnlyFootprint,
-  atomicSystem,
   isYardHeap,
   stampResourceFootprintData,
 } from '../../../../../src/systems/index.js';
@@ -163,17 +159,4 @@ export function runTicks(sim: Simulation, ticks: number): string[] {
     }
   }
   return violations;
-}
-
-/** Start (and immediately complete, duration 1) a single chop of `node` by `settler` - isolated to the
- *  AtomicSystem so the planner never re-tasks the settler between chops. */
-export function chopFully(sim: Simulation, settler: Entity, node: Entity): void {
-  addCurrentAtomic(sim.world, settler, {
-    atomicId: HARVEST_ATOMIC,
-    duration: 1,
-    effect: { kind: 'harvest', resource: node, goodType: WOOD },
-    targetEntity: node,
-    targetTile: null,
-  });
-  atomicSystem(sim.world, nextTickCtxOf(sim));
 }

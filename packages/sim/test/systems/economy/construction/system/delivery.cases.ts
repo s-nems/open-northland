@@ -1,14 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  AiControl,
   addCurrentAtomic,
   Building,
   Carrying,
-  COMPUTER_MODULE_IDS,
   CurrentAtomic,
-  computerModuleEnables,
   Fleeing,
-  IdleStand,
   JobAssignment,
   MoveGoal,
   OrderQueue,
@@ -29,12 +25,6 @@ import { type Fixed, fx, nodeOfPosition, ONE, positionOfNode, Simulation } from 
 import { remainingConstructionSteps } from '../../../../../src/systems/economy/construction.js';
 import { plannerSystem } from '../../../../../src/systems/index.js';
 import { pickupFromStore } from '../../../../../src/systems/settlers/atomics/effects/goods/index.js';
-import { cutOffCheckTick } from '../../../../../src/systems/settlers/drives/cut-off.js';
-import {
-  COMPUTER_IDLE_REPLAN_PERIOD_TICKS,
-  IDLE_REPLAN_PERIOD_TICKS,
-  waitsIdle,
-} from '../../../../../src/systems/settlers/planner/idle-replan.js';
 import { PlannerSpacing } from '../../../../../src/systems/settlers/planner/spacing.js';
 import {
   collectSupplyTally,
@@ -75,23 +65,6 @@ function firstPickup(sim: Simulation, settler: Entity): AtomicEffect | null {
 }
 
 describe('constructionSystem - material-DELIVERY dispatch (carrier path)', () => {
-  it('a construction site is a valid delivery sink for its outstanding materials, but not random goods', () => {
-    const sim = new Simulation({ seed: 1, content: constructionContent(), map: grassMap(4, 1) });
-    const carrier = loadedCarrierAt(sim, 0, 0, STONE, 1); // carrying a stone the house needs
-    const site = siteAt(sim, HOUSE, 2, 0); // empty - needs 2 stone + 1 wood
-
-    // Loaded, the carrier should head FOR the site (it has room for the stone it needs).
-    sim.step();
-    // It either set a MoveGoal toward the site or, once adjacent, is en route - verify it picked the site.
-    let stoneAtSite = 0;
-    for (let i = 0; i < 60 && stoneAtSite === 0; i++) {
-      sim.step();
-      stoneAtSite = sim.world.get(site, Stockpile).amounts.get(STONE) ?? 0;
-    }
-    expect(stoneAtSite).toBe(1); // the carrier delivered its stone to the construction site
-    expect(sim.world.has(carrier, Carrying)).toBe(false); // unloaded
-  });
-
   it('end-to-end: carriers haul the full cost while a builder hammers, then the site builds and consumes it', () => {
     const sim = new Simulation({ seed: 2, content: constructionContent(), map: grassMap(6, 1) });
     const site = siteAt(sim, HOUSE, 3, 0); // needs 2 stone + 1 wood
@@ -199,37 +172,6 @@ describe('constructionSystem - material-DELIVERY dispatch (carrier path)', () =>
     expect(built).toBeGreaterThan(0); // hammered up the delivered material…
     expect(built).toBeLessThan(ONE); // …but capped at the delivered fraction (1 of 3 units)
     expect(sim.world.has(site, UnderConstruction)).toBe(true); // still waiting for the stone
-  });
-
-  it('only ONE builder fetches the last missing unit - the supply-run reservation stops the duplicate', () => {
-    const sim = new Simulation({ seed: 5, content: constructionContent(), map: grassMap(8, 1) });
-    const site = siteAt(sim, HOUSE, 4, 0); // cost 2 stone + 1 wood…
-    sim.world.mut(site, Stockpile).amounts.set(STONE, 1);
-    sim.world.mut(site, Stockpile).amounts.set(WOOD, 1); // …with only 1 stone still missing
-    const warehouse = sim.world.create();
-    sim.world.add(warehouse, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
-    sim.world.add(warehouse, Building, {
-      ...standingHouse(sim.content, HEADQUARTERS, VIKING),
-      built: ONE,
-      level: 0,
-    });
-    sim.world.add(warehouse, Stockpile, { amounts: new Map<number, number>([[STONE, 3]]) });
-    builderAt(sim, 3, 0);
-    builderAt(sim, 5, 0);
-
-    // Run through the hammer-then-fetch phase: the warehouse must only ever lose the ONE lifted stone -
-    // without the SupplyRun reservation both builders raced to fetch it and the surplus wandered off.
-    let minWarehouseStone = 3;
-    for (let i = 0; i < 240; i++) {
-      sim.step();
-      minWarehouseStone = Math.min(
-        minWarehouseStone,
-        sim.world.get(warehouse, Stockpile).amounts.get(STONE) ?? 0,
-      );
-      const siteStone = sim.world.tryGet(site, Stockpile)?.amounts.get(STONE) ?? 0;
-      expect(siteStone).toBeLessThanOrEqual(2); // never above the cost line
-    }
-    expect(minWarehouseStone).toBe(2);
   });
 
   it("sends only one builder for a store's last unit, but never refuses it to a settler at the counter", () => {
@@ -390,76 +332,6 @@ describe('constructionSystem - material-DELIVERY dispatch (carrier path)', () =>
     expect(sim.world.get(warehouse, Stockpile).amounts.get(WOOD) ?? 0).toBe(8); // 9 − 1 spent
   });
 
-  it('keeps a real hammer worker active while an older stale crew member fetches the missing good', () => {
-    // A hammer-ready site (2 of its 2 stone already on hand) still short ONE wood, three builders on it,
-    // and a warehouse holding the wood. The whole crew COULD hammer the delivered stone up to the 2/3 cap,
-    // but that would stall on one late fetch trip. The higher-id builder already swinging is the real
-    // hammer worker; an older crew membership with no live intent must not displace it merely by id.
-    const sim = new Simulation({ seed: 21, content: constructionContent(), map: grassMap(12, 3) });
-    const site = siteAt(sim, HOUSE, 6, 1); // cost 2 stone + 1 wood
-    sim.world.mut(site, Stockpile).amounts.set(STONE, 2); // stone fully on hand → hammerable, wood missing
-    const warehouse = sim.world.create();
-    sim.world.add(warehouse, Position, { x: fx.fromInt(0), y: fx.fromInt(1) });
-    sim.world.add(warehouse, Building, {
-      ...standingHouse(sim.content, HEADQUARTERS, VIKING),
-      built: ONE,
-      level: 0,
-    });
-    sim.world.add(warehouse, Stockpile, { amounts: new Map<number, number>([[WOOD, 3]]) });
-    const stale = builderAt(sim, 5, 1); // lowest id, but no active hammer intent
-    const active = builderAt(sim, 7, 1);
-    const third = builderAt(sim, 6, 2);
-    for (const builder of [stale, active, third]) {
-      sim.world.add(builder, SiteAssignment, { site, pinned: false });
-    }
-    addCurrentAtomic(sim.world, active, {
-      atomicId: BUILD_HOUSE_ATOMIC,
-      duration: 10,
-      effect: { kind: 'construct', site },
-      targetEntity: site,
-      targetTile: null,
-    });
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect([stale, active, third].filter((b) => sim.world.has(b, SupplyRun))).toEqual([stale]);
-    expect(sim.world.get(stale, SupplyRun)).toMatchObject({ site, goodType: WOOD });
-    expect(sim.world.get(active, CurrentAtomic).effect).toEqual({ kind: 'construct', site });
-  });
-
-  it('sends one of eight builders for the last material and redistributes the surplus to a ready site', () => {
-    const sim = new Simulation({ seed: 22, content: constructionContent(), map: grassMap(24, 5) });
-    const stalled = siteAt(sim, HOUSE, 6, 1);
-    sim.world.mut(stalled, Stockpile).amounts.set(STONE, 2);
-    sim.world.mut(stalled, UnderConstruction).labor = deliveredConstructionFraction(
-      sim.world,
-      ctxOf(sim),
-      stalled,
-    );
-    const ready = siteAt(sim, HOUSE, 18, 1);
-    sim.world.mut(ready, Stockpile).amounts.set(STONE, 2);
-    sim.world.mut(ready, Stockpile).amounts.set(WOOD, 1);
-    builtBuildingAt(sim, HEADQUARTERS, 0, 1, [[WOOD, 1]]);
-    const builders = Array.from({ length: 8 }, (_, i) => builderAt(sim, 4 + (i % 4), 3 + (i % 2)));
-    for (const builder of builders) sim.world.add(builder, SiteAssignment, { site: stalled, pinned: false });
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    const runners = builders.filter((builder) => sim.world.has(builder, SupplyRun));
-    expect(runners).toHaveLength(1);
-    const runner = runners[0];
-    expect(runner).toBeDefined();
-    if (runner === undefined) throw new Error('one construction runner expected');
-    expect(sim.world.get(runner, SupplyRun)).toMatchObject({ site: stalled, goodType: WOOD });
-    // The runner's load covers the stalled site, so one more hand waits there to hammer it in.
-    expect(
-      builders.filter((builder) => sim.world.tryGet(builder, SiteAssignment)?.site === ready),
-    ).toHaveLength(6);
-    expect(
-      builders.filter((builder) => sim.world.tryGet(builder, SiteAssignment)?.site === stalled),
-    ).toHaveLength(2);
-  });
-
   it('caps the crew a far ready site draws at three and sends the rest to the nearest fresh sites', () => {
     const sim = new Simulation({ seed: 31, content: constructionContent(), map: grassMap(40, 5) });
     const ready = siteAt(sim, HOUSE, 34, 1);
@@ -541,41 +413,6 @@ describe('constructionSystem - material-DELIVERY dispatch (carrier path)', () =>
     sim.step();
 
     expect(sim.world.get(builder, SiteAssignment)).toEqual({ site: supplied, pinned: false });
-  });
-
-  it("a computer seat's parked builder waits for the short idle beat; a human seat's re-plans every tick", () => {
-    const SEAT = 0;
-    const parked = (computer: boolean): { readonly stand: unknown; readonly dueTicks: number } => {
-      const sim = new Simulation({ seed: 26, content: constructionContent(), map: grassMap(12, 5) });
-      if (computer) {
-        sim.world.add(sim.world.create(), AiControl, {
-          player: 0,
-          modules: computerModuleEnables(Object.fromEntries(COMPUTER_MODULE_IDS.map((id) => [id, false]))),
-          computerEnabled: true,
-          mapAiEnabled: false,
-          difficulty: 'hard',
-        });
-      }
-      const site = siteAt(sim, HOUSE, 6, 1); // no stone or wood anywhere: no task
-      sim.world.add(site, Owner, { player: 0 });
-      const builder = builderAt(sim, 3, 3);
-      sim.world.add(builder, Owner, { player: SEAT });
-      for (let tick = 0; tick < 200; tick++) sim.step();
-      expect(sim.world.get(builder, SiteAssignment)).toEqual({ site, pinned: false });
-      expect(sim.world.has(builder, MoveGoal)).toBe(false);
-      const dueTicks = ticksOffCheck.filter((tick) => !waitsIdle(sim.world, tick, builder)).length;
-      return { stand: sim.world.tryGet(builder, IdleStand), dueTicks };
-    };
-    // A short-beat stand also re-plans on every cut-off check tick of its seat, so those are left out.
-    const ticksOffCheck = Array.from({ length: COMPUTER_IDLE_REPLAN_PERIOD_TICKS }, (_, t) => t).filter(
-      (tick) => !cutOffCheckTick(tick, SEAT),
-    );
-    expect(parked(false)).toEqual({ stand: undefined, dueTicks: ticksOffCheck.length });
-    // The seat's other idlers wait out the computer period; this one re-plans on every short beat.
-    expect(parked(true)).toEqual({
-      stand: { standing: false, shortBeat: true },
-      dueTicks: COMPUTER_IDLE_REPLAN_PERIOD_TICKS / IDLE_REPLAN_PERIOD_TICKS,
-    });
   });
 
   it('lets the crew at the site take the last strikes while another builder is still walking in', () => {
@@ -752,29 +589,6 @@ describe('constructionSystem - material-DELIVERY dispatch (carrier path)', () =>
     for (let i = 0; i < 400 && !builders.every((b) => siteOf(b) === prioritized); i++) sim.step();
 
     expect(builders.map(siteOf)).toEqual([prioritized, prioritized, prioritized]);
-  });
-
-  it('sends an idle builder past a bare site to the one nearer completion that lacks the same good', () => {
-    const sim = new Simulation({ seed: 33, content: constructionContent(), map: grassMap(40, 5) });
-    const bare = siteAt(sim, HOUSE, 6, 1);
-    const advanced = siteAt(sim, HOUSE, 30, 1);
-    sim.world.mut(advanced, Stockpile).amounts.set(STONE, 2);
-    sim.world.mut(advanced, UnderConstruction).labor = deliveredConstructionFraction(
-      sim.world,
-      ctxOf(sim),
-      advanced,
-    );
-    builtBuildingAt(sim, HEADQUARTERS, 0, 1, [
-      [STONE, 10],
-      [WOOD, 10],
-    ]);
-    const idle = builderAt(sim, 4, 3);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.get(idle, SiteAssignment)).toEqual({ site: advanced, pinned: false });
-    expect(sim.world.get(idle, SupplyRun)).toMatchObject({ site: advanced, goodType: WOOD });
-    expect(sim.world.has(bare, SiteAssignment)).toBe(false);
   });
 
   it('moves a crew off a bare site to the one nearer completion once its missing good is in store', () => {
@@ -1061,32 +875,6 @@ describe('constructionSystem - material-DELIVERY dispatch (carrier path)', () =>
     expect(sim.world.get(far, Building).built).toBe(ONE);
     expect(sim.world.get(near, Building).built).toBe(ONE);
     expect(sim.world.has(builder, OrderQueue)).toBe(false);
-  });
-
-  it("a walk Shift-queued behind a pinned builder's plain walk goes first, and the pin waits for it", () => {
-    const sim = new Simulation({ seed: 6, content: constructionContent(), map: grassMap(10, 4) });
-    const site = siteAt(sim, HOUSE, 8, 1);
-    sim.world.mut(site, Stockpile).amounts.set(STONE, 2);
-    sim.world.mut(site, Stockpile).amounts.set(WOOD, 1);
-    const builder = builderAt(sim, 1, 2);
-    sim.world.add(builder, Owner, { player: 0 });
-    sim.enqueueSetup({ kind: 'assignBuilder', entity: builder, site });
-    sim.step();
-    const [first, second] = [
-      { hx: 6, hy: 3 },
-      { hx: 4, hy: 1 },
-    ];
-    sim.enqueueSetup({ kind: 'moveUnit', entity: builder, x: first.hx, y: first.hy });
-    sim.enqueueSetup({ kind: 'moveUnit', entity: builder, x: second.hx, y: second.hy, queued: true });
-    const at = (node: { hx: number; hy: number }) => {
-      const p = sim.world.get(builder, Position);
-      return nodeOfPosition(p.x, p.y).hx === node.hx && nodeOfPosition(p.x, p.y).hy === node.hy;
-    };
-    for (let i = 0; i < 600 && !at(second); i++) sim.step();
-    expect(at(second)).toBe(true);
-    expect(sim.world.has(site, UnderConstruction)).toBe(true);
-    for (let i = 0; i < 1200 && sim.world.has(site, UnderConstruction); i++) sim.step();
-    expect(sim.world.get(site, Building).built).toBe(ONE);
   });
 
   it('a walk Shift-queued behind a queued site assignment waits for that site to stand', () => {

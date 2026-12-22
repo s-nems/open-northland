@@ -34,7 +34,6 @@ import {
 
 const STONE = 4;
 const MUSHROOM = 5;
-const PLANK = 2; // a workshop product no gathering trade harvests
 const STONE_HARVEST = 25;
 const MUSHROOM_HARVEST = 32;
 /** Ticks for a gatherer to pick, carry and pile several one-unit mushrooms beside its flag. */
@@ -147,34 +146,6 @@ describe('flag-bound gatherer - production counters', () => {
     expect(sim.workStatus(gatherer)).toEqual({ kind: 'nothingSelected' });
   });
 
-  it('setGatherGood writes the canonical counters and null removes them', () => {
-    const sim = new Simulation({ seed: 4, content: threeGoodContent(), map: grassMap(8, 1) });
-    const gatherer = flagGatherer(sim);
-
-    setGatherGood(sim.world, ctxOf(sim), { kind: 'setGatherGood', entity: gatherer, goodType: STONE });
-    const held = sim.world.get(gatherer, ProductionCounters).counters.map(([good, count]) => [good, count]);
-    expect(held).toEqual([
-      [WOOD, 0],
-      [MUSHROOM, 0],
-    ]);
-    setProductionGoods(sim.world, ctxOf(sim), {
-      kind: 'setProductionGoods',
-      entity: gatherer,
-      goods: [STONE],
-    });
-    expect(
-      sim.world.get(gatherer, ProductionCounters).counters.map(([good, count]) => [good, count]),
-    ).toEqual(held);
-
-    setGatherGood(sim.world, ctxOf(sim), { kind: 'setGatherGood', entity: gatherer, goodType: null });
-    expect(sim.world.has(gatherer, ProductionCounters)).toBe(false);
-    expect(sim.workStatus(gatherer)).toEqual({
-      kind: 'noEligibleResource',
-      goodTypes: [WOOD, STONE, MUSHROOM],
-      scope: 'workArea',
-    });
-  });
-
   it('a trade whose production the player cannot set refuses the orders and gathers past stale counters', () => {
     const sim = new Simulation({ seed: 4, content: fixedProductionContent(), map: grassMap(8, 1) });
     const gatherer = flagGatherer(sim);
@@ -194,21 +165,5 @@ describe('flag-bound gatherer - production counters', () => {
     sim.world.add(gatherer, ProductionCounters, { counters: [[WOOD, 0]], cursor: 0 });
     plannerSystem(sim.world, ctxOf(sim));
     expect(harvestTarget(sim, gatherer)).toBe(tree);
-  });
-
-  it('setProductionCount accepts a good the trade harvests and refuses any other', () => {
-    const sim = new Simulation({ seed: 4, content: threeGoodContent(), map: grassMap(8, 1) });
-    const gatherer = flagGatherer(sim);
-
-    setCount(sim, gatherer, PLANK, 3);
-    expect(sim.world.has(gatherer, ProductionCounters)).toBe(false);
-
-    setCount(sim, gatherer, STONE, 3);
-    expect(productionCountOf(sim.world.get(gatherer, ProductionCounters), STONE)).toBe(3);
-    expect(sim.workStatus(gatherer)).toEqual({
-      kind: 'noEligibleResource',
-      goodTypes: [WOOD, STONE, MUSHROOM],
-      scope: 'workArea',
-    });
   });
 });

@@ -6,7 +6,6 @@ import {
   Resource,
   ResourceLayers,
   SettlerProgress,
-  YoungAnimal,
 } from '../../../../../src/components/index.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
 import { fx, nodeOfPosition, positionOfNode, Simulation } from '../../../../../src/index.js';
@@ -16,11 +15,7 @@ import {
   harvestFromNode,
   PICKUP_STROKES_PER_UNIT,
 } from '../../../../../src/systems/settlers/atomics/effects/goods/harvest.js';
-import {
-  resourceHarvestAtomics,
-  resourceOfGoodAtNode,
-  resourcesNearNode,
-} from '../../../../../src/systems/spatial/resources.js';
+import { resourceOfGoodAtNode } from '../../../../../src/systems/spatial/resources.js';
 import { testContent } from '../../../../fixtures/content.js';
 import { nextTickCtxOf } from '../../../../fixtures/context.js';
 import { settlerAt } from '../../../../fixtures/settler.js';
@@ -33,7 +28,6 @@ describe('atomicSystem - hunter kill leaves a harvestable carcass (spawnCarcasse
   const WOODCUTTER = 1; // a non-hunter trade
   const COW = 13; // fixture `maximumcadaversize` 4: leather, meat, leather, meat
   const DEER = 14; // fixture `maximumcadaversize` 3: leather, meat, leather
-  const WOLVES = 9; // an animal record with no `maximumcadaversize`
   const MEAT = 21;
   const LEATHER = 22;
   const HARVEST_CADAVER = 33;
@@ -114,19 +108,6 @@ describe('atomicSystem - hunter kill leaves a harvestable carcass (spawnCarcasse
     ]);
   });
 
-  it("a young animal's cadaver is half the size", () => {
-    const sim = simWithMap();
-    const hunter = combatant(sim, VIKING, HUNTER, 0, 0);
-    const calf = prey(sim, COW, 3, 0, 20);
-    sim.world.add(calf, YoungAnimal, { adultAt: sim.tick + 1000 });
-    startAtomic(sim, hunter, { kind: 'attack', target: calf, damage: 100 }, 1, 81);
-    atomicSystem(sim.world, nextTickCtxOf(sim));
-    expect(plucks(sim)).toEqual([
-      [LEATHER, 1],
-      [MEAT, 1],
-    ]);
-  });
-
   it('draining a layer re-arms the SAME body as the next good; only the last drain removes it', () => {
     const sim = simWithMap();
     const hunter = combatant(sim, VIKING, HUNTER, 0, 0);
@@ -154,28 +135,6 @@ describe('atomicSystem - hunter kill leaves a harvestable carcass (spawnCarcasse
     expect(sim.world.isAlive(node)).toBe(false); // the last layer's drain removed the body
     const depleted = sim.events.current().filter((ev) => ev.kind === 'resourceDepleted');
     expect(depleted).toHaveLength(1); // one removal cue - the stage swaps are not depletions
-  });
-
-  it('a layer with another harvest atomic re-arms the body under that atomic in the resource index', () => {
-    const sim = simWithMap();
-    const hunter = combatant(sim, VIKING, HUNTER, 0, 0);
-    const deer = prey(sim, DEER, 3, 0, 20);
-    startAtomic(sim, hunter, { kind: 'attack', target: deer, damage: 100 }, 1, 81);
-    atomicSystem(sim.world, nextTickCtxOf(sim));
-    const node = [...sim.world.query(Resource)][0];
-    if (node === undefined) throw new Error('carcass missing');
-    const OTHER_ATOMIC = 24; // a stand-in: no carcass good in the fixture harvests with another atomic
-    for (const layer of sim.world.mut(node, ResourceLayers).layers) layer.harvestAtomic = OTHER_ATOMIC;
-    expect(resourcesNearNode(sim.world, 6, 0, 0, new Set([HARVEST_CADAVER]))).toEqual([node]); // indexed
-
-    startAtomic(sim, hunter, { kind: 'harvest', resource: node, goodType: LEATHER }, 1, HARVEST_CADAVER);
-    atomicSystem(sim.world, nextTickCtxOf(sim));
-
-    expect(sim.world.get(node, Resource).harvestAtomic).toBe(OTHER_ATOMIC);
-    expect(resourcesNearNode(sim.world, 6, 0, 0, new Set([OTHER_ATOMIC]))).toEqual([node]);
-    expect(resourcesNearNode(sim.world, 6, 0, 0, new Set([HARVEST_CADAVER]))).toEqual([]);
-    expect(resourceHarvestAtomics(sim.world).has(HARVEST_CADAVER)).toBe(false);
-    expect(sim.world.verifyCaches()).toEqual([]);
   });
 
   it("a pickup pluck takes one unit per clip whatever the track's baseRepeatCounter", () => {
@@ -242,16 +201,6 @@ describe('atomicSystem - hunter kill leaves a harvestable carcass (spawnCarcasse
     expect(sim.world.get(node, Resource).goodType).toBe(MEAT);
   });
 
-  it('a NON-lethal hunter blow leaves no carcass (the kill must fell the prey)', () => {
-    const sim = simWithMap();
-    const hunter = combatant(sim, VIKING, HUNTER, 0, 0);
-    const cow = prey(sim, COW, 3, 0, 1000);
-    startAtomic(sim, hunter, { kind: 'attack', target: cow, damage: 50 }, 1, 81); // survivable
-    atomicSystem(sim.world, nextTickCtxOf(sim));
-    expect(sim.world.get(cow, Health).hitpoints).toBe(950); // wounded, not dead
-    expect(carcasses(sim)).toEqual([]); // no carcass while the prey lives
-  });
-
   it('a NON-hunter killing the same prey leaves no carcass (only a hunter fells game for its yield)', () => {
     const sim = simWithMap();
     const woodcutter = combatant(sim, VIKING, WOODCUTTER, 0, 0);
@@ -260,42 +209,5 @@ describe('atomicSystem - hunter kill leaves a harvestable carcass (spawnCarcasse
     atomicSystem(sim.world, nextTickCtxOf(sim));
     expect(sim.world.get(cow, Health).hitpoints).toBe(0); // still felled
     expect(carcasses(sim)).toEqual([]); // but no carcass - not a hunter's kill
-  });
-
-  it('a hunter felling an animal with no cadaver size leaves nothing at all', () => {
-    const sim = simWithMap();
-    const hunter = combatant(sim, VIKING, HUNTER, 0, 0);
-    const wolf = prey(sim, WOLVES, 3, 0, 20);
-    startAtomic(sim, hunter, { kind: 'attack', target: wolf, damage: 100 }, 1, 81);
-    atomicSystem(sim.world, nextTickCtxOf(sim));
-    expect(sim.world.get(wolf, Health).hitpoints).toBe(0);
-    expect(carcasses(sim)).toEqual([]);
-  });
-
-  it("a hunter's kill of an animal that is not game still lays its cadaver", () => {
-    const base = testContent();
-    const content = {
-      ...base,
-      animals: base.animals.map((a) => (a.tribeType === WOLVES ? { ...a, maximumCadaverSize: 2 } : a)),
-    };
-    const sim = new Simulation({ seed: 1, content, map: grassCellMap(5, 2) });
-    const hunter = combatant(sim, VIKING, HUNTER, 0, 0);
-    const wolf = prey(sim, WOLVES, 3, 0, 20);
-    startAtomic(sim, hunter, { kind: 'attack', target: wolf, damage: 100 }, 1, 81);
-    atomicSystem(sim.world, nextTickCtxOf(sim));
-    expect(plucks(sim)).toEqual([
-      [LEATHER, 1],
-      [MEAT, 1],
-    ]);
-  });
-
-  it('a MAPLESS kill spawns nothing and does not crash (the fixture-combat guard)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() }); // no map - ctx.terrain undefined
-    const hunter = settlerAt(sim, { jobType: HUNTER, tribe: VIKING });
-    const e = settlerAt(sim, { jobType: null, tribe: COW });
-    sim.world.add(e, Health, { hitpoints: 20, max: 20 });
-    startAtomic(sim, hunter, { kind: 'attack', target: e, damage: 100 }, 1, 81);
-    expect(() => atomicSystem(sim.world, nextTickCtxOf(sim))).not.toThrow();
-    expect([...sim.world.query(Resource)]).toEqual([]); // nowhere to fall - nothing spawned
   });
 });

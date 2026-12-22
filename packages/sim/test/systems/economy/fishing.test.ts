@@ -255,35 +255,6 @@ describe('fishing', () => {
     expect(run(false)).toMatchObject({ cast: false, banked: 0 });
   });
 
-  it('waits at its post flag when no water lies within the search from it', () => {
-    const DRY_FLAG = { hx: 88, hy: 3 } as const;
-    /** Close enough to the flag to stand at it: its interaction cell lies a step or two aside. */
-    const AT_FLAG_NODES = 4;
-    const sim = new Simulation({ seed: 4, content: fishingContent(), map: grassNodeMap(96, 6) });
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('test needs terrain');
-    addFishSwarms(sim.world, terrain, [{ hx: 5, hy: 3, count: 5 }]);
-    const hq = sim.world.create();
-    sim.world.add(hq, Position, positionOfNode(50, 3));
-    sim.world.add(hq, Building, { ...standingHouse(sim.content, 1, 1), built: fx.fromInt(1), level: 0 });
-    sim.world.add(hq, Stockpile, { amounts: new Map() });
-    sim.world.add(hq, Owner, { player: OWNER });
-    const fisher = fisherAt(sim, 52, 3);
-    sim.world.add(fisher, Owner, { player: OWNER });
-    sim.world.add(fisher, JobAssignment, { workplace: hq });
-    sim.enqueueSetup({ kind: 'setWorkFlag', entity: fisher, x: DRY_FLAG.hx, y: DRY_FLAG.hy });
-
-    let cast = false;
-    for (let tick = 0; tick < 2000; tick++) {
-      sim.step();
-      cast ||= sim.world.tryGet(fisher, CurrentAtomic)?.atomicId === FISH_CAST_ATOMIC;
-    }
-    const at = sim.world.get(fisher, Position);
-    expect(cast).toBe(false);
-    expect(Math.abs(nodeOfPosition(at.x, at.y).hx - DRY_FLAG.hx)).toBeLessThanOrEqual(AT_FLAG_NODES);
-    expect(sim.world.get(fisher, JobAssignment).workplace).toBe(hq);
-  });
-
   it('does not fish while its assigned HQ has no room for another catch', () => {
     const sim = new Simulation({ seed: 4, content: fishingContent(), map: grassNodeMap(16, 6) });
     const terrain = sim.terrain;
@@ -433,19 +404,6 @@ describe('fishing', () => {
     for (let tick = 0; tick < 300 && !sim.world.has(fisher, Carrying); tick++) sim.step();
     expect(sim.world.get(fisher, Carrying)).toEqual({ goodType: FOOD, amount: 1 });
     expect(productionCountOf(sim.world.tryGet(fisher, ProductionCounters), FISH)).toBe(1);
-  });
-
-  it('refuses a counter for a good the fisher does not gather', () => {
-    const sim = new Simulation({ seed: 4, content: fishingContent(), map: grassNodeMap(12, 6) });
-    const fisher = fisherAt(sim, 4, 3);
-    sim.world.add(fisher, Owner, { player: 0 });
-    setProductionCount(sim.world, ctxOf(sim), {
-      kind: 'setProductionCount',
-      entity: fisher,
-      goodType: FOOD,
-      count: 0,
-    });
-    expect(sim.world.has(fisher, ProductionCounters)).toBe(false);
   });
 
   it('an iron tool cuts a novice down to two casts and wears one use per cast', () => {

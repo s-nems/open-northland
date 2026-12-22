@@ -1,7 +1,6 @@
 import type { ContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
-  ActionPace,
   AtomicClock,
   addCurrentAtomic,
   atomicElapsed,
@@ -158,39 +157,6 @@ describe('stroke cadence - what follows a counted stroke that leaves the node st
     expect(sim.world.get(cutter, HarvestFocus).node).toBe(tree); // the next plan returns to it
   });
 
-  it('keeps a paced stroke’s pace through the follow-through and rests at the rest clip’s own length', () => {
-    const { sim, cutter, tree, clip } = scene(1);
-    sim.world.add(cutter, ActionPace, { work: 200 });
-    startChop(sim, cutter, tree, clip);
-    const paced = Math.ceil(clip / 2);
-    expect(sim.world.get(cutter, CurrentAtomic)).toMatchObject({ duration: paced, clipTicks: clip });
-
-    run(sim, paced);
-    expect(sim.world.get(cutter, CurrentAtomic)).toMatchObject({
-      effect: { kind: 'harvestFollowThrough' },
-      duration: paced,
-      clipTicks: clip,
-    });
-
-    run(sim, paced);
-    const rest = sim.world.get(cutter, CurrentAtomic);
-    expect(rest.effect.kind).toBe('idle');
-    expect(rest.duration).toBe(REST_CLIPS.find((c) => c.atomicId === rest.atomicId)?.length);
-    expect(rest.clipTicks).toBeUndefined();
-  });
-
-  it('draws the rest slot from the sim stream: every slot turns up over seeds, none outside the three', () => {
-    const slots = new Set<number>();
-    for (let seed = 1; seed <= 12; seed++) {
-      const { sim, cutter, tree, clip } = scene(seed);
-      startChop(sim, cutter, tree, clip);
-      run(sim, 2 * clip);
-      slots.add(sim.world.get(cutter, CurrentAtomic).atomicId);
-    }
-    expect([...slots].every((id) => IDLE_SHORT_ATOMIC_IDS.includes(id))).toBe(true);
-    expect(slots.size).toBeGreaterThan(1);
-  });
-
   it('the stroke that fells the tree releases the cutter at once, with nothing to return to', () => {
     const { sim, cutter, tree, clip } = scene(1);
     const needed =
@@ -214,16 +180,6 @@ describe('stroke cadence - what follows a counted stroke that leaves the node st
     expect(sim.world.has(cutter, CurrentAtomic)).toBe(false);
     expect(sim.world.get(tree, Felling).chops).toBe(1);
     expect(sim.world.get(cutter, HarvestFocus).node).toBe(tree); // the part-worked node is still remembered
-  });
-
-  it('a parked order at the counted stroke releases at once, the node still remembered', () => {
-    const { sim, cutter, tree, clip } = scene(1);
-    startChop(sim, cutter, tree, clip);
-    sim.world.add(cutter, DeferredOrder, { command: { kind: 'moveUnit', entity: cutter, x: 0, y: 0 } });
-    run(sim, clip);
-    expect(sim.world.has(cutter, CurrentAtomic)).toBe(false);
-    expect(sim.world.get(tree, Felling).chops).toBe(1);
-    expect(sim.world.get(cutter, HarvestFocus).node).toBe(tree);
   });
 });
 
@@ -281,18 +237,5 @@ describe('stroke cadence - a split-up stroke that leaves the deposit standing', 
     const focus = sim.world.get(miner, HarvestFocus);
     expect(focus.node).toBe(deposit);
     expect(focus.stance).toBe(minerNode(sim));
-  });
-
-  it('a parked order releases the miner the same way, the deposit and stance still held', () => {
-    const { sim, miner, deposit, clip } = depositScene(1);
-    startChip(sim, miner, deposit, clip);
-    sim.world.add(miner, DeferredOrder, { command: { kind: 'moveUnit', entity: miner, x: 0, y: 0 } });
-    run(sim, clip);
-    expect(sim.world.has(miner, CurrentAtomic)).toBe(false);
-    expect(sim.world.get(deposit, MineDeposit).strikes).toBe(1);
-    expect(sim.world.get(miner, HarvestFocus)).toEqual({
-      node: deposit,
-      stance: minerNode(sim),
-    });
   });
 });

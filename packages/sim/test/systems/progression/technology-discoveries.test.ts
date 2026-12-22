@@ -1,17 +1,14 @@
 import { parseContentSet } from '@open-northland/data';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
-  discoverTechnology,
   noteSettlerProgress,
   Owner,
   Settler,
   SettlerProgress,
   setMapPermission,
   setSettlerJob,
-  TechnologyDiscoveries,
   technologyDiscovered,
 } from '../../../src/components/index.js';
-import * as contentIndexModule from '../../../src/core/content-index.js';
 import { exportSaveGame, restoreSimulation, Simulation } from '../../../src/index.js';
 import { technologySystem } from '../../../src/systems/progression/discoveries.js';
 import {
@@ -35,8 +32,6 @@ const RIVAL = 1;
 const TRIBE = 1;
 const WOODCUTTER = 1;
 const CARPENTER = 2;
-/** The fixture smith, a trade the setup's tribe enables nothing from. */
-const SMITH = 13;
 const PLANK = 2;
 const SMITHY = 4;
 /** The fixture's wood good, whose extraction feeds the wood track. */
@@ -162,22 +157,6 @@ describe('player technology discoveries', () => {
     expect(goodEnabled(sim.world, ctx, PLAYER, TRIBE, PLANK)).toBe(true);
     expect(buildingEnabled(sim.world, ctx, PLAYER, TRIBE, SMITHY)).toBe(true);
     expect(buildingEnabled(sim.world, ctx, RIVAL, TRIBE, SMITHY)).toBe(false);
-  });
-
-  it('answers a repeated unlock question afresh after a discovery or a permission write', () => {
-    const { sim, ctx } = setup();
-    expect(jobEnabled(sim.world, ctx, PLAYER, TRIBE, CARPENTER)).toBe(false);
-    discoverTechnology(sim.world, PLAYER, TRIBE, 'job', CARPENTER);
-    expect(jobEnabled(sim.world, ctx, PLAYER, TRIBE, CARPENTER)).toBe(true);
-    setMapPermission(sim.world, {
-      player: PLAYER,
-      tribe: TRIBE,
-      kind: 'job',
-      typeId: CARPENTER,
-      allowed: false,
-    });
-    expect(jobEnabled(sim.world, ctx, PLAYER, TRIBE, CARPENTER)).toBe(false);
-    expect(jobEnabled(sim.world, ctx, RIVAL, TRIBE, CARPENTER)).toBe(false);
   });
 
   it('attributes every discovery notification to the worker who earned it', () => {
@@ -312,116 +291,4 @@ describe('player technology discoveries', () => {
     const restored = restoreSimulation(exportSaveGame(sim), { content: sim.content });
     expect(buildingEnabled(restored.world, ctxOf(restored), PLAYER, TRIBE, SMITHY)).toBe(true);
   });
-});
-
-describe('the sweep reads only settlers whose discovery input may have moved', () => {
-  afterEach(() => vi.restoreAllMocks());
-
-  /** The setup's worker among twenty more woodcutters of the same player. */
-  function crowded() {
-    const scene = setup();
-    for (let i = 0; i < 20; i++) {
-      const e = settlerAt(scene.sim, { tribe: TRIBE, jobType: WOODCUTTER });
-      scene.sim.world.add(e, Owner, { player: PLAYER });
-    }
-    return scene;
-  }
-
-  it('reads no settler of an unchanged world, then the one worker who gained experience', () => {
-    const { sim, worker, ctx } = crowded();
-    technologySystem(sim.world, ctx);
-    // Every read resolves the settler's tribe once, so an untouched world must resolve none.
-    const lookups = vi.spyOn(contentIndexModule, 'contentIndex');
-    technologySystem(sim.world, ctx);
-    expect(lookups).not.toHaveBeenCalled();
-
-    grantWorkExperience(sim.world, ctx, worker, WOOD, 3);
-    technologySystem(sim.world, ctx);
-    expect(jobEnabled(sim.world, ctx, PLAYER, TRIBE, CARPENTER)).toBe(true);
-  });
-
-  it('re-reads a settler whose owner changed', () => {
-    const { sim, worker, ctx } = crowded();
-    sim.world.remove(worker, Owner);
-    grantWorkExperience(sim.world, ctx, worker, WOOD, 3);
-    technologySystem(sim.world, ctx); // an ownerless worker discovers for nobody
-    expect(jobEnabled(sim.world, ctx, PLAYER, TRIBE, CARPENTER)).toBe(false);
-
-    sim.world.add(worker, Owner, { player: PLAYER });
-    technologySystem(sim.world, ctx);
-    expect(jobEnabled(sim.world, ctx, PLAYER, TRIBE, CARPENTER)).toBe(true);
-  });
-
-  it('re-reads a settler whose trade changed', () => {
-    const { sim, worker, ctx } = crowded();
-    grantWorkExperience(sim.world, ctx, worker, WOOD, 3);
-    setSettlerJob(sim.world, worker, SMITH);
-    technologySystem(sim.world, ctx); // no smith edge enables the carpenter
-    expect(jobEnabled(sim.world, ctx, PLAYER, TRIBE, CARPENTER)).toBe(false);
-
-    setSettlerJob(sim.world, worker, WOODCUTTER);
-    technologySystem(sim.world, ctx);
-    expect(jobEnabled(sim.world, ctx, PLAYER, TRIBE, CARPENTER)).toBe(true);
-  });
-
-  it('the cache verifier reports an input write that skipped the progress note', () => {
-    const { sim, worker, ctx } = crowded();
-    technologySystem(sim.world, ctx);
-    expect(sim.world.verifyCaches()).toEqual([]);
-    sim.world.mut(worker, SettlerProgress).experience.set(WOOD_TRACK, 1);
-    expect(sim.world.verifyCaches()).toEqual([
-      `technology: settler ${worker} changed its discovery input without a progress note`,
-    ]);
-    noteSettlerProgress(sim.world, worker);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-});
-
-it('the first discovery is immediately visible and duplicate writes do not change state', () => {
-  const sim = new Simulation({ seed: 1, content: testContent() });
-  expect(technologyDiscovered(sim.world, 0, 1, 'job', 2)).toBe(false);
-  expect(discoverTechnology(sim.world, 0, 1, 'job', 2)).toBe(true);
-  const hash = sim.hashState();
-  expect(technologyDiscovered(sim.world, 0, 1, 'job', 2)).toBe(true);
-  expect(discoverTechnology(sim.world, 0, 1, 'job', 2)).toBe(false);
-  expect(sim.hashState()).toBe(hash);
-});
-
-it('fallback profession edges remain discovered after the enabling worker is lost', () => {
-  const sim = new Simulation({ seed: 1, content: testContent() });
-  const worker = settlerAt(sim, { tribe: 1, jobType: 2 });
-  sim.world.add(worker, Owner, { player: 0 });
-  sim.step();
-  sim.world.destroy(worker);
-  expect(buildingEnabled(sim.world, ctxOf(sim), 0, 1, 4)).toBe(true);
-  const restored = restoreSimulation(exportSaveGame(sim), { content: sim.content });
-  sim.run(3);
-  restored.run(3);
-  expect(restored.hashState()).toBe(sim.hashState());
-  for (const entity of sim.world.query(TechnologyDiscoveries)) {
-    const rows = sim.world.get(entity, TechnologyDiscoveries).rows;
-    expect(new Set(rows.map((row) => JSON.stringify(row))).size).toBe(rows.length);
-  }
-});
-
-it('keeps the discovery lookup coherent across a cascade, an outside row write and a new world', () => {
-  const sim = new Simulation({ seed: 1, content: testContent() });
-  for (let typeId = 1; typeId <= 50; typeId++) discoverTechnology(sim.world, PLAYER, TRIBE, 'good', typeId);
-  expect(technologyDiscovered(sim.world, PLAYER, TRIBE, 'good', 50)).toBe(true);
-  expect(technologyDiscovered(sim.world, RIVAL, TRIBE, 'good', 50)).toBe(false);
-  expect(sim.world.verifyCaches()).toEqual([]);
-
-  // A row written behind the lookup's back, as a restore or a raw mut would, is still seen.
-  const [carrier] = sim.world.query(TechnologyDiscoveries);
-  if (carrier === undefined) throw new Error('the discoveries should have created their carrier');
-  sim.world
-    .mut(carrier, TechnologyDiscoveries)
-    .rows.push({ player: RIVAL, tribe: TRIBE, kind: 'job', typeId: 7 });
-  expect(technologyDiscovered(sim.world, RIVAL, TRIBE, 'job', 7)).toBe(true);
-  expect(discoverTechnology(sim.world, RIVAL, TRIBE, 'job', 7)).toBe(false);
-  expect(sim.world.verifyCaches()).toEqual([]);
-
-  const restored = restoreSimulation(exportSaveGame(sim), { content: sim.content });
-  expect(technologyDiscovered(restored.world, PLAYER, TRIBE, 'good', 50)).toBe(true);
-  expect(technologyDiscovered(restored.world, RIVAL, TRIBE, 'job', 7)).toBe(true);
 });

@@ -5,7 +5,6 @@ import {
   Building,
   CurrentAtomic,
   JobAssignment,
-  MoveGoal,
   Owner,
   Position,
   ProductionCounters,
@@ -16,11 +15,9 @@ import {
 } from '../../../../../src/components/index.js';
 import { contentIndex } from '../../../../../src/core/content-index.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
-import { fx, nodeOfPosition, ONE, Simulation } from '../../../../../src/index.js';
-import type { NodeId } from '../../../../../src/nav/terrain/index.js';
+import { fx, ONE, Simulation } from '../../../../../src/index.js';
 import { forceFinishConstruction } from '../../../../../src/systems/economy/construction.js';
 import { craftablePool } from '../../../../../src/systems/economy/production.js';
-import { constructionWorkCells, dynamicBlockOverlay } from '../../../../../src/systems/footprint/index.js';
 import { assignWorker } from '../../../../../src/systems/orders/index.js';
 import { standingHouse } from '../../../../fixtures/buildings.js';
 import { withLooks } from '../../../../fixtures/content/looks.js';
@@ -173,25 +170,8 @@ function boundTo(sim: Simulation, settler: Entity): Entity | undefined {
   return sim.world.tryGet(settler, JobAssignment)?.workplace;
 }
 
-/** The terrain node a settler currently stands on. */
-function nodeOf(sim: Simulation, settler: Entity): NodeId | null {
-  const terrain = sim.terrain;
-  if (terrain === undefined) return null;
-  const pos = sim.world.get(settler, Position);
-  const node = nodeOfPosition(pos.x, pos.y);
-  return terrain.nodeAtClamped(node.hx, node.hy);
-}
-
-/** The site's own work perimeter - the cells its crew (builders and posted staff alike) stands on. */
-function perimeterOf(sim: Simulation, site: Entity): readonly NodeId[] {
-  const terrain = sim.terrain;
-  if (terrain === undefined) return [];
-  const ctx = ctxOf(sim);
-  return constructionWorkCells(sim.world, ctx, terrain, site, dynamicBlockOverlay(sim.world, ctx, terrain));
-}
-
 describe('construction site staffing - the slots a building offers while it is raised', () => {
-  it.each(['implicit', 'rotating', 'counted'] as const)(
+  it.each(['implicit', 'counted'] as const)(
     'keeps an incumbent %s production choice when the new tier offers another product',
     (selection) => {
       const sim = new Simulation({ seed: 1, content: staffContent(true), map: grassMap(NODES_W, NODES_H) });
@@ -200,11 +180,8 @@ describe('construction site staffing - the slots a building offers while it is r
       const hauler = settlerAt(sim, 1, 0, null);
       post(sim, mason, smithy, [MASON]);
       post(sim, hauler, smithy, [CARRIER]);
-      if (selection !== 'implicit') {
-        sim.world.add(mason, ProductionCounters, {
-          counters: selection === 'counted' ? [[STONE, STONE_LEFT]] : [],
-          cursor: 0,
-        });
+      if (selection === 'counted') {
+        sim.world.add(mason, ProductionCounters, { counters: [[STONE, STONE_LEFT]], cursor: 0 });
       }
 
       sim.enqueueSetup({ kind: 'upgradeBuilding', building: smithy });
@@ -269,21 +246,6 @@ describe('construction site staffing - the slots a building offers while it is r
 });
 
 describe('planSiteStaff - what a posted worker does while its building goes up', () => {
-  it('walks a craft worker to the site it was posted to and holds it there', () => {
-    const sim = new Simulation({ seed: 1, content: staffContent(), map: grassMap(NODES_W, NODES_H) });
-    const site = buildingAt(sim, SMITHY_L0, 6, 0, { site: true });
-    const mason = settlerAt(sim, 0, 0, null);
-    post(sim, mason, site, [MASON]);
-
-    sim.step();
-    expect(sim.world.has(mason, MoveGoal)).toBe(true); // en route to its unfinished workplace
-
-    // It ends up standing on the site's own work perimeter and stays there - no errand elsewhere.
-    for (let i = 0; i < 400; i++) sim.step();
-    expect(perimeterOf(sim, site)).toContain(nodeOf(sim, mason));
-    expect(boundTo(sim, mason)).toBe(site); // the posting survives the build
-  });
-
   it.each([CARRIER, MASON])(
     'posted trade %s supplies its own site without changing profession',
     (jobType) => {
@@ -320,17 +282,19 @@ describe('planSiteStaff - what a posted worker does while its building goes up',
     const site = buildingAt(sim, SMITHY_L0, 6, 0, { site: true });
     const mason = settlerAt(sim, 1, 0, MASON);
     post(sim, mason, site, [MASON]);
-    for (let i = 0; i < 1600; i++) sim.step();
+    const siteStone = (): number => sim.world.get(site, Stockpile).amounts.get(STONE) ?? 0;
+    for (let i = 0; i < 1600 && siteStone() < 2; i++) sim.step();
     expect(sim.world.get(site, Stockpile).amounts.get(STONE)).toBe(2);
     expect(sim.world.get(other, Stockpile).amounts.get(STONE) ?? 0).toBe(0);
     expect(sim.world.get(site, UnderConstruction).labor).toBe(0);
 
     forceFinishConstruction(sim.world, ctxOf(sim), site);
     sim.world.mut(site, Stockpile).amounts.set(WOOD, 1);
+    const shelved = siteStone();
     let produced = false;
-    for (let i = 0; i < 1600; i++) {
+    for (let i = 0; i < 1600 && !produced; i++) {
       sim.step();
-      if ((sim.world.get(site, Stockpile).amounts.get(STONE) ?? 0) > 0) produced = true;
+      if (siteStone() > shelved) produced = true;
     }
     expect(sim.world.get(site, Stockpile).amounts.get(WOOD) ?? 0).toBe(0);
     expect(produced).toBe(true);

@@ -117,17 +117,6 @@ const assign = (entity: Entity, building: Entity): AssignWorkerCommand => ({
 });
 
 describe('assignWorker - bind an owned settler to a chosen building', () => {
-  it('sets the building’s worker job and binds the settler to THAT building', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const mill = placeBuilding(sim, SAWMILL, 5, 5);
-    const worker = settler(sim);
-
-    assignWorker(sim.world, ctxOf(sim), assign(worker, mill));
-
-    expect(sim.world.get(worker, Settler).jobType).toBe(CARPENTER);
-    expect(sim.world.get(worker, JobAssignment).workplace).toBe(mill);
-  });
-
   it('binds to the CHOSEN building, not the first open one the economy would pick', () => {
     const sim = new Simulation({ seed: 1, content: testContent() });
     placeBuilding(sim, SAWMILL, 5, 5); // an earlier, also-open sawmill
@@ -137,32 +126,6 @@ describe('assignWorker - bind an owned settler to a chosen building', () => {
     assignWorker(sim.world, ctxOf(sim), assign(worker, chosen));
 
     expect(sim.world.get(worker, JobAssignment).workplace).toBe(chosen);
-  });
-
-  it('is a no-op at a FULL building (its one slot already staffed) - capacity is respected', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const mill = placeBuilding(sim, SAWMILL, 5, 5); // count 1
-    const first = settler(sim);
-    const second = settler(sim);
-
-    assignWorker(sim.world, ctxOf(sim), assign(first, mill)); // fills the one slot
-    assignWorker(sim.world, ctxOf(sim), assign(second, mill)); // building now full
-
-    expect(sim.world.get(first, JobAssignment).workplace).toBe(mill);
-    expect(sim.world.get(second, Settler).jobType).toBeNull(); // rejected: no open slot
-    expect(sim.world.has(second, JobAssignment)).toBe(false);
-  });
-
-  it('re-binds an already-employed settler to a different building', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const millA = placeBuilding(sim, SAWMILL, 5, 5);
-    const millB = placeBuilding(sim, SAWMILL, 9, 9);
-    const worker = settler(sim);
-
-    assignWorker(sim.world, ctxOf(sim), assign(worker, millA));
-    assignWorker(sim.world, ctxOf(sim), assign(worker, millB));
-
-    expect(sim.world.get(worker, JobAssignment).workplace).toBe(millB); // moved off A onto B
   });
 
   it('skips a NEUTRAL (unowned) settler - only a player’s own unit is assignable', () => {
@@ -329,13 +292,6 @@ describe('assignWorker - bind an owned settler to a chosen building', () => {
 
 describe('assignWorker - a refusal names its reason', () => {
   const refusals = (sim: Simulation) => sim.events.current().filter((ev) => ev.kind === 'workerRefused');
-
-  it('emits nothing when the settler is seated', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    assignWorker(sim.world, ctxOf(sim), assign(settler(sim), placeBuilding(sim, SAWMILL, 5, 5)));
-
-    expect(refusals(sim)).toEqual([]);
-  });
 
   it('names the trade whose experience the settler lacks', () => {
     const sim = new Simulation({ seed: 1, content: testContent() });

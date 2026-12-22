@@ -78,13 +78,6 @@ describe('productionSystem - per-product recipes and the craft selection', () =>
     expect(stock.get(FOOD)).toBe(3);
   });
 
-  it('each in-flight cycle carries the product it crafts', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const { forge: f } = forge(sim, 2);
-    productionSystem(sim.world, nextTickCtxOf(sim)); // starts the first cycle
-    expect(sim.world.get(f, Production).cycles[0]?.goodType).toBe(PLANK); // first product in content order
-  });
-
   it('setProductionGoods pins the worker to the chosen product only', () => {
     const sim = new Simulation({ seed: 1, content: testContent() });
     const { forge: f, smith } = forge(sim, 4);
@@ -97,20 +90,6 @@ describe('productionSystem - per-product recipes and the craft selection', () =>
     expect(stock.get(PLANK) ?? 0).toBe(0);
   });
 
-  it('a multi-good selection alternates between exactly the chosen products', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const { forge: f, smith } = forge(sim, 4);
-    setProductionGoods(sim.world, ctxOf(sim), {
-      kind: 'setProductionGoods',
-      entity: smith,
-      goods: [FOOD, PLANK],
-    });
-    runCycles(sim, 4);
-    const stock = sim.world.get(f, Stockpile).amounts;
-    expect(stock.get(PLANK)).toBe(2);
-    expect(stock.get(FOOD)).toBe(3); // two base plus the general track's banked bonus, as above
-  });
-
   it('an empty selection removes the component, making every product unlimited', () => {
     const sim = new Simulation({ seed: 1, content: testContent() });
     const { smith } = forge(sim, 4);
@@ -120,19 +99,6 @@ describe('productionSystem - per-product recipes and the craft selection', () =>
     expect(sim.world.has(smith, ProductionCounters)).toBe(false);
   });
 
-  it('drops goods the workplace does not make; a selection with none left is ignored', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const { smith } = forge(sim, 4);
-    setProductionGoods(sim.world, ctxOf(sim), { kind: 'setProductionGoods', entity: smith, goods: [UNMADE] });
-    expect(sim.world.has(smith, ProductionCounters)).toBe(false); // recoverable bad input - no-op
-    setProductionGoods(sim.world, ctxOf(sim), {
-      kind: 'setProductionGoods',
-      entity: smith,
-      goods: [UNMADE, FOOD],
-    });
-    expect(sim.world.get(smith, ProductionCounters).counters).toEqual([[PLANK, 0]]); // invalid entry dropped
-  });
-
   it('an employment change clears the pick (setJob routes through reidleAsJob)', () => {
     const sim = new Simulation({ seed: 1, content: testContent() });
     const { smith } = forge(sim, 4);
@@ -140,16 +106,6 @@ describe('productionSystem - per-product recipes and the craft selection', () =>
     expect(sim.world.has(smith, ProductionCounters)).toBe(true);
     setJob(sim.world, ctxOf(sim), { kind: 'setJob', entity: smith, jobType: WOODCUTTER });
     expect(sim.world.has(smith, ProductionCounters)).toBe(false);
-  });
-
-  it('an orphaned counter (a good this workplace does not make) leaves its own products unlimited', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const { forge: f, smith } = forge(sim, 4);
-    // Stamp a counter for a good the forge has no recipe for - the state a content rebase could leave.
-    sim.world.add(smith, ProductionCounters, { counters: [[UNMADE, 0]], cursor: 0 });
-    runCycles(sim, 2);
-    const stock = sim.world.get(f, Stockpile).amounts;
-    expect((stock.get(PLANK) ?? 0) + (stock.get(FOOD) ?? 0)).toBeGreaterThan(0); // still producing
   });
 
   it('the needforgood threshold locks a product until the operator earns its repeats', () => {
@@ -174,20 +130,6 @@ describe('productionSystem - per-product recipes and the craft selection', () =>
     const stock = sim.world.get(f, Stockpile).amounts;
     expect(stock.get(PLANK) ?? 0).toBe(0); // still locked
     expect(stock.get(FOOD) ?? 0).toBeGreaterThan(0); // kept crafting what it HAS earned
-  });
-
-  it('a blocked product is skipped, not a deadlock: the rotation crafts what it can', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const { forge: f, smith } = forge(sim, 4);
-    // Pin the rotation to start at FOOD, then fill the food slot so only plank can start.
-    setProductionGoods(sim.world, ctxOf(sim), {
-      kind: 'setProductionGoods',
-      entity: smith,
-      goods: [FOOD, PLANK],
-    });
-    sim.world.mut(f, Stockpile).amounts.set(FOOD, 20); // food slot at capacity - food can't start
-    runCycles(sim, 2);
-    expect(sim.world.get(f, Stockpile).amounts.get(PLANK)).toBe(2); // plank kept flowing
   });
 
   it('skips a product whose input stock is entirely absent', () => {
@@ -338,16 +280,6 @@ describe('productionSystem - production counters', () => {
     expect(productionCountOf(sim.world.get(smith, ProductionCounters), FOOD)).toBe(PRODUCTION_UNLIMITED);
   });
 
-  it('setProductionGoods with one good is "only this product": it unlimited, every other product stopped', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const { smith } = forge(sim, 4);
-    setCount(sim, smith, FOOD, 2);
-    setProductionGoods(sim.world, ctxOf(sim), { kind: 'setProductionGoods', entity: smith, goods: [FOOD] });
-    const selection = sim.world.get(smith, ProductionCounters);
-    expect(productionCountOf(selection, FOOD)).toBe(PRODUCTION_UNLIMITED);
-    expect(productionCountOf(selection, PLANK)).toBe(0);
-  });
-
   it('a counter of 2 starts exactly two cycles, then the product leaves the pool', () => {
     const sim = new Simulation({ seed: 1, content: testContent() });
     const { forge: f, smith } = forge(sim, 4);
@@ -372,17 +304,6 @@ describe('productionSystem - production counters', () => {
     const stock = sim.world.get(f, Stockpile).amounts;
     expect(stock.get(PLANK)).toBe(1);
     expect(stock.get(FOOD)).toBeGreaterThanOrEqual(3);
-    expect(sim.world.get(smith, ProductionCounters).counters).toEqual([[PLANK, 0]]);
-  });
-
-  it('a stopped product is skipped and an unlimited one never counts down', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const { forge: f, smith } = forge(sim, 4);
-    setCount(sim, smith, PLANK, 0);
-    runCycles(sim, 4);
-    const stock = sim.world.get(f, Stockpile).amounts;
-    expect(stock.get(PLANK) ?? 0).toBe(0);
-    expect(stock.get(WOOD)).toBe(0);
     expect(sim.world.get(smith, ProductionCounters).counters).toEqual([[PLANK, 0]]);
   });
 

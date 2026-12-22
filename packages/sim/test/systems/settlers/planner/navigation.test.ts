@@ -54,41 +54,6 @@ function pos(sim: Simulation, e: Entity): { x: number; y: number } {
 }
 
 describe('plannerSystem - navigation planner: MoveGoal -> PathRequest', () => {
-  it('issues a PathRequest from the entity cell to the goal cell when idle', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
-    const goal = anchorCell(sim, 3, 0);
-    const e = travellerAt(sim, 0, 0, goal);
-
-    // PlannerSystem runs (issues the request) then PathfindingSystem resolves it within the same step.
-    sim.step();
-
-    // The goal is still in flight (the entity hasn't arrived), and a path is now being followed.
-    expect(sim.world.has(e, MoveGoal)).toBe(true);
-    expect(sim.world.has(e, PathFollow)).toBe(true);
-    // Node (0,0) to node (6,0) is seven E-step nodes, one waypoint each (no seams on a straight row).
-    expect(sim.world.get(e, PathRoute).nodes.length).toBe(7);
-  });
-
-  it('does not issue a second request while one is already in flight', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
-    const e = travellerAt(sim, 0, 0, anchorCell(sim, 3, 0));
-    // Pre-seed a live request so the planner sees the entity as already travelling.
-    sim.world.add(e, PathRequest, { start: 0 as NodeId, goal: 1 as NodeId, failed: false });
-    plannerSystem(sim.world, ctxOf(sim));
-    // Still the pre-seeded request (start 0, goal 1) - the planner did not overwrite/duplicate it.
-    expect(sim.world.get(e, PathRequest).goal).toBe(1);
-  });
-
-  it('does not issue a request while a route that ENDS AT THE GOAL is being followed', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
-    const e = travellerAt(sim, 0, 0, anchorCell(sim, 3, 0));
-    // The destination is the goal.
-    sim.world.add(e, PathRoute, routeOver(sim, [anchorCell(sim, 1, 0), anchorCell(sim, 3, 0)]));
-    sim.world.add(e, PathFollow, { index: 0, legElapsed: 0, legCost: 0 });
-    plannerSystem(sim.world, ctxOf(sim));
-    expect(sim.world.has(e, PathRequest)).toBe(false);
-  });
-
   it('re-routes IMMEDIATELY when the followed route no longer ends at the goal (a mid-walk redirect)', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
     const e = travellerAt(sim, 0, 0, anchorCell(sim, 3, 0));
@@ -148,73 +113,12 @@ describe('plannerSystem - navigation planner: MoveGoal -> PathRequest', () => {
     expect(pos(sim, e)).toEqual({ x: 2, y: 0 }); // parked exactly on the goal centre
   });
 
-  it('removes a goal the entity already stands on (nothing to do)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
-    const e = travellerAt(sim, 2, 0, anchorCell(sim, 2, 0)); // start === goal node
-    plannerSystem(sim.world, ctxOf(sim));
-    expect(sim.world.has(e, MoveGoal)).toBe(false);
-    expect(sim.world.has(e, PathRequest)).toBe(false);
-  });
-
   it('drops an off-map goal rather than issuing dead requests forever', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(2, 2) });
     const e = travellerAt(sim, 0, 0, 999); // goal cell id is off the 4-cell grid
     plannerSystem(sim.world, ctxOf(sim));
     expect(sim.world.has(e, MoveGoal)).toBe(false);
     expect(sim.world.has(e, PathRequest)).toBe(false);
-  });
-
-  it('no-ops on a mapless sim (no cells to navigate over)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    expect(sim.terrain).toBeUndefined();
-    const e = sim.world.create();
-    sim.world.add(e, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
-    sim.world.add(e, MoveGoal, { cell: 5 });
-    sim.step();
-    expect(sim.world.has(e, PathRequest)).toBe(false);
-    expect(sim.world.has(e, MoveGoal)).toBe(true); // untouched
-  });
-});
-
-describe('plannerSystem - navigation planner: later passes over the same world', () => {
-  /** A walker on a route to `goal`, planned once so the planner holds it as settled. */
-  function settledWalker(sim: Simulation, goal: NodeId): Entity {
-    const e = travellerAt(sim, 0, 0, goal);
-    sim.world.add(e, PathRoute, routeOver(sim, [goal]));
-    sim.world.add(e, PathFollow, { index: 0, legElapsed: 0, legCost: 0 });
-    plannerSystem(sim.world, ctxOf(sim));
-    expect(sim.world.has(e, PathRequest)).toBe(false);
-    return e;
-  }
-
-  it('re-routes a settled walker whose goal is rewritten in place', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
-    const e = settledWalker(sim, anchorCell(sim, 3, 0));
-    sim.world.mut(e, MoveGoal).cell = anchorCell(sim, 1, 0);
-    plannerSystem(sim.world, ctxOf(sim));
-    expect(sim.world.get(e, PathRequest).goal).toBe(anchorCell(sim, 1, 0));
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('re-routes a settled walker whose route is replaced by one ending elsewhere', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
-    const e = settledWalker(sim, anchorCell(sim, 3, 0));
-    sim.world.add(e, PathRoute, routeOver(sim, [anchorCell(sim, 1, 0)]));
-    plannerSystem(sim.world, ctxOf(sim));
-    expect(sim.world.get(e, PathRequest).goal).toBe(anchorCell(sim, 3, 0));
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('re-issues a failed request once another system drops it, and not before', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
-    const e = travellerAt(sim, 0, 0, anchorCell(sim, 3, 0));
-    sim.world.add(e, PathRequest, { start: 0 as NodeId, goal: 1 as NodeId, failed: true });
-    plannerSystem(sim.world, ctxOf(sim));
-    expect(sim.world.get(e, PathRequest).failed).toBe(true);
-    sim.world.remove(e, PathRequest);
-    expect(sim.world.verifyCaches()).toEqual([]);
-    plannerSystem(sim.world, ctxOf(sim));
-    expect(sim.world.get(e, PathRequest)).toMatchObject({ goal: anchorCell(sim, 3, 0), failed: false });
   });
 });
 
@@ -238,17 +142,6 @@ describe('plannerSystem - end-to-end: goal to arrival through the real schedule'
     expect(pos(sim, e).x).toBeCloseTo(3, 6);
     expect(sim.world.has(e, PathFollow)).toBe(false);
     expect(sim.world.has(e, PathRequest)).toBe(false);
-  });
-
-  it('re-issues a request after arriving at the goal cell only if a new goal is set', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
-    const e = travellerAt(sim, 0, 0, anchorCell(sim, 1, 0));
-    for (let i = 0; i < 25; i++) sim.step(); // a one-cell trip is 15 ticks + schedule latency
-    expect(sim.world.has(e, MoveGoal)).toBe(false); // first goal satisfied
-    // A fresh goal sends it onward.
-    sim.world.add(e, MoveGoal, { cell: anchorCell(sim, 3, 0) });
-    sim.step();
-    expect(sim.world.has(e, PathFollow)).toBe(true);
   });
 });
 

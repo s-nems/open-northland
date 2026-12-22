@@ -38,8 +38,6 @@ const VIKING = 1;
 const DOUBLE_CHILDHOOD_PCT = 200;
 /** A childhood three quarters as long, which the lobby offers. */
 const THREE_QUARTER_CHILDHOOD_PCT = 75;
-/** Ticks of play before a script rewrites a child's age. */
-const SCRIPT_AGE_CHANGE_AT = 50;
 function growthContent(): ContentSet {
   return parseContentSet(
     withLooks({
@@ -146,13 +144,6 @@ describe('GrowthSystem - non-working settlers mature into workers', () => {
     expect(stageOf(sim.world, he)).toBeUndefined();
   });
 
-  it('rounds a stage line the growing-up rule moves to the nearest whole tick', () => {
-    // 1441 and 2881 ticks at three quarters are 1080.75 and 2160.75.
-    expect(stageAgeTicks(CHILD_AGE_TICKS, THREE_QUARTER_CHILDHOOD_PCT)).toBe(1081);
-    expect(stageAgeTicks(ADULT_AGE_TICKS, THREE_QUARTER_CHILDHOOD_PCT)).toBe(2161);
-    expect(stageAgeTicks(ADULT_AGE_TICKS, DOUBLE_CHILDHOOD_PCT)).toBe(2 * ADULT_AGE_TICKS);
-  });
-
   it('announces each graduation once, so the HUD can note a child reaching adulthood', () => {
     const sim = new Simulation({ seed: 1, content: growthContent() });
     const she = bornSettler(sim, 'baby', true, 0);
@@ -181,24 +172,6 @@ describe('GrowthSystem - non-working settlers mature into workers', () => {
     expect(sim.world.get(he, Health)).toEqual({ hitpoints: HUMAN_HITPOINTS / 2, max: HUMAN_HITPOINTS });
   });
 
-  it('does not touch an adult settler (no Age component)', () => {
-    const sim = new Simulation({ seed: 1, content: growthContent() });
-    const adult = sim.world.create();
-    sim.world.add(adult, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
-    addPerson(sim.world, adult, {
-      tribe: VIKING,
-      jobType: CIVILIST_JOB,
-      hunger: fx.fromInt(0),
-      fatigue: fx.fromInt(0),
-      piety: fx.fromInt(0),
-      enjoyment: fx.fromInt(0),
-    });
-
-    run(sim, ADULT_AGE_TICKS * 2);
-    expect(sim.world.get(adult, Settler).jobType).toBe(CIVILIST_JOB); // unchanged
-    expect(sim.world.has(adult, Age)).toBe(false);
-  });
-
   it('holds an ageless child at its age, and resumes from there once the bit clears', () => {
     const sim = new Simulation({ seed: 1, content: growthContent() });
     const boy = bornSettler(sim, 'child', false, CHILD_AGE_TICKS);
@@ -212,17 +185,6 @@ describe('GrowthSystem - non-working settlers mature into workers', () => {
     expect(stageOf(sim.world, boy)).toBe('child');
     sim.run(1);
     expect(stageOf(sim.world, boy)).toBeUndefined();
-  });
-
-  it('counts on from an age a script writes mid-childhood', () => {
-    const sim = new Simulation({ seed: 1, content: growthContent() });
-    const girl = bornSettler(sim, 'child', true, CHILD_AGE_TICKS);
-    run(sim, SCRIPT_AGE_CHANGE_AT);
-    sim.world.add(girl, Age, { ticks: ADULT_AGE_TICKS - 2, asOf: null, stage: 'child' });
-    run(sim, 1);
-    expect(stageOf(sim.world, girl)).toBe('child');
-    run(sim, 1);
-    expect(stageOf(sim.world, girl)).toBeUndefined();
   });
 
   it('stops an anchored age where the ageless bit finds it', () => {

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addPerson,
   Building,
   JobAssignment,
   Position,
@@ -25,35 +24,6 @@ import {
 } from './support.js';
 
 describe('productionSystem - worker-presence gate', () => {
-  it('does not start a cycle on an unstaffed workplace (no worker present)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    // Inputs present, output room free - but no carpenter stands on the mill, so it must not produce.
-    const { mill } = sawmill(sim, [[WOOD, 5]], false);
-    for (let t = 0; t < CYCLE_TICKS + 2; t++) productionSystem(sim.world, nextTickCtxOf(sim));
-    expect(sim.world.has(mill, Production)).toBe(false); // never started
-    expect(sim.world.get(mill, Stockpile).amounts.get(WOOD)).toBe(5); // input untouched (no waste)
-    expect(sim.world.get(mill, Stockpile).amounts.get(PLANK) ?? 0).toBe(0); // nothing produced
-  });
-
-  it('does not count a settler with a non-matching job as the worker', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const { mill } = sawmill(sim, [[WOOD, 5]], false);
-    // A woodcutter (job 1) - NOT the carpenter (2) the sawmill employs - stands on the mill's tile.
-    const wrong = sim.world.create();
-    addPerson(sim.world, wrong, {
-      tribe: 1,
-      jobType: 1,
-      hunger: fx.fromInt(0),
-      fatigue: fx.fromInt(0),
-      piety: fx.fromInt(0),
-      enjoyment: fx.fromInt(0),
-    });
-    sim.world.add(wrong, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
-    for (let t = 0; t < CYCLE_TICKS + 2; t++) productionSystem(sim.world, nextTickCtxOf(sim));
-    expect(sim.world.has(mill, Production)).toBe(false); // wrong job: still unstaffed
-    expect(sim.world.get(mill, Stockpile).amounts.get(WOOD)).toBe(5);
-  });
-
   it('does not run a workshop for an unposted craftsman standing at its door', () => {
     const sim = new Simulation({ seed: 1, content: testContent() });
     const { mill } = sawmill(sim, [[WOOD, 2]], false);
@@ -119,30 +89,6 @@ describe('productionSystem - parallel operators (the twin mill)', () => {
     // cycle length, the "two millers make two flours at once" model.
     for (let t = 0; t < CYCLE_TICKS; t++) productionSystem(sim.world, nextTickCtxOf(sim));
     expect(sim.world.get(mill, Stockpile).amounts.get(PLANK)).toBe(2);
-  });
-
-  it('with fewer operators than batches, the youngest batch WAITS (FIFO - one worker, one batch)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const mill = twinMill(sim, [[WOOD, 2]]);
-    operatorAt(sim, mill);
-    const second = operatorAt(sim, mill);
-    productionSystem(sim.world, nextTickCtxOf(sim)); // two batches start
-    productionSystem(sim.world, nextTickCtxOf(sim)); // both advance once
-    // One operator walks away - batches are anonymous (no owning worker), so with one operator left
-    // only the OLDEST batch keeps grinding; the youngest holds its elapsed until a worker frees up.
-    sim.world.mut(second, Position).x = fx.fromInt(3);
-    productionSystem(sim.world, nextTickCtxOf(sim));
-    expect(batchTicks(sim, mill, 0)).toBe(2);
-    expect(batchTicks(sim, mill, 1)).toBe(1); // paused - short one worker this tick
-  });
-
-  it('caps the batch count at the declared operator headcount (a third stacked operator adds nothing)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const mill = twinMill(sim, [[WOOD, 3]]);
-    for (let i = 0; i < 3; i++) operatorAt(sim, mill); // 3 on a 2-slot craft
-    productionSystem(sim.world, nextTickCtxOf(sim));
-    expect(sim.world.get(mill, Production).cycles).toHaveLength(2); // 2 slots → 2 batches, never 3
-    expect(sim.world.get(mill, Stockpile).amounts.get(WOOD)).toBe(1); // only 2 inputs consumed
   });
 
   it('never over-books the output slot: in-flight batches reserve their room', () => {

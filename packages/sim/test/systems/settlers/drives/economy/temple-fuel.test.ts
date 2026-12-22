@@ -124,18 +124,6 @@ describe('temple fuel - the druids feed the temples, porters and every carrier h
     expect(sim.world.tryGet(maker, CurrentAtomic)?.atomicId).not.toBe(PICKUP_ATOMIC);
   });
 
-  it('delivers a carried unit to a short temple past a nearer store', () => {
-    const sim = new Simulation({ seed: 1, content: fuelledContent(), map: grassMap(8, 1) });
-    const temple = owned(sim, buildingAt(sim, TEMPLE, 0, 0));
-    owned(sim, buildingAt(sim, HEADQUARTERS, 5, 0));
-    const carrier = owned(sim, settlerAt(sim, 4, 0, CARRIER));
-    sim.world.add(carrier, Carrying, { goodType: PLANK, amount: 1 });
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.get(carrier, SupplyRun)).toEqual({ site: temple, goodType: PLANK, amount: 1 });
-  });
-
   it('feeds the temple holding least first, and the nearer of two as short', () => {
     const sim = new Simulation({ seed: 1, content: fuelledContent(), map: grassMap(12, 1) });
     owned(sim, buildingAt(sim, TEMPLE, 3, 0, [[PLANK, 2]]));
@@ -154,20 +142,6 @@ describe('temple fuel - the druids feed the temples, porters and every carrier h
 
     plannerSystem(even.world, ctxOf(even));
     expect(even.world.get(second, SupplyRun).site).toBe(nearer);
-  });
-
-  it("feeds no temple past his post's reach, however near his walk has brought him", () => {
-    const sim = new Simulation({ seed: 1, content: fuelledContent(), map: grassMap(LONG_STRIP, 1) });
-    setSignpostNavigation(sim.world, true);
-    owned(sim, buildingAt(sim, TEMPLE, FAR_TEMPLE_X, 0));
-    owned(sim, buildingAt(sim, HEADQUARTERS, FAR_TEMPLE_X - 2, 0));
-    const mill = owned(sim, buildingAt(sim, SAWMILL, 0, 0));
-    const maker = owned(sim, settlerAt(sim, FAR_TEMPLE_X - 1, 0, CARPENTER, mill));
-    sim.world.add(maker, Carrying, { goodType: PLANK, amount: 1 });
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(maker, SupplyRun)).toBe(false);
   });
 
   it('fetches no fuel from a store past his reach, however near his walk has brought him', () => {

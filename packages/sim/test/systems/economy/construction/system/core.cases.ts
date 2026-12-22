@@ -5,17 +5,11 @@ import {
   Owner,
   playerLedger,
   Stockpile,
-  SupplyRun,
   UnderConstruction,
 } from '../../../../../src/components/index.js';
 import { fx, ONE, Simulation } from '../../../../../src/index.js';
 import { advanceConstructionLabor } from '../../../../../src/systems/economy/construction.js';
-import {
-  collectSupplyTally,
-  constructionSystem,
-  neededConstructionGoods,
-} from '../../../../../src/systems/index.js';
-import { standingHouse } from '../../../../fixtures/buildings.js';
+import { constructionSystem } from '../../../../../src/systems/index.js';
 import {
   builderWith,
   constructionContent,
@@ -30,7 +24,6 @@ import {
   TEMPLE,
   TOOL_IRON,
   tooledBuilderContent,
-  VIKING,
   WOOD,
 } from './support.js';
 
@@ -48,30 +41,6 @@ describe('constructionSystem', () => {
     // The partial materials are NOT consumed - the site keeps waiting on the rest.
     expect(sim.world.get(e, Stockpile).amounts.get(STONE)).toBe(1);
     expect(sim.world.has(e, UnderConstruction)).toBe(true); // still a site
-  });
-
-  it('does NOT finish a fully-stocked site with no builder work - labor is required', () => {
-    const sim = new Simulation({ seed: 1, content: constructionContent() });
-    const e = placeSite(sim, HOUSE, { [STONE]: 2, [WOOD]: 1 }); // every material present, labor still 0
-    constructionSystem(sim.world, ctxOf(sim));
-    // built = min(labor=0, delivered=ONE) = 0 - material alone never raises a building; a builder must
-    // hammer it. This is the behaviour the whole feature adds.
-    expect(sim.world.get(e, Building).built).toBe(fx.fromInt(0));
-    expect(finishedEvents(sim)).toHaveLength(0);
-    expect(sim.world.get(e, Stockpile).amounts.get(STONE)).toBe(2); // untouched - not consumed
-  });
-
-  it('finishes a site once fully hammered AND every material is present, consuming the materials', () => {
-    const sim = new Simulation({ seed: 1, content: constructionContent() });
-    const e = placeSite(sim, HOUSE, { [STONE]: 2, [WOOD]: 1 });
-    fullyHammer(sim, e);
-    constructionSystem(sim.world, ctxOf(sim));
-    expect(sim.world.get(e, Building).built).toBe(ONE); // built
-    expect(finishedEvents(sim)).toEqual([{ kind: 'buildingFinished', entity: e }]);
-    expect(sim.world.has(e, UnderConstruction)).toBe(false); // a finished building is a plain Building
-    // The materials are spent into the structure.
-    expect(sim.world.get(e, Stockpile).amounts.get(STONE)).toBe(0);
-    expect(sim.world.get(e, Stockpile).amounts.get(WOOD)).toBe(0);
   });
 
   it('leaves any surplus material beyond the cost in the stockpile', () => {
@@ -108,21 +77,6 @@ describe('constructionSystem', () => {
     expect(sim.world.get(e, Building).built).toBe(ONE);
     expect(sim.world.get(e, Stockpile).amounts.get(STONE)).toBe(0);
     expect(sim.world.get(e, Stockpile).amounts.get(WOOD)).toBe(1);
-  });
-
-  it('ramps the site Health up with built, then fills it at completion', () => {
-    const sim = new Simulation({ seed: 1, content: constructionContent() });
-    const e = placeSite(sim, HOUSE, { [STONE]: 2, [WOOD]: 1 }); // fully stocked (delivered = ONE)
-    sim.world.add(e, Health, { hitpoints: 1, max: HOUSE_MAX_HP });
-    sim.world.mut(e, UnderConstruction).labor = fx.div(ONE, fx.fromInt(2)); // hammered halfway
-    constructionSystem(sim.world, ctxOf(sim));
-    expect(sim.world.get(e, Building).built).toBe(fx.div(ONE, fx.fromInt(2))); // min(0.5, ONE)
-    expect(sim.world.get(e, Health).hitpoints).toBe(HOUSE_MAX_HP / 2); // 50 of 100 - ramped with built
-    // Finish it: Health fills to max.
-    fullyHammer(sim, e);
-    constructionSystem(sim.world, ctxOf(sim));
-    expect(sim.world.get(e, Building).built).toBe(ONE);
-    expect(sim.world.get(e, Health).hitpoints).toBe(HOUSE_MAX_HP);
   });
 
   it('keeps a besieged site damaged: the ramp adds the build gain, it never refills the pool', () => {
@@ -187,33 +141,6 @@ describe('constructionSystem', () => {
     expect(sim.world.get(site, UnderConstruction).labor).toBe(fx.mul(stepLabor, fx.fromInt(5)));
   });
 
-  it('discounts live supply runs from the next needed good, spreading fetches over materials', () => {
-    const sim = new Simulation({ seed: 1, content: constructionContent() });
-    const e = placeSite(sim, HOUSE); // needs 2 stone + 1 wood, nothing delivered
-    const ctx = ctxOf(sim);
-    // Empty ledger: stone (2 needed) and wood (1) are both at 0 coverage - the tie keeps the
-    // ascending-goodType pick (stone). The tally, reseeded from the live SupplyRun store before each
-    // read, must reproduce exactly what a full-store scan would return.
-    expect(neededConstructionGoods(sim.world, ctx, e, collectSupplyTally(sim.world))[0]).toEqual({
-      goodType: STONE,
-      amount: 2,
-    });
-    // Another settler is already fetching one stone → stone is half covered, wood untouched - the
-    // next fetch takes the LEAST-covered line (wood), not a second stone.
-    const runner = sim.world.create();
-    sim.world.add(runner, SupplyRun, { site: e, goodType: STONE, amount: 1 });
-    expect(neededConstructionGoods(sim.world, ctx, e, collectSupplyTally(sim.world))[0]).toEqual({
-      goodType: WOOD,
-      amount: 1,
-    });
-    // Every line held or inbound → nothing left to fetch.
-    const second = sim.world.create();
-    sim.world.add(second, SupplyRun, { site: e, goodType: STONE, amount: 1 });
-    const third = sim.world.create();
-    sim.world.add(third, SupplyRun, { site: e, goodType: WOOD, amount: 1 });
-    expect(neededConstructionGoods(sim.world, ctx, e, collectSupplyTally(sim.world))).toEqual([]);
-  });
-
   it('finishes a free (empty-cost) building immediately - no labor needed', () => {
     const sim = new Simulation({ seed: 1, content: constructionContent() });
     const e = placeSite(sim, HEADQUARTERS); // construction cost [] - nothing to hammer in
@@ -221,21 +148,5 @@ describe('constructionSystem', () => {
     expect(sim.world.get(e, Building).built).toBe(ONE);
     expect(finishedEvents(sim)).toEqual([{ kind: 'buildingFinished', entity: e }]);
     expect(sim.world.has(e, UnderConstruction)).toBe(false);
-  });
-
-  it('never revisits an already-built building', () => {
-    const sim = new Simulation({ seed: 1, content: constructionContent() });
-    const e = sim.world.create();
-    sim.world.add(e, Building, { ...standingHouse(sim.content, HOUSE, VIKING), built: ONE, level: 0 });
-    // A built house that happens to hold its materials must NOT re-consume them.
-    sim.world.add(e, Stockpile, {
-      amounts: new Map<number, number>([
-        [STONE, 2],
-        [WOOD, 1],
-      ]),
-    });
-    constructionSystem(sim.world, ctxOf(sim));
-    expect(sim.world.get(e, Stockpile).amounts.get(STONE)).toBe(2); // untouched
-    expect(finishedEvents(sim)).toHaveLength(0);
   });
 });

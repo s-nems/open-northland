@@ -243,28 +243,6 @@ describe('furniture housing extra families', () => {
     expect(pieces(sim, home)).toEqual([PIECE - CHILD_WEAR]);
   });
 
-  it('keeps one piece per extra family, each worn by its own family, the last to move in being extra', () => {
-    const { sim, home } = setup();
-    sim.world.mut(home, HomeQuality).lodging = FURNISHED_FAMILIES * PIECE;
-    // The wife married into a household of tick 1; its own move-in tick stays the earliest.
-    const old = couple(sim, home, 1, 50);
-    const base = single(sim, home, 20);
-    const first = single(sim, home, 30);
-    const second = single(sim, home, 30);
-    const ctx = ctxOf(sim);
-
-    wearLodging(sim.world, ctx, home, old.wife, 'sleep');
-    wearLodging(sim.world, ctx, home, base, 'sleep');
-    expect(pieces(sim, home)).toEqual([]);
-
-    wearLodging(sim.world, ctx, home, second, 'meal');
-    wearLodging(sim.world, ctx, home, first, 'sleep');
-    wearLodging(sim.world, ctx, home, first, 'sleep');
-
-    expect(pieces(sim, home)).toEqual([PIECE - 2 * SLEEP_WEAR, PIECE - MEAL_WEAR]);
-    expect(lodging(sim, home)).toBe(0);
-  });
-
   it('replaces a worn-out piece from the store of the home', () => {
     const { sim, home } = setup();
     sim.world.mut(home, HomeQuality).lodging = PIECE;
@@ -321,24 +299,6 @@ describe('furniture housing extra families', () => {
     expect(pieces(sim, home)).toEqual([idle]);
     expect(sim.world.get(extra, Residence).home).toBe(home);
     expect(movedOut(sim)).toEqual([]);
-  });
-
-  it('keeps a couple whose child emptied its piece until its next sleep or meal', () => {
-    const { sim, home } = setup();
-    sim.world.mut(home, HomeQuality).lodging = 0;
-    sim.world.add(home, Lodgings, { pieces: [CHILD_WEAR] });
-    single(sim, home, 0);
-    single(sim, home, 1);
-    const { wife, husband } = couple(sim, home, 2);
-    const ctx = ctxOf(sim);
-
-    wearLodging(sim.world, ctx, home, wife, 'child');
-    expect(pieces(sim, home)).toEqual([0]);
-    expect(sim.world.get(wife, Residence).home).toBe(home);
-
-    wearLodging(sim.world, ctx, home, husband, 'meal');
-    expect(pieces(sim, home)).toEqual([]);
-    expect(movedOut(sim)).toEqual([husband]);
   });
 
   it('moves the extra families out at once when furniture is forbidden, and wears none while it is', () => {

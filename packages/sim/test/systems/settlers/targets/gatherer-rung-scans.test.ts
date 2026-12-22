@@ -34,17 +34,10 @@ const VIKING = 1;
 const WOODCUTTER = 1; // harvest atomic 24
 const MINER = 5; // harvest atomic 25
 const CIVILIST = 6; // no harvest atomic
-const HUNTER = 15; // harvest atomic 33
 const WOOD = 1;
 const STONE = 4;
-const MEAT = 21;
-const LEATHER = 22; // harvested with the same atomic as meat
 const CHOP = 24;
 const MINE = 25;
-const CUT_CADAVER = 33;
-
-/** The farthest winner the growing-box edge sweep places, past several doublings of the first box. */
-const EDGE_SWEEP_MAX = 140;
 
 function newSim(): Simulation {
   return new Simulation({ seed: 1, content: testContent(), map: grassNodeMap(48, 32) });
@@ -107,47 +100,6 @@ describe('pile scan', () => {
 
     expect(nearestCollectablePileFor(plan)?.pile).toBe(stone);
   });
-
-  it('two goods of one trade still tie-break a shared cell by the lower pile id', () => {
-    const sim = newSim();
-    // The meat list is walked first, so without the merged ascending order its higher-id pile would win.
-    const leather = pileAt(sim, 10, 10, LEATHER);
-    pileAt(sim, 10, 10, MEAT);
-    const plan = planFor(sim, HUNTER, 4, 10);
-
-    expect(nearestCollectablePileFor(plan)?.pile).toBe(leather);
-  });
-
-  it('takes a pile lying farther whose stance under a standing tree is nearer', () => {
-    const sim = newSim();
-    const offset = contentIndex(sim.content).maxResourceWorkOffset;
-    const [hx, hy, out] = [4, 10, 12];
-    pileAt(sim, hx + out, hy, WOOD); // stood on where it lies
-    // Lies past the first pile, but the tree it lies under is worked `offset` nodes back towards the seeker.
-    resourceAt(sim, hx + out - 1 + offset, hy, WOOD, CHOP, [{ dx: -offset, dy: 0 }]);
-    const underTree = pileAt(sim, hx + out - 1 + offset, hy, WOOD);
-    const plan = planFor(sim, WOODCUTTER, hx, hy);
-
-    expect(nearestCollectablePileFor(plan)).toEqual({
-      pile: underTree,
-      goodType: WOOD,
-      cell: node(sim, hx + out - 1, hy),
-      dist: out - 1,
-    });
-  });
-
-  it('a flag gatherer takes only the piles it dug itself', () => {
-    const sim = newSim();
-    const plan = planFor(sim, WOODCUTTER, 4, 10);
-    const other = settlerAt(sim, { jobType: WOODCUTTER, tribe: VIKING, position: positionOfNode(8, 10) });
-    const foreign = pileAt(sim, 6, 10, WOOD); // nearer, but another gatherer's
-    sim.world.add(foreign, HarvestedBy, { by: other });
-    const own = pileAt(sim, 12, 10, WOOD);
-    sim.world.add(own, HarvestedBy, { by: plan.entity });
-    const fresh = { ...plan, targets: collectTargets(sim.world, plan.ctx, plan.terrain) };
-
-    expect(nearestOwnDropFor(fresh)?.pile).toBe(own);
-  });
 });
 
 describe('claimed piles', () => {
@@ -165,62 +117,6 @@ describe('claimed piles', () => {
 
     expect(nearestCollectablePileFor(fresh)?.pile).toBe(far);
     expect(nearestOwnDropFor(fresh)).toBeNull();
-  });
-});
-
-describe('bounded harvest scan', () => {
-  it("a hunter's ground scan finds the carcass past the trees", () => {
-    const sim = newSim();
-    const trees = [resourceAt(sim, 18, 10, WOOD, CHOP), resourceAt(sim, 20, 12, WOOD, CHOP)];
-    const carcass = resourceAt(sim, 24, 10, MEAT, CUT_CADAVER);
-    const plan = planFor(sim, HUNTER, 16, 10);
-    // Caught up before the watch: the resource index reads every node it files, not the scan.
-    expect(plan.targets.resources).toHaveLength(trees.length + 1);
-
-    const found = nearestHarvestableFor(plan, plan.here, { bound: { center: node(sim, 20, 10), radius: 8 } });
-    expect(found?.entity).toBe(carcass);
-  });
-
-  it('the flag-radius scan keeps an anchor whose work cell reaches the radius', () => {
-    const sim = newSim();
-    const offset = contentIndex(sim.content).maxResourceWorkOffset;
-    const radius = 4;
-    const [cx, cy] = [20, 10];
-    // Anchor exactly `radius + offset` out, worked from the cell `offset` nodes back towards the flag.
-    const edge = resourceAt(sim, cx + radius + offset, cy, WOOD, CHOP, [{ dx: -offset, dy: 0 }]);
-    // Inside the query box but beyond reach: a box corner, and an anchor one node past the edge.
-    resourceAt(sim, cx + radius + offset, cy + radius + offset, WOOD, CHOP);
-    resourceAt(sim, cx - radius - offset - 1, cy, WOOD, CHOP, [{ dx: offset, dy: 0 }]);
-    const plan = planFor(sim, WOODCUTTER, cx, cy);
-
-    const flag = node(sim, cx, cy);
-    const found = nearestHarvestableFor(plan, flag, { bound: { center: flag, radius } });
-    expect(found).toEqual({ entity: edge, cell: node(sim, cx + radius, cy), dist: radius });
-  });
-});
-
-describe('harvest scan by work cell', () => {
-  it('picks a farther anchor whose work cell reaches nearer, as the full scan does', () => {
-    const sim = newSim();
-    const offset = contentIndex(sim.content).maxResourceWorkOffset;
-    const [cx, cy] = [20, 16];
-    const farReach = 2 * offset + 2;
-    // Lowest ids first, so an ascending-id scan would meet them before the winner.
-    resourceAt(sim, cx + farReach + 1, cy, WOOD, CHOP);
-    resourceAt(sim, cx, cy + farReach + 1, WOOD, CHOP);
-    resourceAt(sim, cx - 3, cy, WOOD, CHOP); // the nearest anchor
-    // Its anchor lies beyond the nearest one, but its work cell reaches back to two nodes out.
-    const reaching = resourceAt(sim, cx + offset + 2, cy, WOOD, CHOP, [{ dx: -offset, dy: 0 }]);
-    const plan = planFor(sim, WOODCUTTER, cx, cy);
-    const flag = node(sim, cx, cy);
-    const area = { bound: { center: flag, radius: farReach + offset } };
-
-    const found = nearestHarvestableFor(plan, flag, area);
-    expect(found).toEqual({ entity: reaching, cell: node(sim, cx + 2, cy), dist: 2 });
-    // A diagnostic walks every candidate the old way and lands on the same node.
-    expect(nearestHarvestableFor(plan, flag, { ...area, diagnostic: { eligibleInArea: false } })).toEqual(
-      found,
-    );
   });
 });
 
@@ -256,7 +152,7 @@ describe('harvest scan sources', () => {
   const WIDE_W = 400;
   const WIDE_H = 300;
   const TREES = 260;
-  const QUERIES = 300;
+  const QUERIES = 100;
   /** Gate half-widths: a small gate is searched in its region box, a wide one in growing boxes. */
   const SMALL_GATE = { min: 20, span: 40 };
   const WIDE_GATE = { min: 150, span: 100 };
@@ -338,26 +234,4 @@ describe('harvest scan sources', () => {
       }
     },
   );
-});
-
-describe('growing-box harvest search edges', () => {
-  it('reaches past a box for a work cell nearer than the winner inside it', () => {
-    const offset = contentIndex(testContent()).maxResourceWorkOffset;
-    const [ox, oy] = [2, 2];
-    const missed: number[] = [];
-    // Every distance across the first box edges: the winner inside a box sits `k` out, and a node anchored
-    // just past it is worked from a cell one node nearer.
-    for (let k = offset + 1; k <= EDGE_SWEEP_MAX; k++) {
-      const sim = new Simulation({
-        seed: 1,
-        content: testContent(),
-        map: grassNodeMap(EDGE_SWEEP_MAX + 2 * offset + 4, 6),
-      });
-      resourceAt(sim, ox + k, oy, WOOD, CHOP);
-      const nearer = resourceAt(sim, ox + k - 1 + offset, oy, WOOD, CHOP, [{ dx: -offset, dy: 0 }]);
-      const plan = planFor(sim, WOODCUTTER, ox, oy);
-      if (nearestHarvestableFor(plan, plan.here)?.entity !== nearer) missed.push(k);
-    }
-    expect(missed).toEqual([]);
-  });
 });

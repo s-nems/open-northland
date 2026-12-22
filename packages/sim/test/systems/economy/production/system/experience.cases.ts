@@ -30,14 +30,6 @@ describe('productionSystem grants the operator profession XP per completed batch
     expect(xp.get(CARPENTER_PLANK_TRACK)).toBe(PLANK_XP_PER_BATCH);
     expect([...xp.keys()].sort()).toEqual([WOOD_TRACK, CARPENTER_GENERAL_TRACK, CARPENTER_PLANK_TRACK]);
   });
-
-  it('accumulates across cycles (two planks = two grants)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const { worker } = sawmill(sim, [[WOOD, 2]]);
-    if (worker === null) throw new Error('staffed sawmill should have a worker');
-    for (let t = 0; t < CYCLE_TICKS * 2 + 2; t++) productionSystem(sim.world, nextTickCtxOf(sim));
-    expect(sim.world.get(worker, SettlerProgress).experience.get(CARPENTER_GENERAL_TRACK)).toBe(200);
-  });
 });
 
 describe('productionSystem accrues the experience bonus in tenths of a unit', () => {

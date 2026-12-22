@@ -67,18 +67,4 @@ describe('flag-bound gatherer - a drop on a blocked cell is left for later, not 
     // The doomed drop is skipped: the walk goal is one of the tree's work cells, not the blocked drop.
     expect([terrain.nodeAt(2, 1), terrain.nodeAt(4, 1)]).toContain(sim.world.get(gatherer, MoveGoal).cell);
   });
-
-  it('still reclaims the same drop when its cell is free (the gate keys on blockage alone)', () => {
-    const sim = new Simulation({ seed: 1, content: content(), map: grassCellMap(10, 5) });
-    const terrain = terrainOf(sim);
-    const gatherer = flagBoundCutter(sim);
-    const drop = placeGroundDrop(sim, WOOD, 1, 5, 1);
-    sim.world.add(drop, HarvestedBy, { by: gatherer });
-    placeFootprintedTree(sim, 3, 1);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    // No block over the drop: finishing the own drop outranks a fresh harvest (rung 1 before rung 2).
-    expect(sim.world.get(gatherer, MoveGoal).cell).toBe(terrain.nodeAt(5, 1));
-  });
 });

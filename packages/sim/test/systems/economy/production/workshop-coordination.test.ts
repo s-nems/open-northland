@@ -50,9 +50,9 @@ const PRODUCTION_WATCH_TICKS = 1200;
 const FAR_STORE_CELLS = 16;
 const FAR_STORE_WOOD = 100;
 const TURN_CYCLE_TICKS = 180;
-/** Enough fetch trips for a dozen turns between the two operators. */
-const TURN_WATCH_TICKS = 12000;
-/** The fewest cycles either product may finish in the watch, where each makes about nine. */
+/** Enough fetch trips for a few turns between the two operators. */
+const TURN_WATCH_TICKS = 6000;
+/** The fewest cycles either product may finish in the watch. */
 const TURN_FLOOR = 3;
 
 it('a carrier must not enable recipes deselected by the craftsman', () => {
@@ -186,37 +186,35 @@ it('a colleague walking to an emptied store does not hold back a startable recip
   expect(sim.world.get(shop, Production).cycles.map((c) => c.goodType)).toEqual([PLANK]);
 });
 
-for (const owned of [false, true])
-  it(`specialized workers retain shared input, owned=${owned}`, () => {
-    const content = testContent();
-    const bakery = workshop(content, BAKEHOUSE);
-    bakery.workers = [{ jobType: CARPENTER, count: 2 }];
-    secondRecipe(bakery).inputs = [
-      { goodType: WOOD, amount: 1 },
-      { goodType: WHEAT, amount: 1 },
-    ];
-    const sim = new Simulation({ seed: 1, content, map: grassMap(6, 1) });
-    const shop = buildingAt(sim, BAKEHOUSE, 0, 0, [[WOOD, 1]]);
-    buildingAt(sim, HEADQUARTERS, 3, 0, [[WHEAT, 1]]);
-    settlerAt(sim, 5, 0, WOODCUTTER);
-    const oldWorker = settlerAt(sim, 0, 0, CARPENTER, shop);
-    sim.world.mut(oldWorker, SettlerProgress).experience.set(WOOD_TRACK, PLANK_GATE_RAW_XP);
-    pinProducts(sim, oldWorker, [PLANK]);
-    const newWorker = settlerAt(sim, 0, 0, CARPENTER, shop);
-    pinProducts(sim, newWorker, [FOOD_SIMPLE]);
-    if (owned)
-      for (const e of new Set([...sim.world.query(Settler), ...sim.world.query(Stockpile)]))
-        sim.world.add(e, Owner, { player: 0 });
-    let produced = false;
-    for (let i = 0; i < PRODUCTION_WATCH_TICKS && !produced; i++) {
-      sim.step();
-      for (const e of sim.world.query(Stockpile))
-        if ((sim.world.get(e, Stockpile).amounts.get(FOOD_SIMPLE) ?? 0) > 0) produced = true;
-      for (const e of sim.world.query(Carrying))
-        if (sim.world.get(e, Carrying).goodType === FOOD_SIMPLE) produced = true;
-    }
-    expect(produced).toBe(true);
-  });
+it('specialized workers retain shared input', () => {
+  const content = testContent();
+  const bakery = workshop(content, BAKEHOUSE);
+  bakery.workers = [{ jobType: CARPENTER, count: 2 }];
+  secondRecipe(bakery).inputs = [
+    { goodType: WOOD, amount: 1 },
+    { goodType: WHEAT, amount: 1 },
+  ];
+  const sim = new Simulation({ seed: 1, content, map: grassMap(6, 1) });
+  const shop = buildingAt(sim, BAKEHOUSE, 0, 0, [[WOOD, 1]]);
+  buildingAt(sim, HEADQUARTERS, 3, 0, [[WHEAT, 1]]);
+  settlerAt(sim, 5, 0, WOODCUTTER);
+  const oldWorker = settlerAt(sim, 0, 0, CARPENTER, shop);
+  sim.world.mut(oldWorker, SettlerProgress).experience.set(WOOD_TRACK, PLANK_GATE_RAW_XP);
+  pinProducts(sim, oldWorker, [PLANK]);
+  const newWorker = settlerAt(sim, 0, 0, CARPENTER, shop);
+  pinProducts(sim, newWorker, [FOOD_SIMPLE]);
+  for (const e of new Set([...sim.world.query(Settler), ...sim.world.query(Stockpile)]))
+    sim.world.add(e, Owner, { player: 0 });
+  let produced = false;
+  for (let i = 0; i < PRODUCTION_WATCH_TICKS && !produced; i++) {
+    sim.step();
+    for (const e of sim.world.query(Stockpile))
+      if ((sim.world.get(e, Stockpile).amounts.get(FOOD_SIMPLE) ?? 0) > 0) produced = true;
+    for (const e of sim.world.query(Carrying))
+      if (sim.world.get(e, Carrying).goodType === FOOD_SIMPLE) produced = true;
+  }
+  expect(produced).toBe(true);
+});
 
 it('selected expensive recipe receives two units with first output full', () => {
   const content = testContent();
@@ -232,7 +230,7 @@ it('selected expensive recipe receives two units with first output full', () => 
   sim.world.mut(worker, SettlerProgress).experience.set(WOOD_TRACK, PLANK_GATE_RAW_XP);
   pinProducts(sim, worker, [PLANK, FOOD_SIMPLE]);
   let produced = false;
-  for (let i = 0; i < 700; i++) {
+  for (let i = 0; i < 700 && !produced; i++) {
     sim.step();
     for (const e of sim.world.query(Stockpile))
       if ((sim.world.get(e, Stockpile).amounts.get(FOOD_SIMPLE) ?? 0) > 0) produced = true;

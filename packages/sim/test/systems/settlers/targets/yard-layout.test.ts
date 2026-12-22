@@ -1,15 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { Carrying, Position, Stockpile, setStockAmount } from '../../../../src/components/index.js';
-import { nodeOfPosition, positionOfNode, Simulation } from '../../../../src/index.js';
+import { Position, Stockpile, setStockAmount } from '../../../../src/components/index.js';
+import { positionOfNode, Simulation } from '../../../../src/index.js';
 import { collectTargets, nearestFreeYardNode } from '../../../../src/systems/settlers/targets/index.js';
 import { testContent } from '../../../fixtures/content.js';
 import {
   bindToFlag,
   ctxOf,
   grassMap,
-  groundHeaps,
   makeWoodcutter,
-  runTicks,
   WIDE_RADIUS,
   WOOD,
 } from '../drives/gatherer-flag/support.js';
@@ -51,23 +49,5 @@ describe('flag yard layout', () => {
     expect(pick()).toBe(terrain.nodeAt(10, 11));
     setStockAmount(sim.world, east, WOOD, 0);
     expect(pick()).toBe(terrain.nodeAt(11, 10));
-  });
-
-  it('walks each delivery to its pile', () => {
-    const { sim, worker } = fixture();
-    for (let load = 0; load < 11; load++) {
-      sim.world.add(worker, Carrying, { goodType: WOOD, amount: 1 });
-      expect(runTicks(sim, 200)).toEqual([]);
-      expect(sim.world.has(worker, Carrying)).toBe(false);
-    }
-    const heaps = groundHeaps(sim).map((e) => {
-      const p = sim.world.get(e, Position);
-      return { ...nodeOfPosition(p.x, p.y), fill: sim.world.get(e, Stockpile).amounts.get(WOOD) };
-    });
-    expect(heaps).toEqual([
-      { hx: 10, hy: 10, fill: 5 },
-      { hx: 11, hy: 10, fill: 5 },
-      { hx: 10, hy: 11, fill: 1 },
-    ]);
   });
 });

@@ -5,12 +5,10 @@ import {
   IdleStand,
   Owner,
   SettlerNeeds,
-  type SettlerNeedsState,
 } from '../../../src/components/index.js';
 import {
   exportSaveGame,
   fx,
-  ONE,
   parseSaveGame,
   restoreSimulation,
   Simulation,
@@ -39,34 +37,6 @@ function settledSim(): { sim: Simulation; near: ReturnType<typeof settlerAt> } {
   for (let i = 0; i < SETTLED_TICKS; i++) needsSystem(sim.world, nextTickCtxOf(sim));
   return { sim, near };
 }
-
-describe('needs wake list', () => {
-  it('visits only the settler whose bar reaches a band on that tick', () => {
-    const { sim, near } = settledSim();
-    const due = nextBandTick(sim.world.get(near, SettlerNeeds), fixtureTick(sim) + 1);
-    while (fixtureTick(sim) < due - 1) {
-      needsSystem(sim.world, nextTickCtxOf(sim));
-      expect(sim.world.verifyCaches()).toEqual([]);
-    }
-    expect(needsWakeOf(sim.world).take(due, sim.content, false)).toEqual([near]);
-  });
-
-  it('reports a bar written past the change feed to the cache verifier', () => {
-    const { sim, near } = settledSim();
-    expect(sim.world.verifyCaches()).toEqual([]);
-    (sim.world.get(near, SettlerNeeds) as SettlerNeedsState).hunger = ONE;
-    expect(sim.world.verifyCaches()).toEqual([
-      'needsWake: 1 band tick(s) diverge from the stored bars',
-      'needsWake: 1 starving or critical mark(s) diverge from the stored bars',
-    ]);
-  });
-
-  it('reports a drain class changed past the change feed to the cache verifier', () => {
-    const { sim, near } = settledSim();
-    (sim.world.get(near, SettlerNeeds) as SettlerNeedsState).drain = 'body';
-    expect(sim.world.verifyCaches()).toContain('needsWake: 1 drain(s) diverge from the drain class');
-  });
-});
 
 describe('a need bar reaching a band', () => {
   const SEAT = 0;

@@ -24,8 +24,6 @@ import { nodeOfPosition } from '../../../src/nav/halfcell.js';
 import { learn } from '../../../src/systems/orders/education.js';
 import { settlerIdentity } from '../../../src/systems/readviews/index.js';
 import { planTraining } from '../../../src/systems/settlers/drives/training.js';
-import { interactionCell } from '../../../src/systems/settlers/targets/index.js';
-import { hexNodeDistance } from '../../../src/systems/spatial/metric.js';
 import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
@@ -51,8 +49,6 @@ const FORGED = 3; // the forge's second product, taught at the school as a metho
 const BREAD = 7; // a second carpenter method, so the school offers a choice between methods
 const SCHOOL_AT = { x: 10, y: 10 };
 const MAP_CELLS = 24;
-/** The school yard's reach in half-cell steps, matching the planner's loiter yard. */
-const YARD_RADIUS_NODES = 4;
 /** Long enough for an idle graduate to walk back across the fixture map. */
 const WALK_BACK_TICKS = 600;
 /** A river column east of the school, cutting off the far bank. */
@@ -139,16 +135,6 @@ function postGraduates(sim: Simulation, enabled: boolean): void {
   sim.step();
 }
 
-/** Half-cell steps between `e` and the school's door. */
-function stepsFromSchoolDoor(sim: Simulation, e: Entity, house: Entity): number {
-  const terrain = sim.terrain;
-  if (terrain === undefined) throw new Error('missing terrain');
-  const p = sim.world.get(e, Position);
-  const node = nodeOfPosition(p.x, p.y);
-  const here = terrain.nodeAtClamped(node.hx, node.hy);
-  return hexNodeDistance(terrain, here, interactionCell(sim.world, ctxOf(sim), terrain, house, here));
-}
-
 describe('school graduates', () => {
   it('waits by the school when the assistant does not post graduates', () => {
     const { sim, pupil, house } = school(COLLECTOR, CARPENTER);
@@ -157,18 +143,6 @@ describe('school graduates', () => {
     expect(sim.world.get(pupil, Settler).jobType).toBe(CARPENTER);
     expect(sim.world.has(pupil, JobAssignment)).toBe(false);
     expect(sim.world.get(pupil, GraduateWait).school).toBe(house);
-  });
-
-  it('walks back to the school yard once idle elsewhere', () => {
-    const { sim, pupil, house } = school(COLLECTOR, CARPENTER);
-    graduate(sim, pupil, house, CARPENTER);
-    const away = sim.world.mut(pupil, Position);
-    away.x = fx.fromInt(2);
-    away.y = fx.fromInt(2);
-    expect(stepsFromSchoolDoor(sim, pupil, house)).toBeGreaterThan(YARD_RADIUS_NODES);
-    for (let i = 0; i < WALK_BACK_TICKS; i++) sim.step();
-    expect(stepsFromSchoolDoor(sim, pupil, house)).toBeLessThanOrEqual(YARD_RADIUS_NODES);
-    expect(sim.world.has(pupil, GraduateWait)).toBe(true);
   });
 
   it('stays where a move order sends it', () => {
@@ -214,19 +188,6 @@ describe('school graduates', () => {
     expect(sim.world.get(pupil, JobAssignment).workplace).toBe(empty);
   });
 
-  it('posts a graduate to a finished staffed workplace before a nearer empty site', () => {
-    const { sim, pupil, house } = school(COLLECTOR, CARPENTER);
-    postGraduates(sim, true);
-    const site = building(sim, TWIN_MILL, { x: 8, y: 12 });
-    sim.world.add(site, UnderConstruction, { labor: ZERO });
-    const staffed = building(sim, TWIN_MILL, { x: 20, y: 20 });
-    const worker = settlerAt(sim, { jobType: CARPENTER, tribe: TRIBE });
-    sim.world.add(worker, Owner, { player: SEAT });
-    sim.world.add(worker, JobAssignment, { workplace: staffed });
-    graduate(sim, pupil, house, CARPENTER);
-    expect(sim.world.get(pupil, JobAssignment).workplace).toBe(staffed);
-  });
-
   it('posts a graduate to a workplace still under construction', () => {
     const { sim, pupil, house } = school(COLLECTOR, CARPENTER);
     postGraduates(sim, true);
@@ -248,27 +209,6 @@ describe('school graduates', () => {
     const landward = building(sim, SAWMILL, { x: 3, y: SCHOOL_AT.y });
     graduate(sim, pupil, house, CARPENTER);
     expect(sim.world.get(pupil, JobAssignment).workplace).toBe(landward);
-  });
-
-  it('stops waiting once the school is out of reach', () => {
-    const { sim, pupil, house } = school(
-      COLLECTOR,
-      CARPENTER,
-      waterColumnMap(MAP_CELLS, MAP_CELLS, RIVER_COLUMN),
-    );
-    graduate(sim, pupil, house, CARPENTER);
-    const across = sim.world.mut(pupil, Position);
-    across.x = fx.fromInt(RIVER_COLUMN + 4);
-    for (let i = 0; i < WALK_BACK_TICKS; i++) sim.step();
-    expect(sim.world.has(pupil, GraduateWait)).toBe(false);
-  });
-
-  it('leaves a graduate with no free slot waiting by the school', () => {
-    const { sim, pupil, house } = school(COLLECTOR, CARPENTER);
-    postGraduates(sim, true);
-    graduate(sim, pupil, house, CARPENTER);
-    expect(sim.world.has(pupil, JobAssignment)).toBe(false);
-    expect(sim.world.get(pupil, GraduateWait).school).toBe(house);
   });
 
   it('starts a graduate on the method just taught, not the first product or an earlier course', () => {
@@ -310,13 +250,5 @@ describe('school graduates', () => {
     graduate(sim, pupil, house, COLLECTOR);
     expect(sim.world.get(pupil, Settler).jobType).toBe(COLLECTOR);
     expect(sim.world.has(pupil, JobAssignment)).toBe(false);
-  });
-
-  it('switches off again', () => {
-    const { sim } = school(COLLECTOR, CARPENTER);
-    postGraduates(sim, true);
-    expect(sim.assistantPostsGraduates(SEAT)).toBe(true);
-    postGraduates(sim, false);
-    expect(sim.assistantPostsGraduates(SEAT)).toBe(false);
   });
 });

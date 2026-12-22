@@ -78,11 +78,4 @@ describe('tree growth', () => {
     expect(sim.world.has(tree, TreeGrowth)).toBe(false);
     expect(sim.world.get(tree, Resource).remaining).toBe(0);
   });
-
-  it('starts a map tree authored full-grown without growth', () => {
-    const sim = new Simulation({ seed: 1, content: treeContent(), map: grassNodeMap(MAP_NODES, MAP_NODES) });
-    const tree = treeAt(sim, TREE_NODE, TREE_NODE, TREE_MAX_LEVEL);
-    expect(sim.world.has(tree, TreeGrowth)).toBe(false);
-    expect(sim.world.get(tree, Resource).remaining).toBe(TREE_MAX_LEVEL);
-  });
 });

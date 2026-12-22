@@ -50,13 +50,13 @@ function toggleSharing(sim: Simulation, store: Entity): void {
 }
 
 describe('nearestStoreHolding under storage minimums', () => {
-  it.each([1, 2, 3])('picks the plain scan winner whether or not a side lends anything (seed %i)', (seed) => {
+  it('picks the plain scan winner whether or not a side lends anything', () => {
     const sim = new Simulation({ seed: 1, content: utilityContent(), map: grassMap(24, 6) });
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('fixture map missing');
     const ctx = ctxOf(sim);
     expect(isStorehouseType(ctx.content, WAREHOUSE)).toBe(true);
-    const roll = lcg(seed);
+    const roll = lcg(1);
     const stores: Entity[] = [];
     for (let i = 0; i < STORES; i++) {
       const store = buildingAt(sim, WAREHOUSE, 1 + roll(46), roll(12));

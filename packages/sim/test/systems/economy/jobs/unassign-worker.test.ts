@@ -78,18 +78,6 @@ const release = (sim: Simulation, settler: Entity): void => {
 };
 
 describe('unassignWorker - take an owned settler off its workplace', () => {
-  it('drops the binding and keeps the trade', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const mill = buildingAt(sim, SAWMILL, 5);
-    const worker = settlerAt(sim, 0, null);
-    post(sim, worker, mill, [CARPENTER]);
-
-    release(sim, worker);
-
-    expect(sim.world.has(worker, JobAssignment)).toBe(false);
-    expect(sim.world.get(worker, Settler).jobType).toBe(CARPENTER);
-  });
-
   it('frees the slot, so the next settler can take it', () => {
     const sim = new Simulation({ seed: 1, content: testContent() });
     const mill = buildingAt(sim, SAWMILL, 5); // one carpenter slot

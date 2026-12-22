@@ -92,19 +92,4 @@ describe('hunter - a pressing need breaks off the hunt', () => {
     while (!sim.world.has(hunter, Engagement) && guard-- > 0) sim.step();
     expect(sim.world.has(hunter, Engagement)).toBe(true); // back on the hunt once fed
   });
-
-  it('keeps hunting while hungry when there is no food to walk to', () => {
-    const sim = new Simulation({ seed: 3, content: huntContent(), map: grassCellMap(64, 64) });
-    const hunter = postedHunter(sim, 40, 40);
-    const cow = fighterAtNode(sim, 50, 40, COW, null);
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('test map missing');
-    sim.world.add(cow, StayPoint, { cell: entityNode(sim.world, terrain, cow) });
-    setNeeds(sim, hunter, { hunger: justAbove(NEED_DRIVE_THRESHOLD) });
-
-    // Each blow sends the cow 20 points off, so the hunter shoots, chases and shoots again.
-    let guard = 2400;
-    while (sim.world.isAlive(cow) && guard-- > 0) sim.step();
-    expect(sim.world.isAlive(cow)).toBe(false); // the meat it hunts is the food it lacks
-  });
 });

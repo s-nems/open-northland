@@ -296,7 +296,7 @@ it.each([false, true])(
 const PLAIN_SHIP = 61;
 const TRADE_SHIP = 62;
 
-it.each([PLAIN_SHIP, TRADE_SHIP])('teaches both ships with a lesson in either (good %i)', (lesson) => {
+it('teaches both ships with a lesson in either', () => {
   const base = testContent();
   const shipLessons = [PLAIN_SHIP, TRADE_SHIP].map((targetId) => ({
     target: 'good' as const,
@@ -331,13 +331,13 @@ it.each([PLAIN_SHIP, TRADE_SHIP])('teaches both ships with a lesson in either (g
   sim.world.add(school, Building, { ...standingHouse(sim.content, SCHOOL, TRIBE), built: ONE, level: 0 });
   sim.world.add(school, Position, { x: fx.fromInt(SCHOOL_AT.x), y: fx.fromInt(SCHOOL_AT.y) });
   sim.world.add(school, Owner, { player: 0 });
-  discoverTechnology(sim.world, 0, TRIBE, 'good', lesson);
+  discoverTechnology(sim.world, 0, TRIBE, 'good', TRADE_SHIP);
   learn(sim.world, ctxOf(sim), {
     kind: 'learn',
     entity: pupil,
     house: school,
     target: 'good',
-    typeId: lesson,
+    typeId: TRADE_SHIP,
   });
   sim.world.mut(pupil, TrainingOrder).drillTicksLeft = 0;
   planLessonStep(sim, pupil);

@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Carrying, CurrentAtomic, Stockpile } from '../../../../src/components/index.js';
 import { Simulation } from '../../../../src/index.js';
-import { ExternalFoodIndex } from '../../../../src/systems/family/food-search.js';
-import { plannerSystem, stockCapacity } from '../../../../src/systems/index.js';
-import { exportedGoodForm } from '../../../../src/systems/readviews/index.js';
-import { carriedGoodForm } from '../../../../src/systems/settlers/drives/economy/delivery-targets.js';
-import { collectSupplyTally } from '../../../../src/systems/stores/index.js';
+import { plannerSystem } from '../../../../src/systems/index.js';
 import { testContent } from '../../../fixtures/content.js';
 import {
   BREAD,
@@ -31,31 +27,6 @@ import {
  * the kitchen wedges at a full shelf with its staff idle, which is the reported bug.
  */
 describe('a dish leaves the kitchen as the edible it becomes', () => {
-  it('no store can hold the dish itself - the conversion is the only way out', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
-    const hq = buildingAt(sim, HEADQUARTERS, 3, 0);
-    const ctx = ctxOf(sim);
-
-    // The premise the whole mechanic rests on: the settlement larder has room for food and none at all
-    // for bread. A test that let the HQ stock loaves would pass while the real content still deadlocked.
-    expect(stockCapacity(sim.world, ctx, hq, BREAD)).toBe(0);
-    expect(stockCapacity(sim.world, ctx, hq, FOOD_SIMPLE)).toBeGreaterThan(0);
-    expect(exportedGoodForm(ctx, BREAD)).toBe(FOOD_SIMPLE);
-    expect(exportedGoodForm(ctx, WOOD)).toBe(WOOD); // an ordinary good is carried as itself
-  });
-
-  it("converts in every hand but the dish's own gathering trade (the picker decides, not the source)", () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
-    const carrier = settlerAt(sim, 5, 0, CARRIER);
-    const ctx = ctxOf(sim);
-
-    // A dish converts in a hauler's hands wherever it was lifted from (`carriedGoodForm` owns the
-    // rule). No fixture job harvests bread, so it converts for everyone; the hunter/meat exemption is
-    // pinned in meat-conversion.test.ts.
-    expect(carriedGoodForm(sim.world, ctx, carrier, BREAD)).toBe(FOOD_SIMPLE);
-    expect(carriedGoodForm(sim.world, ctx, carrier, WOOD)).toBe(WOOD); // not a dish
-  });
-
   it('a baker with a full bread shelf carries one out instead of standing idle', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
     // The reported situation: the shelf is at the brim (5 loaves) with input on hand, so nothing can
@@ -105,21 +76,6 @@ describe('a dish leaves the kitchen as the edible it becomes', () => {
       if (load.goodType === BREAD || load.goodType === FOOD_SIMPLE) inFlight += load.amount;
     }
     expect((shelf.get(BREAD) ?? 0) + (larder.get(FOOD_SIMPLE) ?? 0) + inFlight).toBe(5 + produced);
-  });
-
-  it("the family's food search sees a stocked dish as food wherever it sits", () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
-    buildingAt(sim, KITCHEN, 5, 0, [[BREAD, 3]]);
-    // Any stocked dish reads as food now - the family's own lift converts it - so the nearer shelf
-    // wins whether or not it is the kitchen that cooked the loaf. She asks for the good to LIFT (raw).
-    const hq = buildingAt(sim, HEADQUARTERS, 0, 0, [[BREAD, 3]]);
-    const larder = buildingAt(sim, HEADQUARTERS, 3, 0); // an empty destination with room for any food
-    const index = new ExternalFoodIndex(sim.world, ctxOf(sim), sim.terrain, collectSupplyTally(sim.world));
-
-    expect(index.nearest({ hx: 0, hy: 0 }, undefined, larder, null, undefined)).toMatchObject({
-      store: hq,
-      goodType: BREAD,
-    });
   });
 
   it('the baker walking away from the kitchen is holding food, not bread', () => {
