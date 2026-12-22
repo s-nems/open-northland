@@ -104,7 +104,7 @@ export const mapAiSystem: System = (world, ctx) => {
   const commands = [...voyages, ...catapults.commands];
   if (recheck || turn % 2 === 0) {
     commands.push(
-      ...assignSoldiers(world, ctx, defs, groups, program.soldiers, program.groups, defaultPosition),
+      ...assignSoldiers(world, defs, groups, program.soldiers, program.groups, defaultPosition),
     );
   }
   const claims = mapAiSoldierClaims(world, seat);

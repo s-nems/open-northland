@@ -146,7 +146,6 @@ interface GroupShare {
  */
 export function assignSoldiers(
   world: World,
-  ctx: SystemContext,
   defs: readonly MapAiTask[],
   groups: readonly TaskGroup[],
   records: MapAiSoldierRecord[],
@@ -187,7 +186,7 @@ export function assignSoldiers(
     if (filled.length === 0) break;
     for (const share of filled) {
       share.served = true;
-      const taken = takeSoldiers(world, ctx, defs, share, records, claimed);
+      const taken = takeSoldiers(world, defs, share, records, claimed);
       commands.push(...taken.commands);
       formOrAttack(world, share.group, taken.band, attackGroups);
     }
@@ -208,10 +207,10 @@ export function assignSoldiers(
     let want = roundedShare(share.group.priority, left, total);
     if (share.group.max !== 0) want = Math.min(want, share.group.max);
     if (want < share.group.min) continue;
-    share.want = Math.min(want, eligible(world, ctx, share.group, records, claimed).length);
+    share.want = Math.min(want, eligible(world, share.group, records, claimed).length);
     if (share.want < share.group.min) continue;
     share.served = true;
-    const taken = takeSoldiers(world, ctx, defs, share, records, claimed);
+    const taken = takeSoldiers(world, defs, share, records, claimed);
     commands.push(...taken.commands);
     formOrAttack(world, share.group, taken.band, attackGroups);
   }
@@ -265,7 +264,6 @@ function roundedShare(priority: number, left: number, total: number): number {
 /** The listed men a group may still take: the unclaimed, and for a striking band no hero. */
 function eligible(
   world: World,
-  ctx: SystemContext,
   group: TaskGroup,
   records: readonly MapAiSoldierRecord[],
   claimed: ReadonlySet<Entity>,
@@ -280,7 +278,6 @@ function eligible(
  *  task gets a fresh stance order. */
 function takeSoldiers(
   world: World,
-  ctx: SystemContext,
   defs: readonly MapAiTask[],
   share: GroupShare,
   records: MapAiSoldierRecord[],
@@ -292,7 +289,7 @@ function takeSoldiers(
   if (lead === undefined || leadDef === undefined || !isSoldierTask(leadDef))
     return { commands: [], band: [] };
   const ranked: Array<{ record: MapAiSoldierRecord; rank: number }> = [];
-  const eligibleRecords = eligible(world, ctx, group, records, claimed);
+  const eligibleRecords = eligible(world, group, records, claimed);
   for (let i = 0; i < eligibleRecords.length; i++) {
     const record = eligibleRecords[i] as MapAiSoldierRecord;
     const at = pointOf(world, record.entity);

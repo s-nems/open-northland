@@ -102,7 +102,7 @@ function attackBlock(context: KnowledgeContext, animal: KnowledgeAnimal): EntryB
   return { node: section(text.animal.attack, table) };
 }
 
-function factsBlock(context: KnowledgeContext, animal: KnowledgeAnimal): EntryBlock {
+function factsBlock(animal: KnowledgeAnimal): EntryBlock {
   const text = copy().animal;
   const humanTicks = stepSeconds(0) / SECONDS_PER_TICK;
   const attacks = animal.aggressive
@@ -173,7 +173,7 @@ export function renderAnimal(context: KnowledgeContext, animal: KnowledgeAnimal)
           ),
         };
       case 'facts':
-        return factsBlock(context, animal);
+        return factsBlock(animal);
       case 'film':
         return animalFilm(context, animal);
       case 'hunt':
