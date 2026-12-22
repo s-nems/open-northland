@@ -1,8 +1,10 @@
 import { type ContentSet, MISSION_BEHAVIOUR, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
+  AttackOrder,
   Building,
   CurrentAtomic,
+  Health,
   Marriage,
   MoveGoal,
   Owner,
@@ -14,7 +16,15 @@ import {
   setMissionBehaviour,
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
-import { cellAnchorNode, type Fixed, fx, type NodeId, ONE, Simulation } from '../../../../src/index.js';
+import {
+  cellAnchorNode,
+  type Fixed,
+  fx,
+  type NodeId,
+  ONE,
+  playerCommand,
+  Simulation,
+} from '../../../../src/index.js';
 import { ATOMIC_EVENT_CHANNEL, needBar, plannerSystem } from '../../../../src/systems/index.js';
 import { noteUnreachableGoal } from '../../../../src/systems/settlers/unreachable-goals.js';
 import { hexNodeDistance } from '../../../../src/systems/spatial/metric.js';
@@ -297,6 +307,27 @@ describe('the at-home top-up - a settler home for one need serves the rest befor
     expect(fed.fatigue).toBeLessThan(TIRED);
     expect(sim.world.has(settler, Resting)).toBe(false);
     expect(sim.checkInvariants()).toEqual([]);
+  });
+
+  it('leaves the house for an attack order instead of topping up on the way to the fight', () => {
+    const sim = simWithHomes(homeContent(), FAR_MAP_WIDTH);
+    const settler = needsSettlerAt(sim, 3, 2, { fatigue: TIRED, hunger: HALF_SPENT });
+    const home = homeAt(sim, 3, 2);
+    sim.world.add(settler, Residence, { home, since: 0 });
+    stock(sim, home, 2);
+    sim.world.add(settler, Owner, { player: PLAYER });
+    sim.world.add(settler, Health, { hitpoints: 100, max: 100 });
+    const rival = needsSettlerAt(sim, FAR_HOME, 2, {});
+    sim.world.add(rival, Owner, { player: PLAYER + 1 });
+    sim.world.add(rival, Health, { hitpoints: 100, max: 100 });
+    sim.step();
+    expect(sim.world.tryGet(settler, Resting)?.at).toBe(home);
+
+    sim.enqueue(playerCommand(PLAYER, { kind: 'attackUnit', entity: settler, target: rival }));
+    sim.step();
+
+    expect(sim.world.has(settler, AttackOrder)).toBe(true);
+    expect(sim.world.has(settler, Resting)).toBe(false);
   });
 
   it('skips a round whose clip pays nothing and serves the meal it came home with', () => {

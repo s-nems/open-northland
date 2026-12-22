@@ -42,12 +42,14 @@ export function stepOut(world: World, e: Entity): void {
 }
 
 /**
- * Let out a settler a child order keeps waiting at home, as another order walks it away: the wait would
- * otherwise count it as inside wherever it goes. The child order calls it back once the walk is done. A
- * shelter outranks the wait and ends by the alarm's own rule.
+ * Let `e` out of its own home as an order walks it away. A child order holds a parent there and the at-home
+ * top-up a settler between two rounds, and either would leave its indoor marker on for the whole walk. A
+ * shelter on alarm and a garrison's post keep their people by their own rules.
  */
-export function leaveChildWait(world: World, e: Entity): void {
-  if (world.has(e, FamilyDuty) && !world.has(e, Sheltering)) stepOut(world, e);
+export function leaveOwnHome(world: World, e: Entity): void {
+  const home = world.tryGet(e, Residence)?.home;
+  if (home === undefined || !isInside(world, e, home)) return;
+  if (!world.has(e, Garrison) && !world.has(e, Sheltering)) stepOut(world, e);
 }
 
 /**

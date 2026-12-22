@@ -743,6 +743,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     sim.step();
     const rival = [...sim.world.query(Settler)].find((e) => !before.has(e));
     if (rival === undefined) throw new Error('setup: rival missing');
+
     sim.enqueue(playerCommand(PLAYER, { kind: 'attackUnit', entity: woman(), target: rival }));
     sim.step();
     expect(sim.world.has(woman(), AttackOrder)).toBe(true);

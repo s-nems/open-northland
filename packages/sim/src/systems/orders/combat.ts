@@ -39,7 +39,7 @@ import {
   MILITARY_MODE,
   playedJobOf,
 } from '../readviews/index.js';
-import { leaveChildWait } from '../settlers/indoors.js';
+import { leaveOwnHome } from '../settlers/indoors.js';
 import { entityNode } from '../spatial/nodes.js';
 import { recordAiOrder } from './ai-lifecycle.js';
 import { isOrderableSettler, supersedeStandingOrders } from './guards.js';
@@ -153,7 +153,7 @@ export function attackUnit(
   world.remove(e, PickupClaim); // and the source promise of its pickup leg
   supersedeStandingOrders(world, ctx, e);
   if (!sameFight) clearNavState(world, e);
-  leaveChildWait(world, e);
+  leaveOwnHome(world, e);
   world.remove(e, PlayerOrder);
   world.remove(e, Fleeing); // an explicit attack order overrides the flee mode - stop running, fight
   world.remove(e, HuntFocus); // and supersedes a hunter's self-committed prey, like a move order does
