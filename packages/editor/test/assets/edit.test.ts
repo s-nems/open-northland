@@ -1,6 +1,7 @@
 import {
   ASSET_MAX_BYTES,
   type Asset,
+  BriefingDocument,
   MAX_FILM_BYTES,
   MAX_MAP_ASSET_BYTES,
   MAX_MAP_ASSETS,
@@ -16,6 +17,7 @@ import {
   assetUses,
   removeAsset,
   removeUnusedAssets,
+  renameAsset,
   replaceAsset,
   setFilmSubtitles,
 } from '../../src/assets/index.js';
@@ -201,6 +203,29 @@ describe('replacing a file', () => {
     expect(history.nextUndo?.name.key).toBe('texts.steps.replaceFile');
   });
 
+  it('gives a converted page’s picture block the new file, of either picture type', () => {
+    const { model, history } = opened();
+    const pages = model.main.briefing.pages.map((page) =>
+      'converted' in page
+        ? {
+            ...page,
+            converted: {
+              pol: [{ kind: 'picture' as const, asset: PICTURE }],
+            },
+          }
+        : page,
+    );
+    const briefing = BriefingDocument.parse({ ...model.main.briefing, pages });
+    model.setDocument(null, 'briefing', briefing, []);
+    // A converted page's PNG may give way to a WebP.
+    const picture = stored(model, new Uint8Array([3]), 'image/webp');
+    commitDocumentEdit(model, history, accepted(replaceAsset(model, PICTURE, picture, 'stary')));
+    const converted = model.main.briefing.pages[1];
+    expect(converted !== undefined && 'converted' in converted ? converted.converted.pol : null).toEqual([
+      { kind: 'picture', asset: picture.id },
+    ]);
+  });
+
   it('refuses a file of the other type, and merges into a file the map lists already', () => {
     const { model, history } = opened();
     const picture = stored(model, new Uint8Array([4]), 'image/png');
@@ -327,6 +352,15 @@ describe('a film’s files', () => {
   const filmLine = (model: MapModel) =>
     model.main.script.folders[0]?.rules.find((rule) => rule.id === 'r9')?.actions[0];
 
+  it('counts a film’s poster and subtitles as used by it, and the rule as the film’s use', () => {
+    const { model } = opened();
+    withFilm(model);
+    const uses = assetUses(model);
+    expect(uses.get(POSTER)).toEqual([{ kind: 'film', film: FILM, language: null }]);
+    expect(uses.get(SUBTITLES_EN)).toEqual([{ kind: 'film', film: FILM, language: 'eng' }]);
+    expect(uses.get(FILM)).toEqual([expect.objectContaining({ kind: 'rule', rule: 'r9', music: false })]);
+  });
+
   it('keeps a poster while its film stands, and takes removed subtitles out of the film', () => {
     const { model, history, stored: files } = opened();
     withFilm(model);
@@ -416,6 +450,29 @@ describe('a film’s files', () => {
     });
   });
 
+  it('removes a film with the poster and subtitles nothing else uses', () => {
+    const { model, history } = opened();
+    withFilm(model);
+    commitDocumentEdit(model, history, accepted(removeAsset(model, FILM, 'film')));
+    expect(ids(model.meta)).toEqual([PICTURE, VOICE_PL, VOICE_EN]);
+    expect(filmLine(model)).toMatchObject({ film: null });
+  });
+
+  it('replaces a film keeping its subtitles, and lets the old poster go', () => {
+    const { model, history } = opened();
+    withFilm(model);
+    const { film: next, poster } = uploaded(model, [8]);
+    commitDocumentEdit(model, history, accepted(replaceAsset(model, FILM, next, 'film', [poster])));
+    expect(film(model)).toBeUndefined();
+    expect(model.meta.assets.find((asset) => asset.id === next.id)).toEqual({
+      ...next,
+      subtitles: { eng: SUBTITLES_EN, pol: SUBTITLES_PL },
+    });
+    expect(ids(model.meta)).not.toContain(POSTER);
+    expect(ids(model.meta)).toContain(poster.id);
+    expect(filmLine(model)).toMatchObject({ film: next.id });
+  });
+
   it('replaces a film on a map at the file cap, since the old poster leaves with it', () => {
     const { model } = opened();
     withFilm(model);
@@ -452,6 +509,20 @@ describe('a film’s files', () => {
     expect(setFilmSubtitles(model, FILM, 'ger', { ...german, type: 'audio/ogg' }, names)).toEqual({
       refused: { kind: 'otherType', expected: 'subtitles' },
     });
+  });
+
+  it('removes a film nothing plays together with the poster and subtitles only it used', () => {
+    const { model, history } = opened();
+    withFilm(model);
+    const script = model.main.script;
+    const folders = script.folders.map((folder) => ({
+      ...folder,
+      rules: folder.rules.filter((rule) => rule.id !== 'r9'),
+    }));
+    model.setDocument(null, 'script', ScriptDocument.parse({ ...script, folders }), []);
+    commitDocumentEdit(model, history, removeUnusedAssets(model));
+    expect(ids(model.meta)).toEqual([PICTURE, VOICE_PL, VOICE_EN]);
+    expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.removeUnused', params: { count: 4 } });
   });
 });
 
@@ -503,5 +574,38 @@ describe('a question’s picture', () => {
     commitDocumentEdit(model, history, accepted(removeAsset(model, other.id, 'druid.png')));
     expect(model.main.script.questions?.[0]).not.toHaveProperty('picture');
     expect(ids(model.meta)).not.toContain(other.id);
+  });
+});
+
+describe('naming a file', () => {
+  it('renames and clears a file label in one undoable step, and keeps the label on replace', () => {
+    const { model, history, stored: files } = opened();
+    commitDocumentEdit(model, history, renameAsset(model, VOICE_PL, '  Muzyka bitwy  ', 'fallback'));
+    expect(model.meta.assets.find((asset) => asset.id === VOICE_PL)?.label).toBe('Muzyka bitwy');
+    expect(history.nextUndo?.name).toEqual({
+      key: 'texts.steps.renameFile',
+      params: { name: 'Muzyka bitwy' },
+    });
+    expect(revalidated(model, files).ok).toBe(true);
+
+    // An unchanged label leaves no step.
+    const before = history.state;
+    commitDocumentEdit(model, history, renameAsset(model, VOICE_PL, 'Muzyka bitwy', 'fallback'));
+    expect(history.state).toBe(before);
+
+    // Replacing the file preserves its authored label over the new file's own label.
+    const next: Asset = { ...stored(model, new Uint8Array([42]), 'audio/ogg'), label: 'export_v2' };
+    commitDocumentEdit(model, history, accepted(replaceAsset(model, VOICE_PL, next, 'Muzyka bitwy')));
+    expect(model.meta.assets.find((asset) => asset.id === next.id)?.label).toBe('Muzyka bitwy');
+
+    // Clearing the label removes it and falls back on undo.
+    commitDocumentEdit(model, history, renameAsset(model, next.id, '   ', 'muzyka mapy'));
+    expect(model.meta.assets.find((asset) => asset.id === next.id)?.label).toBeUndefined();
+    expect(history.nextUndo?.name).toEqual({
+      key: 'texts.steps.renameFile',
+      params: { name: 'muzyka mapy' },
+    });
+    history.undo();
+    expect(model.meta.assets.find((asset) => asset.id === next.id)?.label).toBe('Muzyka bitwy');
   });
 });

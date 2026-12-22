@@ -398,6 +398,18 @@ describe('a slot of the opened rule', () => {
     expect(model.main.texts.texts.t1).toEqual({ pol: 'Witaj' });
   });
 
+  it("keeps an emptied notice's second line as none, a line the game plays, and its title unfilled", async () => {
+    const notice = { kind: 'showNotice', seat: 'every', title: 't1', description: 't1' };
+    const { model } = await openRulesStage(withActions(notice));
+    click(ruleRow(1));
+    click(control('actions:3:slot:description'));
+    typeInto(menu()?.querySelector<HTMLInputElement>('input'), '');
+    expect(rulesOf(model)[0]?.actions[3]).toEqual({ ...notice, description: 'none' });
+    click(control('actions:3:slot:title'));
+    typeInto(menu()?.querySelector<HTMLInputElement>('input'), '');
+    expect(rulesOf(model)[0]?.actions[3]).toEqual({ ...notice, title: null, description: 'none' });
+  });
+
   it('draws among the rules ticked in the checklist, in run order, and empties the list with none ticked', async () => {
     const { model } = await openRulesStage(
       withActions({ kind: 'switchOnRandomRules', rules: ['r4'], count: 1 }),

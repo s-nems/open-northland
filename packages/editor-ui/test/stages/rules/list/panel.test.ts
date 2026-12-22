@@ -361,6 +361,15 @@ describe('the rule list of the Reguły tab', () => {
     expect([headings(), onHeading()]).toEqual([['Start'], 'Start']);
   });
 
+  it('drops from the selection the rules a search hides', async () => {
+    await open();
+    click(row(1), { ctrlKey: true });
+    click(row(2), { ctrlKey: true });
+    search('bjarni');
+    search('');
+    expect(picks()).toEqual(['r2']);
+  });
+
   it('selects every rule shown with Ctrl + A, ends it with Esc and deletes with Delete', async () => {
     const { model } = await open();
     click(document.querySelector('.editor-rules__line--folder .editor-rules__folder') as Element);
@@ -405,6 +414,21 @@ describe('the rule list of the Reguły tab', () => {
     ]);
     expect(history.nextUndo?.name).toEqual({ key: 'rules.steps.moveRules', params: { count: 2 } });
     expect(scroller.scrollTop).toBeGreaterThan(0);
+  });
+
+  it('moves the selection into a new folder at the end as one step', async () => {
+    const { model, history, words } = await open();
+    click(row(1), { ctrlKey: true });
+    click(buttonNamed(words.rules.list.bulk.move));
+    click(buttonNamed(words.rules.list.newFolder));
+    const { folders } = model.main.script;
+    expect(folders.map((folder) => [folder.label, folder.rules.map((rule) => rule.id)])).toEqual([
+      ['Start', ['r2', 'r3']],
+      ['Koniec', ['r4', 'r5']],
+      ['Folder 3', ['r1']],
+    ]);
+    history.undo();
+    expect(model.main.script.folders).toHaveLength(2);
   });
 
   it('drags a rule onto a heading and the selection between two rows, a step each, and Esc takes a drag back', async () => {

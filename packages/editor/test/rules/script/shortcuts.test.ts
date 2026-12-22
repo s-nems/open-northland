@@ -57,6 +57,14 @@ describe('shortcuts', () => {
     expect(rows([job, other]).map(([, count]) => count)).toEqual([1, 1]);
   });
 
+  it('changes both lines of a shortcut row from its first', () => {
+    const script = withActions([won, stance(0, 2), stance(2, 0)]);
+    const edit = setLine(script, 'r4', 1, { list: 'actions', line: stance(0, 1, 'enemy') });
+    expect(actionsOf(edit.script)).toEqual([won, stance(0, 1, 'enemy'), stance(1, 0, 'enemy')]);
+    expect(edit.step.key).toBe('rules.steps.changeAction');
+    expect(() => setLine(script, 'r4', 2, { list: 'actions', line: stance(0, 1) })).toThrow(RangeError);
+  });
+
   it('switches a shortcut off down to its first line and on again to the two lines it was', () => {
     const script = withActions([stance(0, 2), stance(2, 0), won]);
     const off = setShortcut(script, 'r4', 0, false);

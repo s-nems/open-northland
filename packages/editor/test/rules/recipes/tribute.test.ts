@@ -47,6 +47,17 @@ describe('„Trybut: zapłać i dostań”', () => {
     });
   });
 
+  it('asks the same price again after each payment of a tribute that opens again', () => {
+    const { model } = openWithScript(rulesScript());
+    const { script } = swapped(model, tributeReward(model, null, { ...SHOP, repeat: true }, NAMES, PEOPLE));
+    const [opening, paid] = script.folders.at(-1)?.rules ?? [];
+    // The paid rule opens the tribute anew and switches itself on, with no pause before the next reward.
+    expect(paid?.repeat).toBeUndefined();
+    expect(paid?.conditions).toEqual([{ kind: 'tributePaid', tribute: script.tributes.at(-1)?.id }]);
+    expect(paid?.actions.slice(1)).toEqual(opening?.actions);
+    expect(paid?.actions.at(-1)).toEqual({ kind: 'switchOnRule', rule: paid?.id });
+  });
+
   it('opens the tribute once the payer reached a place, and rewards with peace both ways', () => {
     const { model } = openWithScript(rulesScript());
     const values: TributeReward = {

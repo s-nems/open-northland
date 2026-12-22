@@ -18,6 +18,7 @@ import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
 import { questionLines } from '../../../src/rules/script/thing-lines.js';
 import { setThingLabel } from '../../../src/rules/script/things.js';
 import { scriptIndex } from '../../../src/rules/script/used-by.js';
+import { textUses } from '../../../src/texts/uses.js';
 import { openedFixture } from '../../fixtures/map.js';
 import { rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
@@ -148,6 +149,13 @@ describe('the questions of the script', () => {
     expect(() => writeQuestionText(scope, 'q1', { field: 'answer', answer: 4 }, 'pol', 'Nic')).toThrow(
       RangeError,
     );
+  });
+
+  it('counts the title, the longer text and the answers among the uses of the map texts', () => {
+    const scope = scopeOf(withQuestion());
+    const uses = textUses(scope);
+    expect(uses.get('t2')).toEqual([{ kind: 'question', question: 'q1', field: 'title' }]);
+    expect(uses.get('t4')).toEqual([{ kind: 'question', question: 'q1', field: 'answer', answer: 2 }]);
   });
 
   it('adds answers up to the most a question offers, each a new text', () => {

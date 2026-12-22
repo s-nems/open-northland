@@ -11,6 +11,7 @@ import {
   key,
   NO_CHOICES,
   openRulesStage,
+  ruleRow,
   rulesOf,
   stubRulesLayout,
 } from '../../../support/rules-stage.js';
@@ -236,6 +237,37 @@ describe('the Trybuty and Sygnały tabs', () => {
     history.redo();
     stage.travelled();
     expect(document.activeElement?.textContent).toBe('#6 „Otwórz trybut „Myto””');
+  });
+
+  it('offers a rule that waits for a payment no rule waits for, and one that sends a signal nobody sends', async () => {
+    const { model, history } = await openTab();
+    expect(form().querySelector<HTMLElement>('.editor-thing__lack')?.hidden).toBe(true);
+    click(row('Myto'));
+    const lack = form().querySelector<HTMLElement>('.editor-thing__lack');
+    expect([lack?.hidden, lack?.textContent]).toEqual([
+      false,
+      'Żadna reguła nie czeka na zapłatę, więc zapłata niczego nie zmieni.Dodaj regułę, która czeka na zapłatę',
+    ]);
+    click(buttonNamed('Dodaj regułę, która czeka na zapłatę'));
+    expect(rulesOf(model).at(-1)).toMatchObject({
+      label: 'Po zapłacie trybutu „Myto”',
+      conditions: [{ kind: 'tributePaid', tribute: 'tr2' }],
+      actions: [],
+    });
+    expect(history.nextUndo?.name.key).toBe('rules.steps.paidRule');
+    expect(ruleRow(6).getAttribute('aria-current')).toBe('true');
+    expect((document.activeElement as HTMLElement).dataset.focus).toMatch(/^conditions:0:/);
+
+    showTab('Sygnały');
+    addThing('Sygnał');
+    expect(form().querySelector('.editor-thing__lack')?.textContent).toContain(
+      'nada go skutek „nadaj sygnał”',
+    );
+    click(buttonNamed('Dodaj regułę, która go nadaje'));
+    expect(rulesOf(model).at(-1)).toMatchObject({
+      label: 'Nadaj sygnał „Sygnał 2”',
+      actions: [{ kind: 'setSignal', signal: 'sg0', seat: null, raised: true }],
+    });
   });
 
   it('refuses the opening rule once the rule or text ids ran out, saying so and keeping the form', async () => {

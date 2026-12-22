@@ -1,4 +1,4 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, NEUTRAL_TINT } from '@open-northland/data';
 import {
   encodeTerrain,
   MAX_DICTIONARY_NAMES,
@@ -62,6 +62,9 @@ function commit(model: MapModel, history: History, request: RegionRequest) {
   commitRegionEdit(model, history, RULES, edit);
   return edit;
 }
+
+/** The colour the region's objects are tinted with. */
+const OBJECT_TINT = 0x675e57;
 
 const paste = (region: Region, to: RegionPlace): RegionRequest => ({ region, from: null, to, objects: true });
 const near = (region: Region) => placeNear(region, ELSEWHERE.hx, ELSEWHERE.hy);
@@ -287,6 +290,23 @@ describe('paste region', () => {
     expect(walls.sort()).toEqual([1, NO_OWNER]);
   });
 
+  it('pastes its objects in the tints they stood in', () => {
+    const { model, history } = regionMap(RULES);
+    const { lanes } = model.main.terrain;
+    const tint = model.editTerrain(null);
+    lanes.objectType.forEach((type, node) => {
+      if (type !== NO_OBJECT) tint.set('objectTint', node, OBJECT_TINT);
+    });
+    tint.finish({ name: { key: 'test', params: {} }, stage: 'objects' });
+    const tinted = () => lanes.objectTint.filter((tint) => tint !== NEUTRAL_TINT).length;
+    const region = copyRegion(model.main, REGION_BOX, RULES);
+    const copied = region.nodes.objects.at.length;
+    expect(copied).toBeGreaterThan(0);
+    const before = tinted();
+    commit(model, history, paste(region, near(region)));
+    expect(tinted()).toBe(before + copied);
+  });
+
   it('as a cut takes the region’s units, objects and shoals off, says what goes, and leaves the ground', () => {
     const { model, history } = regionMap(RULES);
     const region = copyRegion(model.main, REGION_BOX, RULES);
@@ -298,6 +318,19 @@ describe('paste region', () => {
     expect(model.main.terrain.lanes.objectType.filter((type) => type !== NO_OBJECT)).toHaveLength(0);
     history.undo();
     expect(terrainText(model)).toBe(ground);
+  });
+
+  it('without its objects lays the ground alone and leaves the map’s units, objects and shoals', () => {
+    const { model, history } = regionMap(RULES);
+    const region = copyRegion(model.main, REGION_BOX, RULES);
+    const { script } = model.main;
+    const objects = model.main.terrain.lanes.objectType.slice();
+    const to = placeNear(region, HEADQUARTERS.hx + 30, HEADQUARTERS.hy + 20);
+    const edit = commit(model, history, { ...paste(region, to), objects: false });
+    expect(regionLoses(edit.lost)).toBe(false);
+    expect(model.main.script).toBe(script);
+    expect(model.main.terrain.lanes.objectType).toEqual(objects);
+    expect(model.main.terrain.fish).toHaveLength(2);
   });
 });
 
