@@ -99,6 +99,18 @@ describe('making a version of a map', () => {
     await roundTrip(browserMapVersionStore());
   });
 
+  it('keeps the version it just made though the clock was set back since the others', async () => {
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    vi.stubGlobal('IDBKeyRange', IDBKeyRange);
+    const versions = browserMapVersionStore();
+    const auto = { kind: 'auto', reason: 'beforeRestore' } as const;
+    for (let at = 0; at < KEPT_AUTO_VERSIONS; at++)
+      await makeVersion(versions, MAP_ID, servedFiles(), auto, MADE_AT + at * MINUTE_MS);
+    const made = await makeVersion(versions, MAP_ID, servedFiles(), auto, MADE_AT - MINUTE_MS);
+    if (made.kind !== 'made') throw new Error(`no version: ${made.kind}`);
+    expect(await versions.read(MAP_ID, made.version.name)).not.toBeNull();
+  });
+
   it('warns of an automatic version a prune could not remove', async () => {
     vi.stubGlobal('indexedDB', new IDBFactory());
     vi.stubGlobal('IDBKeyRange', IDBKeyRange);

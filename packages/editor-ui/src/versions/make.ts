@@ -20,6 +20,8 @@ export async function makeVersion(
   if (made.kind !== 'made' || kind.kind === 'manual') return made;
   try {
     for (const version of prunedVersions(await versions.list(mapId), MAP_FORMAT_VERSION)) {
+      // A clock set back dates the version just made before the others: it is still the copy asked for.
+      if (version.name === made.version.name) continue;
       if ((await versions.remove(mapId, version.name)) === 'failed')
         diag.warn('content', 'an automatic version was not pruned', { mapId, name: version.name });
     }
