@@ -110,9 +110,14 @@ export class ReportStore {
   /** `sender` is the limiter's key for the client: each sender counts once toward a fingerprint's
    *  daily cap, so one client cannot use it up for everyone. */
   save(upload: DecodedUpload, sender: string): Promise<StoreOutcome> {
-    return this.serial(() =>
-      upload.part === 'report' ? this.saveReport(upload, sender) : this.saveAddendum(upload),
-    );
+    return this.serial(async () => {
+      try {
+        return await (upload.part === 'report' ? this.saveReport(upload, sender) : this.saveAddendum(upload));
+      } catch (error) {
+        if (DISK_FULL.has(errorCode(error) ?? '')) return 'full';
+        throw error;
+      }
+    });
   }
 
   /** Waits for the write in progress. */
@@ -139,12 +144,7 @@ export class ReportStore {
       return 'suppressed';
     }
     if (this.full('report', bytesOf(report.files))) return 'full';
-    try {
-      await this.writeEntry(at, report.trigger, report.id, report.files);
-    } catch (error) {
-      if (DISK_FULL.has(errorCode(error) ?? '')) return 'full';
-      throw error;
-    }
+    await this.writeEntry(at, report.trigger, report.id, report.files);
     senders?.add(sender);
     return 'stored';
   }
@@ -166,7 +166,6 @@ export class ReportStore {
     try {
       await this.addToEntry(path, files);
     } catch (error) {
-      if (DISK_FULL.has(errorCode(error) ?? '')) return 'full';
       if (isMissing(error)) return 'missing';
       throw error;
     }

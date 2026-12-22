@@ -1,11 +1,13 @@
-import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { ReportUpload } from '@open-northland/data';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeUpload } from '../../src/reports/decode.js';
 import { ReportStore, type StoreOutcome } from '../../src/reports/store.js';
 import { addendum, PNG_SIGNATURE, REPORT_ID, report, SAVE_FILE, wire } from '../support/report-fixture.js';
+
+vi.mock('node:fs/promises', { spy: true });
 
 const AT = new Date('2026-10-26T09:08:07.000Z');
 const DAY = '2026-10-26';
@@ -131,6 +133,21 @@ describe('ReportStore', () => {
     expect(nearlyFull.health().full).toBe(false);
     expect(await put(nearlyFull, report({ id: OTHER_ID }), SENDER)).toBe('full');
     expect(await put(nearlyFull, addendum({ comment: 'x'.repeat(20) }), SENDER)).toBe('full');
+  });
+
+  it('is full on a volume out of space, whichever of its files did not fit', async () => {
+    const store = await open({ ...LIMITS, fingerprintPerDay: 1 });
+    const outOfSpace = () =>
+      vi.mocked(writeFile).mockRejectedValueOnce(Object.assign(new Error('no space left'), { code: 'ENOSPC' }));
+    const failing = report({ fingerprint: FINGERPRINT });
+    outOfSpace();
+    expect(await put(store, failing, SENDER)).toBe('full');
+    expect(await put(store, failing, SENDER)).toBe('stored');
+    outOfSpace();
+    expect(await put(store, { ...failing, id: OTHER_ID }, SENDER)).toBe('full');
+    outOfSpace();
+    expect(await put(store, addendum({ comment: 'later' }), SENDER)).toBe('full');
+    expect(await readdir(join(dir, ENTRY))).toEqual(['report.json']);
   });
 
   it('keeps an entry written while a rescan walks the disk', async () => {
