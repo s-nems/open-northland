@@ -55,7 +55,8 @@ jobs:
           - npx vitest run --project=app
           # The API's tests start its compiled workers.
           - npx tsc --build && npx vitest run --project=core
-          - npm run test:slow
+          # Its shader tests skip without the browser.
+          - npx playwright install --no-shell chromium && npm run test:slow
     name: ${{ matrix.part }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
