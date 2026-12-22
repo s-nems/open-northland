@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest';
 import * as components from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { cellAnchorNode, fx, nodeOfPosition, Simulation } from '../../../../src/index.js';
-import { applySow, plannerSystem, stampResourceFootprintData } from '../../../../src/systems/index.js';
+import {
+  applySow,
+  plannerSystem,
+  removeBuildingSilently,
+  stampResourceFootprintData,
+} from '../../../../src/systems/index.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { setNeeds } from '../../../fixtures/settler.js';
@@ -47,6 +52,36 @@ describe('work division - two farmers never share a target', () => {
       resource: field,
       goodType: WHEAT,
     });
+  });
+
+  it("works a razed farm's ripe field like one of the map's", () => {
+    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 8) });
+    const razed = farmAt(sim, 1, 1);
+    const farm = farmAt(sim, 4, 4);
+    const field = fieldAt(sim, razed, 4, 4, { stage: STAGES });
+    for (const [x, y] of RING_AROUND_FARM) fieldAt(sim, razed, x, y, { stage: STAGES });
+    const farmer = farmerAt(sim, 4, 4, farm);
+    removeBuildingSilently(sim.world, ctxOf(sim), razed);
+
+    plannerSystem(sim.world, ctxOf(sim));
+
+    expect(sim.world.get(farmer, components.CurrentAtomic).effect).toEqual({
+      kind: 'harvest',
+      resource: field,
+      goodType: WHEAT,
+    });
+    expect(sim.world.verifyCaches()).toEqual([]);
+  });
+
+  it('a seed sown as its farm is razed grows a field of no farm', () => {
+    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 8) });
+    const farm = farmAt(sim, 1, 1);
+    const node = cellAnchorNode(4, 4);
+    removeBuildingSilently(sim.world, ctxOf(sim), farm);
+
+    applySow(sim.world, ctxOf(sim), { farm, goodType: WHEAT, x: node.hx, y: node.hy });
+
+    expect([...sim.world.query(Crop)].map((field) => sim.world.get(field, Crop).farm)).toEqual([null]);
   });
 
   it('a farmer without a farm leaves a ripe map field standing (`mustHaveWorkHouseFlag 1`)', () => {

@@ -192,10 +192,8 @@ function fieldWorkable(
   return false;
 }
 
-/**
- * The reclaim sweep. Fields whose farm is gone are left alone - a wild field holds no plot slot, and
- * the harvest scans may still claim it once ripe.
- */
+/** The reclaim sweep. A field of no farm is left alone: it holds no plot slot, and any farm in reach works
+ *  it. */
 export const fieldReclaimSystem: System = (world, ctx) => {
   const terrain = ctx.terrain;
   if (terrain === undefined) return;
@@ -206,10 +204,7 @@ export const fieldReclaimSystem: System = (world, ctx) => {
     const farm = world.get(e, Crop).farm;
     if (farm === null) continue;
     const door = interactionCellOf(world, ctx, terrain, farm);
-    if (door === null) {
-      world.remove(e, StrandedField); // farm demolished - the field is wild, not stranded
-      continue;
-    }
+    if (door === null) continue;
     overlay ??= dynamicBlockOverlay(world, ctx, terrain);
     if (fieldWorkable(world, ctx, terrain, e, door, overlay)) {
       world.remove(e, StrandedField);
