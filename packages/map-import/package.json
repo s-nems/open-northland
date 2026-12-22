@@ -37,6 +37,10 @@
     "./map-compare": {
       "source": "./src/map-compare.ts",
       "default": "./dist/map-compare.js"
+    },
+    "./maps-folder": {
+      "source": "./src/maps-folder.ts",
+      "default": "./dist/maps-folder.js"
     }
   },
   "scripts": {

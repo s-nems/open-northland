@@ -7,6 +7,7 @@ import {
   mapZipVersion,
   ownTitleOf,
 } from '@open-northland/map-import/map-versions';
+import type { MapsFolderProblem } from '@open-northland/map-import/maps-folder';
 import { isFullDisk, type MapDisk, nodeMapDisk, presentEntry } from '../disk.js';
 import {
   MAX_INSTALLED_MAP_FILE_BYTES,
@@ -37,7 +38,7 @@ import {
 } from './folder.js';
 import { discardWrite, finishSave, writeLooseFiles } from './journal.js';
 import { folderNameBudget, freeFolderName, namedFrom, VERSIONS_FOLDER } from './naming.js';
-import type { MapsFolderListing, MapsFolderProblem } from './problems.js';
+import type { MapsFolderListing } from './problems.js';
 import { emptyScanMemory, scanMapsFolder } from './scan.js';
 import { zipBytes, zipMapFiles } from './zip-entry.js';
 

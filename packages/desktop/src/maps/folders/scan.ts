@@ -3,6 +3,7 @@ import { basename, join } from 'node:path';
 import type { MapDocuments } from '@open-northland/map-format';
 import { compareMapCopies, type MapCopyVerdict } from '@open-northland/map-import/map-compare';
 import { mapZipVersion, VERSION_EXTENSION } from '@open-northland/map-import/map-versions';
+import type { EntryProblem, MapsFolderProblem } from '@open-northland/map-import/maps-folder';
 import { type MapDisk, presentEntry } from '../disk.js';
 import { GENERATIONS, MANIFEST } from '../manifest.js';
 import type { FolderEntry, MapsEntry } from './cache.js';
@@ -19,7 +20,6 @@ import {
 } from './folder.js';
 import { finishSave, JOURNAL } from './journal.js';
 import { folderNameBudget, namedFrom, VERSIONS_FOLDER } from './naming.js';
-import type { EntryProblem, MapsFolderProblem } from './problems.js';
 import { mapRecord, storedFilesOf } from './record.js';
 import { type FoundEntry, readZipEntry, zipBytes, zipMapFiles } from './zip-entry.js';
 

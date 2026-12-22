@@ -15,8 +15,9 @@ import {
   type ValidationStage,
   versionEnvelope,
 } from '@open-northland/map-format';
+import type { EntryProblem } from '@open-northland/map-import/maps-folder';
 import { mapFileName } from './folder.js';
-import { type EntryProblem, jsonErrorPlace } from './problems.js';
+import { jsonErrorPlace } from './problems.js';
 
 /** What a record and the choice between two places of one map are made from, read off the map's
  *  documents as the format parses them. */
