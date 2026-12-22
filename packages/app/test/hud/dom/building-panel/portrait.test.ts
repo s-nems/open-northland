@@ -5,11 +5,7 @@ import { TIP_ATTRIBUTE } from '@open-northland/ui/parts/dom';
 import { describe, expect, it, vi } from 'vitest';
 import type { BuildingPanelModel } from '../../../../src/hud/details-panel/model/index.js';
 import type { BuildingPanelDeps } from '../../../../src/hud/dom/building-panel/actions.js';
-import {
-  createPortraitSection,
-  MAX_ORDER_TILES,
-  orderViews,
-} from '../../../../src/hud/dom/building-panel/portrait.js';
+import { createPortraitSection, orderViews } from '../../../../src/hud/dom/building-panel/portrait.js';
 import { warmBuildingModel } from '../../../../src/hud/dom/building-panel/warm-model.js';
 
 const BUILDING = 7;
@@ -57,7 +53,6 @@ describe('building panel Prioritize order', () => {
     if (site.orders === null) throw new Error('warm model has no orders');
     const upgrading = { ...site, orders: { ...site.orders, cancelUpgrade: true } };
     expect(ordersOf(upgrading)).toEqual(['workers', 'demolish', 'prioritize', 'cancelUpgrade']);
-    expect(ordersOf(upgrading).length).toBeLessThanOrEqual(MAX_ORDER_TILES);
   });
 
   const prioritizeTile = (section: ReturnType<typeof setup>['section']): HTMLButtonElement | undefined =>

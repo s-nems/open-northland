@@ -15,7 +15,7 @@ const REFERENCE_VIEWPORT_HEIGHT = 768;
 export const REFERENCE_DISPLAY_HEIGHT = 1080;
 
 /**
- * HUD scale per {@link REFERENCE_DISPLAY_HEIGHT} lines of display: 1.75x on 2160 lines (owner choice).
+ * HUD scale per {@link REFERENCE_DISPLAY_HEIGHT} lines of display: 1.75x on 2160 lines, a design choice.
  * Below about 1230 lines the {@link SMALL_DISPLAY_UI_SCALE} floor holds instead.
  */
 const UI_SCALE_AT_REFERENCE_DISPLAY = 0.875;
@@ -72,7 +72,7 @@ export function uiScaleFor(view: DisplayView, factor: number = DEFAULT_UI_SCALE_
 }
 
 /**
- * Opening world zoom per unit of HUD base scale (owner choice: a magnified start was zoomed out by almost
+ * Opening world zoom per unit of HUD base scale (a design choice: a magnified start was zoomed out by almost
  * 2x at once). Stays above the camera's zoom-out floor for every HUD scale down to {@link MIN_UI_SCALE}.
  */
 const START_WORLD_ZOOM_PER_UI_SCALE = 0.55;

@@ -28,7 +28,7 @@ export interface SegmentView {
   readonly ariaLabel: string | null;
 }
 
-/** A label with a letter names its option in words; one without, such as „∞”, is a symbol. */
+/** A label with a letter names its option in words; one without, such as "∞", is a symbol. */
 const WORDS = /\p{L}/u;
 
 function segmentView(option: SegmentedOption, chosen: boolean): SegmentView {

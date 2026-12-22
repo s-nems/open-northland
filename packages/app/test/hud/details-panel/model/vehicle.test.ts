@@ -89,7 +89,7 @@ const orders = (model: VehiclePanelModel): string[] => [
 ];
 
 describe('vehicle panel model', () => {
-  it("shows the cart a trader pulls with the trader's Handel and a read-only hold", () => {
+  it("shows the cart a trader pulls with the trader's trade section and a read-only hold", () => {
     const sim = createSceneSim(vehiclesScene);
     const cart = ownVehicle(sim, VEHICLE_OXCART);
     const trader = spawnSettlerDirect(sim, JOB_TRADER, 6, 12, HUMAN_PLAYER);

@@ -26,9 +26,6 @@ export type BuildingOrder =
   | 'prioritize'
   | 'templeFire';
 
-/** The tiles the two-column order grid holds beside the portrait without growing a third row. */
-export const MAX_ORDER_TILES = 4;
-
 /** Plays the star's pop on the Prioritize tile, from the mark being set until the animation ends. */
 const MARK_SET_CLASS = 'on-order--mark-set';
 
@@ -51,11 +48,11 @@ export interface BuildingOrderView {
 }
 
 /**
- * The order tiles in their fixed places, {@link MAX_ORDER_TILES} at most so the grid keeps two rows:
- * Workers, Knowledge, Demolish, then Upgrade. A site trades Upgrade, which it would only refuse, for
- * Prioritize; a building being upgraded shows Cancel last and gives up Knowledge for it. A refused order
- * stays in its place, faded, its tooltip the reason. A temple that burns oil adds its fire's order after
- * Demolish, as a barracks adds its rally tile there. Another seat's building offers Knowledge alone.
+ * The order tiles in their fixed places, at most four so the two-column grid keeps two rows: Workers,
+ * Knowledge, Demolish, then Upgrade. A site trades Upgrade, which it would only refuse, for Prioritize; a
+ * building being upgraded shows Cancel last and gives up Knowledge for it. A refused order stays in its
+ * place, faded, its tooltip the reason. A temple that burns oil adds its fire's order after Demolish, as a
+ * barracks adds its rally tile there. Another seat's building offers Knowledge alone.
  */
 export function orderViews(
   model: Pick<BuildingPanelModel, 'orders' | 'name' | 'construction' | 'templeFire'>,

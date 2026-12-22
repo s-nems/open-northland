@@ -8,7 +8,7 @@ import { WINDOW_ORNAMENTS } from './symbols.js';
 
 export interface HudWindowSpec {
   readonly title: string;
-  /** Small-caps line above the title (the selection panel's "ZAZNACZENIE"). */
+  /** Small-caps line above the title. */
   readonly kicker?: string;
   readonly subtitle?: string;
   /** Markup placed left of the title, such as a painted icon. */

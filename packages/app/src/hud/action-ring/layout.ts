@@ -48,7 +48,7 @@ const ACTION_INNER_ARM_PX = 68;
 const ACTION_EDGE_NUDGE_PX = 5;
 
 /** The ring runs at 90% of the shared HUD scale so it does not crowd the selected settler: a deliberate
- *  deviation from the original's 1:1 size (owner choice). */
+ *  deviation from the original's 1:1 size. */
 const ACTION_RING_UI_FACTOR = 0.9;
 
 /**

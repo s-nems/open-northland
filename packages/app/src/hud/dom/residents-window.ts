@@ -531,7 +531,7 @@ export function createResidentsWindow(deps: ResidentsWindowDeps): ResidentsWindo
     name.textContent = row.name;
     name.title = row.name;
     view.trade.textContent = profession;
-    // Worded as the hover card words it: "Zbieracz - Drewno, Grzyb".
+    // Worded as the hover card words it: the trade, then the goods.
     job.title = made === null ? profession : `${profession} - ${made}`;
     writeProducts(view.goods, products?.all === true ? made : null, goodIds);
     workplace.textContent = row.workplace === '' ? copy.noWorkplace : row.workplace;

@@ -4,7 +4,7 @@ import { bodyOf } from '../../../../src/hud/dom/settler-panel/trade.js';
 import { settlementToggle } from '../../../../src/hud/dom/settler-panel/trade-stops.js';
 import { ownRoute } from '../../../support/trade-route.js';
 
-describe('the settler panel’s Handel summary', () => {
+describe("the settler panel's trade summary", () => {
   it('offers the trade window only for two own stops, the agreement for a foreign one', () => {
     expect(bodyOf(ownRoute())).toEqual({ own: true, agreement: false });
     const foreign: TradePanelModel = { ...ownRoute(), stock: null, foreign: true };

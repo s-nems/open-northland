@@ -40,8 +40,7 @@ const STAGE_BY_TYPE: ReadonlyMap<UserMessageType, number> = new Map(
 
 /** The types whose card line differs between notes only by the subject's sex (Polish words "Lost"
  *  differently for a man and a woman): such a line carries no detail, so the type stacks as one. Grown
- *  men and grown women stack apart, since each asks the player for something else (a trade, a home):
- *  owner ruling. */
+ *  men and grown women stack apart, since each asks the player for something else (a trade, a home). */
 const SEX_ONLY_LINE_TYPES: ReadonlySet<UserMessageType> = new Set([USER_MESSAGE_TYPE.lostWithoutSignposts]);
 
 /** The types that never stack: each unlock note names what it opened, which a stack would hide. */
