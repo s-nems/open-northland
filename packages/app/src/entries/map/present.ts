@@ -120,6 +120,34 @@ function ended(signal: AbortSignal): Promise<false> {
   return new Promise((resolve) => signal.addEventListener('abort', () => resolve(false), { once: true }));
 }
 
+/** The camera over the world's start, and the viewport it was framed for. */
+function startCamera(
+  { app, canvas, params, hosted, terrainGrid }: AssembledMapWorld,
+  localPlayer: number,
+): Pick<GameViewDeps, 'cameraCtl' | 'initialViewport'> {
+  const focus = mapStartFocus(hosted.host.snapshot(), terrainGrid.width, terrainGrid.height, localPlayer);
+  const initialViewport = { width: app.screen.width, height: app.screen.height };
+  const zoom = mapZoomParam(
+    params,
+    startWorldZoomFor(displayViewOf(initialViewport.width, initialViewport.height)),
+  );
+  const initialCamera =
+    mapCenterParam(params, initialViewport.width, initialViewport.height, zoom) ??
+    cameraCenteredOnTile(focus.x, focus.y, zoom, initialViewport.width, initialViewport.height);
+  const settings = readStoredSettings();
+  const cameraCtl = createCameraController(
+    canvas,
+    initialCamera,
+    () => app.renderer.resolution,
+    settings.keyBindings,
+    settings,
+    // Pan until a map edge reaches the middle of the screen, clear of the selection panel.
+    { mapReach: 'centre' },
+  );
+  cameraCtl.setMapBounds(terrainWorldBounds(terrainGrid.width, terrainGrid.height));
+  return { cameraCtl, initialViewport };
+}
+
 /** Mount the HUD over the assembled world and start its frame loop. */
 export async function presentMapWorld(
   world: AssembledMapWorld,
@@ -224,26 +252,6 @@ export async function presentMapWorld(
         )
       : null;
   const related = { ir, content: { content: host.content }, params };
-  const focus = mapStartFocus(host.snapshot(), terrainGrid.width, terrainGrid.height, localPlayer);
-  const initialViewport = { width: app.screen.width, height: app.screen.height };
-  const zoom = mapZoomParam(
-    params,
-    startWorldZoomFor(displayViewOf(initialViewport.width, initialViewport.height)),
-  );
-  const initialCamera =
-    mapCenterParam(params, initialViewport.width, initialViewport.height, zoom) ??
-    cameraCenteredOnTile(focus.x, focus.y, zoom, initialViewport.width, initialViewport.height);
-  const cameraSettings = readStoredSettings();
-  const cameraCtl = createCameraController(
-    canvas,
-    initialCamera,
-    () => app.renderer.resolution,
-    cameraSettings.keyBindings,
-    cameraSettings,
-    // Pan until a map edge reaches the middle of the screen, clear of the selection panel.
-    { mapReach: 'centre' },
-  );
-  cameraCtl.setMapBounds(terrainWorldBounds(terrainGrid.width, terrainGrid.height));
 
   // Averaged from the real texture pages the map's ground lanes point at: the shipped `minimap.pcx` is
   // map-selection card art, not an overview raster. Null without lanes or textures.
@@ -278,6 +286,11 @@ export async function presentMapWorld(
   const shown = new Promise<true>((resolve) => {
     markShown = () => resolve(true);
   });
+  const campaign =
+    runtime.sharedClock === true || mapId === null ? undefined : campaignForMap(await loadCampaigns(), mapId);
+  // A presentation pack's trees have no falling clips of their own.
+  const fellingClips =
+    pack === null && ir !== null ? await loadFellingClips(ir, host.content.goods) : undefined;
   // A copy a room delivered with its files shows them; any other the files of the map's own source.
   const delivered = world.plan.verifiedMap === undefined ? null : deliveredMapFiles(world.plan.verifiedMap);
   const mapFiles = delivered ?? (mapId === null ? null : mapFileSource(await findMapSource(mapId)));
@@ -291,14 +304,20 @@ export async function presentMapWorld(
   };
   const missionVoices = mapBriefingVoices(world.briefing, mapFiles);
   const mapFilms = mapFilmFiles(meta?.assets ?? [], mapFiles);
-  const campaign =
-    runtime.sharedClock === true || mapId === null ? undefined : campaignForMap(await loadCampaigns(), mapId);
   // A house raised as a look the boot did not load (a wonder a seat starts) brings its art then.
   const lookGrowth = bindLookGrowth(
     world.sheet,
     () => host.snapshot(),
     () => renderer.sheetGrew(),
   );
+  const release = (): void => {
+    pictures.dispose();
+    assetPictures.dispose();
+    // A late edit answer never lands on the renderer of a view that is gone.
+    landscapes?.dispose();
+  };
+  // The view disposes the camera, so nothing between them may wait and fail.
+  const { cameraCtl, initialViewport } = startCamera(world, localPlayer);
   const view = await startGameView({
     swapEntry: swapToEntry,
     ...(campaign === undefined ? {} : { campaign }),
@@ -313,8 +332,7 @@ export async function presentMapWorld(
     renderer,
     sheet: world.sheet.sheet,
     showLook: (look) => showLooks(world.sheet, [look], () => renderer.sheetGrew()),
-    // A presentation pack's trees have no falling clips of their own.
-    ...(pack === null && ir !== null ? { fellingClips: await loadFellingClips(ir, host.content.goods) } : {}),
+    ...(fellingClips === undefined ? {} : { fellingClips }),
     ...(loadObjects !== undefined ? { loadMarkerObjects: loadObjects } : {}),
     host,
     driver: runtime.driver,
@@ -457,12 +475,10 @@ export async function presentMapWorld(
           : null,
     },
   }).catch((error: unknown) => {
-    pictures.dispose();
-    assetPictures.dispose();
+    release();
     throw error;
   });
-  view.lifetime.addEventListener('abort', pictures.dispose, { once: true });
-  view.lifetime.addEventListener('abort', assetPictures.dispose, { once: true });
+  view.lifetime.addEventListener('abort', release, { once: true });
   if (runtime.untilStart !== undefined) {
     // Under the card the world's first frame may block for long on first-use graphics work; the room
     // counts this client loaded only once that frame has been shown, so its clock cannot run meanwhile.
@@ -471,7 +487,5 @@ export async function presentMapWorld(
     await runtime.untilStart(wasShown);
   }
   await boot.finish();
-  // A late edit answer never lands on the renderer of a view that is gone.
-  view.lifetime.addEventListener('abort', () => landscapes?.dispose(), { once: true });
   return view;
 }
