@@ -266,14 +266,26 @@ function homeOf(sim: Simulation): Entity {
   throw new Error('setup: home missing');
 }
 
+/** Marry the pair as a finished wedding leaves them. */
+function wed(sim: Simulation, woman: Entity, man: Entity): void {
+  sim.world.add(woman, Marriage, { spouse: man, child: null });
+  sim.world.add(man, Marriage, { spouse: woman, child: null });
+}
+
+/** {@link wed} the pair and order them into `home` and a daughter, from the next step on. */
+function orderChildOf(sim: Simulation, woman: Entity, man: Entity, home: Entity): void {
+  wed(sim, woman, man);
+  sim.enqueueSetup({ kind: 'assignHouse', entity: woman, house: home });
+  sim.enqueueSetup({ kind: 'makeChild', entity: woman, child: 'female' });
+}
+
 /** Marry and house the pair, issue a child order, leave one food unit short of its cost in the larder
  *  and none outside, and make the wife hungry. */
 function hungryWifeWithOrder(sim: Simulation, woman: Entity, man: Entity, home: Entity): void {
   for (const e of sim.world.query(Stockpile)) {
     if (e !== home) sim.world.mut(e, Stockpile).amounts.clear();
   }
-  sim.world.add(woman, Marriage, { spouse: man, child: null });
-  sim.world.add(man, Marriage, { spouse: woman, child: null });
+  wed(sim, woman, man);
   sim.enqueueSetup({ kind: 'assignHouse', entity: woman, house: home });
   sim.enqueueSetup({ kind: 'makeChild', entity: woman, child: 'female' });
   sim.step();
@@ -313,8 +325,7 @@ function housedCoupleAmong(others: number): ReturnType<typeof familySim> {
       owner: PLAYER,
     });
   }
-  sim.world.add(woman(), Marriage, { spouse: man(), child: null });
-  sim.world.add(man(), Marriage, { spouse: woman(), child: null });
+  wed(sim, woman(), man());
   sim.enqueueSetup({ kind: 'assignHouse', entity: woman(), house: home() });
   sim.step();
   return family;
@@ -502,8 +513,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
       }),
     );
     const { sim, woman, man, home } = familySim(3, content);
-    sim.world.add(woman(), Marriage, { spouse: man(), child: null });
-    sim.world.add(man(), Marriage, { spouse: woman(), child: null });
+    wed(sim, woman(), man());
     sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
     sim.enqueueSetup({ kind: 'assignHouse', entity: woman(), house: home() });
     if (source === 'assistant') {
@@ -556,10 +566,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
 
   it('forgets a missed food search once the larder holds the child cost, whoever stocked it', () => {
     const { sim, woman, man, home } = familySim(3);
-    sim.world.add(woman(), Marriage, { spouse: man(), child: null });
-    sim.world.add(man(), Marriage, { spouse: woman(), child: null });
-    sim.enqueueSetup({ kind: 'assignHouse', entity: woman(), house: home() });
-    sim.enqueueSetup({ kind: 'makeChild', entity: woman(), child: 'female' });
+    orderChildOf(sim, woman(), man(), home());
     sim.step();
     sim.world.mut(woman(), ChildOrder).foodSearchMissed = true;
     sim.world.mut(home(), Stockpile).amounts.set(FOOD, CHILD_FOOD_UNITS);
@@ -573,10 +580,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     for (const e of sim.world.query(Stockpile)) {
       if (e !== home()) sim.world.mut(e, Stockpile).amounts.clear();
     }
-    sim.world.add(woman(), Marriage, { spouse: man(), child: null });
-    sim.world.add(man(), Marriage, { spouse: woman(), child: null });
-    sim.enqueueSetup({ kind: 'assignHouse', entity: woman(), house: home() });
-    sim.enqueueSetup({ kind: 'makeChild', entity: woman(), child: 'female' });
+    orderChildOf(sim, woman(), man(), home());
     sim.step();
 
     // Short of the cost, nothing is held back: the hungry husband eats the last unit.
@@ -613,10 +617,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
       if (e !== home()) sim.world.mut(e, Stockpile).amounts.clear();
     }
     setCustomRules(sim.world, { childFoodUnits: DEAR_CHILD_FOOD });
-    sim.world.add(woman(), Marriage, { spouse: man(), child: null });
-    sim.world.add(man(), Marriage, { spouse: woman(), child: null });
-    sim.enqueueSetup({ kind: 'assignHouse', entity: woman(), house: home() });
-    sim.enqueueSetup({ kind: 'makeChild', entity: woman(), child: 'female' });
+    orderChildOf(sim, woman(), man(), home());
     sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
     sim.step();
     const larder = (): number => sim.world.get(home(), Stockpile).amounts.get(FOOD) ?? 0;
@@ -634,10 +635,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
 
   it('calls the husband home off a craft clip, which stops instead of playing along the walk', () => {
     const { sim, woman, man, home } = familySim(3);
-    sim.world.add(woman(), Marriage, { spouse: man(), child: null });
-    sim.world.add(man(), Marriage, { spouse: woman(), child: null });
-    sim.enqueueSetup({ kind: 'assignHouse', entity: woman(), house: home() });
-    sim.enqueueSetup({ kind: 'makeChild', entity: woman(), child: 'female' });
+    orderChildOf(sim, woman(), man(), home());
     sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
     sim.step();
     sim.world.mut(home(), Stockpile).amounts.set(FOOD, CHILD_FOOD_UNITS);
@@ -667,10 +665,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
 
   it("fills a lonely husband's company as the child order brings him in", () => {
     const { sim, woman, man, home } = familySim(3);
-    sim.world.add(woman(), Marriage, { spouse: man(), child: null });
-    sim.world.add(man(), Marriage, { spouse: woman(), child: null });
-    sim.enqueueSetup({ kind: 'assignHouse', entity: woman(), house: home() });
-    sim.enqueueSetup({ kind: 'makeChild', entity: woman(), child: 'female' });
+    orderChildOf(sim, woman(), man(), home());
     sim.step();
     sim.world.mut(home(), Stockpile).amounts.set(FOOD, CHILD_FOOD_UNITS);
     setNeeds(sim, man(), { enjoyment: ONE });
@@ -682,10 +677,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
 
   it('waits for a husband aboard a vehicle, then calls him home once he steps off', () => {
     const { sim, woman, man, home } = familySim(3);
-    sim.world.add(woman(), Marriage, { spouse: man(), child: null });
-    sim.world.add(man(), Marriage, { spouse: woman(), child: null });
-    sim.enqueueSetup({ kind: 'assignHouse', entity: woman(), house: home() });
-    sim.enqueueSetup({ kind: 'makeChild', entity: woman(), child: 'female' });
+    orderChildOf(sim, woman(), man(), home());
     sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
     sim.step();
     sim.world.mut(home(), Stockpile).amounts.set(FOOD, CHILD_FOOD_UNITS);
@@ -771,8 +763,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
 
   it('leaves at his trade a husband whose pressing need nothing serves, and calls him home once it passes', () => {
     const { sim, woman, man, home } = familySim(3);
-    sim.world.add(woman(), Marriage, { spouse: man(), child: null });
-    sim.world.add(man(), Marriage, { spouse: woman(), child: null });
+    wed(sim, woman(), man());
     setSettlerJob(sim.world, man(), SMITH);
     sim.enqueueSetup({ kind: 'assignHouse', entity: woman(), house: home() });
     sim.enqueueSetup({ kind: 'makeChild', entity: woman(), child: 'female' });
@@ -810,8 +801,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     const { sim, home, spawn } = islandsSim();
     const woman = spawn(WOMAN_FIELDS, EAST_X);
     const man = spawn(CIVILIST, WEST_HOME_X + 2);
-    sim.world.add(woman, Marriage, { spouse: man, child: null });
-    sim.world.add(man, Marriage, { spouse: woman, child: null });
+    wed(sim, woman, man);
     sim.world.add(woman, Residence, { home, since: 0 });
     sim.world.add(man, Residence, { home, since: 0 });
     sim.world.mut(home, Stockpile).amounts.set(FOOD, CHILD_FOOD_UNITS);
@@ -828,8 +818,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     const { sim, home, spawn } = islandsSim();
     const woman = spawn(WOMAN_FIELDS, WEST_SHORE_X);
     const man = spawn(CIVILIST, WEST_HOME_X + 2);
-    sim.world.add(woman, Marriage, { spouse: man, child: null });
-    sim.world.add(man, Marriage, { spouse: woman, child: null });
+    wed(sim, woman, man);
     sim.world.add(woman, Residence, { home, since: 0 });
     sim.world.add(man, Residence, { home, since: 0 });
     sim.enqueueSetup({ kind: 'dropGood', good: FOOD, x: EAST_X, y: 0, amount: CHILD_FOOD_UNITS });
@@ -1319,8 +1308,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
       (e) => sim.world.get(e, Building).buildingType === WAREHOUSE,
     ) as Entity;
 
-    sim.world.add(woman, Marriage, { spouse: man, child: null });
-    sim.world.add(man, Marriage, { spouse: woman, child: null });
+    wed(sim, woman, man);
     sim.enqueueSetup({ kind: 'assignHouse', entity: woman, house: home });
     sim.step();
     sim.world.mut(warehouse, Stockpile).amounts.set(FOOD, 50);
@@ -1378,8 +1366,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     const warehouse = [...sim.world.query(Building)].find(
       (e) => sim.world.get(e, Building).buildingType === WAREHOUSE,
     ) as Entity;
-    sim.world.add(woman, Marriage, { spouse: man, child: null });
-    sim.world.add(man, Marriage, { spouse: woman, child: null });
+    wed(sim, woman, man);
     sim.enqueueSetup({ kind: 'assignHouse', entity: woman, house: homeOf(sim) });
     sim.enqueueSetup({ kind: 'makeChild', entity: woman, child: 'female' });
     const missed = (): boolean => sim.world.get(woman, ChildOrder).foodSearchMissed === true;
@@ -1428,8 +1415,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
       (e) => sim.world.get(e, Building).buildingType === WAREHOUSE,
     ) as Entity;
 
-    sim.world.add(woman, Marriage, { spouse: man, child: null });
-    sim.world.add(man, Marriage, { spouse: woman, child: null });
+    wed(sim, woman, man);
     sim.enqueueSetup({ kind: 'assignHouse', entity: woman, house: home });
     sim.step();
     sim.world.mut(warehouse, Stockpile).amounts.set(FOOD, 50);
@@ -1460,10 +1446,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     'a wife hauling the child cost eats the food in her hands once %s',
     (_case, hunger, ordered) => {
       const { sim, woman, man, home } = familySim(3);
-      sim.world.add(woman(), Marriage, { spouse: man(), child: null });
-      sim.world.add(man(), Marriage, { spouse: woman(), child: null });
-      sim.enqueueSetup({ kind: 'assignHouse', entity: woman(), house: home() });
-      sim.enqueueSetup({ kind: 'makeChild', entity: woman(), child: 'female' });
+      orderChildOf(sim, woman(), man(), home());
       runUntil(sim, () => sim.world.has(woman(), Carrying), 600, 'lift');
       expect(sim.world.has(woman(), FamilyDuty)).toBe(true);
 
@@ -1529,8 +1512,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
   it('unassignHouse moves the whole family out and frees the slot (the inverse of assignHouse)', () => {
     const { sim, woman, man, home } = familySim(29);
     // Marry the pair directly (skip the wedding walk) and house them: one family in one slot.
-    sim.world.add(woman(), Marriage, { spouse: man(), child: null });
-    sim.world.add(man(), Marriage, { spouse: woman(), child: null });
+    wed(sim, woman(), man());
     sim.enqueueSetup({ kind: 'assignHouse', entity: woman(), house: home() });
     sim.step();
     expect(sim.world.get(woman(), Residence).home).toBe(home());
@@ -1579,10 +1561,8 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     );
     const [wifeA, wifeB] = women as [Entity, Entity];
     const [manA, manB] = men as [Entity, Entity];
-    sim.world.add(wifeA, Marriage, { spouse: manA, child: null });
-    sim.world.add(manA, Marriage, { spouse: wifeA, child: null });
-    sim.world.add(wifeB, Marriage, { spouse: manB, child: null });
-    sim.world.add(manB, Marriage, { spouse: wifeB, child: null });
+    wed(sim, wifeA, manA);
+    wed(sim, wifeB, manB);
     const home = homeOf(sim);
     sim.enqueueSetup({ kind: 'assignHouse', entity: wifeA, house: home });
     sim.enqueueSetup({ kind: 'assignHouse', entity: wifeB, house: home });
@@ -1783,10 +1763,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     for (const e of sim.world.query(Stockpile)) sim.world.mut(e, Stockpile).amounts.clear();
     sim.enqueueSetup({ kind: 'dropGood', good: FOOD, x: 4, y: 2, amount: 1 });
     sim.enqueueSetup({ kind: 'dropGood', good: FOOD, x: 20, y: 2, amount: 1 });
-    sim.world.add(woman(), Marriage, { spouse: man(), child: null });
-    sim.world.add(man(), Marriage, { spouse: woman(), child: null });
-    sim.enqueueSetup({ kind: 'assignHouse', entity: woman(), house: home() });
-    sim.enqueueSetup({ kind: 'makeChild', entity: woman(), child: 'female' });
+    orderChildOf(sim, woman(), man(), home());
     sim.step();
     sim.world.mut(home(), Stockpile).amounts.set(FOOD, CHILD_FOOD_UNITS - 2);
     runUntil(sim, () => sim.world.has(home(), MakingLove), 3000, 'larder stocked from both piles');
@@ -1815,8 +1792,7 @@ describe('marry matches the nearest partner', () => {
     expect(findPartnerFor(sim.world, sim.content, woman, sim.terrain, null)).toBe(worker);
 
     const wife = spawn(WOMAN_FIELDS, EAST_FAR_X);
-    sim.world.add(worker, Marriage, { spouse: wife, child: null });
-    sim.world.add(wife, Marriage, { spouse: worker, child: null });
+    wed(sim, worker, wife);
     expect(findPartnerFor(sim.world, sim.content, woman, sim.terrain, null)).toBe(civilian);
   });
 
@@ -1859,8 +1835,7 @@ describe('marry matches the nearest partner', () => {
     // Ranked by the line the man across the water is the nearer, and he is hers to wed.
     expect(findPartnerFor(sim.world, sim.content, woman, terrain, null)).toBe(across);
     const wife = spawn(WOMAN_FIELDS, OWN_BANK_X);
-    sim.world.add(ownBank, Marriage, { spouse: wife, child: null });
-    sim.world.add(wife, Marriage, { spouse: ownBank, child: null });
+    wed(sim, ownBank, wife);
     expect(findPartnerFor(sim.world, sim.content, woman, terrain, limit)).toBe(across);
   });
 });
