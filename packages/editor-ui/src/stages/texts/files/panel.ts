@@ -32,6 +32,7 @@ import {
 } from '@open-northland/map-format';
 import type { EditorDialog } from '../../../controls/dialog.js';
 import type { FilmPreview } from '../../../controls/film-preview.js';
+import type { ToastAction } from '../../../controls/toast.js';
 import type { EditorMessages } from '../../../i18n/index.js';
 import type { UploadConverter } from '../../../uploads/convert.js';
 import type { FilmJobs } from '../../../uploads/film/jobs.js';
@@ -81,7 +82,7 @@ export interface FilesPanelDeps {
   /** The languages of the map, the required one first, which a film's subtitles are offered in. */
   readonly languages: () => readonly Language[];
   readonly scale: () => number;
-  readonly toast: (text: string) => void;
+  readonly toast: (text: string, action?: ToastAction) => void;
   /** Opens a tab of the stage: a use's place, or „Pliki” on a refusal. */
   readonly open: (tab: FilesLeadTo) => void;
   /** Whether „Pliki” is the open tab, the only time it is drawn. */
@@ -313,7 +314,10 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       show();
       const { count } = edit.step.params;
       if (typeof count === 'number' && count > 0) {
-        deps.toast(countText(own.toasts.removedUnused, count, deps.localeTag));
+        deps.toast(countText(own.toasts.removedUnused, count, deps.localeTag), {
+          label: deps.shell.undo,
+          run: () => history.undo(),
+        });
       }
       tab.focusRowAt(0);
     },

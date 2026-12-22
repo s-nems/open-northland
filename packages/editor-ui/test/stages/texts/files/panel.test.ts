@@ -11,6 +11,7 @@ import { assetIdOf, type RecordingProfile, ScriptDocument } from '@open-northlan
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { noise } from '../../../../../content/test/support/noise.js';
 import { textsFixture } from '../../../../../editor/test/fixtures/texts.js';
+import type { ToastAction } from '../../../../src/controls/toast.js';
 import { type EditorMessages, loadEditorMessages } from '../../../../src/i18n/index.js';
 import { createRoomSize } from '../../../../src/stages/texts/files/room-size.js';
 import { createTextsStage, type TextsStage } from '../../../../src/stages/texts/stage.js';
@@ -35,6 +36,8 @@ interface Opened {
   readonly model: MapModel;
   readonly history: History;
   readonly toasts: string[];
+  /** Press the action of the last toast. */
+  readonly pressToast: () => void;
   readonly answers: Map<string, Promise<UploadOutcome>>;
   readonly profiles: ReadonlyMap<string, RecordingProfile | undefined>;
   readonly stage: TextsStage;
@@ -56,6 +59,7 @@ async function open(held = false, envelopes: EnvelopeWriter = IN_THREAD_ENVELOPE
   const model = openMapModel(textsFixture().map, held ? HELD_FILES : undefined);
   const history = createHistory();
   const toasts: string[] = [];
+  let toastAction: ToastAction | undefined;
   const questions: { subMap: string | null; question: string }[] = [];
   const { answers, converter, profiles } = fakeUploads();
   const stage = createTextsStage({
@@ -73,7 +77,10 @@ async function open(held = false, envelopes: EnvelopeWriter = IN_THREAD_ENVELOPE
     openQuestionIn: (subMap, question) => questions.push({ subMap, question }),
     openInRules: () => {},
     openPlayer: () => {},
-    toast: (text) => toasts.push(text),
+    toast(text, action) {
+      toasts.push(text);
+      toastAction = action;
+    },
     uploads: converter,
     films: createFilmJobs(NO_FILMS),
     filmPreview: { play: () => true, dispose: () => {} },
@@ -83,7 +90,8 @@ async function open(held = false, envelopes: EnvelopeWriter = IN_THREAD_ENVELOPE
   });
   document.body.append(stage.element);
   stage.opened();
-  return { model, history, toasts, answers, profiles, stage, words, questions };
+  const pressToast = () => toastAction?.run();
+  return { model, history, toasts, pressToast, answers, profiles, stage, words, questions };
 }
 
 const tabNamed = (name: string) => {
@@ -249,7 +257,7 @@ describe('the „Pliki” tab', () => {
   });
 
   it('asks before removing a file a page uses, moves the keyboard to the next row and to none of its buttons, and toasts „Usuń nieużywane”', async () => {
-    const { model, toasts, answers } = await open();
+    const { model, toasts, pressToast, answers } = await open();
     click(tabNamed('Pliki'));
     click(rowButton('Wstęp: obraz', 'Usuń'));
     expect(document.querySelector('dialog')?.textContent).toContain(
@@ -269,6 +277,9 @@ describe('the „Pliki” tab', () => {
     await settled();
     expect(names()).not.toContain('a');
     expect(toasts.at(-1)).toBe('Usunięto 1 nieużywany plik.');
+    pressToast();
+    await settled();
+    expect(names()).toContain('a');
   });
 
   it('closes the question about a file once an upload lands under it, and removes the file when asked anew', async () => {

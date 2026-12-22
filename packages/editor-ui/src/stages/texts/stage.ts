@@ -239,7 +239,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     filmPreview: deps.filmPreview,
     languages: () => [required(), ...languages.optional()],
     scale: deps.scale,
-    toast: (text) => deps.toast(text),
+    toast: deps.toast,
     open(next) {
       if (tab === next) return;
       tab = next;
