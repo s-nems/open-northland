@@ -74,6 +74,5 @@ describe.runIf(hasRealIr())('landscape walls and dungeon doors', () => {
       sim.run(90 * TICKS_PER_SECOND);
       expect(sim.world.tryGet(hero, components.Health)?.hitpoints).toBeGreaterThan(0);
     },
-    60000,
   );
 });

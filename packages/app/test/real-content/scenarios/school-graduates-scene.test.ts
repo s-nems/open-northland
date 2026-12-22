@@ -45,32 +45,24 @@ function expectStartsOn(sim: Simulation, jobType: number, buildingId: string, go
 /** The assistant's graduate posting over REAL content, where the joinery employs the joiner id the school
  *  teaches (the sandbox rebases workshop slots clear of it). */
 describe.runIf(hasRealIr())('school graduates on real content', () => {
-  it('posts one graduate to the joinery and leaves the other by the school', {
-    timeout: 30_000,
-  }, async () => {
+  it('posts one graduate to the joinery and leaves the other by the school', async () => {
     const sim = await graduatedScene();
     for (const check of schoolGraduatesScene.checks) expect(check.predicate(sim), check.label).toBe(true);
     const posted = graduateJoiners(sim).filter((e) => sim.world.has(e, components.JobAssignment));
     expect(posted).toHaveLength(1);
   });
 
-  it('posts a smith taught plate armour to the smithy that makes it, forging plate', {
-    timeout: 30_000,
-  }, async () => {
+  it('posts a smith taught plate armour to the smithy that makes it, forging plate', async () => {
     const sim = await graduatedScene();
     expectStartsOn(sim, JOB_SMITH, 'work_smithy_01', PLATE_ARMOR_GOOD);
   });
 
-  it('posts a baker taught cakes to the bakery, baking cakes', {
-    timeout: 30_000,
-  }, async () => {
+  it('posts a baker taught cakes to the bakery, baking cakes', async () => {
     const sim = await graduatedScene();
     expectStartsOn(sim, JOB_BAKER, 'work_bakery_01', CAKE_GOOD);
   });
 
-  it('teaches a tailor leather armour, which he then makes', {
-    timeout: 30_000,
-  }, async () => {
+  it('teaches a tailor leather armour, which he then makes', async () => {
     const sim = await graduatedScene();
     expectStartsOn(sim, JOB_TAILOR, 'work_tailor_01', LEATHER_ARMOR_GOOD);
   });

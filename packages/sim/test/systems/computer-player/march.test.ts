@@ -435,7 +435,7 @@ describe('military module - the catapults at the objective', () => {
   });
 });
 
-describe('military module - a marching wave through a save', { timeout: 60_000 }, () => {
+describe('military module - a marching wave through a save', () => {
   /** Ticks to wait for the seat to launch its wave. */
   const LAUNCH_TICKS = 6000;
   /** Ticks the wave walks before the save, so it is under way. */

@@ -22,7 +22,7 @@ function inLane(lane: TightGapLane, at: { hx: number; hy: number }): boolean {
 }
 
 describe.runIf(hasRealIr())('vehicle-tight-gap on real content', () => {
-  it('passes the two-node house gap and detours round the one-node gap', { timeout: 60_000 }, async () => {
+  it('passes the two-node house gap and detours round the one-node gap', async () => {
     const { merge } = await loadContentUnderTest();
     const sim = createSceneSim(vehicleTightGapScene, { content: merge.content });
     const lanes = tightGapLanes(sim);

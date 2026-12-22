@@ -43,9 +43,7 @@ const PLOT_SEARCH_NODES = 16;
 describe.runIf(hasRealIr() && existsSync(realMapPath(MAP_ID)))(
   'construction crew latency on a decoded map',
   () => {
-    it('idle builders leave their chatter for a new site within a planner pass', {
-      timeout: 120_000,
-    }, async () => {
+    it('idle builders leave their chatter for a new site within a planner pass', async () => {
       // Progression off: the seat's first house waits on a discovered good otherwise, and the crew's
       // latency is what this measures.
       const { sim, ir } = await realMapWorld({

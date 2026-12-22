@@ -13,9 +13,6 @@ import type { ContentIr } from '../../src/ir/rows.js';
 // `@open-northland/render` costs seconds that would otherwise be charged to the first test's timeout.
 await import('../../src/map/terrain.js');
 
-/** Generous: even primed, a cold-cache run pays a real (multi-second) transform for this graph. */
-const TERRAIN_TIMEOUT_MS = 30_000;
-
 type Coords = [number, number, number, number, number, number];
 const COORDS: Coords = [0, 0, 63, 63, 0, 63];
 
@@ -70,7 +67,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('the real-terrain missing-content policy', { timeout: TERRAIN_TIMEOUT_MS }, () => {
+describe('the real-terrain missing-content policy', () => {
   it('rejects with MissingTerrainError when content/ir.json is not served', async () => {
     const notServed: typeof fetch = () => Promise.resolve(new Response(null, { status: 404 }));
     vi.stubGlobal('fetch', notServed);

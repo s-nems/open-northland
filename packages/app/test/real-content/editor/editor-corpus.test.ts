@@ -64,8 +64,6 @@ const PLAYED_MAP = 'mroczny_swiat';
 /** Reading and checking each map twice, saving each copy twice and reading it back twice; a hang guard
  *  sized for a contended machine. */
 const CORPUS_TIMEOUT_MS = 300_000;
-/** Building the played map's world and running it. */
-const PLAY_TIMEOUT_MS = 120_000;
 const COPY = {
   id: '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d',
   made: { release: 'dev', at: '2026-11-27T10:00:00Z' },
@@ -307,27 +305,23 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))(
       );
     });
 
-    it(
-      'builds from what it saved the world its documents build, and plays',
-      async () => {
-        const saved = read?.played ?? null;
-        if (saved === null) throw new Error(`${PLAYED_MAP} was not read`);
-        const ir = rawIrUnderTest() as ContentIr;
-        const { merge } = await loadContentUnderTest();
-        const fetchFile = storeFetch(saved.files);
-        // The game's own way to a map's documents, as it starts a match on it.
-        const [terrain, lowered] = await Promise.all([
-          loadTerrainMap(COPY.id, fetchFile),
-          loadMapScript(COPY.id, ir, fetchFile),
-        ]);
-        if (terrain === null || lowered === null)
-          throw new Error(`the saved copy of ${PLAYED_MAP} does not load`);
-        const sim = journeyWorld(terrain, lowered, { ir, content: merge.content });
-        expect(worldFacts(sim)).toEqual(saved.facts);
-        sim.run(JOURNEY_TICKS);
-        expect(sim.checkInvariants()).toEqual([]);
-      },
-      PLAY_TIMEOUT_MS,
-    );
+    it('builds from what it saved the world its documents build, and plays', async () => {
+      const saved = read?.played ?? null;
+      if (saved === null) throw new Error(`${PLAYED_MAP} was not read`);
+      const ir = rawIrUnderTest() as ContentIr;
+      const { merge } = await loadContentUnderTest();
+      const fetchFile = storeFetch(saved.files);
+      // The game's own way to a map's documents, as it starts a match on it.
+      const [terrain, lowered] = await Promise.all([
+        loadTerrainMap(COPY.id, fetchFile),
+        loadMapScript(COPY.id, ir, fetchFile),
+      ]);
+      if (terrain === null || lowered === null)
+        throw new Error(`the saved copy of ${PLAYED_MAP} does not load`);
+      const sim = journeyWorld(terrain, lowered, { ir, content: merge.content });
+      expect(worldFacts(sim)).toEqual(saved.facts);
+      sim.run(JOURNEY_TICKS);
+      expect(sim.checkInvariants()).toEqual([]);
+    });
   },
 );

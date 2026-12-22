@@ -175,6 +175,6 @@ describe.runIf(hasRealIr())('the breeder cycle over merged real content', () => 
       for (const ware of slayWares(merge.content, actors)) {
         expect(stock.get(ware) ?? 0, `the slaughter banked no ${ware}`).toBeGreaterThan(0);
       }
-    }, 60_000);
+    });
   }
 });

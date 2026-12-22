@@ -211,7 +211,7 @@ describe.runIf(hasRealIr())('field-farming cycle over merged real content', () =
         banked = sim.world.get(workplaceEntity, Stockpile).amounts.get(crop.typeId) ?? 0;
       }
       expect(banked, `no ${goodId} ever reached the store - the field loop stalled`).toBeGreaterThan(0);
-    }, 60_000);
+    });
   }
 
   it('sows nothing on ground without the biocanplanton flag', async () => {
@@ -219,5 +219,5 @@ describe.runIf(hasRealIr())('field-farming cycle over merged real content', () =
     const { sim } = buildScenario(merge.content, 'wheat', TERRAIN_BARREN);
     for (let t = 0; t < BARREN_TICKS; t++) sim.step();
     expect(standingFields(sim)).toBe(0);
-  }, 30_000);
+  });
 });

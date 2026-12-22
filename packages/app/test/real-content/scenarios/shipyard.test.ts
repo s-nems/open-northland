@@ -145,5 +145,5 @@ describe.runIf(hasRealIr())('shipbuilding over real content', () => {
     if (launched === undefined) throw new Error(`no ship by tick ${sim.tick}`);
     expect(sim.world.get(launched, Vehicle).moored).toBe(true);
     expect(sim.checkInvariants()).toEqual([]);
-  }, 120_000);
+  });
 });

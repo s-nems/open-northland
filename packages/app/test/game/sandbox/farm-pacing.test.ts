@@ -147,12 +147,7 @@ const LONE_FIRST_GRAIN_TICKS = 3600;
  *  and seeds. */
 const MAX_STAGE_SHARE = 0.7;
 
-/** Whichever test runs first pays for both memoized 14 400-tick runs, ~1 s on a quiet machine.
- *  A loaded full suite stretches that past vitest's 5 s default (13.4 s observed). The budget is a
- *  hang-guard sized ~30x the quiet run, not a benchmark. */
-const PACING_RUN_TIMEOUT_MS = 60_000;
-
-describe('farm pacing against the original', { timeout: PACING_RUN_TIMEOUT_MS }, () => {
+describe('farm pacing against the original', () => {
   // A lone farmer and a full crew: the two ends the plot-size and per-farmer-rate contracts compare.
   const LONE = 1;
   const FULL_CREW = 4;

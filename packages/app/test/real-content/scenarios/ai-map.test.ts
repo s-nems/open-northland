@@ -30,9 +30,7 @@ const RUN_TICKS = (5 * systems.COMPUTER_DECISION_INTERVAL_TICKS) / 2;
  */
 describe.runIf(hasRealIr() && existsSync(realMapPath(MAP_ID)))('strategic AI on a decoded map', () => {
   // A heavy real-content run: ~17k spawned resource nodes + RUN_TICKS with AI decisions.
-  it('an AI-flagged seat opens its build order from the authored headquarters', {
-    timeout: 60_000,
-  }, async () => {
+  it('an AI-flagged seat opens its build order from the authored headquarters', async () => {
     const { sim, ir, content } = await realMapWorld({ mapId: MAP_ID, machineSeats: [AI_SEAT] });
     // Resolve the headquarters typeId from the served IR by its stable id (the same 'headquarters'
     // join the sim keys on) rather than inlining the decoded number, so the assertion still checks

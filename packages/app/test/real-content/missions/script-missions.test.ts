@@ -19,10 +19,6 @@ import { realLoweredScripts, realMapWorld } from '../real-map-world.js';
 /** Passes to run a script for: enough that a mission with a short `TimeGone` fires. */
 const SCRIPT_RUN_PASSES = 6;
 
-/** Building and stepping a real campaign world costs about a second on its own, and the suite runs
- *  these files in parallel; the default 5s budget is not enough under that load. */
-const REAL_MAP_TIMEOUT_MS = 30_000;
-
 /** A CnMod campaign map that opens with 104 of its 149 missions active: a real world and a real
  *  script, which opens on a briefing. */
 const CAMPAIGN_MAP = 'ucieczka_z_gazy';
@@ -73,27 +69,23 @@ describe.runIf(hasRealIr() && existsSync(resolve(contentDir(), 'maps')))(
         expect(`${field}: ${resolved > 0}`).toBe(`${field}: true`);
       }
     });
-    it(
-      'runs a real campaign map with its script on, exactly as `?missions=on` builds it',
-      async () => {
-        const { sim } = await realMapWorld({ mapId: CAMPAIGN_MAP, machineSeats: [], missions: true });
-        // Events live for one tick, so the briefing is caught as the run goes.
-        const briefings: number[] = [];
-        for (let tick = 0; tick < systems.MISSION_EVALUATION_TICKS * SCRIPT_RUN_PASSES; tick++) {
-          sim.step();
-          for (const event of sim.events.current()) {
-            if (event.kind === 'missionCutscene') briefings.push(event.page);
-          }
+    it('runs a real campaign map with its script on, exactly as `?missions=on` builds it', async () => {
+      const { sim } = await realMapWorld({ mapId: CAMPAIGN_MAP, machineSeats: [], missions: true });
+      // Events live for one tick, so the briefing is caught as the run goes.
+      const briefings: number[] = [];
+      for (let tick = 0; tick < systems.MISSION_EVALUATION_TICKS * SCRIPT_RUN_PASSES; tick++) {
+        sim.step();
+        for (const event of sim.events.current()) {
+          if (event.kind === 'missionCutscene') briefings.push(event.page);
         }
-        const records = components.missionRecords(sim.world);
-        expect(records.filter((r) => r.evaluated).length).toBeGreaterThan(0);
-        // The world is real, so its placements carried their authored ids in with them.
-        expect(sim.world.canonicalQuery(components.MissionObjectId).length).toBeGreaterThan(0);
-        // The campaign opens on its briefing, which the window would open on and replay.
-        expect(briefings.length).toBeGreaterThan(0);
-        expect(sim.missionBriefingPage()).toBe(briefings[0]);
-      },
-      REAL_MAP_TIMEOUT_MS,
-    );
+      }
+      const records = components.missionRecords(sim.world);
+      expect(records.filter((r) => r.evaluated).length).toBeGreaterThan(0);
+      // The world is real, so its placements carried their authored ids in with them.
+      expect(sim.world.canonicalQuery(components.MissionObjectId).length).toBeGreaterThan(0);
+      // The campaign opens on its briefing, which the window would open on and replay.
+      expect(briefings.length).toBeGreaterThan(0);
+      expect(sim.missionBriefingPage()).toBe(briefings[0]);
+    });
   },
 );

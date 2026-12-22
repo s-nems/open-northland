@@ -28,8 +28,6 @@ import { bundleTestWorker } from '../support/session-worker/start-worker.js';
  */
 
 const NET_WORKER_ENTRY = fileURLToPath(new URL('../support/net-worker/node-net-worker.ts', import.meta.url));
-const WORKER_BUNDLE_TIMEOUT_MS = 60_000;
-const TEST_TIMEOUT_MS = 120_000;
 /** Four times the base rate, so the slow display falls behind within seconds. */
 const SESSION_SPEED = 4;
 const LINK = { latencyMs: 20, jitterMs: 4 };
@@ -88,12 +86,10 @@ function stageFor(): Stage {
 let bundle: Awaited<ReturnType<typeof bundleTestWorker>>;
 beforeAll(async () => {
   bundle = await bundleTestWorker(NET_WORKER_ENTRY);
-}, WORKER_BUNDLE_TIMEOUT_MS);
+});
 afterAll(() => bundle.dispose());
 
-it('governs the room to the rate a slow display draws, and releases it once the display recovers', {
-  timeout: TEST_TIMEOUT_MS,
-}, async () => {
+it('governs the room to the rate a slow display draws, and releases it once the display recovers', async () => {
   const stage = stageFor();
   const peer = new HeadlessClient({
     token: 'token-peer-0123456789',

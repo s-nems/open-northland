@@ -51,8 +51,6 @@ import {
 
 /** The smallest map whose ground goes in from disk through the original-format entrance. */
 const FROM_DISK_MAPS: readonly string[] = ['demo_mainmenu_10'];
-/** Converting, editing, saving and building a map on a contended machine. */
-const FROM_DISK_TIMEOUT_MS = 120_000;
 const SAVED = { release: 'dev', at: '2026-11-27T12:00:00Z' };
 const PACK = 'ab'.repeat(32);
 
@@ -178,6 +176,5 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('the journey of a map from 
       sim.run(JOURNEY_TICKS);
       expect(sim.checkInvariants()).toEqual([]);
     },
-    FROM_DISK_TIMEOUT_MS,
   );
 });

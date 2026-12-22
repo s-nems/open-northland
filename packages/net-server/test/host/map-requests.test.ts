@@ -92,7 +92,7 @@ describe('a room map at the cap on the relay host', () => {
       [creator, ...joiners].map(() => WebSocket.OPEN),
     );
     for (const member of [creator, ...joiners]) member.socket.terminate();
-  }, 60_000);
+  });
 
   it('serves every member a creator deposit made once, whatever it was asked', async () => {
     host = await startRelayHost({ port: 0, host: '127.0.0.1' });
@@ -102,7 +102,7 @@ describe('a room map at the cap on the relay host', () => {
     await Promise.all(joiners.map((joiner) => joiner.next(isMap)));
     expect(creator.socket.readyState).toBe(WebSocket.OPEN);
     for (const member of [creator, ...joiners]) member.socket.terminate();
-  }, 60_000);
+  });
 
   it('closes a creator that uploads three copies at once, and passes the room to the next member', async () => {
     host = await startRelayHost({ port: 0, host: '127.0.0.1' });
@@ -118,5 +118,5 @@ describe('a room map at the cap on the relay host', () => {
     // The members stay in the room under a new creator, which lacks the map, so the room asks it.
     expect(passed.kind === 'room' && passed.room.members.map((member) => member.nick)).toEqual(JOINERS);
     for (const member of joiners) member.socket.terminate();
-  }, 60_000);
+  });
 });

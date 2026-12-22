@@ -62,14 +62,14 @@ describe('a room envelope at its caps', () => {
     const trailer = new DataView(lying.buffer, lying.byteOffset, lying.byteLength);
     trailer.setUint32(lying.byteLength - GZIP_ISIZE_FROM_END, 1, true);
     await expect(decodeMapTransfer(bytesToBase64(lying), expected())).rejects.toThrow(/inflates past/);
-  }, 30_000);
+  });
 
   it('hands the JSON parser documents up to their own bound and never a byte more', async () => {
     const atBound = wire(paddedDocuments(DOCUMENTS_JSON_BOUND));
     await expect(decodeMapTransfer(atBound, expected())).resolves.toMatchObject({ mapId: 'island' });
     const past = wire(paddedDocuments(DOCUMENTS_JSON_BOUND + 1));
     await expect(decodeMapTransfer(past, expected())).rejects.toThrow(/exceed their bound/);
-  }, 30_000);
+  });
 
   it('takes as many files as a map may list, holding exactly the bytes they may hold', async () => {
     const count = MAX_MAP_ASSETS;
@@ -102,7 +102,7 @@ describe('a room envelope at its caps', () => {
         expected(),
       ),
     ).resolves.toBeTruthy();
-  }, 60_000);
+  });
 
   it('sends the documents alone when they and the files pass the relay limit together', async () => {
     const pictureBytes = ASSET_MAX_BYTES['image/png'];
@@ -121,7 +121,7 @@ describe('a room envelope at its caps', () => {
     const received = await decodeMapTransfer(blob, { ...expected(), fingerprint: local.fingerprint });
     expect(readVerifiedMapDocuments(received).meta?.assets).toHaveLength(pictures.length);
     expect(deliveredMapFiles(received)).toBeNull();
-  }, 60_000);
+  });
 
   it('sends the films that fit beside the other files in listing order, as the measure says', async () => {
     // Films gzip cannot shrink: the first fits, the second not beside it, the third after it does.
@@ -150,7 +150,7 @@ describe('a room envelope at its caps', () => {
       files,
     );
     expect(measure?.filmsLeftOut).toEqual([tooLarge.id]);
-  }, 60_000);
+  });
 
   it('reads at most the relay limit of films from one envelope before a byte of them is checked', async () => {
     // Two films the format holds, which together pass what one envelope carries.
@@ -166,7 +166,7 @@ describe('a room envelope at its caps', () => {
     await expect(decodeMapTransfer(bytesToBase64(gzipSync(text)), expected())).rejects.toThrow(
       /exceed their size limit/,
     );
-  }, 30_000);
+  });
 
   it('can retain a large local document while refusing its relay envelope', async () => {
     const script = wordyScriptDocument(
@@ -176,5 +176,5 @@ describe('a room envelope at its caps', () => {
     const source = verifyMapDocuments('island', MAP, script);
     expect(source.fingerprint).toMatch(/^[a-f0-9]{64}$/);
     await expect(encodeMapTransfer(source, origin)).rejects.toThrow(/envelope exceeds/);
-  }, 60_000);
+  });
 });

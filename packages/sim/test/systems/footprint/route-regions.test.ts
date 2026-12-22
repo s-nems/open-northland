@@ -125,9 +125,7 @@ describe('routeRegions', () => {
 });
 
 describe('routeRegions under changing blockers', () => {
-  it('answers like a cold flood after every random wall, building and landscape change', {
-    timeout: RANDOM_TEST_TIMEOUT_MS,
-  }, () => {
+  it('answers like a cold flood after every random wall, building and landscape change', () => {
     const sim = new Simulation({
       seed: 1,
       content: blockerContent(),
@@ -266,8 +264,6 @@ const RANDOM_SEED = 7;
 const RANDOM_MAP_COLS = 24;
 const RANDOM_MAP_ROWS = 16;
 const RANDOM_ROUNDS = 40;
-/** Eighty rounds of cold-flood reference checks: slow by design, and slower on a loaded machine. */
-const RANDOM_TEST_TIMEOUT_MS = 60_000;
 const MAX_CHANGES_PER_ROUND = 3;
 const QUERIES_PER_ROUND = 20;
 /** Walls up to this many nodes plus two on a side. */

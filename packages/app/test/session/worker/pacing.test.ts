@@ -11,7 +11,6 @@ import type { TestWorldBoot } from '../../support/session-worker/test-world.js';
  * its clock slows the clock instead of idling.
  */
 
-const WORKER_BUNDLE_TIMEOUT_MS = 60_000;
 const DISPLAY_FRAME_MS = 1000 / 60;
 /** A main thread busy for most of a frame, as a late-game view at x10 can be. */
 const SLOW_FRAME_MS = 120;
@@ -113,7 +112,7 @@ describe('worker pacing', () => {
   let bundle: Awaited<ReturnType<typeof bundleTestWorker>>;
   beforeAll(async () => {
     bundle = await bundleTestWorker();
-  }, WORKER_BUNDLE_TIMEOUT_MS);
+  });
   afterAll(() => bundle.dispose());
 
   it('leads the drawn tick by two frames at most at x30 and 60 frames a second, one batch a frame', async () => {

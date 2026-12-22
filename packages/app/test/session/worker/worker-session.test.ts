@@ -79,7 +79,6 @@ const UNDRAWN_TICKS = 5;
 /** Frames between two submissions, so they land at scattered worker ticks. */
 const SUBMIT_EVERY_FRAMES = 7;
 const AFTER_RESTORE_TICKS = 20;
-const WORKER_BUNDLE_TIMEOUT_MS = 60_000;
 /** A run the replacing boot lands in the middle of. */
 const LONG_RUN_TICKS = 100_000;
 /** How long the replaced session is watched for posts. */
@@ -108,7 +107,7 @@ describe('session worker host', () => {
   let bundle: Awaited<ReturnType<typeof bundleTestWorker>>;
   beforeAll(async () => {
     bundle = await bundleTestWorker();
-  }, WORKER_BUNDLE_TIMEOUT_MS);
+  });
   afterAll(() => bundle.dispose());
 
   for (const id of PARITY_SCENES) {

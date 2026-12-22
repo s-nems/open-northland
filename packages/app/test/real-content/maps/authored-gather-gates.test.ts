@@ -93,5 +93,5 @@ describe.runIf(hasRealIr())('authored decoded-map humans - gathering XP gates', 
       banked += sim.world.get(e, Stockpile).amounts.get(GOOD_IRON) ?? 0;
     }
     expect(banked).toBeGreaterThan(0);
-  }, 120000);
+  });
 });
