@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { catalogueIndex } from '../../src/catalogue/index.js';
-import { APPLY_EDITS_NAME, EXAMPLE_BATCH } from '../../src/edits/index.js';
+import { APPLY_EDITS_NAME } from '../../src/edits/index.js';
 import { toolListing } from '../../src/tools/index.js';
 import { agentPorts } from '../support/agent-map.js';
+import { EXAMPLE_BATCH } from '../support/example-batch.js';
 import { schemaErrors } from '../support/json-schema.js';
 
 /** The concepts whose `Example:` facts are ops. */

@@ -1,5 +1,5 @@
 export { EDIT_CODES, type EditCode } from './codes.js';
-export { APPLY_EDITS_DESCRIPTION, EXAMPLE_BATCH } from './description.js';
+export { APPLY_EDITS_DESCRIPTION } from './description.js';
 export { ENTITY_TYPES, HANDLERS } from './engine.js';
 export { MAX_NOTE_CHARS } from './envelope.js';
 export type { Draft, EntityHandler, EntityType, OpHandler, Touch, Validation } from './handler.js';

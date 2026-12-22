@@ -1,3 +1,4 @@
+/** A batch that applies to an English map holding people group gp1, rule r1 and node 4,2. */
 const EXAMPLE = {
   note: 'Add the beach quest',
   ops: [
@@ -16,10 +17,6 @@ const EXAMPLE = {
     { op: 'add_lines', id: 'r1', actions: [{ kind: 'switchOnRule', rule: '$arrive' }] },
   ],
 };
-
-/** The example batch the description shows, which applies to an English map holding people group gp1,
- *  rule r1 and node 4,2. */
-export const EXAMPLE_BATCH: unknown = EXAMPLE;
 
 export const APPLY_EDITS_DESCRIPTION = [
   "Writes one scope's scripting, units and players as one undo step: every op is checked first, then all apply or none does.",
