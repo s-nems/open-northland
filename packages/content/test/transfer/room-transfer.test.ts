@@ -440,6 +440,10 @@ it('lets the creator upload again on the next request after its write failed', a
   await vi.waitFor(() => expect(transfer.verified()).not.toBeNull(), SOON);
   transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
   await vi.waitFor(() => expect(onError).toHaveBeenCalledOnce(), SOON);
+  // The relay repeats the room's view at every ping and member change: no ask for the map.
+  transfer.observe(room());
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(client.sendBlob).not.toHaveBeenCalled();
   transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
   await vi.waitFor(() => expect(client.sendBlob).toHaveBeenCalledOnce(), SOON);
   transfer.dispose();
