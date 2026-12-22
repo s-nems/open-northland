@@ -159,7 +159,7 @@ export function choiceList(
     root.append(field.element);
     // Enter picks the one entry the search leaves.
     input.addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter' || left.length !== 1) return;
+      if (event.key !== 'Enter' || event.isComposing || left.length !== 1) return;
       event.preventDefault();
       drawn[0]?.row.click();
     });

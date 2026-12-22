@@ -42,7 +42,7 @@ export function createSearchField(
   input.addEventListener('focus', showTip);
   input.addEventListener('blur', showTip);
   input.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
+    if (event.key !== 'Escape' || event.isComposing) return;
     if (input.value === '') {
       if (leave === undefined) input.blur();
       else leave();

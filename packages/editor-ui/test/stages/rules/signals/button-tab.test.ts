@@ -127,6 +127,15 @@ describe('the Akcje tab', () => {
     expect(model.main.texts.texts.t2).toEqual({ pol: 'Wezwij pomoc' });
   });
 
+  it('takes no Enter of an input method as the caption', async () => {
+    const { model } = await openButtons(rulesScript());
+    addThing('Przycisk');
+    const field = keyed<HTMLInputElement>('button.text');
+    field.value = 'bangzhu';
+    key(field, { key: 'Enter', isComposing: true });
+    expect([field.value, model.main.texts.texts.t2]).toEqual(['bangzhu', { pol: 'Przycisk 1' }]);
+  });
+
   it('takes a cost of goods, each change of it one undo step, and reads free without one', async () => {
     const { model, history } = await openButtons(withButton(), GOODS);
     const cost = () => model.main.script.buttons?.[0]?.cost;

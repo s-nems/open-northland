@@ -80,6 +80,8 @@ function typedInput(
   input.setAttribute('aria-label', label);
   input.addEventListener('change', () => settle(input));
   input.addEventListener('keydown', (event) => {
+    // An input method's Enter takes its candidate, and its Esc drops it.
+    if (event.isComposing) return;
     if (event.key === 'Enter') settle(input);
     if (event.key !== 'Escape') return;
     if (input.value !== input.defaultValue) {
@@ -107,7 +109,7 @@ function typedLines(
   input.setAttribute('aria-label', label);
   input.addEventListener('change', () => settle(input));
   input.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
+    if (event.key !== 'Escape' || event.isComposing) return;
     if (input.value !== input.defaultValue) {
       event.preventDefault();
       input.value = input.defaultValue;

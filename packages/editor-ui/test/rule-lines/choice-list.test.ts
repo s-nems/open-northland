@@ -33,12 +33,15 @@ describe('a slot list with a search', () => {
     document.body.replaceChildren(list);
     const search = list.querySelector<HTMLInputElement>('input[type="search"]');
     if (search === null) throw new Error('no search');
-    const typed = (text: string) => {
+    const typed = (text: string, isComposing = false) => {
       search.value = text;
       search.dispatchEvent(new Event('input'));
-      search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, isComposing }));
     };
     typed('o');
+    expect(picked).toEqual([]);
+    // An input method's Enter takes its candidate, not the entry.
+    typed('zato', true);
     expect(picked).toEqual([]);
     typed('zato');
     expect(picked).toEqual(['Zatoka']);
