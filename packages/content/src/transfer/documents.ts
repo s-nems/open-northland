@@ -6,6 +6,7 @@ import {
   assetShareOf,
   type BriefingDocument,
   decodeTerrain,
+  isPictureType,
   type LoweredScript,
   MAP_DOCUMENT_SUFFIXES,
   MAP_DOCUMENTS,
@@ -254,6 +255,15 @@ export function missingFilms(handle: VerifiedMapDocuments): readonly AssetId[] {
     .filter((asset) => assetShareOf(asset.type) === 'films')
     .filter((film) => assets.kind === 'none' || !assets.files.has(film.id))
     .map((film) => film.id);
+}
+
+/** The menu picture a room delivered with `handle`; null for a copy without its own delivered
+ *  files, without a pictured meta, or whose picture stayed behind. */
+export function deliveredMapPicture(handle: VerifiedMapDocuments): MapAssetFile | null {
+  const { assets, parsed } = retainedOf(handle);
+  if (assets.kind !== 'delivered' || parsed.meta?.picture === undefined) return null;
+  const file = assets.files.get(parsed.meta.picture);
+  return file !== undefined && isPictureType(file.type) ? file : null;
 }
 
 /** Where the mission book reads the files a room delivered with `handle`; null for a copy whose files,

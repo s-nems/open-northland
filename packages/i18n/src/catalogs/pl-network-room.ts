@@ -59,4 +59,5 @@ export const plNetworkRoom: { readonly [Key in keyof typeof enNetworkRoom]: stri
   unseated: 'Obserwator',
   disconnected: 'Brak połączenia',
   load: '{ms} ms/krok, w buforze {buffered}',
+  mapChanged: 'Zmieniono mapę. Zajmij miejsce i sprawdź pliki gry.',
 };

@@ -33,6 +33,7 @@ export const CLIENT_KINDS = keysOf<ClientMessageKind>({
   banMember: true,
   setReady: true,
   setSettings: true,
+  setMap: true,
   setCompatibility: true,
   start: true,
   loaded: true,
@@ -117,6 +118,12 @@ export function parseClientMessage(value: unknown): ClientMessage {
       )
         throw new Error(`setSettings: the room ${ROOM_CREATION_FIELDS.join(', ')} are immutable`);
       return { kind, settings: parseLobbySettings(raw.settings, 'setSettings.settings') };
+    case 'setMap':
+      return {
+        kind,
+        settings: parseRoomSettings(raw.settings, 'setMap.settings'),
+        seats: parseSeatSetups(raw.seats, 'setMap.seats'),
+      };
     case 'setCompatibility':
       return { kind, compatibility: parseCompatibility(raw.compatibility, 'setCompatibility.compatibility') };
     case 'setReady':

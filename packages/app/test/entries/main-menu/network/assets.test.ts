@@ -12,7 +12,12 @@ import { RelayClient } from '@open-northland/net-client';
 import { type LobbyCompatibility, PROTOCOL_VERSION, type RoomView } from '@open-northland/net-protocol';
 import { exportSaveGame, type SaveGame, Simulation } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
-import { scriptDocument } from '../../../../../content/test/support/catalog-maps.js';
+import {
+  briefingDocument,
+  metaDocument,
+  scriptDocument,
+  textsDocument,
+} from '../../../../../content/test/support/catalog-maps.js';
 import { decodedTerrain } from '../../../../../content/test/support/world-maps.js';
 import { testContent } from '../../../../../sim/test/fixtures/content.js';
 import { roomAssets } from '../../../../src/entries/main-menu/network/assets.js';
@@ -169,6 +174,25 @@ describe('room assets coordinator', () => {
     h.assets.observe(null);
     expect(h.assets.mapSlots()).toBeNull();
   });
+  it('lists a transferred map for the room card when this client lacks the map', async () => {
+    const h = harness();
+    h.assets.observe(room());
+    const script = scriptDocument('forest', {
+      seats: [{ seat: 0, control: 'human', tribe: 'viking', color: 'blue' }],
+    });
+    const handle = verifyMapDocuments('forest', FOREST, script, {
+      meta: metaDocument('forest', { title: { pol: 'Puszcza' }, listing: { types: ['multiplayer'] } }),
+      texts: textsDocument('forest'),
+      briefing: briefingDocument('forest'),
+    });
+    h.deliver(handle);
+    await settle();
+    expect(h.assets.mapListing()).toMatchObject({ id: 'forest', title: 'Puszcza' });
+    expect(h.changed).toHaveBeenCalled();
+    h.assets.observe(null);
+    expect(h.assets.mapListing()).toBeNull();
+  });
+
   it('takes no map the game would refuse, and says why to this member', async () => {
     setActiveLocale('pol');
     const missing: StageRefusals = {
@@ -333,5 +357,54 @@ describe('room assets coordinator', () => {
     h.assets.retry();
     expect(h.assets.savedRoster()).toBeNull();
     expect(h.changed).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not expose roster hints when save validation fails', async () => {
+    const h = harness();
+    h.validate.mockRejectedValue(new Error('invalid saved world'));
+    h.assets.observe(room());
+    h.deliver(MAP);
+    h.assets.observeMessage(BLOB);
+    await settle();
+    expect(h.assets.savedRoster()).toBeNull();
+    expect(h.assets.initialSave()).toBeNull();
+    expect(h.changed).not.toHaveBeenCalled();
+  });
+
+  it('passes prepared and missing map handles directly instead of refetching documents', async () => {
+    const h = harness();
+    h.assets.prepare(null, MAP);
+    expect(h.transfer.prepare).toHaveBeenCalledWith(MAP);
+    h.assets.observe(room());
+    h.deliver(null);
+    await settle();
+    expect(h.load).toHaveBeenCalledWith(MAP.mapId, null);
+    h.deliver(MAP);
+    await settle();
+    expect(h.load).toHaveBeenLastCalledWith(MAP.mapId, MAP);
+  });
+
+  it('clears the old map and report when the room replaces its world', async () => {
+    const h = harness();
+    h.assets.observe(room());
+    h.deliver(MAP);
+    await settle();
+    expect(h.assets.verifiedMap()).toBe(MAP);
+    expect(h.load).toHaveBeenCalledWith('forest', MAP);
+    const sent = h.sent.length;
+    const base = room();
+    const settings = { ...base.settings };
+    delete settings.initialSave;
+    const moved = {
+      ...base,
+      settings: { ...settings, world: { kind: 'map' as const, mapId: 'other' } },
+    };
+    h.assets.observe(moved);
+    expect(h.assets.verifiedMap()).toBeNull();
+    expect(h.sent).toHaveLength(sent);
+    h.deliver(MAP);
+    await settle();
+    expect(h.load).toHaveBeenLastCalledWith('other', MAP);
+    expect(h.assets.verifiedMap()).toBe(MAP);
   });
 });

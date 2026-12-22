@@ -13,6 +13,8 @@ interface MapPickOptions {
   readonly onChoose: (item: MapSelectItem) => void;
   readonly onBack: () => void;
   readonly onMaps: (maps: readonly MapSelectItem[]) => void;
+  /** Switches this list to another picker, such as the save list of a room's map change. */
+  readonly alternate?: { readonly label: string; readonly action: () => void };
 }
 
 /** A map a room can be made on: one the multiplayer list takes, with a seat for the room's creator, which
@@ -123,6 +125,12 @@ export function roomMapPick(options: MapPickOptions) {
   });
   openButton.addEventListener('click', openCatalogue);
   tools.append(openButton);
+  if (options.alternate !== undefined) {
+    const alternate = node('button', 'main-menu__ghost', options.alternate.label);
+    alternate.type = 'button';
+    alternate.addEventListener('click', options.alternate.action);
+    tools.append(alternate);
+  }
   if (imports !== null) tools.append(imports.pickers);
   tools.append(picker.tabs);
   head.append(back, title, tools);
