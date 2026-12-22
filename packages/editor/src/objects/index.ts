@@ -60,7 +60,6 @@ export {
   sharedAt,
 } from './equipment.js';
 export {
-  type ErasedObjects,
   type EraserMarks,
   erasedGroups,
   eraseObjects,

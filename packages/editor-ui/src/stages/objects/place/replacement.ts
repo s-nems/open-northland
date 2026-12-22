@@ -1,6 +1,6 @@
 import type { History } from '@open-northland/editor/history';
 import type { CatalogueText, MapModel, MapScopeModel } from '@open-northland/editor/model';
-import { type ErasedObjects, type NewOwnedUnit, replaceObjects } from '@open-northland/editor/objects';
+import { type NewOwnedUnit, type ObjectSet, replaceObjects } from '@open-northland/editor/objects';
 import type { HeadquartersTest } from '@open-northland/editor/players';
 import type { EditorMessages } from '../../../i18n/index.js';
 import { askAboutGroups } from '../group-question.js';
@@ -9,7 +9,7 @@ import { askAboutGroups } from '../group-question.js';
  *  seat it stands, null for another kind; the placement, whether it placed; and what follows it, the
  *  words of why it placed nothing where it did not. */
 export interface Replacement {
-  readonly cleared: ErasedObjects;
+  readonly cleared: ObjectSet;
   readonly step: CatalogueText;
   readonly unit: NewOwnedUnit | null;
   readonly place: () => boolean;
@@ -35,7 +35,7 @@ export function askingReplacement(deps: AskingReplacementDeps): (replacement: Re
   const { model, scope } = deps;
   return ({ cleared, step: name, unit, place, placed, failed }) => {
     const step = { name, stage: 'objects' } as const;
-    const commit = (chosen: ErasedObjects): void => {
+    const commit = (chosen: ObjectSet): void => {
       if (replaceObjects(model, deps.history, scope.subMap, chosen, step, place)) placed();
       else failed();
     };

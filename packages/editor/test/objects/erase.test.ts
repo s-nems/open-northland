@@ -4,10 +4,10 @@ import { createHistory } from '../../src/history/index.js';
 import { type MapModel, NO_OBJECT } from '../../src/model/index.js';
 import {
   brushNodes,
-  type ErasedObjects,
   eraseObjects,
   eraserMarks,
   type LandscapeKind,
+  type ObjectSet,
   RESIDUAL_SECTION,
   replaceObjects,
 } from '../../src/objects/index.js';
@@ -90,7 +90,7 @@ describe('the eraser', () => {
     const history = createHistory();
     const { terrain } = model.main;
     const units = model.main.script.units;
-    const erased: ErasedObjects = {
+    const erased: ObjectSet = {
       nodes: new Set([node(11, 10)]),
       shoals: new Set(),
       units: new Set(['u10']),

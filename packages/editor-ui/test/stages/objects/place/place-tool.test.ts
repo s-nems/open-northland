@@ -4,9 +4,10 @@ import { CHEST_TYPES, GROUND_WATER, MIN_OBJECT_LEVEL } from '@open-northland/dat
 import { createHistory } from '@open-northland/editor/history';
 import { type MapModel, NO_OBJECT, openMapModel } from '@open-northland/editor/model';
 import {
-  type ErasedObjects,
   freeNodes,
   landscapeKinds,
+  NO_OBJECTS,
+  type ObjectSet,
   replaceObjects,
 } from '@open-northland/editor/objects';
 import { groundLatticeOf, groundTable, type ScriptDocument } from '@open-northland/map-format';
@@ -19,7 +20,7 @@ import type { GhostView } from '../../../../src/stages/objects/ghost.js';
 import type { SownMark } from '../../../../src/stages/objects/marks.js';
 import type { OwnedPlacing } from '../../../../src/stages/objects/owned/placing.js';
 import { createPlaceTool } from '../../../../src/stages/objects/place/place-tool.js';
-import { NOTHING_CLEARED, type ThingOn } from '../../../../src/stages/objects/replacing.js';
+import type { ThingOn } from '../../../../src/stages/objects/replacing.js';
 import type { HeldSignpost, SignpostSpot } from '../../../../src/view/signposts.js';
 import { WORLD } from '../../../support/players-stage.js';
 
@@ -109,7 +110,7 @@ const NO_OWNED: OwnedPlacing = {
   restand: () => ({ refusal: 'none' }),
   scope: () => ({ refusal: 'none' }),
   refusalText: () => 'none',
-  clearing: () => ({ cleared: NOTHING_CLEARED, refusal: 'none' }),
+  clearing: () => ({ cleared: NO_OBJECTS, refusal: 'none' }),
 };
 
 /** The tool over the fixture placing `placed` at `level`, with „Zastępuj” as `replaces` says, the world
@@ -287,7 +288,7 @@ function landscapeEntry(kind: typeof ROCK, label: string): CatalogueEntry {
 /** The headquarters of seat 0, whose trial clears `cleared` and stands it as unit `u9` on the script
  *  `script` reads, refusing it over anything less, and its kind as the catalogue lists it. */
 function buildingOver(
-  cleared: ErasedObjects,
+  cleared: ObjectSet,
   script: () => ScriptDocument | undefined,
 ): { readonly owned: OwnedPlacing; readonly entry: CatalogueEntry } {
   const building = { kind: 'building', seat: 0, houseType: 'hq', set: 'viking' } as const;
@@ -450,7 +451,7 @@ describe('the place tool', () => {
   it('places a building over two trees and a person, warning first, and takes off exactly those in one step', async () => {
     // The fixture's tree on node 2, another on node 0 and the person of seat 1.
     const cleared = {
-      ...NOTHING_CLEARED,
+      ...NO_OBJECTS,
       nodes: new Set([0, TREE_NODE.col]),
       units: new Set(['u2' as const]),
     };
@@ -497,7 +498,7 @@ describe('the place tool', () => {
   });
 
   it('says why when the placement after a replacement places nothing, and takes nothing off', async () => {
-    const cleared = { ...NOTHING_CLEARED, nodes: new Set([TREE_NODE.col]) };
+    const cleared = { ...NO_OBJECTS, nodes: new Set([TREE_NODE.col]) };
     const { owned, entry } = buildingOver(cleared, () => undefined);
     const { model, history, pick, seen } = await armedTool({ entry, level: 0, owner: 0 }, true, () => null, {
       ...owned,

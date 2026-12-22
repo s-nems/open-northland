@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { openMapModel } from '@open-northland/editor/model';
-import type { ErasedObjects } from '@open-northland/editor/objects';
+import type { ObjectSet } from '@open-northland/editor/objects';
 import { afterEach, describe, expect, it } from 'vitest';
 import { openedFixture } from '../../../../editor/test/fixtures/map.js';
 import { loadEditorMessages } from '../../../src/i18n/index.js';
@@ -59,7 +59,7 @@ function scopeWithHerd(ruled = false, label = 'Stado króla') {
 const HEADQUARTERS_HOUSE = 'hq';
 const isHeadquarters = ({ houseType }: { readonly houseType: string }) => houseType === HEADQUARTERS_HOUSE;
 
-const erased: ErasedObjects = { nodes: new Set([2]), shoals: new Set(), units: new Set(['u3', 'u4']) };
+const erased: ObjectSet = { nodes: new Set([2]), shoals: new Set(), units: new Set(['u3', 'u4']) };
 
 describe('the question before erasing animals of a group', () => {
   it('names each group with how many marked it holds, and erases only those outside groups when asked', async () => {

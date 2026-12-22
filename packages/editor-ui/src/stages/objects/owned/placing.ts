@@ -3,11 +3,12 @@ import { storedTribe } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import {
   type BuildingHouse,
-  type ErasedObjects,
   houseOf,
   isOwnedUnit,
   joinedStart,
   type NewOwnedUnit,
+  NO_OBJECTS,
+  type ObjectSet,
   type OwnedChange,
   type OwnedRefused,
   type OwnedScope,
@@ -35,7 +36,7 @@ import { type StartWorld, startGround, startRefusal } from '../../../units/start
 import type { HexNames } from '../../../view/hex-names.js';
 import { PREVIEW_UNIT_ID } from '../../../view/unit-preview.js';
 import type { OwnedEntry } from '../catalogue/entries.js';
-import { clears, type MapThing, NOTHING_CLEARED, type ThingOn, withThing } from '../replacing.js';
+import { clears, type MapThing, type ThingOn, withThing } from '../replacing.js';
 import type { OwnedNames } from './names.js';
 
 type Unit = ScriptDocument['units'][number];
@@ -60,16 +61,13 @@ export interface OwnedPlacing {
   /** Why `unit`, new, may not stand on `at` for its seat, in words, or null where it may: what a pointer
    *  asks on every node it passes, which costs the units near the node. What `cleared` takes off in the
    *  same step stands in nobody's way. */
-  refusalAt(unit: NewOwnedUnit, at: MapNode, cleared?: ErasedObjects): string | null;
+  refusalAt(unit: NewOwnedUnit, at: MapNode, cleared?: ObjectSet): string | null;
   /** `unit`, new, on `at` for its seat, where nothing `cleared` takes off stands in its way. */
-  place(unit: NewOwnedUnit, at: MapNode, cleared?: ErasedObjects): OwnedTrial;
+  place(unit: NewOwnedUnit, at: MapNode, cleared?: ObjectSet): OwnedTrial;
   /** What „Zastępuj” takes off for `unit`, new, to stand on `at`: what the world and the documents name in
    *  its way, a building's whole footprint at once; and why it still may not stand there, in words, null
    *  where it then may. */
-  clearing(
-    unit: NewOwnedUnit,
-    at: MapNode,
-  ): { readonly cleared: ErasedObjects; readonly refusal: string | null };
+  clearing(unit: NewOwnedUnit, at: MapNode): { readonly cleared: ObjectSet; readonly refusal: string | null };
   /** `unit`, held by the map under its id, as it is given: moved, or on another level of its chain. */
   restand(unit: OwnedUnit): OwnedTrial;
   /** What an edit of `unit` reads on the world the view shows, the take of the units `leaving` waived;
@@ -209,7 +207,7 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
   const scopeOf = (
     unit: NewOwnedUnit & MapNode,
     leaving: readonly Unit[],
-    cleared: ErasedObjects = NOTHING_CLEARED,
+    cleared: ObjectSet = NO_OBJECTS,
   ): { readonly scope: OwnedScope } | Blocked => {
     const world = deps.world();
     const { width, height } = world.hexes;
@@ -246,7 +244,7 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
     unit: NewOwnedUnit & MapNode,
     leaving: readonly Unit[],
     edit: (scope: OwnedScope) => OwnedChange | null,
-    cleared: ErasedObjects = NOTHING_CLEARED,
+    cleared: ObjectSet = NO_OBJECTS,
   ): OwnedTrial => {
     const scoped = scopeOf(unit, leaving, cleared);
     if ('refusal' in scoped) return { refusal: scoped.refusal };
@@ -256,7 +254,7 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
   };
   /** Why `unit`, new, may not stand on `at` past what `cleared` takes off, with the thing in its way;
    *  null where it may. */
-  const blockedAt = (unit: NewOwnedUnit, at: MapNode, cleared?: ErasedObjects): Blocked | null => {
+  const blockedAt = (unit: NewOwnedUnit, at: MapNode, cleared?: ObjectSet): Blocked | null => {
     const placed = { ...unit, id: PREVIEW_UNIT_ID, ...at };
     const scoped = scopeOf(placed, [], cleared);
     if ('refusal' in scoped) return scoped;
@@ -314,7 +312,7 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
     clearing(unit, at) {
       const { script } = deps.scope;
       const shown = shownUnits(script);
-      let cleared = NOTHING_CLEARED;
+      let cleared = NO_OBJECTS;
       /** `cleared` with `thing`, where it is one the view shows; whether it took it. */
       const take = (thing: MapThing | null): boolean => {
         if (thing === null || clears(cleared, thing)) return false;
