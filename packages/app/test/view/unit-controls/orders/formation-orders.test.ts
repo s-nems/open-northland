@@ -36,13 +36,8 @@ function harness(count = 4, refuse?: (movers: readonly number[]) => void) {
   const targets = withPointHits({
     owned: () => [],
     buildings: () => [],
-    flags: () => [],
     signposts: () => [],
-    chests: () => [],
-    goods: () => [],
-    resources: () => [],
     wildlife: () => [],
-    claimableLivestock: () => [],
     enemies: () => [],
     ownedSettlersIn: (ids) => units.filter(({ ref }) => ids.has(ref)),
   });

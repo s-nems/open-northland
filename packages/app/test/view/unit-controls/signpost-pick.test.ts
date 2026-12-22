@@ -11,13 +11,8 @@ const targets: UnitTargets = {
   owned: () => [],
   buildings: () => [],
   enemies: () => [],
-  flags: () => [],
   signposts: () => [],
-  chests: () => [],
-  goods: () => [],
-  resources: () => [],
   wildlife: () => [],
-  claimableLivestock: () => [],
   ownedSettlersIn: () => [],
 };
 const click = (x: number, shiftKey = false) =>

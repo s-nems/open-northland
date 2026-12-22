@@ -169,13 +169,8 @@ const targetsOf = (arms: Arms) =>
           : [],
     buildings: () => [],
     enemies: () => [...(arms.enemies ?? [])],
-    flags: () => [],
     signposts: () => [],
-    chests: () => [],
-    goods: () => [],
-    resources: () => [],
     wildlife: () => [],
-    claimableLivestock: () => [],
     ownedSettlersIn: () => (arms.settlers ?? []).map((ref) => ({ ref, x: 0, y: 0 })),
   });
 

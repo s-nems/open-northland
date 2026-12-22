@@ -18,13 +18,8 @@ it.each(['move', 'redirect'] as const)(
     const targets = withPointHits({
       owned: () => [],
       buildings: () => [],
-      flags: () => [],
       signposts: () => [],
-      chests: () => [],
-      goods: () => [],
-      resources: () => [],
       wildlife: () => [],
-      claimableLivestock: () => [],
       enemies: () => [],
       ownedSettlersIn: (ids) =>
         members

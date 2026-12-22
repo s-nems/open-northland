@@ -85,13 +85,8 @@ const targets: UnitTargets = {
   owned: () => [],
   buildings: () => [],
   enemies: () => [],
-  flags: () => [],
   signposts: () => [],
-  chests: () => [],
-  goods: () => [],
-  resources: () => [],
   wildlife: () => [],
-  claimableLivestock: () => [],
   ownedSettlersIn: (refs) =>
     [SCOUT, MATE]
       .filter((unit) => refs.has(unit.id))

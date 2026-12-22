@@ -54,13 +54,9 @@ function rightClick(
     owned: () => [],
     buildings: () => [],
     enemies: () => [],
-    flags: () => [],
     signposts: () => [],
     chests: () => [pickable],
-    goods: () => [],
-    resources: () => [],
     wildlife: () => [],
-    claimableLivestock: () => [],
     ownedSettlersIn: () => settlers.map((ref) => ({ ref, x: 0, y: 0 })),
   });
   const deps = {

@@ -46,19 +46,27 @@ function pileAt(goods: readonly Pickable[], ref: number | null, drawn: readonly 
   return { ...good, amount: drawn.find((item) => item.ref === good.ref)?.fill ?? 0 };
 }
 
-/** The point hits as picking over `targets`' own lists reads them, which the one-pass reading of the
- *  frame must agree with. An own wall counts as a site while `snapshot` has it under construction; the
- *  animals and the heap amounts come from `drawn`, without which there are none. */
+/** What a press may also land on, which only the frame's one-pass reading knows: a test lists it by hand. */
+export interface GroundLists {
+  readonly chests: () => Pickable[];
+  readonly goods: () => Pickable[];
+  readonly resources: () => Pickable[];
+  readonly claimableLivestock: () => Pickable[];
+}
+
+/** The point hits as picking over `targets`' lists reads them, which the one-pass reading of the frame
+ *  must agree with. An own wall counts as a site while `snapshot` has it under construction; the animals
+ *  and the heap amounts come from `drawn`, without which there are none. */
 export function pointHitsOfLists(
-  targets: UnitTargets,
+  targets: UnitTargets & Partial<GroundLists>,
   wx: number,
   wy: number,
   snapshot?: WorldSnapshot,
   drawn: readonly DrawItem[] = [],
 ): PointHits {
   const enemies = targets.enemies();
-  const goods = targets.goods();
-  const resources = targets.resources();
+  const goods = targets.goods?.() ?? [];
+  const resources = targets.resources?.() ?? [];
   const walls = targets
     .owned('palisade')
     .filter(
@@ -78,9 +86,9 @@ export function pointHitsOfLists(
       wy,
     ),
     wildlife: pickTopAt(targets.wildlife(), wx, wy),
-    claimableLivestock: pickTopAt(targets.claimableLivestock(), wx, wy),
+    claimableLivestock: pickTopAt(targets.claimableLivestock?.() ?? [], wx, wy),
     creature: snapshot === undefined ? null : creatureAt(drawn, snapshot, wx, wy),
-    chest: pickTopAt(targets.chests(), wx, wy),
+    chest: pickTopAt(targets.chests?.() ?? [], wx, wy),
     pile: pileAt(goods, pickTopAt(goods, wx, wy), drawn),
     resource: goodAt(resources, nearestAt(resources, wx, wy)),
   };
@@ -88,7 +96,7 @@ export function pointHitsOfLists(
 
 /** A hand-built target list as the order controllers read it, its point hits picked from its lists. */
 export function withPointHits(
-  targets: UnitTargets,
+  targets: UnitTargets & Partial<GroundLists>,
   snapshot?: () => WorldSnapshot,
 ): UnitTargets & PointHitTargets {
   return { ...targets, pointHits: (wx, wy) => pointHitsOfLists(targets, wx, wy, snapshot?.()) };

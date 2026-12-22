@@ -62,13 +62,8 @@ function harness(enemy = false, count = COUNT, posted = false, vehicleCount = 0,
   const targets = withPointHits({
     owned: () => [],
     buildings: () => [],
-    flags: () => [],
     signposts: () => [],
-    chests: () => [],
-    goods: () => [],
-    resources: () => [],
     wildlife: () => [],
-    claimableLivestock: () => [],
     enemies: () => (enemy ? [{ ref: ENEMY, ...POINT, kind: 'settler' }] : []),
     ownedSettlersIn: (ids) => units.filter((unit) => ids.has(unit.ref)),
   });

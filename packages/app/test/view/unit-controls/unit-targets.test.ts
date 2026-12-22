@@ -4,7 +4,7 @@ import type { WorldSnapshot } from '@open-northland/sim';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { isSettler, ownerPlayerOf } from '@open-northland/world/game/snapshot/index';
 import { fixedViewerSeat, switchableViewerSeat } from '@open-northland/world/game/viewer-seat';
-import { hitsTarget, pickInRect, pickTopAt } from '@open-northland/world-view/picking';
+import { pickInRect, pickTopAt } from '@open-northland/world-view/picking';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { snapshotOf, visitCountingSnapshot } from '../../../../world/test/support/snapshot.js';
 import { createSceneSim, SCENES } from '../../../src/scenes/index.js';
@@ -273,84 +273,97 @@ describe('unit-controls targets over the renderer frame', () => {
     expect(owned.length).toBe(targetsOver(fullScene).owned().length - 1);
   });
 
+  /** A map resource the landscape layer holds, absent from the entity draw list, and where it stands. */
+  const retained = {
+    id: 90_030,
+    components: {
+      Position: { x: 4 * ONE, y: 6 * ONE },
+      LandscapeResource: { id: 10 },
+      Resource: { goodType: 5 },
+    },
+  };
+  const RETAINED_AT = { x: 8 * 34, y: 6 * 38 };
+
   it("reads a point's right-click targets in one pass as picking over each list does", () => {
-    const retained = {
-      id: 90_030,
-      components: {
-        Position: { x: 4 * ONE, y: 6 * ONE },
-        LandscapeResource: { id: 10 },
-        Resource: { goodType: 5 },
-      },
-    };
-    snapshot = { ...snapshot, entities: [...snapshot.entities, retained] };
-    const retainedAt = { x: 8 * 34, y: 6 * 38 };
-    const extras: DrawItem[] = [
-      { ref: 90_031, kind: 'chest', ...retainedAt, depth: 0 },
-      { ref: 90_032, kind: 'grounddrop', ...retainedAt, depth: 0, goodType: 7 },
-      { ref: 90_033, kind: 'resource', x: retainedAt.x + 4, y: retainedAt.y, depth: 0, goodType: 4 },
-    ];
-    const drawn = [...fullScene, ...extras];
-    const targets = targetsOver(drawn, (owner) => owner === ENEMY_PLAYER);
+    const targets = targetsOver(fullScene, (owner) => owner === ENEMY_PLAYER);
     // The anchors and the sprite bodies above them, where neighbours overlap.
-    const points = drawn.flatMap((item) => [0, 10, 40].map((lift) => ({ x: item.x, y: item.y - lift })));
+    const points = fullScene.flatMap((item) => [0, 10, 40].map((lift) => ({ x: item.x, y: item.y - lift })));
     for (const { x, y } of points)
-      expect(targets.pointHits(x, y)).toEqual(pointHitsOfLists(targets, x, y, snapshot, drawn));
-    expect(targets.pointHits(retainedAt.x, retainedAt.y)).toMatchObject({
-      chest: 90_031,
-      pile: { ref: 90_032, goodType: 7 },
+      expect(targets.pointHits(x, y)).toEqual(pointHitsOfLists(targets, x, y, snapshot, fullScene));
+  });
+
+  it('tells the frontmost chest and goods heap and the nearest resource under a point apart', () => {
+    snapshot = { ...snapshot, entities: [...snapshot.entities, retained] };
+    const [chest, heap] = [90_031, 90_032];
+    const { x, y } = RETAINED_AT;
+    const targets = targetsOver([
+      { ref: 90_041, kind: 'chest', x, y: y - 1, depth: 0 },
+      { ref: chest, kind: 'chest', x, y, depth: 0 },
+      { ref: heap, kind: 'grounddrop', x, y, depth: 0, goodType: 7, fill: 3 },
+      { ref: 90_042, kind: 'grounddrop', x, y: y - 1, depth: 0, goodType: 8 },
+      { ref: 90_043, kind: 'stockpile', x, y: y + 1, depth: 0 },
+      { ref: 90_044, kind: 'resource', x: x + 4, y, depth: 0, goodType: 4 },
+    ]);
+    expect(targets.pointHits(x, y)).toMatchObject({
+      chest,
+      pile: { ref: heap, goodType: 7, amount: 3 },
+      resource: { ref: retained.id, goodType: 5 },
     });
   });
 
-  it('projects retained map resources that are absent from the entity draw list', () => {
-    const resource = {
-      id: 90_021,
+  it('offers a scout wild livestock and a hostile seat’s, never its own or a friend’s', () => {
+    const cow = (id: number, owner?: number) => ({
+      id,
       components: {
-        Position: { x: 4 * ONE, y: 6 * ONE },
-        LandscapeResource: { id: 10 },
-        Resource: { goodType: 5 },
+        Settler: {},
+        Livestock: {},
+        ...(owner === undefined ? {} : { Owner: { player: owner } }),
       },
-    };
-    snapshot = { ...snapshot, entities: [...snapshot.entities, resource] };
+    });
+    const FRIEND = ENEMY_PLAYER + 1;
+    const [wild, own, enemy, friendly] = [
+      cow(90_051),
+      cow(90_052, HUMAN_PLAYER),
+      cow(90_053, ENEMY_PLAYER),
+      cow(90_054, FRIEND),
+    ];
+    snapshot = { ...snapshot, entities: [...snapshot.entities, wild, own, enemy, friendly] };
+    const claimable = ({ id }: { id: number }): number | null =>
+      targetsOver(
+        [{ ref: id, kind: 'settler', x: 100, y: 200, depth: 0 }],
+        (owner) => owner === ENEMY_PLAYER,
+      ).pointHits(100, 200).claimableLivestock;
+    expect([wild, own, enemy, friendly].map(claimable)).toEqual([wild.id, null, enemy.id, null]);
+  });
 
-    expect(targetsOver([]).resources()).toEqual([
-      { ref: resource.id, x: 8 * 34, y: 6 * 38, kind: 'resource', goodType: 5 },
-    ]);
-    expect(
+  it('finds a retained map resource absent from the entity draw list, unless the fog hides its tile', () => {
+    snapshot = { ...snapshot, entities: [...snapshot.entities, retained] };
+    const resourceAt = (visible: boolean) =>
       targetsOver(
         [],
         () => true,
-        () => false,
-      ).resources(),
-    ).toEqual([]);
+        () => visible,
+      ).pointHits(RETAINED_AT.x, RETAINED_AT.y).resource;
+    expect(resourceAt(true)).toEqual({ ref: retained.id, goodType: 5 });
+    expect(resourceAt(false)).toBeNull();
   });
 
   it('hit-tests a resource on its drawn pixels, so the ground beside a mushroom is not the mushroom', () => {
-    const drawn = { ref: 90_022, kind: 'resource', x: 120, y: 80, depth: 80, goodType: 4 } satisfies DrawItem;
-    const retained = {
-      id: 90_023,
-      components: {
-        Position: { x: 4 * ONE, y: 6 * ONE },
-        LandscapeResource: { id: 10 },
-        Resource: { goodType: 5 },
-      },
-    };
     snapshot = { ...snapshot, entities: [...snapshot.entities, retained] };
-    const box = { minX: 100, maxX: 140, minY: 40, maxY: 90 };
-    const solid = new Set<string>([`${drawn.ref}:120,70`, `${retained.id}:120,70`]);
-    const targets = targetsOver(
-      [drawn],
-      () => true,
-      undefined,
-      () => box,
-      (ref, wx, wy) => solid.has(`${ref}:${wx},${wy}`),
-    );
-
-    const resources = targets.resources();
-    expect(resources.map((t) => t.box)).toEqual([box, box]);
-    // Inside the box on a solid texel: hit. Inside the box on a transparent one: ground.
-    for (const target of resources) {
-      expect(hitsTarget(target, 120, 70)).toBe(true);
-      expect(hitsTarget(target, 125, 70)).toBe(false);
+    const { x, y } = RETAINED_AT;
+    const drawn = { ref: 90_022, kind: 'resource', x, y, depth: 0, goodType: 4 } satisfies DrawItem;
+    for (const frame of [[], [drawn]]) {
+      const ref = frame[0]?.ref ?? retained.id;
+      const targets = targetsOver(
+        frame,
+        () => true,
+        () => frame.length === 0,
+        () => ({ minX: x - 20, maxX: x + 20, minY: y - 40, maxY: y + 10 }),
+        (hit, wx) => hit === ref && wx === x,
+      );
+      // Inside the box on a solid texel: hit. Inside the box on a transparent one: ground.
+      expect(targets.pointHits(x, y - 10).resource?.ref).toBe(ref);
+      expect(targets.pointHits(x + 5, y - 10).resource).toBeNull();
     }
   });
 
@@ -382,10 +395,8 @@ describe('unit-controls targets over the renderer frame', () => {
       ref === FLAG ? drawnFlag : undefined,
     );
 
-    expect(pickTopAt(targets.flags(), 205, flag.y - LIFT - 40)).toBe(GATHERER);
     expect(targets.hasFlagAt(205, flag.y - LIFT - 40)).toBe(true);
-    expect(targets.hasFlagAt(flag.x, flag.y)).toBe(false);
-    expect(pickTopAt(targets.flags(), flag.x, flag.y)).toBeNull(); // the ground the flag was lifted off
+    expect(targets.hasFlagAt(flag.x, flag.y)).toBe(false); // the ground the flag was lifted off
     expect(targets.flagAt(205, flag.y - LIFT - 40)?.ref).toBe(GATHERER);
     expect(targets.flagAt(flag.x, flag.y)).toBeNull();
   });
@@ -424,24 +435,25 @@ describe('unit-controls targets over the renderer frame', () => {
       siteFlagHitOf: (ref, _wx, wy) => ref === SITE && wy < 290,
     });
 
-    expect(pickTopAt(targets.flags(), FLAG_TIP.x, FLAG_TIP.y)).toBe(BUILDER);
+    const flagAt = (point: { x: number; y: number }, on = targets) => on.flagAt(point.x, point.y)?.ref;
+    expect(flagAt(FLAG_TIP)).toBe(BUILDER);
     expect(targets.hasFlagAt(FLAG_TIP.x, FLAG_TIP.y)).toBe(true);
-    expect(pickTopAt(targets.flags(), PLOT_EDGE.x, PLOT_EDGE.y)).toBeNull();
+    expect(flagAt(PLOT_EDGE)).toBeUndefined();
     expect(pickTopAt(targets.owned('roadsite'), PLOT_EDGE.x, PLOT_EDGE.y)).toBe(SITE);
 
     // An unclaimed plot, an enemy's builder and a dead one leave the flag to the site.
     snapshot = withEntities(builder, site(null));
-    expect(targets.flags()).toEqual([]);
+    expect(flagAt(FLAG_TIP)).toBeUndefined();
     snapshot = withEntities(
       { ...builder, components: { ...builder.components, Owner: { player: ENEMY_PLAYER } } },
       site(BUILDER),
     );
-    expect(targets.flags()).toEqual([]);
+    expect(flagAt(FLAG_TIP)).toBeUndefined();
     snapshot = withEntities(site(BUILDER));
-    expect(targets.flags()).toEqual([]);
+    expect(flagAt(FLAG_TIP)).toBeUndefined();
     // Without a flag pixel test the whole site stays the site's.
     snapshot = withEntities(builder, site(BUILDER));
-    expect(targetsOver([plot]).flags()).toEqual([]);
+    expect(flagAt(FLAG_TIP, targetsOver([plot]))).toBeUndefined();
   });
 
   it('never targets a fog ghost or the force-drawn portrait subject', () => {

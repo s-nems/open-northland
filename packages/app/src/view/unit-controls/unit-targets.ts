@@ -12,7 +12,6 @@ import {
 import {
   collectPositioned,
   type EntitySnapshot,
-  entitiesWith,
   entityById,
   positionOfNode,
   type TileBox,
@@ -117,28 +116,14 @@ export interface UnitTargets {
    *  vehicle target). `neutralWalls` adds the unowned palisades, which only an explicit attack pick
    *  strikes: a plain right-click beside one walks there. */
   enemies(opts?: { readonly neutralWalls?: boolean }): Pickable[];
-  /** The human's gatherers' drop-off flags and the work flags of the wall and road sites its builders
-   *  claimed, each mapped to its settler (a flag→unit proxy). */
-  flags(): Pickable[];
   /** The human's standing signposts - direct-click targets only (a marquee never grabs a post). */
   signposts(): Pickable[];
-  /** The closed chests on screen - the "open chest" click's targets. A chest is nobody's, so every seat
-   *  may send a settler to it. */
-  chests(): Pickable[];
-  /** The loose goods heaps on screen, each with its good - the "put it on" click's targets. A heap is
-   *  nobody's either. An empty delivery flag names no good and is not one. */
-  goods(): Pickable[];
-  /** Visible resource nodes that a selected gatherer may use as its resource-filter target. */
-  resources(): Pickable[];
   /**
    * The wild creatures on screen - the "attack animal" order's targets. Claimed livestock carries an
    * owner and is property rather than game, and `cannotbeattacked` fauna is no target, so both stay
    * out, exactly as the sim's ordered-target rule reads it.
    */
   wildlife(): Pickable[];
-  /** The livestock on screen a scout may be sent to claim: wild, or held by a player the viewer's seat is
-   *  hostile toward - the sim's claim rule. */
-  claimableLivestock(): Pickable[];
   /**
    * The owned settlers among `refs` that take the player's orders, in draw order. Bound to the selection
    * rather than the screen, so it survives the camera panning away and reaches a settler standing inside
@@ -178,11 +163,16 @@ export interface PointHits {
   /** The frontmost enemy settler, which an armed vehicle strikes before any other enemy. */
   readonly enemySettler: number | null;
   readonly wildlife: number | null;
+  /** Livestock a scout may be sent to claim: wild, or held by a player the viewer's seat is hostile
+   *  toward - the sim's claim rule. */
   readonly claimableLivestock: number | null;
   /** Any animal, wild, decorative or someone's livestock: what the hover names. */
   readonly creature: number | null;
+  /** A closed chest, which is nobody's: every seat may send a settler to it. */
   readonly chest: number | null;
+  /** A loose goods heap, nobody's either. An empty delivery flag names no good and is not one. */
   readonly pile: PileHit | null;
+  /** A resource whose drawn pixels hold the point, so a press beside a mushroom is a press on the ground. */
   readonly resource: GoodHit | null;
 }
 
@@ -331,8 +321,8 @@ export function createUnitTargets(
    *  its own pixels only, so the ring or plot it stands in still selects the site. */
   const visitFlags = (
     items: readonly DrawItem[],
+    at: { readonly x: number; readonly y: number },
     visit: (target: Pickable) => boolean,
-    at?: { readonly x: number; readonly y: number },
   ): boolean => {
     const snapshot = deps.snapshot();
     const player = pickableSeat(deps.viewer) ?? 'any';
@@ -343,7 +333,7 @@ export function createUnitTargets(
       if (item.isFlag !== true && (siteFlagHitOf === undefined || !claimedSite)) continue;
       const box = deps.boundsOf?.(item.ref);
       // A flag stands for its settler, so it hits as a settler's box would.
-      if (at !== undefined && !containsTargetPoint('settler', item.x, item.y, box, at.x, at.y)) continue;
+      if (!containsTargetPoint('settler', item.x, item.y, box, at.x, at.y)) continue;
       if (item.isFlag === true) {
         const gatherer = flagHolderOf(snapshot, item.ref, player);
         if (gatherer !== undefined && visit({ ref: gatherer, x: item.x, y: item.y, kind: 'settler', box }))
@@ -506,7 +496,7 @@ export function createUnitTargets(
         (item, kind) => boxHits(item, kind, wx, wy),
       ),
     hasFlagAt: (wx, wy) =>
-      visitFlags(scanAt(wx, wy).items, (target) => hitsTarget(target, wx, wy), { x: wx, y: wy }),
+      visitFlags(scanAt(wx, wy).items, { x: wx, y: wy }, (target) => hitsTarget(target, wx, wy)),
     ownSettlerAt: (wx, wy) => {
       let best: DrawItem | null = null;
       visitOwned(
@@ -522,14 +512,10 @@ export function createUnitTargets(
     },
     flagAt: (wx, wy) => {
       let best: Pickable | null = null;
-      visitFlags(
-        scanAt(wx, wy).items,
-        (target) => {
-          if (hitsTarget(target, wx, wy) && (best === null || drawnInFront(target, best))) best = target;
-          return false;
-        },
-        { x: wx, y: wy },
-      );
+      visitFlags(scanAt(wx, wy).items, { x: wx, y: wy }, (target) => {
+        if (hitsTarget(target, wx, wy) && (best === null || drawnInFront(target, best))) best = target;
+        return false;
+      });
       return best;
     },
     hasSignpostAt: (wx, wy) =>
@@ -574,15 +560,6 @@ export function createUnitTargets(
       return out;
     },
 
-    flags(): Pickable[] {
-      const out: Pickable[] = [];
-      visitFlags(deps.drawnItems(), (target) => {
-        out.push(target);
-        return false;
-      });
-      return out;
-    },
-
     wildlife(): Pickable[] {
       const snapshot = deps.snapshot();
       const out: Pickable[] = [];
@@ -599,92 +576,12 @@ export function createUnitTargets(
       return out;
     },
 
-    claimableLivestock(): Pickable[] {
-      const snapshot = deps.snapshot();
-      const out: Pickable[] = [];
-      for (const it of deps.drawnItems()) {
-        if (it.kind !== 'settler' || !isHitTarget(it)) continue;
-        const e = entityById(snapshot, it.ref);
-        if (e === undefined || !isLivestock(e)) continue;
-        const owner = ownerPlayerOf(e);
-        if (owner !== undefined && (pickableOwner(owner) || !deps.hostileToward(owner))) continue;
-        out.push(hitTarget(it, 'settler'));
-      }
-      return out;
-    },
-
     signposts(): Pickable[] {
       const out: Pickable[] = [];
       visitSignposts(deps.drawnItems(), (item) => {
         out.push({ ref: item.ref, x: item.x, y: item.y, kind: 'signpost', box: deps.boundsOf?.(item.ref) });
         return false;
       });
-      return out;
-    },
-
-    chests(): Pickable[] {
-      const out: Pickable[] = [];
-      for (const it of deps.drawnItems()) {
-        if (it.kind !== 'chest' || !isHitTarget(it)) continue;
-        out.push({ ref: it.ref, x: it.x, y: it.y, kind: it.kind, box: deps.boundsOf?.(it.ref) });
-      }
-      return out;
-    },
-
-    goods(): Pickable[] {
-      const out: Pickable[] = [];
-      for (const it of deps.drawnItems()) {
-        if ((it.kind !== 'stockpile' && it.kind !== 'grounddrop') || !isHitTarget(it)) continue;
-        if (it.goodType === undefined) continue;
-        out.push({
-          ref: it.ref,
-          x: it.x,
-          y: it.y,
-          kind: 'pile',
-          goodType: it.goodType,
-          box: deps.boundsOf?.(it.ref),
-        });
-      }
-      return out;
-    },
-
-    resources(): Pickable[] {
-      const out: Pickable[] = [];
-      const emitted = new Set<number>();
-      const pixelHitOf = deps.pixelHitOf;
-      /** A resource is only hit on its drawn pixels: a plain right click beside a mushroom or a stone
-       *  moves the flag without switching the gatherer's good to it. */
-      const resourceTarget = (ref: number, x: number, y: number, goodType: number): Pickable => ({
-        ref,
-        x,
-        y,
-        kind: 'resource',
-        goodType,
-        box: deps.boundsOf?.(ref),
-        ...(pixelHitOf !== undefined
-          ? { pixelHit: (wx: number, wy: number) => pixelHitOf(ref, wx, wy) }
-          : {}),
-      });
-      for (const it of deps.drawnItems()) {
-        if (it.kind !== 'resource' || !isHitTarget(it)) continue;
-        emitted.add(it.ref);
-        if (it.goodType === undefined) continue;
-        out.push(resourceTarget(it.ref, it.x, it.y, it.goodType));
-      }
-      // Virgin decoded-map resources are retained by the landscape layer and deliberately omitted from
-      // the entity draw list. Project those live snapshot entities here so a right click can still
-      // identify the tree/deposit the player sees; once first worked, the ordinary draw-item path takes over.
-      for (const entity of entitiesWith(deps.snapshot(), 'LandscapeResource')) {
-        if (emitted.has(entity.id)) continue;
-        const value = entity.components.Resource as { goodType?: unknown } | undefined;
-        const position = placedPositionOf(entity);
-        if (typeof value?.goodType !== 'number' || position === undefined) continue;
-        const tileX = position.x / ONE;
-        const tileY = position.y / ONE;
-        if (deps.resourceVisible?.(tileX, tileY) === false) continue;
-        const at = projectTile(deps.elevation, tileX, tileY);
-        out.push(resourceTarget(entity.id, at.x, at.y, value.goodType));
-      }
       return out;
     },
 
