@@ -10,6 +10,7 @@ import {
   removeCondition,
   setCombinedRequire,
   setConditionField,
+  setConditionLabel,
   setSignal,
   setTaskField,
   signalForCondition,
@@ -146,6 +147,13 @@ describe('a computer plan', () => {
     expect(off.tasks[0]).toMatchObject({ inactive: true, weight: 10 });
     expect(setTaskField(off, 0, 'inactive', false, OF).tasks[0]).not.toHaveProperty('inactive');
     expect(() => setTaskField(plan(), 0, 'weight', 0, OF)).toThrow();
+  });
+
+  it('keeps a name once among its conditions', () => {
+    const named = changed(setConditionLabel(plan(), 0, ' Brama '));
+    expect(named.conditions[0]?.label).toBe('Brama');
+    expect(setConditionLabel(named, 1, 'Brama')).toEqual({ refused: 'nameTaken', name: 'Brama' });
+    expect(changed(setConditionLabel(named, 0, '')).conditions[0]).not.toHaveProperty('label');
   });
 
   it('joins one condition for `not`, two for `either`, and from one to ten for the others', () => {

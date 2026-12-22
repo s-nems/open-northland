@@ -11,6 +11,7 @@ import {
   click,
   key,
   openRulesStage,
+  ruleRow,
   rulesOf,
   stubRulesLayout,
 } from '../../../support/rules-stage.js';
@@ -403,5 +404,41 @@ describe('the Miejsca tab', () => {
     expect(history.nextUndo?.name.key).toBe('rules.steps.deletePlace');
     expect(toasts.at(-1)).toBe('Usunięto obszar „Wioska”.');
     expect(document.activeElement).toBe(row(UNNAMED_AREA));
+  });
+
+  it('opens a place from the opened rule: its „Używa:” link, leaving a trail back to the view, and its slot', async () => {
+    const { map, trails } = await openRulesStage(placed());
+    click(ruleRow(3));
+    // The rule opened brings the first thing its lines name into view: the member of its group.
+    expect(map.fitted().at(-1)).toEqual({ x0: 2, x1: 2, y0: 2, y1: 2 });
+    // While the view shows one of its marks, opening it moves nothing.
+    map.showAll(true);
+    const fits = map.fitted().length;
+    click(ruleRow(1));
+    click(ruleRow(3));
+    expect(map.fitted()).toHaveLength(fits);
+    map.showAll(false);
+    const link = [...document.querySelectorAll<HTMLElement>('.editor-rule__links .editor-link')].find(
+      (each) => each.textContent === 'punkt „Plaża”',
+    );
+    link?.focus();
+    click(link as Element);
+    expect([nameField().value, document.activeElement]).toEqual(['Plaża', nameField()]);
+    expect([trails.at(-1)?.label, trails.at(-1)?.back.label]).toEqual(['Miejsca', 'Wróć do: #3']);
+    const viewsBack = map.viewsBack();
+    trails.at(-1)?.back.run();
+    // The way back brings the map's view back as it was when the place was opened.
+    expect([document.activeElement, map.viewsBack()]).toEqual([link, viewsBack + 1]);
+    showTab('Reguły');
+    const slot = [...document.querySelectorAll<HTMLElement>('[data-focus]')].find(
+      (each) => each.dataset.focus === 'actions:0:slot:destination',
+    );
+    click(slot as Element);
+    click(buttonNamed('Pokaż w zakładce Miejsca'));
+    expect([nameField().value, document.activeElement]).toEqual(['Plaża', nameField()]);
+    // Back on rule #3 by its tab, not the trail's way back, the trail has said its part.
+    expect(trails.at(-1)?.left).toBe(false);
+    showTab('Reguły');
+    expect(trails.at(-1)?.left).toBe(true);
   });
 });

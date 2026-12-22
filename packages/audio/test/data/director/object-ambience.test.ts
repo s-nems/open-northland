@@ -10,6 +10,7 @@ import {
   type WorldSnapshot,
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { scenerySectors } from '../../../src/data/director/landscape-sectors.js';
 import { objectAmbienceShots } from '../../../src/data/director/object-ambience.js';
 import {
   type AudioTerrain,
@@ -26,6 +27,7 @@ import {
   landscapeDensity,
   landscapeSectorsOf,
   MAX_LANDSCAPE_ROLLS_PER_FRAME,
+  type SceneryObject,
 } from '../../../src/index.js';
 
 /**
@@ -207,6 +209,18 @@ describe('object ambience', () => {
     expect(objectAmbienceShots(greyed)).toHaveLength(1);
     const unexplored = input(forest(TREES), sure, { exploredTile: () => false });
     expect(objectAmbienceShots(unexplored)).toEqual([]);
+  });
+
+  it("sounds the map's scenery, keeping only the records that have a sound", () => {
+    const placements: SceneryObject[] = [
+      { id: 0, record: SIREN_RECORD, hx: 2 * RIGHT_COL, hy: 2 * ROW },
+      { id: 1, record: DECOR_RECORD, hx: 2 * LEFT_COL, hy: 2 * ROW },
+    ];
+    const scenery = scenerySectors(placements, (record) => index.landscapeAmbienceByRecord.has(record));
+    expect([...scenery.sectors.values()].flatMap((s) => [...s.keys()])).toEqual([SIREN_RECORD]);
+    const [siren] = objectAmbienceShots(input([], rolls(FIRST_POOL, 0, FIRST_OBJECT), { scenery }));
+    expect(siren?.files).toEqual(['ambient/sirens_01.wav']);
+    expect(siren?.pan).toBeGreaterThan(0);
   });
 });
 

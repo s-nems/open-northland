@@ -159,6 +159,25 @@ describe('SpritePool - a unit a standing sprite hides shows as an occlusion ghos
     pool.destroy();
   });
 
+  it('keeps one stamp across a repeated still frame and moves it with the walking unit', () => {
+    const layer = new Container();
+    const pool = new SpritePool(layer, new TextureCache(), undefined);
+    const ghosted = snapshotOf([settler(1, 0, 0), house(2, 0, 0.4)]);
+    pool.reconcile(frame(ghosted));
+    pool.reconcile(frame(ghosted));
+    expect(pool.occlusionGhosts.marks.children.length).toBe(1);
+    // Half a row further on (a tick later, so the motion track accepts the new anchor), the settler
+    // still stands behind the house: same stamp, new anchor.
+    pool.reconcile({ ...frame(snapshotOf([settler(1, 0, 0.3), house(2, 0, 0.4)])), tick: 1 });
+    const ghosts = pool.occlusionGhosts.marks;
+    expect(ghosts.children.length).toBe(1);
+    const anchor = pool.anchorOf(1);
+    expect(ghosts.children[0]?.position.x).toBe(anchor?.x);
+    expect(ghosts.children[0]?.position.y).toBe(anchor?.y);
+    expect(anchor?.y).toBeGreaterThan(0); // the unit drew lower, still behind the house
+    pool.destroy();
+  });
+
   it('hides the stamp once the unit steps out in front, and frees it when it stops drawing', () => {
     const layer = new Container();
     const pool = new SpritePool(layer, new TextureCache(), undefined);

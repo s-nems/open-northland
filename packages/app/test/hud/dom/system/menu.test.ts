@@ -150,6 +150,19 @@ describe('system menu navigation', () => {
     expect(menu.isOpen()).toBe(false);
   });
 
+  it('follows the scale applied by the HUD when its viewport settles', async () => {
+    const state = mount();
+    state.menu.toggle();
+    openSettings();
+    await state.settings.update({ uiScaleFactor: 1.5 });
+    const plane = document.querySelector<HTMLElement>('.on-system-plane');
+    expect(plane?.style.getPropertyValue('--hud-scale')).toBe('1');
+    state.setHudScale(1.75);
+    expect(plane?.style.getPropertyValue('--hud-scale')).toBe('1.75');
+    expect(document.querySelector<HTMLInputElement>('[data-settings-focus="ui-scale"]')?.value).toBe('1.5');
+    expect(state.menu.isOpen()).toBe(true);
+  });
+
   it.each([false, true])(
     'restores the prior pause (%s) and focus after backing out of settings',
     (paused) => {

@@ -1,3 +1,4 @@
+import type { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { readPlayers } from '../../src/players/index.js';
@@ -44,5 +45,61 @@ describe('read_players', () => {
         [0] defend: while sg1: defend area=30, 32 (range 8 hexes) (a2) min=2 max=10 weight=1; its area holds no unit at the start
         [1] spawnPeople: at once: create count=4 figure=carrier point="Plaża" (p1) group="Bjarni" (gp200) +once"
     `);
+  });
+
+  it("prints a task's label, what an attacked area holds at the start and whether its seat fights there yet", async () => {
+    const script = rulesScript();
+    const [plan] = script.computer;
+    if (plan === undefined) throw new Error('the fixture has a plan');
+    const raid = {
+      kind: 'attack',
+      label: 'Raid',
+      weight: 2,
+      condition: 'always',
+      area: 'a9',
+      soldiers: { min: 1, max: 6 },
+      rally: 'p1',
+      orders: 'attack',
+    } as const;
+    const attacking = {
+      ...script,
+      places: [...script.places, { id: 'a9', kind: 'area', hx: 4, hy: 4, range: 3 } as const],
+      units: script.units.map((unit) => ({ ...unit, seat: 0 as const })),
+      computer: [{ ...plan, tasks: [...plan.tasks, raid] }],
+    };
+    const read = async (stance: ScriptDocument) => {
+      const ports = agentPorts(agentMapPort(agentModel(stance, { subMaps: false })));
+      const reply = await readPlayers(ports, createAgentSession(), { seat: 1 });
+      return reply.text.split('\n').find((line) => line.includes('[2] attack'));
+    };
+    expect(await read(attacking)).toBe(
+      '  [2] attack "Raid": all match: attack area=4, 4 (range 3 hexes) (a9) min=1 max=6 weight=2 rally="Plaża" (p1) stance=attack; its area holds at the start seat 0: headquarters u2, 2 living (2 carrier); seat 1 holds seat 0 neutral at the start: nothing written makes it enemy, so its band fights nobody there.',
+    );
+    const enemy = { ...attacking, relations: [{ from: 1, to: 0, stance: 'enemy' } as const] };
+    expect(await read(enemy)).toMatch(/\(2 carrier\)$/);
+    const turning = {
+      ...attacking,
+      folders: attacking.folders.map((folder, at) =>
+        at === 0
+          ? {
+              ...folder,
+              rules: folder.rules.map((rule) =>
+                rule.id === 'r1'
+                  ? {
+                      ...rule,
+                      actions: [
+                        ...rule.actions,
+                        { kind: 'setStance', from: 1, to: 0, stance: 'enemy' } as const,
+                      ],
+                    }
+                  : rule,
+              ),
+            }
+          : folder,
+      ),
+    };
+    expect(await read(turning)).toMatch(
+      /seat 1 holds seat 0 neutral at the start: rule r1 \(setStance\) makes it enemy; until then its band fights nobody there\.$/,
+    );
   });
 });

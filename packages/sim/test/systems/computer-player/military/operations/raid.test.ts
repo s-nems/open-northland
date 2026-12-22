@@ -15,6 +15,7 @@ import {
   OPERATION_KINDS,
   type OperationKind,
   Owner,
+  Position,
   Settler,
   Stance,
   WaveMarch,
@@ -31,7 +32,7 @@ import {
   Simulation,
   serializeSaveGame,
 } from '../../../../../src/index.js';
-import { type HalfCellNode, nodeManhattan } from '../../../../../src/nav/halfcell.js';
+import { type HalfCellNode, nodeManhattan, positionOfNode } from '../../../../../src/nav/halfcell.js';
 import type { TerrainGraph } from '../../../../../src/nav/terrain/index.js';
 import {
   COMPUTER_DECISION_INTERVAL_TICKS,
@@ -197,6 +198,13 @@ function raidDue(sim: Simulation): void {
   sim.world.add(carrier, ComputerOperations, { nextId: 1, operations: [], readyAt });
 }
 
+function teleport(sim: Simulation, e: Entity, at: HalfCellNode): void {
+  const p = positionOfNode(at.hx, at.hy);
+  const live = sim.world.mut(e, Position);
+  live.x = p.x;
+  live.y = p.y;
+}
+
 /** A harassing seat with its barracks and men at the door, an enemy headquarters, and the enemy's
  *  gatherers at `gatherers`; its raid due at once unless `drawn` is false. */
 function raidWorld(
@@ -279,6 +287,19 @@ describe('raid operations', () => {
     const raid = onlyRaid(sim);
     expect(raid.state).toBe('withdrawing');
     expect(raid.reason).toBe('outmatched');
+  });
+
+  it('sends its men at the gatherer as assaults once it stands on the target', () => {
+    const { sim, prey } = raidWorld([EXPOSED], ARMY, SPEARMAN);
+    decide(sim, LOOK);
+    decide(sim, LOOK + DECISION);
+    const out = onlyRaid(sim);
+    expect(out.state).toBe('moving');
+    for (const e of out.members) teleport(sim, e, { hx: EXPOSED.x, hy: EXPOSED.y });
+    const commands = decide(sim, LOOK + 2 * DECISION);
+    expect(onlyRaid(sim).state).toBe('acting');
+    for (const e of out.members)
+      expect(commands).toContainEqual({ kind: 'attackUnit', entity: e, target: prey[0], assault: true });
   });
 
   it('walks out in a stance that seeks no fight and never attack-moves', () => {

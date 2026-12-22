@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { MAP_PLAYER_SLOTS } from '@open-northland/data';
+import { MAP_PLAYER_SLOTS, PLAYER_COLOR_NAMES } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { seatRow } from '../../../../editor/test/fixtures/players.js';
 import {
@@ -29,6 +29,27 @@ usePlayersStageDom();
 const status = () => document.querySelector<HTMLElement>('.editor-players__status');
 
 describe('the Players stage', () => {
+  it('the list is one tab stop: Enter moves into what is selected, and Esc comes back to its row', async () => {
+    await openPlayersStage({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')] }, 'skirmish');
+    const press = (key: string) =>
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+      );
+    const stops = () =>
+      [...document.querySelectorAll<HTMLElement>('.editor-players__list [role="option"]')].filter(
+        (row) => row.tabIndex === 0,
+      );
+    expect(stops()).toEqual([control('roster.map')]);
+    selectSeat(1);
+    expect(stops()).toEqual([control('seat.1.number')]);
+    control('seat.1.number')?.focus();
+    press('Enter');
+    expect(document.activeElement).toBe(control('seat.1.name'));
+    // Esc the detail did not need goes back to the list, and never on to the editor's menu.
+    expect(press('Escape')).toBe(false);
+    expect(document.activeElement).toBe(control('seat.1.number'));
+  });
+
   it('„Dodaj gracza” adds a seat as one undo step and arms the map for its start with the usual kit', async () => {
     const { model, history, armed } = await openPlayersStage(
       { seats: [seatRow(0, 'blue'), seatRow(1, 'red')] },
@@ -106,6 +127,43 @@ describe('the Players stage', () => {
     stage.travelled(step.name);
     expect(control('roster.map')?.getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement).toBe(control('room.oreYield'));
+  });
+
+  it('the colour opens a palette of every game colour, each naming who wears it; Esc keeps the colour', async () => {
+    const { stage } = await openPlayersStage(
+      { seats: [seatRow(0, 'blue'), seatRow(1, 'red'), seatRow(2, 'black'), seatRow(3, 'black')] },
+      'skirmish',
+    );
+    selectSeat(1);
+    const button = () => control('seat.1.colour') as HTMLButtonElement;
+    const swatch = (name: string) =>
+      [
+        ...document.querySelectorAll<HTMLButtonElement>('.editor-colourpick__panel .editor-colours__swatch'),
+      ].find((each) => each.getAttribute('aria-label')?.startsWith(name));
+    click(button());
+    expect(document.querySelectorAll('.editor-colourpick__panel .editor-colours__swatch')).toHaveLength(
+      PLAYER_COLOR_NAMES.length,
+    );
+    expect(swatch('Niebieski')?.textContent).toBe('0');
+    expect([swatch('Czarny')?.textContent, swatch('Czarny')?.getAttribute('aria-label')]).toEqual([
+      '2+',
+      'Czarny (mają go gracze 2, 3)',
+    ]);
+    click(swatch('Lawendowy') as Element);
+    await drawn();
+    expect([stage.openPopover(), document.activeElement]).toEqual([undefined, button()]);
+    expect(button().getAttribute('aria-label')).toBe('Kolor gracza 1: Lawendowy');
+    click(button());
+    expect(stage.openPopover()).toBeDefined();
+    // The shell closes the open popover on Esc, and the side's own Esc leaves it to the shell.
+    expect(
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      ),
+    ).toBe(true);
+    stage.openPopover()?.close();
+    expect([stage.openPopover(), document.activeElement]).toEqual([undefined, button()]);
+    expect(button().getAttribute('aria-label')).toBe('Kolor gracza 1: Lawendowy');
   });
 
   it('a converted map with every seat taken and a tribe the game lacks draws, that tribe named as stored and open to a civilization', async () => {

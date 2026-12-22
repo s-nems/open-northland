@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   Building,
+  Health,
   Rider,
   Settler,
   TradeRoute,
@@ -13,6 +14,7 @@ import type { Entity } from '../../../../../src/ecs/world.js';
 import type { Simulation } from '../../../../../src/index.js';
 import { homeBuildings, homeSettlers } from '../../../../../src/systems/ai-shared/home-roster.js';
 import { RELIEF_AFTER_TICKS } from '../../../../../src/systems/computer-player/colony/goods/route.js';
+import { colonySmallShips } from '../../../../../src/systems/computer-player/colony/sea/fleet.js';
 import { minutesToTicks } from '../../../../../src/systems/computer-player/game-phase.js';
 import { addStock, stockOf } from '../../../../../src/systems/missions/stock.js';
 import { isTraderJob } from '../../../../../src/systems/readviews/index.js';
@@ -34,6 +36,14 @@ import { CIVILIST, MUD, SEAT, STOCK_TOP_TYPE, STONE, VIKING } from '../../suppor
 const LEG_DUE_TICKS = minutesToTicks(8);
 const ROUND_DUE_TICKS = minutesToTicks(30);
 const THIRD_SHIP_AT = { x: 90, y: 20 };
+
+const HULL_HIT = 100;
+
+const STRAIT_MID_HX = 114;
+
+const STRAIT_ACROSS = [30, 60, 90];
+
+const DANGER_LAPSED_TICKS = minutesToTicks(40);
 /** Home's first warehouse of the route's tier, south of the headquarters. */
 const FAR_STORE_AT = { x: 72, y: 84 };
 /** A warehouse home raises by the berth later, nearer it than the route's home stop. */
@@ -187,5 +197,23 @@ describe('an abandoned route', () => {
     expect(stepUntil(sim, LEG_DUE_TICKS, () => colonyState(sim)?.route === null)).toBe(true);
     expect(stepUntil(sim, ROUND_DUE_TICKS, () => seats().length === 0)).toBe(true);
     expect(sim.world.get(trader, Settler).jobType).toBe(CIVILIST);
+  });
+});
+
+describe('a route under fire', () => {
+  it('marks where its hull fell and owes no ship while no way is clear, until the fire lapses', () => {
+    const { sim, ship } = routedWorld();
+    sim.world.mut(ship, Health).hitpoints -= HULL_HIT;
+    stepUntil(sim, ROUND_DUE_TICKS, () => (colonyState(sim)?.dangers.length ?? 0) > 0);
+    expect(colonyState(sim)?.dangers).toHaveLength(1);
+    // The strait runs the map's height: fire across all of it leaves no way round.
+    editColony(sim).dangers = STRAIT_ACROSS.map((hy) => ({ at: { hx: STRAIT_MID_HX, hy }, seen: sim.tick }));
+    removeVehicle(sim.world, ctxOf(sim), ship, 'destroyed');
+    expect(stepUntil(sim, LEG_DUE_TICKS, () => colonyState(sim)?.route?.ship === null)).toBe(true);
+    expect(colonySmallShips(sim.world, ctxOf(sim), SEAT)).toBe(0);
+    // Fire moves on: once its dangers lapse the route owes a ship again.
+    for (const danger of editColony(sim).dangers) danger.seen = sim.tick - DANGER_LAPSED_TICKS;
+    expect(stepUntil(sim, LEG_DUE_TICKS, () => colonySmallShips(sim.world, ctxOf(sim), SEAT) > 0)).toBe(true);
+    expect(colonyState(sim)?.dangers).toEqual([]);
   });
 });

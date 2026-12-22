@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { atHouseStage, houseKey, houseStage, withHouse } from '../../src/objects/building-house.js';
+import {
+  atHouseStage,
+  contentHouses,
+  houseKey,
+  houseStage,
+  withHouse,
+} from '../../src/objects/building-house.js';
 
 const HALL = { houseType: 'headquarters', set: 'viking', variant: 'hall' } as const;
 const LAST_STAGE = 2;
@@ -33,5 +39,18 @@ describe('a building’s house', () => {
     expect(houseStage(late)).toBe(LAST_STAGE);
     expect(atHouseStage(late, 0)).toEqual(HALL);
     expect(houseStage(HALL)).toBe(0);
+  });
+
+  it('lists every look of the content at each of its stages', () => {
+    const buildingLooks = [
+      { ...HALL, stages: LAST_STAGE + 1 },
+      { houseType: 'home', set: 'viking', stages: 1 },
+    ];
+    expect(contentHouses({ buildingLooks })).toEqual([
+      HALL,
+      { ...HALL, stage: 1 },
+      { ...HALL, stage: LAST_STAGE },
+      { houseType: 'home', set: 'viking' },
+    ]);
   });
 });

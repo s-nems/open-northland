@@ -50,6 +50,14 @@ describe('arrival alpha', () => {
     alpha.setPaused(false, PERIOD_MS * 4);
     expect(alpha.at(PERIOD_MS * 10)).toBe(1);
   });
+
+  it('keeps its fraction across a speed change and runs the rest at the new pace', () => {
+    const alpha = new ArrivalAlpha(1, false);
+    alpha.arrived(0);
+    alpha.setSpeed(SPEED, MS_PER_TICK * HALF);
+    expect(alpha.at(MS_PER_TICK * HALF)).toBeCloseTo(HALF);
+    expect(alpha.at(MS_PER_TICK * HALF + PERIOD_MS * 0.25)).toBeCloseTo(HALF + 0.25);
+  });
 });
 
 describe('tick outbox', () => {

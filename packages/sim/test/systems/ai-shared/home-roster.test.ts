@@ -26,6 +26,7 @@ import {
   COLONIST_AT,
   colonyLand,
   foundColony,
+  HOME_HQ,
   islandMap,
   STRAIT_TO,
   seatOverSea,
@@ -110,6 +111,19 @@ describe('the home view of a seat', () => {
     Object.assign(sim.world.mut(colonist, Position), step.between);
     foundColony(sim);
     expect(colonySettlersOn(sim.world, ctxOf(sim), SEAT, land)).toContain(colonist);
+  });
+
+  it('reports a split its key missed under the cache check', () => {
+    const sim = seatOverSea();
+    foundColony(sim);
+    const colonist = colonySettlersOn(sim.world, ctxOf(sim), SEAT, colonyLand(sim))[0];
+    if (colonist === undefined) throw new Error('setup: no colonist');
+    expect(sim.world.verifyCaches()).toEqual([]);
+    // A move by no ship, which the split's key never sees.
+    Object.assign(sim.world.mut(colonist, Position), positionOfNode(HOME_HQ.x, HOME_HQ.y));
+    expect(sim.world.verifyCaches()).toEqual([
+      `homeSettlerSplit of seat ${SEAT} disagrees with a fresh derivation: its key missed a change`,
+    ]);
   });
 
   it('never elects a colony store as the seat base', () => {

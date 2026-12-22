@@ -15,6 +15,7 @@ import {
   catalogServer,
   memoryInstalledStorage,
 } from '../../../../../content/test/support/catalog-maps.js';
+import { CARDS_PER_BATCH } from '../../../../src/entries/main-menu/catalogue/card-batches.js';
 import { catalogueView, initialCatalogueMemory } from '../../../../src/entries/main-menu/catalogue/view.js';
 
 const entries = Array.from({ length: 40 }, (_, i) => catalogEntry(`cn-${String(i).padStart(2, '0')}`));
@@ -56,6 +57,21 @@ async function mounted(memory = initialCatalogueMemory(), onEdit?: (entry: strin
   await settle();
   return { view, memory, grid: view.body.querySelector('.catalogue__grid') as HTMLElement };
 }
+it('yields between card batches and preserves keyboard selection of a card not yet rendered', async () => {
+  const { grid, memory } = await mounted();
+  expect(grid.children).toHaveLength(CARDS_PER_BATCH);
+  expect(grid.getAttribute('aria-busy')).toBe('true');
+  const first = grid.firstElementChild as HTMLElement;
+  first.focus();
+  first.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+  expect(memory.selectedId).toBe('cn-39');
+  await vi.runAllTimersAsync();
+  expect(grid.children).toHaveLength(entries.length);
+  expect(grid.getAttribute('aria-busy')).toBe('false');
+  expect(document.activeElement?.getAttribute('data-entry-id')).toBe('cn-39');
+  expect(grid.querySelectorAll('[tabindex="0"]')).toHaveLength(1);
+});
+
 it('ignores detail responses arriving after another entry is selected', async () => {
   let resolveFirst = (_response: Response) => {};
   const fetchEntry = vi.spyOn(sources, 'fetchCatalogEntry').mockImplementation(async (_api, id) => {

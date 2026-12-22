@@ -157,6 +157,36 @@ describe('residents list', () => {
     expect(figures).toHaveLength(VIEW_PX / ROW_PX);
   });
 
+  it('paints the row figures off the page and shows their copies on one canvas over the rows', () => {
+    const drawn: HTMLCanvasElement[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+      () =>
+        ({
+          clearRect: () => undefined,
+          save: () => undefined,
+          restore: () => undefined,
+          beginPath: () => undefined,
+          roundRect: () => undefined,
+          clip: () => undefined,
+          drawImage: (source: HTMLCanvasElement) => drawn.push(source),
+        }) as never,
+    );
+    const { list } = openWindow(() => people(PEOPLE));
+    window?.refresh();
+    const slots = window?.figureSlots() ?? [];
+    expect(slots.length).toBeGreaterThan(0);
+    expect(slots.every((slot) => !slot.canvas.isConnected)).toBe(true);
+    expect(list.querySelectorAll('canvas')).toHaveLength(1);
+    for (const slot of slots) slot.canvas.width = 40;
+    window?.markDrawn(new Set(slots.map((slot) => slot.canvas)));
+    // The first paint after the rows were laid places the canvas and copies every attached figure.
+    expect(drawn).toEqual(expect.arrayContaining(slots.map((slot) => slot.canvas)));
+    drawn.length = 0;
+    const [first] = slots;
+    if (first !== undefined) window?.markDrawn(new Set([first.canvas]));
+    expect(drawn).toEqual(first === undefined ? [] : [first.canvas]);
+  });
+
   it('shows a selected person as picked on the row a scroll first builds', () => {
     const rows = people(PEOPLE);
     const picked = 300;

@@ -1,7 +1,7 @@
 import { BriefingDocument, ScriptDocument, TextsDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { rulesScript, thingsScript } from '../../../editor/test/fixtures/rules.js';
-import { findThings } from '../../src/reads/things.js';
+import { largeScript, rulesScript, thingsScript } from '../../../editor/test/fixtures/rules.js';
+import { findThings, MAX_UNIT_ROWS } from '../../src/reads/things.js';
 import { createAgentSession } from '../../src/session/index.js';
 import { agentMapPort, agentModel, agentPorts, FILES, withFilms } from '../support/agent-map.js';
 
@@ -146,6 +146,23 @@ describe('find_things', () => {
     ]);
   });
 
+  it("finds a group by its name's text and prints that name", () => {
+    const model = agentModel();
+    const { script } = model.main;
+    const named = ScriptDocument.parse({
+      ...script,
+      groups: script.groups.map((group) => (group.id === 'gp200' ? { ...group, name: 't1' } : group)),
+    });
+    model.setDocument(null, 'script', named, ['rules']);
+    const rows = rowsOf(
+      { scope: 'main', kinds: ['group'], label_like: 'witaj' },
+      agentPorts(agentMapPort(model)),
+    );
+    expect(rows).toEqual([
+      'main:gp200 people group "Bjarni" named "Witaj" (main:t1), 1 member of seat 0. used by main:r2, main:r3, seat 1 plan',
+    ]);
+  });
+
   it('filters by seat, distance, label and what a rule names', () => {
     expect(rowsOf({ scope: 'main', seat: 1 })).toEqual([
       'main:gb300 buildings group, 1 member of seat 1. used by nothing',
@@ -261,5 +278,22 @@ describe('find_things', () => {
     expect(rowsOf({ scope: 'main', ids: ['pg1'], detail: 'full' }, ports).at(-1)).toBe(
       `  [1] film "Intro" (${FILES.film})`,
     );
+  });
+
+  it('counts units by seat and kind past its threshold and says how to narrow', () => {
+    const ports = agentPorts(agentMapPort(agentModel(largeScript(), { subMaps: false })));
+    const lines = find({ kinds: ['unit'] }, ports).text.split('\n');
+    expect(lines[2]).toMatch(
+      new RegExp(`^2422 units match, more than ${MAX_UNIT_ROWS}: .*Narrow with seat, within or label_like`),
+    );
+    expect(lines.slice(3)).toEqual([
+      'seat 0 person carrier: 808',
+      'seat 1 person carrier: 807',
+      'seat 2 person carrier: 807',
+    ]);
+    const few = find({ kinds: ['unit'], within: { node: { hx: 10, hy: 3 }, distance: 1 } }, ports).text.split(
+      '\n',
+    );
+    expect(few[2]).toMatch(/^u\d+ person seat \d carrier at \d+,\d+, group gp\d+$/);
   });
 });

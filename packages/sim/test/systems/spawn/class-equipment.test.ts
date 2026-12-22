@@ -8,6 +8,7 @@ import { World } from '../../../src/ecs/world.js';
 import { CIVILIST_JOB } from '../../../src/systems/lifecycle/ageclass.js';
 import { playedJobOf } from '../../../src/systems/readviews/index.js';
 import { createSettler } from '../../../src/systems/spawn/index.js';
+import { mayStartWith } from '../../../src/systems/spawn/start-equipment.js';
 import { testContent } from '../../fixtures/content.js';
 
 const VIKING = 1;
@@ -254,5 +255,24 @@ describe('createSettler equipment of a woman and a child', () => {
     expect(world.has(woman, Equipment)).toBe(false);
     expect(world.has(girl, Equipment)).toBe(false);
     expect(world.get(man, Equipment).boots?.goodType).toBe(SHOES_GOOD);
+  });
+});
+
+describe('mayStartWith', () => {
+  const classOf = (id: string) => {
+    const equip = testContent().goods.find((good) => good.id === id)?.equip;
+    if (equip === undefined) throw new Error(`no equip good ${id}`);
+    return equip;
+  };
+  it('lets a grown man hold what his trade wears, a hero his healing bag, a woman or a child nothing', () => {
+    const holds = (job: string) =>
+      ['mail', 'tool_wooden', 'shoes', 'mead', 'potion_heal_small'].filter((good) =>
+        mayStartWith(testContent().jobs, job, classOf(good)),
+      );
+    expect(holds('carrier')).toEqual(['tool_wooden', 'shoes', 'mead', 'potion_heal_small']);
+    expect(holds('soldier_unarmed')).toEqual(['mail', 'shoes', 'mead', 'potion_heal_small']);
+    expect(holds('hero_saber_hatschi')).toEqual(['potion_heal_small']);
+    expect(holds('woman')).toEqual([]);
+    expect(holds('child_male')).toEqual([]);
   });
 });

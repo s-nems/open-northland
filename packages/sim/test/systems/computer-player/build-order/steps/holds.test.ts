@@ -1,10 +1,13 @@
+import { parseContentSet } from '@open-northland/data';
 import { describe, expect, it, vi } from 'vitest';
-import { aiControlEntity, ComputerStrategy } from '../../../../../src/components/index.js';
+import { aiControlEntity, ComputerStrategy, StalledPlacements } from '../../../../../src/components/index.js';
 import type { Simulation } from '../../../../../src/index.js';
 import { ownedBuildings } from '../../../../../src/systems/ai-shared/seat-roster.js';
-import type {
-  BuildOrder,
-  BuildOrderEntry,
+import { MATERIAL_TIERS_DUE } from '../../../../../src/systems/computer-player/build-order/order/default-order.js';
+import {
+  type BuildOrder,
+  type BuildOrderEntry,
+  stepKey,
 } from '../../../../../src/systems/computer-player/build-order/order/entries.js';
 import { stepHeld } from '../../../../../src/systems/computer-player/build-order/steps/holds.js';
 import { decisionMemo } from '../../../../../src/systems/computer-player/build-order/steps/memo.js';
@@ -14,7 +17,9 @@ import {
   TOWER_LEAD_TICKS,
 } from '../../../../../src/systems/computer-player/military/deadline.js';
 import * as seaRoute from '../../../../../src/systems/computer-player/sea-route.js';
+import { aiContent } from '../../../../fixtures/ai-content.js';
 import { placing } from '../../../../fixtures/buildings.js';
+import { withLooks } from '../../../../fixtures/content/looks.js';
 import {
   aiSim,
   ctxOf,
@@ -125,5 +130,67 @@ describe('build order progress', () => {
     // With iron on the map the brewery may still come; with none its only step is skipped for good.
     expect(held(seat(), after, order)).toBe(true);
     expect(held(seat(0, false), after, order)).toBe(false);
+  });
+
+  describe('the tile and marble tiers hold', () => {
+    const TILE = 20;
+    const ORNAMENT = 21;
+    const base = aiContent();
+    // The tiers' goods, and a brewery whose bill takes tiles.
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        goods: [...base.goods, { typeId: TILE, id: 'tile' }, { typeId: ORNAMENT, id: 'ornament' }],
+        buildings: base.buildings.map((b) =>
+          b.id === 'work_brewery' ? { ...b, construction: [{ goodType: TILE, amount: 1 }] } : b,
+        ),
+      }),
+    );
+    const upgrade: BuildOrderEntry = {
+      kind: 'upgrade',
+      building: 'work_bakery_01',
+      count: 1,
+      holdUntil: MATERIAL_TIERS_DUE,
+    };
+    const mill: BuildOrderEntry = { kind: 'place', building: 'work_mill_00', count: 1 };
+    const order = (...lines: BuildOrder['lines']): BuildOrder => ({
+      lines: [{ id: 'materials', steps: [upgrade] }, ...lines],
+      priority: [],
+    });
+    const tierSeat = (): Simulation => {
+      const sim = aiSim(1, content);
+      sim.enqueueSetup({
+        kind: 'placeBuilding',
+        ...placing(sim.content, HQ_TYPE, VIKING),
+        x: HQ_X,
+        y: HQ_Y,
+        owner: SEAT,
+      });
+      makeAiSeat(sim, SEAT, { houseBuild: false });
+      sim.step();
+      return sim;
+    };
+    const heldBy = (sim: Simulation, held: BuildOrder): boolean => {
+      const ctx = { ...ctxOf(sim), content };
+      const owned = ownedBuildings(sim.world, SEAT);
+      const memo = decisionMemo();
+      const statuses = lineStatuses(sim.world, ctx, SEAT, owned, held, memo);
+      return stepHeld(sim.world, ctx, SEAT, owned, held, statuses, upgrade, memo);
+    };
+
+    it('holds while a core placement heads its line, ready to place', () => {
+      expect(heldBy(tierSeat(), order({ id: 'bread', steps: [mill] }))).toBe(true);
+    });
+
+    it('lets go while the core placement waits out a failed spot search', () => {
+      const sim = tierSeat();
+      const carrier = aiControlEntity(sim.world, SEAT);
+      if (carrier === null) throw new Error('setup: no AI seat');
+      sim.world.add(carrier, StalledPlacements, {
+        retryTicks: new Map([[stepKey('bread', 0), sim.tick + 1]]),
+        holding: new Map(),
+      });
+      expect(heldBy(sim, order({ id: 'bread', steps: [mill] }))).toBe(false);
+    });
   });
 });

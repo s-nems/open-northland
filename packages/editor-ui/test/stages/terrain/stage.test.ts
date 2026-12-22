@@ -34,6 +34,7 @@ import type { RegionOverlayView } from '../../../src/stages/terrain/region/regio
 import { createTerrainStage } from '../../../src/stages/terrain/stage.js';
 import { TOOL_LETTERS, type ToolId } from '../../../src/stages/terrain/tools.js';
 import { memoryFragmentStore } from '../../support/fragment-store.js';
+import { pressOnFocus } from '../../support/keyboard-focus.js';
 
 const RULES = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
 const WIDTH = 12;
@@ -353,6 +354,29 @@ describe('the Terrain stage', () => {
     expect(terrain.lanes.elevation[6 * WIDTH + 6]).toBe(20);
     expect(history.nextUndo).toBeNull();
     expect(seen.said).toEqual(['Pociągnięcie anulowane: mapa jest taka jak przed nim.']);
+  });
+
+  it('strokes through a press the panel keeps the keyboard through, and a letter then arms the next tool', async () => {
+    const { view, terrain, pointer, chosenTool, stepName } = await stage();
+    view.element.querySelector<HTMLButtonElement>('.editor-swatch[data-ground="mud 2x2"]')?.click();
+    view.element.focus();
+    /** A drag along row 4; whether the press kept the keyboard, as its mousedown after the pointer's. */
+    const drag = (): boolean => {
+      pointer('pointerdown', 3, 4);
+      const kept = !pointer('mousedown', 3, 4, { cancelable: true });
+      pointer('pointermove', 6, 4);
+      pointer('pointerup', 6, 4, { buttons: 0 });
+      return kept;
+    };
+    expect([drag(), document.activeElement, stepName()]).toEqual([
+      true,
+      view.element,
+      'malowanie podłoża (Błoto)',
+    ]);
+    view.putDown();
+    pressOnFocus(TOOL_LETTERS.height);
+    expect([drag(), chosenTool(), stepName()]).toEqual([true, 'height', 'podniesienie terenu']);
+    expect(terrain.lanes.elevation[4 * WIDTH + 4]).toBeGreaterThan(20);
   });
 
   it('paints „Barwa” with a swatch of the table and takes it off with „Bez barwy”', async () => {

@@ -145,6 +145,31 @@ describe('the ending line', () => {
     expect(endingFolder(model)?.id).not.toBe(written.id);
   });
 
+  it('waits for the players a choice names, says so, and writes the rule once Reguły opens with them', async () => {
+    const lonely = ScriptSchema.parse({ ...rulesScript(), seats: rulesScript().seats.slice(0, 1) });
+    const { model, history, stage, toasts, opens } = await openRulesStage(lonely, GOODS);
+    choose('Pokonanie rywali');
+    expect(model.editor.ending).toEqual({ choice: 'eliminate' });
+    expect(line().querySelector('.editor-rules__ending-state')?.textContent).toBe('czeka na graczy');
+    expect(detail()?.textContent).toContain('Najpierw dodaj graczy');
+    click(buttonNamed('Otwórz etap Gracze'));
+    expect(opens).toEqual(['players']);
+    // The Gracze stage adds a rival; back on Reguły the rule is written.
+    model.setDocument(null, 'script', { ...model.main.script, seats: rulesScript().seats }, ['seats']);
+    stage.opened();
+    expect(endingFolder(model)?.rules[0]?.actions).toEqual([{ kind: 'winMatch', seat: 0 }]);
+    expect(toasts.at(-1)).toBe(
+      'Na mapie są już gracze, więc edytor zapisał regułę zakończenia w folderze „Pokonanie rywali”.',
+    );
+    // Taken back, the write waits for the author: the line says so and offers it.
+    history.undo();
+    stage.opened();
+    expect(endingFolder(model)).toBeUndefined();
+    expect(line().querySelector('.editor-rules__ending-state')?.textContent).toBe('nie zapisano');
+    click(buttonNamed('Zapisz regułę'));
+    expect(endingFolder(model)?.label).toBe('Pokonanie rywali');
+  });
+
   it('asks before it rewrites a „Pokonanie rywali” rule the author took a rival out of', async () => {
     const { model, stage } = await openRulesStage(rulesScript(), GOODS);
     choose('Pokonanie rywali');

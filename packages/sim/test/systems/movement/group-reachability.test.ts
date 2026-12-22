@@ -150,4 +150,42 @@ describe('structural region predicate', () => {
     expect(connected).toBeGreaterThan(50);
     expect(connected).toBeLessThan(350);
   });
+
+  it('answers like a full flood when one held overlay cycles through three', () => {
+    const { terrain, mask } = fixture();
+    const column = (x: number, gapY?: number): NodeId[] =>
+      Array.from({ length: terrain.height }, (_, y) => y)
+        .filter((y) => y !== gapY)
+        .map((y) => terrain.nodeAt(x, y));
+    const gapY = 20;
+    // A sealed left bank, an open field with a gap and a sealed right bank: a stale complete group from
+    // one would refuse a crossing another allows.
+    const overlays = [
+      new LayeredBlocks([mask.levelled(), new Set(column(25))]),
+      new LayeredBlocks([mask.levelled(), new Set(column(25, gapY))]),
+      new LayeredBlocks([mask.levelled(), new Set(column(75))]),
+    ];
+    const floods = overlays.map((blocked) => floodRegions(terrain, blocked));
+    const reachability = new GroupReachability(terrain, 1);
+    const xs = [4, 20, 40, 60, 90];
+    const rounds = 3;
+    const answers = { connected: 0, apart: 0 };
+    for (let round = 0; round < rounds; round++) {
+      overlays.forEach((blocked, i) => {
+        const flood = floods[i];
+        if (flood === undefined) throw new Error('missing flood');
+        for (const ax of xs) {
+          for (const bx of xs) {
+            const a = terrain.nodeAt(ax, 4 + round);
+            const b = terrain.nodeAt(bx, 30 - round);
+            const expected = flood[a] !== 0 && flood[a] === flood[b];
+            answers[expected ? 'connected' : 'apart']++;
+            expect(reachability.sameRegion(mask, blocked, a, b)).toBe(expected);
+          }
+        }
+      });
+    }
+    expect(answers.connected).toBeGreaterThan(0);
+    expect(answers.apart).toBeGreaterThan(0);
+  });
 });

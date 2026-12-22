@@ -3,6 +3,7 @@ import type { ContentIr, LandscapeGfxRow } from '../../src/ir/rows.js';
 import { BUSH_WITH_FRUITS_LOGIC_TYPE } from '../../src/map/resources.js';
 import {
   type BerryBushRef,
+  berryBushAtlasStems,
   buildBerryBushBinding,
   resolveBerryBushRefs,
 } from '../../src/resource-gfx/index.js';
@@ -91,5 +92,12 @@ describe('buildBerryBushBinding - the per-variant three-frame level list', () =>
   it('drops a bush whose ripe atlas never loaded, and returns undefined when nothing binds', () => {
     expect(buildBerryBushBinding(refs, new Set([BARE_STEM]))).toBeUndefined(); // no fruited atlas → placeholder
     expect(buildBerryBushBinding([], new Set([RIPE_STEM]))).toBeUndefined();
+  });
+});
+
+describe('berryBushAtlasStems - the atlases every stage draws from', () => {
+  it('collects the ripe, flowering and bare served stems (deduped)', () => {
+    const refs = resolveBerryBushRefs(irOf(BUSH01_FRUITS, BUSH01_FLOWER, BUSH01_EMPTY));
+    expect(berryBushAtlasStems(refs)).toEqual(new Set([RIPE_STEM, BARE_STEM]));
   });
 });

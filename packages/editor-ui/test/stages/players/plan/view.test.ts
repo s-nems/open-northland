@@ -41,6 +41,8 @@ const PLANNED = {
 };
 const planLine = (list: 'conditions' | 'actions', at: number) =>
   document.querySelector(`.editor-plan [data-line="${list}:${at}:line"]`);
+const detailTabs = () => [...document.querySelectorAll<HTMLElement>('.editor-players__detail .on-tab')];
+const openTab = () => detailTabs().findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
 const planControl = (key: string) =>
   document.querySelector<HTMLElement>(`.editor-plan [data-focus="${key}"]`);
 
@@ -92,6 +94,26 @@ describe('the computer plan', () => {
     await drawn();
     expect(JSON.stringify(model.main.script)).toBe(before);
     expect(toggle()?.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('lists the rows of a condition several use, and leads from a task to the condition it waits for', async () => {
+    const { trails } = await openPlayersStage(PLANNED, 'scenario');
+    click(control('seat.1.number') as Element);
+    await drawn();
+    openDetailTab(DETAIL_TAB.conditions);
+    click(planControl('conditions:0:mark:uses') as Element);
+    const users = [...document.querySelectorAll('.editor-plan-window .editor-choices__entry')];
+    expect(users.map((user) => user.querySelector('span')?.textContent)).toEqual(['warunek 5', 'zadanie 1']);
+    click(users[1] as Element);
+    expect(openTab()).toBe(DETAIL_TAB.tasks);
+    expect(document.activeElement).toBe(planControl('actions:0:slot:condition'));
+    expect(trails.at(-1)?.label).toBe('zadanie 1');
+    click(planControl('actions:0:lead:condition') as Element);
+    expect(openTab()).toBe(DETAIL_TAB.conditions);
+    expect(document.activeElement).toBe(planControl('conditions:0:slot:label'));
+    expect(trails.at(-1)?.label).toBe('warunek 3');
+    trails.at(-1)?.back.run();
+    expect(document.activeElement).toBe(planControl('actions:0:lead:condition'));
   });
 
   it('moves a line one place with Alt and an arrow, the keyboard staying on its control, and puts a new line under the keyboard at the part to fill in', async () => {

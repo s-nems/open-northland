@@ -44,6 +44,26 @@ function scratchOf(nodeCount: number): SearchScratch {
 }
 
 describe('open heap', () => {
+  it('pops in (f, -g, dev, id) order across growth', () => {
+    const s = scratchOf(NODE_COUNT);
+    const keys: OpenKey[] = [];
+    for (let node = 0; node < NODE_COUNT; node++) {
+      const key = { node, f: (node * 31) % F_VALUES, g: (node * 7) % G_VALUES, dev: node % DEV_VALUES };
+      keys.push(key);
+      heapPush(s, node as NodeId, key.f, key.g, key.dev);
+    }
+    expect(s.heap.length).toBeGreaterThan(INITIAL_HEAP_CAPACITY);
+    const expected = [...keys].sort(before).map((k) => k.node);
+    const popped: number[] = [];
+    while (s.heapSize > 0) {
+      const root = s.heap[0] ?? -1;
+      expect(s.heapIdx[root]).toBe(0);
+      popped.push(root);
+      heapPopRoot(s);
+    }
+    expect(popped).toEqual(expected);
+  });
+
   it('keeps the reference minimum at the root through pushes, decreases, root replacements and pops', () => {
     const s = scratchOf(NODE_COUNT);
     const rng = new Rng(MIXED_SEED);

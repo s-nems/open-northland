@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import {
   briefingPage,
   type MissionBriefSource,
+  mapBriefFallback,
   missionGoalList,
   missionGoals,
   missionPage,
@@ -188,5 +189,17 @@ describe('briefingPage and missionBrief', () => {
     expect(reads).toBe(2); // one list per revision, not per call
     tick = 2;
     expect(reader.goals()[0]?.text).toBe('Besiege die Sarazenen');
+  });
+});
+
+describe('mapBriefFallback', () => {
+  it('reads the title and description in the player language, else a shipped one', () => {
+    const meta = { title: { pol: 'Burza Piaskowa', eng: 'Sandstorm' }, description: { pol: 'Opis z menu.' } };
+    expect(mapBriefFallback(meta, 'eng')).toEqual({
+      title: 'Sandstorm',
+      description: 'Opis z menu.',
+      lang: 'pol',
+    });
+    expect(mapBriefFallback(null, 'eng')).toEqual({ title: '' });
   });
 });

@@ -181,6 +181,30 @@ describe('renderHypertext', () => {
     ]);
   });
 
+  it('gathers the user icons of one line into a row, zero-filling missing arguments', () => {
+    const page = [
+      '<block:2>',
+      '<usericon:1,209,344>\\n',
+      '<usericon:0,36><usericon:0,37> <usericon:2,x>\\n',
+      'Caption <usericon:5> after',
+    ].join('\n');
+    expect(renderHypertext(page, { include })).toEqual([
+      { kind: 'icons', icons: [[1, 209, 344, 0]], align: 'center' },
+      {
+        kind: 'icons',
+        icons: [
+          [0, 36, 0, 0],
+          [0, 37, 0, 0],
+          [2, 0, 0, 0],
+        ],
+        align: 'center',
+      },
+      { kind: 'text', style: 'body', text: 'Caption', align: 'center' },
+      { kind: 'icons', icons: [[5, 0, 0, 0]], align: 'center' },
+      { kind: 'text', style: 'body', text: 'after', align: 'center' },
+    ]);
+  });
+
   it('keeps an on-screen callback before the line that holds it, reading each argument on its own', () => {
     const page = [
       briefingPage('00_title'),

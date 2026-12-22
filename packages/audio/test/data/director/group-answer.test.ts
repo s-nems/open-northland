@@ -316,6 +316,15 @@ describe('selection voice', () => {
     expect(stopped).toEqual([line?.instance]);
   });
 
+  it('leaves only the answer of an order given in the selecting frame', () => {
+    const members = [man(5, VIKING, CENTRE_COL)];
+    const stopped: number[] = [];
+    const arbiter = new OneShotArbiter({ playback: { stop: (instance) => stopped.push(instance) } });
+    const frame = [...select(members, { members: [5] }), ...answer(members, { members: [5] })];
+    expect(keysOf(arbiter.decide(frame, 0))).toEqual(['respond:Viking male ok 02']);
+    expect(stopped).toEqual([]); // the engine never started the line it would stop
+  });
+
   it('clicks the fallback for a selection nobody in it can speak for', () => {
     const building: EntitySnapshot = { id: 40, components: { Position: { x: 0, y: 0 }, Building: {} } };
     const shots = select([building], { members: [40], fallback: 'confirm' });

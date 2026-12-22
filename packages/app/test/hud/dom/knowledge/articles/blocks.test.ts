@@ -46,3 +46,30 @@ describe('links', () => {
     expect(render({ p: '<img src=x>' }).querySelector('img')).toBeNull();
   });
 });
+
+describe('filter table', () => {
+  const block: ArticleBlock = {
+    table: {
+      filter: 'Szukaj',
+      head: ['Komunikat', 'Co'],
+      rows: [
+        ['"Żółta łąka"', 'a'],
+        ['"Inny"', 'b'],
+      ],
+    },
+  };
+  it('matches without diacritics and reports an empty result', () => {
+    const host = render(block);
+    const input = host.querySelector('input');
+    if (input === null) throw new Error('no field');
+    expect(input.placeholder).toBe('Szukaj');
+    const shown = () => [...host.querySelectorAll('tbody tr')].filter((row) => !(row as HTMLElement).hidden);
+    input.value = 'zolta laka';
+    input.dispatchEvent(new Event('input'));
+    expect(shown()).toHaveLength(1);
+    input.value = 'nic takiego';
+    input.dispatchEvent(new Event('input'));
+    expect(shown()).toHaveLength(0);
+    expect(host.querySelector<HTMLElement>('.kn-empty')?.hidden).toBe(false);
+  });
+});

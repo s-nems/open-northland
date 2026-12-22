@@ -1,11 +1,16 @@
+import { parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { JobAssignment, Marriage, Settler } from '../../../../../src/components/index.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
-import { menPastWork } from '../../../../../src/systems/computer-player/colony/settlement/posts.js';
+import {
+  colonySeats,
+  menPastWork,
+} from '../../../../../src/systems/computer-player/colony/settlement/posts.js';
 import { minutesToTicks } from '../../../../../src/systems/computer-player/game-phase.js';
 import { addFishSwarms } from '../../../../../src/systems/economy/fish.js';
 import { liveWorkFlag } from '../../../../../src/systems/economy/work-flag.js';
 import { isFisherJob } from '../../../../../src/systems/readviews/index.js';
+import { aiContent } from '../../../../fixtures/ai-content.js';
 import {
   colonySettlersOf,
   colonyState,
@@ -18,7 +23,21 @@ import {
   stepUntil,
 } from '../../../../fixtures/colony-islands.js';
 import { idleBuilders, routedWorld } from '../../../../fixtures/colony-scenarios.js';
+import { withLooks } from '../../../../fixtures/content/looks.js';
 import { ctxOf } from '../../../../fixtures/context.js';
+import { aiSim, COLLECTOR } from '../../support.js';
+
+const GOLD = 90;
+
+const COIN = 91;
+
+const MINT_TYPE = 90;
+
+const COIN_MAKER = 90;
+
+const WOOD = 1;
+
+const IRON = 5;
 
 const ROUND_DUE_TICKS = minutesToTicks(30);
 const SITE_DUE_TICKS = minutesToTicks(2);
@@ -30,6 +49,47 @@ const SEED = 7;
 const EAST_FISH_AT = { hx: 134, hy: 60 };
 const FISH_IN_SWARM = 40;
 const GATHER_DUE_TICKS = minutesToTicks(4);
+
+/** Seats past one a workshop offers its gatherers. */
+const GATHERER_SLOTS = 2;
+
+/** {@link aiContent} with a mint taking `input` and wood, gathered by its own collectors. */
+function mintContent(input: number) {
+  const base = aiContent();
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: [
+        ...base.goods,
+        { typeId: GOLD, id: 'gold', weight: 1, gathering: { bioLandscape: false } },
+        { typeId: COIN, id: 'coin', weight: 1 },
+      ],
+      jobs: [...base.jobs, { typeId: COIN_MAKER, id: 'coin_maker' }],
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: MINT_TYPE,
+          id: 'work_coin_mint',
+          kind: 'workplace',
+          workers: [
+            { jobType: COIN_MAKER, count: 1 },
+            { jobType: COLLECTOR, count: GATHERER_SLOTS },
+          ],
+          recipes: [
+            {
+              inputs: [
+                { goodType: WOOD, amount: 1 },
+                { goodType: input, amount: 1 },
+              ],
+              outputs: [{ goodType: COIN, amount: 1 }],
+              ticks: 180,
+            },
+          ],
+        },
+      ],
+    }),
+  );
+}
 
 describe("a colony's men past work", () => {
   it('are its unwed builders first, past the crew it keeps, so a wed man stays', () => {
@@ -70,5 +130,19 @@ describe('a running colony', () => {
       expect(sim.world.has(e, JobAssignment)).toBe(false);
       expect(liveWorkFlag(sim.world, e)).toBeDefined();
     }
+  });
+});
+
+describe('a colony workshop gatherer', () => {
+  const gatherers = (input: number): number => {
+    const content = mintContent(input);
+    const type = content.buildings.find((b) => b.typeId === MINT_TYPE);
+    if (type === undefined) throw new Error('setup: no mint');
+    const seats = colonySeats({ ...ctxOf(aiSim(1, content)), content }, type);
+    return seats.find((seat) => seat.jobType === COLLECTOR)?.count ?? 0;
+  };
+  it('works for a good no digger of the colony digs, as gold, and leaves the diggers theirs', () => {
+    expect(gatherers(GOLD)).toBe(1);
+    expect(gatherers(IRON)).toBe(0);
   });
 });

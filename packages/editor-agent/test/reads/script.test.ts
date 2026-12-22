@@ -193,6 +193,56 @@ describe('read_script', () => {
     );
   });
 
+  it('lists the rules of the same line kinds as a rule, with the values each sets otherwise', () => {
+    const script = rulesScript();
+    const copy: Rule = {
+      id: 'r7',
+      label: 'Kopia',
+      require: 'all',
+      repeat: true,
+      conditions: [
+        { kind: 'seatDefeated', seat: 1 },
+        { kind: 'timePassed', seconds: 60 },
+      ],
+      actions: [
+        { kind: 'sendGroup', group: 'gp200', destination: 'p1' },
+        { kind: 'switchOffRule', rule: 'r1' },
+      ],
+    };
+    const copied = ScriptDocument.parse({
+      ...script,
+      folders: script.folders.map((folder) =>
+        folder.id === 'f2' ? { ...folder, rules: [...folder.rules, copy] } : folder,
+      ),
+    });
+    const ports = agentPorts(agentMapPort(agentModel(copied, { subMaps: false })));
+    expect(read({ similar_to: 'r3' }, ports).text.split('\n').slice(1)).toEqual([
+      '2 rules match.',
+      'Rules with the line kinds of r3 in order; each row names the values it sets otherwise than r3 (ids by their own prefix, other fields by name).',
+      'f1 "Start" (1 of 3 rules match)',
+      'r3 [off, repeat, pause 60s]: when seatDefeated -> sendGroup, switchOffRule (compared)',
+      'f2 "Koniec" (1 of 3 rules match)',
+      'r7 "Kopia": label none->"Kopia", seat 2->1, r2->r1',
+    ]);
+    expect(
+      read({ similar_to: 'r3', fields: ['destination', 'seat'] }, ports)
+        .text.split('\n')
+        .slice(2),
+    ).toEqual([
+      'Each rule with the destination, seat of its lines, by index in its JSON.',
+      'f1 "Start" (1 of 3 rules match)',
+      'r3: conditions[0] seatDefeated seat 2; actions[0] sendGroup destination p1',
+      'f2 "Koniec" (1 of 3 rules match)',
+      'r7 "Kopia": conditions[0] seatDefeated seat 1; actions[0] sendGroup destination p1',
+    ]);
+    expect(read({ similar_to: 'r3', kinds: ['sendGroup'], fields: ['destination'] }, ports).text).toContain(
+      'r7 "Kopia": actions[0] sendGroup destination p1',
+    );
+    expect(read({ fields: ['pont'] }, ports).text).toContain(
+      'unknownField  fields "pont" is no field of any line kind. Nearest: point',
+    );
+  });
+
   it('refuses a cursor of another call', () => {
     const ports = largePorts();
     const cursor = CURSOR.exec(read({}, ports).text)?.[1];

@@ -5,6 +5,7 @@ import {
   mapSession,
   replaySearch,
   type SessionRosterSlot,
+  sceneSession,
   sessionSearch,
   subMapIdParam,
   withSubMapParam,
@@ -196,5 +197,18 @@ describe('the sub-map of a search', () => {
     expect(withSubMapParam(params, 's2').toString()).toBe('map=zatoka&subMap=s2&lang=pl');
     expect(withSubMapParam(params, null).toString()).toBe('map=zatoka&lang=pl');
     expect(params.get('subMap')).toBe('s1');
+  });
+});
+
+describe('sceneSession', () => {
+  it('carries the scene, its own seed, and only the rules the URL overrides', () => {
+    const parsed = sceneSession(new URLSearchParams('scene=sandbox&progression=off'), 'sandbox', 11);
+    expect(parsed.world).toEqual({ kind: 'scene', sceneId: 'sandbox' });
+    expect(parsed.seed).toBe(11);
+    expect(parsed.seats).toEqual([]);
+    expect(parsed.rules).toEqual({
+      ...NO_RULE_OVERRIDES,
+      progression: false,
+    });
   });
 });

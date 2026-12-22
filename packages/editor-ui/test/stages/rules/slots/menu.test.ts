@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 
-import { UINT32_MAX } from '@open-northland/data';
-import { CHEST_CONTENTS, maskNames, type Route } from '@open-northland/map-format';
+import { NEUTRAL_TINT, UINT32_MAX } from '@open-northland/data';
+import {
+  CHEST_CONTENTS,
+  maskNames,
+  NEUTRAL_TINT_COLOUR,
+  type Route,
+  tintColour,
+} from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../editor/test/fixtures/rules.js';
 import { lineOptions, pickOption } from '../../../support/line-options.js';
@@ -9,6 +15,7 @@ import {
   buttonNamed,
   click,
   key,
+  NO_CHOICES,
   openRulesStage,
   ruleRow,
   rulesOf,
@@ -256,6 +263,17 @@ describe('a slot of the opened rule', () => {
     expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ seat: null });
   });
 
+  it('puts the keyboard on the entry a slot holds, not on the typed way beside its list', async () => {
+    await openRulesStage(withActions({ kind: 'travelToMap', map: 's1' }));
+    click(ruleRow(1));
+    const slot = [...document.querySelectorAll<HTMLElement>('[data-focus]')].find((node) =>
+      node.dataset.focus?.endsWith(':slot:map'),
+    );
+    click(slot as Element);
+    expect(menu()?.querySelector('input[type="text"]')).not.toBeNull();
+    expect(document.activeElement).toBe(entry('Jaskinia'));
+  });
+
   it('makes no undo step of a value the slot holds, typed or chosen again', async () => {
     const { history } = await openRulesStage(spawning());
     click(ruleRow(3));
@@ -313,6 +331,34 @@ describe('a slot of the opened rule', () => {
     history.undo();
     expect([model.main.script.buttons, model.main.texts.texts.t2]).toEqual([undefined, undefined]);
     expect(rulesOf(model)[0]?.actions[at]).toEqual({ kind: 'showButton', button: null, seat: 0 });
+  });
+
+  it("offers the answers of the line's question by their words, once the line names the question", async () => {
+    const script = rulesScript();
+    const [start, end] = script.folders;
+    const [r1, ...rest] = start?.rules ?? [];
+    if (start === undefined || end === undefined || r1 === undefined) throw new Error('no rule');
+    const picked = { kind: 'questionAnswered', question: null, answer: null, seat: 0 } as const;
+    const { model } = await openRulesStage({
+      ...script,
+      questions: [
+        { id: 'q1', label: 'Druid', title: 't1', answers: [{ text: 't1', icon: 'sword' }, { text: 't1' }] },
+      ],
+      folders: [{ ...start, rules: [{ ...r1, conditions: [...r1.conditions, picked] }, ...rest] }, end],
+    });
+    click(ruleRow(1));
+    const at = (rulesOf(model)[0]?.conditions.length ?? 0) - 1;
+    click(control(`conditions:${at}:slot:answer`));
+    expect(entries()).toEqual([]);
+    expect(menu()?.textContent).toContain('Najpierw wskaż wybór');
+    key(document.activeElement as Element, { key: 'Escape' });
+    click(control(`conditions:${at}:slot:question`));
+    expect(entries()).toEqual(['Druidnr 1 · 2 opcje']);
+    click(entry('Druid'));
+    click(control(`conditions:${at}:slot:answer`));
+    expect(entries()).toEqual(['Witaj1 · Miecz', 'Witaj2']);
+    click(menu()?.querySelectorAll<HTMLButtonElement>('.editor-choices__entry')[1] as HTMLButtonElement);
+    expect(rulesOf(model)[0]?.conditions[at]).toEqual({ ...picked, question: 'q1', answer: 2 });
   });
 
   it('makes a new briefing page from a page slot, names it in the line in one step and opens it', async () => {
@@ -461,6 +507,24 @@ describe('a slot of the opened rule', () => {
     click(control('actions:3:slot:into'));
     click(buttonNamed('Usuń to pole ze zdania'));
     expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ into: 'none' });
+  });
+
+  it('offers „Bez barwy” and the game colours on a tint slot, writing the one picked as #rrggbb', async () => {
+    const DARK = 0x404040;
+    const tint = { kind: 'tintArea', area: 'a1', tint: NEUTRAL_TINT_COLOUR, landOnly: false };
+    const choices = { ...NO_CHOICES, tintPalette: [NEUTRAL_TINT, DARK, DARK] };
+    const { model } = await openRulesStage(withActions(tint), choices);
+    click(ruleRow(1));
+    const last = (rulesOf(model)[0]?.actions.length ?? 0) - 1;
+    click(control(`actions:${last}:slot:tint`));
+    const labels = entries();
+    // The neutral colour is „Bez barwy” alone, and a colour the table repeats is offered once.
+    expect(labels).toHaveLength(2);
+    expect(labels[0]).toBe('Bez barwy');
+    const dark = [...(menu()?.querySelectorAll<HTMLButtonElement>('.editor-choices__entry') ?? [])].at(1);
+    if (dark === undefined) throw new Error('no colour');
+    click(dark);
+    expect(rulesOf(model)[0]?.actions.at(-1)).toMatchObject({ kind: 'tintArea', tint: tintColour(DARK) });
   });
 
   it('switches a line to another kind of its family from its menu, keeping what fits, in one step', async () => {

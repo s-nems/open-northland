@@ -27,6 +27,15 @@ describe('createMissionTexts', () => {
     vi.spyOn(mapTextTranslator, 'translate').mockImplementation(async (texts) => texts);
   });
 
+  it("leaves a scene's own texts alone: no language menu, nothing to release", () => {
+    const release = vi.spyOn(mapTextTranslator, 'release').mockImplementation(() => undefined);
+    const texts = createMissionTexts(deps(undefined));
+    expect(texts.book).toBeUndefined();
+    expect(texts.mission?.page(null).blocks).toEqual([{ kind: 'text', style: 'body', text: 'Wybrzeże.' }]);
+    texts.dispose();
+    expect(release).not.toHaveBeenCalled();
+  });
+
   it('rebuilds the book for a pick that names the language already read, and releases the engine', async () => {
     const release = vi.spyOn(mapTextTranslator, 'release').mockImplementation(() => undefined);
     await patchStoredSettings({ mapTextTranslation: true, missionBookLanguage: 'auto' });

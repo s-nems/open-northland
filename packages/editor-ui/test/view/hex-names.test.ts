@@ -128,6 +128,28 @@ describe('the hex names', () => {
     expect(names.thing({ kind: 'entity', id: HEAP })).toBeNull();
   });
 
+  it('labels a building with its level and owner, and goods on the ground by their good and units', async () => {
+    const { names, world } = await editorNames();
+    const thing = (id: number) => {
+      const found = world.entities.find((entity) => entity.id === id);
+      if (found === undefined) throw new Error(`no entity ${id}`);
+      return names.label(found);
+    };
+    expect(thing(HOUSE)).toMatchObject({
+      kind: 'building',
+      name: expect.stringMatching(/, poziom 2$/),
+      owner: 1,
+    });
+    expect(thing(SIGNPOST)).toEqual({ kind: 'signpost', name: 'Drogowskaz', count: 1, owner: 0 });
+    expect(thing(PILE)).toEqual({ kind: 'goods', name: 'Drewno', count: 5, owner: null });
+    expect(thing(MIXED_PILE)).toEqual({
+      kind: 'goods',
+      name: '2 × Drewno, 1 × Kamień',
+      count: 1,
+      owner: null,
+    });
+  });
+
   it('tells a growing resource from a mined one, a building from any other thing', async () => {
     const { names } = await editorNames();
     expect(names.kind({ kind: 'entity', id: TREE })).toBe('plant');

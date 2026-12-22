@@ -11,6 +11,7 @@ import {
   BAKERY_TYPE,
   ctxOf,
   FARM_TYPE,
+  HOME_TOP_TYPE,
   HOME_TYPE,
   HQ_X,
   HQ_Y,
@@ -26,6 +27,8 @@ const AI_CONTENT = aiContent();
 
 const BAKERY: BuildOrderEntry = { kind: 'place', building: 'work_bakery_00', count: 1 };
 const HOME: BuildOrderEntry = { kind: 'place', building: 'home_level_00', count: 1 };
+
+const ANY: Paper = { kind: 'placeAny', param: 0 };
 const STORE_RADIUS = 20;
 /** Past the store radius, within the seat's build reach. */
 const FAR_WORKPLACE_NODES = 30;
@@ -67,6 +70,16 @@ describe('a computer seat spends the building papers it holds', () => {
     const placed = placement([BAKERY], [{ kind: 'placeHouse', param: HOME_TYPE }]);
     expect(placedType(AI_CONTENT, placed)).toBe(BAKERY_TOP_TYPE);
     expect(placed?.paper).toBeUndefined();
+  });
+
+  // Every fixture tier costs the same, so the three-tier home chain holds the dearest merged bill.
+  it('keeps an any-building paper for the dearest building its order raises', () => {
+    const bakery = placement([BAKERY, HOME], [ANY]);
+    expect(placedType(AI_CONTENT, bakery)).toBe(BAKERY_TOP_TYPE);
+    expect(bakery?.paper).toBeUndefined();
+    const home = placement([HOME], [ANY]);
+    expect(placedType(AI_CONTENT, home)).toBe(HOME_TOP_TYPE);
+    expect(home?.paper).toEqual(ANY);
   });
 
   it('walks past an unpapered step its line passes over while locked', () => {

@@ -64,4 +64,14 @@ describe('calculator view', () => {
       'true',
     );
   });
+
+  it('switches to the duel and back on the same state', () => {
+    const root = mount(makeContext());
+    const buttons = [...root.querySelectorAll<HTMLElement>('.on-segmented button')];
+    buttons[1]?.click();
+    expect(root.querySelector('.kn-calc__verdict')?.textContent).not.toBe('');
+    expect(root.querySelector('.kn-calc__blow')).toBeNull();
+    buttons[0]?.click();
+    expect(root.querySelector('.kn-calc__blow')).not.toBeNull();
+  });
 });

@@ -434,6 +434,42 @@ describe('the Liczniki tab', () => {
     expect(option()).toBeUndefined();
   });
 
+  it('picks the value of a choice from the names the counter gives its values, its title following', async () => {
+    const values = [
+      { value: 0, label: 'brak' },
+      { value: 2, label: 'miecze' },
+      { value: 7, label: 'łuki' },
+    ];
+    const { model } = await openTab(
+      ScriptSchema.parse({ ...tributes(), counters: [{ id: 'ct1', label: 'Nagroda', start: 0, values }] }),
+      'Liczniki',
+    );
+    click(buttonNamed('Dodaj wybór przed grą'));
+    const option = () => model.main.script.counters?.[0]?.option;
+    const shown = () =>
+      option()?.choices.map(({ value, title }) => [
+        value,
+        Object.entries(model.main.texts.texts).find(([text]) => text === title)?.[1].pol,
+      ]);
+    expect(shown()).toEqual(values.map(({ value, label }) => [value, label]));
+    const add = buttonNamed('Dodaj możliwość');
+    expect(add.getAttribute('aria-disabled')).toBe('true');
+    click(keyed('counter.option.2.delete'));
+    expect(add.getAttribute('aria-disabled')).toBeNull();
+    pick('counter.option.1.named', 'łuki');
+    expect(shown()).toEqual([
+      [0, 'brak'],
+      [7, 'łuki'],
+    ]);
+    click(add);
+    pick('counter.option.0.named', 'miecze');
+    expect(shown()).toEqual([
+      [2, 'miecze'],
+      [7, 'łuki'],
+      [0, 'brak'],
+    ]);
+  });
+
   it('lists a goal text that shows the counter and the computer plans that compare it, and says both lose it before deleting it', async () => {
     const base = rulesScript();
     const { model } = await openTab(

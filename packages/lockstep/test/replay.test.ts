@@ -119,4 +119,16 @@ describe('replay driver', () => {
     });
     expect(() => driver.submit(setNeeds(true))).toThrow(/no live commands/);
   });
+
+  it('scales elapsed time by the speed like the live driver does', () => {
+    const { sim: driven } = recordedSession();
+    const replayed = sim();
+    const driver = new ReplayDriver({
+      sim: replayed,
+      transport: new ReplayTransport(driven.commands.log, 0, driven.tick),
+      speed: 2,
+    });
+    driver.advance(MS_PER_TICK);
+    expect(replayed.tick).toBe(2);
+  });
 });

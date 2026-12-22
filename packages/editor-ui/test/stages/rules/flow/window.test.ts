@@ -122,6 +122,20 @@ describe('the „Przebieg” window', () => {
     expect(press.getAttribute('aria-pressed')).toBe('false');
   });
 
+  it('opens a key to what it draws, which Esc closes before the window', async () => {
+    await open();
+    click(buttonNamed('Przebieg'));
+    const help = buttonNamed('Objaśnienia');
+    click(help);
+    const legend = document.querySelector<HTMLElement>('.editor-flow__legend');
+    expect(legend?.hidden).toBe(false);
+    expect(legend?.querySelectorAll('.editor-flow__legend-row').length).toBeGreaterThan(8);
+    key(legend as HTMLElement, { key: 'Escape' });
+    expect([legend?.hidden, flowWindow()?.hidden]).toEqual([true, false]);
+    expect(document.activeElement).toBe(help);
+    click(buttonNamed('Przebieg'));
+  });
+
   it('edits a plan clicked in the band in its pane, without leaving the stage', async () => {
     const guest = fakePlanGuest();
     const { opens, presences } = await open(undefined, undefined, undefined, undefined, guest);
@@ -335,6 +349,57 @@ describe('the „Przebieg” window', () => {
     expect(document.activeElement).toBe(scroll);
     key(scroll, { key: '=', ctrlKey: true });
     expect(flowScale()).toBe(steppedScale(NATURAL_SCALE, 1));
+    resetFlowView();
+    click(buttonNamed('Przebieg'));
+  });
+
+  it("draws the overview again in the same turn as its view's size changes, never left blank", async () => {
+    /** What each resize observer watches, and what it tells. */
+    const observed: { readonly target: Element; readonly callback: () => void }[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        readonly callback: () => void;
+        constructor(callback: () => void) {
+          this.callback = callback;
+        }
+        observe(target: Element): void {
+          observed.push({ target, callback: this.callback });
+        }
+        disconnect(): void {}
+      },
+    );
+    vi.stubGlobal('Path2D', class {});
+    const fills = vi.fn();
+    const context = {
+      setTransform() {},
+      clearRect() {},
+      setLineDash() {},
+      stroke() {},
+      strokeRect() {},
+      fillRect: fills,
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+      context as unknown as ReturnType<HTMLCanvasElement['getContext']>,
+    );
+    await open();
+    click(buttonNamed('Przebieg'));
+    showFlowLevel('overview');
+    const canvas = document.querySelector<HTMLCanvasElement>('.editor-flow__overview') as HTMLCanvasElement;
+    expect(canvas.width).toBe(VIEW_WIDTH);
+    const resize = () => {
+      fills.mockClear();
+      for (const { target, callback } of observed)
+        if (target.classList.contains('editor-flow__scroll')) callback();
+    };
+    const NARROWER = VIEW_WIDTH / 2;
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(NARROWER);
+    resize();
+    expect(canvas.width).toBe(NARROWER);
+    expect(fills).toHaveBeenCalled();
+    // The same size again leaves the canvas as it is drawn.
+    resize();
+    expect([canvas.width, fills.mock.calls.length]).toEqual([NARROWER, 0]);
     resetFlowView();
     click(buttonNamed('Przebieg'));
   });

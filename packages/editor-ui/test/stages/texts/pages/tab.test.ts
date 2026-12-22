@@ -60,6 +60,7 @@ const row = (label: string) => {
   if (found === undefined) throw new Error(`no page ${label}`);
   return found;
 };
+
 const current = () =>
   document.querySelector('.editor-pages__row[aria-current="true"] .editor-pages__name')?.textContent;
 const nameField = () => document.querySelector<HTMLInputElement>('.editor-pages__name-field');
@@ -199,6 +200,15 @@ afterEach(() => {
 });
 
 describe('the Odprawy tab', () => {
+  it('opens the recipe „Odprawa na start” in Reguły, and gives the keyboard back on the way back', async () => {
+    const { openedThings, stage } = await open();
+    const opening = buttonNamed('Odprawa na start');
+    click(opening);
+    expect(openedThings).toEqual([{ kind: 'recipes', recipe: 'opening' }]);
+    stage.returned();
+    expect(document.activeElement).toBe(opening);
+  });
+
   it('adds the next free „Strona n” as one undo step, the caret in its empty title over an empty paragraph', async () => {
     const { model, history } = await open();
     click(buttonNamed('Nowa strona'));
@@ -508,6 +518,65 @@ describe('the sheet of a page', () => {
     expect(blockOf(model, 3)).toEqual({ kind: 'view', shows: { kind: 'node', hx: 12, hy: 40 } });
   });
 
+  it('shows a new map view or camera move waiting on the map as its place chosen, and ends that wait once the row shows otherwise or goes', async () => {
+    const { model, picks, armed } = await open();
+    /** The controls of the object's kind: a map view's or a move's. */
+    const SHOWN_CONTROLS = '.editor-sheet__viewcontrols:not([hidden])';
+    const waiting = () => document.querySelector<HTMLElement>('.editor-sheet__object[data-pending="true"]');
+    const kinds = (object: HTMLElement | null) => [
+      ...(object?.querySelectorAll<HTMLElement>(
+        `${SHOWN_CONTROLS} .editor-sheet__group .editor-sheet__tool`,
+      ) ?? []),
+    ];
+    const pressed = (object: HTMLElement | null) =>
+      kinds(object).flatMap((kind) =>
+        kind.getAttribute('aria-pressed') === 'true' ? [kind.textContent] : [],
+      );
+    const placeLine = (object: HTMLElement | null) =>
+      object?.querySelector<HTMLElement>(`${SHOWN_CONTROLS} .editor-sheet__viewplace:not([hidden])`);
+    /** The words of the place line, which name the place or say where to click. */
+    const placeWords = (object: HTMLElement | null) => placeLine(object)?.firstElementChild?.textContent;
+    const pickButton = (object: HTMLElement | null) =>
+      placeLine(object)?.querySelector<HTMLElement>('.on-button:not([hidden])') ?? null;
+    caret(fields()[1] as HTMLElement, 0);
+    click(tool('Wstaw widok mapy pod akapitem, w którym stoi kursor'));
+    // The map waits for the place: the panel says so where the author looks, the place chosen.
+    expect([pressed(waiting()), placeWords(waiting()), pickButton(waiting())]).toEqual([
+      ['Mapę wokół miejsca'],
+      'Kliknij miejsce, wokół którego księga pokaże mapę',
+      null,
+    ]);
+    // Choosing it again arms the map again, still the place chosen.
+    click(kinds(waiting())[0] as HTMLElement);
+    expect([picks.length, armed(), pressed(waiting())]).toEqual([2, picks[1], ['Mapę wokół miejsca']]);
+    // A person instead: the view shows the group's first person and the map waits no longer.
+    click(kinds(waiting())[1] as HTMLElement);
+    expect([blockOf(model, 3), armed()]).toEqual([
+      { kind: 'view', shows: { kind: 'person', group: 'gp200' } },
+      null,
+    ]);
+    // Taken off the page while the map waits, the view takes the wait with it.
+    caret(fields()[1] as HTMLElement, 0);
+    click(tool('Wstaw widok mapy pod akapitem, w którym stoi kursor'));
+    press(waiting() as HTMLElement, 'Delete');
+    expect([waiting(), armed()]).toEqual([null, null]);
+    // A camera move waits the same way, and another page opened ends its wait.
+    setConverted(model, {
+      pol: [{ kind: 'paragraph', style: 'body', words: 'Płyniemy.' }],
+      eng: [{ kind: 'paragraph', style: 'body', words: 'We sail.' }],
+    });
+    click(row('Stara strona'));
+    caret(fields()[0] as HTMLElement, 0);
+    click(tool('Wstaw przesunięcie kamery gry pod akapitem, w którym stoi kursor'));
+    expect([pressed(waiting()), placeWords(waiting()), armed()]).toEqual([
+      ['Miejsce'],
+      'Kliknij miejsce, na które przesunie się kamera gry',
+      picks.at(-1),
+    ]);
+    click(row('Wstęp'));
+    expect(armed()).toBeNull();
+  });
+
   it('inserts a picture under the caret`s paragraph, which waits for its file and enters the page with the one picked', async () => {
     const { model } = await open();
     caret(fields()[1] as HTMLElement, 0);
@@ -694,5 +763,77 @@ describe('the slots of a page`s files', () => {
       'Nagranie „lektor.wav” zapisano jako Ogg Opus: 1 KiB. Strony, dla której był, już nie ma: plik zostaje tylko w zakładce Pliki.',
     );
     expect(model.meta.assets).toHaveLength(4);
+  });
+
+  it('refuses a file of the other kind beside its slot alone, the keyboard on „Rozumiem” and back', async () => {
+    const { model, answers } = await openWithUploads();
+    answers.set('lektor.wav', Promise.resolve(recording(30)));
+    upload(pictureSlot(), 'lektor.wav', 'audio/wav');
+    await ticks();
+    const refusal = pictureSlot().querySelector<HTMLElement>('.editor-files__error');
+    expect(refusal?.textContent).toContain('Plik „lektor.wav” to nie obraz, a tu pasuje tylko obraz.');
+    expect(voiceSlot('Polski').querySelector<HTMLElement>('.editor-files__error')?.hidden).toBe(true);
+    expect(document.activeElement).toBe(refusal?.querySelector('button'));
+    expect(model.meta.assets).toHaveLength(3);
+    click(refusal?.querySelector('button') as Element);
+    expect(refusal?.hidden).toBe(true);
+    expect(document.activeElement).toBe(select(pictureSlot()));
+    expect(pictureSlot().querySelector('[data-flash]')).toBeNull();
+  });
+
+  it('plays a slot`s recording, empties the slot when „Pliki” removes its file, and leads there from „Gdzie używany”', async () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+    const { answers, stage } = await openWithUploads();
+    const play = () => voiceSlot('English').querySelector<HTMLButtonElement>('.editor-files__slotplay');
+    expect(play()?.getAttribute('aria-disabled')).toBe('true');
+    answers.set('lektor.wav', Promise.resolve(recording(40)));
+    upload(voiceSlot('English'), 'lektor.wav', 'audio/wav');
+    await ticks();
+    click(play() as Element);
+    expect(play()?.textContent).toBe('Pauza');
+    click(play() as Element);
+    expect(play()?.textContent).toBe('Odtwórz');
+    // A slot that gives up its recording, picked or uploaded over, stops it.
+    click(play() as Element);
+    pickIn(voiceSlot('English'), 'Wstęp: nagranie (Polski)');
+    pickIn(voiceSlot('English'), 'lektor');
+    expect(play()?.textContent).toBe('Odtwórz');
+    click(play() as Element);
+    answers.set('drugi.wav', Promise.resolve(recording(60)));
+    upload(voiceSlot('English'), 'drugi.wav', 'audio/wav');
+    await ticks();
+    expect(chosen(voiceSlot('English'))).toBe('drugi · 1 KiB');
+    pickIn(voiceSlot('English'), 'lektor');
+    expect(play()?.textContent).toBe('Odtwórz');
+    // Nothing plays on out of view: another tab or another stage stops it.
+    click(play() as Element);
+    click(tabNamed('Mapa'));
+    click(tabNamed('Odprawy'));
+    expect(play()?.textContent).toBe('Odtwórz');
+    click(play() as Element);
+    stage.left();
+    expect(play()?.textContent).toBe('Odtwórz');
+
+    click(tabNamed('Pliki'));
+    const row = [...document.querySelectorAll('.editor-files__row')].find((each) => {
+      const input = each.querySelector<HTMLInputElement>('.editor-files__nameinput');
+      return (input?.value || input?.placeholder) === 'Wstęp: nagranie (Polski)';
+    });
+    const link = [...(row?.querySelectorAll('button') ?? [])].find((each) =>
+      each.textContent?.startsWith('odprawa „Wstęp”'),
+    );
+    click(link as Element);
+    expect([current(), document.activeElement]).toEqual(['Wstęp', select(voiceSlot('Polski'))]);
+
+    click(tabNamed('Pliki'));
+    const remove = [...(row?.querySelectorAll('button') ?? [])].find(
+      (each) => each.getAttribute('aria-label') === 'Usuń',
+    );
+    click(remove as Element);
+    click(buttonNamed('Usuń plik'));
+    await settled();
+    click(tabNamed('Odprawy'));
+    expect(chosen(voiceSlot('Polski'))).toBe('bez nagrania');
   });
 });

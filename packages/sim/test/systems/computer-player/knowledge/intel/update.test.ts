@@ -4,7 +4,10 @@ import {
   aiControlEntity,
   ComputerIntel,
   FOG_MODE,
+  mapBriefOf,
   NEVER_SEEN,
+  Settler,
+  zoneOfNode,
 } from '../../../../../src/components/index.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
 import {
@@ -15,24 +18,38 @@ import {
   serializeSaveGame,
 } from '../../../../../src/index.js';
 import { anchorNodeOf } from '../../../../../src/systems/ai-shared/node-geometry.js';
-import { ownedBuildings } from '../../../../../src/systems/ai-shared/seat-roster.js';
+import { ownedBuildings, ownedSettlers } from '../../../../../src/systems/ai-shared/seat-roster.js';
 import {
   believedEnemyBuildings,
   believedFighterStrength,
   FORCE_PEAK_HALF_LIFE_TICKS,
   intelDue,
   peakFighterPoints,
+  SCOUT_LOSS_MEMORY_TICKS,
+  scoutLossZones,
   updateComputerIntel,
 } from '../../../../../src/systems/computer-player/index.js';
 import { everyFighterPoints } from '../../../../../src/systems/computer-player/military/points.js';
 import type { SystemContext } from '../../../../../src/systems/index.js';
+import { removeSettlerSilently } from '../../../../../src/systems/lifecycle/death.js';
 import { ownedFightersOf } from '../../../../../src/systems/movement/collision/owned-fighters.js';
 import { cellOfNode } from '../../../../../src/systems/vision/gates.js';
 import type { FogState } from '../../../../../src/systems/vision/state.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
 import { placing } from '../../../../fixtures/buildings.js';
 import { grassNodeMap } from '../../../../fixtures/terrain.js';
-import { ctxOf, HQ_X, HQ_Y, makeAiSeat, placeHq, SEAT, STOCK_TYPE, UNARMED, VIKING } from '../../support.js';
+import {
+  ctxOf,
+  HQ_X,
+  HQ_Y,
+  makeAiSeat,
+  placeHq,
+  SCOUT,
+  SEAT,
+  STOCK_TYPE,
+  UNARMED,
+  VIKING,
+} from '../../support.js';
 
 const MAP_W = 128;
 const MAP_H = 64;
@@ -137,6 +154,17 @@ function seenThenFogged(): { sim: Simulation; fog: FogState; later: Entity; tick
   return { sim, fog, later, tick };
 }
 
+/** The seat's scout spawned at `at`, observed once there. */
+function scoutObservedAt(sim: Simulation, at: { x: number; y: number }): { scout: Entity; tick: number } {
+  sim.enqueueSetup({ kind: 'spawnSettler', jobType: SCOUT, ...at, tribe: VIKING, owner: SEAT });
+  sim.step();
+  const scout = ownedSettlers(sim.world, SEAT).find((e) => sim.world.get(e, Settler).jobType === SCOUT);
+  if (scout === undefined) throw new Error('setup: the seat has a scout');
+  const tick = intelTick(sim.tick);
+  observeAt(sim, tick);
+  return { scout, tick };
+}
+
 describe('computer seat intel', () => {
   it('knows the start buildings of the other seats before seeing them', () => {
     const sim = intelSim();
@@ -160,6 +188,19 @@ describe('computer seat intel', () => {
     fog.stampSight(SEAT, OTHER_LATER.x >> 1, OTHER_LATER.y >> 1, SIGHT_RADIUS);
     observeAt(sim, intelTick(unseen + 1), fog);
     expect(believed(sim)).not.toContain(later);
+  });
+
+  it('sees every building and zone with the fog off', () => {
+    const sim = intelSim();
+    placeOther(sim, OTHER_LATER);
+    const due = intelTick(sim.tick + 1);
+    while (sim.tick <= due) sim.step();
+    const later = newestOther(sim);
+    expect(believed(sim)).toContain(later);
+    const summary = sim.computerIntel(SEAT)?.summary;
+    if (summary === undefined) throw new Error('the seat has no intel');
+    expect(summary.zonesSeen).toBe(summary.zones);
+    expect(summary.owners.map((o) => [o.owner, o.unseenBuildings])).toEqual([[OTHER, 0]]);
   });
 
   it('remembers the most fighters seen at once and lets the peak decay', () => {
@@ -211,5 +252,22 @@ describe('computer seat intel', () => {
     });
     const held = aiControlEntity(restored.world, SEAT);
     expect(held === null ? undefined : restored.world.get(held, ComputerIntel)).toEqual(before);
+  });
+});
+
+describe('computer seat intel - lost scouts', () => {
+  it('remembers the zone a scout was lost in for the loss memory', () => {
+    const sim = intelSim();
+    const { scout, tick } = scoutObservedAt(sim, OTHER_LATER);
+    removeSettlerSilently(sim.world, scout);
+    const next = intelTick(tick + 1);
+    observeAt(sim, next);
+    const brief = mapBriefOf(sim.world);
+    if (brief === null) throw new Error('setup: the seat scanned the map');
+    const lost = zoneOfNode(brief, OTHER_LATER.x, OTHER_LATER.y);
+    expect(scoutLossZones(sim.world, SEAT, next, SCOUT_LOSS_MEMORY_TICKS)).toEqual([lost]);
+    expect(scoutLossZones(sim.world, SEAT, next + SCOUT_LOSS_MEMORY_TICKS, SCOUT_LOSS_MEMORY_TICKS)).toEqual(
+      [],
+    );
   });
 });

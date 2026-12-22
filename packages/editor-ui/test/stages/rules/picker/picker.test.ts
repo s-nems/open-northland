@@ -24,12 +24,24 @@ const findIn = (text: string) => {
   input.value = text;
   input.dispatchEvent(new Event('input'));
 };
+
+const entries = () =>
+  [...document.querySelectorAll('.editor-picker__entry .editor-picker__line')].map(
+    (line) => line.textContent,
+  );
 const chosen = () =>
   document.querySelector('.editor-picker__entry[aria-pressed="true"] .editor-picker__line')?.textContent;
 const addButton = (list: 'conditions' | 'actions') =>
   [...document.querySelectorAll<HTMLElement>('[data-focus]')].find(
     (node) => node.dataset.focus === `${list}:add`,
   ) as Element;
+
+beforeEach(stubRulesLayout);
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  document.body.replaceChildren();
+});
 
 beforeEach(stubRulesLayout);
 afterEach(() => {
@@ -96,6 +108,18 @@ describe('the picker', () => {
     click(buttonNamed(words.rules.picker.changeInterval));
     expect(rulesOf(model)[2]?.conditions).toHaveLength(2);
     expect(document.activeElement?.closest('[data-line="conditions:0:line"]')).not.toBeNull();
+  });
+
+  it('offers the most used and the other kind when nothing matches', async () => {
+    const { words } = await openRulesStage();
+    click(ruleRow(4));
+    click(addButton('conditions'));
+    findIn('spawn');
+    expect(entries()).toEqual([]);
+    click(buttonNamed('Szukaj w skutkach (5)'));
+    expect(picker()?.getAttribute('aria-label')).toBe(words.rules.picker.actions);
+    expect(field().value).toBe('spawn');
+    expect(chosen()).toContain('dostaje');
   });
 
   it('takes no key of an input method choosing its candidate, and leaves Home and End to the search field', async () => {

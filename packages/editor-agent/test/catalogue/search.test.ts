@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderCatalogueHits, searchCatalogue } from '../../src/catalogue/index.js';
+import { CATALOGUE_SECTIONS, renderCatalogueHits, searchCatalogue } from '../../src/catalogue/index.js';
 import { ENTITY_TYPES } from '../../src/edits/engine.js';
 import { agentPorts } from '../support/agent-map.js';
 
@@ -30,6 +30,18 @@ describe('searchCatalogue', () => {
     const gibberish = searchCatalogue(ports, { query: 'qqqq', in: 'concepts' });
     expect(gibberish.hits.length).toBeGreaterThan(0);
     expect(renderCatalogueHits(gibberish)).toContain('nearest');
+  });
+
+  it('lists a section for an empty query and the sections without one', () => {
+    const listing = searchCatalogue(ports, { query: '', in: 'conditions', limit: 3 });
+    expect(listing.match).toBe('listing');
+    expect(listing.hits).toHaveLength(3);
+    expect(listing.legend).toEqual([]);
+    const jobs = searchCatalogue(ports, { query: '', in: 'job' });
+    expect(renderCatalogueHits(jobs)).toBe('job (1):\ncarrier ({"profession":"carrier"})');
+    const sections = searchCatalogue(ports, { query: ' ' });
+    expect(sections.match).toBe('sections');
+    expect(sections.hits.map((hit) => hit.name)).toEqual([...CATALOGUE_SECTIONS]);
   });
 
   it("names content in the game's English beside each slug, and finds it by that name", () => {

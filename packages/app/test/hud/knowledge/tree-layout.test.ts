@@ -2,7 +2,14 @@ import type { BuildingType, ContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { FRANK, GOOD, HOUSE, knowledgeContent } from '../../../../content/test/support/knowledge-content.js';
 import { createKnowledgeBase } from '../../../src/hud/knowledge/base.js';
-import { relateBuilding, relateGood } from '../../../src/hud/knowledge/tree-layout.js';
+import {
+  BUILDING_CARD_HEIGHT,
+  CARD_WIDTH,
+  type PlaneRect,
+  relateBuilding,
+  relateGood,
+  spotLine,
+} from '../../../src/hud/knowledge/tree-layout.js';
 
 describe('chains over the cards', () => {
   const base = createKnowledgeBase(knowledgeContent());
@@ -46,5 +53,25 @@ describe('chains over the cards', () => {
     expect(relation.up).toEqual(
       new Set(['building:work_herb_hut', 'building:work_smithy_00', 'building:work_bakery_00']),
     );
+  });
+});
+
+describe('spotLine', () => {
+  /** Where a path or head starts, as [x, y]. */
+  const start = (d: string): number[] => (/^M(\S+) (\S+?)[A-Za-z]/.exec(d) ?? []).slice(1).map(Number);
+  const FAR_COLUMN = 800;
+  const card = (left: number, top: number): PlaneRect => ({
+    left,
+    right: left + CARD_WIDTH,
+    top,
+    bottom: top + BUILDING_CARD_HEIGHT,
+    mid: top + BUILDING_CARD_HEIGHT / 2,
+  });
+  it('bows under the row into the bottom of a target to the left in the same row', () => {
+    const from = card(FAR_COLUMN, 0);
+    const to = card(0, 0);
+    const { path, head } = spotLine(from, to);
+    expect(start(path)).toEqual([(from.left + from.right) / 2, from.bottom]);
+    expect(start(head)).toEqual([(to.left + to.right) / 2, to.bottom]);
   });
 });

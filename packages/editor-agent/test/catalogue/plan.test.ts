@@ -3,6 +3,7 @@ import { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { catalogueIndex } from '../../src/catalogue/index.js';
+import { PLAN_FIELD_TABLES, planFieldNames } from '../../src/catalogue/plan.js';
 import { createAgentSession } from '../../src/session/index.js';
 import { callTool } from '../../src/tools/index.js';
 import { agentMapPort, agentModel, agentPorts } from '../support/agent-map.js';
@@ -12,6 +13,12 @@ const plan = catalogueIndex(agentPorts())
   .filter((entry) => entry.section === 'plan');
 
 describe('plan entries', () => {
+  it('types every field the format gives a plan row or a seat plan, and no other', () => {
+    const names = planFieldNames();
+    expect(Object.keys(PLAN_FIELD_TABLES.rows).toSorted()).toEqual([...names.rows].toSorted());
+    expect(Object.keys(PLAN_FIELD_TABLES.seat).toSorted()).toEqual([...names.seat].toSorted());
+  });
+
   it('writes every row example as the value of the op that adds it, which applies as written', async () => {
     const script = rulesScript();
     const signals = [...script.signals, { id: 'sg2' }];

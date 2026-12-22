@@ -1,10 +1,12 @@
-import { Texture } from 'pixi.js';
+import { Texture, TextureSource } from 'pixi.js';
 import { expect, it } from 'vitest';
+import { PalettedSprite } from '../../../src/gpu/paletted-sprite/index.js';
 import { OutlineSprite, SelectionSprite } from '../../../src/gpu/selection/sprite-effect.js';
 import { createPooled } from '../../../src/gpu/sprite-pool/pooled-entity.js';
 import { SelectionEffects } from '../../../src/gpu/sprite-pool/selection-effects.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
 import { SELECTION_GHOST_OUTLINE } from '../../../src/gpu/world-batch/shader.js';
+import { syntheticHumanLut } from '../../support/human-palettes.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
 
 it('outlines the visible body, excludes shadows, and releases the outline when the style changes', () => {
@@ -97,6 +99,46 @@ useHeadlessShaderContext();
 /** An outline colour other than the default ivory, as a flagged pick draws. */
 const FLAGGED = 0xe0a030;
 
+/** `quad` laid over the mesh's own corners: texel (u, v) of the body frame sits `margin` texels into
+ *  the grown frame, and one reach step in uv moves a body texel by exactly the reach on screen. */
+function expectOverMesh(
+  quad: OutlineSprite,
+  body: PalettedSprite,
+  frame: { width: number; height: number },
+  reach: number,
+  page: number,
+): void {
+  const margin = (quad.texture.frame.width - frame.width) / 2;
+  expect(Number.isInteger(margin)).toBe(true);
+  quad.updateLocalTransform();
+  const m = quad.localTransform;
+  const corners = body.geometry.positions;
+  const texels = [
+    [0, 0],
+    [frame.width, 0],
+    [frame.width, frame.height],
+    [0, frame.height],
+  ];
+  for (const [i, [u = 0, v = 0]] of texels.entries()) {
+    const px = corners[2 * i] ?? 0;
+    const py = corners[2 * i + 1] ?? 0;
+    expect(m.a * (u + margin) + m.c * (v + margin) + m.tx).toBeCloseTo(3 + 2 * (px + 0.1 * py));
+    expect(m.b * (u + margin) + m.d * (v + margin) + m.ty).toBeCloseTo(4 + 2 * py);
+  }
+  const step = (du: number, dv: number) => [m.a * du + m.c * dv, m.b * du + m.d * dv];
+  const [xStepX = 0, xStepY = 0] = step((quad.reachUv[0] ?? 0) * page, (quad.reachUv[1] ?? 0) * page);
+  const [yStepX = 0, yStepY = 0] = step((quad.reachUv[2] ?? 0) * page, (quad.reachUv[3] ?? 0) * page);
+  expect(xStepX).toBeCloseTo(reach);
+  expect(xStepY).toBeCloseTo(0);
+  expect(yStepX).toBeCloseTo(0);
+  expect(yStepY).toBeCloseTo(reach);
+  // The grown quad reaches past every texel a tap can land on.
+  expect(Math.hypot(quad.reachUv[0] ?? 0, quad.reachUv[1] ?? 0) * page).toBeLessThanOrEqual(margin);
+  expect(Math.hypot(quad.reachUv[2] ?? 0, quad.reachUv[3] ?? 0) * page).toBeLessThanOrEqual(margin);
+}
+
+const PAGE = 32;
+
 it('lays a static outline again only once the body is bound anew, the zoom moves or the band changes', () => {
   const textures = new TextureCache();
   const effects = new SelectionEffects(textures);
@@ -134,4 +176,33 @@ it('lays a static outline again only once the body is bound anew, the zoom moves
   effects.clear(pe);
   pe.container.destroy({ children: true });
   textures.clear();
+});
+
+it('keeps vehicle outlines out of linear atlas sampling and follows mesh origin and shear', () => {
+  const textures = new TextureCache();
+  const effects = new SelectionEffects(textures);
+  const lut = syntheticHumanLut();
+  const pe = createPooled('vehicle', lut);
+  if (!pe.paletted) throw new Error('Expected an indexed vehicle');
+  const source = new TextureSource({ width: PAGE, height: PAGE, scaleMode: 'nearest' });
+  const body = new PalettedSprite(lut.source, lut.colours);
+  const frame = { x: 0, y: 0, width: 16, height: 24, offsetX: -8, offsetY: -24 };
+  body.setFrame(source, frame, PAGE, PAGE);
+  body.artScale = 2;
+  body.artDx = 3;
+  body.artDy = 4;
+  body.shear = 0.1;
+  pe.sprites.push(body);
+  pe.container.addChild(body);
+  effects.update(pe, 'outline', 0.75, 0);
+  expect(textures.pageSources().has(source)).toBe(false);
+  const quad = pe.container.children[0]?.children[0];
+  if (!(quad instanceof OutlineSprite)) throw new Error('Missing outline quad');
+  expect(quad.bodyTexture.frame.width).toBe(frame.width);
+  expectOverMesh(quad, body, frame, 2 / 0.75, PAGE);
+  effects.clear(pe);
+  pe.container.destroy({ children: true });
+  textures.clear();
+  source.destroy();
+  lut.source.destroy();
 });

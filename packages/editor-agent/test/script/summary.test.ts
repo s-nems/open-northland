@@ -2,7 +2,7 @@ import { type ActionLine, type Rule, ScriptDocument } from '@open-northland/map-
 import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { ruleLabels, ruleReading, ruleSummary } from '../../src/script/summary.js';
-import { agentModel, agentPorts } from '../support/agent-map.js';
+import { agentModel, agentPorts, FILES, withFilms } from '../support/agent-map.js';
 
 const stance = (from: number, to: number): ActionLine => ({ kind: 'setStance', from, to, stance: 'enemy' });
 
@@ -113,6 +113,45 @@ describe('the rule summary', () => {
       'actions[3..5]: 3 × showInfoText seat={seat} infoLine={infoLine} text="Witaj" (t1) (seat) ({seat} | {infoLine}: 0 | 1 ("infoLine": 0); 1 | 2 ("infoLine": 1); 2 | 3 ("infoLine": 2))',
     );
     expect(summary).toContain('then setStance from=0 to=1 stance=enemy. Once.');
+  });
+
+  it('names the bits of a mask no trait names as the JSON writes them, with what is known of them', () => {
+    const rule: Rule = {
+      id: 'r9',
+      require: 'all',
+      conditions: [],
+      actions: [
+        {
+          kind: 'spawnPeople',
+          seat: 1,
+          figure: { profession: 'carrier' },
+          point: 'p1',
+          into: 'gp201',
+          behavior: ['passive', 'bit10', 'bit12'],
+          count: 1,
+        },
+      ],
+    };
+    const model = agentModel(goldenScript(), { subMaps: false });
+    const summary = ruleSummary(rule, ruleReading(agentPorts(), model, null));
+    expect(summary).toContain(
+      'bit10, bit12 (no trait name: the game keeps it as written, what it does is not known)',
+    );
+    expect(summary).not.toContain('5120');
+  });
+
+  it('names a film a line plays by its label, else its kind and place among the files, then its id', () => {
+    const play = (film: string): ActionLine => ({ kind: 'playVideo', seat: 'every', film });
+    const rule: Rule = {
+      id: 'r8',
+      require: 'all',
+      conditions: [],
+      actions: [play(FILES.film), play(FILES.unnamedFilm)],
+    };
+    const model = withFilms(agentModel(goldenScript(), { subMaps: false }));
+    const summary = ruleSummary(rule, ruleReading(agentPorts(), model, null));
+    expect(summary).toContain(`film="Intro" (${FILES.film})`);
+    expect(summary).toContain(`film="film no. 4" (${FILES.unnamedFilm})`);
   });
 
   it('opens a labels line on the trigger the sentence reads, whatever conditions always or never hold', () => {

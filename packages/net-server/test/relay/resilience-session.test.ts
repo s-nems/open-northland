@@ -1,4 +1,4 @@
-import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
+import { type GameSession, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { type DisputeRecord, prepareInitialSave } from '@open-northland/net-client';
 import type { RoomSettings } from '@open-northland/net-protocol';
 import { KICK_COUNTDOWN_MS, Relay, SILENT_AFTER_MS } from '@open-northland/net-server';
@@ -7,7 +7,9 @@ import {
   diffDigestInputs,
   digestInputsFromJson,
   exportSaveGame,
+  fx,
   playerCommand,
+  type Simulation,
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { TEST_COMPATIBILITY } from '../support/compatibility.js';
@@ -43,12 +45,33 @@ const SEATS = [
   { player: 2, mode: 'computer', claimable: true, offers: ['idle', 'computer', 'absent'], color: 2 },
 ] as const;
 const RUN_TICKS = 200;
+
+const VIKINGS = 1;
+
+/** The shared test content's civilian, the profession a newborn holds. */
+const CIVILIAN = 6;
 const ORDER_EVERY_TICKS = 7;
 const LINK = { latencyMs: 60, jitterMs: 20 };
 /** Time for a lobby step, a reconnect, or a snapshot to cross the link and back, with margin. */
 const SETTLE_MS = 400;
 /** A run that waits out a countdown needs the virtual deadline pushed past it. */
 const LONG_RUN_MS = KICK_COUNTDOWN_MS * 3;
+
+/** The fixture world with one newborn, whose `Age` the sim writes every tick while `ageAt` runs. */
+async function buildWorldWithNewborn(session: GameSession): Promise<Simulation> {
+  const sim = await buildTestWorld(session);
+  const newborn = sim.world.create();
+  components.addPerson(sim.world, newborn, {
+    tribe: VIKINGS,
+    jobType: CIVILIAN,
+    hunger: fx.fromInt(0),
+    fatigue: fx.fromInt(0),
+    piety: fx.fromInt(0),
+    enjoyment: fx.fromInt(0),
+  });
+  sim.world.add(newborn, components.Age, { ticks: 0, asOf: null, stage: 'baby' });
+  return sim;
+}
 
 function client(nick: string, build = buildTestWorld): HeadlessClient {
   return new HeadlessClient({
@@ -86,6 +109,20 @@ function divergeAt(target: HeadlessClient, atTick: number) {
     if (client === target && tick === atTick && client.sim !== null) {
       client.sim.rng.setState(client.sim.rng.getState() ^ 1);
     }
+  };
+}
+
+/** Push one client's newborn a tick older on `atTick`; the sim's next write to its `Age` shows it. Every
+ *  client leaves the age uncounted after each tick, so each growth pass writes it. */
+function ageAt(target: HeadlessClient, atTick: number) {
+  return (client: HeadlessClient, tick: number): void => {
+    orderAt(client, tick);
+    const world = client.sim?.world;
+    const [newborn] = world?.query(components.Age) ?? [];
+    if (world === undefined || newborn === undefined) return;
+    const age = world.mut(newborn, components.Age);
+    age.asOf = null;
+    if (client === target && tick === atTick) age.ticks += 1;
   };
 }
 
@@ -203,6 +240,22 @@ describe('a relayed session under faults', () => {
     expect(bartek.restoredFrom).toHaveLength(1);
     expect(bartek.restoredFrom[0]).toBeGreaterThanOrEqual(51);
     expect(ania.waits.some((wait) => wait.for.some((entry) => entry.reason === 'resync'))).toBe(true);
+    expectAgreement(captures, [ania, bartek]);
+  });
+
+  it('names the entity and component whose write parted a client from the room', async () => {
+    const { stage, ania, bartek } = await twoClients(3, buildWorldWithNewborn);
+    const captures = await runUntil(stage, [ania, bartek], RUN_TICKS, { onTick: ageAt(bartek, 50) });
+    expect(bartek.dispute).toMatchObject({ role: 'diverged', tick: 51, domains: ['settlers'] });
+    expect(ania.dispute).toMatchObject({ role: 'reference', tick: 51 });
+    const [newborn] = ania.sim?.world.query(components.Age) ?? [];
+    expect(disputeDifference(ania.dispute, bartek.dispute)).toEqual({
+      kind: 'component',
+      domain: 'settlers',
+      component: 'Age',
+      entity: newborn,
+      detail: 'word',
+    });
     expectAgreement(captures, [ania, bartek]);
   });
 

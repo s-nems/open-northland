@@ -68,6 +68,18 @@ describe('refusalText', () => {
     expect(said('playable.personSeatWithoutUnit', 5)).toBe('W edytorze gracz 5 nie ma żadnej jednostki.');
   });
 
+  it('names the kinds of a group a field does not take, and any other wrong kind as a missing thing', () => {
+    const wrong = (expected: string, found: string): string =>
+      refusalText({
+        refusals: [{ reason: 'references.wrongKind', params: { id: 'gb3', expected, found } }],
+        omitted: 0,
+      });
+    expect(wrong('people|vehicles', 'animals')).toBe(
+      'Reguła mapy wskazuje grupę zwierząt tam, gdzie przyjmuje grupę ludzi lub wehikułów.',
+    );
+    expect(wrong('picture', 'recording')).toBe('Mapa wskazuje coś, czego już w niej nie ma.');
+  });
+
   it('says who a people lacks by his hero, weapon or profession, and which player has no people', () => {
     const text = (reason: ShownRefusal['reason'], params: ShownRefusal['params']) =>
       refusalText({ refusals: [{ reason, params }], omitted: 0 });

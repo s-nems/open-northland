@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { externalPageUrl, isAppUrl, routePathOf } from '../../src/protocol/routing.js';
+import { externalPageUrl, initialGameUrl, isAppUrl, routePathOf } from '../../src/protocol/routing.js';
 import { handleAppProtocol } from '../../src/protocol/scheme.js';
 
 type AppHandler = (request: Request) => Promise<Response>;
@@ -65,6 +65,18 @@ describe('links the game opens', () => {
     expect(externalPageUrl('app://game/index.html')).toBeNull();
     expect(externalPageUrl('javascript:alert(1)')).toBeNull();
     expect(externalPageUrl('not a url')).toBeNull();
+  });
+
+  it('passes the server overrides to the first page as ?api= and ?site=', () => {
+    const game = 'app://game/index.html';
+    expect(initialGameUrl(game, undefined, undefined)).toBe(game);
+    expect(initialGameUrl(game, 'file:///x', undefined)).toBe(game);
+    expect(initialGameUrl(game, 'http://127.0.0.1:8790', undefined)).toBe(
+      'app://game/index.html?api=http%3A%2F%2F127.0.0.1%3A8790%2F',
+    );
+    expect(initialGameUrl(game, undefined, 'http://127.0.0.1:8791')).toBe(
+      'app://game/index.html?site=http%3A%2F%2F127.0.0.1%3A8791%2F',
+    );
   });
 });
 

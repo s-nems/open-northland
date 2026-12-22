@@ -6,6 +6,7 @@ import type { Simulation } from '../../../../../src/index.js';
 import type { BuildOrderEntry } from '../../../../../src/systems/computer-player/build-order/order/entries.js';
 import {
   FOOD_RICH_UNITS_PER_SETTLER,
+  HERDING_TOP_HOMES,
   HOUSING_PACE,
 } from '../../../../../src/systems/computer-player/build-order/steps/housing.js';
 import { buildOrderModule } from '../../../../../src/systems/computer-player/index.js';
@@ -14,6 +15,7 @@ import { placedType, placing } from '../../../../fixtures/buildings.js';
 import { withLooks } from '../../../../fixtures/content/looks.js';
 import { WOMAN_FIELDS } from '../../../../fixtures/settler.js';
 import {
+  ANIMAL_FARM_TYPE,
   aiSim,
   BAKERY_TYPE,
   completeSites,
@@ -96,6 +98,26 @@ function furnishedContent(): ContentSet {
       buildings: base.buildings.map((b) =>
         b.typeId === HOME_TYPE ? { ...b, furnishedFamilies: FURNISHED_FAMILIES } : b,
       ),
+    }),
+  );
+}
+
+/** The fixture with an animal farm that makes the edible good, so it counts as a food workshop. */
+function herdingContent(): ContentSet {
+  const base = aiContent();
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: ANIMAL_FARM_TYPE,
+          id: 'work_animal_farm',
+          kind: 'workplace' as const,
+          recipes: [{ inputs: [], outputs: [{ goodType: FOOD_SIMPLE, amount: 1 }], ticks: 180 }],
+          construction: [{ goodType: WOOD, amount: 2 }],
+        },
+      ],
     }),
   );
 }
@@ -237,6 +259,49 @@ describe('the housing lane', () => {
       expect(homePlaced(decide(sim, housing, toolTop))).toBe(true);
       setStockAmount(sim.world, entityOfBuilding(sim, HQ_TYPE), TOOL_WOODEN, 1);
       expect(decide(sim, housing, toolTop)).toMatchObject({ kind: 'upgradeBuilding', target: HOME_TOP_TYPE });
+    });
+  });
+
+  describe('while only the animal farm makes food', () => {
+    const content = withFisher(herdingContent());
+
+    /** A seat of one woman with its animal farm, wood for every upgrade in store, and `homes` built base
+     *  homes, which hold her with the opening's free slots to spare. */
+    function herdingSeat(homes: number, seatContent: ContentSet = content): Simulation {
+      const sim = seatWithWomen(1, CHILD_FOOD_UNITS, seatContent);
+      const place = (buildingType: number, x: number, y: number) =>
+        sim.enqueueSetup({
+          kind: 'placeBuilding',
+          ...placing(sim.content, buildingType, VIKING),
+          x,
+          y,
+          owner: SEAT,
+        });
+      place(ANIMAL_FARM_TYPE, HQ_X + 6, HQ_Y);
+      for (let i = 0; i < homes; i++) place(HOME_TYPE, HQ_X - 6, HQ_Y - 6 + 6 * i);
+      sim.step();
+      setStockAmount(sim.world, entityOfBuilding(sim, HQ_TYPE), WOOD, UPGRADE_WOOD);
+      return sim;
+    }
+
+    function upgradeOnce(sim: Simulation): void {
+      const next = decide(sim, housing, content);
+      expect(next).toMatchObject({ kind: 'upgradeBuilding', target: HOME_TOP_TYPE });
+      if (next === undefined) throw new Error('expected the upgrade');
+      sim.enqueueSetup(next);
+      sim.step();
+      // One home site at a time, as in the opening.
+      expect(decide(sim, housing, content)).toBeUndefined();
+      completeSites(sim);
+    }
+
+    it("keeps the opening's pace and raises one home to the capped tier on a lean seat", () => {
+      expect(HOUSING_PACE.herding).toEqual(HOUSING_PACE.opening);
+      expect(HERDING_TOP_HOMES.lean).toBe(1);
+      const sim = herdingSeat(3);
+      upgradeOnce(sim);
+      // The ceiling is reached: the other homes stand at the base tier.
+      expect(decide(sim, housing, content)).toBeUndefined();
     });
   });
 });

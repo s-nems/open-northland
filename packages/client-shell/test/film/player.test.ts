@@ -395,6 +395,19 @@ describe('film subtitles', () => {
     expect(t.box.hidden).toBe(true);
   });
 
+  it('refreshes at once when the keyboard shows captions again after a seek', async () => {
+    const t = start();
+    await vi.waitFor(() => expect(t.box.hidden).toBe(false));
+    t.advance(2);
+    expect(t.box.textContent).toBe('First line.');
+    key(t.root, 'c');
+    t.advance(5);
+    expect(t.box.hidden).toBe(true);
+    key(t.root, 'C');
+    expect(t.box.hidden).toBe(false);
+    expect(t.box.textContent).toBe('Second line.');
+  });
+
   it('selects a language from its menu without changing playback', async () => {
     const t = start(true, { eng: async () => SRT, chs: async () => SRT.replace('First line.', '译文') });
     await vi.waitFor(() => expect(t.language.hidden).toBe(false), SOON);

@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 
-import { type EnvelopeWriter, IN_THREAD_ENVELOPES } from '@open-northland/content/transfer/index';
+import {
+  type EnvelopeMeasure,
+  type EnvelopeWriter,
+  IN_THREAD_ENVELOPES,
+} from '@open-northland/content/transfer/index';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import { assetIdOf, type RecordingProfile, ScriptDocument } from '@open-northland/map-format';
@@ -338,6 +342,26 @@ describe('the „Pliki” tab', () => {
       document.querySelector('[data-meter="room"]')?.querySelector('.editor-note')?.textContent;
     await vi.waitFor(() => expect(note()).toContain('Nie zmieszczą się filmy: Intro.'));
     expect(note()).not.toContain('Zgubiony');
+  });
+
+  it('keeps the „Podgląd” a preview gives the keyboard back to when a measure lands while it is open', async () => {
+    let land = (_: EnvelopeMeasure | null) => {};
+    await open(true, {
+      ...IN_THREAD_ENVELOPES,
+      measure: () =>
+        new Promise((resolve) => {
+          land = resolve;
+        }),
+    });
+    click(tabNamed('Pliki'));
+    const line = () => document.querySelector('[data-meter="room"]')?.querySelector('p')?.textContent;
+    const look = rowButton('Wstęp: obraz', 'Podgląd');
+    look.focus();
+    click(look);
+    expect(document.querySelector('.editor-files__preview')).not.toBeNull();
+    land({ bytes: MIB, filmsLeftOut: [] });
+    await vi.waitFor(() => expect(line()).toBe('Pokój: 1,0 MiB z 32,0 MiB po kompresji'));
+    expect(look.isConnected).toBe(true);
   });
 });
 

@@ -1,4 +1,4 @@
-import { ScriptDocument } from '@open-northland/map-format';
+import { ScriptDocument, TextsDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { getProblems } from '../../src/reads/problems.js';
@@ -53,5 +53,32 @@ describe('get_problems', () => {
     const { text } = await problems({ scope: 's1' });
     expect(text.split('\n')[1]).toMatch(/^Problems of scope s1: /);
     expect(text).not.toContain('main:');
+  });
+
+  it('names the texts a language misses and paths into a plan as JSON counts them', async () => {
+    const script = rulesScript();
+    const uncapped = ScriptDocument.parse({
+      ...script,
+      computer: script.computer.map((plan) => ({
+        ...plan,
+        tasks: [
+          { kind: 'defend', weight: 1, condition: 'always', area: 'a2', soldiers: { min: 2 } },
+          ...plan.tasks,
+        ],
+      })),
+    });
+    const model = agentModel(uncapped);
+    const texts = TextsDocument.parse({
+      ...model.main.texts,
+      texts: { t1: { pol: 'Witaj' }, t2: { pol: 'Bywaj', eng: 'Bye' } },
+    });
+    model.setDocument(null, 'texts', texts, ['texts']);
+    const lines = (await problems({}, agentPorts(agentMapPort(model)))).text.split('\n');
+    expect(lines[2]).toBe('Indexes count from 0, as in the JSON you write.');
+    expect(lines.find((line) => line.includes('players.defendWithoutCap:'))).toContain('"task":"tasks[0]"');
+    expect(lines).toContain(
+      "  - the map in main; fix: write eng for the map's title, subMapTitle of s1, main:t1, s1:t1 (only texts the player sees count: search_catalogue concept texts)",
+    );
+    expect(lines).toContain('  - seat 1 in main; fix: seat 1 plan at tasks[0].soldiers.max');
   });
 });

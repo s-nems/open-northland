@@ -487,3 +487,8 @@ export const rulesOf = (model: MapModel): Rule[] =>
 
 /** The lists a skirmish shows in, a multiplayer one among them, which makes the game read its lobby. */
 export const SKIRMISH_LISTS: readonly ListingType[] = ['userSinglePlayer', 'userMultiplayer'];
+
+/** `model`'s map listed for multiplayer, as a skirmish of the editor is. */
+export function listForMultiplayer(model: MapModel): void {
+  model.setMeta({ ...model.meta, listing: { ...model.meta.listing, types: [...SKIRMISH_LISTS] } }, ['seats']);
+}

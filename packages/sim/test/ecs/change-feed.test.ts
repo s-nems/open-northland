@@ -56,4 +56,31 @@ describe('World change feeds', () => {
     restored.restoreStore(Watched, [[restored.create(), { n: 1 }]]);
     expect(drained(restoredFeed)).toBe('rebuild');
   });
+
+  it('leaves the feeds of a deferred assembly as recording each write would', () => {
+    const assemble = (w: World, entities: number) => {
+      const early = w.watchChanges([Watched], [Valued]);
+      const both = w.watchChanges([Watched, Valued], []);
+      let late: ReturnType<World['watchChanges']> | null = null;
+      let pendingMidway = false;
+      for (let i = 0; i < entities; i++) {
+        const e = w.create();
+        w.add(e, Watched, { n: i });
+        w.add(e, Valued, { n: i });
+        if (i % 3 === 0) w.mut(e, Valued).n = -i;
+        // Read near the end, so the writes before it hand over as one batch past the limit.
+        if (i === entities - 3) {
+          pendingMidway = early.pending;
+          late = w.watchChanges([Watched], []);
+        }
+      }
+      return { early: drained(early), both: drained(both), late: late && drained(late), pendingMidway };
+    };
+    for (const entities of [8, CHANGE_FEED_LIMIT + 10]) {
+      const recorded = assemble(new World(), entities);
+      const deferring = new World();
+      const deferred = deferring.deferChangeFeeds(() => assemble(deferring, entities));
+      expect(deferred).toEqual(recorded);
+    }
+  });
 });

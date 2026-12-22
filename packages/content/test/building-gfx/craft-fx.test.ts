@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { craftFxAtlasStems, resolveCraftFxRefs } from '../../src/building-gfx/craft-fx.js';
+import {
+  buildCraftFxBinding,
+  craftFxAtlasStems,
+  resolveCraftFxRefs,
+} from '../../src/building-gfx/craft-fx.js';
 import type { ContentIr } from '../../src/ir/rows.js';
 
 /**
@@ -97,5 +101,12 @@ describe('the staged craft effects', () => {
     ]);
     expect([...craftFxAtlasStems(refs)].sort()).toEqual(['ls_smoke.fire', 'ls_smoke.smoke']);
     expect(resolveCraftFxRefs(null)).toEqual([]);
+  });
+
+  it('binds only the effects whose family loaded, and nothing when none did', () => {
+    const refs = resolveCraftFxRefs(fixtureIr());
+    const binding = buildCraftFxBinding(refs, new Set(['ls_smoke.smoke']));
+    expect(binding).toEqual({ byName: { 'fx smoke': { layer: 'ls_smoke.smoke', frames: [0, 1, 2] } } });
+    expect(buildCraftFxBinding(refs, new Set())).toBeUndefined();
   });
 });

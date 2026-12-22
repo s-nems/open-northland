@@ -632,6 +632,26 @@ describe('vehicle picks', () => {
     expect(marked).toEqual([]);
   });
 
+  it('lights the own vehicles of an armed assign-vehicle pick by the attach rule and drops a red click', async () => {
+    const { issued, pickMode } = harness([OWN_SETTLER], {
+      vehicles: [under(HANDCART, 'vehicle')],
+      canAttachToVehicle: (_settler, vehicle) => vehicle === SHIP,
+    });
+    expect(pickMode.highlight()).toBeNull();
+    pickMode.arm({ kind: 'vehicle', settler: OWN_SETTLER });
+    expect(pickMode.highlight()).toEqual([
+      { id: CATAPULT, tone: 'refused' },
+      { id: HANDCART, tone: 'refused' },
+      { id: SHIP, tone: 'candidate' },
+      { id: SHIP_AT_SEA, tone: 'refused' },
+      { id: CARRIED_CART, tone: 'refused' },
+    ]);
+    pickMode.handleMouseDown(leftClick);
+    await landed();
+    expect(issued).toEqual([]);
+    expect(pickMode.highlight()).toBeNull();
+  });
+
   it("arms the ring's assign-vehicle pick, which attaches the settler to the own vehicle it clicks", async () => {
     const { issued, pickMode } = harness([OWN_SETTLER], { vehicles: [under(HANDCART, 'vehicle')] });
     issueRingCommand('assignVehicle', [OWN_SETTLER], {

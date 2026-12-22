@@ -3,7 +3,11 @@
 import { Campaign } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readCampaignProgress, skipCampaignStage } from '../../../../src/campaign/progress.js';
+import {
+  campaignProgressKey,
+  readCampaignProgress,
+  skipCampaignStage,
+} from '../../../../src/campaign/progress.js';
 import { campaignTabBody } from '../../../../src/entries/main-menu/campaign/screen.js';
 import type { MountedScreen } from '../../../../src/entries/main-menu/model.js';
 import { campaignFixture } from '../../../support/campaign.js';
@@ -174,6 +178,18 @@ describe('campaign tab', () => {
       'other-first',
       'other-second',
     ]);
+  });
+
+  it('re-renders only for its own progress key and keeps focus on the same control', async () => {
+    const { root } = await mount();
+    const start = q<HTMLButtonElement>(root, '.campaign-screen__start');
+    window.dispatchEvent(new StorageEvent('storage', { key: campaignProgressKey(other()) }));
+    expect(q(root, '.campaign-screen__start')).toBe(start);
+    q<HTMLButtonElement>(root, '[data-map-id="first"]').focus();
+    skipCampaignStage(campaignFixture(), window.localStorage);
+    window.dispatchEvent(new StorageEvent('storage', { key: campaignProgressKey(campaignFixture()) }));
+    expect(missions(root)).toEqual(['first', 'second']);
+    expect(document.activeElement).toBe(q(root, '[data-map-id="first"]'));
   });
 
   it('shows the first mission with a warning when progress cannot be read', async () => {

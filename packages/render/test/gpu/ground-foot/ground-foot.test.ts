@@ -2,6 +2,8 @@ import { type Sprite, Texture, TextureSource } from 'pixi.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DrawItem } from '../../../src/data/scene/index.js';
 import type { AtlasFrame } from '../../../src/data/sprites/index.js';
+import { analyseFoot, type FootAnalysis } from '../../../src/gpu/ground-foot/foot-analysis.js';
+import { sinkBody } from '../../../src/gpu/ground-foot/foot-bakes.js';
 import type { GroundColours } from '../../../src/gpu/ground-foot/foot-ground.js';
 import { FOOT_OVERLAY_STRIPS, GroundedFootCache } from '../../../src/gpu/ground-foot/grounded-foot-cache.js';
 import { LayerBinder } from '../../../src/gpu/sprite-pool/bind-layers.js';
@@ -38,10 +40,18 @@ function art(...boxes: readonly Box[]): Uint8ClampedArray {
 
 const WALL_BOX: Box = [5, 10, 34, WALL_BOTTOM];
 
+function analysed(pixels: Uint8ClampedArray): FootAnalysis {
+  const a = analyseFoot(pixels, W, 0, 0, W, H);
+  if (a === null) throw new Error('expected a ground line');
+  return a;
+}
+
 const FRAME: AtlasFrame = { x: 0, y: 0, width: W, height: H, offsetX: -W / 2, offsetY: -H };
 
 /** One ground colour everywhere, or none. */
 const flat = (colour: number | undefined): GroundColours => ({ pointAt: () => colour });
+
+const luma = ([r = 0, g = 0, b = 0]: readonly number[]): number => r * 0.299 + g * 0.587 + b * 0.114;
 
 describe('GroundedFootCache', () => {
   const source = new TextureSource({ resource: {} as never, width: W, height: H });
@@ -155,5 +165,19 @@ describe('grounded bind', () => {
       [true, parts.body],
       [true, parts.cover],
     ]);
+  });
+});
+
+describe('foot bakes', () => {
+  it('darkens the wall toward its contact', () => {
+    const pixels = art(WALL_BOX);
+    const a = analysed(pixels.slice());
+    sinkBody(pixels, W, 0, 0, a);
+    const x = 20;
+    const foot = a.footRow[x] ?? 0;
+    const atFoot = luma([...pixels.subarray((foot * W + x) * 4)]);
+    const high = luma([...pixels.subarray((12 * W + x) * 4)]);
+    expect(atFoot).toBeLessThan(high * 0.6);
+    expect(pixels[(WALL_BOTTOM * W + x) * 4 + 3]).toBeLessThan(255);
   });
 });
