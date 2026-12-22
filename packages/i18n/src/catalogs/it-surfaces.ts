@@ -23,8 +23,6 @@ export const itSurfaces = {
       credits: 'Informazioni',
       exit: 'Esci',
     },
-    comingSoon: 'in arrivo',
-    comingSoonTip: 'In arrivo',
     fullscreenPrompt: "Per un'esperienza migliore, gioca a schermo intero",
     fullscreenButton: 'Schermo intero',
     news: {
@@ -953,10 +951,7 @@ export const itSurfaces = {
       'Il browser al momento non fornisce grafica (WebGL) al gioco, spesso dopo un errore del driver grafico. Chiudi completamente il gioco o il browser e riavvialo; se succede di nuovo, aggiorna il driver grafico.',
     availableScenes: 'Mondi disponibili:',
     unknownScene: 'Mondo sconosciuto: «{id}»',
-    copied: 'copiato',
-    recordings: 'registrazioni',
     noRecordings: "(nessuna registrazione nell'archivio)",
-    randomMore: '▶ casuale (+{count} altri)',
   },
   saveList: {
     replayPlay: 'Guarda',
@@ -1127,7 +1122,6 @@ export const itSurfaces = {
       "Scegli un atlante, filtra i nomi dei fotogrammi e clicca una casella per copiarne l'id del fotogramma.",
     missingDetail:
       'Esegui la pipeline degli asset sul pacchetto dati di Open Northland per sfogliare gli atlanti decodificati locali.',
-    atlas: 'Atlante',
     filter: 'Filtra fotogrammi…',
     zoom: 'Zoom',
     loadFailed: 'Impossibile caricare {stem} (/bobs/atlases.json)',

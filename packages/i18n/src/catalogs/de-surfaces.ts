@@ -23,8 +23,6 @@ export const deSurfaces = {
       credits: 'Über das Projekt',
       exit: 'Beenden',
     },
-    comingSoon: 'Demnächst',
-    comingSoonTip: 'Demnächst verfügbar',
     fullscreenPrompt: 'Am besten spielst du im Vollbildmodus',
     fullscreenButton: 'Vollbild',
     news: {
@@ -954,10 +952,7 @@ export const deSurfaces = {
       'Der Browser gibt dem Spiel gerade keine Grafik (WebGL), oft nach einem Absturz des Grafiktreibers. Beende das Spiel oder den Browser vollständig und starte erneut; passiert es wieder, aktualisiere den Grafiktreiber.',
     availableScenes: 'Verfügbare Welten:',
     unknownScene: 'Unbekannte Welt: „{id}“',
-    copied: 'kopiert',
-    recordings: 'Aufnahmen',
     noRecordings: '(keine Aufnahmen in der Sammlung)',
-    randomMore: '▶ Zufall (+{count} weitere)',
   },
   saveList: {
     replayPlay: 'Ansehen',
@@ -1125,7 +1120,6 @@ export const deSurfaces = {
       'Wähle einen Atlas, filtere die Bildnamen und klicke auf eine Kachel, um ihre Bild-ID zu kopieren.',
     missingDetail:
       'Führe die Asset-Pipeline mit dem Open-Northland-Datenpaket aus, um die lokal dekodierten Atlanten anzusehen.',
-    atlas: 'Atlas',
     filter: 'Bilder filtern…',
     zoom: 'Zoom',
     loadFailed: '{stem} (/bobs/atlases.json) konnte nicht geladen werden',

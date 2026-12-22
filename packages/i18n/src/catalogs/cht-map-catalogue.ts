@@ -34,7 +34,6 @@ export const chtMapCatalogue = {
     local: '來自檔案',
     rebuild: '重新載入',
     stale: '遊戲更新後，請從已儲存的原始檔案重新載入這張地圖。',
-    rebuilding: '正在準備地圖…',
     removeTitle: '要移除這張本機地圖嗎？',
     removePrompt: '這會移除地圖及保留的原始檔案。之後需要用你自己的檔案才能再次新增。',
     confirmRemove: '移除地圖與原始檔案',

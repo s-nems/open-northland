@@ -34,7 +34,6 @@ export const plMapCatalogue = {
     local: 'Z pliku',
     rebuild: 'Wczytaj ponownie',
     stale: 'Po aktualizacji gry ta mapa wymaga ponownego wczytania z zachowanej kopii pliku.',
-    rebuilding: 'Przygotowywanie mapy…',
     removeTitle: 'Usunąć lokalną mapę?',
     removePrompt:
       'Usunięcie obejmuje mapy i zachowane pliki źródłowe. Aby dodać je ponownie, potrzebujesz własnego pliku.',

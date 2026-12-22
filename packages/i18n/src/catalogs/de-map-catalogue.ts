@@ -37,7 +37,6 @@ export const deMapCatalogue = {
     local: 'Aus Datei',
     rebuild: 'Erneut laden',
     stale: 'Nach diesem Spielupdate muss diese Karte erneut aus der gespeicherten Quelldatei geladen werden.',
-    rebuilding: 'Karte wird vorbereitet…',
     removeTitle: 'Lokale Karte entfernen?',
     removePrompt:
       'Die Karten und ihre gespeicherten Quelldateien werden entfernt. Zum erneuten Hinzufügen benötigst du deine eigene Datei.',

@@ -24,8 +24,6 @@ export const enSurfaces = {
       credits: 'About',
       exit: 'Exit',
     },
-    comingSoon: 'coming soon',
-    comingSoonTip: 'Coming soon',
     fullscreenPrompt: 'For a better experience, play in fullscreen',
     fullscreenButton: 'Fullscreen',
     news: {
@@ -905,10 +903,7 @@ export const enSurfaces = {
       'The browser gives the game no graphics (WebGL) right now, often after the graphics driver failed. Close the game or the browser completely and start it again; if it happens again, update the graphics driver.',
     availableScenes: 'Available worlds:',
     unknownScene: 'Unknown world: "{id}"',
-    copied: 'copied',
-    recordings: 'recordings',
     noRecordings: '(no recordings in the bank)',
-    randomMore: '▶ random (+{count} more)',
   },
   // Shared by the in-game save panels and the main menu's load screen.
   saveList: {
@@ -1073,7 +1068,6 @@ export const enSurfaces = {
     intro: 'Choose an atlas, filter frame names and click a tile to copy its frame id.',
     missingDetail:
       'Run the asset pipeline on the Open Northland data pack to browse the local decoded atlases.',
-    atlas: 'Atlas',
     filter: 'Filter frames…',
     zoom: 'Zoom',
     loadFailed: 'Could not load {stem} (/bobs/atlases.json)',
