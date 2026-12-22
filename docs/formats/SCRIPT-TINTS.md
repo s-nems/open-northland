@@ -80,7 +80,7 @@ settler in daylight. We read the author's intent instead:
   over the body and marked fully lit (`lighting/opening-page.ts`, `sprite-pool/lit-openings.ts`).
   Neighbouring windows light the wall round them together, and a fire flickers. A torch on the map shines the same way,
   except where the map stood a fire of its own in it. A ship with an owner carries a lantern at the
-  masthead and a cart one by its load, at places the pack gives; no sprite draws them.
+  masthead, at a place the pack gives; no sprite draws it.
 - The graphics setting "Day and night cycle" (`dayNight`) turns the composite off: what night remains
   (a cave's mood, a rule's darkness) draws as the flat shown grade, with no pools, flames or lit figures.
 - Every other colour stays on the terrain divided by the scene's multiply, so

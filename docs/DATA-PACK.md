@@ -37,7 +37,7 @@ The base tree has these source namespaces:
   have. See [Attack alerts](#attack-alerts).
 - `rules/buildings/building-sets.json`: required; the building sets and the looks a map can place.
   See [Building sets](#building-sets).
-- `rules/night-lights.json`: optional; where the drawn buildings, vehicles and torches shine at night, an
+- `rules/night-lights.json`: optional; where the drawn buildings, ships and map objects shine at night, an
   addition the original does not have. See [Night lights](#night-lights).
 
 Text languages are `pol`, `eng`, `ger`, `rus` and `ita`, in `text/<language>/` and
@@ -337,7 +337,7 @@ shares the row. A body without a row, or with an empty list, shows no lit openin
 | Field | Rule |
 | --- | --- |
 | `version` | exactly 1; unknown fields are errors |
-| `vehicles` | optional; the lantern hung on a vehicle type, which no sprite draws: `[x, y]` for each of the eight directions its graphics record lists, from the bob's draw anchor; a ship always shows it, a cart while somebody drives or pulls it; a type at most once |
+| `vehicles` | optional; the lantern hung on a vehicle type, which no sprite draws: `[x, y]` for each of the eight directions its graphics record lists, from the bob's draw anchor; only ships show it; a type at most once |
 | `(bmd, bob)` | unique; `bmd` as the graphics records name it, lower case with forward slashes |
 | `kind` | `window`, `door` (an open doorway), `fire` (a forge, an oven mouth, a torch basket) or `lantern` (a lamp drawn on a wall) |
 | `panes` | on every window and on nothing else: whether the glass is the `dark` or the `light` part of the pixels inside the outline; the other part is bars |

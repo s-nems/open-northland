@@ -447,20 +447,16 @@ export class SpritePool {
       out.push(halo.kind, item.ref, x + halo.x * scale, y + halo.y * scale, halo.spread * scale);
   }
 
-  /** A ship carries a lantern, which leans with its mast, and a cart one while somebody drives or pulls it. */
+  /** A ship carries a lantern, which leans with its mast. */
   private hangLantern(pe: PooledEntity, item: DrawItem, out: LightSiteList): void {
-    const hull = pe.paletted ? pe.sprites[0] : undefined;
-    const ship = hull instanceof PalettedSprite ? hull : undefined;
-    if (ship === undefined && item.driver === undefined) return;
+    const ship = pe.paletted ? pe.sprites[0] : undefined;
+    if (!(ship instanceof PalettedSprite)) return;
     const place = this.sheet?.vehicleLanterns?.(item.typeId ?? 0, item.facing ?? 0);
     if (place === undefined) return;
     const [x = 0, y = 0] = place;
     const { drawX, drawY } = pe.motion;
-    if (ship === undefined) out.push('lantern', item.ref, drawX + x, drawY + y);
-    else {
-      const { artDx, artDy, artScale, shear } = ship;
-      out.push('lantern', item.ref, drawX + artDx + (x + shear * y) * artScale, drawY + artDy + y * artScale);
-    }
+    const { artDx, artDy, artScale, shear } = ship;
+    out.push('lantern', item.ref, drawX + artDx + (x + shear * y) * artScale, drawY + artDy + y * artScale);
   }
 
   private drawDamage(frame: PoolFrame): void {
