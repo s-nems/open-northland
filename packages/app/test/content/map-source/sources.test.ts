@@ -10,6 +10,7 @@ import {
 import { type CheckedStage, InstalledMapChangedError } from '@open-northland/content/map-source/installed';
 import type { RunningContent } from '@open-northland/content/map-source/sources';
 import type { MapsIndexEntry } from '@open-northland/data';
+import { encodePng } from '@open-northland/formats/png';
 import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import {
@@ -259,6 +260,44 @@ describe('the map source layer', () => {
       });
       expect((await registry.sources()).map((source) => source.entry.id)).toEqual(['wyspa', 'cn-clash']);
     }
+  });
+
+  it('lists an installed map whose picture cannot be read without it, until it can', async () => {
+    const { storage } = memoryInstalledStorage();
+    let readable = false;
+    const store = createInstalledMapStore(
+      {
+        ...storage,
+        readFile: async (mapId, suffix) => {
+          if (!readable) throw new Error('ENOENT');
+          return storage.readFile(mapId, suffix);
+        },
+      },
+      { budget: null },
+    );
+    const suffix = `.asset-${MENU_PICTURE}.png` as const;
+    await store.install('cn-a', [
+      {
+        record: {
+          ...record('cn-a', 'cn-a', IR, { picture: MENU_PICTURE }),
+          suffixes: ['.terrain.json', suffix],
+        },
+        files: new Map([
+          ['.terrain.json', new TextEncoder().encode(JSON.stringify(TINY_MAP))],
+          [suffix, await encodePng({ width: 1, height: 1, rgba: new Uint8Array([0, 0, 0, 255]) })],
+        ]),
+      },
+    ]);
+    const registry = createMapSourceRegistry({
+      shipped: async () => [],
+      store: () => store,
+      running: RUNNING,
+    });
+    const listed = async () =>
+      (await registry.sources()).map(({ entry, pictureUrl }) => [entry.id, pictureUrl !== undefined]);
+    expect(await listed()).toEqual([['cn-a', false]]);
+    readable = true;
+    expect(await listed()).toEqual([['cn-a', true]]);
   });
 
   it("finds a sub-mission among its own pack's maps, a shipped map's among the shipped ones", async () => {
