@@ -6,6 +6,7 @@ import {
   Engagement,
   Equipment,
   hasMissionBehaviour,
+  isIndestructible,
   JobAssignment,
   type MapAiAttackGroupRecord,
   type MapAiDefaultPosition,
@@ -374,6 +375,20 @@ function formOrAttack(
     state.regrouping = true;
     state.range = Math.floor(n / 3);
   }
+}
+
+/** Whether a listed man's order still sends him at a house his task let go of when a map script made it
+ *  indestructible. The order never ends by itself, as nothing fells the house. */
+export function aimedAtDroppedHouse(
+  world: World,
+  defs: readonly MapAiTask[],
+  groups: readonly TaskGroup[],
+  record: MapAiSoldierRecord,
+): boolean {
+  const aimed = world.tryGet(record.entity, AttackOrder)?.target;
+  if (aimed === undefined || !isIndestructible(world, aimed)) return false;
+  const held = groupOf(defs, groups, record)?.target ?? null;
+  return held !== null && held !== aimed;
 }
 
 /**

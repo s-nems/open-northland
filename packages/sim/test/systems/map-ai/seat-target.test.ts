@@ -1,6 +1,6 @@
 import { HOUSE_BEHAVIOUR, type MapAiTask } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { setHouseBehaviour } from '../../../src/components/index.js';
+import { AttackOrder, setHouseBehaviour } from '../../../src/components/index.js';
 import { halfCellMapFromCells, type TerrainMap } from '../../../src/index.js';
 import { AI_HANDLER_ROUND_TICKS } from '../../../src/systems/ai-shared/cadence.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
@@ -81,18 +81,25 @@ describe('ai program - attackPlayer', () => {
     expect(sim.checkInvariants()).toEqual([]);
   });
 
-  it('passes over a house a map script made indestructible, the one it holds included', () => {
+  it('drops a house a map script makes indestructible and calls its men off it', () => {
     const sim = planSim(grassNodeMap(MAP, MAP), seatRow([attackFoe]));
     const nearRally = placeBuilt(sim, STOCK_TYPE, NEAR_RALLY, FOE);
     const nearBand = placeBuilt(sim, STOCK_TYPE, NEAR_BAND, FOE);
-    setHouseBehaviour(sim.world, nearRally, HOUSE_BEHAVIOUR.INDESTRUCTIBLE, true);
-    spawnMen(sim, 1, BAND_AT);
+    const men = spawnMen(sim, 2, BAND_AT);
+    const aims = () => men.map((e) => sim.world.tryGet(e, AttackOrder)?.target);
     sim.run(TWO_TURNS);
+    expect(programOf(sim).tasks[0]?.target?.entity).toBe(nearRally);
+    expect(aims()).toEqual([nearRally, nearRally]);
+
+    setHouseBehaviour(sim.world, nearRally, HOUSE_BEHAVIOUR.INDESTRUCTIBLE, true);
+    const switched = (): boolean => aims().every((target) => target === nearBand);
+    expect(runUntil(sim, TWO_TURNS, switched)).toBe(true);
     expect(programOf(sim).tasks[0]?.target?.entity).toBe(nearBand);
 
     setHouseBehaviour(sim.world, nearBand, HOUSE_BEHAVIOUR.INDESTRUCTIBLE, true);
     sim.run(TWO_TURNS);
     expect(programOf(sim).tasks[0]?.target).toBeUndefined();
+    expect(aims()).toEqual([undefined, undefined]);
   });
 
   it("strikes only what stands on the rally point's land, and takes nobody for a seat across water", () => {

@@ -40,7 +40,13 @@ import { sailLandings, voyageMembers } from './landing.js';
 import { walkPatrols } from './patrol.js';
 import { type BuildArea, heldBuildAreas, rebuildList, rebuildOrders } from './rebuild.js';
 import { aimAtSeats } from './seat-target.js';
-import { assignSoldiers, clearInvalidTasks, updateSoldierList, workOrders } from './soldiers.js';
+import {
+  aimedAtDroppedHouse,
+  assignSoldiers,
+  clearInvalidTasks,
+  updateSoldierList,
+  workOrders,
+} from './soldiers.js';
 import { activeGroups, freshTaskRecord, recheckTasks, runSwitchedTasks } from './tasks.js';
 import { plannedArchers } from './towers.js';
 import { holdTownGoods, townStaffingOrders } from './town.js';
@@ -111,9 +117,10 @@ export const mapAiSystem: System = (world, ctx) => {
       .filter((record) => {
         if (record.task === null) return false;
         if (previous.get(record.entity) !== record.task) return true;
-        // A disabled handler retains its task records while another controller may take its men.
         const source = world.tryGet(record.entity, AiOrder)?.source;
-        return claims.has(record.entity) && source !== undefined && source !== 'map-ai';
+        if (source === 'map-ai') return aimedAtDroppedHouse(world, defs, groups, record);
+        // A disabled handler retains its task records while another controller may take its men.
+        return claims.has(record.entity) && source !== undefined;
       })
       .map((record) => record.entity),
   );
