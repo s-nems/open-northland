@@ -12,17 +12,13 @@ import * as pendingStore from '../../../../src/view/runtime/save-load/pending-st
 import * as replayStore from '../../../../src/view/runtime/save-load/replay-store.js';
 import * as worldNames from '../../../../src/view/runtime/save-load/world-names.js';
 
-// jsdom lays nothing out, so it has no scrolling to do.
-const scrollIntoView = Element.prototype.scrollIntoView;
 beforeEach(() => {
-  Element.prototype.scrollIntoView = () => undefined;
   vi.spyOn(mapsIndex, 'loadMapList').mockResolvedValue([
     { id: 'forest', fingerprint: 'b0'.repeat(32), minimap: false },
   ]);
   vi.spyOn(worldNames, 'worldNameIndex').mockResolvedValue(() => null);
 });
 afterEach(() => {
-  Element.prototype.scrollIntoView = scrollIntoView;
   vi.restoreAllMocks();
   document.body.replaceChildren();
 });

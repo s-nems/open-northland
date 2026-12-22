@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { VersionName } from '@open-northland/editor/io';
 import type { MapVersionEntry } from '@open-northland/map-import/map-versions';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadEditorMessages } from '../../src/i18n/index.js';
 import { createVersionsPanel } from '../../src/versions/panel.js';
 import type { MapVersions, NameOutcome } from '../../src/versions/stored-map.js';
@@ -21,15 +21,6 @@ const OLD_40: MapVersionEntry = {
   size: 1,
 };
 
-beforeEach(() => {
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
-});
 afterEach(() => {
   document.body.replaceChildren();
 });

@@ -110,18 +110,7 @@ const BEECH_ROWS: readonly LandscapeGroupRow[] = [
   ]),
 ];
 
-/** jsdom lays nothing out, so it has no scrolling into view. */
-const scrollIntoView = Element.prototype.scrollIntoView;
-
-/** jsdom has no popovers, which the find list opens as, no modal dialogs, which a question opens, and
- *  no layout or fonts, which the chips of the catalogue's tree are laid by. */
-const popoverProto = HTMLElement.prototype as Partial<Pick<HTMLElement, 'showPopover' | 'hidePopover'>>;
-const dialogProto = HTMLDialogElement.prototype as Partial<Pick<HTMLDialogElement, 'showModal' | 'close'>>;
-
 beforeEach(() => {
-  Element.prototype.scrollIntoView = () => {};
-  popoverProto.showPopover = () => {};
-  popoverProto.hidePopover = () => {};
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -137,15 +126,9 @@ beforeEach(() => {
       disconnect(): void {}
     },
   );
-  Object.defineProperty(document, 'fonts', { configurable: true, value: { ready: new Promise(() => {}) } });
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  Element.prototype.scrollIntoView = scrollIntoView;
-  delete popoverProto.showPopover;
-  delete popoverProto.hidePopover;
-  delete dialogProto.showModal;
-  delete dialogProto.close;
   vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
@@ -1274,12 +1257,6 @@ describe('placing singly and brushing with „Postaw”', () => {
   });
 
   it('asks before a tree placed over the last headquarters takes it, cancels to nothing, then places and takes it off as one step', async () => {
-    dialogProto.showModal = function (this: HTMLDialogElement) {
-      this.open = true;
-    };
-    dialogProto.close = function (this: HTMLDialogElement) {
-      this.open = false;
-    };
     const model = meadow();
     const headquarters = {
       id: 'u7',

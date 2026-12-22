@@ -38,14 +38,6 @@ class NoResizes {
 export function stubTextsLayout(): void {
   vi.stubGlobal('ResizeObserver', NoResizes);
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(VIEW_HEIGHT);
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
-  Object.defineProperty(document, 'fonts', { configurable: true, value: { ready: new Promise(() => {}) } });
 }
 
 export interface OpenedTexts {

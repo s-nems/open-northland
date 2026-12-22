@@ -40,12 +40,8 @@ function mount() {
     const drawn = this.closest('[hidden], [popover]') === null;
     return (drawn ? [new DOMRect()] : []) as unknown as DOMRectList;
   };
-  // Nor does it implement popovers; a hidden list draws nothing either way.
-  const popovers = HTMLElement.prototype as Partial<Pick<HTMLElement, 'hidePopover'>>;
-  popovers.hidePopover = () => {};
   onTestFinished(() => {
     proto.getClientRects = original;
-    delete popovers.hidePopover;
   });
   // A dropdown field with its choice list open, laid out as the dropdown does.
   const rule = button('rule');

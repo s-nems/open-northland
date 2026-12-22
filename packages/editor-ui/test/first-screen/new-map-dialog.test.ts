@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { PICTURE_LEGEND } from '@open-northland/editor/terrain';
 import { encodePcx } from '@open-northland/formats/pcx';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { openNewMapDialog } from '../../src/first-screen/new-map-dialog.js';
 import type { NewMapRequest } from '../../src/first-screen/request.js';
 import { type EditorMessages, loadEditorMessages } from '../../src/i18n/index.js';
@@ -9,15 +9,6 @@ import { type EditorMessages, loadEditorMessages } from '../../src/i18n/index.js
 let words: EditorMessages;
 beforeAll(async () => {
   words = await loadEditorMessages('pol');
-});
-beforeEach(() => {
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
 });
 afterEach(() => {
   document.body.replaceChildren();

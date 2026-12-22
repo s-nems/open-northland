@@ -4,7 +4,7 @@ import { identityOffers } from '@open-northland/editor/objects';
 import type { ObjectMeasure } from '@open-northland/editor/players';
 import type { DecodedTerrain, LoweringRows, UnitId } from '@open-northland/map-format';
 import { GROUND_FACT, NODE_FACT, type NodeFactsAnswer } from '@open-northland/sim';
-import { afterEach, beforeEach, vi } from 'vitest';
+import { afterEach, vi } from 'vitest';
 import { editorDocument, openedFixture } from '../../../editor/test/fixtures/map.js';
 import { JOB_OF, PEOPLE, PEOPLE_TABLE } from '../../../editor/test/fixtures/people.js';
 import { playersScript } from '../../../editor/test/fixtures/players.js';
@@ -358,19 +358,8 @@ export const drawn = () => Promise.resolve();
 /** A plain press on the map, without Alt. */
 export const PRESS = { alt: false, clientX: 0, clientY: 0 };
 
-/** The page parts jsdom lacks and a clean page after each test of the stage. */
+/** A clean page after each test of the stage. */
 export function usePlayersStageDom(): void {
-  beforeEach(() => {
-    Element.prototype.scrollIntoView = () => {};
-    // jsdom has no modal dialogs: the asking dialogs open and close as the browser's do.
-    HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-      this.open = true;
-    };
-    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-      this.open = false;
-      this.dispatchEvent(new Event('close'));
-    };
-  });
   afterEach(() => {
     vi.restoreAllMocks();
     document.body.replaceChildren();

@@ -2,7 +2,7 @@
 
 import { mapItem } from '@open-northland/content/map-source/listing';
 import { messages } from '@open-northland/i18n';
-import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
 import { type CreateChoice, createRoomCard } from '../../../../src/entries/main-menu/network/create-card.js';
 
@@ -54,14 +54,6 @@ it('continues the chosen save file, and creates nothing without a save', async (
 });
 
 it('creates the room on the chosen mode, and on the plain map again after another map is chosen', async () => {
-  // jsdom has no popover API; the dropdown's opening is a no-op.
-  const proto = HTMLElement.prototype as { showPopover?: () => void; hidePopover?: () => void };
-  proto.showPopover = () => {};
-  proto.hidePopover = () => {};
-  onTestFinished(() => {
-    delete proto.showPopover;
-    delete proto.hidePopover;
-  });
   const create = vi.fn(async (_choice: CreateChoice) => undefined);
   const card = createRoomCard({ create, pickMap: vi.fn(), pickSave: vi.fn() });
   document.body.append(card.element);

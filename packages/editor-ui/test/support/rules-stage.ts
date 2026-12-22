@@ -101,14 +101,6 @@ export function stubRulesLayout(): void {
   vi.stubGlobal('ResizeObserver', NoResizes);
   vi.stubGlobal('matchMedia', STILL_SCREEN);
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(VIEW_HEIGHT);
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
-  Element.prototype.scrollIntoView = () => {};
 }
 
 /** A map that keeps what the stage last showed and armed, so a test can pick on it. */

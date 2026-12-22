@@ -2,7 +2,7 @@
 import { createHistory } from '@open-northland/editor/history';
 import { openMapModel } from '@open-northland/editor/model';
 import { groundRules } from '@open-northland/editor/terrain';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { openedFixture, SUB_MAP } from '../../../editor/test/fixtures/map.js';
 import { GROUND_TRANSITIONS, GROUND_VIEW } from '../../../editor/test/support/ground.js';
 import type { ToastAction } from '../../src/controls/toast.js';
@@ -13,15 +13,6 @@ import { createSubMapActions } from '../../src/sub-maps/actions.js';
 let words: EditorMessages;
 beforeAll(async () => {
   words = await loadEditorMessages('pol');
-});
-beforeEach(() => {
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
 });
 afterEach(() => document.body.replaceChildren());
 

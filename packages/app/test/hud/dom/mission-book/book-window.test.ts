@@ -20,7 +20,6 @@ beforeEach(() => {
       disconnect(): void {}
     },
   );
-  Object.defineProperty(document, 'fonts', { configurable: true, value: { ready: new Promise(() => {}) } });
 });
 
 afterEach(() => {

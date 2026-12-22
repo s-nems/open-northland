@@ -244,13 +244,6 @@ beforeEach(() => {
       disconnect(): void {}
     },
   );
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
 });
 afterEach(() => {
   for (const view of opened.splice(0)) view.dispose();

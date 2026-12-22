@@ -12,16 +12,12 @@ import * as worldNames from '../../../../src/view/runtime/save-load/world-names.
 /** The rules fingerprint the forest map is listed with, and one it had before an edit. */
 const LISTED_RULES = 'b0'.repeat(32);
 
-// jsdom lays nothing out, so it has no scrolling to do.
-const scrollIntoView = Element.prototype.scrollIntoView;
 beforeEach(() => {
-  Element.prototype.scrollIntoView = () => undefined;
   vi.spyOn(mapsIndex, 'loadMapList').mockResolvedValue([
     { id: 'forest', fingerprint: LISTED_RULES, minimap: false },
   ]);
 });
 afterEach(() => {
-  Element.prototype.scrollIntoView = scrollIntoView;
   vi.restoreAllMocks();
   document.body.replaceChildren();
 });

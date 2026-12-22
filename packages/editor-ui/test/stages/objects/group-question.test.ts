@@ -2,20 +2,11 @@
 
 import { openMapModel } from '@open-northland/editor/model';
 import type { ErasedObjects } from '@open-northland/editor/objects';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { openedFixture } from '../../../../editor/test/fixtures/map.js';
 import { loadEditorMessages } from '../../../src/i18n/index.js';
 import { askAboutGroups } from '../../../src/stages/objects/group-question.js';
 
-beforeEach(() => {
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
-});
 afterEach(() => {
   document.body.replaceChildren();
 });

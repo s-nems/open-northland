@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { textsFixture } from '../../../../editor/test/fixtures/texts.js';
 import { testSoundPlayer } from '../../support/game-sounds.js';
 import { click, NO_UPLOADS, openTextsStage, stubTextsLayout, tabNamed } from '../../support/texts-stage.js';
@@ -22,14 +22,6 @@ async function openMap(mode = true, maps = MAPS) {
   const { map } = textsFixture();
   const { mode: _, ...listing } = map.meta.listing;
   const documents = mode ? map : { ...map, meta: { ...map.meta, listing } };
-  // jsdom lacks the popover API the dropdown opens with.
-  const proto = HTMLElement.prototype as Partial<Pick<HTMLElement, 'showPopover' | 'hidePopover'>>;
-  proto.showPopover = () => {};
-  proto.hidePopover = () => {};
-  onTestFinished(() => {
-    delete proto.showPopover;
-    delete proto.hidePopover;
-  });
   const opened = await openTextsStage(documents, NO_UPLOADS, testSoundPlayer(), maps);
   click(tabNamed('Mapa'));
   return opened;

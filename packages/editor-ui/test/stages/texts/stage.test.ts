@@ -2,7 +2,7 @@
 
 import type { EditorDocument } from '@open-northland/editor/model';
 import { commitTextEdit, mapTexts, setText } from '@open-northland/editor/texts';
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { editorDocument } from '../../../../editor/test/fixtures/map.js';
 import { textsFixture } from '../../../../editor/test/fixtures/texts.js';
 import { editorText } from '../../../src/i18n/index.js';
@@ -322,14 +322,6 @@ describe('the „Mapa” tab', () => {
 
   it('writes the author and the music piece, each one undo step', async () => {
     const { model, history } = await open();
-    // jsdom lacks the popover API the dropdown opens with.
-    const proto = HTMLElement.prototype as Partial<Pick<HTMLElement, 'showPopover' | 'hidePopover'>>;
-    proto.showPopover = () => {};
-    proto.hidePopover = () => {};
-    onTestFinished(() => {
-      delete proto.showPopover;
-      delete proto.hidePopover;
-    });
     click(tabNamed('Mapa'));
     change(field('na przykład'), ' Sigrid ');
     expect([model.meta.author, history.nextUndo?.name.key]).toEqual([

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { type EditorMessages, loadEditorMessages } from '../../../src/i18n/index.js';
 import { AUTOSAVE_QUIET_MS, type AutosaveClock } from '../../../src/save/autosave.js';
 import type { SaveFailure } from '../../../src/save/protocol.js';
@@ -16,15 +16,6 @@ const COPY = {
 let words: EditorMessages['shell']['save'];
 beforeAll(async () => {
   words = (await loadEditorMessages('pol')).shell.save;
-});
-beforeEach(() => {
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
 });
 afterEach(() => document.body.replaceChildren());
 

@@ -154,14 +154,6 @@ describe('multiplayer entry', () => {
     const moves = [...room.element.querySelectorAll<HTMLElement>('.network-room__move')];
     const visible = moves.filter((move) => !move.hidden);
     expect(visible).toHaveLength(2);
-    // jsdom lacks the popover API the menu opens with.
-    const proto = HTMLElement.prototype as Partial<Pick<HTMLElement, 'showPopover' | 'hidePopover'>>;
-    proto.showPopover = () => {};
-    proto.hidePopover = () => {};
-    onTestFinished(() => {
-      delete proto.showPopover;
-      delete proto.hidePopover;
-    });
     const pick = (move: HTMLElement | undefined, label: string): void => {
       move?.querySelector('button')?.click();
       const found = [...(move?.querySelectorAll('button') ?? [])].find((button) =>

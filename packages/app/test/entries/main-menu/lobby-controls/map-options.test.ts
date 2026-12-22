@@ -2,7 +2,7 @@
 
 import { mapItem } from '@open-northland/content/map-source/listing';
 import type { MapOptionChoices } from '@open-northland/lockstep';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
 import { mapOptionsPanel } from '../../../../src/entries/main-menu/lobby-controls/map-options.js';
 
@@ -28,12 +28,6 @@ const MAP = mapItem(
 );
 
 describe('mapOptionsPanel', () => {
-  beforeEach(() => {
-    const proto = HTMLElement.prototype as { showPopover?: () => void; hidePopover?: () => void };
-    proto.showPopover = () => {};
-    proto.hidePopover = () => {};
-  });
-
   it("offers the map's options under the author's titles, and hides for a map without any", () => {
     const picked: MapOptionChoices[] = [];
     const panel = mapOptionsPanel((choices) => picked.push(choices));

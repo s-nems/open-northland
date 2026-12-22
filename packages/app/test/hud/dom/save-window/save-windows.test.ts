@@ -27,7 +27,6 @@ beforeEach(() => {
     },
   );
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => setTimeout(callback, 0));
-  Element.prototype.scrollIntoView = () => undefined;
 });
 afterEach(() => {
   menu?.dispose();

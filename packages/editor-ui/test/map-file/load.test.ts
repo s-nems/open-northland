@@ -5,7 +5,7 @@ import { prepareLocalImport } from '@open-northland/content/local-import/convert
 import { messages } from '@open-northland/i18n';
 import { readMapZip } from '@open-northland/map-import/map-zip';
 import { zipSync } from 'fflate';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CONVERSION_VIEW, mapDat, plaintextMap, under } from '../../../map-import/test/support/maps.js';
 import { testOpus } from '../../../map-import/test/support/opus.js';
 import { type EditorMessages, loadEditorMessages } from '../../src/i18n/index.js';
@@ -19,15 +19,6 @@ import { PACK, SAVED } from '../save/support.js';
 let words: EditorMessages;
 beforeAll(async () => {
   words = await loadEditorMessages('pol');
-});
-beforeEach(() => {
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
 });
 afterEach(() => {
   document.body.replaceChildren();

@@ -32,7 +32,6 @@ beforeEach(() => {
       disconnect(): void {}
     },
   );
-  Object.defineProperty(document, 'fonts', { configurable: true, value: { ready: new Promise(() => {}) } });
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(BOX.width);
   vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(BOX.width);
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(BOX);
