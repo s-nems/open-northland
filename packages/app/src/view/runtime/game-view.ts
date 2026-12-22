@@ -98,11 +98,6 @@ import {
 } from '../../hud/dom/match-result.js';
 import { createSystemMenu } from '../../hud/dom/system/menu.js';
 import { createHighlightOverlay } from '../../hud/highlights.js';
-import { type BuildingHoverContext, buildingHoverModel } from '../../hud/hover-card/building.js';
-import type { HoverOwnerContext } from '../../hud/hover-card/owner.js';
-import { palisadeHoverModel, wallHovers } from '../../hud/hover-card/palisade.js';
-import { type SettlerHoverContext, settlerHoverModel } from '../../hud/hover-card/settler.js';
-import { vehicleHoverModel } from '../../hud/hover-card/vehicle.js';
 import { type RulesReadoutSource, rulesReadout } from '../../hud/match-rules/model.js';
 import { type MinimapHandle, mountMinimap } from '../../hud/minimap/index.js';
 import type { NetPanelSource } from '../../hud/network/model.js';
@@ -162,6 +157,7 @@ import { createLiveGameSettings } from './game-live-settings.js';
 import { mountGamePresentation } from './game-presentation.js';
 import type { GameSettingsRuntime } from './game-settings.js';
 import { createHostAnswers } from './host-answers.js';
+import { createHoverModels } from './hover-models.js';
 import { createKnowledgeSource } from './knowledge-source.js';
 import { createMatchProgress } from './match/progress.js';
 import { createMissionTexts } from './mission-texts.js';
@@ -1563,22 +1559,6 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       look.chromeHidden(hudHidden, liveSettings.settings.current());
     };
 
-    // A building's card reads content alone: names, store slots and construction bills. No species
-    // filter, so a farm's herd is one of its store lines, as the original's card lists it; the details
-    // panel filters it out only because its own Production window already counts the herd.
-    const hoverOwners: HoverOwnerContext = {
-      viewer,
-      seatNameOf: deps.seatNameOf,
-      diplomacyStance: (owner) => host.diplomacyStance(viewerPlayer(), owner),
-      playerColourOf: deps.playerColourOf,
-    };
-    const settlerHoverContext: SettlerHoverContext = { ...controls.panelModelContext, ...hoverOwners };
-    const hoverContext: BuildingHoverContext = {
-      buildings: host.content.buildings,
-      goods: host.content.goods,
-      ...hoverOwners,
-    };
-
     // The parchment card a hovered settler, building or vehicle opens, on the DOM plane the redesigned
     // regions share.
     const hoverCard = createHoverCard({
@@ -1594,11 +1574,12 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       camera: () => cameraCtl.camera(),
       clientToScreen: jumps.clientToScreen,
       card: hoverCard,
-      buildingModel: (snapshot, entityId) => buildingHoverModel(snapshot, entityId, hoverContext),
-      settlerModel: (snapshot, entityId) => settlerHoverModel(snapshot, entityId, settlerHoverContext),
-      vehicleModel: (snapshot, entityId) => vehicleHoverModel(snapshot, entityId, settlerHoverContext),
-      palisadeModel: (snapshot, entityId) => palisadeHoverModel(snapshot, entityId, hoverContext),
-      wallHovers: (entity) => wallHovers(entity, hoverContext),
+      ...createHoverModels(host.content, controls.panelModelContext, {
+        viewer,
+        seatNameOf: deps.seatNameOf,
+        diplomacyStance: (owner) => host.diplomacyStance(viewerPlayer(), owner),
+        playerColourOf: deps.playerColourOf,
+      }),
       // Both only grow, so their sum moves whenever either does.
       modelVersion: () => viewer.version() + answers.versions.unitPanel(),
       pixelHitOf: (ref, wx, wy) => renderer.entityPixelHit(ref, wx, wy),
