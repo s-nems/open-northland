@@ -71,10 +71,10 @@ const RETYPED_AT = { x: 20, y: 20 };
 const GROUND = { x: 30, y: 66, radius: 18 };
 const ENTERS_FROM = { x: 30, y: 47 };
 const LEAVES_FROM = { x: 12, y: 67 };
-/** A home that shoots its house bow while on alarm with someone inside, and only then ranks first. */
 /** A catapult on the last node of a coarse cell, its body one node into the next. */
 const CART_AT = { x: 31, y: 20 };
 const CART_BODY_REACH = 1;
+/** A home that shoots its house bow while on alarm with someone inside, and only then ranks first. */
 const SHELTER = 32;
 const SHELTER_CAPACITY = 4;
 const HOUSE_BOW = 20;

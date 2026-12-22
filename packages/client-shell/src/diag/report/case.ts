@@ -498,9 +498,8 @@ export class ReportCase {
   /**
    * Queued additions found no stored report: they go out as a new report, as a direct addendum's
    * 404 does, except for attachments alone behind a counted report, which the server would only
-   * store again for a bug it already has.
+   * store again for a bug it already has. Answers whether a refile started.
    */
-  /** Whether a refile started. */
   private additionsLost(result: SendResult): boolean {
     const input = this.sent;
     const refile =

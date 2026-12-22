@@ -62,15 +62,15 @@ const GROUND_SWATCHES = new Map(
   }).map(([ground, colour]) => [ground, { colour, picture: undefined }]),
 );
 
-/**
- * The stage open over a 12 x 12 meadow at height 20, with a pond in the cell (9, 9) and, at (10, 2),
- * the ground under a house, which no tool paints, with `tool` chosen. One client px is a node, so the vertex of the cell
- * (c, r) is the client point (2c + (r & 1), 2r).
- */
 /** The stages a test opened. Test files share one window, so each goes with its window listeners after
  *  its test, or a later file's Esc lands in a stage nobody shows. */
 const opened: { dispose(): void }[] = [];
 
+/**
+ * The stage open over a 12 x 12 meadow at height 20, with a pond in the cell (9, 9) and, at (10, 2), the
+ * ground under a house, which no tool paints, with `tool` chosen. One client px is a node, so the vertex
+ * of the cell (c, r) is the client point (2c + (r & 1), 2r).
+ */
 async function stage(tool: ToolId = 'ground') {
   const cells = Array.from({ length: WIDTH * WIDTH }, () => MEADOW);
   cells[9 * WIDTH + 9] = WATER;

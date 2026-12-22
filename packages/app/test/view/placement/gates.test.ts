@@ -36,7 +36,6 @@ const POST = cellAnchorNode(1, 11);
 /** A screen that frames the whole field at scale 1. */
 const WIDE_SCREEN = { width: 1920, height: 1080 };
 
-/** Let the inline host's answers land: each resolves one microtask after it was asked. */
 /** The sandbox content every field of these cases resolves, whose looks the gates name. */
 const SANDBOX_CONTENT = resolveWorldContent(grassTerrain(MAP_W, MAP_H), {});
 const lookOf = (typeId: number, tribe: number): number => placing(SANDBOX_CONTENT, typeId, tribe).look;
@@ -44,6 +43,7 @@ const HOME_VIKING = lookOf(BUILDING_HOME_00, VIKING);
 const HOME_FRANK = lookOf(BUILDING_HOME_00, FRANK);
 const JOINERY_VIKING = lookOf(BUILDING_JOINERY_03, VIKING);
 
+/** Let the inline host's answers land: each resolves one microtask after it was asked. */
 const landed = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 function openField(seatPost = true): {

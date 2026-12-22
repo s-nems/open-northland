@@ -36,13 +36,6 @@ const NO_POST = 0;
 /** Entity ids the per-entity tables start with; they double when an id would not fit. */
 const INITIAL_ENTITY_CAPACITY = 1024;
 
-/**
- * Which workshops the production pass visits on a tick. A visit that found nothing to do files the
- * workshop under the tick its batches next complete or pay a need event, or asleep; a change to the
- * workshop, to a settler or herd animal bound to it, to the technology unlocks, to the storage factor or
- * to the match rules ends the wait. Derived from the stores alone: a fresh one, as after a load or a content swap, visits
- * every workshop once and files it from there.
- */
 /** Moves whenever a world-wide input of a start gate does: the technology unlocks, the storage factor
  *  that sizes a storage building's output room, and the match rules, whose production cost sizes every
  *  recipe. */
@@ -56,6 +49,13 @@ function startRulesGeneration(world: World): number {
   );
 }
 
+/**
+ * Which workshops the production pass visits on a tick. A visit that found nothing to do files the
+ * workshop under the tick its batches next complete or pay a need event, or asleep; a change to the
+ * workshop, to a settler or herd animal bound to it, to the technology unlocks, to the storage factor or
+ * to the match rules ends the wait. Derived from the stores alone: a fresh one, as after a load or a
+ * content swap, visits every workshop once and files it from there.
+ */
 export class ProductionDormancy {
   /** By workshop id, the tick its batches are next advanced on. */
   private advanceAt = new Float64Array(INITIAL_ENTITY_CAPACITY);

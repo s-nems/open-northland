@@ -431,7 +431,6 @@ function subMaps(source: ChoiceSource): SlotChoice[] {
 /** The field of a line that names the question whose answer it holds. */
 const QUESTION_FIELD = 'question';
 
-/** Signals by name, the number the game knows each by beside it. */
 /** The answers of the question `line` names, by their words and their number; none while it names none. */
 function questionAnswers(source: ChoiceSource, line: SlotLine['line']): SlotChoice[] {
   const { words, reading } = source;
@@ -447,18 +446,6 @@ function questionAnswers(source: ChoiceSource, line: SlotLine['line']): SlotChoi
       value: number,
     };
   });
-}
-
-function numbered(
-  rows: readonly { readonly id: string; readonly label?: string | undefined }[],
-  unnamed: string,
-  slotWords: string,
-): SlotChoice[] {
-  return rows.map(({ id, label }) => ({
-    label: shownLabel(label) ?? unnamed,
-    detail: formatMessage(slotWords, { slot: idNumber(id) }),
-    value: id,
-  }));
 }
 
 /**
@@ -562,7 +549,11 @@ export function slotChoices(
         value: id,
       }));
     case 'signal':
-      return numbered(source.script.signals, slots.signalUnnamed, slots.slot);
+      return source.script.signals.map(({ id, label }) => ({
+        label: shownLabel(label) ?? slots.signalUnnamed,
+        detail: formatMessage(slots.slot, { slot: idNumber(id) }),
+        value: id,
+      }));
     case 'button':
       return (source.script.buttons ?? []).map(({ id, icon }) => ({
         label: reading.names.button(id)?.label ?? slots.buttonUnnamed,

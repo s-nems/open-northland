@@ -13,6 +13,7 @@ import { type AgentHost, HEADQUARTERS_TYPE, openAgentHost } from './agent-host.j
  * The terrain tools over converted maps of the content. Every node find_spots gives passes the editor's
  * own start placement on the world the view builds.
  */
+
 /** A campaign mission with sub-maps. */
 const CAMPAIGN_MAP = 'wonder-campaign_03_03';
 const SEAT = 0;

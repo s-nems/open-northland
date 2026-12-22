@@ -17,6 +17,7 @@ import { needsOf } from '../../../fixtures/settler.js';
  * pinned to the original `setatomic <job> 8 "..._sleep"` bindings; the drive threshold and the step-aside clearance
  * are approximations; what one sleep is worth comes from the clip's own rest pulses.
  */
+
 /** The fixture sleep clip's length, and what its two `event <at> 1 +4000` pulses are worth outdoors,
  *  where a trade that goes home rests at half strength. */
 const SLEEP_CLIP_TICKS = 6;

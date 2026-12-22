@@ -2,11 +2,6 @@ import { Resource } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { type AnchoredFilter, createPartitionedRegionIndex, type RegionNearest } from './region.js';
 
-/**
- * The per-world resource spatial index over {@link Resource} nodes, plus the distinct-harvest-atomics
- * dormancy set, so a flag-bound gatherer's scan reads only the standing nodes near its flag. Members are
- * also bucketed by good, so a search for one good never reads another's nodes.
- */
 /** The distinct-harvest-atomics set, refcounted so a destroy drops an atomic only when its last node
  *  goes. */
 interface HarvestAtomics {
@@ -14,6 +9,11 @@ interface HarvestAtomics {
   readonly atomics: Set<number>;
 }
 
+/**
+ * The per-world resource spatial index over {@link Resource} nodes, plus the distinct-harvest-atomics
+ * dormancy set, so a flag-bound gatherer's scan reads only the standing nodes near its flag. Members are
+ * also bucketed by good, so a search for one good never reads another's nodes.
+ */
 const index = createPartitionedRegionIndex<HarvestAtomics>(
   Resource,
   { verifier: 'resourceRegionIndex', plural: 'resources', component: 'Resource', singular: 'resource' },

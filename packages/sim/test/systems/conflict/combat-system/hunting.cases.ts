@@ -51,6 +51,7 @@ import { COW, ctxOf, DEER, fighterAtNode, HUNTER, WOLVES } from './support.js';
  * grazes nearest.
  * The fixture hunter weapon `test_spear` (tribe 1, job 15) has band [3, 17].
  */
+
 /** The fixture meat good and its harvest_cadaver atomic - the hunter's own trade (granted to job 15). */
 const MEAT = 21;
 const LEATHER = 22;

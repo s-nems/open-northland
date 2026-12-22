@@ -405,10 +405,6 @@ function sameTargetProblems(targets: readonly Targeted[]): Problem[] {
   return problems;
 }
 
-/**
- * Validates `rawOps` whole against `input`: every op's envelope, type, target, etag and value, then the
- * checks that read the whole batch. Every problem is collected; a plan only when there is none.
- */
 /** The batch of `rawOps` before its ops validate, the recipe ops at `skipped` left out; and what
  *  refused an op's envelope or target. */
 function prepare(input: BatchInput, rawOps: readonly unknown[], skipped: ReadonlySet<number>) {
@@ -477,7 +473,8 @@ function prepare(input: BatchInput, rawOps: readonly unknown[], skipped: Readonl
   return { problems, targets, allocated, batch };
 }
 
-/** The plan of `rawOps`, the recipe ops at `skipped` left out, or every problem it has. */
+/** The plan of `rawOps`, the recipe ops at `skipped` left out, or every problem it has: every op's
+ *  envelope, type, target, etag and value is validated, then what reads the whole batch. */
 function planOps(input: BatchInput, rawOps: readonly unknown[], skipped: ReadonlySet<number>): PlanResult {
   const { problems, targets, allocated, batch } = prepare(input, rawOps, skipped);
   const edits: { readonly op: ParsedOp; readonly type: EntityType; readonly edit: (draft: Draft) => void }[] =

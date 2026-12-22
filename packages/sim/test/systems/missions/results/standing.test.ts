@@ -62,8 +62,6 @@ const FAR_EAST = { hx: POINT.hx + 24, hy: POINT.hy };
 /** The tick the fixture's spawns land and the fog mode takes effect; the script is enabled after it. */
 const FOG_SETTLED = 1;
 /** The first tick the skirmish death check can fire on. */
-/** The fixture's woodcutter id doubles as the original's baby stage, which the death check skips, so
- *  the man who keeps a seat alive is a soldier. */
 const FIRST_DEATH_CHECK =
   Math.ceil(MATCH_DEATH_GRACE_TICKS / MATCH_DEATH_CHECK_INTERVAL_TICKS) * MATCH_DEATH_CHECK_INTERVAL_TICKS;
 const VERDICT_EVENTS = ['playerWon', 'playerDefeated'] as const;
@@ -178,6 +176,8 @@ describe('MissionWon and MissionFailed', () => {
   it('leaves the skirmish rule running, so a seat still dies after a scripted win', () => {
     const sim = firingSim([{ opcode: 'MissionWon', player: OWNER }]);
     sim.enqueueSetup({ kind: 'setMatchParticipants', players: [OWNER, RIVAL] });
+    // A soldier keeps the seat alive: the fixture's woodcutter id doubles as the original's baby stage,
+    // which the death check skips.
     spawn(sim, { player: OWNER, job: SOLDIER });
     const events = eventsUntil(sim, FIRST_DEATH_CHECK, VERDICT_EVENTS);
     expect(events).toEqual([

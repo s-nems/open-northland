@@ -56,11 +56,11 @@ const PLAYER = 0;
  *  past the 40-point goods reach. */
 const FAR_MAP_WIDTH = 64;
 const FAR_HOME = 30;
-/** Half a bar spent: under the drive trigger, over the level a served need sits at, so only the at-home
- *  chain answers it. */
 /** A one-cell strait between a settler on cell 1 and its home on cell 5, well inside the home errand
  *  range. */
 const STRAIT_CELL = 3;
+/** Half a bar spent: under the drive trigger, over the level a served need sits at, so only the at-home
+ *  chain answers it. */
 const HALF_SPENT: Fixed = fx.div(ONE, fx.fromInt(2));
 const FURNITURE = 90;
 const FURNITURE_PIECE = 1000;

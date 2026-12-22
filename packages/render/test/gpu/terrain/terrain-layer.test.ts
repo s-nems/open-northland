@@ -65,9 +65,9 @@ const pages = new Map<string, TextureSource>(
   ]),
 );
 const pageName = new Map([...pages].map(([key, source]) => [source, key]));
-/** A page's place in {@link pages}, -1 for none. */
 /** Fields of a vertex's `aCell`. */
 const CELL_FIELDS = 4;
+/** A page's place in {@link pages}, -1 for none. */
 const pageNumber = (page: TextureSource | undefined): number =>
   page === undefined ? -1 : [...pages.values()].indexOf(page);
 /** Each typeId's flat colour is its own. */

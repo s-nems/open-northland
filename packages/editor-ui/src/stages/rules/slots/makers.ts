@@ -44,10 +44,10 @@ import { refusalText } from '../../../rule-lines/thing-refusal.js';
 import { THING_GLYPH } from '../kind-glyphs.js';
 import type { SlotMenuDeps } from './menu.js';
 
-/** What a new thing's dialog says: its title, the name it proposes and its confirming button. */
 /** The part of the map model a new player touches. */
 const SEAT_PARTS: readonly ModelPart[] = ['seats'];
 
+/** What a new thing's dialog says: its title, the name it proposes and its confirming button. */
 interface NameTexts {
   readonly title: string;
   readonly subtitle?: string;

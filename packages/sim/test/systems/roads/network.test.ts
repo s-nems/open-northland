@@ -42,7 +42,6 @@ function mappedSim(map: TerrainMap): { sim: Simulation; terrain: TerrainGraph } 
 
 /** A road that leaves the straight line at FROM by two NE diagonals, runs east along ROAD_ROW and
  *  rejoins it at TO by two SE diagonals. */
-/** NE edges up from the start to the road row, along it, then SE edges down to the goal. */
 function detourRoad(terrain: TerrainGraph): NodeId[] {
   const nodes = [terrain.nodeAt(0, 9), terrain.nodeAt(1, 8), terrain.nodeAt(1, 7)];
   for (let hx = 2; hx <= 18; hx++) nodes.push(terrain.nodeAt(hx, ROAD_ROW));

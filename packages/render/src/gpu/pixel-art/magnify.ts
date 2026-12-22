@@ -23,16 +23,16 @@ const XBR_WINDOW_TAPS = 4;
 const XBR_WINDOW = XBR_NEIGHBOURS.slice(0, XBR_WINDOW_TAPS);
 const XBR_OUTER = XBR_NEIGHBOURS.slice(XBR_WINDOW_TAPS);
 
-/**
- * The magnifiers' arithmetic, which reads no texel itself: a host that gathers its taps ahead of the
- * magnifiers hands them in as values, so no tap is addressed at run time. `XBR_NEIGHBOURS_OF(TAP)` builds
- * the neighbourhood from a host macro `TAP(dx, dy)` naming the texel at `centre + (dx, dy) * step`.
- */
 /** Texels per pixel under which a page counts as magnified. The uv derivatives of a tall page carry
  *  rounding noise of a few thousandths of a texel, which at one texel per pixel sent a grid of pixel
  *  quads through the magnifier; within one hundredth of a texel per pixel the page is drawn 1:1. */
 export const MAGNIFIED_BELOW = 0.99;
 
+/**
+ * The magnifiers' arithmetic, which reads no texel itself: a host that gathers its taps ahead of the
+ * magnifiers hands them in as values, so no tap is addressed at run time. `XBR_NEIGHBOURS_OF(TAP)` builds
+ * the neighbourhood from a host macro `TAP(dx, dy)` naming the texel at `centre + (dx, dy) * step`.
+ */
 export const PIXEL_ART_MAGNIFY_CORE_GLSL = /* glsl */ `
 const float MAGNIFIED_BELOW = ${MAGNIFIED_BELOW.toFixed(6)};
 /** Floor on the screen-pixel footprint, so a degenerate transform cannot divide by zero. */

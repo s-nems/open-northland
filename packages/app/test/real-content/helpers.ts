@@ -172,12 +172,6 @@ export function rawIrUnderTest(): unknown {
 
 let underTest: Promise<RealContentUnderTest> | null = null;
 
-/**
- * Parse the IR under test through the app's real boundary - `loadRealContent` (schema +
- * cross-reference validation) then `mergeRealContent` (clean-room balance overlays) - exactly the
- * path the browser entries run, so a break here is a break the game would hit. Memoized: the
- * multi-MB IR parses once for the whole suite.
- */
 /** A `fetch` that serves the IR under test off disk for the one URL the loader requests. */
 export const serveIrFetch: typeof fetch = (input) =>
   Promise.resolve(
@@ -186,6 +180,12 @@ export const serveIrFetch: typeof fetch = (input) =>
       : new Response(null, { status: 404 }),
   );
 
+/**
+ * Parse the IR under test through the app's real boundary - `loadRealContent` (schema +
+ * cross-reference validation) then `mergeRealContent` (clean-room balance overlays) - exactly the
+ * path the browser entries run, so a break here is a break the game would hit. Memoized: the
+ * multi-MB IR parses once for the whole suite.
+ */
 export function loadContentUnderTest(): Promise<RealContentUnderTest> {
   underTest ??= (async () => {
     const real = await loadRealContent(serveIrFetch);

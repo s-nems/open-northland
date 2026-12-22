@@ -24,7 +24,6 @@ import { inlineText, type TextWrite } from './texts.js';
 /** How an op writes a rule: whole and new, whole over a stored one, or some header fields of one. */
 export type RuleMode = 'create' | 'replace' | 'patch';
 
-/** What a text field takes, which a refusal of one names. */
 /** The shortcut a refusal of a line's text field names. */
 export const TEXT_SHORTCUT = 'or create a text op with "as": "$name" and pass that $name';
 /** What a rule's objective takes. */

@@ -150,9 +150,8 @@ export function createLibrary(deps: LibraryDeps): Library {
     close,
   });
 
-  /** Reads the store again and draws what it holds; a map whose time in the bin ran out leaves first. */
-  /** Reads the shelf again and draws it; once the records it found due are made again behind it, a
-   *  `followed` refresh draws them as made. */
+  /** Reads the shelf again and draws it; a map whose time in the bin ran out leaves first. Once the
+   *  records it found due are made again behind it, a `followed` refresh draws them as made. */
   async function refresh(followed = true): Promise<void> {
     const store = deps.store();
     try {
