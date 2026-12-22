@@ -219,9 +219,9 @@ export function browserInstalledMapStorage(): InstalledMapStorage {
     },
     async commit(drop, put, sources) {
       let refusal: unknown;
-      // A write that keeps a stored map's files is an author's save: it completes only once on the
-      // device, so a power cut cannot bring back the map before it.
-      const durability = put.some((map) => map.keep !== undefined) ? 'strict' : 'default';
+      // An author's map, new or saved over, completes only once on the device, so a power cut takes back
+      // no map the editor called saved.
+      const durability = put.some((map) => map.record.source === 'editor') ? 'strict' : 'default';
       try {
         await inDb(
           [RECORDS, FILES, VERSIONS, VERSION_FILES],

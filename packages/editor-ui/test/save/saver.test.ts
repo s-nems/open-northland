@@ -31,7 +31,7 @@ import {
 } from '@open-northland/map-format';
 import { readMapZip } from '@open-northland/map-import/map-zip';
 import { desktopMapStoreOver } from '@open-northland/platform/desktop-bridge';
-import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
+import { IDBDatabase, IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createShellMapStores } from '../../../desktop/src/maps/combined.js';
 import { type MapDisk, nodeMapDisk } from '../../../desktop/src/maps/disk.js';
@@ -155,6 +155,18 @@ describe('saving the open map into the web library', () => {
     expect(second.meta.title).toEqual({ pol: 'Wąwóz' });
     expect(second.meta.identity.revision).toBe(2);
     expect(second.files.get('.script.json')).toEqual(first.files.get('.script.json'));
+  });
+
+  it('has each save, the first of a map too, wait until the device holds it', async () => {
+    const { open } = watchedStorage();
+    const model = copiedModel();
+    const saver = saverOf(model, false, () => directLink(open));
+    const begun = vi.spyOn(IDBDatabase.prototype, 'transaction');
+    await saver.save();
+    raise(model, RAISED_HEIGHT);
+    await saver.save();
+    const writes = begun.mock.calls.filter(([, mode]) => mode === 'readwrite');
+    expect(writes.map(([, , options]) => options?.durability)).toEqual(['strict', 'strict']);
   });
 
   it('stores only the intended marks the check keeps, and leaves the open map its marks', async () => {
