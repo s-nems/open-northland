@@ -24,14 +24,14 @@ describe("the top bar's map name", () => {
     // The map changes under the field while it holds typing: the typing stays the author's.
     bar.setMapName('Dolina 2');
     expect(field.value).toBe('Dolina rzeki');
-    const escape = (isComposing: boolean) =>
+    const pressEscape = (isComposing: boolean) =>
       field.dispatchEvent(
         new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, isComposing }),
       );
     // The Esc of an input method drops its candidate, never the name typed.
-    escape(true);
+    pressEscape(true);
     expect(field.value).toBe('Dolina rzeki');
-    escape(false);
+    pressEscape(false);
     expect([field.value, document.activeElement]).toEqual(['Dolina 2', field]);
 
     field.value = 'Wąwóz';
