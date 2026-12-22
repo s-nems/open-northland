@@ -82,7 +82,8 @@ export interface SaveLoadSession {
   listSaves(): Promise<SaveSlotInfo[]>;
   /** Write the running game into the named slot, overwriting a same-named save. */
   saveGame(name: string): Promise<GameSaveOutcome>;
-  /** Stage the running game for this page's next boot to pick up where it stands; no slot is written. */
+  /** Leave the running game for this page's next boot to pick up where it stands; no slot is written.
+   *  Rejects while another way out is under way, and when the game cannot be staged. */
   stageForReload(): Promise<void>;
   loadSave(id: string): Promise<LoadOutcome>;
   loadFromFile(): Promise<LoadOutcome>;
@@ -250,8 +251,15 @@ export function saveLoadSession(deps: SaveLoadDeps): SaveLoadSession {
     async stageForReload(): Promise<void> {
       // An open menu's pause is not the player's: the game resumes as it stood under the menu.
       const running = forced === null ? !deps.isPaused() : !forced.priorPaused;
-      const { bytes } = await captureRunning();
-      await deps.stagePending(bytes, running);
+      const leaving = deps.exit.leave(
+        () => undefined,
+        async () => {
+          const { bytes } = await captureRunning();
+          await deps.stagePending(bytes, running);
+        },
+      );
+      if (leaving === null) throw new Error('the world is already being left');
+      await leaving;
     },
 
     deleteSave: (id) => deps.store.remove(id),

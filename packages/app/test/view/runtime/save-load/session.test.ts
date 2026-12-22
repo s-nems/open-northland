@@ -506,6 +506,22 @@ describe('saveLoadSession as a way out of its world', () => {
     expect(trace).toEqual(['record', 'stage', 'record', 'hand over']);
   });
 
+  it('records the session before a reload carries it over, and frees the ways out if it cannot', async () => {
+    const trace: string[] = [];
+    const exit = worldExit(async () => void trace.push('record'));
+    const h = harness(demoSim(), {
+      exit,
+      stagePending: async () => {
+        trace.push('stage');
+        throw new Error('quota');
+      },
+    });
+    await expect(h.session.stageForReload()).rejects.toThrow('quota');
+    expect(trace).toEqual(['record', 'stage']);
+    expect(canLeave(exit)).toBe(true);
+    await expect(h.session.stageForReload()).rejects.toThrow('already being left');
+  });
+
   it('leaves nothing staged behind a load pressed while another way out is under way', async () => {
     const sim = demoSim();
     const exit = worldExit();
