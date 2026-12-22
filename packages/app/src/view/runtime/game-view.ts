@@ -36,21 +36,13 @@ import { floatParam, introParam, tintParam, weatherParam } from '@open-northland
 import type {
   DoorBadge,
   ElevationField,
-  EntityBounds,
   MapObjectSprite,
   SceneTerrain,
   SpriteSheet,
   WorldEnhancements,
   WorldRenderer,
 } from '@open-northland/render';
-import {
-  fogTileVisible,
-  gpuAdapterName,
-  hudPeopleOf,
-  mapObjectBounds,
-  mapObjectPixelHit,
-  projectNode,
-} from '@open-northland/render';
+import { fogTileVisible, gpuAdapterName, hudPeopleOf, projectNode } from '@open-northland/render';
 import {
   type Entity,
   type Paper,
@@ -172,6 +164,7 @@ import { createWorldHover } from '../world-hover.js';
 import { createCampaignSession } from './campaign-session.js';
 import { installDebugHandle } from './debug-handle.js';
 import { mountDebugOverlays } from './debug-mounts.js';
+import { createDrawnTargets } from './drawn-targets.js';
 import { startFrameLoop } from './frame-loop.js';
 import { createLiveGameSettings } from './game-live-settings.js';
 import { mountGamePresentation } from './game-presentation.js';
@@ -1357,16 +1350,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     let pickableDoorBadges: (() => readonly DoorBadge[]) | undefined;
 
     const restoredGroups = restoredControlGroups(deps.restoredView, pickableSeat(viewer));
-    const boundsOf = (ref: number): EntityBounds | undefined => {
-      const sprite = deps.staticHarvestableSprite?.(ref);
-      return sprite === undefined ? renderer.entityBounds(ref) : mapObjectBounds(sprite, host.tick);
-    };
-    const pixelHitOf = (ref: number, wx: number, wy: number): boolean | undefined => {
-      const sprite = deps.staticHarvestableSprite?.(ref);
-      return sprite === undefined
-        ? renderer.entityPixelHit(ref, wx, wy)
-        : mapObjectPixelHit(sprite, host.tick, wx, wy);
-    };
+    const drawn = createDrawnTargets(renderer, deps.staticHarvestableSprite, () => host.tick);
     const controls = await createUnitControls({
       requestFormationSlots: (...args) => host.formationSlots(...args),
       technologyStatus: answers.technologyStatus,
@@ -1437,8 +1421,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       askPlaceSignpostAt: placementGates.askPlaceSignpostAt,
       signpostAnswerAt: placementGates.signpostAnswerAt,
       placementAnswersVersion: placementGates.answersVersion,
-      boundsOf,
-      pixelHitOf,
+      ...drawn,
       siteFlagHitOf: (ref, wx, wy) => renderer.siteFlagHit(ref, wx, wy),
       claimPointer: (x: number, y: number) => toolPanel.claimPointer() || mountedMinimap.claimsPointer(x, y),
       onUiCue: uiCue,
@@ -1596,8 +1579,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       ...(deps.elevation !== undefined ? { elevation: deps.elevation } : {}),
       geometryOf: buildingGeometry,
       clientToScreen: jumps.clientToScreen,
-      boundsOf,
-      pixelHitOf,
+      ...drawn,
       clientToTile: (x, y) => toolPanel.clientToTile(x, y),
       claimPointer: (x, y) => controls.claimsPointer(x, y),
       goodLabel,
