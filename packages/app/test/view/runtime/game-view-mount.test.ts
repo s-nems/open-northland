@@ -7,6 +7,7 @@ import { inlineSessionHost } from '@open-northland/world/session/index';
 import { afterEach, expect, it, vi } from 'vitest';
 import { testContent } from '../../../../sim/test/fixtures/content.js';
 import * as campaignRuntime from '../../../src/campaign/runtime.js';
+import * as minimap from '../../../src/hud/minimap/index.js';
 import * as toolPanel from '../../../src/view/game-tool-panel.js';
 import * as presentation from '../../../src/view/runtime/game-presentation.js';
 import { type GameViewDeps, startGameView } from '../../../src/view/runtime/game-view.js';
@@ -118,18 +119,14 @@ const standIn: StandIn = new Proxy((() => standIn) as unknown as StandIn, {
   apply: () => standIn,
 });
 
-it("gives the campaign runtime a sub-map's world, which is no campaign stage", async () => {
+/** A mount over stand-ins, its panels and planes mocked, for the reads around them. */
+function standInMount(over: Partial<GameViewDeps> = {}): GameViewDeps {
   vi.stubGlobal('window', { location: { search: '' }, screen: { height: 1080 } });
   vi.stubGlobal('document', standIn);
   vi.spyOn(presentation, 'mountGamePresentation').mockResolvedValue(standIn as unknown as SoundDriver);
   vi.spyOn(hudDom, 'mountHudDomRoot').mockReturnValue(standIn as never);
   vi.spyOn(toolPanel, 'mountGameToolPanel').mockResolvedValue(standIn as never);
-  // The mount stops at the campaign runtime, which is all this asks about.
-  const reached = new Error('campaign runtime reached');
-  const created = vi.spyOn(campaignRuntime, 'createCampaignRuntime').mockImplementation(() => {
-    throw reached;
-  });
-  const deps = {
+  return {
     host: inlineSessionHost(new Simulation({ seed: 7, content: testContent() })),
     params: new URLSearchParams(),
     canvas: Object.assign(new EventTarget(), { getAttribute: () => null }),
@@ -138,13 +135,47 @@ it("gives the campaign runtime a sub-map's world, which is no campaign stage", a
     cameraCtl: standIn,
     renderer: standIn,
     driver: standIn,
-    saveEntrySearch: '?map=saga-campaign_04_05&subMap=s1',
     mapSize: { width: 10, height: 10 },
+    ...over,
+  } as unknown as GameViewDeps;
+}
+
+it("gives the campaign runtime a sub-map's world, which is no campaign stage", async () => {
+  // The mount stops at the campaign runtime, which is all this asks about.
+  const reached = new Error('campaign runtime reached');
+  const created = vi.spyOn(campaignRuntime, 'createCampaignRuntime').mockImplementation(() => {
+    throw reached;
+  });
+  const deps = standInMount({
+    saveEntrySearch: '?map=saga-campaign_04_05&subMap=s1',
     campaign: campaignFixture(),
     worldToken: 'saga-campaign_04_05',
     subMapId: 's1',
-  } as unknown as GameViewDeps;
+  });
   await expect(startGameView(deps)).rejects.toBe(reached);
   expect(created).toHaveBeenCalledOnce();
   expect(created.mock.calls[0]?.[0].worldToken).toBe('saga-campaign_04_05.sub-s1');
+});
+
+it('keeps a restored world that is already over until its view stands', async () => {
+  vi.spyOn(campaignRuntime, 'createCampaignRuntime').mockImplementation(({ exit }) => ({
+    restore: () => exit(),
+    events: () => undefined,
+    isPending: () => false,
+  }));
+  const failure = new Error('minimap asset failed');
+  let failMinimap = (): void => undefined;
+  const mounting = vi.spyOn(minimap, 'mountMinimap').mockImplementation(
+    () =>
+      new Promise((_resolve, reject) => {
+        failMinimap = () => reject(failure);
+      }),
+  );
+  const swapEntry = vi.fn(() => Promise.resolve());
+  const mount = startGameView(standInMount({ swapEntry }));
+  await vi.waitFor(() => expect(mounting).toHaveBeenCalled(), { interval: 1 });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(swapEntry).not.toHaveBeenCalled();
+  failMinimap();
+  await expect(mount).rejects.toThrow(failure);
 });

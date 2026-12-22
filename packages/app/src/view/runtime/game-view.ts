@@ -1397,7 +1397,10 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     const finishScript = (): void => {
       if (scriptEndsVictory && host.matchOutcome(localPlayer) === 'victory' && verdict !== null) {
         verdict.finish('victory');
-      } else queueMicrotask(waysOut.toMenu);
+      } else {
+        // A restored world can be over before its view stands, which nothing could then take down whole.
+        void mountedSettings.then(waysOut.toMenu);
+      }
     };
 
     // A watched recording replays its mission events; none of them may write campaign progress.
