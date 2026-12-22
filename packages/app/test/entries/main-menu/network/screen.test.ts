@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import * as storeBrowser from '@open-northland/client-shell/runtime/save-load/store-browser';
+import * as mapsIndex from '@open-northland/content/map/maps-index';
 import { type MapSelectItem, mapItem } from '@open-northland/content/map-source/listing';
 import type { VerifiedMapDocuments } from '@open-northland/content/transfer/index';
 import { MAP_TYPE } from '@open-northland/data';
@@ -16,6 +17,7 @@ import {
   type ServerMessage,
 } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import * as creation from '../../../../src/entries/main-menu/network/creation.js';
 import {
   type NetworkScreenServices,
   networkScreen,
@@ -72,6 +74,7 @@ function fakeConnection() {
     sayInHall: vi.fn(),
     leaveRoom: vi.fn(),
     joinRoom: vi.fn(),
+    createRoom: vi.fn(),
     requestMap: vi.fn(),
   };
   const connection = {
@@ -377,6 +380,34 @@ it("asks a locked room's password in its row, keeps the typing through a repaint
   fake.relay({ kind: 'rejected', of: 'joinRoom', reason: { code: 'gameStarted' } });
   expect(reopened.isConnected).toBe(false);
   expect(screen.element.textContent).toContain(messages().networkRelay.reasons.gameStarted);
+  screen.dispose();
+});
+
+it('asks the relay for one room however often Create is pressed, and for another after a refusal', async () => {
+  vi.spyOn(mapsIndex, 'loadMapList').mockResolvedValue([
+    {
+      id: 'forest',
+      fingerprint: 'b0'.repeat(32),
+      minimap: false,
+      players: [{ player: 0, claimable: true, playable: true, hidden: false, ai: false }],
+    },
+  ]);
+  const created = { settings: room('lobby').settings, seats: [], initial: null, handle: {} };
+  vi.spyOn(creation, 'prepareRoomCreation').mockResolvedValue(created as never);
+  const fake = fakeConnection();
+  const screen = connectedScreen(fake, vi.fn());
+  const submit = screen.element.querySelector<HTMLButtonElement>('.network-menu__create [type="submit"]');
+  await vi.waitFor(() => expect(submit?.disabled).toBe(false));
+
+  submit?.click();
+  await vi.waitFor(() => expect(fake.client.createRoom).toHaveBeenCalledOnce());
+  await vi.waitFor(() =>
+    expect(screen.element.querySelector('.network-menu__create [role="status"]')?.textContent).toBe(''),
+  );
+  expect(submit?.disabled).toBe(true);
+
+  fake.relay({ kind: 'rejected', of: 'createRoom', reason: { code: 'retryTooSoon' } });
+  expect(submit?.disabled).toBe(false);
   screen.dispose();
 });
 

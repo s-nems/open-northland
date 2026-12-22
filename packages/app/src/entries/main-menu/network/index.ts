@@ -204,14 +204,19 @@ export function networkScreen(
       if (current === null || !current.connected || !current.client.welcomed || busy) return;
       busy = true;
       sync();
+      let asked = false;
       try {
         const creation = await prepareRoomCreation(choice, params);
         if (disposed || mine !== generation || connection !== current || !current.connected) return;
         assets?.prepare(creation.initial, creation.handle);
         current.client.createRoom(creation.settings, creation.seats, choice.password);
+        asked = true;
       } finally {
-        busy = false;
-        sync();
+        // Once asked, the relay's answer ends the wait: the room, or its refusal.
+        if (!asked && mine === generation) {
+          busy = false;
+          sync();
+        }
       }
     },
     showPicker(on) {
