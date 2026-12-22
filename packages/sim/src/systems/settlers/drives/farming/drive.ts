@@ -27,7 +27,7 @@ import { resourcesNearNode } from '../../../spatial/resources.js';
 import { rankLength, rankWalk } from '../../../spatial/walk-rank.js';
 import { buildingWorkerJobs } from '../../../stores/index.js';
 import { atOrWalk, startAtomic, startPickup } from '../../atomics/start.js';
-import { enterBuilding } from '../../indoors.js';
+import { enterBuilding } from '../../enter-building.js';
 import { type PlannerContext, planRank } from '../../planner/context.js';
 import { type IdleStands, standsStillForMachine } from '../../planner/idle-replan.js';
 import { interactionCell, jobAtomics, unreachableWorkCell, type WorkCellGates } from '../../targets/index.js';
