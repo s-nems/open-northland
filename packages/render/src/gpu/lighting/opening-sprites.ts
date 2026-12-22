@@ -2,10 +2,9 @@ import { Container } from 'pixi.js';
 import { litUp } from '../../data/lighting/light-sites.js';
 import { SelectionSprite } from '../selection/sprite-effect.js';
 import { worldBatched } from '../world-batch/batcher.js';
+import { steppedShare } from './night-mask.js';
 import type { PaintedOpenings } from './opening-page.js';
 
-/** A share is drawn in steps of this, so a fade repacks a picture's quad only when it shows. */
-const SHARE_STEPS = 64;
 /** The packed `aNight` of a texel the night leaves in its own colour. */
 const FULLY_LIT = 1;
 
@@ -33,7 +32,7 @@ export class OpeningSprites {
    *  `fade` leaves the body drawn. */
   light(seed: number, level: number, fade = 1): void {
     this.sprites.forEach((sprite, group) => {
-      const share = Math.round(litUp(seed, level, group) * fade * SHARE_STEPS) / SHARE_STEPS;
+      const share = steppedShare(litUp(seed, level, group) * fade);
       if (share === this.shares[group]) return;
       this.shares[group] = share;
       sprite.alpha = share;

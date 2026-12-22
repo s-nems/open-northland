@@ -2,6 +2,7 @@ import { Rectangle, Texture } from 'pixi.js';
 import type { BodyLights } from '../../data/lighting/night-openings.js';
 import { paintOpenings } from '../../data/lighting/opening-paint.js';
 import type { AtlasFrame } from '../../data/sprites/index.js';
+import { isPixelArtSource, markMagnifiedTexture, markPixelArtSource } from '../pixel-art/registry.js';
 import type { ResolvedLayer } from '../sprite-pool/layers/resolved-layer.js';
 import { readable2dContext } from '../textures/drawable-resource.js';
 import { frameImageData } from '../textures/recoloured-pages.js';
@@ -11,6 +12,9 @@ const PAGE_SIDE = 1024;
 /** A page holds about twenty houses' pictures, and a match draws a few nations' houses; past the last one a
  *  body shows no lit opening. */
 const MAX_PAGES = 8;
+/** How many bodies are painted in one frame at most, a few ms each: a town first seen at night lights up over
+ *  the next frames instead of stalling one. */
+const PAINTED_PER_FRAME = 2;
 /** Clear px between two pictures on a page. */
 const PICTURE_GAP = 1;
 
@@ -38,9 +42,19 @@ export class OpeningPages {
   private readonly pages: OpeningPage[] = [];
   private readonly painted = new Map<AtlasFrame, Map<BodyLights, readonly PaintedOpenings[]>>();
 
+  /** Bodies left to paint this frame. */
+  private left = PAINTED_PER_FRAME;
+
+  beginFrame(): void {
+    this.left = PAINTED_PER_FRAME;
+  }
+
   /** One picture per opening group of the body `layer` draws, in their order; none when the body's pixels
-   *  cannot be read. */
-  get(layer: Pick<ResolvedLayer, 'source' | 'frame'>, lights: BodyLights): readonly PaintedOpenings[] {
+   *  cannot be read, and undefined when its turn comes in a later frame. */
+  get(
+    layer: Pick<ResolvedLayer, 'source' | 'frame'>,
+    lights: BodyLights,
+  ): readonly PaintedOpenings[] | undefined {
     let ofFrame = this.painted.get(layer.frame);
     if (ofFrame === undefined) {
       ofFrame = new Map();
@@ -48,6 +62,8 @@ export class OpeningPages {
     }
     let pictures = ofFrame.get(lights);
     if (pictures === undefined) {
+      if (this.left === 0) return undefined;
+      this.left--;
       pictures = this.paint(layer, lights);
       ofFrame.set(lights, pictures);
     }
@@ -79,6 +95,11 @@ export class OpeningPages {
       page.source.markWritten(x, y, width, height);
       touched.add(page);
       const texture = new Texture({ source: page.source, frame: new Rectangle(x, y, width, height) });
+      if (isPixelArtSource(source)) {
+        page.source.scaleMode = source.scaleMode;
+        markPixelArtSource(page.source);
+        markMagnifiedTexture(texture);
+      }
       pictures.push({ texture, left, top });
     }
     for (const page of touched) page.source.update();

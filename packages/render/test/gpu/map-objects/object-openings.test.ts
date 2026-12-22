@@ -1,3 +1,4 @@
+import { FOG_STATE } from '@open-northland/sim';
 import { Container, Texture } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { LightSiteList } from '../../../src/data/lighting/light-sites.js';
@@ -24,8 +25,8 @@ function drawn(object: MapObjectSprite) {
   const layer = new MapObjectLayer(spriteLayer, new TextureCache());
   layer.set([object]);
   let tick = 0;
-  const frame = (level: number, view = WIDE) => {
-    layer.update(view, tick++);
+  const frame = (level: number, view = WIDE, fog: number = FOG_STATE.VISIBLE) => {
+    layer.update(view, tick++, () => fog);
     layer.lightNight(level, view, new LightSiteList());
     const body = spriteLayer.children.find((node) => node instanceof SelectionSprite);
     const over = spriteLayer.children.find((node) => !(node instanceof SelectionSprite));
@@ -49,5 +50,13 @@ describe('ObjectOpenings', () => {
     const frame = drawn(hut('fire'));
     expect(frame(FULL_NIGHT).body?.nightLit).toBe(0);
     expect(frame(FULL_NIGHT, FAR)).toEqual({ body: undefined, over: undefined });
+  });
+
+  it('darkens a house the viewer only remembers', () => {
+    const frame = drawn(hut('door'));
+    expect(frame(FULL_NIGHT).over).toBeDefined();
+    const remembered = frame(FULL_NIGHT, WIDE, FOG_STATE.EXPLORED);
+    expect(remembered.over).toBeUndefined();
+    expect(remembered.body?.nightLit).toBe(0);
   });
 });

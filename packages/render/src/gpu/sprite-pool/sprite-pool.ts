@@ -5,6 +5,7 @@ import { marksGround } from '../../data/effects/footfall.js';
 import { frostMelts, packedFrost } from '../../data/effects/frost.js';
 import type { GhostSource } from '../../data/fog/index.js';
 import { BEARER_GLOW, HOUSE_GLOW, type LightSiteList, lightOn } from '../../data/lighting/light-sites.js';
+import { clamp01 } from '../../data/math.js';
 import {
   type Camera,
   cameraScreenX,
@@ -37,6 +38,7 @@ import type { ViewDetail } from '../../data/view-detail.js';
 import type { WindSway } from '../../data/weather/climate.js';
 import { BuildingDamage, type FallenBody } from '../building-damage/building-damage.js';
 import { type ShipBody, ShipDamage } from '../building-damage/ship-damage.js';
+import { damageLevel } from '../building-damage/surface.js';
 import type { WreckAnchor } from '../demolition/collapse-layer.js';
 import { ShipSinkLayer, type SinkingHull } from '../demolition/ship-sink-layer.js';
 import { OpeningPages } from '../lighting/opening-page.js';
@@ -102,6 +104,9 @@ import { SelectionEffects } from './selection-effects.js';
  * a fixed budget keeps its cost constant instead of a whole-pool spike. A death detaches immediately, so
  * the delay before its display object is freed (one full round-robin pass) is memory reclamation only.
  */
+/** The damage level a house's lamps are out at, one level after they start to fail: the first holes open
+ *  through its walls between the two. */
+const LAMPS_OUT_DAMAGE_LEVEL = 3;
 const POOL_REAP_BUDGET = 32;
 
 const NO_REFS: ReadonlySet<number> = new Set();
@@ -441,13 +446,16 @@ export class SpritePool {
     const body = resolveBuildingDraw(houses, item);
     const lights = this.sheet?.nightLights?.(body.layer, body.bob);
     if (lights === undefined) return;
-    this.litOpenings.show(pe, lights, item.ref, level);
-    out.pushBody(lights, item.ref, x, y, pe.container.scale.x);
+    // The lamps go out as holes open in the walls they shine through.
+    const burning = clamp01(LAMPS_OUT_DAMAGE_LEVEL - damageLevel(item.hpFrac ?? 1));
+    if (burning === 0) return;
+    const scale = this.litOpenings.show(pe, lights, item.ref, level, burning);
+    if (scale !== undefined) out.pushBody(lights, item.ref, x, y, scale);
   }
 
   /** A ship carries a lantern, which leans with its mast. */
   private hangLantern(pe: PooledEntity, item: DrawItem, out: LightSiteList): void {
-    const ship = pe.paletted ? pe.sprites[0] : undefined;
+    const ship = this.drawsAsHull(pe) ? pe.sprites[0] : undefined;
     if (!(ship instanceof PalettedSprite)) return;
     const place = this.sheet?.vehicleLanterns?.(item.typeId ?? 0, item.facing ?? 0);
     if (place === undefined) return;

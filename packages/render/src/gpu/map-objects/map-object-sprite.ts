@@ -84,6 +84,8 @@ export interface MapObjectSprite {
   /** What shines at night: the whole object, an open fire (`gpu/lighting/scene-light.ts`), or the windows,
    *  doorways and flames on its first picture. */
   readonly light?: 'fire' | BodyLights;
+  /** Whether it is a flame itself, which a map stands in the basket of a torch another object draws. */
+  readonly burns?: true;
   /** A clip that plays {@link frames} once instead of looping: see {@link OneShotClip}. */
   readonly once?: OneShotClip;
 }

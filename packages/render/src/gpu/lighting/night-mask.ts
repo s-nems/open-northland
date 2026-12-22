@@ -12,14 +12,18 @@ import { NIGHT_FALL_BAND } from '../world-batch/shader.js';
 export const NIGHT_LIT_OUTPUT = 'nightLit';
 /** The draw buffer {@link NIGHT_LIT_OUTPUT} is bound at. */
 export const NIGHT_LIT_LOCATION = 1;
-/** A share is drawn in steps of this, so a fade repacks a bearer's quads only when its light shows a
- *  step brighter or darker. */
+/** A share is drawn in steps of this, so a fade repacks a quad only when its light shows a step brighter or
+ *  darker. */
 const SHARE_STEPS = 64;
+
+export function steppedShare(share: number): number {
+  return Math.round(share * SHARE_STEPS) / SHARE_STEPS;
+}
 
 /** The `aNight` of a body lit at `share` of the mask, 0..1, over its whole or fading toward its top
  *  (`fall`). */
 export function packedNight(share: number, fall: boolean): number {
-  const stepped = Math.round(share * SHARE_STEPS) / SHARE_STEPS;
+  const stepped = steppedShare(share);
   return fall && stepped > 0 ? NIGHT_FALL_BAND + stepped : stepped;
 }
 

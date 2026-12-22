@@ -1,9 +1,13 @@
-import type { BrightnessField, ElevationField, MapObjectSprite } from '@open-northland/render';
+import type { BrightnessField, ElevationField, FlamePoint, MapObjectSprite } from '@open-northland/render';
 import type { MissionScript, ScriptLandscapePlacement } from '@open-northland/sim';
 import type { ContentIr } from '../ir/rows.js';
 import { loadMapObjects } from '../object-gfx/objects.js';
 
-export type ScriptLandscapeSprite = (placement: ScriptLandscapePlacement) => MapObjectSprite | undefined;
+export interface ScriptLandscapeSprites {
+  readonly spriteFor: (placement: ScriptLandscapePlacement) => MapObjectSprite | undefined;
+  /** Where the script may stand a flame, lifted by its ground, world px. */
+  readonly flames: readonly FlamePoint[];
+}
 
 function spriteKey(typeId: number, hx: number, hy: number, level: number): string {
   return `${typeId},${hx},${hy},${level}`;
@@ -16,7 +20,7 @@ export async function loadScriptLandscapeSprites(
   elevation: ElevationField,
   brightness: BrightnessField,
   loadObjects: typeof loadMapObjects = loadMapObjects,
-): Promise<ScriptLandscapeSprite> {
+): Promise<ScriptLandscapeSprites> {
   const records = new Map((ir.landscapeGfx ?? []).map((row) => [row.index, row]));
   const keys: string[] = [];
   const unique = new Set<string>();
@@ -39,13 +43,15 @@ export async function loadScriptLandscapeSprites(
   }
   const loaded = await loadObjects({ types, placements, levels }, ir, elevation, brightness);
   const templates = new Map<string, MapObjectSprite>();
+  const flames: FlamePoint[] = [];
   for (const [index, sprite] of loaded.byPlacement) {
     const key = keys[index];
     if (key !== undefined) templates.set(key, sprite);
+    if (sprite.burns === true) flames.push({ x: sprite.x, y: sprite.y - (sprite.lift ?? 0) });
   }
   // Approximation: a one-shot stage the script places starts its clip on the map's first tick, as the
   // map's own do, so one placed later rests from the start.
-  return (placement) => {
+  const spriteFor: ScriptLandscapeSprites['spriteFor'] = (placement) => {
     const template = templates.get(spriteKey(placement.typeId, placement.hx, placement.hy, placement.level));
     if (template === undefined) return undefined;
     const { once } = template;
@@ -54,4 +60,5 @@ export async function loadScriptLandscapeSprites(
       ? { ...template }
       : { ...template, once: { ...once, rest: { ...once.rest } } };
   };
+  return { spriteFor, flames };
 }

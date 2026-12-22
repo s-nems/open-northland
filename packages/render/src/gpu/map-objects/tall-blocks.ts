@@ -99,6 +99,13 @@ interface TallBlock {
   attachedCount: number;
 }
 
+/** A drawn tall object the night lights by its openings. */
+export interface LitMember {
+  readonly body: SelectionSprite;
+  /** Whether the viewer sees the ground it stands on, not only remembers it. */
+  readonly watched: boolean;
+}
+
 /** World px a held box may exceed the view by beyond its slack, for the rounding of the boxes' sums. */
 const HOLD_FIT_TOLERANCE = 1;
 /** Updates a view must stand still before the held members go: a drag pan leaves a frame or two
@@ -241,7 +248,7 @@ export class TallObjectLayer {
   private readonly spareSprites: Sprite[] = [];
   /** The bodies of the members the night lights by their openings: such a sprite carries the lit mask
    *  share a plain body has no field for, so they have spares of their own. */
-  private readonly litBodies = new Map<MapObjectSprite, SelectionSprite>();
+  private readonly litMembers = new Map<MapObjectSprite, LitMember>();
   private readonly spareLitBodies: SelectionSprite[] = [];
 
   /** Tall objects attach to `spriteLayer` so they interleave with entities in one painter order. */
@@ -352,7 +359,7 @@ export class TallObjectLayer {
     // The ghost scan may have faded the pair; a body's tint and shear are bound again with its pose.
     sprite.alpha = 1;
     if (sprite instanceof SelectionSprite) {
-      this.litBodies.delete(po.obj);
+      this.litMembers.delete(po.obj);
       sprite.nightLit = 0;
       this.spareLitBodies.push(sprite);
     } else this.spareBodies.push(sprite);
@@ -377,17 +384,23 @@ export class TallObjectLayer {
     return this.spareSprites.pop() ?? worldBatched(new Sprite());
   }
 
-  /** The drawn body of `obj`, a tall object the night lights by its openings; undefined for any other or
-   *  while no view shows it. */
-  litBody(obj: MapObjectSprite): SelectionSprite | undefined {
-    return this.litBodies.get(obj);
+  /** `obj` as drawn, a tall object the night lights by its openings; undefined for any other or while no
+   *  view shows it. */
+  litMember(obj: MapObjectSprite): LitMember | undefined {
+    return this.litMembers.get(obj);
   }
 
-  private bodyFor(obj: MapObjectSprite): BloodSurfaceSprite {
+  private bodyFor(po: PooledObject): BloodSurfaceSprite {
+    const { obj } = po;
     if (obj.light === undefined || obj.light === 'fire')
       return this.spareBodies.pop() ?? worldBatched(new BloodSurfaceSprite());
     const body = this.spareLitBodies.pop() ?? worldBatched(new SelectionSprite());
-    this.litBodies.set(obj, body);
+    this.litMembers.set(obj, {
+      body,
+      get watched() {
+        return po.lastWatched;
+      },
+    });
     return body;
   }
 
@@ -396,7 +409,7 @@ export class TallObjectLayer {
     const depth = depthKey(obj.x, obj.y) + drawPassDepth(obj.groundPass === true ? 'ground' : 'sorted');
     po.depth = depth;
     po.occluder ??= new TallOccluder(po);
-    const sprite = this.bodyFor(obj);
+    const sprite = this.bodyFor(po);
     sprite.scale.set(obj.scale);
     sprite.zIndex = depth;
     po.baseTint = objectSpriteColour(obj);
@@ -671,7 +684,7 @@ export class TallObjectLayer {
     for (const sprite of this.spareBodies) sprite.destroy();
     for (const sprite of this.spareLitBodies) sprite.destroy();
     for (const sprite of this.spareSprites) sprite.destroy();
-    this.litBodies.clear();
+    this.litMembers.clear();
     this.spareBodies.length = 0;
     this.spareLitBodies.length = 0;
     this.spareSprites.length = 0;

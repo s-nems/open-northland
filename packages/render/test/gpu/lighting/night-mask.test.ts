@@ -1,4 +1,12 @@
-import { Container, type GlProgram, type RenderGroup, type WebGLRenderer } from 'pixi.js';
+import {
+  Container,
+  type GlProgram,
+  GlRenderTargetAdaptor,
+  type GlRenderTargetSystem,
+  type RenderGroup,
+  type RenderTarget,
+  type WebGLRenderer,
+} from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { renderMasked } from '../../../src/gpu/lighting/night-mask.js';
 
@@ -62,5 +70,70 @@ describe('renderMasked', () => {
     ]);
     bind(WRITER);
     expect(buffers.on).toBe(COLOUR_AND_MASK);
+  });
+});
+
+/** Pixi's own adaptor over a context that keeps which draw buffers are on, bound to a target of two colour
+ *  attachments. */
+function pixiAdaptor() {
+  const MASK_ATTACHMENT = 1;
+  const COLOR_ATTACHMENT0 = 0x8ce0;
+  const framebuffer = {};
+  let on: readonly number[] = [];
+  const maskCleared: boolean[] = [];
+  const gl = {
+    COLOR: 0x1800,
+    NONE: 0,
+    COLOR_ATTACHMENT0,
+    drawBuffers: (buffers: number[]): void => {
+      on = buffers;
+    },
+    clear: (): void => {},
+    getContextAttributes: () => null,
+    useProgram: (): void => {},
+    getFragDataLocation: () => MASK_ATTACHMENT,
+    // GL clears only a buffer that is switched on.
+    clearBufferfv: (_buffer: number, index: number): void => {
+      if (index === MASK_ATTACHMENT) maskCleared.push(on[index] === COLOR_ATTACHMENT0 + index);
+    },
+  };
+  const target = {
+    colorAttachments: [{}, {}].map(() => ({ loadOp: 'clear', texture: { format: 'rgba8unorm' } })),
+  } as unknown as RenderTarget;
+  const gpuTarget = { framebuffer, _drawBuffersMask: -1 };
+  const adaptor = new GlRenderTargetAdaptor();
+  const shader = { _activeProgram: null as GlProgram | null };
+  const renderGroup = { execute: (_group: RenderGroup): void => {} };
+  const renderer = {
+    gl,
+    context: { webGLVersion: 2 },
+    state: { depthMaskEnabled: true },
+    runners: { contextChange: { add: (system: { contextChange(): void }) => system.contextChange() } },
+    renderTarget: { adaptor },
+    shader,
+    renderPipes: { renderGroup },
+  } as unknown as WebGLRenderer;
+  adaptor.init(renderer, {
+    renderTarget: target,
+    getGpuRenderTarget: () => gpuTarget,
+    defaultClearColor: [0, 0, 0, 0],
+  } as unknown as GlRenderTargetSystem);
+  Object.assign(adaptor, { _boundFramebuffer: framebuffer });
+  return { renderer, adaptor, shader, target, maskCleared };
+}
+
+describe('the lit mask on Pixi', () => {
+  it('is cleared in every frame, whatever the last draw of the one before wrote', () => {
+    const { renderer, adaptor, shader, target, maskCleared } = pixiAdaptor();
+    const lit = new Container({ isRenderGroup: true });
+    const frame = () =>
+      renderMasked(renderer, lit, () => {
+        adaptor.clear(target, true, [0, 0, 0, 1]);
+        shader._activeProgram = WRITER;
+        adaptor.setFragmentOutputs(WRITER);
+      });
+    frame();
+    frame();
+    expect(maskCleared).toEqual([true, true]);
   });
 });

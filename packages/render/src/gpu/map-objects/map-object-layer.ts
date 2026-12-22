@@ -41,7 +41,7 @@ import {
   type SlotList,
 } from './decor-slots.js';
 import { type MapObjectSprite, type OneShotClip, oneShotEndTick } from './map-object-sprite.js';
-import { ObjectLightIndex } from './object-lights.js';
+import { type FlamePoint, ObjectLightIndex } from './object-lights.js';
 import { ObjectOpenings } from './object-openings.js';
 import { TallObjectLayer } from './tall-blocks.js';
 
@@ -233,6 +233,11 @@ export class MapObjectLayer {
     this.openings.begin();
     if (level > 0) this.lights.collect(vp, level, out, this.openings, explored);
     this.openings.end();
+  }
+
+  /** Leave the torches at `points`, where the map's script may yet stand a flame, unlit until it does. */
+  awaitFlames(points: readonly FlamePoint[]): void {
+    this.lights.awaitFlames(points);
   }
 
   /** Call once per map. */

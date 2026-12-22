@@ -1,5 +1,5 @@
-import type { ScriptLandscapeSprite } from '@open-northland/content/map/script-landscape-sprites';
-import type { GroundWave, MapObjectSprite } from '@open-northland/render';
+import type { ScriptLandscapeSprites } from '@open-northland/content/map/script-landscape-sprites';
+import type { FlamePoint, GroundWave, MapObjectSprite } from '@open-northland/render';
 import type { LandscapeEditView, SimEvent } from '@open-northland/sim';
 import type { SessionHost } from '@open-northland/world/session/index';
 
@@ -7,6 +7,7 @@ interface LandscapeSurface {
   addMapObjects(sprites: readonly MapObjectSprite[]): void;
   removeMapObject(sprite: MapObjectSprite): void;
   removeGroundWave(wave: GroundWave): void;
+  awaitFlames(points: readonly FlamePoint[]): void;
 }
 
 /** The script's landscape edits kept on the surface: synced on its events, and never after `dispose`. */
@@ -19,9 +20,10 @@ export function bindScriptLandscapes(
   host: Pick<SessionHost, 'landscapeEdits'>,
   surface: LandscapeSurface,
   initial: ReadonlyMap<number, MapObjectSprite>,
-  spriteFor: ScriptLandscapeSprite,
+  { spriteFor, flames }: ScriptLandscapeSprites,
   initialWaves: ReadonlyMap<number, GroundWave>,
 ): ScriptLandscapes {
+  surface.awaitFlames(flames);
   const removed = new Set<number>();
   const added = new Map<number, MapObjectSprite>();
   const apply = (edits: LandscapeEditView): void => {

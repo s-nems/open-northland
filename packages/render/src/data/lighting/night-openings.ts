@@ -58,6 +58,8 @@ export const WALL_REACH = 28;
 /** Fires, or the leaves of a doorway, this near cast one light: the embers of one hearth are not each a
  *  fire. */
 const SOURCE_JOIN_PX = 12;
+/** Joins nothing: glows side by side keep their own colours. */
+const ALONE = Number.NEGATIVE_INFINITY;
 
 const SOURCE_KINDS: readonly (readonly [NightOpening['kind'], SourceKind])[] = [
   ['door', 'doorway'],
@@ -149,7 +151,7 @@ export function bodyLights(openings: readonly NightOpening[]): BodyLights {
     sources: SOURCE_KINDS.flatMap(([opening, source]) =>
       grouped(
         bounded.filter(({ kind }) => kind === opening),
-        SOURCE_JOIN_PX,
+        opening === 'glow' ? ALONE : SOURCE_JOIN_PX,
       ).map((group) => sourceOf(source, group)),
     ),
     livedIn: bounded.some(({ kind }) => kind === 'window' || kind === 'door'),

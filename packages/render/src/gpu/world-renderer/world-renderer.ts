@@ -54,6 +54,7 @@ import {
   type DecorHandle,
   type DecorRow,
   type DecorRowChange,
+  type FlamePoint,
   MapObjectLayer,
   type MapObjectSprite,
   type RowLikeness,
@@ -560,6 +561,11 @@ export class WorldRenderer {
 
   removeGroundWave(wave: GroundWave): void {
     this.groundWaves.remove(wave);
+  }
+
+  /** Leave the torches a script may yet stand a flame in unlit until it does (`MapObjectLayer.awaitFlames`). */
+  awaitFlames(points: readonly FlamePoint[]): void {
+    this.mapObjects.awaitFlames(points);
   }
 
   addMapObjects(objects: readonly MapObjectSprite[]): void {

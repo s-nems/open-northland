@@ -125,34 +125,24 @@ describe('mapObjectLoader over stub atlases', () => {
     expect(drawn).toEqual(Array.from(entries, (_, at) => byPlacement.get(at)));
   });
 
-  it('puts out only the flames of a torch stand that a placed fire already burns in', async () => {
-    const flame = (x: number) => ({
-      kind: 'fire' as const,
-      outline: [x - 4, -80, x + 4, -80, x + 4, -72, x - 4, -72],
-    });
-    const LEFT = -100;
-    const RIGHT = 100;
+  it('marks a flame as one, and lights a flame marked with a colour by its own mark', async () => {
+    const bmd = 'data/engine2d/bin/bobs/ls_trees.bmd';
+    const glow = { kind: 'glow' as const, colour: '#40c0ff', outline: [0, 0, 4, 0, 4, 4, 0, 4] };
     const ir: ContentIr = {
-      landscapeGfx: [row(1, 'stand', 1), row(2, 'fx fire', 2, { paletteName: 'fire' })],
-      nightLights: [
-        { bmd: 'data/engine2d/bin/bobs/ls_trees.bmd', bobId: 1, openings: [flame(LEFT), flame(RIGHT)] },
+      landscapeGfx: [
+        row(1, 'fx fire', 1, { paletteName: 'fire' }),
+        row(2, 'fx fire incense', 2, { paletteName: 'fire' }),
+        row(3, 'fir', 1),
       ],
+      nightLights: [{ bmd, bobId: 2, openings: [glow] }],
     };
-    const lightOf = async (...fires: number[]) => {
-      const placements = [20, 40, 0, ...fires.flatMap((hx) => [hx, 36, 1])];
-      const { byPlacement } = await mapObjectLoader(ir)({ types: ['stand', 'fx fire'], placements });
-      return byPlacement.get(0)?.light;
-    };
-    // Four half-cell rows over the stand's foot, three columns to a side: the height and the place of a basket.
-    const [IN_LEFT, IN_RIGHT, ELSEWHERE] = [17, 23, 40];
-    const kept = async (...fires: number[]) => {
-      const light = await lightOf(...fires);
-      return light === undefined || light === 'fire' ? light : light.sources.map(({ x }) => x);
-    };
-    expect(await kept()).toEqual([LEFT, RIGHT]);
-    expect(await kept(ELSEWHERE)).toEqual([LEFT, RIGHT]);
-    expect(await kept(IN_LEFT)).toEqual([RIGHT]);
-    expect(await kept(IN_LEFT, IN_RIGHT)).toBeUndefined();
+    const { sprites } = await mapObjectLoader(ir)({
+      types: ['fx fire', 'fx fire incense', 'fir'],
+      placements: [2, 4, 0, 6, 4, 1, 9, 4, 2],
+    });
+    expect(sprites.map(({ burns }) => burns)).toEqual([true, true, undefined]);
+    expect(sprites[0]?.light).toBe('fire');
+    expect(sprites[1]?.light).toMatchObject({ sources: [{ kind: 'glow', colour: 0x40c0ff }] });
   });
 
   it('draws a tinted placement in its colour, a neutral one untinted', async () => {

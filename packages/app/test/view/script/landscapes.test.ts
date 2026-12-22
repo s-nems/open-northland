@@ -7,6 +7,8 @@ import { bindScriptLandscapes } from '../../../src/view/script/landscapes.js';
 /** Let the host's answers land: each resolves a microtask after it was asked. */
 const landed = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
+const FLAMES = [{ x: 40, y: 80 }];
+
 function sprite(): MapObjectSprite {
   return { x: 0, y: 0, source: Texture.EMPTY.source, frames: [], scale: 1, decor: false, phase: 0 };
 }
@@ -21,13 +23,18 @@ it('hydrates saved replacements and reconciles later removals without rebuilding
   };
   const initial = sprite();
   const replacement = sprite();
-  const surface = { addMapObjects: vi.fn(), removeMapObject: vi.fn(), removeGroundWave: vi.fn() };
+  const surface = {
+    addMapObjects: vi.fn(),
+    removeMapObject: vi.fn(),
+    removeGroundWave: vi.fn(),
+    awaitFlames: vi.fn(),
+  };
   const factory = vi.fn(() => replacement);
   const landscapes = bindScriptLandscapes(
     { landscapeEdits: () => Promise.resolve(state) },
     surface,
     new Map([[0, initial]]),
-    factory,
+    { spriteFor: factory, flames: FLAMES },
     new Map(),
   );
   await landed();
@@ -43,8 +50,13 @@ it('hydrates saved replacements and reconciles later removals without rebuilding
   expect(surface.removeMapObject).toHaveBeenLastCalledWith(replacement);
 });
 
-it('leaves scripted harvestables to the live entity renderer', async () => {
-  const surface = { addMapObjects: vi.fn(), removeMapObject: vi.fn(), removeGroundWave: vi.fn() };
+it('leaves scripted harvestables to the live entity renderer, and says where the script stands flames', async () => {
+  const surface = {
+    addMapObjects: vi.fn(),
+    removeMapObject: vi.fn(),
+    removeGroundWave: vi.fn(),
+    awaitFlames: vi.fn(),
+  };
   const factory = vi.fn(sprite);
   bindScriptLandscapes(
     {
@@ -59,10 +71,11 @@ it('leaves scripted harvestables to the live entity renderer', async () => {
     },
     surface,
     new Map(),
-    factory,
+    { spriteFor: factory, flames: FLAMES },
     new Map(),
   );
   await landed();
+  expect(surface.awaitFlames).toHaveBeenCalledWith(FLAMES);
   expect(factory).not.toHaveBeenCalled();
   expect(surface.addMapObjects).not.toHaveBeenCalled();
 });

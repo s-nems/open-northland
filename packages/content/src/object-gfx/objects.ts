@@ -7,9 +7,7 @@ import {
 import { diag } from '@open-northland/platform/log';
 import {
   type AtlasFrame,
-  type BodyLights,
   type BrightnessField,
-  bodyLights,
   type DecorLook,
   type DecorRow,
   type ElevationField,
@@ -394,6 +392,7 @@ export function mapObjectLoaders(
     if (type.groundPass) sprite.groundPass = true;
     if (type.grounded) sprite.grounded = true;
     if (type.light !== undefined) sprite.light = type.light;
+    if (type.burns) sprite.burns = true;
     if (lift !== 0) sprite.lift = lift;
     if (shade !== undefined) sprite.brightness = shade;
     if (tint !== undefined) sprite.tint = tint;
@@ -434,8 +433,6 @@ export function mapObjectLoaders(
     const types = objects.types.map((type) => resolved.get(type));
     const entries: (MapObjectSprite | DecorRow | undefined)[] = new Array(objects.placements.length / 3);
     let skipped = 0;
-    const fires: PlacedPoint[] = [];
-    const torches: { readonly placement: number; readonly light: BodyLights }[] = [];
     forEachPlacement(objects.placements, (hx, hy, typeIndex, placement) => {
       const resolvedType = types[typeIndex];
       const states = resolvedType?.states ?? [];
@@ -456,21 +453,10 @@ export function mapObjectLoaders(
         return;
       }
       const placed = placeAt(type, hx, hy, tint);
-      if (type.burns) fires.push({ x: placed.x, y: placed.y - (placed.lift ?? 0) });
-      else if (type.light !== undefined && type.light !== 'fire')
-        torches.push({ placement, light: type.light });
       entries[placement] = still
         ? placed
         : { ...placed, once: { from: MAP_START_TICK, rest: placeAt(rest, hx, hy, tint) } };
     });
-    for (const { placement, light } of torches) {
-      const torch = entries[placement];
-      if (torch === undefined || isDecorRow(torch)) continue;
-      const own = withoutBurning(light, torch, fires);
-      if (own === light) continue;
-      const { light: _, ...unlit } = torch;
-      entries[placement] = own === undefined ? unlit : { ...unlit, light: own };
-    }
     if (skipped > 0) {
       diag.warn(
         'content',
@@ -494,39 +480,6 @@ export function mapObjectLoaders(
     },
     landscape: async (objects) => ({ entries: await place(objects, true) }),
   };
-}
-
-/** A point the map drew something at, lifted by its ground, world px. */
-interface PlacedPoint {
-  readonly x: number;
-  readonly y: number;
-}
-
-/** Where a map's author stood the fire that burns in a torch, from the middle of the torch's drawn flame:
- *  this far to a side, above it and below it at most, world px. */
-const FIRE_ASIDE_PX = 24;
-const FIRE_ABOVE_PX = 60;
-const FIRE_BELOW_PX = 40;
-
-/** `light` without the flames one of `fires` already burns in: `light` itself when none does, undefined
- *  when nothing is left. */
-function withoutBurning(
-  light: BodyLights,
-  { x, y, lift = 0, scale }: MapObjectSprite,
-  fires: readonly PlacedPoint[],
-): BodyLights | undefined {
-  if (fires.length === 0) return light;
-  const own = light.openings.filter(({ kind, bounds }) => {
-    if (kind !== 'fire') return true;
-    const flameX = x + (bounds.left + bounds.width / 2) * scale;
-    const flameY = y - lift + (bounds.top + bounds.height / 2) * scale;
-    return !fires.some((fire) => {
-      const down = fire.y - flameY;
-      return Math.abs(fire.x - flameX) <= FIRE_ASIDE_PX && down >= -FIRE_ABOVE_PX && down <= FIRE_BELOW_PX;
-    });
-  });
-  if (own.length === light.openings.length) return light;
-  return own.length === 0 ? undefined : bodyLights(own);
 }
 
 /** What a decor row of `type` draws: the fields of its sprite every row of it shares. */

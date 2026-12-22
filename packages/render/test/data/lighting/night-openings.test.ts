@@ -47,5 +47,6 @@ describe('bodyLights', () => {
     const { groups, sources } = bodyLights([square(0, 'glow')]);
     expect(groups).toHaveLength(0);
     expect(sources).toMatchObject([{ kind: 'glow', colour: 0x40a0ff }]);
+    expect(bodyLights([square(0, 'glow'), square(SIDE, 'glow')]).sources).toHaveLength(2);
   });
 });

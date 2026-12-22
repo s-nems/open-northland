@@ -25,24 +25,35 @@ export class LitOpenings {
 
   begin(): void {
     this.shown.clear();
+    this.pages.beginFrame();
   }
 
-  /** Show `pe`'s openings under a night `level`; `seed` picks when each lights up. */
-  show(pe: PlainPooledEntity, lights: BodyLights, seed: number, level: number): void {
+  /** Show `pe`'s openings under a night `level`, as far as `fade` leaves its lamps burning; `seed` picks when
+   *  each lights up. Returns the scale the body draws at, undefined while it shows none. */
+  show(
+    pe: PlainPooledEntity,
+    lights: BodyLights,
+    seed: number,
+    level: number,
+    fade: number,
+  ): number | undefined {
     const at = bodyLayerOf(pe);
     const layer = pe.slotLayers[at];
     const sprite = pe.sprites[at];
-    if (layer === undefined || sprite === undefined) return;
-    this.shown.add(pe);
+    if (layer === undefined || sprite === undefined) return undefined;
     let lit = this.bodies.get(pe);
     if (lit === undefined || lit.lights !== lights || lit.layer.frame !== layer.frame) {
+      const pictures = this.pages.get(layer, lights);
+      if (pictures === undefined) return undefined;
       lit?.openings.destroy();
-      const openings = new OpeningSprites(this.pages.get(layer, lights), layer.scale);
+      const openings = new OpeningSprites(pictures, layer.scale);
       lit = { layer, lights, openings };
       this.bodies.set(pe, lit);
     }
     keepOver(pe.container, sprite, lit.openings.container);
-    lit.openings.light(seed, level);
+    lit.openings.light(seed, level, fade);
+    this.shown.add(pe);
+    return layer.scale;
   }
 
   /** Drop the nodes of every body this frame did not show. */

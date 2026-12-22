@@ -21,7 +21,7 @@ const opening = (kind: NightOpening['kind'], x: number, y: number, side: number)
   outline: [x, y, x + side, y, x + side, y + side, x, y + side],
 });
 const viewport = { minX: 0, minY: 0, maxX: 800, maxY: 600 };
-const NO_OPENINGS = { show: () => {} };
+const NO_OPENINGS = { show: () => true };
 
 describe('ObjectLightIndex', () => {
   it('collects the fires within reach of the view, lifted, and forgets removed ones', () => {
@@ -52,7 +52,7 @@ describe('ObjectLightIndex', () => {
     const torch = bodyLights([opening('fire', -4, -86, 12)]);
     index.add(object(400, 300, torch));
     const out = new LightSiteList();
-    const show = vi.fn();
+    const show = vi.fn(() => true);
     index.collect(viewport, FULL_NIGHT, out, { show });
     expect(show).toHaveBeenCalledWith(expect.anything(), torch, expect.any(Number), FULL_NIGHT);
     const [flame, ground] = out.sites;
@@ -68,5 +68,37 @@ describe('ObjectLightIndex', () => {
     const out = new LightSiteList();
     index.collect(viewport, FULL_NIGHT, out, NO_OPENINGS);
     expect(out.sites.map(({ kind }) => kind)).toEqual(['doorway', 'flame', 'building']);
+  });
+
+  it('leaves out the flames a placed fire burns in or the script has yet to stand, and lights them after', () => {
+    const LEFT = -60;
+    const RIGHT = 60;
+    const FLAME_Y = -80;
+    const index = new ObjectLightIndex(BLOCK_PX);
+    const stand = object(400, 300, bodyLights([LEFT, RIGHT].map((x) => opening('fire', x - 4, FLAME_Y, 8))));
+    const fireIn = (x: number) =>
+      ({ ...object(400 + x, 300 + FLAME_Y, 'fire'), burns: true }) as MapObjectSprite;
+    index.add(stand);
+    const own = () => {
+      const out = new LightSiteList();
+      index.collect(viewport, FULL_NIGHT, out, NO_OPENINGS);
+      return out.sites.filter(({ kind }) => kind === 'flame').map(({ x }) => x - 400);
+    };
+    expect(own()).toEqual([LEFT, RIGHT]);
+    const fire = fireIn(LEFT);
+    index.add(fire);
+    expect(own()).toEqual([RIGHT]);
+    index.awaitFlames([{ x: 400 + RIGHT, y: 300 + FLAME_Y }]);
+    expect(own()).toEqual([]);
+    index.remove(fire);
+    expect(own()).toEqual([LEFT]);
+  });
+
+  it('casts nothing from an object that shows no light', () => {
+    const index = new ObjectLightIndex(BLOCK_PX);
+    index.add(object(400, 300, bodyLights([opening('door', 0, -30, 20)])));
+    const out = new LightSiteList();
+    index.collect(viewport, FULL_NIGHT, out, { show: () => false });
+    expect(out.sites).toHaveLength(0);
   });
 });
