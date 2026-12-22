@@ -1,5 +1,5 @@
 import type { Container } from 'pixi.js';
-import { HOUSE_GLOW } from '../../data/lighting/light-sites.js';
+import { HOUSE_GLOW, lightOn } from '../../data/lighting/light-sites.js';
 import type { BodyLights } from '../../data/lighting/night-openings.js';
 import { depthKey } from '../../data/projection/index.js';
 import { drawPassDepth, SHADOW_DEPTH_EPS } from '../../data/scene/index.js';
@@ -28,8 +28,8 @@ export class ObjectOpenings {
     this.shown.clear();
   }
 
-  /** Show the openings of `obj` at `share` of their light, 0..1. */
-  show(obj: MapObjectSprite, lights: BodyLights, share: number): void {
+  /** Show the openings of `obj` under a night `level`; `seed` picks when each lights up. */
+  show(obj: MapObjectSprite, lights: BodyLights, seed: number, level: number): void {
     const body = this.tall.litBody(obj);
     const frame = obj.frames[0];
     // A tall object the view does not draw shows no light either; flat decor has no node to ask.
@@ -37,7 +37,7 @@ export class ObjectOpenings {
     this.shown.add(obj);
     let openings = this.lit.get(obj);
     if (openings === undefined) {
-      openings = new OpeningSprites(lights, this.pages.get({ source: obj.source, frame }, lights), obj.scale);
+      openings = new OpeningSprites(this.pages.get({ source: obj.source, frame }, lights), obj.scale);
       const { container } = openings;
       container.position.set(obj.x, obj.y - (obj.lift ?? 0));
       const pass = obj.decor || obj.groundPass === true ? 'ground' : 'sorted';
@@ -45,8 +45,9 @@ export class ObjectOpenings {
       this.spriteLayer.addChild(container);
       this.lit.set(obj, openings);
     }
-    openings.light(share * (body?.alpha ?? 1));
-    if (body !== undefined && lights.livedIn) body.nightLit = packedNight(share * HOUSE_GLOW, true);
+    openings.light(seed, level, body?.alpha);
+    if (body !== undefined && lights.livedIn)
+      body.nightLit = packedNight(lightOn('building', seed, level) * HOUSE_GLOW, true);
   }
 
   /** Darken every object this frame did not show. */

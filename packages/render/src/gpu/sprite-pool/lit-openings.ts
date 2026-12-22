@@ -27,8 +27,8 @@ export class LitOpenings {
     this.shown.clear();
   }
 
-  /** Show `pe`'s openings at `share` of their light, 0..1. */
-  show(pe: PlainPooledEntity, lights: BodyLights, share: number): void {
+  /** Show `pe`'s openings under a night `level`; `seed` picks when each lights up. */
+  show(pe: PlainPooledEntity, lights: BodyLights, seed: number, level: number): void {
     const at = bodyLayerOf(pe);
     const layer = pe.slotLayers[at];
     const sprite = pe.sprites[at];
@@ -37,12 +37,12 @@ export class LitOpenings {
     let lit = this.bodies.get(pe);
     if (lit === undefined || lit.lights !== lights || lit.layer.frame !== layer.frame) {
       lit?.openings.destroy();
-      const openings = new OpeningSprites(lights, this.pages.get(layer, lights), layer.scale);
+      const openings = new OpeningSprites(this.pages.get(layer, lights), layer.scale);
       lit = { layer, lights, openings };
       this.bodies.set(pe, lit);
     }
     keepOver(pe.container, sprite, lit.openings.container);
-    lit.openings.light(share);
+    lit.openings.light(seed, level);
   }
 
   /** Drop the nodes of every body this frame did not show. */

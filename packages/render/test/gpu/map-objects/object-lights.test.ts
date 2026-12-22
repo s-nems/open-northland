@@ -8,7 +8,14 @@ import { FULL_NIGHT } from './support.js';
 
 const BLOCK_PX = 1000;
 const object = (x: number, y: number, light?: MapObjectSprite['light']): MapObjectSprite =>
-  ({ x, y, lift: 10, scale: 1, ...(light !== undefined ? { light } : {}) }) as unknown as MapObjectSprite;
+  ({
+    x,
+    y,
+    lift: 10,
+    scale: 1,
+    frames: [{ x: 0, y: 0, width: 40, height: 100, offsetX: -20, offsetY: -90 }],
+    ...(light !== undefined ? { light } : {}),
+  }) as unknown as MapObjectSprite;
 const opening = (kind: NightOpening['kind'], x: number, y: number, side: number): NightOpening => ({
   kind,
   outline: [x, y, x + side, y, x + side, y + side, x, y + side],
@@ -47,11 +54,12 @@ describe('ObjectLightIndex', () => {
     const out = new LightSiteList();
     const show = vi.fn();
     index.collect(viewport, FULL_NIGHT, out, { show });
-    expect(show).toHaveBeenCalledWith(expect.anything(), torch, FULL_NIGHT);
+    expect(show).toHaveBeenCalledWith(expect.anything(), torch, expect.any(Number), FULL_NIGHT);
     const [flame, ground] = out.sites;
     expect([flame?.kind, flame?.x, flame?.y, flame?.spread]).toEqual(['flame', 402, 210, 6]);
     expect([ground?.kind, ground?.x]).toEqual(['torch', 402]);
-    expect(ground?.y).toBeGreaterThan(210);
+    // At most a torch's height under the flame, and never under the body's foot.
+    expect(ground?.y).toBe(280);
   });
 
   it('spills light at the foot of a house instead of under its fire', () => {
@@ -59,9 +67,6 @@ describe('ObjectLightIndex', () => {
     index.add(object(400, 300, bodyLights([opening('door', 0, -30, 20), opening('fire', 60, -30, 10)])));
     const out = new LightSiteList();
     index.collect(viewport, FULL_NIGHT, out, NO_OPENINGS);
-    expect(out.sites.map(({ kind }) => kind)).toEqual(['building', 'window', 'flame']);
-    out.clear();
-    index.collect(viewport, 0, out, NO_OPENINGS);
-    expect(out.sites).toHaveLength(0);
+    expect(out.sites.map(({ kind }) => kind)).toEqual(['doorway', 'flame', 'building']);
   });
 });

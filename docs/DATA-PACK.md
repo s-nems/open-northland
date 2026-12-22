@@ -339,8 +339,10 @@ shares the row. A body without a row, or with an empty list, shows no lit openin
 | `version` | exactly 1; unknown fields are errors |
 | `vehicles` | optional; the lantern hung on a vehicle type, which no sprite draws: `[x, y]` for each of the eight directions its graphics record lists, from the bob's draw anchor; only ships show it; a type at most once |
 | `(bmd, bob)` | unique; `bmd` as the graphics records name it, lower case with forward slashes |
-| `kind` | `window`, `door` (an open doorway), `fire` (a forge, an oven mouth, a torch basket) or `lantern` (a lamp drawn on a wall) |
+| `kind` | `window`, `door` (an open doorway on the ground, which lights the ground before it), `fire` (a forge, an oven mouth, a torch basket), `lantern` (a lamp drawn on a wall) or `glow` (a spell or a crystal, which lights its body and the place round it) |
 | `panes` | on every window and on nothing else: whether the glass is the `dark` or the `light` part of the pixels inside the outline; the other part is bars |
+| `strength` | optional; its share of a full light, above 0 and below 1, for a gap or a loft dimmer than the rooms |
+| `colour` | on every glow and on nothing else: what it shines in, `#rrggbb` lower case |
 | `outline` | three corners or more in order, `x, y` after `x, y`, in whole pixels from the bob's draw anchor, y down |
 
 ## Building sets

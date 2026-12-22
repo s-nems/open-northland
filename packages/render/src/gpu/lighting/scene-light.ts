@@ -268,7 +268,7 @@ export class SceneLight {
       const perRadius = (2 * zoom) / GLOW_TEXTURE_SIZE;
       for (const light of lights) {
         const look = LIGHT_LOOKS[light.kind];
-        const strength = lightShare(light.kind, light.seed, level, frame.gameSeconds);
+        const strength = light.strength * lightShare(light.kind, light.seed, level, frame.gameSeconds);
         if (strength <= 0) continue;
         const x = camera.offsetX + light.x * zoom;
         const y = camera.offsetY + light.y * zoom;
@@ -276,13 +276,14 @@ export class SceneLight {
         pool.position.set(x, y);
         const across = (look.radius + light.spread) * perRadius;
         pool.scale.set(across, look.lies ? across * POOL_SQUASH : across);
-        pool.tint = look.colour;
+        const colour = light.colour ?? look.colour;
+        pool.tint = colour;
         pool.alpha = strength * look.strength;
         if (look.flareStrength > 0) {
           const flare = this.flares.next(glow);
           flare.position.set(x, look.lies ? y - FLARE_HEIGHT_PX * zoom : y);
-          flare.scale.set(look.flareRadius * perRadius);
-          flare.tint = look.colour;
+          flare.scale.set((look.flareRadius + light.spread) * perRadius);
+          flare.tint = colour;
           flare.alpha = strength * look.flareStrength;
         }
       }

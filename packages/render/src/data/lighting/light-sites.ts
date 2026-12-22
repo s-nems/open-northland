@@ -1,10 +1,10 @@
 import { frac } from '../effects/random.js';
 import { smoothstep } from '../math.js';
-import type { HaloKind } from './night-openings.js';
+import type { BodyLights, SourceKind } from './night-openings.js';
 
-/** What casts light at night: a lit building's foot on the ground, the openings and fires on its body, and
- *  the open fires and the torches of the map. */
-export type LightKind = 'building' | 'fire' | 'torch' | HaloKind;
+/** What casts light at night: a lit building's foot on the ground, the doorways, fires and lamps on its
+ *  body, and the open fires and the torches of the map. */
+export type LightKind = 'building' | 'fire' | 'torch' | SourceKind;
 
 /** One light this frame, at a lifted world point (px before the camera). */
 export interface LightSite {
@@ -15,6 +15,10 @@ export interface LightSite {
   readonly y: number;
   /** Half the size of what the light surrounds, world px, which its radius adds to. */
   readonly spread: number;
+  /** Its share of its kind's strength. */
+  readonly strength: number;
+  /** In place of its kind's colour. */
+  readonly colour: number | undefined;
 }
 
 export interface LightLook {
@@ -31,34 +35,35 @@ export interface LightLook {
   readonly colour: number;
   /** Share of the strength the flicker can take away; 0 holds steady. */
   readonly flicker: number;
-  /** The visible flame over the pool, drawn above the darkness: its radius and strength, 0 for none. */
+  /** The visible flame over the pool, drawn above the darkness: its radius past what the light surrounds,
+   *  and its strength, 0 for none. */
   readonly flareRadius: number;
   readonly flareStrength: number;
   /** Whether each light comes on at its own point of the dusk rather than with the night. */
   readonly staggered: boolean;
 }
 
-/** Tuned by eye. A lit house spills a low warm light round its foot and brightens the wall round its
- *  windows; a fire casts a bright flickering light with a visible flame. */
+/** Tuned by eye. A lit house spills a low warm light round its foot and more before an open door; a fire
+ *  casts a bright flickering light with a visible flame. */
 export const LIGHT_LOOKS: Readonly<Record<LightKind, LightLook>> = {
   building: {
     merges: true,
     lies: true,
     radius: 120,
-    strength: 0.6,
+    strength: 0.82,
     colour: 0xffd9a0,
-    flicker: 0.12,
+    flicker: 0.08,
     flareRadius: 0,
     flareStrength: 0,
     staggered: true,
   },
-  window: {
-    merges: true,
-    lies: false,
-    radius: 34,
-    strength: 0.95,
-    colour: 0xffd9a0,
-    flicker: 0,
+  doorway: {
+    merges: false,
+    lies: true,
+    radius: 52,
+    strength: 0.42,
+    colour: 0xffb868,
+    flicker: 0.1,
     flareRadius: 0,
     flareStrength: 0,
     staggered: true,
@@ -85,6 +90,17 @@ export const LIGHT_LOOKS: Readonly<Record<LightKind, LightLook>> = {
     flareStrength: 0.8,
     staggered: false,
   },
+  glow: {
+    merges: false,
+    lies: false,
+    radius: 60,
+    strength: 0.55,
+    colour: 0xffffff,
+    flicker: 0.2,
+    flareRadius: 16,
+    flareStrength: 0.22,
+    staggered: false,
+  },
   // The ground under a torch; its flames are a `flame` of their own.
   torch: {
     merges: false,
@@ -95,7 +111,7 @@ export const LIGHT_LOOKS: Readonly<Record<LightKind, LightLook>> = {
     flicker: 0.2,
     flareRadius: 0,
     flareStrength: 0,
-    staggered: false,
+    staggered: true,
   },
   fire: {
     merges: false,
@@ -117,7 +133,7 @@ export const LIGHT_LOOKS: Readonly<Record<LightKind, LightLook>> = {
  * flickers, so a flicker repacks no quads.
  */
 export const BEARER_GLOW = 0.65;
-export const HOUSE_GLOW = 0.9;
+export const HOUSE_GLOW = 0.3;
 /** Approximation tuned by eye: a house's light comes on once the night passes a level drawn per house
  *  below this, and takes {@link LIGHT_UP_RAMP} of the night's level to reach full. */
 const LIGHT_UP_SPREAD = 0.5;
@@ -150,8 +166,14 @@ export function lightFlicker(look: LightLook, seed: number, gameSeconds: number)
 export function lightOn(kind: LightKind, seed: number, level: number): number {
   if (level <= 0) return 0;
   const look = LIGHT_LOOKS[kind];
-  if (!look.staggered) return level;
-  const from = LIGHT_UP_SPREAD * frac(seed, LIGHT_UP_DRAW);
+  return look.staggered ? litUp(seed, level) : level;
+}
+
+/** How far a lamp lit at its own point of the dusk is on under a night `level`; `room` tells the lamps of
+ *  one house apart. */
+export function litUp(seed: number, level: number, room = 0): number {
+  if (level <= 0) return 0;
+  const from = LIGHT_UP_SPREAD * frac(seed, LIGHT_UP_DRAW + room);
   return smoothstep(from, from + LIGHT_UP_RAMP, level);
 }
 
@@ -159,6 +181,14 @@ export function lightOn(kind: LightKind, seed: number, level: number): number {
 export function lightShare(kind: LightKind, seed: number, level: number, gameSeconds: number): number {
   const on = lightOn(kind, seed, level);
   return on === 0 ? 0 : on * lightFlicker(LIGHT_LOOKS[kind], seed, gameSeconds);
+}
+
+/** Tells the flames of one body apart, so its torches do not flicker as one. */
+const FLAME_SEED_STEP = 0x9e37;
+
+/** The seed of the flame that is source `index` of a body seeded `seed`. */
+export function flameSeed(seed: number, index: number): number {
+  return seed + index * FLAME_SEED_STEP;
 }
 
 /** A frame's lights over grow-only records, so refilling it allocates per new light, not per frame. */
@@ -175,10 +205,26 @@ export class LightSiteList {
     this.list.length = 0;
   }
 
-  push(kind: LightKind, seed: number, x: number, y: number, spread = 0): void {
+  /** What the body standing at `(x, y)` casts beside its own walls, drawn at `scale`. */
+  pushBody({ sources }: BodyLights, seed: number, x: number, y: number, scale: number): void {
+    sources.forEach(({ kind, x: dx, y: dy, spread, strength, colour }, i) => {
+      const at = kind === 'flame' ? flameSeed(seed, i) : seed;
+      this.push(kind, at, x + dx * scale, y + dy * scale, spread * scale, strength, colour);
+    });
+  }
+
+  push(
+    kind: LightKind,
+    seed: number,
+    x: number,
+    y: number,
+    spread = 0,
+    strength = 1,
+    colour: number | undefined = undefined,
+  ): void {
     let record = this.records[this.list.length];
     if (record === undefined) {
-      record = { kind, seed, x, y, spread };
+      record = { kind, seed, x, y, spread, strength, colour };
       this.records.push(record);
     }
     record.kind = kind;
@@ -186,6 +232,8 @@ export class LightSiteList {
     record.x = x;
     record.y = y;
     record.spread = spread;
+    record.strength = strength;
+    record.colour = colour;
     this.list.push(record);
   }
 }

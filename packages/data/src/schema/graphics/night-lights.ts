@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
-/** What shines on a drawn body: a lit window, an open doorway, a fire of its own or a hung lamp. */
-export const NightLightKind = z.enum(['window', 'door', 'fire', 'lantern']);
+/** What shines on a drawn body: a lit window, an open doorway on the ground, a fire of its own, a hung lamp,
+ *  or something that glows in a colour of its own, as a spell does. */
+export const NightLightKind = z.enum(['window', 'door', 'fire', 'lantern', 'glow']);
 export type NightLightKind = z.infer<typeof NightLightKind>;
 
 /** Whether a window's glass is the darker or the lighter part of the pixels inside its outline. */
@@ -16,6 +17,13 @@ export const NightOpening = z
   .strictObject({
     kind: NightLightKind,
     panes: WindowPanes.optional(),
+    /** Its share of a full light, for a gap or a loft dimmer than the rooms; full when absent. */
+    strength: z.number().positive().lt(1).optional(),
+    /** What a glow shines in, `#rrggbb`. */
+    colour: z
+      .string()
+      .regex(/^#[0-9a-f]{6}$/)
+      .optional(),
     /** Its corners in order, `x, y` after `x, y`: whole px from the body bob's draw anchor, +y down. */
     outline: z
       .array(z.number().int())
@@ -24,6 +32,9 @@ export const NightOpening = z
   })
   .refine((opening) => (opening.kind === 'window') === (opening.panes !== undefined), {
     message: 'a window names its panes, and nothing else does',
+  })
+  .refine((opening) => (opening.kind === 'glow') === (opening.colour !== undefined), {
+    message: 'a glow names its colour, and nothing else does',
   });
 export type NightOpening = z.infer<typeof NightOpening>;
 

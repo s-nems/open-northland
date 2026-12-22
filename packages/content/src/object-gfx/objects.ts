@@ -7,7 +7,9 @@ import {
 import { diag } from '@open-northland/platform/log';
 import {
   type AtlasFrame,
+  type BodyLights,
   type BrightnessField,
+  bodyLights,
   type DecorLook,
   type DecorRow,
   type ElevationField,
@@ -181,6 +183,8 @@ interface ResolvedType {
   readonly grounded: boolean;
   /** What it lights the night by: see {@link MapObjectSprite.light}. */
   readonly light: MapObjectSprite['light'];
+  /** Whether it is a flame itself, which may burn in a torch another object draws. */
+  readonly burns: boolean;
   /** What a decor row of the type draws; null for a type no row holds (tall, or a light). */
   readonly look: DecorLook | null;
 }
@@ -289,7 +293,9 @@ export function mapObjectLoaders(
         shaded: record.logicType === undefined || !unshadedLogicTypes.has(record.logicType),
         walkFootprint,
         grounded: isGroundedWall(record),
-        light: drawsFlames(record) ? 'fire' : lightsOf(key, stateList.bobIds[0] ?? -1),
+        // A flame marked in the night lights shines in the colour they give it.
+        light: lightsOf(key, stateList.bobIds[0] ?? -1) ?? (drawsFlames(record) ? 'fire' : undefined),
+        burns: drawsFlames(record),
       };
       return { ...type, look: type.decor && type.light === undefined ? lookOf(type) : null };
     });
@@ -428,8 +434,8 @@ export function mapObjectLoaders(
     const types = objects.types.map((type) => resolved.get(type));
     const entries: (MapObjectSprite | DecorRow | undefined)[] = new Array(objects.placements.length / 3);
     let skipped = 0;
-    const fires = new Set<string>();
-    const torches: { readonly placement: number; readonly hx: number; readonly hy: number }[] = [];
+    const fires: PlacedPoint[] = [];
+    const torches: { readonly placement: number; readonly light: BodyLights }[] = [];
     forEachPlacement(objects.placements, (hx, hy, typeIndex, placement) => {
       const resolvedType = types[typeIndex];
       const states = resolvedType?.states ?? [];
@@ -450,17 +456,20 @@ export function mapObjectLoaders(
         return;
       }
       const placed = placeAt(type, hx, hy, tint);
-      if (type.light === 'fire') fires.add(`${hx},${hy}`);
-      else if (type.light !== undefined) torches.push({ placement, hx, hy });
+      if (type.burns) fires.push({ x: placed.x, y: placed.y - (placed.lift ?? 0) });
+      else if (type.light !== undefined && type.light !== 'fire')
+        torches.push({ placement, light: type.light });
       entries[placement] = still
         ? placed
         : { ...placed, once: { from: MAP_START_TICK, rest: placeAt(rest, hx, hy, tint) } };
     });
-    for (const { placement, hx, hy } of torches) {
+    for (const { placement, light } of torches) {
       const torch = entries[placement];
-      if (torch === undefined || isDecorRow(torch) || !burnsBeside(fires, hx, hy)) continue;
+      if (torch === undefined || isDecorRow(torch)) continue;
+      const own = withoutBurning(light, torch, fires);
+      if (own === light) continue;
       const { light: _, ...unlit } = torch;
-      entries[placement] = unlit;
+      entries[placement] = own === undefined ? unlit : { ...unlit, light: own };
     }
     if (skipped > 0) {
       diag.warn(
@@ -487,19 +496,37 @@ export function mapObjectLoaders(
   };
 }
 
-/** How far from its torch a map's author stood the fire that burns in it, half-cell nodes. */
-const TORCH_FIRE_REACH = 2;
+/** A point the map drew something at, lifted by its ground, world px. */
+interface PlacedPoint {
+  readonly x: number;
+  readonly y: number;
+}
 
-/** Whether one of `fires` (`hx,hy` node keys) burns in the torch at node `(hx, hy)`: it lights the place
- *  already. */
-function burnsBeside(fires: ReadonlySet<string>, hx: number, hy: number): boolean {
-  if (fires.size === 0) return false;
-  for (let dy = -TORCH_FIRE_REACH; dy <= TORCH_FIRE_REACH; dy++) {
-    for (let dx = -TORCH_FIRE_REACH; dx <= TORCH_FIRE_REACH; dx++) {
-      if (fires.has(`${hx + dx},${hy + dy}`)) return true;
-    }
-  }
-  return false;
+/** Where a map's author stood the fire that burns in a torch, from the middle of the torch's drawn flame:
+ *  this far to a side, above it and below it at most, world px. */
+const FIRE_ASIDE_PX = 24;
+const FIRE_ABOVE_PX = 60;
+const FIRE_BELOW_PX = 40;
+
+/** `light` without the flames one of `fires` already burns in: `light` itself when none does, undefined
+ *  when nothing is left. */
+function withoutBurning(
+  light: BodyLights,
+  { x, y, lift = 0, scale }: MapObjectSprite,
+  fires: readonly PlacedPoint[],
+): BodyLights | undefined {
+  if (fires.length === 0) return light;
+  const own = light.openings.filter(({ kind, bounds }) => {
+    if (kind !== 'fire') return true;
+    const flameX = x + (bounds.left + bounds.width / 2) * scale;
+    const flameY = y - lift + (bounds.top + bounds.height / 2) * scale;
+    return !fires.some((fire) => {
+      const down = fire.y - flameY;
+      return Math.abs(fire.x - flameX) <= FIRE_ASIDE_PX && down >= -FIRE_ABOVE_PX && down <= FIRE_BELOW_PX;
+    });
+  });
+  if (own.length === light.openings.length) return light;
+  return own.length === 0 ? undefined : bodyLights(own);
 }
 
 /** What a decor row of `type` draws: the fields of its sprite every row of it shares. */

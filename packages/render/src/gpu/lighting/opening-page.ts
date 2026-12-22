@@ -1,6 +1,6 @@
 import { Rectangle, Texture } from 'pixi.js';
 import type { BodyLights } from '../../data/lighting/night-openings.js';
-import { paintOpening } from '../../data/lighting/night-openings.js';
+import { paintOpenings } from '../../data/lighting/opening-paint.js';
 import type { AtlasFrame } from '../../data/sprites/index.js';
 import type { ResolvedLayer } from '../sprite-pool/layers/resolved-layer.js';
 import { readable2dContext } from '../textures/drawable-resource.js';
@@ -8,11 +8,11 @@ import { frameImageData } from '../textures/recoloured-pages.js';
 import { WrittenPageSource } from '../textures/written-page-source.js';
 
 const PAGE_SIDE = 1024;
-/** A match draws a few nations' houses, whose openings take a part of one page; past the last one a body
- *  shows no lit opening. */
-const MAX_PAGES = 4;
-/** Clear px round a painted opening, which also part it from its neighbours on the page. */
-export const OPENING_PAD = 1;
+/** A page holds about twenty houses' pictures, and a match draws a few nations' houses; past the last one a
+ *  body shows no lit opening. */
+const MAX_PAGES = 8;
+/** Clear px between two pictures on a page. */
+const PICTURE_GAP = 1;
 
 type PageContext = NonNullable<ReturnType<typeof readable2dContext>>;
 
@@ -25,27 +25,39 @@ interface OpeningPage {
   shelf: number;
 }
 
+/** A group of lit openings as painted, and its picture's place from the body's draw anchor, body px. */
+export interface PaintedOpenings {
+  readonly texture: Texture;
+  readonly left: number;
+  readonly top: number;
+}
+
 /** The lit openings of the drawn bodies, painted once per body frame onto pages they share, so a town's
  *  windows draw in its houses' own batches. Nothing is evicted: the content bounds what can be drawn. */
 export class OpeningPages {
   private readonly pages: OpeningPage[] = [];
-  private readonly painted = new Map<AtlasFrame, readonly Texture[]>();
+  private readonly painted = new Map<AtlasFrame, Map<BodyLights, readonly PaintedOpenings[]>>();
 
-  /** One texture per opening of the body `layer` draws, in their order, each {@link OPENING_PAD} px larger
-   *  a side than its opening; none when the body's pixels cannot be read. */
-  get(layer: Pick<ResolvedLayer, 'source' | 'frame'>, lights: BodyLights): readonly Texture[] {
-    let textures = this.painted.get(layer.frame);
-    if (textures === undefined) {
-      textures = this.paint(layer, lights);
-      this.painted.set(layer.frame, textures);
+  /** One picture per opening group of the body `layer` draws, in their order; none when the body's pixels
+   *  cannot be read. */
+  get(layer: Pick<ResolvedLayer, 'source' | 'frame'>, lights: BodyLights): readonly PaintedOpenings[] {
+    let ofFrame = this.painted.get(layer.frame);
+    if (ofFrame === undefined) {
+      ofFrame = new Map();
+      this.painted.set(layer.frame, ofFrame);
     }
-    return textures;
+    let pictures = ofFrame.get(lights);
+    if (pictures === undefined) {
+      pictures = this.paint(layer, lights);
+      ofFrame.set(lights, pictures);
+    }
+    return pictures;
   }
 
   private paint(
     { source, frame }: Pick<ResolvedLayer, 'source' | 'frame'>,
-    { openings }: BodyLights,
-  ): readonly Texture[] {
+    { groups }: BodyLights,
+  ): readonly PaintedOpenings[] {
     const scratch = readable2dContext(frame.width, frame.height);
     const image = scratch === null ? null : frameImageData(scratch, source, frame, 0, 0);
     if (image === null) return [];
@@ -56,21 +68,21 @@ export class OpeningPages {
       left: frame.offsetX,
       top: frame.offsetY,
     };
-    const textures: Texture[] = [];
+    const pictures: PaintedOpenings[] = [];
     const touched = new Set<OpeningPage>();
-    for (const opening of openings) {
-      const width = opening.bounds.width + OPENING_PAD * 2;
-      const height = opening.bounds.height + OPENING_PAD * 2;
-      const slot = this.reserve(width, height);
-      if (slot === null) return [];
+    for (const group of groups) {
+      const { rgba, width, height, left, top } = paintOpenings(body, group);
+      const slot = this.reserve(width + PICTURE_GAP, height + PICTURE_GAP);
+      if (slot === null) break;
       const { page, x, y } = slot;
-      page.ctx.putImageData(new ImageData(paintOpening(body, opening, OPENING_PAD), width, height), x, y);
+      page.ctx.putImageData(new ImageData(rgba, width, height), x, y);
       page.source.markWritten(x, y, width, height);
       touched.add(page);
-      textures.push(new Texture({ source: page.source, frame: new Rectangle(x, y, width, height) }));
+      const texture = new Texture({ source: page.source, frame: new Rectangle(x, y, width, height) });
+      pictures.push({ texture, left, top });
     }
     for (const page of touched) page.source.update();
-    return textures;
+    return pictures;
   }
 
   private reserve(width: number, height: number): { page: OpeningPage; x: number; y: number } | null {
@@ -98,7 +110,8 @@ export class OpeningPages {
   }
 
   destroy(): void {
-    for (const textures of this.painted.values()) for (const texture of textures) texture.destroy();
+    for (const ofFrame of this.painted.values())
+      for (const pictures of ofFrame.values()) for (const { texture } of pictures) texture.destroy();
     this.painted.clear();
     for (const page of this.pages) page.source.destroy();
     this.pages.length = 0;

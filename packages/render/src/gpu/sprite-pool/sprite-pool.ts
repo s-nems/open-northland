@@ -429,7 +429,7 @@ export class SpritePool {
   }
 
   /** A finished house glows low on its walls and spills light round its foot. The openings marked on its
-   *  body shine through the glow and light the wall round them. */
+   *  body shine through the glow. */
   private lightHouse(pe: PooledEntity, item: DrawItem, level: number, out: LightSiteList): void {
     const on = lightOn('building', item.ref, level);
     if (on <= 0) return;
@@ -441,10 +441,8 @@ export class SpritePool {
     const body = resolveBuildingDraw(houses, item);
     const lights = this.sheet?.nightLights?.(body.layer, body.bob);
     if (lights === undefined) return;
-    this.litOpenings.show(pe, lights, on);
-    const scale = pe.container.scale.x;
-    for (const halo of lights.halos)
-      out.push(halo.kind, item.ref, x + halo.x * scale, y + halo.y * scale, halo.spread * scale);
+    this.litOpenings.show(pe, lights, item.ref, level);
+    out.pushBody(lights, item.ref, x, y, pe.container.scale.x);
   }
 
   /** A ship carries a lantern, which leans with its mast. */

@@ -1,4 +1,5 @@
-import { LIGHT_LOOKS, type LightSiteList, lightOn } from '../../data/lighting/light-sites.js';
+import { flameSeed, LIGHT_LOOKS, type LightSiteList } from '../../data/lighting/light-sites.js';
+import type { BodyLights } from '../../data/lighting/night-openings.js';
 import { screenToCell, type Viewport } from '../../data/projection/index.js';
 import type { MapObjectSprite } from './map-object-sprite.js';
 import type { ObjectOpenings } from './object-openings.js';
@@ -7,7 +8,7 @@ import type { ObjectOpenings } from './object-openings.js';
 const LIGHT_REACH_PX = LIGHT_LOOKS.fire.radius;
 /** A fire's flicker seed packs its rounded x into the low bits and y above them. */
 const SEED_Y_SHIFT = 16;
-/** How far under its flame the ground a torch lights lies, body px. Approximation: the height of the
+/** How far under its flame the ground a torch lights lies at most, body px. Approximation: the height of the
  *  standing torches; a post round a meeting place is shorter. */
 const TORCH_HEIGHT_PX = 70;
 /** A block key is `by * BLOCK_ROW_STRIDE + bx`; no map is this many blocks wide. */
@@ -74,18 +75,11 @@ export class ObjectLightIndex {
             out.push('fire', seed, obj.x, y);
             continue;
           }
-          const { halos, livedIn } = obj.light;
-          const on = lightOn('window', seed, level);
-          if (on <= 0) continue;
-          openings.show(obj, obj.light, on);
-          if (livedIn) out.push('building', seed, obj.x, y);
-          for (const halo of halos) {
-            const x = obj.x + halo.x * obj.scale;
-            const haloY = y + halo.y * obj.scale;
-            out.push(halo.kind, seed, x, haloY, halo.spread * obj.scale);
-            if (halo.kind === 'flame' && !livedIn)
-              out.push('torch', seed, x, haloY + TORCH_HEIGHT_PX * obj.scale);
-          }
+          const { light, scale } = obj;
+          if (light.groups.length > 0) openings.show(obj, light, seed, level);
+          out.pushBody(light, seed, obj.x, y, scale);
+          if (light.livedIn) out.push('building', seed, obj.x, y);
+          else lightUnderFlames(obj, light, seed, y, out);
         }
       }
     }
@@ -94,4 +88,24 @@ export class ObjectLightIndex {
   private keyAt(x: number, y: number): number {
     return Math.floor(y / this.blockPx) * BLOCK_ROW_STRIDE + Math.floor(x / this.blockPx);
   }
+}
+
+/** Light the ground under each flame of a body nobody lives in, at `y` its lifted anchor: a torch's foot, or
+ *  the pit of a fire lying on the ground. */
+function lightUnderFlames(
+  obj: MapObjectSprite,
+  { sources }: BodyLights,
+  seed: number,
+  y: number,
+  out: LightSiteList,
+): void {
+  const frame = obj.frames[0];
+  if (frame === undefined) return;
+  const foot = frame.offsetY + frame.height;
+  sources.forEach((flame, i) => {
+    if (flame.kind !== 'flame') return;
+    const under = Math.min(flame.y + TORCH_HEIGHT_PX, foot);
+    const x = obj.x + flame.x * obj.scale;
+    out.push('torch', flameSeed(seed, i), x, y + under * obj.scale, 0, flame.strength);
+  });
 }

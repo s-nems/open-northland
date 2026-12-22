@@ -76,10 +76,12 @@ settler in daylight. We read the author's intent instead:
 - A finished house marks its body lit too, fading toward the roof, and a low warm pool lies at its foot.
   Houses light up one by one through the dusk.
 - The openings traced on a body ([Night lights](../DATA-PACK.md#night-lights)) shine through that glow: each
-  window, doorway and fire is painted once from the body's own pixels, so the bars stay on the glass, drawn
-  over the body and marked fully lit (`lighting/opening-page.ts`, `sprite-pool/lit-openings.ts`).
-  Neighbouring windows light the wall round them together, and a fire flickers. A torch on the map shines the same way,
-  except where the map stood a fire of its own in it. A ship with an owner carries a lantern at the
+  window, doorway and fire is painted once from the body's own pixels, so the bars stay on the glass, with the
+  wall near it in its daylight colour, warmer the nearer it lies (`data/lighting/opening-paint.ts`). The
+  picture draws over the body, marked fully lit (`lighting/opening-page.ts`, `sprite-pool/lit-openings.ts`),
+  so its light never falls on a neighbour that stands in front. A doorway lights the ground before it, and a
+  fire flickers. The map's own houses and torches shine the same way (`map-objects/object-openings.ts`),
+  without the flames a fire the map stood there already burns in. A ship with an owner carries a lantern at the
   masthead, at a place the pack gives; no sprite draws it.
 - The graphics setting "Day and night cycle" (`dayNight`) turns the composite off: what night remains
   (a cave's mood, a rule's darkness) draws as the flat shown grade, with no pools, flames or lit figures.
