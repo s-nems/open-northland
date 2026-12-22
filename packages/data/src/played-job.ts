@@ -85,8 +85,6 @@ interface PlayedJobIndex {
   readonly classProfession: ReadonlyMap<number, number>;
   /** The professions an armed class belongs to. */
   readonly armedProfessions: ReadonlySet<number>;
-  /** Each armed class with its weapon good, by tribe then class: the good of its first row in file order. */
-  readonly armedByClass: ReadonlyMap<number, ReadonlyMap<number, ArmedClass>>;
   /** Each armed class with its weapon good of whatever tribe: the good of its first row in file order. */
   readonly anyArmedByClass: ReadonlyMap<number, ArmedClass>;
   /** The armed class each weapon good plays of whatever tribe: the class of the good's first row in file
@@ -164,9 +162,9 @@ function buildIndex(rows: PlayedJobRows): PlayedJobIndex {
         ...(female ? { female: true } : {}),
       });
   }
-  // The first row of each (tribe, good) and of each (tribe, class) decides, whatever it arms.
+  // The first row of each (tribe, good), and of each good and class of whatever tribe, decides, whatever
+  // it arms.
   const firstOfGood = new Map<number, Map<number, number | undefined>>();
-  const firstOfClass = new Map<number, Map<number, number | undefined>>();
   const firstOfClassAnywhere = new Map<number, number | undefined>();
   const firstOfGoodAnywhere = new Map<number, number | undefined>();
   for (const row of rows.weapons) {
@@ -178,8 +176,6 @@ function buildIndex(rows: PlayedJobRows): PlayedJobIndex {
     if (row.tribeType === undefined) continue;
     const goods = inner(firstOfGood, row.tribeType);
     if (row.goodType !== undefined && !goods.has(row.goodType)) goods.set(row.goodType, armed);
-    const classes = inner(firstOfClass, row.tribeType);
-    if (armed !== undefined && !classes.has(armed)) classes.set(armed, row.goodType);
   }
   const classByGood = definedOnly(firstOfGood);
   // Built once, so a lookup hands out the shared row rather than a fresh one.
@@ -187,13 +183,6 @@ function buildIndex(rows: PlayedJobRows): PlayedJobIndex {
     const profession = classProfession.get(job);
     return profession === undefined || weaponGood === undefined ? undefined : { profession, weaponGood };
   };
-  const armedByClass = new Map<number, Map<number, ArmedClass>>();
-  for (const [tribe, byClass] of firstOfClass) {
-    for (const [job, good] of byClass) {
-      const armed = armedClass(job, good);
-      if (armed !== undefined) inner(armedByClass, tribe).set(job, armed);
-    }
-  }
   const anyArmedByClass = new Map<number, ArmedClass>();
   for (const [job, good] of firstOfClassAnywhere) {
     const armed = armedClass(job, good);
@@ -216,7 +205,6 @@ function buildIndex(rows: PlayedJobRows): PlayedJobIndex {
     classByGood,
     classProfession,
     armedProfessions: new Set(classProfession.values()),
-    armedByClass,
     anyArmedByClass,
     anyClassByGood: new Map(
       [...firstOfGoodAnywhere].flatMap(([good, job]) => (job === undefined ? [] : [[good, job] as const])),
@@ -408,16 +396,11 @@ export function weaponClassOf(
   return armed !== undefined && index.classProfession.get(armed) === profession ? armed : undefined;
 }
 
-/** The profession and weapon good a person of `tribe` played as `job` holds when `job` is an armed
- *  class; undefined for any other job, and for a class no weapon good of the tribe arms. Without a tribe,
- *  the good of the class's first row in file order, as a building's post of the class takes it. */
-export function armedClassOf(
-  rows: PlayedJobRows,
-  tribe: number | undefined,
-  job: number,
-): ArmedClass | undefined {
-  const index = indexOf(rows);
-  return tribe === undefined ? index.anyArmedByClass.get(job) : index.armedByClass.get(tribe)?.get(job);
+/** The profession and weapon good a person played as `job` holds when `job` is an armed class: the good of
+ *  the class's first row in file order, of whatever tribe, as a building's post of the class takes it.
+ *  Undefined for any other job, and for a class no weapon good arms. */
+export function armedClassOf(rows: PlayedJobRows, job: number): ArmedClass | undefined {
+  return indexOf(rows).anyArmedByClass.get(job);
 }
 
 /** A building's worker post: the profession it takes, and for a soldier's post the weapon good its holder

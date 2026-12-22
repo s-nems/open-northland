@@ -462,7 +462,7 @@ describe('the job → character tables (the [jobbasegraphics] transcription)', (
     // reskin it. This locks the composite the render relies on across both tables.
     const content = sandboxContent();
     for (const job of content.jobs.filter((row) => row.plays?.armed === true).map((row) => row.typeId)) {
-      const good = armedClassOf(content, undefined, job)?.weaponGood;
+      const good = armedClassOf(content, job)?.weaponGood;
       const slug = content.goods.find((row) => row.typeId === good)?.id ?? `good ${good}`;
       const armed = WARRIOR_SPEC_BY_WEAPON_GOOD_SLUG[slug];
       const byJob = ADULT_CHARACTER_BY_JOB[job];

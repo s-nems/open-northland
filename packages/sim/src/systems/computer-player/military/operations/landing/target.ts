@@ -211,13 +211,9 @@ export function landingObjective(
   return best === null ? null : { entity: best.entity, node: best.approach, at: best.at };
 }
 
-/** The towers of `sources` that reach `at` ({@link sourcesReaching}), the building `except` left out. */
-export function towersReaching(
-  sources: readonly FireSource[],
-  at: HalfCellNode,
-  except?: Entity,
-): readonly FireSource[] {
-  return sourcesReaching(sources, at, except).filter((s) => s.tower);
+/** The towers of `sources` that reach `at` ({@link sourcesReaching}). */
+export function towersReaching(sources: readonly FireSource[], at: HalfCellNode): readonly FireSource[] {
+  return sourcesReaching(sources, at).filter((s) => s.tower);
 }
 
 /**

@@ -45,7 +45,7 @@ export class GroupLanes {
         x: this.terrain.xOf(next),
         y: this.terrain.yOf(next),
         cost: this.steps.costAt(index),
-        weight: this.terrain.routeWeightAt(next, 'land'),
+        weight: this.terrain.routeWeightAt(next),
       };
     });
     nodes.set(node, edges);
@@ -188,7 +188,7 @@ export class GroupLanes {
         y = terrain.yOf(original) + dy;
       if (!terrain.inBounds(x, y)) return null;
       const next = terrain.nodeAt(x, y);
-      if (terrain.routeWeightAt(next, 'land') > maxWeight) return null;
+      if (terrain.routeWeightAt(next) > maxWeight) return null;
       if (!this.joinsByStep(blocked, previous, next)) {
         // An odd row shift flips every node's row parity, where a slant edge leans the other way: walk it
         // as the straight row edge and the half-column step, through whichever middle is open.
@@ -223,7 +223,7 @@ export class GroupLanes {
     const onToRow = terrain.nodeAt(fromX, toY);
     const fromRowFarther = dy > 0 ? fromY > toY : fromY < toY;
     for (const middle of fromRowFarther ? [onFromRow, onToRow] : [onToRow, onFromRow]) {
-      if (terrain.routeWeightAt(middle, 'land') > maxWeight) continue;
+      if (terrain.routeWeightAt(middle) > maxWeight) continue;
       if (this.joinsByStep(blocked, from, middle) && this.joinsByStep(blocked, middle, to)) return middle;
     }
     return null;

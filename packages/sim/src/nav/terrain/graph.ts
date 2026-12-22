@@ -335,10 +335,10 @@ export class TerrainGraph extends TerrainEdges {
    * The factor a route step onto `node` is weighed by, for a node the caller has bounds-checked. Original
    * behavior: the search charges each step the resistance of the node it leaves, so walkers keep to roads
    * and round sand and snow. Weighing the entered node by the step's world length is an approximation;
-   * on even steps it only shifts every route between two fixed ends by a constant. Ships sail unweighted.
+   * on even steps it only shifts every route between two fixed ends by a constant. Land alone is weighed:
+   * ships sail every node alike.
    */
-  routeWeightAt(node: NodeId, traversal: Traversal): Fixed {
-    if (traversal !== 'land') return ONE;
+  routeWeightAt(node: NodeId): Fixed {
     const factor = this.routeFactors[node];
     return factor === undefined ? ONE : (ROUTE_WEIGHT_BY_FACTOR[factor] ?? ONE);
   }
