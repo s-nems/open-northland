@@ -28,6 +28,7 @@ import {
   relaidGroundLattice,
   type TerrainCellBox,
 } from '@open-northland/map-format';
+import { joinedBox } from '@open-northland/render/data';
 import type { CheckRequest, CheckResponse } from './protocol.js';
 
 /** What the worker's global scope and a test's stand-in share. */
@@ -143,7 +144,7 @@ function noteChange(session: Session, change: PostedChange): void {
   for (const patch of change.patches) {
     if (!GROUND_LANES.has(patch.lane)) continue;
     const box = { minCol: patch.minX, maxCol: patch.maxX, minRow: patch.minY, maxRow: patch.maxY };
-    session.mainGround.changed = joinedCells(session.mainGround.changed, box);
+    session.mainGround.changed = joinedBox(session.mainGround.changed, box);
   }
 }
 
@@ -173,16 +174,6 @@ function renamedOutside(
     }
   }
   return false;
-}
-
-function joinedCells(a: TerrainCellBox | null, b: TerrainCellBox): TerrainCellBox {
-  if (a === null) return b;
-  return {
-    minCol: Math.min(a.minCol, b.minCol),
-    maxCol: Math.max(a.maxCol, b.maxCol),
-    minRow: Math.min(a.minRow, b.minRow),
-    maxRow: Math.max(a.maxRow, b.maxRow),
-  };
 }
 
 /** The main map's ground as it stands: read whole the first time, then laid again where it changed. */
