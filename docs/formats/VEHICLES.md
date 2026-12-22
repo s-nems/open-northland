@@ -93,8 +93,9 @@ still takes its bill (where the original sets it down is not confirmed); a ship 
 free-size field to admit `logicsize` at every body node, all on one water body; a parked vehicle
 counts as reason 9 only when its disc overlaps the vehicle-site body;
 regular houses instead push vehicles off their body and out of newly sealed nooks, leaving vehicles in
-open reserved margins in place (project rule), and so does a finished wall, a grown tree or a script's
-landscape; a failed search skips the turn, so the rotation moves on to the
+open reserved margins in place (project rule); a finished wall, a shut gate, a grown tree or a script's
+landscape moves only a vehicle whose anchor it covers or that it leaves no way out; a vehicle pushed off lands
+on the side it stood on while that side has room; a failed search skips the turn, so the rotation moves on to the
 workshop's other products, and the worker searches again only after the failed-goal memo's span; past its own workshop the fetch takes the nearest store
 the settler may reach, with no radius-40 cap; the finished site leaves without a collapse event and
 heaps any surplus delivered past the bill. The chest catapult takes the opener's tribe.

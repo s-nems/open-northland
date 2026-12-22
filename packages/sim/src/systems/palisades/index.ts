@@ -350,7 +350,7 @@ function gateClosingOccupied(
 }
 
 /** Whether a vehicle's anchor stands on one of `cells`, where a closed gate would hold it: a body wider
- *  than its node never drives off a wall. One that only reaches over them is pushed aside instead. */
+ *  than its node never drives off a wall. One that only reaches over them can still drive away. */
 function vehicleStandsOn(
   world: World,
   ctx: SystemContext,

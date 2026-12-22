@@ -181,6 +181,36 @@ describe('a wall site that rises', () => {
     expect(carcasses).not.toContainEqual({ hx: 6, hy: 6 });
   });
 
+  it('moves the catapult it seals in to free ground on that side of the line', () => {
+    const { sim, terrain } = fresh();
+    // The line runs along row 9 to the site and on along row 10; two posts south of it leave gaps only a
+    // man passes, so the catapult between them has its last way out north past the site.
+    const site = { hx: 12, hy: 10 };
+    for (let hx = 0; hx < WIDTH; hx++) if (hx !== site.hx) placeWall(sim, hx, hx < site.hx ? 9 : 10);
+    placeWall(sim, 10, 13);
+    placeWall(sim, 13, 13);
+    placeWall(sim, site.hx, site.hy, true);
+    sim.step();
+    const catapult = createVehicle(sim.world, ctxOf(sim), {
+      vehicleType: CATAPULT,
+      x: 12,
+      y: 12,
+      tribe: VIKING,
+      owner: OWNER,
+    });
+    if (catapult === null) throw new Error('setup: no catapult in the content');
+    // Men on the near ground, so free ground past the line lies nearer than any on this side.
+    for (const hy of [12, 14, 16]) for (let hx = 5; hx <= 19; hx += 2) standing(sim, hx, hy);
+
+    hammer(sim, siteAt(sim, site.hx, site.hy));
+    constructionSystem(sim.world, ctxOf(sim));
+    const blocked = dynamicBlockOverlay(sim.world, ctxOf(sim), terrain);
+    const disc = vehicleFootprintNodes(sim.world, sim.content, terrain, catapult);
+    expect(disc.filter((node) => blocked.has(node))).toEqual([]);
+    expect(nodeOf(sim, catapult)).not.toEqual({ hx: 12, hy: 12 });
+    expect(nodeOf(sim, catapult).hy).toBeGreaterThan(site.hy);
+  });
+
   it('waits out a traveller crossing its cells, then stands', () => {
     const { sim, terrain } = fresh();
     placeWall(sim, 6, 6, true);

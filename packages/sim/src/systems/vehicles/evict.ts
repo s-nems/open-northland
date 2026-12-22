@@ -14,7 +14,7 @@ import { hexDisc, vehicleAnchor, vehicleFootprintNodes } from '../footprint/vehi
 import { settlersByNode } from '../movement/settler-nodes.js';
 import { vehicleTraversal } from '../readviews/vehicles.js';
 import type { NodeBuckets } from '../spatial/nodes.js';
-import { endDrive, startVehicleDrive, vehicleWalkBlocks } from './movement.js';
+import { endDrive, startVehicleDrive, vehicleGroundBlocks, vehicleWalkBlocks } from './movement.js';
 import { vehicleIndex } from './registry.js';
 
 /** Project rule: placing or enlarging a house pushes overlapping vehicles and vehicles in newly sealed nooks onto free
@@ -24,32 +24,39 @@ export function evictVehiclesFromFootprint(world: World, ctx: SystemContext, bui
   const terrain = ctx.terrain;
   if (terrain === undefined) return;
   const body = walkBlockedBodyOf(world, ctx, terrain, building);
-  if (body !== null) evictVehiclesFromCells(world, ctx, terrain, body);
+  if (body !== null) evictVehicles(world, ctx, terrain, body, 'push');
 }
 
-/** {@link evictVehiclesFromFootprint} over cells that already block, such as a finished wall's body. */
+/** Move the vehicles that cells which just began to block, such as a finished wall's body, would hold: one
+ *  anchored on them, and one they leave no side to drive off by. One that only reaches over them drives
+ *  off by itself, so a gate that shuts never shoves a vehicle beside it. */
 export function evictVehiclesFromCells(
   world: World,
   ctx: SystemContext,
   terrain: TerrainGraph,
+  closed: ReadonlySet<NodeId>,
+): void {
+  evictVehicles(world, ctx, terrain, closed, 'leave');
+}
+
+/** What becomes of a vehicle whose disc reaches over the closed cells while it could still drive off. */
+type OverlapRule = 'push' | 'leave';
+
+function evictVehicles(
+  world: World,
+  ctx: SystemContext,
+  terrain: TerrainGraph,
   body: ReadonlySet<NodeId>,
+  overlap: OverlapRule,
 ): void {
   if (!vehicleTouches(world, ctx, terrain, body)) return;
   const blocked = dynamicBlockOverlay(world, ctx, terrain);
   const doors = buildingDoorwayNodes(world, ctx, terrain);
-  const evictees = vehicleIndex(world).all.filter((e) => {
-    const cells = vehicleFootprintNodes(world, ctx.content, terrain, e);
-    if (cells.some((node) => body.has(node))) return true;
-    if (!cells.some((node) => terrain.neighbours(node).some((next) => body.has(next)))) return false;
-    const anchor = vehicleAnchor(world, e);
-    const type = contentIndex(ctx.content).vehicles.get(world.get(e, Vehicle).vehicleType);
-    if (anchor === null || type === undefined || !terrain.inBounds(anchor.hx, anchor.hy)) return false;
-    const from = terrain.nodeAt(anchor.hx, anchor.hy);
-    if (doors.has(from)) return false;
-    const traversal = vehicleTraversal(type);
-    const walls = vehicleWalkBlocks(world, ctx, terrain, e, type);
-    return !hasOpenSide(terrain, from, walls, traversal);
-  });
+  const evictees: Evictee[] = [];
+  for (const e of vehicleIndex(world).all) {
+    const evictee = evicteeOf(world, ctx, terrain, body, doors, overlap, e);
+    if (evictee !== null) evictees.push(evictee);
+  }
   if (evictees.length === 0) return;
   const settlers = settlersByNode(world);
   // Own copy: each landing changes occupancy before the next vehicle chooses, in ascending entity id.
@@ -57,20 +64,16 @@ export function evictVehiclesFromCells(
   const cover = (nodes: readonly NodeId[], delta: number): void => {
     for (const node of nodes) occupied.set(node, (occupied.get(node) ?? 0) + delta);
   };
-  for (const e of evictees) {
-    const state = world.get(e, Vehicle);
-    const type = contentIndex(ctx.content).vehicles.get(state.vehicleType);
-    const anchor = vehicleAnchor(world, e);
-    if (type === undefined || anchor === null || !terrain.inBounds(anchor.hx, anchor.hy)) continue;
+  const ground: LandingGround = { blocked, doors, occupied, settlers };
+  const open = (node: NodeId): boolean => !blocked.has(node);
+  for (const { e, type, from, crosses } of evictees) {
     const previous = vehicleFootprintNodes(world, ctx.content, terrain, e);
     cover(previous, -1);
-    const landing = vehicleLanding(
-      terrain,
-      type,
-      terrain.nodeAt(anchor.hx, anchor.hy),
-      { blocked, doors, occupied, settlers },
-      (node) => !blocked.has(node) || body.has(node),
-    );
+    // The side it stands on first: past the body may lie the far side of a wall.
+    const beside = body.has(from) ? null : vehicleLanding(terrain, type, from, ground, open);
+    const landing =
+      beside ??
+      (crosses ? vehicleLanding(terrain, type, from, ground, (node) => open(node) || body.has(node)) : null);
     if (landing === null) {
       cover(previous, 1);
       continue;
@@ -92,6 +95,45 @@ export function evictVehiclesFromCells(
     }
     cover(vehicleFootprintNodes(world, ctx.content, terrain, e), 1);
   }
+}
+
+/** A vehicle to move off closed ground. */
+interface Evictee {
+  readonly e: Entity;
+  readonly type: VehicleType;
+  readonly from: NodeId;
+  /** The ground itself holds it, so with no landing on its side it may land past the closed cells. One held
+   *  by other vehicles alone waits for them to drive off. */
+  readonly crosses: boolean;
+}
+
+/** `e` as an {@link Evictee} of `body`, or null when it may stay. */
+function evicteeOf(
+  world: World,
+  ctx: SystemContext,
+  terrain: TerrainGraph,
+  body: ReadonlySet<NodeId>,
+  doors: ReadonlySet<NodeId>,
+  overlap: OverlapRule,
+  e: Entity,
+): Evictee | null {
+  const cells = vehicleFootprintNodes(world, ctx.content, terrain, e);
+  const overlaps = cells.some((node) => body.has(node));
+  if (!overlaps && !cells.some((node) => terrain.neighbours(node).some((next) => body.has(next))))
+    return null;
+  const anchor = vehicleAnchor(world, e);
+  const type = contentIndex(ctx.content).vehicles.get(world.get(e, Vehicle).vehicleType);
+  if (anchor === null || type === undefined || !terrain.inBounds(anchor.hx, anchor.hy)) return null;
+  const from = terrain.nodeAt(anchor.hx, anchor.hy);
+  if (body.has(from)) return { e, type, from, crosses: true };
+  const traversal = vehicleTraversal(type);
+  const pushed = overlaps && overlap === 'push';
+  if (!pushed) {
+    if (doors.has(from)) return null;
+    if (hasOpenSide(terrain, from, vehicleWalkBlocks(world, ctx, terrain, e, type), traversal)) return null;
+  }
+  const ground = vehicleGroundBlocks(world, ctx, terrain, e, type);
+  return { e, type, from, crosses: !hasOpenSide(terrain, from, ground, traversal) };
 }
 
 /** Whether any vehicle's disc covers one of `cells` or a node beside them, the only vehicles their closing
