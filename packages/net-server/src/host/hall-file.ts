@@ -16,7 +16,7 @@ export interface HallFile {
 }
 
 /** The hall kept in one JSON file, replaced whole through a temporary beside it. A file that does not
- *  parse is moved aside to `<path>.rejected` and the hall starts empty. */
+ *  read or parse is moved aside to `<path>.rejected` and the hall starts empty. */
 export function hallFile(path: string, read: () => HallRecord, log: RelayLog): HallFile {
   const temporary = `${path}.tmp`;
   let flushed = false;
@@ -62,20 +62,14 @@ export function hallFile(path: string, read: () => HallRecord, log: RelayLog): H
   };
 }
 
+/** The first save replaces the file at `path`, so one that did not give its record goes aside first. */
 function readInitial(path: string, log: RelayLog): HallRecord | null {
-  let text: string;
   try {
-    text = readFileSync(path, 'utf8');
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== 'ENOENT')
-      log('hall load failed', { path, ...faultFields(err) });
-    return null;
-  }
-  try {
-    const record = parseHallRecord(JSON.parse(text));
+    const record = parseHallRecord(JSON.parse(readFileSync(path, 'utf8')));
     log('hall loaded', { path, lines: record.chat.length, seen: record.seen.length });
     return record;
   } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
     log('hall rejected', { path, ...faultFields(err) });
     try {
       renameSync(path, `${path}.rejected`);

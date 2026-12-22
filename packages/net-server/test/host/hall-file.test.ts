@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -66,9 +66,15 @@ describe('hall file', () => {
     expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(RECORD);
   });
 
-  it('sets aside a file it cannot read', () => {
+  it.each([
+    [
+      'in another version',
+      (file: string) => writeFileSync(file, JSON.stringify({ ...RECORD, version: HALL_RECORD_VERSION + 1 })),
+    ],
+    ['unreadable', (file: string) => mkdirSync(file)],
+  ])('sets aside a file it finds %s, which its first save would replace', (_, put) => {
     const file = path();
-    writeFileSync(file, JSON.stringify({ ...RECORD, version: HALL_RECORD_VERSION + 1 }));
+    put(file);
     const log = vi.fn();
     expect(hallFile(file, () => RECORD, log).initial).toBeNull();
     expect(log).toHaveBeenCalledWith('hall rejected', expect.objectContaining({ path: file }));
