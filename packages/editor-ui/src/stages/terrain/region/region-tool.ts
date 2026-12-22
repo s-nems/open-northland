@@ -467,6 +467,8 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
   const drop = (node: Tile): void => {
     const held = entry();
     if (held === null) return;
+    // The map may have slid under a still pointer: the ghost and a refusal show where the drop landed.
+    hovered = node;
     const to = placeNear(held.region, node.col, node.row);
     if (!placeFits(held.region, to, terrain())) {
       draw();
