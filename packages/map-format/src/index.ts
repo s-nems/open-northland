@@ -313,6 +313,7 @@ export {
   RESULT_PICKS,
   SEAT_VALUES,
   SHARE_WHOLE_PCT,
+  type StoredValue,
   storedIn,
   UNTAGGED_GROUPS,
   type UntaggedGroup,

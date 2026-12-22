@@ -10,10 +10,12 @@ import {
   Count,
   FightExperiencePoints,
   FULL_DARKNESS_PCT,
+  type GoalModifiers,
   HEALTH_COMPARISONS,
   HOUSE_LANDSCAPE_OVERLAY_SLOTS,
   INFO_COUNT_ENEMIES,
   Int32,
+  type LiveParams,
   LOGIC_SOUND_NAMES,
   MAP_WEATHER_DENSITY_FULL,
   MAX_FISH_PER_SWARM,
@@ -25,8 +27,10 @@ import {
   MISSION_QUESTION_MAX_ANSWERS,
   MISSION_RESULTS,
   MISSION_WEATHER_DENSITY_SCALE,
+  type MissionGoal,
   type MissionGoalName,
   type MissionParamKind,
+  type MissionResult,
   type MissionResultName,
   type NameOf,
   type OpcodeRow,
@@ -444,7 +448,7 @@ type NamedId =
 type Entry<T> = T extends readonly (infer Item)[] ? Item : T;
 /** The values that hold such an id, alone or in a list. */
 type NamingValue = {
-  [Value in LineValue]: Extract<Entry<Stored<Value>>, NamedId> extends never ? never : Value;
+  [Value in LineValue]: Extract<Entry<StoredValue<Value>>, NamedId> extends never ? never : Value;
 }[LineValue];
 
 const TARGETS = {
@@ -504,7 +508,8 @@ export const SEAT_VALUES: ReadonlySet<LineValue> = new Set(['seat', 'wildSeat', 
 /** The field value of a time condition. */
 const TIME: LineValue = 'seconds';
 
-type Stored<Value extends LineValue> = z.output<(typeof LINE_VALUES)[Value]>;
+/** What a filled field of `Value` holds. */
+export type StoredValue<Value extends LineValue> = z.output<(typeof LINE_VALUES)[Value]>;
 
 /** A stored field: its name and what it holds. */
 interface FieldSpec {
@@ -823,16 +828,33 @@ type FormatKind = (typeof KIND_NAMES)[keyof typeof KIND_NAMES];
 
 /** A field of a line of our own, or one we add to a kind: it names the parameter the game reads it as,
  *  or the two an area's node and range are read as. */
-interface OwnField extends FieldSpec {
+interface OwnField<Param extends string = string> extends FieldSpec {
   /** The kinds of group a field of any of several takes. */
   readonly groups?: LineField['groups'];
-  readonly into: string | readonly [string, string];
+  readonly into: Param | readonly [Param, Param];
 }
 /** A field added to a kind that maps already hold: absent, it reads as `default`, which reproduces
  *  what the kind did before the field. */
-interface AddedField extends OwnField {
+interface AddedField<Param extends string = string> extends OwnField<Param> {
   readonly default: unknown;
 }
+
+type RunLine = MissionGoal | MissionResult;
+/** The parameters the game reads in a line of `Op`, of any of several. */
+type ParamOf<Op extends RunLine['opcode']> = Op extends unknown
+  ? Exclude<
+      keyof Extract<RunLine, { readonly opcode: Op }> & string,
+      'opcode' | keyof GoalModifiers | keyof LiveParams
+    >
+  : never;
+/** The fields of each of our own lines among `Name`, each over a parameter the line has. */
+type OwnFields<Name extends RunLine['opcode'], Original> = {
+  readonly [Op in Exclude<Name, Original>]: readonly OwnField<ParamOf<Op>>[];
+};
+/** The opcodes stored as `Kind`. */
+type OpcodeOf<Kind> = {
+  [Op in keyof typeof KIND_NAMES]: (typeof KIND_NAMES)[Op] extends Kind ? Op : never;
+}[keyof typeof KIND_NAMES];
 
 const COUNTER = { field: 'counter', value: 'counter', into: 'counter' } as const;
 const BUTTON = { field: 'button', value: 'button', into: 'button' } as const;
@@ -900,9 +922,7 @@ const OWN_GOAL_FIELDS = {
     { field: 'answer', value: 'questionAnswer', into: 'answer' },
     { field: 'seat', value: 'seat', into: 'player' },
   ],
-} as const satisfies Readonly<
-  Record<Exclude<MissionGoalName, NameOf<typeof MISSION_GOALS>>, readonly OwnField[]>
->;
+} as const satisfies OwnFields<MissionGoalName, NameOf<typeof MISSION_GOALS>>;
 const OWN_RESULT_FIELDS = {
   EquipHumans: [
     { field: 'people', value: 'people', into: 'humanId' },
@@ -1056,9 +1076,7 @@ const OWN_RESULT_FIELDS = {
   SetMapAreaMarkerFire: [OWN_AREA, { ...PLACED, into: 'flag' }, { ...STEP, into: 'index' }],
   SendHumanAlongRoute: [{ ...GROUP.people, into: 'humanId' }, ...ALONG_ROUTE],
   SendVehicleAlongRoute: [{ ...GROUP.vehicles, into: 'vehicleId' }, ...ALONG_ROUTE],
-} as const satisfies Readonly<
-  Record<Exclude<MissionResultName, NameOf<typeof MISSION_RESULTS>>, readonly OwnField[]>
->;
+} as const satisfies OwnFields<MissionResultName, NameOf<typeof MISSION_RESULTS>>;
 
 /** A kind that runs the opcode another kind stores, over fields of its own, each under one of the
  *  opcode's parameters. The import stores a line of the opcode as the opcode's kind, then as this one
@@ -1113,7 +1131,7 @@ const ADDED_FIELDS = {
   showInfoAnimalCountInArea: [COUNTED_SEAT],
   /** Not peaceful: the group's fighters attack what they meet on the way. */
   sendGroup: [PEACEFUL],
-} as const satisfies Readonly<Record<string, readonly AddedField[]>>;
+} as const satisfies { readonly [Kind in FormatKind]?: readonly AddedField<ParamOf<OpcodeOf<Kind>>>[] };
 
 /** An opcode a kind may run as, tried in its order: what the stored fields it does not read must
  *  hold for it, and the rings its range runs past the circle the line stores. */
@@ -1761,7 +1779,7 @@ type Specs<Own, P extends ParamKinds> = P extends readonly [
     ? [...Listed<KindSpec<Own, A>>]
     : [];
 
-type StoredOf<Spec> = Spec extends FieldSpec ? Stored<Spec['value']> : never;
+type StoredOf<Spec> = Spec extends FieldSpec ? StoredValue<Spec['value']> : never;
 type Defaulted = { readonly default: unknown };
 type LeftOut = { readonly optional: true };
 /** The always stored fields of specs `S`, each null while unfilled, the ones with a default, which a
