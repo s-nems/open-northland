@@ -13,7 +13,13 @@ import {
 } from '../script/lines.js';
 import { followingPlaces, isPointOrArea, movedPlaces } from '../script/places.js';
 import { ownerSeats, perSeatIds, THIS_SEAT } from '../script/seats.js';
-import { blockTexts, type ConvertedBlock, type PageView } from '../texts/briefing.js';
+import {
+  type BlockText,
+  type BriefingDocument,
+  blockTexts,
+  type ConvertedBlock,
+  type ConvertedView,
+} from '../texts/briefing.js';
 import {
   computerFigures,
   lineFigures,
@@ -69,9 +75,14 @@ export function referenceRefusals(
   for (const { subMap, documents, ids } of scopes) {
     const { script, briefing } = documents;
     const at: FindingDocument = { document: 'script', subMap };
-    const known = (path: FindingPath, id: string | undefined, declared: { has(id: string): boolean }) => {
+    const known = (
+      path: FindingPath,
+      id: string | undefined,
+      declared: { has(id: string): boolean },
+      document: FindingDocument = at,
+    ) => {
       if (id !== undefined && !declared.has(id))
-        refusals.push(refusal('references.dangling', at, path, { id }));
+        refusals.push(refusal('references.dangling', document, path, { id }));
     };
     const ofKind = <Kind extends string>(
       path: FindingPath,
@@ -287,34 +298,51 @@ export function referenceRefusals(
       else if (!takes.includes(found))
         refusals.push(refusal('references.wrongKind', pages, path, { id, expected: takes.join('|'), found }));
     };
-    const view = (path: FindingPath, shows: PageView | { readonly kind: 'empty' }) => {
-      if (shows.kind === 'person' || shows.kind === 'portrait')
-        group([...path, 'group'], shows.group, PEOPLE);
-    };
-    for (const [pageAt, page] of briefing.pages.entries()) {
-      if ('converted' in page) {
-        for (const [language, blocks] of Object.entries(page.converted) as [string, ConvertedBlock[]][]) {
-          for (const [blockAt, block] of blocks.entries()) {
-            const path = ['pages', pageAt, 'converted', language, blockAt];
-            if (block.kind === 'lookAtGroup') group([...path, 'group'], block.group, LOOKED_AT);
-            if (block.kind !== 'views') continue;
-            for (const [viewAt, shows] of block.views.entries()) view([...path, 'views', viewAt], shows);
-          }
-        }
-        continue;
-      }
-      for (const [blockAt, block] of page.layout.entries()) {
-        for (const { field, id } of blockTexts(block)) {
-          if (ids.texts.has(id)) continue;
-          const path = ['pages', pageAt, 'layout', blockAt, field];
-          refusals.push(refusal('references.dangling', pages, path, { id }));
-        }
-        if (block.kind === 'view') view(['pages', pageAt, 'layout', blockAt, 'shows'], block.shows);
-      }
+    for (const { path, texts, groups } of namedOnPages(briefing)) {
+      for (const { field, id } of texts) known([...path, field], id, ids.texts, pages);
+      for (const { at: inBlock, id, takes } of groups) group([...path, ...inBlock], id, takes);
     }
   }
   for (const loop of subMapLoopRefusals(starts)) refusals.push(loop);
   return refusals;
+}
+
+/** What one block of a page names, each by where in the block it stands. */
+interface NamedByBlock {
+  readonly path: FindingPath;
+  readonly texts: readonly BlockText[];
+  readonly groups: readonly {
+    readonly at: FindingPath;
+    readonly id: string;
+    readonly takes: readonly Group['kind'][];
+  }[];
+}
+
+/** What every block of the pages names, in order. */
+function namedOnPages(briefing: BriefingDocument): NamedByBlock[] {
+  const viewed = (at: FindingPath, shows: ConvertedView): NamedByBlock['groups'] =>
+    shows.kind === 'person' || shows.kind === 'portrait'
+      ? [{ at: [...at, 'group'], id: shows.group, takes: PEOPLE }]
+      : [];
+  const convertedGroups = (block: ConvertedBlock): NamedByBlock['groups'] => {
+    if (block.kind === 'lookAtGroup') return [{ at: ['group'], id: block.group, takes: LOOKED_AT }];
+    return block.kind === 'views' ? block.views.flatMap((shows, at) => viewed(['views', at], shows)) : [];
+  };
+  return briefing.pages.flatMap((page, pageAt): NamedByBlock[] => {
+    if ('converted' in page)
+      return (Object.entries(page.converted) as [string, ConvertedBlock[]][]).flatMap(([language, blocks]) =>
+        blocks.map((block, blockAt) => ({
+          path: ['pages', pageAt, 'converted', language, blockAt],
+          texts: [],
+          groups: convertedGroups(block),
+        })),
+      );
+    return page.layout.map((block, blockAt) => ({
+      path: ['pages', pageAt, 'layout', blockAt],
+      texts: blockTexts(block),
+      groups: block.kind === 'view' ? viewed(['shows'], block.shows) : [],
+    }));
+  });
 }
 
 /** The targets of a line's field that name a thing each seat may have one of. */
@@ -335,11 +363,7 @@ const SEAT_THINGS = {
  * by a unit of no such seat, by a place that is one place or by a page, and a rule for each seat
  * where one rule is read and none of them runs for the reader's every seat.
  */
-function seatRefusals(
-  script: ScriptDocument,
-  briefing: ValidatedScope['documents']['briefing'],
-  at: FindingDocument,
-): MapRefusal[] {
+function seatRefusals(script: ScriptDocument, briefing: BriefingDocument, at: FindingDocument): MapRefusal[] {
   const refusals: MapRefusal[] = [];
   const owned = perSeatIds(script);
   const ruleSeats = new Map<string, readonly number[]>();
@@ -386,27 +410,10 @@ function seatRefusals(
     }
   }
   const pages: FindingDocument = { document: 'briefing', subMap: at.subMap };
-  const shown = (path: FindingPath, id: string) => {
-    if (owned.has(id)) refusals.push(refusal('references.perSeatOutside', pages, path, { id }));
-  };
-  const view = (path: FindingPath, shows: PageView | { readonly kind: 'empty' }) => {
-    if (shows.kind === 'person' || shows.kind === 'portrait') shown([...path, 'group'], shows.group);
-  };
-  for (const [pageAt, page] of briefing.pages.entries()) {
-    if ('converted' in page) {
-      for (const [language, blocks] of Object.entries(page.converted) as [string, ConvertedBlock[]][]) {
-        for (const [blockAt, block] of blocks.entries()) {
-          const path = ['pages', pageAt, 'converted', language, blockAt];
-          if (block.kind === 'lookAtGroup') shown([...path, 'group'], block.group);
-          if (block.kind !== 'views') continue;
-          for (const [viewAt, shows] of block.views.entries()) view([...path, 'views', viewAt], shows);
-        }
-      }
-      continue;
-    }
-    for (const [blockAt, block] of page.layout.entries())
-      if (block.kind === 'view') view(['pages', pageAt, 'layout', blockAt, 'shows'], block.shows);
-  }
+  for (const { path, groups } of namedOnPages(briefing))
+    for (const { at: inBlock, id } of groups)
+      if (owned.has(id))
+        refusals.push(refusal('references.perSeatOutside', pages, [...path, ...inBlock], { id }));
   return [...thisSeatRefusals(script, at), ...refusals];
 }
 
