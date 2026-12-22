@@ -1453,24 +1453,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     escapeClaimed = controls.claimsEscape;
     overviewPress = controls.overviewPress;
 
-    const {
-      goodLabel,
-      buildingGeometry,
-      houseBodyOf,
-      overlayFrame,
-      signpostOverlayFrame,
-      litOverlayFrame,
-      dockOverlayFrame,
-      hudModelFor,
-      doorBadgesFor,
-      drawnDoorBadgesFor,
-      constructionSignsFor,
-      settlerBubblesFor,
-      lifeHeartsFor,
-      experienceStarsFor,
-      openDoorsFor,
-      roadEntrancesFor,
-    } = await createViewReadModels({
+    const models = await createViewReadModels({
       signpostReach: answers.signpostReach,
       inventoryVersion: answers.versions.unitPanel,
       probes: placementGates.probes,
@@ -1482,8 +1465,8 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       ...(deps.playerColourOf !== undefined ? { playerColourOf: deps.playerColourOf } : {}),
       selection: { ids: controls.selectedIds, version: controls.selectionVersion },
     });
-    pickableDoorBadges = () => drawnDoorBadgesFor(host.snapshot());
-    renderer.setHouseBodies(houseBodyOf);
+    pickableDoorBadges = () => models.drawnDoorBadgesFor(host.snapshot());
+    renderer.setHouseBodies(models.houseBodyOf);
 
     // The script's GUI markers draw over the world and under every HUD plane.
     const scriptOverlay = new Container();
@@ -1568,12 +1551,12 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       renderer,
       cameraCtl,
       ...(deps.elevation !== undefined ? { elevation: deps.elevation } : {}),
-      geometryOf: buildingGeometry,
+      geometryOf: models.buildingGeometry,
       clientToScreen: jumps.clientToScreen,
       ...drawn,
       clientToTile: (x, y) => toolPanel.clientToTile(x, y),
       claimPointer: (x, y) => controls.claimsPointer(x, y),
-      goodLabel,
+      goodLabel: models.goodLabel,
       seatTribeOf,
       seats: deps.rosterPlayers ?? [],
       ...(deps.playerColourOf !== undefined ? { seatColourOf: deps.playerColourOf } : {}),
@@ -1813,18 +1796,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       // A screenshot with the chrome hidden wants every occluder at its full opacity.
       fadeOccluders: () => revealOn && !hudHidden,
       geometryDebug: debugMounts.geometryDebug,
-      overlayFrame,
-      signpostOverlayFrame,
-      litOverlayFrame,
-      dockOverlayFrame,
-      hudModelFor,
-      doorBadgesFor,
-      constructionSignsFor,
-      settlerBubblesFor,
-      lifeHeartsFor,
-      experienceStarsFor,
-      openDoorsFor,
-      roadEntrancesFor,
+      models,
       canPlaceAt,
       shipWaterAt: placementGates.shipWaterAt,
       onShipWaterHint: (at) => {

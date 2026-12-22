@@ -13,11 +13,8 @@ import {
   type BerthMark,
   cameraViewport,
   type DrawItem,
-  type HudModel,
   type MapPing,
-  type PlacementOverlayCell,
   SPRITE_CULL_MARGIN,
-  type Viewport,
 } from '@open-northland/render';
 import { type FogView, type SimEvent, TICKS_PER_SECOND, type WorldSnapshot } from '@open-northland/sim';
 import { recordTickDiagnostics } from '@open-northland/world/diag/session';
@@ -28,13 +25,7 @@ import { stopsClockForHandover } from '@open-northland/world/session/handover-st
 import type { SignpostMapOverlay } from '@open-northland/world-view/map-overlays/signposts';
 import type { Tile } from '@open-northland/world-view/picking';
 import type { GhostPlotAt } from '@open-northland/world-view/placement/ghost-plot';
-import type {
-  LitAnswers,
-  makeDockOverlaySource,
-  makeLitOverlaySource,
-  makeOverlayFrameSource,
-  makeSignpostOverlaySource,
-} from '@open-northland/world-view/placement/overlay';
+import type { LitAnswers } from '@open-northland/world-view/placement/overlay';
 import { framePhaseEmitter } from '../../diag/instruments.js';
 import type { DiplomacyMap } from '../../hud/diplomacy-map/index.js';
 import type { MinimapHandle } from '../../hud/minimap/index.js';
@@ -49,11 +40,6 @@ import type { GameToolPanelHandle } from '../game-tool-panel.js';
 import { createFellingPresenter } from '../map-objects/felling-presenter.js';
 import { placementCursor } from '../placement/cursor.js';
 import {
-  type computeConstructionSigns,
-  type computeDoorBadges,
-  type computeExperienceStars,
-  type computeLifeHearts,
-  type computeSettlerBubbles,
   type FogGates,
   type GeometryDebugOverlay,
   harshestStance,
@@ -67,6 +53,7 @@ import type { WorldHover } from '../world-hover.js';
 import { presentCombatEffects, type TickEffects } from './combat-effects.js';
 import type { GameViewDeps } from './game-view.js';
 import type { PerfReadout } from './perf-readout.js';
+import type { ViewReadModels } from './read-models.js';
 
 /** Everything the per-frame loop reads, assembled once by the mount phase. */
 export interface FrameLoopDeps {
@@ -103,40 +90,8 @@ export interface FrameLoopDeps {
   /** Whether the see-through view is on: every standing sprite on the screen draws translucent. */
   readonly fadeOccluders: () => boolean;
   readonly geometryDebug: GeometryDebugOverlay;
-  readonly overlayFrame: ReturnType<typeof makeOverlayFrameSource>;
-  /** The erect-signpost band probe, live while signpost placement mode is active. */
-  readonly signpostOverlayFrame: ReturnType<typeof makeSignpostOverlaySource>;
-  readonly litOverlayFrame: ReturnType<typeof makeLitOverlaySource>;
-  /** The mooring-spot band probe, live while a ship's dock pick is armed. */
-  readonly dockOverlayFrame: ReturnType<typeof makeDockOverlaySource>;
-  /** The seat's per-tick HUD figures, memoized by snapshot identity, so it rebuilds per tick rather
-   *  than per RAF. */
-  readonly hudModelFor: (snap: WorldSnapshot) => HudModel;
-  /** Memoized by snapshot identity and the screen, and fog-filtered. */
-  readonly doorBadgesFor: (snap: WorldSnapshot, viewport?: Viewport) => ReturnType<typeof computeDoorBadges>;
-  /** One stand per site door; memoized by snapshot identity and fog-filtered. */
-  readonly constructionSignsFor: (snap: WorldSnapshot) => ReturnType<typeof computeConstructionSigns>;
-  /** Memoized by snapshot identity, the noted settlers and the screen, and fog-filtered. */
-  readonly settlerBubblesFor: (
-    snap: WorldSnapshot,
-    noted: ReadonlySet<number>,
-    viewport?: Viewport,
-  ) => ReturnType<typeof computeSettlerBubbles>;
-  /** Memoized by snapshot identity, the screen and the selection version, and fog-filtered. */
-  readonly lifeHeartsFor: (snap: WorldSnapshot, viewport?: Viewport) => ReturnType<typeof computeLifeHearts>;
-  /** Memoized by snapshot identity, the screen and the selection version, and fog-filtered. */
-  readonly experienceStarsFor: (
-    snap: WorldSnapshot,
-    viewport?: Viewport,
-  ) => ReturnType<typeof computeExperienceStars>;
-  /** Memoized by snapshot identity and the screen; the same set while its members hold. */
-  readonly openDoorsFor: (snap: WorldSnapshot, viewport: Viewport) => ReadonlySet<number>;
-  /** Memoized by snapshot identity, the side and the screen, and fog-filtered. */
-  readonly roadEntrancesFor: (
-    snap: WorldSnapshot,
-    owner: number,
-    viewport: Viewport,
-  ) => readonly PlacementOverlayCell[];
+  /** What the world shows of each snapshot, every model memoized by its snapshot. */
+  readonly models: ViewReadModels;
   readonly canPlaceAt: CanPlaceAt;
   /** The held building's ground at a node, marked under its ghost, from its look's footprint. */
   readonly ghostPlotAt: GhostPlotAt;
@@ -217,18 +172,6 @@ export function startFrameLoop(loop: FrameLoopDeps): RafLoop {
     worldHover,
     fadeOccluders,
     geometryDebug,
-    overlayFrame,
-    signpostOverlayFrame,
-    litOverlayFrame,
-    dockOverlayFrame,
-    hudModelFor,
-    doorBadgesFor,
-    constructionSignsFor,
-    settlerBubblesFor,
-    lifeHeartsFor,
-    experienceStarsFor,
-    openDoorsFor,
-    roadEntrancesFor,
     canPlaceAt,
     ghostPlotAt,
     footprintOf,
@@ -244,6 +187,20 @@ export function startFrameLoop(loop: FrameLoopDeps): RafLoop {
     pointer: pointerAt,
     syncViewport,
   } = loop;
+  const {
+    overlayFrame,
+    signpostOverlayFrame,
+    litOverlayFrame,
+    dockOverlayFrame,
+    hudModelFor,
+    doorBadgesFor,
+    constructionSignsFor,
+    settlerBubblesFor,
+    lifeHeartsFor,
+    experienceStarsFor,
+    openDoorsFor,
+    roadEntrancesFor,
+  } = loop.models;
   const { app, renderer, host, cameraCtl } = deps;
   const localPlayer = deps.localPlayer ?? HUMAN_PLAYER;
   // The ship-water verdict the ghost warns with reads fenced: a failed answer warns at nothing this frame
