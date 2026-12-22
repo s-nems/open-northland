@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFilmJobs } from '../../../../src/uploads/film/jobs.js';
 import type { FilmOutcome } from '../../../../src/uploads/film/protocol.js';
 import { MAX_SUBTITLES_UPLOAD_BYTES } from '../../../../src/uploads/subtitles.js';
+import { stubObjectUrls } from '../../../support/game-sounds.js';
 import { stubRulesLayout } from '../../../support/rules-stage.js';
 import {
   choose,
@@ -62,7 +63,7 @@ async function openFiles(answers: Record<string, Promise<FilmOutcome>> = {}) {
 
 beforeEach(() => {
   stubRulesLayout();
-  vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:file', revokeObjectURL: () => {} }));
+  stubObjectUrls();
 });
 afterEach(() => {
   vi.restoreAllMocks();

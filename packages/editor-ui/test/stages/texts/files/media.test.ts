@@ -4,6 +4,7 @@ import { openMapModel } from '@open-northland/editor/model';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { textsFixture } from '../../../../../editor/test/fixtures/texts.js';
 import { createFileMedia } from '../../../../src/stages/texts/files/media.js';
+import { stubObjectUrls } from '../../../support/game-sounds.js';
 
 /** Seconds the test's recording lasts. */
 const LENGTH_S = 60;
@@ -21,7 +22,7 @@ function opened() {
 let playing: HTMLMediaElement | null = null;
 
 beforeEach(() => {
-  vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:file', revokeObjectURL: () => {} }));
+  stubObjectUrls();
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (this: HTMLMediaElement) {
     playing = this;
     return Promise.resolve();
@@ -31,7 +32,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  vi.unstubAllGlobals();
   playing = null;
 });
 

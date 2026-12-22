@@ -4,6 +4,7 @@ import type { MapModel } from '@open-northland/editor/model';
 import type { MapDocuments, Page, PageId, Rule } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { textsFixture } from '../../../../../editor/test/fixtures/texts.js';
+import { stubObjectUrls } from '../../../support/game-sounds.js';
 import {
   buttonNamed,
   choose,
@@ -646,11 +647,9 @@ describe('the slots of a page`s files', () => {
     return { ...opened, answers: uploads.answers };
   }
 
+  let objectUrls: ReturnType<typeof stubObjectUrls>;
   beforeEach(() => {
-    vi.stubGlobal(
-      'URL',
-      Object.assign(URL, { createObjectURL: () => 'blob:file', revokeObjectURL: () => {} }),
-    );
+    objectUrls = stubObjectUrls();
   });
 
   it('sets the picture and each language`s recording from the map`s files, one undo step each', async () => {
@@ -712,7 +711,7 @@ describe('the slots of a page`s files', () => {
     expect(toasts.at(-1)).toBe(
       'Obraz „fiord.png” zapisano jako PNG: 1 KiB. Poprzedni plik „obraz nr 1” zostaje w zakładce Pliki jako nieużywany.',
     );
-    expect(pictureSlot().querySelector('img')?.getAttribute('src')).toBe('blob:file');
+    expect(pictureSlot().querySelector('img')?.getAttribute('src')).toBe(objectUrls.made.at(-1));
     const fiord = model.meta.assets.at(-1)?.id;
     history.undo();
     expect(model.meta.assets.map((asset) => asset.id)).not.toContain(fiord);

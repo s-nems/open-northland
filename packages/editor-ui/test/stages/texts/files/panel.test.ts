@@ -16,7 +16,7 @@ import { createRoomSize } from '../../../../src/stages/texts/files/room-size.js'
 import { createTextsStage, type TextsStage } from '../../../../src/stages/texts/stage.js';
 import type { UploadOutcome } from '../../../../src/uploads/convert.js';
 import { createFilmJobs } from '../../../../src/uploads/film/jobs.js';
-import { testSoundPlayer } from '../../../support/game-sounds.js';
+import { stubObjectUrls, testSoundPlayer } from '../../../support/game-sounds.js';
 import { buttonNamed, click, stubRulesLayout } from '../../../support/rules-stage.js';
 import {
   choose as chooseFile,
@@ -122,12 +122,10 @@ const choose = (selector: string, file: File) =>
 const text = (selector: string) => document.querySelector(selector)?.textContent;
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+let objectUrls: ReturnType<typeof stubObjectUrls>;
 beforeEach(() => {
   stubRulesLayout();
-  vi.stubGlobal(
-    'URL',
-    Object.assign(URL, { createObjectURL: () => 'blob:picture', revokeObjectURL: () => {} }),
-  );
+  objectUrls = stubObjectUrls();
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -373,7 +371,9 @@ describe('the map picture slot', () => {
     choose(slot, new File([new Uint8Array(1)], 'mapa.png', { type: 'image/png' }));
     await settled();
     expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.mapPicture', params: { name: 'mapa.png' } });
-    expect(document.querySelector('.editor-texts__cardpicture')?.getAttribute('src')).toBe('blob:picture');
+    expect(document.querySelector('.editor-texts__cardpicture')?.getAttribute('src')).toBe(
+      objectUrls.made.at(-1),
+    );
     answers.set('druga.png', Promise.resolve(picture(200, 200, { width: 200, height: 200 }, 'image/webp')));
     choose(slot, new File([new Uint8Array(1)], 'druga.png', { type: 'image/png' }));
     await settled();

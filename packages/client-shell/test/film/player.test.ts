@@ -116,9 +116,10 @@ beforeEach(() => {
       disconnect() {}
     },
   );
-  HTMLMediaElement.prototype.play = vi.fn(() => Promise.resolve());
-  HTMLMediaElement.prototype.pause = vi.fn();
-  HTMLMediaElement.prototype.load = vi.fn();
+  const media = HTMLMediaElement.prototype;
+  vi.spyOn(media, 'play').mockResolvedValue();
+  vi.spyOn(media, 'pause').mockReturnValue();
+  vi.spyOn(media, 'load').mockReturnValue();
   // A browser's media element reports no error until one happens; jsdom has no `error` at all.
   Object.defineProperty(HTMLMediaElement.prototype, 'error', { configurable: true, get: () => null });
   plane = document.createElement('div');
@@ -128,6 +129,8 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  Reflect.deleteProperty(HTMLMediaElement.prototype, 'error');
   document.body.replaceChildren();
 });
 
@@ -207,18 +210,19 @@ describe('a film', () => {
     expect([row()?.hidden, controlButtons().skip.hidden]).toEqual([false, false]);
     plane.replaceChildren();
 
-    HTMLMediaElement.prototype.play = vi.fn(() => Promise.reject(new DOMException('', 'NotAllowedError')));
+    const started = vi.mocked(HTMLMediaElement.prototype.play);
+    started.mockRejectedValue(new DOMException('', 'NotAllowedError'));
     void play({ size: 'window' });
     await vi.waitFor(() => expect(controlButtons().play.hidden).toBe(false), SOON);
     expect([row()?.hidden, controlButtons().skip.hidden]).toEqual([false, true]);
-    HTMLMediaElement.prototype.play = vi.fn(() => Promise.resolve());
+    started.mockResolvedValue();
     controlButtons().play.click();
     expect(row()?.hidden).toBe(true);
   });
 
   it('keeps Play hidden and only Skip when the picture fails during its pending start', async () => {
     const starts: ((error: DOMException) => void)[] = [];
-    HTMLMediaElement.prototype.play = vi.fn(
+    vi.mocked(HTMLMediaElement.prototype.play).mockImplementation(
       () => new Promise<void>((_resolve, reject) => starts.push(reject)),
     );
     const done = play();

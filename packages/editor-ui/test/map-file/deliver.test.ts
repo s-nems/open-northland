@@ -2,6 +2,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { type EditorMessages, loadEditorMessages } from '../../src/i18n/index.js';
 import { deliverMapFile, fittedFileName, mapFileName } from '../../src/map-file/deliver.js';
+import { stubObjectUrls } from '../support/game-sounds.js';
 
 let words: EditorMessages['mapFile'];
 beforeAll(async () => {
@@ -60,13 +61,13 @@ describe('a map’s file handed to the author', () => {
   it('downloads in a browser under its name, and the keyboard stays where it was', async () => {
     const held = document.body.appendChild(document.createElement('button'));
     held.focus();
-    vi.stubGlobal('URL', { ...URL, createObjectURL: () => 'blob:map', revokeObjectURL: () => undefined });
+    const { made } = stubObjectUrls();
     const clicked: { download: string; href: string }[] = [];
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
       clicked.push({ download: this.download, href: this.href });
     });
     expect(await deliverMapFile(ZIP, 'Dolina.zip')).toEqual({ kind: 'saved', name: 'Dolina.zip' });
-    expect(clicked).toEqual([{ download: 'Dolina.zip', href: 'blob:map' }]);
+    expect(clicked).toEqual([{ download: 'Dolina.zip', href: made[0] }]);
     expect(document.activeElement).toBe(held);
     expect(document.querySelector('a')).toBeNull();
   });
