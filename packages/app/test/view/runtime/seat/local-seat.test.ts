@@ -35,11 +35,12 @@ it('refuses the orders of a defeated seat, which still sees its own world', () =
 
 it("turns a room's player into a watcher of every seat, whose own seat answers the reads that need one", () => {
   const { seat } = seated({ observerSeats: WATCHABLE });
+  seat.watch(OTHER);
   expect([seat.viewer.seat(), seat.watching()]).toEqual([OWN, false]);
   seat.startWatching();
   expect([seat.viewer.seat(), seat.viewer.sharedSight(), seat.viewerPlayer()]).toEqual([null, true, OWN]);
   expect([seat.readOnly(), seat.ordersRefusal()]).toEqual([true, messages().hud.ordersRefusedWatching]);
-  seat.switchable?.watch(OTHER);
+  seat.watch(OTHER);
   expect(seat.viewerPlayer()).toBe(OTHER);
 });
 

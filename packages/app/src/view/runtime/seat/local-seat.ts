@@ -7,6 +7,7 @@ import {
   type SwitchableViewerSeat,
   switchableViewerSeat,
   type ViewerSeat,
+  type WatchTarget,
 } from '@open-northland/world/game/viewer-seat';
 import type { SessionHost } from '@open-northland/world/session/index';
 import { rememberedFog, viewerFog } from '../viewer-fog.js';
@@ -24,6 +25,8 @@ export interface LocalSeat {
   /** A shared session's player starts on their own seat and may turn to watching after a result. */
   watching(): boolean;
   startWatching(): void;
+  /** Follows `target`, which only a watcher may. */
+  watch(target: WatchTarget): void;
   /** Whether the client's orders go nowhere: a watcher's, and those of a seat the sim refuses as defeated. */
   readOnly(): boolean;
   /** Why the HUD issues no orders, which its standing line says; null while it does. */
@@ -60,6 +63,9 @@ export function createLocalSeat(deps: {
       watching = true;
       // A client without a picker keeps the seat it follows.
       switchable?.watch(PLAYERS_SIGHT);
+    },
+    watch(target) {
+      if (watching) switchable?.watch(target);
     },
     readOnly: () => watching || host.seatOrdersRefused(player),
     ordersRefusal() {

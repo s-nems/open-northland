@@ -873,9 +873,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           : {
               watchable: {
                 seats: () => (watching() ? sightSeats : NO_SEATS),
-                watch: (seat: number) => {
-                  if (watching()) switchableSeat.watch(seat);
-                },
+                watch: localSeat.watch,
               },
             }),
       },
@@ -958,9 +956,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
               seats: deps.observerSeats,
               ...(deps.seatedNickOf === undefined ? {} : { nickOf: deps.seatedNickOf }),
               enabled: watching,
-              onWatch: (seat) => {
-                if (watching()) switchableSeat.watch(seat);
-              },
+              onWatch: localSeat.watch,
               standings: () => standingsFor(host.snapshot()),
               army: (seat) => seatArmy(host.snapshot(), seat, host.content),
               ...(deps.observer === true && !sharedClock ? { matchSummary: () => verdict?.peek() } : {}),
@@ -1600,7 +1596,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           bindings: keyBindings,
           seats: sightSeats,
           active: () => watching() && !modalOpen(),
-          watch: (target) => switchableSeat.watch(target),
+          watch: localSeat.watch,
         }),
       );
     }
