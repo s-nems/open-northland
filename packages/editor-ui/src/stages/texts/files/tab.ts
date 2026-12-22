@@ -2,55 +2,31 @@ import type { AssetId, Language } from '@open-northland/data';
 import type { AssetUse } from '@open-northland/editor/assets';
 import type { EditorDocument } from '@open-northland/editor/model';
 import { countText, formatMessage } from '@open-northland/i18n';
-import { type Asset, type AssetKind, assetKindOf, MAX_LABEL_CHARS } from '@open-northland/map-format';
+import { type Asset, assetKindOf } from '@open-northland/map-format';
 import { GLYPH } from '@open-northland/ui/icons';
-import {
-  button,
-  element,
-  isDisabled,
-  setAttribute,
-  setDisabled,
-  setHidden,
-  setTip,
-  write,
-} from '@open-northland/ui/parts/dom';
-import { quietTextField } from '@open-northland/ui/parts/text-field';
+import { button, element, setHidden, write } from '@open-northland/ui/parts/dom';
 import { createExplanation } from '../../../controls/explanation.js';
 import { createFlash } from '../../../controls/flash.js';
-import { iconButton, REMOVING } from '../../../controls/icon-button.js';
 import { noteLine } from '../../../controls/note.js';
-import { showStored, takeBackOnEscape, writeStored } from '../../../controls/stored-text.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 import type { PosterWait } from '../../../uploads/film/jobs.js';
+import { createFileRow, type FileRowDeps, type HeldFileRow } from './file-row.js';
 import {
-  cancelButton,
   createFilmJobRow,
   FILM_ACCEPT,
   type FilmJobView,
   type FilmRowEvents,
   posterWaitRow,
-  progressLine,
   SUBTITLES_ACCEPT,
   type SubtitlesLine,
-  subtitlesRow,
 } from './film-rows.js';
-import { lengthText } from './film-words.js';
+import { createMeters } from './meters.js';
+import { createRefusalNote } from './refusal-note.js';
 import type { RoomSizeState } from './room-size.js';
+import { keepingRowFocus } from './row-focus.js';
 import type { PendingUpload } from './session.js';
-import { budgetSize, type FileWordsContext, fileSize, mib, recordingMinutes, useText } from './words.js';
+import { type FileWordsContext, mib, recordingMinutes } from './words.js';
 import './files.css';
-
-/** The glyph beside a file's name, by its kind. */
-const KIND_GLYPH: Readonly<Record<AssetKind, string>> = {
-  picture: SHELL_GLYPH.picture,
-  recording: SHELL_GLYPH.sound,
-  film: SHELL_GLYPH.film,
-  subtitles: SHELL_GLYPH.alignLeft,
-};
-
-/** From this share of the cap the budget bar warns, an editor design value. */
-const BUDGET_WARN_SHARE = 0.85;
-const PERCENT = 100;
 
 /** What a picker offers for each kind of upload; the content decides
  *  what a file is, never this list. */
@@ -180,48 +156,6 @@ export interface FilesTab {
   focusRefusal(row: AssetId | null): void;
 }
 
-/** One bar of „Pliki” with its line above and, where it has one, its note below. */
-interface MeterView {
-  /** How full the bar is, 1 at its limit. */
-  readonly share: number;
-  readonly line: string;
-  readonly tip: string;
-  readonly label: string;
-  readonly note: string | null;
-}
-
-/** A bar that fills plain, striped gold from `BUDGET_WARN_SHARE` and striped red at its limit. */
-function createMeter(meter: 'files' | 'films' | 'room'): {
-  readonly root: HTMLElement;
-  show(view: MeterView): void;
-} {
-  const root = element('div', 'editor-files__budget');
-  root.dataset.meter = meter;
-  const line = element('p', 'editor-files__budgetline');
-  const bar = element('div', 'editor-files__bar');
-  bar.setAttribute('role', 'progressbar');
-  bar.setAttribute('aria-valuemin', '0');
-  bar.setAttribute('aria-valuemax', String(PERCENT));
-  const fill = element('i', '');
-  bar.append(fill);
-  const note = element('p', 'editor-note');
-  root.append(line, bar, note);
-  return {
-    root,
-    show(view) {
-      write(line, view.line);
-      setTip(root, view.tip);
-      root.dataset.state = view.share >= 1 ? 'full' : view.share >= BUDGET_WARN_SHARE ? 'near' : 'ok';
-      const shown = Math.min(1, view.share);
-      fill.style.width = `${shown * PERCENT}%`;
-      setAttribute(bar, 'aria-valuenow', String(Math.round(shown * PERCENT)));
-      setAttribute(bar, 'aria-label', view.label);
-      setHidden(note, view.note === null);
-      write(note, view.note ?? '');
-    },
-  };
-}
-
 /** The tab „Pliki”. A picture's row shows it small once the row comes into view; a row takes the
  *  keyboard itself after the file before it went. */
 export function createFilesTab(context: () => FileWordsContext, events: FilesTabEvents): FilesTab {
@@ -229,9 +163,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
   const box = element('div', 'editor-files__box');
   root.append(box);
 
-  const budget = createMeter('files');
-  const filmBudget = createMeter('films');
-  const room = createMeter('room');
+  const meters = createMeters(context);
 
   const filePicker = (multiple: boolean, picked: (files: readonly File[]) => void): HTMLInputElement => {
     const input = element('input', '');
@@ -318,16 +250,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
     if (files.length > 0) events.add(files);
   });
 
-  const alert = (className: string): { node: HTMLElement; list: HTMLElement; dismiss: HTMLButtonElement } => {
-    const node = element('div', `editor-files__error ${className}`);
-    node.setAttribute('role', 'alert');
-    const list = element('ul', 'editor-files__errorlist');
-    const dismiss = button('on-button');
-    dismiss.addEventListener('click', () => events.dismiss());
-    node.append(element('span', 'editor-files__errorglyph', GLYPH.warning), list, dismiss);
-    return { node, list, dismiss };
-  };
-  const error = alert('');
+  const error = createRefusalNote('', () => events.dismiss());
 
   const empty = element('div', 'editor-files__empty');
   const table = element('table', 'editor-files__table');
@@ -339,46 +262,13 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
   const removeUnused = button('editor-texts__link');
   removeUnused.addEventListener('click', () => events.removeUnused());
   unusedLine.append(unusedText, removeUnused);
-  box.append(budget.root, filmBudget.root, room.root, lead, help.text, error.node, empty, table, unusedLine);
+  box.append(...meters.elements, lead, help.text, error.element, empty, table, unusedLine);
 
   const cell = (text: string, className = ''): HTMLTableCellElement => {
     const node = element('td', className);
     write(node, text);
     return node;
   };
-  const action = (label: string, run: () => void, className = 'on-button'): HTMLButtonElement => {
-    const control = button(className);
-    write(control, label);
-    control.addEventListener('click', () => {
-      if (!isDisabled(control)) run();
-    });
-    return control;
-  };
-  /** An action of a file's row as an icon; `tip` says more than its name where the name is not enough. */
-  const rowIcon = (
-    glyph: string,
-    label: string,
-    run: () => void,
-    kind?: typeof REMOVING,
-    tip = label,
-  ): HTMLButtonElement => {
-    const control = iconButton(glyph, label, kind);
-    setTip(control, tip);
-    control.addEventListener('click', () => {
-      if (!isDisabled(control)) run();
-    });
-    return control;
-  };
-  const lines = (list: HTMLElement, texts: readonly string[]): void => {
-    list.replaceChildren(
-      ...texts.map((text) => {
-        const item = element('li', '');
-        write(item, text);
-        return item;
-      }),
-    );
-  };
-
   /** Sets a picture's thumbnail once its row comes into view, so a long list asks for no file it
    *  does not show. */
   const inView =
@@ -396,194 +286,20 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
           { root },
         );
 
-  interface HeldRow {
-    row: FileRow;
-    readonly tr: HTMLTableRowElement;
-    readonly nameInput: HTMLInputElement;
-    readonly uploaded: HTMLElement;
-    readonly missing: HTMLElement;
-    readonly thumb: HTMLImageElement | null;
-    readonly kindCell: HTMLTableCellElement;
-    readonly sizeCell: HTMLTableCellElement;
-    readonly usesCell: HTMLTableCellElement;
-    readonly actionsCell: HTMLTableCellElement;
-    /** A film's line of subtitles, kept while its lines stay the same so the keyboard stays in it. */
-    subtitles: { readonly key: string; readonly tr: HTMLTableRowElement } | null;
-  }
+  const rowDeps: FileRowDeps = {
+    context,
+    events,
+    columns: () => heads().length,
+    replace(row) {
+      replacing = row;
+      replacer.accept = UPLOAD_ACCEPT[assetKindOf(row.asset.type)];
+      replacer.click();
+    },
+    films: filmEvents,
+    thumbInView: (image) => inView?.observe(image),
+  };
   /** Kept per listed asset while it stays in the table, so typing in its name field survives redraws. */
-  const heldRows = new Map<AssetId, HeldRow>();
-
-  function createHeldRow(row: FileRow): HeldRow {
-    const kind = assetKindOf(row.asset.type);
-    const tr = element('tr', 'editor-files__row');
-    tr.tabIndex = -1;
-    tr.dataset.asset = row.asset.id;
-    const nameCellNode = element('td', '');
-    const labelWrap = element('span', 'editor-files__name', KIND_GLYPH[kind]);
-    let thumb: HTMLImageElement | null = null;
-    if (kind === 'picture' || kind === 'film') {
-      thumb = element('img', 'editor-files__rowthumb');
-      thumb.alt = '';
-      // A film shows its poster.
-      thumb.dataset.thumb = row.film?.poster ?? row.asset.id;
-      labelWrap.prepend(thumb);
-    }
-    const names = element('span', 'editor-files__names');
-    const nameInput = quietTextField(
-      element('input', 'editor-textfield editor-files__nameinput editor-maptext'),
-    );
-    nameInput.type = 'text';
-    nameInput.maxLength = MAX_LABEL_CHARS;
-    const uploaded = element('small', 'editor-files__uploaded');
-    names.append(nameInput, uploaded);
-    labelWrap.append(names);
-    const missing = element('small', 'editor-files__missing');
-    nameCellNode.append(labelWrap, missing);
-
-    const kindCell = element('td', '');
-    const sizeCell = element('td', 'editor-files__size');
-    const usesCell = element('td', 'editor-files__uses');
-    const actionsCell = element('td', 'editor-files__actions');
-    tr.append(nameCellNode, kindCell, sizeCell, usesCell, actionsCell);
-
-    const held: HeldRow = {
-      row,
-      tr,
-      nameInput,
-      uploaded,
-      missing,
-      thumb,
-      kindCell,
-      sizeCell,
-      usesCell,
-      actionsCell,
-      subtitles: null,
-    };
-    const commitName = (): void => {
-      events.rename(held.row, nameInput.value);
-      writeStored(nameInput, held.row.label);
-    };
-    nameInput.addEventListener('change', commitName);
-    nameInput.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' && !event.isComposing) commitName();
-    });
-    takeBackOnEscape(nameInput, () => held.row.label);
-    return held;
-  }
-
-  function updateHeldRow(held: HeldRow, row: FileRow, view: FilesTabView): HTMLTableRowElement[] {
-    held.row = row;
-    const { words } = context();
-    const kind = assetKindOf(row.asset.type);
-    if (row.uses.length === 0) held.tr.dataset.unused = 'true';
-    else delete held.tr.dataset.unused;
-
-    held.nameInput.placeholder = row.fallback;
-    held.nameInput.setAttribute('aria-label', words.nameField);
-    setTip(held.nameInput, words.nameField);
-    showStored(held.nameInput, row.label);
-    setHidden(held.uploaded, row.uploaded === null);
-    write(held.uploaded, row.uploaded ?? '');
-    setHidden(held.missing, row.held);
-    write(held.missing, words.missing);
-    if (held.thumb !== null) {
-      setHidden(held.thumb, !row.held);
-      if (row.held && !held.thumb.hasAttribute('src')) inView?.observe(held.thumb);
-    }
-
-    write(held.kindCell, words.kinds[kind]);
-    write(held.sizeCell, row.replacing ? words.converting : fileSize(row.asset.bytes, context()));
-    const seconds = row.film?.seconds ?? null;
-    if (row.progress !== null)
-      held.sizeCell.replaceChildren(progressLine(row.progress.text, row.progress.share));
-    else if (seconds !== null) {
-      const length = element('small', '');
-      write(length, lengthText(seconds, context()));
-      held.sizeCell.append(length);
-    }
-    if (row.source !== null && !row.replacing && row.progress === null) {
-      const before = element('small', '');
-      write(before, row.source);
-      held.sizeCell.append(before);
-    }
-
-    if (row.uses.length === 0) {
-      const tag = element('span', 'editor-files__tag');
-      write(tag, words.unused);
-      const note = element('small', '');
-      write(note, words.unusedNote);
-      held.usesCell.replaceChildren(tag, note);
-    } else {
-      const nodes: (Node | string)[] = [];
-      for (const [at, use] of row.uses.entries()) {
-        if (at > 0) nodes.push(context().listJoiner);
-        nodes.push(action(useText(use, context()), () => events.open(held.row, use), 'editor-texts__link'));
-      }
-      held.usesCell.replaceChildren(...nodes);
-    }
-
-    const remove = (): HTMLElement =>
-      rowIcon(GLYPH.bin, words.remove, () => events.remove(held.row), REMOVING);
-    const { progress } = row;
-    if (progress !== null) {
-      held.actionsCell.replaceChildren(cancelButton(context(), () => events.cancelFilm(progress.key)));
-    } else if (row.replacing) {
-      held.actionsCell.replaceChildren();
-    } else if (kind === 'subtitles') {
-      // Subtitles stand on their film's row; a file of them no film names only leaves.
-      held.actionsCell.replaceChildren(remove());
-    } else {
-      const playing = view.playing === row.asset.id;
-      const look =
-        kind === 'recording'
-          ? rowIcon(playing ? GLYPH.stop : SHELL_GLYPH.play, playing ? words.stop : words.play, () =>
-              playing ? events.stop() : events.play(row.asset.id),
-            )
-          : kind === 'film'
-            ? rowIcon(SHELL_GLYPH.play, words.films.watch, () => events.watch(held.row))
-            : rowIcon(GLYPH.eye, words.preview, () => events.preview(held.row));
-      setDisabled(look, !row.held);
-      if (!row.held) setTip(look, words.noBytes);
-      const replace = rowIcon(
-        GLYPH.swap,
-        words.replace,
-        () => {
-          replacing = held.row;
-          replacer.accept = UPLOAD_ACCEPT[kind];
-          replacer.click();
-        },
-        undefined,
-        words.replaceTip,
-      );
-      replace.dataset.action = 'replace';
-      held.actionsCell.replaceChildren(look, replace, remove());
-    }
-
-    const trs = [held.tr, ...filmLines(held, row)];
-    if (row.refusal === null) return trs;
-    const note = element('tr', 'editor-files__rowrefusal');
-    note.dataset.refused = row.asset.id;
-    const td = element('td', '');
-    td.colSpan = heads().length;
-    const refused = alert('editor-files__error--row');
-    lines(refused.list, [row.refusal]);
-    write(refused.dismiss, words.dismiss);
-    td.append(refused.node);
-    note.append(td);
-    return [...trs, note];
-  }
-
-  /** The line of a film's subtitles under its row, made again only when its lines change. */
-  function filmLines(held: HeldRow, row: FileRow): HTMLTableRowElement[] {
-    if (row.film === null) return [];
-    const key = JSON.stringify(row.film.subtitles);
-    if (held.subtitles?.key !== key)
-      held.subtitles = {
-        key,
-        tr: subtitlesRow(row.asset.id, row.film.subtitles, heads().length, context(), filmEvents(row)),
-      };
-    return [held.subtitles.tr];
-  }
+  const heldRows = new Map<AssetId, HeldFileRow>();
 
   function nameCell(glyph: string, name: string): HTMLTableCellElement {
     const node = element('td', '');
@@ -625,56 +341,12 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
   /** The pending rows already shown, so a new one is scrolled into view once. */
   const shownPending = new Set<number>();
 
-  function showRoom(view: FilesTabView['room']): void {
-    const { words } = context();
-    const size = (bytes: number) => budgetSize(bytes, context());
-    const sent = view.size;
-    const share = sent.kind === 'measured' ? sent.bytes / view.maxBytes : 0;
-    const warnings = [
-      ...(share > 1 ? [words.roomNote] : []),
-      ...(view.missing === null ? [] : [formatMessage(words.roomMissing, { name: view.missing })]),
-      ...(view.behind.length === 0
-        ? []
-        : [formatMessage(words.films.roomBehind, { names: view.behind.join(context().listJoiner) })]),
-    ];
-    room.show({
-      share,
-      line:
-        sent.kind === 'measured'
-          ? formatMessage(words.room, { used: size(sent.bytes), max: size(view.maxBytes) })
-          : sent.kind === 'failed'
-            ? words.roomFailed
-            : words.roomMeasuring,
-      tip: words.roomNote,
-      label: words.roomLabel,
-      note: warnings.length === 0 ? null : warnings.join(' '),
-    });
-  }
-
   return {
     element: root,
-    showRoom,
+    showRoom: meters.showRoom,
     show(view) {
       const { words, localeTag } = context();
-      const size = (bytes: number) => budgetSize(bytes, context());
-      budget.show({
-        share: view.budget.bytes / view.budget.maxBytes,
-        line: formatMessage(words.budget, { used: size(view.budget.bytes), max: size(view.budget.maxBytes) }),
-        tip: words.budgetTip,
-        label: words.budgetLabel,
-        note: formatMessage(words.count, { count: view.budget.count, max: view.budget.maxCount }),
-      });
-      const { films } = view;
-      setHidden(filmBudget.root, films === null);
-      if (films !== null)
-        filmBudget.show({
-          share: films.bytes / films.maxBytes,
-          line: formatMessage(words.films.budget, { used: size(films.bytes), max: size(films.maxBytes) }),
-          tip: words.films.budgetTip,
-          label: words.films.budgetLabel,
-          note: null,
-        });
-      showRoom(view.room);
+      meters.show(view);
 
       write(addLabel, words.add);
       setHidden(converting, view.converting === 0);
@@ -705,9 +377,8 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
         words.help.drop,
       ]);
 
-      setHidden(error.node, view.refusals.length === 0);
-      lines(error.list, view.refusals);
-      write(error.dismiss, words.dismiss);
+      setHidden(error.element, view.refusals.length === 0);
+      error.say(view.refusals, words.dismiss);
 
       const ownRows = view.pending.filter((upload) => upload.row);
       const jobKeys = new Set(view.filmJobs.map((job) => job.key));
@@ -748,69 +419,24 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
         headRow.append(th);
       }
       head.replaceChildren(headRow);
-      // A redraw keeps the keyboard on the row or on the button it was on.
-      const focused = document.activeElement;
-      const inRow = focused instanceof HTMLElement && body.contains(focused);
-      const at = !inRow
-        ? null
-        : {
-            asset: focused.closest<HTMLElement>('tr')?.dataset.asset,
-            refused: focused.closest<HTMLElement>('tr')?.dataset.refused,
-            subtitles: focused.closest<HTMLElement>('tr')?.dataset.subtitles,
-            language: focused.dataset.language,
-            action: focused.dataset.action,
-            button:
-              focused instanceof HTMLButtonElement
-                ? {
-                    index: [...(focused.parentElement?.children ?? [])].indexOf(focused),
-                    cell: focused.closest('td')?.cellIndex ?? -1,
-                  }
-                : null,
-          };
-      const listedIds = new Set(view.rows.map((row) => row.asset.id));
-      for (const id of [...heldRows.keys()]) if (!listedIds.has(id)) heldRows.delete(id);
-      const nextRows = [
-        ...view.rows.flatMap((row) => {
-          const held = heldRows.get(row.asset.id) ?? createHeldRow(row);
-          heldRows.set(row.asset.id, held);
-          return updateHeldRow(held, row, view);
-        }),
-        ...ownRows.map(pendingRow),
-        ...filmRows,
-      ];
-      const selection =
-        inRow && focused instanceof HTMLInputElement
-          ? { start: focused.selectionStart, end: focused.selectionEnd }
-          : null;
-      const sameRows =
-        nextRows.length === body.children.length &&
-        nextRows.every((tr, index) => body.children[index] === tr);
-      if (!sameRows) body.replaceChildren(...nextRows);
-      inView?.takeRecords();
-      if (at?.refused !== undefined) {
-        body.querySelector<HTMLButtonElement>(`tr[data-refused="${at.refused}"] button`)?.focus();
-      }
-      if (selection !== null && focused instanceof HTMLInputElement && body.contains(focused)) {
-        if (document.activeElement !== focused) {
-          focused.focus({ preventScroll: true });
-          if (selection.start !== null && selection.end !== null) {
-            focused.setSelectionRange(selection.start, selection.end);
-          }
-        }
-      } else if (at !== null && at.asset !== undefined) {
-        const row = body.querySelector<HTMLTableRowElement>(`tr[data-asset="${at.asset}"]`);
-        if (at.button === null) row?.focus();
-        else row?.cells[at.button.cell]?.querySelectorAll('button')[at.button.index]?.focus();
-      } else if (at?.subtitles !== undefined) {
-        const own = `tr[data-subtitles="${at.subtitles}"] button[data-language="${at.language}"]`;
-        // Subtitles taken off take „Usuń” along, and „Dodaj napisy” stands in its language's place.
-        const control =
-          body.querySelector<HTMLButtonElement>(`${own}[data-action="${at.action}"]`) ??
-          body.querySelector<HTMLButtonElement>(own);
-        control?.focus({ preventScroll: true });
-      } else if (inRow && body.contains(focused)) focused.focus({ preventScroll: true });
-      // The row the keyboard was on went, as a cancelled film's does.
-      if (inRow && !body.contains(document.activeElement)) add.focus({ preventScroll: true });
+      keepingRowFocus(body, add, () => {
+        const listedIds = new Set(view.rows.map((row) => row.asset.id));
+        for (const id of [...heldRows.keys()]) if (!listedIds.has(id)) heldRows.delete(id);
+        const nextRows = [
+          ...view.rows.flatMap((row) => {
+            const held = heldRows.get(row.asset.id) ?? createFileRow(row, rowDeps);
+            heldRows.set(row.asset.id, held);
+            return held.show(row, view.playing);
+          }),
+          ...ownRows.map(pendingRow),
+          ...filmRows,
+        ];
+        const sameRows =
+          nextRows.length === body.children.length &&
+          nextRows.every((tr, index) => body.children[index] === tr);
+        if (!sameRows) body.replaceChildren(...nextRows);
+        inView?.takeRecords();
+      });
       for (const upload of ownRows) {
         if (shownPending.has(upload.key)) continue;
         shownPending.add(upload.key);
@@ -842,7 +468,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
       held?.nameInput.scrollIntoView({ block: 'center' });
       held?.nameInput.focus();
       held?.nameInput.select();
-      flash.show(held?.tr ?? null);
+      flash.show(held?.element ?? null);
     },
     focusRowAt(index) {
       const rows = fileRows();
@@ -850,7 +476,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
     },
     focusAdd: () => add.focus(),
     focusRefusal(row) {
-      const note = row === null ? error.node : body.querySelector(`tr[data-refused="${row}"]`);
+      const note = row === null ? error.element : body.querySelector(`tr[data-refused="${row}"]`);
       // In the middle of the list, clear of the toast at the window's foot.
       note?.scrollIntoView({ block: 'center' });
       note?.querySelector('button')?.focus();
