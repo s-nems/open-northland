@@ -24,7 +24,17 @@ export function evictVehiclesFromFootprint(world: World, ctx: SystemContext, bui
   const terrain = ctx.terrain;
   if (terrain === undefined) return;
   const body = walkBlockedBodyOf(world, ctx, terrain, building);
-  if (body === null) return;
+  if (body !== null) evictVehiclesFromCells(world, ctx, terrain, body);
+}
+
+/** {@link evictVehiclesFromFootprint} over cells that already block, such as a finished wall's body. */
+export function evictVehiclesFromCells(
+  world: World,
+  ctx: SystemContext,
+  terrain: TerrainGraph,
+  body: ReadonlySet<NodeId>,
+): void {
+  if (!vehicleTouches(world, ctx, terrain, body)) return;
   const blocked = dynamicBlockOverlay(world, ctx, terrain);
   const doors = buildingDoorwayNodes(world, ctx, terrain);
   const evictees = vehicleIndex(world).all.filter((e) => {
@@ -82,6 +92,22 @@ export function evictVehiclesFromFootprint(world: World, ctx: SystemContext, bui
     }
     cover(vehicleFootprintNodes(world, ctx.content, terrain, e), 1);
   }
+}
+
+/** Whether any vehicle's disc covers one of `cells` or a node beside them, the only vehicles their closing
+ *  can shut in. */
+function vehicleTouches(
+  world: World,
+  ctx: SystemContext,
+  terrain: TerrainGraph,
+  cells: ReadonlySet<NodeId>,
+): boolean {
+  const covered = vehicleBlockedCells(world, ctx, terrain);
+  if (covered.size === 0) return false;
+  for (const cell of cells) {
+    if (covered.has(cell) || terrain.neighbours(cell).some((next) => covered.has(next))) return true;
+  }
+  return false;
 }
 
 /** What a vehicle's landing must keep clear of. */

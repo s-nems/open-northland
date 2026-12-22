@@ -8,12 +8,15 @@ import {
 } from '../../../src/components/index.js';
 import { nodeOfPosition, positionOfNode, Simulation } from '../../../src/index.js';
 import { treeGrowthSystem } from '../../../src/systems/index.js';
+import { createVehicle } from '../../../src/systems/vehicles/index.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { settlerAt } from '../../fixtures/settler.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 import { DEAD_TREE_GFX, TREE_GFX, TREE_MAX_LEVEL, treeAt, treeContent } from '../../fixtures/trees.js';
 
 const MAP_NODES = 40;
+const HANDCART = 1;
+const VIKING = 1;
 /** Node (10, 10) of the 40-node map lies in growth section column 5, row 5: run 105, at tick 105 x 24. */
 const TREE_NODE = 10;
 const SECTION_RUN_TICK = 105 * 24;
@@ -69,6 +72,21 @@ describe('tree growth', () => {
     sim.world.add(flag, DeliveryFlag, {});
     growAt(sim, SECTION_RUN_TICK);
     const pos = sim.world.get(flag, Position);
+    expect(nodeOfPosition(pos.x, pos.y)).not.toEqual({ hx: TREE_NODE, hy: TREE_NODE });
+  });
+
+  it('moves a parked cart off the node a growing trunk closes', () => {
+    const sim = new Simulation({ seed: 1, content: treeContent(), map: grassNodeMap(MAP_NODES, MAP_NODES) });
+    treeAt(sim, TREE_NODE, TREE_NODE, 2);
+    const cart = createVehicle(sim.world, ctxOf(sim), {
+      vehicleType: HANDCART,
+      x: TREE_NODE,
+      y: TREE_NODE,
+      tribe: VIKING,
+    });
+    if (cart === null) throw new Error('setup: no handcart in the content');
+    growAt(sim, SECTION_RUN_TICK);
+    const pos = sim.world.get(cart, Position);
     expect(nodeOfPosition(pos.x, pos.y)).not.toEqual({ hx: TREE_NODE, hy: TREE_NODE });
   });
 

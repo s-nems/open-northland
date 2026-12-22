@@ -12,7 +12,7 @@ import { exportSaveGame, fx, positionOfNode, restoreSimulation, Simulation } fro
 import { nodeWorldX, positionXOfWorld } from '../../../src/nav/halfcell.js';
 import { findPath } from '../../../src/nav/pathfinding/index.js';
 import { dynamicBlockOverlay, stampResourceFootprintData } from '../../../src/systems/footprint/index.js';
-import { invalidateLandscapeRoutes, invalidateRoutesThrough } from '../../../src/systems/landscape/routes.js';
+import { invalidateRoutesThrough } from '../../../src/systems/landscape/routes.js';
 import { pathfindingSystem } from '../../../src/systems/movement/routing.js';
 import { placePalisade } from '../../../src/systems/palisades/index.js';
 import { navigationPlanner } from '../../../src/systems/settlers/planner/navigation.js';
@@ -108,7 +108,7 @@ describe('topology reroutes', () => {
         const obstacle = sim.world.create();
         sim.world.add(obstacle, Position, positionOfNode(5, 6));
         stampResourceFootprintData(sim.world, obstacle, { walk: [{ dx: 0, dy: 0 }], build: [], work: [] });
-        invalidateLandscapeRoutes(sim.world, terrain, new Set([terrain.nodeAt(5, 6)]));
+        invalidateRoutesThrough(sim.world, terrain, new Set([terrain.nodeAt(5, 6)]));
       } else
         placePalisade(sim.world, ctxOf(sim), {
           kind: 'placePalisade',

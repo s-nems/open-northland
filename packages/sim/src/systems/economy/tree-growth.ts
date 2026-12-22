@@ -4,25 +4,20 @@ import type { LandscapeGrowth } from '../../core/content-index/landscape-growth.
 import { contentIndex } from '../../core/content-index.js';
 import { eventAt } from '../../core/events.js';
 import type { Entity, World } from '../../ecs/world.js';
-import type { BlockOverlay } from '../../nav/block-overlay.js';
 import { nodeOfPosition } from '../../nav/halfcell.js';
 import type { NodeId } from '../../nav/terrain/index.js';
 import type { System, SystemContext } from '../context.js';
-import { dynamicBlockOverlay } from '../footprint/blocked.js';
 import { translatedCells } from '../footprint/geometry.js';
 import {
   footprintCellsOf,
   stampResourceFootprintData,
   unstampResourceFootprint,
 } from '../footprint/index.js';
+import { settleClosedGround } from '../landscape/closed-ground.js';
 import { dueForGrowth, LANDSCAPE_GROWTH_PERIOD_TICKS } from '../landscape/growth-clock.js';
-import { anyRouteFollowed, invalidateRoutesThrough } from '../landscape/routes.js';
-import { evictSettlersFromCells } from '../movement/evict.js';
 import { growingTreesNearNode } from '../spatial/growing-trees.js';
 import { resourcesNearNode } from '../spatial/resources.js';
-import { evictLooseGoodsFromCells } from './goods-evict.js';
 import { decorInReservedZone } from './reserved-decor.js';
-import { evictWorkFlagsFromCells } from './work-flag.js';
 
 /** Original behavior: a woodcutter fells, and a siege stone topples, only a tree above valency 2. */
 export const FELLABLE_TREE_LEVEL = 3;
@@ -68,9 +63,9 @@ export const treeGrowthSystem: System = (world, ctx) => {
 };
 
 /**
- * One growth step: the next valency, its block rows and its wood. A walk body the step closes moves the
- * settlers off it, as a building's does. Approximation: the original refuses a step whose walk body would
- * land on build-blocked ground; here a tree always grows.
+ * One growth step: the next valency, its block rows and its wood. Approximation: the original refuses a
+ * step whose walk body would land on build-blocked ground; here a tree always grows, and what stands on
+ * the ground it closes moves off.
  */
 function growTree(world: World, ctx: SystemContext, tree: Entity): void {
   const growth = growthOf(world, ctx.content, tree);
@@ -91,11 +86,7 @@ function growTree(world: World, ctx: SystemContext, tree: Entity): void {
   ctx.events.emit({ kind: 'treeGrew', node: tree, at: eventAt(pos.x, pos.y) });
 }
 
-/**
- * Settle the walk cells `tree` closes beyond `before`, the cells it already held, as a finished wall's
- * body is settled: the walkers whose routes cross them search again, and the settlers, loose goods and
- * work flags on them move off.
- */
+/** Settle the walk cells `tree` closes beyond `before`, the cells it already held. */
 export function settleClosedTree(
   world: World,
   ctx: SystemContext,
@@ -105,15 +96,7 @@ export function settleClosedTree(
   const terrain = ctx.terrain;
   const held = new Set(before);
   const closed = new Set(walkNodes(world, ctx, tree).filter((node) => !held.has(node)));
-  if (terrain === undefined || closed.size === 0) return;
-  if (anyRouteFollowed(world)) invalidateRoutesThrough(world, terrain, closed);
-  evictSettlersFromCells(world, ctx, terrain, closed, 'move');
-  evictLooseGoodsFromCells(world, ctx, terrain, closed);
-  let blocked: BlockOverlay | null = null;
-  evictWorkFlagsFromCells(world, ctx, terrain, closed, (node) => {
-    blocked ??= dynamicBlockOverlay(world, ctx, terrain);
-    return !blocked.has(node);
-  });
+  if (terrain !== undefined) settleClosedGround(world, ctx, terrain, closed, 'move');
 }
 
 /** The nodes `tree`'s footprint closes to walkers. */

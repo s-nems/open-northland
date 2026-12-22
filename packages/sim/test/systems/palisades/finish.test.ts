@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DeliveryFlag,
+  KilledBy,
   MoveGoal,
   Palisade,
   PalisadeBlocking,
@@ -19,9 +20,11 @@ import {
   Simulation,
 } from '../../../src/index.js';
 import type { TerrainGraph } from '../../../src/nav/terrain/index.js';
+import { placeCarcass } from '../../../src/systems/economy/carcasses.js';
 import { advanceConstructionLabor, constructionSystem } from '../../../src/systems/economy/construction.js';
 import { claimSite } from '../../../src/systems/economy/site-claim.js';
-import { dynamicBlockOverlay } from '../../../src/systems/footprint/index.js';
+import { dynamicBlockOverlay, vehicleFootprintNodes } from '../../../src/systems/footprint/index.js';
+import { createVehicle } from '../../../src/systems/vehicles/index.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
@@ -31,6 +34,9 @@ const VIKING = 1;
 const WOODCUTTER = 1;
 const OWNER = 0;
 const WOOD = 5;
+const MEAT = 21;
+const SKIN_ATOMIC = 33;
+const CATAPULT = 5;
 const WIDTH = 24;
 const HEIGHT = 20;
 
@@ -141,6 +147,38 @@ describe('a wall site that rises', () => {
       const at = nodeOf(sim, e);
       expect(blocked.has(terrain.nodeAt(at.hx, at.hy)), `entity ${e}`).toBe(false);
     }
+  });
+
+  it('moves the catapult parked on its cell and the carcass it was ordered over', () => {
+    const { sim, terrain } = fresh();
+    const hunter = standing(sim, 2, 2);
+    placeCarcass(sim.world, sim.content, 6, 6, {
+      resource: { goodType: MEAT, remaining: 2, harvestAtomic: SKIN_ATOMIC },
+      layers: [],
+      killedBy: hunter,
+    });
+    placeWall(sim, 6, 6, true);
+    sim.step();
+    const site = siteAt(sim, 6, 6);
+    // A site is open ground until it stands, so a vehicle may stop on it.
+    const catapult = createVehicle(sim.world, ctxOf(sim), {
+      vehicleType: CATAPULT,
+      x: 6,
+      y: 6,
+      tribe: VIKING,
+      owner: OWNER,
+    });
+    if (catapult === null) throw new Error('setup: no catapult in the content');
+
+    hammer(sim, site);
+    constructionSystem(sim.world, ctxOf(sim));
+    expect(sim.world.has(site, PalisadeBlocking)).toBe(true);
+    const blocked = dynamicBlockOverlay(sim.world, ctxOf(sim), terrain);
+    const disc = vehicleFootprintNodes(sim.world, sim.content, terrain, catapult);
+    expect(disc.filter((node) => blocked.has(node))).toEqual([]);
+    const carcasses = [...sim.world.query(KilledBy, Position)].map((e) => nodeOf(sim, e));
+    expect(carcasses).toHaveLength(1);
+    expect(carcasses).not.toContainEqual({ hx: 6, hy: 6 });
   });
 
   it('waits out a traveller crossing its cells, then stands', () => {

@@ -31,16 +31,18 @@ import {
   releaseSiteClaim,
   siteClaimHolder,
 } from '../../../src/systems/economy/site-claim.js';
-import { dynamicBlockOverlay } from '../../../src/systems/footprint/index.js';
+import { dynamicBlockOverlay, vehicleFootprintNodes } from '../../../src/systems/footprint/index.js';
 import { resolveCombatHit } from '../../../src/systems/settlers/atomics/effects/combat/hit/resolution.js';
 import { PlannerSpacing } from '../../../src/systems/settlers/planner/spacing.js';
 import { isLoosePile } from '../../../src/systems/stores/capacity.js';
+import { createVehicle } from '../../../src/systems/vehicles/index.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
 /** Any animal tribe: the occupancy rule reads the component, never the tribe. */
 const WOLF_TRIBE = 9;
+const CATAPULT = 5;
 
 const WALL: ScriptLandscapeType = {
   typeId: 691,
@@ -241,6 +243,35 @@ describe('palisades', () => {
     sim.enqueueSetup({ kind: 'setPalisadeGate', palisade: gate, open: false });
     sim.step();
     expect(sim.world.get(gate, Palisade).gate?.open).toBe(false);
+  });
+
+  it('refuses to close onto a vehicle in the opening and pushes aside one reaching into it', () => {
+    const sim = fresh();
+    sim.enqueueSetup({ kind: 'placePalisade', gfxIndex: OPEN_GATE.typeId, x: 8, y: 8, tribe: 0, owner: 0 });
+    sim.step();
+    const gate = onlyPalisade(sim);
+    const close = (): boolean | undefined => {
+      sim.enqueueSetup({ kind: 'setPalisadeGate', palisade: gate, open: false });
+      sim.step();
+      return sim.world.get(gate, Palisade).gate?.open === false;
+    };
+    const catapultAt = (y: number): Entity => {
+      const e = createVehicle(sim.world, ctxOf(sim), { vehicleType: CATAPULT, x: 8, y, tribe: 0 });
+      if (e === null) throw new Error('setup: no catapult in the content');
+      return e;
+    };
+    const inside = catapultAt(8);
+    expect(close()).toBe(false);
+    sim.world.destroy(inside);
+
+    // One row off the gate's line, the disc of its body still covers the opening.
+    const beside = catapultAt(9);
+    expect(close()).toBe(true);
+    const terrain = sim.terrain;
+    if (terrain === undefined) throw new Error('expected mapped simulation');
+    const blocked = dynamicBlockOverlay(sim.world, ctxOf(sim), terrain);
+    const disc = vehicleFootprintNodes(sim.world, sim.content, terrain, beside);
+    expect(disc.filter((node) => blocked.has(node))).toEqual([]);
   });
 
   it('closes a gate whose own body covers the outer posts of the run it was cut into', () => {

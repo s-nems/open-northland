@@ -1,16 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DeliveryFlag,
+  KilledBy,
   MoveGoal,
   PathFollow,
   PathRequest,
   PathRoute,
   Position,
+  Stockpile,
   Stranded,
 } from '../../../src/components/index.js';
+import type { Entity } from '../../../src/ecs/world.js';
 import { fx, positionOfNode, Simulation, type TerrainMap } from '../../../src/index.js';
 import { hexDistance, nodeOfPosition } from '../../../src/nav/halfcell.js';
-import { dynamicBlockOverlay } from '../../../src/systems/footprint/index.js';
-import { invalidateLandscapeRoutes } from '../../../src/systems/landscape/routes.js';
+import { placeCarcass } from '../../../src/systems/economy/carcasses.js';
+import { createGroundGoods } from '../../../src/systems/economy/ground-goods.js';
+import { dynamicBlockOverlay, vehicleFootprintNodes } from '../../../src/systems/footprint/index.js';
+import { invalidateRoutesThrough } from '../../../src/systems/landscape/routes.js';
 import type { MissionPass } from '../../../src/systems/missions/pass.js';
 import { setRandomChest } from '../../../src/systems/missions/results/chests.js';
 import {
@@ -18,6 +24,7 @@ import {
   settleLandscapePass,
 } from '../../../src/systems/missions/results/landscape.js';
 import { pathfindingSystem } from '../../../src/systems/movement/routing.js';
+import { createVehicle } from '../../../src/systems/vehicles/index.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { settlerAt } from '../../fixtures/settler.js';
 import { routeOf, stopAt } from '../../fixtures/waypoints.js';
@@ -41,6 +48,9 @@ function passOf(sim: Simulation): MissionPass {
 }
 
 const WOODEN_CHEST = 85;
+const CATAPULT = 5;
+const MEAT = 21;
+const SKIN_ATOMIC = 33;
 /** The random-chest mask bit that always draws the tower chest. */
 const TOWER_CHEST_MASK = 2;
 
@@ -87,7 +97,7 @@ describe('script landscape route invalidation', () => {
     sim.world.add(e, MoveGoal, { cell: terrain.nodeAt(12, 8) });
     sim.world.add(e, PathRoute, routeOf(terrain, [stopAt(terrain, 8, 8), stopAt(terrain, 12, 8)]));
     sim.world.add(e, PathFollow, { index: 0, legElapsed: 0, legCost: 0 });
-    invalidateLandscapeRoutes(sim.world, terrain, new Set([terrain.nodeAt(8, 8)]));
+    invalidateRoutesThrough(sim.world, terrain, new Set([terrain.nodeAt(8, 8)]));
     expect(sim.world.has(e, PathFollow)).toBe(false);
     expect(sim.world.get(e, PathRequest)).toEqual({
       start: terrain.nodeAt(4, 8),
@@ -114,7 +124,7 @@ describe('script landscape route invalidation', () => {
       towardX: aheadAt.x,
       towardY: aheadAt.y,
     });
-    invalidateLandscapeRoutes(sim.world, terrain, new Set([ahead]));
+    invalidateRoutesThrough(sim.world, terrain, new Set([ahead]));
     expect(sim.world.get(e, PathRoute).nodes).toEqual([left]);
     expect(sim.world.get(e, PathFollow)).toMatchObject({ index: 0, towardX: leftAt.x, towardY: leftAt.y });
   });
@@ -148,7 +158,7 @@ describe('script landscape route invalidation', () => {
     expect(blocked.has(start)).toBe(false);
     expect(blocked.has(goal)).toBe(false);
     expect(terrain.steps(start, blocked).some((step) => step.node === goal)).toBe(false);
-    invalidateLandscapeRoutes(sim.world, terrain, new Set([terrain.nodeAt(4, 5), terrain.nodeAt(5, 5)]));
+    invalidateRoutesThrough(sim.world, terrain, new Set([terrain.nodeAt(4, 5), terrain.nodeAt(5, 5)]));
     expect(sim.world.get(e, PathRoute).nodes.at(-1)).toBe(terrainOf(sim).nodeAt(4, 4));
     expect(sim.world.get(e, PathRequest)).toEqual({ start, goal, failed: false, retainRoute: true });
   });
@@ -261,6 +271,54 @@ describe('script landscape route invalidation', () => {
     const at = sim.world.get(settler, Position);
     const node = nodeOfPosition(at.x, at.y);
     expect(blocked.has(terrain.nodeAt(node.hx, node.hy))).toBe(false);
+  });
+
+  it('moves the goods, work flag, catapult and carcass off the ground a script landscape closes', () => {
+    const sim = fresh();
+    const terrain = terrainOf(sim);
+    const ctx = ctxOf(sim);
+    const at = { x: 4, y: 5 };
+    createGroundGoods(sim.world, { goodType: 1, amount: 2, ...at });
+    const flag = sim.world.create();
+    sim.world.add(flag, Position, positionOfNode(at.x, at.y));
+    sim.world.add(flag, DeliveryFlag, {});
+    const catapult = createVehicle(sim.world, ctx, { vehicleType: CATAPULT, tribe: 1, ...at });
+    if (catapult === null) throw new Error('setup: no catapult in the content');
+    placeCarcass(sim.world, sim.content, at.x, at.y, {
+      resource: { goodType: MEAT, remaining: 2, harvestAtomic: SKIN_ATOMIC },
+      layers: [],
+      killedBy: settlerAt(sim, { jobType: null, position: positionOfNode(0, 0) }),
+    });
+
+    editScriptedLandscape(passOf(sim), 0, {
+      opcode: 'SetLandscape',
+      point: { hx: at.x, hy: at.y },
+      landscape: 1,
+      level: 1,
+      flag: true,
+    });
+    const blocked = dynamicBlockOverlay(sim.world, ctxOf(sim), terrain);
+    expect(blocked.has(terrain.nodeAt(at.x, at.y))).toBe(true);
+    const nodeOf = (e: Entity) => {
+      const p = sim.world.get(e, Position);
+      const { hx, hy } = nodeOfPosition(p.x, p.y);
+      return terrain.nodeAt(hx, hy);
+    };
+    const heaps = [...sim.world.query(Stockpile, Position)];
+    const carcasses = [...sim.world.query(KilledBy, Position)];
+    expect([heaps.length, carcasses.length]).toEqual([1, 1]);
+    const covered = {
+      heap: heaps.map(nodeOf),
+      flag: [nodeOf(flag)],
+      catapult: vehicleFootprintNodes(sim.world, sim.content, terrain, catapult),
+      carcass: carcasses.map(nodeOf),
+    };
+    for (const [what, nodes] of Object.entries(covered))
+      expect(
+        nodes.filter((node) => blocked.has(node)),
+        what,
+      ).toEqual([]);
+    expect(sim.world.verifyCaches()).toEqual([]);
   });
 
   it('lets a stranded settler retry once a pass leaves a cleared cell open, not when it lays it back', () => {
