@@ -12,6 +12,7 @@ import { loadMapObjects, type MapObjectsData } from '@open-northland/content/obj
 import { messages, sceneCopy, scenePages, sceneStrings } from '@open-northland/i18n';
 import { LockstepDriver, LoopbackTransport } from '@open-northland/lockstep';
 import { diag } from '@open-northland/platform/log';
+import { formatSearch } from '@open-northland/platform/url-params';
 import type { TerrainTextureSet } from '@open-northland/render';
 import {
   buildSpriteScene,
@@ -283,6 +284,7 @@ export async function renderSceneMode(canvas: HTMLCanvasElement, params: URLSear
     mapSize: { width: scene.terrain.width, height: scene.terrain.height },
     worldToken,
     worldSeed: sim.seed,
+    saveEntrySearch: formatSearch(new URLSearchParams({ scene: sceneId })),
     missionBriefSource: sceneBriefSource(scene),
     ...(netPanel === null ? {} : { netPanel }),
     ...(stagedSave !== null ? { restoredView: stagedSave.header.view } : {}),
