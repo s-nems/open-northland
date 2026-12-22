@@ -427,6 +427,15 @@ describe.runIf(hasRealIr())('real IR invariants', () => {
     for (const row of chimneys)
       expect(drawn.has(`${row.bmd}:${row.bobId}`), `${row.bmd} ${row.bobId}`).toBe(true);
   });
+
+  it('marks night lights only on bob sets a building or a map object draws', () => {
+    const ir = rawIrUnderTest() as ContentIr;
+    const drawn = new Set([
+      ...(ir.buildingBobs ?? []).map(({ bmd }) => bmd),
+      ...(ir.landscapeGfx ?? []).map(({ bmd }) => bmd),
+    ]);
+    for (const { bmd, bobId } of ir.nightLights ?? []) expect(drawn.has(bmd), `${bmd} ${bobId}`).toBe(true);
+  });
 });
 
 /** The real content's looks with the sign anchors of their records, and the default look of a set's type. */

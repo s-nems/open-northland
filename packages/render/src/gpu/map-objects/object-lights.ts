@@ -59,7 +59,21 @@ export class ObjectLightIndex {
         if (block === undefined) continue;
         for (const { obj, col, row, seed } of block.values()) {
           if (obj.light === undefined || (explored !== undefined && !explored(col, row))) continue;
-          out.push(obj.light, seed, obj.x, obj.y - (obj.lift ?? 0));
+          const y = obj.y - (obj.lift ?? 0);
+          if (obj.light === 'fire') {
+            out.push('fire', seed, obj.x, y);
+            continue;
+          }
+          out.push('torch', seed, obj.x, y);
+          for (const halo of obj.light) {
+            out.push(
+              halo.kind,
+              seed,
+              obj.x + halo.x * obj.scale,
+              y + halo.y * obj.scale,
+              halo.spread * obj.scale,
+            );
+          }
         }
       }
     }

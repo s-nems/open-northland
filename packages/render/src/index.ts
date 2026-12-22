@@ -38,6 +38,7 @@ export {
   placeHud,
   type StockCount,
 } from './data/hud/index.js';
+export { type BodyLights, bodyLights, type NightLightLookup } from './data/lighting/night-openings.js';
 export {
   type MinimapFeature,
   type MinimapObjectLanes,

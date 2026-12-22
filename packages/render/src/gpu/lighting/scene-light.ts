@@ -274,12 +274,13 @@ export class SceneLight {
         const y = camera.offsetY + light.y * zoom;
         const pool = (look.merges ? this.merged : this.added).next(glow);
         pool.position.set(x, y);
-        pool.scale.set(look.radius * perRadius, look.radius * perRadius * POOL_SQUASH);
+        const across = (look.radius + light.spread) * perRadius;
+        pool.scale.set(across, look.lies ? across * POOL_SQUASH : across);
         pool.tint = look.colour;
         pool.alpha = strength * look.strength;
         if (look.flareStrength > 0) {
           const flare = this.flares.next(glow);
-          flare.position.set(x, y - FLARE_HEIGHT_PX * zoom);
+          flare.position.set(x, look.lies ? y - FLARE_HEIGHT_PX * zoom : y);
           flare.scale.set(look.flareRadius * perRadius);
           flare.tint = look.colour;
           flare.alpha = strength * look.flareStrength;

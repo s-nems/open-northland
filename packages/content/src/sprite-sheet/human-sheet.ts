@@ -41,6 +41,7 @@ import {
 import { loadIr, loadLayer, MissingAtlasError } from '../ir/load.js';
 import { playedJobLookup } from '../ir/played-jobs.js';
 import { BODY_IMAGELIB } from '../ir/rows.js';
+import { nightLightLookup } from '../night-lights.js';
 import { loadedFamilyEffects, resolveFamilyEffects } from '../object-gfx/family-effects.js';
 import { loadedFootfall, resolveFootfall } from '../object-gfx/footfall.js';
 import {
@@ -314,6 +315,7 @@ export async function loadGrowingHumanSpriteSheet(
     shotShapes: shotShapeLookup(ir),
     playedJobOf: playedJobLookup(ir),
     chimneys: chimneyLookup(ir),
+    nightLights: nightLightLookup(ir, HOUSE_ATLAS),
     tribeMarks: tribeMarkLookup(ir?.tribes ?? []),
     ...(characters !== undefined ? { characters } : {}),
     ...(vehicles.palette !== undefined ? { vehiclePalette: vehicles.palette } : {}),

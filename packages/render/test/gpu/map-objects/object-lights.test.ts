@@ -4,8 +4,8 @@ import type { MapObjectSprite } from '../../../src/gpu/map-objects/map-object-sp
 import { ObjectLightIndex } from '../../../src/gpu/map-objects/object-lights.js';
 
 const BLOCK_PX = 1000;
-const object = (x: number, y: number, light?: 'fire'): MapObjectSprite =>
-  ({ x, y, lift: 10, ...(light !== undefined ? { light } : {}) }) as unknown as MapObjectSprite;
+const object = (x: number, y: number, light?: MapObjectSprite['light']): MapObjectSprite =>
+  ({ x, y, lift: 10, scale: 1, ...(light !== undefined ? { light } : {}) }) as unknown as MapObjectSprite;
 const viewport = { minX: 0, minY: 0, maxX: 800, maxY: 600 };
 
 describe('ObjectLightIndex', () => {
@@ -30,5 +30,16 @@ describe('ObjectLightIndex', () => {
     const out = new LightSiteList();
     index.collect(viewport, out, () => false);
     expect(out.sites).toHaveLength(0);
+  });
+
+  it('lights a torch by its ground and by the flames at the height its picture draws them', () => {
+    const index = new ObjectLightIndex(BLOCK_PX);
+    index.add(object(400, 300, [{ kind: 'flame', x: 2, y: -80, spread: 6 }]));
+    const out = new LightSiteList();
+    index.collect(viewport, out);
+    expect(out.sites.map(({ kind, x, y, spread }) => [kind, x, y, spread])).toEqual([
+      ['torch', 400, 290, 0],
+      ['flame', 402, 210, 6],
+    ]);
   });
 });

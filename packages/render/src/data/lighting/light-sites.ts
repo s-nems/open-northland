@@ -1,8 +1,10 @@
 import { frac } from '../effects/random.js';
 import { smoothstep } from '../math.js';
+import type { HaloKind } from './night-openings.js';
 
-/** What casts a pool of light on the ground at night: a finished building or an open fire. */
-export type LightKind = 'building' | 'fire';
+/** What casts light at night: a lit building's foot on the ground, the openings and fires on its body, and
+ *  the open fires and the torches of the map. */
+export type LightKind = 'building' | 'fire' | 'torch' | HaloKind;
 
 /** One light this frame, at a lifted world point (px before the camera). */
 export interface LightSite {
@@ -11,11 +13,15 @@ export interface LightSite {
   readonly seed: number;
   readonly x: number;
   readonly y: number;
+  /** Half the size of what the light surrounds, world px, which its radius adds to. */
+  readonly spread: number;
 }
 
 export interface LightLook {
-  /** Pool radius, world px at zoom 1. */
+  /** How far the light reaches past what it surrounds, world px at zoom 1. */
   readonly radius: number;
+  /** Whether the light lies on the ground, flattened as the floor is, rather than on an upright wall. */
+  readonly lies: boolean;
   /** A merging pool lights to its colour at {@link strength} and overlaps take the brighter, so a
    *  street stays one warm light; otherwise the pool adds {@link strength} of its colour over the
    *  others, up to the light map's daylight clamp. */
@@ -32,11 +38,12 @@ export interface LightLook {
   readonly staggered: boolean;
 }
 
-/** Tuned by eye. A house spills a low warm light round its foot, as from its door and windows; a fire a
- *  bright flickering one with a visible flame. */
+/** Tuned by eye. A lit house spills a low warm light round its foot and brightens the wall round its
+ *  windows; a fire casts a bright flickering light with a visible flame. */
 export const LIGHT_LOOKS: Readonly<Record<LightKind, LightLook>> = {
   building: {
     merges: true,
+    lies: true,
     radius: 120,
     strength: 0.6,
     colour: 0xffd9a0,
@@ -45,8 +52,54 @@ export const LIGHT_LOOKS: Readonly<Record<LightKind, LightLook>> = {
     flareStrength: 0,
     staggered: true,
   },
+  window: {
+    merges: true,
+    lies: false,
+    radius: 34,
+    strength: 0.95,
+    colour: 0xffd9a0,
+    flicker: 0,
+    flareRadius: 0,
+    flareStrength: 0,
+    staggered: true,
+  },
+  flame: {
+    merges: false,
+    lies: false,
+    radius: 80,
+    strength: 0.4,
+    colour: 0xff9a48,
+    flicker: 0.25,
+    flareRadius: 26,
+    flareStrength: 0.3,
+    staggered: true,
+  },
+  lantern: {
+    merges: false,
+    lies: false,
+    radius: 60,
+    strength: 0.3,
+    colour: 0xffc070,
+    flicker: 0.08,
+    flareRadius: 9,
+    flareStrength: 0.8,
+    staggered: false,
+  },
+  // The ground under a torch; its flames are a `flame` of their own.
+  torch: {
+    merges: false,
+    lies: true,
+    radius: 150,
+    strength: 0.42,
+    colour: 0xffa050,
+    flicker: 0.2,
+    flareRadius: 0,
+    flareStrength: 0,
+    staggered: false,
+  },
   fire: {
     merges: false,
+    lies: true,
     radius: 240,
     strength: 0.42,
     colour: 0xff9a48,
@@ -111,7 +164,7 @@ export function lightShare(kind: LightKind, seed: number, level: number, gameSec
 /** A frame's lights over grow-only records, so refilling it allocates per new light, not per frame. */
 export class LightSiteList {
   private readonly list: LightSite[] = [];
-  private readonly records: { kind: LightKind; seed: number; x: number; y: number }[] = [];
+  private readonly records: { -readonly [K in keyof LightSite]: LightSite[K] }[] = [];
 
   /** Valid until the next {@link clear}. */
   get sites(): readonly LightSite[] {
@@ -122,16 +175,17 @@ export class LightSiteList {
     this.list.length = 0;
   }
 
-  push(kind: LightKind, seed: number, x: number, y: number): void {
+  push(kind: LightKind, seed: number, x: number, y: number, spread = 0): void {
     let record = this.records[this.list.length];
     if (record === undefined) {
-      record = { kind, seed, x, y };
+      record = { kind, seed, x, y, spread };
       this.records.push(record);
     }
     record.kind = kind;
     record.seed = seed;
     record.x = x;
     record.y = y;
+    record.spread = spread;
     this.list.push(record);
   }
 }

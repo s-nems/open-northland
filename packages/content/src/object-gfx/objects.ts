@@ -28,6 +28,7 @@ import {
 import { loadLayer, MissingAtlasError } from '../ir/load.js';
 import type { ContentIr, LandscapeGfxRow } from '../ir/rows.js';
 import { forEachPlacement } from '../map/placements.js';
+import { nightLightLookup } from '../night-lights.js';
 import { isGroundedWall } from './grounding.js';
 import { seeThroughTypeIds } from './see-through.js';
 import { footprintBrightness, unshadedLogicTypeIds } from './shading.js';
@@ -178,8 +179,9 @@ interface ResolvedType {
   readonly walkFootprint: readonly FootprintCell[];
   /** A built wall whose foot sets into the ground ({@link isGroundedWall}). */
   readonly grounded: boolean;
-  readonly burns: boolean;
-  /** What a decor row of the type draws; null for a type no row holds (tall, or a fire). */
+  /** What it lights the night by: see {@link MapObjectSprite.light}. */
+  readonly light: MapObjectSprite['light'];
+  /** What a decor row of the type draws; null for a type no row holds (tall, or a light). */
   readonly look: DecorLook | null;
 }
 
@@ -246,6 +248,7 @@ export function mapObjectLoaders(
   const unshadedLogicTypes = unshadedLogicTypeIds(ir.landscape);
   const standingVegetation = standingVegetationTypeIds(ir.landscape);
   const seeThroughTypes = seeThroughTypeIds(ir.landscape);
+  const lightsOf = nightLightLookup(ir, '');
   /** Each atlas asked for, with the shadow stem it was loaded with; null for one that failed to load. */
   const layers = new Map<string, { readonly layer: SpriteLayer | null; readonly shadowStem?: string }>();
   const resolved = new Map<string, ResolvedStates>();
@@ -286,9 +289,9 @@ export function mapObjectLoaders(
         shaded: record.logicType === undefined || !unshadedLogicTypes.has(record.logicType),
         walkFootprint,
         grounded: isGroundedWall(record),
-        burns: drawsFlames(record),
+        light: drawsFlames(record) ? 'fire' : lightsOf(key, stateList.bobIds[0] ?? -1)?.halos,
       };
-      return { ...type, look: type.decor && !type.burns ? lookOf(type) : null };
+      return { ...type, look: type.decor && type.light === undefined ? lookOf(type) : null };
     });
   };
 
@@ -384,7 +387,7 @@ export function mapObjectLoaders(
     if (type.seeThrough) sprite.seeThrough = true;
     if (type.groundPass) sprite.groundPass = true;
     if (type.grounded) sprite.grounded = true;
-    if (type.burns) sprite.light = 'fire';
+    if (type.light !== undefined) sprite.light = type.light;
     if (lift !== 0) sprite.lift = lift;
     if (shade !== undefined) sprite.brightness = shade;
     if (tint !== undefined) sprite.tint = tint;
@@ -425,6 +428,8 @@ export function mapObjectLoaders(
     const types = objects.types.map((type) => resolved.get(type));
     const entries: (MapObjectSprite | DecorRow | undefined)[] = new Array(objects.placements.length / 3);
     let skipped = 0;
+    const fires = new Set<string>();
+    const torches: { readonly placement: number; readonly hx: number; readonly hy: number }[] = [];
     forEachPlacement(objects.placements, (hx, hy, typeIndex, placement) => {
       const resolvedType = types[typeIndex];
       const states = resolvedType?.states ?? [];
@@ -445,10 +450,18 @@ export function mapObjectLoaders(
         return;
       }
       const placed = placeAt(type, hx, hy, tint);
+      if (type.light === 'fire') fires.add(`${hx},${hy}`);
+      else if (type.light !== undefined) torches.push({ placement, hx, hy });
       entries[placement] = still
         ? placed
         : { ...placed, once: { from: MAP_START_TICK, rest: placeAt(rest, hx, hy, tint) } };
     });
+    for (const { placement, hx, hy } of torches) {
+      const torch = entries[placement];
+      if (torch === undefined || isDecorRow(torch) || !burnsBeside(fires, hx, hy)) continue;
+      const { light: _, ...unlit } = torch;
+      entries[placement] = unlit;
+    }
     if (skipped > 0) {
       diag.warn(
         'content',
@@ -472,6 +485,21 @@ export function mapObjectLoaders(
     },
     landscape: async (objects) => ({ entries: await place(objects, true) }),
   };
+}
+
+/** How far from its torch a map's author stood the fire that burns in it, half-cell nodes. */
+const TORCH_FIRE_REACH = 2;
+
+/** Whether one of `fires` (`hx,hy` node keys) burns in the torch at node `(hx, hy)`: it lights the place
+ *  already. */
+function burnsBeside(fires: ReadonlySet<string>, hx: number, hy: number): boolean {
+  if (fires.size === 0) return false;
+  for (let dy = -TORCH_FIRE_REACH; dy <= TORCH_FIRE_REACH; dy++) {
+    for (let dx = -TORCH_FIRE_REACH; dx <= TORCH_FIRE_REACH; dx++) {
+      if (fires.has(`${hx + dx},${hy + dy}`)) return true;
+    }
+  }
+  return false;
 }
 
 /** What a decor row of `type` draws: the fields of its sprite every row of it shares. */

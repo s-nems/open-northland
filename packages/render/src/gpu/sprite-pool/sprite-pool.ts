@@ -39,6 +39,7 @@ import { BuildingDamage, type FallenBody } from '../building-damage/building-dam
 import { type ShipBody, ShipDamage } from '../building-damage/ship-damage.js';
 import type { WreckAnchor } from '../demolition/collapse-layer.js';
 import { ShipSinkLayer, type SinkingHull } from '../demolition/ship-sink-layer.js';
+import { OpeningPages } from '../lighting/opening-page.js';
 import { PalettedQuad } from '../paletted-sprite/index.js';
 import type { PlanRoadTextures } from '../placement/plan-road.js';
 import type { PlanStakeTextures } from '../placement/plan-stake.js';
@@ -64,6 +65,7 @@ import { cullBox, type KindReach, type KindReaches, kindReaches } from './cull-r
 import { damageScaffoldLayers } from './layers/building.js';
 import { resolvesWithoutClock } from './layers/resolve.js';
 import type { ResolvedLayer } from './layers/resolved-layer.js';
+import { LitOpenings } from './lit-openings.js';
 import { NightBearers } from './night-bearers.js';
 import { type GhostOccluder, ghostTintOf, OcclusionGhosts, occludes } from './occlusion.js';
 import {
@@ -107,7 +109,7 @@ const NO_CHIMNEY_HOUSES: readonly ChimneyHouse[] = [];
 const NO_TENDED_HEARTHS: ReadonlyMap<number, number> = new Map();
 
 /** A finished building drawn on the map as it stands now: not a site, an upgrade or a fog ghost. */
-function standsFinished(item: SpriteDrawItem): boolean {
+function standsFinished(item: DrawItem): boolean {
   return (
     item.builtPct === undefined &&
     item.upgradePct === undefined &&
@@ -388,6 +390,8 @@ export class SpritePool {
     return pe?.attached === true ? pe : undefined;
   };
   private readonly damagedShips: DamagedShip[] = [];
+  private readonly openingPages = new OpeningPages();
+  private readonly litOpenings = new LitOpenings(this.openingPages);
   private readonly chimneyHouses: ChimneyHouse[] = [];
   private readonly chimneySmoke = new ChimneySmoke(() => this.buildingDamage.effectArt().smoke);
   private readonly shipDamage = new ShipDamage(() => this.buildingDamage.effectArt(), hullDamageSeed);
@@ -400,11 +404,12 @@ export class SpritePool {
 
   /**
    * Light this frame's night `level` (0 day, 1 full night) on the bearers drawn on the map: an owned
-   * settler outside a house or an owned vehicle lights its own figure, a finished house its walls and a
-   * pool round its feet, appended to `out`. Wildlife, sites, fog ghosts and settlers inside stay dark.
+   * settler outside a house or an owned vehicle lights its own figure, a finished house the openings on
+   * its body and what they shine on, appended to `out`. Wildlife, sites, fog ghosts and settlers inside stay dark.
    */
   lightNight(level: number, out: LightSiteList): void {
     this.nightBearers.begin();
+    this.litOpenings.begin();
     if (level > 0) {
       for (const pe of this.attached) {
         const item = pe.bound.item;
@@ -413,15 +418,30 @@ export class SpritePool {
           if (item.player !== undefined && !drawnIndoors(item))
             this.nightBearers.mark(pe, level * BEARER_GLOW, false);
         } else if (item.kind === 'building' && item.builtPct === undefined) {
-          const on = lightOn('building', item.ref, level);
-          if (on <= 0) continue;
-          this.nightBearers.mark(pe, on * HOUSE_GLOW, true);
-          const { x, y } = pe.container.position;
-          out.push('building', item.ref, x, y);
+          this.lightHouse(pe, item, level, out);
         }
       }
     }
     this.nightBearers.end();
+    this.litOpenings.end();
+  }
+
+  /** A finished house shines by the openings drawn on its body; one with none stays as dark as the night. */
+  private lightHouse(pe: PooledEntity, item: DrawItem, level: number, out: LightSiteList): void {
+    const houses = this.sheet?.bindings.building;
+    if (pe.paletted || houses === undefined || !standsFinished(item)) return;
+    const body = resolveBuildingDraw(houses, item);
+    const lights = this.sheet?.nightLights?.(body.layer, body.bob);
+    if (lights === undefined) return;
+    const on = lightOn('building', item.ref, level);
+    if (on <= 0) return;
+    this.nightBearers.mark(pe, on * HOUSE_GLOW, true);
+    this.litOpenings.show(pe, lights, on);
+    const { x, y } = pe.container.position;
+    const scale = pe.container.scale.x;
+    out.push('building', item.ref, x, y);
+    for (const halo of lights.halos)
+      out.push(halo.kind, item.ref, x + halo.x * scale, y + halo.y * scale, halo.spread * scale);
   }
 
   private drawDamage(frame: PoolFrame): void {
@@ -1567,6 +1587,8 @@ export class SpritePool {
   destroy(): void {
     this.bloodCoats.setEnabled(false);
     this.chimneySmoke.destroy();
+    this.litOpenings.destroy();
+    this.openingPages.destroy();
     this.buildingDamage.destroy();
     this.shipDamage.destroy();
     this.sinkings.destroy();

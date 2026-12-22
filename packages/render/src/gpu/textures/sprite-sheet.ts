@@ -157,6 +157,8 @@ export interface SpriteSheet {
   readonly shotShapes?: ShotShapeLookup;
   /** Where the building bodies' chimneys smoke from; absent draws no chimney smoke. */
   readonly chimneys?: import('../../data/scene/chimney-smoke.js').ChimneyLookup;
+  /** Where the drawn bodies shine at night; absent leaves every one dark. */
+  readonly nightLights?: import('../../data/lighting/night-openings.js').NightLightLookup;
   /** Each tribe's blood and steps; absent, everyone bleeds and steps as a person. */
   readonly tribeMarks?: import('../../data/effects/blood-appearance.js').TribeMarkLookup;
   /** Bumped by the sheet's loader each time it bound more looks into this sheet in place; absent on a
