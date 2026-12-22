@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { goodIconPicture } from '../../src/art/good-art.js';
 import type { GoodIconSource, PresentationPack } from '../../src/presentation-pack.js';
 
-/** A sheet no other test names: a cut frame is kept for as long as the module lives. */
 const SHEET: GoodIconSource = {
   url: '/bobs/good-art-test.png',
   sheet: { width: 1008, height: 250 },
@@ -16,6 +14,8 @@ const draws: unknown[][] = [];
 
 describe('good icon pictures', () => {
   beforeEach(() => {
+    // The canvas pictures are drawn on is made once and kept by its module.
+    vi.resetModules();
     vi.stubGlobal(
       'Image',
       class {
@@ -34,6 +34,7 @@ describe('good icon pictures', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("shows the good's frame cut out of its sheet once, so a panel never makes the GPU upload the sheet", async () => {
+    const { goodIconPicture } = await import('../../src/art/good-art.js');
     const cropped = {
       url: 'data:crop',
       sheet: { width: 18, height: 14 },
