@@ -1,7 +1,7 @@
 import { MapImportError } from '@open-northland/map-import';
 import { errorMessage } from '../log.js';
 import { ResponseTooLargeError, readCappedBody } from '../upstream/body.js';
-import type { Fetch } from '../upstream/strapi.js';
+import { discardBody, type Fetch, requestUpstream } from '../upstream/request.js';
 
 /** The upstream did not deliver the file: an error status, a dropped connection, a timeout or a body
  *  that disagrees with its declared length. Worth retrying on the next sync. */
@@ -31,20 +31,14 @@ export async function downloadArchive(
   signal?: AbortSignal,
 ): Promise<Uint8Array> {
   try {
-    const response = await fetchFn(url, {
-      redirect: 'error',
-      signal:
-        signal === undefined
-          ? AbortSignal.timeout(limits.timeoutMs)
-          : AbortSignal.any([signal, AbortSignal.timeout(limits.timeoutMs)]),
-    });
+    const response = await requestUpstream(fetchFn, url, limits.timeoutMs, signal);
     if (!response.ok) {
-      await response.body?.cancel().catch(() => undefined);
+      await discardBody(response);
       throw new DownloadError(`${url} answered ${response.status}`);
     }
     const declared = declaredLength(response);
     if (declared !== null && declared > limits.maxBytes) {
-      await response.body?.cancel().catch(() => undefined);
+      await discardBody(response);
       throw new MapImportError('too-large', `${url}: declares ${declared} bytes, over ${limits.maxBytes}`);
     }
     const bytes = await readCappedBody(response, limits.maxBytes);

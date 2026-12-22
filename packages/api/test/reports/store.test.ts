@@ -138,7 +138,9 @@ describe('ReportStore', () => {
   it('is full on a volume out of space, whichever of its files did not fit', async () => {
     const store = await open({ ...LIMITS, fingerprintPerDay: 1 });
     const outOfSpace = () =>
-      vi.mocked(writeFile).mockRejectedValueOnce(Object.assign(new Error('no space left'), { code: 'ENOSPC' }));
+      vi
+        .mocked(writeFile)
+        .mockRejectedValueOnce(Object.assign(new Error('no space left'), { code: 'ENOSPC' }));
     const failing = report({ fingerprint: FINGERPRINT });
     outOfSpace();
     expect(await put(store, failing, SENDER)).toBe('full');

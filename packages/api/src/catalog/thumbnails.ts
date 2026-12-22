@@ -1,8 +1,9 @@
 import type { CatalogEntry } from '@open-northland/data';
-import { errorMessage } from '../log.js';
+import { errorMessage, type Log } from '../log.js';
 import type { DataStore } from '../store.js';
 import { readCappedBody } from '../upstream/body.js';
-import { type Fetch, UPSTREAM_TIMEOUT_MS } from '../upstream/strapi.js';
+import { discardBody, type Fetch, requestUpstream } from '../upstream/request.js';
+import { UPSTREAM_TIMEOUT_MS } from '../upstream/strapi.js';
 import type { NormalizedRecord } from './normalize.js';
 
 /** The image types served back; anything else from the upstream is refused rather than relayed. */
@@ -11,8 +12,6 @@ const IMAGE_TYPES: ReadonlySet<string> = new Set(['image/png', 'image/jpeg', 'im
 const MAX_THUMBNAIL_BYTES = 2 * 1024 * 1024;
 /** Parallel requests to the upstream while thumbnails are fetched. */
 const FETCH_CONCURRENCY = 4;
-
-export type Log = (event: string, fields?: Record<string, unknown>) => void;
 
 /** The URL the catalogue hands out, versioned by the stored bytes' hash so a replaced screenshot
  *  gets a new URL; the route ignores the query. */
@@ -25,15 +24,9 @@ async function fetchThumbnail(
   url: string,
   signal?: AbortSignal,
 ): Promise<{ bytes: Uint8Array; contentType: string }> {
-  const response = await fetchFn(url, {
-    redirect: 'error',
-    signal:
-      signal === undefined
-        ? AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)
-        : AbortSignal.any([signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)]),
-  });
+  const response = await requestUpstream(fetchFn, url, UPSTREAM_TIMEOUT_MS, signal);
   if (!response.ok) {
-    await response.body?.cancel().catch(() => undefined);
+    await discardBody(response);
     throw new Error(`answered ${response.status}`);
   }
   const contentType =
@@ -42,7 +35,7 @@ async function fetchThumbnail(
     !IMAGE_TYPES.has(contentType) ||
     Number(response.headers.get('content-length') ?? 0) > MAX_THUMBNAIL_BYTES
   ) {
-    await response.body?.cancel().catch(() => undefined);
+    await discardBody(response);
     throw new Error(!IMAGE_TYPES.has(contentType) ? `content type ${contentType || 'missing'}` : 'too large');
   }
   const bytes = await readCappedBody(response, MAX_THUMBNAIL_BYTES);

@@ -1,9 +1,10 @@
 import type { Catalog } from '@open-northland/data';
-import { errorMessage } from '../log.js';
+import { errorMessage, type Log } from '../log.js';
 import type { DataStore } from '../store.js';
-import { type Fetch, fetchCatalogPages } from '../upstream/strapi.js';
+import type { Fetch } from '../upstream/request.js';
+import { fetchCatalogPages } from '../upstream/strapi.js';
 import { type NormalizedRecord, normalizeRecords } from './normalize.js';
-import { type Log, syncThumbnails } from './thumbnails.js';
+import { syncThumbnails } from './thumbnails.js';
 
 export interface SyncOptions {
   readonly fetch: Fetch;

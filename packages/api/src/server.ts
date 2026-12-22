@@ -2,11 +2,11 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { CATALOG_GAME_VERSION_HEADER, CATALOG_MAP_FORMAT_HEADER, CATALOG_MAP_ID } from '@open-northland/data';
 import type { CatalogSnapshot } from './catalog/snapshot.js';
 import { bytesBody, jsonBody } from './catalog/snapshot.js';
-import type { Log } from './catalog/thumbnails.js';
 import { ArchiveVerificationBusyError } from './conversion/archive-verifier.js';
 import { serveContent, serveKeptFile } from './http/files.js';
 import { pathOf, send, sendError, V1_HEADERS } from './http/response.js';
 import type { ContentSource, KeptFileSource } from './http/sources.js';
+import type { Log } from './log.js';
 import type { NewsFile } from './news/news-file.js';
 import { type ReportEndpoint, type ReportsHealth, reportTargetOf } from './reports/endpoint.js';
 import type { DataStore } from './store.js';

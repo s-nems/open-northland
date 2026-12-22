@@ -1,10 +1,5 @@
 import { readCappedBody } from './body.js';
-
-/** The subset of `fetch` the API calls, so a test hands in its own. */
-export type Fetch = (
-  url: string,
-  init?: { readonly signal?: AbortSignal; readonly redirect?: 'error' },
-) => Promise<Response>;
+import { discardBody, type Fetch, requestUpstream } from './request.js';
 
 /** The largest page the upstream Strapi honours. */
 export const UPSTREAM_PAGE_SIZE = 100;
@@ -48,20 +43,14 @@ async function fetchPage(
   signal?: AbortSignal,
 ): Promise<UpstreamPage & { pageCount: number; byteLength: number }> {
   const url = catalogPageUrl(upstream, page);
-  const response = await fetchFn(url, {
-    redirect: 'error',
-    signal:
-      signal === undefined
-        ? AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)
-        : AbortSignal.any([signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)]),
-  });
+  const response = await requestUpstream(fetchFn, url, UPSTREAM_TIMEOUT_MS, signal);
   if (!response.ok) {
-    await response.body?.cancel().catch(() => undefined);
+    await discardBody(response);
     throw new Error(`upstream page ${page} answered ${response.status}`);
   }
   const maxBytes = Math.min(MAX_PAGE_BYTES, remainingBytes);
   if (Number(response.headers.get('content-length') ?? 0) > maxBytes) {
-    await response.body?.cancel().catch(() => undefined);
+    await discardBody(response);
     throw new Error(`upstream page ${page} exceeds remaining byte budget ${maxBytes}`);
   }
   const bytes = await readCappedBody(response, maxBytes);

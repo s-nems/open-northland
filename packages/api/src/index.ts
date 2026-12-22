@@ -8,4 +8,5 @@ export { ConversionStore } from './conversion/store.js';
 export type { ContentSource } from './http/sources.js';
 export { type ApiHealth, type ApiServer, startApiServer } from './server.js';
 export { DataStore } from './store.js';
-export { type Fetch, fetchCatalogPages } from './upstream/strapi.js';
+export type { Fetch } from './upstream/request.js';
+export { fetchCatalogPages } from './upstream/strapi.js';

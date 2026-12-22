@@ -1,4 +1,4 @@
-import type { Fetch } from '../../src/upstream/strapi.js';
+import type { Fetch } from '../../src/upstream/request.js';
 
 /** An invented upstream, shaped like the culturesnation.pl Strapi answer. No real record is copied. */
 export const UPSTREAM = 'https://upstream.test';

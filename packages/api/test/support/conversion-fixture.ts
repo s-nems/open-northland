@@ -22,7 +22,7 @@ import type { CatalogMapOverlays } from '../../src/conversion/overlays.js';
 import { ConversionService } from '../../src/conversion/service.js';
 import { ConversionStore } from '../../src/conversion/store.js';
 import type { ArchiveConverter } from '../../src/conversion/worker-converter.js';
-import type { Fetch } from '../../src/upstream/strapi.js';
+import type { Fetch } from '../../src/upstream/request.js';
 
 export { CONVERSION_VIEW, groundedMapDat, plaintextMap, under };
 

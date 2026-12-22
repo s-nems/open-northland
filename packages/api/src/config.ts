@@ -206,17 +206,6 @@ function reportsConfig(env: Environment, cwd: string): ReportsConfig {
   };
 }
 
-function convertTimeoutSetting(env: Environment): number {
-  const raw = setting(env, 'API_CONVERT_TIMEOUT_SECONDS');
-  if (raw === null) return DEFAULT_CONVERT_TIMEOUT_SECONDS * MS_PER_SECOND;
-  const seconds = /^\d+$/.test(raw) ? Number(raw) : Number.NaN;
-  if (!Number.isInteger(seconds) || seconds < 1 || seconds > MAX_CONVERT_TIMEOUT_SECONDS)
-    throw new Error(
-      `API_CONVERT_TIMEOUT_SECONDS must be an integer from 1 to ${MAX_CONVERT_TIMEOUT_SECONDS}`,
-    );
-  return seconds * MS_PER_SECOND;
-}
-
 /** `API_SYNC_INTERVAL`: whole seconds (`21600`) or a number with one unit `s`, `m`, `h` or `d` (`6h`). */
 export function parseSyncInterval(raw: string): number {
   const match = /^(\d+)\s*([smhd]?)$/i.exec(raw);
@@ -249,7 +238,13 @@ export function apiConfigFromEnvironment(env: Environment, cwd: string): ApiConf
       DEFAULT_CONVERT_CONCURRENCY,
       MAX_CONVERT_CONCURRENCY,
     ),
-    convertTimeoutMs: convertTimeoutSetting(env),
+    convertTimeoutMs:
+      integerSetting(
+        env,
+        'API_CONVERT_TIMEOUT_SECONDS',
+        DEFAULT_CONVERT_TIMEOUT_SECONDS,
+        MAX_CONVERT_TIMEOUT_SECONDS,
+      ) * MS_PER_SECOND,
     build: setting(env, 'API_BUILD'),
     gameVersion: gameVersionSetting(env),
     reports: reportsConfig(env, cwd),
