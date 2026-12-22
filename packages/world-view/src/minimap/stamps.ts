@@ -222,10 +222,7 @@ function stampDiamond(raster: DotRaster, cx: number, cy: number, radius: number,
   const y1 = Math.min(raster.height - 1, Math.ceil(cy + radius));
   for (let y = y0; y <= y1; y++) {
     const reach = radius - Math.abs(y + 0.5 - cy);
-    if (reach < 0) continue;
-    const x0 = Math.max(0, Math.ceil(cx - reach - 0.5));
-    const x1 = Math.min(raster.width - 1, Math.floor(cx + reach - 0.5));
-    for (let at = y * raster.width + x0, end = y * raster.width + x1; at <= end; at++) words[at] = word;
+    if (reach >= 0) fillRow(words, raster.width, y, cx, reach, word);
   }
 }
 
@@ -238,11 +235,22 @@ function stampDisc(raster: DotRaster, cx: number, cy: number, radius: number, co
   for (let y = y0; y <= y1; y++) {
     const dy = y + 0.5 - cy;
     if (Math.abs(dy) > radius) continue;
-    const reach = Math.sqrt(radius * radius - dy * dy);
-    const x0 = Math.max(0, Math.ceil(cx - reach - 0.5));
-    const x1 = Math.min(raster.width - 1, Math.floor(cx + reach - 0.5));
-    for (let at = y * raster.width + x0, end = y * raster.width + x1; at <= end; at++) words[at] = word;
+    fillRow(words, raster.width, y, cx, Math.sqrt(radius * radius - dy * dy), word);
   }
+}
+
+/** The px of row `y` whose centres lie within `reach` of `cx`, clipped to the buffer's `width`. */
+function fillRow(
+  words: Uint32Array,
+  width: number,
+  y: number,
+  cx: number,
+  reach: number,
+  word: number,
+): void {
+  const x0 = Math.max(0, Math.ceil(cx - reach - 0.5));
+  const x1 = Math.min(width - 1, Math.floor(cx + reach - 0.5));
+  for (let at = y * width + x0, end = y * width + x1; at <= end; at++) words[at] = word;
 }
 
 /** {@link stampDot} with separate half extents. */
