@@ -303,6 +303,20 @@ describe('saving the open map into the web library', () => {
     expect([model.meta.title, history.nextUndo]).toEqual([{ pol: 'Dolina' }, null]);
   });
 
+  it('keeps the name the author gives a copy while its first save reads the listed titles', async () => {
+    const { storage, open } = watchedStorage();
+    const model = copiedModel();
+    const saver = saverOf(model, false, () => directLink(open), {
+      async copyTitle(title) {
+        // The author renames the map while the lists are read for the name it was opened with.
+        if (title.pol !== 'Moja') retitle(model, 'Moja');
+        return title.pol === 'Moja' ? null : { pol: `${title.pol} (kopia)` };
+      },
+    });
+    expect(await saver.save()).toMatchObject({ saved: true, title: { pol: 'Moja' } });
+    expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Moja' });
+  });
+
   it('writes nothing and keeps the revision for an edit undone before the save', async () => {
     const { storage, commits, open } = watchedStorage();
     const model = copiedModel();
@@ -676,6 +690,36 @@ describe('saving the open map into the web library', () => {
     expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Z kosza' });
   });
 
+  it('takes a map out of the bin when asked though no edit is left to write', async () => {
+    const { storage, open } = watchedStorage();
+    const model = copiedModel();
+    const history = createHistory();
+    const saver = saverOf(model, false, () => directLink(open), { history });
+    await saver.save();
+    const library = createInstalledMapStore(storage, { budget: null });
+    const [stored] = await library.list();
+    if (stored?.editor === undefined) throw new Error('the copy is not an editor map');
+    await library.update(
+      { ...stored, revision: storeRevision(), editor: { ...stored.editor, binnedAt: 1 } },
+      new Map(),
+      stored.revision,
+    );
+    expect(await saver.save()).toEqual({ saved: false, failure: { kind: 'binned' } });
+    expect(await saver.restoreAndSave()).toMatchObject({ saved: true, mapId: COPY_ID });
+    expect((await library.list())[0]?.editor?.binnedAt).toBeNull();
+    // The page knows its own write: the next save goes over it.
+    retitle(model, 'Z kosza');
+    expect(await saver.save()).toMatchObject({ saved: true });
+  });
+
+  it('never calls a map saved that the library lost, though the save has nothing to write', async () => {
+    const { storage, open } = watchedStorage();
+    const saver = saverOf(copiedModel(), false, () => directLink(open));
+    await saver.save();
+    await createInstalledMapStore(storage, { budget: null }).remove(COPY_ID);
+    expect(await saver.save()).toEqual({ saved: false, failure: { kind: 'removed' } });
+  });
+
   it('saves a map another window binned, or binned and restored, since this window opened it', async () => {
     const { storage, open } = watchedStorage();
     await saverOf(copiedModel(), false, () => directLink(open)).save();
@@ -780,6 +824,25 @@ describe('saving the open map into the web library', () => {
     expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Wąwóz' });
   });
 
+  it('starts another worker when the first could not take the map', async () => {
+    const { storage, open } = watchedStorage();
+    let refused = false;
+    const connect = () => {
+      const link = directLink(open);
+      if (refused) return link;
+      refused = true;
+      return {
+        ...link,
+        post: () => {
+          throw new DOMException('Data cannot be cloned, out of memory.', 'DataCloneError');
+        },
+      };
+    };
+    const saver = saverOf(copiedModel(), false, connect);
+    expect(await saver.save()).toMatchObject({ saved: true, mapId: COPY_ID });
+    expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Dolina' });
+  });
+
   /** A saver whose workers die on demand: `lose` lets the current one write, drops its answer and
    *  kills it once the store took the write. */
   function dyingSaver(model: MapModel, stored: boolean) {
@@ -816,6 +879,18 @@ describe('saving the open map into the web library', () => {
     const stored = await storedMap(storage, COPY_ID);
     expect([stored.meta.identity.revision, stored.meta.title]).toEqual([3, { pol: 'Wąwóz' }]);
     expect([saver.status, saver.unsaved]).toEqual(['saved', false]);
+  });
+
+  it('knows a first save the store took from a worker that died before answering it', async () => {
+    const model = copiedModel();
+    const { storage, saver, lose } = dyingSaver(model, false);
+    await lose();
+    expect([saver.stored, saver.status]).toEqual([false, 'failed']);
+
+    retitle(model, 'Wąwóz');
+    expect(await saver.save()).toMatchObject({ saved: true, mapId: COPY_ID });
+    expect([saver.stored, saver.status]).toEqual([true, 'saved']);
+    expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Wąwóz' });
   });
 
   it('still refuses a write by somebody else after a worker died before answering', async () => {

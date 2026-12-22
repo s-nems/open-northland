@@ -237,6 +237,8 @@ async function save(session: Session, order: SaveOrder, deps: SaveServerDeps): P
   if (session.unread !== null) {
     session.stored = await readStored(session, session.unread, restore, session.storedAt, session.storedKey);
     session.unread = null;
+  } else if (session.stored === null && session.own.size > 0) {
+    session.stored = await unansweredFirstSave(session);
   }
   const edited = editedRefs(order.changes);
   let written: Stored | null;
@@ -254,6 +256,8 @@ async function save(session: Session, order: SaveOrder, deps: SaveServerDeps): P
     session.stored = again;
     written = await write(session, session.map, edited, session.stored, order, preview, deps);
   }
+  if (written === null && session.stored !== null && inBin(session.stored.record))
+    written = await outOfBin(session, session.stored, order.revision);
   if (written !== null) session.stored = written;
   const stored = written ?? session.stored;
   if (stored === null) throw new Error('a new map wrote no document');
@@ -355,13 +359,13 @@ const metaRevision = (saved: SavedMap): number | null => metaIdentity(saved)?.re
 
 /** The store's copy of the session's map. Refuses with `removed` when the store holds none and with
  *  `binned` for one in the bin unless the save `restore`s it, and throws `InstalledMapChangedError`
- *  for one at another meta revision than `expected`, or another store revision than `at` where that
- *  is given with documents other than those of `key`, that is not the page's own write: somebody else
- *  wrote the map since, or changed its files by hand. A move into the bin and back, or a renamed
- *  folder, changes the store revision alone. */
+ *  for one that is not the page's own write and stands at another meta revision than `expected` (null
+ *  takes none but the page's own), or at another store revision than `at` where that is given with
+ *  documents other than those of `key`: somebody else wrote the map since, or changed its files by hand.
+ *  A move into the bin and back, or a renamed folder, changes the store revision alone. */
 async function readStored(
   session: Session,
-  expected: number,
+  expected: number | null,
   restore: boolean,
   at: string | null,
   key: string | null,
@@ -412,6 +416,33 @@ async function readStored(
   return { record, saved, sizes };
 }
 
+/** The store's copy of a map whose first save a dead worker never answered, where the store took it;
+ *  null where it holds none of the page's own writes, and the first save is still to be made. */
+async function unansweredFirstSave(session: Session): Promise<Stored | null> {
+  const mapId = session.map.meta.header.map;
+  const record = (await session.save.store.list()).find((item) => item.mapId === mapId);
+  if (record === undefined || !session.own.has(record.revision)) return null;
+  return readStored(session, null, false, null, null);
+}
+
+/** Takes the map `stored` holds out of the bin at store revision `revision`, its files as they are:
+ *  what a save that restores it writes when nothing of the map changed. */
+async function outOfBin(session: Session, stored: Stored, revision: string): Promise<Stored> {
+  const { record } = stored;
+  if (record.editor === undefined) throw new Error('The map in the bin is no editor map');
+  const { store, fullOf } = session.save;
+  try {
+    const updated = await store.update(
+      { ...record, revision, editor: { ...record.editor, binnedAt: null } },
+      new Map(),
+      record.revision,
+    );
+    return { ...stored, record: updated };
+  } catch (error) {
+    throw new SaveRefused(storeFailure(error, fullOf, record.size));
+  }
+}
+
 /** The bytes of the map's documents among the file sizes `sizes`, which the game's loader caps; the
  *  editor's own document and the assets count apart. */
 function documentBytes(sizes: ReadonlyMap<MapFileSuffix, number>): number {
@@ -446,7 +477,12 @@ async function write(
       ...(taken === undefined ? {} : { taken }),
     }),
   );
-  if (save === null) return null;
+  if (save === null) {
+    // Nothing to write is saved only while the store still holds what this view of it says.
+    const held = (await session.save.store.list()).find((item) => item.mapId === map.meta.header.map);
+    if (last !== null && held?.revision !== last.record.revision) throw new InstalledMapChangedError();
+    return null;
+  }
   const files = savedFiles(save);
   const sizes = new Map<MapFileSuffix, number>();
   for (const suffix of save.suffixes) {

@@ -244,7 +244,6 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
   const connected = (): SaveLink => {
     if (link !== null) return link;
     const opened = deps.connect();
-    link = opened;
     opened.listen(
       (response) => {
         const waiting = pending.get(response.id);
@@ -258,29 +257,36 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
         opened.close();
         for (const [id, { settle, own }] of pending) {
           if (own !== null) unanswered = [...unanswered, own];
-          settle({ kind: 'refused', id, failure: { kind: 'failed', message: error.message } });
+          settle({ kind: 'refused', id, failure: failedOf(error) });
         }
         pending.clear();
       },
     );
     const desktop = deps.desktopPort();
-    // The lowering tables travel with the map, cloned once per worker: a worker fetching the content
-    // itself would parse the whole IR again and hold all of it for the few tables it reads.
-    opened.post(
-      {
-        kind: 'open',
-        map: postedMap(model),
-        stored: storedRevision,
-        storedAt: storeAt,
-        storedKey: storeKey,
-        own: unanswered,
-        versioned,
-        content: deps.content,
-        names: deps.names,
-        desktop,
-      },
-      desktop === null ? [] : [desktop],
-    );
+    try {
+      // The lowering tables travel with the map, cloned once per worker: a worker fetching the content
+      // itself would parse the whole IR again and hold all of it for the few tables it reads.
+      opened.post(
+        {
+          kind: 'open',
+          map: postedMap(model),
+          stored: storedRevision,
+          storedAt: storeAt,
+          storedKey: storeKey,
+          own: unanswered,
+          versioned,
+          content: deps.content,
+          names: deps.names,
+          desktop,
+        },
+        desktop === null ? [] : [desktop],
+      );
+    } catch (error) {
+      // A worker that never got the map answers no save: the next save starts another.
+      opened.close();
+      throw error;
+    }
+    link = opened;
     return opened;
   };
   /** Posts the request `made` makes of its id, its `transfer` buffers moved; `own` is the store
@@ -297,8 +303,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
         connected().post(made(id), transfer);
       } catch (error) {
         pending.delete(id);
-        const message = error instanceof Error ? error.message : String(error);
-        resolve({ kind: 'refused', id, failure: { kind: 'failed', message } });
+        resolve({ kind: 'refused', id, failure: failedOf(error) });
       }
     });
   };
@@ -412,7 +417,13 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
   /** `copy` under its copy name; for the open copy's first save, its copy name put in the model as a
    *  step of the history. A title no listed map carries stays, and takes no step. */
   const nameCopy = async (copy: CopyStamp | undefined): Promise<CopyStamp | undefined> => {
-    const title = await deps.copyTitle(model.meta.title);
+    let given = model.meta.title;
+    let title = await deps.copyTitle(given);
+    // A name the author gave while the lists were read is asked about in its turn, never written over.
+    while (model.meta.title !== given) {
+      given = model.meta.title;
+      title = await deps.copyTitle(given);
+    }
     if (copy !== undefined) return title === null ? copy : { ...copy, title };
     named = true;
     if (title === null) return undefined;
@@ -435,8 +446,13 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     let at: number | null = null;
     const begin = async (): Promise<SaveOutcome> => {
       const stamp = copy !== undefined || !named ? await nameCopy(copy) : undefined;
-      // A worker started now takes the map as it stands, before the changes are read.
-      connected();
+      try {
+        // A worker started now takes the map as it stands, before the changes are read.
+        connected();
+      } catch (error) {
+        failure = failedOf(error);
+        return { saved: false, failure };
+      }
       at = model.generation;
       return run(kind, stamp, at, deps.history?.state, versionName);
     };
@@ -460,7 +476,11 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
 
   // Started with the editor, not with the first save: a build the host has since dropped could no
   // longer fetch the worker, and the map would have no way into the library.
-  connected();
+  try {
+    connected();
+  } catch (error) {
+    diag.warn('content', `no save worker started with the editor: ${String(error)}`);
+  }
 
   return {
     mapId: model.meta.header.map,
@@ -534,6 +554,11 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     },
   };
 }
+
+const failedOf = (error: unknown): SaveFailure => ({
+  kind: 'failed',
+  message: error instanceof Error ? error.message : String(error),
+});
 
 /** Whether two lists hold the same marks in the same order. */
 function sameMarks(a: EditorDocument['intended'], b: EditorDocument['intended']): boolean {

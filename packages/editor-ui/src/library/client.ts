@@ -101,7 +101,6 @@ export function createLibraryClient(deps: LibraryClientDeps): LibraryClient {
   const connected = (): LibraryLink => {
     if (link !== null) return link;
     const opened = deps.connect();
-    link = opened;
     opened.listen(
       (response) => {
         const settle = pending.get(response.id);
@@ -117,10 +116,17 @@ export function createLibraryClient(deps: LibraryClientDeps): LibraryClient {
       },
     );
     const desktop = deps.desktopPort();
-    opened.post(
-      { kind: 'open', content: deps.content, names: deps.names, desktop },
-      desktop === null ? [] : [desktop],
-    );
+    try {
+      opened.post(
+        { kind: 'open', content: deps.content, names: deps.names, desktop },
+        desktop === null ? [] : [desktop],
+      );
+    } catch (error) {
+      // A worker that never opened the library answers nothing: the next request starts another.
+      opened.close();
+      throw error;
+    }
+    link = opened;
     return opened;
   };
   const ask = (
