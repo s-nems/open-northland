@@ -17,7 +17,6 @@ import {
 import type { Entity } from '../../../src/ecs/world.js';
 import {
   exportSaveGame,
-  halfCellMapFromCells,
   nodeOfPosition,
   parseSaveGame,
   playerCommand,
@@ -43,7 +42,7 @@ import {
 } from '../../../src/systems/vehicles/index.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
-import { grassCellMap } from '../../fixtures/terrain.js';
+import { grassCellMap, shoreMap } from '../../fixtures/terrain.js';
 
 /**
  * The vehicle entity model of docs/formats/VEHICLES.md: one `Vehicle` per cart, ship or catapult with
@@ -67,22 +66,13 @@ const HANDCART_SLOTS = 15;
 const SHIP_PASSENGER_SLOTS = 19;
 const SHIP_DOOR_DISTANCE = 4;
 const MAP_CELLS = 16;
-const GRASS = 0;
-const WATER = 1;
+const _GRASS = 0;
+const _WATER = 1;
 /** Headroom for a settler's walk of a few nodes around a cart. */
 const WALK_TICKS = 200;
 
 function sim(map: TerrainMap = grassCellMap(MAP_CELLS, MAP_CELLS), seed = 3): Simulation {
   return new Simulation({ seed, content: testContent(), map });
-}
-
-/** The left half grass, the right half open water, at cell resolution. */
-function shoreMap(): TerrainMap {
-  const typeIds = new Array<number>(MAP_CELLS * MAP_CELLS).fill(GRASS);
-  for (let row = 0; row < MAP_CELLS; row++) {
-    for (let col = MAP_CELLS / 2; col < MAP_CELLS; col++) typeIds[row * MAP_CELLS + col] = WATER;
-  }
-  return halfCellMapFromCells({ width: MAP_CELLS, height: MAP_CELLS, typeIds });
 }
 
 function spawn(
@@ -178,7 +168,7 @@ describe('createVehicle', () => {
   });
 
   it('moors a ship spawned within its door distance of land and leaves one at sea unmoored', () => {
-    const s = sim(shoreMap());
+    const s = sim(shoreMap(MAP_CELLS));
     const shoreX = MAP_CELLS; // the first water node column on the half-cell lattice
     const near = spawn(s, SHIP_SMALL, shoreX + 2, 10);
     const far = spawn(s, SHIP_SMALL, shoreX + SHIP_DOOR_DISTANCE + 4, 10);
@@ -195,7 +185,7 @@ describe('createVehicle', () => {
   });
 
   it('berths a ship spawned on land or far out at the nearest free mooring, and skips one with no shore near', () => {
-    const s = sim(shoreMap());
+    const s = sim(shoreMap(MAP_CELLS));
     const berthed = (x: number, y: number, map = s): Entity | null =>
       createVehicle(map.world, ctxOf(map), {
         vehicleType: SHIP_SMALL,
@@ -299,7 +289,7 @@ describe('footprint', () => {
   });
 
   it('skips ring nodes off the continent: a cart on the shore opens its door on the land side', () => {
-    const s = sim(shoreMap());
+    const s = sim(shoreMap(MAP_CELLS));
     const terrain = s.terrain;
     if (terrain === undefined) throw new Error('map missing');
     const shoreX = MAP_CELLS - 1; // the last land node column before the water
@@ -371,7 +361,7 @@ describe('footprint', () => {
 
 describe('removeVehicle', () => {
   it("sets a boarded rider down on a moored ship's door, leaves a walking rider where he stands, and drowns a crew at sea", () => {
-    const s = sim(shoreMap());
+    const s = sim(shoreMap(MAP_CELLS));
     const shoreX = MAP_CELLS;
     const moored = spawn(s, SHIP_SMALL, shoreX + 2, 10);
     const atSea = spawn(s, SHIP_SMALL, shoreX + SHIP_DOOR_DISTANCE + 4, 10);
@@ -414,7 +404,7 @@ describe('removeVehicle', () => {
   });
 
   it('sets a carried cart down on the door of a moored ship and takes it down with a ship at sea', () => {
-    const s = sim(shoreMap());
+    const s = sim(shoreMap(MAP_CELLS));
     const shoreX = MAP_CELLS;
     const moored = spawn(s, SHIP_SMALL, shoreX + 2, 10);
     const atSea = spawn(s, SHIP_SMALL, shoreX + SHIP_DOOR_DISTANCE + 4, 10);
@@ -499,7 +489,7 @@ describe('removeVehicle', () => {
   });
 
   it('reaps a sinking ship and a rider at 0 hit points in one tick without a second death', () => {
-    const s = sim(shoreMap());
+    const s = sim(shoreMap(MAP_CELLS));
     const ship = spawn(s, SHIP_SMALL, MAP_CELLS + SHIP_DOOR_DISTANCE + 4, 10);
     const rider = spawnRider(s, 2, 2);
     seatPassenger(s.world, ship, rider);
@@ -515,7 +505,7 @@ describe('removeVehicle', () => {
 
 describe('save round trip', () => {
   it('restores a vehicle with crew and cargo to the same bytes and hash', () => {
-    const s = sim(shoreMap());
+    const s = sim(shoreMap(MAP_CELLS));
     const ship = spawn(s, SHIP_SMALL, MAP_CELLS + 2, 10, P0, 5);
     const rider = spawnRider(s, 2, 2);
     seatPassenger(s.world, ship, rider);
@@ -524,7 +514,7 @@ describe('save round trip', () => {
     const bytes = serializeSaveGame(exportSaveGame(s, { mapId: 'vehicles' }));
     const restored = restoreSimulation(parseSaveGame(JSON.parse(bytes)), {
       content: testContent(),
-      map: shoreMap(),
+      map: shoreMap(MAP_CELLS),
     });
     expect(restored.checkInvariants()).toEqual([]);
     expect(serializeSaveGame(exportSaveGame(restored, { mapId: 'vehicles' }))).toBe(bytes);

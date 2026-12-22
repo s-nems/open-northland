@@ -19,7 +19,7 @@ import {
   vehiclePassengers,
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
-import { halfCellMapFromCells, type Simulation, type TerrainMap } from '../../../../src/index.js';
+import type { Simulation, TerrainMap } from '../../../../src/index.js';
 import { type HalfCellNode, hexDistance, nodeOfPosition } from '../../../../src/nav/halfcell.js';
 import {
   buildingDoorwayNodes,
@@ -36,6 +36,7 @@ import { boardRider, createVehicle } from '../../../../src/systems/vehicles/inde
 import { placing } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
+import { waterColumnMap } from '../../../fixtures/terrain.js';
 import {
   firingMission,
   firingSim,
@@ -82,8 +83,8 @@ const BOARD_TICKS = 120;
 /** One tick in, a setup attach has seated its rider; the script is enabled after it. */
 const BOARDED = 1;
 const MAP_CELLS = 16;
-const GRASS = 0;
-const WATER = 1;
+const _GRASS = 0;
+const _WATER = 1;
 
 function cart(
   sim: Simulation,
@@ -131,9 +132,7 @@ function goalVerdict(goal: MissionGoalOp, arrange: (sim: Simulation) => void): b
 
 /** Two landmasses split by a water column at cell 5. */
 function splitMap(): TerrainMap {
-  const typeIds = new Array<number>(MAP_CELLS * MAP_CELLS).fill(GRASS);
-  for (let row = 0; row < MAP_CELLS; row++) typeIds[row * MAP_CELLS + 5] = WATER;
-  return halfCellMapFromCells({ width: MAP_CELLS, height: MAP_CELLS, typeIds });
+  return waterColumnMap(MAP_CELLS, MAP_CELLS, 5);
 }
 /** A node in the water column of {@link splitMap}. */
 const SEA = { hx: 10, hy: 8 };

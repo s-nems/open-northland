@@ -54,6 +54,7 @@ import {
 import { placing } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
+import { shoreMap, waterColumnMap } from '../../fixtures/terrain.js';
 
 /**
  * The crew of docs/formats/VEHICLES.md "Crew" and the carried vehicles of "Ships and docking": the attach
@@ -77,7 +78,7 @@ const SOLDIER = 31;
 const WOODCUTTER = 1;
 const MAP_CELLS = 16;
 const GRASS = 0;
-const WATER = 1;
+const _WATER = 1;
 /** The first water column of the shore map, in cells; the ships lie east of it. */
 const SHORE_CELL = 10;
 /** A few ticks into a scout's attach walk: on its way, nowhere near the door. */
@@ -104,23 +105,16 @@ const CROWD_BOARD_TICKS = 400;
 
 const LAND: readonly number[] = new Array<number>(MAP_CELLS * MAP_CELLS).fill(GRASS);
 
-/** The west grass, the east open water, at cell resolution. */
-function shoreMap(): TerrainMap {
-  const typeIds = new Array<number>(MAP_CELLS * MAP_CELLS).fill(GRASS);
-  for (let row = 0; row < MAP_CELLS; row++) {
-    for (let col = SHORE_CELL; col < MAP_CELLS; col++) typeIds[row * MAP_CELLS + col] = WATER;
-  }
-  return halfCellMapFromCells({ width: MAP_CELLS, height: MAP_CELLS, typeIds });
-}
-
 /** Two landmasses split by a water column at cell 5. */
 function splitMap(): TerrainMap {
-  const typeIds = new Array<number>(MAP_CELLS * MAP_CELLS).fill(GRASS);
-  for (let row = 0; row < MAP_CELLS; row++) typeIds[row * MAP_CELLS + 5] = WATER;
-  return halfCellMapFromCells({ width: MAP_CELLS, height: MAP_CELLS, typeIds });
+  return waterColumnMap(MAP_CELLS, MAP_CELLS, 5);
 }
 
-function sim(map: TerrainMap = shoreMap(), seed = 5, content = testContent()): Simulation {
+function sim(
+  map: TerrainMap = shoreMap(MAP_CELLS, SHORE_CELL),
+  seed = 5,
+  content = testContent(),
+): Simulation {
   const s = new Simulation({ seed, content, map });
   s.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
   return s;
@@ -369,7 +363,7 @@ describe('boarding', () => {
     const saved = serializeSaveGame(exportSaveGame(s));
     const restored = restoreSimulation(parseSaveGame(JSON.parse(saved)), {
       content: testContent(),
-      map: shoreMap(),
+      map: shoreMap(MAP_CELLS, SHORE_CELL),
     });
     expect(restored.hashState()).toBe(s.hashState());
     expect(restored.world.get(scout, Rider)).toEqual({ vehicle: cart, boarding: false, leaving: null });

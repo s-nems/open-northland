@@ -16,7 +16,6 @@ import {
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import {
-  halfCellMapFromCells,
   nodeOfPosition,
   playerCommand,
   positionOfNode,
@@ -37,7 +36,7 @@ import {
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { settlerAt } from '../../fixtures/settler.js';
-import { grassCellMap } from '../../fixtures/terrain.js';
+import { grassCellMap, shoreMap } from '../../fixtures/terrain.js';
 import { COW_GOOD, cowAt, farmAt, livestockSim } from '../livestock/support.js';
 
 /**
@@ -56,8 +55,8 @@ const OXCART = 2;
 const COW = 13;
 const COW_HP = 1000;
 const MAP_CELLS = 16;
-const GRASS = 0;
-const WATER = 1;
+const _GRASS = 0;
+const _WATER = 1;
 /** The cart stands here; the herd spawns along the row to its east. */
 const CART: HalfCellNode = { hx: 6, hy: 8 };
 /** Ticks enough for a cow a dozen nodes off to reach the cart under the default pace. */
@@ -65,15 +64,6 @@ const WALK_LIMIT = 400;
 
 function sim(map: TerrainMap = grassCellMap(MAP_CELLS, MAP_CELLS)): Simulation {
   return new Simulation({ seed: 5, content: testContent(), map });
-}
-
-/** The left half grass, the right half open water, at cell resolution. */
-function shoreMap(): TerrainMap {
-  const typeIds = new Array<number>(MAP_CELLS * MAP_CELLS).fill(GRASS);
-  for (let row = 0; row < MAP_CELLS; row++) {
-    for (let col = MAP_CELLS / 2; col < MAP_CELLS; col++) typeIds[row * MAP_CELLS + col] = WATER;
-  }
-  return halfCellMapFromCells({ width: MAP_CELLS, height: MAP_CELLS, typeIds });
 }
 
 function cart(s: Simulation, owner = P0, at = CART): Entity {
@@ -139,7 +129,7 @@ describe('the recruit pick', () => {
   });
 
   it('counts only the owner’s animals of the tribe on the door’s continent that nothing else has booked', () => {
-    const s = sim(shoreMap());
+    const s = sim(shoreMap(MAP_CELLS));
     const c = cart(s);
     // Two eligible cows make the pair; each of the rest is disqualified for one reason.
     cow(s, CART.hx + 1, CART.hy);
