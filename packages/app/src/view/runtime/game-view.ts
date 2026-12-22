@@ -39,7 +39,6 @@ import type {
   MapObjectSprite,
   SceneTerrain,
   SpriteSheet,
-  WorldEnhancements,
   WorldRenderer,
 } from '@open-northland/render';
 import { fogTileVisible, gpuAdapterName, hudPeopleOf, projectNode } from '@open-northland/render';
@@ -81,12 +80,6 @@ import { createGoodIconPainter } from '@open-northland/world-view/art/good-art';
 import { DRAG_SCROLL_CLASS } from '@open-northland/world-view/camera/drag-capture';
 import type { CameraController } from '@open-northland/world-view/camera/index';
 import { holdWorldOnContextLoss } from '@open-northland/world-view/graphics/context-restore';
-import {
-  detailModeOf,
-  drawnEnhancementsOf,
-  enhancementsOf,
-} from '@open-northland/world-view/graphics/enhancements';
-import { applyWhenWarmed } from '@open-northland/world-view/graphics/shader-warmup';
 import { createSignpostMapOverlay } from '@open-northland/world-view/map-overlays/signposts';
 import type { MapOverlayControls } from '@open-northland/world-view/map-overlays/toolbar';
 import { minimapFeatureOfGoodTypes } from '@open-northland/world-view/minimap/live-objects';
@@ -208,6 +201,7 @@ import { createWorldEventHandler } from './world/events.js';
 import { createWorldExit } from './world/exit.js';
 import { createWorldTeardown } from './world/teardown.js';
 import { createWaysOut } from './world/ways-out.js';
+import { createWorldLook } from './world-look.js';
 
 /** The assembled world and per-session flags a playable entry (`?map=` or `?scene=`) hands the shared runtime. */
 export interface GameViewDeps {
@@ -562,10 +556,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
 
   try {
     const storedSettings = readStoredSettings();
-    renderer.setSelectionStyle(storedSettings.selectionStyle);
-    renderer.setHoverOutline(storedSettings.hoverOutline);
-    renderer.setGroupNumbersShown(storedSettings.groupNumbers);
-    renderer.setDetailMode(detailModeOf(storedSettings.distantDetail));
+    const look = createWorldLook(renderer, storedSettings);
     // `?uiscale` pins an absolute HUD scale for reproducible diagnostics; only a positive value pins.
     const uiScaleParam = floatParam(params, 'uiscale', 0);
     const pinnedUiScale = uiScaleParam > 0 ? uiScaleParam : null;
@@ -1604,7 +1595,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       controls.setHudHidden(hudHidden);
       debugMounts.setHudHidden(hudHidden);
       // The ghost marks follow at once, not at the next settings change.
-      applyGraphicsEnhancements(enhancementsOf(liveSettings.settings.current()));
+      look.chromeHidden(hudHidden, liveSettings.settings.current());
     };
 
     // A building's card reads content alone: names, store slots and construction bills. No species
@@ -1678,18 +1669,6 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       );
     }
 
-    // Turning an effect on may need its programs linked first; turning it off draws nothing new. The
-    // weather sound follows at once either way.
-    const turnedOn = (enabled: boolean): boolean => enabled;
-    const setWeatherDrawn = applyWhenWarmed(
-      (enabled: boolean) => renderer.setWeatherEnabled(enabled),
-      turnedOn,
-    );
-    // While the chrome hides, the ghost marks stay off: a screenshot or a recording wants the plain
-    // world. The stored settings keep their values, so showing the chrome applies them again.
-    const applyGraphicsEnhancements = applyWhenWarmed((next: WorldEnhancements) => {
-      renderer.setGraphicsEnhancements(drawnEnhancementsOf(next, hudHidden));
-    });
     const liveSettings = createLiveGameSettings({
       screen: app.screen,
       initialViewport: deps.initialViewport,
@@ -1702,14 +1681,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       hudDom,
       sound: soundDriver,
       setDebugToolsEnabled: debugMounts.setToolsEnabled,
-      setSelectionStyle: (style) => renderer.setSelectionStyle(style),
-      setHoverOutline: (enabled) => renderer.setHoverOutline(enabled),
-      setGroupNumbersShown: (shown) => renderer.setGroupNumbersShown(shown),
-      setGraphicsEnhancements: applyGraphicsEnhancements,
-      setDistantDetail: (enabled) => renderer.setDetailMode(detailModeOf(enabled)),
-      setBloodEnabled: applyWhenWarmed((enabled) => renderer.setBloodEnabled(enabled), turnedOn),
-      setBonesFade: (fades) => renderer.setBonesFade(fades),
-      setEquipmentEffects: (shown) => renderer.setEquipmentEffects(shown),
+      ...look.settings,
       setFpsCounterShown: perfReadout.setShown,
       setFpsLimit: (limit) => {
         loop?.setFpsLimit(limit);
@@ -1717,7 +1689,8 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       },
       setWeatherEnabled: (enabled) => {
         const drawn = enabled && weatherAllowed;
-        setWeatherDrawn(drawn);
+        // The weather's sound follows at once, whatever its picture waits for.
+        look.setWeatherDrawn(drawn);
         soundDriver?.setWeatherEnabled(drawn);
         scriptTints.setWeatherShown(drawn);
       },
