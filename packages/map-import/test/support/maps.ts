@@ -5,18 +5,18 @@ import {
   VERTEX_PALETTE_ENTRIES,
 } from '@open-northland/data';
 import {
-  encodeMapDat,
-  encodeMapSize,
-  packMapLayer,
-  packX6elLayer,
-} from '@open-northland/formats/mapdat/index';
-import {
   type DecodedTerrain,
   listedForMultiplayer,
   lowerScript,
   type MapConversionView,
 } from '@open-northland/map-format';
-import { encodeStringList } from '../../../formats/test/fixtures/mapdat.js';
+import {
+  encodeMapDat,
+  encodeMapSize,
+  encodeStringList,
+  packMapLayer,
+  packX6elLayer,
+} from '../../../formats/test/fixtures/mapdat.js';
 import type { ConvertedMap } from '../../src/convert.js';
 import { type ConversionTables, conversionTables } from '../../src/tables.js';
 import type { TerrainTables } from '../../src/terrain/lift.js';

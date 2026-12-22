@@ -1,6 +1,6 @@
-import { encodePcx } from '@open-northland/formats/pcx';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { rampPalette } from '../../../../../packages/formats/test/fixtures/palette.js';
+import { encodePcx } from '../../../../../packages/formats/test/fixtures/pcx.js';
 import { loadVertexPalette } from '../../../src/stages/ir/vertex-palette.js';
 import { type GameOutTemp, makeGameOutTemp } from '../../support/game-tree.js';
 

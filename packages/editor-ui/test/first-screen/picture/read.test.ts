@@ -1,6 +1,6 @@
 import { PICTURE_LEGEND, planPicture } from '@open-northland/editor/terrain';
-import { encodePcx } from '@open-northland/formats/pcx';
 import { describe, expect, it } from 'vitest';
+import { encodePcx } from '../../../../formats/test/fixtures/pcx.js';
 import {
   MOST_PICTURE_BYTES,
   readMapPicture,

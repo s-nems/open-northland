@@ -1,16 +1,14 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { type AtlasAlphaMode, type BobAtlas, packBobAtlas } from '@open-northland/formats/atlas/index';
-import {
-  type Bmd,
-  BOB_TYPE_1BIT,
-  BOB_TYPE_DOUBLE8BIT,
-  decodeBmd,
-  encodeBmd,
-} from '@open-northland/formats/bmd/index';
+import { type Bmd, BOB_TYPE_1BIT, BOB_TYPE_DOUBLE8BIT, decodeBmd } from '@open-northland/formats/bmd/index';
 import type { BmdPaletteBinding, PaletteAlias } from '@open-northland/formats/ini';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { packLineControl, sampleBmdBytes } from '../../../../../packages/formats/test/fixtures/bmd.js';
+import {
+  encodeBmd,
+  packLineControl,
+  sampleBmdBytes,
+} from '../../../../../packages/formats/test/fixtures/bmd.js';
 import { rampPalette, solidPalette } from '../../../../../packages/formats/test/fixtures/palette.js';
 import { samplePcx } from '../../../../../packages/formats/test/fixtures/pcx.js';
 import { collectReport } from '../../../src/report.js';

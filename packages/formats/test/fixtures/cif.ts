@@ -1,11 +1,21 @@
-import { encryptMode1 } from '../../src/cif.js';
 import { StorableId } from '../../src/storable.js';
+
+/** Inverse of `decryptMode1`: `out = (in ^ key) + 1`, in place. */
+export function encryptMode1(buf: Uint8Array): void {
+  let even = 0x47;
+  let step = 0x7e;
+  buf.forEach((byte, i) => {
+    const key = i % 2 === 0 ? even : (step + even) & 0xff;
+    buf[i] = ((byte ^ key) + 1) & 0xff;
+    if (i % 2 === 0) return;
+    even = (2 * step + even + 0x21) & 0xff;
+    step = (step + 0x42) & 0xff;
+  });
+}
 
 /**
  * Serializes level-tagged lines into a `CStringArray` byte stream using the decoder's inverse cipher,
- * so the map/gui stages can be exercised end-to-end without committing a
- * copyrighted fixture. Kept local to the tests rather than exported from the decoder, which only
- * needs to decode.
+ * so the map/gui stages can be exercised end-to-end without committing a copyrighted fixture.
  */
 export const buildStringCif = (lines: readonly { level: number; text: string }[]): Uint8Array => {
   const chunks: number[] = [];

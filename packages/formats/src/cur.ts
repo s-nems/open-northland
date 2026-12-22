@@ -20,7 +20,7 @@
  */
 
 import { viewOf } from './byte-cursor.js';
-import { assertPaletteBytes, type RgbaImage, writeBgraTable } from './image.js';
+import type { RgbaImage } from './image.js';
 
 const ICONDIR_BYTES = 6;
 const ICONDIRENTRY_BYTES = 16;
@@ -178,94 +178,4 @@ function decodeDib(bytes: Uint8Array, view: DataView, off: number): RgbaImage {
     }
   }
   return { width, height, rgba };
-}
-
-/** One 8-bpp image to serialize into a `.cur` for round-trip tests. */
-export interface CursorImageInput {
-  readonly width: number;
-  readonly height: number;
-  readonly hotspotX: number;
-  readonly hotspotY: number;
-  /** `width * height` palette indices, row-major top→bottom (the encoder flips to bottom-up on write). */
-  readonly pixels: Uint8Array;
-  /** 256 RGB triples (768 bytes) - written as the DIB's BGRA colour table. */
-  readonly palette: Uint8Array;
-  /** Optional `width * height` mask, 1 = transparent (sets the AND-mask bit); default all opaque. */
-  readonly transparent?: Uint8Array;
-}
-
-/**
- * Serializes one or more 8-bpp images into a `.cur` byte stream, the faithful inverse of the 8-bpp
- * decode path, so a decode can be round-tripped without committing real cursor bytes. The images
- * share one directory, so `decodeCursor` selects among them as it does on a real multi-depth cursor.
- */
-export function encodeCursor(images: readonly CursorImageInput[]): Uint8Array {
-  if (images.length === 0) throw new Error('cursor: need at least one image to encode');
-
-  const dibs = images.map((img) => encodeDib8(img));
-  const dirBytes = ICONDIR_BYTES + images.length * ICONDIRENTRY_BYTES;
-  const total = dirBytes + dibs.reduce((sum, d) => sum + d.length, 0);
-  const out = new Uint8Array(total);
-  const view = new DataView(out.buffer);
-
-  view.setUint16(0, 0, true); // reserved
-  view.setUint16(2, RES_TYPE_CURSOR, true);
-  view.setUint16(4, images.length, true);
-
-  let imageOffset = dirBytes;
-  images.forEach((img, i) => {
-    const base = ICONDIR_BYTES + i * ICONDIRENTRY_BYTES;
-    out[base] = img.width & 0xff; // 0 encodes 256
-    out[base + 1] = img.height & 0xff;
-    out[base + 2] = 0; // colorCount (0 = ≥ 8bpp)
-    out[base + 3] = 0; // reserved
-    view.setUint16(base + 4, img.hotspotX, true);
-    view.setUint16(base + 6, img.hotspotY, true);
-    const dib = dibs[i] as Uint8Array;
-    view.setUint32(base + 8, dib.length, true);
-    view.setUint32(base + 12, imageOffset, true);
-    out.set(dib, imageOffset);
-    imageOffset += dib.length;
-  });
-  return out;
-}
-
-/** Builds one 8-bpp bottom-up DIB (header + 256-colour BGRA table + XOR bitmap + 1-bpp AND mask). */
-function encodeDib8(img: CursorImageInput): Uint8Array {
-  const { width, height, pixels, palette, transparent } = img;
-  if (width <= 0 || height <= 0)
-    throw new Error(`cursor: cannot encode invalid dimensions ${width}x${height}`);
-  if (pixels.length !== width * height) {
-    throw new Error(`cursor: pixels length ${pixels.length} does not match ${width}x${height}`);
-  }
-  assertPaletteBytes(palette, 'cursor');
-
-  const xorRowBytes = align4(width);
-  const andRowBytes = align4(Math.ceil(width / 8));
-  const paletteBytes = 256 * 4;
-  const out = new Uint8Array(DIB_HEADER_BYTES + paletteBytes + xorRowBytes * height + andRowBytes * height);
-  const view = new DataView(out.buffer);
-
-  view.setUint32(0, DIB_HEADER_BYTES, true); // biSize
-  view.setInt32(4, width, true);
-  view.setInt32(8, height * 2, true); // biHeight = XOR + AND
-  view.setUint16(12, 1, true); // biPlanes
-  view.setUint16(14, 8, true); // biBitCount
-  view.setUint32(32, 256, true); // biClrUsed
-
-  writeBgraTable(out, DIB_HEADER_BYTES, palette);
-
-  const xorStart = DIB_HEADER_BYTES + paletteBytes;
-  const andStart = xorStart + xorRowBytes * height;
-  for (let y = 0; y < height; y++) {
-    const srcY = height - 1 - y; // top→bottom input to bottom-up DIB
-    for (let x = 0; x < width; x++) {
-      out[xorStart + srcY * xorRowBytes + x] = pixels[y * width + x] ?? 0;
-      if (transparent?.[y * width + x]) {
-        const andIdx = andStart + srcY * andRowBytes + (x >> 3);
-        out[andIdx] = (out[andIdx] ?? 0) | (1 << (7 - (x & 7)));
-      }
-    }
-  }
-  return out;
 }

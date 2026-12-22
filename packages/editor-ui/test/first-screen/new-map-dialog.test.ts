@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { PICTURE_LEGEND } from '@open-northland/editor/terrain';
-import { encodePcx } from '@open-northland/formats/pcx';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { encodePcx } from '../../../formats/test/fixtures/pcx.js';
 import { openNewMapDialog } from '../../src/first-screen/new-map-dialog.js';
 import type { NewMapRequest } from '../../src/first-screen/request.js';
 import { type EditorMessages, loadEditorMessages } from '../../src/i18n/index.js';

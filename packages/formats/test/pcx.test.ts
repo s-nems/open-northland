@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DecodeLimitError } from '../src/limit.js';
-import { decodePcx, encodePcx, expandToRgba, pcxHeader } from '../src/pcx.js';
+import { decodePcx, expandToRgba, pcxHeader } from '../src/pcx.js';
 import { rampPalette } from './fixtures/palette.js';
+import { encodePcx } from './fixtures/pcx.js';
 import { bytesOf } from './support/bytes.js';
 
 /**

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { CIF_SLOT_DECODE_UNITS, decodeCifStringArray, encryptMode1 } from '../src/cif.js';
+import { CIF_SLOT_DECODE_UNITS, decodeCifStringArray } from '../src/cif.js';
 import { decodeCifStringTable } from '../src/ini.js';
 import { DecodeLimitError } from '../src/limit.js';
 import { StorableId } from '../src/storable.js';
-import { buildCifPool } from './fixtures/cif.js';
+import { buildCifPool, encryptMode1 } from './fixtures/cif.js';
 import { u32Into } from './support/bytes.js';
 
 /**

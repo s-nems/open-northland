@@ -19,7 +19,7 @@
  * grammar and differ only in element width. Decoding stops at the declared unpacked byte length.
  */
 
-import { asciiBytes, decodeLatin1, viewOf } from '../byte-cursor.js';
+import { decodeLatin1, viewOf } from '../byte-cursor.js';
 import type { MapDatChunk } from './container.js';
 
 export const MAP_LAYER_HEADER_SIZE = 0x15;
@@ -29,8 +29,6 @@ const MAP_LAYER_MARKER = 'kcp';
 export const MAP_LAYER_CODEC_X8 = 'X8el';
 /** The u16-per-element codec id at inner offset +0x08. */
 export const MAP_LAYER_CODEC_X6 = 'X6el';
-/** The constant sub-format byte at inner offset +0x0C (observed 0x72 on every real layer). */
-export const MAP_LAYER_SUBFORMAT = 0x72;
 
 const X8EL_BYTES_PER_CELL = 1;
 const X6EL_BYTES_PER_CELL = 2;
@@ -147,49 +145,6 @@ function unpackRle<TCells extends Uint8Array | Uint16Array>(
   }
 }
 
-/**
- * Emits the RLE control stream for `cells`, without the inner header. Runs of two or more identical
- * elements become a run control, everything else a literal run, both capped at 0x7F. The original
- * generator's exact run and literal boundaries are not reproduced; only recovering the input grid
- * through {@link unpackRle} is pinned.
- */
-function packRle<TCells extends Uint8Array | Uint16Array>(cells: TCells, codec: PckCodec<TCells>): number[] {
-  const { bytesPerElement } = codec;
-  const elementCount = cells.length;
-  const stream: number[] = [];
-  const pushElement = (value: number): void => {
-    stream.push(value & 0xff);
-    if (bytesPerElement === X6EL_BYTES_PER_CELL) stream.push((value >>> 8) & 0xff);
-  };
-
-  let i = 0;
-  while (i < elementCount) {
-    const value = cells[i] as number;
-    let run = 1;
-    while (run < 0x7f && i + run < elementCount && cells[i + run] === value) run++;
-    if (run >= 2) {
-      stream.push(0x80 | run);
-      pushElement(value);
-      i += run;
-    } else {
-      const litStart = i;
-      let lit = 0;
-      while (lit < 0x7f && i < elementCount && !(i + 1 < elementCount && cells[i + 1] === cells[i])) {
-        i++;
-        lit++;
-      }
-      // Always make progress: a lone element before a run becomes a 1-literal.
-      if (lit === 0) {
-        i++;
-        lit = 1;
-      }
-      stream.push(lit);
-      for (let k = 0; k < lit; k++) pushElement(cells[litStart + k] as number);
-    }
-  }
-  return stream;
-}
-
 /** Validates the packed-layer marker and codec id, returning the declared unpacked byte length. */
 function readLayerHeader(chunk: MapDatChunk, expectedCodec: PckCodecId): number {
   if (!isPackedLayer(chunk)) {
@@ -232,40 +187,11 @@ function unpackLayerCells<TCells extends Uint8Array | Uint16Array>(
 }
 
 /**
- * Writes a layer payload: the 21-byte inner header followed by the packed stream. Kept faithful so the
- * unpackers can be round-trip tested without committing copyrighted fixtures.
- */
-function packLayerPayload<TCells extends Uint8Array | Uint16Array>(
-  cells: TCells,
-  codec: PckCodec<TCells>,
-  version: number,
-): Uint8Array {
-  const stream = packRle(cells, codec);
-  const innerSize = 16 + stream.length; // bytes after the +0x01 innerSize field
-  const out = new Uint8Array(5 + innerSize);
-  const view = new DataView(out.buffer);
-  out[0x00] = version & 0xff;
-  view.setUint32(0x01, innerSize, true);
-  out.set(asciiBytes(MAP_LAYER_MARKER), 0x05);
-  out.set(asciiBytes(codec.id), 0x08);
-  out[0x0c] = MAP_LAYER_SUBFORMAT;
-  view.setUint32(0x0d, cells.length * codec.bytesPerElement, true);
-  view.setUint32(0x11, innerSize, true);
-  out.set(stream, MAP_LAYER_HEADER_SIZE);
-  return out;
-}
-
-/**
  * Unpacks a `pck`/`X8el` grid layer chunk into its row-major byte grid. `maxElements` bounds the
  * declared length; a caller that knows the grid passes its element count.
  */
 export function unpackMapLayer(chunk: MapDatChunk, maxElements = Number.POSITIVE_INFINITY): MapLayer {
   return { codec: MAP_LAYER_CODEC_X8, cells: unpackLayerCells(chunk, X8EL, maxElements) };
-}
-
-/** Inverse of {@link unpackMapLayer}. */
-export function packMapLayer(cells: Uint8Array, version = 1): Uint8Array {
-  return packLayerPayload(cells, X8EL, version);
 }
 
 /**
@@ -275,9 +201,4 @@ export function packMapLayer(cells: Uint8Array, version = 1): Uint8Array {
  */
 export function unpackX6elLayer(chunk: MapDatChunk, maxElements = Number.POSITIVE_INFINITY): MapLayerU16 {
   return { codec: MAP_LAYER_CODEC_X6, cells: unpackLayerCells(chunk, X6EL, maxElements) };
-}
-
-/** Inverse of {@link unpackX6elLayer}. */
-export function packX6elLayer(cells: Uint16Array, version = 1): Uint8Array {
-  return packLayerPayload(cells, X6EL, version);
 }

@@ -1,10 +1,10 @@
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { encodePcx } from '@open-northland/formats/pcx';
 import { build } from 'esbuild';
 import { zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { rampPalette } from '../../formats/test/fixtures/palette.js';
+import { encodePcx } from '../../formats/test/fixtures/pcx.js';
 import { plaintextMap, TABLES, under } from './support/maps.js';
 import { testOpus } from './support/opus.js';
 

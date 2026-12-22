@@ -70,42 +70,6 @@ export class ByteCursor {
 }
 
 /**
- * Little-endian sequential writer that grows its backing buffer as needed, for the container encoders
- * that append fields in order without knowing the total size upfront. A serializer with a fixed on-disk
- * layout pre-sizes an exact buffer and writes at computed offsets instead.
- */
-export class ByteWriter {
-  private buf = new Uint8Array(256);
-  private pos = 0;
-
-  private ensure(n: number): void {
-    if (this.pos + n <= this.buf.length) return;
-    let cap = this.buf.length * 2;
-    while (cap < this.pos + n) cap *= 2;
-    const grown = new Uint8Array(cap);
-    grown.set(this.buf);
-    this.buf = grown;
-  }
-
-  u32(v: number): void {
-    this.ensure(4);
-    new DataView(this.buf.buffer).setUint32(this.pos, v >>> 0, true);
-    this.pos += 4;
-  }
-
-  bytes(b: Uint8Array): void {
-    this.ensure(b.length);
-    this.buf.set(b, this.pos);
-    this.pos += b.length;
-  }
-
-  /** A compact copy of exactly the written bytes (not a view over the oversized backing buffer). */
-  result(): Uint8Array {
-    return this.buf.slice(0, this.pos);
-  }
-}
-
-/**
  * Decodes bytes as ISO-8859-1: code point = byte value, a true 1:1 map for all 256 values, so display
  * strings survive byte-exact for `decodeDisplayText` to re-decode to their real codepage.
  *
@@ -120,12 +84,5 @@ export function decodeLatin1(bytes: Uint8Array): string {
   for (let i = 0; i < bytes.length; i += CHUNK) {
     out += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
   }
-  return out;
-}
-
-/** Encodes a string as latin1 bytes (1:1 byte mapping; ASCII stays exact). Inverse of {@link decodeLatin1}. */
-export function asciiBytes(s: string): Uint8Array {
-  const out = new Uint8Array(s.length);
-  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i) & 0xff;
   return out;
 }

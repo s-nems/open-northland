@@ -1,10 +1,10 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { VERTEX_PALETTE_ENTRIES } from '@open-northland/data';
-import { encodePcx } from '@open-northland/formats/pcx';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildStringCif, sampleMapLines } from '../../../../../packages/formats/test/fixtures/cif.js';
 import { rampPalette } from '../../../../../packages/formats/test/fixtures/palette.js';
+import { encodePcx } from '../../../../../packages/formats/test/fixtures/pcx.js';
 import { collectReport } from '../../../src/report.js';
 import { buildIr, resolveIniSources } from '../../../src/stages/ir/index.js';
 import { makeTempDir } from '../../support/game-tree.js';
