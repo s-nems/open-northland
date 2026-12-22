@@ -1,17 +1,13 @@
-import type { EditorReturn } from '@open-northland/client-shell/address/editor-address';
 import { patchStoredSettings, readStoredSettings } from '@open-northland/client-shell/settings/store';
-import { localizedMapText } from '@open-northland/content/map/strings';
 import type { SubMapId } from '@open-northland/data';
 import type { ProblemRow } from '@open-northland/editor/check';
 import type { History, StepInfo } from '@open-northland/editor/history';
-import type { CopyStamp } from '@open-northland/editor/io';
-import { type MapModel, type MapScopeModel, STAGES, type StageId } from '@open-northland/editor/model';
+import { type MapScopeModel, STAGES, type StageId } from '@open-northland/editor/model';
 import { hasEmptyField } from '@open-northland/editor/rules';
 import { type GroundRules, type RegionClipboard, roughnessExceptionAt } from '@open-northland/editor/terrain';
 import type { RgbaImage } from '@open-northland/formats/image';
-import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage, messages } from '@open-northland/i18n';
+import { bcp47Tag, currentLocale, formatMessage } from '@open-northland/i18n';
 import type { MetaDocument, RuleId } from '@open-northland/map-format';
-import { desktopMaps } from '@open-northland/platform/desktop-bridge';
 import type {
   Camera,
   CellBox,
@@ -32,24 +28,19 @@ import type { CameraController } from '@open-northland/world-view/camera/index';
 import { detailModeOf } from '@open-northland/world-view/graphics/enhancements';
 import { applyWhenWarmed } from '@open-northland/world-view/graphics/shader-warmup';
 import { nodeBounds, type Tile } from '@open-northland/world-view/picking';
-import { OPENING_STAGE, playedInPlace } from '../address.js';
+import { OPENING_STAGE } from '../address.js';
 import { createExportFoot } from '../check/export-foot.js';
-import type { MapProblems } from '../check/problems.js';
 import { editorSeats, rowScope, rowSentence } from '../check/sentence.js';
 import { createCheckStage } from '../check/stage.js';
 import { createFilmPreview } from '../controls/film-preview.js';
 import { createToasts } from '../controls/toast.js';
-import type { NewMapRequest } from '../first-screen/request.js';
-import type { StartDialogs } from '../first-screen/start.js';
 import type { SavedFragments } from '../fragments/store.js';
-import { type EditorMessages, editorText } from '../i18n/index.js';
+import { editorText } from '../i18n/index.js';
 import type { ViewLayerId } from '../layers/catalogue.js';
 import type { GridCell } from '../layers/cells.js';
 import { hexAt } from '../layers/hexes.js';
 import { visibleNodes } from '../layers/range.js';
 import type { WorldStart } from '../layers/surroundings.js';
-import { createLibrary, type LibraryDeps } from '../library/view.js';
-import { createOpenMapExport } from '../map-file/export.js';
 import type { MarksLayer } from '../marks/layer.js';
 import type { RulesMap } from '../marks/rule-marks.js';
 import { createRulePlans } from '../marks/rule-plans.js';
@@ -58,10 +49,6 @@ import { createEditorSettings } from '../menu/settings.js';
 import type { ContentChoices } from '../reading/choices.js';
 import type { ContentNames } from '../reading/content-names.js';
 import type { MapChoice } from '../reading/map-choices.js';
-import { windowClock } from '../save/autosave.js';
-import { copyTitle } from '../save/copy-name.js';
-import type { CopyOf } from '../save/open.js';
-import type { MapSaver } from '../save/saver.js';
 import type { ObjectClipboard } from '../stages/objects/select/clipboard.js';
 import { createObjectsStage, type ObjectsContent } from '../stages/objects/stage.js';
 import { createPlayersStage } from '../stages/players/stage.js';
@@ -77,15 +64,13 @@ import type { PlayerChoices } from '../units/choices.js';
 import type { Clothing } from '../units/clothing.js';
 import { createUploadConverter } from '../uploads/convert.js';
 import type { FilmJobs } from '../uploads/film/jobs.js';
-import type { OpenMapVersions } from '../versions/open-map.js';
-import { createVersionsPanel } from '../versions/panel.js';
 import type { GroundArt } from '../view/ground-art.js';
 import type { GroundSwatch } from '../view/ground-swatches.js';
 import type { HexNames } from '../view/hex-names.js';
 import type { UnitKind } from '../view/pointer.js';
 import type { SignpostAids } from '../view/signposts.js';
 import type { UnitPreview } from '../view/unit-preview.js';
-import { followFieldEdit } from './field-edit.js';
+import { commitTyping, followFieldEdit } from './field-edit.js';
 import { createShellFrame } from './frame/frame.js';
 import { watchFoldedClick } from './frame/panel-fold.js';
 import { readPanelWidth, storePanelWidth } from './frame/panel-width.js';
@@ -96,6 +81,7 @@ import {
   CLEAN_VIEW_BINDING,
   handleShellKey,
   keyboardToHolder,
+  popoverShown,
   SEE_THROUGH_BINDING,
   type ShellKeyActions,
   watchFieldTyping,
@@ -112,7 +98,7 @@ import { createMapResize } from './map/resize.js';
 import { createPlaceShower, placeAround } from './map/show-on-map.js';
 import { createViewFit } from './map/view-fit.js';
 import { createWorldReads } from './map/world-reads.js';
-import { mapNameOf, shownMapText } from './map-text.js';
+import { mapNameOf } from './map-text.js';
 import { problemSummary, type StageMark, stageMark } from './marks.js';
 import type { MinimapRoles } from './minimap/marks.js';
 import { createEditorMinimap, type MinimapKeep } from './minimap/minimap.js';
@@ -125,11 +111,9 @@ import { watchMouseHint } from './status/mouse-hint.js';
 import type { CursorPosition } from './status/position.js';
 import { createTrail } from './status/trail.js';
 import { createTopBar } from './top/bar.js';
+import { createMapKeeping, type MapKeepingHost } from './top/keeping.js';
 import { createTopMenus } from './top/menus.js';
-import { createPlay } from './top/play.js';
-import { createSaveState } from './top/save-state.js';
 import { createStageTabs } from './top/stage-tabs.js';
-import { followVersionsButton } from './top/versions-button.js';
 import './shell.css';
 
 export type { CursorPosition } from './status/position.js';
@@ -151,10 +135,9 @@ const SEE_THROUGH_LAYER: ViewLayerId = 'seeThrough';
 /** The stages without a tool of their own, whose click on an object or a unit opens Obiekty with it. */
 const JUMPING_STAGES: ReadonlySet<StageId> = new Set<StageId>(['players', 'rules', 'texts', 'check']);
 
-export interface EditorShellDeps {
+export interface EditorShellDeps extends MapKeepingHost {
   readonly root: HudDomRoot;
   readonly canvas: HTMLCanvasElement;
-  readonly words: EditorMessages;
   readonly mapId: string;
   readonly renderer: WorldRenderer;
   readonly terrain: SceneTerrain;
@@ -175,8 +158,6 @@ export interface EditorShellDeps {
   readonly tintPalette: readonly number[];
   readonly camera: CameraController;
   readonly history: History;
-  /** The map's documents open for editing. */
-  readonly model: MapModel;
   /** The main map or the sub-map the view draws, which every stage edits. */
   readonly scope: MapScopeModel;
   /** What a rule's sentence names from the content and the game's catalogues. */
@@ -201,8 +182,6 @@ export interface EditorShellDeps {
   readonly films: FilmJobs;
   /** What a room sends a joining player. */
   readonly room: RoomSize;
-  /** The map's problems, which the Check stage lists. */
-  readonly problems: MapProblems;
   /** The editor world as the view now shows it. */
   readonly world: () => ShellWorld;
   /** The units the map shows before the world the view draws has them. */
@@ -239,19 +218,6 @@ export interface EditorShellDeps {
   ) => number | null;
   /** The world box of the landscape object drawn on a node of the half-cell lattice; undefined for none. */
   readonly objectBounds: (node: number) => EntityBounds | undefined;
-  /** The saves of the open map. */
-  readonly saver: MapSaver;
-  /** What the open map is a copy of, for the copy notice. */
-  readonly copyOf: CopyOf;
-  /** A new identity for the map saved as a new one; null where the build cannot make one. */
-  readonly copyStamp: () => CopyStamp | null;
-  /** The versions of the open map, which its versions panel lists and makes. */
-  readonly versions: OpenMapVersions;
-  /** What „Moje mapy” reads and writes through. */
-  readonly library: Pick<
-    LibraryDeps,
-    'store' | 'gameMapName' | 'worker' | 'kept' | 'mapsFolder' | 'revision' | 'now' | 'takenTitles'
-  >;
   /** What the shell says once its view shows ({@link EditorShell.shown}), as a toast: why the view was
    *  built anew; null for nothing. */
   readonly notice: ShellNotice | null;
@@ -261,19 +227,6 @@ export interface EditorShellDeps {
   readonly openingStage: StageId;
   /** Told each stage the author opens. */
   readonly onStage: (stage: StageId) => void;
-  /** „Nowa mapa” and „Otwórz kopię mapy z gry”, which „Moje mapy” offers. */
-  readonly dialogs: StartDialogs;
-  /** Opens map `mapId` in the editor in place of this one; with `play`, asking at once about its match
-   *  start. */
-  readonly onOpen: (mapId: string, play?: boolean) => void;
-  /** Opens map `mapId`, into which a restore just wrote its version `version` or a map file was read
-   *  (null), in place of this one. */
-  readonly onRestored: (mapId: string, version: string | null) => void;
-  /** Opens the new map `request` asks for in place of this one. */
-  readonly onNew: (request: NewMapRequest) => void;
-  readonly onLeave: () => void;
-  /** Hands the page to the game's match start on the stored map, leading back by `back`. */
-  readonly onPlay: (back: EditorReturn) => void;
   /** Shows the main map or sub-map `subMap` in place of the one shown, the view built anew on the stage
    *  open then; `notice` is what the new view says as it opens and `landing` where it takes the author. */
   readonly onScope: (subMap: SubMapId | null, notice: ShellNotice | null, landing?: ShellLanding) => void;
@@ -719,17 +672,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     },
   });
   const markOf = (id: StageId): StageMark => stageMark(id, check.rows());
-  // „Zapisz do pliku” of the open map, a draft while the game refuses it.
-  const openExport = createOpenMapExport({
-    editorWords: words,
-    languageNames: messages().mainMenu.settings.languageNames,
-    saver: deps.saver,
-    name: () => mapNameOf(deps.model.meta) ?? null,
-    draft: async () => (await deps.problems.blocking()).length > 0,
-  });
-  const exportFoot = createExportFoot(words.check.foot, bcp47Tag(), () =>
-    openExport.saved((text) => toasts.show(text)),
-  );
+  const exportFoot = createExportFoot(words.check.foot, bcp47Tag(), () => keeping.saveFile());
   const panels = createStagePanels(words, {
     terrain: { body: terrain.element },
     objects: { body: objects.element },
@@ -875,119 +818,18 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const hold = createEditorHold([frame.element, deps.canvas]);
   const pointerHeld = watchHeldPointer(window, lifetime.signal);
 
-  const save = createSaveState({
-    words: shell.save,
-    control: top.save,
+  const keeping = createMapKeeping(deps, {
+    shownSubMap: deps.scope.subMap,
+    top,
     frame: frame.element,
-    saver: deps.saver,
-    copyOf: deps.copyOf,
+    scale: () => root.currentScale(),
     toast: (text) => toasts.show(text),
-    scale: () => root.currentScale(),
-    toggle: (popover) => menus.toggle(popover),
-    copyStamp: deps.copyStamp,
-    onOpen: deps.onOpen,
-    hold: (held) => hold.set(held),
-    openLibrary: () => showLibrary(),
-    exportFile: () => void openExport.asOpen((text) => toasts.show(text)),
-    changes: (listener) => deps.model.listen(listener),
-    // An autosave waits for a stroke, a drag, a held editor and typing to end.
-    busy: () => pointerHeld() || hold.held || deps.saver.typing,
-    clock: windowClock,
-    autosaveOn: readStoredSettings().editorAutosave,
-    keepAutosave: (on) => void patchStoredSettings({ editorAutosave: on }),
-  });
-  const versionsPanel = createVersionsPanel({
-    words,
-    versions: deps.versions,
-    mapName: null,
-    scale: () => root.currentScale(),
-    trash: desktopMaps() !== null,
-    hold: (held) => hold.set(held),
-    reopen: (version) => deps.onRestored(deps.saver.mapId, version),
-    openMap: (mapId) => save.leaveAfterAsking(() => deps.onOpen(mapId)),
-    say: (text) => toasts.show(text),
-    closed: () => top.versions.focus({ preventScroll: true }),
-  });
-  top.versions.addEventListener('click', () => {
-    menus.closePopovers();
-    versionsPanel.show();
-  });
-  const stopVersionsButton = followVersionsButton(
-    top.versions,
-    top.versionsLabel,
-    words.versions,
-    deps.versions,
-    deps.saver,
-  );
-  // The way out asks first while the map holds changes no save stored; opening another map likewise.
-  const leave = (): void => save.leaveAfterAsking(deps.onLeave);
-  /** A field commits its typing when it loses the focus, so what reads the map next holds what it shows. */
-  const commitTyping = (): void => {
-    const typed = document.activeElement;
-    if (typed instanceof HTMLInputElement || typed instanceof HTMLTextAreaElement) {
-      typed.blur();
-      typed.focus({ preventScroll: true });
-    }
-  };
-  const play = createPlay({
-    words,
-    model: deps.model,
-    saved: () => ({ stored: deps.saver.stored, failure: deps.saver.failure }),
-    save,
-    blocking: () => deps.problems.blocking(),
-    sentence,
-    open: (row, finding) => check.open(row, finding),
-    openCheck: () => openStage('check'),
+    hold,
+    pointerHeld,
+    menus: () => menus,
     stage: () => stage,
-    subMap: deps.scope.subMap,
-    scale: () => root.currentScale(),
-    commitTyping,
-    held: () => hold.held,
-    async copyName() {
-      const { title } = deps.model.meta;
-      // The rule a save names a copy by, among the titles the game and the bin hold.
-      const named = copyTitle(title, await deps.library.takenTitles()) ?? title;
-      return shownMapText(localizedMapText(named, mapTextLanguage(currentLocale())) ?? deps.saver.mapId);
-    },
-    play: deps.onPlay,
+    check: { sentence, open: (row, finding) => check.open(row, finding), show: () => openStage('check') },
   });
-  top.play.addEventListener('click', () => play.start());
-  const library = createLibrary({
-    ...deps.library,
-    words,
-    scale: () => root.currentScale(),
-    openMapId: () => deps.saver.mapId,
-    copyStamp: deps.copyStamp,
-    open: (mapId) => save.leaveAfterAsking(() => deps.onOpen(mapId)),
-    openMapVersions: () => {
-      library.close();
-      versionsPanel.show();
-    },
-    exportOpenMap: (toast) => openExport.saved(toast),
-    async saveOpenMap() {
-      const saved = !deps.saver.unsaved || (await deps.saver.save()).saved;
-      // The file is asked about at a revision, which a preview still being written would move on.
-      await deps.saver.settled();
-      return saved;
-    },
-    reopen: (mapId) => deps.onRestored(mapId, null),
-    play: (mapId) =>
-      mapId === deps.saver.mapId ? play.start() : save.leaveAfterAsking(() => deps.onOpen(mapId, true)),
-    playInPlace: (mapId) => save.leaveAfterAsking(() => deps.onPlay(playedInPlace(mapId))),
-    // Another map takes this one's place only after the question a map with unsaved work asks.
-    start: {
-      newMap: () => deps.dialogs.newMap((request) => save.leaveAfterAsking(() => deps.onNew(request))),
-      copyGameMap: () => deps.dialogs.gameMaps((mapId) => save.leaveAfterAsking(() => deps.onOpen(mapId))),
-    },
-    leave,
-    closeLabel: words.library.close,
-    closed: () => top.library.focus({ preventScroll: true }),
-  });
-  /** „Moje mapy” over the map, which stays open and keeps its history under it. */
-  const showLibrary = (): void => {
-    menus.closePopovers();
-    library.show();
-  };
   // The game's settings as the editor takes them: at once where the view can, else as it is built anew,
   // which the settings page's closing asks for.
   const settings = createEditorSettings(
@@ -1009,10 +851,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     hud: root,
     top,
     frame: frame.element,
-    save: save.popover,
+    save: keeping.savePopover,
     settings,
     rebuild: (landing) => deps.onSettings(landing),
-    leave,
+    leave: () => keeping.leave(),
     holdMap: (held) => camera.setSuspended(held),
     keys: { clean: cleanKey, seeThrough: seeThroughKey },
     toast: (text, actions) => toasts.show(text, actions),
@@ -1047,7 +889,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     place: (control) => viewBar.addControl(control),
   });
   scriptMoves.light(litRule);
-  top.library.addEventListener('click', showLibrary);
 
   function openStage(next: StageId): void {
     // The address first, while the page stands laid out: rewriting it makes the browser lay out what
@@ -1142,7 +983,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       (menus.menuOpen() ? LEFT_TO_ITS_DIALOG : undefined) ??
       menus.openPopover() ??
       // The library takes the keys; Esc closes its innermost dialog through that dialog alone.
-      (library.shown || subMapActions.dialogOpen() ? LEFT_TO_ITS_DIALOG : undefined) ??
+      (keeping.libraryShown || subMapActions.dialogOpen() ? LEFT_TO_ITS_DIALOG : undefined) ??
       rules.openPopover() ??
       players.openPopover() ??
       texts.openPopover(),
@@ -1160,9 +1001,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     help: () => menus.toggleHelp(),
     save() {
       commitTyping();
-      save.shortcut();
+      keeping.save();
     },
-    play: () => play.start(),
+    play: () => keeping.play(),
     travel,
     walk(direction) {
       // A problem shows in its panel.
@@ -1185,15 +1026,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     clean: () => cleanView.shown(),
     toggleClean: () => cleanView.toggle(),
   };
-  /** Whether a popover the browser shows is open, which closes itself on Esc. */
-  function popoverShown(): boolean {
-    try {
-      return document.querySelector(':popover-open') !== null;
-    } catch {
-      // A browser without popovers shows none.
-      return false;
-    }
-  }
   /** The open stage's armed tool goes down for the pointer; false where the pointer was chosen already
    *  or the stage has no tools. */
   function putToolDown(): boolean {
@@ -1346,10 +1178,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     shown() {
       if (deps.notice !== null) showNotice(deps.notice);
     },
-    play: () => play.start(),
+    play: () => keeping.play(),
     showFix: () => void check.markFirstBlocking(),
     showRestored(name) {
-      void versionsPanel.restoredNotice(name).then(({ text, actions }) => toasts.show(text, actions));
+      void keeping.restoredNotice(name).then(({ text, actions }) => toasts.show(text, actions));
     },
     // The clean view shows the world whole, as the game's hidden interface does.
     seesThrough: () => viewBar.isOn(SEE_THROUGH_LAYER) && !cleanView.shown(),
@@ -1389,11 +1221,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       lifetime.abort();
       unlistenName();
       camera.setEdgeHold(null);
-      play.dispose();
-      versionsPanel.close();
-      stopVersionsButton();
-      save.dispose();
-      library.dispose();
+      keeping.dispose();
       menus.dispose();
       scopeSwitch.dispose();
       stopProblems();

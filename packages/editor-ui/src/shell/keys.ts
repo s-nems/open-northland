@@ -7,6 +7,16 @@ import {
 } from '@open-northland/ui/keybindings';
 import { showsStored, typedOver } from '../controls/stored-text.js';
 
+/** Whether a popover the browser shows is open, which closes itself on Esc. */
+export function popoverShown(): boolean {
+  try {
+    return document.querySelector(':popover-open') !== null;
+  } catch {
+    // A browser without popovers shows none.
+    return false;
+  }
+}
+
 /** What a key asks of the shell. */
 export type ShellKey =
   | 'undo'
