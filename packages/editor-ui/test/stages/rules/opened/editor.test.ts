@@ -428,6 +428,21 @@ describe('the opened rule', () => {
     expect(ruleRow(3).getAttribute('aria-current')).toBe('true');
   });
 
+  it('takes back what it said of a countdown it could not read once another rule opens', async () => {
+    await openRulesStage();
+    click(ruleRow(2));
+    click(control('visible') as Element);
+    const field = control('objectiveCountdown') as HTMLInputElement;
+    field.focus();
+    field.value = 'zaraz';
+    field.dispatchEvent(new Event('change'));
+    const note = field.closest('.editor-form__field')?.querySelector<HTMLElement>('.editor-fieldnote');
+    ruleRow(3).focus();
+    expect(note?.hidden).toBe(false);
+    click(ruleRow(3));
+    expect(note?.hidden).toBe(true);
+  });
+
   it('refuses a new objective text once the text ids ran out, saying so under the field', async () => {
     const { model, words } = await openRulesStage();
     model.setDocument(null, 'texts', { ...model.main.texts, texts: { t999999999: { pol: 'Ostatni' } } }, [

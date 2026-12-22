@@ -151,6 +151,18 @@ describe('the Trybuty and Sygnały tabs', () => {
     expect([model.main.script, notes()]).toEqual([renamed, []]);
   });
 
+  it('takes back what it said of a refused name once another tribute opens', async () => {
+    await openTab();
+    // Leaving the field for the row settles the name, so the note is said as the focus goes.
+    nameField().focus();
+    nameField().value = 'Myto';
+    nameField().dispatchEvent(new Event('change'));
+    row('Myto').focus();
+    expect(notes()).toEqual(['Taka nazwa już jest.']);
+    click(row('Myto'));
+    expect(notes()).toEqual([]);
+  });
+
   it('writes the opening rule once every part is filled in, at the end of the chosen folder', async () => {
     const { model, history, toasts } = await openTab();
     click(row('Myto'));

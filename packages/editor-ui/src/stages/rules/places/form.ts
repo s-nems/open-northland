@@ -150,7 +150,6 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
     if (moved !== undefined) deps.follow(moved);
   };
   const inputs = new Map<Spot, HTMLInputElement>();
-  const notes: HTMLElement[] = [];
   const numbers = (spot: Spot, label: string) => {
     const note = createNote(true);
     const control = numberControl<NodePlace>({
@@ -163,7 +162,6 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
       texts: typedTexts(form, 'number'),
       write: (value) => writeSpot({ [spot]: value }),
     });
-    notes.push(note.element);
     inputs.set(spot, control.input);
     // What the author types is drawn at once; it becomes a step when kept.
     control.input.addEventListener('input', () => {
@@ -337,8 +335,6 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
     element: root,
     show(place) {
       const kind = place.kind;
-      // What the fields said of another place's numbers goes with it.
-      if (place.id !== shown?.id) for (const note of notes) setHidden(note, true);
       shown = place;
       head.show({
         field: own.names[kind],

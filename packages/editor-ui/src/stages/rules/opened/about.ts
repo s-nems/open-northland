@@ -271,9 +271,7 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
     update(rule) {
       visible.update(rule.visible === true, true);
       const prints = rule.objectiveCounter !== undefined || rule.objectiveCountdown !== undefined;
-      // A note belongs to the rule it was said for.
       if (rule.id !== shownRule) {
-        setHidden(note.element, true);
         emptied = null;
         numbers.open = prints;
       } else if (prints) numbers.open = true;

@@ -18,6 +18,11 @@ export interface Note {
   clearsOnLeaving(container: HTMLElement): void;
 }
 
+/** Take away what the notes under `root` say, as a form turns to another thing. */
+export function clearNotes(root: HTMLElement): void {
+  for (const note of root.querySelectorAll<HTMLElement>(`.${NOTE_CLASS}`)) setHidden(note, true);
+}
+
 /** A note; one that `reserves` keeps its line while silent, so what it says later shifts nothing. */
 export function createNote(reserves = false): Note {
   const line = element('p', reserves ? `${NOTE_CLASS} ${NOTE_CLASS}--reserved` : NOTE_CLASS);

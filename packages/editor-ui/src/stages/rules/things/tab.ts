@@ -18,7 +18,7 @@ import {
   storedIn,
 } from '@open-northland/map-format';
 import { element } from '@open-northland/ui/parts/dom';
-import type { Note } from '../../../controls/note.js';
+import { clearNotes, type Note } from '../../../controls/note.js';
 import type { EditorMessages } from '../../../i18n/index.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import { openThingDeleteDialog } from './delete-dialog.js';
@@ -387,6 +387,8 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
     // A row chosen anew, a new one among them, scrolls into its list's view.
     if (anew && chosen !== null) lists.reveal(chosen);
     const thing = chosen === null ? null : (byId.get(chosen) ?? null);
+    // A value refused or cut as the author left the field for this thing was another one's.
+    if (anew) clearNotes(spec.detail.element);
     spec.detail.show(thing);
     spec.shown?.(thing, anew);
   }

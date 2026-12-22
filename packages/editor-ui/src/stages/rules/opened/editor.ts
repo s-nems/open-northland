@@ -30,6 +30,7 @@ import { GLYPH } from '@open-northland/ui/icons';
 import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { createFlash } from '../../../controls/flash.js';
+import { clearNotes } from '../../../controls/note.js';
 import { KIND_FIELD, type SlotTarget } from '../../../rule-lines/editing.js';
 import {
   createLineList,
@@ -519,6 +520,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
           ? (document.activeElement.dataset.focus ?? null)
           : null;
       drawn = { id, from };
+      if (!same) clearNotes(root);
       draw(found.rule, found.run, !same, checks);
       // A control drawn anew takes back the keyboard its earlier self had.
       if (same && focused !== null && !root.contains(document.activeElement) && !focusKey(focused))
