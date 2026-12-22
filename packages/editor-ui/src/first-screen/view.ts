@@ -183,26 +183,26 @@ export function showFirstScreen(canvas: HTMLCanvasElement, deps: FirstScreenDeps
     closeLabel: messages().hud.shell.close,
     closed: () => {
       // A map loaded or binned inside the library changes the count its button shows.
-      void countMaps(deps.library).then(showCount);
+      void heldMaps(deps.library).then(showHeld);
       if (!toLibrary.hidden) toLibrary.focus();
       else startBlank.focus();
     },
   });
   toLibrary.addEventListener('click', () => library.show());
-  /** The subtitle for `count` maps and „Moje mapy (N)”, hidden while there are none; the keyboard on
-   *  the hidden button goes to „Pusta mapa”. */
-  function showCount(count: number): void {
-    write(subtitle, count === 0 ? own.subtitle.none : own.subtitle.some);
-    write(toLibrary, formatMessage(own.library, { count }));
+  /** The subtitle for the maps shown and „Moje mapy (N)”, hidden only while the bin is empty too, since
+   *  a map comes back from the bin there alone; the keyboard on the hidden button goes to „Pusta mapa”. */
+  function showHeld({ shown, binned }: HeldMaps): void {
+    write(subtitle, shown === 0 ? own.subtitle.none : own.subtitle.some);
+    write(toLibrary, formatMessage(own.library, { count: shown }));
+    const none = shown + binned === 0;
     const held = document.activeElement === toLibrary;
-    setHidden(toLibrary, count === 0);
-    if (held && count === 0) startBlank.focus();
+    setHidden(toLibrary, none);
+    if (held && none) startBlank.focus();
   }
   // The author's maps first: an author with maps finds „Moje mapy” open, one without the two cards.
-  void countMaps(deps.library).then((count) => {
-    if (count === 0) return;
-    showCount(count);
-    library.show();
+  void heldMaps(deps.library).then((held) => {
+    showHeld(held);
+    if (held.shown > 0) library.show();
   });
   startBlank.focus();
 
@@ -219,12 +219,19 @@ export function showFirstScreen(canvas: HTMLCanvasElement, deps: FirstScreenDeps
   };
 }
 
-/** How many maps „Moje mapy” shows, out of the bin, those it keeps unread included: their card saves
- *  their files; on the desktop also the maps folder's entries the game cannot use, which only „Moje
- *  mapy” names. None where the store cannot be read. */
-async function countMaps(library: FirstScreenDeps['library']): Promise<number> {
+/** How many cards „Moje mapy” shows, and how many more lie in its bin. */
+interface HeldMaps {
+  readonly shown: number;
+  readonly binned: number;
+}
+const NO_MAPS: HeldMaps = { shown: 0, binned: 0 };
+
+/** The maps „Moje mapy” shows, those it keeps unread included: their card saves their files; on the
+ *  desktop also the maps folder's entries the game cannot use, which only „Moje mapy” names. None where
+ *  the store cannot be read. */
+async function heldMaps(library: FirstScreenDeps['library']): Promise<HeldMaps> {
   const store = library.store();
-  if (store === null) return 0;
+  if (store === null) return NO_MAPS;
   try {
     const folder = (await library.mapsFolder?.scan()) ?? NO_MAPS_FOLDER;
     const shelf = libraryShelf(await store.inventory(), {
@@ -235,8 +242,11 @@ async function countMaps(library: FirstScreenDeps['library']): Promise<number> {
       language: mapTextLanguage(currentLocale()),
       gameMapName: library.gameMapName,
     });
-    return shelf.maps.length + shelf.unreadable.length + shelf.folder.length;
+    return {
+      shown: shelf.maps.length + shelf.unreadable.length + shelf.folder.length,
+      binned: shelf.bin.length,
+    };
   } catch {
-    return 0;
+    return NO_MAPS;
   }
 }
