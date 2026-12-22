@@ -51,6 +51,7 @@ else if (lintable.length > 0)
     'npx',
     'biome',
     'check',
+    '--error-on-warnings',
     '--no-errors-on-unmatched',
     '--files-ignore-unknown=true',
     ...lintable,

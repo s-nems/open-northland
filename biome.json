@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.8/schema.json",
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -29,6 +29,16 @@
       "correctness": {
         "noUnusedImports": "error",
         "noUnusedVariables": "error"
+      },
+      "nursery": {
+        "noFloatingPromises": "error",
+        "noInvalidRemoveEventListener": "error",
+        "noMissingThrow": "error",
+        "noMisusedPromises": "error"
+      },
+      "style": {
+        "noDescendingSpecificity": "off",
+        "noEnum": "error"
       }
     }
   },
@@ -38,6 +48,27 @@
     }
   },
   "overrides": [
+    {
+      "includes": ["**/test/**", "**/test-e2e/**"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noFocusedTests": "error",
+            "noSkippedTests": "error"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/*.js", "**/*.mjs", "**/*.cjs"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUndeclaredVariables": "error"
+          }
+        }
+      }
+    },
     {
       "includes": ["packages/*/src/**", "!packages/desktop/src/**"],
       "linter": {
