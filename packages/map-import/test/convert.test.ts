@@ -19,7 +19,7 @@ import {
   packMapLayer,
 } from '../../formats/test/fixtures/mapdat.js';
 import { encodePcx } from '../../formats/test/fixtures/pcx.js';
-import { openZip } from '../src/archives/open.js';
+import { openArchive } from '../src/archives/open.js';
 import { type ConvertProgress, convertMapFolder, convertMapTree, renamedMap } from '../src/convert.js';
 import { MapImportError, type MapImportFailure } from '../src/errors.js';
 import { mapFiles } from '../src/files.js';
@@ -176,7 +176,7 @@ describe('convertMapTree', () => {
 
   it('converts the map of a .c2m nested in a zip under the export name', async () => {
     const c2m = encodeC2m({ 'map.dat': mapDat(), 'map.cif': new Uint8Array(3) });
-    const tree = await openZip(zipSync({ 'TGC_English.c2m': c2m }));
+    const tree = await openArchive(zipSync({ 'TGC_English.c2m': c2m }));
     const { maps } = await convertMapTree(tree, {
       tables: TABLES,
       opus: testOpus,

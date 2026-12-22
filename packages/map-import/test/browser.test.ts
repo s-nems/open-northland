@@ -64,7 +64,7 @@ describe('map-import in a browser', () => {
         ),
       ),
     );
-    const tree = await mapImport.openZip(zip);
+    const tree = await mapImport.openArchive(zip);
     const warnings: string[] = [];
     const { maps } = await mapImport.convertMapTree(tree, {
       tables: TABLES,

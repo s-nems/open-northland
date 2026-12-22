@@ -1,7 +1,7 @@
 import { zipSync } from 'fflate';
 import { describe, expect, it, vi } from 'vitest';
 import { encodeC2m } from '../../formats/test/fixtures/c2m.js';
-import { detectArchiveFormat, openArchive, openC2m, openRar, openZip } from '../src/archives/open.js';
+import { detectArchiveFormat, openArchive } from '../src/archives/open.js';
 import { MapImportError, type MapImportFailure } from '../src/errors.js';
 import { DEFAULT_IMPORT_LIMITS } from '../src/limits.js';
 import { crc32, encodeRar4 } from './support/rar.js';
@@ -54,7 +54,7 @@ function markZipEncrypted(zip: Uint8Array): Uint8Array {
   return out;
 }
 
-describe('openZip', () => {
+describe('openArchive on a zip', () => {
   it('keeps only map files, keyed lower-case with their spelling kept', async () => {
     const zip = zipSync({
       'Pack/Main/MAP.DAT': MAP_DAT,
@@ -63,7 +63,7 @@ describe('openZip', () => {
       'Pack/readme.txt': bytes(7),
       'Pack/Main/text/pol/briefings/Palettes/font.pcx': bytes(8),
     });
-    const tree = await openZip(zip);
+    const tree = await openArchive(zip);
     expect([...tree.files.keys()].sort()).toEqual([
       'pack/main/map.dat',
       'pack/main/misc.inc',
@@ -75,44 +75,44 @@ describe('openZip', () => {
 
   it('opens a nested .c2m one level deep under its own path without the extension', async () => {
     const c2m = encodeC2m({ 'map.dat': MAP_DAT, 'text/pol/strings.cif': bytes(9) });
-    const tree = await openZip(zipSync({ 'TGC_Polski.c2m': c2m, 'notes.txt': bytes(1) }));
+    const tree = await openArchive(zipSync({ 'TGC_Polski.c2m': c2m, 'notes.txt': bytes(1) }));
     expect([...tree.files.keys()].sort()).toEqual(['tgc_polski/map.dat', 'tgc_polski/text/pol/strings.cif']);
   });
 
   it('opens a nested archive by its leading bytes when the extension lies', async () => {
-    const tree = await openZip(zipSync({ 'Pack.rar': zipSync({ 'Map/map.dat': MAP_DAT }) }));
+    const tree = await openArchive(zipSync({ 'Pack.rar': zipSync({ 'Map/map.dat': MAP_DAT }) }));
     expect([...tree.files.keys()]).toEqual(['pack/map/map.dat']);
   });
 
   it('ignores an archive nested two levels deep', async () => {
     const inner = zipSync({ 'Deep/map.dat': MAP_DAT });
     const middle = zipSync({ 'inner.zip': inner, 'Mid/map.dat': MAP_DAT });
-    const tree = await openZip(zipSync({ 'middle.zip': middle }));
+    const tree = await openArchive(zipSync({ 'middle.zip': middle }));
     expect([...tree.files.keys()]).toEqual(['middle/mid/map.dat']);
   });
 
   it('fails a truncated archive, an encrypted map entry and a traversing path as unsupported', async () => {
     const zip = zipSync({ 'Map/map.dat': MAP_DAT });
-    expect(await failure(openZip(zip.subarray(0, zip.length - 10)))).toBe('unsupported-archive');
-    expect(await failure(openZip(markZipEncrypted(zip)))).toBe('unsupported-archive');
-    expect(await failure(openZip(zipSync({ '../map.dat': MAP_DAT })))).toBe('unsupported-archive');
-    expect(await failure(openZip(zipSync({ 'C:/Map/map.dat': MAP_DAT })))).toBe('unsupported-archive');
+    expect(await failure(openArchive(zip.subarray(0, zip.length - 10)))).toBe('unsupported-archive');
+    expect(await failure(openArchive(markZipEncrypted(zip)))).toBe('unsupported-archive');
+    expect(await failure(openArchive(zipSync({ '../map.dat': MAP_DAT })))).toBe('unsupported-archive');
+    expect(await failure(openArchive(zipSync({ 'C:/Map/map.dat': MAP_DAT })))).toBe('unsupported-archive');
   });
 
   it('fails a map entry stored as a symbolic link, but ignores a link beside the maps', async () => {
     const link = deflated(new TextEncoder().encode('/etc/passwd'));
-    expect(await failure(openZip(encodeZip([{ path: 'Map/map.dat', content: link, symlink: true }])))).toBe(
-      'unsupported-archive',
-    );
+    expect(
+      await failure(openArchive(encodeZip([{ path: 'Map/map.dat', content: link, symlink: true }]))),
+    ).toBe('unsupported-archive');
     const beside = encodeZip([
       { path: 'Map/map.dat', content: deflated(MAP_DAT) },
       { path: 'Map/notes.txt', content: link, symlink: true },
     ]);
-    expect([...(await openZip(beside)).files.keys()]).toEqual(['map/map.dat']);
+    expect([...(await openArchive(beside)).files.keys()]).toEqual(['map/map.dat']);
   });
 
   it('fails two entries that fold onto one path', async () => {
-    expect(await failure(openZip(zipSync({ 'Map/map.dat': MAP_DAT, 'MAP/Map.dat': MAP_DAT })))).toBe(
+    expect(await failure(openArchive(zipSync({ 'Map/map.dat': MAP_DAT, 'MAP/Map.dat': MAP_DAT })))).toBe(
       'unsupported-archive',
     );
   });
@@ -120,13 +120,13 @@ describe('openZip', () => {
   it('enforces every caller-supplied limit as too-large', async () => {
     const zip = zipSync({ 'Map/map.dat': new Uint8Array(100), 'Map/misc.inc': MISC, 'a.txt': bytes(1) });
     const limited = (limits: Partial<typeof DEFAULT_IMPORT_LIMITS>) =>
-      failure(openZip(zip, { limits: { ...DEFAULT_IMPORT_LIMITS, ...limits } }));
+      failure(openArchive(zip, { limits: { ...DEFAULT_IMPORT_LIMITS, ...limits } }));
     expect(await limited({ archiveBytes: zip.length - 1 })).toBe('too-large');
     expect(await limited({ entryBytes: 99 })).toBe('too-large');
     expect(await limited({ unpackedBytes: 101 })).toBe('too-large');
     expect(await limited({ entries: 2 })).toBe('too-large');
     expect(await limited({ depth: 1 })).toBe('too-large');
-    expect((await openZip(zip, { limits: { ...DEFAULT_IMPORT_LIMITS, entries: 3 } })).files.size).toBe(2);
+    expect((await openArchive(zip, { limits: { ...DEFAULT_IMPORT_LIMITS, entries: 3 } })).files.size).toBe(2);
   });
 });
 
@@ -145,31 +145,31 @@ describe('unpacked budget', () => {
   it('fails a zip of 40 x 15 MiB zero entries before inflating past the budget', async () => {
     const zip = bomb(zeros);
     expect(zip.length).toBeLessThan(MIB);
-    const { kind, growth } = await failureWithGrowth(() => openZip(zip));
+    const { kind, growth } = await failureWithGrowth(() => openArchive(zip));
     expect(kind).toBe('too-large');
     expect(growth).toBeLessThan(DEFAULT_IMPORT_LIMITS.unpackedBytes + ALLOCATION_SLACK);
   });
 
   it('fails entries that declare 15 MiB but hold 3 bytes on the declared total, before inflating', async () => {
     const zip = bomb(tiny, BOMB_ENTRY_BYTES);
-    const { kind, growth } = await failureWithGrowth(() => openZip(zip));
+    const { kind, growth } = await failureWithGrowth(() => openArchive(zip));
     expect(kind).toBe('too-large');
     expect(growth).toBeLessThan(DEFAULT_IMPORT_LIMITS.unpackedBytes + ALLOCATION_SLACK);
   });
 
   it('fails one entry whose inflated size differs from its declared size as unsupported', async () => {
     const lying = encodeZip([{ path: 'Map/map.dat', content: tiny, declaredSize: BOMB_ENTRY_BYTES }]);
-    expect(await failure(openZip(lying))).toBe('unsupported-archive');
-    const honest = await openZip(encodeZip([{ path: 'Map/map.dat', content: tiny }]));
+    expect(await failure(openArchive(lying))).toBe('unsupported-archive');
+    const honest = await openArchive(encodeZip([{ path: 'Map/map.dat', content: tiny }]));
     expect(Array.from(honest.files.get('map/map.dat') ?? [])).toEqual([1, 2, 3]);
   });
 
   it('fails a ZIP64 archive as unsupported, so an encrypted entry cannot slip past the directory scan', async () => {
     const entry = { path: 'Map/map.dat', content: tiny };
-    expect(await failure(openZip(encodeZip([{ ...entry, encrypted: true }], { zip64: true })))).toBe(
+    expect(await failure(openArchive(encodeZip([{ ...entry, encrypted: true }], { zip64: true })))).toBe(
       'unsupported-archive',
     );
-    expect(await failure(openZip(encodeZip([entry], { zip64: true })))).toBe('unsupported-archive');
+    expect(await failure(openArchive(encodeZip([entry], { zip64: true })))).toBe('unsupported-archive');
   });
 
   it('reserves RAR entries from the header list before extracting, and refuses a lying header', async () => {
@@ -178,52 +178,56 @@ describe('unpacked budget', () => {
       bytes: MAP_DAT,
       declaredSize: BOMB_ENTRY_BYTES,
     }));
-    expect(await failure(openRar(encodeRar4(entries), unrarWasm()))).toBe('too-large');
+    expect(await failure(openArchive(encodeRar4(entries), { unrarWasm: unrarWasm() }))).toBe('too-large');
     const lying = encodeRar4([{ path: 'Map/map.dat', bytes: MAP_DAT, declaredSize: MISC.length }]);
-    expect(await failure(openRar(lying, unrarWasm()))).toBe('unsupported-archive');
+    expect(await failure(openArchive(lying, { unrarWasm: unrarWasm() }))).toBe('unsupported-archive');
   });
 });
 
-describe('openC2m', () => {
+describe('openArchive on a c2m', () => {
   it('drops the currentusermap export root so the map sits at the tree root', async () => {
-    const tree = await openC2m(encodeC2m({ 'map.dat': MAP_DAT, 'text/pol/briefings/font12.fnt': bytes(1) }));
+    const tree = await openArchive(
+      encodeC2m({ 'map.dat': MAP_DAT, 'text/pol/briefings/font12.fnt': bytes(1) }),
+    );
     expect([...tree.files.keys()]).toEqual(['map.dat']);
   });
 
   it('fails a corrupt directory as unsupported', async () => {
     const c2m = encodeC2m({ 'map.dat': MAP_DAT });
-    expect(await failure(openC2m(c2m.subarray(0, c2m.length - 1)))).toBe('unsupported-archive');
+    expect(await failure(openArchive(c2m.subarray(0, c2m.length - 1)))).toBe('unsupported-archive');
   });
 });
 
-describe('openRar', () => {
+describe('openArchive on a rar', () => {
   it('keeps the map files of a plain RAR4 archive', async () => {
     const rar = encodeRar4([
       { path: 'Mapa/map.dat', bytes: MAP_DAT },
       { path: 'Mapa/misc.inc', bytes: MISC },
       { path: 'Mapa/readme.txt', bytes: bytes(1) },
     ]);
-    const tree = await openRar(rar, unrarWasm());
+    const tree = await openArchive(rar, { unrarWasm: unrarWasm() });
     expect([...tree.files.keys()].sort()).toEqual(['mapa/map.dat', 'mapa/misc.inc']);
     expect(Array.from(tree.files.get('mapa/misc.inc') ?? [])).toEqual([4, 5]);
   });
 
   it('fails a passworded map entry as unsupported, but ignores a passworded stray file', async () => {
     const locked = encodeRar4([{ path: 'Mapa/map.dat', bytes: MAP_DAT, passworded: true }]);
-    expect(await failure(openRar(locked, unrarWasm()))).toBe('unsupported-archive');
+    expect(await failure(openArchive(locked, { unrarWasm: unrarWasm() }))).toBe('unsupported-archive');
     const strayLocked = encodeRar4([
       { path: 'Mapa/map.dat', bytes: MAP_DAT },
       { path: 'Mapa/secret.txt', bytes: bytes(1), passworded: true },
     ]);
-    expect([...(await openRar(strayLocked, unrarWasm())).files.keys()]).toEqual(['mapa/map.dat']);
+    expect([...(await openArchive(strayLocked, { unrarWasm: unrarWasm() })).files.keys()]).toEqual([
+      'mapa/map.dat',
+    ]);
   });
 
   it('opens a RAR nested in a zip when the wasm is given, and fails it without', async () => {
     const zip = zipSync({ 'KingDE.rar': encodeRar4([{ path: 'King/map.dat', bytes: MAP_DAT }]) });
-    expect([...(await openZip(zip, { unrarWasm: unrarWasm() })).files.keys()]).toEqual([
+    expect([...(await openArchive(zip, { unrarWasm: unrarWasm() })).files.keys()]).toEqual([
       'kingde/king/map.dat',
     ]);
-    expect(await failure(openZip(zip))).toBe('unsupported-archive');
+    expect(await failure(openArchive(zip))).toBe('unsupported-archive');
   });
 });
 
@@ -276,7 +280,7 @@ describe('tar archives', () => {
 
   it('opens a tar nested in a zip one level deep', async () => {
     const zip = zipSync({ 'decision_time.tar': encodeTar([{ name: 'Map/map.dat', bytes: MAP_DAT }]) });
-    expect([...(await openZip(zip)).files.keys()]).toEqual(['decision_time/map/map.dat']);
+    expect([...(await openArchive(zip)).files.keys()]).toEqual(['decision_time/map/map.dat']);
   });
 });
 
@@ -314,7 +318,7 @@ describe('openArchive', () => {
 it('rejects deflate output larger than its declaration before inflating the full bomb', async () => {
   const content = deflated(new Uint8Array(32 * MIB));
   const zip = encodeZip([{ path: 'map.dat', content, declaredSize: 1 }]);
-  const { kind, growth } = await failureWithGrowth(() => openZip(zip));
+  const { kind, growth } = await failureWithGrowth(() => openArchive(zip));
   expect(kind).toBe('unsupported-archive');
   expect(growth).toBeLessThan(4 * MIB);
 });
@@ -324,16 +328,16 @@ it('rejects C2M entry counts before reading the declared records', async () => {
   const view = new DataView(header.buffer);
   view.setUint32(0, 1, true);
   view.setUint32(8, DEFAULT_IMPORT_LIMITS.entries + 1, true);
-  expect(await failure(openC2m(header))).toBe('too-large');
+  expect(await failure(openArchive(header))).toBe('too-large');
 });
 
 it('reads stored ZIP entries and rejects repeated exact paths', async () => {
-  const tree = await openZip(zipSync({ 'map.dat': [MAP_DAT, { level: 0 }] }));
+  const tree = await openArchive(zipSync({ 'map.dat': [MAP_DAT, { level: 0 }] }));
   expect(tree.files.get('map.dat')).toEqual(MAP_DAT);
   const content = deflated(MAP_DAT);
   expect(
     await failure(
-      openZip(
+      openArchive(
         encodeZip([
           { path: 'map.dat', content },
           { path: 'map.dat', content },
@@ -351,7 +355,7 @@ it.each(['padding', 'empty blocks'] as const)('bounds DEFLATE input without outp
     for (let at = 0; at + 5 <= compressed.length; at += 5) compressed.set([0, 0, 0, 255, 255], at);
   }
   const zip = encodeZip([{ path: 'map.dat', content: { deflated: compressed, crc: 0, size: 0 } }]);
-  expect(await failure(openZip(zip))).toBe('too-large');
+  expect(await failure(openArchive(zip))).toBe('too-large');
 });
 
 it('accepts a maximum-size stored DEFLATE block before its first output', async () => {
@@ -362,7 +366,7 @@ it('accepts a maximum-size stored DEFLATE block before its first output', async 
   const zip = encodeZip([
     { path: 'map.dat', content: { deflated: compressed, crc: crc32(unpacked), size: 65535 } },
   ]);
-  expect((await openZip(zip)).files.get('map.dat')).toEqual(unpacked);
+  expect((await openArchive(zip)).files.get('map.dat')).toEqual(unpacked);
 });
 
 it('fails an entry whose bytes do not give the checksum the archive lists, as unsupported', async () => {
@@ -371,7 +375,7 @@ it('fails an entry whose bytes do not give the checksum the archive lists, as un
   // The stored bytes follow the local header and the entry's name.
   const at = 30 + 'Map/map.dat'.length;
   flipped[at] = (flipped[at] ?? 0) ^ 1;
-  expect(await failure(openZip(flipped))).toBe('unsupported-archive');
+  expect(await failure(openArchive(flipped))).toBe('unsupported-archive');
 });
 
 it('rejects central-directory entries that replay overlapping compressed bytes', async () => {
@@ -387,5 +391,5 @@ it('rejects central-directory entries that replay overlapping compressed bytes',
     if (firstOffset === undefined) firstOffset = view.getUint32(at + 42, true);
     else view.setUint32(at + 42, firstOffset, true);
   }
-  expect(await failure(openZip(zip))).toBe('unsupported-archive');
+  expect(await failure(openArchive(zip))).toBe('unsupported-archive');
 });

@@ -4,10 +4,6 @@ export {
   detectArchiveFormat,
   type OpenOptions,
   openArchive,
-  openC2m,
-  openNsis,
-  openRar,
-  openZip,
 } from './archives/open.js';
 export {
   type ConvertedMap,

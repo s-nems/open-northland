@@ -2,7 +2,7 @@ import { deflateSync, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { encodeC2m } from '../../formats/test/fixtures/c2m.js';
 import { inflateBounded } from '../src/archives/inflate.js';
-import { detectArchiveFormat, openArchive, openNsis } from '../src/archives/open.js';
+import { detectArchiveFormat, openArchive } from '../src/archives/open.js';
 import { convertMapTree } from '../src/convert.js';
 import { MapImportError, type MapImportFailure } from '../src/errors.js';
 import { DEFAULT_IMPORT_LIMITS } from '../src/limits.js';
@@ -40,9 +40,9 @@ describe('detectArchiveFormat', () => {
   });
 });
 
-describe('openNsis', () => {
+describe('openArchive on a setup installer', () => {
   it('unpacks a setup installer rooted at its install directory, map files only', async () => {
-    const tree = await openNsis(encodeNsis2(setup('vvv')));
+    const tree = await openArchive(encodeNsis2(setup('vvv')));
     expect([...tree.files.keys()].sort()).toEqual([
       'data/maps/vvv/map.dat',
       'data/maps/vvv/misc.inc',
@@ -53,7 +53,7 @@ describe('openNsis', () => {
   });
 
   it('tracks staged output directories through $OUTDIR and cached $_OUTDIR', async () => {
-    const tree = await openNsis(
+    const tree = await openArchive(
       encodeNsis2([
         { path: 'maps\\map.dat', bytes: bytes(1) },
         { path: 'maps\\text\\ger\\strings.ini', bytes: bytes(2) },
@@ -70,7 +70,7 @@ describe('openNsis', () => {
   });
 
   it('reads a Unicode NSIS-3 table the same way', async () => {
-    const tree = await openNsis(encodeNsis2(setup('vvv'), { unicode: true }));
+    const tree = await openArchive(encodeNsis2(setup('vvv'), { unicode: true }));
     expect([...tree.files.keys()].sort()).toEqual([
       'data/maps/vvv/map.dat',
       'data/maps/vvv/misc.inc',
@@ -85,7 +85,7 @@ describe('openNsis', () => {
         bytes: typeof content === 'string' ? new TextEncoder().encode(content) : content,
       }),
     );
-    const conversion = await convertMapTree(await openNsis(encodeNsis2(files)), {
+    const conversion = await convertMapTree(await openArchive(encodeNsis2(files)), {
       tables: TABLES,
       opus: testOpus,
       provenance: 'user',
@@ -100,7 +100,7 @@ describe('openNsis', () => {
   });
 
   it('opens a setup installer that ships one editor .c2m one level deeper', async () => {
-    const tree = await openNsis(
+    const tree = await openArchive(
       encodeNsis2([{ path: 'usermaps\\Sommerurlaub.c2m', bytes: encodeC2m({ 'map.dat': mapDat() }) }]),
     );
     expect([...tree.files.keys()].sort()).toEqual(['usermaps/sommerurlaub/map.dat']);
@@ -125,7 +125,7 @@ describe('openNsis', () => {
 
   it('ignores an installer inside an installer', async () => {
     const inner = encodeNsis2([{ path: 'inner\\map.dat', bytes: bytes(1) }]);
-    const tree = await openNsis(
+    const tree = await openArchive(
       encodeNsis2([
         { path: 'helper.exe', bytes: inner },
         { path: 'outer\\map.dat', bytes: bytes(2) },
@@ -135,7 +135,7 @@ describe('openNsis', () => {
   });
 
   it('lets a later File of one path overwrite the earlier one', async () => {
-    const tree = await openNsis(
+    const tree = await openArchive(
       encodeNsis2([
         { path: 'maps\\map.dat', bytes: bytes(1) },
         { path: 'maps\\MAP.DAT', bytes: bytes(2) },
@@ -146,7 +146,7 @@ describe('openNsis', () => {
   });
 
   it('leaves files under an output directory outside the install tree', async () => {
-    const tree = await openNsis(
+    const tree = await openArchive(
       encodeNsis2([
         { path: 'backup\\map.dat', bytes: bytes(1), outVariable: NSIS_VAR_TEMP },
         { path: 'maps\\map.dat', bytes: bytes(2) },
@@ -157,26 +157,28 @@ describe('openNsis', () => {
 
   it('rejects paths past the character budget before listing their files', async () => {
     const exe = encodeNsis2([{ path: `${'x'.repeat(1100)}\\map.dat`, bytes: bytes(1) }]);
-    expect(await failure(openNsis(exe, { limits: { ...DEFAULT_IMPORT_LIMITS, entries: 1 } }))).toBe(
+    expect(await failure(openArchive(exe, { limits: { ...DEFAULT_IMPORT_LIMITS, entries: 1 } }))).toBe(
       'too-large',
     );
   });
 
   it('rejects solid, bzip2, lzma and NSISBI shapes as unsupported', async () => {
     const files = [{ path: 'map.dat', bytes: mapDat() }];
-    expect(await failure(openNsis(encodeNsis2(files, { headerMethod: 'solid' })))).toBe(
+    expect(await failure(openArchive(encodeNsis2(files, { headerMethod: 'solid' })))).toBe(
       'unsupported-archive',
     );
-    expect(await failure(openNsis(encodeNsis2(files, { headerMethod: 'bzip2' })))).toBe(
+    expect(await failure(openArchive(encodeNsis2(files, { headerMethod: 'bzip2' })))).toBe(
       'unsupported-archive',
     );
-    expect(await failure(openNsis(encodeNsis2(files, { headerMethod: 'lzma' })))).toBe('unsupported-archive');
-    expect(await failure(openNsis(encodeNsis2(files, { forkFlags: true })))).toBe('unsupported-archive');
+    expect(await failure(openArchive(encodeNsis2(files, { headerMethod: 'lzma' })))).toBe(
+      'unsupported-archive',
+    );
+    expect(await failure(openArchive(encodeNsis2(files, { forkFlags: true })))).toBe('unsupported-archive');
   });
 
   it('rejects a truncated file block as unsupported', async () => {
     const exe = encodeNsis2([{ path: 'map.dat', bytes: mapDat() }]);
-    expect(await failure(openNsis(exe.subarray(0, exe.length - 8)))).toBe('unsupported-archive');
+    expect(await failure(openArchive(exe.subarray(0, exe.length - 8)))).toBe('unsupported-archive');
   });
 
   it('enforces the per-entry and unpacked budgets as too-large', async () => {
@@ -185,7 +187,7 @@ describe('openNsis', () => {
       { path: 'misc.inc', bytes: new Uint8Array(600) },
     ]);
     const limited = (limits: Partial<typeof DEFAULT_IMPORT_LIMITS>) =>
-      failure(openNsis(exe, { limits: { ...DEFAULT_IMPORT_LIMITS, ...limits } }));
+      failure(openArchive(exe, { limits: { ...DEFAULT_IMPORT_LIMITS, ...limits } }));
     expect(await limited({ entryBytes: 100 })).toBe('too-large');
     expect(await limited({ unpackedBytes: 100 })).toBe('too-large');
     expect(await limited({ entries: 1 })).toBe('too-large');

@@ -62,28 +62,9 @@ async function open(bytes: Uint8Array, format: ArchiveFormat, options: OpenOptio
   return builder.build();
 }
 
-/** The map files of a zip, nested `.c2m`/`.rar`/`.tar`/`.zip` entries opened one level deep. */
-export function openZip(bytes: Uint8Array, options: OpenOptions = {}): Promise<MapTree> {
-  return open(bytes, 'zip', options);
-}
-
-/** The map files of a RAR4 or RAR5 archive; `wasm` is the `node-unrar-js` binary. */
-export function openRar(bytes: Uint8Array, wasm: ArrayBuffer, options: OpenOptions = {}): Promise<MapTree> {
-  return open(bytes, 'rar', { ...options, unrarWasm: wasm });
-}
-
-/** The map files of a map editor `.c2m` export, rooted where its map folder was. */
-export function openC2m(bytes: Uint8Array, options: OpenOptions = {}): Promise<MapTree> {
-  return open(bytes, 'c2m', options);
-}
-
-/** The map files of a community setup's NSIS installer, rooted at its install directory. */
-export function openNsis(bytes: Uint8Array, options: OpenOptions = {}): Promise<MapTree> {
-  return open(bytes, 'nsis', options);
-}
-
-/** Opens a zip, rar, c2m, plain tar or NSIS setup installer, told apart by their leading bytes or the
- *  tar's ustar magic. */
+/** The map files of a zip, rar, c2m, plain tar or NSIS setup installer, told apart by their leading bytes
+ *  or the tar's ustar magic. An archive inside it is opened one level deep; a c2m is rooted where its map
+ *  folder was, an installer at its install directory. */
 export function openArchive(bytes: Uint8Array, options: OpenOptions = {}): Promise<MapTree> {
   const format = detectArchiveFormat(bytes);
   if (format === undefined) {
