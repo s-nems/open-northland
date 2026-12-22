@@ -200,9 +200,10 @@ export function showFirstScreen(canvas: HTMLCanvasElement, deps: FirstScreenDeps
     if (held && none) startBlank.focus();
   }
   // The author's maps first: an author with maps finds „Moje mapy” open, one without the two cards.
+  // Read late, it opens over nothing the author started meanwhile, a dialog or the map in place of this.
   void heldMaps(deps.library).then((held) => {
     showHeld(held);
-    if (held.shown > 0) library.show();
+    if (held.shown > 0 && screen.isConnected && document.querySelector('dialog') === null) library.show();
   });
   startBlank.focus();
 

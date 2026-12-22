@@ -24,7 +24,8 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-it('leads to the bin though every map of the author lies there, and opens the library only over maps', async () => {
+/** A library and the first screen over it. */
+async function firstScreen() {
   const words = await loadEditorMessages('eng');
   const { storage, open } = watchedStorage();
   const store = createInstalledMapStore(storage, { budget: null });
@@ -49,23 +50,38 @@ it('leads to the bin though every map of the author lies there, and opens the li
     create: nothing,
     leave: nothing,
   };
-  /** Opens the first screen and waits for „Moje mapy” to be offered and to stand open as given. */
-  const opens = async (offered: boolean, over: boolean): Promise<void> => {
-    const read = vi.spyOn(store, 'inventory');
-    const screen = showFirstScreen(document.createElement('canvas'), deps);
-    const button = document.querySelector<HTMLButtonElement>('.editor-first__foot button');
-    await vi.waitFor(() => {
-      expect(read).toHaveBeenCalled();
-      expect([button?.hidden, document.querySelector('dialog') !== null]).toEqual([!offered, over]);
-    });
-    screen.dispose();
-    read.mockRestore();
+  return {
+    store,
+    save: () => saverOf(copiedModel(), false, () => directLink(open)).save(),
+    /** Opens the screen and waits until it offers „Moje mapy” or not, with `dialogs` open on the page. */
+    async shows(offered: boolean, dialogs: number): Promise<void> {
+      const read = vi.spyOn(store, 'inventory');
+      const screen = showFirstScreen(document.createElement('canvas'), deps);
+      const button = document.querySelector<HTMLButtonElement>('.editor-first__foot button');
+      await vi.waitFor(() => {
+        expect(read).toHaveBeenCalled();
+        expect([button?.hidden, document.querySelectorAll('dialog').length]).toEqual([!offered, dialogs]);
+      });
+      screen.dispose();
+      read.mockRestore();
+    },
   };
-  await opens(false, false);
-  await saverOf(copiedModel(), false, () => directLink(open)).save();
-  await opens(true, true);
+}
+
+it('leads to the bin though every map of the author lies there, and opens the library only over maps', async () => {
+  const { store, save, shows } = await firstScreen();
+  await shows(false, 0);
+  await save();
+  await shows(true, 1);
   const [record] = await store.list();
   if (record === undefined) throw new Error('the map was not stored');
   expect(await moveToBin(store, record, storeRevision(), NOW)).toBe('done');
-  await opens(true, false);
+  await shows(true, 0);
+});
+
+it('leaves the library closed under a dialog the author opened before the store answered', async () => {
+  const { save, shows } = await firstScreen();
+  await save();
+  document.body.append(document.createElement('dialog'));
+  await shows(true, 1);
 });
