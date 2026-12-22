@@ -7,10 +7,14 @@ import { inlineSessionHost } from '@open-northland/world/session/index';
 import { afterEach, expect, it, vi } from 'vitest';
 import { testContent } from '../../../../sim/test/fixtures/content.js';
 import * as campaignRuntime from '../../../src/campaign/runtime.js';
+import * as systemMenu from '../../../src/hud/dom/system/menu.js';
 import * as minimap from '../../../src/hud/minimap/index.js';
 import * as toolPanel from '../../../src/view/game-tool-panel.js';
+import * as debugMounts from '../../../src/view/runtime/debug-mounts.js';
+import * as frameLoop from '../../../src/view/runtime/frame-loop.js';
 import * as presentation from '../../../src/view/runtime/game-presentation.js';
 import { type GameViewDeps, startGameView } from '../../../src/view/runtime/game-view.js';
+import * as unitControls from '../../../src/view/unit-controls/index.js';
 import { campaignFixture } from '../../support/campaign.js';
 
 afterEach(() => {
@@ -110,22 +114,34 @@ it.each([false, true])(
   },
 );
 
-/** A stand-in for every node, renderer and panel the mount touches: each property and call gives
- *  itself back, and it is neither a promise nor iterable. */
+/** A stand-in for every node, renderer and panel the mount touches: each property and call gives itself
+ *  back. It is no promise, iterates over nothing and reads as an empty text or 0. */
 type StandIn = ((...args: unknown[]) => StandIn) & Record<PropertyKey, unknown>;
-const NOT_STOOD_IN: readonly PropertyKey[] = ['then', Symbol.iterator, Symbol.toPrimitive];
-const standIn: StandIn = new Proxy((() => standIn) as unknown as StandIn, {
-  get: (_target, key) => (NOT_STOOD_IN.includes(key) ? undefined : standIn),
+const standIn: StandIn = new Proxy((() => {}) as unknown as StandIn, {
+  get(_target, key) {
+    if (key === 'then') return undefined;
+    if (key === Symbol.iterator) return () => [].values();
+    if (key === Symbol.toPrimitive) return () => '';
+    return standIn;
+  },
   apply: () => standIn,
 });
 
 /** A mount over stand-ins, its panels and planes mocked, for the reads around them. */
 function standInMount(over: Partial<GameViewDeps> = {}): GameViewDeps {
-  vi.stubGlobal('window', { location: { search: '' }, screen: { height: 1080 } });
+  vi.stubGlobal(
+    'window',
+    Object.assign(new EventTarget(), { location: { search: '' }, screen: { height: 1080 } }),
+  );
   vi.stubGlobal('document', standIn);
+  vi.stubGlobal('HTMLElement', { [Symbol.hasInstance]: () => true });
   vi.spyOn(presentation, 'mountGamePresentation').mockResolvedValue(standIn as unknown as SoundDriver);
   vi.spyOn(hudDom, 'mountHudDomRoot').mockReturnValue(standIn as never);
   vi.spyOn(toolPanel, 'mountGameToolPanel').mockResolvedValue(standIn as never);
+  vi.spyOn(unitControls, 'createUnitControls').mockResolvedValue(standIn as never);
+  vi.spyOn(debugMounts, 'mountDebugOverlays').mockReturnValue(standIn as never);
+  vi.spyOn(systemMenu, 'createSystemMenu').mockReturnValue(standIn as never);
+  vi.spyOn(frameLoop, 'startFrameLoop').mockReturnValue(standIn as never);
   return {
     host: inlineSessionHost(new Simulation({ seed: 7, content: testContent() })),
     params: new URLSearchParams(),
@@ -163,12 +179,11 @@ it('keeps a restored world that is already over until its view stands', async ()
     events: () => undefined,
     isPending: () => false,
   }));
-  const failure = new Error('minimap asset failed');
-  let failMinimap = (): void => undefined;
+  let mountMinimap = (): void => undefined;
   const mounting = vi.spyOn(minimap, 'mountMinimap').mockImplementation(
     () =>
-      new Promise((_resolve, reject) => {
-        failMinimap = () => reject(failure);
+      new Promise((resolve) => {
+        mountMinimap = () => resolve(standIn as never);
       }),
   );
   const swapEntry = vi.fn(() => Promise.resolve());
@@ -176,6 +191,8 @@ it('keeps a restored world that is already over until its view stands', async ()
   await vi.waitFor(() => expect(mounting).toHaveBeenCalled(), { interval: 1 });
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(swapEntry).not.toHaveBeenCalled();
-  failMinimap();
-  await expect(mount).rejects.toThrow(failure);
+  mountMinimap();
+  const view = await mount;
+  await vi.waitFor(() => expect(swapEntry).toHaveBeenCalledOnce(), { interval: 1 });
+  view.destroy();
 });
