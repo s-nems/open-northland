@@ -59,6 +59,7 @@ it('replaces the canvas before a resync assembles another WebGL renderer', async
   mocks.assemble.mockResolvedValue({
     session,
     app: { destroy },
+    renderer: { dispose: vi.fn() },
     loaded: {},
     hosted: { worker: { dispose: disposeWorker } },
   });
@@ -126,7 +127,13 @@ function presentedGame() {
     returnToMenu: null,
   };
   const worker = { dispose: vi.fn(), driver: {}, host: {}, offThreadTickCost: vi.fn() };
-  mocks.assemble.mockResolvedValue({ session, app: { destroy: vi.fn() }, loaded: {}, hosted: { worker } });
+  mocks.assemble.mockResolvedValue({
+    session,
+    app: { destroy: vi.fn() },
+    renderer: { dispose: vi.fn() },
+    loaded: {},
+    hosted: { worker },
+  });
   mocks.mountHud.mockReturnValue({ link: vi.fn(), observe: vi.fn(), dispose: vi.fn() });
   mocks.present.mockImplementation(
     async (
