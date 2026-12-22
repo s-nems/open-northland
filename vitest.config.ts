@@ -14,10 +14,25 @@ const MAX_WORKERS = 4;
 /** A hang guard only: a loaded four-core runner stretches a 6 s file past the 5 s default. Hooks that
  *  build a shared scenario get the same guard. */
 const TEST_TIMEOUT_MS = 120_000;
-const SHARED = { isolate: false, testTimeout: TEST_TIMEOUT_MS, hookTimeout: TEST_TIMEOUT_MS };
+/** The limit of `vi.waitFor` and `expect.poll`, whose default second is too short for a loaded machine. A
+ *  wait ends as soon as its condition holds, so only a failing one takes this long, and it fails before its
+ *  test times out, naming the condition. */
+const WAIT_TIMEOUT_MS = 20_000;
+const SHARED = {
+  isolate: false,
+  testTimeout: TEST_TIMEOUT_MS,
+  hookTimeout: TEST_TIMEOUT_MS,
+  provide: { waitTimeoutMs: WAIT_TIMEOUT_MS },
+  expect: { poll: { timeout: WAIT_TIMEOUT_MS } },
+};
 
-const APP_SETUP_FILES = [
+/** Every project loads these; the first cleans up after the worker's previous file. */
+const SETUP_FILES = [
   './packages/app/test/support/clean-worker.ts',
+  './packages/app/test/support/long-waits.ts',
+];
+const APP_SETUP_FILES = [
+  ...SETUP_FILES,
   './packages/app/test/support/silence-diag.ts',
   './packages/app/test/support/fixed-locale.ts',
   './packages/app/test/support/dom-shims.ts',
@@ -84,9 +99,8 @@ class EnvironmentSequencer extends BaseSequencer {
 }
 
 /**
- * `app` needs setup files, `core` is the plain default run, each with a `-slow` twin, and `content`
- * is opt-in. No project isolates modules, so a test file must not depend on being the first to
- * import one.
+ * `app` needs a page and a language, `core` neither, each with a `-slow` twin, and `content` is opt-in.
+ * No project isolates modules, so a test file must not depend on being the first to import one.
  */
 export default defineConfig({
   resolve: { conditions: ['source', 'module', 'browser', 'development|production'] },
@@ -121,11 +135,12 @@ export default defineConfig({
           ...SHARED,
           include: ['{packages,tools}/*/test/**/*.test.ts'],
           exclude: [...configDefaults.exclude, 'packages/app/**', BROWSER_PACKAGE_TESTS, ...SLOW_CORE_TESTS],
+          setupFiles: SETUP_FILES,
         },
       },
       {
         extends: true,
-        test: { name: 'core-slow', ...SHARED, include: SLOW_CORE_TESTS },
+        test: { name: 'core-slow', ...SHARED, include: SLOW_CORE_TESTS, setupFiles: SETUP_FILES },
       },
       {
         extends: true,
