@@ -1,3 +1,4 @@
+import { smoothstep } from '../math.js';
 import { frac } from './random.js';
 
 /**
@@ -115,11 +116,6 @@ const CURL_RADIUS = 4;
 const CURL_FROM = 0.42;
 const CURL_TO = 0.86;
 const CURL_DIP = 1.5;
-
-function smoothstep(edge0: number, edge1: number, x: number): number {
-  const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
-  return t * t * (3 - 2 * t);
-}
 
 /** The point of `shape`'s line at share `s` of its run, tail 0 to head 1, in frame px. */
 function linePoint(shape: number, s: number): readonly [x: number, y: number] {

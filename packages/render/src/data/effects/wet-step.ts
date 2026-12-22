@@ -1,3 +1,4 @@
+import { smoothstep } from '../math.js';
 import { RAIN_SPLASH_RGB } from '../weather/cover.js';
 
 /**
@@ -69,11 +70,6 @@ const DROPS: readonly (readonly [side: number, reach: number, rise: number])[] =
 
 const BYTE_MAX = 255;
 const RGBA = 4;
-
-function smoothstep(edge0: number, edge1: number, x: number): number {
-  const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
-  return t * t * (3 - 2 * t);
-}
 
 /** A squashed ring's coverage at `(x, y)` from its centre, its band about a pixel thick all round. */
 function ring(x: number, y: number, radius: number): number {

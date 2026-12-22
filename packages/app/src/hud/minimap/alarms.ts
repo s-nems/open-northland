@@ -1,4 +1,5 @@
 import { ONE, tileToScreenX, tileToScreenY, type WorldBounds } from '@open-northland/render';
+import { clamp01, easeOutCubic } from '@open-northland/render/data';
 import { type HalfCellNode, positionOfNode } from '@open-northland/sim';
 import type { Rect } from '@open-northland/ui/layout/geometry';
 import { uiFoundationArt } from '@open-northland/ui/ui-foundation';
@@ -89,8 +90,6 @@ export interface AlarmFrame {
   readonly pinLift: number;
 }
 
-const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
-const easeOutCubic = (t: number): number => 1 - (1 - t) ** 3;
 const easeOutBack = (t: number): number =>
   1 + (DROP_OVERSHOOT + 1) * (t - 1) ** 3 + DROP_OVERSHOOT * (t - 1) ** 2;
 

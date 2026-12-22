@@ -13,6 +13,7 @@ export { empireInventoryContains, empireInventoryOf, networkInventoryOf } from '
 export { stockCounts } from './hud/model.js';
 export { gradeLuma, nightLevel, shownGrade } from './lighting/grade.js';
 export { type LightGrade, NEUTRAL_GRADE } from './lighting/types.js';
+export { clamp01, easeInQuad, easeOutCubic, lerp } from './math.js';
 export {
   buildMinimapCellField,
   type MinimapCellFieldChange,
@@ -109,7 +110,7 @@ export type {
   SettlerStateBinding,
   SpriteFrameRef,
 } from './sprites/settler-bindings.js';
-export { type CellBox, growBox } from './terrain/cell-box.js';
+export { type CellBox, growBox, joinedBox } from './terrain/cell-box.js';
 export { type ElevationField, projectTile } from './terrain/elevation.js';
 export { ROAD_GROUND_PATTERN, roadKindsIn } from './terrain/road-overlay.js';
 export { cellNode, type NodeXY, nodeLift, triangleANodes, triangleBNodes } from './terrain/tessellation.js';

@@ -2,7 +2,7 @@
  *  headlessly. */
 
 export { type BrightnessField, makeBrightnessField, scaleColour } from './brightness.js';
-export { type CellBox, growBox } from './cell-box.js';
+export { type CellBox, growBox, joinedBox } from './cell-box.js';
 export { clampedCellAt, makeCellSampler } from './cell-field.js';
 export { appendedNames } from './dictionary.js';
 export {

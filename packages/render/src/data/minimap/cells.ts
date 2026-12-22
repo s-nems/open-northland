@@ -1,6 +1,6 @@
 import { clamp, clamp01 } from '../math.js';
 import { TILE_HALF_H, TILE_HALF_W } from '../projection/iso.js';
-import type { CellBox } from '../terrain/cell-box.js';
+import { type CellBox, joinedBox } from '../terrain/cell-box.js';
 import { forEachStaggerNeighbour, laneOf, staggerBlur } from './grid.js';
 import { CELL_LIGHT_REACH, cellLight, meanElevation } from './light.js';
 import { valueNoise } from './noise.js';
@@ -222,15 +222,6 @@ function grownBox(box: CellBox, cols: number, rows: number, width: number, heigh
   };
 }
 
-function joinedBox(a: CellBox, b: CellBox): CellBox {
-  return {
-    minCol: Math.min(a.minCol, b.minCol),
-    maxCol: Math.max(a.maxCol, b.maxCol),
-    minRow: Math.min(a.minRow, b.minRow),
-    maxRow: Math.max(a.maxRow, b.maxRow),
-  };
-}
-
 /** The box of the cells whose values differ between two lanes of a `width`-wide map; null for none. */
 function changedCells(before: ArrayLike<number>, after: ArrayLike<number>, width: number): CellBox | null {
   let box: CellBox | null = null;
@@ -239,7 +230,7 @@ function changedCells(before: ArrayLike<number>, after: ArrayLike<number>, width
     const col = cell % width;
     const row = (cell - col) / width;
     const at = { minCol: col, maxCol: col, minRow: row, maxRow: row };
-    box = box === null ? at : joinedBox(box, at);
+    box = joinedBox(box, at);
   }
   return box;
 }

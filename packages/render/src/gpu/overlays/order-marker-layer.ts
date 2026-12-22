@@ -1,4 +1,5 @@
 import { Container, Graphics } from 'pixi.js';
+import { clamp01, easeOutCubic, lerp } from '../../data/math.js';
 import { isVisible, TILE_HALF_H, TILE_HALF_W, type Viewport } from '../../data/projection/index.js';
 import { type ElevationField, projectNode } from '../../data/terrain/index.js';
 import { retireUndrawn } from './retained-pool.js';
@@ -102,10 +103,6 @@ const COLOURS: Readonly<Record<MarkerTint, { readonly fill: number; readonly out
   attack: { fill: 0xe8604a, outline: 0x3a0e08 },
   lost: { fill: LOST_GOAL_COLOUR, outline: LOST_GOAL_OUTLINE },
 };
-
-const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
-const easeOutCubic = (t: number): number => 1 - (1 - t) ** 3;
-const lerp = (from: number, to: number, t: number): number => from + (to - from) * t;
 
 function orderMarkerPose(progress: number): OrderMarkerPose {
   const p = clamp01(progress);

@@ -17,3 +17,13 @@ export function smoothstep(lo: number, hi: number, v: number): number {
   const t = clamp01((v - lo) / (hi - lo));
   return t * t * (3 - 2 * t);
 }
+
+/** Fast at first, settling into 1. `t` runs 0 to 1. */
+export function easeOutCubic(t: number): number {
+  return 1 - (1 - t) ** 3;
+}
+
+/** Slow at first, like a fall. `t` runs 0 to 1. */
+export function easeInQuad(t: number): number {
+  return t * t;
+}

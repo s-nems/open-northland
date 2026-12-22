@@ -1,4 +1,5 @@
 import { Container, Graphics, Rectangle, Sprite, Texture } from 'pixi.js';
+import { clamp01, easeInQuad, easeOutCubic, lerp } from '../../data/math.js';
 import { isVisible, TILE_HALF_H, TILE_HALF_W, type Viewport } from '../../data/projection/index.js';
 import { type ElevationField, projectNode } from '../../data/terrain/index.js';
 import { markMagnifiedTexture } from '../pixel-art/registry.js';
@@ -92,11 +93,6 @@ interface MapPingPose {
   readonly squash: number;
   readonly glowAlpha: number;
 }
-
-const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
-const easeOutCubic = (t: number): number => 1 - (1 - t) ** 3;
-const easeInQuad = (t: number): number => t * t;
-const lerp = (from: number, to: number, t: number): number => from + (to - from) * t;
 
 /** The ping `ageMs` after it was raised, or null once it has gone. */
 function mapPingPose(ageMs: number): MapPingPose | null {

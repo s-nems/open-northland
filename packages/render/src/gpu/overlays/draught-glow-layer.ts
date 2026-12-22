@@ -1,7 +1,7 @@
 import type { SimEvent } from '@open-northland/sim';
 import { Container, Graphics } from 'pixi.js';
 import { frac } from '../../data/effects/index.js';
-import { clamp01 } from '../../data/math.js';
+import { clamp01, easeOutCubic, lerp } from '../../data/math.js';
 import { isVisible, TILE_HALF_H, TILE_HALF_W, type Viewport } from '../../data/projection/index.js';
 import { SHADOW_DEPTH_EPS } from '../../data/scene/index.js';
 import type { DrawnGeometry } from '../sprite-pool/index.js';
@@ -60,9 +60,6 @@ const SEED_X = 1;
 const SEED_Y = 2;
 const SEED_RISE = 3;
 const SEED_STREAMS = 4;
-
-const easeOutCubic = (t: number): number => 1 - (1 - t) ** 3;
-const lerp = (from: number, to: number, t: number): number => from + (to - from) * t;
 
 function lighten(colour: number, share: number): number {
   const channel = (shift: number): number => {
