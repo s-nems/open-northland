@@ -180,9 +180,16 @@ export class PlacementOverlayLayer {
   private readonly eraser = new Sprite();
   /** Signature of the frame last composited - an unchanged signature skips the rebuild. */
   private key = '';
+  /** A restored GL context brings the composites back blank, so the next frame draws them again. */
+  private readonly onContextChange = {
+    contextChange: (): void => {
+      this.key = '';
+    },
+  };
 
   constructor(renderer: Renderer) {
     this.renderer = renderer;
+    renderer.runners.contextChange.add(this.onContextChange);
     this.dim.tint = DIM_COLOR;
     this.dim.alpha = DIM_ALPHA;
     this.dim.visible = false;
@@ -222,7 +229,7 @@ export class PlacementOverlayLayer {
    *  like every projected item. */
   set(frame: PlacementOverlayFrame | null, elevation: ElevationField): void {
     if (frame === null || frame.minCol > frame.maxCol || frame.minRow > frame.maxRow) {
-      if (this.key !== '') {
+      if (this.dim.visible) {
         for (const spr of [this.dim, this.bright, this.reserve, this.rim]) spr.visible = false;
         this.key = '';
       }
@@ -406,6 +413,7 @@ export class PlacementOverlayLayer {
   }
 
   destroy(): void {
+    this.renderer.runners.contextChange.remove(this.onContextChange);
     this.dimTexture?.destroy(true);
     this.brightTexture?.destroy(true);
     this.reserveTexture?.destroy(true);
