@@ -12,21 +12,17 @@ import {
   storedIn,
 } from '@open-northland/map-format';
 import {
-  type ActionKind,
   type CatalogueEntry,
-  type ConditionKind,
-  type Figure,
   failsAskingNone,
-  GOAL_ROWS,
   isNegated,
   type Neutral,
-  RESULT_ROWS,
   SEAT_FIELD,
   SEAT_TRIBE,
   SHORTCUT_ROWS,
   type Shortcut,
 } from '../catalogue.js';
 import { lineSeatTribe, shownSlot, shownValue } from '../figure-slots.js';
+import { goalRow, type RowView, resultRow } from '../rows.js';
 import { blankGoal, blankResult } from '../script/blank.js';
 import { negatedCondition } from '../script/lines.js';
 import { entryWrites } from '../script/shortcuts.js';
@@ -40,7 +36,6 @@ import {
   namedValues,
   questionAnswerText,
   type SentenceContext,
-  type SentenceNames,
   slotText,
 } from './values.js';
 import type { CountForms } from './vocabulary.js';
@@ -49,28 +44,12 @@ type TypedLine = ConditionLine | ActionLine;
 /** The field that names the graphic of a chest whose contents a line names. */
 const CHEST_OBJECT_FIELD = 'object';
 
-/** A catalogue row as the renderer reads it; a row is only ever read with a line of its own opcode. */
-export interface RowView {
-  readonly counted?: string;
-  readonly optional?: Readonly<Record<string, Neutral>>;
-  readonly readings?: {
-    readonly names: readonly string[];
-    pick(line: TypedLine, names: SentenceNames): string;
-  };
-  readonly figures?: Readonly<Record<string, (line: TypedLine) => Figure>>;
-  readonly fromOne?: readonly string[];
-  readonly computerSeat?: true;
-}
-
 /** A template as one language's vocabulary writes it: one text, its plural forms, or its readings. */
 export type TemplateEntry = string | CountForms | { readonly [reading: string]: string | CountForms };
 
 /** How `timePassed` reads by its role in a rule; without one it reads the time since the rule was
  *  switched on. */
 export type TimeReading = 'afterStart' | 'every' | 'pause';
-
-export const goalRow = (kind: ConditionKind) => GOAL_ROWS[kind] as RowView;
-export const resultRow = (kind: ActionKind) => RESULT_ROWS[kind] as RowView;
 
 export function isCountForms(entry: TemplateEntry | undefined): entry is CountForms {
   return typeof entry === 'object' && typeof entry.one === 'string' && typeof entry.many === 'string';

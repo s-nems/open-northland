@@ -14,8 +14,8 @@ import {
   RULE_CATEGORIES,
   SHORTCUT_ROWS,
 } from '../../src/rules/catalogue.js';
+import { goalRow, type RowView, resultRow } from '../../src/rules/rows.js';
 import { shownFields } from '../../src/rules/sentences/check.js';
-import { goalRow, type RowView, resultRow } from '../../src/rules/sentences/line.js';
 import type { SentenceContext, SentenceNames } from '../../src/rules/sentences/values.js';
 import type { CountForms, PlanVocabulary, RuleVocabulary } from '../../src/rules/sentences/vocabulary.js';
 import { PEOPLE } from '../fixtures/people.js';

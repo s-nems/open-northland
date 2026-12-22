@@ -51,10 +51,10 @@ import {
   TRIBE_FIELD,
 } from './catalogue.js';
 import { type LinePeople, ofOwnSeat, shownSlot, shownValue } from './figure-slots.js';
+import { goalRow, type RowView, resultRow } from './rows.js';
 import { blankGoal, blankResult } from './script/blank.js';
 import { COUNT_FIELD, isPeopleLine, PEOPLE_COUNT } from './script/people.js';
 import type { GroupKind, PlaceKind } from './script/things.js';
-import { goalRow, type RowView, resultRow } from './sentences/line.js';
 
 /** The ranges a line's own distance field offers, in hexes. An editor design value: a place's size
  *  takes the game's whole range instead. */

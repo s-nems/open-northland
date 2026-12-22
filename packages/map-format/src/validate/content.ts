@@ -9,7 +9,8 @@ import {
   peopleIndex,
   SOLDIER_PROFESSION,
 } from '@open-northland/data';
-import { type MapContentNames, namedBuildingLooks } from '../content/names.js';
+import { namedBuildingLooks } from '../content/building-looks.js';
+import type { MapContentNames } from '../content/names.js';
 import type { MapDocuments } from '../files.js';
 import { FIRST_BUILDING_STAGE } from '../script/building.js';
 import {

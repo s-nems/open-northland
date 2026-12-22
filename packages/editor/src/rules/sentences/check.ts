@@ -7,8 +7,9 @@ import {
 } from '@open-northland/map-format';
 import { NEGATED_GOALS, SHORTCUT_ROWS } from '../catalogue.js';
 import { shownSlot } from '../figure-slots.js';
+import { goalRow, type RowView, resultRow } from '../rows.js';
 import { isBuildingPart, readInWords } from '../slots.js';
-import { goalRow, isCountForms, type RowView, resultRow, SOURCE_SLOT, type TemplateEntry } from './line.js';
+import { isCountForms, SOURCE_SLOT, type TemplateEntry } from './line.js';
 import { parseTemplate, placeholders } from './template.js';
 import type { PlanVocabulary, RuleVocabulary } from './vocabulary.js';
 
