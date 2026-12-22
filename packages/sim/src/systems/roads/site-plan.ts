@@ -3,7 +3,7 @@ import type { Entity, World } from '../../ecs/world.js';
 import { HEX_NEIGHBOUR_OFFSETS } from '../../nav/halfcell.js';
 import type { TerrainGraph } from '../../nav/terrain/index.js';
 import { siteClaimHolder } from '../economy/site-claim.js';
-import { ownedRoadSites, ownedRoadSitesKey } from './site-index.js';
+import { type OwnedRoadSite, ownedRoadSites, ownedRoadSitesKey } from './site-index.js';
 
 /**
  * What a builder should make of an unclaimed road site:
@@ -107,9 +107,28 @@ const SHARE_WHOLE = 420;
 /** Per-call scratch fully reset after use, so it carries no state: each node's site slot, or none. */
 let slotByNode = new Int32Array(0);
 
+/** An owner's road sites, each under a slot. */
+interface SiteLattice {
+  /** By slot, ascending, so every tie falls the same way however the sites were indexed. */
+  readonly sites: readonly Entity[];
+  readonly slotOf: ReadonlyMap<Entity, number>;
+  /** 1 for a site no builder has claimed. */
+  readonly open: Uint8Array;
+  /** 1 for an open site no stone has reached. */
+  readonly pending: Uint8Array;
+  /** {@link AROUND} slots per site: the pending ones of its closed neighbourhood, ended by
+   *  {@link NO_SITE} when short. */
+  readonly around: Int32Array;
+}
+
 function planSites(world: World, terrain: TerrainGraph, owner: number | undefined): RoadSitePlan {
-  const owned = ownedRoadSites(world, terrain, owner);
-  // Slots in ascending id, so every tie below falls the same way however the sites were indexed.
+  const lattice = siteLattice(terrain, ownedRoadSites(world, terrain, owner));
+  const roles = settledRoles(lattice);
+  pickPavers(lattice, roles);
+  return planOf(world, lattice, roles);
+}
+
+function siteLattice(terrain: TerrainGraph, owned: ReadonlyMap<Entity, OwnedRoadSite>): SiteLattice {
   const sites = [...owned.keys()].sort((a, b) => a - b);
   const count = sites.length;
   const slotOf = new Map<Entity, number>();
@@ -125,7 +144,6 @@ function planSites(world: World, terrain: TerrainGraph, owner: number | undefine
     open[slot] = entry.open ? 1 : 0;
     pending[slot] = entry.open && !entry.stocked ? 1 : 0;
   }
-  // Each site's closed neighbourhood of the owner's pending sites, by slot, ended by NO_SITE when short.
   const around = new Int32Array(count * AROUND).fill(NO_SITE);
   for (const [site, entry] of owned) {
     const slot = slotOf.get(site) ?? NO_SITE;
@@ -144,9 +162,13 @@ function planSites(world: World, terrain: TerrainGraph, owner: number | undefine
     }
   }
   for (const entry of owned.values()) slotByNode[entry.node] = NO_SITE;
+  return { sites, slotOf, open, pending, around };
+}
 
+/** The roles the claimed and stocked sites settle, built as they are anyway: a claim's stone paves for
+ *  certain, an unclaimed site's delivered stone only once it is built. */
+function settledRoles({ sites: { length: count }, open, pending, around }: SiteLattice): Uint8Array {
   const roles = new Uint8Array(count);
-  // A claim's stone paves for certain; an unclaimed site's delivered stone only once it is built.
   for (const claimed of [false, true]) {
     for (let slot = 0; slot < count; slot++) {
       if (pending[slot] === 1 || (open[slot] === 0) !== claimed) continue;
@@ -156,6 +178,15 @@ function planSites(world: World, terrain: TerrainGraph, owner: number | undefine
       }
     }
   }
+  return roles;
+}
+
+/**
+ * Pick greedily who paves the pending sites nothing settled paves. The unpaved site with the fewest
+ * unpaved sites around it goes first, so the plan grows inward from the edges of what is paved or claimed,
+ * leaving no lone gap; then the one fewer sites can pave. The pending sites no pick needs are spare.
+ */
+function pickPavers({ sites: { length: count }, pending, around }: SiteLattice, roles: Uint8Array): void {
   const unpaved = new Uint8Array(count);
   for (let slot = 0; slot < count; slot++)
     unpaved[slot] = pending[slot] === 1 && roles[slot] === NO_ROLE ? 1 : 0;
@@ -169,9 +200,7 @@ function planSites(world: World, terrain: TerrainGraph, owner: number | undefine
     }
   }
 
-  // The unpaved site with the fewest unpaved sites around it goes first, so the plan grows inward from
-  // the edges of what is paved or claimed, leaving no lone gap; then the one fewer sites can pave. A
-  // bucket per priority; an entry goes stale when its site's priority drops and is skipped when popped.
+  // A bucket per priority; an entry goes stale when its site's priority drops and is skipped when popped.
   const priority = (slot: number): number =>
     (unpavedAround[slot] ?? 0) * PRIORITY_STRIDE + (pavers[slot] ?? 0);
   const buckets: number[][] = Array.from({ length: PRIORITIES }, () => []);
@@ -231,7 +260,9 @@ function planSites(world: World, terrain: TerrainGraph, owner: number | undefine
   }
   for (let slot = 0; slot < count; slot++)
     if (pending[slot] === 1 && roles[slot] === NO_ROLE) roles[slot] = SPARE;
+}
 
+function planOf(world: World, { sites, slotOf, around }: SiteLattice, roles: Uint8Array): RoadSitePlan {
   // A site the plan holds back for want of a better one is paved by a neighbour claimed since.
   const claimedBeside = (slot: number): boolean => {
     for (let n = slot * AROUND, end = n + AROUND; n < end && around[n] !== NO_SITE; n++) {
