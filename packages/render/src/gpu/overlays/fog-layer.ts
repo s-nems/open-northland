@@ -14,19 +14,15 @@ import type { ElevationField } from '../../data/terrain/index.js';
 import { destroyMeshChildren } from '../mesh-teardown.js';
 
 /**
- * The fog-of-war wash over the ground. The sim's VisionSystem decides which cell is unexplored,
- * explored-but-unwatched, or visible and hands the mask over as a {@link FogView}; this layer is a pure
- * projection of it. Only the visible cell band is rasterized, and only when the band moved, the mask
- * rebuilt (`FogView.generation`), the viewer changed seat (`FogView.player`), the fog mode changed
- * (`FogView.mode` remaps what `stateAt` reports), or the terrain under it changed.
+ * The fog-of-war wash over the ground: a pure projection of the sim's {@link FogView}, rasterized for the
+ * visible cell band alone and only when something it reads changed.
  *
- * Drawn over the ground mesh's own lifted triangles with one alpha per cell-centre vertex, interpolated
- * across each triangle. Original behavior: unexplored map points draw at zero brightness and the ground
- * triangles shade between their corners, so the fog's edge runs along the triangle lattice in hexagons.
- * The explored-grey alpha has no original counterpart and blends the same way; both alphas are tuned by
- * eye. The per-cell alpha texture stays for the shaders that sample the fog ({@link FogWashMask}); the
- * mesh reads its alpha off {@link alphaRamp} instead, so Pixi's stock mesh shader interpolates it. Only
- * triangles with a fogged corner draw, so watched ground costs no fill.
+ * Drawn over the ground mesh's own lifted triangles with one alpha per cell-centre vertex. Original
+ * behavior: unexplored map points draw at zero brightness and the ground triangles shade between their
+ * corners, so the fog's edge runs along the triangle lattice in hexagons. The explored-grey alpha has no
+ * original counterpart and blends the same way; both alphas are tuned by eye. The mesh reads its alpha
+ * off {@link alphaRamp}, so Pixi's stock mesh shader interpolates it; the per-cell alpha texture is for
+ * the shaders that sample the fog ({@link FogWashMask}).
  */
 
 /** Cells beyond the visible band the wash also covers, so its edge never shows during a pan. */
