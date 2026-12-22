@@ -17,6 +17,7 @@ const TEST_TIMEOUT_MS = 120_000;
 const SHARED = { isolate: false, testTimeout: TEST_TIMEOUT_MS, hookTimeout: TEST_TIMEOUT_MS };
 
 const APP_SETUP_FILES = [
+  './packages/app/test/support/clean-worker.ts',
   './packages/app/test/support/silence-diag.ts',
   './packages/app/test/support/fixed-locale.ts',
   './packages/app/test/support/dom-shims.ts',
@@ -92,7 +93,8 @@ export default defineConfig({
   ssr: { resolve: { conditions: ['source', 'module', 'node', 'development|production'] } },
   test: {
     maxWorkers: MAX_WORKERS,
-    sequence: { sequencer: EnvironmentSequencer },
+    // In the listed order: the first setup file may drop the modules the next ones configure.
+    sequence: { sequencer: EnvironmentSequencer, setupFiles: 'list' },
     // Keeps transformed modules in node_modules/.vitest-cache, so a focused rerun skips the
     // ~5 s an app test spends transforming its import graph. Edits to any dependency invalidate.
     fsModuleCache: true,
