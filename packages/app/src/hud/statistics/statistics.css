@@ -5,10 +5,10 @@
   flex-direction: column;
   outline: none;
 }
-/* Every figure in the window in lining, equal width digits. Important, as every `font` shorthand under
-   it resets the setting. */
+/* Every figure in the window in lining, equal width digits. */
 .on-hud .on-window--statistics,
 .on-hud .on-window--statistics * {
+  /* biome-ignore lint/complexity/noImportantStyles: every `font` shorthand under it resets the setting */
   font-feature-settings: var(--numeric-features) !important;
 }
 .on-hud .on-window--statistics > .on-window__body {

@@ -6,14 +6,17 @@
    chrome from hovering under it when the browser refused the pointer lock. */
 body.on-drag-scroll,
 body.on-drag-scroll * {
+  /* biome-ignore lint/complexity/noImportantStyles: an element's inline cursor and its own rules yield to the drag */
   cursor: none !important;
 }
 body.on-drag-scroll * {
+  /* biome-ignore lint/complexity/noImportantStyles: chrome of any specificity takes no pointer during the drag */
   pointer-events: none !important;
 }
 /* Without the lock the cursor travels with the hand, so it shows as the grab it is. */
 body.on-drag-scroll.on-drag-scroll-free,
 body.on-drag-scroll.on-drag-scroll-free * {
+  /* biome-ignore lint/complexity/noImportantStyles: an element's inline cursor and its own rules yield to the drag */
   cursor: grabbing !important;
 }
 
