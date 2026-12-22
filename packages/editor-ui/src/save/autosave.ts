@@ -120,6 +120,19 @@ export function createAutosave(deps: AutosaveDeps): Autosave {
   };
 }
 
+/** Whether the open map saves itself on the way out: „Autozapis” is `on`, the library holds the map and
+ *  may still take a save of it. */
+export const savesOnLeaving = (saver: Pick<MapSaver, 'stored' | 'failure'>, on: boolean): boolean =>
+  on && saver.stored && mayRetry(saver.failure);
+
+/** Saves what the open map may save itself once no view of it is left to ask the author. */
+export async function saveUnshown(
+  saver: Pick<MapSaver, 'stored' | 'failure' | 'unsaved' | 'save'>,
+  on: boolean,
+): Promise<void> {
+  if (saver.unsaved && savesOnLeaving(saver, on)) await saver.save();
+}
+
 /** The window's timers. */
 export const windowClock: AutosaveClock = {
   now: () => performance.now(),

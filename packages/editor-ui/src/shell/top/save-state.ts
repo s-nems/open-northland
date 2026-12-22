@@ -12,7 +12,7 @@ import {
 import { noteLine } from '../../controls/note.js';
 import { createPopover, type Popover } from '../../controls/popover.js';
 import type { EditorMessages } from '../../i18n/index.js';
-import { type AutosaveClock, createAutosave } from '../../save/autosave.js';
+import { type AutosaveClock, createAutosave, savesOnLeaving } from '../../save/autosave.js';
 import type { CopyOf } from '../../save/open.js';
 import { mayRetry } from '../../save/protocol.js';
 import type { MapSaver, SaveOutcome } from '../../save/saver.js';
@@ -325,9 +325,9 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
       handOver(leave);
       return;
     }
-    // A map the library holds saves itself on the way out while „Autozapis” is on; a refused save, a
-    // copy no save stored yet and typing a field has not committed, which no save holds, ask.
-    if (!autosaveOn || !saver.stored || !mayRetry(saver.failure) || saver.typing) {
+    // A refused save, a copy no save stored yet and typing a field has not committed, which no save
+    // holds, ask.
+    if (!savesOnLeaving(saver, autosaveOn) || saver.typing) {
       askBeforeLeaving(leave, false);
       return;
     }

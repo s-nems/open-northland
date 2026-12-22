@@ -45,6 +45,7 @@ import { type ConvertedNote, takeConvertedNote } from '../map-file/converted-not
 import { contentChoices } from '../reading/choices.js';
 import { type ContentNames, contentNames } from '../reading/content-names.js';
 import type { MapChoice } from '../reading/map-choices.js';
+import { saveUnshown } from '../save/autosave.js';
 import { copyStamp } from '../save/open.js';
 import { libraryKept } from '../save/persist.js';
 import { mountEditorShell } from '../shell/index.js';
@@ -541,7 +542,14 @@ function mountMapView(
     scope,
     history,
     camera,
-    session: { show: session.show, waitFor: session.waitFor, dispose: endSession },
+    session: {
+      show: session.show,
+      waitFor: session.waitFor,
+      async end() {
+        await saveUnshown(saver, readStoredSettings().editorAutosave);
+        endSession();
+      },
+    },
     teardown: (end) => teardown(end),
     show: (fresh, reopening, built) =>
       showMapView(

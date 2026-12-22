@@ -37,7 +37,10 @@ export interface ViewRebuildsDeps {
   readonly scope: MapScopeModel;
   readonly history: History;
   readonly camera: Pick<CameraController, 'camera' | 'uncoveredView'>;
-  readonly session: Pick<EditorSession, 'show' | 'waitFor' | 'dispose'>;
+  readonly session: Pick<EditorSession, 'show' | 'waitFor'> & {
+    /** Ends the session no view shows any more, once the library took what the map saves itself. */
+    end(): Promise<void>;
+  };
   /** Takes this view down for `end`, answering the canvas a new view draws on. */
   readonly teardown: (end: ViewEnd) => HTMLCanvasElement;
   /** Draws the view `opening` asks for on `canvas` in `words`; false when missing content halted the
@@ -143,7 +146,7 @@ export function followViewRebuilds(deps: ViewRebuildsDeps): ViewRebuilds {
         warn: (message) => diag.warn('content', message),
       },
     ).then((built) => {
-      if (!built) session.dispose();
+      if (!built) return session.end();
     });
     session.waitFor(shown);
   }
@@ -189,7 +192,7 @@ export function followViewRebuilds(deps: ViewRebuildsDeps): ViewRebuilds {
           warn: (message) => diag.warn('content', message),
         },
       ).then((built) => {
-        if (!built) session.dispose();
+        if (!built) return session.end();
       });
       session.waitFor(shown);
     },

@@ -8,6 +8,7 @@ import {
   AUTOSAVE_QUIET_MS,
   type AutosaveClock,
   createAutosave,
+  saveUnshown,
 } from '../../src/save/autosave.js';
 import type { MapSaver, SaveOutcome } from '../../src/save/saver.js';
 import { copiedModel, directLink, saverOf, watchedStorage } from './support.js';
@@ -244,6 +245,23 @@ describe('the autosave of an open map', () => {
     change();
     await advance(AUTOSAVE_LONGEST_MS * 2);
     expect(saves).toHaveLength(2);
+  });
+
+  it('saves a stored map no view is left to ask about, and only while „Autozapis” is on', async () => {
+    const { saver, saves } = countedSaver();
+    saver.unsaved = true;
+    await saveUnshown(saver, false);
+    expect(saves).toHaveLength(0);
+    const saved = saveUnshown(saver, true);
+    expect(saves).toHaveLength(1);
+    saves[0]?.({ saved: false, failure: { kind: 'removed' } });
+    await saved;
+    saver.failure = { kind: 'removed' };
+    await saveUnshown(saver, true);
+    saver.failure = null;
+    saver.stored = false;
+    await saveUnshown(saver, true);
+    expect(saves).toHaveLength(1);
   });
 
   it('shows a refused autosave as the saver tells it and saves again once the store takes it', async () => {
