@@ -1,11 +1,4 @@
-import {
-  MISSION_BEHAVIOUR,
-  MISSION_GOALS,
-  MISSION_RESULTS,
-  OWN_GOAL_NAMES,
-  OWN_RESULT_NAMES,
-  RESULTS_NOT_RUN,
-} from '@open-northland/data';
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { Simulation } from '../../../src/index.js';
 import type { MissionGoalOp, MissionResultOp } from '../../../src/systems/missions/index.js';
@@ -21,7 +14,7 @@ type Samples<Op extends { readonly opcode: string }> = {
 
 const POINT = { hx: 4, hy: 4 };
 
-/** One well-formed line per goal a script may hold. */
+/** One well-formed line per goal a script may hold: a goal without one fails to compile. */
 const GOAL_SAMPLES: Samples<MissionGoalOp> = {
   HumanIsOnContinent: { opcode: 'HumanIsOnContinent', humanId: 7, point: POINT },
   BuildHouseOnContinent: { opcode: 'BuildHouseOnContinent', player: 0, houseType: 1, point: POINT },
@@ -524,30 +517,17 @@ function reportedOpcodes(goals: MissionGoalOp[], results: MissionResultOp[]): st
   return sim.events.current().flatMap((e) => (e.kind === 'missionUnsupported' ? [e.opcode] : []));
 }
 
-/** What is wrong with each opcode of `names`: no sample line above, or one the sim reports unsupported. */
-function problemsOf<Op>(
-  names: readonly string[],
+/** The opcodes of `samples` the sim reports as unsupported. */
+const unsupported = <Op extends { readonly opcode: string }>(
   samples: Readonly<Record<string, Op>>,
   reported: (sample: Op) => readonly string[],
-): string[] {
-  return names.flatMap((name) => {
-    const sample = samples[name];
-    if (sample === undefined) return [`${name}: no sample line in this test`];
-    return reported(sample).length > 0 ? [`${name}: reported as unsupported`] : [];
-  });
-}
+): string[] => Object.values(samples).flatMap(reported);
 
 describe('the opcodes the data package declares', () => {
   it('runs every goal and result a script may hold', () => {
-    const notRun: readonly string[] = RESULTS_NOT_RUN;
-    const goals = [...MISSION_GOALS.map(([name]) => name), ...OWN_GOAL_NAMES];
-    const results = [
-      ...MISSION_RESULTS.map(([name]) => name).filter((name) => !notRun.includes(name)),
-      ...OWN_RESULT_NAMES,
-    ];
     expect([
-      ...problemsOf<MissionGoalOp>(goals, GOAL_SAMPLES, (goal) => reportedOpcodes([goal], [])),
-      ...problemsOf<MissionResultOp>(results, RESULT_SAMPLES, (result) => reportedOpcodes([], [result])),
+      ...unsupported<MissionGoalOp>(GOAL_SAMPLES, (goal) => reportedOpcodes([goal], [])),
+      ...unsupported<MissionResultOp>(RESULT_SAMPLES, (result) => reportedOpcodes([], [result])),
     ]).toEqual([]);
   });
 });

@@ -1,10 +1,10 @@
 import {
   type AnimalAge,
+  MISSION_GOALS,
   MISSION_REMOVED_VEHICLES,
+  MISSION_RESULTS,
   MISSION_TELEPORT_HUMANS,
   MISSION_TELEPORT_VEHICLES,
-  OWN_GOAL_NAMES,
-  OWN_RESULT_NAMES,
   ROUTE_ENDS,
   type RouteEnd,
 } from '@open-northland/data';
@@ -1428,21 +1428,22 @@ interface EntryFacts {
   readonly aliases: readonly string[];
 }
 
-/** The goals and results of our own, which no original script spells. */
-const OWN_NAMES: ReadonlySet<string> = new Set([...OWN_GOAL_NAMES, ...OWN_RESULT_NAMES]);
-
-/** The names the original's script spells each kind by: none for a kind of our own, two for a kind
- *  that stands for two of the original's the game runs alike. */
-function originalsByKind(kinds: Readonly<Record<string, string>>): ReadonlyMap<string, readonly string[]> {
+/** The names the original's script spells each kind by, those of its table `rows`: none for a kind of our
+ *  own, two for a kind that stands for two of the original's the game runs alike. */
+function originalsByKind<Name extends string>(
+  rows: readonly (readonly [Name, ...string[]])[],
+  kinds: Readonly<Partial<Record<Name, string>>>,
+): ReadonlyMap<string, readonly string[]> {
   const names = new Map<string, string[]>();
-  for (const [original, kind] of Object.entries(kinds)) {
-    if (OWN_NAMES.has(original)) continue;
-    names.set(kind, [...(names.get(kind) ?? []), original]);
+  for (const [original] of rows) {
+    const kind = kinds[original];
+    // A result the game does not run has no kind.
+    if (kind !== undefined) names.set(kind, [...(names.get(kind) ?? []), original]);
   }
   return names;
 }
-const CONDITION_ORIGINALS = originalsByKind(GOAL_KINDS);
-const ACTION_ORIGINALS = originalsByKind(RESULT_KINDS);
+const CONDITION_ORIGINALS = originalsByKind(MISSION_GOALS, GOAL_KINDS);
+const ACTION_ORIGINALS = originalsByKind(MISSION_RESULTS, RESULT_KINDS);
 
 /** The names the original's script spells a condition or an action of `kind` by. */
 export function originalNames(table: 'goals' | 'results', kind: string): readonly string[] {

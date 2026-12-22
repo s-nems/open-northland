@@ -1,5 +1,5 @@
 import type { SubMapId } from '@open-northland/data';
-import { OWN_RESULT_NAMES } from '@open-northland/data';
+import { MISSION_RESULTS } from '@open-northland/data';
 import type { z } from 'zod';
 import { listRefusalOf } from '../bounded.js';
 import type { MapDocuments, MapScope } from '../files.js';
@@ -174,7 +174,7 @@ function ruleCountRefusal(
     );
 }
 
-const OWN_RESULTS: ReadonlySet<string> = new Set(OWN_RESULT_NAMES);
+const ORIGINAL_RESULTS: ReadonlySet<string> = new Set(MISSION_RESULTS.map(([name]) => name));
 
 /**
  * A converted original's converter writes no result of our own, and the content stage it
@@ -195,8 +195,8 @@ function editorOnlyRefusals(
     const picks = RESULT_PICKS[line.kind];
     const runs = linePick(picks, line, (id) => groupKinds.get(id));
     return runs === undefined
-      ? picks.every((pick) => OWN_RESULTS.has(pick.opcode))
-      : OWN_RESULTS.has(runs.opcode);
+      ? picks.every((pick) => !ORIGINAL_RESULTS.has(pick.opcode))
+      : !ORIGINAL_RESULTS.has(runs.opcode);
   };
   for (const [folderAt, folder] of script.folders.entries()) {
     for (const [ruleAt, rule] of folder.rules.entries()) {
