@@ -170,7 +170,8 @@ export function createRuleTexts(deps: RuleTextsDeps): RuleTexts {
       relistAndDraw();
       deps.toast(table.dropped, { label: words.shell.undo, run: () => deps.undo() });
       const next = listed[Math.min(at, listed.length - 1)];
-      if (next !== undefined) tableView.focus({ key: next.key, slot: 0 });
+      if (next === undefined) unusedButton.focus();
+      else tableView.focus({ key: next.key, slot: 0 });
     },
   });
   const emptyNote = element('div', 'editor-texts__empty');

@@ -206,6 +206,20 @@ describe('the Texts stage', () => {
     expect(Object.keys(model.main.texts.texts)).not.toContain('t12');
   });
 
+  it('hands the keyboard to the filter once the last text listed was dropped', async () => {
+    const { model } = await open();
+    click(buttonNamed('Nieużywane'));
+    const search = document.querySelector<HTMLInputElement>('.editor-texts__search input');
+    if (search === null) throw new Error('no search');
+    search.value = Object.values(model.main.texts.texts.t12 ?? {})[0] ?? '';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(places()).toHaveLength(1);
+    const drop = document.querySelector<HTMLButtonElement>('.editor-texts__actions button:not([hidden])');
+    drop?.focus();
+    drop?.click();
+    expect([places(), document.activeElement]).toEqual([[], buttonNamed('Nieużywane')]);
+  });
+
   it('opens what an undo of its own step changed, pressed from elsewhere: the cell, or the map name', async () => {
     const { model, history, stage } = await open();
     commit(cell('Gracz 1', 'eng'), 'Franks');
@@ -312,12 +326,14 @@ describe('the „Mapa” tab', () => {
     change(field('Nazwa mapy, English'), '');
     change(name, '');
     expect([model.meta.title, name.value]).toEqual([{ pol: 'Fiord Zachodni' }, 'Fiord Zachodni']);
+    const refusal = name.closest('.editor-texts__pair')?.querySelector<HTMLElement>('.editor-fieldnote');
+    expect(refusal?.textContent).toBe('Mapa musi mieć nazwę: zostaje poprzednia.');
     expect(document.querySelector('.editor-texts__card h4')?.textContent).toBe('Fiord Zachodni');
     // Characters a reader does not see make no name; in a name they stay, as the top bar keeps them.
     change(name, '\u200b\u200f');
     expect(model.meta.title).toEqual({ pol: 'Fiord Zachodni' });
     change(name, '\u200fשלום');
-    expect(model.meta.title.pol).toBe('\u200fשלום');
+    expect([model.meta.title.pol, refusal?.hidden]).toEqual(['\u200fשלום', true]);
   });
 
   it('writes the author and the music piece, each one undo step', async () => {

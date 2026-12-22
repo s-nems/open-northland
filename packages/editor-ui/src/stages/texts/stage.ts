@@ -291,8 +291,11 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
       text(field, language, value) {
         const entry = texts.entryOf({ kind: field });
         // The map's name takes typing as the top bar and „Nowa mapa” take it.
-        if (entry !== undefined) commitText(entry, language, field === 'title' ? typedMapName(value) : value);
+        const typed = field === 'title' ? typedMapName(value) : value;
+        if (entry !== undefined) commitText(entry, language, typed);
         showMap();
+        const kept = field === 'title' && typed === '' && model.meta.title[language] !== undefined;
+        return kept ? words.shell.mapNameEmpty : null;
       },
       author(value) {
         const edit = setAuthor(model, value);

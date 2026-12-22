@@ -118,7 +118,8 @@ export interface MapTabView {
 export interface MapTabEvents {
   /** The author chose the other kind, which asks before it changes anything. */
   kind(kind: EditorDocument['kind']): void;
-  text(field: MapTabText, language: Language, value: string): void;
+  /** Writes a text; the words of why the stored one stays, or null once it was taken. */
+  text(field: MapTabText, language: Language, value: string): string | null;
   author(value: string): void;
   music(subMap: SubMapId | null, piece: MapMusicChoice | null): void;
   /** A recording uploaded to be the music of the main map (null) or a sub-map. */
@@ -197,9 +198,7 @@ export function createMapTab(
       kind: kindName,
       rows,
       max,
-      commit(language, value) {
-        events.text(which, language, value);
-      },
+      commit: (language, value) => events.text(which, language, value),
     });
   const name = pair('title', map.name, words.kinds.mapName, null, OFFERED_NAME_CHARS);
   const description = pair(
@@ -320,7 +319,10 @@ export function createMapTab(
     refusal.setAttribute('role', 'alert');
     const refusalList = element('ul', 'editor-files__errorlist');
     const dismiss = button('on-button');
-    dismiss.addEventListener('click', () => events.musicDismiss(subMap));
+    dismiss.addEventListener('click', () => {
+      events.musicDismiss(subMap);
+      add.focus();
+    });
     refusal.append(element('span', 'editor-files__errorglyph', GLYPH.warning), refusalList, dismiss);
     const recordingNote = noteLine(map.musicOwnNote);
     const row = element('div', 'editor-texts__musicrow');

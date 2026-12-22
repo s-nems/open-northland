@@ -3,7 +3,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { textsFixture } from '../../../../editor/test/fixtures/texts.js';
 import { testSoundPlayer } from '../../support/game-sounds.js';
-import { click, NO_UPLOADS, openTextsStage, stubTextsLayout, tabNamed } from '../../support/texts-stage.js';
+import {
+  choose,
+  click,
+  fakeUploads,
+  NO_UPLOADS,
+  openTextsStage,
+  settled,
+  stubTextsLayout,
+  tabNamed,
+} from '../../support/texts-stage.js';
 
 /** The maps the game lists: the one the fixture is a mode of, and another. */
 const MAPS = [
@@ -26,6 +35,26 @@ async function openMap(mode = true, maps = MAPS) {
   click(tabNamed('Mapa'));
   return opened;
 }
+
+describe('the music on „Mapa”', () => {
+  it('hands the keyboard back to „Dodaj nagranie” once a refusal is dismissed', async () => {
+    const { answers, converter } = fakeUploads();
+    answers.set('szum.ogg', Promise.resolve({ kind: 'refused', refusal: { kind: 'empty' } }));
+    await openTextsStage(textsFixture().map, converter, testSoundPlayer(), MAPS);
+    click(tabNamed('Mapa'));
+    const row = () => document.querySelector('.editor-texts__musicrow');
+    choose(row()?.querySelector('input[type="file"]') ?? null, new File([], 'szum.ogg'));
+    await settled();
+    const dismiss = [...(row()?.querySelectorAll('button') ?? [])].find(
+      (each) => each.textContent === 'Rozumiem',
+    );
+    expect(dismiss?.closest('[hidden]')).toBeNull();
+    dismiss?.focus();
+    dismiss?.click();
+    expect(dismiss?.closest('[hidden]')).not.toBeNull();
+    expect(document.activeElement?.textContent).toBe('Dodaj nagranie');
+  });
+});
 
 const modeButton = () =>
   document.querySelector<HTMLButtonElement>('.editor-texts__modesection .on-res-select button');

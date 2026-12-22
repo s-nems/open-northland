@@ -22,13 +22,16 @@ export function typedOver(field: TextControl): boolean {
 }
 
 /** Let Esc in `field` put back the map's text, which `stored` reads, over the author's typing. With
- *  nothing typed Esc goes on to the shell, and the Esc of an input method only drops its candidate. */
-export function takeBackOnEscape(field: HTMLInputElement, stored: () => string): void {
-  field.addEventListener('keydown', (event) => {
+ *  nothing typed Esc goes on to the shell, and the Esc of an input method only drops its candidate. `after` runs
+ *  once the text is back. */
+export function takeBackOnEscape(field: TextControl, stored: () => string, after?: () => void): void {
+  const control: HTMLElement = field;
+  control.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || event.isComposing || field.value === stored()) return;
     event.preventDefault();
     event.stopPropagation();
     writeStored(field, stored());
+    after?.();
     field.select();
   });
 }
