@@ -54,9 +54,10 @@ export type LivestockCatch =
  * An animal inside a workplace ({@link Resting}) is out of contact reach until its batch releases
  * it, and one sealed away from the settlement would otherwise win the pick every decision and pin a
  * man as a scout for good, so the candidates run the same sealed-pocket veto `nextSignpostTarget`
- * does, judged from the base door. A candidate on a peace partner's ground is skipped too: the peace
- * refuses the walk, so it would win every decision while the scout never moves. So is one in a zone the
- * seat lost a scout in ({@link scoutLostZones}), and one in an enemy building's reach ({@link scoutDanger}).
+ * does, judged from the base door. A candidate on other land than that door is skipped too, and one on a
+ * peace partner's ground: the walk there fails or is refused, so it would win every decision while the scout
+ * never moves. So is one in a zone the seat lost a scout in ({@link scoutLostZones}), and one in an enemy
+ * building's reach ({@link scoutDanger}).
  */
 export function nextLivestockCatch(
   world: World,
@@ -122,6 +123,7 @@ export function nextLivestockCatch(
   const veto = regions.pocketed(reference) ? null : regions;
   const peace = peaceGroundFor(world, player);
   const lost = scoutLostZones(world, player, ctx.tick);
+  const landmass = terrain.componentOf(reference);
   const first = (candidates: Candidate[]): Candidate | null => {
     candidates.sort((a, b) => a.near - b.near || a.rank - b.rank);
     for (const candidate of candidates) {
@@ -129,7 +131,7 @@ export function nextLivestockCatch(
       if (lost.node(candidate.node.hx, candidate.node.hy)) continue;
       if (danger.covers(candidate.node.hx, candidate.node.hy)) continue;
       const at = terrain.nodeAt(candidate.node.hx, candidate.node.hy);
-      if (veto?.unroutable(reference, at) === true) continue;
+      if (terrain.componentOf(at) !== landmass || veto?.unroutable(reference, at) === true) continue;
       return candidate;
     }
     return null;
