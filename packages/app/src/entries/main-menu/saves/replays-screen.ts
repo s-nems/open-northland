@@ -16,6 +16,7 @@ import {
 } from '@open-northland/world/session/save-files/replay';
 import type { LaunchEntry } from '../../../launch.js';
 import { downloadStoredSave } from '../../../view/runtime/save-load/controller.js';
+import { pickGameFile } from '../../../view/runtime/save-load/file-access.js';
 import { storePendingReplay } from '../../../view/runtime/save-load/pending-store.js';
 import type { ReplaySlotInfo } from '../../../view/runtime/save-load/replay-store.js';
 import { browserReplayStore } from '../../../view/runtime/save-load/replay-store.js';
@@ -131,7 +132,7 @@ export function replaysScreen(open: (screen: MenuScreen) => void, launch: Launch
   // and what parses stands or falls in the list like any recorded one.
   importButton.addEventListener('click', () =>
     run(async () => {
-      const file = await pickReplayFile();
+      const file = await pickGameFile();
       if (file === null) return null;
       let document: ReplayDocument;
       try {
@@ -155,36 +156,13 @@ export function replaysScreen(open: (screen: MenuScreen) => void, launch: Launch
         return errors.storage;
       }
       await panel.refresh();
-      return formatMessage(copy.imported, { name: file.name });
+      return formatMessage(copy.imported, { name: file.name.replace(/\.(json\.gz|json|gz)$/, '') });
     }),
   );
 
   section.append(screenHead('replays', open), panel.element);
   void panel.refresh();
   return { element: section, dispose: panel.dispose };
-}
-
-/** A replay file off the player's disk, as the picker read it. */
-async function pickReplayFile(): Promise<{ readonly name: string; readonly bytes: SaveBytes } | null> {
-  const input = document.createElement('input');
-  input.type = 'file';
-  input.accept = '.json,.gz,application/gzip,application/json';
-  input.style.display = 'none';
-  document.body.append(input);
-  try {
-    const picked = await new Promise<File | null>((resolve) => {
-      input.addEventListener('change', () => resolve(input.files?.[0] ?? null), { once: true });
-      input.addEventListener('cancel', () => resolve(null), { once: true });
-      input.click();
-    });
-    if (picked === null) return null;
-    return {
-      name: picked.name.replace(/\.(json\.gz|json|gz)$/, ''),
-      bytes: new Uint8Array(await picked.arrayBuffer()),
-    };
-  } finally {
-    input.remove();
-  }
 }
 
 /** A replay store read through the save slot's shape, so the menu's slot sheet lists, searches and

@@ -19,29 +19,28 @@ export async function pickedSaveOf(name: string, bytes: SaveBytes): Promise<Pick
   return { name, contents: await decodeSaveText(bytes), raw: bytes };
 }
 
-/** Browser file picker for a save; resolves null when the dialog closes without a choice. */
-export function pickSaveFile(): Promise<PickedSaveFile | null> {
-  return new Promise((resolve, reject) => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.json,.gz,application/json,application/gzip';
-    input.addEventListener(
-      'change',
-      () => {
-        const file = input.files?.[0];
-        if (file === undefined) {
-          resolve(null);
-          return;
-        }
-        file
-          .arrayBuffer()
-          .then((buffer) => pickedSaveOf(file.name, new Uint8Array(buffer)))
-          .then(resolve, reject);
-      },
-      { once: true },
-    );
-    // Fired by browsers that report a dismissed dialog; elsewhere the menu's close path unpauses.
-    input.addEventListener('cancel', () => resolve(null), { once: true });
-    input.click();
-  });
+/** Browser file picker for a save or a recording; null when the dialog closes without a choice. A browser
+ *  that does not report a dismissed dialog leaves it pending. */
+export async function pickGameFile(): Promise<{ readonly name: string; readonly bytes: SaveBytes } | null> {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,.gz,application/json,application/gzip';
+  input.style.display = 'none';
+  document.body.append(input);
+  try {
+    const file = await new Promise<File | null>((resolve) => {
+      input.addEventListener('change', () => resolve(input.files?.[0] ?? null), { once: true });
+      input.addEventListener('cancel', () => resolve(null), { once: true });
+      input.click();
+    });
+    return file === null ? null : { name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) };
+  } finally {
+    input.remove();
+  }
+}
+
+/** The picked save, decoded; null when the dialog closes without a choice. */
+export async function pickSaveFile(): Promise<PickedSaveFile | null> {
+  const file = await pickGameFile();
+  return file === null ? null : pickedSaveOf(file.name, file.bytes);
 }
