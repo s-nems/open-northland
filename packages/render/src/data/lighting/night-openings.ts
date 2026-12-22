@@ -30,6 +30,9 @@ export interface BodyHalo {
 export interface BodyLights {
   readonly openings: readonly BodyOpening[];
   readonly halos: readonly BodyHalo[];
+  /** Whether a lit room shows through a window or a doorway, so the walls glow and light spills at the
+   *  foot; false for a bare torch. */
+  readonly livedIn: boolean;
 }
 
 /** The lights of the body `bob` of atlas `layer`; a dark body has no entry. An absent `layer` is the
@@ -109,7 +112,8 @@ function halosRound(openings: readonly BodyOpening[]): BodyHalo[] {
 
 export function bodyLights(openings: readonly NightOpening[]): BodyLights {
   const bounded = openings.map((opening) => ({ ...opening, bounds: boundsOf(opening.outline) }));
-  return { openings: bounded, halos: halosRound(bounded) };
+  const halos = halosRound(bounded);
+  return { openings: bounded, halos, livedIn: halos.some(({ kind }) => kind === 'window') };
 }
 
 /** Whether the point lies inside the outline, by the even-odd rule. */

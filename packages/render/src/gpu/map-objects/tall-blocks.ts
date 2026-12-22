@@ -19,6 +19,7 @@ import {
   detachBloodSurface,
 } from '../blood/surface-sprite.js';
 import { FOOT_OVERLAY_STRIPS, type GroundFootPart } from '../ground-foot/index.js';
+import { SelectionSprite } from '../selection/sprite-effect.js';
 import type { GhostOccluder } from '../sprite-pool/occlusion.js';
 import type { EntityBounds } from '../sprite-pool/pooled-entity.js';
 import { castShadowShear, setVegetationShear, vegetationShear } from '../sway/vegetation.js';
@@ -238,6 +239,10 @@ export class TallObjectLayer {
    *  and the plain sprites of cast shadows and grounded overlays. */
   private readonly spareBodies: BloodSurfaceSprite[] = [];
   private readonly spareSprites: Sprite[] = [];
+  /** The bodies of the members the night lights by their openings: such a sprite carries the lit mask
+   *  share a plain body has no field for, so they have spares of their own. */
+  private readonly litBodies = new Map<MapObjectSprite, SelectionSprite>();
+  private readonly spareLitBodies: SelectionSprite[] = [];
 
   /** Tall objects attach to `spriteLayer` so they interleave with entities in one painter order. */
   constructor(
@@ -346,7 +351,11 @@ export class TallObjectLayer {
     }
     // The ghost scan may have faded the pair; a body's tint and shear are bound again with its pose.
     sprite.alpha = 1;
-    this.spareBodies.push(sprite);
+    if (sprite instanceof SelectionSprite) {
+      this.litBodies.delete(po.obj);
+      sprite.nightLit = 0;
+      this.spareLitBodies.push(sprite);
+    } else this.spareBodies.push(sprite);
     if (po.shadowSprite !== null) this.sparePlain(po.shadowSprite);
     for (const overlay of po.overlaySprites) this.sparePlain(overlay);
     po.sprite = null;
@@ -368,12 +377,26 @@ export class TallObjectLayer {
     return this.spareSprites.pop() ?? worldBatched(new Sprite());
   }
 
+  /** The drawn body of `obj`, a tall object the night lights by its openings; undefined for any other or
+   *  while no view shows it. */
+  litBody(obj: MapObjectSprite): SelectionSprite | undefined {
+    return this.litBodies.get(obj);
+  }
+
+  private bodyFor(obj: MapObjectSprite): BloodSurfaceSprite {
+    if (obj.light === undefined || obj.light === 'fire')
+      return this.spareBodies.pop() ?? worldBatched(new BloodSurfaceSprite());
+    const body = this.spareLitBodies.pop() ?? worldBatched(new SelectionSprite());
+    this.litBodies.set(obj, body);
+    return body;
+  }
+
   private mint(po: PooledObject): BloodSurfaceSprite {
     const obj = po.obj;
     const depth = depthKey(obj.x, obj.y) + drawPassDepth(obj.groundPass === true ? 'ground' : 'sorted');
     po.depth = depth;
     po.occluder ??= new TallOccluder(po);
-    const sprite = this.spareBodies.pop() ?? worldBatched(new BloodSurfaceSprite());
+    const sprite = this.bodyFor(obj);
     sprite.scale.set(obj.scale);
     sprite.zIndex = depth;
     po.baseTint = objectSpriteColour(obj);
@@ -646,8 +669,11 @@ export class TallObjectLayer {
       }
     }
     for (const sprite of this.spareBodies) sprite.destroy();
+    for (const sprite of this.spareLitBodies) sprite.destroy();
     for (const sprite of this.spareSprites) sprite.destroy();
+    this.litBodies.clear();
     this.spareBodies.length = 0;
+    this.spareLitBodies.length = 0;
     this.spareSprites.length = 0;
     this.blocks.clear();
     this.blockByObject.clear();

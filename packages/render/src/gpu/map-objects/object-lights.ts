@@ -1,11 +1,15 @@
-import { LIGHT_LOOKS, type LightSiteList } from '../../data/lighting/light-sites.js';
+import { LIGHT_LOOKS, type LightSiteList, lightOn } from '../../data/lighting/light-sites.js';
 import { screenToCell, type Viewport } from '../../data/projection/index.js';
 import type { MapObjectSprite } from './map-object-sprite.js';
+import type { ObjectOpenings } from './object-openings.js';
 
 /** A fire's pool reaches this far past its anchor, world px: one just off screen still lights its edge. */
 const LIGHT_REACH_PX = LIGHT_LOOKS.fire.radius;
 /** A fire's flicker seed packs its rounded x into the low bits and y above them. */
 const SEED_Y_SHIFT = 16;
+/** How far under its flame the ground a torch lights lies, body px. Approximation: the height of the
+ *  standing torches; a post round a meeting place is shorter. */
+const TORCH_HEIGHT_PX = 70;
 /** A block key is `by * BLOCK_ROW_STRIDE + bx`; no map is this many blocks wide. */
 const BLOCK_ROW_STRIDE = 1 << 16;
 
@@ -45,9 +49,15 @@ export class ObjectLightIndex {
     this.blocks.clear();
   }
 
-  /** Append the lights within reach of `vp` to `out`, those on ground the viewer has explored when
-   *  `explored` gates it. */
-  collect(vp: Viewport, out: LightSiteList, explored?: (tileX: number, tileY: number) => boolean): void {
+  /** Append the lights within reach of `vp` under a night `level` to `out` and show the openings they
+   *  come from in `openings`, those on ground the viewer has explored when `explored` gates it. */
+  collect(
+    vp: Viewport,
+    level: number,
+    out: LightSiteList,
+    openings: Pick<ObjectOpenings, 'show'>,
+    explored?: (tileX: number, tileY: number) => boolean,
+  ): void {
     if (this.blocks.size === 0) return;
     const minBX = Math.floor((vp.minX - LIGHT_REACH_PX) / this.blockPx);
     const maxBX = Math.floor((vp.maxX + LIGHT_REACH_PX) / this.blockPx);
@@ -64,15 +74,17 @@ export class ObjectLightIndex {
             out.push('fire', seed, obj.x, y);
             continue;
           }
-          out.push('torch', seed, obj.x, y);
-          for (const halo of obj.light) {
-            out.push(
-              halo.kind,
-              seed,
-              obj.x + halo.x * obj.scale,
-              y + halo.y * obj.scale,
-              halo.spread * obj.scale,
-            );
+          const { halos, livedIn } = obj.light;
+          const on = lightOn('window', seed, level);
+          if (on <= 0) continue;
+          openings.show(obj, obj.light, on);
+          if (livedIn) out.push('building', seed, obj.x, y);
+          for (const halo of halos) {
+            const x = obj.x + halo.x * obj.scale;
+            const haloY = y + halo.y * obj.scale;
+            out.push(halo.kind, seed, x, haloY, halo.spread * obj.scale);
+            if (halo.kind === 'flame' && !livedIn)
+              out.push('torch', seed, x, haloY + TORCH_HEIGHT_PX * obj.scale);
           }
         }
       }

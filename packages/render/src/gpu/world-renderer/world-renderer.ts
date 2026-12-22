@@ -842,7 +842,7 @@ export class WorldRenderer {
     // The level the last frame drew: the grade fades within the light's own update below.
     const nightLevel = this.enhancements.dayNight ? this.sceneLight.nightLevel() : 0;
     this.pool.lightNight(nightLevel, this.lights);
-    if (nightLevel > 0) this.mapObjects.collectLights(vp, this.lights, this.fog.exploredGate);
+    this.mapObjects.lightNight(nightLevel, vp, this.lights, this.fog.exploredGate);
     this.sceneLight.update({
       screenW,
       screenH,

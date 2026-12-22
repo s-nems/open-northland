@@ -1,0 +1,53 @@
+import { Container, Texture } from 'pixi.js';
+import { describe, expect, it } from 'vitest';
+import { LightSiteList } from '../../../src/data/lighting/light-sites.js';
+import { bodyLights } from '../../../src/data/lighting/night-openings.js';
+import { MapObjectLayer, type MapObjectSprite } from '../../../src/gpu/map-objects/index.js';
+import { SelectionSprite } from '../../../src/gpu/selection/sprite-effect.js';
+import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
+import { FRAME_0, FULL_NIGHT, WIDE } from './support.js';
+
+const FAR = { minX: 5000, minY: 5000, maxX: 6000, maxY: 6000 };
+const hut = (kind: 'door' | 'fire'): MapObjectSprite => ({
+  x: 0,
+  y: 0,
+  source: Texture.WHITE.source,
+  frames: [FRAME_0],
+  scale: 1,
+  decor: false,
+  phase: 0,
+  light: bodyLights([{ kind, outline: [0, 0, 4, 0, 4, 4, 0, 4] }]),
+});
+
+function drawn(object: MapObjectSprite) {
+  const spriteLayer = new Container();
+  const layer = new MapObjectLayer(spriteLayer, new TextureCache());
+  layer.set([object]);
+  let tick = 0;
+  const frame = (level: number, view = WIDE) => {
+    layer.update(view, tick++);
+    layer.lightNight(level, view, new LightSiteList());
+    const body = spriteLayer.children.find((node) => node instanceof SelectionSprite);
+    const over = spriteLayer.children.find((node) => !(node instanceof SelectionSprite));
+    return { body, over };
+  };
+  return frame;
+}
+
+describe('ObjectOpenings', () => {
+  it('lays the openings of a map house over its body, glows its walls and darkens it at daybreak', () => {
+    const frame = drawn(hut('door'));
+    const night = frame(FULL_NIGHT);
+    expect(night.over?.zIndex).toBeGreaterThan(night.body?.zIndex ?? Number.POSITIVE_INFINITY);
+    expect(night.body?.nightLit).toBeGreaterThan(0);
+    const day = frame(0);
+    expect(day.over).toBeUndefined();
+    expect(day.body?.nightLit).toBe(0);
+  });
+
+  it('leaves the post of a torch dark, and holds nothing for an object out of view', () => {
+    const frame = drawn(hut('fire'));
+    expect(frame(FULL_NIGHT).body?.nightLit).toBe(0);
+    expect(frame(FULL_NIGHT, FAR)).toEqual({ body: undefined, over: undefined });
+  });
+});

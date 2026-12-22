@@ -42,6 +42,7 @@ import {
 } from './decor-slots.js';
 import { type MapObjectSprite, type OneShotClip, oneShotEndTick } from './map-object-sprite.js';
 import { ObjectLightIndex } from './object-lights.js';
+import { ObjectOpenings } from './object-openings.js';
 import { TallObjectLayer } from './tall-blocks.js';
 
 /**
@@ -167,6 +168,7 @@ export class MapObjectLayer {
    *  (a handover, a cleared footprint) removes what stands in its place now. */
   private readonly restOf = new Map<MapObjectSprite, MapObjectSprite>();
   private readonly lights = new ObjectLightIndex(DECOR_CHUNK_PX);
+  private readonly openings: ObjectOpenings;
 
   /** `quadDraw`: how the decor quads reach the GPU, one instance a quad unless a software renderer
    *  draws. */
@@ -176,6 +178,7 @@ export class MapObjectLayer {
     quadDraw: DecorQuadDraw = 'instanced',
   ) {
     this.tall = new TallObjectLayer(spriteLayer, textures);
+    this.openings = new ObjectOpenings(spriteLayer, this.tall);
     this.decorStyle = { ...this.decorStyle, quadDraw };
   }
 
@@ -218,14 +221,18 @@ export class MapObjectLayer {
     group.update();
   }
 
-  /** Append the burning objects within reach of `vp` to `out`, those on explored ground when `explored`
-   *  gates it. */
-  collectLights(
+  /** Light this frame's night `level` (0 day, 1 full night) on the objects that shine within reach of `vp`,
+   *  those on explored ground when `explored` gates it, and append their lights to `out`. Runs after
+   *  {@link update}, whose sprites it marks. */
+  lightNight(
+    level: number,
     vp: Viewport,
     out: LightSiteList,
     explored?: (tileX: number, tileY: number) => boolean,
   ): void {
-    this.lights.collect(vp, out, explored);
+    this.openings.begin();
+    if (level > 0) this.lights.collect(vp, level, out, this.openings, explored);
+    this.openings.end();
   }
 
   /** Call once per map. */
@@ -791,6 +798,7 @@ export class MapObjectLayer {
     this.slots.clear();
     this.spriteSlots.clear();
     this.lights.clear();
+    this.openings.clear();
     this.playing.length = 0;
     this.nextClipEnd = Number.POSITIVE_INFINITY;
     this.restOf.clear();
@@ -801,6 +809,7 @@ export class MapObjectLayer {
   /** {@link destroy} for good: also frees the weather cover texture and the clip table every map shares. */
   dispose(): void {
     this.destroy();
+    this.openings.destroy();
     this.decorStyle.cover.texture.destroy();
     this.decorStyle.clips.table.destroy();
   }

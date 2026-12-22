@@ -1,6 +1,6 @@
 import { TINT_NEUTRAL_CHANNEL } from '@open-northland/data';
 import type { TextureSource } from 'pixi.js';
-import type { BodyHalo } from '../../data/lighting/night-openings.js';
+import type { BodyLights } from '../../data/lighting/night-openings.js';
 import type { AtlasFrame } from '../../data/sprites/index.js';
 
 const CHANNEL_MAX = 0xff;
@@ -81,9 +81,9 @@ export interface MapObjectSprite {
   };
   /** Built stonework whose foot sets into the ground like a building's. */
   readonly grounded?: true;
-  /** What lights the ground around the object at night (`gpu/lighting/scene-light.ts`): an open fire, or
-   *  a torch, by the halos round the flames on its picture. */
-  readonly light?: 'fire' | readonly BodyHalo[];
+  /** What shines at night: the whole object, an open fire (`gpu/lighting/scene-light.ts`), or the windows,
+   *  doorways and flames on its first picture. */
+  readonly light?: 'fire' | BodyLights;
   /** A clip that plays {@link frames} once instead of looping: see {@link OneShotClip}. */
   readonly once?: OneShotClip;
 }

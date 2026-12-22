@@ -289,7 +289,7 @@ export function mapObjectLoaders(
         shaded: record.logicType === undefined || !unshadedLogicTypes.has(record.logicType),
         walkFootprint,
         grounded: isGroundedWall(record),
-        light: drawsFlames(record) ? 'fire' : lightsOf(key, stateList.bobIds[0] ?? -1)?.halos,
+        light: drawsFlames(record) ? 'fire' : lightsOf(key, stateList.bobIds[0] ?? -1),
       };
       return { ...type, look: type.decor && type.light === undefined ? lookOf(type) : null };
     });

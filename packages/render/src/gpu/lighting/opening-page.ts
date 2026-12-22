@@ -9,7 +9,7 @@ import { WrittenPageSource } from '../textures/written-page-source.js';
 
 const PAGE_SIDE = 1024;
 /** A match draws a few nations' houses, whose openings take a part of one page; past the last one a body
- *  stays unlit. */
+ *  shows no lit opening. */
 const MAX_PAGES = 4;
 /** Clear px round a painted opening, which also part it from its neighbours on the page. */
 export const OPENING_PAD = 1;
@@ -33,7 +33,7 @@ export class OpeningPages {
 
   /** One texture per opening of the body `layer` draws, in their order, each {@link OPENING_PAD} px larger
    *  a side than its opening; none when the body's pixels cannot be read. */
-  get(layer: ResolvedLayer, lights: BodyLights): readonly Texture[] {
+  get(layer: Pick<ResolvedLayer, 'source' | 'frame'>, lights: BodyLights): readonly Texture[] {
     let textures = this.painted.get(layer.frame);
     if (textures === undefined) {
       textures = this.paint(layer, lights);
@@ -42,7 +42,10 @@ export class OpeningPages {
     return textures;
   }
 
-  private paint({ source, frame }: ResolvedLayer, { openings }: BodyLights): readonly Texture[] {
+  private paint(
+    { source, frame }: Pick<ResolvedLayer, 'source' | 'frame'>,
+    { openings }: BodyLights,
+  ): readonly Texture[] {
     const scratch = readable2dContext(frame.width, frame.height);
     const image = scratch === null ? null : frameImageData(scratch, source, frame, 0, 0);
     if (image === null) return [];

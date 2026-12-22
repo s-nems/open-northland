@@ -1,9 +1,5 @@
-import { NIGHT_FALL_BAND } from '../world-batch/shader.js';
+import { packedNight } from '../lighting/night-mask.js';
 import type { PooledEntity } from './pooled-entity.js';
-
-/** A share is drawn in steps of this, so a fade repacks a bearer's quads only when its light shows a
- *  step brighter or darker. */
-const SHARE_STEPS = 64;
 
 /**
  * The night's light-bearers marked on their own body layers (see `lighting/night-mask.ts`): each layer
@@ -23,9 +19,7 @@ export class NightBearers {
   mark(pe: PooledEntity, share: number, fall: boolean): void {
     this.touched.add(pe);
     this.lit.add(pe);
-    const stepped = Math.round(share * SHARE_STEPS) / SHARE_STEPS;
-    const packed = stepped === 0 ? 0 : fall ? NIGHT_FALL_BAND + stepped : stepped;
-    paint(pe, packed);
+    paint(pe, packedNight(share, fall));
   }
 
   /** Return every bearer this frame did not mark to unlit; one the pool destroyed is only forgotten. */

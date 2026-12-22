@@ -1,4 +1,5 @@
 import type { Container, Renderer, RenderGroup, WebGLRenderer } from 'pixi.js';
+import { NIGHT_FALL_BAND } from '../world-batch/shader.js';
 
 /**
  * The night's lit mask: a second colour attachment of the offscreen world, red 0 unlit up to 1 where a
@@ -11,6 +12,16 @@ import type { Container, Renderer, RenderGroup, WebGLRenderer } from 'pixi.js';
 export const NIGHT_LIT_OUTPUT = 'nightLit';
 /** The draw buffer {@link NIGHT_LIT_OUTPUT} is bound at. */
 export const NIGHT_LIT_LOCATION = 1;
+/** A share is drawn in steps of this, so a fade repacks a bearer's quads only when its light shows a
+ *  step brighter or darker. */
+const SHARE_STEPS = 64;
+
+/** The `aNight` of a body lit at `share` of the mask, 0..1, over its whole or fading toward its top
+ *  (`fall`). */
+export function packedNight(share: number, fall: boolean): number {
+  const stepped = Math.round(share * SHARE_STEPS) / SHARE_STEPS;
+  return fall && stepped > 0 ? NIGHT_FALL_BAND + stepped : stepped;
+}
 
 interface MaskState {
   /** The lit layer's render group while a masked pass draws, else null. */

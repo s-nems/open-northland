@@ -18,6 +18,9 @@ export const FRAME_1: AtlasFrame = { x: 8, y: 0, width: 8, height: 8, offsetX: 0
 /** Frames everything the tests place; their world coords are single-digit px. */
 export const WIDE: Viewport = { minX: -1000, minY: -1000, maxX: 1000, maxY: 1000 };
 
+/** The night level the lights burn at in full. */
+export const FULL_NIGHT = 1;
+
 /** The decor container's first batch mesh. */
 export function decorBodyMesh(layer: MapObjectLayer): Mesh {
   const mesh = layer.decorContainer.children[0]?.children[0];
