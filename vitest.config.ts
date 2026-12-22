@@ -1,6 +1,7 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { constants, setPriority } from 'node:os';
 import { configDefaults, defineConfig } from 'vitest/config';
+import { BaseSequencer, type TestSpecification } from 'vitest/node';
 
 // Suites from several worktrees run side by side; the forked workers inherit the lowered priority,
 // so the desktop and agent CLIs stay responsive. Some hosts refuse the change; run anyway.
@@ -65,6 +66,22 @@ for (const file of [...SLOW_APP_TESTS, ...SLOW_CORE_TESTS]) {
     throw new Error(`vitest.config.ts: slow test ${file} is missing`);
 }
 
+const DOM_ENVIRONMENT = /^\/\/ @vitest-environment jsdom$/m;
+
+/**
+ * Runs the files of one environment together. Vitest keeps a worker, with every module it has loaded,
+ * only while the next queued file has the same environment; its own order by duration mixes them and
+ * makes most app files load the app anew.
+ */
+class EnvironmentSequencer extends BaseSequencer {
+  override async sort(files: TestSpecification[]): Promise<TestSpecification[]> {
+    const groups = Map.groupBy(await super.sort(files), ({ project, moduleId }) =>
+      JSON.stringify([project.name, DOM_ENVIRONMENT.test(readFileSync(moduleId, 'utf8'))]),
+    );
+    return [...groups.values()].flat();
+  }
+}
+
 /**
  * `app` needs setup files, `core` is the plain default run, each with a `-slow` twin, and `content`
  * is opt-in. No project isolates modules, so a test file must not depend on being the first to
@@ -75,6 +92,7 @@ export default defineConfig({
   ssr: { resolve: { conditions: ['source', 'module', 'node', 'development|production'] } },
   test: {
     maxWorkers: MAX_WORKERS,
+    sequence: { sequencer: EnvironmentSequencer },
     // Keeps transformed modules in node_modules/.vitest-cache, so a focused rerun skips the
     // ~5 s an app test spends transforming its import graph. Edits to any dependency invalidate.
     fsModuleCache: true,
