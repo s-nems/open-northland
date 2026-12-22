@@ -1,218 +1,84 @@
 # Simulation package contract
 
-`packages/sim` is a deterministic, headless rules engine. The root
-[`AGENTS.md`](../../AGENTS.md) applies in full.
+`packages/sim` is the deterministic, headless rules engine. [`ECS.md`](../../docs/ECS.md) describes the
+model.
 
-## Purity and state
+## State
 
-- No DOM, Web APIs, Node I/O, Pixi, app, or render imports.
-- No `Math.random`, wall-clock time, locale-sensitive behavior, or gameplay state in module globals.
-  Content- or world-keyed memo caches are allowed only when they cannot change simulation results.
-- Random choices use the seeded `Rng` owned by `Simulation`.
-- Simulation state uses `Fixed` values created through `fx.*`. Float math is acceptable only for a
-  local calculation that is converted without accumulating float state and is proven deterministic.
-- A `World` owns its component stores. `new World()` and `new Simulation()` are complete isolated
-  resets; never add a global clearing ritual.
-- Component values form an ownership tree: mint each payload fresh, never stamp a shared module
-  constant or an object another component already holds. Save export rejects the alias, because a
-  restore would fork it into disconnected copies.
-- A component name is unique per process and identifies the store in save files, so `defineComponent`
-  belongs at module scope and throws on a second call with the same name.
+- Every peer of a multiplayer match runs this code and must reach the same bytes. The hygiene scan
+  catches clocks, `Math.random`, transcendental `Math` and locale calls. It does not catch `**` with a
+  fractional exponent, a choice that depends on iteration order, or gameplay state kept outside the
+  `World`. A module-level cache is keyed by world or content and must never change a result.
+- A tick is one synchronous function: no workers, async or shared memory inside the sim, because state
+  could then depend on the number of cores.
+- Before tick zero authored setup may write components directly. After that, code outside the sim
+  changes it only through serializable commands: a direct write is in no replay and on no other peer.
+- Change a component in place only on the value `World.mut` or `tryMut` returns, taken in the same scope.
+  A cast over the read-only view of `get` leaves snapshots, caches and the sync digest stale. In a hot
+  loop read first and take `mut` only when a field really changes, because taking it already invalidates
+  what is cached on the component.
+- Clear an optional field by assigning `undefined` (typed `field?: T | undefined`), not with `delete`,
+  which turns the object into a slow dictionary. The hash, saves and snapshots read `undefined` as absent.
+- Give every component its own payload objects. One shared with another component or a module constant
+  makes the next save export throw, since a restore would split it into separate copies.
+- Copy a shared cached list (`canonicalQuery`, `canonicalEntities`, the seat rosters) before sorting or
+  editing it. Do not freeze one: a `for...of` site that ever meets a frozen array allocates for every
+  element of every array it walks.
+- Queries run in deterministic insertion order. Sort by ascending id, or a tuple such as `(distance, id)`,
+  only where the order picks a winner or reaches saved output. Sorting a membership check or a sum costs
+  time and hides which order matters.
 
-External callers mutate a running simulation only through serializable commands. Systems mutate the
-world during `step()`. Authored scenes and fixtures may assemble pre-tick-zero state directly.
-Every in-place component mutation acquires the value through `World.mut`/`tryMut`; `get`/`tryGet`
-return read-only views, and defeating them with a cast breaks snapshot and derived-cache
-invalidation. In a hot loop, read first and acquire `mut` only when a field actually changes, so
-version keys do not churn on idle entities. Clear an optional field by assigning `undefined`, typed
-`field?: T | undefined`, never `delete`: a deleted key drops the value into V8's slow dictionary mode,
-and the hash, digest, save and snapshot walks read an `undefined` key as absent.
+## Snapshots
 
-Snapshots are detached plain-data read views. Do not expose live component objects through a read
-seam or read presentation state back into sim logic. `Simulation.snapshotDeltas()` streams per tick,
-cloned off the live world, each touched entity's written components and the names it lost, and
-`SnapshotMirror` patches its entities from them, keeping an untouched entity's object and an unwritten
-component's clone; a mirror snapshot's entity list is edited in place per delta, and a component added
-to a held entity lands last in its record, so read components by name. `indexesOf(snapshot)` serves
-the views a consumer registers as a `SnapshotIndexSpec` (kind lists, groups, counts, the position
-buckets), maintained by the mirror from the same edits and built by one walk for a snapshot taken off
-the sim; the lists it hands out are live and ascending by id. A spec declares the components it places
-an entity by (`reads`, value or presence), so a change that wrote none of them only swaps the entity's
-object; an undeclared read leaves the view stale, which `verifyIndexes` reports. A component defined
-with `simOnly` (sim bookkeeping no snapshot reader needs) stays out of snapshots, deltas and the mirror,
-and so do the record fields named in `simOnlyFields`; saves, the state hash and the sync digest keep
-them. A snapshot reader that needs one drops its flag or field.
+- A walker's `Position` in a snapshot is the start of the leg he walks, not where he stands. Read
+  `positionAt(Position, snapshot.tick)`, compare snapshots through `componentsAtTick`, and narrow what a
+  position-bucket query returns with `positionAt`, since it is a superset. A shot in flight has no
+  `Position`: its place follows from its `Projectile`.
+- A component marked `simOnly`, or a field in `simOnlyFields`, never reaches a snapshot. A reader that
+  needs it drops the mark.
 
-A walker's `Position` read view is the leg it walks (`WalkLegView`: where it stood at tick `at` and the
-rule of its steps), announced once per leg; the movement pass writes the steps the view derives with
-`mutUnseen` and sends the view afresh (`World.resendReadView`) when the walker leaves it or its route
-ends. Read where an entity stands with `positionAt(Position, snapshot.tick)`, exact to the sim's value;
-the carried `{ x, y }` is a walking leg's start, right for what stands or never walks. A shot in flight
-holds no `Position`: its place follows from its `Projectile` chord at the snapshot's tick. Position
-buckets hold a walker at its leg's start widened by `walkLegReach`, so a box query returns a superset its
-caller narrows with `positionAt`. Comparing or printing two snapshots goes through `componentsAtTick`,
-since two views of one walk may anchor it on different ticks. The legs exist only once a world's
-snapshots are taken; without them every step is written seen.
+## Pace of actions
 
-## Ordering
+- What makes an entity walk, strike or work faster or slower writes `ActionPace`, or like frost joins
+  `actionPacePct`; it never scales a duration at the call site. A step, a swing, a work action and a craft
+  batch read the pace once as they start, and nothing re-times one in flight.
+- Start every atomic through `addCurrentAtomic`. Code that re-arms a running one goes through
+  `paceAtomic`, or sets `duration` and clears `clipTicks` together, or the clip's events fire on wrong
+  ticks.
+- Clip events (blows, needs, stock, sound) are authored in the clip's ticks, not the action's. Convert with
+  `clipClockAt` and `actionTickAtClipTick`; do not use `elapsed` as a frame.
+- What an action gives or costs per playthrough, such as experience and gear wear, speeds up with its
+  pace. Decide whether the feature wants that.
+- Deck archers, shelter fire, war vehicles, vehicle travel and wildlife without a step period keep their
+  own clocks and ignore the pace.
 
-World queries use deterministic per-world insertion order. Canonicalize a decision when iteration
-order selects a winner, changes a first-found mutation, or affects serialized output. Use ascending
-entity id or an explicit tuple such as `(distance, id)`.
+## Movement and timing
 
-Do not sort membership checks, commutative sums, or loops whose result cannot change with order.
-Unnecessary canonicalization costs time and hides the actual invariant.
+- A group order starts every member moving in the tick it applies. Cut its cost with cheaper searches,
+  not by spreading path requests over ticks: that delay is one the player sees.
+- Time a system from the caller through `Simulation.setInstrument`; no clock enters sim source.
 
-`systems/schedule.ts` is the one tick schedule. A change in order is a behavior change and needs a
-test for the required relationship.
+## People and houses
 
-## Fixed point
+- A building stands as a look and holds no tribe. Read what depends on its house (nation, footprint, hit
+  points, stages) through `systems/readviews/house.ts` and `systems/footprint/geometry.ts`, not from the
+  `Building` fields. Walls and wonders belong to every nation, so theirs is undefined.
+- `Settler.jobType` is not always the job he plays: a soldier plays the class of the weapon he holds, and
+  children, women, heroes and monsters play jobs of their own. Key content rows by `settlerIdentity`, ask
+  what he is through `systems/readviews/people/` and what he fights with through `armedWith`. Change a
+  weapon only through `wieldWeaponGood` and `unwieldWeapon`, which also settle the class change.
 
-- Keep units visible in names and comments.
-- Use the integer helpers in `core/fixed.ts`; do not cast a number to `Fixed`.
-- Check multiplication and distance calculations against the safe integer range.
-- Convert between visual cells and half-cell nodes only through `nav/halfcell.ts`.
+## Computer players
 
-## Action pace
-
-`ActionPace` holds an entity's pace per activity (walk, attack, work) in percent. A step, a swing, a
-work atomic and a craft batch read it once as they start and keep it to their end; nothing re-times an
-action in flight. A feature that changes how fast something acts writes that component, never a
-duration at a call site. `actionPacePct` is the one reader: it also takes off what a condition on the
-body costs it (frost), so such a condition slows all three without writing the component. Wildlife on
-`MoveSpeed` walks outside the pace.
-
-- Every atomic starts through `addCurrentAtomic`, which scales its `duration` and keeps the unpaced
-  ticks as `clipTicks`. `atomicActivity` maps an effect kind to its activity; a kind it leaves out
-  starts at its clip's length. Code that re-arms a running atomic in place sets both fields again: through
-  `paceAtomic` for a paced kind, or by clearing `clipTicks` with the new `duration`.
-- A running action has two clocks: its own ticks and its clip's (`clipClockAt`). Clip events (blows,
-  lunges, need, stock and sound events) are authored on the clip's clock and fire on the action tick
-  whose clock reaches them, so each fires once per playthrough at any pace. A new event reader takes the
-  clip ticks a tick plays, never `elapsed` as a frame; the due-tick schedulers map back with
-  `actionTickAtClipTick`.
-- A walker's pace scales its step cost last, above the original's floor of three ticks.
-- Whatever an action pays per playthrough or per step follows its pace in real time: experience per
-  blow, stroke and batch, clip need events, gear wear. A feature that writes `ActionPace` decides
-  whether that is wanted.
-- Still outside the pace: deck archers, shelter fire, a war vehicle's shot, vehicle travel, and a
-  creature walking a constant distance per tick (wildlife without a step period, or `MoveSpeed`), each
-  timed by its own clock. A look with no clip of its own for a paced atomic draws its generic acting
-  strip unpaced.
-
-## Scale
-
-Per-tick work must scale with active work, never all entity pairs. Reuse:
-
-- memoized content indexes for type lookup;
-- `NodeBuckets` and canonical candidate lists for spatial search;
-- dormancy or generation checks for provably unchanged work;
-- `World.canonicalQuery(...)` for a component query in ascending id, and `World.canonicalEntities()`
-  for every alive entity, when a shared canonical list is actually required.
-
-The tick is one synchronous function: no workers, shared memory, async or parallel sections inside
-the sim, ever. Parallelism can make state depend on core count, which desyncs multiplayer.
-
-A group order starts every member moving in the tick it applies: cut its path cost with cheaper
-searches, never by rationing its path requests across ticks.
-
-Never mutate a shared cached list or empty sentinel; copy it first. Neither is frozen: once a frozen
-array reaches a `for...of` site, that site allocates an iterator result per element for every array it
-walks. `readonly` types are the guard, and `verifyCaches` reports an edit to a list it re-derives. Measure system scaling with `npm run bench:sim` (synthetic world,
-isolated axes) or `npm run bench:map` (a real decoded map, reported as a growth curve); timing stays in
-the caller through `Simulation.setInstrument`, never in sim source.
-
-## Tests and goldens
-
-- Add the narrowest unit or integration test that proves the rule, in the file that already covers
-  the system. One test per rule, not per branch, tick count or threshold.
-- Use a headless scenario for a multi-system player action, stepping the fewest ticks that show it.
-- Determinism is owned by the hygiene scan, the fuzz suite and the goldens; a system test does not
-  repeat a run to prove it.
-- Treat state hashes and atomic traces as behavior contracts. Do not update them during a refactor.
-
-The hygiene suite enforces the import and nondeterminism boundary. Normal changes run
-`npm run check`, `npm run build`, and `npm test` from the repository root.
-
-## Source layout
-
-- `simulation.ts`: simulation facade and public read seams
-- `core/`: deterministic primitives, commands, events, RNG, and fixed point
-- `ecs/`: world and component storage
-- `components/`: plain component definitions behind the `components/index.ts` barrel; `ai/` holds
-  controller identity and saved state, `economy/` buildings and stock, `missions/` what a map script
-  writes and shows, `players/` per-player tables, with a player's counters, war, death log and sampled
-  history in `players/statistics/`
-- `systems/`: behavior by folder, plus `schedule.ts`; `systems/missions/AGENTS.md` adds the mission
-  engine's own rules
-- `nav/`: half-cell conversion, terrain graphs, and routing
-- `replay/`: command replay and divergence tools
-- `save/`: the persisted SaveGame format, its export, and its validated restore path; the header
-  keeps the caller's map identity (`mapId`, `subMapId`, `mapRulesFingerprint`) opaque, and a save
-  that records a rules fingerprint restores only onto a world given the same
-- `inspect/`: snapshots, hashes, state diagnostics, and the read views of a player's sampled history,
-  war and dead, with the match score read off the history in `score/`
-- `harness/`: scenarios, population helpers, and invariants
-
-`systems/` folders:
-
-| Folders | Own |
-| --- | --- |
-| `command`, `orders` | applying player commands; queued unit orders |
-| `settlers` | the settler planner, its drives, targets and atomic actions |
-| `economy`, `stores`, `trade` | construction, production, hauling and ground goods; stock and workers; trade routes |
-| `conflict`, `defence`, `palisades` | combat, hunting and diplomacy; tower and shelter manning; walls and gates |
-| `movement`, `vehicles`, `signposts`, `roads` | walking, groups and herds; carts and ships; signpost reach; road sites |
-| `footprint`, `landscape`, `spatial`, `vision` | blocked cells and placement; landscape objects; spatial indexes; fog |
-| `lifecycle`, `family`, `social`, `progression`, `equipment`, `assistant` | needs, ageing and death; households; gossip; experience and unlocks; gear; builder assistant |
-| `spawn`, `livestock`, `wildlife`, `chests` | entity creation; farm animals; wild animals; chests |
-| `missions`, `match` | map scripts and goals; match goals, standing and teardown |
-| `statistics` | the per-minute sample of each player's statistics; what a death counts and logs; the read of a seat's buildings with their output |
-| `computer-player`, `map-ai`, `ai-shared` | see AI ownership below |
-| `readviews` | content read views shared across systems; `people/` reads what a settler plays and is |
-
-A building stands as a look (`content.buildingLooks`) and carries no tribe. Read what depends on its
-house (footprint, hit points, stages, nation) through `systems/readviews/house.ts` and
-`systems/footprint/geometry.ts`, never the `Building` fields. A set every nation shares (walls,
-wonders) has no nation. Tests name a house by tribe through `placingHouse` or `standingHouse`.
-
-A settler is a profession plus state: `Age` before grown, `Female`, `Hero`, `Monster`, and for a
-soldier the good in his weapon slot. Content rows key by the job he is played as (`settlerIdentity`,
-`systems/readviews/people/`). Ask what he is through that folder (`isFighter`, `isSoldier`, `isHero`,
-`isMonster`, `personJobOf`, `heldJobOf`) and what he fights with through `armedWith`; change a weapon
-only through `wieldWeaponGood` and `unwieldWeapon`. A monster takes no trade, post or marriage.
-
-`Settler.membership` `seat` marks his seat's own people, whom a lobby change of nation moves; absent
-means pinned, as heroes and monsters always are. After the spawn only the seat handover
-(`missions/results/seat-tribes.ts`) writes a person's tribe.
-
-`test/` mirrors `src/`: system tests live in `test/systems/<system>/` and its subfolders (a
-`missions/results/` executor's test sits in `test/systems/missions/results/`), a large suite splits into
-`<name>.test.ts` plus `<name>/*.cases.ts`, and shared helpers go to `test/fixtures/`.
-
-Prefer the tree itself over expanding this into a file-by-file inventory.
-
-## AI ownership
-
-`systems/computer-player` owns autonomous strategy. `systems/map-ai` owns authored tasks and
-maintenance of the existing settlement. `systems/ai-shared` holds behavior used by both, without
-starting autonomous expansion or campaigns. `AiControl` is machine-player identity, not proof that
-either controller may run. The computer master permission gates every autonomous module, including
-new ones; module permissions cannot override it. Map task soldiers have one active assignment.
-Planner commands name their decision source so disabling a controller and diagnosing an order do
-not depend on guessing its origin from command kind. Of `systems/map-ai`, maps rely only on what
-`docs/formats/MAP-FORMAT.md` "What a plan promises" states; the rest is free to change.
-
-A computer seat reads other players' in-game state only through its own sight and its saved memory
-(`computer-player/knowledge/`); the static map, the seats' starts and the map scripts are known to it.
-A new computer-player read of another seat's entities goes through those seams, never a raw world
-query. The scripted map AI keeps its own reads.
-
-`computer-player/colony/` owns a seat's colonies over the sea. The rest of the computer player runs the
-home settlement: it reads its own seat through `ai-shared/home-roster.ts` and `computer-player/home-stock.ts`
-and the ships its colonies are owed through `colony/sea/fleet.ts`, Biome refuses the bare rosters and
-`seatStockOf` in its folder, and a read of another seat or of everything a seat holds asks for
-`everyBuildingOf` or `everySettlerOf` by name.
-
-Map AI, computer player, and common unit rules must remain distinct in names, state, tests and debug
-output.
+- `systems/computer-player` plays a seat on its own; `systems/map-ai` carries out what the map's author
+  wrote and keeps the existing settlement going. `systems/ai-shared` serves both, so it never starts an
+  expansion or a campaign.
+- `AiControl` marks a machine seat, not a running controller. Ask `computerModuleRuns`,
+  `computerControllerRuns` or `mapAiRuns`: the map's master switch must stop every module, a new one too.
+- A planner command names its `decisionSource`. Without one it still applies after its controller was
+  switched off.
+- The computer player knows the static map, the seats' starts and the map scripts. Another seat's units and
+  buildings it reads through its own sight (as `sightOf` gates it) or its saved memory
+  (`computer-player/knowledge/intel/`), never by a raw world query. The scripted map AI sees everything.
+- Maps rely on what [`MAP-FORMAT.md`](../../docs/formats/MAP-FORMAT.md#what-a-plan-promises) promises of
+  `systems/map-ai`; the rest of its behavior is free to change.
