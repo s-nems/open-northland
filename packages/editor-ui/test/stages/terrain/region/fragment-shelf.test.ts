@@ -49,6 +49,11 @@ describe('„Zapisane fragmenty”', () => {
     expect(terrain.lanes.materials[4 * WIDTH + 4]).toBe(water);
 
     const remove = document.querySelector<HTMLButtonElement>('.editor-fragment [aria-label="Usuń"]');
+    // A store that does not read now could give nothing back, so the fragment stays.
+    vi.spyOn(fragments, 'read').mockRejectedValueOnce(new Error('the store is closing'));
+    remove?.click();
+    await vi.waitFor(() => expect(seen.said).toEqual(['Nie udało się usunąć fragmentu.']));
+    expect((await fragments.list()).entries).toHaveLength(1);
     remove?.focus();
     remove?.click();
     await vi.waitFor(() => expect(seen.said).toEqual(['Usunięto fragment „Staw”.']));

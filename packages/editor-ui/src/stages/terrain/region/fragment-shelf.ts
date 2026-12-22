@@ -279,9 +279,10 @@ export function createFragmentShelf(deps: FragmentShelfDeps): FragmentShelf {
     else if (delivered.kind === 'saved') deps.say(formatMessage(words.written, { file: delivered.name }));
   }
   async function remove(entry: FragmentEntry): Promise<void> {
-    // The whole fragment stays in hand, so „Cofnij” puts back the very files.
-    const held = await store.read(entry.id).catch(() => null);
-    if (!(await store.remove(entry.id))) {
+    // The whole fragment stays in hand, so „Cofnij” puts back the very files; a store that does not give
+    // it now keeps it. Only one whose files are gone goes without a way back.
+    const held = await store.read(entry.id).catch(() => undefined);
+    if (held === undefined || !(await store.remove(entry.id))) {
       deps.say(words.removeFailed);
       return;
     }
