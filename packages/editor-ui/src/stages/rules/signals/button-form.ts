@@ -21,7 +21,6 @@ import {
   type ButtonId,
   idNumber,
   MAX_TEXT_CHARS,
-  type RuleId,
   type TextsDocument,
 } from '@open-northland/map-format';
 import { element, setHidden, write } from '@open-northland/ui/parts/dom';
@@ -34,6 +33,7 @@ import { typedTexts } from '../form/parts.js';
 import { type AmountRow, amountRows } from '../recipes/fields/amounts.js';
 import { createThingHead } from '../things/head.js';
 import { settingRow } from '../things/section.js';
+import type { ThingForm } from '../things/tab.js';
 import { createUsesView, lackLine } from '../things/uses.js';
 import { createIconPicker } from './button-icon.js';
 
@@ -67,13 +67,7 @@ export interface ButtonFormDeps {
   readonly addPressed: (button: Button) => void;
 }
 
-export interface ButtonForm {
-  readonly element: HTMLElement;
-  show(button: Button): void;
-  focusName(): void;
-  /** Put the keyboard on the link to rule `rule`; whether the form lists it. */
-  focusRule(rule: RuleId): boolean;
-}
+export type ButtonForm = ThingForm<Button>;
 
 /**
  * A button's form: its name and number, what a button is, its caption and hover text in the map's

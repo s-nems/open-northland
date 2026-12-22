@@ -20,9 +20,7 @@ import {
   type OptionDraft,
   optionCount,
   type PlanUse,
-  type ScriptEdit,
   type ScriptEdits,
-  type ScriptIndex,
   setCounterStart,
   setCounterValues,
   setPerSeat,
@@ -30,7 +28,6 @@ import {
   shareCounter,
   signalWaits,
   type TextScriptEdit,
-  type ThingLine,
   type TributeOpening,
   unshareCounter,
   writeCounterOption,
@@ -47,19 +44,22 @@ import {
   type SignalId,
   TributeId,
 } from '@open-northland/map-format';
-import { element, setHidden } from '@open-northland/ui/parts/dom';
 import type { Note } from '../../../controls/note.js';
-import type { EditorMessages } from '../../../i18n/index.js';
 import type { TributeGoodChoice } from '../../../reading/choices.js';
 import { counterNumber } from '../../../reading/counters.js';
-import type { RuleReading } from '../../../reading/reading.js';
 import { askWords, tributeAsks } from '../../../reading/tribute-asks.js';
 import { refusalText } from '../../../rule-lines/thing-refusal.js';
 import { noteCard } from '../../../shell/frame/panels.js';
 import { THING_GLYPH } from '../kind-glyphs.js';
-import type { UseCandidate } from '../list/use-candidates.js';
 import { ruleRefusalText } from '../refusal.js';
-import { createThingTab, listChange, type ThingEdits, type ThingTab } from '../things/tab.js';
+import {
+  createThingTab,
+  formDetail,
+  listChange,
+  type ScopedTabDeps,
+  type ThingEdits,
+  type ThingTab,
+} from '../things/tab.js';
 import { createCounterForm } from './counter-form.js';
 import { createElsewhereUses } from './elsewhere.js';
 import { addLinedRule as addRule } from './lined-rule.js';
@@ -97,32 +97,15 @@ const sharedOf = (main: ScriptDocument): readonly Thing[] => main.sharedCounters
 /** The things of `kind` in `script`; a script without counters lists none. */
 const listOf = (script: ScriptDocument, kind: Kind): readonly Thing[] => script[LISTS[kind]] ?? NO_THINGS;
 
-export interface SignalsTabDeps {
+export interface SignalsTabDeps extends ScopedTabDeps {
   /** The kind this tab lists. */
   readonly kind: SignalsTabKind;
-  readonly words: EditorMessages;
   readonly model: MapModel;
-  /** The main map or the sub-map the view shows, which the stage edits. */
-  readonly scope: MapScopeModel;
-  readonly reading: RuleReading;
-  readonly index: ScriptIndex;
   /** The goods a tribute may ask for. */
   readonly goods: readonly TributeGoodChoice[];
-  readonly commit: (edit: ScriptEdit) => void;
   /** Commit a change of several maps' scripts as one undo step. */
   readonly commitScripts: (edits: ScriptEdits) => void;
   readonly commitText: (edit: TextScriptEdit) => void;
-  readonly toast: (text: string) => void;
-  /** A passing note of what a step took away, with „Cofnij”. */
-  readonly toastUndo: (text: string) => void;
-  /** The interface scale of the editor's plane, which a dialog's own plane takes. */
-  readonly scale: () => number;
-  /** The editor's frame, which a popover keeps inside. */
-  readonly frame: () => HTMLElement;
-  /** Show this tab, before the keyboard goes into it. */
-  readonly reveal: () => void;
-  /** Open the rule of `line` on the Reguły tab, the keyboard on that line. */
-  readonly openLine: (line: ThingLine) => void;
   /** Open rule `rule` on the Reguły tab, the keyboard on its goal text. */
   readonly openGoal: (rule: RuleId) => void;
   /** Open the computer plan of `use.seat` in Gracze, the keyboard on the field `use.path`, with the
@@ -130,8 +113,6 @@ export interface SignalsTabDeps {
   readonly openPlan: (use: PlanUse, back: () => void) => void;
   /** Show the map of scope `subMap` with rule `rule` open in Reguły. */
   readonly openRuleIn: (subMap: MapScopeModel['subMap'], rule: RuleId) => void;
-  /** Show on the Reguły tab the rules that name `candidate`. */
-  readonly showUsers: (candidate: UseCandidate) => void;
   /** The folder a new rule goes into unless the author picks another. */
   readonly folder: () => FolderId | undefined;
   /** How the rule list names folder `folder`, the `at`-th. */
@@ -264,7 +245,6 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
   };
 
   return createThingTab<Kind, Thing>({ ...deps, script }, (actions) => {
-    const detail = element('div', 'editor-thing-detail');
     // The tab lists nothing yet: what its kind of thing is.
     const intro = noteCard(said.section.title, said.lead);
     const tributeForm = (): KindForm => {
@@ -359,7 +339,6 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
       };
     };
     const form = { tribute: tributeForm, signal: signalForm, counter: counterForm }[kind]();
-    detail.append(intro, form.element);
 
     /** The script that lists counter `id`: the main one for a shared counter. */
     function homeOf(id: CounterRef): ScriptDocument {
@@ -454,18 +433,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<SignalsTabThing
       refusal: (of: ScriptDocument) =>
         kind === 'counter' || hasFreeSlot(of, LISTS[kind]) ? null : said.full,
       add: addThing,
-      detail: {
-        element: detail,
-        show(thing) {
-          setHidden(intro, thing !== null);
-          setHidden(form.element, thing === null);
-          if (thing !== null) form.show(thing);
-        },
-        focusOpened: () => form.focusOpened(),
-        focusName: () => form.focusName(),
-        focusChanged: () => form.focusName(),
-        focusRule: (rule) => form.focusRule(rule),
-      },
+      detail: { ...formDetail(intro, form), focusOpened: () => form.focusOpened() },
       changed(before, now, mains) {
         const was = listOf(before, kind);
         const is = listOf(now, kind);

@@ -22,7 +22,6 @@ import {
   MAX_TEXT_CHARS,
   type Question,
   type QuestionId,
-  type RuleId,
   type TextId,
   type TextsDocument,
 } from '@open-northland/map-format';
@@ -37,6 +36,7 @@ import { createFileSlot, type FileSlot } from '../../texts/files/slot.js';
 import { type Control, removeButton, selectControl, textControl, textRead } from '../form/fields.js';
 import { createThingHead } from '../things/head.js';
 import { explanationOf, sectionHead, settingRow } from '../things/section.js';
+import type { ThingForm } from '../things/tab.js';
 import { createUsesView, lackLine } from '../things/uses.js';
 import { buttonIconMarkup, createIconPicker, NO_ICON_GLYPH, NO_ICON_KEY } from './button-icon.js';
 import './questions.css';
@@ -77,12 +77,7 @@ export interface QuestionFormDeps {
   readonly addAnswered: (question: Question, answer: number) => void;
 }
 
-export interface QuestionForm {
-  readonly element: HTMLElement;
-  show(question: Question): void;
-  focusName(): void;
-  /** Put the keyboard on the link to rule `rule`; whether the form lists it. */
-  focusRule(rule: RuleId): boolean;
+export interface QuestionForm extends ThingForm<Question> {
   /** Put the keyboard on the words of answer `answer` once the form shows it. */
   focusAnswer(answer: number): void;
   /** Answer `answer` went: the keyboard goes to the cross of the one in its place, else to „Dodaj”. */

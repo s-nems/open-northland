@@ -1,5 +1,5 @@
 import { MISSION_QUESTION_MIN_ANSWERS, MISSION_QUESTIONS } from '@open-northland/data';
-import { freeLabel, type MapModel, type MapScopeModel } from '@open-northland/editor/model';
+import { freeLabel, type MapModel } from '@open-northland/editor/model';
 import {
   addQuestion,
   addQuestionAnswer,
@@ -8,11 +8,9 @@ import {
   listedQuestions,
   type NamingLine,
   type QuestionSetting,
-  type ScriptEdit,
   type ScriptIndex,
   setQuestion,
   type TextScriptEdit,
-  type ThingLine,
   writeQuestionText,
 } from '@open-northland/editor/rules';
 import type { QuestionField } from '@open-northland/editor/texts';
@@ -24,16 +22,12 @@ import {
   type QuestionId,
   type ScriptDocument,
 } from '@open-northland/map-format';
-import { element, setHidden } from '@open-northland/ui/parts/dom';
 import type { Note } from '../../../controls/note.js';
-import type { EditorMessages } from '../../../i18n/index.js';
-import type { RuleReading } from '../../../reading/reading.js';
 import { refusalText } from '../../../rule-lines/thing-refusal.js';
 import { noteCard } from '../../../shell/frame/panels.js';
 import { THING_GLYPH } from '../kind-glyphs.js';
-import type { UseCandidate } from '../list/use-candidates.js';
 import { openThingDeleteDialog } from '../things/delete-dialog.js';
-import { createThingTab, listChange, type ThingTab } from '../things/tab.js';
+import { createThingTab, formDetail, listChange, type ScopedTabDeps, type ThingTab } from '../things/tab.js';
 import { addLinedRule } from './lined-rule.js';
 import { createQuestionForm, type QuestionFiles } from './question-form.js';
 
@@ -43,28 +37,9 @@ const NO_QUESTIONS: readonly Question[] = [];
 /** The condition that waits for an answer to a question. */
 const ANSWERED = 'questionAnswered';
 
-export interface QuestionsTabDeps {
-  readonly words: EditorMessages;
+export interface QuestionsTabDeps extends ScopedTabDeps {
   readonly model: MapModel;
-  /** The main map or the sub-map the view shows, which the stage edits. */
-  readonly scope: MapScopeModel;
-  readonly reading: RuleReading;
-  readonly index: ScriptIndex;
-  readonly commit: (edit: ScriptEdit) => void;
   readonly commitText: (edit: TextScriptEdit) => void;
-  readonly toast: (text: string) => void;
-  /** A passing note of what a step took away, with „Cofnij”. */
-  readonly toastUndo: (text: string) => void;
-  /** The interface scale of the editor's plane, which a dialog's own plane takes. */
-  readonly scale: () => number;
-  /** The editor's frame, which a popover keeps inside. */
-  readonly frame: () => HTMLElement;
-  /** Show this part of „Akcje”, before the keyboard goes into it. */
-  readonly reveal: () => void;
-  /** Open the rule of `line` on the Reguły tab, the keyboard on that line. */
-  readonly openLine: (line: ThingLine) => void;
-  /** Show on the Reguły tab the rules that name `candidate`. */
-  readonly showUsers: (candidate: UseCandidate) => void;
   /** The folder a new rule goes into unless the author picks another. */
   readonly folder: () => FolderId | undefined;
   /** The map's files, which a question's picture is one of. */
@@ -103,7 +78,6 @@ export function createQuestionsTab(deps: QuestionsTabDeps): ThingTab<Question> {
   let dialog: { close(): void } | null = null;
 
   return createThingTab<typeof KIND, Question>({ ...deps, script }, (actions) => {
-    const detail = element('div', 'editor-thing-detail');
     // The tab lists nothing yet: what a question is.
     const intro = noteCard(own.part, own.lead);
     const form = createQuestionForm({
@@ -138,7 +112,6 @@ export function createQuestionsTab(deps: QuestionsTabDeps): ThingTab<Question> {
           'answeredRule',
         ),
     });
-    detail.append(intro, form.element);
 
     /** Write the text `field` typed; said in a toast once the text ids ran out. */
     function writeText(id: QuestionId, field: QuestionField, typed: string): void {
@@ -231,18 +204,7 @@ export function createQuestionsTab(deps: QuestionsTabDeps): ThingTab<Question> {
       // A full list refuses „Dodaj”, its reason in the tooltip and in the note a press says.
       refusal: (of) => ((of.questions?.length ?? 0) < MISSION_QUESTIONS ? null : full),
       add: addThing,
-      detail: {
-        element: detail,
-        show(question) {
-          setHidden(intro, question !== null);
-          setHidden(form.element, question === null);
-          if (question !== null) form.show(question);
-        },
-        focusOpened: () => form.focusName(),
-        focusName: () => form.focusName(),
-        focusChanged: () => form.focusName(),
-        focusRule: (rule) => form.focusRule(rule),
-      },
+      detail: formDetail(intro, form),
       changed(before, now) {
         const was = before.questions ?? NO_QUESTIONS;
         const is = now.questions ?? NO_QUESTIONS;

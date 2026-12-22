@@ -1,4 +1,4 @@
-import { freeLabel, type MapScopeModel } from '@open-northland/editor/model';
+import { freeLabel } from '@open-northland/editor/model';
 import {
   addPlace,
   labelTaken,
@@ -6,55 +6,30 @@ import {
   type PlanUse,
   placeRefusal,
   placeSize,
-  type ScriptEdit,
-  type ScriptIndex,
-  type ThingLine,
 } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
 import { type Place, placeNodes, type ScriptDocument } from '@open-northland/map-format';
 import { element, setHidden } from '@open-northland/ui/parts/dom';
-import type { EditorMessages } from '../../../i18n/index.js';
 import type { NodeGrid } from '../../../layers/range.js';
 import type { GuardedMap, RuleMarks } from '../../../marks/rule-marks.js';
 import { shownLabel } from '../../../reading/names.js';
-import type { RuleReading } from '../../../reading/reading.js';
 import { placeWhere } from '../../../rule-lines/entries.js';
 import { type MapPickDeps, pickPlace } from '../../../rule-lines/map-picks.js';
 import { refusalText } from '../../../rule-lines/thing-refusal.js';
 import { noteCard } from '../../../shell/frame/panels.js';
 import { shownMapText } from '../../../shell/map-text.js';
 import { THING_GLYPH } from '../kind-glyphs.js';
-import type { UseCandidate } from '../list/use-candidates.js';
 import type { ThingSection } from '../things/lists.js';
-import { createThingTab, listChange, type ThingTab } from '../things/tab.js';
+import { createThingTab, listChange, type ScopedTabDeps, type ThingTab } from '../things/tab.js';
 import { createPlaceForm, onMap, type PlaceForm, type PlaceFormDeps } from './form.js';
 import { createRouteForm, type RouteForm } from './route-form.js';
 
 const KINDS: readonly PlaceKind[] = ['point', 'area', 'square', 'route'];
 
-export interface PlacesTabDeps {
-  readonly words: EditorMessages;
-  /** The main map or the sub-map the view shows, which the stage edits. */
-  readonly scope: MapScopeModel;
-  readonly reading: RuleReading;
-  readonly index: ScriptIndex;
-  readonly commit: (edit: ScriptEdit) => void;
-  readonly toast: (text: string) => void;
-  /** A passing note of what a step took away, with „Cofnij”. */
-  readonly toastUndo: (text: string) => void;
-  /** The interface scale of the editor's plane, which a dialog's own plane takes. */
-  readonly scale: () => number;
-  /** The editor's frame, which a popover keeps inside. */
-  readonly frame: () => HTMLElement;
-  /** Show this tab, before the keyboard goes into it. */
-  readonly reveal: () => void;
-  /** Open the rule of `line` on the Reguły tab, the keyboard on that line. */
-  readonly openLine: (line: ThingLine) => void;
+export interface PlacesTabDeps extends ScopedTabDeps {
   /** Open the computer plan of `use.seat` in Gracze, the keyboard on the field `use.path`, with the
    *  trail back here, where `back` gives the keyboard back. */
   readonly openPlan: (use: PlanUse, back: () => void) => void;
-  /** Show on the Reguły tab the rules that name `candidate`. */
-  readonly showUsers: (candidate: UseCandidate) => void;
   readonly map: GuardedMap;
   readonly marks: RuleMarks;
   /** The map's lattice, which bounds a position. */

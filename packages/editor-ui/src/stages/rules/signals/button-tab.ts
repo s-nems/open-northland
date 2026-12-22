@@ -1,16 +1,13 @@
 import { MISSION_BUTTONS } from '@open-northland/data';
-import { freeLabel, type MapModel, type MapScopeModel } from '@open-northland/editor/model';
+import { freeLabel, type MapModel } from '@open-northland/editor/model';
 import {
   addButton,
   type ButtonSetting,
   type ButtonText,
   deleteButton,
   listedButtons,
-  type ScriptEdit,
-  type ScriptIndex,
   setButton,
   type TextScriptEdit,
-  type ThingLine,
   writeButtonText,
 } from '@open-northland/editor/rules';
 import { bcp47Tag, formatMessage } from '@open-northland/i18n';
@@ -21,16 +18,12 @@ import {
   idNumber,
   type ScriptDocument,
 } from '@open-northland/map-format';
-import { element, setHidden } from '@open-northland/ui/parts/dom';
 import type { Note } from '../../../controls/note.js';
-import type { EditorMessages } from '../../../i18n/index.js';
 import type { ContentChoice } from '../../../reading/choices.js';
-import type { RuleReading } from '../../../reading/reading.js';
 import { refusalText } from '../../../rule-lines/thing-refusal.js';
 import { noteCard } from '../../../shell/frame/panels.js';
 import { THING_GLYPH } from '../kind-glyphs.js';
-import type { UseCandidate } from '../list/use-candidates.js';
-import { createThingTab, listChange, type ThingTab } from '../things/tab.js';
+import { createThingTab, formDetail, listChange, type ScopedTabDeps, type ThingTab } from '../things/tab.js';
 import { createButtonForm } from './button-form.js';
 import { addLinedRule } from './lined-rule.js';
 
@@ -38,30 +31,11 @@ const KIND = 'button';
 /** The list of a script without buttons, one array so two such scripts list the same. */
 const NO_BUTTONS: readonly Button[] = [];
 
-export interface ButtonsTabDeps {
-  readonly words: EditorMessages;
+export interface ButtonsTabDeps extends ScopedTabDeps {
   readonly model: MapModel;
-  /** The main map or the sub-map the view shows, which the stage edits. */
-  readonly scope: MapScopeModel;
-  readonly reading: RuleReading;
-  readonly index: ScriptIndex;
-  readonly commit: (edit: ScriptEdit) => void;
   readonly commitText: (edit: TextScriptEdit) => void;
   /** The goods a button's cost may take. */
   readonly goods: readonly ContentChoice[];
-  readonly toast: (text: string) => void;
-  /** A passing note of what a step took away, with „Cofnij”. */
-  readonly toastUndo: (text: string) => void;
-  /** The interface scale of the editor's plane, which a dialog's own plane takes. */
-  readonly scale: () => number;
-  /** The editor's frame, which a popover keeps inside. */
-  readonly frame: () => HTMLElement;
-  /** Show this part of „Akcje”, before the keyboard goes into it. */
-  readonly reveal: () => void;
-  /** Open the rule of `line` on the Reguły tab, the keyboard on that line. */
-  readonly openLine: (line: ThingLine) => void;
-  /** Show on the Reguły tab the rules that name `candidate`. */
-  readonly showUsers: (candidate: UseCandidate) => void;
   /** The folder a new rule goes into unless the author picks another. */
   readonly folder: () => FolderId | undefined;
 }
@@ -84,7 +58,6 @@ export function createButtonsTab(deps: ButtonsTabDeps): ThingTab<Button> {
   const lined = { ...deps, script };
 
   return createThingTab<typeof KIND, Button>({ ...deps, script }, (actions) => {
-    const detail = element('div', 'editor-thing-detail');
     // The tab lists nothing yet: what a button is.
     const intro = noteCard(own.part, own.lead);
     const form = createButtonForm({
@@ -116,7 +89,6 @@ export function createButtonsTab(deps: ButtonsTabDeps): ThingTab<Button> {
           'pressedRule',
         ),
     });
-    detail.append(intro, form.element);
 
     /** Write the caption or the hover text typed; said in a toast once the text ids ran out. */
     function writeText(id: ButtonId, field: ButtonText, typed: string): void {
@@ -156,18 +128,7 @@ export function createButtonsTab(deps: ButtonsTabDeps): ThingTab<Button> {
       // A full list refuses „Dodaj”, its reason in the tooltip and in the note a press says.
       refusal: (of) => ((of.buttons?.length ?? 0) < MISSION_BUTTONS ? null : full),
       add: addThing,
-      detail: {
-        element: detail,
-        show(button) {
-          setHidden(intro, button !== null);
-          setHidden(form.element, button === null);
-          if (button !== null) form.show(button);
-        },
-        focusOpened: () => form.focusName(),
-        focusName: () => form.focusName(),
-        focusChanged: () => form.focusName(),
-        focusRule: (rule) => form.focusRule(rule),
-      },
+      detail: formDetail(intro, form),
       changed(before, now) {
         const was = before.buttons ?? NO_BUTTONS;
         const is = now.buttons ?? NO_BUTTONS;

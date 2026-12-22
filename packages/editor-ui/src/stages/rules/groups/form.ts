@@ -8,7 +8,7 @@ import {
   type ThingLine,
 } from '@open-northland/editor/rules';
 import { bcp47Tag, countText, formatMessage } from '@open-northland/i18n';
-import type { Group, RuleId, ScriptDocument, Unit } from '@open-northland/map-format';
+import type { Group, ScriptDocument, Unit } from '@open-northland/map-format';
 import {
   button,
   element,
@@ -24,7 +24,7 @@ import { type MapPickDeps, pickMembers } from '../../../rule-lines/map-picks.js'
 import { focusBack } from '../../../shell/map/armed.js';
 import { createShowOnMap, placeAround } from '../../../shell/map/show-on-map.js';
 import { createThingHead } from '../things/head.js';
-import type { ThingActions } from '../things/tab.js';
+import type { ThingActions, ThingForm } from '../things/tab.js';
 import { createLineUses } from '../things/uses.js';
 import type { GroupClothing } from './clothing.js';
 
@@ -58,14 +58,10 @@ export interface GroupFormDeps {
   readonly clothing: GroupClothing;
 }
 
-export interface GroupForm {
-  readonly element: HTMLElement;
-  show(group: Group): void;
-  focusName(): void;
+export interface GroupForm extends ThingForm<Group> {
   /** After an undo or redo took `was` to `group`: the keyboard on its name, or on „Wskaż na mapie” when
    *  its members changed and no pick goes on. */
   focusChanged(was: Group | undefined, group: Group): void;
-  focusRule(rule: RuleId): boolean;
 }
 
 /**

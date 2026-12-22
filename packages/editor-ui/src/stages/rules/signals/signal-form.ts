@@ -9,7 +9,7 @@ import {
   type ThingLine,
 } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
-import { idNumber, type RuleId, type ScriptDocument, type SignalId } from '@open-northland/map-format';
+import { idNumber, type ScriptDocument, type SignalId } from '@open-northland/map-format';
 import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { noteLine } from '../../../controls/note.js';
 import type { EditorMessages } from '../../../i18n/index.js';
@@ -17,6 +17,7 @@ import type { RuleReading } from '../../../reading/reading.js';
 import { shownMapText } from '../../../shell/map-text.js';
 import { createThingHead } from '../things/head.js';
 import { sectionHead } from '../things/section.js';
+import type { ThingForm } from '../things/tab.js';
 import { createUsesView, lackLine, thingList } from '../things/uses.js';
 
 type Signal = ScriptDocument['signals'][number];
@@ -37,13 +38,7 @@ export interface SignalFormDeps {
   readonly addSending: (signal: Signal) => void;
 }
 
-export interface SignalForm {
-  readonly element: HTMLElement;
-  show(signal: Signal): void;
-  focusName(): void;
-  /** Put the keyboard on the link to rule `rule`; whether the form lists it. */
-  focusRule(rule: RuleId): boolean;
-}
+export type SignalForm = ThingForm<Signal>;
 
 /**
  * A signal's form: its name and number, what a signal does, the lines of the rules that send it and

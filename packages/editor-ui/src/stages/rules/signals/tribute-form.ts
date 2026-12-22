@@ -22,6 +22,7 @@ import type { TributeGoodChoice } from '../../../reading/choices.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import { askWords, tributeAsks } from '../../../reading/tribute-asks.js';
 import { createThingHead } from '../things/head.js';
+import type { ThingForm } from '../things/tab.js';
 import { createUsesView, lackLine } from '../things/uses.js';
 import { createOpeningSection } from './opening.js';
 
@@ -47,14 +48,9 @@ export interface TributeFormDeps {
   readonly addWaiting: (tribute: Tribute) => void;
 }
 
-export interface TributeForm {
-  readonly element: HTMLElement;
-  show(tribute: Tribute): void;
-  focusName(): void;
+export interface TributeForm extends ThingForm<Tribute> {
   /** Put the keyboard on the opening rule's first field. */
   focusOpening(): void;
-  /** Put the keyboard on the link to rule `rule`; whether the form lists it. */
-  focusRule(rule: RuleId): boolean;
   /** Whether a rule opens the tribute shown. */
   opened(): boolean;
   /** Keep what the author filled in for `tribute`, which goes, apart from the tribute that may come

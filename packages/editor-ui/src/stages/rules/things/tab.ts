@@ -1,3 +1,4 @@
+import type { MapScopeModel } from '@open-northland/editor/model';
 import {
   computerUsers,
   deleteFromScript,
@@ -8,6 +9,7 @@ import {
   type ScriptIndex,
   type ScriptThing,
   setThingLabel,
+  type ThingLine,
 } from '@open-northland/editor/rules';
 import { bcp47Tag, countText, formatMessage, type PluralForms } from '@open-northland/i18n';
 import {
@@ -17,10 +19,11 @@ import {
   type ScriptDocument,
   storedIn,
 } from '@open-northland/map-format';
-import { element } from '@open-northland/ui/parts/dom';
+import { element, setHidden } from '@open-northland/ui/parts/dom';
 import { clearNotes, type Note } from '../../../controls/note.js';
 import type { EditorMessages } from '../../../i18n/index.js';
 import type { RuleReading } from '../../../reading/reading.js';
+import type { UseCandidate } from '../list/use-candidates.js';
 import { openThingDeleteDialog } from './delete-dialog.js';
 import { computerSeats } from './lines.js';
 import { createThingLists, type ThingSection } from './lists.js';
@@ -63,6 +66,36 @@ export interface ThingDetail<Thing> {
   focusChanged(was: Thing | undefined, thing: Thing): void;
   /** Put the keyboard on the link to rule `rule`; whether the form lists it. */
   focusRule(rule: RuleId): boolean;
+}
+
+/** The form of one kind of thing. */
+export interface ThingForm<Thing> {
+  readonly element: HTMLElement;
+  show(thing: Thing): void;
+  /** Put the keyboard in the name, its text selected for typing over. */
+  focusName(): void;
+  /** Put the keyboard on the link to rule `rule`; whether the form lists it. */
+  focusRule(rule: RuleId): boolean;
+}
+
+/** The right column of a tab with one form: `intro` while the tab lists nothing, else `form`, whose name
+ *  takes the keyboard whatever opened or changed the thing. */
+export function formDetail<Thing>(intro: HTMLElement, form: ThingForm<Thing>): ThingDetail<Thing> {
+  const root = element('div', 'editor-thing-detail');
+  root.append(intro, form.element);
+  const focusName = (): void => form.focusName();
+  return {
+    element: root,
+    show(thing) {
+      setHidden(intro, thing !== null);
+      setHidden(form.element, thing === null);
+      if (thing !== null) form.show(thing);
+    },
+    focusName,
+    focusOpened: focusName,
+    focusChanged: focusName,
+    focusRule: (rule) => form.focusRule(rule),
+  };
 }
 
 /** What deleting a thing says: the dialog's title and button, the toast after it, the dialog's count of
@@ -167,6 +200,17 @@ export interface ThingTabDeps {
   readonly frame: () => HTMLElement;
   /** Show this tab, before the keyboard goes into it. */
   readonly reveal: () => void;
+}
+
+/** What a tab's list of a kind of thing is made with beside {@link ThingTabDeps}: the map it edits and
+ *  the ways it leads out of the tab. */
+export interface ScopedTabDeps extends Omit<ThingTabDeps, 'script'> {
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
+  /** Open the rule of `line` on the Reguły tab, the keyboard on that line. */
+  readonly openLine: (line: ThingLine) => void;
+  /** Show on the Reguły tab the rules that name `candidate`. */
+  readonly showUsers: (candidate: UseCandidate) => void;
 }
 
 /** A tab of things in the left column with the chosen one's form in the right. */

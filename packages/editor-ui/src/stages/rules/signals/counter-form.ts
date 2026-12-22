@@ -29,6 +29,7 @@ import { numberControl, switchControl } from '../form/fields.js';
 import { typedTexts } from '../form/parts.js';
 import { createThingHead } from '../things/head.js';
 import { explanationOf } from '../things/section.js';
+import type { ThingForm } from '../things/tab.js';
 import { createPlanUses, createUsesView } from '../things/uses.js';
 import { type CounterOptionDeps, createCounterOption } from './counter-option.js';
 import { createCounterValues } from './counter-values.js';
@@ -74,13 +75,7 @@ export interface CounterFormDeps {
   readonly showAll: (counter: AnyCounter) => void;
 }
 
-export interface CounterForm {
-  readonly element: HTMLElement;
-  show(counter: AnyCounter): void;
-  focusName(): void;
-  /** Put the keyboard on the link to rule `rule`; whether the form lists it. */
-  focusRule(rule: RuleId): boolean;
-}
+export type CounterForm = ThingForm<AnyCounter>;
 
 /**
  * A counter's form: its name and number, what a counter is, whether every map shares it, the value it

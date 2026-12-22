@@ -22,7 +22,6 @@ import {
   movedPlaces,
   type NodePlace,
   type Place,
-  type RuleId,
   type ScriptDocument,
 } from '@open-northland/map-format';
 import { button, element, setHidden, write } from '@open-northland/ui/parts/dom';
@@ -41,7 +40,7 @@ import { field, numberControl, selectControl } from '../form/fields.js';
 import { rangedLabel, typedTexts } from '../form/parts.js';
 import { createThingHead } from '../things/head.js';
 import { explanationOf } from '../things/section.js';
-import type { ThingActions } from '../things/tab.js';
+import type { ThingActions, ThingForm } from '../things/tab.js';
 import { createLineUses } from '../things/uses.js';
 import { createSeatNodes } from './seat-nodes.js';
 
@@ -73,14 +72,10 @@ export interface PlaceFormDeps {
   readonly follow: (place: Place) => void;
 }
 
-export interface PlaceForm {
-  readonly element: HTMLElement;
-  show(place: NodePlace): void;
-  focusName(): void;
+export interface PlaceForm extends ThingForm<NodePlace> {
   /** After an undo or redo took `was` to `place`: the keyboard on its name, or on the number that
    *  changed. */
   focusChanged(was: NodePlace | undefined, place: NodePlace): void;
-  focusRule(rule: RuleId): boolean;
 }
 
 /** The choice of a place that follows no group. */
