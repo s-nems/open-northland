@@ -60,7 +60,7 @@ export interface SeatFlows {
  * The seats the session plays as another civilization than the map's roster row names. A monster seat
  * has no civilization to trade, so it keeps its own tribe whatever the session carries.
  */
-export function sessionSeatChanges(
+function sessionSeatChanges(
   session: Pick<GameSession, 'seats'>,
   script: Pick<LoweredMapScript, 'players'>,
 ): ReadonlyMap<number, SeatChange> {

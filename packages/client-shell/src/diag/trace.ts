@@ -24,7 +24,7 @@ export interface TraceEvent {
 }
 
 /** Ring capacity for roughly 30 s of gameplay at about 420 events/s, rounded up to a power of two. */
-export const TRACE_CAPACITY = 16384;
+const TRACE_CAPACITY = 16384;
 const MICROS_PER_MS = 1000;
 
 /** A fixed circular buffer; O(1) push where an array-shift ring would churn at recording rates. */
@@ -52,10 +52,6 @@ export function startTraceRecording(): void {
   active = new TraceRing();
 }
 
-export function stopTraceRecording(): void {
-  active = null;
-}
-
 export function isTraceRecording(): boolean {
   return active !== null;
 }
@@ -78,7 +74,7 @@ export function recordedTraceEvents(): TraceEvent[] | null {
   return active?.list() ?? null;
 }
 
-export function traceFileJson(events: readonly TraceEvent[]): string {
+function traceFileJson(events: readonly TraceEvent[]): string {
   return JSON.stringify({ traceEvents: events, displayTimeUnit: 'ms' });
 }
 

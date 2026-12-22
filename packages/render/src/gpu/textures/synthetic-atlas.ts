@@ -15,8 +15,8 @@ import type {
 
 /** Sheet dimensions in pixels, two rows tall so the settler's per-state frames and the
  *  building/resource frames fit without overlap. */
-export const SYNTHETIC_ATLAS_WIDTH = 64;
-export const SYNTHETIC_ATLAS_HEIGHT = 96;
+const SYNTHETIC_ATLAS_WIDTH = 64;
+const SYNTHETIC_ATLAS_HEIGHT = 96;
 
 /**
  * The bob ids the synthetic bindings reference. Arbitrary small integers - a synthetic atlas has no

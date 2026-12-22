@@ -39,7 +39,7 @@ export function facingHeading(facing: number): number {
 const OPEN_WATER_TICKS_PER_NODE = 6;
 /** How far the water drifts past a sailing hull per tick. Crests left at this speed stay put on the
  *  water; over rougher water the ship is slower and they trail a little. */
-export const WAKE_DRIFT_PX_PER_TICK = TILE_HALF_W / OPEN_WATER_TICKS_PER_NODE;
+const WAKE_DRIFT_PX_PER_TICK = TILE_HALF_W / OPEN_WATER_TICKS_PER_NODE;
 
 /** A hull's waterline ellipse in its ground frame; {@link beam} is the half-width and {@link centreline}
  *  the centre line's offset to starboard of the anchor. */

@@ -258,7 +258,7 @@ function seatedAi(seats: readonly MapAiSeat[], remap: SeatTribeRemap): readonly 
   }));
 }
 
-export function seatedScriptWorld(world: MapScriptWorld, remap: SeatTribeRemap): MapScriptWorld {
+function seatedScriptWorld(world: MapScriptWorld, remap: SeatTribeRemap): MapScriptWorld {
   if (!remap.changed) return world;
   return {
     ...world,

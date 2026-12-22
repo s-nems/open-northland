@@ -6,9 +6,9 @@
  */
 
 /** One frame's length: long enough to hold a voiced pitch period of a low voice. */
-export const STRETCH_FRAME_S = 0.04;
+const STRETCH_FRAME_S = 0.04;
 /** How far a frame may move from its nominal input position to line up with the one before. */
-export const STRETCH_SEARCH_S = 0.01;
+const STRETCH_SEARCH_S = 0.01;
 /** The coarse search compares averages over this many samples. */
 const COARSE_STEP = 8;
 /** The fine search compares every this many samples around the coarse best. */

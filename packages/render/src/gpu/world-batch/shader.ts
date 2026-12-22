@@ -81,7 +81,7 @@ export const WORLD_BATCH_MAX_TEXTURES = 32;
  *  so the palette lookup indexes a constant sampler instead of walking the page chain. */
 export const lutSlotOf = (maxTextures: number): number => maxTextures - LUT_SLOTS;
 /** The world batch program: one fragment variant per magnification mode, shadow style and sampling. */
-export const WORLD_BATCH_VERTEX = /* glsl */ `#version 300 es
+const WORLD_BATCH_VERTEX = /* glsl */ `#version 300 es
 precision highp float;
 in vec2 aPosition;
 in vec2 aUV;
@@ -313,7 +313,7 @@ ${windowGather(maxTextures, sampling).replace(/^/gm, '  ')}
     }`;
 }
 
-export function worldBatchFragment(
+function worldBatchFragment(
   maxTextures: number,
   mode: number,
   shadow: ShadowStyle | null,

@@ -124,7 +124,7 @@ function vehicleIcon(ir: ContentIr, content: ContentSet, vehicleHouse: number) {
 }
 
 /** The stem and bob an animal tribe stands in; null for a tribe with no bound body. */
-export function animalIconBob(
+function animalIconBob(
   ir: ContentIr,
   tribe: number,
 ): { readonly stem: string; readonly bobId: number } | null {

@@ -34,7 +34,7 @@ const RENDER_SCALE_STEP = 0.25;
 
 /** The art filter's choices: `off` is the enhancement disabled, the others name its scaler. */
 export type FilterChoice = PixelArtScaler | 'off';
-export const FILTER_CHOICES: readonly FilterChoice[] = ['off', ...PIXEL_ART_SCALERS];
+const FILTER_CHOICES: readonly FilterChoice[] = ['off', ...PIXEL_ART_SCALERS];
 
 /** The choice a stored pair shows as. */
 export const filterChoiceOf = (

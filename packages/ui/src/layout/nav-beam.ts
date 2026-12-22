@@ -11,7 +11,7 @@ const NAV_ENTRIES = 7;
 const NAV_PAD_X = 8;
 const NAV_PAD_TOP = 5;
 const NAV_PAD_BOTTOM = 3;
-export const NAV_BEAM_W = NAV_ENTRIES * NAV_ACTION_W + (NAV_ENTRIES - 1) * NAV_ACTION_GAP + 2 * NAV_PAD_X;
+const NAV_BEAM_W = NAV_ENTRIES * NAV_ACTION_W + (NAV_ENTRIES - 1) * NAV_ACTION_GAP + 2 * NAV_PAD_X;
 export const NAV_BEAM_H = NAV_ACTION_H + NAV_PAD_TOP + NAV_PAD_BOTTOM;
 
 export interface ScreenSize {

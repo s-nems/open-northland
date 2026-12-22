@@ -14,7 +14,6 @@ export const LANGUAGES = [...SOURCE_LANGUAGES, ...OVERLAY_LANGUAGES] as const;
 export const PACK_LANGUAGES = [...SOURCE_LANGUAGES, 'ita'] as const;
 
 export type SourceLanguage = (typeof SOURCE_LANGUAGES)[number];
-export type OverlayLanguage = (typeof OVERLAY_LANGUAGES)[number];
 export type PackLanguage = (typeof PACK_LANGUAGES)[number];
 export type Language = (typeof LANGUAGES)[number];
 

@@ -28,7 +28,7 @@ const OWN_MUSIC_TRACKS: Readonly<Record<OwnMapMusic, MusicTrack>> = {
 };
 
 /** `manifest` with the tracks of our own music added under their stems. */
-export function withOwnMusic(manifest: MusicManifest): MusicManifest {
+function withOwnMusic(manifest: MusicManifest): MusicManifest {
   const own = OWN_MUSIC_NAMES.map((piece) => [OWN_MUSIC_STEMS[piece], OWN_MUSIC_TRACKS[piece]] as const);
   return { tracks: { ...manifest.tracks, ...Object.fromEntries(own) } };
 }

@@ -61,7 +61,6 @@ export {
   type HealthComparison,
   KEEP_GROUP_NUMBER,
   MEMBER_QUANTIFIERS,
-  type MemberQuantifier,
   MISSION_PARAMS,
   type MissionDiplomacyState,
   type MissionHouseName,
@@ -87,7 +86,6 @@ export {
   MISSION_WEATHER_DENSITY_SCALE,
 } from './slots.js';
 export {
-  FIRST_LOGIC_SOUND,
   LOGIC_SOUND_NAMES,
   type LogicSound,
   logicSoundCode,

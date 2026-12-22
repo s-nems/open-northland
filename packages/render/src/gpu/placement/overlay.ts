@@ -422,7 +422,7 @@ export class PlacementOverlayLayer {
 
 export const SIDE_OPEN = 0;
 export const SIDE_BLOCKED = 1;
-export const SIDE_RESERVED = 2;
+const SIDE_RESERVED = 2;
 
 /**
  * Which side each node of a band is on, and whether a node borders another side: one of the eight nodes

@@ -52,12 +52,12 @@ export const NOTICE_CUE_INTERVAL_S = 20;
 
 /** A new card's briefing pop sits about 12 dB under a press: the bank's loudest GUI wav (peak -0.1 dBFS),
  *  rung unasked. Authored, tune by ear. */
-export const NOTICE_CARD_GAIN = 0.25;
+const NOTICE_CARD_GAIN = 0.25;
 /** Another player's chat line rings about 6 dB under a press: a busy chat must not peck at the mix.
  *  Authored, tune by ear. */
-export const CHAT_CUE_GAIN = UI_CUE_GAIN / 2;
+const CHAT_CUE_GAIN = UI_CUE_GAIN / 2;
 /** Least seconds between two chat rings, so a burst of lines rings once. Authored. */
-export const CHAT_CUE_COOLDOWN_S = 1;
+const CHAT_CUE_COOLDOWN_S = 1;
 
 /** The ship's bell: the one struck bell among `Ship Group3 Sails Bell`'s wavs (a sharp strike and an
  *  even decay; its two siblings are flapping sails). Nothing in the data plays the group. Chosen from
@@ -65,15 +65,15 @@ export const CHAT_CUE_COOLDOWN_S = 1;
 export const SHIP_BELL_FILE = 'static/ship09.wav';
 /** A player arriving rings the bell at about the chat ring's level: its strike sits near -16 dB RMS,
  *  6 dB under a press at this gain. Authored, tune by ear. */
-export const ARRIVAL_BELL_GAIN = UI_CUE_GAIN / 2;
+const ARRIVAL_BELL_GAIN = UI_CUE_GAIN / 2;
 /** A player leaving rings the bell about four semitones lower, a falling farewell. Authored. */
-export const DEPARTURE_BELL_RATE = 0.8;
+const DEPARTURE_BELL_RATE = 0.8;
 /** A player leaving rings the bell about 3 dB under an arrival. Authored, tune by ear. */
-export const DEPARTURE_BELL_GAIN = ARRIVAL_BELL_GAIN / Math.SQRT2;
+const DEPARTURE_BELL_GAIN = ARRIVAL_BELL_GAIN / Math.SQRT2;
 /** A map ping rings the bell a fifth up, short and bright, at the arrival's level. Authored, tune by ear. */
-export const SIGNAL_BELL_RATE = 1.5;
+const SIGNAL_BELL_RATE = 1.5;
 /** Least seconds between two ping rings, so a burst of pings rings once. Authored. */
-export const SIGNAL_CUE_COOLDOWN_S = 0.6;
+const SIGNAL_CUE_COOLDOWN_S = 0.6;
 
 export const NOTIFICATION_SOUNDS: Readonly<Record<NotificationCue, NotificationSound>> = {
   card: { files: [UI_CUE_FILES.briefing], gain: NOTICE_CARD_GAIN },

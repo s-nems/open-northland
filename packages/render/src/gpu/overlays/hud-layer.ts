@@ -14,7 +14,7 @@ export interface HudStyle {
   readonly fontFamily: string;
 }
 
-export const DEFAULT_HUD_STYLE: HudStyle = {
+const DEFAULT_HUD_STYLE: HudStyle = {
   panelColor: 0x000000,
   panelAlpha: 0.55,
   textColor: 0xf0e8d8,

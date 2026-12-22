@@ -25,7 +25,7 @@ import {
 
 /** The width each value lane is kept at in memory: the widest a writer reaches on it, so an edit
  *  never meets an array too narrow for a valid value. Index sets decode to absolute u32 indexes. */
-export const TERRAIN_LANE_MEMORY = {
+const TERRAIN_LANE_MEMORY = {
   /** Indexes into the materials, patterns and object types: u16 past 256 names. */
   materials: 'u16',
   ground: 'u16',

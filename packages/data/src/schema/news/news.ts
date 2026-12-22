@@ -3,10 +3,10 @@ import type { Language } from '../../languages.js';
 import { httpsUrl, type Validated, validated } from './validated.js';
 
 /** The main menu's news the API serves at `/v1/news` from its data directory's `news.json`. */
-export const NEWS_SCHEMA_VERSION = 1;
+const NEWS_SCHEMA_VERSION = 1;
 export const NEWS_TITLE_MAX_CHARS = 80;
-export const NEWS_TEXT_MAX_CHARS = 280;
-export const NEWS_LABEL_MAX_CHARS = 40;
+const NEWS_TEXT_MAX_CHARS = 280;
+const NEWS_LABEL_MAX_CHARS = 40;
 export const NEWS_MAX_ENTRIES = 20;
 const KIB = 1024;
 export const NEWS_FILE_MAX_BYTES = 64 * KIB;

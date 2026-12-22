@@ -13,7 +13,7 @@ import {
  * it holds the pages a late `magiczny_las` view draws (about 600 MB), not every page a tour of all its
  * towns draws (about 1045 MB).
  */
-export const ATLAS_RESIDENCY_BUDGET_BYTES = 1024 * 1024 * 1024;
+const ATLAS_RESIDENCY_BUDGET_BYTES = 1024 * 1024 * 1024;
 
 /**
  * A page drawn this recently is never unloaded, so every view a frame renders (the stage, portrait

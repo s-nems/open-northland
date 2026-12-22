@@ -121,7 +121,6 @@ export {
   AMBIENT_NO_WEATHER,
   type AmbientSectors,
   type AmbientWeatherNow,
-  ambientAmount,
   buildAmbientField,
   variableWeather,
   winterWeather,

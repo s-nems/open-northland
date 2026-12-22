@@ -13,7 +13,7 @@ export const REPORT_ID = /^[0-9a-f]{32}$/;
 /** How many leading characters of the id the player sees and can quote. */
 export const REPORT_ID_SHOWN_CHARS = 8;
 /** 64 bits of a stable hash of the error's kind and its top frames. */
-export const REPORT_FINGERPRINT = /^[0-9a-f]{16}$/;
+const REPORT_FINGERPRINT = /^[0-9a-f]{16}$/;
 
 const KIB = 1024;
 const MIB = KIB * KIB;
@@ -85,7 +85,7 @@ export const REPORT_STATUS = {
 export const REPORT_COUNTED_BODY = { outcome: 'counted' } as const;
 
 /** What raised the report. */
-export const REPORT_TRIGGERS = [
+const REPORT_TRIGGERS = [
   /** The player's own report from a menu. */
   'manual',
   /** An uncaught error or rejection on any of the game's threads. */
@@ -106,7 +106,7 @@ export const REPORT_TRIGGERS = [
 ] as const;
 export type ReportTrigger = (typeof REPORT_TRIGGERS)[number];
 
-export const REPORT_THREADS = ['main', 'sim-worker', 'net-worker', 'watchdog', 'desktop'] as const;
+const REPORT_THREADS = ['main', 'sim-worker', 'net-worker', 'watchdog', 'desktop'] as const;
 export type ReportThread = (typeof REPORT_THREADS)[number];
 
 const text = (max: number = REPORT_LIMITS.text) => z.string().max(max);

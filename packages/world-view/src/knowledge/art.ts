@@ -26,7 +26,7 @@ interface PlacedFrame<Layer extends PictureLayer> {
 }
 
 /** The frames of `layers` and their box from one anchor; null when the first, the body, draws nothing. */
-export function placeLayers<Layer extends PictureLayer>(
+function placeLayers<Layer extends PictureLayer>(
   layers: readonly Layer[],
   framesOf: (layer: Layer) => AtlasManifest['frames'][number] | undefined,
 ): {

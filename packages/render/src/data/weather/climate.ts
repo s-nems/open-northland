@@ -50,16 +50,15 @@ const GUST_CALM_SHARE = 0.35;
 const GUST_GAIN = 0.9;
 
 /** Lightning: strike chances are rolled per bucket of game seconds, and at most one strike per bucket. */
-export const LIGHTNING_BUCKET_SECONDS = 3;
+const LIGHTNING_BUCKET_SECONDS = 3;
 /** Rain storm strength where lightning starts, and the per-bucket chance in a full thunderstorm: about
  *  one strike in ten seconds, most of them distant. */
 const LIGHTNING_MIN_STORM = 0.3;
 const LIGHTNING_MAX_CHANCE = 0.3;
-/** A strike lands in the first part of its bucket, so consecutive strikes are at least
- *  {@link LIGHTNING_MIN_GAP_SECONDS} apart: with two pulses per strike, no second of play holds more than
- *  three flashes (the WCAG 2.3.1 general flash limit). */
+/** A strike lands in the first part of its bucket, so the rest of the bucket, 1.5 seconds, keeps
+ *  consecutive strikes apart: with two pulses per strike, no second of play holds more than three flashes
+ *  (the WCAG 2.3.1 general flash limit). */
 const STRIKE_BUCKET_SHARE = 0.5;
-export const LIGHTNING_MIN_GAP_SECONDS = LIGHTNING_BUCKET_SECONDS * (1 - STRIKE_BUCKET_SHARE);
 /** Strike ground points spread past the screen edges, so some bolts are off screen. */
 const STRIKE_SPREAD_X = { min: -0.3, max: 1.3 } as const;
 const STRIKE_SPREAD_Y = { min: -0.15, max: 1.0 } as const;
@@ -84,7 +83,7 @@ const FLASH_DISTANT_SHARE = 0.3;
 /** Thunder from the farthest strike arrives this long after its flash; audio delays by `distance` of it. */
 export const THUNDER_MAX_DELAY_SECONDS = 6;
 /** Strikes stay listed until their thunder could still start. */
-export const LIGHTNING_RETAIN_SECONDS = LIGHTNING_FLASH_SECONDS + THUNDER_MAX_DELAY_SECONDS;
+const LIGHTNING_RETAIN_SECONDS = LIGHTNING_FLASH_SECONDS + THUNDER_MAX_DELAY_SECONDS;
 
 /** Hash salts keep the wind, gust and strike streams independent for one seed. */
 const SALT_HEADING = 0x51ed27;
@@ -107,7 +106,7 @@ export interface ClimateInput {
 }
 
 /** The field's mean amount of each kind over evenly spread points of `viewport`, written into `out`. */
-export function viewWeatherAmounts(
+function viewWeatherAmounts(
   field: WeatherField,
   viewport: Viewport,
   out: Record<WeatherKind, number> = { rain: 0, snow: 0, sand: 0 },
@@ -139,7 +138,7 @@ function lerpSmooth(a: number, b: number, t: number): number {
 }
 
 /** 0..1 gust at `seconds`, before the storm scaling: mostly zero with occasional swells. */
-export function gustAt(seed: number, seconds: number): number {
+function gustAt(seed: number, seconds: number): number {
   const noise =
     (valueNoise(seed ^ SALT_GUST, seconds, GUST_SECONDS) +
       GUST_DETAIL_WEIGHT * valueNoise(seed ^ SALT_GUST_DETAIL, seconds, GUST_DETAIL_SECONDS)) /
@@ -148,7 +147,7 @@ export function gustAt(seed: number, seconds: number): number {
 }
 
 /** The strike rolled for `bucket`, or `null`; pure in (seed, bucket, chance). */
-export function strikeInBucket(seed: number, bucket: number, chance: number): LightningStrike | null {
+function strikeInBucket(seed: number, bucket: number, chance: number): LightningStrike | null {
   const draw = (k: number): number => frac(seed ^ SALT_STRIKE, bucket * STRIKE_DRAWS + k);
   if (draw(0) >= chance) return null;
   const screenX = STRIKE_SPREAD_X.min + draw(2) * (STRIKE_SPREAD_X.max - STRIKE_SPREAD_X.min);
@@ -169,7 +168,7 @@ function hasSecondPulse(seed: number, strike: LightningStrike): boolean {
 }
 
 /** 0..1 flash brightness of one strike at `seconds`: a fast rise and decay per pulse, dimmer when far. */
-export function strikeFlash(seed: number, strike: LightningStrike, seconds: number): number {
+function strikeFlash(seed: number, strike: LightningStrike, seconds: number): number {
   const age = seconds - strike.atSeconds;
   if (age < 0 || age > LIGHTNING_FLASH_SECONDS) return 0;
   const pulses = hasSecondPulse(seed, strike) ? FLASH_PULSES.length : FLASH_PULSES.length - 1;

@@ -3,8 +3,8 @@
  * filled its design px over a 1024×768 screen. A viewport smaller than that times the scale would clip
  * or overlap the chrome, so the viewport bounds the scale from above.
  */
-export const REFERENCE_VIEWPORT_WIDTH = 1024;
-export const REFERENCE_VIEWPORT_HEIGHT = 768;
+const REFERENCE_VIEWPORT_WIDTH = 1024;
+const REFERENCE_VIEWPORT_HEIGHT = 768;
 
 /**
  * The display height the scale is stated against. The scale follows the display rather than the window,
@@ -18,10 +18,10 @@ export const REFERENCE_DISPLAY_HEIGHT = 1080;
  * HUD scale per {@link REFERENCE_DISPLAY_HEIGHT} lines of display: 1.75x on 2160 lines (owner choice).
  * Below about 1230 lines the {@link SMALL_DISPLAY_UI_SCALE} floor holds instead.
  */
-export const UI_SCALE_AT_REFERENCE_DISPLAY = 0.875;
+const UI_SCALE_AT_REFERENCE_DISPLAY = 0.875;
 
 /** The HUD base on a small display: the original's chrome at its own design px, as on its 1024×768. */
-export const SMALL_DISPLAY_UI_SCALE = 1;
+const SMALL_DISPLAY_UI_SCALE = 1;
 
 /** Floor for the HUD scale: below 0.75× the 11 design-px labels drop under ~8 px and stop being legible. */
 export const MIN_UI_SCALE = 0.75;
@@ -75,7 +75,7 @@ export function uiScaleFor(view: DisplayView, factor: number = DEFAULT_UI_SCALE_
  * Opening world zoom per unit of HUD base scale (owner choice: a magnified start was zoomed out by almost
  * 2x at once). Stays above the camera's zoom-out floor for every HUD scale down to {@link MIN_UI_SCALE}.
  */
-export const START_WORLD_ZOOM_PER_UI_SCALE = 0.55;
+const START_WORLD_ZOOM_PER_UI_SCALE = 0.55;
 
 /** The camera zoom a game opens at: a fixed share of the HUD's base magnification, so it follows the display. */
 export function startWorldZoomFor(view: DisplayView): number {

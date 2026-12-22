@@ -26,7 +26,7 @@ export const ANIMAL_ROLL_RANGE = 1000;
  * rolled once per rendered tick and never caught up, so the surplus is dropped rather than compressed
  * into a burst.
  */
-export const MAX_CHATTER_TICKS_PER_FRAME = 5;
+const MAX_CHATTER_TICKS_PER_FRAME = 5;
 
 /**
  * The answers to this frame's orders, panned but neither culled nor attenuated, so a group ordered off

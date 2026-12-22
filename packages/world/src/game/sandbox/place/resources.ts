@@ -16,7 +16,7 @@ import { gatherMasteryExperience } from './mastery.js';
 const { DeliveryFlag, Position, WorkFlag } = components;
 
 /** Work radius in node-distance: the sim's default gatherer flag radius. */
-export const GATHERER_WORK_RADIUS = components.DEFAULT_WORK_FLAG_RADIUS;
+const GATHERER_WORK_RADIUS = components.DEFAULT_WORK_FLAG_RADIUS;
 
 /** Turns the app's felling and deposit balance into a node spec; `x`/`y` are half-cell node coords. */
 export function resourceSpecFor(g: GathererSpec, x: number, y: number): ResourceNodeSpec {

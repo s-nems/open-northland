@@ -6,7 +6,7 @@ const MINUTES_PER_HOUR = 60;
 
 /** The token a goal text or an info line prints its countdown's time left at: `%d` is the counter's and
  *  the count's, so the time takes a letter of its own. */
-export const COUNTDOWN_PLACEHOLDER = '%t';
+const COUNTDOWN_PLACEHOLDER = '%t';
 
 /** Game seconds as `mm:ss`, or `h:mm:ss` from an hour on; a part second counts as a whole one. */
 export function formatCountdown(seconds: number): string {

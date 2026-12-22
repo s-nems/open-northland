@@ -15,33 +15,33 @@ import { SWELL_PLAYBACK_RATE, WeatherBufferBuilder } from './weather-noise.js';
  */
 
 /** Time constant of every level and filter glide. Approximation. */
-export const WEATHER_SMOOTH_S = 0.4;
+const WEATHER_SMOOTH_S = 0.4;
 /** A graph silent this long (audio seconds) is torn down. */
 export const WEATHER_TEARDOWN_S = 3;
 /** Fade before a switched-off or muted graph stops. */
-export const WEATHER_STOP_FADE_S = 0.5;
+const WEATHER_STOP_FADE_S = 0.5;
 /** A target moving less than this share of its value is not re-sent to the audio thread. */
 const PARAM_EPSILON = 1e-3;
 
 /** Weather bus trim: one knob for the whole weather level under the game-sounds bus. */
-export const WEATHER_OUTPUT_GAIN = 0.6;
+const WEATHER_OUTPUT_GAIN = 0.6;
 /** Safety soft limiter on the weather bus: linear up to the knee, bending smoothly to the ceiling.
  *  Tuned levels stay under the knee; it only catches overlapping near strikes. */
-export const WEATHER_LIMIT_KNEE = 0.5;
-export const WEATHER_LIMIT_CEILING = 0.8;
+const WEATHER_LIMIT_KNEE = 0.5;
+const WEATHER_LIMIT_CEILING = 0.8;
 /** Points in the limiter curve across -1..1; odd, so zero maps exactly to zero. */
 const WEATHER_LIMIT_CURVE_POINTS = 1025;
 /** Wind level and band follow the gust on this slower time constant, so gusts swell. Approximation. */
-export const WIND_SMOOTH_S = 1.5;
+const WIND_SMOOTH_S = 1.5;
 /** Rain roar bottom: under it the roar would only be rumble. Approximation. */
-export const RAIN_ROAR_HIGHPASS_HZ = 200;
+const RAIN_ROAR_HIGHPASS_HZ = 200;
 /** Wind band-pass width. Approximation. */
-export const WIND_BAND_Q = 0.8;
+const WIND_BAND_Q = 0.8;
 /** Swell modulation: rain level breathes by this share, wind level by this share, and the wind band
  *  wanders by this much, all following one slow irregular curve. Approximation. */
-export const RAIN_BREATH_DEPTH = 0.3;
-export const WIND_BREATH_DEPTH = 0.35;
-export const WIND_WANDER_DEPTH_HZ = 60;
+const RAIN_BREATH_DEPTH = 0.3;
+const WIND_BREATH_DEPTH = 0.35;
+const WIND_WANDER_DEPTH_HZ = 60;
 /** The wind reads the swell curve this far along its loop, so it moves apart from the rain. */
 const WIND_SWELL_OFFSET_SHARE = 1 / 2;
 /** Where the roar, hiss and wind start in the shared pink loop: apart, so they stay uncorrelated. */
@@ -51,15 +51,15 @@ const WIND_PINK_OFFSET_SHARE = 1 / 4;
 /** Two stacked low-passes over the rumble: 24 dB per octave, so far thunder is truly dull. */
 const THUNDER_LOWPASS_STAGES = 2;
 /** Rumble high-pass: sub-audible energy under it would only eat headroom. */
-export const THUNDER_RUMBLE_HIGHPASS_HZ = 28;
+const THUNDER_RUMBLE_HIGHPASS_HZ = 28;
 /** The rumble dips to this share of the next swell between two swells. Approximation. */
-export const THUNDER_DIP_SHARE = 0.35;
+const THUNDER_DIP_SHARE = 0.35;
 /** Thunder envelopes start this far ahead of the audio clock, so no ramp lands in the past. */
 const THUNDER_LEAD_S = 0.02;
 /** Crack shape: attack, length of its exponential fade, and its low-pass top end. Approximation. */
-export const THUNDER_CRACK_ATTACK_S = 0.015;
-export const THUNDER_CRACK_LENGTH_S = 1.2;
-export const THUNDER_CRACK_LOWPASS_HZ = 1200;
+const THUNDER_CRACK_ATTACK_S = 0.015;
+const THUNDER_CRACK_LENGTH_S = 1.2;
+const THUNDER_CRACK_LOWPASS_HZ = 1200;
 /** Exponential fades end at this share of their peak, then ramp linearly to true zero. */
 const FADE_FLOOR_SHARE = 1e-3;
 /** The final linear step from the fade floor to zero. */

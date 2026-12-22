@@ -24,12 +24,12 @@ const NUMBER = /\d+/g;
 const MESSAGE_CHARS = 200;
 
 /** One stack line with its build- and install-specific parts removed; null for a foreign frame. */
-export function normalizedFrame(line: string): string | null {
+function normalizedFrame(line: string): string | null {
   if (!FRAME_LINE.test(line) || FOREIGN_FRAME.test(line)) return null;
   return line.trim().replace(ORIGIN, '').replace(QUERY, '').replace(CHUNK_HASH, '').replace(LINE_COLUMN, '');
 }
 
-export function topFrames(stack: string | undefined): string[] {
+function topFrames(stack: string | undefined): string[] {
   if (stack === undefined) return [];
   const frames: string[] = [];
   for (const line of stack.split('\n')) {
@@ -46,7 +46,7 @@ const U64 = 0xffffffffffffffffn;
 const HEX_DIGITS = 16;
 
 /** FNV-1a over the UTF-8 bytes, 64 bits as 16 hex digits. */
-export function fnv1a64(text: string): string {
+function fnv1a64(text: string): string {
   let hash = FNV_OFFSET;
   for (const byte of new TextEncoder().encode(text)) {
     hash ^= BigInt(byte);

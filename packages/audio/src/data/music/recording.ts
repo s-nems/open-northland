@@ -6,7 +6,7 @@ const RECORDING_FILE_PREFIX = 'map-recording:';
 
 /** How a map recording hands over to itself as it loops: a short fade, a breath, and its start again.
  *  Approximation, tuned by ear. */
-export const RECORDING_LOOP_TIMING: MusicTiming = { fadeS: 1, gapS: 1, fadeInS: 0 };
+const RECORDING_LOOP_TIMING: MusicTiming = { fadeS: 1, gapS: 1, fadeInS: 0 };
 
 /** The track of the map's recording `asset`: the whole file, at the level the editor levelled it to. */
 export function recordingTrack(asset: string): MusicTrack {

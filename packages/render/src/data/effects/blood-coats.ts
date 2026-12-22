@@ -7,7 +7,7 @@ import { bloodLoss, isBloodHit } from './blood-damage.js';
 export const BLOOD_COAT_LIFETIME = 1800;
 export const MAX_BLOOD_COATS = 8192;
 /** Keep equipment and team colours readable even after a long fight. */
-export const MAX_BLOOD_COAT_AMOUNT = 0.65;
+const MAX_BLOOD_COAT_AMOUNT = 0.65;
 interface Coat {
   readonly palette: BloodPalette;
   readonly amount: number;

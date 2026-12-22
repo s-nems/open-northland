@@ -29,7 +29,7 @@ export type GfxInHouseWalk = z.infer<typeof GfxInHouseWalk>;
 
 /** `gfxinhouseanim <action> <subid> <dir> <from> <to>`: play the `[gfxanimatomic]` record
  *  `(tribe, job, action, subId)` stretched over the window, standing where the last walk ended. */
-export const GfxInHouseClip = z.strictObject({
+const GfxInHouseClip = z.strictObject({
   kind: z.literal('clip'),
   action: AtomicId,
   /** `0` names the job's plain record for `action`; `1..n` its `logicinhouseatomicsubid` records. */
@@ -42,7 +42,7 @@ export type GfxInHouseClip = z.infer<typeof GfxInHouseClip>;
 
 /** `gfxinhouseoverlaylandscape "<name>" <x> <y> <from> <to>`: a `[GfxLandscape]` record (a fire, a
  *  smoke plume) drawn at the offset while the window is open. */
-export const GfxInHouseLandscapeOverlay = z.strictObject({
+const GfxInHouseLandscapeOverlay = z.strictObject({
   kind: z.literal('landscape'),
   name: z.string(),
   x: HousePx,
@@ -53,7 +53,7 @@ export const GfxInHouseLandscapeOverlay = z.strictObject({
 
 /** `gfxinhouseoverlaybob <layer> <x> <y> <from> <to>`: one of the house's own `[GfxHouse]` bob layers
  *  redrawn at the offset while the window is open. */
-export const GfxInHouseHouseBobOverlay = z.strictObject({
+const GfxInHouseHouseBobOverlay = z.strictObject({
   kind: z.literal('houseBob'),
   layer: z.number().int().nonnegative(),
   x: HousePx,

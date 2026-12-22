@@ -69,7 +69,7 @@ export type MapAddedPerson = z.infer<typeof MapAddedPerson>;
 /** A map that is another map played by other rules: the folder name of that map, and this mode's name
  *  and one-line description as ids in its own string table. Without `of` the map is the base of its
  *  modes, and the name and description are those of its own rules among them. */
-export const MapAdditionsMode = z.strictObject({
+const MapAdditionsMode = z.strictObject({
   of: z.string().min(1).max(MAX_FOLDER_NAME).optional(),
   name: stringId,
   detail: stringId.optional(),
@@ -77,7 +77,7 @@ export const MapAdditionsMode = z.strictObject({
 export type MapAdditionsMode = z.infer<typeof MapAdditionsMode>;
 
 /** The original games whose own maps the pack may carry, by the id their campaign has. */
-export const ORIGINAL_GAMES = ['asgard', 'northland', 'wonder'] as const;
+const ORIGINAL_GAMES = ['asgard', 'northland', 'wonder'] as const;
 export const OriginalGame = z.enum(ORIGINAL_GAMES);
 export type OriginalGame = z.infer<typeof OriginalGame>;
 

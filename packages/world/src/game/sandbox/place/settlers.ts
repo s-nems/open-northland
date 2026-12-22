@@ -1,5 +1,5 @@
 import type { WeaponGoodLookup } from '@open-northland/content/catalog/ids/index';
-import { JOB_CIVILIST, JOB_IDLE, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
+import { JOB_CIVILIST, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import { type ContentSet, isFoldedJob, type PersonStage, playedJob } from '@open-northland/data';
 import {
   cellAnchorNode,
@@ -230,17 +230,4 @@ export function spawnSettlerAtNode(
   );
   if (e === null) throw new Error(`spawnSettlerAtNode: unknown settler job ${person.jobType}`);
   return e;
-}
-
-/**
- * Spawn an unemployed settler directly (scene setup, pre-tick-0) and return it. It does no work until an
- * `assignWorker` order employs it.
- */
-export function spawnIdleSettler(
-  sim: Simulation,
-  x: number,
-  y: number,
-  owner: number = HUMAN_PLAYER,
-): Entity {
-  return spawnSettlerDirect(sim, JOB_IDLE, x, y, owner);
 }

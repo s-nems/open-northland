@@ -216,7 +216,7 @@ export function readCarrying(components: Readonly<Record<string, unknown>>): { g
 }
 
 /** A settler's `Settler.jobType`, its trade, or `undefined` for a jobless settler. */
-export function readJobType(components: Readonly<Record<string, unknown>>): number | undefined {
+function readJobType(components: Readonly<Record<string, unknown>>): number | undefined {
   return readNumField(components, 'Settler', 'jobType');
 }
 

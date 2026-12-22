@@ -13,7 +13,7 @@ import { loadingTipPanel } from './loading-tips.js';
  */
 
 /** The ordered boot steps a playable entry can report; an entry passes the ones it actually runs. */
-export const BOOT_PHASES = [
+const BOOT_PHASES = [
   'verify',
   'graphics',
   'map',
@@ -43,7 +43,7 @@ export interface BootProgress {
  * their real costs differ, so the bar is a coarse position in the list rather than a time estimate. A
  * phase outside `phases` reads as 0, since a mislabelled bar must not break boot.
  */
-export function bootFraction(phases: readonly BootPhase[], phase: BootPhase): number {
+function bootFraction(phases: readonly BootPhase[], phase: BootPhase): number {
   const index = phases.indexOf(phase);
   if (index < 0) {
     diag.warn('boot', 'phase outside the entry step list', { phase, phases });
@@ -58,7 +58,7 @@ const KEY_EVENTS = ['keydown', 'keyup'] as const;
 const swallowKey = (event: KeyboardEvent): void => event.stopImmediatePropagation();
 
 /** A still as a CSS `<bg-image>`, or `none` when the pool has none. */
-export function bootStillImage(still: string | null): string {
+function bootStillImage(still: string | null): string {
   return still === null ? 'none' : `url("${still}")`;
 }
 

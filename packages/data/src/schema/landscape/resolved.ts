@@ -7,7 +7,7 @@ import { GfxCoords, RgbColor } from './terrain.js';
  * {@link LandscapeGfx} records that place it. Empty when the stage is pure logic with no placeable
  * object.
  */
-export const GatheringStage = z.strictObject({
+const GatheringStage = z.strictObject({
   /** The stage's {@link LandscapeType.typeId} (`landscapeToHarvest`/`Pickup`/`Store`). */
   landscapeType: TypeId,
   /** {@link LandscapeGfx.index} values whose `logicType` == {@link landscapeType}. */

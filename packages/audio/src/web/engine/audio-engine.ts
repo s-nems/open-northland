@@ -114,13 +114,13 @@ export const DEFAULT_SOUNDS_BASE_URL = '/sounds/';
 /** The music tree's path inside the content tree; see {@link DEFAULT_SOUNDS_BASE_URL}. */
 export const DEFAULT_MUSIC_BASE_URL = '/music/';
 /** A slider move ramps its bus over this many seconds - long enough to avoid a zipper click. */
-export const VOLUME_RAMP_S = 0.05;
+const VOLUME_RAMP_S = 0.05;
 /** A zoom step ramps the layer gains over this many seconds, so a wheel zoom glides the mix rather
  *  than stepping it. Approximation. */
 export const PERSPECTIVE_RAMP_S = 0.1;
 /** The zoom low-pass's resonance, in the dB Web Audio reads a low-pass Q in: -3 dB is a Butterworth
  *  response, flat with no bump at the corner. */
-export const MUFFLE_Q_DB = -3;
+const MUFFLE_Q_DB = -3;
 
 /** The original music master's fixed -5 dB offset under the music slider. */
 const MUSIC_MASTER_OFFSET_DB = -5;
@@ -139,15 +139,15 @@ export function musicBusGain(position: number): number {
 // takes off a full-scale input, about +1.7 dB here): the whole mix sits that much higher, and a 0 dBFS
 // input leaves at about -1.1 dBFS.
 /** Level the limiter starts to act at; below it the mix passes untouched. */
-export const LIMITER_THRESHOLD_DB = -3;
+const LIMITER_THRESHOLD_DB = -3;
 /** Hard knee: no gradual onset below the threshold. */
-export const LIMITER_KNEE_DB = 0;
+const LIMITER_KNEE_DB = 0;
 /** The node's highest ratio, as close to a brick wall as it goes. */
-export const LIMITER_RATIO = 20;
+const LIMITER_RATIO = 20;
 /** Fast enough to catch a transient, slow enough not to distort low frequencies. */
-export const LIMITER_ATTACK_S = 0.003;
+const LIMITER_ATTACK_S = 0.003;
 /** Recovery after a peak, short enough that the mix does not audibly pump. */
-export const LIMITER_RELEASE_S = 0.15;
+const LIMITER_RELEASE_S = 0.15;
 /** A closing engine fades the master out and closes the context this long after: the fade plus the
  *  output still buffered on its way to the device. Approximation. */
 export const CLOSE_GRACE_S = 0.1;
@@ -183,7 +183,7 @@ const MUSIC_SILENT_DB = Number.NEGATIVE_INFINITY;
 export const MUSIC_SILENCE_HOLD_S = 24 * 60 * 60;
 
 /** The buses an alert ducks ({@link OneShot.duckWorldDb}): the world's action and its beds. */
-export const ALERT_DUCKED_BUSES: readonly SoundBus[] = ['world', 'ambient'];
+const ALERT_DUCKED_BUSES: readonly SoundBus[] = ['world', 'ambient'];
 
 /** The per-layer gains in front of the buses: the two {@link ShotLayer}s of the `world` bus, which
  *  carries every world one-shot, and the ambient bed layer the terrain beds, the weather and the object

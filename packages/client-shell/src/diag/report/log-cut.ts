@@ -22,7 +22,7 @@ function clipped(text: string, max: number): string {
 }
 
 /** One entry as the report schema takes it: bounded strings and nesting, no home paths or secrets. */
-export function reportEntry(entry: DiagEntry, secrets: ReportSecrets): ReportEntry {
+function reportEntry(entry: DiagEntry, secrets: ReportSecrets): ReportEntry {
   const level = LEVELS.includes(entry.level) ? entry.level : 'info';
   const out: { -readonly [K in keyof ReportEntry]: ReportEntry[K] } = {
     timeMs: Number.isFinite(entry.timeMs) ? entry.timeMs : 0,

@@ -117,7 +117,7 @@ function storedDeck(raw: string | null): LoadingTipId[] {
 }
 
 /** Draw this loading screen's tip and advance the stored deck. Storage denied still draws at random. */
-export function nextLoadingTip(bindings: KeyBindings): LoadingTipId | null {
+function nextLoadingTip(bindings: KeyBindings): LoadingTipId | null {
   let deck: LoadingTipId[] = [];
   let last: LoadingTipId | null = null;
   try {

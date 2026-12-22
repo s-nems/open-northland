@@ -48,7 +48,6 @@ export {
   readEquipmentWeaponGood,
   readFrost,
   readFrozenPose,
-  readJobType,
   readOwnerPlayer,
   readPersonView,
   readPlayedJob,

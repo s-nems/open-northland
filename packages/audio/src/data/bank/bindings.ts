@@ -47,14 +47,14 @@ export const JINGLE_DUCK_HOLD_MS: ReadonlyMap<number, number> = new Map([
 export const JINGLE_DUCK_FULL_DB = -20;
 /** How deep something done (a building, a discovery, a chest, a birth, a wedding) dips the music: the
  *  score keeps its line under a routine fanfare. Authored, tune by ear. */
-export const JINGLE_DUCK_COMPLETION_DB = -12;
+const JINGLE_DUCK_COMPLETION_DB = -12;
 /** How deep a death dips the music: the lament lies over the score rather than stopping it. Authored,
  *  tune by ear. */
 export const JINGLE_DUCK_DEATH_DB = -8;
 
 /** The depth each jingle `MusicType` dips the music to while it rings. The match verdicts and the
  *  player's own alarm keep the original's full duck; the rest are lighter, an authored choice. */
-export const JINGLE_DUCK_DB: ReadonlyMap<number, number> = new Map([
+const JINGLE_DUCK_DB: ReadonlyMap<number, number> = new Map([
   [JINGLE_MARRIAGE, JINGLE_DUCK_COMPLETION_DB],
   [JINGLE_BIRTH, JINGLE_DUCK_COMPLETION_DB],
   [JINGLE_CIVIL_DEFENSE, JINGLE_DUCK_FULL_DB],
@@ -88,48 +88,36 @@ export function jingleDuck(musicType: number, share = 1): JingleDuck | undefined
 
 // --- Static sound-group names (SoundFXStatic `Name`s) for the positioned action SFX ---
 /** Construction hammering; house builders cue it from their animation, while boat placement binds it here. */
-export const GROUP_HAMMER_WOOD = 'Hammer Wood';
+const GROUP_HAMMER_WOOD = 'Hammer Wood';
 /** The two lid sounds the original picks by chest landscape kind before ringing the common jingle. */
-export const GROUP_OPEN_WOODEN_CHEST = 'Open Wooden Chest';
-export const GROUP_OPEN_MAGICAL_CHEST = 'Open Magical Chest';
+const GROUP_OPEN_WOODEN_CHEST = 'Open Wooden Chest';
+const GROUP_OPEN_MAGICAL_CHEST = 'Open Magical Chest';
 /** A house coming down (LogicSoundType 42), razed in combat or torn down by its owner. */
-export const GROUP_HOUSE_CRASH = 'House Crash';
+const GROUP_HOUSE_CRASH = 'House Crash';
 /** A tree's creak and crash as it falls (LogicSoundType 10). No clip cues it in the data, so the felling
  *  event sounds it. */
-export const GROUP_TREE_FALLING = 'Woodcutter TreeFalling';
+const GROUP_TREE_FALLING = 'Woodcutter TreeFalling';
 
 /** The yawns a weary settler's notice speaks with, by voice class. */
-export const GROUP_YAWN_MAN = 'Yawn Man';
-export const GROUP_YAWN_WOMAN = 'Yawn Woman';
+const GROUP_YAWN_MAN = 'Yawn Man';
+const GROUP_YAWN_WOMAN = 'Yawn Woman';
 /** The sighs a hungry settler's notice speaks with. The bank keeps them only inside the murmur pools,
  *  so they are named by file, and play at the volume those pools author for them. */
-export const SIGH_MAN_FILES: readonly string[] = [
-  'generic/human_sigh m 01.wav',
-  'generic/human_sigh m 02.wav',
-];
-export const SIGH_WOMAN_FILES: readonly string[] = [
-  'generic/human_sigh f 01.wav',
-  'generic/human_sigh f 02.wav',
-];
+const SIGH_MAN_FILES: readonly string[] = ['generic/human_sigh m 01.wav', 'generic/human_sigh m 02.wav'];
+const SIGH_WOMAN_FILES: readonly string[] = ['generic/human_sigh f 01.wav', 'generic/human_sigh f 02.wav'];
 /** The gasps a settler about to starve speaks with: short and sharp where a sigh is long, so the last
  *  warning before a death does not read as one more hungry settler. They live in the murmur pools
  *  beside the sighs and play at the volume those pools author for them. */
-export const GASP_MAN_FILES: readonly string[] = [
-  'generic/human_gasp m 01.wav',
-  'generic/human_gasp m 02.wav',
-];
-export const GASP_WOMAN_FILES: readonly string[] = [
-  'generic/human_gasp f 01.wav',
-  'generic/human_gasp f 02.wav',
-];
+const GASP_MAN_FILES: readonly string[] = ['generic/human_gasp m 01.wav', 'generic/human_gasp m 02.wav'];
+const GASP_WOMAN_FILES: readonly string[] = ['generic/human_gasp f 01.wav', 'generic/human_gasp f 02.wav'];
 /** The share of its gain a finished building's jingle rings at from off screen: about 6 dB under the
  *  on-screen ring, a reminder rather than a fanfare. Authored. */
-export const OFF_SCREEN_JINGLE_GAIN = 1 / 2;
+const OFF_SCREEN_JINGLE_GAIN = 1 / 2;
 
 /** Melee swing swoosh. The melee weapons share one swing wav set in the bank (`Weapon Sword Short` /
  *  `Weapon Spear` / `Weapon Fist` all point at the same `swing0N.wav`), so one group covers them all. A
  *  blow's impact needs no binding: the weapon's `soundtype_Hit` table names it on the hit event. */
-export const GROUP_MELEE_SWING = 'Weapon Sword Short';
+const GROUP_MELEE_SWING = 'Weapon Sword Short';
 
 /**
  * Build the default {@link SoundBindings} - the sounds this package picks, for the happenings that are not

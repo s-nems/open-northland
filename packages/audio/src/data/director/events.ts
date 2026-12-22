@@ -47,7 +47,7 @@ export const HOUSE_CRASH_MIN_BUILT = ONE / 2;
  * authors 40, the level of the volley's own thuds, and a block lands among them and the screams, so at
  * its authored level it is not heard. Approximation, a legibility choice to tune by ear.
  */
-export const ARROW_BLOCK_MIN_VOLUME = 80;
+const ARROW_BLOCK_MIN_VOLUME = 80;
 
 /**
  * The entity that names a spatial event's emitter, or `undefined` when it names none. Only asked of an

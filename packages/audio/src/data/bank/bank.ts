@@ -179,7 +179,7 @@ export function staticGroupsByLogicSoundType(sounds: SoundBank): ReadonlyMap<num
  * Tribe slug -> the tribe whose voice rows it speaks with when the data gives it none. Authored
  * approximation: the mod's Egypt ships without voices, so it borrows the Saracens' Arabic pools.
  */
-export const BORROWED_TRIBE_VOICES: ReadonlyMap<string, string> = new Map([['egypt', 'saracen']]);
+const BORROWED_TRIBE_VOICES: ReadonlyMap<string, string> = new Map([['egypt', 'saracen']]);
 
 /** A tribe's murmur pool names by voice class. */
 export type MurmurGroups = Partial<Readonly<Record<VoiceClass, string>>>;
@@ -194,7 +194,7 @@ export type MurmurPools = Partial<Readonly<Record<VoiceClass, readonly string[]>
  * also lists answer lines ("ok" and "no", the Viking ones at 80), which the index strips, and the
  * index leaves out {@link MURMUR_LEFT_OUT_WAVS} ({@link murmurPools}).
  */
-export const TRIBE_MURMUR_GROUPS: ReadonlyMap<string, MurmurGroups> = new Map([
+const TRIBE_MURMUR_GROUPS: ReadonlyMap<string, MurmurGroups> = new Map([
   ['viking', { male: 'Talk Viking Male', female: 'Talk Viking Female' }],
   ['frank', { male: 'Talk Franks Male' }],
   ['byzantine', { male: 'Talk Byzanz Male', female: 'Talk Byzanz Female' }],
@@ -203,7 +203,7 @@ export const TRIBE_MURMUR_GROUPS: ReadonlyMap<string, MurmurGroups> = new Map([
 
 /** Wav path prefixes a murmur pool leaves out: the sighs a hungry settler's notice speaks with and the
  *  gasps, which read as distress, not as a crowd setting off. */
-export const MURMUR_LEFT_OUT_WAVS: readonly string[] = ['generic/human_sigh', 'generic/human_gasp'];
+const MURMUR_LEFT_OUT_WAVS: readonly string[] = ['generic/human_sigh', 'generic/human_gasp'];
 /** Wavs a murmur pool must keep to murmur at all: fewer, and a bed of the same few laughs reads comic,
  *  so the class murmurs with other actors' answer lines instead. Approximation. */
 export const MURMUR_MIN_TALK_WAVS = 8;

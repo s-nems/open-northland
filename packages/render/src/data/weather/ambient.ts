@@ -16,8 +16,8 @@ interface Range {
 
 /** A weather level: 0 clear, up to 1 light, up to 2 heavy, up to 3 a full storm. */
 export const AMBIENT_LIGHT_LEVEL = 1;
-export const AMBIENT_HEAVY_LEVEL = 2;
-export const AMBIENT_STORM_LEVEL = 3;
+const AMBIENT_HEAVY_LEVEL = 2;
+const AMBIENT_STORM_LEVEL = 3;
 
 /** The field amount of each kind at the light, heavy and storm levels. Light stays well under the
  *  amount where the kind's storm begins, heavy reaches it, storm is most of a full one. */
@@ -28,7 +28,7 @@ export const AMBIENT_LEVEL_AMOUNTS: Readonly<Record<WeatherKind, readonly [numbe
 };
 
 /** The amount of `kind` at a weather `level`, linear between the levels' amounts. */
-export function ambientAmount(kind: WeatherKind, level: number): number {
+function ambientAmount(kind: WeatherKind, level: number): number {
   const points = [0, ...AMBIENT_LEVEL_AMOUNTS[kind]];
   const clamped = Math.min(AMBIENT_STORM_LEVEL, Math.max(0, level));
   const below = Math.min(AMBIENT_STORM_LEVEL - 1, Math.floor(clamped));
@@ -46,15 +46,15 @@ const EPISODE_RAMP_SECONDS = 90;
 /** Share of episodes that stay clear, so the rhythm cannot be learnt. */
 const CLEAR_EPISODE_CHANCE = 0.3;
 /** Of the episodes that fall, the share that turn heavy and the share that turn into a storm. */
-export const AMBIENT_HEAVY_EPISODE_CHANCE = 0.2;
-export const AMBIENT_STORM_EPISODE_CHANCE = 0.08;
+const AMBIENT_HEAVY_EPISODE_CHANCE = 0.2;
+const AMBIENT_STORM_EPISODE_CHANCE = 0.08;
 /** An episode peaks this far into its grade's level band. */
-export const AMBIENT_EPISODE_PEAK_SHARE: Range = { min: 0.45, max: 1 };
+const AMBIENT_EPISODE_PEAK_SHARE: Range = { min: 0.45, max: 1 };
 /** Share of episodes that turn cold: snow falls where rain would. */
 const COLD_EPISODE_CHANCE = 0.12;
 
 /** A map's amount up to this is a trace: it stays, and the game's own weather falls over it. */
-export const AUTHORED_TRACE_AMOUNT = 0.01;
+const AUTHORED_TRACE_AMOUNT = 0.01;
 
 /** A sector no weather falls on. */
 export const AMBIENT_NO_WEATHER = 0xff;

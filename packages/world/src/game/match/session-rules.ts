@@ -41,7 +41,7 @@ export function dayNightModeParam(params: URLSearchParams): DayNightMode | null 
 }
 
 /** `?peace=<minutes>`, one of `PEACE_MINUTES`; null for absent or unrecognized, which opens no peace. */
-export function peaceParam(params: URLSearchParams): PeaceMinutes | null {
+function peaceParam(params: URLSearchParams): PeaceMinutes | null {
   return choiceParam(params, 'peace', PEACE_MINUTES);
 }
 
@@ -137,7 +137,7 @@ export const CUSTOM_RULE_PARAMS: Readonly<Record<CustomRuleName, string>> = {
 
 /** A custom rule's launch param; null for absent or a value the session does not offer, which plays the
  *  standard game. */
-export function customRuleParam<K extends CustomRuleName>(
+function customRuleParam<K extends CustomRuleName>(
   params: URLSearchParams,
   rule: K,
 ): CustomSessionRules[K] | null {

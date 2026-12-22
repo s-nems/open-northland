@@ -29,7 +29,7 @@ export type FiringPostLookup = (look: number) => FiringPost | undefined;
 
 /** The post of a building no record measures, the headquarters and barracks: a ring at the garrison height
  *  that every drawn body fills. */
-export const DEFAULT_FIRING_POST: FiringPost = { x: 0, y: -COVER_LAUNCH_HEIGHT_PX, halfWidth: 40 };
+const DEFAULT_FIRING_POST: FiringPost = { x: 0, y: -COVER_LAUNCH_HEIGHT_PX, halfWidth: 40 };
 
 /** Screen y per ground y on a drawn firing level, flatter than the map's ground plane: the byzantine
  *  tower's merlon ring is 103 px across and 30 px deep. */

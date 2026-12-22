@@ -11,7 +11,7 @@ import type { ScriptLandscapeType } from '@open-northland/sim';
 
 export const PALISADE_WALL_GFX_INDEX = 687;
 export const PALISADE_HORIZONTAL_GATE_CLOSED_GFX_INDEX = 693;
-export const PALISADE_HORIZONTAL_GATE_OPEN_GFX_INDEX = 697;
+const PALISADE_HORIZONTAL_GATE_OPEN_GFX_INDEX = 697;
 
 const WALL_LOGIC_TYPE = 82;
 const CLOSED_GATE_LOGIC_TYPE = 83;

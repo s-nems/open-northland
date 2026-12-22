@@ -29,28 +29,23 @@ export function directAudio(input: DirectorInput): AudioFrame {
 
 // The director package's public surface - the sub-decisions and their documented tuning knobs.
 export {
-  AMBIENT_FULL_COVERAGE,
   AMBIENT_MAX_GAIN,
-  AMBIENT_MAX_PAN,
-  AMBIENT_MAX_SAMPLES,
   AmbientBedMemory,
   BED_SWAP_HOLD_S,
   BED_SWAP_LEAD,
   MAX_AMBIENT_BEDS,
 } from './ambient.js';
-export { ARROW_BLOCK_MIN_VOLUME, HOUSE_CRASH_MIN_BUILT } from './events.js';
+export { HOUSE_CRASH_MIN_BUILT } from './events.js';
 export {
   ANSWER_LAYERS,
   ANSWER_MAX_PAN,
   type AnswerLayer,
-  LAYER_GROUP_SIZES,
   layerCount,
   MURMUR_COOLDOWN_S,
   MURMUR_GAIN_DB,
   MURMUR_LINE_VOLUME,
   MURMUR_LINES,
   MURMUR_MIN_GROUP,
-  SELECT_ANY_COOLDOWN_S,
   SELECT_COOLDOWN_S,
 } from './group-answer.js';
 export {
@@ -62,4 +57,4 @@ export {
   MAX_LANDSCAPE_ROLLS_PER_FRAME,
 } from './object-ambience.js';
 export { type RecordingListener, type RecordingShot, recordingShots } from './recordings.js';
-export { ANIMAL_ROLL_RANGE, GENERIC_ROLL_RANGE, MAX_CHATTER_TICKS_PER_FRAME } from './voices.js';
+export { ANIMAL_ROLL_RANGE, GENERIC_ROLL_RANGE } from './voices.js';

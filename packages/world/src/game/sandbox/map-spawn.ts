@@ -68,7 +68,7 @@ export function withRecordDeposit(
 
 /** A node holding `factor` times its authored yield. A deposit's full size grows with it, so its decal
  *  steps through the same fill states over the larger stock. */
-export function withDepositYield(spec: ResourceNodeSpec, factor: number): ResourceNodeSpec {
+function withDepositYield(spec: ResourceNodeSpec, factor: number): ResourceNodeSpec {
   if (factor === 1) return spec;
   const { deposit } = spec;
   return {

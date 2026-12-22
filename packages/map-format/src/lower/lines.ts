@@ -586,7 +586,7 @@ function lowerBuilding(
  * for; a field the line leaves out reads as its default. Throws `ScriptNotLowered` for an empty field,
  * an id that names nothing or a building the content has no look for.
  */
-export function lowerFields(
+function lowerFields(
   scope: LineScope,
   fields: readonly LineField[],
   line: FieldHolder,
@@ -640,7 +640,7 @@ function refusedPick(
  * widened, and the parameters the game does not read as the pick lowers them. Throws `ScriptNotLowered`
  * where no pick runs it, for an empty field or an id that names nothing.
  */
-export function lowerLine(
+function lowerLine(
   scope: LineScope,
   fields: Readonly<Record<string, readonly LineField[]>>,
   picks: Readonly<Record<string, readonly LinePick[]>>,

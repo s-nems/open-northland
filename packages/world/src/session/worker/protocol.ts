@@ -46,7 +46,7 @@ export interface WorkerSessionOptions {
 
 /** The async `SessionHost` reads the worker answers by calling the same member on the host over its
  *  sim; `hashState`, `run` and `settled` carry the worker's tick and have their own calls. */
-export const HOST_REQUESTS = [
+const HOST_REQUESTS = [
   'placementProbe',
   'shipWaterProbe',
   'formationSlots',

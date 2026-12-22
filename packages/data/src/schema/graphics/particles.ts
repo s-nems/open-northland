@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ClassId, Provenance } from '../record.js';
 
 /** `gfxframes <valency> <bobId…>`: one valency's frame list into the particle's atlas, in play order. */
-export const ParticleFrames = z.strictObject({
+const ParticleFrames = z.strictObject({
   valency: z.number().int().nonnegative(),
   bobIds: z.array(z.number().int().nonnegative()),
 });

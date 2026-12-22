@@ -1,4 +1,4 @@
-import { Application, Assets, ImageSource, type Texture, type TextureSource } from 'pixi.js';
+import { Application, Assets, type Texture, type TextureSource } from 'pixi.js';
 import { type AtlasSheetLayout, markIndexedSource, markPixelArtSource } from '../pixel-art/registry.js';
 import { enableShaderExtensions } from '../shaders/program-source.js';
 import { registerGroundPageArrayUploader } from '../terrain/page-arrays.js';
@@ -147,7 +147,7 @@ export function worldUpscaleOf(app: Application): WorldUpscaleSetting | null {
 }
 
 /** Whether `density` draws the world into a texture and upscales it. */
-export function upscalesWorld(density: BackingDensity): density is 'sharp' | 'xbr' {
+function upscalesWorld(density: BackingDensity): density is 'sharp' | 'xbr' {
   return density === 'sharp' || density === 'xbr';
 }
 
@@ -293,16 +293,4 @@ export async function loadAtlasSource(
   }
   keepAtlasPageResident(texture.source);
   return texture.source;
-}
-
-/**
- * A pixel-art atlas page over a bitmap decoded with the platform defaults, set up as
- * {@link loadAtlasSource} sets up a premultiplied sheet it fetched: the source owns the bitmap.
- */
-export function atlasSourceFromBitmap(bitmap: ImageBitmap): TextureSource {
-  const source = new ImageSource({ resource: bitmap, alphaMode: 'premultiply-alpha-on-upload' });
-  source.scaleMode = 'nearest';
-  markPixelArtSource(source);
-  keepAtlasPageResident(source);
-  return source;
 }

@@ -2,9 +2,9 @@ import { z } from 'zod';
 import { TypeId } from '../record.js';
 
 /** 256 RGB triples as 1,536 lower-case hex digits (`rrggbb` per palette index). */
-export const PaletteHex = z.string().regex(/^[0-9a-f]{1536}$/);
+const PaletteHex = z.string().regex(/^[0-9a-f]{1536}$/);
 /** One 16-colour `[GfxPalette16]` ramp as 96 lower-case hex digits. */
-export const RampHex = z.string().regex(/^[0-9a-f]{96}$/);
+const RampHex = z.string().regex(/^[0-9a-f]{96}$/);
 
 /**
  * One `Patch <id> <source> <weight>` line of a `randompalette.ini` `[RandomPalette]` recipe. `band`
@@ -45,7 +45,7 @@ export type PlayerPaletteRecipes = z.infer<typeof PlayerPaletteRecipes>;
 
 /** A `[jobchangegraphics]` record's palette part: the recipe a human rolls on changing into `job`.
  *  Original behavior: a record listing several `gfxpaletterandom` lines keeps the last. */
-export const JobChangePalette = z.strictObject({
+const JobChangePalette = z.strictObject({
   tribe: TypeId,
   job: TypeId,
   /** The recipe name, lower-cased; absent when the record names none the recipes carry, so it applies

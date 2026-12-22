@@ -78,7 +78,7 @@ const LANDSCAPE_KINDS: ReadonlySet<DrawItem['kind']> = new Set<DrawItem['kind']>
 
 /** Whether the view's detail tier takes the cast shadows off `item`: a settler or an animal that is not
  *  the portrait's subject, or a landscape object. Buildings, walls and vehicles keep theirs. */
-export function dropsShadows(frame: BindFrame, item: DrawItem): boolean {
+function dropsShadows(frame: BindFrame, item: DrawItem): boolean {
   const detail = frame.detail;
   if (detail === undefined) return false;
   if (item.kind === 'settler') return !detail.figureShadows && item.ref !== frame.portraitRef;

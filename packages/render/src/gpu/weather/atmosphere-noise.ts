@@ -56,7 +56,7 @@ export const ATMOSPHERE_NOISE_BAKE_SOURCE: GlslProgramSource = {
  * `readPixels` returns them: texel (x, y) holds cells (x, y), (x + 1, y), (x, y + 1) and (x + 1, y + 1),
  * wrapped on the period.
  */
-export function latticeCorners(pixels: ArrayLike<number>): Float32Array {
+function latticeCorners(pixels: ArrayLike<number>): Float32Array {
   const period = ATMOSPHERE_NOISE_PERIOD;
   const value = (x: number, y: number): number => {
     const i = ((y % period) * period + (x % period)) * TEXEL_BYTES;

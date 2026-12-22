@@ -125,7 +125,7 @@ export const LOGIC_SOUND_NAMES = [
 export type LogicSound = (typeof LOGIC_SOUND_NAMES)[number];
 
 /** The code of the first named logic sound; 0 plays none. */
-export const FIRST_LOGIC_SOUND = 1;
+const FIRST_LOGIC_SOUND = 1;
 
 /** The code the sound bank binds `name` to. */
 export function logicSoundCode(name: LogicSound): number {

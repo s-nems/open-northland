@@ -29,7 +29,7 @@ export const EDITOR_SUB_MAP_PARAM = 'submap';
 
 /** The editor's stage that holds what the game refuses a map for, which a
  *  draft opens on. */
-export const REFUSALS_STAGE = 'check';
+const REFUSALS_STAGE = 'check';
 
 /** `?fix`: once the map is open, Sprawdzenie marks its first row that blocks play, the keyboard on the
  *  row's fix. */

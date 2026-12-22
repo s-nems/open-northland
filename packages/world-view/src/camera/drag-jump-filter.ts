@@ -48,13 +48,13 @@ const MIN_FRAME_MS = 4;
  *  in one frame. */
 export const JUMP_FLOOR_PX = 250;
 /** A step this many times the largest recent accepted step is an outlier above the floor. */
-export const JUMP_RATIO = 3;
+const JUMP_RATIO = 3;
 /** Accepted steps the ratio looks back over. */
 const RECENT_STEPS = 4;
 
 /** Step length per reference frame, so a step that arrived over a long frame counts as motion spread
  *  over that frame rather than as a jump. */
-export function normalisedStepPx(step: DragStep): number {
+function normalisedStepPx(step: DragStep): number {
   const length = Math.hypot(step.dx, step.dy);
   if (step.dtMs === undefined || !Number.isFinite(step.dtMs)) return length;
   return (length * REFERENCE_FRAME_MS) / Math.max(step.dtMs, MIN_FRAME_MS);

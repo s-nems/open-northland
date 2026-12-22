@@ -19,7 +19,7 @@ import {
 } from './day-night.js';
 
 /** Share of the map's cells one colour must cover to be the scene's tint rather than a local one. */
-export const WHOLE_MAP_SHARE = 0.6;
+const WHOLE_MAP_SHARE = 0.6;
 /** A scene channel this dark or darker divides a local tint as one channel step, not as zero. */
 const MIN_SCENE_CHANNEL = 1 / TINT_NEUTRAL_CHANNEL;
 const RGB = 3;

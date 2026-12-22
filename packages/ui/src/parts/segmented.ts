@@ -31,7 +31,7 @@ export interface SegmentView {
 /** A label with a letter names its option in words; one without, such as „∞”, is a symbol. */
 const WORDS = /\p{L}/u;
 
-export function segmentView(option: SegmentedOption, chosen: boolean): SegmentView {
+function segmentView(option: SegmentedOption, chosen: boolean): SegmentView {
   const tip = option.tooltip ?? '';
   return {
     text: option.label,
@@ -43,7 +43,7 @@ export function segmentView(option: SegmentedOption, chosen: boolean): SegmentVi
 }
 
 /** A press picks only a live option that is not already the chosen one. */
-export function segmentPicks(pressed: boolean, disabled: boolean): boolean {
+function segmentPicks(pressed: boolean, disabled: boolean): boolean {
   return !pressed && !disabled;
 }
 

@@ -125,7 +125,7 @@ const NOT_TRADE_ACTIONS: ReadonlySet<number> = new Set([
 ]);
 
 /** The bobs one play of `ref` draws at `facing`, in order, whatever the shape of the binding. */
-export function filmBobs(ref: SpriteFrameRef, facing: number): readonly number[] {
+function filmBobs(ref: SpriteFrameRef, facing: number): readonly number[] {
   if (typeof ref === 'number') return [ref];
   if ('frameLists' in ref) {
     const list = ref.frameLists.length === 1 ? ref.frameLists[0] : ref.frameLists[facing];
@@ -138,7 +138,7 @@ export function filmBobs(ref: SpriteFrameRef, facing: number): readonly number[]
 
 /** A clip's time per drawn step: one play spans `ticks` where the record binds a length, else a step lasts
  *  a tick, as the map plays it. */
-export function filmStepMs(steps: number, ticks: number | undefined): number {
+function filmStepMs(steps: number, ticks: number | undefined): number {
   return ticks === undefined ? MS_PER_TICK : (MS_PER_TICK * ticks) / steps;
 }
 

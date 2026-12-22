@@ -70,7 +70,7 @@ export function footGround(
 }
 
 /** Buckets with no sample take their nearest sampled neighbour's colour; at least one is sampled. */
-export function fillGaps(colours: Int32Array): void {
+function fillGaps(colours: Int32Array): void {
   const fromLeft = new Int32Array(colours.length).fill(NO_GROUND);
   const distLeft = new Int32Array(colours.length);
   let last = NO_GROUND;

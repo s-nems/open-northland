@@ -58,8 +58,8 @@ export function apiBaseUrl(search: string = window.location.search): string {
   return apiBase(new URLSearchParams(search).get(API_PARAM)) ?? buildApiUrl() ?? DEFAULT_API_URL;
 }
 
-export const catalogUrl = (api: string): string => `${api}/v1/catalog`;
-export const catalogEntryUrl = (api: string, entryId: string): string =>
+const catalogUrl = (api: string): string => `${api}/v1/catalog`;
+const catalogEntryUrl = (api: string, entryId: string): string =>
   `${api}/v1/maps/${encodeURIComponent(entryId)}`;
 /** A converted map's file, written for content of `irVersion` in this build's map format. */
 export const catalogSidecarUrl = (

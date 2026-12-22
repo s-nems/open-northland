@@ -19,7 +19,7 @@ export const DECODED_BYTES_PER_SAMPLE = 4;
  * 48 kHz context, so past this the least recently played unpinned clip goes first. Approximation: room
  * for the pinned tiers (about 80 MB at 48 kHz) plus a working set of talk and beds.
  */
-export const SAMPLE_CACHE_BUDGET_BYTES = 128 * 1024 * 1024;
+const SAMPLE_CACHE_BUDGET_BYTES = 128 * 1024 * 1024;
 
 /**
  * Clips a preload decodes at once. A bank's clips are already in memory, so a decode waits on no
@@ -28,7 +28,7 @@ export const SAMPLE_CACHE_BUDGET_BYTES = 128 * 1024 * 1024;
  * and 17 s from banks at 16; 64 in flight only reached 14 s and overshot the budget check by the clips
  * already decoding.
  */
-export const PRELOAD_CONCURRENCY = 16;
+const PRELOAD_CONCURRENCY = 16;
 
 /** The encoding a cache fetches when its owner names none: the source PCM unchanged. */
 export const DEFAULT_SOUND_QUALITY: SoundQuality = 'lossless';

@@ -94,7 +94,7 @@ export interface DraughtGlowPose {
 }
 
 /** The show `age` ticks after the sip, or null outside its life. `seed` scatters the sparks. */
-export function draughtGlowPose(age: number, seed: number): DraughtGlowPose | null {
+function draughtGlowPose(age: number, seed: number): DraughtGlowPose | null {
   if (age < 0 || age >= DRAUGHT_GLOW_TICKS) return null;
   const glowLife = clamp01(age / GLOW_END_TICKS);
   const fade = clamp01((GLOW_END_TICKS - age) / (GLOW_END_TICKS - GLOW_PEAK_TICKS));

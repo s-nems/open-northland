@@ -125,7 +125,7 @@ export const HEALTH_SHARE_MAX_PCT = 100;
 export const SHARE_WHOLE_PCT = 100;
 /** How a line counts the hit points it takes, gives or sets: in points, or in percent of each target's
  *  full hit points. */
-export const HITPOINT_UNITS = ['points', 'percent'] as const;
+const HITPOINT_UNITS = ['points', 'percent'] as const;
 export type HitpointUnit = (typeof HITPOINT_UNITS)[number];
 /** The field each kind with a `hitpointUnit` counts its hit points in: in `percent` it holds
  *  {@link HITPOINT_PERCENT_MIN}..{@link HEALTH_SHARE_MAX_PCT}, in points its value's own bounds. */

@@ -216,7 +216,7 @@ function buildIndex(rows: PlayedJobRows): PlayedJobIndex {
 
 /** The profession `job` folds into: a weapon class's, a stage's or sex's and a hero's job the profession
  *  a person played as it holds; any other job is its own. */
-export function professionOfJob(rows: PlayedJobRows, job: number): number {
+function professionOfJob(rows: PlayedJobRows, job: number): number {
   return indexOf(rows).professionOfJob.get(job) ?? job;
 }
 
@@ -353,24 +353,6 @@ export function heroPersonOf(rows: PlayedJobRows, job: number | null): HeroPerso
 /** Whether the content plays hero `hero` as a woman. */
 export function isHeroine(rows: PlayedJobRows, hero: number): boolean {
   return indexOf(rows).heroines.has(hero);
-}
-
-/**
- * The armed class a person of `tribe` and `profession` is played as by the good in his weapon slot.
- * Undefined when it arms no class of his profession. {@link playedJob}'s soldier step, taking numbers so a
- * hot caller allocates nothing.
- */
-export function armedJob(
-  rows: PlayedJobRows,
-  tribe: number,
-  profession: number,
-  weaponGood: number | undefined,
-): number | undefined {
-  const index = indexOf(rows);
-  const armedClass = weaponGood === undefined ? undefined : index.classByGood.get(tribe)?.get(weaponGood);
-  return armedClass !== undefined && index.classProfession.get(armedClass) === profession
-    ? armedClass
-    : undefined;
 }
 
 /** Whether a person of profession `jobType` is played as an armed class by the weapon good he holds. */

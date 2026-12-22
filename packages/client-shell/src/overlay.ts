@@ -73,7 +73,7 @@ export function pageInnerStyle(maxWidthPx: number): string {
 }
 
 /** The uppercase, underlined section heading of a full-page entry. */
-export const PAGE_SECTION_TITLE_STYLE = [
+const PAGE_SECTION_TITLE_STYLE = [
   'font-weight:700',
   'font-size:14px',
   'letter-spacing:0.08em',

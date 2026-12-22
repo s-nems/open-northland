@@ -48,7 +48,7 @@ export function exploredOverlayNode(fog: FogView | null, hx: number, hy: number)
 }
 
 /** Reject coarse patches touching unknown ground, so zooming out cannot paint across the fog edge. */
-export function exploredOverlayPatch(fog: FogView | null, hx: number, hy: number, step: number): boolean {
+function exploredOverlayPatch(fog: FogView | null, hx: number, hy: number, step: number): boolean {
   if (fog === null || step === 1) return exploredOverlayNode(fog, hx, hy);
   for (let y = Math.ceil(hy - step / 2); y <= Math.floor(hy + step / 2); y++) {
     for (let x = Math.ceil(hx - step / 2); x <= Math.floor(hx + step / 2); x++) {
@@ -70,7 +70,7 @@ function rowShift(hx: number, hy: number, step: number): number {
  * top-joint, top-right, bottom-right, bottom-joint, bottom-left. `lift` is the terrain lift at an
  * unlifted screen point, so vertices shared with neighbouring patches stay joined on slopes.
  */
-export function overlayPatchPoints(
+function overlayPatchPoints(
   hx: number,
   hy: number,
   step: number,
@@ -98,7 +98,7 @@ export function overlayPatchPoints(
 }
 
 /** For each outline edge of {@link overlayPatchPoints}, the node offset of the patch across it. */
-export function overlayPatchNeighbours(
+function overlayPatchNeighbours(
   hx: number,
   hy: number,
   step: number,
@@ -117,7 +117,7 @@ export function overlayPatchNeighbours(
 }
 
 /** Connections are schematic straight lines between lifted endpoints; only fog splits a line. */
-export function signpostLinkSegments(
+function signpostLinkSegments(
   from: OverlayPost,
   to: OverlayPost,
   project: (hx: number, hy: number) => { x: number; y: number },

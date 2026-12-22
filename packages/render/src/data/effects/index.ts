@@ -22,7 +22,6 @@ export {
   collapseProgress,
   DUST_SETTLE_TICKS,
   foldBuildingCollapses,
-  MAX_ACTIVE_COLLAPSES,
 } from './collapse.js';
 export {
   DUST_SCALE,
@@ -43,7 +42,6 @@ export {
 } from './footfall.js';
 export {
   foldWreckMarks,
-  MAX_ACTIVE_WRECKS,
   WRECK_LIFETIME_TICKS,
   type WreckMark,
   wreckAlpha,
@@ -51,17 +49,13 @@ export {
 export { frac } from './random.js';
 export {
   foldShipSinkings,
-  MAX_ACTIVE_SINKINGS,
   type ShipSinking,
-  SINK_TICKS,
   SINKING_LIFETIME_TICKS,
   sinkProgress,
   sinkSmokeAlpha,
 } from './ship-sinking.js';
 export {
   SMOKE_PUFF_PERIOD_TICKS,
-  SMOKE_PUFFS_PER_EMITTER,
-  SMOKE_RISE_PX,
   type SmokePuffPose,
   smokePuff,
   smokeWindBlow,
@@ -75,7 +69,6 @@ export {
   LAP_MARKS,
   lapMark,
   stepSailBlend,
-  WAKE_DRIFT_PX_PER_TICK,
   WASH_PUFFS,
   WATER_PLANE_SQUASH,
   type WakeMark,

@@ -52,7 +52,7 @@ import {
  * it, so a birth never delays an alert. An {@link IMMEDIATE_JINGLES} type never waits. Authored, after
  * the common RTS order of alerts.
  */
-export const LANE_RANK = {
+const LANE_RANK = {
   /** The match decided. */
   critical: 7,
   /** The settlement attacked, or its alarm raised. */
@@ -70,7 +70,7 @@ export const LANE_RANK = {
 } as const;
 
 /** The rank a jingle rings with ({@link LANE_RANK}). */
-export const JINGLE_PRIORITY: ReadonlyMap<number, number> = new Map([
+const JINGLE_PRIORITY: ReadonlyMap<number, number> = new Map([
   [JINGLE_WON, LANE_RANK.critical],
   [JINGLE_LOST, LANE_RANK.critical],
   [JINGLE_CIVIL_DEFENSE, LANE_RANK.baseAttacked],
@@ -82,7 +82,7 @@ export const JINGLE_PRIORITY: ReadonlyMap<number, number> = new Map([
   [JINGLE_MARRIAGE, LANE_RANK.completion],
 ]);
 /** The rank an alert rings with ({@link LANE_RANK}). */
-export const ALERT_PRIORITY: Readonly<Record<AlertKind, number>> = {
+const ALERT_PRIORITY: Readonly<Record<AlertKind, number>> = {
   baseAttacked: LANE_RANK.baseAttacked,
   unitsAttacked: LANE_RANK.unitsAttacked,
   dying: LANE_RANK.peril,
@@ -93,29 +93,29 @@ export const ALERT_PRIORITY: Readonly<Record<AlertKind, number>> = {
  *  ranks as high: a death heard seconds late reads as a different event. Authored. */
 export const IMMEDIATE_JINGLES: ReadonlySet<number> = new Set([JINGLE_DEATH]);
 /** The rank of a jingle the table leaves out (a custom bank's type): under everything ranked. */
-export const DEFAULT_JINGLE_PRIORITY = 0;
+const DEFAULT_JINGLE_PRIORITY = 0;
 /** How long a jingle without a music-duck hold, or an alert whose wav is not decoded yet, is taken to
  *  ring, in seconds. */
-export const DEFAULT_JINGLE_LENGTH_S = 3;
+const DEFAULT_JINGLE_LENGTH_S = 3;
 /** A ring inside this many of the type's cooldowns since its last ring counts as frequent and grows the
  *  cooldown; a later one is fresh again and rings at the type's base cooldown: the shot's own
  *  {@link OneShot.cooldownS} (a notice's interval), else its length. */
-export const JINGLE_FREQUENT_WINDOW = 2;
+const JINGLE_FREQUENT_WINDOW = 2;
 /** A frequent type's cooldown multiplies by this each ring. */
-export const JINGLE_COOLDOWN_GROWTH = 2;
+const JINGLE_COOLDOWN_GROWTH = 2;
 /** The longest cooldown a frequent type grows into, in seconds: one reminder a minute. */
 export const JINGLE_COOLDOWN_MAX_S = 60;
 /** A jingle waiting for the lane rings only this long after its event; later it is stale and dropped. */
-export const JINGLE_PENDING_MAX_AGE_S = 6;
+const JINGLE_PENDING_MAX_AGE_S = 6;
 
 /** Layered voice lines (chatter, animal calls) started per second, and the burst allowed after a quiet
  *  spell. */
-export const VOICE_STARTS_PER_S = 2;
-export const VOICE_BURST = 2;
+const VOICE_STARTS_PER_S = 2;
+const VOICE_BURST = 2;
 /** Screams started per second, and the burst: a budget of their own, so a melee sounds like many bodies
  *  struck and leaves the chatter its share. Approximation: the original bounds screams only by its one
  *  sounding instance per wav, about ten at once. */
-export const SCREAM_STARTS_PER_S = 4;
+const SCREAM_STARTS_PER_S = 4;
 export const SCREAM_BURST = 4;
 /** Layered positioned SFX (work cues, swings, impacts, crashes) started per second, and the burst. */
 export const SFX_STARTS_PER_S = 12;
@@ -126,7 +126,7 @@ export const AMBIENCE_STARTS_PER_S = 2;
 export const AMBIENCE_BURST = 2;
 
 /** Seed of the pick source an arbiter built without one draws from. */
-export const DEFAULT_PICK_SEED = 1;
+const DEFAULT_PICK_SEED = 1;
 
 /** The classic leaky budget: `tokens` refill at `rate` up to `burst`; a start spends one. */
 class RateBudget {

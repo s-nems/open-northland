@@ -92,7 +92,7 @@ export interface ReportDialog {
   close(): void;
 }
 
-export function formatSize(bytes: number): string {
+function formatSize(bytes: number): string {
   const copy = messages().bugReport;
   const tag = bcp47Tag();
   if (bytes < MIB) {
@@ -122,7 +122,7 @@ function previewReplacer(_key: string, value: unknown): unknown {
   return out;
 }
 
-export function previewText(uploads: readonly ReportUpload[], api: string): string {
+function previewText(uploads: readonly ReportUpload[], api: string): string {
   const text = uploads
     .map(
       (upload) =>

@@ -23,7 +23,7 @@ export function foldedFileName(name: string): string {
 }
 
 /** Whether Windows reads `stem`, a name's part before its first dot, as a device. */
-export function isDeviceName(stem: string): boolean {
+function isDeviceName(stem: string): boolean {
   return DEVICE_NAMES.test(stem);
 }
 

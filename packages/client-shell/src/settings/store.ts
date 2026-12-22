@@ -111,7 +111,7 @@ export function mapTextTarget(
 
 export const SCROLL_SPEED_MIN = 0.5;
 export const SCROLL_SPEED_MAX = 3;
-export const DEFAULT_SCROLL_SPEED = 1.5;
+const DEFAULT_SCROLL_SPEED = 1.5;
 
 /** The main menu's two news columns. */
 export type MenuNewsColumn = 'news' | 'versions';
@@ -282,13 +282,13 @@ export type EditorMinimapSize = (typeof EDITOR_MINIMAP_SIZES)[number];
 
 /** The desktop game, known by its shell's bridge, owns its window and keeps sounding behind another
  *  one; a browser tab goes quiet among the player's other tabs. */
-export function defaultSoundInBackground(): boolean {
+function defaultSoundInBackground(): boolean {
   return typeof window !== 'undefined' && window.desktop !== undefined;
 }
 
 /** The desktop reads its sounds from disk, so it takes the lossless banks; a browser downloads them,
  *  so it takes the compact ones. */
-export function defaultSoundQuality(): SoundQuality {
+function defaultSoundQuality(): SoundQuality {
   return typeof window !== 'undefined' && window.desktop !== undefined ? 'lossless' : 'compact';
 }
 

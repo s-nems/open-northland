@@ -14,7 +14,7 @@ export interface ControlLabels {
 }
 
 /** `m:ss` of a film position; an unknown length reads as zero. */
-export function filmClock(seconds: number): string {
+function filmClock(seconds: number): string {
   const whole = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
   const minutes = Math.floor(whole / SECONDS_PER_MINUTE);
   return `${minutes}:${String(whole % SECONDS_PER_MINUTE).padStart(2, '0')}`;

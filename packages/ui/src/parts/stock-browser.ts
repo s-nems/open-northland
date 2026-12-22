@@ -97,14 +97,14 @@ export function stockGoodsKey(rows: readonly { readonly goodType: number }[]): s
 
 /** The goods in the order a list takes afresh: in stock first, then empty, each group in the owner's
  *  order. */
-export function stockFirst(rows: readonly StockBrowserRow[]): number[] {
+function stockFirst(rows: readonly StockBrowserRow[]): number[] {
   const stocked = rows.filter((row) => row.amount > 0);
   const empty = rows.filter((row) => row.amount <= 0);
   return [...stocked, ...empty].map((row) => row.goodType);
 }
 
 /** The kinds in stock and whether a marked good sits in each category. */
-export function stockTabStates(
+function stockTabStates(
   rows: readonly StockBrowserRow[],
   categories: number,
 ): { readonly stocked: number; readonly marked: boolean }[] {

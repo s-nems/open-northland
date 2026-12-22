@@ -8,17 +8,17 @@ import { seededRandom } from '../../data/weather/thunder.js';
  */
 
 /** Noise loop lengths. Different, non-multiple lengths keep the layers from repeating in step. */
-export const PINK_NOISE_S = 3.7;
-export const BROWN_NOISE_S = 4.3;
+const PINK_NOISE_S = 3.7;
+const BROWN_NOISE_S = 4.3;
 /** Soft drop bursts of light rain: loop length and density. Approximation. */
-export const DROPS_S = 5.3;
-export const DROPS_PER_S = 140;
+const DROPS_S = 5.3;
+const DROPS_PER_S = 140;
 /** Sand grit: a hail of tiny broadband ticks. Approximation. */
-export const GRIT_S = 2.9;
-export const GRIT_TICKS_PER_S = 900;
+const GRIT_S = 2.9;
+const GRIT_TICKS_PER_S = 900;
 /** The swell control curve: one loop is this long in samples-worth of seconds, played slowed down by
  *  {@link SWELL_PLAYBACK_RATE} so a cycle lasts about half a minute. Approximation. */
-export const SWELL_S = 2;
+const SWELL_S = 2;
 export const SWELL_PLAYBACK_RATE = 1 / 16;
 /** Random control points per swell loop, coarse and fine, so the movement is irregular. */
 const SWELL_COARSE_POINTS = 11;
@@ -164,7 +164,7 @@ function stereoBuffer(
 type Level = 'rms' | 'peak';
 
 /** Two partly correlated seamless loops of `generate`, levelled by `level`. */
-export function stereoLoop(
+function stereoLoop(
   length: number,
   rate: number,
   generate: Generator,
@@ -188,7 +188,7 @@ export function stereoLoop(
  * Generate `length` samples plus a crossfade tail, then fold the tail over the head with an
  * equal-power fade: the first sample continues the last one, so the loop wraps without a click.
  */
-export function seamlessLoop(length: number, rate: number, generate: Generator, seed: number): Float32Array {
+function seamlessLoop(length: number, rate: number, generate: Generator, seed: number): Float32Array {
   const fade = Math.min(Math.round(LOOP_CROSSFADE_S * rate), Math.floor(length / 2));
   const raw = new Float32Array(length + fade);
   generate(raw, rate, seed);
@@ -200,7 +200,7 @@ export function seamlessLoop(length: number, rate: number, generate: Generator, 
   return out;
 }
 
-export function fillPink(data: Float32Array, _rate: number, seed: number): void {
+function fillPink(data: Float32Array, _rate: number, seed: number): void {
   const random = seededRandom(seed);
   let b0 = 0;
   let b1 = 0;
@@ -214,7 +214,7 @@ export function fillPink(data: Float32Array, _rate: number, seed: number): void 
   }
 }
 
-export function fillBrown(data: Float32Array, _rate: number, seed: number): void {
+function fillBrown(data: Float32Array, _rate: number, seed: number): void {
   const random = seededRandom(seed);
   let level = 0;
   for (let i = 0; i < data.length; i++) {
@@ -227,7 +227,7 @@ export function fillBrown(data: Float32Array, _rate: number, seed: number): void
  * Scatter soft drops at {@link DROPS_PER_S}: each a parabolic pulse of white noise through a wide
  * band-pass at a random centre, so drops differ in colour without ringing at a pitch.
  */
-export function fillDrops(data: Float32Array, rate: number, seed: number): void {
+function fillDrops(data: Float32Array, rate: number, seed: number): void {
   const random = seededRandom(seed);
   const count = Math.round((data.length / rate) * DROPS_PER_S);
   for (let n = 0; n < count; n++) {
@@ -255,7 +255,7 @@ export function fillDrops(data: Float32Array, rate: number, seed: number): void 
 }
 
 /** Dense, very short broadband ticks: the rasp of sand grains. */
-export function fillGrit(data: Float32Array, rate: number, seed: number): void {
+function fillGrit(data: Float32Array, rate: number, seed: number): void {
   const random = seededRandom(seed);
   const count = Math.round((data.length / rate) * GRIT_TICKS_PER_S);
   for (let n = 0; n < count; n++) {
@@ -274,7 +274,7 @@ export function fillGrit(data: Float32Array, rate: number, seed: number): void {
 }
 
 /** A smooth periodic random curve in -1..1: cosine-interpolated coarse and fine control points. */
-export function fillSwell(data: Float32Array, seed: number): void {
+function fillSwell(data: Float32Array, seed: number): void {
   const random = seededRandom(seed);
   const coarse = Array.from({ length: SWELL_COARSE_POINTS }, () => random() * 2 - 1);
   const fine = Array.from({ length: SWELL_FINE_POINTS }, () => random() * 2 - 1);

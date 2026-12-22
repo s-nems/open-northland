@@ -257,14 +257,12 @@ export {
   LOST_GOAL_COLOUR,
   LOST_GOAL_OUTLINE,
   type LostGoalMarker,
-  lostGoalPose,
   MAP_PING_MS,
   type MapPing,
   makePlaceholderStack,
   makeSignStack,
   type OrderMarker,
   type OrderMarkerKind,
-  orderMarkerPose,
   type RallyBanner,
   type SettlerBubble,
   type SettlerBubbleGfx,
@@ -289,7 +287,6 @@ export {
 export { gpuAdapterName } from './gpu/pixi-app/gpu-adapter.js';
 export { createGpuFrameTimer, type GpuFrameTimer, type GpuSpan } from './gpu/pixi-app/gpu-frame-timer.js';
 export {
-  atlasSourceFromBitmap,
   type BackingDensity,
   type BackingDensitySetting,
   createPixiApp,
@@ -363,7 +360,7 @@ export {
   readable2dContext,
 } from './gpu/textures/drawable-resource.js';
 export type { AnchorRect, ErasedRegion } from './gpu/textures/erased-frame-cache.js';
-export { type HumanArmorPalettes, HumanPaletteLut, TEAM_HUMANS } from './gpu/textures/human-palette-lut.js';
+export { type HumanArmorPalettes, HumanPaletteLut } from './gpu/textures/human-palette-lut.js';
 export {
   colourRecolouredFrame,
   type DrawableFrame,

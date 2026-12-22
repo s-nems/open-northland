@@ -97,7 +97,7 @@ export function shapeFits(shape: JsonShape, part: ReportPart): boolean {
  * Nesting a free-form field keeps below where it sits: the report's own levels above a log entry's
  * `data` (document, log, entries, entry) are the deepest any free-form field has.
  */
-export const FREE_FORM_DEPTH = REPORT_JSON_SHAPE.depth - 4;
+const FREE_FORM_DEPTH = REPORT_JSON_SHAPE.depth - 4;
 
 function clippedText(value: unknown): string {
   const text = JSON.stringify(value) ?? '';

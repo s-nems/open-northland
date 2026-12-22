@@ -26,7 +26,7 @@ const GREY_LIGHTNESS_SPAN = 0.5;
 /** A blue, violet or red fill at the band's floor is still dark against the rim and the forest; lift it
  *  until it reaches this WCAG contrast. Well over the 3:1 floor for non-text graphics: at 3.5 the own blue
  *  still sank into dark green ground. Tuned by eye. */
-export const MIN_RIM_CONTRAST = 4.5;
+const MIN_RIM_CONTRAST = 4.5;
 const LIGHTNESS_STEP = 0.02;
 /** Ceiling for that lift, so a fill never washes out to white. */
 const LIFT_CEILING_LIGHTNESS = 0.8;
@@ -74,7 +74,7 @@ function fromHsl({ h, s, l }: Hsl): number {
 }
 
 /** WCAG relative luminance of a packed `0xRRGGBB` colour. */
-export function relativeLuminance(colour: number): number {
+function relativeLuminance(colour: number): number {
   const linear = (byte: number): number => {
     const c = byte / 0xff;
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
@@ -87,7 +87,7 @@ export function relativeLuminance(colour: number): number {
 }
 
 /** WCAG contrast ratio between two packed colours, 1 to 21. */
-export function contrastRatio(a: number, b: number): number {
+function contrastRatio(a: number, b: number): number {
   const la = relativeLuminance(a);
   const lb = relativeLuminance(b);
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);

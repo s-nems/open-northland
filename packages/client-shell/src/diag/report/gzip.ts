@@ -15,10 +15,6 @@ export async function gzipText(text: string): Promise<GzipBytes> {
   return new Uint8Array(await new Response(stream.readable).arrayBuffer());
 }
 
-export function gzipJson(value: unknown): Promise<GzipBytes> {
-  return gzipText(JSON.stringify(value));
-}
-
 /** The gzipped size of `text`; 0 when this browser cannot compress. */
 export async function gzipTextSize(text: string): Promise<number> {
   if (!canGzip()) return 0;

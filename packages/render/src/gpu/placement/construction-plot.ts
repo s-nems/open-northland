@@ -343,7 +343,7 @@ function vertexBoxOf(plot: ConstructionPlotFrame): UVBox {
  * overlap, transitively, share an island, each island's plots in list order. An island's loops are then
  * exactly the loops the whole set walks around its squares, with the same start edges.
  */
-export function plotIslands(plots: readonly ConstructionPlotFrame[]): ConstructionPlotFrame[][] {
+function plotIslands(plots: readonly ConstructionPlotFrame[]): ConstructionPlotFrame[][] {
   const boxes = plots.map(vertexBoxOf);
   const parent = plots.map((_, i) => i);
   const root = (i: number): number => {

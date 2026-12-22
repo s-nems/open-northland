@@ -56,7 +56,7 @@ const DIAMOND_RIM_REACH = Math.SQRT2;
 /** A selected unit's halo: a thin light band outside its rim, in minimap screen px, so the selection
  *  stands out without growing its markers much or hiding the ground around them. Authored. */
 const SELECTION_HALO = 1;
-export const SELECTION_HALO_COLOUR = 0xfff5d6;
+const SELECTION_HALO_COLOUR = 0xfff5d6;
 
 /** Owned markers sit in a dark rim, which the light minimap fills stand out against; a vehicle's pale rim
  *  sets it apart from a settler of the same colour. */

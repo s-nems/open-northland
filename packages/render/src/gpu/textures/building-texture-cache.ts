@@ -21,7 +21,7 @@ const MAX_SHARPEN_SHIFT = 8;
 
 /** Artistic approximation: restore a little native-size interior contrast without sharpening
  * silhouettes. The two-pixel opaque neighbourhood excludes both alpha edges and their neighbours. */
-export function sharpenBuildingInterior(data: Uint8ClampedArray, width: number, height: number): void {
+function sharpenBuildingInterior(data: Uint8ClampedArray, width: number, height: number): void {
   if (width < SHARPEN_WINDOW || height < SHARPEN_WINDOW) return;
   const original = data.slice();
   // RGB columns cover three rows; alpha columns count fully opaque pixels across five rows.

@@ -26,7 +26,7 @@ export const GALLERY_DIRS = 8;
  * from the `CR_Hum_Body` facing table (`0 SW, 1 W, 2 NW, 3 NE, 4 E, 5 SE, 6 S, 7 N`; source basis), so
  * "full" mode turns the character in a circle rather than through the storage order.
  */
-export const COMPASS_TO_BLOCK: readonly number[] = [7, 3, 4, 5, 6, 0, 1, 2];
+const COMPASS_TO_BLOCK: readonly number[] = [7, 3, 4, 5, 6, 0, 1, 2];
 
 /** Advance one animation frame every N view frames, so ~60/N animation fps at ~60fps. The `?speed=`
  *  flag scales on top. */

@@ -8,7 +8,7 @@ import { TILE_HALF_W } from '../../projection/index.js';
  * a column stands straight. Sim, collision and joints keep the lattice node. Project choice, not observed
  * in the original.
  */
-export const PALISADE_COLUMN_SHIFT_PX = TILE_HALF_W / 4;
+const PALISADE_COLUMN_SHIFT_PX = TILE_HALF_W / 4;
 
 export function palisadeColumnShiftX(hy: number): number {
   return (hy & 1) === 1 ? -PALISADE_COLUMN_SHIFT_PX : PALISADE_COLUMN_SHIFT_PX;

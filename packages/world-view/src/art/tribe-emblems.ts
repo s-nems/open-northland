@@ -18,7 +18,7 @@ let emblems: Promise<TribeEmblems> | null = null;
 
 /** Loaded once per page from the served content. Absent content resolves empty and is retried by the
  *  next caller, like the IR it reads. */
-export function loadTribeEmblems(): Promise<TribeEmblems> {
+function loadTribeEmblems(): Promise<TribeEmblems> {
   if (emblems !== null) return emblems;
   const pending = loadIr().then(async (ir) => {
     if (ir === null) {

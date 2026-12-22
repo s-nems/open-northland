@@ -100,7 +100,7 @@ export interface InstalledSource {
  * The shipped index joined with installed maps. A shipped map wins over an installed one
  * with the same id, which the API's own id prefix keeps from happening.
  */
-export function mergeMapSources(
+function mergeMapSources(
   shipped: readonly MapsIndexEntry[],
   installed: readonly InstalledSource[],
   running: RunningContent,
