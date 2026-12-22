@@ -1,25 +1,21 @@
 import { messages } from '@open-northland/i18n';
-import { CURSOR_SIZES, CURSOR_THEMES, type CursorTheme } from '../cursors/model.js';
+import { CURSOR_SIZES, CURSOR_THEMES } from '../cursors/model.js';
 import { cursorImage } from '../cursors/theme.js';
 import { segControl, settingRow, settingsHeading } from './controls.js';
 import type { SettingsPageStore } from './page.js';
+import { choiceSegments, markSegment } from './rows.js';
 
-export function cursorSettingsRows(
-  store: SettingsPageStore,
-  markSegment: (root: HTMLElement, prefix: string) => void,
-): HTMLElement[] {
+export function cursorSettingsRows(store: SettingsPageStore): HTMLElement[] {
   const text = messages().mainMenu.settings;
   const settings = store.current();
-  const theme = segControl<CursorTheme>(
+  const theme = choiceSegments(
+    store,
+    'cursorTheme',
     CURSOR_THEMES.map((id) => ({ id, label: text.cursorThemes[id], tip: text.cursorThemes[id] })),
-    settings.cursorTheme,
-    (cursorTheme) => {
-      void store.update({ cursorTheme });
-      theme.setActive(cursorTheme);
-    },
+    'cursor-theme',
   );
-  theme.root.classList.add('main-menu__cursor-themes');
-  for (const [index, button] of [...theme.root.querySelectorAll('button')].entries()) {
+  theme.classList.add('main-menu__cursor-themes');
+  for (const [index, button] of [...theme.querySelectorAll('button')].entries()) {
     const id = CURSOR_THEMES[index];
     if (id === undefined) continue;
     // The picture is the choice; its name stays as the tip and the accessible name.
@@ -45,7 +41,6 @@ export function cursorSettingsRows(
     image.alt = '';
     button.prepend(image);
   }
-  markSegment(theme.root, 'cursor-theme');
   const size = segControl<`${(typeof CURSOR_SIZES)[number]}`>(
     CURSOR_SIZES.map((value) => ({ id: `${value}`, label: `${value} px` })),
     `${settings.cursorSize}`,
@@ -59,7 +54,7 @@ export function cursorSettingsRows(
   markSegment(size.root, 'cursor-size');
   return [
     settingsHeading(text.cursorHeading),
-    settingRow(text.cursorTheme, theme.root, { tip: text.cursorThemeTip }),
+    settingRow(text.cursorTheme, theme, { tip: text.cursorThemeTip }),
     settingRow(text.cursorSize, size.root, { tip: text.cursorSizeTip }),
   ];
 }

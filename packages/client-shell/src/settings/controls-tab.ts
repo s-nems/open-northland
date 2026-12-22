@@ -10,6 +10,7 @@ import {
   type KeybindingAction,
   keyDisplayLabel,
 } from '@open-northland/ui/keybindings';
+import { settingRow } from './controls.js';
 import type { MenuSettings } from './store.js';
 
 /** The group-recall keys, whose rows also explain the centring press. */
@@ -25,13 +26,7 @@ export interface ControlsTab {
 export function createControlsTab(opts: {
   readonly current: () => MenuSettings;
   readonly update: (patch: Partial<MenuSettings>) => Promise<boolean>;
-  readonly settingRow: (
-    label: string,
-    control: HTMLElement,
-    options?: { readonly tip?: string },
-  ) => HTMLDivElement;
   readonly repaintPanel: (focusKey?: string) => void;
-  readonly deferredTip?: string;
 }): ControlsTab {
   let cancelCapture: (() => void) | null = null;
 
@@ -54,6 +49,15 @@ export function createControlsTab(opts: {
       window.removeEventListener('blur', stop);
       paintKeyChip(chip, opts.current().keyBindings[action]);
     };
+    const take = (event: Event, binding: string): void => {
+      event.preventDefault();
+      event.stopPropagation();
+      const next = assignBinding(opts.current().keyBindings, action, binding);
+      void opts.update({ keyBindings: next }).then((applied) => {
+        stop();
+        if (applied) opts.repaintPanel(`binding:${action}`);
+      });
+    };
     const onKey = (event: KeyboardEvent): void => {
       if (!chip.isConnected) {
         stop();
@@ -67,13 +71,7 @@ export function createControlsTab(opts: {
       }
       const binding = bindingFromKeyboardEvent(event);
       if (binding === null || !bindingAllowedFor(action, binding)) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const next = assignBinding(opts.current().keyBindings, action, binding);
-      void opts.update({ keyBindings: next }).then((applied) => {
-        stop();
-        if (applied) opts.repaintPanel(`binding:${action}`);
-      });
+      take(event, binding);
     };
     const onMouse = (event: MouseEvent): void => {
       const binding = bindingFromMouseEvent(event);
@@ -81,13 +79,7 @@ export function createControlsTab(opts: {
         if (event.target !== chip) stop();
         return;
       }
-      event.preventDefault();
-      event.stopPropagation();
-      const next = assignBinding(opts.current().keyBindings, action, binding);
-      void opts.update({ keyBindings: next }).then((applied) => {
-        stop();
-        if (applied) opts.repaintPanel(`binding:${action}`);
-      });
+      take(event, binding);
     };
     cancelCapture = stop;
     window.addEventListener('keydown', onKey, true);
@@ -105,7 +97,7 @@ export function createControlsTab(opts: {
       chip.dataset.settingsFocus = `binding:${action}`;
       paintKeyChip(chip, bindings[action]);
       chip.addEventListener('click', () => startCapture(action, chip));
-      return opts.settingRow(text.bindings[action], chip, {
+      return settingRow(text.bindings[action], chip, {
         tip: [
           action === 'workFlagOrder'
             ? text.pointerBindingRebindTip
@@ -115,7 +107,6 @@ export function createControlsTab(opts: {
           ...(RECALL_ACTIONS.has(action) ? [text.recallSelectedTip] : []),
           ...(action === 'hudToggle' ? [text.hudToggleTip] : []),
           ...(isSpectatorAction(action) ? [text.spectatorKeyTip] : []),
-          ...(opts.deferredTip === undefined ? [] : [opts.deferredTip]),
         ].join(' '),
       });
     });
@@ -123,7 +114,7 @@ export function createControlsTab(opts: {
       const chip = document.createElement('span');
       chip.className = 'main-menu__settings-key is-fixed';
       chip.textContent = keys;
-      return opts.settingRow(label, chip, { tip: text.bindingFixedTip });
+      return settingRow(label, chip, { tip: text.bindingFixedTip });
     };
     return [
       ...rebindable,

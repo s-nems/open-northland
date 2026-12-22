@@ -1,10 +1,5 @@
 import { messages } from '@open-northland/i18n';
-import {
-  PIXEL_ART_SCALERS,
-  type PixelArtScaler,
-  SELECTION_STYLES,
-  type SelectionStyle,
-} from '@open-northland/render';
+import { PIXEL_ART_SCALERS, type PixelArtScaler, SELECTION_STYLES } from '@open-northland/render';
 import {
   UI_SCALE_FACTOR_MAX,
   UI_SCALE_FACTOR_MIN,
@@ -14,15 +9,15 @@ import { dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { teamColourStrengthControl } from '../accessibility/team-colour-control.js';
 import { MINIMAP_FRAME_IMAGES, MINIMAP_FRAMES, type MinimapFrame } from '../minimap/frames.js';
 import { cursorConfineAvailable } from '../page/cursor-confine.js';
-import { segControl, settingRow, settingsHeading, sliderControl, togglePill } from './controls.js';
+import { segControl, settingRow, settingsHeading, sliderControl } from './controls.js';
 import { cursorSettingsRows } from './cursor-rows.js';
 import type { DisplayMode } from './display-mode.js';
 import type { SettingsPageStore } from './page.js';
+import { choiceSegments, markSegment, markSlider, switchRow } from './rows.js';
 import {
   COLOR_BLIND_FILTERS,
   type ColorBlindFilter,
   CURSOR_CONFINES,
-  type CursorConfine,
   type FpsLimit,
   type MenuSettings,
   RENDER_SCALE_MAX,
@@ -55,7 +50,6 @@ export function graphicsSettingsRows(
   liveDisplayMode: () => DisplayMode,
   requestDisplayMode: (mode: DisplayMode) => void,
   applyUiScale: (value: number) => Promise<void>,
-  markSegment: (root: HTMLElement, prefix: string) => void,
 ): HTMLElement[] {
   const text = messages().mainMenu.settings;
   const deferredTip = (tip: string): string =>
@@ -89,8 +83,7 @@ export function graphicsSettingsRows(
         ? `${Math.round(value * 100)}% (×${store.effectiveUiScaleFor(value).toFixed(2)})`
         : `×${store.pinnedUiScale.toFixed(2)}`,
   });
-  const uiScaleInput = uiScale.querySelector<HTMLInputElement>('input[type="range"]');
-  if (uiScaleInput !== null) uiScaleInput.dataset.settingsFocus = 'ui-scale';
+  markSlider(uiScale, 'ui-scale');
   const renderScale = sliderControl(text.renderScale, {
     min: RENDER_SCALE_MIN,
     max: RENDER_SCALE_MAX,
@@ -100,13 +93,7 @@ export function graphicsSettingsRows(
       void store.update({ renderScale: value });
     },
   });
-  const renderScaleInput = renderScale.querySelector<HTMLInputElement>('input[type="range"]');
-  if (renderScaleInput !== null) renderScaleInput.dataset.settingsFocus = 'render-scale';
-  const integerScaling = togglePill(settings.integerScaling, (enabled) => {
-    void store.update({ integerScaling: enabled });
-  });
-  integerScaling.setAttribute('aria-label', text.integerScaling);
-  integerScaling.dataset.settingsFocus = 'integer-scaling';
+  markSlider(renderScale, 'render-scale');
   const fpsSeg = segControl<FpsChoice>(
     [
       { id: 'fps30', label: '30 FPS' },
@@ -120,26 +107,6 @@ export function graphicsSettingsRows(
     },
   );
   markSegment(fpsSeg.root, 'fps');
-  const postFx = togglePill(settings.postFxEnabled, (enabled) => {
-    void store.update({ postFxEnabled: enabled });
-  });
-  postFx.setAttribute('aria-label', text.postFx);
-  postFx.dataset.settingsFocus = 'post-fx';
-  const occlusionFill = togglePill(settings.occlusionFill, (enabled) => {
-    void store.update({ occlusionFill: enabled });
-  });
-  occlusionFill.setAttribute('aria-label', text.occlusionFill);
-  occlusionFill.dataset.settingsFocus = 'occlusionFill';
-  const occlusionOutline = togglePill(settings.occlusionOutline, (enabled) => {
-    void store.update({ occlusionOutline: enabled });
-  });
-  occlusionOutline.setAttribute('aria-label', text.occlusionOutline);
-  occlusionOutline.dataset.settingsFocus = 'occlusionOutline';
-  const smoothing = togglePill(settings.spriteSmoothing, (enabled) => {
-    void store.update({ spriteSmoothing: enabled });
-  });
-  smoothing.setAttribute('aria-label', text.spriteSmoothing);
-  smoothing.dataset.settingsFocus = 'sprite-smoothing';
   const filterLabels: Readonly<Record<FilterChoice, string>> = {
     off: text.pixelArtFilterOff,
     xbr: text.pixelArtFilterXbr,
@@ -163,26 +130,13 @@ export function graphicsSettingsRows(
     },
   );
   markSegment(filter.root, 'pixel-art-filter');
-  const selectionStyle = segControl<SelectionStyle>(
+  const selectionStyle = choiceSegments(
+    store,
+    'selectionStyle',
     SELECTION_STYLES.map((id) => ({ id, label: text.selectionStyles[id] })),
-    settings.selectionStyle,
-    (style) => {
-      void store.update({ selectionStyle: style });
-      selectionStyle.setActive(style);
-    },
+    'selection-style',
   );
-  markSegment(selectionStyle.root, 'selection-style');
-  selectionStyle.root.classList.add('main-menu__selection-styles');
-  const hoverOutline = togglePill(settings.hoverOutline, (enabled) => {
-    void store.update({ hoverOutline: enabled });
-  });
-  hoverOutline.setAttribute('aria-label', text.hoverOutline);
-  hoverOutline.dataset.settingsFocus = 'hoverOutline';
-  const cursorHints = togglePill(settings.cursorHints, (enabled) => {
-    void store.update({ cursorHints: enabled });
-  });
-  cursorHints.setAttribute('aria-label', text.cursorHints);
-  cursorHints.dataset.settingsFocus = 'cursorHints';
+  selectionStyle.classList.add('main-menu__selection-styles');
   const minimapFrame = dropdownControl<MinimapFrame>({
     label: text.minimapFrame,
     className: 'main-menu__dropdown',
@@ -198,16 +152,6 @@ export function graphicsSettingsRows(
     },
   });
   minimapFrame.root.classList.add('main-menu__minimap-frames');
-  const groupNumbers = togglePill(settings.groupNumbers, (enabled) => {
-    void store.update({ groupNumbers: enabled });
-  });
-  groupNumbers.setAttribute('aria-label', text.groupNumbers);
-  groupNumbers.dataset.settingsFocus = 'groupNumbers';
-  const fpsCounter = togglePill(settings.fpsCounter, (enabled) => {
-    void store.update({ fpsCounter: enabled });
-  });
-  fpsCounter.setAttribute('aria-label', text.fpsCounter);
-  fpsCounter.dataset.settingsFocus = 'fpsCounter';
   const enhancementToggles = (
     [
       'softShadows',
@@ -222,14 +166,7 @@ export function graphicsSettingsRows(
       'bonesFade',
       'equipmentEffects',
     ] as const
-  ).map((key) => {
-    const toggle = togglePill(settings[key], (enabled) => {
-      void store.update({ [key]: enabled });
-    });
-    toggle.setAttribute('aria-label', text[key]);
-    toggle.dataset.settingsFocus = key;
-    return settingRow(text[key], toggle, { tip: liveTip(text[`${key}Tip`]) });
-  });
+  ).map((key) => switchRow(store, key, { label: text[key], focus: key, tip: liveTip(text[`${key}Tip`]) }));
   const teamColours = teamColourStrengthControl(
     text.teamColorStrength,
     settings.teamColorStrength,
@@ -253,42 +190,75 @@ export function graphicsSettingsRows(
       colorBlindFilter.setActive(choice);
     },
   });
-  const cursorConfine = segControl<CursorConfine>(
+  const cursorConfine = choiceSegments(
+    store,
+    'cursorConfine',
     CURSOR_CONFINES.map((id) => ({ id, label: text.cursorConfineModes[id] })),
-    settings.cursorConfine,
-    (mode) => {
-      void store.update({ cursorConfine: mode });
-      cursorConfine.setActive(mode);
-    },
+    'cursor-confine',
   );
-  markSegment(cursorConfine.root, 'cursor-confine');
   return [
     settingsHeading(text.displayHeading),
     settingRow(text.displayMode, displaySeg.root),
     ...(cursorConfineAvailable()
-      ? [settingRow(text.cursorConfine, cursorConfine.root, { tip: text.cursorConfineTip })]
+      ? [settingRow(text.cursorConfine, cursorConfine, { tip: text.cursorConfineTip })]
       : []),
     settingRow(text.uiScale, uiScale, {
       tip: store.pinnedUiScale === null ? text.uiScaleTip : text.uiScalePinnedTip,
     }),
     settingRow(text.renderScale, renderScale, { tip: deferredTip(text.renderScaleTip) }),
-    settingRow(text.integerScaling, integerScaling, { tip: text.integerScalingTip }),
+    switchRow(store, 'integerScaling', {
+      label: text.integerScaling,
+      focus: 'integer-scaling',
+      tip: text.integerScalingTip,
+    }),
     settingRow(text.fpsLimit, fpsSeg.root, { tip: liveTip(text.fpsLimitTip) }),
-    ...cursorSettingsRows(store, markSegment),
+    ...cursorSettingsRows(store),
     settingsHeading(text.interfaceHeading),
-    settingRow(text.selectionStyle, selectionStyle.root, { tip: text.selectionStyleTip }),
-    settingRow(text.hoverOutline, hoverOutline, { tip: liveTip(text.hoverOutlineTip) }),
-    settingRow(text.cursorHints, cursorHints, { tip: liveTip(text.cursorHintsTip) }),
-    settingRow(text.groupNumbers, groupNumbers, { tip: liveTip(text.groupNumbersTip) }),
+    settingRow(text.selectionStyle, selectionStyle, { tip: text.selectionStyleTip }),
+    switchRow(store, 'hoverOutline', {
+      label: text.hoverOutline,
+      focus: 'hoverOutline',
+      tip: liveTip(text.hoverOutlineTip),
+    }),
+    switchRow(store, 'cursorHints', {
+      label: text.cursorHints,
+      focus: 'cursorHints',
+      tip: liveTip(text.cursorHintsTip),
+    }),
+    switchRow(store, 'groupNumbers', {
+      label: text.groupNumbers,
+      focus: 'groupNumbers',
+      tip: liveTip(text.groupNumbersTip),
+    }),
     settingRow(text.minimapFrame, minimapFrame.root, { tip: text.minimapFrameTip }),
-    settingRow(text.fpsCounter, fpsCounter, { tip: liveTip(text.fpsCounterTip) }),
+    switchRow(store, 'fpsCounter', {
+      label: text.fpsCounter,
+      focus: 'fpsCounter',
+      tip: liveTip(text.fpsCounterTip),
+    }),
     settingsHeading(text.worldHeading),
     settingRow(text.pixelArtFilter, filter.root, { tip: liveTip(text.pixelArtFilterTip) }),
     ...enhancementToggles,
-    settingRow(text.spriteSmoothing, smoothing, { tip: deferredTip(text.spriteSmoothingTip) }),
-    settingRow(text.postFx, postFx, { tip: deferredTip(text.postFxTip) }),
-    settingRow(text.occlusionFill, occlusionFill, { tip: liveTip(text.occlusionFillTip) }),
-    settingRow(text.occlusionOutline, occlusionOutline, { tip: liveTip(text.occlusionOutlineTip) }),
+    switchRow(store, 'spriteSmoothing', {
+      label: text.spriteSmoothing,
+      focus: 'sprite-smoothing',
+      tip: deferredTip(text.spriteSmoothingTip),
+    }),
+    switchRow(store, 'postFxEnabled', {
+      label: text.postFx,
+      focus: 'post-fx',
+      tip: deferredTip(text.postFxTip),
+    }),
+    switchRow(store, 'occlusionFill', {
+      label: text.occlusionFill,
+      focus: 'occlusionFill',
+      tip: liveTip(text.occlusionFillTip),
+    }),
+    switchRow(store, 'occlusionOutline', {
+      label: text.occlusionOutline,
+      focus: 'occlusionOutline',
+      tip: liveTip(text.occlusionOutlineTip),
+    }),
     settingsHeading(text.accessibilityHeading),
     settingRow(text.teamColorStrength, teamColours, { tip: liveTip(text.teamColorStrengthTip) }),
     settingRow(text.colorBlindFilter, colorBlindFilter.root, { tip: liveTip(text.colorBlindFilterTip) }),
