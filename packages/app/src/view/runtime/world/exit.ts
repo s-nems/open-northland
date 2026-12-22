@@ -8,7 +8,7 @@ export interface WorldExit {
    * again; the caller answers the rejection.
    */
   leave<S, T>(ready: () => S | Promise<S>, go: (readied: S) => Promise<T>): Promise<T> | null;
-  /** Calls `run` should the way out under way fall through, for a script's handover, which nobody
+  /** Calls `run` should the way out under way fall through, for a script's handover or end, which nobody
    *  presses again. */
   onFree(run: () => void): void;
 }

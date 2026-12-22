@@ -48,6 +48,24 @@ describe('createWaysOut', () => {
     }
   });
 
+  it('ends the game for its script once the way out under way falls through, as no menu press does', async () => {
+    const exit = createWorldExit({ hold: () => {}, release: () => {}, record: () => Promise.resolve() });
+    const { waysOut, trace } = ways({
+      exit,
+      sharedClock: true,
+      onReturnToMenu: () => trace.push('menu'),
+    });
+    const reload = (): Promise<never> => Promise.reject(new Error('the game cannot be staged'));
+    const pressedDuring = exit.leave(() => undefined, reload);
+    waysOut.toMenu();
+    await expect(pressedDuring).rejects.toThrow('cannot be staged');
+    expect(trace).toEqual([]);
+    const endedDuring = exit.leave(() => undefined, reload);
+    waysOut.endOfScript();
+    await expect(endedDuring).rejects.toThrow('cannot be staged');
+    await vi.waitFor(() => expect(trace).toEqual(['destroy', 'menu']), { interval: 1 });
+  });
+
   it('offers a room neither its editor nor the match over again', () => {
     const local = ways().waysOut;
     const room = ways({ sharedClock: true }).waysOut;

@@ -1209,7 +1209,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         verdict.finish('victory');
       } else {
         // A restored world can be over before its view stands, which nothing could then take down whole.
-        void mountedSettings.then(waysOut.toMenu);
+        void mountedSettings.then(waysOut.endOfScript);
       }
     };
 

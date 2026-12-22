@@ -12,6 +12,9 @@ import type { WorldExit } from './exit.js';
 /** The ways out of a running game its menus and its script offer. */
 export interface WaysOut {
   toMenu(): void;
+  /** To the menu as the script ends the game: with nobody to press it again, it waits for a way out
+   *  under way to fall through. */
+  endOfScript(): void;
   /** Back to the editor the match was started from; null for a match of any other start. */
   readonly toEditor: (() => void) | null;
   /** The match over again; null for a world that cannot start afresh. */
@@ -52,12 +55,21 @@ export function createWaysOut(deps: {
   };
   const editorReturn = sharedClock ? null : editorReturnOf(params);
   const plan = sharedClock ? null : replayPlan(params, deps.parentSave, deps.restartSubMission);
+  /** Whether the way was free to take. */
+  const leaveForMenu = (): boolean => {
+    const leaving = exit.leave(
+      () => undefined,
+      onReturnToMenu === undefined ? enterMenu : () => giveRoomUp(onReturnToMenu),
+    );
+    leaving?.catch((error: unknown) => diag.warn('boot', `leaving for the menu failed: ${String(error)}`));
+    return leaving !== null;
+  };
+  const endOfScript = (): void => {
+    if (!leaveForMenu()) exit.onFree(endOfScript);
+  };
   return {
-    toMenu() {
-      exit
-        .leave(() => undefined, onReturnToMenu === undefined ? enterMenu : () => giveRoomUp(onReturnToMenu))
-        ?.catch((error: unknown) => diag.warn('boot', `leaving for the menu failed: ${String(error)}`));
-    },
+    toMenu: () => void leaveForMenu(),
+    endOfScript,
     toEditor:
       editorReturn === null
         ? null
