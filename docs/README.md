@@ -7,7 +7,8 @@ Read the root contract first, then only the references needed for the task:
 | Understand package ownership or runtime flow | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Change simulation state or systems | `packages/sim/AGENTS.md`, then [ECS.md](ECS.md) |
 | Change generated content or joins | Package contract, then [DATA-FORMAT.md](DATA-FORMAT.md) |
-| Choose checks or reproduce a defect | [TESTING.md](TESTING.md) |
+| Choose checks, write or delete a test | [TESTING.md](TESTING.md) |
+| Use a wider suite, playtest, screenshot or benchmark tool | [TEST-TOOLS.md](TEST-TOOLS.md) |
 | Run the app, content conversion or diagnostics | Relevant section of [DEVELOPMENT.md](DEVELOPMENT.md) |
 | Add or check a translation overlay | [`translations/AGENTS.md`](../translations/AGENTS.md), then [DEVELOPMENT.md](DEVELOPMENT.md#translation-overlays) |
 | Select backlog work | The [issues](https://github.com/s-nems/open-northland/issues); `npm run tickets:list` for tickets not yet moved there |
@@ -43,8 +44,7 @@ already keeps the history. See [`tickets/README.md`](tickets/README.md) for thei
 ## Agent instructions
 
 The root [`./AGENTS.md`](../AGENTS.md) is the project-wide contract for coding agents. Package-local
-files add rules for `sim`, `render`, `audio`, `app`, `data`, `desktop`,
-and original-game extraction.
+files add rules for their folder.
 
 `CLAUDE.md` only loads the nearest `./AGENTS.md`; Codex reads `./AGENTS.md` directly.
 

@@ -245,10 +245,9 @@ For a schema or pipeline change:
 1. update the schema and decoder together;
 2. add a synthetic decoder or loader test;
 3. update consumers without adding a second interpretation of the same field;
-4. run `npm run test:pipeline` against the local mod;
-5. run `npm run test:content` when existing local content consumers changed;
-6. bump `IR_VERSION` for a breaking shape change, or for an addition generated content must carry
-   for real rather than by default.
+4. bump `IR_VERSION`, for a new lane too;
+5. rebuild `content/` once and look at the changed part of `content/ir.json` and at the maps or graphics it
+   feeds. The nightly run converts everything and runs the real-content tests.
 
 A change to the map documents alone keeps `IR_VERSION` and follows "Map documents" above.
 

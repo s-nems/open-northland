@@ -11,7 +11,7 @@ import { type BenchWorldOptions, benchWorld } from './world.js';
  * The sim's per-system benchmark on a synthetic world - `npm run bench:sim`. It measures what golden
  * rule 6 (AGENTS.md) asserts and no test can: that per-tick cost scales with active work, not
  * entities². Content is the clean-room sandbox set, so this benchmark runs on any checkout;
- * `npm run bench:map` measures a real decoded map instead. See docs/TESTING.md for how both fit the
+ * `npm run bench:map` measures a real decoded map instead. See docs/TEST-TOOLS.md for how both fit the
  * pyramid.
  *
  * Knobs (env, all optional): `ON_BENCH_SETTLEMENTS`, `ON_BENCH_FIGHTERS`, `ON_BENCH_HUNTERS`,

@@ -3,7 +3,7 @@
 Which maps a playtest session has driven to their end, and what it found. One row per map in
 `content/maps-index.json` and per sub-map it holds, named as its files are served
 (`<map id>.sub-<sub-map id>`); a session updates its row in the commit that closes the session.
-Method and tools: [TESTING.md](TESTING.md#mission-playtests).
+Method and tools: [TEST-TOOLS.md](TEST-TOOLS.md#mission-playtests).
 
 Status values: `–` not tested, `wip` session in progress, `ok` reached the map's end with every
 main objective through ordinary play or a logged forced step, `issues` reached the end but left

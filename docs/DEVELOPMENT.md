@@ -11,9 +11,8 @@ npm run dev             # browser development server (builds missing or stale co
 npm run desktop         # Electron development build
 npm run relay           # lockstep relay server on PORT (default 8765)
 npm run build           # content step, typecheck and browser app build with per-mode JS size
-npm test                # normal Vitest suite (fast tier)
-npm run test:slow       # slow tier: scale, long-run and real-time tests
-npm test -- scenario    # test files matching a path fragment (includes full typecheck)
+npm run test:changed    # lint, types and the tests of what changed: the check of a finished change
+npm test                # the whole fast tier, which CI and the nightly run own
 npm run test:watch      # watch mode
 npm run check           # Biome formatting and lint checks
 npm run check:fix       # apply safe formatting and lint fixes
@@ -23,8 +22,8 @@ npm run check:translations # validate the translation overlays under translation
 npm run tickets:list    # priority-sorted ticket view
 ```
 
-Use `npm install` only when dependencies or the lockfile need to change. For the shorter edit/test
-loop and completion checks without duplicate typechecking, see [TESTING.md](TESTING.md#standard-gates).
+Use `npm install` only when dependencies or the lockfile need to change. [TESTING.md](TESTING.md)
+says which tests to run and when.
 
 `dev` and `shot` use the workspace packages' `source` exports directly. Vite watches their source
 files; no separate compiler is needed. Changes to the client identity inputs (the sources of the
@@ -87,27 +86,16 @@ The endpoint reports the serving PID, branch/HEAD at startup and content directo
 does not prove identity. An older server without this endpoint must be restarted. The build hash
 covers multiplayer identity inputs, not assets or every rendering module.
 
-After the last edit or rebase, run verification, open the **same URL** in a browser, inspect console
-errors and exercise the changed behavior. For real maps also check `/maps-index.json` and the chosen
-map load. The worktree's `content/` starts as a clone or copy of the primary checkout's tree when that
-tree matches this checkout's archive, IR version and translations ([Local game content](#local-game-content)),
-so a task that writes content changes only its own copy. If the primary content is absent, prepare it
-there first; never hand off the fallback app as a real-map preview. Browser verification is required
-even when identity matches, especially for asset changes.
+When the change is finished, open its URL once, exercise the changed behavior and look at the console.
+The worktree's `content/` starts as a clone of the primary checkout's when that matches this checkout's
+archive, IR version and translations ([Local game content](#local-game-content)); if the primary has none,
+build it there first. The fallback app is no preview of a real map.
 
-Immediately before handoff, rerun `dev:verify` and give a clickable link to the tested map/scene,
-the checkout/branch, and any remaining human checks. Before integration, keep the task preview
-available. After integration, verify the primary app on `:5173` from the primary checkout and hand
-off that URL. The primary app must actually contain the integrated change.
-
-At session cleanup, stop **all temporary servers started by this session**, including abandoned
-attempts and test harnesses. Check recorded PIDs against their current command/cwd before stopping
-them; stop their Node/Vite children too, not just the npm wrapper. Wait for exit, then use
-`npm run dev:ports` to confirm the task listeners disappeared before deleting their worktree.
-Do this on failure/cancellation too. Leave the primary development server and other sessions'
-processes alone; never use `killall node`, `pkill node`, or kill by port alone. Retain a task server
-only on explicit user request and report its PID/port. `npm run dev:reset` explicitly replaces the
-primary server and must not be used to start a worktree preview.
+Give the clickable link to the tested map or scene and name what a human still has to judge. Keep the
+preview running until the change is integrated, then stop every server the session started, by PID and with
+its Node and Vite children, before deleting the worktree. Leave other sessions' servers alone: no
+`killall node`, `pkill node` or kill by port. `npm run dev:reset` replaces the primary server and is not for
+previews.
 
 ## Local game content
 
@@ -206,7 +194,7 @@ workspace built (`npx tsc --build`).
 `translations/<lang>/` holds text the data pack does not ship: imported fan translations and the
 project's own translations and edits, as JSON overlays the pipeline applies while it converts. A map
 overlay is filed under the SHA-256 of the map's raw `map.dat`. [`translations/AGENTS.md`](../translations/AGENTS.md)
-owns the layout and the rules.
+owns the rules.
 
 ```bash
 npm run check:translations
@@ -364,7 +352,7 @@ the delay through the proxy, plus the connection events; stdout gets the events 
 
 Latency is one way, so a round trip is twice it; caps are in Mbit/s or KiB/s as written. These are
 not the load lab's profiles of the same names: its `home` is a 40 ms round trip at 1 / 6 MiB/s (see
-[Multiplayer load lab](TESTING.md#multiplayer-load-lab)).
+[Multiplayer load lab](TEST-TOOLS.md#multiplayer-load-lab)).
 
 | Profile | One-way latency | Jitter | Up / down cap | Stalls | Flapping |
 | --- | --- | --- | --- | --- | --- |

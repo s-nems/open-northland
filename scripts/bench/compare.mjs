@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Argv wrapper for the benchmark A/B (docs/TESTING.md "Benchmarks and long runs"):
+// Argv wrapper for the benchmark A/B (docs/TEST-TOOLS.md "Benchmarks and long runs"):
 //   npm run bench:compare                              the two most recent runs of one world
 //   npm run bench:compare -- before.json after.json    two named reports
 // The comparison itself is typed TS under packages/app/bench so the report shapes live in one place;

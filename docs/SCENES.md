@@ -213,7 +213,7 @@ automatic script execution and `debug=missions`. The menu lists it under test sc
 so save/load uses the real map identity. Explicit mission and fog overrides remain effective.
 
 Real-map scenes live in `scenes/map-scenes.ts`, separately from synthetic `SceneDefinition` worlds.
-Their headless checks require owned content and run under `npm run test:content`:
+Their headless checks need generated content (`npx vitest run --project=content <file>`):
 `packages/app/test/real-content/missions/mission-acceptance.test.ts` exercises the untouched script's opening,
 the hero's ordinary move order to reinforcements, and identical continuation after save/load.
 `packages/app/test/scenes/map-scenes.test.ts` checks routing and the execution-log projection without

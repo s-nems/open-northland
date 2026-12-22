@@ -31,7 +31,7 @@ const CONTENT_TESTS = 'packages/app/test/real-content/**/*.test.ts';
 
 /**
  * The slow tier: scale, long-run and real-time files that `npm run test:slow` and CI run, and
- * `npm test` skips. docs/TESTING.md says which changes run them before integration.
+ * `npm test` skips.
  */
 const SLOW_APP_TESTS = [
   'packages/app/test/view/unit-controls/orders/army-march.test.ts',

@@ -35,16 +35,14 @@ need; answer `n` to build without it. Those steps are in [`docs/DEVELOPMENT.md`]
 Read [`AGENTS.md`](AGENTS.md). It is written for both contributors and coding agents and contains the
 rules that protect determinism, content boundaries, and performance.
 
-Run the standard gates:
+Run the check of your change once it is finished:
 
 ```bash
-npm run check
-npm run build
-npm test
+npm run test:changed
 ```
 
-Also run the narrowest relevant tests while working. Pipeline and real-content changes have extra
-local gates described in [`docs/TESTING.md`](docs/TESTING.md).
+It lints, typechecks and runs the tests that belong to the files you changed. CI runs the whole suite on the
+pull request. [`docs/TESTING.md`](docs/TESTING.md) lists the few changes that need another look.
 
 Keep these points in mind:
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Guard + runner for the manual real-content suite (docs/TESTING.md "Real-content test modes"):
+// Guard + runner for the manual real-content suite (docs/TEST-TOOLS.md "Real-content test modes"):
 // hard-fails when the IR under test is absent - the suite itself runIf-SKIPS without it, so this
 // explicit mode is the one that refuses to pass vacuously - then runs the `content` vitest project,
 // which plain `npm test` filters out. `ON_CONTENT_DIR` (absolute or repo-relative) overrides the

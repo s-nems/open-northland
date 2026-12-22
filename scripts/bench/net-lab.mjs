@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Guard + runner for the headless multiplayer load lab (docs/TESTING.md "Benchmarks and long runs").
+// Guard + runner for the headless multiplayer load lab (docs/TEST-TOOLS.md "Benchmarks and long runs").
 // The lab drives the relay through the network tests' headless clients, which live outside the bench
 // project's root, so it is bundled from source here instead of compiled by `tsconfig.bench.json`.
 // Arguments after `--` go to the lab; `--help` lists them.

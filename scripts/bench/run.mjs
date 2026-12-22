@@ -1,4 +1,4 @@
-// Shared plumbing for the benchmark entry points (docs/TESTING.md "Benchmarks and long runs").
+// Shared plumbing for the benchmark entry points (docs/TEST-TOOLS.md "Benchmarks and long runs").
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { basename, dirname, resolve, sep } from 'node:path';
