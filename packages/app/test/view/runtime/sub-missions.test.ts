@@ -215,6 +215,21 @@ describe('createSubMissions', () => {
     expect(pending.storePendingLoad).toHaveBeenCalledTimes(2);
   });
 
+  it('offers staying on when the session does not answer the capture', async () => {
+    const deps = { ...subMapDeps(), captureSave: () => new Promise<SaveGame>(() => undefined) };
+    vi.useFakeTimers();
+    try {
+      createSubMissions(deps).onEvents([start]);
+      await vi.runAllTimersAsync();
+    } finally {
+      vi.useRealTimers();
+    }
+    const [stay] = buttons();
+    expect(stay?.textContent).toBe(messages().subMission.stay);
+    stay?.click();
+    expect(deps.resume).toHaveBeenCalledOnce();
+  });
+
   it('yields to a way out already under way, and hands over once that one falls through', async () => {
     const exit = worldExit();
     let fallThrough: () => void = () => undefined;

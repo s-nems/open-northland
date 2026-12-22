@@ -21,6 +21,8 @@ import type { SessionHost } from '@open-northland/world/session/index';
 import { compressSaveText, type SaveBytes } from '@open-northland/world/session/save-files/codec';
 import type { ReplayOffer } from '../../hud/dom/match-result.js';
 import { openSubMissionWindow } from '../../hud/dom/sub-mission-window.js';
+import { answerWithin } from './save-load/answer-within.js';
+import { LEAVING_CAPTURE_LIMIT_MS } from './save-load/controller.js';
 import { clearPendingLoad, storePendingLoad } from './save-load/pending-store.js';
 import { relaunchSearch } from './save-load/relaunch.js';
 import type { SavedView } from './save-load/view-state.js';
@@ -134,7 +136,7 @@ export function createSubMissions(deps: SubMissionDeps): {
     if (deps.prepare === undefined || deps.worldToken === null)
       throw new Error('This world cannot load sub-missions');
     const capture = deps.captureSave ?? ((options: ExportSaveOptions) => deps.host.exportSave(options));
-    const current = await capture({
+    const captured = capture({
       mapId: deps.worldToken,
       ...(deps.subMapId === null ? {} : { subMapId: deps.subMapId }),
       ...(deps.mapRulesFingerprint === null ? {} : { mapRulesFingerprint: deps.mapRulesFingerprint }),
@@ -143,6 +145,7 @@ export function createSubMissions(deps: SubMissionDeps): {
       ...(deps.presentation !== undefined ? { presentation: deps.presentation() } : {}),
       ...(deps.parent !== undefined ? { parent: deps.parent } : {}),
     });
+    const current = await answerWithin(captured, LEAVING_CAPTURE_LIMIT_MS);
     const target = parseSaveGame(await deps.prepare(transition, current));
     const search = relaunchSearch(target.header);
     if (search === null) throw new Error('Sub-mission has no map identity');
