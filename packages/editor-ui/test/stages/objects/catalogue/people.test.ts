@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 
+import { CIVILIAN_PROFESSION } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
+import type { OwnedEntry } from '../../../../src/stages/objects/catalogue/entries.js';
+import { createPeopleTiles } from '../../../../src/stages/objects/catalogue/people.js';
 import {
   armedStage,
   chooseChip,
@@ -101,5 +104,45 @@ describe('the tiles of „Ludzie”', () => {
       )?.textContent,
     ]).toEqual([expect.stringContaining('Kowal'), 'Osadnik']);
     stage.dispose();
+  });
+
+  it('finds the same kind on another people, and what his tile places there for a person it lacks', () => {
+    const unit = (tribe: string, slug: string, person: OwnedEntry['person']): OwnedEntry => ({
+      thing: 'owned',
+      kind: person === null ? 'building' : 'person',
+      slug,
+      group: null,
+      tribe,
+      house: null,
+      looks: 0,
+      people: tribe,
+      label: slug,
+      person,
+      search: { name: [], graphic: [], place: [] },
+    });
+    const settler = (tribe: string, profession: string) =>
+      unit(tribe, profession, { identity: { profession }, tile: 'settler', picked: profession });
+    const [bakery, smithy, frankBakery] = [
+      unit('viking', 'bakery', null),
+      unit('viking', 'smithy', null),
+      unit('frank', 'bakery', null),
+    ];
+    const [baker, smith] = [settler('viking', 'baker'), settler('viking', 'smith')];
+    const [frankMan, frankBaker] = [settler('frank', CIVILIAN_PROFESSION), settler('frank', 'baker')];
+    const tiles = createPeopleTiles([bakery, smithy, baker, smith, frankBakery, frankMan, frankBaker], {
+      soldier: '',
+      settler: '',
+      woman: '',
+      child: '',
+      baby: '',
+    });
+    expect([bakery, smithy, baker, smith].map((entry) => tiles.alike(entry, 'frank'))).toEqual([
+      frankBakery,
+      undefined,
+      frankBaker,
+      frankMan,
+    ]);
+    tiles.pick(frankBaker);
+    expect(tiles.alike(smith, 'frank')).toBe(frankBaker);
   });
 });

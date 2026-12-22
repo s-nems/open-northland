@@ -18,9 +18,7 @@ import { BRUSH_SIZE, steppedBrushSize } from '@open-northland/editor/terrain';
 import { formatMessage } from '@open-northland/i18n';
 import type { GroundTable, GroupId, RuleId, TextId, UnitId } from '@open-northland/map-format';
 import type { MapObjectSprite } from '@open-northland/render';
-import { GLYPH } from '@open-northland/ui/icons';
 import { element, setHidden, setTip } from '@open-northland/ui/parts/dom';
-import { pictureSlot } from '@open-northland/ui/static-picture';
 import type { Tile } from '@open-northland/world-view/picking';
 import { LEFT_BUTTON } from '../../controls/pointer-buttons.js';
 import { createBrushRows } from '../../controls/tool-card/brush-rows.js';
@@ -55,7 +53,7 @@ import {
   ofNation,
   type ShoalEntry,
 } from './catalogue/entries.js';
-import { createPeopleTiles, sameIdentity } from './catalogue/people.js';
+import { createPeopleTiles } from './catalogue/people.js';
 import { createEraseOptions } from './erase/erase-options.js';
 import { createEraseTool, type EraserOptions } from './erase/erase-tool.js';
 import { createFindFoot } from './find.js';
@@ -70,6 +68,7 @@ import { createPlacingKit } from './owned/placing-kit.js';
 import { createPlacingLook } from './owned/placing-look.js';
 import { createOwnedUnits, ownedCatalogue } from './owned/units.js';
 import { createAssortmentArt } from './picker/assortment-art.js';
+import { createCardHead } from './picker/card-head.js';
 import {
   choiceSection,
   type HousePicture,
@@ -753,34 +752,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     card.element,
   );
 
-  /** The title of the card for `choice`: its name, a person of a tile's lists under the tile's. */
-  const titleOf = (choice: PlaceChoice): string =>
-    (choice.thing === 'owned' ? choice.person?.picked : undefined) ?? choice.label;
-  /** The choice the card's head pictures, so the picture is drawn once a choice. */
-  let pictured: PlaceChoice | null = null;
-  /** The card's head: what „Postaw” has armed, with its picture and its place in the catalogue, or the
-   *  tool by its name. */
-  function showHead(): void {
-    if (tool !== 'place') {
-      pictured = null;
-      setHidden(card.art, true);
-      card.name({ title: tool === 'pointer' ? '' : words.tools[tool], kind: null });
-      return;
-    }
-    const place = words.sections[choiceSection(chosen)].label;
-    card.name({
-      title: titleOf(chosen),
-      kind: chosen.thing === 'assortment' ? formatMessage(words.card.set, { place }) : place,
-    });
-    setHidden(card.art, false);
-    if (pictured === chosen) return;
-    pictured = chosen;
-    const image = pictureSlot();
-    card.art.replaceChildren(image);
-    void pickerKinds.look.paint(chosen, image).then((drawn) => {
-      if (!drawn) image.replaceWith(element('span', 'editor-objects__blank', GLYPH.star));
-    });
-  }
+  const cardHead = createCardHead(words, card, (choice, image) => pickerKinds.look.paint(choice, image));
   /** The properties of the choice as „Postaw” holds them, and the groups they leave empty hidden. */
   function showProperties(): void {
     const placing = tool === 'place';
@@ -844,7 +816,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     setHidden(card.element, tool === 'pointer');
     // Without the catalogue beside it the card takes the block's height.
     card.element.toggleAttribute('data-alone', !placing);
-    showHead();
+    cardHead.show(tool, chosen);
     card.caption(
       'properties',
       placing ? words.card.properties : tool === 'erase' ? words.eraser.filter : null,
@@ -956,23 +928,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     picker.refresh();
     const nation = nations.nation();
     if (chosen.thing !== 'owned' || ofNation(chosen, nation)) return;
-    const { kind, slug, person } = chosen;
-    const same = placeable.find(
-      (entry) =>
-        entry.thing === 'owned' &&
-        entry.kind === kind &&
-        ofNation(entry, nation) &&
-        (person === null
-          ? entry.slug === slug
-          : entry.person !== null && sameIdentity(entry.person.identity, person.identity)),
-    );
-    // A person this people lacks gives way to what its tile of his places.
-    const tile =
-      person === null || person.tile === null ? undefined : peopleTiles.tileAt(nation, person.tile);
-    const next =
-      same ??
-      (tile === undefined ? undefined : peopleTiles.pickOf(tile)) ??
-      picker.firstOf(entrySection(chosen));
+    const next = peopleTiles.alike(chosen, nation) ?? picker.firstOf(entrySection(chosen));
     if (next !== undefined) select(placedChoice(next), tool === 'place');
   }
   /** Place `choice` from now on with „Postaw”, taken up where `arm` says, the way the author chose, or
