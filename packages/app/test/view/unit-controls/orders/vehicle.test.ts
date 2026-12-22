@@ -576,7 +576,8 @@ describe('vehicle picks', () => {
       ]),
     );
     const { issued, controller } = harness(ships, { world });
-    expect(controller.issueDriveTo({ col: 16, row: 16 })).toBe(true);
+    const intent = { kind: 'driveFormation', tile: { col: 16, row: 16 } } as const;
+    controller.issueVehiclePlan({ kind: 'orders', groups: [{ vehicles: ships, intent }] }, false);
     const group = issued[0];
     if (group?.kind !== 'moveVehicleGroup') throw new Error('expected fleet drive');
     const goals = ships.map((ship) => group.members.find((member) => member.entity === ship));

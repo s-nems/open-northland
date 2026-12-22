@@ -68,7 +68,11 @@ const WORLD = snapshotOf([
   },
 ]);
 
-const drawnAt = (ref: number, kind: Pickable['kind'], node: { hx: number; hy: number }): Pickable => ({
+const drawnAt = (
+  ref: number,
+  kind: NonNullable<Pickable['kind']>,
+  node: { hx: number; hy: number },
+): Pickable => ({
   ref,
   kind,
   ...halfCellToScreen(node.hx, node.hy),

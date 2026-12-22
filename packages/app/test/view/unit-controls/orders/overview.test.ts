@@ -1,21 +1,26 @@
 import type { UiCue } from '@open-northland/audio';
+import { VEHICLE_SHIP_SMALL } from '@open-northland/content/catalog/ids/index';
 import { halfCellToScreen } from '@open-northland/render';
-import { type Command, fx, type WorldSnapshot } from '@open-northland/sim';
+import { type Command, fx, type PlayerCommand, type WorldSnapshot } from '@open-northland/sim';
 import { DEFAULT_KEY_BINDINGS } from '@open-northland/ui/keybindings';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { sandboxContent } from '@open-northland/world/game/sandbox/index';
-import { describe, expect, it } from 'vitest';
+import { fixedViewerSeat } from '@open-northland/world/game/viewer-seat';
+import { describe, expect, it, vi } from 'vitest';
 import { type Ent, snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import { createAnsweredOrders } from '../../../../src/view/unit-controls/orders/answered.js';
+import type { MooringRule } from '../../../../src/view/unit-controls/orders/berths.js';
 import { createUnitOrderController } from '../../../../src/view/unit-controls/orders/controller.js';
 import {
   createOverviewOrders,
   type OverviewPress,
 } from '../../../../src/view/unit-controls/orders/overview.js';
-import type { VehicleOrderController } from '../../../../src/view/unit-controls/orders/vehicle.js';
+import { createVehicleOrderController } from '../../../../src/view/unit-controls/orders/vehicle.js';
 import {
   createPickModeController,
   type PickModeController,
 } from '../../../../src/view/unit-controls/pick-mode.js';
+import { createRightClickController } from '../../../../src/view/unit-controls/right-click/controller.js';
 import { createUnitSelection } from '../../../../src/view/unit-controls/selection.js';
 import type { UnitTargets } from '../../../../src/view/unit-controls/unit-targets.js';
 import { withPointHits } from '../../../support/point-hits.js';
@@ -35,8 +40,10 @@ const MIDDLE = 1;
 /** A far node the camera is nowhere near - the case the overview exists for. */
 const FAR_NODE = { hx: 25, hy: 27 };
 
-const WORLD: WorldSnapshot = snapshotOf(
-  [SCOUT, MATE].map(
+const SHIPS = [10, 11] as const;
+
+const WORLD: WorldSnapshot = snapshotOf([
+  ...[SCOUT, MATE].map(
     (unit): Ent => ({
       id: unit.id,
       components: {
@@ -45,7 +52,33 @@ const WORLD: WorldSnapshot = snapshotOf(
       },
     }),
   ),
-);
+  ...SHIPS.map(
+    (id, i): Ent => ({
+      id,
+      components: {
+        Vehicle: {
+          vehicleType: VEHICLE_SHIP_SMALL,
+          tribe: 1,
+          moored: false,
+          passengers: [],
+          vehicles: [],
+          carrier: null,
+        },
+        Owner: { player: HUMAN_PLAYER },
+        Position: { x: fx.fromInt(4 + 6 * i), y: fx.fromInt(2) },
+      },
+    }),
+  ),
+]);
+
+/** A rule by which a ship moors anywhere on the shore row and lies in the water above it. */
+const SHORE_ROW = FAR_NODE.hy;
+const SHORE: MooringRule = {
+  key: 'shore',
+  moors: (_col, row) => row === SHORE_ROW,
+  docks: (_col, row) => row < SHORE_ROW,
+  landOf: () => 0,
+};
 
 /** Nothing is pickable, so every press resolves to open ground. */
 const targets: UnitTargets = {
@@ -75,14 +108,9 @@ const pressOn = (
   return press(spot.x, spot.y, event as MouseEvent);
 };
 
-/** The selection's vehicles as the overview sees them: none, unless a test drives one. */
-type OverviewVehicles = Pick<VehicleOrderController, 'issueDriveTo' | 'selectedOwnVehicles'>;
-const NO_VEHICLES: OverviewVehicles = { issueDriveTo: () => false, selectedOwnVehicles: () => [] };
-
 function harness(
   workFlagBinding = DEFAULT_KEY_BINDINGS.workFlagOrder,
   wildlife: UnitTargets['wildlife'] = () => [],
-  vehicles: OverviewVehicles = NO_VEHICLES,
 ): {
   press: OverviewPress;
   pickMode: PickModeController;
@@ -94,30 +122,57 @@ function harness(
   const cues: UiCue[] = [];
   const selection = createUnitSelection(() => true);
   selection.apply([SCOUT.id], false);
-  const orders = createUnitOrderController({
+  const viewer = fixedViewerSeat(HUMAN_PLAYER);
+  const shared = {
     answered: createAnsweredOrders(),
-    camera: STILL_CAMERA,
-    selected: selection.ids,
-    targets: withPointHits({ ...targets, wildlife }),
     snapshot: () => WORLD,
+    targets: withPointHits({ ...targets, wildlife }),
     content: sandboxContent(),
     mapSize: MAP_SIZE,
-    toWorld: (clientX, clientY) => ({ x: clientX, y: clientY }),
-    enqueue: (command) => issued.push(command),
+    toWorld: (clientX: number, clientY: number) => ({ x: clientX, y: clientY }),
+    enqueue: (command: PlayerCommand) => issued.push(command),
+  };
+  const rightClick = createRightClickController({
+    context: () => ({
+      snapshot: WORLD,
+      content: shared.content,
+      viewer,
+      asks: {
+        tradeHouse: false,
+        equip: false,
+        mooring: true,
+        attach: false,
+        formation: false,
+        pinShip: false,
+      },
+    }),
+    selected: selection.ids,
+    targets: shared.targets,
+    clickHits: { doorMarkerAt: () => null, settlerProxyAt: () => null },
+    orders: () => orders,
+    vehicleOrders: () => vehicleOrders,
+    onOrderLimit: () => {},
+    openSettler: () => {},
+    cue: (cue) => cues.push(cue),
+  });
+  const orders = createUnitOrderController({
+    ...shared,
+    camera: STILL_CAMERA,
+    selected: rightClick.selected,
     selectOwnSettler: () => {},
     openActions: () => {},
   });
+  const vehicleOrders = createVehicleOrderController({
+    ...shared,
+    selected: rightClick.selected,
+    viewer,
+    askMooring: () => Promise.resolve(SHORE),
+  });
   const pickMode = createPickModeController({
+    ...shared,
     askPlaceSignpostAt: async () => true,
     cue: (cue) => cues.push(cue),
-    answered: createAnsweredOrders(),
-    snapshot: () => WORLD,
-    targets: withPointHits({ ...targets, wildlife }),
-    content: sandboxContent(),
-    mapSize: MAP_SIZE,
-    toWorld: (clientX, clientY) => ({ x: clientX, y: clientY }),
     nodeAt: () => ({ col: 0, row: 0 }),
-    enqueue: (command) => issued.push(command),
     orders: () => orders,
     vehicleOrders: () => {
       throw new Error('no vehicle order controller in this test');
@@ -126,8 +181,8 @@ function harness(
   });
   const press = createOverviewOrders({
     pickMode,
+    rightClick,
     orders: () => orders,
-    vehicleOrders: () => vehicles,
     workFlagBinding: () => workFlagBinding,
     cue: (cue) => {
       cues.push(cue);
@@ -161,6 +216,35 @@ describe('orders named on the map overview', () => {
     pressOn(press, FAR_NODE, { button: 2, ctrlKey: true });
 
     expect(issued).toEqual([{ kind: 'setWorkFlag', entity: SCOUT.id, x: FAR_NODE.hx, y: FAR_NODE.hy }]);
+  });
+
+  it('docks each of a fleet at the pressed shore, and lands the crews the modifier names', async () => {
+    const landing = async (modifier: Partial<MouseEvent>): Promise<Command[]> => {
+      const { press, issued, selection } = harness();
+      selection.apply(SHIPS, false);
+      expect(pressOn(press, FAR_NODE, { button: 2, ...modifier })).toBe(true);
+      await vi.waitFor(() => expect(issued.length).toBeGreaterThan(0));
+      return issued;
+    };
+    const kindsByShip = (commands: readonly Command[]) =>
+      SHIPS.map((ship) =>
+        commands.flatMap((command) =>
+          'vehicle' in command && command.vehicle === ship ? [command.kind] : [],
+        ),
+      );
+    const docked = await landing({});
+    expect(kindsByShip(docked)).toEqual([['dockVehicle'], ['dockVehicle']]);
+    const everyone = await landing({ altKey: true });
+    expect(kindsByShip(everyone)).toEqual([
+      ['dockVehicle', 'unloadPeople'],
+      ['dockVehicle', 'unloadPeople'],
+    ]);
+    expect(everyone.some((command) => 'keepCommander' in command)).toBe(false);
+    // The chord that plants a work flag lands all but the commanders of ships selected alone.
+    const passengers = (await landing({ ctrlKey: true })).filter(
+      (command) => command.kind === 'unloadPeople',
+    );
+    expect(passengers).toMatchObject([{ keepCommander: true }, { keepCommander: true }]);
   });
 
   it('resolves an armed attack-move without scrolling the view to the target', () => {

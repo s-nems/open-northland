@@ -1,5 +1,6 @@
 import type { UiCue } from '@open-northland/audio';
 import type { ElevationField } from '@open-northland/render';
+import type { Tile } from '@open-northland/world-view/picking';
 import type { ClickHits } from '../click-hits.js';
 import type { UnitOrderController } from '../orders/controller.js';
 import type { StillOrdered } from '../orders/pending-ground.js';
@@ -17,6 +18,7 @@ import {
   type RightClickInput,
   type RightClickOrders,
   resolveBoardOrOrders,
+  resolveGroundPress,
   resolveRightClick,
   resolveRightClickOrders,
 } from './press.js';
@@ -67,6 +69,9 @@ export interface RightClickController {
   inputAt(world: WorldPoint, hit: RightClickHit, mods: RightClickMods, workFlag: boolean): RightClickInput;
   /** Resolves and issues a right press on the world view. `workFlag` tells the work-flag chord. */
   press(event: MouseEvent, world: WorldPoint, workFlag: boolean): void;
+  /** Resolves and issues a right press that names the node `tile` and nothing drawn there; true when it
+   *  ordered anyone. */
+  pressGround(event: MouseEvent, tile: Tile, workFlag: boolean): boolean;
 }
 
 export function createRightClickController(deps: RightClickDeps): RightClickController {
@@ -178,5 +183,16 @@ export function createRightClickController(deps: RightClickDeps): RightClickCont
     }
   };
 
-  return { selected: () => replaying?.selected ?? deps.selected(), inputAt, press };
+  const pressGround = (event: MouseEvent, tile: Tile, workFlag: boolean): boolean => {
+    const selected = deps.selected();
+    const settlers = deps.targets.ownedSettlersIn(selected);
+    const mods = rightClickMods(event);
+    const plan = resolveGroundPress(deps.context(), { selected, settlers, mods, workFlag, tile });
+    if (plan.kind === 'workFlag') return deps.orders().issueWorkFlagAt(plan.tile, plan.goodType, plan.units);
+    const walked = deps.orders().issueSettlerPlan(plan.settlers, event);
+    const drove = deps.vehicleOrders().issueVehiclePlan(plan.vehicles, mods.queued);
+    return walked || drove;
+  };
+
+  return { selected: () => replaying?.selected ?? deps.selected(), inputAt, press, pressGround };
 }

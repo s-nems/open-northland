@@ -1,14 +1,12 @@
 import { VEHICLE_CATAPULT } from '@open-northland/content/catalog/ids/index';
 import { halfCellToScreen } from '@open-northland/render';
 import { fx, MAX_UNIT_ORDER_MEMBERS, type PlayerCommand } from '@open-northland/sim';
-import { DEFAULT_KEY_BINDINGS } from '@open-northland/ui/keybindings';
 import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { fixedViewerSeat } from '@open-northland/world/game/viewer-seat';
 import { describe, expect, it } from 'vitest';
 import { snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import { createAnsweredOrders } from '../../../../src/view/unit-controls/orders/answered.js';
 import { createUnitOrderController } from '../../../../src/view/unit-controls/orders/controller.js';
-import { createOverviewOrders } from '../../../../src/view/unit-controls/orders/overview.js';
 import { issueRingCommand } from '../../../../src/view/unit-controls/orders/ring-commands.js';
 import { createVehicleOrderController } from '../../../../src/view/unit-controls/orders/vehicle.js';
 import { createPickModeController } from '../../../../src/view/unit-controls/pick-mode.js';
@@ -111,12 +109,6 @@ function harness(enemy = false, count = COUNT, posted = false, vehicleCount = 0,
     vehicleOrders: () => vehicleOrders,
     setArmedCursor: () => {},
   });
-  const overview = createOverviewOrders({
-    pickMode,
-    orders: () => orders,
-    vehicleOrders: () => ({ issueDriveTo: () => false, selectedOwnVehicles: () => [] }),
-    workFlagBinding: () => DEFAULT_KEY_BINDINGS.workFlagOrder,
-  });
   const ring = (id: Parameters<typeof issueRingCommand>[0]): boolean =>
     issueRingCommand(
       id,
@@ -137,7 +129,6 @@ function harness(enemy = false, count = COUNT, posted = false, vehicleCount = 0,
     driveClick,
     vehicleOrders,
     pickMode,
-    overview,
     ring,
     selected,
     limited,

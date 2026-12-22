@@ -12,7 +12,6 @@ import { snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import { createAnsweredOrders } from '../../../../src/view/unit-controls/orders/answered.js';
 import { createUnitOrderController } from '../../../../src/view/unit-controls/orders/controller.js';
 import { createOrderFeedback } from '../../../../src/view/unit-controls/orders/feedback.js';
-import { createOverviewOrders } from '../../../../src/view/unit-controls/orders/overview.js';
 import { createPendingGroundOrders } from '../../../../src/view/unit-controls/orders/pending-ground.js';
 import { withPointHits } from '../../../support/point-hits.js';
 import { STILL_CAMERA } from '../../../support/still-camera.js';
@@ -89,18 +88,7 @@ function harness(count = 4, refuse?: (movers: readonly number[]) => void) {
       },
     ]);
   };
-  const overview = createOverviewOrders({
-    orders: () => orders,
-    vehicleOrders: () => ({ issueDriveTo: () => false, selectedOwnVehicles: () => [] }),
-    pickMode: { handleOverviewPress: () => null },
-    workFlagBinding: () => null,
-    cue: feedback.cue,
-  });
-  const press = (target: { col: number; row: number }) => {
-    const at = halfCellToScreen(target.col, target.row);
-    return overview(at.x, at.y, { button: 2, shiftKey: false } as MouseEvent);
-  };
-  return { orders, issued, asks, marks, cues, submit, answer, pending, feedback, press };
+  return { orders, issued, asks, marks, cues, submit, answer, pending, feedback };
 }
 
 const A = { col: 100, row: 60 },

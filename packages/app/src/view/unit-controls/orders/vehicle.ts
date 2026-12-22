@@ -23,7 +23,6 @@ import {
   isMooredShip,
   rightClickShips as rightClickShipsOf,
   type ShipPinPlan,
-  selectedVehicle as selectedVehicleOf,
   selectedVehicles as selectedVehiclesOf,
   isShip as shipIn,
   isSiege as siegeIn,
@@ -103,9 +102,6 @@ export interface VehicleOrderController {
   issueVehiclePlan(plan: VehiclePlan, queued: boolean): boolean;
   /** A `queued` order waits behind the vehicle's current one (`VehicleOrderQueue`). */
   issueMoveTo(vehicle: number, target: Tile, queued?: boolean): boolean;
-  /** Drive the selection's vehicles to `target` as a right-click on open ground does: one vehicle drives
-   *  there, or docks where a ship's mooring rule accepts the shore, and a group drives in formation. */
-  issueDriveTo(target: Tile, queued?: boolean): boolean;
   /** March `vehicles` to `target`, each to its own slot of a spaced formation around it, fighting
    *  whatever they meet on the way. */
   issueAttackMove(vehicles: readonly number[], target: Tile, queued?: boolean): boolean;
@@ -149,7 +145,6 @@ export function createVehicleOrderController(deps: VehicleOrderDeps): VehicleOrd
   const context = () => ({ snapshot: deps.snapshot(), content: deps.content, viewer: deps.viewer });
   const vehicleTypeOf = (e: SnapshotEntity) => vehicleTypeIn(deps.content, e);
   const isShip = (e: SnapshotEntity): boolean => shipIn(deps.content, e);
-  const selectedVehicle = (): number | null => selectedVehicleOf(context(), deps.selected());
   const selectedVehicles = (): SnapshotEntity[] => selectedVehiclesOf(context(), deps.selected());
   const selectedOwnVehicles = (): number[] => selectedVehicles().map((e) => e.id);
   const selectedSiegeVehicles = (): number[] =>
@@ -610,30 +605,19 @@ export function createVehicleOrderController(deps: VehicleOrderDeps): VehicleOrd
 
   /** Drive `vehicle` to `target`: a ship docks at the shore its mooring rule, asked as the click lands,
    *  accepts within a right-click's reach of the target, and sails there otherwise. */
-  const driveTo = (
-    vehicle: number,
-    target: Tile,
-    queued: boolean,
-    landing: DockLanding = 'none',
-  ): boolean => {
+  const driveTo = (vehicle: number, target: Tile, queued: boolean, landing: DockLanding): void => {
     const self = entityById(deps.snapshot(), vehicle);
     const type = self === undefined ? undefined : vehicleTypeOf(self);
     const ask = deps.askMooring;
     if ((type !== undefined && !systems.isShipVehicle(type)) || ask === undefined) {
-      return issueMoveTo(vehicle, target, queued);
+      issueMoveTo(vehicle, target, queued);
+      return;
     }
     afterBerths(ask, [vehicle], target, RIGHT_CLICK_SNAP_NODES, queued, (berths, current) => {
       if (!current(vehicle)) return;
       if (berths.length > 0) dockAt(berths, current, queued, landing);
       else issueMoveTo(vehicle, target, queued);
     });
-    return true;
-  };
-
-  const issueDriveTo = (target: Tile, queued = false): boolean => {
-    const vehicle = selectedVehicle();
-    if (vehicle !== null) return driveTo(vehicle, target, queued);
-    return driveInFormation(selectedOwnVehicles(), target, false, queued);
   };
 
   return {
@@ -641,7 +625,6 @@ export function createVehicleOrderController(deps: VehicleOrderDeps): VehicleOrd
     selectedOwnVehicles,
     issueVehiclePlan,
     issueMoveTo,
-    issueDriveTo,
     issueAttackMove,
     issueDock,
     previewBerths,

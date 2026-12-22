@@ -134,13 +134,7 @@ export interface UnitOrderController {
    *  narrows these orders to the selected settlers an armed order was issued for. A `queued` walk waits
    *  behind each settler's current order (shift-click). */
   issueSetWorkFlag(target: Tile, units?: readonly number[], unassignFirst?: boolean): boolean;
-  /** `vehicles` are the ones the same press drives itself. */
-  issueMoveTo(
-    target: Tile,
-    units?: readonly number[],
-    queued?: boolean,
-    vehicles?: readonly number[],
-  ): boolean;
+  issueMoveTo(target: Tile, units?: readonly number[], queued?: boolean): boolean;
   /** `vehicles` are the ones the same press marches itself. */
   issueAttackMove(
     target: Tile,
@@ -641,12 +635,8 @@ export function createUnitOrderController(deps: UnitOrderDeps): UnitOrderControl
     return prey !== null && strike(commandedAmong(units), prey, queued, assault);
   };
 
-  const issueMoveTo = (
-    target: Tile,
-    units?: readonly number[],
-    queued?: boolean,
-    vehicles: readonly number[] = [],
-  ): boolean => issueWalkOrder(target, commandedAmong(units), 'moveUnit', queued, new Set(vehicles));
+  const issueMoveTo = (target: Tile, units?: readonly number[], queued?: boolean): boolean =>
+    issueWalkOrder(target, commandedAmong(units), 'moveUnit', queued);
 
   const issueAttackMove = (
     target: Tile,
