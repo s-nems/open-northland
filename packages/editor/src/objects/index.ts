@@ -176,7 +176,6 @@ export {
 } from './person-name.js';
 export {
   figureOfPair,
-  figureWith,
   identityOf,
   isFigure,
   type JobOf,

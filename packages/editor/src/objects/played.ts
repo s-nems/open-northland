@@ -1,7 +1,5 @@
 import {
-  CIVILIAN_PROFESSION,
   type Figure,
-  HERO_PROFESSION,
   namesOwnAsHero,
   type PeopleIndex,
   type PersonIdentity,
@@ -116,40 +114,6 @@ export function figureOfPair(
   }
   const identity = people.identityOf(pair.job, pair.tribe) ?? people.identityOf(pair.job);
   return identity === undefined ? undefined : figureOf(identity, pair.tribe, seatTribe);
-}
-
-/** The figure of people `tribe` a line or a task takes before its trade is picked: a grown man, or the
- *  monster of a monster's tribe. */
-function firstFigure(tribe: string, seatTribe: string | undefined, people: PeopleIndex): Figure | undefined {
-  if (people.isPeople(tribe)) return figureOf({ profession: CIVILIAN_PROFESSION }, tribe, seatTribe);
-  const species = speciesOf(tribe, people);
-  return species === undefined ? undefined : { species };
-}
-
-/**
- * `figure` after a pick of a people, a trade or both, as the content plays them, on a seat of people
- * `seatTribe`: the other half kept, and a people picked before any trade taking a grown man or its
- * monster. A figure not yet filled takes the seat's people. Undefined where the pick names nobody, as a
- * hero without a people does.
- */
-export function figureWith(
-  figure: Figure | undefined,
-  pick: { readonly tribe?: string | undefined; readonly job?: string | undefined },
-  seatTribe: string | undefined,
-  people: PeopleIndex,
-): Figure | undefined {
-  const was = figure === undefined ? undefined : pairOfFigure(figure, seatTribe, people);
-  const named = figure === undefined || 'species' in figure ? undefined : figure.tribe;
-  const tribe = pick.tribe ?? was?.tribe ?? named ?? seatTribe;
-  const job = pick.job ?? was?.job;
-  if (tribe === undefined) {
-    const identity = job === undefined ? undefined : people.identityOf(job);
-    return identity === undefined || identity.profession === HERO_PROFESSION
-      ? undefined
-      : figureOf(identity, undefined, seatTribe);
-  }
-  const made = job === undefined ? undefined : figureOfPair({ tribe, job }, seatTribe, people);
-  return made ?? (pick.job === undefined ? firstFigure(tribe, seatTribe, people) : undefined);
 }
 
 /** `person` holding the identity of `figure`, every other field kept; his weapon is the figure's. */
