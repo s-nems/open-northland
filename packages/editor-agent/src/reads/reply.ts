@@ -1,4 +1,11 @@
-import { cappedReply, DEFAULT_RESPONSE_CHARS } from '../budget/index.js';
+import {
+  type CursorAnswer,
+  cappedReply,
+  DEFAULT_RESPONSE_CHARS,
+  type ListRow,
+  listPage,
+  rowsOf,
+} from '../budget/index.js';
 import { type Call, replied, type ToolReply } from '../call/index.js';
 import { type AgentSession, headerLine, type MapMemory } from '../session/index.js';
 
@@ -21,7 +28,32 @@ export function firstTime(session: AgentSession, key: string): boolean {
 }
 
 /** The characters a list may take after the header and `before`, the lines above it. */
-export function listRoom(call: Call, before: readonly string[]): number {
+function listRoom(call: Call, before: readonly string[]): number {
   const header = headerLine(call.map.model, call.scope, call.start).length + 1;
   return DEFAULT_RESPONSE_CHARS - header - before.reduce((sum, line) => sum + line.length + 1, 0);
+}
+
+/** Where a list answers from: the cursor its call read, the key of that call and what narrows it. */
+export interface ListPaging {
+  readonly page: Extract<CursorAnswer, { readonly ok: true }>;
+  readonly key: string;
+  readonly narrow: string;
+}
+
+/** The answer of a list: `before`, then the rows of the page asked that fit the room it leaves. */
+export function answeredList(
+  call: Call,
+  before: readonly string[],
+  rows: readonly ListRow[],
+  { page, key, narrow }: ListPaging,
+): ToolReply {
+  const { text } = listPage(rowsOf(rows), {
+    offset: page.offset,
+    rev: call.start.rev,
+    key,
+    changedSince: page.changedSince,
+    room: listRoom(call, before),
+    narrow,
+  });
+  return answered(call, [...before, text].join('\n'));
 }

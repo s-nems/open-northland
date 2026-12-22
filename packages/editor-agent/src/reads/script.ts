@@ -2,7 +2,7 @@ import { scopeOf } from '@open-northland/editor/model';
 import { ownGroups } from '@open-northland/editor/rules';
 import type { Folder } from '@open-northland/map-format';
 import { z } from 'zod';
-import { cursorKey, type ListRow, listPage, readCursor, rowsOf } from '../budget/index.js';
+import { cursorKey, type ListRow, readCursor } from '../budget/index.js';
 import { openCall, refusalLine, refusedOnMap, type ToolReply } from '../call/index.js';
 import type { AgentPorts } from '../ports/index.js';
 import { etagOf, foldRule, type RuleReading, ruleLabels, ruleReading, ruleSummary } from '../script/index.js';
@@ -12,7 +12,7 @@ import { fieldRefusals, fieldsText } from './fields.js';
 import { ruleFlow } from './flow.js';
 import { knownIds, scopeIds, type ThingKind } from './ids.js';
 import { readQuery } from './query.js';
-import { answered, firstTime, listRoom } from './reply.js';
+import { answered, answeredList, firstTime } from './reply.js';
 import {
   type Held,
   lineFilterRefusals,
@@ -176,15 +176,7 @@ export function readScript(ports: AgentPorts, session: AgentSession, args: unkno
     );
     const lines = [...kept.notes, ...before];
     if (rows.length === 0) return answered(call, [...lines, 'No rule matches.'].join('\n'));
-    const list = listPage(rowsOf(rows), {
-      offset: page.offset,
-      rev: call.start.rev,
-      key,
-      changedSince: page.changedSince,
-      room: listRoom(call, lines),
-      narrow: NARROW,
-    });
-    return answered(call, [...lines, list.text].join('\n'));
+    return answeredList(call, lines, rows, { page, key, narrow: NARROW });
   }
   const selected = selectRules(all, reading, filters);
   const likeId = picked.similarTo?.ok ? picked.similarTo.ids[0] : undefined;
@@ -280,13 +272,5 @@ export function readScript(ports: AgentPorts, session: AgentSession, args: unkno
     );
   }
   if (held.length === 0) return answered(call, before.join('\n'));
-  const list = listPage(rowsOf(rows), {
-    offset: page.offset,
-    rev: call.start.rev,
-    key,
-    changedSince: page.changedSince,
-    room: listRoom(call, before),
-    narrow: NARROW,
-  });
-  return answered(call, [...before, list.text].join('\n'));
+  return answeredList(call, before, rows, { page, key, narrow: NARROW });
 }

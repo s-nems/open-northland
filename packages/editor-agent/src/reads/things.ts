@@ -2,7 +2,7 @@ import { hexDistanceBetween, type Seat, type SubMapId } from '@open-northland/da
 import { type MapModel, type MapScopeModel, scopeOf } from '@open-northland/editor/model';
 import type { RuleId, Unit } from '@open-northland/map-format';
 import { z } from 'zod';
-import { cursorKey, type ListRow, listPage, readCursor, rowsOf } from '../budget/index.js';
+import { cursorKey, type ListRow, readCursor } from '../budget/index.js';
 import { openCall, refusalLine, refusedOnMap, type ToolReply } from '../call/index.js';
 import type { AgentPorts } from '../ports/index.js';
 import { type RuleReading, ruleReading } from '../script/index.js';
@@ -11,7 +11,7 @@ import { mapLanguages } from '../words/index.js';
 import { filled, type Node, NodeArg, nodeOf, parseArgs } from './args.js';
 import { files } from './file-rows.js';
 import { knownIds, scopeIds, type ThingKind } from './ids.js';
-import { answered, listRoom } from './reply.js';
+import { answered, answeredList } from './reply.js';
 import {
   buttons,
   counters,
@@ -317,17 +317,17 @@ export function findThings(ports: AgentPorts, session: AgentSession, args: unkno
       return row === null ? [] : [{ thing, row }];
     });
     const count = matched.length === 1 ? '1 text or page holds' : `${matched.length} texts and pages hold`;
-    const before = [`${count} ${JSON.stringify(textLike)}. Read one whole with ids and detail "full".`];
+    const before = [
+      `${count} ${JSON.stringify(textLike)}. Read one whole with ids and detail "full".`,
+      ...notes,
+    ];
     if (matched.length === 0) return answered(call, before.join('\n'));
-    const list = listPage(rowsOf(matched.map(({ row }) => ({ text: row }))), {
-      offset: page.offset,
-      rev: call.start.rev,
-      key,
-      changedSince: page.changedSince,
-      room: listRoom(call, before),
-      narrow: NARROW,
-    });
-    return answered(call, [...before, list.text].join('\n'));
+    return answeredList(
+      call,
+      before,
+      matched.map(({ row }) => ({ text: row })),
+      { page, key, narrow: NARROW },
+    );
   }
 
   const detail = parsed.args.detail ?? (blocks === undefined ? 'row' : 'full');
@@ -369,13 +369,5 @@ export function findThings(ports: AgentPorts, session: AgentSession, args: unkno
       });
     }
   }
-  const list = listPage(rowsOf(rows), {
-    offset: page.offset,
-    rev: call.start.rev,
-    key,
-    changedSince: page.changedSince,
-    room: listRoom(call, before),
-    narrow: NARROW,
-  });
-  return answered(call, [...before, list.text].join('\n'));
+  return answeredList(call, before, rows, { page, key, narrow: NARROW });
 }

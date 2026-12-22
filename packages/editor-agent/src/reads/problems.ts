@@ -12,13 +12,13 @@ import {
 import { type CatalogueText, type MapModel, scopeOf } from '@open-northland/editor/model';
 import { isMissing, type MapTexts, mapTexts, type TextPlace } from '@open-northland/editor/texts';
 import { z } from 'zod';
-import { cursorKey, type ListRow, listPage, readCursor, rowsOf } from '../budget/index.js';
+import { cursorKey, type ListRow, readCursor } from '../budget/index.js';
 import { openCall, refusedOnMap, type ToolReply } from '../call/index.js';
 import type { AgentPorts } from '../ports/index.js';
 import { agentLineIndex } from '../script/index.js';
 import { type AgentSession, MAIN_SCOPE, qualifiedId } from '../session/index.js';
 import { parseArgs } from './args.js';
-import { answered, listRoom } from './reply.js';
+import { answered, answeredList } from './reply.js';
 
 export const GetProblemsArgs = z.strictObject({
   scope: z.string().optional(),
@@ -238,13 +238,5 @@ export async function getProblems(
       },
     }),
   );
-  const list = listPage(rowsOf(listed), {
-    offset: page.offset,
-    rev: call.start.rev,
-    key,
-    changedSince: page.changedSince,
-    room: listRoom(call, before),
-    narrow: NARROW,
-  });
-  return answered(call, [...before, list.text].join('\n'));
+  return answeredList(call, before, listed, { page, key, narrow: NARROW });
 }
