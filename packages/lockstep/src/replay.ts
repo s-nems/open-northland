@@ -1,11 +1,11 @@
 import {
   type ExportSaveOptions,
   exportSaveGame,
-  FixedTimestep,
   type LoggedCommand,
+  type SaveGame,
   type Simulation,
 } from '@open-northland/sim';
-import type { SessionDriver } from './driver.js';
+import { TickDriver, type TickDriverOptions } from './driver.js';
 import type { SessionTransport, TickCommand, TickFrame } from './transport.js';
 
 /** The complete recorded input of a session, served tick by tick. */
@@ -63,59 +63,25 @@ export class ReplayTransport implements SessionTransport {
   }
 }
 
-export interface ReplayDriverOptions {
+export interface ReplayDriverOptions extends TickDriverOptions {
   readonly sim: Simulation;
   readonly transport: ReplayTransport;
-  /** Wall-clock multiplier the session starts at; default 1. */
-  readonly speed?: number;
-  readonly paused?: boolean;
 }
 
 /**
- * One client of a recorded session: the {@link LockstepDriver} clock over a transport that serves a
- * finished run's input. Each tick discards the replaying sim's own re-emissions first - the recording
- * carries the applied copies verbatim, so a re-emitted command would double-apply - then admits the
- * recorded frame, which restores every command to the tick and sequence it originally took.
+ * One client of a recorded session: the live driver's clock over a transport that serves a finished
+ * run's input. Each tick discards the replaying sim's own re-emissions first - the recording carries
+ * the applied copies verbatim, so a re-emitted command would double-apply - then admits the recorded
+ * frame, which restores every command to the tick and sequence it originally took.
  */
-export class ReplayDriver implements SessionDriver {
+export class ReplayDriver extends TickDriver {
   private readonly sim: Simulation;
   private readonly transport: ReplayTransport;
-  private readonly timestep: FixedTimestep;
-  private speedMultiplier = 1;
-  private pausedFlag: boolean;
-  /** Held across frames so a paused or finished replay keeps drawing at the fraction it stopped on. */
-  private alpha = 1;
-  /** Bound once, so a frame never mints a fresh closure for the timestep. */
-  private onTick: (() => void) | undefined;
-  private readonly stepTick = (): boolean => {
-    if (!this.runTick()) return false;
-    this.onTick?.();
-    return true;
-  };
 
   constructor(options: ReplayDriverOptions) {
+    super(options);
     this.sim = options.sim;
     this.transport = options.transport;
-    this.timestep = new FixedTimestep();
-    this.pausedFlag = options.paused ?? false;
-    if (options.speed !== undefined) this.setSpeed(options.speed);
-  }
-
-  get paused(): boolean {
-    return this.pausedFlag;
-  }
-
-  get speed(): number {
-    return this.speedMultiplier;
-  }
-
-  /** Ticks the per-frame cap has discarded; the session ran slower than the requested speed. */
-  get droppedTicks(): number {
-    return this.timestep.droppedTicks;
-  }
-
-  get maxStepsPerFrame(): number {
-    return this.timestep.maxSteps;
   }
 
   /** The last tick the recording covers. */
@@ -128,49 +94,28 @@ export class ReplayDriver implements SessionDriver {
     return this.sim.tick >= this.endTick;
   }
 
-  setPaused(paused: boolean): void {
+  override setPaused(paused: boolean): void {
     if (this.ended && !paused) return;
-    this.pausedFlag = paused;
-  }
-
-  setSpeed(speed: number): void {
-    if (!Number.isFinite(speed) || speed <= 0) {
-      throw new Error(`session speed must be a positive number, got ${speed}`);
-    }
-    this.speedMultiplier = speed;
+    super.setPaused(paused);
   }
 
   /** A watched state is savable as any world's: no future input accompanies it, for the recording
    *  already decided every command. */
-  captureSave(options: ExportSaveOptions = {}): ReturnType<typeof exportSaveGame> {
+  captureSave(options: ExportSaveOptions = {}): SaveGame {
     return exportSaveGame(this.sim, options);
   }
 
   /** A replay takes no live commands: its input was recorded, and a new one would diverge every
    *  client of the original run. */
-  submit(envelope: unknown): void {
-    void envelope;
+  submit(): void {
     this.transport.submit();
   }
 
-  /**
-   * Feed elapsed real time and run the ticks it earns, as far as the recording authorizes them.
-   * `onTick` runs after each applied tick. Returns the renderer's interpolation alpha, which a paused
-   * or finished replay holds where it stood.
-   */
-  advance(elapsedMs: number, onTick?: () => void): number {
-    if (this.pausedFlag) return this.alpha;
-    this.onTick = onTick;
-    this.alpha = this.timestep.advanceWhile(elapsedMs * this.speedMultiplier, this.stepTick);
-    return this.alpha;
-  }
-
-  /** Run the next tick if the recording covers it, reporting whether it ran. */
   runTick(): boolean {
-    if (this.pausedFlag) return false;
+    if (this.paused) return false;
     const tick = this.sim.tick + 1;
     if (tick > this.endTick) {
-      this.pausedFlag = true;
+      this.setPaused(true);
       return false;
     }
     const frame = this.transport.take(tick);
@@ -178,7 +123,7 @@ export class ReplayDriver implements SessionDriver {
     this.sim.commands.discardPending();
     for (const command of frame.commands) this.sim.enqueueAt(command.envelope, tick, command.sequence);
     this.sim.step();
-    if (tick === this.endTick) this.pausedFlag = true;
+    if (tick === this.endTick) this.setPaused(true);
     return true;
   }
 }

@@ -1,7 +1,13 @@
 import { adminCommand, type LoggedCommand, MS_PER_TICK, Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { testContent } from '../../sim/test/fixtures/content.js';
-import { LockstepDriver, LoopbackTransport, ReplayDriver, ReplayTransport } from '../src/index.js';
+import {
+  LockstepDriver,
+  LoopbackTransport,
+  ReplayDriver,
+  ReplayTransport,
+  type SessionDriver,
+} from '../src/index.js';
 
 /**
  * A replay is the same session driven by its recording: the recorded commands reapply on the exact
@@ -113,7 +119,7 @@ describe('replay driver', () => {
   });
 
   it('rejects a live command', () => {
-    const driver = new ReplayDriver({
+    const driver: SessionDriver = new ReplayDriver({
       sim: sim(),
       transport: new ReplayTransport([], 0, 0),
     });
