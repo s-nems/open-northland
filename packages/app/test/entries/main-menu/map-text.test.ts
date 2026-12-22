@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { defaultSettings } from '@open-northland/client-shell/settings/store';
 import { setActiveLocale } from '@open-northland/i18n';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { menuMapTexts } from '../../../src/entries/main-menu/map-text.js';
@@ -12,7 +13,8 @@ beforeEach(() => {
 
 describe('menuMapTexts', () => {
   it('stores a pick in the settings and repaints the screens that read through it', async () => {
-    await updateSettings({ mapTextTranslation: true });
+    // The settings outlive a test file, so another one's language may still stand.
+    await updateSettings({ ...defaultSettings(), mapTextTranslation: true });
     const repaint = vi.fn();
     const texts = menuMapTexts(repaint);
     expect(texts.language.enabled()).toBe(true);
