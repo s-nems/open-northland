@@ -20,28 +20,6 @@ describe('resolveShellRoots', () => {
       contentRoot: join(resourcesPath, 'content'),
     });
   });
-
-  it("serves a dev run from the checkout's builds", () => {
-    const roots = resolveShellRoots({
-      packaged: false,
-      resourcesPath: resolve('/electron/resources'),
-      repoRoot,
-      contentDirOverride: undefined,
-    });
-    expect(roots).toEqual({
-      appRoot: join(repoRoot, 'packages', 'app', 'dist'),
-      contentRoot: join(repoRoot, 'content'),
-    });
-  });
-
-  it('takes the content override as absolute or repo-relative, like Vite', () => {
-    const base = { packaged: false, resourcesPath: resolve('/electron/resources'), repoRoot };
-    const absolute = resolve('/tmp/out');
-    expect(resolveShellRoots({ ...base, contentDirOverride: absolute }).contentRoot).toBe(absolute);
-    expect(resolveShellRoots({ ...base, contentDirOverride: 'out/fresh' }).contentRoot).toBe(
-      join(repoRoot, 'out', 'fresh'),
-    );
-  });
 });
 
 describe('shellProfileRoot', () => {

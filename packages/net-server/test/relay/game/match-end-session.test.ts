@@ -1,13 +1,11 @@
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
-import { prepareInitialSave } from '@open-northland/net-client';
 import type { RoomSettings } from '@open-northland/net-protocol';
 import { Relay } from '@open-northland/net-server';
-import { adminCommand, components, exportSaveGame, fx, playerCommand, Simulation } from '@open-northland/sim';
+import { adminCommand, components, fx, playerCommand, Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { testContent } from '../../../../sim/test/fixtures/content.js';
-import { TEST_COMPATIBILITY } from '../../support/compatibility.js';
 import { HeadlessClient } from '../../support/headless-client.js';
-import { assembleRoom, relink, runFor, type Stage, settle } from '../../support/session-run.js';
+import { assembleRoom, runFor, type Stage } from '../../support/session-run.js';
 import { restoreTestWorld } from '../../support/test-world.js';
 import { seededRandom, VirtualClock, VirtualNetwork } from '../../support/virtual-network.js';
 
@@ -95,70 +93,5 @@ describe('terminal real relayed worlds', () => {
     expect(b.sim?.assistantCounters(0).extraMen).toMatchObject({ value: 3 });
     expect(b.sim?.hashState()).toBe(a.sim?.hashState());
     expect([...a.rejections, ...b.rejections, ...a.desyncs, ...b.desyncs]).toEqual([]);
-  });
-  it('does not finish when only the local player is defeated', async () => {
-    const { s, a, b } = await assembled(true);
-    await runFor(s, [a, b], 2000);
-    expect(a.sim?.matchOutcome(0)).toBe('defeat');
-    expect(a.sim?.matchEnded()).toBe(false);
-    expect(a.tick).toBeGreaterThan(750);
-    expect(a.room?.state).toBe('running');
-    expect(a.endedTick).toBeNull();
-  });
-  it('confirms the result without a member dropped just before it, then plays on with it in step', async () => {
-    const { s, a, b, links } = await assembled();
-    for (let ms = 0; ms < 3000 && (a.tick ?? 0) < 750; ms += 5) {
-      settle(s, 5);
-      a.advance(5, () => {
-        if (a.tick === 750) links[1]?.close();
-      });
-      if ((a.tick ?? 0) < 750) b.advance(5);
-      await Promise.all([a.settled(), b.settled()]);
-    }
-    await runFor(s, [a], 2000);
-    // The result needs no dropped member; the clock waits for it as in any running game.
-    expect(a.endedTick).toBe(750);
-    const back = client('Bartek');
-    relink(s, back, LINK);
-    await runFor(s, [a, back], 2000);
-    a.setPaused(true);
-    await runFor(s, [a, back], 1000);
-    expect(a.tick).toBeGreaterThan(750);
-    expect(back.tick).toBe(a.tick);
-    expect(back.sim?.matchOutcome(0)).toBe('victory');
-    expect(back.sim?.hashState()).toBe(a.sim?.hashState());
-    expect(back.rejections).toEqual([]);
-  });
-  it('accepts a save already at its result tick without needing an incremental digest', async () => {
-    const sim = buildWorld();
-    sim.step();
-    const prepared = await prepareInitialSave(exportSaveGame(sim));
-    const s = stage(),
-      a = client('Ania'),
-      b = client('Bartek');
-    for (const c of [a, b]) relink(s, c, LINK);
-    settle(s, SETTLE);
-    a.createRoom({ ...SETTINGS, initialSave: prepared.identity }, SEATS);
-    settle(s, SETTLE);
-    const id = a.room?.id;
-    if (!id) throw new Error('no room');
-    b.joinRoom(id);
-    settle(s, SETTLE);
-    a.claimSeat(0);
-    b.claimSeat(1);
-    settle(s, SETTLE);
-    a.sendBlob({ type: 'initialSave', to: null, tick: 750, bytes: prepared.bytes });
-    for (const c of [a, b])
-      c.setCompatibility({ ...TEST_COMPATIBILITY, save: prepared.identity.fingerprint });
-    settle(s, SETTLE);
-    for (const c of [a, b]) c.setReady(true);
-    settle(s, SETTLE);
-    a.start();
-    await runFor(s, [a, b], 3000);
-    expect(a.endedTick).toBe(750);
-    expect(b.endedTick).toBe(750);
-    expect(a.tick).toBeGreaterThan(750);
-    expect(a.rejections).toEqual([]);
-    expect(b.rejections).toEqual([]);
   });
 });

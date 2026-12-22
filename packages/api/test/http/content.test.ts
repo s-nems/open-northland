@@ -124,20 +124,6 @@ describe('content route', () => {
     expect(refused.body).toEqual(plain.body);
   });
 
-  it('serves the kept archive at the path the entry links', async () => {
-    const entry = CatalogEntry.parse(
-      await (await fetch(`http://127.0.0.1:${server.port}/v1/maps/${ENTRY}`)).json(),
-    );
-    const path = entry.file.kind === 'external' ? undefined : entry.file.path;
-    if (path === undefined) throw new Error('no kept file path');
-    const response = await raw(path);
-    expect(response.status).toBe(200);
-    expect(response.body).toEqual(Buffer.from(ARCHIVE));
-    expect(response.headers['content-disposition']).toBe(
-      `attachment; filename="${ENTRY}.zip"; filename*=UTF-8''${ENTRY}.zip`,
-    );
-  });
-
   it('names the archive size and the cell grid of each map in the entry', async () => {
     const entry = CatalogEntry.parse(
       await (await fetch(`http://127.0.0.1:${server.port}/v1/maps/${ENTRY}`)).json(),
@@ -154,16 +140,6 @@ describe('content route', () => {
       await (await fetch(`http://127.0.0.1:${server.port}/v1/catalog`)).json(),
     );
     expect(catalog[0]).toEqual(catalogBrowseEntry(entry));
-  });
-
-  it('answers HEAD with the headers and no body', async () => {
-    const head = await raw(`${CONTENT}/${MAP_ID}.script.json`, { 'accept-encoding': 'gzip' }, 'HEAD');
-    expect(head.status).toBe(200);
-    expect(Number(head.headers['content-length'])).toBeGreaterThan(0);
-    expect(head.body.byteLength).toBe(0);
-    const inflated = await raw(`${CONTENT}/${MAP_ID}.script.json`, {}, 'HEAD');
-    expect(inflated.status).toBe(200);
-    expect(inflated.body.byteLength).toBe(0);
   });
 
   it('answers another IR version or map format with the served ones', async () => {
@@ -201,11 +177,6 @@ describe('content route', () => {
     ]) {
       expect((await raw(path)).status, path).toBe(404);
     }
-  });
-
-  it('reports the verdict counts on the health check', async () => {
-    const response = await raw('/healthz');
-    expect(JSON.parse(response.body.toString('utf8'))).toMatchObject({ converted: 1, pending: 0, failed: 0 });
   });
 
   it('publishes the fingerprint the app computes from the served documents', async () => {

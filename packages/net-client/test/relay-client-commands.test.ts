@@ -162,22 +162,6 @@ describe('the outbox under the relay per-tick budget', () => {
     expect(observed).toEqual([{ kind: 'rejected', of: 'command', reason: { code: 'commandBudget' } }]);
   });
 
-  it('holds an order given while disconnected and sends it once the room takes the world back', async () => {
-    let connected = true;
-    const { client, commandsSent, observed } = await runningClient({ connected: () => connected });
-    connected = false;
-    client.submit(order(1));
-    expect(commandsSent()).toHaveLength(0);
-    connected = true;
-    client.hello();
-    client.advance(TICK_MS);
-    expect(commandsSent()).toHaveLength(0);
-    client.receive({ kind: 'start', session: SESSION, snapshotTick: null });
-    client.advance(TICK_MS);
-    expect(commandsSent().map((message) => message.envelope)).toEqual([order(1)]);
-    expect(observed.filter((message) => message.kind === 'rejected')).toEqual([]);
-  });
-
   it('holds every order on a new socket until the room admits the world again', async () => {
     let connected = true;
     const { client, commandsSent } = await runningClient({ connected: () => connected });

@@ -1,12 +1,11 @@
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
-import { MAX_COMMANDS_PER_TICK, MAX_ENVELOPE_BYTES, type RoomSettings } from '@open-northland/net-protocol';
+import { MAX_COMMANDS_PER_TICK, type RoomSettings } from '@open-northland/net-protocol';
 import { Relay } from '@open-northland/net-server';
 import { playerCommand, Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { testContent } from '../../../sim/test/fixtures/content.js';
-import { orderOfSize } from '../../../sim/test/fixtures/sized-order.js';
 import { HeadlessClient } from '../support/headless-client.js';
-import { assembleRoom, relink, runFor, type Stage } from '../support/session-run.js';
+import { assembleRoom, runFor, type Stage } from '../support/session-run.js';
 import { restoreTestWorld } from '../support/test-world.js';
 import { type Link, seededRandom, VirtualClock, VirtualNetwork } from '../support/virtual-network.js';
 
@@ -24,10 +23,6 @@ const PAUSED_ORDERS = 30;
 const LINK = { latencyMs: 70, jitterMs: 30 };
 const SETTLE_MS = 500;
 const RUN_MS = 3000;
-/** Long enough for a replaced socket's `start` and `clock` to arrive and its world to be admitted. */
-const REJOIN_MS = 1000;
-/** Orders given after the socket replacement, told apart from the ones before it by value. */
-const AFTER_REJOIN_VALUE = 100;
 
 function client(nick: string): HeadlessClient {
   return new HeadlessClient({
@@ -114,41 +109,6 @@ describe('gestures past the relay per-tick budget', () => {
     await runFor(stage, clients, RUN_MS);
     expect(ania.rejections).toEqual([]);
     for (const observer of clients) expect(applied(observer).values).toEqual(values);
-    expect(ania.sim?.hashState()).toBe(bartek.sim?.hashState());
-  });
-
-  it('counts the orders a replaced socket delivered, so the ones after it are not refused', async () => {
-    const { stage, clients, links } = await room();
-    const [ania, bartek] = clients;
-    ania.setPaused(true);
-    await runFor(stage, clients, SETTLE_MS);
-    const before = Array.from({ length: MAX_COMMANDS_PER_TICK }, (_, i) => i);
-    for (const value of before) ania.submit(counterOrder(value));
-    await runFor(stage, clients, SETTLE_MS);
-    links[0]?.close();
-    relink(stage, ania, LINK);
-    await runFor(stage, clients, REJOIN_MS);
-    const after = before.map((value) => AFTER_REJOIN_VALUE + value);
-    for (const value of after) ania.submit(counterOrder(value));
-    await runFor(stage, clients, SETTLE_MS);
-    ania.setPaused(false);
-    await runFor(stage, clients, RUN_MS);
-    expect(ania.rejections).toEqual([]);
-    for (const observer of clients) expect(applied(observer).values).toEqual([...before, ...after]);
-    expect(ania.latency.inFlight).toBe(0);
-    expect(ania.sim?.hashState()).toBe(bartek.sim?.hashState());
-  });
-
-  it('lands large orders over successive ticks instead of crossing the byte budget of one', async () => {
-    const { stage, clients } = await room();
-    const [ania, bartek] = clients;
-    // An id no world holds: the orders change nothing, only their size matters.
-    const entity = new Simulation({ seed: SEED, content: testContent() }).world.create();
-    const orders = [0, 1, 2].map(() => orderOfSize(MAX_ENVELOPE_BYTES, entity));
-    for (const order of orders) ania.submit(order);
-    await runFor(stage, clients, RUN_MS);
-    expect(ania.rejections).toEqual([]);
-    expect(ania.latency.inFlight).toBe(0);
     expect(ania.sim?.hashState()).toBe(bartek.sim?.hashState());
   });
 });

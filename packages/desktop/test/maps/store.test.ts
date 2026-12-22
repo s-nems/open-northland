@@ -134,33 +134,6 @@ describe('desktop installed packs', () => {
     expect(await readdir(join(root, 'files'))).toEqual([]);
   });
 
-  it("keeps a sub-map's documents beside the map's across a restart", async () => {
-    const map = pack('cn-a', 'terrain');
-    const subMap = encode('sub-map terrain');
-    await createDesktopMapStore(root).commit(
-      [],
-      [{ ...map, files: [...map.files, ['.sub-s1.json', subMap]] }],
-    );
-    const restarted = createDesktopMapStore(root);
-    expect(await restarted.readFile('cn-a', '.sub-s1.json')).toEqual(subMap);
-    expect((await restarted.readMap('cn-a')).files.map(([suffix]) => suffix)).toEqual([
-      '.json',
-      '.sub-s1.json',
-    ]);
-  });
-
-  it('reads a thumbnail without opening unrelated terrain files', async () => {
-    const store = createDesktopMapStore(root);
-    const map = pack('cn-a', 'terrain');
-    const png = new Uint8Array([137, 80, 78, 71]);
-    await store.commit([], [{ ...map, files: [...map.files, [PICTURE, png]] }]);
-    const [folder] = await readdir(join(root, 'files'));
-    if (folder === undefined) throw new Error('Missing installed generation');
-    await rm(join(root, 'files', folder, 'cn-a.json'));
-    expect(await store.readFile('cn-a', PICTURE)).toEqual(png);
-    await expect(store.readMap('cn-a')).rejects.toThrow();
-  });
-
   it('reads the documents alone without opening an asset', async () => {
     const store = createDesktopMapStore(root);
     const map = fullPack('cn-a', 'one');

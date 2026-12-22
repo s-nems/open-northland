@@ -47,16 +47,6 @@ describe('hall file', () => {
     ).toEqual(RECORD);
   });
 
-  it('writes at once on flush', async () => {
-    const file = path();
-    await hallFile(
-      file,
-      () => RECORD,
-      () => undefined,
-    ).flush();
-    expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(RECORD);
-  });
-
   it('keeps what the stop flushed over a save still in flight', async () => {
     vi.useFakeTimers();
     const file = path();

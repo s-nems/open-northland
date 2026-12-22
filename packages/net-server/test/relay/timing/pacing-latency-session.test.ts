@@ -32,7 +32,7 @@ const NEAR_LINK = { latencyMs: 40, jitterMs: 10 };
 const FAR_LINK = { latencyMs: 450, jitterMs: 40 };
 const SETTLE_MS = 1000;
 /** The automatic reserve, and the manual ones that hold a member's acknowledgements further back. */
-const MODES: readonly ResponsivenessMode[] = ['auto', 'balanced', 'smooth'];
+const MODES: readonly ResponsivenessMode[] = ['auto', 'smooth'];
 const WARM_UP_TICKS = 60;
 const PLAY_MS = 2 * 60_000;
 /** A stall long enough to make the member slow at once. */

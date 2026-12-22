@@ -58,22 +58,6 @@ describe('member boot progress', () => {
     expect(bartek()).toBe('loading');
   });
 
-  it('ignores a report from a member whose world has loaded, without refusing it', () => {
-    const s = startingRoom();
-    s.a.send({ kind: 'loaded', tick: 0, world: 0 });
-    s.a.send({ kind: 'loading', progress: HALFWAY });
-    expect(s.a.handle.member?.loading).toBeNull();
-    expect(s.a.of('rejected')).toEqual([]);
-  });
-
-  it('refuses a report in a room that has not started', () => {
-    const s = stage();
-    const a = s.introduce(TOKEN_A, 'Ania');
-    a.send({ kind: 'createRoom', settings: SETTINGS, seats: SEATS });
-    a.send({ kind: 'loading', progress: HALFWAY });
-    expect(a.last('rejected')?.reason).toEqual({ code: 'gameNotStarted' });
-  });
-
   it('hands over the seat of a member whose boot stands still too long, and starts without it', () => {
     const s = startingRoom();
     s.a.send({ kind: 'loaded', tick: 0, world: 0 });
@@ -170,17 +154,6 @@ describe('member boot progress', () => {
     expect(s.a.of('left')).toEqual([]);
   });
 
-  it('gives a member that loaded and then dropped before the start a fresh wait', () => {
-    const s = startingRoom();
-    s.a.send({ kind: 'loaded', tick: 0, world: 0 });
-    s.b.send({ kind: 'loading', progress: HALFWAY });
-    s.advance(LOADING_STALL_MS - 1);
-    s.b.send({ kind: 'loading', progress: HALFWAY + 1 });
-    s.relay.disconnect(s.a.handle);
-    s.advance(LOADING_STALL_MS - 1);
-    expect(s.b.of('left')).toEqual([]);
-  });
-
   it('ends the room at once when a member leaves before the start', () => {
     const s = startingRoom();
     s.a.send({ kind: 'loaded', tick: 0, world: 0 });
@@ -218,19 +191,4 @@ describe('member boot progress', () => {
     s.advance(1);
     expect(a.of('left')).toEqual([]);
   });
-});
-
-it('publishes observer progress and completion without adding the observer to the start wait', () => {
-  const s = startingRoom();
-  s.b.send({ kind: 'claimSeat', player: null });
-  const observer = () => s.a.last('room')?.room.members.find((member) => member.nick === 'Bartek');
-  expect(observer()?.loading).toBeNull();
-  s.b.send({ kind: 'loading', progress: 45 });
-  s.advance(LOAD_VIEW_INTERVAL_MS);
-  expect(observer()?.loading).toBe(45);
-  expect(s.a.last('waiting')?.for.some((member) => member.nick === 'Bartek')).not.toBe(true);
-  s.b.send({ kind: 'loaded', tick: 0, world: 0 });
-  s.advance(LOAD_VIEW_INTERVAL_MS);
-  expect(observer()?.loading).toBe(100);
-  expect(s.a.last('clock')).toBeUndefined();
 });

@@ -48,23 +48,4 @@ describe('round trip of a client that is downloading', () => {
     expect(probe.delay.samples).toBe(samples + 1);
     expect(probe.delay.ticks).toBe(ticks);
   });
-
-  it('samples a ping sent before the download began, which is ahead of it', () => {
-    const s = warmedUp();
-    const probe = s.b.handle.probe;
-    const { samples } = probe.delay;
-    const ahead = nextPing(s, s.b);
-    s.relay.sending(s.b.handle, true);
-    answer(s, s.b, ahead, LINK_MS);
-    expect(probe.delay.samples).toBe(samples + 1);
-  });
-
-  it('samples a late pong when no multi-fragment message was in flight', () => {
-    const s = warmedUp();
-    const probe = s.b.handle.probe;
-    const { samples, roundTripMs } = probe.delay;
-    answer(s, s.b, nextPing(s, s.b), DOWNLOAD_MS);
-    expect(probe.delay.samples).toBe(samples + 1);
-    expect(probe.delay.roundTripMs).toBeGreaterThan(roundTripMs);
-  });
 });

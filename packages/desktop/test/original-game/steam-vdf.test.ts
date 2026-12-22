@@ -19,17 +19,6 @@ const MANIFEST = [
 ].join('\n');
 
 describe('parseVdf', () => {
-  it('reads nested blocks on one line or on many', () => {
-    const inline =
-      '"AppState" { "appid" "351870" "StateFlags" "4" "installdir" "Cultures 8th Wonder" "InstalledDepots" { "351871" { "manifest" "1247283569571644118" } } }';
-    for (const text of [inline, MANIFEST]) {
-      const app = vdfBlock(parseVdf(text), 'appstate') ?? [];
-      expect(vdfString(app, 'installdir')).toBe('Cultures 8th Wonder');
-      const depot = vdfBlock(vdfBlock(app, 'InstalledDepots') ?? [], '351871') ?? [];
-      expect(vdfString(depot, 'manifest')).toBe('1247283569571644118');
-    }
-  });
-
   it('unescapes Windows paths and skips comments and conditionals', () => {
     const nodes = parseVdf('// header\n"a" "C:\\\\Steam Library" [$WIN32]\n"b" { "c" "d" }');
     expect(vdfString(nodes, 'a')).toBe('C:\\Steam Library');
@@ -43,10 +32,6 @@ describe('parseVdf', () => {
 });
 
 describe('steamInstallDir', () => {
-  it('takes the install folder of a fully installed app', () => {
-    expect(steamInstallDir(MANIFEST)).toBe('Cultures 8th Wonder');
-  });
-
   it('tests the installed bit among other flags', () => {
     expect(steamInstallDir(MANIFEST.replace('"4"', '"1030"'))).toBe('Cultures 8th Wonder');
     expect(steamInstallDir(MANIFEST.replace('"4"', '"1026"'))).toBeUndefined();

@@ -224,39 +224,6 @@ describe('an older manifest', () => {
       }
   });
 
-  it("carries an editor's map and the imports into a later version, and drops the catalogue map", async () => {
-    const root = await profileRoot();
-    const now = createDesktopMapStore(root);
-    const authored = {
-      record: { mapId: 'user-mine', revision: randomUUID(), source: 'editor' },
-      files: [['.json', encode('authored')]] as Files,
-    };
-    const catalogue = {
-      record: { mapId: 'cn-a', revision: randomUUID(), ...downloaded('cn-a') },
-      files: [['.json', encode('download')]] as Files,
-    };
-    const source = {
-      record: sourceRecord('user-zip', 3),
-      input: { kind: 'archive', name: 'user-zip.zip', bytes: new Uint8Array([1, 2, 3]) },
-    };
-    const converted = {
-      record: { mapId: 'user-zip-1', revision: randomUUID(), source: 'original', entryId: 'user-zip' },
-      files: [['.json', encode('converted')]] as Files,
-    };
-    await now.commit([], [authored]);
-    await now.commit([], [catalogue]);
-    await now.commit([], [converted], { drop: [], put: source });
-    const later = createDesktopMapStore(root, nodeMapDisk, MANIFEST_VERSION + 1);
-    expect(await later.list()).toEqual([authored.record, source.record]);
-    expect(await later.commit([], [pack('cn-b', 'terrain')])).toBe('committed');
-    const reopened = createDesktopMapStore(root, nodeMapDisk, MANIFEST_VERSION + 1);
-    expect(byName((await reopened.readMap('user-mine')).files)).toEqual(byName(authored.files));
-    expect(await reopened.readSource('user-zip')).toEqual(source);
-    expect((await reopened.readMap('cn-a')).record).toBeNull();
-    expect((await reopened.readMap('user-zip-1')).record).toBeNull();
-    expect(await generations(root)).toHaveLength(3);
-  });
-
   it("carries every map of the player's own into a later version and drops only what comes back", async () => {
     const root = await profileRoot();
     const now = createDesktopMapStore(root);

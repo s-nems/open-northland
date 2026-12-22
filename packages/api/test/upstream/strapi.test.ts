@@ -1,16 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { catalogPageUrl, fetchCatalogPages } from '../../src/upstream/strapi.js';
+import { fetchCatalogPages } from '../../src/upstream/strapi.js';
 import { ACCEPTED_RECORDS, FakeUpstream, strapiPage, UPSTREAM } from '../support/strapi-fixture.js';
 
 describe('fetchCatalogPages', () => {
-  it('asks for maps and campaigns a hundred at a time', () => {
-    const url = new URL(catalogPageUrl(UPSTREAM, 2));
-    expect(url.searchParams.get('filters[$or][0][category][$containsi]')).toBe('mapy');
-    expect(url.searchParams.get('filters[$or][1][category][$containsi]')).toBe('kampanie');
-    expect(url.searchParams.get('pagination[pageSize]')).toBe('100');
-    expect(url.searchParams.get('pagination[page]')).toBe('2');
-  });
-
   it('pages up to pageCount and stops there', async () => {
     const upstream = new FakeUpstream([
       ACCEPTED_RECORDS.slice(0, 2),

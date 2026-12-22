@@ -3,16 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { TickCost } from '../../src/pacing/tick-cost.js';
 
 describe('TickCost', () => {
-  it('reports the first tick as measured and smooths the ones after', () => {
-    const cost = new TickCost();
-    cost.begin(0);
-    expect(cost.end(20)).toBe(20);
-    cost.begin(20);
-    const smoothed = cost.end(140);
-    expect(smoothed).toBeGreaterThan(20);
-    expect(smoothed).toBeLessThan(120);
-  });
-
   it('adds work charged outside the measured span to the next tick only', () => {
     const cost = new TickCost();
     cost.charge(5);

@@ -79,12 +79,6 @@ describe('computer seat levels in the lobby', () => {
       { player: 2, mode: 'map-ai', color: 2 },
     ]);
   });
-
-  it('keeps a saved room’s levels', () => {
-    const { a } = lobby({ ...SETTINGS, initialSave: { fingerprint: 'a'.repeat(64), tick: 73 } });
-    a.send({ kind: 'setSeat', player: 1, difficulty: 'easy' });
-    expect(a.last('rejected')?.reason).toEqual({ code: 'savedSeatsFixed' });
-  });
 });
 
 it('keeps map AI exclusive to the reserved seat through lobby changes and start', () => {

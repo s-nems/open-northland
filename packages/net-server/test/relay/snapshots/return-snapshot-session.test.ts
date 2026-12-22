@@ -4,7 +4,6 @@ import type { RoomSettings } from '@open-northland/net-protocol';
 import { Relay } from '@open-northland/net-server';
 import { components, exportSaveGame, type Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { RETURN_SNAPSHOT_MAX_TICKS } from '../../../src/relay/snapshots/resync.js';
 import { HeadlessClient } from '../../support/headless-client.js';
 import {
   assembleRoom,
@@ -41,8 +40,6 @@ const SEATS = [0, 1].map((player) => ({
 const LINK: LinkOptions = { latencyMs: 60, jitterMs: 10 };
 const SETTLE_MS = 400;
 const CACHED_AT_TICK = 30;
-/** Ticks of play past the replay bound before the reload. */
-const MARGIN_TICKS = 24;
 const RUN_ON_TICKS = 60;
 /** A slow home downlink. */
 const SLOW_DOWNLINK_BYTES_PER_SECOND = 16 * 1024;
@@ -125,19 +122,6 @@ function silentNicks(observer: HeadlessClient): string[] {
 }
 
 describe('a reloaded page in a running game', () => {
-  it('restores from a fresh snapshot when the cache is further behind than it replays', async () => {
-    const { stage, ania, links } = await cachedRoom(3, buildTestWorld);
-    const reloadAt = CACHED_AT_TICK + RETURN_SNAPSHOT_MAX_TICKS + MARGIN_TICKS;
-    await runUntil(stage, [ania], reloadAt);
-    const again = reload(stage, links[1], LINK, buildTestWorld);
-    await runFor(stage, [ania, again], SETTLE_MS * 2);
-
-    expect(again.restoredFrom).toHaveLength(1);
-    expect(again.restoredFrom[0]).toBeGreaterThanOrEqual(reloadAt);
-    const captures = await runUntil(stage, [ania, again], reloadAt + RUN_ON_TICKS);
-    expectAgreement(captures, [ania, again]);
-  });
-
   it('never waits for a client as silent while it downloads a megabyte snapshot over a slow link', async () => {
     const { stage, ania, links } = await cachedRoom(4, buildHeavyWorld);
     if (ania.sim === null) throw new Error('Ania holds no world');

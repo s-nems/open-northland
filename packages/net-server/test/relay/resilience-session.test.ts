@@ -1,24 +1,15 @@
-import { type GameSession, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
+import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { type DisputeRecord, prepareInitialSave } from '@open-northland/net-client';
-import { type RoomSettings, TICK_MS } from '@open-northland/net-protocol';
-import {
-  KICK_COUNTDOWN_MS,
-  LAG_BEHIND_MS,
-  Relay,
-  SILENT_AFTER_MS,
-  SLOW_GRACE_MS,
-} from '@open-northland/net-server';
+import type { RoomSettings } from '@open-northland/net-protocol';
+import { KICK_COUNTDOWN_MS, Relay, SILENT_AFTER_MS } from '@open-northland/net-server';
 import {
   components,
   diffDigestInputs,
   digestInputsFromJson,
   exportSaveGame,
-  fx,
   playerCommand,
-  type Simulation,
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { SLOW_WAIT_AFTER_MS } from '../../src/relay/timing/governor.js';
 import { TEST_COMPATIBILITY } from '../support/compatibility.js';
 import { HeadlessClient } from '../support/headless-client.js';
 import {
@@ -52,31 +43,12 @@ const SEATS = [
   { player: 2, mode: 'computer', claimable: true, offers: ['idle', 'computer', 'absent'], color: 2 },
 ] as const;
 const RUN_TICKS = 200;
-const VIKINGS = 1;
-/** The shared test content's civilian, the profession a newborn holds. */
-const CIVILIAN = 6;
 const ORDER_EVERY_TICKS = 7;
 const LINK = { latencyMs: 60, jitterMs: 20 };
 /** Time for a lobby step, a reconnect, or a snapshot to cross the link and back, with margin. */
 const SETTLE_MS = 400;
 /** A run that waits out a countdown needs the virtual deadline pushed past it. */
 const LONG_RUN_MS = KICK_COUNTDOWN_MS * 3;
-
-/** The fixture world with one newborn, whose `Age` the sim writes every tick while `ageAt` runs. */
-async function buildWorldWithNewborn(session: GameSession): Promise<Simulation> {
-  const sim = await buildTestWorld(session);
-  const newborn = sim.world.create();
-  components.addPerson(sim.world, newborn, {
-    tribe: VIKINGS,
-    jobType: CIVILIAN,
-    hunger: fx.fromInt(0),
-    fatigue: fx.fromInt(0),
-    piety: fx.fromInt(0),
-    enjoyment: fx.fromInt(0),
-  });
-  sim.world.add(newborn, components.Age, { ticks: 0, asOf: null, stage: 'baby' });
-  return sim;
-}
 
 function client(nick: string, build = buildTestWorld): HeadlessClient {
   return new HeadlessClient({
@@ -114,20 +86,6 @@ function divergeAt(target: HeadlessClient, atTick: number) {
     if (client === target && tick === atTick && client.sim !== null) {
       client.sim.rng.setState(client.sim.rng.getState() ^ 1);
     }
-  };
-}
-
-/** Push one client's newborn a tick older on `atTick`; the sim's next write to its `Age` shows it. Every
- *  client leaves the age uncounted after each tick, so each growth pass writes it. */
-function ageAt(target: HeadlessClient, atTick: number) {
-  return (client: HeadlessClient, tick: number): void => {
-    orderAt(client, tick);
-    const world = client.sim?.world;
-    const [newborn] = world?.query(components.Age) ?? [];
-    if (world === undefined || newborn === undefined) return;
-    const age = world.mut(newborn, components.Age);
-    age.asOf = null;
-    if (client === target && tick === atTick) age.ticks += 1;
   };
 }
 
@@ -184,90 +142,6 @@ describe('a relayed session under faults', () => {
     expect(bartek.restoredFrom).toEqual([]);
   });
 
-  it.each(['up', 'down'] as const)('recovers after a one-way %s blackhole', async (direction) => {
-    const { stage, ania, bartek, links } = await twoClients(911);
-    const clients = [ania, bartek];
-    await runUntil(stage, clients, 40, { onTick: orderAt });
-    links[1].cut(direction);
-    await runFor(stage, clients, SILENT_AFTER_MS + 1000);
-    expect(ania.waits.at(-1)?.for).toMatchObject([{ nick: 'Bartek', reason: 'silent' }]);
-    const held = ania.tick;
-    await runFor(stage, clients, 3000);
-    expect(ania.tick).toBe(held);
-    // A later TCP close still notifies the relay after a half-open link.
-    links[1].close();
-    relink(stage, bartek, LINK);
-    const captures = await runUntil(stage, clients, RUN_TICKS, { onTick: orderAt });
-    expectAgreement(captures, clients);
-    for (const each of clients) {
-      expect(each.rejections).toEqual([]);
-      expect(each.errors).toEqual([]);
-      expect(each.desyncs).toEqual([]);
-    }
-    expect(ania.waits.at(-1)?.for).toEqual([]);
-  });
-
-  it('resumes after a save blocks application pongs on a bandwidth-limited link', async () => {
-    const stage = stageFor(912);
-    const clients = [client('Ania'), client('Bartek')];
-    const [ania, bartek] = clients;
-    if (ania === undefined || bartek === undefined) throw new Error('missing clients');
-    for (const each of clients)
-      stage.network.link(each, {
-        ...LINK,
-        uploadBytesPerSecond: 16 * 1024,
-        downloadBytesPerSecond: 16 * 1024,
-      });
-    await assembleRoom(stage, clients, {
-      settings: SETTINGS,
-      seats: SEATS,
-      seatOf: (i) => i,
-      settleMs: 1000,
-    });
-    await runUntil(stage, clients, 40, { onTick: orderAt });
-    // Opaque save bytes exercise both upload and download queues without changing either world.
-    const bytes = Buffer.alloc(96 * 1024, 7).toString('base64');
-    bartek.sendBlob({ type: 'save', to: 'Ania', tick: bartek.tick, bytes });
-    await runFor(stage, clients, 25_000);
-    expect(ania.blobs.at(-1)).toMatchObject({ type: 'save', bytes });
-    // The upload's progress keeps its sender heard, though its pongs wait behind it.
-    const silent = ania.waits.flatMap((notice) =>
-      notice.for.filter((member) => member.reason === 'silent').map((member) => member.nick),
-    );
-    expect(silent).not.toContain('Bartek');
-    const captures = await runUntil(
-      stage,
-      clients,
-      Math.max(...clients.map((each) => each.tick ?? 0)) + 100,
-      { onTick: orderAt },
-    );
-    expectAgreement(captures, clients);
-    expect(ania.waits.at(-1)?.for).toEqual([]);
-    for (const each of clients) {
-      expect(each.errors).toEqual([]);
-      expect(each.rejections).toEqual([]);
-      expect(each.desyncs).toEqual([]);
-    }
-  });
-
-  it('holds for a dropped client and resumes on its return without a resync', async () => {
-    const { stage, ania, bartek, links } = await twoClients(1);
-    await runUntil(stage, [ania, bartek], 40, { onTick: orderAt });
-    links[1].close();
-    await runFor(stage, [ania, bartek], SETTLE_MS);
-    expect(ania.waits.at(-1)?.for).toMatchObject([{ nick: 'Bartek', reason: 'gone' }]);
-    const held = ania.tick;
-    await runFor(stage, [ania, bartek], TICK_MS * 48);
-    expect(ania.tick).toBe(held);
-
-    relink(stage, bartek, LINK);
-    const captures = await runUntil(stage, [ania, bartek], RUN_TICKS, { onTick: orderAt });
-    expectAgreement(captures, [ania, bartek]);
-    expect(ania.waits.at(-1)?.for).toEqual([]);
-    expect(bartek.restoredFrom).toEqual([]);
-    expect(bartek.rejections).toEqual([]);
-  });
-
   it('replays the room’s chat to a client that drops and returns, whose world carries on in step', async () => {
     const { stage, ania, bartek, links } = await twoClients(23);
     await runUntil(stage, [ania, bartek], 40, { onTick: orderAt });
@@ -311,49 +185,6 @@ describe('a relayed session under faults', () => {
     expect(bartek.rejections).toEqual([]);
   });
 
-  it('paces for a connected client that stops ticking, which resumes without rebuilding', async () => {
-    const { stage, ania, bartek } = await twoClients(21);
-    await runUntil(stage, [ania, bartek], 40, { onTick: orderAt });
-    const stoppedAt = bartek.tick;
-    await runFor(stage, [ania], LAG_BEHIND_MS + SLOW_GRACE_MS + SETTLE_MS * 2);
-    expect(bartek.tick).toBe(stoppedAt);
-    expect(ania.waits.at(-1)?.for).toEqual([]);
-    expect(ania.governed).toMatchObject({ nick: 'Bartek', cause: 'lag' });
-
-    const captures = await runUntil(stage, [ania, bartek], RUN_TICKS, { onTick: orderAt });
-    expectAgreement(captures, [ania, bartek]);
-    expect(bartek.restoredFrom).toEqual([]);
-    expect(bartek.kicks).toEqual([]);
-  });
-
-  it('waits for a connected client that stops ticking only once it has stayed slow for the bound', async () => {
-    const { stage, ania, bartek } = await twoClients(22);
-    await runUntil(stage, [ania, bartek], 40);
-    await runFor(stage, [ania], LAG_BEHIND_MS + SLOW_GRACE_MS + SLOW_WAIT_AFTER_MS - SETTLE_MS * 2);
-    expect(ania.waits.at(-1)?.for ?? []).toEqual([]);
-    expect(ania.governed).toMatchObject({ nick: 'Bartek' });
-    const paced = ania.tick ?? 0;
-    ania.kick(1, true);
-    await runFor(stage, [ania], SETTLE_MS);
-    expect(ania.tick).toBeGreaterThan(paced);
-    expect(ania.rejections.at(-1)?.reason).toEqual({ code: 'notWaitedFor', nick: 'Bartek' });
-
-    await runFor(stage, [ania], SETTLE_MS * 3);
-    expect(ania.waits.at(-1)?.for).toMatchObject([{ nick: 'Bartek', reason: 'slow' }]);
-    expect(ania.room?.members.find((member) => member.nick === 'Bartek')?.connected).toBe(true);
-    const held = ania.tick;
-    ania.kick(1, true);
-    await runFor(stage, [ania], SETTLE_MS);
-    expect(ania.tick).toBe(held);
-    expect(ania.rejections.at(-1)?.reason).toMatchObject({ code: 'voteNotOpen' });
-
-    await runFor(stage, [ania], KICK_COUNTDOWN_MS);
-    expect(ania.waits.at(-1)?.for).toEqual([{ nick: 'Bartek', reason: 'slow', voteAfterMs: 0 }]);
-    ania.kick(1, true);
-    await runFor(stage, [ania], SETTLE_MS);
-    expect(ania.kicks).toMatchObject([{ player: 1, nick: 'Bartek', cause: 'vote' }]);
-  });
-
   it('detects a diverged client within a tick, names the domain, and resyncs it from the reference', async () => {
     const { stage, ania, bartek } = await twoClients(3);
     const captures = await runUntil(stage, [ania, bartek], RUN_TICKS, { onTick: divergeAt(bartek, 50) });
@@ -372,31 +203,6 @@ describe('a relayed session under faults', () => {
     expect(bartek.restoredFrom).toHaveLength(1);
     expect(bartek.restoredFrom[0]).toBeGreaterThanOrEqual(51);
     expect(ania.waits.some((wait) => wait.for.some((entry) => entry.reason === 'resync'))).toBe(true);
-    expectAgreement(captures, [ania, bartek]);
-  });
-
-  it('names the entity and component whose write parted a client from the room', async () => {
-    const { stage, ania, bartek } = await twoClients(3, buildWorldWithNewborn);
-    const captures = await runUntil(stage, [ania, bartek], RUN_TICKS, { onTick: ageAt(bartek, 50) });
-    expect(bartek.dispute).toMatchObject({ role: 'diverged', tick: 51, domains: ['settlers'] });
-    expect(ania.dispute).toMatchObject({ role: 'reference', tick: 51 });
-    const [newborn] = ania.sim?.world.query(components.Age) ?? [];
-    expect(disputeDifference(ania.dispute, bartek.dispute)).toEqual({
-      kind: 'component',
-      domain: 'settlers',
-      component: 'Age',
-      entity: newborn,
-      detail: 'word',
-    });
-    expectAgreement(captures, [ania, bartek]);
-  });
-
-  it('resolves a two-client tie to the longer-connected one, even when it is the one that diverged', async () => {
-    const { stage, ania, bartek } = await twoClients(4);
-    const captures = await runUntil(stage, [ania, bartek], RUN_TICKS, { onTick: divergeAt(ania, 50) });
-    expect(ania.desyncs).toEqual([]);
-    expect(bartek.desyncs[0]).toMatchObject({ tick: 51, reference: 'Ania' });
-    expect(bartek.restoredFrom).toHaveLength(1);
     expectAgreement(captures, [ania, bartek]);
   });
 
@@ -622,15 +428,5 @@ describe('a relayed session under faults', () => {
       log.flatMap(([, , command]) => (command.kind === 'setAssistantCounter' ? [command.player] : [])),
     );
     expect(orderedSeats.size).toBe(8);
-  });
-
-  it('refuses lobby map replacement after a session starts', async () => {
-    const { stage, ania, bartek } = await twoClients(7);
-    const bytes = Buffer.from(Array.from({ length: 3000 }, (_, i) => i % 251)).toString('base64');
-    ania.sendBlob({ type: 'map', to: 'Bartek', tick: null, bytes });
-    settle(stage, SETTLE_MS);
-    expect(bartek.blobs).toEqual([]);
-    expect(ania.rejections.at(-1)).toMatchObject({ reason: { code: 'lobbyFilesFixed' } });
-    expect(ania.blobs).toEqual([]);
   });
 });

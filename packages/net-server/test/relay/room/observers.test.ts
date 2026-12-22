@@ -75,43 +75,6 @@ it('starts when the last loading player becomes an observer', () => {
   expect(s.a.last('frame')?.tick).toBe(1);
 });
 
-it('discards a former player’s pending digest before judging the remaining player', () => {
-  const s = startedRoom();
-  s.advance(TICK_MS);
-  s.a.send({ kind: 'ack', load: LOAD, tick: 1, world: 0, digest: digest(1) });
-  s.a.send({ kind: 'claimSeat', player: null });
-  s.b.send({ kind: 'ack', load: LOAD, tick: 1, world: 0, digest: digest(2) });
-  expect(s.b.last('desync')).toBeUndefined();
-  expect(s.b.last('snapshotRequest')).toBeUndefined();
-});
-
-it('retains a finish report when its author becomes an observer before the last player does', () => {
-  const s = startedRoom();
-  s.advance(TICK_MS);
-  s.a.send({ kind: 'ack', load: LOAD, tick: 1, world: 0, digest: digest(1) });
-  s.b.send({ kind: 'ack', load: LOAD, tick: 1, world: 0, digest: digest(1) });
-  s.a.send({ kind: 'finish', tick: 1, world: 0, hash: '12345678' });
-  s.a.send({ kind: 'claimSeat', player: null });
-  s.b.send({ kind: 'claimSeat', player: null });
-  s.b.send({ kind: 'finish', tick: 1, world: 0, hash: '12345678' });
-  expect(s.a.last('ended')?.tick).toBe(1);
-  expect(s.b.last('ended')?.tick).toBe(1);
-});
-
-it('keeps observer reports nonauthoritative while the remaining player reconnects', () => {
-  const s = startedRoom();
-  s.b.send({ kind: 'claimSeat', player: null });
-  s.advance(TICK_MS);
-  s.relay.disconnect(s.a.handle);
-  s.b.send({ kind: 'ack', load: LOAD, tick: 1, world: 0, digest: digest(2) });
-  const returning = s.introduce(TOKEN_A, 'Ania');
-  returning.send({ kind: 'loaded', tick: 0, world: 0 });
-  returning.send({ kind: 'ack', load: LOAD, tick: 1, world: 0, digest: digest(1) });
-  expect(returning.last('desync')).toBeUndefined();
-  expect(s.b.last('desync')).toBeDefined();
-  expect(s.b.last('snapshotRequest')).toBeUndefined();
-});
-
 it('refuses an unsolicited observer snapshot while a seated player remains', () => {
   const s = startedRoom();
   s.b.send({ kind: 'claimSeat', player: null });

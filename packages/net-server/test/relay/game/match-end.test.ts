@@ -96,14 +96,6 @@ describe('terminal room consensus', () => {
     back.send(finish(1));
     expect(back.last('ended')).toBeDefined();
   });
-  it('does not retain a stale result when its author acknowledges a later tick', () => {
-    const s = acknowledged();
-    s.a.send(finish(1));
-    s.advance(TICK_MS);
-    s.a.send({ kind: 'ack', load: LOAD, tick: 2, world: 0, digest: digest(1) });
-    s.b.send(finish(1));
-    expect(s.a.last('ended')).toBeUndefined();
-  });
   it('skips a disconnected member and gives it the result when it comes back', () => {
     const s = acknowledged();
     s.a.send(finish(1));

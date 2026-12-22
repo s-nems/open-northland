@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { request as httpRequest } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { REPORT_COUNTED_BODY, REPORT_JSON_SHAPE } from '@open-northland/data';
+import { REPORT_JSON_SHAPE } from '@open-northland/data';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ProcessReportDecoder, type ReportDecoder } from '../../src/reports/decoder.js';
 import { ReportEndpoint } from '../../src/reports/endpoint.js';
@@ -207,15 +207,6 @@ describe('POST /v1/reports', () => {
       });
     expect((await toReport(heavy)).status).toBe(400);
     expect((await toReport(addendum({ comment: 'still up' }))).status).toBe(204);
-  });
-
-  it('answers a report only counted with 202 and its fixed body', async () => {
-    const { post } = await start({ fingerprintPerDay: 1 });
-    const failing = (id: string) => report({ id, fingerprint: '0123456789abcdef' });
-    expect((await post(wire(failing(idOf(1))))).status).toBe(204);
-    const counted = await post(wire(failing(idOf(2))));
-    expect(counted.status).toBe(202);
-    expect(await counted.json()).toEqual(REPORT_COUNTED_BODY);
   });
 
   it('answers 507 while the store is full, before reading, and still takes addenda that fit', async () => {

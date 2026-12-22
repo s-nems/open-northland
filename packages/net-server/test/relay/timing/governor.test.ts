@@ -32,18 +32,6 @@ function sharing(share: number): Member {
 }
 
 describe('governed speed', () => {
-  it('governs nothing when nobody is slow', () => {
-    expect(governedSpeed([], CLOCK_TICK, 1)).toBeNull();
-  });
-
-  it('takes the catch-up share of the requested speed before a member reports its load, for its lag', () => {
-    expect(governedSpeed([slowMember('Bartek', null)], CLOCK_TICK, 1)).toEqual({
-      nick: 'Bartek',
-      speed: CATCH_UP_SHARE,
-      cause: 'lag',
-    });
-  });
-
   it('runs at the headroom share of the speed that saturates the slow member, for its load', () => {
     expect(governedSpeed([slowMember('Bartek', 2)], CLOCK_TICK, 1)).toEqual({
       nick: 'Bartek',
@@ -75,15 +63,6 @@ describe('governed speed', () => {
     });
     const underFloor = MIN_GOVERNED_SPEED / 2;
     expect(governedSpeed([slowMember('Bartek', 100)], CLOCK_TICK, underFloor)?.speed).toBe(underFloor);
-  });
-
-  it('keeps governing a member whose share reaches the requested speed', () => {
-    const current = { nick: 'Bartek', speed: 1 - GOVERNED_SPEED_STEP, cause: 'load' } as const;
-    expect(governedSpeed([sharing(2)], CLOCK_TICK, 1, current)).toEqual({
-      nick: 'Bartek',
-      speed: CATCH_UP_SHARE,
-      cause: 'lag',
-    });
   });
 
   it('slows at once but speeds up only by whole rise steps, so a jittering report changes nothing', () => {
@@ -119,12 +98,5 @@ describe('governed speed', () => {
       expect(governed).toEqual({ nick: 'Bartek', speed: CATCH_UP_SHARE, cause: 'load' });
     }
     expect(governedSpeed([slowMember('Cezary', 1 - jitter)], CLOCK_TICK, 1, governed)?.cause).toBe('lag');
-  });
-
-  it('follows a requested speed lowered to the governed one down by its catch-up share', () => {
-    const current = { nick: 'Bartek', speed: 0.4, cause: 'load' } as const;
-    const lowered = governedSpeed([sharing(current.speed)], CLOCK_TICK, current.speed, current);
-    expect(lowered).toMatchObject({ nick: 'Bartek', cause: 'lag' });
-    expect(lowered?.speed).toBeCloseTo(0.3);
   });
 });

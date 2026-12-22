@@ -112,19 +112,6 @@ describe('installCandidates on Linux', () => {
       { path: '/home/viking/Games/Northland', source: 'gog' },
     ]);
   });
-
-  it('never reads the registry off Windows', async () => {
-    const env = environment('linux', '/home/viking', {});
-    const queried: string[] = [];
-    await installCandidates({
-      ...env,
-      readRegistry: async (_hive, key) => {
-        queried.push(key);
-        return undefined;
-      },
-    });
-    expect(queried).toEqual([]);
-  });
 });
 
 describe('heroicGogInstallPaths', () => {

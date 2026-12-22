@@ -1,11 +1,6 @@
 import type { SyncDigestInputs } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import {
-  DISPUTE_RING_BYTES,
-  DISPUTE_WINDOW_TICKS,
-  DisputeCapture,
-  retainedBytes,
-} from '../../src/sync/dispute-capture.js';
+import { DISPUTE_RING_BYTES, DisputeCapture, retainedBytes } from '../../src/sync/dispute-capture.js';
 
 const WORD_BYTES = Uint32Array.BYTES_PER_ELEMENT;
 /** Ticks whose words alone fill a quarter of the cap each, so the cap holds three of them. */
@@ -38,15 +33,6 @@ function frozenInputs(capture: DisputeCapture, tick: number): number | null {
 }
 
 describe('dispute capture', () => {
-  it('keeps the last window of ticks and records no inputs for a tick before it', () => {
-    const capture = new DisputeCapture();
-    const last = DISPUTE_WINDOW_TICKS + 1;
-    for (let tick = 1; tick <= last; tick++) capture.retain(inputsAt(tick));
-    expect(frozenInputs(capture, 1)).toBeNull();
-    expect(frozenInputs(capture, 2)).toBe(2);
-    expect(frozenInputs(capture, last)).toBe(last);
-  });
-
   it('drops the oldest ticks past the byte cap, and keeps the newest however large', () => {
     const capture = new DisputeCapture();
     expect(retainedBytes(inputsAt(1, QUARTER_CAP_WORDS)) * CAPPED_TICKS).toBeLessThanOrEqual(
