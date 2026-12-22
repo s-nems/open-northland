@@ -179,14 +179,10 @@ export const STANDARD_CUSTOM_RULES: CustomSessionRules = Object.freeze({
   playerLoot: null,
 });
 
-/** Read the custom rules of a session's `rules` record; throws on a value no session may hold. */
-export function parseCustomRules(raw: Readonly<Record<string, unknown>>): CustomSessionRules {
-  const read = <K extends CustomRuleName>(rule: K): CustomSessionRules[K] => {
-    const value = raw[rule];
-    if (!offersCustomRule(rule, value))
-      throw new Error(`rules.${rule} must name an offered value or be null`);
-    return value;
-  };
+/** Every custom rule at what `read` gives for it. */
+export function customRulesFrom(
+  read: <K extends CustomRuleName>(rule: K) => CustomSessionRules[K],
+): CustomSessionRules {
   return {
     aiDamage: read('aiDamage'),
     playerDamage: read('playerDamage'),
@@ -204,6 +200,16 @@ export function parseCustomRules(raw: Readonly<Record<string, unknown>>): Custom
     aiLoot: read('aiLoot'),
     playerLoot: read('playerLoot'),
   };
+}
+
+/** Read the custom rules of a session's `rules` record; throws on a value no session may hold. */
+export function parseCustomRules(raw: Readonly<Record<string, unknown>>): CustomSessionRules {
+  return customRulesFrom((rule) => {
+    const value = raw[rule];
+    if (!offersCustomRule(rule, value))
+      throw new Error(`rules.${rule} must name an offered value or be null`);
+    return value;
+  });
 }
 
 /** The `setCustomRules` change that sets `rules` in a world whose `aiSeats` are machine players; null

@@ -17,6 +17,7 @@ export {
   CUSTOM_RULE_SIM_FIELDS,
   type CustomRuleName,
   type CustomSessionRules,
+  customRulesFrom,
   customRulesPatch,
   DAMAGE_PERCENTS,
   HITPOINT_PERCENTS,

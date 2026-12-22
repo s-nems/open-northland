@@ -3,6 +3,7 @@ import { RESOURCE_YIELD_GOODS } from '@open-northland/data';
 import {
   type CustomRuleName,
   type CustomSessionRules,
+  customRulesFrom,
   customRulesPatch,
   DAY_NIGHT_MODES,
   type DayNightMode,
@@ -152,24 +153,7 @@ export function customRuleParam<K extends CustomRuleName>(
 
 /** Every custom rule's launch param as the session's custom rules. */
 export function customRuleParams(params: URLSearchParams): CustomSessionRules {
-  const read = <K extends CustomRuleName>(rule: K) => customRuleParam(params, rule);
-  return {
-    aiDamage: read('aiDamage'),
-    playerDamage: read('playerDamage'),
-    buildingCost: read('buildingCost'),
-    buildingHitpoints: read('buildingHitpoints'),
-    aiHitpoints: read('aiHitpoints'),
-    playerHitpoints: read('playerHitpoints'),
-    needsRate: read('needsRate'),
-    workSlowdown: read('workSlowdown'),
-    populationLimit: read('populationLimit'),
-    learningSlowdown: read('learningSlowdown'),
-    productionCost: read('productionCost'),
-    childFood: read('childFood'),
-    childGrowth: read('childGrowth'),
-    aiLoot: read('aiLoot'),
-    playerLoot: read('playerLoot'),
-  };
+  return customRulesFrom((rule) => customRuleParam(params, rule));
 }
 
 /** The `?fog=`, `?progression=`, `?needs=`, `?weathermode=`, `?daynight=`, `?alliedvision=`, `?peace=`,
