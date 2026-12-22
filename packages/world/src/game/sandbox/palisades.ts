@@ -41,6 +41,30 @@ const WALL_BUILD: readonly LandscapeBlockArea[] = [
   [1, -1, 0, 3],
   [1, -1, 1, 2],
 ];
+/** What each gate orientation takes from building ground, open as closed. */
+const GATE_01_BUILD: readonly LandscapeBlockArea[] = [
+  [1, -2, -3, 2],
+  [1, -2, -2, 3],
+  [1, -2, -1, 3],
+  [1, -1, 0, 3],
+  [1, -1, 1, 3],
+  [1, 0, 2, 3],
+  [1, 0, 3, 2],
+];
+const GATE_02_BUILD: readonly LandscapeBlockArea[] = [
+  [1, -3, -1, 6],
+  [1, -3, 0, 7],
+  [1, -3, 1, 6],
+];
+const GATE_03_BUILD: readonly LandscapeBlockArea[] = [
+  [1, 0, -3, 2],
+  [1, 0, -2, 3],
+  [1, -1, -1, 3],
+  [1, -1, 0, 3],
+  [1, -2, 1, 3],
+  [1, -2, 2, 3],
+  [1, -2, 3, 2],
+];
 
 interface SandboxPalisadeRecord {
   readonly index: number;
@@ -75,15 +99,7 @@ const PALISADE_RECORDS: readonly SandboxPalisadeRecord[] = [
       [1, 0, 1, 1],
       [1, 1, 2, 1],
     ],
-    buildBlockAreas: [
-      [1, -2, -3, 2],
-      [1, -2, -2, 3],
-      [1, -2, -1, 3],
-      [1, -1, 0, 3],
-      [1, -1, 1, 3],
-      [1, 0, 2, 3],
-      [1, 0, 3, 2],
-    ],
+    buildBlockAreas: GATE_01_BUILD,
     gate: { open: false, counterpartGfxIndex: 696 },
   },
   {
@@ -91,11 +107,7 @@ const PALISADE_RECORDS: readonly SandboxPalisadeRecord[] = [
     editName: 'gate_02',
     logicType: CLOSED_GATE_LOGIC_TYPE,
     walkBlockAreas: [[1, -2, 0, 5]],
-    buildBlockAreas: [
-      [1, -3, -1, 6],
-      [1, -3, 0, 7],
-      [1, -3, 1, 6],
-    ],
+    buildBlockAreas: GATE_02_BUILD,
     gate: { open: false, counterpartGfxIndex: PALISADE_HORIZONTAL_GATE_OPEN_GFX_INDEX },
   },
   {
@@ -109,15 +121,7 @@ const PALISADE_RECORDS: readonly SandboxPalisadeRecord[] = [
       [1, -1, 1, 1],
       [1, -1, 2, 1],
     ],
-    buildBlockAreas: [
-      [1, 0, -3, 2],
-      [1, 0, -2, 3],
-      [1, -1, -1, 3],
-      [1, -1, 0, 3],
-      [1, -2, 1, 3],
-      [1, -2, 2, 3],
-      [1, -2, 3, 2],
-    ],
+    buildBlockAreas: GATE_03_BUILD,
     gate: { open: false, counterpartGfxIndex: 698 },
   },
   {
@@ -135,15 +139,7 @@ const PALISADE_RECORDS: readonly SandboxPalisadeRecord[] = [
       [1, -1, -2, 1],
       [1, 1, 2, 1],
     ],
-    buildBlockAreas: [
-      [1, -2, -3, 2],
-      [1, -2, -2, 3],
-      [1, -2, -1, 3],
-      [1, -1, 0, 3],
-      [1, -1, 1, 3],
-      [1, 0, 2, 3],
-      [1, 0, 3, 2],
-    ],
+    buildBlockAreas: GATE_01_BUILD,
     gate: { open: true, counterpartGfxIndex: 692 },
   },
   {
@@ -154,11 +150,7 @@ const PALISADE_RECORDS: readonly SandboxPalisadeRecord[] = [
       [1, -2, 0, 1],
       [1, 2, 0, 1],
     ],
-    buildBlockAreas: [
-      [1, -3, -1, 6],
-      [1, -3, 0, 7],
-      [1, -3, 1, 6],
-    ],
+    buildBlockAreas: GATE_02_BUILD,
     gate: { open: true, counterpartGfxIndex: PALISADE_HORIZONTAL_GATE_CLOSED_GFX_INDEX },
   },
   {
@@ -169,15 +161,7 @@ const PALISADE_RECORDS: readonly SandboxPalisadeRecord[] = [
       [1, 1, -2, 1],
       [1, -1, 2, 1],
     ],
-    buildBlockAreas: [
-      [1, 0, -3, 2],
-      [1, 0, -2, 3],
-      [1, -1, -1, 3],
-      [1, -1, 0, 3],
-      [1, -2, 1, 3],
-      [1, -2, 2, 3],
-      [1, -2, 3, 2],
-    ],
+    buildBlockAreas: GATE_03_BUILD,
     gate: { open: true, counterpartGfxIndex: 694 },
   },
 ];
