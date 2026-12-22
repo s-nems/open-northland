@@ -106,6 +106,7 @@ import {
   seatBuilderCount,
   siteBuilderFloor,
   staffBuildings,
+  staffGivenCraftsmen,
   stalledBuilderLimit,
 } from './staffing.js';
 import type { SeatStaffing } from './staffing-plan.js';
@@ -248,6 +249,7 @@ function runWorkforce(
     breadChainOpen: breadChainUnfinished(world, ctx, owned),
     drillPorters: coinDrillPorters(world, ctx, player),
   };
+  const given = staffGivenCraftsmen(world, ctx, seat, force, tally);
   const ground = collectorGround(world, ctx, player, seat.owned, baseNode);
   const fishing = fishingPlan(
     world,
@@ -364,6 +366,7 @@ function runWorkforce(
     ...toolUpgradeSwitch(world, player),
     ...settlementGrantOrders(world, ctx, player),
     ...wild.commands,
+    ...given,
     ...posted.filter(undrafted),
     ...scouting,
     ...roadCrew.commands,

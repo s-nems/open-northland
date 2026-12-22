@@ -9,13 +9,14 @@ import { byExperience, experienceRank, tradeExperience } from '../../ai-shared/w
 import type { SpareForce } from '../../ai-shared/workforce/pool.js';
 import type { SystemContext } from '../../context.js';
 import { isUnwed } from '../../family/eligibility.js';
-import { needSubjectOf, settlerMeetsNeed } from '../../progression/index.js';
+import { jobEnabled, needSubjectOf, settlerMeetsNeed } from '../../progression/index.js';
 import { isServedConstructionSite } from '../../settlers/targets/index.js';
 import { isCarrierJob } from '../../stores/index.js';
 import { earnedTradeWorkshop } from '../build-order/steps/food-first.js';
 import { type ComputerProfile, shareOf } from '../difficulty.js';
 import { LATE_GAME_FROM_TICKS } from '../game-phase.js';
 import type { Promotions } from '../technology/promotion.js';
+import { technologyTable } from '../technology/requirements.js';
 import type { Schooling } from '../technology/schooling.js';
 import { inFoodChain } from './food.js';
 import { buildingStaffing, type HeldStaff, LATE_GAME_CIVILIANS, type SeatStaffing } from './staffing-plan.js';
@@ -209,8 +210,51 @@ export function staffBuildings(
   return commands;
 }
 
-/** Whether `e` qualifies for `job` (`settlerMeetsNeed`), judged once per {@link SeatStaffing}: the
- *  staffing passes ask the same men again, and nothing they read changes within a decision. */
+/**
+ * Post each spare man of a trade the seat has not discovered, as a map's given joiner, in a standing
+ * workplace of it while its plan wants a hand there. It runs before any other work claims from `force`: a
+ * man retrained out of such a trade cannot take it back.
+ */
+export function staffGivenCraftsmen(
+  world: World,
+  ctx: SystemContext,
+  seat: SeatStaffing,
+  force: SpareForce,
+  tally: StaffingTally,
+): PlayerCommand[] {
+  const commands: PlayerCommand[] = [];
+  const index = contentIndex(ctx.content);
+  for (const building of seat.owned) {
+    const type = index.buildings.get(world.get(building, Building).buildingType);
+    if (type?.kind !== 'workplace' || !isBuilt(world, building)) continue;
+    for (const slot of type.workers) {
+      if (!isOperatorJob(ctx, slot.jobType)) continue;
+      const given = (e: Entity): boolean =>
+        world.get(e, Settler).jobType === slot.jobType && !seatKnowsJob(world, ctx, seat, e, slot.jobType);
+      if (!force.any(given)) continue;
+      const plan = buildingStaffing(world, ctx, seat, building, type, heldAt(ctx, tally, building));
+      const want = plan === null ? 0 : Math.min(slot.count, mostOperators(plan));
+      for (let held = tally.get(building)?.get(slot.jobType) ?? 0; held < want; held++) {
+        const man = force.take(given);
+        if (man === null) break;
+        commands.push({ kind: 'assignWorker', entity: man, building, jobPriority: [slot.jobType] });
+        incrementStaffing(tally, building, slot.jobType);
+      }
+    }
+  }
+  return commands;
+}
+
+/** Whether the seat has discovered `job` for `e`'s nation: a post takes a man into no other trade. A nation
+ *  without a technology table gates no trade. */
+function seatKnowsJob(world: World, ctx: SystemContext, seat: SeatStaffing, e: Entity, job: number): boolean {
+  const { tribe } = world.get(e, Settler);
+  return technologyTable(ctx.content, tribe) === null || jobEnabled(world, ctx, seat.player, tribe, job);
+}
+
+/** Whether a post of `job` takes `e`: he meets its need and holds the trade or the seat knows it. Judged
+ *  once per {@link SeatStaffing}: the staffing passes ask the same men again, and nothing they read changes
+ *  within a decision. */
 function meetsJob(world: World, ctx: SystemContext, seat: SeatStaffing, e: Entity, job: number): boolean {
   let byJob = jobVerdictsBySeat.get(seat);
   if (byJob === undefined) {
@@ -224,7 +268,9 @@ function meetsJob(world: World, ctx: SystemContext, seat: SeatStaffing, e: Entit
   }
   let verdict = byEntity.get(e);
   if (verdict === undefined) {
-    verdict = settlerMeetsNeed(world, ctx, needSubjectOf(world, e), 'job', job);
+    verdict =
+      settlerMeetsNeed(world, ctx, needSubjectOf(world, e), 'job', job) &&
+      (world.get(e, Settler).jobType === job || seatKnowsJob(world, ctx, seat, e, job));
     byEntity.set(e, verdict);
   }
   return verdict;
@@ -323,11 +369,13 @@ export function releaseSurplusOperators(
     (job) => isOperatorJob(ctx, job),
     // A store or a barracks staffs transport only, so its hunters, fishers and trainees are not the plan's
     // to release.
-    (plan, type) =>
-      type.kind !== 'workplace'
-        ? Number.POSITIVE_INFINITY
-        : Math.max(plan.operatorMin, plan.operatorTarget, plan.operatorSurplus ?? 0),
+    (plan, type) => (type.kind !== 'workplace' ? Number.POSITIVE_INFINITY : mostOperators(plan)),
   );
+}
+
+/** The operators of the highest tier `plan` staffs. */
+function mostOperators(plan: BuildingStaffing): number {
+  return Math.max(plan.operatorMin, plan.operatorTarget, plan.operatorSurplus ?? 0);
 }
 
 /** One trade's staff at a workplace, in the canonical settler walk's order. */

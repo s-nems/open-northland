@@ -9,7 +9,7 @@ import type { Entity, World } from '../../../ecs/world.js';
 import { homeSettlers } from '../../ai-shared/home-roster.js';
 import { isAllocatableMan } from '../../ai-shared/workforce/pool.js';
 import type { SystemContext } from '../../context.js';
-import { jobAwaitsDiscovery, needSubjectOf, settlerMeetsNeed } from '../../progression/index.js';
+import { jobAwaitsDiscovery, jobEnabled, needSubjectOf, settlerMeetsNeed } from '../../progression/index.js';
 import { technologyTable } from './requirements.js';
 
 /**
@@ -38,7 +38,9 @@ export class Promotions {
     if (!professionProgressionEnabled(world)) return null;
     const tribe = playerPlacementTribes(world, player)?.[0];
     const gate = tribe === undefined ? undefined : technologyTable(ctx.content, tribe)?.jobs.get(job);
-    if (gate === undefined || gate.needs.length === 0) return null;
+    if (tribe === undefined || gate === undefined || gate.needs.length === 0) return null;
+    // A man may have learned a trade the seat has yet to discover, as one a map gave: no post takes him in it.
+    if (!jobEnabled(world, ctx, player, tribe, job)) return null;
     let best: Entity | null = null;
     let bestOpen = false;
     for (const e of homeSettlers(world, ctx, player)) {
