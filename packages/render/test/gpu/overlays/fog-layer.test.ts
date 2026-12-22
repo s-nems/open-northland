@@ -1,5 +1,5 @@
 import { FOG_STATE } from '@open-northland/sim';
-import { BindGroup, Mesh } from 'pixi.js';
+import { BindGroup, type Buffer, Mesh } from 'pixi.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FogLayer } from '../../../src/gpu/overlays/fog-layer.js';
 import { fogViewOf } from '../../support/fixtures.js';
@@ -56,7 +56,7 @@ describe('FogLayer', () => {
     layer.update({ ...VIEW, stateAt: () => FOG_STATE.VISIBLE }, SMALL_VIEWPORT);
     expect(wash.visible).toBe(false);
 
-    const replaced = wash.geometry.buffers;
+    const replaced: readonly Buffer[] = wash.geometry.buffers;
     layer.update({ ...VIEW, generation: 2 }, WIDE_VIEWPORT);
     expect(wash.visible).toBe(true);
     expect(replaced.map((buffer) => buffer.destroyed)).toEqual(replaced.map(() => true));
