@@ -750,6 +750,25 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     expect(sim.world.has(woman(), Resting)).toBe(false);
   });
 
+  it('lets a wife waiting at home out of it as she hauls food for the home she moves to', () => {
+    const { sim, woman, home } = wifeWaitingAtHome();
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HOME, VIKING),
+      x: 30,
+      y: 0,
+      force: true,
+    });
+    sim.step();
+    const next = [...sim.world.query(Building)].find((e) => e !== home());
+    if (next === undefined) throw new Error('setup: second home missing');
+
+    sim.enqueue(playerCommand(PLAYER, { kind: 'assignHouse', entity: woman(), house: next }));
+    runUntil(sim, () => sim.world.has(woman(), PickupClaim), 60, 'fetch for the empty larder');
+
+    expect(sim.world.has(woman(), Resting)).toBe(false);
+  });
+
   it('leaves at his trade a husband whose pressing need nothing serves, and calls him home once it passes', () => {
     const { sim, woman, man, home } = familySim(3);
     sim.world.add(woman(), Marriage, { spouse: man(), child: null });
