@@ -150,13 +150,19 @@ export function createCardActions(deps: CardActionsDeps): CardActions {
     question.body.append(text);
   }
 
+  /** Says why the store kept a map it was to remove. */
+  const notRemoved = (error: unknown): void => {
+    if (error instanceof MapNotTrashedError) toast(own.toast.notTrashed);
+    else told(error instanceof InstalledMapChangedError ? 'changed' : 'failed');
+  };
+  const removedForGood = (count: number): string => countText(own.toast.removedForGood, count, tag);
+
   async function removeToTrash(store: InstalledMapStore, card: MapCard): Promise<void> {
     try {
       await store.remove(card.record.entryId, card.record.revision);
       toast(formatMessage(own.toast.trashed, { name: nameOf(card.name) }));
     } catch (error) {
-      if (error instanceof MapNotTrashedError) toast(own.toast.notTrashed);
-      else told(error instanceof InstalledMapChangedError ? 'changed' : 'failed');
+      notRemoved(error);
     }
     await refresh();
   }
@@ -266,9 +272,9 @@ export function createCardActions(deps: CardActionsDeps): CardActions {
         async () => {
           try {
             await store.removeKept(card.mapId);
-            toast(countText(own.toast.removedForGood, 1, tag));
+            toast(removedForGood(1));
           } catch (error) {
-            told(error instanceof InstalledMapChangedError ? 'changed' : 'failed');
+            notRemoved(error);
           }
           await refresh();
         },
@@ -292,7 +298,8 @@ export function createCardActions(deps: CardActionsDeps): CardActions {
           own.removeMissing.body,
           async () => {
             const [ended] = await removeForGood(store, [card.record]);
-            if (ended !== undefined) told(ended);
+            if (ended === 'done') toast(removedForGood(1));
+            else if (ended !== undefined) told(ended);
             await refresh();
           },
         );
@@ -329,7 +336,7 @@ export function createCardActions(deps: CardActionsDeps): CardActions {
         const done = ended.filter((each) => each === 'done').length;
         toast(
           joinSentences(deps.words.shell, [
-            countText(own.toast.removedForGood, done, tag),
+            removedForGood(done),
             ...(ended.some((each) => each !== 'done') ? [own.toast.keptChanged] : []),
           ]),
         );

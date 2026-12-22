@@ -430,6 +430,27 @@ describe('„Moje mapy”', () => {
     vi.restoreAllMocks();
   });
 
+  it('says a map that lacked files is gone for good, once a question let it go past the bin', async () => {
+    const { store, library } = await twoMaps((held) => ({
+      store: () => ({
+        ...held,
+        inventory: async () => ({
+          ...(await held.inventory()),
+          missing: new Map([[OTHER_ID, ['.terrain.json' as const]]]),
+        }),
+      }),
+    }));
+    library.show();
+    await settled(() => expect(cardOf(OTHER_ID)).toBeDefined());
+    press(cardOf(OTHER_ID), 'Usuń');
+    press(document.querySelector('dialog[open]:not(.editor-library)') ?? undefined, 'Usuń na zawsze');
+    await settled(() => expect(cardOf(OTHER_ID)).toBeUndefined());
+    expect((await store.list()).map((record) => record.mapId)).toEqual([COPY_ID]);
+    expect(document.querySelector('.editor-library .editor-toast')?.textContent).toBe(
+      'Usunięto na zawsze 1 mapę.',
+    );
+  });
+
   it('draws a card it cannot draw as a map that does not read, and the rest of the list with it', async () => {
     const { library } = await twoMaps((store) => ({
       store: () => ({
