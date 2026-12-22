@@ -67,8 +67,6 @@ export interface CatalogueRow {
   readonly maps: readonly CatalogBrowseMap[];
   /** The server's main map id, else the installed or shipped map shown by the card. */
   readonly mainMapId: string | null;
-  /** The pack's other maps, installed with the main one. */
-  readonly subMapCount: number;
   readonly status: CatalogueStatus;
   /** The installed main map's id while it can be played. */
   readonly playableMapId: string | null;
@@ -238,7 +236,6 @@ export function catalogueRow(
     entry,
     maps,
     mainMapId: serverMain?.mapId ?? installedMain?.mapId ?? null,
-    subMapCount: Math.max(0, (maps.length > 0 ? maps.length : current.length) - 1),
     size: serverMain === null ? null : mapSize(serverMain.cells),
     shipped: null,
     ...facts,

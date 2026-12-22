@@ -130,8 +130,6 @@ export interface TraderSubject {
 export interface TradePanelModel {
   /** The occupied stops in slot order. */
   readonly stops: readonly TradeStopModel[];
-  /** The slot the next house goes to, while the route has one free. */
-  readonly attachSlot: number | null;
   /** A stop belongs to another tribe: the agreement alone decides what moves. */
   readonly foreign: boolean;
   /** Both houses' stock tables while the route is two own stops, else null. Always built: the vehicle
@@ -247,14 +245,6 @@ function transfersOf(ctx: UnitPanelModelContext, a: TradeStopView, b: TradeStopV
   });
 }
 
-/** The first slot no stop fills, or null on a full route. */
-function freeSlot(stops: readonly TradeStopView[]): number | null {
-  for (let slot = 0; slot < TRADE_ROUTE_HOUSES; slot++) {
-    if (!stops.some((stop) => stop.slot === slot)) return slot;
-  }
-  return null;
-}
-
 function shipNote(state: TraderShipState): TradeShipModel['note'] {
   const copy = messages().hud.settlerPanel;
   switch (state) {
@@ -314,7 +304,6 @@ export function tradePanelModel(
   });
   return {
     stops,
-    attachSlot: freeSlot(view.stops),
     foreign: foreign !== undefined,
     stock:
       own === null

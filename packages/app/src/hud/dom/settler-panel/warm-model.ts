@@ -104,7 +104,6 @@ export function warmModel(goodIds: readonly string[]): SettlerPanelModel {
           settlementSuspended: false,
         },
       ],
-      attachSlot: null,
       // Goods and an agreement at once, which no route has, so one paint lights both.
       foreign: true,
       stock: { a: [stockRow(4, 3), stockRow(5, 0)], b: [stockRow(4, 0), stockRow(5, 2)] },

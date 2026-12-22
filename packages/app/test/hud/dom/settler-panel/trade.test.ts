@@ -13,7 +13,6 @@ describe('the settler panel’s Handel summary', () => {
       ...ownRoute(),
       stops: ownRoute().stops.slice(0, 1),
       stock: null,
-      attachSlot: 1,
     };
     expect(bodyOf(one)).toEqual({ own: false, agreement: false });
   });
