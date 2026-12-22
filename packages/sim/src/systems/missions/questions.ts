@@ -1,19 +1,10 @@
-import { type ButtonIcon, NAMED_SEAT_PLAYER } from '@open-northland/data';
-import {
-  closeSeatQuestion,
-  missionsEnabled,
-  openSeatQuestion,
-  openSeatQuestions,
-} from '../../components/index.js';
+import type { ButtonIcon } from '@open-northland/data';
+import { missionsEnabled, openSeatQuestions } from '../../components/index.js';
 import type { QuestionCommand } from '../../core/commands/question.js';
 import type { World } from '../../ecs/world.js';
 import type { SystemContext } from '../context.js';
-import type { MissionPass } from './pass.js';
-import type { MissionResultOp, MissionScript } from './script.js';
+import type { MissionScript } from './script.js';
 import { takeAnswer } from './system.js';
-import { seatsOfLine } from './targets.js';
-
-type QuestionOp = Extract<MissionResultOp, { opcode: 'AskQuestion' | 'CloseQuestion' }>;
 
 /** One question a seat has open, as the HUD shows it. */
 export interface OpenQuestion {
@@ -27,30 +18,6 @@ export interface OpenQuestion {
   readonly picture: string | null;
   /** Its answers in order; the command names one by its place here. */
   readonly answers: readonly { readonly stringId: number; readonly icon: ButtonIcon | null }[];
-}
-
-/** Ask the line's seat, or every seat, the question, or take it back unanswered. A question the script
- *  lacks and a seat outside the table are reported; a seat that has it open already keeps the one. */
-export function scriptQuestion(pass: MissionPass, mission: number, op: QuestionOp): void {
-  const seats = seatsOfLine(op.player);
-  if (pass.script.questions?.[op.question] === undefined || seats.length === 0) {
-    pass.reportFailed(mission, op.opcode);
-    return;
-  }
-  let asked = false;
-  for (const player of seats) {
-    const changed =
-      op.opcode === 'AskQuestion'
-        ? openSeatQuestion(pass.world, op.question, player, pass.ctx.tick)
-        : closeSeatQuestion(pass.world, op.question, player);
-    if (changed) asked = true;
-  }
-  if (asked) {
-    pass.ctx.events.emit({
-      kind: 'missionQuestions',
-      seat: op.player === NAMED_SEAT_PLAYER ? null : op.player,
-    });
-  }
 }
 
 /** The `answerQuestion` command: an answer to a question the seat has open closes it ({@link takeAnswer}). */
