@@ -23,7 +23,8 @@ import type { ContentContext, SystemContext } from '../context.js';
 import { isWornAtMost } from '../equipment/index.js';
 import { dynamicBlockOverlay } from '../footprint/index.js';
 import { isSoldier } from '../readviews/index.js';
-import { isUsed, spillOverRings } from '../settlers/atomics/effects/goods/index.js';
+import { spillOverRings } from '../settlers/atomics/effects/goods/piles.js';
+import { isUsed } from '../settlers/atomics/effects/goods/wear.js';
 
 // What a destroy leaves behind, in two steps around it: read what the entity holds while it still stands,
 // then heap it on the ground where it stood. The order is forced for a building, whose heaps land on its

@@ -5,9 +5,9 @@ import { fx } from '../../core/fixed.js';
 import type { PersonalNames } from '../../core/personal-names.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { settleIn } from '../family/households.js';
+import { HUMAN_HITPOINTS } from '../lifecycle/unit-health.js';
 import { ruledUnitPool } from '../match/strength-rules.js';
-import { stampDefaultStance } from '../orders/index.js';
-import { HUMAN_HITPOINTS } from './settlers.js';
+import { stampDefaultStance } from '../orders/combat.js';
 
 /**
  * Assemble a newborn of the ordered `sex` at its mother's door, a baby of the civilian's profession, of

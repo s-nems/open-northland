@@ -7,7 +7,7 @@ import { nodeHxOfPosition, nodeHyOfPosition, nodeWorldX } from '../../nav/halfce
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import { COLUMN_PX, HALF_ROW } from '../../nav/world-metric.js';
 import type { MapContext } from '../context.js';
-import { houseNationOf } from '../readviews/index.js';
+import { houseNationOf } from '../readviews/house.js';
 import { interactionNodeId } from './interaction.js';
 import { walkBlockMask } from './walk-block-mask.js';
 

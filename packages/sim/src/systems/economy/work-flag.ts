@@ -21,7 +21,8 @@ import type { ContentContext, SystemContext } from '../context.js';
 import { buildingFlagBodyNodes } from '../footprint/geometry.js';
 import { nearestWorkFlagPlacement, noteWorkFlagMove } from '../footprint/index.js';
 import { clearNavState } from '../movement/nav-state.js';
-import { heldJobOf, isFisherJob, isHunterJob } from '../readviews/index.js';
+import { isFisherJob, isHunterJob } from '../readviews/jobs.js';
+import { heldJobOf } from '../readviews/people/stage.js';
 import { canonicalById, entityNode } from '../spatial/nodes.js';
 import { farmWorkGood } from './fields.js';
 

@@ -23,14 +23,10 @@ import { jobCanHarvestGood, liveWorkFlag } from '../../../economy/work-flag.js';
 import { needSubjectOf, settlerMeetsNeed } from '../../../progression/index.js';
 import { ownedRoadSites } from '../../../roads/site-index.js';
 import { roadConstructionBill, roadPavingGood } from '../../../roads/sites.js';
-import {
-  type BuildOrder,
-  collectorGoodStocked,
-  collectorGoodsWanted,
-  type LineStatuses,
-  sitePace,
-} from '../../build-order/index.js';
+import type { BuildOrder, LineStatuses } from '../../build-order/order/entries.js';
+import { sitePace } from '../../build-order/order/limits.js';
 import { seatHasSide } from '../../build-order/order/seat-order.js';
+import { collectorGoodStocked, collectorGoodsWanted } from '../../build-order/steps/status.js';
 import { type ComputerProfile, computerProfileOf } from '../../difficulty.js';
 import {
   BUILDING_GOODS_FOLLOW_SITES_FROM_TICKS,

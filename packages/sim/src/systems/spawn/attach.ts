@@ -4,7 +4,7 @@ import type { Entity, World } from '../../ecs/world.js';
 import { nodeOfPosition } from '../../nav/halfcell.js';
 import type { SystemContext } from '../context.js';
 import { bindEmployment, openingsQueryOf, openWorkerJobFromList } from '../economy/jobs/index.js';
-import { moveFamilyInto } from '../family/index.js';
+import { moveFamilyInto } from '../family/households.js';
 import { vehicleAnchor } from '../footprint/index.js';
 import { isTradeAssignable, mayTakeHome } from '../orders/guards.js';
 import { attachToVehicle, boardRider } from '../vehicles/crew.js';

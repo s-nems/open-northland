@@ -55,7 +55,7 @@ import {
 } from '../readviews/vehicles.js';
 import { atomicHoldsSettler } from '../settlers/atomics/busy.js';
 import { stationaryOwnedSettlers } from '../settlers/planner/spacing.js';
-import { endChat } from '../social/index.js';
+import { endChat } from '../social/gossip/drive.js';
 import type { NodeBuckets } from '../spatial/nodes.js';
 import { leaveCarrier } from './boarding.js';
 import { pinnedTraderAshore, turnToVehicle } from './crew.js';
