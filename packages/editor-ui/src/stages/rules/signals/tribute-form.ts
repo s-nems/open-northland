@@ -71,21 +71,14 @@ export function createTributeForm(deps: TributeFormDeps): TributeForm {
   root.tabIndex = -1;
   let shown: Tribute | null = null;
   const head = createThingHead({
-    deleteLabel: words.things.delete,
-    explain: words.things.explainThing,
-    empty: words.things.nameEmpty,
-    taken: words.slots.taken,
+    words,
     rename: (typed) => (shown === null ? null : deps.rename(shown.id, typed)),
     delete: () => {
       if (shown !== null) deps.delete(shown.id);
     },
     home: () => root,
-    perSeat: {
-      label: words.things.perSeat,
-      tip: words.things.perSeatTip,
-      set: (on) => {
-        if (shown !== null) deps.perSeat(shown.id, on);
-      },
+    perSeat: (on) => {
+      if (shown !== null) deps.perSeat(shown.id, on);
     },
   });
   const warning = element('p', 'editor-thing__warning');

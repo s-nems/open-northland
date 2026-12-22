@@ -83,21 +83,14 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
   let picking = false;
 
   const head = createThingHead({
-    deleteLabel: words.things.delete,
-    explain: words.things.explainThing,
-    empty: words.things.nameEmpty,
-    taken: words.slots.taken,
+    words,
     rename: (typed) => (shown === null ? null : deps.actions.rename(shown.id, typed)),
     delete: () => {
       if (shown !== null) deps.actions.delete(shown.id);
     },
     home: () => root,
-    perSeat: {
-      label: words.things.perSeat,
-      tip: words.things.perSeatTip,
-      set: (on) => {
-        if (shown !== null) deps.commit(setPerSeat(deps.script(), shown.id, on));
-      },
+    perSeat: (on) => {
+      if (shown !== null) deps.commit(setPerSeat(deps.script(), shown.id, on));
     },
   });
   const count = element('p', 'editor-group__members');

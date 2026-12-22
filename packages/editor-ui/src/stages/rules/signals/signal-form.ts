@@ -59,10 +59,7 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
   root.tabIndex = -1;
   let shown: Signal | null = null;
   const head = createThingHead({
-    deleteLabel: words.things.delete,
-    explain: words.things.explainThing,
-    empty: words.things.nameEmpty,
-    taken: words.slots.taken,
+    words,
     rename: (typed) => (shown === null ? null : deps.rename(shown.id, typed)),
     delete: () => {
       if (shown !== null) deps.delete(shown.id);

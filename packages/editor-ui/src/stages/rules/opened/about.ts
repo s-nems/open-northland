@@ -1,4 +1,3 @@
-import { localizedMapText } from '@open-northland/content/map/strings';
 import { INT32_MAX, type Language, Seat } from '@open-northland/data';
 import {
   computerUsers,
@@ -35,7 +34,7 @@ import { createNote, noteLine } from '../../../controls/note.js';
 import type { EditorMessages } from '../../../i18n/index.js';
 import { counterChoices } from '../../../reading/counters.js';
 import type { RuleReading } from '../../../reading/reading.js';
-import { field, numberControl, selectControl, textControl } from '../form/fields.js';
+import { field, numberControl, selectControl, textControl, textRead } from '../form/fields.js';
 import { typedTexts } from '../form/parts.js';
 import { createSharedTextLine } from './shared-text.js';
 
@@ -120,10 +119,7 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
     label,
     read(rule) {
       const record = rule.objective === undefined ? undefined : deps.strings().texts[rule.objective];
-      const written = record?.[deps.language()] ?? '';
-      // A text the map holds in other languages only shows as the player would read it.
-      const fallback = written === '' ? localizedMapText(record, deps.language()) : undefined;
-      return { text: written, fallback: fallback ?? opened.goalPlaceholder };
+      return textRead(record, deps.language(), opened.goalPlaceholder);
     },
     open: () => true,
     waits: '',

@@ -14,7 +14,7 @@ import type { MapPickDeps } from '../../../rule-lines/map-picks.js';
 import { editRoute } from '../../../rule-lines/route-picks.js';
 import { focusBack } from '../../../shell/map/armed.js';
 import { createShowOnMap } from '../../../shell/map/show-on-map.js';
-import { type Control, field, HOME_ATTRIBUTE, numberControl, removeButton } from '../form/fields.js';
+import { type Control, field, numberControl, removeButton } from '../form/fields.js';
 import { typedTexts } from '../form/parts.js';
 import { createThingHead } from '../things/head.js';
 import { createLineUses } from '../things/uses.js';
@@ -57,14 +57,10 @@ export function createRouteForm(deps: RouteFormDeps): RouteForm {
   const { form } = words;
   const root = element('article', 'editor-thing editor-place editor-route');
   root.tabIndex = -1;
-  root.setAttribute(HOME_ATTRIBUTE, '');
   let shown: Route | null = null;
 
   const head = createThingHead({
-    deleteLabel: words.things.delete,
-    explain: words.things.explainThing,
-    empty: words.things.nameEmpty,
-    taken: words.slots.taken,
+    words,
     rename: (typed) => (shown === null ? null : deps.actions.rename(shown.id, typed)),
     delete: () => {
       if (shown !== null) deps.actions.delete(shown.id);

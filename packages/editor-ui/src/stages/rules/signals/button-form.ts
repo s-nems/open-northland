@@ -1,4 +1,3 @@
-import { localizedMapText } from '@open-northland/content/map/strings';
 import {
   type ButtonIcon,
   INT32_MAX,
@@ -30,11 +29,11 @@ import { createNote, type Note } from '../../../controls/note.js';
 import type { EditorMessages } from '../../../i18n/index.js';
 import type { ContentChoice } from '../../../reading/choices.js';
 import type { RuleReading } from '../../../reading/reading.js';
-import { type Control, HOME_ATTRIBUTE, numberControl, switchControl, textControl } from '../form/fields.js';
+import { type Control, numberControl, switchControl, textControl, textRead } from '../form/fields.js';
 import { typedTexts } from '../form/parts.js';
 import { type AmountRow, amountRows } from '../recipes/fields/amounts.js';
 import { createThingHead } from '../things/head.js';
-import { explanationOf } from '../things/section.js';
+import { settingRow } from '../things/section.js';
 import { createUsesView, lackLine } from '../things/uses.js';
 import { createIconPicker } from './button-icon.js';
 
@@ -76,25 +75,6 @@ export interface ButtonForm {
   focusRule(rule: RuleId): boolean;
 }
 
-/** A label over a control and its explanation, the note under them. */
-function setting(
-  words: EditorMessages['rules'],
-  label: string,
-  control: HTMLElement,
-  note: Note | null,
-  ...explained: string[]
-): HTMLElement {
-  const section = element('section', 'editor-thing__setting');
-  const line = element('div', 'editor-form__line');
-  const name = element('span', '');
-  write(name, label);
-  const means = explanationOf(words, label, ...explained);
-  line.append(name, control, means.button);
-  section.append(line, means.text, ...(note === null ? [] : [note.element]));
-  note?.clearsOnLeaving(section);
-  return section;
-}
-
 /**
  * A button's form: its name and number, what a button is, its caption and hover text in the map's
  * language, its picture, whether it stands on the shortcut row, whether a press takes it away, the
@@ -106,13 +86,9 @@ export function createButtonForm(deps: ButtonFormDeps): ButtonForm {
   const own = words.buttons;
   const root = element('article', 'editor-thing');
   root.tabIndex = -1;
-  root.setAttribute(HOME_ATTRIBUTE, '');
   let shown: Button | null = null;
   const head = createThingHead({
-    deleteLabel: words.things.delete,
-    explain: words.things.explainThing,
-    empty: words.things.nameEmpty,
-    taken: words.slots.taken,
+    words,
     rename: (typed) => (shown === null ? null : deps.rename(shown.id, typed)),
     delete: () => {
       if (shown !== null) deps.delete(shown.id);
@@ -136,9 +112,7 @@ export function createButtonForm(deps: ButtonFormDeps): ButtonForm {
       read(button) {
         const id = button[field];
         const record = id === undefined ? undefined : deps.texts().texts[id];
-        const written = record?.[deps.language()] ?? '';
-        const fallback = written === '' ? localizedMapText(record, deps.language()) : undefined;
-        return { text: written, fallback: fallback ?? none };
+        return textRead(record, deps.language(), none);
       },
       open: () => true,
       waits: '',
@@ -211,7 +185,7 @@ export function createButtonForm(deps: ButtonFormDeps): ButtonForm {
   );
   const free = element('span', 'editor-thing__free');
   write(free, own.costFree);
-  const costSection = setting(words, own.cost, free, null, own.costNote);
+  const costSection = settingRow(words, own.cost, free, null, own.costNote);
   costSection.append(cost.element);
   const uses = createUsesView({
     words,
@@ -229,17 +203,17 @@ export function createButtonForm(deps: ButtonFormDeps): ButtonForm {
   const unpressed = lackLine(own.unpressed, own.addPressed, () => {
     if (shown !== null) deps.addPressed(shown);
   });
-  const iconSection = setting(words, own.icon, element('span', ''), null, own.iconNote);
+  const iconSection = settingRow(words, own.icon, element('span', ''), null, own.iconNote);
   iconSection.append(icons.element);
   root.append(
     head.element,
-    setting(words, labels.text, caption.element, captionNote, own.captionNote),
-    setting(words, labels.hint, hint.element, hintNote, own.hintNote),
+    settingRow(words, labels.text, caption.element, captionNote, own.captionNote),
+    settingRow(words, labels.hint, hint.element, hintNote, own.hintNote),
     iconSection,
-    setting(words, own.shownAtStart, shownAtStart.element, null, own.shownAtStartNote),
-    setting(words, own.pinned, pinned.element, null, own.pinnedNote),
-    setting(words, own.once, once.element, null, own.onceNote),
-    setting(words, own.cooldown, cooldown.element, cooldownNote, own.cooldownNote),
+    settingRow(words, own.shownAtStart, shownAtStart.element, null, own.shownAtStartNote),
+    settingRow(words, own.pinned, pinned.element, null, own.pinnedNote),
+    settingRow(words, own.once, once.element, null, own.onceNote),
+    settingRow(words, own.cooldown, cooldown.element, cooldownNote, own.cooldownNote),
     costSection,
     uses.element,
     unshown.element,

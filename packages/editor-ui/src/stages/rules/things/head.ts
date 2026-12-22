@@ -6,29 +6,21 @@ import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { createExplanation } from '../../../controls/explanation.js';
 import { createNote } from '../../../controls/note.js';
 import { showStored, writeStored } from '../../../controls/stored-text.js';
+import type { EditorMessages } from '../../../i18n/index.js';
 
 /** The focus key of the switch that gives each player one of a thing. */
 export const PER_SEAT_KEY = 'thing.perSeat';
 
 /** What the head of a thing's form names and does. */
 export interface ThingHeadDeps {
-  readonly deleteLabel: string;
-  /** What the note under the field says of an emptied name and of a name another one has. */
-  readonly empty: string;
-  readonly taken: string;
+  readonly words: EditorMessages['rules'];
   /** Write the typed name; why the map refused it, or null. */
   readonly rename: (typed: string) => LabelRefusal | null;
   readonly delete: () => void;
-  /** The name of the „?” that explains the thing. */
-  readonly explain: string;
   /** Where Esc in the name field leaves the keyboard. */
   readonly home: () => HTMLElement;
-  /** The switch that gives each player one of the thing, for a kind of thing that may be so. */
-  readonly perSeat?: {
-    readonly label: string;
-    readonly tip: string;
-    readonly set: (on: boolean) => void;
-  };
+  /** Give each player one of the thing or not, for a kind of thing that may be so. */
+  readonly perSeat?: (on: boolean) => void;
 }
 
 /** What the head shows of a thing: the name field's own name („Nazwa trybutu”), the thing's name, what
@@ -59,6 +51,7 @@ export interface ThingHead {
  * puts back the name and leaves the field.
  */
 export function createThingHead(deps: ThingHeadDeps): ThingHead {
+  const { things, slots } = deps.words;
   const root = element('div', 'editor-thing__top');
   const head = element('header', 'editor-thing__head');
   const name = quietTextField(element('input', 'editor-textfield editor-rule__name editor-thing__name'));
@@ -66,19 +59,19 @@ export function createThingHead(deps: ThingHeadDeps): ThingHead {
   name.maxLength = MAX_LABEL_CHARS;
   const number = element('span', 'editor-thing__slot');
   const remove = button('on-button');
-  write(remove, deps.deleteLabel);
+  write(remove, things.delete);
   remove.addEventListener('click', () => deps.delete());
-  const about = createExplanation(deps.explain);
+  const about = createExplanation(things.explainThing);
   head.append(name, number, about.button, remove);
   const note = createNote(true);
   note.clearsOnLeaving(name);
   root.append(head, note.element, about.text);
-  const each = deps.perSeat;
-  const perSeat = each === undefined ? null : createSwitch(each.label, each.tip, each.set);
+  const perSeat =
+    deps.perSeat === undefined ? null : createSwitch(things.perSeat, things.perSeatTip, deps.perSeat);
   const perSeatRow = element('label', 'editor-rule__switch');
-  if (each !== undefined && perSeat !== null) {
+  if (perSeat !== null) {
     const text = element('span', '');
-    write(text, each.label);
+    write(text, things.perSeat);
     perSeat.element.dataset.focus = PER_SEAT_KEY;
     perSeatRow.append(text, perSeat.element);
     root.append(perSeatRow);
@@ -89,7 +82,7 @@ export function createThingHead(deps: ThingHeadDeps): ThingHead {
     const typed = name.value.trim();
     if (typed === '') {
       writeStored(name, held);
-      note.say(deps.empty);
+      note.say(things.nameEmpty);
       return;
     }
     if (typed === held || deps.rename(typed) !== 'taken') {
@@ -98,7 +91,7 @@ export function createThingHead(deps: ThingHeadDeps): ThingHead {
       return;
     }
     writeStored(name, held);
-    note.say(deps.taken);
+    note.say(slots.taken);
   };
   name.addEventListener('change', settle);
   name.addEventListener('keydown', (event) => {
@@ -121,9 +114,9 @@ export function createThingHead(deps: ThingHeadDeps): ThingHead {
       setHidden(number, view.number === null);
       about.say(view.about);
       setHidden(perSeatRow, view.perSeat === undefined);
-      if (each !== undefined && view.perSeat !== undefined) {
-        perSeat?.update(view.perSeat.on, view.perSeat.refused === undefined);
-        setTip(perSeatRow, view.perSeat.refused ?? each.tip);
+      if (perSeat !== null && view.perSeat !== undefined) {
+        perSeat.update(view.perSeat.on, view.perSeat.refused === undefined);
+        setTip(perSeatRow, view.perSeat.refused ?? things.perSeatTip);
       }
     },
     focusName() {

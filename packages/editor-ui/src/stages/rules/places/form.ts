@@ -37,7 +37,7 @@ import { typedNumber } from '../../../rule-lines/inputs.js';
 import { CLICKED_SIZE, DRAGS, MIN_SIZE, previewOf } from '../../../rule-lines/map-picks.js';
 import { focusBack } from '../../../shell/map/armed.js';
 import { createShowOnMap } from '../../../shell/map/show-on-map.js';
-import { field, HOME_ATTRIBUTE, numberControl, selectControl } from '../form/fields.js';
+import { field, numberControl, selectControl } from '../form/fields.js';
 import { rangedLabel, typedTexts } from '../form/parts.js';
 import { createThingHead } from '../things/head.js';
 import { explanationOf } from '../things/section.js';
@@ -105,25 +105,17 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
   const { form } = words;
   const root = element('article', 'editor-thing editor-place');
   root.tabIndex = -1;
-  root.setAttribute(HOME_ATTRIBUTE, '');
   let shown: NodePlace | null = null;
 
   const head = createThingHead({
-    deleteLabel: words.things.delete,
-    explain: words.things.explainThing,
-    empty: words.things.nameEmpty,
-    taken: words.slots.taken,
+    words,
     rename: (typed) => (shown === null ? null : deps.actions.rename(shown.id, typed)),
     delete: () => {
       if (shown !== null) deps.actions.delete(shown.id);
     },
     home: () => root,
-    perSeat: {
-      label: words.things.perSeat,
-      tip: words.things.perSeatTip,
-      set: (on) => {
-        if (shown !== null) deps.commit(setPerSeat(deps.script(), shown.id, on));
-      },
+    perSeat: (on) => {
+      if (shown !== null) deps.commit(setPerSeat(deps.script(), shown.id, on));
     },
   });
   const offMap = element('p', 'editor-thing__warning');

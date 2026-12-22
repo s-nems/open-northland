@@ -1,5 +1,8 @@
+import { localizedMapText } from '@open-northland/content/map/strings';
+import type { Language } from '@open-northland/data';
 import type { Bounds } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
+import type { TextsDocument } from '@open-northland/map-format';
 import { GLYPH } from '@open-northland/ui/icons';
 import {
   button,
@@ -31,8 +34,6 @@ export interface Control<Value> {
   show(value: Value, enabled: boolean): void;
 }
 
-/** The attribute of the form that takes the focus when Esc leaves one of its fields. */
-export const HOME_ATTRIBUTE = 'data-esc-home';
 /** A label over a control, the unit after it and its note under it. */
 export function field(
   label: string,
@@ -67,7 +68,32 @@ export function removeButton(label: string, key?: string): HTMLButtonElement {
 /** The lines a field of several lines shows before it scrolls, an editor design value. */
 const TEXT_LINES_SHOWN = 5;
 
-/** A one-line field whose typed text commits through `settle` on Enter or when the focus leaves it. */
+/** Wires `input` as a field of the form: what the author typed commits through `settle` on Enter in one
+ *  line and when the focus leaves it, and Esc puts the held text back. Esc on a field holding no typing
+ *  goes on to the shell, which leaves the field. */
+function typedField<Input extends HTMLInputElement | HTMLTextAreaElement>(
+  input: Input,
+  key: string,
+  label: string,
+  settle: (input: Input) => void,
+): Input {
+  const node: HTMLElement = input;
+  node.setAttribute(KEY_ATTRIBUTE, key);
+  node.setAttribute('aria-label', label);
+  node.addEventListener('change', () => settle(input));
+  node.addEventListener('keydown', (event) => {
+    // An input method's Enter takes its candidate, and its Esc drops it.
+    if (event.isComposing) return;
+    if (event.key === 'Enter' && input instanceof HTMLInputElement) settle(input);
+    if (event.key !== 'Escape' || input.value === input.defaultValue) return;
+    event.preventDefault();
+    input.value = input.defaultValue;
+    if (input instanceof HTMLInputElement) input.select();
+  });
+  return input;
+}
+
+/** A one-line field ({@link typedField}). */
 function typedInput(
   key: string,
   label: string,
@@ -76,27 +102,10 @@ function typedInput(
 ): HTMLInputElement {
   const input = quietTextField(element('input', `editor-form__input ${className}`));
   input.type = 'text';
-  input.setAttribute(KEY_ATTRIBUTE, key);
-  input.setAttribute('aria-label', label);
-  input.addEventListener('change', () => settle(input));
-  input.addEventListener('keydown', (event) => {
-    // An input method's Enter takes its candidate, and its Esc drops it.
-    if (event.isComposing) return;
-    if (event.key === 'Enter') settle(input);
-    if (event.key !== 'Escape') return;
-    if (input.value !== input.defaultValue) {
-      event.preventDefault();
-      input.value = input.defaultValue;
-      input.select();
-      return;
-    }
-    input.closest<HTMLElement>(`[${HOME_ATTRIBUTE}]`)?.focus({ preventScroll: true });
-  });
-  return input;
+  return typedField(input, key, label, settle);
 }
 
-/** A field of several lines of the map's text: leaving it settles, Enter breaks the line, Esc puts the
- *  held text back and then leaves. */
+/** A field of several lines ({@link typedField}), in which Enter breaks the line. */
 function typedLines(
   key: string,
   label: string,
@@ -105,19 +114,7 @@ function typedLines(
   const input = element('textarea', 'editor-form__input editor-form__text editor-form__lines');
   input.rows = TEXT_LINES_SHOWN;
   input.spellcheck = false;
-  input.setAttribute(KEY_ATTRIBUTE, key);
-  input.setAttribute('aria-label', label);
-  input.addEventListener('change', () => settle(input));
-  input.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || event.isComposing) return;
-    if (input.value !== input.defaultValue) {
-      event.preventDefault();
-      input.value = input.defaultValue;
-      return;
-    }
-    input.closest<HTMLElement>(`[${HOME_ATTRIBUTE}]`)?.focus({ preventScroll: true });
-  });
-  return input;
+  return typedField(input, key, label, settle);
 }
 
 /** Shows `text` as the field's value, the one Esc puts back. */
@@ -236,11 +233,27 @@ export function selectControl<Value>(
   };
 }
 
+/** A text in the map's language, and what its field shows while it has none. */
+export interface TextRead {
+  readonly text: string;
+  readonly fallback: string;
+}
+
+/** `record` as a field for `language` shows it: a text the map holds in other languages only stands as
+ *  the player would read it, and `none` where it holds none. */
+export function textRead(
+  record: TextsDocument['texts'][string] | undefined,
+  language: Language,
+  none: string,
+): TextRead {
+  const text = record?.[language] ?? '';
+  return { text, fallback: (text === '' ? localizedMapText(record, language) : undefined) ?? none };
+}
+
 export interface TextOptions<Value> {
   readonly key: string;
   readonly label: string;
-  /** The text in the map's language, and what the field shows while it has none. */
-  readonly read: (value: Value) => { readonly text: string; readonly fallback: string };
+  readonly read: (value: Value) => TextRead;
   /** Whether the line may be written now; else the tooltip says what it waits for. */
   readonly open: (value: Value) => boolean;
   readonly waits: string;

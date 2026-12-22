@@ -48,7 +48,6 @@ import {
 } from '../../../rule-lines/lines.js';
 import { optionalLabel } from '../../../rule-lines/sentence-view.js';
 import { refusalText } from '../../../rule-lines/thing-refusal.js';
-import { HOME_ATTRIBUTE } from '../form/fields.js';
 import { THING_GLYPH } from '../kind-glyphs.js';
 import { equipmentGroupLabel } from '../slots/equipment.js';
 import { type AboutDeps, createLinks, createObjectives, sectionHeading } from './about.js';
@@ -109,8 +108,8 @@ export interface RuleEditor {
   show(id: RuleId, checks: readonly string[]): void;
   /** Put the keyboard in the name field, its words selected. */
   focusName(): void;
-  /** Put the keyboard on the first control of the line at `index` of `list`, and outline the line. */
-  /** Put the keyboard on line `index` of `list`, on the control of its `field` where it has one. */
+  /** Put the keyboard on line `index` of `list`, on the control of its `field` where it has one, else on
+   *  its first, and outline the line. */
   focusLine(list: LineList, index: number, field?: string | null): void;
   /** Put the keyboard on the control with focus key `key` and outline its row; on the name while the
    *  rule shows no such control. */
@@ -131,7 +130,6 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
   const root = element('article', 'editor-rule');
   // Esc in the name field or in the objective's text leaves the keyboard here.
   root.tabIndex = -1;
-  root.setAttribute(HOME_ATTRIBUTE, '');
   let drawn: { readonly id: RuleId; readonly from: readonly unknown[] } | null = null;
   const lit = createFlash();
   const current = (): Rule | undefined => (drawn === null ? undefined : index.rule(drawn.id)?.rule);
