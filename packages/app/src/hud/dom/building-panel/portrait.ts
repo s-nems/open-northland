@@ -227,7 +227,7 @@ export function createPortraitSection(
       case 'prioritize': {
         const mark = shownMark(shown);
         if (mark === null) return false;
-        deps.building.setConstructionPriority(id, !mark);
+        if (!deps.building.setConstructionPriority(id, !mark)) return true;
         awaitedMark = { building: id, prioritized: !mark };
         paintOrders(shown);
         return true;

@@ -242,7 +242,7 @@ describe('vehicle panel orders', () => {
       vehiclePanelActions({
         snapshot: () => world.snapshot,
         viewer: fixedViewerSeat(seat),
-        enqueue: (command) => sent.push(command),
+        enqueue: (command) => sent.push(command) > 0,
         arm: (mode) => armed.push(mode),
         cue: (cue) => cues.push(cue),
       });

@@ -14,7 +14,8 @@ export interface BuildingPanelHost {
   readonly snapshot: () => WorldSnapshot;
   readonly content: ContentSet;
   readonly viewer: ViewerSeat;
-  readonly enqueue: (command: PlayerCommand) => void;
+  /** False when the seat may give no orders. */
+  readonly enqueue: (command: PlayerCommand) => boolean;
   readonly cue: (cue: UiCue) => void;
   readonly selectGroup: (ids: readonly number[]) => void;
   /** Arm the planting of `building`'s rally flag. */

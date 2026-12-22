@@ -5,21 +5,24 @@ import { warmVehicleModel } from '../../../../src/hud/dom/vehicle-panel/warm-mod
 
 afterEach(() => document.body.replaceChildren());
 
-it('replaces warm-up cargo icons when the first selected cart carries different goods', () => {
-  const warm = warmVehicleModel(['water', 'mud', 'stone']);
-  const water = { goodType: 1, goodId: 'water', label: 'Water', current: 5, wanted: 0, reserved: 5 };
-  const model = {
-    ...warm,
-    entityId: 42,
-    hold: {
-      slots: 30,
-      rows: [water],
-      goods: [{ ...water, category: 0 }],
-      routed: false,
-      cargoHand: true,
-      hauled: false,
-    },
-  };
+const WARM = warmVehicleModel(['water', 'mud', 'stone']);
+const CART = 42;
+const WATER = { goodType: 1, goodId: 'water', label: 'Water', current: 5, wanted: 0, reserved: 5 };
+/** An own cart carrying water that nothing asks for yet. */
+const WATER_CART = {
+  ...WARM,
+  entityId: CART,
+  hold: {
+    slots: 30,
+    rows: [WATER],
+    goods: [{ ...WATER, category: 0 }],
+    routed: false,
+    cargoHand: true,
+    hauled: false,
+  },
+};
+
+function mount(setWanted: () => boolean) {
   const unused = (): never => {
     throw new Error('unexpected vehicle action');
   };
@@ -36,14 +39,30 @@ it('replaces warm-up cargo icons when the first selected cart carries different 
       unloadPeople: unused,
       loadVehicle: unused,
       unloadVehicle: unused,
-      setWanted: unused,
+      setWanted,
       clearWanted: unused,
     },
   });
   document.body.append(section.element);
-  section.update(warm);
-  section.update(model);
+  return section;
+}
+
+it('replaces warm-up cargo icons when the first selected cart carries different goods', () => {
+  const section = mount(() => true);
+  section.update(WARM);
+  section.update(WATER_CART);
   const row = section.element.querySelector('.on-cargo-row');
   expect(row?.querySelector('.on-cargo-row__name')?.textContent).toBe('Water');
   expect(row?.querySelector<HTMLElement>('.on-good__frame')?.style.backgroundImage).toBe('url("/water.png")');
+});
+
+it('counts a pressed load at once, and none of one the seat may not order', () => {
+  const wantedAfterPress = (takes: boolean): string | null | undefined => {
+    const { element, update } = mount(() => takes);
+    update(WATER_CART);
+    element.querySelector<HTMLButtonElement>('.on-counter__step:last-child')?.click();
+    return element.querySelector('.on-counter__value')?.textContent;
+  };
+  expect(wantedAfterPress(true)).toBe('1');
+  expect(wantedAfterPress(false)).toBe('0');
 });

@@ -163,14 +163,15 @@ export function createHoldSection(deps: Pick<VehiclePanelDeps, 'icons' | 'cue' |
     const room = cargoRoom(model.hold, lines);
     const next = Math.max(0, Math.min(amount, line.wanted + room));
     if (next === line.wanted) return;
+    if (!deps.vehicle.setWanted(model.entityId, goodType, next)) return;
     const live = model.hold.rows.find((row) => row.goodType === goodType)?.wanted ?? 0;
     state.hold(goodType, next, live);
-    deps.vehicle.setWanted(model.entityId, goodType, next);
     repaint();
   };
   clear.addEventListener('click', () => {
     const model = shown;
     if (model === null || model.hold === null || isDisabled(clear)) return;
+    if (!deps.vehicle.clearWanted(model.entityId)) return;
     for (const line of lines) {
       if (line.wanted === 0) continue;
       state.hold(
@@ -179,7 +180,6 @@ export function createHoldSection(deps: Pick<VehiclePanelDeps, 'icons' | 'cue' |
         model.hold.rows.find((row) => row.goodType === line.goodType)?.wanted ?? 0,
       );
     }
-    deps.vehicle.clearWanted(model.entityId);
     repaint();
   });
 

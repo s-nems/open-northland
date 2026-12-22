@@ -33,8 +33,9 @@ export interface BuildingPanelActions {
   readonly setStorePriority: (building: number, goodType: number, priority: boolean) => void;
   /** Open the storehouse `building` to the ally `other`, or close it to them. */
   readonly setStoreSharing: (building: number, other: number, shared: boolean) => void;
-  /** Mark or unmark the construction site `building` for the builders to work first. */
-  readonly setConstructionPriority: (building: number, prioritized: boolean) => void;
+  /** Mark or unmark the construction site `building` for the builders to work first. False when the seat
+   *  may not order it, which the tile must not echo. */
+  readonly setConstructionPriority: (building: number, prioritized: boolean) => boolean;
   /** Light the temple `building`'s holy fire, or put it out. */
   readonly setTempleFire: (building: number, lit: boolean) => void;
 }

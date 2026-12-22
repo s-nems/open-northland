@@ -14,9 +14,10 @@ import { warmBuildingModel } from '../../../../src/hud/dom/building-panel/warm-m
 
 const BUILDING = 7;
 
-function setup(model: BuildingPanelModel) {
+/** `takes` is false for a viewer whose seat may give no orders. */
+function setup(model: BuildingPanelModel, takes = true) {
   let current = model;
-  const setConstructionPriority = vi.fn();
+  const setConstructionPriority = vi.fn(() => takes);
   const section = createPortraitSection(
     {
       building: {
@@ -59,12 +60,25 @@ describe('building panel Prioritize order', () => {
     expect(ordersOf(upgrading).length).toBeLessThanOrEqual(MAX_ORDER_TILES);
   });
 
+  const prioritizeTile = (section: ReturnType<typeof setup>['section']): HTMLButtonElement | undefined =>
+    [...section.element.querySelectorAll<HTMLButtonElement>('.on-order--tile')].find(
+      (button) => button.textContent?.trim() === messages().hud.buildingPanel.orders.prioritize,
+    );
+
+  it('shows a press at once, and nothing for one the seat may not give', () => {
+    const markAfterPress = (takes: boolean): string | null | undefined => {
+      const { section } = setup(site, takes);
+      prioritizeTile(section)?.click();
+      return prioritizeTile(section)?.getAttribute('aria-pressed');
+    };
+    expect(site.construction?.prioritized).toBe(true);
+    expect(markAfterPress(true)).toBe('false');
+    expect(markAfterPress(false)).toBe('true');
+  });
+
   it('toggles the mark with each press', () => {
     const { section, setConstructionPriority, update } = setup(site);
-    const prioritizeButton = (): HTMLButtonElement | undefined =>
-      [...section.element.querySelectorAll<HTMLButtonElement>('.on-order--tile')].find(
-        (button) => button.textContent?.trim() === messages().hud.buildingPanel.orders.prioritize,
-      );
+    const prioritizeButton = (): HTMLButtonElement | undefined => prioritizeTile(section);
 
     prioritizeButton()?.click();
     expect(setConstructionPriority).toHaveBeenNthCalledWith(1, BUILDING, false);

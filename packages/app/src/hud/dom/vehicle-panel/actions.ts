@@ -21,8 +21,9 @@ export interface VehiclePanelActions {
   readonly loadVehicle: (ship: number) => void;
   /** Drive a carried vehicle off the deck. */
   readonly unloadVehicle: (carried: number) => void;
-  readonly setWanted: (vehicle: number, goodType: number, amount: number) => void;
-  readonly clearWanted: (vehicle: number) => void;
+  /** False when the seat may not order it, which the counter must not echo; so too the next one. */
+  readonly setWanted: (vehicle: number, goodType: number, amount: number) => boolean;
+  readonly clearWanted: (vehicle: number) => boolean;
 }
 
 /** What the panel reads besides its model: the settler panel's parts (its Trade section acts on the

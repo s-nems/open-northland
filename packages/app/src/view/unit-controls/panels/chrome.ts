@@ -155,12 +155,13 @@ export async function createUnitChrome(
   // A command from the panels or the ring skips the panel throttle: its effect shows once it lands, and a
   // trade mark at once.
   const pendingTrade = createPendingTradeMarks();
-  const enqueue = (command: PlayerCommand): void => {
+  const enqueue = (command: PlayerCommand): boolean => {
     opts.enqueue(command);
-    if (opts.readOnly?.() === true) return;
+    if (opts.readOnly?.() === true) return false;
     const tick = opts.snapshot().tick;
     pendingTrade.record(command, tick);
     panel.commanded(tick);
+    return true;
   };
   const panelOpts = { snapshot: opts.snapshot, viewer: opts.viewer, content: opts.content, enqueue };
   // The settler panel's commands: `setProductionCount` is the sim's, while a rename is the player's
