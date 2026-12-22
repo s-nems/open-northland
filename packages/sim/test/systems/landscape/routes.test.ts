@@ -17,7 +17,6 @@ import { placeCarcass } from '../../../src/systems/economy/carcasses.js';
 import { createGroundGoods } from '../../../src/systems/economy/ground-goods.js';
 import { dynamicBlockOverlay, vehicleFootprintNodes } from '../../../src/systems/footprint/index.js';
 import { invalidateRoutesThrough } from '../../../src/systems/landscape/routes.js';
-import type { MissionPass } from '../../../src/systems/missions/pass.js';
 import { setRandomChest } from '../../../src/systems/missions/results/chests.js';
 import {
   editScriptedLandscape,
@@ -26,26 +25,11 @@ import {
 import { pathfindingSystem } from '../../../src/systems/movement/routing.js';
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
 import { ctxOf } from '../../fixtures/context.js';
+import { missionPassOf } from '../../fixtures/mission-pass.js';
 import { settlerAt } from '../../fixtures/settler.js';
 import { routeOf, stopAt } from '../../fixtures/waypoints.js';
 import { houseContent } from '../missions/support.js';
 import { fresh, map, POINT, terrainOf, WALL } from './support.js';
-
-function passOf(sim: Simulation): MissionPass {
-  return {
-    world: sim.world,
-    ctx: ctxOf(sim),
-    script: { missions: [] },
-    records: [],
-    counters: [],
-    movedPlaces: [],
-    clock: 0,
-    report: () => {},
-    reportFailed: () => {},
-    checking: new Set(),
-    halted: false,
-  };
-}
 
 const WOODEN_CHEST = 85;
 const CATAPULT = 5;
@@ -175,7 +159,7 @@ describe('script landscape route invalidation', () => {
       routeOf(terrain, [stopAt(terrain, 4, 4), stopAt(terrain, 4, 5), stopAt(terrain, 5, 6)]),
     );
     sim.world.add(e, PathFollow, { index: 1, legElapsed: 0, legCost: 0 });
-    editScriptedLandscape(passOf(sim), 0, {
+    editScriptedLandscape(missionPassOf(sim), 0, {
       opcode: 'SetLandscape',
       point: { hx: 6, hy: 5 },
       landscape: 2,
@@ -185,7 +169,7 @@ describe('script landscape route invalidation', () => {
     expect(sim.world.has(e, PathFollow)).toBe(true);
     expect(sim.world.has(e, PathRequest)).toBe(false);
     expect(sim.landscapeEdits().added).toHaveLength(1);
-    editScriptedLandscape(passOf(sim), 0, {
+    editScriptedLandscape(missionPassOf(sim), 0, {
       opcode: 'SetLandscape',
       point: { hx: 4, hy: 5 },
       landscape: 1,
@@ -200,21 +184,21 @@ describe('script landscape route invalidation', () => {
     // The fixture has the wall at POINT (id 0) and the smoke placement (id 1) some points away.
     const spacing = hexDistance(POINT, { hx: 5, hy: 5 });
     const short = fresh();
-    editScriptedLandscape(passOf(short), 0, {
+    editScriptedLandscape(missionPassOf(short), 0, {
       opcode: 'RemoveLandscapesInArea',
       point: POINT,
       range: spacing,
     });
     expect(short.landscapeEdits().removed).toEqual([0]);
     const full = fresh();
-    editScriptedLandscape(passOf(full), 0, {
+    editScriptedLandscape(missionPassOf(full), 0, {
       opcode: 'RemoveLandscapesInArea',
       point: POINT,
       range: spacing + 1,
     });
     expect(full.landscapeEdits().removed).toEqual([0, 1]);
     const group = fresh();
-    editScriptedLandscape(passOf(group), 0, {
+    editScriptedLandscape(missionPassOf(group), 0, {
       opcode: 'RemoveFXSmokeLandscapeInArea',
       point: POINT,
       range: spacing,
@@ -226,7 +210,7 @@ describe('script landscape route invalidation', () => {
     'reports off-map %s without mutating the world',
     (opcode) => {
       const sim = fresh();
-      const pass = passOf(sim);
+      const pass = missionPassOf(sim);
       const failures: string[] = [];
       const version = sim.world.mutationVersion;
       editScriptedLandscape({ ...pass, reportFailed: (_, failed) => failures.push(failed) }, 0, {
@@ -245,7 +229,7 @@ describe('script landscape route invalidation', () => {
   it('sends routes back to the planner when a script chest closes open ground', () => {
     const sim = chestSim();
     const e = walking(sim);
-    setRandomChest(passOf(sim), 0, {
+    setRandomChest(missionPassOf(sim), 0, {
       opcode: 'SetRandomChestOnPosition',
       amount: TOWER_CHEST_MASK,
       point: { hx: 4, hy: 5 },
@@ -259,7 +243,7 @@ describe('script landscape route invalidation', () => {
     const sim = fresh();
     const terrain = terrainOf(sim);
     const settler = settlerAt(sim, { jobType: null, position: positionOfNode(4, 5) });
-    editScriptedLandscape(passOf(sim), 0, {
+    editScriptedLandscape(missionPassOf(sim), 0, {
       opcode: 'SetLandscape',
       point: { hx: 4, hy: 5 },
       landscape: 1,
@@ -290,7 +274,7 @@ describe('script landscape route invalidation', () => {
       killedBy: settlerAt(sim, { jobType: null, position: positionOfNode(0, 0) }),
     });
 
-    editScriptedLandscape(passOf(sim), 0, {
+    editScriptedLandscape(missionPassOf(sim), 0, {
       opcode: 'SetLandscape',
       point: { hx: at.x, hy: at.y },
       landscape: 1,
@@ -333,7 +317,7 @@ describe('script landscape route invalidation', () => {
     expect(sim.world.get(lost, PathRequest).failed).toBe(true);
     sim.world.add(lost, Stranded, { retryAt: 1000 });
     // The pressure plate: removed and laid again, so nothing stays open.
-    const plate = passOf(sim);
+    const plate = missionPassOf(sim);
     editScriptedLandscape(plate, 0, { opcode: 'RemoveLandscape', point: POINT });
     editScriptedLandscape(plate, 0, {
       opcode: 'SetLandscape',
@@ -346,7 +330,7 @@ describe('script landscape route invalidation', () => {
     expect(sim.world.has(lost, Stranded)).toBe(true);
     expect(sim.world.get(lost, PathRequest).failed).toBe(true);
     // The tribute: the two-cell wall goes and a one-cell chest takes its point, so a cell stays open.
-    const tribute = passOf(sim);
+    const tribute = missionPassOf(sim);
     editScriptedLandscape(tribute, 0, { opcode: 'RemoveLandscape', point: POINT });
     setRandomChest(tribute, 0, {
       opcode: 'SetRandomChestOnPosition',

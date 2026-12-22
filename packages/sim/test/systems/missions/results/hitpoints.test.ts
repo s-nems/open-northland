@@ -16,12 +16,12 @@ import type { Entity } from '../../../../src/ecs/world.js';
 import type { Simulation } from '../../../../src/index.js';
 import { blessedHitpointCeiling } from '../../../../src/systems/lifecycle/temple/index.js';
 import type { MissionResultOp } from '../../../../src/systems/missions/index.js';
-import type { MissionPass } from '../../../../src/systems/missions/pass.js';
 import { executeResult } from '../../../../src/systems/missions/results/index.js';
 import { missionHumans } from '../../../../src/systems/missions/targets.js';
 import { boardRider, createVehicle } from '../../../../src/systems/vehicles/index.js';
 import { placing } from '../../../fixtures/buildings.js';
 import { ctxOf } from '../../../fixtures/context.js';
+import { missionPassOf } from '../../../fixtures/mission-pass.js';
 import { HUT_LARGE, houseContent, POINT, SOLDIER, scriptedSim, spawn, stamped, VIKING } from '../support.js';
 
 const OWNER = 0;
@@ -41,23 +41,7 @@ const HEALING_DRAUGHT = 16;
 /** A job a handcart seats, unlike a soldier's. */
 const SCOUT = 27;
 
-function passOf(sim: Simulation): MissionPass {
-  return {
-    world: sim.world,
-    ctx: ctxOf(sim),
-    script: { missions: [] },
-    records: [],
-    counters: [],
-    movedPlaces: [],
-    clock: 0,
-    report: () => {},
-    reportFailed: () => {},
-    checking: new Set(),
-    halted: false,
-  };
-}
-
-const run = (sim: Simulation, op: MissionResultOp): void => executeResult(passOf(sim), 0, op);
+const run = (sim: Simulation, op: MissionResultOp): void => executeResult(missionPassOf(sim), 0, op);
 const hitpoints = (sim: Simulation, e: Entity): number => sim.world.get(e, Health).hitpoints;
 
 /** Three soldiers on the point: one of the owner, one of another seat, one of the owner a script made

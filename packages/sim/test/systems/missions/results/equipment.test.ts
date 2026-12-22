@@ -29,6 +29,7 @@ import { standingHouse } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
+import { missionPassOf } from '../../../fixtures/mission-pass.js';
 import { SOLDIER, scriptedSim, spawn, VIKING, WOODCUTTER } from '../support.js';
 
 const GROUP = 61;
@@ -115,19 +116,7 @@ function placed(jobs: readonly (number | typeof WOMAN)[]): { sim: Simulation; pe
 
 /** A pass over the world of `sim`, which keeps the opcodes it reported failing in `failed`. */
 function passOf(sim: Simulation, failed: string[]): MissionPass {
-  return {
-    world: sim.world,
-    ctx: ctxOf(sim),
-    script: { missions: [] },
-    records: [],
-    counters: [],
-    movedPlaces: [],
-    clock: 0,
-    report: () => {},
-    reportFailed: (_, opcode) => failed.push(opcode),
-    checking: new Set(),
-    halted: false,
-  };
+  return missionPassOf(sim, { reportFailed: (_, opcode) => failed.push(opcode) });
 }
 
 /** Run the line for each of `goods` in one pass, with `sharePct` where given, and the opcodes it

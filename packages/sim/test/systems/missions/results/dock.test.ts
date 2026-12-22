@@ -6,6 +6,7 @@ import { dockScriptedVehicles } from '../../../../src/systems/missions/results/m
 import { createVehicle } from '../../../../src/systems/vehicles/index.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
+import { missionPassOf } from '../../../fixtures/mission-pass.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 
 const SHIP = 3;
@@ -47,23 +48,7 @@ function dockWithOpening(distance: number) {
   const commander = sim.world.create();
   const state = sim.world.mut(vehicle, Vehicle);
   state.passengers[state.passengers.length - 1] = { entity: commander, inside: false };
-  dockScriptedVehicles(
-    {
-      world: sim.world,
-      ctx,
-      script: { missions: [] },
-      records: [],
-      counters: [],
-      movedPlaces: [],
-      clock: 0,
-      report: () => {},
-      reportFailed: () => {},
-      checking: new Set(),
-      halted: false,
-    },
-    ID,
-    POINT,
-  );
+  dockScriptedVehicles(missionPassOf(sim, { ctx }), ID, POINT);
   return sim.world.get(vehicle, Vehicle).heldGoal;
 }
 

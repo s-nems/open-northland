@@ -3,7 +3,6 @@ import { FrostBlows, Health, ScriptedLook, Settler, VisualScale } from '../../..
 import { CIVILIST_JOB } from '../../../../src/core/content-index/jobs.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { Simulation } from '../../../../src/index.js';
-import type { MissionPass } from '../../../../src/systems/missions/pass.js';
 import {
   dressScriptedHumans,
   setScriptedHumansFrostBlows,
@@ -11,7 +10,7 @@ import {
   setScriptedHumansScale,
 } from '../../../../src/systems/missions/results/body.js';
 import { testContent } from '../../../fixtures/content.js';
-import { ctxOf } from '../../../fixtures/context.js';
+import { missionPassOf } from '../../../fixtures/mission-pass.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import { enableMissions, firingMission, MAP_NODES, POINT, SOLDIER, scriptedSim, spawn } from '../support.js';
 
@@ -38,22 +37,6 @@ function placed(): { readonly sim: Simulation; readonly people: Entity[] } {
   return { sim, people };
 }
 
-function passOf(sim: Simulation): MissionPass {
-  return {
-    world: sim.world,
-    ctx: ctxOf(sim),
-    script: { missions: [] },
-    records: [],
-    counters: [],
-    movedPlaces: [],
-    clock: 0,
-    report: () => {},
-    reportFailed: () => {},
-    checking: new Set(),
-    halted: false,
-  };
-}
-
 describe('a body of their own', () => {
   it("gives the group's living grown members a filled pool of their own, and nobody else", () => {
     const { sim, people } = placed();
@@ -61,7 +44,7 @@ describe('a body of their own', () => {
     const [soldier] = people;
     if (soldier === undefined) throw new Error('unplaced');
     sim.world.mut(soldier, Health).hitpoints = 1;
-    setScriptedHumansHitpoints(passOf(sim), GROUP, POOL);
+    setScriptedHumansHitpoints(missionPassOf(sim), GROUP, POOL);
     expect(sim.world.get(soldier, Health)).toEqual({ hitpoints: POOL, max: POOL });
     // The boy keeps his stage's pool, the dead man stays dead, the outsider is untouched.
     expect(people.slice(1).map((e) => sim.world.get(e, Health))).toEqual(before.slice(1));
@@ -70,9 +53,9 @@ describe('a body of their own', () => {
   it("draws the group's living grown members at the size, full size taking their own size away", () => {
     const { sim, people } = placed();
     const scaled = () => people.map((e) => sim.world.tryGet(e, VisualScale)?.pct ?? null);
-    setScriptedHumansScale(passOf(sim), GROUP, LARGE_PCT);
+    setScriptedHumansScale(missionPassOf(sim), GROUP, LARGE_PCT);
     expect(scaled()).toEqual([LARGE_PCT, null, null, null]);
-    setScriptedHumansScale(passOf(sim), GROUP, FULL_PCT);
+    setScriptedHumansScale(missionPassOf(sim), GROUP, FULL_PCT);
     expect(scaled()).toEqual([null, null, null, null]);
   });
 
@@ -107,9 +90,9 @@ describe('a body of their own', () => {
   it("gives the group's living members frost blows, and takes them away", () => {
     const { sim, people } = placed();
     const chilling = () => people.map((e) => sim.world.has(e, FrostBlows));
-    setScriptedHumansFrostBlows(passOf(sim), GROUP, true);
+    setScriptedHumansFrostBlows(missionPassOf(sim), GROUP, true);
     expect(chilling()).toEqual([true, true, false, false]);
-    setScriptedHumansFrostBlows(passOf(sim), GROUP, false);
+    setScriptedHumansFrostBlows(missionPassOf(sim), GROUP, false);
     expect(chilling()).toEqual([false, false, false, false]);
   });
 
@@ -124,10 +107,10 @@ describe('a body of their own', () => {
     sim.world.add(distant, ScriptedLook, { recipes: ['grizzuold'] });
     const looks = () => [...people, distant].map((e) => sim.world.tryGet(e, ScriptedLook)?.recipes ?? null);
     const ghost = ['ghost', 'vik_woman_pow'];
-    dressScriptedHumans(passOf(sim), GROUP, ghost);
+    dressScriptedHumans(missionPassOf(sim), GROUP, ghost);
     // The soldier, the boy and the distant member; the dead man and the outsider are not.
     expect(looks()).toEqual([ghost, ghost, null, null, ghost]);
-    dressScriptedHumans(passOf(sim), GROUP, []);
+    dressScriptedHumans(missionPassOf(sim), GROUP, []);
     expect(looks()).toEqual([null, null, null, null, null]);
   });
 });
