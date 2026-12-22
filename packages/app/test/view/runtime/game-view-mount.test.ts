@@ -14,6 +14,9 @@ import * as debugMounts from '../../../src/view/runtime/debug-mounts.js';
 import * as frameLoop from '../../../src/view/runtime/frame-loop.js';
 import * as presentation from '../../../src/view/runtime/game-presentation.js';
 import { type GameViewDeps, startGameView } from '../../../src/view/runtime/game-view.js';
+import * as buttons from '../../../src/view/script/buttons.js';
+import * as notices from '../../../src/view/script/notices.js';
+import * as questions from '../../../src/view/script/questions.js';
 import * as unitControls from '../../../src/view/unit-controls/index.js';
 import { campaignFixture } from '../../support/campaign.js';
 
@@ -195,4 +198,22 @@ it('keeps a restored world that is already over until its view stands', async ()
   const view = await mount;
   await vi.waitFor(() => expect(swapEntry).toHaveBeenCalledOnce(), { interval: 1 });
   view.destroy();
+});
+
+it("lets go of every part of the script's display, whichever fails to", async () => {
+  const gone: string[] = [];
+  const partOf = (name: string) =>
+    ({
+      dispose: () => {
+        gone.push(name);
+        throw new Error(`${name} cleanup failed`);
+      },
+    }) as never;
+  vi.spyOn(minimap, 'mountMinimap').mockResolvedValue(standIn as never);
+  vi.spyOn(notices, 'mountScriptNotices').mockReturnValue(partOf('notices'));
+  vi.spyOn(buttons, 'mountScriptButtons').mockReturnValue(partOf('buttons'));
+  vi.spyOn(questions, 'mountScriptQuestions').mockReturnValue(partOf('questions'));
+  const view = await startGameView(standInMount());
+  expect(view.destroy).toThrow('Game view cleanup failed');
+  expect(gone).toEqual(['questions', 'buttons', 'notices']);
 });

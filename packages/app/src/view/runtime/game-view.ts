@@ -1159,7 +1159,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       hold: holdPause(PAUSE_HOLDER_QUESTION),
       cue: uiCue,
     });
-    cleanup.push(() => scriptHud.dispose());
+    cleanup.push(...scriptHud.disposers);
     const modeTitle = deps.modeTitle ?? null;
     if (modeTitle !== null)
       toolPanel.controller.setModeMark(formatMessage(messages().hud.modeMark, { mode: modeTitle }));
@@ -1673,7 +1673,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         suspendVerdict: (suspended) => verdict?.setSuspended('linkLost', suspended),
       });
       netScreens = screens;
-      cleanup.push(() => screens.dispose());
+      cleanup.push(...screens.disposers);
     }
     const mountedNetScreens = netScreens;
 

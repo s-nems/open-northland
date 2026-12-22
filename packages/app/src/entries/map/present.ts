@@ -306,12 +306,11 @@ export async function presentMapWorld(
   const mapFilms = mapFilmFiles(meta?.assets ?? [], mapFiles);
   // A house raised as a look the boot did not load (a wonder a seat starts) brings its art then.
   const lookGrowth = bindLookGrowth(world.sheet, () => host.snapshot());
-  const release = (): void => {
-    pictures.dispose();
-    assetPictures.dispose();
-    // A late edit answer never lands on the renderer of a view that is gone.
-    landscapes?.dispose();
-  };
+  // What the entry holds for the view, each let go of by a listener of its own. A late edit answer never
+  // lands on the renderer of a view that is gone.
+  const held = new AbortController();
+  for (const release of [pictures.dispose, assetPictures.dispose, () => landscapes?.dispose()])
+    held.signal.addEventListener('abort', () => release(), { once: true });
   // The view disposes the camera, so nothing between them may wait and fail.
   const { cameraCtl, initialViewport } = startCamera(world, localPlayer);
   const view = await startGameView({
@@ -470,10 +469,10 @@ export async function presentMapWorld(
           : null,
     },
   }).catch((error: unknown) => {
-    release();
+    held.abort();
     throw error;
   });
-  view.lifetime.addEventListener('abort', release, { once: true });
+  view.lifetime.addEventListener('abort', () => held.abort(), { once: true });
   if (runtime.untilStart !== undefined) {
     // Under the card the world's first frame may block for long on first-use graphics work; the room
     // counts this client loaded only once that frame has been shown, so its clock cannot run meanwhile.

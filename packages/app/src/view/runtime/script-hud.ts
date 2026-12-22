@@ -14,7 +14,8 @@ export interface ScriptHud {
   frame(tick: number): void;
   /** The player bound the keys anew. */
   showKeys(): void;
-  dispose(): void;
+  /** Its parts' ends in mount order, handed over one by one so that none depends on another's. */
+  readonly disposers: readonly (() => void)[];
 }
 
 export function mountScriptHud(deps: {
@@ -77,10 +78,6 @@ export function mountScriptHud(deps: {
       questions.frame();
     },
     showKeys: () => buttons.showKeys(),
-    dispose() {
-      questions.dispose();
-      buttons.dispose();
-      notices.dispose();
-    },
+    disposers: [notices.dispose, buttons.dispose, questions.dispose],
   };
 }

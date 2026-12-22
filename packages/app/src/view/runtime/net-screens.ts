@@ -9,7 +9,8 @@ export interface NetScreens extends Pick<NetOverlays, 'clockHeld'> {
   frame(): void;
   /** Whether the lost link's screen stands over the game. */
   linkLost(): boolean;
-  dispose(): void;
+  /** Its parts' ends in mount order, handed over one by one so that none depends on another's. */
+  readonly disposers: readonly (() => void)[];
 }
 
 export function mountNetScreens(
@@ -40,9 +41,6 @@ export function mountNetScreens(
       lost.refresh(loss);
       if (loss === null) suspendVerdict(false);
     },
-    dispose() {
-      lost.dispose();
-      overlays.dispose();
-    },
+    disposers: [overlays.dispose, lost.dispose],
   };
 }
